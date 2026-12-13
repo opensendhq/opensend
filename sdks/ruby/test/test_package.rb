@@ -10,7 +10,7 @@ class PackageTest < Minitest::Test
   OWN_METHODS = %i[base_url timeout inspect].freeze
 
   def spec
-    Gem::Specification.load(File.join(ROOT, "opensend.gemspec"))
+    Gem::Specification.load(File.join(ROOT, "opensend-sdk.gemspec"))
   end
 
   def groups
@@ -18,7 +18,7 @@ class PackageTest < Minitest::Test
   end
 
   def test_the_gemspec_names_its_version_its_ruby_and_the_files_it_ships
-    assert_equal "opensend", spec.name
+    assert_equal "opensend-sdk", spec.name
     assert_equal OpenSend::VERSION, spec.version.to_s
     assert_equal Gem::Requirement.new(">= 3.3"), spec.required_ruby_version
     assert_equal "MIT", spec.license
@@ -65,5 +65,15 @@ class PackageTest < Minitest::Test
     _, warnings, status = Open3.capture3(RbConfig.ruby, "-w", "-I", lib, "-e", 'require "opensend"')
     assert status.success?
     assert_equal "", warnings
+  end
+
+  def test_the_name_of_the_gem_loads_it_too
+    lib = File.join(ROOT, "lib")
+    version, warnings, status = Open3.capture3(
+      RbConfig.ruby, "-w", "-I", lib, "-e", 'require "opensend-sdk"; print OpenSend::VERSION'
+    )
+    assert status.success?
+    assert_equal "", warnings
+    assert_equal OpenSend::VERSION, version
   end
 end

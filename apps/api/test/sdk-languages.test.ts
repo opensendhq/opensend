@@ -16,6 +16,7 @@ import {
   PRODUCT_PYTHON_MODULE,
   PRODUCT_REPOSITORY_OWNER,
   PRODUCT_RUBY_GEM,
+  PRODUCT_RUBY_REQUIRE,
   PRODUCT_SITE_URL,
   PRODUCT_SLUG,
 } from '#api/constants/product-config'
@@ -99,6 +100,13 @@ describe('the SDKs in other languages', () => {
     expect(pythonExample(named('workspace.get'))).toBe(`${PRODUCT_SLUG}.workspace.get()`)
   })
 
+  test('the package and the gem are not named the slug, which another project holds on both registries', () => {
+    expect(PRODUCT_PYPI_PACKAGE).toBe(`${PRODUCT_SLUG}-sdk`)
+    expect(PRODUCT_RUBY_GEM).toBe(`${PRODUCT_SLUG}-sdk`)
+    expect(PRODUCT_PYTHON_MODULE).toBe(PRODUCT_SLUG)
+    expect(PRODUCT_RUBY_REQUIRE).toBe(PRODUCT_SLUG)
+  })
+
   test('the Python package is named from the config, at the version and the Python its manifest names', () => {
     const manifest = read(`${SDK_PYTHON_ROOT}/pyproject.toml`)
     expect(manifest).toContain(`\nname = "${PRODUCT_PYPI_PACKAGE}"\n`)
@@ -141,7 +149,7 @@ describe('the SDKs in other languages', () => {
   test('the Ruby gem is named from the config, at the version and the Ruby its manifest names', () => {
     const manifest = read(`${SDK_RUBY_ROOT}/${SDK_RUBY_GEMSPEC}`)
     expect(SDK_RUBY_GEMSPEC).toBe(`${PRODUCT_RUBY_GEM}.gemspec`)
-    expect(manifest).toContain(`\nrequire_relative "lib/${PRODUCT_RUBY_GEM}/version"\n`)
+    expect(manifest).toContain(`\nrequire_relative "lib/${PRODUCT_RUBY_REQUIRE}/version"\n`)
     expect(manifest).toContain(`\n  spec.name = "${PRODUCT_RUBY_GEM}"\n`)
     expect(manifest).toContain(`\n  spec.version = ${PRODUCT_CLASS}::VERSION\n`)
     expect(manifest).toContain(`\n  spec.required_ruby_version = ">= ${SDK_RUBY_FLOOR}"\n`)
@@ -150,7 +158,10 @@ describe('the SDKs in other languages', () => {
     expect(manifest).toContain(
       `"${PRODUCT_SITE_URL}${fillPath(APP_PATHS.CHANGELOG_TRACK, { track: SDK_LANGUAGE_IDS.RUBY })}"`,
     )
-    expect(SDK_RUBY_PACKAGE_ROOT).toBe(`${SDK_RUBY_ROOT}/lib/${PRODUCT_RUBY_GEM}`)
+    expect(SDK_RUBY_PACKAGE_ROOT).toBe(`${SDK_RUBY_ROOT}/lib/${PRODUCT_RUBY_REQUIRE}`)
+    expect(read(`${SDK_RUBY_ROOT}/lib/${PRODUCT_RUBY_GEM}.rb`)).toContain(
+      `\nrequire_relative "${PRODUCT_RUBY_REQUIRE}"\n`,
+    )
     expect(read(`${SDK_RUBY_PACKAGE_ROOT}/version.rb`)).toContain(`\n  VERSION = "${SDK_RUBY_VERSION}"\n`)
     expect(read(`${SDK_RUBY_PACKAGE_ROOT}/error.rb`)).toContain(
       `\nmodule ${PRODUCT_CLASS}\n  class Error < StandardError\n`,
@@ -171,6 +182,8 @@ describe('the SDKs in other languages', () => {
     expect(readme).toContain(`<img src="${PRODUCT_SITE_URL}${APP_PATHS.FAVICON_VECTOR}" alt="${PRODUCT_NAME}" width="68">`)
     expect(readme.split('\n')).toContain(`# ${PRODUCT_RUBY_GEM}`)
     expect(readme).toContain(`gem install ${PRODUCT_RUBY_GEM}`)
+    expect(readme).toContain(`gem "${PRODUCT_RUBY_GEM}"`)
+    expect(readme).toContain(`require "${PRODUCT_RUBY_REQUIRE}"`)
     expect(readme).toContain(`Ruby ${SDK_RUBY_FLOOR} or newer`)
     expect(readme.includes('—')).toBe(false)
   })
@@ -249,6 +262,7 @@ describe('the SDKs in other languages', () => {
     expect(readme).toContain(`<img src="${PRODUCT_SITE_URL}${APP_PATHS.FAVICON_VECTOR}" alt="${PRODUCT_NAME}" width="68">`)
     expect(readme.split('\n')).toContain(`# ${PRODUCT_PYPI_PACKAGE}`)
     expect(readme).toContain(`pip install ${PRODUCT_PYPI_PACKAGE}`)
+    expect(readme).toContain(`from ${PRODUCT_PYTHON_MODULE} import ${PRODUCT_CLASS}`)
     expect(readme.includes('—')).toBe(false)
   })
 })

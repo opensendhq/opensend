@@ -9,6 +9,7 @@ import {
   PRODUCT_CLASS,
   PRODUCT_NAME,
   PRODUCT_RUBY_GEM,
+  PRODUCT_RUBY_REQUIRE,
   PRODUCT_SLUG,
 } from '#api/constants/product-config'
 import { SDK_ID_FIELD, SDK_LANGUAGE_IDS, SDK_SHAPE_KINDS } from '#api/constants/sdk-languages'
@@ -268,14 +269,20 @@ const entryFile = (): string =>
   [
     SDK_RUBY_MAGIC,
     '',
-    ...SDK_RUBY_REQUIRES.map((file) => `require_relative ${rubyString(`${PRODUCT_RUBY_GEM}/${file}`)}`),
+    ...SDK_RUBY_REQUIRES.map(
+      (file) => `require_relative ${rubyString(`${PRODUCT_RUBY_REQUIRE}/${file}`)}`,
+    ),
     '',
   ].join('\n')
+
+const gemNameFile = (): string =>
+  [SDK_RUBY_MAGIC, '', `require_relative ${rubyString(PRODUCT_RUBY_REQUIRE)}`, ''].join('\n')
 
 const packageFile = (file: string): string => `${SDK_RUBY_PACKAGE_ROOT}/${file}${SDK_RUBY_EXTENSION}`
 
 const rubyFiles = (model: SdkModel): SdkFile[] => [
-  { path: `${SDK_RUBY_LIB}/${PRODUCT_RUBY_GEM}${SDK_RUBY_EXTENSION}`, content: entryFile() },
+  { path: `${SDK_RUBY_LIB}/${PRODUCT_RUBY_REQUIRE}${SDK_RUBY_EXTENSION}`, content: entryFile() },
+  { path: `${SDK_RUBY_LIB}/${PRODUCT_RUBY_GEM}${SDK_RUBY_EXTENSION}`, content: gemNameFile() },
   { path: packageFile(SDK_RUBY_FILES.VERSION), content: versionFile() },
   { path: packageFile(SDK_RUBY_FILES.CONSTANTS), content: constantsFile() },
   { path: packageFile(SDK_RUBY_FILES.RESOURCES), content: resourcesFile(model) },

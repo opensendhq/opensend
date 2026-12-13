@@ -174,7 +174,7 @@ export const GIT_RULES_TEST_UNDOCUMENTED: GitDocsCase[] = [
   { files: ['packages/app/lib/activity-tracker.ts', 'packages/messages/messages/en.json'], message: 'feat: track\n' },
   { files: ['scripts/git-rules/rules.ts'], message: 'feat: a rule\n\n# Docs: none, it is a comment line here\n' },
   { files: ['sdks/go/client.go'], message: 'feat(go): a client\n' },
-  { files: ['sdks/ruby/opensend.gemspec', 'sdks/ruby/Rakefile'], message: 'build(ruby): a gem\n' },
+  { files: ['sdks/ruby/opensend-sdk.gemspec', 'sdks/ruby/Rakefile'], message: 'build(ruby): a gem\n' },
 ]
 
 export const GIT_RULES_TEST_DOCUMENTED: GitDocsCase[] = [

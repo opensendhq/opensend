@@ -9,6 +9,7 @@ import {
   PRODUCT_PYPI_PACKAGE,
   PRODUCT_PYTHON_MODULE,
   PRODUCT_RUBY_GEM,
+  PRODUCT_RUBY_REQUIRE,
   PRODUCT_SLUG,
 } from '@api/constants/product-config'
 import { SDK_GO_FILES, SDK_GO_FLOOR, SDK_GO_ROOT } from '@api/constants/sdk-go'
@@ -94,7 +95,7 @@ export const RELEASE_RUBY_ENV: Record<string, string> = {
 
 export const RELEASE_RUBY_GEM_PATH: string = 'print Gem.path.join(File::PATH_SEPARATOR)'
 
-export const RELEASE_RUBY_LOADED: string = `require "${PRODUCT_RUBY_GEM}"; print ${PRODUCT_CLASS}::VERSION, " ", Gem.loaded_specs["${PRODUCT_RUBY_GEM}"]&.full_gem_path`
+export const RELEASE_RUBY_LOADED: string = `require "${PRODUCT_RUBY_REQUIRE}"; print ${PRODUCT_CLASS}::VERSION, " ", Gem.loaded_specs["${PRODUCT_RUBY_GEM}"]&.full_gem_path`
 
 export const RELEASE_RUBY_TESTS: string[] = ['-w', '-Itest', 'test/all.rb']
 

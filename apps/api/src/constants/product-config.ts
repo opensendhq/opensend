@@ -65,11 +65,15 @@ export const PRODUCT_MCP_REGISTRY_NAME: string = `${PRODUCT_DOMAIN.split('.').re
 
 export const PRODUCT_SERVER_PACKAGE: string = `${PRODUCT_PACKAGE_PREFIX}server`
 
-export const PRODUCT_PYPI_PACKAGE: string = PRODUCT_SLUG
+export const PRODUCT_LANGUAGE_PACKAGE: string = `${PRODUCT_SLUG}-sdk`
+
+export const PRODUCT_PYPI_PACKAGE: string = PRODUCT_LANGUAGE_PACKAGE
 
 export const PRODUCT_PYTHON_MODULE: string = PRODUCT_SLUG
 
-export const PRODUCT_RUBY_GEM: string = PRODUCT_SLUG
+export const PRODUCT_RUBY_GEM: string = PRODUCT_LANGUAGE_PACKAGE
+
+export const PRODUCT_RUBY_REQUIRE: string = PRODUCT_SLUG
 
 export const PRODUCT_REPOSITORY_OWNER: string = PRODUCT_CONFIG.REPOSITORY_OWNER
 

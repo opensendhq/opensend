@@ -3788,7 +3788,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
   },
   "languages": {
     "python": {
-      "package": "opensend",
+      "package": "opensend-sdk",
       "module": "opensend",
       "version": "1.0.0",
       "floor": "3.11",
@@ -3833,7 +3833,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       ]
     },
     "ruby": {
-      "package": "opensend",
+      "package": "opensend-sdk",
       "module": "OpenSend",
       "version": "1.0.0",
       "floor": "3.3",

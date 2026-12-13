@@ -2,7 +2,7 @@
   <a href="https://opensend.sh"><img src="https://opensend.sh/favicon.svg" alt="OpenSend" width="68"></a>
 </p>
 
-# opensend
+# opensend-sdk
 
 The Python SDK of OpenSend, the open source email platform: send and receive email, and manage
 broadcasts, contacts, templates, automations and webhooks from Python 3.11 or newer. It has no
@@ -15,10 +15,11 @@ there.
 ## Install
 
 ```bash
-pip install opensend
+pip install opensend-sdk
 ```
 
-`uv add opensend` and `poetry add opensend` work the same way.
+`uv add opensend-sdk` and `poetry add opensend-sdk` work the same way. The package is
+`opensend-sdk` and the code imports `opensend`.
 
 ## Send an email
 

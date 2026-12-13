@@ -5458,9 +5458,17 @@ published yet. PHP, Laravel, Java, Rust and .NET are not built (Not built yet).
   differs from what the generator writes today, and holds the names, versions and licence of
   each package to the config and its manifest.
 - **Where they live.** `sdks/<language>/`, outside the Bun workspaces. Their names come from
-  `PRODUCT_CONFIG`: the Python package and module are the product's slug (`PRODUCT_PYPI_PACKAGE`,
-  `PRODUCT_PYTHON_MODULE`), and so is the Ruby gem and what it requires (`PRODUCT_RUBY_GEM`),
-  whose module is `PRODUCT_CLASS`. The Go module path is `github.com/<repository owner>/<slug>-go`
+  `PRODUCT_CONFIG`. The Python package and the Ruby gem are the slug followed by `-sdk`
+  (`PRODUCT_LANGUAGE_PACKAGE`, read as `PRODUCT_PYPI_PACKAGE` and `PRODUCT_RUBY_GEM`), and what
+  code imports and requires is the slug alone (`PRODUCT_PYTHON_MODULE`, `PRODUCT_RUBY_REQUIRE`),
+  with `PRODUCT_CLASS` as the Ruby module: a reader installs `opensend-sdk` and writes
+  `import opensend` or `require "opensend"`. The owner chose that name on 2026-12-13, because the
+  slug itself is taken on PyPI, on RubyGems and as the unscoped name on npm by another project
+  called the same (`namuh-eng/opensend`, version 0.1.0 of each since 2026-05-23): an upload under
+  it would be refused, and installing the slug installs their code, so nothing we print may tell
+  a reader to. The gem also ships `lib/<gem>.rb`, one generated line that requires the slug, so
+  that Bundler's own require finds it under the name of the gem. `test/sdk-languages.test.ts`
+  holds the four names. The Go module path is `github.com/<repository owner>/<slug>-go`
   (`PRODUCT_GO_MODULE`, from `PRODUCT_GO_REPOSITORY`) and its package the slug
   (`PRODUCT_GO_PACKAGE`). Each has a version of its own, like the CLI
   (`SDK_PYTHON_VERSION`, 1.0.0, held equal to `pyproject.toml`; `SDK_RUBY_VERSION`, 1.0.0,
@@ -5600,8 +5608,10 @@ published yet. PHP, Laravel, Java, Rust and .NET are not built (Not built yet).
   the public repository at its module path, `github.com/opensendhq/opensend-go`, which does not
   exist yet: making it and tagging it are the owner's (Releasing, step 3).
 - **To add a language.** A toolchain on the machine; `constants/sdk-<language>.ts` (its version,
-  folder, files and templates) and its name in `PRODUCT_CONFIG` (the gem is the slug, the Go
-  module `github.com/<repository owner>/<slug>-go`); a module in `lib/sdk-languages/` with
+  folder, files and templates) and its name in `PRODUCT_CONFIG` (the Python package and the gem
+  are the slug followed by `-sdk`, the Go
+  module `github.com/<repository owner>/<slug>-go`), a name checked to be free on its registry
+  before anything prints it; a module in `lib/sdk-languages/` with
   `files`, `example` and `facts`, listed in `sdkLanguages()` and `sdkLanguageFacts()`; its
   member in `SdkLanguageIds` and `DashboardDocsLanguages`, its field in `DashboardDocsExample`
   and its line in `docsSamplesOf` and `DOCS_FACE_LANGUAGES`; the hand-written core and tests in

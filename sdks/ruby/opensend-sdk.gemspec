@@ -3,7 +3,7 @@
 require_relative "lib/opensend/version"
 
 Gem::Specification.new do |spec|
-  spec.name = "opensend"
+  spec.name = "opensend-sdk"
   spec.version = OpenSend::VERSION
   spec.authors = ["OpenSend"]
   spec.summary = "The Ruby SDK of OpenSend: send and receive email, and manage broadcasts, contacts, " \

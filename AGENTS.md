@@ -1610,7 +1610,7 @@ it:
   `prebuild/package.json` and `README.md`, and `packages/cli/server.json`, the entry of the MCP
   Registry, whose name `test/cli.test.ts` holds to the domain, the folder of the Python package
   (`sdks/python/src/<slug>`), its `pyproject.toml` and `README.md` and its error class, and the
-  Ruby gem's `<slug>.gemspec`, `README.md` and the `module` of its hand-written files
+  Ruby gem's `<slug>-sdk.gemspec`, `README.md` and the `module` of its hand-written files
   (`sdks/ruby/lib/<slug>/`), and the Go module's `README.md`, the package clause of its
   hand-written files and the import path in its test program and in the docs' Go snippets
   (`go.mod` is generated from the config), which `test/sdk-languages.test.ts` holds to the config,

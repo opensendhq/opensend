@@ -1,4 +1,8 @@
-import { PRODUCT_RUBY_GEM, PRODUCT_SLUG } from '#api/constants/product-config'
+import {
+  PRODUCT_RUBY_GEM,
+  PRODUCT_RUBY_REQUIRE,
+  PRODUCT_SLUG,
+} from '#api/constants/product-config'
 import { SDK_FOLDER } from '#api/constants/sdk-languages'
 import type { SdkRubyFiles } from '#api/types/interfaces/sdk-languages'
 
@@ -10,7 +14,7 @@ export const SDK_RUBY_ROOT: string = `${SDK_FOLDER}/ruby`
 
 export const SDK_RUBY_LIB: string = `${SDK_RUBY_ROOT}/lib`
 
-export const SDK_RUBY_PACKAGE_ROOT: string = `${SDK_RUBY_LIB}/${PRODUCT_RUBY_GEM}`
+export const SDK_RUBY_PACKAGE_ROOT: string = `${SDK_RUBY_LIB}/${PRODUCT_RUBY_REQUIRE}`
 
 export const SDK_RUBY_GEMSPEC: string = `${PRODUCT_RUBY_GEM}.gemspec`
 

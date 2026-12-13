@@ -2,7 +2,7 @@
   <a href="https://opensend.sh"><img src="https://opensend.sh/favicon.svg" alt="OpenSend" width="68"></a>
 </p>
 
-# opensend
+# opensend-sdk
 
 The Ruby SDK of OpenSend, the open source email platform: send and receive email, and manage
 broadcasts, contacts, templates, automations and webhooks from Ruby 3.3 or newer. It has no
@@ -15,10 +15,11 @@ there.
 ## Install
 
 ```bash
-gem install opensend
+gem install opensend-sdk
 ```
 
-Or add `gem "opensend"` to your Gemfile and run `bundle install`.
+Or add `gem "opensend-sdk"` to your Gemfile and run `bundle install`. The gem is `opensend-sdk`
+and the code requires `opensend`.
 
 ## Send an email
 
