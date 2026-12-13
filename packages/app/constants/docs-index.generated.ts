@@ -3968,6 +3968,25 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       ]
     }
   },
+  "laravel": {
+    "package": "opensend/laravel",
+    "module": "OpenSend\\Laravel",
+    "version": "1.0.0",
+    "floor": "8.2",
+    "frameworks": [
+      "12",
+      "13"
+    ],
+    "mailer": "opensend",
+    "configTag": "opensend-config",
+    "keyEnv": "OPENSEND_API_KEY",
+    "urlEnv": "OPENSEND_API_URL",
+    "secretEnv": "OPENSEND_WEBHOOK_SECRET",
+    "webhookPath": "opensend/webhook",
+    "timeoutSeconds": 30,
+    "toleranceSeconds": 300,
+    "signatureHeader": "opensend-signature"
+  },
   "cli": {
     "bin": "opensend",
     "package": "@open-send/cli",
@@ -4169,6 +4188,10 @@ export const DOCS_INDEX: DashboardDocsIndex = {
     "phpFirstEmail": "<?php\n\nrequire 'vendor/autoload.php';\n\n$opensend = new OpenSend\\Client();\n\n$email = $opensend->emails->send([\n    'from' => 'Acme <hello@mail.example.com>',\n    'to' => 'ada@example.com',\n    'subject' => 'Your receipt for November',\n    'html' => '<p>Thanks for your order.</p>',\n]);\n\necho \"{$email['id']} {$email['status']}\\n\";",
     "phpCalls": "<?php\n\nrequire 'vendor/autoload.php';\n\n$opensend = new OpenSend\\Client();\n\n$bounced = $opensend->emails->list(['status' => 'bounced', 'limit' => 20]);\n\n$email = $opensend->emails->get('em_02');\n\n$moved = $opensend->emails->update('em_09', ['scheduledAt' => '2026-12-05T09:00:00Z']);\n\n$sent = $opensend->emails->send(\n    [\n        'from' => 'Acme <hello@mail.example.com>',\n        'to' => 'ada@example.com',\n        'subject' => 'Your receipt for November',\n        'text' => 'Thanks for your order.',\n    ],\n    idempotencyKey: 'receipt-2026-11-ada',\n);\n\necho implode(' ', [$bounced['total'], $email['status'], $moved['scheduledAt'], $sent['id']]), \"\\n\";",
     "phpErrors": "<?php\n\nrequire 'vendor/autoload.php';\n\nuse OpenSend\\OpenSendException;\n\n$opensend = new OpenSend\\Client();\n\ntry {\n    $opensend->domains->create(['name' => 'mail.example.com']);\n} catch (OpenSendException $error) {\n    if ($error->getCode() !== 'domain_taken') {\n        throw $error;\n    }\n\n    echo \"{$error->getMessage()} {$error->status} {$error->requestId}\\n\";\n}",
-    "phpWebhook": "<?php\n\nrequire 'vendor/autoload.php';\n\nuse OpenSend\\OpenSendException;\nuse OpenSend\\Webhook;\n\nfunction handle(string $body, array $headers): array\n{\n    try {\n        $event = Webhook::verify(\n            payload: $body,\n            signature: $headers[Webhook::SIGNATURE_HEADER] ?? null,\n            secret: getenv('WEBHOOK_SECRET'),\n        );\n    } catch (OpenSendException $error) {\n        return [400, $error->getMessage()];\n    }\n    if ($event['type'] === 'email.bounced') {\n        echo \"{$event['data']['emailId']} {$event['data']['detail']}\\n\";\n    }\n\n    return [200, 'ok'];\n}"
+    "phpWebhook": "<?php\n\nrequire 'vendor/autoload.php';\n\nuse OpenSend\\OpenSendException;\nuse OpenSend\\Webhook;\n\nfunction handle(string $body, array $headers): array\n{\n    try {\n        $event = Webhook::verify(\n            payload: $body,\n            signature: $headers[Webhook::SIGNATURE_HEADER] ?? null,\n            secret: getenv('WEBHOOK_SECRET'),\n        );\n    } catch (OpenSendException $error) {\n        return [400, $error->getMessage()];\n    }\n    if ($event['type'] === 'email.bounced') {\n        echo \"{$event['data']['emailId']} {$event['data']['detail']}\\n\";\n    }\n\n    return [200, 'ok'];\n}",
+    "laravelMailer": "<?php\n\nreturn [\n    'default' => env('MAIL_MAILER', 'opensend'),\n\n    'mailers' => [\n        'opensend' => [\n            'transport' => 'opensend',\n        ],\n    ],\n];",
+    "laravelSend": "<?php\n\nuse Illuminate\\Mail\\Message;\nuse Illuminate\\Support\\Facades\\Mail;\n\n$sent = Mail::html('<p>Thanks for your order.</p>', function (Message $message): void {\n    $message->to('ada@example.com')->subject('Your receipt for November');\n});\n\necho $sent->getMessageId(), \"\\n\";",
+    "laravelFacade": "<?php\n\nuse OpenSend\\Laravel\\Facades\\OpenSend;\n\n$bounced = OpenSend::emails()->list(['status' => 'bounced', 'limit' => 20]);\n\n$email = OpenSend::emails()->get('em_02');\n\necho \"{$bounced['total']} {$email['status']}\\n\";",
+    "laravelWebhook": "<?php\n\nuse Illuminate\\Support\\Facades\\Event;\nuse OpenSend\\Laravel\\Events\\WebhookReceived;\n\nEvent::listen(function (WebhookReceived $event): void {\n    if ($event->type === 'email.bounced') {\n        echo \"{$event->data['emailId']} {$event->data['detail']}\\n\";\n    }\n});"
   }
 }

@@ -14,6 +14,7 @@ export interface SiteChangelogTracks {
   RUBY: 'ruby'
   GO: 'go'
   PHP: 'php'
+  LARAVEL: 'laravel'
 }
 
 export interface SiteChangelogKinds {

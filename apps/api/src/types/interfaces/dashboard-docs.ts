@@ -119,6 +119,23 @@ export interface DashboardDocsLanguageFacts {
   codes: DashboardDocsSdkCode[]
 }
 
+export interface DashboardDocsLaravelFacts {
+  package: string
+  module: string
+  version: string
+  floor: string
+  frameworks: string[]
+  mailer: string
+  configTag: string
+  keyEnv: string
+  urlEnv: string
+  secretEnv: string
+  webhookPath: string
+  timeoutSeconds: number
+  toleranceSeconds: number
+  signatureHeader: string
+}
+
 export interface DashboardDocsLanguages {
   python: DashboardDocsLanguageFacts
   ruby: DashboardDocsLanguageFacts
@@ -207,6 +224,10 @@ export interface DashboardDocsSnippets {
   phpCalls: string
   phpErrors: string
   phpWebhook: string
+  laravelMailer: string
+  laravelSend: string
+  laravelFacade: string
+  laravelWebhook: string
 }
 
 export interface DashboardDocsIndex {
@@ -218,6 +239,7 @@ export interface DashboardDocsIndex {
   delivery: DashboardDocsDelivery
   sdk: DashboardDocsSdkFacts
   languages: DashboardDocsLanguages
+  laravel: DashboardDocsLaravelFacts
   cli: DashboardDocsCliFacts
   snippets: DashboardDocsSnippets
 }

@@ -11,6 +11,7 @@ import {
   Megaphone,
   Package,
   PaperPlaneTilt,
+  PuzzlePiece,
   Robot,
   SlidersHorizontal,
   Stack,
@@ -22,6 +23,7 @@ import {
   SITE_CHANGELOG_CLI_PATH,
   SITE_CHANGELOG_GO_PATH,
   SITE_CHANGELOG_KINDS,
+  SITE_CHANGELOG_LARAVEL_PATH,
   SITE_CHANGELOG_PHP_PATH,
   SITE_CHANGELOG_PYTHON_PATH,
   SITE_CHANGELOG_RUBY_PATH,
@@ -46,6 +48,7 @@ import { SITE_CHANGELOG_PYTHON } from '@/constants/site-changelog-python'
 import { SITE_CHANGELOG_RUBY } from '@/constants/site-changelog-ruby'
 import { SITE_CHANGELOG_GO } from '@/constants/site-changelog-go'
 import { SITE_CHANGELOG_PHP } from '@/constants/site-changelog-php'
+import { SITE_CHANGELOG_LARAVEL } from '@/constants/site-changelog-laravel'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
@@ -184,6 +187,7 @@ export const SITE_CHANGELOG_TRACK_ORDER: SiteChangelogTrack[] = [
   SITE_CHANGELOG_TRACKS.RUBY,
   SITE_CHANGELOG_TRACKS.GO,
   SITE_CHANGELOG_TRACKS.PHP,
+  SITE_CHANGELOG_TRACKS.LARAVEL,
   SITE_CHANGELOG_TRACKS.CLI,
 ]
 
@@ -196,6 +200,8 @@ export const SITE_CHANGELOG_RUBY_HASH: string = '#ruby'
 export const SITE_CHANGELOG_GO_HASH: string = '#go'
 
 export const SITE_CHANGELOG_PHP_HASH: string = '#php'
+
+export const SITE_CHANGELOG_LARAVEL_HASH: string = '#laravel'
 
 export const SITE_CHANGELOG_VERSION_PREFIX: string = 'v'
 
@@ -364,6 +370,34 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
     subject: DOCS_INDEX.languages.php.package,
     version: DOCS_INDEX.languages.php.version,
     releases: SITE_CHANGELOG_PHP,
+  },
+  [SITE_CHANGELOG_TRACKS.LARAVEL]: {
+    track: SITE_CHANGELOG_TRACKS.LARAVEL,
+    path: SITE_CHANGELOG_LARAVEL_PATH,
+    feed: fillPath(APP_PATHS.CHANGELOG_TRACK_FEED, { track: SITE_CHANGELOG_TRACKS.LARAVEL }),
+    docs: docs('sdk'),
+    install: `${docs('sdk')}${SITE_CHANGELOG_LARAVEL_HASH}`,
+    icon: PuzzlePiece,
+    label: () => m['site.changelog.trackLaravel'](),
+    title: () => m['homepage.pages.changelogLaravelTitle'](),
+    lead: () => m['site.changelog.laravelLead'](),
+    rest: (published) =>
+      packagistRest(published, DOCS_INDEX.laravel.package, DOCS_INDEX.laravel.version),
+    description: (published) =>
+      m['site.changelog.laravelDescription']({
+        subject: DOCS_INDEX.laravel.package,
+        product: PRODUCT_NAME,
+        status: packagistStatus(published, DOCS_INDEX.laravel.version),
+      }),
+    status: packagistChip,
+    feedTitle: () =>
+      m['site.changelog.feedTrackTitle']({
+        product: PRODUCT_NAME,
+        track: m['site.changelog.trackLaravel'](),
+      }),
+    subject: DOCS_INDEX.laravel.package,
+    version: DOCS_INDEX.laravel.version,
+    releases: SITE_CHANGELOG_LARAVEL,
   },
   [SITE_CHANGELOG_TRACKS.CLI]: {
     track: SITE_CHANGELOG_TRACKS.CLI,

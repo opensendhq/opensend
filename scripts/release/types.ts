@@ -5,6 +5,7 @@ export interface ReleaseOnlys {
   RUBY: 'ruby'
   GO: 'go'
   PHP: 'php'
+  LARAVEL: 'laravel'
 }
 
 export type ReleaseOnly = ReleaseOnlys[keyof ReleaseOnlys]
@@ -22,6 +23,7 @@ export interface ReleaseState {
   ruby: ReleaseTrack
   go: ReleaseTrack
   php: ReleaseTrack
+  laravel: ReleaseTrack
   securityExpires: string
 }
 
@@ -36,6 +38,12 @@ export interface ReleasePhpManifest {
   name?: string
 }
 
+export interface ReleaseLaravelManifest {
+  name?: string
+  'require-dev'?: Record<string, string>
+  'autoload-dev'?: Record<string, Record<string, string>>
+}
+
 export interface ReleasePacked {
   sdk: string | null
   cli: string | null
@@ -43,4 +51,5 @@ export interface ReleasePacked {
   ruby: string[]
   go: string[]
   php: string[]
+  laravel: string[]
 }

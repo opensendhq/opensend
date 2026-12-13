@@ -62,7 +62,7 @@ export function DesignSystemLinks() {
       </DesignSystemExample>
       <DesignSystemExample
         title="Figure links" uses={['figure-links']}
-        note="<FigureLinks items value keepLabels> · the hairline cells of FigureTabs, where every cell is a link"
+        note="<FigureLinks items value keepLabels wrapped> · the hairline cells of FigureTabs, where every cell is a link"
         bodyClassName="flex-col items-stretch gap-4"
       >
         <FigureLinks

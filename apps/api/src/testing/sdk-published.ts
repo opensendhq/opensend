@@ -10,8 +10,8 @@ import {
 import { surfaceFolder } from '#api/testing/surface'
 import type { SdkShipped } from '#api/types/interfaces/sdk-languages'
 import type {
-  SdkLanguageId,
   SdkPublished,
+  SdkPublishedId,
   SdkPublishedState,
 } from '#api/types/types/sdk-languages'
 import { createHash } from 'node:crypto'
@@ -38,7 +38,7 @@ export const sdkShippedUnder = (root: string, shipped: RegExp): SdkShipped => {
   return { digest: digestOf(lines.join('')), files }
 }
 
-export const sdkShipped = (language: SdkLanguageId): SdkShipped =>
+export const sdkShipped = (language: SdkPublishedId): SdkShipped =>
   sdkShippedUnder(join(repository(), SDK_PUBLISHED_ROOTS[language]), SDK_PUBLISHED_SHIPPED[language])
 
 export const sdkPublishedPath = (): string => join(surfaceFolder(), SDK_PUBLISHED_FILE)

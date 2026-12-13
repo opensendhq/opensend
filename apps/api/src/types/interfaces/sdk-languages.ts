@@ -27,6 +27,14 @@ export interface SdkLanguageIds {
   PHP: 'php'
 }
 
+export interface SdkPublishedIds {
+  PYTHON: 'python'
+  RUBY: 'ruby'
+  GO: 'go'
+  PHP: 'php'
+  LARAVEL: 'laravel'
+}
+
 export interface SdkField {
   name: string
   required: boolean

@@ -36,6 +36,17 @@ import {
   RELEASE_GO_SMOKE_FILE,
   RELEASE_GO_SMOKE_MAIN,
   RELEASE_NO_GO,
+  RELEASE_LARAVEL_BY_HAND,
+  RELEASE_LARAVEL_COPY,
+  RELEASE_LARAVEL_E2E,
+  RELEASE_LARAVEL_ENV,
+  RELEASE_LARAVEL_FOLDER,
+  RELEASE_LARAVEL_INSTALL,
+  RELEASE_LARAVEL_SMOKE,
+  RELEASE_LARAVEL_SUITES,
+  RELEASE_LARAVEL_TESTS,
+  RELEASE_LARAVEL_UNIT,
+  RELEASE_LARAVEL_VERSION,
   RELEASE_NO_PHP,
   RELEASE_PHP_AUTOLOAD,
   RELEASE_PHP_BY_HAND,
@@ -51,6 +62,7 @@ import {
   RELEASE_PHP_VALIDATE,
   RELEASE_PHP_VERSION,
   releaseGoSmokeModule,
+  releaseLaravelSmokeManifest,
   releasePhpSmokeManifest,
   RELEASE_NO_RUBY,
   RELEASE_RUBY_BY_HAND,
@@ -98,10 +110,15 @@ import {
   releasePending,
   releaseSummary,
 } from '@/release/constants'
-import { PRODUCT_PACKAGE, PRODUCT_PACKAGIST_PACKAGE } from '@api/constants/product-config'
+import {
+  PRODUCT_LARAVEL_PACKAGE,
+  PRODUCT_PACKAGE,
+  PRODUCT_PACKAGIST_PACKAGE,
+} from '@api/constants/product-config'
 import { SECURITY_TXT_RENEW_DAYS } from '@api/constants/security-txt'
 import { valuesOf } from '@api/constants/sets'
 import type {
+  ReleaseLaravelManifest,
   ReleaseOnly,
   ReleasePacked,
   ReleasePhpManifest,
@@ -154,6 +171,10 @@ if (publishing && only === RELEASE_ONLY.GO) {
 }
 if (publishing && only === RELEASE_ONLY.PHP) {
   console.error(RELEASE_PHP_BY_HAND)
+  process.exit(1)
+}
+if (publishing && only === RELEASE_ONLY.LARAVEL) {
+  console.error(RELEASE_LARAVEL_BY_HAND)
   process.exit(1)
 }
 const wanted = (name: ReleaseOnly): boolean => only === null || only === name
@@ -257,6 +278,9 @@ const drifts = [
   ...(wanted(RELEASE_ONLY.PHP) && here.php.code !== state.php.code
     ? [releaseDrift(RELEASE_NAMES[RELEASE_ONLY.PHP], here.php.code, state.php.code)]
     : []),
+  ...(wanted(RELEASE_ONLY.LARAVEL) && here.laravel.code !== state.laravel.code
+    ? [releaseDrift(RELEASE_NAMES[RELEASE_ONLY.LARAVEL], here.laravel.code, state.laravel.code)]
+    : []),
 ]
 if (drifts.length > 0 && publishing) fail(drifts.join(' Also, '))
 for (const drift of drifts) console.warn(`Note: ${drift}`)
@@ -266,14 +290,19 @@ const python = wanted(RELEASE_ONLY.PYTHON) && releasing(RELEASE_NAMES[RELEASE_ON
 const ruby = wanted(RELEASE_ONLY.RUBY) && releasing(RELEASE_NAMES[RELEASE_ONLY.RUBY], state.ruby)
 const goModule = wanted(RELEASE_ONLY.GO) && releasing(RELEASE_NAMES[RELEASE_ONLY.GO], state.go)
 const phpPackage = wanted(RELEASE_ONLY.PHP) && releasing(RELEASE_NAMES[RELEASE_ONLY.PHP], state.php)
-if (!sdk && !cli && !python && !ruby && !goModule && !phpPackage) fail(releaseNothing(only))
+const laravelPackage =
+  wanted(RELEASE_ONLY.LARAVEL) && releasing(RELEASE_NAMES[RELEASE_ONLY.LARAVEL], state.laravel)
+if (!sdk && !cli && !python && !ruby && !goModule && !phpPackage && !laravelPackage) {
+  fail(releaseNothing(only))
+}
+const composed = phpPackage || laravelPackage
 const python3 = python ? (Bun.which('python3', { PATH: plainPath }) ?? fail(RELEASE_NO_PYTHON)) : ''
 const rubyCommand = ruby ? (Bun.which('ruby', { PATH: plainPath }) ?? fail(RELEASE_NO_RUBY)) : ''
 const gemCommand = ruby ? (Bun.which('gem', { PATH: plainPath }) ?? fail(RELEASE_NO_RUBY)) : ''
 const goCommand = goModule ? (Bun.which('go', { PATH: plainPath }) ?? fail(RELEASE_NO_GO)) : ''
 const gofmtCommand = goModule ? (Bun.which('gofmt', { PATH: plainPath }) ?? fail(RELEASE_NO_GO)) : ''
-const phpCommand = phpPackage ? (Bun.which('php', { PATH: plainPath }) ?? fail(RELEASE_NO_PHP)) : ''
-const composerCommand = phpPackage ? (Bun.which('composer', { PATH: plainPath }) ?? fail(RELEASE_NO_PHP)) : ''
+const phpCommand = composed ? (Bun.which('php', { PATH: plainPath }) ?? fail(RELEASE_NO_PHP)) : ''
+const composerCommand = composed ? (Bun.which('composer', { PATH: plainPath }) ?? fail(RELEASE_NO_PHP)) : ''
 if (Date.parse(state.securityExpires) - Date.now() < SECURITY_TXT_RENEW_DAYS * RELEASE_DAY_MS) {
   fail(`security.txt expires on ${state.securityExpires}. Move SECURITY_TXT_EXPIRES in apps/api/src/constants/security-txt.ts a year ahead first.`)
 }
@@ -365,6 +394,33 @@ const phpBuilt = (): string[] => {
   return [copy]
 }
 
+const laravelBuilt = (): string[] => {
+  const copy = join(tarballFolder, RELEASE_LARAVEL_COPY)
+  cpSync(join(folder, RELEASE_LARAVEL_FOLDER), copy, { recursive: true })
+  run(RELEASE_LARAVEL_E2E, folder)
+  const manifest = JSON.parse(readFileSync(join(copy, RELEASE_PHP_MANIFEST), 'utf8')) as ReleaseLaravelManifest
+  if (manifest.name !== PRODUCT_LARAVEL_PACKAGE) {
+    fail(`the Laravel package in ${copy} is named ${manifest.name ?? 'nothing'}, not ${PRODUCT_LARAVEL_PACKAGE}.`)
+  }
+  const step = (label: string, command: string[], where: string): string =>
+    run({ label, command, folder: where, env: RELEASE_LARAVEL_ENV }, '')
+  step('Check the manifest of the Laravel package', [composerCommand, ...RELEASE_PHP_VALIDATE], copy)
+  const smoke = join(folder, RELEASE_LARAVEL_SMOKE)
+  mkdirSync(smoke, { recursive: true })
+  writeFileSync(
+    join(smoke, RELEASE_PHP_MANIFEST),
+    releaseLaravelSmokeManifest(state.laravel.code, state.php.code, copy, join(folder, RELEASE_PHP_FOLDER), manifest),
+  )
+  cpSync(join(copy, RELEASE_LARAVEL_TESTS), join(smoke, RELEASE_LARAVEL_TESTS), { recursive: true })
+  cpSync(join(copy, RELEASE_LARAVEL_SUITES), join(smoke, RELEASE_LARAVEL_SUITES))
+  step('Install it with Composer into a project of its own, with Laravel', [composerCommand, ...RELEASE_LARAVEL_INSTALL], smoke)
+  const [version = '', home = ''] = step('Load it', [phpCommand, '-r', RELEASE_LARAVEL_VERSION], smoke).trim().split(' ')
+  if (version !== state.laravel.code) fail(`the Laravel package says ${version}, not ${state.laravel.code}.`)
+  if (!home.startsWith(realpathSync(smoke))) fail(`the Laravel package loaded from ${home || 'nowhere'}, not from the project Composer installed it in.`)
+  step('Run its unit tests on the installed package', [phpCommand, ...RELEASE_LARAVEL_UNIT], smoke)
+  return [copy]
+}
+
 const tarballs: ReleasePacked = {
   sdk: sdk ? packed('Pack the SDK', join(folder, RELEASE_SDK_FOLDER, RELEASE_PACKAGE_FOLDER), tarballFolder) : null,
   cli: cli ? packed('Pack the CLI', join(folder, RELEASE_CLI_FOLDER, RELEASE_PACKAGE_FOLDER), tarballFolder) : null,
@@ -372,6 +428,7 @@ const tarballs: ReleasePacked = {
   ruby: ruby ? rubyBuilt() : [],
   go: goModule ? goBuilt() : [],
   php: phpPackage ? phpBuilt() : [],
+  laravel: laravelPackage ? laravelBuilt() : [],
 }
 const smoke = mkdtempSync(join(tmpdir(), RELEASE_SMOKE_PREFIX))
 leftovers.add(smoke)

@@ -32,4 +32,6 @@ export const SITE_META_PHP_LANGUAGE: string = 'PHP'
 
 export const SITE_META_PHP_RUNTIMES: string[] = ['PHP']
 
+export const SITE_META_LARAVEL_RUNTIMES: string[] = ['Laravel', 'PHP']
+
 export const SITE_META_PRICE_DIGITS: number = 2

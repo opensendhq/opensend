@@ -1,0 +1,62 @@
+{
+    "name": "opensend/laravel",
+    "description": "OpenSend for Laravel: send your application's mail through OpenSend, call the API, and receive its webhooks as events.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "opensend",
+        "laravel",
+        "email",
+        "mail",
+        "mailer",
+        "transactional email",
+        "webhooks"
+    ],
+    "homepage": "https://opensend.sh",
+    "authors": [
+        {
+            "name": "OpenSend",
+            "homepage": "https://opensend.sh"
+        }
+    ],
+    "support": {
+        "docs": "https://opensend.sh/docs/sdk",
+        "issues": "https://github.com/opensendhq/opensend/issues",
+        "source": "https://github.com/opensendhq/opensend-laravel",
+        "security": "https://opensend.sh/security"
+    },
+    "require": {
+        "php": ">=8.2",
+        "illuminate/contracts": "^12.0|^13.0",
+        "illuminate/http": "^12.0|^13.0",
+        "illuminate/mail": "^12.0|^13.0",
+        "illuminate/routing": "^12.0|^13.0",
+        "illuminate/support": "^12.0|^13.0",
+        "opensend/sdk": "^1.0",
+        "symfony/mailer": "^7.2|^8.0"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^10.0|^11.0",
+        "phpunit/phpunit": "^11.5|^12.0|^13.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "OpenSend\\Laravel\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "OpenSend\\Laravel\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "OpenSend\\Laravel\\OpenSendServiceProvider"
+            ]
+        }
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

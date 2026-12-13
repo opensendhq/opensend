@@ -406,6 +406,10 @@ export const DASHBOARD_DOCS_SNIPPET_FILES: DashboardDocsSnippets = {
   phpCalls: 'php-calls.php',
   phpErrors: 'php-errors.php',
   phpWebhook: 'php-webhook.php',
+  laravelMailer: 'laravel-mailer.php',
+  laravelSend: 'laravel-send.php',
+  laravelFacade: 'laravel-facade.php',
+  laravelWebhook: 'laravel-webhook.php',
 }
 
 export const DASHBOARD_DOCS_BACKFILL_ID: string = 'auto_members'

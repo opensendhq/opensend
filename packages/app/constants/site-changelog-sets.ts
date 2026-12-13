@@ -11,6 +11,7 @@ import {
   Diamond,
   FileCode,
   Package,
+  PuzzlePiece,
   TerminalWindow,
 } from '@phosphor-icons/react'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
@@ -25,6 +26,7 @@ export const SITE_CHANGELOG_TRACKS: SiteChangelogTracks = {
   RUBY: 'ruby',
   GO: 'go',
   PHP: 'php',
+  LARAVEL: 'laravel',
 }
 
 export const SITE_CHANGELOG_KINDS: SiteChangelogKinds = {
@@ -78,6 +80,10 @@ export const SITE_CHANGELOG_PHP_PATH: string = fillPath(APP_PATHS.CHANGELOG_TRAC
   track: SITE_CHANGELOG_TRACKS.PHP,
 })
 
+export const SITE_CHANGELOG_LARAVEL_PATH: string = fillPath(APP_PATHS.CHANGELOG_TRACK, {
+  track: SITE_CHANGELOG_TRACKS.LARAVEL,
+})
+
 export const SITE_CHANGELOG_UNPICTURED: string[] = []
 
 export const SITE_CHANGELOG_TRACK_LINKS: HomepageSiteLink[] = [
@@ -122,5 +128,12 @@ export const SITE_CHANGELOG_TRACK_LINKS: HomepageSiteLink[] = [
     lede: () => m['homepage.pages.changelogPhpLede'](),
     icon: BracketsCurly,
     to: SITE_CHANGELOG_PHP_PATH,
+  },
+  {
+    id: 'changelog-laravel',
+    title: () => m['homepage.pages.changelogLaravelTitle'](),
+    lede: () => m['homepage.pages.changelogLaravelLede'](),
+    icon: PuzzlePiece,
+    to: SITE_CHANGELOG_LARAVEL_PATH,
   },
 ]

@@ -65,6 +65,10 @@ const snippetsRead = (): DashboardDocsSnippets => {
     phpCalls: read(DASHBOARD_DOCS_SNIPPET_FILES.phpCalls),
     phpErrors: read(DASHBOARD_DOCS_SNIPPET_FILES.phpErrors),
     phpWebhook: read(DASHBOARD_DOCS_SNIPPET_FILES.phpWebhook),
+    laravelMailer: read(DASHBOARD_DOCS_SNIPPET_FILES.laravelMailer),
+    laravelSend: read(DASHBOARD_DOCS_SNIPPET_FILES.laravelSend),
+    laravelFacade: read(DASHBOARD_DOCS_SNIPPET_FILES.laravelFacade),
+    laravelWebhook: read(DASHBOARD_DOCS_SNIPPET_FILES.laravelWebhook),
   }
 }
 

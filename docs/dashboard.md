@@ -5707,10 +5707,11 @@ One switch says whether a package is on npm: `siteNpmRelease(track)` in
 the SDK answers of the homepage and `/features` (`siteCliNoted`), and `llms.txt` read it. Until
 then they say the package is not on npm yet and give no install line and no steps from the
 repository. The same switch holds the Python
-SDK on PyPI, the Ruby SDK on RubyGems, the Go module and the PHP package on Packagist:
-`siteNpmRelease` of the `python`, `ruby`, `go` and `php` tracks, read by the Python, Ruby, Go and
-PHP sections of the SDK page, `siteLanguagesNoted` (`sitePythonNoted`, `siteRubyNoted`,
-`siteGoNoted` and `sitePhpNoted`) on the same answers, and `llms.txt`. For Go,
+SDK on PyPI, the Ruby SDK on RubyGems, the Go module, and the PHP SDK and the Laravel package on
+Packagist: `siteNpmRelease` of the `python`, `ruby`, `go`, `php` and `laravel` tracks, read by
+the Python, Ruby, Go, PHP and Laravel sections of the SDK page, `siteLanguagesNoted`
+(`sitePythonNoted`, `siteRubyNoted`, `siteGoNoted` and `sitePhpNoted`) on the same answers, and
+`llms.txt`. For Go,
 `published` means that the proxy at `proxy.golang.org` serves the version (Releasing, step 3).
 
 ### The SDKs in other languages
@@ -5718,8 +5719,9 @@ PHP sections of the SDK page, `siteLanguagesNoted` (`sitePythonNoted`, `siteRuby
 The owner asked for "SDKs in other languages" on 2026-12-11. Python is the first, Ruby the
 second and Go the third, all three built on 2026-12-12 at 1.0.0 on the same generator and
 published on 2026-12-13. PHP is the fourth, built on 2026-12-13 at 1.0.0 at the owner's word
-("can we do packagist first"), and not published yet. Laravel, Java, Rust and .NET are not
-built (Not built yet).
+("can we do packagist first"), and not published yet. The Laravel package came the same day,
+on top of the PHP SDK, and is not published either. Java, Rust and .NET are not built (Not built
+yet).
 
 - **One generator.** `bun run sdk:methods` in `apps/api` writes the generated part of every
   language beside the TypeScript tables. `lib/sdk-languages/model.ts` is the shared core: it walks
@@ -5879,6 +5881,39 @@ built (Not built yet).
   `php tests/all.php` runs every `test_*.php` on a small harness (`harness.php`) against a local
   HTTP server in a child process (`server.php`), counts a warning or a deprecation as a failure,
   and also proves that no call is tried again.
+- **Laravel.** `sdks/laravel`, the package `<slug>/laravel` with the namespace
+  `OpenSend\Laravel` (`PRODUCT_LARAVEL_PACKAGE`, `PRODUCT_LARAVEL_NAMESPACE`), built on
+  2026-12-13 as the second half of the owner's "packagist first". It is not a fifth language: it
+  holds no generated file and no call of its own, it requires the PHP SDK (`<slug>/sdk`,
+  `SDK_LARAVEL_SDK_RANGE`) and is written by hand. Three things are in it:
+  - A mail transport (`Mail/OpenSendTransport.php`, the mailer `opensend`). Laravel's own mail,
+    a mailable, a notification or a `Mail::` call, becomes one `emails.send`: the sender with
+    its name, the addresses of To, Cc and Bcc without their names, the first Reply-To, the
+    subject, both bodies and the attachments. The envelope's `metadata` becomes `tags`, an
+    `Idempotency-Key` header becomes the idempotency key, every other header goes into
+    `headers`, and the ones the API reserves are left out (`RESERVED_HEADERS`, which a test
+    holds equal to `DASHBOARD_EMAIL_RESERVED_HEADERS`). The id of the email becomes the message
+    id of the sent message, a refusal is Symfony's `TransportException` with the
+    `OpenSendException` as its previous one, and a mailer entry may carry a `key`, a `url` or a
+    `timeout` of its own.
+  - A facade (`Facades/OpenSend.php` over `OpenSend.php`). `OpenSend::emails()` gives a
+    resource of the client, and `OpenSend\Client` is bound once from `config/opensend.php`:
+    with a cached config Laravel loads no `.env`, so the SDK's own read of the environment
+    would find no key.
+  - A webhook route (`POST /opensend/webhook`, `Http/WebhookController.php`). It checks a
+    delivery with the SDK's `Webhook::verify`, answers 400 with the SDK's sentence when that
+    fails, and dispatches one event, `Events/WebhookReceived` (`id`, `type`, `data`,
+    `payload`). There is one event class and not one for each event name, so a new event of the
+    API needs no new version of the package. The route sits in no middleware group, so it asks
+    for no session and no CSRF token, and `webhook.path` moves it or, with `null`, leaves it
+    out.
+
+  It runs on Laravel 12 and 13 (`SDK_LARAVEL_FRAMEWORKS`, the two still maintained on
+  2026-12-13) with PHP 8.2 or newer, and its version is `SDK_LARAVEL_VERSION`, 1.0.0, written
+  into the provider as `VERSION`. Its tests are PHPUnit on Orchestra Testbench (`tests/Unit`, 23
+  on 2026-12-13, against a local HTTP server in a child process), and `tests/EndToEnd` holds
+  what `bun run sdk:laravel` runs. `test/sdk-languages.test.ts` holds its names, its manifest,
+  its config file and its licence to the config.
 - **End to end.** `bun run sdk:python`, `sdk:ruby`, `sdk:go` and `sdk:php` in `apps/api`
   (`test/sdk-<language>.e2e.ts`) each run that SDK's own unit tests (33 in Python, 43 in Ruby,
   35 in Go and 40 in PHP on 2026-12-13), then serve the API's handler on a loopback port the
@@ -5911,6 +5946,17 @@ built (Not built yet).
     got. A copy with a field taken out of an answer, a `Nullable` turned into a plain pointer or
     a JSON tag misspelled fails it by name. It sets `GOPROXY=off` and `GOTOOLCHAIN=local`, so it
     downloads nothing.
+
+  `bun run sdk:laravel` (`test/sdk-laravel.e2e.ts`) does it for the Laravel package, which has
+  no method list to walk. It installs what the package needs with Composer into
+  `sdks/laravel/vendor-php<version>`, from a manifest it writes beside the real one
+  (`composer.php<version>.json`, both ignored by git), which adds the PHP SDK of this repository
+  as a path repository: the first run fetches Laravel and the test bench from Packagist, and a
+  later one fetches nothing. It runs the unit tests, then `tests/EndToEnd` in a Laravel
+  application against the same loopback API: a mailable sent through the mailer and read back
+  with `emails.get`, the same idempotency key twice, a refusal with the API's code, the
+  delivery the webhooks guide prints, and the four Laravel snippets of the SDK page. It ran on
+  PHP 8.6.0 with Laravel 13.46 and on PHP 8.2.36 with Laravel 12.77.
 - **Docs.** `docs:reference` prints each language's call of every method beside the TypeScript
   one (`example.python`, `example.ruby`, `example.go` and `example.php`, null where the SDK has
   no call) and the facts of each package (`DOCS_INDEX.languages.<language>`). The REST and SDK
@@ -5923,7 +5969,9 @@ built (Not built yet).
   run, all but the webhook handler. The PHP call is `$opensend-><resource>-><call>(...)`, and
   each PHP snippet is a script that starts by requiring Composer's autoloader. The in-app
   reference and the catalog show the same printed examples, in a tab for each language (the
-  paragraph above this section).
+  paragraph above this section). The Laravel package has one section on the SDK page, with its
+  facts in `DOCS_INDEX.laravel` and four snippets, `apps/api/test/docs/laravel-*.php`
+  (`SDK_LARAVEL_SNIPPETS`): the mailer entry, a send, the facade and a webhook listener.
 - **Published.** The three went out at 1.0.0 on 2026-12-13. The owner uploaded the wheel and the
   sdist to PyPI and the gem to RubyGems from his own terminal, the files `bun run release:check`
   built on `2c8598a39`, and each registry serves them with the SHA-256 of that build. He then
@@ -5954,9 +6002,12 @@ built (Not built yet).
   `bun run release:check php` built on `880842c31`, as one commit on `main` with no tag, and its
   clone is `~/Code/opensend-php` on his Mac. Two steps there are his: submitting the repository's
   address on packagist.org once, which also claims the vendor name `opensend` for the Laravel
-  package to come, and pushing the tag `v1.0.0`, which is what publishes a version (Releasing,
+  package, and pushing the tag `v1.0.0`, which is what publishes a version (Releasing,
   step 3). Its community files are the organisation's defaults in `opensendhq/.github`, as for
   the Go repository.
+- **Laravel is not published.** It goes out the same way, by a tag in a public repository of
+  its own that Packagist reads (`<slug>-laravel`, `PRODUCT_LARAVEL_REPOSITORY`), and after the
+  PHP SDK, which it requires (Releasing, step 3).
 - **To add a language.** A toolchain on the machine; `constants/sdk-<language>.ts` (its version,
   folder, files and templates) and its names in `constants/product-config.ts`, built from
   `PRODUCT_CONFIG` (the Python package and the gem are the slug followed by `-sdk`, the Go module
@@ -6029,15 +6080,15 @@ package edits that version's entry, since the changelog check refuses an older e
    hand, and a publish keeps nothing. Until 2026-12-07 every run left its clone behind, 16 GB by
    then. No hook runs it.
 
-   The SDKs in other languages are packages of their own (`bun run release:check python`,
-   `ruby`, `go` or `php`), each taken whenever its newest changelog entry has no `published`.
-   For each, the check runs `bun run sdk:<language>` in the clone, builds what its registry
-   takes, and tries that by itself. It needs the language at its floor on the PATH (Python 3.11;
-   Ruby 3.3 with its `gem` command; Go 1.26 with `gofmt`; PHP 8.2 with curl, and Composer) and
-   says so otherwise. It prints no line that uploads anything, and `release:publish` refuses
-   each of the four: the owner publishes it himself, and once its registry serves the version he
-   tags this repository's commit `<language>-v<version>`, sets `published`, records the files
-   and pushes as in step 5.
+   The SDKs in other languages and the Laravel package are packages of their own
+   (`bun run release:check python`, `ruby`, `go`, `php` or `laravel`), each taken whenever its
+   newest changelog entry has no `published`. For each, the check runs `bun run sdk:<name>` in
+   the clone, builds what its registry takes, and tries that by itself. It needs the language at
+   its floor on the PATH (Python 3.11; Ruby 3.3 with its `gem` command; Go 1.26 with `gofmt`;
+   PHP 8.2 with curl, and Composer) and says so otherwise. It prints no line that uploads
+   anything, and `release:publish` refuses each of the five: the owner publishes it himself, and
+   once its registry serves the version he tags this repository's commit `<name>-v<version>`,
+   sets `published`, records the files and pushes as in step 5.
 
    - **Python.** It builds the wheel and the sdist with `python -m build` in a virtual
      environment inside the clone (which fetches `build` and `flit_core` from PyPI), installs
@@ -6070,6 +6121,18 @@ package edits that version's entry, since the changelog check refuses an older e
      at the root of a clone of the public repository, commit, tag that commit `v<version>` there
      and push the tag, and the first time submit the repository's address on packagist.org. The
      tag here, `php-v<version>`, waits until Packagist lists the version.
+   - **Laravel.** It copies `sdks/laravel` into the folder of the tarballs as `<slug>-laravel`
+     before anything runs there, so the copy holds what git tracks and nothing Composer wrote,
+     then runs `bun run sdk:laravel` in the clone. It checks that the copy's `composer.json`
+     names the package of the config, runs `composer validate --strict` on it, and makes a
+     project of its own in the clone that requires the copy and the PHP SDK of the clone, each
+     from a path repository, with the copy's tests beside it. Composer installs it with Laravel
+     and the test bench, which come from Packagist, so this step is not offline. The check
+     loads the package from there, compares its version and where it loaded from, and runs the
+     unit tests on the installed package, which holds no tests of its own. It ends with the
+     folder and the owner's steps, those of the PHP SDK in a repository of its own, once the PHP
+     SDK is on Packagist. The tag here, `laravel-v<version>`, waits until Packagist lists the
+     version.
 4. The owner publishes. `bun run release:publish sdk` (or `cli`, or nothing for every package that
    is ready) runs the same check and then publishes the npm tarballs it built, the SDK first,
    through a temporary npm config that
@@ -6123,9 +6186,10 @@ package edits that version's entry, since the changelog check refuses an older e
    the local tag `mailbox-history` holds 1,135 commits of the old history that must not reach
    GitHub. The push rules check branches only, so tags pass.
 
-   An SDK in another language takes the same step with its own tag (`python-v1.0.0`,
-   `ruby-v1.0.0`, `go-v1.0.0`, `php-v1.0.0`) and with `bun run sdk:published <language>` in
-   `apps/api` in place of `sdk:surface`. That command records the files the package ships, as
+   An SDK in another language, and the Laravel package, take the same step with a tag of
+   their own (`python-v1.0.0`, `ruby-v1.0.0`, `go-v1.0.0`, `php-v1.0.0`, `laravel-v1.0.0`) and
+   with `bun run sdk:published <name>` in `apps/api` in place of `sdk:surface`
+   (`SDK_PUBLISHED_IDS`). That command records the files the package ships, as
    they are on that commit, in `apps/api/src/testing/surface/published-languages.json`: its
    version, the number of files and one SHA-256 over their paths and contents. The files are the
    code, the manifest, the README and the licence (`SDK_PUBLISHED_SHIPPED`), not the tests, which
@@ -6740,23 +6804,27 @@ size) or a photo that is not in `public`.
 ## The changelog
 
 The owner asked on 2026-12-06 for "a changelog page for the platform, then tabs ... for the CLI and
-the SDK as versions, we show the version number for them". The changelog has seven tracks
+the SDK as versions, we show the version number for them". The changelog has eight tracks
 (`SITE_CHANGELOG_TRACK_ORDER`): the platform by day at `/changelog`, and by version the SDK, Python,
-Ruby, Go, PHP and the CLI at `/changelog/sdk`, `/changelog/python`, `/changelog/ruby`,
-`/changelog/go`, `/changelog/php` and `/changelog/cli`. One route serves them all
+Ruby, Go, PHP, the Laravel package and the CLI at `/changelog/sdk`, `/changelog/python`,
+`/changelog/ruby`, `/changelog/go`, `/changelog/php`, `/changelog/laravel` and `/changelog/cli`.
+Their tabs are one `FigureLinks` strip, `wrapped` into rows of four (two on a phone) since the
+eighth track, because eight cells in one row cut every name down to a letter and the version
+with it. One route serves them all
 (`APP_PATHS.CHANGELOG_TRACK`), so a switch between tracks keeps the page mounted: the line under the
 tab slides, the hero's words fade in place and the scroll stays. Two route ids would remount the
-whole frame. The six version pages are `SITE_CHANGELOG_TRACK_LINKS`
+whole frame. The seven version pages are `SITE_CHANGELOG_TRACK_LINKS`
 (`constants/site-changelog-sets.ts`), which `homepageSitePage` finds after the menus and returns
 with the Docs menu and the Changelog link as their parent, so the header marks Docs and the
 breadcrumb reads Docs, Changelog, SDK changelog.
 
 Each track names its registry in its chip and its sentences, with `status` in
 `SITE_CHANGELOG_TRACK_DETAILS`: npm for the SDK and the CLI, PyPI for Python (`-python.ts`),
-RubyGems for Ruby (`-ruby.ts`) and Packagist for PHP (`-php.ts`). A Go module (`-go.ts`) is in no
-registry of its own, so its chip says Published or Not published yet. The share cards of the four
-language tracks are in `SHARE_CARD_APPENDED_PATHS`, so they come after every other card and
-drawing them changed no other card's tone. `SITE_CHANGELOG_UNPICTURED` is empty: it is for a
+RubyGems for Ruby (`-ruby.ts`), and Packagist for PHP (`-php.ts`) and for the Laravel package
+(`-laravel.ts`). A Go module (`-go.ts`) is in no registry of its own, so its chip says Published
+or Not published yet. The share cards of the four language tracks and of the Laravel one are in
+`SHARE_CARD_APPENDED_PATHS`, so they come after every other card and drawing them changed no
+other card's tone. `SITE_CHANGELOG_UNPICTURED` is empty: it is for a
 track added while no picture can be drawn, whose path then gets no card and shows the
 changelog's, `changelog.png`.
 
@@ -7046,7 +7114,7 @@ server's settings say Coming soon (Hosting, On a server of one's own). Other too
 through the API and webhooks, as the guide shows
 (The docs, Connect other tools), but there is no app of the product in the marketplaces of n8n,
 Make or Zapier, and no built-in export to a data warehouse. A webhook delivery is not sent again
-by hand: retries are automatic, and `webhooks.test` posts a signed test event. SDKs: Laravel, Java,
+by hand: retries are automatic, and `webhooks.test` posts a signed test event. SDKs: Java,
 Rust and .NET are not built, since their toolchains are not on the machine this was built on and
 an SDK nobody ran is not shipped (The SDKs in other languages). The Python SDK, on PyPI since
 2026-12-13, was run on Python
@@ -7063,8 +7131,11 @@ of its struct until the next version, and it opens a new connection for every ca
 three has the paging helper or the opt-in retries planned for the TypeScript one. The PHP SDK
 is not on Packagist yet, it was run on PHP 8.2.36 and 8.6.0 only (8.2 is its floor), its answers are arrays, in which an empty JSON object and an empty
 list look the same, an input or an answer has no type beyond `array`, it opens a new connection
-for every call, it has no paging helper and no retries either, and no Laravel package sits on
-top of it yet (no service provider, no facade and no config file). In the assistant (Ask anything, Files): a PDF, a spreadsheet or any file that is not
+for every call, and it has no paging helper and no retries either. The Laravel package on top
+of it is not on Packagist yet either, it was run on Laravel 12.77 with PHP 8.2.36 and on Laravel
+13.46 with PHP 8.6.0 only, a picture embedded in a message arrives as an attachment, its mailer
+takes no template, no topic and no later time (the facade does), and its facade has no type
+hints. In the assistant (Ask anything, Files): a PDF, a spreadsheet or any file that is not
 text or one of four kinds of image is refused, a file goes with one question and is never kept,
 an image reaches only a model whose name says it takes images, and the command line has no
 command for the assistant. The dashboard marks each of these "Soon" or leaves it out instead of showing made-up

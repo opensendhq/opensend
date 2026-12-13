@@ -3,6 +3,10 @@ import {
   PRODUCT_GO_MODULE,
   PRODUCT_GO_PACKAGE,
   PRODUCT_GO_REPOSITORY,
+  PRODUCT_LARAVEL_NAMESPACE,
+  PRODUCT_LARAVEL_PACKAGE,
+  PRODUCT_LARAVEL_REPOSITORY,
+  PRODUCT_LARAVEL_REPOSITORY_URL,
   PRODUCT_PACKAGE,
   PRODUCT_PACKAGE_PREFIX,
   PRODUCT_PACKAGIST_PACKAGE,
@@ -18,6 +22,11 @@ import {
 } from '@api/constants/product-config'
 import { SDK_GO_FILES, SDK_GO_FLOOR, SDK_GO_ROOT } from '@api/constants/sdk-go'
 import {
+  SDK_LARAVEL_FRAMEWORKS,
+  SDK_LARAVEL_PROVIDER,
+  SDK_LARAVEL_ROOT,
+} from '@api/constants/sdk-laravel'
+import {
   SDK_PHP_CLIENT,
   SDK_PHP_FILES,
   SDK_PHP_FLOOR,
@@ -28,6 +37,7 @@ import { SDK_PYTHON_FLOOR, SDK_PYTHON_ROOT } from '@api/constants/sdk-python'
 import { SDK_RUBY_FLOOR, SDK_RUBY_GEMSPEC, SDK_RUBY_ROOT } from '@api/constants/sdk-ruby'
 
 import type {
+  ReleaseLaravelManifest,
   ReleaseOnly,
   ReleaseOnlys,
   ReleasePacked,
@@ -44,6 +54,7 @@ export const RELEASE_ONLY: ReleaseOnlys = {
   RUBY: 'ruby',
   GO: 'go',
   PHP: 'php',
+  LARAVEL: 'laravel',
 }
 
 export const RELEASE_NAMES: Record<ReleaseOnly, string> = {
@@ -53,6 +64,7 @@ export const RELEASE_NAMES: Record<ReleaseOnly, string> = {
   [RELEASE_ONLY.RUBY]: 'Ruby SDK',
   [RELEASE_ONLY.GO]: 'Go SDK',
   [RELEASE_ONLY.PHP]: 'PHP SDK',
+  [RELEASE_ONLY.LARAVEL]: 'Laravel package',
 }
 
 export const RELEASE_PYTHON_FOLDER: string = SDK_PYTHON_ROOT
@@ -224,6 +236,65 @@ export const releasePhpSmokeManifest = (version: string, folder: string): string
 export const RELEASE_NO_PHP: string = `PHP ${SDK_PHP_FLOOR} or newer with its curl extension, and Composer, are not on the PATH, and the PHP SDK is tested and installed with them. Install them, or check one package with bun run release:check sdk, cli, python, ruby or go.`
 
 export const RELEASE_PHP_BY_HAND: string = `The PHP SDK is not published by this script: build and check it with bun run release:check php. Packagist reads the public repository ${PRODUCT_PHP_REPOSITORY_URL}, and a version is a tag there, which only the owner pushes.`
+
+export const RELEASE_LARAVEL_FOLDER: string = SDK_LARAVEL_ROOT
+
+export const RELEASE_LARAVEL_E2E: ReleaseStep = {
+  label: 'Test the Laravel package and run it end to end',
+  command: ['bun', 'run', 'sdk:laravel'],
+  folder: 'apps/api',
+}
+
+export const RELEASE_LARAVEL_COPY: string = PRODUCT_LARAVEL_REPOSITORY
+
+export const RELEASE_LARAVEL_SMOKE: string = '.release-laravel-smoke'
+
+export const RELEASE_LARAVEL_TESTS: string = 'tests'
+
+export const RELEASE_LARAVEL_SUITES: string = 'phpunit.xml.dist'
+
+export const RELEASE_LARAVEL_ENV: Record<string, string> = {
+  COMPOSER_NO_INTERACTION: '1',
+  COMPOSER_ALLOW_SUPERUSER: '1',
+}
+
+export const RELEASE_LARAVEL_INSTALL: string[] = ['update', '--no-progress', '--prefer-dist']
+
+export const RELEASE_LARAVEL_UNIT: string[] = ['vendor/bin/phpunit', '--testsuite', 'unit']
+
+export const RELEASE_LARAVEL_VERSION: string = `require ${JSON.stringify(RELEASE_PHP_AUTOLOAD)}; echo ${PRODUCT_LARAVEL_NAMESPACE}\\${SDK_LARAVEL_PROVIDER}::VERSION, " ", (new ReflectionClass(${PRODUCT_LARAVEL_NAMESPACE}\\${SDK_LARAVEL_PROVIDER}::class))->getFileName();`
+
+export const releaseLaravelSmokeManifest = (
+  version: string,
+  sdkVersion: string,
+  folder: string,
+  sdkFolder: string,
+  manifest: ReleaseLaravelManifest,
+): string =>
+  `${JSON.stringify(
+    {
+      name: 'releasecheck/laravel-smoke',
+      require: { [PRODUCT_LARAVEL_PACKAGE]: version, [PRODUCT_PACKAGIST_PACKAGE]: sdkVersion },
+      'require-dev': manifest['require-dev'] ?? {},
+      'autoload-dev': manifest['autoload-dev'] ?? {},
+      repositories: [
+        {
+          type: 'path',
+          url: folder,
+          options: { symlink: false, versions: { [PRODUCT_LARAVEL_PACKAGE]: version } },
+        },
+        {
+          type: 'path',
+          url: sdkFolder,
+          options: { symlink: false, versions: { [PRODUCT_PACKAGIST_PACKAGE]: sdkVersion } },
+        },
+      ],
+    },
+    null,
+    2,
+  )}\n`
+
+export const RELEASE_LARAVEL_BY_HAND: string = `The Laravel package is not published by this script: build and check it with bun run release:check laravel. Packagist reads the public repository ${PRODUCT_LARAVEL_REPOSITORY_URL}, and a version is a tag there, which only the owner pushes.`
 
 export const RELEASE_BRANCH: string = 'main'
 
@@ -408,6 +479,19 @@ const phpSummary = (commit: string, state: ReleaseState, files: string[]): strin
         `  git push ${RELEASE_REMOTE} ${RELEASE_BRANCH} php-v${state.php.code}`,
       ]
 
+const laravelSummary = (commit: string, state: ReleaseState, files: string[]): string[] =>
+  files.length === 0
+    ? []
+    : [
+        '',
+        `Laravel package ${state.laravel.code}, ${PRODUCT_LARAVEL_PACKAGE} on Packagist, for Laravel ${SDK_LARAVEL_FRAMEWORKS.join(' and ')}:`,
+        ...files.map((file) => `  ${file}`),
+        `This script publishes nothing. Packagist reads the public repository ${PRODUCT_LARAVEL_REPOSITORY_URL}: put the files of this folder at the root of a clone of it, in place of the ones there, commit, tag that commit v${state.laravel.code} and push the tag there. The first time, submit the repository's address on packagist.org, once ${PRODUCT_PACKAGIST_PACKAGE} is listed there, since the package requires it. Once Packagist lists the version, tag this commit, set published on its changelog entry, record its files in apps/api, commit, and push main with the tag:`,
+        `  git tag -a laravel-v${state.laravel.code} ${commit} -m "${PRODUCT_LARAVEL_PACKAGE} ${state.laravel.code} for Laravel"`,
+        `  bun run sdk:published ${RELEASE_ONLY.LARAVEL}`,
+        `  git push ${RELEASE_REMOTE} ${RELEASE_BRANCH} laravel-v${state.laravel.code}`,
+      ]
+
 export const releasePending = (label: string, name: string, version: string): string =>
   `npm took the ${label} ${version} and is checking it for malware before anyone can install it: its Versions tab says Validating, and a package that is new also gets a public placeholder version, 0.0.0-stage, which npm makes itself. The check takes minutes, sometimes most of an hour. Do not publish it again. When it ends the version is published by itself; if it waits under Staged Packages in your npm account settings instead, approve it there. Watch https://www.npmjs.com/package/${name}?activeTab=versions`
 
@@ -457,6 +541,7 @@ export const releaseSummary = (
     ...rubySummary(commit, state, tarballs.ruby),
     ...goSummary(commit, state, tarballs.go),
     ...phpSummary(commit, state, tarballs.php),
+    ...laravelSummary(commit, state, tarballs.laravel),
     ...(tarballs.cli
       ? [
           '',

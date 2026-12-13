@@ -34,7 +34,20 @@ import {
   DASHBOARD_WEBHOOK_OK_MIN,
 } from '#api/constants/dashboard-webhooks'
 import { openApiPath } from '#api/constants/paths'
-import { PRODUCT_PACKAGE } from '#api/constants/product-config'
+import {
+  PRODUCT_LARAVEL_NAMESPACE,
+  PRODUCT_LARAVEL_PACKAGE,
+  PRODUCT_PACKAGE,
+} from '#api/constants/product-config'
+import {
+  SDK_LARAVEL_CONFIG_TAG,
+  SDK_LARAVEL_FRAMEWORKS,
+  SDK_LARAVEL_MAILER,
+  SDK_LARAVEL_SECRET_ENV,
+  SDK_LARAVEL_VERSION,
+  SDK_LARAVEL_WEBHOOK_PATH,
+} from '#api/constants/sdk-laravel'
+import { SDK_PHP_FLOOR } from '#api/constants/sdk-php'
 import { valuesOf } from '#api/constants/sets'
 import { dashboardToolName, methodSchemaOf } from '#api/lib/dashboard/catalog'
 import {
@@ -55,6 +68,7 @@ import { rubyLanguage } from '#api/lib/sdk-languages/ruby'
 import type { DashboardMethod } from '#api/types/interfaces/dashboard'
 import type {
   DashboardDocsCliFacts,
+  DashboardDocsLaravelFacts,
   DashboardDocsDelivery,
   DashboardDocsError,
   DashboardDocsEvent,
@@ -208,6 +222,23 @@ const sdkFacts = (): DashboardDocsSdkFacts => ({
   })),
 })
 
+const laravelFacts = (): DashboardDocsLaravelFacts => ({
+  package: PRODUCT_LARAVEL_PACKAGE,
+  module: PRODUCT_LARAVEL_NAMESPACE,
+  version: SDK_LARAVEL_VERSION,
+  floor: SDK_PHP_FLOOR,
+  frameworks: SDK_LARAVEL_FRAMEWORKS,
+  mailer: SDK_LARAVEL_MAILER,
+  configTag: SDK_LARAVEL_CONFIG_TAG,
+  keyEnv: OPENSEND_KEY_ENV,
+  urlEnv: OPENSEND_URL_ENV,
+  secretEnv: SDK_LARAVEL_SECRET_ENV,
+  webhookPath: SDK_LARAVEL_WEBHOOK_PATH,
+  timeoutSeconds: OPENSEND_TIMEOUT_MS / OPENSEND_MS_PER_SECOND,
+  toleranceSeconds: OPENSEND_SIGNATURE_TOLERANCE_S,
+  signatureHeader: OPENSEND_SIGNATURE_HEADER,
+})
+
 const cliFacts = (): DashboardDocsCliFacts => ({
   bin: CLI_BIN,
   package: CLI_PACKAGE,
@@ -248,6 +279,7 @@ export const docsReferenceOf = (source: DashboardDocsSource): DashboardDocsRefer
     delivery: deliveryOf(source),
     sdk: sdkFacts(),
     languages: sdkLanguageFacts(),
+    laravel: laravelFacts(),
     cli: cliFacts(),
     snippets: source.snippets,
   }

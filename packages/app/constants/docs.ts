@@ -29,6 +29,7 @@ import {
 } from '@repo/api/constants/product-config'
 import type {
   DashboardDocsLanguageFacts,
+  DashboardDocsLaravelFacts,
   DashboardDocsMethod,
 } from '@repo/api/types/interfaces/dashboard-docs'
 import { m } from '@repo/messages/paraglide/messages'
@@ -183,6 +184,8 @@ export const DOCS_RUBY: DashboardDocsLanguageFacts = DOCS_INDEX.languages.ruby
 export const DOCS_GO: DashboardDocsLanguageFacts = DOCS_INDEX.languages.go
 
 export const DOCS_PHP: DashboardDocsLanguageFacts = DOCS_INDEX.languages.php
+
+export const DOCS_LARAVEL: DashboardDocsLaravelFacts = DOCS_INDEX.laravel
 
 export const DOCS_CODE_SPAN: RegExp = /`([^`]+)`/g
 

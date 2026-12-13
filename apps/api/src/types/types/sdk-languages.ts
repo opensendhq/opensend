@@ -3,6 +3,7 @@ import type {
   SdkGoScalars,
   SdkLanguageIds,
   SdkPublishedEntry,
+  SdkPublishedIds,
   SdkPublishedTrack,
   SdkShapeKinds,
 } from '#api/types/interfaces/sdk-languages'
@@ -17,6 +18,8 @@ export type SdkLanguageId = SdkLanguageIds[keyof SdkLanguageIds]
 
 export type SdkLiteral = string | number | boolean | null
 
-export type SdkPublished = Partial<Record<SdkLanguageId, SdkPublishedEntry>>
+export type SdkPublishedId = SdkPublishedIds[keyof SdkPublishedIds]
 
-export type SdkPublishedState = Record<SdkLanguageId, SdkPublishedTrack>
+export type SdkPublished = Partial<Record<SdkPublishedId, SdkPublishedEntry>>
+
+export type SdkPublishedState = Record<SdkPublishedId, SdkPublishedTrack>

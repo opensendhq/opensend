@@ -33,7 +33,13 @@ export function SiteChangelogTracks({ track }: SiteChangelogTracksProps) {
 
   return (
     <HomepageSection>
-      <FigureLinks items={items} value={track} keepLabels aria-label={m['site.changelog.nav']()} />
+      <FigureLinks
+        items={items}
+        value={track}
+        keepLabels
+        wrapped
+        aria-label={m['site.changelog.nav']()}
+      />
     </HomepageSection>
   )
 }

@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path'
 import { SDK_LANGUAGE_IDS } from '#api/constants/sdk-languages'
 import {
   SDK_PUBLISHED_COMMAND,
+  SDK_PUBLISHED_IDS,
   SDK_PUBLISHED_SHIPPED,
   SDK_PUBLISHED_VERSIONS,
 } from '#api/constants/sdk-published'
@@ -17,7 +18,7 @@ import {
 } from '#api/testing/sdk-published'
 import { minorRaised } from '#api/testing/surface'
 
-const languages = valuesOf(SDK_LANGUAGE_IDS)
+const languages = valuesOf(SDK_PUBLISHED_IDS)
 const recorded = sdkPublishedRecorded()
 
 const folderOf = (files: Record<string, string>): string => {

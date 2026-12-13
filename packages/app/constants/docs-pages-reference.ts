@@ -5,6 +5,7 @@ import {
   DOCS_CLIENT,
   DOCS_JSON,
   DOCS_KEY_ENV,
+  DOCS_LARAVEL,
   DOCS_ERROR_CLASS,
   DOCS_GO,
   DOCS_GO_CODE,
@@ -339,6 +340,15 @@ const phpInstall = (): DocsBlock[] =>
     : [
         docsNote(
           `The PHP package is not on Packagist yet. It will install as \`${DOCS_PHP.package}\`, and <changelogPhp>its changelog</changelogPhp> says when it is out.`,
+        ),
+      ]
+
+const laravelInstall = (): DocsBlock[] =>
+  siteNpmRelease(SITE_CHANGELOG_TRACKS.LARAVEL)
+    ? [docsCode(DOCS_BASH, `composer require ${DOCS_LARAVEL.package}`)]
+    : [
+        docsNote(
+          `The Laravel package is not on Packagist yet. It will install as \`${DOCS_LARAVEL.package}\`, and <changelogLaravel>its changelog</changelogLaravel> says when it is out.`,
         ),
       ]
 
@@ -732,6 +742,55 @@ export const DOCS_PAGE_SDK: DocsPage = {
         docsCode(DOCS_PHP_CODE, DOCS_INDEX.snippets.phpWebhook),
         docsText(
           'Call it from your framework with the raw body and the headers: `$request->getContent()` and `$request->header()` in Laravel, `$request->getContent()` and `$request->headers->get()` in Symfony.',
+        ),
+      ],
+    },
+    {
+      id: 'laravel',
+      title: 'Laravel',
+      blocks: [
+        ...laravelInstall(),
+        docsText(
+          `The Laravel package sits on the PHP SDK and runs on Laravel ${DOCS_LARAVEL.frameworks.join(' and ')} with PHP ${DOCS_LARAVEL.floor} or newer. This is version ${DOCS_LARAVEL.version}. It sends your application's mail through the API, puts every call behind a facade and turns webhooks into events. A test sends mail through it to the API on each of those versions of Laravel.`,
+        ),
+        docsText(
+          `Laravel finds the package by itself. Put your key in \`.env\` as \`${DOCS_LARAVEL.keyEnv}\`, then add the mailer to \`config/mail.php\` and make it the default, or set \`MAIL_MAILER=${DOCS_LARAVEL.mailer}\`.`,
+        ),
+        docsCode(DOCS_PHP_CODE, DOCS_INDEX.snippets.laravelMailer),
+        docsText(
+          'Every mailable, notification and `Mail::` call then goes out through the API, from the address in `MAIL_FROM_ADDRESS`, which must be on a verified domain. The sent message carries the id of the email.',
+        ),
+        docsCode(DOCS_PHP_CODE, DOCS_INDEX.snippets.laravelSend),
+        docsTable(
+          'What a Laravel message becomes',
+          ['In Laravel', 'In the API'],
+          [
+            ['From, with its name', '`from`'],
+            ['To, Cc and Bcc', '`to`, `cc` and `bcc`: the addresses, without their names'],
+            ['The first Reply-To', '`replyTo`'],
+            ['The subject, the HTML and the plain text', '`subject`, `html` and `text`'],
+            ['Attachments', '`attachments`, with their names and types'],
+            ['`metadata` of the envelope', '`tags`'],
+            ['Every other header', '`headers`'],
+            [
+              `A header named \`${DASHBOARD_IDEMPOTENCY_HEADER}\``,
+              'The idempotency key of the send, so a repeat sends nothing twice',
+            ],
+          ],
+        ),
+        docsText(
+          `The service writes the message id, the date and the MIME headers itself, so one you set is left out, and a picture embedded in a message arrives as an attachment. When the API refuses an email, the mailer throws Symfony's \`TransportException\` with the sentence of the API, and \`getPrevious()\` is the \`${DOCS_PHP.module}\\${SDK_PHP_ERROR}\` with its code. A second mailer can carry a \`key\` of its own.`,
+        ),
+        docsText(
+          `For everything else there is the facade, which gives each resource as a method, and \`${DOCS_PHP.module}\\Client\` can be injected wherever Laravel resolves a class. The calls are those of the PHP SDK.`,
+        ),
+        docsCode(DOCS_PHP_CODE, DOCS_INDEX.snippets.laravelFacade),
+        docsText(
+          `For <webhooks>webhooks</webhooks>, add an endpoint with the address of your application and \`/${DOCS_LARAVEL.webhookPath}\`, and put its signing secret in \`.env\` as \`${DOCS_LARAVEL.secretEnv}\`. The package checks the signature of every delivery, answers a wrong one or one more than ${DOCS_LARAVEL.toleranceSeconds} seconds old with a 400, and hands the others to your listeners as one event, with its \`type\`, its \`id\` and its \`data\`.`,
+        ),
+        docsCode(DOCS_PHP_CODE, DOCS_INDEX.snippets.laravelWebhook),
+        docsText(
+          `\`php artisan vendor:publish --tag=${DOCS_LARAVEL.configTag}\` copies the settings into your application: the key, the address of the API, the timeout, and the secret, the path and the tolerance of the webhook route. The package keeps a version of its own, and <changelogLaravel>its changelog</changelogLaravel> lists every version.`,
         ),
       ],
     },

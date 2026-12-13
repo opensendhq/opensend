@@ -80,6 +80,17 @@ export const FIGURE_TAB_LABEL_CLASS: string =
 
 export const FIGURE_LINK_ITEM_CLASS: string = 'flex min-w-0 sm:flex-1'
 
+export const FIGURE_LINKS_WRAPPED_ROW_CLASS: string =
+  'bg-border grid grid-cols-2 gap-px sm:grid-cols-4'
+
+export const FIGURE_LINKS_WRAPPED_COLUMNS: number = 4
+
+export const FIGURE_LINKS_WRAPPED_COLUMNS_NARROW: number = 2
+
+export const FIGURE_LINKS_FILLER_CLASS: string = 'bg-background max-sm:hidden'
+
+export const FIGURE_LINKS_FILLER_NARROW_CLASS: string = 'bg-background sm:hidden'
+
 export const FIGURE_LINK_CELL_CLASS: string = 'w-full no-underline max-sm:gap-2 max-sm:px-3'
 
 export const FIGURE_LINK_TILE_CLASS: string = 'max-sm:size-7 max-sm:[&_svg]:size-4'

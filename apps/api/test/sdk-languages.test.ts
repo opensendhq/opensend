@@ -4,13 +4,23 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { APP_PATHS } from '#api/constants/app-paths'
 import { fillPath } from '#api/constants/paths'
-import { OPENSEND_KEY_ENV, OPENSEND_URL_ENV } from '@open-send/sdk/constants/client'
+import {
+  OPENSEND_KEY_ENV,
+  OPENSEND_MS_PER_SECOND,
+  OPENSEND_SIGNATURE_TOLERANCE_S,
+  OPENSEND_TIMEOUT_MS,
+  OPENSEND_URL_ENV,
+} from '@open-send/sdk/constants/client'
 import {
   PRODUCT_API_URL,
   PRODUCT_CLASS,
   PRODUCT_GO_MODULE,
   PRODUCT_GO_PACKAGE,
   PRODUCT_GO_REPOSITORY,
+  PRODUCT_LARAVEL_NAMESPACE,
+  PRODUCT_LARAVEL_PACKAGE,
+  PRODUCT_LARAVEL_REPOSITORY,
+  PRODUCT_LARAVEL_REPOSITORY_URL,
   PRODUCT_NAME,
   PRODUCT_PACKAGIST_PACKAGE,
   PRODUCT_PHP_NAMESPACE,
@@ -25,6 +35,8 @@ import {
   PRODUCT_SLUG,
 } from '#api/constants/product-config'
 import { DASHBOARD_DOCS_SNIPPET_FILES } from '#api/constants/dashboard-docs-world'
+import { DASHBOARD_EMAIL_RESERVED_HEADERS } from '#api/constants/dashboard-emails'
+import { DASHBOARD_WEBHOOK_SIGNATURE_HEADER } from '#api/constants/dashboard-webhooks'
 import {
   SDK_GO_CLIENT,
   SDK_GO_CONTEXT,
@@ -35,6 +47,22 @@ import {
   SDK_GO_VERSION,
 } from '#api/constants/sdk-go'
 import { SDK_LANGUAGE_IDS, SDK_LICENSE_MIT_HEADING } from '#api/constants/sdk-languages'
+import {
+  SDK_LARAVEL_CONFIG,
+  SDK_LARAVEL_CONFIG_TAG,
+  SDK_LARAVEL_FRAMEWORKS,
+  SDK_LARAVEL_MAILER,
+  SDK_LARAVEL_MAILER_RANGE,
+  SDK_LARAVEL_PROVIDER,
+  SDK_LARAVEL_ROOT,
+  SDK_LARAVEL_SDK_RANGE,
+  SDK_LARAVEL_SECRET_ENV,
+  SDK_LARAVEL_SNIPPETS,
+  SDK_LARAVEL_SOURCE,
+  SDK_LARAVEL_TRANSPORT,
+  SDK_LARAVEL_VERSION,
+  SDK_LARAVEL_WEBHOOK_PATH,
+} from '#api/constants/sdk-laravel'
 import {
   SDK_PHP_CLIENT,
   SDK_PHP_ERROR,
@@ -323,7 +351,7 @@ describe('the SDKs in other languages', () => {
       expect({ file, named: text.includes(`\nnamespace ${PRODUCT_PHP_NAMESPACE};\n`) }).toEqual({ file, named: true })
     }
     expect(read(`${SDK_PHP_SOURCE}/${SDK_PHP_ERROR}.php`)).toContain(`\nfinal class ${SDK_PHP_ERROR} extends Exception\n`)
-    const snippets = Object.values(DASHBOARD_DOCS_SNIPPET_FILES).filter((file) => file.endsWith('.php'))
+    const snippets = Object.values(DASHBOARD_DOCS_SNIPPET_FILES).filter((file) => file.startsWith('php-'))
     expect(snippets).toHaveLength(6)
     for (const file of snippets) {
       expect({ file, named: read(`apps/api/test/docs/${file}`).includes(`${PRODUCT_PHP_NAMESPACE}\\`) }).toEqual({
@@ -344,5 +372,96 @@ describe('the SDKs in other languages', () => {
     expect(readme).toContain(`PHP ${SDK_PHP_FLOOR} or newer`)
     expect(readme).toContain(`${PRODUCT_SITE_URL}${fillPath(APP_PATHS.CHANGELOG_TRACK, { track: SDK_LANGUAGE_IDS.PHP })}`)
     expect(readme.includes('—')).toBe(false)
+  })
+
+  test('the Laravel package is named from the config, on the PHP SDK and the frameworks its manifest names', () => {
+    const manifest = JSON.parse(read(`${SDK_LARAVEL_ROOT}/${SDK_PHP_MANIFEST}`))
+    const frameworks = SDK_LARAVEL_FRAMEWORKS.map((major) => `^${major}.0`).join('|')
+    expect(PRODUCT_LARAVEL_PACKAGE).toBe(`${PRODUCT_SLUG}/laravel`)
+    expect(PRODUCT_LARAVEL_NAMESPACE).toBe(`${PRODUCT_PHP_NAMESPACE}\\Laravel`)
+    expect(PRODUCT_LARAVEL_REPOSITORY).toBe(`${PRODUCT_SLUG}-laravel`)
+    expect(PRODUCT_LARAVEL_REPOSITORY_URL).toBe(
+      `https://github.com/${PRODUCT_REPOSITORY_OWNER}/${PRODUCT_LARAVEL_REPOSITORY}`,
+    )
+    expect(manifest.name).toBe(PRODUCT_LARAVEL_PACKAGE)
+    expect(manifest.license).toBe('MIT')
+    expect(manifest.require).toEqual({
+      php: `>=${SDK_PHP_FLOOR}`,
+      'illuminate/contracts': frameworks,
+      'illuminate/http': frameworks,
+      'illuminate/mail': frameworks,
+      'illuminate/routing': frameworks,
+      'illuminate/support': frameworks,
+      [PRODUCT_PACKAGIST_PACKAGE]: SDK_LARAVEL_SDK_RANGE,
+      'symfony/mailer': SDK_LARAVEL_MAILER_RANGE,
+    })
+    expect(manifest.autoload).toEqual({ 'psr-4': { [`${PRODUCT_LARAVEL_NAMESPACE}\\`]: 'src/' } })
+    expect(manifest.extra.laravel.providers).toEqual([`${PRODUCT_LARAVEL_NAMESPACE}\\${SDK_LARAVEL_PROVIDER}`])
+    expect(manifest.homepage).toBe(PRODUCT_SITE_URL)
+    expect(manifest.support.docs).toBe(`${PRODUCT_SITE_URL}${fillPath(APP_PATHS.DOCS_TOPIC, { topic: 'sdk' })}`)
+    expect(manifest.support.source).toBe(PRODUCT_LARAVEL_REPOSITORY_URL)
+    expect('version' in manifest).toBe(false)
+    expect('repositories' in manifest).toBe(false)
+    const provider = read(`${SDK_LARAVEL_SOURCE}/${SDK_LARAVEL_PROVIDER}.php`)
+    expect(provider).toContain(`\n    public const VERSION = '${SDK_LARAVEL_VERSION}';\n`)
+    expect(provider).toContain(`\n    public const NAME = '${SDK_LARAVEL_MAILER}';\n`)
+    expect(provider).toContain(`\n    public const CONFIG_TAG = '${SDK_LARAVEL_CONFIG_TAG}';\n`)
+    const config = read(SDK_LARAVEL_CONFIG)
+    expect(config).toContain(`\n    'key' => env('${OPENSEND_KEY_ENV}'),\n`)
+    expect(config).toContain(`\n    'url' => env('${OPENSEND_URL_ENV}'),\n`)
+    expect(config).toContain(`\n    'timeout' => ${OPENSEND_TIMEOUT_MS / OPENSEND_MS_PER_SECOND},\n`)
+    expect(config).toContain(`\n        'secret' => env('${SDK_LARAVEL_SECRET_ENV}'),\n`)
+    expect(config).toContain(`\n        'path' => '${SDK_LARAVEL_WEBHOOK_PATH}',\n`)
+    expect(config).toContain(`\n        'tolerance' => ${OPENSEND_SIGNATURE_TOLERANCE_S},\n`)
+    const transport = read(`${SDK_LARAVEL_SOURCE}/${SDK_LARAVEL_TRANSPORT}.php`)
+    const reserved = /public const RESERVED_HEADERS = \[([^\]]*)\]/.exec(transport)?.[1] ?? ''
+    expect([...reserved.matchAll(/'([^']+)'/g)].map((found) => found[1])).toEqual([
+      ...DASHBOARD_EMAIL_RESERVED_HEADERS,
+    ])
+    expect(transport).toContain(`\n    public const NAME = '${SDK_LARAVEL_MAILER}';\n`)
+    const sources = (folder: string): string[] =>
+      readdirSync(join(REPOSITORY, folder), { withFileTypes: true }).flatMap((entry) =>
+        entry.isDirectory() ? sources(`${folder}/${entry.name}`) : [`${folder}/${entry.name}`],
+      )
+    const files = sources(SDK_LARAVEL_SOURCE)
+    expect(files.length).toBeGreaterThan(5)
+    for (const file of files) {
+      const space = dirname(file.slice(SDK_LARAVEL_SOURCE.length + 1))
+      const named = `\nnamespace ${[PRODUCT_LARAVEL_NAMESPACE, ...(space === '.' ? [] : space.split('/'))].join('\\')};\n`
+      expect({ file, named: read(file).includes(named) }).toEqual({ file, named: true })
+    }
+    const snippets = Object.entries(DASHBOARD_DOCS_SNIPPET_FILES).filter(([name]) =>
+      SDK_LARAVEL_SNIPPETS.includes(name),
+    )
+    expect(snippets.map(([name]) => name).toSorted()).toEqual(SDK_LARAVEL_SNIPPETS.toSorted())
+    expect(read(`apps/api/test/docs/${DASHBOARD_DOCS_SNIPPET_FILES.laravelMailer}`)).toContain(
+      `'transport' => '${SDK_LARAVEL_MAILER}',`,
+    )
+    expect(read(`apps/api/test/docs/${DASHBOARD_DOCS_SNIPPET_FILES.laravelFacade}`)).toContain(
+      `use ${PRODUCT_LARAVEL_NAMESPACE}\\Facades\\${PRODUCT_PHP_NAMESPACE};`,
+    )
+    expect(read(`apps/api/test/docs/${DASHBOARD_DOCS_SNIPPET_FILES.laravelWebhook}`)).toContain(
+      `use ${PRODUCT_LARAVEL_NAMESPACE}\\Events\\WebhookReceived;`,
+    )
+    expect(read(`${SDK_PHP_SOURCE}/${SDK_PHP_FILES.CONSTANTS}.php`)).toContain(
+      `\n    public const SIGNATURE_HEADER = '${DASHBOARD_WEBHOOK_SIGNATURE_HEADER}';\n`,
+    )
+  })
+
+  test('the Laravel package carries the MIT licence of the product and opens its README with the mark', () => {
+    expect(read(`${SDK_LARAVEL_ROOT}/LICENSE`).trim()).toBe(mitLicence())
+    const readme = read(`${SDK_LARAVEL_ROOT}/README.md`)
+    expect(readme.split('\n')[0]).toBe('<p align="center">')
+    expect(readme).toContain(`<img src="${PRODUCT_SITE_URL}${APP_PATHS.FAVICON_VECTOR}" alt="${PRODUCT_NAME}" width="68">`)
+    expect(readme.split('\n')).toContain(`# ${PRODUCT_LARAVEL_PACKAGE}`)
+    expect(readme).toContain(`composer require ${PRODUCT_LARAVEL_PACKAGE}`)
+    expect(readme).toContain(`Laravel ${SDK_LARAVEL_FRAMEWORKS.join(' and ')}`)
+    expect(readme).toContain(`PHP ${SDK_PHP_FLOOR} or newer`)
+    expect(readme).toContain(`${OPENSEND_KEY_ENV}=`)
+    expect(readme).toContain(`${SDK_LARAVEL_SECRET_ENV}=`)
+    expect(readme).toContain(`/${SDK_LARAVEL_WEBHOOK_PATH}\``)
+    expect(readme).toContain(`--tag=${SDK_LARAVEL_CONFIG_TAG}`)
+    expect(readme).toContain(`${PRODUCT_SITE_URL}${fillPath(APP_PATHS.CHANGELOG_TRACK, { track: 'laravel' })}`)
+    expect(readme.includes('\u2014')).toBe(false)
   })
 })

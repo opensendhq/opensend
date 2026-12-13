@@ -119,6 +119,7 @@ export interface FigureLinksProps {
   value: string
   tone?: FeatureTone
   keepLabels?: boolean
+  wrapped?: boolean
   className?: string
   'aria-label': string
 }
