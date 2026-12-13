@@ -59,6 +59,7 @@ import {
   SITE_CHANGELOG_PYTHON_PATH,
   SITE_CHANGELOG_RUBY_PATH,
   SITE_CHANGELOG_SDK_PATH,
+  SITE_CHANGELOG_SERVER_PATH,
 } from '@/constants/site-changelog-sets'
 
 export const docsPagePath = (slug: string): string =>
@@ -340,5 +341,6 @@ export const DOCS_LINKS: Record<string, string> = {
   changelogGo: SITE_CHANGELOG_GO_PATH,
   changelogPhp: SITE_CHANGELOG_PHP_PATH,
   changelogLaravel: SITE_CHANGELOG_LARAVEL_PATH,
+  changelogServer: SITE_CHANGELOG_SERVER_PATH,
   selfHostingSmtp: `${docsPagePath(DOCS_PAGE_HOSTING.slug)}#${DOCS_HOSTING_SMTP_SECTION}`,
 }

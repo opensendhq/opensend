@@ -28,6 +28,7 @@ import {
   SITE_CHANGELOG_PYTHON_PATH,
   SITE_CHANGELOG_RUBY_PATH,
   SITE_CHANGELOG_SDK_PATH,
+  SITE_CHANGELOG_SERVER_PATH,
   SITE_CHANGELOG_TRACKS,
 } from '@/constants/site-changelog-sets'
 import type {
@@ -49,7 +50,9 @@ import { SITE_CHANGELOG_RUBY } from '@/constants/site-changelog-ruby'
 import { SITE_CHANGELOG_GO } from '@/constants/site-changelog-go'
 import { SITE_CHANGELOG_PHP } from '@/constants/site-changelog-php'
 import { SITE_CHANGELOG_LARAVEL } from '@/constants/site-changelog-laravel'
-import { PRODUCT_NAME } from '@repo/api/constants/product-config'
+import { SITE_CHANGELOG_SERVER } from '@/constants/site-changelog-server'
+import { PRODUCT_NAME, PRODUCT_SERVER_PACKAGE } from '@repo/api/constants/product-config'
+import { PRODUCT_SERVER_VERSION } from '@repo/api/constants/server-package'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
@@ -189,6 +192,7 @@ export const SITE_CHANGELOG_TRACK_ORDER: SiteChangelogTrack[] = [
   SITE_CHANGELOG_TRACKS.PHP,
   SITE_CHANGELOG_TRACKS.LARAVEL,
   SITE_CHANGELOG_TRACKS.CLI,
+  SITE_CHANGELOG_TRACKS.SERVER,
 ]
 
 export const SITE_CHANGELOG_INSTALL_HASH: string = '#install'
@@ -425,6 +429,33 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
     subject: DOCS_INDEX.cli.bin,
     version: DOCS_INDEX.cli.version,
     releases: SITE_CHANGELOG_CLI,
+  },
+  [SITE_CHANGELOG_TRACKS.SERVER]: {
+    track: SITE_CHANGELOG_TRACKS.SERVER,
+    path: SITE_CHANGELOG_SERVER_PATH,
+    feed: fillPath(APP_PATHS.CHANGELOG_TRACK_FEED, { track: SITE_CHANGELOG_TRACKS.SERVER }),
+    docs: docs('self-hosting'),
+    install: `${docs('self-hosting')}${SITE_CHANGELOG_INSTALL_HASH}`,
+    icon: HardDrives,
+    label: () => m['site.changelog.trackServer'](),
+    title: () => m['homepage.pages.changelogServerTitle'](),
+    lead: () => m['site.changelog.serverLead'](),
+    rest: (published) => versionRest(published, PRODUCT_SERVER_PACKAGE, PRODUCT_SERVER_VERSION),
+    description: (published) =>
+      m['site.changelog.serverDescription']({
+        subject: PRODUCT_SERVER_PACKAGE,
+        product: PRODUCT_NAME,
+        status: npmStatus(published, PRODUCT_SERVER_VERSION),
+      }),
+    status: npmChip,
+    feedTitle: () =>
+      m['site.changelog.feedTrackTitle']({
+        product: PRODUCT_NAME,
+        track: m['site.changelog.trackServer'](),
+      }),
+    subject: PRODUCT_SERVER_PACKAGE,
+    version: PRODUCT_SERVER_VERSION,
+    releases: SITE_CHANGELOG_SERVER,
   },
 }
 

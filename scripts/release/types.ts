@@ -6,6 +6,7 @@ export interface ReleaseOnlys {
   GO: 'go'
   PHP: 'php'
   LARAVEL: 'laravel'
+  SERVER: 'server'
 }
 
 export type ReleaseOnly = ReleaseOnlys[keyof ReleaseOnlys]
@@ -24,6 +25,7 @@ export interface ReleaseState {
   go: ReleaseTrack
   php: ReleaseTrack
   laravel: ReleaseTrack
+  server: ReleaseTrack
   securityExpires: string
 }
 
@@ -32,6 +34,12 @@ export interface ReleaseStep {
   command: string[]
   folder: string
   env?: Record<string, string>
+}
+
+export interface ReleaseTagged {
+  tag: string
+  name: string
+  part: ReleaseOnly | null
 }
 
 export interface ReleasePhpManifest {
@@ -52,4 +60,5 @@ export interface ReleasePacked {
   go: string[]
   php: string[]
   laravel: string[]
+  server: string | null
 }

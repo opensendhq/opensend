@@ -6,9 +6,11 @@ import { SITE_CHANGELOG_PHP } from '@/constants/site-changelog-php'
 import { SITE_CHANGELOG_PYTHON } from '@/constants/site-changelog-python'
 import { SITE_CHANGELOG_RUBY } from '@/constants/site-changelog-ruby'
 import { SITE_CHANGELOG_SDK } from '@/constants/site-changelog-sdk'
+import { SITE_CHANGELOG_SERVER } from '@/constants/site-changelog-server'
 import type { SiteChangelogRelease } from '@/types/interfaces/site-changelog'
 import type { SiteReleaseState, SiteReleaseTrack } from '@/types/interfaces/scripts'
 import { SECURITY_TXT_EXPIRES } from '@repo/api/constants/security-txt'
+import { PRODUCT_SERVER_VERSION } from '@repo/api/constants/server-package'
 
 const trackOf = (code: string, releases: readonly SiteChangelogRelease[]): SiteReleaseTrack => {
   const newest = releases.find((release) => release.version !== undefined)
@@ -31,6 +33,7 @@ const state: SiteReleaseState = {
   go: trackOf(DOCS_INDEX.languages.go.version, SITE_CHANGELOG_GO),
   php: trackOf(DOCS_INDEX.languages.php.version, SITE_CHANGELOG_PHP),
   laravel: trackOf(DOCS_INDEX.laravel.version, SITE_CHANGELOG_LARAVEL),
+  server: trackOf(PRODUCT_SERVER_VERSION, SITE_CHANGELOG_SERVER),
   securityExpires: SECURITY_TXT_EXPIRES,
 }
 

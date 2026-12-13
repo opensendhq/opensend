@@ -19,6 +19,7 @@ import {
   SERVER_FIRST_BOOT_ADDRESS,
   SERVER_FIRST_BOOT_CODE_LINE,
   SERVER_FIRST_BOOT_HEAD_LINES,
+  SERVER_ENGINE_PACKAGE,
   SERVER_FIRST_BOOT_LINE,
   SERVER_PACKAGES,
   SERVER_SERVICE_NAME,
@@ -65,6 +66,11 @@ import {
   SETUP_TEST_STUB_RUNTIME,
   SETUP_TEST_STUB_RUNTIME_NO_ENGINE,
   SETUP_TEST_NO_ENGINE_SAID,
+  SETUP_TEST_ENGINE_LINE,
+  SETUP_TEST_ENGINE_SAID,
+  SETUP_TEST_ENGINE_VARIABLE,
+  SETUP_TEST_PLATFORM_LINE,
+  SETUP_TEST_STUB_RUNTIME_ENGINE,
   SETUP_TEST_STUB_UNOWNED,
   SETUP_TEST_UNIT_ESCAPES,
   SETUP_TEST_UNSAFE_CODE,
@@ -136,9 +142,12 @@ const walk = (given: SetupWalkInput = {}): Promise<SetupWalk> => {
   for (const [name, body] of Object.entries(stubbed)) {
     writeFileSync(join(stubs, name), body, { mode: SERVER_SETUP_RUN_MODE })
   }
-  writeFileSync(runtime, given.noEngine ? SETUP_TEST_STUB_RUNTIME_NO_ENGINE : SETUP_TEST_STUB_RUNTIME, {
-    mode: SERVER_SETUP_RUN_MODE,
-  })
+  const runtimeStub = given.noEngine
+    ? SETUP_TEST_STUB_RUNTIME_NO_ENGINE
+    : given.engine
+      ? SETUP_TEST_STUB_RUNTIME_ENGINE
+      : SETUP_TEST_STUB_RUNTIME
+  writeFileSync(runtime, runtimeStub, { mode: SERVER_SETUP_RUN_MODE })
   writeFileSync(
     join(root, paths.wrapper),
     given.owned ? SETUP_TEST_STUB_OWNED : SETUP_TEST_STUB_UNOWNED,
@@ -153,6 +162,7 @@ const walk = (given: SetupWalkInput = {}): Promise<SetupWalk> => {
         INSTALL_ROOT: root,
         CALLS: calls,
         ...(given.code === undefined ? {} : { [SETUP_TEST_CODE_VARIABLE]: given.code }),
+        ...(given.engine ? { [SETUP_TEST_ENGINE_VARIABLE]: SERVER_ENGINE_PACKAGE } : {}),
         BUSY: join(root, SETUP_TEST_BUSY_FILE),
       },
     })
@@ -326,7 +336,9 @@ describe('the install script', () => {
     const [server = '', engine = ''] = SERVER_PACKAGES
     expect(server).toBe(PRODUCT_SERVER_PACKAGE)
     expect(script).toContain(`SERVER_PACKAGE="\${SERVER_PACKAGE:-${PRODUCT_SERVER_PACKAGE}}"`)
-    expect(script).toContain(`ENGINE_PACKAGE="\${ENGINE_PACKAGE:-${engine}}"`)
+    expect(engine).toBe(SERVER_ENGINE_PACKAGE)
+    expect(script).toContain(`\nENGINE_NAME=${engine}\n`)
+    expect(script).toContain(`\n${SETUP_TEST_ENGINE_VARIABLE}="\${${SETUP_TEST_ENGINE_VARIABLE}:-}"\n`)
     expect(script).toContain(`setup ${SERVER_SETUP_URL_FLAG} "$URL"`)
     expect(script).toContain('--password-stdin')
   })
@@ -335,9 +347,11 @@ describe('the install script', () => {
     const done = await walk({ args: [SETUP_TEST_WALK_URL, SETUP_TEST_WALK_EMAIL] })
     expect(done.said).not.toContain(SERVER_TEST_PATHS.TERMINAL)
     expect(done.code).toBe(0)
-    for (const name of SERVER_PACKAGES) {
-      expect(done.calls).toContain(`bun HOME=${SERVER_TEST_PATHS.ROOT_HOME} add ${name}`)
-    }
+    const [server = '', engine = ''] = SERVER_PACKAGES
+    expect(done.calls).toContain(`bun HOME=${SERVER_TEST_PATHS.ROOT_HOME} add ${server}`)
+    expect(done.calls).not.toContain(`bun HOME=${SERVER_TEST_PATHS.ROOT_HOME} add ${engine}`)
+    expect(done.said).toContain(SETUP_TEST_PLATFORM_LINE)
+    expect(done.said).not.toContain(SETUP_TEST_ENGINE_LINE)
     expect(
       done.calls.some((line) =>
         line.endsWith(
@@ -390,10 +404,23 @@ describe('the install script', () => {
     expect(done.calls).toContain(`systemctl restart ${SERVER_SERVICE_NAME}`)
   })
 
-  test('goes on without the engine when it cannot be installed, and says how the server sends', async () => {
-    const done = await walk({ args: [SETUP_TEST_WALK_URL], noEngine: true })
+  test('installs the engine only when it is asked for, as the image takes it only as a build argument', async () => {
+    const done = await walk({ args: [SETUP_TEST_WALK_URL], engine: true })
+    expect(done.code).toBe(0)
+    expect(done.calls).toContain(
+      `bun HOME=${SERVER_TEST_PATHS.ROOT_HOME} add ${SERVER_ENGINE_PACKAGE}`,
+    )
+    expect(done.said).toContain(SETUP_TEST_ENGINE_SAID)
+    expect(done.said).toContain(SETUP_TEST_ENGINE_LINE)
+    expect(done.said).not.toContain(SETUP_TEST_PLATFORM_LINE)
+    expect(done.calls).toContain(`systemctl restart ${SERVER_SERVICE_NAME}`)
+  })
+
+  test('goes on without the engine when it was asked for and cannot be installed, and says how the server sends', async () => {
+    const done = await walk({ args: [SETUP_TEST_WALK_URL], engine: true, noEngine: true })
     expect(done.code).toBe(0)
     expect(done.said).toContain(SETUP_TEST_NO_ENGINE_SAID)
+    expect(done.said).toContain(SETUP_TEST_PLATFORM_LINE)
     expect(done.calls).toContain(`systemctl restart ${SERVER_SERVICE_NAME}`)
   })
 

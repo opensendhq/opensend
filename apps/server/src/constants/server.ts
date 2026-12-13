@@ -3,6 +3,7 @@ import { API_PATHS } from '@repo/api/constants/api-paths'
 import { APP_SLUG } from '@repo/api/constants/app-config'
 import { DASHBOARD_SIGN_UPS } from '@repo/api/constants/dashboard-sets'
 import { PRODUCT_SERVER_COMMAND, PRODUCT_SLUG } from '@repo/api/constants/product-config'
+import { PRODUCT_SERVER_VERSION } from '@repo/api/constants/server-package'
 import type { DashboardEnv } from '@repo/api/types/interfaces/dashboard'
 import type {
   ServerCommands,
@@ -58,7 +59,7 @@ export const SERVER_DEFAULT_ENGINE: ServerSwitch = SERVER_SWITCHES.ON
 
 export const SERVER_DEFAULT_SIGN_UPS: string = DASHBOARD_SIGN_UPS.CLOSED
 
-export const SERVER_VERSION: string = '0.1.0'
+export const SERVER_VERSION: string = PRODUCT_SERVER_VERSION
 
 export const SERVER_COMMANDS: ServerCommands = {
   START: 'start',

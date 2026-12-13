@@ -10,6 +10,7 @@ import {
   Cube,
   Diamond,
   FileCode,
+  HardDrives,
   Package,
   PuzzlePiece,
   TerminalWindow,
@@ -27,6 +28,7 @@ export const SITE_CHANGELOG_TRACKS: SiteChangelogTracks = {
   GO: 'go',
   PHP: 'php',
   LARAVEL: 'laravel',
+  SERVER: 'server',
 }
 
 export const SITE_CHANGELOG_KINDS: SiteChangelogKinds = {
@@ -84,6 +86,10 @@ export const SITE_CHANGELOG_LARAVEL_PATH: string = fillPath(APP_PATHS.CHANGELOG_
   track: SITE_CHANGELOG_TRACKS.LARAVEL,
 })
 
+export const SITE_CHANGELOG_SERVER_PATH: string = fillPath(APP_PATHS.CHANGELOG_TRACK, {
+  track: SITE_CHANGELOG_TRACKS.SERVER,
+})
+
 export const SITE_CHANGELOG_UNPICTURED: string[] = []
 
 export const SITE_CHANGELOG_TRACK_LINKS: HomepageSiteLink[] = [
@@ -135,5 +141,12 @@ export const SITE_CHANGELOG_TRACK_LINKS: HomepageSiteLink[] = [
     lede: () => m['homepage.pages.changelogLaravelLede'](),
     icon: PuzzlePiece,
     to: SITE_CHANGELOG_LARAVEL_PATH,
+  },
+  {
+    id: 'changelog-server',
+    title: () => m['homepage.pages.changelogServerTitle'](),
+    lede: () => m['homepage.pages.changelogServerLede'](),
+    icon: HardDrives,
+    to: SITE_CHANGELOG_SERVER_PATH,
   },
 ]

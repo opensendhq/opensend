@@ -6,6 +6,7 @@ import {
   SITE_CHANGELOG_PHP_PATH,
   SITE_CHANGELOG_PYTHON_PATH,
   SITE_CHANGELOG_RUBY_PATH,
+  SITE_CHANGELOG_SERVER_PATH,
 } from '@/constants/site-changelog-sets'
 import type { BlogCoverStickerSlot } from '@/types/interfaces/blog'
 import type { HomepageSiteLink } from '@/types/interfaces/homepage'
@@ -37,6 +38,7 @@ export const SHARE_CARD_APPENDED_PATHS: string[] = [
   SITE_CHANGELOG_GO_PATH,
   SITE_CHANGELOG_PHP_PATH,
   SITE_CHANGELOG_LARAVEL_PATH,
+  SITE_CHANGELOG_SERVER_PATH,
 ]
 
 export const SHARE_CARD_RETIRED_LINKS: Record<string, string> = { status: APP_PATHS.STATUS }

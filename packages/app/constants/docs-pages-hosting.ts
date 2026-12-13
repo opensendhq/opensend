@@ -18,6 +18,8 @@ import {
 } from '@/constants/dashboard-server'
 import { SITE_SERVER_MEASURE, SITE_SERVER_SIZES, siteGigabytesPerMillion } from '@/constants/site-server-size'
 import { docsCliNotOut } from '@/constants/docs-pages-cli'
+import { siteNpmRelease } from '@/constants/site-changelog-npm'
+import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 import { DASHBOARD_EMAIL_HEADERS_MAX, DASHBOARD_ATTACHMENTS_MAX_BYTES } from '@repo/api/constants/dashboard-emails'
@@ -54,6 +56,9 @@ import {
   PRODUCT_SLUG,
 } from '@repo/api/constants/product-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { PRODUCT_SERVER_VERSION } from '@repo/api/constants/server-package'
+
+const serverOnNpm = (): boolean => siteNpmRelease(SITE_CHANGELOG_TRACKS.SERVER) !== null
 
 export const DOCS_HOSTING_COMMAND: string = PRODUCT_SERVER_COMMAND
 
@@ -94,7 +99,7 @@ export const DOCS_HOSTING_RUN_IMAGE: string = `docker run -d --name ${PRODUCT_SL
 
 export const DOCS_HOSTING_IMAGE_VERSION: string = `${PRODUCT_ENV_PREFIX}_VERSION`
 
-export const DOCS_HOSTING_BY_HAND: string = `bun add ${DOCS_HOSTING_PACKAGE} ${DOCS_HOSTING_ENGINE}
+export const DOCS_HOSTING_BY_HAND: string = `bun add ${DOCS_HOSTING_PACKAGE}
 
 export SERVER_URL=https://mail.example.com
 export AUTH_SECRET="$(openssl rand -hex 32)"
@@ -154,7 +159,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       title: 'What you run',
       blocks: [
         docsNote(
-          `The first version of the image, 0.1.0, is out since 13 December, and the installer with Docker installs it. It sends through ${APP_NAME} for now: the engine joins the image in a later version. The server is not on npm yet, so the installer without Docker and \`cloud-init.sh\` cannot finish until it is. The installers have run on test servers of our own, with Ubuntu 24.04 and Debian 12.`,
+          `The first version, ${PRODUCT_SERVER_VERSION}, is out as an image since 13 December, and the installer with Docker installs it. It sends through ${APP_NAME} for now: the engine joins the server in a later version. ${serverOnNpm() ? `It is also on npm as \`${DOCS_HOSTING_PACKAGE}\`, which the installer without Docker installs.` : 'The server is not on npm yet, so the installer without Docker and `cloud-init.sh` cannot finish until it is.'} The installers have run on test servers of our own, with Ubuntu 24.04 and Debian 12. <changelogServer>The changelog of the server</changelogServer> lists every version.`,
         ),
         docsText(
           `One program, \`${DOCS_HOSTING_COMMAND}\`, serves the dashboard and this API from one address. These docs stay on our site, and a link to them from your dashboard opens them there. It keeps everything in one folder: a SQLite database, the files of your emails and what the engine stores. It also runs the schedule that sends broadcasts and moves automations along, once a minute.`,
@@ -165,7 +170,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           [
             [
               'Your own engine',
-              `Not in the image yet. A later version starts the engine in \`${DOCS_HOSTING_ENGINE}\` inside the server: it signs with DKIM, delivers from your address and receives on port 25`,
+              `Not in the server yet. A later version starts the engine in \`${DOCS_HOSTING_ENGINE}\` inside the server: it signs with DKIM, delivers from your address and receives on port 25`,
               'Nothing beyond the server',
             ],
             [
@@ -278,12 +283,14 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
         docsSteps(
           'It installs Caddy, which serves `https` and renews the certificate, and Bun, which runs the server.',
           `It makes a user named \`${PRODUCT_SLUG}\` for the server to run as, and its folders.`,
-          `It installs the server, and the engine, which is on npm since 12 December. The server itself is not on npm yet, so this installer cannot finish until it is, and until then the image is the way in.`,
+          serverOnNpm()
+            ? `It installs the server from npm, as \`${DOCS_HOSTING_PACKAGE}\`.`
+            : `It installs the server from npm, as \`${DOCS_HOSTING_PACKAGE}\`. The server is not on npm yet, so this installer cannot finish until it is, and until then the image is the way in.`,
           'It writes the settings with a new secret, a service that starts with the machine, and the proxy entry.',
           'It starts everything, and ends with the address of the setup page and the setup code.',
         ),
         docsText(
-          'Once the server is on npm, the same can be done by hand on any other machine with Bun: two settings are required, and the server then listens on `127.0.0.1:3000` behind a proxy of your choice. It writes the address of its setup page to its output when it starts.',
+          `${serverOnNpm() ? 'The same' : 'Once the server is on npm, the same'} can be done by hand on any other machine with Bun: two settings are required, and the server then listens on \`127.0.0.1:3000\` behind a proxy of your choice. It writes the address of its setup page to its output when it starts.`,
         ),
         docsCode(DOCS_BASH, DOCS_HOSTING_BY_HAND),
       ],
@@ -332,7 +339,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       title: 'On a cloud server',
       blocks: [
         docsText(
-          'A host that takes user data, such as Hetzner or DigitalOcean, can run the installer by itself when the server starts for the first time. `cloud-init-docker.sh` is the installer with Docker with your address on its third line and a setup code of your own on its fourth, so it takes no arguments. `cloud-init.sh` is the same for the installer without Docker, which waits for the server\'s package, and the steps below are the same for both.',
+          `A host that takes user data, such as Hetzner or DigitalOcean, can run the installer by itself when the server starts for the first time. \`cloud-init-docker.sh\` is the installer with Docker with your address on its third line and a setup code of your own on its fourth, so it takes no arguments. ${serverOnNpm() ? '`cloud-init.sh` is the same for the installer without Docker' : '`cloud-init.sh` is the same for the installer without Docker, which waits for the package of the server'}, and the steps below are the same for both.`,
         ),
         docsSteps(
           'Change the address on line 3 of `cloud-init-docker.sh`.',
@@ -364,7 +371,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
             ['`start`, `stop`, `restart`', 'Controls the service'],
             [
               '`upgrade`',
-              'Without Docker, installs the newest server and engine, writes the service files of that version, then restarts. With Docker, fetches the newest image and starts it',
+              'Without Docker, installs the newest server, and the engine where it is installed, writes the service files of that version, then restarts. With Docker, fetches the newest image and starts it',
             ],
             ['`version`', 'Shows the version of the server'],
             [

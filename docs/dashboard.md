@@ -5712,7 +5712,9 @@ SDK on PyPI, the Ruby SDK on RubyGems, the Go module, and the PHP SDK and the La
 Packagist: `siteNpmRelease` of the `python`, `ruby`, `go`, `php` and `laravel` tracks, read by
 the Python, Ruby, Go, PHP and Laravel sections of the SDK page, `siteLanguagesNoted`
 (`sitePythonNoted`, `siteRubyNoted`, `siteGoNoted` and `sitePhpNoted`) on the same answers, and
-`llms.txt`. For Go,
+`llms.txt`. It holds the server's package too, since 2026-12-13: the hosting page of the docs
+reads the `server` track (`serverOnNpm` in `docs-pages-hosting.ts`) for every sentence about the
+installer without Docker and `cloud-init.sh`. For Go,
 `published` means that the proxy at `proxy.golang.org` serves the version (Releasing, step 3).
 
 ### The SDKs in other languages
@@ -6101,6 +6103,17 @@ package edits that version's entry, since the changelog check refuses an older e
    hand, and a publish keeps nothing. Until 2026-12-07 every run left its clone behind, 16 GB by
    then. No hook runs it.
 
+   The server's package goes the same way as the SDK and the CLI
+   (`bun run release:check server`), taken whenever the newest entry of its changelog has no
+   `published`. The check runs `bun run server:npm` in the clone (the server's typecheck and
+   tests, the portable build of the dashboard and the bundle), packs `package/`, installs that
+   tarball with Bun into a project of its own in the clone, asks it for its version, then starts
+   it on a free port with a data folder of its own and asks for `/v1/health` and for the page of
+   the dashboard, so a package that loads and serves nothing fails here. It ends with the tarball
+   and the tag `server-v<version>`. Nothing is recorded for it afterwards: npm takes a version
+   once, and the image refuses a tag that exists. The image is published apart, by the owner
+   (Hosting, In containers).
+
    The SDKs in other languages and the Laravel package are packages of their own
    (`bun run release:check python`, `ruby`, `go`, `php` or `laravel`), each taken whenever its
    newest changelog entry has no `published`. For each, the check runs `bun run sdk:<name>` in
@@ -6154,8 +6167,9 @@ package edits that version's entry, since the changelog check refuses an older e
      folder and the owner's steps, those of the PHP SDK in a repository of its own, once the PHP
      SDK is on Packagist. The tag here, `laravel-v<version>`, waits until Packagist lists the
      version.
-4. The owner publishes. `bun run release:publish sdk` (or `cli`, or nothing for every package that
-   is ready) runs the same check and then publishes the npm tarballs it built, the SDK first,
+4. The owner publishes. `bun run release:publish sdk` (or `cli`, or `server`, or nothing for
+   every package that is ready) runs the same check and then publishes the npm tarballs it built,
+   the SDK first and the server last,
    through a temporary npm config that
    reads `NPM_TOKEN` from the envless project `sdk` (environment `prod`). The file holds
    `${NPM_TOKEN}`, never the token. The token reaches `npm whoami` and `npm publish` and nothing
@@ -6835,27 +6849,30 @@ size) or a photo that is not in `public`.
 ## The changelog
 
 The owner asked on 2026-12-06 for "a changelog page for the platform, then tabs ... for the CLI and
-the SDK as versions, we show the version number for them". The changelog has eight tracks
+the SDK as versions, we show the version number for them". The changelog has nine tracks
 (`SITE_CHANGELOG_TRACK_ORDER`): the platform by day at `/changelog`, and by version the SDK, Python,
-Ruby, Go, PHP, the Laravel package and the CLI at `/changelog/sdk`, `/changelog/python`,
-`/changelog/ruby`, `/changelog/go`, `/changelog/php`, `/changelog/laravel` and `/changelog/cli`.
+Ruby, Go, PHP, the Laravel package, the CLI and the server at `/changelog/sdk`,
+`/changelog/python`, `/changelog/ruby`, `/changelog/go`, `/changelog/php`, `/changelog/laravel`,
+`/changelog/cli` and `/changelog/server`.
 Their tabs are one `FigureLinks` strip, `wrapped` into rows of four (two on a phone) since the
 eighth track, because eight cells in one row cut every name down to a letter and the version
 with it. One route serves them all
 (`APP_PATHS.CHANGELOG_TRACK`), so a switch between tracks keeps the page mounted: the line under the
 tab slides, the hero's words fade in place and the scroll stays. Two route ids would remount the
-whole frame. The seven version pages are `SITE_CHANGELOG_TRACK_LINKS`
+whole frame. The eight version pages are `SITE_CHANGELOG_TRACK_LINKS`
 (`constants/site-changelog-sets.ts`), which `homepageSitePage` finds after the menus and returns
 with the Docs menu and the Changelog link as their parent, so the header marks Docs and the
 breadcrumb reads Docs, Changelog, SDK changelog.
 
 Each track names its registry in its chip and its sentences, with `status` in
-`SITE_CHANGELOG_TRACK_DETAILS`: npm for the SDK and the CLI, PyPI for Python (`-python.ts`),
+`SITE_CHANGELOG_TRACK_DETAILS`: npm for the SDK, the CLI and the server (`-server.ts`, whose
+version is `PRODUCT_SERVER_VERSION` and whose chip speaks of the package, while its first entry
+also names the image), PyPI for Python (`-python.ts`),
 RubyGems for Ruby (`-ruby.ts`), and Packagist for PHP (`-php.ts`) and for the Laravel package
 (`-laravel.ts`). A Go module (`-go.ts`) is in no registry of its own, so its chip says Published
-or Not published yet. The share cards of the four language tracks and of the Laravel one are in
-`SHARE_CARD_APPENDED_PATHS`, so they come after every other card and drawing them changed no
-other card's tone. `SITE_CHANGELOG_UNPICTURED` is empty: it is for a
+or Not published yet. The share cards of the four language tracks, of the Laravel one and of the
+server's are in `SHARE_CARD_APPENDED_PATHS`, so they come after every other card and drawing
+them changed no other card's tone. `SITE_CHANGELOG_UNPICTURED` is empty: it is for a
 track added while no picture can be drawn, whose path then gets no card and shows the
 changelog's, `changelog.png`.
 
@@ -7993,11 +8010,14 @@ platform "selected by default", the engine as the other choice. Both choices car
 mark (`AppMark`, in its own colour) before their name, at the owner's request of 2026-12-12, in
 the one list (`DashboardServerSendingChoices`) that the setup page, the Server tab and the docs'
 scene share. The engine's choice is greyed out while its package is missing, which today is
-everywhere, since neither the image nor the server's package carries it yet (The engine, below). It reads "Coming soon. An
-update of this server brings it, with nothing to install.", the owner's word of 2026-12-12 that
-nobody is asked to install it: the installer without Docker adds `@nextmail/engine` itself, and
-the image takes it through `ENGINE_PACKAGE` once a release is built with it. The engine is on npm
-since 2026-12-12, and the image is still built without it.
+everywhere, since neither installer puts it beside the server (The engine, below). It reads
+"Coming soon. An update of this server brings it, with nothing to install.", the owner's word of
+2026-12-12 that nobody is asked to install it. Both installers take the engine through
+`ENGINE_PACKAGE`, the image as a build argument and `install.sh` as a variable, and both leave it
+empty. That is the owner's decision of 2026-12-13 ("Keep it out for now"), made when the
+server's package was about to reach npm: until then `install.sh` added `@nextmail/engine` by
+itself, so a server set up without Docker would have offered the engine while the image and the
+site said Soon. The engine is on npm since 2026-12-12.
 
 - **What decides.** A choice saved in the dashboard decides (`sending` in the server's
   settings). While there is none, the settings the server started with do, as before: with
@@ -8062,8 +8082,16 @@ does) stops at its first line with `ZodMiniLiteral is not a constructor`, whatev
 `bun run server:pack` makes
 `package/open-send-server-<version>.tgz`. The engine is an optional peer, so a server that
 sends through the platform installs one package and one that sends by itself installs two.
-The engine is on npm since 2026-12-12 and the server's package is not, and only the owner
-publishes.
+The version is `PRODUCT_SERVER_VERSION` (`apps/api/src/constants/server-package.ts`), which
+`SERVER_VERSION` here and the server's changelog on the site both read, and
+`test/container.test.ts` holds the manifest and Coolify's image tag to it. The engine is on npm
+since 2026-12-12 and the server's package is not yet: only the owner publishes, with the
+release script (Releasing, steps 3 and 4). On 2026-12-13 he decided that npm starts at 0.1.0,
+the number the image carries, and goes on from there ("incremental, no skipped version"), so the
+next version of both is 0.2.0. The package is built from that day's code and the 0.1.0 image
+from `92a32706f`, before the sign-in library moved to 1.7.30 (Signing in): the image carries
+that upgrade only once it is built again, as 0.2.0. The package's README, which npm shows, says
+what the site says: the server sends through the platform, and the engine joins a later version.
 
 **A Linux server.** `setup --url https://mail.example.com` writes, and never overwrites the
 first: the settings file with a new secret (`/etc/<product>/server.env`, readable by root only),
@@ -8074,10 +8102,12 @@ wrapper, `<product>-server`, that adds `status`, `logs`, `start`, `stop`, `resta
 `upgrade` and runs every other command as the service user with the settings loaded.
 `deploy/install.sh https://mail.example.com` is the one line for a new Debian or
 Ubuntu server: it installs Caddy and Bun, makes the user and the folders, installs the server's
-package and then the engine's in a second `bun add`, which may fail without stopping anything
-(since 2026-12-12: one `bun add` of both refused the whole install while the engine was not on npm,
-and without the engine the server sends through the platform), runs `setup`, starts everything and ends with the address of the setup page and its
-code, which it asks the program for (`owner`). It takes `@open-send/server` from npm, which is not
+package, runs `setup`, starts everything and ends with the address of the setup page and its
+code, which it asks the program for (`owner`). It installs the engine only when `ENGINE_PACKAGE`
+names it (empty since 2026-12-13, Sending, above), in a second `bun add` that may fail without
+stopping anything, and its last lines follow what is installed: with the engine, port 25 and the
+PTR record, and without it the platform's key on the setup page, as `install-docker.sh` says.
+It takes `@open-send/server` from npm, which is not
 published yet, so today it stops at that step unless `SERVER_PACKAGE` names a package built with
 `bun run server:pack`: the installer that works now is `install-docker.sh` (In containers, below).
 With an email as a second word and a terminal
@@ -8173,7 +8203,8 @@ installer with Docker, Coolify, and any platform that runs a container. Seven fi
   `install.sh`: the docs ask for an IPv4 address. Publishing the image to Docker Hub as well
   would lift that for the Docker way.
 - **The engine is a build argument.** `ENGINE_PACKAGE` names what `bun add` installs beside the
-  server. It is empty, so the image ships without the engine although `@nextmail/engine` is on npm
+  server, and `install.sh` reads a variable of the same name (On a server of one's own,
+  Sending). It is empty, so the image ships without the engine although `@nextmail/engine` is on npm
 since 2026-12-12, and it sends through the
   platform with `NEXTMAIL_API_KEY`, or says that sending is not connected. That is the order
   the owner gave for a new server: the platform first, the engine as the other choice.

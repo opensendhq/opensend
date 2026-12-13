@@ -5,6 +5,7 @@ import { SITE_CHANGELOG_PHP } from '@/constants/site-changelog-php'
 import { SITE_CHANGELOG_PYTHON } from '@/constants/site-changelog-python'
 import { SITE_CHANGELOG_RUBY } from '@/constants/site-changelog-ruby'
 import { SITE_CHANGELOG_SDK } from '@/constants/site-changelog-sdk'
+import { SITE_CHANGELOG_SERVER } from '@/constants/site-changelog-server'
 import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
 import type { SiteChangelogRelease } from '@/types/interfaces/site-changelog'
 import type { SiteChangelogTrack } from '@/types/types/site-changelog'
@@ -18,6 +19,7 @@ export const SITE_NPM_RELEASES: Partial<Record<SiteChangelogTrack, SiteChangelog
   [SITE_CHANGELOG_TRACKS.GO]: SITE_CHANGELOG_GO,
   [SITE_CHANGELOG_TRACKS.PHP]: SITE_CHANGELOG_PHP,
   [SITE_CHANGELOG_TRACKS.LARAVEL]: SITE_CHANGELOG_LARAVEL,
+  [SITE_CHANGELOG_TRACKS.SERVER]: SITE_CHANGELOG_SERVER,
 }
 
 export const siteNpmRelease = (track: SiteChangelogTrack): SiteChangelogRelease | null =>

@@ -1,8 +1,9 @@
 # @open-send/server
 
 The whole product on a server of your own: the dashboard, the API and its database in one
-process, with the sending engine underneath. The command is `opensend-server`, and it needs
-[Bun](https://bun.sh) 1.3 or newer.
+process. It sends through the hosted platform with an API key of your account there, and the
+engine that sends from the server itself joins a later version. The command is
+`opensend-server`, and it needs [Bun](https://bun.sh) 1.3 or newer.
 
 This is a first release, and it has not yet run on a server that exchanges mail with the large
 mailbox providers. Treat it as new.
@@ -10,11 +11,8 @@ mailbox providers. Treat it as new.
 ## Install it
 
 ```bash
-bun add @open-send/server @nextmail/engine
+bun add @open-send/server
 ```
-
-The second package is the engine that signs and delivers the mail. Leave it out if you send
-through the hosted platform with a key of your own, which you give on the setup page.
 
 ## Start it
 
@@ -35,9 +33,9 @@ server writes that address to its output when it starts, with the setup code in 
 1. Enter the setup code, or open the link that carries it.
 2. Name your company, which names the first workspace, and make the account that owns the
    server: an email and a password.
-3. Choose how the server sends: through the hosted platform with an API key of your account
-   there, or with the engine on the server. This can wait, and it is under Settings, Server
-   afterwards.
+3. Say how the server sends: through the hosted platform, with an API key of your account
+   there. The engine on the server is greyed out until a version carries it. This can wait,
+   and it is under Settings, Server afterwards.
 
 The setup code keeps a stranger who finds the address first from taking the server. It works
 until the server has its owner and never again. To choose it yourself, set `SERVER_SETUP_CODE`
@@ -107,16 +105,17 @@ every start (`settings_overruled`).
 
 ## How it sends
 
-Under Settings, Server the owner chooses between the hosted platform, with an API key, and the
-engine on the server. The server asks the platform whether a key is good before it keeps it,
-keeps it sealed and never shows it again. The change holds at once, with no restart.
+Under Settings, Server the owner gives an API key of the hosted platform. The server asks the
+platform whether the key is good before it keeps it, keeps it sealed and never shows it again.
+The change holds at once, with no restart. The engine on the server is the other way to send,
+and it is greyed out until a version of the server carries it.
 
 Choose before you add a domain. A domain is registered with one way of sending and has DNS
 records of its own, so the way can change only while the server has no domain.
 
-Every setting of the engine is passed on to it by its own name, such as `ENGINE_HOSTNAME` (the
-mail host name, which is the host of `SERVER_URL` unless you say otherwise), `ENGINE_TLS_CERT`
-and `ENGINE_TLS_KEY`. The engine's README lists them.
+Once the server carries the engine, every setting of the engine is passed on to it by its own
+name, such as `ENGINE_HOSTNAME` (the mail host name, which is the host of `SERVER_URL` unless
+you say otherwise), `ENGINE_TLS_CERT` and `ENGINE_TLS_KEY`. The engine's README lists them.
 
 ## Send over SMTP
 
@@ -145,9 +144,10 @@ not start without it. Our hosted service does not offer SMTP yet.
 ## What the server around it needs
 
 - A proxy in front that serves `SERVER_URL` over `https` and forwards to the port above.
-- Port 25 open both ways, a fixed address with a `PTR` record, and the DNS records the dashboard
-  lists for each domain you add. Most cloud providers block outgoing port 25 on new accounts and
-  open it on request.
+- The DNS records the dashboard lists for each domain you add.
+- For the engine, once a version carries it: port 25 open both ways and a fixed address with a
+  `PTR` record. Most cloud providers block outgoing port 25 on new accounts and open it on
+  request.
 - A backup of the data folder and of `AUTH_SECRET`, together.
 
 ## With Docker
@@ -202,11 +202,11 @@ and `cloud-init.sh` are in this package and in the repository under `apps/server
 ./install.sh https://mail.example.com
 ```
 
-It installs Caddy for `https` and Bun, makes a user and the folders, installs the server and the
-engine into `/opt/opensend`, writes the settings with a new secret to `/etc/opensend/server.env`,
-adds a systemd service that runs as its own user and may use port 25, copies Caddy's certificate
-to where the engine reads it, starts everything and ends with the address of the setup page and
-its code. After that:
+It installs Caddy for `https` and Bun, makes a user and the folders, installs the server into
+`/opt/opensend`, writes the settings with a new secret to `/etc/opensend/server.env`, adds a
+systemd service that runs as its own user and may use port 25, copies Caddy's certificate to
+where SMTP and the engine read it, starts everything and ends with the address of the setup
+page and its code. After that:
 
 ```bash
 opensend-server status
@@ -248,5 +248,5 @@ address, because the runtime is downloaded from a host that has no IPv6.
 
 ## Upgrading
 
-Install the new version of both packages and start again, which is what `upgrade` does. The
+Install the new version and start again, which is what `upgrade` does. The
 database is brought up to date at every start, and a start never removes anything.

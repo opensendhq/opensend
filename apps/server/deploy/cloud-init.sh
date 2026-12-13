@@ -7,7 +7,8 @@ set -euo pipefail
 
 NAME=opensend
 SERVER_PACKAGE="${SERVER_PACKAGE:-@open-send/server}"
-ENGINE_PACKAGE="${ENGINE_PACKAGE:-@nextmail/engine}"
+ENGINE_NAME=@nextmail/engine
+ENGINE_PACKAGE="${ENGINE_PACKAGE:-}"
 URL="${1:-${SERVER_URL:-}}"
 EMAIL="${2:-${OWNER_EMAIL:-}}"
 CODE="${SETUP_CODE:-}"
@@ -79,10 +80,12 @@ say "installing the server"
 cd "$APP_DIR"
 [ -f package.json ] || printf '{"private":true}\n' >package.json
 "$BUN" add "$SERVER_PACKAGE"
-if "$BUN" add "$ENGINE_PACKAGE" >/dev/null 2>&1; then
-  say "installed the engine, which sends from this server"
-else
-  say "the engine could not be installed, so this server sends through Nextmail with a key you give on the setup page. Run this again to try it once more."
+if [ -n "$ENGINE_PACKAGE" ]; then
+  if "$BUN" add "$ENGINE_PACKAGE" >/dev/null 2>&1; then
+    say "installed the engine, which sends from this server"
+  else
+    say "the engine could not be installed, so this server sends through Nextmail with a key you give on the setup page. Run this again to try it once more."
+  fi
 fi
 
 say "writing the settings, the service and the proxy entry"
@@ -129,6 +132,10 @@ if [ "$OWNED" = no ]; then
   say "nobody owns it yet"
   { "$COMMAND" owner 2>/dev/null || true; } | tail -n +2 | while IFS= read -r LINE; do say "$LINE"; done
 fi
-say "next: open port 25 both ways, give this address a PTR record, and add your domain in the dashboard"
+if [ -d "$APP_DIR/node_modules/$ENGINE_NAME" ]; then
+  say "next: open port 25 both ways, give this address a PTR record, and add your domain in the dashboard"
+else
+  say "to send: choose Nextmail on the setup page and give it an API key, then add your domain in the dashboard"
+fi
 say "for SMTP: once $DATA_DIR/tls/cert.pem exists, add SERVER_SMTP_PORT=465 to $SETTINGS_DIR/server.env, open port 465 (ufw allow 465/tcp if a firewall runs) and run $NAME-server restart"
 say "commands: $NAME-server status | logs | restart | upgrade | owner <email> | password <email>"

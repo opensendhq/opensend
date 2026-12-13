@@ -1,3 +1,4 @@
+import { APP_NAME } from '@repo/api/constants/app-config'
 import { PRODUCT_IMAGE } from '@repo/api/constants/product-config'
 import type { StdioOptions } from 'node:child_process'
 import { SERVER_COMMANDS, SERVER_ENV } from '#server/constants/server'
@@ -261,3 +262,18 @@ export const SETUP_TEST_STUB_RUNTIME_NO_ENGINE: string = [
 ].join('\n')
 
 export const SETUP_TEST_NO_ENGINE_SAID: string = 'the engine could not be installed'
+
+export const SETUP_TEST_STUB_RUNTIME_ENGINE: string = [
+  '#!/bin/sh',
+  'echo "bun HOME=$HOME $*" >>"$CALLS"',
+  `case "$*" in "add ${SERVER_ENGINE_PACKAGE}") mkdir -p "node_modules/${SERVER_ENGINE_PACKAGE}" ;; esac`,
+  '',
+].join('\n')
+
+export const SETUP_TEST_ENGINE_VARIABLE: string = 'ENGINE_PACKAGE'
+
+export const SETUP_TEST_ENGINE_SAID: string = 'installed the engine, which sends from this server'
+
+export const SETUP_TEST_ENGINE_LINE: string = 'next: open port 25 both ways'
+
+export const SETUP_TEST_PLATFORM_LINE: string = `to send: choose ${APP_NAME} on the setup page`

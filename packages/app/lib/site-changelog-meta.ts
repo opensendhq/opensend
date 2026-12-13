@@ -72,7 +72,7 @@ export const siteChangelogMeta = (pathname: string): SiteMetaExtra => {
       : [],
     data: software
       ? [
-          track === SITE_CHANGELOG_TRACKS.CLI
+          track === SITE_CHANGELOG_TRACKS.CLI || track === SITE_CHANGELOG_TRACKS.SERVER
             ? siteCommandLine(software)
             : siteSourceCode(sourceOf(track, software)),
         ]

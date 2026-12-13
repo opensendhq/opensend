@@ -304,7 +304,11 @@ every container platform pull: 0.1.0 is public since 2026-12-13, and only the ow
 new version, with `bun run image:publish` in `apps/server` (`docs/dashboard.md`, Hosting, In
 containers). The engine, `@nextmail/engine`, is on npm since 2026-12-12 and is not in the image
 yet. The server's own package, `@open-send/server`, is not on npm, so the installer without
-Docker cannot finish until it is.
+Docker cannot finish until it is. On 2026-12-13 the owner decided two things about it. It goes
+to npm at 0.1.0, the number the image carries, and both go on to 0.2.0 from there
+("incremental, no skipped version"). And the engine stays out of both installers for now: each
+installs it only when `ENGINE_PACKAGE` names it, so the site's Soon stays true until he launches
+the engine.
 
 ### Code Quality
 
@@ -639,7 +643,8 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   `test/surface.test.ts` and `test/surface-types.ts` in `apps/api` hold the code to what was
   published: a failure there means a major version or a change that must not ship. Only the
   owner publishes, and only what the release check built from a pushed commit:
-  `bun run release:publish sdk` (or `cli`, or both with nothing) runs `release:check` and then
+  `bun run release:publish sdk` (or `cli`, or `server`, or all that are ready with nothing) runs
+  `release:check` and then
   publishes its tarballs with the npm token in envless (`NPM_TOKEN`, project `sdk`, environment
   `prod`, a token limited to the `@open-send` scope). npm checks a new version for malware before
   anyone can install it, and gives a package that is new a public placeholder version,

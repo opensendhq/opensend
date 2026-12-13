@@ -49,6 +49,17 @@ import {
   RELEASE_LARAVEL_VERSION,
   RELEASE_NO_PHP,
   RELEASE_PHP_AUTOLOAD,
+  RELEASE_SERVER_BUILD,
+  RELEASE_SERVER_DATA,
+  RELEASE_SERVER_FOLDER,
+  RELEASE_SERVER_HEALTH_TRIES,
+  RELEASE_SERVER_HEALTH_WAIT_MS,
+  RELEASE_SERVER_MANIFEST,
+  RELEASE_SERVER_PAGE,
+  RELEASE_SERVER_PROGRAM,
+  RELEASE_SERVER_SMOKE,
+  RELEASE_SERVER_START,
+  RELEASE_SERVER_VERSION_WORD,
   RELEASE_PHP_BY_HAND,
   RELEASE_PHP_COPY,
   RELEASE_PHP_E2E,
@@ -64,6 +75,8 @@ import {
   releaseGoSmokeModule,
   releaseLaravelSmokeManifest,
   releasePhpSmokeManifest,
+  releaseServerEnv,
+  releaseServerOrigin,
   RELEASE_NO_RUBY,
   RELEASE_RUBY_BY_HAND,
   RELEASE_RUBY_E2E,
@@ -110,10 +123,12 @@ import {
   releasePending,
   releaseSummary,
 } from '@/release/constants'
+import { API_PATHS } from '@api/constants/api-paths'
 import {
   PRODUCT_LARAVEL_PACKAGE,
   PRODUCT_PACKAGE,
   PRODUCT_PACKAGIST_PACKAGE,
+  PRODUCT_SERVER_PACKAGE,
 } from '@api/constants/product-config'
 import { SECURITY_TXT_RENEW_DAYS } from '@api/constants/security-txt'
 import { valuesOf } from '@api/constants/sets'
@@ -281,6 +296,9 @@ const drifts = [
   ...(wanted(RELEASE_ONLY.LARAVEL) && here.laravel.code !== state.laravel.code
     ? [releaseDrift(RELEASE_NAMES[RELEASE_ONLY.LARAVEL], here.laravel.code, state.laravel.code)]
     : []),
+  ...(wanted(RELEASE_ONLY.SERVER) && here.server.code !== state.server.code
+    ? [releaseDrift(RELEASE_NAMES[RELEASE_ONLY.SERVER], here.server.code, state.server.code)]
+    : []),
 ]
 if (drifts.length > 0 && publishing) fail(drifts.join(' Also, '))
 for (const drift of drifts) console.warn(`Note: ${drift}`)
@@ -292,7 +310,9 @@ const goModule = wanted(RELEASE_ONLY.GO) && releasing(RELEASE_NAMES[RELEASE_ONLY
 const phpPackage = wanted(RELEASE_ONLY.PHP) && releasing(RELEASE_NAMES[RELEASE_ONLY.PHP], state.php)
 const laravelPackage =
   wanted(RELEASE_ONLY.LARAVEL) && releasing(RELEASE_NAMES[RELEASE_ONLY.LARAVEL], state.laravel)
-if (!sdk && !cli && !python && !ruby && !goModule && !phpPackage && !laravelPackage) {
+const serverPackage =
+  wanted(RELEASE_ONLY.SERVER) && releasing(RELEASE_NAMES[RELEASE_ONLY.SERVER], state.server)
+if (!sdk && !cli && !python && !ruby && !goModule && !phpPackage && !laravelPackage && !serverPackage) {
   fail(releaseNothing(only))
 }
 const composed = phpPackage || laravelPackage
@@ -421,6 +441,64 @@ const laravelBuilt = (): string[] => {
   return [copy]
 }
 
+const serverBuilt = (): string => {
+  run(RELEASE_SERVER_BUILD, folder)
+  const tarball = packed(
+    'Pack the server',
+    join(folder, RELEASE_SERVER_FOLDER, RELEASE_PACKAGE_FOLDER),
+    tarballFolder,
+  )
+  const project = join(folder, RELEASE_SERVER_SMOKE)
+  mkdirSync(project, { recursive: true })
+  writeFileSync(join(project, RELEASE_MANIFEST_FILE), RELEASE_SERVER_MANIFEST)
+  run(
+    { label: 'Install the server with Bun into a project of its own', command: ['bun', 'add', tarball], folder: project },
+    '',
+  )
+  const version = run(
+    { label: 'Ask the installed server for its version', command: ['bun', RELEASE_SERVER_PROGRAM, RELEASE_SERVER_VERSION_WORD], folder: project },
+    '',
+  ).trim()
+  if (version !== state.server.code) fail(`the packed server says ${version}, not ${state.server.code}.`)
+  return tarball
+}
+
+const serverAnswered = async (): Promise<void> => {
+  const project = join(folder, RELEASE_SERVER_SMOKE)
+  const probe = Bun.serve({ port: 0, fetch: () => new Response(null) })
+  const port = probe.port ?? 0
+  await probe.stop(true)
+  process.stdout.write('Start the installed server and open it... ')
+  const started = Bun.spawn(RELEASE_SERVER_START, {
+    cwd: project,
+    env: { ...plain, ...releaseServerEnv(port, join(project, RELEASE_SERVER_DATA)) },
+    stdout: 'pipe',
+    stderr: 'pipe',
+  })
+  const origin = releaseServerOrigin(port)
+  const asked = async (path: string): Promise<Response | null> => fetch(`${origin}${path}`).catch(() => null)
+  let healthy = false
+  for (let tries = 0; tries < RELEASE_SERVER_HEALTH_TRIES && !healthy; tries += 1) {
+    await Bun.sleep(RELEASE_SERVER_HEALTH_WAIT_MS)
+    healthy = (await asked(API_PATHS.DASHBOARD_HEALTH))?.ok === true
+  }
+  const page = healthy ? await asked(API_PATHS.ROOT) : null
+  const drawn = page?.ok === true && RELEASE_SERVER_PAGE.test(await page.text())
+  started.kill()
+  await started.exited
+  if (!healthy || !drawn) {
+    console.log('failed')
+    const said = `${await new Response(started.stdout).text()}${await new Response(started.stderr).text()}`
+    console.error(said.trim().split('\n').slice(-40).join('\n'))
+    fail(
+      healthy
+        ? 'the packed server answers its health check but serves no dashboard.'
+        : 'the packed server did not answer its health check.',
+    )
+  }
+  console.log('ok')
+}
+
 const tarballs: ReleasePacked = {
   sdk: sdk ? packed('Pack the SDK', join(folder, RELEASE_SDK_FOLDER, RELEASE_PACKAGE_FOLDER), tarballFolder) : null,
   cli: cli ? packed('Pack the CLI', join(folder, RELEASE_CLI_FOLDER, RELEASE_PACKAGE_FOLDER), tarballFolder) : null,
@@ -429,7 +507,9 @@ const tarballs: ReleasePacked = {
   go: goModule ? goBuilt() : [],
   php: phpPackage ? phpBuilt() : [],
   laravel: laravelPackage ? laravelBuilt() : [],
+  server: serverPackage ? serverBuilt() : null,
 }
+if (tarballs.server) await serverAnswered()
 const smoke = mkdtempSync(join(tmpdir(), RELEASE_SMOKE_PREFIX))
 leftovers.add(smoke)
 writeFileSync(join(smoke, RELEASE_MANIFEST_FILE), RELEASE_SMOKE_MANIFEST)
@@ -485,6 +565,9 @@ const published = (
 if (publishing && npmrc && anonymous) {
   if (tarballs.sdk) published('SDK', tarballs.sdk, PRODUCT_PACKAGE, state.sdk.code, npmrc, anonymous)
   if (tarballs.cli) published('CLI', tarballs.cli, RELEASE_CLI_PACKAGE, state.cli.code, npmrc, anonymous)
+  if (tarballs.server) {
+    published('server', tarballs.server, PRODUCT_SERVER_PACKAGE, state.server.code, npmrc, anonymous)
+  }
 }
 
 console.log(releaseSummary(commit, state, tarballs, publishing).join('\n'))

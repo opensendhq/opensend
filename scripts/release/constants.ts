@@ -18,6 +18,8 @@ import {
   PRODUCT_PYTHON_MODULE,
   PRODUCT_RUBY_GEM,
   PRODUCT_RUBY_REQUIRE,
+  PRODUCT_SERVER_COMMAND,
+  PRODUCT_SERVER_PACKAGE,
   PRODUCT_SLUG,
 } from '@api/constants/product-config'
 import { SDK_GO_FILES, SDK_GO_FLOOR, SDK_GO_ROOT } from '@api/constants/sdk-go'
@@ -41,6 +43,7 @@ import type {
   ReleaseOnly,
   ReleaseOnlys,
   ReleasePacked,
+  ReleaseTagged,
   ReleaseState,
   ReleaseStep,
 } from '@/release/types'
@@ -55,6 +58,7 @@ export const RELEASE_ONLY: ReleaseOnlys = {
   GO: 'go',
   PHP: 'php',
   LARAVEL: 'laravel',
+  SERVER: 'server',
 }
 
 export const RELEASE_NAMES: Record<ReleaseOnly, string> = {
@@ -65,6 +69,7 @@ export const RELEASE_NAMES: Record<ReleaseOnly, string> = {
   [RELEASE_ONLY.GO]: 'Go SDK',
   [RELEASE_ONLY.PHP]: 'PHP SDK',
   [RELEASE_ONLY.LARAVEL]: 'Laravel package',
+  [RELEASE_ONLY.SERVER]: 'server',
 }
 
 export const RELEASE_PYTHON_FOLDER: string = SDK_PYTHON_ROOT
@@ -296,6 +301,49 @@ export const releaseLaravelSmokeManifest = (
 
 export const RELEASE_LARAVEL_BY_HAND: string = `The Laravel package is not published by this script: build and check it with bun run release:check laravel. Packagist reads the public repository ${PRODUCT_LARAVEL_REPOSITORY_URL}, and a version is a tag there, which only the owner pushes.`
 
+export const RELEASE_SERVER_FOLDER: string = 'apps/server'
+
+export const RELEASE_SERVER_BUILD: ReleaseStep = {
+  label: 'Typecheck, test and build the server',
+  command: ['bun', 'run', 'server:npm'],
+  folder: RELEASE_SERVER_FOLDER,
+}
+
+export const RELEASE_SERVER_SMOKE: string = '.release-server-smoke'
+
+export const RELEASE_SERVER_MANIFEST: string = '{"private":true}\n'
+
+export const RELEASE_SERVER_PROGRAM: string = `node_modules/.bin/${PRODUCT_SERVER_COMMAND}`
+
+export const RELEASE_SERVER_VERSION_WORD: string = 'version'
+
+export const RELEASE_SERVER_START: string[] = ['bun', RELEASE_SERVER_PROGRAM, 'start']
+
+export const RELEASE_SERVER_HOST: string = '127.0.0.1'
+
+export const RELEASE_SERVER_ADDRESS: string = 'https://mail.example.com'
+
+export const RELEASE_SERVER_SECRET: string = 'a-release-check-secret-that-is-long-enough-to-be-taken'
+
+export const RELEASE_SERVER_DATA: string = 'data'
+
+export const RELEASE_SERVER_HEALTH_TRIES: number = 80
+
+export const RELEASE_SERVER_HEALTH_WAIT_MS: number = 500
+
+export const RELEASE_SERVER_PAGE: RegExp = /<!doctype html/i
+
+export const releaseServerEnv = (port: number, data: string): Record<string, string> => ({
+  SERVER_URL: RELEASE_SERVER_ADDRESS,
+  AUTH_SECRET: RELEASE_SERVER_SECRET,
+  SERVER_HOST: RELEASE_SERVER_HOST,
+  SERVER_PORT: String(port),
+  SERVER_DATA_DIR: data,
+  SERVER_ENGINE: 'off',
+})
+
+export const releaseServerOrigin = (port: number): string => `http://${RELEASE_SERVER_HOST}:${port}`
+
 export const RELEASE_BRANCH: string = 'main'
 
 export const RELEASE_FOLDER_PREFIX: string = `${PRODUCT_SLUG}-release-`
@@ -503,9 +551,12 @@ export const releaseSummary = (
   tarballs: ReleasePacked,
   published: boolean,
 ): string[] => {
-  const tagged = [
+  const tagged: ReleaseTagged[] = [
     ...(tarballs.sdk ? [{ tag: `sdk-v${state.sdk.code}`, name: `${PRODUCT_PACKAGE} ${state.sdk.code}`, part: RELEASE_ONLY.SDK }] : []),
     ...(tarballs.cli ? [{ tag: `cli-v${state.cli.code}`, name: `${RELEASE_CLI_PACKAGE} ${state.cli.code}`, part: RELEASE_ONLY.CLI }] : []),
+    ...(tarballs.server
+      ? [{ tag: `server-v${state.server.code}`, name: `${PRODUCT_SERVER_PACKAGE} ${state.server.code}`, part: null }]
+      : []),
   ]
   const tags = tagged.map((entry) => entry.tag)
   const publish = published
@@ -513,11 +564,13 @@ export const releaseSummary = (
         'npm took them:',
         ...(tarballs.sdk ? [`  ${PRODUCT_PACKAGE}@${state.sdk.code}`] : []),
         ...(tarballs.cli ? [`  ${RELEASE_CLI_PACKAGE}@${state.cli.code}`] : []),
+        ...(tarballs.server ? [`  ${PRODUCT_SERVER_PACKAGE}@${state.server.code}`] : []),
       ]
     : [
         'Publish them with bun run release:publish, or by hand from your own machine, the SDK first when there are two:',
         ...(tarballs.sdk ? [`  npm publish ${tarballs.sdk} --access public`] : []),
         ...(tarballs.cli ? [`  npm publish ${tarballs.cli} --access public`] : []),
+        ...(tarballs.server ? [`  npm publish ${tarballs.server} --access public`] : []),
       ]
   const npm =
     tagged.length === 0
@@ -528,7 +581,7 @@ export const releaseSummary = (
           '',
           'Once npm serves them to everyone, tag the commit, set published on the changelog entries you released, record their surface in apps/api, commit, and push main with those tags named one by one. Never push every tag at once: a local tag such as mailbox-history must stay on this machine.',
           ...tagged.map((entry) => `  git tag -a ${entry.tag} ${commit} -m "${entry.name}"`),
-          ...tagged.map((entry) => `  bun run sdk:surface ${entry.part}`),
+          ...tagged.flatMap((entry) => (entry.part ? [`  bun run sdk:surface ${entry.part}`] : [])),
           `  git push ${RELEASE_REMOTE} ${RELEASE_BRANCH} ${tags.join(' ')}`,
         ]
   return [
@@ -536,6 +589,7 @@ export const releaseSummary = (
     `The release check passed on ${commit}.`,
     ...(!published && tarballs.sdk ? [`  SDK ${state.sdk.code}: ${tarballs.sdk}`] : []),
     ...(!published && tarballs.cli ? [`  CLI ${state.cli.code}: ${tarballs.cli}`] : []),
+    ...(!published && tarballs.server ? [`  Server ${state.server.code}: ${tarballs.server}`] : []),
     ...npm,
     ...pythonSummary(commit, state, tarballs.python),
     ...rubySummary(commit, state, tarballs.ruby),
