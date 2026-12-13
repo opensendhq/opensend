@@ -11,6 +11,7 @@ export const SITE_CHANGELOG_CLI: SiteChangelogRelease[] = [
   {
     date: '2026-12-13',
     version: '1.2.0',
+    published: '2026-12-13',
     title: () => m['site.changelog.releases.cli120Title'](),
     summary: () => m['site.changelog.releases.cli120Summary'](),
     changes: [
