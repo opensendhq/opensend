@@ -5765,8 +5765,10 @@ second and Go the third, all three built on 2026-12-12 at 1.0.0 on the same gene
 published on 2026-12-13. PHP is the fourth, built and published on 2026-12-13 at 1.0.0 at the
 owner's word ("can we do packagist first"). The Laravel package came the same day, on top of the
 PHP SDK, and went out that day too. Java is the fifth, .NET the sixth and Rust the seventh,
-all three built on 2026-12-13 at 1.0.0 when the owner asked for "Java, Rust and .NET SDKs",
-and none is on its registry yet (Maven Central, NuGet, crates.io).
+all three built on 2026-12-13 at 1.0.0 when the owner asked for "Java, Rust and .NET SDKs".
+Rust is on crates.io since that evening, when the owner uploaded it, and a program built
+on the registry's copy ran. Java and .NET are not on their registries yet (Maven Central,
+NuGet).
 
 - **One generator.** `bun run sdk:methods` in `apps/api` writes the generated part of every
   language beside the TypeScript tables. `lib/sdk-languages/model.ts` is the shared core: it walks
@@ -7417,14 +7419,16 @@ by hand: retries are automatic, and `webhooks.test` posts a signed test event. S
 Java SDK is built and not on Maven Central: the owner has to prove the namespace
 `sh.opensend` there and upload it signed. It was compiled for Java 17 and run on a JDK 21
 only. The .NET SDK is built and not on NuGet: the owner uploads it with his key. It targets
-.NET 8 and was run on the .NET 10 runtime only. The Rust SDK is built and not on crates.io:
-the owner uploads it with cargo and his token. It was built and run on Rust 1.100 and on
+.NET 8 and was run on the .NET 10 runtime only. The Rust SDK is on crates.io since
+2026-12-13. It was built and run on Rust 1.100 and on
 macOS only: 1.88 is the floor its crates ask for, and no older Rust was at hand to prove it.
 Its calls block, so a program on an async runtime has to call it where blocking is allowed,
-and there is no async client. Until each is out the site's lists of
-languages leave it out, while the SDK page, its changelog and the API page of the dashboard
-show it with the words "not on Maven Central yet", "not on NuGet yet" and "not on crates.io
-yet". The Python SDK, on
+and there is no async client. The site's lists of languages do not name Rust yet, though
+its page, its changelog and the API page of the dashboard do. Until Java and .NET are out
+the site's lists of
+languages leave them out, while the SDK page, their changelogs and the API page of the
+dashboard show them with the words "not on Maven Central yet" and "not on NuGet yet". The
+Python SDK, on
 PyPI since
 2026-12-13, was run on Python
 3.12 only (3.11 is its floor, held by a grammar check), and its `timeout` bounds each wait on the network, as Python's `urllib` does,
