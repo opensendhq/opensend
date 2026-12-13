@@ -6196,17 +6196,17 @@ built on NuGet's copy alone ran. Java is not on Maven Central yet.
   refuses an agent every upload (Releasing, step 4). A Go module is published by a version tag in
   the public repository at its module path, `github.com/opensendhq/opensend-go`. That repository
   exists since 2026-12-13: it was made for the owner at his word, from the folder
-  `bun run release:check go` built on `92a32706f`, as one commit on `main`, and its
-  clone is `~/Code/opensend-go` on his Mac. A tag `v<version>` there is what publishes a version,
+  `bun run release:check go` built on `92a32706f`, as one commit on `main`. No clone of it is kept on the owner's Mac since 2026-12-13: a release
+  clones it fresh. A tag `v<version>` there is what publishes a version,
   and it stays the owner's (Releasing, step 3). A release replaces every file of that repository,
   so its community files are the organisation's defaults in `opensendhq/.github`, made the same
-  day (clone `~/Code/opensend-github`): the code of conduct, the security policy and the issue
+  day: the code of conduct, the security policy and the issue
   forms of this repository, and a contributing guide and a pull request template that send a
   change here, where the files are written.
 - **PHP on Packagist.** Packagist reads a public repository, as the Go proxy does:
   `opensendhq/opensend-php`, made for the owner at his word on 2026-12-13 from the folder
-  `bun run release:check php` built on `880842c31`, as one commit on `main`, and its clone is
-  `~/Code/opensend-php` on his Mac. Two steps there are his, and he took both that day:
+  `bun run release:check php` built on `880842c31`, as one commit on `main`, cloned fresh for
+  each release. Two steps there are his, and he took both that day:
   submitting the repository's address on packagist.org once, which also claimed the vendor name
   `opensend`, and pushing the tag `v1.0.0`, which is what publishes a version (Releasing,
   step 3). Its community files are the organisation's defaults in `opensendhq/.github`, as for
@@ -6219,8 +6219,8 @@ built on NuGet's copy alone ran. Java is not on Maven Central yet.
   that Packagist reads (`<slug>-laravel`, `PRODUCT_LARAVEL_REPOSITORY`), after the PHP SDK,
   which it requires (Releasing, step 3). The repository is `opensendhq/opensend-laravel`, made
   for the owner at his word on 2026-12-13 from the folder `bun run release:check laravel` built
-  on `53abe0cdb`, as one commit on `main`, with the settings of the PHP one, and its clone is
-  `~/Code/opensend-laravel` on his Mac. He pushed the tag `v1.0.0` there and submitted the
+  on `53abe0cdb`, as one commit on `main`, with the settings of the PHP one, cloned
+  fresh for each release. He pushed the tag `v1.0.0` there and submitted the
   address on packagist.org the same day, and Packagist lists `opensend/laravel` 1.0.0 since
   10:19 UTC. `composer require opensend/laravel:1.0.0` into an empty folder, with no cache,
   installed 10 files on PHP 8.6.0, each equal to its file here and none of them a test, with
