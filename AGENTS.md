@@ -308,9 +308,10 @@ cloud is live since 2026-12-06. A server of one's own comes from its image,
 every container platform pull: 0.1.0 is public since 2026-12-13, and only the owner publishes a
 new version, with `bun run image:publish` in `apps/server` (`docs/dashboard.md`, Hosting, In
 containers). The engine, `@nextmail/engine`, is on npm since 2026-12-12 and is not in the image
-yet. The server's own package, `@open-send/server`, is not on npm, so the installer without
-Docker cannot finish until it is. On 2026-12-13 the owner decided two things about it. It goes
-to npm at 0.1.0, the number the image carries, and both go on to 0.2.0 from there
+yet. The server's own package, `@open-send/server`, is on npm at 0.1.0 since 2026-12-13, and
+the installer without Docker installs it from there. That day the owner decided two things
+about it. It starts on npm at 0.1.0, the number the image carries, and both go on to 0.2.0
+from there
 ("incremental, no skipped version"). And the engine stays out of both installers for now: each
 installs it only when `ENGINE_PACKAGE` names it, so the site's Soon stays true until he launches
 the engine.
@@ -1675,7 +1676,7 @@ it:
   `@repo/api/constants/product-config` everywhere else. If you need a value it does not derive
   yet, add it there.
 - The packages are named for what they are, under the scope that carries the name:
-  `@open-send/sdk`, `@open-send/cli` and `@open-send/server` (not on npm). The owner chose that
+  `@open-send/sdk`, `@open-send/cli` and `@open-send/server`. The owner chose that
   on 2026-12-06 ("the lib is already opensend in the name"), so a rename never puts the name back
   into them.
 - Renaming the product is a change to `NAME`. These follow the name by hand, because a tool

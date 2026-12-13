@@ -1035,8 +1035,8 @@ Where the page could say more than the product does, this is what holds:
   source), and the star count shows its real number. A clone is for changing the code, and
   `/contribute` gives a contributor's commands. A server of one's own comes from the one line on
   `/self-host`, which installs the image. The image is public since 2026-12-13.
-  `@open-send/server` is not on npm, so the hosting docs say the installer without Docker and
-  `cloud-init.sh` wait for it.
+  `@open-send/server` is on npm since 2026-12-13, at 0.1.0, so the hosting docs give the
+  installer without Docker and `cloud-init.sh` too.
 - **The licence answers follow `LICENSE`.** The product is under MIT, and the website, its
   content and the admin panel are published under `LICENSE-PROPRIETARY` and are not open source
   (Hosting, Open source). `homepage.questions.sourceA`, `site.about.licenceA` and
@@ -8344,8 +8344,8 @@ sends through the platform installs one package and one that sends by itself ins
 The version is `PRODUCT_SERVER_VERSION` (`apps/api/src/constants/server-package.ts`), which
 `SERVER_VERSION` here and the server's changelog on the site both read, and
 `test/container.test.ts` holds the manifest and Coolify's image tag to it. The engine is on npm
-since 2026-12-12 and the server's package is not yet: only the owner publishes, with the
-release script (Releasing, steps 3 and 4). On 2026-12-13 he decided that npm starts at 0.1.0,
+since 2026-12-12 and the server's package since 2026-12-13, at 0.1.0: the owner published it
+with the release script (Releasing, steps 3 and 4). That day he decided that npm starts at 0.1.0,
 the number the image carries, and goes on from there ("incremental, no skipped version"), so the
 next version of both is 0.2.0. The package is built from that day's code and the 0.1.0 image
 from `92a32706f`, before the sign-in library moved to 1.7.30 (Signing in): the image carries
@@ -8388,7 +8388,7 @@ Three things in those files were changed on 2026-12-06, when they first ran on L
   address in the settings file, reloads systemd and restarts the service, so a new version
   brings its own service, proxy entry, certificate unit and wrapper. Until then it only
   updated the packages, and a server kept the files of the version it was installed with. It takes
-  the new version from npm, so it works once `@open-send/server` is published.
+  the new version from npm, which serves `@open-send/server` since 2026-12-13.
 - **`setup` replaces a file, it does not write into it.** Each file is written beside the old
   one and moved over it. `upgrade` runs from the wrapper, and a shell that is reading a file
   must not have it rewritten under it.
@@ -8404,8 +8404,9 @@ with two lines added, `SERVER_URL=https://mail.example.com` on its third line an
 on its fourth, so it needs no arguments: a host that takes user data runs it once, as root,
 when the server starts for the first time. `bun run server:first-boot` in `apps/server` writes it from `install.sh`
 (`firstBootScript` in `src/lib/first-boot.ts`), and a test fails while the two differ. Like
-`install.sh` it waits for the server's package on npm: the first-boot file that works now is
-`cloud-init-docker.sh` (In containers, below). Nothing
+`install.sh` it installs the server's package from npm, which serves it since 2026-12-13.
+Neither has been run on a real server since then, so the first-boot file that is proven is
+still `cloud-init-docker.sh` (In containers, below). Nothing
 is fetched from an address of ours, on purpose: the repository's address was a guess until that
 day, and a first boot that downloads a script and runs it as root must not depend on a guess.
 What a person does:
