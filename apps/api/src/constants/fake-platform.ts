@@ -3,6 +3,7 @@ export const FAKE_PLATFORM_OWNER_WORKSPACE: string = 'pw_owner'
 export const FAKE_PLATFORM_OK: number = 200
 
 export const FAKE_PLATFORM_SCOPES: Record<string, string> = {
+  'GET workspaces': 'account:read',
   'POST workspaces': 'account:write',
   'DELETE workspaces': 'account:write',
   'POST keys': 'keys:manage',

@@ -82,7 +82,7 @@ export const platformKeyRefused = async (
     disableUpdateNotice: true,
   })
   try {
-    await api.workspaces.list()
+    await api.me.get()
     return false
   } catch (error) {
     const { status } = platformFailureOf(error)

@@ -8051,8 +8051,11 @@ site said Soon. The engine is on npm since 2026-12-12.
   settings file that the dashboard has overruled is named in the log at every start
   (`settings_overruled`), like the other two settings.
 - **The key.** `server.update` takes `sending` and `platformKey`. The key is asked about at
-  the platform before it is kept (`platformKeyRefused`: one `GET` of the workspace list, and a
-  401 or 403 means no), sealed with `AUTH_SECRET` like every other secret, and never returned:
+  the platform before it is kept (`platformKeyRefused`: one `GET` of who the key is, `/keys/self`,
+  which every key may ask, and a 401 or 403 means no. Until 2026-12-13 it asked for the list
+  of workspaces, which the platform gives only to a key with `account:read`, so a key that held
+  every scope the product uses and not that one was refused on the setup page and the Server
+  tab. The stand-in of the tests took no scope for that list, which hid it, and takes one now), sealed with `AUTH_SECRET` like every other secret, and never returned:
   `server.inspect` says only that one is saved. A platform that cannot be reached at that
   moment does not stop the save.
 - **The key's own workspace.** With the platform, the server sends every workspace through the

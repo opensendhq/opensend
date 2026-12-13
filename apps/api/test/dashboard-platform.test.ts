@@ -9,7 +9,7 @@ import { DASHBOARD_PLAN_ORDER, DASHBOARD_PLANS } from '#api/constants/dashboard-
 import { API_PATHS } from '#api/constants/api-paths'
 import { APP_API_ORIGIN } from '#api/constants/app-config'
 import { fillPath } from '#api/constants/paths'
-import { dashboardPlatform } from '#api/lib/dashboard/platform'
+import { dashboardPlatform, platformKeyRefused } from '#api/lib/dashboard/platform'
 import { dashboardPorts, platformPortsOf } from '#api/lib/dashboard/ports'
 import { advanceDueBroadcasts } from '#api/lib/dashboard/broadcast-send'
 import { tidyOldRows } from '#api/lib/dashboard/housekeeping'
@@ -958,6 +958,16 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
     const services = (await call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body.services
     expect(services.find((service: any) => service.id === 'sending').state).toBe('down')
     expect(services.find((service: any) => service.id === 'receiving').state).toBe('down')
+  })
+
+  test('takes any key the platform knows, whatever that key may do, and refuses one it does not know', async () => {
+    const narrow = fakePlatform(OWNER, Date.now, DASHBOARD_PLATFORM_KEY_SCOPES)
+    const asked = { fetcher: narrow.fetcher }
+    expect(await platformKeyRefused(OWNER, 'https://platform.test', asked)).toBe(false)
+    expect(narrow.state.calls.map((call) => `${call.method} ${call.path}`)).toEqual(['GET /keys/self'])
+    expect(await platformKeyRefused('nm_live_nobody', 'https://platform.test', asked)).toBe(true)
+    narrow.state.down = true
+    expect(await platformKeyRefused(OWNER, 'https://platform.test', asked)).toBe(false)
   })
 
   test('uses the one key for everything when tenancy is shared', async () => {
