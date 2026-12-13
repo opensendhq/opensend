@@ -26,7 +26,11 @@ Code loads this file, and the import below pulls `AGENTS.md` in with it:
   `release`, named or behind a variable; and, for the SDKs in other languages, an upload to PyPI
   (`twine`, or `publish` of uv, poetry, flit, hatch or pdm), RubyGems (`gem push`, `yank`,
   `owner` in every abbreviation gem accepts, `gem release`, `gem tag`, `rake release`, and any
-  command naming `GEM_HOST_API_KEY` or `.gem/credentials`), a pushed version tag, `--tags`,
+  command naming `GEM_HOST_API_KEY` or `.gem/credentials`), Maven Central (Maven's `deploy`
+  goal and the deploying goals of its plugins, and any command naming a `CENTRAL_TOKEN` value,
+  `MAVEN_GPG_PASSPHRASE` or `.m2/settings.xml`), crates.io (`cargo publish`, `yank`, `owner`
+  and `login`, and `CARGO_REGISTRY_TOKEN` or `.cargo/credentials`) and NuGet (`nuget push`,
+  `delete` and `setapikey`, and `NUGET_API_KEY`), a pushed version tag, `--tags`,
   `--follow-tags` or `--mirror`, and
   `gh release create` with such a version tag and no `--verify-tag`; and, for the server's image,
   a push or a login to a container registry

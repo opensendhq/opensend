@@ -18,6 +18,7 @@
     "sdk:ruby": "bun test --timeout 900000 ./test/sdk-ruby.e2e.ts",
     "sdk:go": "bun test --timeout 900000 ./test/sdk-go.e2e.ts",
     "sdk:php": "bun test --timeout 900000 ./test/sdk-php.e2e.ts",
+    "sdk:java": "bun test --timeout 900000 ./test/sdk-java.e2e.ts",
     "sdk:laravel": "bun test --timeout 900000 ./test/sdk-laravel.e2e.ts",
     "docs:reference": "bun scripts/build-docs-reference.ts",
     "site:templates": "bun scripts/build-site-templates.ts",

@@ -9,6 +9,8 @@ import {
   DOCS_ERROR_CLASS,
   DOCS_GO,
   DOCS_GO_CODE,
+  DOCS_JAVA,
+  DOCS_JAVA_CODE,
   DOCS_PACKAGE,
   DOCS_PHP,
   DOCS_PHP_CODE,
@@ -20,6 +22,7 @@ import {
   DOCS_TS,
   DOCS_URL_ENV,
   DOCS_VIEWS,
+  DOCS_XML,
   docsAnswer,
   docsCode,
   docsExample,
@@ -92,6 +95,14 @@ import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { DOCS_METHODS } from '@/constants/docs-methods.generated'
 import { API_PATHS } from '@repo/api/constants/api-paths'
 import { SDK_PHP_ERROR, SDK_PHP_WEBHOOK } from '@repo/api/constants/sdk-php'
+import {
+  SDK_JAVA_BODY,
+  SDK_JAVA_CLIENT,
+  SDK_JAVA_ERROR,
+  SDK_JAVA_MANIFEST,
+  SDK_JAVA_WEBHOOK,
+} from '@repo/api/constants/sdk-java'
+import { PRODUCT_MAVEN_ARTIFACT, PRODUCT_MAVEN_GROUP } from '@repo/api/constants/product-config'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { siteNpmRelease } from '@/constants/site-changelog-npm'
 import { docsCliNotOut } from '@/constants/docs-pages-cli'
@@ -343,6 +354,30 @@ const phpInstall = (): DocsBlock[] =>
         ),
       ]
 
+const javaInstall = (): DocsBlock[] =>
+  siteNpmRelease(SITE_CHANGELOG_TRACKS.JAVA)
+    ? [
+        docsCode(
+          DOCS_XML,
+          [
+            '<dependency>',
+            `    <groupId>${PRODUCT_MAVEN_GROUP}</groupId>`,
+            `    <artifactId>${PRODUCT_MAVEN_ARTIFACT}</artifactId>`,
+            `    <version>${DOCS_JAVA.version}</version>`,
+            '</dependency>',
+          ].join('\n'),
+          SDK_JAVA_MANIFEST,
+        ),
+        docsText(
+          `With Gradle it is \`implementation("${DOCS_JAVA.package}:${DOCS_JAVA.version}")\`.`,
+        ),
+      ]
+    : [
+        docsNote(
+          `The Java SDK is not on Maven Central yet. It will install as \`${DOCS_JAVA.package}\`, and <changelogJava>its changelog</changelogJava> says when it is out.`,
+        ),
+      ]
+
 const laravelInstall = (): DocsBlock[] =>
   siteNpmRelease(SITE_CHANGELOG_TRACKS.LARAVEL)
     ? [docsCode(DOCS_BASH, `composer require ${DOCS_LARAVEL.package}`)]
@@ -477,7 +512,7 @@ export const DOCS_PAGE_SDK: DocsPage = {
           'The hosted API keeps every 1.x version working, so a client you installed keeps working while the API grows. <changelogSdk>The SDK changelog</changelogSdk> lists every version and the day it reached npm.',
         ),
         docsText(
-          'The Python, Ruby, Go and PHP SDKs each keep a version of their own, by the same rules, and raise their major version to drop a version of their language. As with every Go module, a new major version of the Go SDK comes with an import path that ends in `/v2`. Their changelogs list every version: <changelogPython>Python</changelogPython>, <changelogRuby>Ruby</changelogRuby>, <changelogGo>Go</changelogGo> and <changelogPhp>PHP</changelogPhp>.',
+          'The Python, Ruby, Go, PHP and Java SDKs each keep a version of their own, by the same rules, and raise their major version to drop a version of their language. As with every Go module, a new major version of the Go SDK comes with an import path that ends in `/v2`. Their changelogs list every version: <changelogPython>Python</changelogPython>, <changelogRuby>Ruby</changelogRuby>, <changelogGo>Go</changelogGo>, <changelogPhp>PHP</changelogPhp> and <changelogJava>Java</changelogJava>.',
         ),
       ],
     },
@@ -791,6 +826,74 @@ export const DOCS_PAGE_SDK: DocsPage = {
         docsCode(DOCS_PHP_CODE, DOCS_INDEX.snippets.laravelWebhook),
         docsText(
           `\`php artisan vendor:publish --tag=${DOCS_LARAVEL.configTag}\` copies the settings into your application: the key, the address of the API, the timeout, and the secret, the path and the tolerance of the webhook route. The package keeps a version of its own, and <changelogLaravel>its changelog</changelogLaravel> lists every version.`,
+        ),
+      ],
+    },
+    {
+      id: 'java',
+      title: 'Java',
+      blocks: [
+        ...javaInstall(),
+        docsText(
+          `The Java SDK runs on Java ${DOCS_JAVA.floor} or newer and has no dependency: it uses the HTTP client of the JDK. This is version ${DOCS_JAVA.version}. It is written from the same list of methods as the TypeScript SDK, and a test calls every method of both against the API and compares the answers.`,
+        ),
+        docsText(
+          `With nothing given, the client reads the key from \`${DOCS_JAVA.keyEnv}\` and the address from \`${DOCS_JAVA.urlEnv}\`, and calls our cloud when that is empty. Like the TypeScript SDK it runs on a server. A client keeps nothing between calls, so build one and share it.`,
+        ),
+        docsCode(DOCS_JAVA_CODE, DOCS_INDEX.snippets.javaSetup),
+        docsText('Or give them yourself.'),
+        docsCode(DOCS_JAVA_CODE, DOCS_INDEX.snippets.javaOptions),
+        docsTable(
+          'The settings of the Java client',
+          ['Setting', 'Meaning'],
+          [
+            [
+              '`apiKey(key)`',
+              `The API key. Without it the client reads \`${DOCS_JAVA.keyEnv}\`. \`new ${SDK_JAVA_CLIENT}(key)\` is the short form.`,
+            ],
+            [
+              '`baseUrl(address)`',
+              `The address of the API. Without it the client reads \`${DOCS_JAVA.urlEnv}\`, and without that it calls our cloud.`,
+            ],
+            [
+              '`timeout(duration)`',
+              `How long a whole call may take, as a \`Duration\`. Without it the client waits ${DOCS_JAVA.timeoutSeconds} seconds.`,
+            ],
+          ],
+        ),
+        docsText('Then send an email:'),
+        docsCode(DOCS_JAVA_CODE, DOCS_INDEX.snippets.javaFirstEmail),
+      ],
+    },
+    {
+      id: 'java-calls',
+      title: 'Calls in Java',
+      blocks: [
+        docsText(
+          `A method is \`${DOCS_CLIENT}.<resource>().<method>(...)\`, with the names of the method list unchanged: \`${DOCS_CLIENT}.apiKeys().list()\`. It takes one \`Map<String, Object>\` with the field names of the API, such as \`from\` and \`scheduledAt\`, and returns what the API answered as a \`Map<String, Object>\` with the same names: an object is a \`Map\`, a list a \`List\`, a whole number a \`Long\` and any other number a \`Double\`. \`${SDK_JAVA_BODY}.of(name, value, ...)\` builds a map in the order you write it and takes \`null\` values. A method whose address holds an id takes the id first.`,
+        ),
+        docsCode(DOCS_JAVA_CODE, DOCS_INDEX.snippets.javaCalls),
+        docsText(
+          `\`emails.send\`, \`emails.batch\` and \`events.send\` also take an idempotency key as their second argument, sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header. An \`Instant\`, an \`OffsetDateTime\`, a \`ZonedDateTime\` and a \`Date\` are sent as an ISO 8601 date, and a \`byte[]\` as Base64. The client follows no redirect, and never sends a call that changes something a second time.`,
+        ),
+        docsText(
+          `A call that fails throws \`${DOCS_JAVA.module}.${SDK_JAVA_ERROR}\`, an unchecked exception with \`code()\`, \`type()\`, \`status()\`, \`getMessage()\` and \`requestId()\`. \`getCause()\` holds what failed underneath.`,
+        ),
+        docsCode(DOCS_JAVA_CODE, DOCS_INDEX.snippets.javaErrors),
+        docsTable(
+          'The codes the Java client adds',
+          ['Code', 'Meaning'],
+          DOCS_JAVA.codes.map((entry) => [`\`${entry.code}\``, entry.message]),
+        ),
+        docsText(
+          `\`${SDK_JAVA_WEBHOOK}.verify(payload, signature, secret)\` checks a delivery and returns its event, or throws \`invalid_signature\`. Give it the raw body and the \`${DOCS_JAVA.signatureHeader}\` header, whose name the package holds as \`${SDK_JAVA_WEBHOOK}.SIGNATURE_HEADER\`.`,
+        ),
+        docsCode(DOCS_JAVA_CODE, DOCS_INDEX.snippets.javaWebhook),
+        docsText(
+          'Call it from your framework with the raw body and the headers: a `@RequestBody String` and a `@RequestHeader` in Spring, `request.getReader()` and `request.getHeader()` in a servlet.',
+        ),
+        docsNote(
+          'The code carries no Javadoc, so these pages and the README describe it.',
         ),
       ],
     },

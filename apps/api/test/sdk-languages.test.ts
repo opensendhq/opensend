@@ -14,13 +14,18 @@ import {
 import {
   PRODUCT_API_URL,
   PRODUCT_CLASS,
+  PRODUCT_DOMAIN,
   PRODUCT_GO_MODULE,
   PRODUCT_GO_PACKAGE,
   PRODUCT_GO_REPOSITORY,
+  PRODUCT_JAVA_PACKAGE,
   PRODUCT_LARAVEL_NAMESPACE,
   PRODUCT_LARAVEL_PACKAGE,
   PRODUCT_LARAVEL_REPOSITORY,
   PRODUCT_LARAVEL_REPOSITORY_URL,
+  PRODUCT_MAVEN_ARTIFACT,
+  PRODUCT_MAVEN_GROUP,
+  PRODUCT_MAVEN_PACKAGE,
   PRODUCT_NAME,
   PRODUCT_PACKAGIST_PACKAGE,
   PRODUCT_PHP_NAMESPACE,
@@ -29,6 +34,7 @@ import {
   PRODUCT_PYPI_PACKAGE,
   PRODUCT_PYTHON_MODULE,
   PRODUCT_REPOSITORY_OWNER,
+  PRODUCT_REPOSITORY_URL,
   PRODUCT_RUBY_GEM,
   PRODUCT_RUBY_REQUIRE,
   PRODUCT_SITE_URL,
@@ -46,6 +52,20 @@ import {
   SDK_GO_ROOT,
   SDK_GO_VERSION,
 } from '#api/constants/sdk-go'
+import {
+  SDK_JAVA_BASE,
+  SDK_JAVA_BODY,
+  SDK_JAVA_CLIENT,
+  SDK_JAVA_ERROR,
+  SDK_JAVA_FILES,
+  SDK_JAVA_FLOOR,
+  SDK_JAVA_MANIFEST,
+  SDK_JAVA_ROOT,
+  SDK_JAVA_SENDER,
+  SDK_JAVA_SOURCE,
+  SDK_JAVA_VERSION,
+  SDK_JAVA_WEBHOOK,
+} from '#api/constants/sdk-java'
 import { SDK_LANGUAGE_IDS, SDK_LICENSE_MIT_HEADING } from '#api/constants/sdk-languages'
 import {
   SDK_LARAVEL_CONFIG,
@@ -74,6 +94,12 @@ import {
   SDK_PHP_VERSION,
 } from '#api/constants/sdk-php'
 import { goCallName, goExample, goName, goResourceName } from '#api/lib/sdk-languages/go'
+import {
+  javaCallName,
+  javaExample,
+  javaSignaturesOf,
+  javaString,
+} from '#api/lib/sdk-languages/java'
 import {
   SDK_RUBY_FLOOR,
   SDK_RUBY_GEMSPEC,
@@ -371,6 +397,105 @@ describe('the SDKs in other languages', () => {
     expect(readme).toContain(`new ${PRODUCT_PHP_NAMESPACE}\\${SDK_PHP_CLIENT}(`)
     expect(readme).toContain(`PHP ${SDK_PHP_FLOOR} or newer`)
     expect(readme).toContain(`${PRODUCT_SITE_URL}${fillPath(APP_PATHS.CHANGELOG_TRACK, { track: SDK_LANGUAGE_IDS.PHP })}`)
+    expect(readme.includes('—')).toBe(false)
+  })
+
+  test('the Java calls keep the words of the method list as they are', () => {
+    const model = sdkModel()
+    const named = (name: string) => model.methods.find((method) => method.name === name)!
+    expect(javaCallName(named('apiKeys.create'))).toBe('apiKeys().create')
+    expect(javaCallName(named('contactProperties.list'))).toBe('contactProperties().list')
+    expect(javaExample(named('emails.get'))).toBe(`${PRODUCT_SLUG}.emails().get("em_02")`)
+    expect(javaExample(named('workspace.get'))).toBe(`${PRODUCT_SLUG}.workspace().get()`)
+    expect(javaExample(named('audiences.leave'))).toStartWith(`${PRODUCT_SLUG}.audiences().leave("aud_`)
+    expect(javaExample(named('emails.send'))).toStartWith(
+      `${PRODUCT_SLUG}.emails().send(${SDK_JAVA_BODY}.of(\n    "from", `,
+    )
+    expect(javaString('a "quoted" \\ path\n')).toBe('"a \\"quoted\\" \\\\ path\\n"')
+    const taken = (name: string) =>
+      javaSignaturesOf(named(name)).map((signature) => signature.params.join(', '))
+    expect(taken('emails.send')).toEqual([
+      'Map<String, Object> input',
+      'Map<String, Object> input, String idempotencyKey',
+    ])
+    expect(taken('emails.list')).toEqual(['', 'Map<String, Object> input'])
+    expect(taken('emails.get')).toEqual(['String id'])
+    expect(taken('runs.get')).toEqual(['String id, Map<String, Object> input'])
+    expect(taken('account.get')).toEqual([''])
+  })
+
+  test('the Java package is named from the config, at the Java its manifest names', () => {
+    const manifest = read(`${SDK_JAVA_ROOT}/${SDK_JAVA_MANIFEST}`)
+    const valueOf = (tag: string): string =>
+      new RegExp(`<${tag}>([^<]*)</${tag}>`).exec(manifest)?.[1] ?? ''
+    expect(PRODUCT_MAVEN_GROUP).toBe(PRODUCT_DOMAIN.split('.').reverse().join('.'))
+    expect(PRODUCT_MAVEN_PACKAGE).toBe(`${PRODUCT_MAVEN_GROUP}:${PRODUCT_SLUG}`)
+    expect(PRODUCT_JAVA_PACKAGE).toBe(PRODUCT_MAVEN_GROUP)
+    expect([valueOf('groupId'), valueOf('artifactId'), valueOf('version')]).toEqual([
+      PRODUCT_MAVEN_GROUP,
+      PRODUCT_MAVEN_ARTIFACT,
+      SDK_JAVA_VERSION,
+    ])
+    expect(valueOf('maven.compiler.release')).toBe(SDK_JAVA_FLOOR)
+    expect(valueOf('name')).toBe(PRODUCT_NAME)
+    expect(valueOf('url')).toBe(`${PRODUCT_SITE_URL}${fillPath(APP_PATHS.DOCS_TOPIC, { topic: 'sdk' })}`)
+    expect(manifest).toContain(`<Automatic-Module-Name>${PRODUCT_JAVA_PACKAGE}</Automatic-Module-Name>`)
+    expect(manifest).toContain(`<url>${PRODUCT_REPOSITORY_URL}/tree/main/${SDK_JAVA_ROOT}</url>`)
+    expect(manifest.includes('<dependency>')).toBe(false)
+    expect(SDK_JAVA_SOURCE).toBe(
+      `${SDK_JAVA_ROOT}/src/main/java/${PRODUCT_JAVA_PACKAGE.split('.').join('/')}`,
+    )
+    const constants = read(`${SDK_JAVA_SOURCE}/${SDK_JAVA_FILES.CONSTANTS}.java`)
+    expect(constants).toContain(`\n    static final String VERSION = "${SDK_JAVA_VERSION}";\n`)
+    expect(constants).toContain(`\n    static final String DEFAULT_URL = "${PRODUCT_API_URL}";\n`)
+    expect(constants).toContain(`\n    static final String KEY_ENV = "${OPENSEND_KEY_ENV}";\n`)
+    expect(constants).toContain(`\n    static final String URL_ENV = "${OPENSEND_URL_ENV}";\n`)
+    const generated = new Set(sdkLanguageFiles().map((file) => file.path))
+    const sources = readdirSync(join(REPOSITORY, SDK_JAVA_SOURCE)).filter(
+      (file) => file.endsWith('.java') && !generated.has(`${SDK_JAVA_SOURCE}/${file}`),
+    )
+    expect(sources.sort()).toEqual([
+      `${SDK_JAVA_BODY}.java`,
+      'Json.java',
+      `${SDK_JAVA_CLIENT}.java`,
+      `${SDK_JAVA_ERROR}.java`,
+      `${SDK_JAVA_BASE}.java`,
+      `${SDK_JAVA_SENDER}.java`,
+      `${SDK_JAVA_WEBHOOK}.java`,
+    ])
+    for (const file of sources) {
+      const text = read(`${SDK_JAVA_SOURCE}/${file}`)
+      expect({ file, named: text.startsWith(`package ${PRODUCT_JAVA_PACKAGE};\n`) }).toEqual({
+        file,
+        named: true,
+      })
+    }
+    expect(read(`${SDK_JAVA_SOURCE}/${SDK_JAVA_ERROR}.java`)).toContain(
+      `\npublic final class ${SDK_JAVA_ERROR} extends RuntimeException {\n`,
+    )
+    const snippets = Object.values(DASHBOARD_DOCS_SNIPPET_FILES).filter((file) => file.startsWith('java-'))
+    expect(snippets).toHaveLength(6)
+    for (const file of snippets) {
+      expect({
+        file,
+        named: read(`apps/api/test/docs/${file}`).includes(`import ${PRODUCT_JAVA_PACKAGE}.`),
+      }).toEqual({ file, named: true })
+    }
+  })
+
+  test('the Java package carries the MIT licence of the product and opens its README with the mark', () => {
+    expect(read(`${SDK_JAVA_ROOT}/LICENSE`).trim()).toBe(mitLicence())
+    const readme = read(`${SDK_JAVA_ROOT}/README.md`)
+    expect(readme.split('\n')[0]).toBe('<p align="center">')
+    expect(readme).toContain(`<img src="${PRODUCT_SITE_URL}${APP_PATHS.FAVICON_VECTOR}" alt="${PRODUCT_NAME}" width="68">`)
+    expect(readme.split('\n')).toContain(`# ${PRODUCT_MAVEN_PACKAGE}`)
+    expect(readme).toContain(
+      `<artifactId>${PRODUCT_MAVEN_ARTIFACT}</artifactId>\n    <version>${SDK_JAVA_VERSION}</version>`,
+    )
+    expect(readme).toContain(`implementation("${PRODUCT_MAVEN_PACKAGE}:${SDK_JAVA_VERSION}")`)
+    expect(readme).toContain(`new ${SDK_JAVA_CLIENT}(`)
+    expect(readme).toContain(`Java ${SDK_JAVA_FLOOR} or newer`)
+    expect(readme).toContain(`${PRODUCT_SITE_URL}${fillPath(APP_PATHS.CHANGELOG_TRACK, { track: SDK_LANGUAGE_IDS.JAVA })}`)
     expect(readme.includes('—')).toBe(false)
   })
 

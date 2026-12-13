@@ -1,4 +1,5 @@
 import { goLanguage } from '#api/lib/sdk-languages/go'
+import { javaLanguage } from '#api/lib/sdk-languages/java'
 import { sdkModel } from '#api/lib/sdk-languages/model'
 import { phpLanguage } from '#api/lib/sdk-languages/php'
 import { pythonLanguage } from '#api/lib/sdk-languages/python'
@@ -11,6 +12,7 @@ export const sdkLanguages = (): SdkLanguage[] => [
   rubyLanguage,
   goLanguage,
   phpLanguage,
+  javaLanguage,
 ]
 
 export const sdkLanguageFacts = (): DashboardDocsLanguages => ({
@@ -18,6 +20,7 @@ export const sdkLanguageFacts = (): DashboardDocsLanguages => ({
   ruby: rubyLanguage.facts(),
   go: goLanguage.facts(),
   php: phpLanguage.facts(),
+  java: javaLanguage.facts(),
 })
 
 export const sdkLanguageFiles = (model: SdkModel = sdkModel()): SdkFile[] =>

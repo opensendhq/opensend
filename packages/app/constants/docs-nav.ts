@@ -54,6 +54,7 @@ import { m } from '@repo/messages/paraglide/messages'
 import {
   SITE_CHANGELOG_CLI_PATH,
   SITE_CHANGELOG_GO_PATH,
+  SITE_CHANGELOG_JAVA_PATH,
   SITE_CHANGELOG_LARAVEL_PATH,
   SITE_CHANGELOG_PHP_PATH,
   SITE_CHANGELOG_PYTHON_PATH,
@@ -341,6 +342,7 @@ export const DOCS_LINKS: Record<string, string> = {
   changelogGo: SITE_CHANGELOG_GO_PATH,
   changelogPhp: SITE_CHANGELOG_PHP_PATH,
   changelogLaravel: SITE_CHANGELOG_LARAVEL_PATH,
+  changelogJava: SITE_CHANGELOG_JAVA_PATH,
   changelogServer: SITE_CHANGELOG_SERVER_PATH,
   selfHostingSmtp: `${docsPagePath(DOCS_PAGE_HOSTING.slug)}#${DOCS_HOSTING_SMTP_SECTION}`,
 }

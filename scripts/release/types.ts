@@ -6,6 +6,7 @@ export interface ReleaseOnlys {
   GO: 'go'
   PHP: 'php'
   LARAVEL: 'laravel'
+  JAVA: 'java'
   SERVER: 'server'
 }
 
@@ -25,6 +26,7 @@ export interface ReleaseState {
   go: ReleaseTrack
   php: ReleaseTrack
   laravel: ReleaseTrack
+  java: ReleaseTrack
   server: ReleaseTrack
   securityExpires: string
 }
@@ -60,5 +62,6 @@ export interface ReleasePacked {
   go: string[]
   php: string[]
   laravel: string[]
+  java: string[]
   server: string | null
 }

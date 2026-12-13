@@ -29,6 +29,10 @@
     or ($cmd | test("(^|[^A-Za-z0-9_-])gem(\\s[^|;&]*)?\\s(pu|pus|push|y|ya|yan|yank|ow|own|owne|owner|release|tag)([^A-Za-z0-9_-]|$)"))
     or ($cmd | test("GEM_HOST_API_KEY|\\.gem/credentials"))
     or ($cmd | test("(^|[^A-Za-z0-9_-])rake(\\s[^|;&]*)?\\srelease([^A-Za-z0-9_-]|$)"))
+    or ($cmd | test("(^|[^A-Za-z0-9_-])(mvn|mvnw|mvnd)(\\.cmd)?(\\s[^|;&]*)?\\s(deploy|[A-Za-z0-9.-]*:(deploy|deploy-file|sign-and-deploy-file|publish|perform|stage))([^A-Za-z0-9_:-]|$)"))
+    or ($cmd | test("(^|[^A-Za-z0-9_-])cargo(\\s[^|;&]*)?\\s(publish|yank|owner|login)([^A-Za-z0-9_-]|$)"))
+    or ($cmd | test("(^|[^A-Za-z0-9_-])nuget(\\.exe)?(\\s[^|;&]*)?\\s(push|delete|setapikey)([^A-Za-z0-9_-]|$)"; "i"))
+    or ($cmd | test("CARGO_REGISTRY_TOKEN|NUGET_API_KEY|CENTRAL_TOKEN|MAVEN_GPG_PASSPHRASE|\\.cargo/credentials|\\.m2/settings(-security)?\\.xml"))
     or ($cmd | test("(^|[^A-Za-z0-9_-])git(\\s[^|;&]*)?\\spush(\\s[^|;&]*)?(\\s|/|:)v[0-9]+\\.[0-9]+\\.[0-9]+"))
     or ($cmd | test("(^|[^A-Za-z0-9_-])git(\\s[^|;&]*)?\\spush(\\s[^|;&]*)?\\s--(tags|follow-tags|mirror)([^A-Za-z0-9_-]|$)"))
     or ([$cmd | splits("[|;&]")] | any(test("(^|[^A-Za-z0-9_-])gh(\\s[^|;&]*)?\\srelease\\s+create(\\s[^|;&]*)?(\\s|/|:)v[0-9]+\\.[0-9]+\\.[0-9]+") and (test("\\s--verify-tag(\\s|$)") | not)))
@@ -36,7 +40,7 @@
     hookSpecificOutput: {
       hookEventName: "PreToolUse",
       permissionDecision: "deny",
-      permissionDecisionReason: "Only the owner publishes the SDKs in other languages: an upload to PyPI or RubyGems, and a version tag that publishes the Go module or a Composer package, are his (docs/dashboard.md, Releasing). A GitHub release of a version tag that is already in its repository is allowed with --verify-tag, which cannot make the tag. Build and test instead: bun run sdk:python, bun run sdk:ruby and bun run sdk:go in apps/api, and bun run release:check, are allowed. If you were only searching for these words, split them in your pattern."
+      permissionDecisionReason: "Only the owner publishes the SDKs in other languages: an upload to PyPI, RubyGems, Maven Central, crates.io or NuGet, and a version tag that publishes the Go module or a Composer package, are his (docs/dashboard.md, Releasing). A GitHub release of a version tag that is already in its repository is allowed with --verify-tag, which cannot make the tag. Build and test instead: bun run sdk:python, bun run sdk:ruby, bun run sdk:go and bun run sdk:java in apps/api, and bun run release:check, are allowed. If you were only searching for these words, split them in your pattern."
     }
   }
   elif ($cmd | test("(^|[^A-Za-z0-9_-])(docker|podman|nerdctl)(\\s[^|;&]*)?\\s(push|login)([^A-Za-z0-9_-]|$)"))

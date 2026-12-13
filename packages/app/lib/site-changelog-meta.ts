@@ -12,6 +12,8 @@ import { SITE_FEEDS } from '@repo/ui/constants/urls'
 import {
   SITE_META_GO_LANGUAGE,
   SITE_META_GO_RUNTIMES,
+  SITE_META_JAVA_LANGUAGE,
+  SITE_META_JAVA_RUNTIMES,
   SITE_META_LARAVEL_RUNTIMES,
   SITE_META_PHP_LANGUAGE,
   SITE_META_PHP_RUNTIMES,
@@ -37,6 +39,9 @@ const sourceOf = (track: SiteChangelogTrack, software: SiteSoftwareEntry): SiteS
   }
   if (track === SITE_CHANGELOG_TRACKS.LARAVEL) {
     return { ...software, language: SITE_META_PHP_LANGUAGE, runtimes: SITE_META_LARAVEL_RUNTIMES }
+  }
+  if (track === SITE_CHANGELOG_TRACKS.JAVA) {
+    return { ...software, language: SITE_META_JAVA_LANGUAGE, runtimes: SITE_META_JAVA_RUNTIMES }
   }
   return software
 }

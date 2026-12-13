@@ -1987,6 +1987,7 @@ what was saved (The email API, Image hosting). From the list in
 | The Ruby SDK | `sdks/ruby`, its generated part | the same script, through `lib/sdk-languages` |
 | The Go SDK | `sdks/go`, its generated part | the same script, through `lib/sdk-languages` |
 | The PHP SDK | `sdks/php`, its generated part | the same script, through `lib/sdk-languages` |
+| The Java SDK | `sdks/java`, its generated part | the same script, through `lib/sdk-languages` |
 | The CLI | `packages/cli`, one command for each MCP tool | the SDK's two generated tables |
 | The docs reference | the pages under `/docs`, from three files in `packages/app/constants` | `scripts/build-docs-reference.ts` (The docs) |
 
@@ -5744,7 +5745,9 @@ The owner asked for "SDKs in other languages" on 2026-12-11. Python is the first
 second and Go the third, all three built on 2026-12-12 at 1.0.0 on the same generator and
 published on 2026-12-13. PHP is the fourth, built and published on 2026-12-13 at 1.0.0 at the
 owner's word ("can we do packagist first"). The Laravel package came the same day, on top of the
-PHP SDK, and went out that day too. Java, Rust and .NET are not built (Not built yet).
+PHP SDK, and went out that day too. Java is the fifth, built on 2026-12-13 at 1.0.0 when the
+owner asked for "Java, Rust and .NET SDKs", and not on Maven Central yet. Rust and .NET are not
+built (Not built yet).
 
 - **One generator.** `bun run sdk:methods` in `apps/api` writes the generated part of every
   language beside the TypeScript tables. `lib/sdk-languages/model.ts` is the shared core: it walks
@@ -5753,7 +5756,8 @@ PHP SDK, and went out that day too. Java, Rust and .NET are not built (Not built
   method into its call: its words, its verb and path, whether it takes its id first (its input
   has a required text `id`, which every method with `:id` in its path has), whether the id is
   the whole input, whether it takes an idempotency key, its sample and its docs pages. A language
-  is one module beside it (`lib/sdk-languages/python.ts`, `ruby.ts`, `go.ts`, `php.ts`) that
+  is one module beside it (`lib/sdk-languages/python.ts`, `ruby.ts`, `go.ts`, `php.ts`,
+  `java.ts`) that
   turns the model into files, prints the call of one method from its `sample` for the docs, and
   gives the facts the docs print; the
   list of languages is `sdkLanguages()` in `lib/sdk-languages/languages.ts`. Its constants are in
@@ -5783,7 +5787,11 @@ PHP SDK, and went out that day too. Java, Rust and .NET are not built (Not built
   (`PRODUCT_PACKAGIST_PACKAGE`, the owner's choice of 2026-12-13, when the vendor names
   `opensend`, `open-send` and `opensendhq` were all free there), its namespace the name of the
   product as a class (`PRODUCT_PHP_NAMESPACE`) and its repository `<slug>-php`
-  (`PRODUCT_PHP_REPOSITORY`). Each has a version of its own, like the CLI
+  (`PRODUCT_PHP_REPOSITORY`). The Java artifact is the reversed domain and the slug
+  (`PRODUCT_MAVEN_PACKAGE`, `sh.opensend:opensend`, as the owner's platform SDK is
+  `sh.nextmail:nextmail`), and its package the reversed domain (`PRODUCT_JAVA_PACKAGE`). It
+  needs no repository of its own: Maven Central takes files, not a tag. Each has a version of
+  its own, like the CLI
   (`SDK_PYTHON_VERSION`, 1.0.0, held equal to `pyproject.toml`; `SDK_RUBY_VERSION`, 1.0.0,
   written into `version.rb`, which the gemspec reads; `SDK_GO_VERSION`, 1.0.0, written into
   `constants.go` as `Version`, since a Go module has no version but its tag; `SDK_PHP_VERSION`,
@@ -5937,19 +5945,52 @@ PHP SDK, and went out that day too. Java, Rust and .NET are not built (Not built
   on 2026-12-13, against a local HTTP server in a child process), and `tests/EndToEnd` holds
   what `bun run sdk:laravel` runs. `test/sdk-languages.test.ts` holds its names, its manifest,
   its config file and its licence to the config.
-- **End to end.** `bun run sdk:python`, `sdk:ruby`, `sdk:go` and `sdk:php` in `apps/api`
-  (`test/sdk-<language>.e2e.ts`) each run that SDK's own unit tests (33 in Python, 43 in Ruby,
-  35 in Go and 40 in PHP on 2026-12-13), then serve the API's handler on a loopback port the
+- **Java.** `sdks/java`, the artifact `<reversed domain>:<slug>` with the package of the same
+  reversed domain (`sh.opensend:opensend`, `sh.opensend`), built on 2026-12-13 at the owner's
+  word ("Java, Rust and .NET SDKs"). `src/main/java/sh/opensend` holds a hand-written core
+  (`OpenSend.java`, the settings and the request; `Body.java`, which builds an input;
+  `ResourceGroup.java` and `Sender.java`, the base of every resource and what it calls;
+  `OpenSendException.java`; `Webhook.java`; and `Json.java`, a reader and a writer of JSON kept
+  inside the package, since the JDK has none and the SDK installs nothing) and the generated
+  files: `Constants.java`, `ClientResources.java` (one accessor for each resource, which
+  `OpenSend` extends) and one class for each resource under `resources/`. It follows the
+  owner's Java SDK of the platform in how a call reads: `opensend.<resource>().<call>(id?,
+  input?)` with the names of the method list unchanged, a `Map<String, Object>` in, which
+  `Body.of(name, value, ...)` builds in the order written and with `null` values, and a
+  `Map<String, Object>` out, where an object is a `Map`, a list a `List`, a whole number a
+  `Long` and any other number a `Double`. A method whose input may be left out has a form
+  without it, and `emails.send`, `emails.batch` and `events.send` have a second form that takes
+  the idempotency key. It needs Java 17 or newer (`SDK_JAVA_FLOOR`; it was compiled for 17 and
+  run on a JDK 21) and uses the JDK's own `java.net.http` client, pinned to HTTP/1.1, with no
+  redirect followed. Four things are its own. A whole call is bounded by `timeout`, a
+  `Duration`, since the client waits on the answer for that long and gives it up. The JDK's
+  client sends a read again when a kept connection had been closed under it, and never a call
+  that changes something, so the SDK says "never sends a call that changes something a second
+  time" where the others say "sends each call once". An interrupted thread ends a call with
+  the code `aborted`, as a cancelled context does in Go. And `toString()` shows the address and
+  the timeout and never the key. It carries no Javadoc, as no file carries a comment. Its own
+  tests are in `sdks/java/src/test/java`, with no framework to install: `AllTests` runs them on
+  a small harness (`Suite.java`) against a local HTTP server on a thread (`TestServer.java`),
+  41 on 2026-12-13, and `pom.xml` skips them, so Maven only builds. My choices there, which the
+  owner has not confirmed: the bare slug as the artifact (the name was free on Maven Central
+  that day, and he had said "we keep opensend, or opensend-sdk"), maps in and out with no typed
+  classes, and tests on a harness of their own.
+- **End to end.** `bun run sdk:python`, `sdk:ruby`, `sdk:go`, `sdk:php` and `sdk:java` in
+  `apps/api` (`test/sdk-<language>.e2e.ts`) each run that SDK's own unit tests (33 in Python,
+  43 in Ruby, 35 in Go, 40 in PHP and 41 in Java on 2026-12-13), then serve the API's handler
+  on a loopback port the
   system picks (`src/testing/sdk-world.ts`), with a fresh docs world for each call
   (`POST /__sdk-world`, `SDK_PATHS.WORLD`, test code only), and run the language's own program
   with a plan on standard input: `sdks/python/tests/e2e.py`, `sdks/ruby/test/e2e.rb`,
-  `sdks/go/testdata/e2e/main.go` and `sdks/php/tests/e2e.php`. That program calls every method
+  `sdks/go/testdata/e2e/main.go`, `sdks/php/tests/e2e.php` and
+  `sdks/java/src/test/java/sh/opensend/E2e.java`. That program calls every method
   of the generated SDK with the method's own `sample` and compares the answer with the one the
   TypeScript SDK got for the same call (the answer the docs print), runs every example the docs
   print in that language and its six snippets of the SDK page, and checks the signed delivery
   the webhooks guide prints and a fresh one: 135 methods, 135 examples, 6 snippets and 2
   deliveries in each, in six to eight seconds. Without the language at its floor (Python 3.11,
-  Ruby 3.3, Go 1.26, PHP 8.2 with curl) a run fails and says which to install. None is part of
+  Ruby 3.3, Go 1.26, PHP 8.2 with curl, a JDK 17) a run fails and says which to install. None
+  is part of
   `bun run test`, so the push gate needs no other language: the release check runs them. What
   differs by language:
   - Ruby passes each sample as a hash, and its printed examples use keyword arguments.
@@ -5969,6 +6010,15 @@ PHP SDK, and went out that day too. Java, Rust and .NET are not built (Not built
     got. A copy with a field taken out of an answer, a `Nullable` turned into a plain pointer or
     a JSON tag misspelled fails it by name. It sets `GOPROXY=off` and `GOTOOLCHAIN=local`, so it
     downloads nothing.
+  - Java compiles what the others evaluate, as Go does. It compiles the SDK for Java 17 with
+    every warning on and as an error (`javac --release 17 -Xlint:all -Werror`), then a class
+    that holds every printed Java example as a function of its own, and each of the six
+    snippets of the SDK page inside a class the harness writes around it: the lines that start
+    with `import` stay on top, the rest goes into `main`, and the webhook snippet, which is a
+    method, goes beside `main`. The program (`E2e.java`) calls each method by reflection with
+    its sample, picking the form that takes what the sample holds, and runs each snippet as a
+    program of its own. It finds the JDK through `JAVA_HOME`, or `java` and `javac` on the
+    PATH, and needs no Maven.
 
   `bun run sdk:laravel` (`test/sdk-laravel.e2e.ts`) does it for the Laravel package, which has
   no method list to walk. It installs what the package needs with Composer into
@@ -6188,6 +6238,18 @@ package edits that version's entry, since the changelog check refuses an older e
      folder and the owner's steps, those of the PHP SDK in a repository of its own, once the PHP
      SDK is on Packagist. The tag here, `laravel-v<version>`, waits until Packagist lists the
      version.
+   - **Java.** It runs `bun run sdk:java` in the clone, builds the SDK there with Maven
+     (`mvn -B -q -ntp package`: the jar, its sources and its Javadoc), copies the three with
+     the pom, named as Maven Central wants them, into the folder of the tarballs as
+     `<slug>-java`, compiles a program against the jar in a folder of its own and runs it,
+     which prints the version and where the class was loaded from (both must be the jar's),
+     and compiles and runs the unit tests against the jar. It needs a JDK 17 or newer
+     (`JAVA_HOME`, or `java` and `javac` on the PATH) and `mvn` on the PATH. It ends with the
+     folder and the owner's steps: Maven Central takes each file signed, so he signs and
+     uploads from a clean checkout of the commit with the `release` profile of the pom (his
+     GPG key, and the token of the Central Portal as the server `central` in his Maven
+     settings). The namespace `sh.opensend` has to be proven to Central once, with a DNS
+     record. The tag here, `java-v<version>`, waits until Maven Central serves the version.
 4. The owner publishes. `bun run release:publish sdk` (or `cli`, or `server`, or nothing for
    every package that is ready) runs the same check and then publishes the npm tarballs it built,
    the SDK first and the server last,
@@ -6224,7 +6286,12 @@ package edits that version's entry, since the changelog check refuses an older e
    a `git push` that names a version tag such as `v1.0.0` (bare, under `refs/tags/`, under a
    folder such as `sdks/go/`, or as `HEAD:refs/tags/...`) or pushes `--tags`, `--follow-tags` or
    `--mirror`, and `gh release create` with such a version tag and no `--verify-tag`, which
-   would make the tag and so publish the Go module or the Composer package. With `--verify-tag`
+   would make the tag and so publish the Go module or the Composer package. Since 2026-12-13
+   it also refuses what would publish the SDKs that came that day or are to come: Maven's
+   `deploy` goal and the deploying goals of its plugins (`mvn`, `mvnw` and `mvnd`), `cargo
+   publish`, `yank`, `owner` and `login`, `nuget push`, `delete` and `setapikey`, and any
+   command naming `CARGO_REGISTRY_TOKEN`, `NUGET_API_KEY`, a `CENTRAL_TOKEN` value,
+   `MAVEN_GPG_PASSPHRASE`, `.cargo/credentials` or `.m2/settings.xml`. With `--verify-tag`
    the command refuses a tag that is not in the repository, so it can only describe a version
    the owner has already published, and an agent may run it since his word of 2026-12-13
    (step 7). For RubyGems it also refuses the prefixes RubyGems
@@ -6886,11 +6953,14 @@ size) or a photo that is not in `public`.
 ## The changelog
 
 The owner asked on 2026-12-06 for "a changelog page for the platform, then tabs ... for the CLI and
-the SDK as versions, we show the version number for them". The changelog has nine tracks
+the SDK as versions, we show the version number for them". The changelog has ten tracks
 (`SITE_CHANGELOG_TRACK_ORDER`): the platform by day at `/changelog`, and by version the SDK, Python,
-Ruby, Go, PHP, the Laravel package, the CLI and the server at `/changelog/sdk`,
+Ruby, Go, PHP, the Laravel package, Java, the CLI and the server at `/changelog/sdk`,
 `/changelog/python`, `/changelog/ruby`, `/changelog/go`, `/changelog/php`, `/changelog/laravel`,
-`/changelog/cli` and `/changelog/server`.
+`/changelog/java`, `/changelog/cli` and `/changelog/server`. A track whose registry is not one
+of the first five says so through one set of sentences that takes the registry's name
+(`registryRest`, `registryStatus` and `registryChip` in `constants/site-changelog.ts`, with
+`SITE_CHANGELOG_MAVEN_CENTRAL`).
 Their tabs are one `FigureLinks` strip, `wrapped` into rows of four (two on a phone) since the
 eighth track, because eight cells in one row cut every name down to a letter and the version
 with it. One route serves them all
@@ -7199,9 +7269,13 @@ server's settings say Coming soon (Hosting, On a server of one's own). Other too
 through the API and webhooks, as the guide shows
 (The docs, Connect other tools), but there is no app of the product in the marketplaces of n8n,
 Make or Zapier, and no built-in export to a data warehouse. A webhook delivery is not sent again
-by hand: retries are automatic, and `webhooks.test` posts a signed test event. SDKs: Java,
-Rust and .NET are not built, since their toolchains are not on the machine this was built on and
-an SDK nobody ran is not shipped (The SDKs in other languages). The Python SDK, on PyPI since
+by hand: retries are automatic, and `webhooks.test` posts a signed test event. SDKs: Rust
+and .NET are not built yet, and an SDK nobody ran is not shipped (The SDKs in other
+languages). The Java SDK is built and not on Maven Central: the owner has to prove the
+namespace `sh.opensend` there and upload it signed. It was compiled for Java 17 and run on a
+JDK 21 only, and until it is out the site's lists of languages leave it out, while the SDK
+page, its changelog and the API page of the dashboard show it with the words "not on Maven
+Central yet". The Python SDK, on PyPI since
 2026-12-13, was run on Python
 3.12 only (3.11 is its floor, held by a grammar check), and its `timeout` bounds each wait on the network, as Python's `urllib` does,
 and stops reading once it has passed, so a call that trickles in slowly can take longer than

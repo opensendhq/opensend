@@ -171,6 +171,11 @@ write(
             `- [${m['site.llms.laravel']()}](${origin}${twinOf(docsPagePath(DOCS_PAGE_SDK.slug))}): ${m['site.llms.laravelLine']({ install: `composer require ${DOCS_INDEX.laravel.package}` })}`,
           ]
         : []),
+      ...(siteNpmRelease(SITE_CHANGELOG_TRACKS.JAVA)
+        ? [
+            `- [${m['site.llms.java']()}](${origin}${twinOf(docsPagePath(DOCS_PAGE_SDK.slug))}): ${m['site.llms.javaLine']({ install: `${DOCS_INDEX.languages.java.package}:${DOCS_INDEX.languages.java.version}` })}`,
+          ]
+        : []),
       ...(siteNpmRelease(SITE_CHANGELOG_TRACKS.CLI)
         ? [
             `- [${m['site.llms.cli']()}](${origin}${twinOf(docsPagePath(DOCS_PAGE_CLI.slug))}): ${m['site.llms.cliLine']({ install: `npm install --global ${DOCS_INDEX.cli.package}` })}`,

@@ -10,6 +10,8 @@ import {
   PRODUCT_PACKAGE,
   PRODUCT_PACKAGE_PREFIX,
   PRODUCT_PACKAGIST_PACKAGE,
+  PRODUCT_JAVA_PACKAGE,
+  PRODUCT_MAVEN_PACKAGE,
   PRODUCT_PHP_NAMESPACE,
   PRODUCT_PHP_REPOSITORY,
   PRODUCT_PHP_REPOSITORY_URL,
@@ -35,6 +37,12 @@ import {
   SDK_PHP_MANIFEST,
   SDK_PHP_ROOT,
 } from '@api/constants/sdk-php'
+import {
+  SDK_JAVA_CLIENT,
+  SDK_JAVA_FLOOR,
+  SDK_JAVA_MANIFEST,
+  SDK_JAVA_ROOT,
+} from '@api/constants/sdk-java'
 import { SDK_PYTHON_FLOOR, SDK_PYTHON_ROOT } from '@api/constants/sdk-python'
 import { SDK_RUBY_FLOOR, SDK_RUBY_GEMSPEC, SDK_RUBY_ROOT } from '@api/constants/sdk-ruby'
 
@@ -58,6 +66,7 @@ export const RELEASE_ONLY: ReleaseOnlys = {
   GO: 'go',
   PHP: 'php',
   LARAVEL: 'laravel',
+  JAVA: 'java',
   SERVER: 'server',
 }
 
@@ -69,8 +78,63 @@ export const RELEASE_NAMES: Record<ReleaseOnly, string> = {
   [RELEASE_ONLY.GO]: 'Go SDK',
   [RELEASE_ONLY.PHP]: 'PHP SDK',
   [RELEASE_ONLY.LARAVEL]: 'Laravel package',
+  [RELEASE_ONLY.JAVA]: 'Java SDK',
   [RELEASE_ONLY.SERVER]: 'server',
 }
+
+export const RELEASE_JAVA_FOLDER: string = SDK_JAVA_ROOT
+
+export const RELEASE_JAVA_MANIFEST: string = SDK_JAVA_MANIFEST
+
+export const RELEASE_JAVA_E2E: ReleaseStep = {
+  label: 'Test the Java SDK and run it end to end',
+  command: ['bun', 'run', 'sdk:java'],
+  folder: 'apps/api',
+}
+
+export const RELEASE_JAVA_COPY: string = `${PRODUCT_SLUG}-java`
+
+export const RELEASE_JAVA_BUILD: string[] = ['-B', '-q', '-ntp', 'package']
+
+export const RELEASE_JAVA_TARGET: string = 'target'
+
+export const RELEASE_JAVA_JAR: string = '.jar'
+
+export const RELEASE_JAVA_BUILT: string[] = [RELEASE_JAVA_JAR, '-sources.jar', '-javadoc.jar']
+
+export const RELEASE_JAVA_POM: string = '.pom'
+
+export const RELEASE_JAVA_SMOKE: string = '.release-java-smoke'
+
+export const RELEASE_JAVA_SMOKE_CLASS: string = 'Smoke'
+
+export const RELEASE_JAVA_SMOKE_FILE: string = `${RELEASE_JAVA_SMOKE_CLASS}.java`
+
+export const RELEASE_JAVA_SMOKE_MAIN: string = [
+  `import ${PRODUCT_JAVA_PACKAGE}.${SDK_JAVA_CLIENT};`,
+  '',
+  `public final class ${RELEASE_JAVA_SMOKE_CLASS} {`,
+  '    public static void main(String[] args) {',
+  `        String home = ${SDK_JAVA_CLIENT}.class.getProtectionDomain().getCodeSource().getLocation().getPath();`,
+  `        System.out.println(${SDK_JAVA_CLIENT}.VERSION + " " + home);`,
+  '    }',
+  '}',
+  '',
+].join('\n')
+
+export const RELEASE_JAVA_TESTS: string = 'src/test/java'
+
+export const RELEASE_JAVA_TESTS_OUT: string = 'tests'
+
+export const RELEASE_JAVA_SUITE: string = `${PRODUCT_JAVA_PACKAGE}.AllTests`
+
+export const RELEASE_JAVA_HOME_ENV: string = 'JAVA_HOME'
+
+export const RELEASE_JAVA_BIN: string = 'bin'
+
+export const RELEASE_NO_JAVA: string = `A JDK ${SDK_JAVA_FLOOR} or newer (java and javac on the PATH, or JAVA_HOME) and Maven (mvn on the PATH) were not found, and the Java SDK is tested and built with them. Install them, or check one package with bun run release:check sdk, cli, python, ruby, go or php.`
+
+export const RELEASE_JAVA_BY_HAND: string = `The Java SDK is not published by this script: build and check it with bun run release:check java. A version reaches Maven Central signed with the owner's key and uploaded with his token, which only he does.`
 
 export const RELEASE_PYTHON_FOLDER: string = SDK_PYTHON_ROOT
 
@@ -501,6 +565,19 @@ const rubySummary = (commit: string, state: ReleaseState, files: string[]): stri
         `  git push ${RELEASE_REMOTE} ${RELEASE_BRANCH} ruby-v${state.ruby.code}`,
       ]
 
+const javaSummary = (commit: string, state: ReleaseState, files: string[]): string[] =>
+  files.length === 0
+    ? []
+    : [
+        '',
+        `Java SDK ${state.java.code}, ${PRODUCT_MAVEN_PACKAGE} on Maven Central:`,
+        ...files.map((file) => `  ${file}`),
+        `This script puts nothing on Maven Central. Central takes the jar, its sources, its Javadoc and its pom, each signed. Sign and upload them from your own machine, from a clean checkout of this commit: run Maven's deploy goal with the release profile in ${RELEASE_JAVA_FOLDER}, with your GPG key and the token of the Central Portal as the server named central in your Maven settings. Once Maven Central serves the version to everyone, tag the commit, set published on its changelog entry, record its files in apps/api, commit, and push main with the tag:`,
+        `  git tag -a java-v${state.java.code} ${commit} -m "${PRODUCT_MAVEN_PACKAGE} ${state.java.code} for Java"`,
+        `  bun run sdk:published ${RELEASE_ONLY.JAVA}`,
+        `  git push ${RELEASE_REMOTE} ${RELEASE_BRANCH} java-v${state.java.code}`,
+      ]
+
 const goSummary = (commit: string, state: ReleaseState, files: string[]): string[] =>
   files.length === 0
     ? []
@@ -596,6 +673,7 @@ export const releaseSummary = (
     ...goSummary(commit, state, tarballs.go),
     ...phpSummary(commit, state, tarballs.php),
     ...laravelSummary(commit, state, tarballs.laravel),
+    ...javaSummary(commit, state, tarballs.java),
     ...(tarballs.cli
       ? [
           '',

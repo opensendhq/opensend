@@ -1,0 +1,63 @@
+import {
+  SITE_CHANGELOG_AREAS,
+  SITE_CHANGELOG_KINDS,
+  SITE_CHANGELOG_SECONDS_PER_MINUTE,
+} from '@/constants/site-changelog-sets'
+import type { SiteChangelogRelease } from '@/types/interfaces/site-changelog'
+import type { DashboardDocsLanguageFacts } from '@repo/api/types/interfaces/dashboard-docs'
+import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { PRODUCT_SLUG } from '@repo/api/constants/product-config'
+import { SDK_JAVA_BODY, SDK_JAVA_ERROR, SDK_JAVA_WEBHOOK } from '@repo/api/constants/sdk-java'
+import { m } from '@repo/messages/paraglide/messages'
+import { fillPath } from '@repo/api/constants/paths'
+
+const docs = (topic: string): string => fillPath(APP_PATHS.DOCS_TOPIC, { topic })
+
+const java: DashboardDocsLanguageFacts = DOCS_INDEX.languages.java
+
+export const SITE_CHANGELOG_JAVA: SiteChangelogRelease[] = [
+  {
+    date: '2026-12-13',
+    version: '1.0.0',
+    title: () => m['site.changelog.releases.java100Title'](),
+    summary: () => m['site.changelog.releases.java100Summary'](),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.javaCallsLead'](),
+        line: () =>
+          m['site.changelog.notes.javaCallsLine']({
+            call: `${PRODUCT_SLUG}.emails().send(...)`,
+            group: `${PRODUCT_SLUG}.apiKeys()`,
+          }),
+        to: docs('sdk'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.javaMapsLead'](),
+        line: () => m['site.changelog.notes.javaMapsLine']({ body: `${SDK_JAVA_BODY}.of` }),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.javaPlainLead'](),
+        line: () => m['site.changelog.notes.javaPlainLine']({ floor: java.floor }),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.javaErrorsLead'](),
+        line: () =>
+          m['site.changelog.notes.javaErrorsLine']({
+            error: SDK_JAVA_ERROR,
+            verify: `${SDK_JAVA_WEBHOOK}.verify`,
+            minutes: java.toleranceSeconds / SITE_CHANGELOG_SECONDS_PER_MINUTE,
+          }),
+        to: docs('webhooks'),
+      },
+    ],
+  },
+]

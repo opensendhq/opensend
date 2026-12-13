@@ -25,6 +25,7 @@ export interface SdkLanguageIds {
   RUBY: 'ruby'
   GO: 'go'
   PHP: 'php'
+  JAVA: 'java'
 }
 
 export interface SdkPublishedIds {
@@ -33,6 +34,7 @@ export interface SdkPublishedIds {
   GO: 'go'
   PHP: 'php'
   LARAVEL: 'laravel'
+  JAVA: 'java'
 }
 
 export interface SdkField {
@@ -220,6 +222,16 @@ export interface SdkPublishedTrack {
 export interface SdkPhpFiles {
   CONSTANTS: 'Constants'
   CLIENT_RESOURCES: 'ClientResources'
+}
+
+export interface SdkJavaFiles {
+  CONSTANTS: 'Constants'
+  CLIENT_RESOURCES: 'ClientResources'
+}
+
+export interface SdkJavaSignature {
+  params: string[]
+  args: string[]
 }
 
 export interface SdkPhpSignature {

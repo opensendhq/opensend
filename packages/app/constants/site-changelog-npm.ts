@@ -1,5 +1,6 @@
 import { SITE_CHANGELOG_CLI } from '@/constants/site-changelog-cli'
 import { SITE_CHANGELOG_GO } from '@/constants/site-changelog-go'
+import { SITE_CHANGELOG_JAVA } from '@/constants/site-changelog-java'
 import { SITE_CHANGELOG_LARAVEL } from '@/constants/site-changelog-laravel'
 import { SITE_CHANGELOG_PHP } from '@/constants/site-changelog-php'
 import { SITE_CHANGELOG_PYTHON } from '@/constants/site-changelog-python'
@@ -19,6 +20,7 @@ export const SITE_NPM_RELEASES: Partial<Record<SiteChangelogTrack, SiteChangelog
   [SITE_CHANGELOG_TRACKS.GO]: SITE_CHANGELOG_GO,
   [SITE_CHANGELOG_TRACKS.PHP]: SITE_CHANGELOG_PHP,
   [SITE_CHANGELOG_TRACKS.LARAVEL]: SITE_CHANGELOG_LARAVEL,
+  [SITE_CHANGELOG_TRACKS.JAVA]: SITE_CHANGELOG_JAVA,
   [SITE_CHANGELOG_TRACKS.SERVER]: SITE_CHANGELOG_SERVER,
 }
 

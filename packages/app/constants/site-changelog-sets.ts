@@ -7,6 +7,7 @@ import type {
 import type { HomepageSiteLink } from '@/types/interfaces/homepage'
 import {
   BracketsCurly,
+  Coffee,
   Cube,
   Diamond,
   FileCode,
@@ -28,6 +29,7 @@ export const SITE_CHANGELOG_TRACKS: SiteChangelogTracks = {
   GO: 'go',
   PHP: 'php',
   LARAVEL: 'laravel',
+  JAVA: 'java',
   SERVER: 'server',
 }
 
@@ -86,6 +88,10 @@ export const SITE_CHANGELOG_LARAVEL_PATH: string = fillPath(APP_PATHS.CHANGELOG_
   track: SITE_CHANGELOG_TRACKS.LARAVEL,
 })
 
+export const SITE_CHANGELOG_JAVA_PATH: string = fillPath(APP_PATHS.CHANGELOG_TRACK, {
+  track: SITE_CHANGELOG_TRACKS.JAVA,
+})
+
 export const SITE_CHANGELOG_SERVER_PATH: string = fillPath(APP_PATHS.CHANGELOG_TRACK, {
   track: SITE_CHANGELOG_TRACKS.SERVER,
 })
@@ -141,6 +147,13 @@ export const SITE_CHANGELOG_TRACK_LINKS: HomepageSiteLink[] = [
     lede: () => m['homepage.pages.changelogLaravelLede'](),
     icon: PuzzlePiece,
     to: SITE_CHANGELOG_LARAVEL_PATH,
+  },
+  {
+    id: 'changelog-java',
+    title: () => m['homepage.pages.changelogJavaTitle'](),
+    lede: () => m['homepage.pages.changelogJavaLede'](),
+    icon: Coffee,
+    to: SITE_CHANGELOG_JAVA_PATH,
   },
   {
     id: 'changelog-server',

@@ -47,6 +47,26 @@ import {
   RELEASE_LARAVEL_TESTS,
   RELEASE_LARAVEL_UNIT,
   RELEASE_LARAVEL_VERSION,
+  RELEASE_JAVA_BIN,
+  RELEASE_JAVA_BUILD,
+  RELEASE_JAVA_BUILT,
+  RELEASE_JAVA_BY_HAND,
+  RELEASE_JAVA_COPY,
+  RELEASE_JAVA_E2E,
+  RELEASE_JAVA_FOLDER,
+  RELEASE_JAVA_HOME_ENV,
+  RELEASE_JAVA_JAR,
+  RELEASE_JAVA_MANIFEST,
+  RELEASE_JAVA_POM,
+  RELEASE_JAVA_SMOKE,
+  RELEASE_JAVA_SMOKE_CLASS,
+  RELEASE_JAVA_SMOKE_FILE,
+  RELEASE_JAVA_SMOKE_MAIN,
+  RELEASE_JAVA_SUITE,
+  RELEASE_JAVA_TARGET,
+  RELEASE_JAVA_TESTS,
+  RELEASE_JAVA_TESTS_OUT,
+  RELEASE_NO_JAVA,
   RELEASE_NO_PHP,
   RELEASE_PHP_AUTOLOAD,
   RELEASE_SERVER_BUILD,
@@ -127,9 +147,11 @@ import { API_PATHS } from '@api/constants/api-paths'
 import {
   PRODUCT_LARAVEL_PACKAGE,
   PRODUCT_PACKAGE,
+  PRODUCT_MAVEN_ARTIFACT,
   PRODUCT_PACKAGIST_PACKAGE,
   PRODUCT_SERVER_PACKAGE,
 } from '@api/constants/product-config'
+import { SDK_JAVA_EXTENSION, SDK_JAVA_FLOOR } from '@api/constants/sdk-java'
 import { SECURITY_TXT_RENEW_DAYS } from '@api/constants/security-txt'
 import { valuesOf } from '@api/constants/sets'
 import type {
@@ -143,6 +165,7 @@ import type {
 } from '@/release/types'
 import {
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -190,6 +213,10 @@ if (publishing && only === RELEASE_ONLY.PHP) {
 }
 if (publishing && only === RELEASE_ONLY.LARAVEL) {
   console.error(RELEASE_LARAVEL_BY_HAND)
+  process.exit(1)
+}
+if (publishing && only === RELEASE_ONLY.JAVA) {
+  console.error(RELEASE_JAVA_BY_HAND)
   process.exit(1)
 }
 const wanted = (name: ReleaseOnly): boolean => only === null || only === name
@@ -296,6 +323,9 @@ const drifts = [
   ...(wanted(RELEASE_ONLY.LARAVEL) && here.laravel.code !== state.laravel.code
     ? [releaseDrift(RELEASE_NAMES[RELEASE_ONLY.LARAVEL], here.laravel.code, state.laravel.code)]
     : []),
+  ...(wanted(RELEASE_ONLY.JAVA) && here.java.code !== state.java.code
+    ? [releaseDrift(RELEASE_NAMES[RELEASE_ONLY.JAVA], here.java.code, state.java.code)]
+    : []),
   ...(wanted(RELEASE_ONLY.SERVER) && here.server.code !== state.server.code
     ? [releaseDrift(RELEASE_NAMES[RELEASE_ONLY.SERVER], here.server.code, state.server.code)]
     : []),
@@ -310,9 +340,20 @@ const goModule = wanted(RELEASE_ONLY.GO) && releasing(RELEASE_NAMES[RELEASE_ONLY
 const phpPackage = wanted(RELEASE_ONLY.PHP) && releasing(RELEASE_NAMES[RELEASE_ONLY.PHP], state.php)
 const laravelPackage =
   wanted(RELEASE_ONLY.LARAVEL) && releasing(RELEASE_NAMES[RELEASE_ONLY.LARAVEL], state.laravel)
+const javaPackage = wanted(RELEASE_ONLY.JAVA) && releasing(RELEASE_NAMES[RELEASE_ONLY.JAVA], state.java)
 const serverPackage =
   wanted(RELEASE_ONLY.SERVER) && releasing(RELEASE_NAMES[RELEASE_ONLY.SERVER], state.server)
-if (!sdk && !cli && !python && !ruby && !goModule && !phpPackage && !laravelPackage && !serverPackage) {
+if (
+  !sdk &&
+  !cli &&
+  !python &&
+  !ruby &&
+  !goModule &&
+  !phpPackage &&
+  !laravelPackage &&
+  !javaPackage &&
+  !serverPackage
+) {
   fail(releaseNothing(only))
 }
 const composed = phpPackage || laravelPackage
@@ -323,6 +364,15 @@ const goCommand = goModule ? (Bun.which('go', { PATH: plainPath }) ?? fail(RELEA
 const gofmtCommand = goModule ? (Bun.which('gofmt', { PATH: plainPath }) ?? fail(RELEASE_NO_GO)) : ''
 const phpCommand = composed ? (Bun.which('php', { PATH: plainPath }) ?? fail(RELEASE_NO_PHP)) : ''
 const composerCommand = composed ? (Bun.which('composer', { PATH: plainPath }) ?? fail(RELEASE_NO_PHP)) : ''
+const javaTool = (name: string): string => {
+  const home = process.env[RELEASE_JAVA_HOME_ENV] ?? ''
+  const held = home ? join(home, RELEASE_JAVA_BIN, name) : ''
+  if (held && existsSync(held)) return held
+  return Bun.which(name, { PATH: plainPath }) ?? fail(RELEASE_NO_JAVA)
+}
+const javaCommand = javaPackage ? javaTool('java') : ''
+const javacCommand = javaPackage ? javaTool('javac') : ''
+const mavenCommand = javaPackage ? (Bun.which('mvn', { PATH: plainPath }) ?? fail(RELEASE_NO_JAVA)) : ''
 if (Date.parse(state.securityExpires) - Date.now() < SECURITY_TXT_RENEW_DAYS * RELEASE_DAY_MS) {
   fail(`security.txt expires on ${state.securityExpires}. Move SECURITY_TXT_EXPIRES in apps/api/src/constants/security-txt.ts a year ahead first.`)
 }
@@ -499,6 +549,69 @@ const serverAnswered = async (): Promise<void> => {
   console.log('ok')
 }
 
+const javaSources = (base: string): string[] =>
+  (readdirSync(base, { recursive: true }) as string[])
+    .filter((file) => file.endsWith(SDK_JAVA_EXTENSION))
+    .map((file) => join(base, file))
+
+const javaBuilt = (): string[] => {
+  run(RELEASE_JAVA_E2E, folder)
+  const source = join(folder, RELEASE_JAVA_FOLDER)
+  const step = (label: string, command: string[], where: string): string =>
+    run({ label, command, folder: where }, '')
+  step('Build the Java SDK with Maven', [mavenCommand, ...RELEASE_JAVA_BUILD], source)
+  const copy = join(tarballFolder, RELEASE_JAVA_COPY)
+  mkdirSync(copy, { recursive: true })
+  const base = `${PRODUCT_MAVEN_ARTIFACT}-${state.java.code}`
+  for (const ending of RELEASE_JAVA_BUILT) {
+    const built = join(source, RELEASE_JAVA_TARGET, `${base}${ending}`)
+    if (!existsSync(built)) fail(`Maven did not build ${base}${ending}.`)
+    cpSync(built, join(copy, `${base}${ending}`))
+  }
+  cpSync(join(source, RELEASE_JAVA_MANIFEST), join(copy, `${base}${RELEASE_JAVA_POM}`))
+  const jar = join(copy, `${base}${RELEASE_JAVA_JAR}`)
+  const smoke = join(folder, RELEASE_JAVA_SMOKE)
+  mkdirSync(smoke, { recursive: true })
+  writeFileSync(join(smoke, RELEASE_JAVA_SMOKE_FILE), RELEASE_JAVA_SMOKE_MAIN)
+  step(
+    'Compile a program against the jar, in a project of its own',
+    [javacCommand, '-cp', jar, '-d', smoke, join(smoke, RELEASE_JAVA_SMOKE_FILE)],
+    smoke,
+  )
+  const [version = '', home = ''] = step(
+    'Run it',
+    [javaCommand, '-cp', [jar, smoke].join(delimiter), RELEASE_JAVA_SMOKE_CLASS],
+    smoke,
+  )
+    .trim()
+    .split(' ')
+  if (version !== state.java.code) fail(`the Java SDK says ${version}, not ${state.java.code}.`)
+  if (!home.endsWith(`${base}${RELEASE_JAVA_JAR}`)) {
+    fail(`the Java SDK loaded from ${home || 'nowhere'}, not from the jar Maven built.`)
+  }
+  const tests = join(smoke, RELEASE_JAVA_TESTS_OUT)
+  step(
+    'Compile its unit tests against the jar',
+    [
+      javacCommand,
+      '--release',
+      SDK_JAVA_FLOOR,
+      '-cp',
+      jar,
+      '-d',
+      tests,
+      ...javaSources(join(source, RELEASE_JAVA_TESTS)),
+    ],
+    source,
+  )
+  step(
+    'Run its unit tests on the jar',
+    [javaCommand, '-cp', [jar, tests].join(delimiter), RELEASE_JAVA_SUITE, source],
+    source,
+  )
+  return [copy]
+}
+
 const tarballs: ReleasePacked = {
   sdk: sdk ? packed('Pack the SDK', join(folder, RELEASE_SDK_FOLDER, RELEASE_PACKAGE_FOLDER), tarballFolder) : null,
   cli: cli ? packed('Pack the CLI', join(folder, RELEASE_CLI_FOLDER, RELEASE_PACKAGE_FOLDER), tarballFolder) : null,
@@ -507,6 +620,7 @@ const tarballs: ReleasePacked = {
   go: goModule ? goBuilt() : [],
   php: phpPackage ? phpBuilt() : [],
   laravel: laravelPackage ? laravelBuilt() : [],
+  java: javaPackage ? javaBuilt() : [],
   server: serverPackage ? serverBuilt() : null,
 }
 if (tarballs.server) await serverAnswered()

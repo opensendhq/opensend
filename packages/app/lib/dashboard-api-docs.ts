@@ -53,6 +53,7 @@ export const dashboardApiExamples = (): DesignSystemApiExamples =>
           [DESIGN_SYSTEM_API_LANGUAGES.RUBY]: method.example.ruby ?? '',
           [DESIGN_SYSTEM_API_LANGUAGES.GO]: method.example.go ?? '',
           [DESIGN_SYSTEM_API_LANGUAGES.PHP]: method.example.php ?? '',
+          [DESIGN_SYSTEM_API_LANGUAGES.JAVA]: method.example.java ?? '',
         },
       ]),
   )
@@ -91,6 +92,7 @@ export const dashboardApiDocsOf = (screen: string): DashboardApiDocsContent => {
       [DESIGN_SYSTEM_API_LANGUAGES.RUBY]: sdkLeadOf(screen),
       [DESIGN_SYSTEM_API_LANGUAGES.GO]: sdkLeadOf(screen),
       [DESIGN_SYSTEM_API_LANGUAGES.PHP]: sdkLeadOf(screen),
+      [DESIGN_SYSTEM_API_LANGUAGES.JAVA]: sdkLeadOf(screen),
     },
     examples: dashboardApiExamples(),
   }

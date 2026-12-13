@@ -100,6 +100,7 @@ export const DOCS_FACE_LANGUAGES: Record<DocsFace, CodeSampleLanguage[]> = {
     CODE_SAMPLE_LANGUAGES.RUBY,
     CODE_SAMPLE_LANGUAGES.GO,
     CODE_SAMPLE_LANGUAGES.PHP,
+    CODE_SAMPLE_LANGUAGES.JAVA,
     CODE_SAMPLE_LANGUAGES.CLI,
     CODE_SAMPLE_LANGUAGES.MCP,
   ],
@@ -109,6 +110,7 @@ export const DOCS_FACE_LANGUAGES: Record<DocsFace, CodeSampleLanguage[]> = {
     CODE_SAMPLE_LANGUAGES.RUBY,
     CODE_SAMPLE_LANGUAGES.GO,
     CODE_SAMPLE_LANGUAGES.PHP,
+    CODE_SAMPLE_LANGUAGES.JAVA,
   ],
   [DOCS_FACES.CLI]: [CODE_SAMPLE_LANGUAGES.CLI],
   [DOCS_FACES.MCP]: [CODE_SAMPLE_LANGUAGES.MCP],
@@ -184,6 +186,8 @@ export const DOCS_RUBY: DashboardDocsLanguageFacts = DOCS_INDEX.languages.ruby
 export const DOCS_GO: DashboardDocsLanguageFacts = DOCS_INDEX.languages.go
 
 export const DOCS_PHP: DashboardDocsLanguageFacts = DOCS_INDEX.languages.php
+
+export const DOCS_JAVA: DashboardDocsLanguageFacts = DOCS_INDEX.languages.java
 
 export const DOCS_LARAVEL: DashboardDocsLaravelFacts = DOCS_INDEX.laravel
 
@@ -395,6 +399,10 @@ export const DOCS_GO_CODE: Language = CODE_LANGUAGES.GO
 
 export const DOCS_PHP_CODE: Language = CODE_LANGUAGES.PHP
 
+export const DOCS_JAVA_CODE: Language = CODE_LANGUAGES.JAVA
+
+export const DOCS_XML: Language = CODE_LANGUAGES.HTML
+
 export const DOCS_HTTP: Language = CODE_LANGUAGES.HTTP
 
 export const DOCS_TEXT: Language = CODE_LANGUAGES.TEXT
@@ -406,6 +414,7 @@ export const DOCS_LANGUAGE_LABELS: Record<string, () => string> = {
   [DOCS_RB]: () => m['docs.blocks.ruby'](),
   [DOCS_GO_CODE]: () => m['docs.blocks.go'](),
   [DOCS_PHP_CODE]: () => m['docs.blocks.php'](),
+  [DOCS_JAVA_CODE]: () => m['docs.blocks.java'](),
   [DOCS_JSON]: () => m['docs.blocks.json'](),
   [DOCS_HTTP]: () => m['docs.blocks.http'](),
   [DOCS_TEXT]: () => m['docs.blocks.text'](),
@@ -503,6 +512,9 @@ export const docsSamplesOf = (method: DashboardDocsMethod | undefined): CodeSamp
         ...(method.example.php === null
           ? []
           : [{ language: CODE_SAMPLE_LANGUAGES.PHP, code: method.example.php }]),
+        ...(method.example.java === null
+          ? []
+          : [{ language: CODE_SAMPLE_LANGUAGES.JAVA, code: method.example.java }]),
         ...(method.example.cli === null
           ? []
           : [{ language: CODE_SAMPLE_LANGUAGES.CLI, code: method.example.cli }]),

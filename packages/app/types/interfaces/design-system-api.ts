@@ -19,6 +19,7 @@ export interface DesignSystemApiLanguages {
   RUBY: 'ruby'
   GO: 'go'
   PHP: 'php'
+  JAVA: 'java'
 }
 
 export interface DesignSystemApiOperation {

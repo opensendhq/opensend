@@ -52,7 +52,7 @@ export const GIT_RULE_ARGUMENTS: GitRuleArguments = {
 }
 
 export const GIT_CODE_FILE: RegExp =
-  /(\.(ts|tsx|mts|cts|js|jsx|mjs|cjs|sql|py|rb|go|php|gemspec|rake)|(^|\/)Rakefile)$/
+  /(\.(ts|tsx|mts|cts|js|jsx|mjs|cjs|sql|py|rb|go|php|java|gemspec|rake)|(^|\/)Rakefile)$/
 
 export const GIT_NOT_CODE: RegExp =
   /(^|\/)(test|tests|testing|testdata|__tests__)\/|\.(test|spec)\.[a-z]+$|_test\.go$|\.generated\.|\/paraglide\/|\.d\.ts$/
@@ -175,6 +175,7 @@ export const GIT_RULES_TEST_UNDOCUMENTED: GitDocsCase[] = [
   { files: ['scripts/git-rules/rules.ts'], message: 'feat: a rule\n\n# Docs: none, it is a comment line here\n' },
   { files: ['sdks/go/client.go'], message: 'feat(go): a client\n' },
   { files: ['sdks/php/src/Client.php'], message: 'feat(php): a client\n' },
+  { files: ['sdks/java/src/main/java/sh/opensend/OpenSend.java'], message: 'feat(java): a client\n' },
   { files: ['sdks/ruby/opensend-sdk.gemspec', 'sdks/ruby/Rakefile'], message: 'build(ruby): a gem\n' },
 ]
 
@@ -190,6 +191,10 @@ export const GIT_RULES_TEST_DOCUMENTED: GitDocsCase[] = [
   { files: ['apps/api/test/dashboard-visits.test.ts', 'apps/api/src/testing/admin-world.ts'], message: 'test: more\n' },
   { files: ['sdks/go/client_test.go', 'sdks/go/testdata/e2e/main.go', 'sdks/go/go.mod'], message: 'test(go): more\n' },
   { files: ['sdks/php/tests/test_client.php', 'sdks/php/composer.json'], message: 'test(php): more\n' },
+  {
+    files: ['sdks/java/src/test/java/sh/opensend/ClientTest.java', 'sdks/java/pom.xml'],
+    message: 'test(java): more\n',
+  },
   { files: ['packages/messages/messages/en.json', 'apps/web/public/share/docs.png'], message: 'fix: copy\n' },
   { files: ['apps/api/src/lib/dashboard/visits.ts'], message: 'Revert "feat: keep more of a visit"\n' },
   { files: [], message: 'chore: an empty commit\n' },

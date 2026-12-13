@@ -61,7 +61,9 @@ export const PRODUCT_PACKAGE: string = `${PRODUCT_PACKAGE_PREFIX}sdk`
 
 export const PRODUCT_SERVER_COMMAND: string = `${PRODUCT_SLUG}-server`
 
-export const PRODUCT_MCP_REGISTRY_NAME: string = `${PRODUCT_DOMAIN.split('.').reverse().join('.')}/${PRODUCT_SLUG}`
+export const PRODUCT_REVERSE_DOMAIN: string = PRODUCT_DOMAIN.split('.').reverse().join('.')
+
+export const PRODUCT_MCP_REGISTRY_NAME: string = `${PRODUCT_REVERSE_DOMAIN}/${PRODUCT_SLUG}`
 
 export const PRODUCT_SERVER_PACKAGE: string = `${PRODUCT_PACKAGE_PREFIX}server`
 
@@ -106,6 +108,14 @@ export const PRODUCT_LARAVEL_NAMESPACE: string = `${PRODUCT_PHP_NAMESPACE}\\Lara
 export const PRODUCT_LARAVEL_REPOSITORY: string = `${PRODUCT_SLUG}-laravel`
 
 export const PRODUCT_LARAVEL_REPOSITORY_URL: string = `${GITHUB_ORIGIN}/${PRODUCT_REPOSITORY_OWNER}/${PRODUCT_LARAVEL_REPOSITORY}`
+
+export const PRODUCT_MAVEN_GROUP: string = PRODUCT_REVERSE_DOMAIN
+
+export const PRODUCT_MAVEN_ARTIFACT: string = PRODUCT_SLUG
+
+export const PRODUCT_MAVEN_PACKAGE: string = `${PRODUCT_MAVEN_GROUP}:${PRODUCT_MAVEN_ARTIFACT}`
+
+export const PRODUCT_JAVA_PACKAGE: string = PRODUCT_MAVEN_GROUP
 
 export const PRODUCT_SOCIAL_HANDLE: string = PRODUCT_CONFIG.SOCIAL_HANDLE
 

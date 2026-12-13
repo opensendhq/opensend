@@ -1,6 +1,7 @@
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { SITE_CHANGELOG_CLI } from '@/constants/site-changelog-cli'
 import { SITE_CHANGELOG_GO } from '@/constants/site-changelog-go'
+import { SITE_CHANGELOG_JAVA } from '@/constants/site-changelog-java'
 import { SITE_CHANGELOG_LARAVEL } from '@/constants/site-changelog-laravel'
 import { SITE_CHANGELOG_PHP } from '@/constants/site-changelog-php'
 import { SITE_CHANGELOG_PYTHON } from '@/constants/site-changelog-python'
@@ -33,6 +34,7 @@ const state: SiteReleaseState = {
   go: trackOf(DOCS_INDEX.languages.go.version, SITE_CHANGELOG_GO),
   php: trackOf(DOCS_INDEX.languages.php.version, SITE_CHANGELOG_PHP),
   laravel: trackOf(DOCS_INDEX.laravel.version, SITE_CHANGELOG_LARAVEL),
+  java: trackOf(DOCS_INDEX.languages.java.version, SITE_CHANGELOG_JAVA),
   server: trackOf(PRODUCT_SERVER_VERSION, SITE_CHANGELOG_SERVER),
   securityExpires: SECURITY_TXT_EXPIRES,
 }

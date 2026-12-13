@@ -2,6 +2,7 @@ import {
   BracketsCurly,
   Browser,
   Code,
+  Coffee,
   Cube,
   Diamond,
   FileCode,
@@ -22,6 +23,7 @@ import {
   SITE_CHANGELOG_AREAS,
   SITE_CHANGELOG_CLI_PATH,
   SITE_CHANGELOG_GO_PATH,
+  SITE_CHANGELOG_JAVA_PATH,
   SITE_CHANGELOG_KINDS,
   SITE_CHANGELOG_LARAVEL_PATH,
   SITE_CHANGELOG_PHP_PATH,
@@ -50,6 +52,7 @@ import { SITE_CHANGELOG_RUBY } from '@/constants/site-changelog-ruby'
 import { SITE_CHANGELOG_GO } from '@/constants/site-changelog-go'
 import { SITE_CHANGELOG_PHP } from '@/constants/site-changelog-php'
 import { SITE_CHANGELOG_LARAVEL } from '@/constants/site-changelog-laravel'
+import { SITE_CHANGELOG_JAVA } from '@/constants/site-changelog-java'
 import { SITE_CHANGELOG_SERVER } from '@/constants/site-changelog-server'
 import { PRODUCT_NAME, PRODUCT_SERVER_PACKAGE } from '@repo/api/constants/product-config'
 import { PRODUCT_SERVER_VERSION } from '@repo/api/constants/server-package'
@@ -123,6 +126,26 @@ const packagistRest = (published: boolean, subject: string, version: string): st
 const packagistChip = (published: boolean): string =>
   published ? m['site.changelog.onPackagist']() : m['site.changelog.notOnPackagist']()
 
+const registryStatus = (registry: string, published: boolean, version: string): string =>
+  published
+    ? m['site.changelog.registryStatusOn']({ version, registry })
+    : m['site.changelog.registryStatusOff']({ version, registry })
+
+const registryRest = (
+  registry: string,
+  published: boolean,
+  subject: string,
+  version: string,
+): string =>
+  published
+    ? m['site.changelog.registryRestOn']({ subject, version, registry })
+    : m['site.changelog.registryRestOff']({ subject, version, registry })
+
+const registryChip = (registry: string, published: boolean): string =>
+  published
+    ? m['site.changelog.onRegistry']({ registry })
+    : m['site.changelog.notOnRegistry']({ registry })
+
 export const SITE_CHANGELOG_AREA_DETAILS: Record<SiteChangelogArea, SiteChangelogAreaDetail> = {
   [SITE_CHANGELOG_AREAS.EMAILS]: {
     label: () => m['site.changelog.areaEmails'](),
@@ -191,6 +214,7 @@ export const SITE_CHANGELOG_TRACK_ORDER: SiteChangelogTrack[] = [
   SITE_CHANGELOG_TRACKS.GO,
   SITE_CHANGELOG_TRACKS.PHP,
   SITE_CHANGELOG_TRACKS.LARAVEL,
+  SITE_CHANGELOG_TRACKS.JAVA,
   SITE_CHANGELOG_TRACKS.CLI,
   SITE_CHANGELOG_TRACKS.SERVER,
 ]
@@ -206,6 +230,10 @@ export const SITE_CHANGELOG_GO_HASH: string = '#go'
 export const SITE_CHANGELOG_PHP_HASH: string = '#php'
 
 export const SITE_CHANGELOG_LARAVEL_HASH: string = '#laravel'
+
+export const SITE_CHANGELOG_JAVA_HASH: string = '#java'
+
+export const SITE_CHANGELOG_MAVEN_CENTRAL: string = 'Maven Central'
 
 export const SITE_CHANGELOG_VERSION_PREFIX: string = 'v'
 
@@ -402,6 +430,43 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
     subject: DOCS_INDEX.laravel.package,
     version: DOCS_INDEX.laravel.version,
     releases: SITE_CHANGELOG_LARAVEL,
+  },
+  [SITE_CHANGELOG_TRACKS.JAVA]: {
+    track: SITE_CHANGELOG_TRACKS.JAVA,
+    path: SITE_CHANGELOG_JAVA_PATH,
+    feed: fillPath(APP_PATHS.CHANGELOG_TRACK_FEED, { track: SITE_CHANGELOG_TRACKS.JAVA }),
+    docs: docs('sdk'),
+    install: `${docs('sdk')}${SITE_CHANGELOG_JAVA_HASH}`,
+    icon: Coffee,
+    label: () => m['site.changelog.trackJava'](),
+    title: () => m['homepage.pages.changelogJavaTitle'](),
+    lead: () => m['site.changelog.javaLead'](),
+    rest: (published) =>
+      registryRest(
+        SITE_CHANGELOG_MAVEN_CENTRAL,
+        published,
+        DOCS_INDEX.languages.java.package,
+        DOCS_INDEX.languages.java.version,
+      ),
+    description: (published) =>
+      m['site.changelog.javaDescription']({
+        subject: DOCS_INDEX.languages.java.package,
+        product: PRODUCT_NAME,
+        status: registryStatus(
+          SITE_CHANGELOG_MAVEN_CENTRAL,
+          published,
+          DOCS_INDEX.languages.java.version,
+        ),
+      }),
+    status: (published) => registryChip(SITE_CHANGELOG_MAVEN_CENTRAL, published),
+    feedTitle: () =>
+      m['site.changelog.feedTrackTitle']({
+        product: PRODUCT_NAME,
+        track: m['site.changelog.trackJava'](),
+      }),
+    subject: DOCS_INDEX.languages.java.package,
+    version: DOCS_INDEX.languages.java.version,
+    releases: SITE_CHANGELOG_JAVA,
   },
   [SITE_CHANGELOG_TRACKS.CLI]: {
     track: SITE_CHANGELOG_TRACKS.CLI,

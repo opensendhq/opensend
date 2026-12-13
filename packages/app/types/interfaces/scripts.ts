@@ -126,6 +126,7 @@ export interface SiteReleaseState {
   go: SiteReleaseTrack
   php: SiteReleaseTrack
   laravel: SiteReleaseTrack
+  java: SiteReleaseTrack
   server: SiteReleaseTrack
   securityExpires: string
 }

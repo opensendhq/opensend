@@ -3966,6 +3966,51 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "message": "A setting of the client is wrong: an address that is not https, or a timeout that is not a number of seconds above 0."
         }
       ]
+    },
+    "java": {
+      "package": "sh.opensend:opensend",
+      "module": "sh.opensend",
+      "version": "1.0.0",
+      "floor": "17",
+      "keyEnv": "OPENSEND_API_KEY",
+      "urlEnv": "OPENSEND_API_URL",
+      "timeoutSeconds": 30,
+      "toleranceSeconds": 300,
+      "signatureHeader": "opensend-signature",
+      "codes": [
+        {
+          "code": "missing_api_key",
+          "message": "No key was given to the client, and none is in the environment."
+        },
+        {
+          "code": "missing_parameter",
+          "message": "A value the request needs, such as an id, was not given."
+        },
+        {
+          "code": "network_error",
+          "message": "The API could not be reached."
+        },
+        {
+          "code": "timeout",
+          "message": "The API did not answer in time."
+        },
+        {
+          "code": "unexpected_response",
+          "message": "The API answered with something that is not JSON."
+        },
+        {
+          "code": "invalid_signature",
+          "message": "The signature of a webhook is missing, too old or wrong."
+        },
+        {
+          "code": "aborted",
+          "message": "The thread was interrupted before the API answered."
+        },
+        {
+          "code": "invalid_option",
+          "message": "A setting of the client is wrong: an address that is not https, or a timeout that is not a duration above 0."
+        }
+      ]
     }
   },
   "laravel": {
@@ -4189,6 +4234,12 @@ export const DOCS_INDEX: DashboardDocsIndex = {
     "phpCalls": "<?php\n\nrequire 'vendor/autoload.php';\n\n$opensend = new OpenSend\\Client();\n\n$bounced = $opensend->emails->list(['status' => 'bounced', 'limit' => 20]);\n\n$email = $opensend->emails->get('em_02');\n\n$moved = $opensend->emails->update('em_09', ['scheduledAt' => '2026-12-05T09:00:00Z']);\n\n$sent = $opensend->emails->send(\n    [\n        'from' => 'Acme <hello@mail.example.com>',\n        'to' => 'ada@example.com',\n        'subject' => 'Your receipt for November',\n        'text' => 'Thanks for your order.',\n    ],\n    idempotencyKey: 'receipt-2026-11-ada',\n);\n\necho implode(' ', [$bounced['total'], $email['status'], $moved['scheduledAt'], $sent['id']]), \"\\n\";",
     "phpErrors": "<?php\n\nrequire 'vendor/autoload.php';\n\nuse OpenSend\\OpenSendException;\n\n$opensend = new OpenSend\\Client();\n\ntry {\n    $opensend->domains->create(['name' => 'mail.example.com']);\n} catch (OpenSendException $error) {\n    if ($error->getCode() !== 'domain_taken') {\n        throw $error;\n    }\n\n    echo \"{$error->getMessage()} {$error->status} {$error->requestId}\\n\";\n}",
     "phpWebhook": "<?php\n\nrequire 'vendor/autoload.php';\n\nuse OpenSend\\OpenSendException;\nuse OpenSend\\Webhook;\n\nfunction handle(string $body, array $headers): array\n{\n    try {\n        $event = Webhook::verify(\n            payload: $body,\n            signature: $headers[Webhook::SIGNATURE_HEADER] ?? null,\n            secret: getenv('WEBHOOK_SECRET'),\n        );\n    } catch (OpenSendException $error) {\n        return [400, $error->getMessage()];\n    }\n    if ($event['type'] === 'email.bounced') {\n        echo \"{$event['data']['emailId']} {$event['data']['detail']}\\n\";\n    }\n\n    return [200, 'ok'];\n}",
+    "javaSetup": "import sh.opensend.OpenSend;\n\nOpenSend opensend = new OpenSend();",
+    "javaOptions": "import java.time.Duration;\nimport sh.opensend.OpenSend;\n\nOpenSend opensend = OpenSend.builder()\n    .apiKey(System.getenv(\"OPENSEND_API_KEY\"))\n    .baseUrl(\"http://localhost:2222\")\n    .timeout(Duration.ofSeconds(10))\n    .build();",
+    "javaFirstEmail": "import java.util.Map;\nimport sh.opensend.Body;\nimport sh.opensend.OpenSend;\n\nOpenSend opensend = new OpenSend();\n\nMap<String, Object> email = opensend.emails().send(Body.of(\n    \"from\", \"Acme <hello@mail.example.com>\",\n    \"to\", \"ada@example.com\",\n    \"subject\", \"Your receipt for November\",\n    \"html\", \"<p>Thanks for your order.</p>\"\n));\n\nSystem.out.println(email.get(\"id\") + \" \" + email.get(\"status\"));",
+    "javaCalls": "import java.util.Map;\nimport sh.opensend.Body;\nimport sh.opensend.OpenSend;\n\nOpenSend opensend = new OpenSend();\n\nMap<String, Object> bounced = opensend.emails().list(Body.of(\"status\", \"bounced\", \"limit\", 20));\n\nMap<String, Object> email = opensend.emails().get(\"em_02\");\n\nMap<String, Object> moved = opensend.emails().update(\"em_09\", Body.of(\"scheduledAt\", \"2026-12-05T09:00:00Z\"));\n\nMap<String, Object> sent = opensend.emails().send(\n    Body.of(\n        \"from\", \"Acme <hello@mail.example.com>\",\n        \"to\", \"ada@example.com\",\n        \"subject\", \"Your receipt for November\",\n        \"text\", \"Thanks for your order.\"\n    ),\n    \"receipt-2026-11-ada\"\n);\n\nSystem.out.println(bounced.get(\"total\") + \" \" + email.get(\"status\") + \" \" + moved.get(\"scheduledAt\") + \" \" + sent.get(\"id\"));",
+    "javaErrors": "import sh.opensend.Body;\nimport sh.opensend.OpenSend;\nimport sh.opensend.OpenSendException;\n\nOpenSend opensend = new OpenSend();\n\ntry {\n    opensend.domains().create(Body.of(\"name\", \"mail.example.com\"));\n} catch (OpenSendException error) {\n    if (!error.code().equals(\"domain_taken\")) {\n        throw error;\n    }\n\n    System.out.println(error.getMessage() + \" \" + error.status() + \" \" + error.requestId());\n}",
+    "javaWebhook": "import java.util.Map;\nimport sh.opensend.OpenSendException;\nimport sh.opensend.Webhook;\n\nstatic String handle(String body, Map<String, String> headers) {\n    Map<String, Object> event;\n    try {\n        event = Webhook.verify(body, headers.get(Webhook.SIGNATURE_HEADER), System.getenv(\"WEBHOOK_SECRET\"));\n    } catch (OpenSendException error) {\n        return \"400 \" + error.getMessage();\n    }\n    if (event.get(\"type\").equals(\"email.bounced\")) {\n        Map<?, ?> data = (Map<?, ?>) event.get(\"data\");\n        System.out.println(data.get(\"emailId\") + \" \" + data.get(\"detail\"));\n    }\n\n    return \"200 ok\";\n}",
     "laravelMailer": "<?php\n\nreturn [\n    'default' => env('MAIL_MAILER', 'opensend'),\n\n    'mailers' => [\n        'opensend' => [\n            'transport' => 'opensend',\n        ],\n    ],\n];",
     "laravelSend": "<?php\n\nuse Illuminate\\Mail\\Message;\nuse Illuminate\\Support\\Facades\\Mail;\n\n$sent = Mail::html('<p>Thanks for your order.</p>', function (Message $message): void {\n    $message->to('ada@example.com')->subject('Your receipt for November');\n});\n\necho $sent->getMessageId(), \"\\n\";",
     "laravelFacade": "<?php\n\nuse OpenSend\\Laravel\\Facades\\OpenSend;\n\n$bounced = OpenSend::emails()->list(['status' => 'bounced', 'limit' => 20]);\n\n$email = OpenSend::emails()->get('em_02');\n\necho \"{$bounced['total']} {$email['status']}\\n\";",

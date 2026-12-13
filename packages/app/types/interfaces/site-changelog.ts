@@ -15,6 +15,7 @@ export interface SiteChangelogTracks {
   GO: 'go'
   PHP: 'php'
   LARAVEL: 'laravel'
+  JAVA: 'java'
   SERVER: 'server'
 }
 

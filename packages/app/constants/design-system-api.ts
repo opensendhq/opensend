@@ -11,6 +11,7 @@ import type { DashboardDocsLanguageFacts } from '@repo/api/types/interfaces/dash
 import type { Language } from '@repo/ui/types/types/docs'
 import {
   BracketsAngle,
+  Coffee,
   BracketsCurly,
   Cube,
   Diamond,
@@ -75,6 +76,7 @@ export const DESIGN_SYSTEM_API_LANGUAGES: DesignSystemApiLanguages = {
   RUBY: 'ruby',
   GO: 'go',
   PHP: 'php',
+  JAVA: 'java',
 }
 
 export const DESIGN_SYSTEM_API_DEFAULT_LANGUAGE: DesignSystemApiLanguage =
@@ -90,6 +92,7 @@ export const DESIGN_SYSTEM_API_PRINTED_LANGUAGES: DesignSystemApiLanguage[] = [
   DESIGN_SYSTEM_API_LANGUAGES.RUBY,
   DESIGN_SYSTEM_API_LANGUAGES.GO,
   DESIGN_SYSTEM_API_LANGUAGES.PHP,
+  DESIGN_SYSTEM_API_LANGUAGES.JAVA,
 ]
 
 export const DESIGN_SYSTEM_API_SDK_LANGUAGES: DesignSystemApiLanguage[] = [
@@ -145,6 +148,12 @@ export const DESIGN_SYSTEM_API_LANGUAGE_LIST = (): DesignSystemApiLanguageEntry[
     label: m['dashboard.designSystemApi.languageList.php.label'](),
     icon: BracketsAngle,
     highlight: CODE_LANGUAGES.PHP,
+  },
+  {
+    value: DESIGN_SYSTEM_API_LANGUAGES.JAVA,
+    label: m['dashboard.designSystemApi.languageList.java.label'](),
+    icon: Coffee,
+    highlight: CODE_LANGUAGES.JAVA,
   },
 ]
 
@@ -242,6 +251,14 @@ export const DESIGN_SYSTEM_API_SETUPS = (): Record<
     `composer require ${DOCS_INDEX.languages.php.package}`,
     CODE_LANGUAGES.PHP,
     DOCS_INDEX.snippets.phpSetup,
+  ),
+  [DESIGN_SYSTEM_API_LANGUAGES.JAVA]: printedSetup(
+    m['dashboard.designSystemApi.languageList.java.label'](),
+    SITE_CHANGELOG_TRACKS.JAVA,
+    DOCS_INDEX.languages.java,
+    `${DOCS_INDEX.languages.java.package}:${DOCS_INDEX.languages.java.version}`,
+    CODE_LANGUAGES.JAVA,
+    DOCS_INDEX.snippets.javaSetup,
   ),
 })
 
