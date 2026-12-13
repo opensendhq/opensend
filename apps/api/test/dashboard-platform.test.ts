@@ -1,3 +1,4 @@
+import { DASHBOARD_BROADCAST_CHUNK } from '#api/constants/dashboard-broadcasts'
 import {
   DASHBOARD_PLATFORM_KEY_SCOPES,
   DASHBOARD_PLATFORM_OWNER_SCOPES,
@@ -843,8 +844,10 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
     clock.now += 3_600_001
     expect(await advanceDueBroadcasts(store, ports)).toBe(1)
     const part = await call('GET', fillPath(API_PATHS.DASHBOARD_BROADCAST, { id: draft.body.id }))
-    expect(part.body).toMatchObject({ status: 'sending', recipients: 100 })
-    expect(await advanceDueBroadcasts(store, ports)).toBe(1)
+    expect(part.body).toMatchObject({ status: 'sending', recipients: DASHBOARD_BROADCAST_CHUNK })
+    for (let tick = 1; tick < Math.ceil(people.length / DASHBOARD_BROADCAST_CHUNK); tick++) {
+      expect(await advanceDueBroadcasts(store, ports)).toBe(1)
+    }
     const whole = await call('GET', fillPath(API_PATHS.DASHBOARD_BROADCAST, { id: draft.body.id }))
     expect(whole.body).toMatchObject({ status: 'sent', recipients: 120, failed: 0 })
     expect(new Set(api.state.emails.map((mail) => (mail.body.to as string[])[0])).size).toBe(120)
@@ -2822,13 +2825,15 @@ describe.each(Object.keys(STORES))('a broadcast built from blocks on the %s stor
 
     clock.now += 3_600_001
     expect(await advanceDueBroadcasts(store, ports)).toBe(1)
-    expect((await call('GET', path)).body).toMatchObject({ status: 'sending', recipients: 100 })
+    expect((await call('GET', path)).body).toMatchObject({ status: 'sending', recipients: DASHBOARD_BROADCAST_CHUNK })
     expect(String(api.state.emails[0]!.body.text).startsWith('Changed while it waits')).toBe(true)
     const going = await call('PATCH', path, { design })
     expect({ status: going.status, code: going.body.error.code }).toEqual({ status: 409, code: 'broadcast_sent' })
     expect((await call('PATCH', path, { design: null })).body.error.code).toBe('broadcast_sent')
 
-    expect(await advanceDueBroadcasts(store, ports)).toBe(1)
+    for (let tick = 1; tick < Math.ceil(101 / DASHBOARD_BROADCAST_CHUNK); tick++) {
+      expect(await advanceDueBroadcasts(store, ports)).toBe(1)
+    }
     expect((await call('GET', path)).body).toMatchObject({ status: 'sent', recipients: 101, failed: 0 })
     const gone = await call('PATCH', path, { design })
     expect({ status: gone.status, code: gone.body.error.code }).toEqual({ status: 409, code: 'broadcast_sent' })
