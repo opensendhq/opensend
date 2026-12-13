@@ -83,7 +83,7 @@ export const DOCS_PAGE_START: DocsPage = {
           },
         ),
         docsText(
-          'A key with `full` access may call every method. A key with `sending` access may only send. <authentication>Authentication</authentication> has the details.',
+          'A key with `full` access may call every method a key can call. A key with `sending` access may only send. <authentication>Authentication</authentication> has the details.',
         ),
       ],
     },
@@ -105,7 +105,7 @@ export const DOCS_PAGE_START: DocsPage = {
       title: 'Add a domain',
       blocks: [
         docsText(
-          'An email is sent from an address on a domain you have verified. Add the domain, publish the DNS records the answer lists, then ask for them to be checked. <domains>Domains</domains> walks through it.',
+          'An email is sent from an address on a domain you have verified. Add the domain, publish the DNS records the answer lists, then ask for them to be checked. <domains>Domains</domains> walks through it. To try the API before the records are in, use a test key: <sandbox>Sandbox</sandbox> shows how.',
         ),
         docsExample('domains.create'),
       ],
@@ -175,7 +175,7 @@ export const DOCS_PAGE_AUTHENTICATION: DocsPage = {
         docsText('Put the key in the `Authorization` header of every request.'),
         docsCode(DOCS_HTTP, `Authorization: Bearer ${PRODUCT_KEY_PREFIX}...`),
         docsText(
-          'Without a key, or with one that is wrong, expired or revoked, the answer is `401` with the code `unauthorized`. To see who a key is and what it may do, ask for the account.',
+          'Without a key, or with one that is wrong, expired or revoked, the answer is `401` with the code `unauthorized`. To see which workspace a key acts in, ask for the account.',
         ),
         docsExample('account.get'),
         docsAnswer('account.get'),
@@ -192,6 +192,9 @@ export const DOCS_PAGE_AUTHENTICATION: DocsPage = {
         docsList(
           '`full`: every method a key may call.',
           '`sending`: sending email, and nothing else. It can also read the method catalog and its own account.',
+        ),
+        docsText(
+          'A key is also live or test. A test key sends nothing real: <sandbox>Sandbox</sandbox> explains it. A Resend key you enrolled is accepted too: <resend>Coming from Resend</resend> shows how.',
         ),
         docsText(
           'A `sending` key can be limited to one domain with `domainId`. It then sends from that domain only, and an email from another domain is refused with `key_domain`. Use one for each app that sends, so a leaked key can do little.',
@@ -222,7 +225,7 @@ export const DOCS_PAGE_AUTHENTICATION: DocsPage = {
           '`viewer`: reads everything and changes nothing.',
         ),
         docsNote(
-          'A few methods answer a signed-in person only, and refuse every key: making another workspace and closing one, changing your own name, picture and sign-in address, deleting your account, the settings of a server of your own, the two-factor rule of a workspace, and the kept chats of the assistant. Their pages in the reference say so.',
+          'A few methods answer a signed-in person only, and refuse every key: making another workspace and closing one, changing your own name, picture and sign-in address, deleting your account, the settings of a server of your own, the two-factor rule of a workspace, which emails about the plan you get, and the kept chats of the assistant. Their pages in the reference say so.',
         ),
         docsTextOf(
           () => `People join by invitation, and teammates come with a paid plan. The free plan is for you alone: its Team tab shows ${DASHBOARD_TEAM_SEE_PLANS()} where ${DASHBOARD_TEAM_INVITE()} would be. Choose a step to see its screen.`,
@@ -322,7 +325,7 @@ export const DOCS_PAGE_AUTHENTICATION: DocsPage = {
           'A key is shown once, when it is made. Only a hash of it is stored, so it cannot be read again.',
           'Keep it on a server. A key in a browser or an app can be read by anyone who has the app.',
           'Revoke a key the moment it may have leaked. It stops working at once.',
-          'A key lasts until you revoke it. The one exception is the key of a program that signed in with your two-factor code: it ends after one hour, and the list no longer shows it.',
+          'A key lasts until you revoke it. The exception is a program that signed in with your two-factor code: its key, and any key it made or enrolled, ends after one hour, and the list no longer shows them.',
           'The <refLogs>logs</refLogs> list every request a key made, so you can see what a key was used for.',
         ),
         docsText('In the dashboard a key is revoked from its row. Choose a step to see its screen.'),

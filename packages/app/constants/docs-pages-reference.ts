@@ -71,6 +71,7 @@ import {
 import {
   PRODUCT_ENV_PREFIX,
   PRODUCT_KEY_PREFIX,
+  PRODUCT_MCP_REGISTRY_NAME,
   PRODUCT_NAME,
 } from '@repo/api/constants/product-config'
 import { DOCS_HOOK_TIMEOUT_SECONDS, DOCS_RETRY_TRIES } from '@/constants/docs-pages-guides'
@@ -78,8 +79,14 @@ import { DASHBOARD_HTTP_METHODS, DASHBOARD_ID_PREFIXES } from '@repo/api/constan
 import {
   DASHBOARD_INBOUND_DOWNLOAD_MINUTES,
   DASHBOARD_INBOUND_FILE_ID_PREFIX,
+  DASHBOARD_INBOUND_FILE_MAX_MEGABYTES,
 } from '@repo/api/constants/dashboard-inbound'
-import { DASHBOARD_PROPERTY_ID_PREFIX } from '@repo/api/constants/dashboard-people'
+import { DASHBOARD_IMAGE_MAX_MEGABYTES } from '@repo/api/constants/dashboard-images'
+import {
+  DASHBOARD_PROPERTIES_MAX,
+  DASHBOARD_PROPERTY_ID_PREFIX,
+  DASHBOARD_TOPICS_MAX,
+} from '@repo/api/constants/dashboard-people'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { DOCS_METHODS } from '@/constants/docs-methods.generated'
 import { API_PATHS } from '@repo/api/constants/api-paths'
@@ -144,7 +151,8 @@ export const DOCS_ID_PREFIX_ROWS: string[][] = [
   ['Automation', DASHBOARD_ID_PREFIXES.AUTOMATION],
   ['Run', DASHBOARD_ID_PREFIXES.RUN],
   ['Webhook', DASHBOARD_ID_PREFIXES.WEBHOOK],
-  ['Webhook event', DASHBOARD_ID_PREFIXES.EVENT],
+  ['Event', DASHBOARD_ID_PREFIXES.EVENT],
+  ['Receipt of an event you sent', DASHBOARD_ID_PREFIXES.RECEIPT],
   ['API key', DASHBOARD_ID_PREFIXES.API_KEY],
   ['Import', DASHBOARD_ID_PREFIXES.IMPORT],
   ['Log entry', DASHBOARD_ID_PREFIXES.LOG],
@@ -178,6 +186,9 @@ export const DOCS_PAGE_API: DocsPage = {
       blocks: [
         docsText(
           `Every method is one HTTP request to the API, under \`${API_PATHS.DASHBOARD}\`. The examples write the address as \`$${DOCS_URL_ENV}\`, which is \`${DOCS_API_URL}\` on our cloud, and the key as \`$${DOCS_KEY_ENV}\`.`,
+        ),
+        docsText(
+          `Send the key in the \`Authorization\` header, as \`Bearer ${PRODUCT_KEY_PREFIX}...\`. <authentication>Authentication</authentication> explains keys and what each may do. A client written for any 1.x version of the API keeps working.`,
         ),
         docsList(
           'A `GET` or `DELETE` takes its input in the query string.',
@@ -216,7 +227,7 @@ export const DOCS_PAGE_API: DocsPage = {
           '`total` is how many there are in all, and `hasMore` says whether another page follows. To read everything, raise `offset` by `limit` until `hasMore` is `false`.',
         ),
         docsText(
-          'Some lists take a period: `range` is `today`, `week`, `month`, `year`, `all` or `custom`, and `custom` needs `from` and `to` as dates. Most lists also take `after` or `before`, the id of the last or the first item you have, which reads a long list without skipping or repeating an item when it changes meanwhile. The suppression list pages with `cursor` and `next` instead, explained in <suppressions>Suppressions</suppressions>, and the versions and the starters of templates page with `offset` alone.',
+          'Some lists take a period: `range` is `today`, `week`, `month`, `year`, `all` or `custom`, and `custom` needs `from` and `to` as dates. Most lists also take `after` or `before`, the id of the last or the first item you have, which reads a long list without skipping or repeating an item when it changes meanwhile. The suppression list pages with `cursor` and `next` instead, explained in <suppressions>Suppressions</suppressions>, and the starters of templates and the versions of templates and of automations page with `limit` and `offset` alone.',
         ),
       ],
     },
@@ -234,7 +245,7 @@ export const DOCS_PAGE_API: DocsPage = {
       title: 'Request ids',
       blocks: [
         docsText(
-          `Every answer has a \`${DASHBOARD_REQUEST_ID_HEADER}\` header, and an error repeats it as \`requestId\`. Send the header yourself and your value is used. Quote it when you report a problem: it finds the request in the server logs.`,
+          `Every answer has a \`${DASHBOARD_REQUEST_ID_HEADER}\` header, and an error repeats it as \`requestId\`. Send the header yourself, as up to 64 letters, digits, \`_\` or \`-\`, and your value is used. Quote it when you report a problem: it finds the request in the server logs.`,
         ),
         docsText(
           'Requests made with a key are also kept as <refLogs>log entries</refLogs>, with the path, the status and how long each took.',
@@ -246,9 +257,9 @@ export const DOCS_PAGE_API: DocsPage = {
       title: 'For tools',
       blocks: [
         docsList(
-          `\`GET ${API_PATHS.DASHBOARD_OPENAPI}\` is the whole API as an OpenAPI document. It needs no key. Each operation links its page in these docs (\`externalDocs\`), and names its SDK call (\`x-sdk\`), its MCP tool (\`x-tool\`) and its command (\`x-command\`) when it has one.`,
+          `\`GET ${API_PATHS.DASHBOARD_OPENAPI}\` is the whole API as an OpenAPI document. It needs no key. Each operation links its page in these docs (\`externalDocs\`), and names its SDK call (\`x-sdk\`), its MCP tool (\`x-tool\`) and its command (\`x-command\`) when it has one. It also names the scope a key needs (\`x-scope\`) and what the call does to your data (\`x-effect\`).`,
           `\`GET ${API_PATHS.DASHBOARD_HEALTH}\` answers when the API is up. It needs no key.`,
-          'The <refMethods>method catalog</refMethods> lists every method with its schemas, as the API itself.',
+          'The <refMethods>method catalog</refMethods> lists every method with its schemas. It needs a key.',
         ),
         docsText(
           'This reference, the OpenAPI document, the SDK, the command line and the MCP tools are all written from the same list of methods, so they cannot disagree.',
@@ -760,10 +771,10 @@ export const DOCS_PAGE_MCP: DocsPage = {
         ),
         docsCode(DOCS_JSON, DOCS_MCP_CONFIG),
         docsNote(
-          'Give an agent a key of its own. A `sending` key lets it send and nothing else, and revoking the key cuts the agent off.',
+          'Give an agent a key of its own. A `sending` key lets it send email and read the method catalog and its account, and revoking the key cuts the agent off.',
         ),
         docsText(
-          `A client that starts a program instead of calling an address can run the command line: \`${DOCS_INDEX.cli.mcpServe}\` speaks MCP over standard input and output and passes each message on to this server, with the key of your active profile. The settings of the client then hold no key, and \`${DOCS_INDEX.cli.bin} mcp config <client>\` prints them. <cli>Command line</cli> lists the clients it knows.`,
+          `A client that starts a program instead of calling an address can run the command line: \`${DOCS_INDEX.cli.mcpServe}\` speaks MCP over standard input and output and passes each message on to this server, with the key of your active profile. The settings of the client then hold no key, and \`${DOCS_INDEX.cli.bin} mcp config <client>\` prints them. <cli>Command line</cli> lists the clients it knows. The server is listed in the MCP Registry as \`${PRODUCT_MCP_REGISTRY_NAME}\`, with both ways in.`,
         ),
         ...docsCliNotOut(),
       ],
@@ -812,7 +823,7 @@ export const DOCS_PAGE_MCP: DocsPage = {
         docsList(
           'It follows the authorization of the MCP spec: a client registers itself, then signs in with an authorization code and PKCE (S256), as a public client with no secret.',
           'The scope is `full` or `sending`, and the person can narrow it on the consent page.',
-          'The token is an API key, and there is no refresh token: revoking the key ends it. It does not expire, unless your profile page asks programs for your two-factor code. Then it lasts one hour, the token answer says so in `expires_in`, and the client signs in again.',
+          'The token is an API key, and there is no refresh token: revoking the key ends it. It does not expire, unless your profile page asks programs for your two-factor code: then the token answer gives its hour in `expires_in`.',
           'A request without a key is answered with 401 and a `WWW-Authenticate` header that names the first address of the table.',
         ),
       ],
@@ -825,7 +836,7 @@ export const DOCS_PAGE_MCP: DocsPage = {
           'A tool is named after its method: `emails.send` is `emails_send`, and `apiKeys.create` is `api_keys_create`. Its input is the input of the method, and its description says what it does. Each tool also says whether it only reads, whether it destroys something, and whether it reaches outside the workspace, as sending does.',
         ),
         docsText(
-          '`tools/list` gives the tools the key may use and no others: a `sending` key sees the tools that send, and a full key sees them all. A call the key may not make still gets an answer, an error with the code `forbidden`.',
+          '`tools/list` gives the tools the key may use and no others: a `sending` key sees the tools that send email, with `methods_list` and `account_get`, and a full key sees them all. A call the key may not make still gets an answer, an error with the code `forbidden`.',
         ),
         docsText(
           `Each tool carries the name of its method under \`_meta\`, as \`${DASHBOARD_MCP_METHOD_KEY}\`, and its request, as \`${DASHBOARD_MCP_HTTP_KEY}\`, such as \`${DASHBOARD_HTTP_METHODS.POST} ${API_PATHS.DASHBOARD_EMAILS}\`, so a program can tie a tool to the same method in this reference. When the server knows the address of its site, \`${DASHBOARD_MCP_DOCS_KEY}\` holds the address of the tool's page in these docs.`,
@@ -860,8 +871,8 @@ export const DOCS_PAGE_MCP: DocsPage = {
           `One \`POST\` to \`${API_PATHS.DASHBOARD_MCP}\` carries a JSON-RPC 2.0 message, or a list of them, and the answer is plain JSON.`,
           `The server speaks the protocol versions ${DASHBOARD_MCP_VERSIONS.map((version) => `\`${version}\``).join(', ')}. A request whose \`MCP-Protocol-Version\` header names another one is refused with \`400\`.`,
           'Each tool carries hints: `readOnlyHint` when it only reads, `destructiveHint` when it overwrites, removes or sends something that cannot be taken back, `idempotentHint` when repeating it changes nothing more, and `openWorldHint` when it reaches beyond the workspace, such as by sending email or calling another service.',
-          `\`_meta\` names the method behind each tool, as \`${DASHBOARD_MCP_METHOD_KEY}\`, its request, as \`${DASHBOARD_MCP_HTTP_KEY}\`, and what it does to your data, as \`${DASHBOARD_MCP_EFFECT_KEY}\`: \`read\`, \`write\`, \`send\` or \`destroy\`. When the server knows the address of its site, \`${DASHBOARD_MCP_DOCS_KEY}\` is the address of the tool's page in these docs.`,
-          `A list of messages in one request, a batch, is taken only from a client that speaks ${DASHBOARD_MCP_BATCH_VERSIONS.map((version) => `\`${version}\``).join(' or ')}, and holds at most ${DASHBOARD_MCP_BATCH_MAX} messages. From \`2025-06-18\` on, MCP has no batches. Every tool call in a batch has its own row in the logs and counts as one request.`,
+          `\`_meta\` also names what a tool does to your data, as \`${DASHBOARD_MCP_EFFECT_KEY}\`: \`read\`, \`write\`, \`send\` or \`destroy\`.`,
+          `A list of messages in one request, a batch, is taken from a client that names no version or speaks ${DASHBOARD_MCP_BATCH_VERSIONS.map((version) => `\`${version}\``).join(' or ')}, and holds at most ${DASHBOARD_MCP_BATCH_MAX} messages. From \`2025-06-18\` on, MCP has no batches. Every tool call in a batch has its own row in the logs and counts as one request.`,
           'It answers `initialize`, `ping`, `tools/list` and `tools/call`. It has tools only: no resources and no prompts.',
         ),
       ],
@@ -871,7 +882,7 @@ export const DOCS_PAGE_MCP: DocsPage = {
       title: 'What is not a tool',
       blocks: [
         docsText(
-          'A few groups of methods are not tools. Making a workspace and closing one are not, so a mistake of a model can neither pile them up nor wipe one. Changing the settings of a server of your own is not one either: a key belongs to one workspace, and those settings govern them all. The two-factor rule of a workspace is not one, so neither a leaked key nor an agent can switch it off or learn who has no second step. Your own name, picture and sign-in address belong to a person, and so does deleting your account: a key is not one. And the assistant and its kept chats are not tools, since the assistant is not one of its own tools.',
+          'A few groups of methods are not tools. Making a workspace and closing one are not, so a mistake of a model can neither pile them up nor wipe one. Changing the settings of a server of your own is not one either: a key belongs to one workspace, and those settings govern them all. The two-factor rule of a workspace is not one, so neither a leaked key nor an agent can switch it off or learn who has no second step. Your own name, picture, sign-in address and the emails you get belong to a person, and so does deleting your account: a key is not one. And the assistant and its kept chats are not tools, since the assistant is not one of its own tools.',
         ),
       ],
     },
@@ -1055,6 +1066,10 @@ export const DOCS_PAGE_LIMITS: DocsPage = {
             ['Names', `${DASHBOARD_NAME_MAX} characters`],
             ['Items on one page of a list', `${DASHBOARD_PAGE_SIZE_MAX}`],
             ['Idempotency key', '256 characters, kept for 24 hours'],
+            ['An image or a font', `${DASHBOARD_IMAGE_MAX_MEGABYTES} MB`],
+            ['Files of one received email', `${DASHBOARD_INBOUND_FILE_MAX_MEGABYTES} MB together`],
+            ['Topics of a workspace', `${DASHBOARD_TOPICS_MAX}`],
+            ['Contact properties of a workspace', `${DASHBOARD_PROPERTIES_MAX}`],
           ],
         ),
         docsText(
@@ -1071,7 +1086,7 @@ export const DOCS_PAGE_LIMITS: DocsPage = {
           'A new domain, member or contact past the number of the plan is refused, with `domain_limit`, `member_limit` or `contact_limit`. The free plan has one seat, yours, so teammates come with a paid plan.',
         ),
         docsText(
-          'One person has one free workspace. Another one is paid for before it exists: `workspace.create` takes the plan to buy and answers with the address of a checkout page, and the workspace is made when the payment arrives. Asking for another workspace without a plan answers `workspace_limit`. When a paid plan is over for good, cancelled or left unpaid, the teammates of the workspace and its open invitations are removed. A renewal that failed and is still being retried removes nobody. Without its plan the workspace goes back to the free plan when its owner has no other free workspace, and otherwise it is locked: a call in it answers `403` with the code `limit_reached` until its owner chooses a plan or closes it. A server of your own sells no plans, so every workspace made on it works at once.',
+          'One person has one free workspace. Another one is paid for before it exists: `workspace.create` takes the plan to buy and answers with the address of a checkout page, and the workspace is made when the payment arrives. Asking for another workspace without a plan answers `workspace_limit`. When a paid plan is over for good, cancelled or left unpaid, the teammates of the workspace and its open invitations are removed. A renewal that failed and is still being retried removes nobody. Without its plan the workspace goes back to the free plan when its owner has no other free workspace, and otherwise it is locked until its owner chooses a plan or closes it: nothing is sent or added, and a person who opens it gets `403` with the code `limit_reached` for anything but its settings and billing. A server of your own sells no plans, so every workspace made on it works at once, on the `self_hosted` plan with the limits its owner sets under Settings, Server.',
         ),
         docsList(
           'Emails and API requests are counted by calendar month, in UTC, and the counts start again on the first.',
@@ -1079,7 +1094,7 @@ export const DOCS_PAGE_LIMITS: DocsPage = {
           'On a plan that charges, sending goes on. Each email past a limit is counted, and the workspace shows the count and what it costs so far as `extra`.',
           'Mail that arrives is never turned away. Past the limit it is still stored, and on a plan that charges it counts as extra.',
           'The images you upload and the copies of images, and the text, the HTML and the files of received mail, count toward the storage of the plan. Once it is full no new copy is made: an image is linked where it is, a received file is listed as not kept, a received email is kept without its text and HTML and says why in `bodyReason`, and an upload is refused with `storage_full`. Nothing already stored is deleted, and deleting an image, a received file or a received email frees its room.',
-          'The owner and the admins of a workspace get an email when four fifths of a month of one kind of email is used, and again at the limit. The contacts are told about the same way, at four fifths and at the limit, and the last domain or seat the plan includes when it is taken.',
+          'The owner and the admins of a workspace get an email when four fifths of a month of one kind of email is used, and again at the limit. They hear about contacts the same way, and about the last domain or seat the plan includes when it is taken.',
           'The owner and the billing address get an email when the plan starts, changes, renews or ends, when a payment fails or arrives, when a cancellation is set or undone, and seven days before a plan paid by the year renews, with what a year costs.',
           'Each person can turn off, for each workspace, the emails that ask nothing of them: about a limit that is close, and the updates about the plan. The switches are on the profile page, under Letters, and `members.inspect` and `members.edit` read and change them for the person signed in. The emails that need someone, such as a payment that failed or a limit that was reached, always come.',
         ),
@@ -1106,7 +1121,7 @@ export const DOCS_PAGE_LIMITS: DocsPage = {
       title: 'Requests',
       blocks: [
         docsText(
-          'There is no fixed number of requests per second. The assistant is the one exception: a workspace that asks a lot within an hour gets `429` with the code `ask_busy`.',
+          'There is no fixed number of requests per second. Two things have a limit of their own. A workspace that asks the assistant a lot within an hour gets `429` with the code `ask_busy`, and too many invitation emails in a day, from one workspace or to one address, get `429` with the code `rate_limited`.',
         ),
       ],
     },
@@ -1126,7 +1141,7 @@ export const DOCS_PAGE_LIMITS: DocsPage = {
       title: 'How long things are kept',
       blocks: [
         docsText(
-          'Logs are kept forever. Nothing in this list is deleted by itself, however old it is: it stays until the workspace is closed, or until you delete it where the list says so.',
+          'Nothing in this list is deleted by itself, however old it is: it stays until the workspace is closed, or until you delete it where the list says so.',
         ),
         docsList(
           'Every email you sent or received, with each event that happened to it. A received email can be deleted. One that arrived while the storage of the plan was full is kept without its text and HTML.',

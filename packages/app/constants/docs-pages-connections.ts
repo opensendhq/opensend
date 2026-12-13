@@ -270,7 +270,7 @@ export const DOCS_PAGE_CONNECTIONS: DocsPage = {
           'A request whose signature does not match throws before anything is sent.',
         ),
         docsText(
-          `A server you host also takes mail over SMTP, so a service that lets you set its own SMTP server, Supabase among them, can send its sign-in emails through it. Give it the name of your server, port \`${DASHBOARD_SMTP_PORT}\` with TLS from the first byte, \`${DASHBOARD_SMTP_USER}\` as the user name and an API key as the password. STARTTLS is not offered, so the service has to speak TLS from the start, which some services call SSL. <selfHostingSmtp>Self-hosting</selfHostingSmtp> has the settings. Our cloud has no SMTP yet, so there the hook is the way.`,
+          `A server you host also takes mail over SMTP once you turn it on, so a service that lets you set its own SMTP server, Supabase among them, can send its sign-in emails through it. Give it the name of your server, port \`${DASHBOARD_SMTP_PORT}\` with TLS from the first byte, \`${DASHBOARD_SMTP_USER}\` as the user name and an API key as the password. STARTTLS is not offered, so the service has to speak TLS from the start, which some services call SSL. <selfHostingSmtp>Self-hosting</selfHostingSmtp> has the settings. Our cloud has no SMTP yet, so there the hook is the way.`,
         ),
         docsText(
           'Another sign-in service that hands each email to an address of yours works the same way as the Supabase hook. Check the request the way the service describes, then call `emails.send` with the address, the subject and the link or the code it gives you.',

@@ -147,7 +147,7 @@ export const DOCS_PAGE_SANDBOX: DocsPage = {
         docsText('Sent with this body, the same request ends as a bounce and reaches nobody:'),
         docsCode(DOCS_JSON, DOCS_SANDBOX_EMAIL_BODY),
         docsList(
-          'The answer says `queued`. The events follow at once: `sent`, then what the address stands for.',
+          'The answer says `queued`, and the events of the address follow at once.',
           'Your webhooks get the same events as for a real email, with `mode` set to `test` in `data`, so one endpoint can tell the two apart.',
           'A list takes `mode`: `test` for the sandbox, `live` for real email. Each entry of a batch answer and each request in the logs says its `mode` too.',
           'An idempotency key of a test key is kept apart from the live ones, so neither can replay the other.',

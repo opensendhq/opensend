@@ -141,7 +141,7 @@ export const DOCS_PAGE_CLI: DocsPage = {
       title: 'What it covers',
       blocks: [
         docsText(
-          `A command is a tool of the MCP server: the same ${commandCount()} methods, with the same names, scopes and limits, and the key decides what each may do. What stays out of MCP stays out here too: making and closing a workspace, your own name and picture, the settings of a server of your own, the two-factor rule of a workspace and the assistant's own chat.`,
+          `A command is a tool of the MCP server: the same ${commandCount()} methods, with the same names, scopes and limits, and the key decides what each may do. What stays out of MCP stays out here too: making and closing a workspace, your own account (its name, picture, sign-in address and notices, and deleting it), the settings of a server of your own, the two-factor rule of a workspace and the assistant's own chat.`,
         ),
         docsList(
           'It keeps a profile for each workspace and server, and switches between them.',
@@ -161,7 +161,7 @@ export const DOCS_PAGE_CLI: DocsPage = {
       title: 'Agents',
       blocks: [
         docsText(
-          `\`${DOCS_INDEX.cli.mcpServe}\` serves the same tools to an agent over standard input and output, with the key of your active profile, so the settings of the agent hold no key. \`${DOCS_CLI_BIN} mcp config <client>\` prints the setup of a client. The command line is listed in the MCP Registry as \`${PRODUCT_MCP_REGISTRY_NAME}\`, so a client that reads the Registry finds it by that name.`,
+          `\`${DOCS_INDEX.cli.mcpServe}\` serves the same tools to an agent over standard input and output, with the key of your active profile, so the settings of the agent hold no key. \`${DOCS_CLI_BIN} mcp config <client>\` prints the setup of a client, and with \`--profile <name>\` the setup names that profile, so the agent keeps it whichever profile is active. The command line is listed in the MCP Registry as \`${PRODUCT_MCP_REGISTRY_NAME}\`, so a client that reads the Registry finds it by that name.`,
         ),
         docsTable(
           'The clients it knows',
@@ -229,7 +229,7 @@ export const DOCS_PAGE_CLI_PROFILES: DocsPage = {
         docsNote(
           'If your profile page asks programs for your two-factor code, the browser asks for it before you allow the command line, and the key lasts one hour. After that a command says so, and `login` signs it in again.',
         ),
-        docsText('In a script or a CI job, pipe the key in:'),
+        docsText('On a machine without a browser, pipe the key in:'),
         docsCode(DOCS_BASH, DOCS_CLI_PIPED_LOGIN),
       ],
     },
@@ -238,7 +238,7 @@ export const DOCS_PAGE_CLI_PROFILES: DocsPage = {
       title: 'A server of your own',
       blocks: [
         docsText(
-          `Give the address of its API with \`--api-url\`. The profile keeps it, so every command with that profile goes there.`,
+          `Give the address of its API with \`--api-url\`. The profile keeps it, so every command with that profile goes there. The address starts with \`https://\`, or with \`http://\` on this computer only.`,
         ),
         docsCode(DOCS_BASH, DOCS_CLI_OWN_SERVER),
       ],
@@ -297,7 +297,7 @@ export const DOCS_PAGE_CLI_PROFILES: DocsPage = {
       blocks: [
         docsCode(DOCS_BASH, DOCS_CLI_LOGOUT),
         docsNote(
-          'Signing out forgets the key on this machine. The key itself keeps working until you revoke it on the API keys page.',
+          'Signing out forgets the key on this machine. The key itself keeps working until you revoke it on the API keys page. When the active profile is removed and others remain, the first of them becomes active, and the command says which.',
         ),
       ],
     },
@@ -421,7 +421,7 @@ export const DOCS_PAGE_CLI_SCRIPTING: DocsPage = {
       title: 'See the request first',
       blocks: [
         docsText(
-          '`--dry-run` prints the request a command would send, its verb, address and body, and sends nothing. It works before you sign in. Commands that act only on this computer, such as `login` and `mcp serve`, refuse it.',
+          '`--dry-run` prints the request a command would send, its verb, address and body, and sends nothing. It works before you sign in. Only the commands of the API and `api` take it: `login`, `whoami`, `mcp serve` and the other built-in commands refuse it.',
         ),
         docsCode(DOCS_BASH, DOCS_CLI_DRY_RUN),
       ],
@@ -441,7 +441,7 @@ export const DOCS_PAGE_CLI_SCRIPTING: DocsPage = {
       title: 'Errors',
       blocks: [
         docsText(
-          'An error goes to the error stream: its message, then its code, the HTTP status and the request id when there is one. With `--json` it is one JSON object, `{ "error": { ... } }`, with the same four fields. The code is the API\'s own when the API answered, and the one in this table when the command stopped by itself.',
+          'An error goes to the error stream: its message, then, when the API answered, its code, the HTTP status and the request id. With `--json` it is one JSON object, `{ "error": { ... } }`, with the same four fields. The code is the API\'s own when the API answered, `network_error` or `timeout` when it could not be reached (exit 6), and the one in this table when the command stopped by itself.',
         ),
         docsTable(
           'What each exit code means',

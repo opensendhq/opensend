@@ -165,7 +165,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           [
             [
               'Your own engine',
-              `The engine in \`${DOCS_HOSTING_ENGINE}\` starts inside the server. It signs with DKIM, delivers from your address and receives on port 25`,
+              `Not in the image yet. A later version starts the engine in \`${DOCS_HOSTING_ENGINE}\` inside the server: it signs with DKIM, delivers from your address and receives on port 25`,
               'Nothing beyond the server',
             ],
             [
@@ -187,7 +187,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
         docsList(
           'A Linux server with root access. The installer with Docker runs where Docker\'s own install script does, such as Debian, Ubuntu and Fedora. The one without Docker is written for Debian and Ubuntu.',
           'A name that points at it with an A record, such as `mail.example.com`. People open the dashboard there, and programs call the API there.',
-          'Ports 80 and 443 open, for the certificate and for `https`.',
+          'Ports 80 and 443 open and free, for the certificate and for `https`. The installer with Docker stops when another program holds them, and its containers also take ports 25 and 465.',
           'An IPv4 address. The registry the image comes from, and the host the runtime of the installer without Docker comes from, have no IPv6.',
           'For your own engine: port 25 open in both directions, and a PTR record that names the server for its address. Many hosting companies keep port 25 closed on a new account until you ask them.',
           `For SMTP: the port you give it open to the programs that send, usually \`${DASHBOARD_SMTP_PORT}\`.`,
@@ -247,7 +247,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           `To take mail over SMTP, put \`SMTP_PORT=${DASHBOARD_SMTP_PORT}\` beside \`SERVER_NAME\` once \`docker compose exec ${PRODUCT_SLUG} ls /tls\` lists \`cert.pem\` and \`key.pem\`, then run \`docker compose up -d\` again.`,
         ),
         docsText(
-          `The image holds the server alone, so it sends through ${APP_NAME} once you give it an API key, on the setup page or under Settings, Server. The engine is on npm since 12 December, and it joins the image in a later version. \`install-docker.sh\`, which this site serves at \`${APP_PATHS.SELF_HOST_INSTALLER}\`, \`compose.yaml\` and \`coolify.yaml\` are in the server's package and in its source, under \`apps/server/deploy\`.`,
+          `The image holds the server alone, so it sends through ${APP_NAME} once you give it an API key, on the setup page or under Settings, Server. \`install-docker.sh\`, which this site serves at \`${APP_PATHS.SELF_HOST_INSTALLER}\`, \`cloud-init-docker.sh\`, \`compose.yaml\` and \`coolify.yaml\` are in the source, under \`apps/server/deploy\`.`,
         ),
       ],
     },
@@ -256,10 +256,10 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       title: 'On Coolify and other platforms',
       blocks: [
         docsText(
-          'Coolify brings its own proxy and certificates, so it runs the server alone. Create a Docker Compose Empty service and paste `coolify.yaml`. Coolify gives the service an address, and the setup code is the `SERVICE_PASSWORD_SETUPCODE` value among its variables.',
+          'Coolify brings its own proxy and certificates, so it runs the server alone. Create a Docker Compose Empty service and paste `coolify.yaml`. Coolify gives the service an address, and the setup code is the `SERVICE_PASSWORD_SETUPCODE` value among its variables. `coolify.yaml` names one version of the image: to upgrade, change that tag in Coolify and deploy again.',
         ),
         docsText(
-          'Any other platform that runs a container needs four things: the image, port 3000 or the port it gives in `PORT`, a volume that lasts on `/data`, and `SERVER_URL` set to the address it serves. Behind its proxy, also set `SERVER_TRUSTED_PROXIES` to the range of the proxy, so that limits stay per visitor.',
+          'Any other platform that runs a container needs four things: the image, port 3000 or the port it gives in `PORT`, a volume that lasts on `/data`, and `SERVER_URL` set to the address it serves. Behind its proxy, also set `SERVER_TRUSTED_PROXIES` to the range of the proxy, so that limits stay per visitor. The server runs as a user of its own, not as root, so a folder of the host mounted on `/data` has to be writable by it. `/v1/health` answers while the server runs, for the health check of a platform.',
         ),
         docsCode(DOCS_BASH, DOCS_HOSTING_RUN_IMAGE),
         docsText(
@@ -271,7 +271,9 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       id: 'install',
       title: 'Install it without Docker',
       blocks: [
-        docsText('The installer without Docker takes the address people will open.'),
+        docsText(
+          'The installer without Docker is `install.sh` in `apps/server/deploy` of the source, not the file this site serves. It takes the address people will open.',
+        ),
         docsCode(DOCS_BASH, DOCS_HOSTING_INSTALL),
         docsSteps(
           'It installs Caddy, which serves `https` and renews the certificate, and Bun, which runs the server.',
@@ -281,7 +283,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           'It starts everything, and ends with the address of the setup page and the setup code.',
         ),
         docsText(
-          'On any other machine with Bun, the same can be done by hand: two settings are required, and the server then listens on `127.0.0.1:3000` behind a proxy of your choice. It writes the address of its setup page to its output when it starts.',
+          'Once the server is on npm, the same can be done by hand on any other machine with Bun: two settings are required, and the server then listens on `127.0.0.1:3000` behind a proxy of your choice. It writes the address of its setup page to its output when it starts.',
         ),
         docsCode(DOCS_BASH, DOCS_HOSTING_BY_HAND),
       ],
@@ -314,15 +316,10 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           {
             id: 'sending',
             title: 'Choose how it sends',
-            text: `Choose ${APP_NAME} with an API key of your account there, or the engine on the server itself. Later skips the step: it is under Settings, Server afterwards.`,
+            text: `Choose ${APP_NAME} and give an API key of your account there. The engine stays greyed out until a version of the server carries it. Later skips the step: it is under Settings, Server afterwards.`,
             scene: DOCS_SCENES.SETUP_SENDING,
             mark: DOCS_SCENE_MARKS.SERVER_SENDING,
           },
-        ),
-        docsSteps(
-          'Enter the setup code. The installer printed it, the link it printed fills it in, and the `owner` command prints both again while the server has no owner.',
-          'Name your company, which names the first workspace, and make the account that owns the server: an email and a password.',
-          `Choose how the server sends: through ${APP_NAME} with an API key of your account there, or with the engine on the server itself. This step can wait, and it is under Settings, Server afterwards.`,
         ),
         docsText(
           'The setup code is what keeps a stranger who finds the address first from taking the server. It works until the server has its owner, and never again. Where no browser is at hand, the same account is made with a command, which asks for the password twice.',
@@ -350,7 +347,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
         ),
         docsCode(DOCS_BASH, DOCS_HOSTING_OWNER),
         docsText(
-          'What happened at the first boot is in `/var/log/cloud-init-output.log` on the server. The server needs an IPv4 address, because the registry the image comes from has no IPv6.',
+          'What happened at the first boot is in `/var/log/cloud-init-output.log` on the server.',
         ),
       ],
     },
@@ -369,13 +366,14 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
               '`upgrade`',
               'Without Docker, installs the newest server and engine, writes the service files of that version, then restarts. With Docker, fetches the newest image and starts it',
             ],
+            ['`version`', 'Shows the version of the server'],
             [
               '`owner`',
               'Says who owns the server. While nobody does, it prints the setup page and the setup code',
             ],
             [
               '`owner <email>`',
-              'Makes the account that owns the server, with a password asked at the terminal. For an account that exists, it hands the server to that account',
+              'Makes the account that owns the server, with a password asked at the terminal, or read from standard input with `--password-stdin`. For an account that exists, it hands the server to that account',
             ],
             [
               '`password <email>`',
@@ -392,7 +390,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           ],
         ),
         docsText(
-          `Everything the server stores is under \`SERVER_DATA_DIR\`, which the installer without Docker sets to the \`${PRODUCT_SLUG}\` folder in \`/var/lib\`. With Docker it is the volume \`${PRODUCT_SLUG}_data\`, secret included. Stop the server and copy that folder or volume to back it up. The migrations of a new version run by themselves when it starts.`,
+          `Everything the server stores is under \`SERVER_DATA_DIR\`, which the installer without Docker sets to the \`${PRODUCT_SLUG}\` folder in \`/var/lib\`. With Docker it is the volume \`${PRODUCT_SLUG}_data\`, secret included. Stop the server and copy that folder or volume to back it up. Without Docker, keep the settings file with it: its \`AUTH_SECRET\` seals what the database stores, and a copy restored under another secret cannot be read. The migrations of a new version run by themselves when it starts.`,
         ),
       ],
     },
@@ -401,7 +399,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       title: 'Settings',
       blocks: [
         docsText(
-          `The settings are environment variables. The installer keeps them in \`server.env\`, in the \`${PRODUCT_SLUG}\` folder of \`/etc\`, where only root reads them. Restart after a change.`,
+          `The settings are environment variables. The installer without Docker keeps them in \`server.env\`, in the \`${PRODUCT_SLUG}\` folder of \`/etc\`, where only root reads them: restart after a change. The installer with Docker keeps them in \`.env\`, in the \`${PRODUCT_SLUG}\` folder of \`/opt\`, and hands the server only \`SETUP_CODE\`, \`${DOCS_HOSTING_PLATFORM_KEY}\`, \`MAIL_FROM\`, \`SUPPORT_EMAIL\` and \`SMTP_PORT\`: run \`${DOCS_HOSTING_COMMAND} start\` after a change, since \`restart\` keeps the old values.`,
         ),
         docsTable(
           'Settings',
@@ -447,11 +445,26 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
               'None',
               'The two keys of a Cloudflare Turnstile widget made for your address. With both set, asking for a sign-in code needs a passed check',
             ],
+            [
+              '`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`',
+              'None',
+              'An OAuth client of Google. With both set, the sign-in page offers Google',
+            ],
+            [
+              '`GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`',
+              'None',
+              'The same for GitHub',
+            ],
+            [
+              '`OPEN_ROUTER_API_KEY`',
+              'None',
+              'A key of OpenRouter, for the assistant and the AI step of automations. Both are off without it',
+            ],
             ['`SERVER_SIGN_UPS`', '`closed`', 'What a new server starts with: `open` or `closed`'],
             [
               '`SERVER_PLAN_LIMITS`',
               'None',
-              'The limits a new server starts with, as `name=number` pairs such as `members=10, domains=5`',
+              'The limits a new server starts with, as `name=number` pairs such as `members=10, domains=5`. `storage`, in bytes, is set only here',
             ],
           ],
         ),
@@ -476,7 +489,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           {
             id: 'sending',
             title: 'Choose how it sends',
-            text: `Choose ${APP_NAME} with an API key of your account there, or the engine on the server, and press Save. The way can change only while the server has no domain.`,
+            text: `Choose ${APP_NAME} with an API key of your account there and press Save. The engine stays greyed out until a version of the server carries it. The way can change only while the server has no domain.`,
             scene: DOCS_SCENES.SERVER_SETTINGS,
             mark: DOCS_SCENE_MARKS.SERVER_SENDING,
           },
@@ -501,8 +514,8 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
         ),
         docsList(
           'Sign-ups are closed, so people come in by invitation. Invite someone under Settings, Team.',
-          'While the server sends no mail, copy the link beside the invitation and send it yourself. The person opens it, chooses a password and joins. A link works once and for seven days, sending the invitation again replaces it, and only the owner of the server is shown it.',
-          'To let anybody make an account, switch on Open sign-ups under Settings, Server. A new person signs in with an emailed code, so the server has to send mail first.',
+          'While the server sends no mail, copy the link beside the invitation and send it yourself. The person opens it, chooses a password and joins. A password has 8 to 128 characters, with a lowercase and an uppercase letter, a digit and a special character. A link works once and for seven days, sending the invitation again replaces it, and only the owner of the server is shown it.',
+          'To let anybody make an account, switch on Open sign-ups under Settings, Server. A new person signs in with an emailed code, or with Google or GitHub once their keys are set, so the server needs one of them first.',
           `Everyone changes their own password on their profile page. For a forgotten one, the sign-in page emails a link once the server sends its own mail. Before that, run \`${DOCS_HOSTING_COMMAND} password <email>\` on the server.`,
         ),
         docsText(
@@ -539,13 +552,13 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       blocks: [
         docsSteps(
           'Add your domain in the dashboard and publish the DNS records it shows. <domains>Domains</domains> explains each one.',
-          'Give the address of the server a PTR record that names it, and check that port 25 is open both ways.',
+          'With the engine, once a version of the server carries it: give the address of the server a PTR record that names it, and check that port 25 is open both ways.',
           'Send a first email from the dashboard or the API, and watch it arrive.',
-          'Set `MAIL_FROM` to an address on that domain and restart. From then on the server emails sign-in codes and invitations by itself.',
+          `Set \`MAIL_FROM\` to an address on that domain, then run \`${DOCS_HOSTING_COMMAND} start\` with Docker, or \`${DOCS_HOSTING_COMMAND} restart\` without it. From then on the server emails sign-in codes and invitations by itself.`,
         ),
         docsCode(DOCS_BASH, DOCS_HOSTING_MAIL_FROM),
         docsText(
-          `To send through ${APP_NAME} instead, choose it under Settings, Server and give it an API key of your account there. The server asks ${APP_NAME} whether the key is good before it keeps it, sealed, and it never shows the key again. Every workspace of the server then sends through the ${APP_NAME} workspace the key belongs to, so any plan of yours works and nothing is created in your account. Add the domain the same way: the records are then the ones ${APP_NAME} asks for.`,
+          `To send through ${APP_NAME}, choose it under Settings, Server and give it an API key of your account there. The server asks ${APP_NAME} whether the key is good before it keeps it, sealed, and it never shows the key again. Every workspace of the server then sends through the ${APP_NAME} workspace the key belongs to, so any plan of yours works and nothing is created in your account. Add the domain the same way: the records are then the ones ${APP_NAME} asks for.`,
         ),
         docsNote(
           'Choose before you add a domain. A domain is registered with one way of sending and has DNS records of its own, so the way can change only while the server has no domain. To change it later, remove the domains, switch, and add them again.',
@@ -587,7 +600,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           ],
         ),
         docsText(
-          'On a server the installer set up, the certificate Caddy got is already copied to where the engine reads it, and the settings file already points `SERVER_SMTP_CERT` and `SERVER_SMTP_KEY` at that copy. So one line turns SMTP on: add it to the settings file, open the port and restart the server. Wait until the copy is there: with the port set and no certificate, the server does not start. Running the server by hand, set the two certificate settings yourself.',
+          'On a server the installer set up, the certificate Caddy got is already copied to where the engine reads it, and the settings file already points `SERVER_SMTP_CERT` and `SERVER_SMTP_KEY` at that copy. So one line turns SMTP on. Without Docker, add it to the settings file, open the port and restart the server. With Docker, add `SMTP_PORT=465` to the `.env` beside `compose.yaml`, open the port and run the `start` command. Wait until the copy is there: with the port set and no certificate, the server does not start. Running the server by hand, set the two certificate settings yourself.',
         ),
         docsCode(DOCS_BASH, DOCS_HOSTING_SMTP_ENV),
         docsTable(
@@ -695,7 +708,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           'There are no plans to buy. Every workspace is on the `self_hosted` plan with the limits its server sets.',
           `The examples in these docs name our cloud. On your server the address is your own \`SERVER_URL\`: set \`${DOCS_URL_ENV}\` to it, or give the client \`baseUrl\`.`,
           'An account made at setup, or through an invitation link, signs in with a password. The hosted product has no passwords.',
-          'Delivery is yours to earn: a new address has no reputation with the large mail providers, so start with small volumes.',
+          'With the engine, delivery is yours to earn: a new address has no reputation with the large mail providers, so start with small volumes.',
           'SMTP runs on your server only. Our cloud does not offer it yet.',
         ),
       ],

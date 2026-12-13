@@ -32,6 +32,9 @@ import {
   DASHBOARD_AI_PROMPT_MAX,
   DASHBOARD_AUTOMATION_BRANCHES_MAX,
   DASHBOARD_AUTOMATION_CHOICES_MAX,
+  DASHBOARD_AUTOMATION_CONDITIONS_MAX,
+  DASHBOARD_AUTOMATION_EXITS_MAX,
+  DASHBOARD_RUN_INLINE_MAX,
   DASHBOARD_AUTOMATION_DAYS_MAX,
   DASHBOARD_AUTOMATION_LOOP_MAX,
   DASHBOARD_AUTOMATION_SHARES_MAX,
@@ -174,7 +177,7 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
         ),
         docsExample('automations.create'),
         docsText(
-          'The answer lists `problems`: what is missing or wrong, with the step and the field each one is about. A draft can be saved with problems. It cannot be published while one of them is `blocking`.',
+          'The answer lists `problems`: what is missing or wrong, with the step and the field each one is about. A draft can be saved with problems. It cannot be published while one of them is `blocking`. Change the copy with `automations.update`: its `steps` replace the saved ones whole, and a setting you leave out stays as it is.',
         ),
         docsExample('automations.publish'),
         docsList(
@@ -198,7 +201,7 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
           'Every active automation whose trigger names the event starts a run. The answer counts them as `started`.',
           'When a contact has the address, the run is for that contact: its names fill the email and its subscription is respected. Without one, the run is for the bare address.',
           `The data takes up to ${DOCS_EVENT_DATA_KB} KB. Its values fill \`{{name}}\` slots and can be tested by conditions.`,
-          'With `idempotencyKey`, or the `Idempotency-Key` header, a repeat of the request answers with the first result and starts nothing.',
+          'With `idempotencyKey`, or the `Idempotency-Key` header, a repeat of the request within 24 hours answers with the first result and starts nothing.',
         ),
         docsText('To try an event by hand, send it from the dashboard.'),
         docsWalkthrough(
@@ -226,14 +229,16 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
             mark: DOCS_SCENE_MARKS.SEND_EVENT_SUBMIT,
           },
         ),
-        docsText('These events are sent by the workspace itself. A trigger or a wait can name them.'),
+        docsText(
+          'These events are sent by the workspace itself. A trigger or a wait can name them, but you cannot send them: a name that starts with `contact.`, `email.` or `automation.` is refused.',
+        ),
         docsTable(
           'The built-in events',
           ['Event', 'Sent when'],
           [
             [
               coded(DASHBOARD_SYSTEM_EVENTS.CONTACT_CREATED),
-              'A person becomes a contact of the workspace. It is sent once for an address.',
+              'A person becomes a contact of the workspace.',
             ],
             [
               coded(DASHBOARD_SYSTEM_EVENTS.CONTACT_JOINED),
@@ -301,7 +306,7 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
         ),
         docsExample('automations.backfill'),
         docsList(
-          'Each person goes through it as if the trigger had just fired for them: through the conditions of the trigger, the rule for entering again and `respectUnsubscribes`. A condition on the data of the event never holds, since there is no event.',
+          'Each person goes through it as if the trigger had just fired for them: through the conditions of the trigger, the rule for entering again and `respectUnsubscribes`. A condition on the data of the event finds no value, since there is no event.',
           `It runs in the background, ${DASHBOARD_SWEEP_CHUNK} contacts a minute, and \`backfill\` on the automation says how many were looked at and how many entered. A run it starts has \`source: backfill\`.`,
           'Calling it again while it runs changes nothing. Calling it after it ended looks at everyone again.',
           'Pausing the automation holds it, and resuming goes on where it stopped.',
@@ -319,7 +324,7 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
         docsCode(DOCS_TS, DOCS_INDEX.snippets.eventFromPayment),
         docsList(
           'Check the signature of the request first, the way your provider describes, and call this from its handler.',
-          'The id the provider gives its event is the idempotency key, so a delivery it repeats starts nothing twice.',
+          'The id the provider gives its event is the idempotency key, so a delivery it repeats within 24 hours starts nothing twice.',
           'With Polar, `subscription.past_due` is the payment that failed and `order.paid` the one that went through.',
         ),
         docsText(
@@ -350,7 +355,7 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
             ],
             [
               coded(DASHBOARD_AUTOMATION_STEP_KINDS.WAIT_UNTIL),
-              'Waits until a time of day, on the days of the week you allow. With `date` it waits for a date in place of that: one you write, or one a slot holds, such as `{{starts_at}}`, with an `amount` of time `before` or after it. A date that has passed lets the run go on at once, and a run with no date there fails.',
+              'Waits until a time of day, on the days of the week you allow. With `date` it waits for a date in place of that: one you write, or one a slot holds, such as `{{starts_at}}`, with an `amount` of time `before` or after it. A date that has passed lets the run go on at once. A run with no date there, or with one more than 365 days away, fails.',
             ],
             [
               coded(DASHBOARD_AUTOMATION_STEP_KINDS.WAIT_FOR_EVENT),
@@ -468,7 +473,7 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
           `A prompt holds up to ${DASHBOARD_AI_PROMPT_MAX} characters, and an answer is kept up to ${DASHBOARD_AI_ANSWER_MAX}. What goes into HTML is escaped, like any slot.`,
           `With \`choices\` (two to ${DASHBOARD_AUTOMATION_CHOICES_MAX}), the answer is saved as the choice is written in the step. An answer that names none of them, or more than one, saves an empty value, which a branch sends down \`no\`.`,
           'A slot of the prompt with no value fails that run with `missing_variable`, before the model is asked.',
-          'The model is asked by the schedule, within a minute, and never while an API request waits for its answer. A test run asks it at once.',
+          'The model is asked by the schedule, usually within a minute, and never while an API request waits for its answer. A test run asks it at once.',
           `A workspace asks the model ${DASHBOARD_AI_CALLS_PER_DAY} times a day at most. A run over that waits for the next day.`,
           'A model that cannot be reached is asked again after 5, 15 and 60 minutes, and then the run fails.',
           'The step needs the model the assistant uses. While none is connected, publishing is refused, and a published automation pauses itself with `model` until you resume it.',
@@ -481,7 +486,7 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
       title: 'Conditions',
       blocks: [
         docsText(
-          'A condition step, a trigger and a wait for an event take a list of `conditions`. `match` says whether `all` of them have to hold or `any` one is enough.',
+          'A condition step, a trigger and a wait for an event take a list of `conditions`. A trigger tests only `data`, `contact`, `audience`, `subscribed` and `group`. `match` says whether `all` of them have to hold or `any` one is enough.',
         ),
         docsTable(
           'What a condition can test',
@@ -555,7 +560,7 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
           'Every email a run sends is in <refEmails>the emails</refEmails>, with its status and events.',
         ),
         docsNote(
-          'With `respectUnsubscribes` on, which is how an automation starts, an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link and count as marketing email. Switch it off for mail that always has to arrive, such as a receipt.',
+          'With `respectUnsubscribes` on, which is how an automation starts, an unsubscribed contact does not enter, a run ends at its next email once its contact has unsubscribed, and emails to contacts carry the unsubscribe link and count as marketing email. Switch it off for mail that always has to arrive, such as a receipt.',
         ),
         docsText(
           'Give a send step a `topicId` to send its email on a <broadcasts>topic</broadcasts>. A person who does not get the topic is skipped at that step, and the run goes on with the step after it. The run says so: the step is `skipped`, with the reason in its `detail`.',
@@ -583,7 +588,7 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
             ['`timezone`', 'The time zone its times of day are read in. `UTC` to begin with.'],
             [
               '`reentry`',
-              '`after_exit`: a person can enter again once their run has ended. `once`: never again. `always`: every time, even while a run is going.',
+              '`after_exit`, the default: a person can enter again once their run has ended. `once`: never again. `always`: every time, even while a run is going.',
             ],
             ['`reentryAfterDays`', 'With `after_exit`, how many days have to pass after a run ends.'],
             ['`window`', 'The sending hours: days of the week, and a time they open and close.'],
@@ -631,10 +636,10 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
         ),
         docsExample('automations.pause'),
         docsText(
-          'An automation also pauses itself, and holds its runs, when something it depends on stops working: a sender whose domain is no longer verified, a template that is gone, an audience or a webhook that was deleted, or no model for an AI step. It does the same on a plan that stops at its limits, once the emails of the month are used up. `pausedReason` and `pausedDetail` say which. Fix it and resume, and everybody goes on from where they stopped.',
+          'An automation also pauses itself, and holds its runs, when something it depends on stops working: a sender whose domain is no longer verified, a template that is gone, an audience or a webhook that was deleted, or no model for an AI step. It does the same on a plan that stops at its limits, once the emails of the month are used up. `pausedReason` says which (`sender`, `template`, `audience`, `webhook`, `model` or `limit`, and `manual` when you paused it), and `pausedDetail` says it in words. Fix it and call `automations.resume`, and everybody goes on from where they stopped.',
         ),
         docsText(
-          'A test walks the copy you are editing, now, for one address. Its emails are really sent, with "[Test]" before the subject. Waits are skipped, a wait for an event takes its `no` path, a loop goes round once, an AI step asks the model, and steps that change contacts or call webhooks are skipped. Nothing is counted.',
+          'A test walks the copy you are editing, now, for one address. Its emails are really sent, with "[Test]" before the subject. Waits are skipped, a wait for an event takes its `no` path, a loop goes round once, an AI step asks the model, and steps that change contacts, send events or call webhooks are skipped. Nothing is counted. A test is refused with `automation_incomplete` while a problem blocks publishing.',
         ),
         docsExample('automations.test'),
       ],
@@ -644,7 +649,7 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
       title: 'Runs',
       blocks: [
         docsText(
-          'A run is one person going through an automation. Each automation lists its own, and a run is kept forever with what each step did.',
+          'A run is one person going through an automation. Each automation lists its own, and a run is kept forever with what each step did, the latest steps only for a very long run.',
         ),
         docsWalkthrough(
           'Follow a run in the dashboard',
@@ -652,7 +657,7 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
           {
             id: 'runs',
             title: 'Open the runs',
-            text: 'Open the automation and choose Runs. There is one line for each person, with where they are now.',
+            text: 'Open the automation and choose Runs. There is one line for each run, with where its person is now.',
             scene: DOCS_SCENES.AUTOMATION_RUNS,
             mark: DOCS_SCENE_MARKS.RUNS_LIST,
           },
@@ -694,7 +699,7 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
                 .map(coded)
                 .join(', ')}. \`detail\` has the sentence.`,
             ],
-            [coded(DASHBOARD_RUN_STATUSES.CANCELED), 'You cancelled it, or stopped the automation.'],
+            [coded(DASHBOARD_RUN_STATUSES.CANCELED), 'You cancelled it (`reason` is `canceled`), or paused the automation with `runs: cancel` (`automation_stopped`).'],
           ],
         ),
         docsText('One run has the data that started it and what each step did.'),
@@ -765,8 +770,9 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
           `An automation takes up to ${DASHBOARD_AUTOMATION_STEPS_MAX} steps, and ${DOCS_FLOW_MB} MB in all. Keep long emails in templates.`,
           `A wait is at most ${DASHBOARD_AUTOMATION_DAYS_MAX} days.`,
           `A split takes ${DASHBOARD_AUTOMATION_SHARES_MAX} shares, a loop goes back ${DASHBOARD_AUTOMATION_LOOP_MAX} times, and an AI step takes ${DASHBOARD_AUTOMATION_CHOICES_MAX} choices at most.`,
-          `The first step of a run is done while the event is answered. After that a schedule moves runs along once a minute, ${DASHBOARD_RUNS_PER_TICK} at a time, so a step can start up to a minute after it is due.`,
-          `Automations can start each other through the mail they send. Such a chain stops after ${DASHBOARD_AUTOMATION_DEPTH_MAX} links.`,
+          `A list of conditions takes ${DASHBOARD_AUTOMATION_CONDITIONS_MAX}, and so does a group. \`exitOn\` takes ${DASHBOARD_AUTOMATION_EXITS_MAX} events.`,
+          `While the event is answered, the first ${DASHBOARD_RUN_INLINE_MAX} runs it starts or wakes go on to their first wait. After that a schedule moves runs along once a minute, ${DASHBOARD_RUNS_PER_TICK} at a time, so a step can start up to a minute after it is due.`,
+          `Automations can start each other through the mail they send, the events they send and the contacts they change. Such a chain stops after ${DASHBOARD_AUTOMATION_DEPTH_MAX} links.`,
         ),
       ],
     },
