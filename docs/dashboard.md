@@ -5720,6 +5720,8 @@ tag `sdk-v1.0.0`), then 1.1.0 from `227e8b100` (`sdk-v1.1.0`) and 1.2.0, the REA
 is on npm since
 2026-12-07: `@open-send/cli` 1.0.0, built from `5e76ca7bc` (`cli-v1.0.0`), then 1.1.0 from
 `db89aa70f` (`cli-v1.1.0`) on 2026-12-12, and the MCP Registry lists it as `sh.opensend/opensend`.
+On 2026-12-13 the SDK went to 1.4.0 and the CLI to 1.2.0, both from `f30dfc102`
+(`sdk-v1.4.0`, `cli-v1.2.0`), and the Registry lists the CLI's 1.2.0 since that evening.
 npm made a
 placeholder version `0.0.0-stage` for each new package (Releasing, below). Their workspace
 manifests stay private, and what npm gets is built
@@ -6524,7 +6526,11 @@ package edits that version's entry, since the changelog check refuses an older e
    <hex>` with the key's 32 bytes in hex. Keep the key in envless beside `NPM_TOKEN`: the
    Registry's sign-in expires, and a later listing signs in again. The namespace was proven on
    2026-12-13 with that record on the apex, and since that day an agent may run the listing; the
-   key is the owner's to keep.
+   key is the owner's to keep. It was not kept the first time: the same evening the sign-in had
+   expired and the key was gone, so a new key was made, the owner replaced the record on the
+   apex with its public half, and 1.2.0 was listed with it. A key that is lost costs exactly
+   that, one new record. The token the product's Cloudflare values hold cannot change DNS, so
+   the record is the owner's to paste.
 7. Once npm serves a version, give its tag a GitHub release on the public repository, with its
    changelog entry as the notes: `gh release create sdk-v1.3.0 -R opensendhq/opensend
    --verify-tag --notes-file <notes>`, the newest SDK release marked latest. The notes are the
