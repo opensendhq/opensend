@@ -1,11 +1,11 @@
 # The design system
 
-The new look of the product lives at `/design-system`. It is a catalog: every shared component is
-drawn there with the new tokens, grouped by what it is for, with the file to import beside it. The
-dashboard, at the root of the app on `app.`, is built from nothing but those components, and it is the real product
-now: its screens read and write through the API (`docs/dashboard.md`). Nothing outside these two
-addresses has changed: the rest of the app keeps the look it had until the system is switched on
-for it (see Switching it on).
+The look of the product lives at `/design-system`. It is a catalog: the shared components are
+drawn there with the tokens, grouped by what they are for, with the file to import beside each,
+and the All components page names the few that have no card yet. The dashboard, at the root of
+the app on `app.`, is built from nothing but those components, and its screens read and write
+through the API (`docs/dashboard.md`). Every page of the site, the docs, the blog, the dashboard
+and the admin is in the system (How it is scoped).
 
 The direction is a developer tool at night: black surfaces, one gray ramp, hairline borders, a
 solid white accent in the dark and a solid black one in the light, and colour only where it
@@ -19,18 +19,19 @@ table and line of text.
 ## How it is scoped
 
 The system is a set of CSS custom properties that apply while the root element carries
-`data-design-system`. `useDesignSystemScope` (`packages/ui/hooks/use-design-system-scope.ts`) sets
-the attribute while a page is mounted and removes it when the page leaves, so menus, dialogs and
-toasts, which render in a portal on `body`, are inside the scope too. The attribute name is
-`DESIGN_SYSTEM_ATTRIBUTE` in `packages/ui/constants/design-system.ts`.
+`data-design-system` (`DESIGN_SYSTEM_ATTRIBUTE` in `packages/ui/constants/design-system.ts`).
+Each root layout writes it on `<html>` (`DashboardRootLayout`, which `SiteRootLayout` wraps, and
+`AdminRootLayout`), so every page is inside the scope, and so are the menus, dialogs and toasts
+that render in a portal on `body`. `useDesignSystemScope`
+(`packages/ui/hooks/use-design-system-scope.ts`) sets the surface (Type, below), and the attribute
+only where the root lacks it.
 
 The tokens are in `packages/ui/styles/design-system.css`, which `globals.css` imports:
 
-- `:root` and `.dark` hold the palette, which is harmless outside the scope: the gray ramp
-  (`--gray-1` to `--gray-12`), its transparent steps (`--gray-a2` to `--gray-a8`), the four status
-  colours (`--success-*`, `--warning-*`, `--danger-*`, `--info-*`, each with `solid`, `text`,
-  `surface` and `border`) and two elevations. They also hold the defaults of the shape tokens, set
-  to what the app looked like before.
+- `:root` and `.dark` hold the palette: the gray ramp (`--gray-1` to `--gray-12`), its
+  transparent steps (`--gray-a2` to `--gray-a8`), the four status colours (`--success-*`,
+  `--warning-*`, `--danger-*`, `--info-*`, each with `solid`, `text`, `surface` and `border`)
+  and two elevations. They also hold defaults of the shape tokens, which the scope replaces.
 - `:root[data-design-system]` holds what does not depend on the theme: the typeface, the radii and
   the hover timing.
 - `:root[data-design-system]:not(.dark)` and `:root[data-design-system].dark` remap the roles every
@@ -40,13 +41,15 @@ The tokens are in `packages/ui/styles/design-system.css`, which `globals.css` im
 The selectors carry the extra `:root` and `.dark` on purpose. `globals.css` sets a few of the same
 names later in the file and inside an `@supports` block, and the scope has to win over all of them.
 
+Each app's style entry (`apps/web/app/app.css`, `apps/dashboard/app/app.css`,
+`apps/admin/app/app.css`) imports `globals.css` and names with `@source` the files of
+`packages/app` that Tailwind reads. Tailwind does not see a class written in a file of
+`packages/app` outside those lines.
+
 ## The typeface
 
-The sans is Geist. It was one of five installed so the choice could be made on real screens. The
-homepage was built in it, and on 2026-11-27 the owner asked for the dashboard and the catalog to
-match the homepage, font included. So the other four packages, the `data-typeface` rules, the hook
-and the select at the foot of the catalog sidebar are gone, and `--typeface-sans` in
-`:root[data-design-system]` names Geist directly.
+The sans is Geist. On 2026-11-27 the owner asked for the dashboard and the catalog to match the
+homepage, font included, so `--typeface-sans` in `:root[data-design-system]` names Geist directly.
 
 The font file is loaded from the root (`packages/ui/styles/design-system-fonts.css`, linked
 through `DASHBOARD_ROOT_LINKS`), so every page has it: the site, the docs, the dashboard and the
@@ -68,8 +71,9 @@ the address of a font service, or of another company's pictures, in code
 `apps/api` fails while a tracked style sheet or page loads a font or a picture from an address,
 while a letter loads anything but the app's own `/brand/` files, or while a starter names a
 picture at an address. The privacy page says the same (`site.privacy.cookiesFiles`). A
-workspace's own fonts follow the rule too: the editor offers the fonts we host, uploads a font
-file, or copies one from its address, and loads only our files (The email editor).
+workspace's own fonts follow the rule too: the editor offers the fonts we host (committed in
+`apps/web/public/fonts/` with their licences, served at `/fonts/<file>`), uploads a font file, or
+copies one from its address, and loads only our files (The email editor).
 
 ## Type
 
@@ -77,12 +81,13 @@ Small text was hard to read for three reasons, and each has a rule now.
 
 - Size. Anything a person reads or clicks is 14px (`text-sm`): rows, buttons, fields, tabs, menus,
   the navigation. Supporting text is `text-support` on a 20px line (`text-support leading-5`),
-  labels and captions are `text-xs` or `text-caption`, and nothing is smaller than 11px. A page
-  title is 26 on 32, in medium weight like the headings of the site.
+  labels and captions are `text-xs` or `text-caption`, and only small marks, such as a stamp, a
+  chip or the axis of a chart, are smaller than 11px. A page title is 26 on 32, in medium weight
+  like the headings of the site.
 - The two small steps depend on the surface. On the site and the docs they are 13px and 12px. In
-  the app (the dashboard, the sign-in page and this catalog) they are one step larger, 14px and
-  13px, because there the whole page is small type. The owner asked for it on 2026-11-27: the
-  same typeface read less clearly in the dashboard than on the homepage, whose reading text is
+  the app (the dashboard, the sign-in page, the admin and this catalog) they are one step larger,
+  14px and 13px, because there the whole page is small type. The owner asked for it on 2026-11-27:
+  the same typeface read less clearly in the dashboard than on the homepage, whose reading text is
   17px. The surface is `data-surface` on the root, set by
   `useDesignSystemScope(DESIGN_SYSTEM_SURFACES.APP)`, which reaches dialogs, menus and toasts too
   because they are drawn under the same root. The sizes are four variables under
@@ -95,18 +100,18 @@ Small text was hard to read for three reasons, and each has a rule now.
   and `--type-word-gap`. Both are zero for Geist, which is drawn for screens. A typeface that is
   drawn tighter would set them there. Titles tighten instead (`tracking-[-0.03em]`). Mono text
   resets both.
-- Case. Labels are sentence case, never small capitals: a table header, a group in the sidebar and
-  a field label are 12px medium. Small capitals at 11px were the hardest text on a page. The one
-  exception is a stamp: the label strip of a `StripCard`, the small label of a `Sticker`, a column
-  head in the site's footer and the "Works on" label are uppercase with wide tracking
-  (`STRIP_LABEL_CLASS`), at 11px or more. Nothing a person has to read to use a screen is set
-  that way, and the words stay sentence case in the source: the class does the capitals.
+- Case. Labels are sentence case, never small capitals: the head of a `DataTable` is `text-xs`
+  medium and a field label `text-sm` medium. Small capitals at 11px were the hardest text on a
+  page. The one exception is a stamp: the label strip of a `StripCard`, the small label of a
+  `Sticker`, a group name in the sidebar (`SHELL_NAV_LABEL_CLASS`), a column head in the site's
+  footer and the "Works on" label are uppercase with wide tracking (`STRIP_LABEL_CLASS`). Nothing
+  a person has to read to use a screen is set that way, and the words stay sentence case in the
+  source: the class does the capitals.
 
 Line height follows the size (a paragraph never inherits the 24px line of the body), secondary text
 keeps at least 7 to 1 against its ground in both themes (`--gray-11`, darkened in the light theme
 on 2026-11-27 from 5.8 to 1), and figures in tables are tabular. The
-scale and the rules are drawn on the Typography page. A shared component that both looks use keeps
-its old size and adds the new one with `ds:` (`text-[13px] ds:text-sm`).
+scale and the rules are drawn on the Typography page.
 
 ## Colour
 
@@ -121,9 +126,10 @@ thing:
   feature and nothing else.
 - A mark that names somebody else's language or tool keeps the colour its owner gave it, when it
   has one: the tab of a code sample shows TypeScript in its blue (`LanguageMark`). The path and
-  the colour both come from `simple-icons` through `brand()` in `packages/ui/constants/docs.ts`,
-  so nobody types a hex. A mark whose colour is too dark to read on the dark ground (cURL, MCP)
-  is drawn in the text colour there (`BRAND_DIM_BELOW`). The owner asked for the official
+  the colour come from `simple-icons` through `brand()` in `packages/ui/constants/docs.ts`, and a
+  hex is typed only where it replaces the set's colour (`BRAND_FLY_PURPLE`,
+  `BRAND_BETTER_AUTH_BLACK`). A mark whose colour is too dark to read on the dark ground (cURL,
+  MCP) is drawn in the text colour there (`BRAND_DIM_BELOW`). The owner asked for the official
   colours on 2026-11-29. This is for marks only: never colour a label, a tab or a card with it.
   Since 2026-12-05 the table also holds the marks of the agents the icon set has, under the ids
   the site map gives them (`claude`, `claude-code`, `cursor`, `github-copilot`, `gemini-cli`,
@@ -147,7 +153,8 @@ There is no gradient, no glow and no blurred layer anywhere in the product. The 
 back as machine-made (`docs/dashboard.md`, The look of the site). Dots, ticks and grid lines are
 drawn with a CSS gradient function because that is how CSS repeats a mark, and each is a flat mark
 with a hard edge, never a fade (`DOT_GROUND_CLASS`, `TICK_GROUND_CLASS` and `BAND_GRID_CLASS` in
-`packages/ui/constants/tones.ts`). Use those three and write no fourth.
+`packages/ui/constants/tones.ts`). Use those three for a ground. A few parts draw a mark of
+their own, such as the changelog's pulse columns, the usage rail and the skeleton.
 
 ## Tones and pixels
 
@@ -182,10 +189,10 @@ reads the neutral tone, which is the greys, so a piece used with no tone is blac
 | Tone | Feature | On the site |
 | --- | --- | --- |
 | Blue | Sending, and the emails themselves | The hero, Send, the closing band, the Metrics tab of the console tour |
-| Amber | Templates | The Editor tab of the console tour |
+| Amber | Templates | Templates, the Editor tab of the console tour |
 | Green | Broadcasts and the people they go to | The Broadcasts tab of the console tour |
-| Violet | Agents and automations | MCP, and the Automations and Assistant tabs of the console tour |
-| Neutral | Everything else | Developers, Hosting, pricing, questions |
+| Violet | Agents and automations | AI, MCP, and the Automations and Assistant tabs of the console tour |
+| Neutral | Everything else | Developers, Hosting, pricing, questions (each group of questions takes its own tone) |
 
 The site's table is `HOMEPAGE_SECTION_MARKS` (`packages/app/constants/homepage.ts`). Which
 feature has which hue was picked by the agent that built it, so it is the owner's to change. The
@@ -210,7 +217,7 @@ dashboard has no table: it shows no tone.
 | `PixelCorner` | `pixel-corner.tsx` | The small cluster in the corner of a stage |
 | `ToneTag` | `tone-tag.tsx` | The name of a section: an icon tile and a word in an arrow shape with a hard edge under it. Sizes `SM` and `MD`, and `tilted` for a tag that sits on the edge of a band |
 | `Sticker` | `sticker.tsx` | A tilted badge with a hard shadow: an icon tile, a small label and a value |
-| `ToneTile` | `tone-tile.tsx` | An icon on the solid tone. It is the mark of a dashboard page. With `lively` it answers the cell around it (`TONE_TILE_GROUP_CLASS` on that cell): the tile lifts on a hard shadow in the tone's edge colour and its icon wiggles once |
+| `ToneTile` | `tone-tile.tsx` | An icon on the solid tone, used on the site and in the docs. With `lively` it answers the cell around it (`TONE_TILE_GROUP_CLASS` on that cell): the tile lifts on a hard shadow in the tone's edge colour and its icon wiggles once |
 | `FigureStage` | `figure-stage.tsx` | The frame of a figure: the soft tone, a dithered edge, corner clusters and a plate in the page ground that holds one or two real components |
 | `StepList` | `step-list.tsx` | Numbered steps of which one is open. The open one shows its sentence, and while `playing` a line fills along its foot for `duration` milliseconds. The screen owns which step is open and changes its figure. Every step has an icon, like every tab. `size` `compact` is the smaller one a walkthrough in the docs uses |
 | `FigureTabs` | `figure-tabs.tsx` | A row of large tabs with icon tiles over a figure. It takes the items of `SegmentedToggle`. On a phone only the chosen tab shows its name |
@@ -261,7 +268,7 @@ the same ones (`SiteMethodsView` does).
   ways, so it reads as cells like the plan cards and the footer.
 - Inside a column of text it is framed like a `StripCard` or a code card (`TABLE_FRAME_CLASS`).
   As a whole part of a page it is `flush`: no frame, from rail to rail, with its first and last
-  cells on the page's inset. The pricing, status and security pages use that.
+  cells on the page's inset. The pricing and security pages use that.
 - Below `md` a table becomes a list of rows whose labels are small stamps, unless `stacked` is
   off, which keeps it a table for a short one.
 - A row has no hover unless the whole row is a link. The owner asked on 2026-12-05 why a table
@@ -271,7 +278,7 @@ the same ones (`SiteMethodsView` does).
   of their own raised above it (`TABLE_RAISED_CELL_CLASS`). `SiteMethodsView` is the one such
   table: a row opens the method's page in the docs. `DataTable` already did the same: its rows
   take the hover only with `rowHref` or `onRowClick`.
-- `DataTable`, the product's own table, has a plain head: its labels in sentence case, 12px
+- `DataTable`, the product's own table, has a plain head: its labels in sentence case, `text-xs`
   medium in the muted grey, and one hairline under the row, with no dots and no fill
   (`DATA_TABLE_HEAD_ROW_CLASS`). On 2026-12-05 it had been given the stamped head on the dot
   ground, and on 2026-12-06 the owner said of it "we dont like this dotted table header, let's
@@ -319,17 +326,15 @@ other picture: what a mail app cannot draw is left out.
 
 ## Tokens a component reads
 
-Colours were already roles, so a component needed no change to follow them. Shape was not: buttons,
-inputs and selects were written as pills. Those classes now read a token, and the default of each
-token is the old value, so the app outside the scope is unchanged.
+Colours are roles and shape is tokens: buttons, inputs and selects read a radius token.
 
-| Utility | Token | Outside the scope | In the system |
-| --- | --- | --- | --- |
-| `rounded-control` | `--control-radius` | a pill | 8px |
-| `rounded-control-inset` | `--control-inset-radius` | a pill | 6px |
-| `rounded-area` | `--area-radius` | 16px | 8px |
-| `rounded-surface` | `--surface-radius` | `--radius` | 12px |
-| `bg-(--switch-thumb)` | `--switch-thumb`, `--switch-thumb-on` | white | follows the track |
+| Utility | Token | Value |
+| --- | --- | --- |
+| `rounded-control` | `--control-radius` | 8px |
+| `rounded-control-inset` | `--control-inset-radius` | 6px |
+| `rounded-area` | `--area-radius` | 8px |
+| `rounded-surface` | `--surface-radius` | 12px |
+| `bg-(--switch-thumb)` | `--switch-thumb`, `--switch-thumb-on` | follows the track |
 
 The utilities come from `@theme inline` in `globals.css`, next to `gray-1` to `gray-12`, the status
 colours (`bg-success-surface`, `text-danger-text`, `border-info-border`) and `shadow-raised` and
@@ -344,23 +349,21 @@ badges and chips.
 ## The `ds:` variant
 
 Some differences are not a value. A radio shows a solid dot, a slider has a solid thumb, a disabled
-control dims, a page title is semibold. For those there is a variant, declared in `globals.css`:
+control dims, a dialog title is semibold. For those there is a variant, declared in `globals.css`:
 
 ```css
 @custom-variant ds (&:where([data-design-system], [data-design-system] *));
 ```
 
-`ds:disabled:opacity-50` applies inside the scope and nowhere else. The primary button's soft
-shadow, the outline button's white ground and hairline shadow, and the white ground of the search
-field, the select and the docs tables are `ds:` classes too. Reach for a token first, and
-for `ds:` only when the difference is structural. A `ds:` class adds nothing outside the scope, so
-it can never change a screen that has not been moved over.
+`ds:disabled:opacity-50` is one. The primary button's soft shadow, the outline button's white
+ground and hairline shadow, and the white ground of a code figure are `ds:` classes too. Every
+page carries the attribute, so a `ds:` class always applies.
 
 ## The catalog
 
 The routes are `APP_PATHS.DESIGN_SYSTEM` (the overview) and `APP_PATHS.DESIGN_SYSTEM_PAGE` (one
-page per group of components). None is prerendered or indexed, all are exempt from the assistant
-suggestions and hide the assistant launcher. Their copy is typed constants and plain text, not
+page per group of components). None is prerendered or indexed.
+Their copy is typed constants and plain text, not
 message keys, because only people building the product read it. The exception is a constant of
 these files that a dashboard screen shows too, because a customer reads it there: the labels,
 limits and columns of the metrics (`design-system-metrics.tsx`), the columns of the emails table
@@ -373,7 +376,8 @@ their file (`dashboard.designSystemMetrics.eventList.delivered.label`), since 20
   group in the sidebar, its title, description and icon, and its blocks. Each block is loaded on
   its own, so a page that fails does not take the others down.
 - `packages/app/components/design-system/pages/<page-id>/` holds the blocks of a page. A block is
-  a component that returns `DesignSystemExample` cards.
+  a component that returns `DesignSystemExample` cards. The folder's name must be the page id,
+  because the generator files the components a card draws under the name of its folder.
 - A card names what it shows: `<DesignSystemExample title="Slider" uses={['slider']}>`. `uses` is
   the file under `packages/ui/components`, without the extension. The card prints each name with a
   button that copies its import line (`import { Slider } from '@repo/ui/components/slider'`), which
@@ -389,8 +393,9 @@ To add a component to the catalog: draw it in a card on the page it belongs to, 
 `uses`, and run the generator. To add a page: add its id to `DESIGN_SYSTEM_PAGE_IDS`, an entry to
 the registry and a folder with its block.
 
-The catalog sets the icon weight to regular through `IconContext`, where the rest of the app uses
-duotone, and gives charts a blue accent through `ChartAccentContext`.
+The catalog sets the icon weight to regular through `IconContext` (`DESIGN_SYSTEM_ICON_CONTEXT`),
+as every frame of the product does, and passes no accent to `ChartAccentContext`
+(`DESIGN_SYSTEM_CHART_ACCENT` is `null`), so a chart takes its ink from `--accent-solid`.
 
 Icons are outlines. The owner asked on 2026-12-05 for "outline icons mostly everywhere", the
 GitHub mark and the star first, so the site, the docs and the blog draw no filled icon: an icon
@@ -402,15 +407,16 @@ flow. The marks on the sign-in buttons are the providers' own, as he asked the s
 
 ## Charts
 
-The base app draws its charts on a small pixelated canvas with a dither pattern. The system draws
-them plain: smooth lines with a soft fill, solid columns and solid ranked bars. It is the same
-chart kit (`packages/ui/components/dither-kit`) with a second surface, so axes, grids, tooltips and
+Charts are drawn plain: smooth lines with a soft fill, solid columns and solid ranked bars. One
+chart kit (`packages/ui/components/dither-kit`) draws them, so axes, grids, tooltips and
 every analytics component (`StatTile`, `ActivityArea`, `Columns`, `StackedColumns`, `RankedBars`,
 `EntityStack`) are shared and no chart exists twice.
 
 - `ChartSurfaceContext` (`dither-kit/chart-surface-context.tsx`) says which surface to draw. Its
-  default is `CHART_SURFACES.DITHER`, so the old screens do not change. The catalog layout and the
-  dashboard set it to `CHART_SURFACES.PLAIN`, and a new screen does the same in its layout.
+  default is `CHART_SURFACES.DITHER`, a small pixelated canvas with a dither pattern, which the
+  Surface card of the catalog's Charts page draws beside the plain one. The site's frame, the
+  dashboard, the admin and the catalog set it to `CHART_SURFACES.PLAIN`, and a new screen does the
+  same in its layout.
 - `PlainCanvas` (`dither-kit/plain-canvas.tsx`) is the plain surface: an SVG that reads the same
   scales and bands as the canvas. `AreaChart` and `BarChart` choose between the two.
 - A series may carry its own colour (`StackSeries.color`), which the metrics screen uses to give
@@ -429,14 +435,14 @@ every analytics component (`StatTile`, `ActivityArea`, `Columns`, `StackedColumn
 ## The shell
 
 The frame of a signed-in page is a set of components in `packages/ui/components/shell`, and the
-catalog itself is built on them. Since 2026-12-05 it carries three things of the public site,
+catalog itself is built on them. Since 2026-12-05 it carries two things of the public site,
 which the owner asked for so that the dashboard reads as the same product ("the same theme ...
 as homepage, put somewhere a little of decoration"): the names of the sidebar's groups are
-stamps, a band of grey pixels sits at the foot of the sidebar, as in the docs, and every table's
-head is a row of stamps on the dot ground. It still shows no tone: all of it is grey.
+stamps, and a band of grey pixels sits at the foot of the sidebar, as in the docs. It still
+shows no tone: all of it is grey.
 
 - `AppShell` lays out a sidebar beside a column, holds whether the sidebar is collapsed, and turns
-  the sidebar into a sheet on a phone. It shares no state with the sidebar of the old screens.
+  the sidebar into a sheet on a phone.
   With `framed`, the sidebar and the page sit in one rounded frame with a little room around it,
   on a slightly different ground (`--shell-outer`), always, and not only while a panel is open.
   A phone keeps the edge to edge layout. The `panel` opens beside that frame, on the right, 400px
@@ -519,8 +525,9 @@ head is a row of stamps on the dot ground. It still shows no tone: all of it is 
   while the pointer is on it, and a screen reader hears it with the item. Every item of a shell
   menu has an icon: `ShellMenuAction` requires one. An item takes `external` to open in a new
   tab and `mark` for a small mark beside its label. The status page is the address
-  in `VITE_PUBLIC_STATUS_URL` (`statusPageHref` in `lib/site-urls.ts`), and the product's own
-  `/status` page while that is empty. The footer of the site links to the same place.
+  in `VITE_PUBLIC_STATUS_URL` (`statusPageHref` in `lib/site-urls.ts`), and `PRODUCT_STATUS_URL`
+  (`status.` on the product's domain) while that is empty. The footer of the site links to the
+  same place, and the site's `/status` redirects to `PRODUCT_STATUS_URL`.
 - `PlanUsage` is the card at the foot of the sidebar: the plan and its limits as meters. With
   `href` the whole card is one link (the plan's name is the link, stretched over the card), so
   there is no "Manage" beside it. The foot of the sidebar has no line above it: the list above
@@ -589,12 +596,13 @@ head is a row of stamps on the dot ground. It still shows no tone: all of it is 
 - A switch that goes to another page is `SegmentedLinks`, which is the same pill made of links:
   the views of an API method in the docs (REST, SDK, MCP tool) are one, with `COMPACT` because it
   sits in a row after the words "View as". On the public site the big version of that is
-  `FigureLinks`, the hairline cells of `FigureTabs` made of links: the changelog's Platform, SDK
-  and CLI.
+  `FigureLinks`, the hairline cells of `FigureTabs` made of links: the changelog's tracks
+  (`SITE_CHANGELOG_TRACK_ORDER`).
 - `ApiReference` is a language switcher over `ApiSections`, which prints one block of code per
   action with its endpoint and a copy button. The homepage and the catalog show it with every
   form. The dashboard builds its docs panel on both (`DashboardApi`): four tabs, Guide, API, SDKs
-  and MCP, and under SDKs a second row with one tab per built language, Node.js and the CLI.
+  and MCP, and under SDKs a second row with one tab each for Node.js, Python, Ruby, Go, PHP and
+  the CLI (`DASHBOARD_API_SDKS`).
   Every tab starts with the title and the lede of its page under `/docs` and one link, "Open in
   the docs", which opens that page in a new tab. Guide lists the sections of the page's topic as
   links to them (`DASHBOARD_API_GUIDES`), and a screen with no topic has no Guide tab and starts
@@ -609,10 +617,10 @@ head is a row of stamps on the dot ground. It still shows no tone: all of it is 
 - `AskPanel` is what the dashboard puts in the panel. Its header holds a new chat, earlier chats
   (`history`, `onHistory`) and close. The panel is always on the right: there is no docking. Under the thread are numbered
   example prompts (the keys 1 to 9 pick one while the prompt is empty), and the prompt can carry
-  the page as context (`context`, a chip that toggles) and files (`onAttach`, `attachments`). No
-  screen offers files yet, because the assistant cannot read one: `DashboardAsk` passes
-  `onAttach` only with `attachable`, which is off by default, so the dashboard, the docs scenes
-  and the catalog draw no attach button (`docs/dashboard.md`, Ask anything). The
+  the page as context (`context`, a chip that toggles) and files (`onAttach`, `attachments`).
+  `DashboardAsk` passes `onAttach` only with `attachable`, which is off by default, and the
+  dashboard, the docs scene of the assistant and the catalog's example set it (`docs/dashboard.md`,
+  Ask anything). The
   screen owns the conversation and passes `messages` in, each with any content, so the panel works
   with whatever assistant sits behind it. `AskActionCard` is the content an assistant answers with
   when it wants to change something: what will happen, the details, and a button to confirm. The
@@ -649,8 +657,9 @@ Everything works without a pointer, and a page says which keys it has.
   through `aria-pressed`, because the tooltip overwrites the `data-state` the toggle would use.
 - `CommandMenu` (`mod+k`) is one surface: a prompt, sections of commands, each with its keys, and
   a row of hints. The dashboard builds its sections in `lib/design-system-commands.ts`: the action
-  of this page, every page (with its go-to keys), what can be created, the settings, the theme
-  and help. A command with an `href` navigates, one with `onSelect` runs.
+  of this page, every page (with its go-to keys), what can be created, the settings, the theme,
+  the preferences (the profile, animations and keystrokes) and help. A command with an `href`
+  navigates, one with `onSelect` runs.
 - `useKeySequence` (`hooks/use-key-sequence.ts`) binds a lead key and what follows it. The
   dashboard uses it for G then a letter (`DASHBOARD_GO_KEYS`).
 - `ShortcutList` draws the keys of a product in sections. The dashboard opens it with `?`.
@@ -801,7 +810,8 @@ does it, and it is CSS.
   (`REVEAL_MARGIN`), so a jump to the end of a page or a fast scroll leaves nothing hidden above
   the reader. There is one shared `IntersectionObserver` for each margin (`lib/reveal.ts`).
 - The props: `from` (`up`, `down`, `left`, `right`, or `still` for a fade), `delay`,
-  `distance`, `duration`, `index` with `stagger`, and `as` for the tag.
+  `distance`, `duration`, `index` with `stagger`, `as` for the tag, `amount` (the share that must
+  show, any pixel by default), `margin`, `once` and `enabled`.
 - A group moves in turn. `data-cascade` on a `Reveal` plays its children one after another,
   60ms apart (`--cascade-step`), up to the tenth. `data-cascade="deep"` moves the grandchildren
   instead, which is what a hairline grid needs (`bg-border grid gap-px` with filled cells): the
@@ -813,9 +823,8 @@ does it, and it is CSS.
   the side of a `SiteBand`, the plate of a `SiteFigure`, the rows of `FaqList`, the closing
   band, the rows of the blog and the sections of a post and of a legal page each have their
   own. The not-found, error and offline pages are built from the same blocks.
-- The hero. A `PixelField` with `alive` fills in over 1.6 seconds the first time it is seen,
-  its densest squares first, then twinkles, and a slanted wave of brighter squares crosses it
-  every 5.6 seconds (`PIXEL_INTRO_*` and `PIXEL_WAVE_*` in `constants/pixel.ts`). It draws only
+- The hero. Its `PixelField` fills in the first time it is seen, its densest squares first,
+  then twinkles, and a slanted wave crosses it on the times of every pattern (above). It draws only
   while it is on screen. The console rises in, each of its views swaps with a short entrance
   and its rows cascade, the open tab of `FigureTabs` draws a bar that fills until the next view
   (`turn`, `data-turn`), and the two stickers drop in and then float (`data-float`). The
@@ -857,7 +866,8 @@ a blank page with its feature's tone, and the owner sent that back the same day,
 the empty states should be bg gray when the icon shows". A page with nothing in it yet passes its
 feature's `icon`, as `<EmptySlot icon={Globe} ...>`. A table does the same through
 `empty={{ icon, title, description }}`, and `dashboardEmpty` builds that for every list from
-`DASHBOARD_BLANKS`.
+`DASHBOARD_BLANKS`. `tone` only colours the icon, and picks one when none is passed: grey for
+`empty` and `search`, amber for `denied`, red for `error`.
 
 Everything that can be empty says so with `EmptySlot`, and never with a line of grey text. That
 holds for a whole page and for the smallest area alike, and `size` fits the block to the place:
@@ -885,9 +895,9 @@ Every list page has the same anatomy:
 
 1. A title and a description of seven words at most, and under them, when the page has views,
    its underlined `PageTabs` (`ShellPage tabs`), never a switch in the header.
-2. One key action, a small `ActionButton` on N, whose label comes from
-   `constants/dashboard-actions.ts`. It opens a create dialog. Buttons in a page
-   header are the small size, and there is no export button.
+2. One key action, a small `ActionButton` on N (`DashboardKeyAction`), whose label comes from
+   `constants/dashboard-actions.ts`. It opens a create dialog. Buttons in a page header are the
+   small size. Export is an item of the header's More menu (`DashboardExportMenu`), never a button.
 3. A toolbar that is always there, also when the list is empty: a search (`/` focuses it), then
    the filters. The search sits at
    the start of the row and everything else at its end. The row is `SHELL_TOOLBAR_CLASS`
@@ -897,7 +907,7 @@ Every list page has the same anatomy:
 4. A `DataTable`. A list is drawn as a list: no page shows its items as a grid of cards, and none
    has a switch between the two. The owner removed the grid of Templates on 2026-12-06 ("we
    have only list items ... everywhere"). A picker of designs, such as the starter gallery, is
-   not a list and keeps its cards.
+   not a list and keeps its cards. `DashboardPager` sits under the table of a list that pages.
 5. Two empty states: the one with the feature's icon and the action when nothing exists yet, a
    shorter one when the search or a filter matches nothing (`dashboardEmpty` picks between
    them). Both have a grey tile.
@@ -910,8 +920,8 @@ API refuses, so the person can fix the value and press Enter again.
 
 "New template" and "New broadcast" open a gallery in place of that dialog
 (`dashboard/dashboard-starter-gallery.tsx`, with its state in
-`hooks/use-dashboard-starter-gallery.ts`). It is one dialog, 60rem wide and as tall as the window
-allows: a name field, a search, the categories as a filter select, and under them the cards,
+`hooks/use-dashboard-starter-gallery.ts`). It is one dialog, 60rem wide and at most 48rem
+tall: a name field, a search, the categories as a filter select, and under them the cards,
 which are the only part that scrolls. A screen that needs more than a name gives it `fields`, rows
 of the create dialog drawn beside the name (`DashboardCreateFieldRow`) and handed back in the
 choice: New broadcast gives the audience, and Create waits for a required one.
@@ -937,9 +947,8 @@ choice: New broadcast gives the audience, and Create waits for a required one.
   after another, so the API compiles one starter for a request and never a batch. What arrived is
   kept for the session.
 - **Picking.** Picking a starter puts its name in the name field unless one was typed, and shows
-  the style select in the action band, with a line about each style: choosing one draws the
-  picked card again in that style. A search or a category that hides the picked card goes back
-  to the first blank card.
+  its looks in the foot (The looks, above). A search or a category that hides the picked card
+  goes back to the first blank card.
 - **Keys.** The cards are a listbox and one stop for the Tab key. The arrows, Home and End move
   the pick and bring it into view, and Enter creates. Enter or the down arrow in the search goes
   to the cards, to the first match. The band shows the arrow keys (`KeyHints`, a row of key caps
@@ -947,9 +956,11 @@ choice: New broadcast gives the audience, and Create waits for a required one.
 - **Empty.** A search with no match and a list that did not load each have their `EmptySlot`,
   and the two blank cards stay above both. A card whose preview did not load says so in its well.
 
-The other screens: one email and one domain as pages, and three studios (`Studio`, above): one
-automation, drawn as a flow that can be edited, one template and one broadcast that is still a
-draft. Opening or creating one of those goes into its studio, and the way back leads to its list.
+The other screens: one email, one received email, one log, one domain and one audience as pages,
+and three studios (`Studio`, above): one automation, drawn as a flow that can be edited, one
+template and one broadcast that is still a draft. Opening or creating one of those goes into its
+studio, and the way back leads to its list. Received and Suppressed open from the kind filter of
+Emails, Events is a tab of Automations, and Contacts, Topics and Properties are tabs of Audiences.
 Then metrics (a domain filter, an event filter and the shared time filter, with every figure, line and
 table following them), with a second view under `PageTabs`, Platform statistics (`?tab=statistics`:
 what the sending platform measured, as tiles, one chart and three `RankedBars`, with a sender, a
@@ -967,18 +978,20 @@ out), and a bar under the frame with "Ask anything" (which opens the ask panel, 
 The API reference is generated, not written by hand. The panel asks the API for its own list of
 methods (`methods.list`), `constants/dashboard-api.ts` says which namespaces belong to which page,
 `lib/dashboard-api.ts` turns a method into an action (the route, the call and its sample values)
-and `lib/design-system-api.ts` prints each one in the ten forms. A method added to the API shows
+and `lib/design-system-api.ts` prints each one for agents, the command line, cURL and Node.js.
+The Python, Ruby, Go and PHP tabs show the example the docs print for that method
+(`dashboardApiExamples` in `lib/dashboard-api-docs.ts`). A method added to the API shows
 up in the panel with no change here. The SDKs and MCP tabs list only the methods that surface
-has (no SDK call for the six only a signed-in person may call, no command or tool for a method
+has (no SDK call for a method only a signed-in person may call, no command or tool for a method
 that is not a tool), and the MCP snippet is the `name` and `arguments` of a `tools/call`. The
 Agents and cURL forms are real: they name the MCP endpoint and the API address of the running
 app. The package, the class, the command and the environment variables of the other forms come
-from one constant, `DESIGN_SYSTEM_API_SLUG`: the SDK is on npm as `@open-send/sdk` and the
-command line as `@open-send/cli`. The catalog keeps one written sample (`DESIGN_SYSTEM_API_RESOURCES`)
+from `PRODUCT_CONFIG` (`apps/api/src/constants/product-config.ts`), which the
+`DESIGN_SYSTEM_API_*` constants read: the SDK is on npm as `@open-send/sdk` and the command line
+as `@open-send/cli`. The catalog keeps one written sample (`DESIGN_SYSTEM_API_RESOURCES`)
 so the reference component can be shown without an API.
 
-New screens are added as new routes built on the shell. The old screens and their sidebar are left
-as they are until each is replaced.
+New screens are added as new routes built on the shell.
 
 ## The email editor
 
@@ -1247,7 +1260,7 @@ A person and a workspace each have a picture, and one pair of components sets bo
 
 ## Words on a page
 
-Two limits, counted in words, hold on every screen of the new look:
+Two limits, counted in words, hold on every screen:
 
 - The description under a page title is seven words at most. "Every message this workspace has
   sent." A page always has one, an empty page included.
@@ -1288,12 +1301,12 @@ thing from somewhere else. They take the edge of a tag and a sticker instead:
   its edge is the edge of the tag beside it. The hero's prompt card is blue for that reason. The
   header is in no section, so its menus are neutral.
 - The dashboard does not use it. Its menus, selects and popovers stay soft.
-- Two more things take the edge since 2026-12-05. A `TooltipContent` with
+- Three more things take the edge. A `TooltipContent` with
   `variant={TOOLTIP_LOOKS.EDGE}` is a small card with no arrow, for a state worth a sentence:
   the footer's status opens one. A `DropdownMenuContent` with `EDGE_MENU_CLASS`, and
   `EDGE_MENU_ITEM_CLASS` on its items, is a menu of square rows divided by hairlines: the menu
   behind Copy page in the docs is one. Give either a `data-tone`, since both are drawn outside
-  the page's own tone. Since 2026-12-06 `FilterSelect` takes `edge` for the same look, with its
+  the page's own tone. `FilterSelect` takes `edge` for the same look, with its
   heading as a stamp (`MenuSectionHeading edge`, `MENU_SECTION_TONES.STAMP`): the changelog's
   area filter is one. The dashboard's filters keep the soft menu.
 
@@ -1307,18 +1320,20 @@ text colour. The mark is the blue tone (`fill-tone` under `data-tone="blue"`), s
 blue as every blue thing on the site and the lighter one in the dark theme. `mono` draws the
 mark in the text colour too, for a mark inside a filled tile or a logo set in muted text. The
 tab icon is the mark in `PRODUCT_MARK_COLOR`, since a tab icon cannot read the page's tokens.
+After a change to the paths, `bun run brand:assets` in `apps/web` draws the tab and app icons and
+`brand/logo.png` and `brand/logo-dark.png` into `apps/web/public`, and the dashboard's build
+copies them (`packages/app/scripts/shared-public.ts`). `.github/logo.svg`, the mark the README
+shows, is written by no script and follows `PRODUCT_MARK_PATH` by hand.
 The dashboard's sidebar, the site's header and footer, the docs bar, the sign-in page and the
 catalog show it (`docs/dashboard.md`, The homepage). On the site it carries a second line, "by"
 and the platform's logo. `AppLogo` draws that logo: the platform's mark in its own red and its
 name as outlines in the text colour. The outlines are one path in
 `apps/api/src/constants/app-logo.ts` (`APP_LOGO_NAME_PATH`), worked out on 2026-12-05 from the
 glyph table of the platform's own repository, which is how that repository draws its logo
-files. So the logo needs no font, and it changes only when that path is made again. A lockup with a credit to the project this one is built on
-existed and was removed on 2026-11-29, because no screen showed it.
-The old screens still draw `AppMark` and the name from `APP_CONFIG`: moving the whole product to
-the new name and mark is a change to that config and to the brand files it generates
-(`docs/naming.md`), and has not been made. When it is made, the credit needs its own entry in the
-config first, because today it reads the same name and mark the rename would replace.
+files. So the logo needs no font, and it changes only when that path is made again.
+`AppMark` and `AppLogo` only ever draw the platform: their paths are in `app-logo.ts` and their
+name in `APP_CONFIG` (`apps/api/src/constants/app-config.ts`), which holds the platform's
+identity alone. The product's name is in `PRODUCT_CONFIG` (AGENTS.md, rule 13).
 
 `ThemeSwitch` holds all three of its icons in the page and CSS shows one, by
 `data-theme-choice` on the root, which the pre-paint script sets from the stored choice. A page
@@ -1337,11 +1352,13 @@ one-colour G, and GitHub's is the one-colour mark its rules ask for. The owner a
 
 ## Switching it on
 
-One screen at a time: build the screen on `AppShell`, and call `useDesignSystemScope()` in its
-layout. Everything it renders, portals included, takes the system while it is mounted.
+Every page is in the system: the root layouts of the site, the dashboard and the admin panel put
+`data-design-system` on `<html>` from the server. A frame calls `useDesignSystemScope` only to set
+the surface, `data-surface`: `site` by default, `app` for the dashboard, the catalog and the admin.
 
-For the whole app: move the three scoped blocks of `design-system.css` onto `:root` and `.dark`,
-replace the defaults of the shape tokens with the system's values, delete the attribute and the
-hook, and strip the `ds:` prefix from every class that has one, removing the class it overrode.
+What is left is cleanup: move the `:root[data-design-system]` rules of `design-system.css` onto
+`:root` and `.dark`, replace the defaults of the shape tokens with the system's values, delete
+the attribute and the part of the hook that sets it, and strip the `ds:` prefix from every class
+that has one, removing the class it overrode.
 Call sites that hard-code a pill (`rounded-full` on a control) then need the same swap to
 `rounded-control`, which is the bulk of the work.
