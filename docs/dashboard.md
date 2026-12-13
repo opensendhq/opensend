@@ -6661,9 +6661,9 @@ difference from Resend and the key's own workspace on a server of one's own.
 `sameAs`, and a `role` line, which may be `null`. A photo is a square JPEG at
 `apps/web/public/blog/authors/<id>.jpg` with its metadata removed. The one author is the
 owner, under his first name and with no role line: on 2026-12-05 he asked for "Benjamin" in
-place of a line that named the team, with his own links. The two links are the ones his other
-product's blog publishes for him (LinkedIn and his site). To add an author: the id in
-`BlogAuthorIds` and `BLOG_AUTHOR_IDS`, the entry, the messages and the photo.
+place of a line that named the team, with his own links. There are four: his site, LinkedIn,
+X and GitHub. To add an author: the id in `BlogAuthorIds` and `BLOG_AUTHOR_IDS`, the entry, the
+messages and the photo.
 
 **What search and link previews read**, all built in `lib/blog-meta.ts` and all in the HTML
 the build writes, with no script run: the title and the description, a canonical address,
@@ -6676,13 +6676,13 @@ and citations, and a `BreadcrumbList`. The index carries a `Blog` and the author
 is `SITE_URL` (`packages/ui/constants/urls.ts`): `APP_URL` at build time, and empty when that
 is unknown, in which case those tags are left out and nothing is guessed.
 
-The homepage, the site pages and the docs carry a smaller set since 2026-12-05, the day the
-domain was final and a look at the built pages showed that only the blog named its own
-address. `withShareMeta` (`lib/site-meta.ts`) takes the tags a page already has and adds the
-canonical address, `og:url`, the title and the description for a link preview, a large Twitter
-card and one share image. `homepageSiteMeta`, `docsMeta` and the homepage's route call it. The
-image of all those pages is the cover of the post that says what the product is
-(`BLOG_SLUGS.WHAT_IT_IS`), so it is redrawn with the covers and no second picture is kept.
+Since 2026-12-05, the day the domain was final and a look at the built pages showed that only
+the blog named its own address, the homepage, the site pages, the docs and the templates get
+their tags from `withShareMeta` (`lib/site-meta.ts`): it takes the tags a page already has and
+adds the set described in Pages made at build time, What a crawler reads in the head.
+`homepageSiteMeta`, `docsMeta`, `homepageMeta` and `lib/templates-meta.ts` call it. Each page's
+image is its share card (A picture for every page, below), or the cover of `BLOG_SLUGS.WHAT_IT_IS`
+when not even the homepage has one.
 Without `SITE_URL` it adds nothing. A public page that gets a meta function of its own goes
 through it too.
 
@@ -6710,7 +6710,7 @@ have a system for", as his other site has.
   motion and the light theme, and writes two files for each post: `public/blog/covers/<slug>.png`
   at 1200 by 630, which link previews and the JSON-LD name, and `public/blog/covers/2x/<slug>.png`
   at twice that. It removes the file of a post that is gone. It needs the site running: it reads
-  `DASHBOARD_PORT` from `scripts/ports.sh`, or takes `--origin=<address>`. Chrome is found at
+  `SITE_PORT` from `scripts/ports.sh`, or takes `--origin=<address>`. Chrome is found at
   the usual places (`SYSTEM_PATHS`) or at `CHROME_PATH`. The browser is driven by
   `lib/headless-browser.ts`, which nothing in the web app imports.
 - The pages show the files, never the live component: `BlogCover` is an `<img>` with both
@@ -6723,23 +6723,24 @@ is missing. The covers are about 40 KB each, and 90 KB at twice the size.
 
 **The check.** `packages/app/scripts/prerender-paths.ts` reads every post before it writes
 anything and stops on: a slug that is not kebab-case, taken or reserved, a date that is not a
-day, `updated` before `published`, an author that does not exist, an empty summary, an em dash,
-a `<tag>` in the text that is not one of the post's links, a link that is neither a page of the
-site nor `https`, and a cover (either size) or a photo that is not in `public`.
+day, `updated` before `published`, an author that does not exist, an empty `tldr`, an em dash,
+a `<tag>` in the text that is not one of the post's links, a docs link (`DOCS_LINKS`), `<b>` or
+`<c>`, a link or a source that is neither a page of the site nor `https`, and a cover (either
+size) or a photo that is not in `public`.
 
 ## The changelog
 
-Since 2026-12-06 (the owner: "a changelog page for the platform, then tabs ... for the CLI and
-the SDK as versions, we show the version number for them") the changelog has three tracks, each a
-page of its own: the platform by day at `/changelog`, and the SDK and the CLI by version at
-`/changelog/sdk` and `/changelog/cli`. One route serves all three (`APP_PATHS.CHANGELOG_TRACK`,
-`/changelog/:track?`), so a switch between tracks keeps the page mounted: the line under the tab
-slides, the hero's words fade in place and the scroll stays. Two route ids would remount the whole
-frame. The two track pages are `SITE_CHANGELOG_TRACK_LINKS` (`constants/site-changelog-sets.ts`),
-which `homepageSitePage` finds after the menus and returns with the Docs menu and the Changelog
-link as their parent, so the header marks Docs and the breadcrumb reads Docs, Changelog, SDK
-changelog. Their share cards are appended at the end of `shareCards`, so no other card changes
-tone.
+The owner asked on 2026-12-06 for "a changelog page for the platform, then tabs ... for the CLI and
+the SDK as versions, we show the version number for them". The changelog has seven tracks
+(`SITE_CHANGELOG_TRACK_ORDER`): the platform by day at `/changelog`, and by version the SDK, Python,
+Ruby, Go, PHP and the CLI at `/changelog/sdk`, `/changelog/python`, `/changelog/ruby`,
+`/changelog/go`, `/changelog/php` and `/changelog/cli`. One route serves them all
+(`APP_PATHS.CHANGELOG_TRACK`), so a switch between tracks keeps the page mounted: the line under the
+tab slides, the hero's words fade in place and the scroll stays. Two route ids would remount the
+whole frame. The six version pages are `SITE_CHANGELOG_TRACK_LINKS`
+(`constants/site-changelog-sets.ts`), which `homepageSitePage` finds after the menus and returns
+with the Docs menu and the Changelog link as their parent, so the header marks Docs and the
+breadcrumb reads Docs, Changelog, SDK changelog.
 
 Since 2026-12-12 there is a fourth track, the Python SDK by version at `/changelog/python`
 (`-python.ts`), between the SDK and the CLI. Its chip and its sentences say PyPI where the others
@@ -6757,51 +6758,58 @@ cards come after every other one and no other card changed its tone.
 picture can be drawn: a path in it gets no card and shows the changelog's.
 
 **A release is typed data.** Each track's releases are a list in a file of its own, newest
-first: `constants/site-changelog-platform.ts`, `-sdk.ts` and `-cli.ts`. A release has a `date`
-(YYYY-MM-DD), for the SDK and the CLI a `version` and, once that version is on npm, a `published`
-day, a `title`, an optional `summary` and its `changes`. A change has a `kind` (`breaking`,
+first: `constants/site-changelog-platform.ts`, `-sdk.ts`, `-python.ts`, `-ruby.ts`, `-go.ts`,
+`-php.ts` and `-cli.ts`. A release has a `date` (YYYY-MM-DD), on every track but the platform a
+`version` and, once that version is published, a `published` day, a `title`, an optional
+`summary` and its `changes`. A change has a `kind` (`breaking`,
 `new`, `improved` or `fixed`, drawn in that order), an `area` (required on the platform, where it
 feeds the area filter), a `lead`, a `line` and, when it changed a page, `to`. The link's label is
 that page's own title (`siteChangelogMoreOf`) unless `more` names one. The copy is message keys
 under `site.changelog.releases` and `site.changelog.notes`, a number in it is read from the
 constant that holds it, and a line may hold `code` in backticks. A platform day lists at most
-eight changes, so each is worth reading. Say what a person can now do, and say plainly what is not
-published yet.
+eight changes, so each is worth reading. The day 2026-12-12 lists 12, and the check does not
+enforce the cap. Say what a person can now do, and say plainly what is not published yet.
 
-**Versions come from the code.** The SDK's and the CLI's version are `DOCS_INDEX.sdk.version` and
-`DOCS_INDEX.cli.version`, which `bun run docs:reference` writes from `OPENSEND_VERSION` and
-`CLI_VERSION`, so nothing on the page types a version. While the newest release has no
-`published` day, every place says Not on npm yet beside Latest, the release reads Built {date}
-with a link to the docs' Get it section, and no npm command is shown. Setting `published` turns
-the chip into On npm and the date into Published {date}, and the newest version's link to the
+**Versions come from the code.** The versions are `DOCS_INDEX.sdk.version`, `DOCS_INDEX.cli.version`
+and `DOCS_INDEX.languages.<language>.version`, which `bun run docs:reference` writes from
+`OPENSEND_VERSION`, `CLI_VERSION`, `SDK_PYTHON_VERSION`, `SDK_RUBY_VERSION`, `SDK_GO_VERSION` and
+`SDK_PHP_VERSION`, so nothing on the page types a version. While the newest release has no
+`published` day, every place says Not on npm yet, or the words of the track's registry (Not on PyPI
+yet, Not published yet for Go), beside Latest, the release reads Built {date} with a link to the
+docs' Get it section, and no install command is shown. Setting `published` turns the chip into On
+npm (On PyPI, On RubyGems, Published, On Packagist) and the date into Published {date}, and the
+newest version's link to the
 Get it section then reads How to install it. The CLI's npm name is already in `cliFacts`.
 
 **The check.** `prerender-paths.ts` runs `siteChangelogProblems()` before it writes anything and
-stops the build on: a track with no release, two releases with one anchor, a newest SDK or CLI
-release that is not the version in the code, a date or a `published` that is not a day, a version
-on a platform day or none on an SDK or CLI release, a list that is not newest first, versions that
-do not climb, a release with no title or no change, a platform change with no area, an em dash,
-and a link that is neither a page of the site nor `https`, or that has no title to show. So a bump
-of `OPENSEND_VERSION` or `CLI_VERSION` without its entry cannot ship.
+stops the build on: a track with no release, two releases with one anchor, a newest release of a
+track by version that is not the version in the code, a date or a `published` that is not a day, an
+older version with no `published` day (only the newest may wait), a `published` day before the
+release's `date`, a version on a platform day, or on another track a version that is missing or not
+written x.y.z, a list that is not newest first, versions that do not climb, a release with no title
+or no change, a platform change with no area, an em dash, and a link that is neither a page of the
+site nor `https`, or that has no title to show. So a bump of `OPENSEND_VERSION`, `CLI_VERSION` or a
+language's SDK version without its entry cannot ship.
 
-**What the build writes.** Three RSS feeds (`site-files.ts`): `/changelog/rss.xml` with every
-track, and `/changelog/sdk/rss.xml` and `/changelog/cli/rss.xml` with one each, an item per
-release that links to its anchor, each feed described with its track's npm status
-(`siteChangelogPublished`). The site route's `meta` reads `siteChangelogMeta` for the three
+**What the build writes.** Seven changelog feeds (`site-files.ts`): `/changelog/rss.xml` with
+every track, and `/changelog/<track>/rss.xml` for each of the six tracks by version, an item per
+release that links to its anchor, each track's feed described with its registry status
+(`siteChangelogPublished`). The site route's `meta` reads `siteChangelogMeta` for the seven
 pages: a longer description, `dateModified`, the feed as `<link rel="alternate">` behind
-`SITE_FEEDS`, and a `SoftwareSourceCode` node for the SDK or a `SoftwareApplication` node for the
-CLI. The sitemap gives each page its newest day as `lastmod`. The Markdown twins are written from
+`SITE_FEEDS`, and a `SoftwareSourceCode` node for each SDK, with its language and runtimes, or a
+`SoftwareApplication` node for the CLI. The sitemap gives each page its newest day as `lastmod`.
+The Markdown twins are written from
 the data (`siteChangelogMarkdown`), not from the HTML, and Copy page on the page uses the same
 function. `llms.txt` lists the combined feed under For programs.
 
-**The page.** `SiteChangelog` draws the hero with a pixel plate on every track, so the three are
-the same height: the version for the SDK and the CLI (`SiteChangelogPlate`), a column of squares
+**The page.** `SiteChangelog` draws the hero with a pixel plate on every track, so the seven are
+the same height: the version on a track by version (`SiteChangelogPlate`), a column of squares
 per day for the platform (`SiteChangelogPulse`). Under it come the track bar (`FigureLinks`, each
 cell with its newest version or day), the toolbar (the count, the platform's area filter on a
 hard-edged `FilterSelect`, and Copy page), one `SiteChangelogRelease` per release and an end row
-that links the other two tracks. A release's meta cell holds its anchor, a copy-link button,
-Latest, the npm status and Breaking when there is one. It sticks beside the body on a desktop and
-pins under the header on a phone.
+that links the other six tracks. A release's meta cell holds its anchor, a copy-link button,
+Latest, the registry status and Breaking when there is one. It sticks beside the body on a desktop
+and pins under the header on a phone.
 
 To add a release, put it at the top of its track's list with its keys in `en.json`, compile, and
 run `bun run prerender:paths` in `apps/web`, which runs the check. A new SDK or CLI version needs
@@ -6876,12 +6884,14 @@ says in its questions.
 Until 2026-12-05 the build wrote one empty HTML file, and every page was drawn by the browser.
 A crawler that runs no script, which is every link preview and most assistants, read one word.
 Now `react-router.config.ts` lists every public page in `prerender`, and the build writes each
-as HTML of its own: 596 pages, the homepage, the site pages, the docs with the whole reference,
-the blog and the templates. The homepage is 1,400 words in that file. A full build takes about twenty seconds.
+as HTML of its own: 816 pages on 2026-12-13, the homepage, the site pages, the changelog, the
+docs with the whole reference, the blog and the templates. The homepage is 1,400 words in that
+file. A full build takes about twenty seconds.
 
 - **The list** is `apps/web/prerender-routes.json`, written by
   `bun run prerender:paths` there (`packages/app/scripts/prerender-paths.ts`) from the site
-  map, the docs' navigation and the blog. `bun run routes` and both builds run it, so a new
+  map, the changelog tracks, the docs' navigation, the blog and the templates. `bun run routes`
+  and the build there run it, so a new
   page is in the list by itself, and `--check` fails while the file is stale. A public page
   that is not in the list still works and stays an empty shell for a crawler.
 - **The rule it brings.** A public page is rendered once with no browser. Nothing may read
@@ -6921,7 +6931,7 @@ the blog and the templates. The homepage is 1,400 words in that file. A full bui
   `search=yes, ai-input=yes, ai-train=yes`: the site and the docs may be indexed, quoted in an
   answer and trained on. That last word was my choice, since a model that has read the docs
   writes working code for the SDK. It is one constant, `SITE_FILES_ROBOTS_SIGNAL`. The two
-  drawing sheets (`/blog/cover-sheet`, `/share-sheet`) are closed like the dashboard. One thing
+  drawing sheets (`/blog/cover-sheet`, `/share-sheet`) are closed like the catalog. One thing
   is outside the code: Cloudflare can block AI crawlers for a whole zone in its own dashboard,
   and that setting wins over this file.
 - **What a crawler reads in the head.** `withShareMeta` (`lib/site-meta.ts`) gives every public
@@ -6980,10 +6990,12 @@ the blog and the templates. The homepage is 1,400 words in that file. A full bui
   locally. `siteHandler` in `apps/server` was not changed.
 - **A last section in `llms.txt`.** "For programs" lists the docs in one file, the OpenAPI
   document and the MCP server at the API's address (`VITE_PUBLIC_BACKEND_URL` at build time,
-  left out when it is empty), the sitemap and the blog's feed.
+  left out when it is empty), an install line for each SDK and the CLI once a release of its
+  track has a `published` day (`siteNpmRelease`), the sitemap, the blog's feed and the
+  changelog's feed.
 - **A Markdown twin for every page.** The owner asked on 2026-12-05 for every public page to
-  have a `.md`. `packages/app/scripts/site-markdown.ts` runs last in both builds and writes, for
-  each address of the list, the same page as Markdown at that address plus `.md`
+  have a `.md`. `packages/app/scripts/site-markdown.ts` runs last in the site's build and writes,
+  for each address of the list, the same page as Markdown at that address plus `.md`
   (`/pricing.md`, `/docs/sending.md`, and `/index.md` for the homepage: `markdownPathOf` in
   `lib/markdown.ts`). A docs page and a blog post are written from their typed blocks
   (`docsMarkdownAt` in `lib/docs-markdown.ts`, `blogPostMarkdown` in `lib/blog-markdown.ts`),
@@ -6996,10 +7008,9 @@ the blog and the templates. The homepage is 1,400 words in that file. A full bui
   that is why a product window on the site is a `SiteWindow`, which is `role="img"` with a
   label. It also writes `llms.txt`, an index of the twins by group with one line each, and
   `llms-full.txt`, the guides and the REST reference in one file. Measured on 2026-12-05, with
-  the ten posts and the templates: 596 twins, an index of 56 KB and a full file just under 1 MB. A portable build
-  has no HTML to convert, so it writes only the twins of the docs and the blog (468 when the
-  blog had one post) and says in one line that the other 41 pages have none. A page that was rendered and gives no Markdown fails the build. A
-  Every public page names its twin in its head (`markdownAlternate`, added by `withShareMeta`). To keep a new page's twin good:
+  the ten posts and the templates: 596 twins, an index of 56 KB and a full file just under 1 MB.
+  A page that was rendered and gives no Markdown fails the build. Every public page names its twin
+  in its head (`markdownAlternate`, added by `withShareMeta`). To keep a new page's twin good:
   put text in headings, paragraphs, lists and tables, keep an answer in the page when it is
   closed (`FaqList` does, see `docs/design-system.md`), and wrap a picture of the product in
   `SiteWindow`.
@@ -7022,14 +7033,17 @@ toward the storage figure of a plan (copies, uploads and received mail are, What
 the plan allows). For the files of received mail: the `content_id` and `content_disposition` of
 a file are known only when the HTML of its message names a file by `cid:` and the message read
 back matches its files (The platform, The files of received mail), and an image named by `cid:`
-in CSS is not shown. The scope `emails:write` for deleting received mail waits for the owner's word
-(The SDK and the CLI, Releasing). Also:
+in CSS is not shown. Also:
 SMTP on our cloud, which needs a host, a certificate and a DNS name that only the owner can set up
 (Hosting, SMTP), STARTTLS on the relay of a server of one's own, because Bun cannot turn an
 accepted socket into a TLS one, the content id of an image in a message sent over SMTP, which
-`emails.send` does not take. Other tools connect through the API and webhooks, as the guide shows
+`emails.send` does not take. The image of a server of one's own is built without the sending
+engine, so such a server sends through the platform: the site marks the engine Soon, and the
+server's settings say Coming soon (Hosting, On a server of one's own). Other tools connect
+through the API and webhooks, as the guide shows
 (The docs, Connect other tools), but there is no app of the product in the marketplaces of n8n,
-Make or Zapier, and no built-in export to a data warehouse. SDKs: Laravel, Java,
+Make or Zapier, and no built-in export to a data warehouse. A webhook delivery is not sent again
+by hand: retries are automatic, and `webhooks.test` posts a signed test event. SDKs: Laravel, Java,
 Rust and .NET are not built, since their toolchains are not on the machine this was built on and
 an SDK nobody ran is not shipped (The SDKs in other languages). The Python SDK, on PyPI since
 2026-12-13, was run on Python
@@ -7087,16 +7101,21 @@ and the first-run setup, the dashboard and its server settings worked in a brows
 2026-12-12 the script ran them all from this tree. Nobody has run it from a fresh clone.
 Since 2026-12-13 `/self-host` prints the one line that installs the image, at the owner's word,
 and the clone is on `/contribute`, whose commands end with `bun run dev:contributor`
-(`SITE_CONTRIBUTE_CLONE`). `bun run dev` is printed nowhere on the site.
+(`SITE_CONTRIBUTE_CLONE`). `bun run dev` is printed nowhere on the site. There is no one-click
+install: the self-host page says those for Hetzner, DigitalOcean and Fly.io are planned.
 
 ## Hosting
 
 The site and the API run on Cloudflare since 2026-12-06: the site on `opensend.sh`, and the API
-on `api.opensend.sh`, whose code went live at 07:51 UTC that day. On 2026-12-05 the owner decided how it will be hosted and asked for the
+on `api.opensend.sh`, whose code went live at 07:51 UTC that day. The admin panel and its API run
+on `adm.opensend.sh` and `api-adm.opensend.sh` since 2026-12-07 (`docs/admin.md`), and the app on
+`app.opensend.sh` since 2026-12-12 (Two apps). On 2026-12-05 the owner decided how it will be
+hosted and asked for the
 pieces to be built: the same pipeline as the Workers of his `website` project, with the site on
 the apex of the domain and the API on `api.`. Later that day he bought the domain,
 `opensend.sh`, and asked for it everywhere. It is `DOMAIN` in `PRODUCT_CONFIG`, from which
-`PRODUCT_SITE_URL` (`https://opensend.sh`) and `PRODUCT_API_URL` (`https://api.opensend.sh`)
+`PRODUCT_SITE_URL` (`https://opensend.sh`), `PRODUCT_API_URL` (`https://api.opensend.sh`),
+`PRODUCT_APP_URL` (`https://app.opensend.sh`) and `PRODUCT_STATUS_URL` (`https://status.opensend.sh`)
 are derived. Those name our cloud where code has to: the SDK and the CLI call that API when
 they are given no address, and the docs write it in their examples (their first page says that
 a server of one's own has its own address, and the self-hosting page says how to set it). A
@@ -7106,21 +7125,28 @@ as the Workers.
 
 ### What ships it
 
-Two Workers, each with a `deploy` script that runs only inside Workers Builds
-(`scripts/workers-ci` refuses anywhere else, because Workers Builds is what sets `WORKERS_CI`),
-so a push to `main` is the only thing that ships:
+Five Workers, all built from `opensendhq/opensend`, each with a `deploy` script that runs only
+inside Workers Builds (`scripts/workers-ci` refuses anywhere else, because Workers Builds is what
+sets `WORKERS_CI`), so a push to `main` is the only thing that ships:
 
 | Worker | What it is | Config | Deploy command of its Workers Builds project | Build secrets |
 | --- | --- | --- | --- | --- |
 | `opensend-api` | The API: REST, tRPC, MCP, sign-in and the one-minute schedule | `apps/api/wrangler.dashboard.jsonc` | `cd apps/api && bun run deploy` | `ENVLESS_TOKEN`, `ENVLESS_KEY` |
 | `opensend-web` | The site and the docs, as static files: each public page is HTML of its own, and `worker.ts` hands an address of the app to `app.` and answers every other path with the site's empty shell | `apps/web/wrangler.jsonc` | `cd apps/web && bun run deploy` | `ENVLESS_TOKEN`, `ENVLESS_KEY` |
 | `opensend-dashboard` | The dashboard alone, at the root of `app.opensend.sh` (Two apps, below) | `apps/dashboard/wrangler.jsonc` | `cd apps/dashboard && bun run deploy` | `ENVLESS_TOKEN`, `ENVLESS_KEY` |
+| `opensend-admin` | The admin panel, at `adm.opensend.sh` (`docs/admin.md`) | `apps/admin/wrangler.jsonc` | `cd apps/admin && bun run deploy` | `ENVLESS_TOKEN`, `ENVLESS_KEY` |
+| `opensend-api-admin` | The admin API, at `api-adm.opensend.sh` (`docs/admin.md`) | `apps/api/wrangler.admin.jsonc` | `cd apps/api && bun run deploy:admin` | `ENVLESS_TOKEN`, `ENVLESS_KEY` |
 
-Each project: branch `main`, root directory `/`, no build command, preview builds off, and the
-build variables `BUN_VERSION` (the `packageManager` version) and `HUSKY=0`. The envless CLI the
+Each project: branch `main`, root directory `/`, no build command, preview builds off, the API
+token named OpenSend, which has D1 edit (step 3), and the build variables `BUN_VERSION` (the
+`packageManager` version) and `HUSKY=0`. The envless CLI the
 scripts call is a pinned dev dependency (`@goenvless/cli`), so a build machine has it after
 `bun install`, and the two build secrets are what lets it read: the read-only machine key and
 the workspace key, the same pair the `website` Workers use.
+
+In Claude Code, the hook `scripts/deploy-guard.sh` and deny rules in `.claude/settings.json` also
+refuse the wrangler commands that ship code and any command that sets `WORKERS_CI` (AGENTS.md,
+Build & Deploy).
 
 What `bun run deploy` does in `apps/api`, in order, each step stopping the rest when it fails:
 
@@ -7158,8 +7184,6 @@ build. Checked on 2026-12-12 on a fresh clone with `bun install --frozen-lockfil
 alias the Worker fails to start under `wrangler dev`, with it it starts and answers 1.3.0. Bun's
 bundler drops the same initialiser, so the server of one's own bundles with the same alias since
 that day (On a server of one's own, The package), and a test in `apps/server` holds the two equal.
-The first push with the alias, `1d6c61045` at 14:26 UTC that day, deployed the API, its split
-check started every Worker inside Workers Builds, and its migration step applied 0045 to 0052.
 
 **Why the split check starts every Worker.** Nothing caught that case before Cloudflare did: the
 tests run the source on Bun, not the bundle, and by then the build had applied the migrations.
@@ -7180,22 +7204,24 @@ used: it profiles the start inside a request, drops what the runtime logs, and e
 broken bundle.
 
 In `apps/web` it is the guard, then the split check, then `bun run build` (the `prod` values, so
-`VITE_PUBLIC_BACKEND_URL` is built in), then `wrangler deploy`.
+`VITE_PUBLIC_BACKEND_URL` is built in), then `wrangler deploy`. `apps/dashboard` runs the same
+steps, and `apps/admin` runs them and then `scripts/admin-smoke` (`docs/admin.md`).
+`bun run deploy:admin` in `apps/api` is the guard, the split check, `push-secrets.ts --admin`,
+`wrangler deploy -c wrangler.admin.jsonc` and `scripts/admin-smoke`, with no migration: the API's
+build applies them.
 
 Everything of ours runs on Bun, and wrangler alone starts on Node, as in the owner's `ip2geo`
 project, whose `scripts/wrangler.ts` finds a Node for wrangler for the same reason, and in
-`website`, whose functions Worker builds on Node 22. Every wrangler step of both scripts goes
+`website`, whose functions Worker builds on Node 22. Every wrangler step of every deploy script goes
 through `scripts/on-node.sh`, which drops Bun's own `node` from the `PATH` before it runs the
 command: `bun run` puts that stand-in first, so wrangler's `#!/usr/bin/env node` would start it
-on Bun. Wrangler on Bun 1.3.14 failed three ways on 2026-12-06. The first build of
-`opensend-api` applied the migrations and sent the secrets, then `wrangler deploy` printed its
-banner and stopped before bundling, and the build reported success with no code uploaded (the
-site went through). `wrangler dev` stopped with `Unexpected server response: 101`, and
-`wrangler secret list` printed nothing. Bun 1.4.5 fixed the last two on a Mac, which is no proof
-for Linux, and the owner's projects all pin 1.3.14, so the version stayed. A build that says
-Ready while the Worker answers `1101` is the first case: check that the deploy step printed
-`Uploaded` and `Deployed`. `scripts/dev-dashboard-api.sh` and the secrets sync drop the stand-in
-the same way.
+on Bun. Wrangler on Bun 1.3.14 fails three ways, seen on 2026-12-06: `wrangler deploy` stops
+before bundling while the build reports success, `wrangler dev` stops with
+`Unexpected server response: 101`, and `wrangler secret list` prints nothing. Bun 1.4.5 fixed the
+last two on a Mac, which is no proof for Linux, and the owner's projects all pin 1.3.14, so the
+version stayed. A build that says Ready while the Worker answers `1101` is the first case: check
+that the deploy step printed `Uploaded` and `Deployed`. `scripts/dev-dashboard-api.sh` and the
+secrets sync drop the stand-in the same way.
 
 ### Two apps
 
@@ -7212,9 +7238,9 @@ component, constant and message is in `packages/app`, `packages/ui` and `package
 the route groups in `packages/app/app/route-groups.ts` decide which app serves what. Keeping the
 site in `apps/web` was my choice: the live Worker, its domain, its 13 MB of public files and its
 picture scripts stay where they are. The app's public files (icons, the manifest, the brand files
-the product's mail loads, `_headers`) are copied from `apps/web/public` by
-`packages/app/scripts/shared-public.ts` before every dev start and build, so there is one copy in
-git.
+the product's mail loads, the fonts we host for a design, `_headers`) are copied from
+`apps/web/public` by `packages/app/scripts/shared-public.ts` before every dev start and build, so
+there is one copy in git.
 
 **Each app holds its own part, and the app has no `/dashboard`.** On 2026-12-12 the owner asked
 for the app to drop the prefix ("its not needed, the app its the dashboard path itself"), for the
@@ -7232,10 +7258,11 @@ server of one's own shipped the app. An old address still lands: `APP_PATHS.DASH
 (`WEB_WORKER_DASHBOARD_PATHS` in `packages/app/constants/web-worker.ts` lists the app's):
 
 - The site's Worker answers an old dashboard address, a sign-in page (`/auth`, `/invitation`,
-  `/setup`, `/reset-password`, and the old `/sign-in`, `/login` and `/signup`) and `/authorize`
-  with a 302 to the same address on the app, without the old prefix
-  (`WEB_WORKER_HANDOVER_PATHS`), and `/status` with a 302 to the status page. The app's Worker
-  answers `/dashboard` and what is under it with a 301 to the same address without it, a path
+  `/setup`, `/reset-password`) and `/authorize` with a 302 to the same address on the app,
+  without the old prefix (`WEB_WORKER_HANDOVER_PATHS`), the old `/sign-in`, `/login` and
+  `/signup` with a 302 to `/auth` on the app (`WEB_WORKER_MOVED`), and `/status` with a 302 to
+  the status page. The app's Worker answers the old three with a 301 to its `/auth`, `/dashboard`
+  and what is under it with a 301 to the same address without it, a path
   that is not its own with a 302 to the site, and `/robots.txt` with a file that keeps every
   crawler out of the app.
 - Before the first paint, the script in the page head (`DASHBOARD_BOOT_REDIRECT`) does the same
@@ -7270,22 +7297,13 @@ the return from billing, the product's own mail) are `APP_URL` and the app's roo
 signed-in marker cookie is set on `COOKIE_DOMAIN`, so both hosts read it. A visit counts as the
 dashboard's when its page was sent from the app's own address (Visits).
 
-**Where the cut-over stands.** It is done. On 2026-12-12 the owner made the Workers Builds
-project `opensend-dashboard` (deploy command `cd apps/dashboard && bun run deploy`),
-`app.opensend.sh` was attached to it through the API, and envless got the values: `APP_URL`
-`https://app.opensend.sh` and `SITE_URL` `https://opensend.sh` in `server` `prod`, and
-`VITE_PUBLIC_APP_URL` `https://app.opensend.sh` in `web` `prod`. Until that day's push the Worker
-`opensend-api` ran the code it was given at 07:22 UTC on 2026-12-07, because every later build
-stopped at its start (What ships it), and that code trusted `APP_URL` alone: when the new value
-was sent early on 2026-12-12, the site's sign-in, contact form and status light failed for a few
-minutes, and it was set back. The push of `1d6c61045` at 14:26 UTC deployed all three Workers:
-the API at 14:27:41 (it answers 1.3.0, with both values), the app at 14:28:13 and the site at
-14:28:53. Asked of the live hosts right after: the API takes both origins, the site sends
-`/dashboard/emails?x=1` and `/auth` to the same address on the app with a 302 and `/status` to
-the status page, and the app answers `/emails` itself, sends `/dashboard/emails?x=1` to
-`/emails?x=1` with a 301 and `/pricing` to the site. An address only the app ever had, such as
-`opensend.sh/emails`, gets the site's empty shell with a 404, and its script sends a browser on to
-the app. Google and GitHub sign-in need no change: their callbacks are on the API's host.
+**Where the cut-over stands.** It is done since 2026-12-12: the Workers Builds project
+`opensend-dashboard` builds the app, `app.opensend.sh` is attached to it through the API, and
+envless holds `APP_URL` `https://app.opensend.sh` and `SITE_URL` `https://opensend.sh` in `server`
+`prod`, and `VITE_PUBLIC_APP_URL` `https://app.opensend.sh` in `web` `prod`. An address only the
+app ever had, such as `opensend.sh/emails`, gets the site's empty shell with a 404, and its script
+sends a browser on to the app. Google and GitHub sign-in need no change: their callbacks are on
+the API's host.
 
 **The app's values.** Since 2026-12-12 the app's dev server and build read the envless project
 `dashboard`, and nothing of `web` (Where the values come from). Its `prod` environment holds
@@ -7331,21 +7349,9 @@ inside the test run, after the other eighty files, Bun 1.3.14's bundler read thr
 handles that were no longer its own, took a folder for a file or one file's text for another's,
 and the test failed about three runs in four with nothing wrong in the app.
 
-**Checked, and not.** On 2026-12-10, in a headless browser, the split itself: sign-in with a
-local code, both steps of a new account, the sidebar's logo, Sign in and Get started on the site,
-the homepage with and without `?noredirect=1`, a docs link followed inside the dashboard, all of it
-signed out too, and the server of `apps/server` with the app's bundle. On 2026-12-12, after the
-move to the root: both route tables (`react-router routes`), the typechecks of the site, the app,
-the API, the admin and the server, the API's suite, whose `web-surfaces.test.ts` covers both
-hosts, a server of one's own, the old addresses and a `next` that would leave the app, and both
-production builds (the site's 791 pages with no page of the app, Sign in and the docs' links
-naming `app.`; the app in 282 files, 6.9 MB). Both Workers were asked for thirty addresses with a
-stand-in for their files, and the app ran in a headless browser against an API in memory:
-signed out to sign-in with `next`, signed in to the first screen, an old `/dashboard` address
-with its query, `next` followed and one on another host refused, the sidebar, the logo and a
-site address handed over, with no error on the page. On Cloudflare, after the push of
-2026-12-12: the addresses listed under Where the cut-over stands, asked of the live hosts, not in a
-browser.
+**Checked, and not.** The split ran in a headless browser on 2026-12-10, and on 2026-12-12, after
+the move to the root, against an API in memory. After the push of 2026-12-12 the live hosts were
+asked for the addresses they hand over, not in a browser.
 
 ### The status page
 
@@ -7447,8 +7453,9 @@ in `DashboardEnv` does not typecheck until it has one.
 - **Optional**: everything that switches a service on. Sent while it has a value, and removed
   from the Worker once it is emptied in envless, so switching a service off is emptying its
   value and running the push.
-- **Never**: `AUTH_DEV_CODES`, `DASHBOARD_DEMO` and the four names only `apps/server` sets. They
-  are for a developer's machine or a server of one's own. The `prod` environment of envless
+- **Never**: `AUTH_DEV_CODES`, `DASHBOARD_DEMO`, the four names only `apps/server` sets, and
+  `ADMIN_APP_URL`, `ADMIN_API_URL` and `ADMIN_AUTH_SECRET`. They are for a developer's machine,
+  a server of one's own or the admin API's Worker. The `prod` environment of envless
   still holds `AUTH_DEV_CODES` (`off`) from a local run on the real database that was removed on
   2026-12-06, and nothing reads it there. Local development has run on the real database again
   since 2026-12-12, with the switch forced off by the dev scripts.
@@ -7476,27 +7483,31 @@ the script drops that entry from the `PATH` it hands wrangler, as `scripts/dev-d
 does. It was checked against the live Worker on 2026-12-06: a throwaway value put under an
 empty optional name was removed, and the nine set values stayed.
 
-`test/worker-secrets.test.ts` holds the rules, the removals included.
+`test/worker-secrets.test.ts` holds the rules, the removals included. The admin API's Worker has
+a table of its own, `ADMIN_WORKER_SECRETS` in the same file, and a push of its own,
+`bun run secrets:push:admin` in `apps/api`, which its deploy runs too. That push refuses an
+`ADMIN_APP_URL` or `ADMIN_API_URL` that is not https. `test/admin-worker-secrets.test.ts` holds
+its rules.
 
 ### What the Workers record
 
-Both configs switch on the same observability, which the owner chose for `opensend-api` in the
+All five configs switch on the same observability, which the owner chose for `opensend-api` in the
 Cloudflare dashboard on 2026-12-05: a log line for every request (`invocation_logs`, kept, at a
 sampling rate of 1), traces (kept, at a rate of 1) and issue detection. A deploy sets all of it
 from the config and replaces what the dashboard holds, so a setting changed in the dashboard is
-written into `apps/api/wrangler.dashboard.jsonc` and `apps/web/wrangler.jsonc` in the same
-step, or the next push undoes it.
+written into all five configs (`wrangler.dashboard.jsonc` and `wrangler.admin.jsonc` in
+`apps/api`, `wrangler.jsonc` in `apps/web`, `apps/dashboard` and `apps/admin`) in the same step,
+or the next push undoes it.
 
 - The dashboard prints the key of issue detection as `issue_detection`. Wrangler's key is
   `observability.issues`, and it needs wrangler 4.134.0 or later (Cloudflare's page on the
-  configuration file, read that day). The apps were on 4.129.0, then pinned 4.147.0, the
-  version the owner's `ip2geo` project deploys with the same block, and pin 4.173.1 since the
-  upgrade of 2026-12-12 (Dependencies). An older wrangler warns
-  about the key and may not send it.
-- `redact_query_string` is on in both, so a log keeps no query string: an address can carry a
+  configuration file, read that day). Every app pins 4.173.1 (Dependencies). An older wrangler
+  warns about the key and may not send it.
+- `redact_query_string` is on in all five, so a log keeps no query string: an address can carry a
   code or a token, as the callback of a sign-in provider does.
-- On the site only an address that is not a file reaches `worker.ts`, so only those requests
-  are logged and traced. A page, a picture or a script is served without it.
+- On the site and the app only an address that is not a file reaches `worker.ts`, so only those
+  requests are logged and traced. A page, a picture or a script is served without it. The admin
+  panel's Worker runs before its files (`run_worker_first`), so every request to it is logged.
 
 ### Caching
 
@@ -7517,11 +7528,13 @@ everything under `/brand/` and `/fonts/` `Access-Control-Allow-Origin: *`, so th
 running in a browser may load the typefaces the product's own mail asks for (The product's own
 mail) and the fonts we host for a design (The email API, Fonts of a design). A server of one's own
 sends the same header for those two folders from `siteHandler` (`apps/server/src/lib/site.ts`). Wrangler reads the file when it uploads
-the site and does not serve it, and the file holds at most 100 rules. Workers Builds can also
-keep Bun's download cache between builds (Settings, Build, Build cache), which shortens
-`bun install`: it is switched on for each Worker in the dashboard.
+the site and does not serve it, and the file holds at most 100 rules. The app serves the same
+file, which `shared-public.ts` copies from `apps/web/public`. The admin panel has none: its Worker
+sets its headers itself (`ADMIN_WORKER_HEADERS`, and a year and `immutable` under `/assets/`).
+Workers Builds can also keep Bun's download cache between builds (Settings, Build, Build cache),
+which shortens `bun install`: it is switched on for all five Workers in the dashboard.
 
-Workers Cache, the Cache setting of a Worker, is off in both configs (`"cache": { "enabled":
+Workers Cache, the Cache setting of a Worker, is off in all five configs (`"cache": { "enabled":
 false }`), so that a deploy turns it off again if someone switches it on in the dashboard. On the
 site it would cache nothing new, since its files are cached already, and it would bill every
 request for a static file, which costs nothing today (Cloudflare's page on Workers Cache,
@@ -7542,32 +7555,26 @@ exists since then:
 | Thing | State |
 | --- | --- |
 | The repository | `opensendhq/opensend` on GitHub, public, holding the whole tree since 2026-12-12, and `origin` since 2026-12-13. Its history starts with one commit of 2026-12-05: the tree here began as a copy of another product, and none of that product's 1,135 commits went there (locally their tip keeps the tag `mailbox-history`, which is never pushed). Until 2026-12-12 the tree lived in the private `opensendhq/os`, which the owner deleted on 2026-12-13 |
-| The values | The envless product `opensend`, projects `server` and `web`, and since 2026-12-12 `dashboard` for the app, which the owner makes before the app's first build (Where the values come from) |
+| The values | The envless product `opensend` (Where the values come from): `server` for the API and the admin API, `web` for the site and the admin panel, `dashboard` for the app since 2026-12-12, and `sdk` for the npm token of a release |
 | The Cloudflare token | In envless as `CLOUDFLARE_ADMIN_TOKEN` (`server`, `prod`). It is not named `CLOUDFLARE_API_TOKEN` on purpose: the deploy script runs under the same values, and a build must keep the token Workers Builds gives it. From a machine: `scripts/envless.sh server prod sh -c 'CLOUDFLARE_API_TOKEN="$CLOUDFLARE_ADMIN_TOKEN" <the wrangler command>'` |
 | The database | D1 `opensend`, every migration applied (The real database) |
 | File storage | R2 bucket `opensend-files`, bound as `FILES` at the top level of `wrangler.dashboard.jsonc`. It needs no public access and no domain of its own: the Worker serves the copies itself under `<API_URL>/v1/files/`. Since 2026-12-11 it also holds the files of received mail, under `inbound/`, which only a signed link under `/v1/downloads/` (or `/v1/inline/` for a picture) answers |
 | `opensend-api` | Live since 2026-12-06 at 07:51 UTC: Workers Builds builds it from `main` (item 1 below), with `api.opensend.sh` attached and its secrets from the `prod` values of envless |
 | `opensend-web` | Live since 2026-12-06. The owner made it that morning by importing the repository, and its first build put the site in it. `opensend.sh` and `www.opensend.sh` are attached to it |
-| The zone | `opensend.sh` is in the same account. It holds mail records for the platform (MX, SPF, DKIM, DMARC), the records the custom domains made (`api.`, the apex and `www.`), and one redirect rule (phase `http_request_dynamic_redirect`) that sends `www.opensend.sh` to the apex with a 301, keeping the path and the query |
+| `opensend-dashboard` | Live since 2026-12-12: the app, with `app.opensend.sh` attached (Two apps) |
+| `opensend-admin`, `opensend-api-admin` | Live since 2026-12-07: the admin panel on `adm.opensend.sh` and its API on `api-adm.opensend.sh` (`docs/admin.md`) |
+| The zone | `opensend.sh` is in the same account. It holds mail records for the platform (MX, SPF, DKIM, DMARC), the records the custom domains made (`api.`, `app.`, `adm.`, `api-adm.`, the apex and `www.`), and one redirect rule (phase `http_request_dynamic_redirect`) that sends `www.opensend.sh` to the apex with a 301, keeping the path and the query |
 
-What is left, in order:
+One step was still the owner's on 2026-12-13: giving the site the watch paths that item 3 names.
+The rest is done:
 
 1. **Done on 2026-12-06: `opensend-api` is connected to the repository** (Workers and Pages,
-   the Worker, Settings, Builds): `opensendhq/os` then, `opensendhq/opensend` since 2026-12-13, branch `main`, root directory `/`, no build command, deploy
-   command `cd apps/api && bun run deploy`. Build variables `BUN_VERSION=1.3.14` (the
-   `packageManager` version) and `HUSKY=0`, build secrets `ENVLESS_TOKEN` (a read-only key from
-   the envless dashboard, which can read the product `opensend`) and `ENVLESS_KEY` (the
-   workspace key, under CI and machine access there). The build's API token needs D1 edit,
-   because the deploy script applies the migrations, and the token Workers Builds makes by
-   itself does not have it (What ships it): add **D1, Edit** to that token under My Profile,
-   API Tokens, or choose a token that has it in the build settings.
-2. **Done on 2026-12-06: `opensend-web` and its addresses.** The owner imported the
-   repository under that name, with the deploy command `cd apps/web && bun run deploy`
-   and the same variables and secrets. The web app's folder was `apps/dashboard` until later
-   that day, when the owner asked for `apps/web`, as in his other projects: the deploy command
-   in the Worker's build settings had to change with it, or the build stops at its first `cd`. `opensend.sh` and `www.opensend.sh` were then attached
-   through the Cloudflare API, as `api.` was, and the redirect rule above sends `www` to the
-   apex. A deploy leaves a custom domain the config does not list alone, which is how the
+   the Worker, Settings, Builds), with the settings of What ships it, from `opensendhq/opensend`
+   since 2026-12-13. `ENVLESS_TOKEN` is a read-only key from the envless dashboard that can read
+   the product `opensend`, and `ENVLESS_KEY` the workspace key, under CI and machine access there.
+2. **Done on 2026-12-06: `opensend-web` and its addresses.** `opensend.sh` and `www.opensend.sh`
+   are attached through the Cloudflare API, as `api.` is, and the redirect rule above sends `www`
+   to the apex. A deploy leaves a custom domain the config does not list alone, which is how the
    `website` API keeps its address.
 3. **Done on 2026-12-13: build watch paths**, on each Worker (Settings, Build, Build watch
    paths), so that a push builds only the Workers it changes. `opensend-api` and
@@ -7588,26 +7595,26 @@ What is left, in order:
    that sets these from a machine accepts only a token owned by a user: `CLOUDFLARE_ADMIN_TOKEN`
    is owned by the account, and the API answers it `Invalid token`, as Cloudflare's reference
    says it will.
-4. **Give the other services the addresses**: the callback of Google and of GitHub is under
-   `https://api.opensend.sh`, the webhook of Polar posts there, and the Turnstile widget is made
-   for `opensend.sh`.
+4. **Done: the other services have the addresses.** The callbacks of Google and GitHub are under
+   `https://api.opensend.sh`, Polar's webhook points at `https://api.opensend.sh/webhooks/polar`,
+   and the Turnstile widget is made for `opensend.sh`. Since 2026-12-13 production sends through
+   a workspace of the platform named OpenSend, whose webhook posts to
+   `https://api.opensend.sh/webhooks/nextmail`, and its test delivery succeeded.
 5. **Done on 2026-12-06: the services.** Every `prod` value of `server` is set: the platform key
    with `MAIL_FROM` (emailed sign-in codes and the product's own mail), Google and GitHub, the
    two Turnstile keys, the Polar values (Billing: Polar has not approved the account yet) and
    `OPEN_ROUTER_API_KEY`. A value changed later reaches the Worker with the next deploy or with
    `bun run secrets:push` in `apps/api`.
-6. **The public repository.** The site's GitHub links and star count read `PRODUCT_CONFIG`,
-   which names `opensendhq/opensend`. It is public since 2026-12-06 and holds the README, the MIT
-   licence and `SECURITY.md`, and no code, so the site must not promise a clone that runs until
-   the code is there (What the page promises, above). Whether and how the source goes there is
-   the owner's decision.
+6. **Done on 2026-12-12: the public repository.** The site's GitHub links and star count read
+   `PRODUCT_CONFIG`, which names `opensendhq/opensend`. It is public since 2026-12-06 and holds
+   the whole tree since 2026-12-12 (Open source).
 
-The API and the site have to share the domain for two reasons: the session cookie stays on the
-API's host, and a browser sends it only with a request from the same site, and the signed-in
-marker is set for `COOKIE_DOMAIN`, so that the site can read what the API set (Signing in, The
-home address and a signed-in visitor).
+The API, the app and the site have to share the domain for two reasons: the session cookie stays
+on the API's host, and a browser sends it only with a request from the same site, and the
+signed-in marker is set for `COOKIE_DOMAIN`, so that the site and the app can read what the API
+set (Signing in, The home address and a signed-in visitor).
 
-The Worker imports tRPC, Hono, zod, `zod-to-json-schema`, Better Auth, the infrastructure SDK
+The Worker imports tRPC, Hono, zod, Better Auth, the infrastructure SDK
 and the AI SDK (`ai`), and loads the OpenRouter provider and the Polar SDK only when they are
 used.
 
