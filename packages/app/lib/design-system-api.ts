@@ -6,6 +6,7 @@ import {
   DESIGN_SYSTEM_API_LANGUAGE_LIST,
   DESIGN_SYSTEM_API_LANGUAGES,
   DESIGN_SYSTEM_API_PLAIN_WORD,
+  DESIGN_SYSTEM_API_PRINTED_LANGUAGES,
   DESIGN_SYSTEM_API_RESOURCES,
   DESIGN_SYSTEM_API_SDK_LANGUAGES,
   DESIGN_SYSTEM_API_SETUPS,
@@ -21,6 +22,7 @@ import type {
   DesignSystemApiResource,
 } from '@/types/interfaces/design-system-api'
 import type {
+  DesignSystemApiExamples,
   DesignSystemApiLanguage,
   DesignSystemApiParams,
   DesignSystemApiValue,
@@ -62,8 +64,23 @@ const input = (operation: DesignSystemApiOperation) =>
 
 const reads = (operation: DesignSystemApiOperation) => operation.method === HTTP_METHODS.GET
 
-const offeredIn = (language: DesignSystemApiLanguage, operation: DesignSystemApiOperation) => {
+const printedOf = (
+  examples: DesignSystemApiExamples,
+  language: DesignSystemApiLanguage,
+  resource: DesignSystemApiResource,
+  operation: DesignSystemApiOperation,
+): string =>
+  examples[`${operation.namespace ?? resource.namespace}.${operation.call}`]?.[language] ?? ''
+
+const offeredIn = (
+  language: DesignSystemApiLanguage,
+  operation: DesignSystemApiOperation,
+  printed: string,
+) => {
   if (DESIGN_SYSTEM_API_TOOL_LANGUAGES.includes(language)) return operation.tool !== null
+  if (DESIGN_SYSTEM_API_PRINTED_LANGUAGES.includes(language)) {
+    return operation.sdk !== false && printed !== ''
+  }
   if (DESIGN_SYSTEM_API_SDK_LANGUAGES.includes(language)) return operation.sdk !== false
   return true
 }
@@ -120,9 +137,11 @@ const node = (resource: DesignSystemApiResource, operation: DesignSystemApiOpera
   ].join('\n')
 }
 
-const renderers: Record<
-  DesignSystemApiLanguage,
-  (resource: DesignSystemApiResource, operation: DesignSystemApiOperation) => string
+const renderers: Partial<
+  Record<
+    DesignSystemApiLanguage,
+    (resource: DesignSystemApiResource, operation: DesignSystemApiOperation) => string
+  >
 > = {
   [DESIGN_SYSTEM_API_LANGUAGES.AGENTS]: agents,
   [DESIGN_SYSTEM_API_LANGUAGES.CLI]: cli,
@@ -142,11 +161,14 @@ export const designSystemApiResource = (screen: string): DesignSystemApiResource
 export const designSystemApiSections = (
   resource: DesignSystemApiResource,
   language: DesignSystemApiLanguage,
+  examples: DesignSystemApiExamples = {},
 ): ApiReferenceSection[] => {
   const entry = DESIGN_SYSTEM_API_LANGUAGE_LIST().find((candidate) => candidate.value === language)
   const setup = DESIGN_SYSTEM_API_SETUPS()[language]
   const asked = language === DESIGN_SYSTEM_API_LANGUAGES.AGENTS
-  const offered = resource.operations.filter((operation) => offeredIn(language, operation))
+  const offered = resource.operations.filter((operation) =>
+    offeredIn(language, operation, printedOf(examples, language, resource, operation)),
+  )
 
   return [
     {
@@ -162,10 +184,11 @@ export const designSystemApiSections = (
       title: operation.title,
       note: asked ? `Ask: "${operation.ask}"` : undefined,
       caption: `${operation.method} /${operation.path}`,
-      code: renderers[language](
-        { ...resource, namespace: operation.namespace ?? resource.namespace },
-        operation,
-      ),
+      code:
+        renderers[language]?.(
+          { ...resource, namespace: operation.namespace ?? resource.namespace },
+          operation,
+        ) ?? printedOf(examples, language, resource, operation),
       language: entry?.highlight,
     })),
   ]

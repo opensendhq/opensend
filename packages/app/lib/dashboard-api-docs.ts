@@ -7,6 +7,7 @@ import { DESIGN_SYSTEM_API_LANGUAGES } from '@/constants/design-system-api'
 import { DOCS_FACES } from '@/constants/docs'
 import { docsFaceMethods, docsFaceResourcePath } from '@/constants/docs-faces'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_METHODS } from '@/constants/docs-methods.generated'
 import { docsPagePath } from '@/constants/docs-nav'
 import type {
   DashboardApiDocsContent,
@@ -14,6 +15,7 @@ import type {
   DashboardApiDocsLead,
 } from '@/types/interfaces/design-system-api'
 import type { DocsPage } from '@/types/interfaces/docs'
+import type { DesignSystemApiExamples } from '@/types/types/design-system-api'
 import type { DocsFace } from '@/types/types/docs'
 
 const leadOf = (page: DocsPage): DashboardApiDocsLead => ({
@@ -39,6 +41,24 @@ const faceLeadOf = (screen: string, face: DocsFace, page: DocsPage): DashboardAp
       }
     : leadOf(page)
 }
+
+export const dashboardApiExamples = (): DesignSystemApiExamples =>
+  Object.fromEntries(
+    Object.values(DOCS_METHODS)
+      .flat()
+      .map((method) => [
+        method.name,
+        {
+          [DESIGN_SYSTEM_API_LANGUAGES.PYTHON]: method.example.python ?? '',
+          [DESIGN_SYSTEM_API_LANGUAGES.RUBY]: method.example.ruby ?? '',
+          [DESIGN_SYSTEM_API_LANGUAGES.GO]: method.example.go ?? '',
+          [DESIGN_SYSTEM_API_LANGUAGES.PHP]: method.example.php ?? '',
+        },
+      ]),
+  )
+
+const sdkLeadOf = (screen: string): DashboardApiDocsLead =>
+  faceLeadOf(screen, DOCS_FACES.SDK, DASHBOARD_API_LANGUAGE_PAGES[DESIGN_SYSTEM_API_LANGUAGES.NODE])
 
 export const dashboardApiDocsOf = (screen: string): DashboardApiDocsContent => {
   const guide = DASHBOARD_API_GUIDES[screen]
@@ -66,11 +86,12 @@ export const dashboardApiDocsOf = (screen: string): DashboardApiDocsContent => {
         DOCS_FACES.REST,
         DASHBOARD_API_LANGUAGE_PAGES[DESIGN_SYSTEM_API_LANGUAGES.CURL],
       ),
-      [DESIGN_SYSTEM_API_LANGUAGES.NODE]: faceLeadOf(
-        screen,
-        DOCS_FACES.SDK,
-        DASHBOARD_API_LANGUAGE_PAGES[DESIGN_SYSTEM_API_LANGUAGES.NODE],
-      ),
+      [DESIGN_SYSTEM_API_LANGUAGES.NODE]: sdkLeadOf(screen),
+      [DESIGN_SYSTEM_API_LANGUAGES.PYTHON]: sdkLeadOf(screen),
+      [DESIGN_SYSTEM_API_LANGUAGES.RUBY]: sdkLeadOf(screen),
+      [DESIGN_SYSTEM_API_LANGUAGES.GO]: sdkLeadOf(screen),
+      [DESIGN_SYSTEM_API_LANGUAGES.PHP]: sdkLeadOf(screen),
     },
+    examples: dashboardApiExamples(),
   }
 }

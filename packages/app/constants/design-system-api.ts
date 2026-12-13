@@ -6,7 +6,19 @@ import type {
   DesignSystemApiSetup,
 } from '@/types/interfaces/design-system-api'
 import type { DesignSystemApiLanguage } from '@/types/types/design-system-api'
-import { BracketsCurly, FileJs, Robot, TerminalWindow } from '@phosphor-icons/react'
+import type { SiteChangelogTrack } from '@/types/types/site-changelog'
+import type { DashboardDocsLanguageFacts } from '@repo/api/types/interfaces/dashboard-docs'
+import type { Language } from '@repo/ui/types/types/docs'
+import {
+  BracketsAngle,
+  BracketsCurly,
+  Cube,
+  Diamond,
+  FileJs,
+  FilePy,
+  Robot,
+  TerminalWindow,
+} from '@phosphor-icons/react'
 import { API_PATHS } from '@repo/api/constants/api-paths'
 import {
   PRODUCT_CLASS,
@@ -59,6 +71,10 @@ export const DESIGN_SYSTEM_API_LANGUAGES: DesignSystemApiLanguages = {
   CLI: 'cli',
   CURL: 'curl',
   NODE: 'node',
+  PYTHON: 'python',
+  RUBY: 'ruby',
+  GO: 'go',
+  PHP: 'php',
 }
 
 export const DESIGN_SYSTEM_API_DEFAULT_LANGUAGE: DesignSystemApiLanguage =
@@ -69,8 +85,16 @@ export const DESIGN_SYSTEM_API_TOOL_LANGUAGES: DesignSystemApiLanguage[] = [
   DESIGN_SYSTEM_API_LANGUAGES.CLI,
 ]
 
+export const DESIGN_SYSTEM_API_PRINTED_LANGUAGES: DesignSystemApiLanguage[] = [
+  DESIGN_SYSTEM_API_LANGUAGES.PYTHON,
+  DESIGN_SYSTEM_API_LANGUAGES.RUBY,
+  DESIGN_SYSTEM_API_LANGUAGES.GO,
+  DESIGN_SYSTEM_API_LANGUAGES.PHP,
+]
+
 export const DESIGN_SYSTEM_API_SDK_LANGUAGES: DesignSystemApiLanguage[] = [
   DESIGN_SYSTEM_API_LANGUAGES.NODE,
+  ...DESIGN_SYSTEM_API_PRINTED_LANGUAGES,
 ]
 
 export const DESIGN_SYSTEM_API_LANGUAGE_LIST = (): DesignSystemApiLanguageEntry[] => [
@@ -98,7 +122,48 @@ export const DESIGN_SYSTEM_API_LANGUAGE_LIST = (): DesignSystemApiLanguageEntry[
     icon: FileJs,
     highlight: CODE_LANGUAGES.TS,
   },
+  {
+    value: DESIGN_SYSTEM_API_LANGUAGES.PYTHON,
+    label: m['dashboard.designSystemApi.languageList.python.label'](),
+    icon: FilePy,
+    highlight: CODE_LANGUAGES.PYTHON,
+  },
+  {
+    value: DESIGN_SYSTEM_API_LANGUAGES.RUBY,
+    label: m['dashboard.designSystemApi.languageList.ruby.label'](),
+    icon: Diamond,
+    highlight: CODE_LANGUAGES.RUBY,
+  },
+  {
+    value: DESIGN_SYSTEM_API_LANGUAGES.GO,
+    label: m['dashboard.designSystemApi.languageList.go.label'](),
+    icon: Cube,
+    highlight: CODE_LANGUAGES.GO,
+  },
+  {
+    value: DESIGN_SYSTEM_API_LANGUAGES.PHP,
+    label: m['dashboard.designSystemApi.languageList.php.label'](),
+    icon: BracketsAngle,
+    highlight: CODE_LANGUAGES.PHP,
+  },
 ]
+
+const printedSetup = (
+  language: string,
+  track: SiteChangelogTrack,
+  facts: DashboardDocsLanguageFacts,
+  install: string,
+  highlight: Language,
+  code: string,
+): DesignSystemApiSetup => ({
+  title: m['dashboard.designSystemApi.setups.sdk.title'](),
+  note: siteNpmRelease(track)
+    ? m['dashboard.designSystemApi.setups.sdk.note']({ install, language, floor: facts.floor })
+    : m['dashboard.designSystemApi.setups.sdk.note2']({ language, floor: facts.floor }),
+  caption: language,
+  highlight,
+  code,
+})
 
 export const DESIGN_SYSTEM_API_SETUPS = (): Record<
   DesignSystemApiLanguage,
@@ -146,6 +211,38 @@ export const DESIGN_SYSTEM_API_SETUPS = (): Record<
     highlight: CODE_LANGUAGES.BASH,
     code: `export ${DESIGN_SYSTEM_API_KEY_ENV}="${DESIGN_SYSTEM_API_KEY}"\nexport ${DESIGN_SYSTEM_API_URL_ENV}="${BACKEND_URL}"`,
   },
+  [DESIGN_SYSTEM_API_LANGUAGES.PYTHON]: printedSetup(
+    m['dashboard.designSystemApi.languageList.python.label'](),
+    SITE_CHANGELOG_TRACKS.PYTHON,
+    DOCS_INDEX.languages.python,
+    `pip install ${DOCS_INDEX.languages.python.package}`,
+    CODE_LANGUAGES.PYTHON,
+    DOCS_INDEX.snippets.pythonSetup,
+  ),
+  [DESIGN_SYSTEM_API_LANGUAGES.RUBY]: printedSetup(
+    m['dashboard.designSystemApi.languageList.ruby.label'](),
+    SITE_CHANGELOG_TRACKS.RUBY,
+    DOCS_INDEX.languages.ruby,
+    `gem install ${DOCS_INDEX.languages.ruby.package}`,
+    CODE_LANGUAGES.RUBY,
+    DOCS_INDEX.snippets.rubySetup,
+  ),
+  [DESIGN_SYSTEM_API_LANGUAGES.GO]: printedSetup(
+    m['dashboard.designSystemApi.languageList.go.label'](),
+    SITE_CHANGELOG_TRACKS.GO,
+    DOCS_INDEX.languages.go,
+    `go get ${DOCS_INDEX.languages.go.package}`,
+    CODE_LANGUAGES.GO,
+    DOCS_INDEX.snippets.goSetup,
+  ),
+  [DESIGN_SYSTEM_API_LANGUAGES.PHP]: printedSetup(
+    m['dashboard.designSystemApi.languageList.php.label'](),
+    SITE_CHANGELOG_TRACKS.PHP,
+    DOCS_INDEX.languages.php,
+    `composer require ${DOCS_INDEX.languages.php.package}`,
+    CODE_LANGUAGES.PHP,
+    DOCS_INDEX.snippets.phpSetup,
+  ),
 })
 
 export const DESIGN_SYSTEM_API_RESOURCES: DesignSystemApiResource[] = [

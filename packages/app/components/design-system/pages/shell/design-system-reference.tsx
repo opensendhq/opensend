@@ -8,6 +8,7 @@ import {
   DASHBOARD_PLAN_TITLE,
 } from '@/constants/dashboard-plan'
 import { useDesignSystemApiLanguage } from '@/hooks/use-design-system-api-language'
+import { dashboardApiExamples } from '@/lib/dashboard-api-docs'
 import { designSystemApiResource, designSystemApiSections } from '@/lib/design-system-api'
 import { ApiReference } from '@repo/ui/components/api-reference'
 import { PlanUsage } from '@repo/ui/components/plan-usage'
@@ -16,6 +17,7 @@ import { useMemo } from 'react'
 export function DesignSystemReference() {
   const designSystemApiLanguageList = useMemo(() => DESIGN_SYSTEM_API_LANGUAGE_LIST(), [])
   const planItems = useMemo(() => DASHBOARD_PLAN_ITEMS(), [])
+  const examples = useMemo(() => dashboardApiExamples(), [])
   const { language, setLanguage } = useDesignSystemApiLanguage()
   const resource = designSystemApiResource(DASHBOARD_SCREENS.TEMPLATES)
 
@@ -61,7 +63,7 @@ export function DesignSystemReference() {
             language={language}
             onLanguageChange={setLanguage}
             languageLabel="Language"
-            sections={designSystemApiSections(resource, language)}
+            sections={designSystemApiSections(resource, language, examples)}
             copyLabel="Copy"
           />
         </div>

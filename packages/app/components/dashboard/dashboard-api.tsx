@@ -85,7 +85,7 @@ export function DashboardApi({ screen, subject, onClose }: DashboardApiProps) {
         ? DESIGN_SYSTEM_API_LANGUAGES.AGENTS
         : DESIGN_SYSTEM_API_LANGUAGES.CURL
   const lead = tab === DASHBOARD_API_TABS.API ? docs.data?.api : docs.data?.languages[language]
-  const sections = designSystemApiSections(resource, language)
+  const sections = designSystemApiSections(resource, language, docs.data?.examples)
 
   useEffect(() => {
     root.current?.focus({ preventScroll: true })

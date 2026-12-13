@@ -13,4 +13,8 @@ export type DesignSystemApiValue = string | number | boolean | string[] | Design
 
 export type DesignSystemApiParams = { [name: string]: DesignSystemApiValue }
 
+export type DesignSystemApiPrinted = Partial<Record<DesignSystemApiLanguage, string>>
+
+export type DesignSystemApiExamples = Record<string, DesignSystemApiPrinted>
+
 export type DashboardApiPanel = LazyExoticComponent<ComponentType<DashboardApiProps>>

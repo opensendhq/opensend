@@ -5499,9 +5499,15 @@ release run that day had already put `@open-send/opensend` 1.0.0 on npm, and he 
 command is still `opensend`, the key of the MCP server in a client's config is still `opensend`,
 and the server package is `@open-send/server` with the command `opensend-server`. Do not confuse
 `@open-send/sdk` with `@repo/sdk`, the email infrastructure SDK in `packages/sdk`. TypeScript,
-Python, Ruby and Go have an SDK (The SDKs in other languages, below). The docs show all four on every method page,
-while the in-app reference and the catalog build their samples in the browser and offer agents,
-the command line, cURL and Node.js and nothing else.
+Python, Ruby, Go and PHP have an SDK (The SDKs in other languages, below). The docs show all five on every method page.
+The in-app reference and the catalog build their samples for agents, the command line, cURL
+and Node.js in the browser, from the method's own `sample`. Since 2026-12-13 they also have a
+Python, a Ruby, a Go and a PHP tab, which build nothing: each shows the example the docs print
+for that method (`dashboardApiExamples` in `lib/dashboard-api-docs.ts`, read from the generated
+reference, which the docs panel loads only when it opens), under the setup snippet of the SDK
+page, so what a tab shows is what the end-to-end run of that SDK ran. A method the SDKs do not
+call has no such tab entry, and a language whose package is not out says so in its setup note
+(`printedSetup` in `constants/design-system-api.ts`).
 
 One switch says whether a package is on npm: `siteNpmRelease(track)` in
 `packages/app/constants/site-changelog-npm.ts`, the newest changelog entry of the track that has
@@ -6822,21 +6828,18 @@ Make or Zapier, and no built-in export to a data warehouse. SDKs: Laravel, Java,
 Rust and .NET are not built, since their toolchains are not on the machine this was built on and
 an SDK nobody ran is not shipped (The SDKs in other languages). The Python SDK, on PyPI since
 2026-12-13, was run on Python
-3.12 only (3.11 is its floor, held by a grammar check), the in-app reference and the catalog show
-no Python tab, and its `timeout` bounds each wait on the network, as Python's `urllib` does,
+3.12 only (3.11 is its floor, held by a grammar check), and its `timeout` bounds each wait on the network, as Python's `urllib` does,
 and stops reading once it has passed, so a call that trickles in slowly can take longer than
 `timeout` in all. The Ruby SDK, on RubyGems since 2026-12-13, was run on Ruby 3.3.0 only (its
-floor), the in-app reference and the catalog show no Ruby tab, its `timeout` bounds each wait
+floor), its `timeout` bounds each wait
 the same way, through `Net::HTTP`'s own timeouts, it opens a new connection for every call, it
 has no type signatures (RBS), and its client accepts no host with letters outside ASCII, which
 Ruby's `URI` refuses. The Go SDK, tagged `v1.0.0` in its public repository since 2026-12-13,
-was run on Go 1.27.4 only (1.26 is its floor), the in-app reference and the catalog show
-no Go tab, pkg.go.dev shows its types with no descriptions, a set of values is a plain
+was run on Go 1.27.4 only (1.26 is its floor), pkg.go.dev shows its types with no descriptions, a set of values is a plain
 `string` with no named constants, a field the API adds to an answer after a version is left out
 of its struct until the next version, and it opens a new connection for every call. None of the
 three has the paging helper or the opt-in retries planned for the TypeScript one. The PHP SDK
-is not on Packagist yet, it was run on PHP 8.2.36 and 8.6.0 only (8.2 is its floor), the in-app
-reference shows no PHP tab, its answers are arrays, in which an empty JSON object and an empty
+is not on Packagist yet, it was run on PHP 8.2.36 and 8.6.0 only (8.2 is its floor), its answers are arrays, in which an empty JSON object and an empty
 list look the same, an input or an answer has no type beyond `array`, it opens a new connection
 for every call, it has no paging helper and no retries either, and no Laravel package sits on
 top of it yet (no service provider, no facade and no config file). In the assistant (Ask anything, Files): a PDF, a spreadsheet or any file that is not

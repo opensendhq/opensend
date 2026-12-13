@@ -1,5 +1,6 @@
 import type { DocsSection } from '@/types/interfaces/docs'
 import type {
+  DesignSystemApiExamples,
   DesignSystemApiLanguage,
   DesignSystemApiParams,
 } from '@/types/types/design-system-api'
@@ -14,6 +15,10 @@ export interface DesignSystemApiLanguages {
   CLI: 'cli'
   CURL: 'curl'
   NODE: 'node'
+  PYTHON: 'python'
+  RUBY: 'ruby'
+  GO: 'go'
+  PHP: 'php'
 }
 
 export interface DesignSystemApiOperation {
@@ -70,6 +75,7 @@ export interface DashboardApiDocsContent {
   guide: DashboardApiDocsGuide | null
   api: DashboardApiDocsLead
   languages: Record<DesignSystemApiLanguage, DashboardApiDocsLead>
+  examples: DesignSystemApiExamples
 }
 
 export interface DashboardApiLeadProps {
