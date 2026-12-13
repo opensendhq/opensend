@@ -7611,8 +7611,10 @@ command: `bun run` puts that stand-in first, so wrangler's `#!/usr/bin/env node`
 on Bun. Wrangler on Bun 1.3.14 fails three ways, seen on 2026-12-06: `wrangler deploy` stops
 before bundling while the build reports success, `wrangler dev` stops with
 `Unexpected server response: 101`, and `wrangler secret list` prints nothing. Bun 1.4.5 fixed the
-last two on a Mac, which is no proof for Linux, and the owner's projects all pin 1.3.14, so the
-version stayed. A build that says Ready while the Worker answers `1101` is the first case: check
+last two on a Mac, which is no proof for Linux, so wrangler keeps starting on Node. The
+repository is on Bun 1.4.5 since 2026-12-13 (`packageManager` and the server image), and a
+Workers Builds project builds with the Bun its `BUN_VERSION` names: 1.3.14 and 1.4.5 install the
+same lockfile. A build that says Ready while the Worker answers `1101` is the first case: check
 that the deploy step printed `Uploaded` and `Deployed`. `scripts/dev-dashboard-api.sh` and the
 secrets sync drop the stand-in the same way.
 
@@ -9179,6 +9181,15 @@ upgrade has to know:
     relative already.
   - `@types/node` is 24 in the apps and the internal packages, and 20 in the published SDK and
     CLI, which support Node.js from 20.3. prettier-plugin-tailwindcss is at 0.8.1.
+- Bun is at 1.4.5 since 2026-12-13, from 1.3.14: `packageManager` at the root and the two
+  stages of the server's `Dockerfile` (`oven/bun:1.4.5` and `1.4.5-slim`). It reads the same
+  `bun.lock` as 1.3.14 without a change, so a build on either version installs the same
+  packages. The vendored `packages/sdk` keeps its own `packageManager` line, as it came.
+- oxlint is at 1.97.0 since 2026-12-13, from 1.80.0, in the hooks, `bun run lint`, the
+  house-lint hook of Claude Code and every page that names the command. The `house/` plugin
+  loads in it unchanged. Its new findings were three: two `react(purity)` (the footer reads the
+  year once when its module loads, and the calendar keeps the current year in state) and one
+  `no-accumulating-spread` (`startsOf` in `pixel-glyphs.ts` pushes into its array).
 - Since React Router 7.18, `react-router typegen` loads each app's `vite.config.ts` as a
   production build does. The three configs refuse to start without their envless values, except
   for `typegen` (`typegenOnly`), which reads none of them and which the push hook runs with no
@@ -9195,7 +9206,7 @@ what it covers. A change to `bun.lock`, the root `package.json` or `tsconfig.jso
 ```bash
 cd scripts && bun git-rules/index.ts branch
 cd scripts && bun comments/index.ts --staged
-bunx oxlint@1.80.0 --deny-warnings
+bunx oxlint@1.97.0 --deny-warnings
 cd scripts && bun git-rules/index.ts commit-msg <the message file>
 cd scripts && bun git-rules/index.ts push --refs <refs> --shas <commits> --remote <remote>
 cd scripts && bun comments/index.ts --all --check

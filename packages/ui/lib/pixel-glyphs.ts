@@ -11,14 +11,14 @@ import type { PixelGlyphCell } from '#ui/types/interfaces/pixel'
 
 const widthOf = (character: string): number => PIXEL_GLYPH_WIDTHS[character] ?? PIXEL_GLYPH_COLUMNS
 
-const startsOf = (characters: string[]): number[] =>
-  characters.reduce<number[]>(
-    (starts, character, place) => [
-      ...starts,
-      place === 0 ? 0 : (starts[place - 1] ?? 0) + widthOf(characters[place - 1] ?? character) + PIXEL_GLYPH_SPACE,
-    ],
-    [],
-  )
+const startsOf = (characters: string[]): number[] => {
+  const starts: number[] = []
+  characters.forEach((character, place) => {
+    const before = characters[place - 1] ?? character
+    starts.push(place === 0 ? 0 : (starts[place - 1] ?? 0) + widthOf(before) + PIXEL_GLYPH_SPACE)
+  })
+  return starts
+}
 
 export const pixelGlyphColumns = (text: string): number => {
   const characters = Array.from(text)

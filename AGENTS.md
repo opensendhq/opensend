@@ -75,7 +75,7 @@ Every rule is spelled out in [House rules](#house-rules) below, and most are enf
 Check your own files before you finish. The same commands run in the git hooks:
 
 ```bash
-bunx oxlint@1.80.0 --deny-warnings <files>
+bunx oxlint@1.97.0 --deny-warnings <files>
 bun scripts/comments/index.ts --check <files>
 ```
 
@@ -319,7 +319,7 @@ the engine.
 
 ### Code Quality
 
-- `bunx oxlint@1.80.0 --deny-warnings <files>` - The commit gate, on your files
+- `bunx oxlint@1.97.0 --deny-warnings <files>` - The commit gate, on your files
 - `bun scripts/comments/index.ts --check <files>` - The comment check, on your files
 - `bun run typecheck` in `apps/api`, `apps/web`, `apps/dashboard`, `apps/admin`, `apps/server`,
   `packages/opensend` or `packages/cli` - Typecheck that project with TypeScript 7. `apps/api` covers its
@@ -479,7 +479,7 @@ it covers commands, environment and architecture.
 
 ## Common Workflow
 
-1. Before committing, run `bunx oxlint@1.80.0 --deny-warnings <files>` on the files you changed
+1. Before committing, run `bunx oxlint@1.97.0 --deny-warnings <files>` on the files you changed
 2. After adding or changing an API method, run `bun run sdk:methods` in `apps/api`, which rewrites
    the SDK's method, input and type tables and the generated part of the SDKs in `sdks/`, and
    `bun run docs:reference`, which rewrites the
@@ -1152,7 +1152,7 @@ one violation anywhere stops every commit, and `.husky/pre-push` lints the
 whole tree again. Check your own work before you finish:
 
 ```bash
-bunx oxlint@1.80.0 --deny-warnings <files>
+bunx oxlint@1.97.0 --deny-warnings <files>
 ```
 
 Never switch a `house/` rule off, add an `ignorePatterns` entry, or put an

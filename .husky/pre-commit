@@ -1,3 +1,3 @@
 (cd scripts && bun git-rules/index.ts branch)
 (cd scripts && bun comments/index.ts --staged)
-bunx oxlint@1.80.0 --deny-warnings
+bunx oxlint@1.97.0 --deny-warnings

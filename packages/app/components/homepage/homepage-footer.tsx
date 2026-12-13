@@ -20,6 +20,8 @@ import { m } from '@repo/messages/paraglide/messages'
 import { STRIP_LABEL_CLASS } from '@repo/ui/constants/tones'
 import { cn } from '@repo/ui/lib/utils'
 
+const footerYear = new Date().getFullYear()
+
 export function HomepageFooter() {
   return (
     <footer className={HOMEPAGE_RAILS_CLASS}>
@@ -72,7 +74,7 @@ export function HomepageFooter() {
         <HomepageSocialLinks className="max-md:order-4 max-md:ml-auto md:-mx-2" />
         <p className="text-muted-foreground text-[13px] max-md:order-5 max-md:basis-full">
           {m['homepage.footer.rights']({
-            year: new Date().getFullYear(),
+            year: footerYear,
             product: PRODUCT_NAME,
           })}
         </p>

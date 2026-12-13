@@ -764,7 +764,7 @@ The settings, for a rebuild from nothing:
 1. **Workers Builds for the admin API.** In Workers and Pages, create an application from the
    repository: `opensendhq/opensend`, branch `main`, name `opensend-api-admin`, root directory `/`, no
    build command, deploy command `cd apps/api && bun run deploy:admin`. Build variables
-   `BUN_VERSION=1.3.14` and `HUSKY=0`, build secrets `ENVLESS_TOKEN` and `ENVLESS_KEY` (the pair the
+   `BUN_VERSION=1.4.5` and `HUSKY=0`, build secrets `ENVLESS_TOKEN` and `ENVLESS_KEY` (the pair the
    other three Workers use). Its deploy runs no migration: the product API's build applies them.
 2. **Workers Builds for the panel**: the same, with the name `opensend-admin` and the deploy
    command `cd apps/admin && bun run deploy`. Its build reads only `VITE_PUBLIC_ADMIN_BACKEND_URL`

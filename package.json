@@ -6,7 +6,7 @@
     "apps/*",
     "packages/*"
   ],
-  "packageManager": "bun@1.3.14",
+  "packageManager": "bun@1.4.5",
   "scripts": {
     "prepare": "husky",
     "dev": "bunx mprocs@0.9.6",
@@ -22,7 +22,7 @@
     "release:publish": "./scripts/envless.sh sdk prod bun scripts/release/index.ts --publish",
     "separation:check": "bun scripts/worker-separation/index.ts",
     "admin:smoke": "bun scripts/admin-smoke/index.ts",
-    "lint": "bunx oxlint@1.80.0 --deny-warnings",
+    "lint": "bunx oxlint@1.97.0 --deny-warnings",
     "format": "prettier --write apps/**/*.{ts,tsx} --log-level silent",
     "check": "bun run check:format && bun run lint",
     "check:format": "prettier . --check"

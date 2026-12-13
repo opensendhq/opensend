@@ -12,15 +12,16 @@ export function useCalendarMonth({
   const [currentMonth, setCurrentMonth] = useState<Date>(
     () => month ?? defaultMonth ?? firstSelectedDate(selected) ?? new Date(),
   )
+  const [thisYear] = useState<number>(() => new Date().getFullYear())
 
   const years = useMemo(() => {
-    const anchor = new Date().getFullYear()
+    const anchor = thisYear
     const displayed = getYear(currentMonth)
     const span = new Set<number>()
     for (let year = anchor - yearRange; year <= anchor + yearRange; year++) span.add(year)
     span.add(displayed)
     return Array.from(span).sort((a, b) => a - b)
-  }, [yearRange, currentMonth])
+  }, [thisYear, yearRange, currentMonth])
 
   const handleMonthChange = useCallback(
     (monthIndex: string) => {

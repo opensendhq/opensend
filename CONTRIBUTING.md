@@ -123,7 +123,7 @@ The git hooks, which `bun install` sets up, check most of these on every commit:
 Check your files before you push:
 
 ```bash
-bunx oxlint@1.80.0 --deny-warnings <your files>
+bunx oxlint@1.97.0 --deny-warnings <your files>
 bun scripts/comments/index.ts --check <your files>
 ```
 

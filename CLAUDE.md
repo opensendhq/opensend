@@ -59,5 +59,5 @@ Code loads this file, and the import below pulls `AGENTS.md` in with it:
 - The built-in Explore and Plan subagents do not load this file or `AGENTS.md`. When you delegate
   work that will write code, copy the rules the task touches into the prompt, or use a
   general-purpose agent, which loads them.
-- Before you finish, run `bunx oxlint@1.80.0 --deny-warnings <files>` on the files you changed. The
+- Before you finish, run `bunx oxlint@1.97.0 --deny-warnings <files>` on the files you changed. The
   pre-commit hook runs the same command over the whole tree and refuses the commit on any finding.

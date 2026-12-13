@@ -1,4 +1,4 @@
-FROM --platform=$BUILDPLATFORM oven/bun:1.3.14 AS build
+FROM --platform=$BUILDPLATFORM oven/bun:1.4.5 AS build
 
 ENV HUSKY=0
 
@@ -7,7 +7,7 @@ COPY . .
 RUN bun install --frozen-lockfile
 RUN cd apps/server && bun run server:build
 
-FROM oven/bun:1.3.14-slim
+FROM oven/bun:1.4.5-slim
 
 ARG ENGINE_PACKAGE=""
 

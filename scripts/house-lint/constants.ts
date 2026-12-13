@@ -1,4 +1,4 @@
-export const OXLINT_PACKAGE: string = 'oxlint@1.80.0'
+export const OXLINT_PACKAGE: string = 'oxlint@1.97.0'
 
 export const LINTED_EXTENSION: RegExp = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/
 
