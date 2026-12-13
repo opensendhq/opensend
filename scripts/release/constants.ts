@@ -363,8 +363,9 @@ const pythonSummary = (commit: string, state: ReleaseState, files: string[]): st
         '',
         `Python SDK ${state.python.code}, ${PRODUCT_PYPI_PACKAGE} on PyPI:`,
         ...files.map((file) => `  ${file}`),
-        'This script uploads nothing to PyPI. Upload these two files from your own machine with the tool and the account you choose. Once PyPI serves the version to everyone, tag the commit, set published on its changelog entry, commit, and push main with the tag:',
+        'This script uploads nothing to PyPI. Upload these two files from your own machine with the tool and the account you choose. Once PyPI serves the version to everyone, tag the commit, set published on its changelog entry, record its files in apps/api, commit, and push main with the tag:',
         `  git tag -a python-v${state.python.code} ${commit} -m "${PRODUCT_PYPI_PACKAGE} ${state.python.code} for Python"`,
+        `  bun run sdk:published ${RELEASE_ONLY.PYTHON}`,
         `  git push ${RELEASE_REMOTE} ${RELEASE_BRANCH} python-v${state.python.code}`,
       ]
 
@@ -375,8 +376,9 @@ const rubySummary = (commit: string, state: ReleaseState, files: string[]): stri
         '',
         `Ruby SDK ${state.ruby.code}, ${PRODUCT_RUBY_GEM} on RubyGems:`,
         ...files.map((file) => `  ${file}`),
-        'This script puts nothing on RubyGems. Put this gem there from your own machine with the account you choose. Once RubyGems serves the version to everyone, tag the commit, set published on its changelog entry, commit, and push main with the tag:',
+        'This script puts nothing on RubyGems. Put this gem there from your own machine with the account you choose. Once RubyGems serves the version to everyone, tag the commit, set published on its changelog entry, record its files in apps/api, commit, and push main with the tag:',
         `  git tag -a ruby-v${state.ruby.code} ${commit} -m "${PRODUCT_RUBY_GEM} ${state.ruby.code} for Ruby"`,
+        `  bun run sdk:published ${RELEASE_ONLY.RUBY}`,
         `  git push ${RELEASE_REMOTE} ${RELEASE_BRANCH} ruby-v${state.ruby.code}`,
       ]
 
@@ -387,8 +389,9 @@ const goSummary = (commit: string, state: ReleaseState, files: string[]): string
         '',
         `Go SDK ${state.go.code}, ${PRODUCT_GO_MODULE}:`,
         ...files.map((file) => `  ${file}`),
-        `This script publishes nothing. A Go module is published by a version tag in the public repository at its module path, https://${PRODUCT_GO_MODULE}. Put the files of this folder at the root of a clone of it, in place of the ones there, commit, tag that commit v${state.go.code} and push the tag there. Once proxy.golang.org serves the version, tag this commit, set published on its changelog entry, commit, and push main with the tag:`,
+        `This script publishes nothing. A Go module is published by a version tag in the public repository at its module path, https://${PRODUCT_GO_MODULE}. Put the files of this folder at the root of a clone of it, in place of the ones there, commit, tag that commit v${state.go.code} and push the tag there. Once proxy.golang.org serves the version, tag this commit, set published on its changelog entry, record its files in apps/api, commit, and push main with the tag:`,
         `  git tag -a go-v${state.go.code} ${commit} -m "${PRODUCT_GO_MODULE} ${state.go.code} for Go"`,
+        `  bun run sdk:published ${RELEASE_ONLY.GO}`,
         `  git push ${RELEASE_REMOTE} ${RELEASE_BRANCH} go-v${state.go.code}`,
       ]
 
@@ -399,8 +402,9 @@ const phpSummary = (commit: string, state: ReleaseState, files: string[]): strin
         '',
         `PHP SDK ${state.php.code}, ${PRODUCT_PACKAGIST_PACKAGE} on Packagist:`,
         ...files.map((file) => `  ${file}`),
-        `This script publishes nothing. Packagist reads the public repository ${PRODUCT_PHP_REPOSITORY_URL}: put the files of this folder at the root of a clone of it, in place of the ones there, commit, tag that commit v${state.php.code} and push the tag there. The first time, submit the repository's address on packagist.org. Once Packagist lists the version, tag this commit, set published on its changelog entry, commit, and push main with the tag:`,
+        `This script publishes nothing. Packagist reads the public repository ${PRODUCT_PHP_REPOSITORY_URL}: put the files of this folder at the root of a clone of it, in place of the ones there, commit, tag that commit v${state.php.code} and push the tag there. The first time, submit the repository's address on packagist.org. Once Packagist lists the version, tag this commit, set published on its changelog entry, record its files in apps/api, commit, and push main with the tag:`,
         `  git tag -a php-v${state.php.code} ${commit} -m "${PRODUCT_PACKAGIST_PACKAGE} ${state.php.code} for PHP"`,
+        `  bun run sdk:published ${RELEASE_ONLY.PHP}`,
         `  git push ${RELEASE_REMOTE} ${RELEASE_BRANCH} php-v${state.php.code}`,
       ]
 

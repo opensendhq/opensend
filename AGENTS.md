@@ -471,9 +471,10 @@ it covers commands, environment and architecture.
    otherwise (`docs/dashboard.md`, Releasing). The Python, Ruby and Go SDKs are published too
    since 2026-12-13, and no registry takes a version twice: the first change to what one of them
    ships (a method `sdk:methods` writes into it, its hand-written core, its README) raises its
-   own version (`SDK_PYTHON_VERSION`, `SDK_RUBY_VERSION`, `SDK_GO_VERSION`) with a changelog
-   entry that has no `published`, and later changes edit that entry until the owner uploads it.
-   No test holds that yet, so it is on you
+   own version (`SDK_PYTHON_VERSION`, `SDK_RUBY_VERSION`, `SDK_GO_VERSION`, and
+   `SDK_PHP_VERSION` once the PHP one is out) with a changelog entry that has no `published`,
+   and later changes edit that entry until the owner uploads it. `test/sdk-published.test.ts`
+   refuses a change to their published files otherwise, the README of a package included
 3. After adding a route, run `bun run routes` in `apps/web`, which writes its route file
    and the list of public pages the build renders (`prerender-routes.json`). After adding a blog
    post or a docs page, `bun run prerender:paths` there does the second alone. A blog post needs

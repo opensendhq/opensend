@@ -1,0 +1,17 @@
+{
+  "python": {
+    "version": "1.0.0",
+    "digest": "ac6390e5a7b1862ca73c569ca3997a1ab66b7f0f8be74fea2eaaf6e0b71abee0",
+    "files": 11
+  },
+  "ruby": {
+    "version": "1.0.0",
+    "digest": "065e31111115765cbe3be03fed71d43ffc209c039ed4f606924ce4b3f93ae101",
+    "files": 11
+  },
+  "go": {
+    "version": "1.0.0",
+    "digest": "46d5be21ac3d8ee1a305cb5334e59bb2fc61dbec236c1ab56b3a816ebd393a97",
+    "files": 12
+  }
+}

@@ -5668,8 +5668,10 @@ built (Not built yet).
   name), and `go get` of the module on Go 1.27.4 with its default proxy and checksum database.
   No registry takes a version twice, so from here on the first change to what one of the three
   ships raises its version and adds a changelog entry without `published`, and later changes
-  edit that entry until the owner uploads it. No test holds a published language SDK to what was
-  uploaded, as `test/surface.test.ts` holds the TypeScript one, so that is on whoever changes it.
+  edit that entry until the owner uploads it. `test/sdk-published.test.ts` holds each of them to
+  what was uploaded (Releasing, step 5): the three were recorded on 2026-12-13, after their files
+  here were compared with the wheel, the sdist, the gem and the Go repository at its tag, and
+  found the same.
   PyPI and RubyGems are the owner's, like npm. The release check builds the
   wheel, the sdist and the gem and tests them (Releasing), and uploads nothing; the deploy guard
   refuses an agent every upload (Releasing, step 4). A Go module is published by a version tag in
@@ -5842,6 +5844,19 @@ to it edits that entry, since the changelog check refuses an older entry without
    tags named one by one, as the check prints it: `git push origin main sdk-v1.0.0`. Never `git push --tags`:
    the local tag `mailbox-history` holds 1,135 commits of the old history that must not reach
    GitHub. The push rules check branches only, so tags pass.
+
+   An SDK in another language takes the same step with its own tag (`python-v1.0.0`,
+   `ruby-v1.0.0`, `go-v1.0.0`, `php-v1.0.0`) and with `bun run sdk:published <language>` in
+   `apps/api` in place of `sdk:surface`. That command records the files the package ships, as
+   they are on that commit, in `apps/api/src/testing/surface/published-languages.json`: its
+   version, the number of files and one SHA-256 over their paths and contents. The files are the
+   code, the manifest, the README and the licence (`SDK_PUBLISHED_SHIPPED`), not the tests, which
+   no package installs. It refuses a language whose changelog marks nothing published, and one
+   whose code is past the version that went out. From then on `test/sdk-published.test.ts` fails
+   when a recorded file changes while the version in the code is the recorded one, when a version
+   goes back, and when a changelog marks a version published that has no recording: no registry
+   takes a version twice, so a change to what a package ships, its README included, comes with a
+   new version and a changelog entry that has no `published`.
 
    `sdk:surface` records what a package offers in `apps/api/src/testing/surface/`, under the
    newest version its changelog marks `published` (it reads that from `release-state.ts`, and

@@ -193,6 +193,22 @@ export interface SdkRubySignature {
   args: string[]
 }
 
+export interface SdkPublishedEntry {
+  version: string
+  digest: string
+  files: number
+}
+
+export interface SdkShipped {
+  digest: string
+  files: string[]
+}
+
+export interface SdkPublishedTrack {
+  code: string
+  released: string | null
+}
+
 export interface SdkPhpFiles {
   CONSTANTS: 'Constants'
   CLIENT_RESOURCES: 'ClientResources'

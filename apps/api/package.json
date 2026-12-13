@@ -13,6 +13,7 @@
     "typecheck": "../../node_modules/.bin/tsgo --noEmit -p tsconfig.json",
     "sdk:methods": "bun scripts/build-sdk-methods.ts",
     "sdk:surface": "bun scripts/build-surface.ts",
+    "sdk:published": "bun scripts/build-sdk-published.ts",
     "sdk:python": "bun test --timeout 900000 ./test/sdk-python.e2e.ts",
     "sdk:ruby": "bun test --timeout 900000 ./test/sdk-ruby.e2e.ts",
     "sdk:go": "bun test --timeout 900000 ./test/sdk-go.e2e.ts",
