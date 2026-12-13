@@ -425,7 +425,7 @@ const laravelInstall = (): DocsBlock[] =>
 export const DOCS_PAGE_SDK: DocsPage = {
   slug: 'sdk',
   title: 'SDK',
-  lede: 'The API as a client in TypeScript, Python, Ruby, Go and PHP: one call for every method a key may call, with the same input.',
+  lede: 'The API as a client in TypeScript, Python, Ruby, Go, PHP, .NET and Rust: one call for every method a key may call, with the same input.',
   sections: [
     {
       id: 'install',
@@ -1076,7 +1076,7 @@ export const DOCS_PAGE_SDK: DocsPage = {
       title: 'Other languages',
       blocks: [
         docsText(
-          `TypeScript, Python, Ruby, Go and PHP have an SDK. From any other language, call the API over HTTP: <api>the reference</api> shows every request as cURL, and \`GET ${API_PATHS.DASHBOARD_OPENAPI}\` is an OpenAPI document that a generator can turn into a client.`,
+          `TypeScript, Python, Ruby, Go, PHP, .NET and Rust have an SDK. From any other language, call the API over HTTP: <api>the reference</api> shows every request as cURL, and \`GET ${API_PATHS.DASHBOARD_OPENAPI}\` is an OpenAPI document that a generator can turn into a client.`,
         ),
       ],
     },

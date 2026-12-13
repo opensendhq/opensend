@@ -5732,7 +5732,8 @@ release run that day had already put `@open-send/opensend` 1.0.0 on npm, and he 
 command is still `opensend`, the key of the MCP server in a client's config is still `opensend`,
 and the server package is `@open-send/server` with the command `opensend-server`. Do not confuse
 `@open-send/sdk` with `@repo/sdk`, the email infrastructure SDK in `packages/sdk`. TypeScript,
-Python, Ruby, Go and PHP have an SDK (The SDKs in other languages, below). The docs show all five on every method page.
+Python, Ruby, Go, PHP, Java, .NET and Rust have an SDK (The SDKs in other languages, below), and all but
+Java's are out. The docs show all eight on every method page.
 The in-app reference and the catalog build their samples for agents, the command line, cURL
 and Node.js in the browser, from the method's own `sample`. Since 2026-12-13 they also have a
 Python, a Ruby, a Go and a PHP tab, which build nothing: each shows the example the docs print
@@ -5768,8 +5769,8 @@ PHP SDK, and went out that day too. Java is the fifth, .NET the sixth and Rust t
 all three built on 2026-12-13 at 1.0.0 when the owner asked for "Java, Rust and .NET SDKs".
 Rust is on crates.io since that evening, when the owner uploaded it, and a program built
 on the registry's copy ran. .NET is on NuGet since that evening too: NuGet serves the
-package the release check built, file for file, with its own signature added. Java is not
-on Maven Central yet.
+package the release check built, file for file, with its own signature added, and a program
+built on NuGet's copy alone ran. Java is not on Maven Central yet.
 
 - **One generator.** `bun run sdk:methods` in `apps/api` writes the generated part of every
   language beside the TypeScript tables. `lib/sdk-languages/model.ts` is the shared core: it walks
@@ -6750,7 +6751,7 @@ files into `packages/app/constants`:
 
 | File | Holds |
 | --- | --- |
-| `docs-index.generated.ts` | the resources and their methods in short, every scope with who has it, every error kind and code, every webhook event with a payload, one signed delivery, the facts of the SDK, of the SDKs in Python, Ruby, Go and PHP and of the command line, and the snippets the guides show |
+| `docs-index.generated.ts` | the resources and their methods in short, every scope with who has it, every error kind and code, every webhook event with a payload, one signed delivery, the facts of the SDK, of the SDKs in the seven other languages and of the command line, and the snippets the guides show |
 | `docs-methods.generated.ts` | every method in full: its parameters and returned fields, and an example request for cURL, TypeScript, Python, Ruby, Go, PHP, the command line and MCP with the answer it got |
 | `site-starters.generated.ts` | six ready-made templates drawn in one look each, with their HTML, and how many templates and looks there are. The homepage's Templates section shows them |
 
@@ -7424,8 +7425,8 @@ only. The .NET SDK is on NuGet since 2026-12-13. It targets
 2026-12-13. It was built and run on Rust 1.100 and on
 macOS only: 1.88 is the floor its crates ask for, and no older Rust was at hand to prove it.
 Its calls block, so a program on an async runtime has to call it where blocking is allowed,
-and there is no async client. The site's lists of languages do not name Rust or .NET yet,
-though their pages, their changelogs and the API page of the dashboard do. Until Java is out
+and there is no async client. The site's lists of languages name .NET and Rust since
+2026-12-13, the day both went out. Until Java is out
 the site's lists of
 languages leave it out, while the SDK page, its changelog and the API page of the
 dashboard show it with the words "not on Maven Central yet". The
@@ -9246,8 +9247,8 @@ deploy guard and the git rules among them, and the `tsgo` line typechecks them f
 the repository. `scripts/tsconfig.json` maps the SDK's own `@/` prefixes and `@repo/api` as the
 web app's does, because a script that reaches the API reaches `packages/sdk` too, and no hook
 runs that typecheck. `bun run test` in `apps/api` already holds the
-generated Python, Ruby, Go and PHP files to the method list (`test/sdk-languages.test.ts`), and needs
-none of the four languages: the generator writes Go as `gofmt` would. One test runs Python when
+generated files of the seven SDKs in other languages to the method list (`test/sdk-languages.test.ts`), and needs
+none of the seven languages: the generator writes Go as `gofmt` would. One test runs Python when
 `python3` is there and is skipped when it is not: the signature check that the guide to connecting
 other tools prints for a step that runs code (`test/docs-connections.test.ts`).
 

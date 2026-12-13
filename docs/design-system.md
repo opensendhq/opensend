@@ -601,8 +601,8 @@ shows no tone: all of it is grey.
 - `ApiReference` is a language switcher over `ApiSections`, which prints one block of code per
   action with its endpoint and a copy button. The homepage and the catalog show it with every
   form. The dashboard builds its docs panel on both (`DashboardApi`): four tabs, Guide, API, SDKs
-  and MCP, and under SDKs a second row with one tab each for Node.js, Python, Ruby, Go, PHP and
-  the CLI (`DASHBOARD_API_SDKS`).
+  and MCP, and under SDKs a second row with one tab each for Node.js, Python, Ruby, Go, PHP,
+  Java, .NET, Rust and the CLI (`DASHBOARD_API_SDKS`).
   Every tab starts with the title and the lede of its page under `/docs` and one link, "Open in
   the docs", which opens that page in a new tab. Guide lists the sections of the page's topic as
   links to them (`DASHBOARD_API_GUIDES`), and a screen with no topic has no Guide tab and starts
@@ -979,7 +979,7 @@ The API reference is generated, not written by hand. The panel asks the API for 
 methods (`methods.list`), `constants/dashboard-api.ts` says which namespaces belong to which page,
 `lib/dashboard-api.ts` turns a method into an action (the route, the call and its sample values)
 and `lib/design-system-api.ts` prints each one for agents, the command line, cURL and Node.js.
-The Python, Ruby, Go and PHP tabs show the example the docs print for that method
+The Python, Ruby, Go, PHP, Java, .NET and Rust tabs show the example the docs print for that method
 (`dashboardApiExamples` in `lib/dashboard-api-docs.ts`). A method added to the API shows
 up in the panel with no change here. The SDKs and MCP tabs list only the methods that surface
 has (no SDK call for a method only a signed-in person may call, no command or tool for a method
