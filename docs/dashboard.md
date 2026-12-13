@@ -2508,7 +2508,8 @@ each workspace the platform itself refuses the name, and nothing is wrapped.
 `test/dashboard-platform.test.ts` holds both.
 
 **Sending.** `emails.send` hands the message to `deliver`, which calls `emails.send` on the SDK
-with the workspace's key, the row's id as the idempotency key, the tracking switches of the
+with the workspace's key, the row's id as the idempotency key (for a request that brought a
+key of its own, the key made from it and the day, The email API), the tracking switches of the
 domain and two tags that name our email and workspace. Accepted: the row is stored with the
 platform's id (`providerId`) and its status. Refused: the method answers 422 `send_refused` with
 the platform's own sentence and stores and counts nothing. Unreachable: 503
@@ -3615,8 +3616,17 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
 - **Idempotency.** `idempotencyKey`, or the `Idempotency-Key` header, makes a repeat within 24
   hours answer with the first result and send nothing. The same key with a different request
   answers 409 `idempotency_mismatch`, and a repeat that arrives while the first is still being
-  handled answers 409 `idempotency_busy`. A send that was refused frees its key. The platform is
-  given a key made from yours, so a request that died halfway cannot send twice either.
+  handled answers 409 `idempotency_busy`. A send that was refused frees its key. The sending
+  service is given a key made from yours and from the day (`platformSendKeyOf` in
+  `lib/dashboard/platform-send.ts`), so a request that died halfway and is sent again the same
+  day (UTC) cannot send twice either. The
+  day is there because a key is forgotten here after 24 hours and the platform keeps one for
+  good: until 2026-12-13 it was handed the same key again, found another message under it and
+  refused it (`idempotency_key_reuse`), so an email sent under a key that had been used on an
+  earlier day answered `send_refused` for ever. The day has a price, and it is small: a request
+  that died after the service took the email, and is sent again after midnight (UTC), goes out
+  under another key and can arrive twice. `test/dashboard-platform.test.ts` holds it, with
+  a stand-in that keeps a key as the platform does.
 - **Reading.** `emails.get` answers one email whole: the fields `emails.list` answers, and its
   `html`, `text`, `headers`, `tags`, `attachments` (without their content), `templateId`,
   `automation` and `events`, oldest first. `emails.list` takes `status`, `mode`, a period

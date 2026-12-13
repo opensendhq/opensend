@@ -12,6 +12,10 @@ import {
   DASHBOARD_PLATFORM_TAG_WORKSPACE,
 } from '#api/constants/dashboard-platform'
 import {
+  DASHBOARD_IDEMPOTENCY_TTL_MS,
+  DASHBOARD_SEND_KEY_JOIN,
+} from '#api/constants/dashboard-emails'
+import {
   DASHBOARD_COLLECTIONS,
   DASHBOARD_DOMAIN_STATUSES,
   DASHBOARD_EMAIL_STATUSES,
@@ -83,6 +87,13 @@ const wireOf = (
   }
 }
 
+export const platformSendKeyOf = ({ email, dedupe }: DashboardOutgoing): string =>
+  dedupe
+    ? [dedupe, Math.floor(email.createdAt / DASHBOARD_IDEMPOTENCY_TTL_MS)].join(
+        DASHBOARD_SEND_KEY_JOIN,
+      )
+    : email.id
+
 const acceptedResult = (id: string, status: string): DashboardTransportResult => ({
   accepted: true,
   detail: '',
@@ -98,7 +109,7 @@ export const platformDeliver =
     try {
       const sent = await api.emails.send(wireOf(letter, tracking), {
         apiKey,
-        idempotencyKey: `${DASHBOARD_PLATFORM_SEND_KEY}${letter.dedupe ?? letter.email.id}`,
+        idempotencyKey: `${DASHBOARD_PLATFORM_SEND_KEY}${platformSendKeyOf(letter)}`,
       })
       return acceptedResult(sent.id, sent.status)
     } catch (error) {
@@ -142,7 +153,7 @@ export const platformDeliverMany =
     try {
       const result = await api.emails.sendBatch(
         batch.map((letter) => wireOf(letter, tracking)),
-        { apiKey, idempotencyKey: `${DASHBOARD_PLATFORM_SEND_KEY}${first.dedupe ?? first.email.id}` },
+        { apiKey, idempotencyKey: `${DASHBOARD_PLATFORM_SEND_KEY}${platformSendKeyOf(first)}` },
       )
       return batch.map((_, index) => {
         const item = result.items.find((each) => each.index === index)

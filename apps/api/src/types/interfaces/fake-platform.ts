@@ -149,6 +149,11 @@ export interface FakePlatformDnsContext {
   detailOf: (domain: FakePlatformDomain) => FakePlatformDetail
 }
 
+export interface FakePlatformKeyed {
+  body: string
+  answer: string
+}
+
 export interface FakePlatformState {
   dnsConnections: FakePlatformDnsConnection[]
   dnsHolds: Record<string, FakePlatformDnsHold>
@@ -166,6 +171,7 @@ export interface FakePlatformState {
   emails: FakePlatformCall[]
   down: boolean
   refuseSend: FakePlatformRefusal | null
+  keyed: Record<string, FakePlatformKeyed>
   refuseWorkspaces: FakePlatformRefusal | null
   uncheckedDomains: boolean
   refuseHooks: FakePlatformRefusal | null

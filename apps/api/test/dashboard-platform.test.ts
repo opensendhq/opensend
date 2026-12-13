@@ -1526,7 +1526,7 @@ describe.each(Object.keys(STORES))('the email API on the %s store', (kind) => {
     expect(first.status).toBe(200)
     expect(again.body.id).toBe(first.body.id)
     expect(api.state.emails).toHaveLength(1)
-    expect(api.state.emails[0]!.idempotencyKey).toMatch(/^opensend-email:[0-9a-f]{64}$/)
+    expect(api.state.emails[0]!.idempotencyKey).toMatch(/^opensend-email:[0-9a-f]{64}\.\d+$/)
 
     const other = await call('POST', API_PATHS.DASHBOARD_EMAILS, { ...letter, subject: 'Changed' }, { 'Idempotency-Key': 'order-1042' })
     expect(other.status).toBe(409)
@@ -1536,6 +1536,18 @@ describe.each(Object.keys(STORES))('the email API on the %s store', (kind) => {
     expect((await call('POST', API_PATHS.DASHBOARD_EMAILS, { ...letter, idempotencyKey: 'order-1043' })).body.id).toBe(inBody.body.id)
     expect(api.state.emails).toHaveLength(2)
     expect((await call('POST', API_PATHS.DASHBOARD_EMAILS, letter, { 'Idempotency-Key': 'not a key' })).status).toBe(422)
+  })
+
+  test('lets an idempotency key be used again once its day is over, though the platform keeps a key for good', async () => {
+    const { call, api, clock } = linked()
+    const first = await call('POST', API_PATHS.DASHBOARD_EMAILS, letter, { 'Idempotency-Key': 'daily-digest' })
+    expect(first.status).toBe(200)
+    clock.now += 90_000_000
+    const next = await call('POST', API_PATHS.DASHBOARD_EMAILS, letter, { 'Idempotency-Key': 'daily-digest' })
+    expect(next.status).toBe(200)
+    expect(next.body.id).not.toBe(first.body.id)
+    expect(api.state.emails).toHaveLength(2)
+    expect(new Set(api.state.emails.map((mail) => mail.idempotencyKey)).size).toBe(2)
   })
 
   test('frees an idempotency key when the send was refused, and never sends twice at once', async () => {
