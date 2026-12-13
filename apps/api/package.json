@@ -10,7 +10,7 @@
     "dev:admin": "../../scripts/envless.sh server local ../../scripts/dev-admin-api.sh",
     "admin:role": "../../scripts/envless.sh server prod sh -c 'CLOUDFLARE_API_TOKEN=\"${CLOUDFLARE_API_TOKEN:-$CLOUDFLARE_ADMIN_TOKEN}\" bun scripts/admin-role.ts \"$@\"' --",
     "test": "bun test --isolate --timeout 30000",
-    "typecheck": "../../node_modules/.bin/tsgo --noEmit -p tsconfig.json",
+    "typecheck": "../../node_modules/@typescript/native/bin/tsc --noEmit -p tsconfig.json",
     "sdk:methods": "bun scripts/build-sdk-methods.ts",
     "sdk:surface": "bun scripts/build-surface.ts",
     "sdk:published": "bun scripts/build-sdk-published.ts",
@@ -89,11 +89,11 @@
     "@open-send/sdk": "workspace:*",
     "@repo/tsconfig": "workspace:*",
     "@types/bun": "1.4.5",
-    "@types/node": "^22.9.0",
+    "@types/node": "24.19.5",
     "@types/react": "19.3.3",
     "@types/ua-parser-js": "0.7.39",
     "resend": "6.44.0",
-    "typescript": "^5.8.3",
+    "typescript": "6.0.3",
     "wrangler": "4.173.1"
   }
 }

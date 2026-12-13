@@ -40,7 +40,6 @@
         "../../apps/api/src/types/types/paths.ts"
       ]
     },
-    "baseUrl": "./",
     "typeRoots": [
       "./node_modules/@types"
     ]

@@ -7,7 +7,7 @@
     "dev": "../../scripts/envless.sh web local ../../scripts/dev-admin-web.sh",
     "build": "../../scripts/envless.sh web ${ENVLESS_ENV:-prod} sh -c 'bun ../../packages/messages/scripts/compile.ts && react-router build'",
     "deploy": "bun ../../scripts/workers-ci/index.ts && bun ../../scripts/worker-separation/index.ts && bun run build && ../../scripts/on-node.sh node_modules/.bin/wrangler deploy -c wrangler.jsonc && bun ../../scripts/admin-smoke/index.ts",
-    "typecheck": "../../node_modules/.bin/tsgo --noEmit -p tsconfig.json",
+    "typecheck": "../../node_modules/@typescript/native/bin/tsc --noEmit -p tsconfig.json",
     "test": "sh -c '[ -f ../../packages/messages/paraglide/messages.js ] || bun ../../packages/messages/scripts/compile.ts; bun test --isolate --timeout 30000 ./test'"
   },
   "dependencies": {
@@ -27,11 +27,11 @@
   "devDependencies": {
     "@repo/tsconfig": "workspace:*",
     "@types/bun": "1.4.5",
-    "@types/node": "22.13.8",
+    "@types/node": "24.19.5",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "tailwindcss": "4.3.5",
-    "typescript": "^5.8.3",
+    "typescript": "6.0.3",
     "vite": "8.4.2",
     "wrangler": "4.173.1"
   }

@@ -102,7 +102,7 @@ const root = repositoryRoot(process.env.CLAUDE_PROJECT_DIR ?? process.cwd())
 
 if (!hasTypeScriptApi) {
   console.error(
-    'scripts/comments needs the TypeScript 5 compiler API. Run bun install at the repository root.',
+    'scripts/comments needs the TypeScript compiler API. Run bun install at the repository root.',
   )
   process.exit(flags.has('--hook') ? 0 : 1)
 }

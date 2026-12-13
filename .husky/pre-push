@@ -62,15 +62,15 @@ Lint() {
     bunx "$OXLINT" --deny-warnings
 }
 
-Tsgo() {
+Typecheck() {
     NAME=$1
     PROJECT=$2
-    LOG="$WORK/tsgo-$NAME.log"
+    LOG="$WORK/tsc-$NAME.log"
 
-    ( cd "$(git rev-parse --show-toplevel)" && node_modules/.bin/tsgo --noEmit -p "$PROJECT" ) > "$LOG" 2>&1 || {
+    ( cd "$(git rev-parse --show-toplevel)" && node_modules/@typescript/native/bin/tsc --noEmit -p "$PROJECT" ) > "$LOG" 2>&1 || {
         cat "$LOG"
         echo "pre-push: type errors in $NAME. Check with:"
-        echo "    node_modules/.bin/tsgo --noEmit -p $PROJECT"
+        echo "    node_modules/@typescript/native/bin/tsc --noEmit -p $PROJECT"
         return 1
     }
 }
@@ -226,11 +226,11 @@ fi
 
 if Touches 'apps/api/' || Touches 'packages/sdk/' || Touches 'packages/opensend/' || Touches 'packages/cli/'; then
     echo 'pre-push: typechecking apps/api'
-    Tsgo api apps/api/tsconfig.json || STATUS=1
+    Typecheck api apps/api/tsconfig.json || STATUS=1
     echo 'pre-push: typechecking packages/opensend'
-    Tsgo opensend packages/opensend/tsconfig.json || STATUS=1
+    Typecheck opensend packages/opensend/tsconfig.json || STATUS=1
     echo 'pre-push: typechecking packages/cli'
-    Tsgo cli packages/cli/tsconfig.json || STATUS=1
+    Typecheck cli packages/cli/tsconfig.json || STATUS=1
     echo 'pre-push: running the API tests'
     ApiTests || STATUS=1
 fi
@@ -243,14 +243,14 @@ if Touches 'apps/web/' || Touches 'apps/dashboard/' || Touches 'apps/api/' || To
     echo 'pre-push: checking the changelog and the pages made at build time'
     Changelog || STATUS=1
     echo 'pre-push: typechecking apps/web'
-    Generated && Tsgo web apps/web/tsconfig.json || STATUS=1
+    Generated && Typecheck web apps/web/tsconfig.json || STATUS=1
     echo 'pre-push: typechecking apps/dashboard'
-    DashboardGenerated && Tsgo dashboard apps/dashboard/tsconfig.json || STATUS=1
+    DashboardGenerated && Typecheck dashboard apps/dashboard/tsconfig.json || STATUS=1
 fi
 
 if Touches 'apps/admin/' || Touches 'apps/api/' || Touches 'packages/app/' || Touches 'packages/ui/' || Touches 'packages/messages/'; then
     echo 'pre-push: typechecking apps/admin'
-    ( cd apps/admin && bun ../../packages/messages/scripts/compile.ts ) > "$WORK/admin-messages.log" 2>&1 && Tsgo admin apps/admin/tsconfig.json || STATUS=1
+    ( cd apps/admin && bun ../../packages/messages/scripts/compile.ts ) > "$WORK/admin-messages.log" 2>&1 && Typecheck admin apps/admin/tsconfig.json || STATUS=1
     echo 'pre-push: running the admin panel tests'
     AdminPanel || STATUS=1
 fi

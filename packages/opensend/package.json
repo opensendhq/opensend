@@ -19,18 +19,18 @@
     "#opensend/*": "./*.ts"
   },
   "scripts": {
-    "typecheck": "../../node_modules/.bin/tsgo --noEmit -p tsconfig.json",
+    "typecheck": "../../node_modules/@typescript/native/bin/tsc --noEmit -p tsconfig.json",
     "sdk:remove": "rm -rf ./package",
     "sdk:create-package": "mkdir -p package/dist",
     "sdk:copy": "cp -R ./prebuild/. ./package && sed -n '/^MIT License$/,$p' ../../LICENSE > ./package/LICENSE",
     "sdk:bundle": "bun build index.ts --target=node --format=esm --outfile=package/dist/index.mjs && bun build index.ts --target=node --format=cjs --outfile=package/dist/index.cjs",
-    "sdk:types": "dts-bundle-generator --project tsconfig.build.json --export-referenced-types=false --no-banner -o package/dist/index.d.mts index.ts && cp package/dist/index.d.mts package/dist/index.d.cts",
+    "sdk:types": "dts-bundle-generator --project tsconfig.build.json --no-banner -o package/dist/index.d.mts index.ts && cp package/dist/index.d.mts package/dist/index.d.cts",
     "sdk:npm": "bun run typecheck && (cd ../../apps/api && bun test --timeout 30000 test/dashboard-sdk.test.ts) && bun run sdk:remove && bun run sdk:create-package && bun run sdk:copy && bun run sdk:bundle && bun run sdk:types && (cd package && npm pack --dry-run)"
   },
   "devDependencies": {
     "@repo/tsconfig": "workspace:*",
-    "@types/node": "^22.15.3",
-    "dts-bundle-generator": "9.5.1",
-    "typescript": "^5.8.3"
+    "@types/node": "20.19.43",
+    "dts-bundle-generator": "10.0.0",
+    "typescript": "6.0.3"
   }
 }

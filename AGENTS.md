@@ -322,7 +322,7 @@ the engine.
 - `bunx oxlint@1.80.0 --deny-warnings <files>` - The commit gate, on your files
 - `bun scripts/comments/index.ts --check <files>` - The comment check, on your files
 - `bun run typecheck` in `apps/api`, `apps/web`, `apps/dashboard`, `apps/admin`, `apps/server`,
-  `packages/opensend` or `packages/cli` - Typecheck that project with tsgo. `apps/api` covers its
+  `packages/opensend` or `packages/cli` - Typecheck that project with TypeScript 7. `apps/api` covers its
   tests and scripts, and `apps/web` covers `packages/app` and what it imports
 - `bun run test` in `apps/api` - The API tests. They run against the memory store, a local SQLite
   file and stand-ins for the outside services, so they need nothing remote

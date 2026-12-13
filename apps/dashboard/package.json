@@ -10,7 +10,7 @@
     "deploy": "bun ../../scripts/workers-ci/index.ts && bun ../../scripts/worker-separation/index.ts && bun run build && ../../scripts/on-node.sh node_modules/.bin/wrangler deploy -c wrangler.jsonc",
     "routes": "bun ../../packages/app/scripts/generate-route-stubs.ts",
     "public": "bun ../../packages/app/scripts/shared-public.ts",
-    "typecheck": "../../node_modules/.bin/tsgo --noEmit -p tsconfig.json"
+    "typecheck": "../../node_modules/@typescript/native/bin/tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
     "@phosphor-icons/react": "2.1.10",
@@ -34,11 +34,11 @@
   },
   "devDependencies": {
     "@repo/tsconfig": "workspace:*",
-    "@types/node": "22.13.8",
+    "@types/node": "24.19.5",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "tailwindcss": "4.3.5",
-    "typescript": "^5.8.3",
+    "typescript": "6.0.3",
     "vite": "8.4.2",
     "wrangler": "4.173.1"
   }

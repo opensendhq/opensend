@@ -9,7 +9,7 @@
   "scripts": {
     "start": "bun src/bin.ts",
     "test": "bun test --timeout 30000",
-    "typecheck": "../../node_modules/.bin/tsgo --noEmit -p tsconfig.json",
+    "typecheck": "../../node_modules/@typescript/native/bin/tsc --noEmit -p tsconfig.json",
     "server:first-boot": "bun src/first-boot.ts",
     "server:site": "cd ../dashboard && bun run build:portable",
     "server:remove": "rm -rf ./package",

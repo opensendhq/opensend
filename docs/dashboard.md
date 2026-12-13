@@ -9162,6 +9162,23 @@ upgrade has to know:
 - paraglide is at 3.5.1 since 2026-12-13, from 2.1.0. Both `compile()` calls in
   `packages/messages/scripts/compile.ts` pass `includeEslintDisableComment: false` and
   `emitReadme: false`, so its output carries no comment and no README.
+- TypeScript is there in two versions since 2026-12-13. Every typecheck runs TypeScript 7.0.2,
+  the compiler written in Go, as `node_modules/@typescript/native/bin/tsc` (`"@typescript/native":
+  "npm:typescript@7.0.2"` at the root, in place of the preview `tsgo`). The `typecheck` script
+  of each project and the push hook call it by that path, because `node_modules/.bin/tsc` may be
+  either version. `typescript` itself is 6.0.3 everywhere, for the tools that read code through
+  the compiler's JavaScript API, which version 7 does not have: the comment tool, the message
+  check, the Worker separation check and dts-bundle-generator, which takes a TypeScript below 7.
+  The wrapper package `@typescript/typescript6` does not work under Bun: its own
+  `npm:typescript@^6` resolves to the wrapper itself, which then exports nothing. Run a typecheck
+  from the root of the repository (`git rev-parse --show-toplevel`), or the two spellings of its
+  path on this Mac read as two files (TS1149).
+  - dts-bundle-generator 10.0.0 has no `--export-referenced-types`: it leaves referenced types
+    unexported by itself, and the SDK's bundle is the same as 1.4.0's, byte for byte.
+  - `packages/sdk/tsconfig.json` has no `baseUrl`, which version 7 dropped. Its `paths` were
+    relative already.
+  - `@types/node` is 24 in the apps and the internal packages, and 20 in the published SDK and
+    CLI, which support Node.js from 20.3. prettier-plugin-tailwindcss is at 0.8.1.
 - Since React Router 7.18, `react-router typegen` loads each app's `vite.config.ts` as a
   production build does. The three configs refuse to start without their envless values, except
   for `typegen` (`typegenOnly`), which reads none of them and which the push hook runs with no
@@ -9233,7 +9250,7 @@ cd apps/api && bun run sdk:ruby
 cd apps/api && bun run sdk:go
 cd apps/api && bun run sdk:php
 cd scripts && bun test
-node_modules/.bin/tsgo --noEmit -p scripts/tsconfig.json
+node_modules/@typescript/native/bin/tsc --noEmit -p scripts/tsconfig.json
 ```
 
 `sdk:python` runs the Python SDK's unit tests and its end-to-end run and needs Python 3.11 or
@@ -9243,7 +9260,7 @@ for the Go SDK, with `gofmt` and `go vet` too, and needs Go 1.26 or newer; the r
 it for a Go release. `sdk:php` does the same for the PHP SDK and needs PHP 8.2 or newer with its
 curl extension; the release check runs it for a PHP release. `bun test` in `scripts` runs the
 tests of the scripts, the comment tool, the
-deploy guard and the git rules among them, and the `tsgo` line typechecks them from the root of
+deploy guard and the git rules among them, and the `tsc` line typechecks them from the root of
 the repository. `scripts/tsconfig.json` maps the SDK's own `@/` prefixes and `@repo/api` as the
 web app's does, because a script that reaches the API reaches `packages/sdk` too, and no hook
 runs that typecheck. `bun run test` in `apps/api` already holds the
