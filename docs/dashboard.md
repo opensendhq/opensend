@@ -20,13 +20,11 @@ apps), `admin 3333` and `admin-api 4444` for the admin panel
 2026-12-12 the one run is on the real database, at his request ("we share same db same everything
 so it runs like in the prod"): AGENTS.md, Development, says what that means and what guards it. A pane is
 restarted alone, which one terminal cannot do. Every pane has `autorestart: true`: one that ends on
-its own is started again, and `x` on a pane stops it for good (`s` starts it). That was added on
-2026-12-10, after the owner found the admin pair down at a start and had to start both by hand.
-Since 2026-12-12 the admin pair does not start with the rest at all (`autostart: false` on both
-panes, his words: "when i run bun run dev i dont want admin and api to be autostarted"): `s` on
-`admin 3333` or `admin-api 4444` starts it, and from then on it restarts like the others. The
-owner asked
-on 2026-12-05 why the command did not open the apps the way `website` does, and it has since.
+its own is started again, and `x` on a pane stops it for good (`s` starts it). Since 2026-12-12 the
+admin pair does not start with the rest (`autostart: false` on both panes, the owner's words:
+"when i run bun run dev i dont want admin and api to be autostarted"): `s` on `admin 3333` or
+`admin-api 4444` starts it, and from then on it restarts like the others. The command has opened
+panes since 2026-12-05, when the owner asked why it did not open the apps the way `website` does.
 `bun run dev:dashboard` is the runner it replaced (`scripts/dev-dashboard.sh`): both processes
 in one terminal, for a shell that cannot draw panes.
 
@@ -38,9 +36,10 @@ The app listens on `DASHBOARD_PORT` (1111), the site on `SITE_PORT` (5555) and t
 `API_PORT` (2222), all from `scripts/ports.sh`. To start one side alone: `bun run dev` in
 `apps/dashboard` or `apps/web`, and `bun run dev:dashboard` in `apps/api`.
 
-They read the `local` values of envless, and the dev scripts set `APP_URL`, `API_URL` and
-`VITE_PUBLIC_BACKEND_URL` from the ports. The platform does not take a webhook at a local address
-(`webhook_url_not_public`), so a workspace linked from a local run gets no delivery events.
+They read the `local` values of envless, and the dev scripts set `API_URL`, `APP_URL`, `SITE_URL`,
+`VITE_PUBLIC_BACKEND_URL` and `VITE_PUBLIC_APP_URL` from the ports. The platform does not take a
+webhook at a local address (`webhook_url_not_public`), so a workspace linked from a local run gets
+no delivery events.
 
 **For a contributor.** Since the owner decided on 2026-12-12 to make the repository public, he
 asked for envless examples and an easy start for anyone else ("lets make the envless examples
@@ -77,7 +76,8 @@ are unchanged, and `test/one-environment.test.ts` still holds them to production
 ### Where the values come from
 
 Every value is in envless: workspace `bfzli`, product `opensend`, in three projects with the
-environments `local` and `prod` each. `server` holds what the API reads (31 names on
+environments `local` and `prod` each, plus `sdk`, whose `prod` holds the npm token that releases the
+SDK and the CLI (The SDK and the CLI, Releasing). `server` holds what the API reads (31 names on
 2026-12-05), `web` what the site's dev server and build read (`APP_URL`,
 `VITE_PUBLIC_BACKEND_URL`, `VITE_PUBLIC_STATUS_URL`, `VITE_PUBLIC_APP_URL` and the site's three
 analytics IDs), and `dashboard` what the app's dev server and build read
@@ -86,9 +86,9 @@ IDs). On 2026-12-12 the
 owner asked for the site and the app to have projects of their own, "not use one shared so is
 more structured": until then the app's build read `web`, and the address it calls `SITE_URL`
 was `APP_URL` there. `APP_URL` is in `server` and `web`, because the site's build writes its own
-address from it. The owner made the product and
-the two projects that day, as his other products have them, and the values were copied from
-`resendless/server`, which still holds its copy and is read by nothing.
+address from it. The owner made the product and the projects `server` and `web` on 2026-12-05, as
+his other products have them, and the values were copied from `resendless/server`, which still
+holds its copy and is read by nothing.
 There is no `.env` file, no `.dev.vars` and no default in a script.
 `scripts/envless.sh <project> <environment> <command>` runs a command with the values of one
 environment of one project (`envless run`), and every dev and build command goes through it:
@@ -99,13 +99,15 @@ the API's commands name `server`, the site's `web` and the app's `dashboard`. It
 | --- | --- | --- | --- |
 | `AUTH_SECRET` | production's, since 2026-12-12 | generated | Signs sessions and seals what the database stores. Never changes once there is data. The local value is production's because local development shares production's database (AGENTS.md, Development) |
 | `AUTH_DEV_CODES` | `on`, but forced off | `off` | Shows the sign-in code on the page, on a local address and only while no mail service is set. The dev scripts force it off since 2026-12-12: on production's data no page hands out a code |
-| `API_URL`, `APP_URL`, `COOKIE_DOMAIN` | the local addresses | `https://api.opensend.sh`, `https://opensend.sh` and `opensend.sh`, since 2026-12-05 | Where the API and the web app are, and the domain the two share, which the signed-in marker is set for (Signing in). The web build reads `APP_URL` too, as the address in canonical links, share previews, the sitemap and the feed (The blog) |
+| `API_URL`, `APP_URL`, `COOKIE_DOMAIN` | the local addresses | `https://api.opensend.sh` and `opensend.sh`, since 2026-12-05, and `https://app.opensend.sh`, since 2026-12-12 | Where the API and the app are, and the domain the site and the app share, which the signed-in marker is set for (Signing in). In `web`, `APP_URL` is the site's own address (`https://opensend.sh`), which the site's build writes into canonical links, share previews, the sitemap and the feed (The blog) |
 | `VITE_PUBLIC_BACKEND_URL` | the local address of the API | `https://api.opensend.sh`, since 2026-12-05 | The address of the API for the browser bundle. The bundle takes its own address from the page it was opened on |
+| `VITE_PUBLIC_APP_URL` (`web`) | not needed: the dev script sets it from the port of the app | `https://app.opensend.sh`, since 2026-12-12 | Where the site's links into the app lead (Two apps). The site's build stops without it |
 | `VITE_PUBLIC_STATUS_URL` (`web` and `dashboard`) | empty | `https://status.opensend.sh`, since 2026-12-12 | The address of the status page, on incident.io (The status page, below). Every Status link opens it, and the status light reads its widget API. While it is empty they open the config's status page (`PRODUCT_STATUS_URL`) and the light only checks the API |
-| `SITE_URL` (`dashboard`) | not needed: the dev script sets it from the port of the site | `https://opensend.sh` | Where the app sends an address that is not its own, and the site its logo leads to (Two apps). A portable build takes none |
+| `SITE_URL` (`server` and `dashboard`) | not needed: the dev scripts set it from the port of the site | `https://opensend.sh`, since 2026-12-12 | Where the app sends an address that is not its own, and the site its logo leads to. A portable build takes none. The API trusts it as a second origin beside `APP_URL` and links to the docs on it (Two apps) |
 | `VITE_PUBLIC_GOOGLE_ANALYTICS_ID`, `VITE_PUBLIC_CLARITY_ID`, `VITE_PUBLIC_HOTJAR_ID` (`web` and `dashboard`) | empty | the site's IDs in `web`, the app's in `dashboard` | Google Analytics, Microsoft Clarity and Hotjar (Analytics, below). An empty one is a tool that is not loaded |
 | `CLOUDFLARE_ACCOUNT_ID` | set | set | The account wrangler talks to |
-| `NEXTMAIL_API_KEY`, `MAIL_FROM` | empty | set | The platform: sending, receiving, domains, and sign-in codes and invitations by email |
+| `CLOUDFLARE_ADMIN_TOKEN` | set | set | The account token the dev scripts, `secrets:push` and `admin:role` hand wrangler as `CLOUDFLARE_API_TOKEN` (Hosting) |
+| `NEXTMAIL_API_KEY`, `MAIL_FROM` | set | set | The platform: sending, receiving, domains, and sign-in codes and invitations by email |
 | `SUPPORT_EMAIL` | the support address | the support address | Where an answer to the product's own mail goes, as its Reply-To, and where the contact form of the site sends a message (The contact form, below). Nothing is sent to it until the two values above are set |
 | `NEXTMAIL_API_URL`, `PLATFORM_TENANCY` | empty | empty | Optional: another platform address, and `shared` for one key for every workspace |
 | `NEXTMAIL_WEBHOOK_SECRET` | set | set | The signing secret of the platform's webhook at `/webhooks/nextmail`, which hears what became of the product's own mail (The product's own mail). Empty refuses every event |
@@ -117,6 +119,9 @@ the API's commands name `server`, the site's `web` and the app's `dashboard`. It
 | `OPEN_ROUTER_API_KEY` | empty | set | The assistant |
 | `OPEN_ROUTER_API_URL`, `AI_CHAT_MODEL` | empty | empty | Optional: another model address, another model |
 | `SELF_HOSTED`, `AUTH_PASSWORDS`, `AUTH_SIGN_UPS`, `PLAN_LIMITS` | empty | empty | For a server of one's own: `apps/server` sets them there, and our cloud leaves them empty (Hosting, On a server of one's own) |
+
+The admin pair reads `ADMIN_APP_URL`, `ADMIN_API_URL` and `ADMIN_AUTH_SECRET` from `server` and
+`VITE_PUBLIC_ADMIN_BACKEND_URL` from `web` (`docs/admin.md`, Values).
 
 An empty value means "not connected": the code reads it as absent and the product says so. The
 scripts check what they cannot start without (`scripts/env-checks.sh`): that they were started
@@ -138,11 +143,9 @@ The ten scopes the platform key needs, and why, are under The platform.
 
 `DASHBOARD_DEMO` is not in envless and must never be: it is for tests.
 
-`wrangler dev` reads `wrangler.dashboard.jsonc` again when the file changes and reloads: when the
-`FILES` bucket was added to the `local` environment on 2026-11-28, three running servers kept
-answering, and a fourth, started only to watch this, listed the new binding after its reload. It
-has also been seen to stop with an empty error instead, so check that it still answers after
-editing that file, and start it again if it does not.
+`wrangler dev` reads `wrangler.dashboard.jsonc` again when the file changes and reloads. It has
+also been seen to stop with an empty error instead, so check that it still answers after editing
+that file, and start it again if it does not.
 
 `scripts/dev-dashboard-api.sh` starts the Worker on production's database and bucket, bound
 remotely (one environment, AGENTS.md, Development). It applies no migration: the deploy does that,
@@ -152,21 +155,29 @@ machine belongs to a Cloudflare user with other accounts, whose remote session C
 (code 10000). It forces `AUTH_DEV_CODES` off, and hands the environment envless built to the Worker
 with `CLOUDFLARE_INCLUDE_PROCESS_ENV`, so no secret is written to a file or put on a command line. It also removes bun's `node` stand-in from
 `PATH`, because wrangler started through `bun run` otherwise runs under bun and never answers a
-request. `scripts/dev-dashboard-web.sh` starts the web app the same way.
+request. `scripts/dev-dashboard-web.sh` starts the app (`apps/dashboard`, after copying the shared
+public files) and `scripts/dev-site-web.sh` the site (`apps/web`), each with `react-router dev` on
+its own port.
 
 ## The web app
 
-`apps/web` is a thin React Router app (`ssr: false`, with every public page rendered at
-build time: Pages made at build time) with its own root and its own route table. Its routes come from the group helpers in
+`apps/web` (the site) and `apps/dashboard` (the app) are thin React Router apps (`ssr: false`),
+each with its own root and its own route table, and the site renders every public page at build
+time (Pages made at build time). Their routes come from the group helpers in
 `packages/app/app/route-groups.ts`:
 
-- `dashboardRoutes`: the layout and one route per screen, built from `DASHBOARD_PAGE_ROUTES` in
+- `dashboardRoutes`, the app's whole table but its not-found page: the sign-in, invitation, setup,
+  password reset and authorize pages, and the layout with the dashboard's root
+  (`dashboard/index.tsx`) and one route per screen, built from `DASHBOARD_PAGE_ROUTES` in
   `packages/app/constants/app-routes.ts`. The paths are `APP_PATHS.DASHBOARD*`.
-- `designSystemRoutes`: the catalog (`docs/design-system.md`).
+- `productSiteRoutes` (the pages `site.tsx` draws), `blogRoutes`, `templateRoutes`, `shareRoutes`,
+  `docsRoutes` and `designSystemRoutes` (the catalog, `docs/design-system.md`): the site's table,
+  after its homepage and pricing routes.
 
-The app's own files are the root, the two entries, the
-homepage route at `/` (`app/home.tsx`, see The homepage) and the not-found page. Every other file
-under `apps/web/app` is a two-line stub written by `bun run routes`.
+The site's own files are the root, the two entries, the homepage route at `/` (`app/home.tsx`, see
+The homepage), `pricing.tsx`, `site.tsx` and the not-found page, and the app's are the root, the
+two entries and the not-found page. Every other file under either app's `app/` is a stub of a few
+lines that re-exports the shared module in `packages/app/app`, written by `bun run routes`.
 
 The screens are in `packages/app/components/dashboard/`. A row of a list opens the page for one
 item wherever there is one: an email, a received email, a broadcast, an audience, a template, an
@@ -203,16 +214,17 @@ const create = useMutation(
 - A list keeps its state in the address, the owner's rule of 2026-12-12 (AGENTS.md): the search
   is `q`, the page `page`, the size `size`, and a filter is `useDashboardFilter(name, default,
   choices)` and a time `useDashboardTime(default)` (`range`, `from`, `to`), with the names in
-  `DASHBOARD_LIST_PARAMS`. A default writes nothing, a value that is not one of the choices reads
-  as the default, and every change goes back to page one. Two changes in the same moment are
-  merged (`useDashboardParams`), because React Router's own setter would keep only the second. A
-  dialog keeps its own state with `useDashboardDialogList()`. A page with tabs drops the old tab's
-  list when the tab changes: the settings and the audiences change tab by a link, the automation
-  editor by `useDashboardAutomationTab`, which clears `DASHBOARD_LIST_PARAMS`. Under the table goes
+  `DASHBOARD_LIST_PARAMS` and `DASHBOARD_TIME_NAMES`. A default writes nothing, a value that is not
+  one of the choices reads as the default, and every change goes back to page one. Two changes in
+  the same moment are merged (`useDashboardParams`), because React Router's own setter would keep
+  only the second. A dialog keeps its own state with `useDashboardDialogList()`. A page with tabs
+  drops the old tab's list when the tab changes: the settings and the audiences change tab by a
+  link, the automation editor by `useDashboardAutomationTab`, which clears the names of both. Under
+  the table goes
   `<DashboardPager list={rows} total={list.data?.total} failed={list.isError} noun={m['dashboard.domains.domains']()} />`,
   which draws the paging, hides itself while the list is empty or has failed, and steps back when
-  the page it is on no longer exists. The team list is the one exception: a plan has at most 50
-  seats, so it loads them all and searches in the browser.
+  the page it is on no longer exists. The team list is the one exception: it loads up to
+  `DASHBOARD_LIST_LIMIT` (100) members in one call and searches them in the browser.
 - A list can be saved as a file. `useDashboardExport(name, page)` (`hooks/use-dashboard-export.ts`)
   takes a function that fetches one page with the screen's own filters, walks the pages by offset
   or by cursor up to `DASHBOARD_EXPORT_MAX_ROWS`, and saves a CSV whose columns are the fields
@@ -237,7 +249,7 @@ const create = useMutation(
   `STEADY`. An email's own page, a broadcast and the broadcast list go `FAST` while something is
   on its way and `SLOW` otherwise (`lib/dashboard-live.ts`), and domains go `STEADY` while one is
   pending. Suppressions, audiences, contacts, API keys, webhooks, members, metrics, usage and the
-  workspace use `SLOW`, and so do automations and events. The runs of one automation use `STEADY`.
+  workspace use `SLOW`, and so do automations. Events and the runs of one automation use `STEADY`.
   The template list, the billing tab (plans and invoices) and the account use `SLOW` too, since
   a program can change a template, a payment changes the plan and a person changes the account
   from another tab. The account is read by the sidebar, so it is asked again on every page. A
@@ -276,24 +288,27 @@ const create = useMutation(
   and the copy props of `packages/app/components/dashboard` (Checks).
 - The frame waits for `workspace.get` before it draws anything of the product. A 401 sends the
   visitor to `/auth?next=<the page they asked for>`, and after signing in they land on that
-  page. Any other failure draws `DashboardGate` with a retry, and the status dot says the API is
-  unreachable. Requests the server refused (401, 403, 404, 409, 422) are not retried, so both
-  happen at once.
+  page. A refusal that asks for two-factor draws `DashboardTwoFactorGate`, and any other failure
+  draws the offline page (`SiteOffline`, with Try again and a link to the status page) in place of
+  the shell. Requests the server refused (400, 401, 403, 404, 409, 422: `DASHBOARD_SETTLED_CODES`)
+  are not retried, and any other is retried once (`DASHBOARD_QUERY_RETRIES`).
 - The blank fallback is only for the time before the first answer. Once `workspace.get` has
-  failed and there is no workspace, the frame keeps the shell and the gate up while it tries
+  failed and there is no workspace, the frame keeps the offline page up while it tries
   again (`unreachable` in `dashboard-frame.tsx`). Do not go back to "pending means blank": a
   query with no data returns to pending on every retry, the shell unmounts, mounts and retries
-  again, and the page flickers for ever without showing the gate.
+  again, and the page flickers for ever without showing the offline page.
 - What a screen draws for each state is the shared component's job, so a new screen gets it by
   passing the query along. A list passes `isLoading`, `isError` and `onRetry` to `DataTable`
   (ghost rows, then "Could not load" with a retry, or the empty state). A detail page returns
   `DashboardMissing` with a retry and a way back. A write passes `onError: dashboardFailed(...)`
   and the dialog stays open. Paging is hidden while its list has failed.
-- The profile page (`/profile`, G then P, also in the account menu) holds the account
-  and three preferences. The account (`dashboard-profile-account.tsx`) is the person's picture,
+- The profile page (`/profile`, G then P, also in the account menu) holds the account, two-factor
+  authentication, the password, Letters, three preferences and deleting the account. The account
+  (`dashboard-profile-account.tsx`) is the person's picture,
   their name with a Save button, and their address in a field nobody can type in, with a copy
-  button: the address a person signs in with cannot be changed. Both changes go through
-  `account.update` (People, workspaces and roles). The preferences are the theme, animations and
+  button and a Change button for a new address to sign in with (`account.edit`, then
+  `account.verify`, Your account). The name and the picture go through `account.update` (People,
+  workspaces and roles). The preferences are the theme, animations and
   keystrokes. All three live in the browser, not in the account, and `DASHBOARD_PREPAINT` applies
   them before the first paint. `docs/design-system.md` says how a component follows them. Letters
   (`dashboard-profile-letters.tsx`) holds two switches for the open workspace, Close to a limit
@@ -311,8 +326,9 @@ where the one page is the shell (`index.html`) (Two apps). `vite.config.ts` ther
 for keyed errors, so the build does not carry the whole catalog for the sake of one lookup.
 
 **Pages load before the click.** Since 2026-12-06 (the owner: "on hover prefetch the pages ... but
-not at once all") the root layout mounts `LinkPrefetch` (`packages/ui/components/link-prefetch.tsx`).
-It watches the whole document, so no link has to opt in:
+not at once all") the site's root layout (`SiteRootLayout`) mounts `LinkPrefetch`
+(`packages/ui/components/link-prefetch.tsx`). It watches the whole document, so no link has to opt
+in:
 
 - On hover (80ms), keyboard focus or a press of any router link (`a[data-discover]`, which React
   Router writes on every relative `Link`), it renders React Router's own `PrefetchPageLinks` for
@@ -328,7 +344,8 @@ It watches the whole document, so no link has to opt in:
   data (Save-Data). The pass over the links on screen also skips 2G and `prefers-reduced-data`.
   The build-time render draws nothing for either.
 
-Data is not prefetched: a dashboard screen still asks for its data when it opens.
+Data is not prefetched, and the app (`apps/dashboard`) preloads no page: its root layout
+(`DashboardRootLayout`) mounts no `LinkPrefetch`.
 
 ## The homepage
 
@@ -672,15 +689,15 @@ Marketing teams). Three things are drawn from the map:
   `HomepageMobileNav` opens the same map in a sheet, one section per menu. Pricing is a plain
   link, and it comes straight after the Features menu in both (`HOMEPAGE_NAV_PRICING_AFTER`),
   where the owner asked for it on 2026-12-05. The logo (`HomepageHomeLink`) has a second line
-  under the name, "by" and the platform's name (`homepage.nav.by` with `APP_NAME`), wherever it
-  is drawn: the header, the footer's bar, the docs top bar and the sign-in page. He asked for it
-  the same day and called it very important. Later that day he asked for the platform's real
-  logo in place of its name: `AppLogo` (`packages/ui`) draws the mark and the name as outlines,
-  worked out from the glyph table of the platform's own repository, so no font is loaded for it
-  (`docs/design-system.md`, The logo). The Self-host menu carries the owner's message: run your own email platform, on the
+  under the name, "by" (`homepage.nav.by`) and the platform's logo (`AppLogo` of `packages/ui`,
+  labelled with `APP_NAME`), wherever it is drawn: the header, the footer's bar, the docs top bar
+  and the sign-in page. He asked for it the same day and called it very important. `AppLogo`
+  draws the mark and the name as outlines, worked out from the glyph table of the platform's own
+  repository, so no font is loaded for it (`docs/design-system.md`, The logo). The Self-host menu
+  carries the owner's message: run your own email platform, on the
   platform by default, with hosting the sending infrastructure oneself to come. Under "Works on"
-  it lists the platform and nothing else (`HOMEPAGE_PROVIDER_LINKS`, which the Self-host section
-  of the page reads too).
+  it lists the platform and nothing else (`HOMEPAGE_PROVIDER_LINKS`, which the `/self-host` page
+  reads too).
 - **The footer** (`HomepageFooter`) is three rows, about a third of the height it had before
   2026-12-05, when the owner asked for it to be more compact and to match the rest:
   - The site map, every link of it, in four cells divided by lines like the plan cells
@@ -727,7 +744,7 @@ Marketing teams). Three things are drawn from the map:
   `app/route-groups.ts`), and `HomepageSitePage` finds the link whose path was asked for
   (`homepageSitePage`). It asks first which menu has the page as its overview, so `/agents` keeps
   the AI menu although the Features strip lists it too. A path that is in no menu draws the not-found page (below). The docs links lead
-  to real pages (The docs, below), which are drawn inside the same frame.
+  to real pages (The docs, below), which have a frame of their own (`DocsFrame`).
 
 **The pages for when something is wrong.** On 2026-12-05 the owner asked for the 404 and the
 500 page, "and all the similar pages", to carry the header and the site's illustrated look.
@@ -742,7 +759,7 @@ unknown docs page keeps the docs' own frame and shows the same pixel code (`Docs
 
 `/pricing` has a route module of its own (The pricing page, below). Every other page behind the
 menus is written since 2026-11-28 (The pages behind the menus, below). To add a page, add a link
-to the map, write its component and name it in `SITE_PAGE_VIEWS`, and add a line to
+to the map, write its component and add its loader to `SITE_PAGE_LOADERS`, and add a line to
 `PRODUCT_SITE_ROUTES` only when its path is of a new kind: `/features/:feature`,
 `/providers/:provider`, `/agents/:client` and `/migrate/:provider` already take any slug the map
 names. A link in the map with no entry in `SITE_PAGE_VIEWS` still gets a page: the header, a tag
@@ -769,11 +786,11 @@ A page is built from the kit in `components/site/`:
 | `SiteSteps` | Numbered steps that switch a figure, and turn by themselves until one is picked |
 | `SiteFigure`, `SiteWindow`, `SiteCard` | A pixel-framed stage, a still window for a table, and a card with a titled bar a visitor can use |
 | `SiteSnippet` | A code card with a copy button |
-| `SiteSamples` | The tested example of one method (cURL, TypeScript, CLI, MCP) with its answer, from the generated reference |
+| `SiteSamples` | The tested example of one method (cURL, each SDK, CLI, MCP) with its answer, from the generated reference |
 | `SiteMethods` | A section with the table of a feature's methods: REST path, MCP tool, CLI command, each linked to the reference |
 | `SiteBand` | A colour band with fact cells and a figure |
 | `SiteGate` | Holds a heavy figure back until it scrolls near, which is how `SiteSamples` and `SiteMethods` keep the reference out of the first load |
-| `SiteSignposts` | A grid of strip cards that each lead to a page of the site or of the docs (`siteDocsSignpost` makes one from a docs page) |
+| `SiteSignposts` | A grid of strip cards that each lead to a page of the site or of the docs (`siteDocsSignpost` makes one from a docs page). It is in `components/site/pages/` |
 | `SiteStepCells` | Three or four numbered cells in a row, each a tile, a number, a title and one sentence. The homepage's Open source section and the short path on `/self-host` are both drawn with it |
 | `SiteBuiltFor` | The switch between the three pages for who the product is for, as tabs that are links (`FigureLinks`). The page shown is not a link |
 
@@ -782,13 +799,15 @@ The rules a page follows, and that a new one has to follow:
 - **It shows the product, not a drawing of it.** A figure is the dashboard's own table with its
   own column constants and sample rows, a shared block of `packages/ui`, or an example the docs
   generator ran. Nothing is a picture.
-- **It says only what is built.** What is planned carries "Soon" (SMTP, the sending engine on a
-  server of one's own) and has no host name, port or date. A question that would need a fact we
-  do not have is answered with what a visitor can check instead.
-- **No number is typed into a sentence.** A limit comes from the API's constant and a count from
-  `DOCS_INDEX`, through a placeholder. So the pages follow the API: a new method or a changed
-  limit shows up by itself.
-- **Only one page names Resend:** `/migrate/resend`. Its tables are the blocks of the docs page
+- **It says only what is built.** What is planned carries "Soon" (the sending engine on a server
+  of one's own) or is named in the answer about what is not built yet (`site.features.soonA`), and
+  has no host name, port or date. A question that would need a fact we do not have is answered
+  with what a visitor can check instead.
+- **No limit or count of the API is typed into a sentence.** A limit comes from the API's constant
+  and a count from `DOCS_INDEX`, through a placeholder. So the pages follow the API: a new method or
+  a changed limit shows up by itself. The version and the day in `site.selfHost.installNote` are
+  typed, so a release of the server changes them by hand.
+- **The Resend tables come from the docs.** `/migrate/resend` draws the blocks of the docs page
   `resend`, read from `DOCS_PAGE_RESEND`, so the site and the docs cannot say two things.
 - **Tailwind has to be told where they are.** `apps/web/app/app.css` names
   `components/site` and `constants/site*` as sources. A class written anywhere else for these
@@ -811,10 +830,12 @@ What the groups hold:
   code) and the docs. For a marketing team it is the editor, a contact with its audiences,
   topics and properties, a broadcast and its report, the welcome flow with one run, the metrics,
   and the six feature pages. Most of their questions are the ones a feature page already
-  answers, read from the same keys. All three carry `SiteBuiltFor` under the hero, and none of
-  them shows the other pages of a menu (`related={false}`). They are linked from the strip of
-  the Features menu, from the footer and from each other, and their share pictures are the last
-  two cards of `shareCards()`, so that adding them moved no other card to another colour.
+  answers, read from the same keys. All three carry `SiteBuiltFor` under the hero.
+  `/developers` and `/marketing` show no other pages of a menu (`related={false}`), and `/agents`
+  shows the rest of the AI menu. They are linked from the strip of
+  the Features menu, from the footer and from each other, and their share pictures follow every
+  other card of `shareCards()` except those of `SHARE_CARD_APPENDED_PATHS`, which come last. A card
+  added at the end moves no other card to another colour, since the colour follows the place.
 - **AI** (`/agents`, ten clients, `/features/ask-anything`). A client page gives the exact entry
   for that client: a command, a file or the steps in its app, with the address of this
   installation's own MCP server filled in (`BACKEND_URL` and `API_PATHS.DASHBOARD_MCP`). Every
@@ -867,13 +888,17 @@ What the groups hold:
   them. The links to files and pages on GitHub are built from `GITHUB_WEB_PATHS`
   (`vendor-paths.ts`). Every sentence repeats what `CONTRIBUTING.md` says, so a change to one
   changes the other.
-- **Company and help** (`/contact`, `/security`, `/support`, `/changelog`, `/migrate/resend`). None of them names a person or a company, because the code holds none. Since
+- **Company and help** (`/contact`, `/security`, `/support`, `/migrate/resend`). None of them names a person or a company, because the code holds none. Since
   2026-12-05 the first channel is the contact form (The contact form, below), which sits in the
   hero of `/support` and of `/contact`. The others are the repository, the docs, the status page
   and the assistant. The one email address a page shows is the one the API reports, never one
   written in the code. The status is not a page of the site: its menu and `/status` open the status
   page (The status page). The blog is not one of these pages any more: it has routes, authors and a section of
   its own (The blog).
+- **Docs** (`/docs`, `/templates`, `/react-email`, `/changelog` and a page for each of its tracks).
+  The docs and the template gallery have routes of their own, and `/react-email` and the
+  changelog's pages are in `SITE_PAGE_VIEWS` (The docs, The changelog, The template gallery and
+  the React Email page).
 - **Legal** (`/terms`, `/privacy`). The terms are in force since 2026-12-13 and the privacy page
   since 2026-12-12 (`SITE_LEGAL_IN_FORCE` and `SITE_PRIVACY_IN_FORCE` in
   `constants/site-legal.ts`, each shown as a dated line at the top of its page). The terms moved
@@ -910,10 +935,10 @@ What the groups hold:
   the list to pages the build renders, their links in both shapes and their dates.
 
 **The pricing page.** `/pricing` has a route module of its own (`apps/web/app/pricing.tsx`)
-and is drawn by `HomepagePricingPage` from the `homepage-pricing-*.tsx` files. Every number on it
-is read from `DASHBOARD_PLANS` through the helpers beside it (Billing, below), and its copy is
-`homepage.pricing.*` with the numbers passed in as parameters, so no price or limit is typed into
-a sentence. Top to bottom:
+and is drawn by `HomepagePricingPage` from the `homepage-pricing-*.tsx` files. Every number of ours
+on it is read from `DASHBOARD_PLANS` through the helpers beside it (Billing, below), and every
+other service's price from `constants/homepage-compare.ts`. Its copy is `homepage.pricing.*` with
+the numbers passed in as parameters, so no price or limit is typed into a sentence. Top to bottom:
 
 - The head, with the switch between paying by the month and by the year. The label says how many
   months a year saves, worked out from the object.
@@ -924,13 +949,11 @@ a sentence. Top to bottom:
   carries a small "Best fit" tag (`ToneTag`) and the black button.
 - Nothing on the page moves while the slider is dragged, which the owner asked for on
   2026-12-05. Every text that changes with the volume sits in a `SteadyText`
-  (`docs/design-system.md`, Motion): the number, the line under the slider, each card's estimate
-  and every line of the comparison. The "Best fit" tag is drawn on all four cards and hidden on
-  three, so the card that fits is no taller than the others. It was measured at fourteen
+  (`docs/design-system.md`, Motion): the number, the line under the slider and each card's
+  estimate. The "Best fit" tag is drawn on all four cards and hidden on three, so the card that
+  fits is no taller than the others. It was measured at fourteen
   positions of the slider and six widths, from a phone to a desktop: one layout each.
-- The comparison (`HomepagePricingCompare`): what the chosen volume costs at Resend and at
-  Mailgun, and how much less, the same or more it is here (The homepage, The price comparison).
-- "Every limit, side by side", a `ResponsiveTable` that stays a table on a phone (`stacked`)
+- "Every limit, side by side", a `ResponsiveTable` that stays a table on a phone (`stacked={false}`)
   and is `flush`: it runs from rail to rail with its first column on the page's inset, and its
   columns sit under the four plan cards. Its rows are `HOMEPAGE_PRICING_TABLE_LIMITS`, every limit
   the plans have: storage joined on 2026-12-12, last, written by the formatter of the Usage tab
@@ -940,22 +963,24 @@ a sentence. Top to bottom:
 - "In every plan", twelve things every plan has, each with a tile in the colour of its
   feature's family and the same hover as the homepage's feature cells. Add one only when the
   product has it.
+- The comparison (`HomepagePricingRivals`): our row and five other services at two fixed
+  volumes, not the slider's, with a link to each pricing page (The homepage, The price comparison).
 - The questions, whose numbers are filled from the object, and the closing band of the homepage.
 
 It promises what the code does: Free stops, the two paid plans charge for extra emails, mail that
-arrives is never turned away, counts turn with the calendar month. Like the rest of the site it
-describes a cloud that is not hosted yet.
+arrives is never turned away, counts turn with the calendar month. The cloud it prices is live,
+and a paid plan cannot be bought until Polar approves the account (Billing, below).
 
 The menus hold only what there is something behind. The Docs menu lists the guides and the
-reference and no row of language marks: one SDK page holds every SDK, TypeScript, Python, Ruby and Go. Careers, customers, a
-handbook and dedicated IPs were left out of Company and Help for the same reason.
+reference and no row of language marks: one SDK page holds every SDK (TypeScript, Python, Ruby,
+Go and PHP). Careers, customers, a handbook and dedicated IPs were left out of Company and Help
+for the same reason.
 
 ### What the page promises
 
-The page is ahead of the product in a few places. Each one is either built or taken off the page
-before the page is public:
+Where the page could say more than the product does, this is what holds:
 
-- **What it sends through is decided, and one part of that is not built.** Sending reaches the
+- **What it sends through is decided, and one part of that is not offered.** Sending reaches the
   outside world through `context.ports` (Ports, below), and the only thing that fills those ports
   is the platform key. On 2026-11-28 the owner decided how the product is hosted and what it
   sends through. A team uses our cloud or hosts the product itself, and hosting it has two ways
@@ -978,14 +1003,16 @@ before the page is public:
   below). That is how a developer runs it, and never something the page, the docs or the
   dashboard offer as a way to use the product.
 - **Our cloud is live, and its source is public.** Since 2026-12-06 the site and the API
-  run on `opensend.sh` and `api.opensend.sh`, and anyone can sign in there with an emailed code,
-  Google or GitHub, behind Turnstile (Hosting, below). A paid plan cannot be bought until Polar
+  run on `opensend.sh` and `api.opensend.sh`, and since 2026-12-12 the app runs on
+  `app.opensend.sh`, where anyone can sign in with an emailed code, Google or GitHub, behind
+  Turnstile (Hosting, below). A paid plan cannot be bought until Polar
   has approved the account (Billing, below). Since 2026-12-12 the public repository holds the same
   `main` that ships, so "what we run is what you clone" holds (Hosting, Open source).
   The numbers on the plans are whatever `DASHBOARD_PLANS` holds, and those are the owner's to set.
   Since 2026-12-05 the Hosting band says it twice more, at the owner's request ("that they can
   self host, and that we host for them in case they want"): the button "Use our cloud", which
-  leads to sign-in, and the row "On our cloud" with a link to the plans.
+  leads to sign-in, and the first row, "We host it", which leads there too, with "See the plans"
+  under the rows.
 - **The sandbox is real, and the page says so.** The owner asked on 2026-12-05 for a developer
   section that says "we have webhooks, test mode", beside a screenshot of another product's test
   addresses. The product had neither then, only four methods that try one thing
@@ -1007,19 +1034,22 @@ before the page is public:
   `PRODUCT_CONFIG`, `opensendhq/opensend`, which holds `main` since 2026-12-12 (Hosting, Open
   source), and the star count shows its real number. A clone is for changing the code, and
   `/contribute` gives a contributor's commands. A server of one's own comes from the one line on
-  `/self-host`, which installs the image. The image is public since 2026-12-13 and
-  `@nextmail/engine` is on npm since 2026-12-12, but `@open-send/server` is not, and neither the
-  image nor that package carries the engine yet. So the site says the line installs it, the
-  hosting docs say the installer without Docker waits for the package, and the engine's way says
-  Soon. The name has a history. The owner first named `openemailhq/openemail` on 2026-12-05
-  and that evening called the "openemail" names a mix-up with another project of his, to be
-  changed together. By then the GitHub account `openemailhq` answered 404 and `opensendhq`
-  existed, as the organisation "OpenSend" with no public repository. So the owner is certain
-  and the name `opensend` is the agent's reading.
+  `/self-host`, which installs the image. The image is public since 2026-12-13.
+  `@open-send/server` is not on npm, so the hosting docs say the installer without Docker and
+  `cloud-init.sh` wait for it.
+- **The licence answers follow `LICENSE`.** The product is under MIT, and the website, its
+  content and the admin panel are published under `LICENSE-PROPRIETARY` and are not open source
+  (Hosting, Open source). `homepage.questions.sourceA`, `site.about.licenceA` and
+  `site.contribute.factLicenceLine` say so, and a change to `LICENSE` changes them too.
 - **The SDK and the CLI are on npm.** `@open-send/sdk` since 2026-12-06 and `@open-send/cli`
   (the `opensend` command) since 2026-12-07. The docs, the Integrations settings and `llms.txt`
   give both install lines, because both changelog entries have `published` (The SDK and the
   CLI, below).
+- **The other SDKs say whether they are published.** The Python and Ruby SDKs (`opensend-sdk`
+  1.0.0, on PyPI and RubyGems) and the Go module (`v1.0.0`) are out since 2026-12-13, and their
+  changelog entries have `published`. The PHP SDK is built and not on Packagist, so the answer
+  about the SDKs ends with `homepage.questions.phpSoon` (`siteLanguagesNoted`) until its entry
+  has `published`.
 - **SMTP runs on a server of one's own, not on our cloud.** It was built on 2026-12-12 in
   `apps/server` (Hosting, SMTP). The menu no longer marks it Soon. Its page, its line in the
   menu, the homepage's question, the self-host page and the answer about what is not built say
@@ -1029,8 +1059,9 @@ before the page is public:
 - One question on the homepage and one on the Migrate from Resend page say that Resend is a
   trademark of its owner and that the product is independent of it. Keep both: the site still
   names Resend as where a team can come from. The footer said the same in a line of its own until
-  2026-12-05, when the owner had that line removed. The site shows no mark of Resend or of
-  Cloudflare any more.
+  2026-12-05, when the owner had that line removed. The site shows the marks of Resend and
+  Mailgun only in the pricing page's comparison table (The homepage, The price comparison), and
+  Cloudflare's only as Cloudflare Workers in the homepage's stack strip.
 
 Automations run since 2026-11-27 (Automations, below), so the Automations link leads to a feature
 that works.
@@ -1039,8 +1070,9 @@ Checked against the API on 2026-11-27, and true as written: a send can be a batc
 carry files, tags and headers, and repeat safely with a key. A template send that lacks a value is
 refused, uses the published copy and escapes values in HTML. A broadcast goes out a hundred
 contacts at a time, fills in each contact's names and address, adds an unsubscribe link when the
-HTML has none and carries the one-click unsubscribe headers. Every method but seven is an MCP
-tool, a key's scopes limit an agent, and the assistant runs reads by itself and asks before a change.
+HTML has none and carries the one-click unsubscribe headers. Every method a key may call is an MCP
+tool except `ask.send`, a key's scopes limit an agent, and the assistant runs reads by itself and
+asks before a change.
 
 The homepage and every other public page are rendered to HTML when the app is built, and the
 host answers every other address with `__spa-fallback.html` (Pages made at build time, below).
@@ -1430,10 +1462,10 @@ cannot see a session. Three small parts do it:
   has loaded. While it waits it draws the loader alone (`DashboardHydrateFallback`), a refusal
   sends the person to sign-in, and an API that does not answer gives the offline page
   (`SiteOffline`), never the shell. A host that cannot read the API's marker (a wrong
-  `COOKIE_DOMAIN`, or `127.0.0.1` beside `localhost`) is not locked out: the sign-in page asks
-  the API for the session, and when there is one it sets the marker for its own host
-  (`rememberSignedInHint`) and goes on to `next`. A script that opens the dashboard against a
-  demo API has no session to find, so it sets the cookie itself before the first load.
+  `COOKIE_DOMAIN`) is not locked out: the sign-in page asks the API for the session, and when there
+  is one it sets the marker for its own host (`rememberSignedInHint`) and goes on to `next`. A
+  script that opens the dashboard against a demo API has no session to find, so it sets the cookie
+  itself before the first load.
 - **`?noredirect=1`** (`DASHBOARD_NO_REDIRECT_PARAM`) keeps the homepage for a signed-in person.
   `DASHBOARD_SITE_HREF` is the home address with it. The logo of the sidebar leads there from
   the dashboard's first page, and to that first page from everywhere else in the dashboard. On a
@@ -1448,23 +1480,23 @@ costs one detour and never loops. The privacy page lists the cookie
 (`site.privacy.cookiesSignedIn`).
 
 It needs the address the API trusts. Locally that is `http://localhost:1111`. The dev server
-also answers on `http://127.0.0.1:1111`, which is the address Vite prints, but the API allows
-only the origin in `APP_URL`, so on that address nobody can sign in and nothing is redirected.
+also answers on `http://127.0.0.1:1111`, which is the address Vite prints, but the API allows only
+the origins in `APP_URL` and `SITE_URL` (`dashboardWebOrigins`), so on that address nobody can sign
+in and nothing is redirected.
 
 ### People, workspaces and roles
 
 A person can be in several workspaces. `lib/dashboard/membership.ts` holds the rules:
 
 - The first time a person arrives with no workspace, one is made for them (`ensureHome`) on the
-  plan in `DASHBOARD_STARTER_PLAN`, and they own it. Its id comes from the person's id, so making
-  it twice is harmless. It starts with a name made from the person's and with `named: false`,
-  and the dashboard asks its owner for a real name before anything else (A workspace's name and
-  picture, below).
+  plan in `ports.starterPlan` (Free on our cloud, `self_hosted` on a server of one's own), and they
+  own it. Its id comes from the person's id, so making it twice is harmless. It starts with a name
+  made from the person's and with `named: false`, and the dashboard asks its owner for a real name
+  before anything else (A workspace's name and picture, below).
 - Sending an invitation again (`members.update` with `resend`) mails it again and starts its
-  seven days anew. Until 2026-11-30 it only moved the date and mailed nothing. While mail is
-  connected, invitation mail is limited to 3 a day for one address, whichever workspace sends it,
-  and 20 a day from one workspace, resends counted; past either, `members.invite` and a resend
-  answer 429 `rate_limited`, name the limit and change nothing.
+  seven days anew. While mail is connected, invitation mail is limited to 3 a day for one address,
+  whichever workspace sends it, and 20 a day from one workspace, resends counted; past either,
+  `members.invite` and a resend answer 429 `rate_limited`, name the limit and change nothing.
 - An invitation is a member row with an email address and no person. When that address signs in,
   or the next time they open the dashboard, the row becomes theirs (`acceptInvitations`). Someone
   who arrives through an invitation gets no workspace of their own until they need one.
@@ -1479,6 +1511,16 @@ A person can be in several workspaces. `lib/dashboard/membership.ts` holds the r
   their first workspace, so the header can never open a workspace the person is not in.
 - Membership is read on every request. Removing someone, or changing their role, takes effect on
   their next click.
+
+The role of a member row gives the person's scopes in that workspace (`DASHBOARD_ROLE_SCOPES` in
+`constants/dashboard.ts`):
+
+| Role | May do |
+| --- | --- |
+| `owner` | Every scope (`DASHBOARD_ALL_SCOPES`). Only the owner closes the workspace (`workspace.close`) and turns required two-factor authentication on or off (`workspace.edit`) |
+| `admin` | Every scope |
+| `member` | Every read scope (`DASHBOARD_READ_SCOPES`), `emails:send`, and the write scopes of emails, broadcasts, audiences, templates, automations, events and images. None for domains, API keys, webhooks, suppressions, imports or the workspace (its settings, members and plan) |
+| `viewer` | Every read scope |
 
 `account.get` returns the person and their workspaces, each with its picture, and the sidebar's
 switcher is drawn from it.
@@ -1506,11 +1548,12 @@ are in neither the SDK nor the tools, and a key gets 403.
   (`two_factor_code`), no mail service (`account_mail_off`) and a mail service that refused the
   letter (`email_undelivered`).
 - **Deleting it** (`account.remove`, `DELETE /v1/account?confirm=`, `lib/dashboard/account-remove.ts`).
-  It takes the address the account signs in with as `confirm`, and a two-factor code while it is
-  on. It is refused while the person owns a workspace another active member works in
+  It takes the address the account signs in with as `confirm` (`account_confirm` otherwise), and a
+  two-factor code while it is on (`two_factor_code` when it is missing or wrong). It is refused
+  while the person owns a workspace another active member works in
   (`account_shared`) or one on a paid plan (`account_paid`), and on a server of one's own for the
-  owner of the server (`account_server`). Otherwise it closes every workspace on the free plan the
-  person owns alone, with the same steps as `workspace.close` (`wipeWorkspace`), removes their
+  owner of the server (`account_server`). Otherwise it closes every workspace the person
+  owns alone, with the same steps as `workspace.close` (`wipeWorkspace`), removes their
   member rows everywhere else, their visits, activity, chats, orders for workspaces and OAuth grants
   (`DASHBOARD_ACCOUNT_PERSONAL`, one statement each with `removeMatching`), the product's own mail
   sent to the address with everything that came back about it (`forgetSystemMail`), their picture, and
@@ -1655,9 +1698,9 @@ words: he was told of them.
   and names the field. A good batch answers 204 at once and is written after the answer. Nobody
   signed in, a server of one's own, or more than 120 batches a minute from one person
   (`DASHBOARD_ACTIVITY_PER_USER`) answers 204 and writes nothing. The workspace sent is kept only
-  when the person is in it, and otherwise their first one is. A time from the browser more than
-  ten minutes off is brought back within them, and the time it gave is kept in `clientAt`. It is
-  not a method and not a tool (AGENTS.md, rule 12).
+  when the person is in it, and otherwise their first one is. A time from the browser ahead of the
+  API's clock is set to now, and one more than ten minutes behind it to ten minutes ago. The time
+  it gave is kept in `clientAt`. It is not a method and not a tool (AGENTS.md, rule 12).
 - **Actions** (`noteAction` in `lib/dashboard/activity-record.ts`, called by `runDashboardMethod`,
   which every surface runs a method through). After a method whose effect is not `read` runs, or
   is refused, it writes one `action` event, deferred with `waitUntil`: the method's name, the
@@ -1705,11 +1748,9 @@ for a person.
   `id`, `workspace` and `checkout`. `workspace` is the entry `account.get` lists for a workspace
   when one was made, and the dashboard then sends its id in `x-workspace`.
 - **One person has one free workspace, and every other one is paid for before it exists.** The
-  owner set the first half on 2026-12-10 ("no more free workspace, one is free, other requires
-  paid to be created"), in place of a first version that allowed three, and the second half the
-  same day, in place of a version that made the workspace first and locked it until the payment
-  ("they cannot create that, it requires them to pay for it directly"). While a person owns no
-  workspace on the free plan, `workspace.create` makes one on it and answers it with
+  owner set both halves on 2026-12-10: "no more free workspace, one is free, other requires paid to
+  be created" and "they cannot create that, it requires them to pay for it directly". While a
+  person owns no workspace on the free plan, `workspace.create` makes one on it and answers it with
   `checkout: null`. Once they own one, it needs `planId` (and takes `interval`): without it the
   answer is 403 `workspace_limit`, and with it the billing port has to sell that plan
   (`billing_off`, `plan_unsold` otherwise). Then nothing is made. The method writes an order, a
@@ -1728,7 +1769,9 @@ for a person.
 - One person has one order at a time. Asking again before paying keeps the id and replaces the
   name, the picture and the plan, so an abandoned checkout leaves one small row and is taken up
   again by the next attempt. An order whose workspace already exists is dropped and never used
-  again. The checkout returns to the app's `/?workspace=<id>` (`DASHBOARD_WORKSPACE_PARAM`).
+  again. The checkout returns to the app's `/?workspace=<id>&paid=1` (`DASHBOARD_WORKSPACE_PARAM`,
+  `DASHBOARD_WORKSPACE_PAID_PARAM`), and only `paid` makes the dashboard wait for a workspace it
+  does not list yet.
 - **An order that is never paid goes after seven days** (`DASHBOARD_ORDER_KEEP_DAYS`): the
   housekeeping of the minute job removes it, counted from the last time it was asked for, since
   asking again dates it anew (`workspace_orders` is in `DASHBOARD_HOUSEKEEPING`, and migration
@@ -1747,7 +1790,7 @@ for a person.
 - The plan `none` is `DASHBOARD_UNPAID_PLAN` (`constants/dashboard-defaults.ts`): the name "No
   plan" and every limit 0, so nothing is sent and nothing is added in such a workspace, by a key
   as well (`stopsAtLimit` holds for it). It is where a paid workspace lands when its plan ends
-  and its owner already has a free one: `applyBillingChange` gives it `none` then, and the free
+  and its owner already has a free one: `changeBilling` gives it `none` then, and the free
   plan otherwise, so nobody keeps two free workspaces by paying for one month. A signed-in
   person in it holds only `DASHBOARD_UNPAID_SCOPES` (the account, the workspace itself and so
   the billing methods and `workspace.close`, and the method list) and is refused the rest with
@@ -1759,7 +1802,7 @@ for a person.
   lock that second workspace and remove the members"). Its limit of members is 1, so
   `members.invite` answers `member_limit` there, and an invitation is accepted only while the
   plan has a free seat (`seatFree` in `lib/dashboard/membership.ts`). When a subscription is
-  over, `applyBillingChange` removes every member row of the workspace but the owner's, the
+  over, `changeBilling` removes every member row of the workspace but the owner's, the
   open invitations with them: a first workspace falls to free and is the owner's alone again,
   and a second one is locked on `none` as well. Someone removed this way gets a workspace of
   their own at their next request, as anyone with no workspace does.
@@ -1770,7 +1813,7 @@ for a person.
   expired does not cost a customer their teammates: on a first workspace they go on working
   within the free limits, on a second one they are locked out with everyone else, and either
   way they are there again when the payment succeeds. That line is mine and not the owner's
-  words; removing at the first failed payment is one condition in `applyBillingChange`.
+  words; removing at the first failed payment is one condition in `changeBilling`.
 - The dashboard asks for the plan as a third step of the dialog, only when the person already
   owns a free workspace (it reads `plan` on the workspaces of `account.get`):
   `dashboard-workspace-plan.tsx` lists the paid plans the billing port sells, by the month or
@@ -1781,8 +1824,7 @@ for a person.
   workspace is listed it is chosen, the address is cleaned and a toast says so. The screen has
   a way back to the workspace the person was in: whoever takes it is still watched for, for
   fifteen minutes, and a toast says when the workspace is in the menu. The app's root sends on
-  to the first screen and keeps the query string (`app/dashboard/index.tsx`). It used to drop it,
-  and the id with it, which a click through the whole flow found.
+  to the first screen and keeps the query string (`app/dashboard/index.tsx`).
 - While a workspace is on `none`, `DashboardFrame` draws `dashboard-plan-gate.tsx` in place of
   the dashboard: a plan choice for its owner that goes through `billing.checkout`, a line for
   anyone else, the person's other workspaces, and Close this workspace. It asks for the
@@ -1861,23 +1903,23 @@ removes a workspace for good. The rules, in the order they are checked:
 
 - Only its owner can, and only signed in. A key is refused whatever its access, so a leaked key
   cannot wipe a workspace, and the method is not offered as a tool to an agent or the assistant.
-  It is one of the two methods a program cannot reach (rule 12 in `AGENTS.md`). The other is
-  `server.update` (Hosting, On a server of one's own).
+  Like `server.update` (Hosting, On a server of one's own), it is closed to programs on purpose
+  (rule 12 in `AGENTS.md`).
 - `confirm` has to be the workspace's name exactly (`workspace_name` otherwise). The dashboard
   asks the person to type it.
 - A workspace on a paid plan is refused (`workspace_paid`) until the plan is cancelled on the
   billing page, so nobody keeps paying for a workspace that is gone. "Paid" means any plan but
   the one a new workspace gets (`ports.starterPlan`: Free on our cloud, `self_hosted` on a
   server of one's own) and `none`, the plan of a workspace whose paid plan has ended (More
-  workspaces). Until 2026-11-30 the check named Free, so no workspace on such a server could be
-  closed.
+  workspaces).
 - Then its domains are removed the way `domains.remove` removes them (on the platform too), the
   platform link is released (`release` in `lib/dashboard/platform.ts` deletes the workspace's own
   platform workspace, unless tenancy is shared) and every row with its id goes in one statement
   (`removeWorkspace` on the store). If the platform cannot be reached nothing is removed.
 
-Its members lose it on their next request, and its picture and the files of its received mail
-are removed from storage (`removeInboundFilesOf`, The platform, The files of received mail). The owner
+Its members lose it on their next request, and its picture and the files of its image library
+(`removeImagesOf`), held emails (`removeHeldFilesOf`) and received mail (`removeInboundFilesOf`,
+The platform, The files of received mail) are removed from storage. The owner
 is not left without a workspace when it was their only one: the next request makes their home
 workspace again, empty, unnamed and on the starter plan, so the dashboard asks for its name. It
 has the same id as before, so a new platform link is given a key of its own (the link's creation
@@ -2269,7 +2311,7 @@ its own layer for that in `lib/dashboard/platform*.ts`.
 
 The platform is the one thing the product sends through, and that is a decision (the owner,
 2026-11-28), not a gap. No other service gets a port: not Resend and not Cloudflare Email
-Service. The Worker reads four values for mail and all four are the platform's (the table
+Service. The values the Worker reads for mail are all the platform's (the table
 below). A team that hosts the product sends in one of two ways. With the platform: it puts its
 own key in `NEXTMAIL_API_KEY` and pays the platform for what it sends. With the engine behind
 the platform, later: it runs that engine on a server of its own and pays the platform nothing.
@@ -2295,9 +2337,9 @@ from the platform and matter here:
 - A send answers `queued`, not `sent`, because the engine delivers after it answers. The row is
   stored as `queued` and the `email.sent` and `email.delivered` events move it, which is the
   path a scheduled email already takes.
-- A domain can send once its signing record answers in DNS, and until then a send is refused
-  with the platform's own `domain_not_sendable`. The engine lists five records, and only the
-  first is needed to send.
+- A domain can send once its signing record answers in DNS. Until then it stays `pending` here,
+  so this product refuses a send from it with 422 `email_domain_missing` before the engine is
+  asked. The engine lists five records, and only the first is needed to send.
 - The engine takes a webhook only at a public `https` address, as the platform does, unless it
   runs with `ENGINE_PRIVATE_HOSTS=on`, which its dev script sets. The SDK sends a key over plain
   `http` only to this machine. So a local run of this product reaches a local engine started
@@ -2308,7 +2350,8 @@ engine on port 5555 with a data folder of its own (`.data`), counts every domain
 and hands every message to whatever listens on `127.0.0.1:1025` instead of delivering it, for
 which Mailpit is the usual choice. Then set `NEXTMAIL_API_URL` to `http://localhost:5555` and
 `NEXTMAIL_API_KEY` to the contents of `.data/owner.key` in the `local` environment of envless,
-and start this product with `bun run dev`. A sent email then shows up in Mailpit, and its
+and start this product with `SITE_PORT=9999 bun run dev:contributor`, since its site takes 5555
+too and `bun run dev` runs on production's database. A sent email then shows up in Mailpit, and its
 status moves in the dashboard as the engine reports it. That whole path, with the Worker under
 `wrangler dev`, has not been run: the check below drove the platform layer directly.
 
@@ -2361,13 +2404,13 @@ says which refusal it was.
 
 The stand-in platform the tests use (`src/testing/fake-platform.ts`) checks scopes the way the
 platform does, with exactly these ten on its owner key, so a call the scopes do not cover fails
-a test. That is how the missing `settings` scopes were found on 2026-11-27: until then the
-suppression list would have been refused by the real platform.
+a test.
 
 **The link.** The first time a workspace needs the platform, `platform.ts` makes it a platform
 workspace, a key in that workspace and a webhook that points at this API
-(`POST /webhooks/nextmail/:workspaceId` since 2026-12-13, Where services post to us). The three creations carry idempotency keys made from the
-workspace id, so a retry or two requests at once end in one workspace and one key. The result is
+(`POST /webhooks/nextmail/:workspaceId` since 2026-12-13, Where services post to us). The workspace and the key carry idempotency keys made from the
+workspace id, so a retry or two requests at once end in one workspace and one key. A retry finds
+the webhook again by its address and rotates its secret. The result is
 one row per workspace in the `platform_links` collection. The key and the webhook secret are
 stored sealed (AES-GCM, key derived from `AUTH_SECRET`): a copy of the database alone cannot send
 mail. The derivation also takes a fixed salt, `DASHBOARD_SEAL_SALT`, `opensend:platform`. It
@@ -2380,20 +2423,16 @@ setup does not hammer the platform. If only the webhook is refused (a local addr
 the link is still ready and sending works: events do not arrive until the address is one the
 platform can call.
 
-What a method answers while a workspace has no ready link says which of three it is (`keyFor` in
+What a method answers while a workspace has no ready link says which of four it is (`keyFor` in
 `platform.ts`): `platform_not_linked` (503) only while the link is still being made, or when this
 server's own setup stops it (a secret too short to seal with, no `API_URL`);
 `platform_workspaces_full` (409) when the platform refused a workspace with
-`workspace_allowance_reached`; and `platform_link_refused` (409), with the platform's code in its
-message, for any other refusal. The platform lets an account own one workspace on its free plan,
-so an account that already has one is refused every new one until it pays for more. Until
-2026-12-12 all three answered `platform_not_linked`, "Try again shortly", which a refused link
-never outgrows. That was found when a server of one's own was linked with the owner's key, whose
-account holds its free workspace already, and it is why such a server sends through the key's own
-workspace (On a server of one's own, below). It holds for our cloud too: production's key is in
-a paid workspace of an account that has its one free workspace, so linking any customer workspace
-is refused there as well, and no production workspace had been linked by that day. So what
-a person is shown for `platform_workspaces_full` names no key and no server, only that the
+`workspace_allowance_reached`; `platform_link_refused` (409), with the platform's code in its
+message, for any other refusal; and `platform_unreachable` (503) when the last try did not reach
+the platform. The platform lets an account own one workspace on its free plan, so an account
+that already has one is refused every new one until it pays for more. That is why a server of
+one's own sends through the key's own workspace (On a server of one's own, below). So what a
+person is shown for `platform_workspaces_full` names no key and no server, only that the
 workspace cannot send yet and connects by itself once the account has room (a refused link is
 asked again a minute later), and the remedy for a server of one's own is in the REST message and
 under On a server of one's own.
@@ -2407,7 +2446,9 @@ with the workspace's key, the row's id as the idempotency key, the tracking swit
 domain and two tags that name our email and workspace. Accepted: the row is stored with the
 platform's id (`providerId`) and its status. Refused: the method answers 422 `send_refused` with
 the platform's own sentence and stores and counts nothing. Unreachable: 503
-`platform_unreachable`, nothing stored, safe to repeat. What an email can carry is in "The email
+`platform_unreachable`, nothing stored, safe to repeat. A call waits 10 seconds for the platform
+(`DASHBOARD_PLATFORM_TIMEOUT_MS`), and a send that gets no answer is tried once more under the
+same idempotency key (`DASHBOARD_PLATFORM_MAX_RETRIES`). What an email can carry is in "The email
 API", below.
 
 **Domains.** `domains.create` adds the domain on the platform (or adopts it when that platform
@@ -2420,10 +2461,9 @@ The status a domain shows is the platform's signing state, read through
 `DASHBOARD_PLATFORM_SENDING_STATUSES` (`linkedOf` in `platform-domains.ts`): `verified` only once
 the platform has found the signing record, `failed` when it lost it, and `pending` otherwise,
 `unknown` included. The platform answers a new domain with `unknown` and `canSend: true`, since it
-lets mail through until a check says otherwise, and until 2026-12-12 the product read `canSend`,
-so a domain added a moment before showed `verified` with nothing published. That was found on a
-server of one's own sending through the platform, and a test holds it with the stand-in answering
-the same way (`uncheckedDomains` in `testing/fake-platform.ts`).
+lets mail through until a check says otherwise, so the product does not read `canSend`, which
+would show a domain added a moment before as `verified` with nothing published. A test holds it
+with the stand-in answering the same way (`uncheckedDomains` in `testing/fake-platform.ts`).
 
 **DNS connections.** Since 2026-12-12 a workspace can connect its DNS provider through the
 platform, which then writes the records of a domain into its zone, so nobody copies them by hand.
@@ -2533,7 +2573,9 @@ in `platform_events` so a repeat changes nothing, the email is found by `provide
 belong to the workspace in the address, and then the status, the timeline and the day's metrics
 move. A status only moves forward (`DASHBOARD_EMAIL_STATUS_RANK`), so a late "delivered" does not
 undo "opened". Domain events refresh the domain from the platform. If handling fails the event
-id is released and the answer is 503, so the platform sends it again.
+id is released and the answer is 503, so the platform sends it again. A delivery over 8 MB
+(`DASHBOARD_PLATFORM_MAX_BYTES`) is refused with 413 before its event is read, and one whose
+signature does not check with 401. The platform does not send either again.
 
 An event can come before the email it is about has its `providerId`. The platform sends a
 message before it answers the call that asked for it, and posts that message's events to the
@@ -2553,20 +2595,16 @@ event they have given up on, never for one they will try again. An event the wor
 place at all, untagged, of an email it does not have, or over ten minutes old with no row to
 land on, is dropped (`platform_event_uncorrelated` in the log) with a 2xx. The email's status
 does not wait for the retry: a send stores the status the platform answered (`sent`), and the
-retry adds the event to the timeline, the metrics and the workspace's own webhooks. Until
-2026-12-12 every early event was dropped: on a server of one's own sending through the
-platform, 16 of the 18 events of a test run were, every `email.sent` among them, and seven sends
-to addresses the platform hosts stayed `sent` though they had arrived.
+retry adds the event to the timeline, the metrics and the workspace's own webhooks.
 
 **Receiving.** Every domain gets a catch-all route to the workspace's webhook. The webhook does
 not ask for content (`includeContent`): the platform puts the content on every `email.routed`
 whatever that flag says, and it refuses the flag from a key without `threads:read`, a scope the
-workspace keys do not hold. Until 2026-11-28 the product sent the flag, which the real platform
-would have answered 403, leaving the link with no events at all. The stand-in refuses it the same
-way now. An `email.routed` event whose recipient is on a domain of
+workspace keys do not hold. Asking for it would make the platform refuse the webhook with 403,
+and the stand-in refuses it the same way. An `email.routed` event whose recipient is on a domain of
 the workspace becomes a row in the `inbound` collection (sender, recipient, subject, text, HTML
-and its files) and adds one to the workspace's received count. Mail for a domain
-the workspace does not have is ignored. Text and HTML are cut at 256 KB each. `inbound.list`,
+and its files) and adds one to the workspace's received count. Mail for a domain the workspace
+does not have is ignored. Text and HTML are cut at 262,144 characters each. `inbound.list`,
 `inbound.get`, `inbound.attachments` and `inbound.attachment` read them (`/v1/inbound`, the scope
 `emails:read`), `inbound.update` deletes files of one and `inbound.remove` deletes one (the scope
 `emails:write`), and the dashboard shows them under Emails, "Received" (`dashboard-received.tsx`,
@@ -2578,7 +2616,7 @@ message is only ever drawn inside `EmailBodyFrame`, which is sandboxed: never pu
 itself.
 
 **The text and HTML count toward storage.** Since 2026-12-12 the bytes of the text and the HTML
-an email keeps, after the 256 KB cut (UTF-8), count toward the storage of the plan like its files
+an email keeps, in UTF-8 after the cut, count toward the storage of the plan like its files
 (`lib/dashboard/inbound-body.ts`, What the plan allows). `routedEvent` decides before it writes
 the row: when they fit the room the plan has left (`inboundBodyOf`), the row keeps them, and once
 it is written they are counted with one ledger row whose id is the email's own and whose key is
@@ -2638,7 +2676,7 @@ were kept. That day the owner asked for the files themselves, "robustly everywhe
   fetched. They are technical caps, not plan limits.
 - **Where a file is kept.** In `ports.files`, under `inbound/<workspace>/<email>/<file>`
   (`inboundFileKeyOf`). `GET /v1/files/:key` cannot answer it: that route takes only the key of
-  an image and only a file of the four image types.
+  a hosted image or font, and only a file of the four image and four font types.
 - **The first try.** `firstInboundCopy` runs while the event is handled, before the workspace's
   own `email.received` event is posted, so an endpoint that asks for the files at once usually
   finds them stored. It takes the files in order while they fit 5 MB together (what an image
@@ -2672,10 +2710,8 @@ were kept. That day the owner asked for the files themselves, "robustly everywhe
   /v1/inbound/:id/attachments`) answers the files of one email, and `inbound.attachment` (`GET
   /v1/inbound/:id/attachments/:attachment`) one file by its id, each as an `attachment` object
   with a `downloadUrl`, an `inlineUrl` and their `expiresAt` while it is stored. Both need the
-  scope `emails:read` and are refused to a test key like the rest of received mail. Until
-  2026-12-12 they were one method, `inbound.inspect`, because a new call name widened a union a
-  published caller reads; the owner allowed new union members in a minor version that day, and
-  `inspect` was never published, so it was renamed in place (The SDK and the CLI, Releasing).
+  scope `emails:read` and are refused to a test key like the rest of received mail. They
+  replaced `inbound.inspect`, which was never published (The SDK and the CLI, Releasing).
 - **The link.** `downloadUrl` is `GET /v1/downloads/:token` on the API's own host
   (`API_PATHS.DASHBOARD_DOWNLOAD`). The token is the workspace, the email, the file and the
   moment it ends, signed with `ports.sign` (the purpose `inbound-file:`), and it lasts one hour.
@@ -2766,9 +2802,9 @@ were kept. That day the owner asked for the files themselves, "robustly everywhe
   never met the real platform or R2 itself: every other test uses a stand-in for the link
   (`src/testing/fake-inbound-files.ts`) and the memory store.
 
-`test/dashboard-platform.test.ts` runs all of the above, and the two sections below, against a
-stand-in for the platform (`src/testing/fake-platform.ts`), on both stores. None of it has been
-run against the real platform from here: that needs a key.
+`test/dashboard-platform.test.ts` runs the link, sending, domains, events and receiving above,
+and the two sections below, against a stand-in for the platform (`src/testing/fake-platform.ts`),
+on both stores. On 2026-12-12 a server of one's own sent through the real platform with this layer.
 
 ## The email API
 
@@ -5403,13 +5439,18 @@ const email = await opensend.emails.get(sent.id)
   and `test/sdk-types.ts`, which `bun run typecheck` compiles, fails while an input differs from
   the API's own tRPC type or an answer of the API does not fit the SDK's type. The same command
   writes the generated part of the SDKs in other languages (The SDKs in other languages, below).
+  `test/surface.test.ts` and `test/surface-types.ts` fail when a change takes away or breaks what
+  the published SDK or CLI offers, as `sdk:surface` recorded it (Releasing, below).
 - **What it leaves out.** A method declared with `person: true` answers a signed-in person only,
-  so the SDK has no call for it: closing a workspace, the settings of a server of one's own, the
+  so the SDK has no call for it: creating and closing a workspace, its security settings
+  (`workspace.inspect`, `workspace.edit`), changing or deleting one's account (`account.update`,
+  `account.edit`, `account.verify`, `account.remove`), the settings of a server of one's own, the
   letters a person gets from a workspace (`members.inspect`, `members.edit`) and the four methods
   of the assistant's kept chats (`dashboardSdkMethods()`). Their pages in the docs show no SDK
   call. `ask.send` stays.
-- **Calls.** `opensend.<namespace>.<call>(input, options?)`, `(id, input?, options?)` for a
-  method whose path has an id, and `(id, options?)` when the id is the whole input. What a path
+- **Calls.** `opensend.<namespace>.<call>(input, options?)`, `(id, input, options?)` for a
+  method whose path has an id (the input optional when none of its other fields is needed), and
+  `(id, options?)` when the id is the whole input. What a path
   needs is taken from the input, the rest is the query of a GET or DELETE and the JSON body of
   anything else. Every call takes `{ signal }`, and only `emails.send`, `emails.batch` and
   `events.send` take `{ idempotencyKey }` too: the type of the options follows whether the input
@@ -5417,12 +5458,15 @@ const email = await opensend.emails.get(sent.id)
 - **Settings.** The key, or `OPENSEND_API_KEY`. The address is our cloud,
   `OPENSEND_DEFAULT_URL` (`https://api.opensend.sh`), unless `baseUrl` or `OPENSEND_API_URL`
   names another, which is how a server of one's own is reached. The command line does the same:
-  `login` saves an address only when `--api-url` gives one. The constant is written by hand in the
+  `login` saves an address only when `--api-url` or `OPENSEND_API_URL` names one other than our
+  cloud. The constant is written by hand in the
   package, because the package is published by itself and imports nothing of the API, and
   `test/dashboard-sdk.test.ts` holds it equal to `PRODUCT_API_URL`. The address must be `https`,
   or `http` on `localhost`, `127.0.0.1` or `[::1]`. `fetch` and `timeoutMs` (30 seconds, a whole
   number of milliseconds) can be given too, and a setting that breaks these rules is refused with
-  `invalid_option` when the client is made.
+  `invalid_option` when the client is made, and so is a key with a character a request header
+  cannot carry. The client follows no redirect: one throws `unexpected_response`, so the key never
+  goes to another address.
 - **Servers only.** The owner decided on 2026-12-06 that the SDK runs on a server and never in
   a web page, where anyone could read its key. Made with both `window` and `document` present,
   the client throws `browser_refused`. Deno, Bun, Node.js and edge runtimes have no `document`,
@@ -5433,21 +5477,25 @@ const email = await opensend.emails.get(sent.id)
   `browser_refused`, `invalid_option`, `missing_parameter`, `network_error`, `timeout`,
   `aborted` (the caller's signal gave the call up) or `unexpected_response`. `DASHBOARD_DOCS_SDK_CODES` describes each
   for the docs. It does not retry: an opt-in `maxRetries`, a timeout per call and a paging helper
-  are planned for 1.1.0.
+  are not built.
 - **Webhooks.** `verifyWebhook({ payload, signature, secret })` checks a delivery the way "A
   workspace's own webhooks" describes it (the raw body, the `opensend-signature` header and the
   endpoint's signing secret) and answers with the event, or throws `invalid_signature`, also
-  when no secret is given. It
-  refuses a delivery more than five minutes old.
-- **The npm package.** `bun run sdk:npm` in `packages/opensend` typechecks, runs the SDK tests and
-  builds `package/`: the manifest and README from `prebuild/`, the root `LICENSE`,
+  when no secret is given. It refuses a delivery more than five minutes old, a window that
+  `toleranceSeconds` changes.
+- **The npm package.** `bun run sdk:npm` in `packages/opensend` typechecks, runs
+  `test/dashboard-sdk.test.ts` and builds `package/`: the manifest and README from `prebuild/`,
+  the root `LICENSE`,
   `dist/index.mjs` and `dist/index.cjs` from `bun build`, and `dist/index.d.mts` with its copy
   `index.d.cts`, one self-contained declaration file from `dts-bundle-generator`
   (`tsconfig.build.json`). It ends with `npm pack --dry-run`: seven files. `.` is the only entry,
   with `import` and `require` conditions. The lowest Node.js is 20.3.0, the first with
   `AbortSignal.any`: `DASHBOARD_SDK_NODE_FLOOR`, which `test/dashboard-sdk.test.ts` holds equal to
   the `engines` of all four manifests. On 2026-12-06 the packed SDK and the bundled CLI ran on
-  Node.js 20.3.0 and 24.
+  Node.js 20.3.0 and 24. `index.ts` exports `OpenSend`, `createOpenSend` (the same client without
+  `new`), `OpenSendError`, `verifyWebhook`, `OPENSEND_SIGNATURE_HEADER` and the types
+  `OpenSendInputs`, `OpenSendOutputs`, `OpenSendClient`, `OpenSendOptions`,
+  `OpenSendRequestOptions`, `OpenSendWebhookCheck` and `OpenSendWebhookEvent`.
 
 ### The command line
 
@@ -5457,9 +5505,9 @@ user to do all the actions like sdk do, but also more manage everything with it,
 sending broadcasting and the APIs that the user need". So the SDK keeps every method, and the
 command line is the MCP tools plus what a person at a terminal needs around them.
 
-- **The commands are the MCP tools.** One command for each method with a tool (119 today):
-  `opensend <group> <action> [ids] [flags]`. Closing a workspace, the settings of a server of
-  one's own and the assistant's chat stay out, as they do for agents, and their docs show no
+- **The commands are the MCP tools.** One command for each method with a tool (134 today):
+  `opensend <group> <action> [ids] [flags]`. The methods the SDK leaves out (above) and
+  `ask.send` have no tool, so they stay out, as they do for agents, and their docs show no
   command. `test/cli.test.ts` holds the commands equal to `dashboardToolMethods()`, and fails
   while an input field takes the name of a flag of the command line itself.
 - **Input.** Ids are words, in the order of the path, and fill the ids no flag gave. A flag is
@@ -5481,7 +5529,8 @@ command line is the MCP tools plus what a person at a terminal needs around them
   records, such as a domain's DNS records, prints as a table of its own. `--all` follows `after`,
   `cursor` or `offset` to the end of a list (follow-up pages drop `offset` and `before`, and a
   repeated cursor stops it), and `--max` stops it, with or without `--all`. A read answered with
-  429, 502, 503 or 504 is tried up to three times in all, after the wait `Retry-After` asks for.
+  429, 502, 503 or 504 is tried up to three times in all, after the wait `Retry-After` asks for,
+  at most 10 seconds (without it, half a second and then one second).
   The fields of a record wrap at whole words under their column, up to eight lines, and a word
   of up to 256 columns stays whole, so a key's token copies in one piece. A table still cuts
   its cells.
@@ -5495,7 +5544,8 @@ command line is the MCP tools plus what a person at a terminal needs around them
   value (nothing was sent), 3 no key or a refused one, 4 not found, 5 rate limited, 6 the API
   could not be reached or failed, 7 a removal not confirmed, 130 Ctrl+C. The error is on standard
   error with its code, status and request id, as one JSON object with `--json`. Its `code` is the
-  API's own when the API answered, and otherwise the code of the exit: `failed`, `usage`,
+  API's own when the API answered, the SDK's own (such as `network_error` or `timeout`) when the
+  SDK failed first, and otherwise the code of the exit: `failed`, `usage`,
   `signed_out`, `not_found`, `rate_limited`, `unreachable` or `unconfirmed` (`CLI_EXIT_CODES`,
   which a test holds equal to `CLI_EXIT_LINES`). A `401` adds a line that suggests `opensend login`. An address that does not parse, or is not `https` (`http` only on `localhost`, `127.0.0.1` or `[::1]`, the SDK's rule), exits 2 and names the address, before a key is read or anything is sent. A key a request header cannot carry exits 3 with the SDK's message and is never printed. A redirect from the API exits 6 with a line that names the address, in every command as in `login`.
 - **Profiles.** `login` signs in from the browser (Signing in a program, below): it registers
@@ -5503,8 +5553,9 @@ command line is the MCP tools plus what a person at a terminal needs around them
   carries its own state (any other request there gets a 404 and changes nothing until the five
   minutes are up) and trades the code for a key named "OpenSend CLI on <computer>". `--no-browser` prints the address
   instead of opening it, and `--with-token` takes a key the person made: a hidden prompt in a
-  terminal, standard input anywhere else. Not in a terminal and without `--with-token`, it
-  refuses rather than wait. Without `--api-url` it reads `OPENSEND_API_URL`. A server that
+  terminal, standard input anywhere else. Without `--with-token`, it refuses
+  rather than wait when `--no-input` is given, or outside a terminal when `--no-browser` is not.
+  Without `--api-url` it reads `OPENSEND_API_URL`. A server that
   answers the registration with `404` or `405` has no browser sign-in, as an older copy does, and
   `login` exits 3 with a hint to use `--with-token`. One it cannot reach exits 6, and so does one that answers with a redirect: the command line
   follows none, so a sign-in code never goes to another address. An error the browser brings
@@ -5535,29 +5586,40 @@ command line is the MCP tools plus what a person at a terminal needs around them
   for the shell. The bridge answers messages as they finish, so a
   slow call does not hold up a ping. `mcp tools` lists the tools.
 - **The rest.** `api <verb> <path>` sends a request of one's own, `commands` lists every command,
-  `completion bash|zsh|fish` prints a completion script, and `--help --json` describes any
+  `completion bash|zsh|fish` prints a completion script, `help [group] [action]` prints the same
+  help as `--help`, `opensend --version` prints `CLI_VERSION`, and `--help --json` describes any
   command to a program, with the request it sends and its docs page.
 - **Where it is.** The router is `lib/run.ts`, the parser `lib/args.ts`, the profiles
-  `lib/config.ts` and `lib/session.ts`, the bridge `lib/mcp.ts`, and the questions asked in a terminal `lib/prompt.ts`. The copy is in
+  `lib/config.ts` and `lib/session.ts`, `login` and the other account commands `lib/account.ts`,
+  the browser sign-in `lib/sign-in.ts`, the bridge `lib/mcp.ts`, and the questions asked in a
+  terminal `lib/prompt.ts`. The copy is in
   `constants/cli-copy.ts` and the clients in `constants/cli-mcp.ts`. The tests are
   `apps/api/test/cli.test.ts`, against the API in memory: a test inside the package would be held
   to rule 5 like its code. Locally: `bun packages/cli/bin/opensend.ts`.
-- **Checked.** On 2026-12-06 a second agent read the whole command line against the API in
-  memory and against the CLI of `../mailbox`. What it found is fixed and held by the test "holds
-  up against the cases a review found" in `test/cli.test.ts`: `--help` that ran a built-in
+- **Checked.** `test/cli.test.ts` holds the cases reviews found between 2026-12-06 and the first
+  release. The test "holds up against the cases a review found" covers `--help` that ran a built-in
   command, ids of `.` and `..`, built-ins that ignored a flag, a value flag that took the next
   flag, escape sequences from the API, standard input cut between bytes, Ctrl+C and Ctrl+D at a
   question, a closed pipe, paging with `--offset` or `--before`, `api DELETE`, parallel logins,
-  list values with commas, prototype names as profiles and help printed as JSON into a pager. A
-  deep check the same day added three more, each held by a test of its own: a redirect the
-  command line followed, a sign-in that the first request to its callback decided, and error text printed raw. A check of the packed command line before its first release found thirteen more, each held by a test of its own: addresses without `https://` or with another scheme, keys a header cannot carry, Claude Desktop under a version manager, MCP calls that ran out of time reported as unreachable, a broken profiles file in front of `OPENSEND_API_KEY`, redirects in ordinary commands, the page size of a dry run, raw bidi characters in JSON, path comments in the bundle, bunx and temporary paths in a setup, the line after Ctrl+D and the moment the key prompt hides typing, and install lines naming the unscoped package `opensend`, which belongs to another project.
+  list values with commas, prototype names as profiles and help printed as JSON into a pager.
+  Other tests hold a redirect the command line followed, a sign-in that the first request to its
+  callback decided, error text printed raw, addresses without `https://` or with another scheme,
+  keys a header cannot carry, Claude Desktop under a version manager, MCP calls that ran out of
+  time reported as unreachable, a broken profiles file in front of `OPENSEND_API_KEY`, redirects
+  in ordinary commands, the page size of a dry run, raw bidi characters in JSON, path comments in
+  the bundle, bunx and temporary paths in a setup, the line after Ctrl+D and the moment the key
+  prompt hides typing, and install lines naming the unscoped package `opensend`, which belongs to
+  another project.
 
 The SDK is on npm since 2026-12-06: `@open-send/sdk` 1.0.0, built from `c568a1e38` (the annotated
 tag `sdk-v1.0.0`), then 1.1.0 from `227e8b100` (`sdk-v1.1.0`) and 1.2.0, the README only, from
-`0d7e34975` (`sdk-v1.2.0`). The CLI is on npm since
-2026-12-07: `@open-send/cli` 1.0.0, built from `5e76ca7bc` (`cli-v1.0.0`). npm made a
-placeholder version `0.0.0-stage` for each new package, which its owner may remove within 72
-hours (Releasing, below). Their workspace manifests stay private, and what npm gets is built
+`0d7e34975` (`sdk-v1.2.0`), and 1.3.0 from `db89aa70f` (`sdk-v1.3.0`) on 2026-12-12. The CLI
+is on npm since
+2026-12-07: `@open-send/cli` 1.0.0, built from `5e76ca7bc` (`cli-v1.0.0`), then 1.1.0 from
+`db89aa70f` (`cli-v1.1.0`) on 2026-12-12, and the MCP Registry lists it as `sh.opensend/opensend`.
+npm made a
+placeholder version `0.0.0-stage` for each new package (Releasing, below). Their workspace
+manifests stay private, and what npm gets is built
 from `prebuild/`. `bun run cli:npm` in `packages/cli` typechecks, runs `test/cli.test.ts`
 and builds `package/`: the manifest and README from `prebuild/`, the root `LICENSE` and
 `opensend.js`, the whole command bundled into one file with a `#!/usr/bin/env node` line and minified in whitespace and syntax, so it carries no comment naming the repository's folders (198 kB rather than 230 kB), then `npm pack --dry-run` (four files). The manifest carries `mcpName` (`sh.opensend/opensend`), which
@@ -6139,24 +6201,25 @@ nothing else: 23 pages of prose, a page for each of the 26 API resources and a p
 the 151 methods (`bun run docs:reference` prints both counts). The owner asked for that shape on 2026-11-27, after an earlier version that sat
 inside the marketing frame with a flat list of links ("no search no structure").
 
-Four route modules in `packages/app/app/docs` draw the pages inside `DocsFrame`, which is the
-layout route (`docsRoutes` in `app/route-groups.ts`):
+Four route modules in `packages/app/app/docs` draw the pages inside `DocsFrame`, which the fifth,
+`layout.tsx`, draws as the layout route (`docsRoutes` in `app/route-groups.ts`):
 
 | Route | Path | Draws |
 | --- | --- | --- |
 | `index.tsx` | `/docs` | the first page |
 | `topic.tsx` | `/docs/<page>` | a page of prose (`DocsPageView`) |
-| `resource.tsx` | `/docs/api/<resource>`, `/docs/sdk/<resource>`, `/docs/mcp/<resource>` | a resource and the list of its methods (`DocsResourcePage`) |
-| `method.tsx` | `/docs/api/<resource>/<call>`, and the same under `/docs/sdk` and `/docs/mcp` | one method (`DocsMethodPage`) |
+| `resource.tsx` | `/docs/api/<resource>`, `/docs/sdk/<resource>`, `/docs/cli/<resource>`, `/docs/mcp/<resource>` | a resource and the list of its methods (`DocsResourcePage`) |
+| `method.tsx` | `/docs/api/<resource>/<call>`, and the same under `/docs/sdk`, `/docs/cli` and `/docs/mcp` | one method (`DocsMethodPage`) |
 
-The two reference modules serve three paths each (`DOCS_PAGE_ROUTES` gives each its own route id),
+The two reference modules serve four paths each (`DOCS_PAGE_ROUTES` gives each its own route id),
 and read which view to draw from the address (`docsFaceOf`). The running dev server learns a new
-route only when `apps/web/app/routes.ts` itself changes, so after adding one to the table,
+route only when `apps/web/app/routes.ts` itself changes, so after adding one to the table, run
+`bun run routes` in `apps/web`, which writes the stub of a new route module (The web app), then
 save that file or restart the web side.
 
 The frame is the docs' own, not the site's (`components/docs/docs-frame.tsx`):
 
-- **The top bar** has the logo, four tabs and, on the right, in the order of the site's header:
+- **The top bar** has the logo, five tabs and, on the right, in the order of the site's header:
   two quiet icon buttons, the status (`DocsStatusLink`, which opens the status page in a new tab)
   and the theme, which is the shared one-click `ThemeSwitch`, then the repository with its star
   count, Sign in as an outline button and Get started. The star count came back here on
@@ -6170,7 +6233,7 @@ The frame is the docs' own, not the site's (`components/docs/docs-frame.tsx`):
   a resource opens to its methods, with the verb beside each in the API reference. The MCP tab
   also lists the pages for each client under "Connect a client": those are pages of the site, so
   they carry an arrow and stay out of the pager. On a phone the same sidebar is a sheet behind the
-  menu button, with the four tabs above it.
+  menu button, with the five tabs above it.
 - **The rail** on the right lists the sections of the page and marks the one being read
   (`useDocsSpy`). A method page has its examples there instead. Below the `xl` width the same list
   folds open under the title (`DocsTocInline`).
@@ -6217,13 +6280,15 @@ example request and answer on the right, which stay in view while the page scrol
 **One method, four views.** A method is one declaration behind REST, the SDK, the command line and
 MCP (rule 12), so its page exists four times, and a switch under the title ("View as",
 `DocsFaceSwitch`, on the shared `SegmentedLinks`) goes from one to the next. The set is
-`DOCS_FACES` (`rest`, `sdk`, `cli`, `mcp`), and everything a view needs is in
-`constants/docs-faces.ts`:
+`DOCS_FACES` (`rest`, `sdk`, `cli`, `mcp`) and the examples of each are `DOCS_FACE_LANGUAGES`,
+both in `constants/docs.ts`. The labels, paths and names of a view are in `constants/docs-faces.ts`,
+and its bar, fields and notes come from `docsFacePieces`, `docsFieldSections` and
+`docsReturnsNote` in `lib/docs.ts`:
 
 | View | The bar shows | Fields | Examples | Also says |
 | --- | --- | --- | --- | --- |
-| REST | the verb and the path, with "Try it" | path, query and body | cURL, TypeScript, Python, Ruby, Go, CLI, MCP | |
-| SDK | the call as the client takes it, `opensend.audiences.join(id, input)` | one list, "Input" | TypeScript, Python, Ruby, Go | that the call answers with the answer, a promise in TypeScript, and what it throws |
+| REST | the verb and the path, with "Try it" | path, query and body | cURL, TypeScript, Python, Ruby, Go, PHP, CLI, MCP | |
+| SDK | the call as the client takes it, `opensend.audiences.join(id, input)` | one list, "Input" | TypeScript, Python, Ruby, Go, PHP | that the call answers with the answer, a promise in TypeScript, and what it throws |
 | CLI | the command with its ids, `opensend audiences join <id> <contact> [flags]` | one list, "Flags", each field as its flag | the command | its effect, how the answer prints and that a refusal ends with an exit code |
 | MCP | the tool name | one list, "Arguments" | the `tools/call` | what the tool does to the world (its effect, which is the hint a client is given), and how an answer and a refusal come back |
 
@@ -6234,10 +6299,10 @@ MCP (rule 12), so its page exists four times, and a switch under the title ("Vie
 - Under the bar, a Same method row (`DocsSameMethod`) names the method in every other view it
   has, each as its line (`docsFaceLine`), linked to that view (`docsOtherFaces`). The open view
   is not listed, and a method with no other view has no row.
-- A method without a tool has no MCP view and no CLI view, and the six that only a signed-in
+- A method without a tool has no MCP view and no CLI view, and the 16 that only a signed-in
   person may call have no SDK view: the switch and the Same method row leave them out, the tabs
   do not list them, and their addresses show the missing page (`docsFaceMethods`). A resource
-  with no tool at all, as the assistant's chats, has neither page.
+  with no tool at all, as the assistant (`ask`), has neither page.
 - The tester is on the REST view only, because it sends an HTTP request.
 - The tables of every method on the SDK, command line and MCP pages list only the methods that
   view has (`docsFaceMethods`) and link each row to its own view (`docsSurfaceTable`), in the
@@ -6246,14 +6311,15 @@ MCP (rule 12), so its page exists four times, and a switch under the title ("Vie
 - Copy page copies the view that is open (`docsMethodMarkdown(method, resource, origin, face)`),
   with the Same method list after its line. A resource's Markdown links the same resource in its
   other views.
-- Search lists a method once, on its REST page, and finds it by its tool and its command too.
+- Search lists a method once, on its REST page.
 
 **The tester** is the "Try it" button on a method page (`DocsTester`). It sends a real request
 from the browser to the API this web app is built for (`BACKEND_URL`) and shows the real answer:
 the status, the time it took, the request id and the body.
 
-- It asks as the person who is signed in (the session cookie, with the workspace the dashboard has
-  open) or with an API key that is pasted in. The key lives in memory for the visit
+- It asks as the person who is signed in (the session cookie, in their first workspace, because the
+  docs cannot read the workspace the dashboard keeps on its own origin) or with an API key that is
+  pasted in. The key lives in memory for the visit
   (`DocsTesterProvider`) and is never stored. The session is only looked up once the tester opens.
 - Path and query values start empty, with the sample as a placeholder, and the body starts as the
   sample. The sample is read from the method's printed cURL (`docsTesterSample`), whose shape a
@@ -6271,8 +6337,8 @@ files into `packages/app/constants`:
 
 | File | Holds |
 | --- | --- |
-| `docs-index.generated.ts` | the resources and their methods in short, every scope with who has it, every error kind and code, every webhook event with a payload, one signed delivery, the facts of the SDK and the command line, and the snippets the guides show |
-| `docs-methods.generated.ts` | every method in full: its parameters and returned fields, and an example request for cURL, the SDK, the command line and MCP with the answer it got |
+| `docs-index.generated.ts` | the resources and their methods in short, every scope with who has it, every error kind and code, every webhook event with a payload, one signed delivery, the facts of the SDK, of the SDKs in Python, Ruby, Go and PHP and of the command line, and the snippets the guides show |
+| `docs-methods.generated.ts` | every method in full: its parameters and returned fields, and an example request for cURL, TypeScript, Python, Ruby, Go, PHP, the command line and MCP with the answer it got |
 | `site-starters.generated.ts` | six ready-made templates drawn in one look each, with their HTML, and how many templates and looks there are. The homepage's Templates section shows them |
 
 Where each part comes from:
@@ -6290,11 +6356,10 @@ Where each part comes from:
   received mail and the stand-in platform reported each status.
 - **Snippets in the guides** are files in `apps/api/test/docs`. The TypeScript ones are compiled
   with the API project and run in the tests, the request bodies are sent, and each command is run
-  through the real command line. The Python ones (`python-*.py`) are run by `bun run sdk:python`,
-  which also runs the Python call printed on every method page, and the Ruby ones (`ruby-*.rb`)
-  by `bun run sdk:ruby`, with the Ruby call of every method page, and the Go ones (`go-*.go`) by
-  `bun run sdk:go`, which compiles them with the Go call of every method page (The SDKs in other
-  languages).
+  through the real command line. The Python ones (`python-*.py`), the Ruby ones (`ruby-*.rb`), the
+  Go ones (`go-*.go`) and the PHP ones (`php-*.php`) are run by `bun run sdk:python`, `sdk:ruby`,
+  `sdk:go` and `sdk:php`, each with the call of its language printed on every method page (The
+  SDKs in other languages).
 
 The tests then check every surface against the printed answer: the SDK call is evaluated, the cURL
 and CLI lines are parsed by a real shell and sent, and the MCP call is posted, each in a fresh
@@ -6310,7 +6375,8 @@ neither can go stale. In text, backticks make code and `<page>words</page>` link
 says) is in `en.json` under `docs`. A new folder that holds Tailwind classes for these pages needs
 a `@source` line in `apps/web/app/app.css`. A new page of prose is a constant in
 `docs-pages-*.ts` and one entry in a list of `constants/docs-nav.ts`: the sidebar, the pager and
-the search follow.
+the search follow. Then run `bun run prerender:paths` in `apps/web`, and `bun run share:pictures`
+there with `bun run dev` running (Pages made at build time).
 
 **Connect other tools.** On 2026-12-12 the owner agreed to a guide in place of the three
 connections the Integrations tab of the settings marked Soon: `/docs/connections`
@@ -6352,21 +6418,20 @@ change.
 it up, an outline button that opens its section of the guide in a new tab, at
 `SITE_SURFACE_ORIGIN` before `DOCS_PATHS.CONNECTIONS`, so the app links to the site by address and
 imports no docs page (`DASHBOARD_SETTINGS_CONNECTIONS` in `constants/dashboard-settings.tsx`).
-Nothing on the tab says a connection is made, since there is nothing to connect, and the made-up
-statuses the rows carried in their constant are gone.
+Nothing on the tab says a connection is made, since there is nothing to connect.
 
 **Walkthroughs.** On 2026-12-07 the owner asked for guides that show the real screens while they
-explain them, on the Domains guide first so the look could be judged before the rest. On
-2026-12-10 the owner asked for the rest, then for all of the docs, and on 2026-12-11 for the flows
-still left, "robustly everywhere". Every page with a screen behind it has one or more: Getting
+explain them, then on 2026-12-10 for all of the docs and on 2026-12-11 "robustly everywhere". Every
+page with a screen behind it has one or more: Getting
 started (making a key), Sandbox (making a test key, and finding test emails), Authentication
 (inviting someone, two-factor authentication, revoking a key), Sending email (and moving a
 scheduled email), Receiving email (and the files of a message), Domains (and tracking), Templates
 (and the version history), Broadcasts and audiences (and properties, topics and sending on a
 topic, and the page an unsubscribe link opens), Automations (and sending an event, and the runs),
-Suppressions, Webhooks, Coming from Resend (enrolling a key, the import), the CLI (the page that
-allows a program in), MCP (that page, and the assistant), Self-hosting (the setup form, and the
-settings of the server), Errors (the logs) and Limits (the usage). The API and SDK pages have
+Suppressions, Webhooks, Coming from Resend (enrolling a key, the import), the CLI's Sign in and
+profiles (the page that allows a program in), MCP (that page, and the assistant), Self-hosting
+(the setup form, and the settings of the server), Errors (the logs) and Limits (the usage). The
+API and SDK pages have
 none, since nothing in the dashboard belongs to them, and neither has Connect other tools, whose
 steps happen in other products. A
 walkthrough, `docsWalkthrough(label, tone, ...steps)`, is a picture on the feature's stage
@@ -6423,10 +6488,10 @@ place of the one its mark has (`DOCS_SCENE_MARK_ICONS`):
   (`docsSceneServer`), and the assistant the question and answer printed for `ask.send` and the
   MCP example of `apiKeys.create` as the change it proposes (`docsSceneAskAnswer`,
   `docsSceneAskChange`). The step that attaches a file shows a question with a CSV and one card
-  of `contacts.create` for three rows, the rows and the file's name in `docs-scenes.ts`
-  (`docsSceneAskFile`). That file may import anything.
-  `docs-scenes.ts`
-  may not: the scripts that list the public pages load it through the guides, so it holds ids,
+  of `contacts.create` for three rows (`docsSceneAskFile`), its rows and its file's name in
+  `constants/docs-scenes.ts`. These readers are in `lib/docs-scenes.ts`, which may import anything,
+  as `constants/docs-scene-samples.ts` may. `constants/docs-scenes.ts` may not: the scripts that
+  list the public pages load it through the guides, so it holds ids,
   labels, classes and plain strings only.
 - **A table shows the columns a narrow screen shows** (`docsSceneNarrow` drops every column with
   a `hideBelow`), because the window is about 540px wide and the columns hide by the width of
@@ -6461,7 +6526,7 @@ place of the one its mark has (`DOCS_SCENE_MARK_ICONS`):
 After changing a method, a description, a sample, an error, a scope or a snippet:
 
 ```bash
-cd apps/api && bun run docs:reference && bun run test
+cd apps/api && bun run sdk:methods && bun run docs:reference && bun run test
 ```
 
 ## The blog
