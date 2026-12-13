@@ -51,6 +51,8 @@ export const DASHBOARD_INBOUND_BODY_REASONS: Record<DashboardInboundBodyCause, s
 
 export const DASHBOARD_INBOUND_NOT_KEPT_REASON: string = 'It could not be copied.'
 
+export const DASHBOARD_INBOUND_CONTENT_ID_EDGES: RegExp = /^<|>$/g
+
 export const DASHBOARD_INBOUND_REMOVED_REASON: string = 'It was deleted.'
 
 export const DASHBOARD_INBOUND_DISPOSITIONS: DashboardInboundDispositions = {

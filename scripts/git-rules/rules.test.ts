@@ -50,7 +50,7 @@ describe('commit subjects', () => {
 })
 
 describe('branch names', () => {
-  test('main passes', () => {
+  test('main passes, and so does a branch the owner asked for by name', () => {
     for (const name of GIT_RULES_TEST_GOOD_BRANCHES) {
       expect({ name, allowed: branchAllowed(name) }).toEqual({ name, allowed: true })
     }

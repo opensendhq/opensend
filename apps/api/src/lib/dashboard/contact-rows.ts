@@ -483,8 +483,13 @@ export const membersOf = async (
     page.rows.map((membership) => membership.contactId),
   )
   const byId = new Map(contacts.map((contact) => [contact.id, contact]))
+  const placed = page.rows.flatMap((membership, place) => {
+    const contact = byId.get(membership.contactId)
+    return contact ? [{ contact, place }] : []
+  })
   return {
-    rows: page.rows.flatMap((membership) => byId.get(membership.contactId) ?? []),
+    rows: placed.map((each) => each.contact),
+    places: placed.map((each) => each.place),
     total: page.total,
     read: page.rows.length,
   }

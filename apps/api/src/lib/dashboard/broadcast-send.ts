@@ -109,6 +109,9 @@ export const bodyWithLink = (
     : `${body.slice(0, end)}${footer(link)}${body.slice(end)}`
 }
 
+const senderDomainOf = (from: string): string =>
+  from.split(DASHBOARD_ADDRESS_AT).pop()?.replace('>', '').toLowerCase() ?? ''
+
 const letterFor = async (
   ports: DashboardPorts,
   broadcast: DashboardBroadcastRow,
@@ -138,7 +141,7 @@ const letterFor = async (
     text: text === null ? null : filledSlots(text, values, false),
     status: DASHBOARD_EMAIL_STATUSES.QUEUED,
     mode: DASHBOARD_MODES.LIVE,
-    domain: broadcast.from.split(DASHBOARD_ADDRESS_AT).pop()?.replace('>', '').toLowerCase() ?? '',
+    domain: senderDomainOf(broadcast.from),
     broadcastId: broadcast.id,
     providerId: null,
     ...emailPlain(),
@@ -159,6 +162,16 @@ const letterFor = async (
 const simulatedOnly = (readers: DashboardContactRow[]): boolean =>
   readers.every((contact) => sandboxOutcomeOf(contact.email) !== null)
 
+const firstOfAnotherKind = (readers: DashboardContactRow[]): number => {
+  const [first] = readers
+  if (!first) return 0
+  const simulated = sandboxOutcomeOf(first.email) !== null
+  const other = readers.findIndex(
+    (contact) => (sandboxOutcomeOf(contact.email) !== null) !== simulated,
+  )
+  return other < 0 ? readers.length : other
+}
+
 export const advanceBroadcast = async (
   store: DashboardStore,
   ports: DashboardPorts,
@@ -170,9 +183,13 @@ export const advanceBroadcast = async (
     ? emailRoomOf(workspace, DASHBOARD_LIMIT_IDS.MARKETING)
     : Number.POSITIVE_INFINITY
   if (room < 1) return broadcast
+  const taken = ports.room
+    ? await ports.room(broadcast.workspaceId, senderDomainOf(broadcast.from))
+    : Number.POSITIVE_INFINITY
+  if (taken < 1) return broadcast
   const page = await membersOf(store, broadcast.workspaceId, broadcast.audienceId, {
     status: DASHBOARD_CONTACT_STATUSES.SUBSCRIBED,
-    limit: Math.min(DASHBOARD_BROADCAST_CHUNK, room),
+    limit: Math.min(DASHBOARD_BROADCAST_CHUNK, room, taken),
     offset: broadcast.cursor,
   })
   if (page.read === 0) {
@@ -192,8 +209,9 @@ export const advanceBroadcast = async (
     : page.rows
   if (!ports.deliverMany && !simulatedOnly(readers)) return broadcast
   const fallbacks = propertyFallbacks(await propertiesOf(store, broadcast.workspaceId))
+  const going = ports.room ? readers.slice(0, firstOfAnotherKind(readers)) : readers
   const batch = await Promise.all(
-    readers.map((contact) => letterFor(ports, broadcast, contact, now, replyTo, fallbacks)),
+    going.map((contact) => letterFor(ports, broadcast, contact, now, replyTo, fallbacks)),
   )
   const handed =
     batch.length > 0
@@ -203,7 +221,14 @@ export const advanceBroadcast = async (
   if (results.length > 0 && results.every((result) => !result?.accepted && result?.unreachable)) {
     return broadcast
   }
-  const accepted = (handed?.batch ?? []).flatMap(({ email }, index) => {
+  const deferredAt = results.findIndex((result) => result?.deferred)
+  const cutAt = going.length < readers.length ? going.length : -1
+  const waitingAt = deferredAt < 0 ? cutAt : deferredAt
+  const reached = waitingAt < 0 ? readers.length : waitingAt
+  const waiting = waitingAt < 0 ? undefined : readers[waitingAt]
+  const row = waiting ? page.rows.indexOf(waiting) : -1
+  const read = row < 0 ? page.read : (page.places?.[row] ?? row)
+  const accepted = (handed?.batch ?? []).slice(0, reached).flatMap(({ email }, index) => {
     const result = results[index]
     return result?.accepted
       ? [
@@ -228,7 +253,7 @@ export const advanceBroadcast = async (
       })
     }
   }
-  const cursor = broadcast.cursor + page.read
+  const cursor = broadcast.cursor + read
   const done = cursor >= page.total
   return store.put(DASHBOARD_COLLECTIONS.BROADCASTS, {
     ...broadcast,
@@ -237,7 +262,7 @@ export const advanceBroadcast = async (
     sentAt: done ? now : null,
     cursor,
     recipients: (broadcast.cursor === 0 ? 0 : broadcast.recipients) + accepted.length,
-    failed: broadcast.failed + (readers.length - accepted.length),
+    failed: broadcast.failed + (reached - accepted.length),
   })
 }
 

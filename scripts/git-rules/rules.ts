@@ -12,6 +12,7 @@ import {
   GIT_COMMIT_SUBJECT,
   GIT_GENERATED_SUBJECT,
   GIT_MAIN_BRANCH,
+  GIT_OWNER_BRANCHES,
   GIT_REMOTE_OWNER,
   GIT_RULES_SOURCE,
 } from '@/git-rules/constants'
@@ -34,7 +35,8 @@ export const creditsAi = (message: string): boolean =>
 export const subjectAllowed = (subject: string): boolean =>
   GIT_COMMIT_SUBJECT.test(subject) || GIT_GENERATED_SUBJECT.test(subject)
 
-export const branchAllowed = (name: string): boolean => name === GIT_MAIN_BRANCH
+export const branchAllowed = (name: string): boolean =>
+  name === GIT_MAIN_BRANCH || GIT_OWNER_BRANCHES.includes(name)
 
 export const ownRepository = (url: string): boolean => {
   const owner = GIT_REMOTE_OWNER.exec(url)?.[1]

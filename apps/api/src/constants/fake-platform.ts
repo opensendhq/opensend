@@ -4,12 +4,14 @@ export const FAKE_PLATFORM_OK: number = 200
 
 export const FAKE_PLATFORM_SCOPES: Record<string, string> = {
   'POST profiles': 'profiles:write',
+  'GET workspaces': 'account:read',
   'POST workspaces': 'account:write',
   'DELETE profiles': 'profiles:write',
   'DELETE workspaces': 'account:write',
   'POST keys': 'keys:manage',
   'GET webhooks': 'webhooks:read',
   'POST webhooks': 'webhooks:write',
+  'DELETE webhooks': 'webhooks:write',
   'GET domains': 'domains:read',
   'POST domains': 'domains:write',
   'PATCH domains': 'domains:write',

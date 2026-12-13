@@ -1,3 +1,4 @@
+import { DASHBOARD_SERVER_CLOUDFLARE_NAME } from '@/constants/dashboard-server'
 import { docsTable } from '@/constants/docs'
 import { SITE_SELF_HOST_ENV } from '@/constants/site-self-host-env'
 import type { HomepageFact } from '@/types/interfaces/homepage'
@@ -19,6 +20,7 @@ import {
 } from '@phosphor-icons/react'
 import { APP_NAME, APP_SLUG } from '@repo/api/constants/app-config'
 import { DASHBOARD_PLATFORM_OWNER_SCOPES } from '@repo/api/constants/dashboard-platform'
+import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
 import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
@@ -169,7 +171,12 @@ export const sitePlatformQuestions = (): FaqEntry[] => [
   },
   {
     q: m['site.platform.questionOther'](),
-    a: m['site.platform.answerOther']({ platform: APP_NAME, product: PRODUCT_NAME }),
+    a: m['site.platform.answerOther']({
+      platform: APP_NAME,
+      product: PRODUCT_NAME,
+      openEmail: OPEN_EMAIL_NAME,
+      cloudflare: DASHBOARD_SERVER_CLOUDFLARE_NAME,
+    }),
   },
   { q: m['site.platform.questionEvents'](), a: m['site.platform.answerEvents']() },
   { q: m['site.platform.questionShared'](), a: m['site.platform.answerShared']() },

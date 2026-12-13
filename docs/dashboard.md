@@ -998,7 +998,20 @@ Where the page could say more than the product does, this is what holds:
   offered: the page says "Soon" and must never show it working until the owner says it ships.
   No other service is named as a provider. He ruled
   Resend out in so many words, and took Cloudflare Email Service off the page when asked the
-  same day, so neither is built without a new decision from him. The question about keeping
+  same day, so neither is built without a new decision from him. On 2026-12-13 he made two such
+  decisions, both for the branch `openemail-integration`, which is not merged. A server of
+  one's own can also send through OpenEmail with its owner's key (OpenEmail, below). And
+  Cloudflare Email Service is listed as coming soon, in his words "we want in this branch to
+  include as coming soon cloudflare emails": a listing and nothing built. So on that branch the
+  self-host page of the site shows four ways to send, the platform as the one that is out and
+  the engine, OpenEmail and Cloudflare Email Service each marked Soon (OpenEmail is in the
+  source and in no version of the server that is out, which is what Soon means for the engine
+  too), the two answers
+  that said no other service is ever sent through say "not yet", and the hosting page of the
+  docs sets the platform and OpenEmail side by side (`Choose how it sends`). The home page is
+  as it was. Nothing may show Cloudflare Email Service working, and the day a version of the
+  server carries OpenEmail its card loses its Soon, with an entry in the server's changelog
+  (`site-changelog-server.ts`). The question about keeping
   Resend is answered with the move (Coming from Resend, below).
 - **There is no "Local" way.** The page used to name "Local" beside the platform: no provider,
   mail stored on the machine and never sent. The owner took it off on 2026-11-28. "Or locally"
@@ -1936,8 +1949,8 @@ removes a workspace for good. The rules, in the order they are checked:
   workspaces).
 - Then its domains are removed the way `domains.remove` removes them (on the platform too), the
   platform link is released (`release` in `lib/dashboard/platform.ts` deletes the workspace's
-  profile on the platform, unless tenancy is shared, and a profile already gone counts as
-  deleted) and every row with its id goes in one statement
+  profile on the platform, and a profile already gone counts as deleted, or under the shared
+  tenancy the webhook its link made) and every row with its id goes in one statement
   (`removeWorkspace` on the store). If the platform cannot be reached nothing is removed.
 
 Its members lose it on their next request, and its picture and the files of its image library
@@ -2325,15 +2338,17 @@ environment switches on.
 | Port | Connected by | Effect while it is missing |
 | --- | --- | --- |
 | `lookup` | Always: DNS over HTTPS | - |
-| `deliver` | `NEXTMAIL_API_KEY` (the platform) | A sent email is stored, counted and stays `queued` |
-| `domains` | `NEXTMAIL_API_KEY` (the platform) | A new domain has no DNS records to publish, and verifying it answers `domain_no_provider` |
-| `deliverMany` | `NEXTMAIL_API_KEY` (the platform) | A broadcast that is sent is marked `scheduled` and nothing sends it |
-| `scheduling` | `NEXTMAIL_API_KEY` (the platform) | A scheduled email is cancelled or moved in our rows only |
-| `suppressions` | `NEXTMAIL_API_KEY` (the platform) | The suppression list is empty and cannot be changed (`platform_not_linked`) |
+| `deliver` | `NEXTMAIL_API_KEY` (the platform), or `OPENEMAIL_API_KEY` on a server of one's own (OpenEmail, below) | A sent email is stored, counted and stays `queued` |
+| `domains` | `NEXTMAIL_API_KEY` (the platform), or `OPENEMAIL_API_KEY` | A new domain has no DNS records to publish, and verifying it answers `domain_no_provider` |
+| `deliverMany` | `NEXTMAIL_API_KEY` (the platform), or `OPENEMAIL_API_KEY` | A broadcast that is sent is marked `scheduled` and nothing sends it |
+| `scheduling` | `NEXTMAIL_API_KEY` (the platform). Never with OpenEmail, which keeps no schedule for us | A scheduled email is cancelled or moved in our rows only |
+| `heldSchedule` | `true` with `OPENEMAIL_API_KEY` | A scheduled email is handed to the sending service with its time. With it, every scheduled email is held here and handed over at its time (OpenEmail, below) |
+| `room` | `OPENEMAIL_API_KEY` | A broadcast takes a full chunk at every run. With it, a broadcast takes what the sending service has room for and waits when it has none |
+| `suppressions` | `NEXTMAIL_API_KEY` (the platform), or `OPENEMAIL_API_KEY` | The suppression list is empty and cannot be changed (`platform_not_linked`) |
 | `statistics` | `NEXTMAIL_API_KEY` (the platform), and not with `PLATFORM_TENANCY=shared`, which a server of one's own sending through the platform uses unless told otherwise | `metrics.inspect` answers `connected: false` with every figure at zero (Platform statistics) |
-| `dns` | `NEXTMAIL_API_KEY` (the platform), and not with `PLATFORM_TENANCY=shared` | The two DNS reads answer `connected: false` and the three writes answer `dns_off` (The platform, DNS connections) |
-| `release` | `NEXTMAIL_API_KEY` (the platform) | Closing a workspace releases nothing on the platform |
-| `mail` | `NEXTMAIL_API_KEY` and `MAIL_FROM` | The sign-in code and an invitation cannot be emailed. Locally the sign-in page shows the code |
+| `dns` | `NEXTMAIL_API_KEY` (the platform), and not with `PLATFORM_TENANCY=shared`. Never with OpenEmail | The two DNS reads answer `connected: false` and the three writes answer `dns_off` (The platform, DNS connections) |
+| `release` | `NEXTMAIL_API_KEY` (the platform), or `OPENEMAIL_API_KEY`, where it takes the link away and nothing at OpenEmail | Closing a workspace releases nothing on the platform |
+| `mail` | `NEXTMAIL_API_KEY` or `OPENEMAIL_API_KEY`, and `MAIL_FROM` | The sign-in code and an invitation cannot be emailed. Locally the sign-in page shows the code |
 | `support` | `SUPPORT_EMAIL` | The product's own mail names no address to reply to, and the contact form answers `support_off` |
 | `post` | Always: `fetch` with a five second limit and no redirects | - |
 | `read` | Always: a `GET` with a ten second limit and no redirects, used only to ask Resend about a key or an account (Coming from Resend) | - |
@@ -2347,6 +2362,7 @@ environment switches on.
 | `sleep` | Always: a timer | - |
 | `billing` | `POLAR_ACCESS_TOKEN` | The Billing tab shows the plan and nothing can be bought: `billing_off` |
 | `model` | `OPEN_ROUTER_API_KEY` | Ask anything answers `ask_off` and the panel says it is not connected |
+| `openEmailKeyProblem` | Always: one `GET` that asks OpenEmail who a key is, used by `server.update` before it keeps one | - |
 
 `workspace.get` reports the same thing to the dashboard as `services` (`lib/dashboard/services.ts`):
 `api`, `sending`, `receiving`, `webhooks`, `payments`, `assistant` and `images`, each `ok`, `off`
@@ -2362,7 +2378,9 @@ an outage on their side shows only once a call has failed to link.
 (`API_PATHS.DASHBOARD_HOOK_...`), the owner's rule of 2026-12-13 for the ones there are and every
 one to come: `/webhooks/polar` for billing, `/webhooks/nextmail` for the product's own mail (The
 product's own mail), and `/webhooks/nextmail/:workspaceId` for the events of a linked workspace
-(The link). Each is verified with a secret of its own before anything in it is read. The
+(The link). On the branch `openemail-integration` OpenEmail has two there, both for a workspace
+and both signed with one secret: `/webhooks/openemail/:workspaceId` for what became of an email
+and `/webhooks/openemail/:workspaceId/mail` for mail that came in (OpenEmail). Each is verified with a secret of its own before anything in it is read. The
 addresses the first and the last had before, `/v1/billing/events` and
 `/v1/platform/events/:workspaceId`, answer the same, so a webhook registered earlier keeps
 working. A server of one's own hands `/webhooks/` to the API as it does `/v1` (`isApi` in
@@ -2377,7 +2395,9 @@ its own layer for that in `lib/dashboard/platform*.ts`.
 
 The platform is the one thing the product sends through, and that is a decision (the owner,
 2026-11-28), not a gap. No other service gets a port: not Resend and not Cloudflare Email
-Service. The values the Worker reads for mail are all the platform's (the table
+Service. One exception is his own, of 2026-12-13, for a server of one's own only and on a
+branch that is not merged yet: OpenEmail (OpenEmail, below). The values the Worker reads for
+mail are all the platform's (the table
 below). A team that hosts the product sends in one of two ways. With the platform: it puts its
 own key in `NEXTMAIL_API_KEY` and pays the platform for what it sends. With the engine behind
 the platform, later: it runs that engine on a server of its own and pays the platform nothing.
@@ -2520,8 +2540,29 @@ With `PLATFORM_TENANCY=shared` no workspace or key is made and every call uses t
 That is for one workspace: an installation of your own, or local work with an ordinary key. With
 more than one workspace it mixes their suppressions, limits and reputation.
 
+A domain name then belongs to one workspace of the installation. With one key the platform
+answers a second workspace that adds the name with the domain the first one verified: it was
+verified there with nothing published, its inbound route moved over, and it was deleted for
+both when either removed it. That was found on 2026-12-13. So where the tenancy is shared
+`oneWorkspaceDomains` (`lib/dashboard/domain-sharing.ts`) wraps the `domains` port and refuses
+the name with `domain_refused` and "Another workspace of this server has this domain." while an
+older row of another workspace has it. It asks on `add`, and on `check` for a row that is not
+linked yet, so a row linked before that day is left as it is. With a platform workspace for
+each workspace the platform itself refuses the name, and nothing is wrapped.
+`test/dashboard-platform.test.ts` holds both.
+
+What a link makes at the platform goes with it. With a workspace of its own that is the
+platform workspace, deleted by `release` when ours is closed, and its webhook goes with it.
+Under the shared tenancy the one thing a link makes is its webhook, in the workspace of the
+key, and `release` left it there until 2026-12-13: a closed workspace, or a server whose owner
+changed the way it sends, went on being posted every event of that platform workspace, at an
+address that answers 401. `release` now deletes the webhook too. A platform that refuses or
+cannot be reached does not stop the close: the webhook is then left, and the log says so
+(`platform_hook_left`).
+
 **Sending.** `emails.send` hands the message to `deliver`, which calls `emails.send` on the SDK
-with the workspace's key, the row's id as the idempotency key, the tracking switches of the
+with the workspace's key, the row's id as the idempotency key (for a request that brought a
+key of its own, the key made from it and the day, The email API), the tracking switches of the
 domain and two tags that name our email and workspace. Accepted: the row is stored with the
 platform's id (`providerId`) and its status. Refused: the method answers 422 `send_refused` with
 the platform's own sentence and stores and counts nothing. Unreachable: 503
@@ -2534,7 +2575,11 @@ API", below.
 workspace already holds it), stores the platform's records as ours and points the domain's
 inbound mail at the workspace's webhook with a catch-all route. `domains.verify` asks the
 platform to check and mirrors the answer. `domains.remove` deletes it there first. A domain
-another account holds answers 409 `domain_refused`.
+another account holds answers 409 `domain_refused`. The refusal carries its reason as a value
+(`refusedBecause`), and the sentence the dashboard shows has a place for it
+(`errors.dashboard.domainRefused`): until 2026-12-13 it had none, so the dashboard said "It may
+belong to another account." whatever the reason was. For the platform that guess is still the
+reason (`DASHBOARD_PLATFORM_DOMAIN_HINT`), so its answer reads as it did.
 
 The status a domain shows is the platform's signing state, read through
 `DASHBOARD_PLATFORM_SENDING_STATUSES` (`linkedOf` in `platform-domains.ts`): `verified` only once
@@ -2884,6 +2929,347 @@ were kept. That day the owner asked for the files themselves, "robustly everywhe
 `test/dashboard-platform.test.ts` runs the link, sending, domains, events and receiving above,
 and the two sections below, against a stand-in for the platform (`src/testing/fake-platform.ts`),
 on both stores. On 2026-12-12 a server of one's own sent through the real platform with this layer.
+
+## OpenEmail: the other service a server of one's own sends through
+
+On 2026-12-13 the owner decided that a server of one's own can send through OpenEmail
+(`open.email`, another project of his) with its owner's own API key, in place of the platform
+and of the engine: "we want to allow people to bring their api key of open.email and basically
+use it as a provider instead of nextmail". He asked for it on a branch of its own,
+`openemail-integration`, which is not merged for now (AGENTS.md, rule 14), and tied to no
+service: nothing of it is deployed, and no key of ours is involved. It is for a server of one's
+own only. Our cloud keeps sending through the platform: `dashboardOpenEmail` answers `null`
+unless `SELF_HOSTED` is on, and the Worker is never sent `OPENEMAIL_API_KEY` or
+`OPENEMAIL_API_URL` (`WORKER_SECRETS`, `never`).
+
+OpenEmail is a mail host, not a sending API. It hosts mailboxes on a team's domain, and an
+email leaves from a mailbox that owns the From address. Its API has another shape than the
+platform's, so it has a layer of its own beside `platform*.ts`, behind the same ports:
+
+| File in `lib/dashboard` | What it holds |
+| --- | --- |
+| `open-email-client.ts` | One `fetch` with the key as a bearer, which follows no redirect and waits 20 seconds at most. `OpenEmailFailure` carries OpenEmail's `error` code, and `openEmailFailureOf` reads a 429, a 5xx and a failed connection as "not reached" and every other answer as a refusal |
+| `open-email-shapes.ts` | The zod shapes of the answers and of the two webhook bodies. Every field is read with a fallback, so a field OpenEmail adds or drops cannot throw |
+| `open-email.ts` | `dashboardOpenEmail`, the link: who the key is, the row in `platform_links`, the secret of the webhooks and the mailbox of each domain. Also `openEmailKeyProblem`, which the Server tab asks before a key is kept |
+| `open-email-domains.ts` | The `domains` port: taking a domain, its sender mailbox, the catch-all and the webhooks, and removing them |
+| `open-email-send.ts` | `deliver`, `deliverMany`, `mail` and `room` |
+| `open-email-suppressions.ts` | The `suppressions` port, on the do-not-send list of the account |
+| `open-email-events.ts` | The two webhook receivers |
+| `open-email-ports.ts` | `openEmailPortsOf`, which `platformPortsOf` answers with when there is no platform key |
+
+Its constants are in `constants/open-email.ts` (the name, the address, every code, sentence and
+number), its paths are `OPEN_EMAIL_API_PATHS` in `vendor-paths.ts`, and its types are in
+`types/interfaces/open-email.ts`. `packages/sdk` is not involved.
+
+**What it was read from.** OpenEmail's contract was read on 2026-12-13 from its OpenAPI
+document (the snapshot of 2026-12-11 in the repository of its command line), its guide for
+agents and its source. The same day the 25 calls the layer makes and the two webhook bodies
+were compared with the document OpenEmail publishes (`open.email/openapi.json`): they read the
+same there, but for `rights` in the answer of `whoami`, which the published one does not have
+yet and the layer reads as absent. Nothing here has been run against the real service: that
+needs an account and a domain. What was asked of the real service is one thing: `whoami` with
+a key that does not exist, which it refuses with 401 and `unauthorized`, as the layer reads it.
+The stand-in (`src/testing/fake-open-email.ts`) answers the calls the
+layer makes the way those documents say, and `test/dashboard-open-email.test.ts` runs the layer
+against it on both stores, 43 tests on each. One test of `apps/server` (`test/server.test.ts`,
+"over the wire") runs a whole server against the stand-in over HTTP: it takes a domain, sends
+an email, is told with a signed event that the email was delivered, and keeps a message that
+arrives with its file on its disk.
+
+The layer and the stand-in were written from one reading, so on 2026-12-13 a second reader went
+through every call against the code of OpenEmail's server itself (`apps/core/src`, commit
+`02e52d69`). The paths, the fields, the codes, the signature and the units of time held. Five
+things did not, and the stand-in had hidden three of them, so both were changed: a domain taken
+with no `sendOnly` has all its addresses delivered inside OpenEmail (A domain); `discardIncoming`
+is no field of `POST /identities` (The sender mailbox); `POST /domains` asks for the ownership
+record on every call (A domain); a recipient can fail for a moment only (Sending); and the
+limits of a mailbox are lower than first read (The limits are OpenEmail's). The stand-in now
+answers as that code does on each of these.
+
+**The key.** An account API key (`oek_...`). `GET /api/v1/auth/whoami` has to answer `type:
+account` with no `domains` and no `rights`. A mailbox password, a key limited to some domains
+and a key limited to some rights are refused with a sentence that says which
+(`not_account_key`, `key_scoped`), because the layer makes mailboxes, routes and list entries
+across the account. `OPENEMAIL_API_URL` names another deployment of OpenEmail. It has to be an
+`https` address (or this machine), or no call is made and the key is never sent
+(`address_unsafe`).
+
+**The link.** One row per workspace in `platform_links`, as with the platform, so the services
+of `workspace.get` and a change of way read it as they are. It is `ready` once the key was
+accepted: `keyId` is the word `openemail`,
+`webhookId` stays empty, and `webhookSecret` is a secret made here and sealed, which both
+webhooks of every domain of the workspace are signed with. The account is asked of the key once in each run of the
+server and kept nowhere, so a key of another account, saved later, is not sent
+the ids of the first. `platformWorkspaceId` and `keyToken` are the platform's and are left as
+they are: with the account's id in the first, the platform's layer would ask for a key for a
+workspace it never made, after a change of way made in the settings file. The word is what tells such a row
+from the platform's: a row left by the other way, after such a change, is made again by whichever layer reads it. Nothing is made at OpenEmail for a link. A key that is refused
+leaves the link `refused` with OpenEmail's code, asked again a minute later, and a method then
+answers `platform_link_refused` with the sentence. No answer leaves it `pending`, and the method
+answers `platform_unreachable`. Every workspace of the server shares the one account, as with
+the platform's shared tenancy: one do-not-send list, one set of limits, one reputation.
+
+**A domain.** OpenEmail takes a domain in two steps, and so does the domain page
+(`takenOf` and `claimed` in `open-email-domains.ts`):
+
+1. `domains.create` asks `POST /api/v1/domains` with `sendOnly: true`. Until the ownership
+   record answers in DNS, OpenEmail answers `domain_not_verified` with that one TXT record
+   (`_openemail.<domain>`, the account's own token), and the domain is stored `pending` with it.
+2. `domains.verify` asks again: the same call is OpenEmail's whole onboarding loop, and the
+   only one that turns sending on. Once the record is seen the domain exists there, the answer
+   lists the records with whether each was found (the return path `oe-bounce`, the two DKIM
+   names, DMARC), and the layer sets the sender up (below). The domain is `verified` when
+   OpenEmail says `sending`, which it does once the return path and both signing records
+   answer. A domain OpenEmail has stopped is `failed`, and the history of a verified domain
+   says when its account is still in its sandbox.
+
+OpenEmail asks for the ownership record on every `POST /domains`, also for a domain the
+account holds, and leaves it out of the records it lists. So until sending is on the layer
+keeps that record in the list, as found, and the history says to keep it. Once the domain
+sends, a check asks `GET /domains/:domain` and `POST /domains/:domain/dns/check`, which need no
+proof: the record can then be taken out of DNS, and a check never turns a domain that sends
+back to `pending` over it.
+
+**A domain this server adds only sends.** With no `sendOnly`, OpenEmail takes itself for the
+home of every address of the domain, whatever its MX says: mail that anybody sends through
+OpenEmail to an address there is delivered inside OpenEmail, where the catch-all (below) leads
+it to the sender mailbox, and never reaches the mailbox it was for. A team that adds its
+company domain here and keeps its mail elsewhere would lose the sign-in codes it sends to its
+own people. With `sendOnly: true` its own MX stays the home of the domain, OpenEmail relays to
+it like to any other, and lists no MX record. A domain the account already holds is left in
+the mode it has: `POST /domains` changes no flag of one. So a team that receives its mail at
+OpenEmail keeps receiving, its MX is listed, and mail for an address with no mailbox of its
+own comes to Received here. To receive here for a domain this server added, turn receiving on
+for it at OpenEmail (`sendOnly: false`), publish the MX the next check lists, and verify.
+
+A name belongs to one workspace of the server. All workspaces share the one account, where a
+domain needs no proof the second time, so a second workspace adding the name would get it
+verified with nothing published and take the webhooks over. The wrap that keeps a name to one
+workspace under the platform's shared tenancy (`oneWorkspaceDomains`, The platform) is on this
+port too, always.
+
+The history of the domain says what to publish next. A domain's history gets a line when its
+status changes, and here the status stays `pending` through both steps. So `claimed` marks its
+answer `noted`, and `domainLinkedTo` then writes a line for a detail that differs from the last
+one, whatever the status: "Publish the ownership record, then verify", then "Publish the other
+records", and the same line is not written twice. The platform's answers are not marked, so
+its history is what it was.
+
+`platformDomainId` is the name of the domain, which is OpenEmail's key for it, and
+`platformRouteId` is the id of its sender mailbox. A domain another account holds, one over the
+account's limit and one OpenEmail blocks are refused with `domain_refused` and its sentence.
+
+**The sender mailbox.** OpenEmail lets a mailbox send from an address it owns, and a catch-all
+that leads to a mailbox makes it own every address of the domain. So for each domain the layer
+makes one mailbox, `<slug>-sender@<domain>` (`OPEN_EMAIL_SENDER_LOCAL`): `ephemeral`, so that
+deleting it frees its address at once, with
+a message webhook to `POST /webhooks/openemail/:workspaceId/mail` and an event webhook to `POST
+/webhooks/openemail/:workspaceId` (Where services post to us), in one request under an idempotency key made from the
+domain row, the address, the two addresses of this API and the secret. Then it tells the
+mailbox to store nothing (`PUT /mailboxes/:id/filtering` with `discardIncoming`, which
+`POST /identities` does not take), and makes a
+catch-all pattern `*` to that mailbox. Each step can be repeated:
+
+- The address is taken. A mailbox there that is `ephemeral` is one this layer made (an earlier
+  try, or the same account under a server that was installed again), and it is adopted with its
+  webhooks set again. Any other mailbox is somebody's: it is left alone, and the domain is
+  `failed` with `sender_taken`.
+- The catch-all exists. One that leads to this mailbox is ours. Any other is left alone, and
+  the domain is `failed` with `catch_all_taken`, which names the remedy: a subdomain.
+- An address has a route, a group or a narrower pattern of its own at OpenEmail. Those rank
+  above the catch-all, so the address belongs to whatever they lead to, and an email from it is
+  refused here with OpenEmail's `sender_not_owned` and a sentence that says why.
+- OpenEmail refuses the webhook addresses, because they are not public `https` ones, as on a
+  local run. The mailbox is then made without them and without `discardIncoming`, so mail it
+  receives is kept there and not lost, the domain sends, and the link carries `events:<code>`,
+  which shows receiving as degraded. The history of the domain says so and names the remedy, a
+  public `https` address, since nothing else would: emails would stay `queued` with no word of
+  what became of them. Each `domains.verify` sets the webhooks again, and so does a send once
+  half a day has passed since the last time in this run of the server (`hooksDue`,
+  `openEmailHooksKept`). That turns a webhook back on that OpenEmail switched off after a day
+  of failures, which it does not do by itself, and drops what it would have told meanwhile.
+- The account has no room for a mailbox (its sandbox holds three): `failed` with
+  `mailbox_limit_reached`.
+- The account may make no mailbox for now (OpenEmail counts the mailboxes made in a day, three
+  in its sandbox, and answers 429): the domain stays `pending`, the history says to verify
+  again later, and the next check makes the mailbox.
+- The mailbox is gone, deleted at OpenEmail by hand. An email is then refused with
+  OpenEmail's `not_found`, and the next `domains.verify` makes the mailbox again, under a new
+  idempotency key, since OpenEmail never makes a mailbox twice under one.
+
+The webhooks are the mailbox's own and not the domain's: OpenEmail has one event webhook for a
+domain, and a team that uses the domain there may have its own, which is never replaced. The
+cost is `domain.dns_changed`, which only the domain's webhook hears, so a domain turns verified
+on a check and not by itself.
+
+`domains.remove` deletes the catch-all that leads to the mailbox, the mailbox, and then the
+domain, which OpenEmail refuses while other routes, patterns, aliases or hostnames are on it
+(`OPEN_EMAIL_DOMAIN_KEPT_CODES`): the domain then stays there, since it is not ours alone. A key OpenEmail no longer accepts does not stop a domain
+from being removed here.
+
+**Sending.** `deliver` asks `POST /api/v1/mailboxes/:mailboxId/send?save=false&bounce=false`
+for the mailbox of the email's domain, so no Sent copy and no bounce notice are kept there.
+`X-Delivery-Id` is `<slug>-email:` and a key (`ownKeyOf`), hashed when it is over 200
+characters or holds anything but letters, digits, `.`, `:`, `-` and `_`, and it is stored as
+`providerId`. The key is the id of the email. For an email sent with an idempotency key it is
+the key the platform gets, made from that key and the day (`platformSendKeyOf`), because OpenEmail
+remembers a delivery id for 14 days and this API an idempotency key for one: without the day,
+the email a program sends under
+the same key the next morning would be answered with yesterday's and never leave. For an email
+of a broadcast it is the broadcast and the reader, so a reader asked about again (below) is
+asked under the id OpenEmail may already know. From, To, Cc, Bcc and Reply-To become
+OpenEmail's `{ email, name }`. `In-Reply-To` and `References` among the headers become its
+`inReplyTo` and `references`, which it reserves as headers. Tags are not sent, since it has
+none, and neither are the tracking switches, since it counts no opens and no clicks. A file
+given as content goes as it is, with the type it names and none of that type's parameters
+(`text/csv; charset=utf-8` goes as `text/csv`, since OpenEmail refuses a `;` there), and with
+no type where the one given is none. A file given by address is fetched here first, under the rules
+of `ports.downloadFile` (public `https`, three redirects), 10 MB in all, and carried in the
+request. One that cannot be fetched refuses the email. A header OpenEmail writes itself or
+takes from no sender (`Content-ID`, `Authentication-Results`, `X-Envelope-To` and the like) and
+a 26th header refuse the email too, with OpenEmail's reason and the name it gives. The answer
+names each recipient:
+
+- Every recipient failed for good (a sandbox that has not verified them, the do-not-send
+  list): the email is refused with `send_refused`, each address with its reason, and nothing is
+  stored.
+- Every recipient failed, and each only for now (`OPEN_EMAIL_TRANSIENT_CODES`:
+  `temporary_failure`, `internal` and five more that OpenEmail answers for a fault of its own).
+  OpenEmail's rule is to ask again under the same delivery id, so the layer does, twice, half
+  a second and a second and a half later. Then `emails.send` answers `platform_unreachable`,
+  a held email waits for its next turn, and a broadcast counts that reader as failed and goes
+  on, so one reader cannot hold the rest up.
+- Otherwise it is accepted: `delivered` when every recipient that did not fail has a mailbox at
+  OpenEmail, and `queued` otherwise. A recipient that failed beside others is reported by the
+  events, as failed, whatever the reason was: nothing asks again for one recipient of an email
+  the others already got.
+- A 429 (`rate_limited`, `sending_paused`), a 5xx and no answer are "not reached". The method
+  answers `platform_unreachable`, and the mailbox is left alone until the time OpenEmail named
+  (`Retry-After`, or a minute when it names none), so a limit is waited out and not asked about
+  again and again.
+
+`emails.batch` goes the same way, one email at a time, since OpenEmail has no call for many
+(`deliverMany`). Each email has a delivery id of its own. One that a limit stops, and every
+one after it, is listed with `platform_unreachable`, the ones before it are sent, and a repeat
+of the request under its idempotency key answers the same list.
+
+`mail` (sign-in codes, invitations, notices) leaves from the mailbox of the verified domain of
+`MAIL_FROM`, marked `autoSubmitted: auto-generated`, and is refused with "verify the domain
+first" while no workspace has that domain. An account in its sandbox refuses it for a recipient
+it has not verified, like any other email, so an invitation or a sign-in code then reaches
+only such a recipient: the hosting page of the docs says to ask for production access first.
+
+**The limits are OpenEmail's.** An account sends so many messages an hour and a day, and each
+mailbox has limits of its own beside the account's. The numbers in its code on 2026-12-13
+(`src/lib/plans.ts`; its own store may hold others): on Starter an account 100 an hour and
+1,000 a day and a mailbox 10 an hour and 100 a day, on Pro an account 200 an hour and 2,000 a
+day and a mailbox 100 an hour and 500 a day, and in the sandbox three mailboxes, so three
+domains. All mail of a domain leaves through one
+mailbox, so a domain here sends 100 emails a day on Starter and 500 on Pro, and the layer does
+not spread a domain over several mailboxes to get around that, which
+OpenEmail's rules forbid. OpenEmail's own design note says these limits are shaped for a person
+and that an application reaches them by working. Its design for a sending door that needs no mailbox (`POST
+/domains/{domain}/messages`, proposed 2026-09-15) is not built. When it is, `handed` in
+`open-email-send.ts` is the one call to change.
+
+**Scheduled emails.** OpenEmail keeps a scheduled send as a draft in the mailbox, 500 at most,
+and the mailbox here keeps nothing. So `ports.scheduling` is `null` and `ports.heldSchedule` is
+`true`: `draftOf` marks every scheduled email `held`, with a topic or without, and the schedule
+hands it over at its time through the path a scheduled email on a topic takes (The email API,
+A scheduled email on a topic). An email without a topic skips the second look and turns
+`queued` with "Queued at its time.". One that OpenEmail cannot take yet waits and is tried
+again, for a day. `deliver` refuses an email that still carries a time, which happens only
+where the hold could not keep its files.
+
+**Broadcasts.** Two things were added to `advanceBroadcast` for a service with low limits, and
+neither changes anything for the platform:
+
+- `ports.room(workspaceId, domain)` says how many more emails the service takes now. For
+  OpenEmail it reads the send usage of the mailbox and of the account (`/send-usage`), takes
+  the smallest room among the limits of both, and leaves a fifth of the smallest hourly limit
+  to other mail (`OPEN_EMAIL_ROOM_RESERVE_SHARE`). A broadcast reads at most that many contacts
+  in a run and waits, still `sending`, while it is zero. It is zero too while OpenEmail cannot
+  be reached.
+- A result with `deferred` (a limit met in the middle of a chunk) stops the chunk there.
+  `deliverMany` sends one email at a time and answers every later one as deferred too. The
+  broadcast moves its cursor to the first contact that waits (`places` of `membersOf` says
+  where each contact sat among the memberships read), counts nobody as failed, and goes on from
+  there in a later run. Nobody is dropped, and nobody gets a second copy: each email of a
+  run has a new id, so the delivery id is made from the broadcast and the reader (Sending), and
+  a reader OpenEmail took before its answer was lost is answered with that first delivery.
+- A run hands over readers of one kind. A test address (`delivered@<slug>.test` and the like)
+  is settled here and never waits, so beside a reader that waits it would be counted while the
+  cursor stays behind it: `failed` went below zero, which the list of broadcasts cannot show.
+  Where the service can make a reader wait (`ports.room` is set), a run therefore ends at the
+  first reader of the other kind (`firstOfAnotherKind`) and the next run starts there.
+
+**Events.** OpenEmail posts batches of facts to the mailbox's event webhook, signed with
+`X-OpenEmail-Signature: sha256=<hex>` over the body. `receiveOpenEmailEvents` checks the
+signature with the workspace's secret in constant time, refuses a batch whose `sentAt` is more
+than fifteen minutes off, and turns each event into the platform's event shape, so that the
+status of the email, its timeline, the metrics, the count of its broadcast, the automations and
+the workspace's own webhooks move through `platformEventHandled`, the code the platform's
+events take. A batch of any length is taken: one that runs past OpenEmail's 30 seconds is sent
+again, and what was handled the first time is skipped:
+
+| OpenEmail | Becomes | Note |
+| --- | --- | --- |
+| `email.submitted`, `queued` | `email.sent` | |
+| `email.submitted`, `delivered` or `filtered` | `email.delivered` | A recipient with a mailbox at OpenEmail |
+| `email.submitted`, `failed` | `email.failed` | A recipient refused beside others when the email was handed over |
+| `email.relayed` | `email.delivered` | The receiving server took it |
+| `email.failed`, `rejected` | `email.bounced` | With the server's answer |
+| `email.failed`, `suppressed` | `email.suppressed` | |
+| `email.failed`, `expired` or `content_lost` | `email.failed` | |
+| `email.bounced`, `email.complained` | The same | Reported later, as mail |
+
+An event names its delivery as `<X-Delivery-Id>#rcpt:<address>`, so the email is found by
+`providerId`. An event that comes before its email is written answers 503 for ten minutes, as
+the platform's does, and OpenEmail sends the batch again. One kind is the exception:
+`email.submitted` with `failed` for an email that is not here. OpenEmail sends it also when
+every recipient failed, which is the email this server refused and never stored, so waiting
+ten minutes for it would hold every batch back that long. It answers 503 for half a minute
+(`OPEN_EMAIL_REFUSED_WAIT_MS`) and is dropped after that. For an email that is here, such a
+notice counts only where that recipient failed in the try that was taken (`legsNoted` and
+`legFailed` on the link). OpenEmail says the same of every try and not which one, and the
+status of an email only rises, so the notice of an earlier try would call an email failed that
+the next try delivered. The tries are remembered in memory, the last 5,000 deliveries, so a
+notice that comes after a restart is dropped. Every event has an id of its own
+(`oe:<batch>:<place>`) in `platform_events`, so the ones already handled change nothing the
+second time. A bounce or a complaint that arrives later names only the address. It is put on
+the newest email to that address of the last 30 days that left through OpenEmail, and when
+OpenEmail says the address is now suppressed, the workspace's webhooks are told
+`suppression.added`. One that fits no email is logged (`open_email_report_uncorrelated`) and
+dropped. There are no opens and no clicks.
+
+**Receiving.** Only a domain that receives at OpenEmail gets mail here (A domain this server
+adds only sends). The mailbox's message webhook posts each message that arrives for the domain,
+parsed. `receiveOpenEmailMail` checks the signature and hands the message to the code a
+platform `email.routed` takes, once (`oe-in:<deliveryId>`): the same row in `inbound`, the same
+storage rules, the same `email.received`. The mark that says a message was taken is kept seven
+days, and the body carries no time of sending to check, so a message that arrived more than
+six days ago is not taken (`OPEN_EMAIL_ARRIVAL_MAX_AGE_MS`): a copy of a signed body, sent
+again after its mark is gone, would otherwise be a new message. OpenEmail itself gives up on a
+message after about three days. OpenEmail carries a small file in the message itself
+and links a larger one. A linked file is copied as the platform's are. A carried one is stored
+at once (`lib/dashboard/inbound-inline.ts`) under the same storage rules, and one that could
+not be stored is `not_kept`. Content ids and dispositions come with the message, so the message
+itself is never read for them.
+
+**Suppressions.** OpenEmail has two lists. The do-not-send list is the account's own: an
+address list named "Do not send" (account scope, outbound, block), the one its own command line
+and console use, made on the first add. The list of bounces and complaints is OpenEmail's: an
+account reads its complaints, asks about one address, and lifts a hard bounce but not a
+complaint. So `suppressions.list` answers the do-not-send entries (`manual:<address>`) and then
+the complaints (`complaint:<address>`), in one page where the entries end before the page is
+full, a search for a whole address also finds a hard bounce
+(`bounce:<address>`), `suppressions.create` adds to the do-not-send list, and
+`suppressions.remove` removes an entry or lifts a hard bounce and refuses a complaint with
+`suppression_refused` and the reason. Hard bounces cannot be listed, only looked up.
+
+**Not offered with OpenEmail.** `statistics` and `dns` stay `null`, so `metrics.inspect` and
+the DNS connections answer `connected: false`. The tracking switches of a domain do nothing,
+and the domain page says so and disables them (`useDashboardUntracked`).
 
 ## The email API
 
@@ -3550,7 +3936,8 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   when the platform says it went out. `emails.update` moves it, `emails.cancel` cancels it
   (`canceled`, and the plan count goes back). Both answer 409 `email_not_scheduled` for anything
   that is not scheduled any more. Endpoints are told with `email.scheduled` and `email.canceled`.
-  An email on a topic is the exception: it is held here (below).
+  An email on a topic is the exception: it is held here (below). So is every scheduled email
+  where the sending service keeps no schedule (`ports.heldSchedule`, which is OpenEmail).
 - **A scheduled email on a topic.** Since 2026-12-12 an email with `topicId` and `scheduledAt`
   is held by the API, not by the platform, so that its topic is looked at again when its time
   comes: a reader who opts out in between does not get it. `draftOf` checks the topic as for any
@@ -3624,8 +4011,17 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
 - **Idempotency.** `idempotencyKey`, or the `Idempotency-Key` header, makes a repeat within 24
   hours answer with the first result and send nothing. The same key with a different request
   answers 409 `idempotency_mismatch`, and a repeat that arrives while the first is still being
-  handled answers 409 `idempotency_busy`. A send that was refused frees its key. The platform is
-  given a key made from yours, so a request that died halfway cannot send twice either.
+  handled answers 409 `idempotency_busy`. A send that was refused frees its key. The sending
+  service is given a key made from yours and from the day (`platformSendKeyOf` in
+  `lib/dashboard/platform-send.ts`), so a request that died halfway and is sent again the same
+  day (UTC) cannot send twice either. The
+  day is there because a key is forgotten here after 24 hours and the platform keeps one for
+  good: until 2026-12-13 it was handed the same key again, found another message under it and
+  refused it (`idempotency_key_reuse`), so an email sent under a key that had been used on an
+  earlier day answered `send_refused` for ever. The day has a price, and it is small: a request
+  that died after the service took the email, and is sent again after midnight (UTC), goes out
+  under another key and can arrive twice. `test/dashboard-platform.test.ts` holds it, with
+  a stand-in that keeps a key as the platform does.
 - **Reading.** `emails.get` answers one email whole: the fields `emails.list` answers, and its
   `html`, `text`, `headers`, `tags`, `attachments` (without their content), `templateId`,
   `automation` and `events`, oldest first. `emails.list` takes `status`, `mode`, a period
@@ -8221,6 +8617,7 @@ installer hands it over.
 | `SERVER_SIGN_UPS` | `closed` | What a new server starts with. `open` lets anyone who reaches the address make an account |
 | `SERVER_PLAN_LIMITS` | none | The limits a new server starts with, as `name=number` pairs with the names of `DASHBOARD_LIMIT_IDS` |
 | `SERVER_ENGINE` | `on` | `off` never starts the engine |
+| `OPENEMAIL_API_KEY`, `OPENEMAIL_API_URL` | none, `https://api.open.email` | An account API key of OpenEmail for a server set up without the dashboard, read only where `NEXTMAIL_API_KEY` is not set, and the address of another OpenEmail deployment (OpenEmail, above). The group of containers and Coolify's file pass the key on |
 | `SERVER_TRUSTED_PROXIES` | none | Addresses or ranges, such as `172.16.0.0/12`, whose `X-Forwarded-For` the server believes, besides the machine itself. The group of containers sets the private ranges, because its proxy reaches the server from another container (2026-12-07) |
 | `SERVER_SETUP_CODE` | made from the secret | The code the setup page asks for, when the person who installs the server wants to choose it: at least 12 letters or digits, with dashes, dots and underscores allowed. A server refuses to start with a shorter one |
 | `SERVER_SMTP_PORT` and the other `SERVER_SMTP_` values | none | SMTP: the port with TLS that turns it on, a port without TLS, the certificate and its key (SMTP, below) |
@@ -8235,9 +8632,9 @@ A backup is the data folder (the database with its `-wal` file, `files/` and `en
 server is stopped, since the database is SQLite in WAL mode. The image keeps a secret it made in
 `/data/auth-secret`, so its volume holds both.
 
-Five things about the machine reach the API in the process and not as values: a setup code its
+Six things about the machine reach the API in the process and not as values: a setup code its
 settings give, whether the engine is installed, how the server sends right now, where its
-settings say the platform is, and where it takes mail over SMTP (`instanceHosted` in
+settings say the platform and OpenEmail are, and where it takes mail over SMTP (`instanceHosted` in
 `lib/dashboard/instance.ts`, kept for each store in `lib/dashboard/host.ts`). They are not names of `DashboardEnv`, because no Worker has them, so
 nothing has to be added to envless or to the Worker's secret table for them.
 
@@ -8308,13 +8705,15 @@ five limits that stop something (`DASHBOARD_SERVER_LIMIT_IDS`): `transactional`,
 `contacts`, `domains` and `members`. `received`, `requests` and `storage` can still be given a
 number in `SERVER_PLAN_LIMITS`, where they are only shown.
 
-**Sending.** There are two ways, and the owner of the server chooses between them in the
+**Sending.** There are three ways, and the owner of the server chooses between them in the
 dashboard, on the setup page or on the Server tab (`DashboardServerSending`): the platform with
-one of its API keys, or the engine on the server itself. That is his order of 2026-12-06: the
-platform "selected by default", the engine as the other choice. Both choices carry the platform's
-mark (`AppMark`, in its own colour) before their name, at the owner's request of 2026-12-12, in
-the one list (`DashboardServerSendingChoices`) that the setup page, the Server tab and the docs'
-scene share. The engine's choice is greyed out while its package is missing, which today is
+one of its API keys, the engine on the server itself, or, since 2026-12-13 on the branch
+`openemail-integration`, OpenEmail with an account API key of it (OpenEmail, above). The order
+of the first two is his of 2026-12-06: the platform "selected by default", the engine as the
+other choice. Those two carry the platform's mark (`AppMark`, in its own colour) before their
+name, at the owner's request of 2026-12-12, and OpenEmail a paper plane, since its mark is not
+ours to show, in the one list (`DashboardServerSendingChoices`) that the setup page, the Server
+tab and the docs' scene share. The engine's choice is greyed out while its package is missing, which today is
 everywhere, since neither installer puts it beside the server (The engine, below). It reads
 "Coming soon. An update of this server brings it, with nothing to install.", the owner's word of
 2026-12-12 that nobody is asked to install it. Both installers take the engine through
@@ -8324,17 +8723,40 @@ server's package was about to reach npm: until then `install.sh` added `@nextmai
 itself, so a server set up without Docker would have offered the engine while the image and the
 site said Soon. The engine is on npm since 2026-12-12.
 
+Below the three, the same list shows what is coming (`DASHBOARD_SERVER_SENDING_SOON`): one row
+today, Cloudflare Email Service, with Cloudflare's mark, greyed out, and the line "Coming soon.
+An update of this server brings it." The owner asked for it on 2026-12-13 for this branch
+(What the page promises). It is a row and no more: it is no value of `sending`, the radio it
+shows cannot be chosen, `server.update` knows nothing of it, and no code sends through
+Cloudflare. A way that gets built leaves that list and joins the choices.
+
+The hosting page of the docs (`docs-pages-hosting.ts`) is where a self-hoster chooses: its
+first table lists the four ways, `Choose how it sends` sets the platform and OpenEmail side by
+side (what each is, what it costs, how much it sends, the records, opens and clicks, the
+schedule, mail that arrives, the suppression list, statistics, several workspaces), and each
+of the two has a section of its own with its steps and a table of how it is. A change to
+either layer that a self-hoster would feel is a change to those tables.
+
 - **What decides.** A choice saved in the dashboard decides (`sending` in the server's
   settings). While there is none, the settings the server started with do, as before: with
-  `NEXTMAIL_API_KEY` it uses the platform, without one and with the engine's package installed
-  it starts the engine, and with neither it cannot send and the product says so. A key in the
+  `NEXTMAIL_API_KEY` it uses the platform, without one and with `OPENEMAIL_API_KEY` it uses
+  OpenEmail, without either and with the engine's package installed it starts the engine, and
+  with none of the three it cannot send and the product says so. A key in the
   settings file that the dashboard has overruled is named in the log at every start
   (`settings_overruled`), like the other two settings.
 - **The key.** `server.update` takes `sending` and `platformKey`. The key is asked about at
-  the platform before it is kept (`platformKeyRefused`: one `GET` of the workspace list, and a
-  401 or 403 means no), sealed with `AUTH_SECRET` like every other secret, and never returned:
+  the platform before it is kept (`platformKeyRefused`: one `GET` of who the key is, `/keys/self`,
+  which every key may ask, and a 401 or 403 means no. Until 2026-12-13 it asked for the list
+  of workspaces, which the platform gives only to a key with `account:read`, so a key that held
+  every scope the product uses and not that one was refused on the setup page and the Server
+  tab. The stand-in of the tests took no scope for that list, which hid it, and takes one now), sealed with `AUTH_SECRET` like every other secret, and never returned:
   `server.inspect` says only that one is saved. A platform that cannot be reached at that
-  moment does not stop the save.
+  moment does not stop the save. OpenEmail's key is `openEmailKey`, kept sealed in a field of
+  its own on the row (`openEmailKey`, read as none on a row from before, so it came with no
+  migration), so each key survives a change to the other way and back. It is asked about with
+  `ports.openEmailKeyProblem` (one `GET` of who the key is), and one that is refused is not
+  kept: the answer names why, and the form says the key has to be an account key with no
+  limits. `server.inspect` says with `openEmailKey` whether one is saved.
 - **The key's own workspace.** With the platform, the server sends every workspace through the
   platform workspace the key belongs to: it hands the API `PLATFORM_TENANCY=shared` unless its
   settings name a tenancy (`platformTenancyOf` in `apps/server/src/lib/server.ts`). The owner's
@@ -8537,7 +8959,7 @@ since 2026-12-12, and it sends through the
   the same machine, so in containers every visitor had Caddy's address, and every limit per
   address, on sign-in codes, passwords and second steps, was one limit for the whole server.
   Every setting a container can use reaches the server from the `.env` beside the group: the
-  platform's key and addresses, the Google, GitHub and Turnstile values, the assistant's key and
+  platform's key and addresses, OpenEmail's key on the branch that has it, the Google, GitHub and Turnstile values, the assistant's key and
   model (`OPEN_ROUTER_API_KEY`, `AI_CHAT_MODEL`),
   `SERVER_SIGN_UPS` and `SERVER_PLAN_LIMITS` (`CONTAINER_TEST_SETTINGS`, which a test holds both
   files to, the group and Coolify's). Until 2026-12-13 only the platform's three reached it, so
@@ -8659,7 +9081,8 @@ Checked:
   names the certificate for SMTP, and read back through the server's own settings reader it leaves
   SMTP off.
 - `test/dashboard-setup.test.ts`, `test/dashboard-server-sending.test.ts` and
-  `test/dashboard-invitation-age.test.ts` in `apps/api` (17 tests): the setup request from a
+  `test/dashboard-invitation-age.test.ts` in `apps/api` (19 tests, two of them OpenEmail's:
+  its key kept beside the platform's, and a key that is asked about and refused): the setup request from a
   wrong code to a second try, the limit on guessing, a key that is sealed, asked about at the
   platform and never returned, the engine only where it is installed, no change of way while a
   domain exists, the migration, and an invitation that is seven days old.

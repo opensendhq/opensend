@@ -46,6 +46,7 @@
     "./lib/dashboard/instance": "./src/lib/dashboard/instance.ts",
     "./lib/dashboard/totp": "./src/lib/dashboard/totp.ts",
     "./lib/admin/access": "./src/lib/admin/access.ts",
+    "./testing/fake-open-email": "./src/testing/fake-open-email.ts",
     "./constants/*": "./src/constants/*.ts",
     "./types/*": "./src/types/*.ts"
   },

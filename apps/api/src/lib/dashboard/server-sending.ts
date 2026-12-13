@@ -1,4 +1,5 @@
 import { APP_NAME } from '#api/constants/app-config'
+import { OPEN_EMAIL_NAME } from '#api/constants/open-email'
 import {
   DASHBOARD_HOST_OBJECTS,
   DASHBOARD_SERVER_SENDING_PROBLEMS,
@@ -34,7 +35,7 @@ export const serverSendingView = z.object({
     .nativeEnum({ ...DASHBOARD_SERVER_SENDINGS })
     .nullable()
     .describe(
-      `What the owner chose in the dashboard: \`platform\` to send through ${APP_NAME} with a key, \`engine\` to send with the engine on this server. \`null\` while nothing was chosen there, and the settings the server started with decide.`,
+      `What the owner chose in the dashboard: \`platform\` to send through ${APP_NAME} with a key, \`engine\` to send with the engine on this server, \`openemail\` to send through ${OPEN_EMAIL_NAME} with an account API key. \`null\` while nothing was chosen there, and the settings the server started with decide.`,
     ),
   running: z
     .nativeEnum({ ...DASHBOARD_SERVER_SENDINGS })
@@ -44,6 +45,11 @@ export const serverSendingView = z.object({
     .boolean()
     .describe(
       `Whether an API key of ${APP_NAME} is saved on the server. The key itself is never returned.`,
+    ),
+  openEmailKey: z
+    .boolean()
+    .describe(
+      `Whether an account API key of ${OPEN_EMAIL_NAME} is saved on the server. The key itself is never returned.`,
     ),
   engine: z
     .boolean()
@@ -109,6 +115,7 @@ export const serverSendingViewOf = async (
     way: ports.selfHosted ? row.sending : null,
     running: host.running,
     key: ports.selfHosted && Boolean(row.platformKey),
+    openEmailKey: ports.selfHosted && Boolean(row.openEmailKey),
     engine: host.engine,
     domains: ports.selfHosted ? await domainsOf(store, await linksOf(store)) : 0,
     smtp: host.smtp ?? null,
@@ -125,20 +132,31 @@ export const serverSendingAfter = async (
   held: DashboardServerRow,
   input: DashboardServerSendingInput,
 ): Promise<DashboardServerSendingKept | null> => {
-  if (input.sending === undefined && input.platformKey === undefined) return null
+  const untouched =
+    input.sending === undefined &&
+    input.platformKey === undefined &&
+    input.openEmailKey === undefined
+  if (untouched) return null
   const { store, ports } = context
   const host = dashboardHostOf(store)
   const way = input.sending ?? held.sending ?? DASHBOARD_SERVER_SENDINGS.PLATFORM
   if (way === DASHBOARD_SERVER_SENDINGS.ENGINE && !host.engine) {
     throw invalidBecause(DASHBOARD_SERVER_SENDING_PROBLEMS.noEngine)
   }
-  if (input.platformKey !== undefined && !ports.vault) {
+  const keyed = input.platformKey !== undefined || input.openEmailKey !== undefined
+  if (keyed && !ports.vault) {
     throw invalidBecause(DASHBOARD_SERVER_SENDING_PROBLEMS.noVault)
   }
   const tried = way === DASHBOARD_SERVER_SENDINGS.PLATFORM ? input.platformKey : undefined
   if (tried !== undefined && (await ports.platformKeyRefused?.(tried, host.platformUrl))) {
     throw invalidBecause(DASHBOARD_SERVER_SENDING_PROBLEMS.keyRefused)
   }
+  const other = way === DASHBOARD_SERVER_SENDINGS.OPENEMAIL ? input.openEmailKey : undefined
+  const unfit =
+    other === undefined
+      ? null
+      : ((await ports.openEmailKeyProblem?.(other, host.openEmailUrl ?? null)) ?? null)
+  if (unfit) throw invalidBecause(unfit)
   const platformKey =
     input.platformKey !== undefined && ports.vault
       ? await ports.vault.seal(input.platformKey)
@@ -146,11 +164,18 @@ export const serverSendingAfter = async (
   if (way === DASHBOARD_SERVER_SENDINGS.PLATFORM && !platformKey) {
     throw invalidBecause(DASHBOARD_SERVER_SENDING_PROBLEMS.noKey)
   }
+  const openEmailKey =
+    input.openEmailKey !== undefined && ports.vault
+      ? await ports.vault.seal(input.openEmailKey)
+      : (held.openEmailKey ?? null)
+  if (way === DASHBOARD_SERVER_SENDINGS.OPENEMAIL && !openEmailKey) {
+    throw invalidBecause(DASHBOARD_SERVER_SENDING_PROBLEMS.noOpenEmailKey)
+  }
   if (host.running !== null && host.running !== way) {
     const links = await linksOf(store)
     const domains = await domainsOf(store, links)
     if (domains > 0) throw invalidBecause(DASHBOARD_SERVER_SENDING_PROBLEMS.domains(domains))
     for (const link of links) await released(context, link)
   }
-  return { sending: way, platformKey }
+  return { sending: way, platformKey, openEmailKey }
 }

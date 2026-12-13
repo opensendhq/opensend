@@ -38,6 +38,7 @@ export const SERVER_SWITCHES: ServerSwitches = {
 export const SERVER_SENDINGS: ServerSendings = {
   ENGINE: 'engine',
   PLATFORM: 'platform',
+  OPENEMAIL: 'openemail',
   NONE: 'none',
 }
 
@@ -175,6 +176,8 @@ export const SERVER_PASSED_ENV: (keyof DashboardEnv)[] = [
   'NEXTMAIL_API_KEY',
   'NEXTMAIL_API_URL',
   'PLATFORM_TENANCY',
+  'OPENEMAIL_API_KEY',
+  'OPENEMAIL_API_URL',
   'MAIL_FROM',
   'SUPPORT_EMAIL',
   'TURNSTILE_SITE_KEY',
@@ -182,6 +185,8 @@ export const SERVER_PASSED_ENV: (keyof DashboardEnv)[] = [
 ]
 
 export const SERVER_PLATFORM_KEY_ENV: keyof DashboardEnv = 'NEXTMAIL_API_KEY'
+
+export const SERVER_OPEN_EMAIL_KEY_ENV: keyof DashboardEnv = 'OPENEMAIL_API_KEY'
 
 export const SERVER_ENGINE_ENV_PREFIX: string = 'ENGINE_'
 

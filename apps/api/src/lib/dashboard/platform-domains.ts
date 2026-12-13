@@ -1,6 +1,7 @@
 import {
   DASHBOARD_PLATFORM_APEX,
   DASHBOARD_PLATFORM_CONFLICT_STATUS,
+  DASHBOARD_PLATFORM_DOMAIN_HINT,
   DASHBOARD_PLATFORM_MISSING_STATUS,
   DASHBOARD_PLATFORM_RECORD_FOUND,
   DASHBOARD_PLATFORM_RECORD_TTL,
@@ -15,7 +16,7 @@ import {
   DASHBOARD_REFUSALS,
 } from '#api/constants/dashboard-sets'
 import { valuesOf } from '#api/constants/sets'
-import { refused } from '#api/lib/dashboard/errors'
+import { refused, refusedBecause } from '#api/lib/dashboard/errors'
 import { platformFailureOf, platformUnreachable } from '#api/lib/dashboard/platform'
 import type {
   DashboardDomainLinked,
@@ -28,10 +29,10 @@ import type { DashboardPlatformClient } from '#api/types/types/dashboard-platfor
 import type { DashboardDomainRecordType } from '#api/types/types/dashboard-sets'
 import type { DomainDetailResource } from '@repo/sdk'
 
-const recordTypeOf = (type: string): DashboardDomainRecordType | null =>
+export const platformRecordTypeOf = (type: string): DashboardDomainRecordType | null =>
   valuesOf(DASHBOARD_DOMAIN_RECORD_TYPES).find((known) => known === type.toUpperCase()) ?? null
 
-const hostOf = (name: string, domain: string): string => {
+export const platformRecordHostOf = (name: string, domain: string): string => {
   const plain = name.trim().toLowerCase()
   if (plain === domain) return DASHBOARD_PLATFORM_APEX
   return plain.endsWith(`.${domain}`) ? plain.slice(0, -domain.length - 1) : plain
@@ -39,13 +40,13 @@ const hostOf = (name: string, domain: string): string => {
 
 const recordsOf = (detail: DomainDetailResource): DashboardDomainRecordRow[] =>
   detail.records.flatMap((record, index) => {
-    const type = recordTypeOf(record.type)
+    const type = platformRecordTypeOf(record.type)
     if (!type) return []
     return [
       {
         id: `${type.toLowerCase()}-${index}`,
         type,
-        host: hostOf(record.name, detail.domain),
+        host: platformRecordHostOf(record.name, detail.domain),
         value: record.value,
         priority: record.priority,
         ttl: DASHBOARD_PLATFORM_RECORD_TTL,
@@ -67,11 +68,9 @@ const linkedOf = (detail: DomainDetailResource, routeId: string | null): Dashboa
 })
 
 const refusalOf = (error: unknown) =>
-  refused(
-    platformUnreachable(platformFailureOf(error))
-      ? DASHBOARD_REFUSALS.PLATFORM_UNREACHABLE
-      : DASHBOARD_REFUSALS.DOMAIN_REFUSED,
-  )
+  platformUnreachable(platformFailureOf(error))
+    ? refused(DASHBOARD_REFUSALS.PLATFORM_UNREACHABLE)
+    : refusedBecause(DASHBOARD_REFUSALS.DOMAIN_REFUSED, DASHBOARD_PLATFORM_DOMAIN_HINT)
 
 const heldDomain = async (
   api: DashboardPlatformClient,

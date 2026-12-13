@@ -55929,10 +55929,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": false,
-          "description": "How the server sends: `platform` through Nextmail with a key, `engine` with the engine on this server. It can change only while the server has no domain, because a domain is registered with one of them.",
+          "description": "How the server sends: `platform` through Nextmail with a key, `engine` with the engine on this server, `openemail` through OpenEmail with an account API key. It can change only while the server has no domain, because a domain is registered with one of them.",
           "values": [
             "platform",
-            "engine"
+            "engine",
+            "openemail"
           ]
         },
         {
@@ -55941,6 +55942,14 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "string",
           "required": false,
           "description": "The API key of Nextmail the server sends with. It is kept sealed on the server and never returned.",
+          "note": "Up to 512 characters."
+        },
+        {
+          "path": "openEmailKey",
+          "depth": 0,
+          "type": "string",
+          "required": false,
+          "description": "The account API key of OpenEmail the server sends with, one that is limited to no domain and no right. It is kept sealed on the server and never returned.",
           "note": "Up to 512 characters."
         }
       ],
@@ -56027,7 +56036,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": false,
       "signedIn": true,
       "namespace": "server",
-      "description": "How a server a team hosts itself sends email: through Nextmail with a key, or with the engine on the server. It says whether a key is saved and never the key, and it answers a signed-in person.",
+      "description": "How a server a team hosts itself sends email: through Nextmail with a key, with the engine on the server, or through OpenEmail with a key. It says whether a key is saved and never the key, and it answers a signed-in person.",
       "input": [],
       "output": [
         {
@@ -56042,10 +56051,11 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string | null",
           "required": true,
-          "description": "What the owner chose in the dashboard: `platform` to send through Nextmail with a key, `engine` to send with the engine on this server. `null` while nothing was chosen there, and the settings the server started with decide.",
+          "description": "What the owner chose in the dashboard: `platform` to send through Nextmail with a key, `engine` to send with the engine on this server, `openemail` to send through OpenEmail with an account API key. `null` while nothing was chosen there, and the settings the server started with decide.",
           "values": [
             "platform",
-            "engine"
+            "engine",
+            "openemail"
           ]
         },
         {
@@ -56056,7 +56066,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "How the server sends right now, or `null` while it cannot send.",
           "values": [
             "platform",
-            "engine"
+            "engine",
+            "openemail"
           ]
         },
         {
@@ -56065,6 +56076,13 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "boolean",
           "required": true,
           "description": "Whether an API key of Nextmail is saved on the server. The key itself is never returned."
+        },
+        {
+          "path": "openEmailKey",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether an account API key of OpenEmail is saved on the server. The key itself is never returned."
         },
         {
           "path": "engine",
@@ -56128,7 +56146,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "rust": null,
         "cli": null,
         "mcp": null,
-        "response": "{\n  \"object\": \"server_sending\",\n  \"way\": null,\n  \"running\": null,\n  \"key\": false,\n  \"engine\": false,\n  \"domains\": 3,\n  \"smtp\": null\n}"
+        "response": "{\n  \"object\": \"server_sending\",\n  \"way\": null,\n  \"running\": null,\n  \"key\": false,\n  \"openEmailKey\": false,\n  \"engine\": false,\n  \"domains\": 3,\n  \"smtp\": null\n}"
       }
     }
   ],

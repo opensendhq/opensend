@@ -10,7 +10,7 @@ import { DASHBOARD_PLAN_ORDER, DASHBOARD_PLANS } from '#api/constants/dashboard-
 import { API_PATHS } from '#api/constants/api-paths'
 import { APP_API_ORIGIN } from '#api/constants/app-config'
 import { fillPath } from '#api/constants/paths'
-import { dashboardPlatform } from '#api/lib/dashboard/platform'
+import { dashboardPlatform, platformKeyRefused } from '#api/lib/dashboard/platform'
 import { dashboardPorts, platformPortsOf } from '#api/lib/dashboard/ports'
 import { advanceDueBroadcasts } from '#api/lib/dashboard/broadcast-send'
 import { tidyOldRows } from '#api/lib/dashboard/housekeeping'
@@ -236,6 +236,7 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
     const refused = await call('POST', API_PATHS.DASHBOARD_DOMAINS, { name: 'taken.acme.test' })
     expect(refused.status).toBe(409)
     expect(refused.body.error.code).toBe('domain_refused')
+    expect(refused.body.error.message).toBe('The sending platform refused this domain. It may belong to another account.')
     const mine = await call('GET', `${API_PATHS.DASHBOARD_DOMAINS}?q=taken.acme.test`)
     expect(mine.body.total).toBe(0)
   })
@@ -967,6 +968,16 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
     expect(services.find((service: any) => service.id === 'receiving').state).toBe('down')
   })
 
+  test('takes any key the platform knows, whatever that key may do, and refuses one it does not know', async () => {
+    const narrow = fakePlatform(OWNER, Date.now, DASHBOARD_PLATFORM_KEY_SCOPES)
+    const asked = { fetcher: narrow.fetcher }
+    expect(await platformKeyRefused(OWNER, 'https://platform.test', asked)).toBe(false)
+    expect(narrow.state.calls.map((call) => `${call.method} ${call.path}`)).toEqual(['GET /keys/self'])
+    expect(await platformKeyRefused('nm_live_nobody', 'https://platform.test', asked)).toBe(true)
+    narrow.state.down = true
+    expect(await platformKeyRefused(OWNER, 'https://platform.test', asked)).toBe(false)
+  })
+
   test('uses the one key for everything when tenancy is shared', async () => {
     const { call, api, made } = linked({ ...ENV, PLATFORM_TENANCY: 'shared' })
     const sent = await call('POST', API_PATHS.DASHBOARD_EMAILS, letter)
@@ -975,6 +986,54 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
     expect(made('POST /keys')).toHaveLength(0)
     expect(api.state.emails[0]!.key).toBe(OWNER)
     expect(api.state.hooks).toHaveLength(1)
+  })
+
+  test('gives a domain to one workspace where every workspace sends through the one key', async () => {
+    const shared = linked({ ...ENV, PLATFORM_TENANCY: 'shared' })
+    const mine = await shared.call('POST', API_PATHS.DASHBOARD_DOMAINS, { name: 'one.acme.test' })
+    expect(mine.status).toBe(200)
+    const theirs = { ...(await shared.store.get('domains', WORKSPACE, mine.body.id))!, id: 'dom_theirs', workspaceId: 'ws_theirs', createdAt: Date.now() + 1_000, platformDomainId: null, platformRouteId: null }
+    const domains = shared.made('POST /domains').length
+    await expect(shared.ports.domains!.add(theirs)).rejects.toMatchObject({
+      code: 'domain_refused',
+      message: 'The sending platform refused this domain. Another workspace of this server has this domain.',
+      messageKey: 'errors.dashboard.domainRefused',
+      params: { reason: 'Another workspace of this server has this domain.' },
+    })
+    await expect(shared.ports.domains!.check(theirs)).rejects.toMatchObject({ code: 'domain_refused' })
+    expect(shared.made('POST /domains')).toHaveLength(domains)
+    const again = await shared.call('POST', fillPath(API_PATHS.DASHBOARD_DOMAIN_VERIFY, { id: mine.body.id }))
+    expect(again.status).toBe(200)
+
+    const apart = linked()
+    const first = await apart.call('POST', API_PATHS.DASHBOARD_DOMAINS, { name: 'one.acme.test' })
+    const other = { ...(await apart.store.get('domains', WORKSPACE, first.body.id))!, id: 'dom_theirs', workspaceId: 'ws_theirs', createdAt: Date.now() + 1_000, platformDomainId: null, platformRouteId: null }
+    const said = await apart.ports.domains!.add(other).then(() => '', (error: Error) => error.message)
+    expect(said).not.toContain('Another workspace of this server has this domain.')
+  })
+
+  test('takes its webhook away with a workspace where the workspaces share the one key', async () => {
+    const { call, api, made, store, ports } = linked({ ...ENV, PLATFORM_TENANCY: 'shared' })
+    await call('POST', API_PATHS.DASHBOARD_EMAILS, letter)
+    const [hook] = api.state.hooks
+    expect(hook).toBeDefined()
+    const workspace = await freePlan(store)
+    await closeWorkspace({ actor: ownerOf(WORKSPACE), store, ports }, { confirm: workspace!.name })
+    expect(made(`DELETE /webhooks/${hook!.id}`)).toHaveLength(1)
+    expect(api.state.calls.filter((call) => call.method === 'DELETE' && call.path.startsWith('/workspaces'))).toHaveLength(0)
+    expect(api.state.hooks).toHaveLength(0)
+    expect(await store.get('platform_links', WORKSPACE, 'link')).toBeNull()
+  })
+
+  test('closes a workspace though the platform does not let its webhook go', async () => {
+    const { call, api, store, ports } = linked({ ...ENV, PLATFORM_TENANCY: 'shared' })
+    await call('POST', API_PATHS.DASHBOARD_EMAILS, letter)
+    api.state.refuseHooks = { status: 403, code: 'insufficient_scope', message: 'This API key does not have the "webhooks:write" scope.' }
+    const workspace = await freePlan(store)
+    await closeWorkspace({ actor: ownerOf(WORKSPACE), store, ports }, { confirm: workspace!.name })
+    expect(api.state.hooks).toHaveLength(1)
+    expect(await store.get('platform_links', WORKSPACE, 'link')).toBeNull()
+    expect(await store.get('workspaces', WORKSPACE, WORKSPACE)).toBeNull()
   })
 
   test('closing a workspace removes its domains and its profile on the platform, then its rows', async () => {
@@ -1537,7 +1596,7 @@ describe.each(Object.keys(STORES))('the email API on the %s store', (kind) => {
     expect(first.status).toBe(200)
     expect(again.body.id).toBe(first.body.id)
     expect(api.state.emails).toHaveLength(1)
-    expect(api.state.emails[0]!.idempotencyKey).toMatch(/^opensend-email:[0-9a-f]{64}$/)
+    expect(api.state.emails[0]!.idempotencyKey).toMatch(/^opensend-email:[0-9a-f]{64}\.\d+$/)
 
     const other = await call('POST', API_PATHS.DASHBOARD_EMAILS, { ...letter, subject: 'Changed' }, { 'Idempotency-Key': 'order-1042' })
     expect(other.status).toBe(409)
@@ -1547,6 +1606,18 @@ describe.each(Object.keys(STORES))('the email API on the %s store', (kind) => {
     expect((await call('POST', API_PATHS.DASHBOARD_EMAILS, { ...letter, idempotencyKey: 'order-1043' })).body.id).toBe(inBody.body.id)
     expect(api.state.emails).toHaveLength(2)
     expect((await call('POST', API_PATHS.DASHBOARD_EMAILS, letter, { 'Idempotency-Key': 'not a key' })).status).toBe(422)
+  })
+
+  test('lets an idempotency key be used again once its day is over, though the platform keeps a key for good', async () => {
+    const { call, api, clock } = linked()
+    const first = await call('POST', API_PATHS.DASHBOARD_EMAILS, letter, { 'Idempotency-Key': 'daily-digest' })
+    expect(first.status).toBe(200)
+    clock.now += 90_000_000
+    const next = await call('POST', API_PATHS.DASHBOARD_EMAILS, letter, { 'Idempotency-Key': 'daily-digest' })
+    expect(next.status).toBe(200)
+    expect(next.body.id).not.toBe(first.body.id)
+    expect(api.state.emails).toHaveLength(2)
+    expect(new Set(api.state.emails.map((mail) => mail.idempotencyKey)).size).toBe(2)
   })
 
   test('frees an idempotency key when the send was refused, and never sends twice at once', async () => {

@@ -50,9 +50,12 @@ import {
   PlugsConnected,
   TerminalWindow,
 } from '@phosphor-icons/react'
+import { DASHBOARD_SERVER_CLOUDFLARE_NAME } from '@/constants/dashboard-server'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import { m } from '@repo/messages/paraglide/messages'
+import { LanguageMark } from '@repo/ui/components/docs/language-mark'
 import { MoreLink } from '@repo/ui/components/more-link'
 import { StripCard } from '@repo/ui/components/strip-card'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
@@ -168,7 +171,11 @@ export function SiteSelfHost() {
           icon={PaperPlaneTilt}
           label={m['site.selfHost.waysLabel']()}
           lead={m['site.selfHost.waysLead']()}
-          rest={m['site.selfHost.waysRest']({ platform: APP_NAME })}
+          rest={m['site.selfHost.waysRest']({
+            platform: APP_NAME,
+            openEmail: OPEN_EMAIL_NAME,
+            cloudflare: DASHBOARD_SERVER_CLOUDFLARE_NAME,
+          })}
         />
         <ul className={cn(HOMEPAGE_INSET_CLASS, SITE_SELF_HOST_PAIR_CLASS)}>
           <li className="grid min-w-0">
@@ -205,6 +212,30 @@ export function SiteSelfHost() {
               title={m['homepage.selfHost.engineTitle']()}
             >
               {m['homepage.selfHost.engineLine']({ platform: APP_NAME })}
+            </StripCard>
+          </li>
+          <li className="grid min-w-0">
+            <StripCard
+              ticks
+              tone={FEATURE_TONES.NEUTRAL}
+              label={m['homepage.menu.soon']()}
+              mark={<PaperPlaneTilt aria-hidden />}
+              title={m['homepage.selfHost.withPlatformTitle']({ platform: OPEN_EMAIL_NAME })}
+            >
+              {m['homepage.selfHost.openEmailLine']({ name: OPEN_EMAIL_NAME })}
+            </StripCard>
+          </li>
+          <li className="grid min-w-0">
+            <StripCard
+              ticks
+              tone={FEATURE_TONES.NEUTRAL}
+              label={m['homepage.menu.soon']()}
+              mark={<LanguageMark language="cloudflare" />}
+              title={m['homepage.selfHost.withPlatformTitle']({
+                platform: DASHBOARD_SERVER_CLOUDFLARE_NAME,
+              })}
+            >
+              {m['homepage.selfHost.cloudflareLine']()}
             </StripCard>
           </li>
         </ul>

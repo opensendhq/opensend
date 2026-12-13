@@ -3,6 +3,7 @@ import type { DashboardServerSending } from '#api/types/types/dashboard-host'
 export interface DashboardServerSendings {
   PLATFORM: 'platform'
   ENGINE: 'engine'
+  OPENEMAIL: 'openemail'
 }
 
 export interface DashboardHostObjects {
@@ -14,6 +15,7 @@ export interface DashboardHost {
   engine: boolean
   running: DashboardServerSending | null
   platformUrl: string | null
+  openEmailUrl?: string | null
   smtp?: DashboardSmtpHost | null
 }
 
@@ -32,16 +34,19 @@ export interface DashboardInstanceSending {
 export interface DashboardServerSendingInput {
   sending?: DashboardServerSending
   platformKey?: string
+  openEmailKey?: string
 }
 
 export interface DashboardServerSendingKept {
   sending: DashboardServerSending
   platformKey: string | null
+  openEmailKey: string | null
 }
 
 export interface DashboardServerSendingProblems {
   noEngine: string
   noKey: string
+  noOpenEmailKey: string
   noVault: string
   keyRefused: string
   domains: (count: number) => string

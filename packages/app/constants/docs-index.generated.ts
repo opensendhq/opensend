@@ -3028,7 +3028,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "code": "domain_refused",
       "status": 409,
       "type": "conflict_error",
-      "message": "The sending platform refused this domain. It may belong to another account."
+      "message": "The sending platform refused this domain."
     },
     {
       "code": "contact_taken",

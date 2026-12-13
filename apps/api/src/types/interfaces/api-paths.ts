@@ -527,6 +527,8 @@ export interface ApiPaths {
   DASHBOARD_HOOKS: '/webhooks'
   DASHBOARD_HOOK_NEXTMAIL: '/webhooks/nextmail'
   DASHBOARD_HOOK_NEXTMAIL_WORKSPACE: '/webhooks/nextmail/:workspaceId'
+  DASHBOARD_HOOK_OPEN_EMAIL_WORKSPACE: '/webhooks/openemail/:workspaceId'
+  DASHBOARD_HOOK_OPEN_EMAIL_MAIL: '/webhooks/openemail/:workspaceId/mail'
   DASHBOARD_HOOK_POLAR: '/webhooks/polar'
   DASHBOARD_CONTACTS: '/v1/contacts'
   DASHBOARD_CONTACT: '/v1/contacts/:id'

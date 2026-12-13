@@ -31,12 +31,20 @@ const BASE: DashboardEnv = {
   SELF_HOSTED: 'on',
 }
 const NOWHERE = 'http://127.0.0.1:1'
-const NOTHING: DashboardHost = { setupCode: null, engine: false, running: null, platformUrl: NOWHERE }
+const OPEN_EMAIL_KEY = 'oek_an_account_key_of_openemail_0123456789'
+const NOTHING: DashboardHost = {
+  setupCode: null,
+  engine: false,
+  running: null,
+  platformUrl: NOWHERE,
+  openEmailUrl: NOWHERE,
+}
 
 const worldOf = (
   extra: DashboardEnv = {},
   host: DashboardHost = NOTHING,
   platformKeyRefused?: DashboardPorts['platformKeyRefused'],
+  openEmailKeyProblem?: DashboardPorts['openEmailKeyProblem'],
 ) => {
   const env: DashboardEnv = { ...BASE, DB: sqliteD1(), ...extra }
   instanceHosted(env, host)
@@ -45,6 +53,7 @@ const worldOf = (
     ports: (given, store) => ({
       ...dashboardPortsFor(given, store),
       ...(platformKeyRefused ? { platformKeyRefused } : {}),
+      ...(openEmailKeyProblem ? { openEmailKeyProblem } : {}),
     }),
     auth: dashboardAuthFor,
     platform: dashboardPlatformFor,
@@ -115,6 +124,7 @@ describe('how a server of one\'s own sends', () => {
       way: null,
       running: null,
       key: false,
+      openEmailKey: false,
       engine: false,
       domains: 0,
       smtp: null,
@@ -172,6 +182,61 @@ describe('how a server of one\'s own sends', () => {
     const back = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { sending: 'platform' })
     expect(back.status).toBe(200)
     expect(await instanceSending(env)).toEqual({ way: 'platform', key: KEY })
+  })
+
+  test('takes OpenEmail with an account key of its own, kept sealed beside the platform\'s', async () => {
+    const { env, ownerIn } = worldOf()
+    const owner = await ownerIn()
+    const bare = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { sending: 'openemail' })
+    expect(bare.status).toBe(422)
+    expect(bare.body.error.message).toContain('openEmailKey')
+    const wrongKey = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { sending: 'openemail', platformKey: KEY })
+    expect(wrongKey.status).toBe(422)
+    expect(instanceSendingChanged(env)).toBe(false)
+
+    const chosen = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, {
+      sending: 'openemail',
+      openEmailKey: ` ${OPEN_EMAIL_KEY} `,
+    })
+    expect(chosen.status).toBe(200)
+    expect(JSON.stringify(chosen.body)).not.toContain(OPEN_EMAIL_KEY)
+    expect(instanceSendingChanged(env)).toBe(true)
+    expect(await instanceSending(env)).toEqual({ way: 'openemail', key: OPEN_EMAIL_KEY })
+    const shown = await owner.call('GET', API_PATHS.DASHBOARD_SERVER_SENDING)
+    expect(shown.body).toMatchObject({ way: 'openemail', key: false, openEmailKey: true })
+    const row = await dashboardStoreFor(env).get('server', DASHBOARD_GLOBAL_SCOPE, DASHBOARD_SERVER_ROW_ID)
+    expect(JSON.stringify(row)).not.toContain(OPEN_EMAIL_KEY)
+    expect(row?.openEmailKey).toBeTruthy()
+    expect(row?.platformKey).toBeNull()
+
+    const platform = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { sending: 'platform', platformKey: KEY })
+    expect(platform.status).toBe(200)
+    expect(await instanceSending(env)).toEqual({ way: 'platform', key: KEY })
+    const back = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { sending: 'openemail' })
+    expect(back.status).toBe(200)
+    expect(await instanceSending(env)).toEqual({ way: 'openemail', key: OPEN_EMAIL_KEY })
+  })
+
+  test('asks OpenEmail about a key before it keeps it, and says why one is refused', async () => {
+    const asked: (string | null)[] = []
+    const { env, ownerIn } = worldOf({}, NOTHING, undefined, async (key, baseUrl) => {
+      asked.push(key, baseUrl)
+      return key === OPEN_EMAIL_KEY ? null : 'The key is not an account API key of OpenEmail.'
+    })
+    const owner = await ownerIn()
+    const refused = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, {
+      sending: 'openemail',
+      openEmailKey: 'oemp_a_mailbox_password',
+    })
+    expect(refused.status).toBe(422)
+    expect(refused.body.error.message).toContain('not an account API key')
+    expect(await instanceSending(env)).toEqual({ way: null, key: null })
+    const taken = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, {
+      sending: 'openemail',
+      openEmailKey: OPEN_EMAIL_KEY,
+    })
+    expect(taken.status).toBe(200)
+    expect(asked).toEqual(['oemp_a_mailbox_password', NOWHERE, OPEN_EMAIL_KEY, NOWHERE])
   })
 
   test('is changed by the owner of the server alone', async () => {
@@ -294,6 +359,7 @@ describe('how a server of one\'s own sends', () => {
       way: null,
       running: null,
       key: false,
+      openEmailKey: false,
       engine: false,
       domains: 0,
       smtp: null,

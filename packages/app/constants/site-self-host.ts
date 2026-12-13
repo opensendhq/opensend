@@ -1,4 +1,5 @@
 import { DASHBOARD_SERVICE_LABELS, DASHBOARD_SERVICE_LOOKS } from '@/constants/dashboard-plan'
+import { DASHBOARD_SERVER_CLOUDFLARE_NAME } from '@/constants/dashboard-server'
 import { docsTable } from '@/constants/docs'
 import { SITE_PLATFORM_ENV_KEY } from '@/constants/site-platform'
 import { SITE_SELF_HOST_ENV } from '@/constants/site-self-host-env'
@@ -27,6 +28,7 @@ import {
   UserCircle,
 } from '@phosphor-icons/react'
 import { APP_NAME } from '@repo/api/constants/app-config'
+import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import { PRODUCT_SERVER_COMMAND } from '@repo/api/constants/product-config'
 import { DASHBOARD_SERVICE_IDS, DASHBOARD_SERVICE_STATES } from '@repo/api/constants/dashboard-sets'
 import { valuesOf } from '@repo/api/constants/sets'
@@ -256,7 +258,11 @@ export const siteSelfHostQuestions = (): FaqEntry[] => [
   },
   {
     q: m['site.selfHost.questionWithout']({ platform: APP_NAME }),
-    a: m['site.selfHost.answerWithout']({ platform: APP_NAME }),
+    a: m['site.selfHost.answerWithout']({
+      platform: APP_NAME,
+      openEmail: OPEN_EMAIL_NAME,
+      cloudflare: DASHBOARD_SERVER_CLOUDFLARE_NAME,
+    }),
   },
   { q: m['site.selfHost.questionData'](), a: m['site.selfHost.answerData']() },
   { q: m['site.selfHost.questionUpdates'](), a: m['site.selfHost.answerUpdates']() },

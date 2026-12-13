@@ -165,6 +165,7 @@ export const fakePlatform = (
     emails: [],
     down: false,
     refuseSend: null,
+    keyed: {},
     refuseProfiles: null,
     uncheckedDomains: false,
     refuseHooks: null,
@@ -382,6 +383,13 @@ export const fakePlatform = (
       state.hooks.push(hook)
       return answer({ object: 'webhook', ...hook, enabled: true })
     }
+    if (route === 'DELETE webhooks one') {
+      if (state.refuseHooks) return refusal(state.refuseHooks)
+      const kept = state.hooks.filter((held) => held.id !== id || held.workspace !== workspace)
+      if (kept.length === state.hooks.length) return missing()
+      state.hooks = kept
+      return answer({ object: 'webhook', id, deleted: true })
+    }
     if (route === 'PATCH webhooks one') {
       if (state.refuseHooks) return refusal(state.refuseHooks)
       const hook = state.hooks.find((held) => held.id === id && held.workspace === workspace)
@@ -524,8 +532,19 @@ export const fakePlatform = (
     }
     if (route === 'POST emails all') {
       if (state.refuseSend) return refusal(state.refuseSend)
+      const claim = call.idempotencyKey ? [call.key, call.idempotencyKey].join(' ') : ''
+      const asked = JSON.stringify(call.body)
+      const earlier = claim ? state.keyed[claim] : undefined
+      if (earlier && earlier.body !== asked) {
+        return refusal({
+          status: 422,
+          code: 'idempotency_key_reuse',
+          message: 'That Idempotency-Key has already been used for a different message.',
+        })
+      }
+      if (earlier) return answer({ ...JSON.parse(earlier.answer), replayed: true })
       state.emails.push(call)
-      return answer({
+      const made = {
         object: 'email',
         id: next('pe'),
         status: call.body.scheduledAt ? 'scheduled' : 'queued',
@@ -535,7 +554,9 @@ export const fakePlatform = (
         tags: call.body.tags ?? {},
         replayed: false,
         createdAt: new Date(now()).toISOString(),
-      })
+      }
+      if (claim) state.keyed[claim] = { body: asked, answer: JSON.stringify(made) }
+      return answer(made)
     }
     return missing()
   }

@@ -10,7 +10,11 @@ import { copyDueImages } from '#api/lib/dashboard/image-rows'
 import { advanceImports } from '#api/lib/dashboard/import-run'
 import { copyDueInboundFiles } from '#api/lib/dashboard/inbound-files'
 import { sendDueNotices } from '#api/lib/dashboard/notices'
-import { dashboardPlatformFor, dashboardPortsFor } from '#api/lib/dashboard/ports'
+import {
+  dashboardOpenEmailFor,
+  dashboardPlatformFor,
+  dashboardPortsFor,
+} from '#api/lib/dashboard/ports'
 import { advanceSandbox } from '#api/lib/dashboard/sandbox'
 import { measureStorage } from '#api/lib/dashboard/storage-measure'
 import { dashboardStoreFor } from '#api/lib/dashboard/store'
@@ -24,6 +28,7 @@ const dashboardApp = dashboardGroupApp({
   ports: dashboardPortsFor,
   auth: dashboardAuthFor,
   platform: dashboardPlatformFor,
+  openEmail: dashboardOpenEmailFor,
 })
 
 const stamped = (response: Response): Response => {

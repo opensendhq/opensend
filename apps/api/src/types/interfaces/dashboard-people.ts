@@ -90,6 +90,7 @@ export interface DashboardMembersQuery {
 
 export interface DashboardMembersPage extends DashboardPage<DashboardContactRow> {
   read: number
+  places?: number[]
 }
 
 export interface DashboardTopicRow extends DashboardRow {

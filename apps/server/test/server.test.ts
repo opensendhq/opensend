@@ -4,8 +4,18 @@ import { totpCodeAt, totpStepAt } from '@repo/api/lib/dashboard/totp'
 import type { DashboardTwoFactorSetup } from '@repo/api/types/interfaces/dashboard-two-factor'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { DASHBOARD_PLATFORM_TENANCIES } from '@repo/api/constants/dashboard-sets'
+import { fakeOpenEmail } from '@repo/api/testing/fake-open-email'
 import { afterEach, describe, expect, test } from 'bun:test'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
@@ -24,6 +34,7 @@ import {
   SERVER_OWNER_MADE,
   SERVER_OWNER_NONE,
   SERVER_PASSWORD_SET,
+  SERVER_OPEN_EMAIL_KEY_ENV,
   SERVER_PLATFORM_KEY_ENV,
   SERVER_TWO_FACTOR_OFF,
   SERVER_TWO_FACTOR_WAS_OFF,
@@ -84,11 +95,20 @@ import {
   SERVER_TEST_PASSWORD,
   SERVER_TEST_PLAN_LIMITS,
   SERVER_TEST_OWN_TENANCY_SETTINGS,
+  SERVER_TEST_ARRIVAL,
+  SERVER_TEST_ARRIVAL_BYTES,
+  SERVER_TEST_ARRIVAL_FILE,
+  SERVER_TEST_LETTER,
+  SERVER_TEST_OPEN_EMAIL_BATCH,
+  SERVER_TEST_OPEN_EMAIL_KEY,
+  SERVER_TEST_OPEN_EMAIL_RECORDS,
   SERVER_TEST_PLATFORM_KEY,
   SERVER_TEST_PLATFORM_SETTINGS,
   SERVER_TEST_PROXY_PEER,
+  SERVER_TEST_RECEIVING_DOMAIN,
   SERVER_TEST_REMOTE_PEER,
   SERVER_TEST_SECRET_FILE,
+  SERVER_TEST_SENDING_DOMAIN,
   SERVER_TEST_SECRET_TEXT,
   SERVER_TEST_SHELL,
   SERVER_TEST_SETTINGS,
@@ -99,6 +119,7 @@ import {
   SERVER_TEST_STRANGER,
   SERVER_TEST_URL,
   SERVER_TEST_WEAK_PASSWORD,
+  SERVER_TEST_WORKSPACE_IN_HOOK,
 } from '#server/constants/server-tests'
 import { folderBucket } from '#server/lib/bucket'
 import { applyMigrations, migrationsFolder, openServerDatabase } from '#server/lib/database'
@@ -120,9 +141,14 @@ import type {
 import type {
   ServerTestAnswer,
   ServerTestBrowser,
+  ServerTestDomain,
+  ServerTestEmail,
   ServerTestEngine,
   ServerTestEngineCall,
   ServerTestMode,
+  ServerTestOpenEmail,
+  ServerTestReceived,
+  ServerTestReceivedPage,
   ServerTestTable,
 } from '#server/types/interfaces/server-tests'
 import type { ServerEnv } from '#server/types/types/server'
@@ -177,7 +203,7 @@ const stopped = async (server: RunningServer): Promise<void> => {
   await server.stop()
 }
 
-const browserOf = (server: RunningServer): ServerTestBrowser => {
+const browserOf = (server: RunningServer, origin: string = SERVER_TEST_URL): ServerTestBrowser => {
   const jar = new Map<string, string>()
   const call = async (method: string, path: string, body?: unknown): Promise<ServerTestAnswer> => {
     const cookie = [...jar].map(([name, value]) => `${name}=${value}`).join('; ')
@@ -185,7 +211,7 @@ const browserOf = (server: RunningServer): ServerTestBrowser => {
       method,
       redirect: 'manual',
       headers: {
-        origin: SERVER_TEST_URL,
+        origin,
         ...(body === undefined ? {} : { 'content-type': 'application/json' }),
         ...(cookie ? { cookie } : {}),
       },
@@ -253,6 +279,19 @@ const engineStandIn = (fails: boolean = false): ServerTestEngine => {
       },
     },
   }
+}
+
+const openEmailStandIn = (): ServerTestOpenEmail => {
+  const api = fakeOpenEmail(SERVER_TEST_OPEN_EMAIL_KEY, Date.now)
+  const http = Bun.serve({
+    hostname: SERVER_DEFAULT_HOST,
+    port: 0,
+    fetch: (request) => api.fetcher(request),
+  })
+  stoppers.push(async () => {
+    await http.stop(true)
+  })
+  return { api, url: `http://${SERVER_DEFAULT_HOST}:${http.port}` }
 }
 
 afterEach(async () => {
@@ -855,6 +894,178 @@ describe('sending', () => {
     const bare = await started(settingsFor(join(folder(), 'data')), engine)
     expect(bare.sending).toBe(SERVER_SENDINGS.NONE)
     expect(engine.started).toEqual([])
+  })
+
+  test('uses OpenEmail when it is given its key, and the platform when it is given both', async () => {
+    const engine = engineStandIn()
+    const keyed = await started(
+      settingsFor(join(folder(), 'data'), {
+        [SERVER_ENV.ENGINE]: 'on',
+        OPENEMAIL_API_KEY: SERVER_TEST_OPEN_EMAIL_KEY,
+      }),
+      engine,
+    )
+    expect(keyed.sending).toBe(SERVER_SENDINGS.OPENEMAIL)
+    expect(engine.started).toEqual([])
+    const both = await started(
+      settingsFor(join(folder(), 'data'), {
+        NEXTMAIL_API_KEY: SERVER_TEST_PLATFORM_KEY,
+        OPENEMAIL_API_KEY: SERVER_TEST_OPEN_EMAIL_KEY,
+      }),
+    )
+    expect(both.sending).toBe(SERVER_SENDINGS.PLATFORM)
+  })
+
+  test('follows its owner to OpenEmail, keeps that key sealed, and sends with it after a restart', async () => {
+    const dataDir = join(folder(), 'data')
+    const engine = engineStandIn()
+    const settings = settingsFor(dataDir, { [SERVER_ENV.ENGINE]: 'on' })
+    await makeOwner(settings, SERVER_TEST_EMAIL, SERVER_TEST_PASSWORD)
+    const server = await started(settings, engine)
+    expect(server.sending).toBe(SERVER_SENDINGS.ENGINE)
+    const owner = browserOf(server)
+    await owner.signIn(SERVER_TEST_EMAIL)
+    const chosen = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, {
+      sending: 'openemail',
+      openEmailKey: SERVER_TEST_OPEN_EMAIL_KEY,
+    })
+    expect(chosen.status).toBe(200)
+    expect(server.sending).toBe(SERVER_SENDINGS.OPENEMAIL)
+    expect(engine.stops).toHaveLength(1)
+    const shown = await owner.call('GET', API_PATHS.DASHBOARD_SERVER_SENDING)
+    expect(shown.body).toMatchObject({ way: 'openemail', running: 'openemail', openEmailKey: true, key: false })
+    expect(JSON.stringify(logged)).not.toContain(SERVER_TEST_OPEN_EMAIL_KEY)
+    await stopped(server)
+
+    const restarted = await started(
+      settingsFor(dataDir, { OPENEMAIL_API_KEY: 'oek_another_key_from_the_settings_file_0123' }),
+    )
+    expect(restarted.sending).toBe(SERVER_SENDINGS.OPENEMAIL)
+    expect(restarted.overruled).toEqual([SERVER_OPEN_EMAIL_KEY_ENV])
+    const again = browserOf(restarted)
+    await again.signIn(SERVER_TEST_EMAIL)
+    const back = await again.call('PATCH', API_PATHS.DASHBOARD_SERVER, { sending: 'engine' })
+    expect(back.status).toBe(422)
+    expect(restarted.sending).toBe(SERVER_SENDINGS.OPENEMAIL)
+  })
+
+  test('sends an email through OpenEmail over the wire, and hears from it what became of the email', async () => {
+    const openEmail = openEmailStandIn()
+    const dataDir = join(folder(), 'data')
+    const settings = settingsFor(dataDir, {
+      SERVER_URL: SERVER_TEST_MINIMAL_URL,
+      OPENEMAIL_API_KEY: SERVER_TEST_OPEN_EMAIL_KEY,
+      OPENEMAIL_API_URL: openEmail.url,
+    })
+    await makeOwner(settings, SERVER_TEST_EMAIL, SERVER_TEST_PASSWORD)
+    const server = await started(settings)
+    expect(server.sending).toBe(SERVER_SENDINGS.OPENEMAIL)
+    const owner = browserOf(server, SERVER_TEST_MINIMAL_URL)
+    await owner.signIn(SERVER_TEST_EMAIL)
+
+    openEmail.api.state.domains.push({ ...SERVER_TEST_RECEIVING_DOMAIN })
+    const made = await owner.call('POST', API_PATHS.DASHBOARD_DOMAINS, {
+      name: SERVER_TEST_SENDING_DOMAIN,
+    })
+    expect(made.status).toBe(200)
+    const pending = made.body as ServerTestDomain
+    expect(pending.status).toBe('pending')
+    expect(pending.records).toHaveLength(1)
+    expect(pending.records[0]?.type).toBe('TXT')
+    for (const records of SERVER_TEST_OPEN_EMAIL_RECORDS) {
+      openEmail.api.publish(SERVER_TEST_SENDING_DOMAIN, records)
+    }
+    const checked = await owner.call(
+      'POST',
+      fillPath(API_PATHS.DASHBOARD_DOMAIN_VERIFY, { id: pending.id }),
+    )
+    expect(checked.body).toMatchObject({ status: 'verified' })
+    expect((checked.body as ServerTestDomain).records.some((record) => record.type === 'MX')).toBe(
+      true,
+    )
+
+    const [mailbox] = openEmail.api.state.identities
+    const eventsUrl = mailbox?.eventWebhook?.url ?? ''
+    const workspaceId = SERVER_TEST_WORKSPACE_IN_HOOK.exec(eventsUrl)?.[1] ?? ''
+    const eventsPath = fillPath(API_PATHS.DASHBOARD_HOOK_OPEN_EMAIL_WORKSPACE, { workspaceId })
+    expect(eventsUrl).toBe(`${SERVER_TEST_MINIMAL_URL}${eventsPath}`)
+    expect(mailbox?.messageWebhook?.url).toBe(
+      `${SERVER_TEST_MINIMAL_URL}${fillPath(API_PATHS.DASHBOARD_HOOK_OPEN_EMAIL_MAIL, { workspaceId })}`,
+    )
+    const calls = openEmail.api.state.calls
+    expect(calls.length).toBeGreaterThan(0)
+    expect(calls.every((call) => call.key === SERVER_TEST_OPEN_EMAIL_KEY)).toBe(true)
+
+    const sent = await owner.call('POST', API_PATHS.DASHBOARD_EMAILS, SERVER_TEST_LETTER)
+    expect(sent.status).toBe(200)
+    const email = sent.body as ServerTestEmail
+    const [handed] = openEmail.api.sent()
+    expect(handed).toMatchObject({
+      mailboxId: mailbox?.id,
+      body: {
+        to: [{ email: SERVER_TEST_LETTER.to }],
+        subject: SERVER_TEST_LETTER.subject,
+        text: SERVER_TEST_LETTER.text,
+      },
+    })
+
+    const seconds = Math.floor(Date.now() / 1000)
+    const batch = JSON.stringify({
+      id: SERVER_TEST_OPEN_EMAIL_BATCH,
+      scope: 'mailbox',
+      sentAt: seconds,
+      events: [
+        {
+          type: 'email.relayed',
+          ts: seconds,
+          actor: null,
+          data: {
+            deliveryId: `${handed?.deliveryId}#rcpt:${SERVER_TEST_LETTER.to}`,
+            recipient: SERVER_TEST_LETTER.to,
+            dkim: true,
+          },
+        },
+      ],
+    })
+    const unsigned = await fetch(`${server.localUrl}${eventsPath}`, { method: 'POST', body: batch })
+    expect(unsigned.status).toBe(401)
+    const heard = await fetch(`${server.localUrl}${eventsPath}`, {
+      method: 'POST',
+      headers: await openEmail.api.signed(mailbox?.eventWebhook?.secret ?? '', batch),
+      body: batch,
+    })
+    expect(heard.status).toBe(200)
+    const shown = await owner.call('GET', fillPath(API_PATHS.DASHBOARD_EMAIL, { id: email.id }))
+    expect(shown.body).toMatchObject({ id: email.id, status: 'delivered' })
+
+    const mailPath = fillPath(API_PATHS.DASHBOARD_HOOK_OPEN_EMAIL_MAIL, { workspaceId })
+    const arrival = JSON.stringify({ ...SERVER_TEST_ARRIVAL, receivedAt: seconds })
+    const taken = await fetch(`${server.localUrl}${mailPath}`, {
+      method: 'POST',
+      headers: await openEmail.api.signed(mailbox?.messageWebhook?.secret ?? '', arrival),
+      body: arrival,
+    })
+    expect(taken.status).toBe(200)
+    const list = await owner.call('GET', API_PATHS.DASHBOARD_INBOUND)
+    const [received] = (list.body as ServerTestReceivedPage).data
+    expect(received).toMatchObject({ from: 'grace@example.net', subject: 'A question' })
+    const opened = await owner.call(
+      'GET',
+      fillPath(API_PATHS.DASHBOARD_INBOUND_EMAIL, { id: received?.id ?? '' }),
+    )
+    const [file] = (opened.body as ServerTestReceived).files
+    expect(file).toMatchObject({
+      filename: SERVER_TEST_ARRIVAL_FILE,
+      state: 'stored',
+      size: SERVER_TEST_ARRIVAL_BYTES.length,
+    })
+    const filesDir = join(dataDir, SERVER_FILES_DIR)
+    const kept = readdirSync(filesDir, { recursive: true, encoding: 'utf8' })
+      .map((name) => join(filesDir, name))
+      .filter((path) => statSync(path).isFile())
+      .map((path) => readFileSync(path, 'utf8'))
+    expect(kept).toContain(SERVER_TEST_ARRIVAL_BYTES)
+    expect(JSON.stringify(logged)).not.toContain(SERVER_TEST_OPEN_EMAIL_KEY)
   })
 
   test('sends through the key\'s own platform workspace unless its settings ask for one per workspace', () => {

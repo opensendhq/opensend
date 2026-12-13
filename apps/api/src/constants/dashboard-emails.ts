@@ -94,6 +94,8 @@ export const DASHBOARD_IDEMPOTENCY_KEY: RegExp = /^[A-Za-z0-9_.:-]{1,256}$/
 
 export const DASHBOARD_IDEMPOTENCY_TTL_MS: number = 86_400_000
 
+export const DASHBOARD_SEND_KEY_JOIN: string = '.'
+
 export const DASHBOARD_IDEMPOTENCY_BUSY_MS: number = 60_000
 
 export const DASHBOARD_IDEMPOTENCY_SEPARATOR: string = ':'

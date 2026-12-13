@@ -9,6 +9,7 @@ import {
   DASHBOARD_SERVER_SENDING_KEY_NEW,
   DASHBOARD_SERVER_SENDING_KEY_SAVED,
   DASHBOARD_SERVER_SENDING_OFF,
+  DASHBOARD_SERVER_SENDING_OPEN_EMAIL_KEY_LABEL,
   DASHBOARD_SERVER_SENDING_RUNNING,
   DASHBOARD_SERVER_SENDING_SAVE,
   DASHBOARD_SERVER_SENDING_SAVE_CLASS,
@@ -16,7 +17,6 @@ import {
 import { useDashboardServerSending } from '@/hooks/use-dashboard-server-sending'
 import type { DashboardServerSendingProps } from '@/types/interfaces/dashboard-server'
 import { CheckCircle, Info, Warning } from '@phosphor-icons/react'
-import { DASHBOARD_SERVER_SENDINGS } from '@repo/api/constants/dashboard-host'
 import { Button } from '@repo/ui/components/button'
 import { EmptySlot } from '@repo/ui/components/empty-slot'
 import { Field } from '@repo/ui/components/field'
@@ -25,7 +25,10 @@ import { PasswordInput } from '@repo/ui/components/password-input'
 import { Spinner } from '@repo/ui/components/spinner'
 import { STATUS_TONES } from '@repo/ui/constants/ui'
 import { useId } from 'react'
-import { DASHBOARD_PLATFORM_KEY_PLACEHOLDER } from '@/constants/dashboard-placeholders'
+import {
+  DASHBOARD_OPEN_EMAIL_KEY_PLACEHOLDER,
+  DASHBOARD_PLATFORM_KEY_PLACEHOLDER,
+} from '@/constants/dashboard-placeholders'
 
 export function DashboardServerSending({ initial, wide, onSaved }: DashboardServerSendingProps) {
   const keyId = useId()
@@ -69,20 +72,28 @@ export function DashboardServerSending({ initial, wide, onSaved }: DashboardServ
         disabled={!state.owner}
         onValueChange={state.choose}
       />
-      {state.way === DASHBOARD_SERVER_SENDINGS.PLATFORM ? (
+      {state.keyed ? (
         <Field
-          label={DASHBOARD_SERVER_SENDING_KEY_LABEL()}
+          label={
+            state.viaOpenEmail
+              ? DASHBOARD_SERVER_SENDING_OPEN_EMAIL_KEY_LABEL()
+              : DASHBOARD_SERVER_SENDING_KEY_LABEL()
+          }
           hint={
-            data.key ? DASHBOARD_SERVER_SENDING_KEY_SAVED() : DASHBOARD_SERVER_SENDING_KEY_NEW()
+            state.saved ? DASHBOARD_SERVER_SENDING_KEY_SAVED() : DASHBOARD_SERVER_SENDING_KEY_NEW()
           }
           htmlFor={keyId}
           error={state.problem}
           collapseError
         >
           <PasswordInput
-            placeholder={DASHBOARD_PLATFORM_KEY_PLACEHOLDER()}
+            placeholder={
+              state.viaOpenEmail
+                ? DASHBOARD_OPEN_EMAIL_KEY_PLACEHOLDER()
+                : DASHBOARD_PLATFORM_KEY_PLACEHOLDER()
+            }
             id={keyId}
-            name="platform-key"
+            name={state.viaOpenEmail ? 'open-email-key' : 'platform-key'}
             autoComplete="off"
             data-demo="server-sending-key"
             disabled={!state.owner}

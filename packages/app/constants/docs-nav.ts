@@ -8,7 +8,13 @@ import {
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { DOCS_PAGE_AUTOMATIONS } from '@/constants/docs-pages-automations'
 import { DOCS_PAGE_CONNECTIONS } from '@/constants/docs-pages-connections'
-import { DOCS_HOSTING_SMTP_SECTION, DOCS_PAGE_HOSTING } from '@/constants/docs-pages-hosting'
+import {
+  DOCS_HOSTING_CHOOSE_SECTION,
+  DOCS_HOSTING_OPEN_EMAIL_SECTION,
+  DOCS_HOSTING_PLATFORM_SECTION,
+  DOCS_HOSTING_SMTP_SECTION,
+  DOCS_PAGE_HOSTING,
+} from '@/constants/docs-pages-hosting'
 import {
   DOCS_PAGE_BROADCASTS,
   DOCS_PAGE_DOMAINS,
@@ -349,4 +355,7 @@ export const DOCS_LINKS: Record<string, string> = {
   changelogRust: SITE_CHANGELOG_RUST_PATH,
   changelogServer: SITE_CHANGELOG_SERVER_PATH,
   selfHostingSmtp: `${docsPagePath(DOCS_PAGE_HOSTING.slug)}#${DOCS_HOSTING_SMTP_SECTION}`,
+  selfHostingChoose: `${docsPagePath(DOCS_PAGE_HOSTING.slug)}#${DOCS_HOSTING_CHOOSE_SECTION}`,
+  selfHostingPlatform: `${docsPagePath(DOCS_PAGE_HOSTING.slug)}#${DOCS_HOSTING_PLATFORM_SECTION}`,
+  selfHostingOpenEmail: `${docsPagePath(DOCS_PAGE_HOSTING.slug)}#${DOCS_HOSTING_OPEN_EMAIL_SECTION}`,
 }

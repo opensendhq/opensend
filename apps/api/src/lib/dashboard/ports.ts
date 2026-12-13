@@ -30,8 +30,11 @@ import { dashboardDnsLookup } from '#api/lib/dashboard/dns'
 import { fileDownload } from '#api/lib/dashboard/file-download'
 import { dashboardFilesFor } from '#api/lib/dashboard/files'
 import { imageDownload } from '#api/lib/dashboard/image-download'
+import { dashboardOpenEmail, openEmailKeyProblem } from '#api/lib/dashboard/open-email'
+import { openEmailPortsOf } from '#api/lib/dashboard/open-email-ports'
 import { dashboardPlatform, platformKeyRefused } from '#api/lib/dashboard/platform'
 import { platformDns } from '#api/lib/dashboard/platform-dns'
+import { oneWorkspaceDomains } from '#api/lib/dashboard/domain-sharing'
 import { platformDomains } from '#api/lib/dashboard/platform-domains'
 import {
   platformDeliver,
@@ -55,6 +58,7 @@ import type {
   DashboardPlatform,
   DashboardPlatformPorts,
 } from '#api/types/interfaces/dashboard-platform'
+import type { DashboardOpenEmail } from '#api/types/interfaces/open-email'
 import type { DashboardIdPrefix, DashboardSignUp } from '#api/types/types/dashboard-sets'
 
 const randomHex = (length: number): string => {
@@ -107,6 +111,8 @@ export const dashboardPorts = (): DashboardPorts => ({
   domains: null,
   dns: null,
   release: null,
+  room: null,
+  heldSchedule: false,
   signInUrl: null,
   apiUrl: null,
   appUrl: null,
@@ -148,6 +154,7 @@ export const dashboardPorts = (): DashboardPorts => ({
   botCheck: null,
   locator: null,
   platformKeyRefused: null,
+  openEmailKeyProblem: null,
 })
 
 export const vaultOf = (secret: string): DashboardVaultPort | null =>
@@ -168,6 +175,45 @@ export const dashboardPlatformFor = (
   return platforms.get(store) ?? null
 }
 
+const openEmails = new WeakMap<DashboardStore, DashboardOpenEmail | null>()
+
+export const dashboardOpenEmailFor = (
+  env: DashboardEnv,
+  store: DashboardStore,
+): DashboardOpenEmail | null => {
+  if (!openEmails.has(store)) {
+    openEmails.set(
+      store,
+      dashboardOpenEmail(env, store, {
+        now: Date.now,
+        secret: (prefix) => `${prefix}${randomHex(DASHBOARD_SECRET_LENGTH)}`,
+        hash: dashboardHash,
+        wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+      }),
+    )
+  }
+  return openEmails.get(store) ?? null
+}
+
+const otherPortsOf = (env: DashboardEnv, store?: DashboardStore): DashboardPlatformPorts => {
+  const openEmail = store ? dashboardOpenEmailFor(env, store) : null
+  return openEmail
+    ? openEmailPortsOf(openEmail, env, store)
+    : {
+        deliver: null,
+        scheduling: null,
+        suppressions: null,
+        statistics: null,
+        deliverMany: null,
+        mail: null,
+        domains: null,
+        dns: null,
+        release: null,
+        room: null,
+        heldSchedule: false,
+      }
+}
+
 export const platformPortsOf = (
   platform: DashboardPlatform | null,
   env: DashboardEnv,
@@ -184,24 +230,19 @@ export const platformPortsOf = (
             : platformStatistics(platform),
         deliverMany: platformDeliverMany(platform),
         mail: env.MAIL_FROM ? platformMail(platform, env, store) : null,
-        domains: platformDomains(platform),
+        domains:
+          store && env.PLATFORM_TENANCY === DASHBOARD_PLATFORM_TENANCIES.SHARED
+            ? oneWorkspaceDomains(store, platformDomains(platform))
+            : platformDomains(platform),
         dns:
           env.PLATFORM_TENANCY === DASHBOARD_PLATFORM_TENANCIES.SHARED
             ? null
             : platformDns(platform),
         release: (workspaceId) => platform.release(workspaceId),
+        room: null,
+        heldSchedule: false,
       }
-    : {
-        deliver: null,
-        scheduling: null,
-        suppressions: null,
-        statistics: null,
-        deliverMany: null,
-        mail: null,
-        domains: null,
-        dns: null,
-        release: null,
-      }
+    : otherPortsOf(env, store)
 
 const withKeptMail = (
   ports: DashboardPlatformPorts,
@@ -238,4 +279,5 @@ export const dashboardPortsFor = (env: DashboardEnv, store: DashboardStore): Das
   botCheck: turnstileBotCheck(env),
   locator: ip2geoLocator(env),
   platformKeyRefused: (key, baseUrl) => platformKeyRefused(key, baseUrl),
+  openEmailKeyProblem: (key, baseUrl) => openEmailKeyProblem(key, baseUrl),
 })

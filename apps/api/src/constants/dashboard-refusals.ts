@@ -180,7 +180,7 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
   },
   [DASHBOARD_REFUSALS.DOMAIN_REFUSED]: {
     kind: DASHBOARD_ERROR_CODES.CONFLICT,
-    message: 'The sending platform refused this domain. It may belong to another account.',
+    message: 'The sending platform refused this domain.',
     messageKey: 'errors.dashboard.domainRefused',
   },
   [DASHBOARD_REFUSALS.CONTACT_TAKEN]: {

@@ -571,6 +571,9 @@ export const DASHBOARD_MEMBER_EMAIL_FIELD: string = 'email'
 
 export const DASHBOARD_DOMAIN_NAME_FIELD: string = 'name'
 
+export const DASHBOARD_DOMAIN_SHARED_DETAIL: string =
+  'Another workspace of this server has this domain.'
+
 export const DASHBOARD_HOME_HASH_LENGTH: number = 16
 
 export const DASHBOARD_SLUG_UNSAFE: RegExp = /[^a-z0-9]+/g

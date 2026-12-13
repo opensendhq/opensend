@@ -22,6 +22,7 @@ import {
   SERVER_ENV,
   SERVER_FORWARDED_HEADER,
   SERVER_FORWARDED_SEPARATOR,
+  SERVER_OPEN_EMAIL_KEY_ENV,
   SERVER_OVERRULED,
   SERVER_PLATFORM_KEY_ENV,
   SERVER_SCHEDULE_MS,
@@ -78,22 +79,39 @@ const planOf = (
     key,
     tenancy: platformTenancyOf(settings),
   })
+  const openEmail = (key: string): ServerPlan => ({
+    sending: SERVER_SENDINGS.OPENEMAIL,
+    key,
+    tenancy: '',
+  })
   if (chosen.way === DASHBOARD_SERVER_SENDINGS.PLATFORM && chosen.key) return platform(chosen.key)
+  if (chosen.way === DASHBOARD_SERVER_SENDINGS.OPENEMAIL && chosen.key) {
+    return openEmail(chosen.key)
+  }
   if (chosen.way === DASHBOARD_SERVER_SENDINGS.ENGINE) {
     return { sending: underneath, key: '', tenancy: '' }
   }
   const given = settings.passed.NEXTMAIL_API_KEY ?? ''
-  return given ? platform(given) : { sending: underneath, key: '', tenancy: '' }
+  if (given) return platform(given)
+  const other = settings.passed.OPENEMAIL_API_KEY ?? ''
+  return other ? openEmail(other) : { sending: underneath, key: '', tenancy: '' }
 }
 
 const connectionOf = (plan: ServerPlan, engine: EngineUnderneath | null): DashboardEnv => {
   if (plan.sending === SERVER_SENDINGS.PLATFORM) {
-    return { NEXTMAIL_API_KEY: plan.key, PLATFORM_TENANCY: plan.tenancy }
+    return { NEXTMAIL_API_KEY: plan.key, PLATFORM_TENANCY: plan.tenancy, OPENEMAIL_API_KEY: '' }
+  }
+  if (plan.sending === SERVER_SENDINGS.OPENEMAIL) {
+    return { OPENEMAIL_API_KEY: plan.key, NEXTMAIL_API_URL: '', NEXTMAIL_API_KEY: '' }
   }
   if (plan.sending === SERVER_SENDINGS.ENGINE && engine) {
-    return { NEXTMAIL_API_URL: engine.localUrl, NEXTMAIL_API_KEY: engine.ownerKey ?? '' }
+    return {
+      NEXTMAIL_API_URL: engine.localUrl,
+      NEXTMAIL_API_KEY: engine.ownerKey ?? '',
+      OPENEMAIL_API_KEY: '',
+    }
   }
-  return { NEXTMAIL_API_URL: '', NEXTMAIL_API_KEY: '' }
+  return { NEXTMAIL_API_URL: '', NEXTMAIL_API_KEY: '', OPENEMAIL_API_KEY: '' }
 }
 
 const hostOf = (plan: ServerPlan, installed: boolean): ServerHostFacts => ({
@@ -126,12 +144,14 @@ const overruledOf = async (
   if (!held.saved) return []
   const given = dashboardPlanLimitsOf(settings.planLimits).limits
   const key = settings.passed.NEXTMAIL_API_KEY ?? ''
+  const other = settings.passed.OPENEMAIL_API_KEY ?? ''
   return [
     ...(settings.signUpsGiven && settings.signUps !== held.signUps ? [SERVER_ENV.SIGN_UPS] : []),
     ...(settings.planLimits && limitsText(given) !== limitsText(held.limits)
       ? [SERVER_ENV.PLAN_LIMITS]
       : []),
     ...(key && chosen.way !== null && chosen.key !== key ? [SERVER_PLATFORM_KEY_ENV] : []),
+    ...(other && chosen.way !== null && chosen.key !== other ? [SERVER_OPEN_EMAIL_KEY_ENV] : []),
   ]
 }
 

@@ -87,6 +87,11 @@ import {
 } from '#api/lib/dashboard/invitation'
 import { logDetailsOf, logOutcomeOf, logToolDetailsOf } from '#api/lib/dashboard/logs'
 import { dashboardToolName } from '#api/lib/dashboard/catalog'
+import {
+  receiveOpenEmailEvents,
+  receiveOpenEmailMail,
+} from '#api/lib/dashboard/open-email-events'
+import type { OpenEmailReceiver } from '#api/types/types/open-email'
 import { receivePlatformEvent } from '#api/lib/dashboard/platform-events'
 import { receiveSystemMailEvent } from '#api/lib/dashboard/system-mail-log'
 import {
@@ -242,6 +247,24 @@ const billingEvent = async (
   return c.json({
     outcome: applied ? DASHBOARD_PLATFORM_OUTCOMES.ACCEPTED : DASHBOARD_PLATFORM_OUTCOMES.IGNORED,
   })
+}
+
+const openEmailPost = async (
+  slots: DashboardGroupSlots,
+  c: Context<DashboardHonoEnv>,
+  receive: OpenEmailReceiver,
+): Promise<DashboardPlatformOutcome> => {
+  const payload = await platformBody(c)
+  if (payload === null) return DASHBOARD_PLATFORM_OUTCOMES.TOO_LARGE
+  const store = slots.store(c.env)
+  return receive(
+    { workspaceId: c.req.param('workspaceId') ?? '', payload, headers: c.req.raw.headers },
+    {
+      store,
+      ports: slots.ports(c.env, store),
+      openEmail: slots.openEmail?.(c.env, store) ?? null,
+    },
+  )
 }
 
 const requestIdOf = (c: Context<DashboardHonoEnv>): string => {
@@ -527,6 +550,14 @@ export const dashboardGroupApp = (slots: DashboardGroupSlots) =>
     })
     .post(API_PATHS.DASHBOARD_PLATFORM_EVENTS, async (c) => {
       const outcome = await platformEvent(slots, c)
+      return c.json({ outcome }, DASHBOARD_PLATFORM_OUTCOME_STATUS[outcome])
+    })
+    .post(API_PATHS.DASHBOARD_HOOK_OPEN_EMAIL_WORKSPACE, async (c) => {
+      const outcome = await openEmailPost(slots, c, receiveOpenEmailEvents)
+      return c.json({ outcome }, DASHBOARD_PLATFORM_OUTCOME_STATUS[outcome])
+    })
+    .post(API_PATHS.DASHBOARD_HOOK_OPEN_EMAIL_MAIL, async (c) => {
+      const outcome = await openEmailPost(slots, c, receiveOpenEmailMail)
       return c.json({ outcome }, DASHBOARD_PLATFORM_OUTCOME_STATUS[outcome])
     })
     .post(API_PATHS.DASHBOARD_BILLING_EVENTS, (c) => billingEvent(slots, c))

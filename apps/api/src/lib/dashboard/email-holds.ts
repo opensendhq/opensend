@@ -4,6 +4,7 @@ import {
   DASHBOARD_LOG_SCOPE,
 } from '#api/constants/dashboard'
 import {
+  DASHBOARD_EMAIL_DUE_DETAIL,
   DASHBOARD_EMAIL_FILES_GONE,
   DASHBOARD_EMAIL_HANDED_DETAIL,
   DASHBOARD_EMAIL_TOPIC_GONE,
@@ -294,9 +295,21 @@ const heldLook = async (
   row: DashboardEmailRow,
   hold: DashboardHeldEmailRow,
 ): Promise<DashboardHeldLook> => {
-  const topic = row.topicId
-    ? await store.get(DASHBOARD_COLLECTIONS.TOPICS, row.workspaceId, row.topicId)
-    : null
+  if (!row.topicId) {
+    return {
+      letter: {
+        to: row.to,
+        cc: row.cc,
+        bcc: row.bcc,
+        html: hold.html,
+        text: hold.text,
+        headers: row.headers,
+        note: '',
+      },
+      unsent: null,
+    }
+  }
+  const topic = await store.get(DASHBOARD_COLLECTIONS.TOPICS, row.workspaceId, row.topicId)
   if (!topic) return { letter: null, unsent: DASHBOARD_EMAIL_TOPIC_GONE }
   const topical = await topicApplied(store, ports, topic, {
     topicId: topic.id,
@@ -414,7 +427,12 @@ const heldFirstLook = async (
       {
         type: DASHBOARD_EMAIL_STATUSES.QUEUED,
         at: now,
-        detail: [DASHBOARD_EMAIL_HANDED_DETAIL, letter.note].filter(Boolean).join(' '),
+        detail: [
+          row.topicId ? DASHBOARD_EMAIL_HANDED_DETAIL : DASHBOARD_EMAIL_DUE_DETAIL,
+          letter.note,
+        ]
+          .filter(Boolean)
+          .join(' '),
       },
     ],
   })
