@@ -166,7 +166,8 @@ This is a Bun workspace monorepo:
   `opensendhq/opensend-go`, and `opensend/sdk` on Packagist by its tag in
   `opensendhq/opensend-php`. `sdks/laravel` is not a fifth language: it is the Laravel package
   on top of the PHP SDK (`opensend/laravel`), written by hand, run end to end by
-  `bun run sdk:laravel`, built since that day and not on Packagist yet
+  `bun run sdk:laravel`, and on Packagist at 1.0.0 since that day too, by its tag in
+  `opensendhq/opensend-laravel`
 - `lint/house-rules.mjs` - The oxlint plugin behind the `house/` rules
 - `scripts/` - The dev scripts (`dev-*.sh`, `ports.sh`), the envless wrapper and the contributor
   setup (`envless.sh`, `env-checks.sh`, `env-setup`), the comment stripper, the commit rules, the
@@ -476,12 +477,12 @@ it covers commands, environment and architecture.
    `DASHBOARD_API_VERSION` to the next minor, and `CLI_VERSION` to its own next minor when the
    command line gains a command or a flag (a new tool is a new command), each with its changelog
    entry; removing or changing one is a major version: `test/surface.test.ts` refuses both
-   otherwise (`docs/dashboard.md`, Releasing). The Python, Ruby, Go and PHP SDKs are published too
+   otherwise (`docs/dashboard.md`, Releasing). The Python, Ruby, Go and PHP SDKs and the Laravel
+   package are published too
    since 2026-12-13, and no registry takes a version twice: the first change to what one of them
    ships (a method `sdk:methods` writes into it, its hand-written core, its README) raises its
-   own version (`SDK_PYTHON_VERSION`, `SDK_RUBY_VERSION`, `SDK_GO_VERSION`,
-   `SDK_PHP_VERSION`, and `SDK_LARAVEL_VERSION` once the Laravel package is out) with a
-   changelog entry that has no `published`,
+   own version (`SDK_PYTHON_VERSION`, `SDK_RUBY_VERSION`, `SDK_GO_VERSION`, `SDK_PHP_VERSION`
+   and `SDK_LARAVEL_VERSION`) with a changelog entry that has no `published`,
    and later changes edit that entry until the owner uploads it. `test/sdk-published.test.ts`
    refuses a change to their published files otherwise, the README of a package included
 3. After adding a route, run `bun run routes` in the app that serves it,

@@ -18,5 +18,10 @@
     "version": "1.0.0",
     "digest": "cb8c0f3c6cccf4f691c0c604e15135fe1a5a987042f5f33f2a1c2e2b13c609ac",
     "files": 35
+  },
+  "laravel": {
+    "version": "1.0.0",
+    "digest": "f0cbea87624adcd7ab471bdedbdfce49a8e065de8004b9fd68d147e0124a0d6b",
+    "files": 10
   }
 }

@@ -5721,7 +5721,7 @@ The owner asked for "SDKs in other languages" on 2026-12-11. Python is the first
 second and Go the third, all three built on 2026-12-12 at 1.0.0 on the same generator and
 published on 2026-12-13. PHP is the fourth, built and published on 2026-12-13 at 1.0.0 at the
 owner's word ("can we do packagist first"). The Laravel package came the same day, on top of the
-PHP SDK, and is not published yet. Java, Rust and .NET are not built (Not built yet).
+PHP SDK, and went out that day too. Java, Rust and .NET are not built (Not built yet).
 
 - **One generator.** `bun run sdk:methods` in `apps/api` writes the generated part of every
   language beside the TypeScript tables. `lib/sdk-languages/model.ts` is the shared core: it walks
@@ -6016,16 +6016,19 @@ PHP SDK, and is not published yet. Java, Rust and .NET are not built (Not built 
   step 3). Its community files are the organisation's defaults in `opensendhq/.github`, as for
   the Go repository. Packagist learns of a new tag from a webhook of the repository, which it
   sets up itself once its GitHub application may reach the organisation (packagist.org, About,
-  How to update packages), and without one it looks only once a week. On 2026-12-13 the
-  repository had no such webhook yet: giving that access is the owner's, in his own GitHub and
-  Packagist accounts.
-- **Laravel is not published.** It goes out the same way, by a tag in a public repository of
-  its own that Packagist reads (`<slug>-laravel`, `PRODUCT_LARAVEL_REPOSITORY`), and after the
-  PHP SDK, which it requires (Releasing, step 3). The repository is
-  `opensendhq/opensend-laravel`, made for the owner at his word on 2026-12-13 from the folder
-  `bun run release:check laravel` built on `53abe0cdb`, as one commit on `main` with no tag, with
-  the settings of the PHP one, and its clone is `~/Code/opensend-laravel` on his Mac. His two
-  steps are the same: push the tag `v1.0.0` there and submit the address on packagist.org.
+  How to update packages), and without one it looks only once a week. The owner gave that
+  access on 2026-12-13, and both Composer repositories carry the webhook since
+  (`https://packagist.org/api/github`).
+- **Laravel on Packagist.** It went out the same way, by a tag in a public repository of its own
+  that Packagist reads (`<slug>-laravel`, `PRODUCT_LARAVEL_REPOSITORY`), after the PHP SDK,
+  which it requires (Releasing, step 3). The repository is `opensendhq/opensend-laravel`, made
+  for the owner at his word on 2026-12-13 from the folder `bun run release:check laravel` built
+  on `53abe0cdb`, as one commit on `main`, with the settings of the PHP one, and its clone is
+  `~/Code/opensend-laravel` on his Mac. He pushed the tag `v1.0.0` there and submitted the
+  address on packagist.org the same day, and Packagist lists `opensend/laravel` 1.0.0 since
+  10:19 UTC. `composer require opensend/laravel:1.0.0` into an empty folder, with no cache,
+  installed 10 files on PHP 8.6.0, each equal to its file here and none of them a test, with
+  the PHP SDK from Packagist beside it, and its files were recorded after that.
 - **To add a language.** A toolchain on the machine; `constants/sdk-<language>.ts` (its version,
   folder, files and templates) and its names in `constants/product-config.ts`, built from
   `PRODUCT_CONFIG` (the Python package and the gem are the slug followed by `-sdk`, the Go module
@@ -6274,10 +6277,12 @@ package edits that version's entry, since the changelog check refuses an older e
    entry's title, summary and changes, read from `site-changelog-sdk.ts` or `site-changelog-cli.ts`,
    so the release says what the changelog says. Every version from the SDK's 1.0.0 and the CLI's
    1.0.0 got one on 2026-12-13, made by an agent at the owner's word. An SDK in another language
-   gets one here under its own tag (`python-v1.0.0`, `ruby-v1.0.0`, `go-v1.0.0`, `php-v1.0.0`),
+   gets one here under its own tag (`python-v1.0.0`, `ruby-v1.0.0`, `go-v1.0.0`, `php-v1.0.0`,
+   and `laravel-v1.0.0` for the Laravel package),
    and the public repository of the Go module and of each Composer package gets one for the
    tag the owner pushed there: `gh release create v1.0.0 -R opensendhq/opensend-go --verify-tag
-   --notes-file <notes>`. Those of `opensend-go` and `opensend-php` were made on 2026-12-13 the
+   --notes-file <notes>`. Those of `opensend-go`, `opensend-php` and `opensend-laravel` were made
+   on 2026-12-13 the
    same way, when the owner asked for them ("also do this for me").
 
 Since 2026-12-13 the manifests of the SDK, the command line and the server name the public
@@ -7159,7 +7164,7 @@ on Packagist since 2026-12-13, was run on PHP 8.2.36 and 8.6.0 only (8.2 is its 
 answers are arrays, in which an empty JSON object and an empty
 list look the same, an input or an answer has no type beyond `array`, it opens a new connection
 for every call, and it has no paging helper and no retries either. The Laravel package on top
-of it is not on Packagist yet, it was run on Laravel 12.77 with PHP 8.2.36 and on Laravel
+of it, on Packagist since 2026-12-13, was run on Laravel 12.77 with PHP 8.2.36 and on Laravel
 13.46 with PHP 8.6.0 only, a picture embedded in a message arrives as an attachment, its mailer
 takes no template, no topic and no later time (the facade does), and its facade has no type
 hints. In the assistant (Ask anything, Files): a PDF, a spreadsheet or any file that is not

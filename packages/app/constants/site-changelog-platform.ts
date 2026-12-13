@@ -94,6 +94,14 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
       },
       {
         kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.laravelPackageLead'](),
+        line: () =>
+          m['site.changelog.notes.laravelPackageLine']({ package: DOCS_INDEX.laravel.package }),
+        to: docs('sdk'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
         area: SITE_CHANGELOG_AREAS.AGENTS,
         lead: () => m['site.changelog.notes.mcpRegistryLead'](),
         line: () => m['site.changelog.notes.mcpRegistryLine']({ name: PRODUCT_MCP_REGISTRY_NAME }),

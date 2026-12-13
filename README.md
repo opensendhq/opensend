@@ -70,7 +70,7 @@ Every method is declared once, and its REST endpoint, its MCP tool, its SDK meth
 | Ruby SDK | [`opensend-sdk`](https://rubygems.org/gems/opensend-sdk), required as `opensend`, for Ruby 3.3 and newer, from the same list of methods ([SDK](https://opensend.sh/docs/sdk#ruby)) | Live, 1.0.0 on RubyGems |
 | Go SDK | [`github.com/opensendhq/opensend-go`](https://github.com/opensendhq/opensend-go), for Go 1.26 and newer, from the same list of methods ([SDK](https://opensend.sh/docs/sdk#go)) | Live, 1.0.0 as a Go module |
 | PHP SDK | [`opensend/sdk`](https://packagist.org/packages/opensend/sdk), the namespace `OpenSend`, for PHP 8.2 and newer, from the same list of methods ([SDK](https://opensend.sh/docs/sdk#php)) | Live, 1.0.0 on Packagist |
-| Laravel package | `opensend/laravel`, for Laravel 12 and 13: your application's mail through the API, the API behind a facade and webhooks as events, on the PHP SDK ([SDK](https://opensend.sh/docs/sdk#laravel)) | Built, not on Packagist yet |
+| Laravel package | [`opensend/laravel`](https://packagist.org/packages/opensend/laravel), for Laravel 12 and 13: your application's mail through the API, the API behind a facade and webhooks as events, on the PHP SDK ([SDK](https://opensend.sh/docs/sdk#laravel)) | Live, 1.0.0 on Packagist |
 | Command line | [`@open-send/cli`](https://www.npmjs.com/package/@open-send/cli), the `opensend` command ([Command line](https://opensend.sh/docs/cli)) | Live, 1.1.0 on npm |
 
 To give an agent the API, add the MCP server to its client. This is the entry for Claude Code, in `.mcp.json`:
