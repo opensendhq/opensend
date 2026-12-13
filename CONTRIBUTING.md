@@ -10,17 +10,19 @@ read the part for the area you touch, and a coding agent you use reads it by its
 | --- | --- |
 | `apps/api` | The API: REST under `/v1`, tRPC, the OpenAPI document and MCP, on Hono for Cloudflare Workers |
 | `apps/dashboard` | The dashboard, a React Router 7 app |
-| `apps/web` | The website, the docs and the blog. Not open source (`LICENSE`) |
+| `apps/web` | The website. It serves the docs and the blog. Not open source (`LICENSE`), unlike the docs pages, which live in `packages/app` |
 | `apps/server` | The whole product as one program for a server of your own, with its installers and its image |
 | `apps/admin` | Our internal admin panel. Not open source (`LICENSE`) |
 | `packages/app` | The product code the two web apps share: pages, components, the docs pages |
 | `packages/ui` | The building blocks every screen uses. Look here before you write markup |
 | `packages/client`, `packages/messages` | The request layer, and every string a person reads |
 | `packages/opensend`, `packages/cli` | The TypeScript SDK and the command line, both on npm |
-| `sdks/` | The SDKs in Python, Ruby and Go |
+| `sdks/` | The SDKs in Python, Ruby, Go and PHP |
 | `packages/sdk` | The Nextmail SDK the API sends through, a copy kept as Nextmail writes it |
 | `envless/` | The example values `bun run env:setup` puts in your envless workspace |
 | `docs/` | How each part works, for people changing it |
+| `scripts/` | The dev, release, git-hook and check scripts |
+| `lint/` | The oxlint plugin that checks the house rules |
 
 ## Before you start
 
@@ -73,7 +75,10 @@ bun run envless var set NEXTMAIL_API_KEY --workspace <slug> --product opensend -
 | `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` | The bot check before a sign-in code and the contact form |
 | `SUPPORT_EMAIL` | The address an answer to the product's own mail goes to |
 | The `POLAR_` values | Billing, through Polar |
+| `NEXTMAIL_WEBHOOK_SECRET` | Hearing from Nextmail what became of the product's own mail |
+| `IP2GEO_API_URL` and `IP2GEO_SECRET_KEY` | The place of a visit, looked up by its address |
 
+`NEXTMAIL_API_URL`, `OPEN_ROUTER_API_URL` and `PLATFORM_TENANCY` are overrides and can stay empty.
 The `dashboard` and `web` projects hold the address of the API and the IDs of analytics, which
 stay empty on your machine.
 
@@ -82,11 +87,11 @@ stay empty on your machine.
 The tests and the typechecks need no account and no value at all:
 
 ```bash
-cd apps/api && bun run test
-cd apps/api && bun run typecheck
-cd apps/server && bun run test
-cd apps/web && bun run typecheck
-cd scripts && bun test
+(cd apps/api && bun run test)
+(cd apps/api && bun run typecheck)
+(cd apps/server && bun run test)
+(cd apps/web && bun run typecheck)
+(cd scripts && bun test)
 ```
 
 And the whole product runs the way a server of your own runs it, with a local database, after
@@ -110,7 +115,7 @@ The git hooks, which `bun install` sets up, check most of these on every commit:
 - Every string a person reads is a message key in `packages/messages/messages/en.json`, written
   without em dashes.
 - Every path is a constant in one of the `*-paths.ts` registries.
-- Every input shows a placeholder, an example of what goes in it; a password shows masked dots
+- Every input shows a placeholder, an example of what goes in it. A password shows masked dots
   and is typed into `PasswordInput`.
 - An API method is declared once and becomes its REST route, its MCP tool, its SDK method and its
   command. Never write one of those by hand beside it.
@@ -130,10 +135,10 @@ to our own copy only.
 - **Subjects** are Conventional Commits: `type(scope): what changed`, such as
   `fix(dashboard): keep the filter after a reload`.
 - **Docs ride with the code.** A change to how something works updates its page in `docs/`, and
-  the public docs pages when a customer sees it, in the same commit. A change that leaves every
+  the public docs pages and the changelog when a customer sees it, in the same commit. A change that leaves every
   page true says why in a line of its message: `Docs: none, <the reason>`.
-- **No AI credit lines.** Leave out `Co-Authored-By` lines for tools and "Generated with" footers:
-  the hook refuses them.
+- **No AI credit lines.** Leave out `Co-Authored-By` lines for tools and "Generated with" footers.
+  The hook refuses the ones it knows.
 - **One change per pull request**, with its tests. Say what you checked.
 
 ## Licence

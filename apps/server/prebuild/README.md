@@ -94,6 +94,9 @@ A password is asked for twice, or read from standard input with `--password-stdi
 | `MAIL_FROM` | none | The address sign-in codes and invitations are sent from. Add its domain in the dashboard and verify it first: the server's own mail leaves through that workspace |
 | `SUPPORT_EMAIL` | none | Your own support address. A reply to the server's own mail goes there |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | none | The two keys of a Cloudflare Turnstile widget made for your address. With both set, asking for a sign-in code needs a passed check |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | none | Signing in with Google |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | none | Signing in with GitHub |
+| `OPEN_ROUTER_API_KEY`, `AI_CHAT_MODEL` | none | The assistant and the AI step of automations, through OpenRouter, and the model they use |
 | `SERVER_SMTP_PORT`, `SERVER_SMTP_HOST` | none, `0.0.0.0` | A port that takes mail over SMTP with TLS from the first byte, such as 465, and where it listens. Setting the port turns SMTP on |
 | `SERVER_SMTP_CERT`, `SERVER_SMTP_KEY` | none | The certificate and its key for that port, as PEM files. The server does not start while it cannot read them, and it takes a renewed one within the hour |
 | `SERVER_SMTP_PLAIN_PORT`, `SERVER_SMTP_PLAIN_HOST` | none, `127.0.0.1` | A port without TLS, for a program on the same machine or a proxy in front that ends TLS. It takes a sign-in only from the machine and from `SERVER_TRUSTED_PROXIES` |
@@ -133,10 +136,11 @@ offered. Two headers of a message are instructions and are taken off it: `OpenSe
 makes a repeat send nothing, and `OpenSend-Topic-Id` sends the email on a topic. The reply to a
 message names the id of the email.
 
-On a server the installer set up, the files above are the copy of the certificate the engine
+On a server `install.sh` set up, the files above are the copy of the certificate the engine
 reads, and its settings file already names them, so only `SERVER_SMTP_PORT=465` needs adding
-there. Open the port, and set it only once that copy exists: the server does not start without
-it. Our hosted service does not offer SMTP yet.
+there. With `install-docker.sh`, add `SMTP_PORT=465` to `/opt/opensend/.env` and run
+`opensend-server start`. Open the port, and set it only once that copy exists: the server does
+not start without it. Our hosted service does not offer SMTP yet.
 
 ## What the server around it needs
 
@@ -154,7 +158,9 @@ keeps everything in `/data`, makes its secret there at the first start, and runs
 
 On a new Linux server, as root, with a name that already points at it, `install-docker.sh` installs
 Docker when it is missing, writes the server and Caddy for `https` to `/opt/opensend`, starts them
-and ends with the setup page and its code. Run it again to upgrade: it keeps your settings.
+and ends with the setup page and its code. Run it again to upgrade: it keeps your settings. The
+same script is served at `https://opensend.sh/install.sh`, so
+`curl -fsSL https://opensend.sh/install.sh | sudo bash` runs it and asks for the name.
 
 ```bash
 sudo bash install-docker.sh mail.example.com
@@ -164,9 +170,10 @@ opensend-server upgrade
 opensend-server password someone@example.com
 ```
 
-`compose.yaml` is the group it writes, for Docker Compose by hand: set `SERVER_NAME` (and
-`SETUP_CODE`, `SMTP_PORT` or `OPENSEND_VERSION` if you want them) in a `.env` file beside it, then
-run `docker compose up -d`.
+`compose.yaml` is the group it writes, for Docker Compose by hand: set `SERVER_NAME` in a `.env`
+file beside it, then run `docker compose up -d`. The same file takes `SETUP_CODE`, `SMTP_PORT`,
+`OPENSEND_VERSION`, `NEXTMAIL_API_KEY`, `MAIL_FROM`, `SUPPORT_EMAIL`, the Google, GitHub,
+OpenRouter and Turnstile values, `SERVER_SIGN_UPS` and `SERVER_PLAN_LIMITS`.
 
 On Coolify, create a Docker Compose Empty service and paste `coolify.yaml`. Coolify gives it an
 address and its certificate, and the setup code is the `SERVICE_PASSWORD_SETUPCODE` value among
@@ -195,9 +202,8 @@ and `cloud-init.sh` are in this package and in the repository under `apps/server
 ./install.sh https://mail.example.com
 ```
 
-It installs Caddy for `https` and Bun, makes a user and the folders, installs the server into
-`/opt/opensend` with the engine when it is published (until then the server sends through Nextmail,
-and running the installer again adds the engine later), writes the settings with a new secret to `/etc/opensend/server.env`,
+It installs Caddy for `https` and Bun, makes a user and the folders, installs the server and the
+engine into `/opt/opensend`, writes the settings with a new secret to `/etc/opensend/server.env`,
 adds a systemd service that runs as its own user and may use port 25, copies Caddy's certificate
 to where the engine reads it, starts everything and ends with the address of the setup page and
 its code. After that:

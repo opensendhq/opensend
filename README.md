@@ -17,7 +17,7 @@
 
 ## About
 
-OpenSend sends and receives email for your app, your agents and your marketing team. It is open source under the MIT licence, it answers the calls of the Resend API, and it runs on our cloud at [opensend.sh](https://opensend.sh) or, soon, on a server of your own.
+OpenSend sends and receives email for your app, your agents and your marketing team. It is open source under the MIT licence, it answers the calls of the Resend API, and it runs on our cloud at [opensend.sh](https://opensend.sh) or on a server of your own.
 
 ## Features
 
@@ -30,7 +30,7 @@ OpenSend sends and receives email for your app, your agents and your marketing t
 - **Webhooks**: a signed request to an address of yours whenever something happens to an email.
 - **Sandbox**: test keys and test addresses that simulate sending, so you can try everything without real email.
 - **Assistant**: ask about your workspace in plain words. A change it wants to make comes back as a proposal for you to confirm.
-- **Agents**: every method of the API is also an MCP tool, and the key decides what an agent may do.
+- **Agents**: nearly every method of the API is also an MCP tool, and the key decides what an agent may do.
 
 ## Quick start
 
@@ -58,7 +58,7 @@ The answer is the email with its `id` and its `status`. [Getting started](https:
 
 ## Every way in
 
-Every method is declared once, and its REST endpoint, its MCP tool, its SDK method and its command all come from that one declaration. Whatever the dashboard can do, a program can do too.
+Every method is declared once, and its REST endpoint, its MCP tool, its SDK method and its command all come from that one declaration. Nearly everything the dashboard can do, a program can do too. A few things, such as closing a workspace, need a person signed in.
 
 | Way in | Where | Status |
 | --- | --- | --- |
@@ -136,7 +136,7 @@ A server with 1 vCPU, 1 GB of memory and 20 GB of disk is enough to start. With 
 | [Sandbox](https://opensend.sh/docs/sandbox) | [Broadcasts and audiences](https://opensend.sh/docs/broadcasts) | [MCP](https://opensend.sh/docs/mcp) |
 | [Errors](https://opensend.sh/docs/errors) | [Automations](https://opensend.sh/docs/automations) | [Webhooks](https://opensend.sh/docs/webhooks) |
 | [Limits](https://opensend.sh/docs/limits) | [Suppressions](https://opensend.sh/docs/suppressions) | [Coming from Resend](https://opensend.sh/docs/resend) |
-| [Self-hosting](https://opensend.sh/docs/self-hosting) | | |
+| [Self-hosting](https://opensend.sh/docs/self-hosting) | | [Connect other tools](https://opensend.sh/docs/connections) |
 
 Every page of the site and the docs has a Markdown twin at its own address plus `.md`, and [llms.txt](https://opensend.sh/llms.txt) lists them for agents.
 
