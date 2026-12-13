@@ -887,9 +887,11 @@ What the groups hold:
   written in the code. The status is not a page of the site: its menu and `/status` open the status
   page (The status page). The blog is not one of these pages any more: it has routes, authors and a section of
   its own (The blog).
-- **Legal** (`/terms`, `/privacy`). The terms and the privacy page are both in force since
-  2026-12-12 (`SITE_LEGAL_IN_FORCE` and `SITE_PRIVACY_IN_FORCE` in
-  `constants/site-legal.ts`, each shown as a dated line at the top of its page). Written from what
+- **Legal** (`/terms`, `/privacy`). The terms are in force since 2026-12-13 and the privacy page
+  since 2026-12-12 (`SITE_LEGAL_IN_FORCE` and `SITE_PRIVACY_IN_FORCE` in
+  `constants/site-legal.ts`, each shown as a dated line at the top of its page). The terms moved
+  to 2026-12-13 for one sentence: the code they put under the MIT licence is published on
+  GitHub since the night before, where they still said it was not. Written from what
   the code does, and from the owner's three answers of 2026-12-06: the business is {product} (the
   name from the config), the service is offered in every country with no country's law and no
   court chosen, and he accepts no responsibility, so the software, the service and the site come
@@ -974,8 +976,10 @@ before the page is public:
   the team pays it for what it sends. With the engine behind the platform, on a server of its
   own: the team then pays the platform nothing. That engine exists since 2026-11-28, in the
   platform's repository (The platform, below), and this product ran against it that day. It is
-  not published, and it first delivered to a real mailbox on 2026-12-12 (Google Workspace took
-  its message, into Spam), so the second way is still not offered: the page says "Soon" and must never show it working until the owner says it ships.
+  on npm since 2026-12-12 (`@nextmail/engine` 0.1.0, the fonts session's release with the owner)
+  and first delivered to a real mailbox that day (Google Workspace took its message, into Spam),
+  and neither the image nor the server's package carries it yet, so the second way is still not
+  offered: the page says "Soon" and must never show it working until the owner says it ships.
   No other service is named as a provider. He ruled
   Resend out in so many words, and took Cloudflare Email Service off the page when asked the
   same day, so neither is built without a new decision from him. The question about keeping

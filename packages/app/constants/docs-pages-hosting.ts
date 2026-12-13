@@ -214,7 +214,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           `Nothing is deleted by itself, so the disk grows with what you send: about ${siteGigabytesPerMillion(SITE_SERVER_MEASURE.emailBytes)} GB for every million emails, which counts each email, its events and the request that sent it, and ${siteGigabytesPerMillion(SITE_SERVER_MEASURE.contactBytes)} GB for every million contacts, plus the files of the mail you receive and the images you keep. Logs are kept forever too: webhook deliveries and the events your app sends add to it. All of it is in the one folder, so watch its size and back it up.`,
         ),
         docsNote(
-          'The sending engine is not in these numbers. It needs port 25 and memory of its own, and this page will say how much once it is released.',
+          'The sending engine is not in these numbers. It needs port 25 and memory of its own, and this page will say how much once the server carries it.',
         ),
       ],
     },
@@ -247,7 +247,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           `To take mail over SMTP, put \`SMTP_PORT=${DASHBOARD_SMTP_PORT}\` beside \`SERVER_NAME\` once \`docker compose exec ${PRODUCT_SLUG} ls /tls\` lists \`cert.pem\` and \`key.pem\`, then run \`docker compose up -d\` again.`,
         ),
         docsText(
-          `The image holds the server alone, so it sends through ${APP_NAME} once you give it an API key, on the setup page or under Settings, Server. The engine joins the image when it is released. \`install-docker.sh\`, which this site serves at \`${APP_PATHS.SELF_HOST_INSTALLER}\`, \`compose.yaml\` and \`coolify.yaml\` are in the server's package and in its source, under \`apps/server/deploy\`.`,
+          `The image holds the server alone, so it sends through ${APP_NAME} once you give it an API key, on the setup page or under Settings, Server. The engine is on npm since 12 December, and it joins the image in a later version. \`install-docker.sh\`, which this site serves at \`${APP_PATHS.SELF_HOST_INSTALLER}\`, \`compose.yaml\` and \`coolify.yaml\` are in the server's package and in its source, under \`apps/server/deploy\`.`,
         ),
       ],
     },
@@ -276,7 +276,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
         docsSteps(
           'It installs Caddy, which serves `https` and renews the certificate, and Bun, which runs the server.',
           `It makes a user named \`${PRODUCT_SLUG}\` for the server to run as, and its folders.`,
-          `It installs the server, and the engine once the engine is published. Until then the server sends through ${APP_NAME}, and running the installer again adds the engine later.`,
+          `It installs the server, and the engine, which is on npm since 12 December. The server itself is not on npm yet, so this installer cannot finish until it is, and until then the image is the way in.`,
           'It writes the settings with a new secret, a service that starts with the machine, and the proxy entry.',
           'It starts everything, and ends with the address of the setup page and the setup code.',
         ),

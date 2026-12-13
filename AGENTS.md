@@ -403,8 +403,9 @@ with: once its owner changes them in the dashboard, the server's settings hold t
   platform with its own key, or, later, through the engine behind the platform on a server of
   its own, so that it pays the platform nothing. That engine was written on 2026-11-28 in the
   platform's repository (`apps/engine` in `../nextmail`) and is reached with `NEXTMAIL_API_URL`
-  and a key, with no code here. It is unpublished and unproven with real mail, so the site still
-  says Soon (`docs/dashboard.md`, The engine). On 2026-12-06 the owner decided that the owner
+  and a key, with no code here. It is on npm since 2026-12-12 (`@nextmail/engine` 0.1.0) and first
+  delivered real mail that day, and neither the image nor the server's package carries it yet, so
+  the site still says Soon (`docs/dashboard.md`, The engine). On 2026-12-06 the owner decided that the owner
   of such a server chooses between the two in the dashboard, the platform first and the engine
   as the other choice. How that was built was not his words and he was told of it: the
   platform's key is kept sealed in the server's settings, a choice saved there overrules

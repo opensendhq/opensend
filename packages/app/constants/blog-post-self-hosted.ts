@@ -50,7 +50,7 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
   tldr: () => [
     'Running the API and the dashboard yourself is the easy half. Delivering the mail is the hard half.',
     `${PRODUCT_NAME} on a server of your own is one program and one folder: the dashboard, the API, the MCP server and a SQLite database.`,
-    `Today such a server sends through ${APP_NAME}, with a key of your own account. The sending engine for your own server is written and not released.`,
+    `Today such a server sends through ${APP_NAME}, with a key of your own account. The sending engine is on npm, and the server takes it in a later version.`,
     'One line installs it with Docker, and a second installer works without. Neither can finish on your server yet, because the server is not published, and this post says plainly what is ready.',
   ],
   sections: () => [
@@ -143,7 +143,7 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
               'Your own engine',
               'The sending engine runs inside the server, signs with DKIM, delivers from your address and receives on port 25',
               'Nothing beyond the server',
-              'Written, not released',
+              'On npm, not in the server yet',
             ],
           ],
         ),

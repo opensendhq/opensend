@@ -146,7 +146,7 @@ export const BLOG_POST_PLATFORM: BlogPost = {
           `No. ${APP_NAME} is what ${PRODUCT_NAME} sends through, on our cloud and on a server of your own. No other service is a sending provider, and running with no key is a development state: the console says sending is not connected, and nothing is sent.`,
         ),
         docsNote(
-          `What comes later is the sending engine behind ${APP_NAME}, on a server of your own. Then you pay ${APP_NAME} nothing. It is written, and it is not released: <postSelfHosted>the self-hosting post</postSelfHosted> says where it stands.`,
+          `What comes later is the sending engine behind ${APP_NAME}, on a server of your own. Then you pay ${APP_NAME} nothing. It is on npm since 12 December, and the server takes it in a later version: <postSelfHosted>the self-hosting post</postSelfHosted> says where it stands.`,
         ),
       ],
     },

@@ -130,7 +130,7 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
           `The keys your programs already hold can be enrolled, so they keep working here, and <migrate>one request brings the account over</migrate> in the background. What the dialect does not take is <resendDocs>listed in the docs</resendDocs>, call by call.`,
         ),
         docsNote(
-          `Resend is where a team can come from. It is never what ${PRODUCT_NAME} sends through: mail leaves through ${APP_NAME}, or, once it is released, through the engine on your own server.`,
+          `Resend is where a team can come from. It is never what ${PRODUCT_NAME} sends through: mail leaves through ${APP_NAME}, or, once the server carries it, through the engine on your own server.`,
         ),
       ],
     },

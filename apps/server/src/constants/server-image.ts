@@ -49,4 +49,7 @@ export const SERVER_IMAGE_BUILDER: string =
 
 export const SERVER_IMAGE_FAILED: string = 'The image did not build. Read the lines above.'
 
+export const SERVER_IMAGE_PUSH_FAILED: string =
+  'The image did not build, or the registry refused it. Read the lines above. A push answered with permission_denied needs a login whose token may write packages: run gh auth refresh -h github.com -s write:packages, then log in to ghcr.io again with gh auth token.'
+
 export const SERVER_IMAGE_SILENT: string = 'The image built, and it did not start. Read the lines above.'

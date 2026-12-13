@@ -11,6 +11,7 @@ import {
   SERVER_IMAGE_CHECK_TARGET,
   SERVER_IMAGE_DOCKERFILE,
   SERVER_IMAGE_FAILED,
+  SERVER_IMAGE_PUSH_FAILED,
   SERVER_IMAGE_LABEL_PREFIX,
   SERVER_IMAGE_LATEST_TAG,
   SERVER_IMAGE_MANIFEST,
@@ -87,7 +88,7 @@ const build = Bun.spawn(
   ['docker', 'buildx', 'build', '--file', SERVER_IMAGE_DOCKERFILE, ...labels, ...target, '-'],
   { stdin: archive.stdout, stdout: 'inherit', stderr: 'inherit' },
 )
-if ((await build.exited) !== 0) stop([SERVER_IMAGE_FAILED])
+if ((await build.exited) !== 0) stop([publishing ? SERVER_IMAGE_PUSH_FAILED : SERVER_IMAGE_FAILED])
 
 if (publishing) {
   console.log(said(['docker', 'buildx', 'imagetools', 'inspect', versioned]))
