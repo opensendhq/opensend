@@ -14,6 +14,47 @@ const docs = (topic: string): string => fillPath(APP_PATHS.DOCS_TOPIC, { topic }
 
 export const SITE_CHANGELOG_SDK: SiteChangelogRelease[] = [
   {
+    date: '2026-12-13',
+    version: '1.4.0',
+    title: () => m['site.changelog.releases.sdk140Title'](),
+    summary: () => m['site.changelog.releases.sdk140Summary'](),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.sdkDescriptionsLead'](),
+        line: () => m['site.changelog.notes.sdkDescriptionsLine'](),
+        to: docs('api'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.sdkRefusalsLead'](),
+        line: () => m['site.changelog.notes.sdkRefusalsLine'](),
+        to: docs('errors'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.sdkSendFieldsLead'](),
+        line: () => m['site.changelog.notes.sdkSendFieldsLine'](),
+        to: docs('sending'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.sdkSendEffectsLead'](),
+        line: () => m['site.changelog.notes.sdkSendEffectsLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.sdkSameCodeLead'](),
+        line: () => m['site.changelog.notes.sdkSameCodeLine'](),
+      },
+    ],
+  },
+  {
     date: '2026-12-10',
     version: '1.3.0',
     published: '2026-12-12',

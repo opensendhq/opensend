@@ -61,7 +61,9 @@ export const webhookView = z.object({
     .number()
     .int()
     .nullable()
-    .describe('The HTTP status your address answered with last time, or `null`.'),
+    .describe(
+      'The HTTP status your address answered with last time, 0 when it did not answer, or `null` before the first post.',
+    ),
   createdAt: dashboardTime.describe('When the webhook was added.'),
 })
 
@@ -266,7 +268,7 @@ export const webhooksCreate = defineDashboardMethod({
   call: DASHBOARD_CALLS.CREATE,
   title: 'Add webhook',
   description:
-    'Adds an endpoint that is told about the events you pick. The signing secret is in this answer and is never shown again.',
+    'Adds an endpoint that is told about the events you pick. One event goes to at most 100 endpoints: the newest that asked for it. The signing secret is in this answer and is never shown again.',
   ask: 'Post delivered and bounced events to example.com/hooks/mail.',
   effect: DASHBOARD_EFFECTS.WRITE,
   hints: { destructive: true },
@@ -300,7 +302,8 @@ export const webhooksUpdate = defineDashboardMethod({
   namespace: DASHBOARD_NAMESPACES.WEBHOOKS,
   call: DASHBOARD_CALLS.UPDATE,
   title: 'Update webhook',
-  description: 'Changes the address, the events or whether an endpoint is switched on.',
+  description:
+    'Changes the address, the events, the format or whether an endpoint is switched on. An automation whose webhook step names a switched-off endpoint is paused when a run reaches that step.',
   ask: 'Switch wh_01 off.',
   effect: DASHBOARD_EFFECTS.WRITE,
   scope: DASHBOARD_SCOPES.WEBHOOKS_WRITE,
@@ -315,7 +318,8 @@ export const webhooksRemove = defineDashboardMethod({
   namespace: DASHBOARD_NAMESPACES.WEBHOOKS,
   call: DASHBOARD_CALLS.REMOVE,
   title: 'Delete webhook',
-  description: 'Deletes an endpoint. It is told about nothing from then on.',
+  description:
+    'Deletes an endpoint. It is told about nothing from then on, and an automation whose webhook step names it is paused when a run reaches that step.',
   ask: 'Delete wh_01.',
   effect: DASHBOARD_EFFECTS.DESTROY,
   scope: DASHBOARD_SCOPES.WEBHOOKS_WRITE,
@@ -331,7 +335,7 @@ export const webhooksTest = defineDashboardMethod({
   call: DASHBOARD_CALLS.TEST,
   title: 'Send test event',
   description:
-    'Posts one signed sample of the first event an endpoint asked for, with the data that event carries, and answers with what the endpoint said.',
+    'Posts one signed sample of the first event an endpoint asked for and answers with what the endpoint said. An email event gets only a short sample with the id, the sender, the recipients and the subject of an email, while any other event gets sample data shaped like the real event. A test that is not answered with 2xx is tried again later, like any delivery.',
   ask: 'Send a test event to wh_01.',
   effect: DASHBOARD_EFFECTS.WRITE,
   hints: { openWorld: true },

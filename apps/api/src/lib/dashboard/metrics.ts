@@ -11,6 +11,7 @@ import {
 import {
   DASHBOARD_DAY_KEY_LENGTH,
   DASHBOARD_DAY_MS,
+  DASHBOARD_METRIC_FILLED_DAYS,
   DASHBOARD_NAME_MAX,
   DASHBOARD_RATE_DIGITS,
 } from '#api/constants/dashboard'
@@ -29,7 +30,7 @@ import { valuesOf } from '#api/constants/sets'
 import { z } from 'zod'
 
 export const metricCountsView = z.object({
-  sent: z.number().int().nonnegative().describe('How many emails were sent.'),
+  sent: z.number().int().nonnegative().describe('How many recipients were sent to, counting every address in `to`, `cc` and `bcc`.'),
   delivered: z.number().int().nonnegative().describe('How many were delivered.'),
   opened: z.number().int().nonnegative().describe('How many were opened.'),
   clicked: z.number().int().nonnegative().describe('How many had a link clicked.'),
@@ -65,8 +66,12 @@ export const metricsView = z.object({
       complained: z.number().describe('Complaints, as a fraction of what was sent.'),
     })
     .describe('The same counts as fractions, from 0 to 1.'),
-  days: z.array(metricDayView).describe('One entry for each day of the period, oldest first.'),
-  domains: z.array(metricDomainView).describe('One entry for each sending domain.'),
+  days: z
+    .array(metricDayView)
+    .describe(
+      'One entry for each day of the period, oldest first, with zeros for a day on which nothing was counted. A period longer than 366 days, `all` included, starts at the first day something was counted.',
+    ),
+  domains: z.array(metricDomainView).describe('One entry for each sending domain, every one of them even when `domain` is given.'),
 })
 
 export const metricsInput = windowInput.extend({
@@ -104,6 +109,16 @@ const share = (part: number, whole: number): number =>
 export const dayKeyOf = (at: number): string => isoOf(at).slice(0, DASHBOARD_DAY_KEY_LENGTH)
 
 const dayStartOf = (at: number): number => at - (at % DASHBOARD_DAY_MS)
+
+const daysSpanned = (first: string, last: string): number =>
+  Math.round((Date.parse(last) - Date.parse(first)) / DASHBOARD_DAY_MS) + 1
+
+const dayKeysFrom = (first: string | null, last: string): string[] =>
+  first === null || first > last
+    ? []
+    : Array.from({ length: daysSpanned(first, last) }, (_, ahead) =>
+        dayKeyOf(Date.parse(first) + ahead * DASHBOARD_DAY_MS),
+      )
 
 export const countMetric = async (
   store: DashboardStore,
@@ -145,7 +160,7 @@ export const getMetrics = async (
 ): Promise<z.input<typeof metricsView>> => {
   const now = new Date(context.ports.now())
   const window = windowOf(input, now)
-  const until = dayKeyOf(window ? window.to.getTime() : now.getTime())
+  const until = dayKeyOf(window && !window.endsNow ? window.to.getTime() - 1 : now.getTime())
   const today = input.range === TIME_RANGES.TODAY
   const since = today ? until : window ? dayKeyOf(window.from.getTime()) : ''
   const from = today ? dayStartOf(now.getTime()) : (window?.from.getTime() ?? null)
@@ -158,6 +173,11 @@ export const getMetrics = async (
   const domains = new Map<string, DashboardMetricCounts>()
   for (const row of rows) domains.set(row.domain, added(domains.get(row.domain) ?? noCounts(), row))
   const totals = [...days.values()].reduce(added, noCounts())
+  const counted = [...days.keys()].reduce<string | null>(
+    (first, day) => (first === null || day < first ? day : first),
+    null,
+  )
+  const whole = since !== '' && daysSpanned(since, until) <= DASHBOARD_METRIC_FILLED_DAYS
   return {
     object: DASHBOARD_OBJECTS.METRICS,
     from: from === null ? null : isoOf(from),
@@ -170,9 +190,10 @@ export const getMetrics = async (
       bounced: share(totals.bounced, totals.sent),
       complained: share(totals.complained, totals.sent),
     },
-    days: [...days.entries()]
-      .sort(([a], [b]) => (a < b ? -1 : 1))
-      .map(([day, counts]) => ({ day, ...counts })),
+    days: dayKeysFrom(whole ? since : counted, until).map((day) => ({
+      day,
+      ...(days.get(day) ?? noCounts()),
+    })),
     domains: [...domains.entries()]
       .sort(([, a], [, b]) => b.sent - a.sent)
       .map(([domain, counts]) => ({ domain, ...counts })),
@@ -184,7 +205,7 @@ export const metricsGet = defineDashboardMethod({
   call: DASHBOARD_CALLS.GET,
   title: 'Retrieve metrics',
   description:
-    'Volume, delivery and engagement for a period: totals, rates, one row a day and one row a domain.',
+    'Volume, delivery and engagement for a period: totals, rates, one row a day and one row a domain. Test emails are not counted.',
   ask: 'How did deliverability look this week?',
   effect: DASHBOARD_EFFECTS.READ,
   scope: DASHBOARD_SCOPES.METRICS_READ,

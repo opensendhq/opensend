@@ -866,7 +866,7 @@ export const DASHBOARD_DESIGN_NOTES: Record<keyof DashboardDesignBlock, string> 
   language:
     'The language of a `CodeBlock`, such as `typescript` or `bash`. One it does not know is shown as plain text.',
   theme:
-    'The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`.',
+    'The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`.',
   lineNumbers: 'Whether a `CodeBlock` numbers its lines.',
   stack: '`true` puts the columns of a `Row` under each other on a phone. Only a `Row` takes it.',
 }
@@ -882,7 +882,7 @@ export const DASHBOARD_DESIGN_PAGE_NOTES: Record<keyof DashboardDesign, string> 
   dark: `Colours for the whole message for a reader in dark mode, by property name: \`backgroundColor\` fills the page, and \`color\` and \`borderColor\` go to the content. It takes: ${DASHBOARD_DESIGN_DARK_PROPERTIES.join(', ')}.`,
   fonts: `Fonts the message loads from an address of your own, ${DASHBOARD_DESIGN_FONTS_MAX} at most. A block or the page uses one by naming its \`family\` in \`fontFamily\`, and gets its \`fallback\` added for the mail apps that load no web fonts.`,
   css: `CSS of your own for the whole message, up to ${DASHBOARD_DESIGN_CSS_MAX} characters. It goes into the head after the rules the design makes, and reaches a block by its \`className\`. A rule that has to beat the style a block carries needs \`!important\`. ${DASHBOARD_DESIGN_CSS_BANNED.map((banned) => `\`${banned}\``).join(', ')} are refused.`,
-  body: 'The blocks of the message, from top to bottom.',
+  body: 'The blocks of the message, from top to bottom. A design holds 500 blocks at most, counting the ones inside others, and they sit 8 deep at most.',
 }
 
 export const DASHBOARD_DESIGN_FONT_FIELD_NOTES: Record<keyof DashboardDesignFont, string> = {
@@ -929,7 +929,7 @@ export const DASHBOARD_DESIGN_OPERATION_NOTES: Record<keyof DashboardDesignOpera
     'For `insert` and `move`: the id of the block that takes it, which is a `Section`, a `Row`, a `Column` or a `Container`. Leave it out, or give `null`, for the top level of the message.',
   index:
     'For `insert` and `move`: where the block ends up among the blocks of its parent, counted from 0. Leave it out for the end.',
-  set: 'For `update`: the fields of the block to change, by name. A field set to `null` is taken off the block.',
+  set: 'For `update`: the fields of the block to change, by name. A field set to `null` is taken off the block. `kind`, `id` and `children` cannot be changed, and `style`, `phone` and `dark` have fields of their own in the operation.',
   style:
     'For `update` and `page`: CSS to merge into the style of the block or of the whole message, by property name. A property set to `null` is taken out.',
   preview:

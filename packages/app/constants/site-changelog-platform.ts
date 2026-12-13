@@ -18,6 +18,7 @@ import {
   DASHBOARD_AUTOMATION_BRANCHES_MAX,
   DASHBOARD_AUTOMATION_LOOP_MAX,
   DASHBOARD_AUTOMATION_SHARES_MAX,
+  DASHBOARD_CONTACT_PROPERTIES_MAX,
 } from '@repo/api/constants/dashboard-automations'
 import { DASHBOARD_BACKUP_CODE_COUNT } from '@repo/api/constants/dashboard-two-factor'
 import { DASHBOARD_ASK_FILES_MAX } from '@repo/api/constants/dashboard-ask-files'
@@ -108,11 +109,15 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         to: docs('cli'),
       },
       {
-        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        kind: SITE_CHANGELOG_KINDS.FIXED,
         area: SITE_CHANGELOG_AREAS.DEVELOPERS,
-        lead: () => m['site.changelog.notes.apiPageLanguagesLead'](),
-        line: () => m['site.changelog.notes.apiPageLanguagesLine'](),
-        to: docs('sdk'),
+        lead: () => m['site.changelog.notes.referenceCheckedLead'](),
+        line: () =>
+          m['site.changelog.notes.referenceCheckedLine']({
+            version: DOCS_INDEX.sdk.version,
+            max: DASHBOARD_CONTACT_PROPERTIES_MAX,
+          }),
+        to: docs('api'),
       },
       {
         kind: SITE_CHANGELOG_KINDS.FIXED,

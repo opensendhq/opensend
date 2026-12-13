@@ -416,7 +416,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "verb": "POST",
           "path": "/v1/templates/{id}/test",
           "scope": "emails:send",
-          "effect": "write",
+          "effect": "send",
           "tool": "templates_test",
           "command": "opensend templates test",
           "sdk": true,
@@ -666,7 +666,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "verb": "POST",
           "path": "/v1/broadcasts/{id}/test",
           "scope": "emails:send",
-          "effect": "write",
+          "effect": "send",
           "tool": "broadcasts_test",
           "command": "opensend broadcasts test",
           "sdk": true,
@@ -1346,7 +1346,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "verb": "POST",
           "path": "/v1/automations/{automationId}/runs/{id}/retry",
           "scope": "automations:write",
-          "effect": "write",
+          "effect": "send",
           "tool": "runs_retry",
           "command": "opensend runs retry",
           "sdk": true,
@@ -2177,7 +2177,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
   "scopes": [
     {
       "id": "emails:send",
-      "description": "Send an email or a batch, and move or cancel a scheduled email.",
+      "description": "Send an email or a batch, move or cancel a scheduled email, and send a test of a template or a broadcast.",
       "access": [
         "full",
         "sending"
@@ -2450,7 +2450,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
     },
     {
       "id": "domains:write",
-      "description": "Add, verify, change and delete domains.",
+      "description": "Add, verify, change and delete domains, connect a DNS provider, remove a DNS connection and publish the records of a domain.",
       "access": [
         "full"
       ],
@@ -3663,7 +3663,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
     },
     {
       "type": "automation.step",
-      "description": "A webhook step of an automation ran. `data.step` names it and `data.data` is what started the run.",
+      "description": "A webhook step of an automation ran. Only the endpoint the step names is told, whether or not it asked for this event. `data.step` names the step and `data.data` is what started the run.",
       "payload": "{\n  \"id\": \"evt_run_04_tell_crm\",\n  \"type\": \"automation.step\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"automationId\": \"auto_01\",\n    \"automation\": \"Tell the CRM\",\n    \"runId\": \"run_04\",\n    \"stepId\": \"tell_crm\",\n    \"step\": \"Tell the CRM\",\n    \"email\": \"ada@example.com\",\n    \"contactId\": \"con_486cf92a1e02a43d335e2ff1\",\n    \"source\": \"manual\",\n    \"data\": {\n      \"plan\": \"pro\"\n    }\n  }\n}"
     },
     {
@@ -3708,7 +3708,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
     },
     {
       "type": "domain.updated",
-      "description": "The status, the records, the region or the tracking of a domain changed. `data` is the domain as it is now.",
+      "description": "The status, the records or the tracking of a domain changed. `data` is the domain as it is now.",
       "payload": "{\n  \"id\": \"evt_26\",\n  \"type\": \"domain.updated\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"domain\",\n    \"id\": \"dom_04\",\n    \"name\": \"updates.example.com\",\n    \"status\": \"pending\",\n    \"region\": \"us-east-1\",\n    \"openTracking\": true,\n    \"clickTracking\": true,\n    \"records\": [\n      {\n        \"id\": \"mx-0\",\n        \"type\": \"MX\",\n        \"host\": \"send\",\n        \"value\": \"feedback.platform.test\",\n        \"priority\": 10,\n        \"ttl\": \"Auto\",\n        \"status\": \"pending\"\n      },\n      {\n        \"id\": \"txt-1\",\n        \"type\": \"TXT\",\n        \"host\": \"@\",\n        \"value\": \"v=spf1 include:platform.test ~all\",\n        \"priority\": null,\n        \"ttl\": \"Auto\",\n        \"status\": \"pending\"\n      }\n    ],\n    \"events\": [\n      {\n        \"id\": \"evt_1795771800000\",\n        \"title\": \"Domain added\",\n        \"at\": \"2026-11-27T09:30:00.000Z\",\n        \"status\": \"pending\",\n        \"detail\": \"\"\n      }\n    ],\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n  }\n}"
     },
     {
@@ -3740,7 +3740,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
   },
   "sdk": {
     "package": "@open-send/sdk",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "node": "20.3.0",
     "keyEnv": "OPENSEND_API_KEY",
     "urlEnv": "OPENSEND_API_URL",
@@ -3790,7 +3790,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
     "python": {
       "package": "opensend-sdk",
       "module": "opensend",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "floor": "3.11",
       "keyEnv": "OPENSEND_API_KEY",
       "urlEnv": "OPENSEND_API_URL",
@@ -3990,7 +3990,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
   "cli": {
     "bin": "opensend",
     "package": "@open-send/cli",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "usage": "The OpenSend command line: every tool of the API as a command.\n\nUsage: opensend <command> [flags]\n\nSign in:\n  login                     Sign in from the browser, and save the key as a profile\n  logout                    Remove a profile\n  whoami                    Show the workspace the key belongs to\n  profile list|use          List the profiles, or choose the one to use\n\nThe API:\n  <group> <action>          Call one method, for example opensend emails send\n  commands                  List every command\n  api <verb> <path>         Send a request of your own\n\nAgents and the shell:\n  mcp serve|tools|config    Serve the tools to an agent, list them, or print a setup\n  completion bash|zsh|fish  Print the completion script of a shell\n\nGroups:\n  account, api-keys, audiences, automations, billing, broadcasts,\n  contact-properties, contacts, domains, emails, events, images, imports,\n  inbound, logs, members, methods, metrics, runs, server, suppressions,\n  templates, topics, webhooks, workspace\n\nFlags:\n  --json                    Print JSON. It is the default when the output is not a terminal\n  --input <json>            The whole input as JSON, as @file, or - for standard input\n  --profile <name>          Use this profile instead of the active one\n  --yes, -y                 Do not ask before removing something\n  --dry-run                 Print the request instead of sending it\n  --all                     Read every page of a list\n  --max <number>            Stop --all after this many items\n  --no-input                Never ask a question\n  --help, -h                Show help, as JSON with --json\n  --version                 Print the version\n\nRun opensend <group> to see its actions.\nOPENSEND_API_KEY, with OPENSEND_API_URL, wins over the active profile.",
     "configHomeEnv": "XDG_CONFIG_HOME",
     "configFolder": ".config",

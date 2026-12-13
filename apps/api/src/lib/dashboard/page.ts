@@ -2,6 +2,7 @@ import { DASHBOARD_CURSOR_ONE_MESSAGE, DASHBOARD_DAY_KEY_LENGTH } from '#api/con
 import { DASHBOARD_OBJECTS, DASHBOARD_REFUSALS } from '#api/constants/dashboard-sets'
 import { TIME_RANGES } from '#api/constants/ranges'
 import { invalidBecause, refused } from '#api/lib/dashboard/errors'
+import { dashboardSearchText } from '#api/lib/dashboard/row-text'
 import { timeWindowOf } from '#api/lib/range-values'
 import type {
   DashboardContext,
@@ -70,6 +71,49 @@ export const pageOf = async <Name extends DashboardCollection, View>(
     data: kept.slice(0, input.limit).map(view),
     total: page.total,
     hasMore: cursor ? more : input.offset + page.rows.length < page.total,
+  }
+}
+
+export const heldPageOf = <Name extends DashboardCollection, View>(
+  context: DashboardContext,
+  collection: Name,
+  held: DashboardRows[Name][],
+  input: DashboardListInput,
+  view: (row: DashboardRows[Name]) => View,
+): DashboardListView<View> => {
+  if (input.after !== undefined && input.before !== undefined) {
+    throw invalidBecause(DASHBOARD_CURSOR_ONE_MESSAGE)
+  }
+  const window = windowOf(input, new Date(context.ports.now()))
+  const search = input.q?.trim().toLowerCase()
+  const found = held.filter(
+    (row) =>
+      (!window ||
+        (row.createdAt >= window.from.getTime() && row.createdAt <= window.to.getTime())) &&
+      (!search || dashboardSearchText(collection, row).includes(search)),
+  )
+  const edgeId = input.after ?? input.before
+  if (edgeId === undefined) {
+    const shown = found.slice(input.offset, input.offset + input.limit)
+    return {
+      object: DASHBOARD_OBJECTS.LIST,
+      data: shown.map(view),
+      total: found.length,
+      hasMore: input.offset + shown.length < found.length,
+    }
+  }
+  const edge = found.findIndex((row) => row.id === edgeId)
+  const backwards = input.after === undefined
+  const side = backwards ? found.slice(0, Math.max(0, edge)) : found.slice(edge + 1)
+  const beyond = edge < 0 ? [] : side
+  const end = backwards ? Math.max(0, beyond.length - input.offset) : beyond.length
+  const start = backwards ? Math.max(0, end - input.limit) : input.offset
+  const shown = beyond.slice(start, backwards ? end : start + input.limit)
+  return {
+    object: DASHBOARD_OBJECTS.LIST,
+    data: shown.map(view),
+    total: found.length,
+    hasMore: backwards ? start > 0 : start + shown.length < beyond.length,
   }
 }
 

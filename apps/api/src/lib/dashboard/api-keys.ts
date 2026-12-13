@@ -233,7 +233,7 @@ export const apiKeyCreateInput = z.object({
     .nativeEnum({ ...DASHBOARD_MODES })
     .default(DASHBOARD_MODES.LIVE)
     .describe(
-      '`live` for a key that sends real email. `test` for a key of the sandbox: every email it sends is simulated, reaches nobody and needs no verified domain. A test key always has `sending` access. Without it the key is `live`.',
+      '`live` for a key that sends real email. `test` for a key of the sandbox: every email it sends is simulated, reaches nobody and needs no verified domain. A test key always has `sending` access, and it may also read test emails with `emails.get` and `emails.list`. Without it the key is `live`.',
     ),
 })
 
@@ -264,7 +264,7 @@ export const apiKeysCreate = defineDashboardMethod({
   call: DASHBOARD_CALLS.CREATE,
   title: 'Create API key',
   description:
-    'Creates an API key. The token is in this answer and is never shown again, so store it now. A key with sending access can be limited to one domain: it then sends from that domain only. With `mode: test` the key belongs to the sandbox: what it sends is simulated and reaches nobody.',
+    'Creates an API key. The token is in this answer and is never shown again, so store it now. A key made with an expiring key expires with it. A key with sending access can be limited to one domain: it then sends from that domain only. With `mode: test` the key belongs to the sandbox: what it sends is simulated and reaches nobody.',
   ask: 'Create a sending-only key named Marketing site.',
   effect: DASHBOARD_EFFECTS.WRITE,
   hints: { destructive: true },
@@ -281,7 +281,7 @@ export const apiKeysEnroll = defineDashboardMethod({
   call: DASHBOARD_CALLS.ENROLL,
   title: 'Enroll existing API key',
   description:
-    'Makes a key you already use at Resend work here, so a program that holds it only needs a new address. The key is checked with Resend, kept as a hash like any other key, and gets the access it has there unless you narrow it.',
+    'Makes a key you already use at Resend work here, so a program that holds it only needs a new address. The key is checked with Resend, kept as a hash like any other key, and gets the access it has there unless you narrow it. A key is enrolled in one workspace at a time: enrolling it again, here or in another workspace, answers `key_enrolled`.',
   ask: 'Keep our Resend key for the billing service working here.',
   effect: DASHBOARD_EFFECTS.WRITE,
   hints: { destructive: true },

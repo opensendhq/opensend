@@ -1625,9 +1625,10 @@ is not a person. The same holds for `account.edit` and `account.verify`, which m
 another sign-in address, for `account.remove`, which deletes them, and for `members.inspect` and
 `members.edit`, which read and change the emails about the plan a person gets from a workspace,
 since a key gets none. One read waits
-for a release: `server.inspect`, which says how a server of one's own sends, answers a
-signed-in person until the next minor version of the SDK and the command line can carry it,
-because a new method in what the published packages offer moves all three versions
+for two fixes: `server.inspect`, which says how a server of one's own sends, answers a
+signed-in person only. Its `domains` counts the domains of every workspace on the server, which
+only the owner of that server should read, and on our cloud its answer would read as a server
+that cannot send. It opens to keys in the minor version that brings both fixes
 (`docs/dashboard.md`, On a server of one's own). Anything else that
 only the dashboard can do is a gap: close it in the change that finds it.
 

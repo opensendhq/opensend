@@ -153,10 +153,9 @@ export const runsRetry = defineDashboardMethod({
   call: DASHBOARD_CALLS.RETRY,
   title: 'Retry run',
   description:
-    'Lets a run that failed go on from the step it failed at, on the version it entered with. An email it failed to send is really sent this time. It is refused for a run that did not fail.',
+    'Lets a run that failed go on from the step it failed at, on the version it entered with. An email it failed to send is really sent this time. It is refused for a test run, and for a run that did not fail at one of its steps.',
   ask: 'Try run_03 of the receipt automation again.',
-  effect: DASHBOARD_EFFECTS.WRITE,
-  hints: { destructive: true, openWorld: true },
+  effect: DASHBOARD_EFFECTS.SEND,
   scope: DASHBOARD_SCOPES.AUTOMATIONS_WRITE,
   http: { method: DASHBOARD_HTTP_METHODS.POST, path: API_PATHS.DASHBOARD_RUN_RETRY },
   input: runInput,

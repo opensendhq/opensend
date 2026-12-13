@@ -2039,8 +2039,11 @@ The MCP endpoint is the streamable HTTP transport answered with plain JSON: `ini
   address, its docs page as `opensend/docs`.
 - Its hints come from the effect and the verb: a read is read-only, a `PATCH`, a removal and a
   cancel are destructive and idempotent, a send is destructive and open-world, and any other
-  write is additive. A method overrides them with `hints` in its spec: the test sends and a
-  retried run send for real, publishing, pausing, resuming, editing and restoring replace what
+  write is additive. Whatever sends real mail is a send: `emails.send` and `emails.batch`,
+  `broadcasts.send`, `events.send`, enrolling someone in an automation and testing one, and,
+  since 2026-12-13, the test of a broadcast and of a template and a retried run, which were
+  declared as writes that carried the hints of a send. A method overrides the hints with
+  `hints` in its spec: publishing, pausing, resuming, editing and restoring replace what
   was there, creating a key or a webhook gives something away, and imports, billing, adding an
   image by address, invitations, checking a domain, connecting or removing a DNS provider,
   publishing a domain's records and testing a webhook reach another service.
@@ -3773,6 +3776,16 @@ and stores nothing: it is the platform's `analytics.sending` call
 (`lib/dashboard/platform-statistics.ts`) with the workspace's key. It took the call name
 `inspect` because a new call name is the owner's decision (The SDK and the CLI, Releasing).
 
+`metrics.get` answers one entry for each day of the period, oldest first, with zeros for a day
+on which nothing was counted, so a chart has no holes (`dayKeysFrom` in
+`lib/dashboard/metrics.ts`). Until 2026-12-13 a day with no row was left out, and the hint of
+the Metrics page counted the days that came back. A period longer than 366 days
+(`DASHBOARD_METRIC_FILLED_DAYS`, one more than the days of the longest preset), `all`
+included, starts at the first day something was counted, so the answer is never longer than
+the workspace is old. That number was not the owner's choice. A custom period that ended
+before today now ends on its last day: it used to count the day after as well, because the
+window ends at the midnight after its last day and the day was read from that moment.
+
 - **Input.** The period the way `metrics.get` takes one (`range`, and `from` and `to` for
   `custom`), in whole days in UTC: the answer runs from midnight of the first day to midnight
   after the last. `all` is the last 365 days (`DASHBOARD_STATISTICS_DAYS_MAX`), the longest the
@@ -4280,10 +4293,13 @@ address that is unique in the workspace, optional names, a status, `subscribed` 
 `unsubscribed`, `properties` (up to 50 values of your own by name: text, numbers, true or false),
 the audiences they are in and what they chose for each topic. `contacts.get`, `update` and
 `remove` take the id or the address. `contacts.update` merges properties and topic choices, and
-`null` removes one. Past 50, `contacts.update` keeps the first 50 properties and drops the rest
-without an error. `contacts.remove` deletes the contact and its memberships and keeps no record of
-an unsubscribe, so the address can be added again as subscribed. The plan counts a person once,
-however many audiences they are in. The writes
+`null` removes one. A change that would leave a contact with more than 50 properties is refused
+(`validation_error`, with the sentence `contacts.create` answers), since 2026-12-13: until then
+`contacts.update` kept the first 50 and dropped the rest without an error. An `update_contact`
+step of an automation and the import still do that, since neither has a caller to refuse, and
+whether such a step should fail instead is the owner's to decide. `contacts.remove` deletes the
+contact and its memberships and keeps no record of an unsubscribe, so the address can be added
+again as subscribed. The plan counts a person once, however many audiences they are in. The writes
 that the methods, the automation steps and the import make are in
 `lib/dashboard/contact-rows.ts`.
 
@@ -4300,6 +4316,11 @@ that the methods, the automation steps and the import make are in
   `audiences.leave` (`POST` and `DELETE /v1/audiences/:id/contacts/:contact`) put a contact in
   and take one out, `audiences.update` renames one, `audiences.list` with `contact` answers the
   audiences of one person, and `contacts.list` with `audienceId` the people of one audience.
+  The audiences of one person are read from the contact's own row, in the order the person
+  joined them, and `heldPageOf` (`lib/dashboard/page.ts`) gives rows that are already held the
+  rules of a stored list: `q`, the period, `offset` and the `after` and `before` cursors. Until
+  2026-12-13 that branch used `limit` and `offset` alone, so a program paging with `after` was
+  given the first page again and again.
   Removing an audience leaves its contacts in the workspace. A contact is in 50 at most.
   `contacts.create` refuses an address that is already a contact (`contact_taken`): add that
   contact to an audience instead, which is what the Add contact dialog of an audience does.
@@ -6526,7 +6547,23 @@ Where each part comes from:
 - **Parameters and fields** are the JSON schema of the method's zod input and output, flattened
   (`lib/dashboard/docs-fields.ts`). The description of a field is the `.describe()` on its schema,
   so the same sentence is in the OpenAPI document, the MCP tool and the assistant's tool. A field
-  without one fails `test/dashboard-docs.test.ts`.
+  without one fails `test/dashboard-docs.test.ts`. No test can tell whether a description is
+  true. On 2026-12-13 the documentation audit compared the title, the description and every
+  field of all 151 methods with what each method does, and 125 sentences were corrected: limits
+  and refusal codes that were not named, fields that are ignored in a case nobody said, counts
+  that count something else. The published packages carry those sentences (the SDK's types and
+  input table, the command line's help, the Python type hints), so the corrections went out as
+  the SDK and the API 1.4.0, the CLI 1.2.0 and the Python SDK 1.1.0, with no method, field or
+  type changed. Sixteen findings of that audit were about code and not words. Six were fixed in
+  the same release: the days of `metrics.get`, the cap of `contacts.update`, the paging of
+  `audiences.list` for one contact, and the effect of the three methods that send a test or
+  retry a run. One needed only words once its code had landed. Nine wait for the owner: what a
+  domain's region is for, what removing a domain does to a key limited to it, the sample a
+  webhook test posts, what removing an audience does to a broadcast scheduled for it,
+  `importable` being `true` for everything, the effect of `imports.inspect` (a write, so the
+  assistant asks before the key of another service is sent), the waits of an older version of
+  an automation after a publish that drops them, the idempotent hint of `automations.publish`,
+  and what a key may do in a workspace whose plan is `none`.
 - **Examples** are the method's own `sample`, sent through the real SDK client into a stand-in
   world (`src/testing/docs-world.ts`): the demo seed, a fixed clock, ids that count up, the
   stand-in platform, and stand-ins for payments and the model. The answer printed is the answer
@@ -8573,9 +8610,12 @@ Not proven, or not built:
 - **An invitation link does not prove an address.** Whoever the owner hands a link to becomes
   that address on the server. That is why only the owner is given links.
 - **`server.inspect` is not in the SDK, the command line or the tools.** How the server sends
-  is read by a signed-in person only, because adding a method to what the published packages
-  offer is a new minor version of all three, and that is the release's to schedule
-  (Releasing). Until then it is the one read that only the dashboard has.
+  is read by a signed-in person only. It was left out of the minor version of 2026-12-13 (SDK
+  1.4.0) for two reasons found that day. Its `domains` counts the domains of every workspace on
+  the server, which a key of one workspace must not read. And on our cloud nothing notes a
+  host, so its answer would say `running: null`, a server that cannot send. It opens to keys
+  once `domains` answers the owner of the server alone and our cloud answers for itself. Until
+  then it is the one read that only the dashboard has.
 - **A key of another account of the platform is not noticed.** A new key for the same way is
   taken as the same account. Workspaces that were linked under the old account keep their old
   links, so a move to another account means removing the domains first, like a change of way.

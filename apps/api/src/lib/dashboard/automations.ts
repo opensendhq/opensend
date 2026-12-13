@@ -150,7 +150,7 @@ export const automationCreateInput = z.object({
     .describe('The steps of the flow. The first one is where a run starts.'),
   settings: settingsInputSchema
     .optional()
-    .describe('The rules of the automation. What you leave out keeps its default.'),
+    .describe('The rules of the automation. What you leave out keeps its default: `timezone` `UTC`, `reentry` `after_exit` with `reentryAfterDays` 0, `respectUnsubscribes` `true`, no `exitOn` events, and `null` for `window`, `frequencyCap` and `timezoneProperty`.'),
 })
 
 export const automationUpdateInput = byId.extend({
@@ -170,7 +170,7 @@ export const automationPauseInput = byId.extend({
     .nativeEnum({ ...DASHBOARD_PAUSE_MODES })
     .default(DASHBOARD_PAUSE_MODES.HOLD)
     .describe(
-      'What happens to the people already in it: `hold` keeps them where they are until you resume, `finish` lets them go on to the end, `cancel` ends their runs. Without it they are held.',
+      'What happens to the people already in it: `hold` keeps them where they are until you resume, `finish` lets them go on to the end, `cancel` ends each run at its next step, so a waiting run ends when its wait is over. Without it they are held.',
     ),
 })
 
@@ -224,7 +224,7 @@ export const automationTestInput = byId.extend({
     .toLowerCase()
     .email()
     .max(DASHBOARD_NAME_MAX)
-    .describe('Where the emails of the test go.'),
+    .describe('The address the test runs for, as the person of the run. Its emails go there, except those of a step with `to`.'),
   data: eventDataSchema
     .optional()
     .describe('Data to run it with, as an event would carry.'),
@@ -877,7 +877,7 @@ export const automationsPublish = defineDashboardMethod({
   call: DASHBOARD_CALLS.PUBLISH,
   title: 'Publish automation',
   description:
-    'Makes the copy you edit the one that runs, as a new version, and starts a draft. People already in it finish the version they entered on. It is refused while something is missing, and the answer says what.',
+    'Makes the copy you edit the one that runs, as a new version. A draft becomes active, and a paused automation stays paused until you resume it. People already in it go on with the steps of the version they entered on, under the rules just published. It is refused while something is missing, and the answer says what.',
   ask: 'Publish auto_teams.',
   effect: DASHBOARD_EFFECTS.WRITE,
   hints: { destructive: true, idempotent: true },
@@ -1006,7 +1006,7 @@ export const automationsTest = defineDashboardMethod({
   call: DASHBOARD_CALLS.TEST,
   title: 'Test automation',
   description:
-    'Walks the copy you edit once, now, for one address. Its emails are really sent, with "[Test]" before the subject. Waits are skipped, a wait for an event takes its `no` path, and steps that change contacts or call webhooks are skipped. Nothing is counted.',
+    'Walks the copy you edit once, now, for one address, and is refused while something a publish needs is missing. Its emails are really sent, with "[Test]" before the subject, and count toward the transactional emails of the plan and show in the metrics. Waits are skipped, a wait for an event takes its `no` path, and steps that change contacts, call webhooks or send events are skipped. The run stays out of the statistics of the automation, and its frequency cap and rule for entering again do not apply.',
   ask: 'Test auto_teams with my address.',
   effect: DASHBOARD_EFFECTS.SEND,
   scope: DASHBOARD_SCOPES.AUTOMATIONS_WRITE,

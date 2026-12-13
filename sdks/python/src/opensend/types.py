@@ -8,8 +8,9 @@ from typing import Any, Literal, NotRequired, Required, TypedDict
 
 
 class EmailsSendInputTemplate(TypedDict):
-    """A published template to build the email from, in place of `subject`, `html` and
-    `text`. Its sender and reply address are used when you give none.
+    """A published template to build the email from. Its HTML takes the place of `html`,
+    and its subject, plain text, sender and reply address are used when you give
+    none.
     """
 
     id: str
@@ -60,20 +61,23 @@ EmailsSendInput = TypedDict(
 `from`: The sender, on a verified domain. An address, or a name and an address as
 `Acme <hello@mail.example.com>`. Needed unless a template gives one.
 
-`to`: Who the email is for: one address, or up to 50. A test address, such as
-`delivered@opensend.test` or `bounced@opensend.test`, reaches nobody and ends the way
-its name says.
+`to`: Who the email is for: one address, or a list. `to`, `cc` and `bcc` take 50
+addresses at most together. A test address, such as `delivered@opensend.test` or
+`bounced@opensend.test`, reaches nobody and ends the way its name says.
 
-`cc`: Who gets a copy: one address, or up to 50.
+`cc`: Who gets a copy: one address, or a list, within the 50 addresses of `to`, `cc`
+and `bcc` together.
 
-`bcc`: Who gets a copy without the others seeing: one address, or up to 50.
+`bcc`: Who gets a copy without the others seeing: one address, or a list, within the
+50 addresses of `to`, `cc` and `bcc` together.
 
 `replyTo`: The address replies go to, when it is not the sender. Without it, the one
 of the template when it has one, then the default of the workspace.
 
 `subject`: The subject line. Needed unless a template gives one.
 
-`html`: The message as HTML.
+`html`: The message as HTML. It is ignored with a template, whose HTML is sent in its
+place.
 
 `text`: The message as plain text. Send it with `html`, or alone. With a template it
 replaces the plain text of the template.
@@ -82,10 +86,12 @@ replaces the plain text of the template.
 platform writes itself.
 
 `tags`: Labels of your own for the email, by name, such as `{ "campaign": "welcome"
-}`. Up to 10. They come back on the email and in webhooks.
+}`. Up to 10, and each name and value is 1 to 256 letters, digits, `_` or `-`. They
+come back on the email and in webhooks.
 
-`template`: A published template to build the email from, in place of `subject`,
-`html` and `text`. Its sender and reply address are used when you give none.
+`template`: A published template to build the email from. Its HTML takes the place of
+`html`, and its subject, plain text, sender and reply address are used when you give
+none.
 
 `topicId`: The id of a topic to send the email on. Each address in `to`, `cc` and
 `bcc` is then checked by itself: a contact who is unsubscribed or does not get the
@@ -100,8 +106,10 @@ With `scheduledAt` the check is made again when that time comes.
 `topicId` it goes out up to a minute after that time, to the addresses that still get
 the topic then.
 
-`idempotencyKey`: A key of your own that makes a repeat of this request answer with
-the first result and send nothing. The `Idempotency-Key` header does the same.
+`idempotencyKey`: A key of your own, 1 to 256 letters, digits, `_`, `.`, `:` or `-`.
+A repeat of this request with the same key within a day answers with the first result
+and sends nothing, and the same key with other fields is refused with
+`idempotency_mismatch`. The `Idempotency-Key` header does the same.
 """
 
 
@@ -233,20 +241,23 @@ EmailsBatchInputEmails = TypedDict(
 """`from`: The sender, on a verified domain. An address, or a name and an address as
 `Acme <hello@mail.example.com>`. Needed unless a template gives one.
 
-`to`: Who the email is for: one address, or up to 50. A test address, such as
-`delivered@opensend.test` or `bounced@opensend.test`, reaches nobody and ends the way
-its name says.
+`to`: Who the email is for: one address, or a list. `to`, `cc` and `bcc` take 50
+addresses at most together. A test address, such as `delivered@opensend.test` or
+`bounced@opensend.test`, reaches nobody and ends the way its name says.
 
-`cc`: Who gets a copy: one address, or up to 50.
+`cc`: Who gets a copy: one address, or a list, within the 50 addresses of `to`, `cc`
+and `bcc` together.
 
-`bcc`: Who gets a copy without the others seeing: one address, or up to 50.
+`bcc`: Who gets a copy without the others seeing: one address, or a list, within the
+50 addresses of `to`, `cc` and `bcc` together.
 
 `replyTo`: The address replies go to, when it is not the sender. Without it, the one
 of the template when it has one, then the default of the workspace.
 
 `subject`: The subject line. Needed unless a template gives one.
 
-`html`: The message as HTML.
+`html`: The message as HTML. It is ignored with a template, whose HTML is sent in its
+place.
 
 `text`: The message as plain text. Send it with `html`, or alone. With a template it
 replaces the plain text of the template.
@@ -255,10 +266,12 @@ replaces the plain text of the template.
 platform writes itself.
 
 `tags`: Labels of your own for the email, by name, such as `{ "campaign": "welcome"
-}`. Up to 10. They come back on the email and in webhooks.
+}`. Up to 10, and each name and value is 1 to 256 letters, digits, `_` or `-`. They
+come back on the email and in webhooks.
 
-`template`: A published template to build the email from, in place of `subject`,
-`html` and `text`. Its sender and reply address are used when you give none.
+`template`: A published template to build the email from. Its HTML takes the place of
+`html`, and its subject, plain text, sender and reply address are used when you give
+none.
 
 `topicId`: The id of a topic to send the email on. Each address in `to`, `cc` and
 `bcc` is then checked by itself: a contact who is unsubscribed or does not get the
@@ -276,13 +289,16 @@ class EmailsBatchInput(TypedDict, total=False):
     attachments or a schedule.
     """
     validation: Literal["strict", "permissive"]
-    """What one refused email does to the others: `strict` refuses the whole batch and
-    sends nothing, `permissive` sends the rest and lists the refused one with its
-    reason. Without it you get `strict`.
+    """What an email refused while the batch is checked does to the others: `strict`
+    refuses the whole batch and sends nothing, `permissive` sends the rest and lists
+    the refused one with its reason. Without it you get `strict`. A malformed field
+    in any email refuses the whole batch either way.
     """
     idempotencyKey: str
-    """A key of your own that makes a repeat of this request answer with the first
-    result and send nothing. The `Idempotency-Key` header does the same.
+    """A key of your own, 1 to 256 letters, digits, `_`, `.`, `:` or `-`. A repeat of
+    this request with the same key within a day answers with the first result and
+    sends nothing, and the same key with other fields is refused with
+    `idempotency_mismatch`. The `Idempotency-Key` header does the same.
     """
 
 
@@ -381,8 +397,9 @@ meanwhile.
 `before`: The id of the first item you have. The answer ends with the item just
 before it. Give this or `after`, not both.
 
-`range`: The period to look at: `today`, `week`, `month`, `year`, `all` or `custom`.
-Without it there is no limit in time.
+`range`: The period to look at, up to now: `today` is this hour and the 23 before it,
+and `week`, `month` and `year` are the last 7, 30 and 365 days in UTC, counting
+today. `custom` runs from `from` to `to`, and `all` or no value has no limit in time.
 
 `from`: The first day of a `custom` period, as a date such as `2026-11-01`.
 
@@ -574,7 +591,8 @@ whole value.
 does not know is shown as plain text.
 
 `theme`: The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`,
-`vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`.
+`vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it
+does not know, `oneDark`.
 
 `lineNumbers`: Whether a `CodeBlock` numbers its lines.
 
@@ -610,7 +628,9 @@ class BroadcastsCreateInputDesign(TypedDict, total=False):
     `@import`, `expression(`, `javascript:`, `behavior:`, `-moz-binding` are refused.
     """
     body: Required[list[BroadcastsCreateInputDesignBody]]
-    """The blocks of the message, from top to bottom."""
+    """The blocks of the message, from top to bottom. A design holds 500 blocks at most,
+    counting the ones inside others, and they sit 8 deep at most.
+    """
 
 
 BroadcastsCreateInput = TypedDict(
@@ -640,8 +660,8 @@ BroadcastsCreateInput = TypedDict(
 that topic, and its unsubscribe link takes a reader out of the topic and not out of
 everything.
 
-`subject`: The subject line. `{{first_name}}`, `{{last_name}}` and `{{email}}` are
-filled in for each contact.
+`subject`: The subject line. `{{first_name}}`, `{{last_name}}`, `{{email}}` and the
+keys of your contact properties are filled in for each contact.
 
 `from`: The sender, on a verified domain, such as `Acme <news@mail.example.com>`.
 
@@ -649,10 +669,11 @@ filled in for each contact.
 the default of the workspace.
 
 `html`: The HTML of the message. The same variables as the subject, and
-`{{unsubscribe_url}}` for the unsubscribe link. Leave it out with `design`.
+`{{unsubscribe_url}}` for the unsubscribe link, which is added at the end when the
+HTML has none. Leave it out with `design`.
 
-`text`: The plain text of the message, with the same variables. Leave it out with
-`design`.
+`text`: The plain text of the message, with the same variables. An unsubscribe link
+is added at its end when it has no `{{unsubscribe_url}}`. Leave it out with `design`.
 
 `design`: The message as blocks, in place of `html` and `text`, which are then made
 from it. The same variables stand in the text of a block, and `{{unsubscribe_url}}`
@@ -762,7 +783,8 @@ whole value.
 does not know is shown as plain text.
 
 `theme`: The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`,
-`vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`.
+`vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it
+does not know, `oneDark`.
 
 `lineNumbers`: Whether a `CodeBlock` numbers its lines.
 
@@ -798,7 +820,9 @@ class BroadcastsCreateOutputDesign(TypedDict, total=False):
     `@import`, `expression(`, `javascript:`, `behavior:`, `-moz-binding` are refused.
     """
     body: Required[list[BroadcastsCreateOutputDesignBody]]
-    """The blocks of the message, from top to bottom."""
+    """The blocks of the message, from top to bottom. A design holds 500 blocks at most,
+    counting the ones inside others, and they sit 8 deep at most.
+    """
 
 
 BroadcastsCreateOutput = TypedDict(
@@ -847,7 +871,8 @@ the contacts who get that topic.
 
 `sentAt`: When the last message was handed over, or `null`.
 
-`recipients`: How many people are subscribed to its audience.
+`recipients`: Before it sends, how many people are subscribed to its audience. Once
+it starts sending, how many messages it has handed over.
 
 `delivered`: How many messages were delivered.
 
@@ -1008,7 +1033,8 @@ whole value.
 does not know is shown as plain text.
 
 `theme`: The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`,
-`vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`.
+`vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it
+does not know, `oneDark`.
 
 `lineNumbers`: Whether a `CodeBlock` numbers its lines.
 
@@ -1040,7 +1066,8 @@ BroadcastsEditInputOperationsSet = TypedDict(
     total=False,
 )
 """For `update`: the fields of the block to change, by name. A field set to `null` is
-taken off the block.
+taken off the block. `kind`, `id` and `children` cannot be changed, and `style`,
+`phone` and `dark` have fields of their own in the operation.
 
 `align`: Where the block sits across its line: `left`, `center` or `right`.
 
@@ -1079,7 +1106,8 @@ whole value.
 does not know is shown as plain text.
 
 `theme`: The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`,
-`vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`.
+`vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it
+does not know, `oneDark`.
 
 `lineNumbers`: Whether a `CodeBlock` numbers its lines.
 
@@ -1112,7 +1140,8 @@ class BroadcastsEditInputOperations(TypedDict, total=False):
     """
     set: BroadcastsEditInputOperationsSet
     """For `update`: the fields of the block to change, by name. A field set to `null`
-    is taken off the block.
+    is taken off the block. `kind`, `id` and `children` cannot be changed, and
+    `style`, `phone` and `dark` have fields of their own in the operation.
     """
     style: dict[str, str | float | None]
     """For `update` and `page`: CSS to merge into the style of the block or of the whole
@@ -1157,8 +1186,8 @@ class BroadcastsSendInput(TypedDict, total=False):
     """What broadcasts.send takes after the id."""
 
     scheduledAt: str
-    """When to start sending, as an ISO 8601 time such as `2026-12-01T09:00:00Z`.
-    Without it the broadcast starts now.
+    """When to start sending, as an ISO 8601 time in UTC that ends in `Z`, such as
+    `2026-12-01T09:00:00Z`. Without it the broadcast starts now.
     """
 
 
@@ -1294,15 +1323,16 @@ meanwhile.
 `before`: The id of the first item you have. The answer ends with the item just
 before it. Give this or `after`, not both.
 
-`range`: The period to look at: `today`, `week`, `month`, `year`, `all` or `custom`.
-Without it there is no limit in time.
+`range`: The period to look at, up to now: `today` is this hour and the 23 before it,
+and `week`, `month` and `year` are the last 7, 30 and 365 days in UTC, counting
+today. `custom` runs from `from` to `to`, and `all` or no value has no limit in time.
 
 `from`: The first day of a `custom` period, as a date such as `2026-11-01`.
 
 `to`: The last day of a `custom` period, as a date such as `2026-11-30`.
 
 `contact`: Only the audiences this contact is in, by the id of the contact or their
-address.
+address. They come in the order the contact joined them.
 """
 
 
@@ -1412,7 +1442,9 @@ TemplatesCreateInput = TypedDict(
 
 `name`: A name for the template.
 
-`alias`: A short name of your own to send with. Without it one is made from the name.
+`alias`: A short name of your own to send with. It is kept in lowercase letters,
+digits and hyphens, so `Order Confirmation` becomes `order-confirmation`. Without it
+one is made from the name.
 
 `subject`: The subject line. `{{NAME}}` marks a variable.
 
@@ -1423,14 +1455,16 @@ TemplatesCreateInput = TypedDict(
 from it. `null` or nothing for a template written as HTML.
 
 `starter`: The id of a ready-made template to start from, such as `welcome`, in place
-of `design` and `html`. `templates.starters` lists them.
+of `design`, `html` and `text`. `templates.starters` lists them. The template gets
+its blocks, and its subject and defaults when you give none.
 
 `style`: The look the starter is drawn in: `minimal`, `modern`, `bold`, `classic`,
 `dark` or `soft`. Without it, the default style of the starter. It goes with
 `starter` only.
 
 `text`: The message as plain text, for mail apps that show no HTML. `{{NAME}}` marks
-a variable. `null` for none.
+a variable. `null` for none. Leave it out with `design`, and for a template built
+from blocks.
 
 `from`: The sender an email built from it gets when the send names none, such as
 `Acme <hello@mail.example.com>`. Empty for none.
@@ -1503,8 +1537,8 @@ plain text.
 
 `publishedAt`: When it was last published, or `null`.
 
-`changed`: Whether it was saved after it was last published. Emails use the published
-version until you publish again.
+`changed`: Whether what is saved differs from what was last published. Emails use the
+published version until you publish again.
 
 `updatedAt`: When it was last saved.
 
@@ -1569,7 +1603,8 @@ TemplatesUpdateInput = TypedDict(
 
 `name`: A new name.
 
-`alias`: A new alias. It has to be free.
+`alias`: A new alias, kept in lowercase letters, digits and hyphens. It has to be
+free.
 
 `subject`: A new subject line.
 
@@ -1581,7 +1616,8 @@ place. `null` turns the template into one written as HTML, which keeps the HTML 
 has unless `html` comes with it.
 
 `text`: The message as plain text, for mail apps that show no HTML. `{{NAME}}` marks
-a variable. `null` for none.
+a variable. `null` for none. Leave it out with `design`, and for a template built
+from blocks.
 
 `from`: The sender an email built from it gets when the send names none, such as
 `Acme <hello@mail.example.com>`. Empty for none.
@@ -1664,7 +1700,9 @@ class TemplatesRenderInputDesign(TypedDict, total=False):
     `@import`, `expression(`, `javascript:`, `behavior:`, `-moz-binding` are refused.
     """
     body: Required[list[BroadcastsCreateInputDesignBody]]
-    """The blocks of the message, from top to bottom."""
+    """The blocks of the message, from top to bottom. A design holds 500 blocks at most,
+    counting the ones inside others, and they sit 8 deep at most.
+    """
 
 
 class TemplatesRenderInput(TypedDict, total=False):
@@ -1905,7 +1943,9 @@ class TemplatesStarterOutputDesign(TypedDict, total=False):
     `@import`, `expression(`, `javascript:`, `behavior:`, `-moz-binding` are refused.
     """
     body: Required[list[BroadcastsCreateOutputDesignBody]]
-    """The blocks of the message, from top to bottom."""
+    """The blocks of the message, from top to bottom. A design holds 500 blocks at most,
+    counting the ones inside others, and they sit 8 deep at most.
+    """
 
 
 class TemplatesStarterOutput(TypedDict):
@@ -1980,14 +2020,15 @@ properties.
 and `is_empty` take no `value`.
 
 `value`: What the value is compared with. Text can hold `{{name}}` slots, filled from
-what started the run.
+the data of the run, what its waits received and the contact.
 
 `step`: For `email`: the id of the step that sent it.
 
 `status`: For `email`: what has to have happened to it: `delivered`, `opened`,
 `clicked`, `bounced` or `complained`.
 
-`event`: For `event` and `waited`: the name of the event.
+`event`: For `event` and `waited`: the name of the event. `event` sees only events
+sent with `events.send` or a `send_event` step, not the built-in ones.
 
 `withinDays`: For `event`: how many days back to look. Without it, since the run
 started.
@@ -2030,14 +2071,15 @@ properties.
 and `is_empty` take no `value`.
 
 `value`: What the value is compared with. Text can hold `{{name}}` slots, filled from
-what started the run.
+the data of the run, what its waits received and the contact.
 
 `step`: For `email`: the id of the step that sent it.
 
 `status`: For `email`: what has to have happened to it: `delivered`, `opened`,
 `clicked`, `bounced` or `complained`.
 
-`event`: For `event` and `waited`: the name of the event.
+`event`: For `event` and `waited`: the name of the event. `event` sees only events
+sent with `events.send` or a `send_event` step, not the built-in ones.
 
 `withinDays`: For `event`: how many days back to look. Without it, since the run
 started.
@@ -2078,7 +2120,9 @@ class AutomationsCreateInputTrigger(TypedDict, total=False):
     all.
     """
     conditions: list[AutomationsCreateInputTriggerConditions]
-    """For `event`: tests the event and the person have to pass to start a run."""
+    """For `event`: tests the event and the person have to pass to start a run. Only
+    `data`, `contact`, `audience`, `subscribed` and `group` tests can be used here.
+    """
     every: Literal["day", "week", "month"]
     """For `schedule`: how often it repeats: `day`, `week` or `month`."""
     time: str
@@ -2131,7 +2175,9 @@ class AutomationsCreateInputStepsDesign(TypedDict, total=False):
     `@import`, `expression(`, `javascript:`, `behavior:`, `-moz-binding` are refused.
     """
     body: Required[list[BroadcastsCreateInputDesignBody]]
-    """The blocks of the message, from top to bottom."""
+    """The blocks of the message, from top to bottom. A design holds 500 blocks at most,
+    counting the ones inside others, and they sit 8 deep at most.
+    """
 
 
 class AutomationsCreateInputStepsBranches(TypedDict, total=False):
@@ -2216,7 +2262,7 @@ or `exit`.
 
 `next`: The id of the step that follows, or `null` to end the run here. Without it
 the step after this one in the list follows. For `loop`: the step that follows once
-the run has gone back `times` times.
+the run has gone back `times` times. `exit` and `delete_contact` always end the run.
 
 `yes`: For `condition`, `split` with `percent` and `wait_for_event`: the step that
 follows when the condition holds, the person lands in the first share, or the event
@@ -2243,7 +2289,8 @@ template when it has one, then the default of the workspace.
 plain text of the template.
 
 `template`: For `send_email`: the id or the alias of a published template, in place
-of `subject`, `html` and `text`. Not with `design`.
+of `html`. A `subject` or `text` on the step replaces the one of the template. Not
+with `design`.
 
 `design`: For `send_email`: the message built from blocks, as a template takes it.
 The `html` and `text` of the step are made from it each time the flow is saved, so
@@ -2251,7 +2298,8 @@ what you send in them is replaced. Not with `template`.
 
 `variables`: For `send_email`: values for `{{name}}` slots, by name. A value can hold
 slots of its own. A slot that nothing fills takes the default of the template, then
-the fallback of the contact property of that name.
+the fallback of the contact property of that name. A slot still empty after that
+fails the run with `missing_variable`.
 
 `topicId`: For `send_email`: the id of a topic to send the email on. A person who
 does not get the topic is skipped at this step and the run goes on, an address that
@@ -2260,8 +2308,8 @@ reader out of that topic only. It is not applied when the step has `to`, or in a
 run.
 
 `amount`: For `delay`: how long to wait. For `wait_for_event`: how long to wait for
-the event before the `no` path is taken. For `wait_until` with a `date`: how long
-before or after the date to go on.
+the event before the `no` path is taken, 365 days without it. For `wait_until` with a
+`date`: how long before or after the date to go on. It can be at most 365 days.
 
 `unit`: The unit of `amount`: `minutes`, `hours`, `days` or `weeks`.
 
@@ -2271,7 +2319,7 @@ the automation. With a `date` that has no time, the time on that day.
 `date`: For `wait_until`: a date to wait for, in place of a time of day. An ISO 8601
 date or time such as `2026-12-24` or `2026-12-24T18:00:00Z`, a Unix time, or a slot
 that holds one, such as `{{starts_at}}`. A date that has passed lets the run go on at
-once.
+once. A date more than 365 days away, or one that cannot be read, fails the run.
 
 `before`: For `wait_until` with a `date` and an `amount`: `true` to go on that long
 before the date, such as a day before. Without it, that long after.
@@ -2307,7 +2355,9 @@ time of day).
 goes on to `next`, and the count starts again the next time the run reaches the loop.
 
 `prompt`: For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the
-run, as in an email. The model sees this text and nothing else.
+run, as in an email. The model sees this text and nothing else. A workspace asks the
+model at most 500 times a day, tests included, and after that the step waits until
+midnight UTC, or fails in a test.
 
 `save`: For `ask_ai`: the name the answer is saved under in the data of the run, such
 as `opening_line`. Later steps use it as `{{opening_line}}`, and a condition reads it
@@ -2376,7 +2426,11 @@ class AutomationsCreateInputSettingsFrequencyCap(TypedDict):
 
 
 class AutomationsCreateInputSettings(TypedDict, total=False):
-    """The rules of the automation. What you leave out keeps its default."""
+    """The rules of the automation. What you leave out keeps its default: `timezone`
+    `UTC`, `reentry` `after_exit` with `reentryAfterDays` 0, `respectUnsubscribes`
+    `true`, no `exitOn` events, and `null` for `window`, `frequencyCap` and
+    `timezoneProperty`.
+    """
 
     timezone: str
     """The time zone its times are read in, such as `Europe/London`."""
@@ -2393,9 +2447,10 @@ class AutomationsCreateInputSettings(TypedDict, total=False):
     exitOn: list[str]
     """Events that take a person out of the automation when they arrive."""
     respectUnsubscribes: bool
-    """`true` for marketing: an unsubscribed contact does not enter, a run ends when its
-    contact unsubscribes, and emails to contacts carry the unsubscribe link. `false`
-    for mail that always has to arrive, such as receipts.
+    """`true` for marketing: triggers do not enter an unsubscribed contact
+    (`automations.enroll` does), a run ends at its next email to the contact once the
+    contact has unsubscribed, and emails to contacts carry the unsubscribe link.
+    `false` for mail that always has to arrive, such as receipts.
     """
     frequencyCap: AutomationsCreateInputSettingsFrequencyCap | None
     """How many emails one person may get in a stretch of time before an email step of
@@ -2423,7 +2478,11 @@ class AutomationsCreateInput(TypedDict, total=False):
     steps: list[AutomationsCreateInputSteps]
     """The steps of the flow. The first one is where a run starts."""
     settings: AutomationsCreateInputSettings
-    """The rules of the automation. What you leave out keeps its default."""
+    """The rules of the automation. What you leave out keeps its default: `timezone`
+    `UTC`, `reentry` `after_exit` with `reentryAfterDays` 0, `respectUnsubscribes`
+    `true`, no `exitOn` events, and `null` for `window`, `frequencyCap` and
+    `timezoneProperty`.
+    """
 
 
 class AutomationsCreateOutputTrigger(TypedDict, total=False):
@@ -2450,7 +2509,9 @@ class AutomationsCreateOutputTrigger(TypedDict, total=False):
     all.
     """
     conditions: list[AutomationsCreateInputTriggerConditions]
-    """For `event`: tests the event and the person have to pass to start a run."""
+    """For `event`: tests the event and the person have to pass to start a run. Only
+    `data`, `contact`, `audience`, `subscribed` and `group` tests can be used here.
+    """
     every: Literal["day", "week", "month"]
     """For `schedule`: how often it repeats: `day`, `week` or `month`."""
     time: str
@@ -2489,9 +2550,10 @@ class AutomationsCreateOutputSettings(TypedDict):
     exitOn: list[str]
     """Events that take a person out of the automation when they arrive."""
     respectUnsubscribes: bool
-    """`true` for marketing: an unsubscribed contact does not enter, a run ends when its
-    contact unsubscribes, and emails to contacts carry the unsubscribe link. `false`
-    for mail that always has to arrive, such as receipts.
+    """`true` for marketing: triggers do not enter an unsubscribed contact
+    (`automations.enroll` does), a run ends at its next email to the contact once the
+    contact has unsubscribed, and emails to contacts carry the unsubscribe link.
+    `false` for mail that always has to arrive, such as receipts.
     """
     frequencyCap: AutomationsCreateInputSettingsFrequencyCap | None
     """How many emails one person may get in a stretch of time before an email step of
@@ -2556,7 +2618,9 @@ class AutomationsCreateOutputStepsDesign(TypedDict, total=False):
     `@import`, `expression(`, `javascript:`, `behavior:`, `-moz-binding` are refused.
     """
     body: Required[list[BroadcastsCreateOutputDesignBody]]
-    """The blocks of the message, from top to bottom."""
+    """The blocks of the message, from top to bottom. A design holds 500 blocks at most,
+    counting the ones inside others, and they sit 8 deep at most.
+    """
 
 
 AutomationsCreateOutputSteps = TypedDict(
@@ -2618,7 +2682,7 @@ or `exit`.
 
 `next`: The id of the step that follows, or `null` to end the run here. Without it
 the step after this one in the list follows. For `loop`: the step that follows once
-the run has gone back `times` times.
+the run has gone back `times` times. `exit` and `delete_contact` always end the run.
 
 `yes`: For `condition`, `split` with `percent` and `wait_for_event`: the step that
 follows when the condition holds, the person lands in the first share, or the event
@@ -2645,13 +2709,15 @@ template when it has one, then the default of the workspace.
 plain text of the template.
 
 `template`: For `send_email`: the id or the alias of a published template, in place
-of `subject`, `html` and `text`. Not with `design`.
+of `html`. A `subject` or `text` on the step replaces the one of the template. Not
+with `design`.
 
 `design`: For `send_email`: the message built from blocks, when the step has one.
 
 `variables`: For `send_email`: values for `{{name}}` slots, by name. A value can hold
 slots of its own. A slot that nothing fills takes the default of the template, then
-the fallback of the contact property of that name.
+the fallback of the contact property of that name. A slot still empty after that
+fails the run with `missing_variable`.
 
 `topicId`: For `send_email`: the id of a topic to send the email on. A person who
 does not get the topic is skipped at this step and the run goes on, an address that
@@ -2660,8 +2726,8 @@ reader out of that topic only. It is not applied when the step has `to`, or in a
 run.
 
 `amount`: For `delay`: how long to wait. For `wait_for_event`: how long to wait for
-the event before the `no` path is taken. For `wait_until` with a `date`: how long
-before or after the date to go on.
+the event before the `no` path is taken, 365 days without it. For `wait_until` with a
+`date`: how long before or after the date to go on. It can be at most 365 days.
 
 `unit`: The unit of `amount`: `minutes`, `hours`, `days` or `weeks`.
 
@@ -2671,7 +2737,7 @@ the automation. With a `date` that has no time, the time on that day.
 `date`: For `wait_until`: a date to wait for, in place of a time of day. An ISO 8601
 date or time such as `2026-12-24` or `2026-12-24T18:00:00Z`, a Unix time, or a slot
 that holds one, such as `{{starts_at}}`. A date that has passed lets the run go on at
-once.
+once. A date more than 365 days away, or one that cannot be read, fails the run.
 
 `before`: For `wait_until` with a `date` and an `amount`: `true` to go on that long
 before the date, such as a day before. Without it, that long after.
@@ -2707,7 +2773,9 @@ time of day).
 goes on to `next`, and the count starts again the next time the run reaches the loop.
 
 `prompt`: For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the
-run, as in an email. The model sees this text and nothing else.
+run, as in an email. The model sees this text and nothing else. A workspace asks the
+model at most 500 times a day, tests included, and after that the step waits until
+midnight UTC, or fails in a test.
 
 `save`: For `ask_ai`: the name the answer is saved under in the data of the run, such
 as `opening_line`. Later steps use it as `{{opening_line}}`, and a condition reads it
@@ -2846,7 +2914,10 @@ class AutomationsCreateOutput(TypedDict):
     steps: list[AutomationsCreateOutputSteps]
     """The steps of the copy you edit. The first one is where a run starts."""
     problems: list[AutomationsCreateOutputProblems]
-    """What is missing or wrong in the copy you edit."""
+    """What is missing or wrong in the copy you edit. Senders, templates, webhooks,
+    audiences and the model of `ask_ai` steps are checked only when you publish or
+    test, so a copy with no problems listed can still be refused.
+    """
     stepStats: list[AutomationsCreateOutputStepStats]
     """What happened at each step, by step id."""
     backfill: AutomationsCreateOutputBackfill | None
@@ -2879,7 +2950,9 @@ class AutomationsUpdateInputTrigger(TypedDict, total=False):
     all.
     """
     conditions: list[AutomationsCreateInputTriggerConditions]
-    """For `event`: tests the event and the person have to pass to start a run."""
+    """For `event`: tests the event and the person have to pass to start a run. Only
+    `data`, `contact`, `audience`, `subscribed` and `group` tests can be used here.
+    """
     every: Literal["day", "week", "month"]
     """For `schedule`: how often it repeats: `day`, `week` or `month`."""
     time: str
@@ -2918,9 +2991,10 @@ class AutomationsUpdateInputSettings(TypedDict, total=False):
     exitOn: list[str]
     """Events that take a person out of the automation when they arrive."""
     respectUnsubscribes: bool
-    """`true` for marketing: an unsubscribed contact does not enter, a run ends when its
-    contact unsubscribes, and emails to contacts carry the unsubscribe link. `false`
-    for mail that always has to arrive, such as receipts.
+    """`true` for marketing: triggers do not enter an unsubscribed contact
+    (`automations.enroll` does), a run ends at its next email to the contact once the
+    contact has unsubscribed, and emails to contacts carry the unsubscribe link.
+    `false` for mail that always has to arrive, such as receipts.
     """
     frequencyCap: AutomationsCreateInputSettingsFrequencyCap | None
     """How many emails one person may get in a stretch of time before an email step of
@@ -2965,8 +3039,8 @@ class AutomationsPauseInput(TypedDict, total=False):
 
     runs: Literal["hold", "finish", "cancel"]
     """What happens to the people already in it: `hold` keeps them where they are until
-    you resume, `finish` lets them go on to the end, `cancel` ends their runs.
-    Without it they are held.
+    you resume, `finish` lets them go on to the end, `cancel` ends each run at its
+    next step, so a waiting run ends when its wait is over. Without it they are held.
     """
 
 
@@ -2982,7 +3056,9 @@ class AutomationsTestInput(TypedDict):
     """What automations.test takes after the id."""
 
     email: str
-    """Where the emails of the test go."""
+    """The address the test runs for, as the person of the run. Its emails go there,
+    except those of a step with `to`.
+    """
     data: NotRequired[dict[str, Any]]
     """Data to run it with, as an event would carry."""
 
@@ -3015,7 +3091,9 @@ class AutomationsTestOutput(TypedDict):
     automationId: str
     """The id of the automation."""
     version: int
-    """The version of the automation the run follows."""
+    """The version of the automation the run follows. A test run follows the copy you
+    edit, and this is the version published when it ran, 0 when there was none.
+    """
     email: str
     """The address of the person."""
     contactId: str | None
@@ -3044,7 +3122,7 @@ class AutomationsTestOutput(TypedDict):
     finishedAt: str | None
     """When it ended, or `null`."""
     data: dict[str, Any]
-    """The data of what started it."""
+    """The data of what started it, with the answers its `ask_ai` steps saved."""
     steps: list[AutomationsTestOutputSteps]
     """What each step did, oldest first."""
 
@@ -3185,7 +3263,9 @@ class AutomationsVersionsOutputDataTrigger(TypedDict, total=False):
     all.
     """
     conditions: list[AutomationsCreateInputTriggerConditions]
-    """For `event`: tests the event and the person have to pass to start a run."""
+    """For `event`: tests the event and the person have to pass to start a run. Only
+    `data`, `contact`, `audience`, `subscribed` and `group` tests can be used here.
+    """
     every: Literal["day", "week", "month"]
     """For `schedule`: how often it repeats: `day`, `week` or `month`."""
     time: str
@@ -3222,9 +3302,10 @@ class AutomationsVersionsOutputDataSettings(TypedDict):
     exitOn: list[str]
     """Events that take a person out of the automation when they arrive."""
     respectUnsubscribes: bool
-    """`true` for marketing: an unsubscribed contact does not enter, a run ends when its
-    contact unsubscribes, and emails to contacts carry the unsubscribe link. `false`
-    for mail that always has to arrive, such as receipts.
+    """`true` for marketing: triggers do not enter an unsubscribed contact
+    (`automations.enroll` does), a run ends at its next email to the contact once the
+    contact has unsubscribed, and emails to contacts carry the unsubscribe link.
+    `false` for mail that always has to arrive, such as receipts.
     """
     frequencyCap: AutomationsCreateInputSettingsFrequencyCap | None
     """How many emails one person may get in a stretch of time before an email step of
@@ -3348,7 +3429,9 @@ class RunsListOutputData(TypedDict):
     automationId: str
     """The id of the automation."""
     version: int
-    """The version of the automation the run follows."""
+    """The version of the automation the run follows. A test run follows the copy you
+    edit, and this is the version published when it ran, 0 when there was none.
+    """
     email: str
     """The address of the person."""
     contactId: str | None
@@ -3422,6 +3505,8 @@ class EventsSendInput(TypedDict, total=False):
 
     name: Required[str]
     """The name of the event, such as `order.paid`. A new name is defined as it is sent.
+    Names that start with `contact.`, `email.` or `automation.` belong to the
+    built-in events and are refused.
     """
     email: str
     """The address of the person it is about. Give this or `contactId`."""
@@ -3465,12 +3550,15 @@ class EventsCreateInput(TypedDict):
     """What events.create takes."""
 
     name: str
-    """A name for the event, such as `order.paid`: letters, digits, dots, dashes, colons
-    and underscores.
+    """A name for the event, such as `order.paid`: up to 64 letters, digits, dots,
+    dashes, colons and underscores, starting with a letter or a digit. Names that
+    start with `contact.`, `email.` or `automation.` belong to the built-in events
+    and are refused.
     """
     schema: NotRequired[dict[str, Literal["string", "number", "boolean", "date"]]]
-    """The type of each value its data has to carry, by name: `string`, `number`,
-    `boolean` or `date`. Without it the event takes any data.
+    """The type each value of its data has to have when it is given, by name: `string`,
+    `number`, `boolean` or `date`. A value that reads as its type, such as `"49"` for
+    a number, is turned into it. Without it the event takes any data.
     """
 
 
@@ -3483,8 +3571,8 @@ class EventsCreateOutput(TypedDict):
     name: str
     """The name of the event, such as `order.paid`."""
     schema: dict[str, Literal["string", "number", "boolean", "date"]] | None
-    """The type of each value its data has to carry: `string`, `number`, `boolean` or
-    `date`. `null` takes any data.
+    """The type each value of its data has to have when it is given: `string`, `number`,
+    `boolean` or `date`. `null` takes any data.
     """
     received: int
     """How many times it has been sent."""
@@ -3535,8 +3623,8 @@ class EventsGetOutput(TypedDict):
     name: str
     """The name of the event, such as `order.paid`."""
     schema: dict[str, Literal["string", "number", "boolean", "date"]] | None
-    """The type of each value its data has to carry: `string`, `number`, `boolean` or
-    `date`. `null` takes any data.
+    """The type each value of its data has to have when it is given: `string`, `number`,
+    `boolean` or `date`. `null` takes any data.
     """
     received: int
     """How many times it has been sent."""
@@ -3552,8 +3640,8 @@ class EventsUpdateInput(TypedDict):
     """What events.update takes after the id."""
 
     schema: dict[str, Literal["string", "number", "boolean", "date"]] | None
-    """The type of each value its data has to carry, by name, or `null` to take any
-    data.
+    """The type each value of its data has to have when it is given, by name, or `null`
+    to take any data.
     """
 
 
@@ -3592,7 +3680,8 @@ class MetricsGetOutputTotals(TypedDict):
     """The counts for the whole period."""
 
     sent: int
-    """How many emails were sent."""
+    """How many recipients were sent to, counting every address in `to`, `cc` and `bcc`.
+    """
     delivered: int
     """How many were delivered."""
     opened: int
@@ -3622,7 +3711,8 @@ class MetricsGetOutputRates(TypedDict):
 
 class MetricsGetOutputDays(TypedDict):
     sent: int
-    """How many emails were sent."""
+    """How many recipients were sent to, counting every address in `to`, `cc` and `bcc`.
+    """
     delivered: int
     """How many were delivered."""
     opened: int
@@ -3639,7 +3729,8 @@ class MetricsGetOutputDays(TypedDict):
 
 class MetricsGetOutputDomains(TypedDict):
     sent: int
-    """How many emails were sent."""
+    """How many recipients were sent to, counting every address in `to`, `cc` and `bcc`.
+    """
     delivered: int
     """How many were delivered."""
     opened: int
@@ -3676,9 +3767,12 @@ MetricsGetOutput = TypedDict(
 
 `rates`: The same counts as fractions, from 0 to 1.
 
-`days`: One entry for each day of the period, oldest first.
+`days`: One entry for each day of the period, oldest first, with zeros for a day on
+which nothing was counted. A period longer than 366 days, `all` included, starts at
+the first day something was counted.
 
-`domains`: One entry for each sending domain.
+`domains`: One entry for each sending domain, every one of them even when `domain` is
+given.
 """
 
 
@@ -3838,8 +3932,8 @@ class DomainsCreateInput(TypedDict, total=False):
     domain apart from your sending.
     """
     region: Literal["us-east-1", "eu-west-1", "ap-northeast-1"]
-    """The region to send from: `us-east-1`, `eu-west-1` or `ap-northeast-1`. Without it
-    the domain is in `us-east-1`.
+    """The region kept on the domain: `us-east-1`, `eu-west-1` or `ap-northeast-1`. It
+    does not change how mail is sent. Without it, `us-east-1`.
     """
     openTracking: bool
     """Whether to count opens for mail from this domain. Without it, yes."""
@@ -3890,7 +3984,7 @@ class DomainsCreateOutput(TypedDict):
     after that, `failed` when a record is wrong.
     """
     region: Literal["us-east-1", "eu-west-1", "ap-northeast-1"]
-    """The region mail from this domain is sent from."""
+    """The region kept on the domain. It does not change how mail is sent."""
     openTracking: bool
     """Whether opens are counted for mail from this domain."""
     clickTracking: bool
@@ -4152,7 +4246,7 @@ class DomainsPublishOutputFailures(TypedDict):
 
 
 class DomainsPublishOutputDomain(TypedDict):
-    """The domain after it was checked again."""
+    """The domain, checked again only when the records were written."""
 
     object: Literal["domain"]
     id: str
@@ -4164,7 +4258,7 @@ class DomainsPublishOutputDomain(TypedDict):
     after that, `failed` when a record is wrong.
     """
     region: Literal["us-east-1", "eu-west-1", "ap-northeast-1"]
-    """The region mail from this domain is sent from."""
+    """The region kept on the domain. It does not change how mail is sent."""
     openTracking: bool
     """Whether opens are counted for mail from this domain."""
     clickTracking: bool
@@ -4204,7 +4298,7 @@ class DomainsPublishOutput(TypedDict):
     left: list[DomainsDisconnectOutputLeft]
     """Records from an earlier publish that were left in the zone, each with why."""
     domain: DomainsPublishOutputDomain
-    """The domain after it was checked again."""
+    """The domain, checked again only when the records were written."""
 
 
 class ApiKeysCreateInput(TypedDict, total=False):
@@ -4223,7 +4317,8 @@ class ApiKeysCreateInput(TypedDict, total=False):
     mode: Literal["live", "test"]
     """`live` for a key that sends real email. `test` for a key of the sandbox: every
     email it sends is simulated, reaches nobody and needs no verified domain. A test
-    key always has `sending` access. Without it the key is `live`.
+    key always has `sending` access, and it may also read test emails with
+    `emails.get` and `emails.list`. Without it the key is `live`.
     """
 
 
@@ -4244,7 +4339,7 @@ class ApiKeysCreateOutput(TypedDict):
     simulated and reach nobody.
     """
     preview: str
-    """The start of the key, enough to recognise it."""
+    """The prefix and the last four characters of the key."""
     domainId: str | None
     """The id of the one domain a sending key may send from, or `null` when it may send
     from any.
@@ -4295,7 +4390,7 @@ class ApiKeysEnrollOutput(TypedDict):
     simulated and reach nobody.
     """
     preview: str
-    """The start of the key, enough to recognise it."""
+    """The prefix and the last four characters of the key."""
     domainId: str | None
     """The id of the one domain a sending key may send from, or `null` when it may send
     from any.
@@ -4385,7 +4480,9 @@ class WebhooksCreateOutput(TypedDict):
     lastDeliveryAt: str | None
     """When an event was last posted to it, or `null`."""
     lastStatus: int | None
-    """The HTTP status your address answered with last time, or `null`."""
+    """The HTTP status your address answered with last time, 0 when it did not answer,
+    or `null` before the first post.
+    """
     createdAt: str
     """When the webhook was added."""
     secret: str
@@ -4433,7 +4530,9 @@ class WebhooksListOutputData(TypedDict):
     lastDeliveryAt: str | None
     """When an event was last posted to it, or `null`."""
     lastStatus: int | None
-    """The HTTP status your address answered with last time, or `null`."""
+    """The HTTP status your address answered with last time, 0 when it did not answer,
+    or `null` before the first post.
+    """
     createdAt: str
     """When the webhook was added."""
 
@@ -4796,7 +4895,9 @@ class BillingPlansOutputData(TypedDict):
     sending stops at the limit instead.
     """
     limits: dict[str, float]
-    """What the plan allows in a month, by limit id."""
+    """What the plan allows, by limit id: emails and requests in a month, the rest at
+    any one time, with `storage` in bytes. An id the plan leaves out has no limit.
+    """
     current: bool
     """Whether the workspace is on this plan now."""
     sold: bool
@@ -4946,7 +5047,9 @@ class ContactsUpdateInput(TypedDict, total=False):
     status: Literal["subscribed", "unsubscribed"]
     """`subscribed` or `unsubscribed`."""
     properties: dict[str, str | float | bool | None]
-    """Properties to set, by name. `null` removes one. The others stay as they are."""
+    """Properties to set, by name. `null` removes one. The others stay as they are. A
+    contact holds up to 50, and a change that would leave it with more is refused.
+    """
     topics: dict[str, Literal["opt_in", "opt_out"] | None]
     """Choices to set, by the id of the topic: `opt_in` or `opt_out`. `null` goes back
     to the default of the topic. The others stay as they are.
@@ -4965,11 +5068,15 @@ class ContactPropertiesCreateInput(TypedDict, total=False):
     """What contact_properties.create takes."""
 
     key: Required[str]
-    """The name of the property, such as `plan`: letters, digits and underscores."""
+    """The name of the property, such as `plan`: letters, digits and underscores, not
+    starting with a digit.
+    """
     type: Literal["string", "number", "boolean"]
     """What its values are: `string`, `number` or `boolean`. Without it, `string`."""
     fallback: str | float | bool | None
-    """What fills `{{key}}` for a contact with no value. Without it, nothing."""
+    """What fills `{{key}}` for a contact with no value, of the same type as the
+    property. Without it, nothing.
+    """
 
 
 class ContactPropertiesCreateOutput(TypedDict):
@@ -5012,7 +5119,7 @@ class ContactPropertiesUpdateInput(TypedDict):
     """What contact_properties.update takes after the id."""
 
     fallback: str | float | bool | None
-    """The new fallback, or `null` for none."""
+    """The new fallback, of the same type as the property, or `null` for none."""
 
 
 ContactPropertiesUpdateOutput = ContactPropertiesCreateOutput
@@ -5054,11 +5161,13 @@ class TopicsCreateOutput(TypedDict):
     """
     visibility: Literal["public", "private"]
     """`public` when every reader sees the topic on the page where they manage their
-    mail, `private` when only those who chose it do.
+    mail, `private` when only those who made a choice on it, or opened the page from
+    an email sent on it, do.
     """
     subscription: Literal["opt_in", "opt_out"] | None
-    """What the contact you listed the topics for gets: `opt_in` or `opt_out`. `null`
-    when you named no contact.
+    """What the contact you listed the topics for chose, or the default of the topic
+    when they never chose: `opt_in` or `opt_out`. A contact who unsubscribed gets
+    mail on no topic, whatever this says. `null` when you named no contact.
     """
     createdAt: str
     """When the topic was made."""
@@ -5086,7 +5195,7 @@ class TopicsListInput(TypedDict, total=False):
     """
     contact: str
     """The id of a contact, or their address. Each topic then says in `subscription`
-    whether that contact gets it.
+    what that contact chose, or its default.
     """
 
 
@@ -5212,8 +5321,9 @@ meanwhile.
 `before`: The id of the first item you have. The answer ends with the item just
 before it. Give this or `after`, not both.
 
-`range`: The period to look at: `today`, `week`, `month`, `year`, `all` or `custom`.
-Without it there is no limit in time.
+`range`: The period to look at, up to now: `today` is this hour and the 23 before it,
+and `week`, `month` and `year` are the last 7, 30 and 365 days in UTC, counting
+today. `custom` runs from `from` to `to`, and `all` or no value has no limit in time.
 
 `from`: The first day of a `custom` period, as a date such as `2026-11-01`.
 
@@ -5485,8 +5595,9 @@ meanwhile.
 `before`: The id of the first item you have. The answer ends with the item just
 before it. Give this or `after`, not both.
 
-`range`: The period to look at: `today`, `week`, `month`, `year`, `all` or `custom`.
-Without it there is no limit in time.
+`range`: The period to look at, up to now: `today` is this hour and the 23 before it,
+and `week`, `month` and `year` are the last 7, 30 and 365 days in UTC, counting
+today. `custom` runs from `from` to `to`, and `all` or no value has no limit in time.
 
 `from`: The first day of a `custom` period, as a date such as `2026-11-01`.
 
@@ -5600,7 +5711,9 @@ class WorkspaceGetOutputLimits(TypedDict):
     id: str
     """Which limit this is, such as `domains` or `members`."""
     used: float
-    """How much of it is used in the current period."""
+    """How much of it is used: emails and requests this month, everything else as it
+    stands now.
+    """
     limit: float
     """How much the plan allows."""
 
@@ -5609,7 +5722,9 @@ class WorkspaceGetOutputUsage(TypedDict):
     id: str
     """What is counted, such as `transactional` or `contacts`."""
     used: float
-    """How much of it is used in the current period."""
+    """How much of it is used: emails and requests this month, everything else as it
+    stands now.
+    """
 
 
 class WorkspaceGetOutputExtra(TypedDict):
@@ -5807,7 +5922,9 @@ class MembersInviteOutput(TypedDict):
     role: Literal["owner", "admin", "member", "viewer"]
     """What the member may do: `owner`, `admin`, `member` or `viewer`."""
     status: Literal["active", "invited"]
-    """`invited` until the person signs in, `active` after that."""
+    """`invited` until the person signs in within 7 days of the invitation, `active`
+    after that.
+    """
     invitedBy: str
     """The name of who invited them."""
     invitedAt: str | None
@@ -5865,7 +5982,9 @@ class MembersUpdateInput(TypedDict, total=False):
     role: Literal["admin", "member", "viewer"]
     """A new role: `admin`, `member` or `viewer`."""
     resend: bool
-    """Send the invitation again. Only for someone who has not joined yet."""
+    """Send the invitation again, which gives the person 7 days from now to join. Only
+    for someone who has not joined yet.
+    """
 
 
 MembersUpdateOutput = MembersInviteOutput
@@ -5962,7 +6081,9 @@ class MethodsListOutputDataHttp(TypedDict):
     method: Literal["GET", "POST", "PATCH", "DELETE"]
     """The HTTP verb."""
     path: str
-    """The path, with `{id}` where an id goes."""
+    """The path, with each value to fill in written in braces, such as `{id}` or
+    `{automationId}`.
+    """
 
 
 class MethodsListOutputData(TypedDict):
@@ -5974,18 +6095,23 @@ class MethodsListOutputData(TypedDict):
     call: Literal["send", "create", "get", "list", "update", "remove", "verify", "publish", "pause", "resume", "invite", "test", "deliveries", "plans", "checkout", "portal", "close", "invoices", "batch", "cancel", "retry", "chats", "chat", "save", "forget", "duplicate", "enroll", "versions", "version", "starters", "starter", "restore", "backfill", "inspect", "render", "edit", "join", "leave", "add", "upload", "attachments", "attachment", "connections", "connect", "disconnect", "dns"]
     """What the method does within its group."""
     kind: Literal["query", "mutation"]
-    """`query` for a method that only reads, `mutation` for one that changes something.
+    """`query` for a method that only reads and is called with GET, `mutation` for every
+    other method.
     """
     title: str
     """The method in a few words."""
     description: str
     """What the method does."""
     ask: str
-    """A sentence a person could say to the assistant to have it use this method."""
+    """A sentence a person could say to the assistant to have it use this method. The
+    assistant uses only the methods that have a `tool`.
+    """
     effect: Literal["read", "write", "send", "destroy"]
     """What it does to your data: `read`, `write`, `send` or `destroy`."""
     scope: Literal["emails:send", "emails:read", "emails:write", "broadcasts:read", "broadcasts:write", "audiences:read", "audiences:write", "templates:read", "templates:write", "automations:read", "automations:write", "metrics:read", "domains:read", "domains:write", "api_keys:read", "api_keys:write", "webhooks:read", "webhooks:write", "logs:read", "workspace:read", "workspace:write", "methods:read", "account:read", "suppressions:read", "suppressions:write", "events:read", "events:write", "imports:read", "imports:write", "images:read", "images:write"]
-    """The permission a key needs to call it."""
+    """The permission the caller needs. A method that answers a signed-in person only
+    says so in its description, and no key can call it.
+    """
     http: MethodsListOutputDataHttp
     """How to call it over HTTP."""
     tool: str | None

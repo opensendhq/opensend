@@ -63,7 +63,7 @@ export const propertyCreateInput = z.object({
     .trim()
     .regex(DASHBOARD_PROPERTY_KEY)
     .max(DASHBOARD_PROPERTY_NAME_MAX)
-    .describe('The name of the property, such as `plan`: letters, digits and underscores.'),
+    .describe('The name of the property, such as `plan`: letters, digits and underscores, not starting with a digit.'),
   type: z
     .nativeEnum({ ...DASHBOARD_PROPERTY_TYPES })
     .default(DASHBOARD_PROPERTY_TYPES.STRING)
@@ -71,11 +71,11 @@ export const propertyCreateInput = z.object({
   fallback: propertyValue
     .nullable()
     .default(null)
-    .describe('What fills `{{key}}` for a contact with no value. Without it, nothing.'),
+    .describe('What fills `{{key}}` for a contact with no value, of the same type as the property. Without it, nothing.'),
 })
 
 export const propertyUpdateInput = byId.extend({
-  fallback: propertyValue.nullable().describe('The new fallback, or `null` for none.'),
+  fallback: propertyValue.nullable().describe('The new fallback, of the same type as the property, or `null` for none.'),
 })
 
 export const propertyViewOf = (row: DashboardContactPropertyRow): z.input<typeof propertyView> => ({
@@ -225,7 +225,7 @@ export const contactPropertiesCreate = defineDashboardMethod({
   call: DASHBOARD_CALLS.CREATE,
   title: 'Create contact property',
   description:
-    'Names a value every contact can hold, with its type and what to use when a contact has none. From then on a value of another type is refused, and broadcasts and automations fill `{{key}}` with the value or the fallback.',
+    'Names a value every contact can hold, with its type and what to use when a contact has none. From then on a value of another type is refused, and broadcasts and automations fill `{{key}}` with the value or the fallback. A workspace takes 100 properties at most.',
   ask: 'Add a contact property called company with the fallback your company.',
   effect: DASHBOARD_EFFECTS.WRITE,
   scope: DASHBOARD_SCOPES.AUDIENCES_WRITE,

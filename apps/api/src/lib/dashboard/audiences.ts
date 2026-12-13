@@ -18,7 +18,7 @@ import {
   windowInput,
 } from '#api/lib/dashboard/schemas'
 import type { DashboardAudienceRow, DashboardContext } from '#api/types/interfaces/dashboard'
-import { isoOf, pageOf, removedOf } from '#api/lib/dashboard/page'
+import { heldPageOf, isoOf, pageOf, removedOf } from '#api/lib/dashboard/page'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { contactNamed, emptyAudience } from '#api/lib/dashboard/contact-rows'
 import { DASHBOARD_NAME_MAX } from '#api/constants/dashboard'
@@ -43,7 +43,9 @@ export const audienceListInput = pageInput.merge(windowInput).extend({
     .min(1)
     .max(DASHBOARD_NAME_MAX)
     .optional()
-    .describe('Only the audiences this contact is in, by the id of the contact or their address.'),
+    .describe(
+      'Only the audiences this contact is in, by the id of the contact or their address. They come in the order the contact joined them.',
+    ),
 })
 
 export const audienceCreateInput = z.object({
@@ -81,13 +83,7 @@ export const listAudiences = async (
   )
   const byId = new Map(held.map((audience) => [audience.id, audience]))
   const joined = contact.audienceIds.flatMap((id) => byId.get(id) ?? [])
-  const shown = joined.slice(input.offset, input.offset + input.limit)
-  return {
-    object: DASHBOARD_OBJECTS.LIST,
-    data: shown.map(audienceViewOf),
-    total: joined.length,
-    hasMore: input.offset + shown.length < joined.length,
-  }
+  return heldPageOf(context, DASHBOARD_COLLECTIONS.AUDIENCES, joined, input, audienceViewOf)
 }
 
 export const createAudience = async (

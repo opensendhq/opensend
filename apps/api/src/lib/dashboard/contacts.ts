@@ -23,6 +23,7 @@ import {
 } from '#api/lib/dashboard/schemas'
 import {
   DASHBOARD_AUDIENCE_DATA_KEY,
+  DASHBOARD_PROPERTIES_MANY,
   DASHBOARD_SYSTEM_EVENTS,
 } from '#api/constants/dashboard-automations'
 import {
@@ -43,6 +44,7 @@ import {
   joinAudience,
   leaveAudience,
   placeContact,
+  propertiesFit,
 } from '#api/lib/dashboard/contact-rows'
 import {
   contactPropertiesSchema,
@@ -156,7 +158,9 @@ export const contactUpdateInput = contactRef.extend({
     .describe('`subscribed` or `unsubscribed`.'),
   properties: contactPropertyChangesSchema
     .optional()
-    .describe('Properties to set, by name. `null` removes one. The others stay as they are.'),
+    .describe(
+      'Properties to set, by name. `null` removes one. The others stay as they are. A contact holds up to 50, and a change that would leave it with more is refused.',
+    ),
   topics: z
     .record(dashboardId, z.nativeEnum({ ...DASHBOARD_TOPIC_CHOICES }).nullable())
     .optional()
@@ -309,6 +313,9 @@ export const updateContact = async (
   if (input.properties) {
     const problem = propertyProblem(await propertiesOf(context.store, workspaceId), input.properties)
     if (problem) throw invalidBecause(problem)
+    if (!propertiesFit(row.properties ?? {}, input.properties)) {
+      throw invalidBecause(DASHBOARD_PROPERTIES_MANY)
+    }
   }
   const saved = await changeContact(
     context.store,
@@ -382,7 +389,7 @@ export const contactsCreate = defineDashboardMethod({
   call: DASHBOARD_CALLS.CREATE,
   title: 'Add contact',
   description:
-    'Adds one person to the workspace, and to the audiences you name. They are subscribed unless you say otherwise. An address that is already a contact is refused: add that contact to an audience instead.',
+    'Adds one person to the workspace, subscribed unless you say otherwise, and to the audiences you name. An address that is already a contact is refused: add that contact to an audience instead. A new address is refused with `contact_limit` once the workspace holds every contact its plan allows.',
   ask: 'Add grace@example.com to the Newsletter audience.',
   effect: DASHBOARD_EFFECTS.WRITE,
   scope: DASHBOARD_SCOPES.AUDIENCES_WRITE,
@@ -430,7 +437,7 @@ export const contactsUpdate = defineDashboardMethod({
   call: DASHBOARD_CALLS.UPDATE,
   title: 'Update contact',
   description:
-    'Changes the name or the properties of a contact, or subscribes and unsubscribes them. It holds in every audience they are in.',
+    'Changes the name, the properties or the topic choices of a contact, or subscribes and unsubscribes them. It holds in every audience they are in.',
   ask: 'Unsubscribe ada@example.com.',
   effect: DASHBOARD_EFFECTS.WRITE,
   scope: DASHBOARD_SCOPES.AUDIENCES_WRITE,
@@ -461,7 +468,7 @@ export const audiencesJoin = defineDashboardMethod({
   call: DASHBOARD_CALLS.JOIN,
   title: 'Add contact to audience',
   description:
-    'Puts a contact of the workspace into an audience. A contact can be in many, and one that is already in it stays as it is.',
+    'Puts a contact of the workspace into an audience. A contact can be in 50 audiences at most, and one that is already in it stays as it is.',
   ask: 'Add ada@example.com to the Product updates audience.',
   effect: DASHBOARD_EFFECTS.WRITE,
   scope: DASHBOARD_SCOPES.AUDIENCES_WRITE,

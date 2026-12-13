@@ -169,7 +169,8 @@ export const DASHBOARD_DOCS_RESOURCE_ORDER: DashboardNamespace[] = [
 ]
 
 export const DASHBOARD_DOCS_SCOPE_DETAILS: Record<DashboardScope, string> = {
-  [DASHBOARD_SCOPES.EMAILS_SEND]: 'Send an email or a batch, and move or cancel a scheduled email.',
+  [DASHBOARD_SCOPES.EMAILS_SEND]:
+    'Send an email or a batch, move or cancel a scheduled email, and send a test of a template or a broadcast.',
   [DASHBOARD_SCOPES.EMAILS_READ]: 'Read sent emails, and received emails with their files.',
   [DASHBOARD_SCOPES.EMAILS_WRITE]: 'Delete received emails and their files.',
   [DASHBOARD_SCOPES.BROADCASTS_READ]: 'Read broadcasts.',
@@ -184,7 +185,8 @@ export const DASHBOARD_DOCS_SCOPE_DETAILS: Record<DashboardScope, string> = {
     'Write, publish, test, pause, resume and delete automations, enrol people and cancel runs.',
   [DASHBOARD_SCOPES.METRICS_READ]: 'Read the metrics and the platform statistics.',
   [DASHBOARD_SCOPES.DOMAINS_READ]: 'Read domains and their DNS records.',
-  [DASHBOARD_SCOPES.DOMAINS_WRITE]: 'Add, verify, change and delete domains.',
+  [DASHBOARD_SCOPES.DOMAINS_WRITE]:
+    'Add, verify, change and delete domains, connect a DNS provider, remove a DNS connection and publish the records of a domain.',
   [DASHBOARD_SCOPES.API_KEYS_READ]: 'List the API keys. A key itself is never shown again.',
   [DASHBOARD_SCOPES.API_KEYS_WRITE]: 'Make and revoke API keys.',
   [DASHBOARD_SCOPES.WEBHOOKS_READ]: 'Read webhooks and their deliveries.',
@@ -248,7 +250,7 @@ export const DASHBOARD_DOCS_EVENT_DETAILS: Record<DashboardWebhookEvent, string>
   [DASHBOARD_WEBHOOK_EVENTS.AUTOMATION_FINISHED]:
     'A run ended. `data.status` says how, and `data.reason` why when it ended early.',
   [DASHBOARD_WEBHOOK_EVENTS.AUTOMATION_STEP]:
-    'A webhook step of an automation ran. `data.step` names it and `data.data` is what started the run.',
+    'A webhook step of an automation ran. Only the endpoint the step names is told, whether or not it asked for this event. `data.step` names the step and `data.data` is what started the run.',
   [DASHBOARD_WEBHOOK_EVENTS.CONTACT_CREATED]:
     'A contact was added to the workspace. `data` is the contact as `contacts.get` answers it.',
   [DASHBOARD_WEBHOOK_EVENTS.CONTACT_UPDATED]:
@@ -263,7 +265,7 @@ export const DASHBOARD_DOCS_EVENT_DETAILS: Record<DashboardWebhookEvent, string>
   [DASHBOARD_WEBHOOK_EVENTS.DOMAIN_CREATED]:
     'A domain was added. `data` is the domain as `domains.get` answers it, with the records to publish.',
   [DASHBOARD_WEBHOOK_EVENTS.DOMAIN_UPDATED]:
-    'The status, the records, the region or the tracking of a domain changed. `data` is the domain as it is now.',
+    'The status, the records or the tracking of a domain changed. `data` is the domain as it is now.',
   [DASHBOARD_WEBHOOK_EVENTS.DOMAIN_DELETED]: 'A domain was removed. `data` is the domain as it last was.',
   [DASHBOARD_WEBHOOK_EVENTS.SUPPRESSION_ADDED]:
     'An address was put on the suppression list, by hand or after a bounce or a complaint. `data` is the entry as `suppressions.list` answers it.',

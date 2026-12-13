@@ -58,23 +58,23 @@ const eventRef = z.object({
 
 export const eventCreateInput = z.object({
   name: ownName.describe(
-    'A name for the event, such as `order.paid`: letters, digits, dots, dashes, colons and underscores.',
+    'A name for the event, such as `order.paid`: up to 64 letters, digits, dots, dashes, colons and underscores, starting with a letter or a digit. Names that start with `contact.`, `email.` or `automation.` belong to the built-in events and are refused.',
   ),
   schema: eventSchemaSchema
     .optional()
     .describe(
-      'The type of each value its data has to carry, by name: `string`, `number`, `boolean` or `date`. Without it the event takes any data.',
+      'The type each value of its data has to have when it is given, by name: `string`, `number`, `boolean` or `date`. A value that reads as its type, such as `"49"` for a number, is turned into it. Without it the event takes any data.',
     ),
 })
 
 export const eventUpdateInput = eventRef.extend({
   schema: eventSchemaSchema
     .nullable()
-    .describe('The type of each value its data has to carry, by name, or `null` to take any data.'),
+    .describe('The type each value of its data has to have when it is given, by name, or `null` to take any data.'),
 })
 
 export const eventSendInput = z.object({
-  name: ownName.describe('The name of the event, such as `order.paid`. A new name is defined as it is sent.'),
+  name: ownName.describe('The name of the event, such as `order.paid`. A new name is defined as it is sent. Names that start with `contact.`, `email.` or `automation.` belong to the built-in events and are refused.'),
   email: z
     .string()
     .trim()
@@ -255,7 +255,7 @@ export const eventsCreate = defineDashboardMethod({
   call: DASHBOARD_CALLS.CREATE,
   title: 'Define event',
   description:
-    'Defines an event before it is sent, with the types its data has to carry. An event that is sent without being defined defines itself, with no types.',
+    'Defines an event before it is sent, with the types its data has to carry. An event that is sent without being defined defines itself, with no types, and `events.update` gives it types later. A name the workspace already has is refused.',
   ask: 'Define an event called trial.started with a plan and an end date.',
   effect: DASHBOARD_EFFECTS.WRITE,
   scope: DASHBOARD_SCOPES.EVENTS_WRITE,
@@ -324,7 +324,7 @@ export const eventsRemove = defineDashboardMethod({
   call: DASHBOARD_CALLS.REMOVE,
   title: 'Delete event',
   description:
-    'Forgets an event and its types. Automations that listen for its name keep listening, what was received stays listed, and sending it again defines it again.',
+    'Forgets an event and its types. Automations that listen for its name keep listening, and sending it again defines it again, with `received` counted from 0. The times it was received are kept, and `events.get` shows them again once the event is back.',
   ask: 'Delete the event cart.abandoned.',
   effect: DASHBOARD_EFFECTS.DESTROY,
   scope: DASHBOARD_SCOPES.EVENTS_WRITE,

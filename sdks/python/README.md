@@ -87,8 +87,8 @@ the other way round. The address must be `https`, or plain `http` on this comput
   the same key answers with the first result and sends nothing twice.
 - Each call is one request, and the client never retries it: `opensend.emails.send()` is
   `POST /v1/emails`. Your editor shows the request of every call and links its page in the
-  docs, where the same method is also shown over REST, in TypeScript, as a command and as an
-  MCP tool.
+  docs, where the same method is also shown over REST, in the other SDKs, as a command and as
+  an MCP tool.
 
 ## Errors
 

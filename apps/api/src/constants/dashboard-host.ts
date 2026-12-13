@@ -27,7 +27,7 @@ export const DASHBOARD_SERVER_KEY_MAX: number = 512
 
 export const DASHBOARD_SERVER_SENDING_PROBLEMS: DashboardServerSendingProblems = {
   noEngine: 'The engine is not installed on this server, so it cannot be chosen.',
-  noKey: `Send the API key of ${APP_NAME} as key: this server holds none yet.`,
+  noKey: `Send the API key of ${APP_NAME} as platformKey: this server holds none yet.`,
   noVault: 'This server cannot keep a key, because its secret is too short.',
   keyRefused: `${APP_NAME} did not accept the key sent as platformKey. Check that it is whole and still active.`,
   domains: (count) =>

@@ -75,7 +75,7 @@ export const workspaceClose = defineDashboardMethod({
   call: DASHBOARD_CALLS.CLOSE,
   title: 'Close workspace',
   description:
-    'Removes the workspace with every domain, key, email, contact and member in it. Only its owner can, signed in, by sending its name. It cannot be undone.',
+    'Removes the workspace with every domain, key, email, contact and member in it. Only its owner can, signed in, by sending its name. It is refused while the workspace is on a paid plan. It cannot be undone.',
   ask: 'Close this workspace.',
   effect: DASHBOARD_EFFECTS.DESTROY,
   scope: DASHBOARD_SCOPES.WORKSPACE_WRITE,

@@ -66,6 +66,8 @@ export const DASHBOARD_DAY_MS: number = 86_400_000
 
 export const DASHBOARD_DAY_KEY_LENGTH: number = 10
 
+export const DASHBOARD_METRIC_FILLED_DAYS: number = 366
+
 export const DASHBOARD_DEMO_ON: string = 'on'
 
 export const DASHBOARD_BEARER: RegExp = /^Bearer\s+/i
@@ -370,7 +372,7 @@ export const DASHBOARD_USAGE_FIELD: string = 'usage'
 
 export const DASHBOARD_PLAN_RENEWS_FIELD: string = 'plan.renewsAt'
 
-export const DASHBOARD_API_VERSION: string = '1.3.0'
+export const DASHBOARD_API_VERSION: string = '1.4.0'
 
 export const DASHBOARD_OPENAPI_VERSION: string = '3.1.0'
 

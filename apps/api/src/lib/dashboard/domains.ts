@@ -321,7 +321,7 @@ export const domainCreateInput = z.object({
     .nativeEnum({ ...DASHBOARD_REGIONS })
     .default(DASHBOARD_REGIONS.US_EAST_1)
     .describe(
-      'The region to send from: `us-east-1`, `eu-west-1` or `ap-northeast-1`. Without it the domain is in `us-east-1`.',
+      'The region kept on the domain: `us-east-1`, `eu-west-1` or `ap-northeast-1`. It does not change how mail is sent. Without it, `us-east-1`.',
     ),
   openTracking: z
     .boolean()
@@ -415,7 +415,8 @@ export const domainsRemove = defineDashboardMethod({
   namespace: DASHBOARD_NAMESPACES.DOMAINS,
   call: DASHBOARD_CALLS.REMOVE,
   title: 'Delete domain',
-  description: 'Removes a domain from the workspace. Mail can no longer be sent from it.',
+  description:
+    'Removes a domain from the workspace. Mail can no longer be sent from it, and an API key limited to it can send nothing, even after the same name is added again.',
   ask: 'Delete dom_02.',
   effect: DASHBOARD_EFFECTS.DESTROY,
   scope: DASHBOARD_SCOPES.DOMAINS_WRITE,

@@ -49,7 +49,7 @@ export const workspaceCreateInput = z.object({
   planId: planId
     .optional()
     .describe(
-      'The plan to buy for the new workspace: `pro` or `max`. Needed once you have your free workspace, since one person has one. Left out, the workspace is made on the free plan when you have none.',
+      'The plan to buy for the new workspace: `pro` or `max`. Needed once you have your free workspace, since one person has one. While you have none, or on a server a team hosts itself, the workspace is made at once and this is ignored.',
     ),
   interval: billingInterval
     .default(DASHBOARD_BILLING_INTERVALS.MONTH)
@@ -186,7 +186,7 @@ export const workspaceCreate = defineDashboardMethod({
   call: DASHBOARD_CALLS.CREATE,
   title: 'Create workspace',
   description:
-    'Makes another workspace, owned by the signed-in person. One person has one free workspace: with none, the new one is made on the free plan at once. With one already, another has to be paid for before it exists: send `planId`, and the answer is the address of a checkout page. The workspace is made, with the id in the answer, when the payment arrives. It answers a signed-in person only: an API key belongs to one workspace and can own none. To act in the new workspace, send its id in the `x-workspace` header.',
+    'Makes another workspace, owned by the signed-in person. One person has one free workspace: with none, the new one is made on the free plan at once. With one already, another has to be paid for before it exists: send `planId`, and the answer is the address of a checkout page. The workspace is made, with the id in the answer, when the payment arrives. On a server a team hosts itself nothing is paid for, and every new workspace is made at once. It answers a signed-in person only: an API key belongs to one workspace and can own none. To act in the new workspace, send its id in the `x-workspace` header.',
   ask: 'Make a workspace called Acme Mail.',
   effect: DASHBOARD_EFFECTS.WRITE,
   scope: DASHBOARD_SCOPES.ACCOUNT_READ,

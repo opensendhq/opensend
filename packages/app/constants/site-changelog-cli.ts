@@ -9,6 +9,27 @@ const docs = (topic: string): string => fillPath(APP_PATHS.DOCS_TOPIC, { topic }
 
 export const SITE_CHANGELOG_CLI: SiteChangelogRelease[] = [
   {
+    date: '2026-12-13',
+    version: '1.2.0',
+    title: () => m['site.changelog.releases.cli120Title'](),
+    summary: () => m['site.changelog.releases.cli120Summary'](),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.cliHelpLead'](),
+        line: () => m['site.changelog.notes.cliHelpLine'](),
+        to: docs('commands'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.cliSameCommandsLead'](),
+        line: () => m['site.changelog.notes.cliSameCommandsLine'](),
+      },
+    ],
+  },
+  {
     date: '2026-12-10',
     version: '1.1.0',
     published: '2026-12-12',

@@ -17,6 +17,27 @@ const python: DashboardDocsLanguageFacts = DOCS_INDEX.languages.python
 
 export const SITE_CHANGELOG_PYTHON: SiteChangelogRelease[] = [
   {
+    date: '2026-12-13',
+    version: '1.1.0',
+    title: () => m['site.changelog.releases.python110Title'](),
+    summary: () => m['site.changelog.releases.python110Summary'](),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.pythonHintsLead'](),
+        line: () => m['site.changelog.notes.pythonHintsLine']({ module: python.module }),
+        to: docs('api'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.pythonReadmeLead'](),
+        line: () => m['site.changelog.notes.pythonReadmeLine'](),
+      },
+    ],
+  },
+  {
     date: '2026-12-12',
     version: '1.0.0',
     published: '2026-12-13',

@@ -263,7 +263,7 @@ export const imagesAdd = defineDashboardMethod({
   call: DASHBOARD_CALLS.ADD,
   title: 'Add image or font',
   description:
-    'Copies the image or the font file at an address and answers with where the copy is served. Emails then link the copy in place of that address. The same address twice answers with the copy that is there, and a file that failed is tried again. A copy counts toward the storage of the plan: when that is full, no copy is made, the file fails with that reason, and emails leave it out until it is copied.',
+    'Copies the image or the font file at an address and answers with where the copy is served. Emails then link the copy in place of that address. The same address twice answers with the copy that is there, and a file that failed is tried again. A copy counts toward the storage of the plan. A file that cannot be copied, because the storage is full or for any other reason, comes back `failed` with a `reason`, and emails leave it out until it is copied.',
   ask: 'Copy the logo at cdn.example.com/logo.png.',
   effect: DASHBOARD_EFFECTS.WRITE,
   hints: { openWorld: true },
@@ -326,7 +326,7 @@ export const imagesRemove = defineDashboardMethod({
   call: DASHBOARD_CALLS.REMOVE,
   title: 'Delete image or font',
   description:
-    'Deletes the stored file, frees the storage it took and forgets it. Emails that were already sent stop showing it, because they link that file. A copied file that a template or a broadcast still uses is copied again the next time that one is saved. An uploaded file has no address to copy it from: it comes back, at the same address, when the same file is uploaded again.',
+    'Deletes the stored file, frees the storage it took and forgets it. Emails that were already sent stop showing it, because they link that file. A copied file that a template, a broadcast or an automation still uses is copied again the next time that one is saved. An uploaded file has no address to copy it from: it comes back, at the same address, when the same file is uploaded again.',
   ask: 'Delete the copy of the old logo.',
   effect: DASHBOARD_EFFECTS.DESTROY,
   scope: DASHBOARD_SCOPES.IMAGES_WRITE,

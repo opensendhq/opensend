@@ -237,7 +237,7 @@ export const workspaceUpdate = defineDashboardMethod({
   call: DASHBOARD_CALLS.UPDATE,
   title: 'Update workspace',
   description:
-    'Renames the workspace, sets or removes its picture, sets where invoices go, sets the reply address its messages get by default, switches image hosting on or off, or replaces the page a recipient sees after they unsubscribe.',
+    'Renames the workspace, sets or removes its picture, sets where invoices go, sets the reply address its messages get by default, or replaces the page a recipient sees after they unsubscribe.',
   ask: 'Rename the workspace to Acme Mail.',
   effect: DASHBOARD_EFFECTS.WRITE,
   scope: DASHBOARD_SCOPES.WORKSPACE_WRITE,

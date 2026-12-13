@@ -120,7 +120,7 @@ export const accountRemove = defineDashboardMethod({
   call: DASHBOARD_CALLS.REMOVE,
   title: 'Delete account',
   description:
-    'Deletes the signed-in person: their sign-in, their sessions, their visits and chats, their place in every workspace, and the workspaces on the free plan nobody else works in. Only that person can, signed in, by sending the address they sign in with, and with a two-factor code while two-factor authentication is on. It is refused while they own a workspace other people work in or one on a paid plan. It cannot be undone.',
+    'Deletes the signed-in person: their sign-in, their sessions, their visits and chats, their place in every workspace, the keys of the programs they signed in, and every workspace they own that nobody else works in. Only that person can, signed in, by sending the address they sign in with, and with a two-factor code while two-factor authentication is on. It is refused while they own a workspace other people work in or one on a paid plan, and on a server a team hosts itself while they own the server. It cannot be undone.',
   ask: 'Delete my account.',
   effect: DASHBOARD_EFFECTS.DESTROY,
   scope: DASHBOARD_SCOPES.ACCOUNT_READ,

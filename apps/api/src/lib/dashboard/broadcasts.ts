@@ -113,7 +113,7 @@ export const broadcastView = z.object({
     .number()
     .int()
     .nonnegative()
-    .describe('How many people are subscribed to its audience.'),
+    .describe('Before it sends, how many people are subscribed to its audience. Once it starts sending, how many messages it has handed over.'),
   delivered: z.number().int().nonnegative().describe('How many messages were delivered.'),
   failed: z.number().int().nonnegative().describe('How many could not be sent.'),
   from: z.string().describe('The sender, such as `Acme <news@mail.example.com>`.'),
@@ -157,7 +157,7 @@ const broadcastCreateFields = z.object({
     .max(DASHBOARD_TEXT_MAX)
     .default(DASHBOARD_DEFAULT_SUBJECT)
     .describe(
-      'The subject line. `{{first_name}}`, `{{last_name}}` and `{{email}}` are filled in for each contact.',
+      'The subject line. `{{first_name}}`, `{{last_name}}`, `{{email}}` and the keys of your contact properties are filled in for each contact.',
     ),
   from: z
     .string()
@@ -175,14 +175,14 @@ const broadcastCreateFields = z.object({
     .max(DASHBOARD_BODY_MAX)
     .optional()
     .describe(
-      'The HTML of the message. The same variables as the subject, and `{{unsubscribe_url}}` for the unsubscribe link. Leave it out with `design`.',
+      'The HTML of the message. The same variables as the subject, and `{{unsubscribe_url}}` for the unsubscribe link, which is added at the end when the HTML has none. Leave it out with `design`.',
     ),
   text: z
     .string()
     .max(DASHBOARD_BODY_MAX)
     .optional()
     .describe(
-      'The plain text of the message, with the same variables. Leave it out with `design`.',
+      'The plain text of the message, with the same variables. An unsubscribe link is added at its end when it has no `{{unsubscribe_url}}`. Leave it out with `design`.',
     ),
   design: designInput
     .nullable()
@@ -270,7 +270,7 @@ export const broadcastSendInput = byId.extend({
     .datetime()
     .optional()
     .describe(
-      'When to start sending, as an ISO 8601 time such as `2026-12-01T09:00:00Z`. Without it the broadcast starts now.',
+      'When to start sending, as an ISO 8601 time in UTC that ends in `Z`, such as `2026-12-01T09:00:00Z`. Without it the broadcast starts now.',
     ),
 })
 
@@ -579,7 +579,7 @@ export const broadcastsUpdate = defineDashboardMethod({
   call: DASHBOARD_CALLS.UPDATE,
   title: 'Update broadcast',
   description:
-    'Changes the name, audience, subject, sender, reply address or message of a broadcast that has not started sending.',
+    'Changes the name, audience, topic, subject, sender, reply address or message of a broadcast that has not started sending. A scheduled one keeps its time.',
   ask: 'Change the subject of bc_05 to What is new in December.',
   effect: DASHBOARD_EFFECTS.WRITE,
   scope: DASHBOARD_SCOPES.BROADCASTS_WRITE,
@@ -629,7 +629,7 @@ export const broadcastsSend = defineDashboardMethod({
   call: DASHBOARD_CALLS.SEND,
   title: 'Send broadcast',
   description:
-    'Schedules a broadcast for now, or for a later time, to everyone subscribed to its audience.',
+    'Sends a broadcast now, or at `scheduledAt`, to everyone subscribed to its audience. It is refused without a subject or a message, with a sender not on a verified domain, when nobody is subscribed, or when the emails the plan has left this month do not cover the audience. Sending a scheduled one again replaces its time, and deleting a broadcast is the only way to stop it.',
   ask: 'Send bc_05 tomorrow at nine.',
   effect: DASHBOARD_EFFECTS.SEND,
   scope: DASHBOARD_SCOPES.BROADCASTS_WRITE,
@@ -645,7 +645,7 @@ export const broadcastsDuplicate = defineDashboardMethod({
   call: DASHBOARD_CALLS.DUPLICATE,
   title: 'Duplicate broadcast',
   description:
-    'Copies a broadcast into a new draft: its audience, sender, subject and message. It works on one that was already sent, and the copy is not scheduled.',
+    'Copies a broadcast into a new draft: its audience, topic, sender, reply address, subject and message. It works on one that was already sent, and the copy is not scheduled.',
   ask: 'Make a copy of the October update broadcast.',
   effect: DASHBOARD_EFFECTS.WRITE,
   scope: DASHBOARD_SCOPES.BROADCASTS_WRITE,
@@ -661,10 +661,9 @@ export const broadcastsTest = defineDashboardMethod({
   call: DASHBOARD_CALLS.TEST,
   title: 'Send test of broadcast',
   description:
-    'Sends the broadcast as it is saved now to the addresses you give, with "[Test]" before the subject, and leaves the broadcast as it is. It needs a sender, a subject and a message. It is a real email and counts as one. A test key may send it to test addresses only, and the email is then simulated.',
+    'Sends the broadcast as it is saved now to the addresses you give, with "[Test]" before the subject, and leaves the broadcast as it is. It needs a sender, a subject and a message, and it is a real email that counts as one. Only `{{first_name}}`, `{{last_name}}`, `{{email}}` and `{{unsubscribe_url}}` are filled in, and the names and the link are empty unless the first address is a contact of the audience. A test key may send it to test addresses only, and the email is then simulated.',
   ask: 'Send me a test of the winter sale broadcast.',
-  effect: DASHBOARD_EFFECTS.WRITE,
-  hints: { destructive: true, openWorld: true },
+  effect: DASHBOARD_EFFECTS.SEND,
   scope: DASHBOARD_SCOPES.EMAILS_SEND,
   http: { method: DASHBOARD_HTTP_METHODS.POST, path: API_PATHS.DASHBOARD_BROADCAST_TEST },
   input: broadcastTestInput,
@@ -707,7 +706,7 @@ export const broadcastsRemove = defineDashboardMethod({
   namespace: DASHBOARD_NAMESPACES.BROADCASTS,
   call: DASHBOARD_CALLS.REMOVE,
   title: 'Delete broadcast',
-  description: 'Deletes a broadcast. A scheduled one is never sent.',
+  description: 'Deletes a broadcast. A scheduled one is never sent, and one that is sending stops. The emails it already sent are kept.',
   ask: 'Delete the draft bc_05.',
   effect: DASHBOARD_EFFECTS.DESTROY,
   scope: DASHBOARD_SCOPES.BROADCASTS_WRITE,

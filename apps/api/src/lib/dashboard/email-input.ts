@@ -142,12 +142,12 @@ export const emailLetterInput = z.object({
       'The sender, on a verified domain. An address, or a name and an address as `Acme <hello@mail.example.com>`. Needed unless a template gives one.',
     ),
   to: addresses.describe(
-    `Who the email is for: one address, or up to 50. A test address, such as \`${dashboardSandboxAddress(DASHBOARD_SANDBOX_OUTCOMES.DELIVERED)}\` or \`${dashboardSandboxAddress(DASHBOARD_SANDBOX_OUTCOMES.BOUNCED)}\`, reaches nobody and ends the way its name says.`,
+    `Who the email is for: one address, or a list. \`to\`, \`cc\` and \`bcc\` take 50 addresses at most together. A test address, such as \`${dashboardSandboxAddress(DASHBOARD_SANDBOX_OUTCOMES.DELIVERED)}\` or \`${dashboardSandboxAddress(DASHBOARD_SANDBOX_OUTCOMES.BOUNCED)}\`, reaches nobody and ends the way its name says.`,
   ),
-  cc: addresses.optional().describe('Who gets a copy: one address, or up to 50.'),
+  cc: addresses.optional().describe('Who gets a copy: one address, or a list, within the 50 addresses of `to`, `cc` and `bcc` together.'),
   bcc: addresses
     .optional()
-    .describe('Who gets a copy without the others seeing: one address, or up to 50.'),
+    .describe('Who gets a copy without the others seeing: one address, or a list, within the 50 addresses of `to`, `cc` and `bcc` together.'),
   replyTo: address
     .optional()
     .describe(
@@ -161,7 +161,7 @@ export const emailLetterInput = z.object({
     .regex(DASHBOARD_ONE_LINE)
     .optional()
     .describe('The subject line. Needed unless a template gives one.'),
-  html: z.string().max(DASHBOARD_BODY_MAX).optional().describe('The message as HTML.'),
+  html: z.string().max(DASHBOARD_BODY_MAX).optional().describe('The message as HTML. It is ignored with a template, whose HTML is sent in its place.'),
   text: z
     .string()
     .max(DASHBOARD_BODY_MAX)
@@ -177,12 +177,12 @@ export const emailLetterInput = z.object({
   tags: tagsInput
     .optional()
     .describe(
-      'Labels of your own for the email, by name, such as `{ "campaign": "welcome" }`. Up to 10. They come back on the email and in webhooks.',
+      'Labels of your own for the email, by name, such as `{ "campaign": "welcome" }`. Up to 10, and each name and value is 1 to 256 letters, digits, `_` or `-`. They come back on the email and in webhooks.',
     ),
   template: templateInput
     .optional()
     .describe(
-      'A published template to build the email from, in place of `subject`, `html` and `text`. Its sender and reply address are used when you give none.',
+      'A published template to build the email from. Its HTML takes the place of `html`, and its subject, plain text, sender and reply address are used when you give none.',
     ),
   topicId: dashboardId
     .optional()
@@ -203,7 +203,7 @@ export const emailSendInput = emailLetterInput.extend({
       'When to send it, as an ISO 8601 time with an offset, such as `2026-12-01T09:00:00Z`. Up to 30 days ahead. Without it the email is sent now. With `topicId` it goes out up to a minute after that time, to the addresses that still get the topic then.',
     ),
   idempotencyKey: idempotencyKey.describe(
-    'A key of your own that makes a repeat of this request answer with the first result and send nothing. The `Idempotency-Key` header does the same.',
+    'A key of your own, 1 to 256 letters, digits, `_`, `.`, `:` or `-`. A repeat of this request with the same key within a day answers with the first result and sends nothing, and the same key with other fields is refused with `idempotency_mismatch`. The `Idempotency-Key` header does the same.',
   ),
 })
 
@@ -219,10 +219,10 @@ export const emailBatchInput = z.object({
     .nativeEnum({ ...DASHBOARD_BATCH_VALIDATIONS })
     .default(DASHBOARD_BATCH_VALIDATIONS.STRICT)
     .describe(
-      'What one refused email does to the others: `strict` refuses the whole batch and sends nothing, `permissive` sends the rest and lists the refused one with its reason. Without it you get `strict`.',
+      'What an email refused while the batch is checked does to the others: `strict` refuses the whole batch and sends nothing, `permissive` sends the rest and lists the refused one with its reason. Without it you get `strict`. A malformed field in any email refuses the whole batch either way.',
     ),
   idempotencyKey: idempotencyKey.describe(
-    'A key of your own that makes a repeat of this request answer with the first result and send nothing. The `Idempotency-Key` header does the same.',
+    'A key of your own, 1 to 256 letters, digits, `_`, `.`, `:` or `-`. A repeat of this request with the same key within a day answers with the first result and sends nothing, and the same key with other fields is refused with `idempotency_mismatch`. The `Idempotency-Key` header does the same.',
   ),
 })
 

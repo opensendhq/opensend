@@ -117,7 +117,7 @@ const conditionFields = {
     .union([z.string().max(DASHBOARD_TEXT_MAX), z.number(), z.boolean()])
     .optional()
     .describe(
-      'What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.',
+      'What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.',
     ),
   step: stepIdSchema.optional().describe('For `email`: the id of the step that sent it.'),
   status: z
@@ -128,7 +128,7 @@ const conditionFields = {
     ),
   event: eventNameSchema
     .optional()
-    .describe('For `event` and `waited`: the name of the event.'),
+    .describe('For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones.'),
   withinDays: z
     .number()
     .int()
@@ -180,7 +180,7 @@ export const triggerSchema = z.object({
     .describe('`all` when every condition has to hold, `any` when one is enough. Without it, all.'),
   conditions: conditionsSchema
     .optional()
-    .describe('For `event`: tests the event and the person have to pass to start a run.'),
+    .describe('For `event`: tests the event and the person have to pass to start a run. Only `data`, `contact`, `audience`, `subscribed` and `group` tests can be used here.'),
   every: z
     .nativeEnum({ ...DASHBOARD_SCHEDULE_INTERVALS })
     .optional()
@@ -275,7 +275,7 @@ export const stepSchema = z.object({
     .nullable()
     .optional()
     .describe(
-      'The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times.',
+      'The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times. `exit` and `delete_contact` always end the run.',
     ),
   yes: stepIdSchema
     .nullable()
@@ -325,7 +325,7 @@ export const stepSchema = z.object({
     .max(DASHBOARD_TEXT_MAX)
     .optional()
     .describe(
-      'For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`. Not with `design`.',
+      'For `send_email`: the id or the alias of a published template, in place of `html`. A `subject` or `text` on the step replaces the one of the template. Not with `design`.',
     ),
   design: designInput
     .optional()
@@ -336,7 +336,7 @@ export const stepSchema = z.object({
     .record(z.string(), z.string().max(DASHBOARD_VARIABLE_MAX))
     .optional()
     .describe(
-      'For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name.',
+      'For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name. A slot still empty after that fails the run with `missing_variable`.',
     ),
   topicId: dashboardId
     .optional()
@@ -350,7 +350,7 @@ export const stepSchema = z.object({
     .max(DASHBOARD_AUTOMATION_AMOUNT_MAX)
     .optional()
     .describe(
-      'For `delay`: how long to wait. For `wait_for_event`: how long to wait for the event before the `no` path is taken. For `wait_until` with a `date`: how long before or after the date to go on.',
+      'For `delay`: how long to wait. For `wait_for_event`: how long to wait for the event before the `no` path is taken, 365 days without it. For `wait_until` with a `date`: how long before or after the date to go on. It can be at most 365 days.',
     ),
   unit: z
     .nativeEnum({ ...DASHBOARD_DURATION_UNITS })
@@ -364,7 +364,7 @@ export const stepSchema = z.object({
   date: oneLine
     .optional()
     .describe(
-      'For `wait_until`: a date to wait for, in place of a time of day. An ISO 8601 date or time such as `2026-12-24` or `2026-12-24T18:00:00Z`, a Unix time, or a slot that holds one, such as `{{starts_at}}`. A date that has passed lets the run go on at once.',
+      'For `wait_until`: a date to wait for, in place of a time of day. An ISO 8601 date or time such as `2026-12-24` or `2026-12-24T18:00:00Z`, a Unix time, or a slot that holds one, such as `{{starts_at}}`. A date that has passed lets the run go on at once. A date more than 365 days away, or one that cannot be read, fails the run.',
     ),
   before: z
     .boolean()
@@ -433,7 +433,7 @@ export const stepSchema = z.object({
     .max(DASHBOARD_AI_PROMPT_MAX)
     .optional()
     .describe(
-      'For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else.',
+      'For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, tests included, and after that the step waits until midnight UTC, or fails in a test.',
     ),
   save: z
     .string()
@@ -568,7 +568,7 @@ const settingsFields = {
   respectUnsubscribes: z
     .boolean()
     .describe(
-      '`true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts.',
+      '`true` for marketing: triggers do not enter an unsubscribed contact (`automations.enroll` does), a run ends at its next email to the contact once the contact has unsubscribed, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts.',
     ),
   frequencyCap: capSchema
     .nullable()
@@ -677,7 +677,7 @@ export const automationView = automationSummaryView.extend({
   steps: z.array(stepView).describe('The steps of the copy you edit. The first one is where a run starts.'),
   problems: z
     .array(automationProblemView)
-    .describe('What is missing or wrong in the copy you edit.'),
+    .describe('What is missing or wrong in the copy you edit. Senders, templates, webhooks, audiences and the model of `ask_ai` steps are checked only when you publish or test, so a copy with no problems listed can still be refused.'),
   stepStats: z.array(stepCountsView).describe('What happened at each step, by step id.'),
   backfill: automationBackfillView
     .nullable()
@@ -733,7 +733,7 @@ export const runSummaryView = z.object({
   object: z.literal(DASHBOARD_OBJECTS.AUTOMATION_RUN),
   id: z.string().describe('The id of the run.'),
   automationId: z.string().describe('The id of the automation.'),
-  version: count.describe('The version of the automation the run follows.'),
+  version: count.describe('The version of the automation the run follows. A test run follows the copy you edit, and this is the version published when it ran, 0 when there was none.'),
   email: z.string().describe('The address of the person.'),
   contactId: z.string().nullable().describe('The id of their contact, or `null` for a bare address.'),
   status: z
@@ -759,7 +759,7 @@ export const runSummaryView = z.object({
 })
 
 export const runView = runSummaryView.extend({
-  data: z.record(z.string(), z.unknown()).describe('The data of what started it.'),
+  data: z.record(z.string(), z.unknown()).describe('The data of what started it, with the answers its `ask_ai` steps saved.'),
   steps: z.array(runStepView).describe('What each step did, oldest first.'),
 })
 
@@ -777,7 +777,7 @@ export const eventView = z.object({
   schema: eventSchemaSchema
     .nullable()
     .describe(
-      'The type of each value its data has to carry: `string`, `number`, `boolean` or `date`. `null` takes any data.',
+      'The type each value of its data has to have when it is given: `string`, `number`, `boolean` or `date`. `null` takes any data.',
     ),
   received: count.describe('How many times it has been sent.'),
   lastReceivedAt: dashboardTime.nullable().describe('When it was last sent, or `null`.'),

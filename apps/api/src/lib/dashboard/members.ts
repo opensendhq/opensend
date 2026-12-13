@@ -199,7 +199,7 @@ export const memberUpdateInput = byId.extend({
   resend: z
     .boolean()
     .optional()
-    .describe('Send the invitation again. Only for someone who has not joined yet.'),
+    .describe('Send the invitation again, which gives the person 7 days from now to join. Only for someone who has not joined yet.'),
 })
 
 export const updateMember = async (
@@ -280,7 +280,7 @@ export const membersInvite = defineDashboardMethod({
   namespace: DASHBOARD_NAMESPACES.MEMBERS,
   call: DASHBOARD_CALLS.INVITE,
   title: 'Invite member',
-  description: 'Invites a person to the workspace by email, with the role they will hold.',
+  description: 'Invites a person to the workspace by email, with the role they will hold. The invitation counts toward the `members` limit of the plan at once, and the person can join with it for 7 days.',
   ask: 'Invite joan@example.com as an admin.',
   effect: DASHBOARD_EFFECTS.WRITE,
   hints: { openWorld: true },
@@ -311,7 +311,8 @@ export const membersUpdate = defineDashboardMethod({
   namespace: DASHBOARD_NAMESPACES.MEMBERS,
   call: DASHBOARD_CALLS.UPDATE,
   title: 'Update member',
-  description: 'Changes the role of a person, or sends an invitation again.',
+  description:
+    'Changes the role of a person, or sends an invitation again. A new role that cannot make API keys signs out the programs the person signed in.',
   ask: 'Make mem_grace an admin.',
   effect: DASHBOARD_EFFECTS.WRITE,
   scope: DASHBOARD_SCOPES.WORKSPACE_WRITE,
@@ -326,7 +327,7 @@ export const membersRemove = defineDashboardMethod({
   namespace: DASHBOARD_NAMESPACES.MEMBERS,
   call: DASHBOARD_CALLS.REMOVE,
   title: 'Remove member',
-  description: 'Removes a person, or withdraws an invitation, from the workspace.',
+  description: 'Removes a person, or withdraws an invitation, from the workspace. When an invitation that is still open is withdrawn, the invited address gets an email that says so. The owner cannot be removed. The programs the person signed in are signed out, and an API key they made by hand keeps working.',
   ask: 'Remove mem_alan from the workspace.',
   effect: DASHBOARD_EFFECTS.DESTROY,
   scope: DASHBOARD_SCOPES.WORKSPACE_WRITE,

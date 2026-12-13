@@ -223,7 +223,7 @@ export const domainPublishView = z.object({
   left: z
     .array(leftView)
     .describe('Records from an earlier publish that were left in the zone, each with why.'),
-  domain: domainView.describe('The domain after it was checked again.'),
+  domain: domainView.describe('The domain, checked again only when the records were written.'),
 })
 
 const portOf = (context: DashboardContext) => {

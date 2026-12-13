@@ -58,13 +58,13 @@ export const topicView = z.object({
   visibility: z
     .nativeEnum({ ...DASHBOARD_TOPIC_VISIBILITIES })
     .describe(
-      '`public` when every reader sees the topic on the page where they manage their mail, `private` when only those who chose it do.',
+      '`public` when every reader sees the topic on the page where they manage their mail, `private` when only those who made a choice on it, or opened the page from an email sent on it, do.',
     ),
   subscription: z
     .nativeEnum({ ...DASHBOARD_TOPIC_CHOICES })
     .nullable()
     .describe(
-      'What the contact you listed the topics for gets: `opt_in` or `opt_out`. `null` when you named no contact.',
+      'What the contact you listed the topics for chose, or the default of the topic when they never chose: `opt_in` or `opt_out`. A contact who unsubscribed gets mail on no topic, whatever this says. `null` when you named no contact.',
     ),
   createdAt: dashboardTime.describe('When the topic was made.'),
   updatedAt: dashboardTime.describe('When the topic last changed.'),
@@ -78,7 +78,7 @@ export const topicListInput = pageInput.extend({
     .max(DASHBOARD_NAME_MAX)
     .optional()
     .describe(
-      'The id of a contact, or their address. Each topic then says in `subscription` whether that contact gets it.',
+      'The id of a contact, or their address. Each topic then says in `subscription` what that contact chose, or its default.',
     ),
 })
 
@@ -245,7 +245,7 @@ export const topicsCreate = defineDashboardMethod({
   call: DASHBOARD_CALLS.CREATE,
   title: 'Create topic',
   description:
-    'Makes a kind of mail readers can say yes or no to, such as product news. A broadcast, an email or the email of an automation that is sent on a topic only reaches the people who get that topic.',
+    'Makes a kind of mail readers can say yes or no to, such as product news. A broadcast, an email or the email of an automation that is sent on a topic only reaches the people who get that topic. A workspace takes 100 topics at most.',
   ask: 'Create a topic called Product news that people get unless they opt out.',
   effect: DASHBOARD_EFFECTS.WRITE,
   scope: DASHBOARD_SCOPES.AUDIENCES_WRITE,

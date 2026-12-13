@@ -73,7 +73,7 @@ export const windowInput = z.object({
     .nativeEnum({ ...TIME_RANGES })
     .optional()
     .describe(
-      'The period to look at: `today`, `week`, `month`, `year`, `all` or `custom`. Without it there is no limit in time.',
+      'The period to look at, up to now: `today` is this hour and the 23 before it, and `week`, `month` and `year` are the last 7, 30 and 365 days in UTC, counting today. `custom` runs from `from` to `to`, and `all` or no value has no limit in time.',
     ),
   from: z
     .string()
@@ -146,7 +146,7 @@ export const domainView = z.object({
     ),
   region: z
     .nativeEnum({ ...DASHBOARD_REGIONS })
-    .describe('The region mail from this domain is sent from.'),
+    .describe('The region kept on the domain. It does not change how mail is sent.'),
   openTracking: z.boolean().describe('Whether opens are counted for mail from this domain.'),
   clickTracking: z.boolean().describe('Whether clicks are counted for mail from this domain.'),
   records: z
@@ -170,7 +170,7 @@ export const apiKeyView = z.object({
     .describe(
       '`live` for a key that sends real email, `test` for a key whose emails are simulated and reach nobody.',
     ),
-  preview: z.string().describe('The start of the key, enough to recognise it.'),
+  preview: z.string().describe('The prefix and the last four characters of the key.'),
   domainId: z
     .string()
     .nullable()
@@ -198,7 +198,7 @@ export const memberView = z.object({
     .describe('What the member may do: `owner`, `admin`, `member` or `viewer`.'),
   status: z
     .nativeEnum({ ...DASHBOARD_MEMBER_STATUSES })
-    .describe('`invited` until the person signs in, `active` after that.'),
+    .describe('`invited` until the person signs in within 7 days of the invitation, `active` after that.'),
   invitedBy: z.string().describe('The name of who invited them.'),
   invitedAt: dashboardTime
     .nullable()
@@ -217,7 +217,7 @@ export const memberView = z.object({
 
 export const limitView = z.object({
   id: z.string().describe('Which limit this is, such as `domains` or `members`.'),
-  used: z.number().nonnegative().describe('How much of it is used in the current period.'),
+  used: z.number().nonnegative().describe('How much of it is used: emails and requests this month, everything else as it stands now.'),
   limit: z.number().nonnegative().describe('How much the plan allows.'),
 })
 
@@ -302,7 +302,7 @@ export const workspaceView = z.object({
     .array(
       z.object({
         id: z.string().describe('What is counted, such as `transactional` or `contacts`.'),
-        used: z.number().nonnegative().describe('How much of it is used in the current period.'),
+        used: z.number().nonnegative().describe('How much of it is used: emails and requests this month, everything else as it stands now.'),
       }),
     )
     .describe('Everything that is counted, whether the plan limits it or not.'),

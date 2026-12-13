@@ -15,7 +15,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "emails",
-      "description": "Sends one email to up to fifty addresses, from an address on a verified domain of the workspace. It takes cc, bcc, a reply address, headers, tags, attachments, a published template with its variables and a time to send at. With a topic it only goes to the addresses that get that topic, and it is kept as `failed` and not sent when nobody it is for does. With a topic and a time to send at, the topic is checked again when that time comes, and the email goes out up to a minute after it. With an idempotency key (the field, or the Idempotency-Key header) a repeat within a day answers with the first email. Sent with a test key, or to test addresses only, the email belongs to the sandbox: its `mode` is `test`, it reaches nobody and what happens to it is simulated.",
+      "description": "Sends one email to up to fifty addresses, from an address on a verified domain of the workspace. Each address counts as one email of the month, and on a plan that stops at its limit an email that would pass it is refused with `email_limit`. It takes cc, bcc, a reply address, headers, tags, attachments, a published template with its variables and a time to send at. With a topic it only goes to the addresses that get that topic, and it is kept as `failed` and not sent when nobody it is for does. With a topic and a time to send at, the topic is checked again when that time comes, and the email goes out up to a minute after it. With an idempotency key (the field, or the Idempotency-Key header) a repeat within a day answers with the first email. Sent with a test key, or to test addresses only, the email belongs to the sandbox: its `mode` is `test`, it reaches nobody and what happens to it is simulated. With a live key, an email to test addresses and real ones together is refused with `sandbox_mixed`.",
       "input": [
         {
           "path": "from",
@@ -30,21 +30,21 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string | string[]",
           "required": true,
-          "description": "Who the email is for: one address, or up to 50. A test address, such as `delivered@opensend.test` or `bounced@opensend.test`, reaches nobody and ends the way its name says."
+          "description": "Who the email is for: one address, or a list. `to`, `cc` and `bcc` take 50 addresses at most together. A test address, such as `delivered@opensend.test` or `bounced@opensend.test`, reaches nobody and ends the way its name says."
         },
         {
           "path": "cc",
           "depth": 0,
           "type": "string | string[]",
           "required": false,
-          "description": "Who gets a copy: one address, or up to 50."
+          "description": "Who gets a copy: one address, or a list, within the 50 addresses of `to`, `cc` and `bcc` together."
         },
         {
           "path": "bcc",
           "depth": 0,
           "type": "string | string[]",
           "required": false,
-          "description": "Who gets a copy without the others seeing: one address, or up to 50."
+          "description": "Who gets a copy without the others seeing: one address, or a list, within the 50 addresses of `to`, `cc` and `bcc` together."
         },
         {
           "path": "replyTo",
@@ -66,7 +66,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": false,
-          "description": "The message as HTML.",
+          "description": "The message as HTML. It is ignored with a template, whose HTML is sent in its place.",
           "note": "Up to 200,000 characters."
         },
         {
@@ -89,14 +89,14 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "Record<string, string>",
           "required": false,
-          "description": "Labels of your own for the email, by name, such as `{ \"campaign\": \"welcome\" }`. Up to 10. They come back on the email and in webhooks."
+          "description": "Labels of your own for the email, by name, such as `{ \"campaign\": \"welcome\" }`. Up to 10, and each name and value is 1 to 256 letters, digits, `_` or `-`. They come back on the email and in webhooks."
         },
         {
           "path": "template",
           "depth": 0,
           "type": "object",
           "required": false,
-          "description": "A published template to build the email from, in place of `subject`, `html` and `text`. Its sender and reply address are used when you give none."
+          "description": "A published template to build the email from. Its HTML takes the place of `html`, and its subject, plain text, sender and reply address are used when you give none."
         },
         {
           "path": "template.id",
@@ -172,7 +172,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": false,
-          "description": "A key of your own that makes a repeat of this request answer with the first result and send nothing. The `Idempotency-Key` header does the same."
+          "description": "A key of your own, 1 to 256 letters, digits, `_`, `.`, `:` or `-`. A repeat of this request with the same key within a day answers with the first result and sends nothing, and the same key with other fields is refused with `idempotency_mismatch`. The `Idempotency-Key` header does the same."
         }
       ],
       "output": [
@@ -449,7 +449,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "emails",
-      "description": "Sends up to a hundred emails in one request. Every email is checked first and one that is refused refuses the whole batch, unless `validation` is `permissive`: then the rest are sent and the refused one is listed with its reason. After that each email is accepted or refused by itself, and the answer says which. An email on a topic that nobody it is for gets refuses nothing: it is kept as `failed`, and its entry says so with the code `topic_opted_out`.",
+      "description": "Sends up to a hundred emails in one request. Every email is checked first and one that is refused refuses the whole batch, unless `validation` is `permissive`: then the rest are sent and the refused one is listed with its reason. Either way, a malformed field in any email refuses the whole batch, and on a plan that stops at its limit a batch that would pass it is refused with `email_limit`. After that each email is accepted or refused by itself, and the answer says which. An email on a topic that nobody it is for gets refuses nothing: it is kept as `failed`, and its entry says so with the code `topic_opted_out`.",
       "input": [
         {
           "path": "emails",
@@ -471,21 +471,21 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string | string[]",
           "required": true,
-          "description": "Who the email is for: one address, or up to 50. A test address, such as `delivered@opensend.test` or `bounced@opensend.test`, reaches nobody and ends the way its name says."
+          "description": "Who the email is for: one address, or a list. `to`, `cc` and `bcc` take 50 addresses at most together. A test address, such as `delivered@opensend.test` or `bounced@opensend.test`, reaches nobody and ends the way its name says."
         },
         {
           "path": "emails[].cc",
           "depth": 1,
           "type": "string | string[]",
           "required": false,
-          "description": "Who gets a copy: one address, or up to 50."
+          "description": "Who gets a copy: one address, or a list, within the 50 addresses of `to`, `cc` and `bcc` together."
         },
         {
           "path": "emails[].bcc",
           "depth": 1,
           "type": "string | string[]",
           "required": false,
-          "description": "Who gets a copy without the others seeing: one address, or up to 50."
+          "description": "Who gets a copy without the others seeing: one address, or a list, within the 50 addresses of `to`, `cc` and `bcc` together."
         },
         {
           "path": "emails[].replyTo",
@@ -507,7 +507,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "The message as HTML.",
+          "description": "The message as HTML. It is ignored with a template, whose HTML is sent in its place.",
           "note": "Up to 200,000 characters."
         },
         {
@@ -530,14 +530,14 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "Record<string, string>",
           "required": false,
-          "description": "Labels of your own for the email, by name, such as `{ \"campaign\": \"welcome\" }`. Up to 10. They come back on the email and in webhooks."
+          "description": "Labels of your own for the email, by name, such as `{ \"campaign\": \"welcome\" }`. Up to 10, and each name and value is 1 to 256 letters, digits, `_` or `-`. They come back on the email and in webhooks."
         },
         {
           "path": "emails[].template",
           "depth": 1,
           "type": "object",
           "required": false,
-          "description": "A published template to build the email from, in place of `subject`, `html` and `text`. Its sender and reply address are used when you give none."
+          "description": "A published template to build the email from. Its HTML takes the place of `html`, and its subject, plain text, sender and reply address are used when you give none."
         },
         {
           "path": "emails[].template.id",
@@ -567,7 +567,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": false,
-          "description": "What one refused email does to the others: `strict` refuses the whole batch and sends nothing, `permissive` sends the rest and lists the refused one with its reason. Without it you get `strict`.",
+          "description": "What an email refused while the batch is checked does to the others: `strict` refuses the whole batch and sends nothing, `permissive` sends the rest and lists the refused one with its reason. Without it you get `strict`. A malformed field in any email refuses the whole batch either way.",
           "values": [
             "strict",
             "permissive"
@@ -578,7 +578,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": false,
-          "description": "A key of your own that makes a repeat of this request answer with the first result and send nothing. The `Idempotency-Key` header does the same."
+          "description": "A key of your own, 1 to 256 letters, digits, `_`, `.`, `:` or `-`. A repeat of this request with the same key within a day answers with the first result and sends nothing, and the same key with other fields is refused with `idempotency_mismatch`. The `Idempotency-Key` header does the same."
         }
       ],
       "output": [
@@ -1610,7 +1610,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": false,
-          "description": "The period to look at: `today`, `week`, `month`, `year`, `all` or `custom`. Without it there is no limit in time.",
+          "description": "The period to look at, up to now: `today` is this hour and the 23 before it, and `week`, `month` and `year` are the last 7, 30 and 365 days in UTC, counting today. `custom` runs from `from` to `to`, and `all` or no value has no limit in time.",
           "values": [
             "today",
             "week",
@@ -1884,7 +1884,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": false,
-          "description": "The period to look at: `today`, `week`, `month`, `year`, `all` or `custom`. Without it there is no limit in time.",
+          "description": "The period to look at, up to now: `today` is this hour and the 23 before it, and `week`, `month` and `year` are the last 7, 30 and 365 days in UTC, counting today. `custom` runs from `from` to `to`, and `all` or no value has no limit in time.",
           "values": [
             "today",
             "week",
@@ -3000,7 +3000,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": false,
-          "description": "The region to send from: `us-east-1`, `eu-west-1` or `ap-northeast-1`. Without it the domain is in `us-east-1`.",
+          "description": "The region kept on the domain: `us-east-1`, `eu-west-1` or `ap-northeast-1`. It does not change how mail is sent. Without it, `us-east-1`.",
           "values": [
             "us-east-1",
             "eu-west-1",
@@ -3063,7 +3063,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "The region mail from this domain is sent from.",
+          "description": "The region kept on the domain. It does not change how mail is sent.",
           "values": [
             "us-east-1",
             "eu-west-1",
@@ -3280,7 +3280,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "The region mail from this domain is sent from.",
+          "description": "The region kept on the domain. It does not change how mail is sent.",
           "values": [
             "us-east-1",
             "eu-west-1",
@@ -3781,7 +3781,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "The region mail from this domain is sent from.",
+          "description": "The region kept on the domain. It does not change how mail is sent.",
           "values": [
             "us-east-1",
             "eu-west-1",
@@ -4067,7 +4067,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "The region mail from this domain is sent from.",
+          "description": "The region kept on the domain. It does not change how mail is sent.",
           "values": [
             "us-east-1",
             "eu-west-1",
@@ -4312,7 +4312,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "The region mail from this domain is sent from.",
+          "description": "The region kept on the domain. It does not change how mail is sent.",
           "values": [
             "us-east-1",
             "eu-west-1",
@@ -4479,7 +4479,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "domains",
-      "description": "Removes a domain from the workspace. Mail can no longer be sent from it.",
+      "description": "Removes a domain from the workspace. Mail can no longer be sent from it, and an API key limited to it can send nothing, even after the same name is added again.",
       "input": [
         {
           "path": "id",
@@ -4972,7 +4972,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "object",
           "required": true,
-          "description": "The domain after it was checked again."
+          "description": "The domain, checked again only when the records were written."
         },
         {
           "path": "domain.object",
@@ -5012,7 +5012,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "The region mail from this domain is sent from.",
+          "description": "The region kept on the domain. It does not change how mail is sent.",
           "values": [
             "us-east-1",
             "eu-west-1",
@@ -5181,7 +5181,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "templates",
-      "description": "Creates a draft template: a subject and HTML, and when you want them a plain text version, a sender, a reply address and defaults for its variables. Give `design` to build it from blocks, or `starter` to begin with a ready-made one. Its alias is made from its name unless you give one.",
+      "description": "Creates a draft template: a subject and HTML, and when you want them a plain text version, a sender, a reply address and defaults for its variables. Give `design` to build it from blocks, or `starter` to begin with a ready-made one. Its alias is made from its name unless you give one, and a template whose alias is taken is refused with `alias_taken`.",
       "input": [
         {
           "path": "name",
@@ -5196,7 +5196,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": false,
-          "description": "A short name of your own to send with. Without it one is made from the name.",
+          "description": "A short name of your own to send with. It is kept in lowercase letters, digits and hyphens, so `Order Confirmation` becomes `order-confirmation`. Without it one is made from the name.",
           "note": "Up to 120 characters."
         },
         {
@@ -5316,8 +5316,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": true,
-          "description": "The blocks of the message, from top to bottom.",
-          "note": "Up to 500 items."
+          "description": "The blocks of the message, from top to bottom. A design holds 500 blocks at most, counting the ones inside others, and they sit 8 deep at most."
         },
         {
           "path": "design.body[].kind",
@@ -5506,7 +5505,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`.",
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`.",
           "note": "Up to 64 characters."
         },
         {
@@ -5528,7 +5527,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": false,
-          "description": "The id of a ready-made template to start from, such as `welcome`, in place of `design` and `html`. `templates.starters` lists them.",
+          "description": "The id of a ready-made template to start from, such as `welcome`, in place of `design`, `html` and `text`. `templates.starters` lists them. The template gets its blocks, and its subject and defaults when you give none.",
           "note": "Up to 64 characters."
         },
         {
@@ -5551,7 +5550,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string | null",
           "required": false,
-          "description": "The message as plain text, for mail apps that show no HTML. `{{NAME}}` marks a variable. `null` for none.",
+          "description": "The message as plain text, for mail apps that show no HTML. `{{NAME}}` marks a variable. `null` for none. Leave it out with `design`, and for a template built from blocks.",
           "note": "Up to 200,000 characters."
         },
         {
@@ -5758,7 +5757,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": true,
-          "description": "The blocks of the message, from top to bottom."
+          "description": "The blocks of the message, from top to bottom. A design holds 500 blocks at most, counting the ones inside others, and they sit 8 deep at most."
         },
         {
           "path": "design.body[].kind",
@@ -5940,7 +5939,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`."
         },
         {
           "path": "design.body[].lineNumbers",
@@ -5994,7 +5993,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "boolean",
           "required": true,
-          "description": "Whether it was saved after it was last published. Emails use the published version until you publish again."
+          "description": "Whether what is saved differs from what was last published. Emails use the published version until you publish again."
         },
         {
           "path": "updatedAt",
@@ -6228,7 +6227,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": true,
-          "description": "The blocks of the message, from top to bottom."
+          "description": "The blocks of the message, from top to bottom. A design holds 500 blocks at most, counting the ones inside others, and they sit 8 deep at most."
         },
         {
           "path": "design.body[].kind",
@@ -6410,7 +6409,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`."
         },
         {
           "path": "design.body[].lineNumbers",
@@ -6464,7 +6463,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "boolean",
           "required": true,
-          "description": "Whether it was saved after it was last published. Emails use the published version until you publish again."
+          "description": "Whether what is saved differs from what was last published. Emails use the published version until you publish again."
         },
         {
           "path": "updatedAt",
@@ -6754,7 +6753,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "object[]",
           "required": true,
-          "description": "The blocks of the message, from top to bottom."
+          "description": "The blocks of the message, from top to bottom. A design holds 500 blocks at most, counting the ones inside others, and they sit 8 deep at most."
         },
         {
           "path": "data[].design.body[].kind",
@@ -6936,7 +6935,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`."
         },
         {
           "path": "data[].design.body[].lineNumbers",
@@ -6990,7 +6989,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "boolean",
           "required": true,
-          "description": "Whether it was saved after it was last published. Emails use the published version until you publish again."
+          "description": "Whether what is saved differs from what was last published. Emails use the published version until you publish again."
         },
         {
           "path": "data[].updatedAt",
@@ -7046,7 +7045,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "templates",
-      "description": "Changes a template: its name, alias, subject, HTML, plain text, sender, reply address or the defaults of its variables. What was published keeps being sent until the template is published again.",
+      "description": "Changes a template: its name, alias, subject, HTML, plain text, design, sender, reply address or the defaults of its variables. What was published keeps being sent until the template is published again.",
       "input": [
         {
           "path": "id",
@@ -7069,7 +7068,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": false,
-          "description": "A new alias. It has to be free.",
+          "description": "A new alias, kept in lowercase letters, digits and hyphens. It has to be free.",
           "note": "Up to 120 characters."
         },
         {
@@ -7189,8 +7188,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": true,
-          "description": "The blocks of the message, from top to bottom.",
-          "note": "Up to 500 items."
+          "description": "The blocks of the message, from top to bottom. A design holds 500 blocks at most, counting the ones inside others, and they sit 8 deep at most."
         },
         {
           "path": "design.body[].kind",
@@ -7379,7 +7377,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`.",
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`.",
           "note": "Up to 64 characters."
         },
         {
@@ -7401,7 +7399,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string | null",
           "required": false,
-          "description": "The message as plain text, for mail apps that show no HTML. `{{NAME}}` marks a variable. `null` for none.",
+          "description": "The message as plain text, for mail apps that show no HTML. `{{NAME}}` marks a variable. `null` for none. Leave it out with `design`, and for a template built from blocks.",
           "note": "Up to 200,000 characters."
         },
         {
@@ -7608,7 +7606,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": true,
-          "description": "The blocks of the message, from top to bottom."
+          "description": "The blocks of the message, from top to bottom. A design holds 500 blocks at most, counting the ones inside others, and they sit 8 deep at most."
         },
         {
           "path": "design.body[].kind",
@@ -7790,7 +7788,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`."
         },
         {
           "path": "design.body[].lineNumbers",
@@ -7844,7 +7842,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "boolean",
           "required": true,
-          "description": "Whether it was saved after it was last published. Emails use the published version until you publish again."
+          "description": "Whether what is saved differs from what was last published. Emails use the published version until you publish again."
         },
         {
           "path": "updatedAt",
@@ -8119,7 +8117,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`.",
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`.",
           "note": "Up to 64 characters."
         },
         {
@@ -8155,7 +8153,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object",
           "required": false,
-          "description": "For `update`: the fields of the block to change, by name. A field set to `null` is taken off the block."
+          "description": "For `update`: the fields of the block to change, by name. A field set to `null` is taken off the block. `kind`, `id` and `children` cannot be changed, and `style`, `phone` and `dark` have fields of their own in the operation."
         },
         {
           "path": "operations[].set.align",
@@ -8283,7 +8281,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string | null",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`.",
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`.",
           "note": "Up to 64 characters."
         },
         {
@@ -8580,7 +8578,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": true,
-          "description": "The blocks of the message, from top to bottom."
+          "description": "The blocks of the message, from top to bottom. A design holds 500 blocks at most, counting the ones inside others, and they sit 8 deep at most."
         },
         {
           "path": "design.body[].kind",
@@ -8762,7 +8760,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`."
         },
         {
           "path": "design.body[].lineNumbers",
@@ -8816,7 +8814,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "boolean",
           "required": true,
-          "description": "Whether it was saved after it was last published. Emails use the published version until you publish again."
+          "description": "Whether what is saved differs from what was last published. Emails use the published version until you publish again."
         },
         {
           "path": "updatedAt",
@@ -9050,7 +9048,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": true,
-          "description": "The blocks of the message, from top to bottom."
+          "description": "The blocks of the message, from top to bottom. A design holds 500 blocks at most, counting the ones inside others, and they sit 8 deep at most."
         },
         {
           "path": "design.body[].kind",
@@ -9232,7 +9230,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`."
         },
         {
           "path": "design.body[].lineNumbers",
@@ -9286,7 +9284,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "boolean",
           "required": true,
-          "description": "Whether it was saved after it was last published. Emails use the published version until you publish again."
+          "description": "Whether what is saved differs from what was last published. Emails use the published version until you publish again."
         },
         {
           "path": "updatedAt",
@@ -9322,13 +9320,13 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "verb": "POST",
       "path": "/v1/templates/{id}/test",
       "scope": "emails:send",
-      "effect": "write",
+      "effect": "send",
       "tool": "templates_test",
       "command": "opensend templates test",
       "sdk": true,
       "signedIn": false,
       "namespace": "templates",
-      "description": "Sends the template as it is saved now, published or not, to the addresses you give, with \"[Test]\" before the subject. It needs a subject and a message. It is a real email and counts as one. A test key may send it to test addresses only, and the email is then simulated.",
+      "description": "Sends the template as it is saved now, published or not, to the addresses you give, with \"[Test]\" before the subject. It needs a subject, a message and a sender, given here or saved on the template. It is a real email and counts as one. A test key may send it to test addresses only, and the email is then simulated.",
       "input": [
         {
           "path": "id",
@@ -9738,8 +9736,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": true,
-          "description": "The blocks of the message, from top to bottom.",
-          "note": "Up to 500 items."
+          "description": "The blocks of the message, from top to bottom. A design holds 500 blocks at most, counting the ones inside others, and they sit 8 deep at most."
         },
         {
           "path": "design.body[].kind",
@@ -9928,7 +9925,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`.",
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`.",
           "note": "Up to 64 characters."
         },
         {
@@ -10201,7 +10198,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": true,
-          "description": "The blocks of the message, from top to bottom."
+          "description": "The blocks of the message, from top to bottom. A design holds 500 blocks at most, counting the ones inside others, and they sit 8 deep at most."
         },
         {
           "path": "design.body[].kind",
@@ -10383,7 +10380,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`."
         },
         {
           "path": "design.body[].lineNumbers",
@@ -10437,7 +10434,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "boolean",
           "required": true,
-          "description": "Whether it was saved after it was last published. Emails use the published version until you publish again."
+          "description": "Whether what is saved differs from what was last published. Emails use the published version until you publish again."
         },
         {
           "path": "updatedAt",
@@ -10602,7 +10599,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "templates",
-      "description": "One version of a template with everything it holds: the subject, the HTML, the plain text, the sender, the reply address and the defaults.",
+      "description": "One version of a template with everything it holds: the subject, the HTML, the plain text, the sender, the reply address, the defaults and the design.",
       "input": [
         {
           "path": "id",
@@ -10797,7 +10794,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": true,
-          "description": "The blocks of the message, from top to bottom."
+          "description": "The blocks of the message, from top to bottom. A design holds 500 blocks at most, counting the ones inside others, and they sit 8 deep at most."
         },
         {
           "path": "design.body[].kind",
@@ -10979,7 +10976,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`."
         },
         {
           "path": "design.body[].lineNumbers",
@@ -11220,7 +11217,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": true,
-          "description": "The blocks of the message, from top to bottom."
+          "description": "The blocks of the message, from top to bottom. A design holds 500 blocks at most, counting the ones inside others, and they sit 8 deep at most."
         },
         {
           "path": "design.body[].kind",
@@ -11402,7 +11399,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`."
         },
         {
           "path": "design.body[].lineNumbers",
@@ -11456,7 +11453,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "boolean",
           "required": true,
-          "description": "Whether it was saved after it was last published. Emails use the published version until you publish again."
+          "description": "Whether what is saved differs from what was last published. Emails use the published version until you publish again."
         },
         {
           "path": "updatedAt",
@@ -11498,7 +11495,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "templates",
-      "description": "Deletes a template. Emails already sent with it keep their content.",
+      "description": "Deletes a template and its versions. Emails already sent with it keep their content. A send that names it is refused with `template_missing`, and an automation that sends it pauses when a run reaches that step.",
       "input": [
         {
           "path": "id",
@@ -12059,7 +12056,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": true,
-          "description": "The blocks of the message, from top to bottom."
+          "description": "The blocks of the message, from top to bottom. A design holds 500 blocks at most, counting the ones inside others, and they sit 8 deep at most."
         },
         {
           "path": "design.body[].kind",
@@ -12241,7 +12238,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`."
         },
         {
           "path": "design.body[].lineNumbers",
@@ -12306,7 +12303,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "images",
-      "description": "Copies the image or the font file at an address and answers with where the copy is served. Emails then link the copy in place of that address. The same address twice answers with the copy that is there, and a file that failed is tried again. A copy counts toward the storage of the plan: when that is full, no copy is made, the file fails with that reason, and emails leave it out until it is copied.",
+      "description": "Copies the image or the font file at an address and answers with where the copy is served. Emails then link the copy in place of that address. The same address twice answers with the copy that is there, and a file that failed is tried again. A copy counts toward the storage of the plan. A file that cannot be copied, because the storage is full or for any other reason, comes back `failed` with a `reason`, and emails leave it out until it is copied.",
       "input": [
         {
           "path": "url",
@@ -12975,7 +12972,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "images",
-      "description": "Deletes the stored file, frees the storage it took and forgets it. Emails that were already sent stop showing it, because they link that file. A copied file that a template or a broadcast still uses is copied again the next time that one is saved. An uploaded file has no address to copy it from: it comes back, at the same address, when the same file is uploaded again.",
+      "description": "Deletes the stored file, frees the storage it took and forgets it. Emails that were already sent stop showing it, because they link that file. A copied file that a template, a broadcast or an automation still uses is copied again the next time that one is saved. An uploaded file has no address to copy it from: it comes back, at the same address, when the same file is uploaded again.",
       "input": [
         {
           "path": "id",
@@ -13111,7 +13108,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": false,
-          "description": "The subject line. `{{first_name}}`, `{{last_name}}` and `{{email}}` are filled in for each contact.",
+          "description": "The subject line. `{{first_name}}`, `{{last_name}}`, `{{email}}` and the keys of your contact properties are filled in for each contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -13134,7 +13131,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": false,
-          "description": "The HTML of the message. The same variables as the subject, and `{{unsubscribe_url}}` for the unsubscribe link. Leave it out with `design`.",
+          "description": "The HTML of the message. The same variables as the subject, and `{{unsubscribe_url}}` for the unsubscribe link, which is added at the end when the HTML has none. Leave it out with `design`.",
           "note": "Up to 200,000 characters."
         },
         {
@@ -13142,7 +13139,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": false,
-          "description": "The plain text of the message, with the same variables. Leave it out with `design`.",
+          "description": "The plain text of the message, with the same variables. An unsubscribe link is added at its end when it has no `{{unsubscribe_url}}`. Leave it out with `design`.",
           "note": "Up to 200,000 characters."
         },
         {
@@ -13246,8 +13243,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": true,
-          "description": "The blocks of the message, from top to bottom.",
-          "note": "Up to 500 items."
+          "description": "The blocks of the message, from top to bottom. A design holds 500 blocks at most, counting the ones inside others, and they sit 8 deep at most."
         },
         {
           "path": "design.body[].kind",
@@ -13436,7 +13432,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`.",
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`.",
           "note": "Up to 64 characters."
         },
         {
@@ -13559,7 +13555,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "integer",
           "required": true,
-          "description": "How many people are subscribed to its audience."
+          "description": "Before it sends, how many people are subscribed to its audience. Once it starts sending, how many messages it has handed over."
         },
         {
           "path": "delivered",
@@ -13702,7 +13698,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": true,
-          "description": "The blocks of the message, from top to bottom."
+          "description": "The blocks of the message, from top to bottom. A design holds 500 blocks at most, counting the ones inside others, and they sit 8 deep at most."
         },
         {
           "path": "design.body[].kind",
@@ -13884,7 +13880,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`."
         },
         {
           "path": "design.body[].lineNumbers",
@@ -13933,7 +13929,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "broadcasts",
-      "description": "Changes the name, audience, subject, sender, reply address or message of a broadcast that has not started sending.",
+      "description": "Changes the name, audience, topic, subject, sender, reply address or message of a broadcast that has not started sending. A scheduled one keeps its time.",
       "input": [
         {
           "path": "id",
@@ -14107,8 +14103,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": true,
-          "description": "The blocks of the message, from top to bottom.",
-          "note": "Up to 500 items."
+          "description": "The blocks of the message, from top to bottom. A design holds 500 blocks at most, counting the ones inside others, and they sit 8 deep at most."
         },
         {
           "path": "design.body[].kind",
@@ -14297,7 +14292,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`.",
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`.",
           "note": "Up to 64 characters."
         },
         {
@@ -14397,7 +14392,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "integer",
           "required": true,
-          "description": "How many people are subscribed to its audience."
+          "description": "Before it sends, how many people are subscribed to its audience. Once it starts sending, how many messages it has handed over."
         },
         {
           "path": "delivered",
@@ -14540,7 +14535,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": true,
-          "description": "The blocks of the message, from top to bottom."
+          "description": "The blocks of the message, from top to bottom. A design holds 500 blocks at most, counting the ones inside others, and they sit 8 deep at most."
         },
         {
           "path": "design.body[].kind",
@@ -14722,7 +14717,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`."
         },
         {
           "path": "design.body[].lineNumbers",
@@ -15004,7 +14999,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`.",
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`.",
           "note": "Up to 64 characters."
         },
         {
@@ -15040,7 +15035,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object",
           "required": false,
-          "description": "For `update`: the fields of the block to change, by name. A field set to `null` is taken off the block."
+          "description": "For `update`: the fields of the block to change, by name. A field set to `null` is taken off the block. `kind`, `id` and `children` cannot be changed, and `style`, `phone` and `dark` have fields of their own in the operation."
         },
         {
           "path": "operations[].set.align",
@@ -15168,7 +15163,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string | null",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`.",
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`.",
           "note": "Up to 64 characters."
         },
         {
@@ -15366,7 +15361,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "integer",
           "required": true,
-          "description": "How many people are subscribed to its audience."
+          "description": "Before it sends, how many people are subscribed to its audience. Once it starts sending, how many messages it has handed over."
         },
         {
           "path": "delivered",
@@ -15509,7 +15504,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": true,
-          "description": "The blocks of the message, from top to bottom."
+          "description": "The blocks of the message, from top to bottom. A design holds 500 blocks at most, counting the ones inside others, and they sit 8 deep at most."
         },
         {
           "path": "design.body[].kind",
@@ -15691,7 +15686,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`."
         },
         {
           "path": "design.body[].lineNumbers",
@@ -15740,7 +15735,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "broadcasts",
-      "description": "Schedules a broadcast for now, or for a later time, to everyone subscribed to its audience.",
+      "description": "Sends a broadcast now, or at `scheduledAt`, to everyone subscribed to its audience. It is refused without a subject or a message, with a sender not on a verified domain, when nobody is subscribed, or when the emails the plan has left this month do not cover the audience. Sending a scheduled one again replaces its time, and deleting a broadcast is the only way to stop it.",
       "input": [
         {
           "path": "id",
@@ -15755,7 +15750,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": false,
-          "description": "When to start sending, as an ISO 8601 time such as `2026-12-01T09:00:00Z`. Without it the broadcast starts now."
+          "description": "When to start sending, as an ISO 8601 time in UTC that ends in `Z`, such as `2026-12-01T09:00:00Z`. Without it the broadcast starts now."
         }
       ],
       "output": [
@@ -15840,7 +15835,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "integer",
           "required": true,
-          "description": "How many people are subscribed to its audience."
+          "description": "Before it sends, how many people are subscribed to its audience. Once it starts sending, how many messages it has handed over."
         },
         {
           "path": "delivered",
@@ -15983,7 +15978,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": true,
-          "description": "The blocks of the message, from top to bottom."
+          "description": "The blocks of the message, from top to bottom. A design holds 500 blocks at most, counting the ones inside others, and they sit 8 deep at most."
         },
         {
           "path": "design.body[].kind",
@@ -16165,7 +16160,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`."
         },
         {
           "path": "design.body[].lineNumbers",
@@ -16208,13 +16203,13 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "verb": "POST",
       "path": "/v1/broadcasts/{id}/test",
       "scope": "emails:send",
-      "effect": "write",
+      "effect": "send",
       "tool": "broadcasts_test",
       "command": "opensend broadcasts test",
       "sdk": true,
       "signedIn": false,
       "namespace": "broadcasts",
-      "description": "Sends the broadcast as it is saved now to the addresses you give, with \"[Test]\" before the subject, and leaves the broadcast as it is. It needs a sender, a subject and a message. It is a real email and counts as one. A test key may send it to test addresses only, and the email is then simulated.",
+      "description": "Sends the broadcast as it is saved now to the addresses you give, with \"[Test]\" before the subject, and leaves the broadcast as it is. It needs a sender, a subject and a message, and it is a real email that counts as one. Only `{{first_name}}`, `{{last_name}}`, `{{email}}` and `{{unsubscribe_url}}` are filled in, and the names and the link are empty unless the first address is a contact of the audience. A test key may send it to test addresses only, and the email is then simulated.",
       "input": [
         {
           "path": "id",
@@ -16506,7 +16501,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "broadcasts",
-      "description": "Copies a broadcast into a new draft: its audience, sender, subject and message. It works on one that was already sent, and the copy is not scheduled.",
+      "description": "Copies a broadcast into a new draft: its audience, topic, sender, reply address, subject and message. It works on one that was already sent, and the copy is not scheduled.",
       "input": [
         {
           "path": "id",
@@ -16607,7 +16602,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "integer",
           "required": true,
-          "description": "How many people are subscribed to its audience."
+          "description": "Before it sends, how many people are subscribed to its audience. Once it starts sending, how many messages it has handed over."
         },
         {
           "path": "delivered",
@@ -16750,7 +16745,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": true,
-          "description": "The blocks of the message, from top to bottom."
+          "description": "The blocks of the message, from top to bottom. A design holds 500 blocks at most, counting the ones inside others, and they sit 8 deep at most."
         },
         {
           "path": "design.body[].kind",
@@ -16932,7 +16927,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`."
         },
         {
           "path": "design.body[].lineNumbers",
@@ -17074,7 +17069,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "integer",
           "required": true,
-          "description": "How many people are subscribed to its audience."
+          "description": "Before it sends, how many people are subscribed to its audience. Once it starts sending, how many messages it has handed over."
         },
         {
           "path": "delivered",
@@ -17217,7 +17212,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": true,
-          "description": "The blocks of the message, from top to bottom."
+          "description": "The blocks of the message, from top to bottom. A design holds 500 blocks at most, counting the ones inside others, and they sit 8 deep at most."
         },
         {
           "path": "design.body[].kind",
@@ -17399,7 +17394,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`."
         },
         {
           "path": "design.body[].lineNumbers",
@@ -17607,7 +17602,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "integer",
           "required": true,
-          "description": "How many people are subscribed to its audience."
+          "description": "Before it sends, how many people are subscribed to its audience. Once it starts sending, how many messages it has handed over."
         },
         {
           "path": "data[].delivered",
@@ -17750,7 +17745,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "object[]",
           "required": true,
-          "description": "The blocks of the message, from top to bottom."
+          "description": "The blocks of the message, from top to bottom. A design holds 500 blocks at most, counting the ones inside others, and they sit 8 deep at most."
         },
         {
           "path": "data[].design.body[].kind",
@@ -17932,7 +17927,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`."
         },
         {
           "path": "data[].design.body[].lineNumbers",
@@ -17995,7 +17990,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "broadcasts",
-      "description": "Deletes a broadcast. A scheduled one is never sent.",
+      "description": "Deletes a broadcast. A scheduled one is never sent, and one that is sending stops. The emails it already sent are kept.",
       "input": [
         {
           "path": "id",
@@ -18233,7 +18228,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": false,
-          "description": "The period to look at: `today`, `week`, `month`, `year`, `all` or `custom`. Without it there is no limit in time.",
+          "description": "The period to look at, up to now: `today` is this hour and the 23 before it, and `week`, `month` and `year` are the last 7, 30 and 365 days in UTC, counting today. `custom` runs from `from` to `to`, and `all` or no value has no limit in time.",
           "values": [
             "today",
             "week",
@@ -18262,7 +18257,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": false,
-          "description": "Only the audiences this contact is in, by the id of the contact or their address.",
+          "description": "Only the audiences this contact is in, by the id of the contact or their address. They come in the order the contact joined them.",
           "note": "Up to 120 characters."
         }
       ],
@@ -18655,7 +18650,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "audiences",
-      "description": "Puts a contact of the workspace into an audience. A contact can be in many, and one that is already in it stays as it is.",
+      "description": "Puts a contact of the workspace into an audience. A contact can be in 50 audiences at most, and one that is already in it stays as it is.",
       "input": [
         {
           "path": "id",
@@ -18951,7 +18946,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "contacts",
-      "description": "Adds one person to the workspace, and to the audiences you name. They are subscribed unless you say otherwise. An address that is already a contact is refused: add that contact to an audience instead.",
+      "description": "Adds one person to the workspace, subscribed unless you say otherwise, and to the audiences you name. An address that is already a contact is refused: add that contact to an audience instead. A new address is refused with `contact_limit` once the workspace holds every contact its plan allows.",
       "input": [
         {
           "path": "email",
@@ -19497,7 +19492,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "contacts",
-      "description": "Changes the name or the properties of a contact, or subscribes and unsubscribes them. It holds in every audience they are in.",
+      "description": "Changes the name, the properties or the topic choices of a contact, or subscribes and unsubscribes them. It holds in every audience they are in.",
       "input": [
         {
           "path": "id",
@@ -19539,7 +19534,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "Record<string, string | number | boolean | null>",
           "required": false,
-          "description": "Properties to set, by name. `null` removes one. The others stay as they are."
+          "description": "Properties to set, by name. `null` removes one. The others stay as they are. A contact holds up to 50, and a change that would leave it with more is refused."
         },
         {
           "path": "topics",
@@ -19782,14 +19777,14 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "contactProperties",
-      "description": "Names a value every contact can hold, with its type and what to use when a contact has none. From then on a value of another type is refused, and broadcasts and automations fill `{{key}}` with the value or the fallback.",
+      "description": "Names a value every contact can hold, with its type and what to use when a contact has none. From then on a value of another type is refused, and broadcasts and automations fill `{{key}}` with the value or the fallback. A workspace takes 100 properties at most.",
       "input": [
         {
           "path": "key",
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "The name of the property, such as `plan`: letters, digits and underscores.",
+          "description": "The name of the property, such as `plan`: letters, digits and underscores, not starting with a digit.",
           "note": "Up to 48 characters."
         },
         {
@@ -19809,7 +19804,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string | number | boolean | null",
           "required": false,
-          "description": "What fills `{{key}}` for a contact with no value. Without it, nothing.",
+          "description": "What fills `{{key}}` for a contact with no value, of the same type as the property. Without it, nothing.",
           "note": "Default: `null`."
         }
       ],
@@ -20131,7 +20126,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string | number | boolean | null",
           "required": true,
-          "description": "The new fallback, or `null` for none."
+          "description": "The new fallback, of the same type as the property, or `null` for none."
         }
       ],
       "output": [
@@ -20313,7 +20308,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "topics",
-      "description": "Makes a kind of mail readers can say yes or no to, such as product news. A broadcast, an email or the email of an automation that is sent on a topic only reaches the people who get that topic.",
+      "description": "Makes a kind of mail readers can say yes or no to, such as product news. A broadcast, an email or the email of an automation that is sent on a topic only reaches the people who get that topic. A workspace takes 100 topics at most.",
       "input": [
         {
           "path": "name",
@@ -20399,7 +20394,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "`public` when every reader sees the topic on the page where they manage their mail, `private` when only those who chose it do.",
+          "description": "`public` when every reader sees the topic on the page where they manage their mail, `private` when only those who made a choice on it, or opened the page from an email sent on it, do.",
           "values": [
             "public",
             "private"
@@ -20410,7 +20405,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string | null",
           "required": true,
-          "description": "What the contact you listed the topics for gets: `opt_in` or `opt_out`. `null` when you named no contact.",
+          "description": "What the contact you listed the topics for chose, or the default of the topic when they never chose: `opt_in` or `opt_out`. A contact who unsubscribed gets mail on no topic, whatever this says. `null` when you named no contact.",
           "values": [
             "opt_in",
             "opt_out"
@@ -20502,7 +20497,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": false,
-          "description": "The id of a contact, or their address. Each topic then says in `subscription` whether that contact gets it.",
+          "description": "The id of a contact, or their address. Each topic then says in `subscription` what that contact chose, or its default.",
           "note": "Up to 120 characters."
         }
       ],
@@ -20565,7 +20560,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "`public` when every reader sees the topic on the page where they manage their mail, `private` when only those who chose it do.",
+          "description": "`public` when every reader sees the topic on the page where they manage their mail, `private` when only those who made a choice on it, or opened the page from an email sent on it, do.",
           "values": [
             "public",
             "private"
@@ -20576,7 +20571,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string | null",
           "required": true,
-          "description": "What the contact you listed the topics for gets: `opt_in` or `opt_out`. `null` when you named no contact.",
+          "description": "What the contact you listed the topics for chose, or the default of the topic when they never chose: `opt_in` or `opt_out`. A contact who unsubscribed gets mail on no topic, whatever this says. `null` when you named no contact.",
           "values": [
             "opt_in",
             "opt_out"
@@ -20692,7 +20687,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "`public` when every reader sees the topic on the page where they manage their mail, `private` when only those who chose it do.",
+          "description": "`public` when every reader sees the topic on the page where they manage their mail, `private` when only those who made a choice on it, or opened the page from an email sent on it, do.",
           "values": [
             "public",
             "private"
@@ -20703,7 +20698,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string | null",
           "required": true,
-          "description": "What the contact you listed the topics for gets: `opt_in` or `opt_out`. `null` when you named no contact.",
+          "description": "What the contact you listed the topics for chose, or the default of the topic when they never chose: `opt_in` or `opt_out`. A contact who unsubscribed gets mail on no topic, whatever this says. `null` when you named no contact.",
           "values": [
             "opt_in",
             "opt_out"
@@ -20832,7 +20827,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "`public` when every reader sees the topic on the page where they manage their mail, `private` when only those who chose it do.",
+          "description": "`public` when every reader sees the topic on the page where they manage their mail, `private` when only those who made a choice on it, or opened the page from an email sent on it, do.",
           "values": [
             "public",
             "private"
@@ -20843,7 +20838,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string | null",
           "required": true,
-          "description": "What the contact you listed the topics for gets: `opt_in` or `opt_out`. `null` when you named no contact.",
+          "description": "What the contact you listed the topics for chose, or the default of the topic when they never chose: `opt_in` or `opt_out`. A contact who unsubscribed gets mail on no topic, whatever this says. `null` when you named no contact.",
           "values": [
             "opt_in",
             "opt_out"
@@ -21240,7 +21235,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "suppressions",
-      "description": "Takes an address off the suppression list, so it can be sent to again. One that complained may not be removable.",
+      "description": "Takes an address off the suppression list, so it can be sent to again. One whose `removable` is `false`, such as one that complained, is refused with `suppression_refused`.",
       "input": [
         {
           "path": "id",
@@ -21414,7 +21409,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": false,
-          "description": "For `event`: tests the event and the person have to pass to start a run.",
+          "description": "For `event`: tests the event and the person have to pass to start a run. Only `data`, `contact`, `audience`, `subscribed` and `group` tests can be used here.",
           "note": "Up to 10 items."
         },
         {
@@ -21468,7 +21463,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -21497,7 +21492,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "trigger.conditions[].withinDays",
@@ -21592,7 +21587,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -21621,7 +21616,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "trigger.conditions[].conditions[].withinDays",
@@ -21764,7 +21759,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times."
+          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times. `exit` and `delete_contact` always end the run."
         },
         {
           "path": "steps[].yes",
@@ -21833,7 +21828,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`. Not with `design`.",
+          "description": "For `send_email`: the id or the alias of a published template, in place of `html`. A `subject` or `text` on the step replaces the one of the template. Not with `design`.",
           "note": "Up to 500 characters."
         },
         {
@@ -21937,8 +21932,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "object[]",
           "required": true,
-          "description": "The blocks of the message, from top to bottom.",
-          "note": "Up to 500 items."
+          "description": "The blocks of the message, from top to bottom. A design holds 500 blocks at most, counting the ones inside others, and they sit 8 deep at most."
         },
         {
           "path": "steps[].design.body[].kind",
@@ -22127,7 +22121,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`.",
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`.",
           "note": "Up to 64 characters."
         },
         {
@@ -22149,7 +22143,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "Record<string, string>",
           "required": false,
-          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name."
+          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name. A slot still empty after that fails the run with `missing_variable`."
         },
         {
           "path": "steps[].topicId",
@@ -22164,7 +22158,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "integer",
           "required": false,
-          "description": "For `delay`: how long to wait. For `wait_for_event`: how long to wait for the event before the `no` path is taken. For `wait_until` with a `date`: how long before or after the date to go on.",
+          "description": "For `delay`: how long to wait. For `wait_for_event`: how long to wait for the event before the `no` path is taken, 365 days without it. For `wait_until` with a `date`: how long before or after the date to go on. It can be at most 365 days.",
           "note": "From 1 to 525,600."
         },
         {
@@ -22192,7 +22186,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `wait_until`: a date to wait for, in place of a time of day. An ISO 8601 date or time such as `2026-12-24` or `2026-12-24T18:00:00Z`, a Unix time, or a slot that holds one, such as `{{starts_at}}`. A date that has passed lets the run go on at once.",
+          "description": "For `wait_until`: a date to wait for, in place of a time of day. An ISO 8601 date or time such as `2026-12-24` or `2026-12-24T18:00:00Z`, a Unix time, or a slot that holds one, such as `{{starts_at}}`. A date that has passed lets the run go on at once. A date more than 365 days away, or one that cannot be read, fails the run.",
           "note": "Up to 500 characters."
         },
         {
@@ -22296,7 +22290,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -22325,7 +22319,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].conditions[].withinDays",
@@ -22420,7 +22414,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -22449,7 +22443,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].conditions[].conditions[].withinDays",
@@ -22560,7 +22554,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -22589,7 +22583,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].branches[].conditions[].withinDays",
@@ -22684,7 +22678,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 4,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -22713,7 +22707,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 4,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].branches[].conditions[].conditions[].withinDays",
@@ -22803,7 +22797,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else.",
+          "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, tests included, and after that the step waits until midnight UTC, or fails in a test.",
           "note": "Up to 4,000 characters."
         },
         {
@@ -22894,7 +22888,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "object",
           "required": false,
-          "description": "The rules of the automation. What you leave out keeps its default."
+          "description": "The rules of the automation. What you leave out keeps its default: `timezone` `UTC`, `reentry` `after_exit` with `reentryAfterDays` 0, `respectUnsubscribes` `true`, no `exitOn` events, and `null` for `window`, `frequencyCap` and `timezoneProperty`."
         },
         {
           "path": "settings.timezone",
@@ -22975,7 +22969,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "boolean",
           "required": false,
-          "description": "`true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
+          "description": "`true` for marketing: triggers do not enter an unsubscribed contact (`automations.enroll` does), a run ends at its next email to the contact once the contact has unsubscribed, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
         },
         {
           "path": "settings.frequencyCap",
@@ -23158,7 +23152,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": false,
-          "description": "For `event`: tests the event and the person have to pass to start a run.",
+          "description": "For `event`: tests the event and the person have to pass to start a run. Only `data`, `contact`, `audience`, `subscribed` and `group` tests can be used here.",
           "note": "Up to 10 items."
         },
         {
@@ -23212,7 +23206,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -23241,7 +23235,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "trigger.conditions[].withinDays",
@@ -23336,7 +23330,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -23365,7 +23359,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "trigger.conditions[].conditions[].withinDays",
@@ -23541,7 +23535,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "boolean",
           "required": true,
-          "description": "`true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
+          "description": "`true` for marketing: triggers do not enter an unsubscribed contact (`automations.enroll` does), a run ends at its next email to the contact once the contact has unsubscribed, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
         },
         {
           "path": "settings.frequencyCap",
@@ -23765,7 +23759,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times."
+          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times. `exit` and `delete_contact` always end the run."
         },
         {
           "path": "steps[].yes",
@@ -23834,7 +23828,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`. Not with `design`.",
+          "description": "For `send_email`: the id or the alias of a published template, in place of `html`. A `subject` or `text` on the step replaces the one of the template. Not with `design`.",
           "note": "Up to 500 characters."
         },
         {
@@ -23936,7 +23930,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "object[]",
           "required": true,
-          "description": "The blocks of the message, from top to bottom."
+          "description": "The blocks of the message, from top to bottom. A design holds 500 blocks at most, counting the ones inside others, and they sit 8 deep at most."
         },
         {
           "path": "steps[].design.body[].kind",
@@ -24118,7 +24112,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`."
         },
         {
           "path": "steps[].design.body[].lineNumbers",
@@ -24139,7 +24133,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "Record<string, string>",
           "required": false,
-          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name."
+          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name. A slot still empty after that fails the run with `missing_variable`."
         },
         {
           "path": "steps[].topicId",
@@ -24154,7 +24148,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "integer",
           "required": false,
-          "description": "For `delay`: how long to wait. For `wait_for_event`: how long to wait for the event before the `no` path is taken. For `wait_until` with a `date`: how long before or after the date to go on.",
+          "description": "For `delay`: how long to wait. For `wait_for_event`: how long to wait for the event before the `no` path is taken, 365 days without it. For `wait_until` with a `date`: how long before or after the date to go on. It can be at most 365 days.",
           "note": "From 1 to 525,600."
         },
         {
@@ -24182,7 +24176,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `wait_until`: a date to wait for, in place of a time of day. An ISO 8601 date or time such as `2026-12-24` or `2026-12-24T18:00:00Z`, a Unix time, or a slot that holds one, such as `{{starts_at}}`. A date that has passed lets the run go on at once.",
+          "description": "For `wait_until`: a date to wait for, in place of a time of day. An ISO 8601 date or time such as `2026-12-24` or `2026-12-24T18:00:00Z`, a Unix time, or a slot that holds one, such as `{{starts_at}}`. A date that has passed lets the run go on at once. A date more than 365 days away, or one that cannot be read, fails the run.",
           "note": "Up to 500 characters."
         },
         {
@@ -24286,7 +24280,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -24315,7 +24309,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].conditions[].withinDays",
@@ -24410,7 +24404,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -24439,7 +24433,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].conditions[].conditions[].withinDays",
@@ -24550,7 +24544,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -24579,7 +24573,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].branches[].conditions[].withinDays",
@@ -24674,7 +24668,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 4,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -24703,7 +24697,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 4,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].branches[].conditions[].conditions[].withinDays",
@@ -24793,7 +24787,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else.",
+          "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, tests included, and after that the step waits until midnight UTC, or fails in a test.",
           "note": "Up to 4,000 characters."
         },
         {
@@ -24884,7 +24878,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "object[]",
           "required": true,
-          "description": "What is missing or wrong in the copy you edit."
+          "description": "What is missing or wrong in the copy you edit. Senders, templates, webhooks, audiences and the model of `ask_ai` steps are checked only when you publish or test, so a copy with no problems listed can still be refused."
         },
         {
           "path": "problems[].code",
@@ -25190,7 +25184,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": false,
-          "description": "For `event`: tests the event and the person have to pass to start a run.",
+          "description": "For `event`: tests the event and the person have to pass to start a run. Only `data`, `contact`, `audience`, `subscribed` and `group` tests can be used here.",
           "note": "Up to 10 items."
         },
         {
@@ -25244,7 +25238,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -25273,7 +25267,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "trigger.conditions[].withinDays",
@@ -25368,7 +25362,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -25397,7 +25391,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "trigger.conditions[].conditions[].withinDays",
@@ -25540,7 +25534,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times."
+          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times. `exit` and `delete_contact` always end the run."
         },
         {
           "path": "steps[].yes",
@@ -25609,7 +25603,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`. Not with `design`.",
+          "description": "For `send_email`: the id or the alias of a published template, in place of `html`. A `subject` or `text` on the step replaces the one of the template. Not with `design`.",
           "note": "Up to 500 characters."
         },
         {
@@ -25713,8 +25707,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "object[]",
           "required": true,
-          "description": "The blocks of the message, from top to bottom.",
-          "note": "Up to 500 items."
+          "description": "The blocks of the message, from top to bottom. A design holds 500 blocks at most, counting the ones inside others, and they sit 8 deep at most."
         },
         {
           "path": "steps[].design.body[].kind",
@@ -25903,7 +25896,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`.",
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`.",
           "note": "Up to 64 characters."
         },
         {
@@ -25925,7 +25918,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "Record<string, string>",
           "required": false,
-          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name."
+          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name. A slot still empty after that fails the run with `missing_variable`."
         },
         {
           "path": "steps[].topicId",
@@ -25940,7 +25933,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "integer",
           "required": false,
-          "description": "For `delay`: how long to wait. For `wait_for_event`: how long to wait for the event before the `no` path is taken. For `wait_until` with a `date`: how long before or after the date to go on.",
+          "description": "For `delay`: how long to wait. For `wait_for_event`: how long to wait for the event before the `no` path is taken, 365 days without it. For `wait_until` with a `date`: how long before or after the date to go on. It can be at most 365 days.",
           "note": "From 1 to 525,600."
         },
         {
@@ -25968,7 +25961,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `wait_until`: a date to wait for, in place of a time of day. An ISO 8601 date or time such as `2026-12-24` or `2026-12-24T18:00:00Z`, a Unix time, or a slot that holds one, such as `{{starts_at}}`. A date that has passed lets the run go on at once.",
+          "description": "For `wait_until`: a date to wait for, in place of a time of day. An ISO 8601 date or time such as `2026-12-24` or `2026-12-24T18:00:00Z`, a Unix time, or a slot that holds one, such as `{{starts_at}}`. A date that has passed lets the run go on at once. A date more than 365 days away, or one that cannot be read, fails the run.",
           "note": "Up to 500 characters."
         },
         {
@@ -26072,7 +26065,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -26101,7 +26094,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].conditions[].withinDays",
@@ -26196,7 +26189,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -26225,7 +26218,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].conditions[].conditions[].withinDays",
@@ -26336,7 +26329,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -26365,7 +26358,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].branches[].conditions[].withinDays",
@@ -26460,7 +26453,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 4,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -26489,7 +26482,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 4,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].branches[].conditions[].conditions[].withinDays",
@@ -26579,7 +26572,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else.",
+          "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, tests included, and after that the step waits until midnight UTC, or fails in a test.",
           "note": "Up to 4,000 characters."
         },
         {
@@ -26751,7 +26744,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "boolean",
           "required": false,
-          "description": "`true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
+          "description": "`true` for marketing: triggers do not enter an unsubscribed contact (`automations.enroll` does), a run ends at its next email to the contact once the contact has unsubscribed, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
         },
         {
           "path": "settings.frequencyCap",
@@ -26934,7 +26927,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": false,
-          "description": "For `event`: tests the event and the person have to pass to start a run.",
+          "description": "For `event`: tests the event and the person have to pass to start a run. Only `data`, `contact`, `audience`, `subscribed` and `group` tests can be used here.",
           "note": "Up to 10 items."
         },
         {
@@ -26988,7 +26981,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -27017,7 +27010,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "trigger.conditions[].withinDays",
@@ -27112,7 +27105,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -27141,7 +27134,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "trigger.conditions[].conditions[].withinDays",
@@ -27317,7 +27310,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "boolean",
           "required": true,
-          "description": "`true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
+          "description": "`true` for marketing: triggers do not enter an unsubscribed contact (`automations.enroll` does), a run ends at its next email to the contact once the contact has unsubscribed, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
         },
         {
           "path": "settings.frequencyCap",
@@ -27541,7 +27534,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times."
+          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times. `exit` and `delete_contact` always end the run."
         },
         {
           "path": "steps[].yes",
@@ -27610,7 +27603,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`. Not with `design`.",
+          "description": "For `send_email`: the id or the alias of a published template, in place of `html`. A `subject` or `text` on the step replaces the one of the template. Not with `design`.",
           "note": "Up to 500 characters."
         },
         {
@@ -27712,7 +27705,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "object[]",
           "required": true,
-          "description": "The blocks of the message, from top to bottom."
+          "description": "The blocks of the message, from top to bottom. A design holds 500 blocks at most, counting the ones inside others, and they sit 8 deep at most."
         },
         {
           "path": "steps[].design.body[].kind",
@@ -27894,7 +27887,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`."
         },
         {
           "path": "steps[].design.body[].lineNumbers",
@@ -27915,7 +27908,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "Record<string, string>",
           "required": false,
-          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name."
+          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name. A slot still empty after that fails the run with `missing_variable`."
         },
         {
           "path": "steps[].topicId",
@@ -27930,7 +27923,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "integer",
           "required": false,
-          "description": "For `delay`: how long to wait. For `wait_for_event`: how long to wait for the event before the `no` path is taken. For `wait_until` with a `date`: how long before or after the date to go on.",
+          "description": "For `delay`: how long to wait. For `wait_for_event`: how long to wait for the event before the `no` path is taken, 365 days without it. For `wait_until` with a `date`: how long before or after the date to go on. It can be at most 365 days.",
           "note": "From 1 to 525,600."
         },
         {
@@ -27958,7 +27951,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `wait_until`: a date to wait for, in place of a time of day. An ISO 8601 date or time such as `2026-12-24` or `2026-12-24T18:00:00Z`, a Unix time, or a slot that holds one, such as `{{starts_at}}`. A date that has passed lets the run go on at once.",
+          "description": "For `wait_until`: a date to wait for, in place of a time of day. An ISO 8601 date or time such as `2026-12-24` or `2026-12-24T18:00:00Z`, a Unix time, or a slot that holds one, such as `{{starts_at}}`. A date that has passed lets the run go on at once. A date more than 365 days away, or one that cannot be read, fails the run.",
           "note": "Up to 500 characters."
         },
         {
@@ -28062,7 +28055,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -28091,7 +28084,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].conditions[].withinDays",
@@ -28186,7 +28179,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -28215,7 +28208,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].conditions[].conditions[].withinDays",
@@ -28326,7 +28319,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -28355,7 +28348,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].branches[].conditions[].withinDays",
@@ -28450,7 +28443,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 4,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -28479,7 +28472,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 4,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].branches[].conditions[].conditions[].withinDays",
@@ -28569,7 +28562,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else.",
+          "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, tests included, and after that the step waits until midnight UTC, or fails in a test.",
           "note": "Up to 4,000 characters."
         },
         {
@@ -28660,7 +28653,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "object[]",
           "required": true,
-          "description": "What is missing or wrong in the copy you edit."
+          "description": "What is missing or wrong in the copy you edit. Senders, templates, webhooks, audiences and the model of `ask_ai` steps are checked only when you publish or test, so a copy with no problems listed can still be refused."
         },
         {
           "path": "problems[].code",
@@ -28889,7 +28882,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "automations",
-      "description": "Makes the copy you edit the one that runs, as a new version, and starts a draft. People already in it finish the version they entered on. It is refused while something is missing, and the answer says what.",
+      "description": "Makes the copy you edit the one that runs, as a new version. A draft becomes active, and a paused automation stays paused until you resume it. People already in it go on with the steps of the version they entered on, under the rules just published. It is refused while something is missing, and the answer says what.",
       "input": [
         {
           "path": "id",
@@ -29015,7 +29008,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": false,
-          "description": "For `event`: tests the event and the person have to pass to start a run.",
+          "description": "For `event`: tests the event and the person have to pass to start a run. Only `data`, `contact`, `audience`, `subscribed` and `group` tests can be used here.",
           "note": "Up to 10 items."
         },
         {
@@ -29069,7 +29062,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -29098,7 +29091,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "trigger.conditions[].withinDays",
@@ -29193,7 +29186,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -29222,7 +29215,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "trigger.conditions[].conditions[].withinDays",
@@ -29398,7 +29391,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "boolean",
           "required": true,
-          "description": "`true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
+          "description": "`true` for marketing: triggers do not enter an unsubscribed contact (`automations.enroll` does), a run ends at its next email to the contact once the contact has unsubscribed, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
         },
         {
           "path": "settings.frequencyCap",
@@ -29622,7 +29615,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times."
+          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times. `exit` and `delete_contact` always end the run."
         },
         {
           "path": "steps[].yes",
@@ -29691,7 +29684,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`. Not with `design`.",
+          "description": "For `send_email`: the id or the alias of a published template, in place of `html`. A `subject` or `text` on the step replaces the one of the template. Not with `design`.",
           "note": "Up to 500 characters."
         },
         {
@@ -29793,7 +29786,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "object[]",
           "required": true,
-          "description": "The blocks of the message, from top to bottom."
+          "description": "The blocks of the message, from top to bottom. A design holds 500 blocks at most, counting the ones inside others, and they sit 8 deep at most."
         },
         {
           "path": "steps[].design.body[].kind",
@@ -29975,7 +29968,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`."
         },
         {
           "path": "steps[].design.body[].lineNumbers",
@@ -29996,7 +29989,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "Record<string, string>",
           "required": false,
-          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name."
+          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name. A slot still empty after that fails the run with `missing_variable`."
         },
         {
           "path": "steps[].topicId",
@@ -30011,7 +30004,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "integer",
           "required": false,
-          "description": "For `delay`: how long to wait. For `wait_for_event`: how long to wait for the event before the `no` path is taken. For `wait_until` with a `date`: how long before or after the date to go on.",
+          "description": "For `delay`: how long to wait. For `wait_for_event`: how long to wait for the event before the `no` path is taken, 365 days without it. For `wait_until` with a `date`: how long before or after the date to go on. It can be at most 365 days.",
           "note": "From 1 to 525,600."
         },
         {
@@ -30039,7 +30032,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `wait_until`: a date to wait for, in place of a time of day. An ISO 8601 date or time such as `2026-12-24` or `2026-12-24T18:00:00Z`, a Unix time, or a slot that holds one, such as `{{starts_at}}`. A date that has passed lets the run go on at once.",
+          "description": "For `wait_until`: a date to wait for, in place of a time of day. An ISO 8601 date or time such as `2026-12-24` or `2026-12-24T18:00:00Z`, a Unix time, or a slot that holds one, such as `{{starts_at}}`. A date that has passed lets the run go on at once. A date more than 365 days away, or one that cannot be read, fails the run.",
           "note": "Up to 500 characters."
         },
         {
@@ -30143,7 +30136,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -30172,7 +30165,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].conditions[].withinDays",
@@ -30267,7 +30260,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -30296,7 +30289,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].conditions[].conditions[].withinDays",
@@ -30407,7 +30400,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -30436,7 +30429,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].branches[].conditions[].withinDays",
@@ -30531,7 +30524,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 4,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -30560,7 +30553,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 4,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].branches[].conditions[].conditions[].withinDays",
@@ -30650,7 +30643,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else.",
+          "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, tests included, and after that the step waits until midnight UTC, or fails in a test.",
           "note": "Up to 4,000 characters."
         },
         {
@@ -30741,7 +30734,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "object[]",
           "required": true,
-          "description": "What is missing or wrong in the copy you edit."
+          "description": "What is missing or wrong in the copy you edit. Senders, templates, webhooks, audiences and the model of `ask_ai` steps are checked only when you publish or test, so a copy with no problems listed can still be refused."
         },
         {
           "path": "problems[].code",
@@ -30985,7 +30978,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": false,
-          "description": "What happens to the people already in it: `hold` keeps them where they are until you resume, `finish` lets them go on to the end, `cancel` ends their runs. Without it they are held.",
+          "description": "What happens to the people already in it: `hold` keeps them where they are until you resume, `finish` lets them go on to the end, `cancel` ends each run at its next step, so a waiting run ends when its wait is over. Without it they are held.",
           "values": [
             "hold",
             "finish",
@@ -31108,7 +31101,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": false,
-          "description": "For `event`: tests the event and the person have to pass to start a run.",
+          "description": "For `event`: tests the event and the person have to pass to start a run. Only `data`, `contact`, `audience`, `subscribed` and `group` tests can be used here.",
           "note": "Up to 10 items."
         },
         {
@@ -31162,7 +31155,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -31191,7 +31184,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "trigger.conditions[].withinDays",
@@ -31286,7 +31279,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -31315,7 +31308,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "trigger.conditions[].conditions[].withinDays",
@@ -31491,7 +31484,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "boolean",
           "required": true,
-          "description": "`true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
+          "description": "`true` for marketing: triggers do not enter an unsubscribed contact (`automations.enroll` does), a run ends at its next email to the contact once the contact has unsubscribed, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
         },
         {
           "path": "settings.frequencyCap",
@@ -31715,7 +31708,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times."
+          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times. `exit` and `delete_contact` always end the run."
         },
         {
           "path": "steps[].yes",
@@ -31784,7 +31777,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`. Not with `design`.",
+          "description": "For `send_email`: the id or the alias of a published template, in place of `html`. A `subject` or `text` on the step replaces the one of the template. Not with `design`.",
           "note": "Up to 500 characters."
         },
         {
@@ -31886,7 +31879,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "object[]",
           "required": true,
-          "description": "The blocks of the message, from top to bottom."
+          "description": "The blocks of the message, from top to bottom. A design holds 500 blocks at most, counting the ones inside others, and they sit 8 deep at most."
         },
         {
           "path": "steps[].design.body[].kind",
@@ -32068,7 +32061,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`."
         },
         {
           "path": "steps[].design.body[].lineNumbers",
@@ -32089,7 +32082,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "Record<string, string>",
           "required": false,
-          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name."
+          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name. A slot still empty after that fails the run with `missing_variable`."
         },
         {
           "path": "steps[].topicId",
@@ -32104,7 +32097,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "integer",
           "required": false,
-          "description": "For `delay`: how long to wait. For `wait_for_event`: how long to wait for the event before the `no` path is taken. For `wait_until` with a `date`: how long before or after the date to go on.",
+          "description": "For `delay`: how long to wait. For `wait_for_event`: how long to wait for the event before the `no` path is taken, 365 days without it. For `wait_until` with a `date`: how long before or after the date to go on. It can be at most 365 days.",
           "note": "From 1 to 525,600."
         },
         {
@@ -32132,7 +32125,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `wait_until`: a date to wait for, in place of a time of day. An ISO 8601 date or time such as `2026-12-24` or `2026-12-24T18:00:00Z`, a Unix time, or a slot that holds one, such as `{{starts_at}}`. A date that has passed lets the run go on at once.",
+          "description": "For `wait_until`: a date to wait for, in place of a time of day. An ISO 8601 date or time such as `2026-12-24` or `2026-12-24T18:00:00Z`, a Unix time, or a slot that holds one, such as `{{starts_at}}`. A date that has passed lets the run go on at once. A date more than 365 days away, or one that cannot be read, fails the run.",
           "note": "Up to 500 characters."
         },
         {
@@ -32236,7 +32229,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -32265,7 +32258,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].conditions[].withinDays",
@@ -32360,7 +32353,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -32389,7 +32382,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].conditions[].conditions[].withinDays",
@@ -32500,7 +32493,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -32529,7 +32522,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].branches[].conditions[].withinDays",
@@ -32624,7 +32617,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 4,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -32653,7 +32646,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 4,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].branches[].conditions[].conditions[].withinDays",
@@ -32743,7 +32736,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else.",
+          "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, tests included, and after that the step waits until midnight UTC, or fails in a test.",
           "note": "Up to 4,000 characters."
         },
         {
@@ -32834,7 +32827,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "object[]",
           "required": true,
-          "description": "What is missing or wrong in the copy you edit."
+          "description": "What is missing or wrong in the copy you edit. Senders, templates, webhooks, audiences and the model of `ask_ai` steps are checked only when you publish or test, so a copy with no problems listed can still be refused."
         },
         {
           "path": "problems[].code",
@@ -33189,7 +33182,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": false,
-          "description": "For `event`: tests the event and the person have to pass to start a run.",
+          "description": "For `event`: tests the event and the person have to pass to start a run. Only `data`, `contact`, `audience`, `subscribed` and `group` tests can be used here.",
           "note": "Up to 10 items."
         },
         {
@@ -33243,7 +33236,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -33272,7 +33265,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "trigger.conditions[].withinDays",
@@ -33367,7 +33360,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -33396,7 +33389,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "trigger.conditions[].conditions[].withinDays",
@@ -33572,7 +33565,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "boolean",
           "required": true,
-          "description": "`true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
+          "description": "`true` for marketing: triggers do not enter an unsubscribed contact (`automations.enroll` does), a run ends at its next email to the contact once the contact has unsubscribed, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
         },
         {
           "path": "settings.frequencyCap",
@@ -33796,7 +33789,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times."
+          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times. `exit` and `delete_contact` always end the run."
         },
         {
           "path": "steps[].yes",
@@ -33865,7 +33858,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`. Not with `design`.",
+          "description": "For `send_email`: the id or the alias of a published template, in place of `html`. A `subject` or `text` on the step replaces the one of the template. Not with `design`.",
           "note": "Up to 500 characters."
         },
         {
@@ -33967,7 +33960,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "object[]",
           "required": true,
-          "description": "The blocks of the message, from top to bottom."
+          "description": "The blocks of the message, from top to bottom. A design holds 500 blocks at most, counting the ones inside others, and they sit 8 deep at most."
         },
         {
           "path": "steps[].design.body[].kind",
@@ -34149,7 +34142,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`."
         },
         {
           "path": "steps[].design.body[].lineNumbers",
@@ -34170,7 +34163,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "Record<string, string>",
           "required": false,
-          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name."
+          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name. A slot still empty after that fails the run with `missing_variable`."
         },
         {
           "path": "steps[].topicId",
@@ -34185,7 +34178,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "integer",
           "required": false,
-          "description": "For `delay`: how long to wait. For `wait_for_event`: how long to wait for the event before the `no` path is taken. For `wait_until` with a `date`: how long before or after the date to go on.",
+          "description": "For `delay`: how long to wait. For `wait_for_event`: how long to wait for the event before the `no` path is taken, 365 days without it. For `wait_until` with a `date`: how long before or after the date to go on. It can be at most 365 days.",
           "note": "From 1 to 525,600."
         },
         {
@@ -34213,7 +34206,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `wait_until`: a date to wait for, in place of a time of day. An ISO 8601 date or time such as `2026-12-24` or `2026-12-24T18:00:00Z`, a Unix time, or a slot that holds one, such as `{{starts_at}}`. A date that has passed lets the run go on at once.",
+          "description": "For `wait_until`: a date to wait for, in place of a time of day. An ISO 8601 date or time such as `2026-12-24` or `2026-12-24T18:00:00Z`, a Unix time, or a slot that holds one, such as `{{starts_at}}`. A date that has passed lets the run go on at once. A date more than 365 days away, or one that cannot be read, fails the run.",
           "note": "Up to 500 characters."
         },
         {
@@ -34317,7 +34310,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -34346,7 +34339,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].conditions[].withinDays",
@@ -34441,7 +34434,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -34470,7 +34463,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].conditions[].conditions[].withinDays",
@@ -34581,7 +34574,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -34610,7 +34603,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].branches[].conditions[].withinDays",
@@ -34705,7 +34698,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 4,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -34734,7 +34727,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 4,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].branches[].conditions[].conditions[].withinDays",
@@ -34824,7 +34817,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else.",
+          "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, tests included, and after that the step waits until midnight UTC, or fails in a test.",
           "note": "Up to 4,000 characters."
         },
         {
@@ -34915,7 +34908,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "object[]",
           "required": true,
-          "description": "What is missing or wrong in the copy you edit."
+          "description": "What is missing or wrong in the copy you edit. Senders, templates, webhooks, audiences and the model of `ask_ai` steps are checked only when you publish or test, so a copy with no problems listed can still be refused."
         },
         {
           "path": "problems[].code",
@@ -35144,7 +35137,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "automations",
-      "description": "Walks the copy you edit once, now, for one address. Its emails are really sent, with \"[Test]\" before the subject. Waits are skipped, a wait for an event takes its `no` path, and steps that change contacts or call webhooks are skipped. Nothing is counted.",
+      "description": "Walks the copy you edit once, now, for one address, and is refused while something a publish needs is missing. Its emails are really sent, with \"[Test]\" before the subject, and count toward the transactional emails of the plan and show in the metrics. Waits are skipped, a wait for an event takes its `no` path, and steps that change contacts, call webhooks or send events are skipped. The run stays out of the statistics of the automation, and its frequency cap and rule for entering again do not apply.",
       "input": [
         {
           "path": "id",
@@ -35159,7 +35152,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "Where the emails of the test go.",
+          "description": "The address the test runs for, as the person of the run. Its emails go there, except those of a step with `to`.",
           "note": "Up to 120 characters."
         },
         {
@@ -35197,7 +35190,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "integer",
           "required": true,
-          "description": "The version of the automation the run follows."
+          "description": "The version of the automation the run follows. A test run follows the copy you edit, and this is the version published when it ran, 0 when there was none."
         },
         {
           "path": "email",
@@ -35301,7 +35294,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "Record<string, unknown>",
           "required": true,
-          "description": "The data of what started it."
+          "description": "The data of what started it, with the answers its `ask_ai` steps saved."
         },
         {
           "path": "steps",
@@ -35474,7 +35467,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "integer",
           "required": true,
-          "description": "The version of the automation the run follows."
+          "description": "The version of the automation the run follows. A test run follows the copy you edit, and this is the version published when it ran, 0 when there was none."
         },
         {
           "path": "email",
@@ -35578,7 +35571,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "Record<string, unknown>",
           "required": true,
-          "description": "The data of what started it."
+          "description": "The data of what started it, with the answers its `ask_ai` steps saved."
         },
         {
           "path": "steps",
@@ -35824,7 +35817,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": false,
-          "description": "For `event`: tests the event and the person have to pass to start a run.",
+          "description": "For `event`: tests the event and the person have to pass to start a run. Only `data`, `contact`, `audience`, `subscribed` and `group` tests can be used here.",
           "note": "Up to 10 items."
         },
         {
@@ -35878,7 +35871,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -35907,7 +35900,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "trigger.conditions[].withinDays",
@@ -36002,7 +35995,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -36031,7 +36024,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "trigger.conditions[].conditions[].withinDays",
@@ -36207,7 +36200,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "boolean",
           "required": true,
-          "description": "`true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
+          "description": "`true` for marketing: triggers do not enter an unsubscribed contact (`automations.enroll` does), a run ends at its next email to the contact once the contact has unsubscribed, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
         },
         {
           "path": "settings.frequencyCap",
@@ -36431,7 +36424,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times."
+          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times. `exit` and `delete_contact` always end the run."
         },
         {
           "path": "steps[].yes",
@@ -36500,7 +36493,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`. Not with `design`.",
+          "description": "For `send_email`: the id or the alias of a published template, in place of `html`. A `subject` or `text` on the step replaces the one of the template. Not with `design`.",
           "note": "Up to 500 characters."
         },
         {
@@ -36602,7 +36595,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "object[]",
           "required": true,
-          "description": "The blocks of the message, from top to bottom."
+          "description": "The blocks of the message, from top to bottom. A design holds 500 blocks at most, counting the ones inside others, and they sit 8 deep at most."
         },
         {
           "path": "steps[].design.body[].kind",
@@ -36784,7 +36777,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`."
         },
         {
           "path": "steps[].design.body[].lineNumbers",
@@ -36805,7 +36798,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "Record<string, string>",
           "required": false,
-          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name."
+          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name. A slot still empty after that fails the run with `missing_variable`."
         },
         {
           "path": "steps[].topicId",
@@ -36820,7 +36813,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "integer",
           "required": false,
-          "description": "For `delay`: how long to wait. For `wait_for_event`: how long to wait for the event before the `no` path is taken. For `wait_until` with a `date`: how long before or after the date to go on.",
+          "description": "For `delay`: how long to wait. For `wait_for_event`: how long to wait for the event before the `no` path is taken, 365 days without it. For `wait_until` with a `date`: how long before or after the date to go on. It can be at most 365 days.",
           "note": "From 1 to 525,600."
         },
         {
@@ -36848,7 +36841,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `wait_until`: a date to wait for, in place of a time of day. An ISO 8601 date or time such as `2026-12-24` or `2026-12-24T18:00:00Z`, a Unix time, or a slot that holds one, such as `{{starts_at}}`. A date that has passed lets the run go on at once.",
+          "description": "For `wait_until`: a date to wait for, in place of a time of day. An ISO 8601 date or time such as `2026-12-24` or `2026-12-24T18:00:00Z`, a Unix time, or a slot that holds one, such as `{{starts_at}}`. A date that has passed lets the run go on at once. A date more than 365 days away, or one that cannot be read, fails the run.",
           "note": "Up to 500 characters."
         },
         {
@@ -36952,7 +36945,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -36981,7 +36974,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].conditions[].withinDays",
@@ -37076,7 +37069,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -37105,7 +37098,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].conditions[].conditions[].withinDays",
@@ -37216,7 +37209,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -37245,7 +37238,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].branches[].conditions[].withinDays",
@@ -37340,7 +37333,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 4,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -37369,7 +37362,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 4,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].branches[].conditions[].conditions[].withinDays",
@@ -37459,7 +37452,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else.",
+          "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, tests included, and after that the step waits until midnight UTC, or fails in a test.",
           "note": "Up to 4,000 characters."
         },
         {
@@ -37550,7 +37543,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "object[]",
           "required": true,
-          "description": "What is missing or wrong in the copy you edit."
+          "description": "What is missing or wrong in the copy you edit. Senders, templates, webhooks, audiences and the model of `ask_ai` steps are checked only when you publish or test, so a copy with no problems listed can still be refused."
         },
         {
           "path": "problems[].code",
@@ -37905,7 +37898,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": false,
-          "description": "For `event`: tests the event and the person have to pass to start a run.",
+          "description": "For `event`: tests the event and the person have to pass to start a run. Only `data`, `contact`, `audience`, `subscribed` and `group` tests can be used here.",
           "note": "Up to 10 items."
         },
         {
@@ -37959,7 +37952,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -37988,7 +37981,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "trigger.conditions[].withinDays",
@@ -38083,7 +38076,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -38112,7 +38105,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "trigger.conditions[].conditions[].withinDays",
@@ -38288,7 +38281,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "boolean",
           "required": true,
-          "description": "`true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
+          "description": "`true` for marketing: triggers do not enter an unsubscribed contact (`automations.enroll` does), a run ends at its next email to the contact once the contact has unsubscribed, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
         },
         {
           "path": "settings.frequencyCap",
@@ -38512,7 +38505,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times."
+          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times. `exit` and `delete_contact` always end the run."
         },
         {
           "path": "steps[].yes",
@@ -38581,7 +38574,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`. Not with `design`.",
+          "description": "For `send_email`: the id or the alias of a published template, in place of `html`. A `subject` or `text` on the step replaces the one of the template. Not with `design`.",
           "note": "Up to 500 characters."
         },
         {
@@ -38683,7 +38676,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "object[]",
           "required": true,
-          "description": "The blocks of the message, from top to bottom."
+          "description": "The blocks of the message, from top to bottom. A design holds 500 blocks at most, counting the ones inside others, and they sit 8 deep at most."
         },
         {
           "path": "steps[].design.body[].kind",
@@ -38865,7 +38858,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`."
         },
         {
           "path": "steps[].design.body[].lineNumbers",
@@ -38886,7 +38879,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "Record<string, string>",
           "required": false,
-          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name."
+          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name. A slot still empty after that fails the run with `missing_variable`."
         },
         {
           "path": "steps[].topicId",
@@ -38901,7 +38894,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "integer",
           "required": false,
-          "description": "For `delay`: how long to wait. For `wait_for_event`: how long to wait for the event before the `no` path is taken. For `wait_until` with a `date`: how long before or after the date to go on.",
+          "description": "For `delay`: how long to wait. For `wait_for_event`: how long to wait for the event before the `no` path is taken, 365 days without it. For `wait_until` with a `date`: how long before or after the date to go on. It can be at most 365 days.",
           "note": "From 1 to 525,600."
         },
         {
@@ -38929,7 +38922,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `wait_until`: a date to wait for, in place of a time of day. An ISO 8601 date or time such as `2026-12-24` or `2026-12-24T18:00:00Z`, a Unix time, or a slot that holds one, such as `{{starts_at}}`. A date that has passed lets the run go on at once.",
+          "description": "For `wait_until`: a date to wait for, in place of a time of day. An ISO 8601 date or time such as `2026-12-24` or `2026-12-24T18:00:00Z`, a Unix time, or a slot that holds one, such as `{{starts_at}}`. A date that has passed lets the run go on at once. A date more than 365 days away, or one that cannot be read, fails the run.",
           "note": "Up to 500 characters."
         },
         {
@@ -39033,7 +39026,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -39062,7 +39055,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].conditions[].withinDays",
@@ -39157,7 +39150,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -39186,7 +39179,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].conditions[].conditions[].withinDays",
@@ -39297,7 +39290,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -39326,7 +39319,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].branches[].conditions[].withinDays",
@@ -39421,7 +39414,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 4,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -39450,7 +39443,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 4,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].branches[].conditions[].conditions[].withinDays",
@@ -39540,7 +39533,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else.",
+          "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, tests included, and after that the step waits until midnight UTC, or fails in a test.",
           "note": "Up to 4,000 characters."
         },
         {
@@ -39631,7 +39624,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "object[]",
           "required": true,
-          "description": "What is missing or wrong in the copy you edit."
+          "description": "What is missing or wrong in the copy you edit. Senders, templates, webhooks, audiences and the model of `ask_ai` steps are checked only when you publish or test, so a copy with no problems listed can still be refused."
         },
         {
           "path": "problems[].code",
@@ -40043,7 +40036,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "object[]",
           "required": false,
-          "description": "For `event`: tests the event and the person have to pass to start a run.",
+          "description": "For `event`: tests the event and the person have to pass to start a run. Only `data`, `contact`, `audience`, `subscribed` and `group` tests can be used here.",
           "note": "Up to 10 items."
         },
         {
@@ -40097,7 +40090,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -40126,7 +40119,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "data[].trigger.conditions[].withinDays",
@@ -40221,7 +40214,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 4,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -40250,7 +40243,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 4,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "data[].trigger.conditions[].conditions[].withinDays",
@@ -40426,7 +40419,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "boolean",
           "required": true,
-          "description": "`true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
+          "description": "`true` for marketing: triggers do not enter an unsubscribed contact (`automations.enroll` does), a run ends at its next email to the contact once the contact has unsubscribed, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
         },
         {
           "path": "data[].settings.frequencyCap",
@@ -40861,7 +40854,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "object[]",
           "required": false,
-          "description": "For `event`: tests the event and the person have to pass to start a run.",
+          "description": "For `event`: tests the event and the person have to pass to start a run. Only `data`, `contact`, `audience`, `subscribed` and `group` tests can be used here.",
           "note": "Up to 10 items."
         },
         {
@@ -40915,7 +40908,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -40944,7 +40937,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "data[].trigger.conditions[].withinDays",
@@ -41039,7 +41032,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 4,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -41068,7 +41061,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 4,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "data[].trigger.conditions[].conditions[].withinDays",
@@ -41244,7 +41237,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "boolean",
           "required": true,
-          "description": "`true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
+          "description": "`true` for marketing: triggers do not enter an unsubscribed contact (`automations.enroll` does), a run ends at its next email to the contact once the contact has unsubscribed, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
         },
         {
           "path": "data[].settings.frequencyCap",
@@ -41463,7 +41456,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": false,
-          "description": "For `event`: tests the event and the person have to pass to start a run.",
+          "description": "For `event`: tests the event and the person have to pass to start a run. Only `data`, `contact`, `audience`, `subscribed` and `group` tests can be used here.",
           "note": "Up to 10 items."
         },
         {
@@ -41517,7 +41510,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -41546,7 +41539,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "trigger.conditions[].withinDays",
@@ -41641,7 +41634,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -41670,7 +41663,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "trigger.conditions[].conditions[].withinDays",
@@ -41846,7 +41839,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "boolean",
           "required": true,
-          "description": "`true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
+          "description": "`true` for marketing: triggers do not enter an unsubscribed contact (`automations.enroll` does), a run ends at its next email to the contact once the contact has unsubscribed, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
         },
         {
           "path": "settings.frequencyCap",
@@ -41979,7 +41972,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times."
+          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times. `exit` and `delete_contact` always end the run."
         },
         {
           "path": "steps[].yes",
@@ -42048,7 +42041,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`. Not with `design`.",
+          "description": "For `send_email`: the id or the alias of a published template, in place of `html`. A `subject` or `text` on the step replaces the one of the template. Not with `design`.",
           "note": "Up to 500 characters."
         },
         {
@@ -42150,7 +42143,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "object[]",
           "required": true,
-          "description": "The blocks of the message, from top to bottom."
+          "description": "The blocks of the message, from top to bottom. A design holds 500 blocks at most, counting the ones inside others, and they sit 8 deep at most."
         },
         {
           "path": "steps[].design.body[].kind",
@@ -42332,7 +42325,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`."
         },
         {
           "path": "steps[].design.body[].lineNumbers",
@@ -42353,7 +42346,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "Record<string, string>",
           "required": false,
-          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name."
+          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name. A slot still empty after that fails the run with `missing_variable`."
         },
         {
           "path": "steps[].topicId",
@@ -42368,7 +42361,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "integer",
           "required": false,
-          "description": "For `delay`: how long to wait. For `wait_for_event`: how long to wait for the event before the `no` path is taken. For `wait_until` with a `date`: how long before or after the date to go on.",
+          "description": "For `delay`: how long to wait. For `wait_for_event`: how long to wait for the event before the `no` path is taken, 365 days without it. For `wait_until` with a `date`: how long before or after the date to go on. It can be at most 365 days.",
           "note": "From 1 to 525,600."
         },
         {
@@ -42396,7 +42389,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `wait_until`: a date to wait for, in place of a time of day. An ISO 8601 date or time such as `2026-12-24` or `2026-12-24T18:00:00Z`, a Unix time, or a slot that holds one, such as `{{starts_at}}`. A date that has passed lets the run go on at once.",
+          "description": "For `wait_until`: a date to wait for, in place of a time of day. An ISO 8601 date or time such as `2026-12-24` or `2026-12-24T18:00:00Z`, a Unix time, or a slot that holds one, such as `{{starts_at}}`. A date that has passed lets the run go on at once. A date more than 365 days away, or one that cannot be read, fails the run.",
           "note": "Up to 500 characters."
         },
         {
@@ -42500,7 +42493,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -42529,7 +42522,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].conditions[].withinDays",
@@ -42624,7 +42617,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -42653,7 +42646,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].conditions[].conditions[].withinDays",
@@ -42764,7 +42757,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -42793,7 +42786,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].branches[].conditions[].withinDays",
@@ -42888,7 +42881,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 4,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -42917,7 +42910,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 4,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].branches[].conditions[].conditions[].withinDays",
@@ -43007,7 +43000,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else.",
+          "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, tests included, and after that the step waits until midnight UTC, or fails in a test.",
           "note": "Up to 4,000 characters."
         },
         {
@@ -43252,7 +43245,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": false,
-          "description": "For `event`: tests the event and the person have to pass to start a run.",
+          "description": "For `event`: tests the event and the person have to pass to start a run. Only `data`, `contact`, `audience`, `subscribed` and `group` tests can be used here.",
           "note": "Up to 10 items."
         },
         {
@@ -43306,7 +43299,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -43335,7 +43328,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "trigger.conditions[].withinDays",
@@ -43430,7 +43423,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -43459,7 +43452,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "trigger.conditions[].conditions[].withinDays",
@@ -43635,7 +43628,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "boolean",
           "required": true,
-          "description": "`true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
+          "description": "`true` for marketing: triggers do not enter an unsubscribed contact (`automations.enroll` does), a run ends at its next email to the contact once the contact has unsubscribed, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
         },
         {
           "path": "settings.frequencyCap",
@@ -43859,7 +43852,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times."
+          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times. `exit` and `delete_contact` always end the run."
         },
         {
           "path": "steps[].yes",
@@ -43928,7 +43921,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`. Not with `design`.",
+          "description": "For `send_email`: the id or the alias of a published template, in place of `html`. A `subject` or `text` on the step replaces the one of the template. Not with `design`.",
           "note": "Up to 500 characters."
         },
         {
@@ -44030,7 +44023,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "object[]",
           "required": true,
-          "description": "The blocks of the message, from top to bottom."
+          "description": "The blocks of the message, from top to bottom. A design holds 500 blocks at most, counting the ones inside others, and they sit 8 deep at most."
         },
         {
           "path": "steps[].design.body[].kind",
@@ -44212,7 +44205,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`."
         },
         {
           "path": "steps[].design.body[].lineNumbers",
@@ -44233,7 +44226,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "Record<string, string>",
           "required": false,
-          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name."
+          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name. A slot still empty after that fails the run with `missing_variable`."
         },
         {
           "path": "steps[].topicId",
@@ -44248,7 +44241,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "integer",
           "required": false,
-          "description": "For `delay`: how long to wait. For `wait_for_event`: how long to wait for the event before the `no` path is taken. For `wait_until` with a `date`: how long before or after the date to go on.",
+          "description": "For `delay`: how long to wait. For `wait_for_event`: how long to wait for the event before the `no` path is taken, 365 days without it. For `wait_until` with a `date`: how long before or after the date to go on. It can be at most 365 days.",
           "note": "From 1 to 525,600."
         },
         {
@@ -44276,7 +44269,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `wait_until`: a date to wait for, in place of a time of day. An ISO 8601 date or time such as `2026-12-24` or `2026-12-24T18:00:00Z`, a Unix time, or a slot that holds one, such as `{{starts_at}}`. A date that has passed lets the run go on at once.",
+          "description": "For `wait_until`: a date to wait for, in place of a time of day. An ISO 8601 date or time such as `2026-12-24` or `2026-12-24T18:00:00Z`, a Unix time, or a slot that holds one, such as `{{starts_at}}`. A date that has passed lets the run go on at once. A date more than 365 days away, or one that cannot be read, fails the run.",
           "note": "Up to 500 characters."
         },
         {
@@ -44380,7 +44373,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -44409,7 +44402,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].conditions[].withinDays",
@@ -44504,7 +44497,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -44533,7 +44526,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].conditions[].conditions[].withinDays",
@@ -44644,7 +44637,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -44673,7 +44666,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].branches[].conditions[].withinDays",
@@ -44768,7 +44761,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 4,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -44797,7 +44790,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 4,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].branches[].conditions[].conditions[].withinDays",
@@ -44887,7 +44880,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else.",
+          "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, tests included, and after that the step waits until midnight UTC, or fails in a test.",
           "note": "Up to 4,000 characters."
         },
         {
@@ -44978,7 +44971,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "object[]",
           "required": true,
-          "description": "What is missing or wrong in the copy you edit."
+          "description": "What is missing or wrong in the copy you edit. Senders, templates, webhooks, audiences and the model of `ask_ai` steps are checked only when you publish or test, so a copy with no problems listed can still be refused."
         },
         {
           "path": "problems[].code",
@@ -45333,7 +45326,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": false,
-          "description": "For `event`: tests the event and the person have to pass to start a run.",
+          "description": "For `event`: tests the event and the person have to pass to start a run. Only `data`, `contact`, `audience`, `subscribed` and `group` tests can be used here.",
           "note": "Up to 10 items."
         },
         {
@@ -45387,7 +45380,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -45416,7 +45409,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "trigger.conditions[].withinDays",
@@ -45511,7 +45504,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -45540,7 +45533,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "trigger.conditions[].conditions[].withinDays",
@@ -45716,7 +45709,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "boolean",
           "required": true,
-          "description": "`true` for marketing: an unsubscribed contact does not enter, a run ends when its contact unsubscribes, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
+          "description": "`true` for marketing: triggers do not enter an unsubscribed contact (`automations.enroll` does), a run ends at its next email to the contact once the contact has unsubscribed, and emails to contacts carry the unsubscribe link. `false` for mail that always has to arrive, such as receipts."
         },
         {
           "path": "settings.frequencyCap",
@@ -45940,7 +45933,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string | null",
           "required": false,
-          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times."
+          "description": "The id of the step that follows, or `null` to end the run here. Without it the step after this one in the list follows. For `loop`: the step that follows once the run has gone back `times` times. `exit` and `delete_contact` always end the run."
         },
         {
           "path": "steps[].yes",
@@ -46009,7 +46002,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `send_email`: the id or the alias of a published template, in place of `subject`, `html` and `text`. Not with `design`.",
+          "description": "For `send_email`: the id or the alias of a published template, in place of `html`. A `subject` or `text` on the step replaces the one of the template. Not with `design`.",
           "note": "Up to 500 characters."
         },
         {
@@ -46111,7 +46104,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "object[]",
           "required": true,
-          "description": "The blocks of the message, from top to bottom."
+          "description": "The blocks of the message, from top to bottom. A design holds 500 blocks at most, counting the ones inside others, and they sit 8 deep at most."
         },
         {
           "path": "steps[].design.body[].kind",
@@ -46293,7 +46286,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, `oneDark`."
+          "description": "The colours of a `CodeBlock`: `oneDark`, `oneLight`, `dracula`, `nord`, `vscDarkPlus`, `vs`, `ghcolors` or `materialLight`. Without it, or with a name it does not know, `oneDark`."
         },
         {
           "path": "steps[].design.body[].lineNumbers",
@@ -46314,7 +46307,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "Record<string, string>",
           "required": false,
-          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name."
+          "description": "For `send_email`: values for `{{name}}` slots, by name. A value can hold slots of its own. A slot that nothing fills takes the default of the template, then the fallback of the contact property of that name. A slot still empty after that fails the run with `missing_variable`."
         },
         {
           "path": "steps[].topicId",
@@ -46329,7 +46322,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "integer",
           "required": false,
-          "description": "For `delay`: how long to wait. For `wait_for_event`: how long to wait for the event before the `no` path is taken. For `wait_until` with a `date`: how long before or after the date to go on.",
+          "description": "For `delay`: how long to wait. For `wait_for_event`: how long to wait for the event before the `no` path is taken, 365 days without it. For `wait_until` with a `date`: how long before or after the date to go on. It can be at most 365 days.",
           "note": "From 1 to 525,600."
         },
         {
@@ -46357,7 +46350,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `wait_until`: a date to wait for, in place of a time of day. An ISO 8601 date or time such as `2026-12-24` or `2026-12-24T18:00:00Z`, a Unix time, or a slot that holds one, such as `{{starts_at}}`. A date that has passed lets the run go on at once.",
+          "description": "For `wait_until`: a date to wait for, in place of a time of day. An ISO 8601 date or time such as `2026-12-24` or `2026-12-24T18:00:00Z`, a Unix time, or a slot that holds one, such as `{{starts_at}}`. A date that has passed lets the run go on at once. A date more than 365 days away, or one that cannot be read, fails the run.",
           "note": "Up to 500 characters."
         },
         {
@@ -46461,7 +46454,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -46490,7 +46483,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].conditions[].withinDays",
@@ -46585,7 +46578,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -46614,7 +46607,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].conditions[].conditions[].withinDays",
@@ -46725,7 +46718,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -46754,7 +46747,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 3,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].branches[].conditions[].withinDays",
@@ -46849,7 +46842,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 4,
           "type": "string | number | boolean",
           "required": false,
-          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from what started the run.",
+          "description": "What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact.",
           "note": "Up to 500 characters."
         },
         {
@@ -46878,7 +46871,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 4,
           "type": "string",
           "required": false,
-          "description": "For `event` and `waited`: the name of the event."
+          "description": "For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones."
         },
         {
           "path": "steps[].branches[].conditions[].conditions[].withinDays",
@@ -46968,7 +46961,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": false,
-          "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else.",
+          "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, tests included, and after that the step waits until midnight UTC, or fails in a test.",
           "note": "Up to 4,000 characters."
         },
         {
@@ -47059,7 +47052,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "object[]",
           "required": true,
-          "description": "What is missing or wrong in the copy you edit."
+          "description": "What is missing or wrong in the copy you edit. Senders, templates, webhooks, audiences and the model of `ask_ai` steps are checked only when you publish or test, so a copy with no problems listed can still be refused."
         },
         {
           "path": "problems[].code",
@@ -47396,7 +47389,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "integer",
           "required": true,
-          "description": "The version of the automation the run follows."
+          "description": "The version of the automation the run follows. A test run follows the copy you edit, and this is the version published when it ran, 0 when there was none."
         },
         {
           "path": "data[].email",
@@ -47581,7 +47574,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "integer",
           "required": true,
-          "description": "The version of the automation the run follows."
+          "description": "The version of the automation the run follows. A test run follows the copy you edit, and this is the version published when it ran, 0 when there was none."
         },
         {
           "path": "email",
@@ -47685,7 +47678,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "Record<string, unknown>",
           "required": true,
-          "description": "The data of what started it."
+          "description": "The data of what started it, with the answers its `ask_ai` steps saved."
         },
         {
           "path": "steps",
@@ -47843,7 +47836,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "integer",
           "required": true,
-          "description": "The version of the automation the run follows."
+          "description": "The version of the automation the run follows. A test run follows the copy you edit, and this is the version published when it ran, 0 when there was none."
         },
         {
           "path": "email",
@@ -47947,7 +47940,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "Record<string, unknown>",
           "required": true,
-          "description": "The data of what started it."
+          "description": "The data of what started it, with the answers its `ask_ai` steps saved."
         },
         {
           "path": "steps",
@@ -48053,13 +48046,13 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "verb": "POST",
       "path": "/v1/automations/{automationId}/runs/{id}/retry",
       "scope": "automations:write",
-      "effect": "write",
+      "effect": "send",
       "tool": "runs_retry",
       "command": "opensend runs retry",
       "sdk": true,
       "signedIn": false,
       "namespace": "runs",
-      "description": "Lets a run that failed go on from the step it failed at, on the version it entered with. An email it failed to send is really sent this time. It is refused for a run that did not fail.",
+      "description": "Lets a run that failed go on from the step it failed at, on the version it entered with. An email it failed to send is really sent this time. It is refused for a test run, and for a run that did not fail at one of its steps.",
       "input": [
         {
           "path": "id",
@@ -48105,7 +48098,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "integer",
           "required": true,
-          "description": "The version of the automation the run follows."
+          "description": "The version of the automation the run follows. A test run follows the copy you edit, and this is the version published when it ran, 0 when there was none."
         },
         {
           "path": "email",
@@ -48209,7 +48202,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "Record<string, unknown>",
           "required": true,
-          "description": "The data of what started it."
+          "description": "The data of what started it, with the answers its `ask_ai` steps saved."
         },
         {
           "path": "steps",
@@ -48330,7 +48323,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "The name of the event, such as `order.paid`. A new name is defined as it is sent."
+          "description": "The name of the event, such as `order.paid`. A new name is defined as it is sent. Names that start with `contact.`, `email.` or `automation.` belong to the built-in events and are refused."
         },
         {
           "path": "email",
@@ -48460,21 +48453,21 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "events",
-      "description": "Defines an event before it is sent, with the types its data has to carry. An event that is sent without being defined defines itself, with no types.",
+      "description": "Defines an event before it is sent, with the types its data has to carry. An event that is sent without being defined defines itself, with no types, and `events.update` gives it types later. A name the workspace already has is refused.",
       "input": [
         {
           "path": "name",
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "A name for the event, such as `order.paid`: letters, digits, dots, dashes, colons and underscores."
+          "description": "A name for the event, such as `order.paid`: up to 64 letters, digits, dots, dashes, colons and underscores, starting with a letter or a digit. Names that start with `contact.`, `email.` or `automation.` belong to the built-in events and are refused."
         },
         {
           "path": "schema",
           "depth": 0,
           "type": "Record<string, string>",
           "required": false,
-          "description": "The type of each value its data has to carry, by name: `string`, `number`, `boolean` or `date`. Without it the event takes any data."
+          "description": "The type each value of its data has to have when it is given, by name: `string`, `number`, `boolean` or `date`. A value that reads as its type, such as `\"49\"` for a number, is turned into it. Without it the event takes any data."
         }
       ],
       "output": [
@@ -48504,7 +48497,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "Record<string, string> | null",
           "required": true,
-          "description": "The type of each value its data has to carry: `string`, `number`, `boolean` or `date`. `null` takes any data."
+          "description": "The type each value of its data has to have when it is given: `string`, `number`, `boolean` or `date`. `null` takes any data."
         },
         {
           "path": "received",
@@ -48636,7 +48629,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "Record<string, string> | null",
           "required": true,
-          "description": "The type of each value its data has to carry: `string`, `number`, `boolean` or `date`. `null` takes any data."
+          "description": "The type each value of its data has to have when it is given: `string`, `number`, `boolean` or `date`. `null` takes any data."
         },
         {
           "path": "data[].received",
@@ -48737,7 +48730,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "Record<string, string> | null",
           "required": true,
-          "description": "The type of each value its data has to carry: `string`, `number`, `boolean` or `date`. `null` takes any data."
+          "description": "The type each value of its data has to have when it is given: `string`, `number`, `boolean` or `date`. `null` takes any data."
         },
         {
           "path": "received",
@@ -48878,7 +48871,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "Record<string, string> | null",
           "required": true,
-          "description": "The type of each value its data has to carry, by name, or `null` to take any data."
+          "description": "The type each value of its data has to have when it is given, by name, or `null` to take any data."
         }
       ],
       "output": [
@@ -48908,7 +48901,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "Record<string, string> | null",
           "required": true,
-          "description": "The type of each value its data has to carry: `string`, `number`, `boolean` or `date`. `null` takes any data."
+          "description": "The type each value of its data has to have when it is given: `string`, `number`, `boolean` or `date`. `null` takes any data."
         },
         {
           "path": "received",
@@ -48957,7 +48950,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "events",
-      "description": "Forgets an event and its types. Automations that listen for its name keep listening, what was received stays listed, and sending it again defines it again.",
+      "description": "Forgets an event and its types. Automations that listen for its name keep listening, and sending it again defines it again, with `received` counted from 0. The times it was received are kept, and `events.get` shows them again once the event is back.",
       "input": [
         {
           "path": "id",
@@ -49062,7 +49055,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "webhooks",
-      "description": "Adds an endpoint that is told about the events you pick. The signing secret is in this answer and is never shown again.",
+      "description": "Adds an endpoint that is told about the events you pick. One event goes to at most 100 endpoints: the newest that asked for it. The signing secret is in this answer and is never shown again.",
       "input": [
         {
           "path": "url",
@@ -49218,7 +49211,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "integer | null",
           "required": true,
-          "description": "The HTTP status your address answered with last time, or `null`."
+          "description": "The HTTP status your address answered with last time, 0 when it did not answer, or `null` before the first post."
         },
         {
           "path": "createdAt",
@@ -49418,7 +49411,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "integer | null",
           "required": true,
-          "description": "The HTTP status your address answered with last time, or `null`."
+          "description": "The HTTP status your address answered with last time, 0 when it did not answer, or `null` before the first post."
         },
         {
           "path": "data[].createdAt",
@@ -49467,7 +49460,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "webhooks",
-      "description": "Changes the address, the events or whether an endpoint is switched on.",
+      "description": "Changes the address, the events, the format or whether an endpoint is switched on. An automation whose webhook step names a switched-off endpoint is paused when a run reaches that step.",
       "input": [
         {
           "path": "id",
@@ -49634,7 +49627,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "integer | null",
           "required": true,
-          "description": "The HTTP status your address answered with last time, or `null`."
+          "description": "The HTTP status your address answered with last time, 0 when it did not answer, or `null` before the first post."
         },
         {
           "path": "createdAt",
@@ -49669,7 +49662,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "webhooks",
-      "description": "Deletes an endpoint. It is told about nothing from then on.",
+      "description": "Deletes an endpoint. It is told about nothing from then on, and an automation whose webhook step names it is paused when a run reaches that step.",
       "input": [
         {
           "path": "id",
@@ -49772,7 +49765,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "webhooks",
-      "description": "Posts one signed sample of the first event an endpoint asked for, with the data that event carries, and answers with what the endpoint said.",
+      "description": "Posts one signed sample of the first event an endpoint asked for and answers with what the endpoint said. An email event gets only a short sample with the id, the sender, the recipients and the subject of an email, while any other event gets sample data shaped like the real event. A test that is not answered with 2xx is tried again later, like any delivery.",
       "input": [
         {
           "path": "id",
@@ -50123,7 +50116,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "metrics",
-      "description": "Volume, delivery and engagement for a period: totals, rates, one row a day and one row a domain.",
+      "description": "Volume, delivery and engagement for a period: totals, rates, one row a day and one row a domain. Test emails are not counted.",
       "input": [
         {
           "path": "range",
@@ -50197,7 +50190,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "integer",
           "required": true,
-          "description": "How many emails were sent."
+          "description": "How many recipients were sent to, counting every address in `to`, `cc` and `bcc`."
         },
         {
           "path": "totals.delivered",
@@ -50281,14 +50274,14 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "object[]",
           "required": true,
-          "description": "One entry for each day of the period, oldest first."
+          "description": "One entry for each day of the period, oldest first, with zeros for a day on which nothing was counted. A period longer than 366 days, `all` included, starts at the first day something was counted."
         },
         {
           "path": "days[].sent",
           "depth": 1,
           "type": "integer",
           "required": true,
-          "description": "How many emails were sent."
+          "description": "How many recipients were sent to, counting every address in `to`, `cc` and `bcc`."
         },
         {
           "path": "days[].delivered",
@@ -50337,14 +50330,14 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "object[]",
           "required": true,
-          "description": "One entry for each sending domain."
+          "description": "One entry for each sending domain, every one of them even when `domain` is given."
         },
         {
           "path": "domains[].sent",
           "depth": 1,
           "type": "integer",
           "required": true,
-          "description": "How many emails were sent."
+          "description": "How many recipients were sent to, counting every address in `to`, `cc` and `bcc`."
         },
         {
           "path": "domains[].delivered",
@@ -50781,7 +50774,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": false,
-          "description": "The period to look at: `today`, `week`, `month`, `year`, `all` or `custom`. Without it there is no limit in time.",
+          "description": "The period to look at, up to now: `today` is this hour and the 23 before it, and `week`, `month` and `year` are the last 7, 30 and 365 days in UTC, counting today. `custom` runs from `from` to `to`, and `all` or no value has no limit in time.",
           "values": [
             "today",
             "week",
@@ -51257,7 +51250,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "apiKeys",
-      "description": "Creates an API key. The token is in this answer and is never shown again, so store it now. A key with sending access can be limited to one domain: it then sends from that domain only. With `mode: test` the key belongs to the sandbox: what it sends is simulated and reaches nobody.",
+      "description": "Creates an API key. The token is in this answer and is never shown again, so store it now. A key made with an expiring key expires with it. A key with sending access can be limited to one domain: it then sends from that domain only. With `mode: test` the key belongs to the sandbox: what it sends is simulated and reaches nobody.",
       "input": [
         {
           "path": "name",
@@ -51291,7 +51284,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": false,
-          "description": "`live` for a key that sends real email. `test` for a key of the sandbox: every email it sends is simulated, reaches nobody and needs no verified domain. A test key always has `sending` access. Without it the key is `live`.",
+          "description": "`live` for a key that sends real email. `test` for a key of the sandbox: every email it sends is simulated, reaches nobody and needs no verified domain. A test key always has `sending` access, and it may also read test emails with `emails.get` and `emails.list`. Without it the key is `live`.",
           "values": [
             "live",
             "test"
@@ -51347,7 +51340,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "The start of the key, enough to recognise it."
+          "description": "The prefix and the last four characters of the key."
         },
         {
           "path": "domainId",
@@ -51410,7 +51403,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "apiKeys",
-      "description": "Makes a key you already use at Resend work here, so a program that holds it only needs a new address. The key is checked with Resend, kept as a hash like any other key, and gets the access it has there unless you narrow it.",
+      "description": "Makes a key you already use at Resend work here, so a program that holds it only needs a new address. The key is checked with Resend, kept as a hash like any other key, and gets the access it has there unless you narrow it. A key is enrolled in one workspace at a time: enrolling it again, here or in another workspace, answers `key_enrolled`.",
       "input": [
         {
           "path": "name",
@@ -51496,7 +51489,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "The start of the key, enough to recognise it."
+          "description": "The prefix and the last four characters of the key."
         },
         {
           "path": "domainId",
@@ -51679,7 +51672,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "The start of the key, enough to recognise it."
+          "description": "The prefix and the last four characters of the key."
         },
         {
           "path": "data[].domainId",
@@ -51974,7 +51967,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "imports",
-      "description": "Brings a Resend account over: its domains, suppression list, segments as audiences, contacts with their properties and topics, templates, draft broadcasts, webhooks, event definitions and automations, and the names of its API keys. It runs in the background and can be run again: what is already here is left alone. Nothing arrives in a state that sends: an automation comes as a draft to check and publish, and one that cannot work the same way here is named and left out. The key is kept sealed only while the import runs.",
+      "description": "Brings a Resend account over: its domains, suppression list, segments as audiences, contacts with their properties and topics, templates, draft broadcasts, webhooks, event definitions and automations, and the names of its API keys, listed in the report for you to enroll. It runs in the background, one import at a time in a workspace, and leaves out the contacts the plan has no room for. It can be run again without making anything twice: a contact already here joins the audiences of its segments, is unsubscribed when Resend has it unsubscribed, and takes the property values and topic choices it has there. Nothing arrives in a state that sends: an automation comes as a draft to check and publish, and one that cannot work the same way here is named and left out. The key is kept sealed only while the import runs, and an import still running a day after it started stops as `failed`.",
       "input": [
         {
           "path": "source",
@@ -53095,7 +53088,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "number",
           "required": true,
-          "description": "How much of it is used in the current period."
+          "description": "How much of it is used: emails and requests this month, everything else as it stands now."
         },
         {
           "path": "limits[].limit",
@@ -53123,7 +53116,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "number",
           "required": true,
-          "description": "How much of it is used in the current period."
+          "description": "How much of it is used: emails and requests this month, everything else as it stands now."
         },
         {
           "path": "extra",
@@ -53352,7 +53345,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "workspace",
-      "description": "Renames the workspace, sets or removes its picture, sets where invoices go, sets the reply address its messages get by default, switches image hosting on or off, or replaces the page a recipient sees after they unsubscribe.",
+      "description": "Renames the workspace, sets or removes its picture, sets where invoices go, sets the reply address its messages get by default, or replaces the page a recipient sees after they unsubscribe.",
       "input": [
         {
           "path": "name",
@@ -53567,7 +53560,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "number",
           "required": true,
-          "description": "How much of it is used in the current period."
+          "description": "How much of it is used: emails and requests this month, everything else as it stands now."
         },
         {
           "path": "limits[].limit",
@@ -53595,7 +53588,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "number",
           "required": true,
-          "description": "How much of it is used in the current period."
+          "description": "How much of it is used: emails and requests this month, everything else as it stands now."
         },
         {
           "path": "extra",
@@ -53824,7 +53817,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": false,
       "signedIn": true,
       "namespace": "workspace",
-      "description": "Makes another workspace, owned by the signed-in person. One person has one free workspace: with none, the new one is made on the free plan at once. With one already, another has to be paid for before it exists: send `planId`, and the answer is the address of a checkout page. The workspace is made, with the id in the answer, when the payment arrives. It answers a signed-in person only: an API key belongs to one workspace and can own none. To act in the new workspace, send its id in the `x-workspace` header.",
+      "description": "Makes another workspace, owned by the signed-in person. One person has one free workspace: with none, the new one is made on the free plan at once. With one already, another has to be paid for before it exists: send `planId`, and the answer is the address of a checkout page. The workspace is made, with the id in the answer, when the payment arrives. On a server a team hosts itself nothing is paid for, and every new workspace is made at once. It answers a signed-in person only: an API key belongs to one workspace and can own none. To act in the new workspace, send its id in the `x-workspace` header.",
       "input": [
         {
           "path": "name",
@@ -53847,7 +53840,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": false,
-          "description": "The plan to buy for the new workspace: `pro` or `max`. Needed once you have your free workspace, since one person has one. Left out, the workspace is made on the free plan when you have none.",
+          "description": "The plan to buy for the new workspace: `pro` or `max`. Needed once you have your free workspace, since one person has one. While you have none, or on a server a team hosts itself, the workspace is made at once and this is ignored.",
           "values": [
             "free",
             "pro",
@@ -53962,7 +53955,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": false,
       "signedIn": true,
       "namespace": "workspace",
-      "description": "Removes the workspace with every domain, key, email, contact and member in it. Only its owner can, signed in, by sending its name. It cannot be undone.",
+      "description": "Removes the workspace with every domain, key, email, contact and member in it. Only its owner can, signed in, by sending its name. It is refused while the workspace is on a paid plan. It cannot be undone.",
       "input": [
         {
           "path": "confirm",
@@ -54108,7 +54101,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "object[] | null",
           "required": true,
-          "description": "Everyone in the workspace, with whether each has two-factor authentication on. `null` for someone who may not manage the workspace: an owner or an admin is given the list."
+          "description": "Every member who has joined the workspace, with whether each has two-factor authentication on. `null` for someone who may not manage the workspace: an owner or an admin is given the list."
         },
         {
           "path": "members[].id",
@@ -54228,7 +54221,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "object[] | null",
           "required": true,
-          "description": "Everyone in the workspace, with whether each has two-factor authentication on. `null` for someone who may not manage the workspace: an owner or an admin is given the list."
+          "description": "Every member who has joined the workspace, with whether each has two-factor authentication on. `null` for someone who may not manage the workspace: an owner or an admin is given the list."
         },
         {
           "path": "members[].id",
@@ -54299,7 +54292,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "members",
-      "description": "Invites a person to the workspace by email, with the role they will hold.",
+      "description": "Invites a person to the workspace by email, with the role they will hold. The invitation counts toward the `members` limit of the plan at once, and the person can join with it for 7 days.",
       "input": [
         {
           "path": "email",
@@ -54375,7 +54368,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "`invited` until the person signs in, `active` after that.",
+          "description": "`invited` until the person signs in within 7 days of the invitation, `active` after that.",
           "values": [
             "active",
             "invited"
@@ -54569,7 +54562,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "`invited` until the person signs in, `active` after that.",
+          "description": "`invited` until the person signs in within 7 days of the invitation, `active` after that.",
           "values": [
             "active",
             "invited"
@@ -54650,7 +54643,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "members",
-      "description": "Changes the role of a person, or sends an invitation again.",
+      "description": "Changes the role of a person, or sends an invitation again. A new role that cannot make API keys signs out the programs the person signed in.",
       "input": [
         {
           "path": "id",
@@ -54677,7 +54670,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "boolean",
           "required": false,
-          "description": "Send the invitation again. Only for someone who has not joined yet."
+          "description": "Send the invitation again, which gives the person 7 days from now to join. Only for someone who has not joined yet."
         }
       ],
       "output": [
@@ -54727,7 +54720,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "`invited` until the person signs in, `active` after that.",
+          "description": "`invited` until the person signs in within 7 days of the invitation, `active` after that.",
           "values": [
             "active",
             "invited"
@@ -54794,7 +54787,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "members",
-      "description": "Removes a person, or withdraws an invitation, from the workspace.",
+      "description": "Removes a person, or withdraws an invitation, from the workspace. When an invitation that is still open is withdrawn, the invited address gets an email that says so. The owner cannot be removed. The programs the person signed in are signed out, and an API key they made by hand keeps working.",
       "input": [
         {
           "path": "id",
@@ -55028,7 +55021,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "billing",
-      "description": "The plans, what each allows in a month, what it costs by the month and by the year, what emails past a limit cost, and which one the workspace is on.",
+      "description": "The plans, what each allows, what it costs by the month and by the year, what emails past a limit cost, and which one the workspace is on.",
       "input": [],
       "output": [
         {
@@ -55097,7 +55090,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "Record<string, number>",
           "required": true,
-          "description": "What the plan allows in a month, by limit id."
+          "description": "What the plan allows, by limit id: emails and requests in a month, the rest at any one time, with `storage` in bytes. An id the plan leaves out has no limit."
         },
         {
           "path": "data[].current",
@@ -55274,7 +55267,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "billing",
-      "description": "What the workspace has been charged, newest first.",
+      "description": "What the workspace has been charged, newest first, up to 50 invoices. The list is empty when no payment provider is connected.",
       "input": [],
       "output": [
         {
@@ -56247,7 +56240,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": false,
       "signedIn": true,
       "namespace": "account",
-      "description": "Deletes the signed-in person: their sign-in, their sessions, their visits and chats, their place in every workspace, and the workspaces on the free plan nobody else works in. Only that person can, signed in, by sending the address they sign in with, and with a two-factor code while two-factor authentication is on. It is refused while they own a workspace other people work in or one on a paid plan. It cannot be undone.",
+      "description": "Deletes the signed-in person: their sign-in, their sessions, their visits and chats, their place in every workspace, the keys of the programs they signed in, and every workspace they own that nobody else works in. Only that person can, signed in, by sending the address they sign in with, and with a two-factor code while two-factor authentication is on. It is refused while they own a workspace other people work in or one on a paid plan, and on a server a team hosts itself while they own the server. It cannot be undone.",
       "input": [
         {
           "path": "confirm",
@@ -56522,7 +56515,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "`query` for a method that only reads, `mutation` for one that changes something.",
+          "description": "`query` for a method that only reads and is called with GET, `mutation` for every other method.",
           "values": [
             "query",
             "mutation"
@@ -56547,7 +56540,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "A sentence a person could say to the assistant to have it use this method."
+          "description": "A sentence a person could say to the assistant to have it use this method. The assistant uses only the methods that have a `tool`."
         },
         {
           "path": "data[].effect",
@@ -56567,7 +56560,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "The permission a key needs to call it.",
+          "description": "The permission the caller needs. A method that answers a signed-in person only says so in its description, and no key can call it.",
           "values": [
             "emails:send",
             "emails:read",
@@ -56627,7 +56620,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 2,
           "type": "string",
           "required": true,
-          "description": "The path, with `{id}` where an id goes."
+          "description": "The path, with each value to fill in written in braces, such as `{id}` or `{automationId}`."
         },
         {
           "path": "data[].tool",
@@ -56667,7 +56660,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "php": "$opensend->methods->list(['namespace' => 'account'])",
         "cli": "opensend methods list --namespace account",
         "mcp": "{\n  \"name\": \"methods_list\",\n  \"arguments\": {\n    \"namespace\": \"account\"\n  }\n}",
-        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"method\",\n      \"name\": \"account.get\",\n      \"namespace\": \"account\",\n      \"call\": \"get\",\n      \"kind\": \"query\",\n      \"title\": \"Retrieve account\",\n      \"description\": \"Who is asking and every workspace they can open. For a person it also joins any workspace they were invited to.\",\n      \"ask\": \"Which workspaces can I open?\",\n      \"effect\": \"read\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"GET\",\n        \"path\": \"/v1/account\"\n      },\n      \"tool\": \"account_get\",\n      \"sample\": {}\n    },\n    {\n      \"object\": \"method\",\n      \"name\": \"account.update\",\n      \"namespace\": \"account\",\n      \"call\": \"update\",\n      \"kind\": \"mutation\",\n      \"title\": \"Update account\",\n      \"description\": \"Changes the name or the picture of the signed-in person, in every workspace they are in. It answers a signed-in person only: an API key is not a person and has neither.\",\n      \"ask\": \"Change my name to Ada Lovelace.\",\n      \"effect\": \"write\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"PATCH\",\n        \"path\": \"/v1/account\"\n      },\n      \"tool\": null,\n      \"sample\": {\n        \"name\": \"Ada Lovelace\"\n      }\n    },\n    {\n      \"object\": \"method\",\n      \"name\": \"account.edit\",\n      \"namespace\": \"account\",\n      \"call\": \"edit\",\n      \"kind\": \"mutation\",\n      \"title\": \"Change sign-in address\",\n      \"description\": \"Sends a code to a new address for the signed-in person. The account signs in with that address once the code comes back through `account.verify`. It answers a signed-in person only, and asks for a two-factor code while two-factor authentication is on.\",\n      \"ask\": \"Sign me in with ada@example.org from now on.\",\n      \"effect\": \"write\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"POST\",\n        \"path\": \"/v1/account/email\"\n      },\n      \"tool\": null,\n      \"sample\": {\n        \"email\": \"ada@example.org\",\n        \"twoFactorCode\": \"123456\"\n      }\n    },\n    {\n      \"object\": \"method\",\n      \"name\": \"account.verify\",\n      \"namespace\": \"account\",\n      \"call\": \"verify\",\n      \"kind\": \"mutation\",\n      \"title\": \"Confirm sign-in address\",\n      \"description\": \"Takes the code sent by `account.edit` and makes the new address the one the account signs in with. The old address is told. It answers a signed-in person only.\",\n      \"ask\": \"The code is 235754.\",\n      \"effect\": \"write\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"POST\",\n        \"path\": \"/v1/account/email/verify\"\n      },\n      \"tool\": null,\n      \"sample\": {\n        \"email\": \"ada@example.org\",\n        \"code\": \"235754\"\n      }\n    },\n    {\n      \"object\": \"method\",\n      \"name\": \"account.remove\",\n      \"namespace\": \"account\",\n      \"call\": \"remove\",\n      \"kind\": \"mutation\",\n      \"title\": \"Delete account\",\n      \"description\": \"Deletes the signed-in person: their sign-in, their sessions, their visits and chats, their place in every workspace, and the workspaces on the free plan nobody else works in. Only that person can, signed in, by sending the address they sign in with, and with a two-factor code while two-factor authentication is on. It is refused while they own a workspace other people work in or one on a paid plan. It cannot be undone.\",\n      \"ask\": \"Delete my account.\",\n      \"effect\": \"destroy\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"DELETE\",\n        \"path\": \"/v1/account\"\n      },\n      \"tool\": null,\n      \"sample\": {\n        \"confirm\": \"ada@example.com\",\n        \"twoFactorCode\": \"123456\"\n      }\n    }\n  ],\n  \"total\": 5,\n  \"hasMore\": false\n}"
+        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"method\",\n      \"name\": \"account.get\",\n      \"namespace\": \"account\",\n      \"call\": \"get\",\n      \"kind\": \"query\",\n      \"title\": \"Retrieve account\",\n      \"description\": \"Who is asking and every workspace they can open. For a person it also joins any workspace they were invited to.\",\n      \"ask\": \"Which workspaces can I open?\",\n      \"effect\": \"read\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"GET\",\n        \"path\": \"/v1/account\"\n      },\n      \"tool\": \"account_get\",\n      \"sample\": {}\n    },\n    {\n      \"object\": \"method\",\n      \"name\": \"account.update\",\n      \"namespace\": \"account\",\n      \"call\": \"update\",\n      \"kind\": \"mutation\",\n      \"title\": \"Update account\",\n      \"description\": \"Changes the name or the picture of the signed-in person, in every workspace they are in. It answers a signed-in person only: an API key is not a person and has neither.\",\n      \"ask\": \"Change my name to Ada Lovelace.\",\n      \"effect\": \"write\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"PATCH\",\n        \"path\": \"/v1/account\"\n      },\n      \"tool\": null,\n      \"sample\": {\n        \"name\": \"Ada Lovelace\"\n      }\n    },\n    {\n      \"object\": \"method\",\n      \"name\": \"account.edit\",\n      \"namespace\": \"account\",\n      \"call\": \"edit\",\n      \"kind\": \"mutation\",\n      \"title\": \"Change sign-in address\",\n      \"description\": \"Sends a code to a new address for the signed-in person. The account signs in with that address once the code comes back through `account.verify`. It answers a signed-in person only, and asks for a two-factor code while two-factor authentication is on.\",\n      \"ask\": \"Sign me in with ada@example.org from now on.\",\n      \"effect\": \"write\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"POST\",\n        \"path\": \"/v1/account/email\"\n      },\n      \"tool\": null,\n      \"sample\": {\n        \"email\": \"ada@example.org\",\n        \"twoFactorCode\": \"123456\"\n      }\n    },\n    {\n      \"object\": \"method\",\n      \"name\": \"account.verify\",\n      \"namespace\": \"account\",\n      \"call\": \"verify\",\n      \"kind\": \"mutation\",\n      \"title\": \"Confirm sign-in address\",\n      \"description\": \"Takes the code sent by `account.edit` and makes the new address the one the account signs in with. The old address is told. It answers a signed-in person only.\",\n      \"ask\": \"The code is 235754.\",\n      \"effect\": \"write\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"POST\",\n        \"path\": \"/v1/account/email/verify\"\n      },\n      \"tool\": null,\n      \"sample\": {\n        \"email\": \"ada@example.org\",\n        \"code\": \"235754\"\n      }\n    },\n    {\n      \"object\": \"method\",\n      \"name\": \"account.remove\",\n      \"namespace\": \"account\",\n      \"call\": \"remove\",\n      \"kind\": \"mutation\",\n      \"title\": \"Delete account\",\n      \"description\": \"Deletes the signed-in person: their sign-in, their sessions, their visits and chats, their place in every workspace, the keys of the programs they signed in, and every workspace they own that nobody else works in. Only that person can, signed in, by sending the address they sign in with, and with a two-factor code while two-factor authentication is on. It is refused while they own a workspace other people work in or one on a paid plan, and on a server a team hosts itself while they own the server. It cannot be undone.\",\n      \"ask\": \"Delete my account.\",\n      \"effect\": \"destroy\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"DELETE\",\n        \"path\": \"/v1/account\"\n      },\n      \"tool\": null,\n      \"sample\": {\n        \"confirm\": \"ada@example.com\",\n        \"twoFactorCode\": \"123456\"\n      }\n    }\n  ],\n  \"total\": 5,\n  \"hasMore\": false\n}"
       }
     }
   ],
@@ -56916,7 +56909,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": false,
       "signedIn": true,
       "namespace": "ask",
-      "description": "The chats the signed-in person kept with the assistant, the latest first.",
+      "description": "The chats the signed-in person kept with the assistant in the workspace the request acts in, the latest first. It answers a signed-in person only.",
       "input": [],
       "output": [
         {
@@ -56994,7 +56987,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": false,
       "signedIn": true,
       "namespace": "ask",
-      "description": "One kept chat with everything that was said in it.",
+      "description": "One kept chat with everything that was said in it. It answers a signed-in person only.",
       "input": [
         {
           "path": "id",
@@ -57251,7 +57244,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": false,
       "signedIn": true,
       "namespace": "ask",
-      "description": "Keeps a chat for the signed-in person: a new one, or with an id the whole of an earlier one again. The fifty latest are kept.",
+      "description": "Keeps a chat for the signed-in person: a new one, or with an id the whole of an earlier one again. The fifty latest are kept. It answers a signed-in person only.",
       "input": [
         {
           "path": "id",
@@ -57509,7 +57502,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": false,
       "signedIn": true,
       "namespace": "ask",
-      "description": "Deletes one kept chat for good.",
+      "description": "Deletes one kept chat for good. It answers a signed-in person only.",
       "input": [
         {
           "path": "id",

@@ -28,20 +28,20 @@ export const methodCardView = z.object({
   call: z.nativeEnum({ ...DASHBOARD_CALLS }).describe('What the method does within its group.'),
   kind: z
     .nativeEnum({ ...DASHBOARD_METHOD_KINDS })
-    .describe('`query` for a method that only reads, `mutation` for one that changes something.'),
+    .describe('`query` for a method that only reads and is called with GET, `mutation` for every other method.'),
   title: z.string().describe('The method in a few words.'),
   description: z.string().describe('What the method does.'),
   ask: z
     .string()
-    .describe('A sentence a person could say to the assistant to have it use this method.'),
+    .describe('A sentence a person could say to the assistant to have it use this method. The assistant uses only the methods that have a `tool`.'),
   effect: z
     .nativeEnum({ ...DASHBOARD_EFFECTS })
     .describe('What it does to your data: `read`, `write`, `send` or `destroy`.'),
-  scope: z.nativeEnum({ ...DASHBOARD_SCOPES }).describe('The permission a key needs to call it.'),
+  scope: z.nativeEnum({ ...DASHBOARD_SCOPES }).describe('The permission the caller needs. A method that answers a signed-in person only says so in its description, and no key can call it.'),
   http: z
     .object({
       method: z.nativeEnum({ ...DASHBOARD_HTTP_METHODS }).describe('The HTTP verb.'),
-      path: z.string().describe('The path, with `{id}` where an id goes.'),
+      path: z.string().describe('The path, with each value to fill in written in braces, such as `{id}` or `{automationId}`.'),
     })
     .describe('How to call it over HTTP.'),
   tool: z

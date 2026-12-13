@@ -131,7 +131,7 @@ export const templateView = z.object({
   changed: z
     .boolean()
     .describe(
-      'Whether it was saved after it was last published. Emails use the published version until you publish again.',
+      'Whether what is saved differs from what was last published. Emails use the published version until you publish again.',
     ),
   updatedAt: dashboardTime.describe('When it was last saved.'),
   createdAt: dashboardTime.describe('When the template was made.'),
@@ -162,7 +162,7 @@ const templateBodyFields = {
     .nullable()
     .optional()
     .describe(
-      'The message as plain text, for mail apps that show no HTML. `{{NAME}}` marks a variable. `null` for none.',
+      'The message as plain text, for mail apps that show no HTML. `{{NAME}}` marks a variable. `null` for none. Leave it out with `design`, and for a template built from blocks.',
     ),
   from: templateSender
     .optional()
@@ -188,7 +188,7 @@ const templateCreateFields = z.object({
     .trim()
     .max(DASHBOARD_NAME_MAX)
     .optional()
-    .describe('A short name of your own to send with. Without it one is made from the name.'),
+    .describe('A short name of your own to send with. It is kept in lowercase letters, digits and hyphens, so `Order Confirmation` becomes `order-confirmation`. Without it one is made from the name.'),
   subject: z
     .string()
     .trim()
@@ -222,7 +222,7 @@ const templateUpdateFields = byId.extend({
     .min(1)
     .max(DASHBOARD_NAME_MAX)
     .optional()
-    .describe('A new alias. It has to be free.'),
+    .describe('A new alias, kept in lowercase letters, digits and hyphens. It has to be free.'),
   subject: z
     .string()
     .trim()
@@ -687,7 +687,7 @@ export const templatesCreate = defineDashboardMethod({
   call: DASHBOARD_CALLS.CREATE,
   title: 'Create template',
   description:
-    'Creates a draft template: a subject and HTML, and when you want them a plain text version, a sender, a reply address and defaults for its variables. Give `design` to build it from blocks, or `starter` to begin with a ready-made one. Its alias is made from its name unless you give one.',
+    'Creates a draft template: a subject and HTML, and when you want them a plain text version, a sender, a reply address and defaults for its variables. Give `design` to build it from blocks, or `starter` to begin with a ready-made one. Its alias is made from its name unless you give one, and a template whose alias is taken is refused with `alias_taken`.',
   ask: 'Create a template called order-confirmation with a PRICE variable.',
   effect: DASHBOARD_EFFECTS.WRITE,
   scope: DASHBOARD_SCOPES.TEMPLATES_WRITE,
@@ -737,7 +737,7 @@ export const templatesUpdate = defineDashboardMethod({
   call: DASHBOARD_CALLS.UPDATE,
   title: 'Update template',
   description:
-    'Changes a template: its name, alias, subject, HTML, plain text, sender, reply address or the defaults of its variables. What was published keeps being sent until the template is published again.',
+    'Changes a template: its name, alias, subject, HTML, plain text, design, sender, reply address or the defaults of its variables. What was published keeps being sent until the template is published again.',
   ask: 'Give tmpl_06 the subject Welcome aboard and the sender Acme <hello@mail.example.com>.',
   effect: DASHBOARD_EFFECTS.WRITE,
   scope: DASHBOARD_SCOPES.TEMPLATES_WRITE,
@@ -818,10 +818,9 @@ export const templatesTest = defineDashboardMethod({
   call: DASHBOARD_CALLS.TEST,
   title: 'Send test of template',
   description:
-    'Sends the template as it is saved now, published or not, to the addresses you give, with "[Test]" before the subject. It needs a subject and a message. It is a real email and counts as one. A test key may send it to test addresses only, and the email is then simulated.',
+    'Sends the template as it is saved now, published or not, to the addresses you give, with "[Test]" before the subject. It needs a subject, a message and a sender, given here or saved on the template. It is a real email and counts as one. A test key may send it to test addresses only, and the email is then simulated.',
   ask: 'Send me a test of the welcome template.',
-  effect: DASHBOARD_EFFECTS.WRITE,
-  hints: { destructive: true, openWorld: true },
+  effect: DASHBOARD_EFFECTS.SEND,
   scope: DASHBOARD_SCOPES.EMAILS_SEND,
   http: { method: DASHBOARD_HTTP_METHODS.POST, path: API_PATHS.DASHBOARD_TEMPLATE_TEST },
   input: templateTestInput,
@@ -893,7 +892,7 @@ export const templatesVersion = defineDashboardMethod({
   call: DASHBOARD_CALLS.VERSION,
   title: 'Get template version',
   description:
-    'One version of a template with everything it holds: the subject, the HTML, the plain text, the sender, the reply address and the defaults.',
+    'One version of a template with everything it holds: the subject, the HTML, the plain text, the sender, the reply address, the defaults and the design.',
   ask: 'Show me version 1 of the welcome template.',
   effect: DASHBOARD_EFFECTS.READ,
   scope: DASHBOARD_SCOPES.TEMPLATES_READ,
@@ -925,7 +924,7 @@ export const templatesRemove = defineDashboardMethod({
   namespace: DASHBOARD_NAMESPACES.TEMPLATES,
   call: DASHBOARD_CALLS.REMOVE,
   title: 'Delete template',
-  description: 'Deletes a template. Emails already sent with it keep their content.',
+  description: 'Deletes a template and its versions. Emails already sent with it keep their content. A send that names it is refused with `template_missing`, and an automation that sends it pauses when a run reaches that step.',
   ask: 'Delete tmpl_01.',
   effect: DASHBOARD_EFFECTS.DESTROY,
   scope: DASHBOARD_SCOPES.TEMPLATES_WRITE,

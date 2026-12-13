@@ -6,6 +6,7 @@ import { SECURITY_TXT_EXPIRES, SECURITY_TXT_RENEW_DAYS } from '#api/constants/se
 import { dashboardToolName } from '#api/lib/dashboard/catalog'
 import { dashboardToolOf } from '#api/lib/dashboard/mcp'
 import { dashboardMethods, dashboardToolMethods } from '#api/lib/dashboard/methods'
+import { countMetric } from '#api/lib/dashboard/metrics'
 import { dashboardPorts, vaultOf } from '#api/lib/dashboard/ports'
 import { sealed } from '#api/lib/dashboard/seal'
 import { FAKE_RESEND_HOOK_SECRET } from '#api/constants/fake-resend'
@@ -655,6 +656,148 @@ describe.each(Object.keys(STORES))('the dashboard group on the %s store', (kind)
     expect(month.body.rates.delivered).toBeGreaterThan(0.95)
     const one = await call(DEMO, 'GET', `${API_PATHS.DASHBOARD_METRICS}?range=month&domain=example.org`)
     expect(one.body.totals.sent).toBeLessThan(month.body.totals.sent)
+  })
+
+  test('answers one entry for each day of a period, with zeros where nothing was counted', async () => {
+    const { call, store } = appWith()
+    const now = Date.now()
+    const keyOf = (back: number) => new Date(now - back * DASHBOARD_DAY_MS).toISOString().slice(0, 10)
+    const domain = 'gaps.example.com'
+    await countMetric(store, now - 4 * DASHBOARD_DAY_MS, 'ws_demo', domain, { sent: 3, delivered: 3 })
+    await countMetric(store, now, 'ws_demo', domain, { sent: 1 })
+    const read = async (query: string, from: string = domain) =>
+      (await call(DEMO, 'GET', `${API_PATHS.DASHBOARD_METRICS}?${query}&domain=${from}`)).body
+    const week = await read('range=week')
+    expect(week.days.map((entry: any) => [entry.day, entry.sent])).toEqual([
+      [keyOf(6), 0],
+      [keyOf(5), 0],
+      [keyOf(4), 3],
+      [keyOf(3), 0],
+      [keyOf(2), 0],
+      [keyOf(1), 0],
+      [keyOf(0), 1],
+    ])
+    expect(week.totals).toMatchObject({ sent: 4, delivered: 3 })
+    expect((await read('range=month')).days).toHaveLength(30)
+    expect((await read('range=year')).days).toHaveLength(365)
+    expect((await read('range=today')).days).toEqual([
+      { day: keyOf(0), sent: 1, delivered: 0, opened: 0, clicked: 0, bounced: 0, complained: 0 },
+    ])
+    const ever = await read('range=all')
+    expect(ever.days.map((entry: any) => entry.day)).toEqual([4, 3, 2, 1, 0].map(keyOf))
+    const long = await read(`range=custom&from=${keyOf(400)}&to=${keyOf(0)}`)
+    expect(long.days.map((entry: any) => entry.day)).toEqual([4, 3, 2, 1, 0].map(keyOf))
+    const past = await read(`range=custom&from=${keyOf(8)}&to=${keyOf(1)}`)
+    expect([past.days.length, past.days[0].day, past.days.at(-1).day, past.totals.sent]).toEqual([
+      8,
+      keyOf(8),
+      keyOf(1),
+      3,
+    ])
+    const quiet = await read('range=week', 'quiet.example.com')
+    expect(quiet.days.map((entry: any) => entry.sent)).toEqual([0, 0, 0, 0, 0, 0, 0])
+    expect((await read('range=all', 'quiet.example.com')).days).toEqual([])
+  })
+
+  test('refuses a change that would leave a contact with more than 50 properties', async () => {
+    const { call } = appWith()
+    const fifty = Object.fromEntries(Array.from({ length: 50 }, (_, index) => [`extra_${index}`, index]))
+    const made = await call(DEMO, 'POST', API_PATHS.DASHBOARD_CONTACTS, {
+      email: 'full@example.com',
+      properties: fifty,
+    })
+    expect(made.status).toBe(200)
+    const tooMany = await call(DEMO, 'POST', API_PATHS.DASHBOARD_CONTACTS, {
+      email: 'over@example.com',
+      properties: { ...fifty, one_more: true },
+    })
+    const one = fillPath(API_PATHS.DASHBOARD_CONTACT, { id: made.body.id })
+    const over = await call(DEMO, 'PATCH', one, { properties: { one_more: true } })
+    expect([over.status, over.body.error.code]).toEqual([tooMany.status, tooMany.body.error.code])
+    expect([over.status, over.body.error.code, over.body.error.message]).toEqual([
+      422,
+      'validation_error',
+      'A contact takes at most 50 properties.',
+    ])
+    const held = (await call(DEMO, 'GET', one)).body.properties
+    expect([Object.keys(held).length, 'one_more' in held]).toEqual([50, false])
+    const swapped = await call(DEMO, 'PATCH', one, { properties: { extra_0: null, one_more: true } })
+    expect(swapped.status).toBe(200)
+    expect([Object.keys(swapped.body.properties).length, swapped.body.properties.one_more]).toEqual([50, true])
+    const changed = await call(DEMO, 'PATCH', one, { properties: { extra_1: 'now text' }, firstName: 'Full' })
+    expect([changed.status, changed.body.properties.extra_1, changed.body.firstName]).toEqual([200, 'now text', 'Full'])
+  })
+
+  test('pages, searches and dates the audiences of one contact like any other list', async () => {
+    const { call } = appWith()
+    const made: string[] = []
+    for (const name of ['Alpha news', 'Beta testers', 'Gamma news']) {
+      made.push((await call(DEMO, 'POST', API_PATHS.DASHBOARD_AUDIENCES, { name })).body.id)
+    }
+    const joiner = await call(DEMO, 'POST', API_PATHS.DASHBOARD_CONTACTS, {
+      email: 'joiner@example.com',
+      audienceIds: made,
+    })
+    expect(joiner.body.audienceIds).toEqual(made)
+    const theirs = `${API_PATHS.DASHBOARD_AUDIENCES}?contact=joiner@example.com`
+    const list = async (query: string = '') => (await call(DEMO, 'GET', `${theirs}${query}`)).body
+    const idsOf = (page: any): string[] => page.data.map((each: any) => each.id)
+    const first = await list('&limit=2')
+    expect([idsOf(first), first.total, first.hasMore]).toEqual([[made[0], made[1]], 3, true])
+    const next = await list(`&limit=2&after=${made[1]}`)
+    expect([idsOf(next), next.total, next.hasMore]).toEqual([[made[2]], 3, false])
+    const walked: string[] = []
+    let page = await list('&limit=1')
+    walked.push(...idsOf(page))
+    for (let turn = 0; page.hasMore && turn < 10; turn += 1) {
+      page = await list(`&limit=1&after=${walked.at(-1)}`)
+      walked.push(...idsOf(page))
+    }
+    expect(walked).toEqual(made)
+    const back = await list(`&limit=1&before=${made[2]}`)
+    expect([idsOf(back), back.hasMore]).toEqual([[made[1]], true])
+    const start = await list(`&limit=2&before=${made[2]}`)
+    expect([idsOf(start), start.hasMore]).toEqual([[made[0], made[1]], false])
+    const skipped = await list('&limit=1&offset=1')
+    expect([idsOf(skipped), skipped.hasMore]).toEqual([[made[1]], true])
+    const news = await list('&q=NEWS')
+    expect([idsOf(news), news.total, news.hasMore]).toEqual([[made[0], made[2]], 2, false])
+    expect(idsOf(await list(`&q=news&after=${made[0]}`))).toEqual([made[2]])
+    expect(idsOf(await list('&after=aud_nope'))).toEqual([])
+    expect(idsOf(await list('&range=today'))).toEqual(made)
+    const before = await list('&range=custom&from=2020-01-01&to=2020-01-31')
+    expect([idsOf(before), before.total]).toEqual([[], 0])
+    const both = await call(DEMO, 'GET', `${theirs}&after=${made[0]}&before=${made[2]}`)
+    const plain = await call(DEMO, 'GET', `${API_PATHS.DASHBOARD_AUDIENCES}?after=${made[0]}&before=${made[2]}`)
+    expect([both.status, both.body.error.code]).toEqual([plain.status, plain.body.error.code])
+    expect(both.status).toBe(422)
+    const unread = await call(DEMO, 'GET', `${theirs}&range=custom&from=soon&to=later`)
+    expect(unread.body.error.code).toBe('range_invalid')
+  })
+
+  test('marks every method that sends real mail as a send', () => {
+    const effectOf = (name: string) => dashboardMethods().find((method) => method.name === name)?.effect
+    const senders = [
+      'emails.send',
+      'emails.batch',
+      'broadcasts.send',
+      'broadcasts.test',
+      'templates.test',
+      'automations.enroll',
+      'automations.test',
+      'runs.retry',
+      'events.send',
+    ]
+    expect(senders.map(effectOf)).toEqual(senders.map(() => 'send'))
+    for (const name of ['broadcasts.test', 'templates.test', 'runs.retry']) {
+      const method = dashboardMethods().find((each) => each.name === name)!
+      expect(dashboardToolOf(method, null).annotations).toMatchObject({
+        readOnlyHint: false,
+        destructiveHint: true,
+        idempotentHint: false,
+        openWorldHint: true,
+      })
+    }
   })
 
   test('logs and counts only what an API key asks, and lets the dashboard read it', async () => {

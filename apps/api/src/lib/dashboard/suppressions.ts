@@ -183,7 +183,7 @@ export const suppressionsRemove = defineDashboardMethod({
   call: DASHBOARD_CALLS.REMOVE,
   title: 'Remove a suppressed address',
   description:
-    'Takes an address off the suppression list, so it can be sent to again. One that complained may not be removable.',
+    'Takes an address off the suppression list, so it can be sent to again. One whose `removable` is `false`, such as one that complained, is refused with `suppression_refused`.',
   ask: 'Let us send to ada@example.com again.',
   effect: DASHBOARD_EFFECTS.DESTROY,
   scope: DASHBOARD_SCOPES.SUPPRESSIONS_WRITE,

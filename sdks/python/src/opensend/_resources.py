@@ -252,16 +252,19 @@ class Emails(Resource):
         """Send email.
 
         Sends one email to up to fifty addresses, from an address on a verified
-        domain of the workspace. It takes cc, bcc, a reply address, headers, tags,
-        attachments, a published template with its variables and a time to send at.
-        With a topic it only goes to the addresses that get that topic, and it is
-        kept as `failed` and not sent when nobody it is for does. With a topic and a
-        time to send at, the topic is checked again when that time comes, and the
-        email goes out up to a minute after it. With an idempotency key (the field,
-        or the Idempotency-Key header) a repeat within a day answers with the first
-        email. Sent with a test key, or to test addresses only, the email belongs to
-        the sandbox: its `mode` is `test`, it reaches nobody and what happens to it
-        is simulated.
+        domain of the workspace. Each address counts as one email of the month, and
+        on a plan that stops at its limit an email that would pass it is refused with
+        `email_limit`. It takes cc, bcc, a reply address, headers, tags, attachments,
+        a published template with its variables and a time to send at. With a topic
+        it only goes to the addresses that get that topic, and it is kept as `failed`
+        and not sent when nobody it is for does. With a topic and a time to send at,
+        the topic is checked again when that time comes, and the email goes out up to
+        a minute after it. With an idempotency key (the field, or the Idempotency-Key
+        header) a repeat within a day answers with the first email. Sent with a test
+        key, or to test addresses only, the email belongs to the sandbox: its `mode`
+        is `test`, it reaches nobody and what happens to it is simulated. With a live
+        key, an email to test addresses and real ones together is refused with
+        `sandbox_mixed`.
 
         Calls `POST /v1/emails`.
 
@@ -288,9 +291,11 @@ class Emails(Resource):
         Sends up to a hundred emails in one request. Every email is checked first and
         one that is refused refuses the whole batch, unless `validation` is
         `permissive`: then the rest are sent and the refused one is listed with its
-        reason. After that each email is accepted or refused by itself, and the
-        answer says which. An email on a topic that nobody it is for gets refuses
-        nothing: it is kept as `failed`, and its entry says so with the code
+        reason. Either way, a malformed field in any email refuses the whole batch,
+        and on a plan that stops at its limit a batch that would pass it is refused
+        with `email_limit`. After that each email is accepted or refused by itself,
+        and the answer says which. An email on a topic that nobody it is for gets
+        refuses nothing: it is kept as `failed`, and its entry says so with the code
         `topic_opted_out`.
 
         Calls `POST /v1/emails/batch`.
@@ -376,8 +381,8 @@ class Broadcasts(Resource):
     ) -> BroadcastsUpdateOutput:
         """Update broadcast.
 
-        Changes the name, audience, subject, sender, reply address or message of a
-        broadcast that has not started sending.
+        Changes the name, audience, topic, subject, sender, reply address or message
+        of a broadcast that has not started sending. A scheduled one keeps its time.
 
         Calls `PATCH /v1/broadcasts/{id}`.
 
@@ -417,8 +422,11 @@ class Broadcasts(Resource):
     ) -> BroadcastsSendOutput:
         """Send broadcast.
 
-        Schedules a broadcast for now, or for a later time, to everyone subscribed to
-        its audience.
+        Sends a broadcast now, or at `scheduledAt`, to everyone subscribed to its
+        audience. It is refused without a subject or a message, with a sender not on
+        a verified domain, when nobody is subscribed, or when the emails the plan has
+        left this month do not cover the audience. Sending a scheduled one again
+        replaces its time, and deleting a broadcast is the only way to stop it.
 
         Calls `POST /v1/broadcasts/{id}/send`.
 
@@ -437,8 +445,11 @@ class Broadcasts(Resource):
 
         Sends the broadcast as it is saved now to the addresses you give, with
         "[Test]" before the subject, and leaves the broadcast as it is. It needs a
-        sender, a subject and a message. It is a real email and counts as one. A test
-        key may send it to test addresses only, and the email is then simulated.
+        sender, a subject and a message, and it is a real email that counts as one.
+        Only `{{first_name}}`, `{{last_name}}`, `{{email}}` and `{{unsubscribe_url}}`
+        are filled in, and the names and the link are empty unless the first address
+        is a contact of the audience. A test key may send it to test addresses only,
+        and the email is then simulated.
 
         Calls `POST /v1/broadcasts/{id}/test`.
 
@@ -460,9 +471,9 @@ class Broadcasts(Resource):
     ) -> BroadcastsDuplicateOutput:
         """Duplicate broadcast.
 
-        Copies a broadcast into a new draft: its audience, sender, subject and
-        message. It works on one that was already sent, and the copy is not
-        scheduled.
+        Copies a broadcast into a new draft: its audience, topic, sender, reply
+        address, subject and message. It works on one that was already sent, and the
+        copy is not scheduled.
 
         Calls `POST /v1/broadcasts/{id}/duplicate`.
 
@@ -501,7 +512,8 @@ class Broadcasts(Resource):
     def remove(self, id: str, /) -> BroadcastsRemoveOutput:
         """Delete broadcast.
 
-        Deletes a broadcast. A scheduled one is never sent.
+        Deletes a broadcast. A scheduled one is never sent, and one that is sending
+        stops. The emails it already sent are kept.
 
         Calls `DELETE /v1/broadcasts/{id}`.
 
@@ -574,8 +586,8 @@ class Audiences(Resource):
     def join(self, id: str, input: AudiencesJoinInput, /) -> AudiencesJoinOutput:
         """Add contact to audience.
 
-        Puts a contact of the workspace into an audience. A contact can be in many,
-        and one that is already in it stays as it is.
+        Puts a contact of the workspace into an audience. A contact can be in 50
+        audiences at most, and one that is already in it stays as it is.
 
         Calls `POST /v1/audiences/{id}/contacts/{contact}`.
 
@@ -619,7 +631,8 @@ class Templates(Resource):
         Creates a draft template: a subject and HTML, and when you want them a plain
         text version, a sender, a reply address and defaults for its variables. Give
         `design` to build it from blocks, or `starter` to begin with a ready-made
-        one. Its alias is made from its name unless you give one.
+        one. Its alias is made from its name unless you give one, and a template
+        whose alias is taken is refused with `alias_taken`.
 
         Calls `POST /v1/templates`.
 
@@ -657,9 +670,9 @@ class Templates(Resource):
     ) -> TemplatesUpdateOutput:
         """Update template.
 
-        Changes a template: its name, alias, subject, HTML, plain text, sender, reply
-        address or the defaults of its variables. What was published keeps being sent
-        until the template is published again.
+        Changes a template: its name, alias, subject, HTML, plain text, design,
+        sender, reply address or the defaults of its variables. What was published
+        keeps being sent until the template is published again.
 
         Calls `PATCH /v1/templates/{id}`.
 
@@ -705,9 +718,10 @@ class Templates(Resource):
         """Send test of template.
 
         Sends the template as it is saved now, published or not, to the addresses you
-        give, with "[Test]" before the subject. It needs a subject and a message. It
-        is a real email and counts as one. A test key may send it to test addresses
-        only, and the email is then simulated.
+        give, with "[Test]" before the subject. It needs a subject, a message and a
+        sender, given here or saved on the template. It is a real email and counts as
+        one. A test key may send it to test addresses only, and the email is then
+        simulated.
 
         Calls `POST /v1/templates/{id}/test`.
 
@@ -789,7 +803,7 @@ class Templates(Resource):
         """Get template version.
 
         One version of a template with everything it holds: the subject, the HTML,
-        the plain text, the sender, the reply address and the defaults.
+        the plain text, the sender, the reply address, the defaults and the design.
 
         Calls `GET /v1/templates/{id}/versions/{version}`.
 
@@ -829,7 +843,9 @@ class Templates(Resource):
     def remove(self, id: str, /) -> TemplatesRemoveOutput:
         """Delete template.
 
-        Deletes a template. Emails already sent with it keep their content.
+        Deletes a template and its versions. Emails already sent with it keep their
+        content. A send that names it is refused with `template_missing`, and an
+        automation that sends it pauses when a run reaches that step.
 
         Calls `DELETE /v1/templates/{id}`.
 
@@ -931,9 +947,11 @@ class Automations(Resource):
     def publish(self, id: str, /) -> AutomationsPublishOutput:
         """Publish automation.
 
-        Makes the copy you edit the one that runs, as a new version, and starts a
-        draft. People already in it finish the version they entered on. It is refused
-        while something is missing, and the answer says what.
+        Makes the copy you edit the one that runs, as a new version. A draft becomes
+        active, and a paused automation stays paused until you resume it. People
+        already in it go on with the steps of the version they entered on, under the
+        rules just published. It is refused while something is missing, and the
+        answer says what.
 
         Calls `POST /v1/automations/{id}/publish`.
 
@@ -991,10 +1009,13 @@ class Automations(Resource):
     def test(self, id: str, input: AutomationsTestInput, /) -> AutomationsTestOutput:
         """Test automation.
 
-        Walks the copy you edit once, now, for one address. Its emails are really
-        sent, with "[Test]" before the subject. Waits are skipped, a wait for an
-        event takes its `no` path, and steps that change contacts or call webhooks
-        are skipped. Nothing is counted.
+        Walks the copy you edit once, now, for one address, and is refused while
+        something a publish needs is missing. Its emails are really sent, with
+        "[Test]" before the subject, and count toward the transactional emails of the
+        plan and show in the metrics. Waits are skipped, a wait for an event takes
+        its `no` path, and steps that change contacts, call webhooks or send events
+        are skipped. The run stays out of the statistics of the automation, and its
+        frequency cap and rule for entering again do not apply.
 
         Calls `POST /v1/automations/{id}/test`.
 
@@ -1258,7 +1279,7 @@ class Runs(Resource):
 
         Lets a run that failed go on from the step it failed at, on the version it
         entered with. An email it failed to send is really sent this time. It is
-        refused for a run that did not fail.
+        refused for a test run, and for a run that did not fail at one of its steps.
 
         Calls `POST /v1/automations/{automationId}/runs/{id}/retry`.
 
@@ -1308,7 +1329,9 @@ class Events(Resource):
         """Define event.
 
         Defines an event before it is sent, with the types its data has to carry. An
-        event that is sent without being defined defines itself, with no types.
+        event that is sent without being defined defines itself, with no types, and
+        `events.update` gives it types later. A name the workspace already has is
+        refused.
 
         Calls `POST /v1/events`.
 
@@ -1355,8 +1378,9 @@ class Events(Resource):
         """Delete event.
 
         Forgets an event and its types. Automations that listen for its name keep
-        listening, what was received stays listed, and sending it again defines it
-        again.
+        listening, and sending it again defines it again, with `received` counted
+        from 0. The times it was received are kept, and `events.get` shows them again
+        once the event is back.
 
         Calls `DELETE /v1/events/{id}`.
 
@@ -1372,7 +1396,7 @@ class Metrics(Resource):
         """Retrieve metrics.
 
         Volume, delivery and engagement for a period: totals, rates, one row a day
-        and one row a domain.
+        and one row a domain. Test emails are not counted.
 
         Calls `GET /v1/metrics`.
 
@@ -1536,7 +1560,9 @@ class Domains(Resource):
     def remove(self, id: str, /) -> DomainsRemoveOutput:
         """Delete domain.
 
-        Removes a domain from the workspace. Mail can no longer be sent from it.
+        Removes a domain from the workspace. Mail can no longer be sent from it, and
+        an API key limited to it can send nothing, even after the same name is added
+        again.
 
         Calls `DELETE /v1/domains/{id}`.
 
@@ -1590,9 +1616,10 @@ class ApiKeys(Resource):
         """Create API key.
 
         Creates an API key. The token is in this answer and is never shown again, so
-        store it now. A key with sending access can be limited to one domain: it then
-        sends from that domain only. With `mode: test` the key belongs to the
-        sandbox: what it sends is simulated and reaches nobody.
+        store it now. A key made with an expiring key expires with it. A key with
+        sending access can be limited to one domain: it then sends from that domain
+        only. With `mode: test` the key belongs to the sandbox: what it sends is
+        simulated and reaches nobody.
 
         Calls `POST /v1/api-keys`.
 
@@ -1605,7 +1632,9 @@ class ApiKeys(Resource):
 
         Makes a key you already use at Resend work here, so a program that holds it
         only needs a new address. The key is checked with Resend, kept as a hash like
-        any other key, and gets the access it has there unless you narrow it.
+        any other key, and gets the access it has there unless you narrow it. A key
+        is enrolled in one workspace at a time: enrolling it again, here or in
+        another workspace, answers `key_enrolled`.
 
         Calls `POST /v1/api-keys/enroll`.
 
@@ -1645,8 +1674,9 @@ class Webhooks(Resource):
     def create(self, input: WebhooksCreateInput, /) -> WebhooksCreateOutput:
         """Add webhook.
 
-        Adds an endpoint that is told about the events you pick. The signing secret
-        is in this answer and is never shown again.
+        Adds an endpoint that is told about the events you pick. One event goes to at
+        most 100 endpoints: the newest that asked for it. The signing secret is in
+        this answer and is never shown again.
 
         Calls `POST /v1/webhooks`.
 
@@ -1673,7 +1703,9 @@ class Webhooks(Resource):
     ) -> WebhooksUpdateOutput:
         """Update webhook.
 
-        Changes the address, the events or whether an endpoint is switched on.
+        Changes the address, the events, the format or whether an endpoint is
+        switched on. An automation whose webhook step names a switched-off endpoint
+        is paused when a run reaches that step.
 
         Calls `PATCH /v1/webhooks/{id}`.
 
@@ -1684,7 +1716,8 @@ class Webhooks(Resource):
     def remove(self, id: str, /) -> WebhooksRemoveOutput:
         """Delete webhook.
 
-        Deletes an endpoint. It is told about nothing from then on.
+        Deletes an endpoint. It is told about nothing from then on, and an automation
+        whose webhook step names it is paused when a run reaches that step.
 
         Calls `DELETE /v1/webhooks/{id}`.
 
@@ -1695,8 +1728,11 @@ class Webhooks(Resource):
     def test(self, id: str, /) -> WebhooksTestOutput:
         """Send test event.
 
-        Posts one signed sample of the first event an endpoint asked for, with the
-        data that event carries, and answers with what the endpoint said.
+        Posts one signed sample of the first event an endpoint asked for and answers
+        with what the endpoint said. An email event gets only a short sample with the
+        id, the sender, the recipients and the subject of an email, while any other
+        event gets sample data shaped like the real event. A test that is not
+        answered with 2xx is tried again later, like any delivery.
 
         Calls `POST /v1/webhooks/{id}/test`.
 
@@ -1751,11 +1787,15 @@ class Imports(Resource):
         Brings a Resend account over: its domains, suppression list, segments as
         audiences, contacts with their properties and topics, templates, draft
         broadcasts, webhooks, event definitions and automations, and the names of its
-        API keys. It runs in the background and can be run again: what is already
-        here is left alone. Nothing arrives in a state that sends: an automation
-        comes as a draft to check and publish, and one that cannot work the same way
-        here is named and left out. The key is kept sealed only while the import
-        runs.
+        API keys, listed in the report for you to enroll. It runs in the background,
+        one import at a time in a workspace, and leaves out the contacts the plan has
+        no room for. It can be run again without making anything twice: a contact
+        already here joins the audiences of its segments, is unsubscribed when Resend
+        has it unsubscribed, and takes the property values and topic choices it has
+        there. Nothing arrives in a state that sends: an automation comes as a draft
+        to check and publish, and one that cannot work the same way here is named and
+        left out. The key is kept sealed only while the import runs, and an import
+        still running a day after it started stops as `failed`.
 
         Calls `POST /v1/imports`.
 
@@ -1810,9 +1850,9 @@ class Images(Resource):
         Copies the image or the font file at an address and answers with where the
         copy is served. Emails then link the copy in place of that address. The same
         address twice answers with the copy that is there, and a file that failed is
-        tried again. A copy counts toward the storage of the plan: when that is full,
-        no copy is made, the file fails with that reason, and emails leave it out
-        until it is copied.
+        tried again. A copy counts toward the storage of the plan. A file that cannot
+        be copied, because the storage is full or for any other reason, comes back
+        `failed` with a `reason`, and emails leave it out until it is copied.
 
         Calls `POST /v1/images`.
 
@@ -1866,9 +1906,10 @@ class Images(Resource):
 
         Deletes the stored file, frees the storage it took and forgets it. Emails
         that were already sent stop showing it, because they link that file. A copied
-        file that a template or a broadcast still uses is copied again the next time
-        that one is saved. An uploaded file has no address to copy it from: it comes
-        back, at the same address, when the same file is uploaded again.
+        file that a template, a broadcast or an automation still uses is copied again
+        the next time that one is saved. An uploaded file has no address to copy it
+        from: it comes back, at the same address, when the same file is uploaded
+        again.
 
         Calls `DELETE /v1/images/{id}`.
 
@@ -1885,8 +1926,8 @@ class Billing(Resource):
     def plans(self) -> BillingPlansOutput:
         """List plans.
 
-        The plans, what each allows in a month, what it costs by the month and by the
-        year, what emails past a limit cost, and which one the workspace is on.
+        The plans, what each allows, what it costs by the month and by the year, what
+        emails past a limit cost, and which one the workspace is on.
 
         Calls `GET /v1/billing/plans`.
 
@@ -1927,7 +1968,8 @@ class Billing(Resource):
     def invoices(self) -> BillingInvoicesOutput:
         """List invoices.
 
-        What the workspace has been charged, newest first.
+        What the workspace has been charged, newest first, up to 50 invoices. The
+        list is empty when no payment provider is connected.
 
         Calls `GET /v1/billing/invoices`.
 
@@ -1944,9 +1986,10 @@ class Contacts(Resource):
     def create(self, input: ContactsCreateInput, /) -> ContactsCreateOutput:
         """Add contact.
 
-        Adds one person to the workspace, and to the audiences you name. They are
-        subscribed unless you say otherwise. An address that is already a contact is
-        refused: add that contact to an audience instead.
+        Adds one person to the workspace, subscribed unless you say otherwise, and to
+        the audiences you name. An address that is already a contact is refused: add
+        that contact to an audience instead. A new address is refused with
+        `contact_limit` once the workspace holds every contact its plan allows.
 
         Calls `POST /v1/contacts`.
 
@@ -1986,8 +2029,8 @@ class Contacts(Resource):
     ) -> ContactsUpdateOutput:
         """Update contact.
 
-        Changes the name or the properties of a contact, or subscribes and
-        unsubscribes them. It holds in every audience they are in.
+        Changes the name, the properties or the topic choices of a contact, or
+        subscribes and unsubscribes them. It holds in every audience they are in.
 
         Calls `PATCH /v1/contacts/{id}`.
 
@@ -2021,7 +2064,8 @@ class ContactProperties(Resource):
 
         Names a value every contact can hold, with its type and what to use when a
         contact has none. From then on a value of another type is refused, and
-        broadcasts and automations fill `{{key}}` with the value or the fallback.
+        broadcasts and automations fill `{{key}}` with the value or the fallback. A
+        workspace takes 100 properties at most.
 
         Calls `POST /v1/contact-properties`.
 
@@ -2125,7 +2169,8 @@ class Topics(Resource):
 
         Makes a kind of mail readers can say yes or no to, such as product news. A
         broadcast, an email or the email of an automation that is sent on a topic
-        only reaches the people who get that topic.
+        only reaches the people who get that topic. A workspace takes 100 topics at
+        most.
 
         Calls `POST /v1/topics`.
 
@@ -2230,7 +2275,8 @@ class Suppressions(Resource):
         """Remove a suppressed address.
 
         Takes an address off the suppression list, so it can be sent to again. One
-        that complained may not be removable.
+        whose `removable` is `false`, such as one that complained, is refused with
+        `suppression_refused`.
 
         Calls `DELETE /v1/suppressions/{id}`.
 
@@ -2396,8 +2442,8 @@ class Workspace(Resource):
         """Update workspace.
 
         Renames the workspace, sets or removes its picture, sets where invoices go,
-        sets the reply address its messages get by default, switches image hosting on
-        or off, or replaces the page a recipient sees after they unsubscribe.
+        sets the reply address its messages get by default, or replaces the page a
+        recipient sees after they unsubscribe.
 
         Calls `PATCH /v1/workspace`.
 
@@ -2412,7 +2458,9 @@ class Members(Resource):
     def invite(self, input: MembersInviteInput, /) -> MembersInviteOutput:
         """Invite member.
 
-        Invites a person to the workspace by email, with the role they will hold.
+        Invites a person to the workspace by email, with the role they will hold. The
+        invitation counts toward the `members` limit of the plan at once, and the
+        person can join with it for 7 days.
 
         Calls `POST /v1/members`.
 
@@ -2439,7 +2487,8 @@ class Members(Resource):
     ) -> MembersUpdateOutput:
         """Update member.
 
-        Changes the role of a person, or sends an invitation again.
+        Changes the role of a person, or sends an invitation again. A new role that
+        cannot make API keys signs out the programs the person signed in.
 
         Calls `PATCH /v1/members/{id}`.
 
@@ -2450,7 +2499,10 @@ class Members(Resource):
     def remove(self, id: str, /) -> MembersRemoveOutput:
         """Remove member.
 
-        Removes a person, or withdraws an invitation, from the workspace.
+        Removes a person, or withdraws an invitation, from the workspace. When an
+        invitation that is still open is withdrawn, the invited address gets an email
+        that says so. The owner cannot be removed. The programs the person signed in
+        are signed out, and an API key they made by hand keeps working.
 
         Calls `DELETE /v1/members/{id}`.
 

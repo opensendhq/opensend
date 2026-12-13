@@ -69,7 +69,7 @@ export const planView = z.object({
     .describe(
       'What every 1,000 emails past a limit cost, in cents of a US dollar. `null` when sending stops at the limit instead.',
     ),
-  limits: z.record(z.string(), z.number()).describe('What the plan allows in a month, by limit id.'),
+  limits: z.record(z.string(), z.number()).describe('What the plan allows, by limit id: emails and requests in a month, the rest at any one time, with `storage` in bytes. An id the plan leaves out has no limit.'),
   current: z.boolean().describe('Whether the workspace is on this plan now.'),
   sold: z
     .boolean()
@@ -314,7 +314,7 @@ export const billingPlans = defineDashboardMethod({
   call: DASHBOARD_CALLS.PLANS,
   title: 'List plans',
   description:
-    'The plans, what each allows in a month, what it costs by the month and by the year, what emails past a limit cost, and which one the workspace is on.',
+    'The plans, what each allows, what it costs by the month and by the year, what emails past a limit cost, and which one the workspace is on.',
   ask: 'Which plan is this workspace on, and what does the next one allow?',
   effect: DASHBOARD_EFFECTS.READ,
   scope: DASHBOARD_SCOPES.WORKSPACE_READ,
@@ -363,7 +363,7 @@ export const billingInvoices = defineDashboardMethod({
   namespace: DASHBOARD_NAMESPACES.BILLING,
   call: DASHBOARD_CALLS.INVOICES,
   title: 'List invoices',
-  description: 'What the workspace has been charged, newest first.',
+  description: 'What the workspace has been charged, newest first, up to 50 invoices. The list is empty when no payment provider is connected.',
   ask: 'Show the invoices of this workspace.',
   effect: DASHBOARD_EFFECTS.READ,
   scope: DASHBOARD_SCOPES.WORKSPACE_READ,

@@ -101,7 +101,7 @@ export const membershipOf = (
   status: contact.status,
 })
 
-export const mergedProperties = (
+const propertiesAfter = (
   held: DashboardContactRow['properties'],
   changes: DashboardContactChange['properties'],
 ): DashboardContactRow['properties'] => {
@@ -110,8 +110,22 @@ export const mergedProperties = (
     if (value === null) delete next[name]
     else next[name] = value
   }
-  return Object.fromEntries(Object.entries(next).slice(0, DASHBOARD_CONTACT_PROPERTIES_MAX))
+  return next
 }
+
+export const propertiesFit = (
+  held: DashboardContactRow['properties'],
+  changes: DashboardContactChange['properties'],
+): boolean =>
+  Object.keys(propertiesAfter(held, changes) ?? {}).length <= DASHBOARD_CONTACT_PROPERTIES_MAX
+
+export const mergedProperties = (
+  held: DashboardContactRow['properties'],
+  changes: DashboardContactChange['properties'],
+): DashboardContactRow['properties'] =>
+  Object.fromEntries(
+    Object.entries(propertiesAfter(held, changes) ?? {}).slice(0, DASHBOARD_CONTACT_PROPERTIES_MAX),
+  )
 
 export const mergedTopics = (
   held: DashboardContactRow['topics'],

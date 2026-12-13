@@ -55,7 +55,7 @@ export const workspaceSecurityView = z.object({
     )
     .nullable()
     .describe(
-      'Everyone in the workspace, with whether each has two-factor authentication on. `null` for someone who may not manage the workspace: an owner or an admin is given the list.',
+      'Every member who has joined the workspace, with whether each has two-factor authentication on. `null` for someone who may not manage the workspace: an owner or an admin is given the list.',
     ),
 })
 
