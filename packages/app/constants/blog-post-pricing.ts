@@ -98,7 +98,7 @@ export const BLOG_POST_PRICING: BlogPost = {
           ]),
         ),
         docsText(
-          `Below those is a free plan: ${homepageCount(HOMEPAGE_COMPARE_RESEND.freeEmails)} emails a month, at no charge.`,
+          `Below those is a free plan of ${homepageCount(HOMEPAGE_COMPARE_RESEND.freeEmails)} emails a month.`,
         ),
       ],
     },
@@ -148,9 +148,9 @@ export const BLOG_POST_PRICING: BlogPost = {
       blocks: [
         docsList(
           'Each row takes the cheapest option at that size, which is sometimes a smaller plan with extra emails on top.',
-          'The prices are by the month, before tax. We also sell each plan by the year.',
+          'The prices are by the month, before tax. Each paid plan is also sold by the year.',
           'Nothing here covers add-ons such as a dedicated IP address.',
-          `The contacts column assumes you hold as many contacts as our plan of that size allows, or ${homepageCount(HOMEPAGE_COMPARE_CONTACTS)} on a plan with no limit. With a short list, the marketing bill at Resend is smaller or nothing.`,
+          'With a short list, the marketing bill at Resend is smaller or nothing.',
         ),
         docsNote(
           `Prices change, theirs and ours. Ours come from the plans on the <pricing>pricing page</pricing>, and Resend's from its own page on the day named above. Check both before you decide.`,

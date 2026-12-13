@@ -399,7 +399,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       title: 'Settings',
       blocks: [
         docsText(
-          `The settings are environment variables. The installer without Docker keeps them in \`server.env\`, in the \`${PRODUCT_SLUG}\` folder of \`/etc\`, where only root reads them: restart after a change. The installer with Docker keeps them in \`.env\`, in the \`${PRODUCT_SLUG}\` folder of \`/opt\`, and hands the server only \`SETUP_CODE\`, \`${DOCS_HOSTING_PLATFORM_KEY}\`, \`MAIL_FROM\`, \`SUPPORT_EMAIL\` and \`SMTP_PORT\`: run \`${DOCS_HOSTING_COMMAND} start\` after a change, since \`restart\` keeps the old values.`,
+          `The settings are environment variables. The installer without Docker keeps them in \`server.env\`, in the \`${PRODUCT_SLUG}\` folder of \`/etc\`, where only root reads them: restart after a change. The installer with Docker keeps them in \`.env\`, in the \`${PRODUCT_SLUG}\` folder of \`/opt\`, and hands the server the settings of the table below, apart from the ones its containers set themselves: the data folder, the address it listens on, the trusted proxies and the certificate paths. Run \`${DOCS_HOSTING_COMMAND} start\` after a change, since \`restart\` keeps the old values. A server installed with an older installer takes them after the install line is run again.`,
         ),
         docsTable(
           'Settings',

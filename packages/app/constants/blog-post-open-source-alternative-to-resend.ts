@@ -63,7 +63,7 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
     `${PRODUCT_NAME} is an open source email platform: one API that sends and receives, with broadcasts, audiences, automations and a dashboard around it.`,
     `It answers Resend's own API calls, so an app written against the Resend SDK changes one setting and keeps its code.`,
     'Marketing email is part of every plan, and the contacts a plan holds are not billed on top.',
-    'The same code runs on a server of your own. Its one-line installer is written, and it waits for the server\'s image to be published.',
+    'The same code runs on a server of your own. Its image is out since 13 December, and one line installs it.',
     'Every method of the API, apart from a few such as closing a workspace, is also a tool an agent can call over MCP.',
   ],
   sections: () => [
@@ -109,12 +109,12 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
             ['Operations', '<domains>Domains</domains>, API keys, metrics and logs'],
             [
               'Agents',
-              'Every method as a <agents>tool over MCP</agents>, and an assistant in the dashboard',
+              'Nearly every method as a <agents>tool over MCP</agents>, and an assistant in the dashboard',
             ],
           ],
         ),
         docsText(
-          'Nothing in that table is a screen without an API behind it. A method is declared once in the code, and that one declaration is its REST endpoint, its SDK method, its CLI command and its MCP tool.',
+          'Nothing in that table is a screen without an API behind it. A method is declared once in the code. That one declaration is its REST endpoint and, for all but a few methods, its SDK method, its CLI command and its MCP tool.',
         ),
       ],
     },
@@ -127,7 +127,7 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
         ),
         docsCode(DOCS_BASH, DOCS_RESEND_ENV),
         docsText(
-          `The keys your programs already hold can be enrolled, so they keep working here, and <migrate>one request brings the account over</migrate> in the background. What the dialect does not take is <resendDocs>listed in the docs</resendDocs>, call by call.`,
+          `The keys your programs already hold can be enrolled, so they keep working here, and <migrate>one request brings the account over</migrate> in the background. <resendDocs>The docs</resendDocs> list the calls it answers and the fields it refuses.`,
         ),
         docsNote(
           `Resend is where a team can come from. It is never what ${PRODUCT_NAME} sends through: mail leaves through ${APP_NAME}, or, once the server carries it, through the engine on your own server.`,
@@ -139,7 +139,7 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
       title: 'What it costs next to Resend',
       blocks: [
         docsText(
-          `Prices are easy to make claims about, so here are the numbers. Ours come from the plans on the <pricing>pricing page</pricing>. Resend's were read from its own pricing page on ${blogDate(HOMEPAGE_COMPARE_READ_ON)}, and the table takes its cheapest option at each size.`,
+          `Our prices come from the plans on the <pricing>pricing page</pricing>. Resend's were read from its own pricing page on ${blogDate(HOMEPAGE_COMPARE_READ_ON)}, and the table takes its cheapest option at each size.`,
         ),
         docsTable(
           'A month of email, by size',
@@ -171,7 +171,7 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
       title: 'Built to be driven by an agent',
       blocks: [
         docsText(
-          'More and more email is set up by an agent on behalf of a person. So every method is a <agents>tool over MCP</agents>, under the same rules as the API: the scope of the key, the limits of the plan and whose data it is.',
+          'Nearly every method is a <agents>tool over MCP</agents>, under the same rules as the API: the scope of the key, the limits of the plan and whose data it is. The few left out, such as closing a workspace, need a person signed in.',
         ),
         docsText(
           'The assistant in the dashboard uses the same tools. It reads on its own, and a change comes back as one proposal that runs only after you confirm it.',
@@ -186,10 +186,10 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
           `The same code runs outside our cloud. On a server of your own it is one program that serves the dashboard and the API, with a SQLite file where our cloud has a database and a folder where it has file storage.`,
         ),
         docsText(
-          `You choose how mail leaves: through ${APP_NAME} with a key of your own, or through the sending engine on the same server, which is the part still being finished. <selfHost>Both ways are on the self-hosting page</selfHost>.`,
+          `Today mail leaves through ${APP_NAME}, with a key of your own. The sending engine is on npm since 12 December and joins the image of the server in a later version. <selfHost>Both ways are on the self-hosting page</selfHost>.`,
         ),
         docsNote(
-          'The server is out as an image since 13 December, and one line installs it. It is not on npm yet, and it does not carry the engine yet. <hosting>The self-hosting guide</hosting> says what is ready.',
+          'The server is out as an image since 13 December, and one line installs it. <hosting>The self-hosting guide</hosting> says what is ready.',
         ),
       ],
     },
@@ -213,15 +213,15 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
       title: 'Where it stands today',
       blocks: [
         docsText(
-          'This is a first release, and parts of it are not finished. We would rather say so here than have you find out.',
+          'This is a first release, and parts of it are not finished.',
         ),
         docsList(
-          'All of the code is in <repository>the repository on GitHub</repository> since 12 December. Issues and pull requests are welcome, and its contributing guide says how.',
-          'The SDK and the command line are on npm. The SDKs for Python, Ruby and Go are out since 13 December: on PyPI, on RubyGems and as a Go module.',
+          'All of the code is in <repository>the repository on GitHub</repository> since 12 December. The product is under the MIT licence. The website, its content and the admin panel are published but not open source. Issues and pull requests are welcome, and its contributing guide says how.',
+          'The SDK and the command line are on npm. The SDKs for Python, Ruby and Go are out since 13 December: on PyPI, on RubyGems and as a Go module. The PHP SDK is built and not on Packagist yet.',
           `The server for your own machine is out as an image since 13 December, and one line installs it. It sends through ${APP_NAME} for now, and the sending engine joins it in a later version.`,
         ),
         docsText(
-          `New here? <postWhatItIs>What ${PRODUCT_NAME} is</postWhatItIs> is the short version, <postMigration>the migration guide</postMigration> is the practical one, and <postAlternatives>the comparison</postAlternatives> puts it next to six others.`,
+          `New here? <postWhatItIs>What ${PRODUCT_NAME} is</postWhatItIs> gives the short version, <postMigration>the migration guide</postMigration> the practical one, and <postAlternatives>the comparison</postAlternatives> puts it next to six others.`,
         ),
         docsText('If something here is wrong or missing, <contact>tell us</contact>.'),
       ],

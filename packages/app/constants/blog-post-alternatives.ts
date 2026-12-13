@@ -5,7 +5,11 @@ import { BLOG_LINKS } from '@/constants/blog-links'
 import { BLOG_SLUGS } from '@/constants/blog-slugs'
 import { docsList, docsNote, docsTable, docsText } from '@/constants/docs'
 import { BLOG_SOURCES_READ_ON } from '@/constants/blog'
-import { HOMEPAGE_COMPARE_MAILGUN, HOMEPAGE_COMPARE_RESEND } from '@/constants/homepage-compare'
+import {
+  HOMEPAGE_COMPARE_MAILGUN,
+  HOMEPAGE_COMPARE_READ_ON,
+  HOMEPAGE_COMPARE_RESEND,
+} from '@/constants/homepage-compare'
 import { blogDate } from '@/lib/blog'
 import { homepageCompared } from '@/lib/homepage-compare'
 import { homepageCount, homepageMoney } from '@/lib/homepage-pricing'
@@ -62,7 +66,7 @@ export const BLOG_POST_ALTERNATIVES: BlogPost = {
     `Amazon SES, Postmark, Mailgun and SendGrid are hosted services. useSend, Plunk and ${PRODUCT_NAME} publish their code and can run on your own server.`,
     `Of the open source three, useSend sends through your own Amazon SES account and ${PRODUCT_NAME} through ${APP_NAME}.`,
     `${PRODUCT_NAME} is the one that answers Resend's own API calls, so an app keeps its code.`,
-    `We make one of the seven. Every fact about the others was read from their own pages on ${blogDate(BLOG_SOURCES_READ_ON)}.`,
+    `We make one of the seven. Every fact about the others was read from their own pages on ${blogDate(BLOG_SOURCES_READ_ON)}, and the prices of Resend and Mailgun on ${blogDate(HOMEPAGE_COMPARE_READ_ON)}.`,
   ],
   sections: () => [
     {
@@ -115,12 +119,9 @@ export const BLOG_POST_ALTERNATIVES: BlogPost = {
               PRODUCT_NAME,
               'An open source email platform that sends and receives',
               'Yes, MIT',
-              'Yes, from <repository>the repository</repository>',
+              'Yes, with an image and <selfHost>a one-line installer</selfHost>',
             ],
           ],
-        ),
-        docsText(
-          'SendGrid belongs to Twilio, and Mailgun carries the Sinch name.',
         ),
       ],
     },
@@ -153,7 +154,7 @@ export const BLOG_POST_ALTERNATIVES: BlogPost = {
     },
     {
       id: 'what-delivers',
-      title: 'What actually delivers the mail',
+      title: 'What delivers the mail',
       blocks: [
         docsText(
           'Open source email software is two things: the application, and whatever hands the mail to other mail servers. The second part decides whether your email arrives, so ask each project what it uses.',
@@ -180,7 +181,7 @@ export const BLOG_POST_ALTERNATIVES: BlogPost = {
           "SendGrid's page offers a free trial.",
           'useSend is free to host yourself. Its cloud starts at $10 a month and is pay as you go after that.',
           'Plunk has a plan it calls "Free forever", with "1,000 emails / month".',
-          `${PRODUCT_NAME} has a free plan, and costs nothing to us on a server of your own. The <pricing>pricing page</pricing> has the numbers.`,
+          `${PRODUCT_NAME} has a free plan. On a server of your own there is no plan to buy: you pay your host, and ${APP_NAME} for the mail you send. The <pricing>pricing page</pricing> has the numbers.`,
         ),
       ],
     },
@@ -189,7 +190,7 @@ export const BLOG_POST_ALTERNATIVES: BlogPost = {
       title: 'What three of them cost at two sizes',
       blocks: [
         docsText(
-          'We keep the prices of two of these services in our own code, because our pricing page compares against them. Here they are for email alone, at the cheapest option each offers at that size.',
+          'Our pricing page compares against Resend, Mailgun, SendGrid and Postmark, so their prices are in our own code. Here are Resend and Mailgun for email alone, at the cheapest option each offers at that size.',
         ),
         docsTable(
           'A month of email, by size',
@@ -197,7 +198,7 @@ export const BLOG_POST_ALTERNATIVES: BlogPost = {
           priced(),
         ),
         docsNote(
-          'We are not the cheapest in every row, and the table says so. For the other services, open their pricing pages: the links are at the end.',
+          'The table shows where another service costs less than we do. For the other services, open their pricing pages: the links are at the end.',
         ),
       ],
     },

@@ -73,12 +73,12 @@ export const BLOG_POST_OPEN_SOURCE: BlogPost = {
           [
             ['Sending', 'Emails, batches and templates'],
             ['Receiving', 'Received emails'],
-            ['Marketing', 'Broadcasts, segments, contacts, topics and contact properties'],
+            ['Marketing', 'Broadcasts, segments and the older audiences, contacts, topics and contact properties'],
             ['Operations', 'Domains, API keys, webhooks and suppressions'],
           ],
         ),
         docsText(
-          'A call that is not answered gets `404` with `not_found` and says so. A field that is not supported is refused by name. <resendDocs>The docs list both</resendDocs>, so there is no guessing.',
+          'A call that is not answered gets `404` with `not_found` and says so. A field that is not supported is refused by name. <resendDocs>The docs</resendDocs> list the calls that are answered and the fields that are refused.',
         ),
       ],
     },
@@ -116,7 +116,7 @@ export const BLOG_POST_OPEN_SOURCE: BlogPost = {
         docsList(
           '<b>The code.</b> It is in <repository>the repository</repository>, and <postSelfHosted>the same code runs on a server of your own</postSelfHosted>.',
           '<b>Marketing in every plan.</b> Broadcasts, audiences and automations are not a second bill, and the contacts a plan holds are included.',
-          '<b>A tool for every method.</b> The MCP server is part of the API, so <postAgents>an agent can do what a person can</postAgents>.',
+          '<b>A tool for nearly every method.</b> The MCP server is part of the API, so <postAgents>an agent can do almost all a person can</postAgents>.',
           '<b>A sandbox.</b> <sandboxDocs>A test key simulates everything it sends</sandboxDocs>, and the test addresses written for Resend reach nobody here too.',
         ),
       ],
@@ -125,7 +125,7 @@ export const BLOG_POST_OPEN_SOURCE: BlogPost = {
       id: 'what-is-different',
       title: 'What is different, on purpose',
       blocks: [
-        docsText('Seven things behave differently. Better to read them here than to meet them in production.'),
+        docsText('Seven things behave differently.'),
         docsList(
           `Mail you send here leaves from here, through ${APP_NAME}, and never through Resend. A domain sends once its records here are verified.`,
           'A value you pass for a template variable is escaped in HTML. Resend puts it in as written.',

@@ -3,7 +3,7 @@ import { BLOG_COVER_SCENES } from '@/constants/blog-cover-scenes'
 import { BLOG_COVER_STICKER_MCP } from '@/constants/blog-cover-stickers'
 import { BLOG_LINKS } from '@/constants/blog-links'
 import { BLOG_SLUGS } from '@/constants/blog-slugs'
-import { docsList, docsNote, docsTable, docsText } from '@/constants/docs'
+import { docsList, docsTable, docsText } from '@/constants/docs'
 import { homepagePricingHead, homepagePricingRows } from '@/lib/homepage-pricing'
 import type { BlogPost } from '@/types/interfaces/blog'
 import { ChartBar, MegaphoneSimple, PaperPlaneTilt, UsersThree } from '@phosphor-icons/react'
@@ -32,9 +32,9 @@ export const BLOG_POST_WHAT_IT_IS: BlogPost = {
   tldr: () => [
     `${PRODUCT_NAME} is an email platform for products: one API sends and receives, and broadcasts, audiences and automations are built around it.`,
     'Its code is published, and the same code runs on our cloud or on a server of your own.',
-    'A method is declared once, and that one declaration is its REST endpoint, its SDK method, its command and its MCP tool.',
+    'A method is declared once, and that one declaration is its REST endpoint and, for nearly every method, its SDK method, its command and its MCP tool.',
     `It is built on ${APP_NAME}, which signs, delivers and receives the mail.`,
-    'It is a first release. The SDK and the command line are on npm, and the server for your own machine is out as an image.',
+    'It is a first release. The SDKs for TypeScript, Python, Ruby and Go and the command line are published, and the server for your own machine is out as an image.',
   ],
   sections: () => [
     {
@@ -75,14 +75,17 @@ export const BLOG_POST_WHAT_IT_IS: BlogPost = {
           ['Way in', 'For'],
           [
             ['<apiDocs>REST</apiDocs>', 'Any program that can make an https request'],
-            ['<sdkDocs>The SDK</sdkDocs>', 'TypeScript, with a typed method for each call'],
+            [
+              '<sdkDocs>The SDKs</sdkDocs>',
+              'TypeScript, Python, Ruby and Go, with a method for each call a key can make',
+            ],
             ['<cliDocs>The command line</cliDocs>', 'A terminal or a script'],
-            ['<mcpDocs>MCP</mcpDocs>', 'An agent, which gets each method as a tool'],
+            ['<mcpDocs>MCP</mcpDocs>', 'An agent, which gets nearly every method as a tool'],
             ['The dashboard', 'A person, and <ask>the assistant</ask> that works beside them'],
           ],
         ),
         docsText(
-          'So nothing is dashboard-only. Anything a person can do there, a key can do, under the same rules: the scope of the key, the limits of the plan and whose data it is. <postAgents>What that means for agents</postAgents> has a post of its own.',
+          'So a key can do almost anything a person can do there, under the same rules: the scope of the key, the limits of the plan and whose data it is. A few things need a person signed in, such as closing a workspace. <postAgents>What that means for agents</postAgents> has a post of its own.',
         ),
       ],
     },
@@ -96,9 +99,6 @@ export const BLOG_POST_WHAT_IT_IS: BlogPost = {
         ),
         docsText(
           `Either way the mail leaves through ${APP_NAME}, the email infrastructure underneath. <postPlatform>What ${APP_NAME} is</postPlatform>, and who pays whom, is the subject of another post.`,
-        ),
-        docsNote(
-          'The server is out as an image since 13 December, and one line installs it. It is not on npm yet. <hosting>The self-hosting guide</hosting> says what is ready.',
         ),
       ],
     },
@@ -131,7 +131,7 @@ export const BLOG_POST_WHAT_IT_IS: BlogPost = {
         docsList(
           'It is not a mail app. People do not read their own inbox in it: a product sends and receives through it.',
           `It is not a switchboard for sending providers. Mail leaves through ${APP_NAME} and through nobody else.`,
-          'It is not finished. The server for your own machine is out as an image and not yet on npm, and it does not carry the sending engine yet.',
+          'It is not finished. The server for your own machine is out as an image and not yet on npm, and it does not carry the sending engine yet. <hosting>The self-hosting guide</hosting> says what is ready.',
         ),
         docsText('If something here is unclear or wrong, <contact>tell us</contact>.'),
       ],
@@ -144,5 +144,6 @@ export const BLOG_POST_WHAT_IT_IS: BlogPost = {
       url: 'https://modelcontextprotocol.io/',
       publisher: 'Model Context Protocol',
     },
+    { title: 'Resend documentation', url: 'https://resend.com/docs', publisher: 'Resend' },
   ],
 }

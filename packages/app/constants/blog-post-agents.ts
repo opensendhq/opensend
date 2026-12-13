@@ -10,7 +10,7 @@ import type { BlogPost } from '@/types/interfaces/blog'
 import { ChatCircleDots, Code, Plugs, Robot, TerminalWindow } from '@phosphor-icons/react'
 import { API_PATHS } from '@repo/api/constants/api-paths'
 import { DASHBOARD_MCP_VERSIONS } from '@repo/api/constants/dashboard'
-import { PRODUCT_NAME } from '@repo/api/constants/product-config'
+import { PRODUCT_MCP_REGISTRY_NAME, PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 
@@ -44,7 +44,7 @@ export const BLOG_POST_AGENTS: BlogPost = {
       title: 'Why an agent needs more than a REST API',
       blocks: [
         docsText(
-          'More and more email is set up by an agent on behalf of a person: add the domain, write the template, send the test, read why it bounced. An agent can call a REST API, and it will guess at it the way a person would without the docs.',
+          'An agent can set up email for a person: add the domain, write the template, send the test, read why it bounced. It can call a REST API, and it will guess at it the way a person would without the docs.',
         ),
         docsText(
           'What it needs is what the Model Context Protocol gives it: a list of the tools it may use, the input each one takes, and whether a tool only reads or changes something. And you need three things from the API in return: a limit on what the agent may do, a way to try before it acts, and a record afterwards.',
@@ -60,7 +60,7 @@ export const BLOG_POST_AGENTS: BlogPost = {
         ),
         docsCode(DOCS_JSON, DOCS_MCP_CONFIG),
         docsText(
-          `The command line serves the same tools over standard input and output with \`${DOCS_CLI_BIN} mcp serve\`, using the key of its active profile, so the settings of the agent hold no key.`,
+          `The command line serves the same tools over standard input and output with \`${DOCS_CLI_BIN} mcp serve\`, using the key of its active profile, so the settings of the agent hold no key. The MCP Registry lists the server as \`${PRODUCT_MCP_REGISTRY_NAME}\`.`,
         ),
         docsText(
           '<agents>The agents page</agents> has the exact entry for each client, from Claude Code and Cursor to the ones that run in their own cloud.',
@@ -92,6 +92,7 @@ export const BLOG_POST_AGENTS: BlogPost = {
           '<b>A sending key</b> sees only the few tools a sender needs.',
           '<b>One domain.</b> A sending key can be held to a single domain.',
           '<b>Revoking.</b> Remove the key and the agent is cut off.',
+          '<b>A test key.</b> What it sends is simulated and reaches nobody. <sandboxDocs>The sandbox</sandboxDocs> has the rest.',
         ),
         docsNote(
           'Give an agent a key of its own, never yours. Then its work is easy to find in the logs and easy to stop.',
@@ -103,7 +104,7 @@ export const BLOG_POST_AGENTS: BlogPost = {
       title: 'Check a call before it runs',
       blocks: [
         docsText(
-          'An agent that is not sure can send the same call as a check. The server tests that the key may use the tool and that the input is valid, runs nothing, and answers. An input that would be refused comes back as the same error a real call gives.',
+          'An agent that is not sure can send the same call as a check. The server tests that the key may use the tool and that the input is valid, runs nothing, and answers. A bad input comes back as the same error a real call gives. What only running finds, such as a domain that is already added, a check cannot tell.',
         ),
         docsText(
           `This is an addition of ${PRODUCT_NAME} and not a part of MCP. The server names it when a client connects, so a client can look before it relies on it. <mcpDocs>The MCP page of the docs</mcpDocs> shows both calls.`,

@@ -3,6 +3,7 @@ import { BLOG_COVER_SCENES } from '@/constants/blog-cover-scenes'
 import { BLOG_COVER_STICKER_SELF_HOSTED } from '@/constants/blog-cover-stickers'
 import { BLOG_LINKS } from '@/constants/blog-links'
 import { BLOG_SLUGS } from '@/constants/blog-slugs'
+import { SITE_SERVER_SIZES } from '@/constants/site-server-size'
 import {
   DOCS_BASH,
   docsCode,
@@ -51,7 +52,7 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
     'Running the API and the dashboard yourself is the easy half. Delivering the mail is the hard half.',
     `${PRODUCT_NAME} on a server of your own is one program and one folder: the dashboard, the API, the MCP server and a SQLite database.`,
     `Today such a server sends through ${APP_NAME}, with a key of your own account. The sending engine is on npm, and the server takes it in a later version.`,
-    'One line installs it with Docker, and a second installer works without. The image is out since 13 December, so the line works on your server today, and the second installer waits for the server\'s package.',
+    'One line installs it with Docker, and it works today. The installer without Docker waits until the server is on npm.',
   ],
   sections: () => [
     {
@@ -66,7 +67,7 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
           '<b>The delivery.</b> It signs each email, hands it to the mail server of the recipient and listens for what comes back. Whether that works depends on the reputation of the address it sends from, which takes time to earn.',
         ),
         docsText(
-          'Most projects that call themselves a self-hosted email API host the first half and rent the second. That is a fair design, and it is worth knowing which half you are getting.',
+          'Ask of any self-hosted email API which half you host.',
         ),
       ],
     },
@@ -78,7 +79,7 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
           `One program serves the dashboard, the API and the MCP server from one address, and the docs stay on our site. It keeps everything in one folder: a SQLite database and the files of your emails. It also runs the schedule that sends broadcasts and moves automations along, once a minute.`,
         ),
         docsText(
-          'It is the same code as our cloud, so every page of the docs holds on your server too.',
+          'It is the same code as our cloud, so the docs hold on your server too, apart from plans and billing.',
         ),
       ],
     },
@@ -87,14 +88,14 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
       title: 'What you need',
       blocks: [
         docsList(
-          'A Linux server with root access. The installer with Docker runs where Docker\'s own install script does, such as Debian, Ubuntu and Fedora, and the one without Docker is written for Debian and Ubuntu.',
+          `A Linux server with root access and at least ${SITE_SERVER_SIZES.SMALLEST.cpus} vCPU, ${SITE_SERVER_SIZES.SMALLEST.memoryGb} GB of memory and ${SITE_SERVER_SIZES.SMALLEST.diskGb} GB of disk. The installer with Docker runs where Docker's own install script does, and the one without Docker is written for Debian and Ubuntu.`,
           'A name that points at it with an A record, such as `mail.example.com`. People open the dashboard there, and programs call the API there.',
           'Ports 80 and 443 open, for the certificate and for `https`.',
-          'An IPv4 address: the registry the image comes from, and the host Bun is downloaded from, have no IPv6.',
-          'One secret of at least 32 characters, made once, which signs every session and seals what the database stores. Both installers make it for you.',
+          'An IPv4 address. The installers fetch what they need over IPv4.',
+          'One secret of at least 32 characters, made once, which signs every session and seals what the database stores. You never make it: the installer or the server does.',
         ),
         docsText(
-          'To deliver from the server itself you also need port 25 open in both directions and a PTR record that names the server. Many hosting companies keep port 25 closed on a new account until you ask.',
+          'To deliver from the server itself you also need port 25 open in both directions and a PTR record that names the server. Ask your host whether port 25 is open.',
         ),
       ],
     },
@@ -117,11 +118,11 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
           'It installs Caddy and Bun, makes a user for the server to run as, writes the settings with a new secret and a service that starts with the machine, and ends the same way.',
         ),
         docsText(
-          'Open the address, and the setup page asks for that code, makes the account that owns the server and asks how it sends. On a host that takes user data, such as Hetzner or DigitalOcean, either installer can run by itself at the first boot. Write a setup code of your own into the file first, and nothing needs a terminal. Leave it out, and this prints the code the server made:',
+          'Open the address, and the setup page asks for that code, makes the account that owns the server and asks how it sends. On a host that takes user data, such as Hetzner or DigitalOcean, either installer can run by itself at the first boot. Put the address and a setup code of your own at the top of `cloud-init-docker.sh` first, and nothing needs a terminal. Leave it out, and this prints the code the server made:',
         ),
         docsCode(DOCS_BASH, DOCS_HOSTING_OWNER),
         docsNote(
-          'The image is out since 13 December, so the line installs it on your server today. The server is not on npm yet, so the installer without Docker cannot finish until it is. <hosting>The self-hosting guide</hosting> is the place to check what is ready.',
+          'The installer without Docker cannot finish until the server is on npm. <hosting>The self-hosting guide</hosting> says what is ready.',
         ),
       ],
     },
@@ -148,7 +149,7 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
           ],
         ),
         docsText(
-          `The first way takes one step: on the setup page, or later under Settings, Server, give it an API key of your ${APP_NAME} account, or \`${DOCS_HOSTING_PLATFORM_KEY}\` in its settings file. Every workspace on the server then sends through the ${APP_NAME} workspace that key belongs to, so any plan there works. Without a key, and without the engine, the console says sending is not connected and nothing is sent. Nothing is faked to look complete. <postPlatform>What ${APP_NAME} is</postPlatform> has its own post.`,
+          `The first way takes one step: on the setup page, or later under Settings, Server, give it an API key of your ${APP_NAME} account, or \`${DOCS_HOSTING_PLATFORM_KEY}\` in its settings file. Every workspace on the server then sends through the ${APP_NAME} workspace that key belongs to, so any plan there works. Without a key, and without the engine, the console says sending is not connected and nothing is sent. <postPlatform>What ${APP_NAME} is</postPlatform> has its own post.`,
         ),
       ],
     },
@@ -158,7 +159,7 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
       blocks: [
         docsList(
           'The account made on the setup page owns the server. It signs in with an email and a password, because a new server cannot email a code yet.',
-          'Sign-ups are closed. People come in by invitation, and while the server sends no mail you copy the link of an invitation and send it yourself.',
+          'Sign-ups start closed, and the owner can open them under Settings, Server. Until then people come in by invitation, and while the server sends no mail you copy the link of an invitation and send it yourself.',
           'A workspace has the limits you set for the server and none where you set none.',
         ),
       ],
@@ -186,7 +187,7 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
         docsText(
           'And if you deliver from your own address one day: a new address has no reputation with the large mail providers, so start with small volumes and let it grow.',
         ),
-        docsText('The <selfHost>self-hosting page</selfHost> has every setting a server reads.'),
+        docsText('<hosting>The self-hosting guide</hosting> lists every setting a server reads.'),
       ],
     },
   ],

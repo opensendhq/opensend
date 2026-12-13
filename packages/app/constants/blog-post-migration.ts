@@ -52,7 +52,7 @@ export const BLOG_POST_MIGRATION: BlogPost = {
           `You need a workspace in ${PRODUCT_NAME} and, for the import, a Resend key with full access. You do not need a maintenance window: until you change the address a program calls, its mail goes on leaving from Resend.`,
         ),
         docsText(
-          'Read <postOpenSource>what behaves differently</postOpenSource> first. It is a short list, and it is better met now than in production.',
+          'Read <postOpenSource>what behaves differently</postOpenSource> first. It is a list of seven.',
         ),
       ],
     },
@@ -64,7 +64,7 @@ export const BLOG_POST_MIGRATION: BlogPost = {
           'Before anything is copied, `imports.inspect` reads the Resend account and counts what is in it. Each kind of thing comes back with a number and a note that says how it will arrive, or why it stays behind.',
         ),
         docsText(
-          'In the console this is under Settings, Import. Nothing changes on either side when you look.',
+          'In the dashboard this is under Settings, Import. Nothing changes on either side when you look.',
         ),
       ],
     },
@@ -114,7 +114,7 @@ export const BLOG_POST_MIGRATION: BlogPost = {
         docsList(
           'A key that only sends at Resend only sends here. A key with full access can be narrowed.',
           'An enrolled key still works at Resend until you delete it there.',
-          'In the console: API keys, the three dots, Enroll a Resend key.',
+          'In the dashboard: API keys, the three dots, Enroll a Resend key.',
         ),
       ],
     },
@@ -172,10 +172,8 @@ export const BLOG_POST_MIGRATION: BlogPost = {
       id: 'what-stays-behind',
       title: 'What stays behind',
       blocks: [
-        docsList(
-          'The events you sent and the runs of your automations stay at Resend, which cannot list them. An automation that would work differently here is left out, and the report names the step.',
-          'Sent broadcasts stay at Resend. Drafts come over as drafts.',
-          'Opens, clicks and the history of mail sent before the move stay at Resend.',
+        docsText(
+          'The events you sent, the runs of your automations, sent broadcasts, and the opens, clicks and history of mail sent before the move stay at Resend. An automation that would work differently here is left out, and the report names the step.',
         ),
         docsText(
           'The <migrate>migration page</migrate> and <resendDocs>the docs</resendDocs> have the same steps with every request written out.',

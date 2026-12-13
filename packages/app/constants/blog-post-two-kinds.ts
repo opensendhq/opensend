@@ -64,7 +64,7 @@ export const BLOG_POST_TWO_KINDS: BlogPost = {
       title: 'Why the difference matters',
       blocks: [
         docsList(
-          '<b>The law.</b> In the United States, the CAN-SPAM Act exempts a "transactional or relationship" message from most of its rules, and holds a commercial one to all of them. Other countries draw the line in other places, and most ask for consent before marketing.',
+          '<b>The law.</b> In the United States, the CAN-SPAM Act exempts a "transactional or relationship" message from most of its rules, and holds a commercial one to all of them. Other countries draw the line in other places.',
           '<b>The mailbox providers.</b> Google asks bulk senders to give marketing and subscribed messages a one-click way to unsubscribe. The header that carries it is defined in RFC 8058.',
           '<b>Your reputation.</b> People mark marketing they did not want as spam. Enough of that, and your sign-in codes start landing in spam beside it.',
         ),
@@ -92,7 +92,7 @@ export const BLOG_POST_TWO_KINDS: BlogPost = {
           ],
         ),
         docsText(
-          'Both end up in the same logs, with the same statuses and the same events, and both tell the same webhooks. <automations>An automation</automations> that writes to a contact counts as marketing and carries the unsubscribe link, because it respects unsubscribes from the start. Switch that off for mail that has to arrive, such as a receipt, and it counts with the emails you send.',
+          'Both end up in the same logs, with the same statuses and the same events, and both tell the same webhooks. <automations>An automation</automations> respects unsubscribes unless you switch that off, so an email it writes to a contact counts as marketing and carries the unsubscribe link. Switch it off for mail that has to arrive, such as a receipt, and it counts with the emails you send.',
         ),
       ],
     },
@@ -105,7 +105,7 @@ export const BLOG_POST_TWO_KINDS: BlogPost = {
           'Send a broadcast on a topic and its link takes a reader out of that topic, not out of everything.',
           'An email can carry a topic too, and a contact who left that topic is left out of it.',
           'Someone who unsubscribed is left out of every broadcast, in every audience they are in.',
-          'A suppressed address is something else: one that bounced for good, or whose owner marked your mail as spam. It gets no mail from the workspace at all, transactional included. <suppressions>That list</suppressions> protects your reputation.',
+          'A suppressed address is something else: one that bounced for good, whose owner marked your mail as spam, or that you put on <suppressions>the list</suppressions> yourself. It gets no mail from the workspace at all, transactional included.',
         ),
       ],
     },
