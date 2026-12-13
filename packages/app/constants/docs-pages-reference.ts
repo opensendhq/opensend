@@ -411,6 +411,9 @@ export const DOCS_PAGE_SDK: DocsPage = {
         docsText(
           'The input and the answer of every method are typed, from the same schemas the API checks them with.',
         ),
+        docsText(
+          'The client sends each call once and follows no redirect, so the key never goes to another address: a redirect ends in `unexpected_response`. To repeat a send safely, give it the same `idempotencyKey`.',
+        ),
       ],
     },
     {
@@ -422,7 +425,7 @@ export const DOCS_PAGE_SDK: DocsPage = {
         ),
         docsCode(DOCS_TS, DOCS_INDEX.snippets.sdkErrors),
         docsText(
-          'The API has its own <errors>error codes</errors>. The client adds these for what goes wrong before or without an answer, with `status` set to `null`.',
+          'The API has its own <errors>error codes</errors>. The client adds these for what goes wrong around the answer. Only `unexpected_response` carries the HTTP status, and the others have `status` set to `null`.',
         ),
         docsTable(
           'The codes the client adds',
@@ -464,16 +467,7 @@ export const DOCS_PAGE_SDK: DocsPage = {
           'The hosted API keeps every 1.x version working, so a client you installed keeps working while the API grows. <changelogSdk>The SDK changelog</changelogSdk> lists every version and the day it reached npm.',
         ),
         docsText(
-          `The Python SDK keeps a version of its own, by the same rules, and raises its major version to drop a version of Python. <changelogPython>Its changelog</changelogPython> lists every version.`,
-        ),
-        docsText(
-          `The Ruby SDK keeps one too, by the same rules, and raises its major version to drop a version of Ruby. <changelogRuby>Its changelog</changelogRuby> lists every version.`,
-        ),
-        docsText(
-          `The Go SDK keeps one as well, by the same rules, and raises its major version to drop a version of Go. As with every Go module, a new major version comes with an import path that ends in \`/v2\`. <changelogGo>Its changelog</changelogGo> lists every version.`,
-        ),
-        docsText(
-          `The PHP SDK keeps one of its own as well, by the same rules, and raises its major version to drop a version of PHP. <changelogPhp>Its changelog</changelogPhp> lists every version.`,
+          'The Python, Ruby, Go and PHP SDKs each keep a version of their own, by the same rules, and raise their major version to drop a version of their language. As with every Go module, a new major version of the Go SDK comes with an import path that ends in `/v2`. Their changelogs list every version: <changelogPython>Python</changelogPython>, <changelogRuby>Ruby</changelogRuby>, <changelogGo>Go</changelogGo> and <changelogPhp>PHP</changelogPhp>.',
         ),
       ],
     },
@@ -518,6 +512,9 @@ export const DOCS_PAGE_SDK: DocsPage = {
           `A method is \`${DOCS_CLIENT}.<resource>.<method>(input)\`, with a resource of two words written the way Python writes names: \`${DOCS_CLIENT}.api_keys.list()\`. The input is one dictionary with the field names of the API, such as \`"from"\` and \`"scheduledAt"\`, and a call returns what the API answered, as dictionaries and lists. A method that acts on one thing takes the id first.`,
         ),
         docsCode(DOCS_PY, DOCS_INDEX.snippets.pythonCalls),
+        docsText(
+          'The Python client sends each call once and follows no redirect, as the TypeScript one does.',
+        ),
         docsText(
           `\`emails.send\`, \`emails.batch\` and \`events.send\` also take \`idempotency_key=\`, sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header. \`${DOCS_PYTHON.module}.types\` holds the input and the answer of every call as a \`TypedDict\` named after it, such as \`EmailsSendInput\` and \`EmailsSendOutput\`. They describe and never restrict, and the package ships \`py.typed\`, so mypy and Pyright read them.`,
         ),
@@ -580,6 +577,9 @@ export const DOCS_PAGE_SDK: DocsPage = {
           `A method is \`${DOCS_CLIENT}.<resource>.<method>(...)\`, with a resource of two words written the way Ruby writes names: \`${DOCS_CLIENT}.api_keys.list\`. It takes keyword arguments with the field names of the API, such as \`from:\` and \`scheduledAt:\`, or one hash of them, and a call returns what the API answered, as hashes with symbol keys and arrays. A method that acts on one thing takes the id first.`,
         ),
         docsCode(DOCS_RB, DOCS_INDEX.snippets.rubyCalls),
+        docsText(
+          'The Ruby client sends each call once and follows no redirect, as the TypeScript one does.',
+        ),
         docsText(
           `\`emails.send\`, \`emails.batch\` and \`events.send\` also take \`idempotency_key:\`, sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header, and a \`Time\` is sent as an ISO 8601 date. A call or a resource named like a method every Ruby object has ends in an underscore, so printing a resource never calls the API: ${DOCS_RUBY_RENAMED_CALLS}. \`send\` keeps its name.`,
         ),
