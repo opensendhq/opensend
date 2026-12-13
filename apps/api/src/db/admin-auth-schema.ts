@@ -1,4 +1,4 @@
-import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 export const adminAuthUsers = sqliteTable('admin_auth_users', {
   id: text('id').primaryKey(),
@@ -73,7 +73,7 @@ export const adminAuthRateLimits = sqliteTable(
     count: integer('count').notNull(),
     lastRequest: integer('last_request').notNull(),
   },
-  (table) => [index('admin_auth_rate_limits_key').on(table.key)],
+  (table) => [uniqueIndex('admin_auth_rate_limits_key').on(table.key)],
 )
 
 export const adminAuthCodeCaps = sqliteTable('admin_auth_code_caps', {

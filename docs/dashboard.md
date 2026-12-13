@@ -1252,17 +1252,33 @@ Rules the code holds, each with a test in `test/dashboard-auth.test.ts`:
   taking over an account with an unverified address at a provider.
 - **The same verified address is one person**, whichever way they come in, and capitals do not
   matter.
-- **A Google or GitHub sign-in ends in the browser that started it.** This Better Auth version
-  keeps the OAuth state only in the database, so `auth.ts` adds a short cookie when the sign-in
-  starts and refuses a callback without it. Without that, a link could sign someone into another
-  person's account.
+- **A Google or GitHub sign-in ends in the browser that started it.** Better Auth keeps the
+  OAuth state in the database and, since 1.7, also checks a signed cookie of its own on the way
+  back. `auth.ts` still adds its own short cookie when the sign-in starts and refuses a callback
+  without it, as it did when the library had no such check. Without one of the two, a link could
+  sign someone into another person's account.
 - **A signed-in browser changes things only from the dashboard.** Any request that is not a read
   and comes with a session must carry the dashboard's `Origin`, and the sign-in routes refuse a
   foreign `Origin` too. API keys are not affected.
 - **Codes are capped twice**: 5 for one address and 20 from one network in 15 minutes
-  (`lib/dashboard/auth-throttle.ts`), beside Better Auth's own limit per address. Better Auth's
-  limit skips most IPv6 clients, so the caps here are the ones to rely on.
-- **A code that could not be sent is an error**, never a silent success.
+  (`lib/dashboard/auth-throttle.ts`), beside Better Auth's own limit per client address: 5 asks
+  and 10 entries a minute, counted in one step in `auth_rate_limits`, whose `key` is unique since
+  migration `0055_auth_rate_limit_keys.sql`. Since 1.7 that limit counts an IPv6 client by its
+  /64, as the caps here do.
+- **A code that could not be sent is an error**, never a silent success. Since 1.5 the library
+  catches whatever its sender throws and answers that the code went out, so nothing is decided
+  in the sender any more. The caps, a server closed to strangers and missing mail are checked in
+  the `before` hook of `auth.ts`, before a code is made (`codeAllowed`). A mail that is refused
+  or throws is noted for that request (`unsent`) and answered 502 `mail_failed` once the library
+  has answered. `advanced.backgroundTasks` must stay unset: with it the mail would go out after
+  the answer, and a failure could no longer be told.
+- **A sign-in by code takes the address and the code, and nothing else.** Since 1.7 the library
+  also takes a `name` and an `image` from that request when the account is new. The one place a
+  person is made, `databaseHooks.user.create.before`, ignores the name there and takes a picture
+  only on the way back from a provider (`DASHBOARD_AUTH_PROVIDER_PATHS`), so nobody makes the
+  server fetch an address of their choosing by signing up.
+- **A code signs in once**, even when it is sent several times at once: since 1.7 the library
+  takes the code's row in one statement, and only the first taker gets it.
 - **With the bot check on, a code is sent only to a request that passed it.** The owner asked for
   Turnstile on sign-in on 2026-12-05. Asking for a code is the one sign-in request that sends
   mail to an address a stranger typed, so it is the one that is checked. The API does the
@@ -8378,6 +8394,24 @@ to know:
   1.3.14 left motion, virtua, react-hook-form and three others linked to React 19.2.3 after the
   override moved to 19.3.1, and the site's dev server then failed with "Cannot read properties of
   null (reading 'useState')". A production build hid it, because the configs dedupe React.
+- `better-auth` is at 1.7.30 with `drizzle-orm` 0.45.4 since 2026-12-13, from 1.3.34, which
+  had thirty published advisories once the repository was public. What moved with it, for the
+  next upgrade: `createAuthMiddleware` comes from `better-auth/api`; the internal adapter's
+  `deleteSessions` takes session tokens and `deleteUserSessions` a person; `createUser` takes
+  where the person comes from (`DASHBOARD_USER_SOURCE`) and `createSession` no longer takes the
+  request; the sender of a code no longer decides anything and a sign-up by code could carry a
+  name and a picture (Signing in, The rules); in a test run the library skips its origin check
+  unless `advanced.disableOriginCheck` is `false`, which both instances set, so the tests check
+  what production does; its rate limiter keys on the client address in a test run too (before, a
+  test run counted every caller as `127.0.0.1`), so a test of its limit sends from one address;
+  `sign-out` without a session answers 200, so the admin API looks for the session itself and
+  keeps answering `admin_signed_out`; the admin's own wrapper that made a code row single-use
+  is gone, since the library takes a code with one `DELETE ... RETURNING` (`consumeOne`); and
+  the limiter needs `key` unique on both rate-limit tables (migration 0055, which empties them
+  first: they hold nothing but counters of the last minute). Nobody is signed out by the
+  upgrade. On 2026-12-13 it was run inside workerd with a local D1 database and every
+  migration, not only under Bun: a sign-in by code, a wrong and a repeated code, five at once,
+  both limits and a sign-out.
 - Since React Router 7.18, `react-router typegen` loads each app's `vite.config.ts` as a
   production build does. The three configs refuse to start without their envless values, except
   for `typegen` (`typegenOnly`), which reads none of them and which the push hook runs with no

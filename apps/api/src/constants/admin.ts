@@ -228,10 +228,6 @@ export const ADMIN_CODE_IDENTIFIER_PREFIX: string = `${ADMIN_CODE_TYPE}-otp-`
 
 export const ADMIN_FORWARD_HEADER: string = 'x-admin-forward'
 
-export const ADMIN_CODE_MODEL: string = 'verification'
-
-export const ADMIN_ROW_ID_FIELD: string = 'id'
-
 export const ADMIN_DAILY_THROTTLE: string = 'day-'
 
 export const ADMIN_DAILY_THROTTLES_LIKE: string = `${ADMIN_DAILY_THROTTLE}%`

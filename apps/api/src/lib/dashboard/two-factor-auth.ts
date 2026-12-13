@@ -255,12 +255,9 @@ export const dashboardTwoFactor = (deps: DashboardTwoFactorDeps) => {
             throw authRefusal('CONFLICT', DASHBOARD_AUTH_REFUSALS.TWO_FACTOR_OFF)
           }
           const passed = await passedOf(ctx, held)
-          const session = await ctx.context.internalAdapter.createSession(
-            held.userId,
-            ctx,
-            false,
-            { [DASHBOARD_TWO_FACTOR_FIELDS.VERIFIED_AT]: ports.now() },
-          )
+          const session = await ctx.context.internalAdapter.createSession(held.userId, false, {
+            [DASHBOARD_TWO_FACTOR_FIELDS.VERIFIED_AT]: ports.now(),
+          })
           if (!session) throw new APIError('INTERNAL_SERVER_ERROR')
           await ctx.context.internalAdapter.deleteSession(held.token)
           await setSessionCookie(ctx, { session, user: found.user })

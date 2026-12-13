@@ -27,6 +27,9 @@ import {
   DASHBOARD_AUTH_SEND_PATH,
   DASHBOARD_BOT_CHECK_HEADER,
   DASHBOARD_AUTH_VERIFY_PATH,
+  DASHBOARD_AUTH_RETURN_PATH,
+  DASHBOARD_AUTH_SOCIAL_PATH,
+  DASHBOARD_BAD_GATEWAY,
   DASHBOARD_COOKIE_HEADER,
   DASHBOARD_COOKIE_SPLIT,
   DASHBOARD_CREDENTIAL_PROVIDER,
@@ -45,6 +48,7 @@ import {
   DASHBOARD_STATE_ERROR,
   DASHBOARD_STATE_PARAM,
   DASHBOARD_STATE_SECONDS,
+  DASHBOARD_USER_SOURCE,
 } from '#api/constants/dashboard-auth'
 import { API_PATHS } from '#api/constants/api-paths'
 import {
@@ -104,7 +108,8 @@ import type { DashboardTwoFactorDeps } from '#api/types/interfaces/dashboard-two
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { memoryAdapter } from 'better-auth/adapters/memory'
-import { createAuthMiddleware, emailOTP } from 'better-auth/plugins'
+import { createAuthMiddleware } from 'better-auth/api'
+import { emailOTP } from 'better-auth/plugins'
 import { drizzle } from 'drizzle-orm/d1'
 
 const log = createLog(DASHBOARD_LOG_SCOPE)
@@ -182,6 +187,7 @@ export const createDashboardAuth = (
   const closed = async (): Promise<boolean> =>
     (await serverRowOf(store, ports)).signUps === DASHBOARD_SIGN_UPS.CLOSED
   const admitting: string[] = []
+  const unsent = new WeakSet<Request>()
   const twoFactor: DashboardTwoFactorDeps = { store, ports, secret }
 
   const invited = async (address: string): Promise<boolean> => {
@@ -239,6 +245,7 @@ export const createDashboardAuth = (
     advanced: {
       cookiePrefix: PRODUCT_SLUG,
       useSecureCookies: secure,
+      disableOriginCheck: false,
       ipAddress: { ipAddressHeaders: [DASHBOARD_CLIENT_ADDRESS_HEADER] },
     },
     rateLimit: {
@@ -294,13 +301,14 @@ export const createDashboardAuth = (
         if (guessing && !(await passwordAdmitted(store, ports, email, context.request))) {
           throw refusal('TOO_MANY_REQUESTS', DASHBOARD_AUTH_REFUSALS.TOO_MANY_ATTEMPTS)
         }
+        if (context.path === DASHBOARD_AUTH_SEND_PATH) await codeAllowed(email, context.request)
         return { context: { ...context, body: { ...body, email } } }
       }),
     },
     databaseHooks: {
       user: {
         create: {
-          before: async (user) => {
+          before: async (user, context) => {
             if (!user.emailVerified) {
               throw refusal('FORBIDDEN', DASHBOARD_AUTH_REFUSALS.EMAIL_UNVERIFIED)
             }
@@ -308,8 +316,13 @@ export const createDashboardAuth = (
             if ((await closed()) && !admitting.includes(email) && !(await invited(email))) {
               throw refusal('FORBIDDEN', DASHBOARD_AUTH_REFUSALS.SIGN_UPS_CLOSED)
             }
-            const image = user.image ? await copiedPicture(ports, email, user.image) : null
-            return { data: { ...user, email, name: displayNameOf(user.name ?? '', email), image } }
+            const path = context?.path ?? ''
+            const provided =
+              path === DASHBOARD_AUTH_SOCIAL_PATH || path.startsWith(DASHBOARD_AUTH_RETURN_PATH)
+            const typed = path === DASHBOARD_AUTH_VERIFY_PATH ? '' : (user.name ?? '')
+            const image =
+              provided && user.image ? await copiedPicture(ports, email, user.image) : null
+            return { data: { ...user, email, name: displayNameOf(typed, email), image } }
           },
         },
       },
@@ -346,27 +359,14 @@ export const createDashboardAuth = (
         expiresIn: DASHBOARD_CODE_SECONDS,
         allowedAttempts: DASHBOARD_CODE_ATTEMPTS,
         storeOTP: 'hashed',
-        sendVerificationOTP: async ({ email, otp }, request) => {
+        sendVerificationOTP: async ({ email, otp }, context) => {
           const address = email.trim().toLowerCase()
-          if (!(await codeAdmitted(store, ports, address, request))) {
-            throw refusal('TOO_MANY_REQUESTS', DASHBOARD_AUTH_REFUSALS.TOO_MANY_CODES)
-          }
-          if ((await closed()) && !(await invited(address)) && !(await knownUser(address))) {
-            throw refusal('FORBIDDEN', DASHBOARD_AUTH_REFUSALS.SIGN_UPS_CLOSED)
-          }
+          const request = context?.request
           if (ports.mail) {
-            const sent = await ports.mail({
-              to: address,
-              ...(await systemLetterBody(DASHBOARD_CODE_LETTER, systemBrandOf(ports), {
-                [DASHBOARD_CODE_SLOT]: otp,
-              })),
-            })
-            if (!sent.accepted) throw refusal('BAD_GATEWAY', DASHBOARD_AUTH_REFUSALS.MAIL_FAILED)
+            if (!(await codeMailed(ports.mail, address, otp)) && request) unsent.add(request)
             return
           }
-          if (!showsCodes(request)) {
-            throw refusal('SERVICE_UNAVAILABLE', DASHBOARD_AUTH_REFUSALS.MAIL_OFF)
-          }
+          if (!showsCodes(request)) return
           devCodes.set(address, otp)
           log.warn('sign_in_code_for_local_development', { email: address, code: otp })
         },
@@ -378,6 +378,38 @@ export const createDashboardAuth = (
   const knownUser = async (address: string): Promise<boolean> => {
     const context = await auth.$context
     return Boolean(await context.internalAdapter.findUserByEmail(address))
+  }
+
+  const codeAllowed = async (address: string, request: Request | undefined): Promise<void> => {
+    if (!(await codeAdmitted(store, ports, address, request))) {
+      throw refusal('TOO_MANY_REQUESTS', DASHBOARD_AUTH_REFUSALS.TOO_MANY_CODES)
+    }
+    if ((await closed()) && !(await invited(address)) && !(await knownUser(address))) {
+      throw refusal('FORBIDDEN', DASHBOARD_AUTH_REFUSALS.SIGN_UPS_CLOSED)
+    }
+    if (!ports.mail && !showsCodes(request)) {
+      throw refusal('SERVICE_UNAVAILABLE', DASHBOARD_AUTH_REFUSALS.MAIL_OFF)
+    }
+  }
+
+  const codeMailed = async (
+    mail: NonNullable<DashboardPorts['mail']>,
+    address: string,
+    code: string,
+  ): Promise<boolean> => {
+    try {
+      const sent = await mail({
+        to: address,
+        ...(await systemLetterBody(DASHBOARD_CODE_LETTER, systemBrandOf(ports), {
+          [DASHBOARD_CODE_SLOT]: code,
+        })),
+      })
+      if (!sent.accepted) log.error('sign_in_code_not_sent', { detail: sent.detail })
+      return sent.accepted
+    } catch (error) {
+      log.error('sign_in_code_not_sent', { error })
+      return false
+    }
   }
 
   const stateCookie = (value: string, seconds: number): string =>
@@ -443,6 +475,11 @@ export const createDashboardAuth = (
       })
     }
     const response = await auth.handler(request)
+    if (unsent.has(request)) {
+      return Response.json(authRefusalBody(DASHBOARD_AUTH_REFUSALS.MAIL_FAILED), {
+        status: DASHBOARD_BAD_GATEWAY,
+      })
+    }
     if (returning) return withCookie(response, stateCookie('', 0))
     if (url.pathname !== API_PATHS.DASHBOARD_AUTH_SOCIAL || !response.ok) return response
     const started: unknown = await response
@@ -504,11 +541,10 @@ export const createDashboardAuth = (
       if (await context.internalAdapter.findUserByEmail(email)) return null
       admitting.push(email)
       try {
-        const made = await context.internalAdapter.createUser({
-          email,
-          name: displayNameOf(input.name ?? '', email),
-          emailVerified: true,
-        })
+        const made = await context.internalAdapter.createUser(
+          { email, name: displayNameOf(input.name ?? '', email), emailVerified: true },
+          DASHBOARD_USER_SOURCE,
+        )
         await context.internalAdapter.linkAccount({
           userId: made.id,
           providerId: DASHBOARD_CREDENTIAL_PROVIDER,
@@ -545,7 +581,7 @@ export const createDashboardAuth = (
           password: hash,
         })
       }
-      await context.internalAdapter.deleteSessions(found.user.id)
+      await context.internalAdapter.deleteUserSessions(found.user.id)
       return true
     },
     userByEmail: async (address: string): Promise<DashboardSessionUser | null> => {
@@ -594,7 +630,7 @@ export const createDashboardAuth = (
       const context = await auth.$context
       const found = await context.internalAdapter.findUserByEmail(address.trim().toLowerCase())
       if (!found || !twoFactorOn(found.user)) return false
-      await context.internalAdapter.deleteSessions(found.user.id)
+      await context.internalAdapter.deleteUserSessions(found.user.id)
       await context.internalAdapter.updateUser(found.user.id, {
         [DASHBOARD_TWO_FACTOR_FIELDS.ENABLED]: false,
       })
@@ -635,7 +671,7 @@ export const createDashboardAuth = (
       const context = await auth.$context
       const found = await context.internalAdapter.findUserById(id)
       if (!found) return false
-      await context.internalAdapter.deleteSessions(id)
+      await context.internalAdapter.deleteUserSessions(id)
       await context.internalAdapter.deleteAccounts(id)
       await dropTwoFactor(store, id)
       await context.internalAdapter.deleteUser(id)

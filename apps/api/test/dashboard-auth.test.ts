@@ -652,6 +652,23 @@ describe.each(['memory', 'd1'])('signing in with Google or GitHub on the %s stor
     expect(spent.headers.get('location')).toContain('error')
   })
 
+  test('a sign-in by code takes the address and the code and nothing else: no name and no picture from the request', async () => {
+    const asked = standIn({})
+    const { browser } = worldOf(kind, { files: true })
+    const eve = browser()
+    await eve.call('POST', API_PATHS.DASHBOARD_AUTH_SEND_CODE, { email: 'eve@example.com', type: 'sign-in' })
+    const done = await eve.call('POST', API_PATHS.DASHBOARD_AUTH_SIGN_IN_CODE, {
+      email: 'Eve@Example.com',
+      otp: eve.codeFor('eve@example.com'),
+      name: 'Ada Lovelace',
+      image: 'https://example.com/a.png',
+    })
+    expect(done.status).toBe(200)
+    expect(asked).toEqual([])
+    const workspace = await eve.call('GET', API_PATHS.DASHBOARD_WORKSPACE)
+    expect(workspace.body.viewer).toMatchObject({ name: 'eve', email: 'eve@example.com', image: null })
+  })
+
   test('an unverified GitHub address cannot take over an account that exists', async () => {
     const { browser } = worldOf(kind, { env: SOCIAL })
     const ada = browser()
@@ -913,6 +930,76 @@ describe.each(['memory', 'd1'])('the edges of signing in on the %s store', (kind
       env,
     )
     expect(answer.status).toBe(502)
+  })
+
+  test('a code whose mail is refused or throws is refused as mail_failed, and only that request', async () => {
+    for (const failure of ['refused', 'thrown']) {
+      const db = kind === 'd1' ? sqliteD1() : undefined
+      const env: DashboardEnv = { ...BASE, ...(db ? { DB: db } : {}) }
+      const store = db ? d1DashboardStore(db) : memoryDashboardStore()
+      let down = true
+      const ports: DashboardPorts = {
+        ...dashboardPorts(),
+        mail: async () => {
+          if (down && failure === 'thrown') throw new Error('the provider is down')
+          return { accepted: !down, detail: down ? 'the provider said no' : '' }
+        },
+      }
+      const auth = createDashboardAuth(env, store, ports)
+      const app = dashboardGroupApp({ store: () => store, ports: () => ports, auth: () => auth, platform: () => null })
+      const ask = () =>
+        app.fetch(
+          new Request(`${API}${API_PATHS.DASHBOARD_AUTH_SEND_CODE}`, {
+            method: 'POST',
+            headers: { origin: APP, 'content-type': 'application/json' },
+            body: JSON.stringify({ email: 'ada@example.com', type: 'sign-in' }),
+          }),
+          env,
+        )
+      const failed = await ask()
+      expect({ failure, status: failed.status, body: await failed.json() }).toEqual({
+        failure,
+        status: 502,
+        body: { code: 'mail_failed', message: expect.any(String) },
+      })
+      down = false
+      expect({ failure, status: (await ask()).status }).toEqual({ failure, status: 200 })
+    }
+  })
+
+  test('the right code sent five times at once signs one browser in', async () => {
+    const { browser } = worldOf(kind)
+    const ada = browser()
+    await ada.call('POST', API_PATHS.DASHBOARD_AUTH_SEND_CODE, { email: 'ada@example.com', type: 'sign-in' })
+    const right = ada.codeFor('ada@example.com')
+    const answers = await Promise.all(
+      Array.from({ length: 5 }, () =>
+        browser().call('POST', API_PATHS.DASHBOARD_AUTH_SIGN_IN_CODE, { email: 'ada@example.com', otp: right }),
+      ),
+    )
+    expect(answers.map((answer) => answer.status).sort()).toEqual([200, 400, 400, 400, 400])
+    for (const answer of answers.filter((entry) => entry.status !== 200)) {
+      expect(answer.cookies.filter((cookie) => cookie.includes('session_token'))).toEqual([])
+    }
+  })
+
+  test('one network address gets ten code entries a minute from the sign-in library, and another address is not held up by it', async () => {
+    const { browser } = worldOf(kind)
+    const one = '198.51.100.60'
+    const statuses: number[] = []
+    for (let entered = 0; entered < 12; entered += 1) {
+      const answer = await browser(one).call('POST', API_PATHS.DASHBOARD_AUTH_SIGN_IN_CODE, {
+        email: `someone-${entered}@example.com`,
+        otp: '000000',
+      })
+      statuses.push(answer.status)
+    }
+    expect(statuses).toEqual([400, 400, 400, 400, 400, 400, 400, 400, 400, 400, 429, 429])
+    const elsewhere = await browser('198.51.100.61').call('POST', API_PATHS.DASHBOARD_AUTH_SIGN_IN_CODE, {
+      email: 'someone@example.com',
+      otp: '000000',
+    })
+    expect(elsewhere.status).toBe(400)
   })
 
   test('tells the site that this browser is signed in, without giving it the session', async () => {

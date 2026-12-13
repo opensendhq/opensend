@@ -1,4 +1,4 @@
-import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 export const authUsers = sqliteTable('auth_users', {
   id: text('id').primaryKey(),
@@ -75,7 +75,7 @@ export const authRateLimits = sqliteTable(
     count: integer('count').notNull(),
     lastRequest: integer('last_request').notNull(),
   },
-  (table) => [index('auth_rate_limits_key').on(table.key)],
+  (table) => [uniqueIndex('auth_rate_limits_key').on(table.key)],
 )
 
 export const dashboardAuthSchema = {

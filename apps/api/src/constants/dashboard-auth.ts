@@ -2,6 +2,7 @@ import { API_PATHS } from '#api/constants/api-paths'
 import { fillPath } from '#api/constants/paths'
 import { PRODUCT_SLUG } from '#api/constants/product-config'
 import type { DashboardInstanceProblems } from '#api/types/interfaces/dashboard'
+import type { DashboardUserSource } from '#api/types/interfaces/dashboard-two-factor'
 
 export const DASHBOARD_AUTH_MODELS: readonly string[] = [
   'user',
@@ -172,6 +173,18 @@ export const DASHBOARD_COOKIE_SPLIT: RegExp = /;\s*/
 export const DASHBOARD_FOUND: number = 302
 
 export const DASHBOARD_FORBIDDEN: number = 403
+
+export const DASHBOARD_BAD_GATEWAY: number = 502
+
+export const DASHBOARD_AUTH_SOCIAL_PATH: string = API_PATHS.DASHBOARD_AUTH_SOCIAL.slice(
+  API_PATHS.DASHBOARD_AUTH.length,
+)
+
+export const DASHBOARD_AUTH_RETURN_PATH: string = DASHBOARD_AUTH_CALLBACK_PREFIX.slice(
+  API_PATHS.DASHBOARD_AUTH.length,
+)
+
+export const DASHBOARD_USER_SOURCE: DashboardUserSource = { method: 'password-setup' }
 
 export const DASHBOARD_ORIGIN_MESSAGE: string =
   'Signing in from a browser only works from the dashboard itself.'

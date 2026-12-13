@@ -114,7 +114,8 @@ renewed after an hour of use). A product session never works on the admin API, n
   every feature). The owner found the panel letting a slash through on
   2026-12-12.
 - A code lasts 10 minutes and burns after 5 wrong guesses. Asking for a new one makes every earlier
-  one useless, and a code signs in once, even when it is sent several times at once.
+  one useless, and a code signs in once, even when it is sent several times at once: the library
+  takes its row in one statement since 1.7.30, which replaced a wrapper of ours around its store.
 - Limits, counted in one atomic step each: in fixed 15-minute windows, 5 codes per address and 20
   per network, and 10 guesses per address and 30 per network; per UTC day, 20 codes and 30 guesses
   per address. A network is an IPv4 address or an IPv6 /64 (`adminNetworkOf`). The first request
@@ -124,7 +125,11 @@ renewed after an hour of use). A product session never works on the admin API, n
 - An admin's code is made and mailed after the answer, so asking for a code costs every address the
   same work before it is answered.
 - The API serves three of Better Auth's routes and no others: send a code, sign in with a code,
-  sign out. Its answers are its own shapes, and the session token is never in a body.
+  sign out. Its answers are its own shapes, and the session token is never in a body. Signing out
+  with no session answers `admin_signed_out`: the admin API looks for the session itself, since
+  the library answers 200 to that from 1.7.
+- Beside the limits above, the library counts for each client address: 5 asks and 10 code entries
+  a minute, in `admin_auth_rate_limits`, whose `key` is unique since migration 0055.
 
 To make someone an admin, in `apps/api`:
 

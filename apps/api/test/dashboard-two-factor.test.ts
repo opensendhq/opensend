@@ -398,6 +398,19 @@ describe.each(['memory', 'd1'])('two-factor authentication on the %s store', (ki
       ['GET', '/v1/auth/list-sessions'],
       ['POST', '/v1/auth/revoke-sessions'],
       ['POST', '/v1/auth/update-user'],
+      ['POST', '/v1/auth/update-session'],
+      ['POST', '/v1/auth/verify-password'],
+      ['POST', '/v1/auth/revoke-session'],
+      ['POST', '/v1/auth/revoke-other-sessions'],
+      ['POST', '/v1/auth/link-social'],
+      ['POST', '/v1/auth/unlink-account'],
+      ['GET', '/v1/auth/account-info'],
+      ['POST', '/v1/auth/get-access-token'],
+      ['POST', '/v1/auth/refresh-token'],
+      ['POST', '/v1/auth/change-email'],
+      ['POST', '/v1/auth/delete-user'],
+      ['POST', '/v1/auth/email-otp/request-email-change'],
+      ['POST', '/v1/auth/email-otp/change-email'],
       ['POST', API_PATHS.DASHBOARD_AUTH_CHANGE_PASSWORD],
       ['POST', API_PATHS.DASHBOARD_AUTH_TWO_FACTOR_SETUP],
       ['POST', API_PATHS.DASHBOARD_AUTH_TWO_FACTOR_ENABLE],
@@ -797,6 +810,9 @@ describe.each(['memory', 'd1'])('two-factor authentication on the %s store', (ki
     await ada.turnOn('ada@example.com')
     await ada.call('POST', '/v1/auth/update-user', { twoFactorEnabled: false, name: 'Ada' })
     expect((await ada.status()).enabled).toBe(true)
+    const stamped = await ada.call('POST', '/v1/auth/update-session', { twoFactorVerifiedAt: 1 })
+    expect(stamped.status).toBe(400)
+    expect((await ada.status()).state).toBe('signed_in')
     const again = browser()
     await again.firstStep('ada@example.com')
     expect((await again.status()).state).toBe('pending')

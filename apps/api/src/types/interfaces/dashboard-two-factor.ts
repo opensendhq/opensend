@@ -119,6 +119,10 @@ export interface DashboardAuthRefusalBody {
   message: string
 }
 
+export interface DashboardUserSource {
+  method: string
+}
+
 export interface DashboardSessionCookie {
   pair: string
   ended: boolean

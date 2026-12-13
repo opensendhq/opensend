@@ -35,7 +35,7 @@ import { d1DashboardStore } from '#api/lib/dashboard/store-d1'
 import { dashboardGroupApp } from '#api/routes/dashboard-group'
 import type { DashboardEnv, DashboardPorts, DashboardSystemMail } from '#api/types/interfaces/dashboard'
 import type { AdminDatabase } from '#api/types/types/admin'
-import type { Adapter, BetterAuthOptions } from 'better-auth'
+import type { BetterAuthOptions, DBAdapter } from 'better-auth'
 import { drizzle } from 'drizzle-orm/d1'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -795,24 +795,20 @@ describe('what the sign-in library is told', () => {
     expect(settings?.baseURL).toBe(ADMIN_WORLD.API)
   })
 
-  test('the store under the library takes over one delete only: a code row by its id, which must still be there', async () => {
+  test('the store under the library is the library\'s own, and it hands a code row to one taker only', async () => {
     const { made, browser, rows } = hosted()
     const settings = made ? adminAuthSettings(made) : null
     const database = settings?.database
     expect(typeof database).toBe('function')
-    const store = (database as (options: BetterAuthOptions) => Adapter)(settings ?? {})
+    const store = (database as (options: BetterAuthOptions) => DBAdapter)(settings ?? {})
     await browser().askCode(ADA)
     const [row] = rows('admin_auth_verifications')
-    await expect(
-      store.delete({ model: 'verification', where: [{ field: 'id', value: 'no-such-row' }] }),
-    ).rejects.toMatchObject({ body: { code: CODES.ADMIN_CODE_REFUSED } })
-    await store.delete({ model: 'session', where: [{ field: 'id', value: 'no-such-session' }] })
-    await store.delete({ model: 'verification', where: [{ field: 'identifier', value: row.identifier }] })
+    const taken = { model: 'verification', where: [{ field: 'id', value: row.id }] }
+    const takers = await Promise.all(Array.from({ length: 5 }, () => store.consumeOne(taken)))
+    expect(takers.filter((entry) => entry !== null)).toHaveLength(1)
     expect(rows('admin_auth_verifications')).toEqual([])
-    await browser().askCode(ADA)
-    const [again] = rows('admin_auth_verifications')
-    await store.delete({ model: 'verification', where: [{ field: 'id', value: again.id }] })
-    expect(rows('admin_auth_verifications')).toEqual([])
+    expect(await store.consumeOne(taken)).toBeNull()
+    expect(await store.consumeOne({ ...taken, where: [{ field: 'id', value: 'no-such-row' }] })).toBeNull()
   })
 
   test('an admin user row is refused for an address that is not verified, even for an admin account', async () => {
@@ -899,29 +895,31 @@ describe('how many codes can be asked for', () => {
 
   test('beside the caps, one network address gets ten code entries a minute, and its asks reach the library only for an admin, after the answer', async () => {
     const { browser, sent } = await at(WINDOW_START)
+    const one = '198.51.100.60'
     const asks: number[] = []
     for (let asked = 0; asked < 7; asked += 1) {
-      asks.push((await browser().askCode(`someone-${asked}@elsewhere.test`)).status)
+      asks.push((await browser(one).askCode(`someone-${asked}@elsewhere.test`)).status)
     }
     expect(asks).toEqual([200, 200, 200, 200, 200, 200, 200])
     expect(logged.filter((entry) => entry[1] === ADMIN_LOG_EVENTS.CODE_CAPPED)).toEqual([])
     const entries: number[] = []
     for (let entered = 0; entered < 12; entered += 1) {
-      entries.push((await browser().enterCode(`someone-${entered}@elsewhere.test`, '000000')).status)
+      entries.push((await browser(one).enterCode(`someone-${entered}@elsewhere.test`, '000000')).status)
     }
     expect(entries).toEqual([400, 400, 400, 400, 400, 400, 400, 400, 400, 400, 429, 429])
-    const refused = await browser().enterCode(ADA, '000000')
+    const refused = await browser(one).enterCode(ADA, '000000')
     expectRefusal(refused, CODES.ADMIN_TOO_MANY_ATTEMPTS)
+    expect((await browser('198.51.100.61').enterCode(ADA, '000000')).status).toBe(400)
     const admins: CallAnswer[] = []
     for (let asked = 0; asked < 6; asked += 1) {
-      admins.push(await browser().askCode(asked < 3 ? ADA : GRACE))
+      admins.push(await browser(one).askCode(asked < 3 ? ADA : GRACE))
     }
     for (const answer of admins) expect(comparable(answer)).toEqual(comparable(admins[0] as CallAnswer))
     expect(sent.map((letter) => letter.to)).toEqual([ADA, ADA, ADA, GRACE, GRACE])
     const unmade = logged.filter((entry) => entry[1] === ADMIN_LOG_EVENTS.CODE_UNMADE)
     expect(unmade.map((entry) => entry[2])).toEqual([{ email: GRACE, status: 429, code: '' }])
     later(MINUTE + 1000)
-    expect((await browser().askCode(ADA)).status).toBe(200)
+    expect((await browser(one).askCode(ADA)).status).toBe(200)
     expect(sent).toHaveLength(6)
   })
 

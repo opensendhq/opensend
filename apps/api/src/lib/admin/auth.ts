@@ -6,7 +6,6 @@ import {
   ADMIN_AUTH_SEND_PATH,
   ADMIN_AUTH_VERIFY_PATH,
   ADMIN_CODE_IDENTIFIER_PREFIX,
-  ADMIN_CODE_MODEL,
   ADMIN_CODE_TYPE,
   ADMIN_COOKIE_ATTRIBUTES,
   ADMIN_COOKIE_PREFIX,
@@ -18,7 +17,6 @@ import {
   ADMIN_METHODS,
   ADMIN_NOT_ADMIN_SIGNAL,
   ADMIN_RATE_LIMITED_STATUS,
-  ADMIN_ROW_ID_FIELD,
   ADMIN_SERVER_ERROR_STATUS,
   ADMIN_SESSION_REFRESH_SECONDS,
   ADMIN_SESSION_SECONDS,
@@ -69,10 +67,10 @@ import type {
 import type { DashboardSqlDatabase } from '#api/types/interfaces/dashboard'
 import type { AdminAuthFieldValues, AdminMail } from '#api/types/types/admin'
 import type { AdminErrorCode } from '#api/types/types/admin-contract'
-import { betterAuth, type Adapter, type BetterAuthOptions } from 'better-auth'
+import { betterAuth, type BetterAuthOptions } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
-import { APIError } from 'better-auth/api'
-import { createAuthMiddleware, emailOTP } from 'better-auth/plugins'
+import { APIError, createAuthMiddleware } from 'better-auth/api'
+import { emailOTP } from 'better-auth/plugins'
 import { and, desc, eq, notInArray, type SQL } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
 
@@ -191,14 +189,6 @@ const sessionUserIn = (body: unknown): AdminSessionUser | null => {
   return { id, email, name: typeof name === 'string' ? name : '' }
 }
 
-const codeRowOf = (query: Parameters<Adapter['delete']>[0]): string | null => {
-  const [only, ...rest] = query.where
-  if (query.model !== ADMIN_CODE_MODEL || rest.length || only?.field !== ADMIN_ROW_ID_FIELD) {
-    return null
-  }
-  return typeof only.value === 'string' ? only.value : null
-}
-
 const refusalOf = (status: number, code: string, fallback: AdminErrorCode): AdminErrorCode => {
   if (status === ADMIN_RATE_LIMITED_STATUS) return ADMIN_ERROR_CODES.ADMIN_TOO_MANY_ATTEMPTS
   const known = valuesOf(ADMIN_ERROR_CODES).find((entry) => entry === code)
@@ -216,22 +206,6 @@ export const createAdminAuth = (env: AdminEnv, ports: AdminPorts): AdminAuth | n
     schema: adminAuthSchema,
   })
   const secure = new URL(apiOrigin).protocol === DASHBOARD_HTTPS
-  const adapter = drizzleAdapter(database, { provider: 'sqlite', schema: adminAuthSchema })
-  const spendsCodesOnce = (options: BetterAuthOptions): Adapter => {
-    const made = adapter(options)
-    return {
-      ...made,
-      delete: async (query) => {
-        const id = codeRowOf(query)
-        if (id === null) return made.delete(query)
-        const spent = await database
-          .delete(adminAuthVerifications)
-          .where(eq(adminAuthVerifications.id, id))
-          .returning({ id: adminAuthVerifications.id })
-        if (!spent.length) throw refusal('BAD_REQUEST', ADMIN_ERROR_CODES.ADMIN_CODE_REFUSED)
-      },
-    }
-  }
   const devCodes = new Map<string, string>()
   const slots = new Map<string, string>()
   const holds = (email: string): Promise<boolean> => isAdminAccount(database, email)
@@ -246,7 +220,7 @@ export const createAdminAuth = (env: AdminEnv, ports: AdminPorts): AdminAuth | n
     baseURL: apiOrigin,
     basePath: ADMIN_API_PATHS.AUTH,
     secret,
-    database: spendsCodesOnce,
+    database: drizzleAdapter(database, { provider: 'sqlite', schema: adminAuthSchema }),
     telemetry: { enabled: false },
     trustedOrigins: [appOrigin],
     emailAndPassword: { enabled: false },
@@ -257,6 +231,7 @@ export const createAdminAuth = (env: AdminEnv, ports: AdminPorts): AdminAuth | n
     advanced: {
       cookiePrefix: ADMIN_COOKIE_PREFIX,
       useSecureCookies: secure,
+      disableOriginCheck: false,
       defaultCookieAttributes: ADMIN_COOKIE_ATTRIBUTES,
       ipAddress: { ipAddressHeaders: [DASHBOARD_CLIENT_ADDRESS_HEADER] },
     },
@@ -318,8 +293,8 @@ export const createAdminAuth = (env: AdminEnv, ports: AdminPorts): AdminAuth | n
         expiresIn: DASHBOARD_CODE_SECONDS,
         allowedAttempts: DASHBOARD_CODE_ATTEMPTS,
         storeOTP: 'hashed',
-        sendVerificationOTP: async ({ otp }, request) => {
-          const slot = request?.headers.get(ADMIN_FORWARD_HEADER) ?? ''
+        sendVerificationOTP: async ({ otp }, context) => {
+          const slot = context?.request?.headers.get(ADMIN_FORWARD_HEADER) ?? ''
           if (!slots.has(slot)) throw refusal('INTERNAL_SERVER_ERROR', ADMIN_ERROR_CODES.ADMIN_FAILED)
           slots.set(slot, otp)
         },
@@ -453,6 +428,11 @@ export const createAdminAuth = (env: AdminEnv, ports: AdminPorts): AdminAuth | n
       }
     },
     signOut: async (request) => {
+      const held = await auth.api.getSession({
+        headers: request.headers,
+        query: { disableRefresh: true },
+      })
+      if (!held) return refused(ADMIN_ERROR_CODES.ADMIN_SIGNED_OUT)
       const response = await auth.handler(
         forwarded(request, `${apiOrigin}${ADMIN_API_PATHS.AUTH_SIGN_OUT}`, {}),
       )
@@ -469,7 +449,7 @@ export const createAdminAuth = (env: AdminEnv, ports: AdminPorts): AdminAuth | n
       if (await holds(email)) return { admin: { email, name: nameOf(user.name, email) }, cookies }
       log.warn(ADMIN_LOG_EVENTS.SESSION_NOT_ADMIN, { email, userId: user.id })
       const context = await auth.$context
-      await context.internalAdapter.deleteSessions(user.id)
+      await context.internalAdapter.deleteUserSessions(user.id)
       return { admin: null, cookies: [] }
     },
     devCodeFor: (request, email) =>
