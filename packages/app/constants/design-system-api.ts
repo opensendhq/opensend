@@ -17,6 +17,7 @@ import {
   Diamond,
   FileJs,
   FilePy,
+  Hash,
   Robot,
   TerminalWindow,
 } from '@phosphor-icons/react'
@@ -77,6 +78,7 @@ export const DESIGN_SYSTEM_API_LANGUAGES: DesignSystemApiLanguages = {
   GO: 'go',
   PHP: 'php',
   JAVA: 'java',
+  DOTNET: 'dotnet',
 }
 
 export const DESIGN_SYSTEM_API_DEFAULT_LANGUAGE: DesignSystemApiLanguage =
@@ -93,6 +95,7 @@ export const DESIGN_SYSTEM_API_PRINTED_LANGUAGES: DesignSystemApiLanguage[] = [
   DESIGN_SYSTEM_API_LANGUAGES.GO,
   DESIGN_SYSTEM_API_LANGUAGES.PHP,
   DESIGN_SYSTEM_API_LANGUAGES.JAVA,
+  DESIGN_SYSTEM_API_LANGUAGES.DOTNET,
 ]
 
 export const DESIGN_SYSTEM_API_SDK_LANGUAGES: DesignSystemApiLanguage[] = [
@@ -154,6 +157,12 @@ export const DESIGN_SYSTEM_API_LANGUAGE_LIST = (): DesignSystemApiLanguageEntry[
     label: m['dashboard.designSystemApi.languageList.java.label'](),
     icon: Coffee,
     highlight: CODE_LANGUAGES.JAVA,
+  },
+  {
+    value: DESIGN_SYSTEM_API_LANGUAGES.DOTNET,
+    label: m['dashboard.designSystemApi.languageList.dotnet.label'](),
+    icon: Hash,
+    highlight: CODE_LANGUAGES.CSHARP,
   },
 ]
 
@@ -259,6 +268,14 @@ export const DESIGN_SYSTEM_API_SETUPS = (): Record<
     `${DOCS_INDEX.languages.java.package}:${DOCS_INDEX.languages.java.version}`,
     CODE_LANGUAGES.JAVA,
     DOCS_INDEX.snippets.javaSetup,
+  ),
+  [DESIGN_SYSTEM_API_LANGUAGES.DOTNET]: printedSetup(
+    m['dashboard.designSystemApi.languageList.dotnet.label'](),
+    SITE_CHANGELOG_TRACKS.DOTNET,
+    DOCS_INDEX.languages.dotnet,
+    `dotnet add package ${DOCS_INDEX.languages.dotnet.package}`,
+    CODE_LANGUAGES.CSHARP,
+    DOCS_INDEX.snippets.dotnetSetup,
   ),
 })
 

@@ -1,3 +1,4 @@
+import { SDK_DOTNET_ROOT, SDK_DOTNET_VERSION } from '#api/constants/sdk-dotnet'
 import { SDK_GO_ROOT, SDK_GO_VERSION } from '#api/constants/sdk-go'
 import { SDK_JAVA_ROOT, SDK_JAVA_VERSION } from '#api/constants/sdk-java'
 import { SDK_LARAVEL_ROOT, SDK_LARAVEL_VERSION } from '#api/constants/sdk-laravel'
@@ -14,6 +15,7 @@ export const SDK_PUBLISHED_IDS: SdkPublishedIds = {
   PHP: 'php',
   LARAVEL: 'laravel',
   JAVA: 'java',
+  DOTNET: 'dotnet',
 }
 
 export const SDK_PUBLISHED_NAMES: Record<SdkPublishedId, string> = {
@@ -23,6 +25,7 @@ export const SDK_PUBLISHED_NAMES: Record<SdkPublishedId, string> = {
   [SDK_PUBLISHED_IDS.PHP]: 'PHP SDK',
   [SDK_PUBLISHED_IDS.LARAVEL]: 'Laravel package',
   [SDK_PUBLISHED_IDS.JAVA]: 'Java SDK',
+  [SDK_PUBLISHED_IDS.DOTNET]: '.NET SDK',
 }
 
 export const SDK_PUBLISHED_FILE: string = 'published-languages.json'
@@ -38,6 +41,7 @@ export const SDK_PUBLISHED_ROOTS: Record<SdkPublishedId, string> = {
   [SDK_PUBLISHED_IDS.PHP]: SDK_PHP_ROOT,
   [SDK_PUBLISHED_IDS.LARAVEL]: SDK_LARAVEL_ROOT,
   [SDK_PUBLISHED_IDS.JAVA]: SDK_JAVA_ROOT,
+  [SDK_PUBLISHED_IDS.DOTNET]: SDK_DOTNET_ROOT,
 }
 
 export const SDK_PUBLISHED_VERSIONS: Record<SdkPublishedId, string> = {
@@ -47,6 +51,7 @@ export const SDK_PUBLISHED_VERSIONS: Record<SdkPublishedId, string> = {
   [SDK_PUBLISHED_IDS.PHP]: SDK_PHP_VERSION,
   [SDK_PUBLISHED_IDS.LARAVEL]: SDK_LARAVEL_VERSION,
   [SDK_PUBLISHED_IDS.JAVA]: SDK_JAVA_VERSION,
+  [SDK_PUBLISHED_IDS.DOTNET]: SDK_DOTNET_VERSION,
 }
 
 export const SDK_PUBLISHED_SHIPPED: Record<SdkPublishedId, RegExp> = {
@@ -56,6 +61,7 @@ export const SDK_PUBLISHED_SHIPPED: Record<SdkPublishedId, RegExp> = {
   [SDK_PUBLISHED_IDS.PHP]: /^(composer\.json|README\.md|LICENSE|src\/.+\.php)$/,
   [SDK_PUBLISHED_IDS.LARAVEL]: /^(composer\.json|README\.md|LICENSE|(src|config)\/.+\.php)$/,
   [SDK_PUBLISHED_IDS.JAVA]: /^(pom\.xml|README\.md|LICENSE|src\/main\/java\/.+\.java)$/,
+  [SDK_PUBLISHED_IDS.DOTNET]: /^(README\.md|LICENSE|src\/[^/]+\/(.+\.cs|[^/]+\.csproj))$/,
 }
 
 export const SDK_PUBLISHED_LEFT_OUT: RegExp = /_test\.go$/
@@ -64,9 +70,11 @@ export const SDK_PUBLISHED_SKIPPED_FOLDERS: string[] = [
   '__pycache__',
   '.gems',
   '.git',
+  'bin',
   'build',
   'dist',
   'node_modules',
+  'obj',
   'pkg',
   'target',
   'test',

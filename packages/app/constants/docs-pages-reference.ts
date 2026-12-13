@@ -3,6 +3,8 @@ import {
   DOCS_BASH,
   DOCS_CLASS,
   DOCS_CLIENT,
+  DOCS_DOTNET,
+  DOCS_DOTNET_CODE,
   DOCS_JSON,
   DOCS_KEY_ENV,
   DOCS_LARAVEL,
@@ -103,6 +105,12 @@ import {
   SDK_JAVA_WEBHOOK,
 } from '@repo/api/constants/sdk-java'
 import { PRODUCT_MAVEN_ARTIFACT, PRODUCT_MAVEN_GROUP } from '@repo/api/constants/product-config'
+import {
+  SDK_DOTNET_BODY,
+  SDK_DOTNET_CLIENT,
+  SDK_DOTNET_ERROR,
+  SDK_DOTNET_WEBHOOK,
+} from '@repo/api/constants/sdk-dotnet'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { siteNpmRelease } from '@/constants/site-changelog-npm'
 import { docsCliNotOut } from '@/constants/docs-pages-cli'
@@ -378,6 +386,15 @@ const javaInstall = (): DocsBlock[] =>
         ),
       ]
 
+const dotnetInstall = (): DocsBlock[] =>
+  siteNpmRelease(SITE_CHANGELOG_TRACKS.DOTNET)
+    ? [docsCode(DOCS_BASH, `dotnet add package ${DOCS_DOTNET.package}`)]
+    : [
+        docsNote(
+          `The .NET SDK is not on NuGet yet. It will install as \`${DOCS_DOTNET.package}\`, and <changelogDotnet>its changelog</changelogDotnet> says when it is out.`,
+        ),
+      ]
+
 const laravelInstall = (): DocsBlock[] =>
   siteNpmRelease(SITE_CHANGELOG_TRACKS.LARAVEL)
     ? [docsCode(DOCS_BASH, `composer require ${DOCS_LARAVEL.package}`)]
@@ -512,7 +529,7 @@ export const DOCS_PAGE_SDK: DocsPage = {
           'The hosted API keeps every 1.x version working, so a client you installed keeps working while the API grows. <changelogSdk>The SDK changelog</changelogSdk> lists every version and the day it reached npm.',
         ),
         docsText(
-          'The Python, Ruby, Go, PHP and Java SDKs each keep a version of their own, by the same rules, and raise their major version to drop a version of their language. As with every Go module, a new major version of the Go SDK comes with an import path that ends in `/v2`. Their changelogs list every version: <changelogPython>Python</changelogPython>, <changelogRuby>Ruby</changelogRuby>, <changelogGo>Go</changelogGo>, <changelogPhp>PHP</changelogPhp> and <changelogJava>Java</changelogJava>.',
+          'The Python, Ruby, Go, PHP, Java and .NET SDKs each keep a version of their own, by the same rules, and raise their major version to drop a version of their language. As with every Go module, a new major version of the Go SDK comes with an import path that ends in `/v2`. Their changelogs list every version: <changelogPython>Python</changelogPython>, <changelogRuby>Ruby</changelogRuby>, <changelogGo>Go</changelogGo>, <changelogPhp>PHP</changelogPhp>, <changelogJava>Java</changelogJava> and <changelogDotnet>.NET</changelogDotnet>.',
         ),
       ],
     },
@@ -894,6 +911,74 @@ export const DOCS_PAGE_SDK: DocsPage = {
         ),
         docsNote(
           'The code carries no Javadoc, so these pages and the README describe it.',
+        ),
+      ],
+    },
+    {
+      id: 'dotnet',
+      title: '.NET',
+      blocks: [
+        ...dotnetInstall(),
+        docsText(
+          `The .NET SDK runs on .NET ${DOCS_DOTNET.floor} or newer and has no dependency. This is version ${DOCS_DOTNET.version}. It is written from the same list of methods as the TypeScript SDK, and a test calls every method of both against the API and compares the answers.`,
+        ),
+        docsText(
+          `With nothing given, the client reads the key from \`${DOCS_DOTNET.keyEnv}\` and the address from \`${DOCS_DOTNET.urlEnv}\`, and calls our cloud when that is empty. Like the TypeScript SDK it runs on a server. A client keeps nothing between calls, so build one and share it.`,
+        ),
+        docsCode(DOCS_DOTNET_CODE, DOCS_INDEX.snippets.dotnetSetup),
+        docsText('Or give them yourself.'),
+        docsCode(DOCS_DOTNET_CODE, DOCS_INDEX.snippets.dotnetOptions),
+        docsTable(
+          'The options of the .NET client',
+          ['Option', 'Meaning'],
+          [
+            [
+              '`ApiKey`',
+              `The API key. Without it the client reads \`${DOCS_DOTNET.keyEnv}\`. \`new ${SDK_DOTNET_CLIENT}(key)\` is the short form.`,
+            ],
+            [
+              '`BaseUrl`',
+              `The address of the API. Without it the client reads \`${DOCS_DOTNET.urlEnv}\`, and without that it calls our cloud.`,
+            ],
+            [
+              '`Timeout`',
+              `How long a whole call may take, as a \`TimeSpan\`. Without it the client waits ${DOCS_DOTNET.timeoutSeconds} seconds.`,
+            ],
+          ],
+        ),
+        docsText('Then send an email:'),
+        docsCode(DOCS_DOTNET_CODE, DOCS_INDEX.snippets.dotnetFirstEmail),
+      ],
+    },
+    {
+      id: 'dotnet-calls',
+      title: 'Calls in .NET',
+      blocks: [
+        docsText(
+          `A method is \`${DOCS_CLIENT}.<Resource>.<Method>Async(...)\`, with the words of the method list in the case C# writes them: \`${DOCS_CLIENT}.ApiKeys.ListAsync()\`. It takes one \`${SDK_DOTNET_BODY}\`, or any \`IReadOnlyDictionary<string, object?>\`, with the field names of the API, such as \`from\` and \`scheduledAt\`, and returns what the API answered as a \`JsonObject\` of \`System.Text.Json.Nodes\` with the same names. A method whose address holds an id takes the id first, and every method takes a \`CancellationToken\` last.`,
+        ),
+        docsCode(DOCS_DOTNET_CODE, DOCS_INDEX.snippets.dotnetCalls),
+        docsText(
+          `\`emails.send\`, \`emails.batch\` and \`events.send\` also take \`idempotencyKey:\`, sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header. A \`DateTimeOffset\` and a \`DateTime\` are sent as an ISO 8601 date, and a \`byte[]\` as Base64. The client opens a connection for each call, sends each call once and follows no redirect.`,
+        ),
+        docsText(
+          `A call that fails throws \`${SDK_DOTNET_ERROR}\`, with \`Code\`, \`Type\`, \`Status\`, \`Message\` and \`RequestId\`. \`InnerException\` holds what failed underneath.`,
+        ),
+        docsCode(DOCS_DOTNET_CODE, DOCS_INDEX.snippets.dotnetErrors),
+        docsTable(
+          'The codes the .NET client adds',
+          ['Code', 'Meaning'],
+          DOCS_DOTNET.codes.map((entry) => [`\`${entry.code}\``, entry.message]),
+        ),
+        docsText(
+          `\`${SDK_DOTNET_WEBHOOK}.Verify(payload, signature, secret)\` checks a delivery and returns its event, or throws \`invalid_signature\`. Give it the raw body and the \`${DOCS_DOTNET.signatureHeader}\` header, whose name the package holds as \`${SDK_DOTNET_WEBHOOK}.SignatureHeader\`.`,
+        ),
+        docsCode(DOCS_DOTNET_CODE, DOCS_INDEX.snippets.dotnetWebhook),
+        docsText(
+          'Call it from your framework with the raw body and the headers: in ASP.NET Core, read `Request.Body` to its end and take the header from `Request.Headers`.',
+        ),
+        docsNote(
+          'The code carries no XML documentation, so these pages and the README describe it.',
         ),
       ],
     },

@@ -15,6 +15,7 @@ import {
   PRODUCT_API_URL,
   PRODUCT_CLASS,
   PRODUCT_DOMAIN,
+  PRODUCT_DOTNET_NAMESPACE,
   PRODUCT_GO_MODULE,
   PRODUCT_GO_PACKAGE,
   PRODUCT_GO_REPOSITORY,
@@ -27,6 +28,7 @@ import {
   PRODUCT_MAVEN_GROUP,
   PRODUCT_MAVEN_PACKAGE,
   PRODUCT_NAME,
+  PRODUCT_NUGET_PACKAGE,
   PRODUCT_PACKAGIST_PACKAGE,
   PRODUCT_PHP_NAMESPACE,
   PRODUCT_PHP_REPOSITORY,
@@ -43,6 +45,21 @@ import {
 import { DASHBOARD_DOCS_SNIPPET_FILES } from '#api/constants/dashboard-docs-world'
 import { DASHBOARD_EMAIL_RESERVED_HEADERS } from '#api/constants/dashboard-emails'
 import { DASHBOARD_WEBHOOK_SIGNATURE_HEADER } from '#api/constants/dashboard-webhooks'
+import {
+  SDK_DOTNET_BASE,
+  SDK_DOTNET_BODY,
+  SDK_DOTNET_CLIENT,
+  SDK_DOTNET_ERROR,
+  SDK_DOTNET_FILES,
+  SDK_DOTNET_FLOOR,
+  SDK_DOTNET_FRAMEWORK,
+  SDK_DOTNET_MANIFEST,
+  SDK_DOTNET_OPTIONS,
+  SDK_DOTNET_ROOT,
+  SDK_DOTNET_SOURCE,
+  SDK_DOTNET_VERSION,
+  SDK_DOTNET_WEBHOOK,
+} from '#api/constants/sdk-dotnet'
 import {
   SDK_GO_CLIENT,
   SDK_GO_CONTEXT,
@@ -93,6 +110,12 @@ import {
   SDK_PHP_SOURCE,
   SDK_PHP_VERSION,
 } from '#api/constants/sdk-php'
+import {
+  dotnetCallName,
+  dotnetExample,
+  dotnetSignatureOf,
+  dotnetString,
+} from '#api/lib/sdk-languages/dotnet'
 import { goCallName, goExample, goName, goResourceName } from '#api/lib/sdk-languages/go'
 import {
   javaCallName,
@@ -496,6 +519,111 @@ describe('the SDKs in other languages', () => {
     expect(readme).toContain(`new ${SDK_JAVA_CLIENT}(`)
     expect(readme).toContain(`Java ${SDK_JAVA_FLOOR} or newer`)
     expect(readme).toContain(`${PRODUCT_SITE_URL}${fillPath(APP_PATHS.CHANGELOG_TRACK, { track: SDK_LANGUAGE_IDS.JAVA })}`)
+    expect(readme.includes('—')).toBe(false)
+  })
+
+  test('the .NET calls keep the words of the method list, in the case C# writes them', () => {
+    const model = sdkModel()
+    const named = (name: string) => model.methods.find((method) => method.name === name)!
+    expect(dotnetCallName(named('apiKeys.create'))).toBe('ApiKeys.CreateAsync')
+    expect(dotnetCallName(named('contactProperties.list'))).toBe('ContactProperties.ListAsync')
+    expect(dotnetExample(named('emails.get'))).toBe(`await ${PRODUCT_SLUG}.Emails.GetAsync("em_02")`)
+    expect(dotnetExample(named('workspace.get'))).toBe(`await ${PRODUCT_SLUG}.Workspace.GetAsync()`)
+    expect(dotnetExample(named('audiences.leave'))).toStartWith(
+      `await ${PRODUCT_SLUG}.Audiences.LeaveAsync("aud_`,
+    )
+    expect(dotnetExample(named('emails.send'))).toStartWith(
+      `await ${PRODUCT_SLUG}.Emails.SendAsync(new ${SDK_DOTNET_BODY}\n{\n    ["from"] = `,
+    )
+    expect(dotnetString('a "quoted" \\ path\n')).toBe('"a \\"quoted\\" \\\\ path\\n"')
+    const taken = (name: string) => dotnetSignatureOf(named(name)).params
+    expect(taken('emails.send')).toEqual([
+      'IReadOnlyDictionary<string, object?> input',
+      'string? idempotencyKey = null',
+      'CancellationToken cancellationToken = default',
+    ])
+    expect(taken('emails.list')).toEqual([
+      'IReadOnlyDictionary<string, object?>? input = null',
+      'CancellationToken cancellationToken = default',
+    ])
+    expect(taken('emails.get')).toEqual(['string id', 'CancellationToken cancellationToken = default'])
+    expect(taken('account.get')).toEqual(['CancellationToken cancellationToken = default'])
+  })
+
+  test('the .NET package is named from the config, at the framework its manifest names', () => {
+    const manifest = read(`${SDK_DOTNET_SOURCE}/${SDK_DOTNET_MANIFEST}`)
+    const valueOf = (tag: string): string =>
+      new RegExp(`<${tag}>([^<]*)</${tag}>`).exec(manifest)?.[1] ?? ''
+    expect(PRODUCT_NUGET_PACKAGE).toBe(PRODUCT_CLASS)
+    expect(PRODUCT_DOTNET_NAMESPACE).toBe(PRODUCT_CLASS)
+    expect([
+      valueOf('PackageId'),
+      valueOf('RootNamespace'),
+      valueOf('AssemblyName'),
+      valueOf('Version'),
+    ]).toEqual([
+      PRODUCT_NUGET_PACKAGE,
+      PRODUCT_DOTNET_NAMESPACE,
+      PRODUCT_DOTNET_NAMESPACE,
+      SDK_DOTNET_VERSION,
+    ])
+    expect(valueOf('TargetFramework')).toBe(SDK_DOTNET_FRAMEWORK)
+    expect(valueOf('PackageLicenseExpression')).toBe('MIT')
+    expect(valueOf('PackageProjectUrl')).toBe(
+      `${PRODUCT_SITE_URL}${fillPath(APP_PATHS.DOCS_TOPIC, { topic: 'sdk' })}`,
+    )
+    expect(valueOf('RepositoryUrl')).toBe(PRODUCT_REPOSITORY_URL)
+    expect(manifest.includes('<PackageReference')).toBe(false)
+    expect(SDK_DOTNET_SOURCE).toBe(`${SDK_DOTNET_ROOT}/src/${PRODUCT_DOTNET_NAMESPACE}`)
+    const constants = read(`${SDK_DOTNET_SOURCE}/${SDK_DOTNET_FILES.CONSTANTS}.cs`)
+    expect(constants).toContain(`\n    internal const string Version = "${SDK_DOTNET_VERSION}";\n`)
+    expect(constants).toContain(`\n    internal const string DefaultUrl = "${PRODUCT_API_URL}";\n`)
+    expect(constants).toContain(`\n    internal const string KeyEnv = "${OPENSEND_KEY_ENV}";\n`)
+    expect(constants).toContain(`\n    internal const string UrlEnv = "${OPENSEND_URL_ENV}";\n`)
+    const generated = new Set(sdkLanguageFiles().map((file) => file.path))
+    const sources = readdirSync(join(REPOSITORY, SDK_DOTNET_SOURCE)).filter(
+      (file) => file.endsWith('.cs') && !generated.has(`${SDK_DOTNET_SOURCE}/${file}`),
+    )
+    expect(sources.sort()).toEqual([
+      `${SDK_DOTNET_BODY}.cs`,
+      'Json.cs',
+      `${SDK_DOTNET_CLIENT}.cs`,
+      `${SDK_DOTNET_ERROR}.cs`,
+      `${SDK_DOTNET_OPTIONS}.cs`,
+      `${SDK_DOTNET_BASE}.cs`,
+      `${SDK_DOTNET_WEBHOOK}.cs`,
+    ])
+    for (const file of sources) {
+      const text = read(`${SDK_DOTNET_SOURCE}/${file}`)
+      const named = `\n${text}`.includes(`\nnamespace ${PRODUCT_DOTNET_NAMESPACE};\n`)
+      expect({ file, named }).toEqual({
+        file,
+        named: true,
+      })
+    }
+    expect(read(`${SDK_DOTNET_SOURCE}/${SDK_DOTNET_ERROR}.cs`)).toContain(
+      `\npublic sealed class ${SDK_DOTNET_ERROR} : Exception\n`,
+    )
+    const snippets = Object.values(DASHBOARD_DOCS_SNIPPET_FILES).filter((file) => file.startsWith('dotnet-'))
+    expect(snippets).toHaveLength(6)
+    for (const file of snippets) {
+      expect({
+        file,
+        named: read(`apps/api/test/docs/${file}`).startsWith(`using ${PRODUCT_DOTNET_NAMESPACE};\n`),
+      }).toEqual({ file, named: true })
+    }
+  })
+
+  test('the .NET package carries the MIT licence of the product and opens its README with the mark', () => {
+    expect(read(`${SDK_DOTNET_ROOT}/LICENSE`).trim()).toBe(mitLicence())
+    const readme = read(`${SDK_DOTNET_ROOT}/README.md`)
+    expect(readme.split('\n')[0]).toBe('<p align="center">')
+    expect(readme).toContain(`<img src="${PRODUCT_SITE_URL}${APP_PATHS.FAVICON_VECTOR}" alt="${PRODUCT_NAME}" width="68">`)
+    expect(readme.split('\n')).toContain(`# ${PRODUCT_NUGET_PACKAGE}`)
+    expect(readme).toContain(`dotnet add package ${PRODUCT_NUGET_PACKAGE}`)
+    expect(readme).toContain(`new ${SDK_DOTNET_CLIENT}(`)
+    expect(readme).toContain(`.NET ${SDK_DOTNET_FLOOR} or newer`)
+    expect(readme).toContain(`${PRODUCT_SITE_URL}${fillPath(APP_PATHS.CHANGELOG_TRACK, { track: SDK_LANGUAGE_IDS.DOTNET })}`)
     expect(readme.includes('—')).toBe(false)
   })
 

@@ -1,6 +1,7 @@
 import { BLOG_COVER_PLATE_CLASS } from '@/constants/blog-covers'
 import { HOMEPAGE_SITE_LINKS } from '@/constants/homepage-features'
 import {
+  SITE_CHANGELOG_DOTNET_PATH,
   SITE_CHANGELOG_GO_PATH,
   SITE_CHANGELOG_JAVA_PATH,
   SITE_CHANGELOG_LARAVEL_PATH,
@@ -41,6 +42,7 @@ export const SHARE_CARD_APPENDED_PATHS: string[] = [
   SITE_CHANGELOG_LARAVEL_PATH,
   SITE_CHANGELOG_SERVER_PATH,
   SITE_CHANGELOG_JAVA_PATH,
+  SITE_CHANGELOG_DOTNET_PATH,
 ]
 
 export const SHARE_CARD_RETIRED_LINKS: Record<string, string> = { status: APP_PATHS.STATUS }

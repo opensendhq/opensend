@@ -10,8 +10,10 @@ import {
   PRODUCT_PACKAGE,
   PRODUCT_PACKAGE_PREFIX,
   PRODUCT_PACKAGIST_PACKAGE,
+  PRODUCT_DOTNET_NAMESPACE,
   PRODUCT_JAVA_PACKAGE,
   PRODUCT_MAVEN_PACKAGE,
+  PRODUCT_NUGET_PACKAGE,
   PRODUCT_PHP_NAMESPACE,
   PRODUCT_PHP_REPOSITORY,
   PRODUCT_PHP_REPOSITORY_URL,
@@ -43,6 +45,13 @@ import {
   SDK_JAVA_MANIFEST,
   SDK_JAVA_ROOT,
 } from '@api/constants/sdk-java'
+import {
+  SDK_DOTNET_CLIENT,
+  SDK_DOTNET_FLOOR,
+  SDK_DOTNET_FRAMEWORK,
+  SDK_DOTNET_MANIFEST,
+  SDK_DOTNET_ROOT,
+} from '@api/constants/sdk-dotnet'
 import { SDK_PYTHON_FLOOR, SDK_PYTHON_ROOT } from '@api/constants/sdk-python'
 import { SDK_RUBY_FLOOR, SDK_RUBY_GEMSPEC, SDK_RUBY_ROOT } from '@api/constants/sdk-ruby'
 
@@ -67,6 +76,7 @@ export const RELEASE_ONLY: ReleaseOnlys = {
   PHP: 'php',
   LARAVEL: 'laravel',
   JAVA: 'java',
+  DOTNET: 'dotnet',
   SERVER: 'server',
 }
 
@@ -79,6 +89,7 @@ export const RELEASE_NAMES: Record<ReleaseOnly, string> = {
   [RELEASE_ONLY.PHP]: 'PHP SDK',
   [RELEASE_ONLY.LARAVEL]: 'Laravel package',
   [RELEASE_ONLY.JAVA]: 'Java SDK',
+  [RELEASE_ONLY.DOTNET]: '.NET SDK',
   [RELEASE_ONLY.SERVER]: 'server',
 }
 
@@ -135,6 +146,72 @@ export const RELEASE_JAVA_BIN: string = 'bin'
 export const RELEASE_NO_JAVA: string = `A JDK ${SDK_JAVA_FLOOR} or newer (java and javac on the PATH, or JAVA_HOME) and Maven (mvn on the PATH) were not found, and the Java SDK is tested and built with them. Install them, or check one package with bun run release:check sdk, cli, python, ruby, go or php.`
 
 export const RELEASE_JAVA_BY_HAND: string = `The Java SDK is not published by this script: build and check it with bun run release:check java. A version reaches Maven Central signed with the owner's key and uploaded with his token, which only he does.`
+
+export const RELEASE_DOTNET_FOLDER: string = SDK_DOTNET_ROOT
+
+export const RELEASE_DOTNET_PROJECT: string = `src/${PRODUCT_DOTNET_NAMESPACE}/${SDK_DOTNET_MANIFEST}`
+
+export const RELEASE_DOTNET_E2E: ReleaseStep = {
+  label: 'Test the .NET SDK and run it end to end',
+  command: ['bun', 'run', 'sdk:dotnet'],
+  folder: 'apps/api',
+}
+
+export const RELEASE_DOTNET_COPY: string = `${PRODUCT_SLUG}-dotnet`
+
+export const RELEASE_DOTNET_PACK: string[] = ['pack', '-c', 'Release', '--nologo', '-v', 'q']
+
+export const RELEASE_DOTNET_RUN: string[] = ['run', '-c', 'Release', '--nologo', '-v', 'q']
+
+export const RELEASE_DOTNET_ARTIFACTS: string = '.release-dotnet-artifacts'
+
+export const RELEASE_DOTNET_SMOKE: string = '.release-dotnet-smoke'
+
+export const RELEASE_DOTNET_PACKAGES: string = 'packages'
+
+export const RELEASE_DOTNET_PACKAGE_ENDING: string = '.nupkg'
+
+export const RELEASE_DOTNET_SMOKE_PROJECT: string = 'Smoke.csproj'
+
+export const RELEASE_DOTNET_SMOKE_FILE: string = 'Program.cs'
+
+export const RELEASE_DOTNET_SOURCE: string = 'https://api.nuget.org/v3/index.json'
+
+export const RELEASE_DOTNET_ROOT_ENV: string = 'DOTNET_ROOT'
+
+export const RELEASE_DOTNET_ENV: Record<string, string> = {
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1',
+  DOTNET_NOLOGO: '1',
+}
+
+export const RELEASE_DOTNET_SMOKE_MAIN: string = [
+  `var home = typeof(${PRODUCT_DOTNET_NAMESPACE}.${SDK_DOTNET_CLIENT}).Assembly.Location;`,
+  `Console.WriteLine($"{${PRODUCT_DOTNET_NAMESPACE}.${SDK_DOTNET_CLIENT}.Version} {home}");`,
+  '',
+].join('\n')
+
+export const releaseDotnetSmokeProject = (version: string, folder: string): string =>
+  [
+    '<Project Sdk="Microsoft.NET.Sdk">',
+    '  <PropertyGroup>',
+    '    <OutputType>Exe</OutputType>',
+    `    <TargetFramework>${SDK_DOTNET_FRAMEWORK}</TargetFramework>`,
+    '    <RollForward>Major</RollForward>',
+    '    <Nullable>enable</Nullable>',
+    '    <ImplicitUsings>enable</ImplicitUsings>',
+    `    <RestorePackagesPath>${RELEASE_DOTNET_PACKAGES}</RestorePackagesPath>`,
+    `    <RestoreSources>${folder};${RELEASE_DOTNET_SOURCE}</RestoreSources>`,
+    '  </PropertyGroup>',
+    '  <ItemGroup>',
+    `    <PackageReference Include="${PRODUCT_NUGET_PACKAGE}" Version="[${version}]" />`,
+    '  </ItemGroup>',
+    '</Project>',
+    '',
+  ].join('\n')
+
+export const RELEASE_NO_DOTNET: string = `The .NET SDK ${SDK_DOTNET_FLOOR} or newer (dotnet on the PATH, or DOTNET_ROOT) was not found, and the .NET SDK of the product is tested and packed with it. Install it, or check one package with bun run release:check sdk, cli, python, ruby, go, php or java.`
+
+export const RELEASE_DOTNET_BY_HAND: string = `The .NET SDK is not published by this script: build and check it with bun run release:check dotnet. A version reaches NuGet with the owner's key, which only he holds.`
 
 export const RELEASE_PYTHON_FOLDER: string = SDK_PYTHON_ROOT
 
@@ -578,6 +655,19 @@ const javaSummary = (commit: string, state: ReleaseState, files: string[]): stri
         `  git push ${RELEASE_REMOTE} ${RELEASE_BRANCH} java-v${state.java.code}`,
       ]
 
+const dotnetSummary = (commit: string, state: ReleaseState, files: string[]): string[] =>
+  files.length === 0
+    ? []
+    : [
+        '',
+        `.NET SDK ${state.dotnet.code}, ${PRODUCT_NUGET_PACKAGE} on NuGet:`,
+        ...files.map((file) => `  ${file}`),
+        'This script puts nothing on NuGet. Upload this package from your own machine with your NuGet key. Once NuGet serves the version to everyone, tag the commit, set published on its changelog entry, record its files in apps/api, commit, and push main with the tag:',
+        `  git tag -a dotnet-v${state.dotnet.code} ${commit} -m "${PRODUCT_NUGET_PACKAGE} ${state.dotnet.code} for .NET"`,
+        `  bun run sdk:published ${RELEASE_ONLY.DOTNET}`,
+        `  git push ${RELEASE_REMOTE} ${RELEASE_BRANCH} dotnet-v${state.dotnet.code}`,
+      ]
+
 const goSummary = (commit: string, state: ReleaseState, files: string[]): string[] =>
   files.length === 0
     ? []
@@ -674,6 +764,7 @@ export const releaseSummary = (
     ...phpSummary(commit, state, tarballs.php),
     ...laravelSummary(commit, state, tarballs.laravel),
     ...javaSummary(commit, state, tarballs.java),
+    ...dotnetSummary(commit, state, tarballs.dotnet),
     ...(tarballs.cli
       ? [
           '',

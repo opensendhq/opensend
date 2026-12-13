@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>OpenSend</RootNamespace>
+    <AssemblyName>OpenSend</AssemblyName>
+    <PackageId>OpenSend</PackageId>
+    <Version>1.0.0</Version>
+    <Title>OpenSend</Title>
+    <Authors>OpenSend</Authors>
+    <Company>OpenSend</Company>
+    <Product>OpenSend</Product>
+    <Copyright>Copyright (c) 2026 OpenSend</Copyright>
+    <Description>The .NET SDK of OpenSend: send and receive email, and manage broadcasts, contacts, templates, automations and webhooks.</Description>
+    <PackageTags>opensend;email;email-api;send-email;transactional-email;broadcasts;webhooks;sdk</PackageTags>
+    <PackageProjectUrl>https://opensend.sh/docs/sdk</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/opensendhq/opensend</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
+    <LangVersion>12.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <IsPackable>true</IsPackable>
+    <IsTrimmable>true</IsTrimmable>
+    <IsAotCompatible>true</IsAotCompatible>
+    <Deterministic>true</Deterministic>
+    <NeutralLanguage>en</NeutralLanguage>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+    <InternalsVisibleTo Include="OpenSend.Tests" />
+    <InternalsVisibleTo Include="OpenSend.E2e" />
+  </ItemGroup>
+</Project>

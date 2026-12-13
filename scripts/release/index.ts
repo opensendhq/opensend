@@ -47,6 +47,24 @@ import {
   RELEASE_LARAVEL_TESTS,
   RELEASE_LARAVEL_UNIT,
   RELEASE_LARAVEL_VERSION,
+  RELEASE_DOTNET_ARTIFACTS,
+  RELEASE_DOTNET_BY_HAND,
+  RELEASE_DOTNET_COPY,
+  RELEASE_DOTNET_E2E,
+  RELEASE_DOTNET_ENV,
+  RELEASE_DOTNET_FOLDER,
+  RELEASE_DOTNET_PACK,
+  RELEASE_DOTNET_PACKAGE_ENDING,
+  RELEASE_DOTNET_PACKAGES,
+  RELEASE_DOTNET_PROJECT,
+  RELEASE_DOTNET_ROOT_ENV,
+  RELEASE_DOTNET_RUN,
+  RELEASE_DOTNET_SMOKE,
+  RELEASE_DOTNET_SMOKE_FILE,
+  RELEASE_DOTNET_SMOKE_MAIN,
+  RELEASE_DOTNET_SMOKE_PROJECT,
+  RELEASE_NO_DOTNET,
+  releaseDotnetSmokeProject,
   RELEASE_JAVA_BIN,
   RELEASE_JAVA_BUILD,
   RELEASE_JAVA_BUILT,
@@ -148,6 +166,7 @@ import {
   PRODUCT_LARAVEL_PACKAGE,
   PRODUCT_PACKAGE,
   PRODUCT_MAVEN_ARTIFACT,
+  PRODUCT_NUGET_PACKAGE,
   PRODUCT_PACKAGIST_PACKAGE,
   PRODUCT_SERVER_PACKAGE,
 } from '@api/constants/product-config'
@@ -217,6 +236,10 @@ if (publishing && only === RELEASE_ONLY.LARAVEL) {
 }
 if (publishing && only === RELEASE_ONLY.JAVA) {
   console.error(RELEASE_JAVA_BY_HAND)
+  process.exit(1)
+}
+if (publishing && only === RELEASE_ONLY.DOTNET) {
+  console.error(RELEASE_DOTNET_BY_HAND)
   process.exit(1)
 }
 const wanted = (name: ReleaseOnly): boolean => only === null || only === name
@@ -326,6 +349,9 @@ const drifts = [
   ...(wanted(RELEASE_ONLY.JAVA) && here.java.code !== state.java.code
     ? [releaseDrift(RELEASE_NAMES[RELEASE_ONLY.JAVA], here.java.code, state.java.code)]
     : []),
+  ...(wanted(RELEASE_ONLY.DOTNET) && here.dotnet.code !== state.dotnet.code
+    ? [releaseDrift(RELEASE_NAMES[RELEASE_ONLY.DOTNET], here.dotnet.code, state.dotnet.code)]
+    : []),
   ...(wanted(RELEASE_ONLY.SERVER) && here.server.code !== state.server.code
     ? [releaseDrift(RELEASE_NAMES[RELEASE_ONLY.SERVER], here.server.code, state.server.code)]
     : []),
@@ -341,6 +367,8 @@ const phpPackage = wanted(RELEASE_ONLY.PHP) && releasing(RELEASE_NAMES[RELEASE_O
 const laravelPackage =
   wanted(RELEASE_ONLY.LARAVEL) && releasing(RELEASE_NAMES[RELEASE_ONLY.LARAVEL], state.laravel)
 const javaPackage = wanted(RELEASE_ONLY.JAVA) && releasing(RELEASE_NAMES[RELEASE_ONLY.JAVA], state.java)
+const dotnetPackage =
+  wanted(RELEASE_ONLY.DOTNET) && releasing(RELEASE_NAMES[RELEASE_ONLY.DOTNET], state.dotnet)
 const serverPackage =
   wanted(RELEASE_ONLY.SERVER) && releasing(RELEASE_NAMES[RELEASE_ONLY.SERVER], state.server)
 if (
@@ -352,6 +380,7 @@ if (
   !phpPackage &&
   !laravelPackage &&
   !javaPackage &&
+  !dotnetPackage &&
   !serverPackage
 ) {
   fail(releaseNothing(only))
@@ -373,6 +402,13 @@ const javaTool = (name: string): string => {
 const javaCommand = javaPackage ? javaTool('java') : ''
 const javacCommand = javaPackage ? javaTool('javac') : ''
 const mavenCommand = javaPackage ? (Bun.which('mvn', { PATH: plainPath }) ?? fail(RELEASE_NO_JAVA)) : ''
+const dotnetTool = (): string => {
+  const home = process.env[RELEASE_DOTNET_ROOT_ENV] ?? ''
+  const held = home ? join(home, 'dotnet') : ''
+  if (held && existsSync(held)) return held
+  return Bun.which('dotnet', { PATH: plainPath }) ?? fail(RELEASE_NO_DOTNET)
+}
+const dotnetCommand = dotnetPackage ? dotnetTool() : ''
 if (Date.parse(state.securityExpires) - Date.now() < SECURITY_TXT_RENEW_DAYS * RELEASE_DAY_MS) {
   fail(`security.txt expires on ${state.securityExpires}. Move SECURITY_TXT_EXPIRES in apps/api/src/constants/security-txt.ts a year ahead first.`)
 }
@@ -612,6 +648,57 @@ const javaBuilt = (): string[] => {
   return [copy]
 }
 
+const dotnetBuilt = (): string[] => {
+  run(RELEASE_DOTNET_E2E, folder)
+  const source = join(folder, RELEASE_DOTNET_FOLDER)
+  const step = (label: string, command: string[], where: string): string =>
+    run({ label, command, folder: where, env: RELEASE_DOTNET_ENV }, '')
+  const copy = join(tarballFolder, RELEASE_DOTNET_COPY)
+  mkdirSync(copy, { recursive: true })
+  step(
+    'Pack the .NET SDK',
+    [
+      dotnetCommand,
+      ...RELEASE_DOTNET_PACK,
+      RELEASE_DOTNET_PROJECT,
+      '-o',
+      copy,
+      '--artifacts-path',
+      join(folder, RELEASE_DOTNET_ARTIFACTS),
+    ],
+    source,
+  )
+  const name = `${PRODUCT_NUGET_PACKAGE}.${state.dotnet.code}${RELEASE_DOTNET_PACKAGE_ENDING}`
+  const packed = join(copy, name)
+  if (!existsSync(packed)) fail(`dotnet did not pack ${name}.`)
+  const smoke = join(folder, RELEASE_DOTNET_SMOKE)
+  mkdirSync(smoke, { recursive: true })
+  writeFileSync(join(smoke, RELEASE_DOTNET_SMOKE_PROJECT), releaseDotnetSmokeProject(state.dotnet.code, copy))
+  writeFileSync(join(smoke, RELEASE_DOTNET_SMOKE_FILE), RELEASE_DOTNET_SMOKE_MAIN)
+  const [version = '', home = ''] = step(
+    'Install the package into a project of its own and run it',
+    [dotnetCommand, ...RELEASE_DOTNET_RUN],
+    smoke,
+  )
+    .trim()
+    .split('\n')
+    .at(-1)!
+    .split(' ')
+  if (version !== state.dotnet.code) fail(`the .NET SDK says ${version}, not ${state.dotnet.code}.`)
+  if (!home.startsWith(realpathSync(smoke))) {
+    fail(`the .NET SDK loaded from ${home || 'nowhere'}, not from the project it was installed in.`)
+  }
+  const installed = join(
+    smoke,
+    RELEASE_DOTNET_PACKAGES,
+    PRODUCT_NUGET_PACKAGE.toLowerCase(),
+    state.dotnet.code,
+    name.toLowerCase(),
+  )
+  if (!existsSync(installed)) fail(`the project did not install ${name} from ${copy}.`)
+  return [packed]
+}
+
 const tarballs: ReleasePacked = {
   sdk: sdk ? packed('Pack the SDK', join(folder, RELEASE_SDK_FOLDER, RELEASE_PACKAGE_FOLDER), tarballFolder) : null,
   cli: cli ? packed('Pack the CLI', join(folder, RELEASE_CLI_FOLDER, RELEASE_PACKAGE_FOLDER), tarballFolder) : null,
@@ -621,6 +708,7 @@ const tarballs: ReleasePacked = {
   php: phpPackage ? phpBuilt() : [],
   laravel: laravelPackage ? laravelBuilt() : [],
   java: javaPackage ? javaBuilt() : [],
+  dotnet: dotnetPackage ? dotnetBuilt() : [],
   server: serverPackage ? serverBuilt() : null,
 }
 if (tarballs.server) await serverAnswered()

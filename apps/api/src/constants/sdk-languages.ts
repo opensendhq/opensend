@@ -24,6 +24,7 @@ export const SDK_LANGUAGE_IDS: SdkLanguageIds = {
   GO: 'go',
   PHP: 'php',
   JAVA: 'java',
+  DOTNET: 'dotnet',
 }
 
 export const SDK_FOLDER: string = 'sdks'

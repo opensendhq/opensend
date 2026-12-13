@@ -12,6 +12,7 @@ import {
   Diamond,
   FileCode,
   HardDrives,
+  Hash,
   Package,
   PuzzlePiece,
   TerminalWindow,
@@ -30,6 +31,7 @@ export const SITE_CHANGELOG_TRACKS: SiteChangelogTracks = {
   PHP: 'php',
   LARAVEL: 'laravel',
   JAVA: 'java',
+  DOTNET: 'dotnet',
   SERVER: 'server',
 }
 
@@ -90,6 +92,10 @@ export const SITE_CHANGELOG_LARAVEL_PATH: string = fillPath(APP_PATHS.CHANGELOG_
 
 export const SITE_CHANGELOG_JAVA_PATH: string = fillPath(APP_PATHS.CHANGELOG_TRACK, {
   track: SITE_CHANGELOG_TRACKS.JAVA,
+})
+
+export const SITE_CHANGELOG_DOTNET_PATH: string = fillPath(APP_PATHS.CHANGELOG_TRACK, {
+  track: SITE_CHANGELOG_TRACKS.DOTNET,
 })
 
 export const SITE_CHANGELOG_SERVER_PATH: string = fillPath(APP_PATHS.CHANGELOG_TRACK, {
@@ -154,6 +160,13 @@ export const SITE_CHANGELOG_TRACK_LINKS: HomepageSiteLink[] = [
     lede: () => m['homepage.pages.changelogJavaLede'](),
     icon: Coffee,
     to: SITE_CHANGELOG_JAVA_PATH,
+  },
+  {
+    id: 'changelog-dotnet',
+    title: () => m['homepage.pages.changelogDotnetTitle'](),
+    lede: () => m['homepage.pages.changelogDotnetLede'](),
+    icon: Hash,
+    to: SITE_CHANGELOG_DOTNET_PATH,
   },
   {
     id: 'changelog-server',

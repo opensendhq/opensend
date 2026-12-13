@@ -1,3 +1,4 @@
+import { dotnetLanguage } from '#api/lib/sdk-languages/dotnet'
 import { goLanguage } from '#api/lib/sdk-languages/go'
 import { javaLanguage } from '#api/lib/sdk-languages/java'
 import { sdkModel } from '#api/lib/sdk-languages/model'
@@ -13,6 +14,7 @@ export const sdkLanguages = (): SdkLanguage[] => [
   goLanguage,
   phpLanguage,
   javaLanguage,
+  dotnetLanguage,
 ]
 
 export const sdkLanguageFacts = (): DashboardDocsLanguages => ({
@@ -21,6 +23,7 @@ export const sdkLanguageFacts = (): DashboardDocsLanguages => ({
   go: goLanguage.facts(),
   php: phpLanguage.facts(),
   java: javaLanguage.facts(),
+  dotnet: dotnetLanguage.facts(),
 })
 
 export const sdkLanguageFiles = (model: SdkModel = sdkModel()): SdkFile[] =>

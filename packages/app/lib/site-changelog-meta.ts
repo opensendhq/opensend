@@ -10,6 +10,8 @@ import type { SiteChangelogTrack } from '@/types/types/site-changelog'
 import { siteCommandLine, siteSourceCode } from '@/lib/site-data'
 import { SITE_FEEDS } from '@repo/ui/constants/urls'
 import {
+  SITE_META_DOTNET_LANGUAGE,
+  SITE_META_DOTNET_RUNTIMES,
   SITE_META_GO_LANGUAGE,
   SITE_META_GO_RUNTIMES,
   SITE_META_JAVA_LANGUAGE,
@@ -42,6 +44,9 @@ const sourceOf = (track: SiteChangelogTrack, software: SiteSoftwareEntry): SiteS
   }
   if (track === SITE_CHANGELOG_TRACKS.JAVA) {
     return { ...software, language: SITE_META_JAVA_LANGUAGE, runtimes: SITE_META_JAVA_RUNTIMES }
+  }
+  if (track === SITE_CHANGELOG_TRACKS.DOTNET) {
+    return { ...software, language: SITE_META_DOTNET_LANGUAGE, runtimes: SITE_META_DOTNET_RUNTIMES }
   }
   return software
 }

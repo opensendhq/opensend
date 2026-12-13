@@ -7,6 +7,7 @@ export interface ReleaseOnlys {
   PHP: 'php'
   LARAVEL: 'laravel'
   JAVA: 'java'
+  DOTNET: 'dotnet'
   SERVER: 'server'
 }
 
@@ -27,6 +28,7 @@ export interface ReleaseState {
   php: ReleaseTrack
   laravel: ReleaseTrack
   java: ReleaseTrack
+  dotnet: ReleaseTrack
   server: ReleaseTrack
   securityExpires: string
 }
@@ -63,5 +65,6 @@ export interface ReleasePacked {
   php: string[]
   laravel: string[]
   java: string[]
+  dotnet: string[]
   server: string | null
 }

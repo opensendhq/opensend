@@ -1,0 +1,67 @@
+import {
+  SITE_CHANGELOG_AREAS,
+  SITE_CHANGELOG_KINDS,
+  SITE_CHANGELOG_SECONDS_PER_MINUTE,
+} from '@/constants/site-changelog-sets'
+import type { SiteChangelogRelease } from '@/types/interfaces/site-changelog'
+import type { DashboardDocsLanguageFacts } from '@repo/api/types/interfaces/dashboard-docs'
+import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { PRODUCT_SLUG } from '@repo/api/constants/product-config'
+import {
+  SDK_DOTNET_BODY,
+  SDK_DOTNET_ERROR,
+  SDK_DOTNET_WEBHOOK,
+} from '@repo/api/constants/sdk-dotnet'
+import { m } from '@repo/messages/paraglide/messages'
+import { fillPath } from '@repo/api/constants/paths'
+
+const docs = (topic: string): string => fillPath(APP_PATHS.DOCS_TOPIC, { topic })
+
+const dotnet: DashboardDocsLanguageFacts = DOCS_INDEX.languages.dotnet
+
+export const SITE_CHANGELOG_DOTNET: SiteChangelogRelease[] = [
+  {
+    date: '2026-12-13',
+    version: '1.0.0',
+    title: () => m['site.changelog.releases.dotnet100Title'](),
+    summary: () => m['site.changelog.releases.dotnet100Summary'](),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.dotnetCallsLead'](),
+        line: () =>
+          m['site.changelog.notes.dotnetCallsLine']({
+            call: `${PRODUCT_SLUG}.Emails.SendAsync(...)`,
+            group: `${PRODUCT_SLUG}.ApiKeys`,
+          }),
+        to: docs('sdk'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.dotnetBodiesLead'](),
+        line: () => m['site.changelog.notes.dotnetBodiesLine']({ body: SDK_DOTNET_BODY }),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.dotnetPlainLead'](),
+        line: () => m['site.changelog.notes.dotnetPlainLine']({ floor: dotnet.floor }),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.dotnetErrorsLead'](),
+        line: () =>
+          m['site.changelog.notes.dotnetErrorsLine']({
+            error: SDK_DOTNET_ERROR,
+            verify: `${SDK_DOTNET_WEBHOOK}.Verify`,
+            minutes: dotnet.toleranceSeconds / SITE_CHANGELOG_SECONDS_PER_MINUTE,
+          }),
+        to: docs('webhooks'),
+      },
+    ],
+  },
+]

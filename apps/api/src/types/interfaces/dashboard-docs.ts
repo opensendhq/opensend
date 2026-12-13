@@ -25,6 +25,7 @@ export interface DashboardDocsExample {
   go: string | null
   php: string | null
   java: string | null
+  dotnet: string | null
   cli: string | null
   mcp: string | null
   response: string
@@ -143,6 +144,7 @@ export interface DashboardDocsLanguages {
   go: DashboardDocsLanguageFacts
   php: DashboardDocsLanguageFacts
   java: DashboardDocsLanguageFacts
+  dotnet: DashboardDocsLanguageFacts
 }
 
 export interface DashboardDocsCliKind {
@@ -232,6 +234,12 @@ export interface DashboardDocsSnippets {
   javaCalls: string
   javaErrors: string
   javaWebhook: string
+  dotnetSetup: string
+  dotnetOptions: string
+  dotnetFirstEmail: string
+  dotnetCalls: string
+  dotnetErrors: string
+  dotnetWebhook: string
   laravelMailer: string
   laravelSend: string
   laravelFacade: string

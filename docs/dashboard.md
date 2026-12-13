@@ -1988,6 +1988,7 @@ what was saved (The email API, Image hosting). From the list in
 | The Go SDK | `sdks/go`, its generated part | the same script, through `lib/sdk-languages` |
 | The PHP SDK | `sdks/php`, its generated part | the same script, through `lib/sdk-languages` |
 | The Java SDK | `sdks/java`, its generated part | the same script, through `lib/sdk-languages` |
+| The .NET SDK | `sdks/dotnet`, its generated part | the same script, through `lib/sdk-languages` |
 | The CLI | `packages/cli`, one command for each MCP tool | the SDK's two generated tables |
 | The docs reference | the pages under `/docs`, from three files in `packages/app/constants` | `scripts/build-docs-reference.ts` (The docs) |
 
@@ -5745,9 +5746,9 @@ The owner asked for "SDKs in other languages" on 2026-12-11. Python is the first
 second and Go the third, all three built on 2026-12-12 at 1.0.0 on the same generator and
 published on 2026-12-13. PHP is the fourth, built and published on 2026-12-13 at 1.0.0 at the
 owner's word ("can we do packagist first"). The Laravel package came the same day, on top of the
-PHP SDK, and went out that day too. Java is the fifth, built on 2026-12-13 at 1.0.0 when the
-owner asked for "Java, Rust and .NET SDKs", and not on Maven Central yet. Rust and .NET are not
-built (Not built yet).
+PHP SDK, and went out that day too. Java is the fifth and .NET the sixth, both built on
+2026-12-13 at 1.0.0 when the owner asked for "Java, Rust and .NET SDKs", and neither is on its
+registry yet (Maven Central, NuGet). Rust is not built (Not built yet).
 
 - **One generator.** `bun run sdk:methods` in `apps/api` writes the generated part of every
   language beside the TypeScript tables. `lib/sdk-languages/model.ts` is the shared core: it walks
@@ -5757,7 +5758,7 @@ built (Not built yet).
   has a required text `id`, which every method with `:id` in its path has), whether the id is
   the whole input, whether it takes an idempotency key, its sample and its docs pages. A language
   is one module beside it (`lib/sdk-languages/python.ts`, `ruby.ts`, `go.ts`, `php.ts`,
-  `java.ts`) that
+  `java.ts`, `dotnet.ts`) that
   turns the model into files, prints the call of one method from its `sample` for the docs, and
   gives the facts the docs print; the
   list of languages is `sdkLanguages()` in `lib/sdk-languages/languages.ts`. Its constants are in
@@ -5790,8 +5791,10 @@ built (Not built yet).
   (`PRODUCT_PHP_REPOSITORY`). The Java artifact is the reversed domain and the slug
   (`PRODUCT_MAVEN_PACKAGE`, `sh.opensend:opensend`, as the owner's platform SDK is
   `sh.nextmail:nextmail`), and its package the reversed domain (`PRODUCT_JAVA_PACKAGE`). It
-  needs no repository of its own: Maven Central takes files, not a tag. Each has a version of
-  its own, like the CLI
+  needs no repository of its own: Maven Central takes files, not a tag. The .NET package is
+  the name of the product as a class on NuGet (`PRODUCT_NUGET_PACKAGE`, `OpenSend`, as the
+  platform's is `Nextmail`), and so is its namespace (`PRODUCT_DOTNET_NAMESPACE`). Each has a
+  version of its own, like the CLI
   (`SDK_PYTHON_VERSION`, 1.0.0, held equal to `pyproject.toml`; `SDK_RUBY_VERSION`, 1.0.0,
   written into `version.rb`, which the gemspec reads; `SDK_GO_VERSION`, 1.0.0, written into
   `constants.go` as `Version`, since a Go module has no version but its tag; `SDK_PHP_VERSION`,
@@ -5975,22 +5978,51 @@ built (Not built yet).
   owner has not confirmed: the bare slug as the artifact (the name was free on Maven Central
   that day, and he had said "we keep opensend, or opensend-sdk"), maps in and out with no typed
   classes, and tests on a harness of their own.
-- **End to end.** `bun run sdk:python`, `sdk:ruby`, `sdk:go`, `sdk:php` and `sdk:java` in
-  `apps/api` (`test/sdk-<language>.e2e.ts`) each run that SDK's own unit tests (33 in Python,
-  43 in Ruby, 35 in Go, 40 in PHP and 41 in Java on 2026-12-13), then serve the API's handler
-  on a loopback port the
+- **.NET.** `sdks/dotnet`, the package and the namespace `OpenSend`, built on 2026-12-13 as the
+  second of the three the owner asked for that day. `src/OpenSend` holds a hand-written core
+  (`OpenSendClient.cs`, the request; `OpenSendOptions.cs`, the settings; `Body.cs`, an input
+  that keeps the order it was written in; `ResourceGroup.cs`; `OpenSendException.cs`;
+  `Webhook.cs`; and `Json.cs`, which writes an input with `Utf8JsonWriter` and no reflection,
+  so the package can be trimmed) and the generated files: `Constants.cs`,
+  `OpenSendClient.Resources.cs` (the other half of the partial client, one property for each
+  resource) and one class for each resource under `Resources/`. It follows the owner's .NET
+  SDK of the platform in how a call reads: `opensend.<Resource>.<Call>Async(id?, input?)`
+  with the words of the method list in the case C# writes them, a `Body` or any
+  `IReadOnlyDictionary<string, object?>` in, and a `JsonObject` of `System.Text.Json.Nodes`
+  out. Where Java needs a second form, C# has a default: an input that may be left out is
+  `null` by default, `idempotencyKey:` is a named argument of the three sends, and every call
+  takes a `CancellationToken` last, whose cancelling ends the call with the code `aborted`.
+  It targets `net8.0` alone (`SDK_DOTNET_FRAMEWORK`), which .NET 8 and every later one loads,
+  and declares no package: it was built with the .NET SDK 10 and run on the .NET 10 runtime
+  only. Three things are its own. It opens a connection for each call
+  (`PooledConnectionLifetime` of zero), so that the handler never sends a request again on a
+  connection that had gone stale, and it can say "sends each call once". It gives the handler
+  the address exactly as it built it (`DangerousDisablePathAndQueryCanonicalization`), since
+  .NET otherwise turns `%7E` back into `~` and the query would differ from the one every
+  other SDK sends. And `timeout` bounds the whole call through a cancellation of its own. It
+  carries no XML documentation. Its own tests are in `sdks/dotnet/tests/OpenSend.Tests`, a
+  console program on a small harness (`Suite.cs`) against a local HTTP server
+  (`TestServer.cs`), 40 on 2026-12-13, with no test framework to restore. My choices there,
+  which the owner has not confirmed: the name `OpenSend` (free on NuGet that day), `net8.0`
+  alone and not also `netstandard2.0` as the platform's SDK has, which would need a package
+  for JSON, and the harness.
+- **End to end.** `bun run sdk:python`, `sdk:ruby`, `sdk:go`, `sdk:php`, `sdk:java` and
+  `sdk:dotnet` in `apps/api` (`test/sdk-<language>.e2e.ts`) each run that SDK's own unit tests
+  (33 in Python, 43 in Ruby, 35 in Go, 40 in PHP, 41 in Java and 40 in .NET on 2026-12-13),
+  then serve the API's handler on a loopback port the
   system picks (`src/testing/sdk-world.ts`), with a fresh docs world for each call
   (`POST /__sdk-world`, `SDK_PATHS.WORLD`, test code only), and run the language's own program
   with a plan on standard input: `sdks/python/tests/e2e.py`, `sdks/ruby/test/e2e.rb`,
-  `sdks/go/testdata/e2e/main.go`, `sdks/php/tests/e2e.php` and
-  `sdks/java/src/test/java/sh/opensend/E2e.java`. That program calls every method
+  `sdks/go/testdata/e2e/main.go`, `sdks/php/tests/e2e.php`,
+  `sdks/java/src/test/java/sh/opensend/E2e.java` and
+  `sdks/dotnet/tests/OpenSend.E2e/Program.cs`. That program calls every method
   of the generated SDK with the method's own `sample` and compares the answer with the one the
   TypeScript SDK got for the same call (the answer the docs print), runs every example the docs
   print in that language and its six snippets of the SDK page, and checks the signed delivery
   the webhooks guide prints and a fresh one: 135 methods, 135 examples, 6 snippets and 2
   deliveries in each, in six to eight seconds. Without the language at its floor (Python 3.11,
-  Ruby 3.3, Go 1.26, PHP 8.2 with curl, a JDK 17) a run fails and says which to install. None
-  is part of
+  Ruby 3.3, Go 1.26, PHP 8.2 with curl, a JDK 17, the .NET SDK 8) a run fails and says which to
+  install. None is part of
   `bun run test`, so the push gate needs no other language: the release check runs them. What
   differs by language:
   - Ruby passes each sample as a hash, and its printed examples use keyword arguments.
@@ -6019,6 +6051,15 @@ built (Not built yet).
     its sample, picking the form that takes what the sample holds, and runs each snippet as a
     program of its own. It finds the JDK through `JAVA_HOME`, or `java` and `javac` on the
     PATH, and needs no Maven.
+  - .NET compiles too. It builds the test project and then a project it writes in a temporary
+    folder around the program of `sdks/dotnet/tests/OpenSend.E2e`: a class that holds every
+    printed C# example as a function, and a class that holds each of the six snippets as a
+    method, with its `using` lines taken off and the tail the harness adds, the webhook snippet
+    as a local function. Both build with every warning as an error, into the temporary folder
+    (`--artifacts-path`), so nothing is written into the repository. The snippets run inside
+    the program, which sets their environment and reads what they print. It finds the SDK of
+    .NET through `DOTNET_ROOT`, or `dotnet` on the PATH, and the first build fetches the
+    reference pack of .NET 8 from NuGet when the machine has a newer SDK.
 
   `bun run sdk:laravel` (`test/sdk-laravel.e2e.ts`) does it for the Laravel package, which has
   no method list to walk. It installs what the package needs with Composer into
@@ -6250,6 +6291,14 @@ package edits that version's entry, since the changelog check refuses an older e
      GPG key, and the token of the Central Portal as the server `central` in his Maven
      settings). The namespace `sh.opensend` has to be proven to Central once, with a DNS
      record. The tag here, `java-v<version>`, waits until Maven Central serves the version.
+   - **.NET.** It runs `bun run sdk:dotnet` in the clone, packs the SDK with `dotnet pack`
+     into the folder of the tarballs as `<slug>-dotnet`, and makes a project of its own in the
+     clone that asks for exactly that version, with the folder as its first source and a
+     package folder of its own, so that nothing cached answers for it. It runs that project,
+     which prints the version and where the assembly was loaded from, and checks that the
+     package was installed from the folder. It needs the .NET SDK 8 or newer (`DOTNET_ROOT`, or
+     `dotnet` on the PATH). It ends with the package and the owner's step: upload it to NuGet
+     with his key. The tag here, `dotnet-v<version>`, waits until NuGet serves the version.
 4. The owner publishes. `bun run release:publish sdk` (or `cli`, or `server`, or nothing for
    every package that is ready) runs the same check and then publishes the npm tarballs it built,
    the SDK first and the server last,
@@ -6953,14 +7002,14 @@ size) or a photo that is not in `public`.
 ## The changelog
 
 The owner asked on 2026-12-06 for "a changelog page for the platform, then tabs ... for the CLI and
-the SDK as versions, we show the version number for them". The changelog has ten tracks
+the SDK as versions, we show the version number for them". The changelog has eleven tracks
 (`SITE_CHANGELOG_TRACK_ORDER`): the platform by day at `/changelog`, and by version the SDK, Python,
-Ruby, Go, PHP, the Laravel package, Java, the CLI and the server at `/changelog/sdk`,
+Ruby, Go, PHP, the Laravel package, Java, .NET, the CLI and the server at `/changelog/sdk`,
 `/changelog/python`, `/changelog/ruby`, `/changelog/go`, `/changelog/php`, `/changelog/laravel`,
-`/changelog/java`, `/changelog/cli` and `/changelog/server`. A track whose registry is not one
-of the first five says so through one set of sentences that takes the registry's name
-(`registryRest`, `registryStatus` and `registryChip` in `constants/site-changelog.ts`, with
-`SITE_CHANGELOG_MAVEN_CENTRAL`).
+`/changelog/java`, `/changelog/dotnet`, `/changelog/cli` and `/changelog/server`. A track whose
+registry is not one of the first five says so through one set of sentences that takes the
+registry's name (`registryRest`, `registryStatus` and `registryChip` in
+`constants/site-changelog.ts`, with `SITE_CHANGELOG_MAVEN_CENTRAL` and `SITE_CHANGELOG_NUGET`).
 Their tabs are one `FigureLinks` strip, `wrapped` into rows of four (two on a phone) since the
 eighth track, because eight cells in one row cut every name down to a letter and the version
 with it. One route serves them all
@@ -7270,12 +7319,14 @@ through the API and webhooks, as the guide shows
 (The docs, Connect other tools), but there is no app of the product in the marketplaces of n8n,
 Make or Zapier, and no built-in export to a data warehouse. A webhook delivery is not sent again
 by hand: retries are automatic, and `webhooks.test` posts a signed test event. SDKs: Rust
-and .NET are not built yet, and an SDK nobody ran is not shipped (The SDKs in other
-languages). The Java SDK is built and not on Maven Central: the owner has to prove the
-namespace `sh.opensend` there and upload it signed. It was compiled for Java 17 and run on a
-JDK 21 only, and until it is out the site's lists of languages leave it out, while the SDK
-page, its changelog and the API page of the dashboard show it with the words "not on Maven
-Central yet". The Python SDK, on PyPI since
+is not built yet, and an SDK nobody ran is not shipped (The SDKs in other languages). The
+Java SDK is built and not on Maven Central: the owner has to prove the namespace
+`sh.opensend` there and upload it signed. It was compiled for Java 17 and run on a JDK 21
+only. The .NET SDK is built and not on NuGet: the owner uploads it with his key. It targets
+.NET 8 and was run on the .NET 10 runtime only. Until each is out the site's lists of
+languages leave it out, while the SDK page, its changelog and the API page of the dashboard
+show it with the words "not on Maven Central yet" and "not on NuGet yet". The Python SDK, on
+PyPI since
 2026-12-13, was run on Python
 3.12 only (3.11 is its floor, held by a grammar check), and its `timeout` bounds each wait on the network, as Python's `urllib` does,
 and stops reading once it has passed, so a call that trickles in slowly can take longer than

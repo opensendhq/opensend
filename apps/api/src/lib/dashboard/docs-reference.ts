@@ -59,6 +59,7 @@ import {
   docsToolCallOf,
 } from '#api/lib/dashboard/docs-examples'
 import { docsFieldsOf } from '#api/lib/dashboard/docs-fields'
+import { dotnetLanguage } from '#api/lib/sdk-languages/dotnet'
 import { goLanguage } from '#api/lib/sdk-languages/go'
 import { javaLanguage } from '#api/lib/sdk-languages/java'
 import { sdkLanguageFacts } from '#api/lib/sdk-languages/languages'
@@ -152,6 +153,7 @@ const detailOf = (source: DashboardDocsSource, method: DashboardMethod): Dashboa
       go: method.person ? null : goLanguage.example(sdkMethodOf(method)),
       php: method.person ? null : phpLanguage.example(sdkMethodOf(method)),
       java: method.person ? null : javaLanguage.example(sdkMethodOf(method)),
+      dotnet: method.person ? null : dotnetLanguage.example(sdkMethodOf(method)),
       cli: source.tools.includes(method) ? docsCliOf(method, input).code : null,
       mcp: docsToolCallOf(method, source.tools),
       response: pretty(run.body),

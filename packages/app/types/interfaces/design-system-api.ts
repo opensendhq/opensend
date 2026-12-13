@@ -20,6 +20,7 @@ export interface DesignSystemApiLanguages {
   GO: 'go'
   PHP: 'php'
   JAVA: 'java'
+  DOTNET: 'dotnet'
 }
 
 export interface DesignSystemApiOperation {

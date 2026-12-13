@@ -26,6 +26,7 @@ export interface SdkLanguageIds {
   GO: 'go'
   PHP: 'php'
   JAVA: 'java'
+  DOTNET: 'dotnet'
 }
 
 export interface SdkPublishedIds {
@@ -35,6 +36,7 @@ export interface SdkPublishedIds {
   PHP: 'php'
   LARAVEL: 'laravel'
   JAVA: 'java'
+  DOTNET: 'dotnet'
 }
 
 export interface SdkField {
@@ -230,6 +232,16 @@ export interface SdkJavaFiles {
 }
 
 export interface SdkJavaSignature {
+  params: string[]
+  args: string[]
+}
+
+export interface SdkDotnetFiles {
+  CONSTANTS: 'Constants'
+  CLIENT_RESOURCES: string
+}
+
+export interface SdkDotnetSignature {
   params: string[]
   args: string[]
 }

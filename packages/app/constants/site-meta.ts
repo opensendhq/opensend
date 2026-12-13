@@ -38,4 +38,8 @@ export const SITE_META_JAVA_LANGUAGE: string = 'Java'
 
 export const SITE_META_JAVA_RUNTIMES: string[] = ['Java']
 
+export const SITE_META_DOTNET_LANGUAGE: string = 'C#'
+
+export const SITE_META_DOTNET_RUNTIMES: string[] = ['.NET']
+
 export const SITE_META_PRICE_DIGITS: number = 2
