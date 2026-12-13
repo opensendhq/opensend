@@ -65,6 +65,14 @@ export const DEPLOY_GUARD_REFUSED: DeployGuardCase[] = [
   { command: 'git push origin main --follow-tags', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
   { command: 'gh release create v1.0.0 --notes first', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
   { command: 'gh release create -R owner/package-go v1.0.0 --notes first', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  {
+    command: 'gh release create v1.0.0 -R owner/package-go --verify-tag=false --notes first',
+    reason: DEPLOY_GUARD_REASONS.LANGUAGES,
+  },
+  {
+    command: 'gh release view v1.0.0 -R owner/package-go --verify-tag; gh release create v1.1.0 -R owner/package-go --notes next',
+    reason: DEPLOY_GUARD_REASONS.LANGUAGES,
+  },
   { command: 'git push git@github.com:owner/package-go.git v1.0.0', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
   { command: 'cd /tmp/package-go && git push origin main v1.1.0', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
   { command: 'git push origin v2.0.0:refs/tags/v2.0.0', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
@@ -116,6 +124,7 @@ export const DEPLOY_GUARD_ALLOWED: string[] = [
   'git push origin main',
   'git push origin main sdk-v1.0.0',
   'gh release create sdk-v1.3.0 -R owner/package --verify-tag --notes-file notes.md',
+  'gh release create v1.0.0 -R owner/package-go --verify-tag --latest --title first --notes-file notes.md',
   'mcp-publisher validate',
   'mcp-publisher login dns --domain example.com --private-key abc123',
   'mcp-publisher publish',

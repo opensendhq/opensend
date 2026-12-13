@@ -6176,8 +6176,11 @@ package edits that version's entry, since the changelog check refuses an older e
    `poetry`, `flit`, `hatch` and `pdm publish`, `gem push`, `yank` and `owner`, `rake release`,
    a `git push` that names a version tag such as `v1.0.0` (bare, under `refs/tags/`, under a
    folder such as `sdks/go/`, or as `HEAD:refs/tags/...`) or pushes `--tags`, `--follow-tags` or
-   `--mirror`, and `gh release create` with such a version tag, which would make the Go module's
-   tag. For RubyGems it also refuses the prefixes RubyGems
+   `--mirror`, and `gh release create` with such a version tag and no `--verify-tag`, which
+   would make the tag and so publish the Go module or the Composer package. With `--verify-tag`
+   the command refuses a tag that is not in the repository, so it can only describe a version
+   the owner has already published, and an agent may run it since his word of 2026-12-13
+   (step 7). For RubyGems it also refuses the prefixes RubyGems
    expands to those three commands (`gem pu`, `gem y`, `gem ow` and the like), `gem release`
    and `gem tag` of the gem-release plugin, and any command naming `GEM_HOST_API_KEY` or
    `.gem/credentials`. The refusal of a version tag is what covers the Go module and the PHP
@@ -6261,7 +6264,12 @@ package edits that version's entry, since the changelog check refuses an older e
    --verify-tag --notes-file <notes>`, the newest SDK release marked latest. The notes are the
    entry's title, summary and changes, read from `site-changelog-sdk.ts` or `site-changelog-cli.ts`,
    so the release says what the changelog says. Every version from the SDK's 1.0.0 and the CLI's
-   1.0.0 got one on 2026-12-13, made by an agent at the owner's word.
+   1.0.0 got one on 2026-12-13, made by an agent at the owner's word. An SDK in another language
+   gets one here under its own tag (`python-v1.0.0`, `ruby-v1.0.0`, `go-v1.0.0`, `php-v1.0.0`),
+   and the public repository of the Go module and of each Composer package gets one for the
+   tag the owner pushed there: `gh release create v1.0.0 -R opensendhq/opensend-go --verify-tag
+   --notes-file <notes>`. Those of `opensend-go` and `opensend-php` were made on 2026-12-13 the
+   same way, when the owner asked for them ("also do this for me").
 
 Since 2026-12-13 the manifests of the SDK, the command line and the server name the public
 repository (`repository`, with the package's folder), which npm shows from the next version

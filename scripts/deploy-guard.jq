@@ -31,12 +31,12 @@
     or ($cmd | test("(^|[^A-Za-z0-9_-])rake(\\s[^|;&]*)?\\srelease([^A-Za-z0-9_-]|$)"))
     or ($cmd | test("(^|[^A-Za-z0-9_-])git(\\s[^|;&]*)?\\spush(\\s[^|;&]*)?(\\s|/|:)v[0-9]+\\.[0-9]+\\.[0-9]+"))
     or ($cmd | test("(^|[^A-Za-z0-9_-])git(\\s[^|;&]*)?\\spush(\\s[^|;&]*)?\\s--(tags|follow-tags|mirror)([^A-Za-z0-9_-]|$)"))
-    or ($cmd | test("(^|[^A-Za-z0-9_-])gh(\\s[^|;&]*)?\\srelease\\s+create(\\s[^|;&]*)?(\\s|/|:)v[0-9]+\\.[0-9]+\\.[0-9]+"))
+    or ([$cmd | splits("[|;&]")] | any(test("(^|[^A-Za-z0-9_-])gh(\\s[^|;&]*)?\\srelease\\s+create(\\s[^|;&]*)?(\\s|/|:)v[0-9]+\\.[0-9]+\\.[0-9]+") and (test("\\s--verify-tag(\\s|$)") | not)))
   then {
     hookSpecificOutput: {
       hookEventName: "PreToolUse",
       permissionDecision: "deny",
-      permissionDecisionReason: "Only the owner publishes the SDKs in other languages: an upload to PyPI or RubyGems, and a version tag that publishes the Go module, are his (docs/dashboard.md, Releasing). Build and test instead: bun run sdk:python, bun run sdk:ruby and bun run sdk:go in apps/api, and bun run release:check, are allowed. If you were only searching for these words, split them in your pattern."
+      permissionDecisionReason: "Only the owner publishes the SDKs in other languages: an upload to PyPI or RubyGems, and a version tag that publishes the Go module or a Composer package, are his (docs/dashboard.md, Releasing). A GitHub release of a version tag that is already in its repository is allowed with --verify-tag, which cannot make the tag. Build and test instead: bun run sdk:python, bun run sdk:ruby and bun run sdk:go in apps/api, and bun run release:check, are allowed. If you were only searching for these words, split them in your pattern."
     }
   }
   elif ($cmd | test("(^|[^A-Za-z0-9_-])(docker|podman|nerdctl)(\\s[^|;&]*)?\\s(push|login)([^A-Za-z0-9_-]|$)"))

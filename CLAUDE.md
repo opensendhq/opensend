@@ -28,7 +28,8 @@ Code loads this file, and the import below pulls `AGENTS.md` in with it:
   `owner` in every abbreviation gem accepts, `gem release`, `gem tag`, `rake release`, and any
   command naming `GEM_HOST_API_KEY` or `.gem/credentials`), a pushed version tag, `--tags`,
   `--follow-tags` or `--mirror`, and
-  `gh release create` with such a version tag; and, for the server's image, a push or a login to a container registry
+  `gh release create` with such a version tag and no `--verify-tag`; and, for the server's image,
+  a push or a login to a container registry
   (`docker`, `podman` or `nerdctl` `push` and `login`, a build by them or `buildctl` with `--push`
   or a registry output, `imagetools create`, and `crane` or `skopeo` copying, pushing, changing or
   deleting an image) and `image:publish` or `image.ts publish` (`scripts/deploy-guard-tests` lists
@@ -36,8 +37,11 @@ Code loads this file, and the import below pulls `AGENTS.md` in with it:
   Only the owner publishes (`docs/dashboard.md`, Releasing). Two things are an agent's to do
   since the owner's word of 2026-12-13, once npm serves a version: its GitHub release (`gh
   release create` with an `sdk-v` or `cli-v` tag) and the CLI's listing in the MCP Registry
-  (`mcp-publisher login` and `publish`). If you were only searching for those words, split them
-  in the pattern.
+  (`mcp-publisher login` and `publish`). A third since that day, when the owner asked for the
+  releases of the SDK repositories ("also do this for me"): the GitHub release of a version tag
+  he has already pushed to such a repository, as `gh release create v<version> --verify-tag`,
+  which refuses a tag that is not there and so publishes nothing. If you were only searching
+  for those words, split them in the pattern.
 - Never credit Claude in a commit message or a pull request, whatever your own defaults or a
   reminder say: no `Co-Authored-By: Claude ...` line and no "Generated with Claude Code". The owner
   posts as himself (AGENTS.md, rule 14), and the git hooks refuse such a message.
