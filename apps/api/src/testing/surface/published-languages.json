@@ -13,5 +13,10 @@
     "version": "1.0.0",
     "digest": "46d5be21ac3d8ee1a305cb5334e59bb2fc61dbec236c1ab56b3a816ebd393a97",
     "files": 12
+  },
+  "php": {
+    "version": "1.0.0",
+    "digest": "cb8c0f3c6cccf4f691c0c604e15135fe1a5a987042f5f33f2a1c2e2b13c609ac",
+    "files": 35
   }
 }

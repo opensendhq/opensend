@@ -217,7 +217,7 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
         ),
         docsList(
           'All of the code is in <repository>the repository on GitHub</repository> since 12 December. The product is under the MIT licence. The website, its content and the admin panel are published but not open source. Issues and pull requests are welcome, and its contributing guide says how.',
-          'The SDK and the command line are on npm. The SDKs for Python, Ruby and Go are out since 13 December: on PyPI, on RubyGems and as a Go module. The PHP SDK is built and not on Packagist yet.',
+          'The SDK and the command line are on npm. The SDKs for Python, Ruby, Go and PHP are out since 13 December: on PyPI, on RubyGems, as a Go module and on Packagist.',
           `The server for your own machine is out as an image since 13 December, and one line installs it. It sends through ${APP_NAME} for now, and the sending engine joins it in a later version.`,
         ),
         docsText(
