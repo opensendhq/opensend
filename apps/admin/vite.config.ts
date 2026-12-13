@@ -1,7 +1,6 @@
 import { reactRouter } from '@react-router/dev/vite'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
-import tsconfigPaths from 'vite-tsconfig-paths'
 
 const typegenOnly = process.argv.includes('typegen')
 
@@ -31,8 +30,9 @@ export default defineConfig(({ command }) => ({
       fromEnvless('VITE_PUBLIC_ADMIN_BACKEND_URL'),
     ),
   },
-  plugins: [reactRouter(), tsconfigPaths(), tailwindcss()],
+  plugins: [reactRouter(), tailwindcss()],
   resolve: {
+    tsconfigPaths: true,
     dedupe: ['react', 'react-dom', 'react-router', '@tanstack/react-query', 'next-themes'],
   },
   optimizeDeps: {

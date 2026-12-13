@@ -7,7 +7,9 @@ import type {
 import type { AdminHeaders, AdminKeyedMessages } from '@/types/types/admin'
 import { m } from '@repo/messages/paraglide/messages'
 
-export const ADMIN_API_ORIGIN: string = import.meta.env.VITE_PUBLIC_ADMIN_BACKEND_URL
+export const ADMIN_API_ORIGIN: string = String(
+  import.meta.env.VITE_PUBLIC_ADMIN_BACKEND_URL ?? '',
+)
 
 export const ADMIN_SESSION_QUERY: string[] = ['admin', 'session']
 

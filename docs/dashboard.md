@@ -9071,6 +9071,22 @@ to know:
   first week of April 2027. Before that, move the entry of the SDK and `POLAR_API_VERSION`
   to the version that is current by then (2027-01 is in the SDK and still in development),
   read what it changes, and run the test above, which holds the two to each other.
+- `react-router` and `@react-router/dev` are at 8.5.4 and `vite` at 8.4.2 since 2026-12-13,
+  from 7.18.7 and 6.3.5, and no page changed for it. Vite 8 reads the `paths` of a tsconfig by
+  itself (`resolve.tsconfigPaths` in the three `vite.config.ts`), so `vite-tsconfig-paths` is
+  gone. The nuqs adapter is the one for React Router 8 (`nuqs/adapters/react-router/v8`).
+  Vite 8 types an environment value as text that may be missing, which the admin's
+  `ADMIN_API_ORIGIN` now says. React Router 8 asks for Node 22.22 or newer, so `.nvmrc`
+  names Node 24, the one the builds were tried on. How it was proven, for the next upgrade:
+  the site was built on the old and on the new versions and all 1,504 files outside `assets`
+  were compared, 682 the same byte for byte and the 822 pages the same but for their script
+  tags and the names of asset files; six pages of the site and seven screens of the
+  dashboard, the dashboard against the API in memory, were drawn in headless Chrome from both
+  builds and compared pixel by pixel (the dashboard's within 16 pixels, the site's the same
+  but for the moving pattern of a hero, which differs as much between two captures of one
+  build); and the dev servers of the site and of the dashboard were opened. A first load of
+  a cold dev server can still fail once to fetch a route module while Vite prepares its
+  dependencies, and loads on the reload, as before.
 - Since React Router 7.18, `react-router typegen` loads each app's `vite.config.ts` as a
   production build does. The three configs refuse to start without their envless values, except
   for `typegen` (`typegenOnly`), which reads none of them and which the push hook runs with no

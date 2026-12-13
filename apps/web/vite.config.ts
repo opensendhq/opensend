@@ -3,7 +3,6 @@ import tailwindcss from '@tailwindcss/vite'
 import { readdir, readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
-import tsconfigPaths from 'vite-tsconfig-paths'
 
 const messagesDir = fileURLToPath(
   new URL('../../packages/messages/paraglide/messages/', import.meta.url),
@@ -86,8 +85,9 @@ export default defineConfig(({ command }) => ({
     'import.meta.env.VITE_PUBLIC_CLARITY_ID': JSON.stringify(optional('VITE_PUBLIC_CLARITY_ID')),
     'import.meta.env.VITE_PUBLIC_HOTJAR_ID': JSON.stringify(optional('VITE_PUBLIC_HOTJAR_ID')),
   },
-  plugins: [keyedMessagesInBuild(), reactRouter(), tsconfigPaths(), tailwindcss()],
+  plugins: [keyedMessagesInBuild(), reactRouter(), tailwindcss()],
   resolve: {
+    tsconfigPaths: true,
     dedupe: [
       'react',
       'react-dom',
@@ -107,7 +107,7 @@ export default defineConfig(({ command }) => ({
       'next-themes',
       '@trpc/client',
       '@trpc/tanstack-react-query',
-      'nuqs/adapters/react-router/v7',
+      'nuqs/adapters/react-router/v8',
       'superjson',
       'zod',
       ...sharedDependencies.map((name) => `@repo/ui > ${name}`),
