@@ -218,7 +218,10 @@ export const advanceBroadcast = async (
       ? await handOverMany(store, ports, batch, { opens: true, clicks: true })
       : null
   const results = handed?.results ?? []
-  if (results.length > 0 && results.every((result) => !result?.accepted && result?.unreachable)) {
+  if (
+    results.length > 0 &&
+    results.every((result) => !result?.accepted && result?.unreachable && !result?.deferred)
+  ) {
     return broadcast
   }
   const deferredAt = results.findIndex((result) => result?.deferred)

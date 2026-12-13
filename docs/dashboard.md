@@ -4794,7 +4794,8 @@ seconds (`DASHBOARD_PLATFORM_BATCH_TIMEOUT_MS`, `batchClient`), where every othe
 platform gives up after 10. A chunk the platform never answered is not counted as failed: the
 cursor stays, and the next run hands the same chunk over again with the same idempotency key
 (each letter's `dedupe` is the broadcast's id and the contact's), so the platform answers what it
-already did instead of sending twice. Each
+already did instead of sending twice. A chunk OpenEmail answers with a wait is not that case:
+its results say `deferred`, and the broadcast stops at the first reader it holds. Each
 message gets the contact's `{{first_name}}`, `{{last_name}}`, `{{email}}` and properties filled
 in, an unsubscribe link wherever `{{unsubscribe_url}}` stands (or, when the body has none, at the
 end of a fragment and before `</body>` of a whole document) and
