@@ -5440,16 +5440,19 @@ One switch says whether a package is on npm: `siteNpmRelease(track)` in
 (`docsCliNotOut`), the in-app reference, the Integrations settings, the homepage's CLI step and
 the SDK answers of the homepage and `/features` (`siteCliNoted`), and `llms.txt` read it. Until then they say the package is not on npm yet and give no
 install line and no steps from the repository, which is private. The same switch holds the Python
-SDK on PyPI, the Ruby SDK on RubyGems and the Go module: `siteNpmRelease` of the `python`, `ruby`
-and `go` tracks, read by the Python, Ruby and Go sections of the SDK page, `siteLanguagesNoted`
-(`sitePythonNoted`, `siteRubyNoted` and `siteGoNoted`) on the same answers, and `llms.txt`. For Go,
+SDK on PyPI, the Ruby SDK on RubyGems, the Go module and the PHP package on Packagist:
+`siteNpmRelease` of the `python`, `ruby`, `go` and `php` tracks, read by the Python, Ruby, Go and
+PHP sections of the SDK page, `siteLanguagesNoted` (`sitePythonNoted`, `siteRubyNoted`,
+`siteGoNoted` and `sitePhpNoted`) on the same answers, and `llms.txt`. For Go,
 `published` means that the proxy at `proxy.golang.org` serves the version (Releasing, step 3).
 
 ### The SDKs in other languages
 
 The owner asked for "SDKs in other languages" on 2026-12-11. Python is the first, Ruby the
 second and Go the third, all three built on 2026-12-12 at 1.0.0 on the same generator and
-published on 2026-12-13. PHP, Laravel, Java, Rust and .NET are not built (Not built yet).
+published on 2026-12-13. PHP is the fourth, built on 2026-12-13 at 1.0.0 at the owner's word
+("can we do packagist first"), and not published yet. Laravel, Java, Rust and .NET are not
+built (Not built yet).
 
 - **One generator.** `bun run sdk:methods` in `apps/api` writes the generated part of every
   language beside the TypeScript tables. `lib/sdk-languages/model.ts` is the shared core: it walks
@@ -5482,10 +5485,16 @@ published on 2026-12-13. PHP, Laravel, Java, Rust and .NET are not built (Not bu
   that Bundler's own require finds it under the name of the gem. `test/sdk-languages.test.ts`
   holds the four names. The Go module path is `github.com/<repository owner>/<slug>-go`
   (`PRODUCT_GO_MODULE`, from `PRODUCT_GO_REPOSITORY`) and its package the slug
-  (`PRODUCT_GO_PACKAGE`). Each has a version of its own, like the CLI
+  (`PRODUCT_GO_PACKAGE`). The PHP package is `<slug>/sdk` on Packagist
+  (`PRODUCT_PACKAGIST_PACKAGE`, the owner's choice of 2026-12-13, when the vendor names
+  `opensend`, `open-send` and `opensendhq` were all free there), its namespace the name of the
+  product as a class (`PRODUCT_PHP_NAMESPACE`) and its repository `<slug>-php`
+  (`PRODUCT_PHP_REPOSITORY`). Each has a version of its own, like the CLI
   (`SDK_PYTHON_VERSION`, 1.0.0, held equal to `pyproject.toml`; `SDK_RUBY_VERSION`, 1.0.0,
   written into `version.rb`, which the gemspec reads; `SDK_GO_VERSION`, 1.0.0, written into
-  `constants.go` as `Version`, since a Go module has no version but its tag), and a changelog
+  `constants.go` as `Version`, since a Go module has no version but its tag; `SDK_PHP_VERSION`,
+  1.0.0, written into `Constants.php` as `VERSION`, since Packagist takes a version from its
+  tag too), and a changelog
   track of its own (The changelog).
 - **Python.** `sdks/python`: `src/<module>/` holds a hand-written core (`_client.py`,
   `_errors.py`, `_webhooks.py`) and four generated files: `types.py` (a `TypedDict` for the input
@@ -5572,6 +5581,33 @@ published on 2026-12-13. PHP, Laravel, Java, Rust and .NET are not built (Not bu
   Its own tests are `*_test.go` (`testing` and `net/http/httptest`, 35 today), and
   `package_test.go` also refuses any comment in a file of the package but `//go:build` and the
   generated-code line.
+- **PHP.** `sdks/php`, the package `<slug>/sdk` with the namespace `OpenSend`: `src/` holds a
+  hand-written core (`Client.php`, the settings and the request; `ResourceGroup.php`, the base of
+  every resource; `OpenSendException.php`; `Webhook.php`) and the generated files: `Constants.php`
+  (the version and what it shares with the API and the TypeScript SDK), `ClientResources.php` (a
+  trait with one read-only property for each resource, which `Client` uses) and one class for
+  each resource under `Resources/`, since Composer's autoloader finds a class by its file. It
+  has no types beyond `array` (a doc block is a comment, and the repository has none), installs
+  no other package and needs PHP 8.2 or newer with its `curl` and `json` extensions
+  (`SDK_PHP_FLOOR`; it ran on 8.2.36 and on 8.6.0). A call is
+  `$opensend-><resource>-><call>(id?, input?)`: the names of the method list unchanged
+  (`$opensend->apiKeys->list()`, since PHP takes a keyword as the name of a method), one array
+  with the field names of the API, `idempotencyKey:` on `emails.send`, `emails.batch` and
+  `events.send`, a `DateTimeInterface` sent as an ISO 8601 date, an empty JSON object written
+  `(object) []` (an empty PHP array is a list), and the answer as arrays keyed by the API's field
+  names, where an empty object and an empty list are both `[]`. It mirrors the TypeScript client
+  as the others do, with `new OpenSend\Client(apiKey, baseUrl:, timeout:)`,
+  `OpenSend\OpenSendException` (`getCode()` holds the code, as `PDOException` does, beside
+  `status`, `type`, `requestId` and `getPrevious()`), cURL with no redirect followed and no call
+  tried again, and `OpenSend\Webhook::verify(payload:, signature:, secret:)`. Three things are
+  its own. `timeout` bounds the whole call, since cURL counts it that way. The key is held in a
+  `WeakMap` beside the client and never in a property, so `var_dump`, `print_r`, `var_export`
+  and a cast to an array cannot show it, and a client cannot be serialized. And it has no
+  refusal in a web page: no PHP that runs in a browser was run here, and a check nobody ran is
+  not shipped. Its own tests are in `sdks/php/tests`, with no framework to install:
+  `php tests/all.php` runs every `test_*.php` on a small harness (`harness.php`) against a local
+  HTTP server in a child process (`server.php`), counts a warning or a deprecation as a failure,
+  and also proves that no call is tried again.
 - **End to end.** `bun run sdk:python` in `apps/api` (`test/sdk-python.e2e.ts`) runs the unit
   tests, then serves the API's handler on a loopback port the system picks
   (`src/testing/sdk-world.ts`), with a fresh docs world for each call
@@ -5602,6 +5638,13 @@ published on 2026-12-13. PHP, Laravel, Java, Rust and .NET are not built (Not bu
   with a field taken out of an answer, a `Nullable` turned into a plain pointer, or a JSON tag
   misspelled fails it by name. It sets `GOPROXY=off` and `GOTOOLCHAIN=local`, so it downloads
   nothing, and without Go 1.26 or newer it fails and says which to install.
+  `bun run sdk:php` (`test/sdk-php.e2e.ts`) does it for PHP with `sdks/php/tests/e2e.php`, which
+  reads the plan with its objects kept, so that an empty object in a sample is sent as one,
+  calls each method with the sample as an array, evaluates each printed example, and runs the six
+  snippets from a folder that holds an empty `vendor/autoload.php`, since each snippet starts by
+  requiring it as a reader's script does. On 2026-12-13: 40 unit tests, 135 methods, 135
+  examples, 6 snippets and 2 deliveries, in about seven seconds, on PHP 8.2.36 and on 8.6.0.
+  Without PHP 8.2 or newer with curl it fails and says which to install.
 - **Docs.** `docs:reference` prints the Python call of every method beside the TypeScript one
   (`example.python`, null where the SDK has no call) and the facts of the package
   (`DOCS_INDEX.languages.python`). The REST and SDK views of a method page show it, and the SDK
@@ -5613,7 +5656,9 @@ published on 2026-12-13. PHP, Laravel, Java, Rust and .NET are not built (Not bu
   client.<Resource>.<Call>(ctx, ...)`, printed with Go's own alignment by the generator, so the
   push gate needs no Go), `DOCS_INDEX.languages.go`, the sections Go and Calls in Go, and
   `apps/api/test/docs/go-*.go`, which are whole programs a reader can run but the webhook
-  handler.
+  handler. PHP has `example.php` (`$opensend-><resource>-><call>(...)`),
+  `DOCS_INDEX.languages.php`, the sections PHP and Calls in PHP, and
+  `apps/api/test/docs/php-*.php`, each a script that starts by requiring Composer's autoloader.
 - **Published.** The three went out at 1.0.0 on 2026-12-13. The owner uploaded the wheel and the
   sdist to PyPI and the gem to RubyGems from his own terminal, the files `bun run release:check`
   built on `2c8598a39`, and each registry serves them with the SHA-256 of that build. He then
@@ -5647,7 +5692,10 @@ published on 2026-12-13. PHP, Laravel, Java, Rust and .NET are not built (Not bu
   and its line in `docsSamplesOf` and `DOCS_FACE_LANGUAGES`; the hand-written core and tests in
   `sdks/<language>/`; a test program like `tests/e2e.py` and a `bun run sdk:<language>` like
   `test/sdk-python.e2e.ts` (the harness and the plan are shared); a changelog track; a release
-  step; its file type in `scripts/comments` (Go, Python and Ruby are there). Ruby's lexer
+  step; its file type in `scripts/comments` (Go, Python, Ruby and PHP are there). PHP is read
+  by PHP's own tokenizer (`scripts/comments/php.ts` runs `PhpToken::tokenize` in a `php`
+  process, as the platform's repository does), so a PHP file is checked on a machine that has
+  PHP and reported as skipped on one that has none. Ruby's lexer
   (`scripts/comments/ruby.ts`: heredocs, percent literals, regexes, character literals,
   interpolation, `=begin` blocks and `__END__`) was checked on 2026-12-12 against Ruby's own
   parser, Prism, over the 3,127 files of Ruby 3.3's library and gems: it took no code for a
@@ -5721,6 +5769,19 @@ to it edits that entry, since the changelog check refuses an older entry without
    1.26 or newer with `gofmt` on the PATH and says so otherwise, and `release:publish go`
    refuses. A major version of the Go SDK past 1 needs `/v2` at the end of the module path, so
    the owner decides it with the path.
+   The PHP SDK is a sixth (`bun run release:check php`): it runs `bun run sdk:php` in the clone,
+   copies `sdks/php` into the folder of the tarballs as `<slug>-php` (the files the public
+   repository will hold at its root), checks that its `composer.json` names the package of the
+   config, runs `composer validate --strict` and the unit tests on the copy, then installs the
+   copy with Composer into a project of its own in the clone, from a path repository with
+   Packagist switched off and the network disabled (`COMPOSER_DISABLE_NETWORK`), loads it from
+   there, checks its version and where it loaded from, and runs the unit tests on the installed
+   package, which holds no tests of its own (`.gitattributes`). It ends with the folder and the
+   owner's steps: put the folder's files at the root of a clone of the public repository, commit,
+   tag that commit `v<version>` there and push the tag; the first time, submit the repository's
+   address on packagist.org; once Packagist lists the version, tag this repository's commit
+   `php-v<version>`, set `published` and push as in step 5. It needs PHP 8.2 or newer with curl,
+   and Composer, on the PATH and says so otherwise, and `release:publish php` refuses.
 4. The owner publishes. `bun run release:publish sdk` (or `cli`, or nothing for both) runs the same
    check and then publishes the tarballs it built, the SDK first, through a temporary npm config that
    reads `NPM_TOKEN` from the envless project `sdk` (environment `prod`). The file holds
@@ -6386,7 +6447,9 @@ day a fifth came, the Ruby SDK at `/changelog/ruby` (`-ruby.ts`), between Python
 whose chip and sentences say RubyGems; it is in `SITE_CHANGELOG_UNPICTURED` too. A sixth came
 after it, the Go SDK at `/changelog/go` (`-go.ts`), between Ruby and the CLI: a Go module is
 in no registry of its own, so its chip says Published or Not published yet, and it is in
-`SITE_CHANGELOG_UNPICTURED` as well.
+`SITE_CHANGELOG_UNPICTURED` as well. A seventh came on 2026-12-13, the PHP SDK at
+`/changelog/php` (`-php.ts`), between Go and the CLI, whose chip and sentences say Packagist; it
+is in `SITE_CHANGELOG_UNPICTURED` too.
 
 **A release is typed data.** Each track's releases are a list in a file of its own, newest
 first: `constants/site-changelog-platform.ts`, `-sdk.ts` and `-cli.ts`. A release has a `date`
@@ -6661,7 +6724,7 @@ SMTP on our cloud, which needs a host, a certificate and a DNS name that only th
 accepted socket into a TLS one, the content id of an image in a message sent over SMTP, which
 `emails.send` does not take. Other tools connect through the API and webhooks, as the guide shows
 (The docs, Connect other tools), but there is no app of the product in the marketplaces of n8n,
-Make or Zapier, and no built-in export to a data warehouse. SDKs: PHP, Laravel, Java,
+Make or Zapier, and no built-in export to a data warehouse. SDKs: Laravel, Java,
 Rust and .NET are not built, since their toolchains are not on the machine this was built on and
 an SDK nobody ran is not shipped (The SDKs in other languages). The Python SDK, on PyPI since
 2026-12-13, was run on Python
@@ -6677,7 +6740,12 @@ was run on Go 1.27.4 only (1.26 is its floor), the in-app reference and the cata
 no Go tab, pkg.go.dev shows its types with no descriptions, a set of values is a plain
 `string` with no named constants, a field the API adds to an answer after a version is left out
 of its struct until the next version, and it opens a new connection for every call. None of the
-three has the paging helper or the opt-in retries planned for the TypeScript one. In the assistant (Ask anything, Files): a PDF, a spreadsheet or any file that is not
+three has the paging helper or the opt-in retries planned for the TypeScript one. The PHP SDK
+is not on Packagist yet, it was run on PHP 8.2.36 and 8.6.0 only (8.2 is its floor), the in-app
+reference shows no PHP tab, its answers are arrays, in which an empty JSON object and an empty
+list look the same, an input or an answer has no type beyond `array`, it opens a new connection
+for every call, it has no paging helper and no retries either, and no Laravel package sits on
+top of it yet (no service provider, no facade and no config file). In the assistant (Ask anything, Files): a PDF, a spreadsheet or any file that is not
 text or one of four kinds of image is refused, a file goes with one question and is never kept,
 an image reaches only a model whose name says it takes images, and the command line has no
 command for the assistant. The dashboard marks each of these "Soon" or leaves it out instead of showing made-up

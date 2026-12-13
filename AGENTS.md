@@ -153,11 +153,13 @@ This is a Bun workspace monorepo:
   file convention. Treat it as a dependency: do not restyle it and do not add product code to it
 - `packages/tsconfig/` - Shared TypeScript configuration
 - `sdks/` - The SDKs in other languages, outside the Bun workspaces: `sdks/python`,
-  `sdks/ruby` and `sdks/go` today. Their generated part is written by `bun run sdk:methods` in
+  `sdks/ruby`, `sdks/go` and `sdks/php` today. Their generated part is written by `bun run sdk:methods` in
   `apps/api`, the same command as the TypeScript tables, and `bun run sdk:python`,
-  `bun run sdk:ruby` and `bun run sdk:go` there run each one end to end (`docs/dashboard.md`, The
-  SDKs in other languages). All three are published at 1.0.0 since 2026-12-13: `opensend-sdk` on
-  PyPI and on RubyGems, and the Go module by its tag in `opensendhq/opensend-go`
+  `bun run sdk:ruby`, `bun run sdk:go` and `bun run sdk:php` there run each one end to end (`docs/dashboard.md`, The
+  SDKs in other languages). The first three are published at 1.0.0 since 2026-12-13:
+  `opensend-sdk` on PyPI and on RubyGems, and the Go module by its tag in
+  `opensendhq/opensend-go`. The PHP one, `opensend/sdk`, is built since that day and not on
+  Packagist yet
 - `lint/house-rules.mjs` - The oxlint plugin behind the `house/` rules
 - `scripts/` - The dev scripts (`dev-dashboard.sh`, `dev-dashboard-api.sh`, `dev-dashboard-web.sh`,
   `ports.sh`), the envless wrapper (`envless.sh`, `env-checks.sh`), the comment stripper, the commit
@@ -943,6 +945,8 @@ Only what a tool reads. The list is `SCRIPT_DIRECTIVES` and its neighbours in
 - In Go, the `//go:` directives such as `//go:build`, `//line`, the output an
   example checks, and the generated-code line (`// Code generated ... DO NOT EDIT.`),
   which every generated file of the Go SDK starts with.
+- In PHP, nothing but a legal notice. An attribute (`#[...]`) is code, and the tool reads a
+  PHP file with PHP's own tokenizer, so it checks one only on a machine that has PHP.
 - In Python, `type:`, `noqa`, `pragma:` and `fmt:` directives and the encoding
   line. In Ruby, the magic comments of a file's first lines, which the
   interpreter reads (every file of the Ruby SDK starts with
@@ -1535,7 +1539,7 @@ path, its input and output schemas, a sample and the function that runs it. List
 | MCP | one tool per method, named after its namespace and call |
 | Assistant | the same tools: a read runs, and a change comes back as a proposal to confirm |
 | SDK | `packages/opensend`, whose method, input and type tables `bun run sdk:methods` writes, leaving out the few methods only a signed-in person may call |
-| SDKs in other languages | `sdks/python`, `sdks/ruby` and `sdks/go`, whose generated part the same command writes from the same list |
+| SDKs in other languages | `sdks/python`, `sdks/ruby`, `sdks/go` and `sdks/php`, whose generated part the same command writes from the same list |
 | CLI | `packages/cli`, one command for each MCP tool, read from those two tables |
 | Reference | the API page in the dashboard, which reads the method catalog |
 | Docs | the pages under `/docs`, whose reference `bun run docs:reference` writes with examples it ran |
@@ -1625,7 +1629,10 @@ it:
   Ruby gem's `<slug>-sdk.gemspec`, `README.md` and the `module` of its hand-written files
   (`sdks/ruby/lib/<slug>/`), and the Go module's `README.md`, the package clause of its
   hand-written files and the import path in its test program and in the docs' Go snippets
-  (`go.mod` is generated from the config), which `test/sdk-languages.test.ts` holds to the config,
+  (`go.mod` is generated from the config), and the PHP package's `composer.json` (its name, the
+  namespace it loads and its links), `README.md`, the `namespace` of its hand-written files
+  (`sdks/php/src`) and the class names in the docs' PHP snippets, which
+  `test/sdk-languages.test.ts` holds to the config,
   the names its code exports and the names of its environment values, the Worker names in
   `apps/api/wrangler.dashboard.jsonc`, and the server's command with its install script (`bin` in
   `apps/server/prebuild/package.json`, `NAME` in `apps/server/deploy/install.sh`). A test in
@@ -1772,7 +1779,7 @@ stale sentence is worse than a missing one.
 
 The gate: `.husky/commit-msg` and `.husky/pre-push` run `scripts/git-rules`, which refuse a commit
 whose files include code and no documentation. Code is a `.ts`, `.tsx`, `.js`, `.mjs`, `.sql`,
-`.py`, `.rb`, `.go` or Ruby build file outside tests, `testing/`, `testdata/`, generated files,
+`.py`, `.rb`, `.go`, `.php` or Ruby build file outside tests, `testing/`, `testdata/`, generated files,
 paraglide and `.d.ts`. Documentation is anything in `docs/`, this file, `CLAUDE.md`, a
 `README.md`, the public docs pages, the changelogs, the privacy policy and the terms. A change
 that leaves every page true, such as a typo in a log line or a refactor nobody can see, says so in

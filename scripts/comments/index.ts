@@ -6,7 +6,8 @@ import { applyEdits, lineNumberAt } from '@/comments/remove'
 import type { FileScan, HookInput } from '@/comments/types'
 import { languageOf, scanSource } from '@/comments/scan'
 import { hasTypeScriptApi } from '@/comments/script'
-import { COMMENT_GIT_ARGUMENTS, HOOK_TOOLS } from '@/comments/constants'
+import { COMMENT_GIT_ARGUMENTS, HOOK_TOOLS, LANGUAGES } from '@/comments/constants'
+import { primePhp } from '@/comments/php'
 
 function git(args: string[], cwd: string) {
   return execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
@@ -45,6 +46,11 @@ function report(scans: FileScan[], verb: string) {
 
 function runOnFiles(root: string, paths: string[], isCheck: boolean) {
   const readable = paths.filter((path) => languageOf(path) !== null && existsSync(resolve(root, path)))
+  primePhp(
+    readable
+      .filter((path) => languageOf(path) === LANGUAGES.PHP)
+      .map((path) => readFileSync(resolve(root, path), 'utf8')),
+  )
   const scans = readable.map((path) =>
     scanFile(path, (file) => readFileSync(resolve(root, file), 'utf8')),
   )

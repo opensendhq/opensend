@@ -69,6 +69,7 @@ Every method is declared once, and its REST endpoint, its MCP tool, its SDK meth
 | Python SDK | [`opensend-sdk`](https://pypi.org/project/opensend-sdk/), imported as `opensend`, for Python 3.11 and newer, from the same list of methods ([SDK](https://opensend.sh/docs/sdk#python)) | Live, 1.0.0 on PyPI |
 | Ruby SDK | [`opensend-sdk`](https://rubygems.org/gems/opensend-sdk), required as `opensend`, for Ruby 3.3 and newer, from the same list of methods ([SDK](https://opensend.sh/docs/sdk#ruby)) | Live, 1.0.0 on RubyGems |
 | Go SDK | [`github.com/opensendhq/opensend-go`](https://github.com/opensendhq/opensend-go), for Go 1.26 and newer, from the same list of methods ([SDK](https://opensend.sh/docs/sdk#go)) | Live, 1.0.0 as a Go module |
+| PHP SDK | `opensend/sdk`, the namespace `OpenSend`, for PHP 8.2 and newer, from the same list of methods ([SDK](https://opensend.sh/docs/sdk#php)) | Built, not on Packagist yet |
 | Command line | [`@open-send/cli`](https://www.npmjs.com/package/@open-send/cli), the `opensend` command ([Command line](https://opensend.sh/docs/cli)) | Live, 1.1.0 on npm |
 
 To give an agent the API, add the MCP server to its client. This is the entry for Claude Code, in `.mcp.json`:

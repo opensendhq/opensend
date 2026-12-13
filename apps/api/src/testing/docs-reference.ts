@@ -59,6 +59,12 @@ const snippetsRead = (): DashboardDocsSnippets => {
     goCalls: read(DASHBOARD_DOCS_SNIPPET_FILES.goCalls),
     goErrors: read(DASHBOARD_DOCS_SNIPPET_FILES.goErrors),
     goWebhook: read(DASHBOARD_DOCS_SNIPPET_FILES.goWebhook),
+    phpSetup: read(DASHBOARD_DOCS_SNIPPET_FILES.phpSetup),
+    phpOptions: read(DASHBOARD_DOCS_SNIPPET_FILES.phpOptions),
+    phpFirstEmail: read(DASHBOARD_DOCS_SNIPPET_FILES.phpFirstEmail),
+    phpCalls: read(DASHBOARD_DOCS_SNIPPET_FILES.phpCalls),
+    phpErrors: read(DASHBOARD_DOCS_SNIPPET_FILES.phpErrors),
+    phpWebhook: read(DASHBOARD_DOCS_SNIPPET_FILES.phpWebhook),
   }
 }
 

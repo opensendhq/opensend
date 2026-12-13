@@ -9,6 +9,8 @@ import {
   DOCS_GO,
   DOCS_GO_CODE,
   DOCS_PACKAGE,
+  DOCS_PHP,
+  DOCS_PHP_CODE,
   DOCS_PY,
   DOCS_PYTHON,
   DOCS_RB,
@@ -81,6 +83,7 @@ import { DASHBOARD_PROPERTY_ID_PREFIX } from '@repo/api/constants/dashboard-peop
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { DOCS_METHODS } from '@/constants/docs-methods.generated'
 import { API_PATHS } from '@repo/api/constants/api-paths'
+import { SDK_PHP_ERROR, SDK_PHP_WEBHOOK } from '@repo/api/constants/sdk-php'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { siteNpmRelease } from '@/constants/site-changelog-npm'
 import { docsCliNotOut } from '@/constants/docs-pages-cli'
@@ -314,10 +317,24 @@ const goInstall = (): DocsBlock[] =>
         ),
       ]
 
+const phpInstall = (): DocsBlock[] =>
+  siteNpmRelease(SITE_CHANGELOG_TRACKS.PHP)
+    ? [
+        docsCode(DOCS_BASH, `composer require ${DOCS_PHP.package}`),
+        docsText(
+          "Laravel, Symfony and any project that loads Composer's autoloader find it by themselves.",
+        ),
+      ]
+    : [
+        docsNote(
+          `The PHP package is not on Packagist yet. It will install as \`${DOCS_PHP.package}\`, and <changelogPhp>its changelog</changelogPhp> says when it is out.`,
+        ),
+      ]
+
 export const DOCS_PAGE_SDK: DocsPage = {
   slug: 'sdk',
   title: 'SDK',
-  lede: 'The API as a client in TypeScript, Python, Ruby and Go: one call for every method a key may call, with the same input.',
+  lede: 'The API as a client in TypeScript, Python, Ruby, Go and PHP: one call for every method a key may call, with the same input.',
   sections: [
     {
       id: 'install',
@@ -443,6 +460,9 @@ export const DOCS_PAGE_SDK: DocsPage = {
         ),
         docsText(
           `The Go SDK keeps one as well, by the same rules, and raises its major version to drop a version of Go. As with every Go module, a new major version comes with an import path that ends in \`/v2\`. <changelogGo>Its changelog</changelogGo> lists every version.`,
+        ),
+        docsText(
+          `The PHP SDK keeps one of its own as well, by the same rules, and raises its major version to drop a version of PHP. <changelogPhp>Its changelog</changelogPhp> lists every version.`,
         ),
       ],
     },
@@ -643,11 +663,73 @@ export const DOCS_PAGE_SDK: DocsPage = {
       ],
     },
     {
+      id: 'php',
+      title: 'PHP',
+      blocks: [
+        ...phpInstall(),
+        docsText(
+          `The PHP SDK runs on PHP ${DOCS_PHP.floor} or newer and needs no other package, only PHP's own curl and json extensions. This is version ${DOCS_PHP.version}. It is written from the same list of methods as the TypeScript SDK, and a test calls every method of both against the API and compares the answers.`,
+        ),
+        docsText(
+          `With nothing given, the client reads the key from \`${DOCS_PHP.keyEnv}\` and the address from \`${DOCS_PHP.urlEnv}\`, and calls our cloud when that is empty. Like the TypeScript SDK it runs on a server.`,
+        ),
+        docsCode(DOCS_PHP_CODE, DOCS_INDEX.snippets.phpSetup),
+        docsText('Or give them yourself.'),
+        docsCode(DOCS_PHP_CODE, DOCS_INDEX.snippets.phpOptions),
+        docsTable(
+          'The arguments of the PHP client',
+          ['Argument', 'Meaning'],
+          [
+            ['`apiKey`', `The API key, first. Without it the client reads \`${DOCS_PHP.keyEnv}\`.`],
+            [
+              '`baseUrl:`',
+              `The address of the API. Without it the client reads \`${DOCS_PHP.urlEnv}\`, and without that it calls our cloud.`,
+            ],
+            [
+              '`timeout:`',
+              `How long a whole call may take, in seconds. Without it the client waits ${DOCS_PHP.timeoutSeconds} seconds.`,
+            ],
+          ],
+        ),
+        docsText('Then send an email:'),
+        docsCode(DOCS_PHP_CODE, DOCS_INDEX.snippets.phpFirstEmail),
+      ],
+    },
+    {
+      id: 'php-calls',
+      title: 'Calls in PHP',
+      blocks: [
+        docsText(
+          `A method is \`$${DOCS_CLIENT}-><resource>-><method>(...)\`, with the names of the method list unchanged: \`$${DOCS_CLIENT}->apiKeys->list()\`. It takes one array with the field names of the API, such as \`from\` and \`scheduledAt\`, and a call returns what the API answered, as arrays with the field names of the API as keys. A method whose address holds an id takes the id first, and an empty JSON object is written \`(object) []\`.`,
+        ),
+        docsCode(DOCS_PHP_CODE, DOCS_INDEX.snippets.phpCalls),
+        docsText(
+          `\`emails.send\`, \`emails.batch\` and \`events.send\` also take \`idempotencyKey:\`, sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header, and a \`DateTimeInterface\` is sent as an ISO 8601 date. The client sends each call once and follows no redirect.`,
+        ),
+        docsText(
+          `A call that fails throws \`${DOCS_PHP.module}\\${SDK_PHP_ERROR}\`, with \`getCode()\`, \`type\`, \`status\`, \`getMessage()\` and \`requestId\`. \`getPrevious()\` holds what failed underneath.`,
+        ),
+        docsCode(DOCS_PHP_CODE, DOCS_INDEX.snippets.phpErrors),
+        docsTable(
+          'The codes the PHP client adds',
+          ['Code', 'Meaning'],
+          DOCS_PHP.codes.map((entry) => [`\`${entry.code}\``, entry.message]),
+        ),
+        docsText(
+          `\`${DOCS_PHP.module}\\${SDK_PHP_WEBHOOK}::verify(payload:, signature:, secret:)\` checks a delivery and returns its event, or throws \`invalid_signature\`. Give it the raw body and the \`${DOCS_PHP.signatureHeader}\` header, whose name the package holds as \`${DOCS_PHP.module}\\${SDK_PHP_WEBHOOK}::SIGNATURE_HEADER\`.`,
+        ),
+        docsCode(DOCS_PHP_CODE, DOCS_INDEX.snippets.phpWebhook),
+        docsText(
+          'Call it from your framework with the raw body and the headers: `$request->getContent()` and `$request->header()` in Laravel, `$request->getContent()` and `$request->headers->get()` in Symfony.',
+        ),
+      ],
+    },
+    {
       id: 'languages',
       title: 'Other languages',
       blocks: [
         docsText(
-          `TypeScript, Python, Ruby and Go have an SDK. From any other language, call the API over HTTP: <api>the reference</api> shows every request as cURL, and \`GET ${API_PATHS.DASHBOARD_OPENAPI}\` is an OpenAPI document that a generator can turn into a client.`,
+          `TypeScript, Python, Ruby, Go and PHP have an SDK. From any other language, call the API over HTTP: <api>the reference</api> shows every request as cURL, and \`GET ${API_PATHS.DASHBOARD_OPENAPI}\` is an OpenAPI document that a generator can turn into a client.`,
         ),
       ],
     },

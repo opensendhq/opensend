@@ -28,4 +28,8 @@ export const SITE_META_GO_LANGUAGE: string = 'Go'
 
 export const SITE_META_GO_RUNTIMES: string[] = ['Go']
 
+export const SITE_META_PHP_LANGUAGE: string = 'PHP'
+
+export const SITE_META_PHP_RUNTIMES: string[] = ['PHP']
+
 export const SITE_META_PRICE_DIGITS: number = 2

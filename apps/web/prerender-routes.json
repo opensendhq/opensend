@@ -27,6 +27,7 @@
   "/changelog",
   "/changelog/cli",
   "/changelog/go",
+  "/changelog/php",
   "/changelog/python",
   "/changelog/ruby",
   "/changelog/sdk",

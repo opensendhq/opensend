@@ -36,7 +36,22 @@ import {
   RELEASE_GO_SMOKE_FILE,
   RELEASE_GO_SMOKE_MAIN,
   RELEASE_NO_GO,
+  RELEASE_NO_PHP,
+  RELEASE_PHP_AUTOLOAD,
+  RELEASE_PHP_BY_HAND,
+  RELEASE_PHP_COPY,
+  RELEASE_PHP_E2E,
+  RELEASE_PHP_ENV,
+  RELEASE_PHP_FOLDER,
+  RELEASE_PHP_HOME,
+  RELEASE_PHP_INSTALL,
+  RELEASE_PHP_MANIFEST,
+  RELEASE_PHP_SMOKE,
+  RELEASE_PHP_TESTS,
+  RELEASE_PHP_VALIDATE,
+  RELEASE_PHP_VERSION,
   releaseGoSmokeModule,
+  releasePhpSmokeManifest,
   RELEASE_NO_RUBY,
   RELEASE_RUBY_BY_HAND,
   RELEASE_RUBY_E2E,
@@ -83,12 +98,13 @@ import {
   releasePending,
   releaseSummary,
 } from '@/release/constants'
-import { PRODUCT_PACKAGE } from '@api/constants/product-config'
+import { PRODUCT_PACKAGE, PRODUCT_PACKAGIST_PACKAGE } from '@api/constants/product-config'
 import { SECURITY_TXT_RENEW_DAYS } from '@api/constants/security-txt'
 import { valuesOf } from '@api/constants/sets'
 import type {
   ReleaseOnly,
   ReleasePacked,
+  ReleasePhpManifest,
   ReleaseState,
   ReleaseStep,
   ReleaseTrack,
@@ -134,6 +150,10 @@ if (publishing && only === RELEASE_ONLY.RUBY) {
 }
 if (publishing && only === RELEASE_ONLY.GO) {
   console.error(RELEASE_GO_BY_HAND)
+  process.exit(1)
+}
+if (publishing && only === RELEASE_ONLY.PHP) {
+  console.error(RELEASE_PHP_BY_HAND)
   process.exit(1)
 }
 const wanted = (name: ReleaseOnly): boolean => only === null || only === name
@@ -234,6 +254,9 @@ const drifts = [
   ...(wanted(RELEASE_ONLY.GO) && here.go.code !== state.go.code
     ? [releaseDrift(RELEASE_NAMES[RELEASE_ONLY.GO], here.go.code, state.go.code)]
     : []),
+  ...(wanted(RELEASE_ONLY.PHP) && here.php.code !== state.php.code
+    ? [releaseDrift(RELEASE_NAMES[RELEASE_ONLY.PHP], here.php.code, state.php.code)]
+    : []),
 ]
 if (drifts.length > 0 && publishing) fail(drifts.join(' Also, '))
 for (const drift of drifts) console.warn(`Note: ${drift}`)
@@ -242,12 +265,15 @@ const cli = wanted(RELEASE_ONLY.CLI) && releasing('CLI', state.cli)
 const python = wanted(RELEASE_ONLY.PYTHON) && releasing(RELEASE_NAMES[RELEASE_ONLY.PYTHON], state.python)
 const ruby = wanted(RELEASE_ONLY.RUBY) && releasing(RELEASE_NAMES[RELEASE_ONLY.RUBY], state.ruby)
 const goModule = wanted(RELEASE_ONLY.GO) && releasing(RELEASE_NAMES[RELEASE_ONLY.GO], state.go)
-if (!sdk && !cli && !python && !ruby && !goModule) fail(releaseNothing(only))
+const phpPackage = wanted(RELEASE_ONLY.PHP) && releasing(RELEASE_NAMES[RELEASE_ONLY.PHP], state.php)
+if (!sdk && !cli && !python && !ruby && !goModule && !phpPackage) fail(releaseNothing(only))
 const python3 = python ? (Bun.which('python3', { PATH: plainPath }) ?? fail(RELEASE_NO_PYTHON)) : ''
 const rubyCommand = ruby ? (Bun.which('ruby', { PATH: plainPath }) ?? fail(RELEASE_NO_RUBY)) : ''
 const gemCommand = ruby ? (Bun.which('gem', { PATH: plainPath }) ?? fail(RELEASE_NO_RUBY)) : ''
 const goCommand = goModule ? (Bun.which('go', { PATH: plainPath }) ?? fail(RELEASE_NO_GO)) : ''
 const gofmtCommand = goModule ? (Bun.which('gofmt', { PATH: plainPath }) ?? fail(RELEASE_NO_GO)) : ''
+const phpCommand = phpPackage ? (Bun.which('php', { PATH: plainPath }) ?? fail(RELEASE_NO_PHP)) : ''
+const composerCommand = phpPackage ? (Bun.which('composer', { PATH: plainPath }) ?? fail(RELEASE_NO_PHP)) : ''
 if (Date.parse(state.securityExpires) - Date.now() < SECURITY_TXT_RENEW_DAYS * RELEASE_DAY_MS) {
   fail(`security.txt expires on ${state.securityExpires}. Move SECURITY_TXT_EXPIRES in apps/api/src/constants/security-txt.ts a year ahead first.`)
 }
@@ -315,12 +341,37 @@ const goBuilt = (): string[] => {
   return [copy]
 }
 
+const phpBuilt = (): string[] => {
+  run(RELEASE_PHP_E2E, folder)
+  const copy = join(tarballFolder, RELEASE_PHP_COPY)
+  cpSync(join(folder, RELEASE_PHP_FOLDER), copy, { recursive: true })
+  const manifest = JSON.parse(readFileSync(join(copy, RELEASE_PHP_MANIFEST), 'utf8')) as ReleasePhpManifest
+  if (manifest.name !== PRODUCT_PACKAGIST_PACKAGE) {
+    fail(`the PHP package in ${copy} is named ${manifest.name ?? 'nothing'}, not ${PRODUCT_PACKAGIST_PACKAGE}.`)
+  }
+  const env = { ...RELEASE_PHP_ENV, COMPOSER_HOME: join(folder, RELEASE_PHP_HOME) }
+  const step = (label: string, command: string[], where: string): string =>
+    run({ label, command, folder: where, env }, '')
+  step('Check the manifest of the PHP SDK', [composerCommand, ...RELEASE_PHP_VALIDATE], copy)
+  step('Run its unit tests on the copy', [phpCommand, RELEASE_PHP_TESTS], copy)
+  const smoke = join(folder, RELEASE_PHP_SMOKE)
+  mkdirSync(smoke, { recursive: true })
+  writeFileSync(join(smoke, RELEASE_PHP_MANIFEST), releasePhpSmokeManifest(state.php.code, copy))
+  step('Install it with Composer into a project of its own', [composerCommand, ...RELEASE_PHP_INSTALL], smoke)
+  const [version = '', home = ''] = step('Load it', [phpCommand, '-r', RELEASE_PHP_VERSION], smoke).trim().split(' ')
+  if (version !== state.php.code) fail(`the PHP SDK says ${version}, not ${state.php.code}.`)
+  if (!home.startsWith(realpathSync(smoke))) fail(`the PHP SDK loaded from ${home || 'nowhere'}, not from the project Composer installed it in.`)
+  step('Run its unit tests on the installed package', [phpCommand, join(copy, RELEASE_PHP_TESTS), join(smoke, RELEASE_PHP_AUTOLOAD)], smoke)
+  return [copy]
+}
+
 const tarballs: ReleasePacked = {
   sdk: sdk ? packed('Pack the SDK', join(folder, RELEASE_SDK_FOLDER, RELEASE_PACKAGE_FOLDER), tarballFolder) : null,
   cli: cli ? packed('Pack the CLI', join(folder, RELEASE_CLI_FOLDER, RELEASE_PACKAGE_FOLDER), tarballFolder) : null,
   python: python ? pythonBuilt() : [],
   ruby: ruby ? rubyBuilt() : [],
   go: goModule ? goBuilt() : [],
+  php: phpPackage ? phpBuilt() : [],
 }
 const smoke = mkdtempSync(join(tmpdir(), RELEASE_SMOKE_PREFIX))
 leftovers.add(smoke)

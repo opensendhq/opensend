@@ -12,6 +12,7 @@ export interface Languages {
   CSHARP: 'csharp'
   PYTHON: 'python'
   RUBY: 'ruby'
+  PHP: 'php'
   LINE: 'line'
 }
 
@@ -131,6 +132,8 @@ export interface RubyScan {
   edits: CommentEdit[]
   heredocs: RubyHeredoc[]
 }
+
+export type PhpCommentRange = [number, number]
 
 export interface CommentsCase {
   name: string

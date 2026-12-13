@@ -46,6 +46,15 @@ export const DESIGN_SYSTEM_CODE_SEND_SAMPLES: CodeSample[] = [
 })`,
   },
   {
+    language: CODE_SAMPLE_LANGUAGES.PHP,
+    code: `$email = $client->emails->send([
+    'from' => 'Ada <ada@example.com>',
+    'to' => ['grace@example.com'],
+    'subject' => 'Your receipt for November',
+    'html' => '<p>Thanks for your order.</p>',
+]);`,
+  },
+  {
     language: CODE_SAMPLE_LANGUAGES.CURL,
     code: `curl -X POST ${PRODUCT_API_URL}/emails \\
   -H "Authorization: Bearer $API_KEY" \\

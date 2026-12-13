@@ -4,6 +4,7 @@ export interface ReleaseOnlys {
   PYTHON: 'python'
   RUBY: 'ruby'
   GO: 'go'
+  PHP: 'php'
 }
 
 export type ReleaseOnly = ReleaseOnlys[keyof ReleaseOnlys]
@@ -20,6 +21,7 @@ export interface ReleaseState {
   python: ReleaseTrack
   ruby: ReleaseTrack
   go: ReleaseTrack
+  php: ReleaseTrack
   securityExpires: string
 }
 
@@ -30,10 +32,15 @@ export interface ReleaseStep {
   env?: Record<string, string>
 }
 
+export interface ReleasePhpManifest {
+  name?: string
+}
+
 export interface ReleasePacked {
   sdk: string | null
   cli: string | null
   python: string[]
   ruby: string[]
   go: string[]
+  php: string[]
 }

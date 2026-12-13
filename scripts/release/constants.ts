@@ -5,6 +5,10 @@ import {
   PRODUCT_GO_REPOSITORY,
   PRODUCT_PACKAGE,
   PRODUCT_PACKAGE_PREFIX,
+  PRODUCT_PACKAGIST_PACKAGE,
+  PRODUCT_PHP_NAMESPACE,
+  PRODUCT_PHP_REPOSITORY,
+  PRODUCT_PHP_REPOSITORY_URL,
   PRODUCT_CLASS,
   PRODUCT_PYPI_PACKAGE,
   PRODUCT_PYTHON_MODULE,
@@ -13,6 +17,13 @@ import {
   PRODUCT_SLUG,
 } from '@api/constants/product-config'
 import { SDK_GO_FILES, SDK_GO_FLOOR, SDK_GO_ROOT } from '@api/constants/sdk-go'
+import {
+  SDK_PHP_CLIENT,
+  SDK_PHP_FILES,
+  SDK_PHP_FLOOR,
+  SDK_PHP_MANIFEST,
+  SDK_PHP_ROOT,
+} from '@api/constants/sdk-php'
 import { SDK_PYTHON_FLOOR, SDK_PYTHON_ROOT } from '@api/constants/sdk-python'
 import { SDK_RUBY_FLOOR, SDK_RUBY_GEMSPEC, SDK_RUBY_ROOT } from '@api/constants/sdk-ruby'
 
@@ -32,6 +43,7 @@ export const RELEASE_ONLY: ReleaseOnlys = {
   PYTHON: 'python',
   RUBY: 'ruby',
   GO: 'go',
+  PHP: 'php',
 }
 
 export const RELEASE_NAMES: Record<ReleaseOnly, string> = {
@@ -40,6 +52,7 @@ export const RELEASE_NAMES: Record<ReleaseOnly, string> = {
   [RELEASE_ONLY.PYTHON]: 'Python SDK',
   [RELEASE_ONLY.RUBY]: 'Ruby SDK',
   [RELEASE_ONLY.GO]: 'Go SDK',
+  [RELEASE_ONLY.PHP]: 'PHP SDK',
 }
 
 export const RELEASE_PYTHON_FOLDER: string = SDK_PYTHON_ROOT
@@ -148,9 +161,69 @@ export const RELEASE_GO_SMOKE_MAIN: string = [
 
 export const RELEASE_GO_COPY: string = PRODUCT_GO_REPOSITORY
 
-export const RELEASE_NO_GO: string = `Go ${SDK_GO_FLOOR} or newer, with gofmt, is not on the PATH, and the Go SDK is built and tested with it. Install it, or check one package with bun run release:check sdk, cli, python or ruby.`
+export const RELEASE_NO_GO: string = `Go ${SDK_GO_FLOOR} or newer, with gofmt, is not on the PATH, and the Go SDK is built and tested with it. Install it, or check one package with bun run release:check sdk, cli, python, ruby or php.`
 
 export const RELEASE_GO_BY_HAND: string = `The Go SDK is not published by this script: build and check it with bun run release:check go. A Go module is published by a version tag in the public repository at its module path, ${PRODUCT_GO_MODULE}, which only the owner makes and tags.`
+
+export const RELEASE_PHP_FOLDER: string = SDK_PHP_ROOT
+
+export const RELEASE_PHP_MANIFEST: string = SDK_PHP_MANIFEST
+
+export const RELEASE_PHP_E2E: ReleaseStep = {
+  label: 'Test the PHP SDK and run it end to end',
+  command: ['bun', 'run', 'sdk:php'],
+  folder: 'apps/api',
+}
+
+export const RELEASE_PHP_COPY: string = PRODUCT_PHP_REPOSITORY
+
+export const RELEASE_PHP_SMOKE: string = '.release-php-smoke'
+
+export const RELEASE_PHP_HOME: string = '.release-php-home'
+
+export const RELEASE_PHP_AUTOLOAD: string = 'vendor/autoload.php'
+
+export const RELEASE_PHP_TESTS: string = 'tests/all.php'
+
+export const RELEASE_PHP_ENV: Record<string, string> = {
+  COMPOSER_DISABLE_NETWORK: '1',
+  COMPOSER_NO_INTERACTION: '1',
+  COMPOSER_ALLOW_SUPERUSER: '1',
+}
+
+export const RELEASE_PHP_VALIDATE: string[] = ['validate', '--strict', '--no-check-publish']
+
+export const RELEASE_PHP_INSTALL: string[] = [
+  'install',
+  '--no-progress',
+  '--no-scripts',
+  '--no-plugins',
+  '--prefer-dist',
+]
+
+export const RELEASE_PHP_VERSION: string = `require ${JSON.stringify(RELEASE_PHP_AUTOLOAD)}; echo ${PRODUCT_PHP_NAMESPACE}\\${SDK_PHP_FILES.CONSTANTS}::VERSION, " ", (new ReflectionClass(${PRODUCT_PHP_NAMESPACE}\\${SDK_PHP_CLIENT}::class))->getFileName();`
+
+export const releasePhpSmokeManifest = (version: string, folder: string): string =>
+  `${JSON.stringify(
+    {
+      name: 'releasecheck/smoke',
+      require: { [PRODUCT_PACKAGIST_PACKAGE]: version },
+      repositories: [
+        {
+          type: 'path',
+          url: folder,
+          options: { symlink: false, versions: { [PRODUCT_PACKAGIST_PACKAGE]: version } },
+        },
+        { 'packagist.org': false },
+      ],
+    },
+    null,
+    2,
+  )}\n`
+
+export const RELEASE_NO_PHP: string = `PHP ${SDK_PHP_FLOOR} or newer with its curl extension, and Composer, are not on the PATH, and the PHP SDK is tested and installed with them. Install them, or check one package with bun run release:check sdk, cli, python, ruby or go.`
+
+export const RELEASE_PHP_BY_HAND: string = `The PHP SDK is not published by this script: build and check it with bun run release:check php. Packagist reads the public repository ${PRODUCT_PHP_REPOSITORY_URL}, and a version is a tag there, which only the owner pushes.`
 
 export const RELEASE_BRANCH: string = 'main'
 
@@ -319,6 +392,18 @@ const goSummary = (commit: string, state: ReleaseState, files: string[]): string
         `  git push ${RELEASE_REMOTE} ${RELEASE_BRANCH} go-v${state.go.code}`,
       ]
 
+const phpSummary = (commit: string, state: ReleaseState, files: string[]): string[] =>
+  files.length === 0
+    ? []
+    : [
+        '',
+        `PHP SDK ${state.php.code}, ${PRODUCT_PACKAGIST_PACKAGE} on Packagist:`,
+        ...files.map((file) => `  ${file}`),
+        `This script publishes nothing. Packagist reads the public repository ${PRODUCT_PHP_REPOSITORY_URL}: put the files of this folder at the root of a clone of it, in place of the ones there, commit, tag that commit v${state.php.code} and push the tag there. The first time, submit the repository's address on packagist.org. Once Packagist lists the version, tag this commit, set published on its changelog entry, commit, and push main with the tag:`,
+        `  git tag -a php-v${state.php.code} ${commit} -m "${PRODUCT_PACKAGIST_PACKAGE} ${state.php.code} for PHP"`,
+        `  git push ${RELEASE_REMOTE} ${RELEASE_BRANCH} php-v${state.php.code}`,
+      ]
+
 export const releasePending = (label: string, name: string, version: string): string =>
   `npm took the ${label} ${version} and is checking it for malware before anyone can install it: its Versions tab says Validating, and a package that is new also gets a public placeholder version, 0.0.0-stage, which npm makes itself. The check takes minutes, sometimes most of an hour. Do not publish it again. When it ends the version is published by itself; if it waits under Staged Packages in your npm account settings instead, approve it there. Watch https://www.npmjs.com/package/${name}?activeTab=versions`
 
@@ -367,6 +452,7 @@ export const releaseSummary = (
     ...pythonSummary(commit, state, tarballs.python),
     ...rubySummary(commit, state, tarballs.ruby),
     ...goSummary(commit, state, tarballs.go),
+    ...phpSummary(commit, state, tarballs.php),
     ...(tarballs.cli
       ? [
           '',

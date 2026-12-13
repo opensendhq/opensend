@@ -22,6 +22,7 @@ export const SDK_LANGUAGE_IDS: SdkLanguageIds = {
   PYTHON: 'python',
   RUBY: 'ruby',
   GO: 'go',
+  PHP: 'php',
 }
 
 export const SDK_FOLDER: string = 'sdks'

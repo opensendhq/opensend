@@ -1,0 +1,39 @@
+{
+    "name": "opensend/sdk",
+    "description": "The PHP SDK of OpenSend: send and receive email, and manage broadcasts, contacts, templates, automations and webhooks.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "opensend",
+        "email",
+        "email api",
+        "send email",
+        "transactional email",
+        "broadcasts",
+        "webhooks",
+        "sdk"
+    ],
+    "homepage": "https://opensend.sh",
+    "authors": [
+        {
+            "name": "OpenSend",
+            "homepage": "https://opensend.sh"
+        }
+    ],
+    "support": {
+        "docs": "https://opensend.sh/docs/sdk",
+        "issues": "https://github.com/opensendhq/opensend/issues",
+        "source": "https://github.com/opensendhq/opensend-php",
+        "security": "https://opensend.sh/security"
+    },
+    "require": {
+        "php": ">=8.2",
+        "ext-curl": "*",
+        "ext-json": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "OpenSend\\": "src/"
+        }
+    }
+}

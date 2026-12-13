@@ -22,6 +22,7 @@ export const LANGUAGES: Languages = {
   CSHARP: 'csharp',
   PYTHON: 'python',
   RUBY: 'ruby',
+  PHP: 'php',
   LINE: 'line',
 }
 
@@ -45,6 +46,7 @@ export const LANGUAGE_PATTERNS: LanguagePattern[] = [
     pattern: /(\.(rb|rake|ru|gemspec)|(^|\/)(Gemfile|Rakefile|Guardfile|Brewfile))$/,
     language: LANGUAGES.RUBY,
   },
+  { pattern: /\.php$/, language: LANGUAGES.PHP },
   {
     pattern:
       /(^|\/)(\.env[\w.-]*|\.[\w-]*ignore|\.gitattributes|\.editorconfig|\.nvmrc|_redirects|_headers|project_id)$/,
@@ -529,6 +531,39 @@ export const COMMENTS_RUBY_CASES: CommentsCase[] = [
   },
 ]
 
+export const PHP_COMMENT_SCANNER: string = [
+  '$units = static function (string $text): int {',
+  "  return (int) preg_match_all('/./su', $text) + (int) preg_match_all('/[\\x{10000}-\\x{10FFFF}]/u', $text);",
+  '};',
+  '$scan = static function (mixed $source) use ($units): ?array {',
+  "  if (!is_string($source) || preg_match('//u', $source) !== 1) {",
+  '    return null;',
+  '  }',
+  '  try {',
+  '    $tokens = PhpToken::tokenize($source, TOKEN_PARSE);',
+  '  } catch (Throwable) {',
+  '    return null;',
+  '  }',
+  '  $ranges = [];',
+  '  foreach ($tokens as $token) {',
+  '    if ($token->id !== T_COMMENT && $token->id !== T_DOC_COMMENT) {',
+  '      continue;',
+  '    }',
+  '    $start = $units(substr($source, 0, $token->pos));',
+  '    $ranges[] = [$start, $start + $units(rtrim($token->text, "\\r\\n"))];',
+  '  }',
+  '  return $ranges;',
+  '};',
+  '$sources = json_decode((string) stream_get_contents(STDIN), true);',
+  'echo json_encode(array_map($scan, is_array($sources) ? $sources : []));',
+].join('\n')
+
+export const PHP_SCANNER_COMMAND: string = 'php'
+
+export const PHP_SCANNER_ARGUMENTS: string[] = ['-d', 'display_errors=stderr', '-r', PHP_COMMENT_SCANNER]
+
+export const PHP_SCANNER_BUFFER: number = 256 * 1024 * 1024
+
 export const COMMENTS_GO_CASES: CommentsCase[] = [
   {
     name: 'a comment line and a trailing comment go, the code stays',
@@ -589,5 +624,36 @@ export const COMMENTS_GO_CASES: CommentsCase[] = [
     path: 'sdks/go/go.mod',
     source: 'module example.com/x // the module\n\n// a note\ngo 1.26\n',
     expected: 'module example.com/x\n\ngo 1.26\n',
+  },
+]
+
+export const COMMENTS_PHP_CASES: CommentsCase[] = [
+  {
+    name: 'a comment line, a trailing comment and a block go, the code stays',
+    path: 'hello.php',
+    source:
+      "<?php\n// says hello\nfunction hello(): string # greets\n{\n    /* inner */\n    return 'hi';\n}\n",
+    expected: "<?php\nfunction hello(): string\n{\n    return 'hi';\n}\n",
+  },
+  {
+    name: 'a hash or two slashes inside a string, a heredoc or an attribute is code',
+    path: 'strings.php',
+    source:
+      "<?php\n$url = 'https://example.com/#top'; // where\n$text = <<<EOT\n# not a comment\n// nor this\nEOT;\n$name = \"{$row['first']} // {$row[\"last\"]} #\";\n#[Attribute]\nfinal class Marked\n{\n}\n",
+    expected:
+      "<?php\n$url = 'https://example.com/#top';\n$text = <<<EOT\n# not a comment\n// nor this\nEOT;\n$name = \"{$row['first']} // {$row[\"last\"]} #\";\n#[Attribute]\nfinal class Marked\n{\n}\n",
+  },
+  {
+    name: 'a doc block goes with the lines it took',
+    path: 'doc.php',
+    source: '<?php\n/**\n * Sends.\n */\nfunction send(): void\n{\n}\n',
+    expected: '<?php\nfunction send(): void\n{\n}\n',
+  },
+  {
+    name: 'a licence notice stays',
+    path: 'legal.php',
+    source:
+      '<?php\n// Copyright (c) 2026 Example\n// SPDX-License-Identifier: MIT\n\nreturn 1; // prose\n',
+    expected: '<?php\n// Copyright (c) 2026 Example\n// SPDX-License-Identifier: MIT\n\nreturn 1;\n',
   },
 ]

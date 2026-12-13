@@ -23,6 +23,7 @@ export interface DashboardDocsExample {
   python: string | null
   ruby: string | null
   go: string | null
+  php: string | null
   cli: string | null
   mcp: string | null
   response: string
@@ -122,6 +123,7 @@ export interface DashboardDocsLanguages {
   python: DashboardDocsLanguageFacts
   ruby: DashboardDocsLanguageFacts
   go: DashboardDocsLanguageFacts
+  php: DashboardDocsLanguageFacts
 }
 
 export interface DashboardDocsCliKind {
@@ -199,6 +201,12 @@ export interface DashboardDocsSnippets {
   goCalls: string
   goErrors: string
   goWebhook: string
+  phpSetup: string
+  phpOptions: string
+  phpFirstEmail: string
+  phpCalls: string
+  phpErrors: string
+  phpWebhook: string
 }
 
 export interface DashboardDocsIndex {

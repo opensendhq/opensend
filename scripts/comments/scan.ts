@@ -13,6 +13,7 @@ import { scanScript } from '@/comments/script'
 import { scanMarkup } from '@/comments/markup'
 import { scanHash } from '@/comments/hash'
 import { scanCFamily } from '@/comments/c-family'
+import { scanPhp } from '@/comments/php'
 import { scanPython } from '@/comments/python'
 import { scanRuby } from '@/comments/ruby'
 
@@ -46,5 +47,6 @@ export function scanSource(path: string, source: string): CommentEdit[] | null {
   if (language === LANGUAGES.CSHARP) return scanCFamily(source, CSHARP_SYNTAX)
   if (language === LANGUAGES.PYTHON) return scanPython(source)
   if (language === LANGUAGES.RUBY) return scanRuby(source)
+  if (language === LANGUAGES.PHP) return scanPhp(source)
   return scanHash(source, language)
 }

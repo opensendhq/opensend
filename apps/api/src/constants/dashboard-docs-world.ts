@@ -400,6 +400,12 @@ export const DASHBOARD_DOCS_SNIPPET_FILES: DashboardDocsSnippets = {
   goCalls: 'go-calls.go',
   goErrors: 'go-errors.go',
   goWebhook: 'go-webhook.go',
+  phpSetup: 'php-setup.php',
+  phpOptions: 'php-options.php',
+  phpFirstEmail: 'php-first-email.php',
+  phpCalls: 'php-calls.php',
+  phpErrors: 'php-errors.php',
+  phpWebhook: 'php-webhook.php',
 }
 
 export const DASHBOARD_DOCS_BACKFILL_ID: string = 'auto_members'

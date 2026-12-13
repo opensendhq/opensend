@@ -24,6 +24,7 @@ export interface SdkLanguageIds {
   PYTHON: 'python'
   RUBY: 'ruby'
   GO: 'go'
+  PHP: 'php'
 }
 
 export interface SdkField {
@@ -190,6 +191,17 @@ export interface SdkRubyFiles {
 export interface SdkRubySignature {
   params: string[]
   args: string[]
+}
+
+export interface SdkPhpFiles {
+  CONSTANTS: 'Constants'
+  CLIENT_RESOURCES: 'ClientResources'
+}
+
+export interface SdkPhpSignature {
+  params: string[]
+  args: string[]
+  returns: string
 }
 
 export interface SdkGoFiles {

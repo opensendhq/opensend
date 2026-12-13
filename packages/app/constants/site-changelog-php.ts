@@ -1,0 +1,63 @@
+import {
+  SITE_CHANGELOG_AREAS,
+  SITE_CHANGELOG_KINDS,
+  SITE_CHANGELOG_SECONDS_PER_MINUTE,
+} from '@/constants/site-changelog-sets'
+import type { SiteChangelogRelease } from '@/types/interfaces/site-changelog'
+import type { DashboardDocsLanguageFacts } from '@repo/api/types/interfaces/dashboard-docs'
+import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { PRODUCT_SLUG } from '@repo/api/constants/product-config'
+import { SDK_PHP_ERROR, SDK_PHP_WEBHOOK } from '@repo/api/constants/sdk-php'
+import { m } from '@repo/messages/paraglide/messages'
+import { fillPath } from '@repo/api/constants/paths'
+
+const docs = (topic: string): string => fillPath(APP_PATHS.DOCS_TOPIC, { topic })
+
+const php: DashboardDocsLanguageFacts = DOCS_INDEX.languages.php
+
+export const SITE_CHANGELOG_PHP: SiteChangelogRelease[] = [
+  {
+    date: '2026-12-13',
+    version: '1.0.0',
+    title: () => m['site.changelog.releases.php100Title'](),
+    summary: () => m['site.changelog.releases.php100Summary'](),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.phpCallsLead'](),
+        line: () =>
+          m['site.changelog.notes.phpCallsLine']({
+            call: `$${PRODUCT_SLUG}->emails->send([...])`,
+            group: `$${PRODUCT_SLUG}->apiKeys`,
+          }),
+        to: docs('sdk'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.phpArraysLead'](),
+        line: () => m['site.changelog.notes.phpArraysLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.phpPlainLead'](),
+        line: () => m['site.changelog.notes.phpPlainLine']({ floor: php.floor }),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.phpErrorsLead'](),
+        line: () =>
+          m['site.changelog.notes.phpErrorsLine']({
+            error: `${php.module}\\${SDK_PHP_ERROR}`,
+            verify: `${php.module}\\${SDK_PHP_WEBHOOK}::verify`,
+            minutes: php.toleranceSeconds / SITE_CHANGELOG_SECONDS_PER_MINUTE,
+          }),
+        to: docs('webhooks'),
+      },
+    ],
+  },
+]

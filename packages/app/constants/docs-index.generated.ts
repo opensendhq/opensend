@@ -3925,6 +3925,47 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "message": "The client was made in a web page, where anyone could read its key. It runs on a server only."
         }
       ]
+    },
+    "php": {
+      "package": "opensend/sdk",
+      "module": "OpenSend",
+      "version": "1.0.0",
+      "floor": "8.2",
+      "keyEnv": "OPENSEND_API_KEY",
+      "urlEnv": "OPENSEND_API_URL",
+      "timeoutSeconds": 30,
+      "toleranceSeconds": 300,
+      "signatureHeader": "opensend-signature",
+      "codes": [
+        {
+          "code": "missing_api_key",
+          "message": "No key was given to the client, and none is in the environment."
+        },
+        {
+          "code": "missing_parameter",
+          "message": "A value the request needs, such as an id, was not given."
+        },
+        {
+          "code": "network_error",
+          "message": "The API could not be reached."
+        },
+        {
+          "code": "timeout",
+          "message": "The API did not answer in time."
+        },
+        {
+          "code": "unexpected_response",
+          "message": "The API answered with something that is not JSON."
+        },
+        {
+          "code": "invalid_signature",
+          "message": "The signature of a webhook is missing, too old or wrong."
+        },
+        {
+          "code": "invalid_option",
+          "message": "A setting of the client is wrong: an address that is not https, or a timeout that is not a number of seconds above 0."
+        }
+      ]
     }
   },
   "cli": {
@@ -4122,6 +4163,12 @@ export const DOCS_INDEX: DashboardDocsIndex = {
     "goFirstEmail": "package main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\t\"github.com/opensendhq/opensend-go\"\n)\n\nfunc main() {\n\tclient, err := opensend.NewClient()\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\temail, err := client.Emails.Send(context.Background(), &opensend.EmailsSendInput{\n\t\tFrom:    opensend.String(\"Acme <hello@mail.example.com>\"),\n\t\tTo:      \"ada@example.com\",\n\t\tSubject: opensend.String(\"Your receipt for November\"),\n\t\tHTML:    opensend.String(\"<p>Thanks for your order.</p>\"),\n\t})\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Println(email.ID, email.Status)\n}",
     "goCalls": "package main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\t\"github.com/opensendhq/opensend-go\"\n)\n\nfunc main() {\n\tclient, err := opensend.NewClient()\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tctx := context.Background()\n\n\tbounced, err := client.Emails.List(ctx, &opensend.EmailsListInput{\n\t\tStatus: opensend.String(\"bounced\"),\n\t\tLimit:  opensend.Int(20),\n\t})\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\n\temail, err := client.Emails.Get(ctx, \"em_02\")\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\n\tmoved, err := client.Emails.Update(ctx, \"em_09\", &opensend.EmailsUpdateInput{\n\t\tScheduledAt: \"2026-12-05T09:00:00Z\",\n\t})\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\n\tsent, err := client.Emails.Send(ctx, &opensend.EmailsSendInput{\n\t\tFrom:           opensend.String(\"Acme <hello@mail.example.com>\"),\n\t\tTo:             \"ada@example.com\",\n\t\tSubject:        opensend.String(\"Your receipt for November\"),\n\t\tText:           opensend.String(\"Thanks for your order.\"),\n\t\tIdempotencyKey: opensend.String(\"receipt-2026-11-ada\"),\n\t})\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\n\tfmt.Println(bounced.Total, email.Status, *moved.ScheduledAt, sent.ID)\n}",
     "goErrors": "package main\n\nimport (\n\t\"context\"\n\t\"errors\"\n\t\"fmt\"\n\t\"log\"\n\n\t\"github.com/opensendhq/opensend-go\"\n)\n\nfunc main() {\n\tclient, err := opensend.NewClient()\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\t_, err = client.Domains.Create(context.Background(), &opensend.DomainsCreateInput{\n\t\tName: \"mail.example.com\",\n\t})\n\tvar failed *opensend.Error\n\tif errors.As(err, &failed) && failed.Code == \"domain_taken\" {\n\t\tfmt.Println(failed.Message, failed.Status, failed.RequestID)\n\t\treturn\n\t}\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n}",
-    "goWebhook": "package main\n\nimport (\n\t\"fmt\"\n\t\"io\"\n\t\"net/http\"\n\t\"os\"\n\n\t\"github.com/opensendhq/opensend-go\"\n)\n\nfunc handle(w http.ResponseWriter, r *http.Request) {\n\tbody, err := io.ReadAll(r.Body)\n\tif err != nil {\n\t\thttp.Error(w, err.Error(), http.StatusBadRequest)\n\t\treturn\n\t}\n\tsignature := r.Header.Get(opensend.SignatureHeader)\n\tevent, err := opensend.VerifyWebhook(body, signature, os.Getenv(\"WEBHOOK_SECRET\"))\n\tif err != nil {\n\t\thttp.Error(w, err.Error(), http.StatusBadRequest)\n\t\treturn\n\t}\n\tif event.Type == \"email.bounced\" {\n\t\tfmt.Println(event.Data[\"emailId\"], event.Data[\"detail\"])\n\t}\n\tfmt.Fprint(w, \"ok\")\n}"
+    "goWebhook": "package main\n\nimport (\n\t\"fmt\"\n\t\"io\"\n\t\"net/http\"\n\t\"os\"\n\n\t\"github.com/opensendhq/opensend-go\"\n)\n\nfunc handle(w http.ResponseWriter, r *http.Request) {\n\tbody, err := io.ReadAll(r.Body)\n\tif err != nil {\n\t\thttp.Error(w, err.Error(), http.StatusBadRequest)\n\t\treturn\n\t}\n\tsignature := r.Header.Get(opensend.SignatureHeader)\n\tevent, err := opensend.VerifyWebhook(body, signature, os.Getenv(\"WEBHOOK_SECRET\"))\n\tif err != nil {\n\t\thttp.Error(w, err.Error(), http.StatusBadRequest)\n\t\treturn\n\t}\n\tif event.Type == \"email.bounced\" {\n\t\tfmt.Println(event.Data[\"emailId\"], event.Data[\"detail\"])\n\t}\n\tfmt.Fprint(w, \"ok\")\n}",
+    "phpSetup": "<?php\n\nrequire 'vendor/autoload.php';\n\n$opensend = new OpenSend\\Client();",
+    "phpOptions": "<?php\n\nrequire 'vendor/autoload.php';\n\n$opensend = new OpenSend\\Client(\n    getenv('OPENSEND_API_KEY'),\n    baseUrl: 'http://localhost:2222',\n    timeout: 10,\n);",
+    "phpFirstEmail": "<?php\n\nrequire 'vendor/autoload.php';\n\n$opensend = new OpenSend\\Client();\n\n$email = $opensend->emails->send([\n    'from' => 'Acme <hello@mail.example.com>',\n    'to' => 'ada@example.com',\n    'subject' => 'Your receipt for November',\n    'html' => '<p>Thanks for your order.</p>',\n]);\n\necho \"{$email['id']} {$email['status']}\\n\";",
+    "phpCalls": "<?php\n\nrequire 'vendor/autoload.php';\n\n$opensend = new OpenSend\\Client();\n\n$bounced = $opensend->emails->list(['status' => 'bounced', 'limit' => 20]);\n\n$email = $opensend->emails->get('em_02');\n\n$moved = $opensend->emails->update('em_09', ['scheduledAt' => '2026-12-05T09:00:00Z']);\n\n$sent = $opensend->emails->send(\n    [\n        'from' => 'Acme <hello@mail.example.com>',\n        'to' => 'ada@example.com',\n        'subject' => 'Your receipt for November',\n        'text' => 'Thanks for your order.',\n    ],\n    idempotencyKey: 'receipt-2026-11-ada',\n);\n\necho implode(' ', [$bounced['total'], $email['status'], $moved['scheduledAt'], $sent['id']]), \"\\n\";",
+    "phpErrors": "<?php\n\nrequire 'vendor/autoload.php';\n\nuse OpenSend\\OpenSendException;\n\n$opensend = new OpenSend\\Client();\n\ntry {\n    $opensend->domains->create(['name' => 'mail.example.com']);\n} catch (OpenSendException $error) {\n    if ($error->getCode() !== 'domain_taken') {\n        throw $error;\n    }\n\n    echo \"{$error->getMessage()} {$error->status} {$error->requestId}\\n\";\n}",
+    "phpWebhook": "<?php\n\nrequire 'vendor/autoload.php';\n\nuse OpenSend\\OpenSendException;\nuse OpenSend\\Webhook;\n\nfunction handle(string $body, array $headers): array\n{\n    try {\n        $event = Webhook::verify(\n            payload: $body,\n            signature: $headers[Webhook::SIGNATURE_HEADER] ?? null,\n            secret: getenv('WEBHOOK_SECRET'),\n        );\n    } catch (OpenSendException $error) {\n        return [400, $error->getMessage()];\n    }\n    if ($event['type'] === 'email.bounced') {\n        echo \"{$event['data']['emailId']} {$event['data']['detail']}\\n\";\n    }\n\n    return [200, 'ok'];\n}"
   }
 }

@@ -63,6 +63,7 @@ export const SITE_DEVELOPERS_FACTS: HomepageFact[] = [
         python: DOCS_INDEX.languages.python.floor,
         ruby: DOCS_INDEX.languages.ruby.floor,
         go: DOCS_INDEX.languages.go.floor,
+        php: DOCS_INDEX.languages.php.floor,
       }),
   },
   {

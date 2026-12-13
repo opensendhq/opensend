@@ -1,5 +1,6 @@
 import { SITE_CHANGELOG_CLI } from '@/constants/site-changelog-cli'
 import { SITE_CHANGELOG_GO } from '@/constants/site-changelog-go'
+import { SITE_CHANGELOG_PHP } from '@/constants/site-changelog-php'
 import { SITE_CHANGELOG_PYTHON } from '@/constants/site-changelog-python'
 import { SITE_CHANGELOG_RUBY } from '@/constants/site-changelog-ruby'
 import { SITE_CHANGELOG_SDK } from '@/constants/site-changelog-sdk'
@@ -14,6 +15,7 @@ export const SITE_NPM_RELEASES: Partial<Record<SiteChangelogTrack, SiteChangelog
   [SITE_CHANGELOG_TRACKS.PYTHON]: SITE_CHANGELOG_PYTHON,
   [SITE_CHANGELOG_TRACKS.RUBY]: SITE_CHANGELOG_RUBY,
   [SITE_CHANGELOG_TRACKS.GO]: SITE_CHANGELOG_GO,
+  [SITE_CHANGELOG_TRACKS.PHP]: SITE_CHANGELOG_PHP,
 }
 
 export const siteNpmRelease = (track: SiteChangelogTrack): SiteChangelogRelease | null =>
@@ -35,5 +37,10 @@ export const siteRubyNoted = (text: string): string =>
 export const siteGoNoted = (text: string): string =>
   siteNpmRelease(SITE_CHANGELOG_TRACKS.GO) ? text : `${text} ${m['homepage.questions.goSoon']()}`
 
+export const sitePhpNoted = (text: string): string =>
+  siteNpmRelease(SITE_CHANGELOG_TRACKS.PHP)
+    ? text
+    : `${text} ${m['homepage.questions.phpSoon']()}`
+
 export const siteLanguagesNoted = (text: string): string =>
-  siteGoNoted(siteRubyNoted(sitePythonNoted(text)))
+  sitePhpNoted(siteGoNoted(siteRubyNoted(sitePythonNoted(text))))

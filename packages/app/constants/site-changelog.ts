@@ -1,4 +1,5 @@
 import {
+  BracketsCurly,
   Browser,
   Code,
   Cube,
@@ -21,6 +22,7 @@ import {
   SITE_CHANGELOG_CLI_PATH,
   SITE_CHANGELOG_GO_PATH,
   SITE_CHANGELOG_KINDS,
+  SITE_CHANGELOG_PHP_PATH,
   SITE_CHANGELOG_PYTHON_PATH,
   SITE_CHANGELOG_RUBY_PATH,
   SITE_CHANGELOG_SDK_PATH,
@@ -43,6 +45,7 @@ import { SITE_CHANGELOG_CLI } from '@/constants/site-changelog-cli'
 import { SITE_CHANGELOG_PYTHON } from '@/constants/site-changelog-python'
 import { SITE_CHANGELOG_RUBY } from '@/constants/site-changelog-ruby'
 import { SITE_CHANGELOG_GO } from '@/constants/site-changelog-go'
+import { SITE_CHANGELOG_PHP } from '@/constants/site-changelog-php'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
@@ -100,6 +103,19 @@ const goRest = (published: boolean, subject: string, version: string): string =>
 
 const goChip = (published: boolean): string =>
   published ? m['site.changelog.published']() : m['site.changelog.notPublished']()
+
+const packagistStatus = (published: boolean, version: string): string =>
+  published
+    ? m['site.changelog.packagistStatusOn']({ version })
+    : m['site.changelog.packagistStatusOff']({ version })
+
+const packagistRest = (published: boolean, subject: string, version: string): string =>
+  published
+    ? m['site.changelog.packagistRestOn']({ subject, version })
+    : m['site.changelog.packagistRestOff']({ subject, version })
+
+const packagistChip = (published: boolean): string =>
+  published ? m['site.changelog.onPackagist']() : m['site.changelog.notOnPackagist']()
 
 export const SITE_CHANGELOG_AREA_DETAILS: Record<SiteChangelogArea, SiteChangelogAreaDetail> = {
   [SITE_CHANGELOG_AREAS.EMAILS]: {
@@ -167,6 +183,7 @@ export const SITE_CHANGELOG_TRACK_ORDER: SiteChangelogTrack[] = [
   SITE_CHANGELOG_TRACKS.PYTHON,
   SITE_CHANGELOG_TRACKS.RUBY,
   SITE_CHANGELOG_TRACKS.GO,
+  SITE_CHANGELOG_TRACKS.PHP,
   SITE_CHANGELOG_TRACKS.CLI,
 ]
 
@@ -177,6 +194,8 @@ export const SITE_CHANGELOG_PYTHON_HASH: string = '#python'
 export const SITE_CHANGELOG_RUBY_HASH: string = '#ruby'
 
 export const SITE_CHANGELOG_GO_HASH: string = '#go'
+
+export const SITE_CHANGELOG_PHP_HASH: string = '#php'
 
 export const SITE_CHANGELOG_VERSION_PREFIX: string = 'v'
 
@@ -317,6 +336,34 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
     subject: DOCS_INDEX.languages.go.package,
     version: DOCS_INDEX.languages.go.version,
     releases: SITE_CHANGELOG_GO,
+  },
+  [SITE_CHANGELOG_TRACKS.PHP]: {
+    track: SITE_CHANGELOG_TRACKS.PHP,
+    path: SITE_CHANGELOG_PHP_PATH,
+    feed: fillPath(APP_PATHS.CHANGELOG_TRACK_FEED, { track: SITE_CHANGELOG_TRACKS.PHP }),
+    docs: docs('sdk'),
+    install: `${docs('sdk')}${SITE_CHANGELOG_PHP_HASH}`,
+    icon: BracketsCurly,
+    label: () => m['site.changelog.trackPhp'](),
+    title: () => m['homepage.pages.changelogPhpTitle'](),
+    lead: () => m['site.changelog.phpLead'](),
+    rest: (published) =>
+      packagistRest(published, DOCS_INDEX.languages.php.package, DOCS_INDEX.languages.php.version),
+    description: (published) =>
+      m['site.changelog.phpDescription']({
+        subject: DOCS_INDEX.languages.php.package,
+        product: PRODUCT_NAME,
+        status: packagistStatus(published, DOCS_INDEX.languages.php.version),
+      }),
+    status: packagistChip,
+    feedTitle: () =>
+      m['site.changelog.feedTrackTitle']({
+        product: PRODUCT_NAME,
+        track: m['site.changelog.trackPhp'](),
+      }),
+    subject: DOCS_INDEX.languages.php.package,
+    version: DOCS_INDEX.languages.php.version,
+    releases: SITE_CHANGELOG_PHP,
   },
   [SITE_CHANGELOG_TRACKS.CLI]: {
     track: SITE_CHANGELOG_TRACKS.CLI,

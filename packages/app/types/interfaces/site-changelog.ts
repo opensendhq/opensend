@@ -13,6 +13,7 @@ export interface SiteChangelogTracks {
   PYTHON: 'python'
   RUBY: 'ruby'
   GO: 'go'
+  PHP: 'php'
 }
 
 export interface SiteChangelogKinds {

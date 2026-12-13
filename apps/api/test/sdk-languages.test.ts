@@ -12,6 +12,10 @@ import {
   PRODUCT_GO_PACKAGE,
   PRODUCT_GO_REPOSITORY,
   PRODUCT_NAME,
+  PRODUCT_PACKAGIST_PACKAGE,
+  PRODUCT_PHP_NAMESPACE,
+  PRODUCT_PHP_REPOSITORY,
+  PRODUCT_PHP_REPOSITORY_URL,
   PRODUCT_PYPI_PACKAGE,
   PRODUCT_PYTHON_MODULE,
   PRODUCT_REPOSITORY_OWNER,
@@ -31,6 +35,16 @@ import {
   SDK_GO_VERSION,
 } from '#api/constants/sdk-go'
 import { SDK_LANGUAGE_IDS, SDK_LICENSE_MIT_HEADING } from '#api/constants/sdk-languages'
+import {
+  SDK_PHP_CLIENT,
+  SDK_PHP_ERROR,
+  SDK_PHP_FILES,
+  SDK_PHP_FLOOR,
+  SDK_PHP_MANIFEST,
+  SDK_PHP_ROOT,
+  SDK_PHP_SOURCE,
+  SDK_PHP_VERSION,
+} from '#api/constants/sdk-php'
 import { goCallName, goExample, goName, goResourceName } from '#api/lib/sdk-languages/go'
 import {
   SDK_RUBY_FLOOR,
@@ -50,6 +64,7 @@ import {
 import { dashboardSdkMethods } from '#api/lib/dashboard/methods'
 import { sdkLanguageFiles, sdkLanguages } from '#api/lib/sdk-languages/languages'
 import { sdkModel } from '#api/lib/sdk-languages/model'
+import { phpCallName, phpExample, phpString } from '#api/lib/sdk-languages/php'
 import { pythonCallName, pythonExample } from '#api/lib/sdk-languages/python'
 
 const REPOSITORY = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -263,6 +278,71 @@ describe('the SDKs in other languages', () => {
     expect(readme.split('\n')).toContain(`# ${PRODUCT_PYPI_PACKAGE}`)
     expect(readme).toContain(`pip install ${PRODUCT_PYPI_PACKAGE}`)
     expect(readme).toContain(`from ${PRODUCT_PYTHON_MODULE} import ${PRODUCT_CLASS}`)
+    expect(readme.includes('—')).toBe(false)
+  })
+
+  test('the PHP calls keep the words of the method list as they are', () => {
+    const model = sdkModel()
+    const named = (name: string) => model.methods.find((method) => method.name === name)!
+    expect(phpCallName(named('apiKeys.create'))).toBe('apiKeys->create')
+    expect(phpCallName(named('contactProperties.list'))).toBe('contactProperties->list')
+    expect(phpExample(named('emails.get'))).toBe(`$${PRODUCT_SLUG}->emails->get('em_02')`)
+    expect(phpExample(named('workspace.get'))).toBe(`$${PRODUCT_SLUG}->workspace->get()`)
+    expect(phpExample(named('audiences.leave'))).toStartWith(`$${PRODUCT_SLUG}->audiences->leave('aud_`)
+    expect(phpExample(named('emails.send'))).toStartWith(`$${PRODUCT_SLUG}->emails->send([\n    'from' => `)
+    expect(phpString("it's a \\ path")).toBe("'it\\'s a \\\\ path'")
+    expect(phpString('a $b "c"')).toBe(`'a $b "c"'`)
+    expect(phpString('line\nbreak $x "q" \b')).toBe('"line\\nbreak \\$x \\"q\\" \\u{8}"')
+  })
+
+  test('the PHP package is named from the config, at the PHP its manifest names', () => {
+    const manifest = JSON.parse(read(`${SDK_PHP_ROOT}/${SDK_PHP_MANIFEST}`))
+    expect(PRODUCT_PACKAGIST_PACKAGE).toBe(`${PRODUCT_SLUG}/sdk`)
+    expect(PRODUCT_PHP_REPOSITORY).toBe(`${PRODUCT_SLUG}-php`)
+    expect(PRODUCT_PHP_REPOSITORY_URL).toBe(`https://github.com/${PRODUCT_REPOSITORY_OWNER}/${PRODUCT_PHP_REPOSITORY}`)
+    expect(manifest.name).toBe(PRODUCT_PACKAGIST_PACKAGE)
+    expect(manifest.license).toBe('MIT')
+    expect(manifest.require).toEqual({ php: `>=${SDK_PHP_FLOOR}`, 'ext-curl': '*', 'ext-json': '*' })
+    expect(manifest.autoload).toEqual({ 'psr-4': { [`${PRODUCT_PHP_NAMESPACE}\\`]: 'src/' } })
+    expect(manifest.homepage).toBe(PRODUCT_SITE_URL)
+    expect(manifest.support.docs).toBe(`${PRODUCT_SITE_URL}${fillPath(APP_PATHS.DOCS_TOPIC, { topic: 'sdk' })}`)
+    expect(manifest.support.source).toBe(PRODUCT_PHP_REPOSITORY_URL)
+    expect('version' in manifest).toBe(false)
+    const constants = read(`${SDK_PHP_SOURCE}/${SDK_PHP_FILES.CONSTANTS}.php`)
+    expect(constants).toContain(`\n    public const VERSION = '${SDK_PHP_VERSION}';\n`)
+    expect(constants).toContain(`\n    public const DEFAULT_URL = '${PRODUCT_API_URL}';\n`)
+    expect(constants).toContain(`\n    public const KEY_ENV = '${OPENSEND_KEY_ENV}';\n`)
+    expect(constants).toContain(`\n    public const URL_ENV = '${OPENSEND_URL_ENV}';\n`)
+    const generated = new Set(sdkLanguageFiles().map((file) => file.path))
+    const sources = readdirSync(join(REPOSITORY, SDK_PHP_SOURCE)).filter(
+      (file) => file.endsWith('.php') && !generated.has(`${SDK_PHP_SOURCE}/${file}`),
+    )
+    expect(sources.sort()).toEqual([`${SDK_PHP_CLIENT}.php`, `${SDK_PHP_ERROR}.php`, 'ResourceGroup.php', 'Webhook.php'])
+    for (const file of sources) {
+      const text = read(`${SDK_PHP_SOURCE}/${file}`)
+      expect({ file, named: text.includes(`\nnamespace ${PRODUCT_PHP_NAMESPACE};\n`) }).toEqual({ file, named: true })
+    }
+    expect(read(`${SDK_PHP_SOURCE}/${SDK_PHP_ERROR}.php`)).toContain(`\nfinal class ${SDK_PHP_ERROR} extends Exception\n`)
+    const snippets = Object.values(DASHBOARD_DOCS_SNIPPET_FILES).filter((file) => file.endsWith('.php'))
+    expect(snippets).toHaveLength(6)
+    for (const file of snippets) {
+      expect({ file, named: read(`apps/api/test/docs/${file}`).includes(`${PRODUCT_PHP_NAMESPACE}\\`) }).toEqual({
+        file,
+        named: true,
+      })
+    }
+  })
+
+  test('the PHP package carries the MIT licence of the product and opens its README with the mark', () => {
+    expect(read(`${SDK_PHP_ROOT}/LICENSE`).trim()).toBe(mitLicence())
+    const readme = read(`${SDK_PHP_ROOT}/README.md`)
+    expect(readme.split('\n')[0]).toBe('<p align="center">')
+    expect(readme).toContain(`<img src="${PRODUCT_SITE_URL}${APP_PATHS.FAVICON_VECTOR}" alt="${PRODUCT_NAME}" width="68">`)
+    expect(readme.split('\n')).toContain(`# ${PRODUCT_PACKAGIST_PACKAGE}`)
+    expect(readme).toContain(`composer require ${PRODUCT_PACKAGIST_PACKAGE}`)
+    expect(readme).toContain(`new ${PRODUCT_PHP_NAMESPACE}\\${SDK_PHP_CLIENT}(`)
+    expect(readme).toContain(`PHP ${SDK_PHP_FLOOR} or newer`)
+    expect(readme).toContain(`${PRODUCT_SITE_URL}${fillPath(APP_PATHS.CHANGELOG_TRACK, { track: SDK_LANGUAGE_IDS.PHP })}`)
     expect(readme.includes('—')).toBe(false)
   })
 })
