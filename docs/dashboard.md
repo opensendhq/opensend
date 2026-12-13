@@ -6384,10 +6384,15 @@ package edits that version's entry, since the changelog check refuses an older e
      in `sdks/rust` at the checked commit with his crates.io token. The tag here,
      `rust-v<version>`, waits until crates.io serves the version.
 4. The owner publishes. `bun run release:publish sdk` (or `cli`, or `server`, or nothing for
-   every package that is ready) runs the same check and then publishes the npm tarballs it built,
+   every npm package that is ready) runs the same check and then publishes the npm tarballs it built,
    the SDK first and the server last,
    through a temporary npm config that
-   reads `NPM_TOKEN` from the envless project `sdk` (environment `prod`). The file holds
+   reads `NPM_TOKEN` from the envless project `sdk` (environment `prod`). With no name, a run
+   that publishes takes those three packages alone (`RELEASE_NPM_PARTS`, `releaseWanted`): it
+   can upload nothing else, and the check of an SDK in another language needs that language
+   on the machine. Before 2026-12-13 it checked every package that was ready, and that day it
+   stopped before publishing anything, because the Java SDK was ready and the Mac had no JDK.
+   `bun run release:check` with no name still checks them all. The file holds
    `${NPM_TOKEN}`, never the token. The token reaches `npm whoami` and `npm publish` and nothing
    else: the install, the checks, the tests, the builds, the packs and the smoke runs get an
    environment without it, so no install script and no dependency can read it. It then waits half

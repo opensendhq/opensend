@@ -682,6 +682,18 @@ export const RELEASE_ANONYMOUS_NPMRC: string = 'anonymous.npmrc'
 export const releaseDrift = (name: string, here: string, pushed: string): string =>
   `the ${name} is ${here} in your working copy but ${pushed} in ${RELEASE_REMOTE}/${RELEASE_BRANCH}, and only what is pushed gets published. Commit and push first, then run this again.`
 
+export const RELEASE_NPM_PARTS: ReleaseOnly[] = [
+  RELEASE_ONLY.SDK,
+  RELEASE_ONLY.CLI,
+  RELEASE_ONLY.SERVER,
+]
+
+export const releaseWanted = (
+  name: ReleaseOnly,
+  only: ReleaseOnly | null,
+  publishing: boolean,
+): boolean => (only === null ? !publishing || RELEASE_NPM_PARTS.includes(name) : only === name)
+
 export const releaseNothing = (only: ReleaseOnly | null): string =>
   only === null
     ? 'every package is already marked as published at the version in the code. Raise a version and add its changelog entry first.'

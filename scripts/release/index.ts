@@ -178,6 +178,7 @@ import {
   RELEASE_VIEW_WAIT_MS,
   releaseDrift,
   releaseNothing,
+  releaseWanted,
   releasePending,
   releaseSummary,
 } from '@/release/constants'
@@ -268,7 +269,7 @@ if (publishing && only === RELEASE_ONLY.RUST) {
   console.error(RELEASE_RUST_BY_HAND)
   process.exit(1)
 }
-const wanted = (name: ReleaseOnly): boolean => only === null || only === name
+const wanted = (name: ReleaseOnly): boolean => releaseWanted(name, only, publishing)
 if (publishing && !(process.env[RELEASE_NPM_TOKEN_ENV] ?? '').trim()) {
   console.error(RELEASE_NO_TOKEN)
   process.exit(1)

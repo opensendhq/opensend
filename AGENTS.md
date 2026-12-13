@@ -649,7 +649,8 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   `test/surface.test.ts` and `test/surface-types.ts` in `apps/api` hold the code to what was
   published: a failure there means a major version or a change that must not ship. Only the
   owner publishes, and only what the release check built from a pushed commit:
-  `bun run release:publish sdk` (or `cli`, or `server`, or all that are ready with nothing) runs
+  `bun run release:publish sdk` (or `cli`, or `server`, or the three of them that are ready with
+  nothing) runs
   `release:check` and then
   publishes its tarballs with the npm token in envless (`NPM_TOKEN`, project `sdk`, environment
   `prod`, a token limited to the `@open-send` scope). npm checks a new version for malware before
