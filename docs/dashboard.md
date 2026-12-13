@@ -7147,7 +7147,7 @@ exists since then:
 
 | Thing | State |
 | --- | --- |
-| The repository | `opensendhq/os` on GitHub, private, holding the whole tree. Its history starts with one commit of that day: the tree here began as a copy of another product, and none of that product's 1,135 commits went there (locally their tip keeps the tag `mailbox-history`, which is never pushed). `origin` is that repository. `opensendhq/opensend` is the public one: since 2026-12-06 it holds the README, the MIT licence and `SECURITY.md`, and no code |
+| The repository | `opensendhq/opensend` on GitHub, public, holding the whole tree since 2026-12-12, and `origin` since 2026-12-13. Its history starts with one commit of 2026-12-05: the tree here began as a copy of another product, and none of that product's 1,135 commits went there (locally their tip keeps the tag `mailbox-history`, which is never pushed). Until 2026-12-12 the tree lived in the private `opensendhq/os`, which the owner deleted on 2026-12-13 |
 | The values | The envless product `opensend`, projects `server` and `web`, and since 2026-12-12 `dashboard` for the app, which the owner makes before the app's first build (Where the values come from) |
 | The Cloudflare token | In envless as `CLOUDFLARE_ADMIN_TOKEN` (`server`, `prod`). It is not named `CLOUDFLARE_API_TOKEN` on purpose: the deploy script runs under the same values, and a build must keep the token Workers Builds gives it. From a machine: `scripts/envless.sh server prod sh -c 'CLOUDFLARE_API_TOKEN="$CLOUDFLARE_ADMIN_TOKEN" <the wrangler command>'` |
 | The database | D1 `opensend`, every migration applied (The real database) |
@@ -7159,7 +7159,7 @@ exists since then:
 What is left, in order:
 
 1. **Done on 2026-12-06: `opensend-api` is connected to the repository** (Workers and Pages,
-   the Worker, Settings, Builds): `opensendhq/os`, branch `main`, root directory `/`, no build command, deploy
+   the Worker, Settings, Builds): `opensendhq/os` then, `opensendhq/opensend` since 2026-12-13, branch `main`, root directory `/`, no build command, deploy
    command `cd apps/api && bun run deploy`. Build variables `BUN_VERSION=1.3.14` (the
    `packageManager` version) and `HUSKY=0`, build secrets `ENVLESS_TOKEN` (a read-only key from
    the envless dashboard, which can read the product `opensend`) and `ENVLESS_KEY` (the
@@ -7217,8 +7217,9 @@ On 2026-12-12 the owner decided to make the whole repository public: "WE MOVE EV
 PUBLIC REPO", the docs and the app alike, so that "others can contribute the same way", with a
 contributing file, and "lets make sure no api key is exposed". The public repository is
 `opensendhq/opensend` (`PRODUCT_CONFIG`), which until then held only the README, the licence,
-`SECURITY.md` and the logo, and holds the whole tree since that night. Deploys still come from
-the private `opensendhq/os` until its Workers Builds projects are moved (below).
+`SECURITY.md` and the logo, and holds the whole tree since that night. The private
+`opensendhq/os` was deleted on 2026-12-13, so a push deploys a Worker only once its Workers
+Builds project is connected to `opensendhq/opensend` (below).
 
 What was prepared that day:
 
@@ -7292,17 +7293,20 @@ Where the move stands:
    night the repository got its website, the wiki off, secret scanning with push protection,
    Dependabot alerts and private vulnerability reporting, and the release tags (`sdk-v1.0.0` to
    `sdk-v1.3.0`, `cli-v1.0.0` and `cli-v1.1.0`) were pushed to it by name.
-2. The owner's: in Cloudflare, connect the five Workers Builds projects (`opensend-api`,
-   `opensend-web`, `opensend-dashboard`, `opensend-admin` and `opensend-api-admin`) to
-   `opensendhq/opensend`, branch `main`, with their settings unchanged (What ships it, above).
-   Keep preview builds off, so that a pull request from a fork never builds with our secrets.
-   Until then a push to the public repository deploys nothing, so `origin` stays `os`, and every
-   push to `os` is followed by the same push there:
-   `git -c http.postBuffer=524288000 push https://github.com/opensendhq/opensend.git main:main`,
-   naming any new release tag, never `--tags` or `--mirror`, since the local tag
-   `mailbox-history` holds 1,135 commits of the old history that must not reach GitHub.
-3. After step 2, point the checkout at it: `git remote set-url origin https://github.com/opensendhq/opensend.git`.
-4. After step 2, archive `opensendhq/os` on GitHub instead of deleting it.
+2. In Cloudflare, connect the five Workers Builds projects (`opensend-api`, `opensend-web`,
+   `opensend-dashboard`, `opensend-admin` and `opensend-api-admin`) to `opensendhq/opensend`,
+   branch `main`, with their settings as What ships it lists them. Keep preview builds off, so
+   that a pull request from a fork never builds with our secrets. The dashboard changes a
+   project's repository only by disconnecting it, which empties its settings (the deploy
+   command, the build variables and the two build secrets), so they have to be entered again;
+   the Builds API, which could move a project with its settings, takes only a token owned by a
+   user, never an account token. On 2026-12-13 `opensend-api` was connected first, and its
+   first build from the public repository, of `2c8598a39`, failed. Until all five build, a push
+   deploys only the ones that are connected.
+3. Done on 2026-12-13: `origin` is `https://github.com/opensendhq/opensend.git`, set once `os`
+   was gone. A push names a release tag by name and never uses `--tags` or `--mirror`, since the
+   local tag `mailbox-history` holds 1,135 commits of the old history that must not reach GitHub.
+4. Done on 2026-12-13, differently: the owner deleted `opensendhq/os` rather than archiving it.
 5. The owner's: accept content reports (Settings, Moderation options, Reported content), the one
    item of GitHub's community standards that is a setting, not a file. Neither GitHub's REST API
    nor its GraphQL API can set it.

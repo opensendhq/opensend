@@ -690,13 +690,14 @@ Live since 2026-12-07. The owner created both Workers in the dashboard and conne
 repository, and both addresses were attached through the Cloudflare API that morning. The first
 `bun run admin:smoke` from outside passed all 56 checks, and the owner signed in the same hour.
 The panel's build was first connected to `opensendhq/opensend`, the public repository with only a
-README, and failed with `cd: can't cd to apps/admin`: every build of this product comes from
-`opensendhq/os`.
+README, and failed with `cd: can't cd to apps/admin`: every build of this product came from
+`opensendhq/os` then. Since `os` was deleted on 2026-12-13, every build comes from
+`opensendhq/opensend`, which holds the whole tree.
 
 The settings, for a rebuild from nothing:
 
 1. **Workers Builds for the admin API.** In Workers and Pages, create an application from the
-   repository: `opensendhq/os`, branch `main`, name `opensend-api-admin`, root directory `/`, no
+   repository: `opensendhq/opensend`, branch `main`, name `opensend-api-admin`, root directory `/`, no
    build command, deploy command `cd apps/api && bun run deploy:admin`. Build variables
    `BUN_VERSION=1.3.14` and `HUSKY=0`, build secrets `ENVLESS_TOKEN` and `ENVLESS_KEY` (the pair the
    other two Workers use). Its deploy runs no migration: the product API's build applies them.
