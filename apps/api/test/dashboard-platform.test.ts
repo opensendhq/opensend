@@ -230,6 +230,7 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
     const refused = await call('POST', API_PATHS.DASHBOARD_DOMAINS, { name: 'taken.acme.test' })
     expect(refused.status).toBe(409)
     expect(refused.body.error.code).toBe('domain_refused')
+    expect(refused.body.error.message).toBe('The sending platform refused this domain. It may belong to another account.')
     const mine = await call('GET', `${API_PATHS.DASHBOARD_DOMAINS}?q=taken.acme.test`)
     expect(mine.body.total).toBe(0)
   })
@@ -967,6 +968,30 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
     expect(made('POST /keys')).toHaveLength(0)
     expect(api.state.emails[0]!.key).toBe(OWNER)
     expect(api.state.hooks).toHaveLength(1)
+  })
+
+  test('gives a domain to one workspace where every workspace sends through the one key', async () => {
+    const shared = linked({ ...ENV, PLATFORM_TENANCY: 'shared' })
+    const mine = await shared.call('POST', API_PATHS.DASHBOARD_DOMAINS, { name: 'one.acme.test' })
+    expect(mine.status).toBe(200)
+    const theirs = { ...(await shared.store.get('domains', WORKSPACE, mine.body.id))!, id: 'dom_theirs', workspaceId: 'ws_theirs', createdAt: Date.now() + 1_000, platformDomainId: null, platformRouteId: null }
+    const domains = shared.made('POST /domains').length
+    await expect(shared.ports.domains!.add(theirs)).rejects.toMatchObject({
+      code: 'domain_refused',
+      message: 'The sending platform refused this domain. Another workspace of this server has this domain.',
+      messageKey: 'errors.dashboard.domainRefused',
+      params: { reason: 'Another workspace of this server has this domain.' },
+    })
+    await expect(shared.ports.domains!.check(theirs)).rejects.toMatchObject({ code: 'domain_refused' })
+    expect(shared.made('POST /domains')).toHaveLength(domains)
+    const again = await shared.call('POST', fillPath(API_PATHS.DASHBOARD_DOMAIN_VERIFY, { id: mine.body.id }))
+    expect(again.status).toBe(200)
+
+    const apart = linked()
+    const first = await apart.call('POST', API_PATHS.DASHBOARD_DOMAINS, { name: 'one.acme.test' })
+    const other = { ...(await apart.store.get('domains', WORKSPACE, first.body.id))!, id: 'dom_theirs', workspaceId: 'ws_theirs', createdAt: Date.now() + 1_000, platformDomainId: null, platformRouteId: null }
+    const said = await apart.ports.domains!.add(other).then(() => '', (error: Error) => error.message)
+    expect(said).not.toContain('Another workspace of this server has this domain.')
   })
 
   test('closing a workspace removes its domains and its workspace on the platform, then its rows', async () => {

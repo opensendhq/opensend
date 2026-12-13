@@ -2496,6 +2496,17 @@ With `PLATFORM_TENANCY=shared` no workspace or key is made and every call uses t
 That is for one workspace: an installation of your own, or local work with an ordinary key. With
 more than one workspace it mixes their suppressions, limits and reputation.
 
+A domain name then belongs to one workspace of the installation. With one key the platform
+answers a second workspace that adds the name with the domain the first one verified: it was
+verified there with nothing published, its inbound route moved over, and it was deleted for
+both when either removed it. That was found on 2026-12-13. So where the tenancy is shared
+`oneWorkspaceDomains` (`lib/dashboard/domain-sharing.ts`) wraps the `domains` port and refuses
+the name with `domain_refused` and "Another workspace of this server has this domain." while an
+older row of another workspace has it. It asks on `add`, and on `check` for a row that is not
+linked yet, so a row linked before that day is left as it is. With a platform workspace for
+each workspace the platform itself refuses the name, and nothing is wrapped.
+`test/dashboard-platform.test.ts` holds both.
+
 **Sending.** `emails.send` hands the message to `deliver`, which calls `emails.send` on the SDK
 with the workspace's key, the row's id as the idempotency key, the tracking switches of the
 domain and two tags that name our email and workspace. Accepted: the row is stored with the
@@ -2510,7 +2521,11 @@ API", below.
 workspace already holds it), stores the platform's records as ours and points the domain's
 inbound mail at the workspace's webhook with a catch-all route. `domains.verify` asks the
 platform to check and mirrors the answer. `domains.remove` deletes it there first. A domain
-another account holds answers 409 `domain_refused`.
+another account holds answers 409 `domain_refused`. The refusal carries its reason as a value
+(`refusedBecause`), and the sentence the dashboard shows has a place for it
+(`errors.dashboard.domainRefused`): until 2026-12-13 it had none, so the dashboard said "It may
+belong to another account." whatever the reason was. For the platform that guess is still the
+reason (`DASHBOARD_PLATFORM_DOMAIN_HINT`), so its answer reads as it did.
 
 The status a domain shows is the platform's signing state, read through
 `DASHBOARD_PLATFORM_SENDING_STATUSES` (`linkedOf` in `platform-domains.ts`): `verified` only once

@@ -425,7 +425,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
             [
               `\`${DOCS_HOSTING_PLATFORM_TENANCY}\``,
               '`shared`',
-              `With a ${APP_NAME} key, every workspace sends through the ${APP_NAME} workspace the key belongs to. \`own\` gives each workspace one of its own, which needs a ${APP_NAME} plan with room for them`,
+              `With a ${APP_NAME} key, every workspace sends through the ${APP_NAME} workspace the key belongs to, and a domain belongs to the workspace that added it first. \`own\` gives each workspace one of its own, which needs a ${APP_NAME} plan with room for them`,
             ],
             [
               '`SERVER_TRUSTED_PROXIES`',

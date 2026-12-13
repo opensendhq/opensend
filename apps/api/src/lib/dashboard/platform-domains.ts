@@ -1,6 +1,7 @@
 import {
   DASHBOARD_PLATFORM_APEX,
   DASHBOARD_PLATFORM_CONFLICT_STATUS,
+  DASHBOARD_PLATFORM_DOMAIN_HINT,
   DASHBOARD_PLATFORM_MISSING_STATUS,
   DASHBOARD_PLATFORM_RECORD_FOUND,
   DASHBOARD_PLATFORM_RECORD_TTL,
@@ -15,7 +16,7 @@ import {
   DASHBOARD_REFUSALS,
 } from '#api/constants/dashboard-sets'
 import { valuesOf } from '#api/constants/sets'
-import { refused } from '#api/lib/dashboard/errors'
+import { refused, refusedBecause } from '#api/lib/dashboard/errors'
 import { platformFailureOf, platformUnreachable } from '#api/lib/dashboard/platform'
 import type {
   DashboardDomainLinked,
@@ -67,11 +68,9 @@ const linkedOf = (detail: DomainDetailResource, routeId: string | null): Dashboa
 })
 
 const refusalOf = (error: unknown) =>
-  refused(
-    platformUnreachable(platformFailureOf(error))
-      ? DASHBOARD_REFUSALS.PLATFORM_UNREACHABLE
-      : DASHBOARD_REFUSALS.DOMAIN_REFUSED,
-  )
+  platformUnreachable(platformFailureOf(error))
+    ? refused(DASHBOARD_REFUSALS.PLATFORM_UNREACHABLE)
+    : refusedBecause(DASHBOARD_REFUSALS.DOMAIN_REFUSED, DASHBOARD_PLATFORM_DOMAIN_HINT)
 
 const heldDomain = async (
   api: DashboardPlatformClient,
