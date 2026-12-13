@@ -5956,7 +5956,13 @@ yet).
   application against the same loopback API: a mailable sent through the mailer and read back
   with `emails.get`, the same idempotency key twice, a refusal with the API's code, the
   delivery the webhooks guide prints, and the four Laravel snippets of the SDK page. It ran on
-  PHP 8.6.0 with Laravel 13.46 and on PHP 8.2.36 with Laravel 12.77.
+  PHP 8.6.0 with Laravel 13.46 and on PHP 8.2.36 with Laravel 12.77. Both runs are in a test
+  bench, so on 2026-12-13 the package was also installed by hand into a new application made
+  with `composer create-project laravel/laravel` (13.46): Laravel discovered it, the route and
+  the published config were there, a mail went through the API with the config read from `.env`
+  and again with the config cached, and the route took a delivery, a bounce and a changed body
+  over HTTP from `artisan serve` (200, 200 and 400), with a listener in the application's own
+  provider.
 - **Docs.** `docs:reference` prints each language's call of every method beside the TypeScript
   one (`example.python`, `example.ruby`, `example.go` and `example.php`, null where the SDK has
   no call) and the facts of each package (`DOCS_INDEX.languages.<language>`). The REST and SDK
@@ -6007,7 +6013,10 @@ yet).
   the Go repository.
 - **Laravel is not published.** It goes out the same way, by a tag in a public repository of
   its own that Packagist reads (`<slug>-laravel`, `PRODUCT_LARAVEL_REPOSITORY`), and after the
-  PHP SDK, which it requires (Releasing, step 3).
+  PHP SDK, which it requires (Releasing, step 3). That repository does not exist yet: making it
+  waits for the owner's word. `bun run release:check laravel` passed on `53abe0cdb`, and the
+  folder it built for the repository is kept at `~/Code/opensend-release/opensend-laravel` on
+  his Mac.
 - **To add a language.** A toolchain on the machine; `constants/sdk-<language>.ts` (its version,
   folder, files and templates) and its names in `constants/product-config.ts`, built from
   `PRODUCT_CONFIG` (the Python package and the gem are the slug followed by `-sdk`, the Go module
