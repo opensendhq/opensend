@@ -1158,18 +1158,22 @@ Sign-in is Better Auth, with its own tables in the dashboard database.
 The page is `/auth` (`APP_PATHS.DASHBOARD_SIGN_IN`), and it is the one page for signing in and
 for signing up: a new address gets a workspace of its own. The owner asked on 2026-12-06 for
 that address and for wording that covers both ("because is both sign in and register so we
-dont confuse the user"), so it is headed "Sign in or create an account", its tab says "Sign in or
-sign up", and only a server of one's own with passwords on keeps "Sign in to" and the name,
-because nobody signs up there. It was `/sign-in` until then. The site Worker answers that old
-address, and `/login` and `/signup`, with a 301 to `/auth` that keeps the query, so an old link
+dont confuse the user"), so it is headed "Sign in or create an account". Its tab says "Auth",
+like every sign-in page (AGENTS.md), and only a server of one's own with passwords on is headed
+"Sign in to" and the name, because nobody signs up there. It was `/sign-in` until then. The site
+Worker answers that old address, and `/login` and `/signup`, with a 302 to the app's `/auth`,
+and the app's own Worker answers them with a 301 to `/auth`. Both keep the query, so an old link
 with `?next=` still lands where it pointed (`WEB_WORKER_MOVED` in `constants/web-worker.ts`).
 The site header still says "Sign in" beside "Get started": both open `/auth`.
 `lib/dashboard/auth.ts` builds it and `/v1/auth/*` is its handler. There are three ways in, and
-all three end in the same session cookie:
+all three end in the same session cookie, `<slug>.session_token`. Over https its name starts
+with `__Secure-`. It is `HttpOnly`, set for the API's own host, lasts 30 days
+(`DASHBOARD_SESSION_SECONDS`) and is renewed at most once a day while it is used
+(`DASHBOARD_SESSION_REFRESH_SECONDS`). The three ways:
 
 | Way in | Switched on by | Notes |
 | --- | --- | --- |
-| A six-digit code by email | A mail service on the `mail` port, or local development | 10 minutes, 5 guesses, stored hashed |
+| A six-digit code by email | A mail service on the `mail` port, or `AUTH_DEV_CODES=on` on `localhost` with no mail service (`bun run dev:contributor`) | 10 minutes, 5 guesses, stored hashed |
 | Google | `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` | Callback `<API_URL>/v1/auth/callback/google` |
 | GitHub | `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` | Callback `<API_URL>/v1/auth/callback/github` |
 
@@ -1177,7 +1181,7 @@ There is no password and no separate sign-up: the first time an address is prove
 made. `GET /v1/sign-in/options` tells the page which ways are on. An account with two-factor
 authentication on gives a code from its app as well (Two-factor authentication, below).
 
-A server of one's own has a fourth way in, and two things more (Hosting, On a server of one's
+A server of one's own has a fourth way in, and three things more (Hosting, On a server of one's
 own). None of them is on in our cloud:
 
 - **A password.** With `AUTH_PASSWORDS=on` an account that has a password signs in with its
@@ -1186,9 +1190,10 @@ own). None of them is on in our cloud:
   sends every visitor to while the server has no owner) or by the `owner` command
   (`lib/dashboard/setup.ts`, `lib/dashboard/instance.ts`), with the
   password rules of `constants/auth.ts`, and `setInstancePassword` replaces a password and signs
-  that account out everywhere. Ten wrong tries in fifteen minutes for one address from one
-  network stop that pair, and thirty from one network stop the network, so someone guessing
-  cannot lock the owner out from elsewhere (`passwordAdmitted`). The sign-in page shows the
+  that account out everywhere. Ten tries in fifteen minutes for one address from one network,
+  right or wrong, stop that pair, and thirty from one network stop the network, so someone
+  guessing cannot lock the owner out from elsewhere (`passwordAdmitted`, which counts every try
+  and gives none back). The sign-in page shows the
   password field, and only the providers that are switched on. A signed-in person changes their
   own password on the profile page (`components/dashboard/dashboard-profile-password.tsx`,
   `/v1/auth/change-password`): it needs the current one, holds the new one to the same rules
@@ -1255,16 +1260,19 @@ What the Worker needs:
 | --- | --- |
 | `AUTH_SECRET` | At least 32 characters. Signs the cookies and encrypts provider tokens. Without it sign-in is off |
 | `API_URL` | The API's own origin, for callbacks and cookies |
-| `APP_URL` | The dashboard's origin. It is the only origin CORS allows and the only place a sign-in may return to |
-| `COOKIE_DOMAIN` | The domain the API and the site share. Only the signed-in marker is set for it: the session cookie stays on the API's own host |
+| `APP_URL` | The dashboard's origin. It and the origin of `SITE_URL` are the only origins CORS allows and the only places a sign-in may return to (`dashboardWebOrigins`) |
+| `SITE_URL` | The site's origin, allowed beside `APP_URL` |
+| `COOKIE_DOMAIN` | The domain the API and the site share. Only the two markers are set for it (`<slug>_signed_in`, and `<slug>_two_factor` while a second step waits): the session cookie stays on the API's own host |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Optional. A provider is offered only while both of its values are set |
-| `AUTH_DEV_CODES` | `on` shows the email code on the sign-in page. It only works on `localhost` and only while no mail service is connected |
+| `AUTH_DEV_CODES` | `on` shows the email code on the sign-in page, which reads it from `GET /v1/sign-in/dev-code`. It only works on `localhost` and only while no mail service is connected. `bun run dev:contributor` turns it on, and `bun run dev:dashboard` forces it off |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Optional. The two keys of one Cloudflare Turnstile widget. While both are set, asking for a sign-in code needs a passed check |
 | `IP2GEO_API_URL`, `IP2GEO_SECRET_KEY` | Optional. The address of ip2geo (with or without `https://`) and its key. While both are set, a visit is placed by ip2geo |
 
 To use Google or GitHub locally, create an OAuth app at each with the callback above
-(`http://localhost:2222/v1/auth/callback/google` and `.../github`), export the four values in the
-shell and start `bun run dev:dashboard`. In production they are Worker secrets.
+(`http://localhost:2222/v1/auth/callback/google` and `.../github`), set the four values in the
+`local` environment of envless's `server` project and start the API again: a dev server reads
+its values from envless each time it starts, and from nowhere else (AGENTS.md, Environment). In
+production they are Worker secrets.
 
 Rules the code holds, each with a test in `test/dashboard-auth.test.ts`:
 
@@ -1274,13 +1282,15 @@ Rules the code holds, each with a test in `test/dashboard-auth.test.ts`:
 - **The same verified address is one person**, whichever way they come in, and capitals do not
   matter.
 - **A Google or GitHub sign-in ends in the browser that started it.** Better Auth keeps the
-  OAuth state in the database and, since 1.7, also checks a signed cookie of its own on the way
-  back. `auth.ts` still adds its own short cookie when the sign-in starts and refuses a callback
-  without it, as it did when the library had no such check. Without one of the two, a link could
-  sign someone into another person's account.
-- **A signed-in browser changes things only from the dashboard.** Any request that is not a read
-  and comes with a session must carry the dashboard's `Origin`, and the sign-in routes refuse a
-  foreign `Origin` too. API keys are not affected.
+  OAuth state in the database and checks a signed cookie of its own on the way back. `auth.ts`
+  adds a short cookie of ours when the sign-in starts (`<slug>.oauth_state`, a hash of the
+  state, on the sign-in path only) and refuses a callback without it, so the rule does not rest
+  on the library alone. Without such a cookie, a link could sign someone into another person's
+  account.
+- **A signed-in browser changes things only from our own pages.** Any request that is not a read
+  and comes with a session must carry the `Origin` of the dashboard or of the site
+  (`dashboardWebOrigins`), and the sign-in routes refuse a foreign `Origin` too. API keys are not
+  affected.
 - **Codes are capped twice**: 5 for one address and 20 from one network in 15 minutes
   (`lib/dashboard/auth-throttle.ts`), beside Better Auth's own limit per client address: 5 asks
   and 10 entries a minute, counted in one step in `auth_rate_limits`, whose `key` is unique since
@@ -1315,8 +1325,9 @@ Rules the code holds, each with a test in `test/dashboard-auth.test.ts`:
   widget, which shows nothing unless Cloudflare wants a click, `useDashboardSignIn` sends the
   token and asks for a new one after every attempt, because a token is taken once, and a submit
   that comes before the token waits for it. Typing the code, Google, GitHub and a password are
-  not checked. To try it locally, export Cloudflare's public test keys for the API (site key
-  `1x00000000000000000000AA`, secret `1x0000000000000000000000000000000AA`).
+  not checked. To try it locally, set Cloudflare's public test keys for the API in envless, in
+  the `local` environment of the `server` project (site key `1x00000000000000000000AA`, secret
+  `1x0000000000000000000000000000000AA`).
 - **The site is told that a browser is signed in, and nothing more.** The marker described below
   is set with the session cookie, lasts as long, is cleared with it and names nobody. It is the
   only one of the two that a page can read.
@@ -1335,7 +1346,10 @@ would skip it, and it asks for a password to turn on, which our accounts mostly 
   GitHub, a password) makes its session as before. For an account with two-factor on, that
   session waits: `userOf` returns nobody, so `/v1`, tRPC and MCP answer 401, `/v1/auth/get-session`
   answers `null`, and every other sign-in route answers 403 `two_factor_needed`, apart from
-  signing out, the status and the code (`DASHBOARD_TWO_FACTOR_OPEN_PATHS`). The gate is on the
+  signing out, the status, the code and the first steps themselves (asking for a code by email,
+  signing in with it or with a password, starting Google or GitHub, and a provider's callback),
+  so a person who is waiting can start again (`DASHBOARD_TWO_FACTOR_OPEN_PATHS`, and
+  `secondStepOwed` for the callbacks). The gate is on the
   session, so a new way in needs nothing of its own. The account's `two_factor_enabled` and the
   session's `two_factor_verified_at` are columns of the sign-in tables (migration 0028).
 - **The code comes within ten minutes**, to `POST /v1/auth/two-factor/verify` with `{ code }`: a
@@ -1344,7 +1358,8 @@ would skip it, and it asks for a password to turn on, which our accounts mostly 
   After ten minutes the waiting session is removed and the answer is 401 `two_factor_expired`.
   `GET /v1/auth/two-factor` says where a browser stands: `signed_out`, `pending` or `signed_in`,
   and for a signed-in person whether it is on, since when, how many backup codes are left,
-  whether the sign-in is recent and which of their workspaces require it.
+  whether the sign-in is recent, which of their workspaces require it, and whether the command
+  line and MCP ask for the code too (`programs`).
 - **Wrong codes are capped**: 5 for one account in 15 minutes and 20 in a day, and 30 from one
   network in 15 minutes (`twoFactorSlot`), beside Better Auth's 20 a minute on the code routes
   under `/two-factor/` (not on the status read). Only a try that is let in counts: a refused one
@@ -5672,15 +5687,17 @@ built (Not built yet).
   method into its call: its words, its verb and path, whether it takes its id first (its input
   has a required text `id`, which every method with `:id` in its path has), whether the id is
   the whole input, whether it takes an idempotency key, its sample and its docs pages. A language
-  is one module beside it (`lib/sdk-languages/python.ts`, `ruby.ts`, `go.ts`) that turns the model into files, prints
-  the call of one method from its `sample` for the docs, and gives the facts the docs print; the
+  is one module beside it (`lib/sdk-languages/python.ts`, `ruby.ts`, `go.ts`, `php.ts`) that
+  turns the model into files, prints the call of one method from its `sample` for the docs, and
+  gives the facts the docs print; the
   list of languages is `sdkLanguages()` in `lib/sdk-languages/languages.ts`. Its constants are in
   `constants/sdk-languages.ts` and `constants/sdk-<language>.ts`, its types in
   `types/interfaces/sdk-languages.ts`. `test/sdk-languages.test.ts` fails while a generated file
   differs from what the generator writes today, and holds the names, versions and licence of
   each package to the config and its manifest.
-- **Where they live.** `sdks/<language>/`, outside the Bun workspaces. Their names come from
-  `PRODUCT_CONFIG`. The Python package and the Ruby gem are the slug followed by `-sdk`
+- **Where they live.** `sdks/<language>/`, outside the Bun workspaces. Their names are constants
+  beside `PRODUCT_CONFIG` in `constants/product-config.ts`, built from its fields. The Python
+  package and the Ruby gem are the slug followed by `-sdk`
   (`PRODUCT_LANGUAGE_PACKAGE`, read as `PRODUCT_PYPI_PACKAGE` and `PRODUCT_RUBY_GEM`), and what
   code imports and requires is the slug alone (`PRODUCT_PYTHON_MODULE`, `PRODUCT_RUBY_REQUIRE`),
   with `PRODUCT_CLASS` as the Ruby module: a reader installs `opensend-sdk` and writes
@@ -5727,9 +5744,9 @@ built (Not built yet).
   and never restrict. `pyproject.toml` builds with `flit_core`: a wheel and an sdist, with the
   README and the root `LICENSE` (a copy, held equal by the test). Its own unit tests are in
   `sdks/python/tests` (`unittest`, a local HTTP server, no dependency).
-- **Ruby.** `sdks/ruby`, the gem `opensend`: `lib/<gem>/` holds a hand-written core
+- **Ruby.** `sdks/ruby`, the gem `<slug>-sdk`: `lib/<slug>/` holds a hand-written core
   (`client.rb`, the settings, the request and the base of every resource; `error.rb`;
-  `webhooks.rb`) and three generated files beside the generated `lib/<gem>.rb`, which requires
+  `webhooks.rb`) and three generated files beside the generated `lib/<slug>.rb`, which requires
   them: `version.rb`, `constants.rb` (what it shares with the API and the TypeScript SDK, all but
   `VERSION` and `SIGNATURE_HEADER` private to the module) and `resources.rb` (a class per resource
   under `OpenSend::Resources` and an accessor for each on `OpenSend::Client`). It has no types
@@ -5755,19 +5772,21 @@ built (Not built yet).
 - **Go.** `sdks/go`, the module `github.com/<owner>/<slug>-go` with the package `<slug>`: a
   hand-written core (`client.go`: the options, the request and `call[T]`; `error.go`;
   `nullable.go`: `Nullable[T]` and the pointer helpers; `webhooks.go`; `browser_js.go` and
-  `browser_other.go`) and four generated files, each opening with the `// Code generated ... DO
-  NOT EDIT.` line that Go's tools read and the comment tool keeps: `go.mod` (the module path and
-  the floor), `constants.go` (`Version`, `SignatureHeader` and, unexported, what it shares with
-  the API and the TypeScript SDK), `resources.go` (`Client` with a field per resource, and a type
-  per resource with a method per call) and `types.go` (a struct for the input and the answer of
-  every call). It has no dependency outside the standard library and needs Go 1.26 or newer
+  `browser_other.go`) and four generated files: `go.mod` (the module path and the floor, and
+  nothing else), and three that open with the `// Code generated ... DO NOT EDIT.` line that
+  Go's tools read and the comment tool keeps: `constants.go` (`Version`, `SignatureHeader` and,
+  unexported, what it shares with the API and the TypeScript SDK), `resources.go` (`Client` with
+  a field per resource, and a type per resource with a method per call) and `types.go` (a struct
+  for the input and the answer of every call). It has no dependency outside the standard library
+  and needs Go 1.26 or newer
   (`SDK_GO_FLOOR`, the oldest Go still maintained on 2026-12-12; it ran on 1.27.4). A call is
   `client.<Resource>.<Call>(ctx, id?, input?)`: the words of the method list exported with Go's
   initialisms (`SDK_GO_INITIALISMS`, golint's list: `client.APIKeys.List`, a field `ID`), the
   caller's `context.Context` first, the id next for a method whose path has one, then a pointer to
   the input struct, and it answers `(*<Call>Output, error)`. A struct is named after the call and
   its place (`EmailsSendInput`, `EmailsSendInputAttachments`), per method and never shared, so
-  that a method added elsewhere renames nothing; `types.go` holds 634 of them today, 7,468 lines.
+  that a method added elsewhere renames nothing; `types.go` holds 664 of them at 1.0.0, in
+  7,823 lines.
   A required field is a plain value; one that may be left out is a pointer, a slice or a map
   with `omitzero`; one that may also be `null` is `Nullable[T]` (absent, `null` or a value, so an
   input can send `null` and an answer encodes back to the JSON the API sent); a union Go cannot say
@@ -5819,57 +5838,51 @@ built (Not built yet).
   `php tests/all.php` runs every `test_*.php` on a small harness (`harness.php`) against a local
   HTTP server in a child process (`server.php`), counts a warning or a deprecation as a failure,
   and also proves that no call is tried again.
-- **End to end.** `bun run sdk:python` in `apps/api` (`test/sdk-python.e2e.ts`) runs the unit
-  tests, then serves the API's handler on a loopback port the system picks
-  (`src/testing/sdk-world.ts`), with a fresh docs world for each call
-  (`POST /__sdk-world`, `SDK_PATHS.WORLD`, test code only), and runs `sdks/python/tests/e2e.py`
-  with a plan on standard input. That program calls every method of the generated SDK with the
-  method's own `sample` and compares the answer with the one the TypeScript SDK got for the same
-  call (the answer the docs print), runs every Python example the docs print and the six Python
-  snippets of the SDK page, and checks the signed delivery the webhooks guide prints and a fresh
-  one. On 2026-12-12: 33 unit tests, 135 methods, 135 examples, 6 snippets and 2 deliveries, in
-  about six seconds. Without Python 3.11 or newer it fails and says which to install. It is not
-  part of `bun run test`, so the push gate needs no Python: the release check runs it.
-  `bun run sdk:ruby` (`test/sdk-ruby.e2e.ts`) does the same for Ruby with
-  `sdks/ruby/test/e2e.rb`, which calls each method once with the sample as a hash and runs each
-  printed example, written with keyword arguments. On 2026-12-12: 42 unit tests, 135 methods,
-  135 examples, 6 snippets and 2 deliveries, in about six seconds. Without Ruby 3.3 or newer it
-  fails and says which to install. `bun run sdk:go` (`test/sdk-go.e2e.ts`) does it for Go, which
-  compiles what the others evaluate: it runs `gofmt -l`, `go vet` (also for `GOOS=js`) and
-  `go test` in `sdks/go`, then makes a module in a temporary folder that requires the SDK through
-  a `replace` of its folder and holds the program `sdks/go/testdata/e2e/main.go`, a file that
-  puts every printed Go example into a function of that program (the docs' own text), and the six
-  snippets of the SDK page as programs of their own (the webhook one with a `main` the harness
-  adds). That module must pass `gofmt -l`, so every example the docs print is formatted as Go
-  formats it, then `go vet` and `go build`. The program calls each method by reflection, its
-  sample decoded into the input struct with unknown fields refused and encoded back to compare
-  with the sample, and compares each answer, encoded back to JSON, with the one the TypeScript
-  SDK got; then it runs the examples, the snippets and the two deliveries. On 2026-12-12: 35 unit
-  tests, 135 methods, 135 examples, 6 snippets and 2 deliveries, in about eight seconds. A copy
-  with a field taken out of an answer, a `Nullable` turned into a plain pointer, or a JSON tag
-  misspelled fails it by name. It sets `GOPROXY=off` and `GOTOOLCHAIN=local`, so it downloads
-  nothing, and without Go 1.26 or newer it fails and says which to install.
-  `bun run sdk:php` (`test/sdk-php.e2e.ts`) does it for PHP with `sdks/php/tests/e2e.php`, which
-  reads the plan with its objects kept, so that an empty object in a sample is sent as one,
-  calls each method with the sample as an array, evaluates each printed example, and runs the six
-  snippets from a folder that holds an empty `vendor/autoload.php`, since each snippet starts by
-  requiring it as a reader's script does. On 2026-12-13: 40 unit tests, 135 methods, 135
-  examples, 6 snippets and 2 deliveries, in about seven seconds, on PHP 8.2.36 and on 8.6.0.
-  Without PHP 8.2 or newer with curl it fails and says which to install.
-- **Docs.** `docs:reference` prints the Python call of every method beside the TypeScript one
-  (`example.python`, null where the SDK has no call) and the facts of the package
-  (`DOCS_INDEX.languages.python`). The REST and SDK views of a method page show it, and the SDK
-  page has two sections for it, Python and Calls in Python, whose snippets are
-  `apps/api/test/docs/python-*.py`. Ruby has the same: `example.ruby`,
-  `DOCS_INDEX.languages.ruby`, the sections Ruby and Calls in Ruby and
-  `apps/api/test/docs/ruby-*.rb`; the list of the calls that take an underscore is read from the
-  printed examples (`DOCS_RUBY_RENAMED_CALLS`). Go has `example.go` (`result, err :=
-  client.<Resource>.<Call>(ctx, ...)`, printed with Go's own alignment by the generator, so the
-  push gate needs no Go), `DOCS_INDEX.languages.go`, the sections Go and Calls in Go, and
-  `apps/api/test/docs/go-*.go`, which are whole programs a reader can run but the webhook
-  handler. PHP has `example.php` (`$opensend-><resource>-><call>(...)`),
-  `DOCS_INDEX.languages.php`, the sections PHP and Calls in PHP, and
-  `apps/api/test/docs/php-*.php`, each a script that starts by requiring Composer's autoloader.
+- **End to end.** `bun run sdk:python`, `sdk:ruby`, `sdk:go` and `sdk:php` in `apps/api`
+  (`test/sdk-<language>.e2e.ts`) each run that SDK's own unit tests (33 in Python, 43 in Ruby,
+  35 in Go and 40 in PHP on 2026-12-13), then serve the API's handler on a loopback port the
+  system picks (`src/testing/sdk-world.ts`), with a fresh docs world for each call
+  (`POST /__sdk-world`, `SDK_PATHS.WORLD`, test code only), and run the language's own program
+  with a plan on standard input: `sdks/python/tests/e2e.py`, `sdks/ruby/test/e2e.rb`,
+  `sdks/go/testdata/e2e/main.go` and `sdks/php/tests/e2e.php`. That program calls every method
+  of the generated SDK with the method's own `sample` and compares the answer with the one the
+  TypeScript SDK got for the same call (the answer the docs print), runs every example the docs
+  print in that language and its six snippets of the SDK page, and checks the signed delivery
+  the webhooks guide prints and a fresh one: 135 methods, 135 examples, 6 snippets and 2
+  deliveries in each, in six to eight seconds. Without the language at its floor (Python 3.11,
+  Ruby 3.3, Go 1.26, PHP 8.2 with curl) a run fails and says which to install. None is part of
+  `bun run test`, so the push gate needs no other language: the release check runs them. What
+  differs by language:
+  - Ruby passes each sample as a hash, and its printed examples use keyword arguments.
+  - PHP reads the plan with its objects kept, so that an empty object in a sample is sent as
+    one, passes each sample as an array, and runs the six snippets from a folder that holds an
+    empty `vendor/autoload.php`, since each snippet starts by requiring it as a reader's script
+    does. It ran on PHP 8.2.36 and on 8.6.0.
+  - Go compiles what the others evaluate. It runs `gofmt -l`, `go vet` (also for `GOOS=js`) and
+    `go test` in `sdks/go`, then makes a module in a temporary folder that requires the SDK
+    through a `replace` of its folder and holds the program, a file that puts every printed Go
+    example into a function of that program (the docs' own text), and the six snippets of the
+    SDK page as programs of their own (the webhook one with a `main` the harness adds). That
+    module must pass `gofmt -l`, so every example the docs print is formatted as Go formats it,
+    then `go vet` and `go build`. The program calls each method by reflection, its sample
+    decoded into the input struct with unknown fields refused and encoded back to compare with
+    the sample, and compares each answer, encoded back to JSON, with the one the TypeScript SDK
+    got. A copy with a field taken out of an answer, a `Nullable` turned into a plain pointer or
+    a JSON tag misspelled fails it by name. It sets `GOPROXY=off` and `GOTOOLCHAIN=local`, so it
+    downloads nothing.
+- **Docs.** `docs:reference` prints each language's call of every method beside the TypeScript
+  one (`example.python`, `example.ruby`, `example.go` and `example.php`, null where the SDK has
+  no call) and the facts of each package (`DOCS_INDEX.languages.<language>`). The REST and SDK
+  views of a method page show them, and the SDK page has two sections for each language (Python
+  and Calls in Python, and so on), whose snippets are `apps/api/test/docs/<language>-*`, six for
+  each (`.py`, `.rb`, `.go`, `.php`). The Ruby calls that take an underscore are read from the
+  printed examples (`DOCS_RUBY_RENAMED_CALLS`). The Go call,
+  `result, err := client.<Resource>.<Call>(ctx, ...)`, is printed with Go's own alignment by the
+  generator, so the push gate needs no Go, and the Go snippets are whole programs a reader can
+  run, all but the webhook handler. The PHP call is `$opensend-><resource>-><call>(...)`, and
+  each PHP snippet is a script that starts by requiring Composer's autoloader. The in-app
+  reference and the catalog show the same printed examples, in a tab for each language (the
+  paragraph above this section).
 - **Published.** The three went out at 1.0.0 on 2026-12-13. The owner uploaded the wheel and the
   sdist to PyPI and the gem to RubyGems from his own terminal, the files `bun run release:check`
   built on `2c8598a39`, and each registry serves them with the SHA-256 of that build. He then
@@ -5904,16 +5917,25 @@ built (Not built yet).
   step 3). Its community files are the organisation's defaults in `opensendhq/.github`, as for
   the Go repository.
 - **To add a language.** A toolchain on the machine; `constants/sdk-<language>.ts` (its version,
-  folder, files and templates) and its name in `PRODUCT_CONFIG` (the Python package and the gem
-  are the slug followed by `-sdk`, the Go
-  module `github.com/<repository owner>/<slug>-go`), a name checked to be free on its registry
-  before anything prints it; a module in `lib/sdk-languages/` with
+  folder, files and templates) and its names in `constants/product-config.ts`, built from
+  `PRODUCT_CONFIG` (the Python package and the gem are the slug followed by `-sdk`, the Go module
+  `github.com/<repository owner>/<slug>-go`, the PHP package `<slug>/sdk` in the repository
+  `<slug>-php`), each name checked to be free on its registry before anything prints it; a
+  module in `lib/sdk-languages/` with
   `files`, `example` and `facts`, listed in `sdkLanguages()` and `sdkLanguageFacts()`; its
   member in `SdkLanguageIds` and `DashboardDocsLanguages`, its field in `DashboardDocsExample`
   and its line in `docsSamplesOf` and `DOCS_FACE_LANGUAGES`; the hand-written core and tests in
   `sdks/<language>/`; a test program like `tests/e2e.py` and a `bun run sdk:<language>` like
-  `test/sdk-python.e2e.ts` (the harness and the plan are shared); a changelog track; a release
-  step; its file type in `scripts/comments` (Go, Python, Ruby and PHP are there). PHP is read
+  `test/sdk-python.e2e.ts` (the harness and the plan are shared); its six snippets of the SDK
+  page in `DASHBOARD_DOCS_SNIPPET_FILES`; a changelog track, with its line in
+  `packages/app/scripts/release-state.ts` and its share picture; its tab in the in-app reference
+  (`DESIGN_SYSTEM_API_PRINTED_LANGUAGES`, with its label, icon and setup in
+  `packages/app/constants/design-system-api.ts`); a release step; its root, version and shipped
+  files in `constants/sdk-published.ts`; a refusal of what publishes it in
+  `scripts/deploy-guard.jq`, an upload or a version tag, with its cases in
+  `scripts/deploy-guard-tests`; its file extension in `GIT_CODE_FILE`
+  (`scripts/git-rules/constants.ts`); and its file type in `scripts/comments` (Go, Python, Ruby
+  and PHP are there). PHP is read
   by PHP's own tokenizer (`scripts/comments/php.ts` runs `PhpToken::tokenize` in a `php`
   process, as the platform's repository does), so a PHP file is checked on a machine that has
   PHP and reported as skipped on one that has none. Ruby's lexer
@@ -5964,48 +5986,49 @@ package edits that version's entry, since the changelog check refuses an older e
    clone and its smoke project are removed when it ends, however it ends (Ctrl+C included): a
    check that passes keeps only its tarballs, in a small folder of their own, for a publish by
    hand, and a publish keeps nothing. Until 2026-12-07 every run left its clone behind, 16 GB by
-   then. No hook runs it. The Python SDK is a third package (`bun run release:check python`), and
-   the check takes it whenever its newest entry has no `published`: it runs `bun run sdk:python`
-   in the clone, builds the wheel and the sdist with `python -m build` in a virtual environment
-   inside the clone (which fetches `build` and `flit_core` from PyPI), installs the wheel alone in
-   a second one, checks its version and runs the unit tests on it, and ends with the two files
-   and the tag, `python-v<version>`. It needs Python 3.11 or newer on the PATH and says so
-   otherwise. It prints no line that uploads them, and `release:publish python` refuses: the owner
-   uploads them to PyPI himself, then tags, sets `published` and pushes as in step 5. The Ruby
-   SDK is a fourth (`bun run release:check ruby`), taken the same way: it runs `bun run sdk:ruby`
-   in the clone, builds the gem with `gem build --output` into the folder of the tarballs,
-   installs it alone with `gem install --local` into a folder of the clone, loads it from there
-   with `GEM_HOME` and `GEM_PATH` (the bundled gems after it, so `minitest` is found), checks its
-   version and where it loaded from, runs the unit tests on it with `ruby -w`, and ends with the
-   gem and the tag, `ruby-v<version>`. Nothing is fetched and nothing is written to the system's
-   gems. It needs Ruby 3.3 or newer with its `gem` command on the PATH and says so otherwise.
-   `release:publish ruby` refuses: the owner puts the gem on RubyGems himself, then tags, sets
-   `published` and pushes as in step 5. The Go SDK is a fifth (`bun run release:check go`): it runs
-   `bun run sdk:go` in the clone, copies `sdks/go` into the folder of the tarballs as
-   `<slug>-go` (the files the public repository will hold at its root), checks that its `go.mod`
-   names the module path of the config, runs `gofmt -l`, `go vet` and `go test` on the copy, and
-   builds and runs a program in a folder of the clone that requires the copy through a `replace`
-   and prints its `Version`, which must be the version in the code. Nothing is fetched
-   (`GOPROXY=off`, `GOTOOLCHAIN=local`). It ends with the folder and the owner's steps: put the
-   folder's files at the root of a clone of the public repository at the module path, in place
-   of the ones there, commit, tag that commit `v<version>` there and push the tag; once `proxy.golang.org` serves the version, tag
-   this repository's commit `go-v<version>`, set `published` and push as in step 5. It needs Go
-   1.26 or newer with `gofmt` on the PATH and says so otherwise, and `release:publish go`
-   refuses. A major version of the Go SDK past 1 needs `/v2` at the end of the module path, so
-   the owner decides it with the path.
-   The PHP SDK is a sixth (`bun run release:check php`): it runs `bun run sdk:php` in the clone,
-   copies `sdks/php` into the folder of the tarballs as `<slug>-php` (the files the public
-   repository will hold at its root), checks that its `composer.json` names the package of the
-   config, runs `composer validate --strict` and the unit tests on the copy, then installs the
-   copy with Composer into a project of its own in the clone, from a path repository with
-   Packagist switched off and the network disabled (`COMPOSER_DISABLE_NETWORK`), loads it from
-   there, checks its version and where it loaded from, and runs the unit tests on the installed
-   package, which holds no tests of its own (`.gitattributes`). It ends with the folder and the
-   owner's steps: put the folder's files at the root of a clone of the public repository, commit,
-   tag that commit `v<version>` there and push the tag; the first time, submit the repository's
-   address on packagist.org; once Packagist lists the version, tag this repository's commit
-   `php-v<version>`, set `published` and push as in step 5. It needs PHP 8.2 or newer with curl,
-   and Composer, on the PATH and says so otherwise, and `release:publish php` refuses.
+   then. No hook runs it.
+
+   The SDKs in other languages are packages of their own (`bun run release:check python`,
+   `ruby`, `go` or `php`), each taken whenever its newest changelog entry has no `published`.
+   For each, the check runs `bun run sdk:<language>` in the clone, builds what its registry
+   takes, and tries that by itself. It needs the language at its floor on the PATH (Python 3.11;
+   Ruby 3.3 with its `gem` command; Go 1.26 with `gofmt`; PHP 8.2 with curl, and Composer) and
+   says so otherwise. It prints no line that uploads anything, and `release:publish` refuses
+   each of the four: the owner publishes it himself, and once its registry serves the version he
+   tags this repository's commit `<language>-v<version>`, sets `published`, records the files
+   and pushes as in step 5.
+
+   - **Python.** It builds the wheel and the sdist with `python -m build` in a virtual
+     environment inside the clone (which fetches `build` and `flit_core` from PyPI), installs
+     the wheel alone in a second one, checks its version and runs the unit tests on it. It ends
+     with the two files, which the owner uploads to PyPI.
+   - **Ruby.** It builds the gem with `gem build --output` into the folder of the tarballs,
+     installs it alone with `gem install --local` into a folder of the clone, loads it from
+     there with `GEM_HOME` and `GEM_PATH` (the bundled gems after it, so `minitest` is found),
+     checks its version and where it loaded from, and runs the unit tests on it with `ruby -w`.
+     Nothing is fetched and nothing is written to the system's gems. It ends with the gem, which
+     the owner puts on RubyGems.
+   - **Go.** It copies `sdks/go` into the folder of the tarballs as `<slug>-go` (the files the
+     public repository holds at its root), checks that its `go.mod` names the module path of the
+     config, runs `gofmt -l`, `go vet` and `go test` on the copy, and builds and runs a program
+     in a folder of the clone that requires the copy through a `replace` and prints its
+     `Version`, which must be the version in the code. Nothing is fetched (`GOPROXY=off`,
+     `GOTOOLCHAIN=local`). It ends with the folder and the owner's steps: put the folder's files
+     at the root of a clone of the public repository at the module path, in place of the ones
+     there, commit, tag that commit `v<version>` there and push the tag. The tag here,
+     `go-v<version>`, waits until `proxy.golang.org` serves the version. A major version past 1
+     needs `/v2` at the end of the module path, so the owner decides it with the path.
+   - **PHP.** It copies `sdks/php` into the folder of the tarballs as `<slug>-php` (the files
+     the public repository holds at its root), checks that its `composer.json` names the package
+     of the config, runs `composer validate --strict` and the unit tests on the copy, then
+     installs the copy with Composer into a project of its own in the clone, from a path
+     repository with Packagist switched off and the network disabled
+     (`COMPOSER_DISABLE_NETWORK`), loads it from there, checks its version and where it loaded
+     from, and runs the unit tests on the installed package, which holds no tests of its own
+     (`.gitattributes`). It ends with the folder and the owner's steps: put the folder's files
+     at the root of a clone of the public repository, commit, tag that commit `v<version>` there
+     and push the tag, and the first time submit the repository's address on packagist.org. The
+     tag here, `php-v<version>`, waits until Packagist lists the version.
 4. The owner publishes. `bun run release:publish sdk` (or `cli`, or nothing for every package that
    is ready) runs the same check and then publishes the npm tarballs it built, the SDK first,
    through a temporary npm config that
@@ -6044,11 +6067,10 @@ package edits that version's entry, since the changelog check refuses an older e
    tag. For RubyGems it also refuses the prefixes RubyGems
    expands to those three commands (`gem pu`, `gem y`, `gem ow` and the like), `gem release`
    and `gem tag` of the gem-release plugin, and any command naming `GEM_HOST_API_KEY` or
-   `.gem/credentials`. A Go module is published by a version tag in the public
-   repository at its module path, which exists since 2026-12-13 and holds `v1.0.0` since that
-   day: tagging it is the owner's. The PHP package is published the same way, by a version tag
-   in its public repository, which Packagist reads and which exists since 2026-12-13 with no
-   tag: the same refusal covers it. `scripts/deploy-guard-tests` holds what it refuses and what it lets through
+   `.gem/credentials`. The refusal of a version tag is what covers the Go module and the PHP
+   package: a `v<version>` tag in its public repository publishes each, and it is the owner's
+   (The SDKs in other languages). `scripts/deploy-guard-tests` holds what it refuses and what it
+   lets through
    (`bun test deploy-guard` in `scripts`). The guard is a tripwire, not a lock: `npm login` leaves a
    session in `~/.npmrc`, so the owner signs out with `npm logout` after a release he made with
    his own login.
