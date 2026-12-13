@@ -151,7 +151,7 @@ export function SiteSelfHost() {
             'bg-background text-muted-foreground py-5 text-[13px] leading-5',
           )}
         >
-          {m['site.selfHost.installNote']()}
+          {m['site.selfHost.installNote']({ platform: APP_NAME })}
         </p>
       </HomepageSection>
       <HomepageSection className="bg-border grid gap-px">

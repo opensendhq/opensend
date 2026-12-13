@@ -293,11 +293,13 @@ and has passed its checks (`docs/dashboard.md`, Hosting, lists what exists and w
 The owner said on 2026-11-29 where it will run. Our own cloud is on Cloudflare, as the Worker.
 Everyone else runs it on a server of their own, such as one at Hetzner, started by `apps/server`
 with the engine underneath, and is to install, run and upgrade it with one command each. Our
-cloud is live since 2026-12-06. A server of one's own exists as no deployment yet, neither of
-its packages, `@open-send/server` and the engine `@nextmail/engine`, is on npm, and its image,
+cloud is live since 2026-12-06. A server of one's own comes from its image,
 `ghcr.io/opensendhq/opensend` (`PRODUCT_IMAGE`), which the installer with Docker, Coolify and
-every container platform pull, is not published: only the owner publishes it, with
-`bun run image:publish` in `apps/server` (`docs/dashboard.md`, Hosting, In containers).
+every container platform pull: 0.1.0 is public since 2026-12-13, and only the owner publishes a
+new version, with `bun run image:publish` in `apps/server` (`docs/dashboard.md`, Hosting, In
+containers). The engine, `@nextmail/engine`, is on npm since 2026-12-12 and is not in the image
+yet. The server's own package, `@open-send/server`, is not on npm, so the installer without
+Docker cannot finish until it is.
 
 ### Code Quality
 

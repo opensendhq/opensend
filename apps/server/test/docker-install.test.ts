@@ -22,12 +22,14 @@ import {
   DOCKER_TEST_HOST,
   DOCKER_TEST_IMAGE_LINE,
   DOCKER_TEST_KEPT_SETTINGS,
+  DOCKER_TEST_LAST_LINE,
   DOCKER_TEST_LATER_DOCKER,
   DOCKER_TEST_NO_OWNER,
   DOCKER_TEST_NOT_HOSTS,
   DOCKER_TEST_OTHER_HOST,
   DOCKER_TEST_OWN_CODE,
   DOCKER_TEST_PASSWORD_WORDS,
+  DOCKER_TEST_PIPED_STDIO,
   DOCKER_TEST_REFUSALS,
   DOCKER_TEST_RENAMED_SETTING,
   DOCKER_TEST_RETRY_SAID,
@@ -35,6 +37,7 @@ import {
   DOCKER_TEST_SETTINGS_MODE,
   DOCKER_TEST_SETUP_LINE,
   DOCKER_TEST_SHORT_CODE,
+  DOCKER_TEST_STDIN_FLAG,
   DOCKER_TEST_STUB_DOCKER,
   DOCKER_TEST_STUBS,
   DOCKER_TEST_TAKEN_PORT,
@@ -96,10 +99,11 @@ const walk = (given: DockerWalkInput = {}): Promise<SetupWalk> => {
     writeFileSync(join(stubs, 'docker'), DOCKER_TEST_STUB_DOCKER, { mode: SERVER_SETUP_RUN_MODE })
   }
   if (given.bare) mkdirSync(join(root, DOCKER_TEST_APP_FOLDER, DOCKER_TEST_BARE_FOLDER), { recursive: true })
+  const script = given.file ?? installer
   return new Promise((resolve) => {
-    const child = spawn('bash', [given.file ?? installer, ...(given.args ?? [])], {
+    const child = spawn('bash', given.piped ? [DOCKER_TEST_STDIN_FLAG, ...(given.args ?? [])] : [script, ...(given.args ?? [])], {
       detached: true,
-      stdio: SETUP_TEST_STDIO,
+      stdio: given.piped ? DOCKER_TEST_PIPED_STDIO : SETUP_TEST_STDIO,
       env: {
         PATH: `${stubs}:${SERVER_TEST_PATHS.TOOL_FOLDERS}`,
         INSTALL_ROOT: root,
@@ -114,6 +118,7 @@ const walk = (given: DockerWalkInput = {}): Promise<SetupWalk> => {
         ...(given.busy ? { BUSY: join(root, SETUP_TEST_BUSY_FILE), BUSY_TRIES: DOCKER_TEST_BUSY_TRIES } : {}),
       },
     })
+    if (given.piped) child.stdin?.end(readFileSync(script))
     const said: string[] = []
     child.stdout?.on('data', (chunk) => said.push(String(chunk)))
     child.stderr?.on('data', (chunk) => said.push(String(chunk)))
@@ -163,6 +168,15 @@ describe('the installer with Docker', () => {
     expect(done.said).toContain(`https://${DOCKER_TEST_HOST}`)
     expect(done.said).toContain(DOCKER_TEST_NO_OWNER)
     expect(done.said).toContain(DOCKER_TEST_SETUP_LINE)
+    expect(done.said).toContain(DOCKER_TEST_LAST_LINE)
+  })
+
+  test('reads itself whole before it runs, so under curl | bash a command that reads its input cannot eat the rest', async () => {
+    const done = await walk({ args: [DOCKER_TEST_GIVEN], piped: true })
+    expect(done.code).toBe(0)
+    expect(done.said).toContain(DOCKER_TEST_SETUP_LINE)
+    expect(done.said).toContain(DOCKER_TEST_LAST_LINE)
+    expect(done.calls).toContain(DOCKER_TEST_CALLS.OWNER)
   })
 
   test('run again with no address, keeps its settings, leaves Docker alone and says nothing about an owner once there is one', async () => {

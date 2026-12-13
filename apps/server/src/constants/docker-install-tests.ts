@@ -3,6 +3,7 @@ import {
   PRODUCT_SERVER_COMMAND,
   PRODUCT_SLUG,
 } from '@repo/api/constants/product-config'
+import type { StdioOptions } from 'node:child_process'
 
 export const DOCKER_TEST_GIVEN: string = 'https://Mail.Acme.test/'
 
@@ -75,6 +76,12 @@ export const DOCKER_TEST_PASSWORD_WORDS: string[] = ['password', 'owner@acme.tes
 
 export const DOCKER_TEST_UPGRADE_WORD: string = 'upgrade'
 
+export const DOCKER_TEST_STDIN_FLAG: string = '-s'
+
+export const DOCKER_TEST_PIPED_STDIO: StdioOptions = ['pipe', 'pipe', 'pipe']
+
+export const DOCKER_TEST_LAST_LINE: string = `commands: ${PRODUCT_SERVER_COMMAND} status`
+
 export const DOCKER_TEST_STUB_DOCKER: string = [
   '#!/bin/sh',
   'echo "docker $*" >>"$CALLS"',
@@ -82,6 +89,7 @@ export const DOCKER_TEST_STUB_DOCKER: string = [
   `  "compose ps -q ${PRODUCT_SLUG}") echo ${DOCKER_TEST_CONTAINER} ;;`,
   '  inspect*) echo healthy ;;',
   `  *"${PRODUCT_SERVER_COMMAND} owner")`,
+  '    cat >/dev/null',
   '    if [ -n "${OWNED:-}" ]; then echo "owner@acme.test owns this server."; exit 0; fi',
   '    echo "Nobody owns this server yet."',
   `    echo "${DOCKER_TEST_SETUP_LINE}"`,

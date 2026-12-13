@@ -846,11 +846,12 @@ What the groups hold:
   `/contribute`. Since 2026-12-06, when the owner asked for "how to do it" in short
   steps with the docs behind them, the whole path comes next as four numbered cells
   (`SITE_SELF_HOST_PATH_STEPS`: install it on a server, create the owner account, connect
-  sending, send the first email), with a link to the guide. The first cell says the installer
-  is not released, and the other three are the homepage's own sentences. Then the three ways to install: one line on any Linux server, one file at
+  sending, send the first email), with a link to the guide. The first cell names the line and
+  the file, and the other three are the homepage's own sentences. Then the three ways to install: one line on any Linux server, one file at
   the first boot of a new cloud server, and our compose file for Coolify or another platform that
   runs containers, with a link to `/contribute` for running it from the source, under a note
-  that the image is not published, so the line cannot install it yet. Next, what the line sets
+  that names the version that is out (0.1.0, since 2026-12-13) and says it sends through the
+  platform until the engine joins the image. Next, what the line sets
   up (`SITE_SELF_HOST_SETUP_FACTS`: Docker when the server has none, Caddy for https, the mail
   ports, and the server's own command), the two ways to send and no third, what a server needs with the values it reads (`SERVER_URL`,
   `AUTH_SECRET`, `SERVER_DATA_DIR` and the ones that switch a service on), and the list of
@@ -1020,9 +1021,11 @@ before the page is public:
   `PRODUCT_CONFIG`, `opensendhq/opensend`, which holds `main` since 2026-12-12 (Hosting, Open
   source), and the star count shows its real number. A clone is for changing the code, and
   `/contribute` gives a contributor's commands. A server of one's own comes from the one line on
-  `/self-host`, which installs the image, and neither the image, `@open-send/server` nor
-  `@nextmail/engine` is published yet, so no copy on the site may say a stranger can install it
-  today: `/self-host` and the hosting docs say "Not released yet" until they are. The name has a history. The owner first named `openemailhq/openemail` on 2026-12-05
+  `/self-host`, which installs the image. The image is public since 2026-12-13 and
+  `@nextmail/engine` is on npm since 2026-12-12, but `@open-send/server` is not, and neither the
+  image nor that package carries the engine yet. So the site says the line installs it, the
+  hosting docs say the installer without Docker waits for the package, and the engine's way says
+  Soon. The name has a history. The owner first named `openemailhq/openemail` on 2026-12-05
   and that evening called the "openemail" names a mix-up with another project of his, to be
   changed together. By then the GitHub account `openemailhq` answered 404 and `opensendhq`
   existed, as the organisation "OpenSend" with no public repository. So the owner is certain
@@ -2263,7 +2266,7 @@ nothing is sent.
 platform's repository, not here: `apps/engine` in `../nextmail`, with its own page,
 `apps/engine/README.md`. Since 2026-11-29 it builds into a package, `@nextmail/engine`, with a
 command (`nextmail-engine`) and a function (`runEngine`) that starts it inside another program
-and hands back its address and its first key. The package is not published.
+and hands back its address and its first key. It is on npm since 2026-12-12, as 0.1.0.
 It is one Bun process with a SQLite file. It answers the platform's
 REST calls for workspaces, keys, webhooks, domains, routes, emails and suppressions, signs and
 delivers over SMTP itself, receives on port 25, and posts events in the platform's format. This
@@ -2296,7 +2299,8 @@ SDK copy in `packages/sdk`) was run against a live engine: the link, a domain, a
 arrived signed at a receiving server, the signed events that moved it to `delivered`, the
 suppression list, a scheduled send and its cancel, and a received message, fifteen checks in
 all. That was a run by hand, not a test in this tree, and no real mailbox was involved. The
-engine is not published, so the site keeps saying Soon (What the page promises).
+engine is on npm, but neither the image nor the server's package carries it yet, so the site
+keeps saying Soon (What the page promises).
 
 The owner said on 2026-11-29 how this is meant to end: the product ships with the engine
 underneath, so a team that starts the product on a server of its own gets the engine started
@@ -7481,7 +7485,7 @@ platform "selected by default", the engine as the other choice. Both choices car
 mark (`AppMark`, in its own colour) before their name, at the owner's request of 2026-12-12, in
 the one list (`DashboardServerSendingChoices`) that the setup page, the Server tab and the docs'
 scene share. The engine's choice is greyed out while its package is missing, which today is
-everywhere, since the engine is not published (The engine, below). It reads "Coming soon. An
+everywhere, since neither the image nor the server's package carries it yet (The engine, below). It reads "Coming soon. An
 update of this server brings it, with nothing to install.", the owner's word of 2026-12-12 that
 nobody is asked to install it: the installer without Docker adds `@nextmail/engine` itself, and
 the image takes it through `ENGINE_PACKAGE` once it is published, so an upgrade brings it.
@@ -7551,7 +7555,8 @@ the lockfile. So every package and image made between those two days would have 
 start. `bun run server:pack` makes
 `package/open-send-server-<version>.tgz`. The engine is an optional peer, so a server that
 sends through the platform installs one package and one that sends by itself installs two.
-Neither package is published, and only the owner publishes.
+The engine is on npm since 2026-12-12 and the server's package is not, and only the owner
+publishes.
 
 **A Linux server.** `setup --url https://mail.example.com` writes, and never overwrites the
 first: the settings file with a new secret (`/etc/<product>/server.env`, readable by root only),
@@ -7700,6 +7705,10 @@ installer with Docker, Coolify, and any platform that runs a container. Six file
   when given, and `OPENSEND_IMAGE` or `OPENSEND_VERSION` when given, readable by root only),
   puts the command `<product>-server` in `/usr/local/bin`, fetches the image, starts the group,
   waits for the health check and ends with the setup page and its code, as `install.sh` does.
+  The whole script is one function, `main`, called on its last line, so under `curl | bash`
+  nothing runs until the file has arrived whole, and a command inside it that reads its input,
+  as `docker compose exec` does, finds it empty instead of eating the rest of the script. Until
+  2026-12-13 it was not, and the first run on a real server lost its last three lines that way.
   Run again, with or without the name, it keeps the settings, changes the name when given
   another one, and starts what it fetched, so it is the upgrade too. It refuses the example
   name, a name that is not a host, a weak setup code, ports 80 and 443 held by another program
@@ -7738,9 +7747,10 @@ installer with Docker, Coolify, and any platform that runs a container. Six file
 `bun run image:publish` in `apps/server` (`src/image.ts`) takes the pushed `main` (`git fetch`
 and `git archive` of `origin/main`, so nothing that is not pushed gets in), reads the version
 from that commit's `prebuild/package.json`, refuses a version the registry holds already, builds
-it for `linux/amd64` and `linux/arm64` with the labels GitHub's registry reads
-(`org.opencontainers.image.source` links the package to the public repository), and pushes the
-version and `latest`. It needs, once, Docker with a builder that makes both platforms, a login
+it for `linux/amd64` and `linux/arm64` with the `org.opencontainers.image` labels, and pushes the
+version and `latest`. The labels sit on each platform's image and not on the index the two
+share, so GitHub did not link the package to the repository from `source`: the owner linked it
+by hand on 2026-12-13, once, and the link holds for every later version. It needs, once, Docker with a builder that makes both platforms, a login
 to `ghcr.io` with a token that may write packages, and then the package made public in its
 settings on GitHub. Docker 29 with its containerd image store (its default on a new install)
 builds both with its own builder, given QEMU for the steps of the other platform
@@ -7752,18 +7762,21 @@ and anybody may run it: it is the check that would have caught the bundle that d
 On 2026-12-12, after the push that took the API live again, it passed on the pushed `main`
 (`d7bf12e0c`) in 77 seconds, and the same commit built for both platforms with no push, in a
 Docker 29 machine with 4 GB. The deploy guard refuses `image:publish`, a push or a
-login to a registry and the other ways to put an image there to every agent (`CLAUDE.md`). No
-image is published yet. Two things are the owner's: the name (`ghcr.io/opensendhq/opensend`,
-GitHub's registry under the public repository's owner and name, was a choice made while
-building it, not his words, and it is one line of the config), and whether the image goes out
-before the engine and the npm package: it can, since it sends through the platform until the
-engine is published. The address of the installer is his choice of 2026-12-12, made looking at
+login to a registry and the other ways to put an image there to every agent (`CLAUDE.md`). The
+owner published 0.1.0 on 2026-12-13 at 00:20 UTC, from `92a32706f`, once
+`gh auth refresh -h github.com -s write:packages` had given his token the scope the push needs.
+The same day he allowed public packages in the organisation's settings, where they were off,
+made the package public and linked it to `opensendhq/opensend`. The name
+(`ghcr.io/opensendhq/opensend`, GitHub's registry under the public repository's owner and name)
+was a choice made while building it, not his words, and it is one line of the config. The image
+went out before the engine and the npm package, and it sends through the platform until the
+engine joins it. The address of the installer is his choice of 2026-12-12, made looking at
 Coolify's `curl ... | sudo bash`: the site serves `install-docker.sh` at
 `https://opensend.sh/install.sh` (`APP_PATHS.SELF_HOST_INSTALLER`), copied at every build of the
 site by `site-files.ts` from `apps/server/deploy`, so the file in the repository stays the only
 one, and a client runs `curl -fsSL https://opensend.sh/install.sh | sudo bash`, with the name
-after `-s` or typed when the installer asks for it. The site's docs show that line, and it works
-for a client only once the image is published.
+after `-s` or typed when the installer asks for it. The site's docs show that line, and it
+installs the published image.
 
 Checked, on one machine:
 
@@ -7815,7 +7828,7 @@ Checked, on one machine:
   signed at a receiving server and turned `delivered` in the product, and a headless Chrome
   signed in on the page, saw that email in the list, and made every call to the address it was
   opened from. Fifteen checks, all passed. That run is not a test in this tree, because the
-  engine's package is not published and so cannot be a dependency here.
+  engine's package was not on npm then and is no dependency here.
 - By hand on 2026-11-30, the same way, 32 checks, all passed. In headless Chrome the owner
   opened sign-ups and saved two limits on the Server tab, which the workspace and its Usage tab
   showed at once, invited someone and copied the link; that person opened it, was told a weak
@@ -7911,7 +7924,7 @@ Checked, on one machine:
     86 MB and Caddy's 13 MB.
   - The installer with Docker on a new Debian 12 machine (2 GB): it installed Docker 29 and
     Compose with Docker's script in 48 seconds, enabled it, wrote its files and stopped at the
-    fetch with its sentence, since no image is published. With the image in a registry inside
+    fetch with its sentence, since no image was published then. With the image in a registry inside
     the machine, run again with no name, it took 13 seconds to a healthy group and printed the
     setup page. The setup was made over `https`, and after a reboot the three containers came
     back with the owner, who signed in with the password.
@@ -7919,7 +7932,7 @@ Checked, on one machine:
     machine (3 GB), run as root with no terminal and no home folder (`env -i`, `setsid`, standard
     input closed): it installed Docker in about a minute, took the name and the code from its
     third and fourth lines into `.env`, wrote its command, and stopped at the fetch of the
-    unpublished image with its sentence, which names the image.
+    image, not published then, with its sentence, which names the image.
   - The `amd64` image, on that arm64 machine through QEMU (`tonistiigi/binfmt`): its last stage
     built for `linux/amd64` in 6 seconds from a built package, and the x64 runtime started it,
     applied the 49 migrations, answered the health check and printed the setup page. The whole
@@ -7938,25 +7951,36 @@ Checked, on one machine:
   installed when it is missing and tried again while the package manager is busy, the group
   carried word for word, the settings kept and renamed on a second run, every refusal before
   anything is touched, its command, and `cloud-init-docker.sh` refused untouched and run to the
-  end with an address and a code, with no terminal and no home folder.
+  end with an address and a code, with no terminal and no home folder. Since 2026-12-13 it also
+  runs the installer once through its standard input, as `curl | bash` does, with a `docker`
+  stand-in that reads its input as `docker compose exec` does, and fails on a script that is not
+  one function.
+- On real servers on 2026-12-13, with the published image: two Hetzner Cloud servers (`cx23`,
+  x86, Ubuntu 24.04.5). On the first, the line as the site shows it,
+  `curl -fsSL https://opensend.sh/install.sh | sudo bash -s <name>`, installed Docker, fetched
+  `ghcr.io/opensendhq/opensend:latest` with no sign-in, started the three containers healthy and
+  ended with the setup page, in 68 seconds. Caddy got a certificate from Let's Encrypt, `http`
+  answered 308 to `https`, the certificate copy reached `/tls`, `owner <email> --password-stdin`
+  made the owner, who then signed in with the password. Run again it kept the settings and the
+  running containers in 7 seconds, and run with no name once the server had its owner it said
+  nothing about one. After a reboot the three containers came back healthy. The second took `cloud-init-docker.sh` as its user data, with its address and a code
+  on lines 3 and 4, and installed itself at its first boot with nothing typed. Its setup page
+  refused a wrong code (403) and a weak password (422), made the owner with the code (201),
+  refused a second setup (409), and the owner signed in. The first run found one fault: under
+  `curl | bash` the owner check's `docker compose exec` read the rest of the script, so its last
+  three lines never printed. The script is one function since then, and the same line through a
+  pipe printed them all. Both servers were deleted the same day.
 
 Not proven, or not built:
 
-- **One server on the internet has run it, without Docker.** On 2026-12-12 a Hetzner Cloud
-  server (x86, Debian 12) ran the package built here with the installer without Docker and the
-  engine: Caddy got a certificate from a public authority, mail from Google Workspace and Hotmail
-  arrived on port 25 with SPF, DKIM, DMARC and ARC passing, it sent to itself and to a second
-  engine, and then it sent and received through the platform with a key. Hetzner blocks
-  outgoing ports 25 and 465 on a new account. Still untried: the image on a real server (the
-  `amd64` image ran only under emulation), a host's own way of handing over user data, and npm
-  itself.
-  `upgrade` took a newer version
-  from the stand-in, and needs the packages to be published before it can take one from npm.
-- **No image is published.** It builds and runs (Publishing the image, above), and until the
-  owner pushes it the installer with Docker, Coolify and every other platform have nothing to
-  pull: the group of containers starts only for whoever has the source and builds it, which
-  anyone can since the repository went public on 2026-12-12. Coolify's file has run only as the
-  plain container it amounts to, never inside Coolify.
+- **The installer without Docker has run on one server, from a package built here.** On
+  2026-12-12 a Hetzner Cloud server (x86, Debian 12) ran it with the engine: Caddy got a
+  certificate from a public authority, mail from Google Workspace and Hotmail arrived on port 25
+  with SPF, DKIM, DMARC and ARC passing, it sent to itself and to a second engine, and then it
+  sent and received through the platform with a key. Hetzner blocks outgoing ports 25 and 465 on
+  a new account. Still untried: npm itself. `upgrade` took a newer version from the stand-in,
+  and needs the server's package to be published before it can take one from npm.
+- **Coolify's file has run only as the plain container it amounts to, never inside Coolify.**
 - **What the hosts allow, read on 2026-12-11.** The owner asked that day for the release: the
   packages and an image published, the installer run on a real server with delivery tested to
   Gmail and Outlook, and one-click installs on Hetzner, DigitalOcean and Fly. Each needs something

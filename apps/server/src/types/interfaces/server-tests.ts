@@ -60,4 +60,5 @@ export interface DockerWalkInput {
   version?: string
   busy?: boolean
   file?: string
+  piped?: boolean
 }

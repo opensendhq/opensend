@@ -5,6 +5,7 @@ SETUP_CODE=
 
 set -euo pipefail
 
+main() {
 NAME=opensend
 IMAGE="${OPENSEND_IMAGE:-ghcr.io/opensendhq/opensend}"
 VERSION="${OPENSEND_VERSION:-}"
@@ -215,3 +216,6 @@ fi
 say "to send: choose Nextmail on the setup page and give it an API key, then add your domain in the dashboard"
 say "for SMTP: once 'cd $DIR && docker compose exec $NAME ls /tls' lists cert.pem, add SMTP_PORT=465 to $SETTINGS, open port 465 and run $NAME-server start"
 say "commands: $NAME-server status | logs | restart | upgrade | owner | password <email>"
+}
+
+main "$@"

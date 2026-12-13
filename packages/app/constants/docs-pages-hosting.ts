@@ -69,8 +69,8 @@ export const DOCS_HOSTING_INSTALL: string = 'sudo bash install.sh https://mail.e
 
 export const DOCS_HOSTING_SETUP_PAGE: string = 'https://mail.example.com/setup'
 
-export const DOCS_HOSTING_FIRST_BOOT: string = `hcloud server create --name mail --type <type> --image <image> --ssh-key <key> --user-data-from-file cloud-init.sh
-doctl compute droplet create mail --image <image> --size <size> --ssh-keys <key> --user-data-file cloud-init.sh`
+export const DOCS_HOSTING_FIRST_BOOT: string = `hcloud server create --name mail --type <type> --image <image> --ssh-key <key> --user-data-from-file cloud-init-docker.sh
+doctl compute droplet create mail --image <image> --size <size> --ssh-keys <key> --user-data-file cloud-init-docker.sh`
 
 export const DOCS_HOSTING_OWNER: string = `ssh root@<server> ${DOCS_HOSTING_COMMAND} owner`
 
@@ -154,7 +154,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       title: 'What you run',
       blocks: [
         docsNote(
-          'Not released yet. The server is not published as a package or as an image, the engine is not released, and the installers have only run on test servers of our own, with Ubuntu 24.04 and Debian 12. Read this page as a preview of what is built.',
+          `The first version of the image, 0.1.0, is out since 13 December, and the installer with Docker installs it. It sends through ${APP_NAME} for now: the engine joins the image in a later version. The server is not on npm yet, so the installer without Docker and \`cloud-init.sh\` cannot finish until it is. The installers have run on test servers of our own, with Ubuntu 24.04 and Debian 12.`,
         ),
         docsText(
           `One program, \`${DOCS_HOSTING_COMMAND}\`, serves the dashboard and this API from one address. These docs stay on our site, and a link to them from your dashboard opens them there. It keeps everything in one folder: a SQLite database, the files of your emails and what the engine stores. It also runs the schedule that sends broadcasts and moves automations along, once a minute.`,
@@ -335,10 +335,10 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       title: 'On a cloud server',
       blocks: [
         docsText(
-          'A host that takes user data, such as Hetzner or DigitalOcean, can run the installer by itself when the server starts for the first time. `cloud-init.sh` is the same installer with your address on its third line and a setup code of your own on its fourth, so it takes no arguments. `cloud-init-docker.sh` is the same for the installer with Docker, and the steps below are the same for both.',
+          'A host that takes user data, such as Hetzner or DigitalOcean, can run the installer by itself when the server starts for the first time. `cloud-init-docker.sh` is the installer with Docker with your address on its third line and a setup code of your own on its fourth, so it takes no arguments. `cloud-init.sh` is the same for the installer without Docker, which waits for the server\'s package, and the steps below are the same for both.',
         ),
         docsSteps(
-          'Change the address on line 3 of `cloud-init.sh`.',
+          'Change the address on line 3 of `cloud-init-docker.sh`.',
           'Write a setup code on line 4: at least 12 letters or digits that only you know. Dashes, dots and underscores may sit between them.',
           'Create the server with that file as its user data, in the form of the host or with its tool.',
           'Point the name at the server. The certificate arrives by itself once the name resolves.',
@@ -350,7 +350,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
         ),
         docsCode(DOCS_BASH, DOCS_HOSTING_OWNER),
         docsText(
-          'What happened at the first boot is in `/var/log/cloud-init-output.log` on the server. The server needs an IPv4 address, because the runtime is downloaded from a host that has no IPv6.',
+          'What happened at the first boot is in `/var/log/cloud-init-output.log` on the server. The server needs an IPv4 address, because the registry the image comes from has no IPv6.',
         ),
       ],
     },

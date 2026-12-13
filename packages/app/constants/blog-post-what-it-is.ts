@@ -34,7 +34,7 @@ export const BLOG_POST_WHAT_IT_IS: BlogPost = {
     'Its code is published, and the same code runs on our cloud or on a server of your own.',
     'A method is declared once, and that one declaration is its REST endpoint, its SDK method, its command and its MCP tool.',
     `It is built on ${APP_NAME}, which signs, delivers and receives the mail.`,
-    'It is a first release. The SDK and the command line are on npm. The server for your own machine is built and not published yet.',
+    'It is a first release. The SDK and the command line are on npm, and the server for your own machine is out as an image.',
   ],
   sections: () => [
     {
@@ -98,7 +98,7 @@ export const BLOG_POST_WHAT_IT_IS: BlogPost = {
           `Either way the mail leaves through ${APP_NAME}, the email infrastructure underneath. <postPlatform>What ${APP_NAME} is</postPlatform>, and who pays whom, is the subject of another post.`,
         ),
         docsNote(
-          'The server is not published as a package or as an image yet, and its installers have only run on test servers of our own. <hosting>The self-hosting guide</hosting> says what is ready.',
+          'The server is out as an image since 13 December, and one line installs it. It is not on npm yet. <hosting>The self-hosting guide</hosting> says what is ready.',
         ),
       ],
     },
@@ -131,7 +131,7 @@ export const BLOG_POST_WHAT_IT_IS: BlogPost = {
         docsList(
           'It is not a mail app. People do not read their own inbox in it: a product sends and receives through it.',
           `It is not a switchboard for sending providers. Mail leaves through ${APP_NAME} and through nobody else.`,
-          'It is not finished. The server for your own machine is not published as a package or as an image, and the sending engine is not released.',
+          'It is not finished. The server for your own machine is out as an image and not yet on npm, and it does not carry the sending engine yet.',
         ),
         docsText('If something here is unclear or wrong, <contact>tell us</contact>.'),
       ],

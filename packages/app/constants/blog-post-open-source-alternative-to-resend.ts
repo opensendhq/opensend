@@ -189,7 +189,7 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
           `You choose how mail leaves: through ${APP_NAME} with a key of your own, or through the sending engine on the same server, which is the part still being finished. <selfHost>Both ways are on the self-hosting page</selfHost>.`,
         ),
         docsNote(
-          'The server is not published as a package or as an image yet, the engine is not released, and the installers have only run on test servers of our own. <hosting>The self-hosting guide</hosting> says what is ready.',
+          'The server is out as an image since 13 December, and one line installs it. It is not on npm yet, and it does not carry the engine yet. <hosting>The self-hosting guide</hosting> says what is ready.',
         ),
       ],
     },
@@ -218,7 +218,7 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
         docsList(
           'All of the code is in <repository>the repository on GitHub</repository> since 12 December. Issues and pull requests are welcome, and its contributing guide says how.',
           'The SDK and the command line are on npm. The SDKs for Python, Ruby and Go are out since 13 December: on PyPI, on RubyGems and as a Go module.',
-          'Self-hosting works from the repository. The one-line installer is written, and it waits for the server\'s image to be published.',
+          `The server for your own machine is out as an image since 13 December, and one line installs it. It sends through ${APP_NAME} for now, and the sending engine joins it in a later version.`,
         ),
         docsText(
           `New here? <postWhatItIs>What ${PRODUCT_NAME} is</postWhatItIs> is the short version, <postMigration>the migration guide</postMigration> is the practical one, and <postAlternatives>the comparison</postAlternatives> puts it next to six others.`,

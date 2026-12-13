@@ -51,7 +51,7 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
     'Running the API and the dashboard yourself is the easy half. Delivering the mail is the hard half.',
     `${PRODUCT_NAME} on a server of your own is one program and one folder: the dashboard, the API, the MCP server and a SQLite database.`,
     `Today such a server sends through ${APP_NAME}, with a key of your own account. The sending engine is on npm, and the server takes it in a later version.`,
-    'One line installs it with Docker, and a second installer works without. Neither can finish on your server yet, because the server is not published, and this post says plainly what is ready.',
+    'One line installs it with Docker, and a second installer works without. The image is out since 13 December, so the line works on your server today, and the second installer waits for the server\'s package.',
   ],
   sections: () => [
     {
@@ -121,7 +121,7 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
         ),
         docsCode(DOCS_BASH, DOCS_HOSTING_OWNER),
         docsNote(
-          'Not released yet. The server is not published as an image or as a package, so neither installer can finish on your server today, and both have only run on test servers of our own. <hosting>The self-hosting guide</hosting> is the place to check what is ready.',
+          'The image is out since 13 December, so the line installs it on your server today. The server is not on npm yet, so the installer without Docker cannot finish until it is. <hosting>The self-hosting guide</hosting> is the place to check what is ready.',
         ),
       ],
     },

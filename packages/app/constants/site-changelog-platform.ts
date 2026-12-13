@@ -67,6 +67,20 @@ const paidPlans = (): DashboardPlanOffer[] =>
 
 export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
   {
+    date: '2026-12-13',
+    title: () => m['site.changelog.releases.p1213Title'](),
+    summary: () => m['site.changelog.releases.p1213Summary'](),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () => m['site.changelog.notes.serverImageLead'](),
+        line: () => m['site.changelog.notes.serverImageLine']({ platform: APP_NAME }),
+        to: APP_PATHS.SELF_HOST,
+      },
+    ],
+  },
+  {
     date: '2026-12-12',
     title: () => m['site.changelog.releases.p1212Title'](),
     summary: () => m['site.changelog.releases.p1212Summary'](),
