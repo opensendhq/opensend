@@ -460,6 +460,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
               'None',
               'A key of OpenRouter, for the assistant and the AI step of automations. Both are off without it',
             ],
+            ['`AI_CHAT_MODEL`', 'None', 'Another model for the assistant, by its name at OpenRouter'],
             ['`SERVER_SIGN_UPS`', '`closed`', 'What a new server starts with: `open` or `closed`'],
             [
               '`SERVER_PLAN_LIMITS`',
