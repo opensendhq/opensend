@@ -26,7 +26,11 @@ export const DASHBOARD_PLATFORM_KEY_REFUSED_STATUSES: readonly number[] = [401, 
 
 export const DASHBOARD_PLATFORM_PROVISION_RETRY_MS: number = 60_000
 
+export const DASHBOARD_PLATFORM_PROFILE_KEY: string = `${PRODUCT_SLUG}-profile:`
+
 export const DASHBOARD_PLATFORM_WORKSPACE_KEY: string = `${PRODUCT_SLUG}-workspace:`
+
+export const DASHBOARD_PLATFORM_PROFILE_PREFIX: string = 'prf_'
 
 export const DASHBOARD_PLATFORM_KEY_KEY: string = `${PRODUCT_SLUG}-key:`
 
@@ -45,7 +49,7 @@ export const DASHBOARD_PLATFORM_KEY_SCOPES: ApiScope[] = [
 export const DASHBOARD_PLATFORM_STATISTICS_SCOPE: ApiScope = 'emails:read'
 
 export const DASHBOARD_PLATFORM_OWNER_SCOPES: ApiScope[] = [
-  'account:write',
+  'profiles:write',
   'keys:manage',
   ...DASHBOARD_PLATFORM_KEY_SCOPES,
   DASHBOARD_PLATFORM_STATISTICS_SCOPE,
@@ -72,6 +76,13 @@ export const DASHBOARD_PLATFORM_MISSING_STATUS: number = 404
 export const DASHBOARD_PLATFORM_UNREACHABLE: string = 'unreachable'
 
 export const DASHBOARD_PLATFORM_WORKSPACES_FULL: string = 'workspace_allowance_reached'
+
+export const DASHBOARD_PLATFORM_PROFILES_FULL: string = 'workspace_limit_reached'
+
+export const DASHBOARD_PLATFORM_FULL_REFUSALS: readonly string[] = [
+  DASHBOARD_PLATFORM_WORKSPACES_FULL,
+  DASHBOARD_PLATFORM_PROFILES_FULL,
+]
 
 export const DASHBOARD_PLATFORM_NO_ADDRESS: string = 'no_api_url'
 

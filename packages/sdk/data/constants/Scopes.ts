@@ -44,6 +44,8 @@ export interface ApiScopes {
     CONNECTORS_READ: 'connectors:read'
     CONNECTORS_USE: 'connectors:use'
     CONNECTORS_WRITE: 'connectors:write'
+    PROFILES_READ: 'profiles:read'
+    PROFILES_WRITE: 'profiles:write'
     BILLING_READ: 'billing:read'
     BILLING_WRITE: 'billing:write'
     ACCOUNT_READ: 'account:read'
@@ -96,6 +98,8 @@ export const API_SCOPES: ApiScopes = {
     CONNECTORS_READ: 'connectors:read',
     CONNECTORS_USE: 'connectors:use',
     CONNECTORS_WRITE: 'connectors:write',
+    PROFILES_READ: 'profiles:read',
+    PROFILES_WRITE: 'profiles:write',
     BILLING_READ: 'billing:read',
     BILLING_WRITE: 'billing:write',
     ACCOUNT_READ: 'account:read',

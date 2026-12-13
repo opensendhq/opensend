@@ -153,7 +153,9 @@ export const fakePlatform = (
     dnsConfigured: true,
     dnsStarts: 0,
     calls: [],
+    profiles: {},
     workspaces: {},
+    profilesMissing: false,
     keys: { [ownerKey]: FAKE_PLATFORM_OWNER_WORKSPACE },
     keyIds: {},
     scopes: { [ownerKey]: [...ownerScopes] },
@@ -163,7 +165,7 @@ export const fakePlatform = (
     emails: [],
     down: false,
     refuseSend: null,
-    refuseWorkspaces: null,
+    refuseProfiles: null,
     uncheckedDomains: false,
     refuseHooks: null,
     refuseRecipients: [],
@@ -278,19 +280,34 @@ export const fakePlatform = (
     const dns = fakeDnsAnswer({ state, call, workspace, route, id, now, next, detailOf })
     if (dns) return dns
 
+    if (route === 'POST profiles all') {
+      if (state.profilesMissing) {
+        return refusal({ status: 404, code: 'not_found', message: 'There is nothing at this address.' })
+      }
+      if (state.refuseProfiles) return refusal(state.refuseProfiles)
+      const key = call.idempotencyKey ?? next('idem')
+      const replayed = key in state.profiles
+      state.profiles[key] ??= next('prf')
+      return answer({
+        object: 'profile',
+        id: state.profiles[key],
+        name: call.body.name,
+        externalId: call.body.externalId ?? null,
+        paused: false,
+        replayed,
+      })
+    }
+    if (route === 'DELETE profiles one') {
+      const held = Object.keys(state.profiles).find((key) => state.profiles[key] === id)
+      if (!held) return refusal({ status: 404, code: 'not_found', message: 'No such profile.' })
+      delete state.profiles[held]
+      return answer({ object: 'profile', id, deleted: true })
+    }
     if (route === 'POST workspaces all') {
-      if (state.refuseWorkspaces) return refusal(state.refuseWorkspaces)
       const key = call.idempotencyKey ?? next('idem')
       const replayed = key in state.workspaces
       state.workspaces[key] ??= next('pw')
-      return answer({
-        object: 'workspace',
-        id: state.workspaces[key],
-        name: call.body.name,
-        slug: String(call.body.name),
-        active: false,
-        replayed,
-      })
+      return answer({ object: 'workspace', id: state.workspaces[key], name: call.body.name, replayed })
     }
     if (route === 'DELETE workspaces one') {
       for (const key of Object.keys(state.workspaces)) {

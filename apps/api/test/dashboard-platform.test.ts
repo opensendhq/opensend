@@ -152,12 +152,17 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
     const { call, made, api, store } = linked()
     const first = await call('POST', API_PATHS.DASHBOARD_DOMAINS, { name: 'send.acme.test' })
     expect(first.status).toBe(200)
-    expect(made('POST /workspaces')).toHaveLength(1)
-    expect(made('POST /workspaces')[0]!.key).toBe(OWNER)
+    expect(made('POST /profiles')).toHaveLength(1)
+    expect(made('POST /profiles')[0]!.key).toBe(OWNER)
     const link = await store.get('platform_links', WORKSPACE, 'link')
-    expect(made('POST /workspaces')[0]!.idempotencyKey).toBe(
-      `opensend-workspace:${WORKSPACE}:${link!.createdAt}`,
+    expect(made('POST /profiles')[0]!.idempotencyKey).toBe(
+      `opensend-profile:${WORKSPACE}:${link!.createdAt}`,
     )
+    expect(made('POST /profiles')[0]!.body).toEqual({ name: WORKSPACE, externalId: WORKSPACE })
+    const profile = Object.values(api.state.profiles)[0]!
+    expect(profile.startsWith('prf_')).toBe(true)
+    expect(link?.platformWorkspaceId).toBe(profile)
+    expect(made('POST /keys')[0]!.body.workspaceId).toBe(profile)
     expect(made('POST /keys')[0]!.idempotencyKey).toBe(
       `opensend-key:${WORKSPACE}:${link!.createdAt}`,
     )
@@ -174,7 +179,7 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
     expect(link?.webhookSecret).not.toContain(api.state.hooks[0]!.secret)
 
     await call('POST', API_PATHS.DASHBOARD_DOMAINS, { name: 'two.acme.test' })
-    expect(made('POST /workspaces')).toHaveLength(1)
+    expect(made('POST /profiles')).toHaveLength(1)
     expect(made('POST /keys')).toHaveLength(1)
     expect(made('POST /webhooks')).toHaveLength(1)
   })
@@ -298,7 +303,7 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
       api.state.calls.map((made) => `${made.method} ${made.path.split('?')[0]!.split('/')[1]}`),
     )
     for (const kind of [
-      'POST workspaces',
+      'POST profiles',
       'POST keys',
       'POST webhooks',
       'POST domains',
@@ -952,7 +957,7 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
 
   test('says sending is down for a workspace the platform will not link', async () => {
     const { call, api } = linked()
-    api.state.refuseWorkspaces = { status: 403, code: 'workspace_limit', message: 'No more workspaces.' }
+    api.state.refuseProfiles = { status: 403, code: 'workspace_limit', message: 'No more workspaces.' }
     await call('POST', API_PATHS.DASHBOARD_EMAILS, letter)
     const services = (await call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body.services
     expect(services.find((service: any) => service.id === 'sending').state).toBe('down')
@@ -963,19 +968,19 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
     const { call, api, made } = linked({ ...ENV, PLATFORM_TENANCY: 'shared' })
     const sent = await call('POST', API_PATHS.DASHBOARD_EMAILS, letter)
     expect(sent.status).toBe(200)
-    expect(made('POST /workspaces')).toHaveLength(0)
+    expect(made('POST /profiles')).toHaveLength(0)
     expect(made('POST /keys')).toHaveLength(0)
     expect(api.state.emails[0]!.key).toBe(OWNER)
     expect(api.state.hooks).toHaveLength(1)
   })
 
-  test('closing a workspace removes its domains and its workspace on the platform, then its rows', async () => {
+  test('closing a workspace removes its domains and its profile on the platform, then its rows', async () => {
     const { call, api, made, store, ports } = linked()
     await call('POST', API_PATHS.DASHBOARD_EMAILS, letter)
     await call('POST', API_PATHS.DASHBOARD_DOMAINS, { name: 'closing.example.com' })
     const ours = api.state.domains.filter((domain) => domain.domain === 'closing.example.com')
     expect(ours).toHaveLength(1)
-    expect(Object.keys(api.state.workspaces)).toHaveLength(1)
+    expect(Object.keys(api.state.profiles)).toHaveLength(1)
     const workspace = await freePlan(store)
     const closed = await closeWorkspace(
       { actor: ownerOf(WORKSPACE), store, ports },
@@ -983,22 +988,50 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
     )
     expect(closed).toEqual({ object: 'workspace', id: WORKSPACE, deleted: true })
     expect(api.state.domains.some((domain) => domain.domain === 'closing.example.com')).toBe(false)
-    expect(Object.keys(api.state.workspaces)).toHaveLength(0)
-    expect(made('DELETE /workspaces/' + ours[0]!.workspace)).toHaveLength(1)
+    expect(Object.keys(api.state.profiles)).toHaveLength(0)
+    expect(made('DELETE /profiles/' + ours[0]!.workspace)).toHaveLength(1)
     expect(await store.get('platform_links', WORKSPACE, 'link')).toBeNull()
     expect(await store.get('workspaces', WORKSPACE, WORKSPACE)).toBeNull()
     expect((await store.list('emails', { workspaceId: WORKSPACE, limit: 5, offset: 0 })).total).toBe(0)
   })
 
-  test('a workspace made again after closing gets a platform workspace of its own', async () => {
+  test('closing a workspace whose profile is already gone on the platform still closes it', async () => {
+    const { call, api, store, ports, made } = linked()
+    await call('POST', API_PATHS.DASHBOARD_EMAILS, letter)
+    const profile = Object.values(api.state.profiles)[0]!
+    for (const key of Object.keys(api.state.profiles)) delete api.state.profiles[key]
+    const workspace = await freePlan(store)
+    const closed = await closeWorkspace({ actor: ownerOf(WORKSPACE), store, ports }, { confirm: workspace!.name })
+    expect(closed).toEqual({ object: 'workspace', id: WORKSPACE, deleted: true })
+    expect(made('DELETE /profiles/' + profile)).toHaveLength(1)
+    expect(await store.get('platform_links', WORKSPACE, 'link')).toBeNull()
+  })
+
+  test('makes a platform workspace instead where the platform has no profiles, as the engine', async () => {
+    const { call, api, store, ports, made } = linked(ENV, [...DASHBOARD_PLATFORM_OWNER_SCOPES, 'account:write'])
+    api.state.profilesMissing = true
+    expect((await call('POST', API_PATHS.DASHBOARD_EMAILS, letter)).status).toBe(200)
+    expect(made('POST /profiles')).toHaveLength(1)
+    expect(made('POST /workspaces')).toHaveLength(1)
+    const remote = Object.values(api.state.workspaces)[0]!
+    expect(remote.startsWith('pw_')).toBe(true)
+    expect((await store.get('platform_links', WORKSPACE, 'link'))?.platformWorkspaceId).toBe(remote)
+    expect(made('POST /keys')[0]!.body.workspaceId).toBe(remote)
+    const workspace = await freePlan(store)
+    await closeWorkspace({ actor: ownerOf(WORKSPACE), store, ports }, { confirm: workspace!.name })
+    expect(made('DELETE /workspaces/' + remote)).toHaveLength(1)
+    expect(Object.keys(api.state.workspaces)).toHaveLength(0)
+  })
+
+  test('a workspace made again after closing gets a profile of its own', async () => {
     const { call, api, store, ports, platform, clock } = linked()
     await call('POST', API_PATHS.DASHBOARD_EMAILS, letter)
-    const first = Object.values(api.state.workspaces)[0]
+    const first = Object.values(api.state.profiles)[0]
     const workspace = await freePlan(store)
     await closeWorkspace({ actor: ownerOf(WORKSPACE), store, ports }, { confirm: workspace!.name })
     clock.now += 1000
     await platform!.keyFor(WORKSPACE)
-    const second = Object.values(api.state.workspaces)
+    const second = Object.values(api.state.profiles)
     expect(second).toHaveLength(1)
     expect(second[0]).not.toBe(first)
   })
@@ -1031,19 +1064,19 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
 
   test('holds back and does not hammer the platform when linking is refused, and says the account is full', async () => {
     const { call, api, made, store } = linked()
-    api.state.refuseWorkspaces = { status: 403, code: 'workspace_allowance_reached', message: 'No more workspaces.' }
+    api.state.refuseProfiles = { status: 422, code: 'workspace_limit_reached', message: 'This workspace holds as many profiles as it may.' }
     const first = await call('POST', API_PATHS.DASHBOARD_EMAILS, letter)
     expect(first.status).toBe(409)
     expect(first.body.error.code).toBe('platform_workspaces_full')
-    expect((await store.get('platform_links', WORKSPACE, 'link'))?.refusal).toBe('workspace_allowance_reached')
+    expect((await store.get('platform_links', WORKSPACE, 'link'))?.refusal).toBe('workspace_limit_reached')
     const second = await call('POST', API_PATHS.DASHBOARD_EMAILS, letter)
     expect(second.body.error.code).toBe('platform_workspaces_full')
-    expect(made('POST /workspaces')).toHaveLength(1)
+    expect(made('POST /profiles')).toHaveLength(1)
   })
 
   test('says a link is still being made only while it is, and not once the platform refused it', async () => {
     const { call, api, store, ports } = linked()
-    api.state.refuseWorkspaces = { status: 403, code: 'workspace_limit', message: 'No more workspaces.' }
+    api.state.refuseProfiles = { status: 403, code: 'workspace_limit', message: 'No more workspaces.' }
     const refused = await call('POST', API_PATHS.DASHBOARD_EMAILS, letter)
     expect(refused.status).toBe(409)
     expect(refused.body.error.code).toBe('platform_link_refused')
@@ -1075,7 +1108,7 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
     const { call, made } = linked({ ...ENV, AUTH_SECRET: 'short' })
     const refused = await call('POST', API_PATHS.DASHBOARD_EMAILS, letter)
     expect(refused.status).toBe(503)
-    expect(made('POST /workspaces')).toHaveLength(0)
+    expect(made('POST /profiles')).toHaveLength(0)
   })
 
   test('emails an invitation from the system address when one is set', async () => {

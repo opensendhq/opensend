@@ -431,6 +431,8 @@ export interface ApiPaths {
   WORKSPACES_ACTIVE: '/workspaces/active'
   WORKSPACE: '/workspaces/:id'
   WORKSPACE_OWNERSHIP_OFFER: '/workspaces/:id/ownership-offer'
+  PROFILES: '/profiles'
+  PROFILE: '/profiles/:id'
   ACCOUNT: '/account'
   ACCOUNT_NOTIFICATIONS: '/account/notifications'
   ACCOUNT_NOTIFICATION_PUSH: '/account/notifications/push/:workspaceId'

@@ -156,7 +156,9 @@ export interface FakePlatformState {
   dnsConfigured: boolean
   dnsStarts: number
   calls: FakePlatformCall[]
+  profiles: Record<string, string>
   workspaces: Record<string, string>
+  profilesMissing: boolean
   keys: Record<string, string>
   keyIds: Record<string, string>
   scopes: Record<string, string[]>
@@ -166,7 +168,7 @@ export interface FakePlatformState {
   emails: FakePlatformCall[]
   down: boolean
   refuseSend: FakePlatformRefusal | null
-  refuseWorkspaces: FakePlatformRefusal | null
+  refuseProfiles: FakePlatformRefusal | null
   uncheckedDomains: boolean
   refuseHooks: FakePlatformRefusal | null
   refuseRecipients: string[]

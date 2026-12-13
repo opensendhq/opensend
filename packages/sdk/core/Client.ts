@@ -38,6 +38,7 @@ import {
     DnsConnections,
     Billing,
     Workspaces,
+    Profiles,
     Account,
     Notifications
 } from '@/resources'
@@ -82,6 +83,7 @@ export class Nextmail {
     readonly dnsConnections: ReturnType<typeof DnsConnections>
     readonly billing: ReturnType<typeof Billing>
     readonly workspaces: ReturnType<typeof Workspaces>
+    readonly profiles: ReturnType<typeof Profiles>
     readonly account: ReturnType<typeof Account>
     readonly notifications: ReturnType<typeof Notifications>
 
@@ -128,6 +130,7 @@ export class Nextmail {
         this.dnsConnections = DnsConnections(this.transport)
         this.billing = Billing(this.transport)
         this.workspaces = Workspaces(this.transport)
+        this.profiles = Profiles(this.transport)
         this.account = Account(this.transport)
         this.notifications = Notifications(this.transport)
     }

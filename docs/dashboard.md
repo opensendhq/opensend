@@ -1931,8 +1931,9 @@ removes a workspace for good. The rules, in the order they are checked:
   server of one's own) and `none`, the plan of a workspace whose paid plan has ended (More
   workspaces).
 - Then its domains are removed the way `domains.remove` removes them (on the platform too), the
-  platform link is released (`release` in `lib/dashboard/platform.ts` deletes the workspace's own
-  platform workspace, unless tenancy is shared) and every row with its id goes in one statement
+  platform link is released (`release` in `lib/dashboard/platform.ts` deletes the workspace's
+  profile on the platform, unless tenancy is shared, and a profile already gone counts as
+  deleted) and every row with its id goes in one statement
   (`removeWorkspace` on the store). If the platform cannot be reached nothing is removed.
 
 Its members lose it on their next request, and its picture and the files of its image library
@@ -2437,7 +2438,7 @@ On a server of one's own.
 | `NEXTMAIL_API_URL` | Optional. Another address for the platform API, which is how a self-hosted engine is used (The engine, above) |
 | `MAIL_FROM` | Optional. The address system mail is sent from, on a domain the key's own workspace has verified. Switches on emailed sign-in codes and invitations |
 | `SUPPORT_EMAIL` | Optional. The support address. `platformMail` puts it on every system mail as Reply-To, unless the mail names its own, so an answer to a no-reply sender still reaches a person |
-| `PLATFORM_TENANCY` | `shared` uses the one key for every workspace. Anything else gives each workspace its own platform workspace. On a server of one's own that sends through the platform, empty means `shared`, and `own` asks for a platform workspace for each workspace |
+| `PLATFORM_TENANCY` | `shared` uses the one key for every workspace. Anything else gives each workspace a profile of its own on the platform, inside the key's workspace. On a server of one's own that sends through the platform, empty means `shared`, and `own` asks for a profile for each workspace |
 | `API_URL`, `AUTH_SECRET` | Already needed for sign-in. The platform calls `API_URL` with events, and `AUTH_SECRET` seals what is stored |
 
 **What the key has to be allowed to do.** `NEXTMAIL_API_KEY` needs ten scopes on the platform
@@ -2445,7 +2446,7 @@ On a server of one's own.
 
 | Scope | What the product does with it |
 | --- | --- |
-| `account:write` | Makes a platform workspace for each workspace here, and deletes it when one is closed |
+| `profiles:write` | Makes a profile on the platform for each workspace here, and deletes it when one is closed |
 | `keys:manage` | Makes and rotates the key of that workspace |
 | `emails:send` | Sends the sign-in code and the invitations from `MAIL_FROM`, and every email of a workspace |
 | `domains:read`, `domains:write` | Adds, checks and removes domains and their inbound routes |
@@ -2458,8 +2459,9 @@ The seven between the first two and the last are the scopes each workspace's own
 statistics are first read, so a key without it still links and sends everything. The platform lets a key give out only what it holds itself
 (`beyond_caller_authority` otherwise), so the product's key has to hold them too. For the same
 reason the key must have no expiry, no IP allowlist, no address or domain allowlist and no
-narrower role: the workspace keys would inherit each of those. It has to belong to the account
-that will own the workspaces. With `PLATFORM_TENANCY=shared` the one key does everything itself
+narrower role: the workspace keys would inherit each of those. It has to be a key of the platform
+workspace that holds the profiles, made by the owner of that workspace, since the platform lets
+only such a key make and change the keys of a profile. With `PLATFORM_TENANCY=shared` the one key does everything itself
 and needs only those seven. A key that lacks one is refused at the first link, and the link row
 says which refusal it was.
 
@@ -2467,10 +2469,19 @@ The stand-in platform the tests use (`src/testing/fake-platform.ts`) checks scop
 platform does, with exactly these ten on its owner key, so a call the scopes do not cover fails
 a test.
 
-**The link.** The first time a workspace needs the platform, `platform.ts` makes it a platform
-workspace, a key in that workspace and a webhook that points at this API
-(`POST /webhooks/nextmail/:workspaceId` since 2026-12-13, Where services post to us). The workspace and the key carry idempotency keys made from the
-workspace id, so a retry or two requests at once end in one workspace and one key. A retry finds
+**The link.** The first time a workspace needs the platform, `platform.ts` makes it a profile
+inside the key's platform workspace (`profiles.create`, named after the workspace's id, which is
+also the profile's `externalId`), a key in that profile and a webhook that points at this API
+(`POST /webhooks/nextmail/:workspaceId` since 2026-12-13, Where services post to us). A profile
+keeps one workspace apart from every other on the platform: its key reaches the profile's domains,
+mail, webhooks, suppressions and statistics and nothing else, and the platform workspace pays for
+all of them. The owner chose profiles on 2026-12-13, in place of a platform workspace for each
+workspace, which the platform's limit of one free workspace per account made impossible
+(`docs/profiles.md` in `../nextmail`). A platform that has no profiles, as the engine today,
+answers `POST /profiles` with 404, and the link then makes a platform workspace as before
+(`placed` in `platform.ts`), which needs `account:write` on the key. The profile and the key
+carry idempotency keys made from the workspace id, so a retry or two requests at once end in one
+profile and one key. A retry finds
 the webhook again by its address and rotates its secret. The result is
 one row per workspace in the `platform_links` collection. The key and the webhook secret are
 stored sealed (AES-GCM, key derived from `AUTH_SECRET`): a copy of the database alone cannot send
@@ -2487,14 +2498,17 @@ platform can call.
 What a method answers while a workspace has no ready link says which of four it is (`keyFor` in
 `platform.ts`): `platform_not_linked` (503) only while the link is still being made, or when this
 server's own setup stops it (a secret too short to seal with, no `API_URL`);
-`platform_workspaces_full` (409) when the platform refused a workspace with
-`workspace_allowance_reached`; `platform_link_refused` (409), with the platform's code in its
+`platform_workspaces_full` (409) when the platform refused a profile with
+`workspace_limit_reached`, because its workspace holds as many profiles as it may (1,000 unless
+the platform's admin raised it), or a platform workspace with `workspace_allowance_reached`;
+`platform_link_refused` (409), with the platform's code in its
 message, for any other refusal; and `platform_unreachable` (503) when the last try did not reach
-the platform. The platform lets an account own one workspace on its free plan, so an account
-that already has one is refused every new one until it pays for more. That is why a server of
-one's own sends through the key's own workspace (On a server of one's own, below). So what a
-person is shown for `platform_workspaces_full` names no key and no server, only that the
-workspace cannot send yet and connects by itself once the account has room (a refused link is
+the platform. Making a platform workspace for each workspace runs into the platform's limit of
+one free workspace per account, which is why the link makes profiles since 2026-12-13, and why a
+server of one's own sends through the key's own workspace by default (On a server of one's own,
+below). So what a person is shown for
+`platform_workspaces_full` names no key and no server, only that the workspace cannot send yet
+and connects by itself once there is room (a refused link is
 asked again a minute later), and the remedy for a server of one's own is in the REST message and
 under On a server of one's own.
 
@@ -3773,7 +3787,7 @@ The owner asked on 2026-12-11 for the platform's own statistics, "robustly every
 metrics count the events of a workspace's emails as they reach this API (`metrics.get`,
 `lib/dashboard/metrics.ts`), and the platform statistics are what the sending platform measured
 itself. `metrics.inspect` (`GET /v1/metrics/statistics`, `lib/dashboard/statistics.ts`, the scope
-`metrics:read`) passes through to the workspace's own platform workspace, as the suppressions do,
+`metrics:read`) passes through to the workspace's own profile on the platform, as the suppressions do,
 and stores nothing: it is the platform's `analytics.sending` call
 (`packages/sdk/resources/Analytics.ts`), made by the `statistics` port
 (`lib/dashboard/platform-statistics.ts`) with the workspace's key. It took the call name
@@ -3819,15 +3833,14 @@ window ends at the midnight after its last day and the day was read from that mo
   while `NEXTMAIL_API_KEY` lacks it, so the link is unchanged and the port adds the scope when it
   is first needed: on `insufficient_scope` it asks the platform which key it holds
   (`GET /keys/self`, which needs no scope), the owner key adds `emails:read` to that key in the
-  workspace's platform workspace (`PATCH /keys/:id?workspaceId=`), and the read is tried once
+  workspace's profile (`PATCH /keys/:id?workspaceId=`), and the read is tried once
   more. When the owner key does not hold `emails:read`, the platform refuses that with
   `beyond_caller_authority`: the method answers `statistics_refused` with the platform's
   sentence about the missing scope, sending is untouched, and the port does not ask again for
   that workspace for a minute (`DASHBOARD_PLATFORM_PROVISION_RETRY_MS`, kept in the Worker's
   memory). Whether the key of our cloud holds `emails:read` has not been checked from here.
-- **One workspace's figures only.** With a platform workspace of its own (the default tenancy)
-  the call is made with that workspace's key, and the platform answers for that workspace
-  alone. With `PLATFORM_TENANCY=shared` the one key serves every workspace, so there is no
+- **One workspace's figures only.** With a profile of its own (the default tenancy) the call
+  is made with that profile's key, and the platform answers for that profile alone. With `PLATFORM_TENANCY=shared` the one key serves every workspace, so there is no
   `statistics` port: the method answers `connected: false`, with every figure zero and every
   list empty, and asks nothing. Every send through `deliver` and `deliverMany` carries the
   workspace's tag, so the sends could be told apart, but the platform takes one tag filter (a
@@ -8273,13 +8286,12 @@ site said Soon. The engine is on npm since 2026-12-12.
   platform workspace the key belongs to: it hands the API `PLATFORM_TENANCY=shared` unless its
   settings name a tenancy (`platformTenancyOf` in `apps/server/src/lib/server.ts`). The owner's
   word of 2026-12-12: "if they are self hosting they put an api key with full access". So nothing
-  is made in the owner's platform account and any plan works, the free one included, where one
-  platform workspace for each workspace is refused by a plan with no room for more
-  (`platform_workspaces_full`). What the shared tenancy gives up holds here too: the workspaces
+  is made in the owner's platform account and any plan works, the free one included. What the
+  shared tenancy gives up holds here too: the workspaces
   share one suppression list, one set of limits and one reputation, the Platform statistics view
   answers `connected: false`, and DNS records are published by hand. `PLATFORM_TENANCY=own` in the
-  settings gives each workspace a platform workspace of its own again. The engine is unchanged:
-  it makes a workspace for each one, with no plan to stop it.
+  settings gives each workspace a profile of its own inside the key's workspace. The engine has no
+  profiles yet, so there it makes a platform workspace for each one, with no plan to stop it.
 - **The engine.** The server starts it in the same process (`runEngine`) and hands the API its
   address and its first key, so nobody copies either. The engine's API stays on the machine.
   Its tracking links and its download links are public, so the server forwards the paths the

@@ -83,7 +83,7 @@ const world = (env: DashboardEnv = ENV) => {
     ...row,
   })
   const connect = (zones: Record<string, FakePlatformZoneRecord[]>, change: Partial<FakePlatformDnsConnection> = {}) => {
-    const workspace = Object.values(api.state.workspaces)[0] ?? ''
+    const workspace = Object.values(api.state.profiles)[0] ?? ''
     const connection: FakePlatformDnsConnection = {
       id: `dnsl_${api.state.dnsConnections.length + 1}`,
       workspace,

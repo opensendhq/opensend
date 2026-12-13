@@ -42,6 +42,7 @@ import Subscriptions from '@/resources/Subscriptions'
 import Exports from '@/resources/Exports'
 import DnsConnections from '@/resources/DnsConnections'
 import Workspaces from '@/resources/Workspaces'
+import Profiles from '@/resources/Profiles'
 import Account from '@/resources/Account'
 import Notifications from '@/resources/Notifications'
 import FollowUps from '@/resources/FollowUps'
@@ -103,6 +104,7 @@ export {
     Exports,
     DnsConnections,
     Workspaces,
+    Profiles,
     Account,
     Notifications,
     FollowUps,

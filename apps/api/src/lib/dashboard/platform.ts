@@ -2,6 +2,7 @@ import { API_PATHS } from '#api/constants/api-paths'
 import {
   DASHBOARD_PLATFORM_EVENTS,
   DASHBOARD_PLATFORM_FAILURE_MAX,
+  DASHBOARD_PLATFORM_FULL_REFUSALS,
   DASHBOARD_PLATFORM_HOOK_REFUSAL,
   DASHBOARD_PLATFORM_KEY_KEY,
   DASHBOARD_PLATFORM_KEY_REFUSED_STATUSES,
@@ -12,14 +13,16 @@ import {
   DASHBOARD_PLATFORM_MAX_RETRIES,
   DASHBOARD_PLATFORM_NO_ADDRESS,
   DASHBOARD_PLATFORM_NO_SECRET,
+  DASHBOARD_PLATFORM_MISSING_STATUS,
   DASHBOARD_PLATFORM_PROBE_TIMEOUT_MS,
+  DASHBOARD_PLATFORM_PROFILE_KEY,
+  DASHBOARD_PLATFORM_PROFILE_PREFIX,
   DASHBOARD_PLATFORM_PROVISION_RETRY_MS,
   DASHBOARD_PLATFORM_REFUSED_STATUSES,
   DASHBOARD_PLATFORM_RETRY_POLICY,
   DASHBOARD_PLATFORM_TIMEOUT_MS,
   DASHBOARD_PLATFORM_UNREACHABLE,
   DASHBOARD_PLATFORM_WORKSPACE_KEY,
-  DASHBOARD_PLATFORM_WORKSPACES_FULL,
   DASHBOARD_SEAL_MIN_SECRET,
 } from '#api/constants/dashboard-platform'
 import {
@@ -82,7 +85,7 @@ export const platformKeyRefused = async (
     disableUpdateNotice: true,
   })
   try {
-    await api.workspaces.list()
+    await api.me.get()
     return false
   } catch (error) {
     const { status } = platformFailureOf(error)
@@ -228,6 +231,27 @@ export const dashboardPlatform = (
     }
   }
 
+  const placed = async (
+    api: DashboardPlatformClient,
+    link: DashboardPlatformLinkRow,
+  ): Promise<string> => {
+    const stamp = `${link.workspaceId}:${link.createdAt}`
+    try {
+      const made = await api.profiles.create(
+        { name: link.workspaceId, externalId: link.workspaceId },
+        { idempotencyKey: `${DASHBOARD_PLATFORM_PROFILE_KEY}${stamp}` },
+      )
+      return made.id
+    } catch (error) {
+      if (platformFailureOf(error).status !== DASHBOARD_PLATFORM_MISSING_STATUS) throw error
+      const made = await api.workspaces.create(
+        { name: link.workspaceId },
+        { idempotencyKey: `${DASHBOARD_PLATFORM_WORKSPACE_KEY}${stamp}` },
+      )
+      return made.id
+    }
+  }
+
   const provisioned = async (start: DashboardPlatformLinkRow): Promise<DashboardPlatformLinkRow> => {
     let link = start
     try {
@@ -236,14 +260,7 @@ export const dashboardPlatform = (
       const api = await client()
       let token = await tokenOf(link)
       if (!shared && !token) {
-        const remoteId =
-          link.platformWorkspaceId ??
-          (
-            await api.workspaces.create(
-              { name: link.workspaceId },
-              { idempotencyKey: `${DASHBOARD_PLATFORM_WORKSPACE_KEY}${link.workspaceId}:${link.createdAt}` },
-            )
-          ).id
+        const remoteId = link.platformWorkspaceId ?? (await placed(api, link))
         link = await kept(link, { platformWorkspaceId: remoteId })
         token = await mintedKey(api, link, remoteId)
         link = await kept(link, { keyToken: await sealed(secret, token) })
@@ -326,7 +343,7 @@ export const dashboardPlatform = (
         link.refusal !== null &&
         !DASHBOARD_PLATFORM_LOCAL_REFUSALS.includes(link.refusal)
       if (!platformRefused || !link.refusal) throw refused(DASHBOARD_REFUSALS.PLATFORM_NOT_LINKED)
-      if (link.refusal === DASHBOARD_PLATFORM_WORKSPACES_FULL) {
+      if (DASHBOARD_PLATFORM_FULL_REFUSALS.includes(link.refusal)) {
         throw refused(DASHBOARD_REFUSALS.PLATFORM_WORKSPACES_FULL)
       }
       throw refusedBecause(DASHBOARD_REFUSALS.PLATFORM_LINK_REFUSED, link.refusal)
@@ -341,7 +358,13 @@ export const dashboardPlatform = (
       if (!link) return
       if (!shared && link.platformWorkspaceId) {
         const api = await client()
-        await api.workspaces.delete(link.platformWorkspaceId, { confirm: workspaceId })
+        if (link.platformWorkspaceId.startsWith(DASHBOARD_PLATFORM_PROFILE_PREFIX)) {
+          await api.profiles.delete(link.platformWorkspaceId).catch((error: unknown) => {
+            if (platformFailureOf(error).status !== DASHBOARD_PLATFORM_MISSING_STATUS) throw error
+          })
+        } else {
+          await api.workspaces.delete(link.platformWorkspaceId, { confirm: workspaceId })
+        }
       }
       await store.remove(DASHBOARD_COLLECTIONS.PLATFORM_LINKS, workspaceId, link.id)
     },

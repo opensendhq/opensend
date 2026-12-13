@@ -373,7 +373,7 @@ export const docsWorld = async (
     const made = await called(person, step.call, step.input)
     if (step.call === DASHBOARD_DOCS_KEY_STEP) key = tokenOf(made)
   }
-  const [workspace = ''] = Object.values(platform.state.workspaces)
+  const [workspace = ''] = Object.values(platform.state.profiles)
   platform.state.suppressions.push(
     ...DASHBOARD_DOCS_SUPPRESSIONS.map((row) => ({ ...row, workspace })),
   )
