@@ -5444,8 +5444,8 @@ and `go` tracks, read by the Python, Ruby and Go sections of the SDK page, `site
 ### The SDKs in other languages
 
 The owner asked for "SDKs in other languages" on 2026-12-11. Python is the first, Ruby the
-second and Go the third, all three built on 2026-12-12 at 1.0.0 on the same generator, and none is
-published yet. PHP, Laravel, Java, Rust and .NET are not built (Not built yet).
+second and Go the third, all three built on 2026-12-12 at 1.0.0 on the same generator and
+published on 2026-12-13. PHP, Laravel, Java, Rust and .NET are not built (Not built yet).
 
 - **One generator.** `bun run sdk:methods` in `apps/api` writes the generated part of every
   language beside the TypeScript tables. `lib/sdk-languages/model.ts` is the shared core: it walks
@@ -5470,7 +5470,11 @@ published yet. PHP, Laravel, Java, Rust and .NET are not built (Not built yet).
   slug itself is taken on PyPI, on RubyGems and as the unscoped name on npm by another project
   called the same (`namuh-eng/opensend`, version 0.1.0 of each since 2026-05-23): an upload under
   it would be refused, and installing the slug installs their code, so nothing we print may tell
-  a reader to. The gem also ships `lib/<gem>.rb`, one generated line that requires the slug, so
+  a reader to. Their wheel installs a module called `opensend` and their gem a `lib/opensend.rb`,
+  the names our code imports and requires, so in an environment that holds both packages one
+  hides the other. The owner was told on 2026-12-13, before he uploaded, and the names in code
+  are fixed now that 1.0.0 is out: another would be a major version. The gem also ships
+  `lib/<gem>.rb`, one generated line that requires the slug, so
   that Bundler's own require finds it under the name of the gem. `test/sdk-languages.test.ts`
   holds the four names. The Go module path is `github.com/<repository owner>/<slug>-go`
   (`PRODUCT_GO_MODULE`, from `PRODUCT_GO_REPOSITORY`) and its package the slug
@@ -5606,13 +5610,24 @@ published yet. PHP, Laravel, Java, Rust and .NET are not built (Not built yet).
   push gate needs no Go), `DOCS_INDEX.languages.go`, the sections Go and Calls in Go, and
   `apps/api/test/docs/go-*.go`, which are whole programs a reader can run but the webhook
   handler.
-- **Not published.** PyPI and RubyGems are the owner's, like npm. The release check builds the
+- **Published.** The three went out at 1.0.0 on 2026-12-13. The owner uploaded the wheel and the
+  sdist to PyPI and the gem to RubyGems from his own terminal, the files `bun run release:check`
+  built on `2c8598a39`, and each registry serves them with the SHA-256 of that build. He then
+  pushed the tag `v1.0.0` to the Go module's repository. Each was installed from its registry
+  into an empty folder and loaded that day: `pip install opensend-sdk` on Python 3.12,
+  `gem install opensend-sdk` on Ruby 3.3.0 (loaded by `require "opensend"` and by the gem's
+  name), and `go get` of the module on Go 1.27.4 with its default proxy and checksum database.
+  No registry takes a version twice, so from here on the first change to what one of the three
+  ships raises its version and adds a changelog entry without `published`, and later changes
+  edit that entry until the owner uploads it. No test holds a published language SDK to what was
+  uploaded, as `test/surface.test.ts` holds the TypeScript one, so that is on whoever changes it.
+  PyPI and RubyGems are the owner's, like npm. The release check builds the
   wheel, the sdist and the gem and tests them (Releasing), and uploads nothing; the deploy guard
   refuses an agent every upload (Releasing, step 4). A Go module is published by a version tag in
   the public repository at its module path, `github.com/opensendhq/opensend-go`. That repository
   exists since 2026-12-13: it was made for the owner at his word, from the folder
-  `bun run release:check go` built on `92a32706f`, as one commit on `main` with no tag, and its
-  clone is `~/Code/opensend-go` on his Mac. The tag `v1.0.0` there is what publishes the module,
+  `bun run release:check go` built on `92a32706f`, as one commit on `main`, and its
+  clone is `~/Code/opensend-go` on his Mac. A tag `v<version>` there is what publishes a version,
   and it stays the owner's (Releasing, step 3). A release replaces every file of that repository,
   so its community files are the organisation's defaults in `opensendhq/.github`, made the same
   day (clone `~/Code/opensend-github`): the code of conduct, the security policy and the issue
@@ -5740,8 +5755,8 @@ to it edits that entry, since the changelog check refuses an older entry without
    expands to those three commands (`gem pu`, `gem y`, `gem ow` and the like), `gem release`
    and `gem tag` of the gem-release plugin, and any command naming `GEM_HOST_API_KEY` or
    `.gem/credentials`. A Go module is published by a version tag in the public
-   repository at its module path, which exists since 2026-12-13 with no tag: tagging it is the
-   owner's. `scripts/deploy-guard-tests` holds what it refuses and what it lets through
+   repository at its module path, which exists since 2026-12-13 and holds `v1.0.0` since that
+   day: tagging it is the owner's. `scripts/deploy-guard-tests` holds what it refuses and what it lets through
    (`bun test deploy-guard` in `scripts`). The guard is a tripwire, not a lock: `npm login` leaves a
    session in `~/.npmrc`, so the owner signs out with `npm logout` after a release he made with
    his own login.
@@ -6644,17 +6659,18 @@ accepted socket into a TLS one, the content id of an image in a message sent ove
 (The docs, Connect other tools), but there is no app of the product in the marketplaces of n8n,
 Make or Zapier, and no built-in export to a data warehouse. SDKs: PHP, Laravel, Java,
 Rust and .NET are not built, since their toolchains are not on the machine this was built on and
-an SDK nobody ran is not shipped (The SDKs in other languages). The Python SDK is not on PyPI yet, it was run on Python
+an SDK nobody ran is not shipped (The SDKs in other languages). The Python SDK, on PyPI since
+2026-12-13, was run on Python
 3.12 only (3.11 is its floor, held by a grammar check), the in-app reference and the catalog show
 no Python tab, and its `timeout` bounds each wait on the network, as Python's `urllib` does,
 and stops reading once it has passed, so a call that trickles in slowly can take longer than
-`timeout` in all. The Ruby SDK is not on RubyGems yet, it was run on Ruby 3.3.0 only (its
+`timeout` in all. The Ruby SDK, on RubyGems since 2026-12-13, was run on Ruby 3.3.0 only (its
 floor), the in-app reference and the catalog show no Ruby tab, its `timeout` bounds each wait
 the same way, through `Net::HTTP`'s own timeouts, it opens a new connection for every call, it
 has no type signatures (RBS), and its client accepts no host with letters outside ASCII, which
-Ruby's `URI` refuses. The Go SDK is not published, since its public repository does not exist
-yet, it was run on Go 1.27.4 only (1.26 is its floor), the in-app reference and the catalog show
-no Go tab, pkg.go.dev will show its types with no descriptions, a set of values is a plain
+Ruby's `URI` refuses. The Go SDK, tagged `v1.0.0` in its public repository since 2026-12-13,
+was run on Go 1.27.4 only (1.26 is its floor), the in-app reference and the catalog show
+no Go tab, pkg.go.dev shows its types with no descriptions, a set of values is a plain
 `string` with no named constants, a field the API adds to an answer after a version is left out
 of its struct until the next version, and it opens a new connection for every call. None of the
 three has the paging helper or the opt-in retries planned for the TypeScript one. In the assistant (Ask anything, Files): a PDF, a spreadsheet or any file that is not

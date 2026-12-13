@@ -217,7 +217,7 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
         ),
         docsList(
           'All of the code is in <repository>the repository on GitHub</repository> since 12 December. Issues and pull requests are welcome, and its contributing guide says how.',
-          'The SDK and the command line are on npm. The SDKs for Python, Ruby and Go are built and not published yet.',
+          'The SDK and the command line are on npm. The SDKs for Python, Ruby and Go are out since 13 December: on PyPI, on RubyGems and as a Go module.',
           'Self-hosting works from the repository. The one-line installer is written, and it waits for the server\'s image to be published.',
         ),
         docsText(

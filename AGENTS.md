@@ -156,7 +156,8 @@ This is a Bun workspace monorepo:
   `sdks/ruby` and `sdks/go` today. Their generated part is written by `bun run sdk:methods` in
   `apps/api`, the same command as the TypeScript tables, and `bun run sdk:python`,
   `bun run sdk:ruby` and `bun run sdk:go` there run each one end to end (`docs/dashboard.md`, The
-  SDKs in other languages)
+  SDKs in other languages). All three are published at 1.0.0 since 2026-12-13: `opensend-sdk` on
+  PyPI and on RubyGems, and the Go module by its tag in `opensendhq/opensend-go`
 - `lint/house-rules.mjs` - The oxlint plugin behind the `house/` rules
 - `scripts/` - The dev scripts (`dev-dashboard.sh`, `dev-dashboard-api.sh`, `dev-dashboard-web.sh`,
   `ports.sh`), the envless wrapper (`envless.sh`, `env-checks.sh`), the comment stripper, the commit
@@ -463,7 +464,12 @@ it covers commands, environment and architecture.
    `DASHBOARD_API_VERSION` to the next minor, and `CLI_VERSION` to its own next minor when the
    command line gains a command or a flag (a new tool is a new command), each with its changelog
    entry; removing or changing one is a major version: `test/surface.test.ts` refuses both
-   otherwise (`docs/dashboard.md`, Releasing)
+   otherwise (`docs/dashboard.md`, Releasing). The Python, Ruby and Go SDKs are published too
+   since 2026-12-13, and no registry takes a version twice: the first change to what one of them
+   ships (a method `sdk:methods` writes into it, its hand-written core, its README) raises its
+   own version (`SDK_PYTHON_VERSION`, `SDK_RUBY_VERSION`, `SDK_GO_VERSION`) with a changelog
+   entry that has no `published`, and later changes edit that entry until the owner uploads it.
+   No test holds that yet, so it is on you
 3. After adding a route, run `bun run routes` in `apps/web`, which writes its route file
    and the list of public pages the build renders (`prerender-routes.json`). After adding a blog
    post or a docs page, `bun run prerender:paths` there does the second alone. A blog post needs

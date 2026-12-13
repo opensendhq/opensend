@@ -19,6 +19,7 @@ export const SITE_CHANGELOG_RUBY: SiteChangelogRelease[] = [
   {
     date: '2026-12-12',
     version: '1.0.0',
+    published: '2026-12-13',
     title: () => m['site.changelog.releases.ruby100Title'](),
     summary: () => m['site.changelog.releases.ruby100Summary'](),
     changes: [
