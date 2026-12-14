@@ -141,9 +141,6 @@ const foundFor = async (
   return (await store.insertMany(DASHBOARD_COLLECTIONS.IMAGES, fresh)).length
 }
 
-export const findImages = (context: DashboardContext, body: DashboardImageBody): Promise<number> =>
-  foundFor(context.store, context.ports, context.actor.workspaceId, body)
-
 const bodyOf = (saved: unknown): DashboardImageBody => {
   const held = (saved ?? {}) as Partial<DashboardImageBody>
   return { design: held.design ?? null, html: typeof held.html === 'string' ? held.html : null }

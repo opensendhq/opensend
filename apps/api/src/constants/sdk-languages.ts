@@ -48,8 +48,6 @@ export const SDK_SCHEMA_KINDS: Record<string, SdkShapeKind> = {
   null: SDK_SHAPE_KINDS.NULL,
 }
 
-export const SDK_PATH_PARAM: RegExp = /:([A-Za-z][A-Za-z0-9]*)/g
-
 export const SDK_WORLD_HOST: string = '127.0.0.1'
 
 export const SDK_WORLD_BODYLESS: string[] = ['GET', 'HEAD']

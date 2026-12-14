@@ -31,8 +31,6 @@ export const SDK_LARAVEL_WEBHOOK_PATH: string = `${PRODUCT_SLUG}/webhook`
 
 export const SDK_LARAVEL_SECRET_ENV: string = `${PRODUCT_ENV_PREFIX}_WEBHOOK_SECRET`
 
-export const SDK_LARAVEL_SUITES: string[] = ['unit', 'e2e']
-
 export const SDK_LARAVEL_SNIPPETS: string[] = [
   'laravelMailer',
   'laravelSend',

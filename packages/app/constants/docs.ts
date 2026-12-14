@@ -467,13 +467,6 @@ export const docsSamples = (samples: CodeSample[]): DocsSamplesBlock => ({
 
 export const docsNote = (text: string): DocsNoteBlock => ({ kind: DOCS_BLOCK_KINDS.NOTE, text })
 
-export const docsNoteOf = (read: () => string): DocsNoteBlock => ({
-  kind: DOCS_BLOCK_KINDS.NOTE,
-  get text() {
-    return read()
-  },
-})
-
 export const docsTable = (label: string, head: string[], rows: string[][]): DocsTableBlock => ({
   kind: DOCS_BLOCK_KINDS.TABLE,
   label,

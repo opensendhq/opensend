@@ -670,11 +670,6 @@ export interface DashboardCapPrior {
   from: number
 }
 
-export interface DashboardModelAnswer {
-  text: string
-  failed: boolean
-}
-
 export interface DashboardContactChange {
   firstName?: string
   lastName?: string

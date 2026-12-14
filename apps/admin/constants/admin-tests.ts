@@ -7,7 +7,7 @@ import type {
 import type { AdminDayValue } from '@/types/interfaces/admin-data'
 import type { AdminHeaders } from '@/types/types/admin'
 import { ADMIN_API_PATHS } from '@repo/api/constants/admin-api-paths'
-import { ADMIN_ACCESS, ADMIN_ERROR_CODES } from '@repo/api/constants/admin-contract'
+import { ADMIN_ACCESS } from '@repo/api/constants/admin-contract'
 import type {
   AdminChange,
   AdminDomainEvent,
@@ -118,8 +118,6 @@ export const ADMIN_TEST_BAD_ADDRESSES: string[] = [
 export const ADMIN_TEST_CODE: string = '123456'
 
 export const ADMIN_TEST_UNKNOWN_KEY: string = 'errors.admin.notInTheCatalog'
-
-export const ADMIN_TEST_SIGNED_OUT: string = ADMIN_ERROR_CODES.ADMIN_SIGNED_OUT
 
 export const ADMIN_TEST_SHELL: string = '<!DOCTYPE html><html><body>shell</body></html>'
 

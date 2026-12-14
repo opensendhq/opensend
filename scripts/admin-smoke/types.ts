@@ -114,11 +114,6 @@ export interface SmokeDnsStates {
 
 export type SmokeDnsState = SmokeDnsStates[keyof SmokeDnsStates]
 
-export interface SmokeTokenClaims {
-  audience: string
-  teamUrl: string
-}
-
 export interface SmokeTokenHeader {
   alg: string
   kid: string

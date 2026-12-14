@@ -16,7 +16,6 @@
     "./names": "./lib/names.ts",
     "./prompt": "./lib/prompt.ts",
     "./constants/*": "./constants/*.ts",
-    "./types/*": "./types/*.ts",
     "./package.json": "./package.json"
   },
   "imports": {

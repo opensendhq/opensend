@@ -19,7 +19,6 @@ import {
 } from '#ui/constants/ui'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '#ui/components/sheet'
 import { Tooltip, TooltipContent, TooltipTrigger } from '#ui/components/tooltip'
-import { SidebarProvider } from '#ui/components/context/sidebar-provider'
 import { useSidebar } from '#ui/hooks/use-sidebar'
 import { useScrollEdges } from '#ui/hooks/use-scroll-edges'
 import { List } from '@phosphor-icons/react'
@@ -581,7 +580,6 @@ export {
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
-  SidebarProvider,
   SidebarSeparator,
   SidebarTrigger,
 }

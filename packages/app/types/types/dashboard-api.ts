@@ -52,10 +52,6 @@ export type DashboardApiAutomationBranch = NonNullable<
 
 export type DashboardApiAutomationShare = NonNullable<DashboardApiAutomationStep['shares']>[number]
 
-export type DashboardApiAutomationVersion = DashboardOutputs['automations']['versions']['data'][number]
-
-export type DashboardApiAutomationVersionDetail = DashboardOutputs['automations']['version']
-
 export type DashboardApiRun = DashboardOutputs['runs']['get']
 
 export type DashboardApiRunSummary = DashboardOutputs['runs']['list']['data'][number]
@@ -101,8 +97,6 @@ export type DashboardApiInboundSummary = DashboardOutputs['inbound']['list']['da
 export type DashboardApiInboundFile = DashboardOutputs['inbound']['get']['files'][number]
 
 export type DashboardApiInbound = DashboardOutputs['inbound']['get']
-
-export type DashboardApiAttachment = DashboardOutputs['inbound']['attachments']['data'][number]
 
 export type DashboardApiMember = DashboardOutputs['members']['list']['data'][number]
 

@@ -1,19 +1,12 @@
 import type {
   DashboardApiDnsCandidate,
   DashboardApiDnsConflict,
-  DashboardApiDnsConnection,
   DashboardApiDomainPublish,
 } from '@/types/types/dashboard-dns'
 
 export interface DashboardDnsConnectionsProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-}
-
-export interface DashboardDnsConnectionRowProps {
-  connection: DashboardApiDnsConnection
-  busy: boolean
-  onRemove: (connection: DashboardApiDnsConnection) => void
 }
 
 export interface DashboardDomainPublishProps {

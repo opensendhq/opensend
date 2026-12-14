@@ -71,18 +71,6 @@ export interface AdminTimeState {
   chosen: boolean
 }
 
-export interface AdminOption {
-  value: string
-  label: string
-}
-
-export interface AdminFilterSelectProps {
-  label: string
-  value: string
-  onValueChange: (value: string) => void
-  options: AdminOption[]
-}
-
 export interface AdminTimeFilterProps {
   label: string
   time: AdminTimeState

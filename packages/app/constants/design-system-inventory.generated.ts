@@ -718,7 +718,7 @@ export const DESIGN_SYSTEM_COMPONENT_EXPORTS: Record<string, string[]> = {
   'shell/studio-title': ['StudioTitle'],
   'shell/studio': ['Studio'],
   'shortcut-list': ['ShortcutList'],
-  'sidebar': ['Sidebar', 'SidebarContent', 'SidebarFooter', 'SidebarGroup', 'SidebarGroupAction', 'SidebarGroupContent', 'SidebarGroupLabel', 'SidebarHeader', 'SidebarInput', 'SidebarInset', 'SidebarMenu', 'SidebarMenuAction', 'SidebarMenuBadge', 'SidebarMenuButton', 'SidebarMenuItem', 'SidebarMenuSkeleton', 'SidebarMenuSub', 'SidebarMenuSubButton', 'SidebarMenuSubItem', 'SidebarProvider', 'SidebarSeparator', 'SidebarTrigger'],
+  'sidebar': ['Sidebar', 'SidebarContent', 'SidebarFooter', 'SidebarGroup', 'SidebarGroupAction', 'SidebarGroupContent', 'SidebarGroupLabel', 'SidebarHeader', 'SidebarInput', 'SidebarInset', 'SidebarMenu', 'SidebarMenuAction', 'SidebarMenuBadge', 'SidebarMenuButton', 'SidebarMenuItem', 'SidebarMenuSkeleton', 'SidebarMenuSub', 'SidebarMenuSubButton', 'SidebarMenuSubItem', 'SidebarSeparator', 'SidebarTrigger'],
   'skeleton': ['Skeleton'],
   'slider': ['Slider'],
   'spacing-box': ['SpacingBox'],

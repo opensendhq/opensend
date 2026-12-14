@@ -1,18 +1,6 @@
-import type {
-  SmtpBodyTypes,
-  SmtpKeyChecks,
-  SmtpMechanisms,
-  SmtpPhases,
-  SmtpVerbs,
-} from '#server/types/interfaces/smtp'
+import type { SmtpKeyChecks, SmtpPhases } from '#server/types/interfaces/smtp'
 
 export type SmtpPhase = SmtpPhases[keyof SmtpPhases]
-
-export type SmtpVerb = SmtpVerbs[keyof SmtpVerbs]
-
-export type SmtpMechanism = SmtpMechanisms[keyof SmtpMechanisms]
-
-export type SmtpBodyType = SmtpBodyTypes[keyof SmtpBodyTypes]
 
 export type SmtpKeyCheck = SmtpKeyChecks[keyof SmtpKeyChecks]
 

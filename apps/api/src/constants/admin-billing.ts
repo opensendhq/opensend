@@ -35,5 +35,3 @@ export const ADMIN_POLAR_MISSING_STATUS: number = 404
 export const ADMIN_POLAR_PAID_STATUSES: string[] = ['paid', 'refunded', 'partially_refunded']
 
 export const ADMIN_USAGE_REPORTS_MAX: number = 100
-
-export const ADMIN_BILLING_CENTS_UNKNOWN: number = 0

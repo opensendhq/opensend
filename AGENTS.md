@@ -1373,8 +1373,8 @@ from `react-router` (`ClientLoaderFunctionArgs`, `MetaArgs`, `LinksFunction`).
 A package never imports from an app, and `house/imports-use-alias` refuses `@/` in the packages
 with a `#` alias.
 `#ui/`, `#client/`, `#messages/`, `#opensend/` and `#cli/` are Node subpath imports like `#api/`. A file
-whose extension differs from its folder's needs an exact key in the `exports` and `imports` of its
-package.json.
+whose extension differs from its folder's needs an exact key in the `imports` of its package.json,
+and in its `exports` too once another package imports it.
 
 `apps/web` and `packages/app` reach a package by its name, as
 `@repo/ui/components/button`, and `@/` in each of them means its own tree and nothing else. A `@/`

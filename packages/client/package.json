@@ -5,15 +5,10 @@
   "type": "module",
   "exports": {
     "./providers/*": "./providers/*.tsx",
-    "./hooks/*": "./hooks/*.ts",
     "./lib/*": "./lib/*.ts",
-    "./constants/*": "./constants/*.ts",
-    "./types/*": "./types/*.ts",
     "./package.json": "./package.json"
   },
   "imports": {
-    "#client/providers/*": "./providers/*.tsx",
-    "#client/hooks/*": "./hooks/*.ts",
     "#client/lib/*": "./lib/*.ts",
     "#client/constants/*": "./constants/*.ts",
     "#client/types/*": "./types/*.ts"

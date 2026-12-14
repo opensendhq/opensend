@@ -281,7 +281,7 @@ const create = useMutation(
   `packages/ui` is a thunk that returns the table, held in a `useMemo` where it is handed to a
   component, and a helper that takes arguments reads its message when it is called. Nothing reads
   a message when its module loads: a docs page that quotes dashboard copy uses `docsTextOf`,
-  `docsNoteOf`, `docsTableOf` or a getter. What is not copy stays a literal: ids, keys, set
+  `docsTableOf` or a getter. What is not copy stays a literal: ids, keys, set
   members, paths, formats, class strings, code samples (the HTML of a sample email among them),
   and the sample dates and times of a picture, which a real screen formats.
   `bun scripts/messages/index.ts` refuses a key that no code reads and bare English in the JSX text

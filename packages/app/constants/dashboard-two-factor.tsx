@@ -164,12 +164,6 @@ export const DASHBOARD_TWO_FACTOR_ENABLED_TITLE = (): string =>
 export const DASHBOARD_TWO_FACTOR_ENABLED_DESCRIPTION = (): string =>
   m['dashboard.twoFactor.enabledDescription']()
 
-export const DASHBOARD_TWO_FACTOR_DISABLED_TITLE = (): string =>
-  m['dashboard.twoFactor.disabledTitle']()
-
-export const DASHBOARD_TWO_FACTOR_DISABLED_DESCRIPTION = (): string =>
-  m['dashboard.twoFactor.disabledDescription']()
-
 export const DASHBOARD_TWO_FACTOR_FAILED = (): string => m['dashboard.twoFactor.failed']()
 
 export const DASHBOARD_TWO_FACTOR_TOO_MANY = (): string => m['dashboard.twoFactor.tooMany']()
@@ -181,8 +175,6 @@ export const DASHBOARD_TWO_FACTOR_STALE_REFUSAL: string = 'sign_in_stale'
 export const DASHBOARD_TWO_FACTOR_ON_REFUSAL: string = 'two_factor_on'
 
 export const DASHBOARD_TWO_FACTOR_GONE_REFUSAL: string = 'two_factor_setup_gone'
-
-export const DASHBOARD_TWO_FACTOR_EXPIRED_REFUSAL: string = 'two_factor_expired'
 
 export const DASHBOARD_TWO_FACTOR_PROBLEMS: Record<string, () => string> = {
   two_factor_code_wrong: () => m['dashboard.twoFactor.problems.twoFactorCodeWrong'](),
