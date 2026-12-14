@@ -999,10 +999,11 @@ Where the page could say more than the product does, this is what holds:
   No other service is named as a provider. He ruled
   Resend out in so many words, and took Cloudflare Email Service off the page when asked the
   same day, so neither is built without a new decision from him. On 2026-12-13 he made two such
-  decisions, both for the branch `openemail-integration`, which is not merged. A server of
+  decisions, both built on the branch `openemail-integration`, which was merged into `main`
+  that night. A server of
   one's own can also send through OpenEmail with its owner's key (OpenEmail, below). And
   Cloudflare Email Service is listed as coming soon, in his words "we want in this branch to
-  include as coming soon cloudflare emails": a listing and nothing built. So on that branch the
+  include as coming soon cloudflare emails": a listing and nothing built. So the
   self-host page of the site shows four ways to send, the platform as the one that is out and
   the engine, OpenEmail and Cloudflare Email Service each marked Soon (OpenEmail is in the
   source and in no version of the server that is out, which is what Soon means for the engine
@@ -2378,7 +2379,7 @@ an outage on their side shows only once a call has failed to link.
 (`API_PATHS.DASHBOARD_HOOK_...`), the owner's rule of 2026-12-13 for the ones there are and every
 one to come: `/webhooks/polar` for billing, `/webhooks/nextmail` for the product's own mail (The
 product's own mail), and `/webhooks/nextmail/:workspaceId` for the events of a linked workspace
-(The link). On the branch `openemail-integration` OpenEmail has two there, both for a workspace
+(The link). OpenEmail has two there, both for a workspace
 and both signed with one secret: `/webhooks/openemail/:workspaceId` for what became of an email
 and `/webhooks/openemail/:workspaceId/mail` for mail that came in (OpenEmail). Each is verified with a secret of its own before anything in it is read. The
 addresses the first and the last had before, `/v1/billing/events` and
@@ -2395,8 +2396,8 @@ its own layer for that in `lib/dashboard/platform*.ts`.
 
 The platform is the one thing the product sends through, and that is a decision (the owner,
 2026-11-28), not a gap. No other service gets a port: not Resend and not Cloudflare Email
-Service. One exception is his own, of 2026-12-13, for a server of one's own only and on a
-branch that is not merged yet: OpenEmail (OpenEmail, below). The values the Worker reads for
+Service. One exception is his own, of 2026-12-13, for a server of one's own only: OpenEmail
+(OpenEmail, below). The values the Worker reads for
 mail are all the platform's (the table
 below). A team that hosts the product sends in one of two ways. With the platform: it puts its
 own key in `NEXTMAIL_API_KEY` and pays the platform for what it sends. With the engine behind
@@ -2936,8 +2937,8 @@ On 2026-12-13 the owner decided that a server of one's own can send through Open
 (`open.email`, another project of his) with its owner's own API key, in place of the platform
 and of the engine: "we want to allow people to bring their api key of open.email and basically
 use it as a provider instead of nextmail". He asked for it on a branch of its own,
-`openemail-integration`, which is not merged for now (AGENTS.md, rule 14), and tied to no
-service: nothing of it is deployed, and no key of ours is involved. It is for a server of one's
+`openemail-integration`, which was merged into `main` on 2026-12-13 (AGENTS.md, rule 14). It
+is tied to no service of ours, and no key of ours is involved. It is for a server of one's
 own only. Our cloud keeps sending through the platform: `dashboardOpenEmail` answers `null`
 unless `SELF_HOSTED` is on, and the Worker is never sent `OPENEMAIL_API_KEY` or
 `OPENEMAIL_API_URL` (`WORKER_SECRETS`, `never`).
@@ -8726,8 +8727,8 @@ number in `SERVER_PLAN_LIMITS`, where they are only shown.
 
 **Sending.** There are three ways, and the owner of the server chooses between them in the
 dashboard, on the setup page or on the Server tab (`DashboardServerSending`): the platform with
-one of its API keys, the engine on the server itself, or, since 2026-12-13 on the branch
-`openemail-integration`, OpenEmail with an account API key of it (OpenEmail, above). The order
+one of its API keys, the engine on the server itself, or, since 2026-12-13, OpenEmail with an
+account API key of it (OpenEmail, above). The order
 of the first two is his of 2026-12-06: the platform "selected by default", the engine as the
 other choice. Those two carry the platform's mark (`AppMark`, in its own colour) before their
 name, at the owner's request of 2026-12-12, and OpenEmail a paper plane, since its mark is not
@@ -8978,7 +8979,7 @@ since 2026-12-12, and it sends through the
   the same machine, so in containers every visitor had Caddy's address, and every limit per
   address, on sign-in codes, passwords and second steps, was one limit for the whole server.
   Every setting a container can use reaches the server from the `.env` beside the group: the
-  platform's key and addresses, OpenEmail's key on the branch that has it, the Google, GitHub and Turnstile values, the assistant's key and
+  platform's key and addresses, OpenEmail's key, the Google, GitHub and Turnstile values, the assistant's key and
   model (`OPEN_ROUTER_API_KEY`, `AI_CHAT_MODEL`),
   `SERVER_SIGN_UPS` and `SERVER_PLAN_LIMITS` (`CONTAINER_TEST_SETTINGS`, which a test holds both
   files to, the group and Coolify's). Until 2026-12-13 only the platform's three reached it, so

@@ -56,9 +56,9 @@ Code loads this file, and the import below pulls `AGENTS.md` in with it:
 - Commit on `main` and push `main`. Never create a branch, a worktree (an agent's
   `isolation: "worktree"` included) or a pull request, even when your own defaults say to branch
   first: this repository has one branch (AGENTS.md, rule 14). Stage only the files you changed.
-  The one exception is a branch the owner asks for by name. There is one, `openemail-integration`,
-  which lives in a worktree of its own: work on OpenEmail goes there and nowhere else, and it is
-  never pushed or merged without his word.
+  The one exception is a branch the owner asks for by name. There is none now:
+  `openemail-integration`, the one so far, was merged into `main` on 2026-12-13, so work on
+  OpenEmail goes to `main` like everything else.
 - The built-in Explore and Plan subagents do not load this file or `AGENTS.md`. When you delegate
   work that will write code, copy the rules the task touches into the prompt, or use a
   general-purpose agent, which loads them.

@@ -60,7 +60,8 @@ Every rule is spelled out in [House rules](#house-rules) below, and most are enf
     (rule 13).
 14. **One branch, and commits have one format.** Everyone commits on `main` and pushes `main`, and
     no other branch, worktree or pull request is ever created, but for a branch the owner asks
-    for by name (one so far: `openemail-integration`). A commit subject is a Conventional
+    for by name (none now: the one so far, `openemail-integration`, was merged on 2026-12-13). A
+    commit subject is a Conventional
     Commit, `type(scope): what changed` (`feat: add booking analytics`). The git hooks refuse a
     commit or a push on any other branch, any other subject, and a message that credits an AI tool:
     commits are the owner's alone (rule 14). A fork is somebody else's: its branches are free, and
@@ -450,9 +451,11 @@ settings hold them (`docs/dashboard.md`, Hosting).
   decided that a server of one's own can also send through OpenEmail (`open.email`) with its
   owner's own API key, as a third choice beside the platform and the engine ("we want to allow
   people to bring their api key of open.email and basically use it as a provider instead of
-  nextmail"). It is for a server of one's own only, never our cloud, it is built on the branch
-  `openemail-integration`, which he asked for and which is not merged yet (rule 14), and it is
-  tied to no service: nothing of it is deployed. How it was built was not his words:
+  nextmail"). It is for a server of one's own only, never our cloud. It was built on the branch
+  `openemail-integration`, which he asked for, and that branch was merged into `main` on
+  2026-12-13 (rule 14). So the code ships with the API, where it stays off: only a server of
+  one's own turns it on, and no version of the server that is out carries it yet. How it was
+  built was not his words:
   OpenEmail is a mail host, so each domain gets one sender mailbox there and is taken as a
   domain that only sends, and its limits (100 emails a day for a domain on its Starter plan,
   500 on Pro), its sandbox and what it does not offer (opens, clicks, statistics) are passed on
@@ -572,7 +575,7 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   or in a link parameter named like one, where the copy masks it. The owner asked for it on
   2026-12-13 (`docs/dashboard.md`, The product's own mail; `docs/admin.md`, Platform mail).
 - A service posts to us at `/webhooks/<service>` on the API, verified with a secret of its own:
-  `/webhooks/polar`, `/webhooks/nextmail`, `/webhooks/openemail` on the branch that has it, and
+  `/webhooks/polar`, `/webhooks/nextmail`, `/webhooks/openemail` for a server of one's own, and
   every service that comes. The owner made it the rule
   on 2026-12-13 ("i would like to behave them like this in future where we add for each service"),
   and the addresses Polar and the platform had before still answer (`docs/dashboard.md`, Where
@@ -1793,23 +1796,21 @@ There is one branch, `main`. Everyone, people and agents alike, commits on `main
 and no other branch is ever created: not on this machine, not on GitHub, not for a worktree and not
 for a pull request. Code ships by pushing to it.
 
-One branch is the owner's exception, asked for by name on 2026-12-13: `openemail-integration`,
-which holds the work that lets a server of one's own send through OpenEmail (Tech Stack,
-Sending) until he merges it ("this not for now to be merged in a branch openemail-integration").
-It was made in a worktree of its own beside the checkout, because other sessions were at work
-on `main` in the checkout that day and a branch switched under them would have taken their
-commits. `GIT_OWNER_BRANCHES` in `scripts/git-rules/constants.ts` names it, so the hooks let a
-commit and a push on it through, and nothing else: an agent still creates no branch of its own.
-Nothing ships from it, since only a push to `main` does. When it is merged, take its name off
-that list and this paragraph out, and give the change its entry in the platform changelog on
-that day (it has none yet, since nothing of it is out). The card of OpenEmail on the self-host
-page loses its Soon when a version of the server carries it, with its entry in the server's
-changelog, and not before. Four fixes of the platform's own
-path were found while this was checked and stand before it on the branch, each a commit of its
-own: a domain for one workspace where the workspaces share a key, an idempotency key after its
-day, the question a key is asked before it is kept, and the webhook of a closed workspace
-(`docs/dashboard.md`, The platform). They need nothing of OpenEmail and can go to `main` before
-it, in that order, each with its line in the platform changelog on the day it ships. Work in the one checkout, and because several
+One branch was the owner's exception, asked for by name on 2026-12-13: `openemail-integration`,
+which held the work that lets a server of one's own send through OpenEmail (Tech Stack,
+Sending). It was made in a worktree of its own beside the checkout, because other sessions were
+at work on `main` in the checkout that day and a branch switched under them would have taken
+their commits. It was merged into `main` that night (`57ba7235e`) and deleted with its
+worktree, and on 2026-12-14 the owner confirmed that it stays merged, so there is one branch
+again. `GIT_OWNER_BRANCHES` in `scripts/git-rules/constants.ts` is the list of branches the
+hooks let through beside `main`. It is empty, and a name goes on it only when the owner asks
+for a branch by that name: an agent still creates no branch of its own. The merge left two
+things open. The platform changelog has no entry for OpenEmail and no line for the four fixes
+of the platform's own path that came with it: a domain for one workspace where the workspaces
+share a key, an idempotency key after its day, the question a key is asked before it is kept,
+and the webhook of a closed workspace (`docs/dashboard.md`, The platform). And the card of
+OpenEmail on the self-host page keeps its Soon until a version of the server carries it, with
+its entry in the server's changelog. Work in the one checkout, and because several
 sessions share it, stage only the files you changed (`git add <file>`, never `git add -A` or
 `git commit -a`).
 
@@ -1916,7 +1917,7 @@ is on you, and the gate only stops a commit that forgot.
 - Never run `bun run check`, `bun run format` or `bun run check:format`. They touch the whole
   tree. Target single files.
 - Several Claude sessions work in this one checkout at once, all on `main`. Nobody creates a
-  branch or a worktree: the one exception is the owner's own, `openemail-integration` (rule 14). Claim files and migration numbers before editing them, and commit only the
+  branch or a worktree: the one exception is a branch the owner asks for by name, and there is none now (rule 14). Claim files and migration numbers before editing them, and commit only the
   files you changed.
 - Never deploy from this machine (see Build & Deploy). Setting a Worker secret with
   `wrangler secret put` or `bulk` is allowed.
