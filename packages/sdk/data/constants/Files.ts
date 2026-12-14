@@ -49,21 +49,9 @@ export interface FileUsages {
 
 export type FileUsage = FileUsages[keyof FileUsages]
 
-export const FILE_USAGES: FileUsages = {
-    RECEIVED: 'received',
-    SENT: 'sent',
-    LINKED: 'linked',
-    SCHEDULED: 'scheduled'
-}
-
 export interface FileVisibilities {
     PUBLIC: 'public'
     PRIVATE: 'private'
 }
 
 export type FileVisibility = FileVisibilities[keyof FileVisibilities]
-
-export const FILE_VISIBILITIES: FileVisibilities = {
-    PUBLIC: 'public',
-    PRIVATE: 'private'
-}

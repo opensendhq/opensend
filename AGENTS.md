@@ -156,7 +156,9 @@ This is a Bun workspace monorepo:
   since 2026-12-07, at a version of its own (`CLI_VERSION`)
 - `packages/sdk/` - The email infrastructure SDK the API is built on (`@repo/sdk`). It is a copy of
   another project's source, trimmed to what the API reaches, and keeps that project's PascalCase
-  file convention. Treat it as a dependency: do not restyle it and do not add product code to it
+  file convention. Treat it as a dependency: do not restyle it and do not add product code to it.
+  What the API reaches is found by following its imports with the TypeScript checker, not with
+  knip, which misses the types the `export type *` barrels pass on and calls them unused
 - `packages/tsconfig/` - Shared TypeScript configuration
 - `sdks/` - The SDKs in other languages, outside the Bun workspaces: `sdks/python`,
   `sdks/ruby`, `sdks/go`, `sdks/php`, `sdks/java`, `sdks/dotnet` and `sdks/rust` today. Their

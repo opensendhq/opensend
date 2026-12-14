@@ -1,1 +1,0 @@
-export type PlaygroundTally = { passed: number, failed: number }

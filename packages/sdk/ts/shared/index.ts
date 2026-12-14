@@ -1,6 +1,0 @@
-export type * from '@/ts/shared/SharedAutomation'
-export type * from '@/ts/shared/SharedAutomationTemplate'
-export type * from '@/ts/shared/SharedCopyResource'
-export type * from '@/ts/shared/SharedForm'
-export type * from '@/ts/shared/SharedItemResource'
-export type * from '@/ts/shared/SharedTemplate'

@@ -1,1 +1,0 @@
-export type PackDryRunEntry = { files?: Array<{ path: string }> }

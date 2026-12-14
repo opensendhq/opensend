@@ -1,1 +1,0 @@
-export type FakeAnswer = (request: Request, index: number) => Response | Promise<Response>

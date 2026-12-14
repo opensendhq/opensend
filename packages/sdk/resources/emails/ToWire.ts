@@ -1,4 +1,4 @@
-import type { AttachmentInput, EmailSend, EmailSendRaw, EmailUpdate, RawMessage, RecipientInput, TemplateSend } from '@/ts'
+import type { AttachmentInput, EmailSend, EmailSendRaw, EmailUpdate, RawMessage, RecipientInput } from '@/ts'
 
 import ToBase64 from '@/helpers/ToBase64'
 
@@ -55,14 +55,6 @@ export const EmailRawToWire = async (body: EmailSendRaw) => ({
     followUpAt: Instant(body.followUpAt)
 })
 
-export const TemplateSendToWire = (body: TemplateSend) => ({
-    ...body,
-    to: Many(body.to),
-    cc: Many(body.cc),
-    bcc: Many(body.bcc),
-    scheduledAt: Instant(body.scheduledAt)
-})
-
 export const EmailUpdateToWire = (patch: EmailUpdate) => ({
     ...patch,
     to: Many(patch.to),
@@ -72,5 +64,3 @@ export const EmailUpdateToWire = (patch: EmailUpdate) => ({
 })
 
 export const ToInstant = Instant
-
-export const AttachmentToWire = Attachment

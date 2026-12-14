@@ -23,30 +23,11 @@ export interface EmailStatuses {
     FAILED: 'failed'
 }
 
-export const EMAIL_STATUSES: EmailStatuses = {
-    QUEUED: 'queued',
-    SCHEDULED: 'scheduled',
-    SENDING: 'sending',
-    SENT: 'sent',
-    PARTIAL: 'partial',
-    BOUNCED: 'bounced',
-    CANCELLED: 'cancelled',
-    FAILED: 'failed'
-}
-
 export interface EmailTransports {
     SES: 'ses'
     RESEND: 'resend'
     DEV: 'dev'
     TEST: 'test'
-    CONNECTED: 'connected'
-}
-
-export const EMAIL_TRANSPORTS: EmailTransports = {
-    SES: 'ses',
-    RESEND: 'resend',
-    DEV: 'dev',
-    TEST: 'test',
     CONNECTED: 'connected'
 }
 

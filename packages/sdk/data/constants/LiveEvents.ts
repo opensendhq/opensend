@@ -24,16 +24,6 @@ export interface LiveSendStatuses {
     CANCELLED: 'cancelled'
 }
 
-export const LIVE_SEND_STATUSES: LiveSendStatuses = {
-    DELIVERED: 'delivered',
-    DELIVERY_DELAYED: 'delivery_delayed',
-    BOUNCED: 'bounced',
-    COMPLAINED: 'complained',
-    FAILED: 'failed',
-    SUPPRESSED: 'suppressed',
-    CANCELLED: 'cancelled'
-}
-
 export interface LiveStreamEvents {
     READY: 'ready'
     RESET: 'reset'

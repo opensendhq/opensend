@@ -17,11 +17,3 @@ export interface UnsubscribeSources {
     COMPLAINT: 'complaint'
     IMPORT: 'import'
 }
-
-export const UNSUBSCRIBE_SOURCES: UnsubscribeSources = {
-    LINK: 'link',
-    ONE_CLICK: 'one_click',
-    MANUAL: 'manual',
-    COMPLAINT: 'complaint',
-    IMPORT: 'import'
-}

@@ -20,24 +20,6 @@ export interface InboxCategories {
     FORUMS: 'forums'
 }
 
-export const INBOX_CATEGORIES: InboxCategories = {
-    PRIMARY: 'primary',
-    PROMOTIONS: 'promotions',
-    UPDATES: 'updates',
-    SOCIAL: 'social',
-    FORUMS: 'forums'
-}
-
-export interface RawMessageSources {
-    ORIGINAL: 'original'
-    REBUILT: 'rebuilt'
-}
-
-export const RAW_MESSAGE_SOURCES: RawMessageSources = {
-    ORIGINAL: 'original',
-    REBUILT: 'rebuilt'
-}
-
 export interface ThreadWaitSettings {
     DEFAULT_TIMEOUT_SECONDS: number
     DEADLINE_MARGIN_SECONDS: number

@@ -14,10 +14,3 @@ export interface DirectoryPersonStates {
     WAITING: 'waiting'
     INACTIVE: 'inactive'
 }
-
-export const DIRECTORY_PERSON_STATES: DirectoryPersonStates = {
-    MEMBER: 'member',
-    INVITED: 'invited',
-    WAITING: 'waiting',
-    INACTIVE: 'inactive'
-}

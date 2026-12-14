@@ -18,7 +18,7 @@ read the part for the area you touch, and a coding agent you use reads it by its
 | `packages/client`, `packages/messages` | The request layer, and every string a person reads |
 | `packages/opensend`, `packages/cli` | The TypeScript SDK and the command line, both on npm |
 | `sdks/` | The SDKs in Python, Ruby, Go and PHP |
-| `packages/sdk` | The Nextmail SDK the API sends through, a copy kept as Nextmail writes it |
+| `packages/sdk` | The Nextmail SDK the API sends through: a copy cut to what the API reaches, kept as Nextmail writes it |
 | `envless/` | The example values `bun run env:setup` puts in your envless workspace |
 | `docs/` | How each part works, for people changing it |
 | `scripts/` | The dev, release, git-hook and check scripts |

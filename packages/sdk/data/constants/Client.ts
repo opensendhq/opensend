@@ -77,11 +77,6 @@ export interface CredentialKinds {
     OAUTH: 'oauth'
 }
 
-export const CREDENTIAL_KINDS: CredentialKinds = {
-    API_KEY: 'apiKey',
-    OAUTH: 'oauth'
-}
-
 export interface ClientMessages {
     API_KEY_REQUIRED: string
     CREDENTIAL_REQUIRED: string

@@ -1,15 +1,5 @@
 import type { CursorStyle } from '@/ts'
 
-export interface PaginationLimits {
-    MAX_LIMIT: number
-    DEFAULT_LIMIT: number
-}
-
-export const PAGINATION: PaginationLimits = {
-    MAX_LIMIT: 100,
-    DEFAULT_LIMIT: 25
-}
-
 export interface CursorStyles {
     CURSOR: CursorStyle
     PAGE_TOKEN: CursorStyle

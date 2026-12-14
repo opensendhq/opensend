@@ -1,7 +1,6 @@
 export type * from '@/ts/events/ContactEventBatchAccepted'
 export type * from '@/ts/events/ContactEventBatchFailure'
 export type * from '@/ts/events/ContactEventBatchResource'
-export type * from '@/ts/events/ContactEventListOptions'
 export type * from '@/ts/events/ContactEventNameResource'
 export type * from '@/ts/events/ContactEventResource'
 export type * from '@/ts/events/ContactEventResultResource'
