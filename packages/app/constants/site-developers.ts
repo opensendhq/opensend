@@ -64,6 +64,7 @@ export const SITE_DEVELOPERS_FACTS: HomepageFact[] = [
         ruby: DOCS_INDEX.languages.ruby.floor,
         go: DOCS_INDEX.languages.go.floor,
         php: DOCS_INDEX.languages.php.floor,
+        java: DOCS_INDEX.languages.java.floor,
         dotnet: DOCS_INDEX.languages.dotnet.floor,
         rust: DOCS_INDEX.languages.rust.floor,
       }),

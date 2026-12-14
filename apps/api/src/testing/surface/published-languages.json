@@ -24,6 +24,11 @@
     "digest": "f0cbea87624adcd7ab471bdedbdfce49a8e065de8004b9fd68d147e0124a0d6b",
     "files": 10
   },
+  "java": {
+    "version": "1.0.0",
+    "digest": "e718148f594432230d3b280d63051af5694302d3e147583b837c12a01915f9e4",
+    "files": 38
+  },
   "dotnet": {
     "version": "1.0.0",
     "digest": "d0d492ba9377dfa0d606b2292992ae0b54033458f7f4b9152cb604dbf517a376",

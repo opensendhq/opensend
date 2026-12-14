@@ -20,6 +20,7 @@ export const SITE_CHANGELOG_JAVA: SiteChangelogRelease[] = [
   {
     date: '2026-12-13',
     version: '1.0.0',
+    published: '2026-12-14',
     title: () => m['site.changelog.releases.java100Title'](),
     summary: () => m['site.changelog.releases.java100Summary'](),
     changes: [

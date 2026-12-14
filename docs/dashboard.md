@@ -6137,8 +6137,8 @@ release run that day had already put `@open-send/opensend` 1.0.0 on npm, and he 
 command is still `opensend`, the key of the MCP server in a client's config is still `opensend`,
 and the server package is `@open-send/server` with the command `opensend-server`. Do not confuse
 `@open-send/sdk` with `@repo/sdk`, the email infrastructure SDK in `packages/sdk`. TypeScript,
-Python, Ruby, Go, PHP, Java, .NET and Rust have an SDK (The SDKs in other languages, below), and all but
-Java's are out. The docs show all eight on every method page.
+Python, Ruby, Go, PHP, Java, .NET and Rust have an SDK (The SDKs in other languages, below), and all
+are out. The docs show all eight on every method page.
 The in-app reference and the catalog build their samples for agents, the command line, cURL
 and Node.js in the browser, from the method's own `sample`. Since 2026-12-13 they also have a
 Python, a Ruby, a Go and a PHP tab, which build nothing: each shows the example the docs print
@@ -6175,7 +6175,8 @@ all three built on 2026-12-13 at 1.0.0 when the owner asked for "Java, Rust and 
 Rust is on crates.io since that evening, when the owner uploaded it, and a program built
 on the registry's copy ran. .NET is on NuGet since that evening too: NuGet serves the
 package the release check built, file for file, with its own signature added, and a program
-built on NuGet's copy alone ran. Java is not on Maven Central yet.
+built on NuGet's copy alone ran. Java is on Maven Central since 2026-12-14: the jar it
+serves is the one the owner signed, and a program compiled against Central's copy ran.
 
 - **One generator.** `bun run sdk:methods` in `apps/api` writes the generated part of every
   language beside the TypeScript tables. `lib/sdk-languages/model.ts` is the shared core: it walks
@@ -6779,6 +6780,27 @@ package edits that version's entry, since the changelog check refuses an older e
      GPG key, and the token of the Central Portal as the server `central` in his Maven
      settings). The namespace `sh.opensend` has to be proven to Central once, with a DNS
      record. The tag here, `java-v<version>`, waits until Maven Central serves the version.
+     What 1.0.0 taught on 2026-12-14. The `release` profile builds and signs (`verify`), but
+     its upload step, the `central-publishing-maven-plugin` 0.9.0, packs files of Maven's own
+     local repository into the bundle under Maven 3.10 (`maven-metadata-local.xml`,
+     `_remote.repositories`), and Central refuses that bundle ("Bundle has content that does
+     NOT have a .pom file"). So 1.0.0 went up as a bundle made by hand: the jar, its sources,
+     its Javadoc and the pom, each with its `.asc` signature and its `.md5`, `.sha1`,
+     `.sha256` and `.sha512`, under `sh/opensend/opensend/<version>/` in one zip with no
+     folder entries, posted to the Portal's Publisher API (`/api/v1/publisher/upload` with
+     `publishingType=USER_MANAGED`, then `/status` until it says `VALIDATED`, then a POST to
+     `/deployment/<id>`), with the token as a Bearer value. Before the next version, move the
+     plugin to one that works under the Maven at hand, or keep that route. In batch mode
+     (`-B`) the signing plugin forbids the passphrase window, so sign without it or after one
+     signature that puts the passphrase in the agent. A key sent over plain `hkp` did not
+     arrive: send it over `hkps`. The signing key (`OpenSend <support@opensend.sh>`,
+     ed25519) is the owner's, with a passphrase only he knows, and its public half is on
+     keyserver.ubuntu.com and keys.openpgp.org. A user token is made at
+     `central.sonatype.com/usertoken` and shown once. That first upload was run by an agent:
+     the owner made a token for it, handed it over and asked for the upload and the
+     publishing in his own words ("you publish, I revoke it"), after the route above had
+     failed him three times. It was his word for that one upload and no standing rule: only
+     the owner publishes.
    - **.NET.** It runs `bun run sdk:dotnet` in the clone, packs the SDK with `dotnet pack`
      into the folder of the tarballs as `<slug>-dotnet`, and makes a project of its own in the
      clone that asks for exactly that version, with the folder as its first source and a
@@ -7848,18 +7870,14 @@ through the API and webhooks, as the guide shows
 (The docs, Connect other tools), but there is no app of the product in the marketplaces of n8n,
 Make or Zapier, and no built-in export to a data warehouse. A webhook delivery is not sent again
 by hand: retries are automatic, and `webhooks.test` posts a signed test event. SDKs: the
-Java SDK is built and not on Maven Central: the owner has to prove the namespace
-`sh.opensend` there and upload it signed. It was compiled for Java 17 and run on a JDK 21
-only. The .NET SDK is on NuGet since 2026-12-13. It targets
+Java SDK is on Maven Central since 2026-12-14. It is compiled for Java 17 and was run on
+a JDK 21 and a JDK 27 only. The .NET SDK is on NuGet since 2026-12-13. It targets
 .NET 8 and was run on the .NET 10 runtime only. The Rust SDK is on crates.io since
 2026-12-13. It was built and run on Rust 1.100 and on
 macOS only: 1.88 is the floor its crates ask for, and no older Rust was at hand to prove it.
 Its calls block, so a program on an async runtime has to call it where blocking is allowed,
 and there is no async client. The site's lists of languages name .NET and Rust since
-2026-12-13, the day both went out. Until Java is out
-the site's lists of
-languages leave it out, while the SDK page, its changelog and the API page of the
-dashboard show it with the words "not on Maven Central yet". The
+2026-12-13 and Java since 2026-12-14, the days they went out. The
 Python SDK, on
 PyPI since
 2026-12-13, was run on Python

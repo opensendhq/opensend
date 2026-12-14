@@ -164,10 +164,10 @@ This is a Bun workspace monorepo:
   is written by `bun run sdk:methods` in `apps/api`, the same command as the TypeScript tables,
   and `bun run sdk:python`, `bun run sdk:ruby`, `bun run sdk:go`, `bun run sdk:php`,
   `bun run sdk:java`, `bun run sdk:dotnet` and `bun run sdk:rust` there run each one end to end
-  (`docs/dashboard.md`, The SDKs in other languages). The Java SDK (`sh.opensend:opensend`)
-  was built on 2026-12-13 and is not on Maven Central yet. The .NET SDK and the Rust SDK,
-  built that day too, are out at 1.0.0 since 2026-12-13: the package `OpenSend` on NuGet and
-  the crate `opensend` on crates.io. The first four are published at 1.0.0
+  (`docs/dashboard.md`, The SDKs in other languages). The Java SDK, the .NET SDK and the
+  Rust SDK were built on 2026-12-13 and are out at 1.0.0: the package `OpenSend` on NuGet and
+  the crate `opensend` on crates.io since that day, and `sh.opensend:opensend` on Maven
+  Central since 2026-12-14. The first four are published at 1.0.0
   since 2026-12-13:
   `opensend-sdk` on PyPI and on RubyGems, the Go module by its tag in
   `opensendhq/opensend-go`, and `opensend/sdk` on Packagist by its tag in
@@ -511,8 +511,8 @@ it covers commands, environment and architecture.
    since 2026-12-13, and no registry takes a version twice: the first change to what one of them
    ships (a method `sdk:methods` writes into it, its hand-written core, its README) raises its
    own version (`SDK_PYTHON_VERSION`, `SDK_RUBY_VERSION`, `SDK_GO_VERSION`, `SDK_PHP_VERSION`,
-   `SDK_LARAVEL_VERSION`, `SDK_DOTNET_VERSION` and `SDK_RUST_VERSION`, and
-   `SDK_JAVA_VERSION` once it is out) with a changelog entry that has no `published`,
+   `SDK_LARAVEL_VERSION`, `SDK_JAVA_VERSION`, `SDK_DOTNET_VERSION` and
+   `SDK_RUST_VERSION`) with a changelog entry that has no `published`,
    and later changes edit that entry until the owner uploads it. `test/sdk-published.test.ts`
    refuses a change to their published files otherwise, the README of a package included
 3. After adding a route, run `bun run routes` in the app that serves it,
