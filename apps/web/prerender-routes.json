@@ -746,6 +746,7 @@
   "/pricing",
   "/privacy",
   "/providers/nextmail",
+  "/providers/openemail",
   "/react-email",
   "/security",
   "/self-host",

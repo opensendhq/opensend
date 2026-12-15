@@ -465,9 +465,14 @@ settings hold them (`docs/dashboard.md`, Hosting).
   (`docs/dashboard.md`, OpenEmail). The same day he asked for a fourth name on that branch, as a
   promise and nothing more: Cloudflare Email Service is listed as coming soon ("we want in this
   branch to include as coming soon cloudflare emails"). Nothing of it is built: it is a greyed
-  row among the ways a server sends, a card marked Soon on the self-host page of the site and a
-  line in the hosting page of the docs, and building it needs a decision of its own
-  (`docs/dashboard.md`, What the page promises)
+  row among the ways a server sends, a row marked Soon in the Self-host menu of the site, a card
+  marked Soon on its self-host page and a line in the hosting page of the docs, and building it
+  needs a decision of its own (`docs/dashboard.md`, What the page promises). On 2026-12-15 he
+  asked for OpenEmail and the ways that are coming wherever the site lists the others
+  ("include it everywhere how we include the others"). So the ways a server sends are one
+  list, `SITE_SENDING_WAYS`, which the menu, the footer and the self-host page are drawn from:
+  a new way is added there and nowhere else, and it carries Soon until a published version of
+  the server has it (`docs/dashboard.md`, The pages behind the menus)
 - **Billing**: Polar. **Assistant**: OpenRouter through the AI SDK
 - **Package Manager**: Bun (v1.3+)
 - **Build Tool**: Turbo

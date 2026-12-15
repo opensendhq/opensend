@@ -1,5 +1,7 @@
 import { HomepageMarkPlatform } from '@/components/homepage/homepage-mark-platform'
 import { HOMEPAGE_SIGN_IN_PATH } from '@/constants/homepage'
+import { siteEngineOut, siteServerHas } from '@/constants/site-changelog-npm'
+import { SITE_SERVER_OPEN_EMAIL_VERSION } from '@/constants/site-changelog-server'
 import type {
   HomepageHostingHost,
   HomepageHostingWay,
@@ -17,6 +19,7 @@ import {
 } from '@phosphor-icons/react'
 import { APP_NAME, APP_SLUG } from '@repo/api/constants/app-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import { fillPath } from '@repo/api/constants/paths'
 import { m } from '@repo/messages/paraglide/messages'
 
@@ -32,8 +35,20 @@ export const HOMEPAGE_HOSTING_WAYS: HomepageHostingWay[] = [
   {
     id: 'platform',
     icon: HomepageMarkPlatform,
-    title: () => m['homepage.selfHost.wayPlatformTitle']({ platform: APP_NAME }),
-    line: () => m['homepage.selfHost.wayPlatformLine']({ platform: APP_NAME }),
+    title: () =>
+      (siteServerHas(SITE_SERVER_OPEN_EMAIL_VERSION)
+        ? m['homepage.selfHost.wayPlatformTitleOpenEmail']
+        : m['homepage.selfHost.wayPlatformTitle'])({
+        platform: APP_NAME,
+        openEmail: OPEN_EMAIL_NAME,
+      }),
+    line: () =>
+      (siteServerHas(SITE_SERVER_OPEN_EMAIL_VERSION)
+        ? m['homepage.selfHost.wayPlatformLineOpenEmail']
+        : m['homepage.selfHost.wayPlatformLine'])({
+        platform: APP_NAME,
+        openEmail: OPEN_EMAIL_NAME,
+      }),
     to: fillPath(APP_PATHS.PROVIDER, { provider: APP_SLUG }),
     soon: false,
   },
@@ -43,7 +58,7 @@ export const HOMEPAGE_HOSTING_WAYS: HomepageHostingWay[] = [
     title: () => m['homepage.selfHost.wayEngineTitle']({ platform: APP_NAME }),
     line: () => m['homepage.selfHost.wayEngineLine']({ platform: APP_NAME }),
     to: APP_PATHS.SELF_HOST,
-    soon: true,
+    soon: !siteEngineOut(),
   },
 ]
 

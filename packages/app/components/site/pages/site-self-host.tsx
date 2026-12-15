@@ -4,6 +4,7 @@ import { HomepageHostChips } from '@/components/homepage/homepage-host-chips'
 import { HomepageQuestions } from '@/components/homepage/homepage-questions'
 import { HomepageSection } from '@/components/homepage/homepage-section'
 import { SiteSelfHostServices } from '@/components/site/pages/site-self-host-services'
+import { SiteSendingWays } from '@/components/site/pages/site-sending-ways'
 import { SiteBand } from '@/components/site/site-band'
 import { SiteFigure } from '@/components/site/site-figure'
 import { SiteHero } from '@/components/site/site-hero'
@@ -17,7 +18,6 @@ import { DOCS_BASH } from '@/constants/docs'
 import { docsPagePath } from '@/constants/docs-nav'
 import { DOCS_HOSTING_ONE_LINE, DOCS_PAGE_HOSTING } from '@/constants/docs-pages-hosting'
 import { HOMEPAGE_INSET_CLASS } from '@/constants/homepage'
-import { HOMEPAGE_PROVIDER_LINKS } from '@/constants/homepage-site'
 import {
   SITE_SELF_HOST_FACTS,
   SITE_SELF_HOST_OFF_FACTS,
@@ -34,12 +34,9 @@ import {
   siteSelfHostServices,
 } from '@/constants/site-self-host'
 import {
-  ArrowRight,
-  CheckCircle,
   Cloud,
   Cube,
   DownloadSimple,
-  Engine,
   Equals,
   HardDrives,
   ListChecks,
@@ -60,16 +57,12 @@ import {
   SITE_SERVER_OPEN_EMAIL_VERSION,
 } from '@/constants/site-changelog-server'
 import { m } from '@repo/messages/paraglide/messages'
-import { LanguageMark } from '@repo/ui/components/docs/language-mark'
 import { MoreLink } from '@repo/ui/components/more-link'
 import { StripCard } from '@repo/ui/components/strip-card'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
-import { EASED_UNDERLINE_CLASS } from '@repo/ui/constants/ui'
 import { cn } from '@repo/ui/lib/utils'
-import { Link } from 'react-router'
 
 export function SiteSelfHost() {
-  const platform = HOMEPAGE_PROVIDER_LINKS.find((link) => link.to)
   const guide = docsPagePath(DOCS_PAGE_HOSTING.slug)
   const openEmailOut = siteServerHas(SITE_SERVER_OPEN_EMAIL_VERSION)
   const engineOut = siteServerHas(SITE_SERVER_ENGINE_VERSION)
@@ -192,76 +185,7 @@ export function SiteSelfHost() {
             },
           )}
         />
-        <ul className={cn(HOMEPAGE_INSET_CLASS, SITE_SELF_HOST_PAIR_CLASS)}>
-          <li className="grid min-w-0">
-            <StripCard
-              ticks
-              label={m['site.selfHost.wayNow']()}
-              mark={<CheckCircle aria-hidden />}
-              title={m['homepage.selfHost.withPlatformTitle']({ platform: APP_NAME })}
-            >
-              <p>{m['homepage.selfHost.withPlatformLine']({ platform: APP_NAME })}</p>
-              {platform?.to ? (
-                <Link
-                  to={platform.to}
-                  className={cn(
-                    'text-foreground group mt-3 inline-flex items-center gap-1.5 text-[14px] font-medium',
-                    EASED_UNDERLINE_CLASS,
-                  )}
-                >
-                  {m['site.selfHost.wayPlatformLink']({ platform: APP_NAME })}
-                  <ArrowRight
-                    aria-hidden
-                    className="size-3.5 transition-hover motion-safe:group-hover:translate-x-0.5"
-                  />
-                </Link>
-              ) : null}
-            </StripCard>
-          </li>
-          <li className="grid min-w-0">
-            <StripCard
-              ticks
-              tone={engineOut ? undefined : FEATURE_TONES.NEUTRAL}
-              label={
-                engineOut
-                  ? m['site.selfHost.waySince']({ version: SITE_SERVER_ENGINE_VERSION })
-                  : m['homepage.menu.soon']()
-              }
-              mark={engineOut ? <CheckCircle aria-hidden /> : <Engine aria-hidden />}
-              title={m['homepage.selfHost.engineTitle']()}
-            >
-              {m['homepage.selfHost.engineLine']({ platform: APP_NAME })}
-            </StripCard>
-          </li>
-          <li className="grid min-w-0">
-            <StripCard
-              ticks
-              tone={openEmailOut ? undefined : FEATURE_TONES.NEUTRAL}
-              label={
-                openEmailOut
-                  ? m['site.selfHost.waySince']({ version: SITE_SERVER_OPEN_EMAIL_VERSION })
-                  : m['homepage.menu.soon']()
-              }
-              mark={openEmailOut ? <CheckCircle aria-hidden /> : <PaperPlaneTilt aria-hidden />}
-              title={m['homepage.selfHost.withPlatformTitle']({ platform: OPEN_EMAIL_NAME })}
-            >
-              {m['homepage.selfHost.openEmailLine']({ name: OPEN_EMAIL_NAME })}
-            </StripCard>
-          </li>
-          <li className="grid min-w-0">
-            <StripCard
-              ticks
-              tone={FEATURE_TONES.NEUTRAL}
-              label={m['homepage.menu.soon']()}
-              mark={<LanguageMark language="cloudflare" />}
-              title={m['homepage.selfHost.withPlatformTitle']({
-                platform: DASHBOARD_SERVER_CLOUDFLARE_NAME,
-              })}
-            >
-              {m['homepage.selfHost.cloudflareLine']()}
-            </StripCard>
-          </li>
-        </ul>
+        <SiteSendingWays />
       </HomepageSection>
       <HomepageSection className="bg-border grid gap-px">
         <SiteIntro

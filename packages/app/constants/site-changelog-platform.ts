@@ -62,9 +62,12 @@ import {
   PRODUCT_STATUS_HOST,
 } from '@repo/api/constants/product-config'
 import { getLocale } from '@repo/messages/paraglide/runtime'
+import { DASHBOARD_SERVER_CLOUDFLARE_NAME } from '@/constants/dashboard-server'
 import { SITE_MIGRATE_SOURCE } from '@/constants/site-pages'
+import { SITE_OPEN_EMAIL_PATH } from '@/constants/site-sending'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import { m } from '@repo/messages/paraglide/messages'
 import { fillPath } from '@repo/api/constants/paths'
 import { valuesOf } from '@repo/api/constants/sets'
@@ -119,6 +122,18 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         lead: () => m['site.changelog.notes.webhooksRedeliverLead'](),
         line: () => m['site.changelog.notes.webhooksRedeliverPlatformLine'](),
         to: docs('webhooks'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.SITE,
+        lead: () => m['site.changelog.notes.sendingWaysLead'](),
+        line: () =>
+          m['site.changelog.notes.sendingWaysLine']({
+            platform: APP_NAME,
+            openEmail: OPEN_EMAIL_NAME,
+            cloudflare: DASHBOARD_SERVER_CLOUDFLARE_NAME,
+          }),
+        to: SITE_OPEN_EMAIL_PATH,
       },
     ],
   },

@@ -2,6 +2,7 @@ import { DASHBOARD_SERVER_CLOUDFLARE_NAME } from '@/constants/dashboard-server'
 import { docsTable } from '@/constants/docs'
 import { SITE_SELF_HOST_ENV } from '@/constants/site-self-host-env'
 import type { HomepageFact } from '@/types/interfaces/homepage'
+import type { SiteSettingValue } from '@/types/interfaces/site-sending'
 import type { DocsBlock } from '@/types/types/docs'
 import {
   Buildings,
@@ -32,6 +33,21 @@ export const SITE_PLATFORM_ENV_PREFIX: string = APP_SLUG.toUpperCase()
 export const SITE_PLATFORM_ENV_KEY: string = `${SITE_PLATFORM_ENV_PREFIX}_API_KEY`
 
 export const SITE_PLATFORM_ENV_ADDRESS: string = `${SITE_PLATFORM_ENV_PREFIX}_API_URL`
+
+export const SITE_PLATFORM_VALUES: SiteSettingValue[] = [
+  { id: 'key', label: () => m['site.platform.valueKey'](), name: SITE_PLATFORM_ENV_KEY },
+  { id: 'from', label: () => m['site.platform.valueFrom'](), name: SITE_SELF_HOST_ENV.MAIL_FROM },
+  {
+    id: 'tenancy',
+    label: () => m['site.platform.valueTenancy'](),
+    name: SITE_SELF_HOST_ENV.PLATFORM_TENANCY,
+  },
+  {
+    id: 'address',
+    label: () => m['site.platform.valueAddress'](),
+    name: SITE_PLATFORM_ENV_ADDRESS,
+  },
+]
 
 export const SITE_PLATFORM_SCOPE_LINES: Record<string, () => string> = {
   'account:write': () => m['site.platform.scopeAccount']({ platform: APP_NAME }),

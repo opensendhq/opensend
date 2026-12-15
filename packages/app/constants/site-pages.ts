@@ -1,5 +1,6 @@
 import { HOMEPAGE_SITE_MENUS } from '@/constants/homepage-site'
 import { SITE_CHANGELOG_TRACK_LINKS } from '@/constants/site-changelog-sets'
+import { SITE_OPEN_EMAIL_PATH } from '@/constants/site-sending'
 import type {
   SiteMethodsProps,
   SitePageLoader,
@@ -81,6 +82,10 @@ export const SITE_PAGE_LOADERS: Record<string, SitePageLoader> = {
     import('@/components/site/pages/site-self-host').then((module) => ({ default: module.SiteSelfHost })),
   [fillPath(APP_PATHS.PROVIDER, { provider: APP_SLUG })]: () =>
     import('@/components/site/pages/site-platform').then((module) => ({ default: module.SitePlatform })),
+  [SITE_OPEN_EMAIL_PATH]: () =>
+    import('@/components/site/pages/site-open-email').then((module) => ({
+      default: module.SiteOpenEmail,
+    })),
   [APP_PATHS.REACT_EMAIL]: () =>
     import('@/components/site/pages/site-react-email').then((module) => ({
       default: module.SiteReactEmail,

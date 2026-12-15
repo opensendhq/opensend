@@ -1,5 +1,6 @@
-import { HomepageMarkPlatform } from '@/components/homepage/homepage-mark-platform'
 import { SITE_BUILT_FOR_IDS, SITE_BUILT_FOR_STRIP } from '@/constants/site-built-for'
+import { siteEngineOut } from '@/constants/site-changelog-npm'
+import { SITE_SENDING_WAYS, siteSendingWayOut } from '@/constants/site-sending'
 import type {
   HomepageSiteGroupKinds,
   HomepageSiteLink,
@@ -52,8 +53,9 @@ import {
   WebhooksLogo,
   XLogo,
 } from '@phosphor-icons/react'
-import { APP_NAME, APP_SLUG } from '@repo/api/constants/app-config'
+import { APP_NAME } from '@repo/api/constants/app-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import { fillPath } from '@repo/api/constants/paths'
 import {
   PRODUCT_LINKEDIN_URL,
@@ -92,8 +94,6 @@ export const HOMEPAGE_MOBILE_LINK_CLASS: string =
 const feature = (slug: string): string => fillPath(APP_PATHS.FEATURE, { feature: slug })
 
 const topic = (slug: string): string => fillPath(APP_PATHS.DOCS_TOPIC, { topic: slug })
-
-const provider = (slug: string): string => fillPath(APP_PATHS.PROVIDER, { provider: slug })
 
 const agentLede = (name: string): string => m['homepage.pages.clientAgentLede']({ client: name })
 
@@ -176,15 +176,14 @@ export const HOMEPAGE_BUILT_FOR_LINKS: SiteBuiltForLink[] = [
   HOMEPAGE_LINK_MARKETING,
 ]
 
-export const HOMEPAGE_PROVIDER_LINKS: HomepageSiteLink[] = [
-  {
-    id: 'platform',
-    title: () => APP_NAME,
-    lede: () => m['homepage.pages.platformLede'](),
-    icon: HomepageMarkPlatform,
-    to: provider(APP_SLUG),
-  },
-]
+export const HOMEPAGE_PROVIDER_LINKS: HomepageSiteLink[] = SITE_SENDING_WAYS.map((way) => ({
+  id: way.id,
+  title: way.name,
+  lede: way.lede,
+  icon: way.icon,
+  to: way.to ?? APP_PATHS.SELF_HOST,
+  soon: !siteSendingWayOut(way),
+}))
 
 export const HOMEPAGE_AGENT_LINKS: HomepageSiteLink[] = [
   client('claude', 'Claude', Robot, agentLede),
@@ -336,7 +335,10 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
     id: 'self-host',
     label: () => m['homepage.menu.selfHost'](),
     overview: HOMEPAGE_LINK_SELF_HOST,
-    lede: () => m['homepage.menu.selfHostNote']({ platform: APP_NAME }),
+    lede: () =>
+      siteEngineOut()
+        ? m['homepage.menu.selfHostNoteOut']({ platform: APP_NAME, openEmail: OPEN_EMAIL_NAME })
+        : m['homepage.menu.selfHostNote']({ platform: APP_NAME }),
     nudge: 3,
     panelClassName: 'w-[38rem]',
     groups: [

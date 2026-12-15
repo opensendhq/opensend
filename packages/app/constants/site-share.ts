@@ -11,6 +11,7 @@ import {
   SITE_CHANGELOG_RUBY_PATH,
   SITE_CHANGELOG_SERVER_PATH,
 } from '@/constants/site-changelog-sets'
+import { SITE_OPEN_EMAIL_PATH } from '@/constants/site-sending'
 import type { BlogCoverStickerSlot } from '@/types/interfaces/blog'
 import type { HomepageSiteLink } from '@/types/interfaces/homepage'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
@@ -45,6 +46,7 @@ export const SHARE_CARD_APPENDED_PATHS: string[] = [
   SITE_CHANGELOG_JAVA_PATH,
   SITE_CHANGELOG_DOTNET_PATH,
   SITE_CHANGELOG_RUST_PATH,
+  SITE_OPEN_EMAIL_PATH,
 ]
 
 export const SHARE_CARD_RETIRED_LINKS: Record<string, string> = { status: APP_PATHS.STATUS }
