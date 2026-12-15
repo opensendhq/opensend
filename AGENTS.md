@@ -320,7 +320,7 @@ number the image carried, and both went on to 0.2.0 from there ("incremental, no
 version"). He kept the engine out of both installers that day, and on 2026-12-15 he launched
 it ("let's do those", on the list that named it): 0.2.0 carries `@nextmail/engine` 0.1.0 in
 the image, and the installer without Docker installs it unless `ENGINE_PACKAGE` is set empty.
-The site said Soon until that version was published and switched by itself (`siteEngineOut`).
+The site said Soon until that version was published and switched by itself.
 The server's package ships both installers, the two first-boot files and its README inside
 it, so what they say is fixed with each version: bring them up to date before a release.
 

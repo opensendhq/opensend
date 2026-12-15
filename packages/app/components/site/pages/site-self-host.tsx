@@ -51,11 +51,7 @@ import { DASHBOARD_SERVER_CLOUDFLARE_NAME } from '@/constants/dashboard-server'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
-import { siteServerHas, siteServerOut } from '@/constants/site-changelog-npm'
-import {
-  SITE_SERVER_ENGINE_VERSION,
-  SITE_SERVER_OPEN_EMAIL_VERSION,
-} from '@/constants/site-changelog-server'
+import { siteServerOut } from '@/constants/site-changelog-npm'
 import { m } from '@repo/messages/paraglide/messages'
 import { MoreLink } from '@repo/ui/components/more-link'
 import { StripCard } from '@repo/ui/components/strip-card'
@@ -64,8 +60,6 @@ import { cn } from '@repo/ui/lib/utils'
 
 export function SiteSelfHost() {
   const guide = docsPagePath(DOCS_PAGE_HOSTING.slug)
-  const openEmailOut = siteServerHas(SITE_SERVER_OPEN_EMAIL_VERSION)
-  const engineOut = siteServerHas(SITE_SERVER_ENGINE_VERSION)
 
   return (
     <SitePage tone={FEATURE_TONES.NEUTRAL}>
@@ -154,13 +148,11 @@ export function SiteSelfHost() {
             'bg-background text-muted-foreground py-5 text-[13px] leading-5',
           )}
         >
-          {engineOut
-            ? m['site.selfHost.installNoteOut']({
-                version: siteServerOut(),
-                platform: APP_NAME,
-                openEmail: OPEN_EMAIL_NAME,
-              })
-            : m['site.selfHost.installNote']({ platform: APP_NAME })}
+          {m['site.selfHost.installNoteOut']({
+            version: siteServerOut(),
+            platform: APP_NAME,
+            openEmail: OPEN_EMAIL_NAME,
+          })}
         </p>
       </HomepageSection>
       <HomepageSection className="bg-border grid gap-px">
@@ -177,13 +169,11 @@ export function SiteSelfHost() {
           icon={PaperPlaneTilt}
           label={m['site.selfHost.waysLabel']()}
           lead={m['site.selfHost.waysLead']()}
-          rest={(openEmailOut ? m['site.selfHost.waysRestOpenEmail'] : m['site.selfHost.waysRest'])(
-            {
-              platform: APP_NAME,
-              openEmail: OPEN_EMAIL_NAME,
-              cloudflare: DASHBOARD_SERVER_CLOUDFLARE_NAME,
-            },
-          )}
+          rest={m['site.selfHost.waysRestOpenEmail']({
+            platform: APP_NAME,
+            openEmail: OPEN_EMAIL_NAME,
+            cloudflare: DASHBOARD_SERVER_CLOUDFLARE_NAME,
+          })}
         />
         <SiteSendingWays />
       </HomepageSection>

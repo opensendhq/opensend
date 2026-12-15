@@ -22,8 +22,6 @@ import {
 import { APP_NAME, APP_SLUG } from '@repo/api/constants/app-config'
 import { DASHBOARD_PLATFORM_OWNER_SCOPES } from '@repo/api/constants/dashboard-platform'
 import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
-import { siteServerHas } from '@/constants/site-changelog-npm'
-import { SITE_SERVER_OPEN_EMAIL_VERSION } from '@/constants/site-changelog-server'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
 import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
@@ -189,9 +187,7 @@ export const sitePlatformQuestions = (): FaqEntry[] => [
   },
   {
     q: m['site.platform.questionOther'](),
-    a: (siteServerHas(SITE_SERVER_OPEN_EMAIL_VERSION)
-      ? m['site.platform.answerOtherOpenEmail']
-      : m['site.platform.answerOther'])({
+    a: m['site.platform.answerOtherOpenEmail']({
       platform: APP_NAME,
       product: PRODUCT_NAME,
       openEmail: OPEN_EMAIL_NAME,

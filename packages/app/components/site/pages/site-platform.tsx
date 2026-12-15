@@ -13,7 +13,6 @@ import { SiteIntro } from '@/components/site/site-intro'
 import { SitePage } from '@/components/site/site-page'
 import { docsPagePath } from '@/constants/docs-nav'
 import { SITE_STEPS_REVERSED_CLASS } from '@/constants/site'
-import { siteEngineOut } from '@/constants/site-changelog-npm'
 import { SITE_SERVER_ENGINE_VERSION } from '@/constants/site-changelog-server'
 import {
   SITE_PLATFORM_DOES,
@@ -28,13 +27,9 @@ import { ArrowsLeftRight, Engine, Key, LinkSimple } from '@phosphor-icons/react'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
-import { Badge } from '@repo/ui/components/badge'
-import { TIMELINE_TONES } from '@repo/ui/constants/shell'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 
 export function SitePlatform() {
-  const engineOut = siteEngineOut()
-
   return (
     <SitePage tone={FEATURE_TONES.BLUE}>
       <SiteHero
@@ -83,27 +78,13 @@ export function SitePlatform() {
       <HomepageSection tone={FEATURE_TONES.NEUTRAL}>
         <SiteIntro
           icon={Engine}
-          label={
-            engineOut
-              ? m['site.selfHost.waySince']({ version: SITE_SERVER_ENGINE_VERSION })
-              : m['site.platform.engineLabel']()
-          }
+          label={m['site.selfHost.waySince']({ version: SITE_SERVER_ENGINE_VERSION })}
           lead={m['site.platform.engineLead']()}
-          rest={
-            engineOut
-              ? m['site.platform.engineRestOut']({
-                  platform: APP_NAME,
-                  version: SITE_SERVER_ENGINE_VERSION,
-                })
-              : m['site.platform.engineRest']({ platform: APP_NAME })
-          }
-        >
-          {engineOut ? null : (
-            <Badge variant={TIMELINE_TONES.NEUTRAL} className="mt-6">
-              {m['homepage.menu.soon']()}
-            </Badge>
-          )}
-        </SiteIntro>
+          rest={m['site.platform.engineRestOut']({
+            platform: APP_NAME,
+            version: SITE_SERVER_ENGINE_VERSION,
+          })}
+        />
       </HomepageSection>
       <HomepageQuestions
         lead={m['site.platform.questionsLead']()}

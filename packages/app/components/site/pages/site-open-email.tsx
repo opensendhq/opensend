@@ -10,8 +10,6 @@ import { SiteHero } from '@/components/site/site-hero'
 import { SiteIntro } from '@/components/site/site-intro'
 import { SitePage } from '@/components/site/site-page'
 import { SITE_STEPS_REVERSED_CLASS } from '@/constants/site'
-import { siteServerHas } from '@/constants/site-changelog-npm'
-import { SITE_SERVER_OPEN_EMAIL_VERSION } from '@/constants/site-changelog-server'
 import {
   SITE_OPEN_EMAIL_COMPARED,
   SITE_OPEN_EMAIL_DIFFERENCES,
@@ -36,7 +34,6 @@ export function SiteOpenEmail() {
         lead={m['site.openEmail.heroLead']({ name: OPEN_EMAIL_NAME })}
         rest={m['site.openEmail.heroRest']({ name: OPEN_EMAIL_NAME, platform: APP_NAME })}
         docs={SITE_OPEN_EMAIL_DOCS}
-        soon={!siteServerHas(SITE_SERVER_OPEN_EMAIL_VERSION)}
         aside={<SiteSettingValues values={SITE_OPEN_EMAIL_VALUES} />}
       />
       <HomepageSection>

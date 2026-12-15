@@ -1,7 +1,5 @@
 import { HomepageMarkPlatform } from '@/components/homepage/homepage-mark-platform'
 import { HOMEPAGE_SIGN_IN_PATH } from '@/constants/homepage'
-import { siteEngineOut, siteServerHas } from '@/constants/site-changelog-npm'
-import { SITE_SERVER_OPEN_EMAIL_VERSION } from '@/constants/site-changelog-server'
 import type {
   HomepageHostingHost,
   HomepageHostingWay,
@@ -36,16 +34,12 @@ export const HOMEPAGE_HOSTING_WAYS: HomepageHostingWay[] = [
     id: 'platform',
     icon: HomepageMarkPlatform,
     title: () =>
-      (siteServerHas(SITE_SERVER_OPEN_EMAIL_VERSION)
-        ? m['homepage.selfHost.wayPlatformTitleOpenEmail']
-        : m['homepage.selfHost.wayPlatformTitle'])({
+      m['homepage.selfHost.wayPlatformTitleOpenEmail']({
         platform: APP_NAME,
         openEmail: OPEN_EMAIL_NAME,
       }),
     line: () =>
-      (siteServerHas(SITE_SERVER_OPEN_EMAIL_VERSION)
-        ? m['homepage.selfHost.wayPlatformLineOpenEmail']
-        : m['homepage.selfHost.wayPlatformLine'])({
+      m['homepage.selfHost.wayPlatformLineOpenEmail']({
         platform: APP_NAME,
         openEmail: OPEN_EMAIL_NAME,
       }),
@@ -58,7 +52,7 @@ export const HOMEPAGE_HOSTING_WAYS: HomepageHostingWay[] = [
     title: () => m['homepage.selfHost.wayEngineTitle']({ platform: APP_NAME }),
     line: () => m['homepage.selfHost.wayEngineLine']({ platform: APP_NAME }),
     to: APP_PATHS.SELF_HOST,
-    soon: !siteEngineOut(),
+    soon: false,
   },
 ]
 

@@ -29,8 +29,6 @@ import {
 } from '@phosphor-icons/react'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
-import { siteServerHas } from '@/constants/site-changelog-npm'
-import { SITE_SERVER_OPEN_EMAIL_VERSION } from '@/constants/site-changelog-server'
 import { PRODUCT_SERVER_COMMAND } from '@repo/api/constants/product-config'
 import { DASHBOARD_SERVICE_IDS, DASHBOARD_SERVICE_STATES } from '@repo/api/constants/dashboard-sets'
 import { valuesOf } from '@repo/api/constants/sets'
@@ -260,9 +258,7 @@ export const siteSelfHostQuestions = (): FaqEntry[] => [
   },
   {
     q: m['site.selfHost.questionWithout']({ platform: APP_NAME }),
-    a: (siteServerHas(SITE_SERVER_OPEN_EMAIL_VERSION)
-      ? m['site.selfHost.answerWithoutOpenEmail']
-      : m['site.selfHost.answerWithout'])({
+    a: m['site.selfHost.answerWithoutOpenEmail']({
       platform: APP_NAME,
       openEmail: OPEN_EMAIL_NAME,
       cloudflare: DASHBOARD_SERVER_CLOUDFLARE_NAME,

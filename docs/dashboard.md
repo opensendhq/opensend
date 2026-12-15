@@ -406,7 +406,7 @@ files of the same names under `types/interfaces` and `types/types`.
 | Features | `HomepageFeatures` | neutral | Every feature, fifteen of them, in a grid of three, each a cell with its icon in a tile of its family's colour, its name and one sentence, linked to its page (`HOMEPAGE_FEATURE_IDS`, read from the site map, coloured by `siteFeaturesTone`): the email API, migrating from Resend, templates, webhooks, inbound mail, test mode, broadcasts, audiences, automations, domains, suppressions, SMTP, API keys, metrics and logs. Test mode is the sandbox, whose page is titled Sandbox, so `HOMEPAGE_FEATURE_TITLES` names its cell. A page marked `soon` in the site map shows the Soon badge, and none is marked. Pointing at a cell lifts the tile on a hard shadow, wiggles the icon once and shows a pixel corner in the same colour (`docs/design-system.md`, Tones and pixels) |
 | Price | `HomepagePrice` | neutral | A heading whose percentage is worked out ("Up to 87% less than Resend." on the day it was written), then one cell for each plan at its own allowance: what it costs against Resend, and three bars, here, Resend and Mailgun, drawn to the largest of the three (`HomepagePriceBar`). Under them the basis of the numbers, the day they were read and a link to each provider's own pricing page (The price comparison, below) |
 | Open source | `HomepageOpenSource` | neutral | "Yours to change.", a button to the repository and a link to the About page, three numbered cells (`HOMEPAGE_SHAPE_STEPS`: add a method, remove one, keep it small) and four facts in a strip (`HOMEPAGE_TRUST_FACTS`: nothing held back, privacy first, secrets sealed, same code). Each sentence is one the About page or this file also makes |
-| Hosting | `HomepageSelfHost` | neutral | The dark band. "Three ways to run it." with "Use our cloud" and "Host it yourself", beside one card with the three ways as numbered rows that are links (`HOMEPAGE_HOSTING_WAYS`: we host it, you host it on the platform, you host it without the platform, which is marked Soon until a published version of the server carries the engine. The second row also names OpenEmail, beside the platform since 0.2.0 is out, and as coming before that). Below them two cards of the same kind (`HomepageHostingCard`): "What you own" (`HOMEPAGE_OWNED_PARTS`: Bun, SQLite, a folder, Better Auth and the platform, each with what it is for) and "How you start" (`HOMEPAGE_START_STEPS`: run it, make the owner account, connect sending, send the first email), whose footer links to the self-hosting page. The two cards replaced, on 2026-12-06, the typed terminal and the line about one-command installs; `/self-host` leads with that one line since 2026-12-13. Below `lg` every card stacks |
+| Hosting | `HomepageSelfHost` | neutral | The dark band. "Three ways to run it." with "Use our cloud" and "Host it yourself", beside one card with the three ways as numbered rows that are links (`HOMEPAGE_HOSTING_WAYS`: we host it, you host it on the platform, you host it without the platform. The third row was marked Soon until 0.2.0 carried the engine, and the second names OpenEmail beside the platform since that version is out). Below them two cards of the same kind (`HomepageHostingCard`): "What you own" (`HOMEPAGE_OWNED_PARTS`: Bun, SQLite, a folder, Better Auth and the platform, each with what it is for) and "How you start" (`HOMEPAGE_START_STEPS`: run it, make the owner account, connect sending, send the first email), whose footer links to the self-hosting page. The two cards replaced, on 2026-12-06, the typed terminal and the line about one-command installs; `/self-host` leads with that one line since 2026-12-13. Below `lg` every card stacks |
 | Questions | `HomepageQuestionGroups` | neutral | Thirty-six questions in six groups of six, each group a cell with a tile in its colour, its name as a stamp and its own `FaqList` (`HOMEPAGE_QUESTION_GROUP_MARKS`, `homepageQuestionGroups` in `lib/homepage-questions.ts`). Most answers are the sentences a site page already gives, read from the same message key, so a fact is written once. `HomepageQuestions`, with one list beside the intro, stays the questions block of every other page |
 | Closing | `HomepageClosing` | blue | A band with the hero's pixel field, one sentence and the two buttons |
 
@@ -699,10 +699,11 @@ Marketing teams). Three things are drawn from the map:
   and the sign-in page. He asked for it the same day and called it very important. `AppLogo`
   draws the mark and the name as outlines, worked out from the glyph table of the platform's own
   repository, so no font is loaded for it (`docs/design-system.md`, The logo). The Self-host menu
-  carries the owner's message: run your own email platform, on the
-  platform by default, with hosting the sending infrastructure oneself to come
-  (`homepage.menu.selfHostNote`, and `selfHostNoteOut` once a published version of the server
-  carries the engine). Under "Works on" it lists the four ways a server of one's own sends: the
+  carries the owner's message: run your own email platform. Until 0.2.0 was out it went on
+  "on the platform by default, with hosting the sending infrastructure oneself to come", and
+  since then it says that the server sends with its own engine, through the platform or
+  through OpenEmail (`homepage.menu.selfHostNoteOut`). Under "Works on" it lists the four ways
+  a server of one's own sends: the
   platform, the engine, OpenEmail and Cloudflare Email Service (`HOMEPAGE_PROVIDER_LINKS`, built
   from `SITE_SENDING_WAYS`, which the `/self-host` page draws its cards from too). A way that no
   published version of the server carries has the Soon badge, and a way with no page of its own
@@ -810,14 +811,15 @@ The rules a page follows, and that a new one has to follow:
 - **It shows the product, not a drawing of it.** A figure is the dashboard's own table with its
   own column constants and sample rows, a shared block of `packages/ui`, or an example the docs
   generator ran. Nothing is a picture.
-- **It says only what is built.** What is planned carries "Soon" (the sending engine on a server
-  of one's own) or is named in the answer about what is not built yet (`site.features.soonA`), and
+- **It says only what is built.** What is planned carries "Soon" (sending through Cloudflare
+  Email Service) or is named in the answer about what is not built yet
+  (`site.features.soonAEngine`), and
   has no host name, port or date. A question that would need a fact we do not have is answered
   with what a visitor can check instead.
 - **No limit or count of the API is typed into a sentence.** A limit comes from the API's constant
   and a count from `DOCS_INDEX`, through a placeholder. So the pages follow the API: a new method or
-  a changed limit shows up by itself. The version and the day in `site.selfHost.installNote` are
-  typed, so a release of the server changes them by hand.
+  a changed limit shows up by itself. The note under the installers on `/self-host` names the
+  version that is out by itself too (`installNoteOut`, `siteServerOut`).
 - **The Resend tables come from the docs.** `/migrate/resend` draws the blocks of the docs page
   `resend`, read from `DOCS_PAGE_RESEND`, so the site and the docs cannot say two things.
 - **Tailwind has to be told where they are.** `apps/web/app/app.css` names
@@ -900,8 +902,7 @@ What the groups hold:
   questions. Its hero carried Soon until 0.2.0 was published, on 2026-12-15. Both provider pages
   show the
   settings a server reads with one card, `SiteSettingValues`. The engine's section on the
-  platform's page followed the release too: its Soon went and its sentence names the version
-  since 0.2.0 is published (`siteEngineOut`).
+  platform's page names the version that carries it.
 - **About** (`/about`, `SiteAbout`). The owner asked on 2026-12-05 for it to be about the people
   and the reasons, and gave its four points himself: we built the product to contribute to open
   source, it promotes the platform as our API-first email infrastructure, and we are committed to
@@ -1027,7 +1028,7 @@ Where the page could say more than the product does, this is what holds:
   and the owner said it ships on 2026-12-15 ("let's do those", on a list that named it): server
   0.2.0, cut that day and published on 2026-12-15, carries it in the image and its installer (The
   engine is a build argument, below). Until 0.2.0 was published the page said "Soon", and it
-  switched by itself when the entry of that version got its day (`siteEngineOut`).
+  switched by itself when the entry of that version got its day.
   No other service is named as a provider. He ruled
   Resend out in so many words, and took Cloudflare Email Service off the page when asked the
   same day, so neither is built without a new decision from him. On 2026-12-13 he made two such
@@ -1051,14 +1052,16 @@ Where the page could say more than the product does, this is what holds:
   may show Cloudflare Email Service working: it is a row and a card marked Soon, and both lead
   to `/self-host`. OpenEmail joins the server in
   0.2.0 (`SITE_SERVER_OPEN_EMAIL_VERSION`), whose entry in the server's changelog
-  (`site-changelog-server.ts`) was cut on 2026-12-15 and published on 2026-12-15. The site and the
-  docs switched by themselves when that entry got its `published` day: `siteServerHas` turns
-  the card's Soon into "Since 0.2.0", takes the Soon off the menu's rows, off the engine's row
-  on the home page and off the engine's section on the platform's page, and turns the sentence
-  of the ways to send, the menu's note, the two answers, the second row of the Hosting band,
-  the rows of the hosting page and the note of its OpenEmail section into their OpenEmail forms,
-  while `siteServerOut` makes the docs name the newest published version rather than the one in
-  the code. The question about keeping
+  (`site-changelog-server.ts`) was cut and published on 2026-12-15. The site and the docs
+  switched by themselves when that entry got its `published` day: every sentence about the ways
+  to send had a form for before and a form for after. The forms for before were removed the
+  same evening, once both registries served the version, with their message keys, at the
+  owner's word ("clean anything old"). What is left is general: a way of `SITE_SENDING_WAYS`
+  carries Soon until a published version of the server has it (`siteServerHas`), which is what
+  keeps Cloudflare Email Service marked, and `siteServerOut` makes the docs name the newest
+  published version rather than the one in the code. A way that ships in a later version gets
+  its Soon from that list, and a sentence that names it needs a form for before only until the
+  version is out. The question about keeping
   Resend is answered with the move (Coming from Resend, below).
 - **There is no "Local" way.** The page used to name "Local" beside the platform: no provider,
   mail stored on the machine and never sent. The owner took it off on 2026-11-28. "Or locally"
@@ -6257,9 +6260,10 @@ SDK on PyPI, the Ruby SDK on RubyGems, the Go module, and the PHP SDK and the La
 Packagist: `siteNpmRelease` of the `python`, `ruby`, `go`, `php` and `laravel` tracks, read by
 the Python, Ruby, Go, PHP and Laravel sections of the SDK page, `siteLanguagesNoted`
 (`sitePythonNoted`, `siteRubyNoted`, `siteGoNoted` and `sitePhpNoted`) on the same answers, and
-`llms.txt`. It holds the server's package too, since 2026-12-13: the hosting page of the docs
-reads the `server` track (`serverOnNpm` in `docs-pages-hosting.ts`) for every sentence about the
-installer without Docker and `cloud-init.sh`. For Go,
+`llms.txt`. It held the server's package too, from 2026-12-13 until 0.2.0 was out: the hosting
+page of the docs read the `server` track for every sentence about the installer without Docker
+and `cloud-init.sh`, and it still names the newest published version with `siteServerOut`.
+For Go,
 `published` means that the proxy at `proxy.golang.org` serves the version (Releasing, step 3).
 
 ### The SDKs in other languages

@@ -1,5 +1,4 @@
 import { SITE_BUILT_FOR_IDS, SITE_BUILT_FOR_STRIP } from '@/constants/site-built-for'
-import { siteEngineOut } from '@/constants/site-changelog-npm'
 import { SITE_SENDING_WAYS, siteSendingWayOut } from '@/constants/site-sending'
 import type {
   HomepageSiteGroupKinds,
@@ -336,9 +335,7 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
     label: () => m['homepage.menu.selfHost'](),
     overview: HOMEPAGE_LINK_SELF_HOST,
     lede: () =>
-      siteEngineOut()
-        ? m['homepage.menu.selfHostNoteOut']({ platform: APP_NAME, openEmail: OPEN_EMAIL_NAME })
-        : m['homepage.menu.selfHostNote']({ platform: APP_NAME }),
+      m['homepage.menu.selfHostNoteOut']({ platform: APP_NAME, openEmail: OPEN_EMAIL_NAME }),
     nudge: 3,
     panelClassName: 'w-[38rem]',
     groups: [
