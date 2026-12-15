@@ -266,7 +266,9 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           `Nothing is deleted by itself, so the disk grows with what you send: about ${siteGigabytesPerMillion(SITE_SERVER_MEASURE.emailBytes)} GB for every million emails, which counts each email, its events and the request that sent it, and ${siteGigabytesPerMillion(SITE_SERVER_MEASURE.contactBytes)} GB for every million contacts, plus the files of the mail you receive and the images you keep. Logs are kept forever too: webhook deliveries and the events your app sends add to it. All of it is in the one folder, so watch its size and back it up.`,
         ),
         docsNote(
-          'The sending engine is not in these numbers. It needs port 25 and memory of its own, and this page will say how much once the server carries it.',
+          engineOut()
+            ? 'The sending engine is not in these numbers. It needs port 25 and memory of its own.'
+            : 'The sending engine is not in these numbers. It needs port 25 and memory of its own, and this page will say how much once the server carries it.',
         ),
       ],
     },
@@ -463,7 +465,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
             ['`AUTH_SECRET`', 'Required', 'At least 32 characters, made once and never changed. It signs every session'],
             ['`SERVER_HOST`, `SERVER_PORT`', '`127.0.0.1`, `3000`', 'Where it listens, behind the proxy'],
             ['`SERVER_DATA_DIR`', '`data`', 'The folder for the database, the files and the engine'],
-            ['`SERVER_ENGINE`', '`on`', '`off` never starts the engine'],
+            ['`SERVER_ENGINE`', '`on`', '`off` never starts the engine, as on `localhost`, where it cannot start'],
             [
               `\`${DOCS_HOSTING_PLATFORM_KEY}\``,
               'None',

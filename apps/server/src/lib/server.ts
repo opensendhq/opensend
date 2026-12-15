@@ -31,6 +31,7 @@ import {
   SERVER_STOP_GRACE_MS,
   SERVER_UNKNOWN_ADDRESS,
   SERVER_WILDCARD_HOSTS,
+  serverEngineStartFailed,
 } from '#server/constants/server'
 import { engineEnvOf, loadEngine } from '#server/lib/engine-underneath'
 import { openInstance } from '#server/lib/instance'
@@ -236,7 +237,11 @@ export const startServer = async (
     }
 
     const chosen = await instanceSending(instance.env)
-    await applied(planOf(settings, chosen, installed))
+    const first = planOf(settings, chosen, installed)
+    await applied(first).catch((error: unknown) => {
+      if (first.sending !== SERVER_SENDINGS.ENGINE) throw error
+      throw new Error(serverEngineStartFailed(errorText(error)))
+    })
     const site = siteHandler(settings.siteDir ?? builtSiteFolder())
     const trusted = trustedProxiesOf(settings.trustedProxies)
     const overruled = await overruledOf(settings, live.env, chosen)

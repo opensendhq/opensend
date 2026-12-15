@@ -8681,7 +8681,7 @@ installer hands it over.
 | `SERVER_SITE_DIR` | the packed site, or the build in `apps/dashboard` | The folder of the built dashboard app |
 | `SERVER_SIGN_UPS` | `closed` | What a new server starts with. `open` lets anyone who reaches the address make an account |
 | `SERVER_PLAN_LIMITS` | none | The limits a new server starts with, as `name=number` pairs with the names of `DASHBOARD_LIMIT_IDS` |
-| `SERVER_ENGINE` | `on` | `off` never starts the engine |
+| `SERVER_ENGINE` | `on` | `off` never starts the engine, as on `localhost`, where it cannot start |
 | `OPENEMAIL_API_KEY`, `OPENEMAIL_API_URL` | none, `https://api.open.email` | An account API key of OpenEmail for a server set up without the dashboard, read only where `NEXTMAIL_API_KEY` is not set, and the address of another OpenEmail deployment (OpenEmail, above). The group of containers and Coolify's file pass the key on |
 | `SERVER_TRUSTED_PROXIES` | none | Addresses or ranges, such as `172.16.0.0/12`, whose `X-Forwarded-For` the server believes, besides the machine itself. The group of containers sets the private ranges, because its proxy reaches the server from another container (2026-12-07) |
 | `SERVER_SETUP_CODE` | made from the secret | The code the setup page asks for, when the person who installs the server wants to choose it: at least 12 letters or digits, with dashes, dots and underscores allowed. A server refuses to start with a shorter one |
@@ -8843,7 +8843,10 @@ either layer that a self-hoster would feel is a change to those tables.
   environment over a new view of the same database, so that the store, the platform link and
   the sign-in are all built again, and only then lets the answer and the next request through.
   A way that cannot start leaves the server running without sending and writes
-  `sending_failed` to the log. Sessions are in the database and outlive the switch.
+  `sending_failed` to the log. At start it is different: an engine that cannot start stops the
+  server, and the error ends with how to start without it (`serverEngineStartFailed`:
+  `SERVER_ENGINE=off`). That is what a server on `localhost` meets, since the engine needs the
+  full host name. Sessions are in the database and outlive the switch.
 - **Not once there are domains.** A domain is registered with one way of sending, with DNS
   records of its own, and each workspace is linked to it (`platform_links`). So the way can
   change only while no workspace of the server has a domain: `server.inspect` gives the count

@@ -133,9 +133,11 @@ Both services report what became of an email, and hand over the mail that arrive
 
 The self-hosting page of the docs has the steps and every difference of each way.
 
-Once the server carries the engine, every setting of the engine is passed on to it by its own
-name, such as `ENGINE_HOSTNAME` (the mail host name, which is the host of `SERVER_URL` unless
-you say otherwise), `ENGINE_TLS_CERT` and `ENGINE_TLS_KEY`. The engine's README lists them.
+Every setting of the engine is passed on to it by its own name, such as `ENGINE_HOSTNAME` (the
+mail host name, which is the host of `SERVER_URL` unless you say otherwise), `ENGINE_TLS_CERT`
+and `ENGINE_TLS_KEY`. The engine's README lists them. The engine needs the full host name of
+the server, so a server on `localhost` does not start with it: set `SERVER_ENGINE=off` there
+and send through a key.
 
 ## Send over SMTP
 
@@ -165,7 +167,7 @@ not start without it. Our hosted service does not offer SMTP yet.
 
 - A proxy in front that serves `SERVER_URL` over `https` and forwards to the port above.
 - The DNS records the dashboard lists for each domain you add.
-- For the engine, once a version carries it: port 25 open both ways and a fixed address with a
+- For the engine: port 25 open both ways and a fixed address with a
   `PTR` record. Most cloud providers block outgoing port 25 on new accounts and open it on
   request.
 - A backup of the data folder and of `AUTH_SECRET`, together.
@@ -209,7 +211,8 @@ docker run -d --name opensend -p 3000:3000 -v opensend-data:/data \
   -e SERVER_URL=https://mail.example.com ghcr.io/opensendhq/opensend
 ```
 
-The image sends through the hosted platform with a key: the engine is not in it yet.
+The image carries the engine, so it sends on its own once port 25 is open, or through the hosted
+platform or OpenEmail with a key.
 `install-docker.sh`, `cloud-init-docker.sh`, `compose.yaml` and `coolify.yaml` are in this package
 and in the repository under `apps/server/deploy`.
 

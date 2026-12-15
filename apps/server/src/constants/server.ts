@@ -207,6 +207,9 @@ export const SERVER_ENGINE_ENV: ServerEngineEnvNames = {
 
 export const SERVER_ENGINE_PORT: string = '0'
 
+export const serverEngineStartFailed = (reason: string): string =>
+  `${reason} To start without the engine and send through a key you choose under Settings, Server, set ${SERVER_ENV.ENGINE}=off.`
+
 export const SERVER_ENGINE_SECRET_BYTES: number = 32
 
 export const SERVER_DATABASE_FILE: string = `${PRODUCT_SLUG}.db`
