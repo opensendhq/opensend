@@ -7,6 +7,7 @@ import {
   DASHBOARD_ASK_FILE_KINDS,
   DASHBOARD_ASK_FILES_MAX,
   DASHBOARD_ASK_FILES_MEGABYTES,
+  DASHBOARD_ASK_DOCUMENT_FILE_MEGABYTES,
   DASHBOARD_ASK_IMAGE_FILE_MEGABYTES,
   DASHBOARD_ASK_TEXT_FILE_MEGABYTES,
 } from '@repo/api/constants/dashboard-ask-files'
@@ -119,11 +120,13 @@ export const DASHBOARD_ASK_FILE_REFUSED = (): string => m['dashboard.ask.fileRef
 export const DASHBOARD_ASK_FILE_KIND_NAMES: Record<DashboardAskFileKind, () => string> = {
   [DASHBOARD_ASK_FILE_KINDS.TEXT]: () => m['dashboard.ask.fileKindNames.text'](),
   [DASHBOARD_ASK_FILE_KINDS.IMAGE]: () => m['dashboard.ask.fileKindNames.image'](),
+  [DASHBOARD_ASK_FILE_KINDS.DOCUMENT]: () => m['dashboard.ask.fileKindNames.document'](),
 }
 
 export const DASHBOARD_ASK_FILE_MEGABYTES: Record<DashboardAskFileKind, number> = {
   [DASHBOARD_ASK_FILE_KINDS.TEXT]: DASHBOARD_ASK_TEXT_FILE_MEGABYTES,
   [DASHBOARD_ASK_FILE_KINDS.IMAGE]: DASHBOARD_ASK_IMAGE_FILE_MEGABYTES,
+  [DASHBOARD_ASK_FILE_KINDS.DOCUMENT]: DASHBOARD_ASK_DOCUMENT_FILE_MEGABYTES,
 }
 
 export const dashboardAskFileUnread = (name: string): string =>

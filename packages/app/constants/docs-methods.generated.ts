@@ -57439,7 +57439,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "object[]",
           "required": false,
-          "description": "Files that go with the question, on the last message only: text files in UTF-8 (plain text, CSV, JSON, Markdown, HTML, `.eml`) of up to 1 MB, and PNG, JPEG, WebP or GIF images of up to 3 MB, 6 MB together. They are read for this question and not kept.",
+          "description": "Files that go with the question, on the last message only: text files in UTF-8 (plain text, CSV, JSON, Markdown, HTML, `.eml`) of up to 1 MB, PNG, JPEG, WebP or GIF images of up to 3 MB, and PDFs with text and Excel spreadsheets (`.xlsx`) of up to 3 MB, read as their text, 6 MB together. They are read for this question and not kept.",
           "note": "Up to 4 items."
         },
         {

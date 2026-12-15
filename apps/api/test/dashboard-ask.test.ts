@@ -519,6 +519,72 @@ const encoded = (text: string): string => Buffer.from(text, 'utf8').toString('ba
 
 const asked = (text: string, files: unknown[]) => ({ messages: [{ role: 'user', text, files }] })
 
+const pdfOf = (lines: string[]): string => {
+  const content = lines.length === 0 ? '' : `BT /F1 12 Tf 72 720 Td ${lines.map((line) => `(${line}) Tj 0 -16 Td`).join(' ')} ET`
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+  ]
+  let body = '%PDF-1.4\n'
+  const offsets: number[] = []
+  for (const [index, object] of objects.entries()) {
+    offsets.push(body.length)
+    body += `${index + 1} 0 obj\n${object}\nendobj\n`
+  }
+  const start = body.length
+  body += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`
+  body += offsets.map((offset) => `${String(offset).padStart(10, '0')} 00000 n \n`).join('')
+  body += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${start}\n%%EOF\n`
+  return Buffer.from(body, 'latin1').toString('base64')
+}
+
+const zipOf = async (files: [string, string][]): Promise<string> => {
+  const encoder = new TextEncoder()
+  const locals: Uint8Array[] = []
+  const centrals: Uint8Array[] = []
+  let offset = 0
+  for (const [index, [name, content]] of files.entries()) {
+    const raw = encoder.encode(content)
+    const deflate = index % 2 === 0
+    const data = deflate
+      ? new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer())
+      : raw
+    const label = encoder.encode(name)
+    const local = new Uint8Array(30 + label.length + data.length)
+    const head = new DataView(local.buffer)
+    head.setUint32(0, 0x04034b50, true)
+    head.setUint16(8, deflate ? 8 : 0, true)
+    head.setUint32(18, data.length, true)
+    head.setUint32(22, raw.length, true)
+    head.setUint16(26, label.length, true)
+    local.set(label, 30)
+    local.set(data, 30 + label.length)
+    const central = new Uint8Array(46 + label.length)
+    const entry = new DataView(central.buffer)
+    entry.setUint32(0, 0x02014b50, true)
+    entry.setUint16(10, deflate ? 8 : 0, true)
+    entry.setUint32(20, data.length, true)
+    entry.setUint32(24, raw.length, true)
+    entry.setUint16(28, label.length, true)
+    entry.setUint32(42, offset, true)
+    central.set(label, 46)
+    locals.push(local)
+    centrals.push(central)
+    offset += local.length
+  }
+  const end = new Uint8Array(22)
+  const tail = new DataView(end.buffer)
+  tail.setUint32(0, 0x06054b50, true)
+  tail.setUint16(8, centrals.length, true)
+  tail.setUint16(10, centrals.length, true)
+  tail.setUint32(12, centrals.reduce((sum, central) => sum + central.length, 0), true)
+  tail.setUint32(16, offset, true)
+  return Buffer.concat([...locals, ...centrals, end]).toString('base64')
+}
+
 const userPartsOf = (options: any): any[] => {
   const user = options.prompt.findLast((message: any) => message.role === 'user')
   return Array.isArray(user.content) ? user.content : [{ type: 'text', text: user.content }]
@@ -732,7 +798,11 @@ describe('files in the assistant', () => {
     const pdf = await send([{ name: 'report.pdf', type: 'application/pdf', content: encoded('%PDF-1.7') }])
     expect(pdf.status).toBe(422)
     expect(pdf.body.error.code).toBe('ask_file_unreadable')
-    expect(pdf.body.error.message).toEndWith('report.pdf is not one of them.')
+    expect(pdf.body.error.message).toEndWith('report.pdf could not be opened.')
+
+    const word = await send([{ name: 'letter.docx', content: encoded('PK') }])
+    expect(word.body.error.code).toBe('ask_file_unreadable')
+    expect(word.body.error.message).toEndWith('letter.docx is not one of them.')
 
     const latin = await send([{ name: 'names.csv', content: Buffer.from([0x4e, 0xe9, 0xff, 0x0a]).toString('base64') }])
     expect(latin.body.error.code).toBe('ask_file_unreadable')
@@ -744,7 +814,7 @@ describe('files in the assistant', () => {
     const big = await send([{ name: 'big.txt', type: 'text/plain', content: encoded('a'.repeat(1024 * 1024 + 1)) }])
     expect(big.status).toBe(422)
     expect(big.body.error.code).toBe('ask_file_large')
-    expect(big.body.error.message).toBe('A text file can be 1 MB at most, and an image 3 MB. big.txt is larger.')
+    expect(big.body.error.message).toBe('A text file can be 1 MB at most, an image 3 MB, and a PDF or a spreadsheet 3 MB. big.txt is larger.')
 
     const heavy = Buffer.alloc(Math.floor(2.5 * 1024 * 1024)).toString('base64')
     const together = await send(['a.png', 'b.png', 'c.png'].map((name) => ({ name, type: 'image/png', content: heavy })))
@@ -772,6 +842,40 @@ describe('files in the assistant', () => {
     expect(both.status).toBe(422)
     expect(both.body.error.code).toBe('validation_error')
     expect(seen).toHaveLength(0)
+  })
+
+  test('reads a PDF and a spreadsheet as their text, hides a secret in them, and refuses one with no text', async () => {
+    const key = `os_${'0123456789abcdef'.repeat(2)}`
+    const { call, seen } = asking([{ text: 'Read.' }, { text: 'Read.' }, { text: 'unused' }])
+
+    const pdf = await call('POST', API_PATHS.DASHBOARD_ASK, asked('What is due?', [
+      { name: 'invoice.pdf', type: 'application/pdf', content: pdfOf(['Invoice 42', 'Total due: 120 EUR', `The key is ${key}`]) },
+    ]))
+    expect(pdf.status).toBe(200)
+    const read = shownTextOf(seen[0])
+    expect(read).toContain('The person attached the file invoice.pdf (application/pdf,')
+    expect(read).toContain('[Page 1]')
+    expect(read).toContain('Invoice 42')
+    expect(read).toContain('Total due: 120 EUR')
+    expect(read).not.toContain(key)
+    expect(read).toContain('[Values that looked like secrets are hidden.]')
+
+    const sheet = await zipOf([
+      ['xl/workbook.xml', '<workbook xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Contacts" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+      ['xl/_rels/workbook.xml.rels', '<Relationships><Relationship Id="rId1" Type="worksheet" Target="worksheets/sheet1.xml"/></Relationships>'],
+      ['xl/sharedStrings.xml', '<sst><si><t>email</t></si><si><t>name</t></si><si><t>ada@example.com</t></si><si><r><t>Ada </t></r><r><t>Lovelace &amp; Co</t></r></si></sst>'],
+      ['xl/worksheets/sheet1.xml', '<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c></row><row r="2"><c r="A2" t="s"><v>2</v></c><c r="B2" t="s"><v>3</v></c><c r="C2"><v>36</v></c></row><row r="3"><c r="A3" t="inlineStr"><is><t>Doe, Jane</t></is></c><c r="D3" t="b"><v>1</v></c></row></sheetData></worksheet>'],
+    ])
+    const book = await call('POST', API_PATHS.DASHBOARD_ASK, asked('Who is in it?', [{ name: 'contacts.xlsx', content: sheet }]))
+    expect(book.status).toBe(200)
+    const cells = shownTextOf(seen[1])
+    expect(cells).toContain('[Sheet Contacts]\nemail,name\nada@example.com,Ada Lovelace & Co,36\n"Doe, Jane",,,TRUE')
+
+    const blank = await call('POST', API_PATHS.DASHBOARD_ASK, asked('Read this', [{ name: 'scan.pdf', content: pdfOf([]) }]))
+    expect(blank.status).toBe(422)
+    expect(blank.body.error.code).toBe('ask_file_unreadable')
+    expect(blank.body.error.message).toEndWith('scan.pdf holds no text the assistant can read, such as a scanned page.')
+    expect(seen).toHaveLength(2)
   })
 
   test('hides what looks like a secret in a file, and cuts a long one with a note', async () => {

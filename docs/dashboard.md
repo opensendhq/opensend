@@ -5775,8 +5775,16 @@ pointed at another MCP server by giving it another transport.
 - **Files.** Since 2026-12-12 the last message, the question, may carry `files`, each a `name`,
   a media `type` and its `content` in Base64 (`lib/dashboard/ask-files.ts`, with its tables and
   limits in `constants/dashboard-ask-files.ts`). At most four a question: text files in UTF-8
-  (plain text, CSV, JSON, Markdown, HTML, an email as `.eml`) of up to 1 MB each, and PNG, JPEG,
-  WebP or GIF images of up to 3 MB each, checked by their bytes, 6 MB together. The type is the
+  (plain text, CSV, JSON, Markdown, HTML, an email as `.eml`) of up to 1 MB each, PNG, JPEG,
+  WebP or GIF images of up to 3 MB each, checked by their bytes, and since 2026-12-15 PDFs and
+  Excel spreadsheets (`.xlsx`) of up to 3 MB each, 6 MB together. A PDF or a spreadsheet is a
+  `document` and goes to the model as its text (`lib/dashboard/ask-documents.ts`): a PDF as the
+  text of each page through pdf.js (`unpdf`, imported only when a PDF comes, so a cold Worker
+  does not load it), a spreadsheet as each sheet in CSV, read from its zip with the runtime's own
+  `DecompressionStream` and a cap on what may be inflated, so no parser is bundled for it. Either
+  then takes the text's way below, labelled with its own type, with a spreadsheet's secrets
+  hidden by column as in a CSV; one that cannot be opened or holds no text, such as a scan, is
+  refused with `ask_file_unreadable` and the reason, and pictures inside one are not shown. The type is the
   media type when it is one of those, else the end of the name, since a browser gives a `.csv`
   as `application/vnd.ms-excel` on Windows and often nothing for `.md` or `.eml`. A text file
   goes to the model as text before the question, its first 16,000 characters with a note when it
@@ -8008,8 +8016,9 @@ for every call, and it has no paging helper and no retries either. The Laravel p
 of it, on Packagist since 2026-12-13, was run on Laravel 12.77 with PHP 8.2.36 and on Laravel
 13.46 with PHP 8.6.0 only, a picture embedded in a message arrives as an attachment, its mailer
 takes no template, no topic and no later time (the facade does), and its facade has no type
-hints. In the assistant (Ask anything, Files): a PDF, a spreadsheet or any file that is not
-text or one of four kinds of image is refused, a file goes with one question and is never kept,
+hints. In the assistant (Ask anything, Files): a scanned PDF with no text, a spreadsheet that is
+not `.xlsx` and any other file that is not text or one of four kinds of image are refused, a file
+goes with one question and is never kept,
 an image reaches only a model whose name says it takes images. The dashboard marks each of these "Soon" or leaves it out instead of showing made-up
 data. A data processing agreement, and any audit or test report, are the owner's to provide:
 Settings, Documents lists only the pages the site publishes (The pages behind the menus, Legal),

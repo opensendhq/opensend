@@ -19,8 +19,13 @@ import {
   dashboardAskFileLarger,
   dashboardAskFileNotRead,
   dashboardAskFileType,
+  dashboardAskFileBlank,
+  dashboardAskFileUnopened,
   dashboardAskImageHead,
+  DASHBOARD_ASK_DOCUMENT_MARKS,
+  DASHBOARD_ASK_FILE_TYPES,
 } from '#api/constants/dashboard-ask-files'
+import { documentText } from '#api/lib/dashboard/ask-documents'
 import {
   DASHBOARD_ATTACHMENT_NAME,
   DASHBOARD_BASE64,
@@ -111,8 +116,10 @@ const textPartsOf = (
   file: DashboardAskFile,
   type: DashboardAskFileType,
   bytes: number,
+  read: string = textOf(file),
+  masked: DashboardAskFileType = type,
 ): DashboardAskPart[] => {
-  const safe = textWithoutSecrets(textOf(file), type)
+  const safe = textWithoutSecrets(read, masked)
   const cut = safe.text.length > DASHBOARD_ASK_FILE_SHOWN_MAX
   const text = [
     dashboardAskFileHead({ name: file.name, type, bytes }),
@@ -137,10 +144,26 @@ const imagePartsOf = (file: DashboardAskFile, bytes: number): DashboardAskPart[]
   ]
 }
 
-export const askFilePartsOf = (
+const documentPartsOf = async (
+  file: DashboardAskFile,
+  type: DashboardAskFileType,
+  bytes: number,
+): Promise<DashboardAskPart[]> => {
+  const read = await documentText(type, bytesIn(file))
+  if (read === null) {
+    throw refusedBecause(DASHBOARD_REFUSALS.ASK_FILE_UNREADABLE, dashboardAskFileUnopened(file.name))
+  }
+  if (!read.replace(DASHBOARD_ASK_DOCUMENT_MARKS, '').trim()) {
+    throw refusedBecause(DASHBOARD_REFUSALS.ASK_FILE_UNREADABLE, dashboardAskFileBlank(file.name))
+  }
+  const shown = type === DASHBOARD_ASK_FILE_TYPES.XLSX ? DASHBOARD_ASK_FILE_TYPES.CSV : DASHBOARD_ASK_FILE_TYPES.PLAIN
+  return textPartsOf(file, type, bytes, read, shown)
+}
+
+export const askFilePartsOf = async (
   files: readonly DashboardAskFile[],
   model: DashboardAskModel,
-): DashboardAskPart[] => {
+): Promise<DashboardAskPart[]> => {
   const checked = files.map((file) => {
     const type = typeOf(file)
     const kind = DASHBOARD_ASK_FILE_KIND_OF[type]
@@ -155,9 +178,14 @@ export const askFilePartsOf = (
   })
   const total = checked.reduce((sum, entry) => sum + entry.bytes, 0)
   if (total > DASHBOARD_ASK_FILES_MAX_BYTES) throw refused(DASHBOARD_REFUSALS.ASK_FILES_LARGE)
-  return checked.flatMap((entry) =>
-    entry.kind === DASHBOARD_ASK_FILE_KINDS.IMAGE
-      ? imagePartsOf(entry.file, entry.bytes)
-      : textPartsOf(entry.file, entry.type, entry.bytes),
+  const parts = await Promise.all(
+    checked.map((entry) =>
+      entry.kind === DASHBOARD_ASK_FILE_KINDS.IMAGE
+        ? imagePartsOf(entry.file, entry.bytes)
+        : entry.kind === DASHBOARD_ASK_FILE_KINDS.DOCUMENT
+          ? documentPartsOf(entry.file, entry.type, entry.bytes)
+          : textPartsOf(entry.file, entry.type, entry.bytes),
+    ),
   )
+  return parts.flat()
 }

@@ -1,5 +1,6 @@
 import {
   DASHBOARD_ASK_FILES_MEGABYTES,
+  DASHBOARD_ASK_DOCUMENT_FILE_MEGABYTES,
   DASHBOARD_ASK_IMAGE_FILE_MEGABYTES,
   DASHBOARD_ASK_TEXT_FILE_MEGABYTES,
 } from '#api/constants/dashboard-ask-files'
@@ -241,12 +242,12 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
   [DASHBOARD_REFUSALS.ASK_FILE_UNREADABLE]: {
     kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
     message:
-      'The assistant reads text files in UTF-8 (plain text, CSV, JSON, Markdown, HTML and .eml) and PNG, JPEG, WebP and GIF images, and nothing else.',
+      'The assistant reads text files in UTF-8 (plain text, CSV, JSON, Markdown, HTML and .eml), PDFs with text, Excel spreadsheets (.xlsx) and PNG, JPEG, WebP and GIF images, and nothing else.',
     messageKey: 'errors.dashboard.askFileUnreadable',
   },
   [DASHBOARD_REFUSALS.ASK_FILE_LARGE]: {
     kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
-    message: `A text file can be ${DASHBOARD_ASK_TEXT_FILE_MEGABYTES} MB at most, and an image ${DASHBOARD_ASK_IMAGE_FILE_MEGABYTES} MB.`,
+    message: `A text file can be ${DASHBOARD_ASK_TEXT_FILE_MEGABYTES} MB at most, an image ${DASHBOARD_ASK_IMAGE_FILE_MEGABYTES} MB, and a PDF or a spreadsheet ${DASHBOARD_ASK_DOCUMENT_FILE_MEGABYTES} MB.`,
     messageKey: 'errors.dashboard.askFileLarge',
   },
   [DASHBOARD_REFUSALS.ASK_FILES_LARGE]: {

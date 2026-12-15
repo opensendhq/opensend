@@ -3134,13 +3134,13 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "code": "ask_file_unreadable",
       "status": 422,
       "type": "validation_error",
-      "message": "The assistant reads text files in UTF-8 (plain text, CSV, JSON, Markdown, HTML and .eml) and PNG, JPEG, WebP and GIF images, and nothing else."
+      "message": "The assistant reads text files in UTF-8 (plain text, CSV, JSON, Markdown, HTML and .eml), PDFs with text, Excel spreadsheets (.xlsx) and PNG, JPEG, WebP and GIF images, and nothing else."
     },
     {
       "code": "ask_file_large",
       "status": 422,
       "type": "validation_error",
-      "message": "A text file can be 1 MB at most, and an image 3 MB."
+      "message": "A text file can be 1 MB at most, an image 3 MB, and a PDF or a spreadsheet 3 MB."
     },
     {
       "code": "ask_files_large",

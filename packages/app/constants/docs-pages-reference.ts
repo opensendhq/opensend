@@ -66,6 +66,7 @@ import {
   DASHBOARD_ASK_FILE_SHOWN_MAX,
   DASHBOARD_ASK_FILES_MAX,
   DASHBOARD_ASK_FILES_MEGABYTES,
+  DASHBOARD_ASK_DOCUMENT_FILE_MEGABYTES,
   DASHBOARD_ASK_IMAGE_FILE_MEGABYTES,
   DASHBOARD_ASK_TEXT_FILE_MEGABYTES,
 } from '@repo/api/constants/dashboard-ask-files'
@@ -1245,7 +1246,7 @@ export const DOCS_PAGE_MCP: DocsPage = {
           'Ask it a question and it looks the answer up. It never changes anything by itself: it checks a change first, the change comes back as a proposal, and it runs only when you send it back.',
         ),
         docsText(
-          `A question can carry up to ${DASHBOARD_ASK_FILES_MAX} files, under \`files\` on the last message: text files in UTF-8 (plain text, CSV, JSON, Markdown, HTML or an email saved as \`.eml\`) of up to ${DASHBOARD_ASK_TEXT_FILE_MEGABYTES} MB each, and PNG, JPEG, WebP or GIF images of up to ${DASHBOARD_ASK_IMAGE_FILE_MEGABYTES} MB, ${DASHBOARD_ASK_FILES_MEGABYTES} MB together. The model is shown the first ${numbered(DASHBOARD_ASK_FILE_SHOWN_MAX)} characters of a text file, with what looks like a secret hidden. It is shown an image only when it takes images: otherwise the question is refused with \`ask_image_unseen\` and the model is not asked. A file is read for its question and not kept, and a kept chat holds its name and size.`,
+          `A question can carry up to ${DASHBOARD_ASK_FILES_MAX} files, under \`files\` on the last message: text files in UTF-8 (plain text, CSV, JSON, Markdown, HTML or an email saved as \`.eml\`) of up to ${DASHBOARD_ASK_TEXT_FILE_MEGABYTES} MB each, PNG, JPEG, WebP or GIF images of up to ${DASHBOARD_ASK_IMAGE_FILE_MEGABYTES} MB, and PDFs with text and Excel spreadsheets (\`.xlsx\`) of up to ${DASHBOARD_ASK_DOCUMENT_FILE_MEGABYTES} MB, ${DASHBOARD_ASK_FILES_MEGABYTES} MB together. A PDF is read as the text of its pages and a spreadsheet as each sheet in CSV, so a scanned page with no text is refused. The model is shown the first ${numbered(DASHBOARD_ASK_FILE_SHOWN_MAX)} characters of a text file, with what looks like a secret hidden. It is shown an image only when it takes images: otherwise the question is refused with \`ask_image_unseen\` and the model is not asked. A file is read for its question and not kept, and a kept chat holds its name and size.`,
         ),
         docsText(
           `A change it wants from a file is still a proposal. Asked for the same change for many rows of a file, such as a contact for each line of a CSV, it proposes them together, up to ${DASHBOARD_ASK_BATCH_MAX} in one card: \`proposal.batch\` holds every input. Send them back as \`run.batch\` and each runs in turn, and the answer says which were refused.`,

@@ -33,6 +33,7 @@ import {
   DASHBOARD_ASK_FILES_LAST,
   DASHBOARD_ASK_FILES_MAX,
   DASHBOARD_ASK_FILES_MEGABYTES,
+  DASHBOARD_ASK_DOCUMENT_FILE_MEGABYTES,
   DASHBOARD_ASK_IMAGE_FILE_MEGABYTES,
   DASHBOARD_ASK_RUN_ONE,
   DASHBOARD_ASK_TEXT_FILE_MEGABYTES,
@@ -89,7 +90,7 @@ const askMessage = z.object({
     .max(DASHBOARD_ASK_FILES_MAX)
     .optional()
     .describe(
-      `Files that go with the question, on the last message only: text files in UTF-8 (plain text, CSV, JSON, Markdown, HTML, \`.eml\`) of up to ${DASHBOARD_ASK_TEXT_FILE_MEGABYTES} MB, and PNG, JPEG, WebP or GIF images of up to ${DASHBOARD_ASK_IMAGE_FILE_MEGABYTES} MB, ${DASHBOARD_ASK_FILES_MEGABYTES} MB together. They are read for this question and not kept.`,
+      `Files that go with the question, on the last message only: text files in UTF-8 (plain text, CSV, JSON, Markdown, HTML, \`.eml\`) of up to ${DASHBOARD_ASK_TEXT_FILE_MEGABYTES} MB, PNG, JPEG, WebP or GIF images of up to ${DASHBOARD_ASK_IMAGE_FILE_MEGABYTES} MB, and PDFs with text and Excel spreadsheets (\`.xlsx\`) of up to ${DASHBOARD_ASK_DOCUMENT_FILE_MEGABYTES} MB, read as their text, ${DASHBOARD_ASK_FILES_MEGABYTES} MB together. They are read for this question and not kept.`,
     ),
 })
 
@@ -409,7 +410,7 @@ export const answerAsk = async (
   if (!model) throw refused(DASHBOARD_REFUSALS.ASK_OFF)
   const chosen = await modelOf(model)
   const files = messages.at(-1)?.files ?? []
-  const parts = askFilePartsOf(files, chosen)
+  const parts = await askFilePartsOf(files, chosen)
   if (!(await admitted(context))) throw refused(DASHBOARD_REFUSALS.ASK_BUSY)
 
   const workspace = await workspaceRowOf(context)

@@ -80,6 +80,7 @@ export interface DashboardAskFacts {
 export interface DashboardAskFileKinds {
   TEXT: 'text'
   IMAGE: 'image'
+  DOCUMENT: 'document'
 }
 
 export interface DashboardAskFileTypes {
@@ -93,6 +94,28 @@ export interface DashboardAskFileTypes {
   JPEG: 'image/jpeg'
   WEBP: 'image/webp'
   GIF: 'image/gif'
+  PDF: 'application/pdf'
+  XLSX: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+}
+
+export interface DashboardXlsxPaths {
+  WORKBOOK: 'xl/workbook.xml'
+  RELATIONS: 'xl/_rels/workbook.xml.rels'
+  STRINGS: 'xl/sharedStrings.xml'
+  FOLDER: 'xl/'
+}
+
+export interface DashboardXlsxCellTypes {
+  SHARED: 's'
+  INLINE: 'inlineStr'
+  BOOLEAN: 'b'
+}
+
+export interface DashboardZipEntry {
+  name: string
+  method: number
+  size: number
+  offset: number
 }
 
 export interface DashboardAskFileFacts {
