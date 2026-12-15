@@ -14,11 +14,17 @@ and propose changes to them, under LICENSE-PROPRIETARY, and the MIT licence does
    they are under the MIT licence, apart from the logos and pictures of the brand among them,
    which TRADEMARKS.md covers, and the fonts, which keep their own licence.
 2. The content of the website kept in the shared packages: the blog posts
-   (packages/app/constants/blog-post-*.ts) and the words of the marketing pages (the "homepage"
-   and "site" messages in packages/messages/messages/en.json).
+   (packages/app/constants/blog-post-*.ts) and the words of the marketing pages, the blog and the
+   template gallery (the "homepage", "site", "blog" and "templates" messages in
+   packages/messages/messages/en.json).
 3. The admin panel: apps/admin, apps/api/wrangler.admin.jsonc, and the admin API in apps/api,
-   which is src/lib/admin, src/routes/admin-group.ts, src/workers/admin.ts and every file under
-   src and test whose name starts with "admin-".
+   which is src/lib/admin, src/routes/admin-group.ts, src/workers/admin.ts,
+   src/constants/admin.ts, src/types/interfaces/admin.ts, src/types/types/admin.ts,
+   scripts/admin-role.ts and every file under src and test whose name starts with "admin-"; the
+   scripts that start and check it (scripts/admin-smoke, scripts/dev-admin-api.sh and
+   scripts/dev-admin-web.sh); and its words (the "admin" messages and the "admin" errors in
+   packages/messages/messages/en.json). The admin's database migrations are the exception: they
+   are under the MIT licence, because every server you host yourself runs them.
 
 The name OpenSend and its logo are licensed by neither: see TRADEMARKS.md. Third-party files keep
 their own licences, such as the Geist fonts in apps/web/public/brand (the SIL Open Font License,

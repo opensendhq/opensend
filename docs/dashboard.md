@@ -8519,7 +8519,13 @@ What was prepared that day:
   that builds them. It lists three parts that are published but not open source, under
   `LICENSE-PROPRIETARY` (read them, propose changes, nothing else without permission): `apps/web`
   (with an exception for the files the dashboard copies from it), the blog posts and the
-  marketing copy kept in the shared packages, and the admin panel with its API.
+  marketing copy kept in the shared packages (the `homepage`, `site`, `blog` and `templates`
+  messages), and the admin panel with its API, its own constants and types, `admin-role.ts`, the
+  admin scripts at the root (`admin-smoke`, `dev-admin-api.sh`, `dev-admin-web.sh`) and its
+  messages. The admin's migrations stay MIT, because every server of one's own runs them. Those
+  admin files and the `blog` and `templates` messages were added on 2026-12-15, when the owner
+  asked for the open items to be cleared: which files fall under his words was read from the code
+  and was not his choice.
   `apps/web/LICENSE` and `apps/admin/LICENSE` point there.
   `TRADEMARKS.md` keeps the name and the logo out of both. The line is drawn at whole folders and
   named files because the code is shared: the dashboard and the docs import about 70 modules from
