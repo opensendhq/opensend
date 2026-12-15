@@ -35,7 +35,7 @@ export const Toaster = () => {
       toastOptions={{
         unstyled: true,
         classNames: {
-          default:
+          toast:
             'inset-x-0 mx-auto flex w-full select-none max-w-[var(--width)] max-[601px]:mx-0 max-[601px]:max-w-none items-start gap-2.5 rounded-xl border px-3.5 py-3 bg-panelLight dark:bg-panelDark shadow-[0_8px_32px_rgba(0,0,0,0.10)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.45)] data-[expanded=false]:data-[front=false]:*:opacity-0',
           loading: 'pe-12!',
           icon: 'order-first mt-0.5 flex shrink-0 items-center',
