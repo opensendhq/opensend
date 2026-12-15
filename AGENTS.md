@@ -1660,11 +1660,12 @@ is not a person. The same holds for `account.edit` and `account.verify`, which m
 another sign-in address, for `account.remove`, which deletes them, and for `members.inspect` and
 `members.edit`, which read and change the emails about the plan a person gets from a workspace,
 since a key gets none. One read waits
-for two fixes: `server.inspect`, which says how a server of one's own sends, answers a
-signed-in person only. Its `domains` counts the domains of every workspace on the server, which
-only the owner of that server should read, and on our cloud its answer would read as a server
-that cannot send. It opens to keys in the minor version that brings both fixes
-(`docs/dashboard.md`, On a server of one's own). Anything else that
+for a version: `server.inspect`, which says how a server of one's own sends, answers a
+signed-in person only. The two fixes it waited for are in since 2026-12-15: its `domains`
+answers the owner of the server alone, and on our cloud it says `platform` while the platform is
+connected. It opens to keys with the next minor version of the SDK, which moves every SDK in
+every language, so the owner decides when (`docs/dashboard.md`, On a server of one's own).
+Anything else that
 only the dashboard can do is a gap: close it in the change that finds it.
 
 The gates are tests. `test/dashboard-sdk.test.ts` fails while the generated SDK tables differ from

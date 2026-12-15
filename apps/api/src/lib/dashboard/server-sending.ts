@@ -40,7 +40,9 @@ export const serverSendingView = z.object({
   running: z
     .nativeEnum({ ...DASHBOARD_SERVER_SENDINGS })
     .nullable()
-    .describe('How the server sends right now, or `null` while it cannot send.'),
+    .describe(
+      `How the server sends right now, or \`null\` while it cannot send. On our cloud it is \`platform\` while ${APP_NAME} is connected.`,
+    ),
   key: z
     .boolean()
     .describe(
@@ -58,8 +60,9 @@ export const serverSendingView = z.object({
     .number()
     .int()
     .nonnegative()
+    .nullable()
     .describe(
-      'How many domains the workspaces of this server have. A domain is registered with one way of sending, so the way can change only while this is 0.',
+      'How many domains the workspaces of this server have. A domain is registered with one way of sending, so the way can change only while this is 0. It counts every workspace, so only the owner of the server is told: anybody else, and every caller on our cloud, gets `null`.',
     ),
   smtp: z
     .object({
@@ -107,17 +110,19 @@ const domainsOf = async (
 export const serverSendingViewOf = async (
   context: DashboardContext,
   row: DashboardServerRow,
+  owner: boolean,
 ): Promise<z.input<typeof serverSendingView>> => {
   const { store, ports } = context
   const host = dashboardHostOf(store)
+  const cloud = ports.deliver ? DASHBOARD_SERVER_SENDINGS.PLATFORM : null
   return {
     object: DASHBOARD_HOST_OBJECTS.SERVER_SENDING,
     way: ports.selfHosted ? row.sending : null,
-    running: host.running,
+    running: ports.selfHosted ? host.running : cloud,
     key: ports.selfHosted && Boolean(row.platformKey),
     openEmailKey: ports.selfHosted && Boolean(row.openEmailKey),
     engine: host.engine,
-    domains: ports.selfHosted ? await domainsOf(store, await linksOf(store)) : 0,
+    domains: ports.selfHosted && owner ? await domainsOf(store, await linksOf(store)) : null,
     smtp: host.smtp ?? null,
   }
 }

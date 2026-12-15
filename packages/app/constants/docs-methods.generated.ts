@@ -56063,7 +56063,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string | null",
           "required": true,
-          "description": "How the server sends right now, or `null` while it cannot send.",
+          "description": "How the server sends right now, or `null` while it cannot send. On our cloud it is `platform` while Nextmail is connected.",
           "values": [
             "platform",
             "engine",
@@ -56094,9 +56094,9 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         {
           "path": "domains",
           "depth": 0,
-          "type": "integer",
+          "type": "integer | null",
           "required": true,
-          "description": "How many domains the workspaces of this server have. A domain is registered with one way of sending, so the way can change only while this is 0."
+          "description": "How many domains the workspaces of this server have. A domain is registered with one way of sending, so the way can change only while this is 0. It counts every workspace, so only the owner of the server is told: anybody else, and every caller on our cloud, gets `null`."
         },
         {
           "path": "smtp",

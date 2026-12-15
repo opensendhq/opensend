@@ -234,7 +234,8 @@ export const updateServer = async (
 
 export const inspectServer = async (context: DashboardContext) => {
   if (context.actor.kind !== DASHBOARD_ACTOR_KINDS.SESSION) throw forbidden()
-  return serverSendingViewOf(context, await serverRowOf(context.store, context.ports))
+  const row = await serverRowOf(context.store, context.ports)
+  return serverSendingViewOf(context, row, serverOwns(context, row))
 }
 
 export const serverGet = defineDashboardMethod({

@@ -8830,8 +8830,9 @@ either layer that a self-hoster would feel is a change to those tables.
   `sending_failed` to the log. Sessions are in the database and outlive the switch.
 - **Not once there are domains.** A domain is registered with one way of sending, with DNS
   records of its own, and each workspace is linked to it (`platform_links`). So the way can
-  change only while no workspace of the server has a domain: `server.inspect` gives the count,
-  the form says so, and `server.update` refuses otherwise. A change frees the links of the way
+  change only while no workspace of the server has a domain: `server.inspect` gives the count
+  to the owner of the server (anybody else gets `null`), the form says so, and `server.update`
+  refuses otherwise. A change frees the links of the way
   that is left, so every workspace is linked again where the mail now goes. A new key for the
   same way needs none of that.
 
@@ -9356,11 +9357,14 @@ Not proven, or not built:
   that address on the server. That is why only the owner is given links.
 - **`server.inspect` is not in the SDK, the command line or the tools.** How the server sends
   is read by a signed-in person only. It was left out of the minor version of 2026-12-13 (SDK
-  1.4.0) for two reasons found that day. Its `domains` counts the domains of every workspace on
-  the server, which a key of one workspace must not read. And on our cloud nothing notes a
-  host, so its answer would say `running: null`, a server that cannot send. It opens to keys
-  once `domains` answers the owner of the server alone and our cloud answers for itself. Until
-  then it is the one read that only the dashboard has.
+  1.4.0) for two reasons found that day, both fixed on 2026-12-15. Its `domains` counted the
+  domains of every workspace on the server, which a key of one workspace must not read: it is
+  now `null` for anybody but the owner of the server (`serverOwns`), and on our cloud. And on our
+  cloud nothing notes a host, so it said `running: null`, a server that cannot send: it now says
+  `platform` while the platform is connected (`ports.deliver`). What is left is the version:
+  opening it to keys adds a method to the SDK and to every SDK in another language, so each moves
+  to its next minor and waits to be published. The owner decides when, and until then it is the
+  one read that only the dashboard has.
 - **A key of another account of the platform is not noticed.** A new key for the same way is
   taken as the same account. Workspaces that were linked under the old account keep their old
   links, so a move to another account means removing the domains first, like a change of way.

@@ -11,11 +11,14 @@ import {
   instanceSendingChanged,
   makeInstanceOwner,
 } from '#api/lib/dashboard/instance'
-import { dashboardPlatformFor, dashboardPortsFor } from '#api/lib/dashboard/ports'
+import { dashboardPlatformFor, dashboardPorts, dashboardPortsFor } from '#api/lib/dashboard/ports'
+import { serverRowOf } from '#api/lib/dashboard/server'
+import { serverSendingViewOf } from '#api/lib/dashboard/server-sending'
+import { memoryDashboardStore } from '#api/lib/dashboard/store-memory'
 import { dashboardStoreFor } from '#api/lib/dashboard/store'
 import { dashboardGroupApp } from '#api/routes/dashboard-group'
 import { sqliteD1 } from '#api/testing/sqlite-d1'
-import type { DashboardEnv, DashboardPorts } from '#api/types/interfaces/dashboard'
+import type { DashboardContext, DashboardEnv, DashboardPorts } from '#api/types/interfaces/dashboard'
 import type { DashboardHost } from '#api/types/interfaces/dashboard-host'
 
 const APP = 'http://localhost:1111'
@@ -361,7 +364,7 @@ describe('how a server of one\'s own sends', () => {
       key: false,
       openEmailKey: false,
       engine: false,
-      domains: 0,
+      domains: null,
       smtp: null,
     })
     const refused = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, {
@@ -440,3 +443,23 @@ const fetchWith = async (
   )
   return { status: answer.status, body: (await answer.json().catch(() => null)) as any }
 }
+
+describe('how the server sends, as anybody but its owner sees it', () => {
+  const viewOf = async (ports: Partial<DashboardPorts>, owner: boolean) => {
+    const store = memoryDashboardStore()
+    const context = { store, ports: { ...dashboardPorts(), ...ports } } as unknown as DashboardContext
+    return serverSendingViewOf(context, await serverRowOf(store, context.ports), owner)
+  }
+
+  test('counts the domains of every workspace for the owner of the server alone', async () => {
+    expect((await viewOf({ selfHosted: true }, true)).domains).toBe(0)
+    expect((await viewOf({ selfHosted: true }, false)).domains).toBeNull()
+  })
+
+  test('says on our cloud that it sends through the platform while the platform is connected', async () => {
+    const connected = await viewOf({ selfHosted: false, deliver: async () => ({ accepted: true, detail: '' }) as never }, true)
+    expect([connected.way, connected.running, connected.domains]).toEqual([null, 'platform', null])
+    const unlinked = await viewOf({ selfHosted: false, deliver: null }, true)
+    expect(unlinked.running).toBeNull()
+  })
+})

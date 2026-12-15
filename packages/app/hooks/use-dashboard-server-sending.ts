@@ -67,11 +67,12 @@ export function useDashboardServerSending({
     }),
   )
 
-  const locked = data && data.running !== null && data.domains > 0 ? data.running : null
+  const domains = data?.domains ?? 0
+  const locked = data && data.running !== null && domains > 0 ? data.running : null
   const blocked: Partial<Record<DashboardServerSending, string>> = {}
   if (data && !data.engine) blocked[DASHBOARD_SERVER_SENDINGS.ENGINE] = DASHBOARD_SERVER_SENDING_NO_ENGINE()
   for (const other of valuesOf(DASHBOARD_SERVER_SENDINGS)) {
-    if (data && locked && other !== locked) blocked[other] ??= dashboardServerSendingLocked(data.domains)
+    if (data && locked && other !== locked) blocked[other] ??= dashboardServerSendingLocked(domains)
   }
 
   const typed = key.trim()
