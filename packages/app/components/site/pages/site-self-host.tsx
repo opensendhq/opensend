@@ -54,6 +54,8 @@ import { DASHBOARD_SERVER_CLOUDFLARE_NAME } from '@/constants/dashboard-server'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
+import { siteServerHas } from '@/constants/site-changelog-npm'
+import { SITE_SERVER_OPEN_EMAIL_VERSION } from '@/constants/site-changelog-server'
 import { m } from '@repo/messages/paraglide/messages'
 import { LanguageMark } from '@repo/ui/components/docs/language-mark'
 import { MoreLink } from '@repo/ui/components/more-link'
@@ -66,6 +68,7 @@ import { Link } from 'react-router'
 export function SiteSelfHost() {
   const platform = HOMEPAGE_PROVIDER_LINKS.find((link) => link.to)
   const guide = docsPagePath(DOCS_PAGE_HOSTING.slug)
+  const openEmailOut = siteServerHas(SITE_SERVER_OPEN_EMAIL_VERSION)
 
   return (
     <SitePage tone={FEATURE_TONES.NEUTRAL}>
@@ -171,11 +174,13 @@ export function SiteSelfHost() {
           icon={PaperPlaneTilt}
           label={m['site.selfHost.waysLabel']()}
           lead={m['site.selfHost.waysLead']()}
-          rest={m['site.selfHost.waysRest']({
-            platform: APP_NAME,
-            openEmail: OPEN_EMAIL_NAME,
-            cloudflare: DASHBOARD_SERVER_CLOUDFLARE_NAME,
-          })}
+          rest={(openEmailOut ? m['site.selfHost.waysRestOpenEmail'] : m['site.selfHost.waysRest'])(
+            {
+              platform: APP_NAME,
+              openEmail: OPEN_EMAIL_NAME,
+              cloudflare: DASHBOARD_SERVER_CLOUDFLARE_NAME,
+            },
+          )}
         />
         <ul className={cn(HOMEPAGE_INSET_CLASS, SITE_SELF_HOST_PAIR_CLASS)}>
           <li className="grid min-w-0">
@@ -217,9 +222,13 @@ export function SiteSelfHost() {
           <li className="grid min-w-0">
             <StripCard
               ticks
-              tone={FEATURE_TONES.NEUTRAL}
-              label={m['homepage.menu.soon']()}
-              mark={<PaperPlaneTilt aria-hidden />}
+              tone={openEmailOut ? undefined : FEATURE_TONES.NEUTRAL}
+              label={
+                openEmailOut
+                  ? m['site.selfHost.waySince']({ version: SITE_SERVER_OPEN_EMAIL_VERSION })
+                  : m['homepage.menu.soon']()
+              }
+              mark={openEmailOut ? <CheckCircle aria-hidden /> : <PaperPlaneTilt aria-hidden />}
               title={m['homepage.selfHost.withPlatformTitle']({ platform: OPEN_EMAIL_NAME })}
             >
               {m['homepage.selfHost.openEmailLine']({ name: OPEN_EMAIL_NAME })}

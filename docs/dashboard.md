@@ -1010,9 +1010,14 @@ Where the page could say more than the product does, this is what holds:
   too), the two answers
   that said no other service is ever sent through say "not yet", and the hosting page of the
   docs sets the platform and OpenEmail side by side (`Choose how it sends`). The home page is
-  as it was. Nothing may show Cloudflare Email Service working, and the day a version of the
-  server carries OpenEmail its card loses its Soon, with an entry in the server's changelog
-  (`site-changelog-server.ts`). The question about keeping
+  as it was. Nothing may show Cloudflare Email Service working. OpenEmail joins the server in
+  0.2.0 (`SITE_SERVER_OPEN_EMAIL_VERSION`), whose entry in the server's changelog
+  (`site-changelog-server.ts`) was cut on 2026-12-15 and is not published yet. The site and the
+  docs switch by themselves the day that entry gets its `published` day: `siteServerHas` turns
+  the card's Soon into "Since 0.2.0", and the sentence of the ways to send, the two answers, the
+  rows of the hosting page and the note of its OpenEmail section into their OpenEmail forms,
+  while `siteServerOut` makes the docs name the newest published version rather than the one in
+  the code. The question about keeping
   Resend is answered with the move (Coming from Resend, below).
 - **There is no "Local" way.** The page used to name "Local" beside the platform: no provider,
   mail stored on the machine and never sent. The owner took it off on 2026-11-28. "Or locally"
@@ -7573,7 +7578,8 @@ feeds the area filter), a `lead`, a `line` and, when it changed a page, `to`. Th
 that page's own title (`siteChangelogMoreOf`) unless `more` names one. The copy is message keys
 under `site.changelog.releases` and `site.changelog.notes`, a number in it is read from the
 constant that holds it, and a line may hold `code` in backticks. A platform day lists at most
-eight changes, so each is worth reading. The day 2026-12-12 lists 12, and the check does not
+eight changes, so each is worth reading. The days 2026-12-12 and 2026-12-13 list 12 and 9, the
+ninth added on 2026-12-15 for two fixes of sending that went out that night, and the check does not
 enforce the cap. Say what a person can now do, and say plainly what is not published yet.
 
 **Versions come from the code.** The versions are `DOCS_INDEX.sdk.version`, `DOCS_INDEX.cli.version`
@@ -8842,8 +8848,14 @@ with the release script (Releasing, steps 3 and 4). That day he decided that npm
 the number the image carries, and goes on from there ("incremental, no skipped version"), so the
 next version of both is 0.2.0. The package is built from that day's code and the 0.1.0 image
 from `92a32706f`, before the sign-in library moved to 1.7.30 (Signing in): the image carries
-that upgrade only once it is built again, as 0.2.0. The package's README, which npm shows, says
-what the site says: the server sends through the platform, and the engine joins a later version.
+that upgrade only once it is built again, as 0.2.0. 0.2.0 was cut on 2026-12-15, when the owner
+asked for the open items to be cleared: `PRODUCT_SERVER_VERSION`, the manifest in `prebuild` and
+`coolify.yaml` name it, and its entry in the server's changelog waits for its `published` day.
+It brings OpenEmail, the fixes that came with it and the image built from the same code as the
+package. `coolify.yaml` names the new image from the push that cut the version, so the image is
+published right after that push, then the package, and the entry is marked once both are served.
+The package's README, which npm shows, says the server sends through the platform or through
+OpenEmail, and that the engine joins a later version.
 
 **A Linux server.** `setup --url https://mail.example.com` writes, and never overwrites the
 first: the settings file with a new secret (`/etc/<product>/server.env`, readable by root only),
@@ -9377,7 +9389,7 @@ so STARTTLS is not offered: TLS starts with the first byte, as on port 465.
 | --- | --- | --- |
 | `SERVER_SMTP_PORT` | none | The port that speaks TLS from the first byte. Setting it turns SMTP on |
 | `SERVER_SMTP_HOST` | `0.0.0.0` | Where that port listens |
-| `SERVER_SMTP_CERT`, `SERVER_SMTP_KEY` | none | The certificate and its key, as PEM files. A port with TLS without both is refused with the settings (`settings_invalid`), and files that cannot be read or do not match stop the start with a sentence that names both settings (`start_failed`) |
+| `SERVER_SMTP_CERT`, `SERVER_SMTP_KEY` | none | The certificate and its key, as PEM files. A port with TLS without both is refused with the settings (`settings_invalid`), and files that cannot be read or do not match stop the start with a sentence that names both settings (`start_failed`). A file that is read but holds no PEM is found when the port opens: Bun 1.3 calls that error `ERR_BORINGSSL` and Bun 1.4 one of the `ERR_OSSL_` codes, and both are read as a certificate problem, not as a port that is taken (fixed on 2026-12-15, for 0.2.0) |
 | `SERVER_SMTP_PLAIN_PORT` | none | A port without TLS, for a program on the machine or a proxy in front that ends TLS. It may be the only port |
 | `SERVER_SMTP_PLAIN_HOST` | `127.0.0.1` | Where that port listens |
 | `SERVER_SMTP_API_URL` | none | For the `relay` command only: the API it sends to |

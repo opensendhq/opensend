@@ -1,1 +1,1 @@
-export const PRODUCT_SERVER_VERSION: string = '0.1.0'
+export const PRODUCT_SERVER_VERSION: string = '0.2.0'

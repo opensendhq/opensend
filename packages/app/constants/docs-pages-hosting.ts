@@ -19,7 +19,11 @@ import {
 } from '@/constants/dashboard-server'
 import { SITE_SERVER_MEASURE, SITE_SERVER_SIZES, siteGigabytesPerMillion } from '@/constants/site-server-size'
 import { docsCliNotOut } from '@/constants/docs-pages-cli'
-import { siteNpmRelease } from '@/constants/site-changelog-npm'
+import { siteNpmRelease, siteServerHas, siteServerOut } from '@/constants/site-changelog-npm'
+import {
+  SITE_SERVER_FIRST_VERSION,
+  SITE_SERVER_OPEN_EMAIL_VERSION,
+} from '@/constants/site-changelog-server'
 import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
@@ -66,9 +70,10 @@ import {
   PRODUCT_SLUG,
 } from '@repo/api/constants/product-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
-import { PRODUCT_SERVER_VERSION } from '@repo/api/constants/server-package'
 
 const serverOnNpm = (): boolean => siteNpmRelease(SITE_CHANGELOG_TRACKS.SERVER) !== null
+
+const openEmailOut = (): boolean => siteServerHas(SITE_SERVER_OPEN_EMAIL_VERSION)
 
 export const DOCS_HOSTING_COMMAND: string = PRODUCT_SERVER_COMMAND
 
@@ -185,7 +190,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       title: 'What you run',
       blocks: [
         docsNote(
-          `The first version, ${PRODUCT_SERVER_VERSION}, is out as an image since 13 December, and the installer with Docker installs it. It sends through ${APP_NAME} for now: the engine joins the server in a later version. ${serverOnNpm() ? `It is also on npm as \`${DOCS_HOSTING_PACKAGE}\`, which the installer without Docker installs.` : 'The server is not on npm yet, so the installer without Docker and `cloud-init.sh` cannot finish until it is.'} The installers have run on test servers of our own, with Ubuntu 24.04 and Debian 12. <changelogServer>The changelog of the server</changelogServer> lists every version.`,
+          `Version ${siteServerOut()} is out as an image, and the installer with Docker installs it. It sends through ${openEmailOut() ? `${APP_NAME} or ${OPEN_EMAIL_NAME}` : `${APP_NAME} for now`}: the engine joins the server in a later version. ${serverOnNpm() ? `It is also on npm as \`${DOCS_HOSTING_PACKAGE}\`, which the installer without Docker installs.` : 'The server is not on npm yet, so the installer without Docker and `cloud-init.sh` cannot finish until it is.'} The installers have run on test servers of our own, with Ubuntu 24.04 and Debian 12. <changelogServer>The changelog of the server</changelogServer> lists every version.`,
         ),
         docsText(
           `One program, \`${DOCS_HOSTING_COMMAND}\`, serves the dashboard and this API from one address. These docs stay on our site, and a link to them from your dashboard opens them there. It keeps everything in one folder: a SQLite database, the files of your emails and what the engine stores. It also runs the schedule that sends broadcasts and moves automations along, once a minute.`,
@@ -206,7 +211,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
             ],
             [
               `With ${OPEN_EMAIL_NAME}`,
-              `Not in the server yet. From a later version ${OPEN_EMAIL_NAME} sends with an account API key of yours there, through a mailbox it keeps for each domain, and your server keeps the data`,
+              `${openEmailOut() ? '' : `Not in the server yet: it comes with ${SITE_SERVER_OPEN_EMAIL_VERSION}. `}${OPEN_EMAIL_NAME} sends with an account API key of yours there, through a mailbox it keeps for each domain, and your server keeps the data`,
               `What ${OPEN_EMAIL_NAME} charges for the mail you send`,
             ],
             [
@@ -638,7 +643,11 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
               `An email API, built by the team behind ${PRODUCT_NAME}`,
               'A mail host: mailboxes on your own domain, which also send',
             ],
-            ['In the server', `Since ${PRODUCT_SERVER_VERSION}`, 'From the next version'],
+            [
+              'In the server',
+              `Since ${SITE_SERVER_FIRST_VERSION}`,
+              openEmailOut() ? `Since ${SITE_SERVER_OPEN_EMAIL_VERSION}` : `From ${SITE_SERVER_OPEN_EMAIL_VERSION}, which is not out yet`,
+            ],
             [
               'What you give the server',
               'An API key of your account',
@@ -710,7 +719,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           `${APP_NAME} is the email infrastructure the team behind ${PRODUCT_NAME} builds and runs, and the way the server sends today. The server asks ${APP_NAME} whether the key is good before it keeps it, sealed, and it never shows the key again.`,
         ),
         docsSteps(
-          `Make an API key in your ${APP_NAME} account. A key with full access is the simple choice. A narrower one needs these scopes: ${DOCS_HOSTING_PLATFORM_SCOPES}. Version ${PRODUCT_SERVER_VERSION} of the server also asks for \`account:read\` before it keeps a key. Give the key no expiry and no allowlist.`,
+          `Make an API key in your ${APP_NAME} account. A key with full access is the simple choice. A narrower one needs these scopes: ${DOCS_HOSTING_PLATFORM_SCOPES}. Version ${SITE_SERVER_FIRST_VERSION} of the server also asks for \`account:read\` before it keeps a key, and ${SITE_SERVER_OPEN_EMAIL_VERSION} does not${openEmailOut() ? '' : ', once it is out'}. Give the key no expiry and no allowlist.`,
           `Choose ${APP_NAME} on the setup page or under Settings, Server, enter the key and save.`,
           'Add your domain in the dashboard and publish the records it shows. <domains>Domains</domains> explains each one.',
           'Check the domain. It is verified once the records are found, and sending is on.',
@@ -770,7 +779,9 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       title: `Sending through ${OPEN_EMAIL_NAME}`,
       blocks: [
         docsNote(
-          `This way is in the source and joins the server with its next version. The version that is out, ${PRODUCT_SERVER_VERSION}, does not have it yet.`,
+          openEmailOut()
+            ? `This way is in the server since ${SITE_SERVER_OPEN_EMAIL_VERSION}.`
+            : `This way is in the source and joins the server with ${SITE_SERVER_OPEN_EMAIL_VERSION}. The version that is out, ${siteServerOut()}, does not have it yet.`,
         ),
         docsText(
           `${OPEN_EMAIL_NAME} hosts mailboxes on your own domain and sends for them. Your server can send through it with an account API key of yours there, in place of ${APP_NAME} and of the engine. The server asks ${OPEN_EMAIL_NAME} whether the key is good before it keeps it, sealed, and it never shows the key again.`,

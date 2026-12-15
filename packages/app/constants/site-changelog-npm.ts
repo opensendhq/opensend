@@ -8,7 +8,10 @@ import { SITE_CHANGELOG_RUST } from '@/constants/site-changelog-rust'
 import { SITE_CHANGELOG_PYTHON } from '@/constants/site-changelog-python'
 import { SITE_CHANGELOG_RUBY } from '@/constants/site-changelog-ruby'
 import { SITE_CHANGELOG_SDK } from '@/constants/site-changelog-sdk'
-import { SITE_CHANGELOG_SERVER } from '@/constants/site-changelog-server'
+import {
+  SITE_CHANGELOG_SERVER,
+  SITE_SERVER_FIRST_VERSION,
+} from '@/constants/site-changelog-server'
 import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
 import type { SiteChangelogRelease } from '@/types/interfaces/site-changelog'
 import type { SiteChangelogTrack } from '@/types/types/site-changelog'
@@ -30,6 +33,14 @@ export const SITE_NPM_RELEASES: Partial<Record<SiteChangelogTrack, SiteChangelog
 
 export const siteNpmRelease = (track: SiteChangelogTrack): SiteChangelogRelease | null =>
   SITE_NPM_RELEASES[track]?.find((release) => release.published !== undefined) ?? null
+
+export const siteServerHas = (version: string): boolean =>
+  SITE_CHANGELOG_SERVER.some(
+    (release) => release.version === version && release.published !== undefined,
+  )
+
+export const siteServerOut = (): string =>
+  siteNpmRelease(SITE_CHANGELOG_TRACKS.SERVER)?.version ?? SITE_SERVER_FIRST_VERSION
 
 export const siteCliNoted = (text: string): string =>
   siteNpmRelease(SITE_CHANGELOG_TRACKS.CLI) ? text : `${text} ${m['homepage.questions.cliSoon']()}`

@@ -29,6 +29,7 @@ import {
   SITE_CHANGELOG_SDK_PATH,
 } from '@/constants/site-changelog-sets'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { SITE_SENDING_HOLDS_LINE } from '@/constants/site-changelog-server'
 import { DASHBOARD_RESET_MINUTES } from '@repo/api/constants/dashboard-host'
 import { DASHBOARD_CONTACT_AUDIENCES_MAX } from '@repo/api/constants/dashboard-people'
 import {
@@ -140,6 +141,12 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         line: () =>
           m['site.changelog.notes.webhookCrowdLine']({ count: DASHBOARD_WEBHOOK_TOLD_MAX }),
         to: docs('webhooks'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.sendingHoldsLead'](),
+        line: SITE_SENDING_HOLDS_LINE,
       },
     ],
   },

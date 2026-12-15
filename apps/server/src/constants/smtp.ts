@@ -134,6 +134,8 @@ export const SMTP_PROBE_PORT: number = 0
 
 export const SMTP_TLS_ERROR: string = 'ERR_BORINGSSL'
 
+export const SMTP_TLS_ERROR_PREFIX: string = 'ERR_OSSL_'
+
 export const SMTP_LINE_END: string = '\r\n'
 
 export const SMTP_LINE_END_BYTES: number = 2

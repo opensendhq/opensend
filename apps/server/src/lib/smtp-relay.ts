@@ -81,6 +81,7 @@ import {
   SMTP_STOPPING,
   SMTP_TEXT,
   SMTP_TLS_ERROR,
+  SMTP_TLS_ERROR_PREFIX,
   SMTP_TOO_MANY_COMMANDS,
   SMTP_UNKNOWN,
   SMTP_UNREADABLE,
@@ -140,8 +141,10 @@ const certificateOf = (settings: SmtpSettings): SmtpCertificate => {
   }
 }
 
-const isTlsError = (error: unknown): boolean =>
-  error instanceof Error && (error as NodeJS.ErrnoException).code === SMTP_TLS_ERROR
+const isTlsError = (error: unknown): boolean => {
+  const code = error instanceof Error ? (error as NodeJS.ErrnoException).code : undefined
+  return code === SMTP_TLS_ERROR || code?.startsWith(SMTP_TLS_ERROR_PREFIX) === true
+}
 
 const decoded = (text: string): string | null => {
   const value = text.trim() === SMTP_EMPTY_RESPONSE ? '' : text.trim()

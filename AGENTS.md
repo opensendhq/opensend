@@ -1805,13 +1805,13 @@ their commits. It was merged into `main` that night (`57ba7235e`) and deleted wi
 worktree, and on 2026-12-14 the owner confirmed that it stays merged, so there is one branch
 again. `GIT_OWNER_BRANCHES` in `scripts/git-rules/constants.ts` is the list of branches the
 hooks let through beside `main`. It is empty, and a name goes on it only when the owner asks
-for a branch by that name: an agent still creates no branch of its own. The merge left two
-things open. The platform changelog has no entry for OpenEmail and no line for the four fixes
-of the platform's own path that came with it: a domain for one workspace where the workspaces
-share a key, an idempotency key after its day, the question a key is asked before it is kept,
-and the webhook of a closed workspace (`docs/dashboard.md`, The platform). And the card of
-OpenEmail on the self-host page keeps its Soon until a version of the server carries it, with
-its entry in the server's changelog. Work in the one checkout, and because several
+for a branch by that name: an agent still creates no branch of its own. What the merge brought
+is in the changelogs since 2026-12-15: the platform's day 2026-12-13 has the idempotency key
+after its day, with the broadcasts' smaller groups, and the server's 0.2.0, cut that day and
+waiting for the owner to publish it, has OpenEmail and the three fixes of the shared key (a
+domain for one workspace, the question a key is asked before it is kept, the webhook of a
+closed workspace). The card of OpenEmail on the self-host page loses its Soon by itself once
+that entry is published (`docs/dashboard.md`, What the page promises). Work in the one checkout, and because several
 sessions share it, stage only the files you changed (`git add <file>`, never `git add -A` or
 `git commit -a`).
 
