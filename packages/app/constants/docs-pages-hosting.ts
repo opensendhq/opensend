@@ -21,6 +21,7 @@ import { SITE_SERVER_MEASURE, SITE_SERVER_SIZES, siteGigabytesPerMillion } from 
 import { docsCliNotOut } from '@/constants/docs-pages-cli'
 import { siteNpmRelease, siteServerHas, siteServerOut } from '@/constants/site-changelog-npm'
 import {
+  SITE_SERVER_ENGINE_VERSION,
   SITE_SERVER_FIRST_VERSION,
   SITE_SERVER_OPEN_EMAIL_VERSION,
 } from '@/constants/site-changelog-server'
@@ -74,6 +75,8 @@ import { APP_PATHS } from '@repo/api/constants/app-paths'
 const serverOnNpm = (): boolean => siteNpmRelease(SITE_CHANGELOG_TRACKS.SERVER) !== null
 
 const openEmailOut = (): boolean => siteServerHas(SITE_SERVER_OPEN_EMAIL_VERSION)
+
+const engineOut = (): boolean => siteServerHas(SITE_SERVER_ENGINE_VERSION)
 
 export const DOCS_HOSTING_COMMAND: string = PRODUCT_SERVER_COMMAND
 
@@ -190,7 +193,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       title: 'What you run',
       blocks: [
         docsNote(
-          `Version ${siteServerOut()} is out as an image, and the installer with Docker installs it. It sends through ${openEmailOut() ? `${APP_NAME} or ${OPEN_EMAIL_NAME}` : `${APP_NAME} for now`}: the engine joins the server in a later version. ${serverOnNpm() ? `It is also on npm as \`${DOCS_HOSTING_PACKAGE}\`, which the installer without Docker installs.` : 'The server is not on npm yet, so the installer without Docker and `cloud-init.sh` cannot finish until it is.'} The installers have run on test servers of our own, with Ubuntu 24.04 and Debian 12. <changelogServer>The changelog of the server</changelogServer> lists every version.`,
+          `Version ${siteServerOut()} is out as an image, and the installer with Docker installs it. ${engineOut() ? `It sends with its own engine, through ${APP_NAME} or through ${OPEN_EMAIL_NAME}, as its owner chooses.` : `It sends through ${openEmailOut() ? `${APP_NAME} or ${OPEN_EMAIL_NAME}` : `${APP_NAME} for now`}: the engine joins the server in a later version.`} ${serverOnNpm() ? `It is also on npm as \`${DOCS_HOSTING_PACKAGE}\`, which the installer without Docker installs.` : 'The server is not on npm yet, so the installer without Docker and `cloud-init.sh` cannot finish until it is.'} The installers have run on test servers of our own, with Ubuntu 24.04 and Debian 12. <changelogServer>The changelog of the server</changelogServer> lists every version.`,
         ),
         docsText(
           `One program, \`${DOCS_HOSTING_COMMAND}\`, serves the dashboard and this API from one address. These docs stay on our site, and a link to them from your dashboard opens them there. It keeps everything in one folder: a SQLite database, the files of your emails and what the engine stores. It also runs the schedule that sends broadcasts and moves automations along, once a minute.`,
@@ -201,7 +204,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           [
             [
               'Your own engine',
-              `Not in the server yet. A later version starts the engine in \`${DOCS_HOSTING_ENGINE}\` inside the server: it signs with DKIM, delivers from your address and receives on port 25`,
+              `${engineOut() ? `Since ${SITE_SERVER_ENGINE_VERSION}, the server starts the engine in \`${DOCS_HOSTING_ENGINE}\` inside it` : `Not in the server yet. A later version starts the engine in \`${DOCS_HOSTING_ENGINE}\` inside the server`}: it signs with DKIM, delivers from your address and receives on port 25`,
               'Nothing beyond the server',
             ],
             [
@@ -367,7 +370,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           {
             id: 'sending',
             title: 'Choose how it sends',
-            text: `Choose ${APP_NAME} and give an API key of your account there. The engine stays greyed out until a version of the server carries it, and ${OPEN_EMAIL_NAME} is listed from the version that carries it. ${DASHBOARD_SERVER_CLOUDFLARE_NAME} is greyed out too, since it is coming. Later skips the step: it is under Settings, Server afterwards.`,
+            text: `${engineOut() ? `Choose the engine, which needs nothing more than port 25, or choose ${APP_NAME} or ${OPEN_EMAIL_NAME} and give an API key of your account there. ${DASHBOARD_SERVER_CLOUDFLARE_NAME} is greyed out, since it is coming.` : `Choose ${APP_NAME} and give an API key of your account there. The engine stays greyed out until a version of the server carries it, and ${OPEN_EMAIL_NAME} is listed from the version that carries it. ${DASHBOARD_SERVER_CLOUDFLARE_NAME} is greyed out too, since it is coming.`} Later skips the step: it is under Settings, Server afterwards.`,
             scene: DOCS_SCENES.SETUP_SENDING,
             mark: DOCS_SCENE_MARKS.SERVER_SENDING,
           },
@@ -551,7 +554,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           {
             id: 'sending',
             title: 'Choose how it sends',
-            text: `Choose ${APP_NAME} with an API key of your account there and press Save. The engine stays greyed out until a version of the server carries it, and ${OPEN_EMAIL_NAME} is listed from the version that carries it. ${DASHBOARD_SERVER_CLOUDFLARE_NAME} is greyed out too, since it is coming. The way can change only while the server has no domain.`,
+            text: `${engineOut() ? `Choose the engine, or choose ${APP_NAME} or ${OPEN_EMAIL_NAME} with an API key of your account there, and press Save. ${DASHBOARD_SERVER_CLOUDFLARE_NAME} is greyed out, since it is coming.` : `Choose ${APP_NAME} with an API key of your account there and press Save. The engine stays greyed out until a version of the server carries it, and ${OPEN_EMAIL_NAME} is listed from the version that carries it. ${DASHBOARD_SERVER_CLOUDFLARE_NAME} is greyed out too, since it is coming.`} The way can change only while the server has no domain.`,
             scene: DOCS_SCENES.SERVER_SETTINGS,
             mark: DOCS_SCENE_MARKS.SERVER_SENDING,
           },
@@ -614,7 +617,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       blocks: [
         docsSteps(
           'Add your domain in the dashboard and publish the DNS records it shows. <domains>Domains</domains> explains each one.',
-          'With the engine, once a version of the server carries it: give the address of the server a PTR record that names it, and check that port 25 is open both ways.',
+          `With the engine${engineOut() ? '' : ', once a version of the server carries it'}: give the address of the server a PTR record that names it, and check that port 25 is open both ways.`,
           'Send a first email from the dashboard or the API, and watch it arrive.',
           `Set \`MAIL_FROM\` to an address on that domain, then run \`${DOCS_HOSTING_COMMAND} start\` with Docker, or \`${DOCS_HOSTING_COMMAND} restart\` without it. From then on the server emails sign-in codes and invitations by itself.`,
         ),
@@ -632,7 +635,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       title: 'Choose how it sends',
       blocks: [
         docsText(
-          `Your server keeps the data and the rules either way: the emails, the contacts, the templates, the automations and the logs. What you choose is the service that hands your mail to other mail servers and tells your server what became of it. Two take a key: ${APP_NAME} today, and ${OPEN_EMAIL_NAME} from the next version of the server. The engine and ${DASHBOARD_SERVER_CLOUDFLARE_NAME} are coming, and the dashboard lists them greyed out until then.`,
+          `Your server keeps the data and the rules either way: the emails, the contacts, the templates, the automations and the logs. What you choose is the service that hands your mail to other mail servers and tells your server what became of it. ${engineOut() ? `Two take a key, ${APP_NAME} and ${OPEN_EMAIL_NAME}, and the engine sends from the server itself. ${DASHBOARD_SERVER_CLOUDFLARE_NAME} is coming, and the dashboard lists it greyed out until then.` : `Two take a key: ${APP_NAME} today, and ${OPEN_EMAIL_NAME} from the next version of the server. The engine and ${DASHBOARD_SERVER_CLOUDFLARE_NAME} are coming, and the dashboard lists them greyed out until then.`}`,
         ),
         docsTable(
           `${APP_NAME} and ${OPEN_EMAIL_NAME}, side by side`,
@@ -707,7 +710,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           ],
         ),
         docsText(
-          `${APP_NAME} is the way that is out, and it takes whatever volume your plan there allows. ${OPEN_EMAIL_NAME} suits a server that sends little, or a team that already keeps its mail there. Your own engine will cost nothing beyond the server and asks the most of you: port 25, a PTR record and a reputation to earn.`,
+          `${engineOut() ? `${APP_NAME} takes whatever volume your plan there allows.` : `${APP_NAME} is the way that is out, and it takes whatever volume your plan there allows.`} ${OPEN_EMAIL_NAME} suits a server that sends little, or a team that already keeps its mail there. Your own engine ${engineOut() ? 'costs' : 'will cost'} nothing beyond the server and asks the most of you: port 25, a PTR record and a reputation to earn.`,
         ),
       ],
     },

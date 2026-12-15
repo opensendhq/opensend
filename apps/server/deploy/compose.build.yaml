@@ -4,4 +4,4 @@ services:
       context: ../../..
       dockerfile: apps/server/deploy/Dockerfile
       args:
-        ENGINE_PACKAGE: ${ENGINE_PACKAGE:-}
+        ENGINE_PACKAGE: ${ENGINE_PACKAGE-@nextmail/engine@0.1.0}

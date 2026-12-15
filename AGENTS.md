@@ -317,9 +317,11 @@ yet. The server's own package, `@open-send/server`, is on npm at 0.1.0 since 202
 the installer without Docker installs it from there. That day the owner decided two things
 about it. It starts on npm at 0.1.0, the number the image carries, and both go on to 0.2.0
 from there
-("incremental, no skipped version"). And the engine stays out of both installers for now: each
-installs it only when `ENGINE_PACKAGE` names it, so the site's Soon stays true until he launches
-the engine.
+("incremental, no skipped version"). He kept the engine out of both installers that day, and on
+2026-12-15 he launched it ("let's do those", on the list that named it): 0.2.0 carries
+`@nextmail/engine` 0.1.0 in the image, and the installer without Docker installs it unless
+`ENGINE_PACKAGE` is set empty. The site's Soon turns into "Since 0.2.0" by itself once that
+version is published (`siteEngineOut`).
 
 ### Code Quality
 

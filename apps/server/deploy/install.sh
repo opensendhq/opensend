@@ -5,7 +5,7 @@ set -euo pipefail
 NAME=opensend
 SERVER_PACKAGE="${SERVER_PACKAGE:-@open-send/server}"
 ENGINE_NAME=@nextmail/engine
-ENGINE_PACKAGE="${ENGINE_PACKAGE:-}"
+ENGINE_PACKAGE="${ENGINE_PACKAGE-$ENGINE_NAME}"
 URL="${1:-${SERVER_URL:-}}"
 EMAIL="${2:-${OWNER_EMAIL:-}}"
 CODE="${SETUP_CODE:-}"

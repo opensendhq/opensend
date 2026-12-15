@@ -1,9 +1,9 @@
 # @open-send/server
 
 The whole product on a server of your own: the dashboard, the API and its database in one
-process. It sends through the hosted platform, or through OpenEmail, with an API key of your
-account there, and the engine that sends from the server itself joins a later version. The
-command is `opensend-server`, and it needs [Bun](https://bun.sh) 1.3 or newer.
+process. It sends with its own engine, which needs port 25 open both ways, or through the
+hosted platform or OpenEmail with an API key of your account there. The installer adds the
+engine (`@nextmail/engine`) beside this package. The command is `opensend-server`, and it needs [Bun](https://bun.sh) 1.3 or newer.
 
 This is a first release, and it has not yet run on a server that exchanges mail with the large
 mailbox providers. Treat it as new.
@@ -33,8 +33,9 @@ server writes that address to its output when it starts, with the setup code in 
 1. Enter the setup code, or open the link that carries it.
 2. Name your company, which names the first workspace, and make the account that owns the
    server: an email and a password.
-3. Say how the server sends: through the hosted platform or through OpenEmail, with an API key
-   of your account there. The engine on the server is greyed out until a version carries it.
+3. Say how the server sends: with the engine on the server, or through the hosted platform or
+   OpenEmail with an API key of your account there. The engine can be chosen once its package
+   is installed beside this one, as the installer does.
    This can wait, and it is under Settings, Server afterwards.
 
 The setup code keeps a stranger who finds the address first from taking the server. It works

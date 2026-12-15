@@ -22,6 +22,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
   SERVER_COMMANDS,
+  SERVER_ENGINE_IMAGE_PACKAGE,
   SERVER_ENV,
   SERVER_PASSED_ENV,
   SERVER_VERSION,
@@ -212,6 +213,13 @@ describe('the image and the group of containers', () => {
     expect(group.split(CONTAINER_TEST_PULLED_LINE)).toHaveLength(3)
     expect(group).not.toContain(CONTAINER_TEST_BUILD_KEY)
     for (const line of CONTAINER_TEST_BUILD_LINES) expect(built).toContain(line)
+  })
+
+  test('carry the engine of one version, which the build from the repository takes too unless it is set empty', () => {
+    const image = readFileSync(join(import.meta.dir, SERVER_PATHS.CONTAINER_IMAGE), 'utf8')
+    const built = readFileSync(join(import.meta.dir, SERVER_PATHS.CONTAINER_BUILD), 'utf8')
+    expect(image).toContain(`ARG ENGINE_PACKAGE="${SERVER_ENGINE_IMAGE_PACKAGE}"\n`)
+    expect(built).toContain(`ENGINE_PACKAGE: \${ENGINE_PACKAGE-${SERVER_ENGINE_IMAGE_PACKAGE}}\n`)
   })
 
   test('give Coolify the image of this version, its address on the port the server listens on, and a folder that lasts', () => {

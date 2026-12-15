@@ -10,8 +10,11 @@ import { SITE_CHANGELOG_RUBY } from '@/constants/site-changelog-ruby'
 import { SITE_CHANGELOG_SDK } from '@/constants/site-changelog-sdk'
 import {
   SITE_CHANGELOG_SERVER,
+  SITE_SERVER_ENGINE_VERSION,
   SITE_SERVER_FIRST_VERSION,
 } from '@/constants/site-changelog-server'
+import { APP_NAME } from '@repo/api/constants/app-config'
+import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
 import type { SiteChangelogRelease } from '@/types/interfaces/site-changelog'
 import type { SiteChangelogTrack } from '@/types/types/site-changelog'
@@ -41,6 +44,16 @@ export const siteServerHas = (version: string): boolean =>
 
 export const siteServerOut = (): string =>
   siteNpmRelease(SITE_CHANGELOG_TRACKS.SERVER)?.version ?? SITE_SERVER_FIRST_VERSION
+
+export const siteEngineOut = (): boolean => siteServerHas(SITE_SERVER_ENGINE_VERSION)
+
+export const SITE_PROVIDER_ANSWER = (): string =>
+  siteEngineOut()
+    ? m['homepage.questions.providerAEngine']({ platform: APP_NAME, openEmail: OPEN_EMAIL_NAME })
+    : m['homepage.questions.providerA']({ platform: APP_NAME })
+
+export const SITE_SOON_ANSWER = (): string =>
+  siteEngineOut() ? m['site.features.soonAEngine']() : m['site.features.soonA']({ platform: APP_NAME })
 
 export const siteCliNoted = (text: string): string =>
   siteNpmRelease(SITE_CHANGELOG_TRACKS.CLI) ? text : `${text} ${m['homepage.questions.cliSoon']()}`

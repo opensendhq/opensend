@@ -54,8 +54,11 @@ import { DASHBOARD_SERVER_CLOUDFLARE_NAME } from '@/constants/dashboard-server'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
-import { siteServerHas } from '@/constants/site-changelog-npm'
-import { SITE_SERVER_OPEN_EMAIL_VERSION } from '@/constants/site-changelog-server'
+import { siteServerHas, siteServerOut } from '@/constants/site-changelog-npm'
+import {
+  SITE_SERVER_ENGINE_VERSION,
+  SITE_SERVER_OPEN_EMAIL_VERSION,
+} from '@/constants/site-changelog-server'
 import { m } from '@repo/messages/paraglide/messages'
 import { LanguageMark } from '@repo/ui/components/docs/language-mark'
 import { MoreLink } from '@repo/ui/components/more-link'
@@ -69,6 +72,7 @@ export function SiteSelfHost() {
   const platform = HOMEPAGE_PROVIDER_LINKS.find((link) => link.to)
   const guide = docsPagePath(DOCS_PAGE_HOSTING.slug)
   const openEmailOut = siteServerHas(SITE_SERVER_OPEN_EMAIL_VERSION)
+  const engineOut = siteServerHas(SITE_SERVER_ENGINE_VERSION)
 
   return (
     <SitePage tone={FEATURE_TONES.NEUTRAL}>
@@ -157,7 +161,13 @@ export function SiteSelfHost() {
             'bg-background text-muted-foreground py-5 text-[13px] leading-5',
           )}
         >
-          {m['site.selfHost.installNote']({ platform: APP_NAME })}
+          {engineOut
+            ? m['site.selfHost.installNoteOut']({
+                version: siteServerOut(),
+                platform: APP_NAME,
+                openEmail: OPEN_EMAIL_NAME,
+              })
+            : m['site.selfHost.installNote']({ platform: APP_NAME })}
         </p>
       </HomepageSection>
       <HomepageSection className="bg-border grid gap-px">
@@ -211,9 +221,13 @@ export function SiteSelfHost() {
           <li className="grid min-w-0">
             <StripCard
               ticks
-              tone={FEATURE_TONES.NEUTRAL}
-              label={m['homepage.menu.soon']()}
-              mark={<Engine aria-hidden />}
+              tone={engineOut ? undefined : FEATURE_TONES.NEUTRAL}
+              label={
+                engineOut
+                  ? m['site.selfHost.waySince']({ version: SITE_SERVER_ENGINE_VERSION })
+                  : m['homepage.menu.soon']()
+              }
+              mark={engineOut ? <CheckCircle aria-hidden /> : <Engine aria-hidden />}
               title={m['homepage.selfHost.engineTitle']()}
             >
               {m['homepage.selfHost.engineLine']({ platform: APP_NAME })}

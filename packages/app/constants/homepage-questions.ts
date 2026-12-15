@@ -6,12 +6,11 @@ import {
   Sparkle,
   Wrench,
 } from '@phosphor-icons/react'
-import { siteCliNoted, siteLanguagesNoted } from '@/constants/site-changelog-npm'
+import { SITE_PROVIDER_ANSWER, siteCliNoted, siteLanguagesNoted } from '@/constants/site-changelog-npm'
 import type {
   HomepageQuestionGroupIds,
   HomepageQuestionGroupMark,
 } from '@/types/interfaces/homepage-questions'
-import { APP_NAME } from '@repo/api/constants/app-config'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
@@ -72,7 +71,7 @@ export const HOMEPAGE_QUESTIONS = (): FaqEntry[] => [
   { q: m['homepage.questions.hostQ'](), a: m['homepage.questions.hostA']() },
   {
     q: m['homepage.questions.providerQ'](),
-    a: m['homepage.questions.providerA']({ platform: APP_NAME }),
+    a: SITE_PROVIDER_ANSWER(),
   },
   {
     q: m['homepage.questions.migrateQ'](),

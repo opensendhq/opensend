@@ -7,7 +7,7 @@ import {
   dashboardSandboxAddress,
 } from '@repo/api/constants/dashboard-sandbox'
 import type { HomepageQuestionGroup } from '@/types/interfaces/homepage-questions'
-import { siteCliNoted, siteLanguagesNoted } from '@/constants/site-changelog-npm'
+import { SITE_PROVIDER_ANSWER, SITE_SOON_ANSWER, siteCliNoted, siteLanguagesNoted } from '@/constants/site-changelog-npm'
 import { DASHBOARD_SANDBOX_OUTCOMES } from '@repo/api/constants/dashboard-sets'
 import type { HomepageQuestionGroupId } from '@/types/types/homepage-questions'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
@@ -37,7 +37,7 @@ const basics = (): FaqEntry[] => [
 const sending = (): FaqEntry[] => [
   {
     q: m['homepage.questions.providerQ'](),
-    a: m['homepage.questions.providerA']({ platform: APP_NAME }),
+    a: SITE_PROVIDER_ANSWER(),
   },
   { q: m['site.emailApi.senderQ'](), a: m['site.emailApi.senderA']() },
   { q: m['site.domains.waitQ'](), a: m['site.domains.waitA']({ platform: APP_NAME }) },
@@ -58,7 +58,7 @@ const building = (): FaqEntry[] => [
   { q: m['homepage.questions.hooksQ'](), a: m['homepage.questions.hooksA']() },
   { q: m['site.metrics.trackedQ'](), a: m['site.metrics.trackedA']() },
   { q: m['site.features.allQ'](), a: m['site.features.allA']() },
-  { q: m['site.features.soonQ'](), a: m['site.features.soonA']({ platform: APP_NAME }) },
+  { q: m['site.features.soonQ'](), a: SITE_SOON_ANSWER() },
 ]
 
 const assistant = (): FaqEntry[] => [

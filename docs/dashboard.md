@@ -861,8 +861,9 @@ What the groups hold:
   the file, and the other three are the homepage's own sentences. Then the three ways to install: one line on any Linux server, one file at
   the first boot of a new cloud server, and our compose file for Coolify or another platform that
   runs containers, with a link to `/contribute` for running it from the source, under a note
-  that names the version that is out (0.1.0, since 2026-12-13) and says it sends through the
-  platform until the engine joins the image. Next, what the line sets
+  that names the version that is out (`siteServerOut`) and how it sends: through the platform
+  until 0.2.0 is published, then with its own engine, through the platform or through OpenEmail
+  (`installNoteOut`). Next, what the line sets
   up (`SITE_SELF_HOST_SETUP_FACTS`: Docker when the server has none, Caddy for https, the mail
   ports, and the server's own command), the two ways to send and no third, what a server needs with the values it reads (`SERVER_URL`,
   `AUTH_SECRET`, `SERVER_DATA_DIR` and the ones that switch a service on), and the list of
@@ -994,8 +995,10 @@ Where the page could say more than the product does, this is what holds:
   platform's repository (The platform, below), and this product ran against it that day. It is
   on npm since 2026-12-12 (`@nextmail/engine` 0.1.0, the fonts session's release with the owner)
   and first delivered to a real mailbox that day (Google Workspace took its message, into Spam),
-  and neither the image nor the server's package carries it yet, so the second way is still not
-  offered: the page says "Soon" and must never show it working until the owner says it ships.
+  and the owner said it ships on 2026-12-15 ("let's do those", on a list that named it): server
+  0.2.0, cut that day and not published yet, carries it in the image and its installer (The engine
+  is a build argument, below). Until 0.2.0 is published the page says "Soon", and it switches by
+  itself once it is (`siteEngineOut`).
   No other service is named as a provider. He ruled
   Resend out in so many words, and took Cloudflare Email Service off the page when asked the
   same day, so neither is built without a new decision from him. On 2026-12-13 he made two such
@@ -2468,8 +2471,8 @@ SDK copy in `packages/sdk`) was run against a live engine: the link, a domain, a
 arrived signed at a receiving server, the signed events that moved it to `delivered`, the
 suppression list, a scheduled send and its cancel, and a received message, fifteen checks in
 all. That was a run by hand, not a test in this tree, and no real mailbox was involved. The
-engine is on npm, but neither the image nor the server's package carries it yet, so the site
-keeps saying Soon (What the page promises).
+engine is on npm, and server 0.2.0 carries it in the image and in its installer since
+2026-12-15; the site says Soon until 0.2.0 is published (What the page promises).
 
 The owner said on 2026-11-29 how this is meant to end: the product ships with the engine
 underneath, so a team that starts the product on a server of its own gets the engine started
@@ -7888,9 +7891,9 @@ in CSS is not shown. Also:
 SMTP on our cloud, which needs a host, a certificate and a DNS name that only the owner can set up
 (Hosting, SMTP), STARTTLS on the relay of a server of one's own, because Bun cannot turn an
 accepted socket into a TLS one, the content id of an image in a message sent over SMTP, which
-`emails.send` does not take. The image of a server of one's own is built without the sending
-engine, so such a server sends through the platform: the site marks the engine Soon, and the
-server's settings say Coming soon (Hosting, On a server of one's own). Other tools connect
+`emails.send` does not take. The image of a server of one's own that is out (0.1.0) is built
+without the sending engine: 0.2.0, cut on 2026-12-15 and not published yet, carries it, and until
+then the site marks the engine Soon (Hosting, On a server of one's own). Other tools connect
 through the API and webhooks, as the guide shows
 (The docs, Connect other tools), but there is no app of the product in the marketplaces of n8n,
 Make or Zapier, and no built-in export to a data warehouse. A webhook delivery is not sent again
@@ -8763,15 +8766,14 @@ of the first two is his of 2026-12-06: the platform "selected by default", the e
 other choice. Those two carry the platform's mark (`AppMark`, in its own colour) before their
 name, at the owner's request of 2026-12-12, and OpenEmail a paper plane, since its mark is not
 ours to show, in the one list (`DashboardServerSendingChoices`) that the setup page, the Server
-tab and the docs' scene share. The engine's choice is greyed out while its package is missing, which today is
-everywhere, since neither installer puts it beside the server (The engine, below). It reads
-"Coming soon. An update of this server brings it, with nothing to install.", the owner's word of
-2026-12-12 that nobody is asked to install it. Both installers take the engine through
-`ENGINE_PACKAGE`, the image as a build argument and `install.sh` as a variable, and both leave it
-empty. That is the owner's decision of 2026-12-13 ("Keep it out for now"), made when the
-server's package was about to reach npm: until then `install.sh` added `@nextmail/engine` by
-itself, so a server set up without Docker would have offered the engine while the image and the
-site said Soon. The engine is on npm since 2026-12-12.
+tab and the docs' scene share. The engine's choice is greyed out while its package is missing,
+and it reads "Coming soon. An update of this server brings it, with nothing to install.", the
+owner's word of 2026-12-12 that nobody is asked to install it. Both installers take the engine
+through `ENGINE_PACKAGE`, the image as a build argument and `install.sh` as a variable. The owner
+kept both empty on 2026-12-13 ("Keep it out for now") and launched the engine on 2026-12-15:
+since 0.2.0 the image's argument names `@nextmail/engine@0.1.0` (`SERVER_ENGINE_IMAGE_PACKAGE`)
+and `install.sh` adds `@nextmail/engine` unless the variable is set empty, so a server of 0.2.0
+offers the engine wherever an installer set it up. The engine is on npm since 2026-12-12.
 
 Below the three, the same list shows what is coming (`DASHBOARD_SERVER_SENDING_SOON`): one row
 today, Cloudflare Email Service, with Cloudflare's mark, greyed out, and the line "Coming soon.
@@ -8873,8 +8875,8 @@ asked for the open items to be cleared: `PRODUCT_SERVER_VERSION`, the manifest i
 It brings OpenEmail, the fixes that came with it and the image built from the same code as the
 package. `coolify.yaml` names the new image from the push that cut the version, so the image is
 published right after that push, then the package, and the entry is marked once both are served.
-The package's README, which npm shows, says the server sends through the platform or through
-OpenEmail, and that the engine joins a later version.
+The package's README, which npm shows, says the server sends with its own engine, or through
+the platform or OpenEmail, and that the installer adds the engine beside the package.
 
 **A Linux server.** `setup --url https://mail.example.com` writes, and never overwrites the
 first: the settings file with a new secret (`/etc/<product>/server.env`, readable by root only),
@@ -8886,9 +8888,9 @@ wrapper, `<product>-server`, that adds `status`, `logs`, `start`, `stop`, `resta
 `deploy/install.sh https://mail.example.com` is the one line for a new Debian or
 Ubuntu server: it installs Caddy and Bun, makes the user and the folders, installs the server's
 package, runs `setup`, starts everything and ends with the address of the setup page and its
-code, which it asks the program for (`owner`). It installs the engine only when `ENGINE_PACKAGE`
-names it (empty since 2026-12-13, Sending, above), in a second `bun add` that may fail without
-stopping anything, and its last lines follow what is installed: with the engine, port 25 and the
+code, which it asks the program for (`owner`). It installs the engine (`@nextmail/engine`)
+unless `ENGINE_PACKAGE` is set empty (since 2026-12-15, Sending, above), in a second `bun add`
+that may fail without stopping anything, and its last lines follow what is installed: with the engine, port 25 and the
 PTR record, and without it the platform's key on the setup page, as `install-docker.sh` says.
 It takes `@open-send/server` from npm, which is not
 published yet, so today it stops at that step unless `SERVER_PACKAGE` names a package built with
@@ -8988,10 +8990,11 @@ installer with Docker, Coolify, and any platform that runs a container. Seven fi
   would lift that for the Docker way.
 - **The engine is a build argument.** `ENGINE_PACKAGE` names what `bun add` installs beside the
   server, and `install.sh` reads a variable of the same name (On a server of one's own,
-  Sending). It is empty, so the image ships without the engine although `@nextmail/engine` is on npm
-since 2026-12-12, and it sends through the
-  platform with `NEXTMAIL_API_KEY`, or says that sending is not connected. That is the order
-  the owner gave for a new server: the platform first, the engine as the other choice.
+  Sending). Since 0.2.0 it names `@nextmail/engine@0.1.0` (`SERVER_ENGINE_IMAGE_PACKAGE`, which
+  `test/container.test.ts` holds the Dockerfile and `compose.build.yaml` to), and set empty it
+  leaves the engine out. The image of 0.1.0 has none, and it sends through the platform with
+  `NEXTMAIL_API_KEY`, or says that sending is not connected. The order the owner gave for a new
+  server stands: the platform first, the engine as the other choice.
 - **The start script makes the secret.** With no `AUTH_SECRET` it writes one to
   `/data/auth-secret` at the first start, readable by the server's user only, and hands the
   same one to every later start and every command, so nobody has to invent a secret to try the
@@ -9105,8 +9108,8 @@ The same day he allowed public packages in the organisation's settings, where th
 the package public and linked it to `opensendhq/opensend`. The name
 (`ghcr.io/opensendhq/opensend`, GitHub's registry under the public repository's owner and name)
 was a choice made while building it, not his words, and it is one line of the config. The image
-went out before the server's npm package and without the engine, which is on npm since 2026-12-12,
-so it sends through the platform until the engine joins it. The address of the installer is his
+went out before the server's npm package and without the engine, which is on npm since 2026-12-12.
+0.2.0 carries the engine. The address of the installer is his
 choice of 2026-12-12, made looking at Coolify's `curl ... | sudo bash`: the site serves
 `install-docker.sh` at `https://opensend.sh/install.sh` (`APP_PATHS.SELF_HOST_INSTALLER`), copied
 at every build of the site by `site-files.ts` from `apps/server/deploy`, so the file in the

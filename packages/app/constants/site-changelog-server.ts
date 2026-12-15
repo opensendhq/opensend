@@ -20,6 +20,8 @@ export const SITE_SERVER_FIRST_VERSION: string = '0.1.0'
 
 export const SITE_SERVER_OPEN_EMAIL_VERSION: string = '0.2.0'
 
+export const SITE_SERVER_ENGINE_VERSION: string = '0.2.0'
+
 export const SITE_CHANGELOG_MS_PER_SECOND: number = 1000
 
 export const SITE_SENDING_HOLDS_LINE = (): string =>
@@ -40,6 +42,13 @@ export const SITE_CHANGELOG_SERVER: SiteChangelogRelease[] = [
         platform: APP_NAME,
       }),
     changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () => m['site.changelog.notes.serverEngineLead'](),
+        line: () => m['site.changelog.notes.serverEngineLine']({ platform: APP_NAME }),
+        to: docs('self-hosting'),
+      },
       {
         kind: SITE_CHANGELOG_KINDS.NEW,
         area: SITE_CHANGELOG_AREAS.HOSTING,
