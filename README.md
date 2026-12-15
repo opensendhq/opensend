@@ -110,13 +110,13 @@ Or leave the code as it is and set `RESEND_BASE_URL=https://api.opensend.sh/v1/r
 
 ## Self-hosting
 
-OpenSend also runs on a server of your own: the dashboard, the API and the database in one program, with Nextmail behind it for sending. One line installs it on any Linux server, with Docker, https and the mail ports set up, and ends with the link to its setup page:
+OpenSend also runs on a server of your own: the dashboard, the API and the database in one program, which sends with its own engine or through Nextmail or OpenEmail. One line installs it on any Linux server, with Docker, https and the mail ports set up, and ends with the link to its setup page:
 
 ```bash
 curl -fsSL https://opensend.sh/install.sh | sudo bash
 ```
 
-The image, `ghcr.io/opensendhq/opensend`, is out since 13 December, at 0.1.0. It sends through Nextmail for now: its own sending engine and OpenEmail join it in 0.2.0, and Cloudflare Email Service is to follow. [Self-hosting](https://opensend.sh/docs/self-hosting) describes every way to run it, and [CONTRIBUTING.md](CONTRIBUTING.md) runs it from the source.
+The image, `ghcr.io/opensendhq/opensend`, is out since 13 December, and at 0.2.0 since 15 December. It sends with its own engine, or through Nextmail or OpenEmail with an API key, as you choose on the setup page. Cloudflare Email Service is to follow. [Self-hosting](https://opensend.sh/docs/self-hosting) describes every way to run it, and [CONTRIBUTING.md](CONTRIBUTING.md) runs it from the source.
 
 ### Performance
 

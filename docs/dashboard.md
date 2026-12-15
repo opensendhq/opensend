@@ -406,7 +406,7 @@ files of the same names under `types/interfaces` and `types/types`.
 | Features | `HomepageFeatures` | neutral | Every feature, fifteen of them, in a grid of three, each a cell with its icon in a tile of its family's colour, its name and one sentence, linked to its page (`HOMEPAGE_FEATURE_IDS`, read from the site map, coloured by `siteFeaturesTone`): the email API, migrating from Resend, templates, webhooks, inbound mail, test mode, broadcasts, audiences, automations, domains, suppressions, SMTP, API keys, metrics and logs. Test mode is the sandbox, whose page is titled Sandbox, so `HOMEPAGE_FEATURE_TITLES` names its cell. A page marked `soon` in the site map shows the Soon badge, and none is marked. Pointing at a cell lifts the tile on a hard shadow, wiggles the icon once and shows a pixel corner in the same colour (`docs/design-system.md`, Tones and pixels) |
 | Price | `HomepagePrice` | neutral | A heading whose percentage is worked out ("Up to 87% less than Resend." on the day it was written), then one cell for each plan at its own allowance: what it costs against Resend, and three bars, here, Resend and Mailgun, drawn to the largest of the three (`HomepagePriceBar`). Under them the basis of the numbers, the day they were read and a link to each provider's own pricing page (The price comparison, below) |
 | Open source | `HomepageOpenSource` | neutral | "Yours to change.", a button to the repository and a link to the About page, three numbered cells (`HOMEPAGE_SHAPE_STEPS`: add a method, remove one, keep it small) and four facts in a strip (`HOMEPAGE_TRUST_FACTS`: nothing held back, privacy first, secrets sealed, same code). Each sentence is one the About page or this file also makes |
-| Hosting | `HomepageSelfHost` | neutral | The dark band. "Three ways to run it." with "Use our cloud" and "Host it yourself", beside one card with the three ways as numbered rows that are links (`HOMEPAGE_HOSTING_WAYS`: we host it, you host it on the platform, you host it without the platform, which is marked Soon until a published version of the server carries the engine. The second row also names OpenEmail, as coming until 0.2.0 is published and beside the platform from then on). Below them two cards of the same kind (`HomepageHostingCard`): "What you own" (`HOMEPAGE_OWNED_PARTS`: Bun, SQLite, a folder, Better Auth and the platform, each with what it is for) and "How you start" (`HOMEPAGE_START_STEPS`: run it, make the owner account, connect sending, send the first email), whose footer links to the self-hosting page. The two cards replaced, on 2026-12-06, the typed terminal and the line about one-command installs; `/self-host` leads with that one line since 2026-12-13. Below `lg` every card stacks |
+| Hosting | `HomepageSelfHost` | neutral | The dark band. "Three ways to run it." with "Use our cloud" and "Host it yourself", beside one card with the three ways as numbered rows that are links (`HOMEPAGE_HOSTING_WAYS`: we host it, you host it on the platform, you host it without the platform, which is marked Soon until a published version of the server carries the engine. The second row also names OpenEmail, beside the platform since 0.2.0 is out, and as coming before that). Below them two cards of the same kind (`HomepageHostingCard`): "What you own" (`HOMEPAGE_OWNED_PARTS`: Bun, SQLite, a folder, Better Auth and the platform, each with what it is for) and "How you start" (`HOMEPAGE_START_STEPS`: run it, make the owner account, connect sending, send the first email), whose footer links to the self-hosting page. The two cards replaced, on 2026-12-06, the typed terminal and the line about one-command installs; `/self-host` leads with that one line since 2026-12-13. Below `lg` every card stacks |
 | Questions | `HomepageQuestionGroups` | neutral | Thirty-six questions in six groups of six, each group a cell with a tile in its colour, its name as a stamp and its own `FaqList` (`HOMEPAGE_QUESTION_GROUP_MARKS`, `homepageQuestionGroups` in `lib/homepage-questions.ts`). Most answers are the sentences a site page already gives, read from the same message key, so a fact is written once. `HomepageQuestions`, with one list beside the intro, stays the questions block of every other page |
 | Closing | `HomepageClosing` | blue | A band with the hero's pixel field, one sentence and the two buttons |
 
@@ -869,9 +869,9 @@ What the groups hold:
   the file, and the other three are the homepage's own sentences. Then the three ways to install: one line on any Linux server, one file at
   the first boot of a new cloud server, and our compose file for Coolify or another platform that
   runs containers, with a link to `/contribute` for running it from the source, under a note
-  that names the version that is out (`siteServerOut`) and how it sends: through the platform
-  until 0.2.0 is published, then with its own engine, through the platform or through OpenEmail
-  (`installNoteOut`). Next, what the line sets
+  that names the version that is out (`siteServerOut`) and how it sends: with its own engine,
+  through the platform or through OpenEmail, since 0.2.0 is out (`installNoteOut`). Next, what
+  the line sets
   up (`SITE_SELF_HOST_SETUP_FACTS`: Docker when the server has none, Caddy for https, the mail
   ports, and the server's own command), the four ways to send (`SiteSendingWays`, below), what
   a server needs with the values it reads (`SERVER_URL`,
@@ -897,10 +897,11 @@ What the groups hold:
   platform's: what it is, the table that sets it beside the platform and the steps with their
   records, both read from the hosting page of the docs (`DOCS_PAGE_HOSTING`), so the site and
   the docs cannot say two things, then six differences to know before choosing and four
-  questions. Its hero carries Soon until 0.2.0 is published. Both provider pages show the
+  questions. Its hero carried Soon until 0.2.0 was published, on 2026-12-15. Both provider pages
+  show the
   settings a server reads with one card, `SiteSettingValues`. The engine's section on the
-  platform's page follows the release too: its Soon goes and its sentence names the version
-  once 0.2.0 is published (`siteEngineOut`).
+  platform's page followed the release too: its Soon went and its sentence names the version
+  since 0.2.0 is published (`siteEngineOut`).
 - **About** (`/about`, `SiteAbout`). The owner asked on 2026-12-05 for it to be about the people
   and the reasons, and gave its four points himself: we built the product to contribute to open
   source, it promotes the platform as our API-first email infrastructure, and we are committed to
@@ -1024,9 +1025,9 @@ Where the page could say more than the product does, this is what holds:
   on npm since 2026-12-12 (`@nextmail/engine` 0.1.0, the fonts session's release with the owner)
   and first delivered to a real mailbox that day (Google Workspace took its message, into Spam),
   and the owner said it ships on 2026-12-15 ("let's do those", on a list that named it): server
-  0.2.0, cut that day and not published yet, carries it in the image and its installer (The engine
-  is a build argument, below). Until 0.2.0 is published the page says "Soon", and it switches by
-  itself once it is (`siteEngineOut`).
+  0.2.0, cut that day and published on 2026-12-15, carries it in the image and its installer (The
+  engine is a build argument, below). Until 0.2.0 was published the page said "Soon", and it
+  switched by itself when the entry of that version got its day (`siteEngineOut`).
   No other service is named as a provider. He ruled
   Resend out in so many words, and took Cloudflare Email Service off the page when asked the
   same day, so neither is built without a new decision from him. On 2026-12-13 he made two such
@@ -1045,12 +1046,13 @@ Where the page could say more than the product does, this is what holds:
   and the ways that are coming wherever the others are ("include it everywhere how we include
   the others"): so the same four are the rows under "Works on" in the Self-host menu, OpenEmail
   has a page of its own (`/providers/openemail`), and the second row of the home page's Hosting
-  band names OpenEmail, as coming and, once 0.2.0 is published, beside the platform. Nothing
+  band names OpenEmail: as coming until 0.2.0 was published, and beside the platform since.
+  Nothing
   may show Cloudflare Email Service working: it is a row and a card marked Soon, and both lead
   to `/self-host`. OpenEmail joins the server in
   0.2.0 (`SITE_SERVER_OPEN_EMAIL_VERSION`), whose entry in the server's changelog
-  (`site-changelog-server.ts`) was cut on 2026-12-15 and is not published yet. The site and the
-  docs switch by themselves the day that entry gets its `published` day: `siteServerHas` turns
+  (`site-changelog-server.ts`) was cut on 2026-12-15 and published on 2026-12-15. The site and the
+  docs switched by themselves when that entry got its `published` day: `siteServerHas` turns
   the card's Soon into "Since 0.2.0", takes the Soon off the menu's rows, off the engine's row
   on the home page and off the engine's section on the platform's page, and turns the sentence
   of the ways to send, the menu's note, the two answers, the second row of the Hosting band,
@@ -1097,7 +1099,8 @@ Where the page could say more than the product does, this is what holds:
   source), and the star count shows its real number. A clone is for changing the code, and
   `/contribute` gives a contributor's commands. A server of one's own comes from the one line on
   `/self-host`, which installs the image. The image is public since 2026-12-13.
-  `@open-send/server` is on npm since 2026-12-13, at 0.1.0, so the hosting docs give the
+  `@open-send/server` is on npm since 2026-12-13, at 0.2.0 since 2026-12-15, so the hosting docs
+  give the
   installer without Docker and `cloud-init.sh` too.
 - **The licence answers follow `LICENSE`.** The product is under MIT, and the website, its
   content and the admin panel are published under `LICENSE-PROPRIETARY` and are not open source
@@ -2510,8 +2513,8 @@ SDK copy in `packages/sdk`) was run against a live engine: the link, a domain, a
 arrived signed at a receiving server, the signed events that moved it to `delivered`, the
 suppression list, a scheduled send and its cancel, and a received message, fifteen checks in
 all. That was a run by hand, not a test in this tree, and no real mailbox was involved. The
-engine is on npm, and server 0.2.0 carries it in the image and in its installer since
-2026-12-15; the site says Soon until 0.2.0 is published (What the page promises).
+engine is on npm, and server 0.2.0, out since 2026-12-15, carries it in the image and in its
+installer; the site said Soon until that version was published (What the page promises).
 
 The owner said on 2026-11-29 how this is meant to end: the product ships with the engine
 underneath, so a team that starts the product on a server of its own gets the engine started
@@ -7959,9 +7962,7 @@ in CSS is not shown. Also:
 SMTP on our cloud, whose relay and Compose file are ready since 2026-12-15 and which needs a small
 server and a DNS name that only the owner can set up (Hosting, SMTP, Relay only), STARTTLS on the relay of a server of one's own, because Bun cannot turn an
 accepted socket into a TLS one, the content id of an image in a message sent over SMTP, which
-`emails.send` does not take. The image of a server of one's own that is out (0.1.0) is built
-without the sending engine: 0.2.0, cut on 2026-12-15 and not published yet, carries it, and until
-then the site marks the engine Soon (Hosting, On a server of one's own). Other tools connect
+`emails.send` does not take. Other tools connect
 through the API and webhooks, as the guide shows
 (The docs, Connect other tools), but there is no app of the product in the marketplaces of n8n,
 Make or Zapier, and no built-in export to a data warehouse. SDKs: the
@@ -8936,7 +8937,8 @@ next version of both is 0.2.0. The package is built from that day's code and the
 from `92a32706f`, before the sign-in library moved to 1.7.30 (Signing in): the image carries
 that upgrade only once it is built again, as 0.2.0. 0.2.0 was cut on 2026-12-15, when the owner
 asked for the open items to be cleared: `PRODUCT_SERVER_VERSION`, the manifest in `prebuild` and
-`coolify.yaml` name it, and its entry in the server's changelog waits for its `published` day.
+`coolify.yaml` name it, and its entry in the server's changelog has its `published` day since
+the owner published the image and the package on 2026-12-15.
 It brings OpenEmail, the fixes that came with it and the image built from the same code as the
 package. `coolify.yaml` names the new image from the push that cut the version, so the image is
 published right after that push, then the package, and the entry is marked once both are served.
@@ -9188,7 +9190,11 @@ the package public and linked it to `opensendhq/opensend`. The name
 (`ghcr.io/opensendhq/opensend`, GitHub's registry under the public repository's owner and name)
 was a choice made while building it, not his words, and it is one line of the config. The image
 went out before the server's npm package and without the engine, which is on npm since 2026-12-12.
-0.2.0 carries the engine. The address of the installer is his
+0.2.0 carries the engine: he published it on 2026-12-15, the image first and the package after it,
+from `4f4a4b977`, with one script that starts the builder, signs in to the registry with his
+GitHub login, runs `image:publish` and the release of `server`, and skips a step whose version
+the registry already holds. An agent wrote that script and he ran it, since both commands are
+refused to agents. The address of the installer is his
 choice of 2026-12-12, made looking at Coolify's `curl ... | sudo bash`: the site serves
 `install-docker.sh` at `https://opensend.sh/install.sh` (`APP_PATHS.SELF_HOST_INSTALLER`), copied
 at every build of the site by `site-files.ts` from `apps/server/deploy`, so the file in the

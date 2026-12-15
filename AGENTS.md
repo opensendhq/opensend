@@ -310,18 +310,19 @@ Everyone else runs it on a server of their own, such as one at Hetzner, started 
 with the engine underneath, and is to install, run and upgrade it with one command each. Our
 cloud is live since 2026-12-06. A server of one's own comes from its image,
 `ghcr.io/opensendhq/opensend` (`PRODUCT_IMAGE`), which the installer with Docker, Coolify and
-every container platform pull: 0.1.0 is public since 2026-12-13, and only the owner publishes a
-new version, with `bun run image:publish` in `apps/server` (`docs/dashboard.md`, Hosting, In
-containers). The engine, `@nextmail/engine`, is on npm since 2026-12-12 and is not in the image
-yet. The server's own package, `@open-send/server`, is on npm at 0.1.0 since 2026-12-13, and
-the installer without Docker installs it from there. That day the owner decided two things
-about it. It starts on npm at 0.1.0, the number the image carries, and both go on to 0.2.0
-from there
-("incremental, no skipped version"). He kept the engine out of both installers that day, and on
-2026-12-15 he launched it ("let's do those", on the list that named it): 0.2.0 carries
-`@nextmail/engine` 0.1.0 in the image, and the installer without Docker installs it unless
-`ENGINE_PACKAGE` is set empty. The site's Soon turns into "Since 0.2.0" by itself once that
-version is published (`siteEngineOut`).
+every container platform pull: 0.1.0 is public since 2026-12-13 and 0.2.0 since 2026-12-15, and
+only the owner publishes a new version, with `bun run image:publish` in `apps/server`
+(`docs/dashboard.md`, Hosting, In containers). The engine, `@nextmail/engine`, is on npm since
+2026-12-12 and in the image since 0.2.0. The server's own package, `@open-send/server`, is on
+npm since 2026-12-13, at 0.2.0 since 2026-12-15, and the installer without Docker installs it from
+there. On 2026-12-13 the owner decided two things about it. It started on npm at 0.1.0, the
+number the image carried, and both went on to 0.2.0 from there ("incremental, no skipped
+version"). He kept the engine out of both installers that day, and on 2026-12-15 he launched
+it ("let's do those", on the list that named it): 0.2.0 carries `@nextmail/engine` 0.1.0 in
+the image, and the installer without Docker installs it unless `ENGINE_PACKAGE` is set empty.
+The site said Soon until that version was published and switched by itself (`siteEngineOut`).
+The server's package ships both installers, the two first-boot files and its README inside
+it, so what they say is fixed with each version: bring them up to date before a release.
 
 ### Code Quality
 
@@ -439,8 +440,8 @@ settings hold them (`docs/dashboard.md`, Hosting).
   its own, so that it pays the platform nothing. That engine was written on 2026-11-28 in the
   platform's repository (`apps/engine` in `../nextmail`) and is reached with `NEXTMAIL_API_URL`
   and a key, with no code here. It is on npm since 2026-12-12 (`@nextmail/engine` 0.1.0) and first
-  delivered real mail that day, and neither the image nor the server's package carries it yet, so
-  the site still says Soon (`docs/dashboard.md`, The engine). On 2026-12-06 the owner decided that the owner
+  delivered real mail that day, and the server carries it since 0.2.0, which is out since
+  2026-12-15 (`docs/dashboard.md`, The engine). On 2026-12-06 the owner decided that the owner
   of such a server chooses between the two in the dashboard, the platform first and the engine
   as the other choice. How that was built was not his words and he was told of it: the
   platform's key is kept sealed in the server's settings, a choice saved there overrules
@@ -456,7 +457,7 @@ settings hold them (`docs/dashboard.md`, Hosting).
   nextmail"). It is for a server of one's own only, never our cloud. It was built on the branch
   `openemail-integration`, which he asked for, and that branch was merged into `main` on
   2026-12-13 (rule 14). So the code ships with the API, where it stays off: only a server of
-  one's own turns it on, and no version of the server that is out carries it yet. How it was
+  one's own turns it on, from version 0.2.0 of the server, which is out since 2026-12-15. How it was
   built was not his words:
   OpenEmail is a mail host, so each domain gets one sender mailbox there and is taken as a
   domain that only sends, and its limits (100 emails a day for a domain on its Starter plan,
@@ -1813,10 +1814,10 @@ hooks let through beside `main`. It is empty, and a name goes on it only when th
 for a branch by that name: an agent still creates no branch of its own. What the merge brought
 is in the changelogs since 2026-12-15: the platform's day 2026-12-13 has the idempotency key
 after its day, with the broadcasts' smaller groups, and the server's 0.2.0, cut that day and
-waiting for the owner to publish it, has OpenEmail and the three fixes of the shared key (a
+published on 2026-12-15, has OpenEmail and the three fixes of the shared key (a
 domain for one workspace, the question a key is asked before it is kept, the webhook of a
-closed workspace). The card of OpenEmail on the self-host page loses its Soon by itself once
-that entry is published (`docs/dashboard.md`, What the page promises). Work in the one checkout, and because several
+closed workspace). The card of OpenEmail on the self-host page lost its Soon by itself when
+that entry was marked published (`docs/dashboard.md`, What the page promises). Work in the one checkout, and because several
 sessions share it, stage only the files you changed (`git add <file>`, never `git add -A` or
 `git commit -a`).
 

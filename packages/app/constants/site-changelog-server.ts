@@ -35,6 +35,7 @@ export const SITE_CHANGELOG_SERVER: SiteChangelogRelease[] = [
   {
     date: '2026-12-15',
     version: SITE_SERVER_OPEN_EMAIL_VERSION,
+    published: '2026-12-15',
     title: () => m['site.changelog.releases.server020Title']({ openEmail: OPEN_EMAIL_NAME }),
     summary: () =>
       m['site.changelog.releases.server020Summary']({

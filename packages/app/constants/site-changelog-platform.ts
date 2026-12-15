@@ -27,9 +27,13 @@ import {
   SITE_CHANGELOG_CLI_PATH,
   SITE_CHANGELOG_KINDS,
   SITE_CHANGELOG_SDK_PATH,
+  SITE_CHANGELOG_SERVER_PATH,
 } from '@/constants/site-changelog-sets'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
-import { SITE_SENDING_HOLDS_LINE } from '@/constants/site-changelog-server'
+import {
+  SITE_SENDING_HOLDS_LINE,
+  SITE_SERVER_OPEN_EMAIL_VERSION,
+} from '@/constants/site-changelog-server'
 import {
   DASHBOARD_KEY_REQUESTS_LIMIT,
   DASHBOARD_KEY_REQUESTS_PERIOD_SECONDS,
@@ -141,6 +145,18 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
             cloudflare: DASHBOARD_SERVER_CLOUDFLARE_NAME,
           }),
         to: SITE_OPEN_EMAIL_PATH,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () =>
+          m['site.changelog.notes.serverSecondOutLead']({ version: SITE_SERVER_OPEN_EMAIL_VERSION }),
+        line: () =>
+          m['site.changelog.notes.serverSecondOutLine']({
+            platform: APP_NAME,
+            openEmail: OPEN_EMAIL_NAME,
+          }),
+        to: SITE_CHANGELOG_SERVER_PATH,
       },
     ],
   },
