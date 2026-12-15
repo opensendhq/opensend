@@ -17,6 +17,7 @@ export interface ServerPaths {
   CONTAINER_GROUP: '../deploy/compose.yaml'
   CONTAINER_BUILD: '../deploy/compose.build.yaml'
   CONTAINER_COOLIFY: '../deploy/coolify.yaml'
+  CONTAINER_FLY: '../deploy/fly.toml'
   PACKAGE_MANIFEST: '../prebuild/package.json'
   WORKER_CONFIG: '../../api/wrangler.dashboard.jsonc'
   CONTAINER_PROGRAM: '/opt/opensend/node_modules/@open-send/server/server.js'

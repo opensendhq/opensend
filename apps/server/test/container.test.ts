@@ -222,6 +222,15 @@ describe('the image and the group of containers', () => {
     expect(built).toContain(`ENGINE_PACKAGE: \${ENGINE_PACKAGE-${SERVER_ENGINE_IMAGE_PACKAGE}}\n`)
   })
 
+  test('give Fly.io the image of this version, the port the server listens on, a volume for the data and a machine that never stops', () => {
+    const fly = readFileSync(join(import.meta.dir, SERVER_PATHS.CONTAINER_FLY), 'utf8')
+    expect(fly).toContain(`image = "${PRODUCT_IMAGE}:${SERVER_VERSION}"\n`)
+    expect(fly).toContain(`internal_port = ${CONTAINER_TEST_SITE_PORT}\n`)
+    expect(fly).toContain('destination = "/data"\n')
+    expect(fly).toContain('auto_stop_machines = "off"\n')
+    expect(fly).toContain('min_machines_running = 1\n')
+  })
+
   test('give Coolify the image of this version, its address on the port the server listens on, and a folder that lasts', () => {
     const coolify = readFileSync(join(import.meta.dir, SERVER_PATHS.CONTAINER_COOLIFY), 'utf8')
     const manifest = JSON.parse(readFileSync(join(import.meta.dir, SERVER_PATHS.PACKAGE_MANIFEST), 'utf8'))

@@ -9076,6 +9076,15 @@ installer with Docker, Coolify, and any platform that runs a container. Seven fi
   1,000 stars on GitHub, and its page said on 2026-12-12 that outside contributions are paused,
   so for now the file is pasted. SMTP and the engine are not offered there: Coolify's proxy
   serves `https` only and keeps its certificates.
+- **Fly.io** (`fly.toml`, since 2026-12-15, at the owner's word) runs the image on one machine
+  that never stops, since the schedule runs every minute, with the data on a volume at `/data`
+  and Fly's proxy in front for `https`. Its `app` and `SERVER_URL` are examples to change, the
+  volume is made with `fly volumes create opensend_data` and the setup code set with
+  `fly secrets set SERVER_SETUP_CODE=...` before `fly deploy`. It names the image of the
+  server's version, as `coolify.yaml` does, and `test/container.test.ts` holds it to the
+  version. SMTP and the engine are not offered there: the file serves `https` only. It has not
+  been run on Fly.io yet, so it stays out of the site and the public docs until a run on a Fly.io
+  account proves it.
 - **Any other platform that runs a container** (Dokploy, Railway, Render, Portainer and the
   like) needs four things: the image, port 3000 or its own `PORT`, a lasting volume on `/data`,
   and `SERVER_URL` set to the address it gives. Behind its proxy, `SERVER_TRUSTED_PROXIES` set
