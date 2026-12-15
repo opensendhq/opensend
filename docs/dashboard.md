@@ -8951,11 +8951,14 @@ Ubuntu server: it installs Caddy and Bun, makes the user and the folders, instal
 package, runs `setup`, starts everything and ends with the address of the setup page and its
 code, which it asks the program for (`owner`). It installs the engine (`@nextmail/engine`)
 unless `ENGINE_PACKAGE` is set empty (since 2026-12-15, Sending, above), in a second `bun add`
-that may fail without stopping anything, and its last lines follow what is installed: with the engine, port 25 and the
-PTR record, and without it the platform's key on the setup page, as `install-docker.sh` says.
-It takes `@open-send/server` from npm, which is not
-published yet, so today it stops at that step unless `SERVER_PACKAGE` names a package built with
-`bun run server:pack`: the installer that works now is `install-docker.sh` (In containers, below).
+that may fail without stopping anything, and its last lines follow what is installed: with the
+engine, port 25 and the PTR record, and without it a key of the platform or of OpenEmail on the
+setup page. `install-docker.sh` names all three ways in its line, since the image carries the
+engine. The owner asked for OpenEmail in those lines on 2026-12-15, before 0.2.0 went out: the
+server's package ships both installers and the two first-boot files, so what they say is fixed
+with each version, and so is its README.
+It takes `@open-send/server` from npm, where it is since 2026-12-13, and `SERVER_PACKAGE` names
+another package instead, such as one built with `bun run server:pack`.
 With an email as a second word and a terminal
 it asks for the owner's password instead, as it did before the setup page existed. Run a second
 time it keeps the settings, asks the program whether the server has its owner, and starts the

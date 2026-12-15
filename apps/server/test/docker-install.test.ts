@@ -33,6 +33,7 @@ import {
   DOCKER_TEST_REFUSALS,
   DOCKER_TEST_RENAMED_SETTING,
   DOCKER_TEST_RETRY_SAID,
+  DOCKER_TEST_SEND_LINE,
   DOCKER_TEST_SETTINGS_FILE,
   DOCKER_TEST_SETTINGS_MODE,
   DOCKER_TEST_SETUP_LINE,
@@ -168,6 +169,7 @@ describe('the installer with Docker', () => {
     expect(done.said).toContain(`https://${DOCKER_TEST_HOST}`)
     expect(done.said).toContain(DOCKER_TEST_NO_OWNER)
     expect(done.said).toContain(DOCKER_TEST_SETUP_LINE)
+    expect(done.said).toContain(DOCKER_TEST_SEND_LINE)
     expect(done.said).toContain(DOCKER_TEST_LAST_LINE)
   })
 

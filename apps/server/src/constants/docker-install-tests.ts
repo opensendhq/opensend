@@ -1,3 +1,5 @@
+import { APP_NAME } from '@repo/api/constants/app-config'
+import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import {
   PRODUCT_IMAGE,
   PRODUCT_SERVER_COMMAND,
@@ -81,6 +83,8 @@ export const DOCKER_TEST_STDIN_FLAG: string = '-s'
 export const DOCKER_TEST_PIPED_STDIO: StdioOptions = ['pipe', 'pipe', 'pipe']
 
 export const DOCKER_TEST_LAST_LINE: string = `commands: ${PRODUCT_SERVER_COMMAND} status`
+
+export const DOCKER_TEST_SEND_LINE: string = `or ${APP_NAME} or ${OPEN_EMAIL_NAME} with an API key`
 
 export const DOCKER_TEST_STUB_DOCKER: string = [
   '#!/bin/sh',

@@ -5,8 +5,8 @@ process. It sends with its own engine, which needs port 25 open both ways, or th
 hosted platform or OpenEmail with an API key of your account there. The installer adds the
 engine (`@nextmail/engine`) beside this package. The command is `opensend-server`, and it needs [Bun](https://bun.sh) 1.3 or newer.
 
-This is a first release, and it has not yet run on a server that exchanges mail with the large
-mailbox providers. Treat it as new.
+This is an early release: treat it as new. A server that sends with its own engine starts from an
+address the large mailbox providers do not know yet, and has a reputation to earn.
 
 ## Install it
 
@@ -111,7 +111,8 @@ every start (`settings_overruled`).
 Under Settings, Server the owner gives an API key of the hosted platform, or an account API key
 of OpenEmail. The server asks the service whether the key is good before it keeps it, keeps it
 sealed and never shows it again. The change holds at once, with no restart. The engine on the
-server is another way to send, and it is greyed out until a version of the server carries it.
+server is the third way to send, and it takes no key: it can be chosen once its package is
+installed beside this one, and is greyed out until then.
 Cloudflare Email Service is listed there as coming soon, and cannot be chosen yet.
 
 Choose before you add a domain. A domain is registered with one way of sending and has DNS
@@ -242,8 +243,8 @@ opensend-server password someone@example.com
 `upgrade` installs the newest version of the server, and of the engine when it is installed,
 writes the service files of that version and restarts. Running `install.sh` again does no harm: it keeps your settings.
 
-This part has run on test servers of our own, with Ubuntu 24.04 and Debian 12, and never yet
-on a server that faces the internet. Read `install.sh` before you trust it.
+This part has run on test servers of our own, with Ubuntu 24.04 and Debian 12. Read `install.sh`
+before you trust it.
 
 ## On a cloud server, at its first boot
 

@@ -221,7 +221,7 @@ if ! "$COMMAND" owner >/dev/null 2>&1; then
   say "nobody owns it yet"
   { "$COMMAND" owner 2>/dev/null || true; } | tail -n +2 | while IFS= read -r LINE; do say "$LINE"; done
 fi
-say "to send: choose Nextmail on the setup page and give it an API key, then add your domain in the dashboard"
+say "to send: on the setup page, choose the engine, which needs port 25 open both ways and a PTR record for this address, or Nextmail or OpenEmail with an API key. Then add your domain in the dashboard"
 say "for SMTP: once 'cd $DIR && docker compose exec $NAME ls /tls' lists cert.pem, add SMTP_PORT=465 to $SETTINGS, open port 465 and run $NAME-server start"
 say "commands: $NAME-server status | logs | restart | upgrade | owner | password <email>"
 }

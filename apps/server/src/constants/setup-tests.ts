@@ -1,4 +1,5 @@
 import { APP_NAME } from '@repo/api/constants/app-config'
+import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import { PRODUCT_IMAGE } from '@repo/api/constants/product-config'
 import type { StdioOptions } from 'node:child_process'
 import { SERVER_COMMANDS, SERVER_ENV } from '#server/constants/server'
@@ -277,4 +278,4 @@ export const SETUP_TEST_ENGINE_SAID: string = 'installed the engine, which sends
 
 export const SETUP_TEST_ENGINE_LINE: string = 'next: open port 25 both ways'
 
-export const SETUP_TEST_PLATFORM_LINE: string = `to send: choose ${APP_NAME} on the setup page`
+export const SETUP_TEST_PLATFORM_LINE: string = `to send: choose ${APP_NAME} or ${OPEN_EMAIL_NAME} on the setup page`
