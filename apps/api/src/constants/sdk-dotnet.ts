@@ -6,7 +6,7 @@ import {
 import { SDK_FOLDER } from '#api/constants/sdk-languages'
 import type { SdkDotnetFiles } from '#api/types/interfaces/sdk-languages'
 
-export const SDK_DOTNET_VERSION: string = '1.0.0'
+export const SDK_DOTNET_VERSION: string = '1.1.0'
 
 export const SDK_DOTNET_FLOOR: string = '8'
 

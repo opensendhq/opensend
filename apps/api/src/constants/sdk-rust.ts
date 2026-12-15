@@ -2,7 +2,7 @@ import { PRODUCT_CRATE, PRODUCT_SLUG } from '#api/constants/product-config'
 import { SDK_FOLDER } from '#api/constants/sdk-languages'
 import type { SdkRustFiles } from '#api/types/interfaces/sdk-languages'
 
-export const SDK_RUST_VERSION: string = '1.0.0'
+export const SDK_RUST_VERSION: string = '1.1.0'
 
 export const SDK_RUST_FLOOR: string = '1.88'
 

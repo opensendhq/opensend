@@ -3419,6 +3419,14 @@ export interface OpenSendInputs {
      * @see https://opensend.sh/docs/api/server/get
      */
     get: Record<string, never>
+    /**
+     * Inspect how the server sends. How a server a team hosts itself sends email: through Nextmail with a key, with the engine on the server, or through OpenEmail with a key. It says whether a key is saved and never the key. Only the owner of the server, signed in, is told how many domains it holds, and on our cloud it says the email goes through Nextmail.
+     *
+     * Calls `GET /v1/server/sending`.
+     * @see https://opensend.sh/docs/sdk/server/inspect
+     * @see https://opensend.sh/docs/api/server/inspect
+     */
+    inspect: Record<string, never>
   }
   account: {
     /**
@@ -5957,6 +5965,33 @@ export interface OpenSendOutputs {
           /** How much each workspace may use, or `null` where there is no limit. */
           limit: number | null
         }>
+    }
+    /** Inspect how the server sends. How a server a team hosts itself sends email: through Nextmail with a key, with the engine on the server, or through OpenEmail with a key. It says whether a key is saved and never the key. Only the owner of the server, signed in, is told how many domains it holds, and on our cloud it says the email goes through Nextmail. */
+    inspect: {
+      object: 'server_sending'
+      /** What the owner chose in the dashboard: `platform` to send through Nextmail with a key, `engine` to send with the engine on this server, `openemail` to send through OpenEmail with an account API key. `null` while nothing was chosen there, and the settings the server started with decide. */
+      way: 'platform' | 'engine' | 'openemail' | null
+      /** How the server sends right now, or `null` while it cannot send. On our cloud it is `platform` while Nextmail is connected. */
+      running: 'platform' | 'engine' | 'openemail' | null
+      /** Whether an API key of Nextmail is saved on the server. The key itself is never returned. */
+      key: boolean
+      /** Whether an account API key of OpenEmail is saved on the server. The key itself is never returned. */
+      openEmailKey: boolean
+      /** Whether the engine is installed on this server, so that it can be chosen. */
+      engine: boolean
+      /** How many domains the workspaces of this server have. A domain is registered with one way of sending, so the way can change only while this is 0. It counts every workspace, so only the owner of the server is told: anybody else, and every caller on our cloud, gets `null`. */
+      domains: number | null
+      /** Where the server takes email over SMTP, with an API key as the password, or `null` while SMTP is off. Only a server a team hosts itself has it. */
+      smtp: {
+          /** The name a program connects to for SMTP: the host of the server's address. */
+          host: string
+          /** The port that speaks TLS from the first byte, or `null` when it is off. */
+          port: number | null
+          /** The address the port without TLS listens on, or `null` when it is off. It takes a sign-in only from this machine and from trusted proxies. */
+          plainHost: string | null
+          /** The port without TLS, or `null` when it is off. */
+          plainPort: number | null
+        } | null
     }
   }
   account: {

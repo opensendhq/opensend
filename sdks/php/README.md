@@ -86,8 +86,8 @@ the other way round. The address must be `https`, or plain `http` on this comput
 - `emails->send`, `emails->batch` and `events->send` also take `idempotencyKey:`: a repeat with
   the same key answers with the first result and sends nothing twice.
 - Each call is one request, and the client never retries it: `$opensend->emails->send` is
-  `POST /v1/emails`. The docs show every method over REST, in TypeScript, Python, Ruby, Go and
-  PHP, as a command and as an MCP tool.
+  `POST /v1/emails`. The docs show every method over REST, in every SDK, as a
+  command and as an MCP tool.
 - The key is kept outside the object, so `var_dump`, `print_r`, `var_export` and a cast to an
   array never show it, and a client cannot be serialized.
 

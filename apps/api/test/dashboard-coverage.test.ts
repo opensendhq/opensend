@@ -20,7 +20,6 @@ const FOR_PEOPLE = [
   'workspace.inspect',
   'workspace.edit',
   'server.update',
-  'server.inspect',
   'ask.send',
   'ask.chats',
   'ask.chat',

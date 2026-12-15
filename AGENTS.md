@@ -1659,13 +1659,10 @@ workspace and owns none, and `account.update` changes a person's own name and pi
 is not a person. The same holds for `account.edit` and `account.verify`, which move the person to
 another sign-in address, for `account.remove`, which deletes them, and for `members.inspect` and
 `members.edit`, which read and change the emails about the plan a person gets from a workspace,
-since a key gets none. One read waits
-for a version: `server.inspect`, which says how a server of one's own sends, answers a
-signed-in person only. The two fixes it waited for are in since 2026-12-15: its `domains`
-answers the owner of the server alone, and on our cloud it says `platform` while the platform is
-connected. It opens to keys with the next minor version of the SDK, which moves every SDK in
-every language, so the owner decides when (`docs/dashboard.md`, On a server of one's own).
-Anything else that
+since a key gets none. `server.inspect`, which says how a server of one's own sends, answers
+keys since 2026-12-15, with the minor version of every SDK that day (`docs/dashboard.md`, On a
+server of one's own): only the owner of the server, signed in, is told how many domains it
+holds. Anything else that
 only the dashboard can do is a gap: close it in the change that finds it.
 
 The gates are tests. `test/dashboard-sdk.test.ts` fails while the generated SDK tables differ from

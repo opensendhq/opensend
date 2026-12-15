@@ -1,10 +1,10 @@
 package sh.opensend;
 
 final class Constants {
-    static final String VERSION = "1.0.0";
+    static final String VERSION = "1.1.0";
     static final String SIGNATURE_HEADER = "opensend-signature";
     static final String NAME = "OpenSend";
-    static final String AGENT = "opensend-java/1.0.0";
+    static final String AGENT = "opensend-java/1.1.0";
     static final String DEFAULT_URL = "https://api.opensend.sh";
     static final String KEY_ENV = "OPENSEND_API_KEY";
     static final String URL_ENV = "OPENSEND_API_URL";

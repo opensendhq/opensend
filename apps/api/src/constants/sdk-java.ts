@@ -6,7 +6,7 @@ import {
 import { SDK_FOLDER } from '#api/constants/sdk-languages'
 import type { SdkJavaFiles } from '#api/types/interfaces/sdk-languages'
 
-export const SDK_JAVA_VERSION: string = '1.0.0'
+export const SDK_JAVA_VERSION: string = '1.1.0'
 
 export const SDK_JAVA_FLOOR: string = '17'
 

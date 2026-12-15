@@ -2,10 +2,10 @@ namespace OpenSend;
 
 internal static class Constants
 {
-    internal const string Version = "1.0.0";
+    internal const string Version = "1.1.0";
     internal const string SignatureHeader = "opensend-signature";
     internal const string Name = "OpenSend";
-    internal const string Agent = "opensend-dotnet/1.0.0";
+    internal const string Agent = "opensend-dotnet/1.1.0";
     internal const string DefaultUrl = "https://api.opensend.sh";
     internal const string KeyEnv = "OPENSEND_API_KEY";
     internal const string UrlEnv = "OPENSEND_API_URL";

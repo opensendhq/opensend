@@ -17,6 +17,27 @@ const ruby: DashboardDocsLanguageFacts = DOCS_INDEX.languages.ruby
 
 export const SITE_CHANGELOG_RUBY: SiteChangelogRelease[] = [
   {
+    date: '2026-12-15',
+    version: '1.1.0',
+    title: () => m['site.changelog.releases.serverInspectTitle'](),
+    summary: () => m['site.changelog.releases.serverInspectSummary'](),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.serverInspectLead'](),
+        line: () => m['site.changelog.notes.serverInspectRubyLine'](),
+        to: docs('self-hosting'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.readmeEverySdkLead'](),
+        line: () => m['site.changelog.notes.readmeEverySdkLine'](),
+      },
+    ],
+  },
+  {
     date: '2026-12-12',
     version: '1.0.0',
     published: '2026-12-13',

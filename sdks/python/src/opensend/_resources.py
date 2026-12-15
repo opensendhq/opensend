@@ -181,6 +181,7 @@ if TYPE_CHECKING:
         RunsRetryInput,
         RunsRetryOutput,
         ServerGetOutput,
+        ServerInspectOutput,
         SuppressionsCreateInput,
         SuppressionsCreateOutput,
         SuppressionsListInput,
@@ -2527,6 +2528,21 @@ class Server(Resource):
         See https://opensend.sh/docs/sdk/server/get
         """
         return self._call("server.get", "GET", "/v1/server", None, None)
+
+    def inspect(self) -> ServerInspectOutput:
+        """Inspect how the server sends.
+
+        How a server a team hosts itself sends email: through Nextmail with a key,
+        with the engine on the server, or through OpenEmail with a key. It says
+        whether a key is saved and never the key. Only the owner of the server,
+        signed in, is told how many domains it holds, and on our cloud it says the
+        email goes through Nextmail.
+
+        Calls `GET /v1/server/sending`.
+
+        See https://opensend.sh/docs/sdk/server/inspect
+        """
+        return self._call("server.inspect", "GET", "/v1/server/sending", None, None)
 
 
 class Account(Resource):

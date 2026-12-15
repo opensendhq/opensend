@@ -11,4 +11,7 @@ public sealed class Server : ResourceGroup
 
     public Task<JsonObject> GetAsync(CancellationToken cancellationToken = default) =>
         TransmitAsync("server.get", "GET", "/v1/server", null, null, null, cancellationToken);
+
+    public Task<JsonObject> InspectAsync(CancellationToken cancellationToken = default) =>
+        TransmitAsync("server.inspect", "GET", "/v1/server/sending", null, null, null, cancellationToken);
 }

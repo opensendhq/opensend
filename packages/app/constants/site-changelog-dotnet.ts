@@ -22,6 +22,21 @@ const dotnet: DashboardDocsLanguageFacts = DOCS_INDEX.languages.dotnet
 
 export const SITE_CHANGELOG_DOTNET: SiteChangelogRelease[] = [
   {
+    date: '2026-12-15',
+    version: '1.1.0',
+    title: () => m['site.changelog.releases.serverInspectTitle'](),
+    summary: () => m['site.changelog.releases.serverInspectSummary'](),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.serverInspectLead'](),
+        line: () => m['site.changelog.notes.serverInspectLine'](),
+        to: docs('self-hosting'),
+      },
+    ],
+  },
+  {
     date: '2026-12-13',
     version: '1.0.0',
     published: '2026-12-13',

@@ -1979,19 +1979,6 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "signedIn": false
         },
         {
-          "name": "server.update",
-          "call": "update",
-          "title": "Update server settings",
-          "verb": "PATCH",
-          "path": "/v1/server",
-          "scope": "workspace:write",
-          "effect": "write",
-          "tool": null,
-          "command": null,
-          "sdk": false,
-          "signedIn": true
-        },
-        {
           "name": "server.inspect",
           "call": "inspect",
           "title": "Inspect how the server sends",
@@ -1999,6 +1986,19 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "path": "/v1/server/sending",
           "scope": "workspace:read",
           "effect": "read",
+          "tool": "server_inspect",
+          "command": "opensend server inspect",
+          "sdk": true,
+          "signedIn": false
+        },
+        {
+          "name": "server.update",
+          "call": "update",
+          "title": "Update server settings",
+          "verb": "PATCH",
+          "path": "/v1/server",
+          "scope": "workspace:write",
+          "effect": "write",
           "tool": null,
           "command": null,
           "sdk": false,
@@ -2569,8 +2569,8 @@ export const DOCS_INDEX: DashboardDocsIndex = {
         "workspace.get",
         "members.list",
         "server.get",
-        "workspace.inspect",
         "server.inspect",
+        "workspace.inspect",
         "ask.send",
         "ask.chats",
         "ask.chat",
@@ -3740,7 +3740,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
   },
   "sdk": {
     "package": "@open-send/sdk",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "node": "20.3.0",
     "keyEnv": "OPENSEND_API_KEY",
     "urlEnv": "OPENSEND_API_URL",
@@ -3790,7 +3790,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
     "python": {
       "package": "opensend-sdk",
       "module": "opensend",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "floor": "3.11",
       "keyEnv": "OPENSEND_API_KEY",
       "urlEnv": "OPENSEND_API_URL",
@@ -3835,7 +3835,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
     "ruby": {
       "package": "opensend-sdk",
       "module": "OpenSend",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "floor": "3.3",
       "keyEnv": "OPENSEND_API_KEY",
       "urlEnv": "OPENSEND_API_URL",
@@ -3880,7 +3880,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
     "go": {
       "package": "github.com/opensendhq/opensend-go",
       "module": "opensend",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "floor": "1.26",
       "keyEnv": "OPENSEND_API_KEY",
       "urlEnv": "OPENSEND_API_URL",
@@ -3929,7 +3929,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
     "php": {
       "package": "opensend/sdk",
       "module": "OpenSend",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "floor": "8.2",
       "keyEnv": "OPENSEND_API_KEY",
       "urlEnv": "OPENSEND_API_URL",
@@ -3970,7 +3970,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
     "java": {
       "package": "sh.opensend:opensend",
       "module": "sh.opensend",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "floor": "17",
       "keyEnv": "OPENSEND_API_KEY",
       "urlEnv": "OPENSEND_API_URL",
@@ -4015,7 +4015,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
     "dotnet": {
       "package": "OpenSend",
       "module": "OpenSend",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "floor": "8",
       "keyEnv": "OPENSEND_API_KEY",
       "urlEnv": "OPENSEND_API_URL",
@@ -4060,7 +4060,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
     "rust": {
       "package": "opensend",
       "module": "opensend",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "floor": "1.88",
       "keyEnv": "OPENSEND_API_KEY",
       "urlEnv": "OPENSEND_API_URL",
@@ -4121,7 +4121,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
   "cli": {
     "bin": "opensend",
     "package": "@open-send/cli",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "usage": "The OpenSend command line: every tool of the API as a command.\n\nUsage: opensend <command> [flags]\n\nSign in:\n  login                     Sign in from the browser, and save the key as a profile\n  logout                    Remove a profile\n  whoami                    Show the workspace the key belongs to\n  profile list|use          List the profiles, or choose the one to use\n\nThe API:\n  <group> <action>          Call one method, for example opensend emails send\n  commands                  List every command\n  api <verb> <path>         Send a request of your own\n\nAgents and the shell:\n  mcp serve|tools|config    Serve the tools to an agent, list them, or print a setup\n  completion bash|zsh|fish  Print the completion script of a shell\n\nGroups:\n  account, api-keys, audiences, automations, billing, broadcasts,\n  contact-properties, contacts, domains, emails, events, images, imports,\n  inbound, logs, members, methods, metrics, runs, server, suppressions,\n  templates, topics, webhooks, workspace\n\nFlags:\n  --json                    Print JSON. It is the default when the output is not a terminal\n  --input <json>            The whole input as JSON, as @file, or - for standard input\n  --profile <name>          Use this profile instead of the active one\n  --yes, -y                 Do not ask before removing something\n  --dry-run                 Print the request instead of sending it\n  --all                     Read every page of a list\n  --max <number>            Stop --all after this many items\n  --no-input                Never ask a question\n  --help, -h                Show help, as JSON with --json\n  --version                 Print the version\n\nRun opensend <group> to see its actions.\nOPENSEND_API_KEY, with OPENSEND_API_URL, wins over the active profile.",
     "configHomeEnv": "XDG_CONFIG_HOME",
     "configFolder": ".config",

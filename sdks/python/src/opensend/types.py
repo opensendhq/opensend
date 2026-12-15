@@ -6025,6 +6025,55 @@ class ServerGetOutput(TypedDict):
     """
 
 
+class ServerInspectOutputSmtp(TypedDict):
+    host: str
+    """The name a program connects to for SMTP: the host of the server's address."""
+    port: int | None
+    """The port that speaks TLS from the first byte, or `null` when it is off."""
+    plainHost: str | None
+    """The address the port without TLS listens on, or `null` when it is off. It takes a
+    sign-in only from this machine and from trusted proxies.
+    """
+    plainPort: int | None
+    """The port without TLS, or `null` when it is off."""
+
+
+class ServerInspectOutput(TypedDict):
+    """What server.inspect answers with."""
+
+    object: Literal["server_sending"]
+    way: Literal["platform", "engine", "openemail"] | None
+    """What the owner chose in the dashboard: `platform` to send through Nextmail with a
+    key, `engine` to send with the engine on this server, `openemail` to send through
+    OpenEmail with an account API key. `null` while nothing was chosen there, and the
+    settings the server started with decide.
+    """
+    running: Literal["platform", "engine", "openemail"] | None
+    """How the server sends right now, or `null` while it cannot send. On our cloud it
+    is `platform` while Nextmail is connected.
+    """
+    key: bool
+    """Whether an API key of Nextmail is saved on the server. The key itself is never
+    returned.
+    """
+    openEmailKey: bool
+    """Whether an account API key of OpenEmail is saved on the server. The key itself is
+    never returned.
+    """
+    engine: bool
+    """Whether the engine is installed on this server, so that it can be chosen."""
+    domains: int | None
+    """How many domains the workspaces of this server have. A domain is registered with
+    one way of sending, so the way can change only while this is 0. It counts every
+    workspace, so only the owner of the server is told: anybody else, and every
+    caller on our cloud, gets `null`.
+    """
+    smtp: ServerInspectOutputSmtp | None
+    """Where the server takes email over SMTP, with an API key as the password, or
+    `null` while SMTP is off. Only a server a team hosts itself has it.
+    """
+
+
 class AccountGetOutputUser(TypedDict):
     id: str
     """The id of the person."""

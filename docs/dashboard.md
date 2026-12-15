@@ -6247,11 +6247,13 @@ serves is the one the owner signed, and a program compiled against Central's cop
   crate is the slug (`PRODUCT_CRATE`, `opensend`), with its version in `Cargo.toml`, which a
   test holds equal to `SDK_RUST_VERSION`. Each has a
   version of its own, like the CLI
-  (`SDK_PYTHON_VERSION`, 1.1.0, held equal to `pyproject.toml`; `SDK_RUBY_VERSION`, 1.0.0,
-  written into `version.rb`, which the gemspec reads; `SDK_GO_VERSION`, 1.0.0, written into
+  (`SDK_PYTHON_VERSION`, 1.2.0, held equal to `pyproject.toml`; `SDK_RUBY_VERSION`, 1.1.0,
+  written into `version.rb`, which the gemspec reads; `SDK_GO_VERSION`, 1.1.0, written into
   `constants.go` as `Version`, since a Go module has no version but its tag; `SDK_PHP_VERSION`,
-  1.0.0, written into `Constants.php` as `VERSION`, since Packagist takes a version from its
-  tag too), and a changelog
+  1.1.0, written into `Constants.php` as `VERSION`, since Packagist takes a version from its
+  tag too; Java, .NET and Rust at 1.1.0 as well). Those versions were cut on 2026-12-15, when
+  `server.inspect` opened to keys, and wait to be published: the registries serve Python 1.1.0
+  and the others 1.0.0. Each has a changelog
   track of its own (The changelog).
 - **Python.** `sdks/python`: `src/<module>/` holds a hand-written core (`_client.py`,
   `_errors.py`, `_webhooks.py`) and four generated files: `types.py` (a `TypedDict` for the input
@@ -9355,16 +9357,16 @@ Not proven, or not built:
   the mail port.
 - **An invitation link does not prove an address.** Whoever the owner hands a link to becomes
   that address on the server. That is why only the owner is given links.
-- **`server.inspect` is not in the SDK, the command line or the tools.** How the server sends
-  is read by a signed-in person only. It was left out of the minor version of 2026-12-13 (SDK
-  1.4.0) for two reasons found that day, both fixed on 2026-12-15. Its `domains` counted the
+- **`server.inspect` answers keys since 2026-12-15.** How the server sends is a tool, a command
+  (`server inspect`) and a method of every SDK: SDK 1.5.0 with API 1.5.0, CLI 1.3.0, Python 1.2.0
+  and Ruby, Go, PHP, Java, .NET and Rust 1.1.0, all cut that day at the owner's word ("complete
+  all the code things") and waiting for him to publish them. It was left out of the minor version
+  of 2026-12-13 (SDK 1.4.0) for two reasons found that day, both fixed on 2026-12-15. Its `domains` counted the
   domains of every workspace on the server, which a key of one workspace must not read: it is
   now `null` for anybody but the owner of the server (`serverOwns`), and on our cloud. And on our
   cloud nothing notes a host, so it said `running: null`, a server that cannot send: it now says
-  `platform` while the platform is connected (`ports.deliver`). What is left is the version:
-  opening it to keys adds a method to the SDK and to every SDK in another language, so each moves
-  to its next minor and waits to be published. The owner decides when, and until then it is the
-  one read that only the dashboard has.
+  `platform` while the platform is connected (`ports.deliver`). A key always gets `domains`
+  `null`, since no key is the owner of the server.
 - **A key of another account of the platform is not noticed.** A new key for the same way is
   taken as the same account. Workspaces that were linked under the old account keep their old
   links, so a move to another account means removing the domains first, like a change of way.

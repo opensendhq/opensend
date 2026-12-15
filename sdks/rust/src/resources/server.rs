@@ -16,4 +16,8 @@ impl<'a> Server<'a> {
     pub fn get(&self) -> Result<Value, Error> {
         self.client.transmit("server.get", "GET", "/v1/server", None, None, None)
     }
+
+    pub fn inspect(&self) -> Result<Value, Error> {
+        self.client.transmit("server.inspect", "GET", "/v1/server/sending", None, None, None)
+    }
 }

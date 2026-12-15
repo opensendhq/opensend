@@ -574,6 +574,10 @@ module OpenSend
       def get
         transmit("server.get", "GET", "/v1/server", nil, nil, nil)
       end
+
+      def inspect_
+        transmit("server.inspect_", "GET", "/v1/server/sending", nil, nil, nil)
+      end
     end
 
     class Account < Resource

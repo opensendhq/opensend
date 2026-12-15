@@ -7720,6 +7720,24 @@ type ServerGetOutputLimits struct {
 	Limit *int64 `json:"limit"`
 }
 
+type ServerInspectOutput struct {
+	Object       string                   `json:"object"`
+	Way          *string                  `json:"way"`
+	Running      *string                  `json:"running"`
+	Key          bool                     `json:"key"`
+	OpenEmailKey bool                     `json:"openEmailKey"`
+	Engine       bool                     `json:"engine"`
+	Domains      *int64                   `json:"domains"`
+	SMTP         *ServerInspectOutputSMTP `json:"smtp"`
+}
+
+type ServerInspectOutputSMTP struct {
+	Host      string  `json:"host"`
+	Port      *int64  `json:"port"`
+	PlainHost *string `json:"plainHost"`
+	PlainPort *int64  `json:"plainPort"`
+}
+
 type AccountGetOutput struct {
 	Object     string                       `json:"object"`
 	Kind       string                       `json:"kind"`

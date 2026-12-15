@@ -55852,6 +55852,132 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       }
     },
     {
+      "name": "server.inspect",
+      "call": "inspect",
+      "title": "Inspect how the server sends",
+      "verb": "GET",
+      "path": "/v1/server/sending",
+      "scope": "workspace:read",
+      "effect": "read",
+      "tool": "server_inspect",
+      "command": "opensend server inspect",
+      "sdk": true,
+      "signedIn": false,
+      "namespace": "server",
+      "description": "How a server a team hosts itself sends email: through Nextmail with a key, with the engine on the server, or through OpenEmail with a key. It says whether a key is saved and never the key. Only the owner of the server, signed in, is told how many domains it holds, and on our cloud it says the email goes through Nextmail.",
+      "input": [],
+      "output": [
+        {
+          "path": "object",
+          "depth": 0,
+          "type": "\"server_sending\"",
+          "required": true,
+          "description": "Always `server_sending`."
+        },
+        {
+          "path": "way",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "What the owner chose in the dashboard: `platform` to send through Nextmail with a key, `engine` to send with the engine on this server, `openemail` to send through OpenEmail with an account API key. `null` while nothing was chosen there, and the settings the server started with decide.",
+          "values": [
+            "platform",
+            "engine",
+            "openemail"
+          ]
+        },
+        {
+          "path": "running",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "How the server sends right now, or `null` while it cannot send. On our cloud it is `platform` while Nextmail is connected.",
+          "values": [
+            "platform",
+            "engine",
+            "openemail"
+          ]
+        },
+        {
+          "path": "key",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether an API key of Nextmail is saved on the server. The key itself is never returned."
+        },
+        {
+          "path": "openEmailKey",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether an account API key of OpenEmail is saved on the server. The key itself is never returned."
+        },
+        {
+          "path": "engine",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether the engine is installed on this server, so that it can be chosen."
+        },
+        {
+          "path": "domains",
+          "depth": 0,
+          "type": "integer | null",
+          "required": true,
+          "description": "How many domains the workspaces of this server have. A domain is registered with one way of sending, so the way can change only while this is 0. It counts every workspace, so only the owner of the server is told: anybody else, and every caller on our cloud, gets `null`."
+        },
+        {
+          "path": "smtp",
+          "depth": 0,
+          "type": "object | null",
+          "required": true,
+          "description": "Where the server takes email over SMTP, with an API key as the password, or `null` while SMTP is off. Only a server a team hosts itself has it."
+        },
+        {
+          "path": "smtp.host",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The name a program connects to for SMTP: the host of the server's address."
+        },
+        {
+          "path": "smtp.port",
+          "depth": 1,
+          "type": "integer | null",
+          "required": true,
+          "description": "The port that speaks TLS from the first byte, or `null` when it is off."
+        },
+        {
+          "path": "smtp.plainHost",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The address the port without TLS listens on, or `null` when it is off. It takes a sign-in only from this machine and from trusted proxies."
+        },
+        {
+          "path": "smtp.plainPort",
+          "depth": 1,
+          "type": "integer | null",
+          "required": true,
+          "description": "The port without TLS, or `null` when it is off."
+        }
+      ],
+      "example": {
+        "curl": "curl \"$OPENSEND_API_URL/v1/server/sending\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
+        "sdk": "await opensend.server.inspect()",
+        "python": "opensend.server.inspect()",
+        "ruby": "opensend.server.inspect_",
+        "go": "result, err := client.Server.Inspect(ctx)",
+        "php": "$opensend->server->inspect()",
+        "java": "opensend.server().inspect()",
+        "dotnet": "await opensend.Server.InspectAsync()",
+        "rust": "let result = opensend.server().inspect()?;",
+        "cli": "opensend server inspect",
+        "mcp": "{\n  \"name\": \"server_inspect\",\n  \"arguments\": {}\n}",
+        "response": "{\n  \"object\": \"server_sending\",\n  \"way\": null,\n  \"running\": null,\n  \"key\": false,\n  \"openEmailKey\": false,\n  \"engine\": false,\n  \"domains\": null,\n  \"smtp\": null\n}"
+      }
+    },
+    {
       "name": "server.update",
       "call": "update",
       "title": "Update server settings",
@@ -56021,132 +56147,6 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "cli": null,
         "mcp": null,
         "response": "{\n  \"object\": \"server\",\n  \"selfHosted\": true,\n  \"owner\": true,\n  \"signUps\": \"closed\",\n  \"limits\": [\n    {\n      \"id\": \"transactional\",\n      \"limit\": 50000\n    },\n    {\n      \"id\": \"marketing\",\n      \"limit\": null\n    },\n    {\n      \"id\": \"contacts\",\n      \"limit\": 10000\n    },\n    {\n      \"id\": \"domains\",\n      \"limit\": null\n    },\n    {\n      \"id\": \"members\",\n      \"limit\": 25\n    }\n  ]\n}"
-      }
-    },
-    {
-      "name": "server.inspect",
-      "call": "inspect",
-      "title": "Inspect how the server sends",
-      "verb": "GET",
-      "path": "/v1/server/sending",
-      "scope": "workspace:read",
-      "effect": "read",
-      "tool": null,
-      "command": null,
-      "sdk": false,
-      "signedIn": true,
-      "namespace": "server",
-      "description": "How a server a team hosts itself sends email: through Nextmail with a key, with the engine on the server, or through OpenEmail with a key. It says whether a key is saved and never the key, and it answers a signed-in person.",
-      "input": [],
-      "output": [
-        {
-          "path": "object",
-          "depth": 0,
-          "type": "\"server_sending\"",
-          "required": true,
-          "description": "Always `server_sending`."
-        },
-        {
-          "path": "way",
-          "depth": 0,
-          "type": "string | null",
-          "required": true,
-          "description": "What the owner chose in the dashboard: `platform` to send through Nextmail with a key, `engine` to send with the engine on this server, `openemail` to send through OpenEmail with an account API key. `null` while nothing was chosen there, and the settings the server started with decide.",
-          "values": [
-            "platform",
-            "engine",
-            "openemail"
-          ]
-        },
-        {
-          "path": "running",
-          "depth": 0,
-          "type": "string | null",
-          "required": true,
-          "description": "How the server sends right now, or `null` while it cannot send. On our cloud it is `platform` while Nextmail is connected.",
-          "values": [
-            "platform",
-            "engine",
-            "openemail"
-          ]
-        },
-        {
-          "path": "key",
-          "depth": 0,
-          "type": "boolean",
-          "required": true,
-          "description": "Whether an API key of Nextmail is saved on the server. The key itself is never returned."
-        },
-        {
-          "path": "openEmailKey",
-          "depth": 0,
-          "type": "boolean",
-          "required": true,
-          "description": "Whether an account API key of OpenEmail is saved on the server. The key itself is never returned."
-        },
-        {
-          "path": "engine",
-          "depth": 0,
-          "type": "boolean",
-          "required": true,
-          "description": "Whether the engine is installed on this server, so that it can be chosen."
-        },
-        {
-          "path": "domains",
-          "depth": 0,
-          "type": "integer | null",
-          "required": true,
-          "description": "How many domains the workspaces of this server have. A domain is registered with one way of sending, so the way can change only while this is 0. It counts every workspace, so only the owner of the server is told: anybody else, and every caller on our cloud, gets `null`."
-        },
-        {
-          "path": "smtp",
-          "depth": 0,
-          "type": "object | null",
-          "required": true,
-          "description": "Where the server takes email over SMTP, with an API key as the password, or `null` while SMTP is off. Only a server a team hosts itself has it."
-        },
-        {
-          "path": "smtp.host",
-          "depth": 1,
-          "type": "string",
-          "required": true,
-          "description": "The name a program connects to for SMTP: the host of the server's address."
-        },
-        {
-          "path": "smtp.port",
-          "depth": 1,
-          "type": "integer | null",
-          "required": true,
-          "description": "The port that speaks TLS from the first byte, or `null` when it is off."
-        },
-        {
-          "path": "smtp.plainHost",
-          "depth": 1,
-          "type": "string | null",
-          "required": true,
-          "description": "The address the port without TLS listens on, or `null` when it is off. It takes a sign-in only from this machine and from trusted proxies."
-        },
-        {
-          "path": "smtp.plainPort",
-          "depth": 1,
-          "type": "integer | null",
-          "required": true,
-          "description": "The port without TLS, or `null` when it is off."
-        }
-      ],
-      "example": {
-        "curl": "curl \"$OPENSEND_API_URL/v1/server/sending\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
-        "sdk": null,
-        "python": null,
-        "ruby": null,
-        "go": null,
-        "php": null,
-        "java": null,
-        "dotnet": null,
-        "rust": null,
-        "cli": null,
-        "mcp": null,
-        "response": "{\n  \"object\": \"server_sending\",\n  \"way\": null,\n  \"running\": null,\n  \"key\": false,\n  \"openEmailKey\": false,\n  \"engine\": false,\n  \"domains\": 3,\n  \"smtp\": null\n}"
       }
     }
   ],

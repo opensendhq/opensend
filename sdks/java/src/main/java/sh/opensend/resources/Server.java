@@ -12,4 +12,8 @@ public final class Server extends ResourceGroup {
     public Map<String, Object> get() {
         return transmit("server.get", "GET", "/v1/server", null, null, null);
     }
+
+    public Map<String, Object> inspect() {
+        return transmit("server.inspect", "GET", "/v1/server/sending", null, null, null);
+    }
 }

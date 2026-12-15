@@ -681,6 +681,8 @@ export const OPENSEND_INPUTS: Record<string, OpenSendInputField[]> = {
   ],
   'server.get': [
   ],
+  'server.inspect': [
+  ],
   'account.get': [
   ],
   'methods.list': [

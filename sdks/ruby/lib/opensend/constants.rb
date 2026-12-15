@@ -3,7 +3,7 @@
 module OpenSend
   SIGNATURE_HEADER = "opensend-signature"
   NAME = "OpenSend"
-  AGENT = "opensend-ruby/1.0.0"
+  AGENT = "opensend-ruby/1.1.0"
   DEFAULT_URL = "https://api.opensend.sh"
   KEY_ENV = "OPENSEND_API_KEY"
   URL_ENV = "OPENSEND_API_URL"

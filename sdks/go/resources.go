@@ -640,6 +640,10 @@ func (r *Server) Get(ctx context.Context) (*ServerGetOutput, error) {
 	return call[ServerGetOutput](ctx, r.client, "Server.Get", "GET", "/v1/server", nil, nil)
 }
 
+func (r *Server) Inspect(ctx context.Context) (*ServerInspectOutput, error) {
+	return call[ServerInspectOutput](ctx, r.client, "Server.Inspect", "GET", "/v1/server/sending", nil, nil)
+}
+
 type Account struct{ client *Client }
 
 func (r *Account) Get(ctx context.Context) (*AccountGetOutput, error) {

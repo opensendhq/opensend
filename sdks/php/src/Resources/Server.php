@@ -12,4 +12,9 @@ final class Server extends ResourceGroup
     {
         return $this->transmit('server.get', 'GET', '/v1/server', null, null);
     }
+
+    public function inspect(): array
+    {
+        return $this->transmit('server.inspect', 'GET', '/v1/server/sending', null, null);
+    }
 }

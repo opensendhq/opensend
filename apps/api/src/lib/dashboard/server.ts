@@ -21,7 +21,7 @@ import {
   DASHBOARD_SCOPES,
   DASHBOARD_SIGN_UPS,
 } from '#api/constants/dashboard-sets'
-import { forbidden, refused } from '#api/lib/dashboard/errors'
+import { refused } from '#api/lib/dashboard/errors'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import {
   noteServerSendingChanged,
@@ -233,7 +233,6 @@ export const updateServer = async (
 }
 
 export const inspectServer = async (context: DashboardContext) => {
-  if (context.actor.kind !== DASHBOARD_ACTOR_KINDS.SESSION) throw forbidden()
   const row = await serverRowOf(context.store, context.ports)
   return serverSendingViewOf(context, row, serverOwns(context, row))
 }
@@ -255,11 +254,10 @@ export const serverGet = defineDashboardMethod({
 })
 
 export const serverInspect = defineDashboardMethod({
-  person: true,
   namespace: DASHBOARD_NAMESPACES.SERVER,
   call: DASHBOARD_CALLS.INSPECT,
   title: 'Inspect how the server sends',
-  description: `How a server a team hosts itself sends email: through ${APP_NAME} with a key, with the engine on the server, or through ${OPEN_EMAIL_NAME} with a key. It says whether a key is saved and never the key, and it answers a signed-in person.`,
+  description: `How a server a team hosts itself sends email: through ${APP_NAME} with a key, with the engine on the server, or through ${OPEN_EMAIL_NAME} with a key. It says whether a key is saved and never the key. Only the owner of the server, signed in, is told how many domains it holds, and on our cloud it says the email goes through ${APP_NAME}.`,
   ask: 'How does this server send email?',
   effect: DASHBOARD_EFFECTS.READ,
   scope: DASHBOARD_SCOPES.WORKSPACE_READ,

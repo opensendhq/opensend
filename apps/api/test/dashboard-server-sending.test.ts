@@ -261,7 +261,8 @@ describe('how a server of one\'s own sends', () => {
     const withKey = (method: string, path: string, body?: unknown) =>
       fetchWith(env, key.body.token as string, method, path, body)
     expect((await withKey('GET', API_PATHS.DASHBOARD_SERVER)).status).toBe(200)
-    expect((await withKey('GET', API_PATHS.DASHBOARD_SERVER_SENDING)).status).toBe(403)
+    const readByKey = await withKey('GET', API_PATHS.DASHBOARD_SERVER_SENDING)
+    expect([readByKey.status, readByKey.body.domains]).toEqual([200, null])
     const written = await withKey('PATCH', API_PATHS.DASHBOARD_SERVER, {
       sending: 'platform',
       platformKey: KEY,

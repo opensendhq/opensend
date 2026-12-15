@@ -7,7 +7,7 @@ import { SDK_FOLDER, SDK_SHAPE_KINDS } from '#api/constants/sdk-languages'
 import type { SdkPythonFiles } from '#api/types/interfaces/sdk-languages'
 import type { SdkShapeKind } from '#api/types/types/sdk-languages'
 
-export const SDK_PYTHON_VERSION: string = '1.1.0'
+export const SDK_PYTHON_VERSION: string = '1.2.0'
 
 export const SDK_PYTHON_FLOOR: string = '3.11'
 

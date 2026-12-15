@@ -52,7 +52,6 @@ const PERSON_ONLY = [
   'workspace.inspect',
   'workspace.edit',
   'server.update',
-  'server.inspect',
   'ask.chats',
   'ask.chat',
   'ask.save',

@@ -1586,6 +1586,18 @@ export const OPENSEND_METHODS: OpenSendMethod[] = [
     idOnly: false,
   },
   {
+    name: 'server.inspect',
+    namespace: 'server',
+    call: 'inspect',
+    verb: 'GET',
+    path: '/v1/server/sending',
+    title: 'Inspect how the server sends',
+    description: 'How a server a team hosts itself sends email: through Nextmail with a key, with the engine on the server, or through OpenEmail with a key. It says whether a key is saved and never the key. Only the owner of the server, signed in, is told how many domains it holds, and on our cloud it says the email goes through Nextmail.',
+    effect: 'read',
+    tool: 'server_inspect',
+    idOnly: false,
+  },
+  {
     name: 'account.get',
     namespace: 'account',
     call: 'get',

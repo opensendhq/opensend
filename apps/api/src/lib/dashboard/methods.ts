@@ -310,6 +310,7 @@ const coreMethods: readonly DashboardMethod[] = [
   listedMethod(membersUpdate),
   listedMethod(membersRemove),
   listedMethod(serverGet),
+  listedMethod(serverInspect),
   listedMethod(accountGet),
 ]
 
@@ -332,7 +333,6 @@ const everyMethod: readonly DashboardMethod[] = [
   listedMethod(workspaceInspect),
   listedMethod(workspaceEdit),
   listedMethod(serverUpdate),
-  listedMethod(serverInspect),
   listedMethod(accountUpdate),
   listedMethod(accountEdit),
   listedMethod(accountVerify),

@@ -88,7 +88,7 @@ the other way round. The address must be `https`, or plain `http` on this comput
   `imports.inspect_` and `opensend.methods_.list`. `send` keeps its name, as it does on a
   socket.
 - Each call is one request, and the client never retries it: `opensend.emails.send` is
-  `POST /v1/emails`. The docs show every method over REST, in TypeScript, Python and Ruby, as a
+  `POST /v1/emails`. The docs show every method over REST, in every SDK, as a
   command and as an MCP tool.
 
 ## Errors

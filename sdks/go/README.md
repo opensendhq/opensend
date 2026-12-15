@@ -114,7 +114,7 @@ the other way round. The address must be `https`, or plain `http` on this comput
 - Each call is one request, and the client never retries it: it opens a connection for each call
   and follows no redirect. An `*http.Client` of your own keeps its transport, with its redirects
   turned off. `client.Emails.Send` is `POST /v1/emails`. The docs show every method over REST, in
-  TypeScript, Python, Ruby and Go, as a command and as an MCP tool.
+  every SDK, as a command and as an MCP tool.
 - A client is safe to share between goroutines: make one and use it everywhere.
 
 ## Errors
