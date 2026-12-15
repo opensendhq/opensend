@@ -1107,7 +1107,7 @@ One Worker, `opensend-api`, serves everything under `/v1`:
 
 | File in `apps/api` | What it is |
 | --- | --- |
-| `wrangler.dashboard.jsonc` | The Worker's config. The top level is the hosted Worker and binds the real database and the bucket `opensend-files`, which holds the copies of hosted images, the files of a scheduled email on a topic and the files of received mail. Its `local` environment is for `wrangler dev` and binds the same two remotely (one environment, AGENTS.md, Development). Its `contributor` environment is for `bun run dev:contributor` and binds a local database and a local bucket (Run it) |
+| `wrangler.dashboard.jsonc` | The Worker's config. The top level is the hosted Worker and binds the real database and the bucket `opensend-files`, which holds the copies of hosted images, the files of a scheduled email on a topic and the files of received mail. Its `local` environment is for `wrangler dev` and binds the same two remotely (one environment, AGENTS.md, Development). Its `contributor` environment is for `bun run dev:contributor` and binds a local database and a local bucket (Run it). Every environment also binds `KEY_REQUESTS`, the limit on the requests of API keys (Requests of API keys, below) |
 | `src/workers/dashboard.ts` | The entry. `apps/server` calls the same handler, `handleDashboardRequest`, on a server of one's own (Hosting, On a server of one's own) |
 | `src/routes/dashboard-group.ts` | `dashboardGroupApp(slots)`: CORS, health, the request scope, tRPC, MCP, REST, errors |
 | `src/routes/dashboard/resend.ts` | Mounts the Resend dialect under `/v1/resend`, before the REST routes (Coming from Resend) |
@@ -1174,6 +1174,22 @@ can branch on (`domain_taken`, `member_limit`), an English sentence for REST and
 the app, all in `constants/dashboard-refusals.ts`. REST answers
 `{ error: { type, code, message, requestId } }`, tRPC carries the message key, and an MCP tool
 answers with `isError`.
+
+### Requests of API keys
+
+Since 2026-12-15 the API keys of one workspace may make 100 requests in any 10 seconds between
+them (`DASHBOARD_KEY_REQUESTS_LIMIT` and `DASHBOARD_KEY_REQUESTS_PERIOD_SECONDS` in
+`constants/dashboard-key-requests.ts`), on REST and on MCP alike. The number was proposed to the
+owner that day, when he asked for the open items to be cleared, as the ten a second Resend allows
+a team; it was not his words. The Worker counts through Cloudflare's rate limiting binding
+`KEY_REQUESTS` (`ratelimits` in every environment of `wrangler.dashboard.jsonc`, namespace
+`92814`), keyed by the workspace id, which `keyRequestsPort` turns into `ports.keyRequests`.
+`keyActor` asks it once the key is found and alive, before the key's `lastUsedAt` is written, so a
+refused request writes nothing: no log row and no count of requests. It answers `429` with the
+code `rate_limited` and a `Retry-After` header of 10 seconds. A limiter that throws lets the
+request through, a session is never counted, and a server of one's own has no binding, so it sets
+no limit. The binding counts per Cloudflare location and is not exact, which is enough to stop a
+flood. `test/key-requests.test.ts` holds the config to the constants.
 
 ## Signing in
 

@@ -809,6 +809,22 @@ export interface DashboardDomainPort {
   remove: (domain: DashboardDomainRow) => Promise<void>
 }
 
+export interface DashboardRequestLimitInput {
+  key: string
+}
+
+export interface DashboardRequestLimitOutcome {
+  success: boolean
+}
+
+export interface DashboardRequestLimiter {
+  limit: (input: DashboardRequestLimitInput) => Promise<DashboardRequestLimitOutcome>
+}
+
+export interface DashboardKeyRequestsPort {
+  allows: (workspaceId: string) => Promise<boolean>
+}
+
 export interface DashboardPorts {
   starterPlan: DashboardStarterPlan
   selfHosted: boolean
@@ -854,6 +870,7 @@ export interface DashboardPorts {
   vault: DashboardVaultPort | null
   botCheck: DashboardBotCheckPort | null
   locator: DashboardLocatorPort | null
+  keyRequests: DashboardKeyRequestsPort | null
   platformKeyRefused: ((key: string, baseUrl: string | null) => Promise<boolean>) | null
   openEmailKeyProblem: ((key: string, baseUrl: string | null) => Promise<string | null>) | null
 }
@@ -1207,6 +1224,7 @@ export interface DashboardInstanceServer {
 export interface DashboardEnv {
   DB?: DashboardSqlDatabase
   FILES?: DashboardBucket
+  KEY_REQUESTS?: DashboardRequestLimiter
   COOKIE_DOMAIN?: string
   DASHBOARD_DEMO?: string
   API_URL?: string

@@ -1,5 +1,10 @@
 import { API_PATHS } from '#api/constants/api-paths'
 import {
+  DASHBOARD_KEY_REQUESTS_BUSY,
+  DASHBOARD_KEY_REQUESTS_PERIOD_SECONDS,
+  DASHBOARD_RETRY_AFTER_HEADER,
+} from '#api/constants/dashboard-key-requests'
+import {
   DASHBOARD_ALLOW_HEADER,
   DASHBOARD_CHALLENGE_HEADER,
   DASHBOARD_CONTENT_LENGTH_HEADER,
@@ -680,6 +685,9 @@ export const dashboardGroupApp = (slots: DashboardGroupSlots) =>
       if (error.kind === DASHBOARD_ERROR_CODES.INTERNAL_ERROR) log.error('handler_failed', { cause })
       if (error.kind === DASHBOARD_ERROR_CODES.UNAUTHORIZED) {
         c.header(DASHBOARD_CHALLENGE_HEADER, oauthChallenge(issuerOf(slots, c), c.req.path))
+      }
+      if (error.message === DASHBOARD_KEY_REQUESTS_BUSY) {
+        c.header(DASHBOARD_RETRY_AFTER_HEADER, String(DASHBOARD_KEY_REQUESTS_PERIOD_SECONDS))
       }
       return c.json(dashboardErrorBody(error, c.get('requestId') ?? ''), error.status as never)
     })

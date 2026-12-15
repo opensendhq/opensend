@@ -4,7 +4,7 @@ import type { AdminSecretName } from '#api/types/types/admin'
 
 export type WorkerSecretFate = WorkerSecretFates[keyof WorkerSecretFates]
 
-export type WorkerSecretName = keyof Omit<DashboardEnv, 'DB' | 'FILES'>
+export type WorkerSecretName = keyof Omit<DashboardEnv, 'DB' | 'FILES' | 'KEY_REQUESTS'>
 
 export type AdminOnlySecretName = Exclude<AdminSecretName, WorkerSecretName>
 

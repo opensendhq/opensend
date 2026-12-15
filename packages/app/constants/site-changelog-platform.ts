@@ -30,6 +30,10 @@ import {
 } from '@/constants/site-changelog-sets'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { SITE_SENDING_HOLDS_LINE } from '@/constants/site-changelog-server'
+import {
+  DASHBOARD_KEY_REQUESTS_LIMIT,
+  DASHBOARD_KEY_REQUESTS_PERIOD_SECONDS,
+} from '@repo/api/constants/dashboard-key-requests'
 import { DASHBOARD_RESET_MINUTES } from '@repo/api/constants/dashboard-host'
 import { DASHBOARD_CONTACT_AUDIENCES_MAX } from '@repo/api/constants/dashboard-people'
 import {
@@ -75,6 +79,28 @@ const paidPlans = (): DashboardPlanOffer[] =>
   DASHBOARD_PLAN_ORDER.map((id) => DASHBOARD_PLANS[id]).filter((plan) => plan.priceCents > 0)
 
 export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
+  {
+    date: '2026-12-15',
+    title: () => m['site.changelog.releases.p1215Title'](),
+    summary: () =>
+      m['site.changelog.releases.p1215Summary']({
+        limit: DASHBOARD_KEY_REQUESTS_LIMIT,
+        seconds: DASHBOARD_KEY_REQUESTS_PERIOD_SECONDS,
+      }),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.keyRequestsLead'](),
+        line: () =>
+          m['site.changelog.notes.keyRequestsLine']({
+            limit: DASHBOARD_KEY_REQUESTS_LIMIT,
+            seconds: DASHBOARD_KEY_REQUESTS_PERIOD_SECONDS,
+          }),
+        to: docs('api'),
+      },
+    ],
+  },
   {
     date: '2026-12-13',
     title: () => m['site.changelog.releases.p1213Title'](),

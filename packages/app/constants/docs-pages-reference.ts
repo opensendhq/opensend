@@ -108,6 +108,11 @@ import {
 } from '@repo/api/constants/sdk-java'
 import { PRODUCT_MAVEN_ARTIFACT, PRODUCT_MAVEN_GROUP } from '@repo/api/constants/product-config'
 import {
+  DASHBOARD_KEY_REQUESTS_LIMIT,
+  DASHBOARD_KEY_REQUESTS_PERIOD_SECONDS,
+  DASHBOARD_RETRY_AFTER_HEADER,
+} from '@repo/api/constants/dashboard-key-requests'
+import {
   SDK_DOTNET_BODY,
   SDK_DOTNET_CLIENT,
   SDK_DOTNET_ERROR,
@@ -1457,7 +1462,7 @@ export const DOCS_PAGE_LIMITS: DocsPage = {
       title: 'Requests',
       blocks: [
         docsText(
-          'There is no fixed number of requests per second. Two things have a limit of their own. A workspace that asks the assistant a lot within an hour gets `429` with the code `ask_busy`, and too many invitation emails in a day, from one workspace or to one address, get `429` with the code `rate_limited`.',
+          `The API keys of one workspace may make ${DASHBOARD_KEY_REQUESTS_LIMIT} requests in any ${DASHBOARD_KEY_REQUESTS_PERIOD_SECONDS} seconds between them, whichever key sends them. Past that a request gets \`429\` with the code \`rate_limited\` and a \`${DASHBOARD_RETRY_AFTER_HEADER}\` header that says how many seconds to wait, and nothing is done, so it is safe to send it again after the wait. What the dashboard asks for a signed-in person is not counted, and a server of your own sets no such limit. Two things have a limit of their own. A workspace that asks the assistant a lot within an hour gets \`429\` with the code \`ask_busy\`, and too many invitation emails in a day, from one workspace or to one address, get \`429\` with the code \`rate_limited\`.`,
         ),
       ],
     },

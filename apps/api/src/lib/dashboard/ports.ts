@@ -48,6 +48,7 @@ import { platformSuppressions } from '#api/lib/dashboard/platform-suppressions'
 import { sealed, signedWith, unsealed } from '#api/lib/dashboard/seal'
 import { turnstileBotCheck } from '#api/lib/dashboard/bot-check'
 import { ip2geoLocator } from '#api/lib/dashboard/visit-place'
+import { keyRequestsPort } from '#api/lib/dashboard/key-requests'
 import type {
   DashboardEnv,
   DashboardPorts,
@@ -153,6 +154,7 @@ export const dashboardPorts = (): DashboardPorts => ({
   vault: null,
   botCheck: null,
   locator: null,
+  keyRequests: null,
   platformKeyRefused: null,
   openEmailKeyProblem: null,
 })
@@ -278,6 +280,7 @@ export const dashboardPortsFor = (env: DashboardEnv, store: DashboardStore): Das
   vault: vaultOf(env.AUTH_SECRET ?? ''),
   botCheck: turnstileBotCheck(env),
   locator: ip2geoLocator(env),
+  keyRequests: keyRequestsPort(env),
   platformKeyRefused: (key, baseUrl) => platformKeyRefused(key, baseUrl),
   openEmailKeyProblem: (key, baseUrl) => openEmailKeyProblem(key, baseUrl),
 })

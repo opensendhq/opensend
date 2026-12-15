@@ -12,6 +12,7 @@ import {
   DASHBOARD_WORKSPACE_HEADER,
 } from '#api/constants/dashboard'
 import { DASHBOARD_UNPAID_PLAN } from '#api/constants/dashboard-defaults'
+import { DASHBOARD_KEY_REQUESTS_BUSY } from '#api/constants/dashboard-key-requests'
 import { DASHBOARD_PLAN_LOCK } from '#api/constants/dashboard-refusals'
 import { DASHBOARD_TEST_KEY_SCOPES } from '#api/constants/dashboard-sandbox'
 import {
@@ -23,6 +24,7 @@ import {
   DASHBOARD_COLLECTIONS,
   DASHBOARD_MODES,
 } from '#api/constants/dashboard-sets'
+import { rateLimited } from '#api/lib/dashboard/errors'
 import { enterWorkspaces, keyMakerOf, membershipsOf } from '#api/lib/dashboard/membership'
 import type {
   DashboardActor,
@@ -60,6 +62,9 @@ const keyActor = async (
   if (!(await keyLives(store, key, now))) {
     await store.remove(DASHBOARD_COLLECTIONS.API_KEYS, key.workspaceId, key.id)
     return null
+  }
+  if (ports.keyRequests && !(await ports.keyRequests.allows(key.workspaceId))) {
+    throw rateLimited(DASHBOARD_KEY_REQUESTS_BUSY)
   }
   const live = await store.adjust(DASHBOARD_COLLECTIONS.API_KEYS, key.workspaceId, key.id, {
     at: now,
