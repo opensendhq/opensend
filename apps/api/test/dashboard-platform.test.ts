@@ -419,6 +419,44 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
     expect(counted?.opened).toBeGreaterThanOrEqual(1)
   })
 
+  test('keeps one sent in the timeline when the platform says it sent what it was handed, and still tells the endpoints', async () => {
+    const { call, event, store, outbox } = linked()
+    await call('POST', API_PATHS.DASHBOARD_WEBHOOKS, { url: 'https://hooks.acme.test/mail' })
+    const sent = await call('POST', API_PATHS.DASHBOARD_EMAILS, letter)
+    const row = await store.get('emails', WORKSPACE, sent.body.id)
+    await store.put('emails', {
+      ...row!,
+      status: 'sent',
+      events: [...row!.events, { type: 'sent', at: Date.now(), detail: 'Handed to the sending provider.' }],
+    })
+    const about = { emailId: row!.providerId, recipients: ['ada@example.com'], tags: {} }
+    const path = fillPath(API_PATHS.DASHBOARD_EMAIL, { id: sent.body.id })
+    const before = (await call('GET', path)).body.events
+    expect(before.filter((moment: any) => moment.type === 'sent')).toHaveLength(1)
+
+    await event({ id: 'evt_s1', type: 'email.sent', createdAt: new Date().toISOString(), data: about })
+    await event({ id: 'evt_s2', type: 'email.delivered', createdAt: new Date().toISOString(), data: { ...about, smtpResponse: '250 OK' } })
+
+    const after = (await call('GET', path)).body.events
+    expect(after.map((moment: any) => moment.type)).toEqual([...before.map((moment: any) => moment.type), 'delivered'])
+    expect(after.find((moment: any) => moment.type === 'sent')).toEqual(before.find((moment: any) => moment.type === 'sent'))
+    expect(outbox.posts.map((post) => JSON.parse(post.body).type)).toEqual(['email.sent', 'email.delivered'])
+  })
+
+  test('keeps the sent the platform reports when the email was only queued here', async () => {
+    const { call, event, store } = linked()
+    const sent = await call('POST', API_PATHS.DASHBOARD_EMAILS, letter)
+    const row = await store.get('emails', WORKSPACE, sent.body.id)
+    const path = fillPath(API_PATHS.DASHBOARD_EMAIL, { id: sent.body.id })
+    expect((await call('GET', path)).body.events.some((moment: any) => moment.type === 'sent')).toBe(false)
+
+    await event({ id: 'evt_q1', type: 'email.sent', createdAt: new Date().toISOString(), data: { emailId: row!.providerId, recipients: ['ada@example.com'], tags: {} } })
+
+    const after = await call('GET', path)
+    expect(after.body.status).toBe('sent')
+    expect(after.body.events.filter((moment: any) => moment.type === 'sent')).toHaveLength(1)
+  })
+
   test('marks a bounce and keeps the diagnostic', async () => {
     const { call, event, store } = linked()
     const sent = await call('POST', API_PATHS.DASHBOARD_EMAILS, letter)

@@ -2708,13 +2708,22 @@ calls on `domains` (`getDns`, `setDnsZone`, `syncDns`); this side is the port `p
   `apps/api/src/lib/dns-reconcile.ts` and `routes/rest/dns.ts`). `test/dashboard-dns.test.ts`
   runs all of it on both stores, the import's offer included. The docs world holds one connection
   (`dnsl_01`, the zone `example.com`).
-- **Checked, and not.** Nothing has been run against the real platform or a real DNS provider:
-  that needs a key and a Cloudflare account. The platform's side was built on 2026-12-15 in
+- **Checked against the real thing.** The platform's side was built on 2026-12-15 in
   `../nextmail` (`51026dcd9`: `returnUrl` on `POST /dns-connections`, the return-origin list, the
   key's state finished at `/dns/cloudflare/callback` without a session, the grant waiting in
   `dns_link_claim`, `POST /dns-connections/claim`, and the sweep that revokes a grant nobody
-  claimed), and this side runs against the stand-in, which does the same
-  (`src/testing/fake-platform-dns.ts`, `fakeDnsAllow` playing the person at Cloudflare). The
+  claimed), and the tests run this side against the stand-in, which does the same
+  (`src/testing/fake-platform-dns.ts`, `fakeDnsAllow` playing the person at Cloudflare). The same
+  evening the owner connected Cloudflare for his own workspace on our cloud, and the whole chain
+  held: the consent, the callback, the return page and the claim. Publishing a test subdomain
+  through it showed one thing the stand-in could not: the platform's first sync of a domain
+  attaches the zone, writes the records and looks them up in public DNS, which took 11.4 s, past
+  the ten seconds a platform call may take (`DASHBOARD_PLATFORM_TIMEOUT_MS`). The records were
+  written all the same, but this side had stopped waiting and answered `platform_unreachable`. So
+  `domains.publish` and `domains.disconnect`, which write to the provider, go through the client
+  batch sends use, which waits up to a minute (`DASHBOARD_PLATFORM_BATCH_TIMEOUT_MS`), and every
+  other DNS call keeps the ten seconds. The domain verified about 80 seconds
+  after its records were written, and its first email was delivered. The
   privacy policy says what is kept since that day (`site.privacy.othersDnsProvider`): the grant
   with its tokens, sealed, the address the person signed in to Cloudflare with, the account names
   and zones, and the records it replaced (put back when the connection is removed), and this
@@ -2725,7 +2734,10 @@ the workspace's webhook secret (`verifyWebhookSignature` from the SDK), the even
 in `platform_events` so a repeat changes nothing, the email is found by `providerId` and must
 belong to the workspace in the address, and then the status, the timeline and the day's metrics
 move. A status only moves forward (`DASHBOARD_EMAIL_STATUS_RANK`), so a late "delivered" does not
-undo "opened". Domain events refresh the domain from the platform. If handling fails the event
+undo "opened". The timeline holds one `sent`: when the platform answered a send with `sent`, the
+send already wrote it ("Handed to the sending provider."), so the platform's `email.sent` adds no
+second one, while it still goes to the workspace's webhooks. When the send answered `queued`, the
+platform's `email.sent` is the one that writes it. Domain events refresh the domain from the platform. If handling fails the event
 id is released and the answer is 503, so the platform sends it again. A delivery over 8 MB
 (`DASHBOARD_PLATFORM_MAX_BYTES`) is refused with 413 before its event is read, and one whose
 signature does not check with 401. The platform does not send either again.
@@ -7941,8 +7953,7 @@ and the security page says there is no certificate and no audit report. The plat
 whole days in UTC with no time zone of a person's own, take one tag at a time, and answer
 nothing under `PLATFORM_TENANCY=shared` (Platform statistics).
 DNS connections (The platform, DNS connections): connecting works since 2026-12-15 and has run
-only against the stand-in of the platform, never against the platform or Cloudflare itself,
-Cloudflare is the one provider, and a choice to replace the records in the way covers all of them
+against Cloudflare once, for the owner's own workspace, Cloudflare is the one provider, and a choice to replace the records in the way covers all of them
 at once. Coming from Resend: Resend's OAuth is not used (the import takes a pasted key), and the
 offer to publish a moved domain is made once, when the import moves it. The dialect's gaps are in
 its table, and what the import cannot

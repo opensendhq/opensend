@@ -266,20 +266,24 @@ const returnAllowed = async (api: DashboardPlatformClient, returnUrl: string): P
 }
 
 export const platformDns = (platform: DashboardPlatform): DashboardDnsPort => {
-  const answered = async <Answer>(
-    workspaceId: string,
-    ask: (api: DashboardPlatformClient, apiKey: string) => Promise<Answer>,
-    fallback: (failure: DashboardDnsFailureRead) => Answer,
-  ): Promise<Answer> => {
-    const apiKey = await platform.keyFor(workspaceId)
-    const api = await platform.client()
-    try {
-      return await ask(api, apiKey)
-    } catch (error) {
-      if (error instanceof DashboardError) throw error
-      return fallback(failureOf(error))
+  const answeredBy =
+    (pick: () => Promise<DashboardPlatformClient>) =>
+    async <Answer>(
+      workspaceId: string,
+      ask: (api: DashboardPlatformClient, apiKey: string) => Promise<Answer>,
+      fallback: (failure: DashboardDnsFailureRead) => Answer,
+    ): Promise<Answer> => {
+      const apiKey = await platform.keyFor(workspaceId)
+      const api = await pick()
+      try {
+        return await ask(api, apiKey)
+      } catch (error) {
+        if (error instanceof DashboardError) throw error
+        return fallback(failureOf(error))
+      }
     }
-  }
+  const answered = answeredBy(platform.client)
+  const answeredWriting = answeredBy(platform.batchClient)
 
   return {
     returnsHere: DASHBOARD_DNS_RETURNS_HERE,
@@ -308,7 +312,7 @@ export const platformDns = (platform: DashboardPlatform): DashboardDnsPort => {
         claimRejected,
       ),
     disconnect: (workspaceId, id) =>
-      answered(
+      answeredWriting(
         workspaceId,
         async (api, apiKey) => {
           const removed = await api.dnsConnections.delete(id, { apiKey })
@@ -333,7 +337,7 @@ export const platformDns = (platform: DashboardPlatform): DashboardDnsPort => {
         nothingWhenUnavailable,
       ),
     publish: (domain, choice) =>
-      answered(
+      answeredWriting(
         domain.workspaceId,
         (api, apiKey) => publishedOf(api, apiKey, domain, choice.replace, choice.connectionId),
         rejected,

@@ -35,11 +35,16 @@ export const emailMoved = async (
   const now = ports.now()
   const { workspaceId } = row
   const higher = DASHBOARD_EMAIL_STATUS_RANK[move.status] > DASHBOARD_EMAIL_STATUS_RANK[row.status]
+  const handedAlready =
+    move.status === DASHBOARD_EMAIL_STATUSES.SENT &&
+    row.events.some((event) => event.type === DASHBOARD_EMAIL_STATUSES.SENT)
   const stored = await store.put(DASHBOARD_COLLECTIONS.EMAILS, {
     ...row,
     updatedAt: now,
     status: higher ? move.status : row.status,
-    events: [...row.events, { type: move.status, at: move.at, detail: move.detail }],
+    events: handedAlready
+      ? row.events
+      : [...row.events, { type: move.status, at: move.at, detail: move.detail }],
   })
   if (scheduledFailed(row, stored)) await noteDropped(store, stored, now)
   const counted = row.mode !== DASHBOARD_MODES.TEST
