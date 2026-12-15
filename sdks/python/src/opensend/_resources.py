@@ -228,6 +228,8 @@ if TYPE_CHECKING:
         WebhooksDeliveriesOutput,
         WebhooksListInput,
         WebhooksListOutput,
+        WebhooksRedeliverInput,
+        WebhooksRedeliverOutput,
         WebhooksRemoveOutput,
         WebhooksTestOutput,
         WebhooksUpdateInput,
@@ -1761,6 +1763,33 @@ class Webhooks(Resource):
             "webhooks.deliveries",
             "GET",
             "/v1/webhooks/:id/deliveries",
+            id,
+            input,
+        )
+
+    def redeliver(
+        self,
+        id: str,
+        input: WebhooksRedeliverInput,
+        /,
+    ) -> WebhooksRedeliverOutput:
+        """Redeliver webhook event.
+
+        Posts one delivery to its endpoint again, now: the same event with the same
+        id, under a new signature, so an endpoint that keeps the ids it has seen can
+        tell a repeat from a new event. It counts as one more try. A try that is not
+        answered with 2xx is tried again later while the delivery has tries left, and
+        one with none left stays failed. Use it once an endpoint that failed is
+        fixed.
+
+        Calls `POST /v1/webhooks/{id}/deliveries/{deliveryId}/redeliver`.
+
+        See https://opensend.sh/docs/sdk/webhooks/redeliver
+        """
+        return self._call(
+            "webhooks.redeliver",
+            "POST",
+            "/v1/webhooks/:id/deliveries/:deliveryId/redeliver",
             id,
             input,
         )

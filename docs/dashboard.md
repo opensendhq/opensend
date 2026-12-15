@@ -4409,6 +4409,12 @@ name without a dot, `localhost`, a name ending in `.localhost`, `.local`, `.inte
   `failed`. The retries are made by the schedule, below. A failing endpoint stays on until someone
   switches it off (`webhooks.update`, or Switch off on the Webhooks page), and a retry that comes
   due for an endpoint that is off or deleted marks the delivery `failed` and posts nothing.
+- **Redelivered by hand.** `webhooks.redeliver` (Redeliver in the menu of a delivery, in the
+  deliveries of an endpoint) makes one attempt now with the stored body, so the event and its
+  id are the same and only the signature is new. It is one more attempt on the same delivery
+  (`attemptDelivery`): a failure goes back on the schedule while the delivery has attempts
+  left, and stays `failed` when it has none. Like `webhooks.test`, it posts whether the endpoint
+  is on or off.
 - **Why it is stored.** Every delivery is a row in `webhook_deliveries` with its attempts and the
   last answer, so our API never asks the platform to send an event again because a customer's
   endpoint is down. `webhooks.deliveries` lists them.
@@ -7912,8 +7918,7 @@ without the sending engine: 0.2.0, cut on 2026-12-15 and not published yet, carr
 then the site marks the engine Soon (Hosting, On a server of one's own). Other tools connect
 through the API and webhooks, as the guide shows
 (The docs, Connect other tools), but there is no app of the product in the marketplaces of n8n,
-Make or Zapier, and no built-in export to a data warehouse. A webhook delivery is not sent again
-by hand: retries are automatic, and `webhooks.test` posts a signed test event. SDKs: the
+Make or Zapier, and no built-in export to a data warehouse. SDKs: the
 Java SDK is on Maven Central since 2026-12-14. It is compiled for Java 17 and was run on
 a JDK 21 and a JDK 27 only. The .NET SDK is on NuGet since 2026-12-13. It targets
 .NET 8 and was run on the .NET 10 runtime only. The Rust SDK is on crates.io since

@@ -168,6 +168,7 @@ import {
   webhooksList,
   webhooksRemove,
   webhooksDeliveries,
+  webhooksRedeliver,
   webhooksTest,
   webhooksUpdate,
 } from '#api/lib/dashboard/webhooks'
@@ -264,6 +265,7 @@ const coreMethods: readonly DashboardMethod[] = [
   listedMethod(webhooksRemove),
   listedMethod(webhooksTest),
   listedMethod(webhooksDeliveries),
+  listedMethod(webhooksRedeliver),
   listedMethod(importsInspect),
   listedMethod(importsCreate),
   listedMethod(importsGet),

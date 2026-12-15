@@ -30,6 +30,13 @@ export const SITE_CHANGELOG_GO: SiteChangelogRelease[] = [
         to: docs('self-hosting'),
       },
       {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.webhooksRedeliverLead'](),
+        line: () => m['site.changelog.notes.webhooksRedeliverLine'](),
+        to: docs('webhooks'),
+      },
+      {
         kind: SITE_CHANGELOG_KINDS.FIXED,
         area: SITE_CHANGELOG_AREAS.DEVELOPERS,
         lead: () => m['site.changelog.notes.readmeEverySdkLead'](),

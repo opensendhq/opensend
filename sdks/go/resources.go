@@ -428,6 +428,10 @@ func (r *Webhooks) Deliveries(ctx context.Context, id string, input *WebhooksDel
 	return call[WebhooksDeliveriesOutput](ctx, r.client, "Webhooks.Deliveries", "GET", "/v1/webhooks/:id/deliveries", &id, input)
 }
 
+func (r *Webhooks) Redeliver(ctx context.Context, id string, input *WebhooksRedeliverInput) (*WebhooksRedeliverOutput, error) {
+	return call[WebhooksRedeliverOutput](ctx, r.client, "Webhooks.Redeliver", "POST", "/v1/webhooks/:id/deliveries/:deliveryId/redeliver", &id, input)
+}
+
 type Imports struct{ client *Client }
 
 func (r *Imports) Inspect(ctx context.Context, input *ImportsInspectInput) (*ImportsInspectOutput, error) {

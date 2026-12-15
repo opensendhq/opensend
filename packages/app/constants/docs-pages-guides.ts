@@ -1444,7 +1444,7 @@ export const DOCS_PAGE_WEBHOOKS: DocsPage = {
           {
             id: 'deliveries',
             title: 'Watch the deliveries',
-            text: 'Open the menu at the end of the row. Send test event posts one signed sample, and See deliveries lists each delivery with the status your endpoint answered.',
+            text: 'Open the menu at the end of the row. Send test event posts one signed sample, and See deliveries lists each delivery with the status your endpoint answered. Redeliver, in the menu of a delivery, posts it again now.',
             scene: DOCS_SCENES.WEBHOOK_DELIVERIES,
             mark: DOCS_SCENE_MARKS.WEBHOOK_DELIVERIES,
           },
@@ -1522,6 +1522,10 @@ export const DOCS_PAGE_WEBHOOKS: DocsPage = {
           'Every delivery is kept forever, with its state, the status your endpoint answered with, and what went wrong.',
         ),
         docsExample('webhooks.deliveries'),
+        docsText(
+          'Once a failing endpoint is fixed, you need not wait for the next retry: redeliver the delivery. It posts the same event with the same id now, under a new signature, and counts as one more try. A redelivery that fails is tried again later while the delivery has tries left.',
+        ),
+        docsExample('webhooks.redeliver'),
       ],
     },
     {

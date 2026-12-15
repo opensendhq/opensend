@@ -50541,6 +50541,158 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "mcp": "{\n  \"name\": \"webhooks_deliveries\",\n  \"arguments\": {\n    \"id\": \"wh_01\"\n  }\n}",
         "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"webhook_delivery\",\n      \"id\": \"evt_06:wh_01\",\n      \"webhookId\": \"wh_01\",\n      \"type\": \"email.received\",\n      \"state\": \"delivered\",\n      \"status\": 200,\n      \"attempts\": 1,\n      \"error\": \"\",\n      \"nextAttemptAt\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    },\n    {\n      \"object\": \"webhook_delivery\",\n      \"id\": \"evt_05:wh_01\",\n      \"webhookId\": \"wh_01\",\n      \"type\": \"email.scheduled\",\n      \"state\": \"delivered\",\n      \"status\": 200,\n      \"attempts\": 1,\n      \"error\": \"\",\n      \"nextAttemptAt\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    },\n    {\n      \"object\": \"webhook_delivery\",\n      \"id\": \"evt_04:wh_01\",\n      \"webhookId\": \"wh_01\",\n      \"type\": \"contact.created\",\n      \"state\": \"delivered\",\n      \"status\": 200,\n      \"attempts\": 1,\n      \"error\": \"\",\n      \"nextAttemptAt\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    },\n    {\n      \"object\": \"webhook_delivery\",\n      \"id\": \"evt_03:wh_01\",\n      \"webhookId\": \"wh_01\",\n      \"type\": \"contact.created\",\n      \"state\": \"delivered\",\n      \"status\": 200,\n      \"attempts\": 1,\n      \"error\": \"\",\n      \"nextAttemptAt\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    },\n    {\n      \"object\": \"webhook_delivery\",\n      \"id\": \"evt_02:wh_01\",\n      \"webhookId\": \"wh_01\",\n      \"type\": \"topic.created\",\n      \"state\": \"delivered\",\n      \"status\": 200,\n      \"attempts\": 1,\n      \"error\": \"\",\n      \"nextAttemptAt\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    },\n    {\n      \"object\": \"webhook_delivery\",\n      \"id\": \"evt_01:wh_01\",\n      \"webhookId\": \"wh_01\",\n      \"type\": \"email.sent\",\n      \"state\": \"delivered\",\n      \"status\": 200,\n      \"attempts\": 1,\n      \"error\": \"\",\n      \"nextAttemptAt\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 6,\n  \"hasMore\": false\n}"
       }
+    },
+    {
+      "name": "webhooks.redeliver",
+      "call": "redeliver",
+      "title": "Redeliver webhook event",
+      "verb": "POST",
+      "path": "/v1/webhooks/{id}/deliveries/{deliveryId}/redeliver",
+      "scope": "webhooks:write",
+      "effect": "write",
+      "tool": "webhooks_redeliver",
+      "command": "opensend webhooks redeliver",
+      "sdk": true,
+      "signedIn": false,
+      "namespace": "webhooks",
+      "description": "Posts one delivery to its endpoint again, now: the same event with the same id, under a new signature, so an endpoint that keeps the ids it has seen can tell a repeat from a new event. It counts as one more try. A try that is not answered with 2xx is tried again later while the delivery has tries left, and one with none left stays failed. Use it once an endpoint that failed is fixed.",
+      "input": [
+        {
+          "path": "id",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The id of the item.",
+          "note": "Up to 64 characters."
+        },
+        {
+          "path": "deliveryId",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The id of the delivery, as the list of deliveries gives it.",
+          "note": "Up to 500 characters."
+        }
+      ],
+      "output": [
+        {
+          "path": "object",
+          "depth": 0,
+          "type": "\"webhook_delivery\"",
+          "required": true,
+          "description": "Always `webhook_delivery`."
+        },
+        {
+          "path": "id",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The id of the delivery."
+        },
+        {
+          "path": "webhookId",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The id of the webhook it was for."
+        },
+        {
+          "path": "type",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The event that was posted.",
+          "values": [
+            "email.sent",
+            "email.delivered",
+            "email.delayed",
+            "email.bounced",
+            "email.opened",
+            "email.clicked",
+            "email.complained",
+            "email.failed",
+            "email.received",
+            "email.scheduled",
+            "email.canceled",
+            "automation.entered",
+            "automation.finished",
+            "automation.step",
+            "contact.created",
+            "contact.updated",
+            "contact.deleted",
+            "contact.topics.updated",
+            "topic.created",
+            "topic.updated",
+            "topic.deleted",
+            "domain.created",
+            "domain.updated",
+            "domain.deleted",
+            "suppression.added",
+            "suppression.removed"
+          ]
+        },
+        {
+          "path": "state",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "`pending` while it is still being tried, `delivered` once your address answered 2xx, `failed` after the last try.",
+          "values": [
+            "pending",
+            "delivered",
+            "failed"
+          ]
+        },
+        {
+          "path": "status",
+          "depth": 0,
+          "type": "integer",
+          "required": true,
+          "description": "The HTTP status of the last answer, or 0 when there was none."
+        },
+        {
+          "path": "attempts",
+          "depth": 0,
+          "type": "integer",
+          "required": true,
+          "description": "How many times it has been tried."
+        },
+        {
+          "path": "error",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "What went wrong on the last try. Empty when nothing did."
+        },
+        {
+          "path": "nextAttemptAt",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "When it is tried again, or `null`."
+        },
+        {
+          "path": "createdAt",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "When the event happened."
+        }
+      ],
+      "example": {
+        "curl": "curl -X POST \"$OPENSEND_API_URL/v1/webhooks/wh_01/deliveries/evt_01%3Awh_01/redeliver\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}'",
+        "sdk": "await opensend.webhooks.redeliver('wh_01', {\n  deliveryId: 'evt_01:wh_01',\n})",
+        "python": "opensend.webhooks.redeliver(\"wh_01\", {\n    \"deliveryId\": \"evt_01:wh_01\",\n})",
+        "ruby": "opensend.webhooks.redeliver(\"wh_01\", deliveryId: \"evt_01:wh_01\")",
+        "go": "result, err := client.Webhooks.Redeliver(ctx, \"wh_01\", &opensend.WebhooksRedeliverInput{\n\tDeliveryID: \"evt_01:wh_01\",\n})",
+        "php": "$opensend->webhooks->redeliver('wh_01', ['deliveryId' => 'evt_01:wh_01'])",
+        "java": "opensend.webhooks().redeliver(\"wh_01\", Body.of(\"deliveryId\", \"evt_01:wh_01\"))",
+        "dotnet": "await opensend.Webhooks.RedeliverAsync(\"wh_01\", new Body\n{\n    [\"deliveryId\"] = \"evt_01:wh_01\",\n})",
+        "rust": "let result = opensend.webhooks().redeliver(\"wh_01\", json!({\n    \"deliveryId\": \"evt_01:wh_01\",\n}))?;",
+        "cli": "opensend webhooks redeliver wh_01 evt_01:wh_01",
+        "mcp": "{\n  \"name\": \"webhooks_redeliver\",\n  \"arguments\": {\n    \"id\": \"wh_01\",\n    \"deliveryId\": \"evt_01:wh_01\"\n  }\n}",
+        "response": "{\n  \"object\": \"webhook_delivery\",\n  \"id\": \"evt_01:wh_01\",\n  \"webhookId\": \"wh_01\",\n  \"type\": \"email.sent\",\n  \"state\": \"delivered\",\n  \"status\": 200,\n  \"attempts\": 2,\n  \"error\": \"\",\n  \"nextAttemptAt\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
+      }
     }
   ],
   "metrics": [
@@ -57045,6 +57197,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "invite",
             "test",
             "deliveries",
+            "redeliver",
             "plans",
             "checkout",
             "portal",

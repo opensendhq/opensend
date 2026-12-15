@@ -37,4 +37,15 @@ final class Webhooks extends ResourceGroup
     {
         return $this->transmit('webhooks.deliveries', 'GET', '/v1/webhooks/:id/deliveries', $id, $input);
     }
+
+    public function redeliver(string $id, array $input = []): array
+    {
+        return $this->transmit(
+            'webhooks.redeliver',
+            'POST',
+            '/v1/webhooks/:id/deliveries/:deliveryId/redeliver',
+            $id,
+            $input,
+        );
+    }
 }

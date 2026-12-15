@@ -36,4 +36,8 @@ impl<'a> Webhooks<'a> {
     pub fn deliveries(&self, id: &str, input: impl Into<Option<Value>>) -> Result<Value, Error> {
         self.client.transmit("webhooks.deliveries", "GET", "/v1/webhooks/:id/deliveries", Some(id), input.into(), None)
     }
+
+    pub fn redeliver(&self, id: &str, input: Value) -> Result<Value, Error> {
+        self.client.transmit("webhooks.redeliver", "POST", "/v1/webhooks/:id/deliveries/:deliveryId/redeliver", Some(id), Some(input), None)
+    }
 }

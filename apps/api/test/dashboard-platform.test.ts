@@ -613,6 +613,32 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
     expect(moved.status).toBe(422)
   })
 
+  test('redelivers one delivery by hand: the same event and id, a new signature, one more try', async () => {
+    const { call, event, store, outbox } = linked()
+    const hook = await call('POST', API_PATHS.DASHBOARD_WEBHOOKS, { url: 'https://hooks.acme.test/mail' })
+    const other = await call('POST', API_PATHS.DASHBOARD_WEBHOOKS, { url: 'https://hooks.acme.test/other' })
+    const sent = await call('POST', API_PATHS.DASHBOARD_EMAILS, letter)
+    const row = await store.get('emails', WORKSPACE, sent.body.id)
+    outbox.status = 500
+    await event({ id: 'evt_r1', type: 'email.delivered', createdAt: new Date().toISOString(), data: { emailId: row!.providerId, recipients: ['ada@example.com'] } })
+    const listed = (await call('GET', fillPath(API_PATHS.DASHBOARD_WEBHOOK_DELIVERIES, { id: hook.body.id }))).body.data[0]
+    expect(listed).toMatchObject({ state: 'pending', status: 500, attempts: 1 })
+
+    outbox.status = 200
+    const before = outbox.posts.length
+    const again = await call('POST', fillPath(API_PATHS.DASHBOARD_WEBHOOK_REDELIVER, { id: hook.body.id, deliveryId: listed.id }))
+    expect(again.status).toBe(200)
+    expect(again.body).toMatchObject({ object: 'webhook_delivery', id: listed.id, state: 'delivered', status: 200, attempts: 2, nextAttemptAt: null })
+    const posted = outbox.posts.slice(before).filter((post) => post.url === 'https://hooks.acme.test/mail')
+    expect(posted).toHaveLength(1)
+    expect(JSON.parse(posted[0]!.body).id).toBe(JSON.parse(outbox.posts.find((post) => post.url === 'https://hooks.acme.test/mail')!.body).id)
+
+    const elsewhere = await call('POST', fillPath(API_PATHS.DASHBOARD_WEBHOOK_REDELIVER, { id: other.body.id, deliveryId: listed.id }))
+    expect(elsewhere.status).toBe(404)
+    const unknown = await call('POST', fillPath(API_PATHS.DASHBOARD_WEBHOOK_REDELIVER, { id: hook.body.id, deliveryId: 'evt_none:wh_none' }))
+    expect(unknown.status).toBe(404)
+  })
+
   test('tries a failed delivery again later, waits longer each time and then gives up', async () => {
     const { call, event, store, ports, clock, outbox } = linked()
     const hook = await call('POST', API_PATHS.DASHBOARD_WEBHOOKS, { url: 'https://hooks.acme.test/mail' })

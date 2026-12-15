@@ -44,4 +44,15 @@ public final class Webhooks extends ResourceGroup {
     public Map<String, Object> deliveries(String id, Map<String, Object> input) {
         return transmit("webhooks.deliveries", "GET", "/v1/webhooks/:id/deliveries", id, input, null);
     }
+
+    public Map<String, Object> redeliver(String id, Map<String, Object> input) {
+        return transmit(
+            "webhooks.redeliver",
+            "POST",
+            "/v1/webhooks/:id/deliveries/:deliveryId/redeliver",
+            id,
+            input,
+            null
+        );
+    }
 }

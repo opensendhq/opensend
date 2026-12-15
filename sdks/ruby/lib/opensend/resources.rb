@@ -362,6 +362,10 @@ module OpenSend
       def deliveries(id = nil, params = nil, **fields)
         transmit("webhooks.deliveries", "GET", "/v1/webhooks/:id/deliveries", id, params, fields)
       end
+
+      def redeliver(id = nil, params = nil, **fields)
+        transmit("webhooks.redeliver", "POST", "/v1/webhooks/:id/deliveries/:deliveryId/redeliver", id, params, fields)
+      end
     end
 
     class Imports < Resource

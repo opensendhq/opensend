@@ -40,4 +40,10 @@ public sealed class Webhooks : ResourceGroup
         IReadOnlyDictionary<string, object?>? input = null,
         CancellationToken cancellationToken = default) =>
         TransmitAsync("webhooks.deliveries", "GET", "/v1/webhooks/:id/deliveries", id, input, null, cancellationToken);
+
+    public Task<JsonObject> RedeliverAsync(
+        string id,
+        IReadOnlyDictionary<string, object?> input,
+        CancellationToken cancellationToken = default) =>
+        TransmitAsync("webhooks.redeliver", "POST", "/v1/webhooks/:id/deliveries/:deliveryId/redeliver", id, input, null, cancellationToken);
 }

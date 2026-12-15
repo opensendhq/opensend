@@ -546,6 +546,7 @@ export const API_PATHS: ApiPaths = {
   DASHBOARD_SUPPRESSION: '/v1/suppressions/:id',
   DASHBOARD_WEBHOOK_TEST: '/v1/webhooks/:id/test',
   DASHBOARD_WEBHOOK_DELIVERIES: '/v1/webhooks/:id/deliveries',
+  DASHBOARD_WEBHOOK_REDELIVER: '/v1/webhooks/:id/deliveries/:deliveryId/redeliver',
   DASHBOARD_INBOUND: '/v1/inbound',
   DASHBOARD_INBOUND_EMAIL: '/v1/inbound/:id',
   DASHBOARD_INBOUND_ATTACHMENTS: '/v1/inbound/:id/attachments',

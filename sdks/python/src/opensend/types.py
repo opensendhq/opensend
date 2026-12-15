@@ -4614,6 +4614,17 @@ class WebhooksDeliveriesOutput(TypedDict):
     """Whether more items follow this page."""
 
 
+class WebhooksRedeliverInput(TypedDict):
+    """What webhooks.redeliver takes after the id."""
+
+    deliveryId: str
+    """The id of the delivery, as the list of deliveries gives it."""
+
+
+WebhooksRedeliverOutput = WebhooksTestOutput
+"""What webhooks.redeliver answers with."""
+
+
 class ImportsInspectInput(TypedDict):
     """What imports.inspect takes."""
 
@@ -6143,7 +6154,7 @@ class MethodsListOutputData(TypedDict):
     """The name of the method, such as `emails.send`."""
     namespace: Literal["emails", "broadcasts", "audiences", "templates", "automations", "metrics", "domains", "apiKeys", "webhooks", "logs", "workspace", "members", "methods", "account", "inbound", "contacts", "billing", "ask", "suppressions", "runs", "events", "imports", "topics", "contactProperties", "images", "server"]
     """The group the method belongs to."""
-    call: Literal["send", "create", "get", "list", "update", "remove", "verify", "publish", "pause", "resume", "invite", "test", "deliveries", "plans", "checkout", "portal", "close", "invoices", "batch", "cancel", "retry", "chats", "chat", "save", "forget", "duplicate", "enroll", "versions", "version", "starters", "starter", "restore", "backfill", "inspect", "render", "edit", "join", "leave", "add", "upload", "attachments", "attachment", "connections", "connect", "disconnect", "claim", "dns"]
+    call: Literal["send", "create", "get", "list", "update", "remove", "verify", "publish", "pause", "resume", "invite", "test", "deliveries", "redeliver", "plans", "checkout", "portal", "close", "invoices", "batch", "cancel", "retry", "chats", "chat", "save", "forget", "duplicate", "enroll", "versions", "version", "starters", "starter", "restore", "backfill", "inspect", "render", "edit", "join", "leave", "add", "upload", "attachments", "attachment", "connections", "connect", "disconnect", "claim", "dns"]
     """What the method does within its group."""
     kind: Literal["query", "mutation"]
     """`query` for a method that only reads and is called with GET, `mutation` for every

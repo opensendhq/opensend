@@ -2714,6 +2714,19 @@ export interface OpenSendInputs {
       /** The id of the item. */
       id: string
     }
+    /**
+     * Redeliver webhook event. Posts one delivery to its endpoint again, now: the same event with the same id, under a new signature, so an endpoint that keeps the ids it has seen can tell a repeat from a new event. It counts as one more try. A try that is not answered with 2xx is tried again later while the delivery has tries left, and one with none left stays failed. Use it once an endpoint that failed is fixed.
+     *
+     * Calls `POST /v1/webhooks/{id}/deliveries/{deliveryId}/redeliver`.
+     * @see https://opensend.sh/docs/sdk/webhooks/redeliver
+     * @see https://opensend.sh/docs/api/webhooks/redeliver
+     */
+    redeliver: {
+      /** The id of the item. */
+      id: string
+      /** The id of the delivery, as the list of deliveries gives it. */
+      deliveryId: string
+    }
   }
   imports: {
     /**
@@ -5499,6 +5512,8 @@ export interface OpenSendOutputs {
       /** Whether more items follow this page. */
       hasMore: boolean
     }
+    /** Redeliver webhook event. Posts one delivery to its endpoint again, now: the same event with the same id, under a new signature, so an endpoint that keeps the ids it has seen can tell a repeat from a new event. It counts as one more try. A try that is not answered with 2xx is tried again later while the delivery has tries left, and one with none left stays failed. Use it once an endpoint that failed is fixed. */
+    redeliver: WebhooksTestOutput
   }
   imports: {
     /** Look into another account. Counts what a key can read in a Resend account: domains, contacts, templates, webhooks and the rest, and says which of them an import brings over. It reads and changes nothing, there or here, and the key is not kept. */
@@ -6040,7 +6055,7 @@ export interface OpenSendOutputs {
           /** The group the method belongs to. */
           namespace: 'emails' | 'broadcasts' | 'audiences' | 'templates' | 'automations' | 'metrics' | 'domains' | 'apiKeys' | 'webhooks' | 'logs' | 'workspace' | 'members' | 'methods' | 'account' | 'inbound' | 'contacts' | 'billing' | 'ask' | 'suppressions' | 'runs' | 'events' | 'imports' | 'topics' | 'contactProperties' | 'images' | 'server'
           /** What the method does within its group. */
-          call: 'send' | 'create' | 'get' | 'list' | 'update' | 'remove' | 'verify' | 'publish' | 'pause' | 'resume' | 'invite' | 'test' | 'deliveries' | 'plans' | 'checkout' | 'portal' | 'close' | 'invoices' | 'batch' | 'cancel' | 'retry' | 'chats' | 'chat' | 'save' | 'forget' | 'duplicate' | 'enroll' | 'versions' | 'version' | 'starters' | 'starter' | 'restore' | 'backfill' | 'inspect' | 'render' | 'edit' | 'join' | 'leave' | 'add' | 'upload' | 'attachments' | 'attachment' | 'connections' | 'connect' | 'disconnect' | 'claim' | 'dns'
+          call: 'send' | 'create' | 'get' | 'list' | 'update' | 'remove' | 'verify' | 'publish' | 'pause' | 'resume' | 'invite' | 'test' | 'deliveries' | 'redeliver' | 'plans' | 'checkout' | 'portal' | 'close' | 'invoices' | 'batch' | 'cancel' | 'retry' | 'chats' | 'chat' | 'save' | 'forget' | 'duplicate' | 'enroll' | 'versions' | 'version' | 'starters' | 'starter' | 'restore' | 'backfill' | 'inspect' | 'render' | 'edit' | 'join' | 'leave' | 'add' | 'upload' | 'attachments' | 'attachment' | 'connections' | 'connect' | 'disconnect' | 'claim' | 'dns'
           /** `query` for a method that only reads and is called with GET, `mutation` for every other method. */
           kind: 'query' | 'mutation'
           /** The method in a few words. */

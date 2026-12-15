@@ -29,6 +29,7 @@ import { DASHBOARD_TEXT_MAX, DASHBOARD_WEBHOOK_SECRET_PREFIX } from '#api/consta
 import { isoOf, pageOf, removedOf } from '#api/lib/dashboard/page'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import {
+  attemptDelivery,
   deliverTo,
   keptWebhookSecret,
   webhookFormatOf,
@@ -88,6 +89,15 @@ export const webhookDeliveryView = z.object({
 })
 
 export const webhookDeliveriesInput = pageInput.merge(byId)
+
+export const webhookDeliveryInput = byId.extend({
+  deliveryId: z
+    .string()
+    .trim()
+    .min(1)
+    .max(DASHBOARD_TEXT_MAX)
+    .describe('The id of the delivery, as the list of deliveries gives it.'),
+})
 
 export const webhookCreatedView = webhookView.extend({
   secret: z
@@ -240,6 +250,22 @@ export const listWebhookDeliveries = async (
   )
 }
 
+export const redeliverWebhookDelivery = async (
+  context: DashboardContext,
+  input: z.output<typeof webhookDeliveryInput>,
+) => {
+  const hook = await webhookOf(context, input.id)
+  const delivery = await context.store.get(
+    DASHBOARD_COLLECTIONS.WEBHOOK_DELIVERIES,
+    hook.workspaceId,
+    input.deliveryId,
+  )
+  if (!delivery || delivery.webhookId !== hook.id) {
+    throw notFound(DASHBOARD_OBJECTS.WEBHOOK_DELIVERY, input.deliveryId)
+  }
+  return deliveryViewOf(await attemptDelivery(context.store, context.ports, hook, delivery))
+}
+
 export const updateWebhook = async (
   context: DashboardContext,
   input: z.output<typeof webhookUpdateInput>,
@@ -360,4 +386,21 @@ export const webhooksDeliveries = defineDashboardMethod({
   output: listOf(webhookDeliveryView),
   sample: { id: 'wh_01' },
   run: listWebhookDeliveries,
+})
+
+export const webhooksRedeliver = defineDashboardMethod({
+  namespace: DASHBOARD_NAMESPACES.WEBHOOKS,
+  call: DASHBOARD_CALLS.REDELIVER,
+  title: 'Redeliver webhook event',
+  description:
+    'Posts one delivery to its endpoint again, now: the same event with the same id, under a new signature, so an endpoint that keeps the ids it has seen can tell a repeat from a new event. It counts as one more try. A try that is not answered with 2xx is tried again later while the delivery has tries left, and one with none left stays failed. Use it once an endpoint that failed is fixed.',
+  ask: 'Redeliver the failed delivery evt_01:wh_01 to wh_01.',
+  effect: DASHBOARD_EFFECTS.WRITE,
+  hints: { openWorld: true },
+  scope: DASHBOARD_SCOPES.WEBHOOKS_WRITE,
+  http: { method: DASHBOARD_HTTP_METHODS.POST, path: API_PATHS.DASHBOARD_WEBHOOK_REDELIVER },
+  input: webhookDeliveryInput,
+  output: webhookDeliveryView,
+  sample: { id: 'wh_01', deliveryId: 'evt_01:wh_01' },
+  run: redeliverWebhookDelivery,
 })

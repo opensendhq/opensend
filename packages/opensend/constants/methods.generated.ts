@@ -1022,6 +1022,18 @@ export const OPENSEND_METHODS: OpenSendMethod[] = [
     idOnly: false,
   },
   {
+    name: 'webhooks.redeliver',
+    namespace: 'webhooks',
+    call: 'redeliver',
+    verb: 'POST',
+    path: '/v1/webhooks/:id/deliveries/:deliveryId/redeliver',
+    title: 'Redeliver webhook event',
+    description: 'Posts one delivery to its endpoint again, now: the same event with the same id, under a new signature, so an endpoint that keeps the ids it has seen can tell a repeat from a new event. It counts as one more try. A try that is not answered with 2xx is tried again later while the delivery has tries left, and one with none left stays failed. Use it once an endpoint that failed is fixed.',
+    effect: 'write',
+    tool: 'webhooks_redeliver',
+    idOnly: false,
+  },
+  {
     name: 'imports.inspect',
     namespace: 'imports',
     call: 'inspect',

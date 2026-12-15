@@ -1536,6 +1536,19 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "command": "opensend webhooks deliveries",
           "sdk": true,
           "signedIn": false
+        },
+        {
+          "name": "webhooks.redeliver",
+          "call": "redeliver",
+          "title": "Redeliver webhook event",
+          "verb": "POST",
+          "path": "/v1/webhooks/{id}/deliveries/{deliveryId}/redeliver",
+          "scope": "webhooks:write",
+          "effect": "write",
+          "tool": "webhooks_redeliver",
+          "command": "opensend webhooks redeliver",
+          "sdk": true,
+          "signedIn": false
         }
       ]
     },
@@ -2545,7 +2558,8 @@ export const DOCS_INDEX: DashboardDocsIndex = {
         "webhooks.create",
         "webhooks.update",
         "webhooks.remove",
-        "webhooks.test"
+        "webhooks.test",
+        "webhooks.redeliver"
       ]
     },
     {

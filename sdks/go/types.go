@@ -6640,6 +6640,23 @@ type WebhooksDeliveriesOutputData struct {
 	CreatedAt     string  `json:"createdAt"`
 }
 
+type WebhooksRedeliverInput struct {
+	DeliveryID string `json:"deliveryId"`
+}
+
+type WebhooksRedeliverOutput struct {
+	Object        string  `json:"object"`
+	ID            string  `json:"id"`
+	WebhookID     string  `json:"webhookId"`
+	Type          string  `json:"type"`
+	State         string  `json:"state"`
+	Status        int64   `json:"status"`
+	Attempts      int64   `json:"attempts"`
+	Error         string  `json:"error"`
+	NextAttemptAt *string `json:"nextAttemptAt"`
+	CreatedAt     string  `json:"createdAt"`
+}
+
 type ImportsInspectInput struct {
 	Source *string `json:"source,omitzero"`
 	APIKey string  `json:"apiKey"`

@@ -454,6 +454,10 @@ export const OPENSEND_INPUTS: Record<string, OpenSendInputField[]> = {
     { name: 'before', kind: 'text', required: false, description: 'The id of the first item you have. The answer ends with the item just before it. Give this or `after`, not both.' },
     { name: 'id', kind: 'text', required: true, description: 'The id of the item.' },
   ],
+  'webhooks.redeliver': [
+    { name: 'id', kind: 'text', required: true, description: 'The id of the item.' },
+    { name: 'deliveryId', kind: 'text', required: true, description: 'The id of the delivery, as the list of deliveries gives it.' },
+  ],
   'imports.inspect': [
     { name: 'source', kind: 'text', required: false, description: 'The service to read the account from. Without it, `resend`.' },
     { name: 'apiKey', kind: 'text', required: true, description: 'A key of the other account with full access. At Resend it starts with `re_`. It is used to read, never to send or to change anything there.' },

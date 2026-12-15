@@ -29,6 +29,11 @@ export const DASHBOARD_WEBHOOK_DELIVERIES_TITLE = (): string =>
 
 export const DASHBOARD_WEBHOOK_DELIVERIES_CLOSE = (): string => m['common.actions.close']()
 
+export const DASHBOARD_WEBHOOK_REDELIVER = (): string => m['dashboard.webhookCopy.redeliver']()
+
+export const dashboardDeliveryActionsLabel = (event: string): string =>
+  m['dashboard.webhookCopy.deliveryActions']({ event })
+
 export const DASHBOARD_WEBHOOK_EVENTS_ACTION = (): string =>
   m['dashboard.webhookCopy.webhookEventsAction']()
 

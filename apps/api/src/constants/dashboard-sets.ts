@@ -559,6 +559,7 @@ export const DASHBOARD_CALLS: DashboardCalls = {
   INVITE: 'invite',
   TEST: 'test',
   DELIVERIES: 'deliveries',
+  REDELIVER: 'redeliver',
   PLANS: 'plans',
   CHECKOUT: 'checkout',
   PORTAL: 'portal',

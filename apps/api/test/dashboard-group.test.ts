@@ -1271,6 +1271,7 @@ describe.each(Object.keys(STORES))('the dashboard group on the %s store', (kind)
       webhooks_update: [1, 1, 0],
       webhooks_remove: [1, 1, 0],
       webhooks_test: [0, 0, 1],
+      webhooks_redeliver: [0, 0, 1],
       imports_inspect: [0, 0, 1],
       imports_create: [0, 0, 1],
       imports_cancel: [1, 1, 1],

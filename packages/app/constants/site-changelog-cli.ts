@@ -21,6 +21,13 @@ export const SITE_CHANGELOG_CLI: SiteChangelogRelease[] = [
         line: () => m['site.changelog.notes.serverInspectCliLine'](),
         to: docs('self-hosting'),
       },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.webhooksRedeliverLead'](),
+        line: () => m['site.changelog.notes.webhooksRedeliverCliLine'](),
+        to: docs('webhooks'),
+      },
     ],
   },
   {

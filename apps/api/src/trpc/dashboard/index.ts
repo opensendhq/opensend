@@ -164,6 +164,7 @@ import {
   webhooksList,
   webhooksRemove,
   webhooksDeliveries,
+  webhooksRedeliver,
   webhooksTest,
   webhooksUpdate,
 } from '#api/lib/dashboard/webhooks'
@@ -300,6 +301,7 @@ export const dashboardRouter = dashboardTrpcRouter({
     remove: dashboardMutation(webhooksRemove),
     test: dashboardMutation(webhooksTest),
     deliveries: dashboardQuery(webhooksDeliveries),
+    redeliver: dashboardMutation(webhooksRedeliver),
   }),
   ask: dashboardTrpcRouter({
     send: dashboardMutation(askSend),
