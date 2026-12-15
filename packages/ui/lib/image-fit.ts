@@ -1,3 +1,4 @@
+import { animatedGifOf } from '#ui/lib/image-animated'
 import { EXIF_UPRIGHT } from '@repo/api/constants/media'
 import { IMAGE_CONTAINER_MIME_TYPES, IMAGE_MIME_TYPES } from '@repo/api/constants/images'
 import { formatImageBytes } from '@repo/api/image-values'
@@ -96,14 +97,36 @@ const decodedAt = async (file: File, header: ImageHeader, frame: ImageFrame): Pr
   return decodeBitmap(file, resizedTo(turned ? turnedFrame(frame) : frame))
 }
 
+const fitAnimated = async (
+  file: File,
+  header: ImageHeader,
+  limit: number,
+): Promise<ImageFitResult> => {
+  const type = IMAGE_CONTAINER_MIME_TYPES[header.format]
+  let frame: ImageFrame | null = firstFitFrame({ width: header.width, height: header.height }, file.size, limit)
+  while (frame) {
+    const blob = await animatedGifOf(file, type, frame)
+    if (!blob) {
+      return refusedWith(imageFitAnimatedCopy(formatImageBytes(limit), formatImageBytes(file.size)))
+    }
+    if (blob.size <= limit) {
+      return fittedFile(blob, file.name, IMAGE_MIME_TYPES.GIF, {
+        kind: IMAGE_FIT_CHANGES.SMALLER,
+        frame,
+        size: file.size,
+      })
+    }
+    frame = nextFitFrame(frame, blob.size, limit)
+  }
+  return refusedWith(IMAGE_FIT_SHRINK_COPY())
+}
+
 const fitRaster = async (
   file: File,
   header: ImageHeader,
   limit: number,
 ): Promise<ImageFitResult> => {
-  if (header.animated) {
-    return refusedWith(imageFitAnimatedCopy(formatImageBytes(limit), formatImageBytes(file.size)))
-  }
+  if (header.animated) return fitAnimated(file, header, limit)
   const type = fitTypeOf(IMAGE_CONTAINER_MIME_TYPES[header.format])
   const first = firstFitFrame({ width: header.width, height: header.height }, file.size, limit)
   const bitmap = await decodedAt(file, header, first)

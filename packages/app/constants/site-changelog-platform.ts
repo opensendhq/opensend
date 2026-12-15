@@ -156,6 +156,13 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         to: docs('mcp'),
       },
       {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.TEMPLATES,
+        lead: () => m['site.changelog.notes.animatedSmallerLead'](),
+        line: () => m['site.changelog.notes.animatedSmallerLine'](),
+        to: docs('templates'),
+      },
+      {
         kind: SITE_CHANGELOG_KINDS.NEW,
         area: SITE_CHANGELOG_AREAS.SITE,
         lead: () => m['site.changelog.notes.sendingWaysLead'](),

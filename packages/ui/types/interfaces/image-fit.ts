@@ -28,3 +28,8 @@ export interface ImageSvgRoot {
   tag: string
   index: number
 }
+
+export interface ImageAnimatedFrame {
+  rgba: Uint8ClampedArray
+  delay: number
+}

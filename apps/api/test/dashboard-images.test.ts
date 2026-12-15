@@ -1684,6 +1684,37 @@ describe('fitting a picture in the browser before it is uploaded', () => {
     expect(seen.long.endsWith('.png')).toBe(true)
   })
 
+  test('writes an animation as an animated GIF, each frame with its delay and its see-through pixels', () => {
+    const code = [
+      "import { encodedGif } from '#ui/lib/image-animated'",
+      'const solid = (r, g, b, a) => new Uint8ClampedArray(Array.from({ length: 16 }, () => [r, g, b, a]).flat())',
+      'const bytes = encodedGif([',
+      '  { rgba: solid(255, 0, 0, 255), delay: 100 },',
+      '  { rgba: solid(0, 0, 255, 255), delay: 250 },',
+      '  { rgba: solid(0, 0, 0, 0), delay: 100 },',
+      '], { width: 4, height: 4 })',
+      'const controls = []',
+      'for (let at = 0; at + 6 < bytes.length; at += 1) {',
+      '  if (bytes[at] === 0x21 && bytes[at + 1] === 0xf9 && bytes[at + 2] === 0x04) {',
+      '    controls.push({ clear: bytes[at + 3] & 1, delay: bytes[at + 4] | (bytes[at + 5] << 8) })',
+      '  }',
+      '}',
+      "const text = Buffer.from(bytes).toString('latin1')",
+      "console.log(JSON.stringify({ head: text.slice(0, 6), loop: text.includes('NETSCAPE2.0'), controls }))",
+    ].join('\n')
+    const run = Bun.spawnSync(['bun', '-e', code], { cwd: join(import.meta.dir, '../../../packages/ui') })
+    expect(run.stderr.toString()).toBe('')
+    expect(JSON.parse(run.stdout.toString())).toEqual({
+      head: 'GIF89a',
+      loop: true,
+      controls: [
+        { clear: 0, delay: 10 },
+        { clear: 0, delay: 25 },
+        { clear: 1, delay: 10 },
+      ],
+    })
+  })
+
   test('makes a picture over the limit smaller by its longest edge, in steps, down to a floor', () => {
     const seen = planned()
     expect(seen.first).toEqual([

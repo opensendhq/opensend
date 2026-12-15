@@ -3,6 +3,7 @@ import type { ImageFrame } from '@repo/api/types/interfaces/media'
 import type { ImageMimeType } from '@repo/api/types/types/images'
 import type { ImageCropProblem } from '#ui/types/interfaces/image-crop'
 import type { ImageFitChanges } from '#ui/types/interfaces/image-fit'
+import type { GifColorFormat } from 'gifenc'
 import { m } from '@repo/messages/paraglide/messages'
 
 export const IMAGE_FIT_CHANGES: ImageFitChanges = {
@@ -17,6 +18,16 @@ export const IMAGE_FIT_FLOOR_EDGE: number = 320
 export const IMAGE_FIT_SVG_SCALE: number = 2
 
 export const IMAGE_FIT_QUALITY: number = 0.86
+
+export const IMAGE_FIT_FRAMES_MAX: number = 500
+
+export const IMAGE_FIT_FRAME_DELAY_MS: number = 100
+
+export const IMAGE_FIT_MICROSECONDS_PER_MS: number = 1000
+
+export const IMAGE_FIT_GIF_COLORS: number = 256
+
+export const IMAGE_FIT_GIF_FORMAT: GifColorFormat = 'rgba4444'
 
 export const IMAGE_FIT_MARGIN: number = 0.9
 

@@ -3871,9 +3871,13 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   most, and it is written again, a JPEG as a JPEG at quality 0.86 and every other kind as a PNG,
   then smaller again until it fits; under 320 pixels on its longest edge
   (`IMAGE_FIT_FLOOR_EDGE`) it gives up and says so. It is decoded the way its camera stood (the
-  EXIF orientation), so what is uploaded is upright and carries no orientation of its own. An
-  animated GIF or WebP over the limit is refused with its size, because a canvas keeps one
-  frame. A toast says what was done: "Image made smaller" with the size it had and the pixels it
+  EXIF orientation), so what is uploaded is upright and carries no orientation of its own. Since
+  2026-12-15 an animated GIF or WebP over the limit is made smaller too, as an animated GIF
+  (`packages/ui/lib/image-animated.ts`): the browser's `ImageDecoder` decodes each frame, each is
+  drawn at the smaller size, and `gifenc` writes them again with their delays and their
+  see-through pixels, in the same steps down to the same floor. A GIF also plays in mail apps
+  that show no WebP. A browser without `ImageDecoder`, and an animation of more than 500 frames
+  (`IMAGE_FIT_FRAMES_MAX`), is refused with its size as before. A toast says what was done: "Image made smaller" with the size it had and the pixels it
   has now, or "SVG uploaded as a PNG" with its pixels.
 - **A value that fills a link.** `filledSlots` in `lib/dashboard/slots.ts` escapes every value
   that goes into HTML. A value that is the whole `href` or `src` of a tag is also read as an
@@ -7973,8 +7977,7 @@ built for the block editor:
 Tailwind classes, which the owner was told are left out because the inspector sets every style.
 An image or a font is copied from its address (The email API,
 Image hosting) or uploaded as a file, but a font file is not cut down to the letters an email
-uses, an animated GIF or WebP over the limit is not made smaller (a
-canvas keeps one frame), and a person's picture, which belongs to no workspace, is not
+uses, and a person's picture, which belongs to no workspace, is not
 counted toward the storage figure of a plan (a workspace's picture, copies, uploads and
 received mail are, What the plan allows). For the files of received mail: the `content_id` and `content_disposition` of
 a file are known only when the HTML of its message names a file by `cid:` and the message read
