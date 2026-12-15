@@ -222,6 +222,17 @@ describe('the image and the group of containers', () => {
     expect(built).toContain(`ENGINE_PACKAGE: \${ENGINE_PACKAGE-${SERVER_ENGINE_IMAGE_PACKAGE}}\n`)
   })
 
+  test('run the SMTP relay alone in front of an API, with the certificate Caddy gets for its name and no health check over HTTP', () => {
+    const relay = readFileSync(join(import.meta.dir, SERVER_PATHS.CONTAINER_RELAY), 'utf8')
+    expect(relay).toContain(`    command: ${SERVER_COMMANDS.RELAY}\n`)
+    expect(relay).toContain('SERVER_SMTP_API_URL: ${SMTP_API_URL:?')
+    expect(relay).toContain(`SERVER_SMTP_CERT: /tls/${CONTAINER_TEST_CERT_FILE}\n`)
+    expect(relay).toContain(`SERVER_SMTP_KEY: /tls/${CONTAINER_TEST_KEY_FILE}\n`)
+    expect(relay).toContain('      - tls:/tls:ro\n')
+    expect(relay).toContain('    command: certificate ${SERVER_NAME}\n')
+    expect(relay.split('healthcheck:\n      disable: true').length).toBe(3)
+  })
+
   test('give Fly.io the image of this version, the port the server listens on, a volume for the data and a machine that never stops', () => {
     const fly = readFileSync(join(import.meta.dir, SERVER_PATHS.CONTAINER_FLY), 'utf8')
     expect(fly).toContain(`image = "${PRODUCT_IMAGE}:${SERVER_VERSION}"\n`)

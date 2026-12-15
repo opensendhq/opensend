@@ -48,7 +48,7 @@ export function DashboardSettingsIntegrations() {
   const keys = useQuery(api.apiKeys.list.queryOptions({ limit: 1 }))
   const webhooks = useQuery(api.webhooks.list.queryOptions({ limit: 1 }))
   const ownServer = useDashboardServer().data?.selfHosted === true
-  const inspected = useQuery(api.server.inspect.queryOptions({}, { enabled: ownServer })).data
+  const inspected = useQuery(api.server.inspect.queryOptions({})).data
   const smtpOn = Boolean(inspected?.smtp)
   const mcp = DESIGN_SYSTEM_API_SETUPS()[DESIGN_SYSTEM_API_LANGUAGES.AGENTS]
   const cli = siteNpmRelease(SITE_CHANGELOG_TRACKS.CLI)
@@ -67,12 +67,12 @@ export function DashboardSettingsIntegrations() {
           title={m['dashboard.settingsIntegrations.smtp']()}
           description={m['dashboard.settingsIntegrations.sendThroughAnyApp']()}
           badge={
-            !ownServer ? (
+            smtpOn ? (
+              <Badge variant="success">{DASHBOARD_SETTINGS_SMTP_ON()}</Badge>
+            ) : !ownServer ? (
               <Badge variant="neutral">{DASHBOARD_SOON()}</Badge>
             ) : inspected ? (
-              <Badge variant={smtpOn ? 'success' : 'neutral'}>
-                {smtpOn ? DASHBOARD_SETTINGS_SMTP_ON() : DASHBOARD_SETTINGS_SMTP_OFF()}
-              </Badge>
+              <Badge variant="neutral">{DASHBOARD_SETTINGS_SMTP_OFF()}</Badge>
             ) : null
           }
         />

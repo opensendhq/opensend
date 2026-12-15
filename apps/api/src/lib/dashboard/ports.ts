@@ -49,6 +49,7 @@ import { sealed, signedWith, unsealed } from '#api/lib/dashboard/seal'
 import { turnstileBotCheck } from '#api/lib/dashboard/bot-check'
 import { ip2geoLocator } from '#api/lib/dashboard/visit-place'
 import { keyRequestsPort } from '#api/lib/dashboard/key-requests'
+import { cloudSmtpOf } from '#api/lib/dashboard/cloud-smtp'
 import type {
   DashboardEnv,
   DashboardPorts,
@@ -155,6 +156,7 @@ export const dashboardPorts = (): DashboardPorts => ({
   botCheck: null,
   locator: null,
   keyRequests: null,
+  cloudSmtp: null,
   platformKeyRefused: null,
   openEmailKeyProblem: null,
 })
@@ -281,6 +283,7 @@ export const dashboardPortsFor = (env: DashboardEnv, store: DashboardStore): Das
   botCheck: turnstileBotCheck(env),
   locator: ip2geoLocator(env),
   keyRequests: keyRequestsPort(env),
+  cloudSmtp: cloudSmtpOf(env),
   platformKeyRefused: (key, baseUrl) => platformKeyRefused(key, baseUrl),
   openEmailKeyProblem: (key, baseUrl) => openEmailKeyProblem(key, baseUrl),
 })

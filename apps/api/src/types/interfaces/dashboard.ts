@@ -41,6 +41,7 @@ import type { DashboardAiModel } from '#api/types/types/dashboard-automations'
 import type { DashboardLocatorPort } from '#api/types/interfaces/dashboard-visits'
 import type { DashboardActivityWay } from '#api/types/types/dashboard-activity'
 import type { DashboardServerSending } from '#api/types/types/dashboard-host'
+import type { DashboardSmtpHost } from '#api/types/interfaces/dashboard-host'
 import type { DashboardDesign } from '#api/types/interfaces/dashboard-design'
 import type { DashboardEmailOrigin } from '#api/types/interfaces/dashboard-automations'
 import type {
@@ -871,6 +872,7 @@ export interface DashboardPorts {
   botCheck: DashboardBotCheckPort | null
   locator: DashboardLocatorPort | null
   keyRequests: DashboardKeyRequestsPort | null
+  cloudSmtp: DashboardSmtpHost | null
   platformKeyRefused: ((key: string, baseUrl: string | null) => Promise<boolean>) | null
   openEmailKeyProblem: ((key: string, baseUrl: string | null) => Promise<string | null>) | null
 }
@@ -1254,6 +1256,7 @@ export interface DashboardEnv {
   OPENEMAIL_API_URL?: string
   MAIL_FROM?: string
   SUPPORT_EMAIL?: string
+  SMTP_HOST?: string
   TURNSTILE_SITE_KEY?: string
   TURNSTILE_SECRET_KEY?: string
   IP2GEO_API_URL?: string

@@ -463,4 +463,11 @@ describe('how the server sends, as anybody but its owner sees it', () => {
     const unlinked = await viewOf({ selfHosted: false, deliver: null }, true)
     expect(unlinked.running).toBeNull()
   })
+
+  test('names the SMTP relay of our cloud once SMTP_HOST is set, and never on a server of its own', async () => {
+    const place = { host: 'smtp.example.com', port: 465, plainHost: null, plainPort: null }
+    expect((await viewOf({ selfHosted: false, cloudSmtp: place }, false)).smtp).toEqual(place)
+    expect((await viewOf({ selfHosted: false, cloudSmtp: null }, false)).smtp).toBeNull()
+    expect((await viewOf({ selfHosted: true, cloudSmtp: place }, true)).smtp).toBeNull()
+  })
 })

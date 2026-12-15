@@ -123,7 +123,7 @@ export const serverSendingViewOf = async (
     openEmailKey: ports.selfHosted && Boolean(row.openEmailKey),
     engine: host.engine,
     domains: ports.selfHosted && owner ? await domainsOf(store, await linksOf(store)) : null,
-    smtp: host.smtp ?? null,
+    smtp: host.smtp ?? (ports.selfHosted ? null : ports.cloudSmtp) ?? null,
   }
 }
 

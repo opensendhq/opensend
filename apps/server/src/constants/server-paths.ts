@@ -20,6 +20,7 @@ export const SERVER_PATHS: ServerPaths = {
   CONTAINER_BUILD: '../deploy/compose.build.yaml',
   CONTAINER_COOLIFY: '../deploy/coolify.yaml',
   CONTAINER_FLY: '../deploy/fly.toml',
+  CONTAINER_RELAY: '../deploy/compose.relay.yaml',
   PACKAGE_MANIFEST: '../prebuild/package.json',
   WORKER_CONFIG: '../../api/wrangler.dashboard.jsonc',
   CONTAINER_PROGRAM: '/opt/opensend/node_modules/@open-send/server/server.js',

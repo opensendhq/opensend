@@ -1,0 +1,44 @@
+name: opensend-relay
+
+services:
+  relay:
+    image: ${OPENSEND_IMAGE:-ghcr.io/opensendhq/opensend}:${OPENSEND_VERSION:-latest}
+    restart: unless-stopped
+    command: relay
+    healthcheck:
+      disable: true
+    hostname: ${SERVER_NAME:?Set SERVER_NAME to the name mail programs connect to, such as smtp.example.com}
+    environment:
+      SERVER_SMTP_API_URL: ${SMTP_API_URL:?Set SMTP_API_URL to the address of the API, such as https://api.example.com}
+      SERVER_SMTP_PORT: ${SMTP_PORT:-465}
+      SERVER_SMTP_CERT: /tls/cert.pem
+      SERVER_SMTP_KEY: /tls/key.pem
+    volumes:
+      - tls:/tls:ro
+    ports:
+      - '465:465'
+
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    command: caddy file-server --domain ${SERVER_NAME} --root /srv
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - proxy:/data
+
+  certificate:
+    image: ${OPENSEND_IMAGE:-ghcr.io/opensendhq/opensend}:${OPENSEND_VERSION:-latest}
+    restart: unless-stopped
+    user: root
+    command: certificate ${SERVER_NAME}
+    healthcheck:
+      disable: true
+    volumes:
+      - proxy:/proxy:ro
+      - tls:/tls
+
+volumes:
+  proxy:
+  tls:

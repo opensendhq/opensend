@@ -109,6 +109,7 @@ the API's commands name `server`, the site's `web` and the app's `dashboard`. It
 | `CLOUDFLARE_ADMIN_TOKEN` | set | set | The account token the dev scripts, `secrets:push` and `admin:role` hand wrangler as `CLOUDFLARE_API_TOKEN` (Hosting) |
 | `NEXTMAIL_API_KEY`, `MAIL_FROM` | set | set | The platform: sending, receiving, domains, and sign-in codes and invitations by email |
 | `SUPPORT_EMAIL` | the support address | the support address | Where an answer to the product's own mail goes, as its Reply-To, and where the contact form of the site sends a message (The contact form, below). Nothing is sent to it until the two values above are set |
+| `SMTP_HOST` | empty | empty | The name of our cloud's SMTP relay, such as `smtp.opensend.sh`, once one runs (Hosting, SMTP, Relay only). Set, `server.inspect` answers it as `smtp` on port 465 and the Integrations tab says On; empty, it says Soon. A server of one's own ignores it |
 | `NEXTMAIL_API_URL`, `PLATFORM_TENANCY` | empty | empty | Optional: another platform address, and `shared` for one key for every workspace |
 | `NEXTMAIL_WEBHOOK_SECRET` | set | set | The signing secret of the platform's webhook at `/webhooks/nextmail`, which hears what became of the product's own mail (The product's own mail). Empty refuses every event |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | empty | set | The two sign-in providers |
@@ -1082,7 +1083,8 @@ Where the page could say more than the product does, this is what holds:
   menu, the homepage's question, the self-host page and the answer about what is not built say
   that it ships with the server a team hosts and that our cloud does not run it yet, because that
   needs a host, a certificate and a DNS name only the owner can set up. The dashboard's
-  Integrations tab keeps Soon on our cloud and says On or Off on a server of one's own.
+  Integrations tab says On or Off on a server of one's own, and on our cloud On once `SMTP_HOST`
+  names a running relay, Soon until then.
 - One question on the homepage and one on the Migrate from Resend page say that Resend is a
   trademark of its owner and that the product is independent of it. Keep both: the site still
   names Resend as where a team can come from. The footer said the same in a line of its own until
@@ -2487,6 +2489,7 @@ On a server of one's own.
 | `NEXTMAIL_API_URL` | Optional. Another address for the platform API, which is how a self-hosted engine is used (The engine, above) |
 | `MAIL_FROM` | Optional. The address system mail is sent from, on a domain the key's own workspace has verified. Switches on emailed sign-in codes and invitations |
 | `SUPPORT_EMAIL` | Optional. The support address. `platformMail` puts it on every system mail as Reply-To, unless the mail names its own, so an answer to a no-reply sender still reaches a person |
+| `SMTP_HOST` | Optional, our cloud only. The name of the SMTP relay that stands in front of this API (Hosting, SMTP, Relay only). `server.inspect` answers it as `smtp` on port 465 |
 | `PLATFORM_TENANCY` | `shared` uses the one key for every workspace. Anything else gives each workspace a profile of its own on the platform, inside the key's workspace. On a server of one's own that sends through the platform, empty means `shared`, and `own` asks for a profile for each workspace |
 | `API_URL`, `AUTH_SECRET` | Already needed for sign-in. The platform calls `API_URL` with events, and `AUTH_SECRET` seals what is stored |
 
@@ -7888,8 +7891,8 @@ the plan allows). For the files of received mail: the `content_id` and `content_
 a file are known only when the HTML of its message names a file by `cid:` and the message read
 back matches its files (The platform, The files of received mail), and an image named by `cid:`
 in CSS is not shown. Also:
-SMTP on our cloud, which needs a host, a certificate and a DNS name that only the owner can set up
-(Hosting, SMTP), STARTTLS on the relay of a server of one's own, because Bun cannot turn an
+SMTP on our cloud, whose relay and Compose file are ready since 2026-12-15 and which needs a small
+server and a DNS name that only the owner can set up (Hosting, SMTP, Relay only), STARTTLS on the relay of a server of one's own, because Bun cannot turn an
 accepted socket into a TLS one, the content id of an image in a message sent over SMTP, which
 `emails.send` does not take. The image of a server of one's own that is out (0.1.0) is built
 without the sending engine: 0.2.0, cut on 2026-12-15 and not published yet, carries it, and until
@@ -9509,15 +9512,24 @@ count `452 4.5.3`.
 **Relay only.** `relay` (`bin.ts`) reads the SMTP settings and `SERVER_SMTP_API_URL`, opens no
 database and no HTTP port, greets with the machine's host name, and sends each request to that
 address (`remoteApi`, two minutes at most) instead of the in-process handler. It is meant to
-stand in front of our cloud later, and it works with any API of the product today.
+stand in front of our cloud, and it works with any API of the product. Since 2026-12-15
+`compose.relay.yaml` runs it in containers: the image as `relay`, which greets with
+`SERVER_NAME` (the container's host name) and sends to `SMTP_API_URL`, Caddy in front only to get
+and renew the certificate of that name, and the image's `certificate` command copying it to
+`/tls`, as `compose.yaml` does; the relay has no HTTP port, so its health check is off. For our
+cloud, a small server runs that file with `SERVER_NAME=smtp.opensend.sh` and
+`SMTP_API_URL=https://api.opensend.sh` once the name points at it; then `SMTP_HOST` in the `prod`
+values names it and `bun run secrets:push` sends it, `server.inspect` answers `smtp` on our cloud
+(`cloudSmtpOf`) and the Integrations tab says On. The server and the DNS record are the owner's,
+and the site's SMTP page keeps saying that our cloud has none until that day.
 
 **In the dashboard.** Since 2026-12-12 `server.inspect` answers `smtp`: the server's name, the
 port with TLS, and the address and the port without TLS, or `null` while SMTP is off. It is a
 new answer field, and the method is in neither the SDK, the command line nor the tools. The
 server notes it with its other facts (`DashboardHost.smtp`, given to `openInstance` from the
 ports that were bound). The Server tab shows it last (`DashboardServerSmtp`, which the docs
-scene of that tab draws too), and the Integrations tab says On or Off on such a server and keeps
-Soon on our cloud.
+scene of that tab draws too), and the Integrations tab says On or Off on such a server, and on
+our cloud On once `SMTP_HOST` names a running relay and Soon until then.
 
 **Checked.** `test/smtp.test.ts` in `apps/server` (26 tests, with nodemailer as the client over
 real sockets on `127.0.0.1`, and a certificate made with `openssl` while the tests run): the
