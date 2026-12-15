@@ -5,6 +5,7 @@ import {
   DASHBOARD_HTTP_METHODS,
   DASHBOARD_NAMESPACES,
   DASHBOARD_OBJECTS,
+  DASHBOARD_REFUSALS,
   DASHBOARD_SCOPES,
 } from '#api/constants/dashboard-sets'
 import type {
@@ -32,7 +33,13 @@ import {
 } from '#api/lib/dashboard/plan-usage'
 import { dashboardName, unsubscribePageView, workspaceView } from '#api/lib/dashboard/schemas'
 import { emailAddress } from '#api/lib/dashboard/email-input'
-import { droppedPicture, keptPicture, pictureAddressOf } from '#api/lib/dashboard/pictures'
+import {
+  droppedPicture,
+  keptPictureFile,
+  pictureAddressOf,
+  pictureOf,
+} from '#api/lib/dashboard/pictures'
+import { workspacePictureCounted, workspacePictureFits } from '#api/lib/dashboard/workspace-picture'
 import type {
   DashboardContext,
   DashboardCountedEmails,
@@ -155,14 +162,20 @@ export const updateWorkspace = async (
 ) => {
   const row = await workspaceRowOf(context)
   const held = row.image ?? null
-  const image =
+  const now = context.ports.now()
+  if (typeof input.image === 'string') {
+    const size = pictureOf(input.image).bytes.length
+    if (!(await workspacePictureFits(context.store, now, row.id, size))) {
+      throw refused(DASHBOARD_REFUSALS.STORAGE_FULL)
+    }
+  }
+  const kept =
     typeof input.image === 'string'
-      ? await keptPicture(context.ports, row.id, input.image)
-      : input.image === null
-        ? null
-        : held
+      ? await keptPictureFile(context.ports, row.id, input.image)
+      : null
+  const image = kept ? kept.key : input.image === null ? null : held
   await context.store.adjust(DASHBOARD_COLLECTIONS.WORKSPACES, row.id, row.id, {
-    at: context.ports.now(),
+    at: now,
     set: {
       ...(input.name === undefined ? {} : { name: input.name, named: true }),
       ...(input.image === undefined ? {} : { image }),
@@ -171,6 +184,9 @@ export const updateWorkspace = async (
       ...(input.replyTo === undefined ? {} : { replyTo: input.replyTo }),
     },
   })
+  if (input.image !== undefined && image !== held) {
+    await workspacePictureCounted(context.store, now, row.id, kept)
+  }
   await droppedPicture(context.ports, held, image)
   return workspaceViewOf(context, await workspaceRowOf(context))
 }

@@ -2368,7 +2368,12 @@ workspace at once.
   goes below zero. A copy is counted before its row is written and given back when the row is
   gone or the file ended removed, and a file given up (`not_kept`) or an image that failed for good
   gives back anything counted for it, so a Worker stopped between the two writes heals on the next
-  try. Pictures of people and of workspaces are not counted. When the plan's figure is reached no
+  try. Since 2026-12-15 the picture of a workspace is counted too, as one ledger row of its own
+  (`workspace-picture`, `lib/dashboard/workspace-picture.ts`): a new picture replaces that row,
+  the same picture again changes nothing, removing it gives its room back, and a picture that
+  does not fit is refused with `storage_full`. A picture a workspace kept before that day is
+  counted when it is next set. A person's picture is not counted: it belongs to no workspace.
+  When the plan's figure is reached no
   new copy is made: an image or font copy fails with "The storage of the workspace is full" and
   is not tried again by itself (emails leave the file out, and `images.add` tries again once
   there is room), `images.upload` answers `403 storage_full`, a file of received mail is
@@ -7957,9 +7962,9 @@ An image or a font is copied from its address (The email API,
 Image hosting) or uploaded as a file, but a font file is not cut down to the letters an email
 uses, the starters name some of the fonts we host in their styles without loading them (a
 template made from one shows the fallback until the font is added under Web fonts), an animated GIF or WebP over the limit is not made smaller (a
-canvas keeps one frame), and the pictures of people and of workspaces are not counted
-toward the storage figure of a plan (copies, uploads and received mail are, What
-the plan allows). For the files of received mail: the `content_id` and `content_disposition` of
+canvas keeps one frame), and a person's picture, which belongs to no workspace, is not
+counted toward the storage figure of a plan (a workspace's picture, copies, uploads and
+received mail are, What the plan allows). For the files of received mail: the `content_id` and `content_disposition` of
 a file are known only when the HTML of its message names a file by `cid:` and the message read
 back matches its files (The platform, The files of received mail), and an image named by `cid:`
 in CSS is not shown. Also:

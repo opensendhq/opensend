@@ -33,7 +33,8 @@ import {
   slugOf,
 } from '#api/lib/dashboard/membership'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
-import { keptPicture, pictureAddressOf, pictureOf } from '#api/lib/dashboard/pictures'
+import { keptPictureFile, pictureAddressOf, pictureOf } from '#api/lib/dashboard/pictures'
+import { workspacePictureCounted } from '#api/lib/dashboard/workspace-picture'
 import { dashboardName } from '#api/lib/dashboard/schemas'
 import { orderOf } from '#api/lib/dashboard/workspace-orders'
 import type { DashboardContext, DashboardSessionUser } from '#api/types/interfaces/dashboard'
@@ -92,7 +93,8 @@ const madeFree = async (
 ): Promise<z.input<typeof workspaceCreatedView>> => {
   const { store, ports } = context
   const id = ports.id(DASHBOARD_ID_PREFIXES.WORKSPACE)
-  const image = input.image === undefined ? null : await keptPicture(ports, id, input.image)
+  const kept = input.image === undefined ? null : await keptPictureFile(ports, id, input.image)
+  const image = kept?.key ?? null
   await store.put(
     DASHBOARD_COLLECTIONS.WORKSPACES,
     openedWorkspace(ports, user, {
@@ -107,6 +109,7 @@ const madeFree = async (
     DASHBOARD_COLLECTIONS.MEMBERS,
     ownerOf(ports, user, id, ports.id(DASHBOARD_ID_PREFIXES.MEMBER)),
   )
+  if (kept) await workspacePictureCounted(store, ports.now(), id, kept)
   return {
     id,
     workspace: {

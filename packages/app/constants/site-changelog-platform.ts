@@ -135,6 +135,13 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         to: docs('templates'),
       },
       {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.workspacePictureStorageLead'](),
+        line: () => m['site.changelog.notes.workspacePictureStorageLine'](),
+        to: docs('limits'),
+      },
+      {
         kind: SITE_CHANGELOG_KINDS.NEW,
         area: SITE_CHANGELOG_AREAS.SITE,
         lead: () => m['site.changelog.notes.sendingWaysLead'](),

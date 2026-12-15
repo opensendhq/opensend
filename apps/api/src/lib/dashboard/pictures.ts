@@ -22,6 +22,7 @@ import {
 } from '#api/lib/dashboard/image-rows'
 import { binaryOf, bytesOf } from '#api/lib/dashboard/image-upload'
 import { readImageHeader } from '#api/lib/image-crop'
+import type { DashboardStorageEntry } from '#api/types/interfaces/dashboard-storage'
 import type { DashboardPorts } from '#api/types/interfaces/dashboard'
 import type { DashboardUploadedImage } from '#api/types/interfaces/dashboard-images'
 import type { DashboardBytes } from '#api/types/types/dashboard-images'
@@ -46,17 +47,24 @@ export const pictureOf = (content: string): DashboardUploadedImage => {
   return { type: DASHBOARD_IMAGE_TYPES.WEBP, bytes, binary }
 }
 
-export const keptPicture = async (
+export const keptPictureFile = async (
   ports: DashboardPorts,
   ownerId: string,
   content: string,
-): Promise<string> => {
+): Promise<Omit<DashboardStorageEntry, 'id'>> => {
   const picture = pictureOf(content)
   const host = imageHostOf(ports)
   if (!host) throw refused(DASHBOARD_REFUSALS.IMAGES_OFF)
   const id = await imageIdOf(ports, ownerId, `${DASHBOARD_PICTURE_MARK}${picture.binary}`)
-  return (await storedImage(host, id, picture.type, picture.bytes)).key
+  const stored = await storedImage(host, id, picture.type, picture.bytes)
+  return { key: stored.key, size: picture.bytes.length }
 }
+
+export const keptPicture = async (
+  ports: DashboardPorts,
+  ownerId: string,
+  content: string,
+): Promise<string> => (await keptPictureFile(ports, ownerId, content)).key
 
 export const pictureAddressOf = (ports: DashboardPorts, key: string | null): string | null =>
   key && ports.apiUrl ? hostedAddress(ports.apiUrl, key) : null

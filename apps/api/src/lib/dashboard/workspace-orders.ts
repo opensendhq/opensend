@@ -9,8 +9,10 @@ import {
   ownerOf,
   slugOf,
 } from '#api/lib/dashboard/membership'
-import { keptPicture } from '#api/lib/dashboard/pictures'
+import { keptPictureFile } from '#api/lib/dashboard/pictures'
+import { workspacePictureCounted } from '#api/lib/dashboard/workspace-picture'
 import { createLog } from '#api/lib/log'
+import type { DashboardStorageEntry } from '#api/types/interfaces/dashboard-storage'
 import type {
   DashboardBillingChange,
   DashboardPorts,
@@ -36,10 +38,10 @@ export const orderOf = async (
 const pictureOfOrder = async (
   ports: DashboardPorts,
   order: DashboardWorkspaceOrderRow,
-): Promise<string | null> => {
+): Promise<Omit<DashboardStorageEntry, 'id'> | null> => {
   if (!order.image) return null
   try {
-    return await keptPicture(ports, order.id, order.image)
+    return await keptPictureFile(ports, order.id, order.image)
   } catch {
     return null
   }
@@ -104,17 +106,19 @@ export const openOrderedWorkspace = async (
   }
   const known = await store.get(DASHBOARD_COLLECTIONS.WORKSPACES, order.id, order.id)
   if (!known) {
+    const picture = await pictureOfOrder(ports, order)
     await store.put(
       DASHBOARD_COLLECTIONS.WORKSPACES,
       openedWorkspace(ports, user, {
         id: order.id,
         name: order.name,
         slug: slugOf(order.name) || order.id,
-        image: await pictureOfOrder(ports, order),
+        image: picture?.key ?? null,
         named: true,
         plan: { id: offer.id, name: offer.name, limits: offer.limits },
       }),
     )
+    if (picture) await workspacePictureCounted(store, ports.now(), order.id, picture)
   }
   await store.put(DASHBOARD_COLLECTIONS.MEMBERS, ownerOf(ports, user, order.id, order.memberId))
   if (stored) {

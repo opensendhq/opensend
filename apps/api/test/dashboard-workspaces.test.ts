@@ -25,6 +25,8 @@ import type {
 import type { DashboardPlanId } from '#api/types/types/dashboard-sets'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { DASHBOARD_STORAGE_FIELD } from '#api/constants/dashboard-storage'
+import { storageRoomOf } from '#api/lib/dashboard/storage'
 
 const APP = 'http://localhost:1111'
 const API = 'http://localhost:2222'
@@ -218,6 +220,33 @@ for (const kind of ['memory', 'd1']) {
       const none = await ada.call('PATCH', API_PATHS.DASHBOARD_WORKSPACE, { image: null })
       expect(none.body.image).toBeNull()
       expect((await ada.call('GET', two)).status).toBe(404)
+    })
+
+    test('counts the picture of a workspace toward its storage once, and frees it when replaced or removed', async () => {
+      const world = worldOf(kind)
+      const ada = world.browser()
+      await ada.signIn('ada@example.com')
+      const id = (await ada.call('GET', API_PATHS.DASHBOARD_ACCOUNT)).body.workspaces[0].id as string
+      const used = async () => ((await world.store.get('workspaces', id, id)) as any)?.usage?.storage ?? 0
+      const small = webpOf(64, 64).byteLength
+      const other = webpOf(96, 96).byteLength
+      expect(await used()).toBe(0)
+      await ada.call('PATCH', API_PATHS.DASHBOARD_WORKSPACE, { image: SMALL })
+      expect(await used()).toBe(small)
+      await ada.call('PATCH', API_PATHS.DASHBOARD_WORKSPACE, { image: SMALL })
+      expect(await used()).toBe(small)
+      await ada.call('PATCH', API_PATHS.DASHBOARD_WORKSPACE, { image: OTHER })
+      expect(await used()).toBe(other)
+      await ada.call('PATCH', API_PATHS.DASHBOARD_WORKSPACE, { image: null })
+      expect(await used()).toBe(0)
+
+      await world.store.adjust('workspaces', id, id, {
+        at: Date.now(),
+        add: { [DASHBOARD_STORAGE_FIELD]: (await storageRoomOf(world.store, Date.now(), id)) - small + 1 },
+      })
+      const full = await ada.call('PATCH', API_PATHS.DASHBOARD_WORKSPACE, { image: SMALL })
+      expect(full.body.error.code).toBe('storage_full')
+      expect((await ada.call('GET', API_PATHS.DASHBOARD_ACCOUNT)).body.workspaces[0].image).toBeNull()
     })
 
     test('a picture has to be a small square WebP file, and the refusal names the field', async () => {

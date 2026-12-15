@@ -6,6 +6,8 @@ export const DASHBOARD_STORAGE_PHASES: DashboardStoragePhases = {
   INBOUND: 'inbound',
 }
 
+export const DASHBOARD_WORKSPACE_PICTURE_ENTRY: string = 'workspace-picture'
+
 export const DASHBOARD_STORAGE_FIELD: string = `${DASHBOARD_USAGE_FIELD}.${DASHBOARD_LIMIT_IDS.STORAGE}`
 
 export const DASHBOARD_STORAGE_MEASURE_ID: string = 'storage'
