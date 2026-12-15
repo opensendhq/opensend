@@ -7944,9 +7944,7 @@ Tailwind classes, which the owner was told are left out because the inspector se
 An image or a font is copied from its address (The email API,
 Image hosting) or uploaded as a file, but a font file is not cut down to the letters an email
 uses, the starters name some of the fonts we host in their styles without loading them (a
-template made from one shows the fallback until the font is added under Web fonts), an image
-named only in the text of a `Markdown`
-block is not found by itself, an animated GIF or WebP over the limit is not made smaller (a
+template made from one shows the fallback until the font is added under Web fonts), an animated GIF or WebP over the limit is not made smaller (a
 canvas keeps one frame), and the pictures of people and of workspaces are not counted
 toward the storage figure of a plan (copies, uploads and received mail are, What
 the plan allows). For the files of received mail: the `content_id` and `content_disposition` of

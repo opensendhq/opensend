@@ -1079,6 +1079,43 @@ describe.each(STORES)('the images of custom code, on the %s store', (kind) => {
     expect(await other.sources()).toEqual([LOGO])
   })
 
+  test('finds the images a Markdown block names, inline, by reference or in its HTML, and links their copies', async () => {
+    const world = worldWith(kind)
+    const text = [
+      '![Logo](https://cdn.example.com/md-inline.png "The logo")',
+      'A ![badge][Badge Mark] and a ![shortcut].',
+      '<img src="https://cdn.example.com/md-html.png">',
+      '[a page](https://cdn.example.com/page.png) and [another][unused]',
+      '',
+      '[badge mark]: https://cdn.example.com/md-reference.png',
+      '[shortcut]: <https://cdn.example.com/md-shortcut.png>',
+      '[unused]: https://cdn.example.com/not-an-image.png',
+    ].join('\n')
+    const design = { body: [{ kind: 'Markdown', text }] }
+    const made = await world.call('POST', API_PATHS.DASHBOARD_TEMPLATES, { name: 'Written', subject: 'Written', from: SENDER, design })
+    expect(made.status).toBe(200)
+    expect(await world.sources()).toEqual(
+      [
+        'https://cdn.example.com/md-html.png',
+        'https://cdn.example.com/md-inline.png',
+        'https://cdn.example.com/md-reference.png',
+        'https://cdn.example.com/md-shortcut.png',
+      ].sort(),
+    )
+    await world.call('POST', fillPath(API_PATHS.DASHBOARD_TEMPLATE_PUBLISH, { id: made.body.id }))
+    expect(await copyDueImages(world.store, world.ports)).toBe(4)
+    const copies = (await world.call('GET', `${API_PATHS.DASHBOARD_IMAGES}?status=ready`)).body.data as any[]
+    const copyOf = (source: string) => copies.find((image) => image.source === source).url as string
+    const sent = await world.call('POST', API_PATHS.DASHBOARD_EMAILS, { to: 'ada@example.com', template: { id: made.body.id } })
+    expect(sent.status).toBe(200)
+    const html = world.handed[0]!.email.html ?? ''
+    for (const source of ['md-inline', 'md-reference', 'md-shortcut']) {
+      expect(html).toContain(copyOf(`https://cdn.example.com/${source}.png`))
+      expect(html).not.toContain(`https://cdn.example.com/${source}.png`)
+    }
+    expect(html).toContain('https://cdn.example.com/page.png')
+  })
+
   test('leaves the placeholder of a new image block alone', async () => {
     const world = worldWith(kind)
     const made = await world.call('POST', API_PATHS.DASHBOARD_TEMPLATES, {

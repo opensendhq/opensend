@@ -246,6 +246,15 @@ export const DASHBOARD_IMAGE_REQUEST_HEADERS: Record<string, string> = {
 
 export const DASHBOARD_IMAGE_TAG: RegExp = /<img\b[^<>]*?\ssrc\s*=\s*(["'])([^"'<>]*)\1/gi
 
+export const DASHBOARD_MARKDOWN_IMAGE: RegExp =
+  /!\[[^\]\n]*\]\(\s*<?([^\s<>()]+)>?(?:\s+(?:"[^"\n]*"|'[^'\n]*'|\([^)\n]*\)))?\s*\)/g
+
+export const DASHBOARD_MARKDOWN_IMAGE_REFERENCE: RegExp = /!\[([^\]\n]*)\](?:\[([^\]\n]*)\])?(?![(:])/g
+
+export const DASHBOARD_MARKDOWN_DEFINITION: RegExp = /^ {0,3}\[([^\]\n]+)\]:[ \t]*<?([^\s<>]+)>?/gm
+
+export const DASHBOARD_MARKDOWN_LABEL_SPACES: RegExp = /\s+/g
+
 export const DASHBOARD_IMAGE_SRC: RegExp =
   /(<[a-z][^<>]*?\ssrc\s*=\s*)(["'])(https:\/\/[^"'<>\s]+)\2/gi
 

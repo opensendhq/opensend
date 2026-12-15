@@ -25,6 +25,7 @@ import {
   hostedFontOf,
   htmlFontAddresses,
   htmlImageAddresses,
+  markdownImageAddresses,
 } from '#api/lib/dashboard/image-places'
 import {
   hostedPrefix,
@@ -60,6 +61,9 @@ const blockAddresses = (blocks: DashboardDesignBlock[]): string[] =>
   blocks.flatMap((block) => [
     ...(block.kind === DASHBOARD_DESIGN_KINDS.IMG && block.src ? [block.src.trim()] : []),
     ...(block.kind === DASHBOARD_DESIGN_KINDS.HTML ? htmlImageAddresses(block.text ?? '') : []),
+    ...(block.kind === DASHBOARD_DESIGN_KINDS.MARKDOWN
+      ? markdownImageAddresses(block.text ?? '')
+      : []),
     ...styleAddresses(block.style),
     ...blockAddresses(block.children ?? []),
   ])

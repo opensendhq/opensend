@@ -124,6 +124,13 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         to: docs('webhooks'),
       },
       {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.markdownImagesLead'](),
+        line: () => m['site.changelog.notes.markdownImagesLine'](),
+        to: docs('templates'),
+      },
+      {
         kind: SITE_CHANGELOG_KINDS.NEW,
         area: SITE_CHANGELOG_AREAS.SITE,
         lead: () => m['site.changelog.notes.sendingWaysLead'](),

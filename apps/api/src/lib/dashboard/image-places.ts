@@ -16,6 +16,10 @@ import {
   DASHBOARD_IMAGE_STYLE_ELEMENT,
   DASHBOARD_IMAGE_TAG,
   DASHBOARD_IMAGE_URL,
+  DASHBOARD_MARKDOWN_DEFINITION,
+  DASHBOARD_MARKDOWN_IMAGE,
+  DASHBOARD_MARKDOWN_IMAGE_REFERENCE,
+  DASHBOARD_MARKDOWN_LABEL_SPACES,
 } from '#api/constants/dashboard-images'
 import type { DashboardHostedFont } from '#api/types/interfaces/dashboard-images'
 
@@ -98,6 +102,28 @@ export const htmlImageAddresses = (html: string): string[] => [
     cssImageAddresses(match[2] ?? ''),
   ),
 ]
+
+const markdownLabel = (label: string): string =>
+  label.trim().replace(DASHBOARD_MARKDOWN_LABEL_SPACES, ' ').toLowerCase()
+
+export const markdownImageAddresses = (text: string): string[] => {
+  const defined = new Map<string, string>()
+  for (const match of text.matchAll(DASHBOARD_MARKDOWN_DEFINITION)) {
+    const label = markdownLabel(match[1] ?? '')
+    if (label && !defined.has(label)) defined.set(label, match[2] ?? '')
+  }
+  const referenced = [...text.matchAll(DASHBOARD_MARKDOWN_IMAGE_REFERENCE)].flatMap((match) => {
+    const address = defined.get(markdownLabel(match[2] || match[1] || ''))
+    return address ? [plainAddress(address)] : []
+  })
+  return [
+    ...[...text.matchAll(DASHBOARD_MARKDOWN_IMAGE)].flatMap((match) =>
+      match[1] ? [plainAddress(match[1])] : [],
+    ),
+    ...referenced,
+    ...htmlImageAddresses(text),
+  ]
+}
 
 export const htmlImagesMentioned = (html: string): string[] => [
   ...attributeValues(html, DASHBOARD_IMAGE_SRC, 3),
