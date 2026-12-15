@@ -6130,6 +6130,11 @@ command line is the MCP tools plus what a person at a terminal needs around them
 - **Removals.** A method whose effect is `destroy`, and `api DELETE`, ask in a terminal and refuse
   anywhere else unless they have `--yes`. `--no-input` refuses instead of asking, Ctrl+C at the question exits 130 and Ctrl+D answers no, ending the question's line so the error starts on its own. The docs examples of those methods carry `--yes`,
   because the docs test runs every example without a terminal.
+- **The assistant.** `ask "<question>"` (`lib/ask.ts`) is the one command that is not a tool:
+  it calls `ask.send` with the question. A change the assistant proposes is printed and runs only
+  after a y, or with `--yes`, by sending the proposal back as `run`; with no one to answer and no
+  `--yes` it exits 7 (unconfirmed) and nothing changes. In JSON it prints one answer: the
+  proposal when nothing ran, or what the change returned.
 - **Exit codes.** 0 it worked, 1 the API refused or something failed, 2 a wrong command, flag or
   value (nothing was sent), 3 no key or a refused one, 4 not found, 5 rate limited, 6 the API
   could not be reached or failed, 7 a removal not confirmed, 130 Ctrl+C. The error is on standard
@@ -7991,8 +7996,7 @@ of it, on Packagist since 2026-12-13, was run on Laravel 12.77 with PHP 8.2.36 a
 takes no template, no topic and no later time (the facade does), and its facade has no type
 hints. In the assistant (Ask anything, Files): a PDF, a spreadsheet or any file that is not
 text or one of four kinds of image is refused, a file goes with one question and is never kept,
-an image reaches only a model whose name says it takes images, and the command line has no
-command for the assistant. The dashboard marks each of these "Soon" or leaves it out instead of showing made-up
+an image reaches only a model whose name says it takes images. The dashboard marks each of these "Soon" or leaves it out instead of showing made-up
 data. A data processing agreement, and any audit or test report, are the owner's to provide:
 Settings, Documents lists only the pages the site publishes (The pages behind the menus, Legal),
 and the security page says there is no certificate and no audit report. The platform statistics count

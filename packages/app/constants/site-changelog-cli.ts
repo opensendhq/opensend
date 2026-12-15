@@ -28,6 +28,13 @@ export const SITE_CHANGELOG_CLI: SiteChangelogRelease[] = [
         line: () => m['site.changelog.notes.webhooksRedeliverCliLine'](),
         to: docs('webhooks'),
       },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.cliAskLead'](),
+        line: () => m['site.changelog.notes.cliAskLine'](),
+        to: docs('cli'),
+      },
     ],
   },
   {

@@ -141,13 +141,14 @@ export const DOCS_PAGE_CLI: DocsPage = {
       title: 'What it covers',
       blocks: [
         docsText(
-          `A command is a tool of the MCP server: the same ${commandCount()} methods, with the same names, scopes and limits, and the key decides what each may do. What stays out of MCP stays out here too: making and closing a workspace, your own account (its name, picture, sign-in address and notices, and deleting it), the settings of a server of your own, the two-factor rule of a workspace and the assistant's own chat.`,
+          `A command is a tool of the MCP server: the same ${commandCount()} methods, with the same names, scopes and limits, and the key decides what each may do. What stays out of MCP stays out here too: making and closing a workspace, your own account (its name, picture, sign-in address and notices, and deleting it), the settings of a server of your own, and the two-factor rule of a workspace. One command goes beyond the tools: \`ask\` puts a question to the assistant.`,
         ),
         docsList(
           'It keeps a profile for each workspace and server, and switches between them.',
           'It prints tables in a terminal and JSON to a pipe, and ends with an exit code a script can trust.',
           'It reads every page of a list with `--all`, and asks before it removes anything.',
           'It serves the tools to an agent, and completes commands in your shell.',
+          'It asks the assistant, and runs a change the assistant proposes only after you say yes, or with `--yes`.',
         ),
       ],
     },

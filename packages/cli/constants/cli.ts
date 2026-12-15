@@ -38,7 +38,10 @@ export const CLI_COMMANDS: CliCommands = {
   API: 'api',
   MCP: 'mcp',
   COMPLETION: 'completion',
+  ASK: 'ask',
 }
+
+export const CLI_ASK_METHOD: string = 'ask.send'
 
 export const CLI_API_COMMAND: string = `${CLI_BIN} ${CLI_COMMANDS.API}`
 
@@ -195,6 +198,10 @@ export const CLI_BUILT_IN_SPECS: Record<CliCommand, CliFlagSpec> = {
   },
   [CLI_COMMANDS.MCP]: { switches: [CLI_FLAGS.HELP, CLI_FLAGS.JSON], values: [CLI_FLAGS.PROFILE] },
   [CLI_COMMANDS.COMPLETION]: { switches: [CLI_FLAGS.HELP], values: [] },
+  [CLI_COMMANDS.ASK]: {
+    switches: [CLI_FLAGS.HELP, CLI_FLAGS.JSON, CLI_FLAGS.YES, CLI_FLAGS.NO_INPUT],
+    values: [CLI_FLAGS.PROFILE],
+  },
 }
 
 export const CLI_SHORT_FLAGS: Record<string, CliFlag> = {

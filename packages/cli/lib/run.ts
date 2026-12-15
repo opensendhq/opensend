@@ -17,6 +17,7 @@ import {
   cliUnknownCommand,
 } from '#cli/constants/cli-copy'
 import { login, logout, profiles, whoami } from '#cli/lib/account'
+import { ask } from '#cli/lib/ask'
 import { checkedArgs, commandWordsOf, globalSpec, has, methodSpecOf } from '#cli/lib/args'
 import { completion } from '#cli/lib/completion'
 import { exitOf, failureOf, usageError } from '#cli/lib/failure'
@@ -76,6 +77,7 @@ const runBuiltIn = async (io: CliIo, argv: readonly string[], command: CliComman
   else if (command === CLI_COMMANDS.COMMANDS) printCommands(io, jsonOf(io, parsed))
   else if (command === CLI_COMMANDS.API) await raw(io, parsed)
   else if (command === CLI_COMMANDS.MCP) await mcp(io, parsed)
+  else if (command === CLI_COMMANDS.ASK) await ask(io, parsed)
   else completion(io, parsed)
 }
 

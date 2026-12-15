@@ -10,7 +10,12 @@ import {
   CLI_SHELLS,
   CLI_USAGE_PAD,
 } from '#cli/constants/cli'
-import type { CliExitLine, CliFailure, CliFlagLine } from '#cli/types/interfaces/cli'
+import type {
+  CliAskProposal,
+  CliExitLine,
+  CliFailure,
+  CliFlagLine,
+} from '#cli/types/interfaces/cli'
 import type { CliCommand } from '#cli/types/types/cli'
 import { API_PATHS } from '@repo/api/constants/api-paths'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
@@ -64,6 +69,28 @@ export const CLI_NO_STDIN: string = 'Nothing can be read from standard input her
 export const CLI_NOT_CONFIRMED: string = 'Stopped. Nothing was changed.'
 
 export const CLI_NOTHING: string = 'Nothing to show.'
+
+export const CLI_ASK_USAGE: string = `Usage: ${CLI_BIN} ask "<question>" [--yes], for example ${CLI_BIN} ask "How many emails bounced this week?"`
+
+export const CLI_ASK_EMPTY: string = `Give a question: ${CLI_BIN} ask "How many emails bounced this week?"`
+
+export const CLI_ASK_UNAVAILABLE: string = 'This version of the command line has no assistant.'
+
+export const CLI_ASK_NOT_RUN: string = 'Nothing was changed.'
+
+export const CLI_ASK_DONE: string = 'Done.'
+
+export const cliAskProposal = (proposal: CliAskProposal, details: string): string =>
+  [
+    `The assistant proposes: ${proposal.title} (${proposal.call}, ${proposal.effect}).`,
+    proposal.description,
+    details,
+  ].join('\n')
+
+export const cliAskConfirm = (title: string): string => `${title}: make this change? Type y to go on: `
+
+export const cliAskNeedsYes = (title: string): string =>
+  `The assistant proposes a change (${title}). Run it in a terminal to confirm, or add --yes.`
 
 export const CLI_API_USAGE: string = `Usage: ${CLI_BIN} api <verb> <path> [--input <json>], for example ${CLI_BIN} api GET ${API_PATHS.DASHBOARD_DOMAINS}`
 
@@ -224,6 +251,7 @@ export const CLI_BUILT_IN_USAGE: Record<CliCommand, string[]> = {
   [CLI_COMMANDS.API]: [CLI_API_USAGE],
   [CLI_COMMANDS.MCP]: CLI_MCP_USAGE,
   [CLI_COMMANDS.COMPLETION]: [CLI_COMPLETION_USAGE],
+  [CLI_COMMANDS.ASK]: [CLI_ASK_USAGE],
 }
 
 export const cliBadVerb = (verb: string): string =>
@@ -336,6 +364,7 @@ export const cliTopUsage = (groups: string): string[] => [
   `  <group> <action>          Call one method, for example ${CLI_BIN} emails send`,
   '  commands                  List every command',
   '  api <verb> <path>         Send a request of your own',
+  '  ask "<question>"          Ask the assistant, and confirm a change it proposes',
   '',
   'Agents and the shell:',
   '  mcp serve|tools|config    Serve the tools to an agent, list them, or print a setup',

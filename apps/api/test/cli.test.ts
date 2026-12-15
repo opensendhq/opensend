@@ -224,6 +224,63 @@ describe('the command line', () => {
     expect(closed.err[0]).toContain('workspace has no action close')
   })
 
+  test('asks the assistant, and runs a change it proposes only once someone says yes', async () => {
+    const bodies: any[] = []
+    const scripted = (answers: unknown[]) =>
+      (async (_input: RequestInfo | URL, init?: RequestInit) => {
+        bodies.push(JSON.parse(String(init?.body ?? '{}')))
+        return new Response(JSON.stringify(answers.shift() ?? {}), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      }) as unknown as typeof fetch
+    const proposal = {
+      call: 'domains.create',
+      title: 'Add domain',
+      description: 'Adds mail.example.com.',
+      effect: 'write',
+      input: { name: 'mail.example.com' },
+    }
+    const env = keyed('os_cli_key')
+
+    const plain = terminal(scripted([{ object: 'ask_answer', text: 'Three emails bounced.', steps: [], proposal: null, result: null }]), { env, tty: true })
+    expect(await runCli(['ask', 'How', 'many', 'bounced?'], plain.io)).toBe(CLI_EXITS.OK)
+    expect(plain.out.join('\n')).toBe('Three emails bounced.')
+    expect(bodies.at(-1)).toEqual({ messages: [{ role: 'user', text: 'How many bounced?' }] })
+
+    const refused = terminal(scripted([{ object: 'ask_answer', text: 'I can add it.', steps: [], proposal, result: null }]), { env })
+    expect(await runCli(['ask', 'Add mail.example.com'], refused.io)).toBe(CLI_EXITS.UNCONFIRMED)
+    expect(JSON.parse(refused.out.join('\n')).proposal.call).toBe('domains.create')
+    expect(bodies.filter((body) => body.run)).toHaveLength(0)
+
+    const declined = terminal(scripted([{ object: 'ask_answer', text: 'I can add it.', steps: [], proposal, result: null }]), { env, answer: 'n', tty: true })
+    expect(await runCli(['ask', 'Add mail.example.com'], declined.io)).toBe(CLI_EXITS.OK)
+    expect(declined.out.join('\n')).toContain('The assistant proposes: Add domain (domains.create, write).')
+    expect(declined.asked).toEqual(['Add domain: make this change? Type y to go on: '])
+    expect(declined.err.join('\n')).toContain('Nothing was changed.')
+    expect(bodies.filter((body) => body.run)).toHaveLength(0)
+
+    const done = terminal(
+      scripted([
+        { object: 'ask_answer', text: 'I can add it.', steps: [], proposal, result: null },
+        { object: 'ask_answer', text: '', steps: [], proposal: null, result: { object: 'domain', id: 'dom_1', name: 'mail.example.com' } },
+      ]),
+      { env },
+    )
+    expect(await runCli(['ask', 'Add mail.example.com', '--yes'], done.io)).toBe(CLI_EXITS.OK)
+    expect(bodies.at(-1)).toEqual({
+      messages: [
+        { role: 'user', text: 'Add mail.example.com' },
+        { role: 'assistant', text: 'I can add it.' },
+      ],
+      run: { call: 'domains.create', input: { name: 'mail.example.com' } },
+    })
+    expect(JSON.parse(done.out.join('\n')).result.id).toBe('dom_1')
+
+    const empty = terminal(scripted([]), { env })
+    expect(await runCli(['ask'], empty.io)).toBe(CLI_EXITS.USAGE)
+  })
+
   test('calls a method with typed flags, positional ids and the whole input as JSON', async () => {
     const { fetcher, key } = await served()
     const env = keyed(key)

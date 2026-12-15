@@ -61,6 +61,10 @@ can answer.
 `opensend api <verb> <path>` sends a request no command covers, and `opensend completion
 <bash|zsh|fish>` prints a completion script.
 
+`opensend ask "How many emails bounced this week?"` asks the assistant. When it proposes a
+change, the change runs only after you type y, or with `--yes`; with no one to answer, it is
+refused with exit code 7 and nothing changes.
+
 ## Agents
 
 ```bash

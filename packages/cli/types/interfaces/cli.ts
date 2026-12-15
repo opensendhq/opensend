@@ -87,6 +87,22 @@ export interface CliCommands {
   API: 'api'
   MCP: 'mcp'
   COMPLETION: 'completion'
+  ASK: 'ask'
+}
+
+export interface CliAskProposal {
+  call: string
+  title: string
+  description: string
+  effect: string
+  input: Record<string, unknown>
+  batch?: Record<string, unknown>[]
+}
+
+export interface CliAskAnswer {
+  text: string
+  proposal: CliAskProposal | null
+  result: Record<string, unknown> | null
 }
 
 export interface CliFlags {
