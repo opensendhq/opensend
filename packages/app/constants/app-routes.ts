@@ -35,6 +35,7 @@ export const DASHBOARD_PAGE_ROUTES: Array<[path: string, file: string, id: strin
   [APP_PATHS.DASHBOARD_EVENTS, 'dashboard/events.tsx', 'dashboard-events'],
   [APP_PATHS.DASHBOARD_METRICS, 'dashboard/metrics.tsx', 'dashboard-metrics'],
   [APP_PATHS.DASHBOARD_DOMAINS, 'dashboard/domains.tsx', 'dashboard-domains'],
+  [APP_PATHS.DASHBOARD_DNS_RETURN, 'dashboard/dns-connected.tsx', 'dashboard-dns-connected'],
   [APP_PATHS.DASHBOARD_DOMAIN, 'dashboard/domain.tsx', 'dashboard-domain'],
   [APP_PATHS.DASHBOARD_API_KEYS, 'dashboard/api-keys.tsx', 'dashboard-api-keys'],
   [APP_PATHS.DASHBOARD_WEBHOOKS, 'dashboard/webhooks.tsx', 'dashboard-webhooks'],

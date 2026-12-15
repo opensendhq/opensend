@@ -1,4 +1,4 @@
-import type { DeletedDnsConnectionResource, DnsConnectionDetailResource, DnsConnectionListResource, DnsConnectionStartResource, RequestScope } from '@/ts'
+import type { DeletedDnsConnectionResource, DnsConnectionClaimResource, DnsConnectionDetailResource, DnsConnectionListResource, DnsConnectionStartOptions, DnsConnectionStartResource, DnsReturnOriginsResource, RequestScope } from '@/ts'
 
 import type { Transport } from '@/core'
 
@@ -12,9 +12,30 @@ const DnsConnections = (transport: Transport) => ({
     list: (options: RequestScope = {}): Promise<DnsConnectionListResource> =>
         transport.request<DnsConnectionListResource>(API_PATHS.DNS_CONNECTIONS, { signal: options.signal, apiKey: options.apiKey }),
 
-    start: (options: RequestScope = {}): Promise<DnsConnectionStartResource> =>
+    start: (options: DnsConnectionStartOptions = {}): Promise<DnsConnectionStartResource> =>
         transport.request<DnsConnectionStartResource>(API_PATHS.DNS_CONNECTIONS, {
             method: HTTP_METHODS.POST,
+            ...(options.returnUrl === undefined ? {} : { body: { returnUrl: options.returnUrl } }),
+            signal: options.signal,
+            apiKey: options.apiKey
+        }),
+
+    claim: (code: string, options: RequestScope = {}): Promise<DnsConnectionClaimResource> =>
+        transport.request<DnsConnectionClaimResource>(API_PATHS.DNS_CONNECTION_CLAIM, {
+            method: HTTP_METHODS.POST,
+            body: { code },
+            signal: options.signal,
+            apiKey: options.apiKey
+        }),
+
+    getReturnOrigins: (options: RequestScope = {}): Promise<DnsReturnOriginsResource> =>
+        transport.request<DnsReturnOriginsResource>(API_PATHS.DNS_RETURN_ORIGINS, { signal: options.signal, apiKey: options.apiKey }),
+
+    setReturnOrigins: (origins: Array<string>, options: RequestScope = {}): Promise<DnsReturnOriginsResource> =>
+        transport.request<DnsReturnOriginsResource>(API_PATHS.DNS_RETURN_ORIGINS, {
+            method: HTTP_METHODS.PUT,
+            body: { origins },
+            repeatable: true,
             signal: options.signal,
             apiKey: options.apiKey
         }),

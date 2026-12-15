@@ -631,7 +631,7 @@ export const DOCS_PAGE_DOMAINS: DocsPage = {
       title: 'Publish through a DNS connection',
       blocks: [
         docsText(
-          'A DNS connection lets the sending platform write the records of a domain into its zone at Cloudflare, so nobody copies them by hand. Connecting a DNS provider from here is not available yet: the sending platform cannot finish a connection started here, so `domains.connect` answers `dns_connect_unavailable`, and `connectable` in the answer of `domains.connections` stays `false` until that changes. On our cloud no workspace has a connection yet, so add the records by hand as above. What follows is how publishing works where a workspace has one.',
+          'A DNS connection lets the sending platform write the records of a domain into its zone at Cloudflare, so nobody copies them by hand. `domains.connect` answers the page where you sign in to Cloudflare and allow the sending platform. Cloudflare then sends you back to the dashboard, which finishes the connection for the workspace you are signed in to, so open that page as a member of the workspace: a link opened by anybody else connects nothing, and one left unfinished is dropped after 15 minutes. Where the sending platform cannot finish a connection started here, `domains.connect` answers `dns_connect_unavailable` and `connectable` in the answer of `domains.connections` is `false`.',
         ),
         docsText(
           '`domains.dns` says whether a connection can write the zone of a domain: `resolved` when one can, `ambiguous` when several can and one is named with `connectionId`, `none` when none can, and `unusable` when the one that could has to be allowed again. `domains.publish` then writes the records into the zone and checks the domain again.',
@@ -647,7 +647,7 @@ export const DOCS_PAGE_DOMAINS: DocsPage = {
           '`left`: records of an earlier publish that were left in the zone, each with why.',
         ),
         docsText(
-          'In the dashboard, a domain whose zone a connection can write has Publish the records above its records, and DNS connections behind the three dots on Domains lists and removes connections, with Connect a DNS provider marked Soon. `domains.disconnect` removes one: the records it wrote leave the zone and the records they replaced come back, so a domain that needs them stops verifying.',
+          'In the dashboard, a domain whose zone a connection can write has Publish the records above its records, and DNS connections behind the three dots on Domains lists, adds and removes connections. `domains.disconnect` removes one: the records it wrote leave the zone and the records they replaced come back, so a domain that needs them stops verifying.',
         ),
         docsNote(
           'A server that shares one platform workspace between all its workspaces (`PLATFORM_TENANCY=shared`) has no DNS connections, since one would reach the DNS of every workspace. There the DNS methods answer `dns_off`, and the records are published by hand.',
@@ -696,7 +696,7 @@ export const DOCS_PAGE_DOMAINS: DocsPage = {
           '`dns_no_zone`: no DNS connection can write the zone of the domain.',
           '`dns_zone_choice`: more than one connection can write it. Name one in `connectionId`.',
           '`dns_refused`: Cloudflare or the sending platform refused. The message says why.',
-          '`dns_connect_unavailable`: connecting a DNS provider from here is not available yet. Add the records by hand for now.',
+          '`dns_connect_unavailable`: this server cannot finish a connection started here. Add the records by hand.',
         ),
       ],
     },

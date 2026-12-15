@@ -322,6 +322,19 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "command": "opensend domains publish",
           "sdk": true,
           "signedIn": false
+        },
+        {
+          "name": "domains.claim",
+          "call": "claim",
+          "title": "Finish a DNS connection",
+          "verb": "POST",
+          "path": "/v1/domains/connections/claim",
+          "scope": "domains:write",
+          "effect": "write",
+          "tool": null,
+          "command": null,
+          "sdk": false,
+          "signedIn": true
         }
       ]
     },
@@ -2465,7 +2478,8 @@ export const DOCS_INDEX: DashboardDocsIndex = {
         "domains.disconnect",
         "domains.update",
         "domains.remove",
-        "domains.publish"
+        "domains.publish",
+        "domains.claim"
       ]
     },
     {

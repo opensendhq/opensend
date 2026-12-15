@@ -591,6 +591,7 @@ export const DASHBOARD_CALLS: DashboardCalls = {
   CONNECTIONS: 'connections',
   CONNECT: 'connect',
   DISCONNECT: 'disconnect',
+  CLAIM: 'claim',
   DNS: 'dns',
 }
 

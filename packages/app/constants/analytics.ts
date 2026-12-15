@@ -38,6 +38,7 @@ export const ANALYTICS_HELD_PATHS: string[] = [
   APP_PATHS.DASHBOARD_PASSWORD_RESET,
   APP_PATHS.DASHBOARD_SETUP,
   APP_PATHS.DASHBOARD_AUTHORIZE,
+  APP_PATHS.DASHBOARD_DNS_RETURN,
 ]
 
 export const ANALYTICS_IGNORED_ID: string = 'An analytics ID does not look right, so its tool is not loaded:'

@@ -1,3 +1,4 @@
+import { DASHBOARD_DNS_RETURN_PARAMS, DASHBOARD_DNS_RETURN_RESULTS } from '#api/constants/dashboard-dns'
 import {
   FAKE_PLATFORM_DNS_ALL_TERM,
   FAKE_PLATFORM_DNS_INCLUDE,
@@ -420,6 +421,16 @@ const detached = (context: FakePlatformDnsContext, connection: FakePlatformDnsCo
   return { domains: domains.length, detached: domains.length, removed, rewritten, pending: 0, left: [] }
 }
 
+export const fakeDnsAllow = (state: FakePlatformState, code: string): string => {
+  const started = state.dnsStarted.at(-1)
+  if (!started?.returnUrl) throw new Error('no connection was started with a return address')
+  state.dnsClaims.push({ code, workspace: started.workspace })
+  const back = new URL(started.returnUrl)
+  back.searchParams.set(DASHBOARD_DNS_RETURN_PARAMS.RESULT, DASHBOARD_DNS_RETURN_RESULTS.CONNECTED)
+  back.searchParams.set(DASHBOARD_DNS_RETURN_PARAMS.CLAIM, code)
+  return back.toString()
+}
+
 export const fakeDnsAnswer = (context: FakePlatformDnsContext): Response | null => {
   const { state, workspace, route, id, now, next } = context
   const domain = state.domains.find((held) => held.id === id && held.workspace === workspace)
@@ -439,11 +450,44 @@ export const fakeDnsAnswer = (context: FakePlatformDnsContext): Response | null 
     if (!state.dnsConfigured) {
       return refusal(503, 'dns_unavailable', 'Syncing DNS with Cloudflare is not switched on for this server yet.')
     }
+    const returnUrl = typeof context.call.body.returnUrl === 'string' ? context.call.body.returnUrl : null
+    if (returnUrl !== null && !state.dnsReturnOrigins.includes(new URL(returnUrl).origin)) {
+      return refusal(422, 'return_origin_not_allowed', 'That return address is not on the list of this workspace.')
+    }
     state.dnsStarts += 1
+    state.dnsStarted.push({ workspace, returnUrl })
     return json({
       object: 'dns_connection_start',
       url: `${FAKE_PLATFORM_DNS_START_URL}?response_type=code&client_id=platform&state=${next('state')}`,
     })
+  }
+  if (route === 'GET dns-connections one' && id === 'return-origins') {
+    return json({ object: 'dns_return_origins', origins: state.dnsReturnOrigins })
+  }
+  if (route === 'PUT dns-connections one' && id === 'return-origins') {
+    const origins = context.call.body.origins
+    state.dnsReturnOrigins = Array.isArray(origins) ? origins.map(String) : []
+    return json({ object: 'dns_return_origins', origins: state.dnsReturnOrigins })
+  }
+  if (route === 'POST dns-connections one' && id === 'claim') {
+    const held = state.dnsClaims.find((claim) => claim.code === context.call.body.code)
+    if (!held) return refusal(404, 'dns_claim_not_found', 'That claim code is not known, or it was used already.')
+    state.dnsClaims = state.dnsClaims.filter((claim) => claim !== held)
+    if (held.workspace !== workspace) {
+      return refusal(403, 'dns_claim_elsewhere', 'That connection was started by another workspace, so it was revoked.')
+    }
+    const connection: FakePlatformDnsConnection = {
+      id: next('dnsl'),
+      workspace,
+      provider: 'cloudflare',
+      subject: 'ada@example.com',
+      account: { id: 'acct_claimed', name: 'Example Inc' },
+      status: 'active',
+      zones: [],
+      createdAt: new Date(now()).toISOString(),
+    }
+    state.dnsConnections.push(connection)
+    return json({ ...connectionShape(context, connection, mine), relinked: false })
   }
   if (route === 'DELETE dns-connections one') {
     const connection = state.dnsConnections.find((held) => held.id === id && held.workspace === workspace)

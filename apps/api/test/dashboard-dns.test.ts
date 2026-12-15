@@ -12,12 +12,17 @@ import { d1DashboardStore } from '#api/lib/dashboard/store-d1'
 import { memoryDashboardStore } from '#api/lib/dashboard/store-memory'
 import { dashboardGroupApp } from '#api/routes/dashboard-group'
 import { fakePlatform } from '#api/testing/fake-platform'
+import { fakeDnsAllow } from '#api/testing/fake-platform-dns'
+import { DASHBOARD_KEY_PREFIX } from '#api/constants/dashboard'
+import { APP_PATHS } from '#api/constants/app-paths'
 import { sqliteD1 } from '#api/testing/sqlite-d1'
 import type { DashboardEnv, DashboardPorts, DashboardStore } from '#api/types/interfaces/dashboard'
 import type { FakePlatformDnsConnection, FakePlatformZoneRecord } from '#api/types/interfaces/fake-platform'
 
 const ORIGIN = 'http://localhost'
 const OWNER = 'nm_live_owner'
+const APP = 'https://app.opensend.test'
+const KEY = `${DASHBOARD_KEY_PREFIX}claimtest0123456789abcd`
 const ENV: DashboardEnv = {
   DASHBOARD_DEMO: 'on',
   COOKIE_DOMAIN: 'localhost',
@@ -49,6 +54,7 @@ const world = (env: DashboardEnv = ENV) => {
     ...base,
     ...platformPortsOf(platform, env, store),
     apiUrl: 'https://api.opensend.test',
+    appUrl: APP,
     sign: (value) => signedWith(ENV.AUTH_SECRET ?? '', value),
   }
   const app = dashboardGroupApp({
@@ -57,11 +63,14 @@ const world = (env: DashboardEnv = ENV) => {
     auth: () => null,
     platform: () => platform,
   })
-  const call = async (method: string, path: string, body?: unknown) => {
+  const call = async (method: string, path: string, body?: unknown, key?: string) => {
     const answer = await app.fetch(
       new Request(`${ORIGIN}${path}`, {
         method,
-        headers: body === undefined ? {} : { 'content-type': 'application/json' },
+        headers: {
+          ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+          ...(key ? { authorization: `Bearer ${key}` } : {}),
+        },
         body: body === undefined ? undefined : JSON.stringify(body),
       }),
       env,
@@ -127,7 +136,44 @@ const world = (env: DashboardEnv = ENV) => {
   const returnsHere = () => {
     ports.dns = ports.dns && { ...ports.dns, returnsHere: true }
   }
-  return { store, api, call, made, synced, zoned, record, connect, domain, publish, dns, imported, returnsHere }
+  const returnsNowhere = () => {
+    ports.dns = ports.dns && { ...ports.dns, returnsHere: false }
+  }
+  const keyed = async () => {
+    await store.put('api_keys', {
+      id: 'key_claim',
+      workspaceId: 'ws_demo',
+      createdAt: 1_765_000_000_000,
+      updatedAt: 1_765_000_000_000,
+      name: 'A program',
+      access: 'full',
+      mode: 'live',
+      hash: await ports.hash(KEY),
+      preview: 'claim',
+      lastUsedAt: null,
+      domainId: null,
+      domain: null,
+      expiresAt: null,
+    })
+    return KEY
+  }
+  return {
+    store,
+    api,
+    call,
+    made,
+    synced,
+    zoned,
+    record,
+    connect,
+    domain,
+    publish,
+    dns,
+    imported,
+    returnsHere,
+    returnsNowhere,
+    keyed,
+  }
 }
 
 describe.each(Object.keys(STORES))('DNS connections on the %s store', (kind) => {
@@ -136,7 +182,8 @@ describe.each(Object.keys(STORES))('DNS connections on the %s store', (kind) => 
   })
 
   test('refuses to start a connection while the platform cannot finish one started here, and asks it nothing', async () => {
-    const { call, made, api } = world()
+    const { call, made, api, returnsNowhere } = world()
+    returnsNowhere()
     const listed = await call('GET', API_PATHS.DASHBOARD_DOMAIN_CONNECTIONS)
     expect(listed.body).toEqual({ object: 'list', data: [], connected: true, connectable: false })
     const refused = await call('POST', API_PATHS.DASHBOARD_DOMAIN_CONNECTIONS)
@@ -160,6 +207,9 @@ describe.each(Object.keys(STORES))('DNS connections on the %s store', (kind) => 
     expect(started.body.url.startsWith('https://dash.cloudflare.com/oauth2/auth?')).toBe(true)
     expect(api.state.dnsStarts).toBe(1)
     expect(made('POST /dns-connections')[0]!.key).not.toBe(OWNER)
+    expect(made('POST /dns-connections')[0]!.body.returnUrl).toBe(`${APP}${APP_PATHS.DASHBOARD_DNS_RETURN}`)
+    expect(api.state.dnsReturnOrigins).toEqual([APP])
+    expect(made('PUT /dns-connections/return-origins')[0]!.key).toBe(OWNER)
 
     const id = await domain('hello.example.com')
     const connection = connect({ 'example.com': [] })
@@ -197,6 +247,37 @@ describe.each(Object.keys(STORES))('DNS connections on the %s store', (kind) => 
     expect((await call('GET', API_PATHS.DASHBOARD_DOMAIN_CONNECTIONS)).body.data).toEqual([])
     const again = await call('DELETE', path)
     expect(again.status).toBe(404)
+  })
+
+  test('keeps the return addresses other servers put on the list, and adds its own once', async () => {
+    const { call, api, made } = world()
+    api.state.dnsReturnOrigins = ['https://other.example.com']
+    expect((await call('POST', API_PATHS.DASHBOARD_DOMAIN_CONNECTIONS)).status).toBe(200)
+    expect((await call('POST', API_PATHS.DASHBOARD_DOMAIN_CONNECTIONS)).status).toBe(200)
+    expect(api.state.dnsReturnOrigins).toEqual(['https://other.example.com', APP])
+    expect(made('PUT /dns-connections/return-origins')).toHaveLength(1)
+  })
+
+  test('finishes a connection the person allowed for the workspace they are in, once, and never for a key', async () => {
+    const { call, api, keyed } = world()
+    expect((await call('POST', API_PATHS.DASHBOARD_DOMAIN_CONNECTIONS)).status).toBe(200)
+    const back = new URL(fakeDnsAllow(api.state, 'dnsc_first'))
+    expect(back.origin + back.pathname).toBe(`${APP}${APP_PATHS.DASHBOARD_DNS_RETURN}`)
+    const code = back.searchParams.get('dnsClaim') ?? ''
+
+    const key = await keyed()
+    const byKey = await call('POST', API_PATHS.DASHBOARD_DOMAIN_CONNECTIONS_CLAIM, { code }, key)
+    expect(byKey.status).toBe(403)
+    expect(api.state.dnsClaims).toHaveLength(1)
+
+    const claimed = await call('POST', API_PATHS.DASHBOARD_DOMAIN_CONNECTIONS_CLAIM, { code })
+    expect(claimed.status).toBe(200)
+    expect(claimed.body).toMatchObject({ object: 'dns_connection', provider: 'cloudflare', status: 'active' })
+    expect((await call('GET', API_PATHS.DASHBOARD_DOMAIN_CONNECTIONS)).body.data).toHaveLength(1)
+
+    const again = await call('POST', API_PATHS.DASHBOARD_DOMAIN_CONNECTIONS_CLAIM, { code })
+    expect(again.status).toBe(409)
+    expect(again.body.error.code).toBe('dns_refused')
   })
 
   test('publishes the records when nothing is in the way, and checks the domain again', async () => {

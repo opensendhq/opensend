@@ -1,4 +1,5 @@
 import {
+  DASHBOARD_DNS_CLAIM_CODES,
   DASHBOARD_DNS_CONNECTION_STATUSES,
   DASHBOARD_DNS_DMARC_VALUE,
   DASHBOARD_DNS_HYPHENS,
@@ -72,6 +73,13 @@ const refusalOf = (failure: DashboardDnsFailureRead): DashboardError => {
 }
 
 const rejected = (failure: DashboardDnsFailureRead): never => {
+  throw refusalOf(failure)
+}
+
+const claimRejected = (failure: DashboardDnsFailureRead): never => {
+  if (DASHBOARD_DNS_CLAIM_CODES.includes(failure.code)) {
+    throw refusedBecause(DASHBOARD_REFUSALS.DNS_REFUSED, failure.message)
+  }
   throw refusalOf(failure)
 }
 
@@ -250,6 +258,13 @@ const publishedOf = async (
   }
 }
 
+const returnAllowed = async (api: DashboardPlatformClient, returnUrl: string): Promise<void> => {
+  const origin = new URL(returnUrl).origin
+  const held = await api.dnsConnections.getReturnOrigins()
+  if (held.origins.includes(origin)) return
+  await api.dnsConnections.setReturnOrigins([...held.origins, origin])
+}
+
 export const platformDns = (platform: DashboardPlatform): DashboardDnsPort => {
   const answered = async <Answer>(
     workspaceId: string,
@@ -277,11 +292,20 @@ export const platformDns = (platform: DashboardPlatform): DashboardDnsPort => {
         },
         nothingWhenUnavailable,
       ),
-    connect: (workspaceId) =>
+    connect: (workspaceId, returnUrl) =>
       answered(
         workspaceId,
-        async (api, apiKey) => (await api.dnsConnections.start({ apiKey })).url,
+        async (api, apiKey) => {
+          await returnAllowed(api, returnUrl)
+          return (await api.dnsConnections.start({ apiKey, returnUrl })).url
+        },
         rejected,
+      ),
+    claim: (workspaceId, code) =>
+      answered(
+        workspaceId,
+        async (api, apiKey) => connectionOf(await api.dnsConnections.claim(code, { apiKey })),
+        claimRejected,
       ),
     disconnect: (workspaceId, id) =>
       answered(

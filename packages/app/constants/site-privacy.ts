@@ -285,6 +285,7 @@ export const sitePrivacySections = (): SiteLegalSection[] => [
       docsList(
         m['site.privacy.othersHost'](),
         m['site.privacy.othersPlatform']({ platform: APP_NAME }),
+        m['site.privacy.othersDnsProvider']({ platform: APP_NAME }),
         m['site.privacy.othersMailbox'](),
         m['site.privacy.othersPolar'](),
         m['site.privacy.othersModel'](),

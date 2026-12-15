@@ -1,6 +1,8 @@
 import { API_PATHS } from '#api/constants/api-paths'
+import { APP_PATHS } from '#api/constants/app-paths'
 import { DASHBOARD_EVENT_ID_PREFIX } from '#api/constants/dashboard'
 import {
+  DASHBOARD_DNS_CLAIM_MAX,
   DASHBOARD_DNS_CONNECTION_STATUSES,
   DASHBOARD_DNS_EVENT_SUFFIX,
   DASHBOARD_DNS_LOG_SCOPE,
@@ -11,6 +13,7 @@ import {
   dashboardDnsPublishedDetail,
 } from '#api/constants/dashboard-dns'
 import {
+  DASHBOARD_ACTOR_KINDS,
   DASHBOARD_CALLS,
   DASHBOARD_COLLECTIONS,
   DASHBOARD_EFFECTS,
@@ -21,7 +24,7 @@ import {
   DASHBOARD_SCOPES,
 } from '#api/constants/dashboard-sets'
 import { domainLinkedTo, domainTold, domainViewOf } from '#api/lib/dashboard/domains'
-import { notFound, refused } from '#api/lib/dashboard/errors'
+import { forbidden, notFound, refused } from '#api/lib/dashboard/errors'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { isoOf, isoOrNull } from '#api/lib/dashboard/page'
 import { dashboardId, dashboardTime, domainView } from '#api/lib/dashboard/schemas'
@@ -81,7 +84,7 @@ export const dnsConnectionListView = z.object({
   connectable: z
     .boolean()
     .describe(
-      'Whether `domains.connect` can start a connection from here. `false` until the sending platform can finish a connection started here: until then it answers `dns_connect_unavailable`.',
+      'Whether `domains.connect` can start a connection from here. `false` where the sending platform cannot finish a connection started here, which is when `domains.connect` answers `dns_connect_unavailable`.',
     ),
 })
 
@@ -90,8 +93,16 @@ export const dnsConnectionStartView = z.object({
   url: z
     .string()
     .describe(
-      'The page where a person signs in to the DNS provider and allows the sending platform to write records. Open it in a browser. It works once and runs out after a few minutes.',
+      'The page where a person signs in to the DNS provider and allows the sending platform to write records. Open it in a browser, as a member of the workspace who is signed in to the dashboard: the provider sends them back to the dashboard, which finishes the connection for that workspace. It works once and runs out after 30 minutes.',
     ),
+})
+
+export const dnsClaimInput = z.object({
+  code: z
+    .string()
+    .min(1)
+    .max(DASHBOARD_DNS_CLAIM_MAX)
+    .describe('The one-time code the DNS provider sent the person back with, in `dnsClaim`.'),
 })
 
 export const dnsDisconnectedView = z.object({
@@ -266,11 +277,20 @@ export const listConnections = async (context: DashboardContext) => {
 
 export const startConnection = async (context: DashboardContext) => {
   const port = portOf(context)
-  if (!port.returnsHere) throw refused(DASHBOARD_REFUSALS.DNS_CONNECT_UNAVAILABLE)
+  const appUrl = context.ports.appUrl
+  if (!port.returnsHere || !appUrl) throw refused(DASHBOARD_REFUSALS.DNS_CONNECT_UNAVAILABLE)
   return {
     object: DASHBOARD_OBJECTS.DNS_CONNECTION_START,
-    url: await port.connect(context.actor.workspaceId),
+    url: await port.connect(context.actor.workspaceId, `${appUrl}${APP_PATHS.DASHBOARD_DNS_RETURN}`),
   }
+}
+
+export const claimConnection = async (
+  context: DashboardContext,
+  input: z.output<typeof dnsClaimInput>,
+) => {
+  if (context.actor.kind === DASHBOARD_ACTOR_KINDS.KEY) throw forbidden()
+  return connectionViewOf(await portOf(context).claim(context.actor.workspaceId, input.code))
 }
 
 export const removeConnection = async (
@@ -428,7 +448,7 @@ export const domainsConnect = defineDashboardMethod({
   call: DASHBOARD_CALLS.CONNECT,
   title: 'Connect a DNS provider',
   description:
-    'Starts a connection to a DNS provider and answers the page where a person signs in to it and allows the sending platform to write records. Not available yet: the sending platform cannot finish a connection started here, so it answers `dns_connect_unavailable` and the records are added by hand. `connectable` in `domains.connections` says when that changes.',
+    'Starts a connection to a DNS provider and answers the page where a person signs in to it and allows the sending platform to write records. The provider then sends the person back to the dashboard, which finishes the connection for the workspace they are signed in to, so a link forwarded to somebody else connects nothing. Where the sending platform cannot do that, it answers `dns_connect_unavailable`, and `connectable` in `domains.connections` says so.',
   ask: 'Connect our DNS provider so the records can be published for us.',
   effect: DASHBOARD_EFFECTS.WRITE,
   scope: DASHBOARD_SCOPES.DOMAINS_WRITE,
@@ -438,6 +458,24 @@ export const domainsConnect = defineDashboardMethod({
   output: dnsConnectionStartView,
   sample: {},
   run: startConnection,
+})
+
+export const domainsClaim = defineDashboardMethod({
+  person: true,
+  namespace: DASHBOARD_NAMESPACES.DOMAINS,
+  call: DASHBOARD_CALLS.CLAIM,
+  title: 'Finish a DNS connection',
+  description:
+    'Finishes a DNS connection that a person allowed at the DNS provider: the dashboard sends the code the provider returned, and the connection joins the workspace the person is signed in to. Only a signed-in person can, so the code is useless to anyone else, and a code is taken once, within 15 minutes.',
+  ask: 'Finish connecting our DNS provider.',
+  effect: DASHBOARD_EFFECTS.WRITE,
+  scope: DASHBOARD_SCOPES.DOMAINS_WRITE,
+  hints: { openWorld: true },
+  http: { method: DASHBOARD_HTTP_METHODS.POST, path: API_PATHS.DASHBOARD_DOMAIN_CONNECTIONS_CLAIM },
+  input: dnsClaimInput,
+  output: dnsConnectionView,
+  sample: { code: 'dnsc_example' },
+  run: claimConnection,
 })
 
 export const domainsDisconnect = defineDashboardMethod({

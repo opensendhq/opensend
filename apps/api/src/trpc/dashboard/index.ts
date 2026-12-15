@@ -60,6 +60,7 @@ import {
   domainsVerify,
 } from '#api/lib/dashboard/domains'
 import {
+  domainsClaim,
   domainsConnect,
   domainsConnections,
   domainsDisconnect,
@@ -267,6 +268,7 @@ export const dashboardRouter = dashboardTrpcRouter({
     remove: dashboardMutation(domainsRemove),
     connections: dashboardQuery(domainsConnections),
     connect: dashboardMutation(domainsConnect),
+    claim: dashboardMutation(domainsClaim),
     disconnect: dashboardMutation(domainsDisconnect),
     dns: dashboardQuery(domainsDns),
     publish: dashboardMutation(domainsPublish),

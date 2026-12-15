@@ -101,6 +101,13 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
       },
       {
         kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.dnsConnectLead'](),
+        line: () => m['site.changelog.notes.dnsConnectLine']({ platform: APP_NAME }),
+        to: docs('domains'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
         area: SITE_CHANGELOG_AREAS.DEVELOPERS,
         lead: () => m['site.changelog.notes.serverInspectLead'](),
         line: () => m['site.changelog.notes.serverInspectPlatformLine']({ platform: APP_NAME }),

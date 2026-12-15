@@ -2621,13 +2621,14 @@ with the stand-in answering the same way (`uncheckedDomains` in `testing/fake-pl
 platform, which then writes the records of a domain into its zone, so nobody copies them by hand.
 The platform reaches one provider, Cloudflare. Its side is the SDK's `dnsConnections` and the DNS
 calls on `domains` (`getDns`, `setDnsZone`, `syncDns`); this side is the port `ports.dns`
-(`lib/dashboard/platform-dns.ts`) and five methods in the `domains` namespace
+(`lib/dashboard/platform-dns.ts`) and six methods in the `domains` namespace
 (`lib/dashboard/domain-dns.ts`, the scopes `domains:read` and `domains:write`):
 
 | Method | REST | What it does |
 | --- | --- | --- |
 | `domains.connections` | `GET /v1/domains/connections` | The connections, each with its account, status, the domains it writes and its records, and `connectable` |
-| `domains.connect` | `POST /v1/domains/connections` | Refuses with 409 `dns_connect_unavailable` today (Connecting is not available yet, below). Once the platform can finish a connection started here, it answers `{ object: "dns_connection_start", url }`: the page where a person signs in to Cloudflare and allows the platform |
+| `domains.connect` | `POST /v1/domains/connections` | Answers `{ object: "dns_connection_start", url }`: the page where a person signs in to Cloudflare and allows the platform (Connecting, below). `dns_connect_unavailable` where the platform cannot finish a connection started here |
+| `domains.claim` | `POST /v1/domains/connections/claim` | Finishes a connection with the code Cloudflare sent the person back with. A signed-in person only, never a key, and not in the SDK, the command line or the tools |
 | `domains.disconnect` | `DELETE /v1/domains/connections/:id` | Removes one (destroy, `--yes` on the command line) |
 | `domains.dns` | `GET /v1/domains/:id/dns` | Whether a connection can write the zone of a domain (`zone`: `resolved`, `ambiguous`, `none`, `unusable`), which one, and what the last publish left |
 | `domains.publish` | `POST /v1/domains/:id/publish` | Writes the records and checks the domain again. `replace` and `connectionId` are optional |
@@ -2639,16 +2640,25 @@ calls on `domains` (`getDns`, `setDnsZone`, `syncDns`); this side is the port `p
   same way. Then the two reads answer `connected: false` with nothing in them, as the platform
   statistics and the suppression list do, and the three writes refuse with 409 `dns_off`, as a
   missing port does elsewhere (`images_off`, `billing_off`).
-- **Connecting is not available yet.** A person using this product cannot finish a connection
-  at the platform today (Checked, and not, below), so it was decided on 2026-12-12 that no
-  surface offers it until the platform can. `domains.connect` refuses with 409 `dns_connect_unavailable`
-  on every server that has the port, before it asks the platform anything, and where there is no
-  port at all it still answers `dns_off`. The switch is one place: the port's `returnsHere`, which
-  `platformDns` takes from `DASHBOARD_DNS_RETURNS_HERE` in `constants/dashboard-dns.ts`, `false`.
-  `domains.connections` answers it as `connectable`, so the dashboard shows Connect a DNS provider
-  disabled with the Soon mark and its empty state says connecting comes soon. Listing, removing and
-  publishing stay, for connections made at the platform itself. The tests and the docs world turn
-  `returnsHere` on for the stand-in, so both the refusal and the flow that will work are covered.
+- **Connecting.** Since 2026-12-15, at the owner's word ("let's do those", on the list that
+  named DNS connect), a connection started here is finished here. `domains.connect` first puts
+  the origin of `APP_URL` on the platform workspace's list of return addresses
+  (`GET`/`PUT /dns-connections/return-origins` with the product's own key, keeping what other
+  servers put there), then starts the connection with the workspace's key and the return address
+  `APP_URL` + `/domains/connected` (`APP_PATHS.DASHBOARD_DNS_RETURN`). The person allows the
+  platform at Cloudflare, and the platform keeps the grant waiting, sealed, for 15 minutes and
+  sends the browser to that page with `dnsResult` (`connected`, `denied`, `incomplete` or
+  `expired`) and, when connected, the one-time code `dnsClaim` (`DASHBOARD_DNS_RETURN_PARAMS`).
+  The page (`dashboard-dns-connected.tsx`, kept out of the analytics, `ANALYTICS_HELD_PATHS`)
+  drops the code from the address and sends it to `domains.claim`, which asks the platform to
+  attach the grant to the workspace of the signed-in person (`POST /dns-connections/claim` with
+  that workspace's key). That step is what stops a forwarded link: only a person signed in to
+  the dashboard can claim, a key is refused (403), a code from another workspace makes the
+  platform revoke the grant, and a code is taken once. A claim the platform refuses answers 409
+  `dns_refused` with its sentence (`dns_claim_not_found`, `dns_claim_elsewhere`,
+  `dns_claim_expired`, `DASHBOARD_DNS_CLAIM_CODES`). `returnsHere` (`DASHBOARD_DNS_RETURNS_HERE`,
+  `true`) and `APP_URL` together make `connectable`; without `APP_URL`, `domains.connect` answers
+  `dns_connect_unavailable`, and without the port `dns_off`.
 - **Nothing is replaced without a choice.** The platform's own sync replaces a record of another
   value that stands at a name where one of ours goes (it keeps the old value and puts it back when
   the connection is removed); it merges SPF and keeps a DMARC record that is there. So
@@ -2699,25 +2709,16 @@ calls on `domains` (`getDns`, `setDnsZone`, `syncDns`); this side is the port `p
   runs all of it on both stores, the import's offer included. The docs world holds one connection
   (`dnsl_01`, the zone `example.com`).
 - **Checked, and not.** Nothing has been run against the real platform or a real DNS provider:
-  that needs a key and a Cloudflare account. The platform's code was read for it, and one thing
-  there stops a connection started here today. A key may start one (`POST /dns-connections`
-  answers the address of Cloudflare's consent page, and the state it keeps names the owner of the
-  platform workspace as the user), but the platform's callback (`/dns/cloudflare/callback` in
-  `../nextmail`, `apps/api/src/routes/api-group.ts`) finishes a connection only for a person
-  signed in to the platform as that user, with that platform workspace active, and then sends
-  them to the platform's own Providers page. A person using this product has no session there, so
-  the connection would end at the platform's sign-in, which is why `domains.connect` refuses.
-  Changing the platform is the owner's decision. It would need a link started with a key that is
-  bound to its platform workspace, finished at the callback without a platform session, and a
-  return address the start names, which the platform checks against the addresses allowed for
-  that key and never follows as an open redirect. Then `DASHBOARD_DNS_RETURNS_HERE` turns `true`,
-  `domains.connect` passes the return address, and the rest of this section holds as written.
-  The privacy policy changes in the same commit: the platform keeps the grant with its tokens,
-  the address the person signed in to Cloudflare with, the account names and zones, and the
-  records it replaced (put back when the connection is removed), and this product shows that
-  address and those names to anyone in the workspace who can read domains.
-  Until then, only connections made at the platform itself can be listed and published through,
-  and on our cloud no workspace has one.
+  that needs a key and a Cloudflare account. The platform's side was built on 2026-12-15 in
+  `../nextmail` (`51026dcd9`: `returnUrl` on `POST /dns-connections`, the return-origin list, the
+  key's state finished at `/dns/cloudflare/callback` without a session, the grant waiting in
+  `dns_link_claim`, `POST /dns-connections/claim`, and the sweep that revokes a grant nobody
+  claimed), and this side runs against the stand-in, which does the same
+  (`src/testing/fake-platform-dns.ts`, `fakeDnsAllow` playing the person at Cloudflare). The
+  privacy policy says what is kept since that day (`site.privacy.othersDnsProvider`): the grant
+  with its tokens, sealed, the address the person signed in to Cloudflare with, the account names
+  and zones, and the records it replaced (put back when the connection is removed), and this
+  product shows that address and those names to anyone in the workspace who can read domains.
 
 **Events.** `platform-events.ts` takes a delivery in four steps: the signature is checked with
 the workspace's webhook secret (`verifyWebhookSignature` from the SDK), the event id is recorded
@@ -7939,13 +7940,10 @@ Settings, Documents lists only the pages the site publishes (The pages behind th
 and the security page says there is no certificate and no audit report. The platform statistics count
 whole days in UTC with no time zone of a person's own, take one tag at a time, and answer
 nothing under `PLATFORM_TENANCY=shared` (Platform statistics).
-DNS connections (The platform, DNS connections): connecting a DNS provider from here is not
-available, so `domains.connect` answers `dns_connect_unavailable` and the dashboard marks it Soon,
-because the platform's callback finishes a connection only for a person signed in to the platform
-as the owner of the platform workspace. Changing that is the owner's decision; until then, on our
-cloud no workspace has a connection and the records are added by hand. Nothing of it has been run
-against the platform or Cloudflare, Cloudflare is the one provider, and a choice to replace the
-records in the way covers all of them at once. Coming from Resend: Resend's OAuth is not used (the import takes a pasted key), and the
+DNS connections (The platform, DNS connections): connecting works since 2026-12-15 and has run
+only against the stand-in of the platform, never against the platform or Cloudflare itself,
+Cloudflare is the one provider, and a choice to replace the records in the way covers all of them
+at once. Coming from Resend: Resend's OAuth is not used (the import takes a pasted key), and the
 offer to publish a moved domain is made once, when the import moves it. The dialect's gaps are in
 its table, and what the import cannot
 bring (the events that were sent, the runs of an automation, an automation that would work

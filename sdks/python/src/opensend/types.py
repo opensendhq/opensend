@@ -4036,9 +4036,9 @@ class DomainsConnectionsOutput(TypedDict):
     records are published by hand.
     """
     connectable: bool
-    """Whether `domains.connect` can start a connection from here. `false` until the
-    sending platform can finish a connection started here: until then it answers
-    `dns_connect_unavailable`.
+    """Whether `domains.connect` can start a connection from here. `false` where the
+    sending platform cannot finish a connection started here, which is when
+    `domains.connect` answers `dns_connect_unavailable`.
     """
 
 
@@ -4048,8 +4048,10 @@ class DomainsConnectOutput(TypedDict):
     object: Literal["dns_connection_start"]
     url: str
     """The page where a person signs in to the DNS provider and allows the sending
-    platform to write records. Open it in a browser. It works once and runs out after
-    a few minutes.
+    platform to write records. Open it in a browser, as a member of the workspace who
+    is signed in to the dashboard: the provider sends them back to the dashboard,
+    which finishes the connection for that workspace. It works once and runs out
+    after 30 minutes.
     """
 
 
@@ -6141,7 +6143,7 @@ class MethodsListOutputData(TypedDict):
     """The name of the method, such as `emails.send`."""
     namespace: Literal["emails", "broadcasts", "audiences", "templates", "automations", "metrics", "domains", "apiKeys", "webhooks", "logs", "workspace", "members", "methods", "account", "inbound", "contacts", "billing", "ask", "suppressions", "runs", "events", "imports", "topics", "contactProperties", "images", "server"]
     """The group the method belongs to."""
-    call: Literal["send", "create", "get", "list", "update", "remove", "verify", "publish", "pause", "resume", "invite", "test", "deliveries", "plans", "checkout", "portal", "close", "invoices", "batch", "cancel", "retry", "chats", "chat", "save", "forget", "duplicate", "enroll", "versions", "version", "starters", "starter", "restore", "backfill", "inspect", "render", "edit", "join", "leave", "add", "upload", "attachments", "attachment", "connections", "connect", "disconnect", "dns"]
+    call: Literal["send", "create", "get", "list", "update", "remove", "verify", "publish", "pause", "resume", "invite", "test", "deliveries", "plans", "checkout", "portal", "close", "invoices", "batch", "cancel", "retry", "chats", "chat", "save", "forget", "duplicate", "enroll", "versions", "version", "starters", "starter", "restore", "backfill", "inspect", "render", "edit", "join", "leave", "add", "upload", "attachments", "attachment", "connections", "connect", "disconnect", "claim", "dns"]
     """What the method does within its group."""
     kind: Literal["query", "mutation"]
     """`query` for a method that only reads and is called with GET, `mutation` for every

@@ -812,7 +812,7 @@ export const OPENSEND_METHODS: OpenSendMethod[] = [
     verb: 'POST',
     path: '/v1/domains/connections',
     title: 'Connect a DNS provider',
-    description: 'Starts a connection to a DNS provider and answers the page where a person signs in to it and allows the sending platform to write records. Not available yet: the sending platform cannot finish a connection started here, so it answers `dns_connect_unavailable` and the records are added by hand. `connectable` in `domains.connections` says when that changes.',
+    description: 'Starts a connection to a DNS provider and answers the page where a person signs in to it and allows the sending platform to write records. The provider then sends the person back to the dashboard, which finishes the connection for the workspace they are signed in to, so a link forwarded to somebody else connects nothing. Where the sending platform cannot do that, it answers `dns_connect_unavailable`, and `connectable` in `domains.connections` says so.',
     effect: 'write',
     tool: 'domains_connect',
     idOnly: false,

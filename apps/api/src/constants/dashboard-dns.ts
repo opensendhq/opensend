@@ -2,6 +2,8 @@ import type {
   DashboardDnsConnectionStatuses,
   DashboardDnsPlatformWords,
   DashboardDnsPublishOutcomes,
+  DashboardDnsReturnParams,
+  DashboardDnsReturnResults,
   DashboardDnsStates,
   DashboardDnsZoneKinds,
 } from '#api/types/interfaces/dashboard-dns'
@@ -10,6 +12,21 @@ import type {
   DashboardDnsState,
   DashboardDnsZoneKind,
 } from '#api/types/types/dashboard-dns'
+
+export const DASHBOARD_DNS_RETURN_PARAMS: DashboardDnsReturnParams = {
+  RESULT: 'dnsResult',
+  CLAIM: 'dnsClaim',
+  ERROR: 'dnsError',
+}
+
+export const DASHBOARD_DNS_RETURN_RESULTS: DashboardDnsReturnResults = {
+  CONNECTED: 'connected',
+  DENIED: 'denied',
+  INCOMPLETE: 'incomplete',
+  EXPIRED: 'expired',
+}
+
+export const DASHBOARD_DNS_CLAIM_MAX: number = 512
 
 export const DASHBOARD_DNS_PUBLISH_OUTCOMES: DashboardDnsPublishOutcomes = {
   PUBLISHED: 'published',
@@ -77,7 +94,13 @@ export const DASHBOARD_DNS_WRITABLE_ZONES: readonly DashboardDnsZoneKind[] = [
 
 export const DASHBOARD_DNS_UNAVAILABLE_CODES: readonly string[] = ['dns_unavailable']
 
-export const DASHBOARD_DNS_RETURNS_HERE: boolean = false
+export const DASHBOARD_DNS_CLAIM_CODES: readonly string[] = [
+  'dns_claim_not_found',
+  'dns_claim_elsewhere',
+  'dns_claim_expired',
+]
+
+export const DASHBOARD_DNS_RETURNS_HERE: boolean = true
 
 export const DASHBOARD_DNS_SERVER_ERROR: number = 500
 

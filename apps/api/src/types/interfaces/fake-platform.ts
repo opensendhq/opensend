@@ -154,12 +154,25 @@ export interface FakePlatformKeyed {
   answer: string
 }
 
+export interface FakePlatformDnsStart {
+  workspace: string
+  returnUrl: string | null
+}
+
+export interface FakePlatformDnsClaim {
+  code: string
+  workspace: string
+}
+
 export interface FakePlatformState {
   dnsConnections: FakePlatformDnsConnection[]
   dnsHolds: Record<string, FakePlatformDnsHold>
   dnsLeft: Record<string, FakePlatformDnsLeft[]>
   dnsConfigured: boolean
   dnsStarts: number
+  dnsStarted: FakePlatformDnsStart[]
+  dnsClaims: FakePlatformDnsClaim[]
+  dnsReturnOrigins: string[]
   calls: FakePlatformCall[]
   profiles: Record<string, string>
   workspaces: Record<string, string>

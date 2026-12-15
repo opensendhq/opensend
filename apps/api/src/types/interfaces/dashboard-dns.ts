@@ -42,6 +42,19 @@ export interface DashboardDnsPlatformWords {
   FOUND: 'found'
 }
 
+export interface DashboardDnsReturnParams {
+  RESULT: 'dnsResult'
+  CLAIM: 'dnsClaim'
+  ERROR: 'dnsError'
+}
+
+export interface DashboardDnsReturnResults {
+  CONNECTED: 'connected'
+  DENIED: 'denied'
+  INCOMPLETE: 'incomplete'
+  EXPIRED: 'expired'
+}
+
 export interface DashboardDnsConnection {
   id: string
   provider: string
@@ -128,7 +141,8 @@ export interface DashboardDnsDisconnected {
 export interface DashboardDnsPort {
   returnsHere: boolean
   connections: (workspaceId: string) => Promise<DashboardDnsConnection[] | null>
-  connect: (workspaceId: string) => Promise<string>
+  connect: (workspaceId: string, returnUrl: string) => Promise<string>
+  claim: (workspaceId: string, code: string) => Promise<DashboardDnsConnection>
   disconnect: (workspaceId: string, id: string) => Promise<DashboardDnsDisconnected>
   zone: (domain: DashboardDomainRow) => Promise<DashboardDnsZoneReading | null>
   publish: (domain: DashboardDomainRow, choice: DashboardDnsChoice) => Promise<DashboardDnsPublishing>

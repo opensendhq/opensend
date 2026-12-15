@@ -3594,7 +3594,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "boolean",
           "required": true,
-          "description": "Whether `domains.connect` can start a connection from here. `false` until the sending platform can finish a connection started here: until then it answers `dns_connect_unavailable`."
+          "description": "Whether `domains.connect` can start a connection from here. `false` where the sending platform cannot finish a connection started here, which is when `domains.connect` answers `dns_connect_unavailable`."
         }
       ],
       "example": {
@@ -3609,7 +3609,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "rust": "let result = opensend.domains().connections()?;",
         "cli": "opensend domains connections",
         "mcp": "{\n  \"name\": \"domains_connections\",\n  \"arguments\": {}\n}",
-        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"dns_connection\",\n      \"id\": \"dnsl_01\",\n      \"provider\": \"cloudflare\",\n      \"account\": \"ada@example.com\",\n      \"accounts\": [\n        \"Example Inc\"\n      ],\n      \"status\": \"active\",\n      \"domains\": [],\n      \"records\": 0,\n      \"error\": null,\n      \"createdAt\": \"2026-11-26T09:30:00.000Z\"\n    }\n  ],\n  \"connected\": true,\n  \"connectable\": false\n}"
+        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"dns_connection\",\n      \"id\": \"dnsl_01\",\n      \"provider\": \"cloudflare\",\n      \"account\": \"ada@example.com\",\n      \"accounts\": [\n        \"Example Inc\"\n      ],\n      \"status\": \"active\",\n      \"domains\": [],\n      \"records\": 0,\n      \"error\": null,\n      \"createdAt\": \"2026-11-26T09:30:00.000Z\"\n    }\n  ],\n  \"connected\": true,\n  \"connectable\": true\n}"
       }
     },
     {
@@ -3625,7 +3625,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "domains",
-      "description": "Starts a connection to a DNS provider and answers the page where a person signs in to it and allows the sending platform to write records. Not available yet: the sending platform cannot finish a connection started here, so it answers `dns_connect_unavailable` and the records are added by hand. `connectable` in `domains.connections` says when that changes.",
+      "description": "Starts a connection to a DNS provider and answers the page where a person signs in to it and allows the sending platform to write records. The provider then sends the person back to the dashboard, which finishes the connection for the workspace they are signed in to, so a link forwarded to somebody else connects nothing. Where the sending platform cannot do that, it answers `dns_connect_unavailable`, and `connectable` in `domains.connections` says so.",
       "input": [],
       "output": [
         {
@@ -3640,7 +3640,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "The page where a person signs in to the DNS provider and allows the sending platform to write records. Open it in a browser. It works once and runs out after a few minutes."
+          "description": "The page where a person signs in to the DNS provider and allows the sending platform to write records. Open it in a browser, as a member of the workspace who is signed in to the dashboard: the provider sends them back to the dashboard, which finishes the connection for that workspace. It works once and runs out after 30 minutes."
         }
       ],
       "example": {
@@ -5233,6 +5233,123 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "cli": "opensend domains publish dom_02",
         "mcp": "{\n  \"name\": \"domains_publish\",\n  \"arguments\": {\n    \"id\": \"dom_02\"\n  }\n}",
         "response": "{\n  \"object\": \"domain_publish\",\n  \"domainId\": \"dom_02\",\n  \"outcome\": \"published\",\n  \"zoneName\": \"example.com\",\n  \"connectionId\": \"dnsl_01\",\n  \"written\": [\n    {\n      \"name\": \"send.news.example.com\",\n      \"type\": \"MX\",\n      \"purpose\": \"bounces\",\n      \"merged\": false\n    },\n    {\n      \"name\": \"news.example.com\",\n      \"type\": \"TXT\",\n      \"purpose\": \"spf\",\n      \"merged\": true\n    }\n  ],\n  \"kept\": 0,\n  \"conflicts\": [],\n  \"failures\": [],\n  \"left\": [],\n  \"domain\": {\n    \"object\": \"domain\",\n    \"id\": \"dom_02\",\n    \"name\": \"news.example.com\",\n    \"status\": \"verified\",\n    \"region\": \"eu-west-1\",\n    \"openTracking\": true,\n    \"clickTracking\": false,\n    \"records\": [\n      {\n        \"id\": \"mx-0\",\n        \"type\": \"MX\",\n        \"host\": \"send\",\n        \"value\": \"feedback.platform.test\",\n        \"priority\": 10,\n        \"ttl\": \"Auto\",\n        \"status\": \"verified\"\n      },\n      {\n        \"id\": \"txt-1\",\n        \"type\": \"TXT\",\n        \"host\": \"@\",\n        \"value\": \"v=spf1 include:platform.test ~all\",\n        \"priority\": null,\n        \"ttl\": \"Auto\",\n        \"status\": \"verified\"\n      }\n    ],\n    \"events\": [\n      {\n        \"id\": \"added\",\n        \"title\": \"Domain added\",\n        \"at\": \"2026-11-21T09:30:00.000Z\",\n        \"status\": \"pending\",\n        \"detail\": \"\"\n      },\n      {\n        \"id\": \"pending\",\n        \"title\": \"Some records are missing\",\n        \"at\": \"2026-11-27T08:30:00.000Z\",\n        \"status\": \"pending\",\n        \"detail\": \"DMARC is still propagating.\"\n      },\n      {\n        \"id\": \"evt_1795771800000_dns\",\n        \"title\": \"Records published\",\n        \"at\": \"2026-11-27T09:30:00.000Z\",\n        \"status\": \"pending\",\n        \"detail\": \"2 records written through the DNS connection that holds example.com.\"\n      },\n      {\n        \"id\": \"evt_1795771800000\",\n        \"title\": \"Every record verified\",\n        \"at\": \"2026-11-27T09:30:00.000Z\",\n        \"status\": \"verified\",\n        \"detail\": \"\"\n      }\n    ],\n    \"createdAt\": \"2026-11-21T09:30:00.000Z\"\n  }\n}"
+      }
+    },
+    {
+      "name": "domains.claim",
+      "call": "claim",
+      "title": "Finish a DNS connection",
+      "verb": "POST",
+      "path": "/v1/domains/connections/claim",
+      "scope": "domains:write",
+      "effect": "write",
+      "tool": null,
+      "command": null,
+      "sdk": false,
+      "signedIn": true,
+      "namespace": "domains",
+      "description": "Finishes a DNS connection that a person allowed at the DNS provider: the dashboard sends the code the provider returned, and the connection joins the workspace the person is signed in to. Only a signed-in person can, so the code is useless to anyone else, and a code is taken once, within 15 minutes.",
+      "input": [
+        {
+          "path": "code",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The one-time code the DNS provider sent the person back with, in `dnsClaim`.",
+          "note": "Up to 512 characters."
+        }
+      ],
+      "output": [
+        {
+          "path": "object",
+          "depth": 0,
+          "type": "\"dns_connection\"",
+          "required": true,
+          "description": "Always `dns_connection`."
+        },
+        {
+          "path": "id",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The id of the connection."
+        },
+        {
+          "path": "provider",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The DNS provider it reaches, such as `cloudflare`."
+        },
+        {
+          "path": "account",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "Who allowed it at the DNS provider: the address they signed in with there."
+        },
+        {
+          "path": "accounts",
+          "depth": 0,
+          "type": "string[]",
+          "required": true,
+          "description": "The accounts at the DNS provider whose zones it can write, by name."
+        },
+        {
+          "path": "status",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "`active` while it works, `needs_reauth` when the provider wants it allowed again, `revoked` once it was taken back, `error` when the provider refused it.",
+          "values": [
+            "active",
+            "needs_reauth",
+            "revoked",
+            "error"
+          ]
+        },
+        {
+          "path": "domains",
+          "depth": 0,
+          "type": "string[]",
+          "required": true,
+          "description": "The domains whose records it writes."
+        },
+        {
+          "path": "records",
+          "depth": 0,
+          "type": "integer",
+          "required": true,
+          "description": "How many records it has written and still keeps."
+        },
+        {
+          "path": "error",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "What the provider last refused, or `null`."
+        },
+        {
+          "path": "createdAt",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "When it was made."
+        }
+      ],
+      "example": {
+        "curl": "curl -X POST \"$OPENSEND_API_URL/v1/domains/connections/claim\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"code\": \"dnsc_example\"\n}'",
+        "sdk": null,
+        "python": null,
+        "ruby": null,
+        "go": null,
+        "php": null,
+        "java": null,
+        "dotnet": null,
+        "rust": null,
+        "cli": null,
+        "mcp": null,
+        "response": "{\n  \"object\": \"dns_connection\",\n  \"id\": \"dnsl_7\",\n  \"provider\": \"cloudflare\",\n  \"account\": \"ada@example.com\",\n  \"accounts\": [\n    \"Example Inc\"\n  ],\n  \"status\": \"active\",\n  \"domains\": [],\n  \"records\": 0,\n  \"error\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
       }
     }
   ],
@@ -56960,6 +57077,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "connections",
             "connect",
             "disconnect",
+            "claim",
             "dns"
           ]
         },

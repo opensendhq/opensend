@@ -110,6 +110,7 @@
   "/docs/api/contacts/remove",
   "/docs/api/contacts/update",
   "/docs/api/domains",
+  "/docs/api/domains/claim",
   "/docs/api/domains/connect",
   "/docs/api/domains/connections",
   "/docs/api/domains/create",

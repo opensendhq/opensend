@@ -93,6 +93,8 @@ export const DASHBOARD_DOCS_DNS_LINKED_CALLS: readonly string[] = ['domains.dns'
 
 export const DASHBOARD_DOCS_DNS_RETURNS_HERE_CALLS: readonly string[] = ['domains.connect']
 
+export const DASHBOARD_DOCS_DNS_CLAIM_CODE: string = 'dnsc_example'
+
 export const DASHBOARD_DOCS_DNS_CONNECTION: Omit<FakePlatformDnsConnection, 'workspace'> = {
   id: 'dnsl_01',
   provider: 'cloudflare',

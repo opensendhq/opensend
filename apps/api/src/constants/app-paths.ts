@@ -75,6 +75,7 @@ export const APP_PATHS: AppPaths = {
   DASHBOARD_EVENTS: '/events',
   DASHBOARD_METRICS: '/metrics',
   DASHBOARD_DOMAINS: '/domains',
+  DASHBOARD_DNS_RETURN: '/domains/connected',
   DASHBOARD_DOMAIN: '/domains/:id',
   DASHBOARD_API_KEYS: '/api-keys',
   DASHBOARD_WEBHOOKS: '/webhooks',

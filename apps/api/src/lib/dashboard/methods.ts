@@ -71,6 +71,7 @@ import {
   domainsConnect,
   domainsConnections,
   domainsDisconnect,
+  domainsClaim,
   domainsDns,
   domainsPublish,
 } from '#api/lib/dashboard/domain-dns'
@@ -333,6 +334,7 @@ const everyMethod: readonly DashboardMethod[] = [
   listedMethod(workspaceInspect),
   listedMethod(workspaceEdit),
   listedMethod(serverUpdate),
+  listedMethod(domainsClaim),
   listedMethod(accountUpdate),
   listedMethod(accountEdit),
   listedMethod(accountVerify),
