@@ -86,6 +86,10 @@ export const DOCKER_TEST_LAST_LINE: string = `commands: ${PRODUCT_SERVER_COMMAND
 
 export const DOCKER_TEST_SEND_LINE: string = `or ${APP_NAME} or ${OPEN_EMAIL_NAME} with an API key`
 
+export const DOCKER_TEST_FIRST_SERVER: string = '0.1.0'
+
+export const DOCKER_TEST_FIRST_SEND_LINE: string = `to send: choose ${APP_NAME} on the setup page`
+
 export const DOCKER_TEST_STUB_DOCKER: string = [
   '#!/bin/sh',
   'echo "docker $*" >>"$CALLS"',
@@ -98,6 +102,10 @@ export const DOCKER_TEST_STUB_DOCKER: string = [
   '    echo "Nobody owns this server yet."',
   `    echo "${DOCKER_TEST_SETUP_LINE}"`,
   '    exit 1 ;;',
+  `  *"${PRODUCT_SERVER_COMMAND} version")`,
+  '    cat >/dev/null',
+  '    echo "${SERVES:-}"',
+  '    exit 0 ;;',
   'esac',
   'exit 0',
   '',

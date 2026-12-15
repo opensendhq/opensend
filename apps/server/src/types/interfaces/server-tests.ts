@@ -94,6 +94,7 @@ export interface DockerWalkInput {
   resolves?: boolean
   bare?: boolean
   version?: string
+  serves?: string
   busy?: boolean
   file?: string
   piped?: boolean

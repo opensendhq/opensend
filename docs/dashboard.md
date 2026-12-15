@@ -8957,8 +8957,10 @@ code, which it asks the program for (`owner`). It installs the engine (`@nextmai
 unless `ENGINE_PACKAGE` is set empty (since 2026-12-15, Sending, above), in a second `bun add`
 that may fail without stopping anything, and its last lines follow what is installed: with the
 engine, port 25 and the PTR record, and without it a key of the platform or of OpenEmail on the
-setup page. `install-docker.sh` names all three ways in its line, since the image carries the
-engine. The owner asked for OpenEmail in those lines on 2026-12-15, before 0.2.0 went out: the
+setup page. `install-docker.sh` asks the server it has just started for its version: from 0.2.0
+on, whose image carries the engine, its line names all three ways, and on a 0.1 image, which
+has neither the engine nor OpenEmail, the platform alone, so the line is right whichever image
+`latest` or `OPENSEND_VERSION` names. The owner asked for OpenEmail in those lines on 2026-12-15, before 0.2.0 went out: the
 server's package ships both installers and the two first-boot files, so what they say is fixed
 with each version, and so is its README.
 It takes `@open-send/server` from npm, where it is since 2026-12-13, and `SERVER_PACKAGE` names

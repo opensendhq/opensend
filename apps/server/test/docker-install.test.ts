@@ -16,6 +16,8 @@ import {
   DOCKER_TEST_EXAMPLE,
   DOCKER_TEST_FIRST_BOOT_SETTINGS,
   DOCKER_TEST_FIRST_BOOT_URL,
+  DOCKER_TEST_FIRST_SEND_LINE,
+  DOCKER_TEST_FIRST_SERVER,
   DOCKER_TEST_FIRST_SETTINGS,
   DOCKER_TEST_GIVEN,
   DOCKER_TEST_GROUP_FILE,
@@ -113,6 +115,7 @@ const walk = (given: DockerWalkInput = {}): Promise<SetupWalk> => {
         DOCKER_INSTALLER: DOCKER_TEST_DOCKER_SCRIPT,
         ...(given.code === undefined ? {} : { SETUP_CODE: given.code }),
         ...(given.version === undefined ? {} : { OPENSEND_VERSION: given.version }),
+        ...(given.serves === undefined ? {} : { SERVES: given.serves }),
         ...(given.owned ? { OWNED: '1' } : {}),
         ...(given.taken ? { TAKEN: given.taken } : {}),
         ...(given.resolves ? { RESOLVES: '1' } : {}),
@@ -170,6 +173,14 @@ describe('the installer with Docker', () => {
     expect(done.said).toContain(DOCKER_TEST_NO_OWNER)
     expect(done.said).toContain(DOCKER_TEST_SETUP_LINE)
     expect(done.said).toContain(DOCKER_TEST_SEND_LINE)
+    expect(done.said).toContain(DOCKER_TEST_LAST_LINE)
+  })
+
+  test('names only the platform when the image it runs is the first version, which has neither the engine nor the other service', async () => {
+    const done = await walk({ args: [DOCKER_TEST_GIVEN], serves: DOCKER_TEST_FIRST_SERVER })
+    expect(done.code).toBe(0)
+    expect(done.said).toContain(DOCKER_TEST_FIRST_SEND_LINE)
+    expect(done.said).not.toContain(DOCKER_TEST_SEND_LINE)
     expect(done.said).toContain(DOCKER_TEST_LAST_LINE)
   })
 
