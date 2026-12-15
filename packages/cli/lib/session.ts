@@ -26,12 +26,13 @@ import type {
 } from '#cli/types/interfaces/cli'
 import {
   OPENSEND_DEFAULT_URL,
-  OPENSEND_HTTP_SCHEME,
   OPENSEND_HTTPS_SCHEME,
+  OPENSEND_HTTP_SCHEME,
   OPENSEND_INVALID_KEY,
   OPENSEND_KEY_ENV,
   OPENSEND_KEY_PATTERN,
   OPENSEND_LOOPBACK_NAMES,
+  OPENSEND_RETRIES,
   OPENSEND_TIMEOUT_MS,
   OPENSEND_TRAILING_SLASHES,
   OPENSEND_URL_ENV,
@@ -97,6 +98,7 @@ export const settingsOf = (io: CliIo, apiKey: string, baseUrl: string): OpenSend
   baseUrl,
   fetch: retrying(io, io.fetch ?? ((input, init) => fetch(input, init))),
   timeoutMs: io.timeoutMs ?? OPENSEND_TIMEOUT_MS,
+  maxRetries: OPENSEND_RETRIES,
   agent: CLI_AGENT,
 })
 

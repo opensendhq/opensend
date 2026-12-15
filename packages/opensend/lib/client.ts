@@ -7,12 +7,16 @@ import {
   OPENSEND_HTTPS_SCHEME,
   OPENSEND_INVALID_ADDRESS,
   OPENSEND_INVALID_KEY,
+  OPENSEND_INVALID_RETRIES,
   OPENSEND_INVALID_TIMEOUT,
   OPENSEND_LOOPBACK_NAMES,
   OPENSEND_TIMEOUT_MAX,
   OPENSEND_KEY_ENV,
   OPENSEND_KEY_PATTERN,
+  OPENSEND_METHOD_KEY,
   OPENSEND_MISSING_KEY,
+  OPENSEND_RETRIES,
+  OPENSEND_RETRIES_MAX,
   OPENSEND_TIMEOUT_MS,
   OPENSEND_TRAILING_SLASHES,
   OPENSEND_URL_ENV,
@@ -60,6 +64,14 @@ const timeoutOf = (value: number | undefined): number => {
   return value
 }
 
+const retriesOf = (value: number | undefined): number => {
+  if (value === undefined) return OPENSEND_RETRIES
+  if (!Number.isInteger(value) || value < 0 || value > OPENSEND_RETRIES_MAX) {
+    throw invalid(OPENSEND_INVALID_RETRIES)
+  }
+  return value
+}
+
 const inBrowser = (): boolean => OPENSEND_BROWSER_GLOBALS.every((name) => name in globalThis)
 
 const configOf = (apiKey: string | undefined, options: OpenSendOptions): OpenSendConfig => {
@@ -75,6 +87,7 @@ const configOf = (apiKey: string | undefined, options: OpenSendOptions): OpenSen
     baseUrl: addressOf(given),
     fetch: options.fetch ?? ((input, init) => fetch(input, init)),
     timeoutMs: timeoutOf(options.timeoutMs),
+    maxRetries: retriesOf(options.maxRetries),
   }
 }
 
@@ -82,7 +95,9 @@ const namespacesOf = (config: OpenSendConfig): OpenSendNamespaces => {
   const namespaces: OpenSendNamespaces = {}
   for (const method of OPENSEND_METHODS) {
     const calls = namespaces[method.namespace] ?? {}
-    calls[method.call] = (...args: unknown[]) => sent(config, method, args)
+    calls[method.call] = Object.assign((...args: unknown[]) => sent(config, method, args), {
+      [OPENSEND_METHOD_KEY]: method.name,
+    })
     namespaces[method.namespace] = calls
   }
   return namespaces

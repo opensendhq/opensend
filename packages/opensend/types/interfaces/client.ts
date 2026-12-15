@@ -5,6 +5,7 @@ export interface OpenSendOptions {
   baseUrl?: string
   fetch?: OpenSendFetch
   timeoutMs?: number
+  maxRetries?: number
 }
 
 export interface OpenSendRequestOptions {
@@ -17,6 +18,7 @@ export interface OpenSendConfig {
   baseUrl: string
   fetch: OpenSendFetch
   timeoutMs: number
+  maxRetries: number
   agent?: string
 }
 
@@ -50,6 +52,21 @@ export interface OpenSendErrorDetail {
   code: string
   type: string | null
   requestId: string | null
+  retryAfter?: number | null
+}
+
+export interface OpenSendPage<Item> {
+  data: Item[]
+  hasMore?: boolean
+  next?: string | null
+}
+
+export interface OpenSendPageFields {
+  AFTER: 'after'
+  CURSOR: 'cursor'
+  OFFSET: 'offset'
+  LIMIT: 'limit'
+  BEFORE: 'before'
 }
 
 export interface OpenSendErrorCodes {

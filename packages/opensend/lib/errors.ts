@@ -6,6 +6,7 @@ export class OpenSendError extends Error {
   readonly code: string
   readonly type: string | null
   readonly requestId: string | null
+  readonly retryAfter: number | null
 
   constructor(message: string, detail: OpenSendErrorDetail, options?: OpenSendErrorCause) {
     super(message, options)
@@ -14,5 +15,6 @@ export class OpenSendError extends Error {
     this.code = detail.code
     this.type = detail.type
     this.requestId = detail.requestId
+    this.retryAfter = detail.retryAfter ?? null
   }
 }

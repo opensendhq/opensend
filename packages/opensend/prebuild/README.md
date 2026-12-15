@@ -50,9 +50,37 @@ the call fails.
 | `OPENSEND_API_KEY` | `new OpenSend(key)` | The API key. Make one in the dashboard, under API keys |
 | `OPENSEND_API_URL` | `baseUrl` | The address of the API: `https://api.opensend.sh` unless you name your own server |
 | | `timeoutMs` | How long a call may take: 30 seconds unless you change it |
+| | `maxRetries` | How many times a call is tried again, from 0 to 10: 0 unless you change it |
 | | `fetch` | A fetch of your own, for tests or a proxy. It must honour `init.signal`, or a timeout cannot stop it |
 
 What you pass to `new OpenSend()` wins over the environment.
+
+## Retries
+
+With `maxRetries`, a call that was refused for going too fast (`429`) is tried again after the
+wait the API names in `Retry-After`. A call that failed on the way or on the server (`500`,
+`502`, `503`, `504`, no answer) is tried again only when a second try cannot do it twice: a
+read, or a write that carries an `idempotencyKey`. Without `Retry-After` the waits grow from
+half a second, and a `signal` you pass stops the wait. The error of the last try is thrown,
+with `retryAfter` in seconds when the API gave one.
+
+```ts
+const client = new OpenSend(process.env.OPENSEND_API_KEY, { maxRetries: 3 })
+```
+
+## Every page of a list
+
+`each()` walks a list page by page and hands you one item at a time, for as long as you
+keep asking.
+
+```ts
+import { OpenSend, each } from '@open-send/sdk'
+
+const client = new OpenSend()
+for await (const contact of each(client.contacts.list, { limit: 100 })) {
+  console.log(contact.email)
+}
+```
 
 ## Your own server
 

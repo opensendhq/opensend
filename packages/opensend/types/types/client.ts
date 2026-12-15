@@ -1,4 +1,8 @@
-import type { OpenSendOptions, OpenSendRequestOptions } from '#opensend/types/interfaces/client'
+import type {
+  OpenSendOptions,
+  OpenSendPage,
+  OpenSendRequestOptions,
+} from '#opensend/types/interfaces/client'
 import type { OpenSendInputs, OpenSendOutputs } from '#opensend/types/interfaces/api.generated'
 
 export type OpenSendCall = (...args: unknown[]) => Promise<unknown>
@@ -6,6 +10,11 @@ export type OpenSendCall = (...args: unknown[]) => Promise<unknown>
 export type OpenSendFetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>
 
 export type OpenSendNamespaces = Record<string, Record<string, OpenSendCall>>
+
+export type OpenSendListCall<Input, Item> = (
+  input: Input,
+  options?: OpenSendRequestOptions,
+) => Promise<OpenSendPage<Item>>
 
 export type OpenSendOptionsOf<Input> = 'idempotencyKey' extends keyof Input
   ? OpenSendRequestOptions

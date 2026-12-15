@@ -134,7 +134,10 @@ import type {
 import type { DashboardDocsModelResult } from '#api/types/types/dashboard-docs-world'
 import { MockLanguageModelV3 } from 'ai/test'
 import { createOpenSend, OpenSendError } from '@open-send/sdk'
-import { OPENSEND_TIMEOUT_MS } from '@open-send/sdk/constants/client'
+import {
+  OPENSEND_RETRIES,
+  OPENSEND_TIMEOUT_MS,
+} from '@open-send/sdk/constants/client'
 import { sent } from '@open-send/sdk/request'
 import type { OpenSendMethod } from '@open-send/sdk/types/interfaces/client'
 import type { OpenSendEffect } from '@open-send/sdk/types/types/methods'
@@ -195,7 +198,13 @@ const clientOf = (key: string, fetch: OpenSendFetch): DashboardDocsClient => ({
   namespaces: createOpenSend(key, { baseUrl: DASHBOARD_DOCS_API_URL, fetch }) as unknown as OpenSendNamespaces,
   raw: (method, input) =>
     sent(
-      { apiKey: key, baseUrl: DASHBOARD_DOCS_API_URL, fetch, timeoutMs: OPENSEND_TIMEOUT_MS },
+      {
+        apiKey: key,
+        baseUrl: DASHBOARD_DOCS_API_URL,
+        fetch,
+        timeoutMs: OPENSEND_TIMEOUT_MS,
+        maxRetries: OPENSEND_RETRIES,
+      },
       method,
       [input],
     ),

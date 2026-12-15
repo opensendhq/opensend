@@ -7,6 +7,7 @@ import {
   OpenSend,
   OpenSendError,
   createOpenSend,
+  each,
   verifyWebhook,
 } from '@open-send/sdk'
 import { OPENSEND_DEFAULT_URL, OPENSEND_VERSION } from '@open-send/sdk/constants/client'
@@ -134,6 +135,99 @@ describe('the opensend package', () => {
     expect(checked).toBeInstanceOf(OpenSendError)
     expect((checked as OpenSendError).code).toBe('invalid_signature')
     expect((checked as OpenSendError).message).toContain('signing secret')
+  })
+
+  test('tries again only when asked, and only where a second try cannot do a thing twice', async () => {
+    const scripted = (answers: Array<[number, Record<string, string>]>) => {
+      const calls: string[] = []
+      const fetcher = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+        calls.push(init?.method ?? 'GET')
+        const [status, headers] = answers.shift() ?? [200, {}]
+        const body = status === 200 ? { object: 'list', data: [], total: 0, hasMore: false } : { error: { code: 'busy', message: 'Busy.' } }
+        return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } })
+      }) as typeof fetch
+      return { calls, fetcher }
+    }
+    const failure = async (work: () => Promise<unknown>) => {
+      try {
+        await work()
+        return null
+      } catch (error) {
+        return error instanceof OpenSendError ? error : null
+      }
+    }
+
+    const plain = scripted([[503, {}]])
+    const once = new OpenSend('os_test_key', { baseUrl: ORIGIN, fetch: plain.fetcher })
+    expect((await failure(() => once.domains.list()))?.status).toBe(503)
+    expect(plain.calls).toHaveLength(1)
+
+    const limited = scripted([[429, { 'retry-after': '0' }], [429, { 'retry-after': '0' }]])
+    const patient = new OpenSend('os_test_key', { baseUrl: ORIGIN, fetch: limited.fetcher, maxRetries: 2 })
+    expect((await patient.domains.list()).object).toBe('list')
+    expect(limited.calls).toEqual(['GET', 'GET', 'GET'])
+
+    const kept = scripted([[429, { 'retry-after': '0' }], [429, { 'retry-after': '0' }], [429, { 'retry-after': '0' }]])
+    const tired = new OpenSend('os_test_key', { baseUrl: ORIGIN, fetch: kept.fetcher, maxRetries: 2 })
+    const last = await failure(() => tired.domains.list())
+    expect({ status: last?.status, retryAfter: last?.retryAfter, calls: kept.calls.length }).toEqual({ status: 429, retryAfter: 0, calls: 3 })
+
+    const written = scripted([[500, { 'retry-after': '0' }]])
+    const careful = new OpenSend('os_test_key', { baseUrl: ORIGIN, fetch: written.fetcher, maxRetries: 3 })
+    const refused = await failure(() => careful.domains.create({ name: 'mail.example.com' }))
+    expect({ status: refused?.status, calls: written.calls.length }).toEqual({ status: 500, calls: 1 })
+
+    const keyed = scripted([[500, { 'retry-after': '0' }], [200, {}]])
+    const safe = new OpenSend('os_test_key', { baseUrl: ORIGIN, fetch: keyed.fetcher, maxRetries: 3 })
+    await safe.emails.send({ from: 'a@mail.example.com', to: 'b@example.com', subject: 'Hi', text: 'Hi' }, { idempotencyKey: 'order-1' })
+    expect(keyed.calls).toEqual(['POST', 'POST'])
+
+    const busy = scripted([[429, { 'retry-after': '60' }]])
+    const stopping = new OpenSend('os_test_key', { baseUrl: ORIGIN, fetch: busy.fetcher, maxRetries: 1 })
+    const stop = new AbortController()
+    setTimeout(() => stop.abort(), 20)
+    const waited = Date.now()
+    expect((await failure(() => stopping.domains.list({}, { signal: stop.signal })))?.code).toBe('aborted')
+    expect(Date.now() - waited).toBeLessThan(5_000)
+    expect(() => new OpenSend('os_test_key', { maxRetries: -1 })).toThrow(OpenSendError)
+    expect(() => new OpenSend('os_test_key', { maxRetries: 11 })).toThrow(OpenSendError)
+  })
+
+  test('walks every page of a list with each(), by the cursor each list takes', async () => {
+    const { fetcher, key } = await served()
+    const client = new OpenSend(key, { baseUrl: ORIGIN, fetch: fetcher })
+    const made: string[] = []
+    for (const index of [1, 2, 3, 4, 5]) {
+      const contact = await client.contacts.create({ email: `reader${index}@example.com` })
+      made.push(contact.id)
+    }
+    const listed = await client.contacts.list({ limit: 100 })
+    const walked: string[] = []
+    for await (const contact of each(client.contacts.list, { limit: 2 })) walked.push(contact.id)
+    expect(walked).toEqual(listed.data.map((contact) => contact.id))
+    expect(walked).toEqual(expect.arrayContaining(made))
+
+    const pages: string[] = []
+    const counted = new OpenSend(key, {
+      baseUrl: ORIGIN,
+      fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
+        pages.push(new URL(String(input instanceof Request ? input.url : input)).search)
+        return fetcher(input, init)
+      }) as typeof fetch,
+    })
+    const first: string[] = []
+    for await (const contact of each(counted.contacts.list, { limit: 2 })) {
+      first.push(contact.id)
+      if (first.length === 3) break
+    }
+    expect(first).toEqual(walked.slice(0, 3))
+    expect(pages).toHaveLength(2)
+    expect(pages[1]).toContain(`after=${walked[1]}`)
+
+    const walkNothing = async () => {
+      for await (const item of each((async () => ({ data: [] })) as never)) expect(item).toBeUndefined()
+    }
+    await expect(walkNothing()).rejects.toThrow(OpenSendError)
   })
 
   test('refuses an address that is not https and a timeout that is not whole milliseconds', () => {

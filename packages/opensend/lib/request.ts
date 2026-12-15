@@ -7,12 +7,20 @@ import {
   OPENSEND_ID_FIELD,
   OPENSEND_IDEMPOTENCY_HEADER,
   OPENSEND_JSON_TYPE,
+  OPENSEND_MS_PER_SECOND,
   OPENSEND_NETWORK_MESSAGE,
   OPENSEND_PATH_PARAM,
+  OPENSEND_RATE_LIMITED,
   OPENSEND_REDIRECT,
   OPENSEND_REDIRECT_MESSAGE,
   OPENSEND_REDIRECT_STATUSES,
   OPENSEND_REQUEST_ID_HEADER,
+  OPENSEND_RETRY_AFTER_HEADER,
+  OPENSEND_RETRY_BASE_MS,
+  OPENSEND_RETRY_STATUSES,
+  OPENSEND_RETRY_WAIT_MAX_MS,
+  OPENSEND_SAFE_VERBS,
+  OPENSEND_SECONDS_ONLY,
   OPENSEND_TIMEOUT_MESSAGE,
   OPENSEND_TIMEOUT_NAME,
   OPENSEND_UNEXPECTED_MESSAGE,
@@ -101,6 +109,13 @@ export const requestOf = (method: OpenSendMethod, args: readonly unknown[]): Ope
 const textOf = (value: unknown): string | null =>
   typeof value === 'string' && value !== '' ? value : null
 
+const retryAfterOf = (answer: Response): number | null => {
+  const given = answer.headers.get(OPENSEND_RETRY_AFTER_HEADER)?.trim() ?? ''
+  if (OPENSEND_SECONDS_ONLY.test(given)) return Number(given)
+  const at = Date.parse(given)
+  return Number.isNaN(at) ? null : Math.max(0, Math.ceil((at - Date.now()) / OPENSEND_MS_PER_SECOND))
+}
+
 const refusalOf = async (answer: Response): Promise<OpenSendError> => {
   const requestId = answer.headers.get(OPENSEND_REQUEST_ID_HEADER)
   let parsed: unknown = null
@@ -115,6 +130,7 @@ const refusalOf = async (answer: Response): Promise<OpenSendError> => {
     code: textOf(error.code) ?? OPENSEND_ERROR_CODES.UNEXPECTED,
     type: textOf(error.type),
     requestId: textOf(error.requestId) ?? requestId,
+    retryAfter: retryAfterOf(answer),
   })
 }
 
@@ -139,12 +155,7 @@ const joined = (signals: AbortSignal[]): AbortSignal => {
   return controller.signal
 }
 
-export const sent = async (
-  config: OpenSendConfig,
-  method: OpenSendMethod,
-  args: readonly unknown[],
-): Promise<unknown> => {
-  const request = requestOf(method, args)
+const once = async (config: OpenSendConfig, request: OpenSendRequest): Promise<unknown> => {
   const own = request.options.signal
   const timeout = AbortSignal.timeout(config.timeoutMs)
   const signal = own ? joined([timeout, own]) : timeout
@@ -184,5 +195,63 @@ export const sent = async (
       },
       { cause },
     )
+  }
+}
+
+const retryable = (error: OpenSendError, request: OpenSendRequest): boolean => {
+  if (error.code === OPENSEND_ERROR_CODES.ABORTED) return false
+  if (error.status === OPENSEND_RATE_LIMITED) return true
+  const safe = OPENSEND_SAFE_VERBS.includes(request.verb) || Boolean(request.options.idempotencyKey)
+  if (!safe) return false
+  if (error.status === null) {
+    return error.code === OPENSEND_ERROR_CODES.NETWORK || error.code === OPENSEND_ERROR_CODES.TIMEOUT
+  }
+  return OPENSEND_RETRY_STATUSES.includes(error.status)
+}
+
+const waitOf = (error: OpenSendError, attempt: number): number => {
+  if (error.retryAfter !== null) {
+    return Math.min(error.retryAfter * OPENSEND_MS_PER_SECOND, OPENSEND_RETRY_WAIT_MAX_MS)
+  }
+  const grown = Math.min(OPENSEND_RETRY_BASE_MS * 2 ** attempt, OPENSEND_RETRY_WAIT_MAX_MS)
+  return grown / 2 + Math.random() * (grown / 2)
+}
+
+const paused = (wait: number, signal: AbortSignal | undefined): Promise<void> =>
+  new Promise((resolve, reject) => {
+    const stopped = (): OpenSendError =>
+      failed(OPENSEND_ABORTED_MESSAGE, OPENSEND_ERROR_CODES.ABORTED, signal?.reason)
+    if (signal?.aborted) {
+      reject(stopped())
+      return
+    }
+    const stop = (): void => {
+      clearTimeout(timer)
+      reject(stopped())
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', stop)
+      resolve()
+    }, wait)
+    signal?.addEventListener('abort', stop, { once: true })
+  })
+
+export const sent = async (
+  config: OpenSendConfig,
+  method: OpenSendMethod,
+  args: readonly unknown[],
+): Promise<unknown> => {
+  const request = requestOf(method, args)
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await once(config, request)
+    } catch (error) {
+      const again =
+        error instanceof OpenSendError &&
+        attempt < config.maxRetries &&
+        retryable(error, request)
+      if (!again) throw error
+      await paused(waitOf(error, attempt), request.options.signal)
+    }
   }
 }

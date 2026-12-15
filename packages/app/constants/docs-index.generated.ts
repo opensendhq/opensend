@@ -3806,7 +3806,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       },
       {
         "code": "invalid_option",
-        "message": "A setting of the client is wrong: an address that is not https, or a timeout that is not a whole number of milliseconds."
+        "message": "A setting of the client is wrong: an address that is not https, a timeout that is not a whole number of milliseconds, or a `maxRetries` outside 0 to 10. `each()` says the same when it is given something that is not a list call of the client, or a list input with `before`."
       },
       {
         "code": "browser_refused",

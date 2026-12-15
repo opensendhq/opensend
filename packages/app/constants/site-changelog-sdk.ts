@@ -33,6 +33,20 @@ export const SITE_CHANGELOG_SDK: SiteChangelogRelease[] = [
         line: () => m['site.changelog.notes.webhooksRedeliverLine'](),
         to: docs('webhooks'),
       },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.sdkRetriesLead'](),
+        line: () => m['site.changelog.notes.sdkRetriesLine'](),
+        to: docs('sdk'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.sdkEachLead'](),
+        line: () => m['site.changelog.notes.sdkEachLine'](),
+        to: docs('sdk'),
+      },
     ],
   },
   {

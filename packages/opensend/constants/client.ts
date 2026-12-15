@@ -1,4 +1,7 @@
-import type { OpenSendErrorCodes } from '#opensend/types/interfaces/client'
+import type {
+  OpenSendErrorCodes,
+  OpenSendPageFields,
+} from '#opensend/types/interfaces/client'
 
 export const OPENSEND_VERSION: string = '1.5.0'
 
@@ -11,6 +14,42 @@ export const OPENSEND_URL_ENV: string = 'OPENSEND_API_URL'
 export const OPENSEND_DEFAULT_URL: string = 'https://api.opensend.sh'
 
 export const OPENSEND_TIMEOUT_MS: number = 30_000
+
+export const OPENSEND_RETRIES: number = 0
+
+export const OPENSEND_RETRIES_MAX: number = 10
+
+export const OPENSEND_INVALID_RETRIES: string =
+  'Give maxRetries as a whole number from 0 to 10.'
+
+export const OPENSEND_RETRY_BASE_MS: number = 500
+
+export const OPENSEND_RETRY_WAIT_MAX_MS: number = 30_000
+
+export const OPENSEND_RETRY_AFTER_HEADER: string = 'retry-after'
+
+export const OPENSEND_RETRY_STATUSES: readonly number[] = [429, 500, 502, 503, 504]
+
+export const OPENSEND_RATE_LIMITED: number = 429
+
+export const OPENSEND_SAFE_VERBS: readonly string[] = ['GET']
+
+export const OPENSEND_SECONDS_ONLY: RegExp = /^\d+$/
+
+export const OPENSEND_PAGE_LIMIT: number = 100
+
+export const OPENSEND_PAGE_FIELDS: OpenSendPageFields = {
+  AFTER: 'after',
+  CURSOR: 'cursor',
+  OFFSET: 'offset',
+  LIMIT: 'limit',
+  BEFORE: 'before',
+}
+
+export const OPENSEND_METHOD_KEY: symbol = Symbol.for('@open-send/sdk.method')
+
+export const OPENSEND_NOT_A_LIST: string =
+  'each() takes a list call of this client, such as client.contacts.list, without before.'
 
 export const OPENSEND_BODY_VERBS: readonly string[] = ['POST', 'PATCH', 'PUT']
 

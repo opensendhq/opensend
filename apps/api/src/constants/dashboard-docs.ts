@@ -284,7 +284,7 @@ export const DASHBOARD_DOCS_SDK_CODES: Record<
   unexpected_response: 'The API answered with something that is not JSON.',
   invalid_signature: 'The signature of a webhook is missing, too old or wrong.',
   aborted: 'The call was given up through its signal before the API answered.',
-  invalid_option: 'A setting of the client is wrong: an address that is not https, or a timeout that is not a whole number of milliseconds.',
+  invalid_option: 'A setting of the client is wrong: an address that is not https, a timeout that is not a whole number of milliseconds, or a `maxRetries` outside 0 to 10. `each()` says the same when it is given something that is not a list call of the client, or a list input with `before`.',
   browser_refused: 'The client was made in a web page, where anyone could read its key. It runs on a server only.',
 }
 

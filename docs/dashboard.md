@@ -6009,8 +6009,14 @@ const email = await opensend.emails.get(sent.id)
   cloud. The constant is written by hand in the
   package, because the package is published by itself and imports nothing of the API, and
   `test/dashboard-sdk.test.ts` holds it equal to `PRODUCT_API_URL`. The address must be `https`,
-  or `http` on `localhost`, `127.0.0.1` or `[::1]`. `fetch` and `timeoutMs` (30 seconds, a whole
-  number of milliseconds) can be given too, and a setting that breaks these rules is refused with
+  or `http` on `localhost`, `127.0.0.1` or `[::1]`. `fetch`, `timeoutMs` (30 seconds, a whole
+  number of milliseconds) and `maxRetries` (0 to 10, and 0 by default) can be given too.
+  Retries are off unless asked for: a `429` is tried again for any verb, after `Retry-After`
+  (the key limit refuses before anything runs), and a `500`, `502`, `503`, `504`, a lost
+  network or a timeout only for a `GET` or a call with an `idempotencyKey`, with waits that grow
+  from half a second (`lib/request.ts`). `each()` (`lib/paging.ts`) walks a list by `after`,
+  by `cursor` for `suppressions.list`, or by `offset`, reading which one the list takes from the
+  generated input table. A setting that breaks these rules is refused with
   `invalid_option` when the client is made, and so is a key with a character a request header
   cannot carry. The client follows no redirect: one throws `unexpected_response`, so the key never
   goes to another address.
@@ -7940,7 +7946,7 @@ Ruby's `URI` refuses. The Go SDK, tagged `v1.0.0` in its public repository since
 was run on Go 1.27.4 only (1.26 is its floor), pkg.go.dev shows its types with no descriptions, a set of values is a plain
 `string` with no named constants, a field the API adds to an answer after a version is left out
 of its struct until the next version, and it opens a new connection for every call. None of the
-three has the paging helper or the opt-in retries planned for the TypeScript one. The PHP SDK,
+three has the paging helper or the opt-in retries the TypeScript one has since 1.5.0. The PHP SDK,
 on Packagist since 2026-12-13, was run on PHP 8.2.36 and 8.6.0 only (8.2 is its floor), its
 answers are arrays, in which an empty JSON object and an empty
 list look the same, an input or an answer has no type beyond `array`, it opens a new connection

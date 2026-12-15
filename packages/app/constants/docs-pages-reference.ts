@@ -468,7 +468,14 @@ export const DOCS_PAGE_SDK: DocsPage = {
               `How long to wait for an answer. Without it the client waits ${DOCS_INDEX.sdk.timeoutSeconds} seconds.`,
             ],
             ['`fetch`', 'A `fetch` of your own, for a proxy or a test.'],
+            [
+              '`maxRetries`',
+              'How many times to try a call again, from 0 to 10, and 0 without it. A call refused for going too fast is tried again after the wait the API names, and a call that failed on the way or on the server only when a second try cannot do it twice: a read, or a write with an `idempotencyKey`.',
+            ],
           ],
+        ),
+        docsText(
+          '`each(client.contacts.list, input)` walks every page of a list and hands you one item at a time, in a `for await` loop that you may leave whenever you like.',
         ),
         docsText(`\`create${DOCS_CLASS}(key, options)\` makes the same client without \`new\`.`),
       ],
