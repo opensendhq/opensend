@@ -397,7 +397,7 @@ export const createTemplate = async (
   context: DashboardContext,
   given: z.output<typeof templateCreateInput>,
 ) => {
-  const input = await templateFromStarter(given)
+  const input = await templateFromStarter(given, context.ports.appUrl)
   const alias = templateAliasOf(input.alias || input.name)
   const existing = await everyTemplate(context)
   if (existing.rows.some((row) => row.alias === alias))

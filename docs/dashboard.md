@@ -3985,7 +3985,12 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   assistant is shown of one answer (`DASHBOARD_ASK_RESULT_MAX`). `templates.starter` (GET
   `/v1/template-starters/:id`, with `style`) answers one with its `variables`, its `design`, its
   `defaults` and the `html` and `text` it makes with
-  the defaults filled in, where a variable with no default stays as `{{name}}`. The two paths sit
+  the defaults filled in, where a variable with no default stays as `{{name}}`. Since 2026-12-15
+  the design it answers, and the one `templates.create` and `broadcasts.create` take from a
+  starter, lists in `fonts` each font we host that its look names as the first family of a
+  stack (`withHostedFonts`, `lib/dashboard/starter-fonts.ts`), at the address of the app as the
+  Web fonts picker writes it, so the email loads the font instead of its fallback. Without an
+  app address (the site's gallery and the docs are built without one) nothing is added. The two paths sit
   beside `/v1/templates` and not under it, where `GET /v1/templates/:id` would answer first.
   `templates.create` takes `starter` and `style`: `templateFromStarter` puts the design of the
   starter, its subject and its defaults into the input before `designedBodyOf` stores it, so a
@@ -7960,8 +7965,7 @@ built for the block editor:
 Tailwind classes, which the owner was told are left out because the inspector sets every style.
 An image or a font is copied from its address (The email API,
 Image hosting) or uploaded as a file, but a font file is not cut down to the letters an email
-uses, the starters name some of the fonts we host in their styles without loading them (a
-template made from one shows the fallback until the font is added under Web fonts), an animated GIF or WebP over the limit is not made smaller (a
+uses, an animated GIF or WebP over the limit is not made smaller (a
 canvas keeps one frame), and a person's picture, which belongs to no workspace, is not
 counted toward the storage figure of a plan (a workspace's picture, copies, uploads and
 received mail are, What the plan allows). For the files of received mail: the `content_id` and `content_disposition` of

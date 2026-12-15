@@ -59,6 +59,7 @@ import type {
 } from '#api/types/interfaces/dashboard-starters'
 import type { DashboardStarterStyle } from '#api/types/types/dashboard-starters'
 import { z } from 'zod'
+import { withHostedFonts } from '#api/lib/dashboard/starter-fonts'
 
 const starterStyle = z.nativeEnum({ ...DASHBOARD_STARTER_STYLES })
 
@@ -243,10 +244,11 @@ export const listStarters = async (
 export const getStarter = (
   _context: DashboardContext,
   input: z.output<typeof templateStarterInput>,
-): Promise<z.input<typeof templateStarterDrawnView>> => starterDrawn(input)
+): Promise<z.input<typeof templateStarterDrawnView>> => starterDrawn(input, _context.ports.appUrl)
 
 export const starterDrawn = async (
   input: z.output<typeof templateStarterInput>,
+  appUrl: string | null = null,
 ): Promise<z.input<typeof templateStarterDrawnView>> => {
   const spec = await specOf(input.id)
   if (!spec) throw notFound(DASHBOARD_OBJECTS.TEMPLATE_STARTER, input.id)
@@ -255,7 +257,7 @@ export const starterDrawn = async (
     ...summaryOf(spec),
     variables: spec.variables,
     style,
-    design: await designOf(spec, style),
+    design: withHostedFonts(await designOf(spec, style), appUrl),
     defaults: defaultsOf(spec),
     ...(await pictureOf(spec, style)),
   }
@@ -285,6 +287,7 @@ export const starterAloneWhenMade =
 
 export const starterContentOf = async (
   input: DashboardStarterInput,
+  appUrl: string | null,
 ): Promise<DashboardStarterContent | null> => {
   if (input.starter === undefined) return null
   const spec = await specOf(input.starter)
@@ -294,7 +297,10 @@ export const starterContentOf = async (
     )
   }
   return {
-    design: structuredClone(await designOf(spec, input.style ?? spec.defaultStyle)),
+    design: withHostedFonts(
+      structuredClone(await designOf(spec, input.style ?? spec.defaultStyle)),
+      appUrl,
+    ),
     subject: spec.subject,
     defaults: defaultsOf(spec),
     variables: spec.variables,
@@ -303,8 +309,9 @@ export const starterContentOf = async (
 
 export const templateFromStarter = async <Input extends DashboardStarterTemplateInput>(
   input: Input,
+  appUrl: string | null,
 ): Promise<Input> => {
-  const content = await starterContentOf(input)
+  const content = await starterContentOf(input, appUrl)
   if (!content) return input
   return {
     ...input,
@@ -364,8 +371,9 @@ export const starterWritten = (
 export const broadcastFromStarter = async <Input extends DashboardStarterBroadcastInput>(
   input: Input,
   filled: () => Promise<string[]>,
+  appUrl: string | null,
 ): Promise<Input> => {
-  const content = await starterContentOf(input)
+  const content = await starterContentOf(input, appUrl)
   if (!content) return input
   const written = starterWritten(content, await filled())
   return { ...input, design: written.design, subject: input.subject || written.subject }

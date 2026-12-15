@@ -219,7 +219,7 @@ const appWith = () => {
 
 let makeStore = STORES.memory!
 
-const linked = () => {
+const linked = (appUrl?: string) => {
   const store = makeStore()
   const api = fakePlatform(OWNER, Date.now)
   const base = dashboardPorts()
@@ -229,6 +229,7 @@ const linked = () => {
     ...platformPortsOf(platform, LINKED),
     apiUrl: 'https://api.opensend.test',
     sign: (value) => signedWith(LINKED.AUTH_SECRET ?? '', value),
+    ...(appUrl ? { appUrl } : {}),
   }
   const app = dashboardGroupApp({ store: () => store, ports: () => ports, auth: () => null, platform: () => platform })
   const call = async (method: string, path: string, body?: unknown) => {
@@ -649,6 +650,22 @@ describe('where the starters are reached', () => {
 describe.each(Object.keys(STORES))('a template made from a starter on the %s store', (kind) => {
   beforeEach(() => {
     makeStore = STORES[kind]!
+  })
+
+  test('loads the fonts we host that the look of a starter names, from the address of the app', async () => {
+    const font = 'https://app.opensend.test/fonts/inter.woff2'
+    const { call } = linked('https://app.opensend.test/')
+    const drawn = (await call('GET', starterPath('welcome', '?style=modern'))).body
+    expect(drawn.design.fonts).toEqual([expect.objectContaining({ family: 'Inter', url: font, format: 'woff2' })])
+    const made = await call('POST', TEMPLATES, { name: 'Modern welcome', starter: 'welcome', style: 'modern' })
+    expect(made.status).toBe(200)
+    expect(made.body.design.fonts).toEqual(drawn.design.fonts)
+    expect(made.body.html).toContain(font)
+    const classic = await call('POST', TEMPLATES, { name: 'Classic welcome', starter: 'welcome', style: 'classic' })
+    expect((classic.body.design.fonts ?? []).map((one: any) => one.family)).not.toContain('Inter')
+    const bare = linked()
+    const plain = await bare.call('POST', TEMPLATES, { name: 'Modern welcome', starter: 'welcome', style: 'modern' })
+    expect(plain.body.design.fonts).toBeUndefined()
   })
 
   test('gets the design of the starter in its default style, its subject and its defaults', async () => {

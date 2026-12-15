@@ -367,7 +367,7 @@ export const createBroadcast = async (
   context: DashboardContext,
   given: z.output<typeof broadcastCreateInput>,
 ) => {
-  const input = await broadcastFromStarter(given, () => filledNames(context))
+  const input = await broadcastFromStarter(given, () => filledNames(context), context.ports.appUrl)
   const audience = await audienceOf(context, input.audienceId)
   const body = await designedBodyOf(
     DASHBOARD_BROADCAST_DESIGN_HOLDER,

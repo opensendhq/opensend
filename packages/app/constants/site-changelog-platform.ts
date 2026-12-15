@@ -142,6 +142,13 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         to: docs('limits'),
       },
       {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.TEMPLATES,
+        lead: () => m['site.changelog.notes.starterFontsLead'](),
+        line: () => m['site.changelog.notes.starterFontsLine'](),
+        to: docs('templates'),
+      },
+      {
         kind: SITE_CHANGELOG_KINDS.NEW,
         area: SITE_CHANGELOG_AREAS.SITE,
         lead: () => m['site.changelog.notes.sendingWaysLead'](),

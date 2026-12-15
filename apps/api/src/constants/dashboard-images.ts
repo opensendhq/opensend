@@ -153,6 +153,10 @@ export const DASHBOARD_HOSTED_FONTS: DashboardHostedFont[] = [
   },
 ]
 
+export const DASHBOARD_FONT_STACK_SPLIT: RegExp = /,/
+
+export const DASHBOARD_FONT_STACK_QUOTES: RegExp = /^["']|["']$/g
+
 export const DASHBOARD_HOSTED_FONT_PATHS: Map<string, DashboardHostedFont> = new Map(
   DASHBOARD_HOSTED_FONTS.map((font) => [fillPath(APP_PATHS.HOSTED_FONT, { file: font.file }), font]),
 )
