@@ -9782,7 +9782,8 @@ upgrade has to know:
 - Bun is at 1.4.5 since 2026-12-13, from 1.3.14: `packageManager` at the root and the two
   stages of the server's `Dockerfile` (`oven/bun:1.4.5` and `1.4.5-slim`). It reads the same
   `bun.lock` as 1.3.14 without a change, so a build on either version installs the same
-  packages. The vendored `packages/sdk` keeps its own `packageManager` line, as it came.
+  packages. The vendored `packages/sdk` names 1.4.5 in its own `packageManager` line too since
+  2026-12-15, at the owner's request. The line changes no build and no lockfile.
 - oxlint is at 1.97.0 since 2026-12-13, from 1.80.0, in the hooks, `bun run lint`, the
   house-lint hook of Claude Code and every page that names the command. The `house/` plugin
   loads in it unchanged. Its new findings were three: two `react(purity)` (the footer reads the
