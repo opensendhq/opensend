@@ -219,8 +219,8 @@ This is a Bun workspace monorepo:
   from `envless/*.env.example`. Its data stays local, but its services are whatever that
   workspace connects: on the owner's machine, with no `.envless-workspace`, it reads his `local`
   values, real mail key included (`CONTRIBUTING.md`, `docs/dashboard.md`, Run it).
-- The Cloudflare account also holds other products' databases, and the one this product had
-  before (`resendless`): never name any database but `opensend` in a wrangler command.
+- The Cloudflare account also holds other products' databases: never name any database but
+  `opensend` in a wrangler command.
 - `bun run env:check` proves envless can be read from here.
 
 **There is one environment.** `bun run dev` runs on production's data: the API binds the
@@ -370,7 +370,7 @@ app a project of its own on 2026-12-12, so that the site and the app never share
 first three each have `local` and `prod`. `APP_URL` is in `server` and in `web`: in `web` it is
 the site's address, and in `server` the app's (`https://app.opensend.sh` in `prod` since
 2026-12-12, on the Worker since that day's deploy, `docs/dashboard.md`, Two apps). The owner made the product and its first projects on 2026-12-05, and the
-values were copied there from the old product `resendless/server`, which is no longer read.
+values were copied there from the old product `resendless/server`, which no longer exists.
 There is no pull step and no file to pull into: no `.env`, no `.dev.vars`, and no default in a
 script. The commands read envless each time they start
 (`scripts/envless.sh <project> <environment> <command>`, which is `envless run`), and they
@@ -1757,8 +1757,9 @@ it:
   everywhere. Nothing the product reads carries it any more: the values are in the envless product
   `opensend` (see Environment), production's D1 database is `opensend`, and `DASHBOARD_SEAL_SALT`
   is `opensend:platform`. The salt is fixed for good: every secret production stores is sealed
-  with it, so never change it, whatever the product is called later. The old database
-  `resendless` and the old envless product still exist, unread: removing them is the owner's.
+  with it, so never change it, whatever the product is called later. The old envless product
+  is gone, and the old database `resendless`, which held its schema and no row, was deleted on
+  2026-12-15 at the owner's word.
 - The domain is in the config too: `DOMAIN`, with `PRODUCT_DOMAIN`, `PRODUCT_SITE_URL`,
   `PRODUCT_SUPPORT_EMAIL` and the `PRODUCT_*_HOST` and `PRODUCT_*_URL` of the API, the app and
   the status page derived from it (the site on the apex, the others on `api.`, `app.` and

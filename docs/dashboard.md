@@ -87,8 +87,8 @@ owner asked for the site and the app to have projects of their own, "not use one
 more structured": until then the app's build read `web`, and the address it calls `SITE_URL`
 was `APP_URL` there. `APP_URL` is in `server` and `web`, because the site's build writes its own
 address from it. The owner made the product and the projects `server` and `web` on 2026-12-05, as
-his other products have them, and the values were copied from `resendless/server`, which still
-holds its copy and is read by nothing.
+his other products have them, and the values were copied from `resendless/server`, which no
+longer exists.
 There is no `.env` file, no `.dev.vars` and no default in a script.
 `scripts/envless.sh <project> <environment> <command>` runs a command with the values of one
 environment of one project (`envless run`), and every dev and build command goes through it:
@@ -2204,8 +2204,8 @@ needs, inside a list of a row, is the case for a read that fills it in.
 The product has its own D1 database: `opensend`, id `92814192-6a9d-4bec-bb03-e5e6c91f04eb`, in
 Eastern Europe, in the owner's Cloudflare account ("Bfzli"). It was made on 2026-12-05, the
 evening before the first deploy, when the owner asked for a new database in place of the one
-that carried the product's old name (`resendless`, made on 2026-11-27, which still exists and
-is read by nothing). `wrangler.dashboard.jsonc` binds it as `DB` at the top level, which is the
+that carried the product's old name (`resendless`, made on 2026-11-27, and deleted on
+2026-12-15 at the owner's word, when it held its schema and no row). `wrangler.dashboard.jsonc` binds it as `DB` at the top level, which is the
 hosted Worker, and in `env.local` remotely, which is a dev start on a machine: since 2026-12-12
 local development runs on it (AGENTS.md, Development), and the admin API's config does the same.
 Every migration
