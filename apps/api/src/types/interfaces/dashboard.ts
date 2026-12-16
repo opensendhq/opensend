@@ -94,6 +94,7 @@ export interface DashboardEmailAttachmentRow {
   filename: string
   contentType: string | null
   size: number | null
+  contentId?: string
 }
 
 export interface DashboardEmailExtras {
@@ -128,6 +129,7 @@ export interface DashboardEmailFile {
   content?: string
   path?: string
   contentType?: string
+  contentId?: string
 }
 
 export interface DashboardIdempotencyRow extends DashboardRow {

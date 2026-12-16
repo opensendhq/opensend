@@ -47,6 +47,20 @@ export const SITE_CHANGELOG_SDK: SiteChangelogRelease[] = [
         line: () => m['site.changelog.notes.sdkEachLine'](),
         to: docs('sdk'),
       },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.inlineImagesLead'](),
+        line: () => m['site.changelog.notes.sdkInlineImagesLine'](),
+        to: docs('sending'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.statisticsZoneLead'](),
+        line: () => m['site.changelog.notes.sdkStatisticsZoneLine'](),
+        to: docs('sending'),
+      },
     ],
   },
   {

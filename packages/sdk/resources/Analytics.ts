@@ -9,7 +9,7 @@ import type { Transport } from '@/core'
 
 import { API_PATHS } from '@repo/api/constants/api-paths'
 
-import { QUERY_KEYS } from '@/data/runtime'
+import { LIST_SEPARATOR, QUERY_KEYS } from '@/data/runtime'
 
 import { ToInstant } from '@/resources/emails/ToWire'
 
@@ -30,7 +30,9 @@ const SendingQuery = (options: SendingAnalyticsOptions) => ({
     [QUERY_KEYS.SINCE]: options.since === undefined ? undefined : ToInstant(options.since),
     [QUERY_KEYS.UNTIL]: options.until === undefined ? undefined : ToInstant(options.until),
     [QUERY_KEYS.RECIPIENT]: options.recipient,
-    [QUERY_KEYS.TAG]: options.tag
+    [QUERY_KEYS.TAG]: options.tag,
+    [QUERY_KEYS.TAGS]: Array.isArray(options.tags) ? options.tags.join(LIST_SEPARATOR) : options.tags,
+    [QUERY_KEYS.TIME_ZONE]: options.timeZone
 })
 
 const Analytics = (transport: Transport) => ({

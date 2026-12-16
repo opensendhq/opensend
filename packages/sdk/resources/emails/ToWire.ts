@@ -11,20 +11,25 @@ const Many = (value: RecipientInput | Array<RecipientInput> | undefined): Array<
 const Instant = (value: Date | string | undefined): string | undefined =>
     value instanceof Date ? value.toISOString() : value
 
+const ContentId = (attachment: AttachmentInput) =>
+    attachment.contentId === undefined ? {} : { contentId: attachment.contentId }
+
 const Attachment = (attachment: AttachmentInput) => {
-    if ('fileId' in attachment) return { fileId: attachment.fileId }
+    if ('fileId' in attachment) return { fileId: attachment.fileId, ...ContentId(attachment) }
     if ('url' in attachment) {
         return {
             url: attachment.url,
             ...(attachment.filename === undefined ? {} : { filename: attachment.filename }),
-            ...(attachment.contentType === undefined ? {} : { contentType: attachment.contentType })
+            ...(attachment.contentType === undefined ? {} : { contentType: attachment.contentType }),
+            ...ContentId(attachment)
         }
     }
 
     return {
         filename: attachment.filename,
         content: typeof attachment.content === 'string' ? attachment.content : ToBase64(attachment.content),
-        ...(attachment.contentType === undefined ? {} : { contentType: attachment.contentType })
+        ...(attachment.contentType === undefined ? {} : { contentType: attachment.contentType }),
+        ...ContentId(attachment)
     }
 }
 

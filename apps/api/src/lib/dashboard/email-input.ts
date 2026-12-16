@@ -26,6 +26,13 @@ import {
   DASHBOARD_VARIABLE_MAX,
 } from '#api/constants/dashboard-emails'
 import {
+  DASHBOARD_CONTENT_ID,
+  DASHBOARD_CONTENT_ID_FIELD,
+  DASHBOARD_CONTENT_ID_MAX,
+  DASHBOARD_CONTENT_ID_SHAPE,
+  dashboardContentIdTaken,
+} from '#api/constants/dashboard-content-ids'
+import {
   DASHBOARD_BODY_MAX,
   DASHBOARD_RECIPIENTS_MAX,
   DASHBOARD_TEXT_MAX,
@@ -35,6 +42,7 @@ import {
   DASHBOARD_BATCH_VALIDATIONS,
   DASHBOARD_SANDBOX_OUTCOMES,
 } from '#api/constants/dashboard-sets'
+import { repeatedContentIds } from '#api/lib/dashboard/content-ids'
 import { byId, dashboardId } from '#api/lib/dashboard/schemas'
 import { z } from 'zod'
 
@@ -105,6 +113,16 @@ const attachmentInput = z
       .optional()
       .describe(
         'The media type of the file, such as `application/pdf`. Without it the type is taken from the name.',
+      ),
+    contentId: z
+      .string()
+      .trim()
+      .min(1)
+      .max(DASHBOARD_CONTENT_ID_MAX)
+      .regex(DASHBOARD_CONTENT_ID, DASHBOARD_CONTENT_ID_SHAPE)
+      .optional()
+      .describe(
+        'Shows the file in place inside the HTML, which names it as `cid:` and this id, as `<img src="cid:logo">` does for `logo`. Letters, digits and `. _ - + = $ @`, 128 at most, and one of its own for each file of the email.',
       ),
   })
   .refine((file) => Boolean(file.content) !== Boolean(file.path), DASHBOARD_ATTACHMENT_ONE_SOURCE)
@@ -191,12 +209,28 @@ export const emailLetterInput = z.object({
     ),
 })
 
+const contentIdsOwn = (
+  files: z.output<typeof attachmentInput>[],
+  context: z.RefinementCtx,
+): void => {
+  for (const [index, first] of repeatedContentIds(files.map((file) => file.contentId))) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: [index, DASHBOARD_CONTENT_ID_FIELD],
+      message: dashboardContentIdTaken(first),
+    })
+  }
+}
+
 export const emailSendInput = emailLetterInput.extend({
   attachments: z
     .array(attachmentInput)
     .max(DASHBOARD_ATTACHMENTS_MAX)
+    .superRefine(contentIdsOwn)
     .optional()
-    .describe('Files to attach. Up to 10, and 10 MB together.'),
+    .describe(
+      'Files to attach. Up to 10, and 10 MB together. A file with a `contentId` is shown in place where the HTML names it.',
+    ),
   scheduledAt: sendAt
     .optional()
     .describe(

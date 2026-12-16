@@ -11,4 +11,6 @@ export type SendingAnalyticsOptions = RequestScope & {
     until?: Date | string
     recipient?: string
     tag?: string
+    tags?: string | Array<string>
+    timeZone?: string
 }

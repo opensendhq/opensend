@@ -64,6 +64,7 @@ export interface OpenEmailCodes {
   FILE_UNREACHED: 'file_unreached'
   FILES_TOO_LARGE: 'files_too_large'
   NOT_HELD: 'not_held'
+  NO_INLINE: 'no_inline'
   COMPLAINT_KEPT: 'complaint_kept'
 }
 

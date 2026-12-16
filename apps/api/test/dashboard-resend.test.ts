@@ -215,13 +215,6 @@ describe.each(Object.keys(STORES))('the Resend dialect on the %s store', (kind) 
 
   test('says what it cannot do instead of dropping it', async () => {
     const { resend } = appWith()
-    const inline = await resend(
-      'POST',
-      API_PATHS.DASHBOARD_RESEND_EMAILS,
-      letter({ attachments: [{ filename: 'logo.png', content: 'aGk=', content_id: 'logo' }] }),
-    )
-    expect(inline.body).toMatchObject({ statusCode: 422, name: 'invalid_attachment' })
-    expect(inline.body.message).toContain('attachments[0]')
     const replies = await resend(
       'POST',
       API_PATHS.DASHBOARD_RESEND_EMAILS,
@@ -230,6 +223,31 @@ describe.each(Object.keys(STORES))('the Resend dialect on the %s store', (kind) 
     expect(replies.body).toMatchObject({ statusCode: 422, name: 'validation_error' })
     const listed = await resend('GET', API_PATHS.DASHBOARD_RESEND_EMAILS)
     expect(listed.body.data.some((email: any) => email.subject === 'Your receipt')).toBe(false)
+  })
+
+  test('shows a file in place by its content_id, renaming an id this API would refuse', async () => {
+    const { resend, send } = appWith()
+    const sent = await resend(
+      'POST',
+      API_PATHS.DASHBOARD_RESEND_EMAILS,
+      letter({
+        html: '<p><img src="cid:my logo.png"><img src="cid:badge"></p>',
+        attachments: [
+          { filename: 'logo.png', content: 'aGk=', content_id: '<my logo.png>' },
+          { filename: 'badge.png', content: 'aGk=', contentId: 'badge' },
+          { filename: 'copy.png', content: 'aGk=', content_id: 'BADGE' },
+        ],
+      }),
+    )
+    expect(sent.status).toBe(200)
+    const native = await send(DEMO, 'GET', fillPath(API_PATHS.DASHBOARD_EMAIL, { id: sent.body.id }))
+    expect(native.body.attachments).toEqual([
+      { filename: 'logo.png', contentType: null, size: 2, contentId: 'my-logo.png' },
+      { filename: 'badge.png', contentType: null, size: 2, contentId: 'badge' },
+      { filename: 'copy.png', contentType: null, size: 2, contentId: null },
+    ])
+    expect(native.body.html).toContain('cid:my-logo.png')
+    expect(native.body.html).not.toContain('cid:my logo.png')
   })
 
   test('takes a file as Base64, as bytes and as the Buffer the Node SDK serialises', async () => {
@@ -249,9 +267,9 @@ describe.each(Object.keys(STORES))('the Resend dialect on the %s store', (kind) 
     expect(sent.status).toBe(200)
     const native = await send(DEMO, 'GET', fillPath(API_PATHS.DASHBOARD_EMAIL, { id: sent.body.id }))
     expect(native.body.attachments).toEqual([
-      { filename: 'a.txt', contentType: null, size: 5 },
-      { filename: 'b.txt', contentType: 'text/plain', size: 5 },
-      { filename: 'c.txt', contentType: null, size: 5 },
+      { filename: 'a.txt', contentType: null, size: 5, contentId: null },
+      { filename: 'b.txt', contentType: 'text/plain', size: 5, contentId: null },
+      { filename: 'c.txt', contentType: null, size: 5, contentId: null },
     ])
   })
 

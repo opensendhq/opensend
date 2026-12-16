@@ -581,7 +581,7 @@ describe.each(Object.keys(STORES))('a scheduled email on a topic on the %s store
     await person('ada@example.com')
     const content = btoa('hello')
     const attachments = [
-      { filename: 'note.txt', content },
+      { filename: 'note.txt', content, contentId: 'note' },
       { filename: 'menu.pdf', path: 'https://files.acme.test/menu.pdf' },
     ]
     const made = await call('POST', EMAILS, {
@@ -599,7 +599,7 @@ describe.each(Object.keys(STORES))('a scheduled email on a topic on the %s store
 
     expect(await later(HOUR)).toBe(1)
     expect(sent()[0].attachments).toEqual([
-      { filename: 'note.txt', content },
+      { filename: 'note.txt', content, contentId: 'note' },
       { url: 'https://files.acme.test/menu.pdf', filename: 'menu.pdf' },
     ])
     expect(await files.get(key!)).toBeNull()

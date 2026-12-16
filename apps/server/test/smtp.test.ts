@@ -43,6 +43,7 @@ import {
   SERVER_TEST_URL,
 } from '#server/constants/server-tests'
 import {
+  SMTP_BASE64,
   SMTP_BEARER,
   SMTP_CHECK_PARAM,
   SMTP_ENV,
@@ -64,6 +65,11 @@ import {
   SMTP_TEST_FILLER_WIDTH,
   SMTP_TEST_FILE_TEXT,
   SMTP_TEST_FILE_TYPE,
+  SMTP_TEST_LOGO_BASE64,
+  SMTP_TEST_LOGO_HTML,
+  SMTP_TEST_LOGO_ID,
+  SMTP_TEST_LOGO_NAME,
+  SMTP_TEST_LOGO_TYPE,
   SMTP_TEST_GOOD_KEY,
   SMTP_TEST_HELLO,
   SMTP_TEST_HIDDEN,
@@ -554,6 +560,31 @@ describe('SMTP on a server of one\'s own', () => {
     expect(email.html?.trim()).toBe(SMTP_TEST_HTML)
     expect(email.text?.replaceAll('\r\n', '\n')).toBe(SMTP_TEST_TEXT)
     expect(info.response).toContain(`(${SMTP_TEST_STATUS}, ${DASHBOARD_MODES.TEST})`)
+  })
+
+  test('keeps a picture the HTML shows by its Content-ID in place, and a file it does not show attached', async () => {
+    const logo = Buffer.from(SMTP_TEST_LOGO_BASE64, SMTP_BASE64)
+    const info = await mailer(tlsPort, true, keys.test).sendMail(
+      letter({
+        html: SMTP_TEST_LOGO_HTML,
+        attachments: [
+          { filename: SMTP_TEST_LOGO_NAME, content: logo, contentType: SMTP_TEST_LOGO_TYPE, cid: SMTP_TEST_LOGO_ID },
+          { filename: SMTP_TEST_FILE_NAME, content: SMTP_TEST_FILE_TEXT, contentType: SMTP_TEST_FILE_TYPE },
+        ],
+      }),
+    )
+    const [id = ''] = idsOf(info.response)
+    const email = await emailOf(keys.test, id)
+    expect(email.attachments).toEqual([
+      { filename: SMTP_TEST_LOGO_NAME, contentType: SMTP_TEST_LOGO_TYPE, size: logo.length, contentId: SMTP_TEST_LOGO_ID },
+      {
+        filename: SMTP_TEST_FILE_NAME,
+        contentType: SMTP_TEST_FILE_TYPE,
+        size: Buffer.byteLength(SMTP_TEST_FILE_TEXT),
+        contentId: null,
+      },
+    ])
+    expect(email.html).toContain(`cid:${SMTP_TEST_LOGO_ID}`)
   })
 
   test('tells the owner in the settings where it takes SMTP', async () => {

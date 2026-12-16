@@ -26,12 +26,16 @@ import {
   DASHBOARD_STATISTICS_TAG,
   DASHBOARD_STATISTICS_TAG_MAX,
   DASHBOARD_STATISTICS_TAG_MESSAGE,
+  DASHBOARD_STATISTICS_TAG_LIST_MAX,
+  DASHBOARD_STATISTICS_TAG_LIST_SEPARATOR,
   DASHBOARD_STATISTICS_TAG_SEPARATOR,
+  DASHBOARD_STATISTICS_TAGS_MAX,
+  DASHBOARD_STATISTICS_TIMEZONE_MAX,
+  DASHBOARD_STATISTICS_TIMEZONE_MESSAGE,
 } from '#api/constants/dashboard-statistics'
 import {
   BUCKET_GRAIN_VALUES,
   RANGE_GRAIN_MS,
-  RANGE_KEY_LENGTH,
   TIME_PRESET_DAYS,
   TIME_RANGES,
 } from '#api/constants/ranges'
@@ -39,6 +43,15 @@ import { invalidBecause, refused } from '#api/lib/dashboard/errors'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { isoOf } from '#api/lib/dashboard/page'
 import { dashboardTime, windowInput } from '#api/lib/dashboard/schemas'
+import {
+  bucketStartsOf,
+  calendarDayIn,
+  dayNumberOf,
+  dayShifted,
+  isNamedTimezone,
+  midnightOf,
+  todayIn,
+} from '#api/lib/dashboard/statistics-days'
 import type { DashboardContext } from '#api/types/interfaces/dashboard'
 import type {
   DashboardStatisticsPeriod,
@@ -106,11 +119,21 @@ export const statisticsView = z.object({
     .describe(
       'Whether the sending platform can be asked about this workspace. It is false while sending is not connected, and on a server whose workspaces share one platform workspace, and then every figure is zero and every list is empty.',
     ),
-  from: dashboardTime.describe('The start of the period: midnight UTC of its first day.'),
-  to: dashboardTime.describe('The end of the period: midnight UTC after its last day.'),
+  from: dashboardTime.describe(
+    'The start of the period: midnight of its first day, in UTC or in `timezone`.',
+  ),
+  to: dashboardTime.describe(
+    'The end of the period: midnight after its last day, in UTC or in `timezone`.',
+  ),
   grain: z
     .nativeEnum({ ...BUCKET_GRAIN_VALUES })
     .describe('How long each point of `series` is: `minute`, `hour` or `day`.'),
+  timezone: z
+    .string()
+    .nullable()
+    .describe(
+      'The time zone the days of `series` are cut in, or `null` for UTC. A platform that cannot cut days in a time zone answers in UTC, and this says so.',
+    ),
   totals: statisticsTotalsView.describe(
     'What the platform measured over the whole period. Each recipient is counted once, by where it stands now.',
   ),
@@ -137,12 +160,43 @@ const statisticsAddress = z
   .email()
   .max(DASHBOARD_STATISTICS_ADDRESS_MAX)
 
+const statisticsTagsOf = (value: string): string[] | null => {
+  const tags = [
+    ...new Set(
+      value
+        .split(DASHBOARD_STATISTICS_TAG_LIST_SEPARATOR)
+        .map((tag) => tag.trim())
+        .filter(Boolean),
+    ),
+  ]
+  return tags.length > 0 &&
+    tags.length <= DASHBOARD_STATISTICS_TAGS_MAX &&
+    tags.every(
+      (tag) => tag.length <= DASHBOARD_STATISTICS_TAG_MAX && DASHBOARD_STATISTICS_TAG.test(tag),
+    )
+    ? tags
+    : null
+}
+
+const reservedTag = (tag: string): boolean =>
+  DASHBOARD_EMAIL_RESERVED_TAGS.includes(tag.split(DASHBOARD_STATISTICS_TAG_SEPARATOR)[0] ?? '')
+
 export const statisticsInput = windowInput.extend({
   range: z
     .nativeEnum({ ...TIME_RANGES })
     .default(TIME_RANGES.MONTH)
     .describe(
-      'The period to look at: `today`, `week`, `month`, `year`, `all` or `custom`, in whole days in UTC. Without it you get the last month. `all` is the last year, the longest period the platform answers.',
+      'The period to look at: `today`, `week`, `month`, `year`, `all` or `custom`, in whole days, in UTC or in `timezone`. Without it you get the last month. `all` is the last year, the longest period the platform answers.',
+    ),
+  timezone: z
+    .string()
+    .trim()
+    .min(1)
+    .max(DASHBOARD_STATISTICS_TIMEZONE_MAX)
+    .refine(isNamedTimezone, DASHBOARD_STATISTICS_TIMEZONE_MESSAGE)
+    .optional()
+    .describe(
+      'The time zone the days are cut in, such as `Europe/Berlin`: each day then runs from midnight to midnight there, summer time included. Without it the days are in UTC.',
     ),
   grain: z
     .nativeEnum({ ...BUCKET_GRAIN_VALUES })
@@ -157,45 +211,41 @@ export const statisticsInput = windowInput.extend({
   tag: z
     .string()
     .trim()
-    .max(DASHBOARD_STATISTICS_TAG_MAX)
-    .regex(DASHBOARD_STATISTICS_TAG, DASHBOARD_STATISTICS_TAG_MESSAGE)
+    .max(DASHBOARD_STATISTICS_TAG_LIST_MAX)
+    .refine((value) => statisticsTagsOf(value) !== null, DASHBOARD_STATISTICS_TAG_MESSAGE)
     .refine(
-      (tag) =>
-        !DASHBOARD_EMAIL_RESERVED_TAGS.includes(tag.split(DASHBOARD_STATISTICS_TAG_SEPARATOR)[0] ?? ''),
+      (value) => !(statisticsTagsOf(value) ?? []).some(reservedTag),
       DASHBOARD_EMAIL_TAG_RESERVED,
     )
     .optional()
     .describe(
-      'Only the emails that carry this tag: its name, such as `campaign`, or its name and value, such as `campaign:welcome`.',
+      'Only the emails that carry this tag: its name, such as `campaign`, or its name and value, such as `campaign:welcome`. Several tags separated by commas, up to 10, keep the emails that carry every one.',
     ),
 })
-
-const dayStartOf = (at: number): number => Math.floor(at / DASHBOARD_DAY_MS) * DASHBOARD_DAY_MS
-
-const dayOf = (value: string | undefined): number | null => {
-  const at = value ? Date.parse(value) : Number.NaN
-  return Number.isNaN(at) ? null : dayStartOf(at)
-}
 
 export const statisticsPeriodOf = (
   input: z.output<typeof statisticsInput>,
   now: number,
 ): DashboardStatisticsPeriod => {
+  const zone = input.timezone ?? null
   if (input.range === TIME_RANGES.CUSTOM) {
-    const first = dayOf(input.from)
-    const last = dayOf(input.to)
-    if (first === null || last === null || first > last) {
+    const first = calendarDayIn(input.from)
+    const last = calendarDayIn(input.to)
+    if (first === null || last === null || dayNumberOf(first) > dayNumberOf(last)) {
       throw refused(DASHBOARD_REFUSALS.RANGE_INVALID)
     }
-    return { since: first, until: last + DASHBOARD_DAY_MS }
+    return { since: midnightOf(first, zone), until: midnightOf(dayShifted(last, 1), zone) }
   }
-  const until = dayStartOf(now) + DASHBOARD_DAY_MS
+  const tomorrow = dayShifted(todayIn(now, zone), 1)
   const days = Math.min(TIME_PRESET_DAYS[input.range], DASHBOARD_STATISTICS_DAYS_MAX)
-  return { since: until - days * DASHBOARD_DAY_MS, until }
+  return {
+    since: midnightOf(dayShifted(tomorrow, -days), zone),
+    until: midnightOf(tomorrow, zone),
+  }
 }
 
 const checkedPeriod = (period: DashboardStatisticsPeriod, grain: BucketGrainValue): void => {
-  const span = period.until - period.since
+  const span = Math.round((period.until - period.since) / DASHBOARD_DAY_MS) * DASHBOARD_DAY_MS
   if (span > DASHBOARD_STATISTICS_DAYS_MAX * DASHBOARD_DAY_MS) {
     throw invalidBecause(DASHBOARD_STATISTICS_PERIOD_MESSAGE)
   }
@@ -209,13 +259,11 @@ const seriesOf = (
   grain: BucketGrainValue,
   reading: DashboardStatisticsReading,
 ): z.input<typeof statisticsPointView>[] => {
-  const step = RANGE_GRAIN_MS[grain]
   const buckets = new Map(reading.buckets.map((bucket) => [bucket.key, bucket]))
-  return Array.from({ length: Math.ceil((period.until - period.since) / step) }, (_, index) => {
-    const start = isoOf(period.since + index * step)
-    const bucket = buckets.get(start.slice(0, RANGE_KEY_LENGTH[grain]))
+  return bucketStartsOf(period.since, period.until, grain, reading.timezone).map((start) => {
+    const bucket = buckets.get(start.key)
     return {
-      start,
+      start: isoOf(start.at),
       sent: bucket?.sent ?? 0,
       delivered: bucket?.delivered ?? 0,
       bounced: bucket?.bounced ?? 0,
@@ -241,6 +289,7 @@ export const inspectStatistics = async (
   if (!port) {
     return {
       ...shape,
+      timezone: input.timezone ?? null,
       connected: false,
       totals: DASHBOARD_STATISTICS_NO_TOTALS,
       series: [],
@@ -249,16 +298,19 @@ export const inspectStatistics = async (
       suppressed: [],
     }
   }
+  const tags = input.tag ? (statisticsTagsOf(input.tag) ?? []) : []
   const reading = await port.read(context.actor.workspaceId, {
     ...period,
     grain: input.grain,
     ...(input.sender ? { sender: input.sender } : {}),
     ...(input.recipient ? { recipient: input.recipient } : {}),
-    ...(input.tag ? { tag: input.tag } : {}),
+    ...(tags.length > 0 ? { tags } : {}),
+    ...(input.timezone ? { timezone: input.timezone } : {}),
   })
   const narrowed = Boolean(input.sender || input.recipient || input.tag)
   return {
     ...shape,
+    timezone: reading.timezone,
     connected: true,
     totals: reading.totals,
     series: seriesOf(period, input.grain, reading),

@@ -165,6 +165,7 @@ export interface FakePlatformDnsClaim {
 }
 
 export interface FakePlatformState {
+  analyticsWithoutZones: boolean
   dnsConnections: FakePlatformDnsConnection[]
   dnsHolds: Record<string, FakePlatformDnsHold>
   dnsLeft: Record<string, FakePlatformDnsLeft[]>

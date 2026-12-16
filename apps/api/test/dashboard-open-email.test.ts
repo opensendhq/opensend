@@ -398,6 +398,20 @@ describe.each(Object.keys(STORES))('sending through OpenEmail on the %s store', 
     expect(row!.providerId).toBe(mail!.deliveryId)
   })
 
+  test('refuses an email whose files carry a content id, since OpenEmail shows no file in place', async () => {
+    const { call, api, domainAdded } = linked()
+    await domainAdded()
+    const refused = await call('POST', API_PATHS.DASHBOARD_EMAILS, {
+      ...letter,
+      html: '<p><img src="cid:logo"></p>',
+      attachments: [{ filename: 'logo.png', content: btoa('png'), contentType: 'image/png', contentId: 'logo' }],
+    })
+    expect(refused.status).toBe(422)
+    expect(refused.body.error.code).toBe('send_refused')
+    expect(refused.body.error.message).toContain('contentId')
+    expect(api.sent()).toHaveLength(0)
+  })
+
   test('calls an email delivered at once when everyone it is for has a mailbox at OpenEmail', async () => {
     const { call, api, domainAdded } = linked()
     await domainAdded()

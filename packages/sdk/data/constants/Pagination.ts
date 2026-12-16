@@ -104,6 +104,8 @@ export interface QueryKeys {
     EVENT: string
     OUTCOME: string
     TAG: string
+    TAGS: string
+    TIME_ZONE: string
     RECIPIENT: string
     GROUP_ID: string
     PAGE_IDS: string
@@ -228,6 +230,8 @@ export const QUERY_KEYS: QueryKeys = {
     EVENT: 'event',
     OUTCOME: 'outcome',
     TAG: 'tag',
+    TAGS: 'tags',
+    TIME_ZONE: 'timeZone',
     RECIPIENT: 'recipient',
     GROUP_ID: 'groupId',
     PAGE_IDS: 'pageIds',

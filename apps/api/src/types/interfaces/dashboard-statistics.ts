@@ -16,7 +16,19 @@ export interface DashboardStatisticsQuery extends DashboardStatisticsPeriod {
   grain: BucketGrainValue
   sender?: string
   recipient?: string
-  tag?: string
+  tags?: string[]
+  timezone?: string
+}
+
+export interface DashboardCalendarDay {
+  year: number
+  month: number
+  day: number
+}
+
+export interface DashboardBucketStart {
+  at: number
+  key: string
 }
 
 export interface DashboardStatisticsCounts {
@@ -53,6 +65,7 @@ export interface DashboardStatisticsSuppressed {
 }
 
 export interface DashboardStatisticsReading {
+  timezone: string | null
   totals: DashboardStatisticsTotals
   buckets: DashboardStatisticsBucket[]
   kinds: DashboardStatisticsKindCount[]

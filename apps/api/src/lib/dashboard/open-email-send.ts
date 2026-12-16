@@ -283,6 +283,9 @@ const sentOne = async (
 ): Promise<DashboardTransportResult> => {
   const { email } = letter
   if (email.scheduledAt !== null) return refusedWith(openEmailReasonOf(OPEN_EMAIL_CODES.NOT_HELD))
+  if (letter.files.some((file) => file.contentId)) {
+    return refusedWith(openEmailReasonOf(OPEN_EMAIL_CODES.NO_INLINE))
+  }
   const mailboxId = await link.senderOf(email.workspaceId, email.domain)
   if (!mailboxId) return refusedWith(openEmailReasonOf(OPEN_EMAIL_CODES.NO_SENDER))
   const read = await filesRead(letter.files, download)

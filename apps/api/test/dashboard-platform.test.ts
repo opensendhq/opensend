@@ -1293,6 +1293,7 @@ describe.each(Object.keys(STORES))('the email API on the %s store', (kind) => {
       attachments: [
         { filename: 'hello.txt', content: 'aGVsbG8=', contentType: 'text/plain' },
         { filename: 'invoice.pdf', path: 'https://files.acme.test/invoice.pdf' },
+        { filename: 'logo.png', content: 'aGk=', contentType: 'image/png', contentId: 'logo' },
       ],
     })
     expect(sent.status).toBe(200)
@@ -1306,6 +1307,7 @@ describe.each(Object.keys(STORES))('the email API on the %s store', (kind) => {
       attachments: [
         { filename: 'hello.txt', content: 'aGVsbG8=', contentType: 'text/plain' },
         { url: 'https://files.acme.test/invoice.pdf', filename: 'invoice.pdf' },
+        { filename: 'logo.png', content: 'aGk=', contentType: 'image/png', contentId: 'logo' },
       ],
       tags: { kind: 'receipt', month: '2026-11', opensend_email: sent.body.id, opensend_workspace: WORKSPACE },
     })
@@ -1316,8 +1318,9 @@ describe.each(Object.keys(STORES))('the email API on the %s store', (kind) => {
       headers: { 'X-Order': '1042' },
       tags: { kind: 'receipt', month: '2026-11' },
       attachments: [
-        { filename: 'hello.txt', contentType: 'text/plain', size: 5 },
-        { filename: 'invoice.pdf', contentType: null, size: null },
+        { filename: 'hello.txt', contentType: 'text/plain', size: 5, contentId: null },
+        { filename: 'invoice.pdf', contentType: null, size: null, contentId: null },
+        { filename: 'logo.png', contentType: 'image/png', size: 2, contentId: 'logo' },
       ],
       scheduledAt: null,
       templateId: null,
@@ -1336,6 +1339,17 @@ describe.each(Object.keys(STORES))('the email API on the %s store', (kind) => {
     expect((await send({ attachments: [{ filename: '../a.txt', content: 'aGVsbG8=' }] })).status).toBe(422)
     expect((await send({ attachments: [{ filename: 'a.txt', path: 'http://files.acme.test/a.txt' }] })).status).toBe(422)
     expect((await send({ subject: 'Two\nlines' })).status).toBe(422)
+    const bracketed = await send({ attachments: [{ filename: 'logo.png', content: 'aGk=', contentId: '<logo>' }] })
+    expect(bracketed.status).toBe(422)
+    expect(bracketed.body.error.message).toContain('contentId')
+    const twice = await send({
+      attachments: [
+        { filename: 'a.png', content: 'aGk=', contentId: 'logo' },
+        { filename: 'b.png', content: 'aGk=', contentId: 'LOGO' },
+      ],
+    })
+    expect(twice.status).toBe(422)
+    expect(twice.body.error.message).toContain('attachments.0')
     const heavy = await send({ attachments: [{ filename: 'big.bin', content: 'A'.repeat(14_000_000) }] })
     expect(heavy.body.error.code).toBe('attachments_too_large')
     const crowd = Array.from({ length: 30 }, (_, index) => `p${index}@example.com`)

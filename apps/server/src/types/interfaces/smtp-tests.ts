@@ -73,6 +73,7 @@ export interface SmtpTestEmailFile {
   filename: string
   contentType: string | null
   size: number | null
+  contentId?: string | null
 }
 
 export interface SmtpTestEmailList {

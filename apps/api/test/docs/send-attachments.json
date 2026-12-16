@@ -2,9 +2,15 @@
   "from": "Acme <hello@mail.example.com>",
   "to": "ada@example.com",
   "subject": "Your invoice",
+  "html": "<p><img src=\"cid:logo\" alt=\"Acme\"></p><p>The invoice is attached.</p>",
   "text": "The invoice is attached.",
   "attachments": [
     { "filename": "invoice.pdf", "path": "https://example.com/invoices/2026-11.pdf" },
-    { "filename": "note.txt", "content": "VGhhbmsgeW91Lg==" }
+    { "filename": "note.txt", "content": "VGhhbmsgeW91Lg==" },
+    {
+      "filename": "logo.png",
+      "content": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+      "contentId": "logo"
+    }
   ]
 }

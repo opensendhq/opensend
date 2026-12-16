@@ -15,7 +15,6 @@ import {
   DASHBOARD_RESEND_BUFFER_TYPE,
   DASHBOARD_RESEND_BYTES_CHUNK,
   DASHBOARD_RESEND_ERRORS,
-  DASHBOARD_RESEND_INLINE_MESSAGE,
   DASHBOARD_RESEND_KEY_LONG_MESSAGE,
   DASHBOARD_RESEND_KEY_MAX,
   DASHBOARD_RESEND_LAST_EVENTS,
@@ -35,6 +34,7 @@ import {
   DASHBOARD_IMPORT_RESOURCES,
   DASHBOARD_OBJECTS,
 } from '#api/constants/dashboard-sets'
+import { givenContentIdOf, lenientContentIds } from '#api/lib/dashboard/content-ids'
 import { emailLetterInput } from '#api/lib/dashboard/email-input'
 import {
   emailsBatch,
@@ -58,6 +58,7 @@ import { resendFilled, resendGiven, resendRecord } from '#api/lib/dashboard/rese
 import { inputProblemText } from '#api/lib/input-problems'
 import type {
   DashboardResendAttachment,
+  DashboardResendFiles,
   DashboardResendBatch,
   DashboardResendBatchEntry,
   DashboardResendBatchError,
@@ -93,16 +94,16 @@ const base64Of = (content: unknown): unknown => {
   return content ?? undefined
 }
 
-const filesOf = (raw: unknown): unknown => {
+const filesOf = (raw: unknown, html: unknown): DashboardResendFiles => {
   const given = resendGiven(raw)
-  if (given === undefined) return undefined
+  if (given === undefined) return { html }
   if (!Array.isArray(given)) {
     throw resendFault(
       DASHBOARD_RESEND_ERRORS.INVALID_ATTACHMENT,
       DASHBOARD_RESEND_ATTACHMENTS_MESSAGE,
     )
   }
-  return given.map((entry: unknown, index: number) => {
+  const files = given.map((entry: unknown) => {
     const file: DashboardResendAttachment | null = resendRecord(entry)
     if (!file) {
       throw resendFault(
@@ -110,19 +111,24 @@ const filesOf = (raw: unknown): unknown => {
         DASHBOARD_RESEND_ATTACHMENTS_MESSAGE,
       )
     }
-    if ((file.content_id ?? file.contentId) !== undefined) {
-      throw resendFault(
-        DASHBOARD_RESEND_ERRORS.INVALID_ATTACHMENT,
-        `attachments[${index}]: ${DASHBOARD_RESEND_INLINE_MESSAGE}`,
-      )
-    }
-    return resendFilled({
-      filename: file.filename,
-      content: base64Of(file.content),
-      path: file.path ?? undefined,
-      contentType: file.content_type ?? file.contentType ?? undefined,
-    })
+    return file
   })
+  const named = lenientContentIds(
+    typeof html === 'string' ? html : undefined,
+    files.map((file) => givenContentIdOf(file.content_id ?? file.contentId)),
+  )
+  return {
+    html: named.html ?? html,
+    attachments: files.map((file, index) =>
+      resendFilled({
+        filename: file.filename,
+        content: base64Of(file.content),
+        path: file.path ?? undefined,
+        contentType: file.content_type ?? file.contentType ?? undefined,
+        contentId: named.ids[index],
+      }),
+    ),
+  }
 }
 
 const tagsOf = (raw: unknown): Record<string, string> | undefined => {
@@ -220,9 +226,10 @@ const letterOf = (wire: DashboardResendEmail, topicId: unknown): Record<string, 
 
 const sendInputOf = async (request: DashboardResendRequest): Promise<Record<string, unknown>> => {
   const wire = wireOf(request.body)
+  const letter = letterOf(wire, await topicOf(request, wire))
   return resendFilled({
-    ...letterOf(wire, await topicOf(request, wire)),
-    attachments: filesOf(wire.attachments),
+    ...letter,
+    ...filesOf(wire.attachments, letter.html),
     scheduledAt: resendMoment(wire.scheduled_at ?? wire.scheduledAt, request.now),
     idempotencyKey: await resendIdempotency(request.headers),
   })

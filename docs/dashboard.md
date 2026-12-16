@@ -3216,7 +3216,9 @@ no type where the one given is none. A file given by address is fetched here fir
 of `ports.downloadFile` (public `https`, three redirects), 10 MB in all, and carried in the
 request. One that cannot be fetched refuses the email. A header OpenEmail writes itself or
 takes from no sender (`Content-ID`, `Authentication-Results`, `X-Envelope-To` and the like) and
-a 26th header refuse the email too, with OpenEmail's reason and the name it gives. The answer
+a 26th header refuse the email too, with OpenEmail's reason and the name it gives. A file
+with a `contentId` refuses the email before anything is sent (`no_inline`), since OpenEmail
+shows no file in place. The answer
 names each recipient:
 
 - Every recipient failed for good (a sandbox that has not verified them, the do-not-send
@@ -3423,8 +3425,18 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
 - **Attachments.** Up to ten, each with either `content` in base64 or an `https` `path` the
   platform fetches. The files given as `content` hold 10 MB together (`attachments_too_large`),
   and a file given by `path` is not measured. The content goes to the platform and is not kept:
-  the row holds the name, the type and the size (`null` for a `path`). An email on a topic sent
-  for later keeps it until its time (A scheduled email on a topic, below).
+  the row holds the name, the type, the size (`null` for a `path`) and, since 2026-12-16, the
+  content id. An email on a topic sent for later keeps it until its time (A scheduled email on a
+  topic, below).
+- **Pictures in place.** Since 2026-12-16 a file takes `contentId`, and the HTML shows it in
+  place as `cid:` and that id. The id is 1 to 128 letters, digits and `. _ - + = $ @`
+  (`DASHBOARD_CONTENT_ID` in `constants/dashboard-content-ids.ts`) with no angle brackets, and
+  two files of one email cannot share one, case ignored: either is refused naming
+  `attachments.<n>.contentId`. The platform and the engine send such a file inside the message,
+  beside the HTML, as an inline part with that `Content-ID`, and a held email keeps the id until
+  its time. OpenEmail shows no file in place, so a server sending through it refuses such an
+  email (`no_inline`, OpenEmail). The row keeps no file, so the preview of a sent email does not
+  draw such a picture.
 - **Templates.** `template: { id, variables }` takes a published template by id or alias. Every
   `{{name}}` in its subject, HTML and plain text needs a value (`template_variable_missing` names
   the ones that lack one), and a value is escaped where it goes into HTML. `lib/dashboard/slots.ts`
@@ -4302,21 +4314,30 @@ before today now ends on its last day: it used to count the day after as well, b
 window ends at the midnight after its last day and the day was read from that moment.
 
 - **Input.** The period the way `metrics.get` takes one (`range`, and `from` and `to` for
-  `custom`), in whole days in UTC: the answer runs from midnight of the first day to midnight
-  after the last. `all` is the last 365 days (`DASHBOARD_STATISTICS_DAYS_MAX`), the longest the
+  `custom`), in whole days: the answer runs from midnight of the first day to midnight after the
+  last, in UTC or, since 2026-12-16, in the time zone `timezone` names, an IANA name such as
+  `Europe/Berlin` (an offset such as `+05:30` is refused naming `timezone`). A custom day is read
+  as a calendar date, and a day of the summer time change is 23 or 25 hours long, so the limits
+  below count days, not hours (`checkedPeriod`, and `lib/dashboard/statistics-days.ts`). `all` is the last 365 days (`DASHBOARD_STATISTICS_DAYS_MAX`), the longest the
   platform answers, and a longer custom period is refused naming `from`. `grain` is `minute`,
   `hour` or `day` (the platform's own grains, `BUCKET_GRAIN_VALUES`), `day` by default. A series
   holds 1,440 points at most (`DASHBOARD_STATISTICS_POINTS_MAX`), so `minute` takes one day and
   `hour` 60 days, and a finer grain is refused naming `grain`. `sender` and `recipient` are
-  addresses, and `tag` is a tag name or `name:value`, the way the platform's filter takes it. The
+  addresses, and `tag` is a tag name or `name:value`, the way the platform's filter takes it, or
+  since 2026-12-16 up to 10 of them separated by commas, which keep the emails that carry every
+  one: the first goes to the platform as `tag` and the rest as `tags`, which it adds to it. The
   two tags the product puts on every send are refused there, as they are on an email.
 - **The answer.** `object: 'statistics'` (a new member of `DASHBOARD_OBJECTS`, a minor version
-  under the owner's rule of 2026-12-11), `connected`, `from`, `to`, `grain`, `totals`, `series`
-  and three breakdowns. `totals` has the `sent` emails and their `recipients`, and each recipient
+  under the owner's rule of 2026-12-11), `connected`, `from`, `to`, `grain`, `timezone` (since
+  2026-12-16), `totals`, `series` and three breakdowns. `totals` has the `sent` emails and their `recipients`, and each recipient
   once, by where it stands now: `delivered`, `bounced`, `complained`, `failed`, `uncertain` or
   `pending`. A recipient the platform held back as suppressed counts in `recipients` only. The
   platform leaves out the points with nothing sent, and `series` fills them in, so it has every
-  point of the period. A point counts the emails accepted in it and what has become of their
+  point of the period, a local day or hour where `timezone` is given (the hour a summer time
+  change repeats is one point). `timezone` is the zone the platform says it cut the days in
+  (its `timeZone`), or `null` for UTC: an engine from before 2026-12-16 knows no zone and
+  answers in UTC days, which `series` then follows (`bucketStartsOf`), and several tags are
+  refused there with `statistics_refused`, because it would count by the first alone. A point counts the emails accepted in it and what has become of their
   recipients since. `kinds` is the platform's streams in the product's words: `marketing` for
   broadcasts and an automation's marketing emails (the platform's `broadcast` stream) and
   `transactional` for the rest. `senders` is the addresses that sent most. `suppressed` is the
@@ -4516,7 +4537,7 @@ one that does not, so theirs ends in a slash. Checked against the SDKs' sources 
 
   | Resend | Calls | What it does not take |
   | --- | --- | --- |
-  | Emails | send, batch, list, get, reschedule, cancel, with `topic_id` | `content_id`, several `reply_to` |
+  | Emails | send, batch, list, get, reschedule, cancel, with `topic_id` and `content_id` | several `reply_to` |
   | Received emails | list, get, and the attachments of one (list, get) | Headers. The `content_disposition` and `content_id` of a file are read from the message itself, and only when its HTML shows a file by `cid:`; otherwise both are `null`. `download_url` and `expires_at` are `null` for a file that is not stored. Deleting a received email is not in Resend's API: `inbound.remove` does it here |
   | Domains | create, list, get, update, verify, delete | `tls`, `capabilities`, `custom_return_path`, `tracking_subdomain` |
   | API keys | create, list, delete | Renaming a key |
@@ -4561,9 +4582,14 @@ one that does not, so theirs ends in a slash. Checked against the SDKs' sources 
   No credential is 401 `missing_api_key`, an unknown key 403 `invalid_api_key`, a key without the
   scope 401 `restricted_api_key`, a spent plan 429 `monthly_quota_exceeded`, a reused idempotency
   key 409 `invalid_idempotent_request`. A message names a field the way Resend writes it.
-- **What it refuses instead of dropping.** `content_id` on a
-  file (the provider has no inline files), more than one `reply_to`, a file or a schedule inside
-  a batch, and a schedule phrase that is not `in <number> <unit>`. Each answers 422 and names the
+- **Pictures in place.** Since 2026-12-16 the `content_id` (or `contentId`) of a file becomes
+  its `contentId`, its angle brackets and a `cid:` before it taken off. Resend takes any id, so
+  one this API would refuse is renamed instead (`lenientContentIds` in
+  `lib/dashboard/content-ids.ts`): each character outside the allowed ones becomes `-`, a number
+  is added while the name is taken, and the `cid:` links of the HTML to the old id, as written
+  or percent-encoded, follow it. A second file with the same id goes as an ordinary attachment.
+- **What it refuses instead of dropping.** More than one `reply_to`, a file or a schedule
+  inside a batch, and a schedule phrase that is not `in <number> <unit>`. Each answers 422 and names the
   field, so nothing is sent in a way the caller did not ask for.
 - **The check.** `test/dashboard-resend.test.ts` runs the wire shapes on both stores, and then
   drives the API with the official `resend` package (6.44.0), a dev dependency of `apps/api`
@@ -8029,8 +8055,8 @@ back matches its files (The platform, The files of received mail), and an image 
 in CSS is not shown. Also:
 SMTP on our cloud, whose relay and Compose file are ready since 2026-12-15 and which needs a small
 server and a DNS name that only the owner can set up (Hosting, SMTP, Relay only), STARTTLS on the relay of a server of one's own, because Bun cannot turn an
-accepted socket into a TLS one, the content id of an image in a message sent over SMTP, which
-`emails.send` does not take. Other tools connect
+accepted socket into a TLS one, and the picture a sent email shows by `cid:` in its preview,
+since the files of a sent email are not kept. Other tools connect
 through the API and webhooks, as the guide shows
 (The docs, Connect other tools), but there is no app of the product in the marketplaces of n8n,
 Make or Zapier, and no built-in export to a data warehouse. SDKs: the
@@ -9621,8 +9647,11 @@ they are, an attached message kept as a file and no checksums (`SMTP_PARSER`).
   address, so sending the message again sends only the copies that are missing.
 - The subject, the text, the HTML, Reply-To (its first address) and the attachments are mapped,
   each file with its name, made safe of slashes and line breaks or `attachment-<n>` when it has
-  none, and its type. An inline image arrives as a file, because `emails.send` takes no content
-  id.
+  none, and its type. Since 2026-12-16 a file whose `Content-ID` the HTML names as `cid:` keeps
+  it as its `contentId` (`htmlNamesContentId` and `lenientContentIds` in
+  `lib/dashboard/content-ids.ts`, renamed as the Resend dialect renames an id this API would
+  refuse), so a picture the message shows stays in place. A file the HTML does not show goes
+  as an ordinary attachment, whatever its headers say.
 - Headers go along when `emails.send` takes them (its own name and value patterns and reserved
   list, `DASHBOARD_EMAIL_HEADERS_MAX` at most, the first of a name), and never a `Content-`
   header, which describes a body the platform builds again.

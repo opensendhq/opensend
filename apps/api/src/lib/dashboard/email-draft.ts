@@ -245,6 +245,7 @@ export const draftOf = async (
       filename: file.filename,
       contentType: file.contentType ?? null,
       size: sizes[index] ?? null,
+      ...(file.contentId ? { contentId: file.contentId } : {}),
     })),
     scheduledAt,
     templateId: content.templateId,

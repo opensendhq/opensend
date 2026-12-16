@@ -35,6 +35,20 @@ export const SITE_CHANGELOG_CLI: SiteChangelogRelease[] = [
         line: () => m['site.changelog.notes.cliAskLine'](),
         to: docs('cli'),
       },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.inlineImagesLead'](),
+        line: () => m['site.changelog.notes.cliInlineImagesLine'](),
+        to: docs('sending'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.statisticsZoneLead'](),
+        line: () => m['site.changelog.notes.cliStatisticsZoneLine'](),
+        to: docs('sending'),
+      },
     ],
   },
   {

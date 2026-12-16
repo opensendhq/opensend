@@ -61,6 +61,17 @@ export const SMTP_TEST_FILE_TEXT: string = 'Order 1042: 2 items'
 
 export const SMTP_TEST_FILE_TYPE: string = 'text/plain'
 
+export const SMTP_TEST_LOGO_NAME: string = 'logo.png'
+
+export const SMTP_TEST_LOGO_ID: string = 'logo'
+
+export const SMTP_TEST_LOGO_TYPE: string = 'image/png'
+
+export const SMTP_TEST_LOGO_BASE64: string =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='
+
+export const SMTP_TEST_LOGO_HTML: string = '<p><img src="cid:logo" alt="Acme"></p>'
+
 export const SMTP_TEST_ORDER_HEADER: string = 'X-Order-Number'
 
 export const SMTP_TEST_ORDER: string = '1042'

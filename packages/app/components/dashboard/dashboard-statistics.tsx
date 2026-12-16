@@ -9,6 +9,7 @@ import {
   DASHBOARD_METRICS_DESCRIPTION,
   DASHBOARD_METRICS_TABS,
   DASHBOARD_STATISTICS_ADDRESS_ENTRY,
+  DASHBOARD_STATISTICS_TAG_ENTRY,
   DASHBOARD_STATISTICS_ANY,
   DASHBOARD_STATISTICS_ANY_RECIPIENT,
   DASHBOARD_STATISTICS_ANY_SENDER,
@@ -66,8 +67,8 @@ import { Panel } from '@repo/ui/components/overview/panel'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
 import { Skeleton } from '@repo/ui/components/skeleton'
 import { TIME_RANGE_LABELS } from '@repo/ui/constants/analytics'
-import { SELECT_ANY_TEXT } from '@repo/ui/constants/select'
 import { CONTROL_TRIGGER_SIZES, EMPTY_SLOT_SIZES, TONE_VALUES } from '@repo/ui/constants/ui'
+import { useCalendarPreferences } from '@repo/ui/hooks/use-calendar-preferences'
 import { retryAction } from '@repo/ui/lib/empty-slot'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
@@ -87,6 +88,7 @@ export function DashboardStatistics() {
     DASHBOARD_STATISTICS_ANY,
   )
   const [tag, setTag] = useDashboardFilter(DASHBOARD_LIST_PARAMS.TAG, DASHBOARD_STATISTICS_ANY)
+  const { timezone } = useCalendarPreferences()
   const chosen = (value: string): string | undefined =>
     value === DASHBOARD_STATISTICS_ANY ? undefined : value
   const api = useDashboard()
@@ -99,6 +101,7 @@ export function DashboardStatistics() {
         sender: chosen(sender),
         recipient: chosen(recipient),
         tag: chosen(tag),
+        timezone,
       },
       { placeholderData: keepPreviousData, refetchInterval: DASHBOARD_LIVE_MS.SLOW },
     ),
@@ -157,7 +160,7 @@ export function DashboardStatistics() {
             label={DASHBOARD_STATISTICS_TAG_LABEL()}
             value={tag}
             onValueChange={setTag}
-            custom={SELECT_ANY_TEXT}
+            custom={DASHBOARD_STATISTICS_TAG_ENTRY}
             options={[
               { value: DASHBOARD_STATISTICS_ANY, label: DASHBOARD_STATISTICS_ANY_TAG(), description: '' },
             ]}

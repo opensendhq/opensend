@@ -9,6 +9,7 @@ export interface DashboardHeldFile {
   contentType: string | null
   path: string | null
   key: string | null
+  contentId?: string | null
 }
 
 export interface DashboardHeldLetter extends DashboardEmailReaders, DashboardTopicalBody {

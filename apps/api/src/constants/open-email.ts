@@ -221,6 +221,7 @@ export const OPEN_EMAIL_CODES: OpenEmailCodes = {
   FILE_UNREACHED: 'file_unreached',
   FILES_TOO_LARGE: 'files_too_large',
   NOT_HELD: 'not_held',
+  NO_INLINE: 'no_inline',
   COMPLAINT_KEPT: 'complaint_kept',
 }
 
@@ -263,6 +264,7 @@ export const OPEN_EMAIL_REASONS: Record<string, string> = {
   [OPEN_EMAIL_CODES.FILE_UNREACHED]: 'A file given by address could not be fetched.',
   [OPEN_EMAIL_CODES.FILES_TOO_LARGE]: 'The files given by address are larger than an email may carry.',
   [OPEN_EMAIL_CODES.NOT_HELD]: `${OPEN_EMAIL_NAME} keeps no schedule for this server, and this email could not be kept here until its time.`,
+  [OPEN_EMAIL_CODES.NO_INLINE]: `${OPEN_EMAIL_NAME} shows no file in place, so an email whose files carry a contentId cannot leave through it. Attach the file without one.`,
   [OPEN_EMAIL_CODES.COMPLAINT_KEPT]: `${OPEN_EMAIL_NAME} keeps an address that complained on its own list, and only ${OPEN_EMAIL_NAME} can lift it.`,
   temporary_failure: OPEN_EMAIL_NOT_NOW,
   internal: OPEN_EMAIL_NOT_NOW,

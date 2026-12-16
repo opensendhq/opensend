@@ -52,11 +52,13 @@ const fileWire = (file: DashboardEmailFile): AttachmentInput =>
         url: file.path,
         filename: file.filename,
         ...(file.contentType ? { contentType: file.contentType } : {}),
+        ...(file.contentId ? { contentId: file.contentId } : {}),
       }
     : {
         filename: file.filename,
         content: file.content ?? '',
         ...(file.contentType ? { contentType: file.contentType } : {}),
+        ...(file.contentId ? { contentId: file.contentId } : {}),
       }
 
 const wireOf = (

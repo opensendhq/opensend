@@ -38,7 +38,7 @@ export const DASHBOARD_STATISTICS_TAG: RegExp = /^[A-Za-z0-9_-]{1,256}(?::[A-Za-
 export const DASHBOARD_STATISTICS_TAG_SEPARATOR: string = ':'
 
 export const DASHBOARD_STATISTICS_TAG_MESSAGE: string =
-  'A tag is a name, or a name and its value as name:value, in letters, digits, _ and -.'
+  'A tag is a name, or a name and its value as name:value, in letters, digits, _ and -, and several tags are separated by commas, 10 at most.'
 
 export const DASHBOARD_STATISTICS_PERIOD_MESSAGE: string = `from: statistics cover ${DASHBOARD_STATISTICS_DAYS_MAX} days at most, the longest period the sending platform answers.`
 
@@ -54,3 +54,20 @@ export const DASHBOARD_STATISTICS_NO_TOTALS: DashboardStatisticsTotals = {
   uncertain: 0,
   pending: 0,
 }
+
+export const DASHBOARD_STATISTICS_TAGS_MAX: number = 10
+
+export const DASHBOARD_STATISTICS_TAG_LIST_SEPARATOR: string = ','
+
+export const DASHBOARD_STATISTICS_TAG_LIST_MAX: number =
+  DASHBOARD_STATISTICS_TAGS_MAX * (DASHBOARD_STATISTICS_TAG_MAX + 2)
+
+export const DASHBOARD_STATISTICS_TIMEZONE_MAX: number = 64
+
+export const DASHBOARD_STATISTICS_ZONE_OFFSET: RegExp = /^[+-]?\d/
+
+export const DASHBOARD_STATISTICS_TIMEZONE_MESSAGE: string =
+  'timezone takes the name of a time zone, such as Europe/Berlin, and not an offset such as +05:30.'
+
+export const DASHBOARD_STATISTICS_TAGS_ONE_AT_A_TIME: string =
+  'This sending platform narrows statistics by one tag at a time. Ask for one tag, or update the engine of this server.'

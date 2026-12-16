@@ -6,6 +6,7 @@ export type SendingAnalyticsResource = {
     until: string
     grain: TrackingGrain
     offsetMinutes: number
+    timeZone: string | null
     totals: {
         sends: number
         testSends: number

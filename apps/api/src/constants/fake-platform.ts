@@ -68,6 +68,8 @@ export const FAKE_PLATFORM_TOP_SENDERS: number = 8
 
 export const FAKE_PLATFORM_TAG_SEPARATOR: string = ':'
 
+export const FAKE_PLATFORM_LIST_SEPARATOR: string = ','
+
 export const FAKE_PLATFORM_RECIPIENT_FIELDS: string[] = ['to', 'cc', 'bcc']
 
 export const FAKE_PLATFORM_ADDRESS: RegExp = /<([^>]+)>/

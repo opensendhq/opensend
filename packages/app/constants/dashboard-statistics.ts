@@ -11,7 +11,10 @@ import type {
 } from '@/types/interfaces/dashboard-statistics'
 import type { DashboardMetricsTab } from '@/types/types/dashboard-statistics'
 import { ChartLine, Funnel, Gauge } from '@phosphor-icons/react'
-import { DASHBOARD_STATISTICS_KINDS } from '@repo/api/constants/dashboard-statistics'
+import {
+  DASHBOARD_STATISTICS_KINDS,
+  DASHBOARD_STATISTICS_TAG_LIST_SEPARATOR,
+} from '@repo/api/constants/dashboard-statistics'
 import { BUCKET_GRAIN_VALUES } from '@repo/api/constants/ranges'
 import type { DashboardStatisticsKind } from '@repo/api/types/types/dashboard-statistics'
 import type { BucketGrainValue } from '@repo/api/types/types/ranges'
@@ -222,6 +225,15 @@ export const DASHBOARD_STATISTICS_LIST_SKELETON_CLASS: string = 'h-24 w-full rou
 
 export const DASHBOARD_STATISTICS_ADDRESS_ENTRY: SelectCustom = {
   normalize: (text) => text.trim().toLowerCase(),
+}
+
+export const DASHBOARD_STATISTICS_TAG_ENTRY: SelectCustom = {
+  normalize: (text) =>
+    text
+      .split(DASHBOARD_STATISTICS_TAG_LIST_SEPARATOR)
+      .map((tag) => tag.trim())
+      .filter(Boolean)
+      .join(DASHBOARD_STATISTICS_TAG_LIST_SEPARATOR),
 }
 
 export const DASHBOARD_STATISTICS_OFF = (): DataTableSlot => ({

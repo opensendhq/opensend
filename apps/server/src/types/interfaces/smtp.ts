@@ -183,6 +183,7 @@ export interface SmtpAttachmentInput {
   filename: string
   content: string
   contentType?: string
+  contentId?: string
 }
 
 export interface SmtpLetter {

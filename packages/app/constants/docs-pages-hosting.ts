@@ -835,7 +835,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
             ],
             [
               'Headers and files',
-              `${OPEN_EMAIL_NAME} writes a few headers itself and takes them from no sender, such as \`Content-ID\` and \`Authentication-Results\`: an email that carries one is refused, and the answer names it. The type of a file goes without its parameters`,
+              `${OPEN_EMAIL_NAME} writes a few headers itself and takes them from no sender, such as \`Content-ID\` and \`Authentication-Results\`: an email that carries one is refused, and the answer names it. An email whose files carry a \`contentId\` is refused too, since ${OPEN_EMAIL_NAME} shows no file in place. The type of a file goes without its parameters`,
             ],
             [
               'The sandbox and mailboxes',

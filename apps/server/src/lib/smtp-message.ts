@@ -8,6 +8,7 @@ import {
   DASHBOARD_SMTP_IDEMPOTENCY_HEADER,
   DASHBOARD_SMTP_TOPIC_HEADER,
 } from '@repo/api/constants/dashboard-smtp'
+import { givenContentIdOf, htmlNamesContentId, lenientContentIds } from '@repo/api/content-ids'
 import { simpleParser } from 'mailparser'
 import type { AddressObject, Attachment, EmailAddress, ParsedMail } from 'mailparser'
 import { createHash } from 'node:crypto'
@@ -101,13 +102,23 @@ const headersOf = (mail: ParsedMail): Record<string, string> | undefined => {
   return seen.size > 0 ? kept : undefined
 }
 
-const attachmentOf = (file: Attachment, index: number): SmtpAttachmentInput => {
+const attachmentOf = (
+  file: Attachment,
+  index: number,
+  contentId: string | undefined,
+): SmtpAttachmentInput => {
   const named = (file.filename ?? '').replace(SMTP_FILENAME_UNSAFE, SMTP_FILENAME_SAFE).trim()
   return {
     filename: named || smtpAttachmentName(index + 1),
     content: file.content.toString(SMTP_BASE64),
     ...(file.contentType ? { contentType: file.contentType } : {}),
+    ...(contentId ? { contentId } : {}),
   }
+}
+
+const shownIdOf = (file: Attachment, html: string | undefined): string | undefined => {
+  const id = givenContentIdOf(file.cid ?? file.contentId)
+  return id && html !== undefined && htmlNamesContentId(html, id) ? id : undefined
 }
 
 const splitKeyOf = (key: string, address: string): string =>
@@ -128,8 +139,15 @@ export const lettersOf = async (raw: Buffer, envelope: SmtpEnvelope): Promise<Sm
   const to = wanted.filter((address) => inTo.has(lower(address)))
   const cc = wanted.filter((address) => !inTo.has(lower(address)) && inCc.has(lower(address)))
   const bcc = wanted.filter((address) => !inTo.has(lower(address)) && !inCc.has(lower(address)))
-  const html = typeof mail.html === 'string' && mail.html ? mail.html : undefined
-  const attachments = mail.attachments.map(attachmentOf)
+  const given = typeof mail.html === 'string' && mail.html ? mail.html : undefined
+  const shown = lenientContentIds(
+    given,
+    mail.attachments.map((file) => shownIdOf(file, given)),
+  )
+  const html = shown.html
+  const attachments = mail.attachments.map((file, index) =>
+    attachmentOf(file, index, shown.ids[index]),
+  )
   const key = instructionOf(mail, DASHBOARD_SMTP_IDEMPOTENCY_HEADER)
   const base: SmtpEmailInput = {
     from: senderOf(mail),

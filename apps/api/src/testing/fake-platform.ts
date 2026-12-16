@@ -21,11 +21,13 @@ import {
   FAKE_PLATFORM_SIGN_USES,
   FAKE_PLATFORM_SOURCE,
   FAKE_PLATFORM_STREAM,
+  FAKE_PLATFORM_LIST_SEPARATOR,
   FAKE_PLATFORM_TAG_SEPARATOR,
   FAKE_PLATFORM_TOP_SENDERS,
 } from '#api/constants/fake-platform'
 import { DASHBOARD_PLATFORM_OWNER_SCOPES } from '#api/constants/dashboard-platform'
-import { BUCKET_GRAIN_VALUES, RANGE_KEY_LENGTH } from '#api/constants/ranges'
+import { BUCKET_GRAIN_VALUES } from '#api/constants/ranges'
+import { bucketKeyIn } from '#api/lib/dashboard/statistics-days'
 import { valuesOf } from '#api/constants/sets'
 import { fakeDnsAnswer, fakeDnsChecked, fakeDnsShown } from '#api/testing/fake-platform-dns'
 import type {
@@ -147,6 +149,7 @@ export const fakePlatform = (
   ownerScopes: readonly string[] = DASHBOARD_PLATFORM_OWNER_SCOPES,
 ): FakePlatform => {
   const state: FakePlatformState = {
+    analyticsWithoutZones: false,
     dnsConnections: [],
     dnsHolds: {},
     dnsLeft: {},
@@ -192,8 +195,15 @@ export const fakePlatform = (
     const sender = query.get('address')?.toLowerCase()
     const recipient = query.get('recipient')?.toLowerCase()
     const tag = query.get('tag')
-    const bucketOf = (at: number): string =>
-      new Date(at).toISOString().slice(0, RANGE_KEY_LENGTH[grain])
+    const zoneless = state.analyticsWithoutZones
+    const tags = zoneless
+      ? []
+      : (query.get('tags') ?? '')
+          .split(FAKE_PLATFORM_LIST_SEPARATOR)
+          .map((one) => one.trim())
+          .filter(Boolean)
+    const zone = zoneless ? null : query.get('timeZone')
+    const bucketOf = (at: number): string => bucketKeyIn(at, grain, zone)
     const sends = state.emails.filter(
       (email) =>
         state.keys[email.key] === workspace &&
@@ -201,6 +211,7 @@ export const fakePlatform = (
         email.at < until &&
         (!sender || addressOf(email.body.from) === sender) &&
         (!tag || tagged(email.body.tags, tag)) &&
+        tags.every((one) => tagged(email.body.tags, one)) &&
         (!recipient || recipientsOf(email.body).includes(recipient)),
     )
     const rows = sends.flatMap((email) =>
@@ -218,6 +229,7 @@ export const fakePlatform = (
       until: new Date(until).toISOString(),
       grain,
       offsetMinutes: Number(query.get('offsetMinutes') ?? 0),
+      ...(zoneless ? {} : { timeZone: zone }),
       totals: {
         sends: sends.length,
         testSends: 0,

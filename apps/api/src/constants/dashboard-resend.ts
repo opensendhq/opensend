@@ -166,9 +166,6 @@ export const DASHBOARD_RESEND_BATCH_FIELD_MESSAGE: string =
 
 export const DASHBOARD_RESEND_REPLY_MESSAGE: string = 'reply_to takes one address here.'
 
-export const DASHBOARD_RESEND_INLINE_MESSAGE: string =
-  'content_id is not supported here yet. Attach the file without it, or link the image by its address.'
-
 export const DASHBOARD_RESEND_TAGS_MESSAGE: string =
   'tags must be a list of objects with a name and a value.'
 

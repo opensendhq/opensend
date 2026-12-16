@@ -231,6 +231,7 @@ describe.each(Object.keys(STORES))('the platform statistics on the %s store', (k
       kinds: [],
       senders: [],
       suppressed: [],
+      timezone: null,
     })
     expect(made('GET', '/analytics')).toHaveLength(0)
   })
@@ -330,6 +331,84 @@ describe.each(Object.keys(STORES))('the platform statistics on the %s store', (k
     const reserved = await statistics('tag=opensend_email:em_1')
     expect(reserved.status).toBe(422)
     expect(reserved.body.error.message).toContain('used by the service')
+  })
+
+  test('cuts the days in a time zone, from midnight to midnight there, and says so', async () => {
+    const { statistics, made, send, clock } = world()
+    clock.now = Date.UTC(2026, 11, 11, 23, 30)
+    await send({})
+    clock.now = NOW
+    const utc = await statistics('range=week')
+    expect(utc.body.timezone).toBeNull()
+    expect(utc.body.series.find((point: any) => point.sent === 1)?.start).toBe('2026-12-11T00:00:00.000Z')
+    const berlin = await statistics('range=week&timezone=Europe/Berlin')
+    expect(berlin.status).toBe(200)
+    expect(berlin.body).toMatchObject({
+      timezone: 'Europe/Berlin',
+      from: '2026-12-05T23:00:00.000Z',
+      to: '2026-12-12T23:00:00.000Z',
+    })
+    expect(berlin.body.series).toHaveLength(7)
+    expect(berlin.body.series.find((point: any) => point.sent === 1)?.start).toBe('2026-12-11T23:00:00.000Z')
+    const query = new URL(`${ORIGIN}${made('GET', '/analytics/sending').at(-1)!.path}`).searchParams
+    expect(query.get('timeZone')).toBe('Europe/Berlin')
+  })
+
+  test('makes a day of the summer time change 25 hours long, and a minute series of it no longer', async () => {
+    const { statistics, send, clock } = world()
+    clock.now = Date.UTC(2026, 9, 25, 22, 30)
+    await send({})
+    clock.now = NOW
+    const change = await statistics('range=custom&from=2026-10-24&to=2026-10-26&timezone=Europe/Berlin')
+    expect(change.status).toBe(200)
+    expect(change.body.series.map((point: any) => point.start)).toEqual([
+      '2026-10-23T22:00:00.000Z',
+      '2026-10-24T22:00:00.000Z',
+      '2026-10-25T23:00:00.000Z',
+    ])
+    expect(change.body.series.map((point: any) => point.sent)).toEqual([0, 1, 0])
+    expect(change.body.to).toBe('2026-10-26T23:00:00.000Z')
+    const minutes = await statistics('range=custom&from=2026-10-25&to=2026-10-25&grain=minute&timezone=Europe/Berlin')
+    expect(minutes.status).toBe(200)
+    expect(minutes.body.series).toHaveLength(1440)
+    expect(minutes.body.series.at(-1).start).toBe('2026-10-25T22:59:00.000Z')
+  })
+
+  test('refuses an offset or an unknown name for a time zone, naming timezone', async () => {
+    const { statistics } = world()
+    const offset = await statistics('timezone=%2B05:30')
+    expect(offset.status).toBe(422)
+    expect(offset.body.error.message).toContain('timezone')
+    expect((await statistics('timezone=Mars/Olympus')).status).toBe(422)
+  })
+
+  test('narrows by several tags at once, an email counting only when it carries every one', async () => {
+    const { statistics, made, send } = world()
+    await send({ tags: { campaign: 'welcome', plan: 'pro' } })
+    await send({ tags: { campaign: 'welcome', plan: 'free' } })
+    await send({ tags: { plan: 'pro' } })
+    const both = await statistics('tag=campaign:welcome,%20plan:pro')
+    expect(both.status).toBe(200)
+    expect(both.body.totals.sent).toBe(1)
+    const query = new URL(`${ORIGIN}${made('GET', '/analytics/sending').at(-1)!.path}`).searchParams
+    expect(query.get('tag')).toBe('campaign:welcome')
+    expect(query.get('tags')).toBe('plan:pro')
+    expect((await statistics('tag=campaign,plan')).body.totals.sent).toBe(2)
+    const many = Array.from({ length: 11 }, (_, index) => `t${index}`).join(',')
+    expect((await statistics(`tag=${many}`)).status).toBe(422)
+  })
+
+  test('takes UTC days from a platform that knows no time zone, and refuses several tags it would count by one', async () => {
+    const { api, statistics, send } = world()
+    api.state.analyticsWithoutZones = true
+    await send({ tags: { campaign: 'welcome' } })
+    const berlin = await statistics('range=week&timezone=Europe/Berlin')
+    expect(berlin.status).toBe(200)
+    expect(berlin.body.timezone).toBeNull()
+    expect(berlin.body.series.at(-1)).toMatchObject({ start: '2026-12-12T00:00:00.000Z', sent: 1 })
+    const several = await statistics('tag=campaign,plan')
+    expect(several.body.error.code).toBe('statistics_refused')
+    expect(several.body.error.message).toContain('one tag at a time')
   })
 
   test('counts by minute, hour or day, in whole days, and refuses a series too long to read', async () => {

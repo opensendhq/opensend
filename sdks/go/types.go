@@ -30,6 +30,7 @@ type EmailsSendInputAttachments struct {
 	Content     *string `json:"content,omitzero"`
 	Path        *string `json:"path,omitzero"`
 	ContentType *string `json:"contentType,omitzero"`
+	ContentID   *string `json:"contentId,omitzero"`
 }
 
 type EmailsSendOutput struct {
@@ -61,6 +62,7 @@ type EmailsSendOutputAttachments struct {
 	Filename    string  `json:"filename"`
 	ContentType *string `json:"contentType"`
 	Size        *int64  `json:"size"`
+	ContentID   *string `json:"contentId"`
 }
 
 type EmailsSendOutputAutomation struct {
@@ -154,6 +156,7 @@ type EmailsUpdateOutputAttachments struct {
 	Filename    string  `json:"filename"`
 	ContentType *string `json:"contentType"`
 	Size        *int64  `json:"size"`
+	ContentID   *string `json:"contentId"`
 }
 
 type EmailsUpdateOutputAutomation struct {
@@ -197,6 +200,7 @@ type EmailsCancelOutputAttachments struct {
 	Filename    string  `json:"filename"`
 	ContentType *string `json:"contentType"`
 	Size        *int64  `json:"size"`
+	ContentID   *string `json:"contentId"`
 }
 
 type EmailsCancelOutputAutomation struct {
@@ -240,6 +244,7 @@ type EmailsGetOutputAttachments struct {
 	Filename    string  `json:"filename"`
 	ContentType *string `json:"contentType"`
 	Size        *int64  `json:"size"`
+	ContentID   *string `json:"contentId"`
 }
 
 type EmailsGetOutputAutomation struct {
@@ -776,6 +781,7 @@ type BroadcastsTestOutputAttachments struct {
 	Filename    string  `json:"filename"`
 	ContentType *string `json:"contentType"`
 	Size        *int64  `json:"size"`
+	ContentID   *string `json:"contentId"`
 }
 
 type BroadcastsTestOutputAutomation struct {
@@ -1762,6 +1768,7 @@ type TemplatesTestOutputAttachments struct {
 	Filename    string  `json:"filename"`
 	ContentType *string `json:"contentType"`
 	Size        *int64  `json:"size"`
+	ContentID   *string `json:"contentId"`
 }
 
 type TemplatesTestOutputAutomation struct {
@@ -6103,6 +6110,7 @@ type MetricsInspectInput struct {
 	Range     *string `json:"range,omitzero"`
 	From      *string `json:"from,omitzero"`
 	To        *string `json:"to,omitzero"`
+	Timezone  *string `json:"timezone,omitzero"`
 	Grain     *string `json:"grain,omitzero"`
 	Sender    *string `json:"sender,omitzero"`
 	Recipient *string `json:"recipient,omitzero"`
@@ -6115,6 +6123,7 @@ type MetricsInspectOutput struct {
 	From       string                           `json:"from"`
 	To         string                           `json:"to"`
 	Grain      string                           `json:"grain"`
+	Timezone   *string                          `json:"timezone"`
 	Totals     MetricsInspectOutputTotals       `json:"totals"`
 	Series     []MetricsInspectOutputSeries     `json:"series"`
 	Kinds      []MetricsInspectOutputKinds      `json:"kinds"`

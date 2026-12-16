@@ -126,7 +126,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "object[]",
           "required": false,
-          "description": "Files to attach. Up to 10, and 10 MB together."
+          "description": "Files to attach. Up to 10, and 10 MB together. A file with a `contentId` is shown in place where the HTML names it."
         },
         {
           "path": "attachments[].filename",
@@ -159,6 +159,13 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "required": false,
           "description": "The media type of the file, such as `application/pdf`. Without it the type is taken from the name.",
           "note": "Up to 120 characters."
+        },
+        {
+          "path": "attachments[].contentId",
+          "depth": 1,
+          "type": "string",
+          "required": false,
+          "description": "Shows the file in place inside the HTML, which names it as `cid:` and this id, as `<img src=\"cid:logo\">` does for `logo`. Letters, digits and `. _ - + = $ @`, 128 at most, and one of its own for each file of the email."
         },
         {
           "path": "scheduledAt",
@@ -346,6 +353,13 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "integer | null",
           "required": true,
           "description": "The size of the file in bytes, or `null` when it was given by address."
+        },
+        {
+          "path": "attachments[].contentId",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The content id the HTML shows the file by in place, after `cid:`, or `null` for a file that is only attached."
         },
         {
           "path": "templateId",
@@ -899,6 +913,13 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "The size of the file in bytes, or `null` when it was given by address."
         },
         {
+          "path": "attachments[].contentId",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The content id the HTML shows the file by in place, after `cid:`, or `null` for a file that is only attached."
+        },
+        {
           "path": "templateId",
           "depth": 0,
           "type": "string | null",
@@ -1187,6 +1208,13 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "The size of the file in bytes, or `null` when it was given by address."
         },
         {
+          "path": "attachments[].contentId",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The content id the HTML shows the file by in place, after `cid:`, or `null` for a file that is only attached."
+        },
+        {
           "path": "templateId",
           "depth": 0,
           "type": "string | null",
@@ -1473,6 +1501,13 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "integer | null",
           "required": true,
           "description": "The size of the file in bytes, or `null` when it was given by address."
+        },
+        {
+          "path": "attachments[].contentId",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The content id the HTML shows the file by in place, after `cid:`, or `null` for a file that is only attached."
         },
         {
           "path": "templateId",
@@ -9736,6 +9771,13 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "The size of the file in bytes, or `null` when it was given by address."
         },
         {
+          "path": "attachments[].contentId",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The content id the HTML shows the file by in place, after `cid:`, or `null` for a file that is only attached."
+        },
+        {
           "path": "templateId",
           "depth": 0,
           "type": "string | null",
@@ -16656,6 +16698,13 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "integer | null",
           "required": true,
           "description": "The size of the file in bytes, or `null` when it was given by address."
+        },
+        {
+          "path": "attachments[].contentId",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The content id the HTML shows the file by in place, after `cid:`, or `null` for a file that is only attached."
         },
         {
           "path": "templateId",
@@ -51010,7 +51059,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": false,
-          "description": "The period to look at: `today`, `week`, `month`, `year`, `all` or `custom`, in whole days in UTC. Without it you get the last month. `all` is the last year, the longest period the platform answers.",
+          "description": "The period to look at: `today`, `week`, `month`, `year`, `all` or `custom`, in whole days, in UTC or in `timezone`. Without it you get the last month. `all` is the last year, the longest period the platform answers.",
           "values": [
             "today",
             "week",
@@ -51033,6 +51082,14 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "string",
           "required": false,
           "description": "The last day of a `custom` period, as a date such as `2026-11-30`."
+        },
+        {
+          "path": "timezone",
+          "depth": 0,
+          "type": "string",
+          "required": false,
+          "description": "The time zone the days are cut in, such as `Europe/Berlin`: each day then runs from midnight to midnight there, summer time included. Without it the days are in UTC.",
+          "note": "Up to 64 characters."
         },
         {
           "path": "grain",
@@ -51067,8 +51124,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": false,
-          "description": "Only the emails that carry this tag: its name, such as `campaign`, or its name and value, such as `campaign:welcome`.",
-          "note": "Up to 330 characters."
+          "description": "Only the emails that carry this tag: its name, such as `campaign`, or its name and value, such as `campaign:welcome`. Several tags separated by commas, up to 10, keep the emails that carry every one.",
+          "note": "Up to 3,320 characters."
         }
       ],
       "output": [
@@ -51091,14 +51148,14 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "The start of the period: midnight UTC of its first day."
+          "description": "The start of the period: midnight of its first day, in UTC or in `timezone`."
         },
         {
           "path": "to",
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "The end of the period: midnight UTC after its last day."
+          "description": "The end of the period: midnight after its last day, in UTC or in `timezone`."
         },
         {
           "path": "grain",
@@ -51111,6 +51168,13 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "hour",
             "day"
           ]
+        },
+        {
+          "path": "timezone",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "The time zone the days of `series` are cut in, or `null` for UTC. A platform that cannot cut days in a time zone answers in UTC, and this says so."
         },
         {
           "path": "totals",
@@ -51309,7 +51373,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "rust": "let result = opensend.metrics().inspect(json!({\n    \"range\": \"week\",\n    \"grain\": \"day\",\n}))?;",
         "cli": "opensend metrics inspect --range week --grain day",
         "mcp": "{\n  \"name\": \"metrics_inspect\",\n  \"arguments\": {\n    \"range\": \"week\",\n    \"grain\": \"day\"\n  }\n}",
-        "response": "{\n  \"object\": \"statistics\",\n  \"connected\": true,\n  \"from\": \"2026-11-21T00:00:00.000Z\",\n  \"to\": \"2026-11-28T00:00:00.000Z\",\n  \"grain\": \"day\",\n  \"totals\": {\n    \"sent\": 1,\n    \"recipients\": 1,\n    \"delivered\": 0,\n    \"bounced\": 0,\n    \"complained\": 0,\n    \"failed\": 0,\n    \"uncertain\": 0,\n    \"pending\": 1\n  },\n  \"series\": [\n    {\n      \"start\": \"2026-11-21T00:00:00.000Z\",\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"failed\": 0\n    },\n    {\n      \"start\": \"2026-11-22T00:00:00.000Z\",\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"failed\": 0\n    },\n    {\n      \"start\": \"2026-11-23T00:00:00.000Z\",\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"failed\": 0\n    },\n    {\n      \"start\": \"2026-11-24T00:00:00.000Z\",\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"failed\": 0\n    },\n    {\n      \"start\": \"2026-11-25T00:00:00.000Z\",\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"failed\": 0\n    },\n    {\n      \"start\": \"2026-11-26T00:00:00.000Z\",\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"failed\": 0\n    },\n    {\n      \"start\": \"2026-11-27T00:00:00.000Z\",\n      \"sent\": 1,\n      \"delivered\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"failed\": 0\n    }\n  ],\n  \"kinds\": [\n    {\n      \"kind\": \"transactional\",\n      \"sent\": 1\n    }\n  ],\n  \"senders\": [\n    {\n      \"address\": \"hello@mail.example.com\",\n      \"sent\": 1\n    }\n  ],\n  \"suppressed\": [\n    {\n      \"reason\": \"bounce\",\n      \"addresses\": 1\n    },\n    {\n      \"reason\": \"complaint\",\n      \"addresses\": 1\n    }\n  ]\n}"
+        "response": "{\n  \"object\": \"statistics\",\n  \"connected\": true,\n  \"from\": \"2026-11-21T00:00:00.000Z\",\n  \"to\": \"2026-11-28T00:00:00.000Z\",\n  \"grain\": \"day\",\n  \"timezone\": null,\n  \"totals\": {\n    \"sent\": 1,\n    \"recipients\": 1,\n    \"delivered\": 0,\n    \"bounced\": 0,\n    \"complained\": 0,\n    \"failed\": 0,\n    \"uncertain\": 0,\n    \"pending\": 1\n  },\n  \"series\": [\n    {\n      \"start\": \"2026-11-21T00:00:00.000Z\",\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"failed\": 0\n    },\n    {\n      \"start\": \"2026-11-22T00:00:00.000Z\",\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"failed\": 0\n    },\n    {\n      \"start\": \"2026-11-23T00:00:00.000Z\",\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"failed\": 0\n    },\n    {\n      \"start\": \"2026-11-24T00:00:00.000Z\",\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"failed\": 0\n    },\n    {\n      \"start\": \"2026-11-25T00:00:00.000Z\",\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"failed\": 0\n    },\n    {\n      \"start\": \"2026-11-26T00:00:00.000Z\",\n      \"sent\": 0,\n      \"delivered\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"failed\": 0\n    },\n    {\n      \"start\": \"2026-11-27T00:00:00.000Z\",\n      \"sent\": 1,\n      \"delivered\": 0,\n      \"bounced\": 0,\n      \"complained\": 0,\n      \"failed\": 0\n    }\n  ],\n  \"kinds\": [\n    {\n      \"kind\": \"transactional\",\n      \"sent\": 1\n    }\n  ],\n  \"senders\": [\n    {\n      \"address\": \"hello@mail.example.com\",\n      \"sent\": 1\n    }\n  ],\n  \"suppressed\": [\n    {\n      \"reason\": \"bounce\",\n      \"addresses\": 1\n    },\n    {\n      \"reason\": \"complaint\",\n      \"addresses\": 1\n    }\n  ]\n}"
       }
     }
   ],

@@ -500,7 +500,7 @@ return { template, sent }`
 
   test('the request bodies in the sending guide are accepted', async () => {
     for (const [name, check] of [
-      ['sendAttachments', (email: any) => expect(email.attachments.map((file: any) => file.filename)).toEqual(['invoice.pdf', 'note.txt'])],
+      ['sendAttachments', (email: any) => expect(email.attachments.map((file: any) => [file.filename, file.contentId])).toEqual([['invoice.pdf', null], ['note.txt', null], ['logo.png', 'logo']])],
       ['sendTemplate', (email: any) => expect(email.subject).toBe('Your receipt for November')],
     ] as const) {
       const world = await docsWorld()

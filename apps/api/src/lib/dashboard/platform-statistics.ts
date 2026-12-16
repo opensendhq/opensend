@@ -9,6 +9,7 @@ import { DASHBOARD_REFUSALS, DASHBOARD_SUPPRESSION_REASONS } from '#api/constant
 import {
   DASHBOARD_STATISTICS_OFFSET_MINUTES,
   DASHBOARD_STATISTICS_STREAM_KINDS,
+  DASHBOARD_STATISTICS_TAGS_ONE_AT_A_TIME,
 } from '#api/constants/dashboard-statistics'
 import { valuesOf } from '#api/constants/sets'
 import { refused, refusedBecause } from '#api/lib/dashboard/errors'
@@ -57,6 +58,7 @@ const suppressedOf = (resource: SendingAnalyticsResource): DashboardStatisticsSu
 }
 
 const ours = (resource: SendingAnalyticsResource): DashboardStatisticsReading => ({
+  timezone: resource.timeZone ?? null,
   totals: {
     sent: resource.totals.sends,
     recipients: resource.totals.recipients,
@@ -92,19 +94,21 @@ export const platformStatistics = (platform: DashboardPlatform): DashboardStatis
     api: DashboardPlatformClient,
     apiKey: string,
     query: DashboardStatisticsQuery,
-  ): Promise<DashboardStatisticsReading> =>
-    ours(
-      await api.analytics.sending({
-        apiKey,
-        since: new Date(query.since),
-        until: new Date(query.until),
-        grain: query.grain,
-        offsetMinutes: DASHBOARD_STATISTICS_OFFSET_MINUTES,
-        ...(query.sender ? { address: query.sender } : {}),
-        ...(query.recipient ? { recipient: query.recipient } : {}),
-        ...(query.tag ? { tag: query.tag } : {}),
-      }),
-    )
+  ): Promise<SendingAnalyticsResource> => {
+    const [first, ...more] = query.tags ?? []
+    return api.analytics.sending({
+      apiKey,
+      since: new Date(query.since),
+      until: new Date(query.until),
+      grain: query.grain,
+      offsetMinutes: DASHBOARD_STATISTICS_OFFSET_MINUTES,
+      ...(query.sender ? { address: query.sender } : {}),
+      ...(query.recipient ? { recipient: query.recipient } : {}),
+      ...(first ? { tag: first } : {}),
+      ...(more.length > 0 ? { tags: more } : {}),
+      ...(query.timezone ? { timeZone: query.timezone } : {}),
+    })
+  }
 
   const granted = async (
     api: DashboardPlatformClient,
@@ -132,23 +136,39 @@ export const platformStatistics = (platform: DashboardPlatform): DashboardStatis
     }
   }
 
+  const answered = async (
+    api: DashboardPlatformClient,
+    workspaceId: string,
+    apiKey: string,
+    query: DashboardStatisticsQuery,
+  ): Promise<SendingAnalyticsResource> => {
+    try {
+      try {
+        return await measured(api, apiKey, query)
+      } catch (error) {
+        if (!scopeMissing(platformFailureOf(error))) throw error
+        if (!(await granted(api, workspaceId, apiKey))) throw error
+        return await measured(api, apiKey, query)
+      }
+    } catch (error) {
+      const failure = platformFailureOf(error)
+      if (platformUnreachable(failure)) throw refused(DASHBOARD_REFUSALS.PLATFORM_UNREACHABLE)
+      throw refusedBecause(DASHBOARD_REFUSALS.STATISTICS_REFUSED, failure.message)
+    }
+  }
+
   return {
     read: async (workspaceId, query) => {
       const apiKey = await platform.keyFor(workspaceId)
       const api = await platform.client()
-      try {
-        try {
-          return await measured(api, apiKey, query)
-        } catch (error) {
-          if (!scopeMissing(platformFailureOf(error))) throw error
-          if (!(await granted(api, workspaceId, apiKey))) throw error
-          return await measured(api, apiKey, query)
-        }
-      } catch (error) {
-        const failure = platformFailureOf(error)
-        if (platformUnreachable(failure)) throw refused(DASHBOARD_REFUSALS.PLATFORM_UNREACHABLE)
-        throw refusedBecause(DASHBOARD_REFUSALS.STATISTICS_REFUSED, failure.message)
+      const resource = await answered(api, workspaceId, apiKey, query)
+      if ((query.tags?.length ?? 0) > 1 && resource.timeZone === undefined) {
+        throw refusedBecause(
+          DASHBOARD_REFUSALS.STATISTICS_REFUSED,
+          DASHBOARD_STATISTICS_TAGS_ONE_AT_A_TIME,
+        )
       }
+      return ours(resource)
     },
   }
 }

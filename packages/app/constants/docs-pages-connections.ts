@@ -308,7 +308,7 @@ export const DOCS_PAGE_CONNECTIONS: DocsPage = {
         ),
         docsCode(DOCS_TS, DOCS_CONNECTIONS_PULL),
         docsList(
-          'A day is a day in UTC, given as `from` and `to`, such as `2026-12-11`.',
+          'A day is a day in UTC, given as `from` and `to`, such as `2026-12-11`. `metrics.inspect` also takes `timezone`, such as `Europe/Berlin`, to cut its days there.',
           'The `status` of an email is where it stands when you pull it. An email opened after that changes later: the webhook above catches it, or pull the last few days again.',
           '`metrics.inspect` answers zeros and `connected: false` while sending is not connected. <sending>Sending email</sending> explains each figure.',
         ),

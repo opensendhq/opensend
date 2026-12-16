@@ -119,6 +119,12 @@ export const emailAttachmentView = z.object({
     .int()
     .nullable()
     .describe('The size of the file in bytes, or `null` when it was given by address.'),
+  contentId: z
+    .string()
+    .nullable()
+    .describe(
+      'The content id the HTML shows the file by in place, after `cid:`, or `null` for a file that is only attached.',
+    ),
 })
 
 export const emailView = emailSummaryView.extend({
@@ -223,7 +229,7 @@ export const emailViewOf = (row: DashboardEmailRow): z.input<typeof emailView> =
   text: row.text,
   headers: row.headers,
   tags: row.tags,
-  attachments: row.attachments,
+  attachments: row.attachments.map((file) => ({ ...file, contentId: file.contentId ?? null })),
   templateId: row.templateId,
   automation: row.automation
     ? { id: row.automation.id, runId: row.automation.runId, stepId: row.automation.stepId }

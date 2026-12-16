@@ -86,6 +86,7 @@ const heldFilesKept = async (
       filename: file.filename,
       contentType: file.contentType ?? null,
       path: file.path ?? null,
+      contentId: file.contentId ?? null,
       key,
     })
   }
@@ -101,6 +102,7 @@ const heldFilesRead = async (
     const named = {
       filename: file.filename,
       ...(file.contentType ? { contentType: file.contentType } : {}),
+      ...(file.contentId ? { contentId: file.contentId } : {}),
     }
     if (file.path) {
       read.push({ ...named, path: file.path })

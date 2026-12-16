@@ -199,7 +199,10 @@ export const DOCS_PAGE_SENDING: DocsPage = {
         ),
         docsCode(DOCS_JSON, DOCS_INDEX.snippets.sendAttachments),
         docsText(
-          'The email the API keeps lists the name, type and size of each file. The content of a file is not kept after sending.',
+          'To show a picture inside the HTML, give its file a `contentId` and name it there as `cid:` and that id, as `<img src="cid:logo">` does above. The file then travels inside the message, where mail apps show it in place. A content id is letters, digits and `. _ - + = $ @`, 128 at most, and two files of one email cannot share one.',
+        ),
+        docsText(
+          'The email the API keeps lists the name, type, size and content id of each file. The content of a file is not kept after sending.',
         ),
       ],
     },
@@ -374,9 +377,10 @@ export const DOCS_PAGE_SENDING: DocsPage = {
         docsExample('metrics.inspect'),
         docsAnswer('metrics.inspect'),
         docsList(
-          `\`range\`, \`from\` and \`to\` work as for the metrics, in whole days in UTC, and a period is ${DASHBOARD_STATISTICS_DAYS_MAX} days at most, so \`all\` is the last year.`,
+          `\`range\`, \`from\` and \`to\` work as for the metrics, in whole days, and a period is ${DASHBOARD_STATISTICS_DAYS_MAX} days at most, so \`all\` is the last year.`,
+          '`timezone` cuts the days where you are, such as `Europe/Berlin`: each runs from midnight to midnight there, so a day of the summer time change has 23 or 25 hours. Without it the days are in UTC, and the answer names the zone it used in `timezone`.',
           `\`grain\` is \`minute\`, \`hour\` or \`day\`, and \`day\` when you give none. A series holds ${DASHBOARD_STATISTICS_POINTS_MAX} points at most, so \`minute\` takes a period of one day and \`hour\` one of ${DASHBOARD_STATISTICS_HOUR_DAYS_MAX} days at most.`,
-          '`sender`, `recipient` and `tag` narrow every figure. A tag is its name, such as `campaign`, or its name and value, such as `campaign:welcome`. The suppression list is not kept by them, so it is empty while one is given.',
+          '`sender`, `recipient` and `tag` narrow every figure. A tag is its name, such as `campaign`, or its name and value, such as `campaign:welcome`, and several tags separated by commas, up to 10, keep the emails that carry every one. The suppression list is not kept by them, so it is empty while one is given.',
           'Each recipient is counted once, by where it stands now. A point of the series counts the emails accepted in it and what has become of their recipients since.',
           'Test emails never reach the platform, so none of them is in these figures.',
           '`connected` is `false` while sending is not connected, and on a server of your own whose workspaces share one platform workspace. Every figure is zero then.',

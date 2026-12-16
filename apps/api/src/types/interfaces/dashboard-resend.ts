@@ -83,6 +83,11 @@ export interface DashboardResendAttachment {
   contentId?: unknown
 }
 
+export interface DashboardResendFiles {
+  html: unknown
+  attachments?: unknown
+}
+
 export interface DashboardResendBuffer {
   type?: unknown
   data?: unknown

@@ -33,6 +33,11 @@ class EmailsSendInputAttachments(TypedDict, total=False):
     """The media type of the file, such as `application/pdf`. Without it the type is
     taken from the name.
     """
+    contentId: str
+    """Shows the file in place inside the HTML, which names it as `cid:` and this id, as
+    `<img src="cid:logo">` does for `logo`. Letters, digits and `. _ - + = $ @`, 128
+    at most, and one of its own for each file of the email.
+    """
 
 
 EmailsSendInput = TypedDict(
@@ -99,7 +104,8 @@ topic is left out, and an address that is no contact follows the default of the
 topic. When nobody in `to` is left, the email is not sent and is kept as `failed`.
 With `scheduledAt` the check is made again when that time comes.
 
-`attachments`: Files to attach. Up to 10, and 10 MB together.
+`attachments`: Files to attach. Up to 10, and 10 MB together. A file with a
+`contentId` is shown in place where the HTML names it.
 
 `scheduledAt`: When to send it, as an ISO 8601 time with an offset, such as
 `2026-12-01T09:00:00Z`. Up to 30 days ahead. Without it the email is sent now. With
@@ -120,6 +126,10 @@ class EmailsSendOutputAttachments(TypedDict):
     """The media type of the file, or `null` when none was given."""
     size: int | None
     """The size of the file in bytes, or `null` when it was given by address."""
+    contentId: str | None
+    """The content id the HTML shows the file by in place, after `cid:`, or `null` for a
+    file that is only attached.
+    """
 
 
 class EmailsSendOutputAutomation(TypedDict):
@@ -3782,6 +3792,7 @@ MetricsInspectInput = TypedDict(
         "range": Literal["today", "week", "month", "year", "all", "custom"],
         "from": str,
         "to": str,
+        "timezone": str,
         "grain": Literal["minute", "hour", "day"],
         "sender": str,
         "recipient": str,
@@ -3792,12 +3803,16 @@ MetricsInspectInput = TypedDict(
 """What metrics.inspect takes.
 
 `range`: The period to look at: `today`, `week`, `month`, `year`, `all` or `custom`,
-in whole days in UTC. Without it you get the last month. `all` is the last year, the
-longest period the platform answers.
+in whole days, in UTC or in `timezone`. Without it you get the last month. `all` is
+the last year, the longest period the platform answers.
 
 `from`: The first day of a `custom` period, as a date such as `2026-11-01`.
 
 `to`: The last day of a `custom` period, as a date such as `2026-11-30`.
+
+`timezone`: The time zone the days are cut in, such as `Europe/Berlin`: each day then
+runs from midnight to midnight there, summer time included. Without it the days are
+in UTC.
 
 `grain`: How long each point of the series is: `minute`, `hour` or `day`. Without it
 you get `day`. `minute` takes a period of one day, and `hour` one of 60 days at most.
@@ -3808,7 +3823,8 @@ you get `day`. `minute` takes a period of one day, and `hour` one of 60 days at 
 one.
 
 `tag`: Only the emails that carry this tag: its name, such as `campaign`, or its name
-and value, such as `campaign:welcome`.
+and value, such as `campaign:welcome`. Several tags separated by commas, up to 10,
+keep the emails that carry every one.
 """
 
 
@@ -3888,6 +3904,7 @@ MetricsInspectOutput = TypedDict(
         "from": str,
         "to": str,
         "grain": Literal["minute", "hour", "day"],
+        "timezone": str | None,
         "totals": MetricsInspectOutputTotals,
         "series": list[MetricsInspectOutputSeries],
         "kinds": list[MetricsInspectOutputKinds],
@@ -3901,11 +3918,14 @@ MetricsInspectOutput = TypedDict(
 false while sending is not connected, and on a server whose workspaces share one
 platform workspace, and then every figure is zero and every list is empty.
 
-`from`: The start of the period: midnight UTC of its first day.
+`from`: The start of the period: midnight of its first day, in UTC or in `timezone`.
 
-`to`: The end of the period: midnight UTC after its last day.
+`to`: The end of the period: midnight after its last day, in UTC or in `timezone`.
 
 `grain`: How long each point of `series` is: `minute`, `hour` or `day`.
+
+`timezone`: The time zone the days of `series` are cut in, or `null` for UTC. A
+platform that cannot cut days in a time zone answers in UTC, and this says so.
 
 `totals`: What the platform measured over the whole period. Each recipient is counted
 once, by where it stands now.
