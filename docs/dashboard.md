@@ -5949,10 +5949,10 @@ for `security`, another card for `sales`. The address under the form is the one 
 never one written in the code, so a server of one's own shows its own.
 
 **Before a message can arrive.** `NEXTMAIL_API_KEY`, `MAIL_FROM` and `SUPPORT_EMAIL` have to
-hold a value, and the support address needs a mailbox. On 2026-12-05 `SUPPORT_EMAIL` was put in
-both environments of envless with the address the owner named, the two mail values were empty
-in both, and the domain had no MX record. So on that day the form said it was not connected,
-here and wherever the build would have run.
+hold a value, and the support address needs a mailbox. Production holds all three, and
+`opensend.sh` receives through the platform, its receiving verified and catching every address:
+a test email to the support address was accepted on 2026-12-15. The form itself has not been
+sent from the live site yet.
 
 `test/dashboard-support.test.ts` runs the route against the memory store with a stand-in for
 the mail service, and `test/dashboard-platform.test.ts` holds the test of the Reply-To.
@@ -8609,8 +8609,7 @@ exists since then:
 | `opensend-admin`, `opensend-api-admin` | Live since 2026-12-07: the admin panel on `adm.opensend.sh` and its API on `api-adm.opensend.sh` (`docs/admin.md`) |
 | The zone | `opensend.sh` is in the same account. It holds mail records for the platform (MX, SPF, DKIM, DMARC), the records the custom domains made (`api.`, `app.`, `adm.`, `api-adm.`, the apex and `www.`), and one redirect rule (phase `http_request_dynamic_redirect`) that sends `www.opensend.sh` to the apex with a 301, keeping the path and the query |
 
-One step was still the owner's on 2026-12-13: giving the site the watch paths that item 3 names.
-The rest is done:
+Every step is done:
 
 1. **Done on 2026-12-06: `opensend-api` is connected to the repository** (Workers and Pages,
    the Worker, Settings, Builds), with the settings of What ships it, from `opensendhq/opensend`
@@ -9712,7 +9711,8 @@ and the site's SMTP page keeps saying that our cloud has none until that day.
 
 **In the dashboard.** Since 2026-12-12 `server.inspect` answers `smtp`: the server's name, the
 port with TLS, and the address and the port without TLS, or `null` while SMTP is off. It is a
-new answer field, and the method is in neither the SDK, the command line nor the tools. The
+new answer field, and since 2026-12-15 the method is a tool, a command and a method of every
+SDK, in the versions cut that day (the item on `server.inspect` above). The
 server notes it with its other facts (`DashboardHost.smtp`, given to `openInstance` from the
 ports that were bound). The Server tab shows it last (`DashboardServerSmtp`, which the docs
 scene of that tab draws too), and the Integrations tab says On or Off on such a server, and on
