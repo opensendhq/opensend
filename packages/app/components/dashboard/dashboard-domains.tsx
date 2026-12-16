@@ -24,8 +24,14 @@ import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-men
 import { DashboardDnsConnections } from '@/components/dashboard/dashboard-dns-connections'
 import { DASHBOARD_DNS_CONNECTIONS_OPEN } from '@/constants/dashboard-domain-copy'
 import { MenuActionItem } from '@repo/ui/components/menu-action-item'
-import { GlobeSimple } from '@phosphor-icons/react'
+import { ArrowsClockwise, GlobeSimple, Trash } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
+import { DASHBOARD_DOMAIN_CHECK_AGAIN } from '@/constants/dashboard-domain-copy'
+import { dashboardActionsColumn } from '@/constants/dashboard-columns'
+import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
+import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
+import { useDashboardDomainActions } from '@/hooks/use-dashboard-domain-actions'
+import type { DashboardDomainItem } from '@/types/interfaces/dashboard'
 import { DashboardKeyAction } from '@/components/dashboard/dashboard-key-action'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { useDesignSystemCreate } from '@/hooks/use-design-system-create'
@@ -54,6 +60,8 @@ export function DashboardDomains() {
   const queryClient = useQueryClient()
   const { creating, setCreating } = useDesignSystemCreate()
   const [connecting, setConnecting] = useState(false)
+  const [removing, setRemoving] = useState<DashboardDomainItem | null>(null)
+  const actions = useDashboardDomainActions({ onRemoved: () => setRemoving(null) })
   const rows = useDashboardList()
   const [status, setStatus] = useDashboardFilter(
     DASHBOARD_LIST_PARAMS.STATUS,
@@ -154,7 +162,29 @@ export function DashboardDomains() {
       <div className="grid gap-3">
         <DataTable
           items={list.data?.data.map(domainRowOf)}
-          columns={domainColumns}
+          columns={[
+            ...domainColumns,
+            dashboardActionsColumn<DashboardDomainItem>((row) => (
+              <DashboardRowMenu
+                label={m['dashboard.domains.actionsFor']({ name: row.name })}
+                actions={[
+                  {
+                    id: 'check',
+                    label: DASHBOARD_DOMAIN_CHECK_AGAIN(),
+                    icon: ArrowsClockwise,
+                    onSelect: () => actions.check(row.id),
+                  },
+                  {
+                    id: 'delete',
+                    label: m['dashboard.domain.deleteDomain'](),
+                    icon: Trash,
+                    destructive: true,
+                    onSelect: () => setRemoving(row),
+                  },
+                ]}
+              />
+            )),
+          ]}
           itemKey={(row) => row.id}
           isLoading={list.isPending}
           isError={list.isError}
@@ -172,6 +202,21 @@ export function DashboardDomains() {
       </div>
 
       <DashboardDnsConnections open={connecting} onOpenChange={setConnecting} />
+      <DashboardRemoveDialog
+        open={removing !== null}
+        onOpenChange={(open) => {
+          if (!open) setRemoving(null)
+        }}
+        title={m['dashboard.domain.delete']({
+          value: removing?.name ?? m['dashboard.domain.thisDomain'](),
+        })}
+        description={m['dashboard.domain.sendingFromItStops2']()}
+        actionLabel={m['dashboard.domain.deleteDomain2']()}
+        busy={actions.deleting}
+        onConfirm={() => {
+          if (removing) actions.remove(removing.id)
+        }}
+      />
       <DashboardCreateDialog
         open={creating}
         onOpenChange={setCreating}

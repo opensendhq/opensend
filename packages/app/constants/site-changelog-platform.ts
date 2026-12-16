@@ -105,6 +105,13 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         line: () => m['site.changelog.notes.statisticsZoneLine'](),
         to: docs('sending'),
       },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.domainRowMenuLead'](),
+        line: () => m['site.changelog.notes.domainRowMenuLine'](),
+        to: docs('domains'),
+      },
     ],
   },
   {

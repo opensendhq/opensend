@@ -2650,7 +2650,10 @@ API", below.
 **Domains.** `domains.create` adds the domain on the platform (or adopts it when that platform
 workspace already holds it), stores the platform's records as ours and points the domain's
 inbound mail at the workspace's webhook with a catch-all route. `domains.verify` asks the
-platform to check and mirrors the answer. `domains.remove` deletes it there first. A domain
+platform to check and mirrors the answer. `domains.remove` deletes it there first. In the
+dashboard both are on the domain's page (Check again, and Delete domain in its Danger zone)
+and behind the three dots of its row in Domains, from one hook
+(`use-dashboard-domain-actions.ts`), and a delete asks first in either place. A domain
 another account holds answers 409 `domain_refused`. The refusal carries its reason as a value
 (`refusedBecause`), and the sentence the dashboard shows has a place for it
 (`errors.dashboard.domainRefused`): until 2026-12-13 it had none, so the dashboard said "It may

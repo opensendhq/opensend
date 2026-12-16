@@ -626,7 +626,7 @@ export const DOCS_PAGE_DOMAINS: DocsPage = {
           'The domain is also checked again by itself when the platform reports a change, and `events` keeps the history.',
         ),
         docsText(
-          '`domains.remove`, or Delete domain at the foot of its page, deletes a domain. Sending from it stops at once, and the emails it sent stay in the list.',
+          'To delete a domain, call `domains.remove`, press Delete domain at the foot of its page, or choose it behind the three dots on its row in Domains. Sending from it stops at once, and the emails it sent stay in the list.',
         ),
       ],
     },

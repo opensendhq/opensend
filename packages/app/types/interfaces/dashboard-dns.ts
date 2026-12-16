@@ -37,3 +37,14 @@ export interface DashboardDnsPublishState {
   open: boolean
   conflicts: DashboardApiDnsConflict[]
 }
+
+export interface DashboardDomainActionsProps {
+  onRemoved: () => void
+}
+
+export interface DashboardDomainActions {
+  check: (id: string) => void
+  remove: (id: string) => void
+  checking: boolean
+  deleting: boolean
+}

@@ -48,7 +48,7 @@ import { Notice } from '@repo/ui/components/notice'
 import { Button } from '@repo/ui/components/button'
 import { Badge } from '@repo/ui/components/badge'
 import { domainPace } from '@/lib/dashboard-live'
-import { toast } from '@repo/ui/lib/toast'
+import { useDashboardDomainActions } from '@/hooks/use-dashboard-domain-actions'
 import { useMemo, useState } from 'react'
 
 export function DashboardDomain() {
@@ -67,23 +67,10 @@ export function DashboardDomain() {
     ),
   )
   const refresh = () => queryClient.invalidateQueries(api.domains.pathFilter())
-  const verify = useMutation(
-    api.domains.verify.mutationOptions({
-      onSuccess: (checked) => {
-        void refresh()
-        const verified = checked.status === DASHBOARD_DOMAIN_STATUSES.VERIFIED
-        toast.success(
-          verified ? m['dashboard.domain.domainVerified']() : m['dashboard.domain.stillPending'](),
-          {
-            description: verified
-              ? m['dashboard.domain.canSendNow']({ name: checked.name })
-              : m['dashboard.domain.someRecordsHaveNot'](),
-          },
-        )
-      },
-      onError: dashboardFailed(m['dashboard.domain.notChecked']()),
-    }),
-  )
+  const actions = useDashboardDomainActions({
+    onRemoved: () =>
+      void navigate(dashboardPath(DASHBOARD_SCREENS.DOMAINS), { viewTransition: true }),
+  })
   const update = useMutation(
     api.domains.update.mutationOptions({
       onSuccess: () => void refresh(),
@@ -93,19 +80,6 @@ export function DashboardDomain() {
 
   const [removing, setRemoving] = useState(false)
   const [published, setPublished] = useState<DashboardApiDomainPublish | null>(null)
-  const remove = useMutation(
-    api.domains.remove.mutationOptions({
-      onSuccess: () => {
-        void refresh()
-        void queryClient.invalidateQueries(api.workspace.pathFilter())
-        toast.success(m['dashboard.domain.domainDeleted'](), {
-          description: m['dashboard.domain.nothingCanBeSent'](),
-        })
-        void navigate(dashboardPath(DASHBOARD_SCREENS.DOMAINS), { viewTransition: true })
-      },
-      onError: dashboardFailed(m['dashboard.domain.domainNotDeleted']()),
-    }),
-  )
 
   if (domain.isError) {
     return (
@@ -137,8 +111,8 @@ export function DashboardDomain() {
           size="sm"
           variant="outline"
           data-demo="check-domain"
-          disabled={!data || verify.isPending}
-          onClick={() => verify.mutate({ id })}
+          disabled={!data || actions.checking}
+          onClick={() => actions.check(id)}
         >
           <ArrowsClockwise />
           {DASHBOARD_DOMAIN_CHECK_AGAIN()}
@@ -221,7 +195,7 @@ export function DashboardDomain() {
                 size="sm"
                 variant="destructiveOutline"
                 data-demo="delete-domain"
-                disabled={!data || remove.isPending}
+                disabled={!data || actions.deleting}
                 onClick={() => setRemoving(true)}
               >
                 <Trash />
@@ -239,8 +213,8 @@ export function DashboardDomain() {
         })}
         description={m['dashboard.domain.sendingFromItStops2']()}
         actionLabel={m['dashboard.domain.deleteDomain2']()}
-        busy={remove.isPending}
-        onConfirm={() => remove.mutate({ id })}
+        busy={actions.deleting}
+        onConfirm={() => actions.remove(id)}
       />
     </ShellPage>
   )
