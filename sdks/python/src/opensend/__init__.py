@@ -6,6 +6,7 @@ webhooks, with one typed call for every method an API key may call.
 
 from ._constants import SIGNATURE_HEADER, VERSION
 from ._errors import OpenSendError
+from ._paging import each
 from ._resources import OpenSend
 from ._webhooks import WebhookEvent, verify_webhook
 
@@ -17,5 +18,6 @@ __all__ = [
     "OpenSendError",
     "WebhookEvent",
     "__version__",
+    "each",
     "verify_webhook",
 ]

@@ -10,6 +10,7 @@ import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { PRODUCT_SLUG } from '@repo/api/constants/product-config'
 import {
   SDK_DOTNET_BODY,
+  SDK_DOTNET_CLIENT,
   SDK_DOTNET_ERROR,
   SDK_DOTNET_WEBHOOK,
 } from '@repo/api/constants/sdk-dotnet'
@@ -40,6 +41,27 @@ export const SITE_CHANGELOG_DOTNET: SiteChangelogRelease[] = [
         lead: () => m['site.changelog.notes.webhooksRedeliverLead'](),
         line: () => m['site.changelog.notes.webhooksRedeliverLine'](),
         to: docs('webhooks'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.sdkRetriesLead'](),
+        line: () =>
+          m['site.changelog.notes.languageRetriesLine']({
+            option: 'MaxRetries',
+            field: 'RetryAfter',
+          }),
+        to: docs('sdk'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.sdkEachLead'](),
+        line: () =>
+          m['site.changelog.notes.languageEachLine']({
+            call: `${SDK_DOTNET_CLIENT}.EachAsync(${PRODUCT_SLUG}.Contacts.ListAsync)`,
+          }),
+        to: docs('sdk'),
       },
     ],
   },

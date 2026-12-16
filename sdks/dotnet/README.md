@@ -46,10 +46,38 @@ keys, and throws `OpenSendException` when the API refuses or the call fails.
 | `OPENSEND_API_KEY` | `new OpenSendClient(key)`, or `ApiKey` | The API key. Make one in the dashboard, under API keys |
 | `OPENSEND_API_URL` | `BaseUrl` | The address of the API: `https://api.opensend.sh` unless you name your own server |
 | | `Timeout` | How long a call may take in all, as a `TimeSpan`: 30 seconds unless you change it |
+| | `MaxRetries` | How many times a call is tried again, from 0 to 10: 0 unless you change it |
 
 `new OpenSendClient()` reads both from the environment, and what you give in
 `new OpenSendOptions { ... }` wins over it. A client keeps nothing between calls, so build one
 and share it.
+
+## Retries
+
+With `MaxRetries`, a call that was refused for going too fast (`429`) is tried again after the
+wait the API names in `Retry-After`. A call that failed on the way or on the server (`500`,
+`502`, `503`, `504`, no answer) is tried again only when a second try cannot do it twice: a
+read, or a write that carries an idempotency key. Without `Retry-After` the waits grow from
+half a second, up to 30 seconds. Cancelling the token during a wait ends the call with `aborted`. The error of the last try is thrown, with `RetryAfter` in
+seconds when the API gave one.
+
+```csharp
+var opensend = new OpenSendClient(new OpenSendOptions { ApiKey = "os_...", MaxRetries = 3 });
+```
+
+## Every page of a list
+
+`OpenSendClient.EachAsync` walks a list page by page and hands you one item at a time, in an
+`await foreach` loop, asking for the next page only when the loop gets there. It takes a list
+call of the client and its input. For a list whose address holds an id, pass a function that
+adds it: `(input, token) => opensend.Templates.VersionsAsync("tpl_...", input, token)`.
+
+```csharp
+await foreach (var contact in OpenSendClient.EachAsync(opensend.Contacts.ListAsync, new Body { ["limit"] = 100 }))
+{
+    Console.WriteLine(contact["email"]);
+}
+```
 
 ## Your own server
 
@@ -91,25 +119,25 @@ the other way round. The address must be `https`, or plain `http` on this comput
 - `Emails.SendAsync`, `Emails.BatchAsync` and `Events.SendAsync` also take `idempotencyKey:`: a
   repeat with the same key answers with the first result and sends nothing twice.
 - Every call takes a `CancellationToken` last.
-- Each call is one request on a connection of its own, and the client never retries it:
+- Each call is one request on a connection of its own, and it is sent again only when you turn retries on (see Retries):
   `opensend.Emails.SendAsync` is `POST /v1/emails`. The docs show every method over REST, in
   every SDK, as a command and as an MCP tool.
 - The client never prints its key: `ToString()` shows the address and the timeout alone.
 
 ## Errors
 
-`OpenSendException` carries `Code`, `Status`, `Type` and `RequestId`, with the sentence in
+`OpenSendException` carries `Code`, `Status`, `Type`, `RequestId` and `RetryAfter`, with the sentence in
 `Message`, and `InnerException` holds what failed underneath. The code is the API's own when it
 answered, such as `validation_error` or `not_found`, and otherwise one of these:
 
 | Code | When |
 | --- | --- |
 | `missing_api_key` | No key was given, and none is in the environment |
-| `invalid_option` | An address that is not `https`, a timeout that is not a time span above 0, or a key with a character a header cannot carry |
+| `invalid_option` | An address that is not `https`, a timeout that is not a time span above 0, a `MaxRetries` outside 0 to 10, or a key with a character a header cannot carry. `OpenSendClient.EachAsync` says the same when it is given something that is not a list call of the client, or a list input with `before` |
 | `missing_parameter` | A value the address needs, such as an id, is missing |
 | `network_error` | The API could not be reached. `InnerException` holds what failed |
 | `timeout` | The API did not answer in time |
-| `aborted` | The cancellation token was cancelled before the API answered |
+| `aborted` | The cancellation token was cancelled before the API answered or while the client waited to try again |
 | `unexpected_response` | The API answered with something that is not a JSON object, or with a redirect, which the SDK does not follow so that your key never goes to another address |
 | `invalid_signature` | A webhook's signature is missing, too old or wrong |
 

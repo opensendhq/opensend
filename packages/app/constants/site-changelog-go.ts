@@ -42,6 +42,25 @@ export const SITE_CHANGELOG_GO: SiteChangelogRelease[] = [
         lead: () => m['site.changelog.notes.readmeEverySdkLead'](),
         line: () => m['site.changelog.notes.readmeEverySdkLine'](),
       },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.sdkRetriesLead'](),
+        line: () =>
+          m['site.changelog.notes.languageRetriesLine']({
+            option: 'WithMaxRetries',
+            field: 'RetryAfter',
+          }),
+        to: docs('sdk'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.sdkEachLead'](),
+        line: () =>
+          m['site.changelog.notes.languageEachLine']({ call: `${PRODUCT_GO_PACKAGE}.Each` }),
+        to: docs('sdk'),
+      },
     ],
   },
   {

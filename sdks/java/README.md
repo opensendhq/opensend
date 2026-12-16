@@ -54,9 +54,36 @@ the API as keys, and throws `OpenSendException` when the API refuses or the call
 | `OPENSEND_API_KEY` | `new OpenSend(key)`, or `apiKey(key)` | The API key. Make one in the dashboard, under API keys |
 | `OPENSEND_API_URL` | `baseUrl(address)` | The address of the API: `https://api.opensend.sh` unless you name your own server |
 | | `timeout(duration)` | How long a call may take in all, as a `Duration`: 30 seconds unless you change it |
+| | `maxRetries(count)` | How many times a call is tried again, from 0 to 10: 0 unless you change it |
 
 `new OpenSend()` reads both from the environment, and what you give `OpenSend.builder()` wins
 over it. A client keeps nothing between calls, so build one and share it.
+
+## Retries
+
+With `maxRetries`, a call that was refused for going too fast (`429`) is tried again after the
+wait the API names in `Retry-After`. A call that failed on the way or on the server (`500`,
+`502`, `503`, `504`, no answer) is tried again only when a second try cannot do it twice: a
+read, or a write that carries an idempotency key. Without `Retry-After` the waits grow from
+half a second, up to 30 seconds. Interrupting the thread during a wait ends the call with `aborted`. The error of the last try is thrown, with `retryAfter()` in
+seconds when the API gave one.
+
+```java
+OpenSend opensend = OpenSend.builder().apiKey("os_...").maxRetries(3).build();
+```
+
+## Every page of a list
+
+`OpenSend.each` walks a list page by page and hands you one item at a time, for as long as the
+loop asks. It takes a list call of the client and its input, as an `Iterable` that asks for the
+next page only when the loop gets there. For a list whose address holds an id, pass a function
+that adds it: `input -> opensend.templates().versions("tpl_...", input)`.
+
+```java
+for (Map<String, Object> contact : OpenSend.each(opensend.contacts()::list, Body.of("limit", 100))) {
+    System.out.println(contact.get("email"));
+}
+```
 
 ## Your own server
 
@@ -97,14 +124,15 @@ the other way round. The address must be `https`, or plain `http` on this comput
 - `emails().send`, `emails().batch` and `events().send` also take an idempotency key as their
   second argument: a repeat with the same key answers with the first result and sends nothing
   twice.
-- Each call is one request, and the client never sends a call that changes something a second
-  time: `opensend.emails().send` is `POST /v1/emails`. The docs show every method over REST, in
+- Each call is one request, and the client never does a thing twice: it sends a call that
+  changes something again only with retries on and an idempotency key (see Retries).
+  `opensend.emails().send` is `POST /v1/emails`. The docs show every method over REST, in
   every SDK, as a command and as an MCP tool.
 - The client never prints its key: `toString()` shows the address and the timeout alone.
 
 ## Errors
 
-`OpenSendException` is unchecked and carries `code()`, `status()`, `type()` and `requestId()`,
+`OpenSendException` is unchecked and carries `code()`, `status()`, `type()`, `requestId()` and `retryAfter()`,
 with the sentence in `getMessage()`, and `getCause()` holds what failed underneath. The code is
 the API's own when it answered, such as `validation_error` or `not_found`, and otherwise one of
 these:
@@ -112,11 +140,11 @@ these:
 | Code | When |
 | --- | --- |
 | `missing_api_key` | No key was given, and none is in the environment |
-| `invalid_option` | An address that is not `https`, a timeout that is not a duration above 0, or a key with a character a header cannot carry |
+| `invalid_option` | An address that is not `https`, a timeout that is not a duration above 0, a `maxRetries` outside 0 to 10, or a key with a character a header cannot carry. `OpenSend.each` says the same when it is given something that is not a list call of the client, or a list input with `before` |
 | `missing_parameter` | A value the address needs, such as an id, is missing |
 | `network_error` | The API could not be reached. `getCause()` holds what failed |
 | `timeout` | The API did not answer in time |
-| `aborted` | The thread was interrupted before the API answered |
+| `aborted` | The thread was interrupted before the API answered or while the client waited to try again |
 | `unexpected_response` | The API answered with something that is not a JSON object, or with a redirect, which the SDK does not follow so that your key never goes to another address |
 | `invalid_signature` | A webhook's signature is missing, too old or wrong |
 

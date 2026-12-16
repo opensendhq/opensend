@@ -19,6 +19,12 @@ const (
 	defaultTimeout   = 30 * time.Second
 	maxTimeout       = 2147483647 * time.Millisecond
 	defaultTolerance = 300 * time.Second
+	retriesMax       = 10
+	retryBase        = 500 * time.Millisecond
+	retryWaitMax     = 30 * time.Second
+	retryAfterHeader = "retry-after"
+	rateLimited      = 429
+	pageLimit        = 100
 )
 
 const (
@@ -47,3 +53,34 @@ const (
 	messageSignatureWrong   = "The signature does not match: the secret is wrong or the body was changed."
 	messageSignatureBody    = "The webhook body is not the JSON of an event."
 )
+
+var (
+	retryStatuses = map[int]bool{429: true, 500: true, 502: true, 503: true, 504: true}
+	safeVerbs     = map[string]bool{"GET": true}
+)
+
+var listFields = map[string][]string{
+	"Emails.List":            {"limit", "offset", "after", "before"},
+	"Broadcasts.List":        {"limit", "offset", "after", "before"},
+	"Audiences.List":         {"limit", "offset", "after", "before"},
+	"Templates.List":         {"limit", "offset", "after", "before"},
+	"Templates.Versions":     {"limit", "offset"},
+	"Templates.Starters":     {"limit", "offset"},
+	"Automations.List":       {"limit", "offset", "after", "before"},
+	"Automations.Versions":   {"limit", "offset"},
+	"Runs.List":              {"limit", "offset", "after", "before"},
+	"Events.List":            {"limit", "offset", "after", "before"},
+	"Domains.List":           {"limit", "offset", "after", "before"},
+	"APIKeys.List":           {"limit", "offset", "after", "before"},
+	"Webhooks.List":          {"limit", "offset", "after", "before"},
+	"Webhooks.Deliveries":    {"limit", "offset", "after", "before"},
+	"Imports.List":           {"limit", "offset", "after", "before"},
+	"Images.List":            {"limit", "offset", "after", "before"},
+	"Contacts.List":          {"limit", "offset", "after", "before"},
+	"ContactProperties.List": {"limit", "offset", "after", "before"},
+	"Topics.List":            {"limit", "offset", "after", "before"},
+	"Suppressions.List":      {"limit", "cursor"},
+	"Inbound.List":           {"limit", "offset", "after", "before"},
+	"Logs.List":              {"limit", "offset", "after", "before"},
+	"Members.List":           {"limit", "offset", "after", "before"},
+}

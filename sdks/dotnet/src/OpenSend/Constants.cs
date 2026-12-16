@@ -13,6 +13,14 @@ internal static class Constants
     internal const string IdempotencyHeader = "idempotency-key";
     internal const int TimeoutSeconds = 30;
     internal const int ToleranceSeconds = 300;
+    internal const int RetriesMax = 10;
+    internal const int RetryBaseMs = 500;
+    internal const int RetryWaitMaxMs = 30000;
+    internal const string RetryAfterHeader = "retry-after";
+    internal static readonly int[] RetryStatuses = { 429, 500, 502, 503, 504 };
+    internal const int RateLimited = 429;
+    internal static readonly string[] SafeVerbs = { "GET" };
+    internal const int PageLimit = 100;
     internal const string MissingKeyCode = "missing_api_key";
     internal const string MissingParameterCode = "missing_parameter";
     internal const string NetworkCode = "network_error";
@@ -32,4 +40,30 @@ internal static class Constants
     internal const string SignatureOldMessage = "The webhook is too old, or the clocks are too far apart.";
     internal const string SignatureWrongMessage = "The signature does not match: the secret is wrong or the body was changed.";
     internal const string SignatureBodyMessage = "The webhook body is not the JSON of an event.";
+    internal static readonly IReadOnlyDictionary<string, string[]> Lists = new Dictionary<string, string[]>(StringComparer.Ordinal)
+    {
+        ["emails.list"] = new[] { "limit", "offset", "after", "before" },
+        ["broadcasts.list"] = new[] { "limit", "offset", "after", "before" },
+        ["audiences.list"] = new[] { "limit", "offset", "after", "before" },
+        ["templates.list"] = new[] { "limit", "offset", "after", "before" },
+        ["templates.versions"] = new[] { "limit", "offset" },
+        ["templates.starters"] = new[] { "limit", "offset" },
+        ["automations.list"] = new[] { "limit", "offset", "after", "before" },
+        ["automations.versions"] = new[] { "limit", "offset" },
+        ["runs.list"] = new[] { "limit", "offset", "after", "before" },
+        ["events.list"] = new[] { "limit", "offset", "after", "before" },
+        ["domains.list"] = new[] { "limit", "offset", "after", "before" },
+        ["apiKeys.list"] = new[] { "limit", "offset", "after", "before" },
+        ["webhooks.list"] = new[] { "limit", "offset", "after", "before" },
+        ["webhooks.deliveries"] = new[] { "limit", "offset", "after", "before" },
+        ["imports.list"] = new[] { "limit", "offset", "after", "before" },
+        ["images.list"] = new[] { "limit", "offset", "after", "before" },
+        ["contacts.list"] = new[] { "limit", "offset", "after", "before" },
+        ["contactProperties.list"] = new[] { "limit", "offset", "after", "before" },
+        ["topics.list"] = new[] { "limit", "offset", "after", "before" },
+        ["suppressions.list"] = new[] { "limit", "cursor" },
+        ["inbound.list"] = new[] { "limit", "offset", "after", "before" },
+        ["logs.list"] = new[] { "limit", "offset", "after", "before" },
+        ["members.list"] = new[] { "limit", "offset", "after", "before" },
+    };
 }

@@ -12,6 +12,7 @@ import {
   SDK_RUST_DEPENDENCIES,
   SDK_RUST_ERROR,
   SDK_RUST_JSON,
+  SDK_RUST_MODULE,
   SDK_RUST_WEBHOOK,
 } from '@repo/api/constants/sdk-rust'
 import { m } from '@repo/messages/paraglide/messages'
@@ -41,6 +42,25 @@ export const SITE_CHANGELOG_RUST: SiteChangelogRelease[] = [
         lead: () => m['site.changelog.notes.webhooksRedeliverLead'](),
         line: () => m['site.changelog.notes.webhooksRedeliverLine'](),
         to: docs('webhooks'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.sdkRetriesLead'](),
+        line: () =>
+          m['site.changelog.notes.languageRetriesLine']({
+            option: 'max_retries',
+            field: 'retry_after()',
+          }),
+        to: docs('sdk'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.sdkEachLead'](),
+        line: () =>
+          m['site.changelog.notes.languageEachLine']({ call: `${SDK_RUST_MODULE}::each` }),
+        to: docs('sdk'),
       },
     ],
   },

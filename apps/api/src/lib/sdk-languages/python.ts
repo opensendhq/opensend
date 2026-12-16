@@ -57,7 +57,7 @@ import {
   SDK_PYTHON_WIDTH,
   SDK_PYTHON_WORDS,
 } from '#api/constants/sdk-python'
-import { sdkShape } from '#api/lib/sdk-languages/model'
+import { sdkListFields, sdkLists, sdkShape } from '#api/lib/sdk-languages/model'
 import type {
   SdkFile,
   SdkLanguage,
@@ -79,7 +79,15 @@ import {
   OPENSEND_KEY_ENV,
   OPENSEND_MS_PER_SECOND,
   OPENSEND_NETWORK_MESSAGE,
+  OPENSEND_PAGE_LIMIT,
+  OPENSEND_RATE_LIMITED,
   OPENSEND_REQUEST_ID_HEADER,
+  OPENSEND_RETRIES_MAX,
+  OPENSEND_RETRY_AFTER_HEADER,
+  OPENSEND_RETRY_BASE_MS,
+  OPENSEND_RETRY_STATUSES,
+  OPENSEND_RETRY_WAIT_MAX_MS,
+  OPENSEND_SAFE_VERBS,
   OPENSEND_SIGNATURE_BODY,
   OPENSEND_SIGNATURE_MISSING,
   OPENSEND_SIGNATURE_NO_SECRET,
@@ -427,7 +435,19 @@ const pythonCodes = (): [string, string][] =>
     ([, code]) => code !== OPENSEND_ERROR_CODES.ABORTED,
   )
 
-const constantsFile = (): string =>
+const pythonTuple = (items: string[]): string =>
+  items.length === 1 ? `(${items[0]},)` : `(${items.join(', ')})`
+
+const listsLines = (model: SdkModel): string[] => [
+  'LISTS = {',
+  ...sdkLists(model).map(
+    (method) =>
+      `${SDK_PYTHON_INDENT}${pythonString(pythonCallName(method))}: ${pythonTuple(sdkListFields(method).map(pythonString))},`,
+  ),
+  '}',
+]
+
+const constantsFile = (model: SdkModel): string =>
   [
     ...pythonDocstring(SDK_PYTHON_CONSTANTS_DOC, ''),
     '',
@@ -442,6 +462,14 @@ const constantsFile = (): string =>
     `IDEMPOTENCY_HEADER = ${pythonString(OPENSEND_IDEMPOTENCY_HEADER)}`,
     `TIMEOUT_SECONDS = ${OPENSEND_TIMEOUT_MS / OPENSEND_MS_PER_SECOND}`,
     `TOLERANCE_SECONDS = ${OPENSEND_SIGNATURE_TOLERANCE_S}`,
+    `RETRIES_MAX = ${OPENSEND_RETRIES_MAX}`,
+    `RETRY_BASE_SECONDS = ${OPENSEND_RETRY_BASE_MS / OPENSEND_MS_PER_SECOND}`,
+    `RETRY_WAIT_MAX_SECONDS = ${OPENSEND_RETRY_WAIT_MAX_MS / OPENSEND_MS_PER_SECOND}`,
+    `RETRY_AFTER_HEADER = ${pythonString(OPENSEND_RETRY_AFTER_HEADER)}`,
+    `RETRY_STATUSES = ${pythonTuple(OPENSEND_RETRY_STATUSES.map(String))}`,
+    `RATE_LIMITED = ${OPENSEND_RATE_LIMITED}`,
+    `SAFE_VERBS = ${pythonTuple(OPENSEND_SAFE_VERBS.map(pythonString))}`,
+    `PAGE_LIMIT = ${OPENSEND_PAGE_LIMIT}`,
     ...pythonCodes().map(([name, code]) => `${name}_CODE = ${pythonString(code)}`),
     `NETWORK_MESSAGE = ${pythonString(OPENSEND_NETWORK_MESSAGE)}`,
     `TIMEOUT_MESSAGE = ${pythonString(OPENSEND_TIMEOUT_MESSAGE)}`,
@@ -454,6 +482,7 @@ const constantsFile = (): string =>
     `SIGNATURE_OLD_MESSAGE = ${pythonString(OPENSEND_SIGNATURE_OLD)}`,
     `SIGNATURE_WRONG_MESSAGE = ${pythonString(OPENSEND_SIGNATURE_WRONG)}`,
     `SIGNATURE_BODY_MESSAGE = ${pythonString(OPENSEND_SIGNATURE_BODY)}`,
+    ...listsLines(model),
     '',
   ].join('\n')
 
@@ -466,6 +495,7 @@ const initFile = (): string =>
     '',
     'from ._constants import SIGNATURE_HEADER, VERSION',
     `from ._errors import ${PRODUCT_CLASS}Error`,
+    'from ._paging import each',
     `from ._resources import ${PRODUCT_CLASS}`,
     'from ._webhooks import WebhookEvent, verify_webhook',
     '',
@@ -508,7 +538,7 @@ export const pythonExample = (method: SdkMethodModel): string => {
 
 const pythonFiles = (model: SdkModel): SdkFile[] => [
   { path: `${SDK_PYTHON_PACKAGE_ROOT}/${SDK_PYTHON_FILES.INIT}`, content: initFile() },
-  { path: `${SDK_PYTHON_PACKAGE_ROOT}/${SDK_PYTHON_FILES.CONSTANTS}`, content: constantsFile() },
+  { path: `${SDK_PYTHON_PACKAGE_ROOT}/${SDK_PYTHON_FILES.CONSTANTS}`, content: constantsFile(model) },
   { path: `${SDK_PYTHON_PACKAGE_ROOT}/${SDK_PYTHON_FILES.RESOURCES}`, content: resourcesFile(model) },
   { path: `${SDK_PYTHON_PACKAGE_ROOT}/${SDK_PYTHON_FILES.TYPES}`, content: typesFile(model) },
 ]

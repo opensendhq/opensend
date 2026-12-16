@@ -51,8 +51,36 @@ Every call returns what the API answered, as plain dictionaries and lists, and r
 | `OPENSEND_API_KEY` | `OpenSend(key)` | The API key. Make one in the dashboard, under API keys |
 | `OPENSEND_API_URL` | `base_url` | The address of the API: `https://api.opensend.sh` unless you name your own server |
 | | `timeout` | How long a call may wait for its answer, in seconds: 30 unless you change it |
+| | `max_retries` | How many times a call is tried again, from 0 to 10: 0 unless you change it |
 
 What you pass to `OpenSend()` wins over the environment.
+
+## Retries
+
+With `max_retries`, a call that was refused for going too fast (`429`) is tried again after the
+wait the API names in `Retry-After`. A call that failed on the way or on the server (`500`,
+`502`, `503`, `504`, no answer) is tried again only when a second try cannot do it twice: a
+read, or a write that carries an idempotency key. Without `Retry-After` the waits grow from
+half a second, up to 30 seconds. The error of the last try is raised, with `retry_after` in
+seconds when the API gave one.
+
+```python
+opensend = OpenSend("os_...", max_retries=3)
+```
+
+## Every page of a list
+
+`each()` walks a list page by page and hands you one item at a time, for as long as you keep
+asking. It takes a list call and its input, with the id in the input for a list whose address
+holds one, such as `each(opensend.templates.versions, {"id": "tpl_..."})`.
+
+```python
+from opensend import OpenSend, each
+
+opensend = OpenSend()
+for contact in each(opensend.contacts.list, {"limit": 100}):
+    print(contact["email"])
+```
 
 ## Your own server
 
@@ -85,14 +113,14 @@ the other way round. The address must be `https`, or plain `http` on this comput
   `opensend.runs.get("run_...", {"automationId": "auto_..."})` when it needs more.
 - `emails.send`, `emails.batch` and `events.send` also take `idempotency_key=`: a repeat with
   the same key answers with the first result and sends nothing twice.
-- Each call is one request, and the client never retries it: `opensend.emails.send()` is
+- Each call is one request, and it is sent again only when you turn retries on (see Retries): `opensend.emails.send()` is
   `POST /v1/emails`. Your editor shows the request of every call and links its page in the
   docs, where the same method is also shown over REST, in the other SDKs, as a command and as
   an MCP tool.
 
 ## Errors
 
-`OpenSendError` carries `status`, `code`, `type`, `request_id` and `message`, and
+`OpenSendError` carries `status`, `code`, `type`, `request_id`, `retry_after` and `message`, and
 `__cause__` holds what failed underneath. The code is the API's own when it answered, such as
 `validation_error` or `not_found`, and otherwise one of these:
 
@@ -100,7 +128,7 @@ the other way round. The address must be `https`, or plain `http` on this comput
 | --- | --- |
 | `missing_api_key` | No key was given, and none is in the environment |
 | `browser_refused` | The client was made in a web page. It runs on a server only |
-| `invalid_option` | An address that is not `https`, a timeout that is not a number of seconds above 0, or a key with a character a header cannot carry |
+| `invalid_option` | An address that is not `https`, a timeout that is not a number of seconds above 0, a `max_retries` outside 0 to 10, or a key with a character a header cannot carry. `each()` says the same when it is given something that is not a list call of the client, or a list input with `before` |
 | `missing_parameter` | A value the address needs, such as an id, is missing |
 | `network_error` | The API could not be reached. `__cause__` holds what failed |
 | `timeout` | The API did not answer in time |

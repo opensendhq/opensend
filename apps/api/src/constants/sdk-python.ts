@@ -105,6 +105,7 @@ export const SDK_PYTHON_EXPORTS: string[] = [
   `${PRODUCT_CLASS}Error`,
   'WebhookEvent',
   '__version__',
+  'each',
   'verify_webhook',
 ]
 
@@ -141,5 +142,5 @@ export const SDK_PYTHON_RESOURCES_HEAD: string[] = [
 
 export const SDK_PYTHON_CODE_DETAILS: Record<string, string> = {
   invalid_option:
-    'A setting of the client is wrong: an address that is not https, or a timeout that is not a number of seconds above 0.',
+    'A setting of the client is wrong: an address that is not https, a timeout that is not a number of seconds above 0, or a `max_retries` outside 0 to 10. `each()` says the same when it is given something that is not a list call of the client, or a list input with `before`.',
 }

@@ -8,7 +8,12 @@ import type { DashboardDocsLanguageFacts } from '@repo/api/types/interfaces/dash
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { PRODUCT_SLUG } from '@repo/api/constants/product-config'
-import { SDK_JAVA_BODY, SDK_JAVA_ERROR, SDK_JAVA_WEBHOOK } from '@repo/api/constants/sdk-java'
+import {
+  SDK_JAVA_BODY,
+  SDK_JAVA_CLIENT,
+  SDK_JAVA_ERROR,
+  SDK_JAVA_WEBHOOK,
+} from '@repo/api/constants/sdk-java'
 import { m } from '@repo/messages/paraglide/messages'
 import { fillPath } from '@repo/api/constants/paths'
 
@@ -36,6 +41,27 @@ export const SITE_CHANGELOG_JAVA: SiteChangelogRelease[] = [
         lead: () => m['site.changelog.notes.webhooksRedeliverLead'](),
         line: () => m['site.changelog.notes.webhooksRedeliverLine'](),
         to: docs('webhooks'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.sdkRetriesLead'](),
+        line: () =>
+          m['site.changelog.notes.languageRetriesLine']({
+            option: 'maxRetries',
+            field: 'retryAfter()',
+          }),
+        to: docs('sdk'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.sdkEachLead'](),
+        line: () =>
+          m['site.changelog.notes.languageEachLine']({
+            call: `${SDK_JAVA_CLIENT}.each(${PRODUCT_SLUG}.contacts()::list)`,
+          }),
+        to: docs('sdk'),
       },
     ],
   },

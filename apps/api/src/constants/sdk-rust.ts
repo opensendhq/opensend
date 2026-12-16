@@ -86,5 +86,5 @@ export const SDK_RUST_HEX: number = 16
 
 export const SDK_RUST_CODE_DETAILS: Record<string, string> = {
   invalid_option:
-    'A setting of the client or a value of a call is wrong: an address that is not https, a timeout that is not above 0, or an input that is not a JSON object.',
+    'A setting of the client or a value of a call is wrong: an address that is not https, a timeout that is not above 0, a `max_retries` above 10, or an input that is not a JSON object. `each` says the same when it is given something that is not a list call of the client, or a list input with `before`.',
 }

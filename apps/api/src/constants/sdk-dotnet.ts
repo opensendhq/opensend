@@ -89,7 +89,8 @@ export const SDK_DOTNET_CANCEL_ARG: string = 'cancellationToken'
 export const SDK_DOTNET_WORD: RegExp = /(^|_)([a-z])/g
 
 export const SDK_DOTNET_CODE_DETAILS: Record<string, string> = {
-  aborted: 'The cancellation token was cancelled before the API answered.',
+  aborted:
+    'The cancellation token was cancelled before the API answered or while the client waited to try again.',
   invalid_option:
-    'A setting of the client is wrong: an address that is not https, or a timeout that is not a time span above 0.',
+    'A setting of the client is wrong: an address that is not https, a timeout that is not a time span above 0, or a `MaxRetries` outside 0 to 10. `OpenSendClient.EachAsync` says the same when it is given something that is not a list call of the client, or a list input with `before`.',
 }

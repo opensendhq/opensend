@@ -3,6 +3,7 @@ import { DASHBOARD_DOCS_RESOURCES } from '#api/constants/dashboard-docs'
 import { DASHBOARD_SDK_TYPE_WORD } from '#api/constants/dashboard-sdk'
 import { fillPath } from '#api/constants/paths'
 import { PRODUCT_SITE_URL } from '#api/constants/product-config'
+import { valuesOf } from '#api/constants/sets'
 import {
   SDK_ID_FIELD,
   SDK_IDEMPOTENCY_FIELD,
@@ -25,6 +26,7 @@ import type {
 } from '#api/types/interfaces/sdk-languages'
 import type { DashboardNamespace } from '#api/types/types/dashboard-sets'
 import type { SdkLiteral, SdkShapeKind } from '#api/types/types/sdk-languages'
+import { OPENSEND_PAGE_FIELDS } from '@open-send/sdk/constants/client'
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -170,3 +172,13 @@ export const sdkModelOf = (list: readonly DashboardMethod[]): SdkModel => {
 }
 
 export const sdkModel = (): SdkModel => sdkModelOf(dashboardSdkMethods())
+
+export const sdkListFields = (method: SdkMethodModel): string[] => {
+  const names = method.rest.fields.map((field) => field.name)
+  if (!names.includes(OPENSEND_PAGE_FIELDS.LIMIT)) return []
+  const paging: string[] = valuesOf(OPENSEND_PAGE_FIELDS)
+  return names.filter((name) => paging.includes(name))
+}
+
+export const sdkLists = (model: SdkModel): SdkMethodModel[] =>
+  model.methods.filter((method) => sdkListFields(method).length > 0)

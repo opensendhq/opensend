@@ -47,7 +47,7 @@ import {
   SDK_DOTNET_WORD,
 } from '#api/constants/sdk-dotnet'
 import { SDK_ID_FIELD, SDK_LANGUAGE_IDS } from '#api/constants/sdk-languages'
-import { sdkPascal } from '#api/lib/sdk-languages/model'
+import { sdkListFields, sdkLists, sdkPascal } from '#api/lib/sdk-languages/model'
 import type { DashboardDocsLanguageFacts } from '#api/types/interfaces/dashboard-docs'
 import type {
   SdkDotnetSignature,
@@ -65,7 +65,15 @@ import {
   OPENSEND_KEY_ENV,
   OPENSEND_MS_PER_SECOND,
   OPENSEND_NETWORK_MESSAGE,
+  OPENSEND_PAGE_LIMIT,
+  OPENSEND_RATE_LIMITED,
   OPENSEND_REQUEST_ID_HEADER,
+  OPENSEND_RETRIES_MAX,
+  OPENSEND_RETRY_AFTER_HEADER,
+  OPENSEND_RETRY_BASE_MS,
+  OPENSEND_RETRY_STATUSES,
+  OPENSEND_RETRY_WAIT_MAX_MS,
+  OPENSEND_SAFE_VERBS,
   OPENSEND_SIGNATURE_BODY,
   OPENSEND_SIGNATURE_MISSING,
   OPENSEND_SIGNATURE_NO_SECRET,
@@ -248,7 +256,19 @@ const textConstant = (name: string, value: string): string =>
 const wholeConstant = (name: string, value: number): string =>
   `${SDK_DOTNET_INDENT}internal const int ${name} = ${value};`
 
-const constantLines = (): string[] => [
+const dotnetArray = (items: string[]): string => `{ ${items.join(', ')} }`
+
+const listsLines = (model: SdkModel): string[] => [
+  `${SDK_DOTNET_INDENT}internal static readonly IReadOnlyDictionary<string, string[]> Lists = new Dictionary<string, string[]>(StringComparer.Ordinal)`,
+  `${SDK_DOTNET_INDENT}{`,
+  ...sdkLists(model).map(
+    (method) =>
+      `${SDK_DOTNET_INDENT_TWICE}[${dotnetString(method.name)}] = new[] ${dotnetArray(sdkListFields(method).map(dotnetString))},`,
+  ),
+  `${SDK_DOTNET_INDENT}};`,
+]
+
+const constantLines = (model: SdkModel): string[] => [
   textConstant('Version', SDK_DOTNET_VERSION),
   textConstant('SignatureHeader', DASHBOARD_WEBHOOK_SIGNATURE_HEADER),
   textConstant('Name', PRODUCT_NAME),
@@ -260,6 +280,14 @@ const constantLines = (): string[] => [
   textConstant('IdempotencyHeader', OPENSEND_IDEMPOTENCY_HEADER),
   wholeConstant('TimeoutSeconds', OPENSEND_TIMEOUT_MS / OPENSEND_MS_PER_SECOND),
   wholeConstant('ToleranceSeconds', OPENSEND_SIGNATURE_TOLERANCE_S),
+  wholeConstant('RetriesMax', OPENSEND_RETRIES_MAX),
+  wholeConstant('RetryBaseMs', OPENSEND_RETRY_BASE_MS),
+  wholeConstant('RetryWaitMaxMs', OPENSEND_RETRY_WAIT_MAX_MS),
+  textConstant('RetryAfterHeader', OPENSEND_RETRY_AFTER_HEADER),
+  `${SDK_DOTNET_INDENT}internal static readonly int[] RetryStatuses = ${dotnetArray(OPENSEND_RETRY_STATUSES.map(String))};`,
+  wholeConstant('RateLimited', OPENSEND_RATE_LIMITED),
+  `${SDK_DOTNET_INDENT}internal static readonly string[] SafeVerbs = ${dotnetArray(OPENSEND_SAFE_VERBS.map(dotnetString))};`,
+  wholeConstant('PageLimit', OPENSEND_PAGE_LIMIT),
   ...dotnetCodes().map(([name, code]) => textConstant(`${dotnetName(name)}Code`, code)),
   textConstant('NetworkMessage', OPENSEND_NETWORK_MESSAGE),
   textConstant('TimeoutMessage', OPENSEND_TIMEOUT_MESSAGE),
@@ -272,15 +300,16 @@ const constantLines = (): string[] => [
   textConstant('SignatureOldMessage', OPENSEND_SIGNATURE_OLD),
   textConstant('SignatureWrongMessage', OPENSEND_SIGNATURE_WRONG),
   textConstant('SignatureBodyMessage', OPENSEND_SIGNATURE_BODY),
+  ...listsLines(model),
 ]
 
-const constantsFile = (): string =>
+const constantsFile = (model: SdkModel): string =>
   [
     `namespace ${PRODUCT_DOTNET_NAMESPACE};`,
     '',
     `internal static class ${SDK_DOTNET_FILES.CONSTANTS}`,
     '{',
-    ...constantLines(),
+    ...constantLines(model),
     '}',
     '',
   ].join('\n')
@@ -288,7 +317,7 @@ const constantsFile = (): string =>
 const sourceFile = (name: string): string => `${SDK_DOTNET_SOURCE}/${name}${SDK_DOTNET_EXTENSION}`
 
 const dotnetFiles = (model: SdkModel): SdkFile[] => [
-  { path: sourceFile(SDK_DOTNET_FILES.CONSTANTS), content: constantsFile() },
+  { path: sourceFile(SDK_DOTNET_FILES.CONSTANTS), content: constantsFile(model) },
   { path: sourceFile(SDK_DOTNET_FILES.CLIENT_RESOURCES), content: clientResourcesFile(model) },
   ...model.namespaces.map((namespace) => ({
     path: sourceFile(`${SDK_DOTNET_RESOURCES}/${dotnetResourceName(namespace.name)}`),

@@ -9,6 +9,14 @@ pub(crate) const REQUEST_ID_HEADER: &str = "x-request-id";
 pub(crate) const IDEMPOTENCY_HEADER: &str = "idempotency-key";
 pub(crate) const TIMEOUT_SECONDS: u64 = 30;
 pub(crate) const TOLERANCE_SECONDS: u64 = 300;
+pub(crate) const RETRIES_MAX: u64 = 10;
+pub(crate) const RETRY_BASE_MS: u64 = 500;
+pub(crate) const RETRY_WAIT_MAX_MS: u64 = 30000;
+pub(crate) const RETRY_AFTER_HEADER: &str = "retry-after";
+pub(crate) const RETRY_STATUSES: [u16; 5] = [429, 500, 502, 503, 504];
+pub(crate) const RATE_LIMITED: u16 = 429;
+pub(crate) const SAFE_VERBS: [&str; 1] = ["GET"];
+pub(crate) const PAGE_LIMIT: u64 = 100;
 pub(crate) const MISSING_KEY_CODE: &str = "missing_api_key";
 pub(crate) const MISSING_PARAMETER_CODE: &str = "missing_parameter";
 pub(crate) const NETWORK_CODE: &str = "network_error";
@@ -26,3 +34,28 @@ pub(crate) const SIGNATURE_MISSING_MESSAGE: &str = "The webhook has no signature
 pub(crate) const SIGNATURE_OLD_MESSAGE: &str = "The webhook is too old, or the clocks are too far apart.";
 pub(crate) const SIGNATURE_WRONG_MESSAGE: &str = "The signature does not match: the secret is wrong or the body was changed.";
 pub(crate) const SIGNATURE_BODY_MESSAGE: &str = "The webhook body is not the JSON of an event.";
+pub(crate) const LISTS: &[(&str, &[&str])] = &[
+    ("emails.list", &["limit", "offset", "after", "before"]),
+    ("broadcasts.list", &["limit", "offset", "after", "before"]),
+    ("audiences.list", &["limit", "offset", "after", "before"]),
+    ("templates.list", &["limit", "offset", "after", "before"]),
+    ("templates.versions", &["limit", "offset"]),
+    ("templates.starters", &["limit", "offset"]),
+    ("automations.list", &["limit", "offset", "after", "before"]),
+    ("automations.versions", &["limit", "offset"]),
+    ("runs.list", &["limit", "offset", "after", "before"]),
+    ("events.list", &["limit", "offset", "after", "before"]),
+    ("domains.list", &["limit", "offset", "after", "before"]),
+    ("apiKeys.list", &["limit", "offset", "after", "before"]),
+    ("webhooks.list", &["limit", "offset", "after", "before"]),
+    ("webhooks.deliveries", &["limit", "offset", "after", "before"]),
+    ("imports.list", &["limit", "offset", "after", "before"]),
+    ("images.list", &["limit", "offset", "after", "before"]),
+    ("contacts.list", &["limit", "offset", "after", "before"]),
+    ("contactProperties.list", &["limit", "offset", "after", "before"]),
+    ("topics.list", &["limit", "offset", "after", "before"]),
+    ("suppressions.list", &["limit", "cursor"]),
+    ("inbound.list", &["limit", "offset", "after", "before"]),
+    ("logs.list", &["limit", "offset", "after", "before"]),
+    ("members.list", &["limit", "offset", "after", "before"]),
+];

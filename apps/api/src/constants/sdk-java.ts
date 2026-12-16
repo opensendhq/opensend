@@ -96,9 +96,10 @@ export const SDK_JAVA_TAKEN: string[] = [
 ]
 
 export const SDK_JAVA_CODE_DETAILS: Record<string, string> = {
-  aborted: 'The thread was interrupted before the API answered.',
+  aborted:
+    'The thread was interrupted before the API answered or while the client waited to try again.',
   invalid_option:
-    'A setting of the client is wrong: an address that is not https, or a timeout that is not a duration above 0.',
+    'A setting of the client is wrong: an address that is not https, a timeout that is not a duration above 0, or a `maxRetries` outside 0 to 10. `OpenSend.each` says the same when it is given something that is not a list call of the client, or a list input with `before`.',
 }
 
 export const SDK_JAVA_NULL_ITEM: string =

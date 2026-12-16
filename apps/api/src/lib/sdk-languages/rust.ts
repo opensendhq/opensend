@@ -46,7 +46,7 @@ import {
   SDK_RUST_SOURCE,
   SDK_RUST_VERSION,
 } from '#api/constants/sdk-rust'
-import { sdkPascal } from '#api/lib/sdk-languages/model'
+import { sdkListFields, sdkLists, sdkPascal } from '#api/lib/sdk-languages/model'
 import type { DashboardDocsLanguageFacts } from '#api/types/interfaces/dashboard-docs'
 import type {
   SdkFile,
@@ -63,7 +63,15 @@ import {
   OPENSEND_KEY_ENV,
   OPENSEND_MS_PER_SECOND,
   OPENSEND_NETWORK_MESSAGE,
+  OPENSEND_PAGE_LIMIT,
+  OPENSEND_RATE_LIMITED,
   OPENSEND_REQUEST_ID_HEADER,
+  OPENSEND_RETRIES_MAX,
+  OPENSEND_RETRY_AFTER_HEADER,
+  OPENSEND_RETRY_BASE_MS,
+  OPENSEND_RETRY_STATUSES,
+  OPENSEND_RETRY_WAIT_MAX_MS,
+  OPENSEND_SAFE_VERBS,
   OPENSEND_SIGNATURE_BODY,
   OPENSEND_SIGNATURE_MISSING,
   OPENSEND_SIGNATURE_NO_SECRET,
@@ -246,7 +254,18 @@ const textConstant = (name: string, value: string): string =>
 const wholeConstant = (name: string, value: number): string =>
   `pub(crate) const ${name}: u64 = ${value};`
 
-const constantsFile = (): string =>
+const rustList = (items: string[]): string => `[${items.join(', ')}]`
+
+const listsLines = (model: SdkModel): string[] => [
+  'pub(crate) const LISTS: &[(&str, &[&str])] = &[',
+  ...sdkLists(model).map(
+    (method) =>
+      `${SDK_RUST_INDENT}(${rustString(method.name)}, &${rustList(sdkListFields(method).map(rustString))}),`,
+  ),
+  '];',
+]
+
+const constantsFile = (model: SdkModel): string =>
   [
     textConstant('VERSION', SDK_RUST_VERSION),
     textConstant('SIGNATURE_HEADER', DASHBOARD_WEBHOOK_SIGNATURE_HEADER),
@@ -259,6 +278,14 @@ const constantsFile = (): string =>
     textConstant('IDEMPOTENCY_HEADER', OPENSEND_IDEMPOTENCY_HEADER),
     wholeConstant('TIMEOUT_SECONDS', OPENSEND_TIMEOUT_MS / OPENSEND_MS_PER_SECOND),
     wholeConstant('TOLERANCE_SECONDS', OPENSEND_SIGNATURE_TOLERANCE_S),
+    wholeConstant('RETRIES_MAX', OPENSEND_RETRIES_MAX),
+    wholeConstant('RETRY_BASE_MS', OPENSEND_RETRY_BASE_MS),
+    wholeConstant('RETRY_WAIT_MAX_MS', OPENSEND_RETRY_WAIT_MAX_MS),
+    textConstant('RETRY_AFTER_HEADER', OPENSEND_RETRY_AFTER_HEADER),
+    `pub(crate) const RETRY_STATUSES: [u16; ${OPENSEND_RETRY_STATUSES.length}] = ${rustList(OPENSEND_RETRY_STATUSES.map(String))};`,
+    `pub(crate) const RATE_LIMITED: u16 = ${OPENSEND_RATE_LIMITED};`,
+    `pub(crate) const SAFE_VERBS: [&str; ${OPENSEND_SAFE_VERBS.length}] = ${rustList(OPENSEND_SAFE_VERBS.map(rustString))};`,
+    wholeConstant('PAGE_LIMIT', OPENSEND_PAGE_LIMIT),
     ...rustCodes().map(([name, code]) => textConstant(`${name}_CODE`, code)),
     textConstant('NETWORK_MESSAGE', OPENSEND_NETWORK_MESSAGE),
     textConstant('TIMEOUT_MESSAGE', OPENSEND_TIMEOUT_MESSAGE),
@@ -270,13 +297,14 @@ const constantsFile = (): string =>
     textConstant('SIGNATURE_OLD_MESSAGE', OPENSEND_SIGNATURE_OLD),
     textConstant('SIGNATURE_WRONG_MESSAGE', OPENSEND_SIGNATURE_WRONG),
     textConstant('SIGNATURE_BODY_MESSAGE', OPENSEND_SIGNATURE_BODY),
+    ...listsLines(model),
     '',
   ].join('\n')
 
 const sourceFile = (name: string): string => `${SDK_RUST_SOURCE}/${name}${SDK_RUST_EXTENSION}`
 
 const rustFiles = (model: SdkModel): SdkFile[] => [
-  { path: sourceFile(SDK_RUST_FILES.CONSTANTS), content: constantsFile() },
+  { path: sourceFile(SDK_RUST_FILES.CONSTANTS), content: constantsFile(model) },
   {
     path: sourceFile(`${SDK_RUST_FILES.RESOURCES}/${SDK_RUST_FILES.INDEX}`),
     content: indexFile(model),

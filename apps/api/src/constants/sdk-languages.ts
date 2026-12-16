@@ -36,6 +36,12 @@ export const SDK_ID_FIELD: string = 'id'
 
 export const SDK_IDEMPOTENCY_FIELD: string = 'idempotencyKey'
 
+export const SDK_PAGE_ITEMS: string = 'data'
+
+export const SDK_PAGE_MORE: string = 'hasMore'
+
+export const SDK_PAGE_NEXT: string = 'next'
+
 export const SDK_SCHEMA_OBJECT: string = 'object'
 
 export const SDK_SCHEMA_ARRAY: string = 'array'

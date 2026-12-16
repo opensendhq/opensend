@@ -49,10 +49,51 @@ API as keys, or an `opensend::Error` when the API refuses or the call fails.
 | `OPENSEND_API_KEY` | `Client::with_key(key)`, or `.api_key(key)` | The API key. Make one in the dashboard, under API keys |
 | `OPENSEND_API_URL` | `.base_url(url)` | The address of the API: `https://api.opensend.sh` unless you name your own server |
 | | `.timeout(duration)` | How long a call may take in all, as a `Duration`: 30 seconds unless you change it |
+| | `.max_retries(count)` | How many times a call is tried again, from 0 to 10: 0 unless you change it |
 
 `Client::new()` reads both from the environment, and what you give `Client::builder()` wins over
 it. A client keeps nothing between calls and is `Send`, `Sync` and `Clone`, so build one and
 share it.
+
+## Retries
+
+With `.max_retries(count)`, a call that was refused for going too fast (`429`) is tried again after the
+wait the API names in `Retry-After`. A call that failed on the way or on the server (`500`,
+`502`, `503`, `504`, no answer) is tried again only when a second try cannot do it twice: a
+read, or a write that carries an idempotency key. Without `Retry-After` the waits grow from
+half a second, up to 30 seconds. A wait blocks the thread, as a call does. The error of the last try is returned, with `retry_after()` in
+seconds when the API gave one.
+
+```rust,no_run
+use opensend::{Client, Error};
+
+fn main() -> Result<(), Error> {
+    let opensend = Client::builder().api_key("os_...").max_retries(3).build()?;
+
+    println!("{}", opensend.max_retries());
+    Ok(())
+}
+```
+
+## Every page of a list
+
+`opensend::each` walks a list page by page and hands you one item at a time, as an `Iterator`
+that asks for the next page only when you get there. It takes a function that makes a list call
+of the client with the input it is given, and the input. Each item is a `Result`, and after an
+error the iterator ends.
+
+```rust,no_run
+use opensend::{each, json, Client, Error};
+
+fn main() -> Result<(), Error> {
+    let opensend = Client::new()?;
+
+    for contact in each(|input| opensend.contacts().list(input), json!({"limit": 100})) {
+        println!("{}", contact?["email"]);
+    }
+    Ok(())
+}
+```
 
 ## Your own server
 
@@ -103,14 +144,14 @@ the other way round. The address must be `https`, or plain `http` on this comput
   and sends nothing twice.
 - A call blocks its thread until the API answers. In async code, run it where blocking is
   allowed, such as `tokio::task::spawn_blocking`.
-- Each call is one request on a connection of its own, and the client never retries it:
+- Each call is one request on a connection of its own, and it is sent again only when you turn retries on (see Retries):
   `opensend.emails().send` is `POST /v1/emails`. The docs show every method over REST, in every
   SDK, as a command and as an MCP tool.
 - The client never prints its key: `{:?}` shows the address and the timeout alone.
 
 ## Errors
 
-`opensend::Error` carries `code()`, `status()`, `error_type()` and `request_id()`, with the
+`opensend::Error` carries `code()`, `status()`, `error_type()`, `request_id()` and `retry_after()`, with the
 sentence in `message()`, which is also what it prints, and `source()` holds what failed
 underneath. The code is the API's own when it answered, such as `validation_error` or
 `not_found`, and otherwise one of these:
@@ -118,7 +159,7 @@ underneath. The code is the API's own when it answered, such as `validation_erro
 | Code | When |
 | --- | --- |
 | `missing_api_key` | No key was given, and none is in the environment |
-| `invalid_option` | An address that is not `https`, a timeout that is not above 0, a key or an idempotency key with a character a header cannot carry, or an input that is not a JSON object |
+| `invalid_option` | An address that is not `https`, a timeout that is not above 0, a `max_retries` above 10, a key or an idempotency key with a character a header cannot carry, or an input that is not a JSON object. `each` says the same when it is given something that is not a list call of the client, or a list input with `before` |
 | `missing_parameter` | A value the address needs, such as an id, is missing |
 | `network_error` | The API could not be reached. `source()` holds what failed |
 | `timeout` | The API did not answer in time |

@@ -7,7 +7,7 @@ require "opensend"
 
 class PackageTest < Minitest::Test
   ROOT = File.expand_path("..", __dir__)
-  OWN_METHODS = %i[base_url timeout inspect].freeze
+  OWN_METHODS = %i[base_url timeout max_retries inspect].freeze
 
   def spec
     Gem::Specification.load(File.join(ROOT, "opensend-sdk.gemspec"))
@@ -35,6 +35,7 @@ class PackageTest < Minitest::Test
   def test_exports_what_it_names
     assert_equal %i[Client Error Resource Resources SIGNATURE_HEADER VERSION], OpenSend.constants.sort
     assert_respond_to OpenSend, :verify_webhook
+    assert_respond_to OpenSend, :each
     assert_equal %i[payload signature secret tolerance_seconds now],
                  OpenSend.method(:verify_webhook).parameters.map(&:last)
   end

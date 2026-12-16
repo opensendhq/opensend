@@ -8,6 +8,7 @@ pub struct Error {
     status: Option<u16>,
     kind: Option<String>,
     request_id: Option<String>,
+    retry_after: Option<u64>,
     source: Option<Cause>,
 }
 
@@ -19,6 +20,7 @@ impl Error {
             status: None,
             kind: None,
             request_id: None,
+            retry_after: None,
             source: None,
         }
     }
@@ -37,6 +39,11 @@ impl Error {
         self.status = Some(status);
         self.kind = kind;
         self.request_id = request_id;
+        self
+    }
+
+    pub(crate) fn waiting(mut self, retry_after: Option<u64>) -> Self {
+        self.retry_after = retry_after;
         self
     }
 
@@ -59,6 +66,10 @@ impl Error {
     pub fn request_id(&self) -> Option<&str> {
         self.request_id.as_deref()
     }
+
+    pub fn retry_after(&self) -> Option<u64> {
+        self.retry_after
+    }
 }
 
 impl fmt::Display for Error {
@@ -75,6 +86,7 @@ impl fmt::Debug for Error {
             .field("status", &self.status)
             .field("type", &self.kind)
             .field("request_id", &self.request_id)
+            .field("retry_after", &self.retry_after)
             .finish()
     }
 }

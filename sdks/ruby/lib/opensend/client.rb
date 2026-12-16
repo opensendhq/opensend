@@ -3,6 +3,7 @@
 require "json"
 require "net/http"
 require "openssl"
+require "time"
 require "uri"
 require "zlib"
 
@@ -13,6 +14,7 @@ module OpenSend
     UNSAFE = /[\x00-\x20\x7f]/
     TRAILING_SLASHES = %r{/+\z}
     SEGMENT_UNSAFE = %r{[^A-Za-z0-9\-_.!~*'()]}n
+    SECONDS = /\A[0-9]+\z/
     LEADING_ZEROS = /\A0*/
     TRAILING_ZEROS = /0+\z/
     LOOPBACK = %w[localhost 127.0.0.1 ::1].freeze
@@ -24,6 +26,7 @@ module OpenSend
     HTTP = "http"
     JSON_TYPE = "application/json"
     ID = "id"
+    IDEMPOTENCY_FIELD = "idempotencyKey"
     WASM = "wasm"
     UNDEFINED = "undefined"
     TIME_FORMAT = "%Y-%m-%dT%H:%M:%S.%LZ"
@@ -43,6 +46,7 @@ module OpenSend
     ].freeze
     MISSING_KEY = "Give an API key: #{NAME}::Client.new(key), or set #{KEY_ENV}.".freeze
     INVALID_TIMEOUT = "Give timeout as a number of seconds, above 0 and up to 2147483.647."
+    INVALID_RETRIES = "Give max_retries as a whole number from 0 to #{RETRIES_MAX}.".freeze
     REDIRECTED = "The API answered with a redirect, which the client does not follow, so the key " \
                  "never goes to another address. Check base_url or #{URL_ENV}.".freeze
 
@@ -52,6 +56,7 @@ module OpenSend
       :UNSAFE,
       :TRAILING_SLASHES,
       :SEGMENT_UNSAFE,
+      :SECONDS,
       :LEADING_ZEROS,
       :TRAILING_ZEROS,
       :LOOPBACK,
@@ -63,6 +68,7 @@ module OpenSend
       :HTTP,
       :JSON_TYPE,
       :ID,
+      :IDEMPOTENCY_FIELD,
       :WASM,
       :UNDEFINED,
       :TIME_FORMAT,
@@ -74,12 +80,13 @@ module OpenSend
       :NETWORK_ERRORS,
       :MISSING_KEY,
       :INVALID_TIMEOUT,
+      :INVALID_RETRIES,
       :REDIRECTED,
     )
 
-    attr_reader :base_url, :timeout
+    attr_reader :base_url, :timeout, :max_retries
 
-    def initialize(api_key = nil, base_url: nil, timeout: nil)
+    def initialize(api_key = nil, base_url: nil, timeout: nil, max_retries: nil)
       raise Error.new(BROWSER_MESSAGE, code: BROWSER_CODE) if in_browser?
 
       key = setting(api_key.nil? ? ENV.fetch(KEY_ENV, "") : api_key, "api_key")
@@ -89,6 +96,7 @@ module OpenSend
       given = setting(base_url.nil? ? ENV.fetch(URL_ENV, "") : base_url, "base_url")
       @base_url = address(given.sub(TRAILING_SLASHES, ""))
       @timeout = seconds(timeout)
+      @max_retries = retries(max_retries)
       @api_key = key
     end
 
@@ -139,12 +147,63 @@ module OpenSend
       value
     end
 
+    def retries(value)
+      return 0 if value.nil?
+      raise invalid(INVALID_RETRIES) unless value.is_a?(Integer) && value.between?(0, RETRIES_MAX)
+
+      value
+    end
+
     def transmit(name, verb, path, id, params, fields, idempotency_key = nil)
+      Paging.listed(name)
       target, body = request_of(name, verb, path, id, params, fields)
       uri = URI.parse("#{@base_url}#{target}")
-      request = Net::HTTPGenericRequest.new(verb, !body.nil?, true, uri.request_uri, headers_of(body, idempotency_key))
-      request.body = body unless body.nil?
-      answered(*exchange(uri, request))
+      keyed = !idempotency_key.to_s.empty? || keyed?(id, params, fields)
+      attempt = 0
+      begin
+        request = Net::HTTPGenericRequest.new(verb, !body.nil?, true, uri.request_uri, headers_of(body, idempotency_key))
+        request.body = body unless body.nil?
+        answered(*exchange(uri, request))
+      rescue Error => e
+        raise if attempt >= @max_retries || !retryable?(e, verb, keyed)
+
+        sleep(wait_of(e, attempt))
+        attempt += 1
+        retry
+      end
+    end
+
+    def keyed?(*given)
+      given.any? do |held|
+        next false unless held.is_a?(Hash)
+
+        key = held[IDEMPOTENCY_FIELD] || held[IDEMPOTENCY_FIELD.to_sym]
+        key.is_a?(String) && !key.empty?
+      end
+    end
+
+    def retryable?(error, verb, keyed)
+      return true if error.status == RATE_LIMITED
+      return false unless SAFE_VERBS.include?(verb) || keyed
+      return [NETWORK_CODE, TIMEOUT_CODE].include?(error.code) if error.status.nil?
+
+      RETRY_STATUSES.include?(error.status)
+    end
+
+    def wait_of(error, attempt)
+      return [error.retry_after, RETRY_WAIT_MAX_SECONDS].min.to_f unless error.retry_after.nil?
+
+      grown = [RETRY_BASE_SECONDS * (2**attempt), RETRY_WAIT_MAX_SECONDS].min
+      (grown / 2.0) + (rand * (grown / 2.0))
+    end
+
+    def retry_after_of(answer)
+      given = answer[RETRY_AFTER_HEADER].to_s.strip
+      return given.to_i if SECONDS.match?(given)
+
+      [(Time.httpdate(given) - Time.now).ceil, 0].max
+    rescue ArgumentError
+      nil
     end
 
     def request_of(name, verb, path, id, params, fields)
@@ -302,14 +361,14 @@ module OpenSend
       if REDIRECTS.include?(status)
         raise Error.new(REDIRECTED, code: UNEXPECTED_CODE, status: status, request_id: request_id)
       end
-      raise refusal(text, status, request_id) unless SUCCESS.cover?(status)
+      raise refusal(text, status, request_id, retry_after_of(answer)) unless SUCCESS.cover?(status)
 
       JSON.parse(text, symbolize_names: true)
     rescue JSON::ParserError, EncodingError
       raise Error.new(UNEXPECTED_MESSAGE, code: UNEXPECTED_CODE, status: status, request_id: request_id)
     end
 
-    def refusal(text, status, request_id)
+    def refusal(text, status, request_id, retry_after)
       parsed = parsed_or_nil(text)
       error = parsed.is_a?(Hash) ? parsed["error"] : nil
       detail = error.is_a?(Hash) ? error : {}
@@ -319,6 +378,7 @@ module OpenSend
         status: status,
         type: textual(detail["type"]),
         request_id: textual(detail["requestId"]) || request_id,
+        retry_after: retry_after,
       )
     end
 

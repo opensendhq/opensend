@@ -1,12 +1,13 @@
 package opensend
 
 type Error struct {
-	Message   string
-	Code      string
-	Type      string
-	Status    int
-	RequestID string
-	Cause     error
+	Message    string
+	Code       string
+	Type       string
+	Status     int
+	RequestID  string
+	RetryAfter *int
+	Cause      error
 }
 
 func (e *Error) Error() string {

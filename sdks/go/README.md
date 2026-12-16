@@ -62,9 +62,40 @@ refuses or the call fails.
 | `OPENSEND_API_KEY` | `opensend.WithAPIKey(key)` | The API key. Make one in the dashboard, under API keys |
 | `OPENSEND_API_URL` | `opensend.WithBaseURL(address)` | The address of the API: `https://api.opensend.sh` unless you name your own server |
 | | `opensend.WithTimeout(duration)` | How long a call may wait for its answer: 30 seconds unless you change it |
+| | `opensend.WithMaxRetries(count)` | How many times a call is tried again, from 0 to 10: 0 unless you change it |
 | | `opensend.WithHTTPClient(client)` | An `*http.Client` of your own, for a proxy or a test |
 
 What you pass to `opensend.NewClient` wins over the environment.
+
+## Retries
+
+With `opensend.WithMaxRetries`, a call that was refused for going too fast (`429`) is tried again after the
+wait the API names in `Retry-After`. A call that failed on the way or on the server (`500`,
+`502`, `503`, `504`, no answer) is tried again only when a second try cannot do it twice: a
+read, or a write that carries an idempotency key. Without `Retry-After` the waits grow from
+half a second, up to 30 seconds. A context that is canceled during a wait ends the call with `aborted`. The error of the last try is returned, with `RetryAfter` in
+seconds when the API gave one.
+
+```go
+client, err := opensend.NewClient(opensend.WithMaxRetries(3))
+```
+
+## Every page of a list
+
+`opensend.Each` walks a list page by page in a `range` loop and hands you one item at a time,
+for as long as the loop runs. Give it the type of an item, the list call and its input: Go
+checks that the call is a list and that the type is its item. For a list whose call takes an id
+first, pass a function that adds it, and an input with `Before` ends the loop with
+`invalid_option`.
+
+```go
+for contact, err := range opensend.Each[opensend.ContactsListOutputData](ctx, client.Contacts.List, nil) {
+	if err != nil {
+		return err
+	}
+	fmt.Println(contact.Email)
+}
+```
 
 ## Your own server
 
@@ -111,7 +142,7 @@ the other way round. The address must be `https`, or plain `http` on this comput
   gives back the JSON the API sent.
 - `emails.send`, `emails.batch` and `events.send` take an `IdempotencyKey`: a repeat with the
   same key answers with the first result and sends nothing twice.
-- Each call is one request, and the client never retries it: it opens a connection for each call
+- Each call is one request, and it is sent again only when you turn retries on (see Retries): it opens a connection for each call
   and follows no redirect. An `*http.Client` of your own keeps its transport, with its redirects
   turned off. `client.Emails.Send` is `POST /v1/emails`. The docs show every method over REST, in
   every SDK, as a command and as an MCP tool.
@@ -119,7 +150,7 @@ the other way round. The address must be `https`, or plain `http` on this comput
 
 ## Errors
 
-`*opensend.Error` carries `Status`, `Code`, `Type`, `RequestID` and `Message`, and `Cause` holds
+`*opensend.Error` carries `Status`, `Code`, `Type`, `RequestID`, `RetryAfter` and `Message`, and `Cause` holds
 what failed underneath, which `errors.Is` and `errors.As` reach. The code is the API's own when
 it answered, such as `validation_error` or `not_found`, and otherwise one of these:
 
@@ -127,11 +158,11 @@ it answered, such as `validation_error` or `not_found`, and otherwise one of the
 | --- | --- |
 | `missing_api_key` | No key was given, and none is in the environment |
 | `browser_refused` | The client was made in a web page. It runs on a server only |
-| `invalid_option` | An address that is not `https`, a timeout that is not above 0, or a key with a character a header cannot carry |
+| `invalid_option` | An address that is not `https`, a timeout that is not above 0, a `WithMaxRetries` outside 0 to 10, or a key with a character a header cannot carry. `Each` says the same when its input has `Before` |
 | `missing_parameter` | A value the address needs, such as an id, is missing |
 | `network_error` | The API could not be reached. `Cause` holds what failed |
 | `timeout` | The API did not answer in time |
-| `aborted` | The context of the call was canceled, or reached its deadline, first |
+| `aborted` | The context of the call was canceled, or reached its deadline, before the API answered or while the client waited to try again |
 | `unexpected_response` | The API answered with something that is not JSON, or with a redirect, which the SDK does not follow so that your key never goes to another address |
 | `invalid_signature` | A webhook's signature is missing, too old or wrong |
 

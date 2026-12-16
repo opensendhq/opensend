@@ -44,7 +44,7 @@ import {
   SDK_RUBY_VERSION,
   SDK_RUBY_WIDTH,
 } from '#api/constants/sdk-ruby'
-import { sdkPascal } from '#api/lib/sdk-languages/model'
+import { sdkListFields, sdkLists, sdkPascal } from '#api/lib/sdk-languages/model'
 import type { DashboardDocsLanguageFacts } from '#api/types/interfaces/dashboard-docs'
 import type {
   SdkFile,
@@ -62,7 +62,15 @@ import {
   OPENSEND_KEY_ENV,
   OPENSEND_MS_PER_SECOND,
   OPENSEND_NETWORK_MESSAGE,
+  OPENSEND_PAGE_LIMIT,
+  OPENSEND_RATE_LIMITED,
   OPENSEND_REQUEST_ID_HEADER,
+  OPENSEND_RETRIES_MAX,
+  OPENSEND_RETRY_AFTER_HEADER,
+  OPENSEND_RETRY_BASE_MS,
+  OPENSEND_RETRY_STATUSES,
+  OPENSEND_RETRY_WAIT_MAX_MS,
+  OPENSEND_SAFE_VERBS,
   OPENSEND_SIGNATURE_BODY,
   OPENSEND_SIGNATURE_MISSING,
   OPENSEND_SIGNATURE_NO_SECRET,
@@ -213,7 +221,19 @@ const resourcesFile = (model: SdkModel): string => {
 const rubyCodes = (): [string, string][] =>
   Object.entries(OPENSEND_ERROR_CODES).filter(([, code]) => code !== OPENSEND_ERROR_CODES.ABORTED)
 
-const constantPairs = (): [string, string][] => [
+const rubyList = (items: string[]): string => `[${items.join(', ')}].freeze`
+
+const listsValue = (model: SdkModel): string =>
+  [
+    '{',
+    ...sdkLists(model).map(
+      (method) =>
+        `${SDK_RUBY_INDENT}${SDK_RUBY_INDENT}${rubyString(rubyCallName(method))} => ${rubyList(sdkListFields(method).map(rubyString))},`,
+    ),
+    `${SDK_RUBY_INDENT}}.freeze`,
+  ].join('\n')
+
+const constantPairs = (model: SdkModel): [string, string][] => [
   ['SIGNATURE_HEADER', rubyString(DASHBOARD_WEBHOOK_SIGNATURE_HEADER)],
   ['NAME', rubyString(PRODUCT_NAME)],
   ['AGENT', rubyString(SDK_RUBY_AGENT)],
@@ -224,6 +244,14 @@ const constantPairs = (): [string, string][] => [
   ['IDEMPOTENCY_HEADER', rubyString(OPENSEND_IDEMPOTENCY_HEADER)],
   ['TIMEOUT_SECONDS', String(OPENSEND_TIMEOUT_MS / OPENSEND_MS_PER_SECOND)],
   ['TOLERANCE_SECONDS', String(OPENSEND_SIGNATURE_TOLERANCE_S)],
+  ['RETRIES_MAX', String(OPENSEND_RETRIES_MAX)],
+  ['RETRY_BASE_SECONDS', String(OPENSEND_RETRY_BASE_MS / OPENSEND_MS_PER_SECOND)],
+  ['RETRY_WAIT_MAX_SECONDS', String(OPENSEND_RETRY_WAIT_MAX_MS / OPENSEND_MS_PER_SECOND)],
+  ['RETRY_AFTER_HEADER', rubyString(OPENSEND_RETRY_AFTER_HEADER)],
+  ['RETRY_STATUSES', rubyList(OPENSEND_RETRY_STATUSES.map(String))],
+  ['RATE_LIMITED', String(OPENSEND_RATE_LIMITED)],
+  ['SAFE_VERBS', rubyList(OPENSEND_SAFE_VERBS.map(rubyString))],
+  ['PAGE_LIMIT', String(OPENSEND_PAGE_LIMIT)],
   ...rubyCodes().map(([name, code]): [string, string] => [`${name}_CODE`, rubyString(code)]),
   ['NETWORK_MESSAGE', rubyString(OPENSEND_NETWORK_MESSAGE)],
   ['TIMEOUT_MESSAGE', rubyString(OPENSEND_TIMEOUT_MESSAGE)],
@@ -236,10 +264,11 @@ const constantPairs = (): [string, string][] => [
   ['SIGNATURE_OLD_MESSAGE', rubyString(OPENSEND_SIGNATURE_OLD)],
   ['SIGNATURE_WRONG_MESSAGE', rubyString(OPENSEND_SIGNATURE_WRONG)],
   ['SIGNATURE_BODY_MESSAGE', rubyString(OPENSEND_SIGNATURE_BODY)],
+  ['LISTS', listsValue(model)],
 ]
 
-const constantsFile = (): string => {
-  const pairs = constantPairs()
+const constantsFile = (model: SdkModel): string => {
+  const pairs = constantPairs(model)
   const hidden = pairs.filter(([name]) => !SDK_RUBY_PUBLIC_CONSTANTS.includes(name))
   return [
     SDK_RUBY_MAGIC,
@@ -284,7 +313,7 @@ const rubyFiles = (model: SdkModel): SdkFile[] => [
   { path: `${SDK_RUBY_LIB}/${PRODUCT_RUBY_REQUIRE}${SDK_RUBY_EXTENSION}`, content: entryFile() },
   { path: `${SDK_RUBY_LIB}/${PRODUCT_RUBY_GEM}${SDK_RUBY_EXTENSION}`, content: gemNameFile() },
   { path: packageFile(SDK_RUBY_FILES.VERSION), content: versionFile() },
-  { path: packageFile(SDK_RUBY_FILES.CONSTANTS), content: constantsFile() },
+  { path: packageFile(SDK_RUBY_FILES.CONSTANTS), content: constantsFile(model) },
   { path: packageFile(SDK_RUBY_FILES.RESOURCES), content: resourcesFile(model) },
 ]
 

@@ -10,7 +10,7 @@ use OpenSend\Tests\Suite;
 use OpenSend\Webhook;
 
 const PACKAGE_ROOT = __DIR__ . '/..';
-const PACKAGE_OWN = ['baseUrl', 'timeout'];
+const PACKAGE_OWN = ['baseUrl', 'timeout', 'maxRetries'];
 
 function packageManifest(): array
 {

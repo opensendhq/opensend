@@ -4,6 +4,14 @@ const PLAIN_DIGITS: i32 = 21;
 const SMALL_POWER: i32 = -6;
 const SEGMENT_KEPT: &str = "-_.!~*'()";
 const FORM_KEPT: &str = "*-._";
+const MONTHS: [&str; 12] = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
+const GMT: &str = "GMT";
+const SECONDS_PER_DAY: i64 = 86_400;
+const DAYS_PER_ERA: i64 = 146_097;
+const YEARS_PER_ERA: i64 = 400;
+const DAYS_BEFORE_EPOCH: i64 = 719_468;
 
 fn encoded(text: &str, kept: &str, space: Option<char>) -> String {
     let mut out = String::with_capacity(text.len());
@@ -18,6 +26,46 @@ fn encoded(text: &str, kept: &str, space: Option<char>) -> String {
         }
     }
     out
+}
+
+fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
+    let year = if month <= 2 { year - 1 } else { year };
+    let era = year.div_euclid(YEARS_PER_ERA);
+    let of_era = year - era * YEARS_PER_ERA;
+    let of_year = (153 * ((month + 9) % 12) + 2) / 5 + day - 1;
+    let of_cycle = of_era * 365 + of_era / 4 - of_era / 100 + of_year;
+    era * DAYS_PER_ERA + of_cycle - DAYS_BEFORE_EPOCH
+}
+
+pub(crate) fn http_date_seconds(text: &str) -> Option<i64> {
+    let mut parts = text.split(' ');
+    let (_, day, month, year, clock, zone) = (
+        parts.next()?,
+        parts.next()?,
+        parts.next()?,
+        parts.next()?,
+        parts.next()?,
+        parts.next()?,
+    );
+    if parts.next().is_some() || zone != GMT {
+        return None;
+    }
+    let day = day
+        .parse::<i64>()
+        .ok()
+        .filter(|day| (1..=31).contains(day))?;
+    let month = MONTHS.iter().position(|name| *name == month)? as i64 + 1;
+    let year = year.parse::<i64>().ok()?;
+    let mut units = clock.split(':').map(|unit| unit.parse::<i64>().ok());
+    let (hour, minute, second) = (units.next()??, units.next()??, units.next()??);
+    if units.next().is_some()
+        || !(0..24).contains(&hour)
+        || !(0..60).contains(&minute)
+        || !(0..=60).contains(&second)
+    {
+        return None;
+    }
+    Some(days_from_civil(year, month, day) * SECONDS_PER_DAY + hour * 3600 + minute * 60 + second)
 }
 
 pub(crate) fn segment_text(text: &str) -> String {

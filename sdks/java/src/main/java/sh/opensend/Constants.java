@@ -1,5 +1,9 @@
 package sh.opensend;
 
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
 final class Constants {
     static final String VERSION = "1.1.0";
     static final String SIGNATURE_HEADER = "opensend-signature";
@@ -12,6 +16,14 @@ final class Constants {
     static final String IDEMPOTENCY_HEADER = "idempotency-key";
     static final long TIMEOUT_SECONDS = 30;
     static final long TOLERANCE_SECONDS = 300;
+    static final long RETRIES_MAX = 10;
+    static final long RETRY_BASE_MS = 500;
+    static final long RETRY_WAIT_MAX_MS = 30000;
+    static final String RETRY_AFTER_HEADER = "retry-after";
+    static final Set<Integer> RETRY_STATUSES = Set.of(429, 500, 502, 503, 504);
+    static final int RATE_LIMITED = 429;
+    static final Set<String> SAFE_VERBS = Set.of("GET");
+    static final long PAGE_LIMIT = 100;
     static final String MISSING_KEY_CODE = "missing_api_key";
     static final String MISSING_PARAMETER_CODE = "missing_parameter";
     static final String NETWORK_CODE = "network_error";
@@ -31,6 +43,31 @@ final class Constants {
     static final String SIGNATURE_OLD_MESSAGE = "The webhook is too old, or the clocks are too far apart.";
     static final String SIGNATURE_WRONG_MESSAGE = "The signature does not match: the secret is wrong or the body was changed.";
     static final String SIGNATURE_BODY_MESSAGE = "The webhook body is not the JSON of an event.";
+    static final Map<String, List<String>> LISTS = Map.ofEntries(
+        Map.entry("emails.list", List.of("limit", "offset", "after", "before")),
+        Map.entry("broadcasts.list", List.of("limit", "offset", "after", "before")),
+        Map.entry("audiences.list", List.of("limit", "offset", "after", "before")),
+        Map.entry("templates.list", List.of("limit", "offset", "after", "before")),
+        Map.entry("templates.versions", List.of("limit", "offset")),
+        Map.entry("templates.starters", List.of("limit", "offset")),
+        Map.entry("automations.list", List.of("limit", "offset", "after", "before")),
+        Map.entry("automations.versions", List.of("limit", "offset")),
+        Map.entry("runs.list", List.of("limit", "offset", "after", "before")),
+        Map.entry("events.list", List.of("limit", "offset", "after", "before")),
+        Map.entry("domains.list", List.of("limit", "offset", "after", "before")),
+        Map.entry("apiKeys.list", List.of("limit", "offset", "after", "before")),
+        Map.entry("webhooks.list", List.of("limit", "offset", "after", "before")),
+        Map.entry("webhooks.deliveries", List.of("limit", "offset", "after", "before")),
+        Map.entry("imports.list", List.of("limit", "offset", "after", "before")),
+        Map.entry("images.list", List.of("limit", "offset", "after", "before")),
+        Map.entry("contacts.list", List.of("limit", "offset", "after", "before")),
+        Map.entry("contactProperties.list", List.of("limit", "offset", "after", "before")),
+        Map.entry("topics.list", List.of("limit", "offset", "after", "before")),
+        Map.entry("suppressions.list", List.of("limit", "cursor")),
+        Map.entry("inbound.list", List.of("limit", "offset", "after", "before")),
+        Map.entry("logs.list", List.of("limit", "offset", "after", "before")),
+        Map.entry("members.list", List.of("limit", "offset", "after", "before"))
+    );
 
     private Constants() {
     }

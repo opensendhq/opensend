@@ -1,13 +1,16 @@
 use std::env;
 use std::fmt;
-use std::time::Duration;
+use std::hash::{BuildHasher, RandomState};
+use std::thread;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde_json::{Map, Value};
 use ureq::http::{Request, Uri};
 
 use crate::constants;
 use crate::error::Error;
-use crate::text::{form_text, segment_text, text_of};
+use crate::paging;
+use crate::text::{form_text, http_date_seconds, segment_text, text_of};
 
 const LOOPBACK: [&str; 3] = ["localhost", "127.0.0.1", "::1"];
 const BODY_VERBS: [&str; 3] = ["POST", "PATCH", "PUT"];
@@ -17,10 +20,12 @@ const HTTPS: &str = "https";
 const HTTP: &str = "http";
 const JSON_TYPE: &str = "application/json";
 const ID: &str = "id";
+const IDEMPOTENCY_FIELD: &str = "idempotencyKey";
+const MS_PER_SECOND: u64 = 1000;
 const TIMEOUT_MAX_MS: u128 = 2_147_483_647;
 const INVALID_TIMEOUT: &str =
     "Give the timeout as a duration above 0 and up to 2147483.647 seconds.";
-const INVALID_INPUT: &str = "Give the input of a call as a JSON object.";
+pub(crate) const INVALID_INPUT: &str = "Give the input of a call as a JSON object.";
 const INVALID_VALUE: &str = "A value of the call cannot go into an address or a request header.";
 
 #[derive(Clone)]
@@ -28,6 +33,7 @@ pub struct Client {
     api_key: String,
     base_url: String,
     timeout: Duration,
+    max_retries: u32,
     agent: ureq::Agent,
 }
 
@@ -36,9 +42,10 @@ pub struct ClientBuilder {
     api_key: Option<String>,
     base_url: Option<String>,
     timeout: Option<Duration>,
+    max_retries: Option<u32>,
 }
 
-fn invalid(message: &str) -> Error {
+pub(crate) fn invalid(message: &str) -> Error {
     Error::new(message, constants::INVALID_OPTION_CODE)
 }
 
@@ -91,7 +98,7 @@ fn address(given: &str) -> Result<String, Error> {
     Ok(format!("{scheme}{}", &given[scheme.len()..]))
 }
 
-fn wait_of(given: Option<Duration>) -> Result<Duration, Error> {
+fn timeout_of(given: Option<Duration>) -> Result<Duration, Error> {
     match given {
         None => Ok(Duration::from_secs(constants::TIMEOUT_SECONDS)),
         Some(timeout) if !timeout.is_zero() && timeout.as_millis() <= TIMEOUT_MAX_MS => Ok(timeout),
@@ -155,6 +162,58 @@ fn lost(error: ureq::Error) -> Error {
     }
 }
 
+fn retries_of(given: Option<u32>) -> Result<u32, Error> {
+    let count = given.unwrap_or(0);
+    if u64::from(count) > constants::RETRIES_MAX {
+        let message = format!(
+            "Give max_retries a number from 0 to {}.",
+            constants::RETRIES_MAX
+        );
+        return Err(invalid(&message));
+    }
+    Ok(count)
+}
+
+fn retryable(error: &Error, verb: &str, keyed: bool) -> bool {
+    match error.status() {
+        Some(constants::RATE_LIMITED) => true,
+        _ if !keyed && !constants::SAFE_VERBS.contains(&verb) => false,
+        None => error.code() == constants::NETWORK_CODE || error.code() == constants::TIMEOUT_CODE,
+        Some(status) => constants::RETRY_STATUSES.contains(&status),
+    }
+}
+
+fn wait_of(error: &Error, attempt: u32) -> Duration {
+    if let Some(seconds) = error.retry_after() {
+        let wait = seconds.saturating_mul(MS_PER_SECOND);
+        return Duration::from_millis(wait.min(constants::RETRY_WAIT_MAX_MS));
+    }
+    let grown = constants::RETRY_BASE_MS
+        .saturating_mul(1 << attempt.min(16))
+        .min(constants::RETRY_WAIT_MAX_MS);
+    let half = grown / 2;
+    let jitter = RandomState::new().hash_one(SystemTime::now()) % (half + 1);
+    Duration::from_millis(half + jitter)
+}
+
+fn retry_after_of(given: Option<&str>) -> Option<u64> {
+    let given = given?.trim();
+    if !given.is_empty() && given.bytes().all(|byte| byte.is_ascii_digit()) {
+        return Some(given.parse::<u64>().unwrap_or(u64::MAX));
+    }
+    let at = i128::from(http_date_seconds(given)?) * i128::from(MS_PER_SECOND);
+    let now = i128::try_from(
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .ok()?
+            .as_millis(),
+    )
+    .ok()?;
+    let ahead = (at - now).max(0);
+    let seconds = (ahead + i128::from(MS_PER_SECOND) - 1) / i128::from(MS_PER_SECOND);
+    Some(u64::try_from(seconds).unwrap_or(u64::MAX))
+}
+
 fn unexpected(status: u16, request_id: Option<String>) -> Error {
     Error::new(constants::UNEXPECTED_MESSAGE, constants::UNEXPECTED_CODE)
         .answered(status, None, request_id)
@@ -168,7 +227,7 @@ fn textual(detail: Option<&Value>, name: &str) -> Option<String> {
         .map(str::to_string)
 }
 
-fn refusal(text: &str, status: u16, request_id: Option<String>) -> Error {
+fn refusal(text: &str, status: u16, request_id: Option<String>, retry_after: Option<u64>) -> Error {
     let parsed = serde_json::from_str::<Value>(text).ok();
     let detail = parsed
         .as_ref()
@@ -178,16 +237,23 @@ fn refusal(text: &str, status: u16, request_id: Option<String>) -> Error {
         textual(detail, "message").unwrap_or_else(|| constants::UNEXPECTED_MESSAGE.to_string());
     let code = textual(detail, "code").unwrap_or_else(|| constants::UNEXPECTED_CODE.to_string());
     let given = textual(detail, "requestId").or(request_id);
-    Error::new(message, code).answered(status, textual(detail, "type"), given)
+    Error::new(message, code)
+        .answered(status, textual(detail, "type"), given)
+        .waiting(retry_after)
 }
 
-fn answered(status: u16, text: &str, request_id: Option<String>) -> Result<Value, Error> {
+fn answered(
+    status: u16,
+    text: &str,
+    request_id: Option<String>,
+    retry_after: Option<u64>,
+) -> Result<Value, Error> {
     if REDIRECTS.contains(&status) {
         let error = Error::new(redirected(), constants::UNEXPECTED_CODE);
         return Err(error.answered(status, None, request_id));
     }
     if !(200..=299).contains(&status) {
-        return Err(refusal(text, status, request_id));
+        return Err(refusal(text, status, request_id, retry_after));
     }
     match serde_json::from_str::<Value>(text) {
         Ok(answer) if answer.is_object() => Ok(answer),
@@ -217,6 +283,10 @@ impl Client {
         self.timeout
     }
 
+    pub fn max_retries(&self) -> u32 {
+        self.max_retries
+    }
+
     pub(crate) fn transmit(
         &self,
         name: &str,
@@ -226,6 +296,7 @@ impl Client {
         input: Option<Value>,
         idempotency_key: Option<&str>,
     ) -> Result<Value, Error> {
+        paging::listed(name)?;
         let mut values = match input {
             None | Some(Value::Null) => Map::new(),
             Some(Value::Object(held)) => held,
@@ -234,6 +305,11 @@ impl Client {
         if let Some(id) = id {
             values.insert(ID.to_string(), Value::String(id.to_string()));
         }
+        let keyed = idempotency_key.is_some_and(|key| !key.is_empty())
+            || values
+                .get(IDEMPOTENCY_FIELD)
+                .and_then(Value::as_str)
+                .is_some_and(|key| !key.is_empty());
         let target = filled(name, path, &mut values)?;
         let bodied = BODY_VERBS.contains(&verb);
         let search = if bodied {
@@ -241,32 +317,62 @@ impl Client {
         } else {
             query(&values)
         };
+        let uri = format!("{}{target}{search}", self.base_url);
+        let body = bodied.then(|| Value::Object(values).to_string());
+        let mut attempt = 0;
+        loop {
+            match self.once(verb, &uri, body.as_deref(), idempotency_key) {
+                Err(error) if attempt < self.max_retries && retryable(&error, verb, keyed) => {
+                    thread::sleep(wait_of(&error, attempt));
+                    attempt += 1;
+                }
+                done => return done,
+            }
+        }
+    }
+
+    fn once(
+        &self,
+        verb: &str,
+        uri: &str,
+        body: Option<&str>,
+        idempotency_key: Option<&str>,
+    ) -> Result<Value, Error> {
         let mut request = Request::builder()
             .method(verb)
-            .uri(format!("{}{target}{search}", self.base_url))
+            .uri(uri)
             .header("Authorization", format!("Bearer {}", self.api_key))
             .header("Accept", JSON_TYPE)
             .header("User-Agent", constants::AGENT);
         if let Some(key) = idempotency_key.filter(|key| !key.is_empty()) {
             request = request.header(constants::IDEMPOTENCY_HEADER, key);
         }
-        let sent = if bodied {
-            let body = Value::Object(values).to_string();
-            let built = request.header("Content-Type", JSON_TYPE).body(body);
-            self.agent.run(built.map_err(|_| invalid(INVALID_VALUE))?)
-        } else {
-            let built = request.body(());
-            self.agent.run(built.map_err(|_| invalid(INVALID_VALUE))?)
+        let sent = match body {
+            Some(text) => {
+                let built = request
+                    .header("Content-Type", JSON_TYPE)
+                    .body(text.to_string());
+                self.agent.run(built.map_err(|_| invalid(INVALID_VALUE))?)
+            }
+            None => {
+                let built = request.body(());
+                self.agent.run(built.map_err(|_| invalid(INVALID_VALUE))?)
+            }
         };
         let mut response = sent.map_err(lost)?;
         let status = response.status().as_u16();
-        let request_id = response
-            .headers()
+        let headers = response.headers();
+        let request_id = headers
             .get(constants::REQUEST_ID_HEADER)
             .and_then(|value| value.to_str().ok())
             .map(str::to_string);
+        let retry_after = retry_after_of(
+            headers
+                .get(constants::RETRY_AFTER_HEADER)
+                .and_then(|value| value.to_str().ok()),
+        );
         let text = response.body_mut().read_to_string().map_err(lost)?;
-        answered(status, &text, request_id)
+        answered(status, &text, request_id, retry_after)
     }
 }
 
@@ -275,6 +381,7 @@ impl fmt::Debug for Client {
         out.debug_struct(constants::NAME)
             .field("base_url", &self.base_url)
             .field("timeout", &self.timeout)
+            .field("max_retries", &self.max_retries)
             .finish()
     }
 }
@@ -304,6 +411,11 @@ impl ClientBuilder {
         self
     }
 
+    pub fn max_retries(mut self, max_retries: u32) -> Self {
+        self.max_retries = Some(max_retries);
+        self
+    }
+
     pub fn build(self) -> Result<Client, Error> {
         self.build_with(&|name| env::var(name).ok())
     }
@@ -328,7 +440,8 @@ impl ClientBuilder {
             .or_else(|| environment(constants::URL_ENV))
             .unwrap_or_default();
         let base_url = address(given.trim().trim_end_matches('/'))?;
-        let timeout = wait_of(self.timeout)?;
+        let timeout = timeout_of(self.timeout)?;
+        let max_retries = retries_of(self.max_retries)?;
         let config = ureq::Agent::config_builder()
             .timeout_global(Some(timeout))
             .max_redirects(0)
@@ -339,6 +452,7 @@ impl ClientBuilder {
             api_key: key.to_string(),
             base_url,
             timeout,
+            max_retries,
             agent: ureq::Agent::new_with_config(config),
         })
     }

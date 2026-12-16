@@ -16,6 +16,8 @@ public sealed partial class OpenSendClient
     private const string Http = "http";
     private const string JsonType = "application/json";
     private const string Id = "id";
+    private const string IdempotencyField = "idempotencyKey";
+    private const double MsPerSecond = 1000;
     private const string Error = "error";
     private const string ErrorMessage = "message";
     private const string ErrorCode = "code";
@@ -27,6 +29,8 @@ public sealed partial class OpenSendClient
     private const int SuccessTo = 299;
     private const string MissingKey = "Give an API key: new OpenSendClient(key), or set " + Constants.KeyEnv + ".";
     private const string InvalidTimeout = "Give the timeout as a time span above 0 and up to 2147483.647 seconds.";
+    private static readonly string InvalidRetries =
+        $"Give MaxRetries as a whole number from 0 to {Constants.RetriesMax}.";
     private const string Redirected =
         "The API answered with a redirect, which the client does not follow, so the key never goes to another address. Check BaseUrl or "
         + Constants.UrlEnv
@@ -78,6 +82,7 @@ public sealed partial class OpenSendClient
         var given = (options.BaseUrl ?? options.Environment(Constants.UrlEnv) ?? string.Empty).Trim();
         BaseUrl = Address(given.TrimEnd('/'));
         Timeout = WaitOf(options.Timeout);
+        MaxRetries = RetriesOf(options.MaxRetries);
         apiKey = key;
         http = new HttpClient(
             new SocketsHttpHandler
@@ -97,6 +102,14 @@ public sealed partial class OpenSendClient
 
     public TimeSpan Timeout { get; }
 
+    public int MaxRetries { get; }
+
+    public static IAsyncEnumerable<JsonObject> EachAsync(
+        Func<IReadOnlyDictionary<string, object?>?, CancellationToken, Task<JsonObject>> list,
+        IReadOnlyDictionary<string, object?>? input = null,
+        CancellationToken cancellationToken = default) =>
+        Paging.WalkAsync(list, input, cancellationToken);
+
     public override string ToString() => $"{Constants.Name}[BaseUrl={BaseUrl}, Timeout={Timeout}]";
 
     internal async Task<JsonObject> TransmitAsync(
@@ -108,6 +121,7 @@ public sealed partial class OpenSendClient
         string? idempotencyKey,
         CancellationToken cancellationToken)
     {
+        Paging.Listed(name);
         var values = new List<KeyValuePair<string, object?>>();
         if (input is not null)
         {
@@ -123,6 +137,27 @@ public sealed partial class OpenSendClient
         var target = PathParam().Replace(path, found => Segment(name, found.Groups[1].Value, values));
         var body = BodyVerbs.Contains(verb) ? Json.Write(values) : null;
         var address = new Uri(BaseUrl + target + (body is null ? Query(values) : string.Empty), AsWritten);
+        var keyed = !string.IsNullOrEmpty(idempotencyKey) || Keyed(input);
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                return await SendAsync(verb, address, body, idempotencyKey, cancellationToken).ConfigureAwait(false);
+            }
+            catch (OpenSendException error) when (attempt < MaxRetries && Retryable(error, verb, keyed))
+            {
+                await PauseAsync(WaitOf(error, attempt), cancellationToken).ConfigureAwait(false);
+            }
+        }
+    }
+
+    private async Task<JsonObject> SendAsync(
+        string verb,
+        Uri address,
+        string? body,
+        string? idempotencyKey,
+        CancellationToken cancellationToken)
+    {
         using var request = new HttpRequestMessage(new HttpMethod(verb), address);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
         request.Headers.Accept.ParseAdd(JsonType);
@@ -147,7 +182,7 @@ public sealed partial class OpenSendClient
             var text = await response.Content.ReadAsStringAsync(limit.Token).ConfigureAwait(false);
             var requestId = response.Headers.TryGetValues(Constants.RequestIdHeader, out var held) ? held.FirstOrDefault() : null;
 
-            return Answered((int)response.StatusCode, text, requestId);
+            return Answered((int)response.StatusCode, text, requestId, RetryAfterOf(response.Headers.RetryAfter));
         }
         catch (OperationCanceledException error) when (cancellationToken.IsCancellationRequested)
         {
@@ -177,6 +212,88 @@ public sealed partial class OpenSendClient
     private static partial Regex Unsafe();
 
     private static OpenSendException Invalid(string message) => new(message, Constants.InvalidOptionCode);
+
+    private static int RetriesOf(int? given)
+    {
+        if (given is null)
+        {
+            return 0;
+        }
+
+        if (given.Value < 0 || given.Value > Constants.RetriesMax)
+        {
+            throw Invalid(InvalidRetries);
+        }
+
+        return given.Value;
+    }
+
+    private static bool Keyed(IReadOnlyDictionary<string, object?>? input) =>
+        input is not null && input.TryGetValue(IdempotencyField, out var key) && key is string { Length: > 0 };
+
+    private static bool Retryable(OpenSendException error, string verb, bool keyed)
+    {
+        if (error.Code == Constants.AbortedCode)
+        {
+            return false;
+        }
+
+        if (error.Status == Constants.RateLimited)
+        {
+            return true;
+        }
+
+        if (!Constants.SafeVerbs.Contains(verb) && !keyed)
+        {
+            return false;
+        }
+
+        if (error.Status is not { } status)
+        {
+            return error.Code == Constants.NetworkCode || error.Code == Constants.TimeoutCode;
+        }
+
+        return Constants.RetryStatuses.Contains(status);
+    }
+
+    private static TimeSpan WaitOf(OpenSendException error, int attempt)
+    {
+        if (error.RetryAfter is { } seconds)
+        {
+            return TimeSpan.FromMilliseconds(Math.Min(seconds * MsPerSecond, Constants.RetryWaitMaxMs));
+        }
+
+        var grown = Math.Min(Constants.RetryBaseMs * Math.Pow(2, attempt), Constants.RetryWaitMaxMs);
+
+        return TimeSpan.FromMilliseconds((grown / 2) + (Random.Shared.NextDouble() * (grown / 2)));
+    }
+
+    private static async Task PauseAsync(TimeSpan wait, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await Task.Delay(wait, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException error)
+        {
+            throw Failed(Constants.AbortedMessage, Constants.AbortedCode, error);
+        }
+    }
+
+    private static int? RetryAfterOf(RetryConditionHeaderValue? given)
+    {
+        if (given?.Delta is { } delta)
+        {
+            return (int)Math.Min(delta.TotalSeconds, int.MaxValue);
+        }
+
+        if (given?.Date is { } date)
+        {
+            return (int)Math.Clamp(Math.Ceiling((date - DateTimeOffset.UtcNow).TotalSeconds), 0, int.MaxValue);
+        }
+
+        return null;
+    }
 
     private static OpenSendException Failed(string message, string code, Exception cause) =>
         new(message, code, null, null, null, cause);
@@ -296,7 +413,7 @@ public sealed partial class OpenSendClient
         };
     }
 
-    private static JsonObject Answered(int status, string text, string? requestId)
+    private static JsonObject Answered(int status, string text, string? requestId, int? retryAfter)
     {
         if (Redirects.Contains(status))
         {
@@ -305,7 +422,7 @@ public sealed partial class OpenSendClient
 
         if (status < SuccessFrom || status > SuccessTo)
         {
-            throw Refusal(text, status, requestId);
+            throw Refusal(text, status, requestId, retryAfter);
         }
 
         try
@@ -321,7 +438,7 @@ public sealed partial class OpenSendClient
     private static OpenSendException Unexpected(int status, string? requestId, Exception? cause) =>
         new(Constants.UnexpectedMessage, Constants.UnexpectedCode, status, null, requestId, cause);
 
-    private static OpenSendException Refusal(string text, int status, string? requestId)
+    private static OpenSendException Refusal(string text, int status, string? requestId, int? retryAfter)
     {
         JsonObject? detail = null;
         try
@@ -339,6 +456,7 @@ public sealed partial class OpenSendClient
             status,
             Textual(detail?[ErrorType]),
             Textual(detail?[ErrorRequestId]) ?? requestId,
+            retryAfter,
             null);
     }
 

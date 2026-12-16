@@ -6371,8 +6371,9 @@ serves is the one the owner signed, and a program compiled against Central's cop
   dictionaries and lists. It mirrors the TypeScript client: the key from the argument or
   `OPENSEND_API_KEY`, the address from `base_url` or `OPENSEND_API_URL` (`https`, or `http` on
   `localhost`, `127.0.0.1` or `[::1]`), a `timeout` in seconds (30), `OpenSendError` with
-  `status`, `code`, `type` and `request_id`, the same client codes but `aborted`, no redirect
-  followed, no retries, refused under Pyodide in a web page (`window` and `document` present),
+  `status`, `code`, `type`, `request_id` and `retry_after`, the same client codes but `aborted`,
+  no redirect followed, `max_retries` and `each` (Retries and every page of a list, below),
+  refused under Pyodide in a web page (`window` and `document` present),
   and `verify_webhook` with the same scheme and the same five minutes. The type hints describe
   and never restrict. `pyproject.toml` builds with `flit_core`: a wheel and an sdist, with the
   README and the root `LICENSE` (a copy, held equal by the test). Its own unit tests are in
@@ -6396,12 +6397,14 @@ serves is the one the owner signed, and a program compiled against Central's cop
   `opensend.methods_.list`. `send` keeps its name, as `Socket#send` does,
   and `runs.retry` is a keyword Ruby takes as a method name. It mirrors the TypeScript client
   as the Python one does, with `OpenSend::Client.new(key, base_url:, timeout:)`,
-  `OpenSend::Error` (`status`, `code`, `type`, `request_id`, `cause`), `Net::HTTP` with
-  `max_retries` 0, no redirect followed, a refusal under ruby.wasm in a web page and
+  `OpenSend::Error` (`status`, `code`, `type`, `request_id`, `retry_after`, `cause`), `Net::HTTP`
+  with its own `max_retries` 0 (the client's `max_retries:` tries a call again itself), no
+  redirect followed, a refusal under ruby.wasm in a web page and
   `OpenSend.verify_webhook(payload:, signature:, secret:)`. Every file starts with
   `# frozen_string_literal: true`, a magic comment the comment tool keeps. Its own tests are in
   `sdks/ruby/test` (`minitest`, which Ruby bundles, and a local HTTP server on `TCPServer`):
-  `ruby -w -Ilib test/all.rb`, which also proves that no call is tried again.
+  `ruby -w -Ilib test/all.rb`, which also proves that no call is tried again unless
+  `max_retries:` asks for it.
 - **Go.** `sdks/go`, the module `github.com/<owner>/<slug>-go` with the package `<slug>`: a
   hand-written core (`client.go`: the options, the request and `call[T]`; `error.go`;
   `nullable.go`: `Nullable[T]` and the pointer helpers; `webhooks.go`; `browser_js.go` and
@@ -6428,20 +6431,21 @@ serves is the one the owner signed, and a program compiled against Central's cop
   like a method Go treats specially (`SDK_GO_RESERVED_CALLS`, `SDK_GO_RESERVED_FIELDS`) would
   take `Call` or `Resource` at its end; none does today. It mirrors the TypeScript client with
   `NewClient(options...)` (`WithAPIKey`, `WithBaseURL`, `WithTimeout` as a `time.Duration`,
-  `WithHTTPClient`, the Go form of `fetch`), the key and the address from the environment when
-  not given, `*Error` (`Code`, `Type`, `Status`, `RequestID`, `Message`, `Cause` for `errors.Is`
+  `WithMaxRetries`, `WithHTTPClient`, the Go form of `fetch`), the key and the address from the
+  environment when not given, `*Error` (`Code`, `Type`, `Status`, `RequestID`, `RetryAfter`,
+  `Message`, `Cause` for `errors.Is`
   and `errors.As`), `aborted` when the caller's context gives the call up first and `timeout`
   when the client's own time runs out, a refusal under `js`/WebAssembly in a web page (checked
   under Node.js: without `window` and `document` it starts, with them it answers
   `browser_refused`) and `VerifyWebhook(payload, signature, secret, options...)`. The
   idempotency key of `emails.send`, `emails.batch` and `events.send` is the `IdempotencyKey`
-  field of their input, which the API reads like the header. It sends each call once: its own
-  transport opens one HTTP/1.1 connection per call and follows no redirect, because Go's
+  field of their input, which the API reads like the header. It sends each call once unless
+  `WithMaxRetries` asks for more: its own transport opens one HTTP/1.1 connection per call and follows no redirect, because Go's
   transport resends a read on a reused connection that drops (`TestSendsNothingTwice` sees three
   requests when keep-alives are turned back on). A client given with `WithHTTPClient` keeps its
   transport, with its redirects turned off. The code carries no comments, so pkg.go.dev shows
   the types and signatures and no descriptions: the README and the docs describe it, a known gap.
-  Its own tests are `*_test.go` (`testing` and `net/http/httptest`, 35 today), and
+  Its own tests are `*_test.go` (`testing` and `net/http/httptest`, 48 on 2026-12-16), and
   `package_test.go` also refuses any comment in a file of the package but `//go:build` and the
   generated-code line.
 - **PHP.** `sdks/php`, the package `<slug>/sdk` with the namespace `OpenSend`: `src/` holds a
@@ -6461,8 +6465,9 @@ serves is the one the owner signed, and a program compiled against Central's cop
   names, where an empty object and an empty list are both `[]`. It mirrors the TypeScript client
   as the others do, with `new OpenSend\Client(apiKey, baseUrl:, timeout:)`,
   `OpenSend\OpenSendException` (`getCode()` holds the code, as `PDOException` does, beside
-  `status`, `type`, `requestId` and `getPrevious()`), cURL with no redirect followed and no call
-  tried again, and `OpenSend\Webhook::verify(payload:, signature:, secret:)`. Three things are
+  `status`, `type`, `requestId`, `retryAfter` and `getPrevious()`), cURL with no redirect
+  followed and no call tried again unless `maxRetries:` asks for it, `OpenSend\Client::each`, and
+  `OpenSend\Webhook::verify(payload:, signature:, secret:)`. Three things are
   its own. `timeout` bounds the whole call, since cURL counts it that way. The key is held in a
   `WeakMap` beside the client and never in a property, so `var_dump`, `print_r`, `var_export`
   and a cast to an array cannot show it, and a client cannot be serialized. And it has no
@@ -6470,7 +6475,7 @@ serves is the one the owner signed, and a program compiled against Central's cop
   not shipped. Its own tests are in `sdks/php/tests`, with no framework to install:
   `php tests/all.php` runs every `test_*.php` on a small harness (`harness.php`) against a local
   HTTP server in a child process (`server.php`), counts a warning or a deprecation as a failure,
-  and also proves that no call is tried again.
+  and also proves that no call is tried again unless `maxRetries:` asks for it.
 - **Laravel.** `sdks/laravel`, the package `<slug>/laravel` with the namespace
   `OpenSend\Laravel` (`PRODUCT_LARAVEL_PACKAGE`, `PRODUCT_LARAVEL_NAMESPACE`), built on
   2026-12-13 as the second half of the owner's "packagist first". It is not a fifth language: it
@@ -6524,13 +6529,13 @@ serves is the one the owner signed, and a program compiled against Central's cop
   redirect followed. Four things are its own. A whole call is bounded by `timeout`, a
   `Duration`, since the client waits on the answer for that long and gives it up. The JDK's
   client sends a read again when a kept connection had been closed under it, and never a call
-  that changes something, so the SDK says "never sends a call that changes something a second
-  time" where the others say "sends each call once". An interrupted thread ends a call with
+  that changes something, so the SDK says it "never does a thing twice": it sends such a call
+  again only with `maxRetries` set and an idempotency key. An interrupted thread ends a call with
   the code `aborted`, as a cancelled context does in Go. And `toString()` shows the address and
   the timeout and never the key. It carries no Javadoc, as no file carries a comment. Its own
   tests are in `sdks/java/src/test/java`, with no framework to install: `AllTests` runs them on
   a small harness (`Suite.java`) against a local HTTP server on a thread (`TestServer.java`),
-  41 on 2026-12-13, and `pom.xml` skips them, so Maven only builds. My choices there, which the
+  54 on 2026-12-16, and `pom.xml` skips them, so Maven only builds. My choices there, which the
   owner has not confirmed: the bare slug as the artifact (the name was free on Maven Central
   that day, and he had said "we keep opensend, or opensend-sdk"), maps in and out with no typed
   classes, and tests on a harness of their own.
@@ -6552,13 +6557,14 @@ serves is the one the owner signed, and a program compiled against Central's cop
   and declares no package: it was built with the .NET SDK 10 and run on the .NET 10 runtime
   only. Three things are its own. It opens a connection for each call
   (`PooledConnectionLifetime` of zero), so that the handler never sends a request again on a
-  connection that had gone stale, and it can say "sends each call once". It gives the handler
+  connection that had gone stale, and it sends a call again only when `MaxRetries` asks for it.
+  It gives the handler
   the address exactly as it built it (`DangerousDisablePathAndQueryCanonicalization`), since
   .NET otherwise turns `%7E` back into `~` and the query would differ from the one every
   other SDK sends. And `timeout` bounds the whole call through a cancellation of its own. It
   carries no XML documentation. Its own tests are in `sdks/dotnet/tests/OpenSend.Tests`, a
   console program on a small harness (`Suite.cs`) against a local HTTP server
-  (`TestServer.cs`), 40 on 2026-12-13, with no test framework to restore. My choices there,
+  (`TestServer.cs`), 53 on 2026-12-16, with no test framework to restore. My choices there,
   which the owner has not confirmed: the name `OpenSend` (free on NuGet that day), `net8.0`
   alone and not also `netstandard2.0` as the platform's SDK has, which would need a package
   for JSON, and the harness.
@@ -6589,18 +6595,56 @@ serves is the one the owner signed, and a program compiled against Central's cop
   leaves the generated files alone (`#[rustfmt::skip]` on their two modules in `lib.rs`), so
   a contributor's formatter cannot make them stale. It carries no doc comment: the
   documentation of the crate is its README, which `lib.rs` includes, so `cargo test` also
-  compiles the four programs the README prints. Its own tests are in `src/tests`, on Rust's
-  own test harness against a local HTTP server (`server.rs`), 42 on 2026-12-13, and they are
+  compiles the six programs the README prints. Its own tests are in `src/tests`, on Rust's
+  own test harness against a local HTTP server (`server.rs`), 54 on 2026-12-16, and they are
   part of the crate. The comment tool learned Rust for it (`scripts/comments`: lifetimes, raw
   strings, nested block comments and strings over several lines), and the code blocks of the
   site its colours (`RUST_RULES` in `packages/ui/constants/docs.ts`). My choices there, which
   the owner has not confirmed: the name `opensend` (free on crates.io that day), a client
   that blocks and not an async one, `ureq` with rustls, JSON values in and out with no typed
   structs, and the two forms above.
+- **Retries and every page of a list.** Since 2026-12-16 each of the seven has what the
+  TypeScript SDK gained in 1.5.0, with the same behaviour: an option for how many times a call
+  is tried again (Python `max_retries`, Ruby `max_retries:`, Go `WithMaxRetries`, PHP
+  `maxRetries:`, Java `maxRetries(count)`, .NET `MaxRetries`, Rust `.max_retries(count)`: 0 to
+  10, 0 by default, `invalid_option` otherwise), and a helper that walks a list (`each` in
+  Python, `OpenSend.each` in Ruby and Java, `Each` in Go, `Client::each` in PHP,
+  `OpenSendClient.EachAsync` in .NET, `opensend::each` in Rust). A `429` is tried again for any
+  verb after the wait `Retry-After` names (seconds or an HTTP date, at most 30 seconds), and a
+  `500`, `502`, `503`, `504`, a lost network or a timeout only for a `GET` or a call that
+  carries an idempotency key, as its argument or as `idempotencyKey` in its input. Without
+  `Retry-After` the waits grow from half a second, doubling, with jitter, up to 30 seconds. A
+  cancelled context (Go), a cancelled token (.NET) or an interrupted thread (Java) stops a wait
+  with `aborted`. The error of a refused call carries the wait `Retry-After` named, in seconds
+  (`retry_after`, `RetryAfter`, `retryAfter`, `retryAfter()`, `retry_after()`). The numbers are
+  the TypeScript SDK's (`OPENSEND_RETRIES_MAX`, `OPENSEND_RETRY_BASE_MS` and the rest), written
+  into each generated constants file, and so is a table of the lists (`LISTS`, `listFields` in
+  Go) with the paging fields each one takes, from `sdkListFields` in `lib/sdk-languages/model.ts`:
+  `after` with the id of the last item, `cursor` with the `next` of the page (only
+  `suppressions.list`), or `offset`. The helper asks for 100 items unless the input names a
+  `limit`, stops at a page that is empty or says there is no more, refuses an input with
+  `before`, and asks for a page only when the loop gets there: a generator, an `Enumerator`, an
+  `iter.Seq2`, a PHP `Generator`, an `Iterable`, an `IAsyncEnumerable` and an `Iterator`. To
+  learn which list it walks, six of them call the function they are given, and the client's own
+  send path, which knows the name of the call, checks it against the table before anything is
+  sent, through a value kept for the thread (a context variable in Python, a fiber local in
+  Ruby, a static in PHP, a `ThreadLocal` in Java, an `AsyncLocal` in .NET, a `thread_local!` in
+  Rust). So a function that makes one list call works as well as the call itself, which is how a
+  list whose address holds an id is walked in the typed SDKs, and a call that is not a list is
+  refused with `invalid_option` and sends nothing. Go reads it from the type of the answer: every
+  list's answer has a generated unexported `listPage()`, and `Each[Item]` takes the type of an
+  item, so the compiler refuses a call that is not a list or an item of another type. The tests
+  of each language cover a `429` tried again after `Retry-After: 0`, a `500` on a write with and
+  without an idempotency key, the date form of the header, paging by `after`, `cursor` and
+  `offset`, a page asked for only when the loop gets there, and the refusals. My choices there,
+  which the owner has not confirmed: the names, a helper that calls the list to learn its name
+  (the TypeScript one reads a mark on the call, so it refuses a function that wraps one), the
+  type argument of Go's `Each`, and counting an idempotency key given in the input as well as
+  one given as an argument (the TypeScript SDK counts only its `idempotencyKey` option).
 - **End to end.** `bun run sdk:python`, `sdk:ruby`, `sdk:go`, `sdk:php`, `sdk:java`,
   `sdk:dotnet` and `sdk:rust` in `apps/api` (`test/sdk-<language>.e2e.ts`) each run that SDK's
-  own unit tests (33 in Python, 43 in Ruby, 35 in Go, 40 in PHP, 41 in Java, 40 in .NET and 42
-  in Rust on 2026-12-13),
+  own unit tests (46 in Python, 56 in Ruby, 48 in Go, 52 in PHP, 54 in Java, 53 in .NET and 54
+  in Rust on 2026-12-16),
   then serve the API's handler on a loopback port the
   system picks (`src/testing/sdk-world.ts`), with a fresh docs world for each call
   (`POST /__sdk-world`, `SDK_PATHS.WORLD`, test code only), and run the language's own program
@@ -8010,16 +8054,16 @@ has no type signatures (RBS), and its client accepts no host with letters outsid
 Ruby's `URI` refuses. The Go SDK, tagged `v1.0.0` in its public repository since 2026-12-13,
 was run on Go 1.27.4 only (1.26 is its floor), pkg.go.dev shows its types with no descriptions, a set of values is a plain
 `string` with no named constants, a field the API adds to an answer after a version is left out
-of its struct until the next version, and it opens a new connection for every call. None of the
-three has the paging helper or the opt-in retries the TypeScript one has since 1.5.0. The PHP SDK,
+of its struct until the next version, and it opens a new connection for every call. The PHP SDK,
 on Packagist since 2026-12-13, was run on PHP 8.2.36 and 8.6.0 only (8.2 is its floor), its
 answers are arrays, in which an empty JSON object and an empty
-list look the same, an input or an answer has no type beyond `array`, it opens a new connection
-for every call, and it has no paging helper and no retries either. The Laravel package on top
+list look the same, an input or an answer has no type beyond `array`, and it opens a new
+connection for every call. The Laravel package on top
 of it, on Packagist since 2026-12-13, was run on Laravel 12.77 with PHP 8.2.36 and on Laravel
 13.46 with PHP 8.6.0 only, a picture embedded in a message arrives as an attachment, its mailer
-takes no template, no topic and no later time (the facade does), and its facade has no type
-hints. In the assistant (Ask anything, Files): a scanned PDF with no text, a spreadsheet that is
+takes no template, no topic and no later time (the facade does), its facade has no type
+hints, and neither of them can turn on the retries of the PHP SDK: the client the package binds
+is made without `maxRetries:`. In the assistant (Ask anything, Files): a scanned PDF with no text, a spreadsheet that is
 not `.xlsx` and any other file that is not text or one of four kinds of image are refused, a file
 goes with one question and is never kept,
 an image reaches only a model whose name says it takes images. The dashboard marks each of these "Soon" or leaves it out instead of showing made-up

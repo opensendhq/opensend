@@ -7,9 +7,10 @@ public final class OpenSendException extends RuntimeException {
     private final Integer status;
     private final String type;
     private final String requestId;
+    private final Integer retryAfter;
 
     public OpenSendException(String message, String code) {
-        this(message, code, null, null, null, null);
+        this(message, code, null, null, null, null, null);
     }
 
     public OpenSendException(
@@ -20,11 +21,24 @@ public final class OpenSendException extends RuntimeException {
         String requestId,
         Throwable cause
     ) {
+        this(message, code, status, type, requestId, null, cause);
+    }
+
+    public OpenSendException(
+        String message,
+        String code,
+        Integer status,
+        String type,
+        String requestId,
+        Integer retryAfter,
+        Throwable cause
+    ) {
         super(message, cause);
         this.code = code;
         this.status = status;
         this.type = type;
         this.requestId = requestId;
+        this.retryAfter = retryAfter;
     }
 
     public String code() {
@@ -41,5 +55,9 @@ public final class OpenSendException extends RuntimeException {
 
     public String requestId() {
         return requestId;
+    }
+
+    public Integer retryAfter() {
+        return retryAfter;
     }
 }

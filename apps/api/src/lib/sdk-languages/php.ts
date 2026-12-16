@@ -49,7 +49,7 @@ import {
   SDK_PHP_VERSION,
   SDK_PHP_WIDTH,
 } from '#api/constants/sdk-php'
-import { sdkPascal } from '#api/lib/sdk-languages/model'
+import { sdkListFields, sdkLists, sdkPascal } from '#api/lib/sdk-languages/model'
 import type { DashboardDocsLanguageFacts } from '#api/types/interfaces/dashboard-docs'
 import type {
   SdkFile,
@@ -66,7 +66,15 @@ import {
   OPENSEND_KEY_ENV,
   OPENSEND_MS_PER_SECOND,
   OPENSEND_NETWORK_MESSAGE,
+  OPENSEND_PAGE_LIMIT,
+  OPENSEND_RATE_LIMITED,
   OPENSEND_REQUEST_ID_HEADER,
+  OPENSEND_RETRIES_MAX,
+  OPENSEND_RETRY_AFTER_HEADER,
+  OPENSEND_RETRY_BASE_MS,
+  OPENSEND_RETRY_STATUSES,
+  OPENSEND_RETRY_WAIT_MAX_MS,
+  OPENSEND_SAFE_VERBS,
   OPENSEND_SIGNATURE_BODY,
   OPENSEND_SIGNATURE_MISSING,
   OPENSEND_SIGNATURE_NO_SECRET,
@@ -239,7 +247,19 @@ const phpCodes = (): [string, string][] =>
     ([, code]) => code !== OPENSEND_ERROR_CODES.ABORTED && code !== OPENSEND_ERROR_CODES.BROWSER,
   )
 
-const constantPairs = (): [string, string][] => [
+const phpList = (items: string[]): string => `[${items.join(', ')}]`
+
+const listsValue = (model: SdkModel): string =>
+  [
+    '[',
+    ...sdkLists(model).map(
+      (method) =>
+        `${SDK_PHP_INDENT_TWICE}${phpString(method.name)} => ${phpList(sdkListFields(method).map(phpString))},`,
+    ),
+    `${SDK_PHP_INDENT}]`,
+  ].join('\n')
+
+const constantPairs = (model: SdkModel): [string, string][] => [
   ['VERSION', phpString(SDK_PHP_VERSION)],
   ['SIGNATURE_HEADER', phpString(DASHBOARD_WEBHOOK_SIGNATURE_HEADER)],
   ['NAME', phpString(PRODUCT_NAME)],
@@ -251,6 +271,14 @@ const constantPairs = (): [string, string][] => [
   ['IDEMPOTENCY_HEADER', phpString(OPENSEND_IDEMPOTENCY_HEADER)],
   ['TIMEOUT_SECONDS', String(OPENSEND_TIMEOUT_MS / OPENSEND_MS_PER_SECOND)],
   ['TOLERANCE_SECONDS', String(OPENSEND_SIGNATURE_TOLERANCE_S)],
+  ['RETRIES_MAX', String(OPENSEND_RETRIES_MAX)],
+  ['RETRY_BASE_MS', String(OPENSEND_RETRY_BASE_MS)],
+  ['RETRY_WAIT_MAX_MS', String(OPENSEND_RETRY_WAIT_MAX_MS)],
+  ['RETRY_AFTER_HEADER', phpString(OPENSEND_RETRY_AFTER_HEADER)],
+  ['RETRY_STATUSES', phpList(OPENSEND_RETRY_STATUSES.map(String))],
+  ['RATE_LIMITED', String(OPENSEND_RATE_LIMITED)],
+  ['SAFE_VERBS', phpList(OPENSEND_SAFE_VERBS.map(phpString))],
+  ['PAGE_LIMIT', String(OPENSEND_PAGE_LIMIT)],
   ...phpCodes().map(([name, code]): [string, string] => [`${name}_CODE`, phpString(code)]),
   ['NETWORK_MESSAGE', phpString(OPENSEND_NETWORK_MESSAGE)],
   ['TIMEOUT_MESSAGE', phpString(OPENSEND_TIMEOUT_MESSAGE)],
@@ -262,14 +290,15 @@ const constantPairs = (): [string, string][] => [
   ['SIGNATURE_OLD_MESSAGE', phpString(OPENSEND_SIGNATURE_OLD)],
   ['SIGNATURE_WRONG_MESSAGE', phpString(OPENSEND_SIGNATURE_WRONG)],
   ['SIGNATURE_BODY_MESSAGE', phpString(OPENSEND_SIGNATURE_BODY)],
+  ['LISTS', listsValue(model)],
 ]
 
-const constantsFile = (): string =>
+const constantsFile = (model: SdkModel): string =>
   [
     ...header(PRODUCT_PHP_NAMESPACE),
     `final class ${SDK_PHP_FILES.CONSTANTS}`,
     '{',
-    ...constantPairs().map(([name, value]) => `${SDK_PHP_INDENT}public const ${name} = ${value};`),
+    ...constantPairs(model).map(([name, value]) => `${SDK_PHP_INDENT}public const ${name} = ${value};`),
     '}',
     '',
   ].join('\n')
@@ -277,7 +306,7 @@ const constantsFile = (): string =>
 const sourceFile = (name: string): string => `${SDK_PHP_SOURCE}/${name}${SDK_PHP_EXTENSION}`
 
 const phpFiles = (model: SdkModel): SdkFile[] => [
-  { path: sourceFile(SDK_PHP_FILES.CONSTANTS), content: constantsFile() },
+  { path: sourceFile(SDK_PHP_FILES.CONSTANTS), content: constantsFile(model) },
   { path: sourceFile(SDK_PHP_FILES.CLIENT_RESOURCES), content: clientResourcesFile(model) },
   ...model.namespaces.map((namespace) => ({
     path: sourceFile(`${SDK_PHP_RESOURCES}/${sdkPascal(namespace.name)}`),

@@ -59,8 +59,15 @@ import {
   SDK_GO_VERSION,
   SDK_GO_WORD_BREAK,
 } from '#api/constants/sdk-go'
-import { SDK_ID_FIELD, SDK_LANGUAGE_IDS, SDK_SHAPE_KINDS } from '#api/constants/sdk-languages'
-import { sdkShape } from '#api/lib/sdk-languages/model'
+import {
+  SDK_ID_FIELD,
+  SDK_LANGUAGE_IDS,
+  SDK_PAGE_ITEMS,
+  SDK_PAGE_MORE,
+  SDK_PAGE_NEXT,
+  SDK_SHAPE_KINDS,
+} from '#api/constants/sdk-languages'
+import { sdkListFields, sdkLists, sdkShape } from '#api/lib/sdk-languages/model'
 import type { DashboardDocsLanguageFacts } from '#api/types/interfaces/dashboard-docs'
 import type {
   SdkField,
@@ -88,7 +95,15 @@ import {
   OPENSEND_KEY_ENV,
   OPENSEND_MS_PER_SECOND,
   OPENSEND_NETWORK_MESSAGE,
+  OPENSEND_PAGE_LIMIT,
+  OPENSEND_RATE_LIMITED,
   OPENSEND_REQUEST_ID_HEADER,
+  OPENSEND_RETRIES_MAX,
+  OPENSEND_RETRY_AFTER_HEADER,
+  OPENSEND_RETRY_BASE_MS,
+  OPENSEND_RETRY_STATUSES,
+  OPENSEND_RETRY_WAIT_MAX_MS,
+  OPENSEND_SAFE_VERBS,
   OPENSEND_SIGNATURE_BODY,
   OPENSEND_SIGNATURE_MISSING,
   OPENSEND_SIGNATURE_NO_SECRET,
@@ -331,6 +346,32 @@ const claimed = (names: Set<string>, name: string): void => {
 
 const fileHead = (): string => `${SDK_GO_GENERATED}\n\npackage ${PRODUCT_GO_PACKAGE}\n`
 
+const goListName = (method: SdkMethodModel): string =>
+  `${goResourceName(method.namespace)}.${goCallName(method.call)}`
+
+const listPageLines = (method: SdkMethodModel, types: SdkGoMethodTypes): string[] => {
+  const output = goTypeText(types.output, '')
+  const fields = types.structs.find((entry) => entry.name === output)?.fields ?? []
+  const items = fields.find((field) => field.json === SDK_PAGE_ITEMS)
+  const more = fields.find((field) => field.json === SDK_PAGE_MORE)
+  const next = fields.find((field) => field.json === SDK_PAGE_NEXT)
+  if (!items?.type.item || items.type.kind !== SDK_GO_KINDS.SLICE || !more) {
+    throw new Error(`${method.name} takes a limit, but its answer has no ${SDK_PAGE_ITEMS} and ${SDK_PAGE_MORE}`)
+  }
+  const item = goTypeText(items.type.item, '')
+  const parts = [
+    `name: ${goString(goListName(method))}`,
+    `items: page.${items.name}`,
+    `more: page.${more.name}`,
+    ...(next ? [`next: page.${next.name}`] : []),
+  ]
+  return [
+    `func (page *${output}) listPage() listPage[${item}] {`,
+    `${SDK_GO_INDENT}return listPage[${item}]{${parts.join(', ')}}`,
+    '}',
+  ]
+}
+
 const typesFile = (model: SdkModel): string => {
   const names = new Set<string>()
   const blocks = model.methods.flatMap((method) => {
@@ -344,6 +385,7 @@ const typesFile = (model: SdkModel): string => {
         claimed(names, alias.name)
         return `type ${alias.name} = ${goTypeText(alias.type, '')}`
       }),
+      ...(sdkListFields(method).length > 0 ? [listPageLines(method, types).join('\n')] : []),
     ]
   })
   return [fileHead(), blocks.join('\n\n'), ''].join('\n')
@@ -431,7 +473,37 @@ const codeConstants = (): SdkGoConstant[] =>
     value: goString(String(code)),
   }))
 
-const constantsFile = (): string => {
+const goList = (items: string[]): string => `{${items.join(', ')}}`
+
+const variableBlock = (model: SdkModel): string => {
+  const variables: SdkGoConstant[] = [
+    {
+      name: 'retryStatuses',
+      value: `map[int]bool${goList(OPENSEND_RETRY_STATUSES.map((status) => `${status}: true`))}`,
+    },
+    {
+      name: 'safeVerbs',
+      value: `map[string]bool${goList(OPENSEND_SAFE_VERBS.map((verb) => `${goString(verb)}: true`))}`,
+    },
+  ]
+  const width = Math.max(...variables.map((variable) => variable.name.length)) + 1
+  const lists = sdkLists(model).map((method): [string, string] => [
+    `${goString(goListName(method))}:`,
+    goList(sdkListFields(method).map(goString)),
+  ])
+  const keyWidth = Math.max(...lists.map(([key]) => key.length))
+  return [
+    'var (',
+    ...variables.map((variable) => `${SDK_GO_INDENT}${variable.name.padEnd(width)}= ${variable.value}`),
+    ')',
+    '',
+    'var listFields = map[string][]string{',
+    ...lists.map(([key, value]) => `${SDK_GO_INDENT}${key.padEnd(keyWidth)} ${value},`),
+    '}',
+  ].join('\n')
+}
+
+const constantsFile = (model: SdkModel): string => {
   const exported: SdkGoConstant[] = [
     { name: 'Version', value: goString(SDK_GO_VERSION) },
     { name: 'SignatureHeader', value: goString(DASHBOARD_WEBHOOK_SIGNATURE_HEADER) },
@@ -446,6 +518,12 @@ const constantsFile = (): string => {
     { name: 'defaultTimeout', value: duration(OPENSEND_TIMEOUT_MS) },
     { name: 'maxTimeout', value: duration(OPENSEND_TIMEOUT_MAX) },
     { name: 'defaultTolerance', value: duration(OPENSEND_SIGNATURE_TOLERANCE_S * OPENSEND_MS_PER_SECOND) },
+    { name: 'retriesMax', value: String(OPENSEND_RETRIES_MAX) },
+    { name: 'retryBase', value: duration(OPENSEND_RETRY_BASE_MS) },
+    { name: 'retryWaitMax', value: duration(OPENSEND_RETRY_WAIT_MAX_MS) },
+    { name: 'retryAfterHeader', value: goString(OPENSEND_RETRY_AFTER_HEADER) },
+    { name: 'rateLimited', value: String(OPENSEND_RATE_LIMITED) },
+    { name: 'pageLimit', value: String(OPENSEND_PAGE_LIMIT) },
   ]
   const messages: SdkGoConstant[] = [
     messageConstant('Network', OPENSEND_NETWORK_MESSAGE),
@@ -466,6 +544,8 @@ const constantsFile = (): string => {
     'import "time"',
     '',
     [exported, settings, codeConstants(), messages].map(constantBlock).join('\n\n'),
+    '',
+    variableBlock(model),
     '',
   ].join('\n')
 }
@@ -640,7 +720,7 @@ export const goExample = (method: SdkMethodModel): string => {
 
 const goFiles = (model: SdkModel): SdkFile[] => [
   { path: `${SDK_GO_ROOT}/${SDK_GO_FILES.MODULE}`, content: moduleFile() },
-  { path: `${SDK_GO_ROOT}/${SDK_GO_FILES.CONSTANTS}`, content: constantsFile() },
+  { path: `${SDK_GO_ROOT}/${SDK_GO_FILES.CONSTANTS}`, content: constantsFile(model) },
   { path: `${SDK_GO_ROOT}/${SDK_GO_FILES.RESOURCES}`, content: resourcesFile(model) },
   { path: `${SDK_GO_ROOT}/${SDK_GO_FILES.TYPES}`, content: typesFile(model) },
 ]

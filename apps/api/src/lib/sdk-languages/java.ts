@@ -48,7 +48,7 @@ import {
   SDK_JAVA_WHOLE,
   SDK_JAVA_WIDTH,
 } from '#api/constants/sdk-java'
-import { sdkPascal } from '#api/lib/sdk-languages/model'
+import { sdkListFields, sdkLists, sdkPascal } from '#api/lib/sdk-languages/model'
 import type { DashboardDocsLanguageFacts } from '#api/types/interfaces/dashboard-docs'
 import type {
   SdkFile,
@@ -66,7 +66,15 @@ import {
   OPENSEND_KEY_ENV,
   OPENSEND_MS_PER_SECOND,
   OPENSEND_NETWORK_MESSAGE,
+  OPENSEND_PAGE_LIMIT,
+  OPENSEND_RATE_LIMITED,
   OPENSEND_REQUEST_ID_HEADER,
+  OPENSEND_RETRIES_MAX,
+  OPENSEND_RETRY_AFTER_HEADER,
+  OPENSEND_RETRY_BASE_MS,
+  OPENSEND_RETRY_STATUSES,
+  OPENSEND_RETRY_WAIT_MAX_MS,
+  OPENSEND_SAFE_VERBS,
   OPENSEND_SIGNATURE_BODY,
   OPENSEND_SIGNATURE_MISSING,
   OPENSEND_SIGNATURE_NO_SECRET,
@@ -267,7 +275,21 @@ const textConstant = (name: string, value: string): string =>
 const wholeConstant = (name: string, value: number): string =>
   `${SDK_JAVA_INDENT}static final ${SDK_JAVA_WHOLE} ${name} = ${value};`
 
-const constantLines = (): string[] => [
+const javaArguments = (items: string[]): string => items.join(', ')
+
+const listsLines = (model: SdkModel): string[] => {
+  const entries = sdkLists(model).map(
+    (method) =>
+      `${SDK_JAVA_INDENT_TWICE}Map.entry(${javaString(method.name)}, List.of(${javaArguments(sdkListFields(method).map(javaString))}))`,
+  )
+  return [
+    `${SDK_JAVA_INDENT}static final Map<String, List<String>> LISTS = Map.ofEntries(`,
+    entries.join(',\n'),
+    `${SDK_JAVA_INDENT});`,
+  ]
+}
+
+const constantLines = (model: SdkModel): string[] => [
   textConstant('VERSION', SDK_JAVA_VERSION),
   textConstant('SIGNATURE_HEADER', DASHBOARD_WEBHOOK_SIGNATURE_HEADER),
   textConstant('NAME', PRODUCT_NAME),
@@ -279,6 +301,14 @@ const constantLines = (): string[] => [
   textConstant('IDEMPOTENCY_HEADER', OPENSEND_IDEMPOTENCY_HEADER),
   wholeConstant('TIMEOUT_SECONDS', OPENSEND_TIMEOUT_MS / OPENSEND_MS_PER_SECOND),
   wholeConstant('TOLERANCE_SECONDS', OPENSEND_SIGNATURE_TOLERANCE_S),
+  wholeConstant('RETRIES_MAX', OPENSEND_RETRIES_MAX),
+  wholeConstant('RETRY_BASE_MS', OPENSEND_RETRY_BASE_MS),
+  wholeConstant('RETRY_WAIT_MAX_MS', OPENSEND_RETRY_WAIT_MAX_MS),
+  textConstant('RETRY_AFTER_HEADER', OPENSEND_RETRY_AFTER_HEADER),
+  `${SDK_JAVA_INDENT}static final Set<Integer> RETRY_STATUSES = Set.of(${javaArguments(OPENSEND_RETRY_STATUSES.map(String))});`,
+  `${SDK_JAVA_INDENT}static final int RATE_LIMITED = ${OPENSEND_RATE_LIMITED};`,
+  `${SDK_JAVA_INDENT}static final Set<String> SAFE_VERBS = Set.of(${javaArguments(OPENSEND_SAFE_VERBS.map(javaString))});`,
+  wholeConstant('PAGE_LIMIT', OPENSEND_PAGE_LIMIT),
   ...javaCodes().map(([name, code]) => textConstant(`${name}_CODE`, code)),
   textConstant('NETWORK_MESSAGE', OPENSEND_NETWORK_MESSAGE),
   textConstant('TIMEOUT_MESSAGE', OPENSEND_TIMEOUT_MESSAGE),
@@ -291,14 +321,19 @@ const constantLines = (): string[] => [
   textConstant('SIGNATURE_OLD_MESSAGE', OPENSEND_SIGNATURE_OLD),
   textConstant('SIGNATURE_WRONG_MESSAGE', OPENSEND_SIGNATURE_WRONG),
   textConstant('SIGNATURE_BODY_MESSAGE', OPENSEND_SIGNATURE_BODY),
+  ...listsLines(model),
 ]
 
-const constantsFile = (): string =>
+const constantsFile = (model: SdkModel): string =>
   [
     `package ${PRODUCT_JAVA_PACKAGE};`,
     '',
+    'import java.util.List;',
+    'import java.util.Map;',
+    'import java.util.Set;',
+    '',
     `final class ${SDK_JAVA_FILES.CONSTANTS} {`,
-    ...constantLines(),
+    ...constantLines(model),
     '',
     `${SDK_JAVA_INDENT}private ${SDK_JAVA_FILES.CONSTANTS}() {`,
     `${SDK_JAVA_INDENT}}`,
@@ -309,7 +344,7 @@ const constantsFile = (): string =>
 const sourceFile = (name: string): string => `${SDK_JAVA_SOURCE}/${name}${SDK_JAVA_EXTENSION}`
 
 const javaFiles = (model: SdkModel): SdkFile[] => [
-  { path: sourceFile(SDK_JAVA_FILES.CONSTANTS), content: constantsFile() },
+  { path: sourceFile(SDK_JAVA_FILES.CONSTANTS), content: constantsFile(model) },
   { path: sourceFile(SDK_JAVA_FILES.CLIENT_RESOURCES), content: clientResourcesFile(model) },
   ...model.namespaces.map((namespace) => ({
     path: sourceFile(`${SDK_JAVA_RESOURCES}/${javaResourceName(namespace.name)}`),

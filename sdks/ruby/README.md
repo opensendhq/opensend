@@ -49,8 +49,38 @@ raises `OpenSend::Error` when the API refuses or the call fails.
 | `OPENSEND_API_KEY` | `OpenSend::Client.new(key)` | The API key. Make one in the dashboard, under API keys |
 | `OPENSEND_API_URL` | `base_url:` | The address of the API: `https://api.opensend.sh` unless you name your own server |
 | | `timeout:` | How long a call may wait for its answer, in seconds: 30 unless you change it |
+| | `max_retries:` | How many times a call is tried again, from 0 to 10: 0 unless you change it |
 
 What you pass to `OpenSend::Client.new` wins over the environment.
+
+## Retries
+
+With `max_retries:`, a call that was refused for going too fast (`429`) is tried again after the
+wait the API names in `Retry-After`. A call that failed on the way or on the server (`500`,
+`502`, `503`, `504`, no answer) is tried again only when a second try cannot do it twice: a
+read, or a write that carries an idempotency key. Without `Retry-After` the waits grow from
+half a second, up to 30 seconds. The error of the last try is raised, with `retry_after` in
+seconds when the API gave one.
+
+```ruby
+opensend = OpenSend::Client.new("os_...", max_retries: 3)
+```
+
+## Every page of a list
+
+`OpenSend.each` walks a list page by page and hands you one item at a time, for as long as you
+keep asking. It takes a list call of the client and its input, with the id in the input for a
+list whose address holds one, such as `OpenSend.each(opensend.templates.method(:versions), id: "tpl_...")`.
+Without a block it returns an `Enumerator`, so `first(10)` asks for no page it does not need.
+
+```ruby
+require "opensend"
+
+opensend = OpenSend::Client.new
+OpenSend.each(opensend.contacts.method(:list), limit: 100) do |contact|
+  puts contact[:email]
+end
+```
 
 ## Your own server
 
@@ -87,13 +117,13 @@ the other way round. The address must be `https`, or plain `http` on this comput
   an underscore and printing a group never calls the API: `metrics.inspect_`,
   `imports.inspect_` and `opensend.methods_.list`. `send` keeps its name, as it does on a
   socket.
-- Each call is one request, and the client never retries it: `opensend.emails.send` is
+- Each call is one request, and it is sent again only when you turn retries on (see Retries): `opensend.emails.send` is
   `POST /v1/emails`. The docs show every method over REST, in every SDK, as a
   command and as an MCP tool.
 
 ## Errors
 
-`OpenSend::Error` carries `status`, `code`, `type`, `request_id` and `message`, and `cause`
+`OpenSend::Error` carries `status`, `code`, `type`, `request_id`, `retry_after` and `message`, and `cause`
 holds what failed underneath. The code is the API's own when it answered, such as
 `validation_error` or `not_found`, and otherwise one of these:
 
@@ -101,7 +131,7 @@ holds what failed underneath. The code is the API's own when it answered, such a
 | --- | --- |
 | `missing_api_key` | No key was given, and none is in the environment |
 | `browser_refused` | The client was made in a web page. It runs on a server only |
-| `invalid_option` | An address that is not `https`, a timeout that is not a number of seconds above 0, or a key with a character a header cannot carry |
+| `invalid_option` | An address that is not `https`, a timeout that is not a number of seconds above 0, a `max_retries:` outside 0 to 10, or a key with a character a header cannot carry. `OpenSend.each` says the same when it is given something that is not a list call of the client, or a list input with `before` |
 | `missing_parameter` | A value the address needs, such as an id, is missing |
 | `network_error` | The API could not be reached. `cause` holds what failed |
 | `timeout` | The API did not answer in time |

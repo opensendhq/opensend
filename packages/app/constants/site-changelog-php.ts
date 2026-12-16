@@ -8,7 +8,7 @@ import type { DashboardDocsLanguageFacts } from '@repo/api/types/interfaces/dash
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { PRODUCT_SLUG } from '@repo/api/constants/product-config'
-import { SDK_PHP_ERROR, SDK_PHP_WEBHOOK } from '@repo/api/constants/sdk-php'
+import { SDK_PHP_CLIENT, SDK_PHP_ERROR, SDK_PHP_WEBHOOK } from '@repo/api/constants/sdk-php'
 import { m } from '@repo/messages/paraglide/messages'
 import { fillPath } from '@repo/api/constants/paths'
 
@@ -42,6 +42,27 @@ export const SITE_CHANGELOG_PHP: SiteChangelogRelease[] = [
         area: SITE_CHANGELOG_AREAS.DEVELOPERS,
         lead: () => m['site.changelog.notes.readmeEverySdkLead'](),
         line: () => m['site.changelog.notes.readmeEverySdkLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.sdkRetriesLead'](),
+        line: () =>
+          m['site.changelog.notes.languageRetriesLine']({
+            option: 'maxRetries:',
+            field: 'retryAfter',
+          }),
+        to: docs('sdk'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.sdkEachLead'](),
+        line: () =>
+          m['site.changelog.notes.languageEachLine']({
+            call: `${SDK_PHP_CLIENT}::each($${PRODUCT_SLUG}->contacts->list(...))`,
+          }),
+        to: docs('sdk'),
       },
     ],
   },

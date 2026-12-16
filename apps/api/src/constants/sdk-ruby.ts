@@ -27,6 +27,7 @@ export const SDK_RUBY_FILES: SdkRubyFiles = {
   CLIENT: 'client',
   RESOURCES: 'resources',
   WEBHOOKS: 'webhooks',
+  PAGING: 'paging',
 }
 
 export const SDK_RUBY_REQUIRES: string[] = [
@@ -36,6 +37,7 @@ export const SDK_RUBY_REQUIRES: string[] = [
   SDK_RUBY_FILES.CLIENT,
   SDK_RUBY_FILES.RESOURCES,
   SDK_RUBY_FILES.WEBHOOKS,
+  SDK_RUBY_FILES.PAGING,
 ]
 
 export const SDK_RUBY_AGENT: string = `${PRODUCT_SLUG}-ruby/${SDK_RUBY_VERSION}`
@@ -97,6 +99,7 @@ export const SDK_RUBY_RESERVED: string[] = [
   'instance_variable_set',
   'instance_variables',
   'itself',
+  'max_retries',
   'method',
   'methods',
   'object_id',
@@ -120,5 +123,5 @@ export const SDK_RUBY_RESERVED: string[] = [
 
 export const SDK_RUBY_CODE_DETAILS: Record<string, string> = {
   invalid_option:
-    'A setting of the client is wrong: an address that is not https, or a timeout that is not a number of seconds above 0.',
+    'A setting of the client is wrong: an address that is not https, a timeout that is not a number of seconds above 0, or a `max_retries` outside 0 to 10. `OpenSend.each` says the same when it is given something that is not a list call of the client, or a list input with `before`.',
 }

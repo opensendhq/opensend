@@ -14,6 +14,14 @@ REQUEST_ID_HEADER = "x-request-id"
 IDEMPOTENCY_HEADER = "idempotency-key"
 TIMEOUT_SECONDS = 30
 TOLERANCE_SECONDS = 300
+RETRIES_MAX = 10
+RETRY_BASE_SECONDS = 0.5
+RETRY_WAIT_MAX_SECONDS = 30
+RETRY_AFTER_HEADER = "retry-after"
+RETRY_STATUSES = (429, 500, 502, 503, 504)
+RATE_LIMITED = 429
+SAFE_VERBS = ("GET",)
+PAGE_LIMIT = 100
 MISSING_KEY_CODE = "missing_api_key"
 MISSING_PARAMETER_CODE = "missing_parameter"
 NETWORK_CODE = "network_error"
@@ -33,3 +41,28 @@ SIGNATURE_MISSING_MESSAGE = "The webhook has no signature, or one that cannot be
 SIGNATURE_OLD_MESSAGE = "The webhook is too old, or the clocks are too far apart."
 SIGNATURE_WRONG_MESSAGE = "The signature does not match: the secret is wrong or the body was changed."
 SIGNATURE_BODY_MESSAGE = "The webhook body is not the JSON of an event."
+LISTS = {
+    "emails.list": ("limit", "offset", "after", "before"),
+    "broadcasts.list": ("limit", "offset", "after", "before"),
+    "audiences.list": ("limit", "offset", "after", "before"),
+    "templates.list": ("limit", "offset", "after", "before"),
+    "templates.versions": ("limit", "offset"),
+    "templates.starters": ("limit", "offset"),
+    "automations.list": ("limit", "offset", "after", "before"),
+    "automations.versions": ("limit", "offset"),
+    "runs.list": ("limit", "offset", "after", "before"),
+    "events.list": ("limit", "offset", "after", "before"),
+    "domains.list": ("limit", "offset", "after", "before"),
+    "api_keys.list": ("limit", "offset", "after", "before"),
+    "webhooks.list": ("limit", "offset", "after", "before"),
+    "webhooks.deliveries": ("limit", "offset", "after", "before"),
+    "imports.list": ("limit", "offset", "after", "before"),
+    "images.list": ("limit", "offset", "after", "before"),
+    "contacts.list": ("limit", "offset", "after", "before"),
+    "contact_properties.list": ("limit", "offset", "after", "before"),
+    "topics.list": ("limit", "offset", "after", "before"),
+    "suppressions.list": ("limit", "cursor"),
+    "inbound.list": ("limit", "offset", "after", "before"),
+    "logs.list": ("limit", "offset", "after", "before"),
+    "members.list": ("limit", "offset", "after", "before"),
+}

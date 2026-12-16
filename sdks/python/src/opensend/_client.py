@@ -6,6 +6,7 @@ import http.client
 import json
 import math
 import os
+import random
 import re
 import sys
 import time
@@ -13,6 +14,9 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Mapping
+from contextvars import ContextVar
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from typing import Any
 
 from ._constants import (
@@ -25,12 +29,20 @@ from ._constants import (
     INVALID_KEY_MESSAGE,
     INVALID_OPTION_CODE,
     KEY_ENV,
+    LISTS,
     MISSING_KEY_CODE,
     MISSING_PARAMETER_CODE,
     NAME,
     NETWORK_CODE,
     NETWORK_MESSAGE,
+    RATE_LIMITED,
     REQUEST_ID_HEADER,
+    RETRIES_MAX,
+    RETRY_AFTER_HEADER,
+    RETRY_BASE_SECONDS,
+    RETRY_STATUSES,
+    RETRY_WAIT_MAX_SECONDS,
+    SAFE_VERBS,
     TIMEOUT_CODE,
     TIMEOUT_MESSAGE,
     TIMEOUT_SECONDS,
@@ -44,6 +56,7 @@ _KEY = re.compile(r"[\x21-\x7e]+")
 _PATH_PARAM = re.compile(r":([A-Za-z][A-Za-z0-9]*)")
 _UNSAFE = re.compile(r"[\x00-\x20\x7f]")
 _EXPONENT = re.compile(r"e([+-])0*(\d)")
+_SECONDS = re.compile(r"[0-9]+")
 _LOOPBACK = frozenset({"localhost", "127.0.0.1", "::1"})
 _BODY_VERBS = frozenset({"POST", "PATCH", "PUT"})
 _REDIRECTS = frozenset({301, 302, 303, 307, 308})
@@ -53,6 +66,7 @@ _HTTPS = "https"
 _HTTP = "http"
 _JSON = "application/json"
 _ID = "id"
+_IDEMPOTENCY_FIELD = "idempotencyKey"
 _TIMEOUT_MAX = 2147483.647
 _READ_SIZE = 65536
 _PATH_SAFE = "!~*'()"
@@ -61,10 +75,15 @@ _JS_LIMIT = 1e21
 
 _MISSING_KEY = f"Give an API key: {NAME}(key), or set {KEY_ENV}."
 _INVALID_TIMEOUT = "Give timeout as a number of seconds, above 0 and up to 2147483.647."
+_INVALID_RETRIES = f"Give max_retries as a whole number from 0 to {RETRIES_MAX}."
+_NOT_A_LIST = "each() takes a list call of the client, such as client.contacts.list, without before."
 _REDIRECTED = (
     "The API answered with a redirect, which the client does not follow, so the key "
     f"never goes to another address. Check base_url or {URL_ENV}."
 )
+
+
+_LISTING: ContextVar[list[tuple[str, ...]] | None] = ContextVar("opensend_listing", default=None)
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -115,6 +134,66 @@ def _timeout(value: object) -> float:
     if not math.isfinite(value) or value <= 0 or value > _TIMEOUT_MAX:
         raise _invalid(_INVALID_TIMEOUT)
     return float(value)
+
+
+def _retries(value: object) -> int:
+    if value is None:
+        return 0
+    if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= RETRIES_MAX:
+        raise _invalid(_INVALID_RETRIES)
+    return value
+
+
+def _not_a_list() -> OpenSendError:
+    return OpenSendError(_NOT_A_LIST, code=INVALID_OPTION_CODE)
+
+
+def _listed(name: str) -> None:
+    waiting = _LISTING.get()
+    if waiting is None or waiting:
+        return
+    fields = LISTS.get(name)
+    if fields is None:
+        raise _not_a_list()
+    waiting.append(fields)
+
+
+def _retry_after(headers: Any) -> int | None:
+    given = (headers.get(RETRY_AFTER_HEADER) or "").strip() if headers else ""
+    if _SECONDS.fullmatch(given):
+        return int(given)
+    try:
+        at = parsedate_to_datetime(given)
+    except (TypeError, ValueError, IndexError, OverflowError):
+        return None
+    if at.tzinfo is None:
+        at = at.replace(tzinfo=timezone.utc)
+    return max(0, math.ceil((at - datetime.now(timezone.utc)).total_seconds()))
+
+
+def _keyed(*given: object) -> bool:
+    for fields in given:
+        key = fields.get(_IDEMPOTENCY_FIELD) if isinstance(fields, Mapping) else None
+        if isinstance(key, str) and key:
+            return True
+    return False
+
+
+def _retryable(error: OpenSendError, verb: str, keyed: bool) -> bool:
+    if error.status == RATE_LIMITED:
+        return True
+    if verb not in SAFE_VERBS and not keyed:
+        return False
+    if error.status is None:
+        return error.code in (NETWORK_CODE, TIMEOUT_CODE)
+    return error.status in RETRY_STATUSES
+
+
+def _wait(error: OpenSendError, attempt: int) -> float:
+    if error.retry_after is not None:
+        return float(min(error.retry_after, RETRY_WAIT_MAX_SECONDS))
+    grown = min(RETRY_BASE_SECONDS * 2**attempt, RETRY_WAIT_MAX_SECONDS)
+    return grown / 2 + random.random() * (grown / 2)
 
 
 def _number_text(value: float) -> str:
@@ -226,6 +305,7 @@ def _refusal(refused: urllib.error.HTTPError, deadline: float) -> OpenSendError:
         status=status,
         type=_textual(detail.get("type")),
         request_id=_textual(detail.get("requestId")) or request_id,
+        retry_after=_retry_after(refused.headers),
     )
 
 
@@ -254,8 +334,11 @@ class Client:
     The key is ``api_key``, or the environment's ``KEY_ENV`` when it is not given. The
     address is ``base_url``, or the environment's ``URL_ENV``, or the cloud's own when
     both are empty: it must be ``https``, or ``http`` on this computer. ``timeout`` is
-    how long to wait for an answer, in seconds. A setting that breaks these rules raises
-    ``invalid_option`` when the client is made, and nothing is ever retried.
+    how long to wait for an answer, in seconds. ``max_retries`` is how many times a call
+    is tried again, from 0 to 10, and 0 unless it is given: a call refused for going too
+    fast after the wait the API names, and a call that failed on the way or on the
+    server only when it is a read or carries an idempotency key. A setting that breaks
+    these rules raises ``invalid_option`` when the client is made.
     """
 
     def __init__(
@@ -264,6 +347,7 @@ class Client:
         *,
         base_url: str | None = None,
         timeout: float | None = None,
+        max_retries: int | None = None,
     ) -> None:
         if _in_browser():
             raise OpenSendError(BROWSER_MESSAGE, code=BROWSER_CODE)
@@ -277,6 +361,7 @@ class Client:
         )
         self._base_url = _address(given.rstrip("/"))
         self._timeout = _timeout(timeout)
+        self._max_retries = _retries(max_retries)
         self.__key = key
         self._opener = urllib.request.build_opener(_NoRedirect)
 
@@ -290,6 +375,11 @@ class Client:
         """How long this client waits for an answer, in seconds."""
         return self._timeout
 
+    @property
+    def max_retries(self) -> int:
+        """How many times this client tries a call again."""
+        return self._max_retries
+
     def __repr__(self) -> str:
         return f"{type(self).__name__}(base_url={self._base_url!r})"
 
@@ -302,6 +392,7 @@ class Client:
         given: object,
         idempotency_key: str | None,
     ) -> Any:
+        _listed(name)
         target, body = _request(name, verb, path, id, given)
         headers = {"Authorization": f"Bearer {self.__key}", "Accept": _JSON, "User-Agent": AGENT}
         if body is not None:
@@ -311,6 +402,18 @@ class Client:
         request = urllib.request.Request(
             f"{self._base_url}{target}", data=body, headers=headers, method=verb
         )
+        keyed = bool(idempotency_key) or _keyed(id, given)
+        attempt = 0
+        while True:
+            try:
+                return self._once(request)
+            except OpenSendError as error:
+                if attempt >= self._max_retries or not _retryable(error, verb, keyed):
+                    raise
+                time.sleep(_wait(error, attempt))
+                attempt += 1
+
+    def _once(self, request: urllib.request.Request) -> Any:
         deadline = time.monotonic() + self._timeout
         try:
             answer = self._opener.open(request, timeout=self._timeout)

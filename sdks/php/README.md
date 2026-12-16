@@ -51,8 +51,38 @@ and throws `OpenSend\OpenSendException` when the API refuses or the call fails.
 | `OPENSEND_API_KEY` | `new OpenSend\Client($key)` | The API key. Make one in the dashboard, under API keys |
 | `OPENSEND_API_URL` | `baseUrl:` | The address of the API: `https://api.opensend.sh` unless you name your own server |
 | | `timeout:` | How long a call may take in all, in seconds: 30 unless you change it |
+| | `maxRetries:` | How many times a call is tried again, from 0 to 10: 0 unless you change it |
 
 What you pass to `new OpenSend\Client` wins over the environment.
+
+## Retries
+
+With `maxRetries:`, a call that was refused for going too fast (`429`) is tried again after the
+wait the API names in `Retry-After`. A call that failed on the way or on the server (`500`,
+`502`, `503`, `504`, no answer) is tried again only when a second try cannot do it twice: a
+read, or a write that carries an idempotency key. Without `Retry-After` the waits grow from
+half a second, up to 30 seconds. The error of the last try is thrown, with `retryAfter` in
+seconds when the API gave one.
+
+```php
+$opensend = new OpenSend\Client('os_...', maxRetries: 3);
+```
+
+## Every page of a list
+
+`OpenSend\Client::each()` walks a list page by page and hands you one item at a time, for as
+long as the loop asks. It takes a list call of the client and its input. For a list whose
+address holds an id, pass a function that adds it:
+`fn (array $input) => $opensend->templates->versions('tpl_...', $input)`.
+
+```php
+use OpenSend\Client;
+
+$opensend = new Client();
+foreach (Client::each($opensend->contacts->list(...), ['limit' => 100]) as $contact) {
+    echo $contact['email'], PHP_EOL;
+}
+```
 
 ## Your own server
 
@@ -85,7 +115,7 @@ the other way round. The address must be `https`, or plain `http` on this comput
   `$opensend->runs->get('run_...', ['automationId' => 'auto_...'])` when it needs more.
 - `emails->send`, `emails->batch` and `events->send` also take `idempotencyKey:`: a repeat with
   the same key answers with the first result and sends nothing twice.
-- Each call is one request, and the client never retries it: `$opensend->emails->send` is
+- Each call is one request, and it is sent again only when you turn retries on (see Retries): `$opensend->emails->send` is
   `POST /v1/emails`. The docs show every method over REST, in every SDK, as a
   command and as an MCP tool.
 - The key is kept outside the object, so `var_dump`, `print_r`, `var_export` and a cast to an
@@ -93,7 +123,7 @@ the other way round. The address must be `https`, or plain `http` on this comput
 
 ## Errors
 
-`OpenSend\OpenSendException` carries `status`, `type` and `requestId`, with the code in
+`OpenSend\OpenSendException` carries `status`, `type`, `requestId` and `retryAfter`, with the code in
 `getCode()` and the sentence in `getMessage()`, and `getPrevious()` holds what failed
 underneath. The code is the API's own when it answered, such as `validation_error` or
 `not_found`, and otherwise one of these:
@@ -101,7 +131,7 @@ underneath. The code is the API's own when it answered, such as `validation_erro
 | Code | When |
 | --- | --- |
 | `missing_api_key` | No key was given, and none is in the environment |
-| `invalid_option` | An address that is not `https`, a timeout that is not a number of seconds above 0, or a key with a character a header cannot carry |
+| `invalid_option` | An address that is not `https`, a timeout that is not a number of seconds above 0, a `maxRetries` outside 0 to 10, or a key with a character a header cannot carry. `Client::each()` says the same when it is given something that is not a list call of the client, or a list input with `before` |
 | `missing_parameter` | A value the address needs, such as an id, is missing |
 | `network_error` | The API could not be reached. `getPrevious()` holds what failed |
 | `timeout` | The API did not answer in time |

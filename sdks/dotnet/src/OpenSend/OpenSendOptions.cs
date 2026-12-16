@@ -8,5 +8,7 @@ public sealed class OpenSendOptions
 
     public TimeSpan? Timeout { get; init; }
 
+    public int? MaxRetries { get; init; }
+
     internal Func<string, string?> Environment { get; init; } = System.Environment.GetEnvironmentVariable;
 }

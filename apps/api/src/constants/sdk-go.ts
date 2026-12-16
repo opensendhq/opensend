@@ -179,7 +179,7 @@ export const SDK_GO_MESSAGE_PREFIX: string = 'message'
 
 export const SDK_GO_CODE_DETAILS: Record<string, string> = {
   aborted:
-    'The context of the call was canceled, or reached its deadline, before the API answered.',
+    'The context of the call was canceled, or reached its deadline, before the API answered or while the client waited to try again.',
   invalid_option:
-    'A setting of the client is wrong: an address that is not https, or a timeout that is not above 0.',
+    'A setting of the client is wrong: an address that is not https, a timeout that is not above 0, or a `WithMaxRetries` outside 0 to 10. `Each` says the same when it is given a list input with `Before`.',
 }

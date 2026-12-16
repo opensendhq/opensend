@@ -200,6 +200,7 @@ export interface SdkRubyFiles {
   CLIENT: 'client'
   RESOURCES: 'resources'
   WEBHOOKS: 'webhooks'
+  PAGING: 'paging'
 }
 
 export interface SdkRubySignature {

@@ -503,6 +503,7 @@ describe('the SDKs in other languages', () => {
       'Json.java',
       `${SDK_JAVA_CLIENT}.java`,
       `${SDK_JAVA_ERROR}.java`,
+      'Paging.java',
       `${SDK_JAVA_BASE}.java`,
       `${SDK_JAVA_SENDER}.java`,
       `${SDK_JAVA_WEBHOOK}.java`,
@@ -611,6 +612,7 @@ describe('the SDKs in other languages', () => {
       `${SDK_DOTNET_CLIENT}.cs`,
       `${SDK_DOTNET_ERROR}.cs`,
       `${SDK_DOTNET_OPTIONS}.cs`,
+      'Paging.cs',
       `${SDK_DOTNET_BASE}.cs`,
       `${SDK_DOTNET_WEBHOOK}.cs`,
     ])
@@ -715,7 +717,7 @@ describe('the SDKs in other languages', () => {
     const sources = readdirSync(join(REPOSITORY, SDK_RUST_SOURCE)).filter(
       (file) => file.endsWith('.rs') && !generated.has(`${SDK_RUST_SOURCE}/${file}`),
     )
-    expect(sources.sort()).toEqual(['client.rs', 'error.rs', 'lib.rs', 'text.rs', `${SDK_RUST_WEBHOOK}.rs`])
+    expect(sources.sort()).toEqual(['client.rs', 'error.rs', 'lib.rs', 'paging.rs', 'text.rs', `${SDK_RUST_WEBHOOK}.rs`])
     const root = read(`${SDK_RUST_SOURCE}/lib.rs`)
     expect(root).toContain(`pub use client::{${SDK_RUST_CLIENT}, ${SDK_RUST_CLIENT}Builder};\n`)
     expect(root).toContain(`pub use error::${SDK_RUST_ERROR};\n`)

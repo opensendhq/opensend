@@ -36,6 +36,27 @@ export const SITE_CHANGELOG_PYTHON: SiteChangelogRelease[] = [
         line: () => m['site.changelog.notes.webhooksRedeliverLine'](),
         to: docs('webhooks'),
       },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.sdkRetriesLead'](),
+        line: () =>
+          m['site.changelog.notes.languageRetriesLine']({
+            option: 'max_retries',
+            field: 'retry_after',
+          }),
+        to: docs('sdk'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.sdkEachLead'](),
+        line: () =>
+          m['site.changelog.notes.languageEachLine']({
+            call: `each(${PRODUCT_SLUG}.contacts.list)`,
+          }),
+        to: docs('sdk'),
+      },
     ],
   },
   {

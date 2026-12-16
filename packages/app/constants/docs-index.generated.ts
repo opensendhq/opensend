@@ -3852,7 +3852,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
         },
         {
           "code": "invalid_option",
-          "message": "A setting of the client is wrong: an address that is not https, or a timeout that is not a number of seconds above 0."
+          "message": "A setting of the client is wrong: an address that is not https, a timeout that is not a number of seconds above 0, or a `max_retries` outside 0 to 10. `each()` says the same when it is given something that is not a list call of the client, or a list input with `before`."
         },
         {
           "code": "browser_refused",
@@ -3897,7 +3897,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
         },
         {
           "code": "invalid_option",
-          "message": "A setting of the client is wrong: an address that is not https, or a timeout that is not a number of seconds above 0."
+          "message": "A setting of the client is wrong: an address that is not https, a timeout that is not a number of seconds above 0, or a `max_retries` outside 0 to 10. `OpenSend.each` says the same when it is given something that is not a list call of the client, or a list input with `before`."
         },
         {
           "code": "browser_refused",
@@ -3942,11 +3942,11 @@ export const DOCS_INDEX: DashboardDocsIndex = {
         },
         {
           "code": "aborted",
-          "message": "The context of the call was canceled, or reached its deadline, before the API answered."
+          "message": "The context of the call was canceled, or reached its deadline, before the API answered or while the client waited to try again."
         },
         {
           "code": "invalid_option",
-          "message": "A setting of the client is wrong: an address that is not https, or a timeout that is not above 0."
+          "message": "A setting of the client is wrong: an address that is not https, a timeout that is not above 0, or a `WithMaxRetries` outside 0 to 10. `Each` says the same when it is given a list input with `Before`."
         },
         {
           "code": "browser_refused",
@@ -3991,7 +3991,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
         },
         {
           "code": "invalid_option",
-          "message": "A setting of the client is wrong: an address that is not https, or a timeout that is not a number of seconds above 0."
+          "message": "A setting of the client is wrong: an address that is not https, a timeout that is not a number of seconds above 0, or a `maxRetries` outside 0 to 10. `Client::each` says the same when it is given something that is not a list call of the client, or a list input with `before`."
         }
       ]
     },
@@ -4032,11 +4032,11 @@ export const DOCS_INDEX: DashboardDocsIndex = {
         },
         {
           "code": "aborted",
-          "message": "The thread was interrupted before the API answered."
+          "message": "The thread was interrupted before the API answered or while the client waited to try again."
         },
         {
           "code": "invalid_option",
-          "message": "A setting of the client is wrong: an address that is not https, or a timeout that is not a duration above 0."
+          "message": "A setting of the client is wrong: an address that is not https, a timeout that is not a duration above 0, or a `maxRetries` outside 0 to 10. `OpenSend.each` says the same when it is given something that is not a list call of the client, or a list input with `before`."
         }
       ]
     },
@@ -4077,11 +4077,11 @@ export const DOCS_INDEX: DashboardDocsIndex = {
         },
         {
           "code": "aborted",
-          "message": "The cancellation token was cancelled before the API answered."
+          "message": "The cancellation token was cancelled before the API answered or while the client waited to try again."
         },
         {
           "code": "invalid_option",
-          "message": "A setting of the client is wrong: an address that is not https, or a timeout that is not a time span above 0."
+          "message": "A setting of the client is wrong: an address that is not https, a timeout that is not a time span above 0, or a `MaxRetries` outside 0 to 10. `OpenSendClient.EachAsync` says the same when it is given something that is not a list call of the client, or a list input with `before`."
         }
       ]
     },
@@ -4122,7 +4122,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
         },
         {
           "code": "invalid_option",
-          "message": "A setting of the client or a value of a call is wrong: an address that is not https, a timeout that is not above 0, or an input that is not a JSON object."
+          "message": "A setting of the client or a value of a call is wrong: an address that is not https, a timeout that is not above 0, a `max_retries` above 10, or an input that is not a JSON object. `each` says the same when it is given something that is not a list call of the client, or a list input with `before`."
         }
       ]
     }

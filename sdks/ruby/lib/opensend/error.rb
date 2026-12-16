@@ -2,14 +2,15 @@
 
 module OpenSend
   class Error < StandardError
-    attr_reader :code, :status, :type, :request_id
+    attr_reader :code, :status, :type, :request_id, :retry_after
 
-    def initialize(message, code:, status: nil, type: nil, request_id: nil)
+    def initialize(message, code:, status: nil, type: nil, request_id: nil, retry_after: nil)
       super(message)
       @code = code
       @status = status
       @type = type
       @request_id = request_id
+      @retry_after = retry_after
     end
 
     def inspect

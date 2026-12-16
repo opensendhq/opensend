@@ -11,6 +11,14 @@ module OpenSend
   IDEMPOTENCY_HEADER = "idempotency-key"
   TIMEOUT_SECONDS = 30
   TOLERANCE_SECONDS = 300
+  RETRIES_MAX = 10
+  RETRY_BASE_SECONDS = 0.5
+  RETRY_WAIT_MAX_SECONDS = 30
+  RETRY_AFTER_HEADER = "retry-after"
+  RETRY_STATUSES = [429, 500, 502, 503, 504].freeze
+  RATE_LIMITED = 429
+  SAFE_VERBS = ["GET"].freeze
+  PAGE_LIMIT = 100
   MISSING_KEY_CODE = "missing_api_key"
   MISSING_PARAMETER_CODE = "missing_parameter"
   NETWORK_CODE = "network_error"
@@ -30,6 +38,31 @@ module OpenSend
   SIGNATURE_OLD_MESSAGE = "The webhook is too old, or the clocks are too far apart."
   SIGNATURE_WRONG_MESSAGE = "The signature does not match: the secret is wrong or the body was changed."
   SIGNATURE_BODY_MESSAGE = "The webhook body is not the JSON of an event."
+  LISTS = {
+    "emails.list" => ["limit", "offset", "after", "before"].freeze,
+    "broadcasts.list" => ["limit", "offset", "after", "before"].freeze,
+    "audiences.list" => ["limit", "offset", "after", "before"].freeze,
+    "templates.list" => ["limit", "offset", "after", "before"].freeze,
+    "templates.versions" => ["limit", "offset"].freeze,
+    "templates.starters" => ["limit", "offset"].freeze,
+    "automations.list" => ["limit", "offset", "after", "before"].freeze,
+    "automations.versions" => ["limit", "offset"].freeze,
+    "runs.list" => ["limit", "offset", "after", "before"].freeze,
+    "events.list" => ["limit", "offset", "after", "before"].freeze,
+    "domains.list" => ["limit", "offset", "after", "before"].freeze,
+    "api_keys.list" => ["limit", "offset", "after", "before"].freeze,
+    "webhooks.list" => ["limit", "offset", "after", "before"].freeze,
+    "webhooks.deliveries" => ["limit", "offset", "after", "before"].freeze,
+    "imports.list" => ["limit", "offset", "after", "before"].freeze,
+    "images.list" => ["limit", "offset", "after", "before"].freeze,
+    "contacts.list" => ["limit", "offset", "after", "before"].freeze,
+    "contact_properties.list" => ["limit", "offset", "after", "before"].freeze,
+    "topics.list" => ["limit", "offset", "after", "before"].freeze,
+    "suppressions.list" => ["limit", "cursor"].freeze,
+    "inbound.list" => ["limit", "offset", "after", "before"].freeze,
+    "logs.list" => ["limit", "offset", "after", "before"].freeze,
+    "members.list" => ["limit", "offset", "after", "before"].freeze,
+  }.freeze
 
   private_constant(
     :NAME,
@@ -41,6 +74,14 @@ module OpenSend
     :IDEMPOTENCY_HEADER,
     :TIMEOUT_SECONDS,
     :TOLERANCE_SECONDS,
+    :RETRIES_MAX,
+    :RETRY_BASE_SECONDS,
+    :RETRY_WAIT_MAX_SECONDS,
+    :RETRY_AFTER_HEADER,
+    :RETRY_STATUSES,
+    :RATE_LIMITED,
+    :SAFE_VERBS,
+    :PAGE_LIMIT,
     :MISSING_KEY_CODE,
     :MISSING_PARAMETER_CODE,
     :NETWORK_CODE,
@@ -60,5 +101,6 @@ module OpenSend
     :SIGNATURE_OLD_MESSAGE,
     :SIGNATURE_WRONG_MESSAGE,
     :SIGNATURE_BODY_MESSAGE,
+    :LISTS,
   )
 end

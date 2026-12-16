@@ -16,6 +16,7 @@ final class OpenSendException extends Exception
         public readonly ?string $type = null,
         public readonly ?string $requestId = null,
         ?Throwable $previous = null,
+        public readonly ?int $retryAfter = null,
     ) {
         parent::__construct($message, 0, $previous);
         $this->code = $code;

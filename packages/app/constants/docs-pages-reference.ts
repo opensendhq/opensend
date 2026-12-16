@@ -134,6 +134,11 @@ import type { DocsBlock } from '@/types/types/docs'
 
 const numbered = (value: number): string => value.toLocaleString('en-US')
 
+const retriesRow = (option: string): [string, string] => [
+  option,
+  'How many times to try a call again, from 0 to 10, and 0 without it. A call refused for going too fast is tried again after the wait the API names, and a call that failed on the way or on the server only when a second try cannot do it twice: a read, or a write with an idempotency key.',
+]
+
 const errorNamed = (code: string) => DOCS_INDEX.errors.find((error) => error.code === code)
 
 export const DOCS_ERROR_BODY: string = JSON.stringify(
@@ -591,6 +596,7 @@ export const DOCS_PAGE_SDK: DocsPage = {
               '`timeout`',
               `How long to wait for an answer, in seconds. Without it the client waits ${DOCS_PYTHON.timeoutSeconds} seconds.`,
             ],
+            retriesRow('`max_retries`'),
           ],
         ),
         docsText('Then send an email:'),
@@ -606,13 +612,16 @@ export const DOCS_PAGE_SDK: DocsPage = {
         ),
         docsCode(DOCS_PY, DOCS_INDEX.snippets.pythonCalls),
         docsText(
-          'The Python client sends each call once and follows no redirect, as the TypeScript one does.',
+          'The Python client follows no redirect, as the TypeScript one does, and sends a call again only when `max_retries` asks for it.',
+        ),
+        docsText(
+          `\`each(${DOCS_CLIENT}.contacts.list, input)\` walks every page of a list and hands you one item at a time, in a \`for\` loop that you may leave whenever you like. A list whose address holds an id takes it in the input.`,
         ),
         docsText(
           `\`emails.send\`, \`emails.batch\` and \`events.send\` also take \`idempotency_key=\`, sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header. \`${DOCS_PYTHON.module}.types\` holds the input and the answer of every call as a \`TypedDict\` named after it, such as \`EmailsSendInput\` and \`EmailsSendOutput\`. They describe and never restrict, and the package ships \`py.typed\`, so mypy and Pyright read them.`,
         ),
         docsText(
-          `A call that fails raises \`${DOCS_ERROR_CLASS}\`, with \`code\`, \`type\`, \`status\`, \`message\` and \`request_id\`. When the API could not be reached, \`__cause__\` holds what failed.`,
+          `A call that fails raises \`${DOCS_ERROR_CLASS}\`, with \`code\`, \`type\`, \`status\`, \`message\`, \`request_id\` and \`retry_after\`, the wait in seconds the API named. When the API could not be reached, \`__cause__\` holds what failed.`,
         ),
         docsCode(DOCS_PY, DOCS_INDEX.snippets.pythonErrors),
         docsTable(
@@ -656,6 +665,7 @@ export const DOCS_PAGE_SDK: DocsPage = {
               '`timeout:`',
               `How long to wait for an answer, in seconds. Without it the client waits ${DOCS_RUBY.timeoutSeconds} seconds.`,
             ],
+            retriesRow('`max_retries:`'),
           ],
         ),
         docsText('Then send an email:'),
@@ -671,13 +681,16 @@ export const DOCS_PAGE_SDK: DocsPage = {
         ),
         docsCode(DOCS_RB, DOCS_INDEX.snippets.rubyCalls),
         docsText(
-          'The Ruby client sends each call once and follows no redirect, as the TypeScript one does.',
+          'The Ruby client follows no redirect, as the TypeScript one does, and sends a call again only when `max_retries:` asks for it.',
+        ),
+        docsText(
+          `\`${DOCS_RUBY.module}.each(${DOCS_CLIENT}.contacts.method(:list), limit: 100)\` walks every page of a list and hands you one item at a time, to a block or, without one, as an \`Enumerator\` that asks for no page it does not need. A list whose address holds an id takes it with the input.`,
         ),
         docsText(
           `\`emails.send\`, \`emails.batch\` and \`events.send\` also take \`idempotency_key:\`, sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header, and a \`Time\` is sent as an ISO 8601 date. A call or a resource named like a method every Ruby object has ends in an underscore, so printing a resource never calls the API: ${DOCS_RUBY_RENAMED_CALLS}. \`send\` keeps its name.`,
         ),
         docsText(
-          `A call that fails raises \`${DOCS_RUBY.module}::Error\`, with \`code\`, \`type\`, \`status\`, \`message\` and \`request_id\`. When the API could not be reached, \`cause\` holds what failed.`,
+          `A call that fails raises \`${DOCS_RUBY.module}::Error\`, with \`code\`, \`type\`, \`status\`, \`message\`, \`request_id\` and \`retry_after\`, the wait in seconds the API named. When the API could not be reached, \`cause\` holds what failed.`,
         ),
         docsCode(DOCS_RB, DOCS_INDEX.snippets.rubyErrors),
         docsTable(
@@ -721,6 +734,7 @@ export const DOCS_PAGE_SDK: DocsPage = {
               '`WithTimeout(duration)`',
               `How long to wait for an answer. Without it the client waits ${DOCS_GO.timeoutSeconds} seconds.`,
             ],
+            retriesRow('`WithMaxRetries(count)`'),
             [
               '`WithHTTPClient(client)`',
               'An `*http.Client` of your own, for a proxy or a test. The client turns its redirects off, and its transport decides how connections are kept.',
@@ -743,10 +757,13 @@ export const DOCS_PAGE_SDK: DocsPage = {
           `The input and the answer are structs named after the call, such as \`${DOCS_GO.module}.EmailsSendInput\` and \`${DOCS_GO.module}.EmailsSendOutput\`, with the field names of the API in their JSON tags. A field you may leave out is a pointer, a slice or a map, and stays out of the request while it is \`nil\`: \`${DOCS_GO.module}.String\`, \`Int\`, \`Float\` and \`Bool\` make the pointer. A field that may also be \`null\` is a \`${DOCS_GO.module}.Nullable[T]\`: left empty it is not sent, \`${DOCS_GO.module}.Null[T]()\` sends \`null\`, \`${DOCS_GO.module}.NewNullable(value)\` sends the value, and \`Get\` reads it. A field that takes several kinds of value, such as a recipient that is one address or a list, is \`any\`. Encoding an answer with \`encoding/json\` gives back the JSON the API sent.`,
         ),
         docsText(
-          `\`emails.send\`, \`emails.batch\` and \`events.send\` take an \`IdempotencyKey\` in their input, which the API treats as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header. The client opens a connection for each call, follows no redirect and never sends a call twice, and it is safe to share between goroutines.`,
+          `\`emails.send\`, \`emails.batch\` and \`events.send\` take an \`IdempotencyKey\` in their input, which the API treats as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header. The client opens a connection for each call and follows no redirect, sends a call again only when \`WithMaxRetries\` asks for it, and is safe to share between goroutines.`,
         ),
         docsText(
-          `A call that fails returns a \`*${DOCS_GO.module}.Error\`, with \`Code\`, \`Type\`, \`Status\`, \`Message\` and \`RequestID\`. \`Cause\` holds what failed underneath, which \`errors.Is\` and \`errors.As\` reach. A call whose context is canceled, or reaches its deadline, before the API answers ends with \`aborted\`.`,
+          `\`${DOCS_GO.module}.Each[${DOCS_GO.module}.ContactsListOutputData](ctx, client.Contacts.List, input)\` walks every page of a list in a \`range\` loop and hands you one item at a time, with an error when a page fails. Go checks that the call is a list and that the type is its item. For a list whose call takes an id first, pass a function that adds it.`,
+        ),
+        docsText(
+          `A call that fails returns a \`*${DOCS_GO.module}.Error\`, with \`Code\`, \`Type\`, \`Status\`, \`Message\`, \`RequestID\` and \`RetryAfter\`, the wait in seconds the API named. \`Cause\` holds what failed underneath, which \`errors.Is\` and \`errors.As\` reach. A call whose context is canceled, or reaches its deadline, before the API answers or while the client waits to try again ends with \`aborted\`.`,
         ),
         docsCode(DOCS_GO_CODE, DOCS_INDEX.snippets.goErrors),
         docsTable(
@@ -793,6 +810,7 @@ export const DOCS_PAGE_SDK: DocsPage = {
               '`timeout:`',
               `How long a whole call may take, in seconds. Without it the client waits ${DOCS_PHP.timeoutSeconds} seconds.`,
             ],
+            retriesRow('`maxRetries:`'),
           ],
         ),
         docsText('Then send an email:'),
@@ -808,10 +826,13 @@ export const DOCS_PAGE_SDK: DocsPage = {
         ),
         docsCode(DOCS_PHP_CODE, DOCS_INDEX.snippets.phpCalls),
         docsText(
-          `\`emails.send\`, \`emails.batch\` and \`events.send\` also take \`idempotencyKey:\`, sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header, and a \`DateTimeInterface\` is sent as an ISO 8601 date. The client sends each call once and follows no redirect.`,
+          `\`emails.send\`, \`emails.batch\` and \`events.send\` also take \`idempotencyKey:\`, sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header, and a \`DateTimeInterface\` is sent as an ISO 8601 date. The client follows no redirect and sends a call again only when \`maxRetries:\` asks for it.`,
         ),
         docsText(
-          `A call that fails throws \`${DOCS_PHP.module}\\${SDK_PHP_ERROR}\`, with \`getCode()\`, \`type\`, \`status\`, \`getMessage()\` and \`requestId\`. \`getPrevious()\` holds what failed underneath.`,
+          `\`${DOCS_PHP.module}\\Client::each($${DOCS_CLIENT}->contacts->list(...), $input)\` walks every page of a list and hands you one item at a time, in a \`foreach\` loop that you may leave whenever you like. For a list whose address holds an id, pass a function that adds it.`,
+        ),
+        docsText(
+          `A call that fails throws \`${DOCS_PHP.module}\\${SDK_PHP_ERROR}\`, with \`getCode()\`, \`type\`, \`status\`, \`getMessage()\`, \`requestId\` and \`retryAfter\`, the wait in seconds the API named. \`getPrevious()\` holds what failed underneath.`,
         ),
         docsCode(DOCS_PHP_CODE, DOCS_INDEX.snippets.phpErrors),
         docsTable(
@@ -907,6 +928,7 @@ export const DOCS_PAGE_SDK: DocsPage = {
               '`timeout(duration)`',
               `How long a whole call may take, as a \`Duration\`. Without it the client waits ${DOCS_JAVA.timeoutSeconds} seconds.`,
             ],
+            retriesRow('`maxRetries(count)`'),
           ],
         ),
         docsText('Then send an email:'),
@@ -922,10 +944,13 @@ export const DOCS_PAGE_SDK: DocsPage = {
         ),
         docsCode(DOCS_JAVA_CODE, DOCS_INDEX.snippets.javaCalls),
         docsText(
-          `\`emails.send\`, \`emails.batch\` and \`events.send\` also take an idempotency key as their second argument, sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header. An \`Instant\`, an \`OffsetDateTime\`, a \`ZonedDateTime\` and a \`Date\` are sent as an ISO 8601 date, and a \`byte[]\` as Base64. The client follows no redirect, and never sends a call that changes something a second time.`,
+          `\`emails.send\`, \`emails.batch\` and \`events.send\` also take an idempotency key as their second argument, sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header. An \`Instant\`, an \`OffsetDateTime\`, a \`ZonedDateTime\` and a \`Date\` are sent as an ISO 8601 date, and a \`byte[]\` as Base64. The client follows no redirect and never does a thing twice: it sends a call that changes something again only when \`maxRetries\` is set and the call carries an idempotency key.`,
         ),
         docsText(
-          `A call that fails throws \`${DOCS_JAVA.module}.${SDK_JAVA_ERROR}\`, an unchecked exception with \`code()\`, \`type()\`, \`status()\`, \`getMessage()\` and \`requestId()\`. \`getCause()\` holds what failed underneath.`,
+          `\`${SDK_JAVA_CLIENT}.each(${DOCS_CLIENT}.contacts()::list, input)\` walks every page of a list and hands you one item at a time, as an \`Iterable\` for a \`for\` loop that you may leave whenever you like. For a list whose address holds an id, pass a function that adds it.`,
+        ),
+        docsText(
+          `A call that fails throws \`${DOCS_JAVA.module}.${SDK_JAVA_ERROR}\`, an unchecked exception with \`code()\`, \`type()\`, \`status()\`, \`getMessage()\`, \`requestId()\` and \`retryAfter()\`, the wait in seconds the API named. \`getCause()\` holds what failed underneath.`,
         ),
         docsCode(DOCS_JAVA_CODE, DOCS_INDEX.snippets.javaErrors),
         docsTable(
@@ -975,6 +1000,7 @@ export const DOCS_PAGE_SDK: DocsPage = {
               '`Timeout`',
               `How long a whole call may take, as a \`TimeSpan\`. Without it the client waits ${DOCS_DOTNET.timeoutSeconds} seconds.`,
             ],
+            retriesRow('`MaxRetries`'),
           ],
         ),
         docsText('Then send an email:'),
@@ -990,10 +1016,13 @@ export const DOCS_PAGE_SDK: DocsPage = {
         ),
         docsCode(DOCS_DOTNET_CODE, DOCS_INDEX.snippets.dotnetCalls),
         docsText(
-          `\`emails.send\`, \`emails.batch\` and \`events.send\` also take \`idempotencyKey:\`, sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header. A \`DateTimeOffset\` and a \`DateTime\` are sent as an ISO 8601 date, and a \`byte[]\` as Base64. The client opens a connection for each call, sends each call once and follows no redirect.`,
+          `\`emails.send\`, \`emails.batch\` and \`events.send\` also take \`idempotencyKey:\`, sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header. A \`DateTimeOffset\` and a \`DateTime\` are sent as an ISO 8601 date, and a \`byte[]\` as Base64. The client opens a connection for each call, follows no redirect and sends a call again only when \`MaxRetries\` asks for it.`,
         ),
         docsText(
-          `A call that fails throws \`${SDK_DOTNET_ERROR}\`, with \`Code\`, \`Type\`, \`Status\`, \`Message\` and \`RequestId\`. \`InnerException\` holds what failed underneath.`,
+          `\`${SDK_DOTNET_CLIENT}.EachAsync(${DOCS_CLIENT}.Contacts.ListAsync, input)\` walks every page of a list and hands you one item at a time, in an \`await foreach\` loop that you may leave whenever you like. For a list whose address holds an id, pass a function that adds it.`,
+        ),
+        docsText(
+          `A call that fails throws \`${SDK_DOTNET_ERROR}\`, with \`Code\`, \`Type\`, \`Status\`, \`Message\`, \`RequestId\` and \`RetryAfter\`, the wait in seconds the API named. \`InnerException\` holds what failed underneath.`,
         ),
         docsCode(DOCS_DOTNET_CODE, DOCS_INDEX.snippets.dotnetErrors),
         docsTable(
@@ -1043,6 +1072,7 @@ export const DOCS_PAGE_SDK: DocsPage = {
               '`timeout(duration)`',
               `How long a whole call may take, as a \`Duration\`. Without it the client waits ${DOCS_RUST.timeoutSeconds} seconds.`,
             ],
+            retriesRow('`max_retries(count)`'),
           ],
         ),
         docsText('Then send an email:'),
@@ -1061,10 +1091,13 @@ export const DOCS_PAGE_SDK: DocsPage = {
         ),
         docsCode(DOCS_RUST_CODE, DOCS_INDEX.snippets.rustCalls),
         docsText(
-          `\`emails.send\`, \`emails.batch\` and \`events.send\` have a second form whose name ends in \`${SDK_RUST_IDEMPOTENT}\`. It takes an idempotency key after the input and sends it as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header. A value prints as JSON, so a string prints with its quotes, and \`email["id"].as_str()\` gives its text. The client opens a connection for each call, sends each call once and follows no redirect.`,
+          `\`emails.send\`, \`emails.batch\` and \`events.send\` have a second form whose name ends in \`${SDK_RUST_IDEMPOTENT}\`. It takes an idempotency key after the input and sends it as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header. A value prints as JSON, so a string prints with its quotes, and \`email["id"].as_str()\` gives its text. The client opens a connection for each call, follows no redirect and sends a call again only when \`max_retries\` asks for it.`,
         ),
         docsText(
-          `A call that fails returns an \`${DOCS_RUST.module}::${SDK_RUST_ERROR}\`, with \`code()\`, \`error_type()\`, \`status()\`, \`message()\` and \`request_id()\`. It prints its message, and \`source()\` holds what failed underneath.`,
+          `\`${DOCS_RUST.module}::each(|input| ${DOCS_CLIENT}.contacts().list(input), input)\` walks every page of a list and hands you one item at a time, as an \`Iterator\` of \`Result\`s that you may leave whenever you like. For a list whose address holds an id, the function adds it.`,
+        ),
+        docsText(
+          `A call that fails returns an \`${DOCS_RUST.module}::${SDK_RUST_ERROR}\`, with \`code()\`, \`error_type()\`, \`status()\`, \`message()\`, \`request_id()\` and \`retry_after()\`, the wait in seconds the API named. It prints its message, and \`source()\` holds what failed underneath.`,
         ),
         docsCode(DOCS_RUST_CODE, DOCS_INDEX.snippets.rustErrors),
         docsTable(

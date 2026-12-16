@@ -85,5 +85,5 @@ export const SDK_PHP_BACKSPACE: string = '\\u{8}'
 
 export const SDK_PHP_CODE_DETAILS: Record<string, string> = {
   invalid_option:
-    'A setting of the client is wrong: an address that is not https, or a timeout that is not a number of seconds above 0.',
+    'A setting of the client is wrong: an address that is not https, a timeout that is not a number of seconds above 0, or a `maxRetries` outside 0 to 10. `Client::each` says the same when it is given something that is not a list call of the client, or a list input with `before`.',
 }

@@ -11,6 +11,9 @@ import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -19,8 +22,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -33,6 +38,7 @@ public final class OpenSend extends ClientResources {
     private static final Pattern UNSAFE = Pattern.compile("[\\x00-\\x20\\x7f]");
     private static final Pattern TRAILING_SLASHES = Pattern.compile("/+$");
     private static final Pattern HOST_BRACKETS = Pattern.compile("^\\[|\\]$");
+    private static final Pattern SECONDS = Pattern.compile("[0-9]+");
     private static final Set<String> LOOPBACK = Set.of("localhost", "127.0.0.1", "::1");
     private static final Set<String> BODY_VERBS = Set.of("POST", "PATCH", "PUT");
     private static final Set<Integer> REDIRECTS = Set.of(301, 302, 303, 307, 308);
@@ -43,6 +49,8 @@ public final class OpenSend extends ClientResources {
     private static final String HTTP = "http";
     private static final String JSON_TYPE = "application/json";
     private static final String ID = "id";
+    private static final String IDEMPOTENCY_FIELD = "idempotencyKey";
+    private static final long MS_PER_SECOND = 1000;
     private static final String ERROR = "error";
     private static final String ERROR_MESSAGE = "message";
     private static final String ERROR_CODE = "code";
@@ -56,6 +64,8 @@ public final class OpenSend extends ClientResources {
         "Give an API key: new OpenSend(key), or set " + Constants.KEY_ENV + ".";
     private static final String INVALID_TIMEOUT =
         "Give the timeout as a duration above 0 and up to 2147483.647 seconds.";
+    private static final String INVALID_RETRIES =
+        "Give maxRetries as a whole number from 0 to " + Constants.RETRIES_MAX + ".";
     private static final String REDIRECTED =
         "The API answered with a redirect, which the client does not follow, so the key never goes to another address. Check baseUrl or "
             + Constants.URL_ENV
@@ -64,6 +74,7 @@ public final class OpenSend extends ClientResources {
     private final String apiKey;
     private final String baseUrl;
     private final Duration timeout;
+    private final int maxRetries;
     private final HttpClient http;
 
     public OpenSend() {
@@ -85,6 +96,7 @@ public final class OpenSend extends ClientResources {
         String given = trimmed(builder.baseUrl != null ? builder.baseUrl : builder.environment.apply(Constants.URL_ENV));
         this.baseUrl = address(TRAILING_SLASHES.matcher(given).replaceFirst(""));
         this.timeout = waitOf(builder.timeout);
+        this.maxRetries = retriesOf(builder.maxRetries);
         this.apiKey = key;
         this.http = HttpClient.newBuilder()
             .version(HttpClient.Version.HTTP_1_1)
@@ -104,6 +116,25 @@ public final class OpenSend extends ClientResources {
 
     public Duration timeout() {
         return timeout;
+    }
+
+    public int maxRetries() {
+        return maxRetries;
+    }
+
+    public static Iterable<Map<String, Object>> each(Function<Map<String, Object>, Map<String, Object>> call) {
+        return each(call, Map.of());
+    }
+
+    public static Iterable<Map<String, Object>> each(
+        Function<Map<String, Object>, Map<String, Object>> call,
+        Map<String, Object> input
+    ) {
+        Map<String, Object> given = new LinkedHashMap<>();
+        if (input != null) {
+            given.putAll(input);
+        }
+        return () -> new Paging(call, given);
     }
 
     @Override
@@ -154,6 +185,72 @@ public final class OpenSend extends ClientResources {
         return given;
     }
 
+    private static int retriesOf(Integer given) {
+        if (given == null) {
+            return 0;
+        }
+        if (given < 0 || given > Constants.RETRIES_MAX) {
+            throw invalid(INVALID_RETRIES);
+        }
+        return given;
+    }
+
+    private static boolean keyedOf(Map<String, Object> input) {
+        return input != null && input.get(IDEMPOTENCY_FIELD) instanceof String key && !key.isEmpty();
+    }
+
+    private static boolean retryable(OpenSendException error, String verb, boolean keyed) {
+        Integer status = error.status();
+        if (Constants.ABORTED_CODE.equals(error.code())) {
+            return false;
+        }
+        if (status != null && status == Constants.RATE_LIMITED) {
+            return true;
+        }
+        if (!Constants.SAFE_VERBS.contains(verb) && !keyed) {
+            return false;
+        }
+        if (status == null) {
+            return Constants.NETWORK_CODE.equals(error.code()) || Constants.TIMEOUT_CODE.equals(error.code());
+        }
+        return Constants.RETRY_STATUSES.contains(status);
+    }
+
+    private static long waitOf(OpenSendException error, int attempt) {
+        if (error.retryAfter() != null) {
+            return Math.min(error.retryAfter() * MS_PER_SECOND, Constants.RETRY_WAIT_MAX_MS);
+        }
+        long grown = Math.min(Constants.RETRY_BASE_MS << Math.min(attempt, Constants.RETRIES_MAX), Constants.RETRY_WAIT_MAX_MS);
+        return grown / 2 + (long) (ThreadLocalRandom.current().nextDouble() * (grown / 2));
+    }
+
+    private static void pause(long milliseconds) {
+        try {
+            Thread.sleep(milliseconds);
+        } catch (InterruptedException error) {
+            Thread.currentThread().interrupt();
+            throw failed(Constants.ABORTED_MESSAGE, Constants.ABORTED_CODE, error);
+        }
+    }
+
+    private static Integer retryAfterOf(HttpResponse<String> response) {
+        String given = response.headers().firstValue(Constants.RETRY_AFTER_HEADER).orElse("").trim();
+        if (SECONDS.matcher(given).matches()) {
+            try {
+                return Integer.valueOf(given);
+            } catch (NumberFormatException error) {
+                return Integer.MAX_VALUE;
+            }
+        }
+        try {
+            ZonedDateTime at = ZonedDateTime.parse(given, DateTimeFormatter.RFC_1123_DATE_TIME);
+            long milliseconds = Duration.between(Instant.now(), at.toInstant()).toMillis();
+            return (int) Math.max(0, Math.min(Integer.MAX_VALUE, Math.floorDiv(milliseconds + MS_PER_SECOND - 1, MS_PER_SECOND)));
+        } catch (DateTimeParseException error) {
+            return null;
+        }
+    }
+
     private Map<String, Object> transmit(
         String name,
         String verb,
@@ -162,6 +259,7 @@ public final class OpenSend extends ClientResources {
         Map<String, Object> input,
         String idempotencyKey
     ) {
+        Paging.listed(name);
         Map<String, Object> values = new LinkedHashMap<>();
         if (input != null) {
             values.putAll(input);
@@ -186,7 +284,18 @@ public final class OpenSend extends ClientResources {
         if (idempotencyKey != null && !idempotencyKey.isEmpty()) {
             request.header(Constants.IDEMPOTENCY_HEADER, idempotencyKey);
         }
-        return answered(exchanged(request.build()));
+        HttpRequest built = request.build();
+        boolean keyed = (idempotencyKey != null && !idempotencyKey.isEmpty()) || keyedOf(input);
+        for (int attempt = 0; ; attempt++) {
+            try {
+                return answered(exchanged(built));
+            } catch (OpenSendException error) {
+                if (attempt >= maxRetries || !retryable(error, verb, keyed)) {
+                    throw error;
+                }
+                pause(waitOf(error, attempt));
+            }
+        }
     }
 
     private static String filled(String name, String path, Map<String, Object> values) {
@@ -303,7 +412,7 @@ public final class OpenSend extends ClientResources {
             throw new OpenSendException(REDIRECTED, Constants.UNEXPECTED_CODE, status, null, requestId, null);
         }
         if (status < SUCCESS_FROM || status > SUCCESS_TO) {
-            throw refusal(text, status, requestId);
+            throw refusal(text, status, requestId, retryAfterOf(response));
         }
         Map<String, Object> answer;
         try {
@@ -337,7 +446,7 @@ public final class OpenSend extends ClientResources {
         return object;
     }
 
-    private static OpenSendException refusal(String text, int status, String requestId) {
+    private static OpenSendException refusal(String text, int status, String requestId, Integer retryAfter) {
         Map<String, Object> detail = null;
         try {
             Map<String, Object> parsed = objectOf(Json.parse(text));
@@ -355,6 +464,7 @@ public final class OpenSend extends ClientResources {
             status,
             textual(held.get(ERROR_TYPE)),
             given == null ? requestId : given,
+            retryAfter,
             null
         );
     }
@@ -367,6 +477,7 @@ public final class OpenSend extends ClientResources {
         private String apiKey;
         private String baseUrl;
         private Duration timeout;
+        private Integer maxRetries;
         private UnaryOperator<String> environment = System::getenv;
 
         private Builder() {
@@ -384,6 +495,11 @@ public final class OpenSend extends ClientResources {
 
         public Builder timeout(Duration timeout) {
             this.timeout = timeout;
+            return this;
+        }
+
+        public Builder maxRetries(int maxRetries) {
+            this.maxRetries = maxRetries;
             return this;
         }
 

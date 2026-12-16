@@ -7,6 +7,7 @@ namespace OpenSend;
 use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
+use Generator;
 use JsonException;
 use RuntimeException;
 use stdClass;
@@ -30,6 +31,19 @@ final class Client
     private const HTTP = 'http';
     private const JSON_TYPE = 'application/json';
     private const ID = 'id';
+    private const IDEMPOTENCY_FIELD = 'idempotencyKey';
+    private const LIMIT = 'limit';
+    private const OFFSET = 'offset';
+    private const AFTER = 'after';
+    private const BEFORE = 'before';
+    private const CURSOR = 'cursor';
+    private const ITEMS = 'data';
+    private const MORE = 'hasMore';
+    private const FOLLOWING = 'next';
+    private const SECONDS = '/\A[0-9]+\z/';
+    private const HTTP_DATE = 'D, d M Y H:i:s \G\M\T';
+    private const UNIX_TIME = 'U.u';
+    private const US_PER_MS = 1000;
     private const UTC = 'UTC';
     private const TIME_FORMAT = 'Y-m-d\TH:i:s.v\Z';
     private const TIMEOUT_MAX = 2147483.647;
@@ -43,16 +57,26 @@ final class Client
     private const JSON_FLAGS = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR;
     private const MISSING_KEY = 'Give an API key: new ' . self::class . '($key), or set ' . Constants::KEY_ENV . '.';
     private const INVALID_TIMEOUT = 'Give timeout as a number of seconds, above 0 and up to 2147483.647.';
+    private const INVALID_RETRIES = 'Give maxRetries as a whole number from 0 to ' . Constants::RETRIES_MAX . '.';
+    private const NOT_A_LIST = 'Client::each() takes a list call of the client, such as $client->contacts->list(...), without before.';
     private const REDIRECTED = 'The API answered with a redirect, which the client does not follow, so the key never goes to another address. Check baseUrl or ' . Constants::URL_ENV . '.';
 
     private static ?WeakMap $keys = null;
+
+    private static ?array $listing = null;
 
     public readonly string $baseUrl;
 
     public readonly int|float $timeout;
 
-    public function __construct(?string $apiKey = null, ?string $baseUrl = null, mixed $timeout = null)
-    {
+    public readonly int $maxRetries;
+
+    public function __construct(
+        ?string $apiKey = null,
+        ?string $baseUrl = null,
+        mixed $timeout = null,
+        mixed $maxRetries = null,
+    ) {
         $key = trim($apiKey ?? self::environment(Constants::KEY_ENV));
         if ($key === '') {
             throw new OpenSendException(self::MISSING_KEY, Constants::MISSING_KEY_CODE);
@@ -64,6 +88,7 @@ final class Client
         $given = trim($baseUrl ?? self::environment(Constants::URL_ENV));
         $this->baseUrl = self::address(rtrim($given, '/'));
         $this->timeout = self::seconds($timeout);
+        $this->maxRetries = self::retries($maxRetries);
         self::$keys ??= new WeakMap();
         self::$keys[$this] = $key;
         $this->bindResources($this->transmit(...));
@@ -119,6 +144,131 @@ final class Client
         return $value;
     }
 
+    private static function retries(mixed $value): int
+    {
+        if ($value === null) {
+            return 0;
+        }
+        if (!is_int($value) || $value < 0 || $value > Constants::RETRIES_MAX) {
+            throw self::invalid(self::INVALID_RETRIES);
+        }
+
+        return $value;
+    }
+
+    public static function each(callable $call, array $input = []): Generator
+    {
+        if (($input[self::BEFORE] ?? null) !== null) {
+            throw self::invalid(self::NOT_A_LIST);
+        }
+        $input[self::LIMIT] ??= Constants::PAGE_LIMIT;
+        $offset = $input[self::OFFSET] ?? 0;
+        [$page, $fields] = self::first($call, $input);
+        while (true) {
+            $items = is_array($page) && is_array($page[self::ITEMS] ?? null) ? array_values($page[self::ITEMS]) : [];
+            foreach ($items as $item) {
+                yield $item;
+            }
+            if ($items === []) {
+                return;
+            }
+            $last = $items[count($items) - 1];
+            $id = is_array($last) && is_string($last[self::ID] ?? null) ? $last[self::ID] : null;
+            if (in_array(self::CURSOR, $fields, true)) {
+                $following = $page[self::FOLLOWING] ?? null;
+                if ($following === null || $following === '' || $following === false) {
+                    return;
+                }
+                $input[self::CURSOR] = $following;
+            } elseif (($page[self::MORE] ?? null) === false) {
+                return;
+            } elseif ($id !== null && in_array(self::AFTER, $fields, true)) {
+                $input[self::AFTER] = $id;
+            } elseif (in_array(self::OFFSET, $fields, true)) {
+                $offset = (int) $offset + count($items);
+                $input[self::OFFSET] = $offset;
+            } else {
+                return;
+            }
+            $page = $call($input);
+        }
+    }
+
+    private static function first(callable $call, array $input): array
+    {
+        $saved = self::$listing;
+        self::$listing = [];
+        try {
+            $page = $call($input);
+            $found = self::$listing;
+        } finally {
+            self::$listing = $saved;
+        }
+        if ($found === []) {
+            throw self::invalid(self::NOT_A_LIST);
+        }
+
+        return [$page, $found[0]];
+    }
+
+    private static function listed(string $name): void
+    {
+        if (self::$listing !== []) {
+            return;
+        }
+        $fields = Constants::LISTS[$name] ?? null;
+        if ($fields === null) {
+            throw self::invalid(self::NOT_A_LIST);
+        }
+        self::$listing = [$fields];
+    }
+
+    private static function keyed(array $input): bool
+    {
+        $key = $input[self::IDEMPOTENCY_FIELD] ?? null;
+
+        return is_string($key) && $key !== '';
+    }
+
+    private static function retryable(OpenSendException $error, string $verb, bool $keyed): bool
+    {
+        if ($error->status === Constants::RATE_LIMITED) {
+            return true;
+        }
+        if (!in_array($verb, Constants::SAFE_VERBS, true) && !$keyed) {
+            return false;
+        }
+        if ($error->status === null) {
+            return in_array($error->getCode(), [Constants::NETWORK_CODE, Constants::TIMEOUT_CODE], true);
+        }
+
+        return in_array($error->status, Constants::RETRY_STATUSES, true);
+    }
+
+    private static function waitOf(OpenSendException $error, int $attempt): int
+    {
+        if ($error->retryAfter !== null) {
+            return (int) min($error->retryAfter * self::MS_PER_SECOND, Constants::RETRY_WAIT_MAX_MS) * self::US_PER_MS;
+        }
+        $grown = min(Constants::RETRY_BASE_MS * 2 ** $attempt, Constants::RETRY_WAIT_MAX_MS);
+
+        return (int) (($grown / 2 + mt_rand() / mt_getrandmax() * ($grown / 2)) * self::US_PER_MS);
+    }
+
+    private static function retryAfterOf(?string $given): ?int
+    {
+        $given = trim($given ?? '');
+        if (preg_match(self::SECONDS, $given) === 1) {
+            return (int) $given;
+        }
+        $at = DateTimeImmutable::createFromFormat(self::HTTP_DATE, $given, new DateTimeZone(self::UTC));
+        if ($at === false) {
+            return null;
+        }
+
+        return max(0, (int) ceil((float) $at->format(self::UNIX_TIME) - microtime(true)));
+    }
+
     private function transmit(
         string $name,
         string $verb,
@@ -127,6 +277,7 @@ final class Client
         ?array $input,
         ?string $idempotencyKey = null,
     ): mixed {
+        self::listed($name);
         [$target, $body] = self::requestOf($name, $verb, $path, $id, $input ?? []);
         $headers = [
             'Authorization: Bearer ' . (self::$keys[$this] ?? ''),
@@ -141,7 +292,17 @@ final class Client
             $headers[] = Constants::IDEMPOTENCY_HEADER . ': ' . $idempotencyKey;
         }
 
-        return self::answered(...$this->exchange($verb, $this->baseUrl . $target, $headers, $body));
+        $keyed = ($idempotencyKey !== null && $idempotencyKey !== '') || self::keyed($input ?? []);
+        for ($attempt = 0; ; $attempt++) {
+            try {
+                return self::answered(...$this->exchange($verb, $this->baseUrl . $target, $headers, $body));
+            } catch (OpenSendException $error) {
+                if ($attempt >= $this->maxRetries || !self::retryable($error, $verb, $keyed)) {
+                    throw $error;
+                }
+                usleep(self::waitOf($error, $attempt));
+            }
+        }
     }
 
     private static function requestOf(string $name, string $verb, string $path, ?string $id, array $input): array
@@ -291,6 +452,7 @@ final class Client
     private function exchange(string $verb, string $url, array $headers, ?string $body): array
     {
         $requestId = null;
+        $retryAfter = null;
         $milliseconds = (int) ceil($this->timeout * self::MS_PER_SECOND);
         $handle = curl_init();
         curl_setopt_array($handle, [
@@ -302,10 +464,13 @@ final class Client
             CURLOPT_NOSIGNAL => true,
             CURLOPT_TIMEOUT_MS => $milliseconds,
             CURLOPT_CONNECTTIMEOUT_MS => $milliseconds,
-            CURLOPT_HEADERFUNCTION => static function ($handle, string $line) use (&$requestId): int {
+            CURLOPT_HEADERFUNCTION => static function ($handle, string $line) use (&$requestId, &$retryAfter): int {
                 $pair = explode(':', $line, 2);
                 if (count($pair) === 2 && strtolower(trim($pair[0])) === Constants::REQUEST_ID_HEADER) {
                     $requestId = trim($pair[1]);
+                }
+                if (count($pair) === 2 && strtolower(trim($pair[0])) === Constants::RETRY_AFTER_HEADER) {
+                    $retryAfter = trim($pair[1]);
                 }
 
                 return strlen($line);
@@ -345,10 +510,10 @@ final class Client
             );
         }
 
-        return [$status, $text, $requestId];
+        return [$status, $text, $requestId, self::retryAfterOf($retryAfter)];
     }
 
-    private static function answered(int $status, string $text, ?string $requestId): mixed
+    private static function answered(int $status, string $text, ?string $requestId, ?int $retryAfter): mixed
     {
         if (in_array($status, self::REDIRECTS, true)) {
             throw new OpenSendException(
@@ -360,7 +525,7 @@ final class Client
             );
         }
         if ($status < self::SUCCESS_FROM || $status > self::SUCCESS_TO) {
-            throw self::refusal($text, $status, $requestId);
+            throw self::refusal($text, $status, $requestId, $retryAfter);
         }
 
         try {
@@ -377,7 +542,7 @@ final class Client
         }
     }
 
-    private static function refusal(string $text, int $status, ?string $requestId): OpenSendException
+    private static function refusal(string $text, int $status, ?string $requestId, ?int $retryAfter): OpenSendException
     {
         $parsed = json_decode($text, true);
         $error = is_array($parsed) ? ($parsed['error'] ?? null) : null;
@@ -389,6 +554,7 @@ final class Client
             $status,
             self::textual($detail['type'] ?? null),
             self::textual($detail['requestId'] ?? null) ?? $requestId,
+            retryAfter: $retryAfter,
         );
     }
 

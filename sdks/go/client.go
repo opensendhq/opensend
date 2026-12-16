@@ -7,6 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
+	"math/rand/v2"
 	"net"
 	"net/http"
 	"net/url"
@@ -29,12 +31,15 @@ const (
 	hexDigits          = "0123456789ABCDEF"
 	segmentPunctuation = "-_.!~*'()"
 	formPunctuation    = "*-._"
+	digits             = "0123456789"
+	idempotencyField   = "idempotencyKey"
 )
 
 const (
 	missingKeyMessage = "Give an API key: " + packageName + ".NewClient(" + packageName +
 		".WithAPIKey(key)), or set " + apiKeyEnv + "."
 	invalidTimeoutMessage = "Give WithTimeout a duration above 0 and up to 2147483647 milliseconds."
+	invalidRetriesMessage = "Give WithMaxRetries a number from 0 to 10."
 	redirectMessage       = "The API answered with a redirect, which the client does not follow, so the key " +
 		"never goes to another address. Check WithBaseURL or " + baseURLEnv + "."
 )
@@ -59,6 +64,7 @@ type clientOptions struct {
 	apiKey     *string
 	baseURL    *string
 	timeout    *time.Duration
+	maxRetries *int
 	httpClient *http.Client
 }
 
@@ -74,15 +80,20 @@ func WithTimeout(timeout time.Duration) Option {
 	return func(options *clientOptions) { options.timeout = &timeout }
 }
 
+func WithMaxRetries(count int) Option {
+	return func(options *clientOptions) { options.maxRetries = &count }
+}
+
 func WithHTTPClient(client *http.Client) Option {
 	return func(options *clientOptions) { options.httpClient = client }
 }
 
 type settings struct {
-	apiKey  string
-	baseURL string
-	timeout time.Duration
-	http    *http.Client
+	apiKey     string
+	baseURL    string
+	timeout    time.Duration
+	maxRetries int
+	http       *http.Client
 }
 
 type field struct {
@@ -126,7 +137,20 @@ func NewClient(options ...Option) (*Client, error) {
 		}
 		timeout = *chosen.timeout
 	}
-	config := &settings{apiKey: key, baseURL: baseURL, timeout: timeout, http: httpClientOf(chosen.httpClient)}
+	maxRetries := 0
+	if chosen.maxRetries != nil {
+		if *chosen.maxRetries < 0 || *chosen.maxRetries > retriesMax {
+			return nil, invalid(invalidRetriesMessage)
+		}
+		maxRetries = *chosen.maxRetries
+	}
+	config := &settings{
+		apiKey:     key,
+		baseURL:    baseURL,
+		timeout:    timeout,
+		maxRetries: maxRetries,
+		http:       httpClientOf(chosen.httpClient),
+	}
 	return newClient(config), nil
 }
 
@@ -136,6 +160,10 @@ func (c *Client) BaseURL() string {
 
 func (c *Client) Timeout() time.Duration {
 	return c.settings.timeout
+}
+
+func (c *Client) MaxRetries() int {
+	return c.settings.maxRetries
 }
 
 func (c *Client) String() string {
@@ -222,6 +250,20 @@ func (s *settings) send(ctx context.Context, name, verb, path string, id *string
 	if err != nil {
 		return err
 	}
+	keyed := keyedOf(input)
+	for attempt := 0; ; attempt++ {
+		err := s.once(ctx, verb, target, body, output)
+		var failed *Error
+		if err == nil || !errors.As(err, &failed) || attempt >= s.maxRetries || !retryable(failed, verb, keyed) {
+			return err
+		}
+		if err := pause(ctx, waitOf(failed, attempt)); err != nil {
+			return err
+		}
+	}
+}
+
+func (s *settings) once(ctx context.Context, verb, target string, body []byte, output any) error {
 	timed, cancel := context.WithTimeout(ctx, s.timeout)
 	defer cancel()
 	var reader io.Reader
@@ -250,7 +292,7 @@ func (s *settings) send(ctx context.Context, name, verb, path string, id *string
 	}
 	text, readErr := io.ReadAll(response.Body)
 	if status < http.StatusOK || status >= http.StatusMultipleChoices {
-		return refusal(text, readErr, status, requestID)
+		return refusal(text, readErr, status, requestID, retryAfterOf(response.Header))
 	}
 	if readErr != nil {
 		if ctx.Err() != nil || timed.Err() != nil {
@@ -275,7 +317,75 @@ func stopped(ctx, timed context.Context, cause error) *Error {
 	return &Error{Message: messageNetwork, Code: codeNetwork, Cause: cause}
 }
 
-func refusal(text []byte, readErr error, status int, requestID string) *Error {
+func keyedOf(input any) bool {
+	fields, err := fieldsOf(input)
+	if err != nil {
+		return false
+	}
+	for _, entry := range fields {
+		if entry.name == idempotencyField && !isNull(entry.value) && textOf(entry.value) != "" {
+			return true
+		}
+	}
+	return false
+}
+
+func retryable(failed *Error, verb string, keyed bool) bool {
+	if failed.Code == codeAborted {
+		return false
+	}
+	if failed.Status == rateLimited {
+		return true
+	}
+	if !safeVerbs[verb] && !keyed {
+		return false
+	}
+	if failed.Status == 0 {
+		return failed.Code == codeNetwork || failed.Code == codeTimeout
+	}
+	return retryStatuses[failed.Status]
+}
+
+func waitOf(failed *Error, attempt int) time.Duration {
+	if failed.RetryAfter != nil {
+		if *failed.RetryAfter >= int(retryWaitMax/time.Second) {
+			return retryWaitMax
+		}
+		return time.Duration(*failed.RetryAfter) * time.Second
+	}
+	grown := min(retryBase<<min(attempt, retriesMax), retryWaitMax)
+	return grown/2 + rand.N(grown/2+1)
+}
+
+func pause(ctx context.Context, wait time.Duration) error {
+	timer := time.NewTimer(wait)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return &Error{Message: messageAborted, Code: codeAborted, Cause: ctx.Err()}
+	case <-timer.C:
+		return nil
+	}
+}
+
+func retryAfterOf(header http.Header) *int {
+	given := strings.TrimSpace(header.Get(retryAfterHeader))
+	if given != "" && strings.Trim(given, digits) == "" {
+		seconds, err := strconv.Atoi(given)
+		if err != nil {
+			seconds = math.MaxInt
+		}
+		return &seconds
+	}
+	at, err := http.ParseTime(given)
+	if err != nil {
+		return nil
+	}
+	seconds := max(0, int(math.Ceil(time.Until(at).Seconds())))
+	return &seconds
+}
+
+func refusal(text []byte, readErr error, status int, requestID string, retryAfter *int) *Error {
 	detail := map[string]any{}
 	var parsed map[string]any
 	if readErr == nil && json.Unmarshal(text, &parsed) == nil {
@@ -284,11 +394,12 @@ func refusal(text []byte, readErr error, status int, requestID string) *Error {
 		}
 	}
 	return &Error{
-		Message:   textOr(detail["message"], messageUnexpected),
-		Code:      textOr(detail["code"], codeUnexpected),
-		Type:      textOr(detail["type"], ""),
-		Status:    status,
-		RequestID: textOr(detail["requestId"], requestID),
+		Message:    textOr(detail["message"], messageUnexpected),
+		Code:       textOr(detail["code"], codeUnexpected),
+		Type:       textOr(detail["type"], ""),
+		Status:     status,
+		RequestID:  textOr(detail["requestId"], requestID),
+		RetryAfter: retryAfter,
 	}
 }
 

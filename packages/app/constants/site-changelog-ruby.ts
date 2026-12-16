@@ -42,6 +42,27 @@ export const SITE_CHANGELOG_RUBY: SiteChangelogRelease[] = [
         lead: () => m['site.changelog.notes.readmeEverySdkLead'](),
         line: () => m['site.changelog.notes.readmeEverySdkLine'](),
       },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.sdkRetriesLead'](),
+        line: () =>
+          m['site.changelog.notes.languageRetriesLine']({
+            option: 'max_retries:',
+            field: 'retry_after',
+          }),
+        to: docs('sdk'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.sdkEachLead'](),
+        line: () =>
+          m['site.changelog.notes.languageEachLine']({
+            call: `${PRODUCT_CLASS}.each(${PRODUCT_SLUG}.contacts.method(:list))`,
+          }),
+        to: docs('sdk'),
+      },
     ],
   },
   {
