@@ -32,6 +32,16 @@ class Paging(unittest.TestCase):
                 ["/v1/contacts?limit=2&q=ada", "/v1/contacts?limit=2&q=ada&after=ct_2"],
             )
 
+    def test_starts_at_an_offset_once_and_goes_on_by_the_id_of_the_last_item(self) -> None:
+        with Server(page(["ct_3", "ct_4"], True), page(["ct_5"], False)) as server:
+            client = OpenSend(KEY, base_url=server.url)
+            walked = [contact["id"] for contact in each(client.contacts.list, {"limit": 2, "offset": 2})]
+            self.assertEqual(walked, ["ct_3", "ct_4", "ct_5"])
+            self.assertEqual(
+                [seen.path for seen in server.seen],
+                ["/v1/contacts?limit=2&offset=2", "/v1/contacts?limit=2&after=ct_4"],
+            )
+
     def test_walks_the_suppressions_by_the_cursor_each_page_names(self) -> None:
         with Server(page(["sup_1"], True, "n1"), page(["sup_2"], False, None)) as server:
             client = OpenSend(KEY, base_url=server.url)

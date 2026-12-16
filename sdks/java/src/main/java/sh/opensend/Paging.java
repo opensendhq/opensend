@@ -126,6 +126,7 @@ final class Paging implements Iterator<Map<String, Object>> {
             done = true;
         } else if (found.get(found.size() - 1).get(ID) instanceof String last && fields.contains(AFTER)) {
             asked.put(AFTER, last);
+            asked.remove(OFFSET);
         } else if (fields.contains(OFFSET)) {
             offset += found.size();
             asked.put(OFFSET, offset);

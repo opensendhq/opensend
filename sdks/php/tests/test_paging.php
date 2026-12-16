@@ -41,6 +41,14 @@ Suite::test('each walks a list by the id of the last item', static function (): 
     });
 });
 
+Suite::test('each starts at an offset once and goes on by the id of the last item', static function (): void {
+    Server::open([pageOf(['ct_3', 'ct_4'], ['hasMore' => true]), pageOf(['ct_5'], ['hasMore' => false])], static function (Server $server): void {
+        $client = new Client(KEY, baseUrl: $server->url);
+        Suite::same(['ct_3', 'ct_4', 'ct_5'], idsOf(Client::each($client->contacts->list(...), ['limit' => 2, 'offset' => 2])));
+        Suite::same(['/v1/contacts?limit=2&offset=2', '/v1/contacts?limit=2&after=ct_4'], pathsOf($server));
+    });
+});
+
 Suite::test('each walks the suppressions by the cursor each page names', static function (): void {
     $pages = [pageOf(['sup_1'], ['hasMore' => true, 'next' => 'n1']), pageOf(['sup_2'], ['hasMore' => false, 'next' => null])];
     Server::open($pages, static function (Server $server): void {

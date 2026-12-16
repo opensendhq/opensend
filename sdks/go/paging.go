@@ -71,6 +71,7 @@ func following[Item any](page listPage[Item], asked map[string]json.RawMessage, 
 	}
 	if last := idOf(page.items[len(page.items)-1]); last != "" && slices.Contains(fields, afterField) {
 		asked[afterField], _ = json.Marshal(last)
+		delete(asked, offsetField)
 		return true
 	}
 	if !slices.Contains(fields, offsetField) {

@@ -184,6 +184,7 @@ final class Client
                 return;
             } elseif ($id !== null && in_array(self::AFTER, $fields, true)) {
                 $input[self::AFTER] = $id;
+                unset($input[self::OFFSET]);
             } elseif (in_array(self::OFFSET, $fields, true)) {
                 $offset = (int) $offset + count($items);
                 $input[self::OFFSET] = $offset;

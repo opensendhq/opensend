@@ -68,6 +68,7 @@ module OpenSend
           return
         elsif taken.include?(AFTER) && id_of(items.last)
           asked[AFTER] = id_of(items.last)
+          asked.delete(OFFSET)
         elsif taken.include?(OFFSET)
           offset = Integer(offset) + items.size
           asked[OFFSET] = offset

@@ -83,6 +83,7 @@ internal static class Paging
             }
             else if (Text(found[^1][Id]) is { } last && fields.Contains(After))
             {
+                asked = new Body(asked.Where(entry => entry.Key != Offset));
                 asked[After] = last;
             }
             else if (fields.Contains(Offset))

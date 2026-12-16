@@ -143,6 +143,7 @@ where
             self.done = true;
         } else if let Some(last) = last.filter(|_| fields.contains(&AFTER)) {
             self.asked.insert(AFTER.to_string(), Value::from(last));
+            self.asked.remove(OFFSET);
         } else if fields.contains(&OFFSET) {
             self.offset += found.len() as u64;
             self.asked

@@ -55,6 +55,13 @@ final class PagingTest {
                 same(List.of("/v1/contacts?limit=2&q=ada", "/v1/contacts?limit=2&q=ada&after=ct_2"), pathsOf(server));
             }));
 
+        test("each starts at an offset once and goes on by the id of the last item", () ->
+            TestServer.open(List.of(page(List.of("ct_3", "ct_4"), "hasMore", true), page(List.of("ct_5"), "hasMore", false)), server -> {
+                OpenSend opensend = client(server);
+                same(List.of("ct_3", "ct_4", "ct_5"), idsOf(OpenSend.each(opensend.contacts()::list, Body.of("limit", 2, "offset", 2))));
+                same(List.of("/v1/contacts?limit=2&offset=2", "/v1/contacts?limit=2&after=ct_4"), pathsOf(server));
+            }));
+
         test("each walks the suppressions by the cursor each page names", () ->
             TestServer.open(
                 List.of(page(List.of("sup_1"), "hasMore", true, "next", "n1"), page(List.of("sup_2"), "hasMore", false, "next", null)),

@@ -6107,7 +6107,9 @@ const email = await opensend.emails.get(sent.id)
   network or a timeout only for a `GET` or a call with an `idempotencyKey`, with waits that grow
   from half a second (`lib/request.ts`). `each()` (`lib/paging.ts`) walks a list by `after`,
   by `cursor` for `suppressions.list`, or by `offset`, reading which one the list takes from the
-  generated input table. A setting that breaks these rules is refused with
+  generated input table, and an `offset` it is given only says where the walk starts: the
+  pages that follow by `after` leave it out, since the API counts it from the cursor. A setting
+  that breaks these rules is refused with
   `invalid_option` when the client is made, and so is a key with a character a request header
   cannot carry. The client follows no redirect: one throws `unexpected_response`, so the key never
   goes to another address.
@@ -6120,8 +6122,8 @@ const email = await opensend.emails.get(sent.id)
   `requestId` and the `cause` underneath: the API's own code, or `missing_api_key`,
   `browser_refused`, `invalid_option`, `missing_parameter`, `network_error`, `timeout`,
   `aborted` (the caller's signal gave the call up) or `unexpected_response`. `DASHBOARD_DOCS_SDK_CODES` describes each
-  for the docs. It does not retry: an opt-in `maxRetries`, a timeout per call and a paging helper
-  are not built.
+  for the docs. A timeout for one call is not built: `timeoutMs` holds for every call, and a
+  call's `signal` can end it sooner.
 - **Webhooks.** `verifyWebhook({ payload, signature, secret })` checks a delivery the way "A
   workspace's own webhooks" describes it (the raw body, the `opensend-signature` header and the
   endpoint's signing secret) and answers with the event, or throws `invalid_signature`, also
@@ -6471,7 +6473,7 @@ serves is the one the owner signed, and a program compiled against Central's cop
   requests when keep-alives are turned back on). A client given with `WithHTTPClient` keeps its
   transport, with its redirects turned off. The code carries no comments, so pkg.go.dev shows
   the types and signatures and no descriptions: the README and the docs describe it, a known gap.
-  Its own tests are `*_test.go` (`testing` and `net/http/httptest`, 48 on 2026-12-16), and
+  Its own tests are `*_test.go` (`testing` and `net/http/httptest`, 49 on 2026-12-16), and
   `package_test.go` also refuses any comment in a file of the package but `//go:build` and the
   generated-code line.
 - **PHP.** `sdks/php`, the package `<slug>/sdk` with the namespace `OpenSend`: `src/` holds a
@@ -6561,7 +6563,7 @@ serves is the one the owner signed, and a program compiled against Central's cop
   the timeout and never the key. It carries no Javadoc, as no file carries a comment. Its own
   tests are in `sdks/java/src/test/java`, with no framework to install: `AllTests` runs them on
   a small harness (`Suite.java`) against a local HTTP server on a thread (`TestServer.java`),
-  54 on 2026-12-16, and `pom.xml` skips them, so Maven only builds. My choices there, which the
+  55 on 2026-12-16, and `pom.xml` skips them, so Maven only builds. My choices there, which the
   owner has not confirmed: the bare slug as the artifact (the name was free on Maven Central
   that day, and he had said "we keep opensend, or opensend-sdk"), maps in and out with no typed
   classes, and tests on a harness of their own.
@@ -6590,7 +6592,7 @@ serves is the one the owner signed, and a program compiled against Central's cop
   other SDK sends. And `timeout` bounds the whole call through a cancellation of its own. It
   carries no XML documentation. Its own tests are in `sdks/dotnet/tests/OpenSend.Tests`, a
   console program on a small harness (`Suite.cs`) against a local HTTP server
-  (`TestServer.cs`), 53 on 2026-12-16, with no test framework to restore. My choices there,
+  (`TestServer.cs`), 54 on 2026-12-16, with no test framework to restore. My choices there,
   which the owner has not confirmed: the name `OpenSend` (free on NuGet that day), `net8.0`
   alone and not also `netstandard2.0` as the platform's SDK has, which would need a package
   for JSON, and the harness.
@@ -6622,7 +6624,7 @@ serves is the one the owner signed, and a program compiled against Central's cop
   a contributor's formatter cannot make them stale. It carries no doc comment: the
   documentation of the crate is its README, which `lib.rs` includes, so `cargo test` also
   compiles the six programs the README prints. Its own tests are in `src/tests`, on Rust's
-  own test harness against a local HTTP server (`server.rs`), 54 on 2026-12-16, and they are
+  own test harness against a local HTTP server (`server.rs`), 55 on 2026-12-16, and they are
   part of the crate. The comment tool learned Rust for it (`scripts/comments`: lifetimes, raw
   strings, nested block comments and strings over several lines), and the code blocks of the
   site its colours (`RUST_RULES` in `packages/ui/constants/docs.ts`). My choices there, which
@@ -6662,14 +6664,16 @@ serves is the one the owner signed, and a program compiled against Central's cop
   item, so the compiler refuses a call that is not a list or an item of another type. The tests
   of each language cover a `429` tried again after `Retry-After: 0`, a `500` on a write with and
   without an idempotency key, the date form of the header, paging by `after`, `cursor` and
-  `offset`, a page asked for only when the loop gets there, and the refusals. My choices there,
+  `offset`, a start at an `offset` that the pages by `after` leave out (the API counts it from
+  the cursor, so keeping it would skip that many items on every page), a page asked for only
+  when the loop gets there, and the refusals. My choices there,
   which the owner has not confirmed: the names, a helper that calls the list to learn its name
   (the TypeScript one reads a mark on the call, so it refuses a function that wraps one), the
   type argument of Go's `Each`, and counting an idempotency key given in the input as well as
   one given as an argument (the TypeScript SDK counts only its `idempotencyKey` option).
 - **End to end.** `bun run sdk:python`, `sdk:ruby`, `sdk:go`, `sdk:php`, `sdk:java`,
   `sdk:dotnet` and `sdk:rust` in `apps/api` (`test/sdk-<language>.e2e.ts`) each run that SDK's
-  own unit tests (46 in Python, 56 in Ruby, 48 in Go, 52 in PHP, 54 in Java, 53 in .NET and 54
+  own unit tests (47 in Python, 57 in Ruby, 49 in Go, 53 in PHP, 55 in Java, 54 in .NET and 55
   in Rust on 2026-12-16),
   then serve the API's handler on a loopback port the
   system picks (`src/testing/sdk-world.ts`), with a fresh docs world for each call

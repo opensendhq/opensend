@@ -206,6 +206,11 @@ describe('the opensend package', () => {
     for await (const contact of each(client.contacts.list, { limit: 2 })) walked.push(contact.id)
     expect(walked).toEqual(listed.data.map((contact) => contact.id))
     expect(walked).toEqual(expect.arrayContaining(made))
+    const fromSecond: string[] = []
+    for await (const contact of each(client.contacts.list, { limit: 2, offset: 1 })) {
+      fromSecond.push(contact.id)
+    }
+    expect(fromSecond).toEqual(walked.slice(1))
 
     const pages: string[] = []
     const counted = new OpenSend(key, {

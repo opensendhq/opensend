@@ -76,6 +76,7 @@ def each(
             return
         elif _AFTER in fields and _id_of(items[-1]) is not None:
             asked[_AFTER] = _id_of(items[-1])
+            asked.pop(_OFFSET, None)
         elif _OFFSET in fields:
             offset = int(offset) + len(items)
             asked[_OFFSET] = offset

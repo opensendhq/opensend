@@ -57,6 +57,27 @@ fn walks_a_list_by_the_id_of_the_last_item() {
 }
 
 #[test]
+fn starts_at_an_offset_once_and_goes_on_by_the_id_of_the_last_item() {
+    let server = TestServer::open(vec![
+        page(&["ct_3", "ct_4"], json!({"hasMore": true})),
+        page(&["ct_5"], json!({"hasMore": false})),
+    ]);
+    let opensend = client(&server.url);
+    let walked = ids_of(each(
+        |input| opensend.contacts().list(input),
+        json!({"limit": 2, "offset": 2}),
+    ));
+    assert_eq!(walked.expect("every contact"), ["ct_3", "ct_4", "ct_5"]);
+    assert_eq!(
+        paths_of(&server),
+        [
+            "/v1/contacts?limit=2&offset=2",
+            "/v1/contacts?after=ct_4&limit=2"
+        ]
+    );
+}
+
+#[test]
 fn walks_the_suppressions_by_the_cursor_each_page_names() {
     let server = TestServer::open(vec![
         page(&["sup_1"], json!({"hasMore": true, "next": "n1"})),

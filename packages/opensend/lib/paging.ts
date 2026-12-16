@@ -55,6 +55,7 @@ export async function* each<Input, Item>(
     const last = idOf(page.data.at(-1))
     if (names.includes(OPENSEND_PAGE_FIELDS.AFTER) && last !== null) {
       asked[OPENSEND_PAGE_FIELDS.AFTER] = last
+      delete asked[OPENSEND_PAGE_FIELDS.OFFSET]
       continue
     }
     if (!names.includes(OPENSEND_PAGE_FIELDS.OFFSET)) return

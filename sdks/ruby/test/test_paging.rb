@@ -23,6 +23,15 @@ class PagingTest < Minitest::Test
     end
   end
 
+  def test_starts_at_an_offset_once_and_goes_on_by_the_id_of_the_last_item
+    Harness::Server.open(page(%w[ct_3 ct_4], more: true), page(%w[ct_5], more: false)) do |server|
+      client = OpenSend::Client.new(KEY, base_url: server.url)
+      walked = OpenSend.each(client.contacts.method(:list), limit: 2, offset: 2).map { |contact| contact[:id] }
+      assert_equal %w[ct_3 ct_4 ct_5], walked
+      assert_equal ["/v1/contacts?limit=2&offset=2", "/v1/contacts?limit=2&after=ct_4"], server.seen.map(&:path)
+    end
+  end
+
   def test_walks_the_suppressions_by_the_cursor_each_page_names
     Harness::Server.open(page(%w[sup_1], more: true, following: "n1"), page(%w[sup_2], more: false, following: nil)) do |server|
       client = OpenSend::Client.new(KEY, base_url: server.url)

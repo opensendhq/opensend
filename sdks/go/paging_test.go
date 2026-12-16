@@ -38,6 +38,26 @@ func TestEachWalksAListByTheIDOfTheLastItem(t *testing.T) {
 	}
 }
 
+func TestEachStartsAtAnOffsetOnceAndGoesOnByTheIDOfTheLastItem(t *testing.T) {
+	server := newRecorder(t,
+		pageOf(`{"object":"list","data":[{"id":"ct_3"},{"id":"ct_4"}],"total":5,"hasMore":true}`),
+		pageOf(`{"object":"list","data":[{"id":"ct_5"}],"total":5,"hasMore":false}`),
+	)
+	client := clientFor(t, WithBaseURL(server.url))
+	var walked []string
+	input := &ContactsListInput{Limit: Int(2), Offset: Int(2)}
+	for contact, err := range Each[ContactsListOutputData](context.Background(), client.Contacts.List, input) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		walked = append(walked, contact.ID)
+	}
+	want := []string{"/v1/contacts?limit=2&offset=2", "/v1/contacts?limit=2&after=ct_4"}
+	if !reflect.DeepEqual(walked, []string{"ct_3", "ct_4", "ct_5"}) || !reflect.DeepEqual(targetsOf(server.requests()), want) {
+		t.Fatalf("walked %v with %v", walked, targetsOf(server.requests()))
+	}
+}
+
 func TestEachWalksTheSuppressionsByTheCursorEachPageNames(t *testing.T) {
 	server := newRecorder(t,
 		pageOf(`{"object":"list","data":[{"id":"sup_1"}],"hasMore":true,"next":"n1","connected":true}`),

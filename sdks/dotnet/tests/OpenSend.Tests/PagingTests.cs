@@ -47,6 +47,14 @@ internal static class PagingTests
                 Same(new[] { "/v1/contacts?limit=2&q=ada", "/v1/contacts?limit=2&q=ada&after=ct_2" }, PathsOf(server));
             }));
 
+        Test("each starts at an offset once and goes on by the id of the last item", () =>
+            Open(new[] { Page(new[] { "ct_3", "ct_4" }, new Body { ["hasMore"] = true }), Page(new[] { "ct_5" }, new Body { ["hasMore"] = false }) }, async server =>
+            {
+                var opensend = Client(server);
+                Same(new[] { "ct_3", "ct_4", "ct_5" }, await IdsOf(OpenSendClient.EachAsync(opensend.Contacts.ListAsync, new Body { ["limit"] = 2, ["offset"] = 2 })));
+                Same(new[] { "/v1/contacts?limit=2&offset=2", "/v1/contacts?limit=2&after=ct_4" }, PathsOf(server));
+            }));
+
         Test("each walks the suppressions by the cursor each page names", () =>
             Open(new[] { Page(new[] { "sup_1" }, new Body { ["hasMore"] = true, ["next"] = "n1" }), Page(new[] { "sup_2" }, new Body { ["hasMore"] = false, ["next"] = null }) }, async server =>
             {

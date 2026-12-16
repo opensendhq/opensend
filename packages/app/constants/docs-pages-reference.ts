@@ -510,7 +510,7 @@ export const DOCS_PAGE_SDK: DocsPage = {
           'The input and the answer of every method are typed, from the same schemas the API checks them with.',
         ),
         docsText(
-          'The client sends each call once and follows no redirect, so the key never goes to another address: a redirect ends in `unexpected_response`. To repeat a send safely, give it the same `idempotencyKey`.',
+          'The client follows no redirect, so the key never goes to another address: a redirect ends in `unexpected_response`. It sends a call again only when `maxRetries` asks for it. To repeat a send safely yourself, give it the same `idempotencyKey`.',
         ),
       ],
     },
@@ -944,7 +944,7 @@ export const DOCS_PAGE_SDK: DocsPage = {
         ),
         docsCode(DOCS_JAVA_CODE, DOCS_INDEX.snippets.javaCalls),
         docsText(
-          `\`emails.send\`, \`emails.batch\` and \`events.send\` also take an idempotency key as their second argument, sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header. An \`Instant\`, an \`OffsetDateTime\`, a \`ZonedDateTime\` and a \`Date\` are sent as an ISO 8601 date, and a \`byte[]\` as Base64. The client follows no redirect and never does a thing twice: it sends a call that changes something again only when \`maxRetries\` is set and the call carries an idempotency key.`,
+          `\`emails.send\`, \`emails.batch\` and \`events.send\` also take an idempotency key as their second argument, sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header. An \`Instant\`, an \`OffsetDateTime\`, a \`ZonedDateTime\` and a \`Date\` are sent as an ISO 8601 date, and a \`byte[]\` as Base64. The client follows no redirect and sends a call again only when \`maxRetries\` asks for it.`,
         ),
         docsText(
           `\`${SDK_JAVA_CLIENT}.each(${DOCS_CLIENT}.contacts()::list, input)\` walks every page of a list and hands you one item at a time, as an \`Iterable\` for a \`for\` loop that you may leave whenever you like. For a list whose address holds an id, pass a function that adds it.`,
