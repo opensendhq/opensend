@@ -50,6 +50,13 @@ export const SITE_CHANGELOG_SDK: SiteChangelogRelease[] = [
       {
         kind: SITE_CHANGELOG_KINDS.NEW,
         area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.sdkCallTimeoutLead'](),
+        line: () => m['site.changelog.notes.sdkCallTimeoutLine'](),
+        to: docs('sdk'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
         lead: () => m['site.changelog.notes.inlineImagesLead'](),
         line: () => m['site.changelog.notes.sdkInlineImagesLine'](),
         to: docs('sending'),

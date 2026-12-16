@@ -5,11 +5,11 @@ import {
 } from '#api/constants/product-config'
 import { SDK_FOLDER } from '#api/constants/sdk-languages'
 
-export const SDK_LARAVEL_VERSION: string = '1.0.0'
+export const SDK_LARAVEL_VERSION: string = '1.1.0'
 
 export const SDK_LARAVEL_FRAMEWORKS: string[] = ['12', '13']
 
-export const SDK_LARAVEL_SDK_RANGE: string = '^1.0'
+export const SDK_LARAVEL_SDK_RANGE: string = '^1.1'
 
 export const SDK_LARAVEL_MAILER_RANGE: string = '^7.2|^8.0'
 

@@ -100,6 +100,33 @@ describe('the opensend package', () => {
     const slow = new OpenSend('os_test_key', { baseUrl: ORIGIN, fetch: hanging, timeoutMs: 5 })
     const late = await slow.emails.get('em_1').catch((error: unknown) => error)
     expect((late as OpenSendError).code).toBe('timeout')
+    const patient = new OpenSend('os_test_key', { baseUrl: ORIGIN, fetch: hanging })
+    const cut = await patient.emails.get('em_1', { timeoutMs: 5 }).catch((error: unknown) => error)
+    expect((cut as OpenSendError).code).toBe('timeout')
+    const answersLate = (async (_input: unknown, init?: RequestInit) =>
+      new Promise<Response>((resolve, reject) => {
+        const timer = setTimeout(() => resolve(Response.json({ object: 'email', id: 'em_1' })), 50)
+        init?.signal?.addEventListener('abort', () => {
+          clearTimeout(timer)
+          reject(init.signal?.reason)
+        })
+      })) as unknown as typeof fetch
+    const hurried = new OpenSend('os_test_key', { baseUrl: ORIGIN, fetch: answersLate, timeoutMs: 5 })
+    expect(((await hurried.emails.get('em_1').catch((error: unknown) => error)) as OpenSendError).code).toBe('timeout')
+    expect(await hurried.emails.get('em_1', { timeoutMs: 1000 })).toMatchObject({ id: 'em_1' })
+    let asked = 0
+    const counted = new OpenSend('os_test_key', {
+      baseUrl: ORIGIN,
+      fetch: (async () => {
+        asked += 1
+        return Response.json({})
+      }) as unknown as typeof fetch,
+    })
+    for (const wrong of [0, 1.5, Number.POSITIVE_INFINITY]) {
+      const refusedCall = await counted.emails.get('em_1', { timeoutMs: wrong }).catch((error: unknown) => error)
+      expect((refusedCall as OpenSendError).code).toBe('invalid_option')
+    }
+    expect(asked).toBe(0)
     const broken = new OpenSend('os_test_key', {
       baseUrl: ORIGIN,
       fetch: (async () => {

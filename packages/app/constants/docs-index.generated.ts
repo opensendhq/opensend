@@ -4130,7 +4130,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
   "laravel": {
     "package": "opensend/laravel",
     "module": "OpenSend\\Laravel",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "floor": "8.2",
     "frameworks": [
       "12",

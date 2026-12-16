@@ -6102,7 +6102,8 @@ const email = await opensend.emails.get(sent.id)
   method whose path has an id (the input optional when none of its other fields is needed), and
   `(id, options?)` when the id is the whole input. What a path
   needs is taken from the input, the rest is the query of a GET or DELETE and the JSON body of
-  anything else. Every call takes `{ signal }`, and only `emails.send`, `emails.batch` and
+  anything else. Every call takes `{ signal, timeoutMs }` (its own time limit, in place of the
+  client's and checked as that one is, before anything is sent), and only `emails.send`, `emails.batch` and
   `events.send` take `{ idempotencyKey }` too: the type of the options follows whether the input
   has that field. `test/sdk-calls.ts` holds these shapes.
 - **Settings.** The key, or `OPENSEND_API_KEY`. The address is our cloud,
@@ -6134,8 +6135,7 @@ const email = await opensend.emails.get(sent.id)
   `requestId` and the `cause` underneath: the API's own code, or `missing_api_key`,
   `browser_refused`, `invalid_option`, `missing_parameter`, `network_error`, `timeout`,
   `aborted` (the caller's signal gave the call up) or `unexpected_response`. `DASHBOARD_DOCS_SDK_CODES` describes each
-  for the docs. A timeout for one call is not built: `timeoutMs` holds for every call, and a
-  call's `signal` can end it sooner.
+  for the docs.
 - **Webhooks.** `verifyWebhook({ payload, signature, secret })` checks a delivery the way "A
   workspace's own webhooks" describes it (the raw body, the `opensend-signature` header and the
   endpoint's signing secret) and answers with the event, or throws `invalid_signature`, also
@@ -8104,8 +8104,8 @@ connection for every call. The Laravel package on top
 of it, on Packagist since 2026-12-13, was run on Laravel 12.77 with PHP 8.2.36 and on Laravel
 13.46 with PHP 8.6.0 only, a picture embedded in a message arrives as an attachment, its mailer
 takes no template, no topic and no later time (the facade does), its facade has no type
-hints, and neither of them can turn on the retries of the PHP SDK: the client the package binds
-is made without `maxRetries:`. In the assistant (Ask anything, Files): a scanned PDF with no text, a spreadsheet that is
+hints, and its retries are the PHP SDK's, off unless `max_retries` in its config asks for them
+(1.1.0, which needs the PHP SDK 1.1.0). In the assistant (Ask anything, Files): a scanned PDF with no text, a spreadsheet that is
 not `.xlsx` and any other file that is not text or one of four kinds of image are refused, a file
 goes with one question and is never kept,
 an image reaches only a model whose name says it takes images. The dashboard marks each of these "Soon" or leaves it out instead of showing made-up

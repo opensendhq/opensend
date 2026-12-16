@@ -169,6 +169,7 @@ application.
 | `key` | `OPENSEND_API_KEY` | The API key. Make one in the dashboard, under API keys |
 | `url` | `OPENSEND_API_URL` | The address of the API: `https://api.opensend.sh` unless you host OpenSend yourself |
 | `timeout` | | How long a call may take in all, in seconds: 30 |
+| `max_retries` | | How many times a call is tried again, from 0 to 10: 0. A refusal for going too fast is tried again after the wait the API names, and a failure on the way or on the server only for a read or a call with an idempotency key |
 | `webhook.secret` | `OPENSEND_WEBHOOK_SECRET` | The signing secret of your endpoint |
 | `webhook.path` | | Where deliveries are posted: `opensend/webhook`. With `null` there is no route |
 | `webhook.tolerance` | | How old a delivery may be, in seconds: 300 |

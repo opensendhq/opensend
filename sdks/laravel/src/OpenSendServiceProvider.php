@@ -14,14 +14,14 @@ use OpenSend\Laravel\Mail\OpenSendTransport;
 
 final class OpenSendServiceProvider extends ServiceProvider
 {
-    public const VERSION = '1.0.0';
+    public const VERSION = '1.1.0';
     public const NAME = 'opensend';
     public const CONFIG_TAG = 'opensend-config';
     public const WEBHOOK_ROUTE = 'opensend.webhook';
 
     private const CONFIG_FILE = __DIR__ . '/../config/opensend.php';
     private const MAIL_MANAGER = 'mail.manager';
-    private const CLIENT_SETTINGS = ['key', 'url', 'timeout'];
+    private const CLIENT_SETTINGS = ['key', 'url', 'timeout', 'max_retries'];
 
     public function register(): void
     {
@@ -55,6 +55,7 @@ final class OpenSendServiceProvider extends ServiceProvider
             self::text($setting('key')),
             self::text($setting('url')),
             self::seconds($setting('timeout')),
+            self::whole($setting('max_retries')),
         );
     }
 
@@ -66,6 +67,11 @@ final class OpenSendServiceProvider extends ServiceProvider
     private static function seconds(mixed $value): mixed
     {
         return is_string($value) && is_numeric($value) ? $value + 0 : $value;
+    }
+
+    private static function whole(mixed $value): mixed
+    {
+        return is_string($value) && ctype_digit($value) ? (int) $value : $value;
     }
 
     private function routeWebhook(): void

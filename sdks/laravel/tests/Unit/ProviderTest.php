@@ -27,6 +27,14 @@ final class ProviderTest extends TestCase
         $this->assertSame($client, $this->app->make(Client::class));
         $this->assertSame('http://127.0.0.1:2222', $client->baseUrl);
         $this->assertSame(12.5, $client->timeout);
+        $this->assertSame(0, $client->maxRetries);
+    }
+
+    public function test_the_retries_come_from_the_config(): void
+    {
+        $this->app['config']->set('opensend.max_retries', '3');
+
+        $this->assertSame(3, $this->app->make(Client::class)->maxRetries);
     }
 
     public function test_the_defaults_are_those_of_the_sdk(): void

@@ -113,7 +113,8 @@ variables.
   shown over REST, as a command and as an MCP tool.
 - A method whose address holds an id takes the id first: `opensend.emails.get('em_...')`, or
   `opensend.runs.get('run_...', { automationId: 'auto_...' })` when it needs more.
-- Every call takes `{ signal }` as its last argument, so an `AbortSignal` can give it up.
+- Every call takes `{ signal, timeoutMs }` as its last argument: an `AbortSignal` can give it
+  up, and `timeoutMs` sets how long this one call may take, in place of the client's.
   `emails.send`, `emails.batch` and `events.send` also take `{ idempotencyKey }`: a repeat
   with the same key answers with the first result and sends nothing twice.
 

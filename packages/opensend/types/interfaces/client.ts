@@ -11,6 +11,7 @@ export interface OpenSendOptions {
 export interface OpenSendRequestOptions {
   idempotencyKey?: string
   signal?: AbortSignal
+  timeoutMs?: number
 }
 
 export interface OpenSendConfig {

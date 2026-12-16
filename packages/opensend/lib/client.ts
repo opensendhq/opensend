@@ -8,9 +8,7 @@ import {
   OPENSEND_INVALID_ADDRESS,
   OPENSEND_INVALID_KEY,
   OPENSEND_INVALID_RETRIES,
-  OPENSEND_INVALID_TIMEOUT,
   OPENSEND_LOOPBACK_NAMES,
-  OPENSEND_TIMEOUT_MAX,
   OPENSEND_KEY_ENV,
   OPENSEND_KEY_PATTERN,
   OPENSEND_METHOD_KEY,
@@ -24,6 +22,7 @@ import {
 import { OPENSEND_METHODS } from '#opensend/constants/methods.generated'
 import { OpenSendError } from '#opensend/lib/errors'
 import { sent } from '#opensend/lib/request'
+import { checkedTimeout } from '#opensend/lib/timeout'
 import type { OpenSendConfig, OpenSendOptions } from '#opensend/types/interfaces/client'
 import type {
   OpenSendClient,
@@ -56,13 +55,8 @@ const addressOf = (given: string): string => {
   return given
 }
 
-const timeoutOf = (value: number | undefined): number => {
-  if (value === undefined) return OPENSEND_TIMEOUT_MS
-  if (!Number.isInteger(value) || value < 1 || value > OPENSEND_TIMEOUT_MAX) {
-    throw invalid(OPENSEND_INVALID_TIMEOUT)
-  }
-  return value
-}
+const timeoutOf = (value: number | undefined): number =>
+  value === undefined ? OPENSEND_TIMEOUT_MS : checkedTimeout(value)
 
 const retriesOf = (value: number | undefined): number => {
   if (value === undefined) return OPENSEND_RETRIES

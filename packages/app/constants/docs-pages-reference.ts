@@ -504,6 +504,10 @@ export const DOCS_PAGE_SDK: DocsPage = {
               `Sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header, so a retry sends nothing twice. \`emails.send\`, \`emails.batch\` and \`events.send\` take it.`,
             ],
             ['`signal`', 'An `AbortSignal` that gives the call up early.'],
+            [
+              '`timeoutMs`',
+              "How long this one call may take, in milliseconds, in place of the client's `timeoutMs`.",
+            ],
           ],
         ),
         docsText(
@@ -894,7 +898,7 @@ export const DOCS_PAGE_SDK: DocsPage = {
         ),
         docsCode(DOCS_PHP_CODE, DOCS_INDEX.snippets.laravelWebhook),
         docsText(
-          `\`php artisan vendor:publish --tag=${DOCS_LARAVEL.configTag}\` copies the settings into your application: the key, the address of the API, the timeout, and the secret, the path and the tolerance of the webhook route. The package keeps a version of its own, and <changelogLaravel>its changelog</changelogLaravel> lists every version.`,
+          `\`php artisan vendor:publish --tag=${DOCS_LARAVEL.configTag}\` copies the settings into your application: the key, the address of the API, the timeout, the number of retries, and the secret, the path and the tolerance of the webhook route. The package keeps a version of its own, and <changelogLaravel>its changelog</changelogLaravel> lists every version.`,
         ),
       ],
     },

@@ -332,6 +332,10 @@ and what they share in
 | `POST /users/:id/profile` | the name, in the account and in every member row of the person, and the sign-in address, in the account and in every member row | the picture, passwords, two-factor authentication, sessions, the admin flag |
 | `POST /users/:id/two-factor/off` | two-factor authentication, off: the flag, the sealed key and backup codes (`two_factors`), the flag on every member row, and every session of the product | turning it on, which only the person can do |
 
+None of the three deletes, cancels or revokes something a list shows, so the admin has no three
+dots of that kind (AGENTS.md, the rule of 2026-12-16). The one that takes something away, turning
+a person's two-factor authentication off, asks first and wants their address typed.
+
 The rules a change follows:
 
 - **It answers a signed-in admin, at every request**, as a read does, and it needs the panel's

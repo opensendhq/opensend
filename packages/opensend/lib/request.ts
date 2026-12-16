@@ -28,6 +28,7 @@ import {
   opensendMissingParameter,
 } from '#opensend/constants/client'
 import { OpenSendError } from '#opensend/lib/errors'
+import { checkedTimeout } from '#opensend/lib/timeout'
 import type {
   OpenSendConfig,
   OpenSendMethod,
@@ -155,9 +156,13 @@ const joined = (signals: AbortSignal[]): AbortSignal => {
   return controller.signal
 }
 
-const once = async (config: OpenSendConfig, request: OpenSendRequest): Promise<unknown> => {
+const once = async (
+  config: OpenSendConfig,
+  request: OpenSendRequest,
+  timeoutMs: number,
+): Promise<unknown> => {
   const own = request.options.signal
-  const timeout = AbortSignal.timeout(config.timeoutMs)
+  const timeout = AbortSignal.timeout(timeoutMs)
   const signal = own ? joined([timeout, own]) : timeout
   let answer: Response
   try {
@@ -242,9 +247,13 @@ export const sent = async (
   args: readonly unknown[],
 ): Promise<unknown> => {
   const request = requestOf(method, args)
+  const timeoutMs =
+    request.options.timeoutMs === undefined
+      ? config.timeoutMs
+      : checkedTimeout(request.options.timeoutMs)
   for (let attempt = 0; ; attempt += 1) {
     try {
-      return await once(config, request)
+      return await once(config, request, timeoutMs)
     } catch (error) {
       const again =
         error instanceof OpenSendError &&
