@@ -3894,7 +3894,9 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   (`IMAGE_FIT_FLOOR_EDGE`) it gives up and says so. It is decoded the way its camera stood (the
   EXIF orientation), so what is uploaded is upright and carries no orientation of its own. Since
   2026-12-15 an animated GIF or WebP over the limit is made smaller too, as an animated GIF
-  (`packages/ui/lib/image-animated.ts`): the browser's `ImageDecoder` decodes each frame, each is
+  (`packages/ui/lib/image-animated.ts`, imported only when an animation is made smaller, since the
+  server render of the site loads the CommonJS build of `gifenc`, whose functions cannot be
+  imported by name): the browser's `ImageDecoder` decodes each frame, each is
   drawn at the smaller size, and `gifenc` writes them again with their delays and their
   see-through pixels, in the same steps down to the same floor. A GIF also plays in mail apps
   that show no WebP. A browser without `ImageDecoder`, and an animation of more than 500 frames

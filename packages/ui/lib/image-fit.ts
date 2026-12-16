@@ -1,4 +1,3 @@
-import { animatedGifOf } from '#ui/lib/image-animated'
 import { EXIF_UPRIGHT } from '@repo/api/constants/media'
 import { IMAGE_CONTAINER_MIME_TYPES, IMAGE_MIME_TYPES } from '@repo/api/constants/images'
 import { formatImageBytes } from '@repo/api/image-values'
@@ -103,6 +102,7 @@ const fitAnimated = async (
   limit: number,
 ): Promise<ImageFitResult> => {
   const type = IMAGE_CONTAINER_MIME_TYPES[header.format]
+  const { animatedGifOf } = await import('#ui/lib/image-animated')
   let frame: ImageFrame | null = firstFitFrame({ width: header.width, height: header.height }, file.size, limit)
   while (frame) {
     const blob = await animatedGifOf(file, type, frame)
