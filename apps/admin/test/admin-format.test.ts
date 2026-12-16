@@ -91,9 +91,6 @@ describe('how the panel writes numbers and times', () => {
     expect(format.adminShare(1, 3)).toBe('33.3%')
     expect(format.adminShare(0, 0)).toBe('0%')
     expect(format.adminShare(5, 0)).toBe('0%')
-    expect(format.adminRatio(12, 4)).toBe('3')
-    expect(format.adminRatio(7, 2)).toBe('3.5')
-    expect(format.adminRatio(7, 0)).toBe('0')
   })
 
   test('a moment that is missing or broken reads as never, and nothing throws', () => {

@@ -179,10 +179,6 @@ export const ADMIN_SHARE_FORMAT: Intl.NumberFormatOptions = {
   maximumFractionDigits: 1,
 }
 
-export const ADMIN_RATIO_FORMAT: Intl.NumberFormatOptions = {
-  maximumFractionDigits: 1,
-}
-
 export const ADMIN_DAY_START: string = 'T00:00:00.000Z'
 
 export const ADMIN_LIST_JOIN: string = ', '

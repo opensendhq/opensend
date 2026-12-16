@@ -5,7 +5,6 @@ import {
   ADMIN_LIST_JOIN,
   ADMIN_MOMENT_FORMAT,
   ADMIN_MONEY_FORMAT,
-  ADMIN_RATIO_FORMAT,
   ADMIN_REGION_TYPE,
   ADMIN_SHARE_FORMAT,
   ADMIN_TICK_FORMAT,
@@ -40,9 +39,6 @@ export const adminAgo = (iso: string | null): string =>
 
 export const adminShare = (part: number, whole: number): string =>
   new Intl.NumberFormat(getLocale(), ADMIN_SHARE_FORMAT).format(whole > 0 ? part / whole : 0)
-
-export const adminRatio = (part: number, whole: number): string =>
-  new Intl.NumberFormat(getLocale(), ADMIN_RATIO_FORMAT).format(whole > 0 ? part / whole : 0)
 
 export const adminLabel = (labels: AdminLabels, id: string): string => {
   const label = Object.hasOwn(labels, id) ? labels[id] : undefined
