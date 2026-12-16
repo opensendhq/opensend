@@ -589,6 +589,7 @@ export const DASHBOARD_SIGN_IN_OFF: DashboardAuthOptions = {
   github: false,
   devCodes: false,
   botCheck: null,
+  terms: false,
 }
 
 export const DASHBOARD_CODES_PER_NETWORK: number = 20

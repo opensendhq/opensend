@@ -122,6 +122,10 @@ export const SITE_PAGE_LOADERS: Record<string, SitePageLoader> = {
     import('@/components/site/pages/site-terms').then((module) => ({ default: module.SiteTerms })),
   [APP_PATHS.PRIVACY]: () =>
     import('@/components/site/pages/site-privacy').then((module) => ({ default: module.SitePrivacy })),
+  [APP_PATHS.ACCESSIBILITY]: () =>
+    import('@/components/site/pages/site-accessibility').then((module) => ({
+      default: module.SiteAccessibility,
+    })),
   ...Object.fromEntries(SITE_CLIENT_PATHS.map((path) => [path, SITE_CLIENT_LOADER])),
 }
 

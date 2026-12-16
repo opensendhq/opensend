@@ -1,7 +1,8 @@
 # Accessibility
 
 OpenSend should work for everyone who sends email with it. This page says what we do for that,
-where it falls short, and how to tell us when something is in your way.
+where it falls short, and how to tell us when something is in your way. The same statement is on
+the site at https://opensend.sh/accessibility, and the two change together.
 
 ## What we do
 

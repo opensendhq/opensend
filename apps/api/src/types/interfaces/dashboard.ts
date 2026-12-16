@@ -943,6 +943,7 @@ export interface DashboardAuthOptions {
   github: boolean
   devCodes: boolean
   botCheck: string | null
+  terms: boolean
 }
 
 export interface DashboardInstanceUserInput {

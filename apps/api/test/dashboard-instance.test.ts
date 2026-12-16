@@ -162,6 +162,13 @@ describe('signing in with a password', () => {
     expect((await visitor.call('GET', API_PATHS.DASHBOARD_ACCOUNT)).status).toBe(401)
   })
 
+  test('the sign-in page asks to agree to our terms on our cloud only', async () => {
+    const cloud = await worldOf().browser().call('GET', API_PATHS.DASHBOARD_SIGN_IN_OPTIONS)
+    expect(cloud.body.terms).toBe(true)
+    const own = await worldOf(OWN_SERVER).browser().call('GET', API_PATHS.DASHBOARD_SIGN_IN_OPTIONS)
+    expect(own.body.terms).toBe(false)
+  })
+
   test('the owner made at setup signs in, and nobody can make an account with a password', async () => {
     const { env, browser } = worldOf({ AUTH_PASSWORDS: 'on' })
     expect(await instanceUserCount(env)).toBe(0)

@@ -44,6 +44,8 @@ import { DASHBOARD_PASSWORD_PLACEHOLDER } from '@/constants/dashboard-placeholde
 import { Kbd } from '@repo/ui/components/kbd'
 import { Notice } from '@repo/ui/components/notice'
 import { OtpCodeInput } from '@repo/ui/components/otp-code-input'
+import { RichText } from '@repo/ui/components/rich-text'
+import { siteAbsolute } from '@/lib/site-data'
 import { Spinner } from '@repo/ui/components/spinner'
 import { useEffect, useId, useRef } from 'react'
 import { Link } from 'react-router'
@@ -361,6 +363,17 @@ export function DashboardSignIn() {
               </Button>
             ) : null}
           </form>
+          {options?.terms ? (
+            <p className="text-muted-foreground text-xs leading-5">
+              <RichText
+                text={m['dashboard.signIn.agreement']()}
+                links={{
+                  terms: siteAbsolute(APP_PATHS.TERMS) ?? APP_PATHS.TERMS,
+                  privacy: siteAbsolute(APP_PATHS.PRIVACY) ?? APP_PATHS.PRIVACY,
+                }}
+              />
+            </p>
+          ) : null}
         </>
       )}
       {state.botCheck ? (

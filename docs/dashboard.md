@@ -935,7 +935,7 @@ What the groups hold:
   changelog's pages are in `SITE_PAGE_VIEWS` (The docs, The changelog, The template gallery and
   the React Email page).
 - **Legal** (`/terms`, `/privacy`). The terms are in force since 2026-12-13 and the privacy page
-  since 2026-12-12 (`SITE_LEGAL_IN_FORCE` and `SITE_PRIVACY_IN_FORCE` in
+  since 2026-12-15 (`SITE_LEGAL_IN_FORCE` and `SITE_PRIVACY_IN_FORCE` in
   `constants/site-legal.ts`, each shown as a dated line at the top of its page). The terms moved
   to 2026-12-13 for one sentence: the code they put under the MIT licence is published on
   GitHub since the night before, where they still said it was not. Written from what
@@ -955,6 +955,12 @@ What the groups hold:
   2026-12-12).
   Requests go through the contact form, so it has to deliver. Change the date when the text
   changes.
+- **Accessibility** (`/accessibility`, since 2026-12-16). The statement of `ACCESSIBILITY.md` as
+  a page of the site, last of the footer's legal links (`HOMEPAGE_LEGAL_LINKS`): what the product
+  does for people who need it, where it runs, its known limits and how to report a barrier. It is
+  drawn by `SiteLegal` like the terms, with the day it was last reviewed in place of a day in force
+  (`SITE_ACCESSIBILITY_REVIEWED`, through the `sinceLabel` of `SiteLegal`), and its copy is under
+  `site.accessibility`. When the text changes, change that day and `ACCESSIBILITY.md` with it.
 - **In the dashboard** (Settings, Documents, since 2026-12-12). The tab lists the terms, the
   privacy page and `/security`, and nothing else (`DASHBOARD_SETTINGS_DOCUMENT_GROUPS` in
   `constants/dashboard-settings-pages.tsx`). Each row opens its page in a new tab and offers the
@@ -1157,7 +1163,7 @@ One Worker, `opensend-api`, serves everything under `/v1`:
 | --- | --- |
 | `wrangler.dashboard.jsonc` | The Worker's config. The top level is the hosted Worker and binds the real database and the bucket `opensend-files`, which holds the copies of hosted images, the files of a scheduled email on a topic and the files of received mail. Its `local` environment is for `wrangler dev` and binds the same two remotely (one environment, AGENTS.md, Development). Its `contributor` environment is for `bun run dev:contributor` and binds a local database and a local bucket (Run it). Every environment also binds `KEY_REQUESTS`, the limit on the requests of API keys (Requests of API keys, below) |
 | `src/workers/dashboard.ts` | The entry. `apps/server` calls the same handler, `handleDashboardRequest`, on a server of one's own (Hosting, On a server of one's own) |
-| `src/routes/dashboard-group.ts` | `dashboardGroupApp(slots)`: CORS, health, the request scope, tRPC, MCP, REST, errors |
+| `src/routes/dashboard-group.ts` | `dashboardGroupApp(slots)`: CORS, the security headers, health, the request scope, tRPC, MCP, REST, errors. The headers (`securityHeaders` in `lib/dashboard/security-headers.ts`, since 2026-12-16) put `nosniff` on every answer, HSTS for a year on an answer over HTTPS (without `includeSubDomains`, since a server of one's own runs the same code on its owner's name), and `frame-ancestors 'none'` on HTML, such as the unsubscribe page |
 | `src/routes/dashboard/resend.ts` | Mounts the Resend dialect under `/v1/resend`, before the REST routes (Coming from Resend) |
 | `src/routes/dashboard/rest.ts` | Mounts one REST route per method |
 | `src/trpc/dashboard/` | The tRPC router the web app calls, one line per method |
@@ -1253,6 +1259,10 @@ Worker answers that old address, and `/login` and `/signup`, with a 302 to the a
 and the app's own Worker answers them with a 301 to `/auth`. Both keep the query, so an old link
 with `?next=` still lands where it pointed (`WEB_WORKER_MOVED` in `constants/web-worker.ts`).
 The site header still says "Sign in" beside "Get started": both open `/auth`.
+On our cloud the page says under its form that continuing agrees to the terms and the privacy
+policy, with a link to each (`dashboard.signIn.agreement`, since 2026-12-16), because a new
+address makes an account there. The sign-in options carry `terms`, true unless the server is one
+of one's own (`ports.selfHosted`), since our terms do not govern a server someone else hosts.
 `lib/dashboard/auth.ts` builds it and `/v1/auth/*` is its handler. There are three ways in, and
 all three end in the same session cookie, `<slug>.session_token`. Over https its name starts
 with `__Secure-`. It is `HttpOnly`, set for the API's own host, lasts 30 days

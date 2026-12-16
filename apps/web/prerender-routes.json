@@ -1,6 +1,7 @@
 [
   "/",
   "/about",
+  "/accessibility",
   "/agents",
   "/agents/bolt",
   "/agents/claude",

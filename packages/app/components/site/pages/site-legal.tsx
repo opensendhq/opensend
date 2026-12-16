@@ -17,7 +17,7 @@ import { Notice } from '@repo/ui/components/notice'
 import { siteLegalDay } from '@/lib/site-legal'
 import { cn } from '@repo/ui/lib/utils'
 
-export function SiteLegal({ lead, rest, since, sections }: SiteLegalProps) {
+export function SiteLegal({ lead, rest, since, sinceLabel, sections }: SiteLegalProps) {
   const numbered = sections.map((section, index) => ({
     ...section,
     title: m['site.legal.numbered']({ number: index + 1, title: section.title }),
@@ -33,7 +33,9 @@ export function SiteLegal({ lead, rest, since, sections }: SiteLegalProps) {
             <div className={cn(DOCS_COLUMN_CLASS, 'mx-0')}>
               <Notice icon={CalendarBlank}>
                 <p className="min-w-0 text-sm leading-6">
-                  {m['site.legal.inForce']({ date: siteLegalDay(since) })}
+                  {sinceLabel
+                    ? sinceLabel(siteLegalDay(since))
+                    : m['site.legal.inForce']({ date: siteLegalDay(since) })}
                 </p>
               </Notice>
               <DocsTocInline anchors={anchors} />

@@ -12,6 +12,7 @@ export const APP_PATHS: AppPaths = {
   FEATURES: '/features',
   FEATURE: '/features/:feature',
   PRIVACY: '/privacy',
+  ACCESSIBILITY: '/accessibility',
   ABOUT: '/about',
   CONTACT: '/contact',
   SECURITY: '/security',

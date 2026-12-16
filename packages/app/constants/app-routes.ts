@@ -96,4 +96,5 @@ export const PRODUCT_SITE_ROUTES: Array<[path: string, id: string]> = [
   [APP_PATHS.MIGRATE_PROVIDER, 'site-migrate'],
   [APP_PATHS.TERMS, 'site-terms'],
   [APP_PATHS.PRIVACY, 'site-privacy'],
+  [APP_PATHS.ACCESSIBILITY, 'site-accessibility'],
 ]

@@ -15,5 +15,6 @@ export interface SiteLegalProps {
   lead: string
   rest: string
   since: string
+  sinceLabel?: (date: string) => string
   sections: SiteLegalSection[]
 }

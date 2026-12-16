@@ -514,6 +514,7 @@ export const createDashboardAuth = (
       github,
       devCodes: showsCodes(request),
       botCheck: ports.botCheck?.siteKey ?? null,
+      terms: !ports.selfHosted,
     }),
     handle: async (request) => hinted(await handled(request)),
     userOf: async (request): Promise<DashboardSessionUser | null> => {

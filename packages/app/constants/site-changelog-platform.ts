@@ -118,6 +118,26 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         line: () => m['site.changelog.notes.domainTabsLine'](),
         to: docs('domains'),
       },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.termsAtSignInLead'](),
+        line: () => m['site.changelog.notes.termsAtSignInLine'](),
+        to: APP_PATHS.TERMS,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.SITE,
+        lead: () => m['site.changelog.notes.accessibilityLead'](),
+        line: () => m['site.changelog.notes.accessibilityLine'](),
+        to: APP_PATHS.ACCESSIBILITY,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.apiHeadersLead'](),
+        line: () => m['site.changelog.notes.apiHeadersLine'](),
+      },
     ],
   },
   {

@@ -129,6 +129,7 @@ import type {
   DashboardPorts,
 } from '#api/types/interfaces/dashboard'
 import type { DashboardHonoEnv } from '#api/types/types/dashboard'
+import { securityHeaders } from '#api/lib/dashboard/security-headers'
 import type {
   DashboardHttpMethod,
   DashboardPlatformOutcome,
@@ -377,6 +378,7 @@ export const dashboardGroupApp = (slots: DashboardGroupSlots) =>
     .use(API_PATHS.DASHBOARD_OAUTH_REGISTER, oauthCors)
     .use(API_PATHS.DASHBOARD_OAUTH_TOKEN, oauthCors)
     .use('*', dashboardCors)
+    .use('*', securityHeaders)
     .get(API_PATHS.DASHBOARD_HEALTH, (c) => c.json({ status: DASHBOARD_HEALTH_OK }))
     .get(API_PATHS.SECURITY_TXT, (c) => {
       const ports = portsOf(slots, c)

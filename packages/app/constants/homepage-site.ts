@@ -36,6 +36,7 @@ import {
   Newspaper,
   Package,
   PaperPlaneTilt,
+  PersonArmsSpread,
   Plugs,
   PlugsConnected,
   PresentationChart,
@@ -579,6 +580,13 @@ export const HOMEPAGE_LEGAL_LINKS: HomepageSiteLink[] = [
     lede: () => m['homepage.pages.privacyLede'](),
     icon: Lock,
     to: APP_PATHS.PRIVACY,
+  },
+  {
+    id: 'accessibility',
+    title: () => m['homepage.pages.accessibilityTitle'](),
+    lede: () => m['homepage.pages.accessibilityLede'](),
+    icon: PersonArmsSpread,
+    to: APP_PATHS.ACCESSIBILITY,
   },
 ]
 

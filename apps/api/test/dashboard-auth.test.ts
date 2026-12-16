@@ -557,6 +557,7 @@ describe.each(['memory', 'd1'])('signing in with Google or GitHub on the %s stor
       github: false,
       devCodes: false,
       botCheck: null,
+      terms: true,
     })
     const on = worldOf(kind, { env: SOCIAL }).browser()
     expect((await on.call('GET', API_PATHS.DASHBOARD_SIGN_IN_OPTIONS)).body).toEqual({
@@ -566,6 +567,7 @@ describe.each(['memory', 'd1'])('signing in with Google or GitHub on the %s stor
       github: true,
       devCodes: false,
       botCheck: null,
+      terms: true,
     })
     const { begun } = await start(off, 'github')
     expect(begun.status).toBeGreaterThanOrEqual(400)
@@ -790,6 +792,7 @@ describe.each(['memory', 'd1'])('the edges of signing in on the %s store', (kind
       github: false,
       devCodes: true,
       botCheck: null,
+      terms: true,
     })
     const none = await dev.call('GET', `${API_PATHS.DASHBOARD_SIGN_IN_DEV_CODE}?email=ada@example.com`)
     expect(none.status).toBe(404)
@@ -820,6 +823,7 @@ describe.each(['memory', 'd1'])('the edges of signing in on the %s store', (kind
       github: false,
       devCodes: false,
       botCheck: null,
+      terms: true,
     })
     const refused = await live.call('POST', API_PATHS.DASHBOARD_AUTH_SEND_CODE, {
       email: 'ada@example.com',
@@ -848,6 +852,7 @@ describe.each(['memory', 'd1'])('the edges of signing in on the %s store', (kind
       github: false,
       devCodes: false,
       botCheck: null,
+      terms: false,
     })
     const asked = await visitor.call('POST', API_PATHS.DASHBOARD_AUTH_SEND_CODE, {
       email: 'ada@example.com',
