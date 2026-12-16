@@ -186,7 +186,11 @@ export function DashboardSettingsBilling() {
         <SettingsRow
           label={m['dashboard.settingsBilling.paymentMethod']()}
           icon={CreditCard}
-          value={connected ? 'Kept on the billing page.' : 'No card on file.'}
+          value={
+            connected
+              ? m['dashboard.settingsBilling.paymentKept']()
+              : m['dashboard.settingsBilling.noCardOnFile']()
+          }
           badge={connected ? undefined : <Badge variant="neutral">{DASHBOARD_SOON()}</Badge>}
           action={
             connected ? (
