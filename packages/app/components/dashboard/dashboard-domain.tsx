@@ -53,6 +53,11 @@ import { MenuActionItem } from '@repo/ui/components/menu-action-item'
 import { MoreMenu } from '@repo/ui/components/more-menu'
 import { DROPDOWN_MENU_ITEM_VARIANTS } from '@repo/ui/constants/ui'
 import { useMemo, useState } from 'react'
+import { DASHBOARD_DOMAIN_TABS, dashboardDomainTabItems } from '@/constants/dashboard-domain-tabs'
+import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
+import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
+import { PageTabs } from '@repo/ui/components/page-tabs'
+import { valuesOf } from '@repo/api/constants/sets'
 
 export function DashboardDomain() {
   const recordColumns = useMemo(() => DASHBOARD_RECORD_COLUMNS(), [])
@@ -61,6 +66,14 @@ export function DashboardDomain() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const untracked = useDashboardUntracked()
+  const domainTabItems = useMemo(() => dashboardDomainTabItems(id), [id])
+  const [chosen] = useDashboardFilter(
+    DASHBOARD_LIST_PARAMS.TAB,
+    DASHBOARD_DOMAIN_TABS.DNS,
+    valuesOf(DASHBOARD_DOMAIN_TABS),
+  )
+  const tab =
+    valuesOf(DASHBOARD_DOMAIN_TABS).find((entry) => entry === chosen) ?? DASHBOARD_DOMAIN_TABS.DNS
   const domain = useQuery(
     api.domains.get.queryOptions(
       { id },
@@ -131,92 +144,104 @@ export function DashboardDomain() {
           </MoreMenu>
         </>
       }
+      tabs={
+        <PageTabs
+          aria-label={m['dashboard.domainTabs.label']()}
+          value={tab}
+          items={domainTabItems}
+        />
+      }
     >
       <div className={DASHBOARD_PAGE_STACK_CLASS}>
-        {data && !settled ? (
-          <Notice tone="warn" icon={Info}>
-            {data.records.length === 0
-              ? DASHBOARD_DOMAIN_NO_RECORDS()
-              : DASHBOARD_DOMAIN_RECORDS_MISSING()}
-          </Notice>
-        ) : null}
-        {data && !settled ? <DashboardDomainDns domainId={id} /> : null}
-        <div data-demo="dns-records">
-          <SectionHeading
-            title={DASHBOARD_DOMAIN_RECORDS_TITLE()}
-            description={DASHBOARD_DOMAIN_RECORDS_DESCRIPTION()}
-            action={<DashboardDomainPublish domainId={id} onPublished={setPublished} />}
-          />
-          <DataTable
-            items={data?.records.map(recordRowOf)}
-            columns={recordColumns}
-            itemKey={(row) => row.id}
-            isLoading={domain.isPending}
-            empty={{ title: DASHBOARD_DOMAIN_RECORDS_EMPTY() }}
-          />
-        </div>
-        {published ? <DashboardDomainPublished answer={published} /> : null}
-        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <SettingsSection
-            title={DASHBOARD_DOMAIN_TRACKING_TITLE()}
-            description={
-              untracked ? DASHBOARD_DOMAIN_TRACKING_OFF() : DASHBOARD_DOMAIN_TRACKING_DESCRIPTION()
-            }
-            className="mb-0"
-          >
-            <SettingsRow
-              label={DASHBOARD_DOMAIN_OPEN_TRACKING()}
-              hint={DASHBOARD_DOMAIN_OPEN_TRACKING_HINT()}
-              action={
-                <Switch
-                  data-demo="open-tracking"
-                  checked={data?.openTracking ?? false}
-                  disabled={!data || update.isPending || untracked}
-                  onCheckedChange={(openTracking) => update.mutate({ id, openTracking })}
-                  aria-label={DASHBOARD_DOMAIN_OPEN_TRACKING()}
-                />
-              }
-            />
-            <SettingsRow
-              label={DASHBOARD_DOMAIN_CLICK_TRACKING()}
-              hint={DASHBOARD_DOMAIN_CLICK_TRACKING_HINT()}
-              action={
-                <Switch
-                  data-demo="click-tracking"
-                  checked={data?.clickTracking ?? false}
-                  disabled={!data || update.isPending || untracked}
-                  onCheckedChange={(clickTracking) => update.mutate({ id, clickTracking })}
-                  aria-label={DASHBOARD_DOMAIN_CLICK_TRACKING()}
-                />
-              }
-            />
-          </SettingsSection>
-          <div>
-            <SectionHeading title={m['dashboard.domain.history']()} />
-            <div className="bg-card rounded-surface border p-5">
-              <Timeline items={(data?.events ?? []).map(domainEventOf).reverse()} />
+        {tab === DASHBOARD_DOMAIN_TABS.DNS ? (
+          <>
+            {data && !settled ? (
+              <Notice tone="warn" icon={Info}>
+                {data.records.length === 0
+                  ? DASHBOARD_DOMAIN_NO_RECORDS()
+                  : DASHBOARD_DOMAIN_RECORDS_MISSING()}
+              </Notice>
+            ) : null}
+            {data && !settled ? <DashboardDomainDns domainId={id} /> : null}
+            <div data-demo="dns-records">
+              <SectionHeading
+                title={DASHBOARD_DOMAIN_RECORDS_TITLE()}
+                description={DASHBOARD_DOMAIN_RECORDS_DESCRIPTION()}
+                action={<DashboardDomainPublish domainId={id} onPublished={setPublished} />}
+              />
+              <DataTable
+                items={data?.records.map(recordRowOf)}
+                columns={recordColumns}
+                itemKey={(row) => row.id}
+                isLoading={domain.isPending}
+                empty={{ title: DASHBOARD_DOMAIN_RECORDS_EMPTY() }}
+              />
             </div>
+            {published ? <DashboardDomainPublished answer={published} /> : null}
+          </>
+        ) : null}
+        {tab === DASHBOARD_DOMAIN_TABS.SETTINGS ? (
+          <>
+            <SettingsSection
+              title={DASHBOARD_DOMAIN_TRACKING_TITLE()}
+              description={
+                untracked ? DASHBOARD_DOMAIN_TRACKING_OFF() : DASHBOARD_DOMAIN_TRACKING_DESCRIPTION()
+              }
+              className="mb-0"
+            >
+              <SettingsRow
+                label={DASHBOARD_DOMAIN_OPEN_TRACKING()}
+                hint={DASHBOARD_DOMAIN_OPEN_TRACKING_HINT()}
+                action={
+                  <Switch
+                    data-demo="open-tracking"
+                    checked={data?.openTracking ?? false}
+                    disabled={!data || update.isPending || untracked}
+                    onCheckedChange={(openTracking) => update.mutate({ id, openTracking })}
+                    aria-label={DASHBOARD_DOMAIN_OPEN_TRACKING()}
+                  />
+                }
+              />
+              <SettingsRow
+                label={DASHBOARD_DOMAIN_CLICK_TRACKING()}
+                hint={DASHBOARD_DOMAIN_CLICK_TRACKING_HINT()}
+                action={
+                  <Switch
+                    data-demo="click-tracking"
+                    checked={data?.clickTracking ?? false}
+                    disabled={!data || update.isPending || untracked}
+                    onCheckedChange={(clickTracking) => update.mutate({ id, clickTracking })}
+                    aria-label={DASHBOARD_DOMAIN_CLICK_TRACKING()}
+                  />
+                }
+              />
+            </SettingsSection>
+            <SettingsSection title={m['dashboard.domain.dangerZone']()} className="mb-0">
+              <SettingsRow
+                label={m['dashboard.domain.deleteThisDomain']()}
+                hint={m['dashboard.domain.sendingFromItStops']()}
+                action={
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="destructiveOutline"
+                    data-demo="delete-domain"
+                    disabled={!data || actions.deleting}
+                    onClick={() => setRemoving(true)}
+                  >
+                    <Trash />
+                    {m['dashboard.domain.deleteDomain']()}
+                  </Button>
+                }
+              />
+            </SettingsSection>
+          </>
+        ) : null}
+        {tab === DASHBOARD_DOMAIN_TABS.HISTORY ? (
+          <div className="bg-card rounded-surface border p-5">
+            <Timeline items={(data?.events ?? []).map(domainEventOf).reverse()} />
           </div>
-        </div>
-        <SettingsSection title={m['dashboard.domain.dangerZone']()} className="mb-0">
-          <SettingsRow
-            label={m['dashboard.domain.deleteThisDomain']()}
-            hint={m['dashboard.domain.sendingFromItStops']()}
-            action={
-              <Button
-                type="button"
-                size="sm"
-                variant="destructiveOutline"
-                data-demo="delete-domain"
-                disabled={!data || actions.deleting}
-                onClick={() => setRemoving(true)}
-              >
-                <Trash />
-                {m['dashboard.domain.deleteDomain']()}
-              </Button>
-            }
-          />
-        </SettingsSection>
+        ) : null}
       </div>
       <DashboardRemoveDialog
         open={removing}

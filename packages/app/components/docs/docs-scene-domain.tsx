@@ -30,6 +30,9 @@ import {
 import type { DashboardRecord } from '@/types/interfaces/dashboard'
 import type { DocsSceneDomainProps } from '@/types/types/docs'
 import { ArrowsClockwise, Info } from '@phosphor-icons/react'
+import { DASHBOARD_DOMAIN_TABS, dashboardDomainTabItems } from '@/constants/dashboard-domain-tabs'
+import { m } from '@repo/messages/paraglide/messages'
+import { PageTabs } from '@repo/ui/components/page-tabs'
 import { DASHBOARD_DOMAIN_STATUSES } from '@repo/api/constants/dashboard-sets'
 import { Badge } from '@repo/ui/components/badge'
 import { Button } from '@repo/ui/components/button'
@@ -85,6 +88,13 @@ export function DocsSceneDomain({ scene, mark, step }: DocsSceneDomainProps) {
             </Button>
           </DocsWalkthroughMark>
         }
+        tabs={
+          <PageTabs
+            aria-label={m['dashboard.domainTabs.label']()}
+            value={tracking ? DASHBOARD_DOMAIN_TABS.SETTINGS : DASHBOARD_DOMAIN_TABS.DNS}
+            items={dashboardDomainTabItems('')}
+          />
+        }
       >
         <div className={DASHBOARD_PAGE_STACK_CLASS}>
           {verified ? null : (
@@ -92,23 +102,25 @@ export function DocsSceneDomain({ scene, mark, step }: DocsSceneDomainProps) {
               {DASHBOARD_DOMAIN_RECORDS_MISSING()}
             </Notice>
           )}
-          <DocsWalkthroughMark
-            id={DOCS_SCENE_MARKS.DNS_RECORDS}
-            mark={mark}
-            step={step}
-            className={DOCS_WALKTHROUGH_BLOCK_MARK_CLASS}
-          >
-            <SectionHeading
-              title={DASHBOARD_DOMAIN_RECORDS_TITLE()}
-              description={DASHBOARD_DOMAIN_RECORDS_DESCRIPTION()}
-            />
-            <DataTable
-              items={records}
-              columns={columns}
-              itemKey={(row) => row.id}
-              empty={{ title: DASHBOARD_DOMAIN_RECORDS_EMPTY() }}
-            />
-          </DocsWalkthroughMark>
+          {tracking ? null : (
+            <DocsWalkthroughMark
+              id={DOCS_SCENE_MARKS.DNS_RECORDS}
+              mark={mark}
+              step={step}
+              className={DOCS_WALKTHROUGH_BLOCK_MARK_CLASS}
+            >
+              <SectionHeading
+                title={DASHBOARD_DOMAIN_RECORDS_TITLE()}
+                description={DASHBOARD_DOMAIN_RECORDS_DESCRIPTION()}
+              />
+              <DataTable
+                items={records}
+                columns={columns}
+                itemKey={(row) => row.id}
+                empty={{ title: DASHBOARD_DOMAIN_RECORDS_EMPTY() }}
+              />
+            </DocsWalkthroughMark>
+          )}
           {tracking ? (
             <SettingsSection
               title={DASHBOARD_DOMAIN_TRACKING_TITLE()}

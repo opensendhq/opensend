@@ -38,6 +38,12 @@ export interface DashboardDnsPublishState {
   conflicts: DashboardApiDnsConflict[]
 }
 
+export interface DashboardDomainTabs {
+  DNS: 'dns'
+  SETTINGS: 'settings'
+  HISTORY: 'history'
+}
+
 export interface DashboardDomainActionsProps {
   onRemoved: () => void
 }

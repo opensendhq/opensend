@@ -672,7 +672,7 @@ export const DOCS_PAGE_DOMAINS: DocsPage = {
           {
             id: 'opens',
             title: 'Count opens',
-            text: 'Open the domain and go down to Tracking. Open tracking adds a one pixel image to every HTML message.',
+            text: 'Open the domain and its Settings tab. Open tracking adds a one pixel image to every HTML message.',
             scene: DOCS_SCENES.DOMAIN_TRACKING,
             mark: DOCS_SCENE_MARKS.OPEN_TRACKING,
           },
