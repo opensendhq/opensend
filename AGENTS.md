@@ -1936,3 +1936,10 @@ is on you, and the gate only stops a commit that forgot.
   files you changed.
 - Never deploy from this machine (see Build & Deploy). Setting a Worker secret with
   `wrangler secret put` or `bulk` is allowed.
+- Report status in plain sentences, never as a checklist of `[ ]` and `[x]` boxes, in an answer
+  or in a file. A checklist carried from one answer to the next goes stale: it keeps items that
+  are done, dropped or no longer wanted, and it reads as a promise of work. Say what was done,
+  what is left and whose it is, from what is true when you answer: look at the registry, the
+  deploy or the code again instead of copying an earlier list. The owner asked for it on
+  2026-12-16 ("not implement checkboxes like that because they are becoming out of date"). The
+  checkboxes of a pull request template stay: a contributor ticks those.
