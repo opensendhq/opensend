@@ -74,6 +74,20 @@ export interface DashboardRowMenuProps {
   actions: DashboardRowAction[]
 }
 
+export interface DashboardItemActionProps {
+  onDone: () => void
+}
+
+export interface DashboardRunCancelProps {
+  automationId: string
+  onDone: () => void
+}
+
+export interface DashboardItemAction {
+  run: (id: string) => void
+  busy: boolean
+}
+
 export interface DashboardRemoveDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void

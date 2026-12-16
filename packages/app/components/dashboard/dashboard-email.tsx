@@ -53,6 +53,7 @@ import { Badge } from '@repo/ui/components/badge'
 import { emailPace } from '@/lib/dashboard-live'
 import { toast } from '@repo/ui/lib/toast'
 import { useMemo, useState } from 'react'
+import { useDashboardEmailCancel } from '@/hooks/use-dashboard-email-cancel'
 
 export function DashboardEmail() {
   const rescheduleFields = useMemo(() => DASHBOARD_RESCHEDULE_FIELDS(), [])
@@ -104,19 +105,7 @@ export function DashboardEmail() {
       onError: dashboardFailed(m['dashboard.email.emailNotMoved']()),
     }),
   )
-  const cancel = useMutation(
-    api.emails.cancel.mutationOptions({
-      onSuccess: () => {
-        setCancelling(false)
-        void queryClient.invalidateQueries(api.emails.pathFilter())
-        void queryClient.invalidateQueries(api.workspace.pathFilter())
-        toast.success(m['dashboard.email.emailCancelled'](), {
-          description: m['dashboard.email.itWillNotBe'](),
-        })
-      },
-      onError: dashboardFailed(m['dashboard.email.emailNotCancelled']()),
-    }),
-  )
+  const cancel = useDashboardEmailCancel({ onDone: () => setCancelling(false) })
 
   if (email.isError) {
     return (
@@ -189,7 +178,7 @@ export function DashboardEmail() {
                 size="sm"
                 variant="outline"
                 data-demo="cancel-email"
-                disabled={cancel.isPending}
+                disabled={cancel.busy}
                 onClick={() => setCancelling(true)}
               >
                 <Prohibit />
@@ -259,8 +248,8 @@ export function DashboardEmail() {
         description={m['dashboard.email.itIsTakenOff']()}
         actionLabel={DASHBOARD_EMAIL_CANCEL()}
         cancelLabel={m['dashboard.email.keepIt']()}
-        busy={cancel.isPending}
-        onConfirm={() => cancel.mutate({ id })}
+        busy={cancel.busy}
+        onConfirm={() => cancel.run(id)}
       />
     </ShellPage>
   )

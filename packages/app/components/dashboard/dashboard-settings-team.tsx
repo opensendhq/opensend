@@ -54,7 +54,8 @@ import { useDashboardServer } from '@/hooks/use-dashboard-server'
 import { useDashboardSearch } from '@/hooks/use-dashboard-search'
 import { SearchField } from '@repo/ui/components/search-field'
 import { CopyButton } from '@repo/ui/components/copy-button'
-import { UserMinus, UserPlus } from '@phosphor-icons/react'
+import { PaperPlaneTilt, Prohibit, UserMinus, UserPlus } from '@phosphor-icons/react'
+import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
 import { DataTable } from '@repo/ui/components/data-table'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { DATA_CELL_KINDS } from '@repo/ui/constants/ui'
@@ -73,6 +74,7 @@ export function DashboardSettingsTeam() {
   const [inviting, setInviting] = useState(false)
   const [leaving, setLeaving] = useState<DashboardSettingsMember | null>(null)
   const [confirming, setConfirming] = useState(false)
+  const [revoking, setRevoking] = useState<DashboardSettingsInvitation | null>(null)
   const list = useQuery(
     api.members.list.queryOptions(
       { limit: DASHBOARD_LIST_LIMIT },
@@ -217,6 +219,7 @@ export function DashboardSettingsTeam() {
       {
         onSuccess: () => {
           void refresh()
+          setRevoking(null)
           toast.success(m['dashboard.settingsTeam.invitationRevoked'](), {
             description: m['dashboard.settingsTeam.theLinkSentTo']({ email: invitation.email }),
           })
@@ -330,26 +333,24 @@ export function DashboardSettingsTeam() {
                       onCopied={(ok) => copied(row, ok)}
                     />
                   ) : null}
-                  <Button
-                    type="button"
-                    size="tiny"
-                    variant="outline"
-                    data-demo={`resend-${row.id}`}
-                    disabled={update.isPending}
-                    onClick={() => resend(row)}
-                  >
-                    {m['dashboard.settingsTeam.resend']()}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="tiny"
-                    variant="quiet"
-                    data-demo={`revoke-${row.id}`}
-                    disabled={remove.isPending}
-                    onClick={() => revoke(row)}
-                  >
-                    {m['dashboard.settingsTeam.revoke']()}
-                  </Button>
+                  <DashboardRowMenu
+                    label={m['dashboard.settingsTeam.actionsForInvitation']({ email: row.email })}
+                    actions={[
+                      {
+                        id: 'resend',
+                        label: m['dashboard.settingsTeam.resend'](),
+                        icon: PaperPlaneTilt,
+                        onSelect: () => resend(row),
+                      },
+                      {
+                        id: 'revoke',
+                        label: m['dashboard.settingsTeam.revoke'](),
+                        icon: Prohibit,
+                        destructive: true,
+                        onSelect: () => setRevoking(row),
+                      },
+                    ]}
+                  />
                 </>
               ),
             },
@@ -416,6 +417,21 @@ export function DashboardSettingsTeam() {
         actionLabel={m['dashboard.settingsTeam.removeMember']()}
         actionIcon={UserMinus}
         onConfirm={removeMember}
+      />
+      <ConfirmDestructive
+        open={revoking !== null}
+        onOpenChange={(open) => {
+          if (!open) setRevoking(null)
+        }}
+        frameTitle={m['dashboard.settingsTeam.team']()}
+        title={m['dashboard.settingsTeam.revokeThisInvitation']({ email: revoking?.email ?? '' })}
+        description={m['dashboard.settingsTeam.revokeInvitationDescription']()}
+        actionLabel={m['dashboard.settingsTeam.revokeInvitation']()}
+        actionIcon={Prohibit}
+        busy={remove.isPending}
+        onConfirm={() => {
+          if (revoking) revoke(revoking)
+        }}
       />
     </div>
   )

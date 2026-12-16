@@ -1312,7 +1312,8 @@ own). None of them is on in our cloud:
   for an invitation that is waiting and less than seven days old (`DASHBOARD_INVITATION_DAYS`),
   and `null` otherwise. The signature is an HMAC with `AUTH_SECRET` over the workspace, the
   member, the address and the time the invitation was sent, so nothing is stored, sending the
-  invitation again replaces the link, and revoking the invitation ends it
+  invitation again replaces the link, and revoking the invitation ends it (Resend and Revoke
+  are behind the three dots of its row, and Revoke asks first)
   (`lib/dashboard/invitation.ts`). `GET /v1/sign-in/invitation?token=` says who invited whom to
   what, and `POST` with a password makes the account and accepts the invitation; the page
   (`/invitation`, `components/dashboard/dashboard-invitation.tsx`) then signs the person in. The
@@ -2651,7 +2652,8 @@ API", below.
 workspace already holds it), stores the platform's records as ours and points the domain's
 inbound mail at the workspace's webhook with a catch-all route. `domains.verify` asks the
 platform to check and mirrors the answer. `domains.remove` deletes it there first. In the
-dashboard both are on the domain's page (Check again, and Delete domain in its Danger zone)
+dashboard both are on the domain's page (Check again, and Delete domain behind its three dots
+and in its Danger zone)
 and behind the three dots of its row in Domains, from one hook
 (`use-dashboard-domain-actions.ts`), and a delete asks first in either place. A domain
 another account holds answers 409 `domain_refused`. The refusal carries its reason as a value
@@ -2997,8 +2999,9 @@ were kept. That day the owner asked for the files themselves, "robustly everywhe
   the table `dashboard-received-files-table.tsx`, which the docs scene and the site's figure draw
   too). A stored file has a Download button: it asks `inbound.attachment` for a fresh link and
   opens it. A stored or waiting file has a bin, which asks first (`DashboardRemoveDialog`) and
-  calls `inbound.update`, and the Danger zone at the foot of the page deletes the email with
-  `inbound.remove` and goes back to the list. While a file is `pending` the page asks again every
+  calls `inbound.update`, and Delete email, behind the three dots of the page's header, in the
+  Danger zone at its foot and behind the three dots of its row in Received, deletes the email
+  with `inbound.remove` (it asks first, and the page goes back to the list). While a file is `pending` the page asks again every
   five seconds. When the HTML has `cid:` in it and a file is stored, the page asks
   `inbound.attachments` for the links (`useDashboardReceivedImages`, again when a file is stored
   and every 45 minutes, before the links run out) and hands `EmailBodyFrame` a resolver
@@ -4046,7 +4049,8 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   `dashboard-studio-split.tsx`.
 - **Scheduling.** `scheduledAt` is a time up to 30 days ahead. The platform holds the email, the
   row is `scheduled`, and it counts towards the plan at once and towards the day's "sent" only
-  when the platform says it went out. `emails.update` moves it, `emails.cancel` cancels it
+  when the platform says it went out. `emails.update` moves it, `emails.cancel` cancels it (in
+  the dashboard, Cancel on the email's page or behind the three dots of its row in Emails)
   (`canceled`, and the plan count goes back). Both answer 409 `email_not_scheduled` for anything
   that is not scheduled any more. Endpoints are told with `email.scheduled` and `email.canceled`.
   An email on a topic is the exception: it is held here (below). So is every scheduled email
@@ -4675,7 +4679,7 @@ on rows in the old shape.
   wiped when it ends, is canceled or has run for a day. It is never in an answer, a log or a
   report, and the assistant is never shown a field named `apiKey`.
 - **Its states.** `queued`, `running`, then `completed`, `failed` or `canceled`. `imports.cancel`
-  on one that has ended answers `import_ended`, and a key that only sends at Resend is refused
+  (Cancel import in the settings, which asks first) on one that has ended answers `import_ended`, and a key that only sends at Resend is refused
   with `import_key_restricted`.
 - **It makes things the way a person would.** Every domain, audience, template, broadcast,
   webhook, event, automation, topic, contact property and suppression is made through its
@@ -5136,7 +5140,9 @@ automation is paused the reopened run is parked like any other that comes due.
 reason `canceled` (`endedFor`), so its place in the automation is freed as at any ending. A run
 that has already ended is refused with `run_ended`. The statuses of a run are `running`,
 `waiting`, `completed`, `exited`, `failed` and `canceled`, and `DASHBOARD_RUN_END_STATUS` gives
-the status for each reason a run ends with.
+the status for each reason a run ends with. In the dashboard a run that is still `running` or
+`waiting` is cancelled from its sheet or from the three dots of its row in the automation's
+runs, and both ask first.
 
 **Pausing.** A paused automation takes nobody new. With `hold`, a run that comes due is parked
 (`parked` holds the automation, `dueAt` is empty), so it leaves the queue instead of being asked
@@ -5865,7 +5871,7 @@ The conversation is held by the panel (`hooks/use-dashboard-ask.ts`) and sent wi
 arrived, and "Earlier chats" is `ask.chats` and `ask.chat` (`lib/dashboard/chats.ts`). A chat
 belongs to the person who had it: another member of the workspace cannot list or open it, and an
 API key has none (`chat_personal`). The fifty latest are kept for each person, `ask.forget`
-deletes one, and what a confirmed change returned (a new key, a signing secret) is never part of
+deletes one (the bin beside it in Earlier chats asks first), and what a confirmed change returned (a new key, a signing secret) is never part of
 what is kept. These four methods are not among the assistant's tools or the MCP tools.
 
 The panel offers the paperclip of `AskPanel` (`onAttach`, `attachments`) where `DashboardAsk` is

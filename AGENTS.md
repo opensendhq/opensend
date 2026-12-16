@@ -766,6 +766,14 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   the docs, the dashboard and the admin. The homepage alone has a title of its own. The sign-in
   page is "Auth" in the app and in the admin alike: the owner's rule of 2026-12-12, which holds
   everywhere but the homepage, "even for admin".
+- Whatever a person can delete, cancel or revoke is reached the same way everywhere: from the
+  three dots of its row in every list that shows it, and from the three dots in the header of its
+  own page when it has one, as the last item and in the destructive look. It always asks first
+  (`DashboardRemoveDialog` or `ConfirmDestructive`), and a row with nothing to do shows no three
+  dots. A page may keep a Danger zone at its foot as well. The owner asked for it on 2026-12-16,
+  when he looked for the three dots to delete a domain and found none ("make sure that is what
+  happens everywhere"), and the action and its toasts live in one hook that the list and the page
+  share (`docs/design-system.md`, Menus and dialogs).
 - An empty state is one block, `EmptySlot`, with its icon, wherever something can be empty: a
   page, a card, a pane, a sheet, a menu. Its `size` fits it to the place. Never a bare line of
   grey text, however small the area (`docs/design-system.md`, Empty states).

@@ -16,6 +16,9 @@ import {
   DASHBOARD_RECEIVED_DESCRIPTION,
   DASHBOARD_RECEIVED_SEARCH_LABEL,
   DASHBOARD_RECEIVED_SEARCH_PLACEHOLDER,
+  DASHBOARD_RECEIVED_REMOVE_ACTION,
+  DASHBOARD_RECEIVED_REMOVE_DESCRIPTION,
+  DASHBOARD_RECEIVED_REMOVE_TITLE,
 } from '@/constants/dashboard-mail-copy'
 import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
 import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
@@ -36,7 +39,13 @@ import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
 import { useDashboardTime } from '@/hooks/use-dashboard-time'
 import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
 import { DataTable } from '@repo/ui/components/data-table'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
+import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
+import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
+import { dashboardActionsColumn } from '@/constants/dashboard-columns'
+import { useDashboardReceivedRemove } from '@/hooks/use-dashboard-received-remove'
+import type { DashboardReceivedRow } from '@/types/interfaces/dashboard'
+import { Trash } from '@phosphor-icons/react'
 
 export function DashboardReceived() {
   const receivedColumns = useMemo(() => DASHBOARD_RECEIVED_COLUMNS(), [])
@@ -68,6 +77,8 @@ export function DashboardReceived() {
       { placeholderData: keepPreviousData, refetchInterval: DASHBOARD_LIVE_MS.STEADY },
     ),
   )
+  const [removing, setRemoving] = useState<DashboardReceivedRow | null>(null)
+  const remove = useDashboardReceivedRemove({ onDone: () => setRemoving(null) })
   const narrowed =
     Boolean(rows.search) || domain !== DASHBOARD_FILTER_ALL || time.range !== DASHBOARD_EMAIL_RANGE
 
@@ -113,7 +124,23 @@ export function DashboardReceived() {
       <div className="grid gap-3" data-demo="received-list">
         <DataTable
           items={list.data?.data.map(receivedRowOf)}
-          columns={receivedColumns}
+          columns={[
+            ...receivedColumns,
+            dashboardActionsColumn<DashboardReceivedRow>((row) => (
+              <DashboardRowMenu
+                label={m['dashboard.received.actionsFor']({ subject: row.subject })}
+                actions={[
+                  {
+                    id: 'delete',
+                    label: DASHBOARD_RECEIVED_REMOVE_ACTION(),
+                    icon: Trash,
+                    destructive: true,
+                    onSelect: () => setRemoving(row),
+                  },
+                ]}
+              />
+            )),
+          ]}
           itemKey={(row) => row.id}
           isLoading={list.isPending}
           isError={list.isError}
@@ -129,6 +156,19 @@ export function DashboardReceived() {
           noun={m['dashboard.received.emails']()}
         />
       </div>
+      <DashboardRemoveDialog
+        open={removing !== null}
+        onOpenChange={(open) => {
+          if (!open) setRemoving(null)
+        }}
+        title={DASHBOARD_RECEIVED_REMOVE_TITLE()}
+        description={DASHBOARD_RECEIVED_REMOVE_DESCRIPTION()}
+        actionLabel={DASHBOARD_RECEIVED_REMOVE_ACTION()}
+        busy={remove.busy}
+        onConfirm={() => {
+          if (removing) remove.run(removing.id)
+        }}
+      />
     </ShellPage>
   )
 }

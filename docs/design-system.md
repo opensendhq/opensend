@@ -1282,6 +1282,20 @@ tokens and the `ds:` variant, so a menu or a dialog needs no classes of its own 
 destructive look. `actionDemo` puts a `data-demo` on that button, so a walkthrough of the docs can
 ring it (`docs/dashboard.md`, The docs, Walkthroughs).
 
+Whatever can be deleted, cancelled or revoked is reached the same way on every screen, which the
+owner asked for on 2026-12-16 after he looked for the three dots to delete a domain and found
+none. A list has three dots on each row (`DashboardRowMenu`, a column from
+`dashboardActionsColumn`), and a page of its own has three dots in its header (`MoreMenu header`,
+or the extra `danger` item of `DashboardExportMenu`, set apart by a line). The item is last and in
+the destructive look, and it opens the dialog that asks first (`DashboardRemoveDialog`, or
+`ConfirmDestructive` on the team page). A row with nothing to do has no three dots, as a sent
+email has nothing to cancel, and a page may keep a Danger zone at its foot as well. The list and
+the page share one hook for the action, its toasts and what it refreshes
+(`use-dashboard-domain-actions.ts`, `use-dashboard-email-cancel.ts`,
+`use-dashboard-received-remove.ts`, `use-dashboard-run-cancel.ts`,
+`use-dashboard-audience-remove.ts`), so the two never drift apart. Cancelling an import, forgetting
+a chat of the assistant and revoking an invitation ask first too.
+
 Two things on the public site open over a page and do not use that soft surface: the menus of
 the header and the prompt card of the hero. Until 2026-12-05 they did, with a large radius and a
 blurred shadow, and the owner said of both that they did not match ("the dropdown somehow don't

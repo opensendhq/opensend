@@ -108,9 +108,8 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
       {
         kind: SITE_CHANGELOG_KINDS.IMPROVED,
         area: SITE_CHANGELOG_AREAS.EMAILS,
-        lead: () => m['site.changelog.notes.domainRowMenuLead'](),
-        line: () => m['site.changelog.notes.domainRowMenuLine'](),
-        to: docs('domains'),
+        lead: () => m['site.changelog.notes.deleteEverywhereLead'](),
+        line: () => m['site.changelog.notes.deleteEverywhereLine'](),
       },
     ],
   },

@@ -209,6 +209,7 @@ export interface DesignSystemEmailRow {
   statusLabel: string
   sent: string
   test?: boolean
+  scheduled?: boolean
 }
 
 export interface DesignSystemPerson {

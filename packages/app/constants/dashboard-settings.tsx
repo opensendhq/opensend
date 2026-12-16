@@ -367,9 +367,9 @@ export const DASHBOARD_SETTINGS_MEMBER_COLUMNS = (): DataColumn<DashboardSetting
     },
   ]
 
-export const DASHBOARD_SETTINGS_INVITATION_ACTIONS_WIDTH: string = 'w-[156px]'
+export const DASHBOARD_SETTINGS_INVITATION_ACTIONS_WIDTH: string = 'w-[52px]'
 
-export const DASHBOARD_SETTINGS_INVITATION_LINK_ACTIONS_WIDTH: string = 'w-[196px]'
+export const DASHBOARD_SETTINGS_INVITATION_LINK_ACTIONS_WIDTH: string = 'w-[96px]'
 
 export const DASHBOARD_SETTINGS_INVITATION_LINK_LABEL = (): string =>
   m['dashboard.settings.invitationLinkLabel']()

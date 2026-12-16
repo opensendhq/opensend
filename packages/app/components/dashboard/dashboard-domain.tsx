@@ -49,6 +49,9 @@ import { Button } from '@repo/ui/components/button'
 import { Badge } from '@repo/ui/components/badge'
 import { domainPace } from '@/lib/dashboard-live'
 import { useDashboardDomainActions } from '@/hooks/use-dashboard-domain-actions'
+import { MenuActionItem } from '@repo/ui/components/menu-action-item'
+import { MoreMenu } from '@repo/ui/components/more-menu'
+import { DROPDOWN_MENU_ITEM_VARIANTS } from '@repo/ui/constants/ui'
 import { useMemo, useState } from 'react'
 
 export function DashboardDomain() {
@@ -107,16 +110,26 @@ export function DashboardDomain() {
         </span>
       }
       actions={
-        <Button
-          size="sm"
-          variant="outline"
-          data-demo="check-domain"
-          disabled={!data || actions.checking}
-          onClick={() => actions.check(id)}
-        >
-          <ArrowsClockwise />
-          {DASHBOARD_DOMAIN_CHECK_AGAIN()}
-        </Button>
+        <>
+          <Button
+            size="sm"
+            variant="outline"
+            data-demo="check-domain"
+            disabled={!data || actions.checking}
+            onClick={() => actions.check(id)}
+          >
+            <ArrowsClockwise />
+            {DASHBOARD_DOMAIN_CHECK_AGAIN()}
+          </Button>
+          <MoreMenu header iconOnly busy={actions.deleting}>
+            <MenuActionItem
+              icon={Trash}
+              label={m['dashboard.domain.deleteDomain']()}
+              variant={DROPDOWN_MENU_ITEM_VARIANTS.DESTRUCTIVE}
+              onSelect={() => setRemoving(true)}
+            />
+          </MoreMenu>
+        </>
       }
     >
       <div className={DASHBOARD_PAGE_STACK_CLASS}>

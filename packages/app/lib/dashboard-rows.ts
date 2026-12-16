@@ -186,6 +186,7 @@ export const emailRowOf = (email: DashboardApiEmailSummary): DesignSystemEmailRo
       ? dashboardMoment(email.scheduledAt)
       : dashboardAgo(email.createdAt),
   test: email.mode === DASHBOARD_MODES.TEST,
+  scheduled: email.status === DASHBOARD_EMAIL_STATUSES.SCHEDULED,
 })
 
 const emailTopicOf = (

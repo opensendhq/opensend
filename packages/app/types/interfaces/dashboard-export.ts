@@ -20,5 +20,6 @@ export interface DashboardExport {
 
 export interface DashboardExportMenuProps {
   exporter: DashboardExport
+  danger?: ReactNode
   children?: ReactNode
 }

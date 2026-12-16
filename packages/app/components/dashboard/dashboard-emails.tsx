@@ -18,6 +18,7 @@ import {
   DASHBOARD_EMAILS_MODE_LABEL,
   DASHBOARD_EMAILS_SEARCH_LABEL,
   DASHBOARD_EMAILS_SEARCH_PLACEHOLDER,
+  DASHBOARD_EMAIL_CANCEL,
 } from '@/constants/dashboard-mail-copy'
 import {
   DASHBOARD_DOMAIN_STATUSES,
@@ -61,7 +62,13 @@ import { useDashboardList } from '@/hooks/use-dashboard-list'
 import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
 import { DataTable } from '@repo/ui/components/data-table'
 import { valuesOf } from '@repo/api/constants/sets'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
+import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
+import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
+import { dashboardActionsColumn } from '@/constants/dashboard-columns'
+import { useDashboardEmailCancel } from '@/hooks/use-dashboard-email-cancel'
+import type { DesignSystemEmailRow } from '@/types/interfaces/design-system'
+import { Prohibit } from '@phosphor-icons/react'
 
 export function DashboardEmails() {
   const designSystemEmailColumns = useMemo(() => DESIGN_SYSTEM_EMAIL_COLUMNS(), [])
@@ -70,6 +77,8 @@ export function DashboardEmails() {
   const api = useDashboard()
   const queryClient = useQueryClient()
   const { creating, setCreating } = useDesignSystemCreate()
+  const [cancelling, setCancelling] = useState<DesignSystemEmailRow | null>(null)
+  const cancel = useDashboardEmailCancel({ onDone: () => setCancelling(null) })
   const rows = useDashboardList()
   const [status, setStatus] = useDashboardFilter(
     DASHBOARD_LIST_PARAMS.STATUS,
@@ -187,7 +196,25 @@ export function DashboardEmails() {
       <div className="grid gap-3" data-demo="email-list">
         <DataTable
           items={list.data?.data.map(emailRowOf)}
-          columns={designSystemEmailColumns}
+          columns={[
+            ...designSystemEmailColumns,
+            dashboardActionsColumn<DesignSystemEmailRow>((row) =>
+              row.scheduled ? (
+                <DashboardRowMenu
+                  label={m['dashboard.emails.actionsFor']({ subject: row.subject })}
+                  actions={[
+                    {
+                      id: 'cancel',
+                      label: DASHBOARD_EMAIL_CANCEL(),
+                      icon: Prohibit,
+                      destructive: true,
+                      onSelect: () => setCancelling(row),
+                    },
+                  ]}
+                />
+              ) : null,
+            ),
+          ]}
           itemKey={(row) => row.id}
           isLoading={list.isPending}
           isError={list.isError}
@@ -232,6 +259,20 @@ export function DashboardEmails() {
             topicId: values[DASHBOARD_EMAIL_TOPIC_FIELD().id] || undefined,
           })
         }
+      />
+      <DashboardRemoveDialog
+        open={cancelling !== null}
+        onOpenChange={(open) => {
+          if (!open) setCancelling(null)
+        }}
+        title={m['dashboard.email.cancelThisEmail']()}
+        description={m['dashboard.email.itIsTakenOff']()}
+        actionLabel={DASHBOARD_EMAIL_CANCEL()}
+        cancelLabel={m['dashboard.email.keepIt']()}
+        busy={cancel.busy}
+        onConfirm={() => {
+          if (cancelling) cancel.run(cancelling.id)
+        }}
       />
     </ShellPage>
   )

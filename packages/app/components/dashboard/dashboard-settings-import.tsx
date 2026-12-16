@@ -40,6 +40,7 @@ import { dashboardAgo } from '@/lib/dashboard-format'
 import { Button } from '@repo/ui/components/button'
 import { Badge } from '@repo/ui/components/badge'
 import { useId, useState } from 'react'
+import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { toast } from '@repo/ui/lib/toast'
 
 const isActive = (entry: DashboardApiImport | undefined): boolean =>
@@ -55,6 +56,7 @@ export function DashboardSettingsImport() {
   const [picked, setPicked] = useState<DashboardImportResource[]>([])
   const [started, setStarted] = useState<string | null>(null)
   const [opened, setOpened] = useState<string | null>(null)
+  const [stopping, setStopping] = useState(false)
 
   const list = useQuery(
     api.imports.list.queryOptions(
@@ -129,6 +131,7 @@ export function DashboardSettingsImport() {
   const cancel = useMutation(
     api.imports.cancel.mutationOptions({
       onSuccess: () => {
+        setStopping(false)
         void queryClient.invalidateQueries(api.imports.pathFilter())
         toast.success(m['dashboard.settingsImport.importCanceled'](), {
           description: m['dashboard.settingsImport.whatItAlreadyBrought'](),
@@ -167,7 +170,7 @@ export function DashboardSettingsImport() {
               type="button"
               variant="outline"
               disabled={cancel.isPending}
-              onClick={() => cancel.mutate({ id: current.id })}
+              onClick={() => setStopping(true)}
             >
               {m['dashboard.settingsImport.cancelImport']()}
             </Button>
@@ -274,6 +277,18 @@ export function DashboardSettingsImport() {
           ))}
         </SettingsSection>
       ) : null}
+      <DashboardRemoveDialog
+        open={stopping}
+        onOpenChange={setStopping}
+        title={m['dashboard.settingsImport.cancelThisImport']()}
+        description={m['dashboard.settingsImport.whatItAlreadyBrought']()}
+        actionLabel={m['dashboard.settingsImport.cancelImport']()}
+        cancelLabel={m['dashboard.settingsImport.keepImporting']()}
+        busy={cancel.isPending}
+        onConfirm={() => {
+          if (current) cancel.mutate({ id: current.id })
+        }}
+      />
     </div>
   )
 }

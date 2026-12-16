@@ -243,7 +243,7 @@ export const DOCS_PAGE_SENDING: DocsPage = {
           {
             id: 'cancel',
             title: 'Cancel it',
-            text: 'Cancel email takes it off the schedule, and it is never sent.',
+            text: 'Cancel email takes it off the schedule, and it is never sent. The three dots of its row in Emails offer it too, and both ask first.',
             scene: DOCS_SCENES.EMAIL_SCHEDULED,
             mark: DOCS_SCENE_MARKS.CANCEL_EMAIL,
           },
@@ -437,7 +437,7 @@ export const DOCS_PAGE_RECEIVING: DocsPage = {
           {
             id: 'delete',
             title: 'Delete it',
-            text: 'Press the bin beside a file to delete that file, or Delete email at the foot of the page to delete the email with its files. Both ask first.',
+            text: 'Press the bin beside a file to delete that file. To delete the email with its files, choose Delete email behind the three dots at the top of its page or of its row in Received, or press it at the foot of the page. Both ask first.',
             scene: DOCS_SCENES.RECEIVED_EMAIL,
             mark: DOCS_SCENE_MARKS.RECEIVED_DELETE,
           },
@@ -626,7 +626,7 @@ export const DOCS_PAGE_DOMAINS: DocsPage = {
           'The domain is also checked again by itself when the platform reports a change, and `events` keeps the history.',
         ),
         docsText(
-          'To delete a domain, call `domains.remove`, press Delete domain at the foot of its page, or choose it behind the three dots on its row in Domains. Sending from it stops at once, and the emails it sent stay in the list.',
+          'To delete a domain, call `domains.remove`, or choose Delete domain behind the three dots at the top of its page or of its row in Domains. Sending from it stops at once, and the emails it sent stay in the list.',
         ),
       ],
     },

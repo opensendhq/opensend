@@ -10,21 +10,17 @@ import {
   DASHBOARD_RECEIVED_DANGER_TITLE,
   DASHBOARD_RECEIVED_EMAIL_DESCRIPTION,
   DASHBOARD_RECEIVED_EMAIL_EYEBROW,
-  DASHBOARD_RECEIVED_NOT_REMOVED,
   DASHBOARD_RECEIVED_REMOVE_ACTION,
   DASHBOARD_RECEIVED_REMOVE_DESCRIPTION,
   DASHBOARD_RECEIVED_REMOVE_HINT,
   DASHBOARD_RECEIVED_REMOVE_LABEL,
   DASHBOARD_RECEIVED_REMOVE_TITLE,
-  DASHBOARD_RECEIVED_REMOVED,
-  DASHBOARD_RECEIVED_REMOVED_DESCRIPTION,
 } from '@/constants/dashboard-mail-copy'
 import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
 import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
 import { useDashboardReceivedImages } from '@/hooks/use-dashboard-received-images'
 import { dashboardMoment } from '@/lib/dashboard-format'
 import { receivedPace } from '@/lib/dashboard-live'
-import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { Trash, Warning } from '@phosphor-icons/react'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { m } from '@repo/messages/paraglide/messages'
@@ -34,15 +30,16 @@ import { Notice } from '@repo/ui/components/notice'
 import { SettingsRow } from '@repo/ui/components/settings/settings-row'
 import { SettingsSection } from '@repo/ui/components/settings/settings-section'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
-import { STATUS_TONES } from '@repo/ui/constants/ui'
-import { toast } from '@repo/ui/lib/toast'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { DROPDOWN_MENU_ITEM_VARIANTS, STATUS_TONES } from '@repo/ui/constants/ui'
+import { MenuActionItem } from '@repo/ui/components/menu-action-item'
+import { MoreMenu } from '@repo/ui/components/more-menu'
+import { useQuery } from '@tanstack/react-query'
+import { useDashboardReceivedRemove } from '@/hooks/use-dashboard-received-remove'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 
 export function DashboardReceivedEmail() {
   const api = useDashboard()
-  const queryClient = useQueryClient()
   const navigate = useNavigate()
   const { id = '' } = useParams()
   const [tab, setTab] = useDashboardFilter(
@@ -61,19 +58,10 @@ export function DashboardReceivedEmail() {
   )
   const images = useDashboardReceivedImages(email.data)
   const [removing, setRemoving] = useState(false)
-  const remove = useMutation(
-    api.inbound.remove.mutationOptions({
-      onSuccess: () => {
-        void queryClient.invalidateQueries(api.inbound.pathFilter())
-        void queryClient.invalidateQueries(api.workspace.pathFilter())
-        toast.success(DASHBOARD_RECEIVED_REMOVED(), {
-          description: DASHBOARD_RECEIVED_REMOVED_DESCRIPTION(),
-        })
-        void navigate(dashboardPath(DASHBOARD_SCREENS.RECEIVED), { viewTransition: true })
-      },
-      onError: dashboardFailed(DASHBOARD_RECEIVED_NOT_REMOVED()),
-    }),
-  )
+  const remove = useDashboardReceivedRemove({
+    onDone: () =>
+      void navigate(dashboardPath(DASHBOARD_SCREENS.RECEIVED), { viewTransition: true }),
+  })
 
   if (email.isError) {
     return (
@@ -92,6 +80,16 @@ export function DashboardReceivedEmail() {
     <ShellPage
       eyebrow={DASHBOARD_RECEIVED_EMAIL_EYEBROW()}
       description={DASHBOARD_RECEIVED_EMAIL_DESCRIPTION()}
+      actions={
+        <MoreMenu header iconOnly busy={remove.busy}>
+          <MenuActionItem
+            icon={Trash}
+            label={DASHBOARD_RECEIVED_REMOVE_ACTION()}
+            variant={DROPDOWN_MENU_ITEM_VARIANTS.DESTRUCTIVE}
+            onSelect={() => setRemoving(true)}
+          />
+        </MoreMenu>
+      }
       title={
         <span className="flex flex-wrap items-center gap-3">
           {data
@@ -162,7 +160,7 @@ export function DashboardReceivedEmail() {
                 size="sm"
                 variant="destructiveOutline"
                 data-demo="delete-received"
-                disabled={!data || remove.isPending}
+                disabled={!data || remove.busy}
                 onClick={() => setRemoving(true)}
               >
                 <Trash />
@@ -178,8 +176,8 @@ export function DashboardReceivedEmail() {
         title={DASHBOARD_RECEIVED_REMOVE_TITLE()}
         description={DASHBOARD_RECEIVED_REMOVE_DESCRIPTION()}
         actionLabel={DASHBOARD_RECEIVED_REMOVE_ACTION()}
-        busy={remove.isPending}
-        onConfirm={() => remove.mutate({ id })}
+        busy={remove.busy}
+        onConfirm={() => remove.run(id)}
       />
     </ShellPage>
   )

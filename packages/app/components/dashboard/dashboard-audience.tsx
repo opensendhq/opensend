@@ -45,13 +45,14 @@ import { ActionButton } from '@repo/ui/components/action-button'
 import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
 import { SearchField } from '@repo/ui/components/search-field'
 import { useDashboardList } from '@/hooks/use-dashboard-list'
-import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
+import { DROPDOWN_MENU_ITEM_VARIANTS, SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
 import { DataTable } from '@repo/ui/components/data-table'
 import { errorCode } from '@repo/client/lib/query-errors'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { valuesOf } from '@repo/api/constants/sets'
 import { toast } from '@repo/ui/lib/toast'
-import { useParams } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
+import { useDashboardAudienceRemove } from '@/hooks/use-dashboard-audience-remove'
 import { useMemo, useState } from 'react'
 
 export function DashboardAudience() {
@@ -70,6 +71,12 @@ export function DashboardAudience() {
   const [removing, setRemoving] = useState<DashboardContact | null>(null)
   const [opened, setOpened] = useState<string | null>(null)
   const [importing, setImporting] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const navigate = useNavigate()
+  const removeAudience = useDashboardAudienceRemove({
+    onDone: () =>
+      void navigate(dashboardPath(DASHBOARD_SCREENS.AUDIENCES), { viewTransition: true }),
+  })
   const audience = useQuery(
     api.audiences.get.queryOptions({ id }, { refetchInterval: DASHBOARD_LIVE_MS.SLOW }),
   )
@@ -196,7 +203,17 @@ export function DashboardAudience() {
       title={audience.data?.name ?? DASHBOARD_LOADING_TITLE()}
       actions={
         <>
-          <DashboardExportMenu exporter={exporter}>
+          <DashboardExportMenu
+            exporter={exporter}
+            danger={
+              <MenuActionItem
+                icon={Trash}
+                label={m['dashboard.audienceList.deleteAudience']()}
+                variant={DROPDOWN_MENU_ITEM_VARIANTS.DESTRUCTIVE}
+                onSelect={() => setDeleting(true)}
+              />
+            }
+          >
             <MenuActionItem
               icon={UploadSimple}
               label={DASHBOARD_CONTACTS_IMPORT_LABEL()}
@@ -327,6 +344,18 @@ export function DashboardAudience() {
         onConfirm={() => {
           if (removing) remove.mutate({ id: removing.id })
         }}
+      />
+
+      <DashboardRemoveDialog
+        open={deleting}
+        onOpenChange={setDeleting}
+        title={m['dashboard.audienceList.delete2']({
+          value: audience.data?.name ?? m['dashboard.audienceList.thisAudience'](),
+        })}
+        description={m['dashboard.audienceList.broadcastsCanNoLonger']()}
+        actionLabel={m['dashboard.audienceList.deleteAudience']()}
+        busy={removeAudience.busy}
+        onConfirm={() => removeAudience.run(id)}
       />
 
       <DashboardContactSheet contactId={opened} onClose={() => setOpened(null)} />

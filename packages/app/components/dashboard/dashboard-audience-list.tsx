@@ -42,6 +42,7 @@ import { DataTable } from '@repo/ui/components/data-table'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { toast } from '@repo/ui/lib/toast'
 import { useMemo, useState } from 'react'
+import { useDashboardAudienceRemove } from '@/hooks/use-dashboard-audience-remove'
 
 export function DashboardAudienceList() {
   const audienceFields = useMemo(() => DASHBOARD_AUDIENCE_FIELDS(), [])
@@ -73,18 +74,7 @@ export function DashboardAudienceList() {
       onError: dashboardFailed(m['dashboard.audienceList.audienceNotCreated']()),
     }),
   )
-  const remove = useMutation(
-    api.audiences.remove.mutationOptions({
-      onSuccess: () => {
-        refresh()
-        toast.success(m['dashboard.audienceList.audienceDeleted'](), {
-          description: m['dashboard.audienceList.itsContactsStayIn'](),
-        })
-        setRemoving(null)
-      },
-      onError: dashboardFailed(m['dashboard.audienceList.audienceNotDeleted']()),
-    }),
-  )
+  const remove = useDashboardAudienceRemove({ onDone: () => setRemoving(null) })
   const rename = useMutation(
     api.audiences.update.mutationOptions({
       onSuccess: (audience) => {
@@ -207,9 +197,9 @@ export function DashboardAudienceList() {
         })}
         description={m['dashboard.audienceList.broadcastsCanNoLonger']()}
         actionLabel={m['dashboard.audienceList.deleteAudience']()}
-        busy={remove.isPending}
+        busy={remove.busy}
         onConfirm={() => {
-          if (removing) remove.mutate({ id: removing.id })
+          if (removing) remove.run(removing.id)
         }}
       />
     </ShellPage>

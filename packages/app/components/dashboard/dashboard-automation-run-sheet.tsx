@@ -12,8 +12,6 @@ import {
   DASHBOARD_EDITOR_RUN_STEPS_TITLE,
 } from '@/constants/dashboard-automation-editor'
 import {
-  DASHBOARD_EDITOR_RUN_CANCELED_TITLE,
-  DASHBOARD_EDITOR_RUN_CANCEL_FAILED_TITLE,
   DASHBOARD_EDITOR_RUN_CANCEL_KEEP,
   DASHBOARD_EDITOR_RUN_FAILED_AGAIN_DETAIL,
   DASHBOARD_EDITOR_RUN_FAILED_AGAIN_TITLE,
@@ -21,8 +19,8 @@ import {
   DASHBOARD_EDITOR_RUN_RETRIED_TITLE,
   DASHBOARD_EDITOR_RUN_RETRY_FAILED_TITLE,
   DASHBOARD_EDITOR_RUN_TEST_BADGE,
-  editorRunCanceledDetail,
 } from '@/constants/dashboard-automation-editor-copy'
+import { useDashboardRunCancel } from '@/hooks/use-dashboard-run-cancel'
 import {
   DASHBOARD_RUN_LOOKS,
   DASHBOARD_RUN_REASON_LABELS,
@@ -77,20 +75,7 @@ export function DashboardAutomationRunSheet({
       },
     ),
   )
-  const cancel = useMutation(
-    api.runs.cancel.mutationOptions({
-      onSuccess: (answer) => {
-        queryClient.setQueryData(api.runs.get.queryKey({ automationId, id: answer.id }), answer)
-        void queryClient.invalidateQueries(api.runs.list.queryFilter({ automationId }))
-        void queryClient.invalidateQueries(api.automations.get.queryFilter({ id: automationId }))
-        setCanceling(false)
-        toast.success(DASHBOARD_EDITOR_RUN_CANCELED_TITLE(), {
-          description: editorRunCanceledDetail(answer.email),
-        })
-      },
-      onError: dashboardFailed(DASHBOARD_EDITOR_RUN_CANCEL_FAILED_TITLE()),
-    }),
-  )
+  const cancel = useDashboardRunCancel({ automationId, onDone: () => setCanceling(false) })
   const retry = useMutation(
     api.runs.retry.mutationOptions({
       onSuccess: (answer) => {
@@ -158,7 +143,7 @@ export function DashboardAutomationRunSheet({
                     variant="destructiveOutline"
                     data-demo="cancel-run"
                     className="ml-auto"
-                    disabled={cancel.isPending}
+                    disabled={cancel.busy}
                     onClick={() => setCanceling(true)}
                   >
                     <Prohibit />
@@ -205,9 +190,9 @@ export function DashboardAutomationRunSheet({
         description={DASHBOARD_EDITOR_RUN_CANCEL_DESCRIPTION()}
         actionLabel={DASHBOARD_EDITOR_RUN_CANCEL()}
         cancelLabel={DASHBOARD_EDITOR_RUN_CANCEL_KEEP()}
-        busy={cancel.isPending}
+        busy={cancel.busy}
         onConfirm={() => {
-          if (data) cancel.mutate({ automationId, id: data.id })
+          if (data) cancel.run(data.id)
         }}
       />
     </Sheet>
