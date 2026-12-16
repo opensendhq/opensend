@@ -223,6 +223,9 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
         docsText(
           'The code is the same whoever hosts it, so every page of these docs holds on your server too. What differs is listed at the end of this page.',
         ),
+        docsText(
+          'Not sure yet whether to host it yourself? <hostingChoice>Cloud or self-host</hostingChoice> says when each one fits, and what your own engine asks of you.',
+        ),
       ],
     },
     {

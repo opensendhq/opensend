@@ -4,6 +4,7 @@ import { HomepageFactList } from '@/components/homepage/homepage-fact-list'
 import { HomepageFacts } from '@/components/homepage/homepage-facts'
 import { HomepageQuestions } from '@/components/homepage/homepage-questions'
 import { HomepageSection } from '@/components/homepage/homepage-section'
+import { SiteOpenEmailMark } from '@/components/site/pages/site-open-email-mark'
 import { SiteSettingValues } from '@/components/site/pages/site-setting-values'
 import { SiteFigure } from '@/components/site/site-figure'
 import { SiteHero } from '@/components/site/site-hero'
@@ -34,6 +35,7 @@ export function SiteOpenEmail() {
         lead={m['site.openEmail.heroLead']({ name: OPEN_EMAIL_NAME })}
         rest={m['site.openEmail.heroRest']({ name: OPEN_EMAIL_NAME, platform: APP_NAME })}
         docs={SITE_OPEN_EMAIL_DOCS}
+        tag={{ icon: SiteOpenEmailMark, label: m['homepage.menu.selfHost']() }}
         aside={<SiteSettingValues values={SITE_OPEN_EMAIL_VALUES} />}
       />
       <HomepageSection>

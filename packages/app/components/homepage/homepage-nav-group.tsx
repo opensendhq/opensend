@@ -33,8 +33,8 @@ export function HomepageNavGroup({ group }: HomepageNavGroupProps) {
             <ListItem
               key={link.id}
               href={link.to ?? link.href}
-              target={link.href ? '_blank' : undefined}
-              rel={link.href ? 'noopener noreferrer' : undefined}
+              target={link.href && !link.sameTab ? '_blank' : undefined}
+              rel={link.href && !link.sameTab ? 'noopener noreferrer' : undefined}
               title={link.title()}
               icon={link.icon}
               badge={badgeOf(link)}

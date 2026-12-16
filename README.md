@@ -116,7 +116,7 @@ OpenSend also runs on a server of your own: the dashboard, the API and the datab
 curl -fsSL https://opensend.sh/install.sh | sudo bash
 ```
 
-The image, `ghcr.io/opensendhq/opensend`, is out since 13 December, and at 0.2.0 since 15 December. It sends with its own engine, or through Nextmail or OpenEmail with an API key, as you choose on the setup page. Cloudflare Email Service is to follow. [Self-hosting](https://opensend.sh/docs/self-hosting) describes every way to run it, and [CONTRIBUTING.md](CONTRIBUTING.md) runs it from the source.
+The image, `ghcr.io/opensendhq/opensend`, is out since 13 December, and at 0.2.0 since 15 December. It sends with its own engine, or through Nextmail or OpenEmail with an API key, as you choose on the setup page. Cloudflare Email is to follow. [Self-hosting](https://opensend.sh/docs/self-hosting) describes every way to run it, and [CONTRIBUTING.md](CONTRIBUTING.md) runs it from the source.
 
 ### Performance
 

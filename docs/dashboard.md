@@ -699,17 +699,25 @@ Marketing teams). Three things are drawn from the map:
   and the sign-in page. He asked for it the same day and called it very important. `AppLogo`
   draws the mark and the name as outlines, worked out from the glyph table of the platform's own
   repository, so no font is loaded for it (`docs/design-system.md`, The logo). The Self-host menu
-  carries the owner's message: run your own email platform. Until 0.2.0 was out it went on
-  "on the platform by default, with hosting the sending infrastructure oneself to come", and
-  since then it says that the server sends with its own engine, through the platform or
-  through OpenEmail (`homepage.menu.selfHostNoteOut`). Under "Works on" it lists the four ways
-  a server of one's own sends: the
-  platform, the engine, OpenEmail and Cloudflare Email Service (`HOMEPAGE_PROVIDER_LINKS`, built
-  from `SITE_SENDING_WAYS`, which the `/self-host` page draws its cards from too). A way that no
-  published version of the server carries has the Soon badge, and a way with no page of its own
-  leads to `/self-host`, where its card is. Until 2026-12-15 the column held the platform alone.
-  That day the owner sent a picture of it and asked for the rest: "doesn't show here open email
-  or the coming soon ones ... include it everywhere how we include the others".
+  carries the owner's message: run your own email platform. Since 2026-12-16 it sets the two
+  ways of running the product side by side, which he asked for that day in front of a picture
+  of it ("we should separate it, you run on our cloud or run on your own on top of ... services
+  that we are allowing"). Its line says both (`homepage.menu.selfHostNoteOut`: use our cloud, or
+  run your own email platform on a server of yours, which sends with its own engine, through
+  the platform or through OpenEmail), and it has three groups. "We host it" holds Our cloud,
+  which leads to sign-in in the same tab, and Cloud or self-host, the page that says when each
+  fits (The pages behind the menus, below). Our cloud is a link with an `href` and `sameTab`:
+  the app is another address, a link of the map with a `to` is rendered as a page of the site,
+  and an `href` alone opens a new tab. "You host it" holds Self-hosting and the repository. "It
+  sends through" lists the four ways a server of one's own sends: the platform, the engine,
+  OpenEmail and Cloudflare Email (`HOMEPAGE_PROVIDER_LINKS`, built from `SITE_SENDING_WAYS`,
+  which the `/self-host` page draws its cards from too). A way that no published version of the
+  server carries has the Soon badge, and a way with no page of its own, the engine alone since
+  2026-12-16, leads to `/self-host`, where its card is. Until 2026-12-15 the column held the
+  platform alone. That day the owner sent a picture of it and asked for the rest: "doesn't show
+  here open email or the coming soon ones ... include it everywhere how we include the others".
+  The trigger still reads "Self-host": he asked for the panel to be separated, not for another
+  word in the header, and the footer and the phone menu list the same links under it.
 - **The footer** (`HomepageFooter`) is three rows, about a third of the height it had before
   2026-12-05, when the owner asked for it to be more compact and to match the rest:
   - The site map, every link of it, in four cells divided by lines like the plan cells
@@ -812,10 +820,11 @@ The rules a page follows, and that a new one has to follow:
   own column constants and sample rows, a shared block of `packages/ui`, or an example the docs
   generator ran. Nothing is a picture.
 - **It says only what is built.** What is planned carries "Soon" (sending through Cloudflare
-  Email Service) or is named in the answer about what is not built yet
+  Email) or is named in the answer about what is not built yet
   (`site.features.soonAEngine`), and
-  has no host name, port or date. A question that would need a fact we do not have is answered
-  with what a visitor can check instead.
+  has no host name, port or date. A planned thing may have a page that says what is planned
+  and no more, as Cloudflare Email has since 2026-12-16. A question that would need a fact we
+  do not have is answered with what a visitor can check instead.
 - **No limit or count of the API is typed into a sentence.** A limit comes from the API's constant
   and a count from `DOCS_INDEX`, through a placeholder. So the pages follow the API: a new method or
   a changed limit shows up by itself. The note under the installers on `/self-host` names the
@@ -857,7 +866,8 @@ What the groups hold:
   silent the page says that instead of guessing (how Bolt sends a key, whether Gemini CLI fills
   a variable in a header). A client that calls from its own cloud is told that it needs a public
   https address.
-- **Self-host** (`/self-host`, `/providers/<platform>`, `/providers/openemail`). A server of
+- **Self-host** (`/self-host`, `/cloud-or-self-host`, `/providers/<platform>`,
+  `/providers/openemail`, `/providers/cloudflare`). A server of
   one's own, as `apps/server`
   runs it (Hosting, On a server of one's own): one program on one address, one folder, closed by
   default and one secret. Since 2026-12-13, when the owner said that people do not clone the
@@ -886,15 +896,18 @@ What the groups hold:
   its key needs from `DASHBOARD_PLATFORM_OWNER_SCOPES`.
   **The ways to send are one list.** `SITE_SENDING_WAYS` (`constants/site-sending.ts`) names
   the four ways a server of one's own sends, in one order: the platform, the engine, OpenEmail
-  and Cloudflare Email Service. Each has its name, its mark, its sentences, the version of the
-  server that carries it (`since`, and none for Cloudflare Email Service, which is not built)
+  and Cloudflare Email. Each has its name, its mark, its sentences, the version of the
+  server that carries it (`since`, and none for Cloudflare Email, which is not built)
   and its page, if it has one. `siteSendingWayOut` says whether a published version carries a
   way (`siteServerHas`), and `siteSendingWayLabel` words that: "First" for the platform, "Since
-  0.2.0" for a way that is out, "Soon" for the rest. The rows under "Works on" in the Self-host
-  menu and the cards of `/self-host` (`SiteSendingWays`) are drawn from it, so a way is added,
-  renamed or released in one place and the two cannot disagree. The footer and the phone menu
-  read the same site map, and since they name a page once they list the ways that have a page
-  of their own, the platform and OpenEmail. `/providers/openemail`
+  0.2.0" for a way that is out, "Soon" for the rest. The rows under "It sends through" in the
+  Self-host menu and the cards of `/self-host` (`SiteSendingWays`) are drawn from it, so a way
+  is added, renamed or released in one place and the two cannot disagree. A card carries the
+  mark of its way, and its link reads "How it works with ..." for a way that is out and "What
+  we plan with ..." for one that is not (`siteSendingWayLink`). `SiteSendingWays` takes the
+  ways to draw, and the Cloudflare page gives it the three that are out. The footer and the
+  phone menu read the same site map, and since they name a page once they list the ways that
+  have a page of their own: the platform, OpenEmail and Cloudflare Email. `/providers/openemail`
   (`SiteOpenEmail`, since 2026-12-15) is OpenEmail's page, as `/providers/<platform>` is the
   platform's: what it is, the table that sets it beside the platform and the steps with their
   records, both read from the hosting page of the docs (`DOCS_PAGE_HOSTING`), so the site and
@@ -903,6 +916,63 @@ What the groups hold:
   show the
   settings a server reads with one card, `SiteSettingValues`. The engine's section on the
   platform's page names the version that carries it.
+  **The name and the mark of a way.** Since 2026-12-16 the fourth way is shown as "Cloudflare
+  Email" (`DASHBOARD_SERVER_CLOUDFLARE_NAME`), at the owner's word that day ("lets name this
+  Cloudflare Email, dont do the service name"): on the site, in the dashboard's greyed row and
+  in the docs. Cloudflare's own product is still called Cloudflare Email Service, and a page of
+  `docs/` that records a decision about it keeps that name. OpenEmail is shown with its own
+  mark wherever it has one (`HomepageMarkOpenEmail`, and `SiteOpenEmailMark`, the one-colour
+  form, in the tag of its page, where purple on the blue tile would not show). He asked for it
+  the same day ("we should use their logo everywhere"). OpenEmail is his own project, and the
+  mark is the file its own site serves (`docs/design-system.md`, The logo).
+  **`/providers/cloudflare`** (`SiteCloudflare`, since 2026-12-16) is the page of the way that
+  is not built. He asked for it with the name: "even the soon has a page, we mentioned there
+  what we want to do, so soon is clickable". Its hero carries Soon while `siteCloudflareSoon`
+  says so, and shows the dashboard's own list of ways (`DashboardServerSendingChoices` in a
+  `SiteWindow`), with the row greyed out. Then four facts, the plan in three cells (a token of
+  one's own account, a domain held there, the server sends), what Cloudflare's service asks of
+  a sender today, the ways that are out and five questions. The plan names no date, no host
+  and no port. The five rules are Cloudflare's own: transactional email only (its FAQ answers
+  "Can I use Email Service for marketing emails?" with "No."), the domain on Cloudflare's DNS,
+  a paid Workers plan to reach an address that is not verified, a beta whose daily limit
+  starts low, and events that name neither opens nor clicks. They were read in Cloudflare's
+  documentation on 2026-12-16 (`SITE_CLOUDFLARE_CHECKED`, which the page prints beside a button
+  to `SITE_CLOUDFLARE_SOURCE`), each from two fetches of the page that states it. Read them
+  again before that day is changed and before the way is built: as they stand, a server that
+  sends broadcasts could not send them through it.
+  **`/cloud-or-self-host`** (`SiteHostingChoice`, `APP_PATHS.HOSTING_CHOICE`, since 2026-12-16)
+  says when our cloud fits and when a server of one's own does. The owner asked for it that
+  day: "a page where we tell them when they should self host and not, for example using us is
+  better because we have IP reputation, they would need to build that, but is more expensive,
+  and similar cases, but do a research on that". Top to bottom: the two side by side in the
+  hero, what is the same on both, nine cases with what fits each and why, the three setups
+  side by side (our cloud, a server that sends through a service, a server with its own
+  engine, because hosting the app is not hosting the delivery), what its own engine asks of a
+  server (port 25, reverse DNS, a warm-up, steady volume, the address's past, watching it
+  oneself), what an address of one's own gives in return, what each costs, how to move from
+  one to the other, the sources and seven questions. What keeps it true:
+  - Every number of ours is read, none is typed. The cloud's price at each volume comes from
+    `DASHBOARD_PLANS` through `dashboardPlanFor` and `dashboardPlanCostCents`
+    (`siteHostingChoiceCostRows`), the free plan's emails from the plan, and the size of a
+    server from `SITE_SERVER_SIZES`.
+  - What it says of mailbox providers, hosts and sending services is theirs. Each such
+    sentence has its page in `SITE_HOSTING_CHOICE_SOURCES`, which the Sources table prints with
+    the day the pages were read (`SITE_HOSTING_CHOICE_CHECKED`, 2026-12-16). Two of their
+    numbers are constants beside it: 5,000 emails a day, from which Gmail and Outlook ask more
+    of a sender (`SITE_HOSTING_CHOICE_BULK_SENDER`), and 50,000 emails a month, under which
+    Twilio SendGrid advises against an address of one's own, the lowest such bar of the
+    services read (`SITE_HOSTING_CHOICE_DEDICATED_FLOOR`; Resend names 90,000 and Postmark
+    300,000). A sentence about them with no page behind it does not belong there. Microsoft's
+    own pages disagree on whether Outlook rejects or files as junk what fails its rule, so the
+    page says only what Outlook asks.
+  - Of our cloud it says that it sends through the platform, from addresses that mailbox
+    providers already know. That is the owner's reason for the page. Nothing on it measures or
+    promises where mail lands.
+  - It is fair to a server of one's own: a section says what an address of one's own gives
+    (the rules are public and name no sending service, nobody else is on the address, the
+    standing of a domain moves with it, the warm-up ends). Keep it when the page changes.
+  It is linked from the menu, the footer, the "How we run it" section of `/self-host` and the
+  hosting page of the docs (`hostingChoice` in `DOCS_LINKS`).
 - **About** (`/about`, `SiteAbout`). The owner asked on 2026-12-05 for it to be about the people
   and the reasons, and gave its four points himself: we built the product to contribute to open
   source, it promotes the platform as our API-first email infrastructure, and we are committed to
@@ -1051,12 +1121,16 @@ Where the page could say more than the product does, this is what holds:
   docs sets the platform and OpenEmail side by side (`Choose how it sends`). Until 2026-12-15
   the home page and the header were as they had been. That day the owner asked for OpenEmail
   and the ways that are coming wherever the others are ("include it everywhere how we include
-  the others"): so the same four are the rows under "Works on" in the Self-host menu, OpenEmail
+  the others"): so the same four are the rows of one column in the Self-host menu ("Works on"
+  then, "It sends through" since 2026-12-16), OpenEmail
   has a page of its own (`/providers/openemail`), and the second row of the home page's Hosting
   band names OpenEmail: as coming until 0.2.0 was published, and beside the platform since.
   Nothing
-  may show Cloudflare Email Service working: it is a row and a card marked Soon, and both lead
-  to `/self-host`. OpenEmail joins the server in
+  may show Cloudflare Email working: it is a row and a card marked Soon. Until 2026-12-16 both
+  led to `/self-host`. Since that day they lead to a page of its own, `/providers/cloudflare`,
+  which the owner asked for with the shorter name: it says what is planned and what
+  Cloudflare's own service asks of a sender, and it promises no date (The pages behind the
+  menus, above). OpenEmail joins the server in
   0.2.0 (`SITE_SERVER_OPEN_EMAIL_VERSION`), whose entry in the server's changelog
   (`site-changelog-server.ts`) was cut and published on 2026-12-15. The site and the docs
   switched by themselves when that entry got its `published` day: every sentence about the ways
@@ -1064,7 +1138,7 @@ Where the page could say more than the product does, this is what holds:
   same evening, once both registries served the version, with their message keys, at the
   owner's word ("clean anything old"). What is left is general: a way of `SITE_SENDING_WAYS`
   carries Soon until a published version of the server has it (`siteServerHas`), which is what
-  keeps Cloudflare Email Service marked, and `siteServerOut` makes the docs name the newest
+  keeps Cloudflare Email marked, and `siteServerOut` makes the docs name the newest
   published version rather than the one in the code. A way that ships in a later version gets
   its Soon from that list, and a sentence that names it needs a form for before only until the
   version is out. The question about keeping
@@ -1138,8 +1212,10 @@ Where the page could say more than the product does, this is what holds:
   2026-12-05, when the owner had that line removed. The site shows the marks of Resend and
   Mailgun only in the pricing page's comparison table (The homepage, The price comparison), and
   Cloudflare's as Cloudflare Workers in the homepage's stack strip and beside Cloudflare Email
-  Service where that is listed as coming: the Self-host menu, its card on `/self-host` and the
-  greyed row of the dashboard.
+  where that is listed as coming: the Self-host menu, its card on `/self-host`, its own page and
+  the greyed row of the dashboard. OpenEmail's own mark stands wherever OpenEmail is shown with
+  one, since the owner's word of 2026-12-16: the menu, its card, the tag of its page and the
+  dashboard's list of ways.
 
 Automations run since 2026-11-27 (Automations, below), so the Automations link leads to a feature
 that works.
@@ -8949,9 +9025,11 @@ one of its API keys, the engine on the server itself, or, since 2026-12-13, Open
 account API key of it (OpenEmail, above). The order
 of the first two is his of 2026-12-06: the platform "selected by default", the engine as the
 other choice. Those two carry the platform's mark (`AppMark`, in its own colour) before their
-name, at the owner's request of 2026-12-12, and OpenEmail a paper plane, since its mark is not
-ours to show, in the one list (`DashboardServerSendingChoices`) that the setup page, the Server
-tab and the docs' scene share. The engine's choice is greyed out while its package is missing,
+name, at the owner's request of 2026-12-12, and OpenEmail its own mark (`OpenEmailMark`), in
+the one list (`DashboardServerSendingChoices`) that the setup page, the Server tab and the docs'
+scene share. Until 2026-12-16 OpenEmail had a paper plane there, on the thought that its mark
+was not ours to show. That day the owner asked for its logo everywhere it is named: OpenEmail
+is his own project. The engine's choice is greyed out while its package is missing,
 and it reads "Coming soon. An update of this server brings it, with nothing to install.", the
 owner's word of 2026-12-12 that nobody is asked to install it. Both installers take the engine
 through `ENGINE_PACKAGE`, the image as a build argument and `install.sh` as a variable. The owner
@@ -8961,7 +9039,8 @@ and `install.sh` adds `@nextmail/engine` unless the variable is set empty, so a 
 offers the engine wherever an installer set it up. The engine is on npm since 2026-12-12.
 
 Below the three, the same list shows what is coming (`DASHBOARD_SERVER_SENDING_SOON`): one row
-today, Cloudflare Email Service, with Cloudflare's mark, greyed out, and the line "Coming soon.
+today, Cloudflare Email (the name the product shows since 2026-12-16 for sending through
+Cloudflare Email Service), with Cloudflare's mark, greyed out, and the line "Coming soon.
 An update of this server brings it." The owner asked for it on 2026-12-13 for this branch
 (What the page promises). It is a row and no more: it is no value of `sending`, the radio it
 shows cannot be chosen, `server.update` knows nothing of it, and no code sends through

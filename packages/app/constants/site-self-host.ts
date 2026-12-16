@@ -141,6 +141,10 @@ export const SITE_SELF_HOST_PAIR_CLASS: string = 'bg-background grid gap-4 py-10
 
 export const SITE_SELF_HOST_TRIO_CLASS: string = 'bg-background grid gap-4 py-10 lg:grid-cols-3'
 
+export const SITE_SELF_HOST_WAYS_CLASSES: Record<number, string> = {
+  3: SITE_SELF_HOST_TRIO_CLASS,
+}
+
 export const SITE_SELF_HOST_PATH_STEPS: HomepageFact[] = [
   {
     id: 'install',

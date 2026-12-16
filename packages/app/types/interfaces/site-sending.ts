@@ -19,6 +19,10 @@ export interface SiteSendingWay {
   to?: string
 }
 
+export interface SiteSendingWaysProps {
+  ways?: SiteSendingWay[]
+}
+
 export interface SiteSettingValue {
   id: string
   label: () => string

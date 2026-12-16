@@ -2,7 +2,7 @@ import type {
   DashboardServerSendingChoice,
   DashboardServerSendingSoon,
 } from '@/types/interfaces/dashboard-server'
-import { DoorOpen, PaperPlaneTilt } from '@phosphor-icons/react'
+import { DoorOpen } from '@phosphor-icons/react'
 import type { Icon } from '@phosphor-icons/react'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { DASHBOARD_SERVER_SENDINGS } from '@repo/api/constants/dashboard-host'
@@ -107,11 +107,10 @@ export const DASHBOARD_SERVER_SENDING_CHOICES = (): DashboardServerSendingChoice
     description: m['dashboard.server.sendingChoices.openemail.description']({
       name: OPEN_EMAIL_NAME,
     }),
-    icon: PaperPlaneTilt,
   },
 ]
 
-export const DASHBOARD_SERVER_CLOUDFLARE_NAME: string = 'Cloudflare Email Service'
+export const DASHBOARD_SERVER_CLOUDFLARE_NAME: string = 'Cloudflare Email'
 
 export const DASHBOARD_SERVER_SENDING_SOON = (): DashboardServerSendingSoon[] => [
   {

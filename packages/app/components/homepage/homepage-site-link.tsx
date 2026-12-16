@@ -9,7 +9,7 @@ export function HomepageSiteLink({
   children,
   ...props
 }: HomepageSiteLinkProps) {
-  if (link.href) {
+  if (link.href && !link.sameTab) {
     return (
       <a
         {...props}
@@ -25,7 +25,12 @@ export function HomepageSiteLink({
   }
 
   return (
-    <PageLink {...props} to={link.to ?? APP_PATHS.HOME} data-tone={tone} className={className}>
+    <PageLink
+      {...props}
+      to={link.to ?? link.href ?? APP_PATHS.HOME}
+      data-tone={tone}
+      className={className}
+    >
       {children}
     </PageLink>
   )

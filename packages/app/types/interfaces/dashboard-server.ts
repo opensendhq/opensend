@@ -1,6 +1,5 @@
 import type { DashboardApiServer, DashboardApiServerSending } from '@/types/types/dashboard-api'
 import type { DashboardServerSending } from '@repo/api/types/types/dashboard-host'
-import type { Icon } from '@phosphor-icons/react'
 import type { FormEvent } from 'react'
 
 export interface DashboardServerLimitsProps {
@@ -17,7 +16,6 @@ export interface DashboardServerSendingChoice {
   value: DashboardServerSending
   label: string
   description: string
-  icon?: Icon
 }
 
 export interface DashboardServerSendingSoon {

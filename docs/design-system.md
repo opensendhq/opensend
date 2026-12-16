@@ -1364,6 +1364,17 @@ a data address in `constants/provider-marks.ts`, because its rules allow no redr
 one-colour G, and GitHub's is the one-colour mark its rules ask for. The owner asked on
 2026-12-05 for the two to be coloured, and GitHub's mark has no coloured form.
 
+`OpenEmailMark` (`components/open-email-mark.tsx`) draws OpenEmail's mark from the file
+OpenEmail's own site serves (`brand/mark.svg`): two paths, three gradients and one shaded
+layer, kept as they are in `constants/open-email-mark.ts`. The owner asked on 2026-12-16 for
+its logo wherever OpenEmail is shown. OpenEmail is his own project, and the icon set has no
+mark for it. It is the one mark with a gradient: the gradient is the mark's own, and a flat
+copy would be a redrawing, which the rule above forbids. The rule against gradients is about
+our look, not about another product's mark. Every copy on a page gives its gradients ids of
+its own (`useId`), so a hidden copy cannot blank the others. `mono` draws the two shapes in
+the text colour, the one behind at a lower strength, for a filled tile where purple would not
+show: the tag of `/providers/openemail` uses it. The catalog's brand page shows both forms.
+
 ## Switching it on
 
 Every page is in the system: the root layouts of the site, the dashboard and the admin panel put

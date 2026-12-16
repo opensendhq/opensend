@@ -505,6 +505,20 @@ export interface BrandMarkProps {
   label?: string
 }
 
+export interface BrandGradientStop {
+  offset: number
+  color: string
+}
+
+export interface BrandGradient {
+  id: string
+  x1: number
+  y1: number
+  x2: number
+  y2: number
+  stops: BrandGradientStop[]
+}
+
 export interface CalendarRangeSelection {
   from?: unknown
 }

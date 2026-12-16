@@ -68,7 +68,7 @@ import {
 import { getLocale } from '@repo/messages/paraglide/runtime'
 import { DASHBOARD_SERVER_CLOUDFLARE_NAME } from '@/constants/dashboard-server'
 import { SITE_MIGRATE_SOURCE } from '@/constants/site-pages'
-import { SITE_OPEN_EMAIL_PATH } from '@/constants/site-sending'
+import { SITE_CLOUDFLARE_PATH, SITE_OPEN_EMAIL_PATH } from '@/constants/site-sending'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
@@ -131,6 +131,24 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         lead: () => m['site.changelog.notes.accessibilityLead'](),
         line: () => m['site.changelog.notes.accessibilityLine'](),
         to: APP_PATHS.ACCESSIBILITY,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () => m['site.changelog.notes.hostingChoiceLead'](),
+        line: () => m['site.changelog.notes.hostingChoiceLine'](),
+        to: APP_PATHS.HOSTING_CHOICE,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.SITE,
+        lead: () => m['site.changelog.notes.hostingMenuLead'](),
+        line: () =>
+          m['site.changelog.notes.hostingMenuLine']({
+            openEmail: OPEN_EMAIL_NAME,
+            cloudflare: DASHBOARD_SERVER_CLOUDFLARE_NAME,
+          }),
+        to: SITE_CLOUDFLARE_PATH,
       },
       {
         kind: SITE_CHANGELOG_KINDS.IMPROVED,

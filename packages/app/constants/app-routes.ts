@@ -82,6 +82,7 @@ export const PRODUCT_SITE_ROUTES: Array<[path: string, id: string]> = [
   [APP_PATHS.FEATURE, 'site-feature'],
   [APP_PATHS.SELF_HOST, 'site-self-host'],
   [APP_PATHS.PROVIDER, 'site-provider'],
+  [APP_PATHS.HOSTING_CHOICE, 'site-hosting-choice'],
   [APP_PATHS.REACT_EMAIL, 'site-react-email'],
   [APP_PATHS.AGENTS, 'site-agents'],
   [APP_PATHS.DEVELOPERS, 'site-developers'],

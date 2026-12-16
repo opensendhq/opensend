@@ -69,6 +69,7 @@ export interface HomepageSiteLink {
   icon?: HomepageIcon
   to?: string
   href?: string
+  sameTab?: boolean
   soon?: boolean
   stars?: boolean
 }

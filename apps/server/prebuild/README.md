@@ -113,7 +113,7 @@ of OpenEmail. The server asks the service whether the key is good before it keep
 sealed and never shows it again. The change holds at once, with no restart. The engine on the
 server is the third way to send, and it takes no key: it can be chosen once its package is
 installed beside this one, and is greyed out until then.
-Cloudflare Email Service is listed there as coming soon, and cannot be chosen yet.
+Cloudflare Email is listed there as coming soon, and cannot be chosen yet.
 
 Choose before you add a domain. A domain is registered with one way of sending and has DNS
 records of its own, so the way can change only while the server has no domain. Where the

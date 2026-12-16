@@ -104,6 +104,7 @@ export const APP_PATHS: AppPaths = {
   DOCS_MCP_METHOD: '/docs/mcp/:resource/:method',
   SELF_HOST: '/self-host',
   PROVIDER: '/providers/:provider',
+  HOSTING_CHOICE: '/cloud-or-self-host',
   CHANGELOG: '/changelog',
   CHANGELOG_TRACK: '/changelog/:track?',
   CHANGELOG_FEED: '/changelog/rss.xml',

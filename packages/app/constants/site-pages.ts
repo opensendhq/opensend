@@ -1,6 +1,6 @@
 import { HOMEPAGE_SITE_MENUS } from '@/constants/homepage-site'
 import { SITE_CHANGELOG_TRACK_LINKS } from '@/constants/site-changelog-sets'
-import { SITE_OPEN_EMAIL_PATH } from '@/constants/site-sending'
+import { SITE_CLOUDFLARE_PATH, SITE_OPEN_EMAIL_PATH } from '@/constants/site-sending'
 import type {
   SiteMethodsProps,
   SitePageLoader,
@@ -85,6 +85,14 @@ export const SITE_PAGE_LOADERS: Record<string, SitePageLoader> = {
   [SITE_OPEN_EMAIL_PATH]: () =>
     import('@/components/site/pages/site-open-email').then((module) => ({
       default: module.SiteOpenEmail,
+    })),
+  [SITE_CLOUDFLARE_PATH]: () =>
+    import('@/components/site/pages/site-cloudflare').then((module) => ({
+      default: module.SiteCloudflare,
+    })),
+  [APP_PATHS.HOSTING_CHOICE]: () =>
+    import('@/components/site/pages/site-hosting-choice').then((module) => ({
+      default: module.SiteHostingChoice,
     })),
   [APP_PATHS.REACT_EMAIL]: () =>
     import('@/components/site/pages/site-react-email').then((module) => ({

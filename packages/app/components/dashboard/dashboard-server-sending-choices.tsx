@@ -4,8 +4,10 @@ import {
   DASHBOARD_SERVER_SENDING_TITLE,
 } from '@/constants/dashboard-server'
 import type { DashboardServerSendingChoicesProps } from '@/types/interfaces/dashboard-server'
+import { DASHBOARD_SERVER_SENDINGS } from '@repo/api/constants/dashboard-host'
 import { AppMark } from '@repo/ui/components/app-mark'
 import { LanguageMark } from '@repo/ui/components/docs/language-mark'
+import { OpenEmailMark } from '@repo/ui/components/open-email-mark'
 import { RadioGroup, RadioGroupItem } from '@repo/ui/components/radio-group'
 import { BLOCKED_CONTROL_CLASS, CHOICE_ROW_CLASS } from '@repo/ui/constants/ui'
 import { cn } from '@repo/ui/lib/utils'
@@ -36,8 +38,8 @@ export function DashboardServerSendingChoices({
             />
             <span className="min-w-0">
               <span className="flex items-center gap-1.5 text-sm font-medium">
-                {choice.icon ? (
-                  <choice.icon className="size-3.5 shrink-0" weight="fill" />
+                {choice.value === DASHBOARD_SERVER_SENDINGS.OPENEMAIL ? (
+                  <OpenEmailMark className="size-3.5 shrink-0" />
                 ) : (
                   <AppMark label="" className="size-3.5 shrink-0" />
                 )}

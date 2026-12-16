@@ -468,7 +468,11 @@ settings hold them (`docs/dashboard.md`, Hosting).
   branch to include as coming soon cloudflare emails"). Nothing of it is built: it is a greyed
   row among the ways a server sends, a row marked Soon in the Self-host menu of the site, a card
   marked Soon on its self-host page and a line in the hosting page of the docs, and building it
-  needs a decision of its own (`docs/dashboard.md`, What the page promises). On 2026-12-15 he
+  needs a decision of its own (`docs/dashboard.md`, What the page promises). On 2026-12-16 he
+  gave it the name the product shows and a page: it is listed as "Cloudflare Email" ("lets
+  name this Cloudflare Email, dont do the service name"), and the row and the card lead to
+  `/providers/cloudflare`, which says what is planned and what Cloudflare's own service asks
+  of a sender, with no date. Building it still needs a decision of its own. On 2026-12-15 he
   asked for OpenEmail and the ways that are coming wherever the site lists the others
   ("include it everywhere how we include the others"). So the ways a server sends are one
   list, `SITE_SENDING_WAYS`, which the menu, the footer and the self-host page are drawn from:
@@ -713,7 +717,8 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   empty state is grey on every surface. No gradient, no
   glow and no blurred layer, anywhere. The one exception is the fade at the top and the bottom
   edge of an area that scrolls, which is a mask and not a colour (`ScrollFade`,
-  `docs/design-system.md`). A pattern is squares, dots or ticks with hard edges, drawn by
+  `docs/design-system.md`). The mark of another product is not our look: `OpenEmailMark` draws
+  OpenEmail's from its own file, gradient and all (`docs/design-system.md`, The logo). A pattern is squares, dots or ticks with hard edges, drawn by
   `PixelField` and the three ground classes, and never a smooth fade. Tags, stickers, stages,
   numbered steps, strip cards and bands are shared components (`docs/design-system.md`, Tones and
   pixels): use them, and never draw a second one.

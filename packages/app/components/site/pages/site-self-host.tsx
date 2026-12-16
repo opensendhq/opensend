@@ -226,7 +226,11 @@ export function SiteSelfHost() {
           label={m['site.selfHost.sameLabel']()}
           lead={m['site.selfHost.sameLead']()}
           rest={m['site.selfHost.sameRest']()}
-        />
+        >
+          <MoreLink to={APP_PATHS.HOSTING_CHOICE} className="mt-8">
+            {m['site.selfHost.sameLink']()}
+          </MoreLink>
+        </SiteIntro>
         <ul className={cn(HOMEPAGE_INSET_CLASS, SITE_SELF_HOST_PAIR_CLASS)}>
           <li className="grid min-w-0">
             <StripCard

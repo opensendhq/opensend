@@ -1,3 +1,4 @@
+import { HOMEPAGE_SIGN_IN_PATH } from '@/constants/homepage'
 import { SITE_BUILT_FOR_IDS, SITE_BUILT_FOR_STRIP } from '@/constants/site-built-for'
 import { SITE_SENDING_WAYS, siteSendingWayOut } from '@/constants/site-sending'
 import type {
@@ -17,6 +18,7 @@ import {
   ChartLine,
   ChatCircle,
   ClockCounterClockwise,
+  Cloud,
   Code,
   Flask,
   CreditCard,
@@ -46,6 +48,7 @@ import {
   RocketLaunch,
   Scales,
   ShieldCheck,
+  Signpost,
   Sparkle,
   TerminalWindow,
   TrayArrowDown,
@@ -128,6 +131,23 @@ const HOMEPAGE_LINK_SELF_HOST: HomepageSiteLink = {
   lede: () => m['homepage.pages.selfHostLede'](),
   icon: HardDrives,
   to: APP_PATHS.SELF_HOST,
+}
+
+const HOMEPAGE_LINK_CLOUD: HomepageSiteLink = {
+  id: 'cloud',
+  title: () => m['homepage.pages.cloudTitle'](),
+  lede: () => m['homepage.pages.cloudLede'](),
+  icon: Cloud,
+  href: HOMEPAGE_SIGN_IN_PATH,
+  sameTab: true,
+}
+
+const HOMEPAGE_LINK_HOSTING_CHOICE: HomepageSiteLink = {
+  id: 'hosting-choice',
+  title: () => m['homepage.pages.hostingChoiceTitle'](),
+  lede: () => m['homepage.pages.hostingChoiceLede'](),
+  icon: Signpost,
+  to: APP_PATHS.HOSTING_CHOICE,
 }
 
 const HOMEPAGE_LINK_DOCS: HomepageSiteLink = {
@@ -337,9 +357,14 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
     overview: HOMEPAGE_LINK_SELF_HOST,
     lede: () =>
       m['homepage.menu.selfHostNoteOut']({ platform: APP_NAME, openEmail: OPEN_EMAIL_NAME }),
-    nudge: 3,
-    panelClassName: 'w-[38rem]',
+    nudge: 1,
+    panelClassName: 'w-[47rem]',
     groups: [
+      {
+        id: 'cloud',
+        title: () => m['homepage.menu.cloud'](),
+        links: [HOMEPAGE_LINK_CLOUD, HOMEPAGE_LINK_HOSTING_CHOICE],
+      },
       {
         id: 'run',
         title: () => m['homepage.menu.run'](),
