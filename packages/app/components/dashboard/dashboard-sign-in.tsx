@@ -364,7 +364,7 @@ export function DashboardSignIn() {
             ) : null}
           </form>
           {options?.terms ? (
-            <p className="text-muted-foreground text-xs leading-5">
+            <p className="text-muted-foreground text-xs leading-5 [&_a]:text-foreground [&_a]:underline [&_a]:underline-offset-4">
               <RichText
                 text={m['dashboard.signIn.agreement']()}
                 links={{
