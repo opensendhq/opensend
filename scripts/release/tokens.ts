@@ -6,6 +6,7 @@ import {
   RELEASE_ENVLESS_ENV_LIST,
   RELEASE_ENVLESS_LOCAL,
   RELEASE_ENVLESS_LOCAL_CREATE,
+  RELEASE_ENVLESS_QUIET,
   RELEASE_ENVLESS_SCOPE,
   RELEASE_LOCAL_TITLE,
   RELEASE_TOKEN_NAMES,
@@ -19,7 +20,11 @@ import type { ReleaseEnvlessEntry } from '@/release/types'
 const root = resolve(import.meta.dir, '../..')
 
 const envless = (words: string[]): string => {
-  const done = Bun.spawnSync(['envless', ...words], { stdout: 'pipe', stderr: 'pipe' })
+  const done = Bun.spawnSync(['envless', ...words], {
+    env: { ...process.env, ...RELEASE_ENVLESS_QUIET },
+    stdout: 'pipe',
+    stderr: 'pipe',
+  })
   if (done.exitCode !== 0) {
     console.error(`${done.stdout.toString()}${done.stderr.toString()}`.trim())
     process.exit(1)
@@ -49,6 +54,6 @@ for (const environment of RELEASE_ENVLESS_ENVIRONMENTS) {
   console.log(environment === RELEASE_ENVLESS_ENVIRONMENT ? RELEASE_TOKENS_TITLE : RELEASE_LOCAL_TITLE)
   Bun.spawnSync(
     ['envless', 'run', ...RELEASE_ENVLESS_SCOPE, '--env', environment, '--', 'bun', RELEASE_TOKEN_VALUES, environment],
-    { cwd: root, stdout: 'inherit', stderr: 'inherit' },
+    { cwd: root, env: { ...process.env, ...RELEASE_ENVLESS_QUIET }, stdout: 'inherit', stderr: 'inherit' },
   )
 }

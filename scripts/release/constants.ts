@@ -749,6 +749,8 @@ export const RELEASE_ENVLESS_SCOPE: string[] = [
   RELEASE_ENVLESS_PROJECT,
 ]
 
+export const RELEASE_ENVLESS_QUIET: Record<string, string> = { ENVLESS_NO_TYPES_SYNC: '1' }
+
 export const RELEASE_ENVLESS_ENV_LIST: string[] = ['env', 'list']
 
 export const RELEASE_ENVLESS_LOCAL_CREATE: string[] = [
