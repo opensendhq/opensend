@@ -86,6 +86,11 @@ export interface ReleaseToken {
   where: string
 }
 
+export interface ReleaseEnvlessEntry {
+  name?: string
+  slug?: string
+}
+
 export interface ReleaseNpmConfig {
   user: string
   anonymous: string

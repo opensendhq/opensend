@@ -7134,8 +7134,14 @@ package edits that version's entry, since the changelog check refuses an older e
    The tokens live in envless, project `sdk`, environment `prod`, and they are the owner's: he
    makes each on its registry and sets it there with `envless var set <name> --workspace bfzli
    --product opensend --project sdk --env prod`, which asks for the value, so a token never
-   passes through a chat or a command line. `bun run release:tokens` lists them by name, set
-   or missing, never their values, and an agent may run it. `NPM_TOKEN` is for npm (a granular
+   passes through a chat or a command line, or types it in the envless dashboard.
+   `bun run release:tokens` lists them by name, set or empty, never their values, and an agent
+   may run it. It also keeps every name in place: it makes the environment `local` in the
+   project when it is not there, and adds each token name that `prod` or `local` lacks with an
+   empty value, without touching a value that is set, so the owner only fills the values in. The
+   owner asked for that on 2026-12-17 ("we want ... same key as null"); no release reads `local`.
+   It was made that day and given the names, and `prod` was given the names it lacked.
+   `NPM_TOKEN` is for npm (a granular
    token limited to the `@open-send` scope, with publish rights and the two-factor bypass),
    `UV_PUBLISH_TOKEN` for PyPI (a token for the project), `GEM_HOST_API_KEY` for RubyGems (a key
    with the push scope; while the account's multi-factor level is UI and API every push asks for

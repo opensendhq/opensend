@@ -730,13 +730,52 @@ export const RELEASE_GPG_PASSPHRASE: ReleaseToken = {
 export const releaseTokenLine = (token: ReleaseToken, set: boolean): string =>
   set
     ? `set      ${token.name}`
-    : `missing  ${token.name}: ${token.where}.\n         ${releaseTokenCommand(token.name)}`
+    : `empty    ${token.name}: ${token.where}.\n         ${releaseTokenCommand(token.name)}`
 
 export const RELEASE_TOKENS_TITLE: string = `The tokens a release reads from envless (project ${RELEASE_ENVLESS_PROJECT}, environment ${RELEASE_ENVLESS_ENVIRONMENT}), by name, never their values:`
 
+export const RELEASE_ENVLESS_LOCAL: string = 'local'
+
+export const RELEASE_ENVLESS_LOCAL_NAME: string = 'Local'
+
+export const RELEASE_ENVLESS_ENVIRONMENTS: string[] = [RELEASE_ENVLESS_ENVIRONMENT, RELEASE_ENVLESS_LOCAL]
+
+export const RELEASE_ENVLESS_SCOPE: string[] = [
+  '--workspace',
+  RELEASE_ENVLESS_WORKSPACE,
+  '--product',
+  PRODUCT_SLUG,
+  '--project',
+  RELEASE_ENVLESS_PROJECT,
+]
+
+export const RELEASE_ENVLESS_ENV_LIST: string[] = ['env', 'list']
+
+export const RELEASE_ENVLESS_LOCAL_CREATE: string[] = [
+  'env',
+  'create',
+  RELEASE_ENVLESS_LOCAL_NAME,
+  '--slug',
+  RELEASE_ENVLESS_LOCAL,
+  ...RELEASE_ENVLESS_SCOPE,
+]
+
+export const RELEASE_TOKEN_VALUES: string = 'scripts/release/token-values.ts'
+
+export const releaseLocalCreated = (): string =>
+  `Made the environment ${RELEASE_ENVLESS_LOCAL} in the envless project ${RELEASE_ENVLESS_PROJECT}.`
+
+export const releaseNamesAdded = (names: string[], environment: string): string =>
+  `Added ${names.join(', ')} to ${environment}, each with an empty value.`
+
+export const releaseLocalLine = (name: string, set: boolean): string =>
+  `${set ? 'set    ' : 'empty  '}  ${name}`
+
+export const RELEASE_LOCAL_TITLE: string = `The same names in the environment ${RELEASE_ENVLESS_LOCAL}, which no release reads:`
+
 export const releaseMissingTokens = (tokens: ReleaseToken[]): string =>
   [
-    `a token is missing in envless (project ${RELEASE_ENVLESS_PROJECT}, environment ${RELEASE_ENVLESS_ENVIRONMENT}). Make each on its registry, then set it with the command under it, which asks for the value:`,
+    `a token is empty in envless (project ${RELEASE_ENVLESS_PROJECT}, environment ${RELEASE_ENVLESS_ENVIRONMENT}). Make each on its registry, then set it with the command under it, which asks for the value, or in the envless dashboard:`,
     ...tokens.map((token) => releaseTokenLine(token, false)),
   ].join('\n')
 
