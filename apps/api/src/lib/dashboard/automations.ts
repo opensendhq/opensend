@@ -45,6 +45,7 @@ import {
 import {
   DASHBOARD_BODY_MAX,
   DASHBOARD_NAME_MAX,
+  DASHBOARD_PAGE_SIZE_MAX,
   DASHBOARD_TEXT_MAX,
 } from '#api/constants/dashboard'
 import { DASHBOARD_DESIGN_FIELD, dashboardDesignHtmlMessage } from '#api/constants/dashboard-design'
@@ -198,9 +199,11 @@ export const automationVersionsInput = byId.extend({
     .number<number>()
     .int()
     .min(1)
-    .max(DASHBOARD_AUTOMATION_VERSIONS_PAGE_MAX)
+    .max(DASHBOARD_PAGE_SIZE_MAX)
     .default(DASHBOARD_AUTOMATION_VERSIONS_PAGE)
-    .describe('How many versions to return, from 1 to 20. Without it you get 10.'),
+    .describe(
+      'How many versions to return, from 1 to 100, as every list takes. A page holds 20 at most, since a flow can be a megabyte, and `hasMore` says when there are more. Without it you get 10.',
+    ),
   offset: z.coerce
     .number<number>()
     .int()
@@ -465,7 +468,7 @@ export const listAutomationVersions = async (
   const row = await automationRowOf(context, input.id)
   const newest = row.version - input.offset
   const wanted = Array.from(
-    { length: Math.max(0, Math.min(input.limit, newest)) },
+    { length: Math.max(0, Math.min(input.limit, DASHBOARD_AUTOMATION_VERSIONS_PAGE_MAX, newest)) },
     (_, index) => flowIdOf(row.id, newest - index),
   )
   const flows = await context.store.getMany(

@@ -196,6 +196,26 @@ describe.each(Object.keys(STORES))('automations on the %s store', (kind) => {
     expect((await got(made.body.id)).body.steps[0].subject).toBe('Welcome back')
   })
 
+  test('takes a page of up to 100 versions, as every list does, and answers 20 at most a page', async () => {
+    const { call } = world()
+    const made = await call('POST', API_PATHS.DASHBOARD_AUTOMATIONS, { name: 'Many versions', trigger: on('user.signed_up') })
+    const path = fillPath(API_PATHS.DASHBOARD_AUTOMATION, { id: made.body.id })
+    const publish = fillPath(API_PATHS.DASHBOARD_AUTOMATION_PUBLISH, { id: made.body.id })
+    for (let round = 1; round <= 23; round += 1) {
+      await call('PATCH', path, { steps: [mail('hello', `Welcome ${round}`, null)] })
+      expect((await call('POST', publish)).body.version).toBe(round)
+    }
+    const versions = fillPath(API_PATHS.DASHBOARD_AUTOMATION_VERSIONS, { id: made.body.id })
+    const first = await call('GET', `${versions}?limit=100`)
+    expect(first.status).toBe(200)
+    expect(first.body).toMatchObject({ total: 23, hasMore: true })
+    expect(first.body.data.map((version: any) => version.version)).toEqual(Array.from({ length: 20 }, (_, index) => 23 - index))
+    const rest = await call('GET', `${versions}?limit=100&offset=20`)
+    expect(rest.body).toMatchObject({ total: 23, hasMore: false })
+    expect(rest.body.data.map((version: any) => version.version)).toEqual([3, 2, 1])
+    expect((await call('GET', `${versions}?limit=101`)).status).toBe(422)
+  })
+
   test('refuses a flow it could never run', async () => {
     const { call } = world()
     const twice = await call('POST', API_PATHS.DASHBOARD_AUTOMATIONS, {

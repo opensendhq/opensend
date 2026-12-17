@@ -5489,7 +5489,10 @@ An automation that is not active answers `automation_off`.
 
 **Versions.** Publishing writes the flow row of the new version with the `trigger`, the `settings`
 and `publishedAt` it was published with; the draft row has them `null`. `automations.versions`
-lists the versions newest first, 10 a page and 20 at most (a flow can be a megabyte),
+lists the versions newest first, 10 a page unless `limit` asks for up to 100, as every list
+takes, and 20 at most a page whatever it asks (a flow can be a megabyte), with `hasMore` when
+there are more, so the every-page helper of each SDK and `--all` read them all (before
+2026-12-17 a `limit` above 20 was refused, and every-page reading failed),
 `automations.version` answers one with its steps, and `automations.restore` copies one into the
 draft: its steps, and its trigger and settings when they were kept, else the draft keeps its own.
 The object is `automation_version`. `0040_automation_versions.sql` gives the rows that were there

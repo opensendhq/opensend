@@ -2180,7 +2180,7 @@ export interface OpenSendInputs {
     versions: {
       /** The id of the item. */
       id: string
-      /** How many versions to return, from 1 to 20. Without it you get 10. */
+      /** How many versions to return, from 1 to 100, as every list takes. A page holds 20 at most, since a flow can be a megabyte, and `hasMore` says when there are more. Without it you get 10. */
       limit?: number
       /** How many versions to skip. Use it with `limit` to read the next page. */
       offset?: number

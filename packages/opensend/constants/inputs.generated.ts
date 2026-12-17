@@ -273,7 +273,7 @@ export const OPENSEND_INPUTS: Record<string, OpenSendInputField[]> = {
   ],
   'automations.versions': [
     { name: 'id', kind: 'text', required: true, description: 'The id of the item.' },
-    { name: 'limit', kind: 'number', required: false, description: 'How many versions to return, from 1 to 20. Without it you get 10.' },
+    { name: 'limit', kind: 'number', required: false, description: 'How many versions to return, from 1 to 100, as every list takes. A page holds 20 at most, since a flow can be a megabyte, and `hasMore` says when there are more. Without it you get 10.' },
     { name: 'offset', kind: 'number', required: false, description: 'How many versions to skip. Use it with `limit` to read the next page.' },
   ],
   'automations.version': [

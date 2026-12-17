@@ -3246,7 +3246,10 @@ class AutomationsVersionsInput(TypedDict, total=False):
     """What automations.versions takes after the id."""
 
     limit: int
-    """How many versions to return, from 1 to 20. Without it you get 10."""
+    """How many versions to return, from 1 to 100, as every list takes. A page holds 20
+    at most, since a flow can be a megabyte, and `hasMore` says when there are more.
+    Without it you get 10.
+    """
     offset: int
     """How many versions to skip. Use it with `limit` to read the next page."""
 
