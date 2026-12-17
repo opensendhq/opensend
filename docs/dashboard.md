@@ -9929,7 +9929,8 @@ upgrade has to know:
   migration, not only under Bun: a sign-in by code, a wrong and a repeated code, five at once,
   both limits and a sign-out.
 - `hono` is at 5.0.2, `jose` at 6.3.1 and `@polar-sh/sdk` at 1.6.0 since 2026-12-13, from
-  4.13.23, 5.10.0 and 0.49.0. What moved with them, for the next upgrade. Hono 5 has no
+  4.13.23, 5.10.0 and 0.49.0, and the Polar SDK at 1.7.0 since 2026-12-17, which changed nothing
+  the product calls. What moved with them, for the next upgrade. Hono 5 has no
   `c.req.routePath`: the admin's log lines read the pattern of the route with `routePath(c)`
   from `hono/route`. Its `c.req.query()` says that a name may be missing, and
   `DashboardResendRequest.query` says the same. It is ESM only. Jose 6 has no `KeyLike`: a key
@@ -9957,7 +9958,15 @@ upgrade has to know:
   becomes the deprecated one at the next move and is removed at the one after, around the
   first week of April 2027. Before that, move the entry of the SDK and `POLAR_API_VERSION`
   to the version that is current by then (2027-01 is in the SDK and still in development),
-  read what it changes, and run the test above, which holds the two to each other.
+  read what it changes, and run the test above, which holds the two to each other. A request
+  that names no version gets the current one, which becomes 2027-01 on 2027-01-11, so nothing
+  that calls Polar may leave the header out: the SDK, the admin's reads and
+  `scripts/billing-sync.ts` all send it.
+- **The webhook endpoint has a version of its own.** Polar sends each event in the shape of the
+  `api_version` set on the endpoint, not the client's. The one endpoint,
+  `https://api.opensend.sh/webhooks/polar`, is on 2026-10 (checked on 2026-12-17), and it moves
+  with `POLAR_API_VERSION`: `PATCH /v1/webhooks/endpoints/{id}` with `api_version`, which keeps
+  its secret and applies to events made after it.
 - `react-router` and `@react-router/dev` are at 8.5.4 and `vite` at 8.4.2 since 2026-12-13,
   from 7.18.7 and 6.3.5, and no page changed for it. Vite 8 reads the `paths` of a tsconfig by
   itself (`resolve.tsconfigPaths` in the three `vite.config.ts`), so `vite-tsconfig-paths` is
