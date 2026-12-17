@@ -7180,7 +7180,10 @@ package edits that version's entry, since the changelog check refuses an older e
      `<slug>-java`, compiles a program against the jar in a folder of its own and runs it,
      which prints the version and where the class was loaded from (both must be the jar's),
      and compiles and runs the unit tests against the jar. It needs a JDK 17 or newer
-     (`JAVA_HOME`, or `java` and `javac` on the PATH) and `mvn` on the PATH. It ends with the
+     (`JAVA_HOME`, or `java` and `javac` on the PATH) and `mvn` on the PATH. While `JAVA_HOME`
+     is not set, the release sets it to Homebrew's `openjdk` when that is installed and puts
+     its `bin` first on the PATH for every step, since macOS keeps a `java` and a `javac` on
+     the PATH that only say no JDK is installed (the release of 2026-12-17 stopped there once). It ends with the
      folder. A publish makes the bundle Maven Central takes (`centralBundle` in
      `scripts/release/registries.ts`): the jar, its sources, its Javadoc and the pom, each
      signed by `gpg` with the key of the support address (`OpenSend <support@opensend.sh>`,

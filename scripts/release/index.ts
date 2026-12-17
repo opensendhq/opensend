@@ -2,6 +2,8 @@ import {
   RELEASE_ALL_OUT,
   RELEASE_ANONYMOUS_NPMRC,
   RELEASE_BRANCH,
+  RELEASE_BREW_JDK,
+  RELEASE_BREW_JDK_HOME,
   RELEASE_BUN_NODE_MARK,
   RELEASE_CARGO_PUBLISH,
   RELEASE_CARGO_TOKEN_ENV,
@@ -277,6 +279,17 @@ import { tmpdir } from 'node:os'
 import { basename, delimiter, dirname, join, resolve } from 'node:path'
 
 const root = resolve(import.meta.dir, '../..')
+const brewedJavaHome = (): string => {
+  if (process.env[RELEASE_JAVA_HOME_ENV] || !Bun.which(RELEASE_BREW_JDK[0])) return ''
+  const brewed = Bun.spawnSync(RELEASE_BREW_JDK, { stdout: 'pipe', stderr: 'ignore' })
+  const home = brewed.exitCode === 0 ? join(brewed.stdout.toString().trim(), RELEASE_BREW_JDK_HOME) : ''
+  return home && existsSync(join(home, RELEASE_JAVA_BIN, 'javac')) ? home : ''
+}
+const brewedJava = brewedJavaHome()
+if (brewedJava) {
+  process.env[RELEASE_JAVA_HOME_ENV] = brewedJava
+  process.env.PATH = [join(brewedJava, RELEASE_JAVA_BIN), process.env.PATH ?? ''].join(delimiter)
+}
 const plainPath = (process.env.PATH ?? '')
   .split(delimiter)
   .filter((dir) => !dir.includes(RELEASE_BUN_NODE_MARK))

@@ -155,6 +155,10 @@ export const RELEASE_JAVA_HOME_ENV: string = 'JAVA_HOME'
 
 export const RELEASE_JAVA_BIN: string = 'bin'
 
+export const RELEASE_BREW_JDK: string[] = ['brew', '--prefix', 'openjdk']
+
+export const RELEASE_BREW_JDK_HOME: string = 'libexec/openjdk.jdk/Contents/Home'
+
 export const RELEASE_NO_JAVA: string = `A JDK ${SDK_JAVA_FLOOR} or newer (java and javac on the PATH, or JAVA_HOME) and Maven (mvn on the PATH) were not found, and the Java SDK is tested and built with them. Install them, or check one package with bun run release:check sdk, cli, python, ruby, go or php.`
 
 export const RELEASE_DOTNET_FOLDER: string = SDK_DOTNET_ROOT
