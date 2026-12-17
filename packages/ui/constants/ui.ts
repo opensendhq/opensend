@@ -303,7 +303,6 @@ export const SOCIAL_PLATFORMS: SocialPlatforms = {
   GITHUB: 'github',
   TWITTER: 'twitter',
   LINKEDIN: 'linkedin',
-  DISCORD: 'discord',
 }
 
 export const CHOICE_ROW_CLASS: string =

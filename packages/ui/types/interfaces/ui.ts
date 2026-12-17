@@ -1413,7 +1413,6 @@ export interface SocialPlatforms {
   GITHUB: 'github'
   TWITTER: 'twitter'
   LINKEDIN: 'linkedin'
-  DISCORD: 'discord'
 }
 
 export interface StatusTones {
