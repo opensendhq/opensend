@@ -6587,12 +6587,11 @@ serves is the one the owner signed, and a program compiled against Central's cop
   test holds equal to `SDK_RUST_VERSION`. Each has a
   version of its own, like the CLI
   (`SDK_PYTHON_VERSION`, 1.2.0, held equal to `pyproject.toml`; `SDK_RUBY_VERSION`, 1.1.0,
-  written into `version.rb`, which the gemspec reads; `SDK_GO_VERSION`, 1.1.0, written into
+  written into `version.rb`, which the gemspec reads; `SDK_GO_VERSION`, 1.2.0, written into
   `constants.go` as `Version`, since a Go module has no version but its tag; `SDK_PHP_VERSION`,
   1.1.0, written into `Constants.php` as `VERSION`, since Packagist takes a version from its
-  tag too; Java, .NET and Rust at 1.1.0 as well). Those versions were cut on 2026-12-15, when
-  `server.inspect` opened to keys, and wait to be published: the registries serve Python 1.1.0
-  and the others 1.0.0. Each has a changelog
+  tag too; Java, .NET and Rust at 1.1.0). Each registry serves that version since 2026-12-17,
+  when the last of them went out. Each has a changelog
   track of its own (The changelog).
 - **Python.** `sdks/python`: `src/<module>/` holds a hand-written core (`_client.py`,
   `_errors.py`, `_webhooks.py`) and four generated files: `types.py` (a `TypedDict` for the input
@@ -9805,7 +9804,7 @@ Not proven, or not built:
   with SPF, DKIM, DMARC and ARC passing, it sent to itself and to a second engine, and then it
   sent and received through the platform with a key. Hetzner blocks outgoing ports 25 and 465 on
   a new account. Still untried: npm itself. `upgrade` took a newer version from the stand-in,
-  and needs the server's package to be published before it can take one from npm.
+  and has not been run against npm, where the server's package is since 2026-12-13.
 - **Coolify's file has run only as the plain container it amounts to, never inside Coolify.**
 - **What the hosts allow, read on 2026-12-11.** The owner asked that day for the release: the
   packages and an image published, the installer run on a real server with delivery tested to
@@ -9854,7 +9853,7 @@ Not proven, or not built:
 - **`server.inspect` answers keys since 2026-12-15.** How the server sends is a tool, a command
   (`server inspect`) and a method of every SDK: SDK 1.5.0 with API 1.5.0, CLI 1.3.0, Python 1.2.0
   and Ruby, Go, PHP, Java, .NET and Rust 1.1.0, all cut that day at the owner's word ("complete
-  all the code things") and waiting for him to publish them. It was left out of the minor version
+  all the code things") and all published by 2026-12-17. It was left out of the minor version
   of 2026-12-13 (SDK 1.4.0) for two reasons found that day, both fixed on 2026-12-15. Its `domains` counted the
   domains of every workspace on the server, which a key of one workspace must not read: it is
   now `null` for anybody but the owner of the server (`serverOwns`), and on our cloud. And on our

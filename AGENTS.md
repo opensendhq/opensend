@@ -168,16 +168,17 @@ This is a Bun workspace monorepo:
   and `bun run sdk:python`, `bun run sdk:ruby`, `bun run sdk:go`, `bun run sdk:php`,
   `bun run sdk:java`, `bun run sdk:dotnet` and `bun run sdk:rust` there run each one end to end
   (`docs/dashboard.md`, The SDKs in other languages). The Java SDK, the .NET SDK and the
-  Rust SDK were built on 2026-12-13 and are out at 1.0.0: the package `OpenSend` on NuGet and
-  the crate `opensend` on crates.io since that day, and `sh.opensend:opensend` on Maven
-  Central since 2026-12-14. The first four are published at 1.0.0
-  since 2026-12-13:
+  Rust SDK were built on 2026-12-13 and went out at 1.0.0: the package `OpenSend` on NuGet and
+  the crate `opensend` on crates.io that day, and `sh.opensend:opensend` on Maven
+  Central on 2026-12-14. The first four went out at 1.0.0
+  on 2026-12-13:
   `opensend-sdk` on PyPI and on RubyGems, the Go module by its tag in
   `opensendhq/opensend-go`, and `opensend/sdk` on Packagist by its tag in
   `opensendhq/opensend-php`. `sdks/laravel` is not a fifth language: it is the Laravel package
   on top of the PHP SDK (`opensend/laravel`), written by hand, run end to end by
   `bun run sdk:laravel`, and on Packagist at 1.0.0 since that day too, by its tag in
-  `opensendhq/opensend-laravel`
+  `opensendhq/opensend-laravel`. The version each registry serves now is the newest entry of
+  its changelog that carries `published` (`site-changelog-<language>.ts`)
 - `lint/house-rules.mjs` - The oxlint plugin behind the `house/` rules
 - `scripts/` - The dev scripts (`dev-*.sh`, `ports.sh`), the envless wrapper and the contributor
   setup (`envless.sh`, `env-checks.sh`, `env-setup`), the comment stripper, the commit rules, the
