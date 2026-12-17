@@ -34,6 +34,8 @@ export const DEPLOY_GUARD_REFUSED: DeployGuardCase[] = [
   { command: 'bun scripts/release/index.ts --publish', reason: DEPLOY_GUARD_REASONS.NPM },
   { command: 'bun scripts/release/index.ts rust --publish', reason: DEPLOY_GUARD_REASONS.NPM },
   { command: 'echo $NPM_TOKEN', reason: DEPLOY_GUARD_REASONS.NPM },
+  { command: 'printenv NPM_CONFIG_TOKEN', reason: DEPLOY_GUARD_REASONS.NPM },
+  { command: 'echo "$NPM_AUTH_TOKEN"', reason: DEPLOY_GUARD_REASONS.NPM },
   { command: './scripts/envless.sh sdk prod env', reason: DEPLOY_GUARD_REASONS.NPM },
   { command: 'twine upload dist/*', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
   { command: 'python3 -m twine upload dist/*', reason: DEPLOY_GUARD_REASONS.LANGUAGES },

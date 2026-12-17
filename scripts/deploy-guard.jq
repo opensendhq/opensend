@@ -15,7 +15,7 @@
   elif ($cmd | test("(^|[^A-Za-z0-9_-])(npm|pnpm|yarn|bun)(@\\S*)?(\\s[^|;&]*)?\\s(publish|unpublish|deprecate|dist-tag)([^A-Za-z0-9_-]|$)"))
     or ($cmd | test("(^|[^A-Za-z0-9_-])(npm|pnpm|yarn|bun)(@\\S*)?(\\s+--?[A-Za-z][^\\s|;&]*(\\s+[^-\\s|;&][^\\s|;&]*)?)*\\s+(pu|unp|dep|dist-tags?|stag|ow|ac|tr|to|or|tea)[a-z-]*([^A-Za-z0-9_-]|$)"))
     or ($cmd | test("scripts/release/index\\.ts(\\s[^|;&]*)?\\s--publish"))
-    or ($cmd | test("(^|[^A-Za-z0-9_-])NPM_TOKEN([^A-Za-z0-9_]|$)|_authToken|\\.npmrc([^A-Za-z0-9_-]|$)"))
+    or ($cmd | test("(^|[^A-Za-z0-9_-])NPM_((CONFIG|AUTH)_)?TOKEN([^A-Za-z0-9_]|$)|_authToken|\\.npmrc([^A-Za-z0-9_-]|$)"))
     or ($cmd | test("envless\\.sh\\s+(release|sdk)([^A-Za-z0-9_-]|$)|--project(\\s+|=)(release|sdk)([^A-Za-z0-9_-]|$)|envless\\.sh\\s+\\$|--project(\\s+|=)\\$"))
   then {
     hookSpecificOutput: {

@@ -647,7 +647,11 @@ export const RELEASE_ENVLESS_ENVIRONMENT: string = 'prod'
 export const releaseTokenCommand = (name: string): string =>
   `envless var set ${name} --workspace ${RELEASE_ENVLESS_WORKSPACE} --product ${PRODUCT_SLUG} --project ${RELEASE_ENVLESS_PROJECT} --env ${RELEASE_ENVLESS_ENVIRONMENT}`
 
-export const RELEASE_NPM_TOKEN_ENV: string = 'NPM_TOKEN'
+export const RELEASE_NPM_TOKEN_ENV: string = 'NPM_CONFIG_TOKEN'
+
+export const RELEASE_NPMRC_TOKEN_ENV: string = 'NPM_AUTH_TOKEN'
+
+export const RELEASE_TOKEN_RENAMES: Record<string, string> = { NPM_TOKEN: RELEASE_NPM_TOKEN_ENV }
 
 export const RELEASE_UV_TOKEN_ENV: string = 'UV_PUBLISH_TOKEN'
 
@@ -722,6 +726,12 @@ export const RELEASE_TOKEN_NAMES: string[] = [
   RELEASE_GPG_PASSPHRASE_ENV,
 ]
 
+export const RELEASE_STRIPPED_NAMES: string[] = [
+  ...RELEASE_TOKEN_NAMES,
+  ...Object.keys(RELEASE_TOKEN_RENAMES),
+  RELEASE_NPMRC_TOKEN_ENV,
+]
+
 export const RELEASE_GPG_PASSPHRASE: ReleaseToken = {
   name: RELEASE_GPG_PASSPHRASE_ENV,
   where: `optional: the passphrase of the GPG key of ${PRODUCT_SUPPORT_EMAIL}, which signs the Java SDK. Without it, gpg asks for it in a window of its own, which only someone at the Mac can answer`,
@@ -767,6 +777,21 @@ export const RELEASE_TOKEN_VALUES: string = 'scripts/release/token-values.ts'
 export const releaseLocalCreated = (): string =>
   `Made the environment ${RELEASE_ENVLESS_LOCAL} in the envless project ${RELEASE_ENVLESS_PROJECT}.`
 
+export const RELEASE_TOKEN_MOVE: string = 'scripts/release/token-move.ts'
+
+export const releaseRemoveByHand = (from: string, to: string, environment: string): string =>
+  `${to} holds the token in ${environment}, but envless asks for a verification code to remove ${from}, which only an interactive terminal can answer. Remove it in your own terminal (it asks for the code) or in the envless dashboard:\n  envless var rm ${from} ${RELEASE_ENVLESS_SCOPE.join(' ')} --env ${environment} --yes`
+
+export const RELEASE_NPM_WHOAMI_URL: string = 'https://registry.npmjs.org/-/whoami'
+
+export const releaseNpmAnswer = (user: string | null): string =>
+  user === null
+    ? `npm refuses the ${RELEASE_NPM_TOKEN_ENV} in envless: it is expired, revoked or mistyped.`
+    : `npm takes ${RELEASE_NPM_TOKEN_ENV} as ${user}.`
+
+export const releaseTokenMoved = (from: string, to: string, environment: string): string =>
+  `Moved ${from} to ${to} in ${environment}, keeping a value that was set, and removed ${from}.`
+
 export const releaseNamesAdded = (names: string[], environment: string): string =>
   `Added ${names.join(', ')} to ${environment}, each with an empty value.`
 
@@ -787,7 +812,7 @@ export const RELEASE_NPMRC_PREFIX: string = `${PRODUCT_SLUG}-npmrc-`
 
 export const RELEASE_NPMRC_FILE: string = '.npmrc'
 
-export const RELEASE_NPMRC_LINE: string = `//registry.npmjs.org/:_authToken=\${${RELEASE_NPM_TOKEN_ENV}}\n`
+export const RELEASE_NPMRC_LINE: string = `//registry.npmjs.org/:_authToken=\${${RELEASE_NPMRC_TOKEN_ENV}}\n`
 
 export const RELEASE_NPMRC_MODE: number = 0o600
 

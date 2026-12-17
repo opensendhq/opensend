@@ -91,6 +91,10 @@ export interface ReleaseEnvlessEntry {
   slug?: string
 }
 
+export interface ReleaseNpmUser {
+  username?: string
+}
+
 export interface ReleaseNpmConfig {
   user: string
   anonymous: string

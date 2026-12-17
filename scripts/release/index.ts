@@ -101,6 +101,7 @@ import {
   RELEASE_NPMRC_LINE,
   RELEASE_NPMRC_MODE,
   RELEASE_NPMRC_PREFIX,
+  RELEASE_NPMRC_TOKEN_ENV,
   RELEASE_NPM_CONFIG_ENV,
   RELEASE_NPM_TOKEN_ENV,
   RELEASE_NPM_WHERE,
@@ -177,6 +178,7 @@ import {
   RELEASE_SERVER_VERSION_WORD,
   RELEASE_SETUP_STEPS,
   RELEASE_SIGNATURE,
+  RELEASE_STRIPPED_NAMES,
   RELEASE_SMOKE_CJS,
   RELEASE_SMOKE_ESM,
   RELEASE_SMOKE_MANIFEST,
@@ -187,7 +189,6 @@ import {
   RELEASE_STATE_SCRIPT,
   RELEASE_TARBALLS_PREFIX,
   RELEASE_TOKENS,
-  RELEASE_TOKEN_NAMES,
   RELEASE_TOKEN_REFUSED,
   RELEASE_TSC,
   RELEASE_TSC_FLAGS,
@@ -281,7 +282,7 @@ const plainPath = (process.env.PATH ?? '')
   .filter((dir) => !dir.includes(RELEASE_BUN_NODE_MARK))
   .join(delimiter)
 const plain = {
-  ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !RELEASE_TOKEN_NAMES.includes(name))),
+  ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !RELEASE_STRIPPED_NAMES.includes(name))),
   PATH: plainPath,
 }
 const secret = (name: string): string => (process.env[name] ?? '').trim()
@@ -318,7 +319,7 @@ const npmConfig = (): ReleaseNpmConfig => {
   writeFileSync(config.user, RELEASE_NPMRC_LINE, { mode: RELEASE_NPMRC_MODE })
   writeFileSync(config.anonymous, '', { mode: RELEASE_NPMRC_MODE })
   const who = Bun.spawnSync(RELEASE_WHOAMI, {
-    env: { ...plain, ...tokened([RELEASE_NPM_TOKEN_ENV]), [RELEASE_NPM_CONFIG_ENV]: config.user },
+    env: { ...plain, [RELEASE_NPMRC_TOKEN_ENV]: secret(RELEASE_NPM_TOKEN_ENV), [RELEASE_NPM_CONFIG_ENV]: config.user },
     stdout: 'pipe',
     stderr: 'pipe',
   })
@@ -881,7 +882,7 @@ const npmPublished = (
   console.log(`Publish the ${label} ${version}...`)
   const done = Bun.spawnSync(['npm', 'publish', tarball, '--access', 'public'], {
     cwd: smoke,
-    env: { ...plain, ...tokened([RELEASE_NPM_TOKEN_ENV]), [RELEASE_NPM_CONFIG_ENV]: config.user },
+    env: { ...plain, [RELEASE_NPMRC_TOKEN_ENV]: secret(RELEASE_NPM_TOKEN_ENV), [RELEASE_NPM_CONFIG_ENV]: config.user },
     stdin: 'inherit',
     stdout: 'inherit',
     stderr: 'inherit',

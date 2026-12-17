@@ -7141,7 +7141,7 @@ package edits that version's entry, since the changelog check refuses an older e
    empty value, without touching a value that is set, so the owner only fills the values in. The
    owner asked for that on 2026-12-17 ("we want ... same key as null"); no release reads `local`.
    It was made that day and given the names, and `prod` was given the names it lacked.
-   `NPM_TOKEN` is for npm (a granular
+   `NPM_CONFIG_TOKEN` is for npm (a granular
    token limited to the `@open-send` scope, with publish rights and the two-factor bypass),
    `UV_PUBLISH_TOKEN` for PyPI (a token for the project), `GEM_HOST_API_KEY` for RubyGems (a key
    with the push scope; while the account's multi-factor level is UI and API every push asks for
@@ -7164,8 +7164,19 @@ package edits that version's entry, since the changelog check refuses an older e
    sessions' unfinished files included. A tag that is already there is left as it is. It ends
    with what it uploaded, what was out before it ran, and the steps that follow (5 to 7).
 
-   For npm it writes a temporary npm config that reads `NPM_TOKEN` (the file holds
-   `${NPM_TOKEN}`, never the token) and checks the token with `npm whoami` before building. It
+   Each token has one name in all three of the owner's products (OpenSend, Nextmail and
+   Mailbox): the name its own tool reads. So the npm token is `NPM_CONFIG_TOKEN`, which
+   `bun publish` reads; it was `NPM_TOKEN` here until 2026-12-17, when the owner asked for one
+   name everywhere, and `release:tokens` moved its value to the new name (`RELEASE_TOKEN_RENAMES`,
+   by `token-move.ts`, which never prints a value). envless asks for a verification code to
+   remove a variable, which only an interactive terminal answers, so the old name is removed by
+   the owner. The report also asks npm's registry (`/-/whoami`, the call `npm whoami` makes)
+   whether it takes the npm token, since a publish token of npm expires: on 2026-12-17 it
+   refused the token of every product, a week after they were made.
+   For npm the publish writes a temporary npm config that reads `NPM_AUTH_TOKEN`, which only
+   `npm whoami` and `npm publish` are given, with the value of `NPM_CONFIG_TOKEN` (the file holds
+   `${NPM_AUTH_TOKEN}`, never the token, and npm never sees a variable it would read as its own
+   setting), and checks the token with `npm whoami` before building. It
    waits half a minute for npm to list each version, asking npm anonymously (an empty npm
    config), because npm shows a version it is still checking to its owner.
    npm checks every new version for malware before anyone can install it: its Versions tab says
@@ -7182,8 +7193,8 @@ package edits that version's entry, since the changelog check refuses an older e
 
    Agents publish by that one command and no other way. `scripts/deploy-guard.jq` lets
    `bun run release:publish`, `bun run release:tokens` and `bun run image:publish` through and
-   refuses the release script's `--publish` run by hand, any command naming `NPM_TOKEN`,
-   `_authToken` or `.npmrc`, the envless projects `sdk` and `release` (named or behind a
+   refuses the release script's `--publish` run by hand, any command naming `NPM_CONFIG_TOKEN`,
+   `NPM_TOKEN`, `NPM_AUTH_TOKEN`, `_authToken` or `.npmrc`, the envless projects `sdk` and `release` (named or behind a
    variable), `publish`, `unpublish`, `deprecate` and `dist-tag`, npm's `stage`, `owner`,
    `access`, `trust`, `token`, `org` and `team` in every abbreviation npm accepts (`pub`, `unp`,
    `dist-tags` and the like), whatever runs them. Since 2026-12-13, at the owner's word, two steps
@@ -7279,7 +7290,7 @@ package edits that version's entry, since the changelog check refuses an older e
    the apex, `v=MCPv1; k=ed25519; p=<public key>`, where the public key is
    `openssl pkey -in key.pem -pubout -outform DER | tail -c 32 | base64`, check it with
    `dig TXT opensend.sh`, then run `mcp-publisher login dns --domain opensend.sh --private-key
-   <hex>` with the key's 32 bytes in hex. Keep the key in envless beside `NPM_TOKEN`: the
+   <hex>` with the key's 32 bytes in hex. Keep the key in envless beside `NPM_CONFIG_TOKEN`: the
    Registry's sign-in expires, and a later listing signs in again. The namespace was proven on
    2026-12-13 with that record on the apex, and since that day an agent may run the listing; the
    key is the owner's to keep. It was not kept the first time: the same evening the sign-in had

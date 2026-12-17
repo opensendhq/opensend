@@ -22,7 +22,8 @@ Code loads this file, and the import below pulls `AGENTS.md` in with it:
   pnpm, yarn or bun publishing, unpublishing, deprecating or moving a dist-tag, and their `stage`,
   `owner`, `access`, `trust`, `token`, `org` and `team`, in every abbreviation npm accepts;
   the release script's `--publish` run by hand; any
-  command naming `NPM_TOKEN`, `_authToken` or `.npmrc`; the envless projects `sdk` and
+  command naming `NPM_CONFIG_TOKEN` (the npm token, `NPM_TOKEN` until 2026-12-17),
+  `NPM_TOKEN`, `NPM_AUTH_TOKEN`, `_authToken` or `.npmrc`; the envless projects `sdk` and
   `release`, named or behind a variable; and, for the SDKs in other languages, an upload to PyPI
   (`twine`, or `publish` of uv, poetry, flit, hatch or pdm, and any command naming
   `UV_PUBLISH_TOKEN`), RubyGems (`gem push`, `yank`,
