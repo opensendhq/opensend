@@ -123,6 +123,8 @@ export const broadcastDraftOf = (broadcast: DashboardApiBroadcast): DashboardBro
   topicId: broadcast.topicId ?? '',
   from: broadcast.from,
   replyTo: broadcast.replyTo,
+  openTracking: broadcast.openTracking,
+  clickTracking: broadcast.clickTracking,
   subject: broadcast.subject,
   html: broadcast.html ?? '',
   text: broadcast.text ?? '',
@@ -156,6 +158,8 @@ export const broadcastInputOf = (id: string, draft: DashboardBroadcastDraft) => 
   topicId: draft.topicId || null,
   from: draft.from.trim(),
   ...(studioReplyInvalid(draft.replyTo) ? {} : { replyTo: draft.replyTo.trim() }),
+  openTracking: draft.openTracking,
+  clickTracking: draft.clickTracking,
   ...(draft.subject.trim() ? { subject: draft.subject.trim() } : {}),
   ...(draft.design
     ? { design: draft.design }

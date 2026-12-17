@@ -5,6 +5,7 @@ import { SitePageContext } from '@/lib/site-page-context'
 import { ArrowRight } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
 import { Badge } from '@repo/ui/components/badge'
+import { LanguageMark } from '@repo/ui/components/docs/language-mark'
 import { Reveal } from '@repo/ui/components/reveal'
 import { TIMELINE_TONES } from '@repo/ui/constants/shell'
 import { STRIP_LABEL_CLASS } from '@repo/ui/constants/tones'
@@ -40,7 +41,13 @@ export function SiteRelated() {
                 className="hover:bg-card focus-visible:bg-card flex flex-col gap-2 p-6 no-underline outline-none transition-hover sm:p-8"
               >
                 <span className="text-foreground flex min-h-5 items-center gap-2.5">
-                  {Mark ? <Mark className="size-5" /> : <ArrowRight className="size-4" />}
+                  {link.mark ? (
+                    <LanguageMark language={link.mark} className="size-5" />
+                  ) : Mark ? (
+                    <Mark className="size-5" />
+                  ) : (
+                    <ArrowRight className="size-4" />
+                  )}
                   {link.soon ? (
                     <Badge variant={TIMELINE_TONES.NEUTRAL}>{m['homepage.menu.soon']()}</Badge>
                   ) : null}

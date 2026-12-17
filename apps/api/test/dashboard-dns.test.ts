@@ -189,7 +189,7 @@ describe.each(Object.keys(STORES))('DNS connections on the %s store', (kind) => 
     const refused = await call('POST', API_PATHS.DASHBOARD_DOMAIN_CONNECTIONS)
     expect(refused.status).toBe(409)
     expect(refused.body.error.code).toBe('dns_connect_unavailable')
-    expect(refused.body.error.message).toContain('Add the records by hand for now.')
+    expect(refused.body.error.message).toContain('Add the records at your DNS provider yourself.')
     expect(made('POST /dns-connections')).toHaveLength(0)
     expect(api.state.dnsStarts).toBe(0)
   })

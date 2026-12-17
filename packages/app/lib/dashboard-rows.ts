@@ -383,8 +383,24 @@ export const broadcastEditable = (broadcast: DashboardApiBroadcast): boolean =>
   broadcast.status === DASHBOARD_BROADCAST_STATUSES.DRAFT ||
   broadcast.status === DASHBOARD_BROADCAST_STATUSES.SCHEDULED
 
-export const broadcastDetailsOf = (broadcast: DashboardApiBroadcast): PropertyListItem[] => [
+const broadcastTrackingOf = (broadcast: DashboardApiBroadcast, untracked: boolean): string => {
+  if (untracked) return m['dashboard.rows.trackingNone']()
+  if (broadcast.openTracking && broadcast.clickTracking) return m['dashboard.rows.trackingBoth']()
+  if (broadcast.openTracking) return m['dashboard.rows.trackingOpens']()
+  if (broadcast.clickTracking) return m['dashboard.rows.trackingClicks']()
+  return m['dashboard.rows.trackingNone']()
+}
+
+export const broadcastDetailsOf = (
+  broadcast: DashboardApiBroadcast,
+  untracked: boolean,
+): PropertyListItem[] => [
   { id: 'audience', label: m['dashboard.rows.audience'](), value: broadcast.audienceName },
+  {
+    id: 'tracking',
+    label: m['dashboard.rows.tracking'](),
+    value: broadcastTrackingOf(broadcast, untracked),
+  },
   {
     id: 'recipients',
     label: m['dashboard.rows.recipients'](),

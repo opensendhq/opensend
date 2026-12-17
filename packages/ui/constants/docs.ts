@@ -49,6 +49,15 @@ import {
   siV0,
   siYarn,
 } from 'simple-icons'
+import {
+  BRAND_BOLT,
+  BRAND_GROK,
+  BRAND_LOVABLE,
+  BRAND_OPENAI,
+  BRAND_POSTMARK,
+  BRAND_SENDGRID,
+  BRAND_SENDIO,
+} from '#ui/constants/brand-art'
 import type { Language, Rule, TokenKind } from '#ui/types/types/docs'
 import type { Brand } from '#ui/types/types/docs'
 import type { CodeLanguages, HttpMethods, TokenKinds } from '#ui/types/interfaces/docs'
@@ -349,6 +358,8 @@ export const TILES: Record<string, { short: string; className: string }> = {
 
 export const BRAND_DIM_BELOW: number = 0.08
 
+export const BRAND_VIEW_BOX: string = '0 0 24 24'
+
 export const BRAND_FLY_PURPLE: string = '996BEC'
 
 export const BRAND_BETTER_AUTH_BLACK: string = '000000'
@@ -410,6 +421,9 @@ export const BRANDS: Record<string, Brand> = {
   cloudflare: brand(siCloudflare),
   resend: brand(siResend),
   mailgun: brand(siMailgun),
+  sendio: BRAND_SENDIO,
+  sendgrid: BRAND_SENDGRID,
+  postmark: BRAND_POSTMARK,
   bash: brand(siGnubash),
   json: brand(siJson),
 
@@ -417,6 +431,9 @@ export const BRANDS: Record<string, Brand> = {
   perplexity: brand(siPerplexity),
   'claude-code': brand(siClaudecode),
   cursor: brand(siCursor),
+  'grok-build': BRAND_GROK,
+  codex: BRAND_OPENAI,
+  chatgpt: BRAND_OPENAI,
   github: brand(siGithub),
   hetzner: brand(siHetzner),
   digitalocean: brand(siDigitalocean),
@@ -429,5 +446,7 @@ export const BRANDS: Record<string, Brand> = {
   'github-copilot': brand(siGithubcopilot),
   'gemini-cli': brand(siGooglegemini),
   v0: brand(siV0),
+  bolt: BRAND_BOLT,
+  lovable: BRAND_LOVABLE,
   replit: brand(siReplit),
 }

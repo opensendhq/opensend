@@ -301,17 +301,19 @@ func (page *EmailsListOutput) listPage() listPage[EmailsListOutputData] {
 }
 
 type BroadcastsCreateInput struct {
-	Name       string                                `json:"name"`
-	AudienceID string                                `json:"audienceId"`
-	TopicID    Nullable[string]                      `json:"topicId,omitzero"`
-	Subject    *string                               `json:"subject,omitzero"`
-	From       *string                               `json:"from,omitzero"`
-	ReplyTo    *string                               `json:"replyTo,omitzero"`
-	HTML       *string                               `json:"html,omitzero"`
-	Text       *string                               `json:"text,omitzero"`
-	Design     Nullable[BroadcastsCreateInputDesign] `json:"design,omitzero"`
-	Starter    *string                               `json:"starter,omitzero"`
-	Style      *string                               `json:"style,omitzero"`
+	Name          string                                `json:"name"`
+	AudienceID    string                                `json:"audienceId"`
+	TopicID       Nullable[string]                      `json:"topicId,omitzero"`
+	Subject       *string                               `json:"subject,omitzero"`
+	From          *string                               `json:"from,omitzero"`
+	ReplyTo       *string                               `json:"replyTo,omitzero"`
+	OpenTracking  *bool                                 `json:"openTracking,omitzero"`
+	ClickTracking *bool                                 `json:"clickTracking,omitzero"`
+	HTML          *string                               `json:"html,omitzero"`
+	Text          *string                               `json:"text,omitzero"`
+	Design        Nullable[BroadcastsCreateInputDesign] `json:"design,omitzero"`
+	Starter       *string                               `json:"starter,omitzero"`
+	Style         *string                               `json:"style,omitzero"`
 }
 
 type BroadcastsCreateInputDesign struct {
@@ -358,25 +360,27 @@ type BroadcastsCreateInputDesignBody struct {
 }
 
 type BroadcastsCreateOutput struct {
-	Object       string                        `json:"object"`
-	ID           string                        `json:"id"`
-	Name         string                        `json:"name"`
-	Subject      string                        `json:"subject"`
-	AudienceID   string                        `json:"audienceId"`
-	AudienceName string                        `json:"audienceName"`
-	TopicID      *string                       `json:"topicId"`
-	Status       string                        `json:"status"`
-	ScheduledAt  *string                       `json:"scheduledAt"`
-	SentAt       *string                       `json:"sentAt"`
-	Recipients   int64                         `json:"recipients"`
-	Delivered    int64                         `json:"delivered"`
-	Failed       int64                         `json:"failed"`
-	From         string                        `json:"from"`
-	ReplyTo      string                        `json:"replyTo"`
-	HTML         *string                       `json:"html"`
-	Text         *string                       `json:"text"`
-	Design       *BroadcastsCreateOutputDesign `json:"design"`
-	CreatedAt    string                        `json:"createdAt"`
+	Object        string                        `json:"object"`
+	ID            string                        `json:"id"`
+	Name          string                        `json:"name"`
+	Subject       string                        `json:"subject"`
+	AudienceID    string                        `json:"audienceId"`
+	AudienceName  string                        `json:"audienceName"`
+	TopicID       *string                       `json:"topicId"`
+	Status        string                        `json:"status"`
+	ScheduledAt   *string                       `json:"scheduledAt"`
+	SentAt        *string                       `json:"sentAt"`
+	Recipients    int64                         `json:"recipients"`
+	Delivered     int64                         `json:"delivered"`
+	Failed        int64                         `json:"failed"`
+	From          string                        `json:"from"`
+	ReplyTo       string                        `json:"replyTo"`
+	OpenTracking  bool                          `json:"openTracking"`
+	ClickTracking bool                          `json:"clickTracking"`
+	HTML          *string                       `json:"html"`
+	Text          *string                       `json:"text"`
+	Design        *BroadcastsCreateOutputDesign `json:"design"`
+	CreatedAt     string                        `json:"createdAt"`
 }
 
 type BroadcastsCreateOutputDesign struct {
@@ -423,15 +427,17 @@ type BroadcastsCreateOutputDesignBody struct {
 }
 
 type BroadcastsUpdateInput struct {
-	Name       *string                               `json:"name,omitzero"`
-	AudienceID *string                               `json:"audienceId,omitzero"`
-	TopicID    Nullable[string]                      `json:"topicId,omitzero"`
-	Subject    *string                               `json:"subject,omitzero"`
-	From       *string                               `json:"from,omitzero"`
-	ReplyTo    *string                               `json:"replyTo,omitzero"`
-	HTML       Nullable[string]                      `json:"html,omitzero"`
-	Text       Nullable[string]                      `json:"text,omitzero"`
-	Design     Nullable[BroadcastsUpdateInputDesign] `json:"design,omitzero"`
+	Name          *string                               `json:"name,omitzero"`
+	AudienceID    *string                               `json:"audienceId,omitzero"`
+	TopicID       Nullable[string]                      `json:"topicId,omitzero"`
+	Subject       *string                               `json:"subject,omitzero"`
+	From          *string                               `json:"from,omitzero"`
+	ReplyTo       *string                               `json:"replyTo,omitzero"`
+	OpenTracking  *bool                                 `json:"openTracking,omitzero"`
+	ClickTracking *bool                                 `json:"clickTracking,omitzero"`
+	HTML          Nullable[string]                      `json:"html,omitzero"`
+	Text          Nullable[string]                      `json:"text,omitzero"`
+	Design        Nullable[BroadcastsUpdateInputDesign] `json:"design,omitzero"`
 }
 
 type BroadcastsUpdateInputDesign struct {
@@ -478,25 +484,27 @@ type BroadcastsUpdateInputDesignBody struct {
 }
 
 type BroadcastsUpdateOutput struct {
-	Object       string                        `json:"object"`
-	ID           string                        `json:"id"`
-	Name         string                        `json:"name"`
-	Subject      string                        `json:"subject"`
-	AudienceID   string                        `json:"audienceId"`
-	AudienceName string                        `json:"audienceName"`
-	TopicID      *string                       `json:"topicId"`
-	Status       string                        `json:"status"`
-	ScheduledAt  *string                       `json:"scheduledAt"`
-	SentAt       *string                       `json:"sentAt"`
-	Recipients   int64                         `json:"recipients"`
-	Delivered    int64                         `json:"delivered"`
-	Failed       int64                         `json:"failed"`
-	From         string                        `json:"from"`
-	ReplyTo      string                        `json:"replyTo"`
-	HTML         *string                       `json:"html"`
-	Text         *string                       `json:"text"`
-	Design       *BroadcastsUpdateOutputDesign `json:"design"`
-	CreatedAt    string                        `json:"createdAt"`
+	Object        string                        `json:"object"`
+	ID            string                        `json:"id"`
+	Name          string                        `json:"name"`
+	Subject       string                        `json:"subject"`
+	AudienceID    string                        `json:"audienceId"`
+	AudienceName  string                        `json:"audienceName"`
+	TopicID       *string                       `json:"topicId"`
+	Status        string                        `json:"status"`
+	ScheduledAt   *string                       `json:"scheduledAt"`
+	SentAt        *string                       `json:"sentAt"`
+	Recipients    int64                         `json:"recipients"`
+	Delivered     int64                         `json:"delivered"`
+	Failed        int64                         `json:"failed"`
+	From          string                        `json:"from"`
+	ReplyTo       string                        `json:"replyTo"`
+	OpenTracking  bool                          `json:"openTracking"`
+	ClickTracking bool                          `json:"clickTracking"`
+	HTML          *string                       `json:"html"`
+	Text          *string                       `json:"text"`
+	Design        *BroadcastsUpdateOutputDesign `json:"design"`
+	CreatedAt     string                        `json:"createdAt"`
 }
 
 type BroadcastsUpdateOutputDesign struct {
@@ -615,25 +623,27 @@ type BroadcastsEditInputOperationsFonts struct {
 }
 
 type BroadcastsEditOutput struct {
-	Object       string                      `json:"object"`
-	ID           string                      `json:"id"`
-	Name         string                      `json:"name"`
-	Subject      string                      `json:"subject"`
-	AudienceID   string                      `json:"audienceId"`
-	AudienceName string                      `json:"audienceName"`
-	TopicID      *string                     `json:"topicId"`
-	Status       string                      `json:"status"`
-	ScheduledAt  *string                     `json:"scheduledAt"`
-	SentAt       *string                     `json:"sentAt"`
-	Recipients   int64                       `json:"recipients"`
-	Delivered    int64                       `json:"delivered"`
-	Failed       int64                       `json:"failed"`
-	From         string                      `json:"from"`
-	ReplyTo      string                      `json:"replyTo"`
-	HTML         *string                     `json:"html"`
-	Text         *string                     `json:"text"`
-	Design       *BroadcastsEditOutputDesign `json:"design"`
-	CreatedAt    string                      `json:"createdAt"`
+	Object        string                      `json:"object"`
+	ID            string                      `json:"id"`
+	Name          string                      `json:"name"`
+	Subject       string                      `json:"subject"`
+	AudienceID    string                      `json:"audienceId"`
+	AudienceName  string                      `json:"audienceName"`
+	TopicID       *string                     `json:"topicId"`
+	Status        string                      `json:"status"`
+	ScheduledAt   *string                     `json:"scheduledAt"`
+	SentAt        *string                     `json:"sentAt"`
+	Recipients    int64                       `json:"recipients"`
+	Delivered     int64                       `json:"delivered"`
+	Failed        int64                       `json:"failed"`
+	From          string                      `json:"from"`
+	ReplyTo       string                      `json:"replyTo"`
+	OpenTracking  bool                        `json:"openTracking"`
+	ClickTracking bool                        `json:"clickTracking"`
+	HTML          *string                     `json:"html"`
+	Text          *string                     `json:"text"`
+	Design        *BroadcastsEditOutputDesign `json:"design"`
+	CreatedAt     string                      `json:"createdAt"`
 }
 
 type BroadcastsEditOutputDesign struct {
@@ -684,25 +694,27 @@ type BroadcastsSendInput struct {
 }
 
 type BroadcastsSendOutput struct {
-	Object       string                      `json:"object"`
-	ID           string                      `json:"id"`
-	Name         string                      `json:"name"`
-	Subject      string                      `json:"subject"`
-	AudienceID   string                      `json:"audienceId"`
-	AudienceName string                      `json:"audienceName"`
-	TopicID      *string                     `json:"topicId"`
-	Status       string                      `json:"status"`
-	ScheduledAt  *string                     `json:"scheduledAt"`
-	SentAt       *string                     `json:"sentAt"`
-	Recipients   int64                       `json:"recipients"`
-	Delivered    int64                       `json:"delivered"`
-	Failed       int64                       `json:"failed"`
-	From         string                      `json:"from"`
-	ReplyTo      string                      `json:"replyTo"`
-	HTML         *string                     `json:"html"`
-	Text         *string                     `json:"text"`
-	Design       *BroadcastsSendOutputDesign `json:"design"`
-	CreatedAt    string                      `json:"createdAt"`
+	Object        string                      `json:"object"`
+	ID            string                      `json:"id"`
+	Name          string                      `json:"name"`
+	Subject       string                      `json:"subject"`
+	AudienceID    string                      `json:"audienceId"`
+	AudienceName  string                      `json:"audienceName"`
+	TopicID       *string                     `json:"topicId"`
+	Status        string                      `json:"status"`
+	ScheduledAt   *string                     `json:"scheduledAt"`
+	SentAt        *string                     `json:"sentAt"`
+	Recipients    int64                       `json:"recipients"`
+	Delivered     int64                       `json:"delivered"`
+	Failed        int64                       `json:"failed"`
+	From          string                      `json:"from"`
+	ReplyTo       string                      `json:"replyTo"`
+	OpenTracking  bool                        `json:"openTracking"`
+	ClickTracking bool                        `json:"clickTracking"`
+	HTML          *string                     `json:"html"`
+	Text          *string                     `json:"text"`
+	Design        *BroadcastsSendOutputDesign `json:"design"`
+	CreatedAt     string                      `json:"createdAt"`
 }
 
 type BroadcastsSendOutputDesign struct {
@@ -801,25 +813,27 @@ type BroadcastsDuplicateInput struct {
 }
 
 type BroadcastsDuplicateOutput struct {
-	Object       string                           `json:"object"`
-	ID           string                           `json:"id"`
-	Name         string                           `json:"name"`
-	Subject      string                           `json:"subject"`
-	AudienceID   string                           `json:"audienceId"`
-	AudienceName string                           `json:"audienceName"`
-	TopicID      *string                          `json:"topicId"`
-	Status       string                           `json:"status"`
-	ScheduledAt  *string                          `json:"scheduledAt"`
-	SentAt       *string                          `json:"sentAt"`
-	Recipients   int64                            `json:"recipients"`
-	Delivered    int64                            `json:"delivered"`
-	Failed       int64                            `json:"failed"`
-	From         string                           `json:"from"`
-	ReplyTo      string                           `json:"replyTo"`
-	HTML         *string                          `json:"html"`
-	Text         *string                          `json:"text"`
-	Design       *BroadcastsDuplicateOutputDesign `json:"design"`
-	CreatedAt    string                           `json:"createdAt"`
+	Object        string                           `json:"object"`
+	ID            string                           `json:"id"`
+	Name          string                           `json:"name"`
+	Subject       string                           `json:"subject"`
+	AudienceID    string                           `json:"audienceId"`
+	AudienceName  string                           `json:"audienceName"`
+	TopicID       *string                          `json:"topicId"`
+	Status        string                           `json:"status"`
+	ScheduledAt   *string                          `json:"scheduledAt"`
+	SentAt        *string                          `json:"sentAt"`
+	Recipients    int64                            `json:"recipients"`
+	Delivered     int64                            `json:"delivered"`
+	Failed        int64                            `json:"failed"`
+	From          string                           `json:"from"`
+	ReplyTo       string                           `json:"replyTo"`
+	OpenTracking  bool                             `json:"openTracking"`
+	ClickTracking bool                             `json:"clickTracking"`
+	HTML          *string                          `json:"html"`
+	Text          *string                          `json:"text"`
+	Design        *BroadcastsDuplicateOutputDesign `json:"design"`
+	CreatedAt     string                           `json:"createdAt"`
 }
 
 type BroadcastsDuplicateOutputDesign struct {
@@ -866,25 +880,27 @@ type BroadcastsDuplicateOutputDesignBody struct {
 }
 
 type BroadcastsGetOutput struct {
-	Object       string                     `json:"object"`
-	ID           string                     `json:"id"`
-	Name         string                     `json:"name"`
-	Subject      string                     `json:"subject"`
-	AudienceID   string                     `json:"audienceId"`
-	AudienceName string                     `json:"audienceName"`
-	TopicID      *string                    `json:"topicId"`
-	Status       string                     `json:"status"`
-	ScheduledAt  *string                    `json:"scheduledAt"`
-	SentAt       *string                    `json:"sentAt"`
-	Recipients   int64                      `json:"recipients"`
-	Delivered    int64                      `json:"delivered"`
-	Failed       int64                      `json:"failed"`
-	From         string                     `json:"from"`
-	ReplyTo      string                     `json:"replyTo"`
-	HTML         *string                    `json:"html"`
-	Text         *string                    `json:"text"`
-	Design       *BroadcastsGetOutputDesign `json:"design"`
-	CreatedAt    string                     `json:"createdAt"`
+	Object        string                     `json:"object"`
+	ID            string                     `json:"id"`
+	Name          string                     `json:"name"`
+	Subject       string                     `json:"subject"`
+	AudienceID    string                     `json:"audienceId"`
+	AudienceName  string                     `json:"audienceName"`
+	TopicID       *string                    `json:"topicId"`
+	Status        string                     `json:"status"`
+	ScheduledAt   *string                    `json:"scheduledAt"`
+	SentAt        *string                    `json:"sentAt"`
+	Recipients    int64                      `json:"recipients"`
+	Delivered     int64                      `json:"delivered"`
+	Failed        int64                      `json:"failed"`
+	From          string                     `json:"from"`
+	ReplyTo       string                     `json:"replyTo"`
+	OpenTracking  bool                       `json:"openTracking"`
+	ClickTracking bool                       `json:"clickTracking"`
+	HTML          *string                    `json:"html"`
+	Text          *string                    `json:"text"`
+	Design        *BroadcastsGetOutputDesign `json:"design"`
+	CreatedAt     string                     `json:"createdAt"`
 }
 
 type BroadcastsGetOutputDesign struct {
@@ -948,25 +964,27 @@ type BroadcastsListOutput struct {
 }
 
 type BroadcastsListOutputData struct {
-	Object       string                          `json:"object"`
-	ID           string                          `json:"id"`
-	Name         string                          `json:"name"`
-	Subject      string                          `json:"subject"`
-	AudienceID   string                          `json:"audienceId"`
-	AudienceName string                          `json:"audienceName"`
-	TopicID      *string                         `json:"topicId"`
-	Status       string                          `json:"status"`
-	ScheduledAt  *string                         `json:"scheduledAt"`
-	SentAt       *string                         `json:"sentAt"`
-	Recipients   int64                           `json:"recipients"`
-	Delivered    int64                           `json:"delivered"`
-	Failed       int64                           `json:"failed"`
-	From         string                          `json:"from"`
-	ReplyTo      string                          `json:"replyTo"`
-	HTML         *string                         `json:"html"`
-	Text         *string                         `json:"text"`
-	Design       *BroadcastsListOutputDataDesign `json:"design"`
-	CreatedAt    string                          `json:"createdAt"`
+	Object        string                          `json:"object"`
+	ID            string                          `json:"id"`
+	Name          string                          `json:"name"`
+	Subject       string                          `json:"subject"`
+	AudienceID    string                          `json:"audienceId"`
+	AudienceName  string                          `json:"audienceName"`
+	TopicID       *string                         `json:"topicId"`
+	Status        string                          `json:"status"`
+	ScheduledAt   *string                         `json:"scheduledAt"`
+	SentAt        *string                         `json:"sentAt"`
+	Recipients    int64                           `json:"recipients"`
+	Delivered     int64                           `json:"delivered"`
+	Failed        int64                           `json:"failed"`
+	From          string                          `json:"from"`
+	ReplyTo       string                          `json:"replyTo"`
+	OpenTracking  bool                            `json:"openTracking"`
+	ClickTracking bool                            `json:"clickTracking"`
+	HTML          *string                         `json:"html"`
+	Text          *string                         `json:"text"`
+	Design        *BroadcastsListOutputDataDesign `json:"design"`
+	CreatedAt     string                          `json:"createdAt"`
 }
 
 type BroadcastsListOutputDataDesign struct {

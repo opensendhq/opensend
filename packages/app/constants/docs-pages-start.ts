@@ -225,7 +225,7 @@ export const DOCS_PAGE_AUTHENTICATION: DocsPage = {
           '`viewer`: reads everything and changes nothing.',
         ),
         docsNote(
-          'A few methods answer a signed-in person only, and refuse every key: making another workspace and closing one, changing your own name, picture and sign-in address, deleting your account, the settings of a server of your own, the two-factor rule of a workspace, which emails about the plan you get, and the kept chats of the assistant. Their pages in the reference say so.',
+          'A few methods answer a signed-in person only, and refuse every key: making another workspace and closing one, changing your own name, picture and sign-in address, deleting your account, changing the settings of a server of your own, the two-factor rule of a workspace, which emails about the plan you get, finishing a DNS connection, and the kept chats of the assistant. Their pages in the reference say so.',
         ),
         docsTextOf(
           () => `People join by invitation, and teammates come with a paid plan. The free plan is for you alone: its Team tab shows ${DASHBOARD_TEAM_SEE_PLANS()} where ${DASHBOARD_TEAM_INVITE()} would be. Choose a step to see its screen.`,

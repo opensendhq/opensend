@@ -1,4 +1,5 @@
 import { HomepageSection } from '@/components/homepage/homepage-section'
+import { SitePageMark } from '@/components/site/site-page-mark'
 import {
   HOMEPAGE_INSET_CLASS,
   HOMEPAGE_LEDE_CLASS,
@@ -38,7 +39,7 @@ export function SiteHero({
   children,
 }: SiteHeroProps) {
   const page = use(SitePageContext)
-  const Mark = tag?.icon ?? page?.link.icon ?? SquaresFour
+  const Mark = tag?.icon ?? (page?.link.mark ? SitePageMark : page?.link.icon) ?? SquaresFour
   const label = tag?.label ?? page?.menu?.label() ?? page?.link.title()
 
   return (

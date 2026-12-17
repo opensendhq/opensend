@@ -3620,7 +3620,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "code": "dns_connect_unavailable",
       "status": 409,
       "type": "conflict_error",
-      "message": "Connecting a DNS provider from here is not available yet, because the sending platform cannot finish a connection started here. Add the records by hand for now."
+      "message": "Connecting a DNS provider is not available on this server. Add the records at your DNS provider yourself."
     }
   ],
   "events": [
@@ -3768,7 +3768,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
   },
   "sdk": {
     "package": "@open-send/sdk",
-    "version": "1.5.0",
+    "version": "1.6.0",
     "node": "20.3.0",
     "keyEnv": "OPENSEND_API_KEY",
     "urlEnv": "OPENSEND_API_URL",
@@ -3908,7 +3908,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
     "go": {
       "package": "github.com/opensendhq/opensend-go",
       "module": "opensend",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "floor": "1.26",
       "keyEnv": "OPENSEND_API_KEY",
       "urlEnv": "OPENSEND_API_URL",

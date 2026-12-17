@@ -61,7 +61,7 @@ export const BLOG_POST_PRICING: BlogPost = {
   description: () =>
     `What Resend costs at each size, how its email and marketing prices add up, and what the same month costs on ${PRODUCT_NAME}.`,
   published: '2026-12-05',
-  updated: '2026-12-13',
+  updated: '2026-12-17',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topic: () => m['blog.topics.comparisons'](),
   cover: {
@@ -85,7 +85,7 @@ export const BLOG_POST_PRICING: BlogPost = {
       title: 'How Resend prices email',
       blocks: [
         docsText(
-          `Resend sells email by the month. You choose a plan and a size, and each email past that size is billed by the thousand. These are the options its pricing page offered on ${blogDate(HOMEPAGE_COMPARE_READ_ON)}.`,
+          `Resend sells email by the month. You choose a plan and a size, and each email past that size is billed by the thousand, once pay-as-you-go is switched on. These are the options its pricing page offered on ${blogDate(HOMEPAGE_COMPARE_READ_ON)}.`,
         ),
         docsTable(
           "Resend's email plans",
@@ -118,7 +118,7 @@ export const BLOG_POST_PRICING: BlogPost = {
           ]),
         ),
         docsText(
-          'So a team that sends receipts and a newsletter pays two prices, and the second one grows with the list, however rarely the list is written to.',
+          'So a team that sends receipts and sends its newsletter as broadcasts pays two prices, and the second one grows with the list, however rarely the list is written to.',
         ),
       ],
     },
@@ -148,7 +148,7 @@ export const BLOG_POST_PRICING: BlogPost = {
       blocks: [
         docsList(
           'Each row takes the cheapest option at that size, which is sometimes a smaller plan with extra emails on top.',
-          'The prices are by the month, before tax. Each paid plan is also sold by the year.',
+          'The prices are by the month, before tax. Resend sells its plans by the month only. Ours are also sold by the year.',
           'Nothing here covers add-ons such as a dedicated IP address.',
           'With a short list, the marketing bill at Resend is smaller or nothing.',
         ),
@@ -164,7 +164,7 @@ export const BLOG_POST_PRICING: BlogPost = {
         docsList(
           'You only send transactional email, at a size where Resend costs less: there is no reason in the price to move.',
           'You send to a list as well: add the contacts to the comparison, because that is where the two differ most.',
-          `You want to run it yourself: <postSelfHosted>${PRODUCT_NAME} runs on your own server</postSelfHosted>, with no plan to buy. You pay your host, and ${APP_NAME} for the mail it sends.`,
+          `You want to run it yourself: <postSelfHosted>${PRODUCT_NAME} runs on your own server</postSelfHosted>, with no plan to buy. You pay your host, and ${APP_NAME} only for the mail you send through it.`,
         ),
         docsText(
           'Price is one reason among several. <postAlternatives>Seven alternatives are compared here</postAlternatives>, and <postMigration>moving takes six steps</postMigration>.',

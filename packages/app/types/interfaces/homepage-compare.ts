@@ -14,6 +14,7 @@ export interface HomepageRival {
   id: string
   name: string
   source: string
+  listsSource?: string
   freeEmails: number
   freeContacts: number
   floor: boolean
@@ -33,6 +34,7 @@ export interface HomepageRivalLine {
   name: string
   mark: string | null
   source: string | null
+  listsSource?: string | null
   small: HomepageRivalCell
   large: HomepageRivalCell
 }

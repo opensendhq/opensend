@@ -5,11 +5,11 @@ import { useEffect, useRef } from 'react'
 import { useLocation } from 'react-router'
 
 export function useAnalytics(): void {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const started = useRef(false)
 
   useEffect(() => {
-    if (started.current || analyticsHeld(pathname)) return
+    if (started.current || analyticsHeld(pathname, search)) return
     started.current = analyticsStarted(ANALYTICS_IDS, SERVES_DASHBOARD)
-  }, [pathname])
+  }, [pathname, search])
 }

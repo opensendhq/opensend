@@ -26,7 +26,10 @@ import {
   DASHBOARD_CHATS_KEPT,
 } from '@repo/api/constants/dashboard-ask'
 import {
+  DASHBOARD_ASK_BATCH_MAX,
+  DASHBOARD_ASK_DOCUMENT_FILE_MEGABYTES,
   DASHBOARD_ASK_FILES_MAX,
+  DASHBOARD_ASK_FILES_MEGABYTES,
   DASHBOARD_ASK_IMAGE_FILE_MEGABYTES,
   DASHBOARD_ASK_TEXT_FILE_MEGABYTES,
 } from '@repo/api/constants/dashboard-ask-files'
@@ -176,8 +179,11 @@ export const siteAskQuestions = (): FaqEntry[] => [
     q: m['site.ask.questionFiles'](),
     a: m['site.ask.answerFiles']({
       files: DASHBOARD_ASK_FILES_MAX,
+      total: DASHBOARD_ASK_FILES_MEGABYTES,
       text: DASHBOARD_ASK_TEXT_FILE_MEGABYTES,
       image: DASHBOARD_ASK_IMAGE_FILE_MEGABYTES,
+      document: DASHBOARD_ASK_DOCUMENT_FILE_MEGABYTES,
+      rows: DASHBOARD_ASK_BATCH_MAX,
     }),
   },
 ]

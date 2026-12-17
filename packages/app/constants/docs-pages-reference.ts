@@ -60,6 +60,10 @@ import {
   DASHBOARD_TEMPLATE_VERSIONS_MAX,
   DASHBOARD_TEXT_MAX,
 } from '@repo/api/constants/dashboard'
+import {
+  DASHBOARD_AUTOMATION_VERSIONS_PAGE,
+  DASHBOARD_AUTOMATION_VERSIONS_PAGE_MAX,
+} from '@repo/api/constants/dashboard-automations'
 import { DASHBOARD_CHATS_KEPT } from '@repo/api/constants/dashboard-ask'
 import {
   DASHBOARD_ASK_BATCH_MAX,
@@ -243,7 +247,7 @@ export const DOCS_PAGE_API: DocsPage = {
       title: 'Answers',
       blocks: [
         docsText(
-          'An answer is JSON. Every object says what it is in `object` and carries an `id`. A time is an ISO 8601 string in UTC. A field that has no value is `null` rather than left out. The reference marks the few that can be absent as optional.',
+          'An answer is JSON. Everything the API keeps, such as an email or a domain, says what it is in `object` and carries an `id`. A list says `list` in `object` and holds its items in `data`, and `templates.render` and `workspace.create` answer without `object`. A time is an ISO 8601 string in UTC. A field that has no value is `null` rather than left out. The reference marks the few that can be absent as optional.',
         ),
         docsTable(
           'The start of an id says what it names',
@@ -260,7 +264,7 @@ export const DOCS_PAGE_API: DocsPage = {
       title: 'Lists and pages',
       blocks: [
         docsText(
-          `A method that lists things answers with one page of them, newest first. \`limit\` is how many you get, from 1 to ${DASHBOARD_PAGE_SIZE_MAX}, and ${DASHBOARD_PAGE_SIZE} when you leave it out. \`offset\` is how many to skip. \`q\` keeps only what contains a text of up to ${DASHBOARD_SEARCH_MAX} characters.`,
+          `A method that lists things answers with one page of them, newest first. \`limit\` is how many you get, from 1 to ${DASHBOARD_PAGE_SIZE_MAX}, and ${DASHBOARD_PAGE_SIZE} when you leave it out. \`automations.versions\` takes the same and gives ${DASHBOARD_AUTOMATION_VERSIONS_PAGE} without it, but a page holds ${DASHBOARD_AUTOMATION_VERSIONS_PAGE_MAX} at most, since one version can be a megabyte: \`hasMore\` says when to ask again. \`offset\` is how many to skip. \`q\` keeps only what contains a text of up to ${DASHBOARD_SEARCH_MAX} characters.`,
         ),
         docsAnswer('emails.list'),
         docsText(
@@ -506,7 +510,7 @@ export const DOCS_PAGE_SDK: DocsPage = {
             ['`signal`', 'An `AbortSignal` that gives the call up early.'],
             [
               '`timeoutMs`',
-              "How long this one call may take, in milliseconds, in place of the client's `timeoutMs`.",
+              "How long each try of this call may take, in milliseconds, in place of the client's `timeoutMs`.",
             ],
           ],
         ),
@@ -812,7 +816,7 @@ export const DOCS_PAGE_SDK: DocsPage = {
             ],
             [
               '`timeout:`',
-              `How long a whole call may take, in seconds. Without it the client waits ${DOCS_PHP.timeoutSeconds} seconds.`,
+              `How long one try of a call may take, in seconds. Without it the client waits ${DOCS_PHP.timeoutSeconds} seconds, and a try made again gets as long.`,
             ],
             retriesRow('`maxRetries:`'),
           ],
@@ -930,7 +934,7 @@ export const DOCS_PAGE_SDK: DocsPage = {
             ],
             [
               '`timeout(duration)`',
-              `How long a whole call may take, as a \`Duration\`. Without it the client waits ${DOCS_JAVA.timeoutSeconds} seconds.`,
+              `How long one try of a call may take, as a \`Duration\`. Without it the client waits ${DOCS_JAVA.timeoutSeconds} seconds, and a try made again gets as long.`,
             ],
             retriesRow('`maxRetries(count)`'),
           ],
@@ -1002,7 +1006,7 @@ export const DOCS_PAGE_SDK: DocsPage = {
             ],
             [
               '`Timeout`',
-              `How long a whole call may take, as a \`TimeSpan\`. Without it the client waits ${DOCS_DOTNET.timeoutSeconds} seconds.`,
+              `How long one try of a call may take, as a \`TimeSpan\`. Without it the client waits ${DOCS_DOTNET.timeoutSeconds} seconds, and a try made again gets as long.`,
             ],
             retriesRow('`MaxRetries`'),
           ],
@@ -1052,7 +1056,7 @@ export const DOCS_PAGE_SDK: DocsPage = {
       blocks: [
         ...rustInstall(),
         docsText(
-          `The Rust SDK runs on Rust ${DOCS_RUST.floor} or newer. Its calls block until the API answers, so it needs no async runtime, and it installs four crates: ${SDK_RUST_DEPENDENCIES.map((name) => `\`${name}\``).join(', ')}. This is version ${DOCS_RUST.version}. It is written from the same list of methods as the TypeScript SDK, and a test calls every method of both against the API and compares the answers.`,
+          `The Rust SDK runs on Rust ${DOCS_RUST.floor} or newer. Its calls block until the API answers, so it needs no async runtime, and it depends on four crates: ${SDK_RUST_DEPENDENCIES.map((name) => `\`${name}\``).join(', ')}. Cargo installs what they need with them, rustls for TLS among them. This is version ${DOCS_RUST.version}. It is written from the same list of methods as the TypeScript SDK, and a test calls every method of both against the API and compares the answers.`,
         ),
         docsText(
           `With nothing given, the client reads the key from \`${DOCS_RUST.keyEnv}\` and the address from \`${DOCS_RUST.urlEnv}\`, and calls our cloud when that is empty. Like the TypeScript SDK it runs on a server. A client keeps nothing between calls and is \`Send\`, \`Sync\` and \`Clone\`, so build one and share it.`,
@@ -1074,7 +1078,7 @@ export const DOCS_PAGE_SDK: DocsPage = {
             ],
             [
               '`timeout(duration)`',
-              `How long a whole call may take, as a \`Duration\`. Without it the client waits ${DOCS_RUST.timeoutSeconds} seconds.`,
+              `How long one try of a call may take, as a \`Duration\`. Without it the client waits ${DOCS_RUST.timeoutSeconds} seconds, and a try made again gets as long.`,
             ],
             retriesRow('`max_retries(count)`'),
           ],
@@ -1268,7 +1272,7 @@ export const DOCS_PAGE_MCP: DocsPage = {
       title: 'What is not a tool',
       blocks: [
         docsText(
-          'A few groups of methods are not tools. Making a workspace and closing one are not, so a mistake of a model can neither pile them up nor wipe one. Changing the settings of a server of your own is not one either: a key belongs to one workspace, and those settings govern them all. The two-factor rule of a workspace is not one, so neither a leaked key nor an agent can switch it off or learn who has no second step. Your own name, picture, sign-in address and the emails you get belong to a person, and so does deleting your account: a key is not one. And the assistant and its kept chats are not tools, since the assistant is not one of its own tools.',
+          'A few groups of methods are not tools. Making a workspace and closing one are not, so a mistake of a model can neither pile them up nor wipe one. Changing the settings of a server of your own is not one either: a key belongs to one workspace, and those settings govern them all. The two-factor rule of a workspace is not one, so neither a leaked key nor an agent can switch it off or learn who has no second step. Your own name, picture, sign-in address and the emails you get belong to a person, and so does deleting your account: a key is not one. Finishing a DNS connection is not one either: only the person who allowed it at the DNS provider, signed in, can. And the assistant and its kept chats are not tools, since the assistant is not one of its own tools.',
         ),
       ],
     },
@@ -1459,7 +1463,7 @@ export const DOCS_PAGE_LIMITS: DocsPage = {
           ],
         ),
         docsText(
-          'A request past one of these is refused with `422`, and the message names the field.',
+          'A request past one of these is refused with `422`, and the message names the field. Past the topics or the contact properties of a workspace it is refused with `403` and `topic_limit` or `property_limit`. A received email is kept whatever its files weigh, and a file past the limit is listed as `too_large` and not stored.',
         ),
       ],
     },
@@ -1479,7 +1483,7 @@ export const DOCS_PAGE_LIMITS: DocsPage = {
           'On a plan that stops at its limits, an email, a batch or a broadcast that would pass the number of the month is refused with `email_limit`. An automation that would send pauses itself and says so.',
           'On a plan that charges, sending goes on. Each email past a limit is counted, and the workspace shows the count and what it costs so far as `extra`.',
           'Mail that arrives is never turned away. Past the limit it is still stored, and on a plan that charges it counts as extra.',
-          'The images you upload and the copies of images, the picture of the workspace, and the text, the HTML and the files of received mail, count toward the storage of the plan. Once it is full no new copy is made: an image is linked where it is, a received file is listed as not kept, a received email is kept without its text and HTML and says why in `bodyReason`, and an upload is refused with `storage_full`. Nothing already stored is deleted, and deleting an image, a received file or a received email frees its room.',
+          'The images you upload and the copies of images, the picture of the workspace, and the text, the HTML and the files of received mail, count toward the storage of the plan. Once it is full no new copy is made: an image is left out of the email until there is room, a received file is listed as not kept, a received email is kept without its text and HTML and says why in `bodyReason`, and an upload is refused with `storage_full`. Nothing already stored is deleted, and deleting an image, a received file or a received email frees its room.',
           'The owner and the admins of a workspace get an email when four fifths of a month of one kind of email is used, and again at the limit. They hear about contacts the same way, and about the last domain or seat the plan includes when it is taken.',
           'The owner and the billing address get an email when the plan starts, changes, renews or ends, when a payment fails or arrives, when a cancellation is set or undone, and seven days before a plan paid by the year renews, with what a year costs.',
           'Each person can turn off, for each workspace, the emails that ask nothing of them: about a limit that is close, and the updates about the plan. The switches are on the profile page, under Letters, and `members.inspect` and `members.edit` read and change them for the person signed in. The emails that need someone, such as a payment that failed or a limit that was reached, always come.',

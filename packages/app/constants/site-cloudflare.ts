@@ -9,6 +9,7 @@ import {
 import type { HomepageFact } from '@/types/interfaces/homepage'
 import type { SiteSendingWay } from '@/types/interfaces/site-sending'
 import {
+  ClockCounterClockwise,
   CloudArrowUp,
   CreditCard,
   EyeSlash,
@@ -27,7 +28,7 @@ import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
 
 export const SITE_CLOUDFLARE_DOCS: string = `${docsPagePath(DOCS_PAGE_HOSTING.slug)}#${DOCS_HOSTING_CHOOSE_SECTION}`
 
-export const SITE_CLOUDFLARE_CHECKED: string = '2026-12-16'
+export const SITE_CLOUDFLARE_CHECKED: string = '2026-12-17'
 
 export const SITE_CLOUDFLARE_SOURCE: string = 'https://developers.cloudflare.com/email-service/'
 
@@ -117,6 +118,12 @@ export const SITE_CLOUDFLARE_RULES: HomepageFact[] = [
     icon: EyeSlash,
     title: () => m['site.cloudflare.ruleEventsTitle'](),
     line: () => m['site.cloudflare.ruleEventsLine'](),
+  },
+  {
+    id: 'preview',
+    icon: ClockCounterClockwise,
+    title: () => m['site.cloudflare.rulePreviewTitle'](),
+    line: () => m['site.cloudflare.rulePreviewLine'](),
   },
 ]
 

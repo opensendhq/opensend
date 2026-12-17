@@ -5,6 +5,7 @@ import { BLOG_LINKS } from '@/constants/blog-links'
 import { BLOG_SLUGS } from '@/constants/blog-slugs'
 import { docsList, docsNote, docsTable, docsText } from '@/constants/docs'
 import { BLOG_SOURCES_READ_ON } from '@/constants/blog'
+import { SITE_SERVER_ENGINE_VERSION } from '@/constants/site-changelog-server'
 import {
   HOMEPAGE_COMPARE_MAILGUN,
   HOMEPAGE_COMPARE_READ_ON,
@@ -25,6 +26,7 @@ import {
   Tray,
 } from '@phosphor-icons/react'
 import { APP_NAME } from '@repo/api/constants/app-config'
+import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import { PRODUCT_NAME, PRODUCT_REPOSITORY_URL } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
@@ -50,7 +52,7 @@ export const BLOG_POST_ALTERNATIVES: BlogPost = {
   description: () =>
     'Seven alternatives to Resend, compared on what matters when you move: open source or not, self-hosting, marketing email, receiving, and what delivers the mail.',
   published: '2026-12-05',
-  updated: '2026-12-13',
+  updated: '2026-12-17',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topic: () => m['blog.topics.comparisons'](),
   cover: {
@@ -64,7 +66,7 @@ export const BLOG_POST_ALTERNATIVES: BlogPost = {
   tldr: () => [
     'Resend is a good email API. People look for an alternative for three reasons: the price at their size, wanting the code, or wanting to host it.',
     `Amazon SES, Postmark, Mailgun and SendGrid are hosted services. useSend, Plunk and ${PRODUCT_NAME} publish their code and can run on your own server.`,
-    `Of the open source three, useSend sends through your own Amazon SES account and ${PRODUCT_NAME} through ${APP_NAME}.`,
+    `Of the open source three, useSend and Plunk send through your own Amazon SES account, and ${PRODUCT_NAME} through ${APP_NAME}, or from your own server with its own engine.`,
     `${PRODUCT_NAME} is the one that answers Resend's own API calls, so an app keeps its code.`,
     `We make one of the seven. Every fact about the others was read from their own pages on ${blogDate(BLOG_SOURCES_READ_ON)}, and the prices of Resend and Mailgun on ${blogDate(HOMEPAGE_COMPARE_READ_ON)}.`,
   ],
@@ -141,7 +143,7 @@ export const BLOG_POST_ALTERNATIVES: BlogPost = {
             ['Postmark', 'Yes, as broadcast Message Streams', 'Yes, on its Pro and Platform plans'],
             ['Mailgun', 'Mailing lists', 'Yes, as Inbound Routing'],
             ['SendGrid', 'Yes, as Marketing Campaigns', 'Its product page does not say'],
-            ['useSend', 'Yes, as marketing emails', 'Listed among its features'],
+            ['useSend', 'Yes, as marketing emails', 'Not yet: unticked on its feature list'],
             ['Plunk', 'Yes, as campaigns', 'Yes, with a webhook for each email'],
             [
               PRODUCT_NAME,
@@ -161,8 +163,8 @@ export const BLOG_POST_ALTERNATIVES: BlogPost = {
         ),
         docsList(
           'useSend says of its self-hosted plan: "Sends through your own AWS SES account". You pay AWS directly.',
-          'Plunk installs with Docker Compose. The pages we read do not say what a self-hosted copy sends through, so read its self-hosting guide before you plan.',
-          `${PRODUCT_NAME} sends through ${APP_NAME}, the infrastructure we run, with a key of your own account there. The sending engine behind it will run on your own server later. <postPlatform>How the two fit together</postPlatform> has its own post.`,
+          'Plunk installs with Docker Compose and, as its self-hosting guide says, sends through an Amazon SES account of your own.',
+          `${PRODUCT_NAME} sends through ${APP_NAME}, the infrastructure we run, with a key of your own account there. A server of your own can run the sending engine behind it instead, since version ${SITE_SERVER_ENGINE_VERSION}, or send through ${OPEN_EMAIL_NAME}. <postPlatform>How the two fit together</postPlatform> has its own post.`,
         ),
       ],
     },
@@ -177,11 +179,11 @@ export const BLOG_POST_ALTERNATIVES: BlogPost = {
           `Resend has a free plan of ${homepageCount(HOMEPAGE_COMPARE_RESEND.freeEmails)} emails a month.`,
           'Amazon SES lists no free monthly allowance on its pricing page. New AWS customers get free tier credits.',
           'Postmark has a free plan, in its words to "Test your integration with 100 emails/month".',
-          'Mailgun has a free plan with "100 emails/day included".',
+          `Mailgun has a free plan of ${homepageCount(HOMEPAGE_COMPARE_MAILGUN.freeEmails)} emails a month, in its words "100 emails per day".`,
           "SendGrid's page offers a free trial.",
           'useSend is free to host yourself. Its cloud starts at $10 a month and is pay as you go after that.',
-          'Plunk has a plan it calls "Free forever", with "1,000 emails / month".',
-          `${PRODUCT_NAME} has a free plan. On a server of your own there is no plan to buy: you pay your host, and ${APP_NAME} for the mail you send. The <pricing>pricing page</pricing> has the numbers.`,
+          'Plunk has a plan it calls "Free forever", with 1,000 emails a month.',
+          `${PRODUCT_NAME} has a free plan. On a server of your own there is no plan to buy: you pay your host, and ${APP_NAME} only for the mail you send through it. The <pricing>pricing page</pricing> has the numbers.`,
         ),
       ],
     },
@@ -190,7 +192,7 @@ export const BLOG_POST_ALTERNATIVES: BlogPost = {
       title: 'What three of them cost at two sizes',
       blocks: [
         docsText(
-          'Our pricing page compares against Resend, Mailgun, SendGrid and Postmark, so their prices are in our own code. Here are Resend and Mailgun for email alone, at the cheapest option each offers at that size.',
+          'Our pricing page compares against Resend, send.io, SendGrid, Mailgun and Postmark, so their prices are in our own code. Here are Resend and Mailgun for email alone, at the cheapest option each offers at that size.',
         ),
         docsTable(
           'A month of email, by size',
@@ -244,6 +246,11 @@ export const BLOG_POST_ALTERNATIVES: BlogPost = {
     },
     { title: 'Plunk pricing', url: 'https://www.useplunk.com/pricing', publisher: 'Plunk' },
     { title: 'Plunk on GitHub', url: 'https://github.com/useplunk/plunk', publisher: 'GitHub' },
+    {
+      title: 'Plunk self-hosting',
+      url: 'https://docs.useplunk.com/self-hosting/introduction',
+      publisher: 'Plunk',
+    },
     { title: `${PRODUCT_NAME} on GitHub`, url: PRODUCT_REPOSITORY_URL, publisher: 'GitHub' },
   ],
 }

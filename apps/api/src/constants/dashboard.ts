@@ -372,7 +372,7 @@ export const DASHBOARD_USAGE_FIELD: string = 'usage'
 
 export const DASHBOARD_PLAN_RENEWS_FIELD: string = 'plan.renewsAt'
 
-export const DASHBOARD_API_VERSION: string = '1.5.0'
+export const DASHBOARD_API_VERSION: string = '1.6.0'
 
 export const DASHBOARD_OPENAPI_VERSION: string = '3.1.0'
 

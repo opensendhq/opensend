@@ -673,7 +673,7 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
   [DASHBOARD_REFUSALS.DNS_CONNECT_UNAVAILABLE]: {
     kind: DASHBOARD_ERROR_CODES.CONFLICT,
     message:
-      'Connecting a DNS provider from here is not available yet, because the sending platform cannot finish a connection started here. Add the records by hand for now.',
+      'Connecting a DNS provider is not available on this server. Add the records at your DNS provider yourself.',
     messageKey: 'errors.dashboard.dnsConnectUnavailable',
   },
 }

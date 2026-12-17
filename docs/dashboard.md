@@ -435,7 +435,13 @@ time a page is drawn, from two tables:
   asked for send.io and "similar services" too, so the file also holds send.io (credits that
   cover every email, contacts included), SendGrid (its Email API plans and its Marketing
   Campaigns plan by contacts) and Postmark, read that day. A rate for extra emails that a page
-  does not publish is `null`, and a volume that would need it is not priced.
+  does not publish is `null`, and a volume that would need it is not priced. On 2026-12-17 the
+  five pages were read again, for the check the owner asked for that day ("fix what is not
+  truth"), and `HOMEPAGE_COMPARE_READ_ON` moved to it. Every price held. Three things were
+  added: Mailgun's Foundation plan has a 100,000 tier at $75, Mailgun's mailing lists come with
+  every plan (`contactsIncluded`, so its row no longer says "no contact lists"), and SendGrid's
+  price for contacts is on its Marketing Campaigns page, which the table now links as well
+  (`listsSource`).
 
 `homepageCompared(rival, emails)` (`lib/homepage-compare.ts`) gives both prices and the saving
 for a volume. Against Resend the headline figure is the whole bill: its plan for the emails plus
@@ -453,10 +459,13 @@ provider's logo. It is one table, `ResponsiveTable`, with our row first and one 
 `HOMEPAGE_COMPARE_TABLE` (Resend, send.io, SendGrid, Mailgun, Postmark), in two columns: 10,000
 emails a month, and 50,000 emails a month to 15,000 contacts. A provider that keeps no contact
 lists shows its price for the emails with "no contact lists". The links to the five pricing
-pages sit under it. Only Resend and Mailgun show a logo, from `simple-icons`, through
-`LanguageMark`. SendGrid's and Amazon's were taken out of `simple-icons` because Twilio and
-Amazon refuse their use, and Postmark and send.io publish none, so those rows show the name
-alone. Amazon SES is left out: it is a sending service with no product around it, and its
+pages sit under it, with SendGrid's page for contacts after them. Every row shows its provider's logo, through `LanguageMark`. Resend's
+and Mailgun's come from `simple-icons`. The set has none for SendGrid, Postmark or send.io
+(SendGrid's was taken out of it, as Amazon's was), so those three rows showed the name alone
+until 2026-12-17, when the owner asked for them ("why those logos missing, lets add these
+everywhere"). They are kept from each company's own files in
+`packages/ui/constants/brand-art.ts` (`docs/design-system.md`, The logo). Showing the mark of
+a company that had it withdrawn from the icon set is his decision. Amazon SES is left out: it is a sending service with no product around it, and its
 icons may only be used in architecture diagrams. The homepage's Price section draws Resend and
 Mailgun (`HOMEPAGE_COMPARE_RIVALS`) at the allowance of each plan (`lib/homepage-price.ts`),
 and its heading takes the largest saving among the paid plans. The blog reads the same tables
@@ -474,10 +483,10 @@ menu of the Get started button (`HomepageGetStarted`), which has the hard edge o
 hero's tone: a stamp, the sentence, a row that copies it and stays open to say Copied, then the
 agents as links to their pages. The menu lines up with the left edge of the button, whose width
 it reads when it opens. The agents in the menu are
-`HOMEPAGE_PROMPT_AGENT_IDS`, the coding agents whose mark the icon set has (`BRANDS` in
-`packages/ui/constants/docs.ts`, drawn by `LanguageMark`): Claude Code, Cursor, GitHub Copilot
-and Gemini CLI. Codex, Bolt and Lovable have no mark there, so they are behind "6 more agents",
-which opens the page of all ten. The MCP band shows the same marks before the names it has them
+`HOMEPAGE_PROMPT_AGENT_IDS`, four coding agents with a mark (`BRANDS` in
+`packages/ui/constants/docs.ts`, drawn by `LanguageMark`): Claude Code, Grok Build (the id
+`cursor`, with the mark `grok-build`), GitHub Copilot and Gemini CLI. The other six are behind
+"6 more agents", which opens the page of all ten. The MCP band shows the same marks before the names it has them
 for. A mark takes the colour the icon set gives it, with two exceptions. Fly.io's is drawn in the
 purple of its own logo file (`BRAND_FLY_PURPLE`), which the owner asked for, since the set's
 colour for it is a navy that reads as black. Better Auth's, white in the set, is drawn black
@@ -865,7 +874,23 @@ What the groups hold:
   in `SITE_AGENT_CHECKED`, the page says so and links to it, and where that documentation is
   silent the page says that instead of guessing (how Bolt sends a key, whether Gemini CLI fills
   a variable in a header). A client that calls from its own cloud is told that it needs a public
-  https address.
+  https address. Since 2026-12-17 each client is shown with its own mark, at the owner's word
+  that day ("i would love here to have the ai icons"): beside its name in the AI menu, on its
+  card on `/agents`, on the "More in AI" cards, and in one colour in the tag of its page and
+  on the homepage's MCP band. A client's link names its mark (`mark` on `HomepageSiteLink`,
+  set by `client()` in the site map), and `SitePageMark` draws the mark of the page one is
+  on. Codex is shown with OpenAI's mark, and so is ChatGPT in the copy menu of a docs page.
+  The ten pages were read against each company's documentation again on 2026-12-17
+  (`SITE_AGENT_CHECKED`). Claude's dialog now asks for a sign-in method and adds the word
+  Bearer itself, so its steps say to paste the key alone, with a note for the other form of
+  the dialog. Gemini CLI fills a variable in every string of its settings, so its entry holds
+  no key, and its command writes to the person's own settings (`--scope user`). Bolt turns a
+  connector on in each project. Codex and Copilot had loose sentences. Cursor became Grok
+  Build on 2026-11-30, and on 2026-12-17 the owner had the site say so everywhere ("can we fix
+  everything and everywhere"): the menu, the homepage's prompt, ticker and band, the blog and
+  the page itself name Grok Build, with the mark from Grok's own file (`BRAND_GROK`), and the
+  page has a note that it was Cursor. Its address stays `/agents/cursor`, so every link to it
+  still works: a link of the site map names a mark of another id in `mark`.
 - **Self-host** (`/self-host`, `/cloud-or-self-host`, `/providers/<platform>`,
   `/providers/openemail`, `/providers/cloudflare`). A server of
   one's own, as `apps/server`
@@ -915,7 +940,12 @@ What the groups hold:
   questions. Its hero carried Soon until 0.2.0 was published, on 2026-12-15. Both provider pages
   show the
   settings a server reads with one card, `SiteSettingValues`. The engine's section on the
-  platform's page names the version that carries it.
+  platform's page names the version that carries it. Its table of scopes names
+  `profiles:write`, which the link has used since 2026-12-13, and the page says that the link
+  makes a profile for each workspace inside the key's workspace, which a server of one's own
+  does only outside shared mode. The card of a new server's services shows sending, receiving
+  and image hosting as connected, since a server of 0.2.0 starts its engine when nothing else
+  is chosen and always holds its files folder.
   **The name and the mark of a way.** Since 2026-12-16 the fourth way is shown as "Cloudflare
   Email" (`DASHBOARD_SERVER_CLOUDFLARE_NAME`), at the owner's word that day ("lets name this
   Cloudflare Email, dont do the service name"): on the site, in the dashboard's greyed row and
@@ -932,14 +962,20 @@ What the groups hold:
   `SiteWindow`), with the row greyed out. Then four facts, the plan in three cells (a token of
   one's own account, a domain held there, the server sends), what Cloudflare's service asks of
   a sender today, the ways that are out and five questions. The plan names no date, no host
-  and no port. The five rules are Cloudflare's own: transactional email only (its FAQ answers
-  "Can I use Email Service for marketing emails?" with "No."), the domain on Cloudflare's DNS,
-  a paid Workers plan to reach an address that is not verified, a beta whose daily limit
-  starts low, and events that name neither opens nor clicks. They were read in Cloudflare's
-  documentation on 2026-12-16 (`SITE_CLOUDFLARE_CHECKED`, which the page prints beside a button
-  to `SITE_CLOUDFLARE_SOURCE`), each from two fetches of the page that states it. Read them
-  again before that day is changed and before the way is built: as they stand, a server that
-  sends broadcasts could not send them through it.
+  and no port. The six rules are Cloudflare's own: transactional email only (its FAQ answers
+  "Can I use Email Service for marketing emails?" with "No.", and its terms say the same), the
+  domain on Cloudflare's DNS, a paid Workers plan to reach an address that is not verified, a
+  beta whose daily limit starts low, events of six kinds that name neither opens nor clicks,
+  and a preview of each sent message that Cloudflare stores for about seven days unless it is
+  switched off for the domain. They were read in Cloudflare's documentation on 2026-12-16 and
+  again, page by page, on 2026-12-17 (`SITE_CLOUDFLARE_CHECKED`, which the page prints beside
+  a button to `SITE_CLOUDFLARE_SOURCE`). The second read was the owner's ("fix what is not
+  truth ... do a deep check"). It found the rules as written but for two things: the page had
+  named three kinds of event where Cloudflare publishes six, and it had not said that
+  Cloudflare keeps previews. Since that day every line of the site, the docs and the dashboard
+  that names the way says it is for transactional email, because Cloudflare takes nothing
+  else. Read the rules again before that day is changed and before the way is built: as they
+  stand, a server that sends broadcasts could not send them through it.
   **`/cloud-or-self-host`** (`SiteHostingChoice`, `APP_PATHS.HOSTING_CHOICE`, since 2026-12-16)
   says when our cloud fits and when a server of one's own does. The owner asked for it that
   day: "a page where we tell them when they should self host and not, for example using us is
@@ -957,22 +993,65 @@ What the groups hold:
     server from `SITE_SERVER_SIZES`.
   - What it says of mailbox providers, hosts and sending services is theirs. Each such
     sentence has its page in `SITE_HOSTING_CHOICE_SOURCES`, which the Sources table prints with
-    the day the pages were read (`SITE_HOSTING_CHOICE_CHECKED`, 2026-12-16). Two of their
-    numbers are constants beside it: 5,000 emails a day, from which Gmail and Outlook ask more
-    of a sender (`SITE_HOSTING_CHOICE_BULK_SENDER`), and 50,000 emails a month, under which
-    Twilio SendGrid advises against an address of one's own, the lowest such bar of the
-    services read (`SITE_HOSTING_CHOICE_DEDICATED_FLOOR`; Resend names 90,000 and Postmark
-    300,000). A sentence about them with no page behind it does not belong there. Microsoft's
-    own pages disagree on whether Outlook rejects or files as junk what fails its rule, so the
-    page says only what Outlook asks.
+    the day the pages were read (`SITE_HOSTING_CHOICE_CHECKED`, 2026-12-17). Their numbers are
+    constants beside it: 5,000 emails a day, from which Gmail and Outlook ask more of a sender
+    (`SITE_HOSTING_CHOICE_BULK_SENDER`), the volume each service names for an address of one's
+    own (`SITE_HOSTING_CHOICE_DEDICATED_FLOORS`: Twilio SendGrid 50,000 emails a month, Resend
+    90,000, Mailgun 100,000, Postmark 300,000, of which the page prints the lowest and the
+    highest), the 50 to 100 emails the published warm-up schedules start at, and the 30 quiet
+    days after which an address is warmed up again. A sentence about them with no page behind
+    it does not belong there. Microsoft's own pages disagree on whether Outlook rejects or
+    files as junk what fails its rule, so the page says only what Outlook asks.
+  - It was checked twice. On 2026-12-17 the owner asked for a deep check ("fix what is not
+    truth"), and every sentence was set against its page again, read that day. Most held.
+    These were stated more strongly than their pages and were rewritten: the 50,000 a month
+    bar is one service's and not "the services'", and Amazon names no number at all. Gmail
+    asks bulk senders for both SPF and DKIM, not only for DMARC. A domain's standing does not
+    simply move with it: a new address inherits some of it and is still warmed up. The warm-up
+    is not done once: thirty quiet days undo it. A host does not always open port 25 when
+    asked: Hetzner asks for a month and a paid invoice first, Google lifts the block by its
+    own judgment and DigitalOcean names no way. The rules are not "the same for everyone":
+    they go by volume. No page says that mail filed as spam "sends nothing back", so the page
+    says what is known, that only a rejection is answered with an error. And of ours: a list
+    exports up to 10,000 rows as a file (`DASHBOARD_EXPORT_MAX_ROWS`), and what a way of
+    sending does not report is missing on a server that sends through it.
   - Of our cloud it says that it sends through the platform, from addresses that mailbox
     providers already know. That is the owner's reason for the page. Nothing on it measures or
     promises where mail lands.
   - It is fair to a server of one's own: a section says what an address of one's own gives
-    (the rules are public and name no sending service, nobody else is on the address, the
-    standing of a domain moves with it, the warm-up ends). Keep it when the page changes.
+    (the rules are public and ask for no sending service, it is judged by what its owner
+    sends, a domain has a standing of its own, the warm-up ends). Keep it when the page
+    changes.
   It is linked from the menu, the footer, the "How we run it" section of `/self-host` and the
   hosting page of the docs (`hostingChoice` in `DOCS_LINKS`).
+  **What a release leaves behind.** A feature that ships can leave a sentence that still says
+  it is missing. The check of 2026-12-17 found four on these pages and corrected them: the
+  webhooks page answered "Not yet" to sending a delivery again by hand, which Redeliver does
+  since 2026-12-15; the features page and the migration page still called an inline image by
+  content id unbuilt or refused, which the API takes since 2026-12-16; and the step "Connect
+  sending" of the home page and of `/self-host` named the platform's key alone, where a server
+  chooses among three ways since its 0.2.0. Six blog posts were stale in the same way (The
+  blog). After a release, search `en.json` and the posts for "not yet", "not built" and "later
+  version".
+  **A second check, the same day.** The owner then asked for the same check over the whole
+  site ("do one similar check to update everything"). Ten checkers each read one part (the
+  homepage and general pages, the feature pages, the self-hosting pages, the docs guides, the
+  reference, the legal pages, the blog, the client pages, other companies' prices) and set
+  every sentence against the code or the outside page. What changed besides the posts and the
+  client pages: "every method is a tool" became "nearly every method" (136 of 153 are tools);
+  the CLI has `ask` since 1.3.0; finishing a DNS connection joined the lists of what only a
+  signed-in person may do; our cloud's customers pay the platform nothing; a server of one's
+  own pays a sending service only when it sends through one; webhook deliveries keep their
+  count of tries, not every attempt; a failed domain is the platform's verdict, read in its
+  history; a request refused with 429 is not logged; the platform statistics cut their days in
+  one's own time zone; a batch's malformed field refuses it even when permissive; an email with
+  a topic and a time keeps its files until it goes; received files past fifty are not listed;
+  the 4% bounce line is sending services' and not mailbox providers'; a second Resend import
+  updates the contacts already here, and the dialect takes two things in part; a test run of an
+  automation is counted; an export stops at 10,000 rows; the console imports contacts from a
+  CSV file; the assistant reads PDFs and spreadsheets, 6 MB a question; `own` tenancy makes
+  profiles; a 0.2.0 image carries the engine; the DNS refusal says "not available on this
+  server". Questions that are the owner's to answer were put to him and left as they are.
 - **About** (`/about`, `SiteAbout`). The owner asked on 2026-12-05 for it to be about the people
   and the reasons, and gave its four points himself: we built the product to contribute to open
   source, it promotes the platform as our API-first email infrastructure, and we are committed to
@@ -1004,9 +1083,15 @@ What the groups hold:
   The docs and the template gallery have routes of their own, and `/react-email` and the
   changelog's pages are in `SITE_PAGE_VIEWS` (The docs, The changelog, The template gallery and
   the React Email page).
-- **Legal** (`/terms`, `/privacy`). The terms are in force since 2026-12-13 and the privacy page
-  since 2026-12-15 (`SITE_LEGAL_IN_FORCE` and `SITE_PRIVACY_IN_FORCE` in
-  `constants/site-legal.ts`, each shown as a dated line at the top of its page). The terms moved
+- **Legal** (`/terms`, `/privacy`). The terms and the privacy page are in force since
+  2026-12-17 (`SITE_LEGAL_IN_FORCE` and `SITE_PRIVACY_IN_FORCE` in
+  `constants/site-legal.ts`, each shown as a dated line at the top of its page). That day's
+  check (The pages behind the menus, A second check) corrected both: the terms say what the MIT
+  licence leaves out and that a copy you host sends with its own engine or a service, and the
+  privacy page names the fifth cookie, incident.io for the status page, Resend's enrolled keys,
+  the search in an address and the rest of what a visit holds. The same day it began to say
+  what a person's activity keeps (Activity) and that a broadcast has switches of its own for
+  opens and clicks. Move the dates to the day the change ships. The terms moved
   to 2026-12-13 for one sentence: the code they put under the MIT licence is published on
   GitHub since the night before, where they still said it was not. Written from what
   the code does, and from the owner's three answers of 2026-12-06: the business is {product} (the
@@ -1031,6 +1116,8 @@ What the groups hold:
   drawn by `SiteLegal` like the terms, with the day it was last reviewed in place of a day in force
   (`SITE_ACCESSIBILITY_REVIEWED`, through the `sinceLabel` of `SiteLegal`), and its copy is under
   `site.accessibility`. When the text changes, change that day and `ACCESSIBILITY.md` with it.
+  Reviewed again on 2026-12-17: the keyboard line now says that the main action of each page
+  has a key, which is what the dashboard does.
 - **In the dashboard** (Settings, Documents, since 2026-12-12). The tab lists the terms, the
   privacy page and `/security`, and nothing else (`DASHBOARD_SETTINGS_DOCUMENT_GROUPS` in
   `constants/dashboard-settings-pages.tsx`). Each row opens its page in a new tab and offers the
@@ -1130,7 +1217,8 @@ Where the page could say more than the product does, this is what holds:
   led to `/self-host`. Since that day they lead to a page of its own, `/providers/cloudflare`,
   which the owner asked for with the shorter name: it says what is planned and what
   Cloudflare's own service asks of a sender, and it promises no date (The pages behind the
-  menus, above). OpenEmail joins the server in
+  menus, above). Since 2026-12-17 every line that names the way says it is for transactional
+  email, which is all Cloudflare's service takes. OpenEmail joins the server in
   0.2.0 (`SITE_SERVER_OPEN_EMAIL_VERSION`), whose entry in the server's changelog
   (`site-changelog-server.ts`) was cut and published on 2026-12-15. The site and the docs
   switched by themselves when that entry got its `published` day: every sentence about the ways
@@ -1923,6 +2011,14 @@ words: he was told of them.
 - **It never fails a call or a page.** A batch or an action that cannot be written is logged as
   `activity_unrecorded` or `activity_action_unrecorded` and goes no further.
 - The privacy page says what activity holds (`site.privacy.activity*`). Change them together.
+  On 2026-12-17 the owner chose to keep all of it ("we want to keep as much of a data now"), so
+  the privacy page and the terms say it wherever it matters: an action keeps the values given,
+  such as a contact, a template or an email with the first 2,000 characters of each file in
+  Base64, and the question to the assistant with the start of its files (`ask.send` changes
+  something, so it is an action); the admin sees all of it; and it outlives a removed contact
+  and a closed workspace until the account is deleted (`site.privacy.teamSee`,
+  `workspaceSent`, `removingOne`, `removingAll`, `activityActions`, `site.terms.closingGone`,
+  `site.ask.answerFiles` and `site.emailApi.filesA`).
 
 `apps/api/test/dashboard-activity.test.ts` covers the route, the actions and what is hidden on both
 stores.
@@ -2340,6 +2436,8 @@ that was there `topicId: null` (The email API, A topic on an email), and
 broadcasts and unsubscribing), and `0045_member_notices.sql` gives every member `notices` with
 both switches on (Billing, Emails about a plan and its limits). A member row without them is read
 as both on, so one written by the old code after that migration ran still gets every letter.
+`0056_broadcast_tracking.sql` gives every broadcast `openTracking` and `clickTracking` on, which
+is what each of them did until then (Contacts, broadcasts and unsubscribing).
 `0003_auth.sql` holds Better Auth's five
 tables (`auth_users`, `auth_sessions`, `auth_accounts`, `auth_verifications`, `auth_rate_limits`),
 which `0028_two_factor.sql` and `0055_auth_rate_limit_keys.sql` changed since, and
@@ -5027,20 +5125,27 @@ its results say `deferred`, and the broadcast stops at the first reader it holds
 message gets the contact's `{{first_name}}`, `{{last_name}}`, `{{email}}` and properties filled
 in, an unsubscribe link wherever `{{unsubscribe_url}}` stands (or, when the body has none, at the
 end of a fragment and before `</body>` of a whole document) and
-the `List-Unsubscribe` headers for one-click unsubscribing. A broadcast is `sending` until its
+the `List-Unsubscribe` headers for one-click unsubscribing. Each chunk is handed over with the
+broadcast's own `openTracking` and `clickTracking`, which are on unless they were switched off,
+and not with the switches of its domain, which only emails and automations follow. The owner
+asked for that on 2026-12-17: a broadcast counts both by default, each can be switched off in
+its editor or on every surface, and the broadcast says what it counts ("we mark those emails so
+people should know"): its page lists Tracking, which on a server that sends through OpenEmail
+says nothing is counted, where the editor disables the switches. A broadcast is `sending` until its
 cursor reaches the end and `sent` after, with counts of what was handed over and what the
 platform refused. A date in `scheduledAt` makes the schedule start it then, and `broadcasts.send`
 again moves the time of one that is still scheduled. There is no cancel: `broadcasts.remove`
 deletes a broadcast in any state, and the schedule no longer finds it.
 
-`broadcasts.update` changes the name, audience, topic, subject, sender, reply address or message
-of a broadcast that is still a draft or scheduled (`broadcast_sent` after that), and counts the
+`broadcasts.update` changes the name, audience, topic, subject, sender, reply address, tracking
+switches or message of a broadcast that is still a draft or scheduled (`broadcast_sent` after that), and counts the
 recipients again when the audience changes. `replyTo` is empty when the broadcast has no reply
 address of its own: its copies then carry the default of the workspace, or none when there is no
 default, and replies go to the sender. `broadcasts.duplicate` copies any broadcast, a sent one
 included, into a new draft, which is how one is sent again. `broadcasts.test` sends the draft to
 the addresses it is given (up to 50) in one email, with "[Test]" before the subject, through
-`sendEmail`. The first address gives the names and the link: when it is a contact of the audience
+`sendEmail`, with the broadcast's own tracking switches in place of its domain's (the third
+argument of `sendEmail`). The first address gives the names and the link: when it is a contact of the audience
 the email carries its names and a working unsubscribe link, otherwise the names are empty and
 there is no link. Contact properties are not filled. The broadcast itself stays as it was.
 
@@ -6326,7 +6431,8 @@ command line is the MCP tools plus what a person at a terminal needs around them
   `POST /v1/mcp` with the key of the profile and its answer comes back as a line, so a client
   that starts a program holds no key in its settings. A redirect is not followed: it comes back
   as an error that names the address, so the key never goes to another one. A call that runs out of time answers `The API did not answer in time.`, not that the API could not be reached, so a send that may have gone through does not look safe to retry. `mcp config <client>` prints the setup for
-  Claude Code, Claude Desktop, Cursor, VS Code, Codex and Gemini CLI: the setup on standard
+  Claude Code, Claude Desktop, Grok Build (`grok-build`, or `cursor` as before), VS Code, Codex
+  and Gemini CLI: the setup on standard
   output, so it can go straight into a file, and the instructions on standard error. For the
   clients that start a program with the `PATH` of the shell (Claude Code, Cursor, VS Code, Codex
   and Gemini CLI, `inheritsPath` in `constants/cli-mcp.ts`) it names `opensend` when a command of
@@ -7801,10 +7907,23 @@ the source again before you touch such a sentence, and set `updated`. The day th
 `BLOG_SOURCES_READ_ON` (`constants/blog.ts`), which the alternatives post and the platform post
 print. It is not the homepage's `HOMEPAGE_COMPARE_READ_ON`, which moved to 2026-12-06 when our
 own plans were priced again, and for a day the two posts said their sources were read after
-they were published. On 2026-12-13 all ten posts were checked against the product and brought
+they were published. Both moved to 2026-12-17, when every outside fact of the posts was read
+again. Five were corrected: Mailgun's free plan is quoted as its page words it, useSend does
+not receive mail yet, Plunk sends through an Amazon SES account of one's own, only some of
+Resend's SDKs take its address from the environment, and Resend sells by the month only. A
+sentence about how Resend fills a variable, which no page of Resend states, became a sentence
+about this API alone. On 2026-12-13 all ten posts were checked against the product and brought
 up to date: the analytics this site loads, the command line on npm, the one-line installer and
 its setup page, the contacts of the largest plan, automations counted as marketing, the seventh
-difference from Resend and the key's own workspace on a server of one's own.
+difference from Resend and the key's own workspace on a server of one's own. On 2026-12-17
+six of them were brought up to date again, when a check the owner asked for ("fix what is not
+truth") found them still describing the days before the server's 0.2.0: they said that the
+server was not on npm, that it did not carry the engine, that the installer without Docker
+could not finish, and that mail leaves through the platform and nobody else. They now name
+the three ways a server sends and the version that brought each, read from
+`SITE_SERVER_ENGINE_VERSION` and `SITE_SERVER_OPEN_EMAIL_VERSION`, and the post on an open
+source Resend no longer lists the inline image among what is refused. A release that changes
+what a post says is a reason to read the posts again.
 
 **Authors** are `BLOG_AUTHORS` (`constants/blog-authors.ts`): a name, a bio as messages under
 `blog.authors.<id>`, a photo, `profiles`, links that are drawn on the profile and sent as
@@ -8596,11 +8715,16 @@ for everyone, with no banner.
   `data-clarity-mask="True"` and `data-hj-suppress` on `<body>` before the tools load. Both mask
   the element and everything inside it, by the vendors' docs, so recordings and heatmaps of the
   app show its layout, clicks and scrolling and no text: a key shown once, a signing secret and a
-  customer's contacts stay out. The site serves no page of the dashboard and is not masked: only
-  Clarity's own default applies there (it masks input fields).
+  customer's contacts stay out. The site serves no page of the dashboard and is not masked, but
+  for the Try it window of the docs, which shows the person's address and the answers of their
+  workspace: since 2026-12-17 its frame carries both attributes (`ANALYTICS_MASKED`).
+  Elsewhere on the site only Clarity's own default applies (it masks input fields).
 - **Where nothing loads.** A page whose address carries a secret or a program's request,
-  `/invitation` and `/reset-password` (a token), `/setup` (the setup code) and
-  `/authorize` (`ANALYTICS_HELD_PATHS`), loads none of them until the visitor moves on
+  `/invitation` and `/reset-password` (a token), `/setup` (the setup code), `/authorize` and
+  the page a DNS provider sends back to (`ANALYTICS_HELD_PATHS`), loads none of them, and
+  since 2026-12-17 neither does any page whose `next` names one of them, such as the sign-in
+  page a signed-out person passes through on the way (`analyticsHeld`). They wait until the
+  visitor moves on
   to another page, so no tool ever sees those addresses. A new page of that kind goes on the list
   (AGENTS.md).
 - **What the choice costs.** Since 2025-10-31 Clarity needs a consent signal for visitors from
@@ -9092,8 +9216,10 @@ offers the engine wherever an installer set it up. The engine is on npm since 20
 
 Below the three, the same list shows what is coming (`DASHBOARD_SERVER_SENDING_SOON`): one row
 today, Cloudflare Email (the name the product shows since 2026-12-16 for sending through
-Cloudflare Email Service), with Cloudflare's mark, greyed out, and the line "Coming soon.
-An update of this server brings it." The owner asked for it on 2026-12-13 for this branch
+Cloudflare Email Service), with Cloudflare's mark, greyed out, and the line "Coming soon, for
+transactional email. An update of this server brings it." (the words "for transactional
+email" since 2026-12-17, because Cloudflare takes nothing else; a server shows them from its
+next version). The owner asked for the row on 2026-12-13 for this branch
 (What the page promises). It is a row and no more: it is no value of `sending`, the radio it
 shows cannot be chosen, `server.update` knows nothing of it, and no code sends through
 Cloudflare. A way that gets built leaves that list and joins the choices.

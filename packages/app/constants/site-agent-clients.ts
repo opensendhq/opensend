@@ -27,6 +27,7 @@ import {
   FileCode,
   FolderSimple,
   Globe,
+  Info,
   Key,
   ListMagnifyingGlass,
   Lock,
@@ -92,7 +93,7 @@ export const SITE_AGENT_CALL_STEP_IDS: SiteAgentCallStepIds = {
   ANSWER: 'answer',
 }
 
-export const SITE_AGENT_CHECKED: string = '2026-11-28'
+export const SITE_AGENT_CHECKED: string = '2026-12-17'
 
 export const SITE_AGENT_JSON_INDENT: number = 2
 
@@ -152,14 +153,14 @@ export const SITE_AGENT_CURSOR_ENTRY: string = entryOf({
 
 export const SITE_AGENT_GEMINI_ENTRY: string = entryOf({
   httpUrl: SITE_AGENT_ADDRESS,
-  headers: { [SITE_AGENT_HEADER]: SITE_AGENT_BEARER_SAMPLE },
+  headers: { [SITE_AGENT_HEADER]: `Bearer ${SITE_AGENT_VARIABLE_BRACED}` },
 })
 
 export const SITE_AGENT_CODEX_ENTRY: string = `[mcp_servers.${SITE_AGENT_SERVER}]\nurl = "${SITE_AGENT_ADDRESS}"\n${SITE_AGENT_CODEX_SETTING} = "${SITE_AGENT_KEY_ENV}"`
 
 export const SITE_AGENT_CLAUDE_CODE_COMMAND: string = `claude mcp add --transport http ${SITE_AGENT_SERVER} ${SITE_AGENT_ADDRESS} \\\n  --header "${SITE_AGENT_HEADER}: ${SITE_AGENT_BEARER_SHELL}"`
 
-export const SITE_AGENT_GEMINI_COMMAND: string = `gemini mcp add --transport http \\\n  --header "${SITE_AGENT_HEADER}: ${SITE_AGENT_BEARER_SHELL}" \\\n  ${SITE_AGENT_SERVER} ${SITE_AGENT_ADDRESS}`
+export const SITE_AGENT_GEMINI_COMMAND: string = `gemini mcp add --scope user --transport http \\\n  --header "${SITE_AGENT_HEADER}: ${SITE_AGENT_BEARER_SHELL}" \\\n  ${SITE_AGENT_SERVER} ${SITE_AGENT_ADDRESS}`
 
 export const SITE_AGENT_WAY_MARKS: Record<SiteAgentWay, ComponentType<ToneIconProps>> = {
   [SITE_AGENT_WAYS.COMMAND]: Terminal,
@@ -192,7 +193,7 @@ export const SITE_AGENT_CLIENTS: Record<SiteAgentClientId, SiteAgentClient> = {
     id: SITE_AGENT_CLIENT_IDS.CLAUDE,
     kind: SITE_AGENT_CLIENT_KINDS.HOSTED,
     builder: false,
-    docs: 'https://support.claude.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp',
+    docs: 'https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp',
     setups: [
       {
         way: SITE_AGENT_WAYS.APP,
@@ -201,6 +202,7 @@ export const SITE_AGENT_CLIENTS: Record<SiteAgentClientId, SiteAgentClient> = {
           () => m['site.agentClient.claudeStepTwo'](),
           () => m['site.agentClient.claudeStepThree'](),
           () => m['site.agentClient.claudeStepFour'](),
+          () => m['site.agentClient.claudeStepFive'](),
         ],
       },
     ],
@@ -210,6 +212,12 @@ export const SITE_AGENT_CLIENTS: Record<SiteAgentClientId, SiteAgentClient> = {
         icon: Cloud,
         title: () => m['site.agentClient.claudeCloudTitle'](),
         line: () => m['site.agentClient.claudeCloudLine'](),
+      },
+      {
+        id: 'headers',
+        icon: BracketsCurly,
+        title: () => m['site.agentClient.claudeHeadersTitle'](),
+        line: () => m['site.agentClient.claudeHeadersLine'](),
       },
       {
         id: 'team',
@@ -268,7 +276,7 @@ export const SITE_AGENT_CLIENTS: Record<SiteAgentClientId, SiteAgentClient> = {
     id: SITE_AGENT_CLIENT_IDS.CURSOR,
     kind: SITE_AGENT_CLIENT_KINDS.LOCAL,
     builder: false,
-    docs: 'https://cursor.com/docs/context/mcp',
+    docs: 'https://docs.grok.com/build/agents-window/mcp',
     setups: [
       {
         way: SITE_AGENT_WAYS.FILE,
@@ -279,6 +287,12 @@ export const SITE_AGENT_CLIENTS: Record<SiteAgentClientId, SiteAgentClient> = {
       },
     ],
     notes: [
+      {
+        id: 'name',
+        icon: Info,
+        title: () => m['site.agentClient.cursorNameTitle'](),
+        line: () => m['site.agentClient.cursorNameLine'](),
+      },
       {
         id: 'env',
         icon: BracketsCurly,
@@ -423,6 +437,7 @@ export const SITE_AGENT_CLIENTS: Record<SiteAgentClientId, SiteAgentClient> = {
           () => m['site.agentClient.boltStepTwo'](),
           () => m['site.agentClient.boltStepThree'](),
           () => m['site.agentClient.boltStepFour'](),
+          () => m['site.agentClient.boltStepFive'](),
         ],
       },
     ],

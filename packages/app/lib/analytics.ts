@@ -14,7 +14,9 @@ import {
   ANALYTICS_HOTJAR_SCRIPT_ID,
   ANALYTICS_HOTJAR_VERSION,
   ANALYTICS_IGNORED_ID,
+  ANALYTICS_QUERY_MARK,
 } from '@/constants/analytics'
+import { DASHBOARD_SIGN_IN_NEXT_PARAM } from '@/constants/dashboard-sign-in'
 import type { AnalyticsIds, AnalyticsQueue, AnalyticsWindow } from '@/types/interfaces/analytics'
 import { fillPath } from '@repo/api/constants/paths'
 import {
@@ -85,8 +87,13 @@ const recordingsMasked = (): void => {
   document.body.setAttribute(ANALYTICS_HOTJAR_MASK, '')
 }
 
-export const analyticsHeld = (pathname: string): boolean =>
+const heldPath = (pathname: string): boolean =>
   ANALYTICS_HELD_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`))
+
+export const analyticsHeld = (pathname: string, search: string): boolean => {
+  const next = new URLSearchParams(search).get(DASHBOARD_SIGN_IN_NEXT_PARAM) ?? ''
+  return heldPath(pathname) || heldPath(next.split(ANALYTICS_QUERY_MARK)[0] ?? '')
+}
 
 export const analyticsStarted = (ids: AnalyticsIds, masked: boolean): boolean => {
   const google = validId(ids.GOOGLE, ANALYTICS_GOOGLE_ID)

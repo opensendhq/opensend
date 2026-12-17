@@ -132,10 +132,13 @@ thing:
   MCP) is drawn in the text colour there (`BRAND_DIM_BELOW`). The owner asked for the official
   colours on 2026-11-29. This is for marks only: never colour a label, a tab or a card with it.
   Since 2026-12-05 the table also holds the marks of the agents the icon set has, under the ids
-  the site map gives them (`claude`, `claude-code`, `cursor`, `github-copilot`, `gemini-cli`,
-  `v0`, `replit`), for the homepage's agent prompt and its MCP band. The set has no mark for
-  Codex, Bolt or Lovable, so those are named in words: never draw one from memory. On a colour
-  band a mark takes the band's ink (`text-current!`).
+  the site map gives them (`claude`, `claude-code`, `github-copilot`, `gemini-cli`, `v0`,
+  `replit`), for the homepage's agent prompt and its MCP band. A link whose mark has another id
+  names it in `mark`: Grok Build's page is still `cursor`, and its mark is `grok-build`, drawn
+  from Grok's own file since 2026-12-17 (`BRAND_GROK`). The set has no mark for
+  Codex, Bolt or Lovable. Since 2026-12-17 those three are in the table too, from each
+  company's own file (The logo, below): never draw one from memory. On a colour band a mark
+  takes the band's ink (`mono`).
 
 Two surfaces carry everything, and they are different colours in the light theme:
 
@@ -1359,6 +1362,21 @@ not-found, error and offline pages, and the version on the changelog. A dot is o
 
 The mark of another company is never drawn by hand. `LanguageMark` draws one from `BRANDS`
 (`constants/docs.ts`, paths and colours of the icon set), in that company's colour.
+A mark the icon set does not carry is kept from its owner's own file in
+`constants/brand-art.ts`, as the owner asked on 2026-12-17 for the logos that were missing
+in the pricing table and in the AI menu. Six are there: send.io's (`icon.svg` of its site, an
+orange square and a dark glyph), Postmark's (its `logo-stamp-simple.svg`, a yellow stamp and
+a black letter), Bolt's (the glyph of its `favicon.svg`, without the tile), OpenAI's (the
+knot of its `favicon.svg`, for Codex and ChatGPT), Lovable's (the shape of its `favicon.svg`
+with its four radial gradients, stop for stop) and SendGrid's. SendGrid's is the one that is
+rebuilt and not copied: its app serves the mark only as a picture, seven squares in four
+blues on a grid of three by three, and the table holds those squares in those colours. A
+`Brand` may carry a `viewBox` of its own, so a path stays as its file has it, `evenOdd` for a
+shape with a hole, and `layers`, each a path with a colour or a radial gradient (`BrandGlow`).
+`LanguageMark` draws the layers when a brand has them, and with `mono` the one path in the
+text colour, for a colour band or a filled tile. Each copy gives its gradients ids of its own
+(`useId`). To add one: fetch the company's own file, keep its paths as they are, and say in
+this paragraph where it came from.
 `ProviderMark` draws the mark on a sign-in button: Google's G is the company's own file, kept as
 a data address in `constants/provider-marks.ts`, because its rules allow no redrawn and no
 one-colour G, and GitHub's is the one-colour mark its rules ask for. The owner asked on

@@ -13415,6 +13415,22 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "The address replies go to, when it is not the sender. Empty to leave it to the default of the workspace."
         },
         {
+          "path": "openTracking",
+          "depth": 0,
+          "type": "boolean",
+          "required": false,
+          "description": "Whether to count the opens of its messages. Without it, yes. A broadcast follows its own switches, not those of its domain.",
+          "note": "Default: `true`."
+        },
+        {
+          "path": "clickTracking",
+          "depth": 0,
+          "type": "boolean",
+          "required": false,
+          "description": "Whether to count the clicks in its messages, which rewrites its links. Without it, yes.",
+          "note": "Default: `true`."
+        },
+        {
           "path": "html",
           "depth": 0,
           "type": "string",
@@ -13874,6 +13890,20 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "The address replies go to. Empty when it is the default of the workspace, or the sender when there is none."
         },
         {
+          "path": "openTracking",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether the opens of its messages are counted. On unless it was switched off."
+        },
+        {
+          "path": "clickTracking",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether the clicks in its messages are counted. On unless it was switched off."
+        },
+        {
           "path": "html",
           "depth": 0,
           "type": "string | null",
@@ -14204,7 +14234,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "rust": "let result = opensend.broadcasts().create(json!({\n    \"name\": \"December product update\",\n    \"audienceId\": \"aud_01\",\n    \"subject\": \"What is new\",\n}))?;",
         "cli": "opensend broadcasts create \\\n  --name 'December product update' \\\n  --audience-id aud_01 \\\n  --subject 'What is new'",
         "mcp": "{\n  \"name\": \"broadcasts_create\",\n  \"arguments\": {\n    \"name\": \"December product update\",\n    \"audienceId\": \"aud_01\",\n    \"subject\": \"What is new\"\n  }\n}",
-        "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_07\",\n  \"name\": \"December product update\",\n  \"subject\": \"What is new\",\n  \"audienceId\": \"aud_01\",\n  \"audienceName\": \"Newsletter\",\n  \"topicId\": null,\n  \"status\": \"draft\",\n  \"scheduledAt\": null,\n  \"sentAt\": null,\n  \"recipients\": 12105,\n  \"delivered\": 0,\n  \"failed\": 0,\n  \"from\": \"\",\n  \"replyTo\": \"\",\n  \"html\": null,\n  \"text\": null,\n  \"design\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_07\",\n  \"name\": \"December product update\",\n  \"subject\": \"What is new\",\n  \"audienceId\": \"aud_01\",\n  \"audienceName\": \"Newsletter\",\n  \"topicId\": null,\n  \"status\": \"draft\",\n  \"scheduledAt\": null,\n  \"sentAt\": null,\n  \"recipients\": 12105,\n  \"delivered\": 0,\n  \"failed\": 0,\n  \"from\": \"\",\n  \"replyTo\": \"\",\n  \"openTracking\": true,\n  \"clickTracking\": true,\n  \"html\": null,\n  \"text\": null,\n  \"design\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
       }
     },
     {
@@ -14276,6 +14306,20 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "\"\" | string",
           "required": false,
           "description": "A new address for replies. Empty to leave it to the default of the workspace, or to the sender when there is none."
+        },
+        {
+          "path": "openTracking",
+          "depth": 0,
+          "type": "boolean",
+          "required": false,
+          "description": "Whether to count the opens of its messages."
+        },
+        {
+          "path": "clickTracking",
+          "depth": 0,
+          "type": "boolean",
+          "required": false,
+          "description": "Whether to count the clicks in its messages."
         },
         {
           "path": "html",
@@ -14714,6 +14758,20 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "The address replies go to. Empty when it is the default of the workspace, or the sender when there is none."
         },
         {
+          "path": "openTracking",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether the opens of its messages are counted. On unless it was switched off."
+        },
+        {
+          "path": "clickTracking",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether the clicks in its messages are counted. On unless it was switched off."
+        },
+        {
           "path": "html",
           "depth": 0,
           "type": "string | null",
@@ -15044,7 +15102,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "rust": "let result = opensend.broadcasts().update(\"bc_05\", json!({\n    \"subject\": \"What is new in December\",\n}))?;",
         "cli": "opensend broadcasts update bc_05 --subject 'What is new in December'",
         "mcp": "{\n  \"name\": \"broadcasts_update\",\n  \"arguments\": {\n    \"id\": \"bc_05\",\n    \"subject\": \"What is new in December\"\n  }\n}",
-        "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_05\",\n  \"name\": \"Holiday support hours\",\n  \"subject\": \"What is new in December\",\n  \"audienceId\": \"aud_02\",\n  \"audienceName\": \"Product updates\",\n  \"topicId\": null,\n  \"status\": \"draft\",\n  \"scheduledAt\": null,\n  \"sentAt\": null,\n  \"recipients\": 3845,\n  \"delivered\": 0,\n  \"failed\": 0,\n  \"from\": \"Acme <news@mail.example.com>\",\n  \"replyTo\": \"\",\n  \"html\": null,\n  \"text\": \"Hello {{first_name}}, here is what is new.\",\n  \"design\": null,\n  \"createdAt\": \"2026-11-26T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_05\",\n  \"name\": \"Holiday support hours\",\n  \"subject\": \"What is new in December\",\n  \"audienceId\": \"aud_02\",\n  \"audienceName\": \"Product updates\",\n  \"topicId\": null,\n  \"status\": \"draft\",\n  \"scheduledAt\": null,\n  \"sentAt\": null,\n  \"recipients\": 3845,\n  \"delivered\": 0,\n  \"failed\": 0,\n  \"from\": \"Acme <news@mail.example.com>\",\n  \"replyTo\": \"\",\n  \"openTracking\": true,\n  \"clickTracking\": true,\n  \"html\": null,\n  \"text\": \"Hello {{first_name}}, here is what is new.\",\n  \"design\": null,\n  \"createdAt\": \"2026-11-26T09:30:00.000Z\"\n}"
       }
     },
     {
@@ -15686,6 +15744,20 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "The address replies go to. Empty when it is the default of the workspace, or the sender when there is none."
         },
         {
+          "path": "openTracking",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether the opens of its messages are counted. On unless it was switched off."
+        },
+        {
+          "path": "clickTracking",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether the clicks in its messages are counted. On unless it was switched off."
+        },
+        {
           "path": "html",
           "depth": 0,
           "type": "string | null",
@@ -16016,7 +16088,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "rust": "let result = opensend.broadcasts().edit(\"bc_05\", json!({\n    \"operations\": [\n        {\n            \"op\": \"update\",\n            \"id\": \"headline\",\n            \"set\": {\n                \"text\": \"Our hours over the holidays\",\n            },\n        },\n        {\n            \"op\": \"insert\",\n            \"block\": {\n                \"kind\": \"Button\",\n                \"text\": \"Visit the help center\",\n                \"href\": \"https://example.com/help\",\n            },\n        },\n    ],\n}))?;",
         "cli": "opensend broadcasts edit bc_05 \\\n  --operations '[{\"op\":\"update\",\"id\":\"headline\",\"set\":{\"text\":\"Our hours over the holidays\"}},{\"op\":\"insert\",\"block\":{\"kind\":\"Button\",\"text\":\"Visit the help center\",\"href\":\"https://example.com/help\"}}]'",
         "mcp": "{\n  \"name\": \"broadcasts_edit\",\n  \"arguments\": {\n    \"id\": \"bc_05\",\n    \"operations\": [\n      {\n        \"op\": \"update\",\n        \"id\": \"headline\",\n        \"set\": {\n          \"text\": \"Our hours over the holidays\"\n        }\n      },\n      {\n        \"op\": \"insert\",\n        \"block\": {\n          \"kind\": \"Button\",\n          \"text\": \"Visit the help center\",\n          \"href\": \"https://example.com/help\"\n        }\n      }\n    ]\n  }\n}",
-        "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_05\",\n  \"name\": \"Holiday support hours\",\n  \"subject\": \"Our support hours over the holidays\",\n  \"audienceId\": \"aud_02\",\n  \"audienceName\": \"Product updates\",\n  \"topicId\": null,\n  \"status\": \"draft\",\n  \"scheduledAt\": null,\n  \"sentAt\": null,\n  \"recipients\": 3845,\n  \"delivered\": 0,\n  \"failed\": 0,\n  \"from\": \"Acme <news@mail.example.com>\",\n  \"replyTo\": \"\",\n  \"html\": \"<!DOCTYPE html PUBLIC \\\"-//W3C//DTD XHTML 1.0 Transitional//EN\\\" \\\"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd\\\"><html dir=\\\"ltr\\\" lang=\\\"en\\\"><head><meta content=\\\"text/html; charset=UTF-8\\\" http-equiv=\\\"Content-Type\\\"/><meta name=\\\"x-apple-disable-message-reformatting\\\"/></head><body><table border=\\\"0\\\" width=\\\"100%\\\" cellPadding=\\\"0\\\" cellSpacing=\\\"0\\\" role=\\\"presentation\\\" align=\\\"center\\\"><tbody><tr><td><h1>Our hours over the holidays</h1><p style=\\\"font-size:14px;line-height:24px;margin-top:16px;margin-bottom:16px\\\">Hello {{first_name}}, we answer from 9 to 5 until January 2.</p><a href=\\\"https://example.com/help\\\" style=\\\"line-height:100%;text-decoration:none;display:inline-block;max-width:100%;mso-padding-alt:0px\\\" target=\\\"_blank\\\"><span><!--[if mso]><i style=\\\"mso-font-width:0%;mso-text-raise:0\\\" hidden></i><![endif]--></span><span style=\\\"max-width:100%;display:inline-block;line-height:120%;mso-padding-alt:0px\\\">Visit the help center</span><span><!--[if mso]><i style=\\\"mso-font-width:0%\\\" hidden>&#8203;</i><![endif]--></span></a></td></tr></tbody></table></body></html>\",\n  \"text\": \"Our hours over the holidays\\n\\nHello {{first_name}}, we answer from 9 to 5 until January 2.\\n\\nVisit the help center https://example.com/help\",\n  \"design\": {\n    \"body\": [\n      {\n        \"kind\": \"Heading\",\n        \"id\": \"headline\",\n        \"text\": \"Our hours over the holidays\"\n      },\n      {\n        \"kind\": \"Text\",\n        \"id\": \"hours\",\n        \"text\": \"Hello {{first_name}}, we answer from 9 to 5 until January 2.\"\n      },\n      {\n        \"kind\": \"Button\",\n        \"id\": \"b2\",\n        \"text\": \"Visit the help center\",\n        \"href\": \"https://example.com/help\"\n      }\n    ]\n  },\n  \"createdAt\": \"2026-11-26T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_05\",\n  \"name\": \"Holiday support hours\",\n  \"subject\": \"Our support hours over the holidays\",\n  \"audienceId\": \"aud_02\",\n  \"audienceName\": \"Product updates\",\n  \"topicId\": null,\n  \"status\": \"draft\",\n  \"scheduledAt\": null,\n  \"sentAt\": null,\n  \"recipients\": 3845,\n  \"delivered\": 0,\n  \"failed\": 0,\n  \"from\": \"Acme <news@mail.example.com>\",\n  \"replyTo\": \"\",\n  \"openTracking\": true,\n  \"clickTracking\": true,\n  \"html\": \"<!DOCTYPE html PUBLIC \\\"-//W3C//DTD XHTML 1.0 Transitional//EN\\\" \\\"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd\\\"><html dir=\\\"ltr\\\" lang=\\\"en\\\"><head><meta content=\\\"text/html; charset=UTF-8\\\" http-equiv=\\\"Content-Type\\\"/><meta name=\\\"x-apple-disable-message-reformatting\\\"/></head><body><table border=\\\"0\\\" width=\\\"100%\\\" cellPadding=\\\"0\\\" cellSpacing=\\\"0\\\" role=\\\"presentation\\\" align=\\\"center\\\"><tbody><tr><td><h1>Our hours over the holidays</h1><p style=\\\"font-size:14px;line-height:24px;margin-top:16px;margin-bottom:16px\\\">Hello {{first_name}}, we answer from 9 to 5 until January 2.</p><a href=\\\"https://example.com/help\\\" style=\\\"line-height:100%;text-decoration:none;display:inline-block;max-width:100%;mso-padding-alt:0px\\\" target=\\\"_blank\\\"><span><!--[if mso]><i style=\\\"mso-font-width:0%;mso-text-raise:0\\\" hidden></i><![endif]--></span><span style=\\\"max-width:100%;display:inline-block;line-height:120%;mso-padding-alt:0px\\\">Visit the help center</span><span><!--[if mso]><i style=\\\"mso-font-width:0%\\\" hidden>&#8203;</i><![endif]--></span></a></td></tr></tbody></table></body></html>\",\n  \"text\": \"Our hours over the holidays\\n\\nHello {{first_name}}, we answer from 9 to 5 until January 2.\\n\\nVisit the help center https://example.com/help\",\n  \"design\": {\n    \"body\": [\n      {\n        \"kind\": \"Heading\",\n        \"id\": \"headline\",\n        \"text\": \"Our hours over the holidays\"\n      },\n      {\n        \"kind\": \"Text\",\n        \"id\": \"hours\",\n        \"text\": \"Hello {{first_name}}, we answer from 9 to 5 until January 2.\"\n      },\n      {\n        \"kind\": \"Button\",\n        \"id\": \"b2\",\n        \"text\": \"Visit the help center\",\n        \"href\": \"https://example.com/help\"\n      }\n    ]\n  },\n  \"createdAt\": \"2026-11-26T09:30:00.000Z\"\n}"
       }
     },
     {
@@ -16161,6 +16233,20 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "string",
           "required": true,
           "description": "The address replies go to. Empty when it is the default of the workspace, or the sender when there is none."
+        },
+        {
+          "path": "openTracking",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether the opens of its messages are counted. On unless it was switched off."
+        },
+        {
+          "path": "clickTracking",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether the clicks in its messages are counted. On unless it was switched off."
         },
         {
           "path": "html",
@@ -16493,7 +16579,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "rust": "let result = opensend.broadcasts().send(\"bc_05\", None)?;",
         "cli": "opensend broadcasts send bc_05",
         "mcp": "{\n  \"name\": \"broadcasts_send\",\n  \"arguments\": {\n    \"id\": \"bc_05\"\n  }\n}",
-        "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_05\",\n  \"name\": \"Holiday support hours\",\n  \"subject\": \"Our support hours over the holidays\",\n  \"audienceId\": \"aud_02\",\n  \"audienceName\": \"Product updates\",\n  \"topicId\": null,\n  \"status\": \"sent\",\n  \"scheduledAt\": \"2026-11-27T09:30:00.000Z\",\n  \"sentAt\": \"2026-11-27T09:30:00.000Z\",\n  \"recipients\": 3845,\n  \"delivered\": 0,\n  \"failed\": 0,\n  \"from\": \"Acme <news@mail.example.com>\",\n  \"replyTo\": \"\",\n  \"html\": null,\n  \"text\": \"Hello {{first_name}}, here is what is new.\",\n  \"design\": null,\n  \"createdAt\": \"2026-11-26T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_05\",\n  \"name\": \"Holiday support hours\",\n  \"subject\": \"Our support hours over the holidays\",\n  \"audienceId\": \"aud_02\",\n  \"audienceName\": \"Product updates\",\n  \"topicId\": null,\n  \"status\": \"sent\",\n  \"scheduledAt\": \"2026-11-27T09:30:00.000Z\",\n  \"sentAt\": \"2026-11-27T09:30:00.000Z\",\n  \"recipients\": 3845,\n  \"delivered\": 0,\n  \"failed\": 0,\n  \"from\": \"Acme <news@mail.example.com>\",\n  \"replyTo\": \"\",\n  \"openTracking\": true,\n  \"clickTracking\": true,\n  \"html\": null,\n  \"text\": \"Hello {{first_name}}, here is what is new.\",\n  \"design\": null,\n  \"createdAt\": \"2026-11-26T09:30:00.000Z\"\n}"
       }
     },
     {
@@ -16943,6 +17029,20 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "The address replies go to. Empty when it is the default of the workspace, or the sender when there is none."
         },
         {
+          "path": "openTracking",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether the opens of its messages are counted. On unless it was switched off."
+        },
+        {
+          "path": "clickTracking",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether the clicks in its messages are counted. On unless it was switched off."
+        },
+        {
           "path": "html",
           "depth": 0,
           "type": "string | null",
@@ -17273,7 +17373,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "rust": "let result = opensend.broadcasts().duplicate(\"bc_04\", None)?;",
         "cli": "opensend broadcasts duplicate bc_04",
         "mcp": "{\n  \"name\": \"broadcasts_duplicate\",\n  \"arguments\": {\n    \"id\": \"bc_04\"\n  }\n}",
-        "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_07\",\n  \"name\": \"November product update (copy)\",\n  \"subject\": \"What shipped in November\",\n  \"audienceId\": \"aud_02\",\n  \"audienceName\": \"Product updates\",\n  \"topicId\": null,\n  \"status\": \"draft\",\n  \"scheduledAt\": null,\n  \"sentAt\": null,\n  \"recipients\": 3845,\n  \"delivered\": 0,\n  \"failed\": 0,\n  \"from\": \"Acme <news@mail.example.com>\",\n  \"replyTo\": \"\",\n  \"html\": null,\n  \"text\": \"Hello {{first_name}}, here is what is new.\",\n  \"design\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_07\",\n  \"name\": \"November product update (copy)\",\n  \"subject\": \"What shipped in November\",\n  \"audienceId\": \"aud_02\",\n  \"audienceName\": \"Product updates\",\n  \"topicId\": null,\n  \"status\": \"draft\",\n  \"scheduledAt\": null,\n  \"sentAt\": null,\n  \"recipients\": 3845,\n  \"delivered\": 0,\n  \"failed\": 0,\n  \"from\": \"Acme <news@mail.example.com>\",\n  \"replyTo\": \"\",\n  \"openTracking\": true,\n  \"clickTracking\": true,\n  \"html\": null,\n  \"text\": \"Hello {{first_name}}, here is what is new.\",\n  \"design\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
       }
     },
     {
@@ -17411,6 +17511,20 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "string",
           "required": true,
           "description": "The address replies go to. Empty when it is the default of the workspace, or the sender when there is none."
+        },
+        {
+          "path": "openTracking",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether the opens of its messages are counted. On unless it was switched off."
+        },
+        {
+          "path": "clickTracking",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether the clicks in its messages are counted. On unless it was switched off."
         },
         {
           "path": "html",
@@ -17743,7 +17857,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "rust": "let result = opensend.broadcasts().get(\"bc_04\")?;",
         "cli": "opensend broadcasts get bc_04",
         "mcp": "{\n  \"name\": \"broadcasts_get\",\n  \"arguments\": {\n    \"id\": \"bc_04\"\n  }\n}",
-        "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_04\",\n  \"name\": \"November product update\",\n  \"subject\": \"What shipped in November\",\n  \"audienceId\": \"aud_02\",\n  \"audienceName\": \"Product updates\",\n  \"topicId\": null,\n  \"status\": \"sent\",\n  \"scheduledAt\": \"2026-11-25T09:30:00.000Z\",\n  \"sentAt\": \"2026-11-25T09:30:00.000Z\",\n  \"recipients\": 3790,\n  \"delivered\": 3756,\n  \"failed\": 0,\n  \"from\": \"Acme <news@mail.example.com>\",\n  \"replyTo\": \"\",\n  \"html\": null,\n  \"text\": \"Hello {{first_name}}, here is what is new.\",\n  \"design\": null,\n  \"createdAt\": \"2026-11-24T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_04\",\n  \"name\": \"November product update\",\n  \"subject\": \"What shipped in November\",\n  \"audienceId\": \"aud_02\",\n  \"audienceName\": \"Product updates\",\n  \"topicId\": null,\n  \"status\": \"sent\",\n  \"scheduledAt\": \"2026-11-25T09:30:00.000Z\",\n  \"sentAt\": \"2026-11-25T09:30:00.000Z\",\n  \"recipients\": 3790,\n  \"delivered\": 3756,\n  \"failed\": 0,\n  \"from\": \"Acme <news@mail.example.com>\",\n  \"replyTo\": \"\",\n  \"openTracking\": true,\n  \"clickTracking\": true,\n  \"html\": null,\n  \"text\": \"Hello {{first_name}}, here is what is new.\",\n  \"design\": null,\n  \"createdAt\": \"2026-11-24T09:30:00.000Z\"\n}"
       }
     },
     {
@@ -17947,6 +18061,20 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "type": "string",
           "required": true,
           "description": "The address replies go to. Empty when it is the default of the workspace, or the sender when there is none."
+        },
+        {
+          "path": "data[].openTracking",
+          "depth": 1,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether the opens of its messages are counted. On unless it was switched off."
+        },
+        {
+          "path": "data[].clickTracking",
+          "depth": 1,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether the clicks in its messages are counted. On unless it was switched off."
         },
         {
           "path": "data[].html",
@@ -18293,7 +18421,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "rust": "let result = opensend.broadcasts().list(json!({\"status\": \"scheduled\"}))?;",
         "cli": "opensend broadcasts list --status scheduled",
         "mcp": "{\n  \"name\": \"broadcasts_list\",\n  \"arguments\": {\n    \"status\": \"scheduled\"\n  }\n}",
-        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"broadcast\",\n      \"id\": \"bc_06\",\n      \"name\": \"Winter sale early access\",\n      \"subject\": \"Early access starts tomorrow\",\n      \"audienceId\": \"aud_01\",\n      \"audienceName\": \"Newsletter\",\n      \"topicId\": null,\n      \"status\": \"scheduled\",\n      \"scheduledAt\": \"2026-11-28T09:30:00.000Z\",\n      \"sentAt\": null,\n      \"recipients\": 12104,\n      \"delivered\": 0,\n      \"failed\": 0,\n      \"from\": \"Acme <news@mail.example.com>\",\n      \"replyTo\": \"\",\n      \"html\": null,\n      \"text\": \"Hello {{first_name}}, here is what is new.\",\n      \"design\": null,\n      \"createdAt\": \"2026-11-27T08:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
+        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"broadcast\",\n      \"id\": \"bc_06\",\n      \"name\": \"Winter sale early access\",\n      \"subject\": \"Early access starts tomorrow\",\n      \"audienceId\": \"aud_01\",\n      \"audienceName\": \"Newsletter\",\n      \"topicId\": null,\n      \"status\": \"scheduled\",\n      \"scheduledAt\": \"2026-11-28T09:30:00.000Z\",\n      \"sentAt\": null,\n      \"recipients\": 12104,\n      \"delivered\": 0,\n      \"failed\": 0,\n      \"from\": \"Acme <news@mail.example.com>\",\n      \"replyTo\": \"\",\n      \"openTracking\": true,\n      \"clickTracking\": true,\n      \"html\": null,\n      \"text\": \"Hello {{first_name}}, here is what is new.\",\n      \"design\": null,\n      \"createdAt\": \"2026-11-27T08:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
       }
     },
     {
@@ -41179,7 +41307,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "integer",
           "required": false,
-          "description": "How many versions to return, from 1 to 20. Without it you get 10."
+          "description": "How many versions to return, from 1 to 100, as every list takes. A page holds 20 at most, since a flow can be a megabyte, and `hasMore` says when there are more. Without it you get 10."
         },
         {
           "path": "offset",

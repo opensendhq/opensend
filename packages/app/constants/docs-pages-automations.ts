@@ -560,7 +560,7 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
           'Every email a run sends is in <refEmails>the emails</refEmails>, with its status and events.',
         ),
         docsNote(
-          'With `respectUnsubscribes` on, which is how an automation starts, an unsubscribed contact does not enter, a run ends at its next email once its contact has unsubscribed, and emails to contacts carry the unsubscribe link and count as marketing email. Switch it off for mail that always has to arrive, such as a receipt.',
+          'With `respectUnsubscribes` on, which is how an automation starts, a trigger and a backfill leave an unsubscribed contact out (`automations.enroll` still starts a run), a run ends at its next email once its contact has unsubscribed, and emails to contacts carry the unsubscribe link and count as marketing email. Switch it off for mail that always has to arrive, such as a receipt.',
         ),
         docsText(
           'Give a send step a `topicId` to send its email on a <broadcasts>topic</broadcasts>. A person who does not get the topic is skipped at that step, and the run goes on with the step after it. The run says so: the step is `skipped`, with the reason in its `detail`.',
@@ -639,7 +639,7 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
           'An automation also pauses itself, and holds its runs, when something it depends on stops working: a sender whose domain is no longer verified, a template that is gone, an audience or a webhook that was deleted, or no model for an AI step. It does the same on a plan that stops at its limits, once the emails of the month are used up. `pausedReason` says which (`sender`, `template`, `audience`, `webhook`, `model` or `limit`, and `manual` when you paused it), and `pausedDetail` says it in words. Fix it and call `automations.resume`, and everybody goes on from where they stopped.',
         ),
         docsText(
-          'A test walks the copy you are editing, now, for one address. Its emails are really sent, with "[Test]" before the subject. Waits are skipped, a wait for an event takes its `no` path, a loop goes round once, an AI step asks the model, and steps that change contacts, send events or call webhooks are skipped. Nothing is counted. A test is refused with `automation_incomplete` while a problem blocks publishing.',
+          'A test walks the copy you are editing, now, for one address. Its emails are really sent, with "[Test]" before the subject. Waits are skipped, a wait for an event takes its `no` path, a loop goes round once, an AI step asks the model, and steps that change contacts, send events or call webhooks are skipped. Its emails count toward the emails of your plan and show in the metrics, and an AI step counts toward the asks of the day. The run stays out of the numbers of the automation. A test is refused with `automation_incomplete` while a problem blocks publishing.',
         ),
         docsExample('automations.test'),
       ],

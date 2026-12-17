@@ -112,7 +112,11 @@ export const HOMEPAGE_START_STEPS: HomepageStartStep[] = [
     id: 'sending',
     icon: Globe,
     title: () => m['homepage.selfHost.startSendingTitle'](),
-    line: () => m['homepage.selfHost.startSendingLine']({ platform: APP_NAME }),
+    line: () =>
+      m['homepage.selfHost.startSendingLine']({
+        platform: APP_NAME,
+        openEmail: OPEN_EMAIL_NAME,
+      }),
   },
   {
     id: 'send',

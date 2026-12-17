@@ -109,7 +109,7 @@ export function HomepageGetStarted({ tone, className }: HomepageGetStartedProps)
                 className={cn(EDGE_MENU_ITEM_CLASS, HOMEPAGE_START_ITEM_CLASS)}
               >
                 <Link to={agent.to} className="group/agent no-underline">
-                  <LanguageMark language={agent.id} className={HOMEPAGE_START_ICON_CLASS} />
+                  <LanguageMark language={agent.mark ?? agent.id} className={HOMEPAGE_START_ICON_CLASS} />
                   <span className="text-foreground font-medium">{agent.title()}</span>
                   <ArrowRight className="text-muted-foreground ml-auto size-3.5 transition-hover motion-safe:group-hover/agent:translate-x-0.5" />
                 </Link>

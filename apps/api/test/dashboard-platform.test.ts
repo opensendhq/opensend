@@ -919,6 +919,40 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
     expect(await advanceDueBroadcasts(store, ports)).toBe(0)
   })
 
+  test('counts the opens and clicks of a broadcast unless they are switched off for it', async () => {
+    const { call, api } = linked()
+    const { audience } = await audienceWith(call, ['ada@example.com'])
+    const draftOf = (name: string, extra: Record<string, unknown>) =>
+      call('POST', API_PATHS.DASHBOARD_BROADCASTS, {
+        name,
+        audienceId: audience.id,
+        subject: 'News',
+        from: 'news@mail.example.com',
+        text: 'Hello.',
+        ...extra,
+      })
+    const counted = await draftOf('Counted', {})
+    expect(counted.body).toMatchObject({ openTracking: true, clickTracking: true })
+    const quiet = await draftOf('Quiet', { clickTracking: false })
+    expect(quiet.body).toMatchObject({ openTracking: true, clickTracking: false })
+    const changed = await call('PATCH', fillPath(API_PATHS.DASHBOARD_BROADCAST, { id: quiet.body.id }), { openTracking: false })
+    expect(changed.body).toMatchObject({ openTracking: false, clickTracking: false })
+    const copy = await call('POST', fillPath(API_PATHS.DASHBOARD_BROADCAST_DUPLICATE, { id: quiet.body.id }))
+    expect(copy.body).toMatchObject({ openTracking: false, clickTracking: false })
+    const tried = await call('POST', fillPath(API_PATHS.DASHBOARD_BROADCAST_TEST, { id: quiet.body.id }), { to: ['grace@example.com'] })
+    expect(tried.status).toBe(200)
+
+    for (const draft of [counted, quiet]) {
+      const sent = await call('POST', fillPath(API_PATHS.DASHBOARD_BROADCAST_SEND, { id: draft.body.id }))
+      expect(sent.body.status).toBe('sent')
+    }
+    expect(api.state.emails.map((mail) => mail.body.tracking)).toEqual([
+      { opens: false, clicks: false },
+      { opens: true, clicks: true },
+      { opens: false, clicks: false },
+    ])
+  })
+
   test('gives a broadcast the reply address of the workspace unless it has its own', async () => {
     const { call, api } = linked()
     const { audience } = await audienceWith(call, ['ada@example.com', 'grace@example.com'])

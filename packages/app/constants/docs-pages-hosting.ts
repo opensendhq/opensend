@@ -212,7 +212,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
             ],
             [
               `With ${DASHBOARD_SERVER_CLOUDFLARE_NAME}`,
-              'Coming soon, and not built yet. It will send with your own Cloudflare account',
+              'Coming soon, and not built yet. It will send transactional email with your own Cloudflare account, since Cloudflare takes no marketing email',
               'What Cloudflare charges for the mail you send',
             ],
           ],
@@ -237,7 +237,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           'A name that points at it with an A record, such as `mail.example.com`. People open the dashboard there, and programs call the API there.',
           'Ports 80 and 443 open and free, for the certificate and for `https`. The installer with Docker stops when another program holds them, and its containers also take ports 25 and 465.',
           'An IPv4 address. The registry the image comes from, and the host the runtime of the installer without Docker comes from, have no IPv6.',
-          'For your own engine: port 25 open in both directions, and a PTR record that names the server for its address. Many hosting companies keep port 25 closed on a new account until you ask them.',
+          'For your own engine: port 25 open in both directions, and a PTR record that names the server for its address. Many hosting companies block port 25 by default: some open it when you ask, some only after a first paid invoice, and some name no way to open it. Read the rule of your host before you rent the server.',
           `For SMTP: the port you give it open to the programs that send, usually \`${DASHBOARD_SMTP_PORT}\`.`,
         ),
       ],
@@ -295,7 +295,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           `To take mail over SMTP, put \`SMTP_PORT=${DASHBOARD_SMTP_PORT}\` beside \`SERVER_NAME\` once \`docker compose exec ${PRODUCT_SLUG} ls /tls\` lists \`cert.pem\` and \`key.pem\`, then run \`docker compose up -d\` again.`,
         ),
         docsText(
-          `The image holds the server alone, so it sends through ${APP_NAME} once you give it an API key, on the setup page or under Settings, Server. \`install-docker.sh\`, which this site serves at \`${APP_PATHS.SELF_HOST_INSTALLER}\`, \`cloud-init-docker.sh\`, \`compose.yaml\` and \`coolify.yaml\` are in the source, under \`apps/server/deploy\`.`,
+          `The image holds the server and, since ${SITE_SERVER_ENGINE_VERSION}, the sending engine. How it sends is chosen on the setup page or under Settings, Server. \`install-docker.sh\`, which this site serves at \`${APP_PATHS.SELF_HOST_INSTALLER}\`, \`cloud-init-docker.sh\`, \`compose.yaml\` and \`coolify.yaml\` are in the source, under \`apps/server/deploy\`.`,
         ),
       ],
     },
@@ -364,7 +364,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           {
             id: 'sending',
             title: 'Choose how it sends',
-            text: `Choose the engine, which needs nothing more than port 25, or choose ${APP_NAME} or ${OPEN_EMAIL_NAME} and give an API key of your account there. ${DASHBOARD_SERVER_CLOUDFLARE_NAME} is greyed out, since it is coming. Later skips the step: it is under Settings, Server afterwards.`,
+            text: `Choose the engine, which needs port 25 open both ways and a PTR record for the address of the server, or choose ${APP_NAME} or ${OPEN_EMAIL_NAME} and give an API key of your account there. ${DASHBOARD_SERVER_CLOUDFLARE_NAME} is greyed out, since it is coming. Later skips the step: it is under Settings, Server afterwards.`,
             scene: DOCS_SCENES.SETUP_SENDING,
             mark: DOCS_SCENE_MARKS.SERVER_SENDING,
           },
@@ -412,7 +412,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
             ['`start`, `stop`, `restart`', 'Controls the service'],
             [
               '`upgrade`',
-              'Without Docker, installs the newest server, and the engine where it is installed, writes the service files of that version, then restarts. With Docker, fetches the newest image and starts it',
+              `Without Docker, installs the newest server, and the engine where it is installed, writes the service files of that version, then restarts. A server of ${SITE_SERVER_OPEN_EMAIL_VERSION} or older updates only within the version it was installed at: run \`bun add ${DOCS_HOSTING_PACKAGE}@latest\` in the folder of the app once, and its next \`upgrade\` takes the newest. With Docker, fetches the newest image and starts it`,
             ],
             ['`version`', 'Shows the version of the server'],
             [
@@ -447,7 +447,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       title: 'Settings',
       blocks: [
         docsText(
-          `The settings are environment variables. The installer without Docker keeps them in \`server.env\`, in the \`${PRODUCT_SLUG}\` folder of \`/etc\`, where only root reads them: restart after a change. The installer with Docker keeps them in \`.env\`, in the \`${PRODUCT_SLUG}\` folder of \`/opt\`, and hands the server the settings of the table below, apart from the ones its containers set themselves: the data folder, the address it listens on, the trusted proxies and the certificate paths. Run \`${DOCS_HOSTING_COMMAND} start\` after a change, since \`restart\` keeps the old values. A server installed with an older installer takes them after the install line is run again.`,
+          `The settings are environment variables. The installer without Docker keeps them in \`server.env\`, in the \`${PRODUCT_SLUG}\` folder of \`/etc\`, where only root reads them: restart after a change. The installer with Docker keeps them in \`.env\`, in the \`${PRODUCT_SLUG}\` folder of \`/opt\`, and hands the server the settings of the table below, apart from the ones its containers set themselves: the data folder, the address it listens on, the trusted proxies and the certificate paths. The setup code and the SMTP port go in as \`SETUP_CODE\` and \`SMTP_PORT\`. A server installed before 17 December 2026 leaves out \`SERVER_ENGINE\`, \`PLATFORM_TENANCY\`, \`NEXTMAIL_API_URL\` and \`OPENEMAIL_API_URL\` until the install line is run again. Run \`${DOCS_HOSTING_COMMAND} start\` after a change, since \`restart\` keeps the old values. A server installed with an older installer takes them after the install line is run again.`,
         ),
         docsTable(
           'Settings',
@@ -466,7 +466,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
             [
               `\`${DOCS_HOSTING_PLATFORM_TENANCY}\``,
               '`shared`',
-              `With a ${APP_NAME} key, every workspace sends through the ${APP_NAME} workspace the key belongs to, and a domain belongs to the workspace that added it first. They share one suppression list, one set of limits and one reputation. \`own\` gives each workspace one of its own, which needs a ${APP_NAME} plan with room for them and a key that may make workspaces and keys`,
+              `With a ${APP_NAME} key, every workspace sends through the ${APP_NAME} workspace the key belongs to, and a domain belongs to the workspace that added it first. They share one suppression list, one set of limits and one reputation. \`own\` gives each workspace a profile of its own inside that ${APP_NAME} workspace, which needs a key that may also make profiles and keys`,
             ],
             [
               `\`${DOCS_HOSTING_OPEN_EMAIL_KEY}\``,
@@ -629,7 +629,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       title: 'Choose how it sends',
       blocks: [
         docsText(
-          `Your server keeps the data and the rules either way: the emails, the contacts, the templates, the automations and the logs. What you choose is the service that hands your mail to other mail servers and tells your server what became of it. Two take a key, ${APP_NAME} and ${OPEN_EMAIL_NAME}, and the engine sends from the server itself. ${DASHBOARD_SERVER_CLOUDFLARE_NAME} is coming, and the dashboard lists it greyed out until then.`,
+          `Your server keeps the data and the rules either way: the emails, the contacts, the templates, the automations and the logs. What you choose is the service that hands your mail to other mail servers and tells your server what became of it. Two take a key, ${APP_NAME} and ${OPEN_EMAIL_NAME}, and the engine sends from the server itself. ${DASHBOARD_SERVER_CLOUDFLARE_NAME} is coming, for transactional email, and the dashboard lists it greyed out until then.`,
         ),
         docsTable(
           `${APP_NAME} and ${OPEN_EMAIL_NAME}, side by side`,
@@ -683,7 +683,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
             ],
             [
               'Statistics of the service',
-              `On the Metrics page, when each workspace has a ${APP_NAME} workspace of its own`,
+              `On the Metrics page, when each workspace has a ${APP_NAME} profile of its own`,
               'Not offered',
             ],
             [
@@ -713,16 +713,16 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       title: `Sending through ${APP_NAME}`,
       blocks: [
         docsText(
-          `${APP_NAME} is the email infrastructure the team behind ${PRODUCT_NAME} builds and runs, and the way the server sends today. The server asks ${APP_NAME} whether the key is good before it keeps it, sealed, and it never shows the key again.`,
+          `${APP_NAME} is the email infrastructure the team behind ${PRODUCT_NAME} builds and runs, and one of the three ways the server sends. The server asks ${APP_NAME} whether the key is good before it keeps it, sealed, and it never shows the key again.`,
         ),
         docsSteps(
-          `Make an API key in your ${APP_NAME} account. A key with full access is the simple choice. A narrower one needs these scopes: ${DOCS_HOSTING_PLATFORM_SCOPES}. Version ${SITE_SERVER_FIRST_VERSION} of the server also asks for \`account:read\` before it keeps a key, and ${SITE_SERVER_OPEN_EMAIL_VERSION} does not. Give the key no expiry and no allowlist.`,
+          `Make an API key in your ${APP_NAME} account. A key with full access is the simple choice. A narrower one needs these scopes: ${DOCS_HOSTING_PLATFORM_SCOPES}. The image of version ${SITE_SERVER_FIRST_VERSION} also asks for \`account:read\` before it keeps a key. Its package and version ${SITE_SERVER_OPEN_EMAIL_VERSION} do not. Give the key no expiry and no allowlist.`,
           `Choose ${APP_NAME} on the setup page or under Settings, Server, enter the key and save.`,
           'Add your domain in the dashboard and publish the records it shows. <domains>Domains</domains> explains each one.',
           'Check the domain. It is verified once the records are found, and sending is on.',
         ),
         docsText(
-          `Every workspace of the server then sends through the ${APP_NAME} workspace the key belongs to, so any plan of yours works and nothing but a webhook and the domains is created in your account. For each workspace the server subscribes your API to its events there, and for each domain it adds a route that brings the mail of the domain back to your server.`,
+          `Every workspace of the server then sends through the ${APP_NAME} workspace the key belongs to, so any plan of yours works, and only webhooks, domains and routes are made in your account: a webhook for each workspace of the server, which subscribes your API to its events, and a route for each domain, which brings its mail back to your server. The free Starter plan of ${APP_NAME} holds 10 webhooks, so on it a server gets the events of 10 workspaces at most.`,
         ),
         docsTable(
           `How it is with ${APP_NAME}`,
@@ -734,7 +734,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
             ],
             [
               'Several workspaces',
-              `They share the ${APP_NAME} workspace of the key: one suppression list, one set of limits and one reputation. That is made for a server with one team. \`${DOCS_HOSTING_PLATFORM_TENANCY}=own\` gives each workspace a ${APP_NAME} workspace of its own, which needs a plan with room for them and a key that may also make workspaces and keys`,
+              `They share the ${APP_NAME} workspace of the key: one suppression list, one set of limits and one reputation. That is made for a server with one team. \`${DOCS_HOSTING_PLATFORM_TENANCY}=own\` gives each workspace a ${APP_NAME} profile of its own inside that workspace, which needs a key that may also make profiles and keys`,
             ],
             [
               'A domain',
@@ -758,7 +758,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
             ],
             [
               'Statistics of the service',
-              `The Metrics page shows what ${APP_NAME} measured only when each workspace has a ${APP_NAME} workspace of its own. What your server counted itself is always there`,
+              `The Metrics page shows what ${APP_NAME} measured only when each workspace has a ${APP_NAME} profile of its own. What your server counted itself is always there`,
             ],
             [
               'DNS records',
@@ -838,7 +838,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
             ],
             [
               'Headers and files',
-              `${OPEN_EMAIL_NAME} writes a few headers itself and takes them from no sender, such as \`Content-ID\` and \`Authentication-Results\`: an email that carries one is refused, and the answer names it. An email whose files carry a \`contentId\` is refused too, since ${OPEN_EMAIL_NAME} shows no file in place. The type of a file goes without its parameters`,
+              `${OPEN_EMAIL_NAME} writes a few headers itself and takes them from no sender, such as \`Content-ID\` and \`Authentication-Results\`: an email that carries one is refused, and the answer names it. A server newer than ${SITE_SERVER_OPEN_EMAIL_VERSION} refuses an email whose files carry a \`contentId\` too, since ${OPEN_EMAIL_NAME} shows no file in place. Version ${SITE_SERVER_OPEN_EMAIL_VERSION} sends such a file as an ordinary attachment. The type of a file goes without its parameters`,
             ],
             [
               'The sandbox and mailboxes',

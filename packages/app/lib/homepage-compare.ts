@@ -116,6 +116,7 @@ export const homepageRivalLines = (): HomepageRivalLine[] => [
     name: rival.name,
     mark: rival.mark,
     source: rival.source,
+    listsSource: rival.listsSource ?? null,
     small: rivalCell(rival, HOMEPAGE_COMPARE_SMALL, null),
     large: rivalCell(rival, HOMEPAGE_COMPARE_LARGE, HOMEPAGE_COMPARE_CONTACTS),
   })),

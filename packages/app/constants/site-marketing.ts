@@ -1,4 +1,6 @@
+import { DASHBOARD_EXPORT_MAX_ROWS } from '@/constants/dashboard-export'
 import { HOMEPAGE_SITE_LINKS } from '@/constants/homepage-features'
+import { homepageCount } from '@/lib/homepage-pricing'
 import type { HomepageFact } from '@/types/interfaces/homepage'
 import type { SiteSignpost } from '@/types/interfaces/site-signposts'
 import {
@@ -147,5 +149,5 @@ export const siteMarketingQuestions = (): FaqEntry[] => [
   { q: m['site.broadcasts.planQ'](), a: m['site.broadcasts.planA']() },
   { q: m['site.automations.startQ'](), a: m['site.automations.startA']() },
   { q: m['homepage.questions.templateQ'](), a: m['homepage.questions.templateA']() },
-  { q: m['site.audiences.exportQ'](), a: m['site.audiences.exportA']() },
+  { q: m['site.audiences.exportQ'](), a: m['site.audiences.exportA']({ rows: homepageCount(DASHBOARD_EXPORT_MAX_ROWS) }) },
 ]

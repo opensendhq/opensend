@@ -1,9 +1,13 @@
+import { DASHBOARD_EXPORT_MAX_ROWS } from '@/constants/dashboard-export'
 import { docsPagePath } from '@/constants/docs-nav'
 import { DOCS_PAGE_HOSTING } from '@/constants/docs-pages-hosting'
 import { SITE_SERVER_SIZES } from '@/constants/site-server-size'
 import { homepageCount, homepageMoney } from '@/lib/homepage-pricing'
 import type { HomepageFact } from '@/types/interfaces/homepage'
-import type { SiteHostingChoiceSource } from '@/types/interfaces/site-hosting-choice'
+import type {
+  SiteHostingChoiceFloors,
+  SiteHostingChoiceSource,
+} from '@/types/interfaces/site-hosting-choice'
 import {
   ArrowsLeftRight,
   Binoculars,
@@ -36,11 +40,28 @@ import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
 
 export const SITE_HOSTING_CHOICE_DOCS: string = docsPagePath(DOCS_PAGE_HOSTING.slug)
 
-export const SITE_HOSTING_CHOICE_CHECKED: string = '2026-12-16'
+export const SITE_HOSTING_CHOICE_CHECKED: string = '2026-12-17'
 
 export const SITE_HOSTING_CHOICE_BULK_SENDER: number = 5_000
 
-export const SITE_HOSTING_CHOICE_DEDICATED_FLOOR: number = 50_000
+export const SITE_HOSTING_CHOICE_DEDICATED_FLOORS: SiteHostingChoiceFloors = {
+  SENDGRID: 50_000,
+  RESEND: 90_000,
+  MAILGUN: 100_000,
+  POSTMARK: 300_000,
+}
+
+export const SITE_HOSTING_CHOICE_DEDICATED_FLOOR: number =
+  SITE_HOSTING_CHOICE_DEDICATED_FLOORS.SENDGRID
+
+export const SITE_HOSTING_CHOICE_DEDICATED_TOP: number =
+  SITE_HOSTING_CHOICE_DEDICATED_FLOORS.POSTMARK
+
+export const SITE_HOSTING_CHOICE_FIRST_DAY_LOW: number = 50
+
+export const SITE_HOSTING_CHOICE_FIRST_DAY_HIGH: number = 100
+
+export const SITE_HOSTING_CHOICE_QUIET_DAYS: number = 30
 
 export const SITE_HOSTING_CHOICE_VOLUMES: number[] = [10_000, 100_000, 1_000_000]
 
@@ -108,6 +129,7 @@ export const SITE_HOSTING_CHOICE_ENGINE: HomepageFact[] = [
     line: () =>
       m['site.hostingChoice.engineSteadyLine']({
         count: homepageCount(SITE_HOSTING_CHOICE_DEDICATED_FLOOR),
+        top: homepageCount(SITE_HOSTING_CHOICE_DEDICATED_TOP),
       }),
   },
   {
@@ -162,7 +184,10 @@ export const SITE_HOSTING_CHOICE_MOVE: HomepageFact[] = [
     id: 'contacts',
     icon: UsersThree,
     title: () => m['site.hostingChoice.moveContactsTitle'](),
-    line: () => m['site.hostingChoice.moveContactsLine'](),
+    line: () =>
+      m['site.hostingChoice.moveContactsLine']({
+        rows: homepageCount(DASHBOARD_EXPORT_MAX_ROWS),
+      }),
   },
   {
     id: 'domains',
@@ -179,12 +204,18 @@ export const SITE_HOSTING_CHOICE_SOURCES: SiteHostingChoiceSource[] = [
       m['site.hostingChoice.sourceGmail']({
         count: homepageCount(SITE_HOSTING_CHOICE_BULK_SENDER),
       }),
-    pages: [{ name: 'Google', url: 'https://support.google.com/a/answer/81126' }],
+    pages: [
+      { name: 'Google', url: 'https://support.google.com/mail/answer/81126' },
+      { name: 'Google FAQ', url: 'https://support.google.com/mail/answer/14229414' },
+    ],
   },
   {
     id: 'yahoo',
     says: () => m['site.hostingChoice.sourceYahoo'](),
-    pages: [{ name: 'Yahoo', url: 'https://senders.yahooinc.com/best-practices/' }],
+    pages: [
+      { name: 'Yahoo', url: 'https://senders.yahooinc.com/best-practices/' },
+      { name: 'Yahoo FAQ', url: 'https://senders.yahooinc.com/faqs/' },
+    ],
   },
   {
     id: 'outlook',
@@ -213,7 +244,7 @@ export const SITE_HOSTING_CHOICE_SOURCES: SiteHostingChoiceSource[] = [
       },
       {
         name: 'Amazon SES',
-        url: 'https://docs.aws.amazon.com/ses/latest/dg/dedicated-ip-warming.html',
+        url: 'https://docs.aws.amazon.com/ses/latest/dg/managed-dedicated-sending.html',
       },
     ],
   },
@@ -225,9 +256,23 @@ export const SITE_HOSTING_CHOICE_SOURCES: SiteHostingChoiceSource[] = [
         name: 'Amazon SES',
         url: 'https://docs.aws.amazon.com/ses/latest/dg/dedicated-ip-warming.html',
       },
+    ],
+  },
+  {
+    id: 'start',
+    says: () =>
+      m['site.hostingChoice.sourceStart']({
+        low: homepageCount(SITE_HOSTING_CHOICE_FIRST_DAY_LOW),
+        high: homepageCount(SITE_HOSTING_CHOICE_FIRST_DAY_HIGH),
+      }),
+    pages: [
       {
-        name: 'M3AAWG',
-        url: 'https://www.m3aawg.org/sites/default/files/doc_files/m3aawg-sender-best-common-practices-aug-27-2026.pdf',
+        name: 'Twilio SendGrid',
+        url: 'https://www.twilio.com/en-us/resource-center/email-guide-ip-warm-up',
+      },
+      {
+        name: 'Mailgun',
+        url: 'https://help.mailgun.com/hc/en-us/articles/1260803448249-Can-you-describe-the-IP-warm-up-process',
       },
     ],
   },
@@ -235,7 +280,10 @@ export const SITE_HOSTING_CHOICE_SOURCES: SiteHostingChoiceSource[] = [
     id: 'steady',
     says: () =>
       m['site.hostingChoice.sourceSteady']({
-        count: homepageCount(SITE_HOSTING_CHOICE_DEDICATED_FLOOR),
+        sendgrid: homepageCount(SITE_HOSTING_CHOICE_DEDICATED_FLOORS.SENDGRID),
+        resend: homepageCount(SITE_HOSTING_CHOICE_DEDICATED_FLOORS.RESEND),
+        mailgun: homepageCount(SITE_HOSTING_CHOICE_DEDICATED_FLOORS.MAILGUN),
+        postmark: homepageCount(SITE_HOSTING_CHOICE_DEDICATED_FLOORS.POSTMARK),
       }),
     pages: [
       { name: 'Amazon SES', url: 'https://docs.aws.amazon.com/ses/latest/dg/dedicated-ip.html' },
@@ -243,12 +291,34 @@ export const SITE_HOSTING_CHOICE_SOURCES: SiteHostingChoiceSource[] = [
         name: 'Twilio SendGrid',
         url: 'https://www.twilio.com/en-us/resource-center/email-guide-ip-warm-up',
       },
+      {
+        name: 'Resend',
+        url: 'https://resend.com/docs/knowledge-base/how-do-dedicated-ips-work',
+      },
+      {
+        name: 'Mailgun',
+        url: 'https://help.mailgun.com/hc/en-us/articles/202453900-When-do-I-need-a-dedicated-IP-address',
+      },
+      { name: 'Postmark', url: 'https://postmarkapp.com/dedicated-ips' },
+    ],
+  },
+  {
+    id: 'quiet',
+    says: () =>
+      m['site.hostingChoice.sourceQuiet']({
+        days: homepageCount(SITE_HOSTING_CHOICE_QUIET_DAYS),
+      }),
+    pages: [
+      {
+        name: 'Twilio SendGrid',
+        url: 'https://www.twilio.com/docs/sendgrid/concepts/reputation/warm-up-ip-addresses',
+      },
     ],
   },
   {
     id: 'shared',
     says: () => m['site.hostingChoice.sourceShared'](),
-    pages: [{ name: 'Google', url: 'https://support.google.com/a/answer/81126' }],
+    pages: [{ name: 'Google', url: 'https://support.google.com/mail/answer/81126' }],
   },
   {
     id: 'domain',
@@ -256,10 +326,15 @@ export const SITE_HOSTING_CHOICE_SOURCES: SiteHostingChoiceSource[] = [
     pages: [
       { name: 'Yahoo', url: 'https://senders.yahooinc.com/best-practices/' },
       {
-        name: 'M3AAWG',
-        url: 'https://www.m3aawg.org/sites/default/files/doc_files/m3aawg-sender-best-common-practices-aug-27-2026.pdf',
+        name: 'Outlook.com Postmaster',
+        url: 'https://substrate.office.com/ip-domain-management-snds/Postmaster/Troubleshooting',
       },
     ],
+  },
+  {
+    id: 'new-domain',
+    says: () => m['site.hostingChoice.sourceNewDomain'](),
+    pages: [{ name: 'M3AAWG', url: 'https://www.m3aawg.org/senderbcp' }],
   },
   {
     id: 'port',
@@ -271,7 +346,7 @@ export const SITE_HOSTING_CHOICE_SOURCES: SiteHostingChoiceSource[] = [
       },
       {
         name: 'Google Cloud',
-        url: 'https://docs.cloud.google.com/compute/docs/tutorials/sending-mail',
+        url: 'https://docs.cloud.google.com/firewall/docs/firewalls#blockedtraffic',
       },
       { name: 'DigitalOcean', url: 'https://docs.digitalocean.com/support/why-is-smtp-blocked/' },
       { name: 'Hetzner', url: 'https://docs.hetzner.com/cloud/servers/faq/' },
@@ -282,13 +357,14 @@ export const SITE_HOSTING_CHOICE_SOURCES: SiteHostingChoiceSource[] = [
     says: () => m['site.hostingChoice.sourcePast'](),
     pages: [
       { name: 'Spamhaus', url: 'https://www.spamhaus.org/faqs/combined-spam-sources-css/' },
+      { name: 'Spamhaus guidelines', url: 'https://www.spamhaus.org/sender-guidelines/' },
     ],
   },
   {
     id: 'watch',
     says: () => m['site.hostingChoice.sourceWatch'](),
     pages: [
-      { name: 'Google', url: 'https://support.google.com/a/answer/9981691' },
+      { name: 'Google', url: 'https://support.google.com/mail/answer/9981691' },
       {
         name: 'Outlook.com Postmaster',
         url: 'https://substrate.office.com/ip-domain-management-snds/Postmaster/Services',
@@ -367,6 +443,7 @@ export const siteHostingChoiceCaseRows = (): string[][] => [
     m['site.hostingChoice.glanceCloud'](),
     m['site.hostingChoice.caseLittleWhy']({
       count: homepageCount(SITE_HOSTING_CHOICE_DEDICATED_FLOOR),
+      top: homepageCount(SITE_HOSTING_CHOICE_DEDICATED_TOP),
     }),
   ],
   [
@@ -510,7 +587,10 @@ export const siteHostingChoiceQuestions = (): FaqEntry[] => [
       emails: homepageCount(freeEmails()),
     }),
   },
-  { q: m['site.hostingChoice.questionLose'](), a: m['site.hostingChoice.answerLose']() },
+  {
+    q: m['site.hostingChoice.questionLose'](),
+    a: m['site.hostingChoice.answerLose']({ openEmail: OPEN_EMAIL_NAME }),
+  },
   { q: m['site.hostingChoice.questionMove'](), a: m['site.hostingChoice.answerMove']() },
   { q: m['site.selfHost.questionUpdates'](), a: m['site.selfHost.answerUpdates']() },
 ]

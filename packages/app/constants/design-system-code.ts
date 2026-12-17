@@ -178,4 +178,10 @@ export const DESIGN_SYSTEM_CODE_MARKS: DesignSystemCodeMark[] = [
   { mark: 'http', label: 'HTTP' },
   { mark: 'text', label: 'Text' },
   { mark: 'yaml', label: 'No mark of its own' },
+  { mark: 'sendgrid', label: 'Its own colours' },
+  { mark: 'postmark', label: 'Two colours' },
+  { mark: 'sendio', label: 'A square and a glyph' },
+  { mark: 'lovable', label: 'Its own gradient' },
+  { mark: 'codex', label: 'One colour, its own box' },
+  { mark: 'bolt', label: 'A glyph alone' },
 ]

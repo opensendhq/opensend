@@ -23,6 +23,7 @@ import type {
   DashboardEmailDraft,
   DashboardEmailReceipt,
   DashboardEmailRow,
+  DashboardSendTracking,
   DashboardTransportResult,
 } from '#api/types/interfaces/dashboard'
 import {
@@ -346,6 +347,7 @@ const unsentKept = async (context: DashboardContext, rows: DashboardEmailRow[]):
 export const sendEmail = async (
   context: DashboardContext,
   input: z.output<typeof emailSendInput>,
+  tracking?: DashboardSendTracking,
 ) => {
   const guard = await idempotent<DashboardEmailReceipt>(context, DASHBOARD_CALLS.SEND, input)
   if (guard.replayed) return emailViewOf(await emailRowOf(context, guard.replayed.id))
@@ -374,6 +376,9 @@ export const sendEmail = async (
     }
     const stored = await handedOver(context, {
       ...draft,
+      domain: tracking
+        ? { ...draft.domain, openTracking: tracking.opens, clickTracking: tracking.clicks }
+        : draft.domain,
       letter: { ...draft.letter, ...(guard.dedupe ? { dedupe: guard.dedupe } : {}) },
     })
     await guard.keep({ id: stored.id })

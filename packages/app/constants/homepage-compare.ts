@@ -1,6 +1,6 @@
 import type { HomepageRival } from '@/types/interfaces/homepage-compare'
 
-export const HOMEPAGE_COMPARE_READ_ON: string = '2026-12-06'
+export const HOMEPAGE_COMPARE_READ_ON: string = '2026-12-17'
 
 export const HOMEPAGE_COMPARE_UNIT: number = 1_000
 
@@ -50,11 +50,12 @@ export const HOMEPAGE_COMPARE_MAILGUN: HomepageRival = {
   freeEmails: 3_000,
   freeContacts: 0,
   floor: true,
-  contactsIncluded: false,
+  contactsIncluded: true,
   mark: 'mailgun',
   options: [
     { plan: 'Basic', cents: 1_500, emails: 10_000, extraCents: 180 },
     { plan: 'Foundation', cents: 3_500, emails: 50_000, extraCents: 130 },
+    { plan: 'Foundation', cents: 7_500, emails: 100_000, extraCents: 110 },
     { plan: 'Scale', cents: 9_000, emails: 100_000, extraCents: 110 },
   ],
   contacts: [],
@@ -73,7 +74,7 @@ export const HOMEPAGE_COMPARE_SENDIO: HomepageRival = {
   freeContacts: 0,
   floor: false,
   contactsIncluded: true,
-  mark: null,
+  mark: 'sendio',
   options: [{ plan: 'Starter', cents: 1_000, emails: 50_000, extraCents: null }],
   contacts: [],
 }
@@ -82,11 +83,12 @@ export const HOMEPAGE_COMPARE_SENDGRID: HomepageRival = {
   id: 'sendgrid',
   name: 'SendGrid',
   source: 'https://www.twilio.com/en-us/products/email-api/pricing',
+  listsSource: 'https://www.twilio.com/en-us/products/marketing-campaigns/pricing',
   freeEmails: 0,
   freeContacts: 0,
   floor: false,
   contactsIncluded: false,
-  mark: null,
+  mark: 'sendgrid',
   options: [
     { plan: 'Essentials', cents: 1_995, emails: 50_000, extraCents: null },
     { plan: 'Essentials', cents: 3_495, emails: 100_000, extraCents: null },
@@ -102,7 +104,7 @@ export const HOMEPAGE_COMPARE_POSTMARK: HomepageRival = {
   freeContacts: 0,
   floor: false,
   contactsIncluded: false,
-  mark: null,
+  mark: 'postmark',
   options: [
     { plan: 'Basic', cents: 1_500, emails: 10_000, extraCents: 180 },
     { plan: 'Basic', cents: 5_500, emails: 50_000, extraCents: 180 },

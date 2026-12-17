@@ -185,7 +185,7 @@ export const DOCS_PAGE_SENDING: DocsPage = {
           'An email sent with a test key, or only to test addresses, goes to the <sandbox>sandbox</sandbox>: it reaches nobody, and what happens to it is simulated.',
         ),
         docsText(
-          'A sender that is not on a verified domain is refused with `email_domain_missing`, and a send past what your plan has left with `email_limit`. <errors>Errors</errors> lists every code.',
+          'A sender that is not on a verified domain is refused with `email_domain_missing`, and, on a plan that stops at its limit, a send past what it has left with `email_limit`. <errors>Errors</errors> lists every code.',
         ),
         docsText('<refEmails>The Emails reference</refEmails> lists every field.'),
       ],
@@ -264,7 +264,7 @@ export const DOCS_PAGE_SENDING: DocsPage = {
         ),
         docsExample('emails.batch'),
         docsText(
-          'Every email is checked first. One that is wrong refuses the whole batch, unless `validation` is `permissive`: then the rest are sent and the wrong one is listed with its reason. After that each email is accepted or refused by itself. The answer has one entry per email, in the order you sent them, with the id of the email or the reason it was refused.',
+          'Every email is checked first. One that is wrong refuses the whole batch, unless `validation` is `permissive`: then the rest are sent and the wrong one is listed with its reason. A malformed field in any email refuses the whole batch either way. After that each email is accepted or refused by itself. The answer has one entry per email, in the order you sent them, with the id of the email or the reason it was refused.',
         ),
         docsAnswer('emails.batch'),
       ],
@@ -362,7 +362,7 @@ export const DOCS_PAGE_SENDING: DocsPage = {
         docsList(
           '`range` is `today`, `week`, `month`, `year`, `all` or `custom`, and `custom` needs `from` and `to` as dates. Without it you get the last month. `domain` counts one sending domain only.',
           'A rate is a fraction from 0 to 1. Delivered, bounced and complained are fractions of what was sent, and opened and clicked are fractions of what was delivered.',
-          'Opens and clicks are counted only for a domain that has tracking on. <domains>Domains</domains> shows how to switch it on.',
+          'For an email, opens and clicks are counted only when its domain has tracking on, and <domains>Domains</domains> shows how to switch it. A broadcast has `openTracking` and `clickTracking` of its own, both on unless you switch them off.',
           'Test emails are left out, so a run of tests never bends the numbers.',
         ),
       ],
@@ -635,7 +635,7 @@ export const DOCS_PAGE_DOMAINS: DocsPage = {
       title: 'Publish through a DNS connection',
       blocks: [
         docsText(
-          'A DNS connection lets the sending platform write the records of a domain into its zone at Cloudflare, so nobody copies them by hand. `domains.connect` answers the page where you sign in to Cloudflare and allow the sending platform. Cloudflare then sends you back to the dashboard, which finishes the connection for the workspace you are signed in to, so open that page as a member of the workspace: a link opened by anybody else connects nothing, and one left unfinished is dropped after 15 minutes. Where the sending platform cannot finish a connection started here, `domains.connect` answers `dns_connect_unavailable` and `connectable` in the answer of `domains.connections` is `false`.',
+          'A DNS connection lets the sending platform write the records of a domain into its zone at Cloudflare, so nobody copies them by hand. `domains.connect` answers the page where you sign in to Cloudflare and allow the sending platform. Cloudflare then sends you back to the dashboard, which finishes the connection for the workspace you are signed in to, so open that page as an owner or admin of the workspace: a link opened by anybody else connects nothing, and one left unfinished is dropped after 15 minutes. Where the sending platform cannot finish a connection started here, `domains.connect` answers `dns_connect_unavailable` and `connectable` in the answer of `domains.connections` is `false`.',
         ),
         docsText(
           '`domains.dns` says whether a connection can write the zone of a domain: `resolved` when one can, `ambiguous` when several can and one is named with `connectionId`, `none` when none can, and `unusable` when the one that could has to be allowed again. `domains.publish` then writes the records into the zone and checks the domain again.',
@@ -654,7 +654,7 @@ export const DOCS_PAGE_DOMAINS: DocsPage = {
           'In the dashboard, a domain whose zone a connection can write has Publish the records above its records, and DNS connections behind the three dots on Domains lists, adds and removes connections. `domains.disconnect` removes one: the records it wrote leave the zone and the records they replaced come back, so a domain that needs them stops verifying.',
         ),
         docsNote(
-          'A server that shares one platform workspace between all its workspaces (`PLATFORM_TENANCY=shared`) has no DNS connections, since one would reach the DNS of every workspace. There the DNS methods answer `dns_off`, and the records are published by hand.',
+          'A server that shares one platform workspace between all its workspaces (`PLATFORM_TENANCY=shared`) has no DNS connections, since one would reach the DNS of every workspace. There the methods that change DNS answer `dns_off`, the ones that read it answer `connected: false`, and the records are published by hand.',
         ),
       ],
     },
@@ -663,7 +663,7 @@ export const DOCS_PAGE_DOMAINS: DocsPage = {
       title: 'Open and click tracking',
       blocks: [
         docsText(
-          'Tracking is set per domain. A new domain has open tracking on and click tracking off. With `openTracking` on, opens are counted and the event `email.opened` is sent. With `clickTracking` on, links are counted and `email.clicked` is sent.',
+          'Tracking is set per domain for emails and automations, and a new domain has open tracking on and click tracking off. With `openTracking` on, opens are counted and the event `email.opened` is sent. With `clickTracking` on, links are counted and `email.clicked` is sent. A broadcast has the same two switches of its own, both on unless you switch them off.',
         ),
         docsExample('domains.update'),
         docsWalkthrough(
@@ -1187,6 +1187,9 @@ export const DOCS_PAGE_BROADCASTS: DocsPage = {
           'What a contact wrote is escaped before it goes into the HTML. When the body has no `{{unsubscribe_url}}`, an unsubscribe link is added at the end. Every copy also carries `List-Unsubscribe` and `List-Unsubscribe-Post`, so a mail app can unsubscribe the reader in one click.',
         ),
         docsText(
+          'A broadcast counts the opens and the clicks of its messages unless you switch them off: `openTracking` and `clickTracking` on `broadcasts.create` and `broadcasts.update`, or the two switches in its editor. It does not follow the switches of its domain, a test of it follows its own, and its page says what it counts.',
+        ),
+        docsText(
           'A draft or a scheduled broadcast can still be changed. To stop a scheduled one, delete it with `broadcasts.remove`.',
         ),
         docsExample('broadcasts.update'),
@@ -1263,11 +1266,11 @@ export const DOCS_PAGE_BROADCASTS: DocsPage = {
         docsExample('broadcasts.send'),
         docsList(
           'A large broadcast goes out in parts. Its status is `sending` until the last part is out, then `sent`.',
-          '`recipients` is how many people it is for, `delivered` how many copies were delivered, and `failed` how many the platform refused.',
+          '`recipients` is how many contacts are subscribed to its audience until it sends, and then how many copies were handed over. `delivered` is how many copies were delivered, and `failed` how many the platform refused.',
           '`email_no_subject` and `email_no_body`: the broadcast has no subject yet, or no message.',
           '`broadcast_empty`: nobody is subscribed to the audience.',
           '`broadcast_past`: `scheduledAt` is not in the future.',
-          '`email_limit`: the audience is larger than what your plan has left this month. A broadcast that runs out while it sends waits until there is room again.',
+          '`email_limit`: on a plan that stops at its limit, the audience is larger than what it has left this month. A broadcast that runs out while it sends waits until there is room again.',
           '`broadcast_sent`: it has already been sent, so it cannot be sent or changed again.',
         ),
       ],
@@ -1384,7 +1387,7 @@ export const DOCS_PAGE_SUPPRESSIONS: DocsPage = {
           '`manual`: you put the address there.',
         ),
         docsText(
-          'The list belongs to the workspace and is kept by the sending platform. An email to an address on it is not sent: it ends `failed`.',
+          'The list belongs to the workspace and is kept by the sending platform. On a server of your own whose workspaces share one platform key, they share one list. An email to an address on it is not sent: it ends `failed`.',
         ),
         docsExample('suppressions.list'),
         docsAnswer('suppressions.list'),
@@ -1537,7 +1540,7 @@ export const DOCS_PAGE_WEBHOOKS: DocsPage = {
       title: 'Try it out',
       blocks: [
         docsText(
-          'Post one signed sample event to an endpoint, and get back what the endpoint answered. The sample is the first event the endpoint asked for, with the data that event carries.',
+          'Post one signed sample event to an endpoint, and get back what the endpoint answered. The sample is the first event the endpoint asked for. For an email event its data is a short sample email, marked as a test.',
         ),
         docsExample('webhooks.test'),
         docsText(
@@ -1575,7 +1578,7 @@ export const DOCS_PAGE_WEBHOOKS: DocsPage = {
         ),
         docsList(
           '`domain.created` and `domain.deleted`: a domain is added or removed.',
-          '`domain.updated`: its status, its records, its region or its tracking change, whether you checked it or the platform did. A check that finds nothing new tells nothing.',
+          '`domain.updated`: its status, its records or its tracking change, whether you checked it or the platform did. A check that finds nothing new tells nothing.',
           '`suppression.added`: an address is put on the suppression list, by you or after a bounce or a complaint. The platform keeps the list and says so a moment later.',
           '`suppression.removed`: you take an address off the list, with `suppressions.remove` or in the dashboard. An address that complained cannot be taken off.',
           "In the `resend` format a domain is `{ id, name, status, created_at, region, capabilities, records }`, each record `{ record, name, type, ttl, status, value, priority }`, and an entry of the list `{ id, email, origin, source_id, created_at }`, where `origin` is `bounce`, `complaint` or `manual` and `source_id` is always `null`.",

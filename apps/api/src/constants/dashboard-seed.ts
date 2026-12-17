@@ -514,6 +514,8 @@ export const DASHBOARD_SEED_BROADCASTS: DashboardSeedEntry<DashboardBroadcastRow
     design: null,
     cursor: 0,
     failed: 0,
+    openTracking: true,
+    clickTracking: true,
     age: DASHBOARD_SEED_HOUR,
   },
   {
@@ -534,6 +536,8 @@ export const DASHBOARD_SEED_BROADCASTS: DashboardSeedEntry<DashboardBroadcastRow
     design: null,
     cursor: 0,
     failed: 0,
+    openTracking: true,
+    clickTracking: true,
     age: DASHBOARD_SEED_DAY,
   },
   {
@@ -554,6 +558,8 @@ export const DASHBOARD_SEED_BROADCASTS: DashboardSeedEntry<DashboardBroadcastRow
     design: null,
     cursor: 0,
     failed: 0,
+    openTracking: true,
+    clickTracking: true,
     age: 3 * DASHBOARD_SEED_DAY,
   },
   {
@@ -574,6 +580,8 @@ export const DASHBOARD_SEED_BROADCASTS: DashboardSeedEntry<DashboardBroadcastRow
     design: null,
     cursor: 0,
     failed: 0,
+    openTracking: true,
+    clickTracking: true,
     age: 4 * DASHBOARD_SEED_DAY,
   },
   {
@@ -594,6 +602,8 @@ export const DASHBOARD_SEED_BROADCASTS: DashboardSeedEntry<DashboardBroadcastRow
     design: null,
     cursor: 0,
     failed: 0,
+    openTracking: true,
+    clickTracking: true,
     age: 31 * DASHBOARD_SEED_DAY,
   },
   {
@@ -614,6 +624,8 @@ export const DASHBOARD_SEED_BROADCASTS: DashboardSeedEntry<DashboardBroadcastRow
     design: null,
     cursor: 0,
     failed: 0,
+    openTracking: true,
+    clickTracking: true,
     age: 94 * DASHBOARD_SEED_DAY,
   },
 ]

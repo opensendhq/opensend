@@ -15,6 +15,13 @@ export const SITE_CHANGELOG_CLI: SiteChangelogRelease[] = [
     summary: () => m['site.changelog.releases.cli140Summary'](),
     changes: [
       {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.BROADCASTS,
+        lead: () => m['site.changelog.notes.broadcastTrackingLead'](),
+        line: () => m['site.changelog.notes.broadcastTrackingCliLine'](),
+        to: docs('broadcasts'),
+      },
+      {
         kind: SITE_CHANGELOG_KINDS.IMPROVED,
         area: SITE_CHANGELOG_AREAS.DEVELOPERS,
         lead: () => m['site.changelog.notes.cliVscodeSetupLead'](),

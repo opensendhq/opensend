@@ -22,7 +22,7 @@ export const BLOG_POST_OPEN_SOURCE: BlogPost = {
   description: () =>
     `An open source Resend has to do more than send. Here is the list we worked from, and where ${PRODUCT_NAME} stands on each point, call by call.`,
   published: '2026-12-05',
-  updated: '2026-12-13',
+  updated: '2026-12-17',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topic: () => m['blog.topics.explainers'](),
   cover: {
@@ -38,7 +38,7 @@ export const BLOG_POST_OPEN_SOURCE: BlogPost = {
     `${PRODUCT_NAME} answers the calls of the Resend API under \`${API_PATHS.DASHBOARD_RESEND}\`, with the same paths, the same fields and the same errors.`,
     'The official Resend SDKs take another address, so an app changes one setting and keeps its code.',
     'A call that is not answered says so by name. Nothing is dropped in silence.',
-    'It is an independent project, not a copy and not affiliated with Resend. Seven things behave differently, and they are listed below.',
+    'It is an independent project, not a copy and not affiliated with Resend. A few things behave differently, and the main ones are listed below.',
   ],
   sections: () => [
     {
@@ -125,12 +125,12 @@ export const BLOG_POST_OPEN_SOURCE: BlogPost = {
       id: 'what-is-different',
       title: 'What is different, on purpose',
       blocks: [
-        docsText('Seven things behave differently.'),
+        docsText('These behave differently. The docs list every one.'),
         docsList(
           `Mail you send here leaves from here, through ${APP_NAME}, and never through Resend. A domain sends once its records here are verified.`,
-          'A value you pass for a template variable is escaped in HTML. Resend puts it in as written.',
+          'A value you pass for a template variable is escaped in HTML here, so HTML passed in a variable shows as text.',
           'Creating a contact whose address exists already is refused. Add that contact to a segment instead.',
-          'An inline image by content id, more than one reply address and sending a new broadcast in the same call are each refused by the name of the field.',
+          'More than one reply address and sending a new broadcast in the same call are each refused by the name of the field.',
           'The files of a received email carry a content id and a disposition only when its HTML shows one of them by `cid:`. Otherwise both are `null`.',
           'A webhook is never read again with its secret. Make a new one to get a new secret.',
           'Opens, clicks and the history of mail sent before the move stay at Resend, and so do the events you sent and the runs of your automations.',

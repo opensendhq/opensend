@@ -1,10 +1,19 @@
 import { DashboardStudioField } from '@/components/dashboard/dashboard-studio-field'
 import { DashboardStudioRow } from '@/components/dashboard/dashboard-studio-row'
+import {
+  DASHBOARD_DOMAIN_CLICK_TRACKING,
+  DASHBOARD_DOMAIN_CLICK_TRACKING_HINT,
+  DASHBOARD_DOMAIN_OPEN_TRACKING,
+  DASHBOARD_DOMAIN_OPEN_TRACKING_HINT,
+  DASHBOARD_DOMAIN_TRACKING_OFF,
+} from '@/constants/dashboard-domain-copy'
 import { DASHBOARD_FIELD_NONE } from '@/constants/dashboard-lists'
 import {
   DASHBOARD_BROADCAST_AUDIENCE_LABEL,
+  DASHBOARD_BROADCAST_CLICKS_LABEL,
   DASHBOARD_BROADCAST_FROM_PLACEHOLDER,
   DASHBOARD_BROADCAST_NO_TOPIC_LABEL,
+  DASHBOARD_BROADCAST_OPENS_LABEL,
   DASHBOARD_BROADCAST_TOPIC_LABEL,
   DASHBOARD_BROADCAST_TOPICS_LIMIT,
   DASHBOARD_STUDIO_FROM_LABEL,
@@ -12,6 +21,7 @@ import {
   DASHBOARD_STUDIO_SELECT_CLASS,
   studioReplyPlaceholder,
 } from '@/constants/dashboard-studio'
+import { useDashboardUntracked } from '@/hooks/use-dashboard-untracked'
 import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
 import { studioReplyInvalid } from '@/lib/dashboard-studio'
 import type { DashboardBroadcastFieldsProps } from '@/types/interfaces/dashboard-studio'
@@ -24,6 +34,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@repo/ui/components/select'
+import { Switch } from '@repo/ui/components/switch'
 import { useQuery } from '@tanstack/react-query'
 import { useId } from 'react'
 
@@ -36,6 +47,9 @@ export function DashboardBroadcastFields({
   const workspace = useDashboardWorkspace()
   const audienceId = useId()
   const topicId = useId()
+  const opensId = useId()
+  const clicksId = useId()
+  const untracked = useDashboardUntracked()
   const topics = useQuery(api.topics.list.queryOptions({ limit: DASHBOARD_BROADCAST_TOPICS_LIMIT }))
   const known = topics.data?.data ?? []
 
@@ -97,6 +111,36 @@ export function DashboardBroadcastFields({
         invalid={studioReplyInvalid(draft.replyTo)}
         onValueChange={(replyTo) => onChange({ replyTo })}
       />
+      <DashboardStudioRow label={DASHBOARD_BROADCAST_OPENS_LABEL()} htmlFor={opensId}>
+        <span className="flex min-h-8 items-center gap-3">
+          <Switch
+            id={opensId}
+            data-demo="broadcast-open-tracking"
+            aria-label={DASHBOARD_DOMAIN_OPEN_TRACKING()}
+            checked={draft.openTracking}
+            disabled={untracked}
+            onCheckedChange={(openTracking) => onChange({ openTracking })}
+          />
+          <span className="text-muted-foreground text-xs leading-4">
+            {untracked ? DASHBOARD_DOMAIN_TRACKING_OFF() : DASHBOARD_DOMAIN_OPEN_TRACKING_HINT()}
+          </span>
+        </span>
+      </DashboardStudioRow>
+      <DashboardStudioRow label={DASHBOARD_BROADCAST_CLICKS_LABEL()} htmlFor={clicksId}>
+        <span className="flex min-h-8 items-center gap-3">
+          <Switch
+            id={clicksId}
+            data-demo="broadcast-click-tracking"
+            aria-label={DASHBOARD_DOMAIN_CLICK_TRACKING()}
+            checked={draft.clickTracking}
+            disabled={untracked}
+            onCheckedChange={(clickTracking) => onChange({ clickTracking })}
+          />
+          <span className="text-muted-foreground text-xs leading-4">
+            {DASHBOARD_DOMAIN_CLICK_TRACKING_HINT()}
+          </span>
+        </span>
+      </DashboardStudioRow>
     </>
   )
 }

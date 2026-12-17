@@ -8,6 +8,7 @@ import { homepagePricingHead, homepagePricingRows } from '@/lib/homepage-pricing
 import type { BlogPost } from '@/types/interfaces/blog'
 import { ChartBar, MegaphoneSimple, PaperPlaneTilt, UsersThree } from '@phosphor-icons/react'
 import { APP_NAME } from '@repo/api/constants/app-config'
+import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import { PRODUCT_NAME, PRODUCT_REPOSITORY_URL } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
@@ -18,7 +19,7 @@ export const BLOG_POST_WHAT_IT_IS: BlogPost = {
   description: () =>
     `${PRODUCT_NAME} is an open source email platform: one API that sends and receives, with broadcasts, audiences and automations, on our cloud or on your own server.`,
   published: '2026-12-05',
-  updated: '2026-12-13',
+  updated: '2026-12-17',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topic: () => m['blog.topics.explainers'](),
   cover: {
@@ -34,7 +35,7 @@ export const BLOG_POST_WHAT_IT_IS: BlogPost = {
     'Its code is published, and the same code runs on our cloud or on a server of your own.',
     'A method is declared once, and that one declaration is its REST endpoint and, for nearly every method, its SDK method, its command and its MCP tool.',
     `It is built on ${APP_NAME}, which signs, delivers and receives the mail.`,
-    'It is a first release. The SDKs for TypeScript, Python, Ruby and Go and the command line are published, and the server for your own machine is out as an image.',
+    'It is a first release. The SDKs for TypeScript, Python, Ruby, Go, PHP, Java, .NET and Rust and the command line are published, and the server for your own machine is out as an image and on npm.',
   ],
   sections: () => [
     {
@@ -77,7 +78,7 @@ export const BLOG_POST_WHAT_IT_IS: BlogPost = {
             ['<apiDocs>REST</apiDocs>', 'Any program that can make an https request'],
             [
               '<sdkDocs>The SDKs</sdkDocs>',
-              'TypeScript, Python, Ruby and Go, with a method for each call a key can make',
+              'TypeScript, Python, Ruby, Go, PHP, Java, .NET and Rust, with a method for each call a key can make',
             ],
             ['<cliDocs>The command line</cliDocs>', 'A terminal or a script'],
             ['<mcpDocs>MCP</mcpDocs>', 'An agent, which gets nearly every method as a tool'],
@@ -98,7 +99,7 @@ export const BLOG_POST_WHAT_IT_IS: BlogPost = {
           '<b>On a server of your own.</b> One program serves the dashboard and the API, with a SQLite file for the data and a folder for the files. <postSelfHosted>What that takes</postSelfHosted> is written up separately.',
         ),
         docsText(
-          `Either way the mail leaves through ${APP_NAME}, the email infrastructure underneath. <postPlatform>What ${APP_NAME} is</postPlatform>, and who pays whom, is the subject of another post.`,
+          `On our cloud the mail leaves through ${APP_NAME}, the email infrastructure underneath. A server of your own can send through it too, or with its own engine, or through ${OPEN_EMAIL_NAME}. <postPlatform>What ${APP_NAME} is</postPlatform>, and who pays whom, is the subject of another post.`,
         ),
       ],
     },
@@ -111,7 +112,7 @@ export const BLOG_POST_WHAT_IT_IS: BlogPost = {
         ),
         docsTable('The plans', homepagePricingHead(), homepagePricingRows()),
         docsText(
-          `On a server of your own there is no plan to buy. You pay your host for the server and ${APP_NAME} for the mail you send. The <pricing>pricing page</pricing> has a calculator for your own numbers.`,
+          `On a server of your own there is no plan to buy. You pay your host for the server, and ${APP_NAME} only for the mail you send through it: its own engine sends at no further cost. The <pricing>pricing page</pricing> has a calculator for your own numbers.`,
         ),
       ],
     },
@@ -130,8 +131,8 @@ export const BLOG_POST_WHAT_IT_IS: BlogPost = {
       blocks: [
         docsList(
           'It is not a mail app. People do not read their own inbox in it: a product sends and receives through it.',
-          `It is not a switchboard for sending providers. Mail leaves through ${APP_NAME} and through nobody else.`,
-          'It is not finished. The server for your own machine is out as an image and not yet on npm, and it does not carry the sending engine yet. <hosting>The self-hosting guide</hosting> says what is ready.',
+          `It is not a switchboard for sending providers. Our cloud sends through ${APP_NAME} and through nobody else, and a server of your own picks one of the few ways its dashboard lists.`,
+          'It is not finished. Our cloud takes no SMTP yet, and what is not built is marked Soon. <hosting>The self-hosting guide</hosting> says what a server of your own has.',
         ),
         docsText('If something here is unclear or wrong, <contact>tell us</contact>.'),
       ],

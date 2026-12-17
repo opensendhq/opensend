@@ -2,6 +2,7 @@ import { DocsTesterAccess } from '@/components/docs/docs-tester-access'
 import { DocsTesterAnswer } from '@/components/docs/docs-tester-answer'
 import { DocsTesterBody } from '@/components/docs/docs-tester-body'
 import { DocsTesterFields } from '@/components/docs/docs-tester-fields'
+import { ANALYTICS_MASKED } from '@/constants/analytics'
 import { DOCS_BASH, DOCS_FIELD_PLACES } from '@/constants/docs'
 import {
   DOCS_TESTER_DIALOG_CLASS,
@@ -37,7 +38,7 @@ export function DocsTesterContent({ method }: DocsTesterContentProps) {
       aria-describedby={undefined}
       className={DOCS_TESTER_DIALOG_CLASS}
     >
-      <div className={DOCS_TESTER_FRAME_CLASS}>
+      <div className={DOCS_TESTER_FRAME_CLASS} {...ANALYTICS_MASKED}>
         <div className="flex shrink-0 items-center gap-2 border-b p-3">
           <DialogTitle className="sr-only">
             {m['docs.tester.title']({ method: method.title })}

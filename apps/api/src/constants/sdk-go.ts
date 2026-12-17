@@ -3,7 +3,7 @@ import { SDK_FOLDER, SDK_SHAPE_KINDS } from '#api/constants/sdk-languages'
 import type { SdkGoFiles, SdkGoKinds, SdkGoScalars } from '#api/types/interfaces/sdk-languages'
 import type { SdkGoScalar, SdkShapeKind } from '#api/types/types/sdk-languages'
 
-export const SDK_GO_VERSION: string = '1.1.0'
+export const SDK_GO_VERSION: string = '1.2.0'
 
 export const SDK_GO_FLOOR: string = '1.26'
 

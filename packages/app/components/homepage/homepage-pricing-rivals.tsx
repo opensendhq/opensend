@@ -16,7 +16,18 @@ import { cn } from '@repo/ui/lib/utils'
 
 export function HomepagePricingRivals() {
   const lines = homepageRivalLines()
-  const sources = lines.flatMap((line) => (line.source ? [{ ...line, source: line.source }] : []))
+  const sources = lines.flatMap((line) => [
+    ...(line.source ? [{ id: line.id, href: line.source, label: line.name }] : []),
+    ...(line.listsSource
+      ? [
+          {
+            id: `${line.id}-lists`,
+            href: line.listsSource,
+            label: m['homepage.pricing.rivalsListsSource']({ rival: line.name }),
+          },
+        ]
+      : []),
+  ])
 
   return (
     <HomepageSection className="bg-border grid gap-px">
@@ -57,15 +68,15 @@ export function HomepagePricingRivals() {
         )}
       >
         <span>{m['homepage.pricing.rivalsSources']()}</span>
-        {sources.map((line) => (
+        {sources.map((link) => (
           <a
-            key={line.id}
-            href={line.source}
+            key={link.id}
+            href={link.href}
             target="_blank"
             rel="noopener noreferrer"
             className="hover:text-foreground underline underline-offset-2 transition-hover"
           >
-            {line.name}
+            {link.label}
           </a>
         ))}
       </div>

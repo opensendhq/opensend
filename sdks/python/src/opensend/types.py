@@ -652,6 +652,8 @@ BroadcastsCreateInput = TypedDict(
         "subject": str,
         "from": str,
         "replyTo": Literal[""] | str,
+        "openTracking": bool,
+        "clickTracking": bool,
         "html": str,
         "text": str,
         "design": BroadcastsCreateInputDesign | None,
@@ -677,6 +679,12 @@ keys of your contact properties are filled in for each contact.
 
 `replyTo`: The address replies go to, when it is not the sender. Empty to leave it to
 the default of the workspace.
+
+`openTracking`: Whether to count the opens of its messages. Without it, yes. A
+broadcast follows its own switches, not those of its domain.
+
+`clickTracking`: Whether to count the clicks in its messages, which rewrites its
+links. Without it, yes.
 
 `html`: The HTML of the message. The same variables as the subject, and
 `{{unsubscribe_url}}` for the unsubscribe link, which is added at the end when the
@@ -853,6 +861,8 @@ BroadcastsCreateOutput = TypedDict(
         "failed": int,
         "from": str,
         "replyTo": str,
+        "openTracking": bool,
+        "clickTracking": bool,
         "html": str | None,
         "text": str | None,
         "design": BroadcastsCreateOutputDesign | None,
@@ -893,6 +903,12 @@ it starts sending, how many messages it has handed over.
 `replyTo`: The address replies go to. Empty when it is the default of the workspace,
 or the sender when there is none.
 
+`openTracking`: Whether the opens of its messages are counted. On unless it was
+switched off.
+
+`clickTracking`: Whether the clicks in its messages are counted. On unless it was
+switched off.
+
 `html`: The HTML of the message, or `null`.
 
 `text`: The plain text of the message, or `null`.
@@ -913,6 +929,8 @@ BroadcastsUpdateInput = TypedDict(
         "subject": str,
         "from": str,
         "replyTo": Literal[""] | str,
+        "openTracking": bool,
+        "clickTracking": bool,
         "html": str | None,
         "text": str | None,
         "design": BroadcastsCreateInputDesign | None,
@@ -933,6 +951,10 @@ BroadcastsUpdateInput = TypedDict(
 
 `replyTo`: A new address for replies. Empty to leave it to the default of the
 workspace, or to the sender when there is none.
+
+`openTracking`: Whether to count the opens of its messages.
+
+`clickTracking`: Whether to count the clicks in its messages.
 
 `html`: New HTML, or `null` to remove it. A broadcast built from blocks takes
 `design` in its place.

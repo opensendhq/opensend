@@ -359,6 +359,12 @@ export const DASHBOARD_BROADCAST_AUDIENCE_LABEL = (): string =>
 export const DASHBOARD_BROADCAST_TOPIC_LABEL = (): string =>
   m['dashboard.studio.broadcastTopicLabel']()
 
+export const DASHBOARD_BROADCAST_OPENS_LABEL = (): string =>
+  m['dashboard.studio.broadcastOpensLabel']()
+
+export const DASHBOARD_BROADCAST_CLICKS_LABEL = (): string =>
+  m['dashboard.studio.broadcastClicksLabel']()
+
 export const DASHBOARD_BROADCAST_NO_TOPIC_LABEL = (): string =>
   m['dashboard.studio.broadcastNoTopicLabel']()
 

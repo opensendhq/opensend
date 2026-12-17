@@ -116,7 +116,7 @@ OpenSend also runs on a server of your own: the dashboard, the API and the datab
 curl -fsSL https://opensend.sh/install.sh | sudo bash
 ```
 
-The image, `ghcr.io/opensendhq/opensend`, is out since 13 December, and at 0.2.0 since 15 December. It sends with its own engine, or through Nextmail or OpenEmail with an API key, as you choose on the setup page. Cloudflare Email is to follow. [Self-hosting](https://opensend.sh/docs/self-hosting) describes every way to run it, and [CONTRIBUTING.md](CONTRIBUTING.md) runs it from the source.
+The image, `ghcr.io/opensendhq/opensend`, is out since 13 December, and at 0.2.0 since 15 December. It sends with its own engine, or through Nextmail or OpenEmail with an API key, as you choose on the setup page. Cloudflare Email is to follow, for transactional email. [Self-hosting](https://opensend.sh/docs/self-hosting) describes every way to run it, and [CONTRIBUTING.md](CONTRIBUTING.md) runs it from the source.
 
 ### Performance
 
@@ -128,7 +128,7 @@ The server is one Bun program with a SQLite database, and it needs little. It wa
 | Memory | about 170 MB at rest, 228 MB at the peak |
 | Disk | about 4.9 KB an email with its events, 1.45 KB a contact |
 
-A server with 1 vCPU, 1 GB of memory and 20 GB of disk is enough to start. With 2 vCPU, 2 GB and 40 GB it has room to grow.
+A server with 1 vCPU, 1 GB of memory and 20 GB of disk is enough to start. With 2 vCPU, 2 GB and 40 GB it has room to grow. The sending engine is not in these numbers and needs memory of its own.
 
 ## Documentation
 

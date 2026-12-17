@@ -25,7 +25,7 @@ export const BLOG_POST_MIGRATION: BlogPost = {
   description: () =>
     `Move from Resend to ${PRODUCT_NAME} without a rewrite: look first, import the account, enroll your keys, change one address and move each domain when you are ready.`,
   published: '2026-12-05',
-  updated: '2026-12-13',
+  updated: '2026-12-17',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topic: () => m['blog.topics.guides'](),
   cover: {
@@ -52,7 +52,7 @@ export const BLOG_POST_MIGRATION: BlogPost = {
           `You need a workspace in ${PRODUCT_NAME} and, for the import, a Resend key with full access. You do not need a maintenance window: until you change the address a program calls, its mail goes on leaving from Resend.`,
         ),
         docsText(
-          'Read <postOpenSource>what behaves differently</postOpenSource> first. It is a list of seven.',
+          'Read <postOpenSource>what behaves differently</postOpenSource> first. It is a short list.',
         ),
       ],
     },
@@ -123,7 +123,7 @@ export const BLOG_POST_MIGRATION: BlogPost = {
       title: 'Step 4: point your code here',
       blocks: [
         docsText(
-          'This is the whole change in most programs. The official SDKs read the address from the environment, so the code is not touched:',
+          'This is the whole change in most programs. The official SDKs for Node.js, Python, Go, PHP, Ruby and Rust read the address from the environment, so the code is not touched. The Java and .NET SDKs take it as one option:',
         ),
         docsCode(DOCS_BASH, DOCS_RESEND_ENV),
         docsTable(
@@ -145,7 +145,7 @@ export const BLOG_POST_MIGRATION: BlogPost = {
       title: 'Step 5: move each domain',
       blocks: [
         docsText(
-          'A domain is verified by records in its DNS, and those are different here. This is the one step nobody can take for you.',
+          'A domain is verified by records in its DNS, and those are different here. With Cloudflare connected under Domains, the dashboard publishes them for you. With any other DNS provider this is the one step nobody can take for you.',
         ),
         docsSteps(
           'Open the domain here and publish its records beside the ones you have. Mail goes on leaving from Resend meanwhile.',

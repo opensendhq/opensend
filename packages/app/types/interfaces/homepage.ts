@@ -67,6 +67,7 @@ export interface HomepageSiteLink {
   title: () => string
   lede: () => string
   icon?: HomepageIcon
+  mark?: string
   to?: string
   href?: string
   sameTab?: boolean

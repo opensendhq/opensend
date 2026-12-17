@@ -42,6 +42,8 @@ export interface DashboardBroadcastDraft {
   topicId: string
   from: string
   replyTo: string
+  openTracking: boolean
+  clickTracking: boolean
   subject: string
   html: string
   text: string

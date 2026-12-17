@@ -91,8 +91,8 @@ export function HomepageAgents() {
                   link.to ? (
                     <li key={link.id}>
                       <Link to={link.to} className={HOMEPAGE_BAND_LINK_CLASS}>
-                        {BRANDS[link.id] ? (
-                          <LanguageMark language={link.id} className="size-3.5 text-current!" />
+                        {link.mark && BRANDS[link.mark] ? (
+                          <LanguageMark language={link.mark} mono className="size-3.5" />
                         ) : null}
                         {link.title()}
                       </Link>

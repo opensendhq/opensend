@@ -24,6 +24,13 @@ export const SITE_CHANGELOG_PYTHON: SiteChangelogRelease[] = [
     changes: [
       {
         kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.BROADCASTS,
+        lead: () => m['site.changelog.notes.broadcastTrackingLead'](),
+        line: () => m['site.changelog.notes.broadcastTrackingLanguageLine'](),
+        to: docs('broadcasts'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
         area: SITE_CHANGELOG_AREAS.DEVELOPERS,
         lead: () => m['site.changelog.notes.serverInspectLead'](),
         line: () => m['site.changelog.notes.serverInspectLine'](),

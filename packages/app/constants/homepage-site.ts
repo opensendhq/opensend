@@ -108,11 +108,13 @@ const client = (
   name: string,
   icon: HomepageIcon,
   lede: (name: string) => string,
+  mark: string = slug,
 ): HomepageSiteLink => ({
   id: slug,
   title: () => name,
   lede: () => lede(name),
   icon,
+  mark,
   to: fillPath(APP_PATHS.AGENT_CLIENT, { client: slug }),
 })
 
@@ -208,7 +210,7 @@ export const HOMEPAGE_PROVIDER_LINKS: HomepageSiteLink[] = SITE_SENDING_WAYS.map
 export const HOMEPAGE_AGENT_LINKS: HomepageSiteLink[] = [
   client('claude', 'Claude', Robot, agentLede),
   client('claude-code', 'Claude Code', Robot, agentLede),
-  client('cursor', 'Cursor', Robot, agentLede),
+  client('cursor', 'Grok Build', Robot, agentLede, 'grok-build'),
   client('codex', 'Codex', Robot, agentLede),
   client('github-copilot', 'GitHub Copilot', Robot, agentLede),
   client('gemini-cli', 'Gemini CLI', Robot, agentLede),

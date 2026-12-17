@@ -215,7 +215,10 @@ export const advanceBroadcast = async (
   )
   const handed =
     batch.length > 0
-      ? await handOverMany(store, ports, batch, { opens: true, clicks: true })
+      ? await handOverMany(store, ports, batch, {
+          opens: broadcast.openTracking,
+          clicks: broadcast.clickTracking,
+        })
       : null
   const results = handed?.results ?? []
   if (

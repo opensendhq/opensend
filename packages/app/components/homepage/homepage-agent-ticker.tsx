@@ -31,7 +31,7 @@ export function HomepageAgentTicker() {
               transition={{ duration: 0.4, ease: REVEAL_EASE }}
               className={HOMEPAGE_TICKER_TILE_CLASS}
             >
-              <LanguageMark language={agent.id} className="size-3" />
+              <LanguageMark language={agent.mark ?? agent.id} className="size-3" />
             </motion.span>
           ) : null,
         )}

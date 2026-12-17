@@ -18,6 +18,7 @@ import {
   DASHBOARD_STUDIO_DUPLICATE,
   broadcastDeleteTitle,
 } from '@/constants/dashboard-studio'
+import { useDashboardUntracked } from '@/hooks/use-dashboard-untracked'
 import { broadcastDetailsOf } from '@/lib/dashboard-rows'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import type { DashboardBroadcastReportProps } from '@/types/interfaces/dashboard-studio'
@@ -37,6 +38,7 @@ export function DashboardBroadcastReport({ broadcast }: DashboardBroadcastReport
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const [removing, setRemoving] = useState(false)
+  const untracked = useDashboardUntracked()
   const id = broadcast.id
   const look = DASHBOARD_BROADCAST_LOOKS()[broadcast.status]
   const refresh = () => {
@@ -105,7 +107,7 @@ export function DashboardBroadcastReport({ broadcast }: DashboardBroadcastReport
     >
       <div className={DASHBOARD_PAGE_STACK_CLASS}>
         <div className="bg-card rounded-surface border p-6">
-          <PropertyList items={broadcastDetailsOf(broadcast)} />
+          <PropertyList items={broadcastDetailsOf(broadcast, untracked)} />
         </div>
         <DashboardMessageTabs
           subject={broadcast.subject}

@@ -1,3 +1,4 @@
+import { DASHBOARD_EXPORT_MAX_ROWS } from '@/constants/dashboard-export'
 import { DASHBOARD_AUDIENCE_COLUMNS } from '@/constants/dashboard-lists'
 import {
   DASHBOARD_PEOPLE_COLUMNS,
@@ -10,6 +11,7 @@ import {
 } from '@/constants/dashboard-people'
 import { SITE_MS_PER_DAY } from '@/constants/site'
 import { dashboardDay } from '@/lib/dashboard-format'
+import { homepageCount } from '@/lib/homepage-pricing'
 import type { DashboardAudience, DashboardContact } from '@/types/interfaces/dashboard-lists'
 import type {
   DashboardPropertyItem,
@@ -470,6 +472,6 @@ export const SITE_AUDIENCES_QUESTIONS = (): FaqEntry[] => [
   { q: m['site.audiences.twiceQ'](), a: m['site.audiences.twiceA']() },
   { q: m['site.audiences.leaveQ'](), a: m['site.audiences.leaveA']() },
   { q: m['site.audiences.deleteQ'](), a: m['site.audiences.deleteA']() },
-  { q: m['site.audiences.exportQ'](), a: m['site.audiences.exportA']() },
+  { q: m['site.audiences.exportQ'](), a: m['site.audiences.exportA']({ rows: homepageCount(DASHBOARD_EXPORT_MAX_ROWS) }) },
   { q: m['site.audiences.flowQ'](), a: m['site.audiences.flowA']() },
 ]

@@ -15,7 +15,7 @@ export const MARKDOWN_NEW_TAB: string = '_blank'
 export const MARKDOWN_NEW_TAB_FEATURES: string = 'noopener,noreferrer'
 
 export const MARKDOWN_ASSISTANTS: MarkdownAssistant[] = [
-  { id: 'chatgpt', name: 'ChatGPT', url: 'https://chatgpt.com/', mark: null },
+  { id: 'chatgpt', name: 'ChatGPT', url: 'https://chatgpt.com/', mark: 'chatgpt' },
   { id: 'claude', name: 'Claude', url: 'https://claude.ai/new', mark: 'claude' },
   { id: 'perplexity', name: 'Perplexity', url: 'https://www.perplexity.ai/search', mark: 'perplexity' },
 ]

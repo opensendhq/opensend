@@ -20,7 +20,10 @@ import {
   UsersThree,
 } from '@phosphor-icons/react'
 import { APP_NAME, APP_SLUG } from '@repo/api/constants/app-config'
-import { DASHBOARD_PLATFORM_OWNER_SCOPES } from '@repo/api/constants/dashboard-platform'
+import {
+  DASHBOARD_PLATFORM_KEY_SCOPES,
+  DASHBOARD_PLATFORM_OWNER_SCOPES,
+} from '@repo/api/constants/dashboard-platform'
 import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
@@ -48,7 +51,7 @@ export const SITE_PLATFORM_VALUES: SiteSettingValue[] = [
 ]
 
 export const SITE_PLATFORM_SCOPE_LINES: Record<string, () => string> = {
-  'account:write': () => m['site.platform.scopeAccount']({ platform: APP_NAME }),
+  'profiles:write': () => m['site.platform.scopeProfiles']({ platform: APP_NAME }),
   'keys:manage': () => m['site.platform.scopeKeys'](),
   'emails:send': () => m['site.platform.scopeSend'](),
   'domains:read': () => m['site.platform.scopeDomainsRead'](),
@@ -82,8 +85,11 @@ export const SITE_PLATFORM_FACTS: HomepageFact[] = [
     id: 'scopes',
     icon: ListChecks,
     title: () =>
-      m['site.platform.factScopesTitle']({ count: DASHBOARD_PLATFORM_OWNER_SCOPES.length }),
-    line: () => m['site.platform.factScopesLine'](),
+      m['site.platform.factScopesTitle']({ count: DASHBOARD_PLATFORM_KEY_SCOPES.length }),
+    line: () =>
+      m['site.platform.factScopesLine']({
+        more: DASHBOARD_PLATFORM_OWNER_SCOPES.length - DASHBOARD_PLATFORM_KEY_SCOPES.length,
+      }),
   },
   {
     id: 'workspace',

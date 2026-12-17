@@ -3,6 +3,10 @@ import { BLOG_COVER_SCENES } from '@/constants/blog-cover-scenes'
 import { BLOG_COVER_STICKER_SELF_HOSTED } from '@/constants/blog-cover-stickers'
 import { BLOG_LINKS } from '@/constants/blog-links'
 import { BLOG_SLUGS } from '@/constants/blog-slugs'
+import {
+  SITE_SERVER_ENGINE_VERSION,
+  SITE_SERVER_OPEN_EMAIL_VERSION,
+} from '@/constants/site-changelog-server'
 import { SITE_SERVER_SIZES } from '@/constants/site-server-size'
 import {
   DOCS_BASH,
@@ -23,6 +27,7 @@ import {
 import type { BlogPost } from '@/types/interfaces/blog'
 import { Database, HardDrives, PaperPlaneTilt } from '@phosphor-icons/react'
 import { APP_NAME } from '@repo/api/constants/app-config'
+import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
@@ -33,7 +38,7 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
   description: () =>
     `What you need to run an email API on your own server: the machine, the DNS, the ports and a way to deliver. ${PRODUCT_NAME} does it as one program.`,
   published: '2026-12-05',
-  updated: '2026-12-13',
+  updated: '2026-12-17',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topic: () => m['blog.topics.guides'](),
   cover: {
@@ -51,8 +56,8 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
   tldr: () => [
     'Running the API and the dashboard yourself is the easy half. Delivering the mail is the hard half.',
     `${PRODUCT_NAME} on a server of your own is one program and one folder: the dashboard, the API, the MCP server and a SQLite database.`,
-    `Today such a server sends through ${APP_NAME}, with a key of your own account. The sending engine is on npm, and the server takes it in a later version.`,
-    'One line installs it with Docker, and it works today. The installer without Docker waits until the server is on npm.',
+    `Such a server sends in one of three ways: through ${APP_NAME} or ${OPEN_EMAIL_NAME} with a key of your own account there, or with its own sending engine, which it carries since version ${SITE_SERVER_ENGINE_VERSION}.`,
+    'One line installs it, with Docker or without.',
   ],
   sections: () => [
     {
@@ -122,7 +127,7 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
         ),
         docsCode(DOCS_BASH, DOCS_HOSTING_OWNER),
         docsNote(
-          'The installer without Docker cannot finish until the server is on npm. <hosting>The self-hosting guide</hosting> says what is ready.',
+          '<hosting>The self-hosting guide</hosting> has both installers, every setting they write and what each way of sending needs.',
         ),
       ],
     },
@@ -131,7 +136,7 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
       title: 'How the mail leaves',
       blocks: [
         docsTable(
-          'The two ways to send from your own server',
+          'The three ways to send from your own server',
           ['Way', 'What sends', 'What it costs', 'Ready'],
           [
             [
@@ -144,7 +149,13 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
               'Your own engine',
               'The sending engine runs inside the server, signs with DKIM, delivers from your address and receives on port 25',
               'Nothing beyond the server',
-              'On npm, not in the server yet',
+              `Since version ${SITE_SERVER_ENGINE_VERSION}`,
+            ],
+            [
+              `With ${OPEN_EMAIL_NAME}`,
+              `${OPEN_EMAIL_NAME} sends with an account API key of yours there, through a mailbox it keeps for each domain, and your server keeps the data`,
+              `What ${OPEN_EMAIL_NAME} charges for the mail you send`,
+              `Since version ${SITE_SERVER_OPEN_EMAIL_VERSION}`,
             ],
           ],
         ),
@@ -170,7 +181,7 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
       blocks: [
         docsCode(DOCS_BASH, DOCS_HOSTING_COMMANDS),
         docsList(
-          'To back it up, stop the server and copy its one folder, which is a volume when it runs with Docker.',
+          'To back it up, stop the server and copy its one folder, which is a volume when it runs with Docker. Without Docker, keep the settings file with it, since it holds the secret.',
           'To upgrade, run one command. A new version applies its own changes to the database when it starts.',
           'For a forgotten password there is a command on the server. Nothing is recovered by email until the server sends email.',
         ),
@@ -185,7 +196,7 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
           'No, if nobody wants to be woken by a full disk. Our cloud runs the same code.',
         ),
         docsText(
-          'And if you deliver from your own address one day: a new address has no reputation with the large mail providers, so start with small volumes and let it grow.',
+          'And if you deliver from your own address: a new address has no reputation with the large mail providers, so start with small volumes and let it grow.',
         ),
         docsText('<hosting>The self-hosting guide</hosting> lists every setting a server reads.'),
       ],

@@ -12,6 +12,7 @@ import {
   docsText,
 } from '@/constants/docs'
 import { DOCS_RESEND_ENV } from '@/constants/docs-pages-resend'
+import { SITE_SERVER_ENGINE_VERSION } from '@/constants/site-changelog-server'
 import { SITE_OPERATIONS_LIST_FORMAT } from '@/constants/site-operations'
 import { HOMEPAGE_COMPARE_READ_ON, HOMEPAGE_COMPARE_RESEND } from '@/constants/homepage-compare'
 import { blogDate } from '@/lib/blog'
@@ -22,6 +23,7 @@ import type { HomepageCompared } from '@/types/interfaces/homepage-compare'
 import { LockKey, LockKeyOpen } from '@phosphor-icons/react'
 import { API_PATHS } from '@repo/api/constants/api-paths'
 import { APP_NAME } from '@repo/api/constants/app-config'
+import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
 import { getLocale } from '@repo/messages/paraglide/runtime'
@@ -48,7 +50,7 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
   description: () =>
     `${PRODUCT_NAME} is an email platform whose code you can read, run on your own server and leave. Here is why we built it, what it does today and what it costs next to Resend.`,
   published: '2026-12-05',
-  updated: '2026-12-13',
+  updated: '2026-12-17',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topic: () => m['blog.topics.announcements'](),
   cover: {
@@ -130,7 +132,7 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
           `The keys your programs already hold can be enrolled, so they keep working here, and <migrate>one request brings the account over</migrate> in the background. <resendDocs>The docs</resendDocs> list the calls it answers and the fields it refuses.`,
         ),
         docsNote(
-          `Resend is where a team can come from. It is never what ${PRODUCT_NAME} sends through: mail leaves through ${APP_NAME}, or, once the server carries it, through the engine on your own server.`,
+          `Resend is where a team can come from. It is never what ${PRODUCT_NAME} sends through: mail leaves through ${APP_NAME}, or from a server of your own with its engine or through ${OPEN_EMAIL_NAME}.`,
         ),
       ],
     },
@@ -186,7 +188,7 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
           `The same code runs outside our cloud. On a server of your own it is one program that serves the dashboard and the API, with a SQLite file where our cloud has a database and a folder where it has file storage.`,
         ),
         docsText(
-          `Today mail leaves through ${APP_NAME}, with a key of your own. The sending engine is on npm since 12 December and joins the image of the server in a later version. <selfHost>Both ways are on the self-hosting page</selfHost>.`,
+          `Such a server sends through ${APP_NAME} or ${OPEN_EMAIL_NAME} with a key of your own, or with its own sending engine, which it carries since version ${SITE_SERVER_ENGINE_VERSION}. <selfHost>The ways are on the self-hosting page</selfHost>.`,
         ),
         docsNote(
           'The server is out as an image since 13 December, and one line installs it. <hosting>The self-hosting guide</hosting> says what is ready.',
@@ -218,7 +220,7 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
         docsList(
           'All of the code is in <repository>the repository on GitHub</repository> since 12 December. The product is under the MIT licence. The website, its content and the admin panel are published but not open source. Issues and pull requests are welcome, and its contributing guide says how.',
           'The SDK and the command line are on npm. The SDKs for Python, Ruby, Go, PHP, .NET and Rust are out since 13 December: on PyPI, on RubyGems, as a Go module, on Packagist, on NuGet and on crates.io. The Java SDK followed on 14 December, on Maven Central.',
-          `The server for your own machine is out as an image since 13 December, and one line installs it. It sends through ${APP_NAME} for now, and the sending engine joins it in a later version.`,
+          `The server for your own machine is out since 13 December, as an image and on npm, and one line installs it. Since version ${SITE_SERVER_ENGINE_VERSION} it carries the sending engine and can send through ${OPEN_EMAIL_NAME} as well.`,
         ),
         docsText(
           `New here? <postWhatItIs>What ${PRODUCT_NAME} is</postWhatItIs> gives the short version, <postMigration>the migration guide</postMigration> the practical one, and <postAlternatives>the comparison</postAlternatives> puts it next to six others.`,

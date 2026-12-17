@@ -9,6 +9,13 @@ export interface SiteHostingChoiceSource {
   pages: SiteHostingChoicePage[]
 }
 
+export interface SiteHostingChoiceFloors {
+  SENDGRID: number
+  RESEND: number
+  MAILGUN: number
+  POSTMARK: number
+}
+
 export interface SiteHostingChoiceSourcesProps {
   sources: SiteHostingChoiceSource[]
 }

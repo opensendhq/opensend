@@ -33,6 +33,13 @@ export const ANALYTICS_CLARITY_MASK_ON: string = 'True'
 
 export const ANALYTICS_HOTJAR_MASK: string = 'data-hj-suppress'
 
+export const ANALYTICS_MASKED: Record<string, string> = {
+  [ANALYTICS_CLARITY_MASK]: ANALYTICS_CLARITY_MASK_ON,
+  [ANALYTICS_HOTJAR_MASK]: '',
+}
+
+export const ANALYTICS_QUERY_MARK: string = '?'
+
 export const ANALYTICS_HELD_PATHS: string[] = [
   APP_PATHS.DASHBOARD_INVITATION,
   APP_PATHS.DASHBOARD_PASSWORD_RESET,

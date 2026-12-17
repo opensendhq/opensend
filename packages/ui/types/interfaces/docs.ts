@@ -1,6 +1,23 @@
+import type { BrandGlowStop } from '#ui/types/types/docs'
+
 export interface LanguageMarkProps {
   language: string
   className?: string
+  mono?: boolean
+}
+
+export interface BrandGlow {
+  id: string
+  hex: string
+  transform: string
+  stops: BrandGlowStop[]
+}
+
+export interface BrandLayer {
+  id: string
+  path: string
+  hex?: string
+  glow?: BrandGlow
 }
 
 export interface CodeLanguages {

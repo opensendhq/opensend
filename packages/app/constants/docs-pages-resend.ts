@@ -69,7 +69,7 @@ export const DOCS_PAGE_RESEND: DocsPage = {
           ],
         ),
         docsText(
-          'Emails, batches, received emails with their attachments, domains, API keys, templates, broadcasts, segments (and `/audiences`, their older name), contacts with their segments and topics, topics, contact properties, webhooks and suppressions are answered. A call that is not answers `404` with `not_found` and says so, and a field that is not supported is refused by name. Nothing is dropped in silence.',
+          'Emails, batches, received emails with their attachments, domains, API keys, templates, broadcasts, segments (and `/audiences`, their older name), contacts with their segments and topics, topics, contact properties, webhooks and suppressions are answered. A call that is not answers `404` with `not_found` and says so, and a field that is not supported is refused by name. Two things are taken in part: of several `reply_to` addresses on a template or a broadcast the first is kept, and a fallback inside a slot of a broadcast is left out.',
         ),
       ],
     },
@@ -177,9 +177,9 @@ export const DOCS_PAGE_RESEND: DocsPage = {
           'Nothing arrives in a state that sends: broadcasts and automations come as drafts, and no contact starts an automation.',
           'It reads politely. Resend limits a whole team to ten requests a second, so an import takes a few a second and waits when asked to.',
           'The key is sealed while the import runs and wiped when it ends.',
-          'Run it again whenever you like. What is already here is left alone, what is new is added, and a contact who unsubscribed at Resend since is unsubscribed here.',
+          'Run it again whenever you like. Nothing is made twice and what is new is added. A contact that is already here joins the audiences of its segments again, is unsubscribed when Resend has it unsubscribed, and takes the property values and topic choices it has there, over what you changed here since.',
           'The id something had at Resend keeps working in the calls above: a template, a segment, a domain, a contact, a topic, a contact property, a broadcast, a webhook.',
-          'What a contact holds and what they chose for a topic take one request for each contact, about four a second, so those two parts of a large account take hours. Leave them out with `resources` to finish sooner, and run the import again later for them.',
+          'What a contact holds and what they chose for a topic take one request for each contact: a few a second while the Import page is open, and about forty a minute once you leave it. So those two parts of a large account take hours. Leave them out with `resources` to finish sooner, and run the import again later for them.',
           'An import that runs longer than a day stops and wipes its key. Run it again: what came over stays. Contacts past the limit of your plan are left out, and the report says so. `imports.cancel` stops one.',
         ),
         docsText(
@@ -229,7 +229,7 @@ export const DOCS_PAGE_RESEND: DocsPage = {
       title: 'Move a domain',
       blocks: [
         docsText(
-          'A domain is verified by records in its DNS, and those are different here. For now you add them at your DNS provider yourself: having a DNS connection publish them for you comes soon.',
+          'A domain is verified by records in its DNS, and those are different here. Add them at your DNS provider, or connect Cloudflare from Domains and publish them from the page of the domain.',
         ),
         docsSteps(
           'Open the domain here and publish its records beside the ones you have. Your programs still call Resend, so mail goes on leaving from there meanwhile.',
@@ -246,10 +246,10 @@ export const DOCS_PAGE_RESEND: DocsPage = {
       blocks: [
         docsList(
           'Mail you send here leaves from here, never through Resend. A domain sends once its records here are verified.',
-          'A value you pass for a template variable is escaped in HTML here. Resend puts it in as written.',
+          'A value you pass for a template variable is escaped in HTML here, so HTML passed in a variable shows as text.',
           'A contact whose address exists already is refused when you create it again. Add that contact to a segment instead.',
           'A file with `content_id` is shown in place where the HTML names it as `cid:` and that id. An id with characters this API does not take is changed for the send, and the HTML with it, and a second file with the same id goes as an ordinary attachment.',
-          'More than one `reply_to`, `send` or `scheduled_at` on a new broadcast, `preview_text` on a broadcast, and `custom_return_path`, `tracking_subdomain`, `tls` or `capabilities` on a domain are refused with the name of the field.',
+          'More than one `reply_to` on an email, `send` or `scheduled_at` on a new broadcast, `preview_text` on a broadcast, and `custom_return_path`, `tracking_subdomain`, `tls` or `capabilities` on a domain are refused, and the answer says which.',
           'The attachments of a received email carry `content_id` and `content_disposition` when its HTML shows one of its files by `cid:`, read from the message itself. Otherwise both are `null`.',
           '`topic_id` works on an email, in a batch and on a broadcast. An email nobody on its topic gets is kept as `failed` and answers with its id, as at Resend, in a batch too. With `x-batch-validation: permissive` a batch lists such an email in `errors` with its `index` and why, as it lists a refused one, and leaves it out of `data`. <sending>Sending email</sending> says who is left out.',
           'A webhook is never read again with its secret. Make a new one to get a new secret.',

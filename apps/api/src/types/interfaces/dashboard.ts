@@ -291,6 +291,8 @@ export interface DashboardBroadcastRow extends DashboardRow {
   design: DashboardDesign | null
   cursor: number
   failed: number
+  openTracking: boolean
+  clickTracking: boolean
 }
 
 export interface DashboardContactRow extends DashboardRow {

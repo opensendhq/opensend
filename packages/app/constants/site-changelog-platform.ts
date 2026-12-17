@@ -92,11 +92,38 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
     summary: () => m['site.changelog.releases.p1217Summary'](),
     changes: [
       {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.BROADCASTS,
+        lead: () => m['site.changelog.notes.broadcastTrackingLead'](),
+        line: () => m['site.changelog.notes.broadcastTrackingPlatformLine'](),
+        to: docs('broadcasts'),
+      },
+      {
         kind: SITE_CHANGELOG_KINDS.FIXED,
         area: SITE_CHANGELOG_AREAS.AUTOMATIONS,
         lead: () => m['site.changelog.notes.automationVersionsPageLead'](),
         line: () => m['site.changelog.notes.automationVersionsPageLine'](),
         to: docs('automations'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.SITE,
+        lead: () => m['site.changelog.notes.siteMarksLead'](),
+        line: () => m['site.changelog.notes.siteMarksLine'](),
+        to: APP_PATHS.AGENTS,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.SITE,
+        lead: () => m['site.changelog.notes.siteCheckLead'](),
+        line: () => m['site.changelog.notes.siteCheckLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.SITE,
+        lead: () => m['site.changelog.notes.privacyActivityLead'](),
+        line: () => m['site.changelog.notes.privacyActivityLine'](),
+        to: APP_PATHS.PRIVACY,
       },
     ],
   },

@@ -122,6 +122,12 @@ export const broadcastView = z.object({
     .describe(
       'The address replies go to. Empty when it is the default of the workspace, or the sender when there is none.',
     ),
+  openTracking: z
+    .boolean()
+    .describe('Whether the opens of its messages are counted. On unless it was switched off.'),
+  clickTracking: z
+    .boolean()
+    .describe('Whether the clicks in its messages are counted. On unless it was switched off.'),
   html: z.string().nullable().describe('The HTML of the message, or `null`.'),
   text: z.string().nullable().describe('The plain text of the message, or `null`.'),
   design: designView
@@ -169,6 +175,18 @@ const broadcastCreateFields = z.object({
     .optional()
     .describe(
       'The address replies go to, when it is not the sender. Empty to leave it to the default of the workspace.',
+    ),
+  openTracking: z
+    .boolean()
+    .default(true)
+    .describe(
+      'Whether to count the opens of its messages. Without it, yes. A broadcast follows its own switches, not those of its domain.',
+    ),
+  clickTracking: z
+    .boolean()
+    .default(true)
+    .describe(
+      'Whether to count the clicks in its messages, which rewrites its links. Without it, yes.',
     ),
   html: z
     .string()
@@ -222,6 +240,8 @@ const broadcastUpdateFields = byId.extend({
     .describe(
       'A new address for replies. Empty to leave it to the default of the workspace, or to the sender when there is none.',
     ),
+  openTracking: z.boolean().optional().describe('Whether to count the opens of its messages.'),
+  clickTracking: z.boolean().optional().describe('Whether to count the clicks in its messages.'),
   html: z
     .string()
     .max(DASHBOARD_BODY_MAX)
@@ -298,6 +318,8 @@ export const broadcastViewOf = (
   sentAt: isoOrNull(row.sentAt),
   recipients: row.recipients,
   delivered: row.delivered,
+  openTracking: row.openTracking,
+  clickTracking: row.clickTracking,
   failed: row.failed,
   from: row.from,
   replyTo: row.replyTo ?? '',
@@ -394,6 +416,8 @@ export const createBroadcast = async (
     ...body,
     cursor: 0,
     failed: 0,
+    openTracking: input.openTracking,
+    clickTracking: input.clickTracking,
   })
   return broadcastViewOf(row, new Map([[audience.id, audience.name]]))
 }
@@ -427,6 +451,8 @@ export const updateBroadcast = async (
     recipients: audience.subscribed,
     from: input.from ?? row.from,
     replyTo: input.replyTo ?? row.replyTo ?? '',
+    openTracking: input.openTracking ?? row.openTracking,
+    clickTracking: input.clickTracking ?? row.clickTracking,
     ...body,
   })
   return broadcastViewOf(saved, new Map([[audience.id, audience.name]]))
@@ -514,6 +540,8 @@ export const duplicateBroadcast = async (
     ...bodyOf(row),
     cursor: 0,
     failed: 0,
+    openTracking: row.openTracking,
+    clickTracking: row.clickTracking,
   })
   return broadcastViewOf(copy, new Map([[audience.id, audience.name]]))
 }
@@ -542,14 +570,18 @@ export const testBroadcast = async (
   const html = bodyWithLink(row.html, link, dashboardUnsubscribeFooterHtml)
   const text = bodyWithLink(row.text, link, dashboardUnsubscribeFooterText)
   const subject = filledSlots(row.subject, values, false).replace(DASHBOARD_LINE_BREAKS, ' ').trim()
-  return sendEmail(context, {
-    from: row.from,
-    to: input.to,
-    ...(row.replyTo ? { replyTo: row.replyTo } : {}),
-    subject: `${DASHBOARD_TEST_SUBJECT}${subject}`,
-    ...(html ? { html: filledSlots(html, values, true) } : {}),
-    ...(text ? { text: filledSlots(text, values, false) } : {}),
-  })
+  return sendEmail(
+    context,
+    {
+      from: row.from,
+      to: input.to,
+      ...(row.replyTo ? { replyTo: row.replyTo } : {}),
+      subject: `${DASHBOARD_TEST_SUBJECT}${subject}`,
+      ...(html ? { html: filledSlots(html, values, true) } : {}),
+      ...(text ? { text: filledSlots(text, values, false) } : {}),
+    },
+    { opens: row.openTracking, clicks: row.clickTracking },
+  )
 }
 
 export const removeBroadcast = async (context: DashboardContext, input: z.output<typeof byId>) => {

@@ -18,9 +18,9 @@ export const BLOG_POST_AGENTS: BlogPost = {
   slug: BLOG_SLUGS.AGENTS,
   title: () => 'An email API for AI agents: MCP tools and scoped keys',
   description: () =>
-    'What an agent needs from an email API: every method as a tool, a key that limits it, a way to check a call before it runs, and a log of what it did.',
+    'What an agent needs from an email API: nearly every method as a tool, a key that limits it, a way to check a call before it runs, and a log of what it did.',
   published: '2026-12-05',
-  updated: '2026-12-13',
+  updated: '2026-12-17',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topic: () => m['blog.topics.guides'](),
   cover: {
@@ -32,7 +32,7 @@ export const BLOG_POST_AGENTS: BlogPost = {
   },
   links: BLOG_LINKS,
   tldr: () => [
-    `${PRODUCT_NAME} has an MCP server built in, at \`${API_PATHS.DASHBOARD_MCP}\`. Each method of the API is one tool.`,
+    `${PRODUCT_NAME} has an MCP server built in, at \`${API_PATHS.DASHBOARD_MCP}\`. Nearly every method of the API is one tool.`,
     'The key is the credential and the limit: an agent is offered the tools its key may use, and no others.',
     'A call can be sent as a check first. The key and the input are tested, and nothing runs.',
     'Every tool call is in the logs, with the name of the tool and its error.',
@@ -63,16 +63,16 @@ export const BLOG_POST_AGENTS: BlogPost = {
           `The command line serves the same tools over standard input and output with \`${DOCS_CLI_BIN} mcp serve\`, using the key of its active profile, so the settings of the agent hold no key. The MCP Registry lists the server as \`${PRODUCT_MCP_REGISTRY_NAME}\`.`,
         ),
         docsText(
-          '<agents>The agents page</agents> has the exact entry for each client, from Claude Code and Cursor to the ones that run in their own cloud.',
+          '<agents>The agents page</agents> has the exact entry for each client, from Claude Code and Grok Build to the ones that run in their own cloud.',
         ),
       ],
     },
     {
       id: 'tools',
-      title: 'One tool for each method',
+      title: 'One tool for nearly every method',
       blocks: [
         docsText(
-          'A tool is named after its method: `emails.send` is `emails_send`, and `apiKeys.create` is `api_keys_create`. Its input is the input of the method. Nobody wrote the tools by hand, so they cannot fall behind the API: a method is declared once, and that one declaration is its REST endpoint, its SDK method and its tool.',
+          'A tool is named after its method: `emails.send` is `emails_send`, and `apiKeys.create` is `api_keys_create`. Its input is the input of the method. Nobody wrote the tools by hand, so they cannot fall behind the API: a method is declared once, and that one declaration is its REST endpoint and, for nearly every method, its SDK method and its tool.',
         ),
         docsList(
           'Each tool says whether it only reads, whether it destroys something and whether it reaches outside the workspace, as sending does.',

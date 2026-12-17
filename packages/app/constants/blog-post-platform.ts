@@ -5,10 +5,12 @@ import { BLOG_LINKS } from '@/constants/blog-links'
 import { BLOG_SLUGS } from '@/constants/blog-slugs'
 import { docsList, docsNote, docsTable, docsText } from '@/constants/docs'
 import { BLOG_SOURCES_READ_ON } from '@/constants/blog'
+import { SITE_SERVER_ENGINE_VERSION } from '@/constants/site-changelog-server'
 import { blogDate } from '@/lib/blog'
 import type { BlogPost } from '@/types/interfaces/blog'
 import { Code, PaperPlaneTilt, Stack } from '@phosphor-icons/react'
 import { APP_DOMAIN, APP_NAME } from '@repo/api/constants/app-config'
+import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
@@ -23,7 +25,7 @@ export const BLOG_POST_PLATFORM: BlogPost = {
   description: () =>
     `${APP_NAME} is the email infrastructure ${PRODUCT_NAME} sends and receives through. What it does, how the two fit together and who pays whom.`,
   published: '2026-12-05',
-  updated: '2026-12-13',
+  updated: '2026-12-17',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topic: () => m['blog.topics.explainers'](),
   cover: {
@@ -37,8 +39,8 @@ export const BLOG_POST_PLATFORM: BlogPost = {
   tldr: () => [
     `${APP_NAME} is an email infrastructure with an API first. It signs, delivers and receives mail for the products built on it.`,
     `${PRODUCT_NAME} is one of those products. It keeps the data and the rules, and ${APP_NAME} does the part that touches other mail servers.`,
-    `On our cloud you never deal with it. On a server of your own you set one key, and you pay ${APP_NAME} for what you send.`,
-    'The sending engine behind it is on npm since 12 December. The image of the server does not carry it yet.',
+    `On our cloud you never deal with it. On a server of your own you choose how it sends, and you pay ${APP_NAME} only for what you send through it.`,
+    `The sending engine behind it is on npm since 12 December, and a server of your own carries it since version ${SITE_SERVER_ENGINE_VERSION}.`,
   ],
   sections: () => [
     {
@@ -113,15 +115,15 @@ export const BLOG_POST_PLATFORM: BlogPost = {
     },
     {
       id: 'a-workspace-each',
-      title: 'A workspace each',
+      title: 'A profile each',
       blocks: [
         docsText(
-          `On our cloud, ${PRODUCT_NAME} makes a workspace at ${APP_NAME} for each workspace here, with a key of its own, so the suppressions, the limits and the reputation of two teams stay apart. A server of your own sends every workspace through the one ${APP_NAME} workspace its key belongs to, so any plan there works, and its workspaces then share one suppression list, one set of limits and one reputation.`,
+          `On our cloud, ${PRODUCT_NAME} makes a profile at ${APP_NAME} for each workspace here, with a key of its own, so the domains, the suppressions and the statistics of two teams stay apart. A server of your own sends every workspace through the one ${APP_NAME} workspace its key belongs to, so any plan there works, and its workspaces then share one suppression list, one set of limits and one reputation.`,
         ),
         docsList(
           'Each email is handed over with its own id as the key, so a retry cannot send it twice.',
           'The key of a workspace and the secret of its webhook are stored sealed. A copy of the database alone cannot send.',
-          'The link is made the first time a workspace needs it. A retry still ends in one workspace, one key and one webhook.',
+          'The link is made the first time a workspace needs it. A retry still ends in one profile, one key and one webhook.',
         ),
       ],
     },
@@ -131,7 +133,7 @@ export const BLOG_POST_PLATFORM: BlogPost = {
       blocks: [
         docsList(
           `<b>On our cloud</b> you pay for a plan of ${PRODUCT_NAME}, and that is all. The <pricing>pricing page</pricing> has the plans.`,
-          `<b>On a server of your own</b> nothing goes to us. You pay your host for the server and ${APP_NAME} for the mail you send.`,
+          `<b>On a server of your own</b> nothing goes to us. You pay your host for the server, and ${APP_NAME} only for the mail you send through it.`,
         ),
         docsText(
           `${APP_NAME} bills by use. Its pricing page says "Pay as you go" and "Start free, with no card", and lists the plans and the rates. Read them there, because prices change.`,
@@ -143,10 +145,10 @@ export const BLOG_POST_PLATFORM: BlogPost = {
       title: 'Can it send through someone else?',
       blocks: [
         docsText(
-          `No. ${APP_NAME} is what ${PRODUCT_NAME} sends through, on our cloud and on a server of your own. No other service is a sending provider, and running with no key is a development state: the console says sending is not connected, and nothing is sent.`,
+          `On our cloud, no: ${APP_NAME} is what ${PRODUCT_NAME} sends through there. A server of your own chooses: ${APP_NAME} with a key of your account, its own sending engine, or ${OPEN_EMAIL_NAME} with a key of your account there. Running with none of them is a development state: the console says sending is not connected, and nothing is sent.`,
         ),
         docsNote(
-          `The sending engine behind ${APP_NAME} is on npm since 12 December, and the server takes it in a later version. A server that runs it pays ${APP_NAME} nothing. <postSelfHosted>The self-hosting post</postSelfHosted> says where it stands.`,
+          `The sending engine behind ${APP_NAME} is on npm since 12 December, and the server carries it since version ${SITE_SERVER_ENGINE_VERSION}. A server that runs it pays ${APP_NAME} nothing, and earns its own standing with the mailbox providers. <postSelfHosted>The self-hosting post</postSelfHosted> says what that takes.`,
         ),
       ],
     },

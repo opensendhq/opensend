@@ -162,7 +162,11 @@ export const SITE_SELF_HOST_PATH_STEPS: HomepageFact[] = [
     id: 'sending',
     icon: Globe,
     title: () => m['homepage.selfHost.startSendingTitle'](),
-    line: () => m['homepage.selfHost.startSendingLine']({ platform: APP_NAME }),
+    line: () =>
+      m['homepage.selfHost.startSendingLine']({
+        platform: APP_NAME,
+        openEmail: OPEN_EMAIL_NAME,
+      }),
   },
   {
     id: 'send',
@@ -209,7 +213,8 @@ export const SITE_SELF_HOST_OFF_FACTS: HomepageFact[] = [
     id: 'sending',
     icon: PaperPlaneTilt,
     title: () => m['site.selfHost.offSendingTitle'](),
-    line: () => m['site.selfHost.offSendingLine']({ platform: APP_NAME }),
+    line: () =>
+      m['site.selfHost.offSendingLine']({ platform: APP_NAME, openEmail: OPEN_EMAIL_NAME }),
   },
   {
     id: 'sign-in',
@@ -239,6 +244,7 @@ export const SITE_SELF_HOST_LINKED_SERVICES: string[] = [
 export const SITE_SELF_HOST_BUILT_IN_SERVICES: string[] = [
   DASHBOARD_SERVICE_IDS.API,
   DASHBOARD_SERVICE_IDS.WEBHOOKS,
+  DASHBOARD_SERVICE_IDS.IMAGES,
 ]
 
 export const siteSelfHostServiceList = (linked: boolean): DashboardService[] =>

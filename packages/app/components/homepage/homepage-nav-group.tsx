@@ -9,6 +9,7 @@ import { useHomepageStars } from '@/hooks/use-homepage-stars'
 import { homepageStarsLabel } from '@/lib/homepage-stars'
 import type { HomepageNavGroupProps, HomepageSiteLink as SiteLink } from '@/types/interfaces/homepage'
 import { m } from '@repo/messages/paraglide/messages'
+import { LanguageMark } from '@repo/ui/components/docs/language-mark'
 import { ListItem, NavigationMenuLink } from '@repo/ui/components/navigation-menu'
 import { STRIP_LABEL_CLASS } from '@repo/ui/constants/tones'
 import { cn } from '@repo/ui/lib/utils'
@@ -45,6 +46,7 @@ export function HomepageNavGroup({ group }: HomepageNavGroupProps) {
             <li key={link.id}>
               <NavigationMenuLink asChild>
                 <HomepageSiteLink link={link} className={HOMEPAGE_NAV_NAME_CLASS} data-glass-item>
+                  {link.mark ? <LanguageMark language={link.mark} className="size-4" /> : null}
                   {link.title()}
                 </HomepageSiteLink>
               </NavigationMenuLink>

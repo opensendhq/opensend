@@ -1,7 +1,9 @@
+import { DASHBOARD_EXPORT_MAX_ROWS } from '@/constants/dashboard-export'
 import { DASHBOARD_SUPPRESSED_COLUMNS } from '@/constants/dashboard-lists'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { SITE_MS_PER_DAY, SITE_MS_PER_HOUR } from '@/constants/site'
 import { dashboardAgo } from '@/lib/dashboard-format'
+import { homepageCount } from '@/lib/homepage-pricing'
 import type { DashboardSuppressed } from '@/types/interfaces/dashboard-lists'
 import type { HomepageFact } from '@/types/interfaces/homepage'
 import type { SiteStep } from '@/types/interfaces/site'
@@ -225,5 +227,5 @@ export const SITE_SUPPRESSIONS_QUESTIONS = (): FaqEntry[] => [
     a: m['site.suppressions.keptA']({ platform: APP_NAME }),
   },
   { q: m['site.suppressions.whoQ'](), a: m['site.suppressions.whoA']() },
-  { q: m['site.suppressions.exportQ'](), a: m['site.suppressions.exportA']() },
+  { q: m['site.suppressions.exportQ'](), a: m['site.suppressions.exportA']({ rows: homepageCount(DASHBOARD_EXPORT_MAX_ROWS) }) },
 ]

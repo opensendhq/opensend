@@ -58,7 +58,7 @@ export const HOMEPAGE_PROMPT_BUTTON_CLASS: string =
   'bg-card hover:border-tone-edge focus-visible:ring-ring aria-expanded:border-tone-edge flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[7px] border outline-none transition-hover focus-visible:ring-2 aria-expanded:shadow-[2px_2px_0_0_var(--tone-edge)]'
 
 export const HOMEPAGE_TICKER_AGENTS: HomepageSiteLink[] = HOMEPAGE_AGENT_CLIENTS.filter(
-  (link) => BRANDS[link.id] !== undefined,
+  (link) => BRANDS[link.mark ?? link.id] !== undefined,
 )
 
 export const HOMEPAGE_TICKER_SLOTS: number[] = [0, 1, 2]

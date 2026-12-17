@@ -17,6 +17,21 @@ const go: DashboardDocsLanguageFacts = DOCS_INDEX.languages.go
 
 export const SITE_CHANGELOG_GO: SiteChangelogRelease[] = [
   {
+    date: '2026-12-17',
+    version: '1.2.0',
+    title: () => m['site.changelog.releases.broadcastTrackingTitle'](),
+    summary: () => m['site.changelog.releases.broadcastTrackingSummary'](),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.BROADCASTS,
+        lead: () => m['site.changelog.notes.broadcastTrackingLead'](),
+        line: () => m['site.changelog.notes.broadcastTrackingLanguageLine'](),
+        to: docs('broadcasts'),
+      },
+    ],
+  },
+  {
     date: '2026-12-15',
     version: '1.1.0',
     published: '2026-12-17',

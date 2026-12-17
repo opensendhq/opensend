@@ -14,6 +14,21 @@ const docs = (topic: string): string => fillPath(APP_PATHS.DOCS_TOPIC, { topic }
 
 export const SITE_CHANGELOG_SDK: SiteChangelogRelease[] = [
   {
+    date: '2026-12-17',
+    version: '1.6.0',
+    title: () => m['site.changelog.releases.broadcastTrackingTitle'](),
+    summary: () => m['site.changelog.releases.broadcastTrackingSummary'](),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.BROADCASTS,
+        lead: () => m['site.changelog.notes.broadcastTrackingLead'](),
+        line: () => m['site.changelog.notes.broadcastTrackingSdkLine'](),
+        to: docs('broadcasts'),
+      },
+    ],
+  },
+  {
     date: '2026-12-15',
     version: '1.5.0',
     published: '2026-12-17',

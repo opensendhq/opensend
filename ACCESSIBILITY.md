@@ -6,8 +6,8 @@ the site at https://opensend.sh/accessibility, and the two change together.
 
 ## What we do
 
-- **Keyboard.** The dashboard works without a pointer. Each action on a page has a key, shown
-  beside it, and Enter submits every form.
+- **Keyboard.** The dashboard works without a pointer. The main action of each page has a key,
+  shown beside it, and Enter submits every form.
 - **Components.** Menus, dialogs, tabs and the other controls are built on Radix primitives,
   which manage focus and carry the roles and names a screen reader reads.
 - **Labels.** A button that shows only an icon has a name, a picture has a description, and a

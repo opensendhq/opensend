@@ -218,7 +218,7 @@ export function SiteSelfHost() {
         rest={m['site.selfHost.connectedRest']()}
         facts={SITE_SELF_HOST_OFF_FACTS}
       >
-        <SiteSelfHostServices className="shadow-overlay" />
+        <SiteSelfHostServices linked className="shadow-overlay" />
       </SiteBand>
       <HomepageSection className="bg-border grid gap-px">
         <SiteIntro
