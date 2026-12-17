@@ -1,42 +1,79 @@
 import {
+  RELEASE_ALL_OUT,
   RELEASE_ANONYMOUS_NPMRC,
   RELEASE_BRANCH,
   RELEASE_BUN_NODE_MARK,
+  RELEASE_CARGO_PUBLISH,
+  RELEASE_CARGO_TOKEN_ENV,
+  RELEASE_CENTRAL_ACCEPTED,
+  RELEASE_CENTRAL_ORIGIN,
+  RELEASE_CENTRAL_PASSWORD_ENV,
+  RELEASE_CENTRAL_STATES,
+  RELEASE_CENTRAL_TRIES,
+  RELEASE_CENTRAL_USER_ENV,
+  RELEASE_CENTRAL_WAIT_MS,
   RELEASE_CHECK_STEPS,
   RELEASE_CLI_FILE,
   RELEASE_CLI_FOLDER,
   RELEASE_CLI_PACKAGE,
+  RELEASE_CRATE_WHERE,
   RELEASE_DAY_MS,
-  RELEASE_FOLDER_PREFIX,
-  RELEASE_MANIFEST_FILE,
+  RELEASE_DOTNET_ARTIFACTS,
+  RELEASE_DOTNET_COPY,
+  RELEASE_DOTNET_E2E,
+  RELEASE_DOTNET_ENV,
+  RELEASE_DOTNET_FOLDER,
+  RELEASE_DOTNET_PACK,
+  RELEASE_DOTNET_PACKAGES,
+  RELEASE_DOTNET_PACKAGE_ENDING,
+  RELEASE_DOTNET_PROJECT,
+  RELEASE_DOTNET_ROOT_ENV,
+  RELEASE_DOTNET_RUN,
+  RELEASE_DOTNET_SMOKE,
+  RELEASE_DOTNET_SMOKE_FILE,
+  RELEASE_DOTNET_SMOKE_MAIN,
+  RELEASE_DOTNET_SMOKE_PROJECT,
   RELEASE_FLAG_START,
-  RELEASE_MODULES_FOLDER,
-  RELEASE_NAMES,
-  RELEASE_NO_NODE,
-  RELEASE_NO_PYTHON,
-  RELEASE_PYTHON_BIN,
-  RELEASE_PYTHON_BUILD,
-  RELEASE_PYTHON_BY_HAND,
-  RELEASE_PYTHON_E2E,
-  RELEASE_PYTHON_ENV,
-  RELEASE_PYTHON_FILES,
-  RELEASE_PYTHON_FOLDER,
-  RELEASE_PYTHON_SMOKE,
-  RELEASE_PYTHON_TOOLS,
-  RELEASE_PYTHON_VERSION,
-  RELEASE_PYTHON_WHEEL,
-  RELEASE_GO_BY_HAND,
+  RELEASE_FOLDER_PREFIX,
+  RELEASE_GEM_PUSH,
+  RELEASE_GEM_TOKEN_ENV,
+  RELEASE_GEM_WHERE,
   RELEASE_GO_COPY,
   RELEASE_GO_E2E,
   RELEASE_GO_ENV,
   RELEASE_GO_FOLDER,
   RELEASE_GO_MODULE_FILE,
   RELEASE_GO_MODULE_LINE,
+  RELEASE_GO_READER,
+  RELEASE_GO_REPOSITORY_URL,
   RELEASE_GO_SMOKE,
   RELEASE_GO_SMOKE_FILE,
   RELEASE_GO_SMOKE_MAIN,
-  RELEASE_NO_GO,
-  RELEASE_LARAVEL_BY_HAND,
+  RELEASE_GPG_KEY,
+  RELEASE_GPG_LOOPBACK,
+  RELEASE_GPG_PASSPHRASE_ENV,
+  RELEASE_GPG_SIGN,
+  RELEASE_GPG_VERIFY,
+  RELEASE_INTERRUPTED_EXIT,
+  RELEASE_INTERRUPT_SIGNAL,
+  RELEASE_JAVA_BIN,
+  RELEASE_JAVA_BUILD,
+  RELEASE_JAVA_BUILT,
+  RELEASE_JAVA_COPY,
+  RELEASE_JAVA_E2E,
+  RELEASE_JAVA_FOLDER,
+  RELEASE_JAVA_HOME_ENV,
+  RELEASE_JAVA_JAR,
+  RELEASE_JAVA_MANIFEST,
+  RELEASE_JAVA_POM,
+  RELEASE_JAVA_SMOKE,
+  RELEASE_JAVA_SMOKE_CLASS,
+  RELEASE_JAVA_SMOKE_FILE,
+  RELEASE_JAVA_SMOKE_MAIN,
+  RELEASE_JAVA_SUITE,
+  RELEASE_JAVA_TARGET,
+  RELEASE_JAVA_TESTS,
+  RELEASE_JAVA_TESTS_OUT,
   RELEASE_LARAVEL_COPY,
   RELEASE_LARAVEL_E2E,
   RELEASE_LARAVEL_ENV,
@@ -47,26 +84,68 @@ import {
   RELEASE_LARAVEL_TESTS,
   RELEASE_LARAVEL_UNIT,
   RELEASE_LARAVEL_VERSION,
-  RELEASE_DOTNET_ARTIFACTS,
-  RELEASE_DOTNET_BY_HAND,
-  RELEASE_DOTNET_COPY,
-  RELEASE_DOTNET_E2E,
-  RELEASE_DOTNET_ENV,
-  RELEASE_DOTNET_FOLDER,
-  RELEASE_DOTNET_PACK,
-  RELEASE_DOTNET_PACKAGE_ENDING,
-  RELEASE_DOTNET_PACKAGES,
-  RELEASE_DOTNET_PROJECT,
-  RELEASE_DOTNET_ROOT_ENV,
-  RELEASE_DOTNET_RUN,
-  RELEASE_DOTNET_SMOKE,
-  RELEASE_DOTNET_SMOKE_FILE,
-  RELEASE_DOTNET_SMOKE_MAIN,
-  RELEASE_DOTNET_SMOKE_PROJECT,
+  RELEASE_MANIFEST_FILE,
+  RELEASE_MODULES_FOLDER,
+  RELEASE_NAMES,
   RELEASE_NO_DOTNET,
-  releaseDotnetSmokeProject,
+  RELEASE_NO_GO,
+  RELEASE_NO_JAVA,
+  RELEASE_NO_NODE,
+  RELEASE_NO_PHP,
+  RELEASE_NO_PYTHON,
+  RELEASE_NO_RUBY,
   RELEASE_NO_RUST,
-  RELEASE_RUST_BY_HAND,
+  RELEASE_NO_SIGNING,
+  RELEASE_NO_UV,
+  RELEASE_NPMRC_FILE,
+  RELEASE_NPMRC_LINE,
+  RELEASE_NPMRC_MODE,
+  RELEASE_NPMRC_PREFIX,
+  RELEASE_NPM_CONFIG_ENV,
+  RELEASE_NPM_TOKEN_ENV,
+  RELEASE_NPM_WHERE,
+  RELEASE_NUGET_TOKEN_ENV,
+  RELEASE_NUGET_WHERE,
+  RELEASE_ONLY,
+  RELEASE_PACKAGE_FOLDER,
+  RELEASE_PACKAGIST_READER,
+  RELEASE_PACKAGIST_TRIES,
+  RELEASE_PACKAGIST_WAIT_MS,
+  RELEASE_PHP_AUTOLOAD,
+  RELEASE_PHP_COPY,
+  RELEASE_PHP_E2E,
+  RELEASE_PHP_ENV,
+  RELEASE_PHP_FOLDER,
+  RELEASE_PHP_HOME,
+  RELEASE_PHP_INSTALL,
+  RELEASE_PHP_MANIFEST,
+  RELEASE_PHP_SMOKE,
+  RELEASE_PHP_TESTS,
+  RELEASE_PHP_VALIDATE,
+  RELEASE_PHP_VERSION,
+  RELEASE_PUBLISH_FLAG,
+  RELEASE_PUBLISH_WORK,
+  RELEASE_PYPI_WHERE,
+  RELEASE_PYTHON_BIN,
+  RELEASE_PYTHON_BUILD,
+  RELEASE_PYTHON_E2E,
+  RELEASE_PYTHON_ENV,
+  RELEASE_PYTHON_FILES,
+  RELEASE_PYTHON_FOLDER,
+  RELEASE_PYTHON_SMOKE,
+  RELEASE_PYTHON_TOOLS,
+  RELEASE_PYTHON_VERSION,
+  RELEASE_PYTHON_WHEEL,
+  RELEASE_REMOTE,
+  RELEASE_REPOSITORIES,
+  RELEASE_RUBY_E2E,
+  RELEASE_RUBY_ENV,
+  RELEASE_RUBY_FOLDER,
+  RELEASE_RUBY_GEMS,
+  RELEASE_RUBY_GEMSPEC,
+  RELEASE_RUBY_GEM_PATH,
+  RELEASE_RUBY_LOADED,
+  RELEASE_RUBY_TESTS,
   RELEASE_RUST_COPY,
   RELEASE_RUST_E2E,
   RELEASE_RUST_ENV,
@@ -84,29 +163,7 @@ import {
   RELEASE_RUST_TARGET,
   RELEASE_RUST_TEST,
   RELEASE_RUST_UNPACK,
-  releaseRustSmokeProject,
-  RELEASE_JAVA_BIN,
-  RELEASE_JAVA_BUILD,
-  RELEASE_JAVA_BUILT,
-  RELEASE_JAVA_BY_HAND,
-  RELEASE_JAVA_COPY,
-  RELEASE_JAVA_E2E,
-  RELEASE_JAVA_FOLDER,
-  RELEASE_JAVA_HOME_ENV,
-  RELEASE_JAVA_JAR,
-  RELEASE_JAVA_MANIFEST,
-  RELEASE_JAVA_POM,
-  RELEASE_JAVA_SMOKE,
-  RELEASE_JAVA_SMOKE_CLASS,
-  RELEASE_JAVA_SMOKE_FILE,
-  RELEASE_JAVA_SMOKE_MAIN,
-  RELEASE_JAVA_SUITE,
-  RELEASE_JAVA_TARGET,
-  RELEASE_JAVA_TESTS,
-  RELEASE_JAVA_TESTS_OUT,
-  RELEASE_NO_JAVA,
-  RELEASE_NO_PHP,
-  RELEASE_PHP_AUTOLOAD,
+  RELEASE_SDK_FOLDER,
   RELEASE_SERVER_BUILD,
   RELEASE_SERVER_DATA,
   RELEASE_SERVER_FOLDER,
@@ -118,47 +175,8 @@ import {
   RELEASE_SERVER_SMOKE,
   RELEASE_SERVER_START,
   RELEASE_SERVER_VERSION_WORD,
-  RELEASE_PHP_BY_HAND,
-  RELEASE_PHP_COPY,
-  RELEASE_PHP_E2E,
-  RELEASE_PHP_ENV,
-  RELEASE_PHP_FOLDER,
-  RELEASE_PHP_HOME,
-  RELEASE_PHP_INSTALL,
-  RELEASE_PHP_MANIFEST,
-  RELEASE_PHP_SMOKE,
-  RELEASE_PHP_TESTS,
-  RELEASE_PHP_VALIDATE,
-  RELEASE_PHP_VERSION,
-  releaseGoSmokeModule,
-  releaseLaravelSmokeManifest,
-  releasePhpSmokeManifest,
-  releaseServerEnv,
-  releaseServerOrigin,
-  RELEASE_NO_RUBY,
-  RELEASE_RUBY_BY_HAND,
-  RELEASE_RUBY_E2E,
-  RELEASE_RUBY_ENV,
-  RELEASE_RUBY_FOLDER,
-  RELEASE_RUBY_GEMS,
-  RELEASE_RUBY_GEMSPEC,
-  RELEASE_RUBY_GEM_PATH,
-  RELEASE_RUBY_LOADED,
-  RELEASE_RUBY_TESTS,
-  releaseRubyGem,
-  RELEASE_NO_TOKEN,
-  RELEASE_NPM_CONFIG_ENV,
-  RELEASE_NPM_TOKEN_ENV,
-  RELEASE_NPMRC_FILE,
-  RELEASE_NPMRC_LINE,
-  RELEASE_NPMRC_MODE,
-  RELEASE_NPMRC_PREFIX,
-  RELEASE_ONLY,
-  RELEASE_PACKAGE_FOLDER,
-  RELEASE_PUBLISH_FLAG,
-  RELEASE_REMOTE,
-  RELEASE_SDK_FOLDER,
   RELEASE_SETUP_STEPS,
+  RELEASE_SIGNATURE,
   RELEASE_SMOKE_CJS,
   RELEASE_SMOKE_ESM,
   RELEASE_SMOKE_MANIFEST,
@@ -166,39 +184,77 @@ import {
   RELEASE_SMOKE_TYPES,
   RELEASE_SMOKE_TYPES_FILE,
   RELEASE_STATE_FOLDER,
-  RELEASE_TARBALLS_PREFIX,
-  RELEASE_INTERRUPT_SIGNAL,
-  RELEASE_INTERRUPTED_EXIT,
-  RELEASE_TOKEN_REFUSED,
-  RELEASE_WHOAMI,
   RELEASE_STATE_SCRIPT,
+  RELEASE_TARBALLS_PREFIX,
+  RELEASE_TOKENS,
+  RELEASE_TOKEN_NAMES,
+  RELEASE_TOKEN_REFUSED,
   RELEASE_TSC,
   RELEASE_TSC_FLAGS,
+  RELEASE_UV_PUBLISH,
+  RELEASE_UV_TOKEN_ENV,
   RELEASE_VIEW_TRIES,
   RELEASE_VIEW_WAIT_MS,
+  RELEASE_WHOAMI,
+  releaseAlreadyOut,
+  releaseCentralFailed,
+  releaseCentralLate,
+  releaseCentralToken,
+  releaseCentralWhere,
+  releaseDotnetSmokeProject,
   releaseDrift,
+  releaseGoSmokeModule,
+  releaseLaravelSmokeManifest,
+  releaseMissingTokens,
   releaseNothing,
-  releaseWanted,
+  releaseNugetPush,
+  releasePackagistLate,
   releasePending,
+  releasePhpSmokeManifest,
+  releaseRepositoryWhere,
+  releaseRubyGem,
+  releaseRustSmokeProject,
+  releaseServerEnv,
+  releaseServerOrigin,
   releaseSummary,
+  releaseTag,
+  releaseTagMessage,
+  releaseTagRef,
+  releaseUnasked,
+  releaseUploaded,
+  releaseWanted,
 } from '@/release/constants'
 import { API_PATHS } from '@api/constants/api-paths'
 import { SDK_RUST_MANIFEST } from '@api/constants/sdk-rust'
 import {
   PRODUCT_CRATE,
   PRODUCT_LARAVEL_PACKAGE,
+  PRODUCT_LARAVEL_REPOSITORY_URL,
   PRODUCT_PACKAGE,
   PRODUCT_MAVEN_ARTIFACT,
   PRODUCT_NUGET_PACKAGE,
   PRODUCT_PACKAGIST_PACKAGE,
+  PRODUCT_PHP_REPOSITORY_URL,
+  PRODUCT_REPOSITORY_URL,
   PRODUCT_SERVER_PACKAGE,
 } from '@api/constants/product-config'
 import { SDK_JAVA_EXTENSION, SDK_JAVA_FLOOR } from '@api/constants/sdk-java'
 import { SECURITY_TXT_RENEW_DAYS } from '@api/constants/security-txt'
 import { valuesOf } from '@api/constants/sets'
+import {
+  centralBundle,
+  centralSettled,
+  centralUploaded,
+  packagistLists,
+  releaseServed,
+  repositoryReleased,
+  tagServes,
+} from '@/release/registries'
 import type {
   ReleaseLaravelManifest,
+  ReleaseNpmConfig,
   ReleaseOnly,
+  ReleaseOutcome,
   ReleasePacked,
   ReleasePhpManifest,
   ReleaseState,
@@ -217,7 +273,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { delimiter, dirname, join, resolve } from 'node:path'
+import { basename, delimiter, dirname, join, resolve } from 'node:path'
 
 const root = resolve(import.meta.dir, '../..')
 const plainPath = (process.env.PATH ?? '')
@@ -225,10 +281,12 @@ const plainPath = (process.env.PATH ?? '')
   .filter((dir) => !dir.includes(RELEASE_BUN_NODE_MARK))
   .join(delimiter)
 const plain = {
-  ...Object.fromEntries(Object.entries(process.env).filter(([name]) => name !== RELEASE_NPM_TOKEN_ENV)),
+  ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !RELEASE_TOKEN_NAMES.includes(name))),
   PATH: plainPath,
 }
-const tokened = { ...process.env, PATH: plainPath }
+const secret = (name: string): string => (process.env[name] ?? '').trim()
+const tokened = (names: string[]): Record<string, string> =>
+  Object.fromEntries(names.map((name) => [name, secret(name)]))
 const given = process.argv.slice(2)
 const publishing = given.includes(RELEASE_PUBLISH_FLAG)
 const named = given.find((word) => !word.startsWith(RELEASE_FLAG_START)) ?? null
@@ -237,43 +295,7 @@ if (named !== null && only === null) {
   console.error(`The release check takes ${valuesOf(RELEASE_ONLY).join(' or ')}, or nothing to release every package that is ready.`)
   process.exit(1)
 }
-if (publishing && only === RELEASE_ONLY.PYTHON) {
-  console.error(RELEASE_PYTHON_BY_HAND)
-  process.exit(1)
-}
-if (publishing && only === RELEASE_ONLY.RUBY) {
-  console.error(RELEASE_RUBY_BY_HAND)
-  process.exit(1)
-}
-if (publishing && only === RELEASE_ONLY.GO) {
-  console.error(RELEASE_GO_BY_HAND)
-  process.exit(1)
-}
-if (publishing && only === RELEASE_ONLY.PHP) {
-  console.error(RELEASE_PHP_BY_HAND)
-  process.exit(1)
-}
-if (publishing && only === RELEASE_ONLY.LARAVEL) {
-  console.error(RELEASE_LARAVEL_BY_HAND)
-  process.exit(1)
-}
-if (publishing && only === RELEASE_ONLY.JAVA) {
-  console.error(RELEASE_JAVA_BY_HAND)
-  process.exit(1)
-}
-if (publishing && only === RELEASE_ONLY.DOTNET) {
-  console.error(RELEASE_DOTNET_BY_HAND)
-  process.exit(1)
-}
-if (publishing && only === RELEASE_ONLY.RUST) {
-  console.error(RELEASE_RUST_BY_HAND)
-  process.exit(1)
-}
-const wanted = (name: ReleaseOnly): boolean => releaseWanted(name, only, publishing)
-if (publishing && !(process.env[RELEASE_NPM_TOKEN_ENV] ?? '').trim()) {
-  console.error(RELEASE_NO_TOKEN)
-  process.exit(1)
-}
+const wanted = (name: ReleaseOnly): boolean => releaseWanted(name, only)
 
 const leftovers = new Set<string>()
 process.on('exit', () => {
@@ -281,29 +303,28 @@ process.on('exit', () => {
 })
 process.on(RELEASE_INTERRUPT_SIGNAL, () => process.exit(RELEASE_INTERRUPTED_EXIT))
 
-const npmrc = publishing
-  ? join(mkdtempSync(join(tmpdir(), RELEASE_NPMRC_PREFIX)), RELEASE_NPMRC_FILE)
-  : null
-if (npmrc) leftovers.add(dirname(npmrc))
-const anonymous = npmrc ? join(dirname(npmrc), RELEASE_ANONYMOUS_NPMRC) : null
-if (npmrc && anonymous) {
-  writeFileSync(npmrc, RELEASE_NPMRC_LINE, { mode: RELEASE_NPMRC_MODE })
-  writeFileSync(anonymous, '', { mode: RELEASE_NPMRC_MODE })
-  const who = Bun.spawnSync(RELEASE_WHOAMI, {
-    env: { ...tokened, [RELEASE_NPM_CONFIG_ENV]: npmrc },
-    stdout: 'pipe',
-    stderr: 'pipe',
-  })
-  if (who.exitCode !== 0) {
-    console.error(RELEASE_TOKEN_REFUSED)
-    process.exit(1)
-  }
-  console.log(`npm takes the token as ${who.stdout.toString().trim()}.`)
-}
-
 const fail = (message: string): never => {
   console.error(`The release check stopped: ${message}`)
   process.exit(1)
+}
+
+const npmConfig = (): ReleaseNpmConfig => {
+  const holder = mkdtempSync(join(tmpdir(), RELEASE_NPMRC_PREFIX))
+  leftovers.add(holder)
+  const config: ReleaseNpmConfig = {
+    user: join(holder, RELEASE_NPMRC_FILE),
+    anonymous: join(holder, RELEASE_ANONYMOUS_NPMRC),
+  }
+  writeFileSync(config.user, RELEASE_NPMRC_LINE, { mode: RELEASE_NPMRC_MODE })
+  writeFileSync(config.anonymous, '', { mode: RELEASE_NPMRC_MODE })
+  const who = Bun.spawnSync(RELEASE_WHOAMI, {
+    env: { ...plain, ...tokened([RELEASE_NPM_TOKEN_ENV]), [RELEASE_NPM_CONFIG_ENV]: config.user },
+    stdout: 'pipe',
+    stderr: 'pipe',
+  })
+  if (who.exitCode !== 0) fail(RELEASE_TOKEN_REFUSED)
+  console.log(`npm takes the token as ${who.stdout.toString().trim()}.`)
+  return config
 }
 
 const node = Bun.which('node', { PATH: plainPath }) ?? fail(RELEASE_NO_NODE)
@@ -314,6 +335,7 @@ const run = (step: ReleaseStep, base: string): string => {
   const done = Bun.spawnSync(step.command, {
     cwd: folder,
     env: { ...plain, ...step.env },
+    stdin: step.input === undefined ? 'ignore' : new TextEncoder().encode(step.input),
     stdout: 'pipe',
     stderr: 'pipe',
   })
@@ -388,34 +410,48 @@ const drifts = [
 ]
 if (drifts.length > 0 && publishing) fail(drifts.join(' Also, '))
 for (const drift of drifts) console.warn(`Note: ${drift}`)
-const sdk = wanted(RELEASE_ONLY.SDK) && releasing('SDK', state.sdk)
-const cli = wanted(RELEASE_ONLY.CLI) && releasing('CLI', state.cli)
-const python = wanted(RELEASE_ONLY.PYTHON) && releasing(RELEASE_NAMES[RELEASE_ONLY.PYTHON], state.python)
-const ruby = wanted(RELEASE_ONLY.RUBY) && releasing(RELEASE_NAMES[RELEASE_ONLY.RUBY], state.ruby)
-const goModule = wanted(RELEASE_ONLY.GO) && releasing(RELEASE_NAMES[RELEASE_ONLY.GO], state.go)
-const phpPackage = wanted(RELEASE_ONLY.PHP) && releasing(RELEASE_NAMES[RELEASE_ONLY.PHP], state.php)
-const laravelPackage =
-  wanted(RELEASE_ONLY.LARAVEL) && releasing(RELEASE_NAMES[RELEASE_ONLY.LARAVEL], state.laravel)
-const javaPackage = wanted(RELEASE_ONLY.JAVA) && releasing(RELEASE_NAMES[RELEASE_ONLY.JAVA], state.java)
-const dotnetPackage =
-  wanted(RELEASE_ONLY.DOTNET) && releasing(RELEASE_NAMES[RELEASE_ONLY.DOTNET], state.dotnet)
-const rustPackage = wanted(RELEASE_ONLY.RUST) && releasing(RELEASE_NAMES[RELEASE_ONLY.RUST], state.rust)
-const serverPackage =
-  wanted(RELEASE_ONLY.SERVER) && releasing(RELEASE_NAMES[RELEASE_ONLY.SERVER], state.server)
-if (
-  !sdk &&
-  !cli &&
-  !python &&
-  !ruby &&
-  !goModule &&
-  !phpPackage &&
-  !laravelPackage &&
-  !javaPackage &&
-  !dotnetPackage &&
-  !rustPackage &&
-  !serverPackage
-) {
-  fail(releaseNothing(only))
+const ready = valuesOf(RELEASE_ONLY).filter((part) => wanted(part) && releasing(RELEASE_NAMES[part], state[part]))
+if (ready.length === 0) fail(releaseNothing(only))
+const out: ReleaseOnly[] = []
+if (publishing) {
+  for (const part of ready) {
+    const answer = await releaseServed(part, state[part].code, plain)
+    if (answer === null) fail(releaseUnasked(part, state[part].code))
+    if (answer === true) {
+      console.log(releaseAlreadyOut(part, state[part].code))
+      out.push(part)
+    }
+  }
+  if (out.length === ready.length) fail(RELEASE_ALL_OUT)
+}
+const taken = (part: ReleaseOnly): boolean => ready.includes(part) && !out.includes(part)
+const sdk = taken(RELEASE_ONLY.SDK)
+const cli = taken(RELEASE_ONLY.CLI)
+const python = taken(RELEASE_ONLY.PYTHON)
+const ruby = taken(RELEASE_ONLY.RUBY)
+const goModule = taken(RELEASE_ONLY.GO)
+const phpPackage = taken(RELEASE_ONLY.PHP)
+const laravelPackage = taken(RELEASE_ONLY.LARAVEL)
+const javaPackage = taken(RELEASE_ONLY.JAVA)
+const dotnetPackage = taken(RELEASE_ONLY.DOTNET)
+const rustPackage = taken(RELEASE_ONLY.RUST)
+const serverPackage = taken(RELEASE_ONLY.SERVER)
+const tokens = publishing
+  ? ready
+      .filter(taken)
+      .flatMap((part) => RELEASE_TOKENS[part])
+      .filter((token, index, all) => all.findIndex((other) => other.name === token.name) === index)
+  : []
+const missing = tokens.filter((token) => !secret(token.name))
+if (missing.length > 0) fail(releaseMissingTokens(missing))
+const npmUser = publishing && (sdk || cli || serverPackage) ? npmConfig() : null
+const uvCommand = publishing && python ? (Bun.which('uv', { PATH: plainPath }) ?? fail(RELEASE_NO_UV)) : ''
+const gpgCommand =
+  publishing && javaPackage ? (Bun.which('gpg', { PATH: plainPath }) ?? fail(RELEASE_NO_SIGNING)) : ''
+if (publishing && javaPackage) {
+  if (!Bun.which('zip', { PATH: plainPath })) fail(RELEASE_NO_SIGNING)
+  const key = Bun.spawnSync([gpgCommand, ...RELEASE_GPG_KEY], { env: plain, stdout: 'pipe', stderr: 'pipe' })
+  if (key.exitCode !== 0) fail(RELEASE_NO_SIGNING)
 }
 const composed = phpPackage || laravelPackage
 const python3 = python ? (Bun.which('python3', { PATH: plainPath }) ?? fail(RELEASE_NO_PYTHON)) : ''
@@ -802,27 +838,60 @@ if (cli) {
   if (version !== state.cli.code) fail(`the packed CLI says ${version}, not ${state.cli.code}.`)
 }
 
-const published = (
-  label: string,
+const outcomes: ReleaseOutcome[] = []
+const work = join(folder, RELEASE_PUBLISH_WORK)
+
+const tagPushed = (part: ReleaseOnly, version: string): string => {
+  const tag = releaseTag(part, version)
+  const ref = releaseTagRef(tag)
+  const here = Bun.spawnSync(['git', 'rev-parse', '--quiet', '--verify', ref], {
+    cwd: root,
+    env: plain,
+    stdout: 'pipe',
+    stderr: 'pipe',
+  })
+  if (here.exitCode !== 0) {
+    run(
+      {
+        label: `Tag ${commit} ${tag}`,
+        command: ['git', 'tag', '--annotate', tag, commit, '--message', releaseTagMessage(part, version)],
+        folder: root,
+      },
+      '',
+    )
+  }
+  if (tagServes(PRODUCT_REPOSITORY_URL, tag, plain) !== true) {
+    run({ label: `Push the tag ${tag}`, command: ['git', 'push', '--no-verify', RELEASE_REMOTE, ref], folder: root }, '')
+  }
+  return tag
+}
+
+const uploaded = (part: ReleaseOnly, version: string, where: string): void => {
+  outcomes.push({ part, version, line: releaseUploaded(part, version, where, tagPushed(part, version)) })
+}
+
+const npmPublished = (
+  part: ReleaseOnly,
   tarball: string,
   name: string,
   version: string,
-  npmrc: string,
-  anonymous: string,
+  config: ReleaseNpmConfig,
 ): void => {
+  const label = RELEASE_NAMES[part]
   console.log(`Publish the ${label} ${version}...`)
   const done = Bun.spawnSync(['npm', 'publish', tarball, '--access', 'public'], {
     cwd: smoke,
-    env: { ...tokened, [RELEASE_NPM_CONFIG_ENV]: npmrc },
+    env: { ...plain, ...tokened([RELEASE_NPM_TOKEN_ENV]), [RELEASE_NPM_CONFIG_ENV]: config.user },
     stdin: 'inherit',
     stdout: 'inherit',
     stderr: 'inherit',
   })
   if (done.exitCode !== 0) fail(`npm did not take the ${label} ${version}.`)
+  uploaded(part, version, RELEASE_NPM_WHERE)
   for (let tries = 1; tries <= RELEASE_VIEW_TRIES; tries += 1) {
     const seen = Bun.spawnSync(['npm', 'view', `${name}@${version}`, 'version'], {
       cwd: smoke,
-      env: { ...plain, [RELEASE_NPM_CONFIG_ENV]: anonymous },
+      env: { ...plain, [RELEASE_NPM_CONFIG_ENV]: config.anonymous },
       stdout: 'pipe',
       stderr: 'pipe',
     })
@@ -832,13 +901,131 @@ const published = (
   console.log(releasePending(label, name, version))
 }
 
-if (publishing && npmrc && anonymous) {
-  if (tarballs.sdk) published('SDK', tarballs.sdk, PRODUCT_PACKAGE, state.sdk.code, npmrc, anonymous)
-  if (tarballs.cli) published('CLI', tarballs.cli, RELEASE_CLI_PACKAGE, state.cli.code, npmrc, anonymous)
-  if (tarballs.server) {
-    published('server', tarballs.server, PRODUCT_SERVER_PACKAGE, state.server.code, npmrc, anonymous)
+const repositoryPublished = (part: ReleaseOnly, url: string, copy: string, reader: string): void => {
+  const version = state[part].code
+  repositoryReleased(run, { url, copy, version }, join(work, RELEASE_REPOSITORIES))
+  uploaded(part, version, releaseRepositoryWhere(url, version, reader))
+}
+
+const javaPublished = async (copy: string): Promise<void> => {
+  const passphrase = secret(RELEASE_GPG_PASSPHRASE_ENV)
+  const sign = (file: string): void => {
+    const signature = `${file}${RELEASE_SIGNATURE}`
+    run(
+      {
+        label: `Sign ${basename(file)}`,
+        command: [gpgCommand, ...(passphrase ? RELEASE_GPG_LOOPBACK : []), ...RELEASE_GPG_SIGN, signature, file],
+        folder: dirname(file),
+        input: passphrase || undefined,
+      },
+      '',
+    )
+    run(
+      {
+        label: `Check the signature of ${basename(file)}`,
+        command: [gpgCommand, RELEASE_GPG_VERIFY, signature, file],
+        folder: dirname(file),
+      },
+      '',
+    )
+  }
+  const bundle = centralBundle(run, sign, copy, state.java.code, work)
+  const token = releaseCentralToken(secret(RELEASE_CENTRAL_USER_ENV), secret(RELEASE_CENTRAL_PASSWORD_ENV))
+  process.stdout.write('Upload the bundle to Maven Central... ')
+  const id = await centralUploaded(bundle, state.java.code, token, RELEASE_CENTRAL_ORIGIN).catch((error: unknown) =>
+    fail(error instanceof Error ? error.message : String(error)),
+  )
+  console.log(id)
+  process.stdout.write('Wait for Maven Central to check it... ')
+  const status = await centralSettled(id, token, RELEASE_CENTRAL_ORIGIN, RELEASE_CENTRAL_TRIES, RELEASE_CENTRAL_WAIT_MS)
+  if (status.deploymentState === RELEASE_CENTRAL_STATES.FAILED) {
+    console.log('failed')
+    fail(releaseCentralFailed(id, status.errors))
+  }
+  if (!status.deploymentState || !RELEASE_CENTRAL_ACCEPTED.includes(status.deploymentState)) {
+    console.log('not yet')
+    fail(releaseCentralLate(id))
+  }
+  console.log('ok')
+  uploaded(RELEASE_ONLY.JAVA, state.java.code, releaseCentralWhere(id))
+}
+
+if (publishing) {
+  if (tarballs.sdk && npmUser) npmPublished(RELEASE_ONLY.SDK, tarballs.sdk, PRODUCT_PACKAGE, state.sdk.code, npmUser)
+  if (tarballs.cli && npmUser) npmPublished(RELEASE_ONLY.CLI, tarballs.cli, RELEASE_CLI_PACKAGE, state.cli.code, npmUser)
+  if (tarballs.server && npmUser) {
+    npmPublished(RELEASE_ONLY.SERVER, tarballs.server, PRODUCT_SERVER_PACKAGE, state.server.code, npmUser)
+  }
+  if (tarballs.python.length > 0) {
+    run(
+      {
+        label: `Upload the Python SDK ${state.python.code} to PyPI`,
+        command: [uvCommand, ...RELEASE_UV_PUBLISH, ...tarballs.python],
+        folder: tarballFolder,
+        env: tokened([RELEASE_UV_TOKEN_ENV]),
+      },
+      '',
+    )
+    uploaded(RELEASE_ONLY.PYTHON, state.python.code, RELEASE_PYPI_WHERE)
+  }
+  if (tarballs.ruby.length > 0) {
+    run(
+      {
+        label: `Push the Ruby SDK ${state.ruby.code} to RubyGems`,
+        command: [gemCommand, RELEASE_GEM_PUSH, ...tarballs.ruby],
+        folder: tarballFolder,
+        env: { ...RELEASE_RUBY_ENV, ...tokened([RELEASE_GEM_TOKEN_ENV]) },
+      },
+      '',
+    )
+    uploaded(RELEASE_ONLY.RUBY, state.ruby.code, RELEASE_GEM_WHERE)
+  }
+  for (const copy of tarballs.go) repositoryPublished(RELEASE_ONLY.GO, RELEASE_GO_REPOSITORY_URL, copy, RELEASE_GO_READER)
+  for (const copy of tarballs.php) {
+    repositoryPublished(RELEASE_ONLY.PHP, PRODUCT_PHP_REPOSITORY_URL, copy, RELEASE_PACKAGIST_READER)
+  }
+  for (const nupkg of tarballs.dotnet) {
+    run(
+      {
+        label: `Push the .NET SDK ${state.dotnet.code} to NuGet`,
+        command: [dotnetCommand, ...releaseNugetPush(nupkg, secret(RELEASE_NUGET_TOKEN_ENV))],
+        folder: tarballFolder,
+        env: RELEASE_DOTNET_ENV,
+      },
+      '',
+    )
+    uploaded(RELEASE_ONLY.DOTNET, state.dotnet.code, RELEASE_NUGET_WHERE)
+  }
+  if (tarballs.rust.length > 0) {
+    const source = join(folder, RELEASE_RUST_FOLDER)
+    run(
+      {
+        label: `Upload the Rust SDK ${state.rust.code} to crates.io`,
+        command: [cargoCommand, ...RELEASE_CARGO_PUBLISH],
+        folder: source,
+        env: {
+          ...RELEASE_RUST_ENV,
+          CARGO_TARGET_DIR: join(source, RELEASE_RUST_TARGET),
+          ...tokened([RELEASE_CARGO_TOKEN_ENV]),
+        },
+      },
+      '',
+    )
+    uploaded(RELEASE_ONLY.RUST, state.rust.code, RELEASE_CRATE_WHERE)
+  }
+  for (const copy of tarballs.java) await javaPublished(copy)
+  if (tarballs.laravel.length > 0) {
+    process.stdout.write(`Wait for Packagist to list ${PRODUCT_PACKAGIST_PACKAGE} ${state.php.code}... `)
+    if (!(await packagistLists(state.php.code, RELEASE_PACKAGIST_TRIES, RELEASE_PACKAGIST_WAIT_MS))) {
+      console.log('not yet')
+      fail(releasePackagistLate(state.php.code))
+    }
+    console.log('ok')
+  }
+  for (const copy of tarballs.laravel) {
+    repositoryPublished(RELEASE_ONLY.LARAVEL, PRODUCT_LARAVEL_REPOSITORY_URL, copy, RELEASE_PACKAGIST_READER)
   }
 }
 
-console.log(releaseSummary(commit, state, tarballs, publishing).join('\n'))
+console.log(releaseSummary(commit, state, tarballs, outcomes, out, publishing).join('\n'))
 if (!publishing) leftovers.delete(tarballFolder)

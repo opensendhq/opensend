@@ -6881,7 +6881,7 @@ serves is the one the owner signed, and a program compiled against Central's cop
   name), and `go get` of the module on Go 1.27.4 with its default proxy and checksum database.
   No registry takes a version twice, so from here on the first change to what one of the three
   ships raises its version and adds a changelog entry without `published`, and later changes
-  edit that entry until the owner uploads it. `test/sdk-published.test.ts` holds each of them to
+  edit that entry until it is published. `test/sdk-published.test.ts` holds each of them to
   what was uploaded (Releasing, step 5): the three were recorded on 2026-12-13, after their files
   here were compared with the wheel, the sdist, the gem and the Go repository at its tag, and
   found the same. The PHP SDK followed the same day: the owner pushed the tag `v1.0.0` to its
@@ -6996,7 +6996,7 @@ package edits that version's entry, since the changelog check refuses an older e
    their own in another folder, imports the SDK as an ES module and from CommonJS, typechecks a
    program against it, and runs the CLI. The smoke runs use Node itself, found on the PATH without
    the `node` that `bun run` puts first (that one is Bun), and fail when they find Bun. It ends
-   with the tarballs, the lines that publish them, the tags and one push that names them. Its
+   with what it built and the command that publishes it (step 4). Its
    clone and its smoke project are removed when it ends, however it ends (Ctrl+C included): a
    check that passes keeps only its tarballs, in a small folder of their own, for a publish by
    hand, and a publish keeps nothing. Until 2026-12-07 every run left its clone behind, 16 GB by
@@ -7020,30 +7020,28 @@ package edits that version's entry, since the changelog check refuses an older e
    the clone, builds what its registry takes, and tries that by itself. It needs the language at
    its floor on the PATH (Python 3.11; Ruby 3.3 with its `gem` command; Go 1.26 with `gofmt`;
    PHP 8.2 with curl, and Composer; a JDK 17 with Maven; the .NET SDK 8; Rust 1.88) and says so
-   otherwise. It prints no line that uploads
-   anything, and `release:publish` refuses each of the eight: the owner publishes it himself, and
-   once its registry serves the version he tags this repository's commit `<name>-v<version>`,
-   sets `published`, records the files and pushes as in step 5.
+   otherwise. A publish uploads each of them too, as the end of each item below says (step 4).
 
    - **Python.** It builds the wheel and the sdist with `python -m build` in a virtual
      environment inside the clone (which fetches `build` and `flit_core` from PyPI), installs
      the wheel alone in a second one, checks its version and runs the unit tests on it. It ends
-     with the two files, which the owner uploads to PyPI.
+     with the two files, which a publish uploads to PyPI with `uv publish`.
    - **Ruby.** It builds the gem with `gem build --output` into the folder of the tarballs,
      installs it alone with `gem install --local` into a folder of the clone, loads it from
      there with `GEM_HOME` and `GEM_PATH` (the bundled gems after it, so `minitest` is found),
      checks its version and where it loaded from, and runs the unit tests on it with `ruby -w`.
      Nothing is fetched and nothing is written to the system's gems. It ends with the gem, which
-     the owner puts on RubyGems.
+     a publish pushes to RubyGems with `gem push`.
    - **Go.** It copies `sdks/go` into the folder of the tarballs as `<slug>-go` (the files the
      public repository holds at its root), checks that its `go.mod` names the module path of the
      config, runs `gofmt -l`, `go vet` and `go test` on the copy, and builds and runs a program
      in a folder of the clone that requires the copy through a `replace` and prints its
      `Version`, which must be the version in the code. Nothing is fetched (`GOPROXY=off`,
-     `GOTOOLCHAIN=local`). It ends with the folder and the owner's steps: put the folder's files
-     at the root of a clone of the public repository at the module path, in place of the ones
-     there, commit, tag that commit `v<version>` there and push the tag. The tag here,
-     `go-v<version>`, waits until `proxy.golang.org` serves the version. A major version past 1
+     `GOTOOLCHAIN=local`). It ends with the folder. A publish clones the public repository at
+     the module path, puts the folder's files in place of the ones there, commits them as
+     `chore(release): <version>`, tags that commit `v<version>` and pushes the commit and the
+     tag in one atomic push (`repositoryReleased` in `scripts/release/registries.ts`), and
+     `proxy.golang.org` fetches the version on the first request for it. A major version past 1
      needs `/v2` at the end of the module path, so the owner decides it with the path.
    - **PHP.** It copies `sdks/php` into the folder of the tarballs as `<slug>-php` (the files
      the public repository holds at its root), checks that its `composer.json` names the package
@@ -7052,10 +7050,9 @@ package edits that version's entry, since the changelog check refuses an older e
      repository with Packagist switched off and the network disabled
      (`COMPOSER_DISABLE_NETWORK`), loads it from there, checks its version and where it loaded
      from, and runs the unit tests on the installed package, which holds no tests of its own
-     (`.gitattributes`). It ends with the folder and the owner's steps: put the folder's files
-     at the root of a clone of the public repository, commit, tag that commit `v<version>` there
-     and push the tag, and the first time submit the repository's address on packagist.org. The
-     tag here, `php-v<version>`, waits until Packagist lists the version.
+     (`.gitattributes`). It ends with the folder, which a publish puts in the public repository
+     as it does for Go, and Packagist reads the tag through its GitHub hook. A repository that
+     Packagist has never seen is submitted on packagist.org once, by hand.
    - **Laravel.** It copies `sdks/laravel` into the folder of the tarballs as `<slug>-laravel`
      before anything runs there, so the copy holds what git tracks and nothing Composer wrote,
      then runs `bun run sdk:laravel` in the clone. It checks that the copy's `composer.json`
@@ -7065,9 +7062,9 @@ package edits that version's entry, since the changelog check refuses an older e
      and the test bench, which come from Packagist, so this step is not offline. The check
      loads the package from there, compares its version and where it loaded from, and runs the
      unit tests on the installed package, which holds no tests of its own. It ends with the
-     folder and the owner's steps, those of the PHP SDK in a repository of its own, once the PHP
-     SDK is on Packagist. The tag here, `laravel-v<version>`, waits until Packagist lists the
-     version.
+     folder, which a publish puts in a repository of its own as it does for the PHP SDK, last of
+     all and only once Packagist lists the PHP SDK at the version in the code, since the package
+     requires it: the publish waits up to ten minutes for that, then stops and says so.
    - **Java.** It runs `bun run sdk:java` in the clone, builds the SDK there with Maven
      (`mvn -B -q -ntp package`: the jar, its sources and its Javadoc), copies the three with
      the pom, named as Maven Central wants them, into the folder of the tarballs as
@@ -7075,66 +7072,96 @@ package edits that version's entry, since the changelog check refuses an older e
      which prints the version and where the class was loaded from (both must be the jar's),
      and compiles and runs the unit tests against the jar. It needs a JDK 17 or newer
      (`JAVA_HOME`, or `java` and `javac` on the PATH) and `mvn` on the PATH. It ends with the
-     folder and the owner's steps: Maven Central takes each file signed, so he signs and
-     uploads from a clean checkout of the commit with the `release` profile of the pom (his
-     GPG key, and the token of the Central Portal as the server `central` in his Maven
-     settings). The namespace `sh.opensend` has to be proven to Central once, with a DNS
-     record. The tag here, `java-v<version>`, waits until Maven Central serves the version.
-     What 1.0.0 taught on 2026-12-14. The `release` profile builds and signs (`verify`), but
-     its upload step, the `central-publishing-maven-plugin` 0.9.0, packs files of Maven's own
-     local repository into the bundle under Maven 3.10 (`maven-metadata-local.xml`,
-     `_remote.repositories`), and Central refuses that bundle ("Bundle has content that does
-     NOT have a .pom file"). So 1.0.0 went up as a bundle made by hand: the jar, its sources,
-     its Javadoc and the pom, each with its `.asc` signature and its `.md5`, `.sha1`,
-     `.sha256` and `.sha512`, under `sh/opensend/opensend/<version>/` in one zip with no
-     folder entries, posted to the Portal's Publisher API (`/api/v1/publisher/upload` with
-     `publishingType=USER_MANAGED`, then `/status` until it says `VALIDATED`, then a POST to
-     `/deployment/<id>`), with the token as a Bearer value. Before the next version, move the
-     plugin to one that works under the Maven at hand, or keep that route. In batch mode
-     (`-B`) the signing plugin forbids the passphrase window, so sign without it or after one
-     signature that puts the passphrase in the agent. A key sent over plain `hkp` did not
-     arrive: send it over `hkps`. The signing key (`OpenSend <support@opensend.sh>`,
-     ed25519) is the owner's, with a passphrase only he knows, and its public half is on
-     keyserver.ubuntu.com and keys.openpgp.org. A user token is made at
-     `central.sonatype.com/usertoken` and shown once. That first upload was run by an agent:
-     the owner made a token for it, handed it over and asked for the upload and the
-     publishing in his own words ("you publish, I revoke it"), after the route above had
-     failed him three times. It was his word for that one upload and no standing rule: only
-     the owner publishes.
+     folder. A publish makes the bundle Maven Central takes (`centralBundle` in
+     `scripts/release/registries.ts`): the jar, its sources, its Javadoc and the pom, each
+     signed by `gpg` with the key of the support address (`OpenSend <support@opensend.sh>`,
+     ed25519, the owner's) into its `.asc`, which `gpg --verify` checks at once, and each with
+     its `.md5`, `.sha1`, `.sha256` and `.sha512`, under `sh/opensend/opensend/<version>/` in
+     one zip with no folder entries (`zip -D`). It posts the zip to the Portal's Publisher API
+     (`/api/v1/publisher/upload` with `publishingType=AUTOMATIC` and the token as a Bearer
+     value) and asks `/status` until the deployment says `PUBLISHING` or `PUBLISHED`; one that
+     says `FAILED` stops the run with Central's errors, and one still checked after ten minutes
+     stops it untagged, naming the deployment to watch. The signing reads `GPG_PASSPHRASE`
+     from envless when it is set and hands it to `gpg` on its standard input
+     (`--pinentry-mode loopback`); without it, `gpg` asks in a window of its own, which only
+     someone at the Mac can answer. The namespace `sh.opensend` was proven to Central once,
+     with a DNS record. Why the script makes the bundle, and not Maven: the `release` profile
+     of the pom builds and signs (`verify`), but its upload step, the
+     `central-publishing-maven-plugin` 0.9.0, packs files of Maven's own local repository into
+     the bundle under Maven 3.10 (`maven-metadata-local.xml`, `_remote.repositories`), and
+     Central refuses that bundle ("Bundle has content that does NOT have a .pom file"). So
+     1.0.0 went up on 2026-12-14 as a bundle made by hand, and the publish makes the same
+     bundle since 2026-12-17. A key sent over plain `hkp` did not arrive: send it over `hkps`.
+     The public half of the key is on keyserver.ubuntu.com and keys.openpgp.org. A user token
+     is made at `central.sonatype.com/usertoken` and shown once.
    - **.NET.** It runs `bun run sdk:dotnet` in the clone, packs the SDK with `dotnet pack`
      into the folder of the tarballs as `<slug>-dotnet`, and makes a project of its own in the
      clone that asks for exactly that version, with the folder as its first source and a
      package folder of its own, so that nothing cached answers for it. It runs that project,
      which prints the version and where the assembly was loaded from, and checks that the
      package was installed from the folder. It needs the .NET SDK 8 or newer (`DOTNET_ROOT`, or
-     `dotnet` on the PATH). It ends with the package and the owner's step: upload it to NuGet
-     with his key. The tag here, `dotnet-v<version>`, waits until NuGet serves the version.
+     `dotnet` on the PATH). It ends with the package, which a publish pushes to NuGet with
+     `dotnet nuget push --skip-duplicate`, and NuGet validates and indexes it within minutes.
    - **Rust.** It runs `bun run sdk:rust` in the clone, packs the crate with `cargo package`
      (without cargo's own build of it, since the next steps build it), copies the `.crate`
      into the folder of the tarballs as `<slug>-rust`, unpacks it, refuses one that carries
      anything but the SDK, runs the crate's own tests from the unpacked files, and builds and
      runs a program on them that prints the version. It needs Rust 1.88 or newer (`cargo` on
-     the PATH). It ends with the crate and the owner's step. crates.io takes no file from a
-     browser: cargo packs the source again and uploads it, so he runs cargo's upload command
-     in `sdks/rust` at the checked commit with his crates.io token. The tag here,
-     `rust-v<version>`, waits until crates.io serves the version.
-4. The owner publishes. `bun run release:publish sdk` (or `cli`, or `server`, or nothing for
-   every npm package that is ready) runs the same check and then publishes the npm tarballs it built,
-   the SDK first and the server last,
-   through a temporary npm config that
-   reads `NPM_TOKEN` from the envless project `sdk` (environment `prod`). With no name, a run
-   that publishes takes those three packages alone (`RELEASE_NPM_PARTS`, `releaseWanted`): it
-   can upload nothing else, and the check of an SDK in another language needs that language
-   on the machine. Before 2026-12-13 it checked every package that was ready, and that day it
-   stopped before publishing anything, because the Java SDK was ready and the Mac had no JDK.
-   `bun run release:check` with no name still checks them all. The file holds
-   `${NPM_TOKEN}`, never the token. The token reaches `npm whoami` and `npm publish` and nothing
-   else: the install, the checks, the tests, the builds, the packs and the smoke runs get an
-   environment without it, so no install script and no dependency can read it. It then waits half
-   a minute for npm to list each version, asking npm anonymously (an empty npm config), because
-   npm shows a version it is still checking to its owner. The token is a granular one, limited to the `@open-send` scope, with publish rights and the
-   two-factor bypass, and the owner sets it with
-   `envless var set NPM_TOKEN --workspace bfzli --product opensend --project sdk --env prod`.
+     the PATH). It ends with the crate. crates.io takes no file from a browser, and cargo
+     uploads from the source, packing the same files again: a publish runs
+     `cargo publish --locked` in `sdks/rust` of the clone, at the checked commit.
+4. The publish. `bun run release:publish` runs the same check and then uploads what it built,
+   each package to its registry, for every package that is ready, or for one package when it is
+   given its name (`bun run release:publish rust`). An agent runs it since 2026-12-17, at the
+   owner's word ("when we do releases you do that not me"). Before that day only the owner
+   published, and the script uploaded to npm alone: every other registry was a step of his by
+   hand, which he asked to end that day. With no name a run takes every package that is ready,
+   so it needs each language that is ready on the machine (step 3), and since 2026-12-17 every
+   one of them is on the Mac. On 2026-12-13 a run with no name stopped before publishing
+   anything because the Java SDK was ready and the Mac had no JDK, which is why publishing took
+   the npm packages alone until 2026-12-17. `bun run release:check` uploads nothing.
+
+   A run that publishes first asks each registry whether it already serves the version in the
+   code, anonymously: npm's abbreviated document, PyPI's JSON, the gem's download, NuGet's flat
+   container, the index of crates.io, `maven-metadata.xml` on repo1, and `git ls-remote` for the
+   tag of a public repository (`releaseServed` in `scripts/release/registries.ts`). It leaves
+   out a package that is already there, so a run that stopped halfway is run again as it is,
+   and a registry that does not answer stops the run. It then stops, before building anything,
+   when a token the packages left need is empty, naming each with where to make it and the
+   command that sets it, and when a tool is missing: `uv` for Python, and `gpg` with the secret
+   key of the support address and `zip` for Java.
+
+   The tokens live in envless, project `sdk`, environment `prod`, and they are the owner's: he
+   makes each on its registry and sets it there with `envless var set <name> --workspace bfzli
+   --product opensend --project sdk --env prod`, which asks for the value, so a token never
+   passes through a chat or a command line. `bun run release:tokens` lists them by name, set
+   or missing, never their values, and an agent may run it. `NPM_TOKEN` is for npm (a granular
+   token limited to the `@open-send` scope, with publish rights and the two-factor bypass),
+   `UV_PUBLISH_TOKEN` for PyPI (a token for the project), `GEM_HOST_API_KEY` for RubyGems (a key
+   with the push scope; while the account's multi-factor level is UI and API every push asks for
+   a code and the run stops there, and UI and gem signin lets the key push), `NUGET_API_KEY` for
+   NuGet (a key that pushes, with the glob `OpenSend`), `CARGO_REGISTRY_TOKEN` for crates.io (the
+   publish-update scope for the crate), `CENTRAL_TOKEN_USERNAME` and `CENTRAL_TOKEN_PASSWORD`
+   for Maven Central (a user token), and `GPG_PASSPHRASE`, which is optional (Java, above). The
+   Go module and the Composer packages need no token: their tags are pushed with the git sign-in
+   of the machine. Each token reaches the one command that uploads with it and nothing else: the
+   install, the checks, the tests, the builds, the packs and the smoke runs get an environment
+   without any of them (`RELEASE_TOKEN_NAMES`), so no install script and no dependency can read
+   one.
+
+   The order is npm (the SDK first, then the CLI, then the server), PyPI (`uv publish`),
+   RubyGems (`gem push`), the Go module and the PHP SDK (their public repositories), NuGet,
+   crates.io, Maven Central, and the Laravel package last. Right after each upload the script
+   tags the commit it built from with an annotated tag of the package (`sdk-v1.5.0`,
+   `python-v1.2.0` and the like, `releaseTag`) and pushes that tag alone to `origin` with
+   `--no-verify`: a tag carries no code, and the push hook would lint every file on disk, other
+   sessions' unfinished files included. A tag that is already there is left as it is. It ends
+   with what it uploaded, what was out before it ran, and the steps that follow (5 to 7).
+
+   For npm it writes a temporary npm config that reads `NPM_TOKEN` (the file holds
+   `${NPM_TOKEN}`, never the token) and checks the token with `npm whoami` before building. It
+   waits half a minute for npm to list each version, asking npm anonymously (an empty npm
+   config), because npm shows a version it is still checking to its owner.
    npm checks every new version for malware before anyone can install it: its Versions tab says
    Validating, and `npm view` answers 404 to everyone but the owner until the check ends, which
    took three minutes for the SDK's 1.0.0 and can take most of an hour. A package that is new
@@ -7146,43 +7173,47 @@ package edits that version's entry, since the changelog check refuses an older e
    `npm unpublish <package>@0.0.0-stage`. npm plans to end direct publishing with a two-factor
    bypass token in January 2027 (such a token will only stage, and a maintainer approves with
    his second factor), and the script has to change with it.
-   Agents cannot publish: `scripts/deploy-guard.jq` refuses `release:publish`, `--publish` on the
-   release script, any command naming `NPM_TOKEN`, `_authToken` or `.npmrc`, the envless projects
-   `sdk` and `release` (named or behind a variable), `publish`, `unpublish`, `deprecate` and
-   `dist-tag`, npm's `stage`, `owner`, `access`, `trust`, `token`, `org` and `team` in every
-   abbreviation npm accepts (`pub`, `unp`, `dist-tags` and the like), whatever runs them. Since
-   2026-12-13, at the owner's word, two steps that follow a publication are an agent's to do: the
-   CLI's listing in the MCP Registry (`mcp-publisher login` and `publish`, step 6) and the GitHub
-   release of a version npm serves (step 7). Since 2026-12-12 it also refuses what publishes the SDKs in
-   other languages: `twine upload` (`python -m twine`, `pipx run twine`, `uvx twine`), `uv`,
-   `poetry`, `flit`, `hatch` and `pdm publish`, `gem push`, `yank` and `owner`, `rake release`,
-   a `git push` that names a version tag such as `v1.0.0` (bare, under `refs/tags/`, under a
+
+   Agents publish by that one command and no other way. `scripts/deploy-guard.jq` lets
+   `bun run release:publish`, `bun run release:tokens` and `bun run image:publish` through and
+   refuses the release script's `--publish` run by hand, any command naming `NPM_TOKEN`,
+   `_authToken` or `.npmrc`, the envless projects `sdk` and `release` (named or behind a
+   variable), `publish`, `unpublish`, `deprecate` and `dist-tag`, npm's `stage`, `owner`,
+   `access`, `trust`, `token`, `org` and `team` in every abbreviation npm accepts (`pub`, `unp`,
+   `dist-tags` and the like), whatever runs them. Since 2026-12-13, at the owner's word, two steps
+   that follow a publication are an agent's to do as well: the CLI's listing in the MCP Registry
+   (`mcp-publisher login` and `publish`, step 6) and the GitHub release of a version a registry
+   serves (step 7). Since 2026-12-12 it also refuses what publishes the SDKs in other languages
+   by hand: `twine upload` (`python -m twine`, `pipx run twine`, `uvx twine`), `uv`, `poetry`,
+   `flit`, `hatch` and `pdm publish`, `gem push`, `yank` and `owner`, `rake release`, a
+   `git push` that names a version tag such as `v1.0.0` (bare, under `refs/tags/`, under a
    folder such as `sdks/go/`, or as `HEAD:refs/tags/...`) or pushes `--tags`, `--follow-tags` or
    `--mirror`, and `gh release create` with such a version tag and no `--verify-tag`, which
-   would make the tag and so publish the Go module or the Composer package. Since 2026-12-13
-   it also refuses what would publish the SDKs that came that day or are to come: Maven's
-   `deploy` goal and the deploying goals of its plugins (`mvn`, `mvnw` and `mvnd`), `cargo
-   publish`, `yank`, `owner` and `login`, `nuget push`, `delete` and `setapikey`, and any
-   command naming `CARGO_REGISTRY_TOKEN`, `NUGET_API_KEY`, a `CENTRAL_TOKEN` value,
-   `MAVEN_GPG_PASSPHRASE`, `.cargo/credentials` or `.m2/settings.xml`. With `--verify-tag`
-   the command refuses a tag that is not in the repository, so it can only describe a version
-   the owner has already published, and an agent may run it since his word of 2026-12-13
-   (step 7). For RubyGems it also refuses the prefixes RubyGems
-   expands to those three commands (`gem pu`, `gem y`, `gem ow` and the like), `gem release`
-   and `gem tag` of the gem-release plugin, and any command naming `GEM_HOST_API_KEY` or
-   `.gem/credentials`. The refusal of a version tag is what covers the Go module and the PHP
-   package: a `v<version>` tag in its public repository publishes each, and it is the owner's
-   (The SDKs in other languages). `scripts/deploy-guard-tests` holds what it refuses and what it
-   lets through
-   (`bun test deploy-guard` in `scripts`). The guard is a tripwire, not a lock: `npm login` leaves a
+   would make the tag and so publish the Go module or the Composer package. Since 2026-12-13 it
+   also refuses Maven's `deploy` goal and the deploying goals of its plugins (`mvn`, `mvnw` and
+   `mvnd`), `cargo publish`, `yank`, `owner` and `login`, `nuget push`, `delete` and
+   `setapikey`, and any command naming `CARGO_REGISTRY_TOKEN`, `NUGET_API_KEY`, a
+   `CENTRAL_TOKEN` value, a `GPG_PASSPHRASE` (Maven's included), `UV_PUBLISH_TOKEN`,
+   `.cargo/credentials` or `.m2/settings.xml`. With `--verify-tag` the command refuses a tag that
+   is not in the repository, so it can only describe a version that is already published, and an
+   agent may run it since the owner's word of 2026-12-13 (step 7). For RubyGems it also refuses
+   the prefixes RubyGems expands to those three commands (`gem pu`, `gem y`, `gem ow` and the
+   like), `gem release` and `gem tag` of the gem-release plugin, and any command naming
+   `GEM_HOST_API_KEY` or `.gem/credentials`. The refusal of a version tag is what covers the Go
+   module and the PHP package by hand: a `v<version>` tag in its public repository publishes
+   each (The SDKs in other languages). `scripts/deploy-guard-tests` holds what it refuses and
+   what it lets through (`bun test deploy-guard` in `scripts`). The guard is a tripwire, not a
+   lock: it reads the command an agent types, not what a script runs, and `npm login` leaves a
    session in `~/.npmrc`, so the owner signs out with `npm logout` after a release he made with
    his own login.
-5. Once npm serves a version to everyone, tag its commit with an annotated tag
-   (`git tag -a sdk-v1.0.0 <commit> -m "@open-send/sdk 1.0.0"`), set `published` on the entries
-   released, run `bun run sdk:surface sdk` (or `cli`) in `apps/api` for each package released,
-   which records that package's part and keeps the other's, commit, and push `main` with those
-   tags named one by one, as the check prints it: `git push origin main sdk-v1.0.0`. Never `git push --tags`:
-   the local tag `mailbox-history` holds 1,135 commits of the old history that must not reach
+5. Once each registry serves its version to everyone, set `published` on the entries released,
+   run `bun run sdk:surface sdk` (or `cli`) in `apps/api` for each npm package released, which
+   records that package's part and keeps the other's, commit, and push `main`. The publish has
+   already tagged the commit and pushed each tag on its own (step 4). A tag it did not push (a
+   run that stopped between an upload and its tag, or a version published by hand before
+   2026-12-17) is made the same way, by name: `git tag -a sdk-v1.0.0 <commit> -m
+   "@open-send/sdk 1.0.0"`, then `git push origin sdk-v1.0.0`. Never `git push --tags`: the
+   local tag `mailbox-history` holds 1,135 commits of the old history that must not reach
    GitHub. The push rules check branches only, so tags pass.
 
    An SDK in another language, and the Laravel package, take the same step with a tag of
@@ -9365,8 +9396,9 @@ installer with Docker, Coolify, and any platform that runs a container. Seven fi
   by itself, because a container whose port is published straight to visitors could then be
   told any address.
 
-**Publishing the image.** Only the owner publishes it, as he does the packages.
-`bun run image:publish` in `apps/server` (`src/image.ts`) takes the pushed `main` (`git fetch` and
+**Publishing the image.** It is published like the packages: by `bun run image:publish`, which an
+agent runs since the owner's word of 2026-12-17 ("when we do releases you do that not me"), and
+by nothing else. `bun run image:publish` in `apps/server` (`src/image.ts`) takes the pushed `main` (`git fetch` and
 `git archive` of `origin/main`, so nothing that is not pushed gets in), reads the version from
 that commit's `prebuild/package.json`, refuses a version the registry holds already, builds it for
 `linux/amd64` and `linux/arm64` with the `org.opencontainers.image` labels, and pushes the version
@@ -9382,8 +9414,10 @@ stops with what to do when a platform is missing. The build itself needs about 4
 (`version`), and anybody may run it: it is the check that would have caught the bundle that did
 not start. On 2026-12-12, after the push that took the API live again, it passed on the pushed
 `main` (`d7bf12e0c`) in 77 seconds, and the same commit built for both platforms with no push, in
-a Docker 29 machine with 4 GB. The deploy guard refuses `image:publish`, a push or a login to a
-registry and the other ways to put an image there to every agent (`CLAUDE.md`). The owner
+a Docker 29 machine with 4 GB. The deploy guard lets `bun run image:publish` through and refuses
+`image.ts publish` run by hand, a push or a login to a registry and the other ways to put an
+image there to every agent (`CLAUDE.md`). The script uses the machine's own login to `ghcr.io`,
+which stays the owner's to make. The owner
 published 0.1.0 on 2026-12-13 at 00:20 UTC, from `92a32706f`, once
 `gh auth refresh -h github.com -s write:packages` had given his token the scope the push needs.
 The same day he allowed public packages in the organisation's settings, where they were off, made
@@ -9394,8 +9428,8 @@ went out before the server's npm package and without the engine, which is on npm
 0.2.0 carries the engine: he published it on 2026-12-15, the image first and the package after it,
 from `4f4a4b977`, with one script that starts the builder, signs in to the registry with his
 GitHub login, runs `image:publish` and the release of `server`, and skips a step whose version
-the registry already holds. An agent wrote that script and he ran it, since both commands are
-refused to agents. The address of the installer is his
+the registry already holds. An agent wrote that script and he ran it, since both commands were
+refused to agents until 2026-12-17. The address of the installer is his
 choice of 2026-12-12, made looking at Coolify's `curl ... | sudo bash`: the site serves
 `install-docker.sh` at `https://opensend.sh/install.sh` (`APP_PATHS.SELF_HOST_INSTALLER`), copied
 at every build of the site by `site-files.ts` from `apps/server/deploy`, so the file in the

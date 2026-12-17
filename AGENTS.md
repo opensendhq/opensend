@@ -311,8 +311,8 @@ with the engine underneath, and is to install, run and upgrade it with one comma
 cloud is live since 2026-12-06. A server of one's own comes from its image,
 `ghcr.io/opensendhq/opensend` (`PRODUCT_IMAGE`), which the installer with Docker, Coolify and
 every container platform pull: 0.1.0 is public since 2026-12-13 and 0.2.0 since 2026-12-15, and
-only the owner publishes a new version, with `bun run image:publish` in `apps/server`
-(`docs/dashboard.md`, Hosting, In containers). The engine, `@nextmail/engine`, is on npm since
+a new version is published with `bun run image:publish` in `apps/server` and nothing else, which
+an agent runs since the owner's word of 2026-12-17 (`docs/dashboard.md`, Hosting, In containers). The engine, `@nextmail/engine`, is on npm since
 2026-12-12 and in the image since 0.2.0. The server's own package, `@open-send/server`, is on
 npm since 2026-12-13, at 0.2.0 since 2026-12-15, and the installer without Docker installs it from
 there. On 2026-12-13 the owner decided two things about it. It started on npm at 0.1.0, the
@@ -530,7 +530,7 @@ it covers commands, environment and architecture.
    own version (`SDK_PYTHON_VERSION`, `SDK_RUBY_VERSION`, `SDK_GO_VERSION`, `SDK_PHP_VERSION`,
    `SDK_LARAVEL_VERSION`, `SDK_JAVA_VERSION`, `SDK_DOTNET_VERSION` and
    `SDK_RUST_VERSION`) with a changelog entry that has no `published`,
-   and later changes edit that entry until the owner uploads it. `test/sdk-published.test.ts`
+   and later changes edit that entry until it is published. `test/sdk-published.test.ts`
    refuses a change to their published files otherwise, the README of a package included
 3. After adding a route, run `bun run routes` in the app that serves it,
    `apps/dashboard` or `apps/web`. It writes the route files, and in `apps/web` the list of public
@@ -685,17 +685,19 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   the next minor too, as 1.1.0, then 1.2.0 (the owner's decision of 2026-12-06, "no need to go
   low"). From the first publication,
   `test/surface.test.ts` and `test/surface-types.ts` in `apps/api` hold the code to what was
-  published: a failure there means a major version or a change that must not ship. Only the
-  owner publishes, and only what the release check built from a pushed commit:
-  `bun run release:publish sdk` (or `cli`, or `server`, or the three of them that are ready with
-  nothing) runs
-  `release:check` and then
-  publishes its tarballs with the npm token in envless (`NPM_TOKEN`, project `sdk`, environment
-  `prod`, a token limited to the `@open-send` scope). npm checks a new version for malware before
-  anyone can install it, and gives a package that is new a public placeholder version,
-  `0.0.0-stage`, of its own: nothing in the script causes or prevents either. The deploy guard
-  refuses that command, the token's name and the `sdk` project to every agent
-  (`docs/dashboard.md`, Releasing).
+  published: a failure there means a major version or a change that must not ship. Only what
+  the release check built from a pushed commit is published, and only by
+  `bun run release:publish` (with a package's name, such as `sdk`, `cli`, `server` or a
+  language, or with nothing for every package that is ready): it runs `release:check`, then
+  uploads each package to its registry with the tokens in envless (project `sdk`, environment
+  `prod`) and tags the commit for each. Since 2026-12-17 an agent runs the releases, at the
+  owner's word ("when we do releases you do that not me"), and the tokens stay the owner's: he
+  makes each on its registry and sets it in envless, and `bun run release:tokens` says which are
+  set, by name only. npm checks a new version for malware before anyone can install it, and
+  gives a package that is new a public placeholder version, `0.0.0-stage`, of its own: nothing
+  in the script causes or prevents either. The deploy guard lets `bun run release:publish` and
+  `bun run release:tokens` through and refuses every other way to publish, the tokens' names and
+  the `sdk` project to every agent (`docs/dashboard.md`, Releasing).
 - Every new version of an SDK or the command line has its changelog entry, written in the
   change that raises the version: `packages/app/constants/site-changelog-sdk.ts`,
   `site-changelog-cli.ts` or one per language (`site-changelog-python.ts` and the like), newest

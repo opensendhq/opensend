@@ -20,6 +20,7 @@
     "build": "turbo run build",
     "release:check": "bun scripts/release/index.ts",
     "release:publish": "./scripts/envless.sh sdk prod bun scripts/release/index.ts --publish",
+    "release:tokens": "./scripts/envless.sh sdk prod bun scripts/release/tokens.ts",
     "separation:check": "bun scripts/worker-separation/index.ts",
     "admin:smoke": "bun scripts/admin-smoke/index.ts",
     "lint": "bunx oxlint@1.97.0 --deny-warnings",

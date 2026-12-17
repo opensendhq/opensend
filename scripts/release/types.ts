@@ -14,6 +14,8 @@ export interface ReleaseOnlys {
 
 export type ReleaseOnly = ReleaseOnlys[keyof ReleaseOnlys]
 
+export type ReleaseLanguage = Exclude<ReleaseOnly, ReleaseOnlys['SDK'] | ReleaseOnlys['CLI'] | ReleaseOnlys['SERVER']>
+
 export interface ReleaseTrack {
   code: string
   entry: string | null
@@ -40,6 +42,7 @@ export interface ReleaseStep {
   command: string[]
   folder: string
   env?: Record<string, string>
+  input?: string
 }
 
 export interface ReleaseTagged {
@@ -70,4 +73,72 @@ export interface ReleasePacked {
   dotnet: string[]
   rust: string[]
   server: string | null
+}
+
+export type ReleaseRun = (step: ReleaseStep, base: string) => string
+
+export type ReleaseSign = (file: string) => void
+
+export type ReleaseServed = boolean | null
+
+export interface ReleaseToken {
+  name: string
+  where: string
+}
+
+export interface ReleaseNpmConfig {
+  user: string
+  anonymous: string
+}
+
+export interface ReleaseRepository {
+  url: string
+  copy: string
+  version: string
+}
+
+export interface ReleaseNpmDocument {
+  versions?: Record<string, unknown>
+}
+
+export interface ReleasePypiDocument {
+  releases?: Record<string, unknown[]>
+}
+
+export interface ReleaseNugetIndex {
+  versions?: string[]
+}
+
+export interface ReleaseCrateLine {
+  vers?: string
+}
+
+export interface ReleasePackagistVersion {
+  version?: string
+}
+
+export interface ReleasePackagistDocument {
+  packages?: Record<string, ReleasePackagistVersion[]>
+}
+
+export interface ReleaseCentralStates {
+  PENDING: 'PENDING'
+  VALIDATING: 'VALIDATING'
+  VALIDATED: 'VALIDATED'
+  PUBLISHING: 'PUBLISHING'
+  PUBLISHED: 'PUBLISHED'
+  FAILED: 'FAILED'
+}
+
+export type ReleaseCentralState = ReleaseCentralStates[keyof ReleaseCentralStates]
+
+export interface ReleaseCentralStatus {
+  deploymentState?: ReleaseCentralState
+  errors?: unknown
+}
+
+export interface ReleaseOutcome {
+  part: ReleaseOnly
+  version: string
+  line: string
 }

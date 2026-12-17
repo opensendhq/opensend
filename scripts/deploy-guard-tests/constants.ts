@@ -17,9 +17,9 @@ export const DEPLOY_GUARD_DENY: string = 'deny'
 
 export const DEPLOY_GUARD_REASON_MARKS: Record<DeployGuardReason, string> = {
   [DEPLOY_GUARD_REASONS.DEPLOY]: 'Nothing deploys from this machine',
-  [DEPLOY_GUARD_REASONS.NPM]: 'Only the owner publishes packages, from his own machine',
-  [DEPLOY_GUARD_REASONS.LANGUAGES]: 'Only the owner publishes the SDKs in other languages',
-  [DEPLOY_GUARD_REASONS.IMAGE]: "Only the owner publishes the server's image",
+  [DEPLOY_GUARD_REASONS.NPM]: 'Packages are published only by bun run release:publish',
+  [DEPLOY_GUARD_REASONS.LANGUAGES]: 'The SDKs in other languages are published only by bun run release:publish',
+  [DEPLOY_GUARD_REASONS.IMAGE]: "The server's image is published only by bun run image:publish",
 }
 
 export const DEPLOY_GUARD_REFUSED: DeployGuardCase[] = [
@@ -31,8 +31,8 @@ export const DEPLOY_GUARD_REFUSED: DeployGuardCase[] = [
   { command: 'bun publish', reason: DEPLOY_GUARD_REASONS.NPM },
   { command: 'npm pub', reason: DEPLOY_GUARD_REASONS.NPM },
   { command: 'pnpm unpublish @scope/name', reason: DEPLOY_GUARD_REASONS.NPM },
-  { command: 'bun run release:publish', reason: DEPLOY_GUARD_REASONS.NPM },
   { command: 'bun scripts/release/index.ts --publish', reason: DEPLOY_GUARD_REASONS.NPM },
+  { command: 'bun scripts/release/index.ts rust --publish', reason: DEPLOY_GUARD_REASONS.NPM },
   { command: 'echo $NPM_TOKEN', reason: DEPLOY_GUARD_REASONS.NPM },
   { command: './scripts/envless.sh sdk prod env', reason: DEPLOY_GUARD_REASONS.NPM },
   { command: 'twine upload dist/*', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
@@ -80,6 +80,10 @@ export const DEPLOY_GUARD_REFUSED: DeployGuardCase[] = [
   { command: 'nuget push Package.1.0.0.nupkg', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
   { command: 'dotnet nuget delete Package 1.0.0', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
   { command: 'NUGET_API_KEY=key dotnet pack', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  { command: 'echo $UV_PUBLISH_TOKEN', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  { command: 'printenv GPG_PASSPHRASE', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  { command: 'echo $MAVEN_GPG_PASSPHRASE', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
+  { command: 'printenv CENTRAL_TOKEN_PASSWORD', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
   { command: 'git push origin v1.0.0', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
   { command: 'git push origin refs/tags/v1.2.0', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
   { command: 'git -C sdks/go push go HEAD:refs/tags/v1.0.0', reason: DEPLOY_GUARD_REASONS.LANGUAGES },
@@ -111,8 +115,8 @@ export const DEPLOY_GUARD_REFUSED: DeployGuardCase[] = [
   { command: 'docker buildx imagetools create -t ghcr.io/owner/name:latest ghcr.io/owner/name:1.0.0', reason: DEPLOY_GUARD_REASONS.IMAGE },
   { command: 'crane copy name:1.0.0 ghcr.io/owner/name:1.0.0', reason: DEPLOY_GUARD_REASONS.IMAGE },
   { command: 'skopeo copy docker-archive:image.tar docker://ghcr.io/owner/name:1.0.0', reason: DEPLOY_GUARD_REASONS.IMAGE },
-  { command: 'cd apps/server && bun run image:publish', reason: DEPLOY_GUARD_REASONS.IMAGE },
   { command: 'bun apps/server/src/image.ts publish', reason: DEPLOY_GUARD_REASONS.NPM },
+  { command: 'cd apps/server && bun src/image.ts check && bun src/image.ts publish', reason: DEPLOY_GUARD_REASONS.NPM },
 ]
 
 export const DEPLOY_GUARD_ALLOWED: string[] = [
@@ -121,6 +125,11 @@ export const DEPLOY_GUARD_ALLOWED: string[] = [
   'bun pm pack',
   'bun run release:check',
   'bun run release:check python',
+  'bun run release:publish',
+  'bun run release:publish rust',
+  'cd /Users/owner/Code/project && bun run release:publish java',
+  'bun run release:tokens',
+  'cd apps/server && bun run image:publish',
   'bun test deploy-guard',
   'bun run sdk:python',
   'python3 -m build --wheel',
