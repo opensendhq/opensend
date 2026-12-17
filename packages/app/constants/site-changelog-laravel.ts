@@ -18,6 +18,21 @@ const laravel: DashboardDocsLaravelFacts = DOCS_INDEX.laravel
 
 export const SITE_CHANGELOG_LARAVEL: SiteChangelogRelease[] = [
   {
+    date: '2026-12-17',
+    version: '1.2.0',
+    title: () => m['site.changelog.releases.laravel120Title'](),
+    summary: () => m['site.changelog.releases.laravel120Summary'](),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.laravelInlineImagesLead'](),
+        line: () => m['site.changelog.notes.laravelInlineImagesLine'](),
+        to: docs('sending'),
+      },
+    ],
+  },
+  {
     date: '2026-12-16',
     version: '1.1.0',
     published: '2026-12-17',

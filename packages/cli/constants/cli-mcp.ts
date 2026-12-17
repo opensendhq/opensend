@@ -27,6 +27,7 @@ const quotedList = (words: readonly string[]): string =>
 export const CLI_MCP_CLIENTS: CliMcpClient[] = [
   {
     id: CLI_MCP_CLIENT_IDS.CLAUDE_CODE,
+    aliases: [],
     name: 'Claude Code',
     how: 'Run this in a terminal:',
     inheritsPath: true,
@@ -35,6 +36,7 @@ export const CLI_MCP_CLIENTS: CliMcpClient[] = [
   },
   {
     id: CLI_MCP_CLIENT_IDS.CLAUDE_DESKTOP,
+    aliases: [],
     name: 'Claude Desktop',
     how: 'Add this to claude_desktop_config.json, which Settings, Developer, Edit Config opens:',
     inheritsPath: false,
@@ -42,25 +44,28 @@ export const CLI_MCP_CLIENTS: CliMcpClient[] = [
   },
   {
     id: CLI_MCP_CLIENT_IDS.CURSOR,
-    name: 'Cursor',
-    how: 'Add this to ~/.cursor/mcp.json, or to .cursor/mcp.json in a project:',
+    aliases: [CLI_MCP_CLIENT_IDS.GROK_BUILD],
+    name: 'Grok Build',
+    how: 'Add this to ~/.cursor/mcp.json, or to .cursor/mcp.json in a project. Grok Build, which Cursor became, reads those files:',
     inheritsPath: true,
     config: serversJson,
   },
   {
     id: CLI_MCP_CLIENT_IDS.VSCODE,
+    aliases: [],
     name: 'VS Code',
-    how: 'Add this to .vscode/mcp.json in a project:',
+    how: 'Add this to .mcp.json at the root of a project, or to ~/.copilot/mcp-config.json for every project:',
     inheritsPath: true,
     config: (server, command, args) =>
       JSON.stringify(
-        { servers: { [server]: { type: CLI_MCP_STDIO, command, args } } },
+        { mcpServers: { [server]: { type: CLI_MCP_STDIO, command, args } } },
         null,
         CLI_INDENT,
       ),
   },
   {
     id: CLI_MCP_CLIENT_IDS.CODEX,
+    aliases: [],
     name: 'Codex',
     how: 'Add this to ~/.codex/config.toml:',
     inheritsPath: true,
@@ -69,6 +74,7 @@ export const CLI_MCP_CLIENTS: CliMcpClient[] = [
   },
   {
     id: CLI_MCP_CLIENT_IDS.GEMINI,
+    aliases: [],
     name: 'Gemini CLI',
     how: 'Add this to ~/.gemini/settings.json:',
     inheritsPath: true,

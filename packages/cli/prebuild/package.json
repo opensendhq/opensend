@@ -1,6 +1,6 @@
 {
   "name": "@open-send/cli",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Every tool of the OpenSend API as a command, with profiles, sign-in and an MCP bridge for agents.",
   "license": "MIT",
   "author": "OpenSend",

@@ -4130,7 +4130,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
   "laravel": {
     "package": "opensend/laravel",
     "module": "OpenSend\\Laravel",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "floor": "8.2",
     "frameworks": [
       "12",
@@ -4149,7 +4149,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
   "cli": {
     "bin": "opensend",
     "package": "@open-send/cli",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "usage": "The OpenSend command line: every tool of the API as a command.\n\nUsage: opensend <command> [flags]\n\nSign in:\n  login                     Sign in from the browser, and save the key as a profile\n  logout                    Remove a profile\n  whoami                    Show the workspace the key belongs to\n  profile list|use          List the profiles, or choose the one to use\n\nThe API:\n  <group> <action>          Call one method, for example opensend emails send\n  commands                  List every command\n  api <verb> <path>         Send a request of your own\n  ask \"<question>\"          Ask the assistant, and confirm a change it proposes\n\nAgents and the shell:\n  mcp serve|tools|config    Serve the tools to an agent, list them, or print a setup\n  completion bash|zsh|fish  Print the completion script of a shell\n\nGroups:\n  account, api-keys, audiences, automations, billing, broadcasts,\n  contact-properties, contacts, domains, emails, events, images, imports,\n  inbound, logs, members, methods, metrics, runs, server, suppressions,\n  templates, topics, webhooks, workspace\n\nFlags:\n  --json                    Print JSON. It is the default when the output is not a terminal\n  --input <json>            The whole input as JSON, as @file, or - for standard input\n  --profile <name>          Use this profile instead of the active one\n  --yes, -y                 Do not ask before removing something\n  --dry-run                 Print the request instead of sending it\n  --all                     Read every page of a list\n  --max <number>            Stop --all after this many items\n  --no-input                Never ask a question\n  --help, -h                Show help, as JSON with --json\n  --version                 Print the version\n\nRun opensend <group> to see its actions.\nOPENSEND_API_KEY, with OPENSEND_API_URL, wins over the active profile.",
     "configHomeEnv": "XDG_CONFIG_HOME",
     "configFolder": ".config",
@@ -4282,15 +4282,15 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       },
       {
         "id": "cursor",
-        "name": "Cursor",
-        "how": "Add this to ~/.cursor/mcp.json, or to .cursor/mcp.json in a project:",
+        "name": "Grok Build",
+        "how": "Add this to ~/.cursor/mcp.json, or to .cursor/mcp.json in a project. Grok Build, which Cursor became, reads those files:",
         "config": "{\n  \"mcpServers\": {\n    \"opensend\": {\n      \"command\": \"opensend\",\n      \"args\": [\n        \"mcp\",\n        \"serve\"\n      ]\n    }\n  }\n}"
       },
       {
         "id": "vscode",
         "name": "VS Code",
-        "how": "Add this to .vscode/mcp.json in a project:",
-        "config": "{\n  \"servers\": {\n    \"opensend\": {\n      \"type\": \"stdio\",\n      \"command\": \"opensend\",\n      \"args\": [\n        \"mcp\",\n        \"serve\"\n      ]\n    }\n  }\n}"
+        "how": "Add this to .mcp.json at the root of a project, or to ~/.copilot/mcp-config.json for every project:",
+        "config": "{\n  \"mcpServers\": {\n    \"opensend\": {\n      \"type\": \"stdio\",\n      \"command\": \"opensend\",\n      \"args\": [\n        \"mcp\",\n        \"serve\"\n      ]\n    }\n  }\n}"
       },
       {
         "id": "codex",

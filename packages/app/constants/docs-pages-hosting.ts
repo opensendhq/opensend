@@ -931,7 +931,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           'The `From` header is the sender, so its domain has to be verified, as with the API.',
           'The envelope decides who gets the email. An address of `To` or `Cc` that the program did not give with `RCPT TO` is left out, and one it gave that is in neither header is sent as a bcc.',
           'When nobody is left in `To`, the addresses of `Cc` take its place. When `Cc` is empty too, each recipient gets an email of their own, addressed to them alone, so nobody sees anybody else.',
-          'The subject, the text, the HTML, `Reply-To` and the attachments are kept. An image that the HTML shows by its content id arrives as an attachment, because the API takes no content id: link images by address instead.',
+          'The subject, the text, the HTML, `Reply-To` and the attachments are kept. An image that the HTML shows by its content id stays in place in a server newer than 0.2.0, which hands its content id to the API. Version 0.2.0 sends such an image as an attachment, so link images by address there.',
           `Other headers go along when the API takes them, ${DASHBOARD_EMAIL_HEADERS_MAX} at most. The ones the platform writes itself and the \`Content-\` headers are left out, and so are the names in \`To\` and \`Cc\`.`,
         ),
         docsTable(

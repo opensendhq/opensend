@@ -787,6 +787,10 @@ describe('the command line', () => {
     expect(await runCli(['mcp', 'config', 'cursor'], cursor.io)).toBe(0)
     expect(JSON.parse(cursor.out[0]!)).toEqual({ mcpServers: { opensend: { command: 'opensend', args: ['mcp', 'serve'] } } })
     expect(cursor.err[0]).toContain('.cursor/mcp.json')
+    const grok = terminal(fetch)
+    expect(await runCli(['mcp', 'config', 'grok-build'], grok.io)).toBe(0)
+    expect(grok.out[0]).toBe(cursor.out[0])
+    expect(grok.err[0]).toContain('Grok Build')
     const code = terminal(fetch)
     await runCli(['mcp', 'config', 'claude-code'], code.io)
     expect(code.out[0]).toBe('claude mcp add --scope user opensend -- opensend mcp serve')
@@ -795,7 +799,10 @@ describe('the command line', () => {
     expect(codex.out[0]).toBe('[mcp_servers.opensend]\ncommand = "opensend"\nargs = ["mcp", "serve"]')
     const vscode = terminal(fetch)
     await runCli(['mcp', 'config', 'vscode'], vscode.io)
-    expect(JSON.parse(vscode.out[0]!).servers.opensend.type).toBe('stdio')
+    expect(JSON.parse(vscode.out[0]!)).toEqual({
+      mcpServers: { opensend: { type: 'stdio', command: 'opensend', args: ['mcp', 'serve'] } },
+    })
+    expect(vscode.err[0]).toContain('.mcp.json')
     const clients = terminal(fetch)
     await runCli(['mcp', 'config', '--json'], clients.io)
     expect(JSON.parse(clients.out[0]!).map((row: { client: string }) => row.client)).toContain('claude-desktop')

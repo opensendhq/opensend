@@ -195,7 +195,9 @@ const printSetup = async (
     else io.out(tableOf(rows, CLI_CLIENT_COLUMNS, widthOf(io)).join('\n'))
     return
   }
-  const entry = CLI_MCP_CLIENTS.find((candidate) => candidate.id === client)
+  const entry = CLI_MCP_CLIENTS.find(
+    (candidate) => candidate.id === client || candidate.aliases.some((alias) => alias === client),
+  )
   if (!entry) throw usageError(cliUnknownClient(client))
   const profile = lastOf(parsed, CLI_FLAGS.PROFILE)
   if (profile !== undefined && !profileNamed(await readConfig(io), profile)) {

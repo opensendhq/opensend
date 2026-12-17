@@ -107,17 +107,24 @@ final class TransportTest extends TestCase
         $this->assertSame('em_11', $sent->getMessageId());
     }
 
-    public function test_an_embedded_picture_arrives_as_an_attachment(): void
+    public function test_an_embedded_picture_keeps_the_content_id_the_html_names_it_by(): void
     {
         $server = $this->served(Server::answer(['id' => 'em_13', 'status' => 'queued']));
+        $embedded = '';
 
-        Mail::html('<p>Hello.</p>', static function (Message $message): void {
+        Mail::html('<p>Hello.</p>', static function (Message $message) use (&$embedded): void {
             $message->to('ada@example.com')->subject('Hello');
-            $message->embedData('picture', 'logo.png', 'image/png');
+            $embedded = $message->embedData('picture', 'logo.png', 'image/png');
         });
 
+        $this->assertStringStartsWith('cid:', $embedded);
         $this->assertSame(
-            [['filename' => 'logo.png', 'content' => base64_encode('picture'), 'contentType' => 'image/png']],
+            [[
+                'filename' => 'logo.png',
+                'content' => base64_encode('picture'),
+                'contentType' => 'image/png',
+                'contentId' => substr($embedded, strlen('cid:')),
+            ]],
             $server->seen()[0]['body']['attachments'],
         );
     }

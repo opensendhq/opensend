@@ -24,7 +24,7 @@ import type { OpenSendFieldKind } from '@open-send/sdk/types/types/methods'
 
 export const CLI_BIN: string = PRODUCT_SLUG
 
-export const CLI_VERSION: string = '1.3.0'
+export const CLI_VERSION: string = '1.4.0'
 
 export const CLI_AGENT: string = `${PRODUCT_SLUG}-cli/${CLI_VERSION}`
 
@@ -129,6 +129,7 @@ export const CLI_MCP_CLIENT_IDS: CliMcpClients = {
   CLAUDE_CODE: 'claude-code',
   CLAUDE_DESKTOP: 'claude-desktop',
   CURSOR: 'cursor',
+  GROK_BUILD: 'grok-build',
   VSCODE: 'vscode',
   CODEX: 'codex',
   GEMINI: 'gemini',

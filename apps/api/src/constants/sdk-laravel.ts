@@ -5,7 +5,7 @@ import {
 } from '#api/constants/product-config'
 import { SDK_FOLDER } from '#api/constants/sdk-languages'
 
-export const SDK_LARAVEL_VERSION: string = '1.1.0'
+export const SDK_LARAVEL_VERSION: string = '1.2.0'
 
 export const SDK_LARAVEL_FRAMEWORKS: string[] = ['12', '13']
 

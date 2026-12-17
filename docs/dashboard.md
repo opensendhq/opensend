@@ -8238,7 +8238,8 @@ answers are arrays, in which an empty JSON object and an empty
 list look the same, an input or an answer has no type beyond `array`, and it opens a new
 connection for every call. The Laravel package on top
 of it, on Packagist since 2026-12-13, was run on Laravel 12.77 with PHP 8.2.36 and on Laravel
-13.46 with PHP 8.6.0 only, a picture embedded in a message arrives as an attachment, its mailer
+13.46 with PHP 8.6.0 only, a picture embedded in a message arrives as an attachment before
+1.2.0, which sends it with the content id its HTML names it by, its mailer
 takes no template, no topic and no later time (the facade does), its facade has no type
 hints, and its retries are the PHP SDK's, off unless `max_retries` in its config asks for them
 (1.1.0, which needs the PHP SDK 1.1.0). In the assistant (Ask anything, Files): a scanned PDF with no text, a spreadsheet that is

@@ -146,10 +146,15 @@ final class OpenSendTransport extends AbstractTransport
 
     private static function attachment(DataPart $part): array
     {
-        return [
+        $fields = [
             'filename' => (string) $part->getFilename(),
             'content' => base64_encode($part->getBody()),
             'contentType' => $part->getContentType(),
         ];
+        if ($part->hasContentId()) {
+            $fields['contentId'] = $part->getContentId();
+        }
+
+        return $fields;
     }
 }

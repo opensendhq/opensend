@@ -67,8 +67,8 @@ Three things to know:
 
 - The service writes `Message-ID`, `Date` and the MIME headers itself, so one you set is left
   out.
-- A picture embedded in a message arrives as an attachment, since the API has no inline
-  pictures. Link a picture by its address.
+- A picture embedded in a message, with `$message->embed()` or `embedData()`, stays in place:
+  the service sends it with the content id the HTML names it by after `cid:`.
 - A template of OpenSend, a topic and a send at a later time are not mail settings of Laravel.
   Call the API for those, as below.
 

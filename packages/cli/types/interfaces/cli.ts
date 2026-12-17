@@ -170,6 +170,7 @@ export interface CliMcpClients {
   CLAUDE_CODE: 'claude-code'
   CLAUDE_DESKTOP: 'claude-desktop'
   CURSOR: 'cursor'
+  GROK_BUILD: 'grok-build'
   VSCODE: 'vscode'
   CODEX: 'codex'
   GEMINI: 'gemini'
@@ -185,6 +186,7 @@ export interface CliPageFields {
 
 export interface CliMcpClient {
   id: CliMcpClientId
+  aliases: CliMcpClientId[]
   name: string
   how: string
   inheritsPath: boolean
