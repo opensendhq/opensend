@@ -38,7 +38,7 @@ export const SERVER_IMAGE_LABEL_PREFIX: string = 'org.opencontainers.image.'
 
 export const SERVER_IMAGE_USAGE: string[] = [
   'bun run image:check     build the image of the pushed main for this machine and start it once',
-  'bun run image:publish   build it for amd64 and arm64 and push it with its version and latest (the owner only)',
+  'bun run image:publish   build it for amd64 and arm64 and push it with its version and latest, after a login to the registry',
 ]
 
 export const SERVER_IMAGE_PUBLISHED: string =

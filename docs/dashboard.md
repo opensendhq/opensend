@@ -9210,9 +9210,10 @@ and it reads "Coming soon. An update of this server brings it, with nothing to i
 owner's word of 2026-12-12 that nobody is asked to install it. Both installers take the engine
 through `ENGINE_PACKAGE`, the image as a build argument and `install.sh` as a variable. The owner
 kept both empty on 2026-12-13 ("Keep it out for now") and launched the engine on 2026-12-15:
-since 0.2.0 the image's argument names `@nextmail/engine@0.1.0` (`SERVER_ENGINE_IMAGE_PACKAGE`)
-and `install.sh` adds `@nextmail/engine` unless the variable is set empty, so a server of 0.2.0
-offers the engine wherever an installer set it up. The engine is on npm since 2026-12-12.
+since 0.2.0 the image's argument names the engine (`SERVER_ENGINE_IMAGE_PACKAGE`, which is
+`@nextmail/engine@0.1.0` in 0.2.0 and `@nextmail/engine@0.2.0` from 0.3.0) and `install.sh` adds
+`@nextmail/engine` unless the variable is set empty, so a server from 0.2.0 on offers the engine
+wherever an installer set it up. The engine is on npm since 2026-12-12.
 
 Below the three, the same list shows what is coming (`DASHBOARD_SERVER_SENDING_SOON`): one row
 today, Cloudflare Email (the name the product shows since 2026-12-16 for sending through
@@ -9321,6 +9322,13 @@ the owner published the image and the package on 2026-12-15.
 It brings OpenEmail, the fixes that came with it and the image built from the same code as the
 package. `coolify.yaml` names the new image from the push that cut the version, so the image is
 published right after that push, then the package, and the entry is marked once both are served.
+0.3.0 was cut on 2026-12-17, at the owner's word that it goes out with the next release of
+everything ("Include it in 'publish everything'"). It brings what the dashboard and the API
+gained from 15 to 17 December, the engine at 0.2.0 (the image's argument, and `^0.2.0` in
+`peerDependencies`: the engine that keeps pictures in place by content id and counts statistics
+in a time zone), and that day's fixes of `upgrade`, the installers and the settings Docker
+passes on. Its cut is pushed with its release, so that `coolify.yaml` on `main` never names an
+image the registry does not have.
 The package's README, which npm shows, says the server sends with its own engine, or through
 the platform or OpenEmail, and that the installer adds the engine beside the package.
 
@@ -9331,6 +9339,14 @@ unit and a timer that copy Caddy's certificate to where the engine reads it for 
 the SMTP relay for its port with TLS, once that is on), and a
 wrapper, `<product>-server`, that adds `status`, `logs`, `start`, `stop`, `restart` and
 `upgrade` and runs every other command as the service user with the settings loaded.
+`upgrade` runs `bun add` of the server's package at `@latest`, and, when the engine is
+installed, of the engine at the range that server's `peerDependencies` asks for. Until
+2026-12-17 it ran `bun update`, which stays inside the range `bun add` wrote (`^0.2.0`), so a
+0.2 server never reached 0.3 by `upgrade`: the wrapper a 0.2 server wrote still does, and its
+owner runs `bun add @open-send/server@latest` once in `/opt/<product>` (the server's README says
+so). The two Docker files, `compose.yaml` and its copy in `install-docker.sh`, and
+`coolify.yaml` hand the server `SERVER_ENGINE`, `PLATFORM_TENANCY`, `NEXTMAIL_API_URL` and
+`OPENEMAIL_API_URL` from `.env` since that day; before, setting them there did nothing.
 `deploy/install.sh https://mail.example.com` is the one line for a new Debian or
 Ubuntu server: it installs Caddy and Bun, makes the user and the folders, installs the server's
 package, runs `setup`, starts everything and ends with the address of the setup page and its
@@ -9338,7 +9354,8 @@ code, which it asks the program for (`owner`). It installs the engine (`@nextmai
 unless `ENGINE_PACKAGE` is set empty (since 2026-12-15, Sending, above), in a second `bun add`
 that may fail without stopping anything, at the range the installed server's `peerDependencies`
 asks for (since 2026-12-17; before, it took the newest engine, 0.2.0 from 2026-12-16, while
-server 0.2.0 asks for `^0.1.0` and its image carries 0.1.0), and its last lines follow what is installed: with the
+server 0.2.0 asks for `^0.1.0` and its image carries 0.1.0; server 0.3.0 asks for `^0.2.0` and
+its image carries 0.2.0), and its last lines follow what is installed: with the
 engine, port 25 and the PTR record, and without it a key of the platform or of OpenEmail on the
 setup page. `install-docker.sh` asks the server it has just started for its version: from 0.2.0
 on, whose image carries the engine, its line names all three ways, and on a 0.1 image, which
@@ -9425,14 +9442,6 @@ installer with Docker, Coolify, and any platform that runs a container. Seven fi
 `compose.build.yaml`, `coolify.yaml`, `install-docker.sh` and its first-boot form
 `cloud-init-docker.sh`.
 
-`upgrade` runs `bun add` of the server's package at `@latest`, and, when the engine is
-installed, of the engine at the range that server's `peerDependencies` asks for. Until
-2026-12-17 it ran `bun update`, which stays inside the range `bun add` wrote (`^0.2.0`), so a
-0.2 server never reached 0.3 by `upgrade`: the wrapper a 0.2 server wrote still does, and its
-owner runs `bun add @open-send/server@latest` once in `/opt/<product>` (the server's README says
-so). The two Docker files, `compose.yaml` and its copy in `install-docker.sh`, and
-`coolify.yaml` hand the server `SERVER_ENGINE`, `PLATFORM_TENANCY`, `NEXTMAIL_API_URL` and
-`OPENEMAIL_API_URL` from `.env` since that day; before, setting them there did nothing.
 - **The image** is `ghcr.io/opensendhq/opensend` (`PRODUCT_IMAGE` in the config), tagged with the
   server's version and `latest`. It is built from the repository, in two stages. The first
   installs the workspace and runs `bun run server:build` in `apps/server`, which is `server:npm`
@@ -9451,7 +9460,8 @@ so). The two Docker files, `compose.yaml` and its copy in `install-docker.sh`, a
   would lift that for the Docker way.
 - **The engine is a build argument.** `ENGINE_PACKAGE` names what `bun add` installs beside the
   server, and `install.sh` reads a variable of the same name (On a server of one's own,
-  Sending). Since 0.2.0 it names `@nextmail/engine@0.1.0` (`SERVER_ENGINE_IMAGE_PACKAGE`, which
+  Sending). It names `@nextmail/engine@0.2.0` from 0.3.0 and `@nextmail/engine@0.1.0` in 0.2.0
+  (`SERVER_ENGINE_IMAGE_PACKAGE`, which
   `test/container.test.ts` holds the Dockerfile and `compose.build.yaml` to), and set empty it
   leaves the engine out. The image of 0.1.0 has none, and it sends through the platform with
   `NEXTMAIL_API_KEY`, or says that sending is not connected. The order the owner gave for a new

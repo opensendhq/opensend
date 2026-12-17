@@ -1,6 +1,6 @@
 {
   "name": "@open-send/server",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "MIT",
   "description": "The whole product on a server of your own: the dashboard, the API and its database in one process.",
   "repository": {
@@ -31,7 +31,7 @@
     "bun": ">=1.3.0"
   },
   "peerDependencies": {
-    "@nextmail/engine": "^0.1.0"
+    "@nextmail/engine": "^0.2.0"
   },
   "peerDependenciesMeta": {
     "@nextmail/engine": {

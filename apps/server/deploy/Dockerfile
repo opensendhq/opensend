@@ -9,7 +9,7 @@ RUN cd apps/server && bun run server:build
 
 FROM oven/bun:1.4.5-slim
 
-ARG ENGINE_PACKAGE="@nextmail/engine@0.1.0"
+ARG ENGINE_PACKAGE="@nextmail/engine@0.2.0"
 
 ENV NODE_ENV=production \
     SERVER_HOST=0.0.0.0 \

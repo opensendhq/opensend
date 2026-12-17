@@ -192,7 +192,7 @@ export const SERVER_ENGINE_ENV_PREFIX: string = 'ENGINE_'
 
 export const SERVER_ENGINE_PACKAGE: string = `@${APP_SLUG}/engine`
 
-export const SERVER_ENGINE_VERSION: string = '0.1.0'
+export const SERVER_ENGINE_VERSION: string = '0.2.0'
 
 export const SERVER_ENGINE_IMAGE_PACKAGE: string = `${SERVER_ENGINE_PACKAGE}@${SERVER_ENGINE_VERSION}`
 

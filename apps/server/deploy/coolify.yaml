@@ -1,6 +1,6 @@
 services:
   opensend:
-    image: ghcr.io/opensendhq/opensend:0.2.0
+    image: ghcr.io/opensendhq/opensend:0.3.0
     environment:
       - SERVICE_URL_OPENSEND_3000
       - SERVER_URL=${SERVICE_URL_OPENSEND}
