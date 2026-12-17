@@ -32,6 +32,8 @@ import {
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import {
   SITE_SENDING_HOLDS_LINE,
+  SITE_SERVER_CONTENT_ID_ENGINE,
+  SITE_SERVER_CONTENT_ID_VERSION,
   SITE_SERVER_OPEN_EMAIL_VERSION,
 } from '@/constants/site-changelog-server'
 import {
@@ -91,6 +93,14 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
     title: () => m['site.changelog.releases.p1217Title'](),
     summary: () => m['site.changelog.releases.p1217Summary'](),
     changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () =>
+          m['site.changelog.notes.serverSecondOutLead']({ version: SITE_SERVER_CONTENT_ID_VERSION }),
+        line: () => m['site.changelog.notes.serverThirdOutLine']({ engine: SITE_SERVER_CONTENT_ID_ENGINE }),
+        to: SITE_CHANGELOG_SERVER_PATH,
+      },
       {
         kind: SITE_CHANGELOG_KINDS.NEW,
         area: SITE_CHANGELOG_AREAS.BROADCASTS,

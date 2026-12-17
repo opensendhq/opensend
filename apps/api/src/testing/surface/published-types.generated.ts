@@ -921,6 +921,10 @@ export interface OpenSendInputs {
       from?: string
       /** The address replies go to, when it is not the sender. Empty to leave it to the default of the workspace. */
       replyTo?: '' | string
+      /** Whether to count the opens of its messages. Without it, yes. A broadcast follows its own switches, not those of its domain. */
+      openTracking?: boolean
+      /** Whether to count the clicks in its messages, which rewrites its links. Without it, yes. */
+      clickTracking?: boolean
       /** The HTML of the message. The same variables as the subject, and `{{unsubscribe_url}}` for the unsubscribe link, which is added at the end when the HTML has none. Leave it out with `design`. */
       html?: string
       /** The plain text of the message, with the same variables. An unsubscribe link is added at its end when it has no `{{unsubscribe_url}}`. Leave it out with `design`. */
@@ -971,6 +975,10 @@ export interface OpenSendInputs {
       from?: string
       /** A new address for replies. Empty to leave it to the default of the workspace, or to the sender when there is none. */
       replyTo?: '' | string
+      /** Whether to count the opens of its messages. */
+      openTracking?: boolean
+      /** Whether to count the clicks in its messages. */
+      clickTracking?: boolean
       /** New HTML, or `null` to remove it. A broadcast built from blocks takes `design` in its place. */
       html?: string | null
       /** New plain text, or `null` to remove it. A broadcast built from blocks takes `design` in its place. */
@@ -2180,7 +2188,7 @@ export interface OpenSendInputs {
     versions: {
       /** The id of the item. */
       id: string
-      /** How many versions to return, from 1 to 20. Without it you get 10. */
+      /** How many versions to return, from 1 to 100, as every list takes. A page holds 20 at most, since a flow can be a megabyte, and `hasMore` says when there are more. Without it you get 10. */
       limit?: number
       /** How many versions to skip. Use it with `limit` to read the next page. */
       offset?: number
@@ -3684,6 +3692,10 @@ export interface OpenSendOutputs {
       from: string
       /** The address replies go to. Empty when it is the default of the workspace, or the sender when there is none. */
       replyTo: string
+      /** Whether the opens of its messages are counted. On unless it was switched off. */
+      openTracking: boolean
+      /** Whether the clicks in its messages are counted. On unless it was switched off. */
+      clickTracking: boolean
       /** The HTML of the message, or `null`. */
       html: string | null
       /** The plain text of the message, or `null`. */
@@ -3756,6 +3768,10 @@ export interface OpenSendOutputs {
           from: string
           /** The address replies go to. Empty when it is the default of the workspace, or the sender when there is none. */
           replyTo: string
+          /** Whether the opens of its messages are counted. On unless it was switched off. */
+          openTracking: boolean
+          /** Whether the clicks in its messages are counted. On unless it was switched off. */
+          clickTracking: boolean
           /** The HTML of the message, or `null`. */
           html: string | null
           /** The plain text of the message, or `null`. */

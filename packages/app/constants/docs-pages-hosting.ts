@@ -21,6 +21,7 @@ import { SITE_SERVER_MEASURE, SITE_SERVER_SIZES, siteGigabytesPerMillion } from 
 import { docsCliNotOut } from '@/constants/docs-pages-cli'
 import { siteServerOut } from '@/constants/site-changelog-npm'
 import {
+  SITE_SERVER_CONTENT_ID_VERSION,
   SITE_SERVER_ENGINE_VERSION,
   SITE_SERVER_FIRST_VERSION,
   SITE_SERVER_OPEN_EMAIL_VERSION,
@@ -838,7 +839,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
             ],
             [
               'Headers and files',
-              `${OPEN_EMAIL_NAME} writes a few headers itself and takes them from no sender, such as \`Content-ID\` and \`Authentication-Results\`: an email that carries one is refused, and the answer names it. A server newer than ${SITE_SERVER_OPEN_EMAIL_VERSION} refuses an email whose files carry a \`contentId\` too, since ${OPEN_EMAIL_NAME} shows no file in place. Version ${SITE_SERVER_OPEN_EMAIL_VERSION} sends such a file as an ordinary attachment. The type of a file goes without its parameters`,
+              `${OPEN_EMAIL_NAME} writes a few headers itself and takes them from no sender, such as \`Content-ID\` and \`Authentication-Results\`: an email that carries one is refused, and the answer names it. From ${SITE_SERVER_CONTENT_ID_VERSION}, the server refuses an email whose files carry a \`contentId\` too, since ${OPEN_EMAIL_NAME} shows no file in place. Version ${SITE_SERVER_OPEN_EMAIL_VERSION} sends such a file as an ordinary attachment. The type of a file goes without its parameters`,
             ],
             [
               'The sandbox and mailboxes',
@@ -931,7 +932,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           'The `From` header is the sender, so its domain has to be verified, as with the API.',
           'The envelope decides who gets the email. An address of `To` or `Cc` that the program did not give with `RCPT TO` is left out, and one it gave that is in neither header is sent as a bcc.',
           'When nobody is left in `To`, the addresses of `Cc` take its place. When `Cc` is empty too, each recipient gets an email of their own, addressed to them alone, so nobody sees anybody else.',
-          'The subject, the text, the HTML, `Reply-To` and the attachments are kept. An image that the HTML shows by its content id stays in place in a server newer than 0.2.0, which hands its content id to the API. Version 0.2.0 sends such an image as an attachment, so link images by address there.',
+          `The subject, the text, the HTML, \`Reply-To\` and the attachments are kept. An image that the HTML shows by its content id stays in place in a server of ${SITE_SERVER_CONTENT_ID_VERSION} or newer, which hands its content id to the API. Version ${SITE_SERVER_OPEN_EMAIL_VERSION} sends such an image as an attachment, so link images by address there.`,
           `Other headers go along when the API takes them, ${DASHBOARD_EMAIL_HEADERS_MAX} at most. The ones the platform writes itself and the \`Content-\` headers are left out, and so are the names in \`To\` and \`Cc\`.`,
         ),
         docsTable(

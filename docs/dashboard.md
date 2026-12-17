@@ -1270,7 +1270,7 @@ Where the page could say more than the product does, this is what holds:
   source), and the star count shows its real number. A clone is for changing the code, and
   `/contribute` gives a contributor's commands. A server of one's own comes from the one line on
   `/self-host`, which installs the image. The image is public since 2026-12-13.
-  `@open-send/server` is on npm since 2026-12-13, at 0.2.0 since 2026-12-15, so the hosting docs
+  `@open-send/server` is on npm since 2026-12-13, at 0.3.0 since 2026-12-17, so the hosting docs
   give the
   installer without Docker and `cloud-init.sh` too.
 - **The licence answers follow `LICENSE`.** The product is under MIT, and the website, its
@@ -9328,7 +9328,8 @@ gained from 15 to 17 December, the engine at 0.2.0 (the image's argument, and `^
 `peerDependencies`: the engine that keeps pictures in place by content id and counts statistics
 in a time zone), and that day's fixes of `upgrade`, the installers and the settings Docker
 passes on. Its cut is pushed with its release, so that `coolify.yaml` on `main` never names an
-image the registry does not have.
+image the registry does not have: it was published that day, the image from `d6a4f6959` right
+after its push and then the package, by an agent at the owner's word ("publish everything").
 The package's README, which npm shows, says the server sends with its own engine, or through
 the platform or OpenEmail, and that the installer adds the engine beside the package.
 

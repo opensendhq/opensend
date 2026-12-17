@@ -1,8 +1,8 @@
 {
   "python": {
-    "version": "1.1.0",
-    "digest": "30dbdee43a36b550c133d6f525db6dc497174b03f868f310a8f38b22da030f71",
-    "files": 11
+    "version": "1.2.0",
+    "digest": "be8a112370ce825b4f3dbd9deaa47b2c712c3b34f1557d059d977f0e24463404",
+    "files": 12
   },
   "ruby": {
     "version": "1.1.0",
@@ -10,8 +10,8 @@
     "files": 12
   },
   "go": {
-    "version": "1.1.0",
-    "digest": "cf64c811cb7d4cd50b6b51124b63870cb9da7f93244d799bd38a253cbfe8d038",
+    "version": "1.2.0",
+    "digest": "100f5008dd4a9451454b0c0ace29f5e8d1a9121b5138a0868ae98910804fc9b9",
     "files": 13
   },
   "php": {
@@ -20,8 +20,8 @@
     "files": 35
   },
   "laravel": {
-    "version": "1.1.0",
-    "digest": "623f9bffc520cb46fba4a7a50bec8b303b8602070c3868fcb6068d9d3e9d672d",
+    "version": "1.2.0",
+    "digest": "c6f1c1e61eff7872e0accc03efc764ac0612d10b261069372b3e164651610767",
     "files": 10
   },
   "java": {
@@ -35,8 +35,8 @@
     "files": 39
   },
   "rust": {
-    "version": "1.0.0",
-    "digest": "39235d561210d7e930d493dab22e2b09e5e9889dad19ed1c67b717c57b386de5",
-    "files": 36
+    "version": "1.1.0",
+    "digest": "f5ac6efe739f572ae6fb373f24ff1c15592e75cc62cd70e28288410d63da8e98",
+    "files": 37
   }
 }
