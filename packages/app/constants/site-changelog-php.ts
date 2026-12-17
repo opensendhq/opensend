@@ -20,6 +20,7 @@ export const SITE_CHANGELOG_PHP: SiteChangelogRelease[] = [
   {
     date: '2026-12-15',
     version: '1.1.0',
+    published: '2026-12-17',
     title: () => m['site.changelog.releases.serverInspectTitle'](),
     summary: () => m['site.changelog.releases.serverInspectSummary'](),
     changes: [

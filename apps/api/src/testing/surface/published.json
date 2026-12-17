@@ -1,6 +1,6 @@
 {
-  "sdk": "1.4.0",
-  "cli": "1.2.0",
+  "sdk": "1.5.0",
+  "cli": "1.3.0",
   "methods": [
     {
       "name": "emails.send",
@@ -244,6 +244,16 @@
           }
         },
         {
+          "name": "attachments[].contentId",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9._+=$@-]+$"
+          }
+        },
+        {
           "name": "scheduledAt",
           "kind": "text",
           "required": false,
@@ -283,6 +293,7 @@
         "attachments[].filename",
         "attachments[].contentType",
         "attachments[].size",
+        "attachments[].contentId",
         "templateId",
         "automation",
         "automation.id",
@@ -582,6 +593,7 @@
         "attachments[].filename",
         "attachments[].contentType",
         "attachments[].size",
+        "attachments[].contentId",
         "templateId",
         "automation",
         "automation.id",
@@ -635,6 +647,7 @@
         "attachments[].filename",
         "attachments[].contentType",
         "attachments[].size",
+        "attachments[].contentId",
         "templateId",
         "automation",
         "automation.id",
@@ -688,6 +701,7 @@
         "attachments[].filename",
         "attachments[].contentType",
         "attachments[].size",
+        "attachments[].contentId",
         "templateId",
         "automation",
         "automation.id",
@@ -2794,6 +2808,7 @@
         "attachments[].filename",
         "attachments[].contentType",
         "attachments[].size",
+        "attachments[].contentId",
         "templateId",
         "automation",
         "automation.id",
@@ -5653,6 +5668,7 @@
         "attachments[].filename",
         "attachments[].contentType",
         "attachments[].size",
+        "attachments[].contentId",
         "templateId",
         "automation",
         "automation.id",
@@ -14192,6 +14208,15 @@
           "limits": {}
         },
         {
+          "name": "timezone",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
           "name": "grain",
           "kind": "text",
           "required": false,
@@ -14226,8 +14251,7 @@
           "kind": "text",
           "required": false,
           "limits": {
-            "maxLength": 330,
-            "pattern": "^[A-Za-z0-9_-]{1,256}(?::[A-Za-z0-9_-]{1,256})?$"
+            "maxLength": 3320
           }
         }
       ],
@@ -14237,6 +14261,7 @@
         "from",
         "to",
         "grain",
+        "timezone",
         "totals",
         "totals.sent",
         "totals.recipients",
@@ -15466,6 +15491,47 @@
         "data[].createdAt",
         "total",
         "hasMore"
+      ]
+    },
+    {
+      "name": "webhooks.redeliver",
+      "verb": "POST",
+      "path": "/v1/webhooks/:id/deliveries/:deliveryId/redeliver",
+      "tool": "webhooks_redeliver",
+      "scope": "webhooks:write",
+      "idOnly": false,
+      "idFirst": true,
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "deliveryId",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      ],
+      "answers": [
+        "object",
+        "id",
+        "webhookId",
+        "type",
+        "state",
+        "status",
+        "attempts",
+        "error",
+        "nextAttemptAt",
+        "createdAt"
       ]
     },
     {
@@ -18048,6 +18114,30 @@
       ]
     },
     {
+      "name": "server.inspect",
+      "verb": "GET",
+      "path": "/v1/server/sending",
+      "tool": "server_inspect",
+      "scope": "workspace:read",
+      "idOnly": false,
+      "idFirst": false,
+      "fields": [],
+      "answers": [
+        "object",
+        "way",
+        "running",
+        "key",
+        "openEmailKey",
+        "engine",
+        "domains",
+        "smtp",
+        "smtp.host",
+        "smtp.port",
+        "smtp.plainHost",
+        "smtp.plainPort"
+      ]
+    },
+    {
       "name": "account.get",
       "verb": "GET",
       "path": "/v1/account",
@@ -18386,6 +18476,7 @@
       "opensend webhooks remove",
       "opensend webhooks test",
       "opensend webhooks deliveries",
+      "opensend webhooks redeliver",
       "opensend imports inspect",
       "opensend imports create",
       "opensend imports get",
@@ -18433,6 +18524,7 @@
       "opensend members update",
       "opensend members remove",
       "opensend server get",
+      "opensend server inspect",
       "opensend account get",
       "opensend methods list"
     ],
@@ -18525,6 +18617,18 @@
           "help"
         ],
         "values": []
+      },
+      {
+        "command": "ask",
+        "switches": [
+          "help",
+          "json",
+          "yes",
+          "noInput"
+        ],
+        "values": [
+          "profile"
+        ]
       }
     ],
     "globalSwitches": [

@@ -43,6 +43,16 @@ type WorkspaceGetOutputServices = {
   /** `ok` when it works, `off` when it is not connected, `degraded` or `down` when it fails. */
   state: 'ok' | 'off' | 'degraded' | 'down'
 }
+type EmailsSendOutputAttachments = {
+  /** The name of the file. */
+  filename: string
+  /** The media type of the file, or `null` when none was given. */
+  contentType: string | null
+  /** The size of the file in bytes, or `null` when it was given by address. */
+  size: number | null
+  /** The content id the HTML shows the file by in place, after `cid:`, or `null` for a file that is only attached. */
+  contentId: string | null
+}
 type ContactPropertiesCreateOutput = {
   object: 'contact_property'
   /** The id of the property. */
@@ -756,7 +766,7 @@ export interface OpenSendInputs {
         }
       /** The id of a topic to send the email on. Each address in `to`, `cc` and `bcc` is then checked by itself: a contact who is unsubscribed or does not get the topic is left out, and an address that is no contact follows the default of the topic. When nobody in `to` is left, the email is not sent and is kept as `failed`. With `scheduledAt` the check is made again when that time comes. */
       topicId?: string
-      /** Files to attach. Up to 10, and 10 MB together. */
+      /** Files to attach. Up to 10, and 10 MB together. A file with a `contentId` is shown in place where the HTML names it. */
       attachments?: Array<{
           /** The name of the file as the recipient sees it. */
           filename: string
@@ -766,6 +776,8 @@ export interface OpenSendInputs {
           path?: string
           /** The media type of the file, such as `application/pdf`. Without it the type is taken from the name. */
           contentType?: string
+          /** Shows the file in place inside the HTML, which names it as `cid:` and this id, as `<img src="cid:logo">` does for `logo`. Letters, digits and `. _ - + = $ @`, 128 at most, and one of its own for each file of the email. */
+          contentId?: string
         }>
       /** When to send it, as an ISO 8601 time with an offset, such as `2026-12-01T09:00:00Z`. Up to 30 days ahead. Without it the email is sent now. With `topicId` it goes out up to a minute after that time, to the addresses that still get the topic then. */
       scheduledAt?: string
@@ -2384,19 +2396,21 @@ export interface OpenSendInputs {
      * @see https://opensend.sh/docs/api/metrics/inspect
      */
     inspect: {
-      /** The period to look at: `today`, `week`, `month`, `year`, `all` or `custom`, in whole days in UTC. Without it you get the last month. `all` is the last year, the longest period the platform answers. */
+      /** The period to look at: `today`, `week`, `month`, `year`, `all` or `custom`, in whole days, in UTC or in `timezone`. Without it you get the last month. `all` is the last year, the longest period the platform answers. */
       range?: 'today' | 'week' | 'month' | 'year' | 'all' | 'custom'
       /** The first day of a `custom` period, as a date such as `2026-11-01`. */
       from?: string
       /** The last day of a `custom` period, as a date such as `2026-11-30`. */
       to?: string
+      /** The time zone the days are cut in, such as `Europe/Berlin`: each day then runs from midnight to midnight there, summer time included. Without it the days are in UTC. */
+      timezone?: string
       /** How long each point of the series is: `minute`, `hour` or `day`. Without it you get `day`. `minute` takes a period of one day, and `hour` one of 60 days at most. */
       grain?: 'minute' | 'hour' | 'day'
       /** Only the emails sent from this address. */
       sender?: string
       /** Only the emails sent to this address, and of their recipients only this one. */
       recipient?: string
-      /** Only the emails that carry this tag: its name, such as `campaign`, or its name and value, such as `campaign:welcome`. */
+      /** Only the emails that carry this tag: its name, such as `campaign`, or its name and value, such as `campaign:welcome`. Several tags separated by commas, up to 10, keep the emails that carry every one. */
       tag?: string
     }
   }
@@ -2438,7 +2452,7 @@ export interface OpenSendInputs {
      */
     connections: Record<string, never>
     /**
-     * Connect a DNS provider. Starts a connection to a DNS provider and answers the page where a person signs in to it and allows the sending platform to write records. Not available yet: the sending platform cannot finish a connection started here, so it answers `dns_connect_unavailable` and the records are added by hand. `connectable` in `domains.connections` says when that changes.
+     * Connect a DNS provider. Starts a connection to a DNS provider and answers the page where a person signs in to it and allows the sending platform to write records. The provider then sends the person back to the dashboard, which finishes the connection for the workspace they are signed in to, so a link forwarded to somebody else connects nothing. Where the sending platform cannot do that, it answers `dns_connect_unavailable`, and `connectable` in `domains.connections` says so.
      *
      * Calls `POST /v1/domains/connections`.
      * @see https://opensend.sh/docs/sdk/domains/connect
@@ -2713,6 +2727,19 @@ export interface OpenSendInputs {
       before?: string
       /** The id of the item. */
       id: string
+    }
+    /**
+     * Redeliver webhook event. Posts one delivery to its endpoint again, now: the same event with the same id, under a new signature, so an endpoint that keeps the ids it has seen can tell a repeat from a new event. It counts as one more try. A try that is not answered with 2xx is tried again later while the delivery has tries left, and one with none left stays failed. Use it once an endpoint that failed is fixed.
+     *
+     * Calls `POST /v1/webhooks/{id}/deliveries/{deliveryId}/redeliver`.
+     * @see https://opensend.sh/docs/sdk/webhooks/redeliver
+     * @see https://opensend.sh/docs/api/webhooks/redeliver
+     */
+    redeliver: {
+      /** The id of the item. */
+      id: string
+      /** The id of the delivery, as the list of deliveries gives it. */
+      deliveryId: string
     }
   }
   imports: {
@@ -3419,6 +3446,14 @@ export interface OpenSendInputs {
      * @see https://opensend.sh/docs/api/server/get
      */
     get: Record<string, never>
+    /**
+     * Inspect how the server sends. How a server a team hosts itself sends email: through Nextmail with a key, with the engine on the server, or through OpenEmail with a key. It says whether a key is saved and never the key. Only the owner of the server, signed in, is told how many domains it holds, and on our cloud it says the email goes through Nextmail.
+     *
+     * Calls `GET /v1/server/sending`.
+     * @see https://opensend.sh/docs/sdk/server/inspect
+     * @see https://opensend.sh/docs/api/server/inspect
+     */
+    inspect: Record<string, never>
   }
   account: {
     /**
@@ -3458,7 +3493,7 @@ export interface OpenSendInputs {
           role: 'user' | 'assistant'
           /** What was said. */
           text: string
-          /** Files that go with the question, on the last message only: text files in UTF-8 (plain text, CSV, JSON, Markdown, HTML, `.eml`) of up to 1 MB, and PNG, JPEG, WebP or GIF images of up to 3 MB, 6 MB together. They are read for this question and not kept. */
+          /** Files that go with the question, on the last message only: text files in UTF-8 (plain text, CSV, JSON, Markdown, HTML, `.eml`) of up to 1 MB, PNG, JPEG, WebP or GIF images of up to 3 MB, and PDFs with text and Excel spreadsheets (`.xlsx`) of up to 3 MB, read as their text, 6 MB together. They are read for this question and not kept. */
           files?: Array<{
               /** The name of the file, such as `contacts.csv`. The model is shown it. */
               name: string
@@ -3531,14 +3566,7 @@ export interface OpenSendOutputs {
           [key: string]: string
         }
       /** The files that were attached. Their content is not kept. */
-      attachments: Array<{
-          /** The name of the file. */
-          filename: string
-          /** The media type of the file, or `null` when none was given. */
-          contentType: string | null
-          /** The size of the file in bytes, or `null` when it was given by address. */
-          size: number | null
-        }>
+      attachments: EmailsSendOutputAttachments[]
       /** The id of the template it was built from, or `null`. */
       templateId: string | null
       /** The automation run that sent it, or `null` for an email you sent yourself. */
@@ -5068,12 +5096,14 @@ export interface OpenSendOutputs {
       object: 'statistics'
       /** Whether the sending platform can be asked about this workspace. It is false while sending is not connected, and on a server whose workspaces share one platform workspace, and then every figure is zero and every list is empty. */
       connected: boolean
-      /** The start of the period: midnight UTC of its first day. */
+      /** The start of the period: midnight of its first day, in UTC or in `timezone`. */
       from: string
-      /** The end of the period: midnight UTC after its last day. */
+      /** The end of the period: midnight after its last day, in UTC or in `timezone`. */
       to: string
       /** How long each point of `series` is: `minute`, `hour` or `day`. */
       grain: 'minute' | 'hour' | 'day'
+      /** The time zone the days of `series` are cut in, or `null` for UTC. A platform that cannot cut days in a time zone answers in UTC, and this says so. */
+      timezone: string | null
       /** What the platform measured over the whole period. Each recipient is counted once, by where it stands now. */
       totals: {
           /** How many emails the sending platform accepted in the period. Test emails never reach it, so none of them is here. */
@@ -5194,13 +5224,13 @@ export interface OpenSendOutputs {
         }>
       /** Whether DNS connections are available here. Without them the list is empty and records are published by hand. */
       connected: boolean
-      /** Whether `domains.connect` can start a connection from here. `false` until the sending platform can finish a connection started here: until then it answers `dns_connect_unavailable`. */
+      /** Whether `domains.connect` can start a connection from here. `false` where the sending platform cannot finish a connection started here, which is when `domains.connect` answers `dns_connect_unavailable`. */
       connectable: boolean
     }
-    /** Connect a DNS provider. Starts a connection to a DNS provider and answers the page where a person signs in to it and allows the sending platform to write records. Not available yet: the sending platform cannot finish a connection started here, so it answers `dns_connect_unavailable` and the records are added by hand. `connectable` in `domains.connections` says when that changes. */
+    /** Connect a DNS provider. Starts a connection to a DNS provider and answers the page where a person signs in to it and allows the sending platform to write records. The provider then sends the person back to the dashboard, which finishes the connection for the workspace they are signed in to, so a link forwarded to somebody else connects nothing. Where the sending platform cannot do that, it answers `dns_connect_unavailable`, and `connectable` in `domains.connections` says so. */
     connect: {
       object: 'dns_connection_start'
-      /** The page where a person signs in to the DNS provider and allows the sending platform to write records. Open it in a browser. It works once and runs out after a few minutes. */
+      /** The page where a person signs in to the DNS provider and allows the sending platform to write records. Open it in a browser, as a member of the workspace who is signed in to the dashboard: the provider sends them back to the dashboard, which finishes the connection for that workspace. It works once and runs out after 30 minutes. */
       url: string
     }
     /** Remove a DNS connection. Removes a DNS connection. The records it wrote are taken out of the zones and the records they replaced are put back, so a domain that relied on them stops verifying until its records are published again. */
@@ -5491,6 +5521,8 @@ export interface OpenSendOutputs {
       /** Whether more items follow this page. */
       hasMore: boolean
     }
+    /** Redeliver webhook event. Posts one delivery to its endpoint again, now: the same event with the same id, under a new signature, so an endpoint that keeps the ids it has seen can tell a repeat from a new event. It counts as one more try. A try that is not answered with 2xx is tried again later while the delivery has tries left, and one with none left stays failed. Use it once an endpoint that failed is fixed. */
+    redeliver: WebhooksTestOutput
   }
   imports: {
     /** Look into another account. Counts what a key can read in a Resend account: domains, contacts, templates, webhooks and the rest, and says which of them an import brings over. It reads and changes nothing, there or here, and the key is not kept. */
@@ -5958,6 +5990,33 @@ export interface OpenSendOutputs {
           limit: number | null
         }>
     }
+    /** Inspect how the server sends. How a server a team hosts itself sends email: through Nextmail with a key, with the engine on the server, or through OpenEmail with a key. It says whether a key is saved and never the key. Only the owner of the server, signed in, is told how many domains it holds, and on our cloud it says the email goes through Nextmail. */
+    inspect: {
+      object: 'server_sending'
+      /** What the owner chose in the dashboard: `platform` to send through Nextmail with a key, `engine` to send with the engine on this server, `openemail` to send through OpenEmail with an account API key. `null` while nothing was chosen there, and the settings the server started with decide. */
+      way: 'platform' | 'engine' | 'openemail' | null
+      /** How the server sends right now, or `null` while it cannot send. On our cloud it is `platform` while Nextmail is connected. */
+      running: 'platform' | 'engine' | 'openemail' | null
+      /** Whether an API key of Nextmail is saved on the server. The key itself is never returned. */
+      key: boolean
+      /** Whether an account API key of OpenEmail is saved on the server. The key itself is never returned. */
+      openEmailKey: boolean
+      /** Whether the engine is installed on this server, so that it can be chosen. */
+      engine: boolean
+      /** How many domains the workspaces of this server have. A domain is registered with one way of sending, so the way can change only while this is 0. It counts every workspace, so only the owner of the server is told: anybody else, and every caller on our cloud, gets `null`. */
+      domains: number | null
+      /** Where the server takes email over SMTP, with an API key as the password, or `null` while SMTP is off. Only a server a team hosts itself has it. */
+      smtp: {
+          /** The name a program connects to for SMTP: the host of the server's address. */
+          host: string
+          /** The port that speaks TLS from the first byte, or `null` when it is off. */
+          port: number | null
+          /** The address the port without TLS listens on, or `null` when it is off. It takes a sign-in only from this machine and from trusted proxies. */
+          plainHost: string | null
+          /** The port without TLS, or `null` when it is off. */
+          plainPort: number | null
+        } | null
+    }
   }
   account: {
     /** Retrieve account. Who is asking and every workspace they can open. For a person it also joins any workspace they were invited to. */
@@ -6005,7 +6064,7 @@ export interface OpenSendOutputs {
           /** The group the method belongs to. */
           namespace: 'emails' | 'broadcasts' | 'audiences' | 'templates' | 'automations' | 'metrics' | 'domains' | 'apiKeys' | 'webhooks' | 'logs' | 'workspace' | 'members' | 'methods' | 'account' | 'inbound' | 'contacts' | 'billing' | 'ask' | 'suppressions' | 'runs' | 'events' | 'imports' | 'topics' | 'contactProperties' | 'images' | 'server'
           /** What the method does within its group. */
-          call: 'send' | 'create' | 'get' | 'list' | 'update' | 'remove' | 'verify' | 'publish' | 'pause' | 'resume' | 'invite' | 'test' | 'deliveries' | 'plans' | 'checkout' | 'portal' | 'close' | 'invoices' | 'batch' | 'cancel' | 'retry' | 'chats' | 'chat' | 'save' | 'forget' | 'duplicate' | 'enroll' | 'versions' | 'version' | 'starters' | 'starter' | 'restore' | 'backfill' | 'inspect' | 'render' | 'edit' | 'join' | 'leave' | 'add' | 'upload' | 'attachments' | 'attachment' | 'connections' | 'connect' | 'disconnect' | 'dns'
+          call: 'send' | 'create' | 'get' | 'list' | 'update' | 'remove' | 'verify' | 'publish' | 'pause' | 'resume' | 'invite' | 'test' | 'deliveries' | 'redeliver' | 'plans' | 'checkout' | 'portal' | 'close' | 'invoices' | 'batch' | 'cancel' | 'retry' | 'chats' | 'chat' | 'save' | 'forget' | 'duplicate' | 'enroll' | 'versions' | 'version' | 'starters' | 'starter' | 'restore' | 'backfill' | 'inspect' | 'render' | 'edit' | 'join' | 'leave' | 'add' | 'upload' | 'attachments' | 'attachment' | 'connections' | 'connect' | 'disconnect' | 'claim' | 'dns'
           /** `query` for a method that only reads and is called with GET, `mutation` for every other method. */
           kind: 'query' | 'mutation'
           /** The method in a few words. */

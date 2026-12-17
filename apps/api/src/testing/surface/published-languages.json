@@ -5,23 +5,23 @@
     "files": 11
   },
   "ruby": {
-    "version": "1.0.0",
-    "digest": "065e31111115765cbe3be03fed71d43ffc209c039ed4f606924ce4b3f93ae101",
-    "files": 11
-  },
-  "go": {
-    "version": "1.0.0",
-    "digest": "46d5be21ac3d8ee1a305cb5334e59bb2fc61dbec236c1ab56b3a816ebd393a97",
+    "version": "1.1.0",
+    "digest": "a6a05d2d766ae930d38783a4535fd53ba89a27d401782b2195e40a39661cdce3",
     "files": 12
   },
+  "go": {
+    "version": "1.1.0",
+    "digest": "cf64c811cb7d4cd50b6b51124b63870cb9da7f93244d799bd38a253cbfe8d038",
+    "files": 13
+  },
   "php": {
-    "version": "1.0.0",
-    "digest": "cb8c0f3c6cccf4f691c0c604e15135fe1a5a987042f5f33f2a1c2e2b13c609ac",
+    "version": "1.1.0",
+    "digest": "7f49a094e2d258a4a3f69de02844a5c7f0888f2210de7305e8b85205508b48bb",
     "files": 35
   },
   "laravel": {
-    "version": "1.0.0",
-    "digest": "f0cbea87624adcd7ab471bdedbdfce49a8e065de8004b9fd68d147e0124a0d6b",
+    "version": "1.1.0",
+    "digest": "623f9bffc520cb46fba4a7a50bec8b303b8602070c3868fcb6068d9d3e9d672d",
     "files": 10
   },
   "java": {
@@ -30,9 +30,9 @@
     "files": 38
   },
   "dotnet": {
-    "version": "1.0.0",
-    "digest": "d0d492ba9377dfa0d606b2292992ae0b54033458f7f4b9152cb604dbf517a376",
-    "files": 38
+    "version": "1.1.0",
+    "digest": "0ac8a017bdbb1496c71cef748555b5d7dbff483b00d925c192de6c1ef597c078",
+    "files": 39
   },
   "rust": {
     "version": "1.0.0",
