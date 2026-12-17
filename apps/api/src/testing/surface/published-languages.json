@@ -25,9 +25,9 @@
     "files": 10
   },
   "java": {
-    "version": "1.0.0",
-    "digest": "e718148f594432230d3b280d63051af5694302d3e147583b837c12a01915f9e4",
-    "files": 38
+    "version": "1.1.0",
+    "digest": "12ad3cbeb1293d2a17f66daac3037b7c4e14fd87011b7f189bfa27dd86a9ed13",
+    "files": 39
   },
   "dotnet": {
     "version": "1.1.0",
