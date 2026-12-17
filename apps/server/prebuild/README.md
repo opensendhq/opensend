@@ -84,14 +84,14 @@ A password is asked for twice, or read from standard input with `--password-stdi
 | `SERVER_HOST`, `SERVER_PORT` | `127.0.0.1`, `3000` | Where it listens. Put a proxy that does `https` in front |
 | `SERVER_DATA_DIR` | `data` | The folder for the database, the files and the engine |
 | `SERVER_SIGN_UPS` | `closed` | What a new server starts with: `open` lets anyone who reaches the address make an account. After the first start, change it under Settings, Server |
-| `SERVER_PLAN_LIMITS` | none | The limits a new server starts with, as `name=number` pairs, such as `members=10, domains=5`. `transactional`, `marketing`, `contacts`, `domains` and `members` stop at their number. `received`, `requests` and `storage` are only shown. What is not named has no limit. After the first start, change them under Settings, Server |
+| `SERVER_PLAN_LIMITS` | none | The limits a new server starts with, as `name=number` pairs, such as `members=10, domains=5`. `transactional`, `marketing`, `contacts`, `domains` and `members` stop at their number, and `storage`, in bytes, stops uploads and received files once it is full (`storage_full`). `received` and `requests` are only counted. What is not named has no limit. After the first start, change them under Settings, Server |
 | `SERVER_ENGINE` | `on` | `off` never starts the engine |
 | `SERVER_TRUSTED_PROXIES` | none | Addresses or ranges, such as `172.16.0.0/12`, of a proxy that is not on the same machine. The server then reads the visitor's address from what that proxy forwards, so limits per address stay per visitor |
 | `SERVER_SETUP_CODE` | made by the server | The code the setup page asks for, when you want to choose it: at least 12 letters or digits, with dashes, dots and underscores allowed between them |
 | `NEXTMAIL_API_KEY` | none | A key for the hosted platform, for a server that is set up without the dashboard. With one, the engine is not started. A choice saved under Settings, Server replaces it |
 | `OPENEMAIL_API_KEY` | none | An account API key of OpenEmail, for a server that sends through OpenEmail and is set up without the dashboard. It is read only where `NEXTMAIL_API_KEY` is not set, and the engine is not started with it. A choice saved under Settings, Server replaces it |
 | `OPENEMAIL_API_URL` | `https://api.open.email` | The address of the OpenEmail API, for an OpenEmail deployment of your own. It has to be an `https` address |
-| `PLATFORM_TENANCY` | `shared` | With a platform key, every workspace sends through the platform workspace the key belongs to, which works on every plan of the platform and makes nothing in your account. The workspaces then share one suppression list, one set of limits and one reputation. `own` gives each workspace a platform workspace of its own instead, which needs a plan with room for them |
+| `PLATFORM_TENANCY` | `shared` | With a platform key, every workspace sends through the platform workspace the key belongs to, and a domain belongs to the workspace that added it first. The server makes a webhook for each workspace and a route for each domain there. The workspaces share one suppression list, one set of limits and one reputation. `own` gives each workspace a profile of its own inside that platform workspace, which needs a key that may also make profiles and keys |
 | `MAIL_FROM` | none | The address sign-in codes and invitations are sent from. Add its domain in the dashboard and verify it first: the server's own mail leaves through that workspace |
 | `SUPPORT_EMAIL` | none | Your own support address. A reply to the server's own mail goes there |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | none | The two keys of a Cloudflare Turnstile widget made for your address. With both set, asking for a sign-in code needs a passed check |
@@ -168,9 +168,10 @@ not start without it. Our hosted service does not offer SMTP yet.
 
 - A proxy in front that serves `SERVER_URL` over `https` and forwards to the port above.
 - The DNS records the dashboard lists for each domain you add.
-- For the engine: port 25 open both ways and a fixed address with a
-  `PTR` record. Most cloud providers block outgoing port 25 on new accounts and open it on
-  request.
+- For the engine: port 25 open in both directions, and a `PTR` record that names the server for
+  its address. Many hosting companies block port 25 by default: some open it when you ask, some
+  only after a first paid invoice, and some name no way to open it. Read the rule of your host
+  before you rent the server.
 - A backup of the data folder and of `AUTH_SECRET`, together.
 
 ## With Docker
@@ -240,8 +241,10 @@ opensend-server upgrade
 opensend-server password someone@example.com
 ```
 
-`upgrade` installs the newest version of the server, and of the engine when it is installed,
-writes the service files of that version and restarts. Running `install.sh` again does no harm: it keeps your settings.
+`upgrade` installs the newest version of the server, and the version of the engine that server
+asks for when the engine is installed, writes the service files of that version and restarts.
+A server installed this way at 0.2 upgrades within 0.2 only: run
+`bun add @open-send/server@latest` once in `/opt/opensend`, then `opensend-server upgrade`. Running `install.sh` again does no harm: it keeps your settings.
 
 This part has run on test servers of our own, with Ubuntu 24.04 and Debian 12. Read `install.sh`
 before you trust it.

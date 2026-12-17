@@ -9207,7 +9207,9 @@ Ubuntu server: it installs Caddy and Bun, makes the user and the folders, instal
 package, runs `setup`, starts everything and ends with the address of the setup page and its
 code, which it asks the program for (`owner`). It installs the engine (`@nextmail/engine`)
 unless `ENGINE_PACKAGE` is set empty (since 2026-12-15, Sending, above), in a second `bun add`
-that may fail without stopping anything, and its last lines follow what is installed: with the
+that may fail without stopping anything, at the range the installed server's `peerDependencies`
+asks for (since 2026-12-17; before, it took the newest engine, 0.2.0 from 2026-12-16, while
+server 0.2.0 asks for `^0.1.0` and its image carries 0.1.0), and its last lines follow what is installed: with the
 engine, port 25 and the PTR record, and without it a key of the platform or of OpenEmail on the
 setup page. `install-docker.sh` asks the server it has just started for its version: from 0.2.0
 on, whose image carries the engine, its line names all three ways, and on a 0.1 image, which
@@ -9294,6 +9296,14 @@ installer with Docker, Coolify, and any platform that runs a container. Seven fi
 `compose.build.yaml`, `coolify.yaml`, `install-docker.sh` and its first-boot form
 `cloud-init-docker.sh`.
 
+`upgrade` runs `bun add` of the server's package at `@latest`, and, when the engine is
+installed, of the engine at the range that server's `peerDependencies` asks for. Until
+2026-12-17 it ran `bun update`, which stays inside the range `bun add` wrote (`^0.2.0`), so a
+0.2 server never reached 0.3 by `upgrade`: the wrapper a 0.2 server wrote still does, and its
+owner runs `bun add @open-send/server@latest` once in `/opt/<product>` (the server's README says
+so). The two Docker files, `compose.yaml` and its copy in `install-docker.sh`, and
+`coolify.yaml` hand the server `SERVER_ENGINE`, `PLATFORM_TENANCY`, `NEXTMAIL_API_URL` and
+`OPENEMAIL_API_URL` from `.env` since that day; before, setting them there did nothing.
 - **The image** is `ghcr.io/opensendhq/opensend` (`PRODUCT_IMAGE` in the config), tagged with the
   server's version and `latest`. It is built from the repository, in two stages. The first
   installs the workspace and runs `bun run server:build` in `apps/server`, which is `server:npm`

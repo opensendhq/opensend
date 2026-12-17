@@ -3,7 +3,8 @@
 set -euo pipefail
 
 NAME=opensend
-SERVER_PACKAGE="${SERVER_PACKAGE:-@open-send/server}"
+SERVER_NAME=@open-send/server
+SERVER_PACKAGE="${SERVER_PACKAGE:-$SERVER_NAME}"
 ENGINE_NAME=@nextmail/engine
 ENGINE_PACKAGE="${ENGINE_PACKAGE-$ENGINE_NAME}"
 URL="${1:-${SERVER_URL:-}}"
@@ -77,6 +78,10 @@ say "installing the server"
 cd "$APP_DIR"
 [ -f package.json ] || printf '{"private":true}\n' >package.json
 "$BUN" add "$SERVER_PACKAGE"
+if [ "$ENGINE_PACKAGE" = "$ENGINE_NAME" ]; then
+  ENGINE_RANGE="$("$BUN" -e "process.stdout.write(require('./node_modules/$SERVER_NAME/package.json').peerDependencies?.['$ENGINE_NAME'] ?? '')" 2>/dev/null || true)"
+  [ -z "$ENGINE_RANGE" ] || ENGINE_PACKAGE="$ENGINE_NAME@$ENGINE_RANGE"
+fi
 if [ -n "$ENGINE_PACKAGE" ]; then
   if "$BUN" add "$ENGINE_PACKAGE" >/dev/null 2>&1; then
     say "installed the engine, which sends from this server"

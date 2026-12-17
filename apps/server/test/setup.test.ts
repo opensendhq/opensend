@@ -262,11 +262,13 @@ describe('the files of a server', () => {
     expect(readFileSync(join(root, paths.certificateKeyFile), 'utf8')).toBe(`${newer} ${key}`)
   })
 
-  test('include a command that upgrades the server, and the engine when it is installed, writes the files again and restarts the service', () => {
+  test('include a command that upgrades the server past its version range, and the engine to the version that server asks for, writes the files again and restarts the service', () => {
     const wrapper = bodyOf(paths.wrapper)
     const [server = '', engine = ''] = SERVER_PACKAGES
-    expect(wrapper).toContain(`update ${server}\n`)
-    expect(wrapper).toContain(`[ ! -d node_modules/${engine} ] || ${paths.runtime} update ${engine}\n`)
+    expect(wrapper).toContain(`add ${server}@latest\n`)
+    expect(wrapper).not.toContain(`update ${server}`)
+    expect(wrapper).toContain(`[ ! -d node_modules/${engine} ] || ${paths.runtime} add "${engine}@$(`)
+    expect(wrapper).toContain(`require('./node_modules/${server}/package.json').peerDependencies?.['${engine}']`)
     expect(wrapper).toContain(`${paths.program} setup ${SERVER_SETUP_URL_FLAG} "$SERVER_URL"\n`)
     expect(wrapper).toContain('systemctl daemon-reload\n')
     expect(wrapper).toContain(`systemctl restart ${SERVER_SERVICE_NAME}\n`)
@@ -337,7 +339,8 @@ describe('the install script', () => {
     expect(script).toContain(`\nNAME=${PRODUCT_SLUG}\n`)
     const [server = '', engine = ''] = SERVER_PACKAGES
     expect(server).toBe(PRODUCT_SERVER_PACKAGE)
-    expect(script).toContain(`SERVER_PACKAGE="\${SERVER_PACKAGE:-${PRODUCT_SERVER_PACKAGE}}"`)
+    expect(script).toContain(`\nSERVER_NAME=${PRODUCT_SERVER_PACKAGE}\n`)
+    expect(script).toContain('SERVER_PACKAGE="${SERVER_PACKAGE:-$SERVER_NAME}"')
     expect(engine).toBe(SERVER_ENGINE_PACKAGE)
     expect(script).toContain(`\nENGINE_NAME=${engine}\n`)
     expect(script).toContain(`\n${SETUP_TEST_ENGINE_VARIABLE}="\${${SETUP_TEST_ENGINE_VARIABLE}-$ENGINE_NAME}"\n`)

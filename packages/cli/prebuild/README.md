@@ -89,7 +89,7 @@ you upgrade either. An agent can also connect to the hosted server at
 | 0 | It worked. |
 | 1 | The API refused the request, or something else failed. |
 | 2 | A command, a flag or a value is wrong. Nothing was sent. |
-| 3 | No key was found, or the API refused it. |
+| 3 | No key was found, or the API answered 401 or 403: it did not take the key, or the key may not do this, which is also how a limit of the plan is refused. The JSON error says which. |
 | 4 | What the command names does not exist. |
 | 5 | Too many requests. |
 | 6 | The API could not be reached, or failed on its side. |

@@ -324,7 +324,8 @@ export const CLI_EXIT_LINES: CliExitLine[] = [
   {
     code: CLI_EXITS.AUTH,
     error: CLI_ERROR_CODES.SIGNED_OUT,
-    meaning: 'No key was found, or the API refused it.',
+    meaning:
+      'No key was found, or the API answered 401 or 403: it did not take the key, or the key may not do this, which is also how a limit of the plan is refused. The JSON error says which.',
   },
   {
     code: CLI_EXITS.NOT_FOUND,

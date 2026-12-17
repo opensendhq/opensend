@@ -4239,7 +4239,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       {
         "code": 3,
         "error": "signed_out",
-        "meaning": "No key was found, or the API refused it."
+        "meaning": "No key was found, or the API answered 401 or 403: it did not take the key, or the key may not do this, which is also how a limit of the plan is refused. The JSON error says which."
       },
       {
         "code": 4,
