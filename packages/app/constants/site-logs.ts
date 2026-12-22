@@ -104,7 +104,7 @@ export const SITE_LOGS_ENTRIES: SiteLogsEntry[] = [
   {
     id: 'log_09',
     method: DASHBOARD_HTTP_METHODS.POST,
-    path: logPath(API_PATHS.DASHBOARD_MCP),
+    path: API_PATHS.DASHBOARD_MCP.slice(1),
     status: 200,
     durationMs: 96,
     key: SITE_LOGS_KEY_AGENT,
@@ -184,7 +184,7 @@ export const SITE_LOGS_ENTRIES: SiteLogsEntry[] = [
   {
     id: 'log_01',
     method: DASHBOARD_HTTP_METHODS.POST,
-    path: logPath(API_PATHS.DASHBOARD_MCP),
+    path: API_PATHS.DASHBOARD_MCP.slice(1),
     status: 200,
     durationMs: 41,
     key: SITE_LOGS_KEY_AGENT,

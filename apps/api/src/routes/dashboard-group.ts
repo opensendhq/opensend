@@ -161,6 +161,7 @@ import {
 import { recordVisit, visitBodyOf, visitInput } from '#api/lib/dashboard/visits'
 import { activityBodyOf, activityInput, recordActivity } from '#api/lib/dashboard/activity'
 import { activityWayOf } from '#api/lib/dashboard/activity-record'
+import { apiRouteOf, isMcpPath } from '#api/lib/dashboard/mcp-route'
 import { cors } from 'hono/cors'
 
 const log = createLog(DASHBOARD_LOG_SCOPE)
@@ -294,6 +295,9 @@ const deferOf = (c: Context<DashboardHonoEnv>): DashboardContext['defer'] => {
 const methodOf = (value: string): DashboardHttpMethod | null =>
   valuesOf(DASHBOARD_HTTP_METHODS).find((method) => method === value) ?? null
 
+const loggedPathOf = (path: string): string =>
+  isMcpPath(path) ? API_PATHS.DASHBOARD_MCP : path.slice(API_PATHS.DASHBOARD.length)
+
 const requestScope =
   (slots: DashboardGroupSlots): MiddlewareHandler<DashboardHonoEnv> =>
   async (c, next) => {
@@ -331,11 +335,11 @@ const requestScope =
     const method = methodOf(c.req.method)
     if (actor?.kind !== DASHBOARD_ACTOR_KINDS.KEY || !method) return
     const chatter =
-      c.req.path === API_PATHS.DASHBOARD_MCP && DASHBOARD_MCP_QUIET_STATUSES.includes(c.res.status)
+      isMcpPath(c.req.path) && DASHBOARD_MCP_QUIET_STATUSES.includes(c.res.status)
     if (chatter) return
     const now = ports.now()
     const entries =
-      c.req.path === API_PATHS.DASHBOARD_MCP
+      isMcpPath(c.req.path)
         ? await logToolDetailsOf(
             await c.req.json().catch(() => undefined),
             c.res,
@@ -353,7 +357,7 @@ const requestScope =
         createdAt: now,
         updatedAt: now,
         method,
-        path: c.req.path.slice(API_PATHS.DASHBOARD.length),
+        path: loggedPathOf(c.req.path),
         status: c.res.status,
         outcome: logOutcomeOf(c.res.status),
         durationMs: now - started,
@@ -370,11 +374,38 @@ const requestScope =
     })
   }
 
+const mcpAnswer = async (c: Context<DashboardHonoEnv>): Promise<Response> => {
+  const context = c.get('context')
+  if (!context) throw unauthorized()
+  const version = c.req.header(DASHBOARD_MCP_VERSION_HEADER)
+  if (version !== undefined && !DASHBOARD_MCP_VERSIONS.includes(version)) {
+    return c.json(dashboardRpcVersionFault(version), 400)
+  }
+  const payload: unknown = await c.req.json().catch(() => undefined)
+  if (payload === undefined) return c.json(dashboardRpcParseFault(), 400)
+  if (Array.isArray(payload)) {
+    const batching = version === undefined || DASHBOARD_MCP_BATCH_VERSIONS.includes(version)
+    if (!batching) return c.json(dashboardRpcBatchFault(DASHBOARD_MCP_BATCH_REFUSED), 400)
+    if (payload.length > DASHBOARD_MCP_BATCH_MAX) {
+      return c.json(dashboardRpcBatchFault(DASHBOARD_MCP_BATCH_TOO_LONG), 400)
+    }
+  }
+  const answers = await dashboardRpcAnswers(dashboardToolMethods(), context, payload)
+  if (answers.length === 0) return c.body(null, 202)
+  return c.json(Array.isArray(payload) ? answers : answers[0])
+}
+
+const mcpPostOnly = (c: Context<DashboardHonoEnv>): Response => {
+  c.header(DASHBOARD_ALLOW_HEADER, DASHBOARD_HTTP_METHODS.POST)
+  return c.body(null, 405)
+}
+
 export const dashboardGroupApp = (slots: DashboardGroupSlots) =>
-  new Hono<DashboardHonoEnv>()
+  new Hono<DashboardHonoEnv>({ getPath: apiRouteOf })
     .use(API_PATHS.OAUTH_SERVER_METADATA, oauthCors)
     .use(API_PATHS.OAUTH_RESOURCE_METADATA, oauthCors)
     .use(API_PATHS.OAUTH_RESOURCE_METADATA_MCP, oauthCors)
+    .use(API_PATHS.OAUTH_RESOURCE_METADATA_MCP_BEFORE, oauthCors)
     .use(API_PATHS.DASHBOARD_OAUTH_REGISTER, oauthCors)
     .use(API_PATHS.DASHBOARD_OAUTH_TOKEN, oauthCors)
     .use('*', dashboardCors)
@@ -394,6 +425,9 @@ export const dashboardGroupApp = (slots: DashboardGroupSlots) =>
     )
     .get(API_PATHS.OAUTH_RESOURCE_METADATA_MCP, (c) =>
       c.json(oauthResourceMetadata(issuerOf(slots, c), API_PATHS.DASHBOARD_MCP)),
+    )
+    .get(API_PATHS.OAUTH_RESOURCE_METADATA_MCP_BEFORE, (c) =>
+      c.json(oauthResourceMetadata(issuerOf(slots, c), API_PATHS.DASHBOARD_MCP_BEFORE)),
     )
     .post(API_PATHS.DASHBOARD_OAUTH_REGISTER, async (c) => {
       const body: unknown = await c.req.json().catch(() => null)
@@ -609,30 +643,11 @@ export const dashboardGroupApp = (slots: DashboardGroupSlots) =>
       return inboundInlineResponse(store, slots.ports(c.env, store), c.req.param('token'))
     })
     .use(API_PATHS.DASHBOARD_ALL, requestScope(slots))
-    .post(API_PATHS.DASHBOARD_MCP, async (c) => {
-      const context = c.get('context')
-      if (!context) throw unauthorized()
-      const version = c.req.header(DASHBOARD_MCP_VERSION_HEADER)
-      if (version !== undefined && !DASHBOARD_MCP_VERSIONS.includes(version)) {
-        return c.json(dashboardRpcVersionFault(version), 400)
-      }
-      const payload: unknown = await c.req.json().catch(() => undefined)
-      if (payload === undefined) return c.json(dashboardRpcParseFault(), 400)
-      if (Array.isArray(payload)) {
-        const batching = version === undefined || DASHBOARD_MCP_BATCH_VERSIONS.includes(version)
-        if (!batching) return c.json(dashboardRpcBatchFault(DASHBOARD_MCP_BATCH_REFUSED), 400)
-        if (payload.length > DASHBOARD_MCP_BATCH_MAX) {
-          return c.json(dashboardRpcBatchFault(DASHBOARD_MCP_BATCH_TOO_LONG), 400)
-        }
-      }
-      const answers = await dashboardRpcAnswers(dashboardToolMethods(), context, payload)
-      if (answers.length === 0) return c.body(null, 202)
-      return c.json(Array.isArray(payload) ? answers : answers[0])
-    })
-    .all(API_PATHS.DASHBOARD_MCP, (c) => {
-      c.header(DASHBOARD_ALLOW_HEADER, DASHBOARD_HTTP_METHODS.POST)
-      return c.body(null, 405)
-    })
+    .use(API_PATHS.DASHBOARD_MCP, requestScope(slots))
+    .post(API_PATHS.DASHBOARD_MCP, mcpAnswer)
+    .all(API_PATHS.DASHBOARD_MCP, mcpPostOnly)
+    .post(API_PATHS.DASHBOARD_MCP_BEFORE, mcpAnswer)
+    .all(API_PATHS.DASHBOARD_MCP_BEFORE, mcpPostOnly)
     .get(API_PATHS.DASHBOARD_OAUTH_REQUEST, async (c) => {
       const view = await oauthRequestView(
         portsOf(slots, c),

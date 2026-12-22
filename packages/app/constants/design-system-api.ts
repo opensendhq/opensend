@@ -11,7 +11,7 @@ import type { DashboardDocsLanguageFacts } from '@repo/api/types/interfaces/dash
 import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
 import type { Language } from '@repo/ui/types/types/docs'
 import { Robot, TerminalWindow } from '@phosphor-icons/react'
-import { API_PATHS } from '@repo/api/constants/api-paths'
+import { mcpAddressOf } from '@repo/api/constants/mcp-address'
 import {
   PRODUCT_CLASS,
   PRODUCT_ENV_PREFIX,
@@ -42,7 +42,7 @@ export const DESIGN_SYSTEM_API_URL_ENV: string = `${DESIGN_SYSTEM_API_ENV}_API_U
 
 export const DESIGN_SYSTEM_API_UPPER: RegExp = /[A-Z]/g
 
-export const DESIGN_SYSTEM_API_MCP_URL: string = `${BACKEND_URL}${API_PATHS.DASHBOARD_MCP}`
+export const DESIGN_SYSTEM_API_MCP_URL: string = mcpAddressOf(BACKEND_URL)
 
 export const DESIGN_SYSTEM_API_PLAIN_WORD: RegExp = /^[\w@.:,/<>-]+$/
 

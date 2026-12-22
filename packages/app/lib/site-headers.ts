@@ -24,6 +24,7 @@ import type {
 import { PRODUCT_STATUS_URL } from '@repo/api/constants/product-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { API_PATHS } from '@repo/api/constants/api-paths'
+import { mcpAddressOf, resourceMetadataAddressOf } from '@repo/api/constants/mcp-address'
 import { SYSTEM_PATHS } from '@/constants/system-paths'
 import { m } from '@repo/messages/paraglide/messages'
 import { DOCS_HEADS } from '@/constants/docs-heads'
@@ -114,7 +115,7 @@ export const siteApiCatalog = (origin: string, backend: string): SiteApiCatalog 
       ],
     },
     {
-      anchor: `${backend}${API_PATHS.DASHBOARD_MCP}`,
+      anchor: mcpAddressOf(backend),
       'service-doc': [
         {
           href: `${origin}${docsPagePath(DOCS_HEADS.MCP.slug)}`,
@@ -124,7 +125,7 @@ export const siteApiCatalog = (origin: string, backend: string): SiteApiCatalog 
       ],
       'service-meta': [
         {
-          href: `${backend}${API_PATHS.OAUTH_RESOURCE_METADATA_MCP}`,
+          href: resourceMetadataAddressOf(mcpAddressOf(backend)),
           type: SITE_JSON_TYPE,
         },
       ],

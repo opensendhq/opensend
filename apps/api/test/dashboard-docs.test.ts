@@ -26,6 +26,7 @@ import {
   DASHBOARD_SCOPES,
   DASHBOARD_WEBHOOK_EVENTS,
 } from '#api/constants/dashboard-sets'
+import { mcpAddressOf } from '#api/constants/mcp-address'
 import { PRODUCT_NAME, PRODUCT_SLUG } from '#api/constants/product-config'
 import { shownToModel } from '#api/lib/dashboard/ask'
 import {
@@ -220,7 +221,7 @@ describe('the docs reference', () => {
   test('the agent example of every tool returns the documented answer over MCP', async () => {
     for (const method of withKey.filter((documentedMethod) => documentedMethod.example.mcp !== null)) {
       const world = await docsWorldFor(method.name)
-      const answer = await world.through(false)(`${DASHBOARD_DOCS_API_URL}${API_PATHS.DASHBOARD_MCP}`, {
+      const answer = await world.through(false)(mcpAddressOf(DASHBOARD_DOCS_API_URL), {
         method: 'POST',
         headers: { authorization: `Bearer ${world.key}`, 'content-type': 'application/json' },
         body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: JSON.parse(method.example.mcp!) }),
@@ -528,6 +529,9 @@ return { template, sent }`
 
   test('the MCP request on the page calls the tool', async () => {
     const world = await docsWorld()
+    for (const snippet of [reference.index.snippets.mcpCall, reference.index.snippets.mcpCheck]) {
+      expect(snippet).toContain(`"${mcpAddressOf(DASHBOARD_DOCS_API_URL)}"`)
+    }
     const answer = await world.through(false)(curlRequestOf(reference.index.snippets.mcpCall, world.key))
     const body = (await answer.json()) as any
     expect(body.result.isError).toBe(false)

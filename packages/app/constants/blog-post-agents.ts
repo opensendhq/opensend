@@ -5,10 +5,9 @@ import { BLOG_LINKS } from '@/constants/blog-links'
 import { BLOG_SLUGS } from '@/constants/blog-slugs'
 import { BLOG_TOPIC_IDS } from '@/constants/blog-topic-ids'
 import { DOCS_JSON, docsCode, docsList, docsNote, docsText } from '@/constants/docs'
-import { DOCS_CLI_BIN, DOCS_MCP_CONFIG } from '@/constants/docs-snippets'
+import { DOCS_CLI_BIN, DOCS_MCP_CONFIG, DOCS_MCP_URL } from '@/constants/docs-snippets'
 import type { BlogPost } from '@/types/interfaces/blog'
 import { ChatCircleDots, Code, Plugs, Robot, TerminalWindow } from '@phosphor-icons/react'
-import { API_PATHS } from '@repo/api/constants/api-paths'
 import { DASHBOARD_MCP_VERSIONS } from '@repo/api/constants/dashboard'
 import { PRODUCT_MCP_REGISTRY_NAME, PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
@@ -31,7 +30,7 @@ export const BLOG_POST_AGENTS: BlogPost = {
   },
   links: BLOG_LINKS,
   tldr: () => [
-    `${PRODUCT_NAME} has an MCP server built in, at \`${API_PATHS.DASHBOARD_MCP}\`. Nearly every method of the API is one tool.`,
+    `${PRODUCT_NAME} has an MCP server built in, at \`${DOCS_MCP_URL}\`. Nearly every method of the API is one tool.`,
     'The key is the credential and the limit: an agent is offered the tools its key may use, and no others.',
     'A call can be sent as a check first. The key and the input are tested, and nothing runs.',
     'Every tool call is in the logs, with the name of the tool and its error.',
@@ -55,7 +54,7 @@ export const BLOG_POST_AGENTS: BlogPost = {
       title: 'Connecting a client',
       blocks: [
         docsText(
-          `The MCP server is part of the API, at \`${API_PATHS.DASHBOARD_MCP}\`. It speaks MCP over HTTP and takes the key in the \`Authorization\` header, like every other request. A client that supports MCP sign-in can also get its key by signing in from your browser. Most clients need the address and that header, and nothing else:`,
+          `The MCP server is at \`${DOCS_MCP_URL}\`. It speaks MCP over HTTP and takes the key in the \`Authorization\` header, like every other request. A client that supports MCP sign-in can also get its key by signing in from your browser. Most clients need the address and that header, and nothing else:`,
         ),
         docsCode(DOCS_JSON, DOCS_MCP_CONFIG),
         docsText(

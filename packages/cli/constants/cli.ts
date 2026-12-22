@@ -24,7 +24,7 @@ import type { OpenSendFieldKind } from '@open-send/sdk/types/types/methods'
 
 export const CLI_BIN: string = PRODUCT_SLUG
 
-export const CLI_VERSION: string = '1.4.0'
+export const CLI_VERSION: string = '1.5.0'
 
 export const CLI_AGENT: string = `${PRODUCT_SLUG}-cli/${CLI_VERSION}`
 
@@ -281,6 +281,8 @@ export const CLI_POST_VERB: string = 'POST'
 export const CLI_JSON_TYPE: string = 'application/json'
 
 export const CLI_ACCEPTED_STATUS: number = 202
+
+export const CLI_MCP_MISSING_STATUSES: number[] = [404, 405]
 
 export const CLI_RPC_VERSION: string = '2.0'
 

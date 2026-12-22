@@ -80,7 +80,7 @@ installed, and `npx -y @open-send/cli` when you ran it with npx or bunx. Claude
 Desktop does not look in the folders your shell does, so once the command line is installed,
 its setup names Node.js and the command line by their full paths instead: print it again after
 you upgrade either. An agent can also connect to the hosted server at
-`https://api.opensend.sh/v1/mcp` and sign in from the browser.
+`https://mcp.opensend.sh` and sign in from the browser. A server of your own has it at `/mcp`.
 
 ## Exit codes
 

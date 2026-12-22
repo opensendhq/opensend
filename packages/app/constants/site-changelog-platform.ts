@@ -61,8 +61,10 @@ import type { SiteChangelogRelease } from '@/types/interfaces/site-changelog'
 import { DASHBOARD_BATCH_MAX } from '@repo/api/constants/dashboard-emails'
 import { DASHBOARD_EXPORT_MAX_ROWS } from '@/constants/dashboard-export'
 import {
+  PRODUCT_API_URL,
   PRODUCT_APP_HOST,
   PRODUCT_MCP_REGISTRY_NAME,
+  PRODUCT_MCP_URL,
   PRODUCT_NAME,
   PRODUCT_PACKAGE,
   PRODUCT_STATUS_HOST,
@@ -72,6 +74,7 @@ import { DASHBOARD_SERVER_CLOUDFLARE_NAME } from '@/constants/dashboard-server'
 import { SITE_MIGRATE_SOURCE } from '@/constants/site-pages'
 import { SITE_CLOUDFLARE_PATH, SITE_OPEN_EMAIL_PATH } from '@/constants/site-sending'
 import { APP_NAME } from '@repo/api/constants/app-config'
+import { API_PATHS } from '@repo/api/constants/api-paths'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import { m } from '@repo/messages/paraglide/messages'
@@ -93,6 +96,16 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
     title: () => m['site.changelog.releases.p1222Title'](),
     summary: () => m['site.changelog.releases.p1222Summary'](),
     changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.AGENTS,
+        lead: () => m['site.changelog.notes.mcpAddressLead']({ address: PRODUCT_MCP_URL }),
+        line: () =>
+          m['site.changelog.notes.mcpAddressLine']({
+            before: `${PRODUCT_API_URL}${API_PATHS.DASHBOARD_MCP_BEFORE}`,
+          }),
+        to: docs('mcp'),
+      },
       {
         kind: SITE_CHANGELOG_KINDS.NEW,
         area: SITE_CHANGELOG_AREAS.HOSTING,

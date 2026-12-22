@@ -23,7 +23,7 @@ import {
   SITE_AGENT_FACTS,
   SITE_AGENT_FILE_MCP,
   SITE_AGENT_HTTP_ENTRY,
-  SITE_AGENT_PATH,
+  SITE_AGENT_ADDRESS,
   SITE_AGENTS_CALL_STEPS,
   SITE_AGENTS_CONTROLS,
   siteAgentsQuestions,
@@ -49,7 +49,7 @@ export function SiteAgents() {
     <SitePage tone={FEATURE_TONES.VIOLET}>
       <SiteHero
         lead={m['site.agents.heroLead']()}
-        rest={m['site.agents.heroRest']({ product: PRODUCT_NAME, path: SITE_AGENT_PATH })}
+        rest={m['site.agents.heroRest']({ product: PRODUCT_NAME, address: SITE_AGENT_ADDRESS })}
         docs={docsPagePath('mcp')}
         aside={
           <SiteSnippet

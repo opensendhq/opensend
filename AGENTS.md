@@ -267,7 +267,8 @@ no code. In Claude Code a `PreToolUse` hook (`scripts/deploy-guard.sh`) and deny
 The site and the API run on Cloudflare since 2026-12-06, on the pipeline of the owner's `website`
 project, which he chose on 2026-12-05. Five Workers build from this repository:
 
-- `opensend-api` (`apps/api/wrangler.dashboard.jsonc`), the API, on `api.`.
+- `opensend-api` (`apps/api/wrangler.dashboard.jsonc`), the API, on `api.`, and the MCP server, on
+  `mcp.` since 2026-12-22 (`docs/dashboard.md`, The address of the MCP server).
 - `opensend-web` (`apps/web/wrangler.jsonc`), the site and the docs as static files, on the apex.
   Its `worker.ts` hands an address of the app to `app.` and answers every other address that is
   not a file with the empty shell.
@@ -684,7 +685,9 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   or a flag (the owner's decision of 2026-12-07: "cli is not published at all, it doesn't follow
   the sdk"). A major version is the only one that removes or renames a method, a field, a command or a flag, makes
   a field required, narrows a type, changes a verb, a path, an error code or an exit code, or
-  raises the lowest Node.js version. There are no patch versions: a fix or a rewording ships in
+  raises the lowest Node.js version. One path is the owner's exception: on 2026-12-22 he moved the
+  MCP server from `/v1/mcp` to an address of its own and had the old one removed
+  (`docs/dashboard.md`, The address of the MCP server). There are no patch versions: a fix or a rewording ships in
   the next minor too, as 1.1.0, then 1.2.0 (the owner's decision of 2026-12-06, "no need to go
   low"). From the first publication,
   `test/surface.test.ts` and `test/surface-types.ts` in `apps/api` hold the code to what was
@@ -1786,11 +1789,13 @@ it:
   2026-12-15 at the owner's word.
 - The domain is in the config too: `DOMAIN`, with `PRODUCT_DOMAIN`, `PRODUCT_SITE_URL`,
   `PRODUCT_SUPPORT_EMAIL` and the `PRODUCT_*_HOST` and `PRODUCT_*_URL` of the API, the app and
-  the status page derived from it (the site on the apex, the others on `api.`, `app.` and
+  the status page derived from it (the site on the apex, the others on `api.`, `mcp.`, `app.` and
   `status.`). It names our cloud and nothing else: the default address of the SDK and the CLI, and
   the examples in the docs. A running copy takes its own addresses only from the
   environment (`API_URL`, `APP_URL`, `COOKIE_DOMAIN`), so the same build runs on any host, and
   a page that shows the address of the API it talks to prints `BACKEND_URL`, never the config.
+  The address of the MCP server follows from the API's: `mcpAddressOf` answers `PRODUCT_MCP_URL`
+  for our cloud and `/mcp` on any other address, so no environment holds it.
   One thing follows the domain by hand, because it is published on its own:
   `OPENSEND_DEFAULT_URL` in `packages/opensend/constants/client.ts`, which
   `test/dashboard-sdk.test.ts` holds equal to `PRODUCT_API_URL`.

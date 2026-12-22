@@ -274,6 +274,9 @@ export const CLI_MCP_FULL_PATHS_NOTE: string = `${CLI_BIN} is not installed as a
 export const cliMcpPinnedNote = (client: string): string =>
   `${client} does not look in the folders your shell does, so this setup names the program and the script by their full paths. Those change when Node.js or the command line is upgraded: print the setup again after an upgrade.`
 
+export const cliMcpMissing = (address: string): string =>
+  `There is no MCP server at ${address}. A server of your own that is older than this command line has it at another address: update the server to its newest version.`
+
 export const cliMcpNpxNote = (client: string): string =>
   `${client} does not look in the folders your shell does, so it may not find npx. If it cannot start the server, install the command line with npm install --global ${CLI_PACKAGE}, then print the setup again.`
 

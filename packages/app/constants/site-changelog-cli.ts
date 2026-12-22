@@ -4,10 +4,32 @@ import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
 import { fillPath } from '@repo/api/constants/paths'
+import { PRODUCT_MCP_URL } from '@repo/api/constants/product-config'
 
 const docs = (topic: string): string => fillPath(APP_PATHS.DOCS_TOPIC, { topic })
 
+export const SITE_CLI_MCP_SERVER_VERSION: string = '0.4.0'
+
 export const SITE_CHANGELOG_CLI: SiteChangelogRelease[] = [
+  {
+    date: '2026-12-22',
+    version: '1.5.0',
+    title: () => m['site.changelog.releases.cli150Title'](),
+    summary: () => m['site.changelog.releases.cli150Summary'](),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.AGENTS,
+        lead: () => m['site.changelog.notes.mcpAddressLead']({ address: PRODUCT_MCP_URL }),
+        line: () =>
+          m['site.changelog.notes.mcpAddressCliLine']({
+            address: PRODUCT_MCP_URL,
+            version: SITE_CLI_MCP_SERVER_VERSION,
+          }),
+        to: docs('mcp'),
+      },
+    ],
+  },
   {
     date: '2026-12-17',
     version: '1.4.0',

@@ -8,6 +8,7 @@ import {
   CLI_FLAGS,
   CLI_JSON_TYPE,
   CLI_MCP_ACTIONS,
+  CLI_MCP_MISSING_STATUSES,
   CLI_NODE_MODULES,
   CLI_NPX,
   CLI_NPX_CACHE,
@@ -26,6 +27,7 @@ import {
   CLI_MCP_USAGE,
   CLI_NO_STDIN,
   CLI_RPC_PARSE_MESSAGE,
+  cliMcpMissing,
   cliMcpNpxNote,
   cliMcpPathNote,
   cliMcpPinnedNote,
@@ -58,7 +60,7 @@ import {
   OPENSEND_UNEXPECTED_MESSAGE,
 } from '@open-send/sdk/constants/client'
 import type { OpenSendConfig } from '@open-send/sdk/types/interfaces/client'
-import { API_PATHS } from '@repo/api/constants/api-paths'
+import { mcpAddressOf } from '@repo/api/constants/mcp-address'
 import { existsSync } from 'node:fs'
 import { delimiter, join, sep } from 'node:path'
 
@@ -78,6 +80,11 @@ const refusalOf = (text: string): string => {
   }
 }
 
+const refusalAt = (baseUrl: string, address: string, answer: Response, body: string): string => {
+  if (redirected(answer)) return cliRedirected(baseUrl)
+  return CLI_MCP_MISSING_STATUSES.includes(answer.status) ? cliMcpMissing(address) : refusalOf(body)
+}
+
 export const forwarded = async (
   config: OpenSendConfig,
   text: string,
@@ -91,8 +98,9 @@ export const forwarded = async (
   const id = isRecord(message) && message.id !== undefined ? message.id : null
   const notice = isRecord(message) && message.id === undefined
   const timeout = AbortSignal.timeout(config.timeoutMs)
+  const address = mcpAddressOf(config.baseUrl)
   try {
-    const answer = await config.fetch(`${config.baseUrl}${API_PATHS.DASHBOARD_MCP}`, {
+    const answer = await config.fetch(address, {
       method: CLI_POST_VERB,
       headers: {
         authorization: `Bearer ${config.apiKey}`,
@@ -108,8 +116,7 @@ export const forwarded = async (
     const body = await answer.text()
     if (answer.ok) return JSON.stringify(JSON.parse(body))
     if (notice) return null
-    const refusal = redirected(answer) ? cliRedirected(config.baseUrl) : refusalOf(body)
-    return faultOf(id, CLI_RPC_SERVER_ERROR, refusal)
+    return faultOf(id, CLI_RPC_SERVER_ERROR, refusalAt(config.baseUrl, address, answer, body))
   } catch {
     if (notice) return null
     const reason = timeout.aborted ? OPENSEND_TIMEOUT_MESSAGE : OPENSEND_NETWORK_MESSAGE

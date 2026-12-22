@@ -50,6 +50,7 @@ import {
 import { SERVER_TEST_PATHS } from '#server/constants/server-test-paths'
 import {
   SERVER_TEST_ASSET,
+  SERVER_TEST_MCP_ADDRESS,
   SERVER_TEST_ASSET_FILE,
   SERVER_TEST_ASSETS_DIR,
   SERVER_TEST_FONT,
@@ -456,6 +457,11 @@ describe('the server', () => {
     const unknown = await browser.call('GET', SERVER_TEST_PATHS.UNKNOWN_API)
     expect(unknown.status).toBe(404)
     expect(unknown.headers.get('content-type')).toContain('json')
+    const agent = await browser.call('POST', API_PATHS.DASHBOARD_MCP, {})
+    expect(agent.status).toBe(401)
+    expect(agent.headers.get('www-authenticate')).toContain(API_PATHS.OAUTH_RESOURCE_METADATA_MCP)
+    const signIn = await browser.call('GET', API_PATHS.OAUTH_RESOURCE_METADATA_MCP)
+    expect(signIn.body).toMatchObject({ resource: expect.stringMatching(SERVER_TEST_MCP_ADDRESS) })
   })
 
   test('serves a page made at build time as itself, and the empty shell for every other path', async () => {

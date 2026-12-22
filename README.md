@@ -63,7 +63,7 @@ Every method is declared once, and its REST endpoint, its MCP tool, its SDK meth
 | Way in | Where | Status |
 | --- | --- | --- |
 | REST API | `https://api.opensend.sh/v1`, described by [`/v1/openapi.json`](https://api.opensend.sh/v1/openapi.json) | Live |
-| MCP server | `https://api.opensend.sh/v1/mcp` ([MCP](https://opensend.sh/docs/mcp)) | Live |
+| MCP server | `https://mcp.opensend.sh` ([MCP](https://opensend.sh/docs/mcp)) | Live |
 | Dashboard | [app.opensend.sh](https://app.opensend.sh) | Live |
 | TypeScript SDK | [`@open-send/sdk`](https://www.npmjs.com/package/@open-send/sdk), for your server: it refuses to start in a web page ([SDK](https://opensend.sh/docs/sdk)) | Live, 1.6.0 on npm |
 | Python SDK | [`opensend-sdk`](https://pypi.org/project/opensend-sdk/), imported as `opensend`, for Python 3.11 and newer, from the same list of methods ([SDK](https://opensend.sh/docs/sdk#python)) | Live, 1.2.0 on PyPI |
@@ -83,7 +83,7 @@ To give an agent the API, add the MCP server to its client. This is the entry fo
   "mcpServers": {
     "opensend": {
       "type": "http",
-      "url": "https://api.opensend.sh/v1/mcp",
+      "url": "https://mcp.opensend.sh",
       "headers": {
         "Authorization": "Bearer os_..."
       }

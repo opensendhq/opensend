@@ -81,6 +81,8 @@ export const SERVER_TEST_SHELL: string = '<!doctype html><title>the empty shell<
 
 export const SERVER_TEST_PAGE_DIR: string = 'blog'
 
+export const SERVER_TEST_MCP_ADDRESS: RegExp = /^https?:\/\/[^/]+\/mcp$/
+
 export const SERVER_TEST_ASSET: string = 'console.log("asset")'
 
 export const SERVER_TEST_ASSETS_DIR: string = 'assets'

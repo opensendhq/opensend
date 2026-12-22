@@ -27,6 +27,12 @@ export const PRODUCT_API_HOST: string = `${PRODUCT_API_LABEL}.${PRODUCT_DOMAIN}`
 
 export const PRODUCT_API_URL: string = `${PRODUCT_URL_SCHEME}${PRODUCT_API_HOST}`
 
+export const PRODUCT_MCP_LABEL: string = 'mcp'
+
+export const PRODUCT_MCP_HOST: string = `${PRODUCT_MCP_LABEL}.${PRODUCT_DOMAIN}`
+
+export const PRODUCT_MCP_URL: string = `${PRODUCT_URL_SCHEME}${PRODUCT_MCP_HOST}`
+
 export const PRODUCT_APP_LABEL: string = 'app'
 
 export const PRODUCT_APP_HOST: string = `${PRODUCT_APP_LABEL}.${PRODUCT_DOMAIN}`

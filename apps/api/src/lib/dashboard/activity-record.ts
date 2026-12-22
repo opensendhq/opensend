@@ -27,6 +27,7 @@ import {
 import { DASHBOARD_VISIT_AGENT_MAX, dashboardVisitClient } from '#api/constants/dashboard-visits'
 import { DashboardError } from '#api/lib/dashboard/errors'
 import { edgePlaceOf, visitAddressOf } from '#api/lib/dashboard/visit-place'
+import { isMcpPath } from '#api/lib/dashboard/mcp-route'
 import { createLog } from '#api/lib/log'
 import type { DashboardActor, DashboardContext } from '#api/types/interfaces/dashboard'
 import type {
@@ -45,7 +46,7 @@ export const activityWayOf = (path: string): DashboardActivityWay => {
   if (path === API_PATHS.DASHBOARD_TRPC || path.startsWith(`${API_PATHS.DASHBOARD_TRPC}/`)) {
     return DASHBOARD_ACTIVITY_WAYS.DASHBOARD
   }
-  return path === API_PATHS.DASHBOARD_MCP ? DASHBOARD_ACTIVITY_WAYS.MCP : DASHBOARD_ACTIVITY_WAYS.API
+  return isMcpPath(path) ? DASHBOARD_ACTIVITY_WAYS.MCP : DASHBOARD_ACTIVITY_WAYS.API
 }
 
 export const activityWhereOf = (request: Request | undefined): DashboardActivityWhere => {

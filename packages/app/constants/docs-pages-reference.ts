@@ -38,7 +38,7 @@ import {
 import { docsAnswer, docsExample } from '@/constants/docs-examples'
 import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
-import { DOCS_MCP_CONFIG } from '@/constants/docs-snippets'
+import { DOCS_MCP_CONFIG, DOCS_MCP_URL } from '@/constants/docs-snippets'
 import { DASHBOARD_ASK_DISMISS, DASHBOARD_ASK_TITLE } from '@/constants/dashboard-ask'
 import { CheckCircle, Paperclip } from '@phosphor-icons/react'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
@@ -161,10 +161,10 @@ export const DOCS_ERROR_BODY: string = JSON.stringify(
   2,
 )
 
-export const DOCS_MCP_SIGN_IN_COMMAND: string = `claude mcp add --transport http ${DOCS_INDEX.cli.bin} ${DOCS_API_URL}${API_PATHS.DASHBOARD_MCP}`
+export const DOCS_MCP_SIGN_IN_COMMAND: string = `claude mcp add --transport http ${DOCS_INDEX.cli.bin} ${DOCS_MCP_URL}`
 
 export const DOCS_MCP_SIGN_IN_CONFIG: string = JSON.stringify(
-  { mcpServers: { [DOCS_INDEX.cli.bin]: { url: `${DOCS_API_URL}${API_PATHS.DASHBOARD_MCP}` } } },
+  { mcpServers: { [DOCS_INDEX.cli.bin]: { url: `${DOCS_MCP_URL}` } } },
   null,
   2,
 )
@@ -1141,7 +1141,7 @@ export const DOCS_PAGE_MCP: DocsPage = {
       title: 'Connect a client',
       blocks: [
         docsText(
-          `The MCP server is part of the API, at \`${API_PATHS.DASHBOARD_MCP}\`. It speaks MCP over HTTP and takes the key in the \`Authorization\` header, like every other request. Most clients need only the address and that header. This is the entry for Claude Code, in \`.mcp.json\`.`,
+          `The MCP server is at \`${DOCS_MCP_URL}\`. On a server of your own it is at \`${API_PATHS.DASHBOARD_MCP}\` on that server's address. It speaks MCP over HTTP and takes the key in the \`Authorization\` header, like every other request. Most clients need only the address and that header. This is the entry for Claude Code, in \`.mcp.json\`.`,
         ),
         docsCode(DOCS_JSON, DOCS_MCP_CONFIG),
         docsNote(
@@ -1187,11 +1187,11 @@ export const DOCS_PAGE_MCP: DocsPage = {
           'Where a client finds the sign-in',
           ['What', 'Address'],
           [
-            ['The protected resource', `\`${API_PATHS.OAUTH_RESOURCE_METADATA_MCP}\``],
-            ['The authorization server', `\`${API_PATHS.OAUTH_SERVER_METADATA}\``],
-            ['Registration', `\`${API_PATHS.DASHBOARD_OAUTH_REGISTER}\``],
-            ['Authorization', `\`${API_PATHS.DASHBOARD_OAUTH_AUTHORIZE}\``],
-            ['Token', `\`${API_PATHS.DASHBOARD_OAUTH_TOKEN}\``],
+            ['The protected resource', `\`${DOCS_MCP_URL}${API_PATHS.OAUTH_RESOURCE_METADATA}\``],
+            ['The authorization server', `\`${DOCS_API_URL}${API_PATHS.OAUTH_SERVER_METADATA}\``],
+            ['Registration', `\`${DOCS_API_URL}${API_PATHS.DASHBOARD_OAUTH_REGISTER}\``],
+            ['Authorization', `\`${DOCS_API_URL}${API_PATHS.DASHBOARD_OAUTH_AUTHORIZE}\``],
+            ['Token', `\`${DOCS_API_URL}${API_PATHS.DASHBOARD_OAUTH_TOKEN}\``],
           ],
         ),
         docsList(
@@ -1242,7 +1242,7 @@ export const DOCS_PAGE_MCP: DocsPage = {
       title: 'Protocol',
       blocks: [
         docsList(
-          `One \`POST\` to \`${API_PATHS.DASHBOARD_MCP}\` carries a JSON-RPC 2.0 message, or a list of them, and the answer is plain JSON.`,
+          `One \`POST\` to \`${DOCS_MCP_URL}\` carries a JSON-RPC 2.0 message, or a list of them, and the answer is plain JSON.`,
           `The server speaks the protocol versions ${DASHBOARD_MCP_VERSIONS.map((version) => `\`${version}\``).join(', ')}. A request whose \`MCP-Protocol-Version\` header names another one is refused with \`400\`.`,
           'Each tool carries hints: `readOnlyHint` when it only reads, `destructiveHint` when it overwrites, removes or sends something that cannot be taken back, `idempotentHint` when repeating it changes nothing more, and `openWorldHint` when it reaches beyond the workspace, such as by sending email or calling another service.',
           `\`_meta\` also names what a tool does to your data, as \`${DASHBOARD_MCP_EFFECT_KEY}\`: \`read\`, \`write\`, \`send\` or \`destroy\`.`,

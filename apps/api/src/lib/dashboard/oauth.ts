@@ -79,6 +79,7 @@ import {
   DASHBOARD_SCOPES,
 } from '#api/constants/dashboard-sets'
 import { DOCS_PATHS } from '#api/constants/docs-paths'
+import { mcpAddressOf, resourceMetadataAddressOf } from '#api/constants/mcp-address'
 import { PRODUCT_NAME } from '#api/constants/product-config'
 import {
   DASHBOARD_PROGRAM_HOUR_MS,
@@ -264,12 +265,15 @@ const shutTo = async (
 export const oauthIssuerOf = (ports: DashboardPorts, address: string): string =>
   ports.apiUrl ?? new URL(address).origin
 
+const oauthResourceOf = (issuer: string, path: string): string => {
+  if (path === API_PATHS.DASHBOARD_MCP) return mcpAddressOf(issuer)
+  return path === API_PATHS.DASHBOARD_MCP_BEFORE ? `${issuer}${path}` : issuer
+}
+
 export const oauthChallenge = (issuer: string, path: string): string =>
-  `${DASHBOARD_CHALLENGE} ${DASHBOARD_OAUTH_CHALLENGE_PARAM}="${issuer}${
-    path === API_PATHS.DASHBOARD_MCP
-      ? API_PATHS.OAUTH_RESOURCE_METADATA_MCP
-      : API_PATHS.OAUTH_RESOURCE_METADATA
-  }"`
+  `${DASHBOARD_CHALLENGE} ${DASHBOARD_OAUTH_CHALLENGE_PARAM}="${resourceMetadataAddressOf(
+    oauthResourceOf(issuer, path),
+  )}"`
 
 export const oauthServerMetadata = (
   issuer: string,
@@ -291,7 +295,7 @@ export const oauthResourceMetadata = (
   issuer: string,
   path: string,
 ): DashboardOauthResourceMetadata => ({
-  resource: `${issuer}${path}`,
+  resource: oauthResourceOf(issuer, path),
   authorization_servers: [issuer],
   bearer_methods_supported: [DASHBOARD_OAUTH_BEARER_METHOD],
   scopes_supported: [...DASHBOARD_OAUTH_SCOPES],

@@ -1,5 +1,6 @@
 import { APP_PATHS } from '#api/constants/app-paths'
 import { API_PATHS } from '#api/constants/api-paths'
+import { mcpAddressOf, resourceMetadataAddressOf } from '#api/constants/mcp-address'
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, test } from 'bun:test'
 import { join, resolve } from 'node:path'
@@ -201,8 +202,8 @@ describe('what the site tells a program', () => {
     expect(site.catalog.linkset).toHaveLength(2)
     expect(rest?.anchor).toBe(`${API}${API_PATHS.DASHBOARD}`)
     expect(rest?.['service-desc']?.[0]?.href).toBe(`${API}${API_PATHS.DASHBOARD_OPENAPI}`)
-    expect(mcp?.anchor).toBe(`${API}${API_PATHS.DASHBOARD_MCP}`)
-    expect(mcp?.['service-meta']?.[0]?.href).toBe(`${API}${API_PATHS.OAUTH_RESOURCE_METADATA_MCP}`)
+    expect(mcp?.anchor).toBe(mcpAddressOf(API))
+    expect(mcp?.['service-meta']?.[0]?.href).toBe(resourceMetadataAddressOf(mcpAddressOf(API)))
 
     const targets = site.catalog.linkset.flatMap(({ anchor: _anchor, ...relations }) =>
       Object.values(relations).flat(),

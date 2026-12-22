@@ -169,6 +169,7 @@ const smtpHostOf = (settings: ServerSettings, smtp: SmtpRelay | null): Dashboard
 const isApi = (pathname: string): boolean =>
   pathname === API_PATHS.DASHBOARD ||
   pathname.startsWith(`${API_PATHS.DASHBOARD}/`) ||
+  pathname === API_PATHS.DASHBOARD_MCP ||
   pathname.startsWith(`${API_PATHS.DASHBOARD_HOOKS}/`) ||
   SERVER_API_DISCOVERY.includes(pathname)
 

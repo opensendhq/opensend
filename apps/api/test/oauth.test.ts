@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { API_PATHS } from '#api/constants/api-paths'
 import { APP_PATHS } from '#api/constants/app-paths'
-import { PRODUCT_KEY_PREFIX, PRODUCT_NAME } from '#api/constants/product-config'
+import { PRODUCT_API_URL, PRODUCT_KEY_PREFIX, PRODUCT_MCP_URL, PRODUCT_NAME } from '#api/constants/product-config'
 import { dashboardPorts } from '#api/lib/dashboard/ports'
 import { signedWith } from '#api/lib/dashboard/seal'
 import { demoSeed } from '#api/lib/dashboard/seed'
@@ -28,14 +28,14 @@ const pkce = async () => {
   return { verifier, challenge }
 }
 
-const server = (signing: string = SECRET) => {
+const server = (signing: string = SECRET, apiUrl: string = ORIGIN) => {
   const store = memoryDashboardStore(demoSeed(Date.now()))
   const clock = { now: Date.now() }
   const ports: DashboardPorts = {
     ...dashboardPorts(),
     now: () => clock.now,
     sign: (value) => signedWith(signing, value),
-    apiUrl: ORIGIN,
+    apiUrl,
     appUrl: APP,
   }
   const app = dashboardGroupApp({ store: () => store, ports: () => ports, auth: () => null, platform: () => null })
@@ -109,6 +109,46 @@ describe('signing in from a browser', () => {
     expect(refused.headers.get('www-authenticate')).toBe(`Bearer resource_metadata="${ORIGIN}${API_PATHS.OAUTH_RESOURCE_METADATA_MCP}"`)
     const preflight = await call(API_PATHS.DASHBOARD_OAUTH_TOKEN, { method: 'OPTIONS', headers: { origin: 'https://inspector.example', 'access-control-request-method': 'POST' } })
     expect(preflight.headers.get('access-control-allow-origin')).toBe('*')
+  })
+
+  test('answers MCP on a host of its own on our cloud, and nothing else there', async () => {
+    const { store, call: at, connect } = server(SECRET, PRODUCT_API_URL)
+    const list = { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' }
+
+    for (const address of [PRODUCT_MCP_URL, `${PRODUCT_MCP_URL}/`]) {
+      const refused = await at(address, list)
+      expect(refused.status).toBe(401)
+      expect(refused.headers.get('www-authenticate')).toBe(`Bearer resource_metadata="${PRODUCT_MCP_URL}${API_PATHS.OAUTH_RESOURCE_METADATA}"`)
+    }
+    expect((await at(PRODUCT_MCP_URL)).status).toBe(405)
+    const resource = await at(`${PRODUCT_MCP_URL}${API_PATHS.OAUTH_RESOURCE_METADATA}`, { headers: { origin: 'https://inspector.example' } })
+    expect(resource.headers.get('access-control-allow-origin')).toBe('*')
+    expect(await resource.json()).toMatchObject({ resource: PRODUCT_MCP_URL, authorization_servers: [PRODUCT_API_URL] })
+    const signIn = await at(`${PRODUCT_MCP_URL}${API_PATHS.OAUTH_SERVER_METADATA}`)
+    expect(await signIn.json()).toMatchObject({ issuer: PRODUCT_API_URL, token_endpoint: `${PRODUCT_API_URL}${API_PATHS.DASHBOARD_OAUTH_TOKEN}` })
+
+    for (const path of [API_PATHS.DASHBOARD_HEALTH, API_PATHS.DASHBOARD_EMAILS, API_PATHS.DASHBOARD_MCP, API_PATHS.DASHBOARD_MCP_BEFORE, API_PATHS.DASHBOARD_OPENAPI]) {
+      expect({ path, status: (await at(`${PRODUCT_MCP_URL}${path}`)).status }).toEqual({ path, status: 404 })
+    }
+    for (const path of [API_PATHS.DASHBOARD_MCP, API_PATHS.OAUTH_RESOURCE_METADATA_MCP]) {
+      expect({ path, status: (await at(`${PRODUCT_API_URL}${path}`, list)).status }).toEqual({ path, status: 404 })
+    }
+    expect((await at(`${PRODUCT_API_URL}${API_PATHS.DASHBOARD_HEALTH}`)).status).toBe(200)
+
+    const key = await connect()
+    const tools = await at(PRODUCT_MCP_URL, { ...list, headers: { ...list.headers, authorization: `Bearer ${key}` } })
+    expect(tools.status).toBe(200)
+    expect(((await tools.json()) as any).result.tools.length).toBeGreaterThan(50)
+    const logs = await store.list('logs', { workspaceId: 'ws_demo', filters: {}, limit: 1, offset: 0 })
+    expect(logs.rows[0]).toMatchObject({ path: API_PATHS.DASHBOARD_MCP, method: 'POST', status: 200 })
+  })
+
+  test('still answers MCP at the address before it, with a sign-in of its own', async () => {
+    const { call } = server()
+    const refused = await call(API_PATHS.DASHBOARD_MCP_BEFORE, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' })
+    expect(refused.status).toBe(401)
+    expect(refused.headers.get('www-authenticate')).toBe(`Bearer resource_metadata="${ORIGIN}${API_PATHS.OAUTH_RESOURCE_METADATA_MCP_BEFORE}"`)
+    expect(await (await call(API_PATHS.OAUTH_RESOURCE_METADATA_MCP_BEFORE)).json()).toMatchObject({ resource: `${ORIGIN}${API_PATHS.DASHBOARD_MCP_BEFORE}` })
   })
 
   test('registers a client without storing it, and refuses an unsafe address', async () => {

@@ -3,12 +3,12 @@
   "name": "sh.opensend/opensend",
   "title": "OpenSend",
   "description": "Send email, manage domains, contacts, broadcasts, templates and automations from an agent.",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "websiteUrl": "https://opensend.sh/docs/mcp",
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://api.opensend.sh/v1/mcp",
+      "url": "https://mcp.opensend.sh",
       "headers": [
         {
           "name": "Authorization",
@@ -32,7 +32,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@open-send/cli",
-      "version": "1.4.0",
+      "version": "1.5.0",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"

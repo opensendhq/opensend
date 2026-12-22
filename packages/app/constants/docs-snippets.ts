@@ -2,15 +2,18 @@ import { PRODUCT_KEY_PREFIX } from '@repo/api/constants/product-config'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { DOCS_API_URL, DOCS_CLIENT } from '@/constants/docs'
 import { API_PATHS } from '@repo/api/constants/api-paths'
+import { mcpAddressOf } from '@repo/api/constants/mcp-address'
 
 export const DOCS_CLI_BIN: string = DOCS_INDEX.cli.bin
+
+export const DOCS_MCP_URL: string = mcpAddressOf(DOCS_API_URL)
 
 export const DOCS_MCP_CONFIG: string = JSON.stringify(
   {
     mcpServers: {
       [DOCS_CLIENT]: {
         type: 'http',
-        url: `${DOCS_API_URL}${API_PATHS.DASHBOARD_MCP}`,
+        url: DOCS_MCP_URL,
         headers: { Authorization: `Bearer ${PRODUCT_KEY_PREFIX}...` },
       },
     },

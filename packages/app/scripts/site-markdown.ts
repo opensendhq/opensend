@@ -23,6 +23,7 @@ import { siteHtmlTree } from '@/scripts/site-html-tree'
 import type { SiteMarkdownEntry } from '@/types/interfaces/scripts'
 import { API_PATHS } from '@repo/api/constants/api-paths'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { mcpAddressOf } from '@repo/api/constants/mcp-address'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { publicUrl } from '@repo/api/url-values'
 import { m } from '@repo/messages/paraglide/messages'
@@ -138,7 +139,7 @@ write(
       ...(backend
         ? [
             `- [${m['site.llms.openapi']()}](${backend}${API_PATHS.DASHBOARD_OPENAPI}): ${m['site.llms.openapiLine']()}`,
-            `- [${m['site.llms.mcp']()}](${backend}${API_PATHS.DASHBOARD_MCP}): ${m['site.llms.mcpLine']()}`,
+            `- [${m['site.llms.mcp']()}](${mcpAddressOf(backend)}): ${m['site.llms.mcpLine']()}`,
           ]
         : []),
       ...(siteNpmRelease(SITE_CHANGELOG_TRACKS.SDK)

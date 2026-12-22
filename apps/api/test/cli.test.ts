@@ -46,6 +46,7 @@ import {
   PRODUCT_API_URL,
   PRODUCT_DOMAIN,
   PRODUCT_KEY_PREFIX,
+  PRODUCT_MCP_URL,
   PRODUCT_NAME,
   PRODUCT_SITE_URL,
   PRODUCT_SLUG,
@@ -180,7 +181,7 @@ describe('the command line', () => {
     expect(server.version).toBe(CLI_VERSION)
     expect(server.packages[0].identifier).toBe(manifest.name)
     expect(server.packages[0].version).toBe(CLI_VERSION)
-    expect(server.remotes[0].url).toBe(`${PRODUCT_API_URL}${API_PATHS.DASHBOARD_MCP}`)
+    expect(server.remotes[0].url).toBe(PRODUCT_MCP_URL)
     expect(manifest.files).toContain('LICENSE')
     expect(manifest.name).toBe(CLI_PACKAGE)
     for (const code of Object.values(CLI_EXITS)) expect(readme).toContain(`| ${code} |`)
@@ -900,6 +901,24 @@ describe('the command line', () => {
       error: { code: -32000, message: expect.stringContaining(`The API at ${ORIGIN} answered with a redirect`) },
     })
     expect(modes).toEqual(['manual', 'manual', 'manual'])
+  })
+
+  test('passes agents on to the MCP host of our cloud, to /mcp elsewhere, and says when a server is too old', async () => {
+    const sent: string[] = []
+    const old = (async (input: RequestInfo | URL) => {
+      sent.push(String(input))
+      return new Response(null, { status: 405 })
+    }) as unknown as typeof fetch
+    const lines = [JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' })]
+    for (const [base, address] of [
+      [PRODUCT_API_URL, PRODUCT_MCP_URL],
+      ['https://mail.example.com', 'https://mail.example.com/mcp'],
+    ] as const) {
+      const bridge = terminal(old, { env: { OPENSEND_API_KEY: `${PRODUCT_KEY_PREFIX}one`, OPENSEND_API_URL: base }, lines })
+      expect(await runCli(['mcp', 'serve'], bridge.io)).toBe(0)
+      expect(sent.pop()).toBe(address)
+      expect(JSON.parse(bridge.out[0]!).error.message).toContain(`There is no MCP server at ${address}`)
+    }
   })
 
   test('keeps the cases the release review found from failing quietly', async () => {

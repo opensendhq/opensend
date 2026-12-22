@@ -42,9 +42,9 @@ import {
   UsersThree,
   Wrench,
 } from '@phosphor-icons/react'
-import { API_PATHS } from '@repo/api/constants/api-paths'
 import { DASHBOARD_MCP_VERSIONS } from '@repo/api/constants/dashboard'
 import { DASHBOARD_EFFECTS, DASHBOARD_KEY_ACCESS } from '@repo/api/constants/dashboard-sets'
+import { mcpAddressOf } from '@repo/api/constants/mcp-address'
 import {
   PRODUCT_KEY_PREFIX,
   PRODUCT_NAME,
@@ -101,9 +101,7 @@ export const SITE_AGENT_JSON_INDENT: number = 2
 
 export const SITE_AGENT_SERVER: string = PRODUCT_SLUG
 
-export const SITE_AGENT_PATH: string = API_PATHS.DASHBOARD_MCP
-
-export const SITE_AGENT_ADDRESS: string = `${BACKEND_URL}${API_PATHS.DASHBOARD_MCP}`
+export const SITE_AGENT_ADDRESS: string = mcpAddressOf(BACKEND_URL)
 
 export const SITE_AGENT_KEY_ENV: string = DOCS_INDEX.sdk.keyEnv
 
@@ -524,8 +522,7 @@ export const siteAgentValues = (client: SiteAgentClient): PropertyListItem[] => 
     id: SITE_AGENT_VALUE_IDS.ADDRESS,
     label: m['site.agentClient.valueAddress'](),
     tokens: [
-      { text: BACKEND_URL, kind: TOKEN_KINDS.STRING },
-      { text: SITE_AGENT_PATH, kind: TOKEN_KINDS.PATH },
+      { text: SITE_AGENT_ADDRESS, kind: TOKEN_KINDS.STRING },
     ],
   }
   if (client.keyAlone) {
@@ -656,7 +653,7 @@ export const SITE_AGENT_FACTS: HomepageFact[] = [
     id: 'address',
     icon: Globe,
     title: () => m['site.agentClient.factAddressTitle'](),
-    line: () => m['site.agentClient.factAddressLine']({ path: SITE_AGENT_PATH }),
+    line: () => m['site.agentClient.factAddressLine']({ address: SITE_AGENT_ADDRESS }),
   },
   {
     id: 'key',
@@ -700,7 +697,7 @@ export const siteAgentSteps = (client: SiteAgentClient, name: string): SiteStep[
     title: () => m['site.agentClient.stepServerTitle'](),
     line: () =>
       client.kind === SITE_AGENT_CLIENT_KINDS.LOCAL
-        ? m['site.agentClient.stepServerLineLocal']({ client: name, path: SITE_AGENT_PATH })
+        ? m['site.agentClient.stepServerLineLocal']({ client: name, address: SITE_AGENT_ADDRESS })
         : m['site.agentClient.stepServerLineHosted']({ client: name }),
   },
   {

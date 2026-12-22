@@ -476,8 +476,8 @@ again, change the tables and the date, and look at each of those places. A chang
 `DASHBOARD_PLANS` moves every figure by itself.
 
 **The agent prompt.** The sentence is one message (`homepage.hero.agentPrompt`) filled with the
-product's name, the address of this installation's MCP server (`BACKEND_URL` and
-`API_PATHS.DASHBOARD_MCP`) and the header an agent sends (`HOMEPAGE_AGENT_HEADER`, which names
+product's name, the address of this installation's MCP server
+(`mcpAddressOf(BACKEND_URL)`) and the header an agent sends (`HOMEPAGE_AGENT_HEADER`, which names
 the key's environment variable and never a key). It says everything an agent needs to
 connect and send a first email. It is shown in the
 menu of the Get started button (`HomepageGetStarted`), which has the hard edge of a tag in the
@@ -668,7 +668,7 @@ What the page shows is taken from the product, so a change there reaches the pag
   share their subject, their template alias and their two variables.
 - The MCP section's address and file are this installation's own (`HOMEPAGE_AGENT_ADDRESS`), its
   tool names are built from the API's namespaces and calls (`homepageAgentTool`), which is how
-  `/v1/mcp` names them, and its console window is the `DataTable` of the hero with the same rows.
+  `/mcp` names them, and its console window is the `DataTable` of the hero with the same rows.
 - The webhook figure reads its waits and its limit from the API's constants. The sandbox figure
   is the dashboard's own table of emails with its Test badge (`DESIGN_SYSTEM_EMAIL_COLUMNS`),
   and its rows are built from the API's constants: the addresses from `dashboardSandboxAddress`,
@@ -902,7 +902,7 @@ What the groups hold:
   added at the end moves no other card to another colour, since the colour follows the place.
 - **AI** (`/agents`, ten clients, `/features/ask-anything`). A client page gives the exact entry
   for that client: a command, a file or the steps in its app, with the address of this
-  installation's own MCP server filled in (`BACKEND_URL` and `API_PATHS.DASHBOARD_MCP`). Every
+  installation's own MCP server filled in (`mcpAddressOf(BACKEND_URL)`). Every
   step of another company's product was taken from that company's own documentation on the day
   in `SITE_AGENT_CHECKED`, the page says so and links to it, and where that documentation is
   silent the page says that instead of guessing (how Bolt sends a key, whether Gemini CLI fills
@@ -1405,7 +1405,8 @@ the status and how long it took, and since 2026-11-28 also what makes it worth o
 leaves): the request id the answer carried, why it failed (`error`, the `type`, `code` and
 `message` of the answer, the message cut at 500 characters), and what a request that changed
 something made or changed (`resource`, the `object` and `id` of the answer). A request to
-`/v1/mcp` is one path for every tool, so its row also names the tool that was called (`tool`),
+the MCP server is one path for every tool, kept as `/mcp` whatever address it came in at, so its
+row also names the tool that was called (`tool`),
 carries the tool's own error although the HTTP status is 200, and has a `resource` only when the
 tool is not a read. Since 2026-12-06 a row also says whether a test key made the request (`mode`, `live` or
 `test`, written once on the fields every row of a request shares, so each tool call of an MCP
@@ -2289,7 +2290,7 @@ what was saved (The email API, Image hosting). From the list in
 | REST | `POST /v1/domains` and the rest | `routes/dashboard/rest.ts` |
 | tRPC | `domains.create`, for the web app | `trpc/dashboard/index.ts` |
 | OpenAPI 3.1 | `GET /v1/openapi.json`, no credential needed. Each operation carries `x-scope`, `x-effect`, `externalDocs` (its page under `/docs/api`, when the API knows the site's address, `ports.siteUrl`), `x-sdk` for the SDK's methods, `x-tool` and `x-command` for tools, and an optional `Idempotency-Key` header where the input takes `idempotencyKey`; the document has `externalDocs` to `/docs/api` on the same condition | `lib/dashboard/openapi.ts` |
-| MCP | `POST /v1/mcp`, one tool per method (`domains_create`) | `lib/dashboard/mcp.ts` |
+| MCP | `POST` to the MCP server's address (The address of the MCP server), one tool per method (`domains_create`) | `lib/dashboard/mcp.ts` |
 | An MCP client | The connection the assistant uses | `lib/dashboard/mcp-client.ts` |
 | The method list | `GET /v1/methods`, `methods.list` | `lib/dashboard/catalog.ts` |
 | The docs panel on every page | The docs button, or D | Reads `methods.list` |
@@ -2389,8 +2390,36 @@ The MCP endpoint is the streamable HTTP transport answered with plain JSON: `ini
 An agent connects with:
 
 ```json
-{ "mcpServers": { "opensend": { "url": "https://<api>/v1/mcp", "headers": { "Authorization": "Bearer os_..." } } } }
+{ "mcpServers": { "opensend": { "url": "https://mcp.opensend.sh", "headers": { "Authorization": "Bearer os_..." } } } }
 ```
+
+#### The address of the MCP server
+
+On our cloud the MCP server is at `https://mcp.opensend.sh`, with nothing after the host, and on
+every other copy it is at `/mcp` on the address of the API: a server of one's own has one address
+and no name to spare, and local development has a port. Neither carries a version. The owner decided
+it on 2026-12-22 ("that is not an api so lets hadnle it as mcp.opensend.sh, and no versionin on
+it"). Until then it was `/v1/mcp` on the API.
+
+- **One function says where it is.** `mcpAddressOf(apiUrl)` (`constants/mcp-address.ts`) answers
+  `PRODUCT_MCP_URL` for the API of our cloud and `<apiUrl>/mcp` for any other. The site, the docs,
+  the sign-in and the command line all call it, so no address of MCP is written beside it, and no
+  value of envless holds one.
+- **One Worker answers both hosts.** `mcp.opensend.sh` is a second custom domain of `opensend-api`,
+  attached through the Cloudflare API as `api.` is. `apiRouteOf` (`lib/dashboard/mcp-route.ts`)
+  picks the route from the host and the path before Hono looks for one: on the MCP host the root is
+  the MCP server, the two `/.well-known/` documents of the sign-in answer, and everything else is
+  404, so no method of the API is reachable there. On the API's host `/mcp` is 404.
+- **The address before it.** `/v1/mcp` (`API_PATHS.DASHBOARD_MCP_BEFORE`) answers until the command
+  line that calls the new address is on npm, since 1.4.0 and older call it from `mcp serve`, and is
+  then removed, at the owner's word of the same day ("rmeove the old waay of consuming it"). A
+  client that signed in there signs in once more at the new address, because a sign-in names the
+  address it is for.
+- **A server and a command line of different ages.** From 1.5.0 the command line calls `/mcp`,
+  which a server of one's own answers from 0.4.0. Against an older one `mcp serve` says that there
+  is no MCP server there and that the server needs an update.
+- **Tests.** `test/oauth.test.ts` holds both hosts, `test/cli.test.ts` the bridge and
+  `apps/server/test/server.test.ts` a server of one's own.
 
 A client that sends no key is told where to sign in (`WWW-Authenticate`) and can sign in through the
 browser instead (Signing in a program).
@@ -6014,7 +6043,7 @@ turned off, the marks and the seven days were not his words.
 `ask.send` (`POST /v1/ask`, `lib/dashboard/ask.ts`) answers a question with a model whose tools
 come from one MCP connection. The assistant is a client of this API's own MCP layer
 (`dashboardMcpConnection` in `lib/dashboard/mcp-client.ts`): it sends `initialize`, then
-`tools/list`, then `tools/call`, to the same function that answers `POST /v1/mcp`
+`tools/list`, then `tools/call`, to the same function that answers the MCP server's address
 (`dashboardLocalTransport`, in the same process, with no request over the network). It knows
 nothing about the method list. So a method that becomes a tool is at once something the
 assistant can use, with the same name, input, description and checks an outside agent gets, and
@@ -6469,7 +6498,7 @@ command line is the MCP tools plus what a person at a terminal needs around them
   which profile is active after it) and `whoami` go with it. A command uses the profile `--profile` names, then `OPENSEND_API_KEY` with `OPENSEND_API_URL`, then the active profile, and reads no profiles file when the variable decides, so a broken one does not stop a CI job.
   Requests carry the user agent `opensend-cli/<version>`, so the logs tell them from the SDK.
 - **Agents.** `mcp serve` is a bridge over standard input and output: each JSON-RPC line goes to
-  `POST /v1/mcp` with the key of the profile and its answer comes back as a line, so a client
+  the MCP server (`mcpAddressOf` of the profile's address) with the key of the profile and its answer comes back as a line, so a client
   that starts a program holds no key in its settings. A redirect is not followed: it comes back
   as an error that names the address, so the key never goes to another one. A call that runs out of time answers `The API did not answer in time.`, not that the API could not be reached, so a send that may have gone through does not look safe to retry. `mcp config <client>` prints the setup for
   Claude Code, Claude Desktop, Grok Build (`grok-build`, or `cursor` as before), VS Code, Codex
@@ -7491,7 +7520,7 @@ API key made for it.
 
 | Address | Does |
 | --- | --- |
-| `/.well-known/oauth-protected-resource` and `.../v1/mcp` | Says which server signs in for the API and for MCP |
+| `/.well-known/oauth-protected-resource` | On the API's address, which server signs in for the API. On `mcp.opensend.sh`, which one signs in for MCP. Where MCP is at `/mcp`, that is `/.well-known/oauth-protected-resource/mcp` |
 | `/.well-known/oauth-authorization-server` | The endpoints below, PKCE `S256`, public clients only, scopes `full` and `sending` |
 | `POST /v1/oauth/register` | Dynamic client registration |
 | `GET /v1/oauth/authorize` | Checks the request and sends the browser to the consent page; a broken request is answered by the API itself (400) unless the redirect is on this computer |
@@ -9036,11 +9065,11 @@ exists since then:
 | The Cloudflare token | In envless as `CLOUDFLARE_ADMIN_TOKEN` (`server`, `prod`). It is not named `CLOUDFLARE_API_TOKEN` on purpose: the deploy script runs under the same values, and a build must keep the token Workers Builds gives it. From a machine: `scripts/envless.sh server prod sh -c 'CLOUDFLARE_API_TOKEN="$CLOUDFLARE_ADMIN_TOKEN" <the wrangler command>'` |
 | The database | D1 `opensend`, every migration applied (The real database) |
 | File storage | R2 bucket `opensend-files`, bound as `FILES` at the top level of `wrangler.dashboard.jsonc`. It needs no public access and no domain of its own: the Worker serves the copies itself under `<API_URL>/v1/files/`. Since 2026-12-11 it also holds the files of received mail, under `inbound/`, which only a signed link under `/v1/downloads/` (or `/v1/inline/` for a picture) answers |
-| `opensend-api` | Live since 2026-12-06 at 07:51 UTC: Workers Builds builds it from `main` (item 1 below), with `api.opensend.sh` attached and its secrets from the `prod` values of envless |
+| `opensend-api` | Live since 2026-12-06 at 07:51 UTC: Workers Builds builds it from `main` (item 1 below), with `api.opensend.sh` attached, and `mcp.opensend.sh` since 2026-12-22, and its secrets from the `prod` values of envless |
 | `opensend-web` | Live since 2026-12-06. The owner made it that morning by importing the repository, and its first build put the site in it. `opensend.sh` and `www.opensend.sh` are attached to it |
 | `opensend-dashboard` | Live since 2026-12-12: the app, with `app.opensend.sh` attached (Two apps) |
 | `opensend-admin`, `opensend-api-admin` | Live since 2026-12-07: the admin panel on `adm.opensend.sh` and its API on `api-adm.opensend.sh` (`docs/admin.md`) |
-| The zone | `opensend.sh` is in the same account. It holds mail records for the platform (MX, SPF, DKIM, DMARC), the records the custom domains made (`api.`, `app.`, `adm.`, `api-adm.`, the apex and `www.`), and one redirect rule (phase `http_request_dynamic_redirect`) that sends `www.opensend.sh` to the apex with a 301, keeping the path and the query |
+| The zone | `opensend.sh` is in the same account. It holds mail records for the platform (MX, SPF, DKIM, DMARC), the records the custom domains made (`api.`, `mcp.` since 2026-12-22, `app.`, `adm.`, `api-adm.`, the apex and `www.`), and one redirect rule (phase `http_request_dynamic_redirect`) that sends `www.opensend.sh` to the apex with a 301, keeping the path and the query |
 
 Every step is done:
 
@@ -9233,8 +9262,9 @@ files. `Bun.write` is not used for the stream, because it never settles when the
 is the server's own address (`SERVER_URL`), which the server forwards to the engine, so the copy
 needs that address to be a public `https` one, as a webhook does.
 
-Everything the API answers is under `/v1`, apart from the OAuth discovery documents under
-`/.well-known/` (`SERVER_API_DISCOVERY`) and the webhooks services post to under `/webhooks/`, and
+Everything the API answers is under `/v1`, apart from the MCP server at `/mcp`, the OAuth discovery
+documents under `/.well-known/` (`SERVER_API_DISCOVERY`) and the webhooks services post to under
+`/webhooks/`, and
 no page of the web app is, so one address serves both: those paths go to the API and everything
 else to the web app. The web app is
 built for that with `bun run build:portable` in `apps/dashboard`, which builds no address in:
