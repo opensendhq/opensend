@@ -2353,16 +2353,19 @@ The MCP endpoint is the streamable HTTP transport answered with plain JSON: `ini
   to the data as `opensend/effect` (`read`, `write`, `send` or `destroy`), the request it
   makes as `opensend/http` (such as `POST /v1/emails`), and, when the API knows the site's
   address, its docs page as `opensend/docs`.
-- Its hints come from the effect and the verb: a read is read-only, a `PATCH`, a removal and a
-  cancel are destructive and idempotent, a send is destructive and open-world, and any other
-  write is additive. Whatever sends real mail is a send: `emails.send` and `emails.batch`,
+- Its hints come from the effect and the verb, and every tool is one of two things: it only reads
+  (`readOnlyHint`) or it changes something (`destructiveHint`). There is no third kind since
+  2026-12-22, because Claude's directory asks for one of the two on every tool (Claude's directory,
+  below): until then a tool that only added something, such as a new contact, had neither. A
+  `PATCH`, a removal and a cancel are idempotent as well, and a send is open-world. Whatever sends
+  real mail is a send: `emails.send` and `emails.batch`,
   `broadcasts.send`, `events.send`, enrolling someone in an automation and testing one, and,
   since 2026-12-13, the test of a broadcast and of a template and a retried run, which were
   declared as writes that carried the hints of a send. A method overrides the hints with
-  `hints` in its spec: publishing, pausing, resuming, editing and restoring replace what
-  was there, creating a key or a webhook gives something away, and imports, billing, adding an
-  image by address, invitations, checking a domain, connecting or removing a DNS provider,
-  publishing a domain's records and testing a webhook reach another service.
+  `hints` in its spec: publishing, pausing, resuming and restoring give the same result when
+  repeated, `imports.inspect` only reads although it is a `POST` that carries a key, and imports,
+  billing, adding an image by address, invitations, checking a domain, connecting or removing a
+  DNS provider, publishing a domain's records and testing a webhook reach another service.
   `test/dashboard-group.test.ts` holds the whole table.
 - Seventeen methods are not tools: creating, closing and securing a workspace, a member's own
   notices, the settings of a server of one's own, the account and the five methods of the
@@ -2420,6 +2423,35 @@ it"). Until then it was `/v1/mcp` on the API.
   is no MCP server there and that the server needs an update.
 - **Tests.** `test/oauth.test.ts` holds both hosts, `test/cli.test.ts` the bridge and
   `apps/server/test/server.test.ts` a server of one's own.
+
+#### Claude's directory
+
+Anyone can add the server to Claude by its address. To be found there it has to be listed in
+Claude's directory, and on 2026-12-22 the owner asked for whatever that needs. The rules were read
+that day on `claude.com/docs/connectors/building` (submission and review criteria),
+`claude.com/docs/plugins` and in the Anthropic Software Directory Policy. Two things can be
+submitted, both by the owner in the developer portal (`claude.ai/directory/manage`), on a paid
+plan: the server as an MCP connector, and the plugin.
+
+- **What the connector is held to.** Every tool has a title, a name of 64 characters at most and
+  one of the two hints, which `test/dashboard-group.test.ts` holds. Reading and changing are
+  separate tools. The sign-in is OAuth with PKCE (S256) and registration, and answers a missing key
+  with 401 and the address of its metadata. The docs page of MCP has things to ask, at least three,
+  and what to do when something is wrong, and the privacy policy, the terms and the contact page are
+  public. A tool's description says what the tool does and never tells a model how to behave. No
+  tool moves money: `billing.checkout` and `billing.portal` answer with a page where a person pays.
+- **The plugin** is `plugins/claude`: a manifest, the address of the server, a README and the logo.
+  It runs nothing. Its listing reads the manifest, and the directory reads that folder alone, given
+  as the plugin path. Its version goes up with every change to it. `test/claude-plugin.test.ts`
+  holds its name, its links and its address to the config, and this checks it as the directory
+  does, apart from its own scan and review:
+
+  ```bash
+  claude plugin validate ./plugins/claude --profile directory --strict
+  ```
+
+- **After a listing**, a material change of what the tools do, of their descriptions or of what is
+  kept has to be told to Anthropic, who may review it again.
 
 A client that sends no key is told where to sign in (`WWW-Authenticate`) and can sign in through the
 browser instead (Signing in a program).

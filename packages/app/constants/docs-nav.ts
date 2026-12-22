@@ -333,4 +333,5 @@ export const DOCS_LINKS: Record<string, string> = {
   selfHostingPlatform: `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_PLATFORM_SECTION}`,
   selfHostingOpenEmail: `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_OPEN_EMAIL_SECTION}`,
   hostingChoice: APP_PATHS.HOSTING_CHOICE,
+  support: APP_PATHS.SUPPORT,
 }

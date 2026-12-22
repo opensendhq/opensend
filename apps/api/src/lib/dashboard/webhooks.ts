@@ -297,7 +297,6 @@ export const webhooksCreate = defineDashboardMethod({
     'Adds an endpoint that is told about the events you pick. One event goes to at most 100 endpoints: the newest that asked for it. The signing secret is in this answer and is never shown again.',
   ask: 'Post delivered and bounced events to example.com/hooks/mail.',
   effect: DASHBOARD_EFFECTS.WRITE,
-  hints: { destructive: true },
   scope: DASHBOARD_SCOPES.WEBHOOKS_WRITE,
   http: { method: DASHBOARD_HTTP_METHODS.POST, path: API_PATHS.DASHBOARD_WEBHOOKS },
   input: webhookCreateInput,

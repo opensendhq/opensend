@@ -117,8 +117,8 @@ export const dashboardToolOf = (method: DashboardMethod, siteUrl: string | null)
     inputSchema: toolSchemaOf(method),
     annotations: {
       title: method.title,
-      readOnlyHint: method.effect === DASHBOARD_EFFECTS.READ,
-      destructiveHint: hints.destructive,
+      readOnlyHint: hints.readOnly,
+      destructiveHint: !hints.readOnly,
       idempotentHint: hints.idempotent,
       openWorldHint: hints.openWorld,
     },

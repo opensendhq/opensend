@@ -423,14 +423,14 @@ export const DASHBOARD_MCP_EFFECT_KEY: string = `${PRODUCT_SLUG}/effect`
 export const DASHBOARD_JSON_SCHEMA_DIALECT_KEY: string = '$schema'
 
 export const DASHBOARD_EFFECT_HINTS: Record<DashboardEffect, DashboardToolHints> = {
-  [DASHBOARD_EFFECTS.READ]: { destructive: false, idempotent: true, openWorld: false },
-  [DASHBOARD_EFFECTS.WRITE]: { destructive: false, idempotent: false, openWorld: false },
-  [DASHBOARD_EFFECTS.SEND]: { destructive: true, idempotent: false, openWorld: true },
-  [DASHBOARD_EFFECTS.DESTROY]: { destructive: true, idempotent: true, openWorld: false },
+  [DASHBOARD_EFFECTS.READ]: { readOnly: true, idempotent: true, openWorld: false },
+  [DASHBOARD_EFFECTS.WRITE]: { readOnly: false, idempotent: false, openWorld: false },
+  [DASHBOARD_EFFECTS.SEND]: { readOnly: false, idempotent: false, openWorld: true },
+  [DASHBOARD_EFFECTS.DESTROY]: { readOnly: false, idempotent: true, openWorld: false },
 }
 
 export const DASHBOARD_REPLACE_HINTS: DashboardToolHints = {
-  destructive: true,
+  readOnly: false,
   idempotent: true,
   openWorld: false,
 }

@@ -630,7 +630,6 @@ export const broadcastsEdit = defineDashboardMethod({
     'Changes single blocks of a broadcast built from blocks, in place of sending its whole design, while it is a draft or scheduled: add a block, change its fields, its style, its phone style or its dark mode colours, move it, take it out or copy it, or change the style, the dark mode colours, the preview, the fonts or the CSS of the whole message. It takes the operations `templates.edit` takes. They run in order, and when one is refused nothing is saved. The HTML and the plain text are made from the design again, and the audience, the recipients and the schedule stay as they are.',
   ask: 'Change the headline of the holiday support hours broadcast to Our hours over the holidays.',
   effect: DASHBOARD_EFFECTS.WRITE,
-  hints: { destructive: true },
   scope: DASHBOARD_SCOPES.BROADCASTS_WRITE,
   http: { method: DASHBOARD_HTTP_METHODS.POST, path: API_PATHS.DASHBOARD_BROADCAST_EDIT },
   input: broadcastEditInput,

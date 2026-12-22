@@ -520,7 +520,7 @@ export const domainsPublish = defineDashboardMethod({
   ask: 'Publish the DNS records of dom_02 through our DNS connection.',
   effect: DASHBOARD_EFFECTS.WRITE,
   scope: DASHBOARD_SCOPES.DOMAINS_WRITE,
-  hints: { destructive: true, openWorld: true },
+  hints: { openWorld: true },
   http: { method: DASHBOARD_HTTP_METHODS.POST, path: API_PATHS.DASHBOARD_DOMAIN_PUBLISH },
   input: domainPublishInput,
   output: domainPublishView,

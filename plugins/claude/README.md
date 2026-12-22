@@ -1,0 +1,52 @@
+# OpenSend for Claude
+
+This plugin connects Claude to your OpenSend workspace. Ask Claude to send an email, add a domain,
+draft a broadcast, look up a contact or find out why a message bounced, and it does the work with
+the tools of the OpenSend API.
+
+## What it runs
+
+The plugin holds one address, `https://mcp.opensend.sh`, and nothing else. It has no scripts, no
+hooks and no program that runs on your computer. When Claude uses a tool, the values of that call go
+to OpenSend over HTTPS and the answer comes back to Claude. OpenSend is not sent the rest of your
+conversation.
+
+## Sign in
+
+1. Install the plugin.
+2. In Claude Code, run `/mcp`, choose `opensend` and sign in. Your browser opens on OpenSend.
+3. Choose the workspace and what Claude may do: everything, or send email only.
+4. Press Allow. Claude gets an API key of its own, which you can revoke on the API keys page.
+
+You need an OpenSend account. The free plan is enough to start.
+
+## What to ask
+
+- Add updates.example.com and tell me which DNS records to publish.
+- Which emails bounced this week?
+- Draft a broadcast called December product update for the Newsletter audience.
+- Show the failed requests from today.
+
+Every tool says whether it only reads or changes something, so Claude can ask you before it sends,
+changes or removes anything.
+
+## When something is wrong
+
+- Claude asks you to sign in again: the key was revoked, or your account asks programs for a
+  two-factor code, which gives access for one hour. Sign in once more.
+- Only a few tools are listed: the access you allowed was to send email only. Disconnect, sign in
+  again and choose everything.
+- A tool answers with an error: the answer says what to change. The Logs page of your workspace
+  lists every call.
+
+The documentation is at <https://opensend.sh/docs/mcp>, and you can write to us at
+<https://opensend.sh/support>. The privacy policy is at <https://opensend.sh/privacy>.
+
+## A server of your own
+
+The plugin points at the hosted service. If you run OpenSend yourself, add your own address to
+Claude instead: `/mcp` on the address of your server.
+
+## License
+
+MIT

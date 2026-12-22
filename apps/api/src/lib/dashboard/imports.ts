@@ -275,7 +275,7 @@ export const importsInspect = defineDashboardMethod({
     'Counts what a key can read in a Resend account: domains, contacts, templates, webhooks and the rest, and says which of them an import brings over. It reads and changes nothing, there or here, and the key is not kept.',
   ask: 'What would come over from our Resend account?',
   effect: DASHBOARD_EFFECTS.WRITE,
-  hints: { openWorld: true },
+  hints: { readOnly: true, idempotent: true, openWorld: true },
   scope: DASHBOARD_SCOPES.IMPORTS_WRITE,
   http: { method: DASHBOARD_HTTP_METHODS.POST, path: API_PATHS.DASHBOARD_IMPORT_INSPECT },
   input: importInspectInput,

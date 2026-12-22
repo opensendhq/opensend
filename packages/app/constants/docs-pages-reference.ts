@@ -1203,11 +1203,34 @@ export const DOCS_PAGE_MCP: DocsPage = {
       ],
     },
     {
+      id: 'ask',
+      title: 'What to ask',
+      blocks: [
+        docsText(
+          'Write what you want in your own words, and the client picks the tool. Each of these works once the client is connected, with your own domains and names in it.',
+        ),
+        docsTable(
+          'Things to ask and the tool that answers',
+          ['Ask', 'Tool'],
+          [
+            ['Add updates.example.com and tell me which DNS records to publish.', '`domains_create`'],
+            ['Send a test email from hello@mail.example.com to me.', '`emails_send`'],
+            ['Which emails bounced this week?', '`emails_list`'],
+            ['Draft a broadcast called December product update for the Newsletter audience.', '`broadcasts_create`'],
+            ['Show the failed requests from today.', '`logs_list`'],
+          ],
+        ),
+        docsNote(
+          'A client that may only send email can do the second one. The others need a key that may do everything.',
+        ),
+      ],
+    },
+    {
       id: 'tools',
       title: 'Tools',
       blocks: [
         docsText(
-          'A tool is named after its method: `emails.send` is `emails_send`, and `apiKeys.create` is `api_keys_create`. Its input is the input of the method, and its description says what it does. Each tool also says whether it only reads, whether it destroys something, and whether it reaches outside the workspace, as sending does.',
+          'A tool is named after its method: `emails.send` is `emails_send`, and `apiKeys.create` is `api_keys_create`. Its input is the input of the method, and its description says what it does. Each tool also says whether it only reads or changes something, so a client can ask you before a change, and whether it reaches outside the workspace, as sending does.',
         ),
         docsText(
           '`tools/list` gives the tools the key may use and no others: a `sending` key sees the tools that send email, with `methods_list` and `account_get`, and a full key sees them all. A call the key may not make still gets an answer, an error with the code `forbidden`.',
@@ -1244,10 +1267,26 @@ export const DOCS_PAGE_MCP: DocsPage = {
         docsList(
           `One \`POST\` to \`${DOCS_MCP_URL}\` carries a JSON-RPC 2.0 message, or a list of them, and the answer is plain JSON.`,
           `The server speaks the protocol versions ${DASHBOARD_MCP_VERSIONS.map((version) => `\`${version}\``).join(', ')}. A request whose \`MCP-Protocol-Version\` header names another one is refused with \`400\`.`,
-          'Each tool carries hints: `readOnlyHint` when it only reads, `destructiveHint` when it overwrites, removes or sends something that cannot be taken back, `idempotentHint` when repeating it changes nothing more, and `openWorldHint` when it reaches beyond the workspace, such as by sending email or calling another service.',
+          'Each tool carries hints: `readOnlyHint` when it only reads, `destructiveHint` when it creates, changes, sends or removes something, `idempotentHint` when repeating it changes nothing more, and `openWorldHint` when it reaches beyond the workspace, such as by sending email or calling another service.',
           `\`_meta\` also names what a tool does to your data, as \`${DASHBOARD_MCP_EFFECT_KEY}\`: \`read\`, \`write\`, \`send\` or \`destroy\`.`,
           `A list of messages in one request, a batch, is taken from a client that names no version or speaks ${DASHBOARD_MCP_BATCH_VERSIONS.map((version) => `\`${version}\``).join(' or ')}, and holds at most ${DASHBOARD_MCP_BATCH_MAX} messages. From \`2025-06-18\` on, MCP has no batches. Every tool call in a batch has its own row in the logs and counts as one request.`,
           'It answers `initialize`, `ping`, `tools/list` and `tools/call`. It has tools only: no resources and no prompts.',
+        ),
+      ],
+    },
+    {
+      id: 'problems',
+      title: 'When something is wrong',
+      blocks: [
+        docsList(
+          `The client gets no answer from the address: check that it is \`${DOCS_MCP_URL}\`, with nothing after it. A client that runs in the cloud, such as Claude on the web, reaches a server of your own only at a public address on https, never at localhost.`,
+          'The client asks you to sign in again: its key was revoked, or your profile page asks programs for your two-factor code, which gives access for one hour. Sign in once more.',
+          'Only a few tools are listed: the key may only send email. Disconnect the client, connect it again and allow everything.',
+          'A call is refused with `forbidden`: the key may not use that tool, or it is limited to one domain. The text of the answer says which.',
+          'A call fails for another reason: the answer says what to change, and <errors>Errors</errors> lists every code. The Logs page of the dashboard shows each call with its tool, its key and its error.',
+        ),
+        docsText(
+          'If it still does not work, write to us from <support>the contact page</support> with the time of the call and the name of the tool, never with the key.',
         ),
       ],
     },

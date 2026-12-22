@@ -179,6 +179,8 @@ This is a Bun workspace monorepo:
   `bun run sdk:laravel`, and on Packagist at 1.0.0 since that day too, by its tag in
   `opensendhq/opensend-laravel`. The version each registry serves now is the newest entry of
   its changelog that carries `published` (`site-changelog-<language>.ts`)
+- `plugins/claude/` - The plugin for Claude: a manifest, the address of the MCP server, a README and
+  the logo, written by hand (`docs/dashboard.md`, Claude's directory)
 - `lint/house-rules.mjs` - The oxlint plugin behind the `house/` rules
 - `scripts/` - The dev scripts (`dev-*.sh`, `ports.sh`), the envless wrapper and the contributor
   setup (`envless.sh`, `env-checks.sh`, `env-setup`), the comment stripper, the commit rules, the
@@ -1737,7 +1739,9 @@ it:
   of the command line (`packages/cli`, the same entries, and the `bin` of its `package.json` and
   of `prebuild/package.json`, whose `README.md` names the command too), the SDK's
   `prebuild/package.json` and `README.md`, and `packages/cli/server.json`, the entry of the MCP
-  Registry, whose name `test/cli.test.ts` holds to the domain, the folder of the Python package
+  Registry, whose name `test/cli.test.ts` holds to the domain, the plugin for Claude
+  (`plugins/claude`: its manifest, its `.mcp.json` and its `README.md`), which
+  `test/claude-plugin.test.ts` holds to the config, the folder of the Python package
   (`sdks/python/src/<slug>`), its `pyproject.toml` and `README.md` and its error class, and the
   Ruby gem's `<slug>-sdk.gemspec`, `README.md` and the `module` of its hand-written files
   (`sdks/ruby/lib/<slug>/`), and the Go module's `README.md`, the package clause of its

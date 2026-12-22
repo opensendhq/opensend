@@ -135,7 +135,7 @@ export interface DashboardOpenApiDocument {
 }
 
 export interface DashboardToolHints {
-  destructive: boolean
+  readOnly: boolean
   idempotent: boolean
   openWorld: boolean
 }

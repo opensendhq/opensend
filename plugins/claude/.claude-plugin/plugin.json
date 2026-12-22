@@ -1,0 +1,19 @@
+{
+  "name": "opensend",
+  "displayName": "OpenSend",
+  "version": "1.0.0",
+  "description": "Send email and run an OpenSend workspace from Claude: domains, contacts, broadcasts, templates, automations, received mail and logs.",
+  "author": {
+    "name": "OpenSend",
+    "url": "https://opensend.sh"
+  },
+  "homepage": "https://opensend.sh",
+  "repository": "https://github.com/opensendhq/opensend",
+  "license": "MIT",
+  "keywords": ["email", "transactional-email", "broadcasts", "contacts", "mcp"],
+  "icon": "./logo.png",
+  "documentationUrl": "https://opensend.sh/docs/mcp",
+  "supportUrl": "https://opensend.sh/support",
+  "privacyPolicyUrl": "https://opensend.sh/privacy",
+  "termsOfServiceUrl": "https://opensend.sh/terms"
+}
