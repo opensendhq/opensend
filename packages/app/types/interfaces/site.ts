@@ -3,13 +3,17 @@ import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
 import type { ToneIconProps } from '@repo/ui/types/interfaces/tones'
 import type { Language } from '@repo/ui/types/types/docs'
 import type { FeatureTone } from '@repo/ui/types/types/tones'
-import type { ComponentType, LazyExoticComponent, ReactNode } from 'react'
+import type { ComponentType, LazyExoticComponent, ReactNode, RefObject } from 'react'
 
 export interface SitePageProps {
   tone: FeatureTone
   related?: boolean
   closing?: boolean
   children: ReactNode
+}
+
+export interface SiteProgressProps {
+  target: RefObject<HTMLElement | null>
 }
 
 export interface SiteHeroTag {
@@ -72,6 +76,14 @@ export interface SiteWindowProps {
   children: ReactNode
 }
 
+export interface SiteTextCardProps {
+  icon: ComponentType<ToneIconProps>
+  title: string
+  text: string
+  copy: string
+  className?: string
+}
+
 export interface SiteSnippetProps {
   code: string
   language?: Language
@@ -80,8 +92,14 @@ export interface SiteSnippetProps {
   className?: string
 }
 
+export interface SiteEndStripProps {
+  line: string
+  children: ReactNode
+}
+
 export interface SiteSamplesProps {
   method: string
+  answer?: boolean
   className?: string
 }
 

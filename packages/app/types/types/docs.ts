@@ -6,15 +6,18 @@ import type {
   DocsFieldPlaces,
   DocsListBlock,
   DocsNoteBlock,
+  DocsPage,
   DocsSamplesBlock,
   DocsSceneFocus,
   DocsSceneMarks,
   DocsScenes,
   DocsSearchKinds,
+  DocsSearchSection,
   DocsStepsBlock,
   DocsSurfaces,
   DocsTableBlock,
   DocsTabs,
+  DocsTallyBlock,
   DocsTesterAuths,
   DocsTextBlock,
   DocsViewBlock,
@@ -23,6 +26,10 @@ import type {
   DocsWalkthroughPictureProps,
 } from '@/types/interfaces/docs'
 import type { ComponentType, LazyExoticComponent } from 'react'
+
+export type DocsPageLoader = () => Promise<DocsPage>
+
+export type DocsSearchResults = (query: string) => DocsSearchSection[]
 
 export type DocsBlockKind = DocsBlockKinds[keyof DocsBlockKinds]
 
@@ -130,5 +137,6 @@ export type DocsBlock =
   | DocsSamplesBlock
   | DocsNoteBlock
   | DocsTableBlock
+  | DocsTallyBlock
   | DocsViewBlock
   | DocsWalkthroughBlock

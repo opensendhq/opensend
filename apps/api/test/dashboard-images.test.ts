@@ -3,7 +3,7 @@ import { Glob } from 'bun'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { API_PATHS } from '#api/constants/api-paths'
-import { DASHBOARD_STARTER_PLAN } from '#api/constants/dashboard-defaults'
+import { DASHBOARD_FREE_PLAN } from '#api/constants/dashboard-defaults'
 import {
   DASHBOARD_IMAGE_CONTENT_MAX,
   DASHBOARD_IMAGE_MAX_BYTES,
@@ -444,7 +444,7 @@ describe('the migration that brings image hosting', () => {
     const db = sqliteD1()
     const plan = db.raw
       .query(
-        "EXPLAIN QUERY PLAN SELECT rowid FROM dashboard_rows WHERE collection IN ('automation_states', 'automation_runs', 'usage_reports', 'imports', 'images', 'sandbox_runs', 'notices', 'inbound', 'held_emails') AND collection = ? AND json_extract(data, '$.dueAt') <= ? ORDER BY json_extract(data, '$.dueAt') ASC LIMIT ?",
+        "EXPLAIN QUERY PLAN SELECT rowid FROM dashboard_rows WHERE collection IN ('automation_states', 'automation_runs', 'usage_reports', 'imports', 'images', 'sandbox_runs', 'notices', 'inbound', 'held_emails', 'broadcasts') AND collection = ? AND json_extract(data, '$.dueAt') <= ? ORDER BY json_extract(data, '$.dueAt') ASC LIMIT ?",
       )
       .all('images', 5, 10) as { detail: string }[]
     expect(plan.map((step) => step.detail).join(' ')).toContain('dashboard_rows_due')
@@ -1517,7 +1517,7 @@ describe.each(Object.keys(STORES))('serving a copy on the %s store', (kind) => {
     await world.call('POST', API_PATHS.DASHBOARD_TEMPLATES, { name: 'Waiting', html: `<img src="${HERO}">` })
     expect(await world.files.get(`${added.id}.png`)).not.toBeNull()
     const workspace = (await world.store.get('workspaces', WS, WS))!
-    await world.store.put('workspaces', { ...workspace, plan: { ...workspace.plan, id: DASHBOARD_STARTER_PLAN.id } })
+    await world.store.put('workspaces', { ...workspace, plan: { ...workspace.plan, id: DASHBOARD_FREE_PLAN.id } })
     const owner: DashboardActor = {
       kind: 'session',
       workspaceId: WS,

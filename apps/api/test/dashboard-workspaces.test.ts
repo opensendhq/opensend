@@ -69,7 +69,6 @@ const worldOf = (kind: string, extra: DashboardEnv = {}) => {
   const checkouts: DashboardCheckoutRequest[] = []
   const billing: DashboardBillingPort = {
     sold: (planId) => planId !== 'free',
-    usage: async () => undefined,
     checkout: async (request) => {
       checkouts.push(request)
       return `https://pay.example.com/${request.workspaceId}`
@@ -448,6 +447,21 @@ for (const kind of ['memory', 'd1']) {
       expect((await ada.call('GET', API_PATHS.DASHBOARD_ACCOUNT)).body.workspaces).toHaveLength(1)
     })
 
+    test('a workspace whose payment is overdue is not closed, since its subscription would go on without it', async () => {
+      const world = worldOf(kind)
+      const ada = world.browser()
+      await ada.signIn('ada@example.com')
+      const { id } = (await ada.call('POST', API_PATHS.DASHBOARD_WORKSPACE, { name: 'Second', planId: 'pro' })).body
+      const inside = { 'x-workspace': id }
+      await world.paid(id, 'pro')
+      await world.overdue(id, 'pro')
+      expect((await ada.call('GET', API_PATHS.DASHBOARD_WORKSPACE, undefined, inside)).body.plan.id).toBe('none')
+      const kept = await ada.call('DELETE', closeOf('Second'), undefined, inside)
+      expect([kept.status, kept.body.error.code]).toEqual([409, 'workspace_paid'])
+      await world.paid(id, null)
+      expect((await ada.call('DELETE', closeOf('Second'), undefined, inside)).status).toBe(200)
+    })
+
     test('an order whose workspace was already made is not used again', async () => {
       const world = worldOf(kind)
       const ada = world.browser()
@@ -524,7 +538,7 @@ for (const kind of ['memory', 'd1']) {
 
     test('a server of one’s own sets no number of workspaces and asks for no plan', async () => {
       const world = worldOf(kind)
-      world.ports.starterPlan = { id: 'self_hosted', name: 'Self-hosted', limits: {} }
+      world.ports.firstPlan = { id: 'self_hosted', name: 'Self-hosted', limits: {} }
       world.ports.billing = null
       const ada = world.browser()
       await ada.signIn('ada@example.com')

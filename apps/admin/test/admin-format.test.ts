@@ -14,10 +14,12 @@ import {
   ADMIN_TEST_EARLIER_DAY,
   ADMIN_TEST_EMAIL_ROW,
   ADMIN_TEST_MAILBOX,
+  ADMIN_TEST_MIDNIGHT,
   ADMIN_TEST_ENV,
   ADMIN_TEST_NO_MATCH_SLOT,
   ADMIN_TEST_NOW,
   ADMIN_TEST_OVERVIEW,
+  ADMIN_TEST_PLAN_NEXT,
   ADMIN_TEST_RECEIVED,
   ADMIN_TEST_RECORD,
   ADMIN_TEST_SUMMARY,
@@ -63,7 +65,7 @@ const workspaceRow = (changes: Partial<AdminWorkspaceRow> = {}): AdminWorkspaceR
   id: 'ws_1',
   name: 'Analytical Engines',
   slug: 'engines',
-  plan: { id: 'pro', name: 'Pro', interval: 'month', renewsAt: null, paidUntil: null, cancelsAt: null, held: false },
+  plan: { id: 'pro', name: 'Pro', interval: 'month', renewsAt: null, paidUntil: null, cancelsAt: null, next: null, held: false },
   owner: { userId: 'u_1', name: 'Ada', email: 'ada@example.test' },
   members: 3,
   domains: 1,
@@ -425,8 +427,17 @@ describe('what the page of one thing lists about it', () => {
     expect(renewing?.find((item) => item.id === 'billingEmail')?.field).toBe(false)
     const ending = facts.adminWorkspaceFacts({
       ...body,
-      plan: { ...body.plan, cancelsAt: `${ADMIN_TEST_DAY}T00:00:00.000Z` },
+      plan: { ...body.plan, cancelsAt: ADMIN_TEST_MIDNIGHT },
     })
+    const stateOf = (plan: Partial<AdminWorkspaceRow['plan']>) =>
+      facts
+        .adminBillingPlanFacts({ ...body, plan: { ...body.plan, ...plan } }, undefined)
+        .find((item) => item.id === 'state')?.value
+    expect(stateOf({})).toBe('Paying')
+    expect(stateOf({ next: ADMIN_TEST_PLAN_NEXT })).toStartWith('Paying, moves to Starter on ')
+    expect(
+      stateOf({ cancelsAt: ADMIN_TEST_MIDNIGHT, next: ADMIN_TEST_PLAN_NEXT }),
+    ).toStartWith('Cancelled, ends ')
     expect(ending?.some((item) => item.id === 'cancels')).toBe(true)
     expect(ending?.some((item) => item.id === 'renews')).toBe(false)
   })

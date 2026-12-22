@@ -2,6 +2,7 @@ import { useHomepageStars } from '@/hooks/use-homepage-stars'
 import { homepageStarsLabel } from '@/lib/homepage-stars'
 import type { HomepageStarsProps } from '@/types/interfaces/homepage'
 import { Star } from '@phosphor-icons/react'
+import { AnimatedNumber } from '@repo/ui/components/animated-number'
 import { cn } from '@repo/ui/lib/utils'
 
 export function HomepageStars({ className }: HomepageStarsProps) {
@@ -10,7 +11,7 @@ export function HomepageStars({ className }: HomepageStarsProps) {
   return (
     <span className={cn('inline-flex items-center gap-1 tabular-nums', className)}>
       <Star className="size-3.5 shrink-0 opacity-80" />
-      {homepageStarsLabel(stars)}
+      <AnimatedNumber value={homepageStarsLabel(stars)} />
     </span>
   )
 }

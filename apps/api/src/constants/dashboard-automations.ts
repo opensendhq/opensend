@@ -43,6 +43,7 @@ import {
 import type { DashboardToolWithheld } from '#api/types/interfaces/dashboard-surfaces'
 import type {
   DashboardAutomationCounter,
+  DashboardAutomationResumed,
   DashboardAutomationStepKind,
   DashboardCapScope,
   DashboardConditionKind,
@@ -548,6 +549,13 @@ export const DASHBOARD_AUTOMATION_TRIGGER: DashboardAutomationTrigger = {
   kind: DASHBOARD_AUTOMATION_TRIGGER_KINDS.EVENT,
 }
 
+export const DASHBOARD_AUTOMATION_RESUMED: DashboardAutomationResumed = {
+  status: DASHBOARD_AUTOMATION_STATUSES.ACTIVE,
+  pauseMode: null,
+  pausedReason: null,
+  pausedDetail: '',
+}
+
 export const DASHBOARD_AUTOMATION_NO_COUNTS: DashboardAutomationCounts = {
   entered: 0,
   active: 0,
@@ -854,7 +862,7 @@ export const DASHBOARD_EMAIL_CAME_EMPTY: string =
   'The subject of this email came out empty for this person.'
 
 export const DASHBOARD_PROBLEM_LIMIT: string =
-  'The plan has no emails left this month. Resume once the month has turned or the plan is larger.'
+  'The plan has no emails left this month. It goes on by itself once the month has turned or the plan is larger.'
 
 export const DASHBOARD_PROBLEM_AUDIENCE: string = 'There is no audience with that id.'
 
@@ -932,6 +940,8 @@ export const DASHBOARD_HASH_BASIS: number = 2_166_136_261
 export const DASHBOARD_HASH_PRIME: number = 16_777_619
 
 export const DASHBOARD_RUN_STEP_SEPARATOR: string = ':'
+
+export const DASHBOARD_AUTOMATION_EMAIL_SALT: string = 'automation email\n'
 
 export const DASHBOARD_RUN_END_COUNTERS: Partial<
   Record<DashboardRunStatus, DashboardAutomationCounter>

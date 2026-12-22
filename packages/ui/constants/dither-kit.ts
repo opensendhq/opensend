@@ -180,6 +180,8 @@ export const CHAR_PX: number = 6
 
 export const TICK_GAP_PX: number = 8
 
+export const TICK_EDGE_SHARE: number = 1.5
+
 export const CHART_ANIMATION_MS: number = 900
 
 export const GRID_DEFAULT_DASH: string = '3 3'

@@ -1,9 +1,5 @@
 import { APP_PATHS } from '#api/constants/app-paths'
-import {
-  DASHBOARD_LIMIT_IDS,
-  DASHBOARD_LOG_SCOPE,
-  DASHBOARD_WORKSPACE_PARAM,
-} from '#api/constants/dashboard'
+import { DASHBOARD_LOG_SCOPE, DASHBOARD_WORKSPACE_PARAM } from '#api/constants/dashboard'
 import { DASHBOARD_UNPAID_PLAN } from '#api/constants/dashboard-defaults'
 import {
   DASHBOARD_BILLING_NOTICES,
@@ -25,9 +21,9 @@ import {
   DASHBOARD_NOTICE_MARK_JOIN,
   DASHBOARD_NOTICE_NEAR_SHARE,
   DASHBOARD_NOTICE_NUMBER_LOCALE,
-  DASHBOARD_NOTICE_PAID_MORE,
   DASHBOARD_NOTICE_PERIODS,
   DASHBOARD_NOTICE_RENEWAL_AHEAD_MS,
+  DASHBOARD_NOTICE_RENEWS,
   DASHBOARD_NOTICE_RENEWS_VALUE,
   DASHBOARD_NOTICE_SLOTS,
   DASHBOARD_NOTICE_SWITCHED,
@@ -36,15 +32,22 @@ import {
   DASHBOARD_NOTICE_TRIES,
   DASHBOARD_NOTICE_WHAT,
   DASHBOARD_NOTICES_PER_TICK,
+  dashboardNoticeCosts,
+  dashboardNoticeLargestPlan,
   dashboardNoticeMoney,
-  dashboardNoticeNearCharged,
+  dashboardNoticeMoves,
   dashboardNoticeNearStops,
-  dashboardNoticeReachedCharged,
+  dashboardNoticeNextPlan,
   dashboardNoticeReachedStops,
   dashboardNoticeTeam,
   dashboardNoticeTeamOf,
 } from '#api/constants/dashboard-notices'
-import { dashboardPlanOffer } from '#api/constants/dashboard-plans'
+import {
+  DASHBOARD_PLANS,
+  dashboardPlanAbove,
+  dashboardPlanOffer,
+  dashboardPlanPriceCents,
+} from '#api/constants/dashboard-plans'
 import {
   DASHBOARD_BILLING_INTERVALS,
   DASHBOARD_COLLECTIONS,
@@ -66,6 +69,7 @@ import type {
   DashboardNoticeRow,
   DashboardUsageCrossing,
 } from '#api/types/interfaces/dashboard-notices'
+import type { DashboardLimitId } from '#api/types/types/dashboard'
 import type {
   DashboardNoticeKind,
   DashboardNoticeTab,
@@ -85,6 +89,20 @@ export const noticeLink = (
   tab: DashboardNoticeTab,
 ): string =>
   `${ports.appUrl ?? ''}${APP_PATHS.DASHBOARD_SETTINGS}?${DASHBOARD_NOTICE_TAB_PARAM}=${tab}&${DASHBOARD_WORKSPACE_PARAM}=${workspaceId}`
+
+export const noticeRoomier = (
+  ports: DashboardPorts,
+  planId: string,
+  limitId: DashboardLimitId,
+  what: string,
+): string => {
+  const plan = dashboardPlanOffer(planId)
+  if (!ports.billing || !plan) return ''
+  const next = dashboardPlanAbove(plan.id, limitId)
+  if (!next) return dashboardNoticeLargestPlan(plan.name)
+  const limit = next.limits[limitId]
+  return dashboardNoticeNextPlan(next.name, limit === undefined ? null : noticeCount(limit), what)
+}
 
 export const noticeTeamOf = async (
   store: DashboardStore,
@@ -298,8 +316,11 @@ const renewalTold = async (
     reminder.workspaceId,
   )
   if (!workspace || renewsAt <= ports.now() || yearlyRenewalOf(workspace.plan) !== renewsAt) return
+  const { next } = workspace.plan
   const offer = dashboardPlanOffer(workspace.plan.id)
   if (!offer) return
+  const paid = next ? DASHBOARD_PLANS[next.planId] : offer
+  const interval = next?.interval ?? DASHBOARD_BILLING_INTERVALS.YEAR
   const owner = (await noticeTeamOf(store, workspace.id)).find(
     (member) => member.role === DASHBOARD_MEMBER_ROLES.OWNER,
   )
@@ -311,8 +332,15 @@ const renewalTold = async (
     values: {
       [DASHBOARD_NOTICE_SLOTS.WORKSPACE]: workspace.name,
       [DASHBOARD_NOTICE_SLOTS.PLAN]: offer.name,
+      [DASHBOARD_NOTICE_SLOTS.STATE]: next
+        ? dashboardNoticeMoves(paid.name)
+        : DASHBOARD_NOTICE_RENEWS,
       [DASHBOARD_NOTICE_SLOTS.DATE]: dateOf(renewsAt),
-      [DASHBOARD_NOTICE_SLOTS.AMOUNT]: dashboardNoticeMoney(offer.yearlyPriceCents),
+      [DASHBOARD_NOTICE_SLOTS.AMOUNT]: dashboardNoticeCosts(
+        paid.name,
+        interval,
+        dashboardNoticeMoney(dashboardPlanPriceCents(paid, interval)),
+      ),
       [DASHBOARD_NOTICE_SLOTS.LINK]: noticeLink(ports, workspace.id, DASHBOARD_NOTICE_TABS.BILLING),
     },
   })
@@ -325,26 +353,19 @@ const usageNotices = async (
 ): Promise<void> => {
   const { workspace, limitId, limit, before, after, stops } = crossing
   const what = DASHBOARD_NOTICE_WHAT[limitId]
-  if (!what || limit === undefined || limit <= 0 || !ports.mail || !ports.appUrl) return
-  if (stops && limitId === DASHBOARD_LIMIT_IDS.RECEIVED) return
-  if (!stops && crossing.rate === null) return
+  if (!what || !stops || limit === undefined || limit <= 0 || !ports.mail || !ports.appUrl) return
   const near = Math.ceil(limit * DASHBOARD_NOTICE_NEAR_SHARE)
   const reached = before < limit && after >= limit
   if (!reached && !(before < near && after >= near)) return
   const date = dateOf(workspace.plan.renewsAt)
-  const rate = crossing.rate === null ? '' : dashboardNoticeMoney(crossing.rate)
-  const more = stops && ports.billing ? DASHBOARD_NOTICE_PAID_MORE : ''
-  const whenNear = stops
-    ? `${dashboardNoticeNearStops(noticeCount(limit), date)}${more}`
-    : dashboardNoticeNearCharged(noticeCount(limit), rate, date)
-  const whenReached = stops
-    ? `${dashboardNoticeReachedStops(date)}${more}`
-    : dashboardNoticeReachedCharged(rate, date)
+  const next = reached
+    ? dashboardNoticeReachedStops(date)
+    : dashboardNoticeNearStops(noticeCount(limit), date)
   const told = noticeManagers(await noticeTeamOf(store, workspace.id))
   await noticed(store, ports, {
     workspaceId: workspace.id,
     kind: reached ? DASHBOARD_NOTICE_KINDS.USAGE_REACHED : DASHBOARD_NOTICE_KINDS.USAGE_NEAR,
-    mark: `${limitId}:${workspace.plan.renewsAt}`,
+    mark: `${limitId}:${limit}:${workspace.plan.renewsAt}`,
     to: told.map((member) => member.email),
     values: {
       [DASHBOARD_NOTICE_SLOTS.WORKSPACE]: workspace.name,
@@ -352,7 +373,7 @@ const usageNotices = async (
       [DASHBOARD_NOTICE_SLOTS.WHAT]: what,
       [DASHBOARD_NOTICE_SLOTS.USED]: noticeCount(after),
       [DASHBOARD_NOTICE_SLOTS.LIMIT]: noticeCount(limit),
-      [DASHBOARD_NOTICE_SLOTS.NEXT]: reached ? whenReached : whenNear,
+      [DASHBOARD_NOTICE_SLOTS.NEXT]: `${next}${noticeRoomier(ports, workspace.plan.id, limitId, what)}`,
       [DASHBOARD_NOTICE_SLOTS.LINK]: noticeLink(ports, workspace.id, DASHBOARD_NOTICE_TABS.USAGE),
     },
   })

@@ -9,10 +9,15 @@ import type { Icon } from '@phosphor-icons/react'
 import type { BadgeProps } from '@repo/ui/types/interfaces/ui'
 import type { ReactNode } from 'react'
 
+export interface DashboardLimitNoticeProps {
+  children: ReactNode
+}
+
 export interface DashboardSettingsUsageMeterSpec {
   id: string
   label: string
   plural: string
+  singular?: string
   icon: Icon
   caption: string
   resets: boolean
@@ -20,7 +25,7 @@ export interface DashboardSettingsUsageMeterSpec {
 
 export interface DashboardSettingsUsageMeter extends DashboardSettingsUsageMeterSpec {
   used: number
-  limit: number
+  limit: number | null
   format?: (value: number) => string
 }
 

@@ -6,7 +6,7 @@ import type { PixelGroundProps } from '#ui/types/interfaces/pixel'
 export function PixelGround({ className }: PixelGroundProps) {
   return (
     <div aria-hidden className={cn(PIXEL_GROUND_CLASS, className)}>
-      <PixelField pattern={PIXEL_PATTERNS.HERO} />
+      <PixelField pattern={PIXEL_PATTERNS.HERO} early />
     </div>
   )
 }

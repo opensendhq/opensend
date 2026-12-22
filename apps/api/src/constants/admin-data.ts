@@ -149,10 +149,6 @@ export const ADMIN_SQL: AdminSqlStatements = {
     "SELECT a.id, a.created_at AS createdAt, a.data FROM dashboard_rows a WHERE a.collection = 'activity' AND json_extract(a.data, '$.userId') = ? AND a.created_at >= ? AND a.created_at <= ? AND a.id <> ? ORDER BY a.created_at DESC, a.rowid DESC LIMIT ?",
   ACTIVITY_AFTER:
     "SELECT a.id, a.created_at AS createdAt, a.data FROM dashboard_rows a WHERE a.collection = 'activity' AND json_extract(a.data, '$.userId') = ? AND a.created_at >= ? AND a.created_at <= ? AND a.id <> ? ORDER BY a.created_at ASC, a.rowid ASC LIMIT ?",
-  USAGE_REPORTS:
-    "SELECT r.id, r.created_at AS createdAt, r.data FROM dashboard_rows r WHERE r.collection = 'usage_reports' AND r.workspace_id = ? ORDER BY r.created_at DESC, r.rowid DESC LIMIT ?",
-  USER_ACTIVITY_COUNT:
-    "SELECT COUNT(*) AS total FROM dashboard_rows a WHERE a.collection = 'activity' AND json_extract(a.data, '$.userId') = ?",
   VISIT_KNOWN:
     "SELECT DISTINCT json_extract(v.data, '$.ip') AS ip FROM dashboard_rows v WHERE v.collection = 'visits' AND json_extract(v.data, '$.userId') IS NOT NULL AND json_extract(v.data, '$.ip') IN (",
   VISIT_NETWORK_TOTALS:

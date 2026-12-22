@@ -166,7 +166,7 @@ sessions.
 | GET | `/activity/:id` | one event of activity whole, with what the same person did around it |
 | GET | `/workspaces` | a page of workspaces, newest first |
 | GET | `/workspaces/:id` | one workspace: plan, usage, members, domains, thirty days of sending, its settings and their changes |
-| GET | `/workspaces/:id/billing` | its plan and price, and from Polar its customer, subscriptions, payments and totals, with the extra emails reported |
+| GET | `/workspaces/:id/billing` | its plan and price, and from Polar its customer, subscriptions, payments and totals |
 | POST | `/workspaces/:id/settings` | changes its settings, and answers it as `GET /workspaces/:id` does |
 | POST | `/users/:id/profile` | changes a person's name or sign-in address, and answers as `GET /users/:id` does |
 | POST | `/users/:id/two-factor/off` | turns a person's two-factor authentication off, and answers as `GET /users/:id` does |
@@ -197,7 +197,7 @@ admin flag (Signing in), so "only role admin" is every admin and nobody else. Wh
 | `limit`, `offset` | every list | 25 rows unless said, 100 at most, an offset up to 1,000,000 |
 | `q` | users, workspaces, visits, emails, domains, mailboxes, received, activity | up to 120 characters, matched as text; for visits the page, the address, the city, the source and the person; for emails the subject, the sender, the recipients and the id; for domains the name, the id and the workspace's name or id; for mailboxes the address; for received mail the subject, the sender, the address it went to and the id; for activity the name, the page, the query, the label of the element, and the id of the event or of what it was done to |
 | `method`, `verified`, `twoFactor` | users | `code`, `google`, `github` or `password`; `yes` or `no` |
-| `plan` | workspaces | a plan id, such as `free`, `pro`, `max` or `none` |
+| `plan` | workspaces | a plan id, such as `free`, `starter`, `pro`, `max` or `none` |
 | `country`, `browser`, `system`, `device` | visits | one value each, or `unknown` |
 | `kind` | visits | `people` (when absent), `bots` or `all` |
 | `kind` | activity | `page`, `query`, `click`, `submit` or `action`; every kind when absent |
@@ -254,7 +254,7 @@ ever part of a statement, and a filter that names a field picks it from a fixed 
 | `auth_users` | id, name, address, whether it was proved, two-factor on or off, the admin flag, both dates |
 | `auth_accounts` | which provider is linked, and nothing else of the row |
 | `auth_sessions` | id, the three dates, the network address and the browser's name |
-| `dashboard_rows` | `workspaces`, `members`, `visits` and `activity` whole, with any field of an event's details named like a secret hidden once more; `usage_reports`; the name, state and region of `domains`; of `emails`, in a list, the sender, the first three addresses it was sent to with how many there were in all, the subject, the state, the mode, the domain, its workspace, whether a broadcast or an automation sent it and when it was set to go, and on the page of one email the email whole: its HTML and text, every address it went to (copies and blind copies included), the reply-to address, its headers and tags, the name, type and size of each file, the platform's id and every event the platform reported; `metric_days`; how many rows six other collections hold |
+| `dashboard_rows` | `workspaces`, `members`, `visits` and `activity` whole, with any field of an event's details named like a secret hidden once more; the name, state and region of `domains`; of `emails`, in a list, the sender, the first three addresses it was sent to with how many there were in all, the subject, the state, the mode, the domain, its workspace, whether a broadcast or an automation sent it and when it was set to go, and on the page of one email the email whole: its HTML and text, every address it went to (copies and blind copies included), the reply-to address, its headers and tags, the name, type and size of each file, the platform's id and every event the platform reported; `metric_days`; how many rows six other collections hold |
 | `admin_changes` | every change made in the panel (What it changes) |
 | Polar, not a table | a workspace's customer, subscriptions and orders, read with the product's Polar token by the workspace as the external customer (Billing) |
 | `dashboard_rows`, `domains` and `inbound` | a domain whole: its name, state, region, tracking, the platform's ids, DNS records and events; of received mail the sender and its name, the address it went to, the subject, whether it is spam, its size, whether it was cut short, how many files it carried and its domain |
@@ -537,9 +537,11 @@ and, from Polar, what it has paid. The owner asked for it on 2026-12-12 ("the pl
 billing it has done, and all the other details"). Until then the admin showed no money.
 
 - **The plan**, from the workspace row and `DASHBOARD_PLANS`: the plan, its price for the month or
-  the year it is billed by, its state (paying, cancelled with the day it ends, locked until paid,
-  or not paying), paid until, the end of its usage month, what extra emails cost, and the billing
-  address.
+  the year it is billed by, its state (paying, paying with the smaller plan it moves to and the
+  day, cancelled with the day it ends, locked until paid,
+  or not paying), paid until, the end of its usage month, and the billing
+  address. A plan agreed by hand (Enterprise) shows the name and the limits of its own row, and the
+  panel cannot set one.
 - **From Polar** (`adminPolarOf` and `adminWorkspaceBilling` in `lib/admin/billing.ts`), read on
   each visit of the tab and again every minute while it is open (`ADMIN_SLOW_POLL_MS`), with the
   workspace's id as the external customer: the customer (its id,
@@ -553,8 +555,6 @@ billing it has done, and all the other details"). Until then the admin showed no
 - **Without Polar** (no `POLAR_ACCESS_TOKEN` on the admin Worker) the tab says Polar is not
   connected. When Polar does not answer, it says so with a retry, writes `billing_unreachable` to
   the log, and the plan still shows.
-- **Extra emails reported**: the workspace's `usage_reports`, newest first, up to 100, each
-  reported to Polar or still waiting. The product deletes them after ninety days.
 
 `test/admin-activity.test.ts` covers the three states, the shapes Polar answers with and the calls
 the reader makes.

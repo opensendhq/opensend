@@ -1,4 +1,5 @@
 import type { PixelMode, PixelPattern } from '#ui/types/types/pixel'
+import type { MotionValue } from 'motion/react'
 import type { CSSProperties } from 'react'
 
 export interface PixelPatterns {
@@ -11,6 +12,7 @@ export interface PixelPatterns {
   FALL: 'fall'
   SCATTER: 'scatter'
   CLOUD: 'cloud'
+  PROGRESS: 'progress'
 }
 
 export interface PixelModes {
@@ -34,6 +36,7 @@ export interface PixelGrid {
   pitch: number
   left: number
   column: number
+  front: number
 }
 
 export interface PixelHeroCell {
@@ -53,12 +56,30 @@ export interface PixelFieldOptions {
   gap?: number
   seed: number
   staged: boolean
+  share?: number
 }
 
 export interface PixelFieldHandle {
   play: () => () => void
   settle: () => void
+  fill: (share: number) => void
   dispose: () => void
+}
+
+export interface PixelEarlyOptions {
+  pattern: PixelPattern
+  cell?: number
+  gap?: number
+  seed: number
+}
+
+export interface PixelEarly {
+  field: PixelFieldHandle
+  release: () => void
+}
+
+export interface PixelSurface extends HTMLCanvasElement {
+  pixelEarly?: PixelEarly
 }
 
 export interface PixelFieldProps {
@@ -67,11 +88,49 @@ export interface PixelFieldProps {
   gap?: number
   seed?: number
   alive?: boolean
+  early?: boolean
+  share?: MotionValue<number>
   className?: string
   style?: CSSProperties
 }
 
 export interface PixelGroundProps {
+  className?: string
+}
+
+export interface PixelProgressProps {
+  share: MotionValue<number>
+  className?: string
+}
+
+export interface PixelTallyRow {
+  id: string
+  label: string
+  value: string
+  count: number
+  total?: number
+}
+
+export interface PixelTallyGroup {
+  id: string
+  label?: string
+  rows: PixelTallyRow[]
+}
+
+export interface PixelTallySquaresProps {
+  count: number
+  total?: number
+  lines?: number
+  className?: string
+}
+
+export interface PixelTallyProps {
+  caption: string
+  unit: string
+  groups: PixelTallyGroup[]
+  total?: number
+  lines?: number
+  code?: boolean
   className?: string
 }
 

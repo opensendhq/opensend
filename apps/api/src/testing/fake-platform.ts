@@ -547,6 +547,10 @@ export const fakePlatform = (
     }
     if (route === 'POST emails all') {
       if (state.refuseSend) return refusal(state.refuseSend)
+      const [reader] = Array.isArray(call.body.to) ? call.body.to.map(String) : []
+      if (reader && state.refuseRecipients.includes(reader)) {
+        return refusal({ status: 403, code: 'recipient_not_allowed', message: 'Suppressed.' })
+      }
       const claim = call.idempotencyKey ? [call.key, call.idempotencyKey].join(' ') : ''
       const asked = JSON.stringify(call.body)
       const earlier = claim ? state.keyed[claim] : undefined

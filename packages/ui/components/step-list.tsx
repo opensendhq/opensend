@@ -79,7 +79,7 @@ export function StepList({
                 <span aria-hidden className="flex shrink-0">
                   <Icon className={cn(STEP_LIST_ICON_CLASSES[size], ICON_LIFT_CLASS)} />
                 </span>
-                <span className="truncate">{item.title}</span>
+                <span className="min-w-0 break-words">{item.title}</span>
               </span>
             </span>
             {item.description ? (

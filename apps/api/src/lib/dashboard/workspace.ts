@@ -17,15 +17,9 @@ import {
   DASHBOARD_PICTURE_CONTENT_MAX,
   DASHBOARD_PICTURE_RULE,
 } from '#api/constants/dashboard-images'
+import { DASHBOARD_PLANS, dashboardPlanOffer } from '#api/constants/dashboard-plans'
 import { DASHBOARD_SANDBOX_USAGE } from '#api/constants/dashboard-sandbox'
 import {
-  DASHBOARD_EXTRA_USAGE,
-  dashboardExtraCents,
-  dashboardPlanOffer,
-} from '#api/constants/dashboard-plans'
-import {
-  countEmails,
-  extraRateOf,
   periodOf,
   planLimitsOf,
   planNameOf,
@@ -42,11 +36,10 @@ import {
 import { workspacePictureCounted, workspacePictureFits } from '#api/lib/dashboard/workspace-picture'
 import type {
   DashboardContext,
-  DashboardCountedEmails,
+  DashboardPlanRow,
   DashboardWorkspaceRow,
 } from '#api/types/interfaces/dashboard'
 import type { DashboardRefusal } from '#api/types/types/dashboard-sets'
-import type { DashboardLimitId } from '#api/types/types/dashboard'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { notFound, refused } from '#api/lib/dashboard/errors'
 import { everyRow, isoOf } from '#api/lib/dashboard/page'
@@ -81,14 +74,27 @@ const sandboxLimitsOf = (
   return limit === undefined ? [] : [{ id: DASHBOARD_SANDBOX_USAGE, used, limit }]
 }
 
+const planAheadOf = ({ cancelsAt, held, next }: DashboardPlanRow) => {
+  const onHold = held ? dashboardPlanOffer(held) : null
+  return {
+    endsAt: cancelsAt ? isoOf(cancelsAt) : null,
+    next: next
+      ? {
+          id: next.planId,
+          name: DASHBOARD_PLANS[next.planId].name,
+          interval: next.interval,
+          startsAt: isoOf(next.startsAt),
+        }
+      : null,
+    onHold: onHold ? { id: onHold.id, name: onHold.name } : null,
+  }
+}
+
 export const workspaceViewOf = async (
   context: DashboardContext,
   row: DashboardWorkspaceRow,
 ): Promise<DashboardWorkspaceView> => {
   const counted = await countedUsage(context)
-  const rate = extraRateOf(row)
-  const offer = dashboardPlanOffer(row.plan.id)
-  const extraEmails = row.usage[DASHBOARD_EXTRA_USAGE] ?? 0
   const tests = Math.max(0, row.usage[DASHBOARD_SANDBOX_USAGE] ?? 0)
   return {
     object: DASHBOARD_OBJECTS.WORKSPACE,
@@ -103,13 +109,14 @@ export const workspaceViewOf = async (
       renewsAt: isoOf(row.plan.renewsAt),
       interval: row.plan.interval ?? null,
       paidUntil: row.plan.paidUntil ? isoOf(row.plan.paidUntil) : null,
-      extraEmailCents: rate ?? null,
+      ...planAheadOf(row.plan),
+      extraEmailCents: null,
       stopsAtLimit: stopsAtLimit(row),
     },
     limits: [
       ...Object.entries(planLimitsOf(row)).map(([id, limit]) => ({
         id,
-        used: counted[id] ?? row.usage[id] ?? 0,
+        used: Math.max(0, counted[id] ?? row.usage[id] ?? 0),
         limit,
       })),
       ...sandboxLimitsOf(row, tests),
@@ -121,10 +128,7 @@ export const workspaceViewOf = async (
       })),
       { id: DASHBOARD_SANDBOX_USAGE, used: tests },
     ],
-    extra: {
-      emails: extraEmails,
-      cents: offer ? dashboardExtraCents(offer, extraEmails) : 0,
-    },
+    extra: { emails: 0, cents: 0 },
     viewer: {
       name: context.actor.name,
       email: context.actor.email,
@@ -190,12 +194,6 @@ export const updateWorkspace = async (
   await droppedPicture(context.ports, held, image)
   return workspaceViewOf(context, await workspaceRowOf(context))
 }
-
-export const countSent = (
-  context: DashboardContext,
-  limitId: DashboardLimitId,
-  items: DashboardCountedEmails[],
-) => countEmails(context.store, context.ports, context.actor.workspaceId, limitId, items)
 
 export const workspaceUpdateInput = z.object({
   name: dashboardName.optional().describe('A new name for the workspace.'),

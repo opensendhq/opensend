@@ -28,6 +28,7 @@ import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { Info, ShieldCheck, Warning } from '@phosphor-icons/react'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { m } from '@repo/messages/paraglide/messages'
+import { AnimatedNumber } from '@repo/ui/components/animated-number'
 import { Badge } from '@repo/ui/components/badge'
 import { Button } from '@repo/ui/components/button'
 import { DataTable } from '@repo/ui/components/data-table'
@@ -136,7 +137,9 @@ export function DashboardSettingsSecurity() {
           <SectionHeading
             title={DASHBOARD_SECURITY_MEMBERS_TITLE()}
             description={
-              held?.members ? dashboardSecurityCount(protectedCount, members.length) : undefined
+              held?.members ? (
+                <AnimatedNumber value={dashboardSecurityCount(protectedCount, members.length)} />
+              ) : undefined
             }
           />
           <DataTable

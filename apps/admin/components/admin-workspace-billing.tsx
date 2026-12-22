@@ -4,7 +4,6 @@ import { ADMIN_SLOW_POLL_MS } from '@/constants/admin'
 import {
   ADMIN_ORDER_COLUMNS,
   ADMIN_SUBSCRIPTION_COLUMNS,
-  ADMIN_USAGE_COLUMNS,
 } from '@/constants/admin-columns'
 import {
   ADMIN_COUNTS_COLUMNS,
@@ -21,11 +20,10 @@ import {
 } from '@/lib/admin-facts'
 import { adminCount } from '@/lib/admin-format'
 import { adminReachText } from '@/lib/admin-out-of-reach'
-import { adminOrderItem, adminSubscriptionItem, adminUsageItem } from '@/lib/admin-rows'
+import { adminOrderItem, adminSubscriptionItem } from '@/lib/admin-rows'
 import type { AdminWorkspacePartProps } from '@/types/interfaces/admin-data'
 import {
   ArrowClockwise,
-  ChartBar,
   CreditCard,
   PlugsConnected,
   Receipt,
@@ -163,25 +161,6 @@ export function AdminWorkspaceBilling({ workspace, loading }: AdminWorkspacePart
             />
           </div>
         </>
-      ) : null}
-      {data ? (
-        <div>
-          <SectionHeading
-            title={m['admin.billing.usageTitle']()}
-            description={m['admin.billing.usageDescription']()}
-          />
-          <DataTable
-            items={data.usage.map(adminUsageItem)}
-            columns={ADMIN_USAGE_COLUMNS()}
-            itemKey={(row) => row.id}
-            rowLabel={(row) => row.kind}
-            empty={{
-              icon: ChartBar,
-              title: m['admin.billing.noUsageTitle'](),
-              description: m['admin.billing.noUsageDescription'](),
-            }}
-          />
-        </div>
       ) : null}
     </div>
   )

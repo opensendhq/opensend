@@ -1,7 +1,7 @@
-pub(crate) const VERSION: &str = "1.1.0";
+pub(crate) const VERSION: &str = "1.2.0";
 pub(crate) const SIGNATURE_HEADER: &str = "opensend-signature";
 pub(crate) const NAME: &str = "OpenSend";
-pub(crate) const AGENT: &str = "opensend-rust/1.1.0";
+pub(crate) const AGENT: &str = "opensend-rust/1.2.0";
 pub(crate) const DEFAULT_URL: &str = "https://api.opensend.sh";
 pub(crate) const KEY_ENV: &str = "OPENSEND_API_KEY";
 pub(crate) const URL_ENV: &str = "OPENSEND_API_URL";

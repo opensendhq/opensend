@@ -60,6 +60,7 @@ export const siteTermsSections = (): SiteLegalSection[] => [
       docsList(
         m['site.terms.plansPolar']({ product: PRODUCT_NAME }),
         m['site.terms.plansChange'](),
+        m['site.terms.plansSwitch'](),
         m['site.terms.plansCancel'](),
         m['site.terms.plansEnd'](),
         m['site.terms.plansCount'](),

@@ -1,9 +1,18 @@
-import { PIXEL_FIELD_CLASS, PIXEL_PATTERNS, PIXEL_SEED } from '#ui/constants/pixel'
+import {
+  PIXEL_EARLY_ATTRIBUTE,
+  PIXEL_FIELD_CLASS,
+  PIXEL_PATTERNS,
+  PIXEL_SEED,
+} from '#ui/constants/pixel'
 import { useStillMotion } from '#ui/hooks/use-still-motion'
 import { prefersStillMotion } from '#ui/lib/motion-preference'
 import { createPixelField } from '#ui/lib/pixel-field'
 import { cn } from '#ui/lib/utils'
-import type { PixelFieldHandle, PixelFieldProps } from '#ui/types/interfaces/pixel'
+import type {
+  PixelFieldHandle,
+  PixelFieldProps,
+  PixelSurface,
+} from '#ui/types/interfaces/pixel'
 import { useInView } from 'motion/react'
 import { useEffect, useRef } from 'react'
 
@@ -13,10 +22,12 @@ export function PixelField({
   gap,
   seed = PIXEL_SEED,
   alive = true,
+  early = false,
+  share,
   className,
   style,
 }: PixelFieldProps) {
-  const canvas = useRef<HTMLCanvasElement>(null)
+  const canvas = useRef<PixelSurface>(null)
   const field = useRef<PixelFieldHandle | null>(null)
   const seen = useInView(canvas)
   const still = useStillMotion()
@@ -26,31 +37,47 @@ export function PixelField({
     const surface = canvas.current
     if (!surface) return
 
-    const next = createPixelField(surface, {
-      pattern,
-      cell,
-      gap,
-      seed,
-      staged: alive && !prefersStillMotion(),
-    })
+    const begun = surface.pixelEarly
+    begun?.release()
+    const next =
+      begun?.field ??
+      createPixelField(surface, {
+        pattern,
+        cell,
+        gap,
+        seed,
+        staged: alive && !prefersStillMotion(),
+        share: share?.get(),
+      })
     field.current = next
 
     return () => {
-      next?.dispose()
       field.current = null
+      if (!begun || !surface.isConnected) next?.dispose()
     }
-  }, [pattern, cell, gap, seed, alive])
+  }, [pattern, cell, gap, seed, alive, share])
+
+  useEffect(() => share?.on('change', (value) => field.current?.fill(value)), [share])
 
   useEffect(() => {
     if (still) field.current?.settle()
-  }, [still, pattern, cell, gap, seed, alive])
+  }, [still, pattern, cell, gap, seed, alive, share])
 
   useEffect(() => {
     if (!playing) return
     return field.current?.play()
-  }, [playing, pattern, cell, gap, seed])
+  }, [playing, pattern, cell, gap, seed, share])
 
   return (
-    <canvas ref={canvas} aria-hidden style={style} className={cn(PIXEL_FIELD_CLASS, className)} />
+    <canvas
+      ref={canvas}
+      aria-hidden
+      suppressHydrationWarning={early}
+      {...(early
+        ? { [PIXEL_EARLY_ATTRIBUTE]: JSON.stringify({ pattern, cell, gap, seed }) }
+        : undefined)}
+      style={style}
+      className={cn(PIXEL_FIELD_CLASS, className)}
+    />
   )
 }

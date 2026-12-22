@@ -1,32 +1,10 @@
-import { useSpring, useTransform } from 'motion/react'
-import { useStillMotion } from '#ui/hooks/use-still-motion'
+import { AnimatedNumberText } from '#ui/components/animated-number/animated-number-text'
+import type { AnimatedNumberProps } from '#ui/types/interfaces/animated-number'
 import { getLocale } from '@repo/messages/paraglide/runtime'
-import { useEffect } from 'react'
-import { cn } from '#ui/lib/utils'
-import type { AnimatedNumberProps } from '#ui/types/types/ui'
-import { ANIMATED_NUMBER_DEFAULT_TAG } from '#ui/constants/ui'
-import { motionComponentFor } from '#ui/lib/animated-number'
 
-export function AnimatedNumber({
-  value,
-  className,
-  springOptions,
-  as = ANIMATED_NUMBER_DEFAULT_TAG,
-}: AnimatedNumberProps) {
-  const MotionComponent = motionComponentFor(as)
+export function AnimatedNumber({ value, spoken = false, className }: AnimatedNumberProps) {
+  if (typeof value !== 'number' && typeof value !== 'string') return value
+  const text = typeof value === 'number' ? value.toLocaleString(getLocale()) : value
 
-  const still = useStillMotion()
-  const spring = useSpring(value, springOptions)
-  const locale = getLocale()
-  const display = useTransform(spring, (current) => Math.round(current).toLocaleString(locale))
-
-  useEffect(() => {
-    if (still) spring.jump(value)
-    else spring.set(value)
-  }, [spring, value, still])
-
-  return (
-    // eslint-disable-next-line react/static-components
-    <MotionComponent className={cn('tabular-nums', className)}>{display}</MotionComponent>
-  )
+  return <AnimatedNumberText text={text} spoken={spoken} className={className} />
 }

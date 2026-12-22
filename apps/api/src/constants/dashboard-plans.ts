@@ -2,21 +2,25 @@ import { DASHBOARD_LIMIT_IDS } from '#api/constants/dashboard'
 import { DASHBOARD_SANDBOX_USAGE } from '#api/constants/dashboard-sandbox'
 import {
   DASHBOARD_BYTES_PER_GIGABYTE,
-  DASHBOARD_STARTER_PLAN,
+  DASHBOARD_FREE_PLAN,
 } from '#api/constants/dashboard-defaults'
 import { DASHBOARD_BILLING_INTERVALS, DASHBOARD_PLAN_IDS } from '#api/constants/dashboard-sets'
 import { valuesOf } from '#api/constants/sets'
 import type {
+  DashboardPlan,
   DashboardPlanLimitsRead,
   DashboardPlanOffer,
-  DashboardStarterPlan,
 } from '#api/types/interfaces/dashboard'
 import type {
+  DashboardBillingLine,
   DashboardBillingOrderKeys,
+  DashboardBillingHookProblems,
+  DashboardBillingPortalProblems,
   DashboardBillingProductEnv,
   DashboardBillingServers,
 } from '#api/types/interfaces/dashboard-billing'
 import type { DashboardLimitId } from '#api/types/types/dashboard'
+import type { DashboardPolarVisibility } from '#api/types/types/dashboard-billing'
 import type {
   DashboardBillingInterval,
   DashboardPlanId,
@@ -24,25 +28,35 @@ import type {
 
 export const DASHBOARD_PLANS: Record<DashboardPlanId, DashboardPlanOffer> = {
   [DASHBOARD_PLAN_IDS.FREE]: {
-    ...DASHBOARD_STARTER_PLAN,
+    ...DASHBOARD_FREE_PLAN,
     id: DASHBOARD_PLAN_IDS.FREE,
     priceCents: 0,
     yearlyPriceCents: 0,
-    extraEmailCents: null,
+  },
+  [DASHBOARD_PLAN_IDS.STARTER]: {
+    id: DASHBOARD_PLAN_IDS.STARTER,
+    name: 'Starter',
+    priceCents: 2_000,
+    yearlyPriceCents: 20_000,
+    limits: {
+      [DASHBOARD_LIMIT_IDS.TRANSACTIONAL]: 20_000,
+      [DASHBOARD_LIMIT_IDS.MARKETING]: 20_000,
+      [DASHBOARD_LIMIT_IDS.RECEIVED]: 20_000,
+      [DASHBOARD_LIMIT_IDS.CONTACTS]: 50_000,
+      [DASHBOARD_LIMIT_IDS.REQUESTS]: 1_000_000,
+      [DASHBOARD_LIMIT_IDS.STORAGE]: 10 * DASHBOARD_BYTES_PER_GIGABYTE,
+    },
   },
   [DASHBOARD_PLAN_IDS.PRO]: {
     id: DASHBOARD_PLAN_IDS.PRO,
     name: 'Pro',
-    priceCents: 1_000,
-    yearlyPriceCents: 10_000,
-    extraEmailCents: 60,
+    priceCents: 6_000,
+    yearlyPriceCents: 60_000,
     limits: {
-      [DASHBOARD_LIMIT_IDS.TRANSACTIONAL]: 10_000,
-      [DASHBOARD_LIMIT_IDS.MARKETING]: 10_000,
-      [DASHBOARD_LIMIT_IDS.RECEIVED]: 10_000,
-      [DASHBOARD_LIMIT_IDS.CONTACTS]: 20_000,
-      [DASHBOARD_LIMIT_IDS.DOMAINS]: 50,
-      [DASHBOARD_LIMIT_IDS.MEMBERS]: 5,
+      [DASHBOARD_LIMIT_IDS.TRANSACTIONAL]: 100_000,
+      [DASHBOARD_LIMIT_IDS.MARKETING]: 100_000,
+      [DASHBOARD_LIMIT_IDS.RECEIVED]: 100_000,
+      [DASHBOARD_LIMIT_IDS.CONTACTS]: 200_000,
       [DASHBOARD_LIMIT_IDS.REQUESTS]: 1_000_000,
       [DASHBOARD_LIMIT_IDS.STORAGE]: 10 * DASHBOARD_BYTES_PER_GIGABYTE,
     },
@@ -50,13 +64,12 @@ export const DASHBOARD_PLANS: Record<DashboardPlanId, DashboardPlanOffer> = {
   [DASHBOARD_PLAN_IDS.MAX]: {
     id: DASHBOARD_PLAN_IDS.MAX,
     name: 'Max',
-    priceCents: 3_000,
-    yearlyPriceCents: 30_000,
-    extraEmailCents: 40,
+    priceCents: 20_000,
+    yearlyPriceCents: 200_000,
     limits: {
-      [DASHBOARD_LIMIT_IDS.TRANSACTIONAL]: 50_000,
-      [DASHBOARD_LIMIT_IDS.MARKETING]: 50_000,
-      [DASHBOARD_LIMIT_IDS.RECEIVED]: 50_000,
+      [DASHBOARD_LIMIT_IDS.TRANSACTIONAL]: 500_000,
+      [DASHBOARD_LIMIT_IDS.MARKETING]: 500_000,
+      [DASHBOARD_LIMIT_IDS.RECEIVED]: 500_000,
       [DASHBOARD_LIMIT_IDS.REQUESTS]: 10_000_000,
       [DASHBOARD_LIMIT_IDS.STORAGE]: 100 * DASHBOARD_BYTES_PER_GIGABYTE,
     },
@@ -65,13 +78,14 @@ export const DASHBOARD_PLANS: Record<DashboardPlanId, DashboardPlanOffer> = {
 
 export const DASHBOARD_PLAN_ORDER: DashboardPlanId[] = [
   DASHBOARD_PLAN_IDS.FREE,
+  DASHBOARD_PLAN_IDS.STARTER,
   DASHBOARD_PLAN_IDS.PRO,
   DASHBOARD_PLAN_IDS.MAX,
 ]
 
 export const DASHBOARD_FEATURED_PLAN: DashboardPlanId = DASHBOARD_PLAN_IDS.PRO
 
-export const DASHBOARD_EXTRA_EMAILS_UNIT: number = 1_000
+export const DASHBOARD_LARGEST_PLAN: DashboardPlanId = DASHBOARD_PLAN_IDS.MAX
 
 export const DASHBOARD_MONTHS_PER_YEAR: number = 12
 
@@ -80,26 +94,15 @@ export const DASHBOARD_SENDING_LIMITS: DashboardLimitId[] = [
   DASHBOARD_LIMIT_IDS.MARKETING,
 ]
 
-export const DASHBOARD_EXTRA_USAGE: string = 'extra'
+export const DASHBOARD_LIMIT_LOOK_MS: number = 60 * 60 * 1000
 
 export const DASHBOARD_MONTHLY_USAGE: string[] = [
   DASHBOARD_LIMIT_IDS.TRANSACTIONAL,
   DASHBOARD_LIMIT_IDS.MARKETING,
   DASHBOARD_LIMIT_IDS.RECEIVED,
   DASHBOARD_LIMIT_IDS.REQUESTS,
-  DASHBOARD_EXTRA_USAGE,
   DASHBOARD_SANDBOX_USAGE,
 ]
-
-export const DASHBOARD_USAGE_REPORTS_PER_TICK: number = 500
-
-export const DASHBOARD_USAGE_REPORTS_PER_CALL: number = 100
-
-export const DASHBOARD_USAGE_LEASE_MS: number = 300_000
-
-export const DASHBOARD_BILLING_EXTRA_EVENT: string = 'extra_emails'
-
-export const DASHBOARD_BILLING_EXTRA_PROPERTY: string = 'emails'
 
 export const DASHBOARD_BILLING_ORDER_KEYS: DashboardBillingOrderKeys = {
   ORDER_USER_ID: 'orderUserId',
@@ -107,9 +110,17 @@ export const DASHBOARD_BILLING_ORDER_KEYS: DashboardBillingOrderKeys = {
   ORDER_NAME: 'orderName',
 }
 
-export const dashboardUsageReportId = (id: string): string => `use_${id}`
-
 export const DASHBOARD_BILLING_PRODUCTS: DashboardBillingProductEnv[] = [
+  {
+    planId: DASHBOARD_PLAN_IDS.STARTER,
+    interval: DASHBOARD_BILLING_INTERVALS.MONTH,
+    env: 'POLAR_STARTER_PRODUCT_ID',
+  },
+  {
+    planId: DASHBOARD_PLAN_IDS.STARTER,
+    interval: DASHBOARD_BILLING_INTERVALS.YEAR,
+    env: 'POLAR_STARTER_YEARLY_PRODUCT_ID',
+  },
   {
     planId: DASHBOARD_PLAN_IDS.PRO,
     interval: DASHBOARD_BILLING_INTERVALS.MONTH,
@@ -132,21 +143,69 @@ export const DASHBOARD_BILLING_PRODUCTS: DashboardBillingProductEnv[] = [
   },
 ]
 
-export const DASHBOARD_BILLING_METER_NAME: string = 'Extra emails'
-
-export const DASHBOARD_BILLING_NAME_FIELD: string = 'name'
-
 export const DASHBOARD_BILLING_YEARLY_SUFFIX: string = ', yearly'
+
+export const DASHBOARD_BILLING_LOCALE: string = 'en'
+
+export const DASHBOARD_BILLING_UNLIMITED: string = 'unlimited'
+
+export const DASHBOARD_BILLING_LINES: DashboardBillingLine[] = [
+  { label: 'Emails from your app', limitId: DASHBOARD_LIMIT_IDS.TRANSACTIONAL, unit: 'a month' },
+  { label: 'Emails to your audiences', limitId: DASHBOARD_LIMIT_IDS.MARKETING, unit: 'a month' },
+  { label: 'Emails received', limitId: DASHBOARD_LIMIT_IDS.RECEIVED, unit: 'a month' },
+  { label: 'Contacts', limitId: DASHBOARD_LIMIT_IDS.CONTACTS },
+  { label: 'Domains', limitId: DASHBOARD_LIMIT_IDS.DOMAINS },
+  { label: 'Team members', limitId: DASHBOARD_LIMIT_IDS.MEMBERS },
+  { label: 'API requests', limitId: DASHBOARD_LIMIT_IDS.REQUESTS, unit: 'a month' },
+  {
+    label: 'Storage',
+    limitId: DASHBOARD_LIMIT_IDS.STORAGE,
+    unit: 'GB',
+    each: DASHBOARD_BYTES_PER_GIGABYTE,
+  },
+]
+
+export const DASHBOARD_BILLING_INCLUDED: string =
+  'Every feature is included: the dashboard, the API, templates, broadcasts, audiences and automations.'
+
+export const DASHBOARD_BILLING_STOPS: string =
+  'Sending stops at the limit until the next month or a larger plan, and nothing is charged on top.'
+
+export const DASHBOARD_BILLING_PAID: Record<DashboardBillingInterval, string> = {
+  [DASHBOARD_BILLING_INTERVALS.MONTH]: 'One price a month.',
+  [DASHBOARD_BILLING_INTERVALS.YEAR]: 'One price a year, the price of ten months.',
+}
+
+export const DASHBOARD_BILLING_NONE: string = 'none'
+
+export const DASHBOARD_BILLING_METERED: string = 'a metered price'
+
+export const DASHBOARD_BILLING_FLAT: string = 'nothing'
+
+export const DASHBOARD_BILLING_PUBLIC: DashboardPolarVisibility = 'public'
+
+export const DASHBOARD_BILLING_PRORATION: string = 'auto'
+
+export const DASHBOARD_BILLING_PORTAL_PROBLEMS: DashboardBillingPortalProblems = {
+  CLOSED:
+    'a customer cannot change plan on the billing page, which is where a workspace that pays does it',
+  SEVERAL: 'a customer may hold several subscriptions, and so pay for two plans at once',
+  PRORATION:
+    'a larger plan has to be charged when it is taken and a smaller one has to wait for the renewal ("Prorate upgrades, schedule downgrades")',
+  USAGE: 'the billing page shows a page for metered usage, and no plan has any',
+}
+
+export const DASHBOARD_BILLING_HOOK_PROBLEMS: DashboardBillingHookProblems = {
+  MISSING: 'no webhook tells us what happens to a subscription, so a payment would start no plan',
+  OFF: 'the webhook is switched off, so a payment starts no plan',
+  VERSION: 'the webhook writes another version of the API than the one we read',
+  EVENTS: 'the webhook leaves out an event we read',
+  REFUSED: 'the last message of the webhook was not taken by our API',
+}
 
 export const DASHBOARD_BILLING_APPLY_FLAG: string = '--apply'
 
 export const DASHBOARD_BILLING_PRICES_FLAG: string = '--prices'
-
-export const DASHBOARD_BILLING_METERS_PAGE: number = 100
-
-export const DASHBOARD_BILLING_UNIT_DIGITS: number = 6
-
-export const DASHBOARD_BILLING_TRAILING_ZEROS: RegExp = /\.?0+$/
 
 export const dashboardPlanOffer = (id: string): DashboardPlanOffer | null =>
   DASHBOARD_PLAN_ORDER.map((planId) => DASHBOARD_PLANS[planId]).find((plan) => plan.id === id) ??
@@ -175,7 +234,7 @@ export const dashboardPlanLimitsOf = (value: string | undefined): DashboardPlanL
   return { limits, unread }
 }
 
-export const dashboardSelfHostedPlan = (limits: string | undefined): DashboardStarterPlan => ({
+export const dashboardSelfHostedPlan = (limits: string | undefined): DashboardPlan => ({
   id: DASHBOARD_SELF_HOSTED_PLAN_ID,
   name: DASHBOARD_SELF_HOSTED_PLAN_NAME,
   limits: dashboardPlanLimitsOf(limits).limits,
@@ -198,38 +257,30 @@ export const dashboardPlanMonthlyCents = (
 export const dashboardPlanMonthsFree = (plan: DashboardPlanOffer): number =>
   plan.priceCents === 0 ? 0 : DASHBOARD_MONTHS_PER_YEAR - plan.yearlyPriceCents / plan.priceCents
 
-export const dashboardExtraEmailsOf = (plan: DashboardPlanOffer, emails: number): number =>
-  Math.max(0, emails - (plan.limits[DASHBOARD_LIMIT_IDS.TRANSACTIONAL] ?? 0))
+const dashboardPlanRoom = (plan: DashboardPlanOffer, limitId: DashboardLimitId): number =>
+  plan.limits[limitId] ?? Number.POSITIVE_INFINITY
 
-export const dashboardExtraCents = (plan: DashboardPlanOffer, extraEmails: number): number =>
-  plan.extraEmailCents === null
-    ? 0
-    : Math.ceil((extraEmails * plan.extraEmailCents) / DASHBOARD_EXTRA_EMAILS_UNIT)
+export const dashboardPlanEmails = (plan: DashboardPlanOffer): number =>
+  dashboardPlanRoom(plan, DASHBOARD_LIMIT_IDS.TRANSACTIONAL)
 
 export const dashboardPlanSends = (plan: DashboardPlanOffer, emails: number): boolean =>
-  plan.extraEmailCents !== null || dashboardExtraEmailsOf(plan, emails) === 0
+  emails <= dashboardPlanEmails(plan)
 
-export const dashboardPlanCostCents = (
-  plan: DashboardPlanOffer,
-  interval: DashboardBillingInterval,
-  emails: number,
-): number =>
-  dashboardPlanMonthlyCents(plan, interval) +
-  dashboardExtraCents(plan, dashboardExtraEmailsOf(plan, emails))
-
-export const dashboardPlanFor = (
-  interval: DashboardBillingInterval,
-  emails: number,
-): DashboardPlanOffer => {
-  const able = DASHBOARD_PLAN_ORDER.map((id) => DASHBOARD_PLANS[id]).filter((plan) =>
+export const dashboardPlanFor = (emails: number): DashboardPlanOffer | null =>
+  DASHBOARD_PLAN_ORDER.map((id) => DASHBOARD_PLANS[id]).find((plan) =>
     dashboardPlanSends(plan, emails),
-  )
-  return able.reduce(
-    (best, plan) =>
-      dashboardPlanCostCents(plan, interval, emails) < dashboardPlanCostCents(best, interval, emails)
-        ? plan
-        : best,
-    able[0] ?? DASHBOARD_PLANS[DASHBOARD_PLAN_IDS.MAX],
+  ) ?? null
+
+export const dashboardPlanAbove = (
+  planId: string,
+  limitId: DashboardLimitId,
+): DashboardPlanOffer | null => {
+  const plan = dashboardPlanOffer(planId)
+  if (!plan) return null
+  return (
+    DASHBOARD_PLAN_ORDER.slice(DASHBOARD_PLAN_ORDER.indexOf(plan.id) + 1)
+      .map((id) => DASHBOARD_PLANS[id])
+      .find((offer) => dashboardPlanRoom(offer, limitId) > dashboardPlanRoom(plan, limitId)) ?? null
   )
 }
 
@@ -268,7 +319,18 @@ export const DASHBOARD_BILLING_CANCELED_EVENT: string = 'subscription.canceled'
 
 export const DASHBOARD_BILLING_UNCANCELED_EVENT: string = 'subscription.uncanceled'
 
+export const DASHBOARD_BILLING_UPDATED_EVENT: string = 'subscription.updated'
+
+export const DASHBOARD_BILLING_HEARD: string[] = [
+  DASHBOARD_BILLING_UPDATED_EVENT,
+  DASHBOARD_BILLING_CANCELED_EVENT,
+  DASHBOARD_BILLING_UNCANCELED_EVENT,
+  DASHBOARD_BILLING_ENDED_EVENT,
+]
+
 export const DASHBOARD_BILLING_OVERDUE_STATUS: string = 'past_due'
+
+export const DASHBOARD_BILLING_MISSING_STATUS: number = 404
 
 export const DASHBOARD_BILLING_RENEWAL_SLACK_MS: number = 86_400_000
 

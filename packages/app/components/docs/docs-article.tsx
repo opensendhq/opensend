@@ -2,6 +2,7 @@ import { DocsCopyPage } from '@/components/docs/docs-copy-page'
 import { DocsPager } from '@/components/docs/docs-pager'
 import { DocsStartHero } from '@/components/docs/docs-start-hero'
 import { DocsStartLinks } from '@/components/docs/docs-start-links'
+import { DocsText } from '@/components/docs/docs-text'
 import { DocsToc } from '@/components/docs/docs-toc'
 import { DocsTocInline } from '@/components/docs/docs-toc-inline'
 import {
@@ -10,6 +11,7 @@ import {
   DOCS_LEDE_CLASS,
   DOCS_TITLE_CLASS,
 } from '@/constants/docs'
+import { useDocsScroll } from '@/hooks/use-docs-scroll'
 import { docsCrumbsOf, docsPlaceOf } from '@/lib/docs'
 import type { DocsArticleProps } from '@/types/interfaces/docs'
 import { m } from '@repo/messages/paraglide/messages'
@@ -27,6 +29,7 @@ export function DocsArticle({
   start = false,
   children,
 }: DocsArticleProps) {
+  useDocsScroll()
   const { pathname } = useLocation()
 
   return (
@@ -50,7 +53,9 @@ export function DocsArticle({
             ) : (
               <>
                 <h1 className={cn(DOCS_TITLE_CLASS, 'mt-4')}>{title}</h1>
-                <p className={DOCS_LEDE_CLASS}>{lede}</p>
+                <p className={DOCS_LEDE_CLASS}>
+                  <DocsText text={lede} />
+                </p>
               </>
             )}
             {header}

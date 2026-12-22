@@ -15,7 +15,7 @@ export function HomepagePricingTable() {
           rest={m['homepage.pricing.tableRest']()}
         />
       </div>
-      <div className="text-muted-foreground">
+      <div className="text-muted-foreground min-w-0">
         <ResponsiveTable
           flush
           label={m['homepage.pricing.tableLabel']()}

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DASHBOARD_DEMO_WORKSPACE_ID } from '#api/constants/dashboard'
+import { DASHBOARD_BROADCAST_CHUNK } from '#api/constants/dashboard-broadcasts'
 import { DASHBOARD_HOUSEKEEPING } from '#api/constants/dashboard-emails'
 import { demoSeed } from '#api/lib/dashboard/seed'
 import { d1DashboardStore } from '#api/lib/dashboard/store-d1'
@@ -345,7 +346,6 @@ describe.each(Object.keys(STORES))('the %s store', (kind) => {
       'system_mail_events',
       'system_mails',
       'throttles',
-      'usage_reports',
       'visits',
       'workspace_orders',
     ])
@@ -663,6 +663,61 @@ describe('the d1 store alone', () => {
     expect(found.rows.map((row) => row.id)).toEqual(['bc_old'])
   })
 
+  test('gives a broadcast that was underway the readers it had not come to, and each its next time', async () => {
+    const db = sqliteD1()
+    const store = d1DashboardStore(db)
+    const insert = db.raw.query(
+      'INSERT INTO dashboard_rows (collection, workspace_id, id, created_at, updated_at, search, data) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    )
+    const member = (workspaceId: string, audienceId: string, place: number, status: string) => {
+      const contactId = `con_${(place * 7919) % 1000}`
+      const id = `${audienceId}.${contactId}`
+      const at = 10 + Math.floor(place / 3)
+      insert.run('memberships', workspaceId, id, at, at, '', JSON.stringify({ id, workspaceId, createdAt: at, updatedAt: at, audienceId, contactId, status }))
+    }
+    for (let place = 0; place < 90; place += 1) member('ws_a', 'aud_1', place, place % 9 === 4 ? 'unsubscribed' : 'subscribed')
+    for (let place = 90; place < 95; place += 1) member('ws_a', 'aud_2', place, 'subscribed')
+    for (let place = 95; place < 100; place += 1) member('ws_b', 'aud_1', place, 'subscribed')
+    const broadcast = (id: string, extra: Record<string, unknown>) =>
+      insert.run('broadcasts', 'ws_a', id, 7, 7, '', JSON.stringify({ id, workspaceId: 'ws_a', createdAt: 7, updatedAt: 7, audienceId: 'aud_1', scheduledAt: null, recipients: 0, failed: 0, cursor: 0, ...extra }))
+    broadcast('bc_underway', { status: 'sending', cursor: 30, recipients: 29, failed: 1 })
+    broadcast('bc_begun', { status: 'sending' })
+    broadcast('bc_planned', { status: 'scheduled', scheduledAt: 500 })
+    broadcast('bc_read', { status: 'sending', cursor: 80, recipients: 80 })
+    broadcast('bc_draft', { status: 'draft' })
+    broadcast('bc_sent', { status: 'sent', cursor: 80, recipients: 80 })
+    const state = (id: string, pausedReason: string | null) => {
+      insert.run('automations', 'ws_a', id, 7, 7, '', JSON.stringify({ id, workspaceId: 'ws_a', createdAt: 7, updatedAt: 7, status: pausedReason ? 'paused' : 'active', pausedReason }))
+      insert.run('automation_states', 'ws_a', id, 7, 9, '', JSON.stringify({ id, workspaceId: 'ws_a', createdAt: 7, updatedAt: 9, dueAt: null }))
+    }
+    state('aut_limit', 'limit')
+    state('aut_manual', 'manual')
+    state('aut_active', null)
+    const { rows: left } = await store.list('memberships', { workspaceId: 'ws_a', filters: { audienceId: 'aud_1', status: 'subscribed' }, limit: 100, offset: 30, oldestFirst: true })
+    const backfill = readFileSync(
+      join(import.meta.dir, '..', 'src', 'db', 'dashboard-migrations', '0057_broadcast_turns.sql'),
+      'utf8',
+    )
+    db.raw.exec(backfill)
+    db.raw.exec(backfill)
+    const underway = (await store.get('broadcasts', 'ws_a', 'bc_underway'))!
+    expect(left).toHaveLength(50)
+    expect(underway.going.flat().toSorted()).toEqual(left.map((row) => row.contactId).toSorted())
+    expect(underway.going.every((group) => group.length > 0 && group.length <= DASHBOARD_BROADCAST_CHUNK)).toBe(true)
+    expect(underway).toMatchObject({ status: 'sending', recipients: 29, failed: 1, dueAt: 7, aside: {}, pausedReason: null })
+    expect(await store.walk('memberships', { workspaceId: 'ws_a', prefix: 'aud_1.', after: underway.after, limit: 5 })).toEqual([])
+    expect(await store.get('broadcasts', 'ws_a', 'bc_begun')).toMatchObject({ dueAt: 7, after: null, going: [], pausedReason: null })
+    expect(await store.get('broadcasts', 'ws_a', 'bc_planned')).toMatchObject({ dueAt: 500, after: null, going: [] })
+    expect(await store.get('broadcasts', 'ws_a', 'bc_read')).toMatchObject({ dueAt: 7, going: [] })
+    expect(await store.get('broadcasts', 'ws_a', 'bc_draft')).toMatchObject({ dueAt: null, going: [], aside: {} })
+    expect(await store.get('broadcasts', 'ws_a', 'bc_sent')).toMatchObject({ dueAt: null, going: [], recipients: 80 })
+    expect(await store.get('automation_states', 'ws_a', 'aut_limit')).toMatchObject({ dueAt: 9, limitId: null })
+    expect(await store.get('automation_states', 'ws_a', 'aut_manual')).toMatchObject({ dueAt: null, limitId: null })
+    expect(await store.get('automation_states', 'ws_a', 'aut_active')).toMatchObject({ dueAt: null, limitId: null })
+    const claimed = await store.claimDue('broadcasts', 499, 900, 10)
+    expect(claimed.map((row) => row.id).toSorted()).toEqual(['bc_begun', 'bc_read', 'bc_underway'])
+  })
+
   test('uses the hash index to find an API key', async () => {
     const db = sqliteD1()
     const plan = db.raw
@@ -694,7 +749,7 @@ describe('the d1 store alone', () => {
     expect(cleanup.map((step) => step.detail).join(' ')).toContain('dashboard_rows_age')
     const due = db.raw
       .query(
-        "EXPLAIN QUERY PLAN SELECT rowid FROM dashboard_rows WHERE collection IN ('automation_states', 'automation_runs', 'usage_reports', 'imports', 'images', 'sandbox_runs', 'notices', 'inbound', 'held_emails') AND collection = ? AND json_extract(data, '$.dueAt') <= ? ORDER BY json_extract(data, '$.dueAt') ASC LIMIT ?",
+        "EXPLAIN QUERY PLAN SELECT rowid FROM dashboard_rows WHERE collection IN ('automation_states', 'automation_runs', 'usage_reports', 'imports', 'images', 'sandbox_runs', 'notices', 'inbound', 'held_emails', 'broadcasts') AND collection = ? AND json_extract(data, '$.dueAt') <= ? ORDER BY json_extract(data, '$.dueAt') ASC LIMIT ?",
       )
       .all('automation_runs', 5, 10) as { detail: string }[]
     expect(due.map((step) => step.detail).join(' ')).toContain('dashboard_rows_due')

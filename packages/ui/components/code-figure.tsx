@@ -1,8 +1,18 @@
 import { CodeTokens } from '#ui/components/code-tokens'
 import { tokenize } from '#ui/components/docs/highlight'
-import type { CodeFigureProps } from '#ui/types/interfaces/ui'
+import {
+  CODE_FOLD_CLASS,
+  CODE_FOLD_FROM_LINES,
+  COPY_REVEAL_GROUP_CLASS,
+  FRAME_RADIUS,
+} from '#ui/constants/ui'
 import { cn } from '#ui/lib/utils'
-import { COPY_REVEAL_GROUP_CLASS, FRAME_RADIUS } from '#ui/constants/ui'
+import type { CodeFigureProps } from '#ui/types/interfaces/ui'
+import { CaretDown } from '@phosphor-icons/react'
+import { m } from '@repo/messages/paraglide/messages'
+import { useId, useState } from 'react'
+import type { MouseEvent } from 'react'
+import { flushSync } from 'react-dom'
 
 export function CodeFigure({
   code,
@@ -11,9 +21,20 @@ export function CodeFigure({
   actions,
   plain,
   tabbed = false,
+  fold = false,
   className,
 }: CodeFigureProps) {
+  const id = useId()
+  const [open, setOpen] = useState(false)
   const lines = plain || !language ? undefined : tokenize(code, language)
+  const count = code.split('\n').length
+  const folds = fold && count > CODE_FOLD_FROM_LINES
+
+  const toggle = (event: MouseEvent<HTMLButtonElement>) => {
+    const figure = event.currentTarget.closest('figure')
+    flushSync(() => setOpen(!open))
+    if (open) figure?.scrollIntoView({ block: 'nearest' })
+  }
 
   return (
     <figure
@@ -21,6 +42,7 @@ export function CodeFigure({
         COPY_REVEAL_GROUP_CLASS,
         'bg-muted/70 ds:bg-card ds:overflow-hidden border p-1.5 dark:bg-white/[0.06] ds:p-0',
         FRAME_RADIUS,
+        folds && 'scroll-mt-24',
         className,
       )}
     >
@@ -43,7 +65,13 @@ export function CodeFigure({
         </figcaption>
       )}
 
-      <div className="bg-panelLight dark:bg-panelDark ds:rounded-none ds:bg-transparent overflow-hidden rounded-xl">
+      <div
+        id={id}
+        className={cn(
+          'bg-panelLight dark:bg-panelDark ds:rounded-none ds:bg-transparent overflow-hidden rounded-xl',
+          folds && !open && CODE_FOLD_CLASS,
+        )}
+      >
         <pre dir="ltr" className="overflow-x-auto px-4 py-3.5 text-[12.5px] leading-[1.7] ds:text-support">
           <code className="font-code">
             {lines
@@ -57,6 +85,21 @@ export function CodeFigure({
           </code>
         </pre>
       </div>
+      {folds ? (
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={toggle}
+          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring flex w-full items-center justify-center gap-1.5 px-4 py-2.5 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset ds:border-t"
+        >
+          {open ? m['app.codeFigure.fewer']() : m['app.codeFigure.all']({ count })}
+          <CaretDown
+            aria-hidden
+            className={cn('size-3.5 shrink-0 transition-transform duration-150', open && 'rotate-180')}
+          />
+        </button>
+      ) : null}
     </figure>
   )
 }

@@ -75,6 +75,24 @@ const correlatedEmail = async (
   return row && row.workspaceId === workspaceId ? row : null
 }
 
+const adoptedEmail = async (
+  deps: DashboardPlatformDeps,
+  workspaceId: string,
+  ownId: string,
+  providerId: string,
+): Promise<DashboardEmailRow | null> => {
+  const own = ownId
+    ? await deps.store.get(DASHBOARD_COLLECTIONS.EMAILS, workspaceId, ownId)
+    : null
+  if (!own || own.providerId !== null || !(own.broadcastId || own.automation)) return null
+  const adopted = await deps.store.amend(DASHBOARD_COLLECTIONS.EMAILS, workspaceId, ownId, {
+    at: deps.ports.now(),
+    when: { providerId: null },
+    set: { providerId },
+  })
+  return adopted ?? correlatedEmail(deps, workspaceId, providerId)
+}
+
 const stillHandedOver = async (
   deps: DashboardPlatformDeps,
   workspaceId: string,
@@ -99,9 +117,11 @@ const emailEvent = async (
   const tags = payload.data.tags ?? {}
   const taggedWorkspace = tags[DASHBOARD_PLATFORM_TAG_WORKSPACE] ?? ''
   if (taggedWorkspace && taggedWorkspace !== workspaceId) return DASHBOARD_PLATFORM_OUTCOMES.IGNORED
-  const row = await correlatedEmail(deps, workspaceId, emailId)
+  const ownId = taggedWorkspace ? (tags[DASHBOARD_PLATFORM_TAG_EMAIL] ?? '') : ''
+  const row =
+    (await correlatedEmail(deps, workspaceId, emailId)) ??
+    (await adoptedEmail(deps, workspaceId, ownId, emailId))
   if (!row) {
-    const ownId = taggedWorkspace ? (tags[DASHBOARD_PLATFORM_TAG_EMAIL] ?? '') : ''
     if (await stillHandedOver(deps, workspaceId, ownId, payload)) {
       return DASHBOARD_PLATFORM_OUTCOMES.UNAVAILABLE
     }
@@ -218,9 +238,7 @@ const routedEvent = async (
     bodyCause: body.cause,
   })
   await inboundBodyCounted(deps.store, now, received)
-  await countEmails(deps.store, deps.ports, workspaceId, DASHBOARD_LIMIT_IDS.RECEIVED, [
-    { id: received.id, count: 1 },
-  ])
+  await countEmails(deps.store, deps.ports, workspaceId, DASHBOARD_LIMIT_IDS.RECEIVED, 1)
   const settled = await inboundInlineKept(
     deps.store,
     deps.ports,

@@ -115,8 +115,9 @@ the API's commands name `server`, the site's `web` and the app's `dashboard`. It
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | empty | set | The two sign-in providers |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | empty | set | Cloudflare Turnstile in front of the sign-in code. The check is on only while both have a value (Signing in, below) |
 | `IP2GEO_API_URL`, `IP2GEO_SECRET_KEY` | empty | set | ip2geo, which places the network address of a visit (Visits, below). While either is empty the place comes from Cloudflare |
-| `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET`, `POLAR_PRO_PRODUCT_ID`, `POLAR_PRO_YEARLY_PRODUCT_ID`, `POLAR_BUSINESS_PRODUCT_ID`, `POLAR_BUSINESS_YEARLY_PRODUCT_ID` | empty | set | Billing |
-| `POLAR_SERVER` | `sandbox` | `production` | Which Polar the token belongs to |
+| `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET` | production's | set | Billing |
+| `POLAR_STARTER_PRODUCT_ID`, `POLAR_STARTER_YEARLY_PRODUCT_ID`, `POLAR_PRO_PRODUCT_ID`, `POLAR_PRO_YEARLY_PRODUCT_ID`, `POLAR_BUSINESS_PRODUCT_ID`, `POLAR_BUSINESS_YEARLY_PRODUCT_ID` | empty | set | The product in Polar behind each paid plan, by the month and by the year. A plan with no product cannot be bought, so none can on `localhost` (Billing, Keeping Polar in step) |
+| `POLAR_SERVER` | production's, since 2026-12-12 | `production` | Which Polar the token belongs to |
 | `OPEN_ROUTER_API_KEY` | empty | set | The assistant |
 | `OPEN_ROUTER_API_URL`, `AI_CHAT_MODEL` | empty | empty | Optional: another model address, another model |
 | `SELF_HOSTED`, `AUTH_PASSWORDS`, `AUTH_SIGN_UPS`, `PLAN_LIMITS` | empty | empty | For a server of one's own: `apps/server` sets them there, and our cloud leaves them empty (Hosting, On a server of one's own) |
@@ -248,8 +249,8 @@ const create = useMutation(
   `refetchInterval` set to one of `DASHBOARD_LIVE_MS` (`constants/dashboard-live.ts`): `FAST`
   5 seconds, `STEADY` 15, `SLOW` 60. Emails, received mail, logs and webhook deliveries use
   `STEADY`. An email's own page, a broadcast and the broadcast list go `FAST` while something is
-  on its way and `SLOW` otherwise (`lib/dashboard-live.ts`), and domains go `STEADY` while one is
-  pending. Suppressions, audiences, contacts, API keys, webhooks, members, metrics, usage and the
+  on its way and `SLOW` otherwise (`lib/dashboard-live.ts`), and `SLOW` for a broadcast that waits
+  at the limit too. Domains go `STEADY` while one is pending. Suppressions, audiences, contacts, API keys, webhooks, members, metrics, usage and the
   workspace use `SLOW`, and so do automations. Events and the runs of one automation use `STEADY`.
   The template list, the billing tab (plans and invoices) and the account use `SLOW` too, since
   a program can change a template, a payment changes the plan and a person changes the account
@@ -404,7 +405,7 @@ files of the same names under `types/interfaces` and `types/types`.
 | Developers | `HomepageDevelopers` | neutral | Two stages side by side: a webhook delivery being retried until the endpoint answers (`SiteWebhooksAttempts`, the figure of the webhooks page) and the sandbox, a table of emails to test addresses that each end the way their name says (`HomepageSandbox`). Then four facts in a strip |
 | Console | `HomepageShowcase` | the open tab's | `FigureTabs` over one wide stage: Editor, Automations, Broadcasts, Metrics and Assistant (`HOMEPAGE_PRODUCT_ENTRIES`). The section takes the tone of the open tab |
 | Features | `HomepageFeatures` | neutral | Every feature, fifteen of them, in a grid of three, each a cell with its icon in a tile of its family's colour, its name and one sentence, linked to its page (`HOMEPAGE_FEATURE_IDS`, read from the site map, coloured by `siteFeaturesTone`): the email API, migrating from Resend, templates, webhooks, inbound mail, test mode, broadcasts, audiences, automations, domains, suppressions, SMTP, API keys, metrics and logs. Test mode is the sandbox, whose page is titled Sandbox, so `HOMEPAGE_FEATURE_TITLES` names its cell. A page marked `soon` in the site map shows the Soon badge, and none is marked. Pointing at a cell lifts the tile on a hard shadow, wiggles the icon once and shows a pixel corner in the same colour (`docs/design-system.md`, Tones and pixels) |
-| Price | `HomepagePrice` | neutral | A heading whose percentage is worked out ("Up to 87% less than Resend." on the day it was written), then one cell for each plan at its own allowance: what it costs against Resend, and three bars, here, Resend and Mailgun, drawn to the largest of the three (`HomepagePriceBar`). Under them the basis of the numbers, the day they were read and a link to each provider's own pricing page (The price comparison, below) |
+| Price | `HomepagePrice` | neutral | A heading whose percentage is worked out ("Up to 80% less than Resend." with the plans of 2026-12-22), then one cell for each of the four plans, full: what it costs against Resend, and three bars, here, Resend and Mailgun, drawn to the largest of the three (`HomepagePriceBar`). Under them the basis of the numbers, the first plan at which Resend costs less for the emails alone, the day they were read and a link to each provider's own pricing page (The price comparison, below) |
 | Open source | `HomepageOpenSource` | neutral | "Yours to change.", a button to the repository and a link to the About page, three numbered cells (`HOMEPAGE_SHAPE_STEPS`: add a method, remove one, keep it small) and four facts in a strip (`HOMEPAGE_TRUST_FACTS`: nothing held back, privacy first, secrets sealed, same code). Each sentence is one the About page or this file also makes |
 | Hosting | `HomepageSelfHost` | neutral | The dark band. "Three ways to run it." with "Use our cloud" and "Host it yourself", beside one card with the three ways as numbered rows that are links (`HOMEPAGE_HOSTING_WAYS`: we host it, you host it on the platform, you host it without the platform. The third row was marked Soon until 0.2.0 carried the engine, and the second names OpenEmail beside the platform since that version is out). Below them two cards of the same kind (`HomepageHostingCard`): "What you own" (`HOMEPAGE_OWNED_PARTS`: Bun, SQLite, a folder, Better Auth and the platform, each with what it is for) and "How you start" (`HOMEPAGE_START_STEPS`: run it, make the owner account, connect sending, send the first email), whose footer links to the self-hosting page. The two cards replaced, on 2026-12-06, the typed terminal and the line about one-command installs; `/self-host` leads with that one line since 2026-12-13. Below `lg` every card stacks |
 | Questions | `HomepageQuestionGroups` | neutral | Thirty-six questions in six groups of six, each group a cell with a tile in its colour, its name as a stamp and its own `FaqList` (`HOMEPAGE_QUESTION_GROUP_MARKS`, `homepageQuestionGroups` in `lib/homepage-questions.ts`). Most answers are the sentences a site page already gives, read from the same message key, so a fact is written once. `HomepageQuestions`, with one list beside the intro, stays the questions block of every other page |
@@ -427,7 +428,8 @@ because the numbers do not carry it: Amazon SES is cheaper than every plan here,
 Resend the gap depends on the size and on what is counted. What is printed is worked out, each
 time a page is drawn, from two tables:
 
-- `DASHBOARD_PLANS`, for what a volume costs here (`dashboardPlanFor`, `dashboardPlanCostCents`).
+- `DASHBOARD_PLANS`, for what a volume costs here: the price of the smallest plan that holds it
+  (`dashboardPlanFor`), and no figure for a volume past the largest.
 - `constants/homepage-compare.ts`, for what it costs elsewhere: each provider's plans as its own
   pricing page listed them on `HOMEPAGE_COMPARE_READ_ON`, with the address of that page. Resend's
   table is whole: its plans for emails, its rate for extra emails and its marketing plans by
@@ -444,21 +446,29 @@ time a page is drawn, from two tables:
   price for contacts is on its Marketing Campaigns page, which the table now links as well
   (`listsSource`).
 
-`homepageCompared(rival, emails)` (`lib/homepage-compare.ts`) gives both prices and the saving
-for a volume. Against Resend the headline figure is the whole bill: its plan for the emails plus
-its marketing plan for the contacts our fitting plan allows, since one plan here covers both
-kinds of email. The figure for the emails alone is printed beside it, because it is smaller and
-at some sizes not in our favour: at 100,000 emails a month Resend's plan is $35 and ours $50.
+`homepageComparedOn(rival, plan, emails)` (`lib/homepage-compare.ts`) gives both prices and the
+saving for a plan and a volume, and `homepageComparedAt(rival, sizes)` does it for a list of
+volumes, each on the plan that holds it, leaving out what is past the largest plan. Against Resend
+the headline figure is the whole bill: its plan for the emails plus its marketing plan for the
+contacts, since one plan here covers both kinds of email. The contacts are the ones the volume
+reaches with four marketing emails a month to each (`HOMEPAGE_COMPARE_SENDS`), and never more than
+the plan holds. Until 2026-12-22 they were every contact the plan allows. That stopped being fair
+to Resend with the plans of that day, whose contacts go far past what their emails reach: Starter
+holds 50,000 contacts and sends 20,000 marketing emails a month. The figure for the emails alone is
+printed as well, because it is smaller and at some sizes not in our favour: at 100,000 emails a
+month Resend's plan is $35 and ours $60. The homepage says that in a sentence of its own, worked
+out like the rest (`homepagePriceNote` in `lib/homepage-price.ts`).
 A sentence that would be untrue is never chosen. When the price is
 the same the block says so, and when it is higher it says by how much. No percentage and no price
-of another provider is typed into a message: they are parameters. A plan with no cap on contacts
-is compared at `HOMEPAGE_COMPARE_CONTACTS` (15,000).
+of another provider is typed into a message: they are parameters.
 
 The pricing page draws it as `HomepagePricingRivals`, a section of its own after "In every plan",
 which the owner asked for on 2026-12-06: lower on the page, simpler, and with each
 provider's logo. It is one table, `ResponsiveTable`, with our row first and one row for each of
 `HOMEPAGE_COMPARE_TABLE` (Resend, send.io, SendGrid, Mailgun, Postmark), in two columns: 10,000
-emails a month, and 50,000 emails a month to 15,000 contacts. A provider that keeps no contact
+emails a month, and 50,000 emails a month to 15,000 contacts (`HOMEPAGE_COMPARE_CONTACTS`). With
+the plans of 2026-12-22 ours are $20 and $60, so in both columns some of the five cost less, and
+the table shows it. A provider that keeps no contact
 lists shows its price for the emails with "no contact lists". The links to the five pricing
 pages sit under it, with SendGrid's page for contacts after them. Every row shows its provider's logo, through `LanguageMark`. Resend's
 and Mailgun's come from `simple-icons`. The set has none for SendGrid, Postmark or send.io
@@ -534,7 +544,7 @@ it is in the first load of the page:
 | --- | --- | --- |
 | Editor | `HomepageEditor` | The block editor a template has: `DashboardDesignRail`, `DashboardDesignCanvas` and `DashboardDesignInspector` on one sample design (`HOMEPAGE_EDITOR_BODY`), with the switch between desktop and phone. A visitor can drag a block in, edit text in place and change a style. The HTML it paints is made in the browser by the catalog's small renderer (`designSystemEditorCanvasHtml`), because the real one compiles on the server |
 | Automations | `HomepageProductAutomations` | The canvas of the Welcome starter and one run walking it, the two figures of the automations page |
-| Broadcasts | `HomepageProductBroadcasts` | One broadcast going from scheduled to sent, twenty-five contacts a step (`DASHBOARD_BROADCAST_CHUNK`), and the copies it makes |
+| Broadcasts | `HomepageProductBroadcasts` | One broadcast going from scheduled to sent, in groups of twenty-five contacts (`DASHBOARD_BROADCAST_CHUNK`), and the copies it makes |
 | Metrics | `HomepageProductMetrics` | The tiles and the chart of the console's Metrics page |
 | Assistant | `HomepageProductAssistant` | The assistant doing three reads and stopping at the change |
 
@@ -691,7 +701,7 @@ The compiler rewrites every file under `packages/messages/paraglide`.
 
 The repository the page links to is `REPOSITORY_OWNER` and `REPOSITORY_NAME` in `PRODUCT_CONFIG`
 (`apps/api/src/constants/product-config.ts`). These places show its stars: the banner above the
-header, the `HomepageGithubButton` in the header and the closing band, the tag above the hero's
+header, the `HomepageGithubButton` in the closing band, the tag above the hero's
 headline (not under 350 pixels, where it has no room), the "Source on GitHub" row of the Self-host
 menu and the card of the Company menu (`HomepageStars`, `useHomepageStars`), and since 2026-12-05
 the docs' top bar and the phone menu too. The footer's links and the Open source section's button
@@ -715,10 +725,12 @@ within ten minutes.
 `HOMEPAGE_SITE_MENUS` in `constants/homepage-site.ts` is the site map, and it is written once. A
 menu has groups of links and, beside them, cards. A link has a title, one sentence (`lede`), an icon
 and either a path of ours (`to`) or an address elsewhere (`href`), and a shorter sentence for the
-menus (`menuLine`) when the first is longer than one line there. A menu may also have a `strip`: one
+menus (`menuLine`) when the first is longer than one line there. It may also have a `name`, the short
+form a column of names shows ("Python", where the title is "Send email with Python"), and a `parent`,
+the link it stands under. A menu may also have a `strip`: one
 row under its groups, a stamp and bare names. The Features menu has the only one, "Built for",
-with the three pages for who the product is for (`HOMEPAGE_BUILT_FOR_LINKS`: Developers, Agents,
-Marketing teams). Three things are drawn from the map:
+with the four pages for who the product is for (`HOMEPAGE_BUILT_FOR_LINKS`: Developers, Agents,
+Marketing teams, Product teams). Three things are drawn from the map:
 
 - **The header** (`HomepageHeader`). From `lg` up `HomepageNav` draws one menu per entry with the
   shared `NavigationMenu` of `packages/ui`, and `HomepageNavPanel` fills it: rows with an icon and
@@ -728,16 +740,32 @@ Marketing teams). Three things are drawn from the map:
   `menuLine` of a link, or its `lede` when that is short enough, and the grids of pages, the related
   cards and the share pictures keep the whole sentence. `test/site-search.test.ts` in `apps/api`
   refuses a row over 46 characters and a card over 36, the longest that fit today. A narrow
-  column holds less, so look at the menu at 1024 pixels after changing a line. A panel has the hard
+  column holds less, so look at the menu at 1024 pixels after changing a line. From `lg` to `xl` the
+  seven entries need the room, so they stand closer there (`HOMEPAGE_NAV_TRIGGER_CLASS`) and the star
+  button is left out: the strip above the page has the same link. A panel has the hard
   edge of a tag and is divided into cells by hairlines, with the name of each group as a stamp
   (`docs/design-system.md`, Menus and dialogs). Below `lg` `HomepageMobileNav` opens the same map in
-  a sheet, one section per menu. Pricing is a plain link, and it comes straight after the Features
+  a sheet, one section per menu, with a column of names as two columns of marks and names
+  (`HomepageMobileNames`). Pricing is a plain link, and it comes straight after the Features
   menu in both (`HOMEPAGE_NAV_PRICING_AFTER`), where the owner asked for it on 2026-12-05. The logo
   (`HomepageHomeLink`) has a second line under the name, "by" (`homepage.nav.by`) and the platform's
   logo (`AppLogo` of `packages/ui`, labelled with `APP_NAME`), wherever it is drawn: the header, the
   footer's bar, the docs top bar and the sign-in page. He asked for it the same day and called it
   very important. `AppLogo` draws the mark and the name as outlines, worked out from the glyph table
   of the platform's own repository, so no font is loaded for it (`docs/design-system.md`, The logo).
+  **Two menus have a column of marks.** On 2026-12-22 the owner sent pictures of Resend's Docs menu,
+  with its grid of languages and frameworks, and of its page of migration guides, and asked for
+  ours to have both. So the Docs menu has nineteen languages, frameworks and platforms beside its
+  other links, and the Help menu the six services people come from. Each is a group of the kind
+  `NAMES`, as the agents in the AI menu are: a mark and a name on one line (`HomepageLinkMark`), in
+  as many columns as its `listClassName` says. Resend shows the marks alone. Ours carry their names,
+  because not everybody knows a language by its mark. The nineteen are
+  `HOMEPAGE_QUICKSTART_HEADS` (`constants/homepage-quickstart-links.ts`), a choice of the 38 guides
+  in the order the column shows them, and the twentieth place leads to all of them, with their number
+  counted. The six are `SITE_MIGRATE_LINKS` (`constants/site-migrate-links.ts`). Every mark leads to
+  a guide that was run (The docs, Quickstarts), so none stands for something we do not have. The two
+  panels are the widest there are, 48rem and 42rem, and both were measured at 1024 and 1280 pixels:
+  inside the window, and every row on one line. After adding a name, look at 1024 again.
   The Self-host menu carries the owner's message: run your own email platform. Since 2026-12-16 it
   sets the two ways of running the product side by side, which he asked for that day in front of a
   picture of it ("we should separate it, you run on our cloud or run on your own on top of ...
@@ -750,8 +778,9 @@ Marketing teams). Three things are drawn from the map:
   through" lists the four ways a server of one's own sends: the platform, the engine, OpenEmail and
   Cloudflare Email (`HOMEPAGE_PROVIDER_LINKS`, built from `SITE_SENDING_WAYS`, which the
   `/self-host` page draws its cards from too). A way that no published version of the server carries
-  has the Soon badge, and a way with no page of its own, the engine alone since 2026-12-16, leads to
-  `/self-host`, where its card is. Until 2026-12-15 the column held the platform alone. That day the
+  has the Soon badge. Each has a page of its own since 2026-12-22, the engine last, and one without
+  would lead to `/self-host`, where its card is. Until 2026-12-15 the column held the platform alone.
+  That day the
   owner sent a picture of it and asked for the rest: "doesn't show here open email or the coming
   soon ones ... include it everywhere how we include the others". The trigger still reads
   "Self-host": he asked for the panel to be separated, not for another word in the header, and the
@@ -761,13 +790,17 @@ Marketing teams). Three things are drawn from the map:
   the links and not in the bar:
   - The site map, every link of it, in four cells divided by lines like the plan cells.
     `HOMEPAGE_FOOTER_CELLS` holds the columns of each cell and the groups that stand under each
-    other in a column: Features, AI, Docs beside Help with Legal under it, and Company beside
+    other in a column: Features, AI with Migrate from under it, Docs beside Help with Legal under
+    it, and Company beside
     Self-host. A group is a `HomepageFooterGroup`, a stamp (`STRIP_LABEL_CLASS`) over its links. Two
     things are in no menu of the header and are added here: Legal is a group of the footer alone
     (`HOMEPAGE_FOOTER_LEGAL`: Terms, Privacy and Accessibility), and Pricing is the first link of
     Company (`HOMEPAGE_FOOTER_FIRST`). `homepageFooterLinks` drops a card or a strip link whose page
     a menu already lists, so no link is there twice: Agents stays in the AI cell, and the Features
-    cell ends with Developers and Marketing teams. A cell with one group sets its links in two
+    cell ends with Developers, Marketing teams and Product teams. It drops a link with a `parent`
+    too, so the nineteen guides of the Docs menu are one link here, Quickstarts, and the six services
+    are a group of their own (`HOMEPAGE_FOOTER_MIGRATE`) in place of six more links under Help.
+    A cell with one group sets its links in two
     columns. The first cell starts on the inset of the page and the last one ends on it. From `sm`
     to `xl` the cells are two by two, and on a phone one under the other.
   - One bar: the logo at the header's place and size (`HomepageHomeLink`, which the header and the
@@ -784,8 +817,9 @@ Marketing teams). Three things are drawn from the map:
   header. That day he asked for it at the top right. Below `sm` the header has no room for it,
   so it is beside the close button of the phone menu.
 - **The order on the right of the header** is the one the owner gave later that day: the theme
-  control, the repository with its star count, Sign in as an outline button, then Get started.
-  The phone menu ends with Get started, Sign in and the repository with its count.
+  control, Sign in as an outline button, then Get started. The repository with its star count stood
+  between the first two until 2026-12-22, when he had it taken out: the banner right above says the
+  same. The phone menu ends with Get started, Sign in and the repository with its count.
 - **The status** (`HomepageStatus`) is the answer of this installation's own API: it asks
   `GET /v1/health` once a minute (`useHomepageStatus`) and says "API online", "API unreachable"
   or, before the first answer, "Checking the API". Since 2026-12-12 it also reads what the
@@ -823,7 +857,10 @@ menus is written since 2026-11-28 (The pages behind the menus, below). To add a 
 to the map, write its component and add its loader to `SITE_PAGE_LOADERS`, and add a line to
 `PRODUCT_SITE_ROUTES` only when its path is of a new kind: `/features/:feature`,
 `/providers/:provider`, `/agents/:client` and `/migrate/:provider` already take any slug the map
-names. A link in the map with no entry in `SITE_PAGE_VIEWS` still gets a page: the header, a tag
+names. A page that stands under another one, as each migration page under `/migrate`, names it in the
+`parent` of its link: the breadcrumb goes through it, and `homepageSiteSiblings` lists such a page
+beside its own kind and nowhere else. A link in the map with no entry in `SITE_PAGE_VIEWS` still gets
+a page: the header, a tag
 with the menu's name, the link's title and sentence, a note that it is not written yet and the
 other pages of its menu.
 
@@ -841,20 +878,25 @@ A page is built from the kit in `components/site/`:
 
 | Piece | What it is |
 | --- | --- |
-| `SitePage` | Sets the page's tone and adds the other pages of the menu (`SiteRelated`) and the closing band |
+| `SitePage` | Sets the page's tone and adds the other pages of the menu (`SiteRelated`) and the closing band. The related pages stand in rows of three, four or two, whichever leaves the fewest cells empty (`homepageSiblingColumns`), and a cell that is left over takes the colour of the page |
 | `SiteHero` | The pixel field, a tag, the headline, the two buttons and a figure beside or under them. The tag names the menu, or, on a page about one product, that product with its mark in its own colours: the `mark` of the page's link in the site map, or `brand` or `plain` in the hero's `tag` |
 | `SiteIntro` | The head of a section: a tag, a headline and a paragraph |
 | `SiteSteps` | Numbered steps that switch a figure, and turn by themselves until one is picked |
 | `SiteFigure`, `SiteWindow`, `SiteCard` | A pixel-framed stage, a still window for a table, and a card with a titled bar a visitor can use. The card has the hard edge of a tag (`EDGE_SURFACE_CLASS`), and its bar (`SiteCardHead`) is on dots |
 | `SiteRowsCard` | The same card for values to copy or facts to read, one row each (`PropertyList` in rows, `docs/design-system.md`). Its head joins the mark of the other product to ours (`SiteMarkPair`) beside a title and a sentence, and its foot holds the links |
-| `SiteSnippet` | A code card with a copy button |
-| `SiteSamples` | The tested example of one method (cURL, each SDK, CLI, MCP) with its answer, from the generated reference |
+| `SiteSnippet` | A code card with a copy button. A long line scrolls inside the card and never widens the column it stands in |
+| `SiteSamples` | The tested example of one method (cURL, each SDK, CLI, MCP) with its answer, from the generated reference. With `answer={false}` the calls stand alone |
 | `SiteMethods` | A section with the table of a feature's methods: REST path, MCP tool, CLI command, each linked to the reference |
 | `SiteBand` | A colour band with fact cells and a figure |
 | `SiteGate` | Holds a heavy figure back until it scrolls near, which is how `SiteSamples` and `SiteMethods` keep the reference out of the first load |
 | `SiteSignposts` | A grid of strip cards that each lead to a page of the site or of the docs (`siteDocsSignpost` makes one from a docs page). It is in `components/site/pages/` |
 | `SiteStepCells` | Three or four numbered cells in a row, each a tile, a number, a title and one sentence. The homepage's Open source section and the short path on `/self-host` are both drawn with it |
-| `SiteBuiltFor` | The switch between the three pages for who the product is for, as tabs that are links (`FigureLinks`). The page shown is not a link |
+| `SiteBuiltFor` | The switch between the four pages for who the product is for, as tabs that are links (`FigureLinks`). The page shown is not a link |
+| `SiteStacks` | The languages, frameworks and platforms of the Docs menu as a grid of marks and names, with all guides last. On `/developers`, `/features/email-api` and `/transactional` |
+| `SiteLetters` | Finished emails of the template gallery as pictures, each with its name, when to use it and a link to it, and the way into the gallery under them (Emails that are ready, below) |
+| `SiteTextCard` | A card with a text to copy into a message or a file, as the letter to a host on `/providers/engine` |
+| `SiteEndStrip` | One line of small text with one or two links, over the full width: where a page has its facts from and the day they were read, or where to read on |
+| `TerminalFigure` | A terminal of `packages/ui`: the commands and what they print, from the sessions the docs generator recorded (`docs/design-system.md`) |
 
 The rules a page follows, and that a new one has to follow:
 
@@ -871,8 +913,10 @@ The rules a page follows, and that a new one has to follow:
   and a count from `DOCS_INDEX`, through a placeholder. So the pages follow the API: a new method or
   a changed limit shows up by itself. The note under the installers on `/self-host` names the
   version that is out by itself too (`installNoteOut`, `siteServerOut`).
-- **The Resend tables come from the docs.** `/migrate/resend` draws the blocks of the docs page
-  `resend`, read from `DOCS_PAGE_RESEND`, so the site and the docs cannot say two things.
+- **A table about another service comes from the docs.** `/migrate/resend` draws the blocks of the docs
+  page `resend`, read from `DOCS_PAGE_RESEND`, the other five migration pages those of their guides,
+  and the pages of the engine and of OpenEmail those of the hosting guide (`docsSectionBlocks` in
+  `lib/docs-sections.ts`), so the site and the docs cannot say two things.
 - **Tailwind has to be told where they are.** `apps/web/app/app.css` names
   `components/site` and `constants/site*` as sources. A class written anywhere else for these
   pages is not generated.
@@ -883,7 +927,26 @@ What the groups hold:
   built from the site map, with the counts of methods, tools and events read from the index.
   Suppressions, domains, API keys, metrics and logs have a page of their own, which the products
   we compare with do not have.
-- **Built for** (`/developers`, `/agents`, `/marketing`). The owner asked for them on 2026-12-06:
+  **The command line** (`/features/cli`, `SiteCli`, since 2026-12-22). The owner asked that day to
+  hold our pages against Resend's and to add what is good, and theirs had a page for the command
+  line where ours had a guide in the docs alone. Every output on it was
+  printed by the real command (The command line, below): nobody typed one. Top to bottom:
+  two commands in the hero, the three commands to a first email, the same list as a table and as
+  JSON with the exit codes, a release job for GitHub Actions, profiles, the MCP bridge with the
+  clients it signs in, every group of commands with their number, and the questions. It is honest
+  about what is missing: Resend's has a `doctor` and listens for webhooks on one's own machine,
+  ours does neither, and the page claims neither.
+- **Emails that are ready.** Since 2026-12-22 four pages show finished templates of the gallery, as
+  small pictures with a name, a line on when to use each and a link to it: `/transactional` (nine a
+  product sends), `/marketing` (nine for the reasons a team writes, which Resend lists in words),
+  `/features/broadcasts` (the first six of those) and `/features/templates` (one from six kinds,
+  because that page had no way into the gallery). It is one component, `SiteLetters`, with its lists
+  in `constants/site-letters.ts`, which names templates by id. The pictures are the gallery's own
+  thumbnails, and `lib/template-addresses.ts` gives their addresses without loading the gallery's
+  146 KB of data. `test/dashboard-site-templates.test.ts` fails when a list names a template that is
+  gone, one that has no picture or the same one twice.
+- **Built for** (`/developers`, `/agents`, `/marketing`, `/transactional`). The owner asked for the
+  first three on 2026-12-06:
   a page for each of the three readers the headline names, that shows how the product is used
   by that reader. `/agents` was there already and leads the AI menu. The other two are new
   (`SiteDevelopers`, `SiteMarketing`), and they are tours: every figure on them is one a feature
@@ -894,8 +957,19 @@ What the groups hold:
   code) and the docs. For a marketing team it is the editor, a contact with its audiences,
   topics and properties, a broadcast and its report, the welcome flow with one run, the metrics,
   and the six feature pages. Most of their questions are the ones a feature page already
-  answers, read from the same keys. All three carry `SiteBuiltFor` under the hero.
-  `/developers` and `/marketing` show no other pages of a menu (`related={false}`), and `/agents`
+  answers, read from the same keys.
+  `/transactional` (`SiteTransactional`, since 2026-12-22) is the fourth, for the team that builds a
+  product and whose email is the codes, receipts and notices it sends by itself. It is called
+  Product teams in the strip, and it came from the same comparison: Resend's Features menu leads to
+  one page for marketing email and one for transactional email, and we had the first alone. It has
+  the nine emails nearly every product sends, the two ways to send one (a call in the code for what
+  just happened, an automation for what follows from a date), four places to look when somebody
+  says an email never came, what sets the two kinds of email apart and the questions. Its two
+  code samples are files of the docs (`test/docs/send-receipt.ts` and `trial-ending.ts`) that the
+  tests run, and what it says about one-click unsubscribe is Google's own rule for senders, linked
+  there. All four carry `SiteBuiltFor` under the hero.
+  `/developers`, `/marketing` and `/transactional` show no other pages of a menu
+  (`related={false}`), and `/agents`
   shows the rest of the AI menu. They are linked from the strip of
   the Features menu, from the footer and from each other, and their share pictures follow every
   other card of `shareCards()` except those of `SHARE_CARD_APPENDED_PATHS`, which come last. A card
@@ -933,7 +1007,7 @@ What the groups hold:
   page has a note that it was Cursor. Its address stays `/agents/cursor`, so every link to it
   still works: a link of the site map names a mark of another id in `mark`.
 - **Self-host** (`/self-host`, `/cloud-or-self-host`, `/providers/<platform>`,
-  `/providers/openemail`, `/providers/cloudflare`). A server of
+  `/providers/engine`, `/providers/openemail`, `/providers/cloudflare`). A server of
   one's own, as `apps/server`
   runs it (Hosting, On a server of one's own): one program on one address, one folder, closed by
   default and one secret. Since 2026-12-13, when the owner said that people do not clone the
@@ -970,10 +1044,25 @@ What the groups hold:
   Self-host menu and the cards of `/self-host` (`SiteSendingWays`) are drawn from it, so a way
   is added, renamed or released in one place and the two cannot disagree. A card carries the
   mark of its way, and its link reads "How it works with ..." for a way that is out and "What
-  we plan with ..." for one that is not (`siteSendingWayLink`). `SiteSendingWays` takes the
+  we plan with ..." for one that is not (`siteSendingWayLink`), unless the way brings words of
+  its own in `link`, as the engine does, which is no company one works with. `SiteSendingWays`
+  takes the
   ways to draw, and the Cloudflare page gives it the three that are out. The footer and the
-  phone menu read the same site map, and since they name a page once they list the ways that
-  have a page of their own: the platform, OpenEmail and Cloudflare Email. `/providers/openemail`
+  phone menu read the same site map and list all four.
+  **`/providers/engine`** (`SiteEngine`, since 2026-12-22) is the engine's page, and our answer to
+  Resend's page for dedicated addresses: we sell no such address on our cloud, and a server of
+  one's own that sends with the engine has one. It shows a real delivery in its hero: the
+  conversation was recorded on 2026-12-22 from the engine 0.2.0, which handed one email to a mail
+  server started for that on the same machine, over TLS 1.3, and it is typed into
+  `constants/site-engine.ts` line by line, since nothing records it again. Then come what each answer of
+  another server leads to, from how many emails a month sending services recommend an address of
+  one's own (the numbers of `/cloud-or-self-host`, with their day), the four things a server needs
+  before its first email with the records and a letter to the host, what runs inside, and a
+  section that says what is proven, what is not and what is not built, in that order: how much of
+  its own mail lands in the inbox is unproven, and it warms no address up. Its tables come from
+  the engine's section of the hosting guide. When a version of the engine changes one of these,
+  change that section and the page together.
+  `/providers/openemail`
   (`SiteOpenEmail`, since 2026-12-15) is OpenEmail's page, as `/providers/<platform>` is the
   platform's: what it is, the table that sets it beside the platform and the steps with their
   records, both read from the hosting page of the docs (`DOCS_PAGE_HOSTING`), so the site and
@@ -1029,9 +1118,9 @@ What the groups hold:
   oneself), what an address of one's own gives in return, what each costs, how to move from
   one to the other, the sources and seven questions. What keeps it true:
   - Every number of ours is read, none is typed. The cloud's price at each volume comes from
-    `DASHBOARD_PLANS` through `dashboardPlanFor` and `dashboardPlanCostCents`
-    (`siteHostingChoiceCostRows`), the free plan's emails from the plan, and the size of a
-    server from `SITE_SERVER_SIZES`.
+    `DASHBOARD_PLANS` through `dashboardPlanFor` (`siteHostingChoiceCostRows`, which says
+    Enterprise and no price for a volume past the largest plan), the free plan's emails from the
+    plan, and the size of a server from `SITE_SERVER_SIZES`.
   - What it says of mailbox providers, hosts and sending services is theirs. Each such
     sentence has its page in `SITE_HOSTING_CHOICE_SOURCES`, which the Sources table prints with
     the day the pages were read (`SITE_HOSTING_CHOICE_CHECKED`, 2026-12-17). Their numbers are
@@ -1113,7 +1202,34 @@ What the groups hold:
   them. The links to files and pages on GitHub are built from `GITHUB_WEB_PATHS`
   (`vendor-paths.ts`). Every sentence repeats what `CONTRIBUTING.md` says, so a change to one
   changes the other.
-- **Company and help** (`/contact`, `/security`, `/support`, `/migrate/resend`). None of them names a person or a company, because the code holds none. Since
+- **Migration** (`/migrate` and `/migrate/<service>`, in the Help menu). Until 2026-12-22 there was
+  one page, for Resend. That day the owner sent a picture of Resend's own page of migration guides
+  and asked for a main page of ours, a page for each service it names and Resend beside them, with
+  the details in the docs. So `/migrate` (`SiteMoves`) is the hub, and under it stand Resend,
+  SendGrid, Mailgun, Postmark, Mailchimp and Customer.io.
+  - **The hub** has a card for each service, the four steps every move has, a table of what comes
+    along from each and how (an import, a script, a file, by hand), a prompt for a coding agent and
+    the script for any other service that can export a CSV file.
+  - **A service's page** (`SiteMovePage`, fed by a `SiteMove` in `constants/site-move-<slug>.ts`) shows
+    the same email sent before and after, the four steps, the tables of what comes along, of the
+    fields and of the events, how the switch goes, what has no counterpart here and the questions.
+    The page for Resend is an older one of its own (`SiteMigrate`), because a team that comes from
+    Resend changes one address and no code.
+  - **The guides in the docs hold the facts** (The docs, Coming from another service). A page takes
+    its tables, its samples and its scripts from the guide by section, so it can say nothing the guide
+    does not. What a page adds is the order, the pictures and the questions.
+  - **It tells people what they lose.** Each page has a section on what has no counterpart, and says
+    that the other service is the better place for whoever lives by one of those. Each says too that
+    the other name is a trademark and that we are not connected with its owner. Keep both.
+  - `test/site-moves.test.ts` holds the parts together: a page of the site and a guide for each
+    service, samples and scripts that exist and that the guide prints, a prompt that names the
+    guide's Markdown, no other service named on a page, and a hub table that agrees with each guide.
+
+  To add a service: its guide first (The docs), then its `SiteMove`, its component and its loader in
+  `constants/site-pages.ts`, its line in `SITE_MIGRATE_LEDES`, its column in `SITE_MOVES_ROWS`, its
+  meta in `constants/site-meta-copy.ts` and its two addresses at the end of
+  `SHARE_CARD_APPENDED_PATHS`.
+- **Company and help** (`/contact`, `/security`, `/support`). None of them names a person or a company, because the code holds none. Since
   2026-12-05 the first channel is the contact form (The contact form, below), which sits in the
   hero of `/support` and of `/contact`. The others are the repository, the docs, the status page
   and the assistant. The one email address a page shows is the one the API reports, never one
@@ -1183,20 +1299,26 @@ the numbers passed in as parameters, so no price or limit is typed into a senten
   months a year saves, worked out from the object.
 - The calculator in the same band as the plans: a slider over `HOMEPAGE_PRICING_VOLUMES` (arrow
   keys, Home and End move it), a line that names the plan that fits and what it costs, and the
-  four cards (Self-hosted, then the plans). Each card says what the chosen volume costs on it, the
-  price plus the extra emails or, on Free, where sending stops. The card `dashboardPlanFor` picks
-  carries a small "Best fit" tag (`ToneTag`) and the black button.
+  cards: the four plans in a row, and under them two wide ones, Enterprise and Self-hosted. Each
+  plan's card says whether it covers the chosen volume or where it stops. The card
+  `dashboardPlanFor` picks carries a small "Best fit" tag (`ToneTag`) and the black button. Past
+  the largest plan that is Enterprise, whose button leads to the contact page with the topic Sales
+  (`HOMEPAGE_ENTERPRISE_PATH`), as the link beside the line does at any volume.
 - Nothing on the page moves while the slider is dragged, which the owner asked for on
   2026-12-05. Every text that changes with the volume sits in a `SteadyText`
   (`docs/design-system.md`, Motion): the number, the line under the slider and each card's
-  estimate. The "Best fit" tag is drawn on all four cards and hidden on three, so the card that
-  fits is no taller than the others. It was measured at fourteen
-  positions of the slider and six widths, from a phone to a desktop: one layout each.
+  estimate. The "Best fit" tag is drawn on every card and hidden on all but one, so the card that
+  fits is no taller than the others and the names of two cards side by side stay on one line.
+  Measured on 2026-12-22 at six widths from 360 to 1440: one layout at all fourteen positions of
+  the slider. On a phone the number starts at the left edge, with its unit under it.
 - "Every limit, side by side", a `ResponsiveTable` that stays a table on a phone (`stacked={false}`)
-  and is `flush`: it runs from rail to rail with its first column on the page's inset, and its
-  columns sit under the four plan cards. Its rows are `HOMEPAGE_PRICING_TABLE_LIMITS`, every limit
-  the plans have: storage joined on 2026-12-12, last, written by the formatter of the Usage tab
-  (`dashboardStorageValue`: bytes below a gigabyte, then gigabytes, so 1 GB, 10 GB and 100 GB).
+  and is `flush`: it runs from rail to rail with its first column on the page's inset. Its rows are
+  the two prices, `HOMEPAGE_PRICING_TABLE_LIMITS`, every limit
+  the plans have (storage joined on 2026-12-12, last, written by the formatter of the Usage tab,
+  `dashboardStorageValue`: bytes below a gigabyte, then gigabytes), and three that say what the
+  owner decided on 2026-12-22: no daily limit, sending stops at the limit, and which plan to switch
+  to for more email. A limit of a million or more is written as a word ("10 million"), which breaks
+  into two lines in a narrow column where the digits would run off a phone.
   The blog post that explains the product (`blog-post-what-it-is.ts`) prints the same table.
   `test/dashboard-plans.test.ts` holds every row to `DASHBOARD_PLANS`.
 - "In every plan", twelve things every plan has, each with a tile in the colour of its
@@ -1206,14 +1328,15 @@ the numbers passed in as parameters, so no price or limit is typed into a senten
   volumes, not the slider's, with a link to each pricing page (The homepage, The price comparison).
 - The questions, whose numbers are filled from the object, and the closing band of the homepage.
 
-It promises what the code does: Free stops, the two paid plans charge for extra emails, mail that
+It promises what the code does: sending stops at the limit of every plan, nothing is charged past
+the price, no plan changes by itself, mail that
 arrives is never turned away, counts turn with the calendar month. The cloud it prices is live,
 and a paid plan cannot be bought until Polar approves the account (Billing, below).
 
-The menus hold only what there is something behind. The Docs menu lists the guides and the
-reference and no row of language marks: one SDK page holds every SDK (TypeScript, Python, Ruby,
-Go and PHP). Careers, customers, a handbook and dedicated IPs were left out of Company and Help
-for the same reason.
+The menus hold only what there is something behind. The Docs menu had no language marks while one
+SDK page held every SDK. It has them since each language, framework and platform has a guide that was
+run (2026-12-22). Careers, customers, a handbook and dedicated IPs on our cloud are left out of
+Company and Help for the same reason: there are none.
 
 ### What the page promises
 
@@ -1338,9 +1461,15 @@ Where the page could say more than the product does, this is what holds:
 - One question on the homepage and one on the Migrate from Resend page say that Resend is a
   trademark of its owner and that the product is independent of it. Keep both: the site still
   names Resend as where a team can come from. The footer said the same in a line of its own until
-  2026-12-05, when the owner had that line removed. The site shows the marks of Resend and
-  Mailgun only in the pricing page's comparison table (The homepage, The price comparison), and
-  Cloudflare's as Cloudflare Workers in the homepage's stack strip and beside Cloudflare Email
+  2026-12-05, when the owner had that line removed. The migration pages of the other five services
+  have the same question about theirs. The site shows the marks of other sending services in two
+  places: the pricing page's comparison table (The homepage, The price comparison) and, since
+  2026-12-22, where a team can say where it comes from, which is the Help menu, the footer,
+  `/migrate` with its pages and the
+  Migrate row of the docs. The marks of languages, frameworks and platforms stand beside their
+  guides alone: the Docs menu, the Quickstarts of the docs and the grid of `SiteStacks`.
+  Cloudflare's is shown as Cloudflare Workers in the homepage's stack strip and in those lists, and
+  beside Cloudflare Email
   where that is listed as coming: the Self-host menu, its card on `/self-host`, its own page and
   the greyed row of the dashboard. OpenEmail's own mark stands wherever OpenEmail is shown with
   one, since the owner's word of 2026-12-16: the menu, its card, the tag of its page and the
@@ -1351,8 +1480,8 @@ that works.
 
 Checked against the API on 2026-11-27, and true as written: a send can be a batch, scheduled,
 carry files, tags and headers, and repeat safely with a key. A template send that lacks a value is
-refused, uses the published copy and escapes values in HTML. A broadcast goes out twenty-five
-contacts at a time, fills in each contact's names and address, adds an unsubscribe link when the
+refused, uses the published copy and escapes values in HTML. A broadcast goes out in groups of
+twenty-five contacts, fills in each contact's names and address, adds an unsubscribe link when the
 HTML has none and carries the one-click unsubscribe headers. Every method a key may call is an MCP
 tool except `ask.send`, a key's scopes limit an agent, and the assistant runs reads by itself and
 asks before a change.
@@ -1611,8 +1740,9 @@ Rules the code holds, each with a test in `test/dashboard-auth.test.ts`:
 - **A sign-in by code takes the address and the code, and nothing else.** Since 1.7 the library
   also takes a `name` and an `image` from that request when the account is new. The one place a
   person is made, `databaseHooks.user.create.before`, ignores the name there and takes a picture
-  only on the way back from a provider (`DASHBOARD_AUTH_PROVIDER_PATHS`), so nobody makes the
-  server fetch an address of their choosing by signing up.
+  only from a sign-in through a provider (`DASHBOARD_AUTH_SOCIAL_PATH` and
+  `DASHBOARD_AUTH_RETURN_PATH`), so nobody makes the server fetch an address of their choosing by
+  signing up.
 - **A code signs in once**, even when it is sent several times at once: since 1.7 the library
   takes the code's row in one statement, and only the first taker gets it.
 - **With the bot check on, a code is sent only to a request that passed it.** The owner asked for
@@ -1809,7 +1939,7 @@ in and nothing is redirected.
 A person can be in several workspaces. `lib/dashboard/membership.ts` holds the rules:
 
 - The first time a person arrives with no workspace, one is made for them (`ensureHome`) on the
-  plan in `ports.starterPlan` (Free on our cloud, `self_hosted` on a server of one's own), and they
+  plan in `ports.firstPlan` (Free on our cloud, `self_hosted` on a server of one's own), and they
   own it. Its id comes from the person's id, so making it twice is harmless. It starts with a name
   made from the person's and with `named: false`, and the dashboard asks its owner for a real name
   before anything else (A workspace's name and picture, below).
@@ -2161,9 +2291,10 @@ for a person.
   workspace every four seconds and gives way by itself when the payment has arrived. The
   workspace menu captions such a workspace "Needs a plan".
 - The Team tab says "The free plan is for you alone. Teammates come with a paid plan." and
-  offers See plans in place of Invite, and on a paid plan Invite is off while every seat is
-  taken. The pricing page says "No team members" for the free plan and "seats in every paid
-  plan".
+  offers See plans in place of Invite. The paid plans have no limit on seats since 2026-12-22.
+  Where a plan has one (a server of one's own whose owner set it, or a plan agreed by hand), Invite
+  is off while every seat is taken. The pricing page says "No team members" for the free plan and
+  "Unlimited team members" for the others.
 - A workspace row holds `named` and `image` (migration `0032_workspace_identity.sql` gives every
   older row `named: true` and no picture). `workspace.get` answers both. `named` is `false` only
   on a workspace `ensureHome` made and nobody has named: `workspace.update` with a `name` makes it
@@ -2222,8 +2353,8 @@ its name, pictures, the order and the payment that makes the workspace, the lock
 with no plan, the end of a plan and the teammates, an invitation with no seat, and a server of
 one's own.
 
-The starter plan's numbers (100 emails of each kind a month, 2 domains, one seat and the rest)
-are one constant, `DASHBOARD_STARTER_PLAN` in `constants/dashboard-defaults.ts`, and the owner
+The free plan's numbers (100 emails of each kind a month, one domain, one seat and the rest)
+are one constant, `DASHBOARD_FREE_PLAN` in `constants/dashboard-defaults.ts`, and the owner
 set them (Billing).
 
 ### Closing a workspace
@@ -2239,9 +2370,11 @@ removes a workspace for good. The rules, in the order they are checked:
   asks the person to type it.
 - A workspace on a paid plan is refused (`workspace_paid`) until the plan is cancelled on the
   billing page, so nobody keeps paying for a workspace that is gone. "Paid" means any plan but
-  the one a new workspace gets (`ports.starterPlan`: Free on our cloud, `self_hosted` on a
+  the one a new workspace gets (`ports.firstPlan`: Free on our cloud, `self_hosted` on a
   server of one's own) and `none`, the plan of a workspace whose paid plan has ended (More
-  workspaces).
+  workspaces). It also means a plan on hold: while a failed payment is tried again the workspace
+  has the limits of Free, but the subscription is alive and could still be charged
+  (`workspacePaid`). Deleting an account asks the same question of each workspace it would take.
 - Then its domains are removed the way `domains.remove` removes them (on the platform too), the
   platform link is released (`release` in `lib/dashboard/platform.ts` deletes the workspace's
   profile on the platform, and a profile already gone counts as deleted, or under the shared
@@ -2495,9 +2628,9 @@ stay one more surface of it.
 ## Storage
 
 Methods never touch a database. They call `context.store`, a `DashboardStore`
-(`types/interfaces/dashboard.ts`): `list`, `get`, `getMany`, `find`, `findMany`, `held`, `put`,
-`putMany`, `insert`, `insertMany`, `adjust`, `claimDue`, `remove`, `removeBefore`, `removeWorkspace`
-and `removeMatching` over named collections of rows. Two stores implement it, and
+(`types/interfaces/dashboard.ts`): `list`, `walk`, `get`, `getMany`, `find`, `findMany`, `held`,
+`put`, `putMany`, `insert`, `insertMany`, `adjust`, `amend`, `claimDue`, `remove`, `removeBefore`,
+`removeWorkspace` and `removeMatching` over named collections of rows. Two stores implement it, and
 `dashboardStoreFor(env)` picks one:
 
 - `memoryDashboardStore` when the Worker has no `DB` binding. It starts over whenever the Worker
@@ -2519,6 +2652,12 @@ Three rules keep a store honest:
   create?)` adds to numbers and sets fields in one statement, and creates the row when asked to.
   Usage counters, the daily figures and an API key's last use go through it. In D1 it is one
   `UPDATE` with `json_set`, so two requests at once both count.
+- **A change that depends on what the row says asks for it in the same statement.**
+  `store.amend(collection, workspace, id, { at, set, add, when, within, floor })` changes the row
+  only while `when` holds (a field still has the value that was read) and while what it adds stays
+  within `within`, and answers the row as it is now, or `null` when it changed nothing. `floor` is
+  the least a number may fall to. It is how the last emails of a month go to one of two requests,
+  and how the month is turned over once.
 - **`adjust` without `create` changes only a row that is still there.** A key revoked while a
   request with it is in flight stays revoked.
 - **A field name that reaches SQL is checked.** `store-d1.ts` refuses anything that is not a plain
@@ -2533,19 +2672,31 @@ Two more calls exist for work that must happen once:
   in the same statement, moves their `dueAt` to `until`** (`UPDATE ... RETURNING`). Whoever gets a
   row holds it until then, so two runs of the schedule never work on the same row, and a row whose
   worker died is handed out again once the lease is over. Only `automation_runs`,
-  `automation_states`, `usage_reports`, `imports`, `images`, `sandbox_runs`, `notices`,
-  `inbound` and `held_emails` can be claimed (`DASHBOARD_DUE_COLLECTIONS`, the list of the index
-  `dashboard_rows_due`). `inbound` joined on 2026-12-11 with `0037_inbound_files.sql`: a received
+  `automation_states`, `imports`, `images`, `sandbox_runs`, `notices`,
+  `inbound`, `held_emails` and `broadcasts` can be claimed (`DASHBOARD_DUE_COLLECTIONS`). The index
+  `dashboard_rows_due` and its statement name those and `usage_reports`, the reports of extra
+  emails, which nothing writes since the plans stopped charging for them on 2026-12-22: taking the
+  name out would rebuild the index and change nothing. `inbound` joined on 2026-12-11 with `0037_inbound_files.sql`: a received
   email whose files still wait to be copied carries a `dueAt` (The platform, Receiving).
   `held_emails` joined on 2026-12-12 with `0046_held_emails.sql`: an email on a topic that
-  waits for its time (The email API, A scheduled email on a topic).
+  waits for its time (The email API, A scheduled email on a topic). `broadcasts` joined on
+  2026-12-22 with `0057_broadcast_turns.sql`: one that is scheduled, going out or waiting at the
+  plan's limit carries a `dueAt` (Contacts, broadcasts and unsubscribing, How a broadcast goes
+  out).
+
+One call reads a long list in pieces: `walk(collection, { workspaceId, prefix, after, filters,
+limit })` answers rows in the order of their ids, starting after one. A place in it is an id, not a
+number, so rows that come and go in between neither repeat nor skip anybody. A broadcast reads its
+audience this way.
 
 Other writes replace the whole row (`put`), so two people editing the same row at the same moment
 get the last write. That is good enough for now and is the first thing to tighten. The workspace
 row is the exception since 2026-12-10: nothing replaces it whole any more.
 The settings (`updateWorkspace`), the start of a new month (`periodOf`) and a plan change from
-billing (`applyBillingChange`) each `adjust` the fields they change, as the counters and the
-two-factor rule already did. Before, one of them working from a copy read a moment earlier could
+billing (`changeBilling`) each change only their own fields, as the counters and the two-factor
+rule already did, and since 2026-12-22 the last two are an `amend`: the month is turned over by
+whoever comes first, and a plan change that finds the plan or the month moved reads the row again
+and starts over. Before, one of them working from a copy read a moment earlier could
 write an old `requireTwoFactor` or an old count back.
 `apps/api/test/dashboard-workspace-writes.test.ts` makes that happen on purpose, on both stores.
 
@@ -2573,6 +2724,10 @@ both switches on (Billing, Emails about a plan and its limits). A member row wit
 as both on, so one written by the old code after that migration ran still gets every letter.
 `0056_broadcast_tracking.sql` gives every broadcast `openTracking` and `clickTracking` on, which
 is what each of them did until then (Contacts, broadcasts and unsubscribing).
+`0057_broadcast_turns.sql` gives every broadcast its place in the new way of going out (`dueAt`,
+`after`, `going`, `aside`, `pausedReason`), and one that was going out that moment the people it had
+not reached yet, in groups of 25. A draft made after the migration and before the new Worker has
+none of the five: it reads as one that does not wait, and it is given them when it is sent.
 `0003_auth.sql` holds Better Auth's five
 tables (`auth_users`, `auth_sessions`, `auth_accounts`, `auth_verifications`, `auth_rate_limits`),
 which `0028_two_factor.sql` and `0055_auth_rate_limit_keys.sql` changed since, and
@@ -2636,12 +2791,15 @@ keeps the limits stored on its own row, and is neither stopped nor charged. `non
 are all zero, and `self_hosted` (below) are not in the object either, and both stop at the limit
 (`stopsAtLimit`).
 
-`workspace.get` returns every limit with what is used, the plan's rate for extra emails, whether
-sending stops at the limit, and `extra`: the emails past the plan this month and what they cost so
-far. The sidebar card, the Usage tab and the Billing tab all read that. It also returns `usage`:
+`workspace.get` returns every limit with what is used and whether sending stops at the limit. The
+sidebar card, the Usage tab and the Billing tab all read that. It also returns `usage`:
 everything that is counted, limited or not. The Usage tab takes its totals from there, because a
-workspace on a server of one's own may have no limit on emails at all, and its totals read zero
-while they came from the limits.
+workspace may have no limit on what it counts: domains and members on every paid plan, contacts on
+Max, anything on a server of one's own. Such a count has its row on the Usage tab all the same,
+with No limit in place of a bar (`UsageMeter` with `limit: null`), and the Billing tab lists it as
+Unlimited. Two fields are left from the time the paid plans charged for emails past their number,
+which ended on 2026-12-22, and stay because published SDKs declare them: `plan.extraEmailCents` is
+always `null` and `extra` always zero emails and zero cents. Taking them out is a major version.
 
 A workspace on the `self_hosted` plan is the one exception to "read from the plans object": its
 limits are the server's, read from the server's settings each time the workspace is loaded
@@ -2651,29 +2809,41 @@ workspace at once.
 
 - **The month.** Emails and API requests are counted by calendar month, in UTC. `periodOf` turns
   the month over the first time a workspace is read or counted on after `renewsAt`: the monthly
-  counts go back to zero and `renewsAt` moves to the first of the next month.
+  counts go back to zero and `renewsAt` moves to the first of the next month. Whoever comes first
+  turns it, once, so an email counted in the same moment stays counted.
 - **Domains, seats and contacts** are counted and enforced: past the limit the API
   answers 403 with `domain_limit`, `member_limit` or `contact_limit`. An open invitation holds a
   seat. The owner and the admins are emailed when the last domain or seat is taken, and when the
   contacts reach four fifths and all of the number (Billing, Emails about a plan and its limits).
   Domains and seats are counted from the rows, contacts in `usage.contacts`, which `countPeople`
   adjusts on every add and removal.
-- **A plan that stops** (`extraEmailCents: null`, which is Free). An email, a batch or a broadcast
-  that would pass the month's number is refused with `email_limit` (`refuseWhenSpent`). A
-  broadcast that comes due with less room than its audience sends what fits, holds where it is,
-  and goes on when the month turns or the plan grows. An automation that would send pauses itself
-  with `pausedReason: limit`, so its runs are parked and not failed.
-- **A plan that charges** (a number in `extraEmailCents`, in cents for every 1,000). Nothing is
-  refused. `countEmails` works out how many of the emails it is counting are past the limit, adds
-  them to `usage.extra`, and, when billing is connected, writes a row in `usage_reports` for each
-  email, or part of a broadcast, that went past it. The schedule hands those
-  rows to the payment service (`reportExtraEmails`, 500 a minute) and marks them done. A row is
-  the unit that is reported, and its id goes along as the event's own id, so a report that is sent
-  twice is counted once. A row that could not be sent comes due again after five minutes.
-- **An email scheduled for later** is counted when it is accepted, and its report is due when the
-  email is. Cancelling it gives the count back and removes the report.
-- **Mail that arrives** is never turned away. Past the limit it is still stored. On a plan that
-  charges it counts as extra, and on Free it is only shown as over.
+- **Sending stops at the limit, on every plan.** The owner decided it on 2026-12-22: "no extra per
+  emails it switches to the better plan". An email, a batch or a broadcast
+  that would pass the month's number is refused with `email_limit`: an email and a batch when
+  `takeEmails` finds no room for them, a broadcast when its people are more than `emailRoomOf`
+  answers. The transactional emails and the marketing emails have a number each, so one kind can
+  stop while the other goes on. A larger plan opens sending at once, and the month keeps its count.
+- **An email is counted before it leaves.** `takeEmails` adds it to the month in one statement that
+  holds only while the number stays within the limit, so of two requests that ask for the last
+  emails one gets them. `settleEmails` gives back what did not go out (a refusal, a service that
+  cannot be reached), and only to the month it was taken from. The letters about a limit are decided
+  there too, from what was really sent.
+- **What was already under way waits, and goes on by itself.** A broadcast that finds less room
+  than its audience sends what fits and waits, with `pausedReason: limit` and its status still
+  `sending`. An automation that has to send pauses itself with the same reason, and its runs are
+  parked, not failed. Both look again when the month turns, and at least once an hour
+  (`limitLookAt`), because the owner of a server of one's own can raise a limit at any time. A plan
+  that changes wakes them at once (`limitWaitsWoken` in `lib/dashboard/limit-waits.ts`). Until
+  2026-12-22 an automation stayed paused until somebody resumed it.
+- **A person switches the plan, never the product.** The owner's words can also be read as a switch
+  that happens by itself. It was built the other way, and the owner was told: a larger charge that nobody asked
+  for is what flat prices take away. So the warnings name the next plan with more of what ran out
+  (`dashboardPlanAbove`), in the dashboard and by mail (Billing, Emails about a plan and its
+  limits), and past Max they name Enterprise.
+- **An email scheduled for later** is counted when it is accepted. Cancelling it gives the count
+  back.
+- **Mail that arrives** is never turned away, on any plan. Past the limit it is still stored and
+  only shown as over: nothing stops, nothing is charged and no letter is sent about it.
 - **API requests** are counted and shown, and nothing is refused past the number.
 - **Storage** is counted since 2026-12-12: the copies of images, the images uploaded, the
   stored files of received mail and the text and HTML each received email keeps (The platform,
@@ -2738,7 +2908,7 @@ environment switches on.
 | `deliverMany` | `NEXTMAIL_API_KEY` (the platform), or `OPENEMAIL_API_KEY` | A broadcast that is sent is marked `scheduled` and nothing sends it |
 | `scheduling` | `NEXTMAIL_API_KEY` (the platform). Never with OpenEmail, which keeps no schedule for us | A scheduled email is cancelled or moved in our rows only |
 | `heldSchedule` | `true` with `OPENEMAIL_API_KEY` | A scheduled email is handed to the sending service with its time. With it, every scheduled email is held here and handed over at its time (OpenEmail, below) |
-| `room` | `OPENEMAIL_API_KEY` | A broadcast takes a full chunk at every run. With it, a broadcast takes what the sending service has room for and waits when it has none |
+| `room` | `OPENEMAIL_API_KEY` | A broadcast hands over several groups of 25 at once (Contacts, broadcasts and unsubscribing, How a broadcast goes out). With it, a broadcast takes one group at a time, cut to what the sending service has room for, and waits when it has none |
 | `suppressions` | `NEXTMAIL_API_KEY` (the platform), or `OPENEMAIL_API_KEY` | The suppression list is empty and cannot be changed (`platform_not_linked`) |
 | `statistics` | `NEXTMAIL_API_KEY` (the platform), and not with `PLATFORM_TENANCY=shared`, which a server of one's own sending through the platform uses unless told otherwise | `metrics.inspect` answers `connected: false` with every figure at zero (Platform statistics) |
 | `dns` | `NEXTMAIL_API_KEY` (the platform), and not with `PLATFORM_TENANCY=shared`. Never with OpenEmail | The two DNS reads answer `connected: false` and the three writes answer `dns_off` (The platform, DNS connections) |
@@ -3131,7 +3301,11 @@ email of this workspace, under ten minutes old (`DASHBOARD_PLATFORM_EVENT_EARLY_
 not written yet or has no `providerId` yet, answers 503 at once with its id released, and the
 platform sends it again, a minute later at the soonest, when the row is there. That costs the
 webhook nothing: the platform and the engine count a failure against an endpoint only for an
-event they have given up on, never for one they will try again. An event the workspace cannot
+event they have given up on, never for one they will try again. The email of a broadcast or an
+automation is the exception: its row is written once its send is over, so one without a
+`providerId` was taken while its answer got lost (The email API, Idempotency). The first event
+that names it by its tag gives it the platform's id (`adoptedEmail`) and is handled like any
+other, so what became of it is told. An event the workspace cannot
 place at all, untagged, of an email it does not have, or over ten minutes old with no row to
 land on, is dropped (`platform_event_uncorrelated` in the log) with a 2xx. The email's status
 does not wait for the retry: a send stores the status the platform answered (`sent`), and the
@@ -3601,26 +3775,20 @@ again, for a day. `deliver` refuses an email that still carries a time, which ha
 where the hold could not keep its files.
 
 **Broadcasts.** Two things were added to `advanceBroadcast` for a service with low limits, and
-neither changes anything for the platform:
+neither changes anything for the platform. Where the service can make a reader wait
+(`ports.room` is set), one group goes at a time and one broadcast after another.
 
 - `ports.room(workspaceId, domain)` says how many more emails the service takes now. For
   OpenEmail it reads the send usage of the mailbox and of the account (`/send-usage`), takes
   the smallest room among the limits of both, and leaves a fifth of the smallest hourly limit
-  to other mail (`OPEN_EMAIL_ROOM_RESERVE_SHARE`). A broadcast reads at most that many contacts
-  in a run and waits, still `sending`, while it is zero. It is zero too while OpenEmail cannot
-  be reached.
-- A result with `deferred` (a limit met in the middle of a chunk) stops the chunk there.
-  `deliverMany` sends one email at a time and answers every later one as deferred too. The
-  broadcast moves its cursor to the first contact that waits (`places` of `membersOf` says
-  where each contact sat among the memberships read), counts nobody as failed, and goes on from
-  there in a later run. Nobody is dropped, and nobody gets a second copy: each email of a
-  run has a new id, so the delivery id is made from the broadcast and the reader (Sending), and
-  a reader OpenEmail took before its answer was lost is answered with that first delivery.
-- A run hands over readers of one kind. A test address (`delivered@<slug>.test` and the like)
-  is settled here and never waits, so beside a reader that waits it would be counted while the
-  cursor stays behind it: `failed` went below zero, which the list of broadcasts cannot show.
-  Where the service can make a reader wait (`ports.room` is set), a run therefore ends at the
-  first reader of the other kind (`firstOfAnotherKind`) and the next run starts there.
+  to other mail (`OPEN_EMAIL_ROOM_RESERVE_SHARE`). A group is cut to it, and the broadcast waits,
+  still `sending`, while it is zero. It is zero too while OpenEmail cannot be reached.
+- A result with `deferred` (a limit met in the middle of a group) stops the group there.
+  `deliverMany` sends one email at a time and answers every later one as deferred too. Those
+  readers stay in the broadcast's `going`, nobody of them is counted as failed, and a later run
+  goes on with them. Nobody is dropped, and nobody gets a second copy: the delivery id is made
+  from the broadcast and the reader (Sending), and a reader OpenEmail took before its answer was
+  lost is answered with that first delivery.
 
 **Events.** OpenEmail posts batches of facts to the mailbox's event webhook, signed with
 `X-OpenEmail-Signature: sha256=<hex>` over the body. `receiveOpenEmailEvents` checks the
@@ -4413,10 +4581,8 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
     unsubscribing, Topics). The hold goes when the email is sent, fails or is cancelled, and the
     topic can be deleted then.
   - What was counted goes back when the email ends `failed` or `canceled`, and the part of it
-    for the people left out at its time goes back when it is sent. `uncountEmails` in
-    `plan-usage.ts` takes back part of a count since 2026-12-12, with the units of extra emails
-    of its report while that is not reported yet. The schedule hands held emails over before it
-    reports extra emails, so a report due in the same minute is right when it is sent.
+    for the people left out at its time goes back when it is sent. `uncountEmail` in
+    `plan-usage.ts` takes back part of a count, while the month it was counted in lasts.
   - A platform that cannot be reached, or a workspace that is still being linked to it, is
     tried again on the next run with the same request and the same idempotency key, so the
     email is never sent twice. While it is tried the email is `queued`. A day after its time it
@@ -4462,7 +4628,14 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   earlier day answered `send_refused` for ever. The day has a price, and it is small: a request
   that died after the service took the email, and is sent again after midnight (UTC), goes out
   under another key and can arrive twice. `test/dashboard-platform.test.ts` holds it, with
-  a stand-in that keeps a key as the platform does.
+  a stand-in that keeps a key as the platform does. The emails the product sends by itself have no
+  such gap since 2026-12-22: the key of a broadcast's email is the broadcast and the contact, and
+  that of an automation's the run and the step, with no day in either (`keyedForGood`), because
+  neither is ever meant to go out twice. Our own id of such an email is made from the same parts
+  (`dashboardKeyedId`), so a second try after a lost answer is the same message word for word, and
+  the platform answers with the first one. Only when the person's data changed in between does it
+  answer that it holds the key with another message. The email was taken then too, so it counts as
+  sent, without an id of the platform until the first event about it (The platform, Events).
 - **Reading.** `emails.get` answers one email whole: the fields `emails.list` answers, and its
   `html`, `text`, `headers`, `tags`, `attachments` (without their content), `templateId`,
   `automation` and `events`, oldest first. `emails.list` takes `status`, `mode`, a period
@@ -5246,31 +5419,70 @@ that the methods, the automation steps and the import make are in
 `email_no_body`), whether or not a provider is connected, so a draft can never be scheduled to go
 out empty. With a provider it also checks that its sender is on a verified domain, that the
 audience has someone subscribed (`broadcast_empty` otherwise) and, on a plan that stops, that the
-month has room for all of them (`email_limit`, What the plan allows). A `scheduledAt` in the past
-is refused with `broadcast_past`. Then
-`lib/dashboard/broadcast-send.ts` works through the contacts 25 at a time
-(`DASHBOARD_BROADCAST_CHUNK`) with the platform's batch call: the first 25 while the request is
-answered, the rest by the schedule. The batch call has a client of its own that waits up to 60
-seconds (`DASHBOARD_PLATFORM_BATCH_TIMEOUT_MS`, `batchClient`), where every other call to the
-platform gives up after 10. A chunk the platform never answered is not counted as failed: the
-cursor stays, and the next run hands the same chunk over again with the same idempotency key
-(each letter's `dedupe` is the broadcast's id and the contact's), so the platform answers what it
-already did instead of sending twice. A chunk OpenEmail answers with a wait is not that case:
-its results say `deferred`, and the broadcast stops at the first reader it holds. Each
+month has room (`refuseWhenTooLarge`, What the plan allows): it answers `email_limit` when there
+is none left, or less than the fewest people the broadcast can reach. With a topic that number is
+the audience without everyone whose choice may keep them out (`fewestReaders`). One that is
+scheduled for after the month turns is measured against a fresh month. A `scheduledAt` in the past
+is refused with `broadcast_past`. Then it goes out in groups of 25 (How a broadcast goes out,
+below). Each
 message gets the contact's `{{first_name}}`, `{{last_name}}`, `{{email}}` and properties filled
 in, an unsubscribe link wherever `{{unsubscribe_url}}` stands (or, when the body has none, at the
 end of a fragment and before `</body>` of a whole document) and
-the `List-Unsubscribe` headers for one-click unsubscribing. Each chunk is handed over with the
+the `List-Unsubscribe` headers for one-click unsubscribing. Each group is handed over with the
 broadcast's own `openTracking` and `clickTracking`, which are on unless they were switched off,
 and not with the switches of its domain, which only emails and automations follow. The owner
 asked for that on 2026-12-17: a broadcast counts both by default, each can be switched off in
 its editor or on every surface, and the broadcast says what it counts ("we mark those emails so
 people should know"): its page lists Tracking, which on a server that sends through OpenEmail
-says nothing is counted, where the editor disables the switches. A broadcast is `sending` until its
-cursor reaches the end and `sent` after, with counts of what was handed over and what the
-platform refused. A date in `scheduledAt` makes the schedule start it then, and `broadcasts.send`
+says nothing is counted, where the editor disables the switches. A broadcast is `sending` until
+everybody had their turn and `sent` after, with counts of what was handed over (`recipients`) and
+what the platform refused (`failed`). A date in `scheduledAt` makes the schedule start it then, and
+`broadcasts.send`
 again moves the time of one that is still scheduled. There is no cancel: `broadcasts.remove`
-deletes a broadcast in any state, and the schedule no longer finds it.
+deletes a broadcast in any state, and the schedule no longer finds it. One that is going out, or
+waits at the limit of the plan, stops where it is then, and the dialog that asks first says so.
+
+**How a broadcast goes out** (`lib/dashboard/broadcast-send.ts`). Rebuilt on 2026-12-22, when the
+plans grew: until then a broadcast moved one group of 25 a minute, which is two weeks for the
+500,000 emails of Max.
+
+- **In groups of 25** (`DASHBOARD_BROADCAST_CHUNK`). The first goes while the request is answered
+  (`startBroadcast`), the rest by the schedule (`advanceDueBroadcasts`). A run claims up to five
+  broadcasts that are due, for five minutes each. It hands over five groups at once
+  (`DASHBOARD_BROADCAST_LANES`) in at most ten rounds, both shared by the broadcasts it claimed, and
+  starts no round after its first 30 seconds. A very long message goes in fewer groups at once, so
+  that a run holds no more than about 8,000,000 characters (`DASHBOARD_BROADCAST_CHARS_AT_ONCE`).
+- **The service sets the pace.** The emails of a group go one after another, each as a request of
+  its own. At a second an email, what the platform took when it was last measured (2026-12-13), a
+  run hands over 250, so 20,000 emails take about an hour and a half, 100,000 about seven hours
+  and 500,000 about a day and a half. It has not been measured with a broadcast of that size.
+- **In the order of the memberships' ids** (`store.walk`), with the place in `after` and the groups
+  on their way in `going`. Both are written before anything is sent, so a run that dies halfway
+  leaves behind who was in it. Somebody who joins the audience while it goes out may or may not
+  get it. Before, the place was a number of rows, and it moved when somebody left the audience.
+  A round reads up to five pages of the audience (`DASHBOARD_BROADCAST_PAGES`) until it has found
+  enough readers, so a topic few people get is not slowed down by the many who do not.
+- **Nobody gets it twice.** The id of an email and its key at the service are made from the
+  broadcast and the contact (The email API, Idempotency), and whoever has their email stored is
+  not written to again. The platform's batch call is not used for this, because it numbers the
+  emails of a batch: a group that lost one reader before its second try would no longer match.
+  `emails.batch` still uses it, with a client that waits up to 60 seconds
+  (`DASHBOARD_PLATFORM_BATCH_TIMEOUT_MS`), and the emails of a broadcast go through that client too.
+- **When the service does not take somebody**, nobody waits for them for long. Whoever got no
+  answer is put into `aside` with the time of that first try, and the rest of their group stays in
+  `going` for the next run. Those set aside are asked for again once everybody else had their turn,
+  or as soon as they are ten groups (`DASHBOARD_BROADCAST_ASIDE_GROUPS`). They count in `failed`
+  when the service has not taken them for a day (`DASHBOARD_BROADCAST_GIVE_UP_MS`, as for an email
+  that waits for its time), and only once nobody else is left to send to: a service that is away
+  for days costs a large broadcast nobody.
+- **At the limit of the plan it waits**, with `pausedReason: limit` (What the plan allows), after
+  what still fits has gone: a group is cut to what is left. In the dashboard its badge says "Waiting" in place of "Sending", its
+  page says when it goes on, with a link to the plans, and both ask again every 60 seconds and not
+  every 5 (`broadcastPace` in `lib/dashboard-live.ts`).
+
+`test/dashboard-broadcast-send.test.ts` runs it on both stores, with a service that is cut off or
+loses its answers, with a reader it never takes, with readers who leave and come back, and with a
+month that fills up.
 
 `broadcasts.update` changes the name, audience, topic, subject, sender, reply address, tracking
 switches or message of a broadcast that is still a draft or scheduled (`broadcast_sent` after that), and counts the
@@ -5442,7 +5654,12 @@ waits, the path ends, or 25 steps are done. A step answers with one of five move
 - `hold`: something the whole automation depends on is broken (the sender, a template, an
   audience, a webhook, the model of an AI step), or a plan that stops has no emails left this
   month. The automation pauses itself with `pausedReason` and the run is parked, so one broken
-  sender does not fail a thousand runs one by one.
+  sender does not fail a thousand runs one by one. Held at the limit of the plan it goes on by
+  itself (Pausing, below), and for anything else somebody has to mend it and resume.
+
+A step counts a run in `entered` once it has let the run through, keeps it waiting or fails it
+(`stepCounted`). A `hold` or a `retry` counts nothing, because the run comes back to the same step,
+and would be counted again each time. So `entered` lacks whoever is held there until they go on.
 
 **Once, and only once.** The schedule can overlap itself and a Worker can die halfway, so:
 
@@ -5450,7 +5667,9 @@ waits, the path ends, or 25 steps are done. A step answers with one of five move
   is started by a request is made with the lease already taken.
 - The run is saved after every step that sends or changes something, and a send carries
   `<run id>:<step id>` as its idempotency key to the provider, so a step that is done twice sends
-  once.
+  once. The email's own id is made from that key (The email API, Idempotency), and a step whose
+  email is stored already sends nothing more. A step that was held did nothing, so it does not
+  count as a pass (Loops, below) and keeps its key.
 - A person's place in an automation is a row made with `insert`. `after_exit` frees it when the
   run ends (or sets the time it is free again), `once` never frees it, and `always` makes none.
 
@@ -5479,6 +5698,15 @@ runs, and both ask first.
 (`parked` holds the automation, `dueAt` is empty), so it leaves the queue instead of being asked
 about every minute, and resuming releases the parked runs, 200 at a time. With `finish` the runs
 go on. With `cancel`, `cancelBefore` is set and every older run ends at its next step.
+
+An automation that paused itself at the limit of the plan (`pausedReason: limit`) wakes by itself
+since 2026-12-22. Its state row keeps which limit it was (`limitId`) and when to look again
+(`dueAt`): when the month turns, within the hour, and at once when the plan changes
+(`limitWaitsWoken`). When there is room it is `active` again and its parked runs go on. Until then
+nobody new enters, and an event that comes meanwhile starts nothing later either. Somebody who
+wants it to stay paused calls `automations.pause` on it, which takes the reason `manual` and is
+never undone by the limit. One paused with `finish` whose people reach a send step at the limit
+keeps them at that step until there is room, since it is not active and so cannot be held.
 
 **Events.** `signalled` is the one way in for everything that happens: `events.send`, and the
 built-in events the code sends itself (`contact.created`, `contact.joined`, `contact.left`,
@@ -5772,7 +6000,9 @@ runs a day, each up to 25 steps. The numbers are in `constants/dashboard-automat
 **The screens.** Three pages in `packages/app/components/dashboard`:
 
 - `/automations` (`dashboard-automations.tsx`) lists them, pauses and resumes one from
-  its switch, and starts one from a starter. The starters are data
+  its switch, and starts one from a starter. One that waits at the limit of the plan has the badge
+  "Waiting" and its switch on, since it goes on by itself: switching it off pauses it for good. The
+  starters are data
   (`constants/dashboard-automation-starters.ts`): a welcome series, a receipt, a win back, a
   weekly digest, a date reminder, a bounce cleanup, and four for billing (failed payment,
   abandoned checkout, renewal reminder, cancellation). A test creates and publishes every one of
@@ -5782,7 +6012,9 @@ runs a day, each up to 25 steps. The numbers are in `constants/dashboard-automat
   (`docs/design-system.md`, The shell): the sidebar tucks away and the editor has the window. Its
   bar holds the way back, the name (click it to rename), the status, undo and redo, the save
   state, Test, Pause or Resume, Publish, and a menu with Enrol, Enter people who already qualify,
-  Version history, Duplicate and Delete. Under it one
+  Version history, Duplicate and Delete. While it waits at the limit of the plan the button reads
+  Keep paused, and a notice says when it goes on, with a link to the plans
+  (`dashboard-limit-notice.tsx`, the one a broadcast's page and the Usage tab show). Under it one
   frame holds three tabs, with the four totals of the automation beside them. **Flow** is the
   shared canvas (`FlowCanvas` in `packages/ui`) with the steps to add on its left and the settings
   of the selected step on its right, each step carrying its counts. With nothing selected the
@@ -5828,12 +6060,10 @@ going (Hosting, On a server of one's own). It makes the webhook attempts that ar
 hands over up to 100 emails on a topic whose time came, after a second look at the topic
 (`handOverHeldEmails`, The email API, A scheduled email on a topic),
 plays the events of up to 200 test emails that are due (`advanceSandbox`, The sandbox),
-moves up to 20 broadcasts that are sending, or due to start, one step of up to 100 contacts
-forward (`advanceDueBroadcasts`), moves the automations
+moves the automations
 along (`advanceAutomations`: up to ten releases of parked runs, backfills or audience sweeps of
 schedule and date triggers, then up to 50 runs
-that are due), hands the reports of extra emails that are due to the payment service
-(`reportExtraEmails`), sends up to 50 letters about a plan or a limit that are due
+that are due), sends up to 50 letters about a plan or a limit that are due
 (`sendDueNotices`, Billing, Emails about a plan and its limits), moves up to two imports one slice
 forward (`advanceImports`, Coming from
 Resend), notes the files of one workspace marked `imageSweep: 'due'` (`sweepMarkedWorkspace`),
@@ -5841,14 +6071,18 @@ copies up to ten images that are waiting (`copyDueImages`, The email API, Image 
 copies the waiting files of up to ten received emails and reads the messages whose content ids
 wait (`copyDueInboundFiles`, The platform, The files of received mail), walks the one-off measure
 of what was stored before storage was counted (`measureStorage`, What the plan allows),
-and deletes rows that are safe to forget (`lib/dashboard/housekeeping.ts`):
-idempotency keys and throttle counters after a day, platform event ids after a week, reports of
-extra emails after ninety days, letters about a plan or a limit after forty days
+deletes rows that are safe to forget, and moves up to five broadcasts forward
+(`advanceDueBroadcasts`, Contacts, broadcasts and unsubscribing, How a broadcast goes out), last
+because that can take half a minute and more. A job that fails is logged (`schedule_job_failed`)
+and stops none after it, and the run still ends as failed.
+What is safe to forget (`lib/dashboard/housekeeping.ts`):
+idempotency keys and throttle counters after a day, platform event ids after a week,
+letters about a plan or a limit after forty days
 (`DASHBOARD_NOTICE_KEEP_MS`), visits after a year (`DASHBOARD_VISIT_KEEP_MS`), the product's own
 mail and what came back about it after a year too (`DASHBOARD_SYSTEM_MAIL_KEEP_MS`), and orders for
 another workspace that were never paid seven days after they were last asked for (More
 workspaces, and a workspace's name and picture). The store only ever deletes by age from those
-nine collections, whatever it is asked: both stores refuse any
+eight collections, whatever it is asked: both stores refuse any
 collection that `DASHBOARD_HOUSEKEEPING` does not name. The privacy page lists every one of them
 with its time (`SITE_PRIVACY_KEPT_LABELS` in `packages/app/constants/site-privacy.ts`), and
 `test/privacy-kept.test.ts` fails while one has no line there. A person's activity is not among them: it
@@ -5856,10 +6090,11 @@ stays until the account is deleted (Activity). **Logs are kept forever.** On 202
 good, so webhook deliveries (thirty days until then) and received events (ninety) left the list,
 and nothing deletes sent or received mail by itself, request logs or automation runs either (a
 person or a program can delete a received email, The platform, The files of received mail). The index
-`dashboard_rows_age` and the `REMOVE_OLD` statement name eleven collections, the nine of the rules
-and the two logs of migration 0012 (migration `0054_system_mails.sql` rewrote the index last): the statement
+`dashboard_rows_age` and the `REMOVE_OLD` statement name eleven collections, the eight of the rules,
+the two logs of migration 0012 and `usage_reports`, which nothing writes any more
+(migration `0054_system_mails.sql` rewrote the index last): the statement
 has to repeat the index's own condition for SQLite to use it, and the guard in `removeBefore` is
-what keeps the two log collections out. The customer docs say so on the
+what keeps the other three out. The customer docs say so on the
 Limits page (How long things are kept), and the privacy page lists what is still deleted. Nothing else waits on the schedule.
 `wrangler dev` does not fire it by itself. Under `bun run dev` it would run on production's
 database and files, so call it by hand only under `bun run dev:contributor`:
@@ -5868,32 +6103,60 @@ database and files, so call it by hand only under `bun run dev:contributor`:
 ## Billing
 
 **The plans are one object.** `DASHBOARD_PLANS` in `apps/api/src/constants/dashboard-plans.ts`
-holds, for Free, Pro and Max: the price by the month and by the year, the eight limits, and what
-1,000 emails past a limit cost (`null` when sending stops instead). The file also holds the maths
-every surface uses (`dashboardPlanCostCents`, `dashboardPlanFor`, `dashboardPlanMonthsFree`), so
-no page works a price out by itself. The owner set the numbers on 2026-12-06: Free, Pro and Max
-at $0, $10 and $30 a month (a year for the price of ten months); 100, 10,000 and 50,000 emails of
-each kind a month; 500 and 20,000 contacts and no cap on Max; 2 and 50 domains and no cap on Max;
-the owner alone on Free, 5 seats on Pro and no cap on Max; and $0.60 and $0.40 for each 1,000
-emails past the limit on Pro and Max, while Free stops. Their limits for API requests are
-100,000, 1,000,000 and 10,000,000 a month, and for storage 1, 10 and 100 GB. A limit missing from
+holds, for Free, Starter, Pro and Max: the price by the month and by the year, and the limits. The
+file also holds the helpers every surface uses, so no page works anything out by itself:
+`dashboardPlanFor(emails)` is the smallest plan that holds a volume, or `null` past the largest,
+`dashboardPlanAbove(planId, limitId)` the next plan with more of one thing, and
+`dashboardPlanPriceCents`, `dashboardPlanMonthlyCents` and `dashboardPlanMonthsFree` say a price in
+its three shapes. The owner set the numbers on 2026-12-22:
+
+| Plan | Price a month | Emails of each kind a month | Contacts | Domains | People |
+| --- | --- | --- | --- | --- | --- |
+| Free | $0 | 100 | 500 | 1 | 1 |
+| Starter | $20 | 20,000 | 50,000 | no limit | no limit |
+| Pro | $60 | 100,000 | 200,000 | no limit | no limit |
+| Max | $200 | 500,000 | no limit | no limit | no limit |
+
+- **No extra emails and no daily limit, on any plan.** A plan has one price. At its limit sending
+  stops until the month turns or the workspace is on a larger plan (What the plan allows).
+- **Past Max comes Enterprise**, the owner's word of the same day. It is not in the object and
+  nothing sells it: the pricing page has a card for it, the Billing tab a row and the letters a
+  sentence, and the first two lead to the contact page with the topic Sales. Nothing puts a
+  workspace on such a plan yet. The code keeps the name and the limits on the row of a workspace
+  whose plan id the object does not know (the demo's `growth`), but no screen and no method sets
+  one, and the events of the payment provider know nothing of it. The owner decided the same day
+  that this is how it stays for now: Enterprise says "Contact us", and nothing is built that makes
+  such a plan.
+- **What the owner did not say was filled in**, and each is one number in the object. A year costs
+  ten months, the owner's rule of 2026-12-06. The three kinds of email are counted apart, as they
+  were set that day, so 20,000 emails are 20,000 from an app, 20,000 to audiences and 20,000
+  received. API requests are 100,000 a month on Free, 1,000,000 on Starter and Pro and 10,000,000 on
+  Max, and storage is 1, 10, 10 and 100 GB.
+
+A limit missing from
 a plan means no limit, and every page shows it as "Unlimited". The limits are read by plan id, so
 a change holds for every workspace at once, those already past a new limit included: they keep
-what they have and cannot add more. (From 2026-11-27 to 2026-12-06 the prices were $20 and $90,
-with 5,000, 75,000 and 200,000 emails of each kind.)
+what they have and cannot add more. A list of contacts can be larger than what a month's marketing
+emails reach (50,000 contacts and 20,000 emails on Starter), so a broadcast to all of it is refused
+until the workspace is on a larger plan.
+
+The prices before: $20 and $90 with 5,000, 75,000 and 200,000 emails of each kind from 2026-11-27,
+and $10 and $30 with 100, 10,000 and 50,000 from 2026-12-06 to 2026-12-22, when Free held two
+domains, Pro 50 domains and 5 people, and Pro and Max charged $0.60 and $0.40 for each 1,000 emails
+past the limit.
 
 What reads the object, so that one edit changes all of it:
 
 | Surface | Where |
 | --- | --- |
-| What a workspace is allowed, the stop and the extra | `lib/dashboard/plan-usage.ts` |
+| What a workspace is allowed and where sending stops | `lib/dashboard/plan-usage.ts` |
 | `billing.plans`, `workspace.get`, and through them REST, the SDK, the CLI and MCP | `lib/dashboard/billing.ts`, `workspace.ts` |
-| The dashboard's Billing and Usage tabs and the sidebar card | read `workspace.get` and `billing.plans` |
+| The dashboard's Billing and Usage tabs and the sidebar card | read `workspace.get` and `billing.plans`, and take the next plan from `dashboardPlanAbove` |
 | The pricing page, its calculator, its table and the numbers in its answers | `lib/homepage-pricing.ts`, `components/homepage/homepage-pricing-*.tsx` |
-| The homepage's pricing section, the site's structured data, the domains page and the changelog | `lib/homepage-price.ts`, `lib/site-data.ts`, `constants/site-domains.ts`, `constants/site-changelog-platform.ts` |
-| Whether a letter about a limit names a larger plan | `lib/dashboard/limit-notices.ts` |
+| The homepage's Price section, the site's structured data, the domains page and the page on choosing between the cloud and a server | `lib/homepage-price.ts`, `lib/site-data.ts`, `constants/site-domains.ts`, `constants/site-hosting-choice.ts` |
+| Which plan a letter about a limit names | `noticeRoomier` in `lib/dashboard/notices.ts` |
 | The plans table on `/docs/limits` | `docsPlansTable` in `lib/docs-views.ts` |
-| The products and the meter in Polar | `bun run billing:sync` |
+| The products in Polar | `bun run billing:sync` |
 
 Payments go through Polar, behind the `billing` port (`lib/dashboard/billing-polar.ts`).
 
@@ -5901,33 +6164,61 @@ Payments go through Polar, behind the `billing` port (`lib/dashboard/billing-pol
 denied it under its policy on telecommunications and messaging services, reading the plans'
 email allowances and charges for extra emails as reselling delivery. The owner appealed the same
 day: the product sends email only, no SMS and no telephony, and he offered flat prices if Polar
-asks for them. Until Polar decides, the products, the meter and the webhook exist in its
-production organisation and checkout fails, so nobody can buy a paid plan. If Polar wants flat
-prices, set `extraEmailCents` to `null` on Pro and Max and run `bun run billing:sync --apply
---prices`.
+asks for them. The automatic review turned the appeal down within a minute. What is left is the
+owner's to do: "Ask for human review" under Finance, Account in Polar, which a person answers. The
+prices are flat since 2026-12-22, so what was offered is now how the plans work. Read that day, the
+organisation still says `denied`, checkout is off, and nobody has ever subscribed. Until Polar
+decides, nobody can buy a paid plan. Once it does, a plan can be bought with no change and no deploy
+here, and `bun run billing:sync` says "Polar takes payments for this organization".
 
 | Value | What it is |
 | --- | --- |
 | `POLAR_ACCESS_TOKEN` | Switches payments on. Without it the Billing tab only shows the plan |
 | `POLAR_SERVER` | `sandbox` for Polar's test environment. Anything else is production |
-| `POLAR_PRO_PRODUCT_ID`, `POLAR_BUSINESS_PRODUCT_ID` | The Polar products behind Pro and Max, paid by the month. A plan without a product cannot be bought (`plan_unsold`) |
-| `POLAR_PRO_YEARLY_PRODUCT_ID`, `POLAR_BUSINESS_YEARLY_PRODUCT_ID` | The same two plans paid by the year. In Polar a yearly price is a product of its own |
+| `POLAR_STARTER_PRODUCT_ID`, `POLAR_PRO_PRODUCT_ID`, `POLAR_BUSINESS_PRODUCT_ID` | The Polar products behind Starter, Pro and Max, paid by the month. A plan without a product cannot be bought (`plan_unsold`) |
+| `POLAR_STARTER_YEARLY_PRODUCT_ID`, `POLAR_PRO_YEARLY_PRODUCT_ID`, `POLAR_BUSINESS_YEARLY_PRODUCT_ID` | The same three plans paid by the year. In Polar a yearly price is a product of its own |
 | `POLAR_WEBHOOK_SECRET` | The secret of the Polar webhook that points at `POST /webhooks/polar` |
 | `APP_URL` | Where Polar sends the person back to: the settings page |
 
-- `billing.plans` lists the plans with both prices and the rate for extra emails, marks the
+- `billing.plans` lists the plans with both prices, marks the
   current one and says which can be bought by the month and by the year.
 - `billing.checkout` answers with the address of a Polar checkout page for a plan and a period
   (`interval`, by the month when left out), and `billing.portal` with the address of Polar's
   customer page (card, plan, invoices). The workspace id is the customer's external id on Polar,
   so nothing else has to be stored to find it again.
+- **Nobody pays for two plans.** For a workspace that pays already, or whose payment is being tried
+  again (`subscribedNow`), `billing.checkout` answers with the address of the customer page, and
+  the plan is changed there. The Billing tab says "Switch to" in place of "Choose" for it. On
+  Polar's page a customer moves between public products, and the new
+  plan arrives here as an event like any other.
+- **When a move between plans holds and is charged is one setting in Polar**, Proration under
+  Changes. It is `auto` since 2026-12-22 ("Prorate upgrades, schedule downgrades"), set when the
+  owner asked for the work with Polar to be finished: a larger plan, or a move from the month to
+  the year, starts and is charged when it is taken, with what is left of the paid period counted
+  toward it. A smaller plan, or a move from the year to the month, waits for the end of the paid
+  period. The pricing page and the terms say so. The setting is written with version 2027-01 of
+  Polar's API, the first that knows `auto`. Ours, 2026-10, reads it as it is
+  (`https://polar.sh/docs/guides/proration-for-subscription-changes`, read on 2026-12-22).
+- **What is ahead for a plan is told.** Polar puts a move that waits on the subscription as
+  `pending_update`. The reader hands it on as `next`, and the plan of the workspace row keeps it
+  while the plan is paid and not cancelled (`nextPlanOf`). `workspace.get` answers three fields on
+  `plan`: `endsAt`, when a cancelled plan ends, `next`, the plan it moves to with its period and its
+  day, and `onHold`, the paid plan that waits for a payment. The Billing tab says each in a sentence
+  and in its badge (Active, Ending, On hold), and opens the billing page for a plan on hold too,
+  since that is where the payment is settled.
 - `billing.invoices` lists what was charged, the 50 newest (`DASHBOARD_BILLING_INVOICE_LIMIT`),
   and nothing while payments are off.
 - Without payments, `billing.checkout` and `billing.portal` answer 409 `billing_off`. When a call
   to Polar fails, the method answers 503 `billing_unreachable`.
+- **How Polar signs.** `signedBy` checks the Standard Webhooks signature (`webhook-id`,
+  `webhook-timestamp`, `webhook-signature`, at most five minutes old). For a secret made since
+  2026-09-08, as ours was, the key is what follows `whsec_`, read as Base64. For an older one it is
+  the whole secret as text. Both are tried, as Polar's own library does. Until 2026-12-22 only the
+  second was, so every message would have been refused and a payment would have started no plan. No
+  message had come by then. The tests sign by themselves (`testing/polar-signature.ts`), and Polar's
+  `validateEvent` has to take what they sign.
 - A plan never changes because someone asked for it. It changes when Polar says a subscription
-  is active: `POST /webhooks/polar` checks the Standard Webhooks signature
-  (`webhook-id`, `webhook-timestamp`, `webhook-signature`, at most five minutes old), reads the
+  is active: `POST /webhooks/polar` checks the signature, reads the
   subscription's product, status and customer, and sets the workspace's plan and how it is paid
   (`interval`, `paidUntil`). `subscription.revoked`, or a status that is not `active` or
   `trialing`, takes the paid plan away: the workspace is back on Free, or on `none` when its
@@ -5941,32 +6232,73 @@ prices, set `extraEmailCents` to `null` on Pro and Max and run `bun run billing:
   a subscription is active for an id that has an order and no workspace makes that workspace
   first. The month of the counts is not touched by any of this: a plan paid by the year still
   counts by the calendar month.
-- **Extra emails** reach Polar as events named `extra_emails`, each with `emails` (how many) and
-  the workspace as the external customer. Polar adds them up with a meter and bills them with a
-  metered price on the product. Only what is past the plan is sent, so what a plan includes stays
-  in the object and is never typed into Polar.
+- **Which event counts.** Polar does not promise the order of its events, and a workspace can have
+  had more than one subscription, so `changeBilling` weighs an event first. One that is older than
+  the last one heard is passed over (its `timestamp`, kept as `toldAt` on the plan), and so is one
+  that ends or fails a subscription other than the one the plan is on (`subscriptionId`). The plan
+  is written only while the row is as it was read, and worked out again otherwise. The workspace is
+  the one the subscription's metadata names, which comes from our checkout, and the customer's
+  external id only where there is none. An event about a product that is none of the six changes
+  nothing, is logged (`billing_product_unknown`) and still answered 200, because Polar switches a
+  webhook off after ten failures in a row.
+- **One person, several paid workspaces.** Polar keeps one customer for an email address, and a
+  customer is one workspace here. So before a checkout for a second workspace of the same address,
+  `customerReady` makes it a customer of the type `team`, with the workspace's id and the person as
+  its owner, whose billing page and receipts work like the first one's. One gap is left: somebody
+  who types another address on the checkout page, one that is a customer already, gets the plan on
+  the right workspace, and its billing page does not open.
 
 **Keeping Polar in step.** `bun run billing:sync` in `apps/api` (through envless, `prod` unless
-`ENVLESS_ENV` says otherwise) compares Polar with the object and changes nothing: it says whether
-the meter exists and, for each of the four products, whether its period, its price and its rate
-for an extra email match. With `--apply` it makes what is missing: the meter (the sum of `emails`
-over events named `extra_emails`) and any product whose setting is empty, a yearly one with a
-monthly meter cycle so extra emails are billed each month and not once a year. It prints the id
-to put in envless for each product it makes. With `--apply --prices` it also gives products that
-exist the prices of the object. What a price change does to people already subscribed is Polar's
-rule, and its docs do not say: try it in the sandbox first.
+`ENVLESS_ENV` says otherwise) compares Polar with the object and changes nothing. For each of the
+six products it says whether the period and the price match, whether anything on it is still
+charged by use, whether customers can see it, and whether its description says what the plan
+holds (`billingDifferences`). The description is written from the object
+(`DASHBOARD_BILLING_LINES`), and a customer reads it on the checkout page. Then it reads what it
+only reports, since it is changed in Polar:
 
-On 2026-12-06 the owner gave a temporary token, and `billing:sync --apply` made the meter and the
-four products in Polar's production organisation, OpenSend. Their ids are in envless `prod`, with
-the secret of a webhook made the same day that sends all nine `subscription.*` events to
+- The webhook (`billingHookProblems`): there is one at the address of our API, it is on, it writes
+  the version of the API we read, it sends the four events the code tells apart
+  (`DASHBOARD_BILLING_HEARD`), and its last message was taken. `subscription.updated` comes along
+  with every other event of a subscription, a renewal included.
+- Four settings of the organisation (`billingPortalProblems`): a customer can change plan on the
+  billing page, holds one subscription at a time, is moved to a larger plan at once and to a smaller
+  one at the renewal, and sees no page for metered usage, since no plan has any.
+- Whether Polar takes payments for the organisation.
+
+With `--apply` it makes any product whose setting is empty and prints the id to put in envless for
+each product it makes, and gives products that exist the description of the object. With
+`--apply --prices` it also gives them the prices of the object, and takes a charge by use off them.
+Whoever is already subscribed
+stays on the price they signed up at (`https://polar.sh/docs/features/products`, read on
+2026-12-22), and keeps the limits of the plan, which are read here.
+
+**What Polar holds.** Its production organisation, OpenSend, has six products: Starter, Pro and
+Max, each by the month and by the year, public, at the prices of the object and with nothing
+charged by use. The script made the four of Pro and Max on 2026-12-06. On 2026-12-22, at the
+owner's word, it made the two of Starter, gave the four their new price and gave all six their
+description. The ids are in envless
+`prod`, with
+the secret of a webhook made on 2026-12-06 that sends all nine `subscription.*` events to
 `https://api.opensend.sh/webhooks/polar`, its address since 2026-12-13 (Where services post to
-us). They reach the Worker with the next deploy, or at once with `bun run secrets:push`.
-`bun run billing:sync` with the owner's own token reports all four in step. Not tried yet: a real
-checkout, a delivered webhook and a metered charge. The `local` environment points at Polar's
-sandbox and has no products. `test/dashboard-billing.test.ts` covers the methods with a stand-in
-port, the event with correctly and wrongly signed bodies, the statuses that change nothing and the
-ones that end a subscription, and `test/dashboard-plans.test.ts` covers the limits, the month, the
-stop, the extra and its reports, on both stores.
+us). They reach the Worker with the next deploy, or at once with `bun run secrets:push`. The meter
+"Extra emails", from the time the plans charged for them, is archived since 2026-12-22. It had
+counted nothing, and no product or customer used it. The page for metered usage is off on the
+billing page since that day. Polar writes to a customer by itself as well, with receipts among its
+letters, and those are all on. So for some events a customer hears from us and from Polar.
+
+A new price goes to Polar together with the deploy that carries it, because in between a customer
+reads one price and pays the other. On 2026-12-22 Polar had it first, which harmed nobody only
+because nobody could buy. Not tried yet: a real checkout, a delivered webhook and a change of plan
+on the billing page. Polar forbids test purchases in production, so a rehearsal needs an
+organisation in its sandbox, with a token of its own and `POLAR_SERVER` set to `sandbox`. The
+`local` environment holds the token and the webhook secret of `prod` and
+none of the product ids, so on `localhost` a plan is shown and cannot be bought (`plan_unsold`).
+`test/dashboard-billing.test.ts` covers the methods with a stand-in
+port, a workspace that pays already, the event with correctly and wrongly signed bodies, the
+statuses that change nothing and the
+ones that end a subscription, and `test/dashboard-plans.test.ts` covers the numbers of the plans,
+which plan fits and which is above, what Polar should hold, the limits, the month, the
+stop and the move to a larger plan, on both stores.
 
 ### Emails about a plan and its limits
 
@@ -5993,7 +6325,7 @@ turned off, the marks and the seven days were not his words.
 | `plan_ended` | A subscription is over | The same | Never |
 | `access_ended` | A subscription is over | Each teammate who was removed, not people only invited | Never |
 | `usage_near` | A month's emails of one kind pass four fifths of the plan | The owner and the admins | Close to a limit |
-| `usage_reached` | They pass the whole number | The owner and the admins | Never |
+| `usage_reached` | They reach the whole number | The owner and the admins | Never |
 | `contacts_near` | The contacts pass four fifths of the plan's number | The owner and the admins | Close to a limit |
 | `contacts_reached` | The contacts reach the plan's number | The owner and the admins | Never |
 | `domains_reached` | The last domain the plan includes is added | The owner and the admins | Never |
@@ -6005,8 +6337,8 @@ turned off, the marks and the seven days were not his words.
   invitation (The product's own mail). Each has a sample, so `bun run mail:previews` writes its
   preview and the Brand page of the catalog shows it in both themes. What differs from case to
   case is a sentence in a slot, and those sentences are constants of the same file: what happens
-  to the workspace (back to free, or locked), how many teammates went, and what the next email
-  past a limit does (stops, or costs so much a thousand).
+  to the workspace (back to free, or locked), how many teammates went, when sending opens again
+  after a limit, and which plan includes more.
 - **What happened to a plan** is worked out where the plan is changed. `changeBilling`
   (`lib/dashboard/billing.ts`, what `applyBillingChange` answers `true` or `false` from) compares
   the plan before with the event and answers a `DashboardBillingOutcome` with one of eight events
@@ -6014,16 +6346,19 @@ turned off, the marks and the seven days were not his words.
   ended. The same event twice changes nothing the second time, so it sends nothing. For the three
   it could not otherwise see, the plan of a workspace row now also holds `cancelsAt` (the day a
   cancelled plan ends) and `held` (the paid plan that is on hold while a payment is retried).
-  The API shows neither. The reader in `lib/dashboard/billing-polar.ts` gives a change two more
-  marks for them: `cancels` (the event `subscription.canceled` or `uncanceled`, or the field
-  `cancel_at_period_end` when the payload has it) and `overdue` (the status `past_due`).
-- **Close to a limit** is noticed where emails are counted. `countEmails` hands what it counted
-  to `usageNoticed`, which queues `usage_near` the moment a kind of email passes four fifths of
+  Since 2026-12-22 it holds `next` too, the plan it moves to at the renewal, and the API shows all
+  three (Billing). A move that is only planned sends no letter. The reader in
+  `lib/dashboard/billing-polar.ts` gives a change its marks: `cancels` (the event
+  `subscription.canceled` or `uncanceled`, or the field `cancel_at_period_end` when the payload has
+  it), `overdue` (the status `past_due`) and `next` (the field `pending_update`).
+- **Close to a limit** is noticed where emails are counted. `settleEmails` hands what was really
+  sent to `usageNoticed`, which queues `usage_near` the moment a kind of email passes four fifths of
   the plan's number for the month (`DASHBOARD_NOTICE_NEAR_SHARE`) and `usage_reached` when it
-  passes all of it. The three kinds are the emails an app sends, the ones sent to audiences and
-  the ones received. Received mail on a plan that stops is not told about, since nothing happens
-  to it past the number. Where plans are sold and the plan stops, the letter adds that a paid
-  plan includes more. A failure to queue never fails the count.
+  reaches all of it. Two kinds are told about, the emails an app sends and the ones sent to
+  audiences (`DASHBOARD_NOTICE_WHAT`). Received mail is not, since nothing happens
+  to it past the number. Where plans are sold, the letter names the next plan with more of that
+  kind and its number, and on the largest it says to reply for an Enterprise plan (`noticeRoomier`).
+  A failure to queue never fails the count.
 - **Contacts, domains and seats** are noticed where they are added (`lib/dashboard/limit-notices.ts`).
   `countPeople` (`lib/dashboard/contact-rows.ts`), the one place the count of contacts changes,
   hands a rise to `contactsCounted` when it is given the ports, as `placeContact` does for a
@@ -6033,8 +6368,11 @@ turned off, the marks and the seven days were not his words.
   only for domains and seats, whose numbers are small (an open invitation holds a seat). So it
   goes again only once the count has gone back under the mark and up again, and at most once a
   day for each mark, since the day is part of its id, which also keeps two adds that cross at
-  once to one letter. A create refused at the limit sends nothing. Where plans are sold and a
-  larger plan has more, the letter says so. The import of contacts counts what it added with
+  once to one letter. A create refused at the limit sends nothing, and neither does a limit of
+  one (`DASHBOARD_NOTICE_LIMIT_LEAST`): the free plan holds one domain and one person, and a letter
+  that says so on the day the first domain is added helps nobody. No plan that is sold has a larger
+  number of domains or people, so those two letters go only on a server of one's own and on a plan
+  agreed by hand. The letters name the next plan in the same way. The import of contacts counts what it added with
   `countPeople` too, with the import's ports (`import-steps.ts`), so a crossing made by an import
   sends the same letter.
 - **Ahead of a renewal.** When an event leaves a plan paid by the year with the day it is paid
@@ -6045,7 +6383,9 @@ turned off, the marks and the seven days were not his words.
   due, `sendDueNotices` looks at the plan again: still paid by the year, the same date, not
   cancelled, still ahead. Then it queues `renewal_ahead` for the owner and the billing address,
   with the price of a year from `DASHBOARD_PLANS` and a link to Billing, and the letters go with
-  the next run of the job. A plan paid by the month gets none. A date that moves (a new period,
+  the next run of the job. When a smaller plan waits for that day (`next`), the letter says that the
+  plan changes to it and what that plan costs. A plan paid by the month gets none. A date that moves
+  (a new period,
   another plan) gets a reminder of its own, and the old one finds another date and sends
   nothing. The same event twice, or the job twice, makes one reminder and one letter for each
   address, since both ids repeat. A reminder that would already be due is not queued: when a
@@ -6074,10 +6414,14 @@ turned off, the marks and the seven days were not his words.
 - **The outbox.** A letter is not sent where it is decided. `noticed` (`lib/dashboard/notices.ts`)
   writes a row to the collection `notices` for each address that has not turned the letter off,
   with `store.insert`, under an id made from the workspace, the kind, the address and a mark that
-  is the same for the same real event (the plan and its dates and the day, the limit and the
-  month, the limit and the day, the renewal date, or the invitation). So two deliveries of one
-  event, or two sends that cross a limit at once, queue one letter. `sendDueNotices` runs in the
-  minute job after the usage reports: it claims 50 due rows, sends each through `ports.mail` (or,
+  is the same for the same real event (the plan and its dates and the day, the limit with its
+  number and the month, the limit with its number and the day, the renewal date, or the
+  invitation). So two deliveries of one
+  event, or two sends that cross a limit at once, queue one letter, and a workspace that moves to a
+  larger plan is told again at the numbers of that plan in the same month. Until 2026-12-22 the
+  mark of a month's emails left the number out, and such a workspace would have stopped at its
+  new limit with no letter. `sendDueNotices` runs in the
+  minute job: it claims 50 due rows, sends each through `ports.mail` (or,
   for a reminder, queues its letters), and marks it done. A letter that is not accepted comes due
   again after five minutes, five times in all. Rows are removed after 40 days
   (`DASHBOARD_HOUSEKEEPING`), which is longer than the month a usage mark has to last.
@@ -6095,7 +6439,8 @@ turned off, the marks and the seven days were not his words.
   only the letters about limits, when its owner set numbers, and the one about a withdrawn
   invitation.
 - `test/dashboard-notices.test.ts` covers every letter on both stores: who is told, the words
-  that differ, one letter for a repeated event, the retries and the tidying.
+  that differ, one letter for a repeated event, a larger plan in the same month, the retries and
+  the tidying.
   `test/dashboard-plan-letters.test.ts` covers what was added on 2026-12-12, on both stores:
   contacts, domains and seats with their once-only rule and a refused create, the withdrawn
   invitation (by a person, by a key, expired, a member removed), the reminder (once, with the
@@ -6494,7 +6839,7 @@ user to do all the actions like sdk do, but also more manage everything with it,
 sending broadcasting and the APIs that the user need". So the SDK keeps every method, and the
 command line is the MCP tools plus what a person at a terminal needs around them.
 
-- **The commands are the MCP tools.** One command for each method with a tool (134 today):
+- **The commands are the MCP tools.** One command for each method with a tool (136 today):
   `opensend <group> <action> [ids] [flags]`. The methods the SDK leaves out (above) and
   `ask.send` have no tool, so they stay out, as they do for agents, and their docs show no
   command. `test/cli.test.ts` holds the commands equal to `dashboardToolMethods()`, and fails
@@ -6584,6 +6929,14 @@ command line is the MCP tools plus what a person at a terminal needs around them
   `completion bash|zsh|fish` prints a completion script, `help [group] [action]` prints the same
   help as `--help`, `opensend --version` prints `CLI_VERSION`, and `--help --json` describes any
   command to a program, with the request it sends and its docs page.
+- **What the site shows of it.** `/features/cli` and the command line's figures print what the
+  command printed. `DASHBOARD_CLI_SESSIONS` (`constants/dashboard-cli-sessions.ts`) lists nine
+  commands with the width of their terminal, and `docs:reference` runs each through `runCli` in a
+  fresh docs world, as a terminal, and writes what was typed, what was printed and the exit code
+  into `site-cli-sessions.generated.ts`. The id of a request is random, so it is replaced with one
+  fixed id, and nothing else is. `test/dashboard-docs.test.ts` runs them twice: the two runs must
+  agree with each other and with the file, and every one must end with 0 but the one that asks for a
+  domain that is not there, which ends with 4. To show another command, add it to that list.
 - **Where it is.** The router is `lib/run.ts`, the parser `lib/args.ts`, the profiles
   `lib/config.ts` and `lib/session.ts`, `login` and the other account commands `lib/account.ts`,
   the browser sign-in `lib/sign-in.ts`, the bridge `lib/mcp.ts`, and the questions asked in a
@@ -6652,7 +7005,7 @@ then they say the package is not on npm yet and give no install line and no step
 repository. The same switch holds the Python
 SDK on PyPI, the Ruby SDK on RubyGems, the Go module, and the PHP SDK and the Laravel package on
 Packagist: `siteNpmRelease` of the `python`, `ruby`, `go`, `php` and `laravel` tracks, read by
-the Python, Ruby, Go, PHP and Laravel sections of the SDK page, `siteLanguagesNoted`
+the guides of those languages and of Laravel, `siteLanguagesNoted`
 (`sitePythonNoted`, `siteRubyNoted`, `siteGoNoted` and `sitePhpNoted`) on the same answers, and
 `llms.txt`. It held the server's package too, from 2026-12-13 until 0.2.0 was out: the hosting
 page of the docs read the `server` track for every sentence about the installer without Docker
@@ -6721,12 +7074,13 @@ serves is the one the owner signed, and a program compiled against Central's cop
   crate is the slug (`PRODUCT_CRATE`, `opensend`), with its version in `Cargo.toml`, which a
   test holds equal to `SDK_RUST_VERSION`. Each has a
   version of its own, like the CLI
-  (`SDK_PYTHON_VERSION`, 1.2.0, held equal to `pyproject.toml`; `SDK_RUBY_VERSION`, 1.1.0,
-  written into `version.rb`, which the gemspec reads; `SDK_GO_VERSION`, 1.2.0, written into
+  (`SDK_PYTHON_VERSION`, 1.3.0, held equal to `pyproject.toml`; `SDK_RUBY_VERSION`, 1.2.0,
+  written into `version.rb`, which the gemspec reads; `SDK_GO_VERSION`, 1.3.0, written into
   `constants.go` as `Version`, since a Go module has no version but its tag; `SDK_PHP_VERSION`,
-  1.1.0, written into `Constants.php` as `VERSION`, since Packagist takes a version from its
-  tag too; Java, .NET and Rust at 1.1.0). Each registry serves that version since 2026-12-17,
-  when the last of them went out. Each has a changelog
+  1.2.0, written into `Constants.php` as `VERSION`, since Packagist takes a version from its
+  tag too; Java, .NET and Rust at 1.2.0). These carry the plans of 2026-12-22 and are not
+  published yet: each registry serves the minor version before, and the last of those went out on
+  2026-12-17. Each has a changelog
   track of its own (The changelog).
 - **Python.** `sdks/python`: `src/<module>/` holds a hand-written core (`_client.py`,
   `_errors.py`, `_webhooks.py`) and four generated files: `types.py` (a `TypedDict` for the input
@@ -6875,7 +7229,7 @@ serves is the one the owner signed, and a program compiled against Central's cop
     out.
 
   It runs on Laravel 12 and 13 (`SDK_LARAVEL_FRAMEWORKS`, the two still maintained on
-  2026-12-13) with PHP 8.2 or newer, and its version is `SDK_LARAVEL_VERSION`, 1.0.0, written
+  2026-12-13) with PHP 8.2 or newer, and its version is `SDK_LARAVEL_VERSION`, 1.2.0, written
   into the provider as `VERSION`. Its tests are PHPUnit on Orchestra Testbench (`tests/Unit`, 23
   on 2026-12-13, against a local HTTP server in a child process), and `tests/EndToEnd` holds
   what `bun run sdk:laravel` runs. `test/sdk-languages.test.ts` holds its names, its manifest,
@@ -7028,7 +7382,7 @@ serves is the one the owner signed, and a program compiled against Central's cop
   program calls every method
   of the generated SDK with the method's own `sample` and compares the answer with the one the
   TypeScript SDK got for the same call (the answer the docs print), runs every example the docs
-  print in that language and its six snippets of the SDK page, and checks the signed delivery
+  print in that language and the six snippets of its guide, and checks the signed delivery
   the webhooks guide prints and a fresh one: 135 methods, 135 examples, 6 snippets and 2
   deliveries in each, in six to eight seconds once what it compiles is built. Without the
   language at its floor (Python 3.11, Ruby 3.3, Go 1.26, PHP 8.2 with curl, a JDK 17, the .NET
@@ -7043,8 +7397,8 @@ serves is the one the owner signed, and a program compiled against Central's cop
   - Go compiles what the others evaluate. It runs `gofmt -l`, `go vet` (also for `GOOS=js`) and
     `go test` in `sdks/go`, then makes a module in a temporary folder that requires the SDK
     through a `replace` of its folder and holds the program, a file that puts every printed Go
-    example into a function of that program (the docs' own text), and the six snippets of the
-    SDK page as programs of their own (the webhook one with a `main` the harness adds). That
+    example into a function of that program (the docs' own text), and the six snippets of its
+    guide as programs of their own (the webhook one with a `main` the harness adds). That
     module must pass `gofmt -l`, so every example the docs print is formatted as Go formats it,
     then `go vet` and `go build`. The program calls each method by reflection, its sample
     decoded into the input struct with unknown fields refused and encoded back to compare with
@@ -7055,7 +7409,7 @@ serves is the one the owner signed, and a program compiled against Central's cop
   - Java compiles what the others evaluate, as Go does. It compiles the SDK for Java 17 with
     every warning on and as an error (`javac --release 17 -Xlint:all -Werror`), then a class
     that holds every printed Java example as a function of its own, and each of the six
-    snippets of the SDK page inside a class the harness writes around it: the lines that start
+    snippets of its guide inside a class the harness writes around it: the lines that start
     with `import` stay on top, the rest goes into `main`, and the webhook snippet, which is a
     method, goes beside `main`. The program (`E2e.java`) calls each method by reflection with
     its sample, picking the form that takes what the sample holds, and runs each snippet as a
@@ -7092,7 +7446,7 @@ serves is the one the owner signed, and a program compiled against Central's cop
   later one fetches nothing. It runs the unit tests, then `tests/EndToEnd` in a Laravel
   application against the same loopback API: a mailable sent through the mailer and read back
   with `emails.get`, the same idempotency key twice, a refusal with the API's code, the
-  delivery the webhooks guide prints, and the four Laravel snippets of the SDK page. It ran on
+  delivery the webhooks guide prints, and the four snippets of the Laravel guide. It ran on
   PHP 8.6.0 with Laravel 13.46 and on PHP 8.2.36 with Laravel 12.77. Both runs are in a test
   bench, so on 2026-12-13 the package was also installed by hand into a new application made
   with `composer create-project laravel/laravel` (13.46): Laravel discovered it, the route and
@@ -7103,8 +7457,10 @@ serves is the one the owner signed, and a program compiled against Central's cop
 - **Docs.** `docs:reference` prints each language's call of every method beside the TypeScript
   one (`example.python`, `example.ruby`, `example.go` and `example.php`, null where the SDK has
   no call) and the facts of each package (`DOCS_INDEX.languages.<language>`). The REST and SDK
-  views of a method page show them, and the SDK page has two sections for each language (Python
-  and Calls in Python, and so on), whose snippets are `apps/api/test/docs/<language>-*`, six for
+  views of a method page show them. Each language has a guide of its own since 2026-12-22
+  (`/docs/python`, `/docs/ruby` and so on, `constants/docs-guides-languages.ts`; The docs,
+  Quickstarts), which took over the two sections it had on the SDK page. Its snippets are
+  `apps/api/test/docs/<language>-*`, six for
   each (`.py`, `.rb`, `.go`, `.php`). The Ruby calls that take an underscore are read from the
   printed examples (`DOCS_RUBY_RENAMED_CALLS`). The Go call,
   `result, err := client.<Resource>.<Call>(ctx, ...)`, is printed with Go's own alignment by the
@@ -7112,7 +7468,7 @@ serves is the one the owner signed, and a program compiled against Central's cop
   run, all but the webhook handler. The PHP call is `$opensend-><resource>-><call>(...)`, and
   each PHP snippet is a script that starts by requiring Composer's autoloader. The in-app
   reference and the catalog show the same printed examples, in a tab for each language (the
-  paragraph above this section). The Laravel package has one section on the SDK page, with its
+  paragraph above this section). The Laravel package has its guide at `/docs/laravel`, with its
   facts in `DOCS_INDEX.laravel` and four snippets, `apps/api/test/docs/laravel-*.php`
   (`SDK_LARAVEL_SNIPPETS`): the mailer entry, a send, the facade and a webhook listener.
 - **Published.** The three went out at 1.0.0 on 2026-12-13. The owner uploaded the wheel and the
@@ -7176,8 +7532,8 @@ serves is the one the owner signed, and a program compiled against Central's cop
   member in `SdkLanguageIds` and `DashboardDocsLanguages`, its field in `DashboardDocsExample`
   and its line in `docsSamplesOf` and `DOCS_FACE_LANGUAGES`; the hand-written core and tests in
   `sdks/<language>/`; a test program like `tests/e2e.py` and a `bun run sdk:<language>` like
-  `test/sdk-python.e2e.ts` (the harness and the plan are shared); its six snippets of the SDK
-  page in `DASHBOARD_DOCS_SNIPPET_FILES`; a changelog track, with its line in
+  `test/sdk-python.e2e.ts` (the harness and the plan are shared); its six snippets in
+  `DASHBOARD_DOCS_SNIPPET_FILES`; its guide (The docs, Quickstarts); a changelog track, with its line in
   `packages/app/scripts/release-state.ts` and its share picture; its tab in the in-app reference
   (`DESIGN_SYSTEM_API_PRINTED_LANGUAGES`, with its label, icon and setup in
   `packages/app/constants/design-system-api.ts`); a release step; its root, version and shipped
@@ -7636,8 +7992,9 @@ API key made for it.
 ## The docs
 
 The public documentation is served by the web app under `/docs`. It is developer documentation and
-nothing else: 23 pages of prose, a page for each of the 26 API resources and a page for each of
-the 151 methods (`bun run docs:reference` prints both counts). The owner asked for that shape on 2026-11-27, after an earlier version that sat
+nothing else: 68 pages of prose, of which 38 are quickstarts and six are guides for coming from another
+service, a page for each of the 26 API resources and a page for each of
+the 153 methods (`bun run docs:reference` prints the last two counts). The owner asked for that shape on 2026-11-27, after an earlier version that sat
 inside the marketing frame with a flat list of links ("no search no structure").
 
 Four route modules in `packages/app/app/docs` draw the pages inside `DocsFrame`, which the fifth,
@@ -7646,7 +8003,7 @@ Four route modules in `packages/app/app/docs` draw the pages inside `DocsFrame`,
 | Route | Path | Draws |
 | --- | --- | --- |
 | `index.tsx` | `/docs` | the first page |
-| `topic.tsx` | `/docs/<page>` | a page of prose (`DocsPageView`) |
+| `topic.tsx` | `/docs/<page>` | a page of prose (`DocsPageView`), whose text is loaded by its address (below) |
 | `resource.tsx` | `/docs/api/<resource>`, `/docs/sdk/<resource>`, `/docs/cli/<resource>`, `/docs/mcp/<resource>` | a resource and the list of its methods (`DocsResourcePage`) |
 | `method.tsx` | `/docs/api/<resource>/<call>`, and the same under `/docs/sdk`, `/docs/cli` and `/docs/mcp` | one method (`DocsMethodPage`) |
 
@@ -7662,14 +8019,20 @@ The frame is the docs' own, not the site's (`components/docs/docs-frame.tsx`):
   two quiet icon buttons, the status (`DocsStatusLink`, which opens the status page in a new tab)
   and the theme, which is the shared one-click `ThemeSwitch`, then the repository with its star
   count, Sign in as an outline button and Get started. The star count came back here on
-  2026-12-05, when the owner asked for it everywhere.
+  2026-12-05, when the owner asked for it everywhere, and it stays although the site's header lost
+  its own on 2026-12-22, because the docs have no banner. From `lg` to `xl` it is left out, because
+  the five tabs need the room.
   The tabs are the parts of the docs, Documentation, API reference, SDKs, CLI and MCP, and the bar
   marks the one the page belongs to. The owner asked for SDKs and MCP as tabs of their own, and for
   the theme and the status up here, on 2026-11-29. The CLI tab came with the command line on
   2026-12-06.
 - **The sidebar** holds the search button and the pages of the open tab in groups, and ends in a
   band of pixels (`PixelField`), which is decoration and nothing else. In the four reference tabs
-  a resource opens to its methods, with the verb beside each in the API reference. The MCP tab
+  a resource opens to its methods, with the verb beside each in the API reference. In the
+  Documentation tab two rows open the same way: Quickstarts to its 38 guides under three small
+  headings (Languages, Frameworks, Platforms), and Migrate to its six, each with its mark. A guide in
+  such a row is `aside`: it has its place in the breadcrumb and the pager, and the search names the
+  row it stands under. The MCP tab
   also lists the pages for each client under "Connect a client": those are pages of the site, so
   they carry an arrow and stay out of the pager. On a phone the same sidebar is a sheet behind the
   menu button, with the five tabs above it.
@@ -7691,7 +8054,8 @@ The frame is the docs' own, not the site's (`components/docs/docs-frame.tsx`):
   the colours of their features that lead to the main guides. The owner asked for "some
   decoration on the initial page" on 2026-12-05. Every other docs page keeps the plain title
   with a line under it, which he asked for on 2026-11-29. The cells are navigation, so they are
-  not in the page's Markdown.
+  not in the page's Markdown. Its section on the SDK ends with the languages and their guides, the
+  same grid as on Quickstarts (`docsView(DOCS_VIEWS.LANGUAGES)`).
 - The first thing the Tab key reaches is a link that skips to the page (`DOCS_MAIN_ID`).
 
 Everything the sidebar, the tabs, the pager, the breadcrumb and the search show comes from one
@@ -7704,11 +8068,26 @@ MCP pages of prose keep their addresses (`/docs/sdk`, `/docs/cli`, `/docs/mcp`) 
 own tabs. The command line's tab has four pages of prose (`constants/docs-pages-cli.ts`): the
 command line, sign in and profiles, commands and input, output and scripts.
 
+**A page loads its own text.** Since 2026-12-22 a guide no longer brings the text of every other one:
+`DOCS_PAGE_LOADERS` (`constants/docs-page-loaders.ts`) has a line for each address, `DocsTopicPage`
+waits for that one file (`docsPageLoading`), and what a page needs before its text comes, its title,
+its description and its place in the navigation, is in its head (`DOCS_HEADS`, `DOCS_GUIDE_HEADS`,
+`DOCS_MOVE_HEADS`). The list of all texts, `DOCS_PAGES` (`constants/docs-pages.ts`), is read by the
+search, the Markdown twins and the tests, and by no page. The method reference is the heaviest file
+of the docs (209 kB compressed that day), so only what shows a method loads it: the reference pages,
+and a guide that
+prints a method's example (`constants/docs-examples.ts`). A link that a visitor points at warms its
+page (`lib/site-page-warm.ts`). `test/docs-pages.test.ts` opens every address through its loader,
+and `test/web-separation.test.ts` fails when `topic.tsx` reaches a text by itself again.
+
 **Search** is the dialog behind `mod+K` and `/` (`DocsSearch`, on the shared `SearchList`). Its
 index is built in the browser the first time it opens (`lib/docs-search.ts`), from the same
 constants the pages read: every page and every section with its text, every resource, every method
 (found by its title, its path, its name, its command, its tool, its scope and the names of its
-parameters), every error code, every webhook event and every scope. An empty search lists the
+parameters), every error code, every webhook event and every scope. That index arrives as a file of
+its own (`useDocsSearch`), and until it is there a search looks through the titles and first lines of
+the pages (`lib/docs-search-pages.ts`), so the first letters typed already find something. An empty
+search lists the
 pages. Ranking is the shared `rankSections`, and each group shows its best `DOCS_SEARCH_LIMIT`.
 
 **A method page** shows the method on the left (what it does, its address, the scope it needs,
@@ -7770,7 +8149,7 @@ the status, the time it took, the request id and the body.
 - It works because the API accepts both a key and the session on `/v1`, and allows the web app's
   origin (The API group). A page served from another origin would be refused by the browser.
 
-Nothing in the reference is written by hand. `bun run docs:reference` in `apps/api` writes three
+Nothing in the reference is written by hand. `bun run docs:reference` in `apps/api` writes six
 files into `packages/app/constants`:
 
 | File | Holds |
@@ -7778,6 +8157,9 @@ files into `packages/app/constants`:
 | `docs-index.generated.ts` | the resources and their methods in short, every scope with who has it, every error kind and code, every webhook event with a payload, one signed delivery, the facts of the SDK, of the SDKs in the seven other languages and of the command line, and the snippets the guides show |
 | `docs-methods.generated.ts` | every method in full: its parameters and returned fields, and an example request for cURL, TypeScript, Python, Ruby, Go, PHP, the command line and MCP with the answer it got |
 | `site-starters.generated.ts` | six ready-made templates drawn in one look each, with their HTML, and how many templates and looks there are. The homepage's Templates section shows them |
+| `docs-stacks.generated.ts` | the files the quickstarts print, by framework, each with the version it ran on (Quickstarts, below) |
+| `docs-moves.generated.ts` | the samples and the scripts of the migration guides (Coming from another service, below) |
+| `site-cli-sessions.generated.ts` | what the command line printed for each command a terminal of the site shows (The command line, above) |
 
 Where each part comes from:
 
@@ -7811,31 +8193,108 @@ Where each part comes from:
 - **Snippets in the guides** are files in `apps/api/test/docs`. The TypeScript ones are compiled
   with the API project and run in the tests, the request bodies are sent, and each command is run
   through the real command line. The Python ones (`python-*.py`), the Ruby ones (`ruby-*.rb`), the
-  Go ones (`go-*.go`) and the PHP ones (`php-*.php`) are run by `bun run sdk:python`, `sdk:ruby`,
-  `sdk:go` and `sdk:php`, each with the call of its language printed on every method page (The
-  SDKs in other languages).
+  Go ones (`go-*.go`), the PHP ones (`php-*.php`) and those of Java, .NET and Rust are run by
+  `bun run sdk:python` and its sisters, each with the call of its language printed on every method
+  page (The SDKs in other languages). The files under `test/docs/stacks` are run by
+  `bun run docs:stacks` (Quickstarts, below), and those under `test/docs/moves` by the tests (Coming
+  from another service, below). Both folders hold files that belong in somebody else's project and
+  import as that project does, so the lint's import rule leaves them out
+  (`ALIAS_EXEMPT_DIRS` in `lint/constants.mjs`), and the typecheck of the API leaves out the stacks.
+  `cli-release.yml` is the GitHub Actions job of the CLI pages: a test reads it as YAML, runs its
+  command twice through the real command line and finds one email.
 
 The tests then check every surface against the printed answer: the SDK call is evaluated, the cURL
 and CLI lines are parsed by a real shell and sent, and the MCP call is posted, each in a fresh
 world. A method that only a signed-in person may call is marked so, and the tests check that a key
 is refused there.
 
-The prose lives in typed constants, `packages/app/constants/docs-pages-*.ts`, as blocks (text,
+The prose lives in typed constants, `packages/app/constants/docs-pages-*.ts` and `docs-guides-*.ts`,
+as blocks (text,
 list, steps, code, samples, note, table, view, walkthrough) that `components/docs/docs-blocks.tsx`
 draws. The head of a guide (its slug, its title and its first line) is in `DOCS_HEADS`
 (`constants/docs-heads.ts`), apart from its text, so that a page that only names or links the guides
 loads none of them. A
 number in the prose is read from the API's constants and an example from the generated files, so
 neither can go stale. In text, backticks make code and `<page>words</page>` links to a page
-(`DOCS_LINKS` in `constants/docs-nav.ts`). The chrome (labels, table heads, everything the tester
+(`DOCS_LINKS` in `constants/docs-nav.ts`). A page can bring links of its own in `links`, which is how
+a migration guide points at the pages its facts come from without giving every page their names;
+such a link leaves over https and may not take the name of a page of the docs. A code block of more
+than 32 lines folds when it is given `fold` (`docs/design-system.md`, A long file), and the
+Markdown twin and the copy button have all of it. The chrome (labels, table heads, everything the tester
 says) is in `en.json` under `docs`. A new folder that holds Tailwind classes for these pages needs
 a `@source` line in `apps/web/app/app.css`. A new page of prose is a head in `DOCS_HEADS`, a
 constant in `docs-pages-*.ts` that starts with that head, one entry in a list of
-`constants/docs-nav.ts`, from which the sidebar and the pager follow, and the same place in
-`DOCS_PAGES` (`constants/docs-pages.ts`), from which the page and the search do.
-`test/site-search.test.ts` fails while the two lists differ. Then run `bun run prerender:paths` in
-`apps/web`, and `bun run share:pictures` there with `bun run dev` running (Pages made at build
+`constants/docs-nav.ts`, from which the sidebar and the pager follow, its loader in
+`DOCS_PAGE_LOADERS`, from which the page does, and the same place in
+`DOCS_PAGES` (`constants/docs-pages.ts`), from which the search and the Markdown do.
+`test/site-search.test.ts` and `test/docs-pages.test.ts` fail while the lists differ. Then run
+`bun run prerender:paths` in
+`apps/web`, add its address at the end of `SHARE_CARD_APPENDED_PATHS`, and run
+`bun run share:pictures` there with `bun run dev` running (Pages made at build
 time).
+
+**Quickstarts.** The owner asked on 2026-12-22 for the row of languages and frameworks of Resend's
+Docs menu, polished. A mark is worth having only with a page behind it, so there are 38: a guide for
+each of 11 languages and runtimes, 20 frameworks and 7 platforms, at `/docs/<slug>`, and
+`/docs/quickstarts` with all of them. Each takes a reader from an app they have to a sent email and a
+webhook they can trust, in one order (`docsGuide` in `constants/docs-guides.ts`): before you start,
+install, the key, send, webhooks, what is good to know, and where to go on.
+
+- **The code was run.** A framework's files are in `apps/api/test/docs/stacks`, and
+  `DASHBOARD_DOCS_STACKS` (`constants/dashboard-docs-stacks.ts`) lists them for each of the 30 with the
+  path they have in a project and the version they ran on, which the page prints. `bun run
+  docs:stacks` in `apps/api` (`test/stacks.e2e.ts`) makes a real project for each (`test/stacks/`):
+  it installs the framework, puts the printed files in their places, starts the app against the API's
+  own handler on a local port, calls the route that sends, looks up the email, and posts a signed
+  delivery to the webhook, then one whose body was changed and one that is an hour old, which it has
+  to refuse. It downloads from npm, PyPI, RubyGems,
+  Packagist, Hex, Maven, NuGet and crates.io, so it is no part of `bun run test` and runs by hand:
+  after a file changed, and before a version on a page is raised. `STACKS=nextjs,django` runs some of
+  them, `STACKS_FOLDER=<folder>` keeps the projects for the next run, and one whose tool the machine
+  does not have is skipped by name. All 30 passed on 2026-12-22. The guides of the languages that have
+  an SDK print the snippets of that SDK instead, which its own end-to-end run holds (The SDKs in other
+  languages), and those are the sections the SDK page used to have: that page now lists the languages
+  and links to them, and its old anchors (`/docs/sdk#python`) still lead somewhere.
+- **What was not run where it says.** The samples for Vercel, Netlify, AWS Lambda and Supabase ran in
+  a stand-in for each on one machine, in Node.js or Deno, and the pages name that runtime and never
+  say that they ran on the platform.
+- **Nothing is written from memory.** Each was held against the framework's own documentation of that
+  day, because four of the first drafts were a version behind. Read it again when a version is raised.
+- **To add one:** its head in `DOCS_GUIDE_HEADS` and its group there, its mark in `BRANDS`
+  (`packages/ui/constants/docs.ts`), its files and its line in `DASHBOARD_DOCS_STACKS`, its project in
+  `test/stacks/projects-*.ts`, `bun run docs:reference`, its text in `constants/docs-guides-*.ts`, its
+  loader and its place in `DOCS_PAGES`. The menu shows nineteen (The header, the footer and the pages
+  behind them): a new guide is in the docs and on `/docs/quickstarts`, and joins the menu only in place
+  of another.
+
+**Coming from another service.** `/docs/migrate` says how a move goes, whatever the service, and six
+guides stand under it: Resend, which has an import of its own (Coming from Resend), and SendGrid,
+Mailgun, Postmark, Mailchimp and Customer.io, since 2026-12-22. Each has the call before and after, a
+table of every field, scripts that bring the data over, the events, how the domain moves, what has no
+counterpart and where all of it comes from.
+
+- **The facts are the other company's own.** Every statement about its product was read in its own
+  documentation on `DOCS_MOVE_READ_ON` (`constants/docs-moves.ts`), which each guide prints, and the
+  page it was read on is linked under Where this comes from. When a guide is changed, read those pages
+  again and move the day.
+- **The scripts are short on purpose** (`test/docs/moves`, plain JavaScript for Node.js). A reader is
+  about to run one with a key of each side, so it can be read first: it reads there and never writes,
+  says what it did and can be run again. `move.mjs` holds what they share: waiting when a limit is
+  reached, on either side, and never subscribing somebody again who left here in between.
+- **An unsubscribe keeps its size.** Whoever left one group, stream or topic there leaves the topic
+  that stands for it here, and only what stopped all mail there goes on the suppression list, which
+  holds for the whole workspace. The first version of the Mailgun script got that wrong: it stopped
+  everything for a person who had left one kind of mail.
+- **How they are held.** `test/docs-moves.test.ts` runs every script and the sample of our call against
+  our API in memory, with a stand-in for each service that answers as its documentation does
+  (`test/moves/providers.ts`), and reads what arrived. The samples of the other services' calls were
+  run by hand, once, on 2026-12-22, with those services' own libraries against a local server, and
+  nothing runs them again: `@sendgrid/mail` 8.1.6, `mailgun.js` 14.1.2, `postmark` 5.1.1,
+  `@mailchimp/mailchimp_transactional` 1.4.1 and `customerio-node` 5.14.0 in Node.js, and `sendgrid`
+  6.12.5, `mailgun` 1.12.0, `postmark-python` 0.5.0, `mailchimp_transactional` 1.4.1 and `customerio`
+  3.15.0 in Python.
+- An import for these five inside the product, as Resend has one, is not built. It would be a
+  decision of the owner's.
 
 **Connect other tools.** On 2026-12-12 the owner agreed to a guide in place of the three
 connections the Integrations tab of the settings marked Soon: `/docs/connections`
@@ -7997,23 +8456,27 @@ cd apps/api && bun run sdk:methods && bun run docs:reference && bun run test
 The owner asked for it on 2026-12-05: posts in the look of the site, with authors and their
 profiles, dates, and built to be found by search ("this is very important"). It lives at `/blog`
 (`APP_PATHS.BLOG`), one page for each post at `/blog/:post`, one for each topic at
-`/blog/topics/:topic` and one for each author at `/blog/authors/:author`. The route files are
-`packages/app/app/blog/`, and the pages are `components/blog/`. One more route,
-`/blog/cover-sheet`, draws every cover and is what the cover files are made from (below).
+`/blog/topics/:topic`, one for each tag at `/blog/tags/:tag` and one for each author at
+`/blog/authors/:author`. The route files are `packages/app/app/blog/`, and the pages are
+`components/blog/`. One more route, `/blog/cover-sheet`, draws every cover and is what the cover
+files are made from (below).
 
 **A post is a typed constant**, like a docs page: one file, `constants/blog-post-<slug>.ts`,
 that exports a `BlogPost` (`types/interfaces/blog.ts`), and one line in `BLOG_POSTS`
 (`constants/blog-posts.ts`). Its body is the docs' own blocks (`docsText`, `docsList`,
-`docsTable`, `docsCode`, `docsNote`), drawn by `DocsBlocks`, so a table or a code sample in a
-post is the same component as in the docs. The fields:
+`docsTable`, `docsWideTable`, `docsTally`, `docsCode`, `docsNote`), drawn by `DocsBlocks`, so a
+table or a code sample in a post is the same component as in the docs. `docsTally` is a chart of
+squares and `docsWideTable` a table that scrolls instead of folding into cards
+(`docs/design-system.md`, Charts and Tables on a public page). The fields:
 
 | Field | What it holds |
 | --- | --- |
 | `slug` | The address, in kebab-case, from `BLOG_SLUGS` (`constants/blog-slugs.ts`). Never rename it once it has shipped |
 | `title`, `description` | The heading and the line under it, which is also the meta description and the card's summary |
-| `published`, `updated` | Days as `YYYY-MM-DD`. `updated` only when the substance changed |
+| `published`, `updated` | Days as `YYYY-MM-DD`. `updated` only when the substance changed. No page prints it since 2026-12-22, when the owner asked for the line to go: search engines, the feed and the sitemap still read it |
 | `author` | An id from `BLOG_AUTHOR_IDS` |
-| `topics` | Ids from `BLOG_TOPIC_IDS`, the main one first. That one is the tag over the title, and the post is listed on the page of each (Topics, below) |
+| `topics` | Ids from `BLOG_TOPIC_IDS`, the main one first. That one is the category in the breadcrumb over the title, and the post is listed on the page of each (Topics, below) |
+| `tags` | Ids from `BLOG_TAG_IDS`, at least one, for what the post is about (Tags, below) |
 | `cover` | The design of its picture: a tone, a scene, the scene's icons and words, and one or two stickers (The covers, below) |
 | `tldr` | Two to five sentences that each stand alone. They are the first box on the page |
 | `links` | Tag names for the text: `<pricing>the pricing page</pricing>` with `pricing: APP_PATHS.PRICING`. A path of the site or an `https` address. Every post takes `BLOG_LINKS` (`constants/blog-links.ts`), which also names each post, so posts link to each other |
@@ -8023,13 +8486,13 @@ post is the same component as in the docs. The fields:
 Rules for the writing, which every post follows: one question per post, the answer first, a
 number only through the code that computes it, every outside claim with its source, the product
 named through `PRODUCT_NAME` and the platform through `APP_NAME`, and what is not finished said
-plainly. A post compares prices only through `homepageCompared` (`lib/homepage-compare.ts`), so
+plainly. A post compares prices only through `homepageComparedAt` (`lib/homepage-compare.ts`), so
 its table moves with `DASHBOARD_PLANS` and with the rivals' table, and it says where the other
 service is cheaper. A slug that holds a name is built from the config
 (`what-is-${PRODUCT_SLUG}`), and so is the file of its cover, which is one more thing a rename
 has to make again.
 
-There are ten posts, all written on 2026-12-05. The owner asked for the nine after the first in
+There are eighteen posts. Ten are of 2026-12-05. The owner asked for the nine after the first in
 one message: "resend alternative, resend but opernsource, what is opensend, waht is nextmail
 and similar ones", made to be found by search.
 
@@ -8070,44 +8533,123 @@ the three ways a server sends and the version that brought each, read from
 source Resend no longer lists the inline image among what is refused. A release that changes
 what a post says is a reason to read the posts again.
 
+The other eight are of 2026-12-22 and by Arta. The owner asked for "some new blogs with a new author
+called Arta", on topics that are "unique" and might "bring good things". Each answers a question
+people type into a search, four with numbers nobody else had published, which is what other sites
+link to, and four with a way out of a problem.
+
+| Constant | Question it answers | Where its facts come from |
+| --- | --- | --- |
+| `BLOG_POST_STARTUPS` | What startups send their email with | Our own count, `blog-data-startups.ts` |
+| `BLOG_POST_LOOKALIKES` | Who holds the misspellings of Gmail and four others | Our own count, `blog-data-lookalikes.ts`, and a study of 2017 |
+| `BLOG_POST_VALIDATORS` | Whether two email checks agree on an address | Our own test, `blog-data-validators.ts`, and the standards |
+| `BLOG_POST_NOT_FOUND` | Why a new DNS record is still not found | Our own count, `blog-data-not-found.ts`, and RFC 2308 |
+| `BLOG_POST_MAGIC_LINKS` | Why a magic link is used up before anyone clicks it | What the makers of the scanners write, and how our own sign-in works |
+| `BLOG_POST_PROMPT_INJECTION` | What an email can make an agent do, and what limits it | The EchoLeak report and the MCP page of the docs |
+| `BLOG_POST_DUPLICATES` | Why the same email arrives twice | The page on idempotency keys, with its example from `docs-snippets.ts` |
+| `BLOG_POST_INTEGRATION_TEST` | How a test email reaches real people, and what stops it | The press on HBO Max in June 2021, and the sandbox page of the docs |
+
+**Numbers of our own.** Four posts print what we counted on 2026-12-22. Every number is a constant in
+one of the four `blog-data-*.ts` files, with the day it was counted, and the text, the charts, the
+titles, the covers and the tables read it from there (`lib/blog-data.ts` works out the shares). Only
+the counts are in the repository: the answers behind them and the scripts that asked are not.
+
+- The startups: 4,360 companies of Y Combinator with a website of their own, from the public copy of
+  its directory (`yc-oss/api`), each domain once. A company counts for a service when its public DNS
+  holds a record that service asks its customers to add (`record` in `BLOG_STARTUP_SERVICES`). A
+  domain that answers every name with the same record was asked for a random name too, and such
+  answers were dropped. That is 286,547 lookups. It misses who sends from another domain, and it
+  counts Amazon SES and Postmark too low, because they give every customer other names.
+- The misspellings: every name one slip away from five mail domains (a letter left out, doubled,
+  swapped or replaced by a key beside it, and nine wrong endings), 247 in all. The DNS was asked for
+  their mail servers, and the registries for the day they were registered and by which registrar.
+  No mail was sent to one and no connection was opened to one, and that holds for whoever counts
+  again.
+- The checks: thirteen ways to check an address, each with its default rule, on 34 addresses. The
+  `version` and the `call` of each are in `BLOG_VALIDATORS`.
+- The missing records: the name server of 4,206 of the same companies' domains, asked for a name that
+  does not exist. The time a resolver may keep that answer is the smaller of the two numbers in it.
+
+A post names no company it found something about, only counts. To count one again, change its
+constants and its day together and read the post from the top, because some sentences say a number in
+words. `test/site-blog.test.ts` in `apps/api` makes the 247 names again and gives them to the check
+the post prints, runs the column of our own validator against `EMAIL_ADDRESS_SHAPE`, and adds up every
+table, so a number that no longer fits its neighbours fails there.
+
 **Authors** are `BLOG_AUTHORS` (`constants/blog-authors.ts`): a name, a bio as messages under
-`blog.authors.<id>`, a photo, `profiles`, links that are drawn on the profile and sent as
-`sameAs`, and a `role` line, which may be `null`. A photo is a square JPEG at
-`apps/web/public/blog/authors/<id>.jpg` with its metadata removed. The one author is the
+`blog.authors.<id>`, a photo, `profiles`, the author's own links, which stand by the name on every
+post and on the profile and are sent as `sameAs`, a `role` line, which may be `null`, and `team`,
+which says whether search engines are told that the author works for the product. A photo is a square JPEG at
+`apps/web/public/blog/authors/<id>.jpg` with its metadata removed. There are two. Benjamin is the
 owner, under his first name and with no role line: on 2026-12-05 he asked for "Benjamin" in
 place of a line that named the team, with his own links. There are four: his site, LinkedIn,
-X and GitHub. To add an author: the id in `BlogAuthorIds` and `BLOG_AUTHOR_IDS`, the entry, the
-messages and the photo.
+X and GitHub. Arta is the second, at the owner's word of 2026-12-22, with a picture (a cat) and a
+LinkedIn profile, both from the owner. The bio is one plain line about what the posts cover. `team` is
+off, because nobody has said where Arta works, and nothing else about the person is written anywhere.
+To add an author: the id in `BlogAuthorIds` and
+`BLOG_AUTHOR_IDS`, the entry, the messages and the photo.
 
-**Topics** (`BLOG_TOPICS`, `constants/blog-topics.ts`) are what the posts are sorted by. The owner
-asked for them on 2026-12-22, with links of their own and for search first, from a picture of a blog
-whose topics stand in a list beside its posts. There are five: Guides, Comparisons, Explainers, Open
-source and Resend. A topic has an id, which is its address (`/blog/topics/open-source`), an icon,
-and a label, a title and a line as messages under `blog.topics`. The line stands under the title and
-is the meta description too.
+**Topics** (`BLOG_TOPICS`, `constants/blog-topics.ts`) are the kinds of post. The owner asked for them
+on 2026-12-22, with links of their own and for search first, from a picture of a blog whose topics
+stand in a list beside its posts. There are six: Guides, Comparisons, Explainers, Open source, Resend
+and Research, which came with the posts that hold numbers of our own. A topic has an id, which is its
+address (`/blog/topics/open-source`), an icon, and a label, a title and a line as messages under
+`blog.topics`. The line stands under the title and is the meta description too.
 
-- `BlogTopicNav` is that list, `ChoiceLinks` with "All posts" first: a column that stays beside the
-  posts from 1024 pixels, and a row above them below that. Each entry is a link to a page, never a
-  filter, so a crawler reaches every topic from the index and every post from its topics.
-- A topic's page is `BlogIndexPage` with a `topic`: the tag, the title and the line of the topic
-  over its posts. It leaves out the changelog band, which only the index has.
-- A post links to its main topic from the tag over its title and to all of them at its end
-  (`rel="tag"`), and a row of a list links to the main one. The link of a row that opens the post
-  covers the whole row, and the topic lies over it.
-- To add one: the id in `BlogTopicIds` and `BLOG_TOPIC_IDS`, the entry, its three messages, its
-  address at the end of `SHARE_CARD_APPENDED_PATHS`, and the id in at least two posts. Then run
-  `bun run prerender:paths` and `bun run share:pictures` in `apps/web`. An id that has shipped is an
-  address, so it is never renamed.
+**Tags** (`BLOG_TAGS`, `constants/blog-tags.ts`) are what a post is about, whatever its kind. The owner
+asked for them later that day ("somehow put tags somewhere on the blog"). There are nine: AI agents,
+Deliverability, DNS, Email addresses, Email API, Pricing, Security, Self-hosting and Testing. A tag is
+the same thing as a topic (`BlogGroup`), with its messages under `blog.tags` and its page at
+`/blog/tags/dns`, and no word is a topic and a tag at once.
 
-**The page of a post** has two columns from 1280 pixels: the article, and what the post is
-(`BlogPostAside`), which stays in view. That is the author with the photo, the day of publication
-under the name, the minutes it takes and the day it was updated (`BlogPostAuthor`), the links to
-share it, and the list of its sections. The owner asked for the author on the right on 2026-12-22
-and sent the block he liked. Below 1280 pixels there is no room for the column, so the same facts
-are one line under the title (`BlogByline`) with the share links beside it, the sections fold open
-in the article (`DocsTocInline`), and the share links come again at the end. The dates, the topic
-and the minutes are set by `BlogMeta`, which puts a dot between two of them and none at the start or
-the end of a line that wraps.
+- `BlogNav` is the list of both, `ChoiceLinks` twice, with "All posts" first: a column that stays
+  beside the posts from 1024 pixels. Below that the topics are a row above the posts and the tags
+  (`BlogTagNav`) a row under them, so that the posts are not pushed off the first screen. Each entry
+  is a link to a page, never a filter, so a crawler reaches every topic and tag from the index and
+  every post from its own.
+- The page of a topic or a tag is `BlogIndexPage` with a `topic` or a `tag`: a breadcrumb that ends
+  on it, the title and the line over its posts. It leaves out the changelog band, which only the
+  index has.
+- A post links to its main topic from the breadcrumb over its title, to its tags under the title and
+  to all its topics at its end (`rel="tag"`), and a row of a list links to the main topic. The link of
+  a row that opens the post covers the whole row, and the topic lies over it.
+- To add one: the id in `BlogTopicIds` and `BLOG_TOPIC_IDS`, or in `BlogTagIds` and `BLOG_TAG_IDS`, the
+  entry, its three messages, its address at the end of `SHARE_CARD_APPENDED_PATHS`, and the id in at
+  least two posts. Then run `bun run prerender:paths` and `bun run share:pictures` in `apps/web`. An id
+  that has shipped is an address, so it is never renamed.
+
+**The page of a post** starts with a breadcrumb, the blog and the category, both links. The category
+is the main topic, drawn as a tag with its icon (a crumb with an `icon`). The owner asked on
+2026-12-22 for it to be in the breadcrumb, where it had stood as a tag underneath, and did not see it
+there as plain grey words the same day, so it has the shape of the tag again. The pages of a topic, a
+tag and an author have the same breadcrumb. The post itself is not in the trail, since its title
+stands right below (`Breadcrumbs ancestors`), and the `BreadcrumbList` for search engines ends on it.
+
+What belongs to the post stands at its title: the links to share it at the right end of the
+breadcrumb's row, behind the words "Share this post", and its tags (`BlogTagList`) under the line
+below the title. What belongs to the author stands by the author: the photo, the name and the author's
+own links (`BlogAuthorLinks`). The owner asked for that split on 2026-12-22, because the share links
+under the author's name looked like the author's own profiles. Never put the two rows of marks
+together again.
+
+The page has two columns from 1280 pixels: the article, and `BlogPostAside`, which stays in view: the
+author, the day of publication and the minutes it takes (`BlogPostAuthor`), and the list of the
+sections. The owner asked for the author on the right on 2026-12-22 and sent the block he liked. Below
+1280 pixels there is no room for the column, so the author, the day and the minutes are one line under
+the tags (`BlogByline`) and the sections fold open in the article (`DocsTocInline`). On a phone the
+share links are a row under the tags. At the end of every post stand its topics and the share links
+once more. The dates, the
+topic and the minutes are set by `BlogMeta`, which puts a dot between two of them and none at the
+start or the end of a line that wraps.
+
+A bar of squares under the header fills as the post is read (`SiteProgress`), and the terms, the
+privacy policy and the accessibility statement have the same one (`docs/design-system.md`, How far a
+page is read). It is full when the end of the author's card is on the screen, before the list of other
+posts.
+
+Under a post stand the four posts nearest to it (`blogPostsNear`, `BLOG_NEAR_POSTS`): the ones that
+share the most topics and tags with it, the newest first among equals. Until 2026-12-22 every other
+post was listed there, which was nine links when there were ten posts and would be seventeen now.
 
 **Sharing** (`BlogShare`, since 2026-12-22, at the owner's word) is one link for each of
 `BLOG_SHARE_NETWORKS` (`constants/blog-share.ts`): X, LinkedIn, Facebook, Reddit, WhatsApp and
@@ -8125,11 +8667,12 @@ the build writes, with no script run: the title and the description, a canonical
 Twitter card that names the account in `PRODUCT_CONFIG.SOCIAL_HANDLE`, the link to the feed,
 and one JSON-LD graph: the `Organization` (with the repository and the two social accounts as
 `sameAs`), the author as a `Person`, the `BlogPosting` with its dates, word count, reading time
-and citations, and a `BreadcrumbList` that goes through its main topic. A post names its topics
-three times for a program: as `article:tag`, as the `keywords` of the `BlogPosting` and as the
-categories of the feed. The index carries a `Blog`, the author page a `ProfilePage` and a topic a
-`CollectionPage` with the list of its posts. The sitemap gives a topic the day its newest post
-changed. A canonical address, `og:url` and the image need the site's own address, which
+and citations, and a `BreadcrumbList` that goes through its main topic. A program reads the main topic
+of a post as its section (`article:section`, and `articleSection` of the `BlogPosting`), its tags as
+`article:tag` and as the `keywords`, and both, with every topic, as the categories of the feed. The
+index carries a `Blog`, the author page a `ProfilePage`, and a topic or a tag a `CollectionPage` with
+the list of its posts and a `BreadcrumbList` of its own. The sitemap gives each of those pages the day
+its newest post changed. A canonical address, `og:url` and the image need the site's own address, which
 is `SITE_URL` (`packages/ui/constants/urls.ts`): `APP_URL` at build time, and empty when that
 is unknown, in which case those tags are left out and nothing is guessed.
 
@@ -8155,7 +8698,9 @@ have a system for", as his other site has.
 - A scene is one of `BLOG_COVER_SCENES` (`constants/blog-cover-scenes.ts`), each a component
   in `BLOG_COVER_VIEWS`: `SWAP` (one thing into another), `STACK` (three layers with a word
   each), `WINDOW` (the console), `CODE`, `BARS`, `HUB` (one centre and four around it), `LANES`
-  (two columns with a word each) and `GRID` (eight cells and the one picked). A scene reads the
+  (two columns with a word each), `GRID` (eight cells and the one picked), `TALLY` (rows of squares,
+  with `counts` for how many are filled and `total` for how many there are) and `LINE` (a line of large
+  type with its second word marked). A scene reads the
   post's `icons` and `words` in order, and its sizes and tables are in
   `constants/blog-covers.ts`. A cover holds no title and no logo: the only words are the
   stickers' and the scene's own labels, which are messages under `blog.covers`.
@@ -8172,7 +8717,7 @@ have a system for", as his other site has.
   `lib/headless-browser.ts`, which nothing in the web app imports.
 - The pages show the files, never the live component: `BlogCover` is an `<img>` with both
   sizes in `srcSet`, on the post and as the thumbnail of every row. So a list of posts costs
-  ten small images and no canvas, and what a reader sees is what a link preview shows.
+  one small image for each and no canvas, and what a reader sees is what a link preview shows.
 
 After adding a post or changing a cover: start `bun run dev`, look at `/blog/cover-sheet`, run
 `bun run blog:covers`, then `bun run prerender:paths`, which refuses a post while either file
@@ -8183,9 +8728,10 @@ and stops on: a slug that is not kebab-case, taken or reserved, a date that is n
 before `published`, an author that does not exist, an empty `tldr`, an em dash, a `<tag>` in the
 text that is not one of the post's links, a docs link (`DOCS_LINKS`), `<b>` or `<c>`, a link or a
 source that is neither a page of the site nor `https`, a cover (either size) or a photo that is not
-in `public`, and a post that names a topic twice. A topic needs two posts, since a page with one is
-the post again, and a line of 110 to 160 characters, long enough to say what is there and short
-enough for a search result.
+in `public`, and a post that names a topic or a tag twice. A topic or a tag needs two posts, since a
+page with one is the post again, a name no other has, and a line of 110 to 144 characters, long
+enough to say what is there and short enough for a search result and for the picture of a shared
+link (`SHARE_CARD_LEDE_MAX`).
 
 ## The changelog
 
@@ -8245,7 +8791,7 @@ yet, Not published yet for Go), beside Latest, the release reads Built {date} wi
 docs' Get it section, and no install command is shown. Setting `published` turns the chip into On
 npm (On PyPI, On RubyGems, Published, On Packagist) and the date into Published {date}, and the
 newest version's link to the
-Get it section then reads How to install it. The CLI's npm name is already in `cliFacts`.
+Get it section then reads How to install it.
 
 **The check.** `prerender-paths.ts` runs `siteChangelogProblems()` before it writes anything and
 stops the build on: a track with no release, two releases with one anchor, a newest release of a
@@ -8268,14 +8814,17 @@ The Markdown twins are written from
 the data (`siteChangelogMarkdown`), not from the HTML, and Copy page on the page uses the same
 function. `llms.txt` lists the combined feed under For programs.
 
-**The page.** `SiteChangelog` draws the hero with a pixel plate on every track, so the seven are
+**The page.** `SiteChangelog` draws the hero with a pixel plate on every track, so all of them are
 the same height: the version on a track by version (`SiteChangelogPlate`), a column of squares
-per day for the platform (`SiteChangelogPulse`). Under it come the track bar (`FigureLinks`, each
+per day for the platform (`SiteChangelogPulse`). That chart is as wide as its column of the page and
+shows the newest 24 days (`SITE_CHANGELOG_PULSE_DAYS`), one square for each change, and
+`siteChangelogPulse` makes the squares smaller once a day has more changes than fit at full size.
+Under it come the track bar (`FigureLinks`, each
 cell with its newest version or day and the official mark of its language in one colour, from
 `SITE_CHANGELOG_TRACK_ICONS`; the platform has our own mark, and the command line and the server
 keep an icon, since no other company stands behind them), the toolbar (the count, the platform's
 area filter on a hard-edged `FilterSelect`, and Copy page), one `SiteChangelogRelease` per
-release and an end row that links the other six tracks. A release's meta cell holds its anchor, a copy-link button,
+release and an end row that links the other tracks. A release's meta cell holds its anchor, a copy-link button,
 Latest, the registry status and Breaking when there is one. It sticks beside the body on a desktop
 and pins under the header on a phone.
 
@@ -8340,7 +8889,12 @@ Where they are linked from: the Docs menu of the site map ("Template gallery" an
 Email"), so the header and the footer have them, and the Templates section of the homepage,
 whose "View all templates" link is in the static part of the section. The cards of the
 homepage's own small gallery lead to their template's page too, but that gallery is mounted
-only when it comes into view, so it is not in the HTML a crawler reads.
+only when it comes into view, so it is not in the HTML a crawler reads. Four site pages show
+finished emails with a way into their kind, and those are in the HTML: Templates, Broadcasts,
+Marketing teams and Product teams (`SiteLetters`, whose templates and kinds are named in
+`constants/site-letters.ts`, since 2026-12-22). A card there and in the gallery is one component
+(`TemplateThumb`), and an address of the gallery is built in `lib/template-addresses.ts`, which
+brings none of the gallery's data along.
 
 The React Email page says only what exists: the API takes HTML, so a component is rendered
 first with React Email's own `render`; a design's blocks are React Email components
@@ -8352,7 +8906,7 @@ says in its questions.
 Until 2026-12-05 the build wrote one empty HTML file, and every page was drawn by the browser.
 A crawler that runs no script, which is every link preview and most assistants, read one word.
 Now `react-router.config.ts` lists every public page in `prerender`, and the build writes each
-as HTML of its own: 838 pages on 2026-12-22, the homepage, the site pages, the changelog, the
+as HTML of its own: 911 pages on 2026-12-22, the homepage, the site pages, the changelog, the
 docs with the whole reference, the blog and the templates. The homepage is 3,100 words in that
 file. A full build takes about twenty seconds.
 
@@ -8463,13 +9017,16 @@ file. A full build takes about twenty seconds.
   the look of the covers. `shareCards()` in `lib/site-share.ts` lists them, 87 that day: the
   homepage, every page of the site map, every guide of the docs, every resource of the API
   reference, the roots of the SDK and MCP references, the templates and the blog, and since
-  2026-12-22 each topic of the blog. A card is the
+  2026-12-22 each topic and each tag of the blog and each quickstart and migration guide: 174 cards
+  that day. A card is the
   tone ground with the pixel cloud and one hard-edged plate: the logo, a stamp with the
   section, the page's title and its first line (`SiteShareCard`). There is room for two lines of
   it, so one over 144 characters (`SHARE_CARD_LEDE_MAX`) ends after the last sentence that fits.
   `/share-sheet` shows them all at full size, and with `bun run dev` running `bun run
   share:pictures` in `apps/web` draws each into `public/share/<id>.png` and removes the ones no page
-  has any more (`packages/app/scripts/share-pictures.ts`, three megabytes in all). A page takes the
+  has any more (`packages/app/scripts/share-pictures.ts`, seven megabytes in all). `--origin=<address>`
+  after the command draws them from any served copy of the site, such as a build that `bun run build`
+  wrote, and needs no dev server. A page takes the
   card of its own address, or of the nearest address above it: a method of the reference shows its
   resource's picture, and an SDK or MCP page the picture of its tab. A blog post keeps its cover and
   a template its card. `site-files.ts` fails the build while a page names a picture the build does
@@ -8479,13 +9036,18 @@ file. A full build takes about twenty seconds.
   (`builtForDrafts`), and the pictures already drawn stay as they are. A page whose list puts it in
   the middle, as a docs guide in its group, goes into `SHARE_CARD_APPENDED_PATHS`: `shareCards`
   takes it out of its place and puts it last, in the order of that list, which is how Connect other
-  tools was added on 2026-12-12. Taking a card out moves every card after it in the same way, so a
+  tools was added on 2026-12-12. The quickstarts and the migration guides
+  (`SHARE_CARD_GUIDE_PATHS`) come after all of them, and each takes its colour from its own address and
+  not from its place, so a new guide draws one picture and changes no other. Taking a card out moves
+  every card after it in the same way, so a
   link that stops being a page of the site keeps its place in `SHARE_CARD_RETIRED_LINKS`, by its id,
   with the address its card had: `shareCards` still counts that place and draws no card for it. The
   status page went that way on 2026-12-12, when it moved to its own address, and every picture kept
   its colour. The sheet still loses that card's height, and a caption on it is not a whole number of
   pixels tall, so each card after it is drawn once more with its text moved by less than a pixel: 46
-  files that look the same. The constants file is `site-share.ts` because `app.css` gives Tailwind
+  files that look the same. Adding cards does it too (86 files on 2026-12-22, a few pixels each, by a
+  shade nobody can see): put the older files back with git and commit the new ones alone. The
+  constants file is `site-share.ts` because `app.css` gives Tailwind
   the files named `constants/site*`, and a class in a file it does not read is never written.
 - **Icons a crawler can fetch.** The page's icon used to be an inline `data:` address, which a
   browser draws and a search engine cannot fetch, so a result would have shown no icon.
@@ -8533,7 +9095,7 @@ file. A full build takes about twenty seconds.
   for each address of the list, the same page as Markdown at that address plus `.md`
   (`/pricing.md`, `/docs/sending.md`, and `/index.md` for the homepage: `markdownPathOf` in
   `lib/markdown.ts`). A docs page and a blog post are written from their typed blocks
-  (`docsMarkdownAt` in `lib/docs-markdown.ts`, `blogPostMarkdown` in `lib/blog-markdown.ts`),
+  (`docsMarkdownAt` in `lib/docs-markdown-at.ts`, `blogPostMarkdown` in `lib/blog-markdown.ts`),
   which is exact. Every other page is converted from the HTML the build just wrote
   (`siteMarkdownOf` in `lib/site-markdown.ts`, on a tree read with Bun's own HTML parser in
   `scripts/site-html-tree.ts`, so there is no new dependency). The converter takes `<main>`,
@@ -8543,7 +9105,7 @@ file. A full build takes about twenty seconds.
   that is why a product window on the site is a `SiteWindow`, which is `role="img"` with a
   label. It also writes `llms.txt`, an index of the twins by group with one line each, which is the
   description in the head of the page, and `llms-full.txt`, the guides and the REST reference in
-  one file. Measured on 2026-12-22: 838 twins, an index of 74 KB and a full file of 1.9 MB.
+  one file. Measured on 2026-12-22: 911 twins, an index of 90 KB and a full file of 2.2 MB.
   A page that was rendered and gives no Markdown fails the build. Every public page names its twin
   in its head (`markdownAlternate`, added by `withShareMeta`). To keep a new page's twin good:
   put text in headings, paragraphs, lists and tables, keep an answer in the page when it is
@@ -8887,11 +9449,16 @@ post and every guide loaded the whole of the docs with their examples, and every
 menus loaded the text of the guides. Compressed, the script a page asks for before it can be used
 went from 1.5 to 0.8 MB for a post, from 1.5 to 1.1 for a guide, from 0.94 to 0.67 for a page
 behind the menus and from 1.16 to 0.88 for the homepage. The pages of the reference stayed where
-they were, at 1.1. What keeps it so:
+they were, at 1.1. Later that day a guide's text became a file of its own (The docs), which took a guide
+from 1.1 to 0.82 and up to 0.03 for its text, and a page of the reference to 1.02. The start page of the
+docs is at 1.03, because it prints examples and those still bring the whole reference (0.2). The
+new pages and their marks in the menus put 0.01 to 0.02 on every other page: the homepage was at 0.92
+that evening, a page behind the menus at 0.69 and a post at 0.87. What keeps it so:
 
-- The heads of the guides (`constants/docs-heads.ts`) are apart from their text, and
-  `constants/docs-nav.ts` reads the heads alone. The text comes in through `DOCS_PAGES`
-  (`constants/docs-pages.ts`), which only the docs and their search import.
+- The heads of the guides (`constants/docs-heads.ts`, `docs-guide-heads.ts` and `docs-move-heads.ts`)
+  are apart from their text, and
+  `constants/docs-nav.ts` reads the heads alone. The text comes in through `DOCS_PAGE_LOADERS`, one
+  file for the page that is open, and through `DOCS_PAGES` for the search alone, once it is opened.
 - An example that a page outside the docs shows is in a file of its own: the commands and the
   settings of the hosting guide in `docs-hosting.ts`, and what the blog and the migration page
   print in `docs-snippets.ts`. `docs-examples.ts`, which reads the generated methods, is for the
@@ -8899,9 +9466,14 @@ they were, at 1.1. What keeps it so:
 - The helpers that the blog and the docs both draw with are in `lib/docs-blocks.ts`, apart from
   `lib/docs.ts`, which reaches the whole reference.
 - The pictures of a walkthrough load one by one (The docs).
+- Every page of the blog loads the text of every post, because the list counts the minutes from it and
+  a post names the ones near it. With eighteen posts that was 52 kB compressed on 2026-12-22, of 0.88 MB
+  for the page of a post. A long blog will want the text of each post apart, as the guides have it.
 
 The same test holds the homepage, a page of the site and the pricing page to no text of the docs,
-the reference or a post, and the pages of the blog to no text of the docs. Every page still
+the reference or a post, the pages of the blog to no text of the docs, the route of a guide to no text
+before it knows the address, the pages of the reference to no guide, and a guide that prints no
+example to no reference. Every page still
 carries the site map with the changelog's entries, which say what is out (`siteNpmRelease`), and
 the marks of other products.
 
@@ -9379,7 +9951,11 @@ installer hands it over.
 It reads plain environment variables, not envless: whoever hosts it has none. It always sets
 `SELF_HOSTED` and `AUTH_PASSWORDS`, sets `AUTH_SIGN_UPS` and `PLAN_LIMITS` from the two settings
 above, passes on the values the Worker reads when they are set (`SERVER_PASSED_ENV`), and passes
-every `ENGINE_` value to the engine.
+every `ENGINE_` value to the engine. In containers those values do not come by themselves: a group
+hands a container only the settings it names, and `compose.yaml` names none of the engine's but the
+path of its certificate and key. So the hosting guide puts them into a `compose.override.yaml` beside it, which
+Docker reads by itself and `upgrade` leaves alone. Naming them in `compose.yaml` instead would ship
+with a new version of the server, and is not done.
 
 A backup is the data folder (the database with its `-wal` file, `files/` and `engine/`) together with
 `AUTH_SECRET`, which seals the saved platform key and signs every session. Copy the folder while the
@@ -9493,8 +10069,12 @@ The hosting page of the docs (`docs-pages-hosting.ts`) is where a self-hoster ch
 first table lists the four ways, `Choose how it sends` sets the platform and OpenEmail side by
 side (what each is, what it costs, how much it sends, the records, opens and clicks, the
 schedule, mail that arrives, the suppression list, statistics, several workspaces), and each
-of the two has a section of its own with its steps and a table of how it is. A change to
-either layer that a self-hoster would feel is a change to those tables.
+of the two has a section of its own with its steps and a table of how it is. Since 2026-12-22 the
+engine has one too, `/docs/self-hosting#engine`: what it is, how to turn it on, the five records, the
+letter to a host that opens port 25, how it tries again, how it is, and its settings. It says first
+that the engine is new and that nobody has measured yet where its mail lands. `/providers/engine` is
+drawn from that section (The pages behind the menus). A change to any of the three
+layers that a self-hoster would feel is a change to those tables.
 
 - **What decides.** A choice saved in the dashboard decides (`sending` in the server's
   settings). While there is none, the settings the server started with do, as before: with

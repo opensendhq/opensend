@@ -21,6 +21,7 @@ import { SiteContactSent } from '@/components/site/site-contact-sent'
 import { SiteContactOff } from '@/components/site/site-contact-off'
 import { SiteCardHead } from '@/components/site/site-card-head'
 import { useSiteContactForm } from '@/hooks/use-site-contact-form'
+import { AnimatedNumber } from '@repo/ui/components/animated-number'
 import { ChoiceChips } from '@repo/ui/components/choice-chips'
 import { Field, FieldError } from '@repo/ui/components/field'
 import { EASED_UNDERLINE_CLASS } from '@repo/ui/constants/ui'
@@ -120,12 +121,13 @@ export function SiteContactForm({ className }: SiteContactFormProps) {
             label={m['site.contactForm.messageLabel']()}
             htmlFor={`${id}-message`}
             hint={
-              <span className="text-muted-foreground text-xs tabular-nums">
-                {m['site.contactForm.count']({
+              <AnimatedNumber
+                value={m['site.contactForm.count']({
                   count: homepageCount(form.message.length),
                   max: homepageCount(DASHBOARD_SUPPORT_MESSAGE_MAX),
                 })}
-              </span>
+                className="text-muted-foreground text-xs"
+              />
             }
             error={form.problems.message}
             errorId={`${id}-message-problem`}

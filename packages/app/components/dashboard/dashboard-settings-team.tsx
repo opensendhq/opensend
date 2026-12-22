@@ -60,6 +60,7 @@ import { DataTable } from '@repo/ui/components/data-table'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { DATA_CELL_KINDS } from '@repo/ui/constants/ui'
 import { Button } from '@repo/ui/components/button'
+import { AnimatedNumber } from '@repo/ui/components/animated-number'
 import { Badge } from '@repo/ui/components/badge'
 import { toast } from '@repo/ui/lib/toast'
 import { Link } from 'react-router'
@@ -234,11 +235,18 @@ export function DashboardSettingsTeam() {
         <SectionHeading
           title={DASHBOARD_TEAM_MEMBERS_TITLE()}
           description={
-            alone
-              ? DASHBOARD_TEAM_FREE_LINE()
-              : seats
-                ? m['dashboard.settingsTeam.ofTheSeatsOn']({ used: seats.used, limit: seats.limit })
-                : DASHBOARD_SETTINGS_SEATS_UNKNOWN()
+            alone ? (
+              DASHBOARD_TEAM_FREE_LINE()
+            ) : seats ? (
+              <AnimatedNumber
+                value={m['dashboard.settingsTeam.ofTheSeatsOn']({
+                  used: seats.used,
+                  limit: seats.limit,
+                })}
+              />
+            ) : (
+              DASHBOARD_SETTINGS_SEATS_UNKNOWN()
+            )
           }
           action={
             alone ? (

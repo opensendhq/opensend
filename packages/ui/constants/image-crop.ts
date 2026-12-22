@@ -20,7 +20,6 @@ import type {
 import type {
   CropSourceState,
   EditorImageKinds,
-  ImageCrop,
   ImageCropPoint,
   ImageCropProblem,
   ImageCropSpec,
@@ -49,8 +48,6 @@ export const IMAGE_CROP_NUDGE_FAST_PX: number = 40
 
 export const IMAGE_CROP_MIN_SOURCE_PX: number = 16
 
-export const IMAGE_CROP_TOLERANCE: number = 0.000001
-
 export const IMAGE_CROP_DECODE_MAX_PIXELS: number = 32_000_000
 
 export const IMAGE_CROP_PREVIEW_BOX: ImageFrame = { width: 2048, height: 2048 }
@@ -72,8 +69,6 @@ export const IMAGE_BITMAP_QUALITY: ResizeQuality = 'high'
 export const IMAGE_CROP_START_VIEW: ImageCropView = { centerX: 0.5, centerY: 0.5, zoom: 1 }
 
 export const IMAGE_CROP_CENTER: ImageCropPoint = { x: 0, y: 0 }
-
-export const IMAGE_CROP_WHOLE: ImageCrop = { x: 0, y: 0, width: 1, height: 1 }
 
 export const IMAGE_CROP_EMPTY_FRAME: ImageFrame = { width: 0, height: 0 }
 

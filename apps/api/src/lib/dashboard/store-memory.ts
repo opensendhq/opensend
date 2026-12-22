@@ -7,14 +7,21 @@ import {
   DASHBOARD_SQL_FIND_MAX,
 } from '#api/constants/dashboard-sql'
 import { valuesOf } from '#api/constants/sets'
-import { adjustedRow, dashboardSearchText, rowFieldText } from '#api/lib/dashboard/row-text'
+import {
+  adjustedRow,
+  dashboardSearchText,
+  rowFieldText,
+  rowHolds,
+} from '#api/lib/dashboard/row-text'
 import type {
   DashboardAdjustment,
+  DashboardAmendment,
   DashboardPage,
   DashboardQuery,
   DashboardRow,
   DashboardSeed,
   DashboardStore,
+  DashboardWalk,
 } from '#api/types/interfaces/dashboard'
 import type { DashboardRows } from '#api/types/types/dashboard'
 import type { DashboardCollection } from '#api/types/types/dashboard-sets'
@@ -175,6 +182,34 @@ export const memoryDashboardStore = (seed?: DashboardSeed): DashboardStore => {
       if (!base) return false
       keep(collection, adjustedRow(base, change))
       return true
+    },
+    async amend<Name extends DashboardCollection>(
+      collection: Name,
+      workspaceId: string,
+      id: string,
+      change: DashboardAmendment,
+    ) {
+      const row = table(collection).get(keyOf(workspaceId, id))
+      if (!row || !rowHolds(row, change)) return null
+      return copyOf(keep(collection, adjustedRow(row, change))) as DashboardRows[Name]
+    },
+    async walk<Name extends DashboardCollection>(collection: Name, walk: DashboardWalk) {
+      const past = walk.after ?? walk.prefix
+      return [...table(collection).values()]
+        .filter(
+          (row) =>
+            row.id > past &&
+            row.id.startsWith(walk.prefix) &&
+            matches(collection, row, {
+              workspaceId: walk.workspaceId,
+              filters: walk.filters,
+              limit: walk.limit,
+              offset: 0,
+            }),
+        )
+        .sort((a, b) => (a.id < b.id ? -1 : 1))
+        .slice(0, walk.limit)
+        .map((row) => copyOf(row) as DashboardRows[Name])
     },
     async remove(collection: DashboardCollection, workspaceId: string, id: string) {
       const key = keyOf(workspaceId, id)

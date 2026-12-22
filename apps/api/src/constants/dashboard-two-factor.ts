@@ -116,8 +116,6 @@ export const DASHBOARD_TWO_FACTOR_DAY_THROTTLE: string = 'two-factor-day'
 
 export const DASHBOARD_TWO_FACTOR_NETWORK_THROTTLE: string = 'two-factor-network'
 
-export const DASHBOARD_TWO_FACTOR_NOTICE_THROTTLE: string = 'two-factor-notice'
-
 export const DASHBOARD_TWO_FACTOR_STEP_CLAIM: string = 'two-factor-step'
 
 export const DASHBOARD_TWO_FACTOR_ATTEMPTS: number = 5
@@ -147,8 +145,6 @@ export const DASHBOARD_TWO_FACTOR_RATE_WINDOW_S: number = 60
 export const DASHBOARD_TWO_FACTOR_RATE_MAX: number = 20
 
 const authPath = (path: string): string => path.slice(API_PATHS.DASHBOARD_AUTH.length)
-
-export const DASHBOARD_AUTH_SESSION_PATH: string = authPath(API_PATHS.DASHBOARD_AUTH_SESSION)
 
 export const DASHBOARD_TWO_FACTOR_PATH: string = authPath(API_PATHS.DASHBOARD_AUTH_TWO_FACTOR)
 

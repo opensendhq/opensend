@@ -122,7 +122,6 @@ const waiting = (until: number, waitKey: string | null): DashboardStepResult => 
 })
 
 const stopped = (
-  frame: DashboardStepFrame,
   reason: DashboardAutomationPauseReason,
   detail: string,
 ): DashboardStepResult => ({
@@ -303,7 +302,7 @@ const addToAudience = async (frame: DashboardStepFrame): Promise<DashboardStepRe
   const audienceId = step.audienceId ?? ''
   const audience = await store.get(DASHBOARD_COLLECTIONS.AUDIENCES, run.workspaceId, audienceId)
   if (!audience) {
-    return stopped(frame, DASHBOARD_AUTOMATION_PAUSE_REASONS.AUDIENCE, DASHBOARD_PROBLEM_AUDIENCE)
+    return stopped(DASHBOARD_AUTOMATION_PAUSE_REASONS.AUDIENCE, DASHBOARD_PROBLEM_AUDIENCE)
   }
   const held = person.contact ?? (await contactByEmail(store, run.workspaceId, run.email))
   if (held?.audienceIds.includes(audienceId)) {
@@ -388,7 +387,7 @@ const callWebhook = async (frame: DashboardStepFrame): Promise<DashboardStepResu
   const { store, ports } = session
   const hook = await store.get(DASHBOARD_COLLECTIONS.WEBHOOKS, run.workspaceId, step.webhookId ?? '')
   if (!hook || hook.status !== DASHBOARD_WEBHOOK_STATUSES.ENABLED) {
-    return stopped(frame, DASHBOARD_AUTOMATION_PAUSE_REASONS.WEBHOOK, DASHBOARD_PROBLEM_WEBHOOK)
+    return stopped(DASHBOARD_AUTOMATION_PAUSE_REASONS.WEBHOOK, DASHBOARD_PROBLEM_WEBHOOK)
   }
   await deliverTo(
     store,

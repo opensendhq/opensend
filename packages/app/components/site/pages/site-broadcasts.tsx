@@ -11,6 +11,7 @@ import { SiteBand } from '@/components/site/site-band'
 import { SiteFigure } from '@/components/site/site-figure'
 import { SiteHero } from '@/components/site/site-hero'
 import { SiteIntro } from '@/components/site/site-intro'
+import { SiteLetters } from '@/components/site/site-letters'
 import { SiteMethods } from '@/components/site/site-methods'
 import { SitePage } from '@/components/site/site-page'
 import { SiteSamples } from '@/components/site/site-samples'
@@ -27,8 +28,20 @@ import {
   SITE_BROADCASTS_STEP_IDS,
   SITE_BROADCASTS_STEPS,
 } from '@/constants/site-broadcasts'
-import { ChartBar, IdentificationCard, ListChecks, Path } from '@phosphor-icons/react'
+import {
+  SITE_LETTERS_FEW,
+  SITE_LETTERS_MARKETING,
+  SITE_LETTERS_TEMPLATES_PATH,
+} from '@/constants/site-letters'
+import {
+  ChartBar,
+  EnvelopeOpen,
+  IdentificationCard,
+  ListChecks,
+  Path,
+} from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
+import { MoreLink } from '@repo/ui/components/more-link'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 
 export function SiteBroadcasts() {
@@ -42,6 +55,17 @@ export function SiteBroadcasts() {
       />
       <HomepageSection>
         <HomepageFacts facts={SITE_BROADCASTS_LIMITS} />
+      </HomepageSection>
+      <HomepageSection tone={FEATURE_TONES.AMBER}>
+        <SiteIntro
+          icon={EnvelopeOpen}
+          label={m['site.broadcasts.startLabel']()}
+          lead={m['site.broadcasts.startLead']()}
+          rest={m['site.broadcasts.startRest']()}
+        />
+        <SiteLetters letters={SITE_LETTERS_MARKETING.slice(0, SITE_LETTERS_FEW)}>
+          <MoreLink to={SITE_LETTERS_TEMPLATES_PATH}>{m['site.marketing.writeLink']()}</MoreLink>
+        </SiteLetters>
       </HomepageSection>
       <HomepageSection className="bg-border grid gap-px">
         <SiteIntro

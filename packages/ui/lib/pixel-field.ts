@@ -36,7 +36,7 @@ import {
   PIXEL_WAVE_WIDTH,
 } from '#ui/constants/pixel'
 import { PIXEL_HERO_CELLS, PIXEL_HERO_COLUMN } from '#ui/constants/pixel-hero'
-import { pixelAmount } from '#ui/lib/pixel-amount'
+import { pixelAmount, pixelProgressReach } from '#ui/lib/pixel-amount'
 import { clampUnit, pixelHash } from '#ui/lib/pixel-noise'
 import type {
   PixelFieldHandle,
@@ -102,7 +102,7 @@ export const createPixelField = (
   const look = PIXEL_LOOKS[options.pattern]
   const loose = look.mode === PIXEL_MODES.MOSAIC
   const drifting = look.mode === PIXEL_MODES.STEPPED
-  const grid: PixelGrid = { cols: 0, rows: 0, pitch: 0, left: 0, column: 0 }
+  const grid: PixelGrid = { cols: 0, rows: 0, pitch: 0, left: 0, column: 0, front: 0 }
   const changed: number[][] = Array.from({ length: look.ceiling + 1 }, () => [])
   let cellPx = 0
   let gapPx = 0
@@ -120,8 +120,10 @@ export const createPixelField = (
   let playFrame = 0
   let turn = 0
   let clock = 0
+  let share = clampUnit(options.share ?? 0)
   let progress = options.staged ? 0 : 1
   let wave = PIXEL_WAVE_IDLE
+  let halt: (() => void) | null = null
 
   const staged = (level: number, index: number): number => {
     if (progress >= 1) return level
@@ -187,6 +189,14 @@ export const createPixelField = (
     paint()
   }
 
+  const redraw = (col: number, row: number) => {
+    const index = row * grid.cols + col
+    amounts[index] = pixelAmount(options.pattern, col, row, grid, options.seed, clock)
+    mark(index, col, row)
+  }
+
+  const frontOf = (): number => share * (grid.cols + pixelProgressReach(grid))
+
   const readInk = (): boolean => {
     const style = getComputedStyle(canvas)
     const next = style.color
@@ -212,6 +222,7 @@ export const createPixelField = (
     grid.pitch = cellPx / ratio
     grid.column = Math.min(rect.width, PIXEL_HERO_COLUMN)
     grid.left = (rect.width - grid.column) / 2
+    grid.front = frontOf()
     originX = PIXEL_END_ANCHORED_X.includes(options.pattern) ? width - grid.cols * cellPx : 0
     originY = PIXEL_END_ANCHORED_Y.includes(options.pattern) ? height - grid.rows * cellPx : 0
 
@@ -257,11 +268,24 @@ export const createPixelField = (
     turn = (turn + 1) % PIXEL_DRIFT_TURNS
     for (let row = 0; row < grid.rows; row++) {
       for (let col = 0; col < grid.cols; col++) {
-        const index = row * grid.cols + col
-        if (turns[index] !== turn) continue
-        amounts[index] = pixelAmount(options.pattern, col, row, grid, options.seed, clock)
-        mark(index, col, row)
+        if (turns[row * grid.cols + col] === turn) redraw(col, row)
       }
+    }
+    flush()
+  }
+
+  const fill = (next: number) => {
+    share = clampUnit(next)
+    const before = grid.front
+    grid.front = frontOf()
+    if (grid.front === before) return
+    const first = Math.max(
+      0,
+      Math.floor(Math.min(before, grid.front) - pixelProgressReach(grid)),
+    )
+    const last = Math.min(grid.cols, Math.ceil(Math.max(before, grid.front)))
+    for (let row = 0; row < grid.rows; row++) {
+      for (let col = first; col < last; col++) redraw(col, row)
     }
     flush()
   }
@@ -330,6 +354,7 @@ export const createPixelField = (
 
   return {
     play: () => {
+      if (halt) return halt
       let moving = 0
       let sweeping = 0
       let first = 0
@@ -353,14 +378,17 @@ export const createPixelField = (
         )
       } else idle()
 
-      return () => {
+      halt = () => {
         clearInterval(moving)
         clearInterval(sweeping)
         clearTimeout(first)
+        halt = null
         settle()
       }
+      return halt
     },
     settle,
+    fill,
     dispose: () => {
       resizer.disconnect()
       theme.disconnect()

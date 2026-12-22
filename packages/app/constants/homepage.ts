@@ -67,6 +67,8 @@ export const HOMEPAGE_FOOTER_LINK_CLASS: string =
 export const HOMEPAGE_CODE_CHIP_CLASS: string =
   'bg-gray-a3 text-foreground rounded-md border px-1.5 py-0.5 font-mono text-xs'
 
+export const HOMEPAGE_TOOL_CHIP_CLASS: string = `${HOMEPAGE_CODE_CHIP_CLASS} shrink-0 whitespace-nowrap`
+
 export const HOMEPAGE_SIGN_IN_PATH: string = `${DASHBOARD_SURFACE_ORIGIN}${APP_PATHS.DASHBOARD_SIGN_IN}`
 
 export const HOMEPAGE_SEND_OPERATION: string = 'send'

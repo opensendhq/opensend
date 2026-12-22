@@ -40,6 +40,8 @@ export const DASHBOARD_PLATFORM_KEY_KEY: string = `${PRODUCT_SLUG}-key:`
 
 export const DASHBOARD_PLATFORM_SEND_KEY: string = `${PRODUCT_SLUG}-email:`
 
+export const DASHBOARD_PLATFORM_KEY_REUSED: string = 'idempotency_key_reuse'
+
 export const DASHBOARD_PLATFORM_KEY_SCOPES: ApiScope[] = [
   'emails:send',
   'domains:read',

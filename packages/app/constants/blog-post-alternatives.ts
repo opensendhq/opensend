@@ -3,6 +3,7 @@ import { BLOG_COVER_SCENES } from '@/constants/blog-cover-scenes'
 import { BLOG_COVER_STICKER_COMPARED } from '@/constants/blog-cover-stickers'
 import { BLOG_LINKS } from '@/constants/blog-links'
 import { BLOG_SLUGS } from '@/constants/blog-slugs'
+import { BLOG_TAG_IDS } from '@/constants/blog-tag-ids'
 import { BLOG_TOPIC_IDS } from '@/constants/blog-topic-ids'
 import { docsList, docsNote, docsTable, docsText } from '@/constants/docs'
 import { BLOG_SOURCES_READ_ON } from '@/constants/blog'
@@ -13,7 +14,7 @@ import {
   HOMEPAGE_COMPARE_RESEND,
 } from '@/constants/homepage-compare'
 import { blogDate } from '@/lib/blog'
-import { homepageCompared } from '@/lib/homepage-compare'
+import { homepageComparedAt, homepageRivalEmailCents } from '@/lib/homepage-compare'
 import { homepageCount, homepageMoney } from '@/lib/homepage-pricing'
 import type { BlogPost } from '@/types/interfaces/blog'
 import {
@@ -34,17 +35,12 @@ import { FEATURE_TONES } from '@repo/ui/constants/tones'
 export const BLOG_ALTERNATIVES_SIZES: number[] = [50_000, 100_000]
 
 const priced = (): string[][] =>
-  BLOG_ALTERNATIVES_SIZES.map((emails) => {
-    const resend = homepageCompared(HOMEPAGE_COMPARE_RESEND, emails)
-    const mailgun = homepageCompared(HOMEPAGE_COMPARE_MAILGUN, emails)
-
-    return [
-      homepageCount(emails),
-      homepageMoney(resend.oursCents),
-      homepageMoney(resend.theirsCents),
-      homepageMoney(mailgun.theirsCents),
-    ]
-  })
+  homepageComparedAt(HOMEPAGE_COMPARE_RESEND, BLOG_ALTERNATIVES_SIZES).map((resend) => [
+    homepageCount(resend.emails),
+    homepageMoney(resend.oursCents),
+    homepageMoney(resend.theirsCents),
+    homepageMoney(homepageRivalEmailCents(HOMEPAGE_COMPARE_MAILGUN, resend.emails)),
+  ])
 
 export const BLOG_POST_ALTERNATIVES: BlogPost = {
   slug: BLOG_SLUGS.ALTERNATIVES,
@@ -52,9 +48,10 @@ export const BLOG_POST_ALTERNATIVES: BlogPost = {
   description: () =>
     'Seven alternatives to Resend, compared on what matters when you move: open source or not, self-hosting, marketing email, receiving, and what delivers the mail.',
   published: '2026-12-05',
-  updated: '2026-12-17',
+  updated: '2026-12-22',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topics: [BLOG_TOPIC_IDS.COMPARISONS, BLOG_TOPIC_IDS.RESEND],
+  tags: [BLOG_TAG_IDS.EMAIL_API, BLOG_TAG_IDS.PRICING, BLOG_TAG_IDS.SELF_HOSTING],
   cover: {
     tone: FEATURE_TONES.NEUTRAL,
     scene: BLOG_COVER_SCENES.GRID,

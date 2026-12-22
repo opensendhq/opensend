@@ -12,8 +12,5 @@ export const FILE_NAME_FALLBACK: string = APP_NAME.normalize('NFC')
 
 export const FILE_KIND_PREFIXES: FileKindPrefixes = {
   IMAGE: 'image/',
-  APPLICATION_PDF: 'application/pdf',
-  AUDIO: 'audio/',
   VIDEO: 'video/',
-  TEXT: 'text/',
 }

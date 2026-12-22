@@ -1,5 +1,12 @@
+import { DOCS_HEADS } from '@/constants/docs-heads'
+import { DOCS_MOVE_HEADS } from '@/constants/docs-move-heads'
 import { HOMEPAGE_AGENT_LINKS, HOMEPAGE_BUILDER_LINKS } from '@/constants/homepage-site'
-import { SITE_CLOUDFLARE_PATH, SITE_OPEN_EMAIL_PATH } from '@/constants/site-sending'
+import { siteMigratePath } from '@/constants/site-migrate-links'
+import {
+  SITE_CLOUDFLARE_PATH,
+  SITE_ENGINE_PATH,
+  SITE_OPEN_EMAIL_PATH,
+} from '@/constants/site-sending'
 import { DASHBOARD_SERVER_CLOUDFLARE_NAME } from '@/constants/dashboard-server'
 import { APP_NAME, APP_SLUG } from '@repo/api/constants/app-config'
 import type { HomepageSiteLink } from '@/types/interfaces/homepage'
@@ -95,6 +102,10 @@ export const SITE_META_COPY: Record<string, SiteMetaCopy> = {
     title: () => m['site.meta.inboundTitle'](),
     description: () => m['site.meta.inbound']({ product: PRODUCT_NAME }),
   },
+  [feature('cli')]: {
+    title: () => m['site.meta.commandLineTitle'](),
+    description: () => m['site.meta.commandLine']({ product: PRODUCT_NAME }),
+  },
   [feature('logs')]: {
     title: () => m['site.meta.logsTitle'](),
     description: () => m['site.meta.logs'](),
@@ -123,8 +134,30 @@ export const SITE_META_COPY: Record<string, SiteMetaCopy> = {
     title: () => m['site.meta.marketingTitle'](),
     description: () => m['site.meta.marketing'](),
   },
-  [fillPath(APP_PATHS.MIGRATE_PROVIDER, { provider: 'resend' })]: {
+  [APP_PATHS.TRANSACTIONAL]: {
+    title: () => m['site.meta.transactionalTitle'](),
+    description: () => m['site.meta.transactional'](),
+  },
+  [APP_PATHS.MIGRATE]: {
+    description: () => m['site.meta.migrateHub']({ product: PRODUCT_NAME }),
+  },
+  [siteMigratePath(DOCS_HEADS.RESEND.slug)]: {
     description: () => m['site.meta.migrate'](),
+  },
+  [siteMigratePath(DOCS_MOVE_HEADS.SENDGRID.slug)]: {
+    description: () => m['site.meta.moveSendgrid'](),
+  },
+  [siteMigratePath(DOCS_MOVE_HEADS.MAILGUN.slug)]: {
+    description: () => m['site.meta.moveMailgun'](),
+  },
+  [siteMigratePath(DOCS_MOVE_HEADS.POSTMARK.slug)]: {
+    description: () => m['site.meta.movePostmark'](),
+  },
+  [siteMigratePath(DOCS_MOVE_HEADS.MAILCHIMP.slug)]: {
+    description: () => m['site.meta.moveMailchimp'](),
+  },
+  [siteMigratePath(DOCS_MOVE_HEADS.CUSTOMER_IO.slug)]: {
+    description: () => m['site.meta.moveCustomerIo'](),
   },
   [APP_PATHS.PRICING]: {
     title: () => m['site.meta.pricingTitle'](),
@@ -156,6 +189,10 @@ export const SITE_META_COPY: Record<string, SiteMetaCopy> = {
     title: () => m['site.meta.providerTitle']({ provider: APP_NAME }),
     description: () => m['site.meta.platform']({ product: PRODUCT_NAME, platform: APP_NAME }),
   },
+  [SITE_ENGINE_PATH]: {
+    title: () => m['site.meta.engineTitle'](),
+    description: () => m['site.meta.engine']({ product: PRODUCT_NAME }),
+  },
   [SITE_OPEN_EMAIL_PATH]: {
     title: () => m['site.meta.providerTitle']({ provider: OPEN_EMAIL_NAME }),
     description: () =>
@@ -163,7 +200,7 @@ export const SITE_META_COPY: Record<string, SiteMetaCopy> = {
   },
   [SITE_CLOUDFLARE_PATH]: {
     title: () => m['site.meta.providerTitle']({ provider: DASHBOARD_SERVER_CLOUDFLARE_NAME }),
-    description: () => m['site.meta.cloudflare']({ product: PRODUCT_NAME }),
+    description: () => m['site.meta.cloudflare'](),
   },
   ...eachOf(HOMEPAGE_AGENT_LINKS, agentCopy),
   ...eachOf(HOMEPAGE_BUILDER_LINKS, builderCopy),

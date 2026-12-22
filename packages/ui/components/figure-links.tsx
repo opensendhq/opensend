@@ -7,7 +7,9 @@ import {
   FIGURE_LINKS_WRAPPED_COLUMNS_NARROW,
   FIGURE_LINKS_WRAPPED_ROW_CLASS,
   FIGURE_LINK_META_CLASS,
+  FIGURE_LINK_META_WRAPPED_CLASS,
   FIGURE_LINK_TEXT_CLASS,
+  FIGURE_LINK_TEXT_WRAPPED_CLASS,
   FIGURE_LINK_TILE_CLASS,
   FIGURE_TAB_CELL_ACTIVE_CLASS,
   FIGURE_TAB_CELL_CLASS,
@@ -23,6 +25,7 @@ import { ICON_LIFT_CLASS, PAGE_SCROLL_KEEP_STATE, TAB_INDICATOR_VARIANTS } from 
 import type { FigureLinksProps } from '#ui/types/interfaces/tones'
 import { TabIndicator } from '#ui/components/tab-indicator'
 import { Link } from 'react-router'
+import { gridRest } from '#ui/lib/grid-rest'
 import { cn } from '#ui/lib/utils'
 import { useId } from 'react'
 
@@ -36,7 +39,8 @@ export function FigureLinks({
   'aria-label': ariaLabel,
 }: FigureLinksProps) {
   const lineId = useId()
-  const missing = (columns: number): number => (columns - (items.length % columns)) % columns
+  const textClass = wrapped ? FIGURE_LINK_TEXT_WRAPPED_CLASS : FIGURE_LINK_TEXT_CLASS
+  const metaClass = wrapped ? FIGURE_LINK_META_WRAPPED_CLASS : FIGURE_LINK_META_CLASS
 
   return (
     <nav aria-label={ariaLabel} data-tone={tone} className={className}>
@@ -66,9 +70,9 @@ export function FigureLinks({
                   >
                     <item.icon />
                   </span>
-                  <span className={FIGURE_LINK_TEXT_CLASS}>
+                  <span className={textClass}>
                     <span className={FIGURE_TAB_LABEL_CLASS}>{item.label}</span>
-                    {item.meta ? <span className={FIGURE_LINK_META_CLASS}>{item.meta}</span> : null}
+                    {item.meta ? <span className={metaClass}>{item.meta}</span> : null}
                   </span>
                   <TabIndicator
                     layoutId={lineId}
@@ -97,9 +101,9 @@ export function FigureLinks({
                   >
                     <item.icon className={ICON_LIFT_CLASS} />
                   </span>
-                  <span className={cn(FIGURE_LINK_TEXT_CLASS, shown ? null : 'max-sm:sr-only')}>
+                  <span className={cn(textClass, shown ? null : 'max-sm:sr-only')}>
                     <span className={FIGURE_TAB_LABEL_CLASS}>{item.label}</span>
-                    {item.meta ? <span className={FIGURE_LINK_META_CLASS}>{item.meta}</span> : null}
+                    {item.meta ? <span className={metaClass}>{item.meta}</span> : null}
                   </span>
                 </Link>
               )}
@@ -107,12 +111,12 @@ export function FigureLinks({
           )
         })}
         {wrapped
-          ? Array.from({ length: missing(FIGURE_LINKS_WRAPPED_COLUMNS) }, (_, index) => (
+          ? Array.from({ length: gridRest(items.length, FIGURE_LINKS_WRAPPED_COLUMNS) }, (_, index) => (
               <li key={`wide-${index}`} aria-hidden className={FIGURE_LINKS_FILLER_CLASS} />
             ))
           : null}
         {wrapped
-          ? Array.from({ length: missing(FIGURE_LINKS_WRAPPED_COLUMNS_NARROW) }, (_, index) => (
+          ? Array.from({ length: gridRest(items.length, FIGURE_LINKS_WRAPPED_COLUMNS_NARROW) }, (_, index) => (
               <li key={`narrow-${index}`} aria-hidden className={FIGURE_LINKS_FILLER_NARROW_CLASS} />
             ))
           : null}

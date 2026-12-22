@@ -16,7 +16,7 @@ export function HomepageFooterGroup({ menu, wide = false }: HomepageFooterGroupP
               <HomepageStatus plain />
             ) : (
               <HomepageSiteLink link={link} className={HOMEPAGE_FOOTER_LINK_CLASS}>
-                {link.title()}
+                {(menu.names && link.name ? link.name : link.title)()}
               </HomepageSiteLink>
             )}
           </li>

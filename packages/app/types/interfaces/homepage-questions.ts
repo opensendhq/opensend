@@ -26,5 +26,6 @@ export interface HomepageQuestionGroup extends HomepageQuestionGroupMark {
 export interface HomepagePlanQuestions {
   free: FaqEntry
   past: FaqEntry
+  more: FaqEntry
   yearly: FaqEntry
 }

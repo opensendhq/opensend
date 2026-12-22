@@ -256,16 +256,16 @@ class Emails(Resource):
 
         Sends one email to up to fifty addresses, from an address on a verified
         domain of the workspace. Each address counts as one email of the month, and
-        on a plan that stops at its limit an email that would pass it is refused with
-        `email_limit`. It takes cc, bcc, a reply address, headers, tags, attachments,
-        a published template with its variables and a time to send at. With a topic
-        it only goes to the addresses that get that topic, and it is kept as `failed`
-        and not sent when nobody it is for does. With a topic and a time to send at,
-        the topic is checked again when that time comes, and the email goes out up to
-        a minute after it. With an idempotency key (the field, or the Idempotency-Key
-        header) a repeat within a day answers with the first email. Sent with a test
-        key, or to test addresses only, the email belongs to the sandbox: its `mode`
-        is `test`, it reaches nobody and what happens to it is simulated. With a live
+        an email that would pass the limit of the plan is refused with `email_limit`.
+        It takes cc, bcc, a reply address, headers, tags, attachments, a published
+        template with its variables and a time to send at. With a topic it only goes
+        to the addresses that get that topic, and it is kept as `failed` and not sent
+        when nobody it is for does. With a topic and a time to send at, the topic is
+        checked again when that time comes, and the email goes out up to a minute
+        after it. With an idempotency key (the field, or the Idempotency-Key header)
+        a repeat within a day answers with the first email. Sent with a test key, or
+        to test addresses only, the email belongs to the sandbox: its `mode` is
+        `test`, it reaches nobody and what happens to it is simulated. With a live
         key, an email to test addresses and real ones together is refused with
         `sandbox_mixed`.
 
@@ -295,10 +295,10 @@ class Emails(Resource):
         one that is refused refuses the whole batch, unless `validation` is
         `permissive`: then the rest are sent and the refused one is listed with its
         reason. Either way, a malformed field in any email refuses the whole batch,
-        and on a plan that stops at its limit a batch that would pass it is refused
-        with `email_limit`. After that each email is accepted or refused by itself,
-        and the answer says which. An email on a topic that nobody it is for gets
-        refuses nothing: it is kept as `failed`, and its entry says so with the code
+        and so does a batch that would pass the limit of the plan, with
+        `email_limit`. After that each email is accepted or refused by itself, and
+        the answer says which. An email on a topic that nobody it is for gets refuses
+        nothing: it is kept as `failed`, and its entry says so with the code
         `topic_opted_out`.
 
         Calls `POST /v1/emails/batch`.
@@ -977,7 +977,9 @@ class Automations(Resource):
         """Pause automation.
 
         Pauses an active automation, so nobody new enters. The people already in it
-        are held where they are, finish, or are taken out, as you choose.
+        are held where they are, finish, or are taken out, as you choose. One that
+        waits because the plan has no emails left can be paused too, and then it does
+        not go on by itself.
 
         Calls `POST /v1/automations/{id}/pause`.
 
@@ -1958,8 +1960,9 @@ class Billing(Resource):
     def plans(self) -> BillingPlansOutput:
         """List plans.
 
-        The plans, what each allows, what it costs by the month and by the year, what
-        emails past a limit cost, and which one the workspace is on.
+        The plans, what each allows, what it costs by the month and by the year, and
+        which one the workspace is on. A plan has one price: at its limit sending
+        stops, and a larger plan allows more.
 
         Calls `GET /v1/billing/plans`.
 
@@ -1971,7 +1974,9 @@ class Billing(Resource):
         """Start checkout.
 
         Answers with the address of a checkout page for a plan, paid by the month or
-        by the year. The plan changes once it is paid.
+        by the year. The plan changes once it is paid. A workspace that already pays
+        for a plan gets the address of its billing page instead, where it moves to
+        another plan or period, so that it never pays for two.
 
         Calls `POST /v1/billing/checkout`.
 

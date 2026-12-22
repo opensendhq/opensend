@@ -1,4 +1,5 @@
 import { BLOG_COVER_SEED_SPAN, BLOG_COVER_SEED_STEP } from '@/constants/blog-covers'
+import { BLOG_TAGS } from '@/constants/blog-tags'
 import { BLOG_TOPICS } from '@/constants/blog-topics'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import {
@@ -9,6 +10,7 @@ import {
   docsPagePath,
   docsResourcePath,
 } from '@/constants/docs-nav'
+import { HOMEPAGE_LINK_QUICKSTARTS } from '@/constants/homepage-quickstart-links'
 import {
   HOMEPAGE_BUILT_FOR_LINKS,
   HOMEPAGE_SITE_MENUS,
@@ -19,17 +21,21 @@ import {
   SITE_CHANGELOG_UNPICTURED,
 } from '@/constants/site-changelog-sets'
 import { SITE_DESCRIPTION_SENTENCE_END } from '@/constants/site-description'
+import type { BlogGroup } from '@/types/interfaces/blog'
+import type { DocsPageHead } from '@/types/interfaces/docs'
 import type { HomepageSiteLink } from '@/types/interfaces/homepage'
 import {
-  SHARE_CARD_APPENDED_PATHS,
+  SHARE_CARD_GUIDE_PATHS,
   SHARE_CARD_RETIRED_LINKS,
   SHARE_CARD_HOME_ID,
   SHARE_CARD_ID_ENDS,
   SHARE_CARD_ID_GAPS,
   SHARE_CARD_ID_JOIN,
+  SHARE_CARD_LAST_PATHS,
   SHARE_CARD_LEDE_MAX,
   SHARE_CARD_TONES,
 } from '@/constants/site-share'
+import { docsPlain } from '@/lib/docs-plain'
 import { siteTemplateLooks, siteTemplates } from '@/lib/templates'
 import type { ShareCard, ShareCardDraft } from '@/types/interfaces/site-share'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
@@ -54,10 +60,15 @@ const ledeOnCard = (lede: string): string => {
   return end > 0 ? lede.slice(0, end + 1) : lede
 }
 
+const docsHeadAt = (path: string): DocsPageHead | undefined =>
+  DOCS_NAV_PAGES.find((page) => docsPagePath(page.slug) === path)
+
 const docsLede = (path: string): string =>
-  DOCS_NAV_PAGES.find((page) => docsPagePath(page.slug) === path)?.lede ??
-  DOCS_INDEX.resources.find((resource) => docsResourcePath(resource.id) === path)?.summary ??
-  ''
+  docsPlain(
+    docsHeadAt(path)?.lede ??
+      DOCS_INDEX.resources.find((resource) => docsResourcePath(resource.id) === path)?.summary ??
+      '',
+  )
 
 const homeDraft = (): ShareCardDraft => ({
   path: APP_PATHS.HOME,
@@ -80,7 +91,9 @@ const siteDrafts = (): ShareCardDraft[] => [
       ...(menu.overview ? [menu.overview] : []),
       ...menu.groups.flatMap((group) => group.links),
       ...menu.cards,
-    ].flatMap((link) => linkDrafts(link, menu.label())),
+    ]
+      .filter((link) => link.parent !== HOMEPAGE_LINK_QUICKSTARTS)
+      .flatMap((link) => linkDrafts(link, menu.label())),
   ),
   ...HOMEPAGE_SITE_PAGES.flatMap((link) => linkDrafts(link, PRODUCT_NAME)),
 ]
@@ -92,10 +105,11 @@ const docsDrafts = (): ShareCardDraft[] =>
       ? tab.groups.flatMap((group) =>
           group.items
             .filter((item) => !item.outside)
+            .flatMap((item) => [item, ...(item.items ?? []).filter((child) => child.aside)])
             .map((item) => ({
               path: item.to,
               label: tab.label(),
-              title: item.label,
+              title: (item.aside ? docsHeadAt(item.to)?.title : null) ?? item.label,
               lede: docsLede(item.to),
             })),
         )
@@ -142,13 +156,21 @@ const builtForDrafts = (): ShareCardDraft[] =>
     lede: link.lede(),
   }))
 
-const topicDrafts = (): ShareCardDraft[] =>
-  Object.values(BLOG_TOPICS).map((topic) => ({
-    path: fillPath(APP_PATHS.BLOG_TOPIC, { topic: topic.id }),
-    label: m['blog.label'](),
-    title: topic.title(),
-    lede: topic.line(),
-  }))
+const groupDraft = (group: BlogGroup, path: string): ShareCardDraft => ({
+  path,
+  label: m['blog.label'](),
+  title: group.title(),
+  lede: group.line(),
+})
+
+const blogDrafts = (): ShareCardDraft[] => [
+  ...Object.values(BLOG_TOPICS).map((topic) =>
+    groupDraft(topic, fillPath(APP_PATHS.BLOG_TOPIC, { topic: topic.id })),
+  ),
+  ...Object.values(BLOG_TAGS).map((tag) =>
+    groupDraft(tag, fillPath(APP_PATHS.BLOG_TAG, { tag: tag.id })),
+  ),
+]
 
 export const shareCards = (): ShareCard[] => {
   const seen = new Set<string>()
@@ -159,11 +181,11 @@ export const shareCards = (): ShareCard[] => {
     ...otherDrafts(),
     ...trackDrafts(),
     ...builtForDrafts(),
-    ...topicDrafts(),
+    ...blogDrafts(),
   ]
   const drafts = [
-    ...listed.filter((draft) => !SHARE_CARD_APPENDED_PATHS.includes(draft.path)),
-    ...SHARE_CARD_APPENDED_PATHS.flatMap((path) =>
+    ...listed.filter((draft) => !SHARE_CARD_LAST_PATHS.includes(draft.path)),
+    ...SHARE_CARD_LAST_PATHS.flatMap((path) =>
       listed.filter((draft) => draft.path === path).slice(0, 1),
     ),
   ].filter(
@@ -177,6 +199,8 @@ export const shareCards = (): ShareCard[] => {
   return drafts.flatMap((draft, index) => {
     if (draft.retired) return []
     const id = idOf(draft.path)
+    const seed = seedOf(id)
+    const place = SHARE_CARD_GUIDE_PATHS.includes(draft.path) ? seed : index
 
     return [
       {
@@ -188,8 +212,8 @@ export const shareCards = (): ShareCard[] => {
         tone:
           draft.path === APP_PATHS.HOME
             ? FEATURE_TONES.BLUE
-            : (SHARE_CARD_TONES[index % SHARE_CARD_TONES.length] ?? FEATURE_TONES.BLUE),
-        seed: seedOf(id),
+            : (SHARE_CARD_TONES[place % SHARE_CARD_TONES.length] ?? FEATURE_TONES.BLUE),
+        seed,
       },
     ]
   })

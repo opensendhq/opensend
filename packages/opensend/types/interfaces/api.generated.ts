@@ -285,22 +285,6 @@ type BroadcastsRemoveOutput = {
   /** Always `true`: it is gone for good. */
   deleted: true
 }
-type WorkspaceGetOutputPlan = {
-  /** The id of the plan: `free`, `pro` or `max`, `self_hosted` on a server a team hosts itself, or `none` while a workspace that has to be paid for waits for its plan and can do nothing. */
-  id: string
-  /** The name of the plan. */
-  name: string
-  /** When the counts of the current month start again. */
-  renewsAt: string
-  /** How the plan is paid: by the `month` or by the `year`. `null` when nobody pays for it. */
-  interval: 'month' | 'year' | null
-  /** Until when the plan is paid for, or `null`. */
-  paidUntil: string | null
-  /** What every 1,000 emails past a limit cost on this plan, in cents of a US dollar, or `null`. */
-  extraEmailCents: number | null
-  /** Whether sending stops when the emails of the month are used up. */
-  stopsAtLimit: boolean
-}
 type ApiKeysEnrollOutput = {
   object: 'api_key'
   /** The id of the key. */
@@ -560,6 +544,42 @@ type ImagesAddOutput = {
   /** When it was last copied or tried. */
   updatedAt: string
 }
+type WorkspaceGetOutputPlan = {
+  /** The id of the plan: `free`, `starter`, `pro` or `max`, `self_hosted` on a server a team hosts itself, or `none` while a workspace that has to be paid for waits for its plan and can do nothing. */
+  id: string
+  /** The name of the plan. */
+  name: string
+  /** When the counts of the current month start again. */
+  renewsAt: string
+  /** How the plan is paid: by the `month` or by the `year`. `null` when nobody pays for it. */
+  interval: 'month' | 'year' | null
+  /** Until when the plan is paid for, or `null`. */
+  paidUntil: string | null
+  /** When the plan ends, once it is cancelled. `null` while it renews by itself. */
+  endsAt: string | null
+  /** The plan the workspace moves to when the paid period ends, after somebody chose a smaller one. `null` when no move is planned. */
+  next: {
+      /** The id of the plan it moves to. */
+      id: string
+      /** The name of that plan. */
+      name: string
+      /** How that plan is paid: by the `month` or by the `year`. */
+      interval: 'month' | 'year'
+      /** When that plan starts. */
+      startsAt: string
+    } | null
+  /** The paid plan that is on hold, because a payment did not go through or the subscription is paused. It comes back once that is settled. `null` when nothing is on hold. */
+  onHold: {
+      /** The id of the plan on hold. */
+      id: string
+      /** The name of that plan. */
+      name: string
+    } | null
+  /** Always `null`, and kept so that programs written before 2026-12-22 still work: no plan charges for emails past its limit. */
+  extraEmailCents: number | null
+  /** Whether sending stops when the emails of the month are used up, until the count starts again or the workspace moves to a larger plan. It does on every plan sold here. */
+  stopsAtLimit: boolean
+}
 type AutomationsCreateInputTriggerConditionsConditions = {
   /** What is tested: `data` (a value in what started the run), `waited` (a value in an event a wait step received), `contact` (a field or a property of the contact), `email` (what happened to an email this run sent), `event` (whether the person sent an event), `audience` (whether they are in an audience), `subscribed` (whether the contact is subscribed) or `group` (several tests as one). */
   kind: 'data' | 'waited' | 'contact' | 'email' | 'event' | 'audience' | 'subscribed' | 'group'
@@ -724,7 +744,7 @@ type BroadcastsCreateInputDesignBody = {
 export interface OpenSendInputs {
   emails: {
     /**
-     * Send email. Sends one email to up to fifty addresses, from an address on a verified domain of the workspace. Each address counts as one email of the month, and on a plan that stops at its limit an email that would pass it is refused with `email_limit`. It takes cc, bcc, a reply address, headers, tags, attachments, a published template with its variables and a time to send at. With a topic it only goes to the addresses that get that topic, and it is kept as `failed` and not sent when nobody it is for does. With a topic and a time to send at, the topic is checked again when that time comes, and the email goes out up to a minute after it. With an idempotency key (the field, or the Idempotency-Key header) a repeat within a day answers with the first email. Sent with a test key, or to test addresses only, the email belongs to the sandbox: its `mode` is `test`, it reaches nobody and what happens to it is simulated. With a live key, an email to test addresses and real ones together is refused with `sandbox_mixed`.
+     * Send email. Sends one email to up to fifty addresses, from an address on a verified domain of the workspace. Each address counts as one email of the month, and an email that would pass the limit of the plan is refused with `email_limit`. It takes cc, bcc, a reply address, headers, tags, attachments, a published template with its variables and a time to send at. With a topic it only goes to the addresses that get that topic, and it is kept as `failed` and not sent when nobody it is for does. With a topic and a time to send at, the topic is checked again when that time comes, and the email goes out up to a minute after it. With an idempotency key (the field, or the Idempotency-Key header) a repeat within a day answers with the first email. Sent with a test key, or to test addresses only, the email belongs to the sandbox: its `mode` is `test`, it reaches nobody and what happens to it is simulated. With a live key, an email to test addresses and real ones together is refused with `sandbox_mixed`.
      *
      * Calls `POST /v1/emails`.
      * @see https://opensend.sh/docs/sdk/emails/send
@@ -785,7 +805,7 @@ export interface OpenSendInputs {
       idempotencyKey?: string
     }
     /**
-     * Send emails in a batch. Sends up to a hundred emails in one request. Every email is checked first and one that is refused refuses the whole batch, unless `validation` is `permissive`: then the rest are sent and the refused one is listed with its reason. Either way, a malformed field in any email refuses the whole batch, and on a plan that stops at its limit a batch that would pass it is refused with `email_limit`. After that each email is accepted or refused by itself, and the answer says which. An email on a topic that nobody it is for gets refuses nothing: it is kept as `failed`, and its entry says so with the code `topic_opted_out`.
+     * Send emails in a batch. Sends up to a hundred emails in one request. Every email is checked first and one that is refused refuses the whole batch, unless `validation` is `permissive`: then the rest are sent and the refused one is listed with its reason. Either way, a malformed field in any email refuses the whole batch, and so does a batch that would pass the limit of the plan, with `email_limit`. After that each email is accepted or refused by itself, and the answer says which. An email on a topic that nobody it is for gets refuses nothing: it is kept as `failed`, and its entry says so with the code `topic_opted_out`.
      *
      * Calls `POST /v1/emails/batch`.
      * @see https://opensend.sh/docs/sdk/emails/batch
@@ -2063,7 +2083,7 @@ export interface OpenSendInputs {
       id: string
     }
     /**
-     * Pause automation. Pauses an active automation, so nobody new enters. The people already in it are held where they are, finish, or are taken out, as you choose.
+     * Pause automation. Pauses an active automation, so nobody new enters. The people already in it are held where they are, finish, or are taken out, as you choose. One that waits because the plan has no emails left can be paused too, and then it does not go on by itself.
      *
      * Calls `POST /v1/automations/{id}/pause`.
      * @see https://opensend.sh/docs/sdk/automations/pause
@@ -2896,7 +2916,7 @@ export interface OpenSendInputs {
   }
   billing: {
     /**
-     * List plans. The plans, what each allows, what it costs by the month and by the year, what emails past a limit cost, and which one the workspace is on.
+     * List plans. The plans, what each allows, what it costs by the month and by the year, and which one the workspace is on. A plan has one price: at its limit sending stops, and a larger plan allows more.
      *
      * Calls `GET /v1/billing/plans`.
      * @see https://opensend.sh/docs/sdk/billing/plans
@@ -2904,15 +2924,15 @@ export interface OpenSendInputs {
      */
     plans: Record<string, never>
     /**
-     * Start checkout. Answers with the address of a checkout page for a plan, paid by the month or by the year. The plan changes once it is paid.
+     * Start checkout. Answers with the address of a checkout page for a plan, paid by the month or by the year. The plan changes once it is paid. A workspace that already pays for a plan gets the address of its billing page instead, where it moves to another plan or period, so that it never pays for two.
      *
      * Calls `POST /v1/billing/checkout`.
      * @see https://opensend.sh/docs/sdk/billing/checkout
      * @see https://opensend.sh/docs/api/billing/checkout
      */
     checkout: {
-      /** The plan to buy: `pro` or `max`. */
-      planId: 'free' | 'pro' | 'max'
+      /** The plan to buy: `starter`, `pro` or `max`. */
+      planId: 'free' | 'starter' | 'pro' | 'max'
       /** Pay by the `month` or by the `year`. By the month when left out. */
       interval?: 'month' | 'year'
     }
@@ -3532,7 +3552,7 @@ export interface OpenSendInputs {
 
 export interface OpenSendOutputs {
   emails: {
-    /** Send email. Sends one email to up to fifty addresses, from an address on a verified domain of the workspace. Each address counts as one email of the month, and on a plan that stops at its limit an email that would pass it is refused with `email_limit`. It takes cc, bcc, a reply address, headers, tags, attachments, a published template with its variables and a time to send at. With a topic it only goes to the addresses that get that topic, and it is kept as `failed` and not sent when nobody it is for does. With a topic and a time to send at, the topic is checked again when that time comes, and the email goes out up to a minute after it. With an idempotency key (the field, or the Idempotency-Key header) a repeat within a day answers with the first email. Sent with a test key, or to test addresses only, the email belongs to the sandbox: its `mode` is `test`, it reaches nobody and what happens to it is simulated. With a live key, an email to test addresses and real ones together is refused with `sandbox_mixed`. */
+    /** Send email. Sends one email to up to fifty addresses, from an address on a verified domain of the workspace. Each address counts as one email of the month, and an email that would pass the limit of the plan is refused with `email_limit`. It takes cc, bcc, a reply address, headers, tags, attachments, a published template with its variables and a time to send at. With a topic it only goes to the addresses that get that topic, and it is kept as `failed` and not sent when nobody it is for does. With a topic and a time to send at, the topic is checked again when that time comes, and the email goes out up to a minute after it. With an idempotency key (the field, or the Idempotency-Key header) a repeat within a day answers with the first email. Sent with a test key, or to test addresses only, the email belongs to the sandbox: its `mode` is `test`, it reaches nobody and what happens to it is simulated. With a live key, an email to test addresses and real ones together is refused with `sandbox_mixed`. */
     send: {
       object: 'email'
       /** The id of the email. */
@@ -3589,7 +3609,7 @@ export interface OpenSendOutputs {
       /** What has happened to the email, oldest first. */
       events: EmailsSendOutputEvents[]
     }
-    /** Send emails in a batch. Sends up to a hundred emails in one request. Every email is checked first and one that is refused refuses the whole batch, unless `validation` is `permissive`: then the rest are sent and the refused one is listed with its reason. Either way, a malformed field in any email refuses the whole batch, and on a plan that stops at its limit a batch that would pass it is refused with `email_limit`. After that each email is accepted or refused by itself, and the answer says which. An email on a topic that nobody it is for gets refuses nothing: it is kept as `failed`, and its entry says so with the code `topic_opted_out`. */
+    /** Send emails in a batch. Sends up to a hundred emails in one request. Every email is checked first and one that is refused refuses the whole batch, unless `validation` is `permissive`: then the rest are sent and the refused one is listed with its reason. Either way, a malformed field in any email refuses the whole batch, and so does a batch that would pass the limit of the plan, with `email_limit`. After that each email is accepted or refused by itself, and the answer says which. An email on a topic that nobody it is for gets refuses nothing: it is kept as `failed`, and its entry says so with the code `topic_opted_out`. */
     batch: {
       object: 'list'
       /** One entry for each email you sent, in the same order. */
@@ -3678,6 +3698,8 @@ export interface OpenSendOutputs {
       topicId: string | null
       /** `draft` until it is sent or scheduled, `scheduled` until its time, `sending` while it goes out, `sent` after that. */
       status: 'draft' | 'scheduled' | 'sent' | 'sending'
+      /** Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned or the plan is larger. */
+      pausedReason: 'limit' | null
       /** When it starts sending, or `null` when no time is set. */
       scheduledAt: string | null
       /** When the last message was handed over, or `null`. */
@@ -3754,6 +3776,8 @@ export interface OpenSendOutputs {
           topicId: string | null
           /** `draft` until it is sent or scheduled, `scheduled` until its time, `sending` while it goes out, `sent` after that. */
           status: 'draft' | 'scheduled' | 'sent' | 'sending'
+          /** Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned or the plan is larger. */
+          pausedReason: 'limit' | null
           /** When it starts sending, or `null` when no time is set. */
           scheduledAt: string | null
           /** When the last message was handed over, or `null`. */
@@ -4144,7 +4168,7 @@ export interface OpenSendOutputs {
       description: string
       /** `draft` until it is published, `active` while people can enter, `paused` when it is held. */
       status: 'draft' | 'active' | 'paused'
-      /** Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month. `null` while it is not paused. */
+      /** Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month, which ends by itself once the month has turned or the plan is larger. `null` while it is not paused. */
       pausedReason: 'manual' | 'sender' | 'template' | 'audience' | 'webhook' | 'limit' | 'model' | null
       /** More about why it is paused. Empty when a person paused it. */
       pausedDetail: string
@@ -4418,7 +4442,7 @@ export interface OpenSendOutputs {
     update: OpenSendOutputs['automations']['create']
     /** Publish automation. Makes the copy you edit the one that runs, as a new version. A draft becomes active, and a paused automation stays paused until you resume it. People already in it go on with the steps of the version they entered on, under the rules just published. It is refused while something is missing, and the answer says what. */
     publish: OpenSendOutputs['automations']['create']
-    /** Pause automation. Pauses an active automation, so nobody new enters. The people already in it are held where they are, finish, or are taken out, as you choose. */
+    /** Pause automation. Pauses an active automation, so nobody new enters. The people already in it are held where they are, finish, or are taken out, as you choose. One that waits because the plan has no emails left can be paused too, and then it does not go on by itself. */
     pause: OpenSendOutputs['automations']['create']
     /** Resume automation. Starts a paused automation again. The people who were held go on from where they stopped. */
     resume: OpenSendOutputs['automations']['create']
@@ -4480,7 +4504,7 @@ export interface OpenSendOutputs {
           description: string
           /** `draft` until it is published, `active` while people can enter, `paused` when it is held. */
           status: 'draft' | 'active' | 'paused'
-          /** Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month. `null` while it is not paused. */
+          /** Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month, which ends by itself once the month has turned or the plan is larger. `null` while it is not paused. */
           pausedReason: 'manual' | 'sender' | 'template' | 'audience' | 'webhook' | 'limit' | 'model' | null
           /** More about why it is paused. Empty when a person paused it. */
           pausedDetail: string
@@ -5664,21 +5688,21 @@ export interface OpenSendOutputs {
     remove: BroadcastsRemoveOutput
   }
   billing: {
-    /** List plans. The plans, what each allows, what it costs by the month and by the year, what emails past a limit cost, and which one the workspace is on. */
+    /** List plans. The plans, what each allows, what it costs by the month and by the year, and which one the workspace is on. A plan has one price: at its limit sending stops, and a larger plan allows more. */
     plans: {
       object: 'list'
       /** Every plan, cheapest first. */
       data: Array<{
           object: 'plan'
-          /** The id of the plan: `free`, `pro` or `max`. */
-          id: 'free' | 'pro' | 'max'
+          /** The id of the plan: `free`, `starter`, `pro` or `max`. */
+          id: 'free' | 'starter' | 'pro' | 'max'
           /** The name of the plan. */
           name: string
           /** What it costs a month, in cents of a US dollar. */
           priceCents: number
           /** What a year costs when it is paid by the year, in cents of a US dollar. */
           yearlyPriceCents: number
-          /** What every 1,000 emails past a limit cost, in cents of a US dollar. `null` when sending stops at the limit instead. */
+          /** Always `null`, and kept so that programs written before 2026-12-22 still work: sending stops at the limit of a plan, and nothing is charged past it. */
           extraEmailCents: number | null
           /** What the plan allows, by limit id: emails and requests in a month, the rest at any one time, with `storage` in bytes. An id the plan leaves out has no limit. */
           limits: {
@@ -5696,16 +5720,16 @@ export interface OpenSendOutputs {
       /** How the current plan is paid: by the `month` or by the `year`. `null` when nobody pays for it. */
       interval: 'month' | 'year' | null
     }
-    /** Start checkout. Answers with the address of a checkout page for a plan, paid by the month or by the year. The plan changes once it is paid. */
+    /** Start checkout. Answers with the address of a checkout page for a plan, paid by the month or by the year. The plan changes once it is paid. A workspace that already pays for a plan gets the address of its billing page instead, where it moves to another plan or period, so that it never pays for two. */
     checkout: {
       object: 'checkout'
-      /** The address of the page to send the person to. */
+      /** The address of the page to send the person to: the checkout, or the billing page. */
       url: string
     }
     /** Open billing portal. Answers with the address of the page where the card, the plan and past invoices are managed. */
     portal: {
       object: 'checkout'
-      /** The address of the page to send the person to. */
+      /** The address of the page to send the person to: the checkout, or the billing page. */
       url: string
     }
     /** List invoices. What the workspace has been charged, newest first, up to 50 invoices. The list is empty when no payment provider is connected. */
@@ -5943,11 +5967,11 @@ export interface OpenSendOutputs {
           /** How much of it is used: emails and requests this month, everything else as it stands now. */
           used: number
         }>
-      /** What this month has used beyond the plan. Zero on a plan that stops at its limits. */
+      /** Kept so that programs written before 2026-12-22 still work. Both numbers are zero. */
       extra: {
-          /** How many emails went past the limits of the plan this month. */
+          /** Always `0`: no email is sent past the limits of a plan. */
           emails: number
-          /** What they cost so far, in cents of a US dollar. */
+          /** Always `0`: nothing is charged beyond the price of the plan. */
           cents: number
         }
       /** Who is asking. */
@@ -6059,7 +6083,7 @@ export interface OpenSendOutputs {
           name: string
           /** The address of the picture of the workspace, or `null` when it has none. */
           image: string | null
-          /** The id of the plan the workspace is on: `free`, `pro` or `max`, `self_hosted` on a server a team hosts itself, or `none` while a workspace that has to be paid for waits for its plan. */
+          /** The id of the plan the workspace is on: `free`, `starter`, `pro` or `max`, `self_hosted` on a server a team hosts itself, or `none` while a workspace that has to be paid for waits for its plan. */
           plan: string
           /** The role of the person there, or `null` for an API key. */
           role: 'owner' | 'admin' | 'member' | 'viewer' | null

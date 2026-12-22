@@ -17,6 +17,7 @@ import {
 import { Globe } from '@phosphor-icons/react'
 import { DASHBOARD_DOMAIN_STATUSES } from '@repo/api/constants/dashboard-sets'
 import { m } from '@repo/messages/paraglide/messages'
+import { AnimatedNumber } from '@repo/ui/components/animated-number'
 import { PixelLoader } from '@repo/ui/components/pixel-loader'
 import { Badge } from '@repo/ui/components/badge'
 import { DataTable } from '@repo/ui/components/data-table'
@@ -70,7 +71,9 @@ export function SiteDomainsVerify() {
             <PixelLoader className="text-muted-foreground size-3" />
           )}
           <span className="text-foreground shrink-0 tabular-nums">
-            {m['site.domains.verifyFound']({ found, total: DASHBOARD_RECORDS().length })}
+            <AnimatedNumber
+              value={m['site.domains.verifyFound']({ found, total: DASHBOARD_RECORDS().length })}
+            />
           </span>
         </div>
       </SiteWindow>

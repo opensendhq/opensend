@@ -3074,7 +3074,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "code": "email_limit",
       "status": 403,
       "type": "permission_error",
-      "message": "This workspace has sent every email its plan allows this month. Sending starts again on the first of the month, or move to a larger plan."
+      "message": "This is more email than the plan of this workspace has left this month. The count starts again on the first of the month, and a larger plan has more room now."
     },
     {
       "code": "broadcast_empty",
@@ -3768,7 +3768,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
   },
   "sdk": {
     "package": "@open-send/sdk",
-    "version": "1.6.0",
+    "version": "1.7.0",
     "node": "20.3.0",
     "keyEnv": "OPENSEND_API_KEY",
     "urlEnv": "OPENSEND_API_URL",
@@ -3818,7 +3818,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
     "python": {
       "package": "opensend-sdk",
       "module": "opensend",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "floor": "3.11",
       "keyEnv": "OPENSEND_API_KEY",
       "urlEnv": "OPENSEND_API_URL",
@@ -3863,7 +3863,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
     "ruby": {
       "package": "opensend-sdk",
       "module": "OpenSend",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "floor": "3.3",
       "keyEnv": "OPENSEND_API_KEY",
       "urlEnv": "OPENSEND_API_URL",
@@ -3908,7 +3908,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
     "go": {
       "package": "github.com/opensendhq/opensend-go",
       "module": "opensend",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "floor": "1.26",
       "keyEnv": "OPENSEND_API_KEY",
       "urlEnv": "OPENSEND_API_URL",
@@ -3957,7 +3957,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
     "php": {
       "package": "opensend/sdk",
       "module": "OpenSend",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "floor": "8.2",
       "keyEnv": "OPENSEND_API_KEY",
       "urlEnv": "OPENSEND_API_URL",
@@ -3998,7 +3998,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
     "java": {
       "package": "sh.opensend:opensend",
       "module": "sh.opensend",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "floor": "17",
       "keyEnv": "OPENSEND_API_KEY",
       "urlEnv": "OPENSEND_API_URL",
@@ -4043,7 +4043,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
     "dotnet": {
       "package": "OpenSend",
       "module": "OpenSend",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "floor": "8",
       "keyEnv": "OPENSEND_API_KEY",
       "urlEnv": "OPENSEND_API_URL",
@@ -4088,7 +4088,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
     "rust": {
       "package": "opensend",
       "module": "opensend",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "floor": "1.88",
       "keyEnv": "OPENSEND_API_KEY",
       "urlEnv": "OPENSEND_API_URL",
@@ -4270,36 +4270,42 @@ export const DOCS_INDEX: DashboardDocsIndex = {
     "clients": [
       {
         "id": "claude-code",
+        "typed": "claude-code",
         "name": "Claude Code",
         "how": "Run this in a terminal:",
         "config": "claude mcp add --scope user opensend -- opensend mcp serve"
       },
       {
         "id": "claude-desktop",
+        "typed": "claude-desktop",
         "name": "Claude Desktop",
         "how": "Add this to claude_desktop_config.json, which Settings, Developer, Edit Config opens:",
         "config": "{\n  \"mcpServers\": {\n    \"opensend\": {\n      \"command\": \"opensend\",\n      \"args\": [\n        \"mcp\",\n        \"serve\"\n      ]\n    }\n  }\n}"
       },
       {
         "id": "cursor",
+        "typed": "grok-build",
         "name": "Grok Build",
         "how": "Add this to ~/.cursor/mcp.json, or to .cursor/mcp.json in a project. Grok Build, which Cursor became, reads those files:",
         "config": "{\n  \"mcpServers\": {\n    \"opensend\": {\n      \"command\": \"opensend\",\n      \"args\": [\n        \"mcp\",\n        \"serve\"\n      ]\n    }\n  }\n}"
       },
       {
         "id": "vscode",
+        "typed": "vscode",
         "name": "VS Code",
         "how": "Add this to .mcp.json at the root of a project, or to ~/.copilot/mcp-config.json for every project:",
         "config": "{\n  \"mcpServers\": {\n    \"opensend\": {\n      \"type\": \"stdio\",\n      \"command\": \"opensend\",\n      \"args\": [\n        \"mcp\",\n        \"serve\"\n      ]\n    }\n  }\n}"
       },
       {
         "id": "codex",
+        "typed": "codex",
         "name": "Codex",
         "how": "Add this to ~/.codex/config.toml:",
         "config": "[mcp_servers.opensend]\ncommand = \"opensend\"\nargs = [\"mcp\", \"serve\"]"
       },
       {
         "id": "gemini",
+        "typed": "gemini",
         "name": "Gemini CLI",
         "how": "Add this to ~/.gemini/settings.json:",
         "config": "{\n  \"mcpServers\": {\n    \"opensend\": {\n      \"command\": \"opensend\",\n      \"args\": [\n        \"mcp\",\n        \"serve\"\n      ]\n    }\n  }\n}"
@@ -4318,10 +4324,13 @@ export const DOCS_INDEX: DashboardDocsIndex = {
     "branchByPlan": "import { OpenSend } from '@open-send/sdk'\n\nconst opensend = new OpenSend()\n\nexport async function welcomeByPlan(from: string) {\n  const flow = await opensend.automations.create({\n    name: 'Welcome by plan',\n    trigger: { kind: 'event', event: 'plan.chosen' },\n    steps: [\n      {\n        id: 'plan',\n        kind: 'branch',\n        branches: [\n          {\n            name: 'Pro',\n            conditions: [{ kind: 'data', field: 'plan', operator: 'equals', value: 'pro' }],\n            to: 'pro',\n          },\n          {\n            name: 'Team',\n            conditions: [{ kind: 'data', field: 'plan', operator: 'equals', value: 'team' }],\n            to: 'team',\n          },\n        ],\n        no: 'free',\n      },\n      { id: 'pro', kind: 'send_email', from, subject: 'Welcome to Pro', text: 'Pro is on.', next: null },\n      { id: 'team', kind: 'send_email', from, subject: 'Welcome to Team', text: 'Your team has its space.', next: null },\n      { id: 'free', kind: 'send_email', from, subject: 'Welcome', text: 'You are on the free plan.', next: null },\n    ],\n  })\n  await opensend.automations.publish(flow.id)\n  console.log(flow.steps.length)\n  return flow.id\n}",
     "sendAttachments": "{\n  \"from\": \"Acme <hello@mail.example.com>\",\n  \"to\": \"ada@example.com\",\n  \"subject\": \"Your invoice\",\n  \"html\": \"<p><img src=\\\"cid:logo\\\" alt=\\\"Acme\\\"></p><p>The invoice is attached.</p>\",\n  \"text\": \"The invoice is attached.\",\n  \"attachments\": [\n    { \"filename\": \"invoice.pdf\", \"path\": \"https://example.com/invoices/2026-11.pdf\" },\n    { \"filename\": \"note.txt\", \"content\": \"VGhhbmsgeW91Lg==\" },\n    {\n      \"filename\": \"logo.png\",\n      \"content\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=\",\n      \"contentId\": \"logo\"\n    }\n  ]\n}",
     "sendTemplate": "{\n  \"from\": \"Acme <hello@mail.example.com>\",\n  \"to\": \"ada@example.com\",\n  \"template\": {\n    \"id\": \"monthly-receipt\",\n    \"variables\": { \"MONTH\": \"November\", \"PRICE\": \"$24.00\" }\n  }\n}",
+    "sendReceipt": "import { OpenSend } from '@open-send/sdk'\n\ninterface Order {\n  id: string\n  email: string\n  month: string\n  total: string\n}\n\nconst opensend = new OpenSend()\n\nexport async function sendReceipt(order: Order) {\n  const email = await opensend.emails.send(\n    {\n      from: 'Acme <billing@mail.example.com>',\n      to: order.email,\n      template: {\n        id: 'monthly-receipt',\n        variables: {\n          MONTH: order.month,\n          PRICE: order.total,\n        },\n      },\n    },\n    { idempotencyKey: `receipt-${order.id}` },\n  )\n  console.log(email.id, email.status)\n}",
+    "trialEnding": "import { OpenSend } from '@open-send/sdk'\n\nconst opensend = new OpenSend()\n\nexport async function trialEnding(audienceId: string) {\n  const flow = await opensend.automations.create({\n    name: 'Trial ending',\n    trigger: {\n      kind: 'date',\n      audienceId,\n      property: 'trial_ends_at',\n      offsetDays: -3,\n      time: '09:00',\n    },\n    steps: [\n      {\n        id: 'notice',\n        kind: 'send_email',\n        from: 'Acme <hello@mail.example.com>',\n        subject: 'Your trial ends in three days',\n        text: 'Choose a plan to keep your workspace.',\n      },\n    ],\n    settings: { respectUnsubscribes: false },\n  })\n  await opensend.automations.publish(flow.id)\n  return flow.id\n}",
     "templateDesign": "import { OpenSend } from '@open-send/sdk'\n\nconst opensend = new OpenSend()\n\nconst template = await opensend.templates.create({\n  name: 'Order shipped',\n  subject: 'Your order {{ORDER}} is on its way',\n  design: {\n    preview: 'Order {{ORDER}} has shipped',\n    style: { backgroundColor: '#f4f4f5', maxWidth: '600px', fontFamily: 'Arial, sans-serif' },\n    body: [\n      {\n        kind: 'Container',\n        style: { backgroundColor: '#ffffff', padding: '24px' },\n        children: [\n          { kind: 'Heading', as: 'h2', text: 'Thanks, {{NAME}}' },\n          { kind: 'Text', text: 'Your order {{ORDER}} left our warehouse today.' },\n          {\n            kind: 'Button',\n            href: '{{TRACKING_URL}}',\n            text: 'Follow your order',\n            style: { backgroundColor: '#111111', color: '#ffffff', padding: '12px 20px' },\n          },\n        ],\n      },\n    ],\n  },\n})\n\nconsole.log(template.variables, template.text)",
     "templateStarter": "import { OpenSend } from '@open-send/sdk'\n\nconst opensend = new OpenSend()\n\nconst starters = await opensend.templates.starters({ category: 'commerce' })\n\nconst template = await opensend.templates.create({\n  name: 'Shipping notice',\n  starter: 'order-shipped',\n  style: 'modern',\n})\n\nconsole.log(starters.total, template.subject, template.defaults)",
     "broadcastStarter": "import { OpenSend } from '@open-send/sdk'\n\nconst opensend = new OpenSend()\n\nconst audience = await opensend.audiences.create({ name: 'Product news' })\n\nconst broadcast = await opensend.broadcasts.create({\n  name: 'August changelog',\n  audienceId: audience.id,\n  starter: 'product-announcement',\n  style: 'dark',\n})\n\nconsole.log(broadcast.subject, broadcast.status)",
     "cliCommands": "opensend emails list --status bounced --limit 20\nopensend domains update dom_02 --click-tracking\nopensend domains update dom_02 --click-tracking=false\nopensend webhooks create --url https://example.com/hooks/mail --events email.delivered,email.bounced\nopensend emails send --tags '{\"category\":\"receipt\"}' --input '{\"from\":\"Acme <hello@mail.example.com>\",\"to\":\"ada@example.com\",\"subject\":\"Hi\",\"text\":\"Hello\"}'\nopensend emails list --limit 1 --all --max 2\nopensend emails send --help",
+    "cliRelease": "name: Release mail\n\non:\n  release:\n    types: [published]\n\njobs:\n  mail:\n    runs-on: ubuntu-latest\n    steps:\n      - run: >\n          npx --yes @open-send/cli emails send\n          --from 'Acme <releases@mail.example.com>'\n          --to team@example.com\n          --subject \"$TAG is out\"\n          --text \"What changed: $LINK\"\n          --idempotency-key \"release-$TAG\"\n          --no-input\n        env:\n          OPENSEND_API_KEY: ${{ secrets.OPENSEND_API_KEY }}\n          TAG: ${{ github.event.release.tag_name }}\n          LINK: ${{ github.event.release.html_url }}",
     "mcpCall": "curl -X POST \"https://mcp.opensend.sh\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"domains_list\",\"arguments\":{\"status\":\"pending\"}}}'",
     "mcpCheck": "curl -X POST \"https://mcp.opensend.sh\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"domains_create\",\"arguments\":{\"name\":\"updates.example.com\"},\"_meta\":{\"opensend/check\":true}}}'",
     "pythonSetup": "from opensend import OpenSend\n\nopensend = OpenSend()",

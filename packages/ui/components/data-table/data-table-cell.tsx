@@ -2,6 +2,7 @@ import { DATA_CELL_KINDS, DATA_COLUMN_ALIGNS, HIDE_BELOW, INTERACTIVE, KIND } fr
 import type { DataTableCellProps } from '#ui/types/interfaces/ui'
 import { isRaised } from '#ui/lib/data-table'
 import { cn } from '#ui/lib/utils'
+import { AnimatedNumber } from '#ui/components/animated-number'
 import { DataTableRowLink } from '#ui/components/data-table/data-table-row-link'
 
 export function DataTableCell<T>({
@@ -49,6 +50,8 @@ export function DataTableCell<T>({
           >
             {content}
           </DataTableRowLink>
+        ) : kindName === DATA_CELL_KINDS.NUMBER ? (
+          <AnimatedNumber value={content} />
         ) : (
           content
         )}

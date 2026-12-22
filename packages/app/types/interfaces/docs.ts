@@ -19,6 +19,7 @@ import type {
   DashboardDocsResource,
 } from '@repo/api/types/interfaces/dashboard-docs'
 import type { CodeSample } from '@repo/ui/types/interfaces/code-samples'
+import type { PixelTallyGroup } from '@repo/ui/types/interfaces/pixel'
 import type { StudioBack } from '@repo/ui/types/interfaces/shell'
 import type { ResponsiveTableGroup } from '@repo/ui/types/interfaces/ui'
 import type { Language } from '@repo/ui/types/types/docs'
@@ -35,6 +36,7 @@ export interface DocsBlockKinds {
   TABLE: 'table'
   VIEW: 'view'
   WALKTHROUGH: 'walkthrough'
+  TALLY: 'tally'
 }
 
 export interface DocsScenes {
@@ -218,6 +220,9 @@ export interface DocsViews {
   COMMANDS: 'commands'
   TOOLS: 'tools'
   PLANS: 'plans'
+  LANGUAGES: 'languages'
+  FRAMEWORKS: 'frameworks'
+  PLATFORMS: 'platforms'
 }
 
 export interface DocsSurfaces {
@@ -246,6 +251,7 @@ export interface DocsCodeBlock {
   language: Language
   code: string
   caption?: string
+  fold?: boolean
 }
 
 export interface DocsSamplesBlock {
@@ -263,6 +269,18 @@ export interface DocsTableBlock {
   label: string
   head: string[]
   rows: string[][]
+  wide?: boolean
+}
+
+export interface DocsTallyBlock {
+  kind: DocsBlockKinds['TALLY']
+  caption: string
+  unit: string
+  head: [label: string, value: string]
+  groups: PixelTallyGroup[]
+  total?: number
+  lines?: number
+  code?: boolean
 }
 
 export interface DocsViewBlock {
@@ -418,17 +436,96 @@ export interface DocsPageMeta {
 
 export interface DocsPageHead {
   slug: string
+  label?: string
   title: string
   lede: string
   meta?: DocsPageMeta
 }
 
+export interface DocsGuideHead extends DocsPageHead {
+  label: string
+  mark: string
+}
+
+export interface DocsGuideHeads {
+  NODEJS: DocsGuideHead
+  BUN: DocsGuideHead
+  DENO: DocsGuideHead
+  PYTHON: DocsGuideHead
+  RUBY: DocsGuideHead
+  GO: DocsGuideHead
+  PHP: DocsGuideHead
+  JAVA: DocsGuideHead
+  DOTNET: DocsGuideHead
+  RUST: DocsGuideHead
+  ELIXIR: DocsGuideHead
+  NEXTJS: DocsGuideHead
+  REACT_ROUTER: DocsGuideHead
+  NUXT: DocsGuideHead
+  SVELTEKIT: DocsGuideHead
+  ASTRO: DocsGuideHead
+  TANSTACK_START: DocsGuideHead
+  EXPRESS: DocsGuideHead
+  HONO: DocsGuideHead
+  FASTIFY: DocsGuideHead
+  NESTJS: DocsGuideHead
+  DJANGO: DocsGuideHead
+  FLASK: DocsGuideHead
+  FASTAPI: DocsGuideHead
+  RAILS: DocsGuideHead
+  LARAVEL: DocsGuideHead
+  SYMFONY: DocsGuideHead
+  SPRING_BOOT: DocsGuideHead
+  ASPNET_CORE: DocsGuideHead
+  AXUM: DocsGuideHead
+  PHOENIX: DocsGuideHead
+  CLOUDFLARE_WORKERS: DocsGuideHead
+  VERCEL: DocsGuideHead
+  NETLIFY: DocsGuideHead
+  AWS_LAMBDA: DocsGuideHead
+  SUPABASE: DocsGuideHead
+  CONVEX: DocsGuideHead
+  BETTER_AUTH: DocsGuideHead
+}
+
+export interface DocsGuidePart {
+  title: string
+  blocks: DocsBlock[]
+}
+
+export interface DocsGuideParts {
+  start?: string
+  install?: DocsBlock[]
+  key: DocsBlock[]
+  send: DocsGuidePart
+  more?: DocsSection[]
+  webhooks?: DocsGuidePart
+  notes: string[]
+  next: string[]
+}
+
+export interface DocsGuideGroup {
+  id: DocsView
+  label: () => string
+  heads: DocsGuideHead[]
+}
+
 export interface DocsPage extends DocsPageHead {
   sections: DocsSection[]
+  links?: Record<string, string>
+}
+
+export interface DocsMoveHeads {
+  SENDGRID: DocsGuideHead
+  MAILGUN: DocsGuideHead
+  POSTMARK: DocsGuideHead
+  MAILCHIMP: DocsGuideHead
+  CUSTOMER_IO: DocsGuideHead
 }
 
 export interface DocsHeads {
   START: DocsPageHead
+  QUICKSTARTS: DocsPageHead
   AUTHENTICATION: DocsPageHead
   SANDBOX: DocsPageHead
   SENDING: DocsPageHead
@@ -440,7 +537,8 @@ export interface DocsHeads {
   SUPPRESSIONS: DocsPageHead
   WEBHOOKS: DocsPageHead
   CONNECTIONS: DocsPageHead
-  RESEND: DocsPageHead
+  MIGRATE: DocsPageHead
+  RESEND: DocsGuideHead
   HOSTING: DocsPageHead
   SDK: DocsPageHead
   CLI: DocsPageHead
@@ -517,11 +615,15 @@ export interface DocsTesterAuths {
 export interface DocsNavLink {
   to: string
   label: string
+  under?: string
 }
 
 export interface DocsNavItem {
   to: string
   label: string
+  mark?: string
+  caption?: () => string
+  aside?: boolean
   verb?: string
   outside?: boolean
   items?: DocsNavItem[]
@@ -845,4 +947,12 @@ export interface DocsTableView {
 export interface DocsPageViewProps {
   page: DocsPage
   start?: boolean
+}
+
+export interface DocsTopicPageProps {
+  slug: string
+}
+
+export interface DocsGuidesListProps {
+  group: DocsGuideGroup
 }

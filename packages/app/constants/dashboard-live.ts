@@ -153,7 +153,12 @@ export const DASHBOARD_LIMIT_LABELS: Record<string, () => string> = {
 
 export const DASHBOARD_STORAGE_LIMIT_ID: string = 'storage'
 
-export const DASHBOARD_PLAN_SUMMARY_IDS: string[] = ['transactional', 'domains', 'members']
+export const DASHBOARD_PLAN_SUMMARY_IDS: string[] = [
+  'transactional',
+  'contacts',
+  'domains',
+  'members',
+]
 
 export const DASHBOARD_UNLIMITED_WORD = (): string => m['dashboard.live.unlimitedWord']()
 
@@ -280,6 +285,17 @@ export const DASHBOARD_AUTOMATION_LOOKS = (): Record<
     badge: 'warning',
   },
 })
+
+export const DASHBOARD_WAITING_LOOK = (): DashboardStatusLook => ({
+  label: m['dashboard.live.waitingLook'](),
+  badge: 'warning',
+})
+
+export const dashboardAutomationLook = (
+  status: DashboardAutomationStatus,
+  waiting: boolean | undefined,
+): DashboardStatusLook =>
+  waiting ? DASHBOARD_WAITING_LOOK() : DASHBOARD_AUTOMATION_LOOKS()[status]
 
 export const DASHBOARD_MEMBERS_LIMIT_ID: string = 'members'
 

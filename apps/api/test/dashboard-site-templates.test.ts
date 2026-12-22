@@ -19,6 +19,23 @@ import { starterSpecs } from '#api/lib/dashboard/starters'
 const here = dirname(fileURLToPath(import.meta.url))
 const constants = resolve(here, '../../../packages/app/constants')
 const folder = resolve(here, '../../web/public', DASHBOARD_SITE_TEMPLATES_PREVIEW_DIR)
+const productCode = resolve(here, '../../../packages/app')
+
+const LETTERS_SCRIPT = `
+import { SITE_LETTERS_KINDS, SITE_LETTERS_MARKETING, SITE_LETTERS_PRODUCT } from '@/constants/site-letters'
+import { templateThumbPathOf } from '@/lib/template-addresses'
+const read = (letters) => letters.map((letter) => ({
+  id: letter.id,
+  said: [letter.title(), letter.line()],
+  picture: new URL(templateThumbPathOf(letter.id), 'https://example.com').pathname,
+}))
+console.log(JSON.stringify({
+  product: read(SITE_LETTERS_PRODUCT),
+  marketing: read(SITE_LETTERS_MARKETING),
+  kinds: read(SITE_LETTERS_KINDS),
+}))`
+
+type Letter = { id: string; said: string[]; picture: string }
 
 describe('the templates the public site shows', () => {
   test('the generated file is what the starters make now (run bun run site:templates)', async () => {
@@ -57,4 +74,23 @@ describe('the templates the public site shows', () => {
       expect(preview.html).not.toContain('<script')
     }
   }, 120_000)
+
+  test('the cards of the site pages each show a template of the gallery, with its picture, once', async () => {
+    const run = Bun.spawnSync(['bun', '-e', LETTERS_SCRIPT], { cwd: productCode })
+    expect(run.stderr.toString()).toBe('')
+    const lists = JSON.parse(run.stdout.toString()) as Record<string, Letter[]>
+    const ids = new Set((await siteTemplates()).items.map((item) => item.id))
+    expect(ids.size).toBeGreaterThan(0)
+    for (const [name, letters] of Object.entries(lists)) {
+      const own = letters.map((letter) => letter.id)
+      expect({ name, unknown: own.filter((id) => !ids.has(id)) }).toEqual({ name, unknown: [] })
+      expect({ name, once: new Set(own).size }).toEqual({ name, once: own.length })
+      expect({ name, silent: letters.filter((letter) => letter.said.some((text) => !text)) }).toEqual({ name, silent: [] })
+      const unseen = letters.filter((letter) => !existsSync(join(here, '../../web/public', letter.picture)))
+      expect({ name, unseen }).toEqual({ name, unseen: [] })
+    }
+    expect(lists.product!.length % 3).toBe(0)
+    expect(lists.marketing!.length % 3).toBe(0)
+    expect(lists.kinds!.length % 3).toBe(0)
+  })
 })

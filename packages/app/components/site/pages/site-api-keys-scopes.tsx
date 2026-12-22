@@ -8,6 +8,7 @@ import {
 import { DASHBOARD_KEY_ACCESS } from '@repo/api/constants/dashboard-sets'
 import type { DashboardKeyAccessLevel } from '@repo/api/types/types/dashboard-sets'
 import { m } from '@repo/messages/paraglide/messages'
+import { AnimatedNumber } from '@repo/ui/components/animated-number'
 import { FigureTabs } from '@repo/ui/components/figure-tabs'
 import { ResponsiveTable } from '@repo/ui/components/responsive-table'
 import { useState } from 'react'
@@ -35,7 +36,12 @@ export function SiteApiKeysScopes() {
         }
       />
       <p className="text-muted-foreground text-xs tabular-nums">
-        {m['site.apiKeys.scopesCount']({ count: rows.length, total: DOCS_INDEX.scopes.length })}
+        <AnimatedNumber
+          value={m['site.apiKeys.scopesCount']({
+            count: rows.length,
+            total: DOCS_INDEX.scopes.length,
+          })}
+        />
       </p>
     </div>
   )

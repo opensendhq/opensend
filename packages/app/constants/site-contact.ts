@@ -1,6 +1,7 @@
 import { DASHBOARD_SURFACE_ORIGIN } from '@/constants/web-surfaces'
 import { SITE_ASK_PATH } from '@/constants/site-ask'
 import { siteContactPath } from '@/constants/site-contact-form'
+import { homepageLargestEmails } from '@/lib/homepage-pricing'
 import { SITE_ISSUES_URL } from '@/constants/site-repository-paths'
 import type { SiteSignpost } from '@/types/interfaces/site-signposts'
 import { Bug, ChartBar, CreditCard, Lifebuoy, ShieldCheck, Sparkle } from '@phosphor-icons/react'
@@ -61,7 +62,7 @@ export const SITE_CONTACT_ROUTES: SiteSignpost[] = [
     icon: ChartBar,
     label: () => m['site.contact.volumeLabel'](),
     title: () => m['site.contact.volumeTitle'](),
-    lede: () => m['site.contact.volumeLine'](),
+    lede: () => m['site.contact.volumeLine']({ count: homepageLargestEmails() }),
     action: () => m['site.contact.volumeAction'](),
     to: siteContactPath(DASHBOARD_SUPPORT_TOPICS.SALES),
   },
@@ -69,7 +70,10 @@ export const SITE_CONTACT_ROUTES: SiteSignpost[] = [
 
 export const siteContactQuestions = (): FaqEntry[] => [
   { q: m['site.contact.formQ'](), a: m['site.contact.formA']({ product: PRODUCT_NAME }) },
-  { q: m['site.contact.volumeQ'](), a: m['site.contact.volumeA']() },
+  {
+    q: m['site.contact.volumeQ'](),
+    a: m['site.contact.volumeA']({ count: homepageLargestEmails() }),
+  },
   { q: m['site.contact.peopleQ'](), a: m['site.contact.peopleA']() },
   { q: m['site.contact.answerQ'](), a: m['site.contact.answerA']() },
 ]

@@ -5,5 +5,6 @@ export const BLOG_TOPIC_IDS: BlogTopicIds = {
   COMPARISONS: 'comparisons',
   EXPLAINERS: 'explainers',
   OPEN_SOURCE: 'open-source',
+  RESEARCH: 'research',
   RESEND: 'resend',
 }

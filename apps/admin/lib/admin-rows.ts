@@ -18,7 +18,6 @@ import {
   ADMIN_ORDER_STATUS_LOOKS,
   ADMIN_PLAN_LABELS,
   ADMIN_REGION_LABELS,
-  ADMIN_REPORTED_LOOK,
   ADMIN_ROLE_LABELS,
   ADMIN_SESSION_ENDED_LOOK,
   ADMIN_SESSION_LIVE_LOOK,
@@ -27,8 +26,6 @@ import {
   ADMIN_SYSTEM_MAIL_EVENT_STATUSES,
   ADMIN_SYSTEM_MAIL_STATUS_LOOKS,
   ADMIN_SYSTEM_MAIL_VIA_LABELS,
-  ADMIN_USAGE_LABELS,
-  ADMIN_WAITING_LOOK,
 } from '@/constants/admin-labels'
 import { ADMIN_NO_KINDS } from '@/constants/admin-data'
 import {
@@ -64,7 +61,6 @@ import type {
   AdminSystemMailEventItem,
   AdminSystemMailItem,
   AdminSystemMailLinkItem,
-  AdminUsageItem,
   AdminUserItem,
   AdminVisitAccountItem,
   AdminVisitItem,
@@ -78,7 +74,6 @@ import type {
   AdminActivityRow,
   AdminBillingOrder,
   AdminBillingSubscription,
-  AdminBillingUsage,
   AdminChange,
   AdminChangeField,
   AdminDomainEvent,
@@ -455,18 +450,6 @@ export const adminSubscriptionItem = (row: AdminBillingSubscription): AdminSubsc
     started: adminDay(row.startedAt),
     periodEnd: adminDay(row.periodEnd),
     ends: subscriptionEnds(row),
-    state: look.label(),
-    stateBadge: look.badge,
-  }
-}
-
-export const adminUsageItem = (row: AdminBillingUsage): AdminUsageItem => {
-  const look = row.reported ? ADMIN_REPORTED_LOOK : ADMIN_WAITING_LOOK
-  return {
-    id: row.id,
-    at: adminMoment(row.at),
-    kind: adminLabel(ADMIN_USAGE_LABELS, row.limitId),
-    units: adminCount(row.units),
     state: look.label(),
     stateBadge: look.badge,
   }

@@ -41,7 +41,7 @@ export const accountWorkspaceView = z.object({
   plan: z
     .string()
     .describe(
-      'The id of the plan the workspace is on: `free`, `pro` or `max`, `self_hosted` on a server a team hosts itself, or `none` while a workspace that has to be paid for waits for its plan.',
+      'The id of the plan the workspace is on: `free`, `starter`, `pro` or `max`, `self_hosted` on a server a team hosts itself, or `none` while a workspace that has to be paid for waits for its plan.',
     ),
   role: z
     .nativeEnum({ ...DASHBOARD_MEMBER_ROLES })
@@ -79,7 +79,7 @@ const faceOf = async (
   return {
     name: row?.name ?? workspaceId,
     image: pictureAddressOf(context.ports, row?.image ?? null),
-    plan: row?.plan.id ?? context.ports.starterPlan.id,
+    plan: row?.plan.id ?? context.ports.firstPlan.id,
   }
 }
 

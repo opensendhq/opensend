@@ -1,5 +1,6 @@
 import { BULK_BAR_ACTION_STRIP, BULK_BAR_GLYPH_BUTTON, BULK_BAR_SHELL } from '#ui/constants/ui'
 import type { BulkActionToolbarProps } from '#ui/types/interfaces/ui'
+import { AnimatedNumber } from '#ui/components/animated-number'
 import { EscapeCloseButton } from '#ui/components/escape-close-button'
 import { Separator } from '#ui/components/separator'
 import { Checkbox } from '#ui/components/checkbox'
@@ -38,7 +39,7 @@ export function BulkActionToolbar({
       ) : null}
 
       <span className="text-foreground shrink-0 whitespace-nowrap pl-2 pr-1 text-support font-medium leading-none tabular-nums">
-        {countLabel(bar.lastCount)}
+        <AnimatedNumber value={countLabel(bar.lastCount)} />
       </span>
 
       {extend && bar.everythingPicked ? (

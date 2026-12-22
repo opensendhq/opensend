@@ -3,13 +3,12 @@ import {
   DASHBOARD_BILLING_ENDED_EVENT,
   DASHBOARD_BILLING_ENDED_STATUSES,
   DASHBOARD_BILLING_EVENT_PREFIX,
-  DASHBOARD_BILLING_EXTRA_EVENT,
-  DASHBOARD_BILLING_EXTRA_PROPERTY,
   DASHBOARD_BILLING_PRODUCTS,
   DASHBOARD_BILLING_SERVERS,
   DASHBOARD_BILLING_ID_HEADER,
   DASHBOARD_BILLING_INVOICE_LIMIT,
   DASHBOARD_BILLING_LIVE_STATUSES,
+  DASHBOARD_BILLING_MISSING_STATUS,
   DASHBOARD_BILLING_PENDING_STATUSES,
   DASHBOARD_BILLING_MS_PER_SECOND,
   DASHBOARD_BILLING_ORDER_KEYS,
@@ -22,16 +21,19 @@ import {
   DASHBOARD_BILLING_TIMEOUT_MS,
   DASHBOARD_BILLING_TOLERANCE_S,
   DASHBOARD_BILLING_UNCANCELED_EVENT,
-  DASHBOARD_USAGE_REPORTS_PER_CALL,
 } from '#api/constants/dashboard-plans'
+import { DASHBOARD_LOG_SCOPE, DASHBOARD_WEBHOOK_SECRET_PREFIX } from '#api/constants/dashboard'
 import { DASHBOARD_BILLING_INTERVALS, DASHBOARD_REFUSALS } from '#api/constants/dashboard-sets'
 import { refused } from '#api/lib/dashboard/errors'
 import { sameText } from '#api/lib/dashboard/seal'
+import { createLog } from '#api/lib/log'
 import type {
   DashboardBillingOrder,
   DashboardBillingPort,
   DashboardBillingReading,
+  DashboardCheckoutRequest,
   DashboardEnv,
+  DashboardPlanNext,
 } from '#api/types/interfaces/dashboard'
 import type {
   DashboardBillingEnvelope,
@@ -44,17 +46,32 @@ import type {
   DashboardPlanId,
 } from '#api/types/types/dashboard-sets'
 
+const log = createLog(DASHBOARD_LOG_SCOPE)
+
 const base64Of = (bytes: ArrayBuffer): string => btoa(String.fromCharCode(...new Uint8Array(bytes)))
 
-export const billingSignature = async (
-  secret: string,
+const signingKeysOf = (secret: string): BufferSource[] => {
+  const whole = new TextEncoder().encode(secret)
+  const encoded = secret.startsWith(DASHBOARD_WEBHOOK_SECRET_PREFIX)
+    ? secret.slice(DASHBOARD_WEBHOOK_SECRET_PREFIX.length)
+    : secret
+  try {
+    const decoded = Uint8Array.from(atob(encoded), (letter) => letter.charCodeAt(0))
+    return decoded.length ? [decoded, whole] : [whole]
+  } catch {
+    return [whole]
+  }
+}
+
+const signatureOf = async (
+  secret: BufferSource,
   id: string,
   seconds: string,
   raw: string,
 ): Promise<string> => {
   const key = await crypto.subtle.importKey(
     'raw',
-    new TextEncoder().encode(secret),
+    secret,
     DASHBOARD_BILLING_SIGN,
     false,
     DASHBOARD_BILLING_SIGN_USES,
@@ -75,8 +92,10 @@ const signedBy = async (secret: string, raw: string, headers: Headers): Promise<
   if (!secret || !id || !Number.isFinite(drift) || drift > DASHBOARD_BILLING_TOLERANCE_S) {
     return false
   }
-  const expected = await billingSignature(secret, id, seconds, raw)
-  return given.some((signature) => sameText(signature, expected))
+  const expected = await Promise.all(
+    signingKeysOf(secret).map((key) => signatureOf(key, id, seconds, raw)),
+  )
+  return given.some((signature) => expected.some((wanted) => sameText(signature, wanted)))
 }
 
 const textOf = (value: unknown): string => (typeof value === 'string' ? value : '')
@@ -97,6 +116,37 @@ const orderOfMetadata = (
   const memberId = textOf(metadata?.[DASHBOARD_BILLING_ORDER_KEYS.ORDER_MEMBER_ID])
   const name = textOf(metadata?.[DASHBOARD_BILLING_ORDER_KEYS.ORDER_NAME])
   return userId && memberId && name ? { userId, memberId, name } : null
+}
+
+const missing = (cause: unknown): boolean =>
+  cause instanceof Error &&
+  'statusCode' in cause &&
+  cause.statusCode === DASHBOARD_BILLING_MISSING_STATUS
+
+const customerThere = async (polar: DashboardPolar, workspaceId: string): Promise<boolean> => {
+  try {
+    await polar.customers.getExternal(workspaceId)
+    return true
+  } catch (cause) {
+    if (missing(cause)) return false
+    throw cause
+  }
+}
+
+const customerReady = async (
+  polar: DashboardPolar,
+  { workspaceId, email, name }: DashboardCheckoutRequest,
+): Promise<void> => {
+  if (!email) return
+  const known = await polar.customers.list({ email, limit: 1 })
+  const ours = known.items.every((customer) => customer.external_id === workspaceId)
+  if (ours || (await customerThere(polar, workspaceId))) return
+  await polar.customers.create({
+    type: 'team',
+    external_id: workspaceId,
+    ...(name ? { name } : {}),
+    owner: { email },
+  })
 }
 
 export const polarBilling = (env: DashboardEnv): DashboardBillingPort | null => {
@@ -131,6 +181,14 @@ export const polarBilling = (env: DashboardEnv): DashboardBillingPort | null => 
   const productOf = (productId: string): DashboardBillingProduct | null =>
     sold.find((product) => product.productId === productId) ?? null
 
+  const nextOf = (data: DashboardBillingSubscription): DashboardPlanNext | null => {
+    const pending = data.pending_update ?? data.pendingUpdate
+    const product = productOf(textOf(pending?.product_id ?? pending?.productId))
+    const startsAt = Date.parse(textOf(pending?.applies_at ?? pending?.appliesAt))
+    if (!product || !Number.isFinite(startsAt)) return null
+    return { planId: product.planId, interval: product.interval, startsAt }
+  }
+
   const asked = async <Answer>(ask: (polar: DashboardPolar) => Promise<Answer>): Promise<Answer> => {
     try {
       return await ask(await client())
@@ -142,24 +200,9 @@ export const polarBilling = (env: DashboardEnv): DashboardBillingPort | null => 
   return {
     sold: (planId, interval = DASHBOARD_BILLING_INTERVALS.MONTH) =>
       productIdOf(planId, interval) !== '',
-    usage: (reports) =>
-      asked(async (polar) => {
-        for (let start = 0; start < reports.length; start += DASHBOARD_USAGE_REPORTS_PER_CALL) {
-          await polar.events.ingest({
-            events: reports
-              .slice(start, start + DASHBOARD_USAGE_REPORTS_PER_CALL)
-              .map((report) => ({
-                name: DASHBOARD_BILLING_EXTRA_EVENT,
-                external_customer_id: report.workspaceId,
-                external_id: report.id,
-                timestamp: new Date(report.at).toISOString(),
-                metadata: { [DASHBOARD_BILLING_EXTRA_PROPERTY]: report.units },
-              })),
-          })
-        }
-      }),
     checkout: (request) =>
       asked(async (polar) => {
+        await customerReady(polar, request)
         const checkout = await polar.checkouts.create({
           products: [productIdOf(request.planId, request.interval)],
           external_customer_id: request.workspaceId,
@@ -213,13 +256,19 @@ export const polarBilling = (env: DashboardEnv): DashboardBillingPort | null => 
       }
       const type = textOf(envelope.type)
       const data: DashboardBillingSubscription = envelope.data ?? {}
-      const workspaceId = textOf(data.customer?.external_id ?? data.customer?.externalId)
-      const product = productOf(textOf(data.product_id ?? data.productId))
+      const workspaceId =
+        textOf(data.metadata?.workspaceId) ||
+        textOf(data.customer?.external_id ?? data.customer?.externalId)
+      const productId = textOf(data.product_id ?? data.productId)
+      const product = productOf(productId)
       const status = textOf(data.status)
       const told =
         type.startsWith(DASHBOARD_BILLING_EVENT_PREFIX) &&
         !DASHBOARD_BILLING_PENDING_STATUSES.includes(status)
+      if (told && !product) log.warn('billing_product_unknown', { type, productId, workspaceId })
       if (!told || !workspaceId || !product) return { verified: true, change: null }
+      const subscriptionId = textOf(data.id)
+      const toldAt = Date.parse(textOf(envelope.timestamp))
       const ends = Date.parse(textOf(data.current_period_end ?? data.currentPeriodEnd))
       const ended =
         type === DASHBOARD_BILLING_ENDED_EVENT || DASHBOARD_BILLING_ENDED_STATUSES.includes(status)
@@ -237,12 +286,15 @@ export const polarBilling = (env: DashboardEnv): DashboardBillingPort | null => 
         verified: true,
         change: {
           workspaceId,
+          ...(subscriptionId ? { subscriptionId } : {}),
+          ...(Number.isFinite(toldAt) ? { toldAt } : {}),
           planId: product.planId,
           interval: product.interval,
           active: !ended && DASHBOARD_BILLING_LIVE_STATUSES.includes(status),
           ended,
           overdue: status === DASHBOARD_BILLING_OVERDUE_STATUS,
           ...(cancels === undefined ? {} : { cancels }),
+          next: nextOf(data),
           renewsAt: Number.isFinite(ends) ? ends : null,
           ...(order ? { order } : {}),
         },

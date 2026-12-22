@@ -6,6 +6,10 @@ import {
   SITE_CHANGELOG_KIND_DETAILS,
   SITE_CHANGELOG_KIND_ORDER,
   SITE_CHANGELOG_PROBLEMS,
+  SITE_CHANGELOG_PULSE_DAYS,
+  SITE_CHANGELOG_PULSE_GAP_SHARE,
+  SITE_CHANGELOG_PULSE_HEIGHT,
+  SITE_CHANGELOG_PULSE_PITCH,
   SITE_CHANGELOG_SECURE_START,
   SITE_CHANGELOG_SHORT_FORMAT,
   SITE_CHANGELOG_TRACK_DETAILS,
@@ -19,6 +23,7 @@ import type {
   SiteChangelogChange,
   SiteChangelogFeedItem,
   SiteChangelogGroup,
+  SiteChangelogPulseShape,
   SiteChangelogRelease,
   SiteChangelogTrackDetail,
 } from '@/types/interfaces/site-changelog'
@@ -136,6 +141,13 @@ export const siteChangelogSummary = (
         count: changesIn(siteChangelogVisible(detail.releases, area)),
         total,
       })
+}
+
+export const siteChangelogPulse = (releases: SiteChangelogRelease[]): SiteChangelogPulseShape => {
+  const days = releases.slice(0, SITE_CHANGELOG_PULSE_DAYS).toReversed()
+  const most = Math.max(...days.map((release) => release.changes.length))
+  const pitch = Math.min(SITE_CHANGELOG_PULSE_PITCH, Math.floor(SITE_CHANGELOG_PULSE_HEIGHT / most))
+  return { days, pitch, square: pitch - Math.round(pitch * SITE_CHANGELOG_PULSE_GAP_SHARE) }
 }
 
 const pageTitleOf = (path: string): string | null =>

@@ -11,6 +11,7 @@ import { CODE_SAMPLE_LANGUAGES, CODE_SAMPLE_OPTIONS } from '@repo/ui/constants/c
 import { CODE_LANGUAGES, TOKEN_KINDS } from '@repo/ui/constants/docs'
 import type { CodeSample } from '@repo/ui/types/interfaces/code-samples'
 import type { BrandIcons } from '@repo/ui/types/interfaces/docs'
+import type { TerminalSession } from '@repo/ui/types/interfaces/ui'
 import type { Token } from '@repo/ui/types/types/docs'
 
 export const DESIGN_SYSTEM_CODE_SEND_SAMPLES: CodeSample[] = [
@@ -96,6 +97,23 @@ export const DESIGN_SYSTEM_CODE_RESPONSE: string = `{
   "to": ["grace@example.com"],
   "created_at": "2026-11-26T09:12:00Z"
 }`
+
+export const DESIGN_SYSTEM_CODE_LONG: string = JSON.stringify(
+  { object: 'list', data: Array.from({ length: 8 }, () => JSON.parse(DESIGN_SYSTEM_CODE_RESPONSE)) },
+  null,
+  2,
+)
+
+export const DESIGN_SYSTEM_TERMINAL: TerminalSession[] = [
+  {
+    typed: 'npm view react version',
+    printed: '19.3.1',
+  },
+  {
+    typed: "curl -s https://example.com/health \\\n  -H 'Accept: application/json'",
+    printed: '{\n  "status": "ok"\n}',
+  },
+]
 
 export const DESIGN_SYSTEM_CODE_TABS: DesignSystemCodeTab[] = [
   {

@@ -6,6 +6,7 @@ export interface SiteBuiltForIds {
   DEVELOPERS: 'developers'
   AGENTS: 'agents'
   MARKETING: 'marketing'
+  TRANSACTIONAL: 'transactional'
 }
 
 export interface SiteBuiltForLink extends HomepageSiteLink {

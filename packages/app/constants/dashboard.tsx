@@ -657,6 +657,20 @@ export const DESIGN_SYSTEM_SHELL_DEMO_CRUMBS = (): BreadcrumbItem[] => [
   { id: 'domain', label: 'mail.example.com' },
 ]
 
+export const DESIGN_SYSTEM_SHELL_DEMO_TAG_CRUMBS = (): BreadcrumbItem[] => [
+  {
+    id: 'workspace',
+    label: m['dashboard.main.designSystemShellDemoCrumbs.workspace.label'](),
+    href: APP_PATHS.DESIGN_SYSTEM,
+  },
+  {
+    id: 'domains',
+    label: m['dashboard.main.designSystemShellDemoCrumbs.domains.label'](),
+    href: APP_PATHS.DESIGN_SYSTEM,
+    icon: Globe,
+  },
+]
+
 export const DESIGN_SYSTEM_SHELL_DEMO_TONES: TimelineTone[] = [
   TIMELINE_TONES.NEUTRAL,
   TIMELINE_TONES.SUCCESS,

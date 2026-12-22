@@ -65,6 +65,7 @@ export const blankState = (
   sweepDay: '',
   sweepLast: null,
   releasing: false,
+  limitId: null,
   backfill: null,
 })
 

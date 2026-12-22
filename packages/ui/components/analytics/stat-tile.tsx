@@ -1,4 +1,5 @@
 import type { StatTileProps } from '#ui/types/interfaces/analytics'
+import { AnimatedNumber } from '#ui/components/animated-number'
 import { Skeleton } from '#ui/components/skeleton'
 
 export function StatTile({ label, value, detail, loading = false }: StatTileProps) {
@@ -15,7 +16,7 @@ export function StatTile({ label, value, detail, loading = false }: StatTileProp
         </div>
       ) : (
         <div className="text-foreground -mb-1 mt-2 truncate pb-1 text-[26px] font-semibold leading-none tracking-tight">
-          {value}
+          <AnimatedNumber value={value} />
         </div>
       )}
       {showDetail && (
@@ -23,7 +24,7 @@ export function StatTile({ label, value, detail, loading = false }: StatTileProp
           {loading && detail === undefined ? (
             <Skeleton className="my-[0.25em] inline-block h-[0.8em] w-28 rounded-full align-middle" />
           ) : (
-            detail
+            <AnimatedNumber value={detail} />
           )}
         </div>
       )}

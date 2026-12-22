@@ -1,6 +1,6 @@
 import { SiteWindow } from '@/components/site/site-window'
 import {
-  HOMEPAGE_CODE_CHIP_CLASS,
+  HOMEPAGE_TOOL_CHIP_CLASS,
   HOMEPAGE_LIVE_STATUS,
   HOMEPAGE_TERMINAL_CARET,
 } from '@/constants/homepage'
@@ -62,7 +62,7 @@ export function HomepageMcpAgent({ script, step, playing }: HomepageMcpAgentProp
             ) : (
               <PixelLoader className="text-muted-foreground size-3.5" />
             )}
-            <code className={HOMEPAGE_CODE_CHIP_CLASS}>{script.tool}</code>
+            <code className={HOMEPAGE_TOOL_CHIP_CLASS}>{script.tool}</code>
             <span className="text-muted-foreground min-w-0 truncate font-mono text-xs">
               {script.detail}
             </span>

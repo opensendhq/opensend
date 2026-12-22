@@ -490,7 +490,6 @@ export interface SeparationFixtureAt {
   TRPC: string
   PLATFORM: string
   API_CONFIG: string
-  ADMIN_CONFIG: string
   API_MANIFEST: string
   API_TSCONFIG: string
   WEB_ENTRY: string

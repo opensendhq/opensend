@@ -53,7 +53,7 @@ import {
 } from '#api/constants/product-config'
 import { valuesOf } from '#api/constants/sets'
 import { dashboardToolName } from '#api/lib/dashboard/catalog'
-import { docsResourceId } from '#api/lib/dashboard/docs-reference'
+import { docsCliFacts, docsResourceId } from '#api/lib/dashboard/docs-reference'
 import { dashboardToolMethods } from '#api/lib/dashboard/methods'
 import { dashboardPorts } from '#api/lib/dashboard/ports'
 import { signedWith } from '#api/lib/dashboard/seal'
@@ -813,6 +813,16 @@ describe('the command line', () => {
     expect(await runCli(['mcp', 'tools'], tools.io)).toBe(0)
     expect(JSON.parse(tools.out[0]!)).toHaveLength(dashboardToolMethods().length)
     expect(JSON.parse(tools.out[0]!)[0]).toMatchObject({ tool: 'emails_send', command: 'opensend emails send' })
+  })
+
+  test('takes the word the site and the docs print for each client', async () => {
+    const printed = docsCliFacts().clients
+    for (const client of printed) {
+      const run = terminal(fetch)
+      expect(await runCli(['mcp', 'config', client.typed], run.io)).toBe(0)
+      expect(run.out[0]).toBe(client.config)
+    }
+    expect(printed.find((client) => client.name === 'Grok Build')?.typed).toBe('grok-build')
   })
 
   test('names a command an MCP client can still start after an upgrade', async () => {

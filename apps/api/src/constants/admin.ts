@@ -47,12 +47,6 @@ export const ADMIN_METHODS: AdminMethods = {
   OPTIONS: 'OPTIONS',
 }
 
-export const ADMIN_SAFE_METHODS: readonly string[] = [
-  ADMIN_METHODS.GET,
-  ADMIN_METHODS.HEAD,
-  ADMIN_METHODS.OPTIONS,
-]
-
 export const ADMIN_CORS_ALLOW_METHODS: string[] = [
   ADMIN_METHODS.GET,
   ADMIN_METHODS.POST,
@@ -299,7 +293,3 @@ export const ADMIN_DEV_CODE_MISSING_STATUS: ContentfulStatusCode = 404
 export const ADMIN_RATE_LIMITED_STATUS: number = 429
 
 export const ADMIN_SERVER_ERROR_STATUS: number = 500
-
-export const ADMIN_FOUND_STATUS: number = 302
-
-export const ADMIN_PREFLIGHT_STATUS: number = 204

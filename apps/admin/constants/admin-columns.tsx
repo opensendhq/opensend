@@ -19,7 +19,6 @@ import type {
   AdminSystemMailEventItem,
   AdminSystemMailItem,
   AdminSystemMailLinkItem,
-  AdminUsageItem,
   AdminUserItem,
   AdminVisitAccountItem,
   AdminVisitItem,
@@ -1003,35 +1002,6 @@ export const ADMIN_SUBSCRIPTION_COLUMNS = (): DataColumn<AdminSubscriptionItem>[
     kind: DATA_CELL_KINDS.TEXT,
     hideBelow: DATA_HIDE_BELOWS.SM,
     cell: (row) => row.ends,
-  },
-]
-
-export const ADMIN_USAGE_COLUMNS = (): DataColumn<AdminUsageItem>[] => [
-  {
-    id: 'kind',
-    header: m['admin.billing.columnKind'](),
-    kind: DATA_CELL_KINDS.PRIMARY,
-    cell: (row) => row.kind,
-  },
-  {
-    id: 'units',
-    header: m['admin.billing.columnUnits'](),
-    kind: DATA_CELL_KINDS.NUMBER,
-    align: DATA_COLUMN_ALIGNS.END,
-    cell: (row) => row.units,
-  },
-  {
-    id: 'state',
-    header: m['admin.billing.columnState'](),
-    kind: DATA_CELL_KINDS.BADGE,
-    cell: (row) => <Badge variant={row.stateBadge}>{row.state}</Badge>,
-  },
-  {
-    id: 'at',
-    header: m['admin.billing.columnAt'](),
-    kind: DATA_CELL_KINDS.DATE,
-    hideBelow: DATA_HIDE_BELOWS.SM,
-    cell: (row) => row.at,
   },
 ]
 

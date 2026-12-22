@@ -1,0 +1,2 @@
+[functions.email-webhook]
+verify_jwt = false

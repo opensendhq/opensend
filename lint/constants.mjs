@@ -153,6 +153,8 @@ export const ALIAS_EXEMPT_DIRS = [
   '/packages/sdk/package/',
   '/db/migrations/',
   '/drizzle/',
+  '/apps/api/test/docs/moves/',
+  '/apps/api/test/docs/stacks/',
 ]
 export const ESCAPES_ALIAS = /^@\/\.\.\//
 export const WEB_ALIAS = '@/'

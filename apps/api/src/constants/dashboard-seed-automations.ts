@@ -472,6 +472,7 @@ const seedState = (
   sweepDay: '',
   sweepLast: null,
   releasing: false,
+  limitId: null,
   backfill: null,
   ...counts,
   age,

@@ -46,7 +46,6 @@ import type { methodTagVariants } from '#ui/components/method-tag'
 import type { inputOtpSlotVariants } from '#ui/components/input-otp'
 import type { buttonVariants } from '#ui/components/button'
 import type { capVariants } from '#ui/components/kbd'
-import type { SpringOptions } from 'motion/react'
 import type * as ResizablePrimitive from 'react-resizable-panels'
 import type { VariantProps } from 'class-variance-authority'
 import type {
@@ -79,13 +78,6 @@ export type ButtonSize = NonNullable<VariantProps<typeof buttonVariants>['size']
 export type KbdTone = NonNullable<VariantProps<typeof capVariants>['tone']>
 
 export type KbdSize = NonNullable<VariantProps<typeof capVariants>['size']>
-
-export type AnimatedNumberProps = {
-  value: number
-  className?: string
-  springOptions?: SpringOptions
-  as?: React.ElementType
-}
 
 export type AvatarLoadingStatus =
   (typeof AVATAR_LOADING_STATUSES)[keyof typeof AVATAR_LOADING_STATUSES]

@@ -17,26 +17,22 @@ import {
   DOCS_FACE_OPTIONS,
   docsFaceLine,
   docsFaceMethodPath,
-  docsFaceMethods,
   docsFaceResourcePath,
   docsOtherFaces,
   docsSdkTakesId,
 } from '@/constants/docs-faces'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
-import { DOCS_LINKS, docsResourcePath } from '@/constants/docs-nav'
-import { DOCS_PAGE_START } from '@/constants/docs-pages-start'
+import { DOCS_GUIDE_GROUPS } from '@/constants/docs-guide-heads'
+import { DOCS_LINKS, docsPagePath, docsResourcePath } from '@/constants/docs-nav'
 import { DOCS_SCENE_LABELS } from '@/constants/docs-scenes'
-import {
-  docsFaceMethodOf,
-  docsFaceOf,
-  docsFaceResourceOf,
-  docsFieldSections,
-  docsMethodsOf,
-  docsPageOf,
-  docsReturnsNote,
-} from '@/lib/docs'
+import { docsFieldSections, docsReturnsNote } from '@/lib/docs'
 import { docsViewTable } from '@/lib/docs-views'
-import type { DocsPage, DocsSection, DocsWalkthroughBlock } from '@/types/interfaces/docs'
+import type {
+  DocsPage,
+  DocsSection,
+  DocsTallyBlock,
+  DocsWalkthroughBlock,
+} from '@/types/interfaces/docs'
 import type { DocsBlock, DocsFace, DocsView } from '@/types/types/docs'
 import type {
   DashboardDocsField,
@@ -117,9 +113,34 @@ const view = (name: DocsView, origin: string): string => {
       ),
     )
   }
+  const guides = DOCS_GUIDE_GROUPS.find((group) => group.id === name)
+  if (guides) {
+    return guides.heads
+      .map(
+        (head) =>
+          `- [${head.label}](${origin}${docsPagePath(head.slug)}): ${docsLinked(head.lede, origin)}`,
+      )
+      .join('\n')
+  }
   const { head, rows, links } = docsViewTable(name)
   return table(head, links ? linkedFirst(rows, links, origin) : rows, origin)
 }
+
+const tally = (item: DocsTallyBlock, origin: string): string =>
+  joined([
+    `${item.caption}:`,
+    ...item.groups.flatMap((group) => [
+      group.label ? `${group.label}:` : '',
+      table(
+        item.head,
+        group.rows.map((entry) => [
+          item.code ? `\`${entry.label}\`` : entry.label,
+          entry.value,
+        ]),
+        origin,
+      ),
+    ]),
+  ])
 
 const walkthrough = (
   item: DocsWalkthroughBlock,
@@ -153,6 +174,7 @@ const block = (
   if (item.kind === DOCS_BLOCK_KINDS.SAMPLES) return samples(item.samples)
   if (item.kind === DOCS_BLOCK_KINDS.NOTE) return `> ${docsLinked(item.text, origin, links)}`
   if (item.kind === DOCS_BLOCK_KINDS.TABLE) return table(item.head, item.rows, origin, links)
+  if (item.kind === DOCS_BLOCK_KINDS.TALLY) return tally(item, origin)
   if (item.kind === DOCS_BLOCK_KINDS.WALKTHROUGH) return walkthrough(item, origin, links)
   return view(item.view, origin)
 }
@@ -187,7 +209,11 @@ const fields = (list: DashboardDocsField[], input: boolean, origin: string): str
   list.map((item) => field(item, input, origin)).join('\n')
 
 export const docsPageMarkdown = (page: DocsPage, origin: string): string =>
-  joined([`# ${page.title}`, linked(page.lede, origin), docsSectionsMarkdown(page.sections, origin)])
+  joined([
+    `# ${page.title}`,
+    linked(page.lede, origin),
+    docsSectionsMarkdown(page.sections, origin, { ...DOCS_LINKS, ...page.links }),
+  ])
 
 const sameResource = (resource: DashboardDocsResource, origin: string, face: DocsFace): string => {
   const faces = docsOtherFaces(face, resource.methods)
@@ -266,25 +292,3 @@ export const docsMethodMarkdown = (
     `${face === DOCS_FACES.MCP ? m['docs.method.toolCaption']() : m['docs.method.answer']()}:`,
     fenced(DOCS_JSON, method.example.response),
   ])
-
-export const docsMarkdownAt = (pathname: string, origin: string): string | null => {
-  const [, topic, resourceId, call] = pathname.split(DOCS_INSIDE).filter((piece) => piece !== '')
-  if (resourceId === undefined) {
-    const page = topic === undefined ? DOCS_PAGE_START : docsPageOf(topic)
-    return page ? docsPageMarkdown(page, origin) : null
-  }
-  const face = docsFaceOf(pathname)
-  if (call === undefined) {
-    const resource = docsFaceResourceOf(face, resourceId)
-    return resource
-      ? docsResourceMarkdown(
-          resource,
-          docsFaceMethods(face, docsMethodsOf(resource.id)),
-          origin,
-          face,
-        )
-      : null
-  }
-  const method = docsFaceMethodOf(face, resourceId, call)
-  return method ? docsMethodMarkdown(method, resourceId, origin, face) : null
-}

@@ -2,6 +2,7 @@ import { CodeTokens } from '#ui/components/code-tokens'
 import { CopyButton } from '#ui/components/copy-button'
 import { CopyField } from '#ui/components/copy-field'
 import { PropertyRow } from '#ui/components/property-row'
+import { PropertyValue } from '#ui/components/property-value'
 import {
   PROPERTY_LIST_COLUMN_CLASSES,
   PROPERTY_LIST_DEFAULT_COLUMNS,
@@ -46,7 +47,7 @@ export function PropertyList({
                   (item.mono || item.tokens) && 'font-mono text-xs',
                 )}
               >
-                {item.tokens ? <CodeTokens tokens={item.tokens} /> : item.value}
+                {item.tokens ? <CodeTokens tokens={item.tokens} /> : <PropertyValue item={item} />}
               </span>
               {item.copy ? <CopyButton value={item.copy} /> : null}
             </dd>

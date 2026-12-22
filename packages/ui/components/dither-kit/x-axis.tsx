@@ -1,6 +1,7 @@
 import { Fragment } from 'react'
 import {
   CHAR_PX,
+  TICK_EDGE_SHARE,
   TICK_GAP_PX,
   AXIS_DEFAULT_TICK_MARGIN,
   X_AXIS_DEFAULT_MAX_TICKS,
@@ -26,10 +27,11 @@ export function XAxis({
     return tickFormatter ? tickFormatter(raw, i) : String(raw ?? '')
   })
 
-  const required =
-    (tickWidth == null
+  const labelWidth =
+    tickWidth == null
       ? Math.max(1, labels.reduce((n, l) => Math.max(n, l.length), 0) * CHAR_PX)
-      : Math.max(1, tickWidth)) + TICK_GAP_PX
+      : Math.max(1, tickWidth)
+  const required = labelWidth * (renderTick ? 1 : TICK_EDGE_SHARE) + TICK_GAP_PX
   const fits = Math.max(2, Math.floor(ctx.plot.width / required))
   const step = Math.max(1, Math.ceil(ctx.dataLength / Math.min(maxTicks, fits)))
 

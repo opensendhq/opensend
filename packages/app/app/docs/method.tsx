@@ -1,7 +1,8 @@
 import { DocsMethodPage } from '@/components/docs/docs-method-page'
 import { DocsMissing } from '@/components/docs/docs-missing'
 import { docsMethodLine, docsMethodTitle } from '@/constants/docs-faces'
-import { docsFaceMethodOf, docsFaceOf, docsMeta } from '@/lib/docs'
+import { docsFaceOf, docsMeta } from '@/lib/docs'
+import { docsFaceMethodOf } from '@/lib/docs-methods'
 import { m } from '@repo/messages/paraglide/messages'
 import { type MetaArgs, useLocation, useParams } from 'react-router'
 

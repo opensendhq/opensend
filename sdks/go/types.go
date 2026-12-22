@@ -368,6 +368,7 @@ type BroadcastsCreateOutput struct {
 	AudienceName  string                        `json:"audienceName"`
 	TopicID       *string                       `json:"topicId"`
 	Status        string                        `json:"status"`
+	PausedReason  *string                       `json:"pausedReason"`
 	ScheduledAt   *string                       `json:"scheduledAt"`
 	SentAt        *string                       `json:"sentAt"`
 	Recipients    int64                         `json:"recipients"`
@@ -492,6 +493,7 @@ type BroadcastsUpdateOutput struct {
 	AudienceName  string                        `json:"audienceName"`
 	TopicID       *string                       `json:"topicId"`
 	Status        string                        `json:"status"`
+	PausedReason  *string                       `json:"pausedReason"`
 	ScheduledAt   *string                       `json:"scheduledAt"`
 	SentAt        *string                       `json:"sentAt"`
 	Recipients    int64                         `json:"recipients"`
@@ -631,6 +633,7 @@ type BroadcastsEditOutput struct {
 	AudienceName  string                      `json:"audienceName"`
 	TopicID       *string                     `json:"topicId"`
 	Status        string                      `json:"status"`
+	PausedReason  *string                     `json:"pausedReason"`
 	ScheduledAt   *string                     `json:"scheduledAt"`
 	SentAt        *string                     `json:"sentAt"`
 	Recipients    int64                       `json:"recipients"`
@@ -702,6 +705,7 @@ type BroadcastsSendOutput struct {
 	AudienceName  string                      `json:"audienceName"`
 	TopicID       *string                     `json:"topicId"`
 	Status        string                      `json:"status"`
+	PausedReason  *string                     `json:"pausedReason"`
 	ScheduledAt   *string                     `json:"scheduledAt"`
 	SentAt        *string                     `json:"sentAt"`
 	Recipients    int64                       `json:"recipients"`
@@ -821,6 +825,7 @@ type BroadcastsDuplicateOutput struct {
 	AudienceName  string                           `json:"audienceName"`
 	TopicID       *string                          `json:"topicId"`
 	Status        string                           `json:"status"`
+	PausedReason  *string                          `json:"pausedReason"`
 	ScheduledAt   *string                          `json:"scheduledAt"`
 	SentAt        *string                          `json:"sentAt"`
 	Recipients    int64                            `json:"recipients"`
@@ -888,6 +893,7 @@ type BroadcastsGetOutput struct {
 	AudienceName  string                     `json:"audienceName"`
 	TopicID       *string                    `json:"topicId"`
 	Status        string                     `json:"status"`
+	PausedReason  *string                    `json:"pausedReason"`
 	ScheduledAt   *string                    `json:"scheduledAt"`
 	SentAt        *string                    `json:"sentAt"`
 	Recipients    int64                      `json:"recipients"`
@@ -972,6 +978,7 @@ type BroadcastsListOutputData struct {
 	AudienceName  string                          `json:"audienceName"`
 	TopicID       *string                         `json:"topicId"`
 	Status        string                          `json:"status"`
+	PausedReason  *string                         `json:"pausedReason"`
 	ScheduledAt   *string                         `json:"scheduledAt"`
 	SentAt        *string                         `json:"sentAt"`
 	Recipients    int64                           `json:"recipients"`
@@ -7629,13 +7636,28 @@ type WorkspaceGetOutput struct {
 }
 
 type WorkspaceGetOutputPlan struct {
-	ID              string   `json:"id"`
-	Name            string   `json:"name"`
-	RenewsAt        string   `json:"renewsAt"`
-	Interval        *string  `json:"interval"`
-	PaidUntil       *string  `json:"paidUntil"`
-	ExtraEmailCents *float64 `json:"extraEmailCents"`
-	StopsAtLimit    bool     `json:"stopsAtLimit"`
+	ID              string                        `json:"id"`
+	Name            string                        `json:"name"`
+	RenewsAt        string                        `json:"renewsAt"`
+	Interval        *string                       `json:"interval"`
+	PaidUntil       *string                       `json:"paidUntil"`
+	EndsAt          *string                       `json:"endsAt"`
+	Next            *WorkspaceGetOutputPlanNext   `json:"next"`
+	OnHold          *WorkspaceGetOutputPlanOnHold `json:"onHold"`
+	ExtraEmailCents *float64                      `json:"extraEmailCents"`
+	StopsAtLimit    bool                          `json:"stopsAtLimit"`
+}
+
+type WorkspaceGetOutputPlanNext struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Interval string `json:"interval"`
+	StartsAt string `json:"startsAt"`
+}
+
+type WorkspaceGetOutputPlanOnHold struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
 }
 
 type WorkspaceGetOutputLimits struct {
@@ -7716,13 +7738,28 @@ type WorkspaceUpdateOutput struct {
 }
 
 type WorkspaceUpdateOutputPlan struct {
-	ID              string   `json:"id"`
-	Name            string   `json:"name"`
-	RenewsAt        string   `json:"renewsAt"`
-	Interval        *string  `json:"interval"`
-	PaidUntil       *string  `json:"paidUntil"`
-	ExtraEmailCents *float64 `json:"extraEmailCents"`
-	StopsAtLimit    bool     `json:"stopsAtLimit"`
+	ID              string                           `json:"id"`
+	Name            string                           `json:"name"`
+	RenewsAt        string                           `json:"renewsAt"`
+	Interval        *string                          `json:"interval"`
+	PaidUntil       *string                          `json:"paidUntil"`
+	EndsAt          *string                          `json:"endsAt"`
+	Next            *WorkspaceUpdateOutputPlanNext   `json:"next"`
+	OnHold          *WorkspaceUpdateOutputPlanOnHold `json:"onHold"`
+	ExtraEmailCents *float64                         `json:"extraEmailCents"`
+	StopsAtLimit    bool                             `json:"stopsAtLimit"`
+}
+
+type WorkspaceUpdateOutputPlanNext struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Interval string `json:"interval"`
+	StartsAt string `json:"startsAt"`
+}
+
+type WorkspaceUpdateOutputPlanOnHold struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
 }
 
 type WorkspaceUpdateOutputLimits struct {

@@ -1,8 +1,8 @@
 import type {
-  DashboardBroadcastStatus,
   DashboardDomainStatus,
   DashboardEmailStatus,
 } from '@repo/api/types/types/dashboard-sets'
+import type { DashboardApiBroadcast } from '@/types/types/dashboard-api'
 import {
   DASHBOARD_BROADCAST_MOVING,
   DASHBOARD_EMAIL_MOVING,
@@ -20,8 +20,13 @@ export const emailPace = (status: DashboardEmailStatus | undefined): number =>
 export const receivedPace = (states: readonly DashboardInboundFileState[]): number | false =>
   states.includes(DASHBOARD_INBOUND_FILE_STATES.PENDING) ? DASHBOARD_LIVE_MS.FAST : false
 
-export const broadcastPace = (statuses: readonly DashboardBroadcastStatus[]): number =>
-  statuses.some((status) => DASHBOARD_BROADCAST_MOVING.includes(status))
+export const broadcastPace = (
+  broadcasts: readonly Pick<DashboardApiBroadcast, 'status' | 'pausedReason'>[],
+): number =>
+  broadcasts.some(
+    ({ status, pausedReason }) =>
+      pausedReason === null && DASHBOARD_BROADCAST_MOVING.includes(status),
+  )
     ? DASHBOARD_LIVE_MS.FAST
     : DASHBOARD_LIVE_MS.SLOW
 

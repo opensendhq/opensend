@@ -6,7 +6,8 @@ import { HomepageSection } from '@/components/homepage/homepage-section'
 import { HomepageFrame } from '@/components/homepage/homepage-frame'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { BlogPostList } from '@/components/blog/blog-post-list'
-import { BlogTopicNav } from '@/components/blog/blog-topic-nav'
+import { BlogNav } from '@/components/blog/blog-nav'
+import { BlogTagNav } from '@/components/blog/blog-tag-nav'
 import { SiteNotFound } from '@/components/site/site-not-found'
 import type { BlogIndexPageProps } from '@/types/interfaces/blog'
 import { Breadcrumbs } from '@repo/ui/components/breadcrumbs'
@@ -22,14 +23,31 @@ import { SITE_FEEDS } from '@repo/ui/constants/urls'
 import { Reveal } from '@repo/ui/components/reveal'
 import { Button } from '@repo/ui/components/button'
 import { cn } from '@repo/ui/lib/utils'
-import { blogPosts, blogPostsIn, blogTopicOf } from '@/lib/blog'
+import {
+  blogPosts,
+  blogPostsIn,
+  blogPostsTagged,
+  blogTagOf,
+  blogTopicOf,
+} from '@/lib/blog'
 
-export function BlogIndexPage({ topic }: BlogIndexPageProps) {
-  const shown = topic === undefined ? null : blogTopicOf(topic)
+export function BlogIndexPage({ topic, tag }: BlogIndexPageProps) {
+  const shownTopic = blogTopicOf(topic)
+  const shownTag = blogTagOf(tag)
+  const shown = shownTopic ?? shownTag
 
-  if (topic !== undefined && !shown) return <SiteNotFound />
+  if ((topic ?? tag) !== undefined && !shown) return <SiteNotFound />
 
-  const posts = shown ? blogPostsIn(shown) : blogPosts()
+  const posts = shownTopic
+    ? blogPostsIn(shownTopic)
+    : shownTag
+      ? blogPostsTagged(shownTag)
+      : blogPosts()
+  const heading = shownTopic
+    ? m['blog.topicPosts']({ topic: shownTopic.label() })
+    : shownTag
+      ? m['blog.tagPosts']({ tag: shownTag.label() })
+      : m['blog.posts']()
 
   return (
     <HomepageFrame>
@@ -37,19 +55,20 @@ export function BlogIndexPage({ topic }: BlogIndexPageProps) {
         <HomepageHeroSection>
           <div className={cn(HOMEPAGE_INSET_CLASS, 'py-16 lg:py-24')}>
             {shown ? (
-              <Reveal when="load" className="mb-8">
+              <Reveal when="load">
                 <Breadcrumbs
-                  ancestors
                   aria-label={m['blog.crumbs']()}
-                  items={[{ id: 'blog', label: m['blog.label'](), href: APP_PATHS.BLOG }]}
+                  items={[
+                    { id: 'blog', label: m['blog.label'](), href: APP_PATHS.BLOG },
+                    { id: shown.id, label: shown.label(), icon: shown.icon },
+                  ]}
                 />
               </Reveal>
-            ) : null}
-            <Reveal when="load" className="flex flex-wrap items-center gap-3">
-              <ToneTag icon={shown?.icon ?? Newspaper}>
-                {shown ? shown.label() : m['blog.label']()}
-              </ToneTag>
-            </Reveal>
+            ) : (
+              <Reveal when="load">
+                <ToneTag icon={Newspaper}>{m['blog.label']()}</ToneTag>
+              </Reveal>
+            )}
             <Reveal
               when="load"
               as="h1"
@@ -79,13 +98,12 @@ export function BlogIndexPage({ topic }: BlogIndexPageProps) {
           </div>
         </HomepageHeroSection>
         {posts.length > 0 ? (
-          <BlogPostList
-            posts={posts}
-            heading={
-              shown ? m['blog.topicPosts']({ topic: shown.label() }) : m['blog.posts']()
-            }
-            aside={<BlogTopicNav topic={shown} />}
-          />
+          <>
+            <BlogPostList posts={posts} heading={heading} aside={<BlogNav />} />
+            <HomepageSection className="lg:hidden">
+              <BlogTagNav className={cn(HOMEPAGE_INSET_CLASS, 'py-8')} />
+            </HomepageSection>
+          </>
         ) : (
           <HomepageSection>
             <div className={cn(HOMEPAGE_INSET_CLASS, 'py-12')}>

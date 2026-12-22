@@ -16,7 +16,6 @@ import type {
   StatusTone,
   TabIndicatorVariant,
   Tone,
-  AnimatedNumberProps,
   RevealTag,
   RevealFrom,
   RevealWhen,
@@ -107,7 +106,7 @@ const BULK_BAR_FRAME: string =
 
 export const BULK_BAR_POSITION: Record<BulkBarAnchor, string> = {
   [BULK_BAR_ANCHORS.PANEL]: `absolute inset-x-0 bottom-0 ${BULK_BAR_FRAME} max-sm:pr-[4.5rem]`,
-  [BULK_BAR_ANCHORS.VIEWPORT]: `fixed bottom-0 left-0 right-(--assistant-dock) ${BULK_BAR_FRAME} max-sm:pr-[4.5rem]`,
+  [BULK_BAR_ANCHORS.VIEWPORT]: `fixed inset-x-0 bottom-0 ${BULK_BAR_FRAME} max-sm:pr-[4.5rem]`,
 }
 
 export const BULK_BAR_SHELL: string =
@@ -796,6 +795,18 @@ export const DIALOG_MAX_HEIGHT_CLASS: string = 'max-h-[min(40rem,calc(100dvh-4re
 
 export const FRAME_RADIUS: string = 'rounded-[18px] ds:rounded-xl'
 
+export const CODE_FOLD_FROM_LINES: number = 32
+
+export const CODE_FOLD_CLASS: string = 'max-h-80 print:max-h-none'
+
+export const TERMINAL_PROMPT: string = '$ '
+
+export const TERMINAL_LINES_CLASS: string = 'min-w-0 overflow-x-auto px-4 leading-[1.7]'
+
+export const TERMINAL_JSON_LINE: RegExp = /^\s*[{}[\]"]/
+
+export const TERMINAL_REQUEST_LINE: RegExp = /^(?:GET|POST|PATCH|PUT|DELETE) /
+
 export const DIALOG_OUTER_BOX_UTILITY_PATTERN: RegExp =
   /^-?(?:(?:size|w|h|min-w|max-w|min-h|max-h|z|inset(?!-shadow|-ring)|top|right|bottom|left|start|end|translate|m[xytrblse]?)-|(?:static|fixed|absolute|relative|sticky)$)/
 
@@ -1126,8 +1137,6 @@ export const BUTTON_KEY_HINT_TONES: Record<ButtonVariant, KbdTone> = {
 }
 
 export const OTP_CODE_LENGTH: number = 6
-
-export const ANIMATED_NUMBER_DEFAULT_TAG: NonNullable<AnimatedNumberProps['as']> = 'span'
 
 export const BULK_BAR_DEFAULT_INLINE_COUNT: number = 3
 

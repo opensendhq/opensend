@@ -71,8 +71,6 @@ export interface AdminSqlStatements {
   ACTIVITY_ONE: string
   ACTIVITY_BEFORE: string
   ACTIVITY_AFTER: string
-  USER_ACTIVITY_COUNT: string
-  USAGE_REPORTS: string
   VISIT_KNOWN: string
   VISIT_NETWORK_TOTALS: string
   VISIT_ACCOUNTS: string
@@ -394,12 +392,6 @@ export interface AdminSenderRecord {
   sent: number | null
   bounced: number | null
   complained: number | null
-}
-
-export interface AdminUsageReportRecord {
-  id: string
-  createdAt: number
-  data: string
 }
 
 export interface AdminPolarParams {

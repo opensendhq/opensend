@@ -1,4 +1,5 @@
 import { rgb, seedOfColor } from '#ui/components/dither-kit/palette'
+import { AnimatedNumber } from '#ui/components/animated-number'
 import { Hint } from '#ui/components/hint'
 import type { RankedBarProps } from '#ui/types/types/dither-kit'
 import { figureOf } from '#ui/lib/ranked-bars'
@@ -79,7 +80,7 @@ export function RankedBar({
         className="text-foreground flex items-center justify-end text-[11px] tabular-nums"
         style={{ height: rowHeight }}
       >
-        {figureOf(row, valueFormatter)}
+        <AnimatedNumber value={figureOf(row, valueFormatter)} />
       </span>
     </>
   )

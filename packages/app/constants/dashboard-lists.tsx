@@ -40,7 +40,7 @@ import { DASHBOARD_PERMISSIONS, DASHBOARD_SCREENS } from '@/constants/dashboard'
 import type { TimeFilterValues } from '@repo/ui/types/interfaces/analytics'
 import type { DesignSystemOption } from '@/types/interfaces/design-system'
 import { EMAIL_THUMB_LAYOUTS } from '@repo/ui/constants/email-thumb'
-import { DASHBOARD_REGION_LABELS } from '@/constants/dashboard-live'
+import { DASHBOARD_REGION_LABELS, DASHBOARD_WAITING_LOOK } from '@/constants/dashboard-live'
 import { dashboardAction } from '@/constants/dashboard-actions'
 import type { TimePreset } from '@repo/api/types/types/ranges'
 import type { DashboardScreen } from '@/types/types/dashboard'
@@ -53,12 +53,14 @@ import {
   Megaphone,
   TreeStructure,
   UsersThree,
+  Warning,
   WebhooksLogo,
 } from '@phosphor-icons/react'
 import { TIME_RANGES } from '@repo/api/constants/ranges'
 import { valuesOf } from '@repo/api/constants/sets'
 import { todayKey } from '@repo/ui/lib/time-range'
 import { Badge } from '@repo/ui/components/badge'
+import { Hint } from '@repo/ui/components/hint'
 
 export const DASHBOARD_FILTER_ALL: string = 'all'
 
@@ -678,6 +680,15 @@ export const DASHBOARD_BROADCAST_LOOKS = (): Record<
   },
 })
 
+export const DASHBOARD_BROADCAST_WAITING_HINT = (): string =>
+  m['dashboard.lists.broadcastWaitingHint']()
+
+export const dashboardBroadcastLook = (
+  status: DashboardBroadcastStatus,
+  waiting: boolean | undefined,
+): DashboardStatusLook =>
+  waiting ? DASHBOARD_WAITING_LOOK() : DASHBOARD_BROADCAST_LOOKS()[status]
+
 export const DASHBOARD_BROADCAST_UNSCHEDULED = (): string =>
   m['dashboard.lists.broadcastUnscheduled']()
 
@@ -693,9 +704,16 @@ export const DASHBOARD_BROADCAST_COLUMNS = (): DataColumn<DashboardBroadcast>[] 
     header: m['dashboard.lists.broadcastColumns.status.header'](),
     kind: DATA_CELL_KINDS.BADGE,
     cell: (row) => (
-      <Badge variant={DASHBOARD_BROADCAST_LOOKS()[row.status].badge}>
-        {DASHBOARD_BROADCAST_LOOKS()[row.status].label}
-      </Badge>
+      <Hint label={row.waiting ? DASHBOARD_BROADCAST_WAITING_HINT() : undefined}>
+        <Badge
+          variant={dashboardBroadcastLook(row.status, row.waiting).badge}
+          className={row.waiting ? 'relative z-[1] gap-1' : undefined}
+          tabIndex={row.waiting ? 0 : undefined}
+        >
+          {row.waiting ? <Warning aria-hidden className="size-3" /> : null}
+          {dashboardBroadcastLook(row.status, row.waiting).label}
+        </Badge>
+      </Hint>
     ),
   },
   {

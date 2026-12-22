@@ -2,15 +2,11 @@ import { DOCS_FACES, DOCS_SURFACES, DOCS_VIEWS } from '@/constants/docs'
 import { docsFaceMethodPath, docsFaceMethods, docsSdkName } from '@/constants/docs-faces'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { DASHBOARD_CENTS_PER_DOLLAR, DASHBOARD_LIMIT_LABELS } from '@/constants/dashboard-live'
-import { dashboardSettingsCount, dashboardSettingsMoney } from '@/constants/dashboard-settings'
+import { dashboardSettingsMoney } from '@/constants/dashboard-settings'
 import { dashboardLimitValue } from '@/lib/dashboard-format'
 import type { DocsTableView } from '@/types/interfaces/docs'
 import type { DocsFace, DocsSurface, DocsView } from '@/types/types/docs'
-import {
-  DASHBOARD_EXTRA_EMAILS_UNIT,
-  DASHBOARD_PLAN_ORDER,
-  DASHBOARD_PLANS,
-} from '@repo/api/constants/dashboard-plans'
+import { DASHBOARD_PLAN_ORDER, DASHBOARD_PLANS } from '@repo/api/constants/dashboard-plans'
 import { DASHBOARD_KEY_ACCESS } from '@repo/api/constants/dashboard-sets'
 import type {
   DashboardDocsError,
@@ -111,17 +107,6 @@ export const docsPlansTable = (): DocsTableView => {
           return value === undefined ? m['docs.tables.unlimited']() : dashboardLimitValue(limit, value)
         }),
       ]),
-      [
-        m['docs.tables.pastLimit'](),
-        ...plans.map((plan) =>
-          plan.extraEmailCents === null
-            ? m['docs.tables.stops']()
-            : m['docs.tables.extraRate']({
-                price: dashboardSettingsMoney(plan.extraEmailCents / DASHBOARD_CENTS_PER_DOLLAR),
-                unit: dashboardSettingsCount(DASHBOARD_EXTRA_EMAILS_UNIT),
-              }),
-        ),
-      ],
     ],
   }
 }

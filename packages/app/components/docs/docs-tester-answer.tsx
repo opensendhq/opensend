@@ -8,6 +8,7 @@ import {
 import { DOCS_TESTER_HINT_CLASS, DOCS_TESTER_SECTION_CLASS } from '@/constants/docs-tester'
 import type { DocsTesterAnswerProps } from '@/types/interfaces/docs'
 import { m } from '@repo/messages/paraglide/messages'
+import { AnimatedNumber } from '@repo/ui/components/animated-number'
 import { Badge } from '@repo/ui/components/badge'
 import { CodeFigure } from '@repo/ui/components/code-figure'
 import { CopyButton } from '@repo/ui/components/copy-button'
@@ -34,9 +35,10 @@ export function DocsTesterAnswer({ run, url, problem }: DocsTesterAnswerProps) {
             >
               {answer.status} {answer.statusText}
             </Badge>
-            <span className="text-muted-foreground text-xs tabular-nums">
-              {m['docs.tester.took']({ ms: answer.durationMs })}
-            </span>
+            <AnimatedNumber
+              value={m['docs.tester.took']({ ms: answer.durationMs })}
+              className="text-muted-foreground text-xs"
+            />
             {answer.requestId ? (
               <code className="text-muted-foreground ml-auto truncate font-mono text-xs">
                 {answer.requestId}

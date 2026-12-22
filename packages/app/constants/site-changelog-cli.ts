@@ -28,6 +28,20 @@ export const SITE_CHANGELOG_CLI: SiteChangelogRelease[] = [
           }),
         to: docs('mcp'),
       },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.starterPlanLead'](),
+        line: () => m['site.changelog.notes.starterPlanCliLine'](),
+        to: docs('limits'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.BROADCASTS,
+        lead: () => m['site.changelog.notes.broadcastWaitsFieldLead'](),
+        line: () => m['site.changelog.notes.broadcastWaitsFieldLine'](),
+        to: docs('broadcasts'),
+      },
     ],
   },
   {

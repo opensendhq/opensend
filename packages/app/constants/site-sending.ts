@@ -24,6 +24,10 @@ export const SITE_SENDING_WAY_IDS: SiteSendingWayIds = {
   CLOUDFLARE: 'cloudflare',
 }
 
+export const SITE_ENGINE_PATH: string = fillPath(APP_PATHS.PROVIDER, {
+  provider: SITE_SENDING_WAY_IDS.ENGINE,
+})
+
 export const SITE_OPEN_EMAIL_PATH: string = fillPath(APP_PATHS.PROVIDER, {
   provider: DASHBOARD_SERVER_SENDINGS.OPENEMAIL,
 })
@@ -53,6 +57,8 @@ export const SITE_SENDING_WAYS: SiteSendingWay[] = [
     menuLine: () => m['homepage.menu.engineLine'](),
     icon: Engine,
     since: SITE_SERVER_ENGINE_VERSION,
+    to: SITE_ENGINE_PATH,
+    link: () => m['site.selfHost.wayEngineLink'](),
   },
   {
     id: SITE_SENDING_WAY_IDS.OPENEMAIL,
@@ -81,10 +87,13 @@ export const SITE_SENDING_WAYS: SiteSendingWay[] = [
 export const siteSendingWayOut = ({ since }: SiteSendingWay): boolean =>
   since !== undefined && siteServerHas(since)
 
-export const siteSendingWayLink = (way: SiteSendingWay): string =>
-  siteSendingWayOut(way)
+export const siteSendingWayLink = (way: SiteSendingWay): string => {
+  if (way.link) return way.link()
+
+  return siteSendingWayOut(way)
     ? m['site.selfHost.wayPlatformLink']({ platform: way.name() })
     : m['site.selfHost.waySoonLink']({ platform: way.name() })
+}
 
 export const siteSendingWayLabel = ({ since }: SiteSendingWay): string => {
   if (since === undefined || !siteServerHas(since)) return m['homepage.menu.soon']()

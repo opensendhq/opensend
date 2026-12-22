@@ -1,7 +1,7 @@
 import { BLOG_TOPIC_IDS } from '@/constants/blog-topic-ids'
 import type { BlogTopic } from '@/types/interfaces/blog'
 import type { BlogTopicId } from '@/types/types/blog'
-import { Compass, GitBranch, Lightbulb, Scales } from '@phosphor-icons/react'
+import { ChartBar, Compass, GitBranch, Lightbulb, Scales } from '@phosphor-icons/react'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
@@ -29,6 +29,13 @@ export const BLOG_TOPICS: Record<BlogTopicId, BlogTopic> = {
     title: () => m['blog.topics.explainers.title'](),
     line: () =>
       m['blog.topics.explainers.line']({ product: PRODUCT_NAME, platform: APP_NAME }),
+  },
+  [BLOG_TOPIC_IDS.RESEARCH]: {
+    id: BLOG_TOPIC_IDS.RESEARCH,
+    icon: ChartBar,
+    label: () => m['blog.topics.research.label'](),
+    title: () => m['blog.topics.research.title'](),
+    line: () => m['blog.topics.research.line'](),
   },
   [BLOG_TOPIC_IDS.OPEN_SOURCE]: {
     id: BLOG_TOPIC_IDS.OPEN_SOURCE,

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { API_PATHS } from '#api/constants/api-paths'
-import { DASHBOARD_STARTER_PLAN } from '#api/constants/dashboard-defaults'
+import { DASHBOARD_FREE_PLAN } from '#api/constants/dashboard-defaults'
 import { DASHBOARD_IMAGE_REASONS } from '#api/constants/dashboard-images'
 import {
   DASHBOARD_INBOUND_BODY_REASONS,
@@ -416,7 +416,7 @@ describe.each(Object.keys(STORES))('received mail on the %s store', (kind) => {
     expect(await email(next)).toMatchObject({ text: TEXT, html: HTML, bodyReason: null })
     expect(await store.get('stored_files', WORKSPACE, next)).toMatchObject({ size: BODY })
     const owned = await workspace()
-    await store.put('workspaces', { ...owned, plan: { ...owned.plan, id: DASHBOARD_STARTER_PLAN.id } })
+    await store.put('workspaces', { ...owned, plan: { ...owned.plan, id: DASHBOARD_FREE_PLAN.id } })
     await closeWorkspace({ actor: ownerOf(WORKSPACE), store, ports }, { confirm: owned.name })
     expect(
       (await store.list('stored_files', { workspaceId: WORKSPACE, limit: 10, offset: 0 })).rows,

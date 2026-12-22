@@ -4,29 +4,19 @@ import {
   DOCS_CLASS,
   DOCS_CLIENT,
   DOCS_DOTNET,
-  DOCS_DOTNET_CODE,
-  DOCS_ERROR_CLASS,
   DOCS_GO,
-  DOCS_GO_CODE,
   DOCS_JAVA,
-  DOCS_JAVA_CODE,
   DOCS_JSON,
   DOCS_KEY_ENV,
   DOCS_LARAVEL,
-  DOCS_PACKAGE,
   DOCS_PHP,
-  DOCS_PHP_CODE,
-  DOCS_PY,
   DOCS_PYTHON,
-  DOCS_RB,
   DOCS_RUBY,
   DOCS_RUST,
-  DOCS_RUST_CODE,
   DOCS_SETUP_SDK,
   DOCS_TS,
   DOCS_URL_ENV,
   DOCS_VIEWS,
-  DOCS_XML,
   docsCode,
   docsList,
   docsNote,
@@ -89,7 +79,7 @@ import {
   PRODUCT_NAME,
   PRODUCT_SITE_URL,
 } from '@repo/api/constants/product-config'
-import { DOCS_HOOK_TIMEOUT_SECONDS, DOCS_RETRY_TRIES } from '@/constants/docs-pages-guides'
+import { DOCS_HOOK_TIMEOUT_SECONDS, DOCS_RETRY_TRIES } from '@/constants/docs-deliveries'
 import { DASHBOARD_HTTP_METHODS, DASHBOARD_ID_PREFIXES } from '@repo/api/constants/dashboard-sets'
 import {
   DASHBOARD_INBOUND_DOWNLOAD_MINUTES,
@@ -103,48 +93,29 @@ import {
   DASHBOARD_TOPICS_MAX,
 } from '@repo/api/constants/dashboard-people'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
-import { DOCS_METHODS } from '@/constants/docs-methods.generated'
 import { API_PATHS } from '@repo/api/constants/api-paths'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
-import { SDK_PHP_ERROR, SDK_PHP_WEBHOOK } from '@repo/api/constants/sdk-php'
-import {
-  SDK_JAVA_BODY,
-  SDK_JAVA_CLIENT,
-  SDK_JAVA_ERROR,
-  SDK_JAVA_MANIFEST,
-  SDK_JAVA_WEBHOOK,
-} from '@repo/api/constants/sdk-java'
-import { PRODUCT_MAVEN_ARTIFACT, PRODUCT_MAVEN_GROUP } from '@repo/api/constants/product-config'
 import {
   DASHBOARD_KEY_REQUESTS_LIMIT,
   DASHBOARD_KEY_REQUESTS_PERIOD_SECONDS,
   DASHBOARD_RETRY_AFTER_HEADER,
 } from '@repo/api/constants/dashboard-key-requests'
+import type { DocsPage, DocsSection } from '@/types/interfaces/docs'
 import {
-  SDK_DOTNET_BODY,
-  SDK_DOTNET_CLIENT,
-  SDK_DOTNET_ERROR,
-  SDK_DOTNET_WEBHOOK,
-} from '@repo/api/constants/sdk-dotnet'
-import {
-  SDK_RUST_CLIENT,
-  SDK_RUST_DEPENDENCIES,
-  SDK_RUST_ERROR,
-  SDK_RUST_IDEMPOTENT,
-  SDK_RUST_WEBHOOK,
-} from '@repo/api/constants/sdk-rust'
-import type { DocsPage } from '@/types/interfaces/docs'
-import { siteNpmRelease } from '@/constants/site-changelog-npm'
+  docsDotnetInstall,
+  docsGoInstall,
+  docsJavaInstall,
+  docsLaravelInstall,
+  docsPhpInstall,
+  docsPythonInstall,
+  docsRubyInstall,
+  docsRustInstall,
+  docsSdkInstall,
+} from '@/constants/docs-installs'
 import { docsCliNotOut } from '@/constants/docs-pages-cli'
-import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
 import type { DocsBlock } from '@/types/types/docs'
 
 const numbered = (value: number): string => value.toLocaleString('en-US')
-
-const retriesRow = (option: string): [string, string] => [
-  option,
-  'How many times to try a call again, from 0 to 10, and 0 without it. A call refused for going too fast is tried again after the wait the API names, and a call that failed on the way or on the server only when a second try cannot do it twice: a read, or a write with an idempotency key.',
-]
 
 const errorNamed = (code: string) => DOCS_INDEX.errors.find((error) => error.code === code)
 
@@ -198,14 +169,6 @@ export const DOCS_PERSON_ONLY_CALLS: string = DOCS_INDEX.resources
   .flatMap((resource) => resource.methods)
   .filter((method) => method.signedIn)
   .map((method) => `\`${method.name}\``)
-  .join(', ')
-
-export const DOCS_RUBY_RENAMED_CALLS: string = Object.values(DOCS_METHODS)
-  .flat()
-  .flatMap((method) => {
-    const call = (method.example.ruby ?? '').slice(DOCS_CLIENT.length + 1).split('(')[0] ?? ''
-    return call.split('.').some((word) => word.endsWith('_')) ? [`\`${call}\``] : []
-  })
   .join(', ')
 
 export const DOCS_PAGE_API: DocsPage = {
@@ -306,124 +269,12 @@ export const DOCS_PAGE_API: DocsPage = {
   ],
 }
 
-const sdkInstall = (): DocsBlock[] =>
-  siteNpmRelease(SITE_CHANGELOG_TRACKS.SDK)
-    ? [
-        docsCode(DOCS_BASH, `npm install ${DOCS_PACKAGE}`),
-        docsText(
-          `\`bun add ${DOCS_PACKAGE}\`, \`pnpm add ${DOCS_PACKAGE}\` and \`deno add npm:${DOCS_PACKAGE}\` work the same way.`,
-        ),
-      ]
-    : [
-        docsNote(
-          `The package is not on npm yet. It will install as \`${DOCS_PACKAGE}\`, and <changelogSdk>its changelog</changelogSdk> says when it is out.`,
-        ),
-      ]
-
-const pythonInstall = (): DocsBlock[] =>
-  siteNpmRelease(SITE_CHANGELOG_TRACKS.PYTHON)
-    ? [
-        docsCode(DOCS_BASH, `pip install ${DOCS_PYTHON.package}`),
-        docsText(
-          `\`uv add ${DOCS_PYTHON.package}\` and \`poetry add ${DOCS_PYTHON.package}\` work the same way.`,
-        ),
-      ]
-    : [
-        docsNote(
-          `The Python package is not on PyPI yet. It will install as \`${DOCS_PYTHON.package}\`, and <changelogPython>its changelog</changelogPython> says when it is out.`,
-        ),
-      ]
-
-const rubyInstall = (): DocsBlock[] =>
-  siteNpmRelease(SITE_CHANGELOG_TRACKS.RUBY)
-    ? [
-        docsCode(DOCS_BASH, `gem install ${DOCS_RUBY.package}`),
-        docsText(
-          `Or add \`gem "${DOCS_RUBY.package}"\` to your Gemfile and run \`bundle install\`.`,
-        ),
-      ]
-    : [
-        docsNote(
-          `The Ruby gem is not on RubyGems yet. It will install as \`${DOCS_RUBY.package}\`, and <changelogRuby>its changelog</changelogRuby> says when it is out.`,
-        ),
-      ]
-
-const goInstall = (): DocsBlock[] =>
-  siteNpmRelease(SITE_CHANGELOG_TRACKS.GO)
-    ? [
-        docsCode(DOCS_BASH, `go get ${DOCS_GO.package}`),
-        docsText(`The package is \`${DOCS_GO.module}\`, and its import path \`${DOCS_GO.package}\`.`),
-      ]
-    : [
-        docsNote(
-          `The Go module is not published yet. It will install with \`go get ${DOCS_GO.package}\`, and <changelogGo>its changelog</changelogGo> says when it is out.`,
-        ),
-      ]
-
-const phpInstall = (): DocsBlock[] =>
-  siteNpmRelease(SITE_CHANGELOG_TRACKS.PHP)
-    ? [
-        docsCode(DOCS_BASH, `composer require ${DOCS_PHP.package}`),
-        docsText(
-          "Laravel, Symfony and any project that loads Composer's autoloader find it by themselves.",
-        ),
-      ]
-    : [
-        docsNote(
-          `The PHP package is not on Packagist yet. It will install as \`${DOCS_PHP.package}\`, and <changelogPhp>its changelog</changelogPhp> says when it is out.`,
-        ),
-      ]
-
-const javaInstall = (): DocsBlock[] =>
-  siteNpmRelease(SITE_CHANGELOG_TRACKS.JAVA)
-    ? [
-        docsCode(
-          DOCS_XML,
-          [
-            '<dependency>',
-            `    <groupId>${PRODUCT_MAVEN_GROUP}</groupId>`,
-            `    <artifactId>${PRODUCT_MAVEN_ARTIFACT}</artifactId>`,
-            `    <version>${DOCS_JAVA.version}</version>`,
-            '</dependency>',
-          ].join('\n'),
-          SDK_JAVA_MANIFEST,
-        ),
-        docsText(
-          `With Gradle it is \`implementation("${DOCS_JAVA.package}:${DOCS_JAVA.version}")\`.`,
-        ),
-      ]
-    : [
-        docsNote(
-          `The Java SDK is not on Maven Central yet. It will install as \`${DOCS_JAVA.package}\`, and <changelogJava>its changelog</changelogJava> says when it is out.`,
-        ),
-      ]
-
-const dotnetInstall = (): DocsBlock[] =>
-  siteNpmRelease(SITE_CHANGELOG_TRACKS.DOTNET)
-    ? [docsCode(DOCS_BASH, `dotnet add package ${DOCS_DOTNET.package}`)]
-    : [
-        docsNote(
-          `The .NET SDK is not on NuGet yet. It will install as \`${DOCS_DOTNET.package}\`, and <changelogDotnet>its changelog</changelogDotnet> says when it is out.`,
-        ),
-      ]
-
-const rustInstall = (): DocsBlock[] =>
-  siteNpmRelease(SITE_CHANGELOG_TRACKS.RUST)
-    ? [docsCode(DOCS_BASH, `cargo add ${DOCS_RUST.package}`)]
-    : [
-        docsNote(
-          `The Rust SDK is not on crates.io yet. It will install as \`${DOCS_RUST.package}\`, and <changelogRust>its changelog</changelogRust> says when it is out.`,
-        ),
-      ]
-
-const laravelInstall = (): DocsBlock[] =>
-  siteNpmRelease(SITE_CHANGELOG_TRACKS.LARAVEL)
-    ? [docsCode(DOCS_BASH, `composer require ${DOCS_LARAVEL.package}`)]
-    : [
-        docsNote(
-          `The Laravel package is not on Packagist yet. It will install as \`${DOCS_LARAVEL.package}\`, and <changelogLaravel>its changelog</changelogLaravel> says when it is out.`,
-        ),
-      ]
+const docsLanguagePointer = (
+  id: string,
+  title: string,
+  install: DocsBlock[],
+  rest: string,
+): DocsSection => ({ id, title, blocks: [...install, docsText(rest)] })
 
 export const DOCS_PAGE_SDK: DocsPage = {
   ...DOCS_HEADS.SDK,
@@ -432,7 +283,7 @@ export const DOCS_PAGE_SDK: DocsPage = {
       id: 'install',
       title: 'Get it',
       blocks: [
-        ...sdkInstall(),
+        ...docsSdkInstall(),
         docsText(
           `It runs wherever \`fetch\` does: Node.js ${DOCS_INDEX.sdk.node} or newer, Bun, Deno and edge runtimes, as ES modules or CommonJS. It has no dependencies. This is version ${DOCS_INDEX.sdk.version}.`,
         ),
@@ -563,560 +414,60 @@ export const DOCS_PAGE_SDK: DocsPage = {
         ),
       ],
     },
-    {
-      id: 'python',
-      title: 'Python',
-      blocks: [
-        ...pythonInstall(),
-        docsText(
-          `The Python SDK runs on Python ${DOCS_PYTHON.floor} or newer and has no dependencies outside the standard library. This is version ${DOCS_PYTHON.version}. It is written from the same list of methods as the TypeScript SDK, and a test calls every method of both against the API and compares the answers.`,
-        ),
-        docsText(
-          `With nothing given, the client reads the key from \`${DOCS_PYTHON.keyEnv}\` and the address from \`${DOCS_PYTHON.urlEnv}\`, and calls our cloud when that is empty. Like the TypeScript SDK it runs on a server, and refuses to start in a web page, as under Pyodide.`,
-        ),
-        docsCode(DOCS_PY, DOCS_INDEX.snippets.pythonSetup),
-        docsText('Or give them yourself.'),
-        docsCode(DOCS_PY, DOCS_INDEX.snippets.pythonOptions),
-        docsTable(
-          'The arguments of the Python client',
-          ['Argument', 'Meaning'],
-          [
-            ['`api_key`', `The API key, first. Without it the client reads \`${DOCS_PYTHON.keyEnv}\`.`],
-            [
-              '`base_url`',
-              `The address of the API. Without it the client reads \`${DOCS_PYTHON.urlEnv}\`, and without that it calls our cloud.`,
-            ],
-            [
-              '`timeout`',
-              `How long to wait for an answer, in seconds. Without it the client waits ${DOCS_PYTHON.timeoutSeconds} seconds.`,
-            ],
-            retriesRow('`max_retries`'),
-          ],
-        ),
-        docsText('Then send an email:'),
-        docsCode(DOCS_PY, DOCS_INDEX.snippets.pythonFirstEmail),
-      ],
-    },
-    {
-      id: 'python-calls',
-      title: 'Calls in Python',
-      blocks: [
-        docsText(
-          `A method is \`${DOCS_CLIENT}.<resource>.<method>(input)\`, with a resource of two words written the way Python writes names: \`${DOCS_CLIENT}.api_keys.list()\`. The input is one dictionary with the field names of the API, such as \`"from"\` and \`"scheduledAt"\`, and a call returns what the API answered, as dictionaries and lists. A method that acts on one thing takes the id first.`,
-        ),
-        docsCode(DOCS_PY, DOCS_INDEX.snippets.pythonCalls),
-        docsText(
-          'The Python client follows no redirect, as the TypeScript one does, and sends a call again only when `max_retries` asks for it.',
-        ),
-        docsText(
-          `\`each(${DOCS_CLIENT}.contacts.list, input)\` walks every page of a list and hands you one item at a time, in a \`for\` loop that you may leave whenever you like. A list whose address holds an id takes it in the input.`,
-        ),
-        docsText(
-          `\`emails.send\`, \`emails.batch\` and \`events.send\` also take \`idempotency_key=\`, sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header. \`${DOCS_PYTHON.module}.types\` holds the input and the answer of every call as a \`TypedDict\` named after it, such as \`EmailsSendInput\` and \`EmailsSendOutput\`. They describe and never restrict, and the package ships \`py.typed\`, so mypy and Pyright read them.`,
-        ),
-        docsText(
-          `A call that fails raises \`${DOCS_ERROR_CLASS}\`, with \`code\`, \`type\`, \`status\`, \`message\`, \`request_id\` and \`retry_after\`, the wait in seconds the API named. When the API could not be reached, \`__cause__\` holds what failed.`,
-        ),
-        docsCode(DOCS_PY, DOCS_INDEX.snippets.pythonErrors),
-        docsTable(
-          'The codes the Python client adds',
-          ['Code', 'Meaning'],
-          DOCS_PYTHON.codes.map((entry) => [`\`${entry.code}\``, entry.message]),
-        ),
-        docsText(
-          `\`verify_webhook(body, signature, secret)\` checks a delivery and returns its event, or raises \`invalid_signature\`. Give it the raw body, as bytes or text, and the \`${DOCS_PYTHON.signatureHeader}\` header, whose name the package exports as \`SIGNATURE_HEADER\`.`,
-        ),
-        docsCode(DOCS_PY, DOCS_INDEX.snippets.pythonWebhook),
-        docsText(
-          'Call it from your framework with the raw body and the headers: `request.get_data()` and `request.headers` in Flask, `request.body` and `request.headers` in Django.',
-        ),
-      ],
-    },
-    {
-      id: 'ruby',
-      title: 'Ruby',
-      blocks: [
-        ...rubyInstall(),
-        docsText(
-          `The Ruby SDK runs on Ruby ${DOCS_RUBY.floor} or newer and has no dependencies outside the standard library. This is version ${DOCS_RUBY.version}. It is written from the same list of methods as the TypeScript SDK, and a test calls every method of both against the API and compares the answers.`,
-        ),
-        docsText(
-          `With nothing given, the client reads the key from \`${DOCS_RUBY.keyEnv}\` and the address from \`${DOCS_RUBY.urlEnv}\`, and calls our cloud when that is empty. Like the TypeScript SDK it runs on a server, and refuses to start in a web page, as under ruby.wasm.`,
-        ),
-        docsCode(DOCS_RB, DOCS_INDEX.snippets.rubySetup),
-        docsText('Or give them yourself.'),
-        docsCode(DOCS_RB, DOCS_INDEX.snippets.rubyOptions),
-        docsTable(
-          'The arguments of the Ruby client',
-          ['Argument', 'Meaning'],
-          [
-            ['`api_key`', `The API key, first. Without it the client reads \`${DOCS_RUBY.keyEnv}\`.`],
-            [
-              '`base_url:`',
-              `The address of the API. Without it the client reads \`${DOCS_RUBY.urlEnv}\`, and without that it calls our cloud.`,
-            ],
-            [
-              '`timeout:`',
-              `How long to wait for an answer, in seconds. Without it the client waits ${DOCS_RUBY.timeoutSeconds} seconds.`,
-            ],
-            retriesRow('`max_retries:`'),
-          ],
-        ),
-        docsText('Then send an email:'),
-        docsCode(DOCS_RB, DOCS_INDEX.snippets.rubyFirstEmail),
-      ],
-    },
-    {
-      id: 'ruby-calls',
-      title: 'Calls in Ruby',
-      blocks: [
-        docsText(
-          `A method is \`${DOCS_CLIENT}.<resource>.<method>(...)\`, with a resource of two words written the way Ruby writes names: \`${DOCS_CLIENT}.api_keys.list\`. It takes keyword arguments with the field names of the API, such as \`from:\` and \`scheduledAt:\`, or one hash of them, and a call returns what the API answered, as hashes with symbol keys and arrays. A method that acts on one thing takes the id first.`,
-        ),
-        docsCode(DOCS_RB, DOCS_INDEX.snippets.rubyCalls),
-        docsText(
-          'The Ruby client follows no redirect, as the TypeScript one does, and sends a call again only when `max_retries:` asks for it.',
-        ),
-        docsText(
-          `\`${DOCS_RUBY.module}.each(${DOCS_CLIENT}.contacts.method(:list), limit: 100)\` walks every page of a list and hands you one item at a time, to a block or, without one, as an \`Enumerator\` that asks for no page it does not need. A list whose address holds an id takes it with the input.`,
-        ),
-        docsText(
-          `\`emails.send\`, \`emails.batch\` and \`events.send\` also take \`idempotency_key:\`, sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header, and a \`Time\` is sent as an ISO 8601 date. A call or a resource named like a method every Ruby object has ends in an underscore, so printing a resource never calls the API: ${DOCS_RUBY_RENAMED_CALLS}. \`send\` keeps its name.`,
-        ),
-        docsText(
-          `A call that fails raises \`${DOCS_RUBY.module}::Error\`, with \`code\`, \`type\`, \`status\`, \`message\`, \`request_id\` and \`retry_after\`, the wait in seconds the API named. When the API could not be reached, \`cause\` holds what failed.`,
-        ),
-        docsCode(DOCS_RB, DOCS_INDEX.snippets.rubyErrors),
-        docsTable(
-          'The codes the Ruby client adds',
-          ['Code', 'Meaning'],
-          DOCS_RUBY.codes.map((entry) => [`\`${entry.code}\``, entry.message]),
-        ),
-        docsText(
-          `\`${DOCS_RUBY.module}.verify_webhook(payload:, signature:, secret:)\` checks a delivery and returns its event, or raises \`invalid_signature\`. Give it the raw body and the \`${DOCS_RUBY.signatureHeader}\` header, whose name the gem holds as \`${DOCS_RUBY.module}::SIGNATURE_HEADER\`.`,
-        ),
-        docsCode(DOCS_RB, DOCS_INDEX.snippets.rubyWebhook),
-        docsText(
-          'Call it from your framework with the raw body and the headers: `request.raw_post` and `request.headers` in Rails, `request.body.read` and `request.get_header` in Rack.',
-        ),
-      ],
-    },
-    {
-      id: 'go',
-      title: 'Go',
-      blocks: [
-        ...goInstall(),
-        docsText(
-          `The Go SDK runs on Go ${DOCS_GO.floor} or newer and has no dependencies outside the standard library. This is version ${DOCS_GO.version}. It is written from the same list of methods as the TypeScript SDK, and a test calls every method of both against the API, compares the answers, and compiles and runs every Go example these pages print.`,
-        ),
-        docsText(
-          `With no option, the client reads the key from \`${DOCS_GO.keyEnv}\` and the address from \`${DOCS_GO.urlEnv}\`, and calls our cloud when that is empty. Like the TypeScript SDK it runs on a server, and refuses to start in a web page, as a WebAssembly build under \`js\`.`,
-        ),
-        docsCode(DOCS_GO_CODE, DOCS_INDEX.snippets.goSetup),
-        docsText('Or give them yourself.'),
-        docsCode(DOCS_GO_CODE, DOCS_INDEX.snippets.goOptions),
-        docsTable(
-          'The options of the Go client',
-          ['Option', 'Meaning'],
-          [
-            ['`WithAPIKey(key)`', `The API key. Without it the client reads \`${DOCS_GO.keyEnv}\`.`],
-            [
-              '`WithBaseURL(address)`',
-              `The address of the API. Without it the client reads \`${DOCS_GO.urlEnv}\`, and without that it calls our cloud.`,
-            ],
-            [
-              '`WithTimeout(duration)`',
-              `How long to wait for an answer. Without it the client waits ${DOCS_GO.timeoutSeconds} seconds.`,
-            ],
-            retriesRow('`WithMaxRetries(count)`'),
-            [
-              '`WithHTTPClient(client)`',
-              'An `*http.Client` of your own, for a proxy or a test. The client turns its redirects off, and its transport decides how connections are kept.',
-            ],
-          ],
-        ),
-        docsText('Then send an email:'),
-        docsCode(DOCS_GO_CODE, DOCS_INDEX.snippets.goFirstEmail),
-      ],
-    },
-    {
-      id: 'go-calls',
-      title: 'Calls in Go',
-      blocks: [
-        docsText(
-          'A method is `client.<Resource>.<Method>(ctx, ...)`, with the words of the method list in the case Go exports them and with Go\'s initialisms: `client.APIKeys.List(ctx, nil)`. It takes a `context.Context` first, then the id for a method that acts on one thing, then a pointer to its input, and answers with a pointer to its answer, or an error.',
-        ),
-        docsCode(DOCS_GO_CODE, DOCS_INDEX.snippets.goCalls),
-        docsText(
-          `The input and the answer are structs named after the call, such as \`${DOCS_GO.module}.EmailsSendInput\` and \`${DOCS_GO.module}.EmailsSendOutput\`, with the field names of the API in their JSON tags. A field you may leave out is a pointer, a slice or a map, and stays out of the request while it is \`nil\`: \`${DOCS_GO.module}.String\`, \`Int\`, \`Float\` and \`Bool\` make the pointer. A field that may also be \`null\` is a \`${DOCS_GO.module}.Nullable[T]\`: left empty it is not sent, \`${DOCS_GO.module}.Null[T]()\` sends \`null\`, \`${DOCS_GO.module}.NewNullable(value)\` sends the value, and \`Get\` reads it. A field that takes several kinds of value, such as a recipient that is one address or a list, is \`any\`. Encoding an answer with \`encoding/json\` gives back the JSON the API sent.`,
-        ),
-        docsText(
-          `\`emails.send\`, \`emails.batch\` and \`events.send\` take an \`IdempotencyKey\` in their input, which the API treats as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header. The client opens a connection for each call and follows no redirect, sends a call again only when \`WithMaxRetries\` asks for it, and is safe to share between goroutines.`,
-        ),
-        docsText(
-          `\`${DOCS_GO.module}.Each[${DOCS_GO.module}.ContactsListOutputData](ctx, client.Contacts.List, input)\` walks every page of a list in a \`range\` loop and hands you one item at a time, with an error when a page fails. Go checks that the call is a list and that the type is its item. For a list whose call takes an id first, pass a function that adds it.`,
-        ),
-        docsText(
-          `A call that fails returns a \`*${DOCS_GO.module}.Error\`, with \`Code\`, \`Type\`, \`Status\`, \`Message\`, \`RequestID\` and \`RetryAfter\`, the wait in seconds the API named. \`Cause\` holds what failed underneath, which \`errors.Is\` and \`errors.As\` reach. A call whose context is canceled, or reaches its deadline, before the API answers or while the client waits to try again ends with \`aborted\`.`,
-        ),
-        docsCode(DOCS_GO_CODE, DOCS_INDEX.snippets.goErrors),
-        docsTable(
-          'The codes the Go client adds',
-          ['Code', 'Meaning'],
-          DOCS_GO.codes.map((entry) => [`\`${entry.code}\``, entry.message]),
-        ),
-        docsText(
-          `\`${DOCS_GO.module}.VerifyWebhook(body, signature, secret)\` checks a delivery and returns its event, or an error with \`invalid_signature\`. Give it the raw body and the \`${DOCS_GO.signatureHeader}\` header, whose name the package holds as \`${DOCS_GO.module}.SignatureHeader\`. \`WithTolerance\` widens the five minutes a delivery may be old.`,
-        ),
-        docsCode(DOCS_GO_CODE, DOCS_INDEX.snippets.goWebhook),
-        docsText(
-          'Mount it on your server with `http.HandleFunc`, or call it from the handler of your router with its request and response writer.',
-        ),
-        docsNote(
-          'pkg.go.dev lists every type and call of the package with its signature, and no descriptions: the code carries none, so these pages and the README describe it.',
-        ),
-      ],
-    },
-    {
-      id: 'php',
-      title: 'PHP',
-      blocks: [
-        ...phpInstall(),
-        docsText(
-          `The PHP SDK runs on PHP ${DOCS_PHP.floor} or newer and needs no other package, only PHP's own curl and json extensions. This is version ${DOCS_PHP.version}. It is written from the same list of methods as the TypeScript SDK, and a test calls every method of both against the API and compares the answers.`,
-        ),
-        docsText(
-          `With nothing given, the client reads the key from \`${DOCS_PHP.keyEnv}\` and the address from \`${DOCS_PHP.urlEnv}\`, and calls our cloud when that is empty. Like the TypeScript SDK it runs on a server.`,
-        ),
-        docsCode(DOCS_PHP_CODE, DOCS_INDEX.snippets.phpSetup),
-        docsText('Or give them yourself.'),
-        docsCode(DOCS_PHP_CODE, DOCS_INDEX.snippets.phpOptions),
-        docsTable(
-          'The arguments of the PHP client',
-          ['Argument', 'Meaning'],
-          [
-            ['`apiKey`', `The API key, first. Without it the client reads \`${DOCS_PHP.keyEnv}\`.`],
-            [
-              '`baseUrl:`',
-              `The address of the API. Without it the client reads \`${DOCS_PHP.urlEnv}\`, and without that it calls our cloud.`,
-            ],
-            [
-              '`timeout:`',
-              `How long one try of a call may take, in seconds. Without it the client waits ${DOCS_PHP.timeoutSeconds} seconds, and a try made again gets as long.`,
-            ],
-            retriesRow('`maxRetries:`'),
-          ],
-        ),
-        docsText('Then send an email:'),
-        docsCode(DOCS_PHP_CODE, DOCS_INDEX.snippets.phpFirstEmail),
-      ],
-    },
-    {
-      id: 'php-calls',
-      title: 'Calls in PHP',
-      blocks: [
-        docsText(
-          `A method is \`$${DOCS_CLIENT}-><resource>-><method>(...)\`, with the names of the method list unchanged: \`$${DOCS_CLIENT}->apiKeys->list()\`. It takes one array with the field names of the API, such as \`from\` and \`scheduledAt\`, and a call returns what the API answered, as arrays with the field names of the API as keys. A method whose address holds an id takes the id first, and an empty JSON object is written \`(object) []\`.`,
-        ),
-        docsCode(DOCS_PHP_CODE, DOCS_INDEX.snippets.phpCalls),
-        docsText(
-          `\`emails.send\`, \`emails.batch\` and \`events.send\` also take \`idempotencyKey:\`, sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header, and a \`DateTimeInterface\` is sent as an ISO 8601 date. The client follows no redirect and sends a call again only when \`maxRetries:\` asks for it.`,
-        ),
-        docsText(
-          `\`${DOCS_PHP.module}\\Client::each($${DOCS_CLIENT}->contacts->list(...), $input)\` walks every page of a list and hands you one item at a time, in a \`foreach\` loop that you may leave whenever you like. For a list whose address holds an id, pass a function that adds it.`,
-        ),
-        docsText(
-          `A call that fails throws \`${DOCS_PHP.module}\\${SDK_PHP_ERROR}\`, with \`getCode()\`, \`type\`, \`status\`, \`getMessage()\`, \`requestId\` and \`retryAfter\`, the wait in seconds the API named. \`getPrevious()\` holds what failed underneath.`,
-        ),
-        docsCode(DOCS_PHP_CODE, DOCS_INDEX.snippets.phpErrors),
-        docsTable(
-          'The codes the PHP client adds',
-          ['Code', 'Meaning'],
-          DOCS_PHP.codes.map((entry) => [`\`${entry.code}\``, entry.message]),
-        ),
-        docsText(
-          `\`${DOCS_PHP.module}\\${SDK_PHP_WEBHOOK}::verify(payload:, signature:, secret:)\` checks a delivery and returns its event, or throws \`invalid_signature\`. Give it the raw body and the \`${DOCS_PHP.signatureHeader}\` header, whose name the package holds as \`${DOCS_PHP.module}\\${SDK_PHP_WEBHOOK}::SIGNATURE_HEADER\`.`,
-        ),
-        docsCode(DOCS_PHP_CODE, DOCS_INDEX.snippets.phpWebhook),
-        docsText(
-          'Call it from your framework with the raw body and the headers: `$request->getContent()` and `$request->header()` in Laravel, `$request->getContent()` and `$request->headers->get()` in Symfony.',
-        ),
-      ],
-    },
-    {
-      id: 'laravel',
-      title: 'Laravel',
-      blocks: [
-        ...laravelInstall(),
-        docsText(
-          `The Laravel package sits on the PHP SDK and runs on Laravel ${DOCS_LARAVEL.frameworks.join(' and ')} with PHP ${DOCS_LARAVEL.floor} or newer. This is version ${DOCS_LARAVEL.version}. It sends your application's mail through the API, puts every call behind a facade and turns webhooks into events. A test sends mail through it to the API on each of those versions of Laravel.`,
-        ),
-        docsText(
-          `Laravel finds the package by itself. Put your key in \`.env\` as \`${DOCS_LARAVEL.keyEnv}\`, then add the mailer to \`config/mail.php\` and make it the default, or set \`MAIL_MAILER=${DOCS_LARAVEL.mailer}\`.`,
-        ),
-        docsCode(DOCS_PHP_CODE, DOCS_INDEX.snippets.laravelMailer),
-        docsText(
-          'Every mailable, notification and `Mail::` call then goes out through the API, from the address in `MAIL_FROM_ADDRESS`, which must be on a verified domain. The sent message carries the id of the email.',
-        ),
-        docsCode(DOCS_PHP_CODE, DOCS_INDEX.snippets.laravelSend),
-        docsTable(
-          'What a Laravel message becomes',
-          ['In Laravel', 'In the API'],
-          [
-            ['From, with its name', '`from`'],
-            ['To, Cc and Bcc', '`to`, `cc` and `bcc`: the addresses, without their names'],
-            ['The first Reply-To', '`replyTo`'],
-            ['The subject, the HTML and the plain text', '`subject`, `html` and `text`'],
-            ['Attachments', '`attachments`, with their names and types'],
-            ['`metadata` of the envelope', '`tags`'],
-            ['Every other header', '`headers`'],
-            [
-              `A header named \`${DASHBOARD_IDEMPOTENCY_HEADER}\``,
-              'The idempotency key of the send, so a repeat sends nothing twice',
-            ],
-          ],
-        ),
-        docsText(
-          `The service writes the message id, the date and the MIME headers itself, so one you set is left out, and a picture embedded in a message arrives as an attachment. When the API refuses an email, the mailer throws Symfony's \`TransportException\` with the sentence of the API, and \`getPrevious()\` is the \`${DOCS_PHP.module}\\${SDK_PHP_ERROR}\` with its code. A second mailer can carry a \`key\` of its own.`,
-        ),
-        docsText(
-          `For everything else there is the facade, which gives each resource as a method, and \`${DOCS_PHP.module}\\Client\` can be injected wherever Laravel resolves a class. The calls are those of the PHP SDK.`,
-        ),
-        docsCode(DOCS_PHP_CODE, DOCS_INDEX.snippets.laravelFacade),
-        docsText(
-          `For <webhooks>webhooks</webhooks>, add an endpoint with the address of your application and \`/${DOCS_LARAVEL.webhookPath}\`, and put its signing secret in \`.env\` as \`${DOCS_LARAVEL.secretEnv}\`. The package checks the signature of every delivery, answers a wrong one or one more than ${DOCS_LARAVEL.toleranceSeconds} seconds old with a 400, and hands the others to your listeners as one event, with its \`type\`, its \`id\` and its \`data\`.`,
-        ),
-        docsCode(DOCS_PHP_CODE, DOCS_INDEX.snippets.laravelWebhook),
-        docsText(
-          `\`php artisan vendor:publish --tag=${DOCS_LARAVEL.configTag}\` copies the settings into your application: the key, the address of the API, the timeout, the number of retries, and the secret, the path and the tolerance of the webhook route. The package keeps a version of its own, and <changelogLaravel>its changelog</changelogLaravel> lists every version.`,
-        ),
-      ],
-    },
-    {
-      id: 'java',
-      title: 'Java',
-      blocks: [
-        ...javaInstall(),
-        docsText(
-          `The Java SDK runs on Java ${DOCS_JAVA.floor} or newer and has no dependency: it uses the HTTP client of the JDK. This is version ${DOCS_JAVA.version}. It is written from the same list of methods as the TypeScript SDK, and a test calls every method of both against the API and compares the answers.`,
-        ),
-        docsText(
-          `With nothing given, the client reads the key from \`${DOCS_JAVA.keyEnv}\` and the address from \`${DOCS_JAVA.urlEnv}\`, and calls our cloud when that is empty. Like the TypeScript SDK it runs on a server. A client keeps nothing between calls, so build one and share it.`,
-        ),
-        docsCode(DOCS_JAVA_CODE, DOCS_INDEX.snippets.javaSetup),
-        docsText('Or give them yourself.'),
-        docsCode(DOCS_JAVA_CODE, DOCS_INDEX.snippets.javaOptions),
-        docsTable(
-          'The settings of the Java client',
-          ['Setting', 'Meaning'],
-          [
-            [
-              '`apiKey(key)`',
-              `The API key. Without it the client reads \`${DOCS_JAVA.keyEnv}\`. \`new ${SDK_JAVA_CLIENT}(key)\` is the short form.`,
-            ],
-            [
-              '`baseUrl(address)`',
-              `The address of the API. Without it the client reads \`${DOCS_JAVA.urlEnv}\`, and without that it calls our cloud.`,
-            ],
-            [
-              '`timeout(duration)`',
-              `How long one try of a call may take, as a \`Duration\`. Without it the client waits ${DOCS_JAVA.timeoutSeconds} seconds, and a try made again gets as long.`,
-            ],
-            retriesRow('`maxRetries(count)`'),
-          ],
-        ),
-        docsText('Then send an email:'),
-        docsCode(DOCS_JAVA_CODE, DOCS_INDEX.snippets.javaFirstEmail),
-      ],
-    },
-    {
-      id: 'java-calls',
-      title: 'Calls in Java',
-      blocks: [
-        docsText(
-          `A method is \`${DOCS_CLIENT}.<resource>().<method>(...)\`, with the names of the method list unchanged: \`${DOCS_CLIENT}.apiKeys().list()\`. It takes one \`Map<String, Object>\` with the field names of the API, such as \`from\` and \`scheduledAt\`, and returns what the API answered as a \`Map<String, Object>\` with the same names: an object is a \`Map\`, a list a \`List\`, a whole number a \`Long\` and any other number a \`Double\`. \`${SDK_JAVA_BODY}.of(name, value, ...)\` builds a map in the order you write it and takes \`null\` values. A method whose address holds an id takes the id first.`,
-        ),
-        docsCode(DOCS_JAVA_CODE, DOCS_INDEX.snippets.javaCalls),
-        docsText(
-          `\`emails.send\`, \`emails.batch\` and \`events.send\` also take an idempotency key as their second argument, sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header. An \`Instant\`, an \`OffsetDateTime\`, a \`ZonedDateTime\` and a \`Date\` are sent as an ISO 8601 date, and a \`byte[]\` as Base64. The client follows no redirect and sends a call again only when \`maxRetries\` asks for it.`,
-        ),
-        docsText(
-          `\`${SDK_JAVA_CLIENT}.each(${DOCS_CLIENT}.contacts()::list, input)\` walks every page of a list and hands you one item at a time, as an \`Iterable\` for a \`for\` loop that you may leave whenever you like. For a list whose address holds an id, pass a function that adds it.`,
-        ),
-        docsText(
-          `A call that fails throws \`${DOCS_JAVA.module}.${SDK_JAVA_ERROR}\`, an unchecked exception with \`code()\`, \`type()\`, \`status()\`, \`getMessage()\`, \`requestId()\` and \`retryAfter()\`, the wait in seconds the API named. \`getCause()\` holds what failed underneath.`,
-        ),
-        docsCode(DOCS_JAVA_CODE, DOCS_INDEX.snippets.javaErrors),
-        docsTable(
-          'The codes the Java client adds',
-          ['Code', 'Meaning'],
-          DOCS_JAVA.codes.map((entry) => [`\`${entry.code}\``, entry.message]),
-        ),
-        docsText(
-          `\`${SDK_JAVA_WEBHOOK}.verify(payload, signature, secret)\` checks a delivery and returns its event, or throws \`invalid_signature\`. Give it the raw body and the \`${DOCS_JAVA.signatureHeader}\` header, whose name the package holds as \`${SDK_JAVA_WEBHOOK}.SIGNATURE_HEADER\`.`,
-        ),
-        docsCode(DOCS_JAVA_CODE, DOCS_INDEX.snippets.javaWebhook),
-        docsText(
-          'Call it from your framework with the raw body and the headers: a `@RequestBody String` and a `@RequestHeader` in Spring, `request.getReader()` and `request.getHeader()` in a servlet.',
-        ),
-        docsNote(
-          'The code carries no Javadoc, so these pages and the README describe it.',
-        ),
-      ],
-    },
-    {
-      id: 'dotnet',
-      title: '.NET',
-      blocks: [
-        ...dotnetInstall(),
-        docsText(
-          `The .NET SDK runs on .NET ${DOCS_DOTNET.floor} or newer and has no dependency. This is version ${DOCS_DOTNET.version}. It is written from the same list of methods as the TypeScript SDK, and a test calls every method of both against the API and compares the answers.`,
-        ),
-        docsText(
-          `With nothing given, the client reads the key from \`${DOCS_DOTNET.keyEnv}\` and the address from \`${DOCS_DOTNET.urlEnv}\`, and calls our cloud when that is empty. Like the TypeScript SDK it runs on a server. A client keeps nothing between calls, so build one and share it.`,
-        ),
-        docsCode(DOCS_DOTNET_CODE, DOCS_INDEX.snippets.dotnetSetup),
-        docsText('Or give them yourself.'),
-        docsCode(DOCS_DOTNET_CODE, DOCS_INDEX.snippets.dotnetOptions),
-        docsTable(
-          'The options of the .NET client',
-          ['Option', 'Meaning'],
-          [
-            [
-              '`ApiKey`',
-              `The API key. Without it the client reads \`${DOCS_DOTNET.keyEnv}\`. \`new ${SDK_DOTNET_CLIENT}(key)\` is the short form.`,
-            ],
-            [
-              '`BaseUrl`',
-              `The address of the API. Without it the client reads \`${DOCS_DOTNET.urlEnv}\`, and without that it calls our cloud.`,
-            ],
-            [
-              '`Timeout`',
-              `How long one try of a call may take, as a \`TimeSpan\`. Without it the client waits ${DOCS_DOTNET.timeoutSeconds} seconds, and a try made again gets as long.`,
-            ],
-            retriesRow('`MaxRetries`'),
-          ],
-        ),
-        docsText('Then send an email:'),
-        docsCode(DOCS_DOTNET_CODE, DOCS_INDEX.snippets.dotnetFirstEmail),
-      ],
-    },
-    {
-      id: 'dotnet-calls',
-      title: 'Calls in .NET',
-      blocks: [
-        docsText(
-          `A method is \`${DOCS_CLIENT}.<Resource>.<Method>Async(...)\`, with the words of the method list in the case C# writes them: \`${DOCS_CLIENT}.ApiKeys.ListAsync()\`. It takes one \`${SDK_DOTNET_BODY}\`, or any \`IReadOnlyDictionary<string, object?>\`, with the field names of the API, such as \`from\` and \`scheduledAt\`, and returns what the API answered as a \`JsonObject\` of \`System.Text.Json.Nodes\` with the same names. A method whose address holds an id takes the id first, and every method takes a \`CancellationToken\` last.`,
-        ),
-        docsCode(DOCS_DOTNET_CODE, DOCS_INDEX.snippets.dotnetCalls),
-        docsText(
-          `\`emails.send\`, \`emails.batch\` and \`events.send\` also take \`idempotencyKey:\`, sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header. A \`DateTimeOffset\` and a \`DateTime\` are sent as an ISO 8601 date, and a \`byte[]\` as Base64. The client opens a connection for each call, follows no redirect and sends a call again only when \`MaxRetries\` asks for it.`,
-        ),
-        docsText(
-          `\`${SDK_DOTNET_CLIENT}.EachAsync(${DOCS_CLIENT}.Contacts.ListAsync, input)\` walks every page of a list and hands you one item at a time, in an \`await foreach\` loop that you may leave whenever you like. For a list whose address holds an id, pass a function that adds it.`,
-        ),
-        docsText(
-          `A call that fails throws \`${SDK_DOTNET_ERROR}\`, with \`Code\`, \`Type\`, \`Status\`, \`Message\`, \`RequestId\` and \`RetryAfter\`, the wait in seconds the API named. \`InnerException\` holds what failed underneath.`,
-        ),
-        docsCode(DOCS_DOTNET_CODE, DOCS_INDEX.snippets.dotnetErrors),
-        docsTable(
-          'The codes the .NET client adds',
-          ['Code', 'Meaning'],
-          DOCS_DOTNET.codes.map((entry) => [`\`${entry.code}\``, entry.message]),
-        ),
-        docsText(
-          `\`${SDK_DOTNET_WEBHOOK}.Verify(payload, signature, secret)\` checks a delivery and returns its event, or throws \`invalid_signature\`. Give it the raw body and the \`${DOCS_DOTNET.signatureHeader}\` header, whose name the package holds as \`${SDK_DOTNET_WEBHOOK}.SignatureHeader\`.`,
-        ),
-        docsCode(DOCS_DOTNET_CODE, DOCS_INDEX.snippets.dotnetWebhook),
-        docsText(
-          'Call it from your framework with the raw body and the headers: in ASP.NET Core, read `Request.Body` to its end and take the header from `Request.Headers`.',
-        ),
-        docsNote(
-          'The code carries no XML documentation, so these pages and the README describe it.',
-        ),
-      ],
-    },
-    {
-      id: 'rust',
-      title: 'Rust',
-      blocks: [
-        ...rustInstall(),
-        docsText(
-          `The Rust SDK runs on Rust ${DOCS_RUST.floor} or newer. Its calls block until the API answers, so it needs no async runtime, and it depends on four crates: ${SDK_RUST_DEPENDENCIES.map((name) => `\`${name}\``).join(', ')}. Cargo installs what they need with them, rustls for TLS among them. This is version ${DOCS_RUST.version}. It is written from the same list of methods as the TypeScript SDK, and a test calls every method of both against the API and compares the answers.`,
-        ),
-        docsText(
-          `With nothing given, the client reads the key from \`${DOCS_RUST.keyEnv}\` and the address from \`${DOCS_RUST.urlEnv}\`, and calls our cloud when that is empty. Like the TypeScript SDK it runs on a server. A client keeps nothing between calls and is \`Send\`, \`Sync\` and \`Clone\`, so build one and share it.`,
-        ),
-        docsCode(DOCS_RUST_CODE, DOCS_INDEX.snippets.rustSetup),
-        docsText('Or give them yourself.'),
-        docsCode(DOCS_RUST_CODE, DOCS_INDEX.snippets.rustOptions),
-        docsTable(
-          'The settings of the Rust client',
-          ['Setting', 'Meaning'],
-          [
-            [
-              '`api_key(key)`',
-              `The API key. Without it the client reads \`${DOCS_RUST.keyEnv}\`. \`${SDK_RUST_CLIENT}::with_key(key)\` is the short form.`,
-            ],
-            [
-              '`base_url(url)`',
-              `The address of the API. Without it the client reads \`${DOCS_RUST.urlEnv}\`, and without that it calls our cloud.`,
-            ],
-            [
-              '`timeout(duration)`',
-              `How long one try of a call may take, as a \`Duration\`. Without it the client waits ${DOCS_RUST.timeoutSeconds} seconds, and a try made again gets as long.`,
-            ],
-            retriesRow('`max_retries(count)`'),
-          ],
-        ),
-        docsText('Then send an email:'),
-        docsCode(DOCS_RUST_CODE, DOCS_INDEX.snippets.rustFirstEmail),
-        docsText(
-          'The Rust on this page is the inside of a function that returns a `Result`, which is what `?` needs.',
-        ),
-      ],
-    },
-    {
-      id: 'rust-calls',
-      title: 'Calls in Rust',
-      blocks: [
-        docsText(
-          `A method is \`${DOCS_CLIENT}.<resource>().<method>(...)\`, with the words of the method list in the case Rust writes them: \`${DOCS_CLIENT}.api_keys().list(None)\`. It takes one \`serde_json::Value\` that holds an object, with the field names of the API, such as \`from\` and \`scheduledAt\`, and returns what the API answered as a \`Value\` with the same names. Build it with \`json!\`, which the crate hands on as \`${DOCS_RUST.module}::json\`. A method whose address holds an id takes the id first, and one whose input may be left out takes \`None\` in its place.`,
-        ),
-        docsCode(DOCS_RUST_CODE, DOCS_INDEX.snippets.rustCalls),
-        docsText(
-          `\`emails.send\`, \`emails.batch\` and \`events.send\` have a second form whose name ends in \`${SDK_RUST_IDEMPOTENT}\`. It takes an idempotency key after the input and sends it as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header. A value prints as JSON, so a string prints with its quotes, and \`email["id"].as_str()\` gives its text. The client opens a connection for each call, follows no redirect and sends a call again only when \`max_retries\` asks for it.`,
-        ),
-        docsText(
-          `\`${DOCS_RUST.module}::each(|input| ${DOCS_CLIENT}.contacts().list(input), input)\` walks every page of a list and hands you one item at a time, as an \`Iterator\` of \`Result\`s that you may leave whenever you like. For a list whose address holds an id, the function adds it.`,
-        ),
-        docsText(
-          `A call that fails returns an \`${DOCS_RUST.module}::${SDK_RUST_ERROR}\`, with \`code()\`, \`error_type()\`, \`status()\`, \`message()\`, \`request_id()\` and \`retry_after()\`, the wait in seconds the API named. It prints its message, and \`source()\` holds what failed underneath.`,
-        ),
-        docsCode(DOCS_RUST_CODE, DOCS_INDEX.snippets.rustErrors),
-        docsTable(
-          'The codes the Rust client adds',
-          ['Code', 'Meaning'],
-          DOCS_RUST.codes.map((entry) => [`\`${entry.code}\``, entry.message]),
-        ),
-        docsText(
-          `\`${SDK_RUST_WEBHOOK}::verify(payload, signature, secret)\` checks a delivery and returns its event, or an \`invalid_signature\` error. Give it the raw body, as bytes or as text, and the \`${DOCS_RUST.signatureHeader}\` header, whose name the crate holds as \`${SDK_RUST_WEBHOOK}::SIGNATURE_HEADER\`.`,
-        ),
-        docsCode(DOCS_RUST_CODE, DOCS_INDEX.snippets.rustWebhook),
-        docsText(
-          'Call it from your framework with the raw body and the headers, before anything parses the body: in axum, take the body as `Bytes` and the header from the `HeaderMap`.',
-        ),
-        docsNote(
-          'The code carries no doc comments, so these pages and the README, which docs.rs shows, describe it.',
-        ),
-      ],
-    },
+    docsLanguagePointer(
+      'python',
+      'Python',
+      docsPythonInstall(),
+      `It runs on Python ${DOCS_PYTHON.floor} or newer and needs nothing outside the standard library. <python>Send email with Python</python> has the client, its options, lists, errors and webhooks, and <django>Django</django>, <flask>Flask</flask> and <fastapi>FastAPI</fastapi> have a page each.`,
+    ),
+    docsLanguagePointer(
+      'ruby',
+      'Ruby',
+      docsRubyInstall(),
+      `It runs on Ruby ${DOCS_RUBY.floor} or newer and needs nothing outside the standard library. <ruby>Send email with Ruby</ruby> has the client, its options, lists, errors and webhooks, and <rails>Ruby on Rails</rails> has a page of its own.`,
+    ),
+    docsLanguagePointer(
+      'go',
+      'Go',
+      docsGoInstall(),
+      `It runs on Go ${DOCS_GO.floor} or newer and needs nothing outside the standard library. <go>Send email with Go</go> has the client, its options, the types, lists, errors and webhooks.`,
+    ),
+    docsLanguagePointer(
+      'php',
+      'PHP',
+      docsPhpInstall(),
+      `It runs on PHP ${DOCS_PHP.floor} or newer and needs no other package. <php>Send email with PHP</php> has the client, its options, lists, errors and webhooks, and <symfony>Symfony</symfony> has a page of its own.`,
+    ),
+    docsLanguagePointer(
+      'laravel',
+      'Laravel',
+      docsLaravelInstall(),
+      `The Laravel package sits on the PHP SDK and runs on Laravel ${DOCS_LARAVEL.frameworks.join(' and ')}. <laravel>Send email with Laravel</laravel> has the mailer, the facade and webhooks as events.`,
+    ),
+    docsLanguagePointer(
+      'java',
+      'Java',
+      docsJavaInstall(),
+      `It runs on Java ${DOCS_JAVA.floor} or newer and has no dependency. <java>Send email with Java</java> has the client, its settings, lists, errors and webhooks, and <springBoot>Spring Boot</springBoot> has a page of its own.`,
+    ),
+    docsLanguagePointer(
+      'dotnet',
+      '.NET',
+      docsDotnetInstall(),
+      `It runs on .NET ${DOCS_DOTNET.floor} or newer and has no dependency. <dotnet>Send email with .NET</dotnet> has the client, its options, lists, errors and webhooks, and <aspnetCore>ASP.NET Core</aspnetCore> has a page of its own.`,
+    ),
+    docsLanguagePointer(
+      'rust',
+      'Rust',
+      docsRustInstall(),
+      `It runs on Rust ${DOCS_RUST.floor} or newer, with calls that block and need no async runtime. <rust>Send email with Rust</rust> has the client, its settings, lists, errors and webhooks, and <axum>Axum</axum> has a page of its own.`,
+    ),
     {
       id: 'languages',
       title: 'Other languages',
       blocks: [
         docsText(
-          `TypeScript, Python, Ruby, Go, PHP, Java, .NET and Rust have an SDK. From any other language, call the API over HTTP: <api>the reference</api> shows every request as cURL, and \`GET ${API_PATHS.DASHBOARD_OPENAPI}\` is an OpenAPI document that a generator can turn into a client.`,
+          `Any other language calls the API over HTTP, as <elixir>Elixir</elixir> does: <api>the reference</api> shows every request as cURL, and \`GET ${API_PATHS.DASHBOARD_OPENAPI}\` is an OpenAPI document that a generator can turn into a client. <quickstarts>Quickstarts</quickstarts> lists every language and framework with a page of its own.`,
         ),
       ],
     },
@@ -1502,11 +853,12 @@ export const DOCS_PAGE_LIMITS: DocsPage = {
         ),
         docsList(
           'Emails and API requests are counted by calendar month, in UTC, and the counts start again on the first.',
-          'On a plan that stops at its limits, an email, a batch or a broadcast that would pass the number of the month is refused with `email_limit`. An automation that would send pauses itself and says so.',
-          'On a plan that charges, sending goes on. Each email past a limit is counted, and the workspace shows the count and what it costs so far as `extra`.',
-          'Mail that arrives is never turned away. Past the limit it is still stored, and on a plan that charges it counts as extra.',
+          'At the limit of a plan sending stops. An email, a batch or a broadcast that would pass the number of the month is refused with `email_limit`, until the count starts again or the workspace moves to a larger plan. A broadcast that is going out waits, and an automation that would send pauses itself. Both say so with `limit` in `pausedReason`, and both go on by themselves when there is room again. No plan has a daily limit.',
+          'No plan charges for extra emails, and none changes by itself: you choose the larger plan. `extraEmailCents` and `extra` are still in the answers, always empty, so that programs written before 22 December 2026 go on working.',
+          'A larger plan starts as soon as it is paid, and what is left of the period you paid for counts toward its price. A smaller plan starts when that period ends, and until then `workspace.get` names it as `next`. A cancelled plan runs to the end of the period, which is its `endsAt`. While a payment that failed is tried again, the paid plan waits in `onHold`.',
+          'Mail that arrives is never turned away. Past the number of the plan it is still stored, and nothing is charged for it.',
           'The images you upload and the copies of images, the picture of the workspace, and the text, the HTML and the files of received mail, count toward the storage of the plan. Once it is full no new copy is made: an image is left out of the email until there is room, a received file is listed as not kept, a received email is kept without its text and HTML and says why in `bodyReason`, and an upload is refused with `storage_full`. Nothing already stored is deleted, and deleting an image, a received file or a received email frees its room.',
-          'The owner and the admins of a workspace get an email when four fifths of a month of one kind of email is used, and again at the limit. They hear about contacts the same way, and about the last domain or seat the plan includes when it is taken.',
+          'The owner and the admins of a workspace get an email when four fifths of the emails of a month are used, and again at the limit, for what programs send and for marketing apart. They hear about contacts the same way, and about the last domain or seat when it is taken, on a plan that includes more than one.',
           'The owner and the billing address get an email when the plan starts, changes, renews or ends, when a payment fails or arrives, when a cancellation is set or undone, and seven days before a plan paid by the year renews, with what a year costs.',
           'Each person can turn off, for each workspace, the emails that ask nothing of them: about a limit that is close, and the updates about the plan. The switches are on the profile page, under Letters, and `members.inspect` and `members.edit` read and change them for the person signed in. The emails that need someone, such as a payment that failed or a limit that was reached, always come.',
         ),
@@ -1523,7 +875,7 @@ export const DOCS_PAGE_LIMITS: DocsPage = {
           },
         ),
         docsText(
-          'The plans are data too. `billing.plans` lists them with their prices and marks the one the workspace is on, `billing.checkout` answers with the address of a checkout page for another plan, `billing.portal` with the page where the card and the plan are managed, and `billing.invoices` with what the workspace was charged.',
+          'The plans are data too. `billing.plans` lists them with their prices and marks the one the workspace is on, `billing.checkout` answers with the address of a checkout page for a plan, or, for a workspace that pays already, of the page where its plan is changed, `billing.portal` with the page where the card and the plan are managed, and `billing.invoices` with what the workspace was charged.',
         ),
         docsExample('billing.plans'),
       ],

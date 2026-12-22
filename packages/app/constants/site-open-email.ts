@@ -10,6 +10,7 @@ import { docsPagePath } from '@/constants/docs-nav'
 import { DOCS_PAGE_HOSTING } from '@/constants/docs-pages-hosting'
 import { SITE_SETTING_SENDER } from '@/constants/site'
 import { SITE_SELF_HOST_ENV } from '@/constants/site-self-host-env'
+import { docsSectionBlocks } from '@/lib/docs-sections'
 import { siteSettingTokens } from '@/lib/site-setting-tokens'
 import type { HomepageFact } from '@/types/interfaces/homepage'
 import type { DocsBlock, DocsBlockKind } from '@/types/types/docs'
@@ -38,12 +39,6 @@ import { m } from '@repo/messages/paraglide/messages'
 import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
 import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
 
-const blocksOf = (section: string, kind: DocsBlockKind): DocsBlock[] =>
-  DOCS_PAGE_HOSTING.sections
-    .filter((entry) => entry.id === section)
-    .flatMap((entry) => entry.blocks)
-    .filter((block) => block.kind === kind)
-
 export const SITE_OPEN_EMAIL_DOCS: string = `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_OPEN_EMAIL_SECTION}`
 
 export const siteOpenEmailValues = (): PropertyListItem[] => [
@@ -64,15 +59,19 @@ export const siteOpenEmailValues = (): PropertyListItem[] => [
   },
 ]
 
-export const SITE_OPEN_EMAIL_COMPARED: DocsBlock[] = blocksOf(
+const setupOf = (kind: DocsBlockKind): DocsBlock[] =>
+  docsSectionBlocks(DOCS_PAGE_HOSTING, DOCS_HOSTING_OPEN_EMAIL_SECTION, kind)
+
+export const SITE_OPEN_EMAIL_COMPARED: DocsBlock[] = docsSectionBlocks(
+  DOCS_PAGE_HOSTING,
   DOCS_HOSTING_CHOOSE_SECTION,
   DOCS_BLOCK_KINDS.TABLE,
 )
 
 export const SITE_OPEN_EMAIL_SETUP: DocsBlock[] = [
-  ...blocksOf(DOCS_HOSTING_OPEN_EMAIL_SECTION, DOCS_BLOCK_KINDS.NOTE).slice(0, 1),
-  ...blocksOf(DOCS_HOSTING_OPEN_EMAIL_SECTION, DOCS_BLOCK_KINDS.STEPS),
-  ...blocksOf(DOCS_HOSTING_OPEN_EMAIL_SECTION, DOCS_BLOCK_KINDS.TABLE).slice(0, 1),
+  ...setupOf(DOCS_BLOCK_KINDS.NOTE).slice(0, 1),
+  ...setupOf(DOCS_BLOCK_KINDS.STEPS),
+  ...setupOf(DOCS_BLOCK_KINDS.TABLE).slice(0, 1),
 ]
 
 export const SITE_OPEN_EMAIL_FACTS: HomepageFact[] = [

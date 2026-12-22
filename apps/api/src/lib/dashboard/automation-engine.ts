@@ -5,6 +5,7 @@ import {
   DASHBOARD_AUTOMATION_LOG_SCOPE,
   DASHBOARD_AUTOMATION_PAUSE_REASONS,
   DASHBOARD_AUTOMATION_REENTRIES,
+  DASHBOARD_AUTOMATION_RESUMED,
   DASHBOARD_AUTOMATION_STATUSES,
   DASHBOARD_AUTOMATION_STEP_KINDS,
   DASHBOARD_AUTOMATION_TRIGGER_KINDS,
@@ -46,7 +47,12 @@ import {
   dashboardEntryId,
   dashboardHookEventId,
 } from '#api/constants/dashboard-automations'
-import { DASHBOARD_DAY_KEY_LENGTH, DASHBOARD_DAY_MS } from '#api/constants/dashboard'
+import {
+  DASHBOARD_DAY_KEY_LENGTH,
+  DASHBOARD_DAY_MS,
+  DASHBOARD_PAUSED_REASON_FIELD,
+} from '#api/constants/dashboard'
+import { DASHBOARD_SENDING_LIMITS } from '#api/constants/dashboard-plans'
 import {
   DASHBOARD_COLLECTIONS,
   DASHBOARD_CONTACT_STATUSES,
@@ -59,6 +65,7 @@ import { settingsOf, stepTitleOf, stepsById } from '#api/lib/dashboard/automatio
 import {
   automationOf,
   automationSession,
+  blankState,
   countRun,
   countStep,
   flowOf,
@@ -69,6 +76,7 @@ import {
 } from '#api/lib/dashboard/automation-session'
 import { stepResult } from '#api/lib/dashboard/automation-steps'
 import { eventReceived } from '#api/lib/dashboard/event-rows'
+import { emailRoomOf, limitLookAt, workspaceNow } from '#api/lib/dashboard/plan-usage'
 import {
   contactZoneOf,
   dateMomentOf,
@@ -121,6 +129,7 @@ import type {
   DashboardEmailStatus,
 } from '#api/types/types/dashboard-sets'
 import type { DashboardMembersPage } from '#api/types/interfaces/dashboard-people'
+import type { DashboardLimitId } from '#api/types/types/dashboard'
 
 const log = createLog(DASHBOARD_AUTOMATION_LOG_SCOPE)
 
@@ -359,6 +368,24 @@ const parkedRun = (
     parked: parkKeyOf(run.workspaceId, run.automationId),
   })
 
+const waitedForLimit = async (
+  session: DashboardAutomationSession,
+  run: DashboardAutomationRunRow,
+  limitId: DashboardLimitId,
+): Promise<void> => {
+  const { store, ports } = session
+  const { workspaceId, automationId } = run
+  const now = ports.now()
+  const workspace = await workspaceNow(store, now, workspaceId)
+  await store.adjust(
+    DASHBOARD_COLLECTIONS.AUTOMATION_STATES,
+    workspaceId,
+    automationId,
+    { at: now, set: { limitId, dueAt: workspace ? limitLookAt(workspace, now) : now } },
+    blankState(workspaceId, automationId, now),
+  )
+}
+
 const loggedStep = (
   entries: DashboardRunStepRow[],
   step: DashboardAutomationStep,
@@ -478,6 +505,10 @@ export const retriedRun = async (
   return live
 }
 
+const comesBack = (run: DashboardAutomationRunRow, result: DashboardStepResult): boolean =>
+  result.move === DASHBOARD_STEP_MOVES.HOLD ||
+  (result.move === DASHBOARD_STEP_MOVES.RETRY && DASHBOARD_RUN_RETRY_MS[run.attempts] !== undefined)
+
 const stepCounted = (
   session: DashboardAutomationSession,
   run: DashboardAutomationRunRow,
@@ -487,6 +518,9 @@ const stepCounted = (
 ): void => {
   if (run.test) return
   const { workspaceId, automationId } = run
+  if (!resumed && !comesBack(run, result)) {
+    countStep(session, workspaceId, automationId, step.id, 'entered', 1)
+  }
   if (result.move === DASHBOARD_STEP_MOVES.WAIT) {
     if (!resumed) countStep(session, workspaceId, automationId, step.id, 'here', 1)
     return
@@ -590,7 +624,6 @@ export const advanceRun = async (
     }
     const now = ports.now()
     const resumed = run.status === DASHBOARD_RUN_STATUSES.WAITING && run.waitingSince !== null
-    if (!resumed && !run.test) countStep(session, workspaceId, automationId, step.id, 'entered', 1)
     const entered = run
     if (!resumed) run = visited(run, step)
     const result = await stepResult({ session, automation, settings, run, step, person, now }, resumed)
@@ -629,8 +662,9 @@ export const advanceRun = async (
       })
     }
     if (result.move === DASHBOARD_STEP_MOVES.HOLD) {
-      await store.adjust(DASHBOARD_COLLECTIONS.AUTOMATIONS, workspaceId, automationId, {
+      const held = await store.amend(DASHBOARD_COLLECTIONS.AUTOMATIONS, workspaceId, automationId, {
         at: now,
+        when: result.limitId ? { status: DASHBOARD_AUTOMATION_STATUSES.ACTIVE } : {},
         set: {
           status: DASHBOARD_AUTOMATION_STATUSES.PAUSED,
           pauseMode: DASHBOARD_PAUSE_MODES.HOLD,
@@ -639,7 +673,15 @@ export const advanceRun = async (
         },
       })
       forgetAutomation(session, workspaceId, automationId)
-      return parkedRun(session, run)
+      if (!held && result.limitId) {
+        return store.put(DASHBOARD_COLLECTIONS.AUTOMATION_RUNS, {
+          ...entered,
+          updatedAt: now,
+          dueAt: now,
+        })
+      }
+      if (result.limitId) await waitedForLimit(session, run, result.limitId)
+      return parkedRun(session, entered)
     }
     if (result.move === DASHBOARD_STEP_MOVES.END) {
       const reason = result.reason ?? null
@@ -1001,6 +1043,9 @@ export const releaseParked = async (
   return parked.length
 }
 
+const unfinished = (state: DashboardAutomationStateRow): boolean =>
+  backfilling(state) || state.sweepCursor !== null
+
 const releaseStep = async (
   session: DashboardAutomationSession,
   state: DashboardAutomationStateRow,
@@ -1012,9 +1057,41 @@ const releaseStep = async (
   const automation = await automationOf(session, state.workspaceId, state.id)
   await store.adjust(DASHBOARD_COLLECTIONS.AUTOMATION_STATES, state.workspaceId, state.id, {
     at: now,
-    set: { releasing: more, dueAt: more || backfilling(state) ? now : nextSweepAt(automation, now) },
+    set: {
+      releasing: more,
+      dueAt: more || unfinished(state) ? now : nextSweepAt(automation, now),
+    },
   })
   return released
+}
+
+export const pausedByLimit = (automation: DashboardAutomationRow | null): boolean =>
+  automation?.status === DASHBOARD_AUTOMATION_STATUSES.PAUSED &&
+  automation.pausedReason === DASHBOARD_AUTOMATION_PAUSE_REASONS.LIMIT
+
+const limitStep = async (
+  session: DashboardAutomationSession,
+  state: DashboardAutomationStateRow,
+): Promise<number> => {
+  const { store, ports } = session
+  const { workspaceId, id } = state
+  const now = ports.now()
+  const workspace = await workspaceNow(store, now, workspaceId)
+  const kinds = state.limitId ? [state.limitId] : DASHBOARD_SENDING_LIMITS
+  if (workspace && kinds.some((kind) => emailRoomOf(workspace, kind) < 1)) {
+    await store.adjust(DASHBOARD_COLLECTIONS.AUTOMATION_STATES, workspaceId, id, {
+      at: now,
+      set: { dueAt: limitLookAt(workspace, now) },
+    })
+    return 0
+  }
+  await store.amend(DASHBOARD_COLLECTIONS.AUTOMATIONS, workspaceId, id, {
+    at: now,
+    when: { [DASHBOARD_PAUSED_REASON_FIELD]: DASHBOARD_AUTOMATION_PAUSE_REASONS.LIMIT },
+    set: DASHBOARD_AUTOMATION_RESUMED,
+  })
+  forgetAutomation(session, workspaceId, id)
+  return releaseStep(session, state)
 }
 
 export const backfillable = (trigger: DashboardAutomationTrigger): boolean =>
@@ -1224,7 +1301,9 @@ export const advanceAutomations = async (
   )
   for (const state of states) {
     try {
-      if (state.releasing) report.released += await releaseStep(session, state)
+      const automation = await automationOf(session, state.workspaceId, state.id)
+      if (pausedByLimit(automation)) report.released += await limitStep(session, state)
+      else if (state.releasing) report.released += await releaseStep(session, state)
       else if (backfilling(state)) report.swept += await backfillStep(session, state)
       else report.swept += await sweepStep(session, state)
     } catch (error) {

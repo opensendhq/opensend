@@ -18,7 +18,7 @@ import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { useDashboardWorkspaceSteps } from '@/hooks/use-dashboard-workspace-steps'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import type { DashboardWorkspaceCreateDialogProps } from '@/types/interfaces/dashboard-workspace'
-import { DASHBOARD_STARTER_PLAN } from '@repo/api/constants/dashboard-defaults'
+import { DASHBOARD_FREE_PLAN } from '@repo/api/constants/dashboard-defaults'
 import { DASHBOARD_MEMBER_ROLES } from '@repo/api/constants/dashboard-sets'
 import { chooseWorkspace } from '@repo/client/lib/dashboard-workspace'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
@@ -48,7 +48,7 @@ export function DashboardWorkspaceCreateDialog({
   const paid =
     account?.workspaces.some(
       (entry) =>
-        entry.role === DASHBOARD_MEMBER_ROLES.OWNER && entry.plan === DASHBOARD_STARTER_PLAN.id,
+        entry.role === DASHBOARD_MEMBER_ROLES.OWNER && entry.plan === DASHBOARD_FREE_PLAN.id,
     ) ?? false
   const state = useDashboardWorkspaceSteps({
     steps: paid ? DASHBOARD_WORKSPACE_PAID_STEPS : DASHBOARD_WORKSPACE_STEP_ORDER,

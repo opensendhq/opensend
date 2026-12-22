@@ -4,7 +4,8 @@ import {
   DOCS_SEARCH_HINTS,
   DOCS_SEARCH_OPTION_CLASS,
 } from '@/constants/docs-search'
-import { docsSearchHaystacks, docsSearchResults, docsSearchStarters } from '@/lib/docs-search'
+import { useDocsSearch } from '@/hooks/use-docs-search'
+import { docsSearchHaystacks } from '@/lib/docs-search-pages'
 import type { DocsSearchEntry, DocsSearchProps } from '@/types/interfaces/docs'
 import { m } from '@repo/messages/paraglide/messages'
 import { Dialog, DialogContent, DialogTitle } from '@repo/ui/components/dialog'
@@ -17,7 +18,6 @@ import {
 } from '@repo/ui/constants/shell'
 import { KBD_SEPARATORS } from '@repo/ui/constants/ui'
 import { useCurrentPage } from '@repo/ui/hooks/use-current-page'
-import { isSearching } from '@repo/ui/lib/search-list'
 import { useDeferredValue, useState } from 'react'
 import { useNavigate } from 'react-router'
 
@@ -30,7 +30,7 @@ export function DocsSearch({ open, onOpenChange }: DocsSearchProps) {
   const shown = useDeferredValue(query)
   const navigate = useNavigate()
   const isCurrent = useCurrentPage()
-  const sections = isSearching(shown) ? docsSearchResults(shown) : docsSearchStarters()
+  const sections = useDocsSearch(shown, open)
 
   const leave = (next: boolean) => {
     if (!next) setQuery('')

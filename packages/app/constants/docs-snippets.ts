@@ -6,6 +6,10 @@ import { mcpAddressOf } from '@repo/api/constants/mcp-address'
 
 export const DOCS_CLI_BIN: string = DOCS_INDEX.cli.bin
 
+export const DOCS_CLI_RELEASE_FILE: string = '.github/workflows/release-mail.yml'
+
+export const DOCS_SDK_IDEMPOTENT: string = DOCS_INDEX.snippets.sdkIdempotent
+
 export const DOCS_MCP_URL: string = mcpAddressOf(DOCS_API_URL)
 
 export const DOCS_MCP_CONFIG: string = JSON.stringify(
@@ -48,3 +52,8 @@ export const DOCS_RESEND_VERIFY: string = `const event = resend.webhooks.verify(
   },
   webhookSecret: process.env.RESEND_WEBHOOK_SECRET,
 })`
+
+export const docsRetriesRow = (option: string): [string, string] => [
+  option,
+  'How many times to try a call again, from 0 to 10, and 0 without it. A call refused for going too fast is tried again after the wait the API names, and a call that failed on the way or on the server only when a second try cannot do it twice: a read, or a write with an idempotency key.',
+]

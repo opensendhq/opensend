@@ -195,6 +195,12 @@ export interface DesignSystemNoticeExample {
   text: string
 }
 
+export interface DesignSystemFigure {
+  id: string
+  before: string
+  after: string
+}
+
 export interface DesignSystemProgressExample {
   label: string
   value: number

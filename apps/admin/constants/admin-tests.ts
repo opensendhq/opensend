@@ -17,6 +17,7 @@ import type {
   AdminMailboxRow,
   AdminReceivedRow,
   AdminOverviewBody,
+  AdminPlanNext,
   AdminVisitRow,
   AdminVisitsSummary,
 } from '@repo/api/types/interfaces/admin-contract'
@@ -132,6 +133,13 @@ export const ADMIN_TEST_ODD_ID: string = 'a b/c?d#e'
 export const ADMIN_TEST_NOW: number = Date.UTC(2026, 11, 11, 12, 0, 0)
 
 export const ADMIN_TEST_DAY: string = '2026-12-11'
+
+export const ADMIN_TEST_MIDNIGHT: string = `${ADMIN_TEST_DAY}T00:00:00.000Z`
+
+export const ADMIN_TEST_PLAN_NEXT: AdminPlanNext = {
+  name: 'Starter',
+  startsAt: ADMIN_TEST_MIDNIGHT,
+}
 
 export const ADMIN_TEST_EARLIER_DAY: string = '2026-12-01'
 

@@ -142,6 +142,10 @@ export const DOCS_PAGE_START: DocsPage = {
         ...startSdkInstall(),
         docsCode(DOCS_TS, DOCS_INDEX.snippets.firstEmail),
         docsText('<sdk>The SDK page</sdk> covers options, errors and webhooks.'),
+        docsText(
+          'Each language here has a guide that goes from an empty file to a sent email and a webhook you can check. <quickstarts>Quickstarts</quickstarts> lists the frameworks and platforms as well.',
+        ),
+        docsView(DOCS_VIEWS.LANGUAGES),
       ],
     },
     {
@@ -149,6 +153,8 @@ export const DOCS_PAGE_START: DocsPage = {
       title: 'Where to go next',
       blocks: [
         docsList(
+          '<quickstarts>Quickstarts</quickstarts>: a first email in your language, framework or platform.',
+          '<migrate>Migrate</migrate>: what comes along from another service, and the scripts that bring it.',
           '<sending>Sending email</sending>: attachments, templates, scheduling and batches.',
           '<receiving>Receiving email</receiving>: mail that arrives on your domains.',
           '<webhooks>Webhooks</webhooks>: events, signatures and retries.',

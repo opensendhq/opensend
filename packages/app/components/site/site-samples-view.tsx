@@ -7,7 +7,7 @@ import { CodeSamples } from '@repo/ui/components/code-samples'
 import { CopyButton } from '@repo/ui/components/copy-button'
 import { cn } from '@repo/ui/lib/utils'
 
-export function SiteSamplesView({ method, className }: SiteSamplesProps) {
+export function SiteSamplesView({ method, answer = true, className }: SiteSamplesProps) {
   const found = docsMethodNamed(method)
 
   if (!found) return null
@@ -15,13 +15,15 @@ export function SiteSamplesView({ method, className }: SiteSamplesProps) {
   return (
     <div className={cn('grid min-w-0 gap-4', className)}>
       <CodeSamples samples={docsSamplesOf(found)} />
-      <CodeFigure
-        code={found.example.response}
-        language={DOCS_JSON}
-        caption={m['docs.method.answer']()}
-        className="shadow-raised"
-        actions={<CopyButton value={found.example.response} label={m['docs.blocks.copy']()} />}
-      />
+      {answer ? (
+        <CodeFigure
+          code={found.example.response}
+          language={DOCS_JSON}
+          caption={m['docs.method.answer']()}
+          className="shadow-raised"
+          actions={<CopyButton value={found.example.response} label={m['docs.blocks.copy']()} />}
+        />
+      ) : null}
     </div>
   )
 }

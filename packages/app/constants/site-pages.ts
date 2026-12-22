@@ -1,6 +1,12 @@
+import { DOCS_MOVE_HEADS } from '@/constants/docs-move-heads'
 import { HOMEPAGE_SITE_MENUS } from '@/constants/homepage-site'
 import { SITE_CHANGELOG_TRACK_LINKS } from '@/constants/site-changelog-sets'
-import { SITE_CLOUDFLARE_PATH, SITE_OPEN_EMAIL_PATH } from '@/constants/site-sending'
+import { siteMigratePath } from '@/constants/site-migrate-links'
+import {
+  SITE_CLOUDFLARE_PATH,
+  SITE_ENGINE_PATH,
+  SITE_OPEN_EMAIL_PATH,
+} from '@/constants/site-sending'
 import type {
   SiteMethodsProps,
   SitePageLoader,
@@ -68,6 +74,8 @@ export const SITE_PAGE_LOADERS: Record<string, SitePageLoader> = {
     import('@/components/site/pages/site-automations').then((module) => ({ default: module.SiteAutomations })),
   [feature('suppressions')]: () =>
     import('@/components/site/pages/site-suppressions').then((module) => ({ default: module.SiteSuppressions })),
+  [feature('cli')]: () =>
+    import('@/components/site/pages/site-cli').then((module) => ({ default: module.SiteCli })),
   [feature('domains')]: () =>
     import('@/components/site/pages/site-domains').then((module) => ({ default: module.SiteDomains })),
   [feature('api-keys')]: () =>
@@ -82,6 +90,8 @@ export const SITE_PAGE_LOADERS: Record<string, SitePageLoader> = {
     import('@/components/site/pages/site-self-host').then((module) => ({ default: module.SiteSelfHost })),
   [fillPath(APP_PATHS.PROVIDER, { provider: APP_SLUG })]: () =>
     import('@/components/site/pages/site-platform').then((module) => ({ default: module.SitePlatform })),
+  [SITE_ENGINE_PATH]: () =>
+    import('@/components/site/pages/site-engine').then((module) => ({ default: module.SiteEngine })),
   [SITE_OPEN_EMAIL_PATH]: () =>
     import('@/components/site/pages/site-open-email').then((module) => ({
       default: module.SiteOpenEmail,
@@ -108,6 +118,10 @@ export const SITE_PAGE_LOADERS: Record<string, SitePageLoader> = {
     import('@/components/site/pages/site-marketing').then((module) => ({
       default: module.SiteMarketing,
     })),
+  [APP_PATHS.TRANSACTIONAL]: () =>
+    import('@/components/site/pages/site-transactional').then((module) => ({
+      default: module.SiteTransactional,
+    })),
   [APP_PATHS.ABOUT]: () =>
     import('@/components/site/pages/site-about').then((module) => ({ default: module.SiteAbout })),
   [APP_PATHS.CONTACT]: () =>
@@ -120,8 +134,30 @@ export const SITE_PAGE_LOADERS: Record<string, SitePageLoader> = {
     })),
   [APP_PATHS.SUPPORT]: () =>
     import('@/components/site/pages/site-support').then((module) => ({ default: module.SiteSupport })),
-  [fillPath(APP_PATHS.MIGRATE_PROVIDER, { provider: SITE_MIGRATE_SOURCE })]: () =>
+  [APP_PATHS.MIGRATE]: () =>
+    import('@/components/site/pages/site-moves').then((module) => ({ default: module.SiteMoves })),
+  [siteMigratePath(SITE_MIGRATE_SOURCE)]: () =>
     import('@/components/site/pages/site-migrate').then((module) => ({ default: module.SiteMigrate })),
+  [siteMigratePath(DOCS_MOVE_HEADS.SENDGRID.slug)]: () =>
+    import('@/components/site/pages/site-move-sendgrid').then((module) => ({
+      default: module.SiteMoveSendgrid,
+    })),
+  [siteMigratePath(DOCS_MOVE_HEADS.MAILGUN.slug)]: () =>
+    import('@/components/site/pages/site-move-mailgun').then((module) => ({
+      default: module.SiteMoveMailgun,
+    })),
+  [siteMigratePath(DOCS_MOVE_HEADS.POSTMARK.slug)]: () =>
+    import('@/components/site/pages/site-move-postmark').then((module) => ({
+      default: module.SiteMovePostmark,
+    })),
+  [siteMigratePath(DOCS_MOVE_HEADS.MAILCHIMP.slug)]: () =>
+    import('@/components/site/pages/site-move-mailchimp').then((module) => ({
+      default: module.SiteMoveMailchimp,
+    })),
+  [siteMigratePath(DOCS_MOVE_HEADS.CUSTOMER_IO.slug)]: () =>
+    import('@/components/site/pages/site-move-customer-io').then((module) => ({
+      default: module.SiteMoveCustomerIo,
+    })),
   [APP_PATHS.CHANGELOG]: SITE_CHANGELOG_LOADER,
   ...Object.fromEntries(
     SITE_CHANGELOG_TRACK_LINKS.flatMap((link) => (link.to ? [[link.to, SITE_CHANGELOG_LOADER]] : [])),

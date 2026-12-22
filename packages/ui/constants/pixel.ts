@@ -16,6 +16,7 @@ export const PIXEL_PATTERNS: PixelPatterns = {
   FALL: 'fall',
   SCATTER: 'scatter',
   CLOUD: 'cloud',
+  PROGRESS: 'progress',
 }
 
 export const PIXEL_MODES: PixelModes = {
@@ -59,6 +60,15 @@ export const PIXEL_STEPPED_LOOK: PixelLook = {
   deep: true,
 }
 
+export const PIXEL_PROGRESS_LOOK: PixelLook = {
+  mode: PIXEL_MODES.MOSAIC,
+  spread: 0.5,
+  ceiling: 7,
+  gap: PIXEL_FINE_GAP,
+  alphas: [0.14, 0.24, 0.38, 0.52, 0.7, 0.85, 1],
+  deep: false,
+}
+
 export const PIXEL_LOOKS: Record<PixelPattern, PixelLook> = {
   [PIXEL_PATTERNS.HERO]: PIXEL_STEPPED_LOOK,
   [PIXEL_PATTERNS.STRIP]: PIXEL_MOSAIC_LOOK,
@@ -69,6 +79,7 @@ export const PIXEL_LOOKS: Record<PixelPattern, PixelLook> = {
   [PIXEL_PATTERNS.FALL]: PIXEL_DITHER_LOOK,
   [PIXEL_PATTERNS.SCATTER]: { ...PIXEL_MOSAIC_LOOK, ceiling: 4 },
   [PIXEL_PATTERNS.CLOUD]: { ...PIXEL_MOSAIC_LOOK, spread: 0.7 },
+  [PIXEL_PATTERNS.PROGRESS]: PIXEL_PROGRESS_LOOK,
 }
 
 export const PIXEL_BAYER: number[] = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
@@ -84,6 +95,16 @@ export const PIXEL_STAGE_CELL: number = 7
 export const PIXEL_EDGE_CELL: number = 12
 
 export const PIXEL_STRIP_CELL: number = 14
+
+export const PIXEL_PROGRESS_CELL: number = 4
+
+export const PIXEL_PROGRESS_REACH: number = 120
+
+export const PIXEL_PROGRESS_REACH_SHARE: number = 0.16
+
+export const PIXEL_PROGRESS_FADE: number = 0.5
+
+export const PIXEL_PROGRESS_SALT: number = 5477
 
 export const PIXEL_MAX_RATIO: number = 3
 
@@ -175,6 +196,10 @@ export const PIXEL_THEME_ATTRIBUTES: string[] = ['class', 'style', 'data-theme']
 
 export const PIXEL_TONE_ATTRIBUTES: string[] = ['data-tone']
 
+export const PIXEL_EARLY_ATTRIBUTE: string = 'data-pixels'
+
+export const PIXEL_EARLY_SELECTOR: string = `canvas[${PIXEL_EARLY_ATTRIBUTE}]`
+
 export const PIXEL_FIELD_CLASS: string =
   'pointer-events-none block size-full [image-rendering:pixelated]'
 
@@ -183,6 +208,10 @@ export const PIXEL_WINDOW_CLASS: string = 'absolute left-[calc(50%-50vw)] w-scre
 export const PIXEL_STRIP_CLASS: string = 'text-gray-a8 h-3.5'
 
 export const PIXEL_STRIP_WIDE_CLASS: string = `text-gray-a8 bg-background -top-px bottom-0 border-y ${PIXEL_WINDOW_CLASS}`
+
+export const PIXEL_PROGRESS_CLASS: string = `text-foreground pointer-events-none top-0 h-2 ${PIXEL_WINDOW_CLASS}`
+
+export const PIXEL_PROGRESS_GROUND_CLASS: string = 'bg-background absolute inset-0 origin-left'
 
 export const PIXEL_GROUND_CLASS: string =
   `text-tone-field bg-background pointer-events-none inset-y-0 -z-10 ${PIXEL_WINDOW_CLASS}`
@@ -207,6 +236,36 @@ export const PIXEL_CORNER_CELLS: PixelCornerCell[] = [
   { x: 1, y: 2, alpha: 0.2 },
   { x: 0, y: 3, alpha: 0.2 },
 ]
+
+export const PIXEL_TALLY_PITCH: number = 10
+
+export const PIXEL_TALLY_CELL: number = 8
+
+export const PIXEL_TALLY_LINES: number = 2
+
+export const PIXEL_TALLY_SHORT_LABEL: number = 6
+
+export const PIXEL_TALLY_FRAME_CLASS: string = '@container [--tally:1]'
+
+export const PIXEL_TALLY_SQUARES_CLASS: string =
+  'block h-auto w-[calc(var(--tally-width)*var(--tally))] shrink-0 @xl:[--tally:1.5]'
+
+export const PIXEL_TALLY_LONG: number = 20
+
+export const PIXEL_TALLY_LONG_CLASS: string = '@max-[21rem]:[--tally:0.65]'
+
+export const PIXEL_TALLY_ROW_CLASS: string = 'col-span-2 grid grid-cols-subgrid items-center'
+
+export const PIXEL_TALLY_ROW_STACKED_CLASS: string =
+  'grid gap-y-1.5 @xl:col-span-2 @xl:grid-cols-subgrid @xl:items-center'
+
+export const PIXEL_TALLY_LIST_CLASS: string =
+  'grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-4 gap-y-2.5'
+
+export const PIXEL_TALLY_LIST_STACKED_CLASS: string =
+  'grid gap-x-5 gap-y-3.5 @xl:grid-cols-[fit-content(45%)_minmax(0,1fr)]'
+
+export const PIXEL_TALLY_CODE_CLASS: string = 'font-mono text-[13px] break-words'
 
 export const PIXEL_LOADER_CELLS: number[] = [0, 1, 2, 3, 4, 5, 6, 7, 8]
 

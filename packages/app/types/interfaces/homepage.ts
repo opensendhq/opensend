@@ -73,6 +73,7 @@ export interface HomepageDeliveryRun {
 
 export interface HomepageSiteLink {
   id: string
+  name?: () => string
   title: () => string
   lede: () => string
   menuLine?: () => string
@@ -84,6 +85,7 @@ export interface HomepageSiteLink {
   soon?: boolean
   stars?: boolean
   status?: boolean
+  parent?: HomepageSiteLink
 }
 
 export interface HomepageSiteGroup {
@@ -91,6 +93,7 @@ export interface HomepageSiteGroup {
   title?: () => string
   kind?: HomepageSiteGroupKind
   className?: string
+  listClassName?: string
   links: HomepageSiteLink[]
 }
 
@@ -126,6 +129,11 @@ export interface HomepageNavPanelProps {
 
 export interface HomepageNavGroupProps {
   group: HomepageSiteGroup
+}
+
+export interface HomepageLinkMarkProps {
+  link: HomepageSiteLink
+  className?: string
 }
 
 export interface HomepageNavCardProps {
@@ -175,6 +183,7 @@ export interface HomepageFooterMenu {
   id: string
   label: () => string
   links: HomepageSiteLink[]
+  names?: boolean
 }
 
 export interface HomepageFooterGroupProps {

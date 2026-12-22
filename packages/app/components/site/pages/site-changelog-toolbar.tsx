@@ -12,6 +12,7 @@ import {
 import { SITE_CHANGELOG_FILTERS, SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
 import type { SiteChangelogToolbarProps } from '@/types/interfaces/site-changelog'
 import { HomepageSection } from '@/components/homepage/homepage-section'
+import { AnimatedNumber } from '@repo/ui/components/animated-number'
 import { FilterSelect } from '@repo/ui/components/filter-select'
 import { DocsCopyPage } from '@/components/docs/docs-copy-page'
 import { FilterChip } from '@repo/ui/components/filter-chip'
@@ -25,8 +26,8 @@ export function SiteChangelogToolbar({ detail, area, onArea }: SiteChangelogTool
   return (
     <HomepageSection>
       <div className={cn(HOMEPAGE_INSET_CLASS, SITE_CHANGELOG_TOOLBAR_CLASS)}>
-        <p aria-live="polite" className={SITE_CHANGELOG_SUMMARY_LINE_CLASS}>
-          {siteChangelogSummary(detail, area)}
+        <p className={SITE_CHANGELOG_SUMMARY_LINE_CLASS}>
+          <AnimatedNumber spoken value={siteChangelogSummary(detail, area)} />
         </p>
         <div className={SITE_CHANGELOG_TOOLS_CLASS}>
           {chosen ? (

@@ -1,10 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import {
-  DASHBOARD_BILLING_EXTRA_EVENT,
-  DASHBOARD_BILLING_EXTRA_PROPERTY,
   DASHBOARD_BILLING_INVOICE_LIMIT,
   DASHBOARD_BILLING_ORDER_KEYS,
-  DASHBOARD_USAGE_REPORTS_PER_CALL,
 } from '#api/constants/dashboard-plans'
 import {
   DASHBOARD_BILLING_INTERVALS,
@@ -33,6 +30,7 @@ const ENV: DashboardEnv = {
 const CLOUD = 'https://api.polar.sh'
 const SANDBOX = 'https://sandbox-api.polar.sh'
 const NEWEST_FIRST = '-created_at'
+const NOBODY = { items: [], pagination: { total_count: 0, max_page: 0 } }
 const network = globalThis.fetch
 
 const answering = (answers: unknown[]): Seen[] => {
@@ -85,7 +83,7 @@ describe('the payment service, through its own SDK', () => {
   })
 
   test('starts a checkout for the workspace as the customer and hands back its address', async () => {
-    const seen = answering([{ id: 'co_1', url: 'https://polar.test/checkout/co_1' }])
+    const seen = answering([NOBODY, { id: 'co_1', url: 'https://polar.test/checkout/co_1' }])
     const url = await billing().checkout({
       workspaceId: 'ws_1',
       planId: DASHBOARD_PLAN_IDS.PRO,
@@ -96,8 +94,9 @@ describe('the payment service, through its own SDK', () => {
       order: { userId: 'usr_1', memberId: 'mem_1', name: 'Ada Lovelace' },
     })
     expect(url).toBe('https://polar.test/checkout/co_1')
-    expect(seen).toHaveLength(1)
-    const [asked] = seen
+    expect(seen).toHaveLength(2)
+    const [looked, asked] = seen
+    expect([looked?.method, looked?.path, looked?.query.email]).toEqual(['GET', '/v1/customers/', 'ada@example.com'])
     expect([asked?.method, asked?.origin, asked?.path]).toEqual(['POST', CLOUD, '/v1/checkouts/'])
     expect(asked?.headers.get('authorization')).toBe('Bearer polar_oat_test')
     expect(asked?.headers.get(POLAR_VERSION_HEADER)).toBe(POLAR_API_VERSION)
@@ -118,6 +117,51 @@ describe('the payment service, through its own SDK', () => {
         [DASHBOARD_BILLING_ORDER_KEYS.ORDER_NAME]: 'Ada Lovelace',
       },
     })
+  })
+
+  test('gives a workspace a customer of its own when its email already pays for another workspace', async () => {
+    const taken = { items: [{ id: 'cus_1', external_id: 'ws_1' }], pagination: { total_count: 1, max_page: 1 } }
+    const gone = () => Response.json({ error: 'ResourceNotFound', detail: 'Not found' }, { status: 404 })
+    const checkout = { id: 'co_2', url: 'https://polar.test/checkout/co_2' }
+    const second = {
+      workspaceId: 'ws_2',
+      planId: DASHBOARD_PLAN_IDS.PRO,
+      interval: DASHBOARD_BILLING_INTERVALS.MONTH,
+      email: 'ada@example.com',
+      name: 'Side Project',
+      returnUrl: 'https://app.test/billing',
+    }
+    const first = answering([taken, gone(), { id: 'cus_2' }, checkout])
+    expect(await billing().checkout(second)).toBe('https://polar.test/checkout/co_2')
+    expect(first.map((asked) => [asked.method, asked.path])).toEqual([
+      ['GET', '/v1/customers/'],
+      ['GET', '/v1/customers/external/ws_2'],
+      ['POST', '/v1/customers/'],
+      ['POST', '/v1/checkouts/'],
+    ])
+    expect(first[2]?.body).toEqual({
+      type: 'team',
+      external_id: 'ws_2',
+      name: 'Side Project',
+      owner: { email: 'ada@example.com' },
+    })
+    expect(first[3]?.body).toMatchObject({ external_customer_id: 'ws_2', metadata: { workspaceId: 'ws_2' } })
+
+    const again = answering([taken, { id: 'cus_2', external_id: 'ws_2' }, checkout])
+    await billing().checkout(second)
+    expect(again.map((asked) => [asked.method, asked.path])).toEqual([
+      ['GET', '/v1/customers/'],
+      ['GET', '/v1/customers/external/ws_2'],
+      ['POST', '/v1/checkouts/'],
+    ])
+
+    const own = answering([taken, checkout])
+    await billing().checkout({ ...second, workspaceId: 'ws_1' })
+    expect(own.map((asked) => asked.path)).toEqual(['/v1/customers/', '/v1/checkouts/'])
+
+    const broken = answering([taken, new Response('upstream said no', { status: 502 })])
+    expect(await codeOf(billing().checkout(second))).toBe(DASHBOARD_REFUSALS.BILLING_UNREACHABLE)
+    expect(broken).toHaveLength(2)
   })
 
   test('leaves out the name and the address of a customer it was not given', async () => {
@@ -210,42 +254,6 @@ describe('the payment service, through its own SDK', () => {
     })
   })
 
-  test('reports extra emails at once, a batch at a time, with the time as text', async () => {
-    const seen = answering([{ inserted: DASHBOARD_USAGE_REPORTS_PER_CALL }, { inserted: 1 }])
-    const at = Date.UTC(2026, 11, 13, 8, 0, 0)
-    const reports = Array.from({ length: DASHBOARD_USAGE_REPORTS_PER_CALL + 1 }, (_, index) => ({
-      id: `use_${index}`,
-      workspaceId: 'ws_1',
-      units: index + 1,
-      at,
-    }))
-    await billing().usage(reports)
-    expect(seen.map((asked) => [asked.method, asked.path])).toEqual([
-      ['POST', '/v1/events/ingest'],
-      ['POST', '/v1/events/ingest'],
-    ])
-    const first = seen[0]?.body as { events: unknown[] }
-    const second = seen[1]?.body as { events: unknown[] }
-    expect([first.events.length, second.events.length]).toEqual([DASHBOARD_USAGE_REPORTS_PER_CALL, 1])
-    expect(first.events[0]).toEqual({
-      name: DASHBOARD_BILLING_EXTRA_EVENT,
-      external_customer_id: 'ws_1',
-      external_id: 'use_0',
-      timestamp: '2026-12-13T08:00:00.000Z',
-      metadata: { [DASHBOARD_BILLING_EXTRA_PROPERTY]: 1 },
-    })
-    expect(second.events[0]).toMatchObject({
-      external_id: `use_${DASHBOARD_USAGE_REPORTS_PER_CALL}`,
-      metadata: { [DASHBOARD_BILLING_EXTRA_PROPERTY]: DASHBOARD_USAGE_REPORTS_PER_CALL + 1 },
-    })
-  })
-
-  test('asks nothing when there is nothing to report', async () => {
-    const seen = answering([])
-    await billing().usage([])
-    expect(seen).toEqual([])
-  })
-
   test('talks to the sandbox only when the server is named so', async () => {
     const seen = answering([
       { customer_portal_url: 'https://polar.test/a' },
@@ -282,7 +290,15 @@ describe('the payment service, through its own SDK', () => {
     for (const work of [
       () => port.portal('ws_1', 'https://app.test'),
       () => port.invoices('ws_1'),
-      () => port.usage([{ id: 'use_1', workspaceId: 'ws_1', units: 1, at: Date.now() }]),
+      () =>
+        port.checkout({
+          workspaceId: 'ws_1',
+          planId: DASHBOARD_PLAN_IDS.PRO,
+          interval: DASHBOARD_BILLING_INTERVALS.MONTH,
+          email: '',
+          name: '',
+          returnUrl: 'https://app.test',
+        }),
     ]) {
       expect(await codeOf(work())).toBe(DASHBOARD_REFUSALS.BILLING_UNREACHABLE)
     }

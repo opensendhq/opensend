@@ -420,12 +420,3 @@ export const ADMIN_INTERVAL_LABELS: AdminLabels = {
   [DASHBOARD_BILLING_INTERVALS.YEAR]: () => m['admin.billing.perYear'](),
 }
 
-export const ADMIN_REPORTED_LOOK: AdminLook = {
-  label: () => m['admin.billing.reported'](),
-  badge: 'success',
-}
-
-export const ADMIN_WAITING_LOOK: AdminLook = {
-  label: () => m['admin.billing.waiting'](),
-  badge: 'warning',
-}

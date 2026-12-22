@@ -16,7 +16,12 @@ export function HomepagePanel({
       className={cn('bg-tone relative isolate overflow-hidden', className)}
     >
       <div aria-hidden className="absolute inset-0 -z-10 text-white/35">
-        <PixelField pattern={PIXEL_PATTERNS.CLOUD} cell={PIXEL_STRIP_CELL} alive={!still} />
+        <PixelField
+          pattern={PIXEL_PATTERNS.CLOUD}
+          cell={PIXEL_STRIP_CELL}
+          alive={!still}
+          early={!still}
+        />
       </div>
       <div className={cn('relative w-full', contentClassName)}>{children}</div>
     </div>

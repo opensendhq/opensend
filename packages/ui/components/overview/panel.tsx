@@ -13,7 +13,7 @@ export function Panel({ title, hint, wide = false, action, children }: PanelProp
       <div className="flex min-w-0 items-start gap-3">
         <div className="min-w-0 flex-1">
           <Title className="text-foreground text-support font-medium ds:text-sm">{title}</Title>
-          <p className="text-muted-foreground/80 ds:text-muted-foreground mt-0.5 truncate text-[10px] leading-snug ds:text-xs">
+          <p className="text-muted-foreground/80 ds:text-muted-foreground mt-0.5 text-[10px] sm:truncate leading-snug ds:text-xs">
             {hint}
           </p>
         </div>

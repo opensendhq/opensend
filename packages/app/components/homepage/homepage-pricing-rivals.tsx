@@ -52,9 +52,13 @@ export function HomepagePricingRivals() {
             }
             return (
               <span className="text-foreground flex min-w-0 items-center gap-2 font-medium">
-                {ours ? <ProductMark className="h-4" /> : null}
-                {line.mark ? <LanguageMark language={line.mark} className="size-4" /> : null}
-                {!ours && !line.mark ? <span aria-hidden className="size-4 shrink-0" /> : null}
+                {ours ? <ProductMark className="h-4 max-[389px]:hidden" /> : null}
+                {line.mark ? (
+                  <LanguageMark language={line.mark} className="size-4 max-[389px]:hidden" />
+                ) : null}
+                {!ours && !line.mark ? (
+                  <span aria-hidden className="size-4 shrink-0 max-[389px]:hidden" />
+                ) : null}
                 <span className="truncate">{value}</span>
               </span>
             )

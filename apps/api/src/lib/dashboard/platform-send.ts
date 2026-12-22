@@ -5,6 +5,7 @@ import {
 } from '#api/constants/dashboard'
 import {
   DASHBOARD_PLATFORM_BROADCAST_STREAM,
+  DASHBOARD_PLATFORM_KEY_REUSED,
   DASHBOARD_PLATFORM_SEND_KEY,
   DASHBOARD_PLATFORM_SENT_STATUSES,
   DASHBOARD_PLATFORM_STREAM,
@@ -89,34 +90,70 @@ const wireOf = (
   }
 }
 
-export const platformSendKeyOf = ({ email, dedupe }: DashboardOutgoing): string =>
-  dedupe
-    ? [dedupe, Math.floor(email.createdAt / DASHBOARD_IDEMPOTENCY_TTL_MS)].join(
+const keyedForGood = ({ email }: DashboardOutgoing): boolean =>
+  Boolean(email.broadcastId || email.automation)
+
+export const platformSendKeyOf = (letter: DashboardOutgoing): string => {
+  const { email, dedupe } = letter
+  if (!dedupe) return email.id
+  return keyedForGood(letter)
+    ? dedupe
+    : [dedupe, Math.floor(email.createdAt / DASHBOARD_IDEMPOTENCY_TTL_MS)].join(
         DASHBOARD_SEND_KEY_JOIN,
       )
-    : email.id
+}
 
-const acceptedResult = (id: string, status: string): DashboardTransportResult => ({
+const acceptedResult = (id: string | null, status: string): DashboardTransportResult => ({
   accepted: true,
   detail: '',
   providerId: id,
   status: DASHBOARD_PLATFORM_SENT_STATUSES[status] ?? DASHBOARD_EMAIL_STATUSES.QUEUED,
 })
 
+const takenEarlier = (letter: DashboardOutgoing, error: unknown): boolean =>
+  keyedForGood(letter) && platformFailureOf(error).code === DASHBOARD_PLATFORM_KEY_REUSED
+
+const sentAlone = async (
+  api: DashboardPlatformClient,
+  apiKey: string,
+  letter: DashboardOutgoing,
+  tracking: DashboardSendTracking,
+): Promise<DashboardTransportResult> => {
+  try {
+    const sent = await api.emails.send(wireOf(letter, tracking), {
+      apiKey,
+      idempotencyKey: `${DASHBOARD_PLATFORM_SEND_KEY}${platformSendKeyOf(letter)}`,
+    })
+    return acceptedResult(sent.id, sent.status)
+  } catch (error) {
+    return takenEarlier(letter, error)
+      ? acceptedResult(null, DASHBOARD_EMAIL_STATUSES.QUEUED)
+      : refusedResult(error)
+  }
+}
+
+const sentInTurn = async (
+  api: DashboardPlatformClient,
+  apiKey: string,
+  letters: DashboardOutgoing[],
+  tracking: DashboardSendTracking,
+): Promise<DashboardTransportResult[]> => {
+  const results: DashboardTransportResult[] = []
+  let later: DashboardTransportResult | null = null
+  for (const letter of letters) {
+    const result: DashboardTransportResult =
+      later ?? (await sentAlone(api, apiKey, letter, tracking))
+    results.push(result)
+    if (result.unreachable) later = { ...result, deferred: true }
+  }
+  return results
+}
+
 export const platformDeliver =
   (platform: DashboardPlatform) =>
   async (letter: DashboardOutgoing, tracking: DashboardSendTracking): Promise<DashboardTransportResult> => {
     const apiKey = await platform.keyFor(letter.email.workspaceId)
-    const api = await platform.client()
-    try {
-      const sent = await api.emails.send(wireOf(letter, tracking), {
-        apiKey,
-        idempotencyKey: `${DASHBOARD_PLATFORM_SEND_KEY}${platformSendKeyOf(letter)}`,
-      })
-      return acceptedResult(sent.id, sent.status)
-    } catch (error) {
-      return refusedResult(error)
-    }
+    return sentAlone(await platform.client(), apiKey, letter, tracking)
   }
 
 export const platformScheduling = (platform: DashboardPlatform): DashboardSchedulingPort => {
@@ -152,10 +189,14 @@ export const platformDeliverMany =
     if (!first) return []
     const apiKey = await platform.keyFor(first.email.workspaceId)
     const api = await platform.batchClient()
+    if (first.email.broadcastId) return sentInTurn(api, apiKey, batch, tracking)
     try {
       const result = await api.emails.sendBatch(
         batch.map((letter) => wireOf(letter, tracking)),
-        { apiKey, idempotencyKey: `${DASHBOARD_PLATFORM_SEND_KEY}${platformSendKeyOf(first)}` },
+        {
+          apiKey,
+          idempotencyKey: `${DASHBOARD_PLATFORM_SEND_KEY}${platformSendKeyOf(first)}`,
+        },
       )
       return batch.map((_, index) => {
         const item = result.items.find((each) => each.index === index)

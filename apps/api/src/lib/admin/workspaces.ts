@@ -33,6 +33,7 @@ import { adminPresetWindow } from '#api/lib/admin/window'
 import type {
   AdminCount,
   AdminListBody,
+  AdminPlanNext,
   AdminWorkspaceBody,
   AdminWorkspaceDomain,
   AdminWorkspaceMember,
@@ -55,6 +56,15 @@ import type {
 } from '#api/types/interfaces/admin-data'
 import type { DashboardSqlDatabase } from '#api/types/interfaces/dashboard'
 
+const planNextOf = (node: unknown): AdminPlanNext | null => {
+  const id = adminText(adminField(node, 'planId'))
+  if (!id) return null
+  return {
+    name: dashboardPlanOffer(id)?.name ?? id,
+    startsAt: adminIsoOrNull(adminField(node, 'startsAt')),
+  }
+}
+
 const planOf = (node: unknown): AdminWorkspacePlan => {
   const id = adminText(adminField(node, 'id')) || ADMIN_UNKNOWN
   return {
@@ -64,6 +74,7 @@ const planOf = (node: unknown): AdminWorkspacePlan => {
     renewsAt: adminIsoOrNull(adminField(node, 'renewsAt')),
     paidUntil: adminIsoOrNull(adminField(node, 'paidUntil')),
     cancelsAt: adminIsoOrNull(adminField(node, 'cancelsAt')),
+    next: planNextOf(adminField(node, 'next')),
     held: Boolean(adminField(node, 'held')),
   }
 }

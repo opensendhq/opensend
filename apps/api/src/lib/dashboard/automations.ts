@@ -1,6 +1,7 @@
 import {
   DASHBOARD_AUTOMATION_FLOW_MAX_BYTES,
   DASHBOARD_AUTOMATION_PAUSE_REASONS,
+  DASHBOARD_AUTOMATION_RESUMED,
   DASHBOARD_AUTOMATION_SETTINGS,
   DASHBOARD_AUTOMATION_STATUSES,
   DASHBOARD_AUTOMATION_STEP_KINDS,
@@ -69,6 +70,7 @@ import {
   endedFor,
   enterRun,
   nextSweepAt,
+  pausedByLimit,
   releaseParked,
 } from '#api/lib/dashboard/automation-engine'
 import {
@@ -641,7 +643,10 @@ export const publishAutomation = async (
     {
       at: now,
       set: {
-        dueAt: backfilling(await stateRowOf(context, row.id)) ? now : nextSweepAt(saved, now),
+        dueAt:
+          pausedByLimit(saved) || backfilling(await stateRowOf(context, row.id))
+            ? now
+            : nextSweepAt(saved, now),
         sweepCursor: null,
       },
     },
@@ -680,7 +685,7 @@ export const pauseAutomation = async (
   input: z.output<typeof automationPauseInput>,
 ) => {
   const row = await automationRowOf(context, input.id)
-  if (row.status !== DASHBOARD_AUTOMATION_STATUSES.ACTIVE) {
+  if (row.status !== DASHBOARD_AUTOMATION_STATUSES.ACTIVE && !pausedByLimit(row)) {
     throw refused(DASHBOARD_REFUSALS.AUTOMATION_NOT_ACTIVE)
   }
   const now = context.ports.now()
@@ -716,10 +721,7 @@ export const resumeAutomation = async (context: DashboardContext, input: z.outpu
   const saved = await context.store.put(DASHBOARD_COLLECTIONS.AUTOMATIONS, {
     ...row,
     updatedAt: now,
-    status: DASHBOARD_AUTOMATION_STATUSES.ACTIVE,
-    pauseMode: null,
-    pausedReason: null,
-    pausedDetail: '',
+    ...DASHBOARD_AUTOMATION_RESUMED,
   })
   await released(context, saved, now)
   return automationViewOf(
@@ -760,7 +762,6 @@ export const duplicateAutomation = async (
 
 const personOf = async (
   context: DashboardContext,
-  row: DashboardAutomationRow,
   input: z.output<typeof automationEnrollInput>,
 ): Promise<[string, DashboardContactRow | null]> => {
   const { store } = context
@@ -782,7 +783,7 @@ export const enrollAutomation = async (
   if (row.status !== DASHBOARD_AUTOMATION_STATUSES.ACTIVE || row.live === null) {
     throw refused(DASHBOARD_REFUSALS.AUTOMATION_OFF)
   }
-  const [email, contact] = await personOf(context, row, input)
+  const [email, contact] = await personOf(context, input)
   const session = automationSession(context.store, context.ports)
   const run = await enterRun(session, {
     automation: row,
@@ -966,7 +967,7 @@ export const automationsPause = defineDashboardMethod({
   call: DASHBOARD_CALLS.PAUSE,
   title: 'Pause automation',
   description:
-    'Pauses an active automation, so nobody new enters. The people already in it are held where they are, finish, or are taken out, as you choose.',
+    'Pauses an active automation, so nobody new enters. The people already in it are held where they are, finish, or are taken out, as you choose. One that waits because the plan has no emails left can be paused too, and then it does not go on by itself.',
   ask: 'Pause auto_welcome.',
   effect: DASHBOARD_EFFECTS.WRITE,
   hints: { idempotent: true },

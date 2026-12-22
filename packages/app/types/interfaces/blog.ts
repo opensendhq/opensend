@@ -3,7 +3,9 @@ import type {
   BlogAuthorId,
   BlogCoverIcon,
   BlogCoverScene,
+  BlogPostTags,
   BlogPostTopics,
+  BlogTagId,
   BlogTopicId,
 } from '@/types/types/blog'
 import type { HomepageIcon } from '@/types/types/homepage'
@@ -11,6 +13,7 @@ import type { FeatureTone, StickerTilt } from '@repo/ui/types/types/tones'
 import type { ReactNode } from 'react'
 
 export interface BlogAuthorIds {
+  ARTA: 'arta'
   BENJAMIN: 'benjamin'
 }
 
@@ -27,6 +30,7 @@ export interface BlogAuthor {
   role: (() => string) | null
   bio: () => string[]
   photo: boolean
+  team: boolean
   profiles: BlogAuthorProfile[]
 }
 
@@ -35,15 +39,36 @@ export interface BlogTopicIds {
   COMPARISONS: 'comparisons'
   EXPLAINERS: 'explainers'
   OPEN_SOURCE: 'open-source'
+  RESEARCH: 'research'
   RESEND: 'resend'
 }
 
-export interface BlogTopic {
-  id: BlogTopicId
+export interface BlogTagIds {
+  AI_AGENTS: 'ai-agents'
+  DELIVERABILITY: 'deliverability'
+  DNS: 'dns'
+  EMAIL_ADDRESSES: 'email-addresses'
+  EMAIL_API: 'email-api'
+  PRICING: 'pricing'
+  SECURITY: 'security'
+  SELF_HOSTING: 'self-hosting'
+  TESTING: 'testing'
+}
+
+export interface BlogGroup {
+  id: string
   icon: HomepageIcon
   label: () => string
   title: () => string
   line: () => string
+}
+
+export interface BlogTopic extends BlogGroup {
+  id: BlogTopicId
+}
+
+export interface BlogTag extends BlogGroup {
+  id: BlogTagId
 }
 
 export interface BlogSharePage {
@@ -76,12 +101,20 @@ export interface BlogSlugs {
   AGENTS: string
   ALTERNATIVES: string
   ANNOUNCEMENT: string
+  DUPLICATES: string
+  INTEGRATION_TEST: string
+  LOOKALIKES: string
+  MAGIC_LINKS: string
   MIGRATION: string
+  NOT_FOUND: string
   OPEN_SOURCE: string
   PLATFORM: string
   PRICING: string
+  PROMPT_INJECTION: string
   SELF_HOSTED: string
+  STARTUPS: string
   TWO_KINDS: string
+  VALIDATORS: string
   WHAT_IT_IS: string
 }
 
@@ -91,8 +124,10 @@ export interface BlogCoverScenes {
   GRID: 'grid'
   HUB: 'hub'
   LANES: 'lanes'
+  LINE: 'line'
   STACK: 'stack'
   SWAP: 'swap'
+  TALLY: 'tally'
   WINDOW: 'window'
 }
 
@@ -108,6 +143,8 @@ export interface BlogCoverSpec {
   scene: BlogCoverScene
   icons: BlogCoverIcon[]
   words: Array<() => string>
+  counts?: number[]
+  total?: number
   stickers: BlogCoverSticker[]
 }
 
@@ -147,6 +184,7 @@ export interface BlogPost {
   updated?: string
   author: BlogAuthorId
   topics: BlogPostTopics
+  tags: BlogPostTags
   cover: BlogCoverSpec
   tldr: () => string[]
   links: Record<string, string>
@@ -156,6 +194,11 @@ export interface BlogPost {
 
 export interface BlogIndexPageProps {
   topic?: string
+  tag?: string
+}
+
+export interface BlogTagNavProps {
+  className?: string
 }
 
 export interface BlogPostListProps {
@@ -183,7 +226,7 @@ export interface BlogPostAuthorProps {
 
 export interface BlogShareProps {
   post: BlogPost
-  titled?: boolean
+  stacked?: boolean
   className?: string
 }
 
@@ -192,12 +235,8 @@ export interface BlogPostAsideProps {
   anchors: DocsAnchor[]
 }
 
-export interface BlogTopicTagProps {
-  topic: BlogTopic
-}
-
-export interface BlogTopicNavProps {
-  topic: BlogTopic | null
+export interface BlogTagListProps {
+  post: BlogPost
 }
 
 export interface BlogAuthorPhotoProps {

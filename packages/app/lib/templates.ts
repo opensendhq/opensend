@@ -1,6 +1,7 @@
 import { DASHBOARD_STARTER_CATEGORY_LABELS, DASHBOARD_STARTER_STYLE_LABELS } from '@/constants/dashboard-starters'
 import { SITE_SURFACE_ORIGIN } from '@/constants/web-surfaces'
 import { SITE_TEMPLATES } from '@/constants/site-templates.generated'
+import { templatePathOf, templateThumbPathOf } from '@/lib/template-addresses'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { fillPath } from '@repo/api/constants/paths'
 import { PRODUCT_CLASS, PRODUCT_PACKAGE, PRODUCT_SLUG } from '@repo/api/constants/product-config'
@@ -21,8 +22,7 @@ export const siteTemplatesIn = (category: string): DashboardSiteTemplate[] =>
 export const siteTemplateCategoryOf = (category: string | undefined): string | null =>
   SITE_TEMPLATES.categories.find((entry) => entry === category) ?? null
 
-export const templatePath = (template: DashboardSiteTemplate): string =>
-  `${SITE_SURFACE_ORIGIN}${fillPath(APP_PATHS.TEMPLATE, { template: template.id })}`
+export const templatePath = (template: DashboardSiteTemplate): string => templatePathOf(template.id)
 
 export const templateCategoryPath = (category: string): string =>
   `${SITE_SURFACE_ORIGIN}${fillPath(APP_PATHS.TEMPLATE_CATEGORY, { category })}`
@@ -31,7 +31,7 @@ export const templatePreviewPath = (template: DashboardSiteTemplate, look: strin
   `${SITE_SURFACE_ORIGIN}${fillPath(APP_PATHS.TEMPLATE_PREVIEW, { template: template.id, style: look })}`
 
 export const templateThumbPath = (template: DashboardSiteTemplate): string =>
-  `${SITE_SURFACE_ORIGIN}${fillPath(APP_PATHS.TEMPLATE_THUMB, { template: template.id })}`
+  templateThumbPathOf(template.id)
 
 export const templateCardPath = (template: DashboardSiteTemplate): string =>
   `${SITE_SURFACE_ORIGIN}${fillPath(APP_PATHS.TEMPLATE_CARD, { template: template.id })}`

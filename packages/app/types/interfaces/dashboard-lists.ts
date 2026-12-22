@@ -31,6 +31,7 @@ export interface DashboardBroadcast {
   id: string
   name: string
   status: DashboardBroadcastStatus
+  waiting?: boolean
   audience: string
   recipients: number
   delivered: number | null

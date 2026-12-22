@@ -24,7 +24,6 @@ import type {
   DashboardServerRow,
   DashboardThrottleRow,
   DashboardWebhookDeliveryRow,
-  DashboardUsageReportRow,
   DashboardWebhookRow,
   DashboardWorkspaceOrderRow,
   DashboardWorkspaceRow,
@@ -70,6 +69,8 @@ export type DashboardStoreKind = DashboardStoreKinds[keyof DashboardStoreKinds]
 
 export type DashboardLimitId = DashboardLimitIds[keyof DashboardLimitIds]
 
+export type DashboardFieldValue = string | number | null
+
 export type DashboardRows = {
   emails: DashboardEmailRow
   broadcasts: DashboardBroadcastRow
@@ -95,7 +96,6 @@ export type DashboardRows = {
   automation_flows: DashboardAutomationFlowRow
   automation_runs: DashboardAutomationRunRow
   automation_states: DashboardAutomationStateRow
-  usage_reports: DashboardUsageReportRow
   automation_entries: DashboardAutomationEntryRow
   automation_sends: DashboardAutomationSendsRow
   events: DashboardEventRow

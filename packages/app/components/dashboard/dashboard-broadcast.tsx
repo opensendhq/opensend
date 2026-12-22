@@ -23,7 +23,7 @@ export function DashboardBroadcast() {
       { id },
       {
         refetchInterval: (query) =>
-          broadcastPace(query.state.data ? [query.state.data.status] : []),
+          broadcastPace(query.state.data ? [query.state.data] : []),
       },
     ),
   )

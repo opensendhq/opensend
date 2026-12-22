@@ -1,3 +1,4 @@
+import { HomepageLinkMark } from '@/components/homepage/homepage-link-mark'
 import { HomepageSiteLink } from '@/components/homepage/homepage-site-link'
 import { HOMEPAGE_STAR_SYMBOL } from '@/constants/homepage'
 import {
@@ -10,7 +11,6 @@ import { homepageMenuLine } from '@/lib/homepage-site'
 import { homepageStarsLabel } from '@/lib/homepage-stars'
 import type { HomepageNavGroupProps, HomepageSiteLink as SiteLink } from '@/types/interfaces/homepage'
 import { m } from '@repo/messages/paraglide/messages'
-import { LanguageMark } from '@repo/ui/components/docs/language-mark'
 import { ListItem, NavigationMenuLink } from '@repo/ui/components/navigation-menu'
 import { STRIP_LABEL_CLASS } from '@repo/ui/constants/tones'
 import { cn } from '@repo/ui/lib/utils'
@@ -29,7 +29,7 @@ export function HomepageNavGroup({ group }: HomepageNavGroupProps) {
       {group.title ? (
         <p className={cn(STRIP_LABEL_CLASS, HOMEPAGE_NAV_GROUP_TITLE_CLASS)}>{group.title()}</p>
       ) : null}
-      <ul className="grid py-1.5">
+      <ul className={cn('grid py-1.5', group.listClassName)}>
         {group.links.map((link) =>
           plain ? (
             <ListItem
@@ -47,8 +47,8 @@ export function HomepageNavGroup({ group }: HomepageNavGroupProps) {
             <li key={link.id}>
               <NavigationMenuLink asChild>
                 <HomepageSiteLink link={link} className={HOMEPAGE_NAV_NAME_CLASS} data-glass-item>
-                  {link.mark ? <LanguageMark language={link.mark} className="size-4" /> : null}
-                  {link.title()}
+                  <HomepageLinkMark link={link} className="size-4" />
+                  {(link.name ?? link.title)()}
                 </HomepageSiteLink>
               </NavigationMenuLink>
             </li>

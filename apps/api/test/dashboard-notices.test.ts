@@ -12,7 +12,7 @@ import { valuesOf } from '#api/constants/sets'
 import { tidyOldRows } from '#api/lib/dashboard/housekeeping'
 import { openedWorkspace, ownerOf } from '#api/lib/dashboard/membership'
 import { sendDueNotices } from '#api/lib/dashboard/notices'
-import { countEmails } from '#api/lib/dashboard/plan-usage'
+import { countEmails, settleEmails, takeEmails } from '#api/lib/dashboard/plan-usage'
 import { dashboardPorts } from '#api/lib/dashboard/ports'
 import { slotsIn } from '#api/lib/dashboard/slots'
 import { d1DashboardStore } from '#api/lib/dashboard/store-d1'
@@ -23,12 +23,13 @@ import type {
   DashboardBillingChange,
   DashboardBillingPort,
   DashboardMemberRow,
+  DashboardPlan,
   DashboardPorts,
   DashboardSessionUser,
-  DashboardStarterPlan,
   DashboardSystemMail,
 } from '#api/types/interfaces/dashboard'
 import type { DashboardLimitId } from '#api/types/types/dashboard'
+import type { DashboardPlanId } from '#api/types/types/dashboard-sets'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -50,7 +51,6 @@ const worldOf = (kind: string) => {
   const sent: DashboardSystemMail[] = []
   const billing: DashboardBillingPort = {
     sold: () => true,
-    usage: async () => undefined,
     checkout: async () => 'https://pay.example.com',
     portal: async () => 'https://pay.example.com/portal',
     invoices: async () => [],
@@ -72,7 +72,7 @@ const worldOf = (kind: string) => {
     name: string,
     owner: DashboardSessionUser,
     billingEmail: string,
-    plan?: DashboardStarterPlan,
+    plan?: DashboardPlan,
   ) => {
     await store.put('workspaces', {
       ...openedWorkspace(ports, owner, { id, name, slug: id, image: null, named: true, plan }),
@@ -116,6 +116,16 @@ const worldOf = (kind: string) => {
     (await store.list('notices', { workspaceId, limit: 100, offset: 0 })).rows
 
   return { store, ports, clock, state, sent, workspace, teammate, change, told, queued }
+}
+
+const sentFrom = async (
+  world: ReturnType<typeof worldOf>,
+  limitId: DashboardLimitId,
+  count: number,
+): Promise<boolean> => {
+  const taking = await takeEmails(world.store, world.ports, 'ws_a', limitId, count)
+  if (taking) await settleEmails(world.store, world.ports, taking, count)
+  return taking !== null
 }
 
 for (const kind of ['memory', 'd1']) {
@@ -318,13 +328,12 @@ for (const kind of ['memory', 'd1']) {
       expect(await world.told()).toEqual([])
     })
 
-    test('on a plan that stops, the owner and the admins hear at four fifths and at the limit, once a month for each kind', async () => {
+    test('the owner and the admins hear at four fifths and at the limit, once a month for each kind', async () => {
       const world = worldOf(kind)
       await world.workspace('ws_a', 'Acme', ADA, 'billing@example.com')
       await world.teammate('ws_a', GRACE, { role: 'admin' })
       await world.teammate('ws_a', LINUS, { role: 'member' })
-      const counted = (limitId: DashboardLimitId, count: number) =>
-        countEmails(world.store, world.ports, 'ws_a', limitId, [{ id: `em_${world.sent.length}_${count}_${Math.random()}`, count }])
+      const counted = (limitId: DashboardLimitId, count: number) => sentFrom(world, limitId, count)
 
       await counted('transactional', 79)
       expect(await world.told()).toEqual([])
@@ -335,7 +344,7 @@ for (const kind of ['memory', 'd1']) {
         ['grace@example.com', 'Acme has used 80 of 100 emails from your app this month'],
       ])
       expect(near[0]!.text).toContain('Acme has used 80 of 100 emails from your app this month. Its Free plan includes 100.')
-      expect(near[0]!.text).toContain('At 100, sending them stops until the count starts again on 1 January 2027. A paid plan includes more and does not stop at the limit.')
+      expect(near[0]!.text).toContain('At 100, sending them stops until the count starts again on 1 January 2027. The Starter plan includes 20,000 emails from your app.')
       expect(near[0]!.text).toContain(`See usage: ${USAGE_LINK}ws_a`)
 
       await counted('transactional', 19)
@@ -346,8 +355,8 @@ for (const kind of ['memory', 'd1']) {
         'Acme has used all 100 emails from your app of this month',
         'Acme has used all 100 emails from your app of this month',
       ])
-      expect(reached[0]!.text).toContain('Sending them has stopped, and starts again on 1 January 2027.')
-      await counted('transactional', 5)
+      expect(reached[0]!.text).toContain('Sending them has stopped, and starts again on 1 January 2027. The Starter plan includes 20,000 emails from your app.')
+      expect(await counted('transactional', 1)).toBe(false)
       expect(await world.told()).toEqual([])
 
       await counted('marketing', 100)
@@ -355,7 +364,7 @@ for (const kind of ['memory', 'd1']) {
         'Acme has used all 100 emails to audiences of this month',
         'Acme has used all 100 emails to audiences of this month',
       ])
-      await counted('received', 100)
+      await countEmails(world.store, world.ports, 'ws_a', 'received', 100)
       expect(await world.told()).toEqual([])
 
       world.clock.now = Date.UTC(2027, 0, 2)
@@ -368,29 +377,53 @@ for (const kind of ['memory', 'd1']) {
       expect(again[0]!.text).toContain('1 February 2027')
     })
 
-    test('on a plan that charges, the emails say what the next thousand cost, for received mail too', async () => {
+    test('on a paid plan sending stops too, the letters name the next plan, and received mail sends none', async () => {
       const world = worldOf(kind)
       await world.workspace('ws_a', 'Acme', ADA, 'ada@example.com')
       await world.change('ws_a')
       await world.told()
-      const counted = (limitId: DashboardLimitId, id: string, count: number) =>
-        countEmails(world.store, world.ports, 'ws_a', limitId, [{ id, count }])
+      const counted = (limitId: DashboardLimitId, count: number) => sentFrom(world, limitId, count)
 
-      await counted('transactional', 'em_1', 8_012)
+      await counted('transactional', 80_120)
       const near = await world.told()
-      expect(near.map((mail) => mail.subject)).toEqual(['Acme has used 8,012 of 10,000 emails from your app this month'])
-      expect(near[0]!.text).toContain('Past 10,000 nothing stops: every 1,000 more cost $0.60. The count starts again on 1 January 2027.')
-      expect(near[0]!.text).not.toContain('A paid plan includes more')
+      expect(near.map((mail) => mail.subject)).toEqual(['Acme has used 80,120 of 100,000 emails from your app this month'])
+      expect(near[0]!.text).toContain('At 100,000, sending them stops until the count starts again on 1 January 2027. The Max plan includes 500,000 emails from your app.')
 
-      await counted('transactional', 'em_2', 2_000)
+      expect(await counted('transactional', 20_000)).toBe(false)
+      expect(await world.told()).toEqual([])
+      await counted('transactional', 19_880)
       const reached = await world.told()
-      expect(reached.map((mail) => mail.subject)).toEqual(['Acme has used all 10,000 emails from your app of this month'])
-      expect(reached[0]!.text).toContain('Nothing stops. Every 1,000 more cost $0.60, until the count starts again on 1 January 2027.')
+      expect(reached.map((mail) => mail.subject)).toEqual(['Acme has used all 100,000 emails from your app of this month'])
+      expect(reached[0]!.text).toContain('Sending them has stopped, and starts again on 1 January 2027. The Max plan includes 500,000 emails from your app.')
+      expect(reached[0]!.text).not.toContain('$')
 
-      await counted('received', 'in_1', 10_000)
-      expect((await world.told()).map((mail) => mail.subject)).toEqual([
-        'Acme has used all 10,000 received emails of this month',
-      ])
+      await countEmails(world.store, world.ports, 'ws_a', 'received', 100_000)
+      expect(await world.told()).toEqual([])
+
+      await world.change('ws_a', { planId: 'max' })
+      await world.told()
+      await counted('transactional', 400_000)
+      expect((await world.told())[0]!.text).toContain('Max is the largest plan. If you need more, reply to this email and we agree on an Enterprise plan.')
+    })
+
+    test('a workspace that moves to a larger plan is told again at the limits of that plan, in the same month', async () => {
+      const world = worldOf(kind)
+      await world.workspace('ws_a', 'Acme', ADA, 'ada@example.com')
+      const moved = async (planId: DashboardPlanId) => {
+        await world.change('ws_a', { planId })
+        await world.told()
+      }
+      const counted = async (count: number) => {
+        await sentFrom(world, 'marketing', count)
+        return (await world.told()).map((mail) => mail.subject)
+      }
+
+      await moved('starter')
+      expect(await counted(16_000)).toEqual(['Acme has used 16,000 of 20,000 emails to audiences this month'])
+      expect(await counted(4_000)).toEqual(['Acme has used all 20,000 emails to audiences of this month'])
+      await moved('pro')
+      expect(await counted(60_000)).toEqual(['Acme has used 80,000 of 100,000 emails to audiences this month'])
+      expect(await counted(20_000)).toEqual(['Acme has used all 100,000 emails to audiences of this month'])
     })
 
     test('nothing is queued where mail is off, and counting never fails because of an email', async () => {
@@ -399,7 +432,7 @@ for (const kind of ['memory', 'd1']) {
       const mail = world.ports.mail
       world.ports.mail = null
       await world.change('ws_a')
-      await countEmails(world.store, world.ports, 'ws_a', 'transactional', [{ id: 'em_1', count: 10_000 }])
+      await sentFrom(world, 'transactional', 100_000)
       expect(await world.queued('ws_a')).toEqual([])
       expect(await sendDueNotices(world.store, world.ports)).toBe(0)
 
@@ -407,9 +440,9 @@ for (const kind of ['memory', 'd1']) {
       world.ports.hash = async () => {
         throw new Error('no hash today')
       }
-      await countEmails(world.store, world.ports, 'ws_a', 'marketing', [{ id: 'em_2', count: 10_000 }])
+      await sentFrom(world, 'marketing', 100_000)
       expect(await world.change('ws_a', { planId: 'max' })).toBe(true)
-      expect((await world.store.get('workspaces', 'ws_a', 'ws_a'))?.usage.marketing).toBe(10_000)
+      expect((await world.store.get('workspaces', 'ws_a', 'ws_a'))?.usage.marketing).toBe(100_000)
       expect(await world.queued('ws_a')).toEqual([])
     })
 

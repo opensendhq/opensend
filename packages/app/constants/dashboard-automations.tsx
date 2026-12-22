@@ -1,6 +1,6 @@
 import { DASHBOARD_AUTOMATION_STARTER_OPTIONS } from '@/constants/dashboard-automation-starters'
 import { DASHBOARD_FIELD_KINDS, DASHBOARD_FILTER_ALL } from '@/constants/dashboard-lists'
-import { DASHBOARD_AUTOMATION_LOOKS } from '@/constants/dashboard-live'
+import { dashboardAutomationLook } from '@/constants/dashboard-live'
 import type { DashboardAutomationItem } from '@/types/interfaces/dashboard-automations'
 import type { DashboardCreateField } from '@/types/interfaces/dashboard-lists'
 import type { DesignSystemOption } from '@/types/interfaces/design-system'
@@ -66,12 +66,12 @@ export const DASHBOARD_AUTOMATIONS_COLUMNS = (): DataColumn<DashboardAutomationI
     cell: (row) => (
       <Hint label={row.stopped || undefined}>
         <Badge
-          variant={DASHBOARD_AUTOMATION_LOOKS()[row.status].badge}
+          variant={dashboardAutomationLook(row.status, row.waiting).badge}
           className={row.stopped ? 'relative z-[1] gap-1' : undefined}
           tabIndex={row.stopped ? 0 : undefined}
         >
           {row.stopped ? <Warning aria-hidden className="size-3" /> : null}
-          {DASHBOARD_AUTOMATION_LOOKS()[row.status].label}
+          {dashboardAutomationLook(row.status, row.waiting).label}
         </Badge>
       </Hint>
     ),

@@ -4,7 +4,7 @@ import {
   DASHBOARD_WORKSPACE_PAID_PARAM,
   DASHBOARD_WORKSPACE_PARAM,
 } from '#api/constants/dashboard'
-import { DASHBOARD_STARTER_PLAN } from '#api/constants/dashboard-defaults'
+import { DASHBOARD_FREE_PLAN } from '#api/constants/dashboard-defaults'
 import {
   DASHBOARD_PICTURE_CONTENT_MAX,
   DASHBOARD_PICTURE_RULE,
@@ -50,7 +50,7 @@ export const workspaceCreateInput = z.object({
   planId: planId
     .optional()
     .describe(
-      'The plan to buy for the new workspace: `pro` or `max`. Needed once you have your free workspace, since one person has one. While you have none, or on a server a team hosts itself, the workspace is made at once and this is ignored.',
+      'The plan to buy for the new workspace: `starter`, `pro` or `max`. Needed once you have your free workspace, since one person has one. While you have none, or on a server a team hosts itself, the workspace is made at once and this is ignored.',
     ),
   interval: billingInterval
     .default(DASHBOARD_BILLING_INTERVALS.MONTH)
@@ -83,7 +83,7 @@ const ownsFree = async (context: DashboardContext, userId: string): Promise<bool
       context.store.get(DASHBOARD_COLLECTIONS.WORKSPACES, member.workspaceId, member.workspaceId),
     ),
   )
-  return rows.some((row) => row?.plan.id === DASHBOARD_STARTER_PLAN.id)
+  return rows.some((row) => row?.plan.id === DASHBOARD_FREE_PLAN.id)
 }
 
 const madeFree = async (
@@ -116,7 +116,7 @@ const madeFree = async (
       id,
       name: input.name,
       image: pictureAddressOf(ports, image),
-      plan: ports.starterPlan.id,
+      plan: ports.firstPlan.id,
       role: DASHBOARD_MEMBER_ROLES.OWNER,
       current: false,
     },
@@ -138,7 +138,7 @@ export const createWorkspace = async (
     image: actor.image,
     twoFactor: actor.twoFactor === true,
   }
-  const sold = ports.starterPlan.id === DASHBOARD_STARTER_PLAN.id
+  const sold = ports.firstPlan.id === DASHBOARD_FREE_PLAN.id
   if (!sold || !(await ownsFree(context, actor.userId))) return madeFree(context, user, input)
   if (!input.planId) throw refused(DASHBOARD_REFUSALS.WORKSPACE_LIMIT)
   const billing = ports.billing

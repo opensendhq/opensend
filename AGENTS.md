@@ -546,8 +546,8 @@ it covers commands, environment and architecture.
    every post from `/blog/cover-sheet` (`docs/dashboard.md`, The blog)
 4. After editing `packages/messages/messages/en.json`, compile it:
    `FORCE_COMPILE_MESSAGES=1 bun packages/messages/scripts/compile.ts`
-5. After changing a price or a rate in `DASHBOARD_PLANS`, run `bun run billing:sync` in
-   `apps/api`. It compares Polar's products and meter with the object and changes nothing unless
+5. After changing a price in `DASHBOARD_PLANS`, run `bun run billing:sync` in
+   `apps/api`. It compares Polar's products with the object and changes nothing unless
    it is given `--apply`
 6. After changing a template starter or one of its looks, run `bun run site:templates` in
    `apps/api`, then `bun run templates:shots` and `bun run prerender:paths` in `apps/web`.
@@ -565,6 +565,11 @@ it covers commands, environment and architecture.
 9. After adding a component to `packages/ui` or a card to the catalog, run `bun run design-system`
    in `apps/web`, which rewrites the inventory the catalog is built from (`docs/design-system.md`,
    The catalog)
+10. After changing a file that a quickstart prints (`apps/api/test/docs/stacks`), or before raising the
+   version its page names, run `STACKS=<id> bun run docs:stacks` in `apps/api`, which builds that app
+   and runs the file in it, then `bun run docs:reference`. It downloads from the package registries,
+   so no gate runs it. A file of a migration guide (`apps/api/test/docs/moves`) is run by the tests
+   (`docs/dashboard.md`, The docs)
 
 ## Rules that hold in every feature
 
@@ -611,12 +616,14 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   wherever it is shown or reported, and counts in no metric and on no bill. The owner chose to
   have that sandbox built on 2026-12-05 (`docs/dashboard.md`, The sandbox). It is a way to test,
   never a way to send, and nothing else in the product is simulated.
-- The plans, their prices by the month and by the year, their limits and what extra emails cost
+- The plans, their prices by the month and by the year and their limits
   live in `DASHBOARD_PLANS` (`apps/api/src/constants/dashboard-plans.ts`), and nowhere else. A
   table, a page, a calculator or a sentence that needs one reads it from there, through the
   helpers in that file, and a workspace's limits are read from it by plan id on every request.
   Adding a plan or changing a number is the owner's decision, never a proposal. After a change,
   `bun run billing:sync` in `apps/api` says what Polar still holds (`docs/dashboard.md`, Billing).
+  A plan has one price: since the owner's decision of 2026-12-22 nothing is charged past it,
+  sending stops at its limit, and a person switches to the next plan.
   One plan is not in that table: `self_hosted`, which a workspace gets on a server of one's own.
   It has the limits that server's owner set and none where he set none, and it is never sold
   (the owner's decision of 2026-11-29). Its limits are read from the server's settings each time
@@ -773,6 +780,13 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   pace in `DASHBOARD_LIVE_MS`, templates, billing and the account included, and only a template
   open in the editor is left alone, so a poll never replaces a draft (`docs/dashboard.md`). The owner made it a rule on 2026-12-12 ("gets does polling ... this is a
   rule that must be like that").
+- A number that changes counts to its new value, everywhere: `AnimatedNumber`
+  (`packages/ui/components/animated-number.tsx`) takes the number, or the whole text it stands in.
+  A tile, a meter, a legend, the paging and a `NUMBER` column of a table do it by themselves, and an
+  item of a `PropertyList` that is an amount says `counted: true`. What is not an amount never
+  counts: a date, a version, a port, the status of an answer, an id. The owner made it a rule on
+  2026-12-22 ("a global function that does that switch please everywhere")
+  (`docs/design-system.md`, Numbers that change).
 - A toolbar starts with its search and ends with its filters. The `SearchField` comes first and
   takes `SEARCH_TOOLBAR_CLASS`, which pushes every other control to the end. The owner made it a
   rule on 2026-12-12 ("search is on the start and other filters on the end everywhere"), in the
@@ -1475,7 +1489,8 @@ same push as the code that reads it, never before. The check does not look for a
 key that code calls and `en.json` lacks, so that one is on you.
 
 The prose of the docs pages and the blog posts, titles and descriptions included, is typed
-constants too (`packages/app/constants/docs-pages-*.ts` with the titles in `docs-heads.ts`, and
+constants too (`packages/app/constants/docs-pages-*.ts` and `docs-guides-*.ts` with the titles in
+`docs-heads.ts`, `docs-guide-heads.ts` and `docs-move-heads.ts`, and
 `blog-post-*.ts`), because it is built from the API's constants and the generated reference. Their
 labels and table heads are message keys, under `docs` and `blog`.
 
@@ -1602,7 +1617,7 @@ registry and the router, every link, the API and the SDK follow.
 | `APP_PATHS` | `app-paths.ts` | every web route, the public pages included |
 | `API_PATHS` | `api-paths.ts` | everything the Worker serves, as full Hono patterns, and the platform paths the SDK calls |
 | `DOCS_PATHS` | `docs-paths.ts` | the docs pages that code links to |
-| `GOOGLE_DNS_PATHS`, `GITHUB_API_PATHS` and ten more | `vendor-paths.ts` | third-party paths |
+| `GOOGLE_DNS_PATHS`, `GITHUB_API_PATHS` and the rest of the file | `vendor-paths.ts` | third-party paths |
 | `ADMIN_APP_PATHS` | `admin-app-paths.ts` | the admin panel's routes |
 | `ADMIN_API_PATHS` | `admin-api-paths.ts` | the admin API's routes |
 | `SDK_PATHS` | `sdk-paths.ts` | the test server's control path for the SDKs in other languages |
@@ -1758,6 +1773,10 @@ it:
   its hand-written files and the `using` line of the docs' C# snippets, which the same test
   holds, and the Rust SDK's `Cargo.toml` (its name and its links) with `Cargo.lock`,
   `README.md` and the `use` lines of the docs' Rust snippets, which the same test holds, and
+  the files the quickstarts and the migration guides print (`apps/api/test/docs/stacks`,
+  `apps/api/test/docs/moves` and the job in `cli-release.yml` beside them: the packages they import,
+  the names those export and the names of their environment values), of which
+  `test/docs-moves.test.ts` holds the second folder and `bun run docs:stacks` the first, and
   the Laravel package's `composer.json`,
   `README.md`, the `namespace` and the class names of its files (`sdks/laravel/src`), its config
   file (`config/<slug>.php`) with the names of its environment values, and the name of its

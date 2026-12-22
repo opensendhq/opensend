@@ -1,6 +1,7 @@
 import { HomepageSection } from '@/components/homepage/homepage-section'
 import { HOMEPAGE_INSET_CLASS } from '@/constants/homepage'
-import { homepageSiteSiblings } from '@/lib/homepage-site'
+import { SITE_RELATED_COLUMNS_CLASSES } from '@/constants/site'
+import { homepageSiblingColumns, homepageSiteSiblings } from '@/lib/homepage-site'
 import { SitePageContext } from '@/lib/site-page-context'
 import { ArrowRight } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
@@ -9,6 +10,7 @@ import { LanguageMark } from '@repo/ui/components/docs/language-mark'
 import { Reveal } from '@repo/ui/components/reveal'
 import { TIMELINE_TONES } from '@repo/ui/constants/shell'
 import { STRIP_LABEL_CLASS } from '@repo/ui/constants/tones'
+import { gridRest } from '@repo/ui/lib/grid-rest'
 import { cn } from '@repo/ui/lib/utils'
 import { use } from 'react'
 import { Link } from 'react-router'
@@ -18,6 +20,9 @@ export function SiteRelated() {
   const more = page ? homepageSiteSiblings(page) : []
 
   if (!page?.menu || more.length === 0) return null
+
+  const columns = homepageSiblingColumns(more.length)
+  const rest = gridRest(more.length, columns)
 
   return (
     <HomepageSection className="bg-border grid gap-px">
@@ -30,7 +35,11 @@ export function SiteRelated() {
       >
         {m['homepage.pages.more']({ section: page.menu.label() })}
       </h2>
-      <Reveal as="ul" data-cascade="deep" className="bg-border grid gap-px sm:grid-cols-2 lg:grid-cols-3">
+      <Reveal
+        as="ul"
+        data-cascade="deep"
+        className={cn('bg-border grid gap-px sm:grid-cols-2', SITE_RELATED_COLUMNS_CLASSES[columns])}
+      >
         {more.map((link) => {
           const Mark = link.icon
 
@@ -60,6 +69,16 @@ export function SiteRelated() {
             </li>
           )
         })}
+        {more.length % 2 ? (
+          <li aria-hidden className="bg-background max-sm:hidden lg:hidden" />
+        ) : null}
+        {rest ? (
+          <li
+            aria-hidden
+            style={{ gridColumn: `span ${rest}` }}
+            className="bg-background max-lg:hidden"
+          />
+        ) : null}
       </Reveal>
     </HomepageSection>
   )

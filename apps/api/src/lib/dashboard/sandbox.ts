@@ -341,12 +341,10 @@ export const moveSandboxRun = async (
 
 export const dropSandboxRun = async (
   store: DashboardStore,
-  ports: DashboardPorts,
   email: DashboardEmailRow,
 ): Promise<void> => {
   if (email.mode !== DASHBOARD_MODES.TEST) return
   await store.remove(DASHBOARD_COLLECTIONS.SANDBOX_RUNS, email.workspaceId, email.id)
-  await sandboxDrawn(store, ports, email.workspaceId, -recipientsOf(email))
 }
 
 export const advanceSandbox = async (

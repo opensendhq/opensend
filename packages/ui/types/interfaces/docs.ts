@@ -67,10 +67,11 @@ export interface CodeLanguages {
   JAVA: 'java'
   CSHARP: 'csharp'
   RUST: 'rust'
+  ELIXIR: 'elixir'
+  YAML: 'yaml'
   HTML: 'html'
   CSS: 'css'
   TEXT: 'text'
-  PROMPT: 'prompt'
 }
 
 export interface HttpMethods {

@@ -12,7 +12,7 @@ import { dashboardSandboxAddress } from '#api/constants/dashboard-sandbox'
 import { fillPath } from '#api/constants/paths'
 import { handOverHeldEmails, heldFilesPrefixOf } from '#api/lib/dashboard/email-holds'
 import { memoryFiles } from '#api/lib/dashboard/files'
-import { uncountEmails } from '#api/lib/dashboard/plan-usage'
+import { uncountEmail } from '#api/lib/dashboard/plan-usage'
 import { dashboardPlatform } from '#api/lib/dashboard/platform'
 import { dashboardPorts, platformPortsOf } from '#api/lib/dashboard/ports'
 import { signedWith } from '#api/lib/dashboard/seal'
@@ -729,33 +729,24 @@ describe.each(Object.keys(STORES))('a scheduled email on a topic on the %s store
     expect(await store.get('held_emails', WORKSPACE, 'em_lost')).toBeNull()
   })
 
-  test('gives back part of a count, and the extra emails of it that were not reported yet', async () => {
+  test('gives back part of a count, never below zero, and only for an email of this month', async () => {
     const { store, ports } = world()
+    const email = { ...demoSeed(NOW).rows.emails![0]!, workspaceId: WORKSPACE, createdAt: NOW }
     await store.adjust('workspaces', WORKSPACE, WORKSPACE, {
       at: NOW,
-      add: { 'usage.transactional': 10, 'usage.extra': 3 },
+      add: { 'usage.transactional': 10 },
     })
-    const base = (await store.get('workspaces', WORKSPACE, WORKSPACE))!.usage
-    await store.put('usage_reports', {
-      id: 'use_em_x',
-      workspaceId: WORKSPACE,
-      createdAt: NOW,
-      updatedAt: NOW,
-      limitId: 'transactional',
-      units: 3,
-      dueAt: NOW + HOUR,
-    })
-    await uncountEmails(store, ports, WORKSPACE, 'transactional', { id: 'em_x', count: 2 })
-    expect((await store.get('usage_reports', WORKSPACE, 'use_em_x'))?.units).toBe(1)
-    const first = (await store.get('workspaces', WORKSPACE, WORKSPACE))!.usage
-    expect(first.transactional).toBe((base.transactional ?? 0) - 2)
-    expect(first.extra).toBe((base.extra ?? 0) - 2)
-
-    await uncountEmails(store, ports, WORKSPACE, 'transactional', { id: 'em_x', count: 5 })
-    expect(await store.get('usage_reports', WORKSPACE, 'use_em_x')).toBeNull()
-    const second = (await store.get('workspaces', WORKSPACE, WORKSPACE))!.usage
-    expect(second.transactional).toBe((base.transactional ?? 0) - 7)
-    expect(second.extra).toBe((base.extra ?? 0) - 3)
+    const used = async () =>
+      (await store.get('workspaces', WORKSPACE, WORKSPACE))!.usage.transactional ?? 0
+    const base = await used()
+    await uncountEmail(store, ports, email, 2)
+    expect(await used()).toBe(base - 2)
+    await uncountEmail(store, ports, email, 5)
+    expect(await used()).toBe(base - 7)
+    await uncountEmail(store, ports, { ...email, createdAt: NOW - 20 * DAY }, 1)
+    expect(await used()).toBe(base - 7)
+    await uncountEmail(store, ports, email, base)
+    expect(await used()).toBe(0)
   })
 })
 
@@ -764,7 +755,7 @@ describe('the migration of held emails', () => {
     const db = sqliteD1()
     const plan = db.raw
       .query(
-        "EXPLAIN QUERY PLAN SELECT rowid FROM dashboard_rows WHERE collection IN ('automation_states', 'automation_runs', 'usage_reports', 'imports', 'images', 'sandbox_runs', 'notices', 'inbound', 'held_emails') AND collection = ? AND json_extract(data, '$.dueAt') <= ? ORDER BY json_extract(data, '$.dueAt') ASC LIMIT ?",
+        "EXPLAIN QUERY PLAN SELECT rowid FROM dashboard_rows WHERE collection IN ('automation_states', 'automation_runs', 'usage_reports', 'imports', 'images', 'sandbox_runs', 'notices', 'inbound', 'held_emails', 'broadcasts') AND collection = ? AND json_extract(data, '$.dueAt') <= ? ORDER BY json_extract(data, '$.dueAt') ASC LIMIT ?",
       )
       .all('held_emails', 5, 10) as { detail: string }[]
     expect(plan.map((step) => step.detail).join(' ')).toContain('dashboard_rows_due')

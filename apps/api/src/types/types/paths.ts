@@ -1,7 +1,3 @@
-import type { AppPaths } from '#api/types/interfaces/app-paths'
-
-export type AppPath = AppPaths[keyof AppPaths]
-
 export type PathParamValue = string | number
 
 export type PathParamTable = Partial<Record<string, PathParamValue>>

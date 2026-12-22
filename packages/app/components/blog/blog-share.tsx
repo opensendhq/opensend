@@ -7,17 +7,26 @@ import { STRIP_LABEL_CLASS } from '@repo/ui/constants/tones'
 import { cn } from '@repo/ui/lib/utils'
 import { useId } from 'react'
 
-export function BlogShare({ post, titled = false, className }: BlogShareProps) {
+export function BlogShare({ post, stacked = false, className }: BlogShareProps) {
   const title = useId()
   const url = blogShareUrl(post)
 
   if (!url) return null
 
   return (
-    <div className={className}>
+    <div
+      className={cn(
+        'flex',
+        stacked ? 'flex-col gap-2' : 'flex-wrap items-center gap-x-4 gap-y-1',
+        className,
+      )}
+    >
       <p
         id={title}
-        className={titled ? cn(STRIP_LABEL_CLASS, 'text-muted-foreground mb-2') : 'sr-only'}
+        className={cn(
+          'text-muted-foreground',
+          stacked ? STRIP_LABEL_CLASS : 'text-[13px] leading-5',
+        )}
       >
         {m['blog.share.label']()}
       </p>

@@ -64,6 +64,10 @@ export interface DashboardWelcomeProps {
   workspace: DashboardApiWorkspace
 }
 
+export interface DashboardPlanBadgeProps {
+  plan: DashboardApiWorkspace['plan']
+}
+
 export interface DashboardPlanGateProps {
   workspace: DashboardApiWorkspace
 }

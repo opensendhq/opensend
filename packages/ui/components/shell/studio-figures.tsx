@@ -1,3 +1,4 @@
+import { AnimatedNumber } from '#ui/components/animated-number'
 import { Hint } from '#ui/components/hint'
 import { STUDIO_FIGURES_CLASS, STUDIO_FIGURE_CLASS } from '#ui/constants/shell'
 import { cn } from '#ui/lib/utils'
@@ -15,7 +16,7 @@ export function StudioFigures({
           <div tabIndex={figure.detail ? 0 : undefined} className={STUDIO_FIGURE_CLASS}>
             <dt className="text-muted-foreground text-caption">{figure.label}</dt>
             <dd className="text-foreground text-support font-medium tabular-nums">
-              {figure.value}
+              <AnimatedNumber value={figure.value} />
             </dd>
           </div>
         </Hint>

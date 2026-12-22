@@ -13,7 +13,6 @@ import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
 import { Breadcrumbs } from '@repo/ui/components/breadcrumbs'
 import { Reveal } from '@repo/ui/components/reveal'
-import { ToneTag } from '@repo/ui/components/tone-tag'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 import { cn } from '@repo/ui/lib/utils'
 import { useParams } from 'react-router'
@@ -33,9 +32,11 @@ export function BlogAuthorPage() {
           <div className={cn(HOMEPAGE_INSET_CLASS, 'py-10 lg:py-16')}>
             <Reveal when="load">
               <Breadcrumbs
-                ancestors
                 aria-label={m['blog.crumbs']()}
-                items={[{ id: 'blog', label: m['blog.label'](), href: APP_PATHS.BLOG }]}
+                items={[
+                  { id: 'blog', label: m['blog.label'](), href: APP_PATHS.BLOG },
+                  { id: author.id, label: m['blog.authorLabel'](), icon: UserCircle },
+                ]}
               />
             </Reveal>
             <div className="mt-8 flex flex-col gap-8 sm:flex-row sm:items-start sm:gap-10">
@@ -43,10 +44,7 @@ export function BlogAuthorPage() {
                 <BlogAuthorPhoto author={author} className="size-24 sm:size-28" />
               </Reveal>
               <div className="min-w-0">
-                <Reveal when="load" delay={0.06}>
-                  <ToneTag icon={UserCircle}>{m['blog.authorLabel']()}</ToneTag>
-                </Reveal>
-                <Reveal when="load" as="h1" delay={0.1} className={cn(BLOG_TITLE_CLASS, 'mt-5')}>
+                <Reveal when="load" as="h1" delay={0.1} className={BLOG_TITLE_CLASS}>
                   {author.name}
                 </Reveal>
                 {author.role ? (

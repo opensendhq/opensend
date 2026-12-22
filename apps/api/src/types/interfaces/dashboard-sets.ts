@@ -22,7 +22,6 @@ export interface DashboardCollections {
   AUTOMATION_FLOWS: 'automation_flows'
   AUTOMATION_RUNS: 'automation_runs'
   AUTOMATION_STATES: 'automation_states'
-  USAGE_REPORTS: 'usage_reports'
   AUTOMATION_ENTRIES: 'automation_entries'
   AUTOMATION_SENDS: 'automation_sends'
   EVENTS: 'events'
@@ -132,6 +131,7 @@ export interface DashboardDeliveryStates {
 
 export interface DashboardPlanIds {
   FREE: 'free'
+  STARTER: 'starter'
   PRO: 'pro'
   MAX: 'max'
 }
@@ -187,6 +187,10 @@ export interface DashboardBroadcastStatuses {
   SCHEDULED: 'scheduled'
   SENT: 'sent'
   SENDING: 'sending'
+}
+
+export interface DashboardBroadcastPauseReasons {
+  LIMIT: 'limit'
 }
 
 export interface DashboardTemplateStatuses {
@@ -441,14 +445,12 @@ export interface DashboardIdPrefixes {
   MEMBER: 'mem'
   WORKSPACE: 'ws'
   REQUEST: 'req'
-  USER: 'usr'
   INBOUND: 'in'
   EVENT: 'evt'
   CONTACT: 'con'
   CHAT: 'chat'
   RUN: 'run'
   RECEIPT: 'rcp'
-  USAGE: 'use'
   IMPORT: 'imp'
   TOPIC: 'top'
   IMAGE: 'img'

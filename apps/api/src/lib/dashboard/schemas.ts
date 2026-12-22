@@ -277,7 +277,7 @@ export const workspaceView = z.object({
       id: z
         .string()
         .describe(
-          'The id of the plan: `free`, `pro` or `max`, `self_hosted` on a server a team hosts itself, or `none` while a workspace that has to be paid for waits for its plan and can do nothing.',
+          'The id of the plan: `free`, `starter`, `pro` or `max`, `self_hosted` on a server a team hosts itself, or `none` while a workspace that has to be paid for waits for its plan and can do nothing.',
         ),
       name: z.string().describe('The name of the plan.'),
       renewsAt: dashboardTime.describe('When the counts of the current month start again.'),
@@ -286,15 +286,42 @@ export const workspaceView = z.object({
         .nullable()
         .describe('How the plan is paid: by the `month` or by the `year`. `null` when nobody pays for it.'),
       paidUntil: dashboardTime.nullable().describe('Until when the plan is paid for, or `null`.'),
+      endsAt: dashboardTime
+        .nullable()
+        .describe('When the plan ends, once it is cancelled. `null` while it renews by itself.'),
+      next: z
+        .object({
+          id: z.string().describe('The id of the plan it moves to.'),
+          name: z.string().describe('The name of that plan.'),
+          interval: z
+            .nativeEnum({ ...DASHBOARD_BILLING_INTERVALS })
+            .describe('How that plan is paid: by the `month` or by the `year`.'),
+          startsAt: dashboardTime.describe('When that plan starts.'),
+        })
+        .nullable()
+        .describe(
+          'The plan the workspace moves to when the paid period ends, after somebody chose a smaller one. `null` when no move is planned.',
+        ),
+      onHold: z
+        .object({
+          id: z.string().describe('The id of the plan on hold.'),
+          name: z.string().describe('The name of that plan.'),
+        })
+        .nullable()
+        .describe(
+          'The paid plan that is on hold, because a payment did not go through or the subscription is paused. It comes back once that is settled. `null` when nothing is on hold.',
+        ),
       extraEmailCents: z
         .number()
         .nullable()
         .describe(
-          'What every 1,000 emails past a limit cost on this plan, in cents of a US dollar, or `null`.',
+          'Always `null`, and kept so that programs written before 2026-12-22 still work: no plan charges for emails past its limit.',
         ),
       stopsAtLimit: z
         .boolean()
-        .describe('Whether sending stops when the emails of the month are used up.'),
+        .describe(
+          'Whether sending stops when the emails of the month are used up, until the count starts again or the workspace moves to a larger plan. It does on every plan sold here.',
+        ),
     })
     .describe('The plan the workspace is on.'),
   limits: z.array(limitView).describe('Every limit of the plan, with how much of it is used.'),
@@ -311,10 +338,10 @@ export const workspaceView = z.object({
       emails: z
         .number()
         .int()
-        .describe('How many emails went past the limits of the plan this month.'),
-      cents: z.number().int().describe('What they cost so far, in cents of a US dollar.'),
+        .describe('Always `0`: no email is sent past the limits of a plan.'),
+      cents: z.number().int().describe('Always `0`: nothing is charged beyond the price of the plan.'),
     })
-    .describe('What this month has used beyond the plan. Zero on a plan that stops at its limits.'),
+    .describe('Kept so that programs written before 2026-12-22 still work. Both numbers are zero.'),
   viewer: z
     .object({
       name: z.string().describe('The name of the person, or of the API key.'),

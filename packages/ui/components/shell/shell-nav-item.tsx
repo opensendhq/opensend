@@ -1,3 +1,4 @@
+import { AnimatedNumber } from '#ui/components/animated-number'
 import { Hint } from '#ui/components/hint'
 import { TabIndicator } from '#ui/components/tab-indicator'
 import {
@@ -37,7 +38,7 @@ export function ShellNavItem({ item, active, indicatorId, onSelect }: ShellNavIt
       {collapsed ? null : <span className="min-w-0 flex-1 truncate">{item.label}</span>}
       {collapsed || item.count === undefined ? null : (
         <span className="text-muted-foreground shrink-0 font-mono text-xs tabular-nums">
-          {item.count}
+          <AnimatedNumber value={item.count} />
         </span>
       )}
       {collapsed || !item.badge ? null : (

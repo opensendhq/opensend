@@ -12,6 +12,9 @@ import {
   DESIGN_SYSTEM_LISTS_TABLE_ROWS,
   DESIGN_SYSTEM_LISTS_TILE_COUNT,
   DESIGN_SYSTEM_LISTS_TILES,
+  DESIGN_SYSTEM_LISTS_WIDE_HEAD,
+  DESIGN_SYSTEM_LISTS_WIDE_LABEL,
+  DESIGN_SYSTEM_LISTS_WIDE_ROWS,
 } from '@/constants/design-system-lists'
 import { EnvelopeSimple } from '@phosphor-icons/react'
 import { ListItemContent } from '@repo/ui/components/list-item-content'
@@ -27,9 +30,9 @@ export function DesignSystemLists() {
       <DesignSystemExample
         title="Responsive table"
         uses={['responsive-table']}
-        note="<ResponsiveTable head rows groups cell> a table from md up, stacked cards below"
+        note="<ResponsiveTable head rows groups cell wide> stacked cards below md, or with wide a table that scrolls"
         className="bg-background"
-        bodyClassName="text-muted-foreground block p-4"
+        bodyClassName="text-muted-foreground block space-y-4 p-4"
       >
         <ResponsiveTable
           label={DESIGN_SYSTEM_LISTS_TABLE_LABEL}
@@ -43,6 +46,12 @@ export function DesignSystemLists() {
               value
             )
           }
+        />
+        <ResponsiveTable
+          wide
+          label={DESIGN_SYSTEM_LISTS_WIDE_LABEL}
+          head={DESIGN_SYSTEM_LISTS_WIDE_HEAD}
+          rows={DESIGN_SYSTEM_LISTS_WIDE_ROWS}
         />
       </DesignSystemExample>
       <DesignSystemExample

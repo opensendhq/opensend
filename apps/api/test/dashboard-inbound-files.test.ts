@@ -12,7 +12,7 @@ import {
   DASHBOARD_INBOUND_WAIT_MAX_MS,
 } from '#api/constants/dashboard-inbound'
 import { DASHBOARD_INBOUND_FILES_MAX } from '#api/constants/dashboard-platform'
-import { DASHBOARD_STARTER_PLAN } from '#api/constants/dashboard-defaults'
+import { DASHBOARD_FREE_PLAN } from '#api/constants/dashboard-defaults'
 import { fillPath } from '#api/constants/paths'
 import { fileDownload } from '#api/lib/dashboard/file-download'
 import { bucketFiles, fileBytes, memoryFiles } from '#api/lib/dashboard/files'
@@ -881,7 +881,7 @@ describe.each(Object.keys(STORES))('the files of received mail on the %s store',
     expect(await files.get(inboundFileKeyOf(WORKSPACE, id, inboundFileIdOf(id, 1)))).not.toBeNull()
 
     const workspace = (await store.get('workspaces', WORKSPACE, WORKSPACE))!
-    await store.put('workspaces', { ...workspace, plan: { ...workspace.plan, id: DASHBOARD_STARTER_PLAN.id } })
+    await store.put('workspaces', { ...workspace, plan: { ...workspace.plan, id: DASHBOARD_FREE_PLAN.id } })
     const closed = await closeWorkspace({ actor: ownerOf(WORKSPACE), store, ports }, { confirm: workspace.name })
     expect(closed).toMatchObject({ object: 'workspace', deleted: true })
 
@@ -1161,7 +1161,7 @@ describe('the migration that lets the schedule find received mail', () => {
     const db = sqliteD1()
     const due = db.raw
       .query(
-        "EXPLAIN QUERY PLAN SELECT rowid FROM dashboard_rows WHERE collection IN ('automation_states', 'automation_runs', 'usage_reports', 'imports', 'images', 'sandbox_runs', 'notices', 'inbound', 'held_emails') AND collection = ? AND json_extract(data, '$.dueAt') <= ? ORDER BY json_extract(data, '$.dueAt') ASC LIMIT ?",
+        "EXPLAIN QUERY PLAN SELECT rowid FROM dashboard_rows WHERE collection IN ('automation_states', 'automation_runs', 'usage_reports', 'imports', 'images', 'sandbox_runs', 'notices', 'inbound', 'held_emails', 'broadcasts') AND collection = ? AND json_extract(data, '$.dueAt') <= ? ORDER BY json_extract(data, '$.dueAt') ASC LIMIT ?",
       )
       .all('inbound', 5, 10) as { detail: string }[]
     expect(due.map((step) => step.detail).join(' ')).toContain('dashboard_rows_due')

@@ -536,6 +536,19 @@ export interface CodeFigureProps {
   actions?: ReactNode
   plain?: boolean
   tabbed?: boolean
+  fold?: boolean
+  className?: string
+}
+
+export interface TerminalSession {
+  typed: string
+  printed: string
+}
+
+export interface TerminalFigureProps {
+  sessions: TerminalSession[]
+  label: string
+  compact?: boolean
   className?: string
 }
 
@@ -1533,6 +1546,7 @@ export interface ResponsiveTableProps {
   groups?: ResponsiveTableGroup[]
   stacked?: boolean
   flush?: boolean
+  wide?: boolean
 }
 
 export interface SliderProps extends ComponentPropsWithoutRef<typeof SliderPrimitive.Root> {

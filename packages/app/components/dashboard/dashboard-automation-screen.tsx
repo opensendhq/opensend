@@ -2,6 +2,7 @@ import { DashboardAutomationActions } from '@/components/dashboard/dashboard-aut
 import { DashboardAutomationFlow } from '@/components/dashboard/dashboard-automation-flow'
 import { DashboardAutomationRuns } from '@/components/dashboard/dashboard-automation-runs'
 import { DashboardAutomationSettings } from '@/components/dashboard/dashboard-automation-settings'
+import { DashboardLimitNotice } from '@/components/dashboard/dashboard-limit-notice'
 import { DashboardMissing } from '@/components/dashboard/dashboard-missing'
 import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
 import {
@@ -41,7 +42,7 @@ import {
 } from '@/constants/dashboard-automation-editor-copy'
 import { dashboardGoKeys } from '@/constants/dashboard-commands'
 import {
-  DASHBOARD_AUTOMATION_LOOKS,
+  dashboardAutomationLook,
   DASHBOARD_LIVE_MS,
   DASHBOARD_LOADING_TITLE,
 } from '@/constants/dashboard-live'
@@ -49,6 +50,7 @@ import { useDashboardAutomationDraft } from '@/hooks/use-dashboard-automation-dr
 import { useDashboardAutomationStore } from '@/hooks/use-dashboard-automation-store'
 import { useDashboardAutomationTab } from '@/hooks/use-dashboard-automation-tab'
 import { dashboardAgo } from '@/lib/dashboard-format'
+import { automationWaits } from '@/lib/dashboard-rows'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { designSystemPercent } from '@/lib/design-system-metrics'
 import type { DashboardAutomationScreenProps } from '@/types/interfaces/dashboard-automation-editor'
@@ -110,7 +112,8 @@ export function DashboardAutomationScreen({ id }: DashboardAutomationScreenProps
     )
   }
 
-  const look = data ? DASHBOARD_AUTOMATION_LOOKS()[data.status] : null
+  const waiting = data !== undefined && automationWaits(data)
+  const look = data ? dashboardAutomationLook(data.status, waiting) : null
   const stats = data?.stats
   const entered = stats?.entered ?? 0
   const completed = stats?.completed ?? 0
@@ -188,9 +191,13 @@ export function DashboardAutomationScreen({ id }: DashboardAutomationScreenProps
       >
         {held ? (
           <div className={DASHBOARD_EDITOR_NOTICE_CLASS}>
-            <Notice tone="warn" icon={Warning}>
-              {data.pausedDetail || DASHBOARD_EDITOR_PAUSED_FALLBACK()}
-            </Notice>
+            {waiting ? (
+              <DashboardLimitNotice>{data.pausedDetail}</DashboardLimitNotice>
+            ) : (
+              <Notice tone="warn" icon={Warning}>
+                {data.pausedDetail || DASHBOARD_EDITOR_PAUSED_FALLBACK()}
+              </Notice>
+            )}
           </div>
         ) : null}
         {data?.backfill?.status === DASHBOARD_BACKFILL_STATUSES.RUNNING ? (

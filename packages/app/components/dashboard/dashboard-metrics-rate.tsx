@@ -1,6 +1,7 @@
 import { DESIGN_SYSTEM_METRICS_EVENT_LIST } from '@/constants/design-system-metrics'
 import { designSystemPercent } from '@/lib/design-system-metrics'
 import type { DesignSystemMetricsRateProps } from '@/types/interfaces/design-system-metrics'
+import { AnimatedNumber } from '@repo/ui/components/animated-number'
 
 export function DashboardMetricsRate({ event, value }: DesignSystemMetricsRateProps) {
   const entry = DESIGN_SYSTEM_METRICS_EVENT_LIST.find((candidate) => candidate.id === event)
@@ -12,7 +13,7 @@ export function DashboardMetricsRate({ event, value }: DesignSystemMetricsRatePr
         className="size-1.5 shrink-0 rounded-full"
         style={{ backgroundColor: entry?.color }}
       />
-      {designSystemPercent(value)}
+      <AnimatedNumber value={designSystemPercent(value)} />
     </span>
   )
 }

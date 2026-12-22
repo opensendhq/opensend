@@ -98,7 +98,7 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
   [DASHBOARD_REFUSALS.EMAIL_LIMIT]: {
     kind: DASHBOARD_ERROR_CODES.LIMIT_REACHED,
     message:
-      'This workspace has sent every email its plan allows this month. Sending starts again on the first of the month, or move to a larger plan.',
+      'This is more email than the plan of this workspace has left this month. The count starts again on the first of the month, and a larger plan has more room now.',
     messageKey: 'errors.dashboard.emailLimit',
   },
   [DASHBOARD_REFUSALS.MEMBER_LIMIT]: {

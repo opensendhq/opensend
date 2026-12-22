@@ -1,4 +1,5 @@
 import type { DashboardAutomationCardData } from '@/types/interfaces/dashboard-automation-editor'
+import { AnimatedNumber } from '@repo/ui/components/animated-number'
 import { FlowNodeCard } from '@repo/ui/components/flow-node-card'
 import { FlowPorts } from '@repo/ui/components/flow-ports'
 import { Hint } from '@repo/ui/components/hint'
@@ -30,7 +31,7 @@ export function DashboardAutomationStepNode({
             <Hint label={data.countLabel}>
               <span className="text-muted-foreground flex shrink-0 items-center gap-1 text-[11px] tabular-nums">
                 <CountIcon aria-hidden className="size-3" />
-                {data.count.toLocaleString()}
+                <AnimatedNumber value={data.count} />
               </span>
             </Hint>
           ) : null

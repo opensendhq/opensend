@@ -1,4 +1,5 @@
 import {
+  siAstro,
   siBetterauth,
   siBun,
   siClaude,
@@ -6,16 +7,22 @@ import {
   siCloudflare,
   siCloudflareworkers,
   siComposer,
+  siConvex,
   siCoolify,
   siCurl,
   siCursor,
   siDeno,
   siDigitalocean,
+  siDjango,
   siDocker,
-  siFlydotio,
   siDotnet,
   siElixir,
+  siExpress,
   siFacebook,
+  siFastapi,
+  siFastify,
+  siFlask,
+  siFlydotio,
   siGithub,
   siGithubcopilot,
   siGnubash,
@@ -26,13 +33,18 @@ import {
   siJavascript,
   siJson,
   siLaravel,
-  siModelcontextprotocol,
   siMailgun,
+  siModelcontextprotocol,
+  siNestjs,
+  siNetlify,
+  siNextdotjs,
   siNodedotjs,
   siNpm,
+  siNuxt,
   siOpenjdk,
   siPackagist,
   siPerplexity,
+  siPhoenixframework,
   siPhp,
   siPnpm,
   siPoetry,
@@ -47,21 +59,29 @@ import {
   siRubygems,
   siRubyonrails,
   siRust,
+  siSpringboot,
   siSqlite,
+  siSupabase,
+  siSvelte,
   siSymfony,
+  siTanstack,
   siTypescript,
   siUv,
   siV0,
+  siVercel,
   siWhatsapp,
   siX,
   siYarn,
   siYcombinator,
 } from 'simple-icons'
 import {
+  BRAND_AWS_LAMBDA,
   BRAND_BOLT,
+  BRAND_CUSTOMER_IO,
   BRAND_GROK,
   BRAND_LINKEDIN,
   BRAND_LOVABLE,
+  BRAND_MAILCHIMP,
   BRAND_OPENAI,
   BRAND_POSTMARK,
   BRAND_REACT_EMAIL,
@@ -73,6 +93,12 @@ import type { Brand } from '#ui/types/types/docs'
 import type { BrandShape, CodeLanguages, HttpMethods, TokenKinds } from '#ui/types/interfaces/docs'
 import type { IconWeight } from '@phosphor-icons/react'
 import type { ReactElement } from 'react'
+import {
+  PRODUCT_MARK_COLOR,
+  PRODUCT_MARK_PATH,
+  PRODUCT_MARK_VIEWBOX,
+} from '#ui/constants/product-logo'
+import { PRODUCT_NAME, PRODUCT_SLUG } from '@repo/api/constants/product-config'
 import { valuesOf } from '@repo/api/constants/sets'
 
 export const HTTP_METHODS: HttpMethods = {
@@ -113,10 +139,11 @@ export const CODE_LANGUAGES: CodeLanguages = {
   JAVA: 'java',
   CSHARP: 'csharp',
   RUST: 'rust',
+  ELIXIR: 'elixir',
+  YAML: 'yaml',
   HTML: 'html',
   CSS: 'css',
   TEXT: 'text',
-  PROMPT: 'prompt',
 }
 
 export const JSON_RULES: Rule[] = [
@@ -131,18 +158,22 @@ export const JSON_RULES: Rule[] = [
 export const HTTP_RULES: Rule[] = [
   { re: /^\b(?:GET|POST|PUT|PATCH|DELETE|OPTIONS|HEAD)\b/, kind: TOKEN_KINDS.METHOD },
   { re: /^HTTP\/[\d.]+/, kind: TOKEN_KINDS.KEYWORD },
-  { re: /^[A-Z][A-Za-z0-9-]*(?=:)/, kind: TOKEN_KINDS.KEY },
+  { re: /^[A-Za-z][A-Za-z0-9-]*(?=: )/, kind: TOKEN_KINDS.KEY },
   { re: /^\/[^\s"']*/, kind: TOKEN_KINDS.PATH },
   { re: /^"(?:[^"\\]|\\.)*"/, kind: TOKEN_KINDS.STRING },
   { re: /^\b\d{3}\b/, kind: TOKEN_KINDS.NUMBER },
+  { re: /^\w[\w./-]*/, kind: TOKEN_KINDS.PLAIN },
   { re: /^[{}[\],:]/, kind: TOKEN_KINDS.PUNCT },
 ]
+
+export const BASH_COMMAND_STARTS: RegExp = /(?:^|[;|&(]|\bsudo)\s*$/
 
 export const BASH_RULES: Rule[] = [
   { re: /^#[^\n]*/, kind: TOKEN_KINDS.COMMENT },
   {
-    re: /^\b(?:curl|npm|npx|pnpm|node|bun|deno|nextmail|export|cat|echo|pip|uv|poetry|python|bundle|gem|rake|ruby|composer|php|go|dotnet|cargo)\b/,
+    re: /^(?:\.{0,2}\/)?(?:[\w.-]+\/)*[a-z][\w-]*(?=\s|$)/,
     kind: TOKEN_KINDS.COMMAND,
+    after: BASH_COMMAND_STARTS,
   },
   { re: /^\b(?:GET|POST|PUT|PATCH|DELETE)\b/, kind: TOKEN_KINDS.METHOD },
   { re: /^--?[A-Za-z][\w-]*/, kind: TOKEN_KINDS.FLAG },
@@ -150,11 +181,12 @@ export const BASH_RULES: Rule[] = [
   { re: /^"(?:[^"\\]|\\.)*"/, kind: TOKEN_KINDS.STRING },
   { re: /^'(?:[^'\\]|\\.)*'/, kind: TOKEN_KINDS.STRING },
   { re: /^https?:\/\/[^\s"']+/, kind: TOKEN_KINDS.PATH },
+  { re: /^\w[\w.-]*/, kind: TOKEN_KINDS.PLAIN },
   { re: /^\\$/, kind: TOKEN_KINDS.PUNCT },
 ]
 
 export const TS_KEYWORDS: RegExp =
-  /^\b(?:const|let|var|function|return|await|async|import|export|from|type|interface|new|if|else|for|of|in|try|catch|throw|class|extends|instanceof|typeof)\b/
+  /^\b(?:const|let|var|function|return|await|async|import|export|from|type|interface|new|if|else|for|while|do|break|continue|of|in|try|catch|finally|throw|class|extends|instanceof|typeof)\b(?!\s*:)/
 
 export const TS_RULES: Rule[] = [
   { re: /^\/\/[^\n]*/, kind: TOKEN_KINDS.COMMENT },
@@ -165,6 +197,7 @@ export const TS_RULES: Rule[] = [
   { re: /^'(?:[^'\\]|\\.)*'/, kind: TOKEN_KINDS.STRING },
   { re: /^`(?:[^`\\]|\\.)*`/, kind: TOKEN_KINDS.STRING },
   { re: /^-?\d+(?:\.\d+)?/, kind: TOKEN_KINDS.NUMBER },
+  { re: /^[A-Za-z_$][\w$]*/, kind: TOKEN_KINDS.PLAIN },
   { re: /^[{}[\]().,;:]/, kind: TOKEN_KINDS.PUNCT },
 ]
 
@@ -200,6 +233,39 @@ export const RUBY_RULES: Rule[] = [
   { re: /^-?\d+(?:\.\d+)?/, kind: TOKEN_KINDS.NUMBER },
   { re: /^[A-Za-z_]\w*[?!]?/, kind: TOKEN_KINDS.PLAIN },
   { re: /^[{}[\]().,;:|]/, kind: TOKEN_KINDS.PUNCT },
+]
+
+export const ELIXIR_KEYWORDS: RegExp =
+  /^\b(?:after|alias|and|case|catch|cond|def|defimpl|defmacro|defmodule|defp|defprotocol|defstruct|do|else|end|fn|for|if|import|in|not|or|quote|raise|receive|require|rescue|reraise|try|unless|unquote|use|when|with)\b/
+
+export const ELIXIR_RULES: Rule[] = [
+  { re: /^#[^\n]*/, kind: TOKEN_KINDS.COMMENT },
+  { re: /^"""[\s\S]*?"""/, kind: TOKEN_KINDS.STRING },
+  { re: /^"(?:[^"\\]|\\.)*"/, kind: TOKEN_KINDS.STRING },
+  { re: /^:[A-Za-z_]\w*[?!]?/, kind: TOKEN_KINDS.LITERAL },
+  { re: /^[A-Za-z_]\w*[?!]?:(?!:)/, kind: TOKEN_KINDS.KEY },
+  { re: ELIXIR_KEYWORDS, kind: TOKEN_KINDS.KEYWORD },
+  { re: /^\b(?:true|false|nil)\b/, kind: TOKEN_KINDS.LITERAL },
+  { re: /^@[A-Za-z_]\w*/, kind: TOKEN_KINDS.LITERAL },
+  { re: /^-?\d+(?:\.\d+)?/, kind: TOKEN_KINDS.NUMBER },
+  { re: /^[A-Za-z_]\w*[?!]?/, kind: TOKEN_KINDS.PLAIN },
+  { re: /^[{}[\]().,;:|%&]/, kind: TOKEN_KINDS.PUNCT },
+]
+
+export const YAML_COMMENT_STARTS: RegExp = /(?:^|\s)$/
+
+export const YAML_RULES: Rule[] = [
+  { re: /^#[^\n]*/, kind: TOKEN_KINDS.COMMENT, after: YAML_COMMENT_STARTS },
+  { re: /^\$\{\{[^}]*\}\}/, kind: TOKEN_KINDS.LITERAL },
+  { re: /^"(?:[^"\\]|\\.)*"/, kind: TOKEN_KINDS.STRING },
+  { re: /^'(?:[^']|'')*'/, kind: TOKEN_KINDS.STRING },
+  { re: /^[A-Za-z_][\w.-]*(?=:(?:\s|$))/, kind: TOKEN_KINDS.KEY },
+  { re: /^--?[A-Za-z][\w-]*/, kind: TOKEN_KINDS.FLAG },
+  { re: /^\$\{?\w+\}?/, kind: TOKEN_KINDS.LITERAL },
+  { re: /^\b(?:true|false|null)\b(?=\s|$)/, kind: TOKEN_KINDS.LITERAL },
+  { re: /^-?\d+(?:\.\d+)?(?=[\s,\]]|$)/, kind: TOKEN_KINDS.NUMBER },
+  { re: /^[\w@./][\w@./:#-]*/, kind: TOKEN_KINDS.PLAIN },
+  { re: /^[[\]{},:>|-]/, kind: TOKEN_KINDS.PUNCT },
 ]
 
 export const PHP_KEYWORDS: RegExp =
@@ -295,17 +361,6 @@ export const RUST_RULES: Rule[] = [
   { re: /^[{}[\]().,;:<>&|]/, kind: TOKEN_KINDS.PUNCT },
 ]
 
-export const PROMPT_RULES: Rule[] = [
-  { re: /^<!--[\s\S]*?-->/, kind: TOKEN_KINDS.COMMENT },
-  { re: /^<\/?[A-Za-z_][\w.:-]*[^>]*>/, kind: TOKEN_KINDS.KEYWORD },
-  { re: /^\{\{[^}]*\}\}/, kind: TOKEN_KINDS.LITERAL },
-  { re: /^\$\{[^}]*\}/, kind: TOKEN_KINDS.LITERAL },
-  { re: /^\b[A-Z]{2,}(?:[ -][A-Z]{2,})*\b/, kind: TOKEN_KINDS.METHOD },
-  { re: /^"(?:[^"\\]|\\.)*"/, kind: TOKEN_KINDS.STRING },
-  { re: /^\d+\./, kind: TOKEN_KINDS.NUMBER },
-  { re: /^-\s/, kind: TOKEN_KINDS.PUNCT },
-]
-
 export const HTML_RULES: Rule[] = [
   { re: /^<!--.*?(?:-->|$)/, kind: TOKEN_KINDS.COMMENT },
   { re: /^\{\{\s*[A-Za-z_][A-Za-z0-9_]*\s*\}\}/, kind: TOKEN_KINDS.LITERAL },
@@ -342,10 +397,11 @@ export const RULES: Record<Language, Rule[]> = {
   java: JAVA_RULES,
   csharp: CSHARP_RULES,
   rust: RUST_RULES,
+  elixir: ELIXIR_RULES,
+  yaml: YAML_RULES,
   html: HTML_RULES,
   css: CSS_RULES,
   text: [],
-  prompt: PROMPT_RULES,
 }
 
 export const TOKEN_CLASS: Record<TokenKind, string> = {
@@ -378,6 +434,8 @@ export const BRAND_FLY_PURPLE: string = '996BEC'
 
 export const BRAND_BETTER_AUTH_BLACK: string = '000000'
 
+export const BRAND_TANSTACK_BLACK: string = '000000'
+
 const channelOf = (hex: string, at: number): number => {
   const value = Number.parseInt(hex.slice(at, at + 2), 16) / 255
   return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
@@ -397,6 +455,14 @@ const brand = (
 })
 
 export const BRANDS: Record<string, Brand> = {
+  [PRODUCT_SLUG]: {
+    path: PRODUCT_MARK_PATH,
+    title: PRODUCT_NAME,
+    hex: PRODUCT_MARK_COLOR,
+    dim: false,
+    viewBox: PRODUCT_MARK_VIEWBOX,
+  },
+
   npm: brand(siNpm),
   pnpm: brand(siPnpm),
   yarn: brand(siYarn),
@@ -438,6 +504,8 @@ export const BRANDS: Record<string, Brand> = {
   sendio: BRAND_SENDIO,
   sendgrid: BRAND_SENDGRID,
   postmark: BRAND_POSTMARK,
+  mailchimp: BRAND_MAILCHIMP,
+  'customer-io': BRAND_CUSTOMER_IO,
   bash: brand(siGnubash),
   json: brand(siJson),
 
@@ -464,6 +532,24 @@ export const BRANDS: Record<string, Brand> = {
   coolify: brand(siCoolify),
   hono: brand(siHono),
   'react-router': brand(siReactrouter),
+  nextjs: brand(siNextdotjs),
+  nuxt: brand(siNuxt),
+  sveltekit: brand(siSvelte),
+  astro: brand(siAstro),
+  'tanstack-start': brand(siTanstack, BRAND_TANSTACK_BLACK),
+  express: brand(siExpress),
+  fastify: brand(siFastify),
+  nestjs: brand(siNestjs),
+  django: brand(siDjango),
+  flask: brand(siFlask),
+  fastapi: brand(siFastapi),
+  'spring-boot': brand(siSpringboot),
+  phoenix: brand(siPhoenixframework),
+  vercel: brand(siVercel),
+  netlify: brand(siNetlify),
+  'aws-lambda': BRAND_AWS_LAMBDA,
+  supabase: brand(siSupabase),
+  convex: brand(siConvex),
   sqlite: brand(siSqlite),
   'better-auth': brand(siBetterauth, BRAND_BETTER_AUTH_BLACK),
   'cloudflare-workers': brand(siCloudflareworkers),

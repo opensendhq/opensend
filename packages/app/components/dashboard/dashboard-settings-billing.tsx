@@ -1,3 +1,4 @@
+import { DashboardPlanBadge } from '@/components/dashboard/dashboard-plan-badge'
 import { DashboardSettingsBillingEmail } from '@/components/dashboard/dashboard-settings-billing-email'
 import { DASHBOARD_SETTINGS_TAB_IDS, dashboardSettingsPath } from '@/constants/dashboard'
 import {
@@ -6,18 +7,21 @@ import {
   DASHBOARD_SOON,
 } from '@/constants/dashboard-live'
 import {
+  DASHBOARD_SETTINGS_ENTERPRISE_HREF,
   DASHBOARD_SETTINGS_INTERVAL_ITEMS,
   DASHBOARD_SETTINGS_INTERVAL_LABEL,
   DASHBOARD_SETTINGS_INVOICE_COLUMNS,
   DASHBOARD_SETTINGS_NO_OFFERS,
+  dashboardSettingsCount,
 } from '@/constants/dashboard-settings'
 import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
 import { dashboardLongDay } from '@/lib/dashboard-format'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import {
-  dashboardExtraLine,
+  dashboardAheadLine,
   dashboardPaidLine,
   dashboardPlanFeaturesOf,
+  dashboardStopsLine,
   invoiceRowOf,
   planPriceOf,
   planSoldBy,
@@ -25,10 +29,16 @@ import {
 } from '@/lib/dashboard-usage'
 import type { DashboardApiCheckout } from '@/types/types/dashboard-api'
 import { Check, CreditCard, Lightning, Swap } from '@phosphor-icons/react'
+import {
+  DASHBOARD_LARGEST_PLAN,
+  DASHBOARD_PLANS,
+  dashboardPlanEmails,
+} from '@repo/api/constants/dashboard-plans'
 import { DASHBOARD_BILLING_INTERVALS } from '@repo/api/constants/dashboard-sets'
 import type { DashboardBillingInterval } from '@repo/api/types/types/dashboard-sets'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { m } from '@repo/messages/paraglide/messages'
+import { AnimatedNumber } from '@repo/ui/components/animated-number'
 import { Badge } from '@repo/ui/components/badge'
 import { Button } from '@repo/ui/components/button'
 import { DataTable } from '@repo/ui/components/data-table'
@@ -76,7 +86,12 @@ export function DashboardSettingsBilling() {
   const yearly = others.some((plan) => plan.soldYearly)
   const offers = others.filter((plan) => planSoldBy(plan, interval))
   const sold = others.some((plan) => plan.sold || plan.soldYearly)
-  const lines = data ? [dashboardPaidLine(data), dashboardExtraLine(data)].flatMap((line) => line ?? []) : []
+  const paying = Boolean(data?.plan.interval || data?.plan.onHold)
+  const lines = data
+    ? [dashboardPaidLine(data), dashboardAheadLine(data), dashboardStopsLine(data)].flatMap(
+        (line) => line ?? [],
+      )
+    : []
 
   return (
     <div className="flex flex-col gap-8">
@@ -89,7 +104,7 @@ export function DashboardSettingsBilling() {
               <h2 data-demo="plan-name" className="text-foreground text-[15px] font-medium">
                 {data?.plan.name ?? DASHBOARD_LOADING_TITLE()}
               </h2>
-              {data ? <Badge variant="success">{m['dashboard.settingsBilling.active']()}</Badge> : null}
+              {data ? <DashboardPlanBadge plan={data.plan} /> : null}
             </div>
             {data ? (
               <p className="text-muted-foreground mt-0.5 text-sm">
@@ -115,7 +130,11 @@ export function DashboardSettingsBilling() {
         ) : null}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t px-5 py-3.5">
           <p className="text-muted-foreground text-sm">
-            {(connected ? m['dashboard.settingsBilling.plansChangeOnThe']() : m['dashboard.settingsBilling.changingPlansOpensOnce']())}
+            {!connected
+              ? m['dashboard.settingsBilling.changingPlansOpensOnce']()
+              : paying
+                ? m['dashboard.settingsBilling.switchingIsYours']()
+                : m['dashboard.settingsBilling.plansChangeOnThe']()}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild variant="ghost" size="sm">
@@ -142,7 +161,11 @@ export function DashboardSettingsBilling() {
       {sold ? (
         <SettingsSection
           title={m['dashboard.settingsBilling.otherPlans']()}
-          description={m['dashboard.settingsBilling.eachOneOpensA']()}
+          description={
+            paying
+              ? m['dashboard.settingsBilling.switchOnTheBillingPage']()
+              : m['dashboard.settingsBilling.eachOneOpensA']()
+          }
           className="mb-0"
           action={
             yearly ? (
@@ -162,7 +185,11 @@ export function DashboardSettingsBilling() {
               key={plan.id}
               label={plan.name}
               value={planSummaryOf(plan)}
-              badge={<Badge variant="neutral">{planPriceOf(plan, interval)}</Badge>}
+              badge={
+                <Badge variant="neutral">
+                  <AnimatedNumber value={planPriceOf(plan, interval)} />
+                </Badge>
+              }
               action={
                 <Button
                   type="button"
@@ -171,11 +198,33 @@ export function DashboardSettingsBilling() {
                   disabled={checkout.isPending}
                   onClick={() => checkout.mutate({ planId: plan.id, interval })}
                 >
-                  {m['dashboard.settingsBilling.choose']({ name: plan.name })}
+                  {paying
+                    ? m['dashboard.settingsBilling.switchTo']({ name: plan.name })
+                    : m['dashboard.settingsBilling.choose']({ name: plan.name })}
                 </Button>
               }
             />
           ))}
+          <SettingsRow
+            label={m['dashboard.settingsBilling.enterprise']()}
+            value={m['dashboard.settingsBilling.enterpriseLine']({
+              count: dashboardSettingsCount(
+                dashboardPlanEmails(DASHBOARD_PLANS[DASHBOARD_LARGEST_PLAN]),
+              ),
+            })}
+            action={
+              <Button asChild size="sm" variant="outline">
+                <a
+                  href={DASHBOARD_SETTINGS_ENTERPRISE_HREF}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="no-underline"
+                >
+                  {m['dashboard.settingsBilling.enterpriseAction']()}
+                </a>
+              </Button>
+            }
+          />
         </SettingsSection>
       ) : null}
       <SettingsSection

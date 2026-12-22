@@ -5,13 +5,13 @@ package opensend
 import "time"
 
 const (
-	Version         = "1.2.0"
+	Version         = "1.3.0"
 	SignatureHeader = "opensend-signature"
 )
 
 const (
 	packageName      = "opensend"
-	userAgent        = "opensend-go/1.2.0"
+	userAgent        = "opensend-go/1.3.0"
 	defaultBaseURL   = "https://api.opensend.sh"
 	apiKeyEnv        = "OPENSEND_API_KEY"
 	baseURLEnv       = "OPENSEND_API_URL"

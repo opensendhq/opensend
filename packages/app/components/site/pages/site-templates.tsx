@@ -10,6 +10,7 @@ import { SiteBand } from '@/components/site/site-band'
 import { SiteFigure } from '@/components/site/site-figure'
 import { SiteHero } from '@/components/site/site-hero'
 import { SiteIntro } from '@/components/site/site-intro'
+import { SiteLetters } from '@/components/site/site-letters'
 import { SiteMethods } from '@/components/site/site-methods'
 import { SitePage } from '@/components/site/site-page'
 import { SiteSamples } from '@/components/site/site-samples'
@@ -18,6 +19,7 @@ import { SiteSteps } from '@/components/site/site-steps'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { docsPagePath } from '@/constants/docs-nav'
 import { SITE_STEPS_REVERSED_CLASS } from '@/constants/site'
+import { SITE_LETTERS_KINDS } from '@/constants/site-letters'
 import {
   SITE_TEMPLATES_BLOCK_FACTS,
   SITE_TEMPLATES_LIMITS,
@@ -30,6 +32,7 @@ import {
 } from '@/constants/site-templates'
 import {
   ClockCounterClockwise,
+  EnvelopeOpen,
   PaperPlaneTilt,
   RocketLaunch,
   SquaresFour,
@@ -51,6 +54,15 @@ export function SiteTemplates() {
       </SiteHero>
       <HomepageSection>
         <HomepageFacts facts={SITE_TEMPLATES_LIMITS} />
+      </HomepageSection>
+      <HomepageSection>
+        <SiteIntro
+          icon={EnvelopeOpen}
+          label={m['site.templates.galleryLabel']()}
+          lead={m['site.templates.galleryLead']()}
+          rest={m['site.templates.galleryRest']()}
+        />
+        <SiteLetters letters={SITE_LETTERS_KINDS} />
       </HomepageSection>
       <HomepageSection className="bg-border grid gap-px">
         <SiteIntro

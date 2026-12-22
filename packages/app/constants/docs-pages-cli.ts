@@ -5,6 +5,7 @@ import {
   DOCS_TEXT,
   DOCS_URL_ENV,
   DOCS_VIEWS,
+  DOCS_YAML,
   docsCode,
   docsList,
   docsNote,
@@ -17,7 +18,7 @@ import { docsMethodNamed } from '@/constants/docs-examples'
 import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
-import { DOCS_CLI_BIN } from '@/constants/docs-snippets'
+import { DOCS_CLI_BIN, DOCS_CLI_RELEASE_FILE } from '@/constants/docs-snippets'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { API_PATHS } from '@repo/api/constants/api-paths'
@@ -167,7 +168,7 @@ export const DOCS_PAGE_CLI: DocsPage = {
           ['Client', 'Command', 'Where the setup goes'],
           DOCS_INDEX.cli.clients.map((client) => [
             client.name,
-            `\`${DOCS_CLI_BIN} mcp config ${client.id}\``,
+            `\`${DOCS_CLI_BIN} mcp config ${client.typed}\``,
             plainHow(client.how),
           ]),
         ),
@@ -467,6 +468,10 @@ export const DOCS_PAGE_CLI_SCRIPTING: DocsPage = {
         docsText(
           `Keep the key in a secret of the job, never in the command itself. \`--no-input\` makes sure nothing waits for an answer, and the exit code tells the job whether ${PRODUCT_NAME} took the request.`,
         ),
+        docsText(
+          'This is the same in GitHub Actions: it tells your team about each release. Nothing has to be installed first, since the machines of GitHub have Node.js. The name of the release is in the idempotency key, so a job that runs twice within a day sends one email.',
+        ),
+        docsCode(DOCS_YAML, DOCS_INDEX.snippets.cliRelease, DOCS_CLI_RELEASE_FILE),
       ],
     },
   ],

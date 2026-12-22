@@ -339,6 +339,11 @@ export interface AdminUserBody extends AdminUserRow {
   changes: AdminChange[]
 }
 
+export interface AdminPlanNext {
+  name: string
+  startsAt: string | null
+}
+
 export interface AdminWorkspacePlan {
   id: string
   name: string
@@ -346,6 +351,7 @@ export interface AdminWorkspacePlan {
   renewsAt: string | null
   paidUntil: string | null
   cancelsAt: string | null
+  next: AdminPlanNext | null
   held: boolean
 }
 
@@ -599,26 +605,16 @@ export interface AdminBillingTotal {
   orders: number
 }
 
-export interface AdminBillingUsage {
-  id: string
-  at: string
-  limitId: string
-  units: number
-  reported: boolean
-}
-
 export interface AdminWorkspaceBillingBody {
   connected: boolean
   reachable: boolean
   priceCents: number | null
-  extraEmailCents: number | null
   customer: AdminBillingCustomer | null
   subscriptions: AdminBillingSubscription[]
   orders: AdminBillingOrder[]
   ordersTotal: number
   ordersShown: number
   totals: AdminBillingTotal[]
-  usage: AdminBillingUsage[]
 }
 
 export interface AdminActivityRow {

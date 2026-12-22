@@ -46,6 +46,7 @@ export function AdminWorkspaceUsage({ workspace, loading }: AdminWorkspacePartPr
                 id: entry.id,
                 label: adminLabel(ADMIN_USAGE_LABELS, entry.id),
                 value: m['admin.workspace.usedNoLimit']({ used: adminCount(entry.used) }),
+                counted: true,
               }))}
             />
           ) : null}
@@ -62,6 +63,7 @@ export function AdminWorkspaceUsage({ workspace, loading }: AdminWorkspacePartPr
             id: entry.id,
             label: adminLabel(ADMIN_COUNT_LABELS, entry.id),
             value: adminCount(entry.count),
+            counted: true,
           }))}
         />
       </div>

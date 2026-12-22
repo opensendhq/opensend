@@ -2,7 +2,7 @@ import { reactRouter } from '@react-router/dev/vite'
 import tailwindcss from '@tailwindcss/vite'
 import { readdir, readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
-import { defineConfig, type Plugin } from 'vite'
+import { build, defineConfig, type Plugin } from 'vite'
 
 const messagesDir = fileURLToPath(
   new URL('../../packages/messages/paraglide/messages/', import.meta.url),
@@ -41,6 +41,44 @@ const keyedMessagesInBuild = (): Plugin => ({
     ].join('\n')
   },
 })
+
+const browsers = ['chrome89', 'edge89', 'firefox89', 'safari15']
+
+const pixelStartPath = fileURLToPath(
+  new URL('../../packages/ui/constants/pixel-start.ts', import.meta.url),
+)
+
+const pixelStartEntry = fileURLToPath(
+  new URL('../../packages/ui/lib/pixel-start.ts', import.meta.url),
+)
+
+const pixelStartScript = async (): Promise<string> => {
+  const built = await build({
+    configFile: false,
+    logLevel: 'silent',
+    build: {
+      write: false,
+      target: browsers,
+      lib: { entry: pixelStartEntry, formats: ['iife'], name: 'pixelStart' },
+    },
+  })
+  const output = [built].flat().flatMap((result) => ('output' in result ? result.output : []))
+  const script = output.flatMap((file) => (file.type === 'chunk' ? file.code.trim() : [])).join('')
+  if (!script) throw new Error(`pixel-start-in-page: nothing was built from ${pixelStartEntry}`)
+  return script
+}
+
+const pixelStartInPage = (): Plugin => {
+  let made: Promise<string> | null = null
+  return {
+    name: 'pixel-start-in-page',
+    async load(id) {
+      if (id !== pixelStartPath) return null
+      made ??= pixelStartScript()
+      return `export const PIXEL_START = ${JSON.stringify(await made)}`
+    },
+  }
+}
 
 const typegenOnly = process.argv.includes('typegen')
 
@@ -85,7 +123,7 @@ export default defineConfig(({ command }) => ({
     'import.meta.env.VITE_PUBLIC_CLARITY_ID': JSON.stringify(optional('VITE_PUBLIC_CLARITY_ID')),
     'import.meta.env.VITE_PUBLIC_HOTJAR_ID': JSON.stringify(optional('VITE_PUBLIC_HOTJAR_ID')),
   },
-  plugins: [keyedMessagesInBuild(), reactRouter(), tailwindcss()],
+  plugins: [keyedMessagesInBuild(), pixelStartInPage(), reactRouter(), tailwindcss()],
   resolve: {
     tsconfigPaths: true,
     dedupe: [
@@ -121,7 +159,7 @@ export default defineConfig(({ command }) => ({
         }
       : undefined,
   build: {
-    target: ['chrome89', 'edge89', 'firefox89', 'safari15'],
+    target: browsers,
     sourcemap: false,
     reportCompressedSize: false,
   },

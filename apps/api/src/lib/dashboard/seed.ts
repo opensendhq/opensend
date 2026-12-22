@@ -29,6 +29,7 @@ import {
   DASHBOARD_SEED_STATES,
 } from '#api/constants/dashboard-seed-automations'
 import {
+  DASHBOARD_BROADCAST_STATUSES,
   DASHBOARD_COLLECTIONS,
   DASHBOARD_TEMPLATE_STATUSES,
 } from '#api/constants/dashboard-sets'
@@ -150,6 +151,10 @@ export const demoSeed = (now: number): DashboardSeed => {
         ...row,
         scheduledAt: beforeOrNull(now, row.scheduledAt),
         sentAt: beforeOrNull(now, row.sentAt),
+        dueAt:
+          row.status === DASHBOARD_BROADCAST_STATUSES.SCHEDULED
+            ? beforeOrNull(now, row.scheduledAt)
+            : null,
       })),
       [DASHBOARD_COLLECTIONS.TEMPLATES]: templates,
       [DASHBOARD_COLLECTIONS.TEMPLATE_VERSIONS]: templates.flatMap(

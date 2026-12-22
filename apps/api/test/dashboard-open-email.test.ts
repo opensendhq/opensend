@@ -990,7 +990,7 @@ describe.each(Object.keys(STORES))('a broadcast through OpenEmail on the %s stor
     await advanceDueBroadcasts(store, ports)
     const done = await call('GET', fillPath(API_PATHS.DASHBOARD_BROADCAST, { id: draft.body.id }))
     expect(done.body).toMatchObject({ status: 'sent', recipients: 9, failed: 0 })
-    expect(api.sent().map((mail) => (mail.body.to as { email: string }[])[0]!.email)).toEqual(people)
+    expect(api.sent().map((mail) => (mail.body.to as { email: string }[])[0]!.email).toSorted()).toEqual(people)
   })
 
   test('asks again for a reader under the same delivery id, so one OpenEmail already took is not sent twice', async () => {
@@ -1038,12 +1038,12 @@ describe.each(Object.keys(STORES))('a broadcast through OpenEmail on the %s stor
     const before = (await call('GET', API_PATHS.DASHBOARD_EMAILS)).body.total
     const started = await call('POST', fillPath(API_PATHS.DASHBOARD_BROADCAST_SEND, { id: draft.body.id }))
     expect(started.status).toBe(200)
-    expect(started.body).toMatchObject({ status: 'sending', recipients: 0, failed: 0 })
+    expect(started.body).toMatchObject({ status: 'sending', recipients: 1, failed: 0 })
     clock.now += 121_000
     await advanceDueBroadcasts(store, ports)
     const waiting = await call('GET', fillPath(API_PATHS.DASHBOARD_BROADCAST, { id: draft.body.id }))
-    expect(waiting.body).toMatchObject({ status: 'sending', recipients: 0, failed: 0 })
-    expect((await call('GET', API_PATHS.DASHBOARD_EMAILS)).body.total).toBe(before)
+    expect(waiting.body).toMatchObject({ status: 'sending', recipients: 1, failed: 0 })
+    expect((await call('GET', API_PATHS.DASHBOARD_EMAILS)).body.total).toBe(before + 1)
 
     api.state.limits.accountDay = null
     for (let run = 0; run < 3; run += 1) {
@@ -1052,7 +1052,8 @@ describe.each(Object.keys(STORES))('a broadcast through OpenEmail on the %s stor
     }
     const done = await call('GET', fillPath(API_PATHS.DASHBOARD_BROADCAST, { id: draft.body.id }))
     expect(done.body).toMatchObject({ status: 'sent', recipients: 3, failed: 0 })
-    expect(api.sent().map((mail) => (mail.body.to as { email: string }[])[0]!.email)).toEqual(['reader0@example.com', 'reader1@example.com'])
+    expect((await call('GET', API_PATHS.DASHBOARD_EMAILS)).body.total).toBe(before + 3)
+    expect(api.sent().map((mail) => (mail.body.to as { email: string }[])[0]!.email).toSorted()).toEqual(['reader0@example.com', 'reader1@example.com'])
   })
 
   test('picks up where the limit stopped it, without sending anybody a second copy', async () => {
@@ -1072,6 +1073,6 @@ describe.each(Object.keys(STORES))('a broadcast through OpenEmail on the %s stor
     await advanceDueBroadcasts(store, ports)
     const done = await call('GET', fillPath(API_PATHS.DASHBOARD_BROADCAST, { id: draft.body.id }))
     expect(done.body).toMatchObject({ status: 'sent', recipients: 6, failed: 0 })
-    expect(api.sent().map((mail) => (mail.body.to as { email: string }[])[0]!.email)).toEqual(people)
+    expect(api.sent().map((mail) => (mail.body.to as { email: string }[])[0]!.email).toSorted()).toEqual(people)
   })
 })

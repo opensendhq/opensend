@@ -27,12 +27,8 @@ import {
 } from '@phosphor-icons/react'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { DASHBOARD_LIMIT_IDS } from '@repo/api/constants/dashboard'
-import {
-  DASHBOARD_PLANS,
-  dashboardPlanCostCents,
-  dashboardPlanFor,
-} from '@repo/api/constants/dashboard-plans'
-import { DASHBOARD_BILLING_INTERVALS, DASHBOARD_PLAN_IDS } from '@repo/api/constants/dashboard-sets'
+import { DASHBOARD_PLANS, dashboardPlanFor } from '@repo/api/constants/dashboard-plans'
+import { DASHBOARD_PLAN_IDS } from '@repo/api/constants/dashboard-sets'
 import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import { m } from '@repo/messages/paraglide/messages'
 import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
@@ -63,7 +59,7 @@ export const SITE_HOSTING_CHOICE_FIRST_DAY_HIGH: number = 100
 
 export const SITE_HOSTING_CHOICE_QUIET_DAYS: number = 30
 
-export const SITE_HOSTING_CHOICE_VOLUMES: number[] = [10_000, 100_000, 1_000_000]
+export const SITE_HOSTING_CHOICE_VOLUMES: number[] = [10_000, 100_000, 500_000, 1_000_000]
 
 export const SITE_HOSTING_CHOICE_TABLE_CLASS: string = 'text-muted-foreground'
 
@@ -548,16 +544,16 @@ const freeEmails = (): number =>
 
 export const siteHostingChoiceCostRows = (): string[][] =>
   [freeEmails(), ...SITE_HOSTING_CHOICE_VOLUMES].map((emails) => {
-    const plan = dashboardPlanFor(DASHBOARD_BILLING_INTERVALS.MONTH, emails)
+    const plan = dashboardPlanFor(emails)
 
     return [
       homepageCount(emails),
-      m['site.hostingChoice.costCloudPrice']({
-        price: homepageMoney(
-          dashboardPlanCostCents(plan, DASHBOARD_BILLING_INTERVALS.MONTH, emails),
-        ),
-        plan: plan.name,
-      }),
+      plan
+        ? m['site.hostingChoice.costCloudPrice']({
+            price: homepageMoney(plan.priceCents),
+            plan: plan.name,
+          })
+        : m['site.hostingChoice.costCloudEnterprise'](),
       m['site.hostingChoice.costServicePrice'](),
       m['site.hostingChoice.costEnginePrice'](),
     ]

@@ -30,6 +30,7 @@ import {
 import { dashboardExportFile } from '@/lib/dashboard-export'
 import type { DashboardContactsImportRunProps } from '@/types/interfaces/dashboard-contacts-import'
 import { DownloadSimple, WarningCircle } from '@phosphor-icons/react'
+import { AnimatedNumber } from '@repo/ui/components/animated-number'
 import { Button } from '@repo/ui/components/button'
 import {
   Dialog,
@@ -172,7 +173,7 @@ export function DashboardContactsImportRun({
                 value={total === 0 ? 0 : (state.done / total) * 100}
               />
               <p className="text-muted-foreground text-sm tabular-nums">
-                {dashboardContactsImportProgress(state.done, total)}
+                <AnimatedNumber value={dashboardContactsImportProgress(state.done, total)} />
               </p>
             </div>
             {state.halted ? (
@@ -187,22 +188,26 @@ export function DashboardContactsImportRun({
                   id: 'added',
                   label: DASHBOARD_CONTACTS_IMPORT_ADDED(),
                   value: state.added.toLocaleString(),
+                  counted: true,
                 },
                 job?.audienceId
                   ? {
                       id: 'joined',
                       label: DASHBOARD_CONTACTS_IMPORT_JOINED(),
                       value: state.joined.toLocaleString(),
+                      counted: true,
                     }
                   : {
                       id: 'known',
                       label: DASHBOARD_CONTACTS_IMPORT_KNOWN(),
                       value: state.known.toLocaleString(),
+                      counted: true,
                     },
                 {
                   id: 'refused',
                   label: DASHBOARD_CONTACTS_IMPORT_REFUSED(),
                   value: state.refused.length.toLocaleString(),
+                  counted: true,
                 },
               ]}
             />

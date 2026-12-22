@@ -41,6 +41,24 @@ export const DESIGN_SYSTEM_LISTS_TABLE_GROUPS: ResponsiveTableGroup[] = [
 
 export const DESIGN_SYSTEM_LISTS_TABLE_MONO_COLUMNS: number[] = [0, 2]
 
+export const DESIGN_SYSTEM_LISTS_WIDE_LABEL: string = 'Emails by month'
+
+export const DESIGN_SYSTEM_LISTS_WIDE_HEAD: string[] = [
+  'Month',
+  'Sent',
+  'Delivered',
+  'Opened',
+  'Clicked',
+  'Bounced',
+  'Complained',
+]
+
+export const DESIGN_SYSTEM_LISTS_WIDE_ROWS: string[][] = [
+  ['September', '18,240', '98.9%', '44%', '7%', '1.0%', '0.02%'],
+  ['October', '21,905', '99.1%', '45%', '8%', '0.8%', '0.01%'],
+  ['November', '28,410', '99.2%', '47%', '8%', '0.7%', '0.01%'],
+]
+
 const DESIGN_SYSTEM_LISTS_TILE_NAMES: string[] = [
   'Welcome',
   'Receipt',

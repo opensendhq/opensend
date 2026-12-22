@@ -117,19 +117,31 @@ export const adminDomainFacts = (domain: AdminDomainBody | undefined): PropertyL
           copy: domain.platformDomainId ?? undefined,
           field: domain.platformDomainId !== null,
         },
-        { id: 'keys', label: m['admin.domain.keys'](), value: adminCount(domain.keys) },
+        {
+          id: 'keys',
+          label: m['admin.domain.keys'](),
+          value: adminCount(domain.keys),
+          counted: true,
+        },
         { id: 'added', label: m['admin.domain.added'](), value: adminDay(domain.createdAt) },
         {
           id: 'received',
           label: m['admin.domain.received'](),
           value: adminCount(domain.received.messages),
+          counted: true,
         },
         {
           id: 'mailboxes',
           label: m['admin.domain.mailboxes'](),
           value: adminCount(domain.received.mailboxes),
+          counted: true,
         },
-        { id: 'spam', label: m['admin.domain.spam'](), value: adminCount(domain.received.spam) },
+        {
+          id: 'spam',
+          label: m['admin.domain.spam'](),
+          value: adminCount(domain.received.spam),
+          counted: true,
+        },
         {
           id: 'lastReceived',
           label: m['admin.domain.lastReceived'](),
@@ -160,8 +172,14 @@ export const adminMailboxFacts = (
           id: 'received',
           label: m['admin.mailbox.received'](),
           value: adminCount(mailbox.received),
+          counted: true,
         },
-        { id: 'spam', label: m['admin.mailbox.spam'](), value: adminCount(mailbox.spam) },
+        {
+          id: 'spam',
+          label: m['admin.mailbox.spam'](),
+          value: adminCount(mailbox.spam),
+          counted: true,
+        },
         { id: 'first', label: m['admin.mailbox.first'](), value: adminMoment(mailbox.firstAt) },
         { id: 'last', label: m['admin.mailbox.last'](), value: adminAgo(mailbox.lastAt) },
       ]
@@ -191,7 +209,12 @@ export const adminUserFacts = (user: AdminUserBody | undefined): PropertyListIte
           label: m['admin.user.twoFactor'](),
           value: user.twoFactor ? m['admin.list.on']() : m['admin.list.off'](),
         },
-        { id: 'visits', label: m['admin.user.visitsKept'](), value: adminCount(user.visits) },
+        {
+          id: 'visits',
+          label: m['admin.user.visitsKept'](),
+          value: adminCount(user.visits),
+          counted: true,
+        },
       ]
     : null
 
@@ -253,6 +276,7 @@ export const adminWorkspaceFacts = (
           id: 'sentEver',
           label: m['admin.workspace.sentEver'](),
           value: adminCount(workspace.sentEver),
+          counted: true,
         },
       ]
     : null
@@ -614,6 +638,12 @@ const planStateOf = (workspace: AdminWorkspaceBody): string => {
   if (workspace.plan.cancelsAt) {
     return m['admin.billing.stateEnding']({ day: adminDay(workspace.plan.cancelsAt) })
   }
+  if (workspace.plan.next) {
+    return m['admin.billing.stateMoving']({
+      plan: workspace.plan.next.name,
+      day: adminDay(workspace.plan.next.startsAt),
+    })
+  }
   return workspace.plan.interval ? m['admin.billing.statePaying']() : m['admin.billing.stateUnpaid']()
 }
 
@@ -636,6 +666,7 @@ export const adminBillingPlanFacts = (
             amount: adminMoney(billing.priceCents, ADMIN_PLAN_CURRENCY),
             interval: adminLabel(ADMIN_INTERVAL_LABELS, workspace.plan.interval ?? ''),
           }),
+    counted: true,
   },
   { id: 'state', label: m['admin.billing.state'](), value: planStateOf(workspace) },
   {
@@ -647,16 +678,6 @@ export const adminBillingPlanFacts = (
   },
   { id: 'paidUntil', label: m['admin.billing.paidUntil'](), value: adminDay(workspace.plan.paidUntil) },
   { id: 'month', label: m['admin.billing.month'](), value: adminDay(workspace.plan.renewsAt) },
-  {
-    id: 'extra',
-    label: m['admin.billing.extra'](),
-    value:
-      billing?.extraEmailCents === null || billing?.extraEmailCents === undefined
-        ? m['admin.billing.extraNone']()
-        : m['admin.billing.extraValue']({
-            amount: adminMoney(billing.extraEmailCents, ADMIN_PLAN_CURRENCY),
-          }),
-  },
   {
     id: 'billingEmail',
     label: m['admin.workspace.billingEmail'](),
@@ -683,6 +704,7 @@ export const adminBillingTotalFacts = (totals: AdminBillingTotal[]): PropertyLis
       refunded: adminMoney(total.refundedCents, total.currency),
       count: adminCount(total.orders),
     }),
+    counted: true,
   }))
 
 const addressesOf = (list: string[]): string =>
@@ -722,8 +744,18 @@ export const adminSystemMailFacts = (
         ...(email.failure
           ? [{ id: 'failure', label: m['admin.systemMail.failure'](), value: email.failure }]
           : []),
-        { id: 'opens', label: m['admin.systemMails.columnOpens'](), value: adminCount(email.opens) },
-        { id: 'clicks', label: m['admin.systemMails.columnClicks'](), value: adminCount(email.clicks) },
+        {
+          id: 'opens',
+          label: m['admin.systemMails.columnOpens'](),
+          value: adminCount(email.opens),
+          counted: true,
+        },
+        {
+          id: 'clicks',
+          label: m['admin.systemMails.columnClicks'](),
+          value: adminCount(email.clicks),
+          counted: true,
+        },
         {
           id: 'platform',
           label: m['admin.send.platform'](),

@@ -67,12 +67,12 @@ export const DESIGN_SYSTEM_MEDIA_EMAIL_HTML: string = `<table role="presentation
           <td align="right" style="padding:10px 0;border-bottom:1px solid #e5e7eb">20.00</td>
         </tr>
         <tr>
-          <td style="padding:10px 0;border-bottom:1px solid #e5e7eb">4,210 extra emails</td>
-          <td align="right" style="padding:10px 0;border-bottom:1px solid #e5e7eb">1.89</td>
+          <td style="padding:10px 0;border-bottom:1px solid #e5e7eb">2 extra seats</td>
+          <td align="right" style="padding:10px 0;border-bottom:1px solid #e5e7eb">8.00</td>
         </tr>
         <tr>
           <td style="padding:10px 0;font-weight:600">Total</td>
-          <td align="right" style="padding:10px 0;font-weight:600">21.89</td>
+          <td align="right" style="padding:10px 0;font-weight:600">28.00</td>
         </tr>
       </table>
       <p style="margin:16px 0"><a href="https://example.com/invoices/in_2041" style="color:#2563eb">View the invoice</a></p>

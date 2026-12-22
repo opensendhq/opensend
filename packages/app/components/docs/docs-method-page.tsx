@@ -20,6 +20,7 @@ import {
   docsFaceSamples,
 } from '@/constants/docs'
 import { DOCS_EFFECT_BADGES, DOCS_EFFECT_LABELS, docsSdkTakesId } from '@/constants/docs-faces'
+import { useDocsScroll } from '@/hooks/use-docs-scroll'
 import { docsCrumbsOf, docsFieldSections, docsPlaceOf, docsReturnsNote } from '@/lib/docs'
 import { docsMethodMarkdown } from '@/lib/docs-markdown'
 import type { DocsMethodPageProps } from '@/types/interfaces/docs'
@@ -39,6 +40,7 @@ import { useState } from 'react'
 import { useLocation } from 'react-router'
 
 export function DocsMethodPage({ method, face, resource }: DocsMethodPageProps) {
+  useDocsScroll()
   const { pathname } = useLocation()
   const [trying, setTrying] = useState(false)
   const examples = useScrollTrap<HTMLDivElement>()

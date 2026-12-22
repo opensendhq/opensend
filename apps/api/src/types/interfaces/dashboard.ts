@@ -1,5 +1,6 @@
 import type {
   DashboardActorKind,
+  DashboardBroadcastPauseReason,
   DashboardBroadcastStatus,
   DashboardCall,
   DashboardCollection,
@@ -64,7 +65,12 @@ import type { DashboardOpenEmail } from '#api/types/interfaces/open-email'
 import type { DashboardStatisticsPort } from '#api/types/interfaces/dashboard-statistics'
 import type { DashboardDnsPort } from '#api/types/interfaces/dashboard-dns'
 import type { DashboardSystemMailCopy } from '#api/types/interfaces/dashboard-system-mail'
-import type { DashboardRows, DashboardStoreKind } from '#api/types/types/dashboard'
+import type {
+  DashboardFieldValue,
+  DashboardLimitId,
+  DashboardRows,
+  DashboardStoreKind,
+} from '#api/types/types/dashboard'
 import type {
   DashboardTopicChoice,
   DashboardUnsubscribeReason,
@@ -274,7 +280,16 @@ export interface DashboardSchedulingPort {
   move: (email: DashboardEmailRow, at: number) => Promise<DashboardTransportResult>
 }
 
-export interface DashboardBroadcastRow extends DashboardRow {
+export interface DashboardBroadcastProgress {
+  failed: number
+  dueAt: number | null
+  after: string | null
+  going: string[][]
+  aside: Record<string, number>
+  pausedReason: DashboardBroadcastPauseReason | null
+}
+
+export interface DashboardBroadcastRow extends DashboardRow, DashboardBroadcastProgress {
   name: string
   subject: string
   audienceId: string
@@ -289,8 +304,6 @@ export interface DashboardBroadcastRow extends DashboardRow {
   html: string | null
   text: string | null
   design: DashboardDesign | null
-  cursor: number
-  failed: number
   openTracking: boolean
   clickTracking: boolean
 }
@@ -520,6 +533,12 @@ export interface DashboardMetricDayRow extends DashboardRow {
   complained: number
 }
 
+export interface DashboardPlanNext {
+  planId: DashboardPlanId
+  interval: DashboardBillingInterval
+  startsAt: number
+}
+
 export interface DashboardPlanRow {
   id: string
   name: string
@@ -528,26 +547,10 @@ export interface DashboardPlanRow {
   interval?: DashboardBillingInterval
   paidUntil?: number | null
   cancelsAt?: number | null
+  next?: DashboardPlanNext | null
   held?: string | null
-}
-
-export interface DashboardUsageReportRow extends DashboardRow {
-  limitId: string
-  units: number
-  dueAt: number | null
-}
-
-export interface DashboardCountedEmails {
-  id: string
-  count: number
-  dueAt?: number | null
-}
-
-export interface DashboardUsageReport {
-  id: string
-  workspaceId: string
-  units: number
-  at: number
+  subscriptionId?: string
+  toldAt?: number
 }
 
 export interface DashboardUnsubscribePageRow {
@@ -559,7 +562,7 @@ export interface DashboardUnsubscribePageRow {
   showLogo: boolean
 }
 
-export interface DashboardStarterPlan {
+export interface DashboardPlan {
   id: string
   name: string
   limits: Record<string, number>
@@ -570,11 +573,10 @@ export interface DashboardPlanLimitsRead {
   unread: string[]
 }
 
-export interface DashboardPlanOffer extends DashboardStarterPlan {
+export interface DashboardPlanOffer extends DashboardPlan {
   id: DashboardPlanId
   priceCents: number
   yearlyPriceCents: number
-  extraEmailCents: number | null
 }
 
 export interface DashboardInvoice {
@@ -595,12 +597,15 @@ export interface DashboardBillingOrder {
 
 export interface DashboardBillingChange {
   workspaceId: string
+  subscriptionId?: string
+  toldAt?: number
   planId: DashboardPlanId | null
   interval: DashboardBillingInterval
   active: boolean
   ended?: boolean
   overdue?: boolean
   cancels?: boolean
+  next?: DashboardPlanNext | null
   renewsAt: number | null
   order?: DashboardBillingOrder
 }
@@ -622,7 +627,6 @@ export interface DashboardCheckoutRequest {
 
 export interface DashboardBillingPort {
   sold: (planId: DashboardPlanId, interval?: DashboardBillingInterval) => boolean
-  usage: (reports: DashboardUsageReport[]) => Promise<void>
   checkout: (request: DashboardCheckoutRequest) => Promise<string>
   portal: (workspaceId: string, returnUrl: string) => Promise<string>
   invoices: (workspaceId: string) => Promise<DashboardInvoice[]>
@@ -779,6 +783,16 @@ export interface DashboardStore {
     change: DashboardAdjustment,
     create?: DashboardRows[Name],
   ): Promise<boolean>
+  amend<Name extends DashboardCollection>(
+    collection: Name,
+    workspaceId: string,
+    id: string,
+    change: DashboardAmendment,
+  ): Promise<DashboardRows[Name] | null>
+  walk<Name extends DashboardCollection>(
+    collection: Name,
+    walk: DashboardWalk,
+  ): Promise<DashboardRows[Name][]>
   remove(collection: DashboardCollection, workspaceId: string, id: string): Promise<boolean>
   removeBefore(collection: DashboardCollection, before: number, limit: number): Promise<number>
   removeWorkspace(workspaceId: string): Promise<number>
@@ -831,7 +845,7 @@ export interface DashboardKeyRequestsPort {
 }
 
 export interface DashboardPorts {
-  starterPlan: DashboardStarterPlan
+  firstPlan: DashboardPlan
   selfHosted: boolean
   passwords: boolean
   signUps: DashboardSignUp
@@ -924,7 +938,7 @@ export interface DashboardOpenedWorkspace {
   slug: string
   image: string | null
   named: boolean
-  plan?: DashboardStarterPlan
+  plan?: DashboardPlan
 }
 
 export interface DashboardWorkspaceFace {
@@ -1141,6 +1155,10 @@ export interface DashboardSqlStatements {
   HELD: string
   HELD_FROM: string
   MANY: string
+  RETURNING: string
+  PAST_ID: string
+  BEFORE_ID: string
+  BY_ID: string
 }
 
 export interface DashboardSqlClause {
@@ -1173,6 +1191,27 @@ export interface DashboardAdjustment {
   at: number
   add?: Record<string, number>
   set?: Record<string, unknown>
+}
+
+export interface DashboardAmendment extends DashboardAdjustment {
+  when?: Record<string, DashboardFieldValue>
+  within?: Record<string, number>
+  floor?: Record<string, number>
+}
+
+export interface DashboardEmailTaking {
+  workspace: DashboardWorkspaceRow
+  limitId: DashboardLimitId
+  count: number
+  after: number
+}
+
+export interface DashboardWalk {
+  workspaceId: string
+  prefix: string
+  after: string | null
+  filters?: Record<string, string>
+  limit: number
 }
 
 export interface DashboardThrottleRow extends DashboardRow {
@@ -1252,6 +1291,8 @@ export interface DashboardEnv {
   POLAR_SERVER?: string
   POLAR_WEBHOOK_SECRET?: string
   NEXTMAIL_WEBHOOK_SECRET?: string
+  POLAR_STARTER_PRODUCT_ID?: string
+  POLAR_STARTER_YEARLY_PRODUCT_ID?: string
   POLAR_PRO_PRODUCT_ID?: string
   POLAR_BUSINESS_PRODUCT_ID?: string
   POLAR_PRO_YEARLY_PRODUCT_ID?: string

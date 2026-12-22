@@ -15,19 +15,24 @@ import {
   TextColumns,
   UsersThree,
 } from '@phosphor-icons/react'
+import { siteContactPath } from '@/constants/site-contact-form'
 import { DASHBOARD_LIMIT_IDS } from '@repo/api/constants/dashboard'
-import type { SpringOptions } from 'motion/react'
+import { DASHBOARD_SUPPORT_TOPICS } from '@repo/api/constants/dashboard-support'
 import { m } from '@repo/messages/paraglide/messages'
 import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
 
 export const HOMEPAGE_PRICING_VOLUMES: number[] = [
-  1_000, 2_500, 5_000, 10_000, 25_000, 50_000, 75_000, 100_000, 150_000, 200_000, 300_000,
-  500_000, 750_000, 1_000_000,
+  100, 1_000, 5_000, 10_000, 20_000, 35_000, 50_000, 75_000, 100_000, 200_000, 300_000, 400_000,
+  500_000, 1_000_000,
 ]
 
-export const HOMEPAGE_PRICING_START: number = 5
+export const HOMEPAGE_PRICING_START: number = 4
 
 export const HOMEPAGE_SOLO_SEATS: number = 1
+
+export const HOMEPAGE_ONE_DOMAIN: number = 1
+
+export const HOMEPAGE_ENTERPRISE_PATH: string = siteContactPath(DASHBOARD_SUPPORT_TOPICS.SALES)
 
 export const HOMEPAGE_PRICING_LAST: number = HOMEPAGE_PRICING_VOLUMES.length - 1
 
@@ -42,7 +47,13 @@ export const HOMEPAGE_MONEY_FORMAT: Intl.NumberFormatOptions = {
 
 export const HOMEPAGE_MONTHS_FORMAT: Intl.NumberFormatOptions = { maximumFractionDigits: 1 }
 
-export const HOMEPAGE_PRICING_SPRING: SpringOptions = { stiffness: 320, damping: 30, mass: 0.6 }
+export const HOMEPAGE_MILLION: number = 1_000_000
+
+export const HOMEPAGE_MILLIONS_FORMAT: Intl.NumberFormatOptions = {
+  notation: 'compact',
+  compactDisplay: 'long',
+  maximumFractionDigits: 1,
+}
 
 export const HOMEPAGE_PRICING_TABLE_LIMITS: HomepagePricingLimit[] = [
   {

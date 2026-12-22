@@ -511,7 +511,7 @@ export const OPENSEND_INPUTS: Record<string, OpenSendInputField[]> = {
   'billing.plans': [
   ],
   'billing.checkout': [
-    { name: 'planId', kind: 'text', required: true, description: 'The plan to buy: `pro` or `max`.' },
+    { name: 'planId', kind: 'text', required: true, description: 'The plan to buy: `starter`, `pro` or `max`.' },
     { name: 'interval', kind: 'text', required: false, description: 'Pay by the `month` or by the `year`. By the month when left out.' },
   ],
   'billing.portal': [

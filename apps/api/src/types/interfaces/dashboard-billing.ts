@@ -1,3 +1,4 @@
+import type { DashboardLimitId } from '#api/types/types/dashboard'
 import type { DashboardBillingProductName } from '#api/types/types/dashboard-billing'
 import type {
   DashboardBillingInterval,
@@ -9,7 +10,15 @@ export interface DashboardBillingCustomer {
   externalId?: string | null
 }
 
+export interface DashboardBillingPendingUpdate {
+  applies_at?: string | null
+  appliesAt?: string | null
+  product_id?: string | null
+  productId?: string | null
+}
+
 export interface DashboardBillingSubscription {
+  id?: string
   status?: string
   product_id?: string
   productId?: string
@@ -17,6 +26,8 @@ export interface DashboardBillingSubscription {
   currentPeriodEnd?: string | null
   cancel_at_period_end?: boolean | null
   cancelAtPeriodEnd?: boolean | null
+  pending_update?: DashboardBillingPendingUpdate | null
+  pendingUpdate?: DashboardBillingPendingUpdate | null
   customer?: DashboardBillingCustomer
   metadata?: Record<string, unknown> | null
 }
@@ -39,16 +50,55 @@ export interface DashboardBillingProductEnv {
   env: DashboardBillingProductName
 }
 
+export interface DashboardBillingLine {
+  label: string
+  limitId: DashboardLimitId
+  unit?: string
+  each?: number
+}
+
 export interface DashboardBillingWanted extends DashboardBillingProductEnv {
   name: string
+  description: string
   priceCents: number
-  unitAmount: string | null
 }
 
 export interface DashboardBillingHeld {
   interval: string | null
   priceCents: number | null
-  unitAmount: string | null
+  metered: boolean
+  visibility: string
+  description: string | null
+}
+
+export interface DashboardBillingPortalHeld {
+  changes: boolean
+  several: boolean
+  proration: string
+  usage: boolean
+}
+
+export interface DashboardBillingPortalProblems {
+  CLOSED: string
+  SEVERAL: string
+  PRORATION: string
+  USAGE: string
+}
+
+export interface DashboardBillingHookHeld {
+  url: string
+  enabled: boolean
+  version: string
+  events: string[]
+  refused: boolean
+}
+
+export interface DashboardBillingHookProblems {
+  MISSING: string
+  OFF: string
+  VERSION: string
+  EVENTS: string
+  REFUSED: string
 }
 
 export interface DashboardBillingDifference {
@@ -59,6 +109,7 @@ export interface DashboardBillingDifference {
 
 export interface DashboardBillingEnvelope {
   type?: string
+  timestamp?: string
   data?: DashboardBillingSubscription
 }
 

@@ -3,6 +3,7 @@ import { BLOG_COVER_SCENES } from '@/constants/blog-cover-scenes'
 import { BLOG_COVER_STICKER_MCP } from '@/constants/blog-cover-stickers'
 import { BLOG_LINKS } from '@/constants/blog-links'
 import { BLOG_SLUGS } from '@/constants/blog-slugs'
+import { BLOG_TAG_IDS } from '@/constants/blog-tag-ids'
 import { BLOG_TOPIC_IDS } from '@/constants/blog-topic-ids'
 import { docsList, docsTable, docsText } from '@/constants/docs'
 import { homepagePricingHead, homepagePricingRows } from '@/lib/homepage-pricing'
@@ -19,9 +20,10 @@ export const BLOG_POST_WHAT_IT_IS: BlogPost = {
   description: () =>
     `${PRODUCT_NAME} is an open source email platform: one API that sends and receives, with broadcasts, audiences and automations, on our cloud or on your own server.`,
   published: '2026-12-05',
-  updated: '2026-12-17',
+  updated: '2026-12-22',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topics: [BLOG_TOPIC_IDS.EXPLAINERS, BLOG_TOPIC_IDS.OPEN_SOURCE],
+  tags: [BLOG_TAG_IDS.EMAIL_API, BLOG_TAG_IDS.SELF_HOSTING],
   cover: {
     tone: FEATURE_TONES.BLUE,
     scene: BLOG_COVER_SCENES.WINDOW,

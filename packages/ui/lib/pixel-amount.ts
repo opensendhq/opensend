@@ -8,6 +8,10 @@ import {
   PIXEL_EDGE_SWING,
   PIXEL_FRAME_DEPTH,
   PIXEL_PATTERNS,
+  PIXEL_PROGRESS_FADE,
+  PIXEL_PROGRESS_REACH,
+  PIXEL_PROGRESS_REACH_SHARE,
+  PIXEL_PROGRESS_SALT,
   PIXEL_SCATTER_AMOUNT,
   PIXEL_SCATTER_SHARE,
   PIXEL_STRIP_AMOUNT,
@@ -29,6 +33,9 @@ const crumbled = (
   const cloud = pixelCloud(col / PIXEL_EDGE_CLOUD, row / PIXEL_EDGE_CLOUD, seed) - 0.5
   return clampUnit(near ** PIXEL_EDGE_POWER + cloud * PIXEL_EDGE_SWING * near * (1 - near))
 }
+
+export const pixelProgressReach = (grid: PixelGrid): number =>
+  Math.min(PIXEL_PROGRESS_REACH / grid.pitch, grid.cols * PIXEL_PROGRESS_REACH_SHARE)
 
 export const pixelAmount = (
   pattern: PixelPattern,
@@ -63,6 +70,11 @@ export const pixelAmount = (
     case PIXEL_PATTERNS.CLOUD: {
       const cloud = pixelCloud(u * PIXEL_CLOUD_COLS, v * PIXEL_CLOUD_ROWS, seed)
       return clampUnit((cloud - PIXEL_CLOUD_CUT) / (1 - PIXEL_CLOUD_CUT))
+    }
+    case PIXEL_PATTERNS.PROGRESS: {
+      const near = clampUnit((grid.front - col) / pixelProgressReach(grid))
+      if (pixelHash(col, row, seed + PIXEL_PROGRESS_SALT) >= near) return 0
+      return 1 - PIXEL_PROGRESS_FADE * (row / grid.rows)
     }
     default:
       return 0

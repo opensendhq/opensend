@@ -1,9 +1,4 @@
 import {
-  DASHBOARD_PLANS,
-  DASHBOARD_PLAN_ORDER,
-  dashboardPlanMonthsFree,
-} from '@repo/api/constants/dashboard-plans'
-import {
   DASHBOARD_STARTER_CATEGORIES,
   DASHBOARD_STARTER_STYLES,
 } from '@repo/api/constants/dashboard-starter-kit'
@@ -30,6 +25,7 @@ import {
   SITE_CHANGELOG_SERVER_PATH,
 } from '@/constants/site-changelog-sets'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { BLOG_TOPIC_IDS } from '@/constants/blog-topic-ids'
 import {
   SITE_SENDING_HOLDS_LINE,
   SITE_SERVER_CONTENT_ID_ENGINE,
@@ -56,9 +52,9 @@ import {
 } from '@repo/api/constants/dashboard-inbound'
 import { DASHBOARD_INBOUND_FILES_MAX } from '@repo/api/constants/dashboard-platform'
 import { DASHBOARD_SANDBOX_OUTCOMES } from '@repo/api/constants/dashboard-sets'
-import type { DashboardPlanOffer } from '@repo/api/types/interfaces/dashboard'
 import type { SiteChangelogRelease } from '@/types/interfaces/site-changelog'
 import { DASHBOARD_BATCH_MAX } from '@repo/api/constants/dashboard-emails'
+import { DASHBOARD_BROADCAST_CHUNK } from '@repo/api/constants/dashboard-broadcasts'
 import { DASHBOARD_EXPORT_MAX_ROWS } from '@/constants/dashboard-export'
 import {
   PRODUCT_API_URL,
@@ -72,7 +68,7 @@ import {
 import { getLocale } from '@repo/messages/paraglide/runtime'
 import { DASHBOARD_SERVER_CLOUDFLARE_NAME } from '@/constants/dashboard-server'
 import { SITE_MIGRATE_SOURCE } from '@/constants/site-pages'
-import { SITE_CLOUDFLARE_PATH, SITE_OPEN_EMAIL_PATH } from '@/constants/site-sending'
+import { SITE_CLOUDFLARE_PATH, SITE_ENGINE_PATH, SITE_OPEN_EMAIL_PATH } from '@/constants/site-sending'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { API_PATHS } from '@repo/api/constants/api-paths'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
@@ -87,15 +83,54 @@ const feature = (slug: string): string => fillPath(APP_PATHS.FEATURE, { feature:
 
 const countOf = (value: number): string => new Intl.NumberFormat(getLocale()).format(value)
 
-const paidPlans = (): DashboardPlanOffer[] =>
-  DASHBOARD_PLAN_ORDER.map((id) => DASHBOARD_PLANS[id]).filter((plan) => plan.priceCents > 0)
-
 export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
   {
     date: '2026-12-22',
     title: () => m['site.changelog.releases.p1222Title'](),
     summary: () => m['site.changelog.releases.p1222Summary'](),
     changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.newPlansLead'](),
+        line: () => m['site.changelog.notes.newPlansLine'](),
+        to: APP_PATHS.PRICING,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.noExtrasLead'](),
+        line: () => m['site.changelog.notes.noExtrasLine'](),
+        to: docs('limits'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.billingAheadLead'](),
+        line: () => m['site.changelog.notes.billingAheadLine'](),
+        to: docs('limits'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.BROADCASTS,
+        lead: () => m['site.changelog.notes.limitGoesOnLead'](),
+        line: () => m['site.changelog.notes.limitGoesOnLine'](),
+        to: docs('limits'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.BROADCASTS,
+        lead: () => m['site.changelog.notes.broadcastFasterLead'](),
+        line: () => m['site.changelog.notes.broadcastFasterLine']({ count: DASHBOARD_BROADCAST_CHUNK }),
+        to: docs('broadcasts'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.AUTOMATIONS,
+        lead: () => m['site.changelog.notes.stepCountsOnceLead'](),
+        line: () => m['site.changelog.notes.stepCountsOnceLine'](),
+        to: docs('automations'),
+      },
       {
         kind: SITE_CHANGELOG_KINDS.IMPROVED,
         area: SITE_CHANGELOG_AREAS.AGENTS,
@@ -160,6 +195,18 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         line: () => m['site.changelog.notes.siteLogosLine'](),
       },
       {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.SITE,
+        lead: () => m['site.changelog.notes.numbersCountLead'](),
+        line: () => m['site.changelog.notes.numbersCountLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.SITE,
+        lead: () => m['site.changelog.notes.heroAtOnceLead'](),
+        line: () => m['site.changelog.notes.heroAtOnceLine'](),
+      },
+      {
         kind: SITE_CHANGELOG_KINDS.NEW,
         area: SITE_CHANGELOG_AREAS.AGENTS,
         lead: () => m['site.changelog.notes.apiCatalogLead'](),
@@ -171,6 +218,56 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         area: SITE_CHANGELOG_AREAS.SITE,
         lead: () => m['site.changelog.notes.siteLighterLead'](),
         line: () => m['site.changelog.notes.siteLighterLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.SITE,
+        lead: () => m['site.changelog.notes.blogResearchLead'](),
+        line: () => m['site.changelog.notes.blogResearchLine'](),
+        to: fillPath(APP_PATHS.BLOG_TOPIC, { topic: BLOG_TOPIC_IDS.RESEARCH }),
+        more: () => m['blog.topics.research.label'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.SITE,
+        lead: () => m['site.changelog.notes.blogReadingLead'](),
+        line: () => m['site.changelog.notes.blogReadingLine'](),
+        to: APP_PATHS.BLOG,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.quickstartsLead'](),
+        line: () => m['site.changelog.notes.quickstartsLine'](),
+        to: docs('quickstarts'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.migrateGuidesLead'](),
+        line: () => m['site.changelog.notes.migrateGuidesLine'](),
+        to: APP_PATHS.MIGRATE,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.cliPageLead'](),
+        line: () => m['site.changelog.notes.cliPageLine'](),
+        to: feature('cli'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () => m['site.changelog.notes.enginePageLead'](),
+        line: () => m['site.changelog.notes.enginePageLine'](),
+        to: SITE_ENGINE_PATH,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.SITE,
+        lead: () => m['site.changelog.notes.productTeamsLead'](),
+        line: () => m['site.changelog.notes.productTeamsLine'](),
+        to: APP_PATHS.TRANSACTIONAL,
       },
     ],
   },
@@ -1067,11 +1164,7 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         kind: SITE_CHANGELOG_KINDS.NEW,
         area: SITE_CHANGELOG_AREAS.OPERATIONS,
         lead: () => m['site.changelog.notes.plansLead'](),
-        line: () =>
-          m['site.changelog.notes.plansLine']({
-            count: paidPlans().length,
-            months: Math.max(0, ...paidPlans().map(dashboardPlanMonthsFree)),
-          }),
+        line: () => m['site.changelog.notes.plansLine'](),
         to: APP_PATHS.PRICING,
       },
       {

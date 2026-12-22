@@ -4,7 +4,7 @@ import {
   HOMEPAGE_AI_STEPS,
   HOMEPAGE_AI_VARIABLE,
 } from '@/constants/homepage-ai'
-import { HOMEPAGE_AGENT_STEP_MS, HOMEPAGE_CODE_CHIP_CLASS } from '@/constants/homepage'
+import { HOMEPAGE_AGENT_STEP_MS, HOMEPAGE_TOOL_CHIP_CLASS } from '@/constants/homepage'
 import { HomepageAiCanvas } from '@/components/homepage/homepage-ai-canvas'
 import { AskComposer } from '@repo/ui/components/ask-panel/ask-composer'
 import { AskMessage } from '@repo/ui/components/ask-panel/ask-message'
@@ -18,7 +18,6 @@ import { REVEAL_EASE } from '@repo/ui/constants/ui'
 import { useEffect, useRef, useState } from 'react'
 import { ASK_ROLES } from '@repo/ui/constants/ask'
 import { motion, useInView } from 'motion/react'
-import { cn } from '@repo/ui/lib/utils'
 
 export function HomepageAiBuild() {
   const figure = useRef<HTMLDivElement>(null)
@@ -69,11 +68,7 @@ export function HomepageAiBuild() {
                         ) : (
                           <PixelLoader className="text-muted-foreground size-3.5" />
                         )}
-                        <code
-                          className={cn(HOMEPAGE_CODE_CHIP_CLASS, 'shrink-0 whitespace-nowrap')}
-                        >
-                          {entry.tool}
-                        </code>
+                        <code className={HOMEPAGE_TOOL_CHIP_CLASS}>{entry.tool}</code>
                         <span className="text-muted-foreground min-w-0 truncate text-[13px]">
                           {entry.detail()}
                         </span>

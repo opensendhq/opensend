@@ -17,7 +17,7 @@ export function DashboardAutomationsRunning({
       <span className="inline-flex" tabIndex={draft ? 0 : undefined}>
         <Switch
           aria-label={m['dashboard.automationsRunning.run']({ name: automation.name })}
-          checked={automation.status === DASHBOARD_AUTOMATION_STATUSES.ACTIVE}
+          checked={automation.waiting || automation.status === DASHBOARD_AUTOMATION_STATUSES.ACTIVE}
           disabled={draft || busy}
           onCheckedChange={(running) => onChange(automation.id, running)}
         />

@@ -13,6 +13,16 @@ export const DOCS_HEADS: DocsHeads = {
       description: `Send your first email with ${PRODUCT_NAME}: make an API key, verify a domain and send one request, over REST, with an SDK or from the command line.`,
     },
   },
+  QUICKSTARTS: {
+    slug: 'quickstarts',
+    title: 'Quickstarts',
+    lede: 'Pick the language, the framework or the platform you build with. Each page goes from an empty project to a sent email and a checked webhook, and every file on it was run before it was printed.',
+    meta: {
+      title: 'Quickstarts for every language and framework',
+      description:
+        'Send your first email with the language or framework you build with: Node.js, Next.js, Python, Django, Ruby on Rails, Go, PHP, Laravel and more.',
+    },
+  },
   AUTHENTICATION: {
     slug: 'authentication',
     title: 'Authentication',
@@ -86,8 +96,20 @@ export const DOCS_HEADS: DocsHeads = {
     title: 'Connect other tools',
     lede: 'Use the API from n8n, Make or Zapier, send the sign-in emails of your database, and fill a data warehouse.',
   },
+  MIGRATE: {
+    slug: 'migrate',
+    label: 'Migrate',
+    title: 'Move from another service',
+    lede: 'What to bring, in which order, and how to switch without losing an email or writing to somebody who said no. Resend, SendGrid, Mailgun, Postmark, Mailchimp and Customer.io each have a guide of their own.',
+    meta: {
+      description:
+        'Move to a new email service step by step: the domain, the suppression list, people, templates, webhooks and the switch, with a script for any CSV file.',
+    },
+  },
   RESEND: {
     slug: 'resend',
+    label: 'Resend',
+    mark: 'resend',
     title: 'Coming from Resend',
     lede: 'Keep the code and the keys you have. Point the Resend SDK at this API, bring the account over with one request, and move each domain when you are ready.',
   },

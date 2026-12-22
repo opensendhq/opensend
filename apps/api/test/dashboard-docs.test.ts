@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as sdk from '@open-send/sdk'
@@ -8,6 +8,7 @@ import { runCli } from '@open-send/cli/run'
 import { OPENSEND_ERROR_CODES as sdkCodes } from '@open-send/sdk/constants/client'
 import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_MCP_CHECK_KEY } from '#api/constants/dashboard'
+import { DASHBOARD_CLI_SESSIONS, DASHBOARD_CLI_SESSIONS_FILE } from '#api/constants/dashboard-cli-sessions'
 import {
   DASHBOARD_DOCS_CONTINUE,
   DASHBOARD_DOCS_INDEX_FILE,
@@ -16,6 +17,8 @@ import {
   DASHBOARD_DOCS_STARTER_PICKS,
   DASHBOARD_DOCS_STARTERS_FILE,
 } from '#api/constants/dashboard-docs'
+import { DASHBOARD_DOCS_MOVES_FILE } from '#api/constants/dashboard-docs-moves'
+import { DASHBOARD_DOCS_STACKS, DASHBOARD_DOCS_STACKS_FILE } from '#api/constants/dashboard-docs-stacks'
 import {
   DASHBOARD_DOCS_API_URL,
   DASHBOARD_DOCS_NOW,
@@ -27,16 +30,34 @@ import {
   DASHBOARD_WEBHOOK_EVENTS,
 } from '#api/constants/dashboard-sets'
 import { mcpAddressOf } from '#api/constants/mcp-address'
-import { PRODUCT_NAME, PRODUCT_SLUG } from '#api/constants/product-config'
-import { shownToModel } from '#api/lib/dashboard/ask'
 import {
+  PRODUCT_API_URL,
+  PRODUCT_CLASS,
+  PRODUCT_CRATE,
+  PRODUCT_NAME,
+  PRODUCT_PACKAGE,
+  PRODUCT_SLUG,
+} from '#api/constants/product-config'
+import { shownToModel } from '#api/lib/dashboard/ask'
+import { advanceAutomations } from '#api/lib/dashboard/automation-engine'
+import {
+  cliSessionsFile,
   docsIndexFile,
   docsMethodsFile,
+  docsMovesFile,
+  docsStacksFile,
   docsStartersFile,
 } from '#api/lib/dashboard/docs-reference'
 import { dashboardMethods, dashboardToolMethods } from '#api/lib/dashboard/methods'
 import { webhookSignature } from '#api/lib/dashboard/webhook-delivery'
-import { builtDocsReference, docsSnippetPath } from '#api/testing/docs-reference'
+import { cliSessionsRun } from '#api/testing/cli-sessions'
+import {
+  builtDocsReference,
+  docsMovesRead,
+  docsSnippetPath,
+  docsStackPath,
+  docsStacksRead,
+} from '#api/testing/docs-reference'
 import { docsWorld, docsWorldFor } from '#api/testing/docs-world'
 import type { DashboardDocsMethod } from '#api/types/interfaces/dashboard-docs'
 
@@ -64,6 +85,7 @@ const AsyncFunction = Object.getPrototypeOf(async () => undefined).constructor a
 ) => (...args: unknown[]) => Promise<unknown>
 
 const reference = await builtDocsReference()
+const sessions = await cliSessionsRun()
 const documented: DashboardDocsMethod[] = Object.values(reference.methods).flat()
 const withKey = documented.filter((method) => !method.signedIn)
 
@@ -104,6 +126,19 @@ describe('the docs reference', () => {
     expect(readFileSync(resolve(GENERATED, DASHBOARD_DOCS_INDEX_FILE), 'utf8')).toBe(docsIndexFile(reference))
     expect(readFileSync(resolve(GENERATED, DASHBOARD_DOCS_METHODS_FILE), 'utf8')).toBe(docsMethodsFile(reference))
     expect(readFileSync(resolve(GENERATED, DASHBOARD_DOCS_STARTERS_FILE), 'utf8')).toBe(docsStartersFile(reference))
+    expect(readFileSync(resolve(GENERATED, DASHBOARD_DOCS_STACKS_FILE), 'utf8')).toBe(docsStacksFile(docsStacksRead()))
+    expect(readFileSync(resolve(GENERATED, DASHBOARD_DOCS_MOVES_FILE), 'utf8')).toBe(docsMovesFile(docsMovesRead()))
+    expect(readFileSync(resolve(GENERATED, DASHBOARD_CLI_SESSIONS_FILE), 'utf8')).toBe(cliSessionsFile(sessions))
+  })
+
+  test('every framework sample is printed, and names the package, the class and the address of the product', () => {
+    const sources = new Set(DASHBOARD_DOCS_STACKS.flatMap((stack) => stack.files.map((file) => file.source)))
+    expect(readdirSync(docsStackPath('')).sort()).toEqual([...sources].sort())
+    for (const [id, stack] of Object.entries(docsStacksRead())) {
+      const text = Object.values(stack.files).join('\n')
+      expect({ id, named: [PRODUCT_PACKAGE, PRODUCT_CLASS, PRODUCT_CRATE, PRODUCT_API_URL].some((name) => text.includes(name)) }).toEqual({ id, named: true })
+      expect((text.match(/https:\/\/api\.[a-z.]+/g) ?? []).filter((address) => address !== PRODUCT_API_URL)).toEqual([])
+    }
   })
 
   test('the ready-made templates the site shows are drawn whole and load nothing from elsewhere', () => {
@@ -490,6 +525,44 @@ return { event: await opensend.events.get('payment.failed'), runs: runs.total, e
     expect(result.email.html).toContain('href="https://pay.example.com/in_1042"')
   })
 
+  test('the receipt example sends one email for one order, however often it is called', async () => {
+    const tail = `
+const before = await opensend.emails.list()
+const order = { id: '1042', email: 'ada@example.com', month: 'November', total: '$24.00' }
+await sendReceipt(order)
+await sendReceipt(order)
+const after = await opensend.emails.list()
+return { more: after.total - before.total, email: await opensend.emails.get('em_10') }`
+    const { logged, result } = await ranInWorld(DASHBOARD_DOCS_SNIPPET_FILES.sendReceipt, tail)
+    expect(logged).toEqual([['em_10', 'queued'], ['em_10', 'queued']])
+    expect(result.more).toBe(1)
+    expect(result.email).toMatchObject({ to: ['ada@example.com'], subject: 'Your receipt for November' })
+    expect(result.email.html).toContain('$24.00')
+  })
+
+  test('the trial example writes three days before the end, also to someone who unsubscribed', async () => {
+    const usedOf = (workspace: any): Record<string, number> =>
+      Object.fromEntries(['transactional', 'marketing'].map((id) => [id, workspace.usage.find((each: any) => each.id === id).used]))
+    const tail = `
+const usedOf = ${usedOf}
+const audience = await opensend.audiences.create({ name: 'Trials' })
+const on = (email, day, status) => opensend.contacts.create({ audienceIds: [audience.id], email, status, firstName: 'Ada', properties: { trial_ends_at: day } })
+await on('soon@trial.example.com', '2026-12-01', 'subscribed')
+await on('left@trial.example.com', '2026-12-01', 'unsubscribed')
+await on('later@trial.example.com', '2026-12-09', 'subscribed')
+await trialEnding(audience.id)
+return usedOf(await opensend.workspace.get())`
+    const { result: before, world } = await ranInWorld(DASHBOARD_DOCS_SNIPPET_FILES.trialEnding, tail)
+    const due = Date.UTC(2026, 10, 28, 9, 0, 30)
+    await advanceAutomations(world.store, { ...world.ports, now: () => due })
+    const client = createOpenSend(world.key, { baseUrl: DASHBOARD_DOCS_API_URL, fetch: world.through(false) })
+    const sent = await client.emails.list({ q: '@trial.example.com' })
+    expect(sent.data.flatMap((email) => email.to).sort()).toEqual(['left@trial.example.com', 'soon@trial.example.com'])
+    expect(await client.emails.get(sent.data[0]!.id)).toMatchObject({ subject: 'Your trial ends in three days', text: 'Choose a plan to keep your workspace.' })
+    const after = usedOf(await client.workspace.get())
+    expect(after).toEqual({ ...before, transactional: before.transactional + 2 })
+  })
+
   test('the design example makes a template whose HTML and text come from its blocks', async () => {
     const tail = `
 const sent = await opensend.templates.render({ design: template.design, variables: { NAME: 'Ada', ORDER: '1042', TRACKING_URL: 'https://example.com/track/1042' } })
@@ -528,6 +601,45 @@ return { template, sent }`
       expect({ line, code, err }).toEqual({ line, code: 0, err: [] })
       expect(out.join('')).not.toBe('')
     }
+  })
+
+  test('every terminal session on the site ends as it says, and is the same each time', async () => {
+    const ended = Object.fromEntries(Object.entries(sessions).map(([id, session]) => [id, session.exit]))
+    expect(ended).toEqual({ ...Object.fromEntries(Object.keys(sessions).map((id) => [id, 0])), missing: 4 })
+    for (const { typed, printed } of Object.values(sessions)) {
+      expect(typed.startsWith(`${reference.index.cli.bin} `)).toBe(true)
+      expect(printed).not.toBe('')
+      expect(printed).not.toContain('/cli-sessions-')
+    }
+    for (const { id, columns } of DASHBOARD_CLI_SESSIONS) {
+      expect({ id, wide: sessions[id]!.printed.split('\n').filter((line) => line.length > columns) }).toEqual({ id, wide: [] })
+    }
+    expect(await cliSessionsRun()).toEqual(sessions)
+  })
+
+  test('the release job on the page sends its mail, and only once when it runs twice', async () => {
+    const world = await docsWorld()
+    const job = Bun.YAML.parse(reference.index.snippets.cliRelease) as any
+    const [step] = job.jobs.mail.steps
+    expect(Object.keys(step.env)).toEqual(['OPENSEND_API_KEY', 'TAG', 'LINK'])
+    const words = wordsOf(`TAG=v2.4.0; LINK=https://example.com/releases/v2.4.0; ${step.run}`, 'npx')
+    expect(words.slice(0, 2)).toEqual(['--yes', reference.index.cli.package])
+    const run = async () => {
+      const out: string[] = []
+      const err: string[] = []
+      const code = await runCli(words.slice(2), {
+        out: (text) => out.push(text),
+        err: (text) => err.push(text),
+        env: { OPENSEND_API_KEY: world.key, OPENSEND_API_URL: DASHBOARD_DOCS_API_URL },
+        home: '/nowhere',
+        fetch: world.through(false),
+      })
+      expect({ code, err }).toEqual({ code: 0, err: [] })
+      return JSON.parse(out.join(''))
+    }
+    const first = await run()
+    expect(first).toMatchObject({ status: 'queued', to: ['team@example.com'], subject: 'v2.4.0 is out' })
+    expect((await run()).id).toBe(first.id)
   })
 
   test('the MCP request on the page calls the tool', async () => {

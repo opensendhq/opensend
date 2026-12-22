@@ -10,7 +10,7 @@ import {
   DASHBOARD_SECRET_LENGTH,
   DASHBOARD_UUID_DASH,
 } from '#api/constants/dashboard'
-import { DASHBOARD_STARTER_PLAN } from '#api/constants/dashboard-defaults'
+import { DASHBOARD_FREE_PLAN } from '#api/constants/dashboard-defaults'
 import { dashboardSelfHostedPlan } from '#api/constants/dashboard-plans'
 import { DASHBOARD_SEAL_MIN_SECRET } from '#api/constants/dashboard-platform'
 import {
@@ -69,6 +69,9 @@ const randomHex = (length: number): string => {
   return hex.slice(0, length)
 }
 
+export const dashboardKeyedId = async (prefix: DashboardIdPrefix, key: string): Promise<string> =>
+  `${prefix}_${(await dashboardHash(key)).slice(0, DASHBOARD_ID_LENGTH)}`
+
 export const dashboardHash = async (value: string): Promise<string> => {
   const digest = await crypto.subtle.digest(DASHBOARD_HASH, new TextEncoder().encode(value))
   return [...new Uint8Array(digest)]
@@ -94,7 +97,7 @@ export const dashboardSignUpsOf = (env: DashboardEnv): DashboardSignUp => {
 }
 
 export const dashboardPorts = (): DashboardPorts => ({
-  starterPlan: DASHBOARD_STARTER_PLAN,
+  firstPlan: DASHBOARD_FREE_PLAN,
   selfHosted: false,
   passwords: false,
   signUps: DASHBOARD_SIGN_UPS.OPEN,
@@ -257,9 +260,9 @@ const withKeptMail = (
 
 export const dashboardPortsFor = (env: DashboardEnv, store: DashboardStore): DashboardPorts => ({
   ...dashboardPorts(),
-  starterPlan: dashboardIsSelfHosted(env)
+  firstPlan: dashboardIsSelfHosted(env)
     ? dashboardSelfHostedPlan(env.PLAN_LIMITS)
-    : DASHBOARD_STARTER_PLAN,
+    : DASHBOARD_FREE_PLAN,
   selfHosted: dashboardIsSelfHosted(env),
   passwords: env.AUTH_PASSWORDS === DASHBOARD_AUTH_ON,
   signUps: dashboardSignUpsOf(env),

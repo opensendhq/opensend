@@ -9,7 +9,7 @@ export function SiteSnippet({ code, language, caption, copyLabel, className }: S
       code={code}
       language={language}
       caption={caption}
-      className={cn('shadow-raised min-w-0', className)}
+      className={cn('shadow-raised grid min-w-0 grid-cols-1', className)}
       actions={<CopyButton value={code} label={copyLabel} reveal={false} />}
     />
   )

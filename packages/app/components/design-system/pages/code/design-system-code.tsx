@@ -5,12 +5,14 @@ import {
   DESIGN_SYSTEM_CODE_EDITOR_JSON,
   DESIGN_SYSTEM_CODE_FILES,
   DESIGN_SYSTEM_CODE_LIST_SAMPLES,
+  DESIGN_SYSTEM_CODE_LONG,
   DESIGN_SYSTEM_CODE_MARKS,
   DESIGN_SYSTEM_CODE_RESPONSE,
   DESIGN_SYSTEM_CODE_SEND_SAMPLES,
-  DESIGN_SYSTEM_CODE_TAB_DEFAULT,
   DESIGN_SYSTEM_CODE_TABS,
+  DESIGN_SYSTEM_CODE_TAB_DEFAULT,
   DESIGN_SYSTEM_CODE_TOKENS,
+  DESIGN_SYSTEM_TERMINAL,
 } from '@/constants/design-system-code'
 import { CodeEditor } from '@repo/ui/components/code-editor'
 import { CodeFigure } from '@repo/ui/components/code-figure'
@@ -20,6 +22,7 @@ import { CodeTabList } from '@repo/ui/components/code-tab-list'
 import { CodeTokens } from '@repo/ui/components/code-tokens'
 import { CopyButton } from '@repo/ui/components/copy-button'
 import { LanguageMark } from '@repo/ui/components/docs/language-mark'
+import { TerminalFigure } from '@repo/ui/components/terminal-figure'
 import { CODE_LANGUAGES } from '@repo/ui/constants/docs'
 import { useState } from 'react'
 
@@ -85,7 +88,30 @@ export function DesignSystemCode() {
           />
         ))}
       </DesignSystemExample>
-      
+      <DesignSystemExample
+        title="Long file"
+        uses={['code-figure']}
+        note="<CodeFigure fold>"
+        className="bg-background"
+        bodyClassName="grid items-start gap-4 p-4"
+      >
+        <CodeFigure
+          code={DESIGN_SYSTEM_CODE_LONG}
+          language={CODE_LANGUAGES.JSON}
+          caption="emails.json"
+          actions={<CopyButton value={DESIGN_SYSTEM_CODE_LONG} label="Copy emails.json" />}
+          fold
+        />
+      </DesignSystemExample>
+      <DesignSystemExample
+        title="Terminal"
+        uses={['terminal-figure']}
+        note="<TerminalFigure sessions label> a command, what it printed, and a copy button for the command alone"
+        className="bg-background"
+        bodyClassName="block max-w-2xl p-4"
+      >
+        <TerminalFigure sessions={DESIGN_SYSTEM_TERMINAL} label="Terminal" />
+      </DesignSystemExample>
       <DesignSystemExample
         title="Code editor"
         uses={['code-editor']}

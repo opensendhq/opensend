@@ -192,6 +192,17 @@ export const DESIGN_SYSTEM_TONES_STRIP_ABOVE: string = 'One part of a page ends 
 
 export const DESIGN_SYSTEM_TONES_STRIP_BELOW: string = 'The next part starts under the strip.'
 
+export const DESIGN_SYSTEM_TONES_PROGRESS_START: number = 42
+
+export const DESIGN_SYSTEM_TONES_PROGRESS_FULL: number = 100
+
+export const DESIGN_SYSTEM_TONES_PROGRESS_HEAD: string = 'The header of the site'
+
+export const DESIGN_SYSTEM_TONES_PROGRESS_LINE: string =
+  'The text passes behind it. The front crumbles, and the bar is full once the end of the text is on the screen.'
+
+export const DESIGN_SYSTEM_TONES_PROGRESS_LABEL: string = 'How far the page is read'
+
 export const DESIGN_SYSTEM_TONES_STAGES: DesignSystemTonesStage[] = [
   {
     tone: FEATURE_TONES.BLUE,

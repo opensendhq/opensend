@@ -2,6 +2,7 @@ import type { DashboardSettingsBadgeDetail, DashboardSettingsConnection, Dashboa
 import type { DashboardSettingsInvoiceStatus } from '@/types/types/dashboard-settings'
 import type { DocsConnectionsSection } from '@/types/types/docs'
 import { DOCS_CONNECTIONS_SECTIONS } from '@/constants/docs-connections'
+import { siteContactPath } from '@/constants/site-contact-form'
 import { SITE_SURFACE_ORIGIN } from '@/constants/web-surfaces'
 import { DOCS_PATHS } from '@repo/api/constants/docs-paths'
 import {
@@ -24,6 +25,7 @@ import {
   UsersThree,
 } from '@phosphor-icons/react'
 import { DASHBOARD_ASSIGNABLE_ROLES, DASHBOARD_BILLING_INTERVALS, DASHBOARD_MEMBER_ROLES } from '@repo/api/constants/dashboard-sets'
+import { DASHBOARD_SUPPORT_TOPICS } from '@repo/api/constants/dashboard-support'
 import { valuesOf } from '@repo/api/constants/sets'
 import type { DashboardAssignableRole, DashboardBillingInterval, DashboardMemberRole } from '@repo/api/types/types/dashboard-sets'
 import { m } from '@repo/messages/paraglide/messages'
@@ -90,6 +92,7 @@ export const DASHBOARD_SETTINGS_USAGE_GROUPS = (): DashboardSettingsUsageGroup[]
         id: 'domains',
         label: m['dashboard.settings.usageGroups.workspace.meters.domains.label'](),
         plural: m['dashboard.settings.usageGroups.workspace.meters.domains.plural'](),
+        singular: m['dashboard.settings.usageGroups.workspace.meters.domains.singular'](),
         icon: Globe,
         caption: m['dashboard.settings.usageGroups.workspace.meters.domains.caption'](),
         resets: false,
@@ -98,6 +101,7 @@ export const DASHBOARD_SETTINGS_USAGE_GROUPS = (): DashboardSettingsUsageGroup[]
         id: 'members',
         label: m['dashboard.settings.usageGroups.workspace.meters.members.label'](),
         plural: m['dashboard.settings.usageGroups.workspace.meters.members.plural'](),
+        singular: m['dashboard.settings.usageGroups.workspace.meters.members.singular'](),
         icon: UsersThree,
         caption: m['dashboard.settings.usageGroups.workspace.meters.members.caption'](),
         resets: false,
@@ -317,6 +321,8 @@ export const DASHBOARD_SETTINGS_DEFAULT_ROLE: DashboardAssignableRole =
   DASHBOARD_ASSIGNABLE_ROLES.MEMBER
 
 export const DASHBOARD_SETTINGS_INVITATION_DAYS: number = 7
+
+export const DASHBOARD_SETTINGS_ENTERPRISE_HREF: string = `${SITE_SURFACE_ORIGIN}${siteContactPath(DASHBOARD_SUPPORT_TOPICS.SALES)}`
 
 export const DASHBOARD_SETTINGS_SEATS_UNKNOWN = (): string => m['dashboard.settings.seatsUnknown']()
 

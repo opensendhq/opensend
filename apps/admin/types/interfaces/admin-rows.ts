@@ -232,15 +232,6 @@ export interface AdminSubscriptionItem {
   stateBadge: BadgeProps['variant']
 }
 
-export interface AdminUsageItem {
-  id: string
-  at: string
-  kind: string
-  units: string
-  state: string
-  stateBadge: BadgeProps['variant']
-}
-
 export interface AdminEmailEventItem {
   id: string
   status: string

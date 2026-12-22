@@ -11,6 +11,7 @@ import type {
   StackSeries,
   TimePoint,
 } from '@repo/ui/types/types/analytics'
+import type { PixelTallyProps } from '@repo/ui/types/interfaces/pixel'
 import type { DataColumn } from '@repo/ui/types/types/ui'
 import { PRODUCT_API_URL } from '@repo/api/constants/product-config'
 
@@ -168,5 +169,38 @@ export const DESIGN_SYSTEM_RANKED_ROWS: RankedRow[] = [
   { id: 'icloud', label: 'icloud.com', value: 760 },
   { id: 'proton', label: 'proton.me', value: 318 },
 ]
+
+export const DESIGN_SYSTEM_TALLY_YEARS: PixelTallyProps = {
+  caption: 'Workspaces that send every day',
+  unit: 'One square is 1% of the workspaces.',
+  groups: [
+    {
+      id: 'years',
+      rows: [
+        { id: '2024', label: '2024', value: '12%', count: 12 },
+        { id: '2025', label: '2025', value: '27%', count: 27 },
+        { id: '2026', label: '2026', value: '41%', count: 41 },
+      ],
+    },
+  ],
+}
+
+export const DESIGN_SYSTEM_TALLY_ANSWERS: PixelTallyProps = {
+  caption: 'How many of 12 mail apps show each format',
+  unit: 'One square is one app. A filled one shows the picture.',
+  total: 12,
+  lines: 1,
+  code: true,
+  groups: [
+    {
+      id: 'formats',
+      rows: [
+        { id: 'png', label: 'image/png', value: '12 of 12', count: 12 },
+        { id: 'webp', label: 'image/webp', value: '8 of 12', count: 8 },
+        { id: 'svg', label: 'image/svg+xml', value: '2 of 12', count: 2 },
+      ],
+    },
+  ],
+}
 
 export const DESIGN_SYSTEM_CHART_ACCENT: string | null = null

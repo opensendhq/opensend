@@ -295,12 +295,8 @@
   --sidebar-accent: var(--gray-3);
   --sidebar-accent-foreground: var(--gray-12);
   --sidebar-border: var(--gray-a5);
-  --panel: #ffffff;
 
-  --lightBackground: #ffffff;
-  --offsetLight: var(--gray-2);
   --panelLight: #ffffff;
-  --composerWell: var(--gray-2);
   --dialogFrame: var(--gray-3);
 
   --accent-solid: #0a0a0b;
@@ -348,12 +344,8 @@
   --sidebar-accent: var(--gray-3);
   --sidebar-accent-foreground: var(--gray-12);
   --sidebar-border: var(--gray-a5);
-  --panel: #0a0a0b;
 
-  --darkBackground: #000000;
-  --offsetDark: #000000;
   --panelDark: #0a0a0b;
-  --composerWell: #000000;
   --dialogFrame: var(--gray-2);
 
   --accent-solid: #ffffff;

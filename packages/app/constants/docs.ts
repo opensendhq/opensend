@@ -11,6 +11,7 @@ import type {
   DocsStepsBlock,
   DocsSurfaces,
   DocsTableBlock,
+  DocsTallyBlock,
   DocsTabs,
   DocsTesterAuths,
   DocsTesterRun,
@@ -49,6 +50,7 @@ export const DOCS_BLOCK_KINDS: DocsBlockKinds = {
   TABLE: 'table',
   VIEW: 'view',
   WALKTHROUGH: 'walkthrough',
+  TALLY: 'tally',
 }
 
 export const DOCS_VIEWS: DocsViews = {
@@ -61,6 +63,9 @@ export const DOCS_VIEWS: DocsViews = {
   COMMANDS: 'commands',
   TOOLS: 'tools',
   PLANS: 'plans',
+  LANGUAGES: 'languages',
+  FRAMEWORKS: 'frameworks',
+  PLATFORMS: 'platforms',
 }
 
 export const DOCS_SURFACES: DocsSurfaces = {
@@ -234,6 +239,9 @@ export const DOCS_NAV_ROW_CLASS: string =
 export const DOCS_NAV_SUB_ROW_CLASS: string =
   'text-muted-foreground hover:text-foreground focus-visible:ring-ring aria-[current=page]:text-foreground relative -ml-px flex min-h-7 min-w-0 items-center gap-2 border-l border-transparent py-1 pr-2 pl-3 text-[13px] leading-5 outline-none transition-hover focus-visible:ring-2 aria-[current=page]:font-medium'
 
+export const DOCS_NAV_CAPTION_CLASS: string =
+  'text-foreground pt-3 pb-1 pl-3 text-xs font-medium'
+
 export const DOCS_TOC_LINK_CLASS: string =
   'text-muted-foreground hover:text-foreground aria-[current=location]:text-foreground relative -ml-px block border-l border-transparent py-1 pl-3 text-[13px] leading-5 transition-hover aria-[current=location]:font-medium'
 
@@ -244,9 +252,9 @@ export const DOCS_TABS_STACKED_CLASS: string = 'grid grid-cols-2 gap-1'
 export const DOCS_TAB_CLASS: string =
   'text-muted-foreground hover:text-foreground focus-visible:ring-ring aria-[current=true]:text-foreground relative flex items-center gap-2 text-sm no-underline outline-none transition-hover focus-visible:ring-2 aria-[current=true]:font-medium'
 
-export const DOCS_TAB_INLINE_CLASS: string = 'rounded-sm px-3'
+export const DOCS_TAB_INLINE_CLASS: string = 'rounded-sm px-2 xl:px-3'
 
-export const DOCS_TAB_LINE_CLASS: string = 'inset-x-3 h-px rounded-none'
+export const DOCS_TAB_LINE_CLASS: string = 'inset-x-2 h-px rounded-none xl:inset-x-3'
 
 export const DOCS_NAV_LINE_CLASS: string = 'bg-foreground inset-y-0 -left-px w-px rounded-none'
 
@@ -323,6 +331,8 @@ export const DOCS_TEXT_TAGS: RegExp = /<\/?[a-zA-Z]+>/g
 
 export const DOCS_TAGGED: RegExp = /<([a-z][a-zA-Z]*)>([\s\S]*?)<\/\1>/g
 
+export const DOCS_SLUG_HYPHEN: RegExp = /-([a-z0-9])/g
+
 export const DOCS_FENCE: string = '```'
 
 export const DOCS_INSIDE: string = '/'
@@ -396,6 +406,8 @@ export const DOCS_JSON: Language = CODE_LANGUAGES.JSON
 
 export const DOCS_BASH: Language = CODE_LANGUAGES.BASH
 
+export const DOCS_YAML: Language = CODE_LANGUAGES.YAML
+
 export const DOCS_TS: Language = CODE_LANGUAGES.TS
 
 export const DOCS_PY: Language = CODE_LANGUAGES.PYTHON
@@ -416,10 +428,13 @@ export const DOCS_XML: Language = CODE_LANGUAGES.HTML
 
 export const DOCS_HTTP: Language = CODE_LANGUAGES.HTTP
 
+export const DOCS_ELIXIR_CODE: Language = CODE_LANGUAGES.ELIXIR
+
 export const DOCS_TEXT: Language = CODE_LANGUAGES.TEXT
 
 export const DOCS_LANGUAGE_LABELS: Record<string, () => string> = {
   [DOCS_BASH]: () => m['docs.blocks.shell'](),
+  [DOCS_YAML]: () => m['docs.blocks.yaml'](),
   [DOCS_TS]: () => m['docs.blocks.typescript'](),
   [DOCS_PY]: () => m['docs.blocks.python'](),
   [DOCS_RB]: () => m['docs.blocks.ruby'](),
@@ -471,6 +486,16 @@ export const docsTable = (label: string, head: string[], rows: string[][]): Docs
   label,
   head,
   rows,
+})
+
+export const docsWideTable = (label: string, head: string[], rows: string[][]): DocsTableBlock => ({
+  ...docsTable(label, head, rows),
+  wide: true,
+})
+
+export const docsTally = (tally: Omit<DocsTallyBlock, 'kind'>): DocsTallyBlock => ({
+  kind: DOCS_BLOCK_KINDS.TALLY,
+  ...tally,
 })
 
 export const docsTableOf = (

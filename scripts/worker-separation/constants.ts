@@ -921,7 +921,6 @@ export const SEPARATION_FIXTURE_AT: SeparationFixtureAt = {
   TRPC: 'apps/api/src/trpc/dashboard/index.ts',
   PLATFORM: 'apps/api/src/lib/dashboard/platform.ts',
   API_CONFIG: 'apps/api/wrangler.dashboard.jsonc',
-  ADMIN_CONFIG: 'apps/api/wrangler.admin.jsonc',
   API_MANIFEST: 'apps/api/package.json',
   API_TSCONFIG: 'apps/api/tsconfig.json',
   WEB_ENTRY: 'apps/web/worker.ts',

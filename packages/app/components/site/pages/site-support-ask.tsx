@@ -1,4 +1,4 @@
-import { HOMEPAGE_CODE_CHIP_CLASS } from '@/constants/homepage'
+import { HOMEPAGE_TOOL_CHIP_CLASS } from '@/constants/homepage'
 import { SITE_SUPPORT_ASK_TOOL, siteSupportAskAnswer } from '@/constants/site-support'
 import { CheckCircle } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
@@ -30,7 +30,7 @@ export function SiteSupportAsk() {
             <div className="space-y-3">
               <p className="flex min-w-0 items-center gap-2">
                 <CheckCircle aria-hidden className="text-success-text size-4 shrink-0" />
-                <code className={HOMEPAGE_CODE_CHIP_CLASS}>{SITE_SUPPORT_ASK_TOOL}</code>
+                <code className={HOMEPAGE_TOOL_CHIP_CLASS}>{SITE_SUPPORT_ASK_TOOL}</code>
                 <span className="text-muted-foreground min-w-0 truncate text-[13px]">
                   {m['site.support.askLooked']()}
                 </span>

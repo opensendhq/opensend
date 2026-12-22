@@ -15,7 +15,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "emails",
-      "description": "Sends one email to up to fifty addresses, from an address on a verified domain of the workspace. Each address counts as one email of the month, and on a plan that stops at its limit an email that would pass it is refused with `email_limit`. It takes cc, bcc, a reply address, headers, tags, attachments, a published template with its variables and a time to send at. With a topic it only goes to the addresses that get that topic, and it is kept as `failed` and not sent when nobody it is for does. With a topic and a time to send at, the topic is checked again when that time comes, and the email goes out up to a minute after it. With an idempotency key (the field, or the Idempotency-Key header) a repeat within a day answers with the first email. Sent with a test key, or to test addresses only, the email belongs to the sandbox: its `mode` is `test`, it reaches nobody and what happens to it is simulated. With a live key, an email to test addresses and real ones together is refused with `sandbox_mixed`.",
+      "description": "Sends one email to up to fifty addresses, from an address on a verified domain of the workspace. Each address counts as one email of the month, and an email that would pass the limit of the plan is refused with `email_limit`. It takes cc, bcc, a reply address, headers, tags, attachments, a published template with its variables and a time to send at. With a topic it only goes to the addresses that get that topic, and it is kept as `failed` and not sent when nobody it is for does. With a topic and a time to send at, the topic is checked again when that time comes, and the email goes out up to a minute after it. With an idempotency key (the field, or the Idempotency-Key header) a repeat within a day answers with the first email. Sent with a test key, or to test addresses only, the email belongs to the sandbox: its `mode` is `test`, it reaches nobody and what happens to it is simulated. With a live key, an email to test addresses and real ones together is refused with `sandbox_mixed`.",
       "input": [
         {
           "path": "from",
@@ -466,7 +466,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "emails",
-      "description": "Sends up to a hundred emails in one request. Every email is checked first and one that is refused refuses the whole batch, unless `validation` is `permissive`: then the rest are sent and the refused one is listed with its reason. Either way, a malformed field in any email refuses the whole batch, and on a plan that stops at its limit a batch that would pass it is refused with `email_limit`. After that each email is accepted or refused by itself, and the answer says which. An email on a topic that nobody it is for gets refuses nothing: it is kept as `failed`, and its entry says so with the code `topic_opted_out`.",
+      "description": "Sends up to a hundred emails in one request. Every email is checked first and one that is refused refuses the whole batch, unless `validation` is `permissive`: then the rest are sent and the refused one is listed with its reason. Either way, a malformed field in any email refuses the whole batch, and so does a batch that would pass the limit of the plan, with `email_limit`. After that each email is accepted or refused by itself, and the answer says which. An email on a topic that nobody it is for gets refuses nothing: it is kept as `failed`, and its entry says so with the code `topic_opted_out`.",
       "input": [
         {
           "path": "emails",
@@ -13841,6 +13841,16 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           ]
         },
         {
+          "path": "pausedReason",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned or the plan is larger.",
+          "values": [
+            "limit"
+          ]
+        },
+        {
           "path": "scheduledAt",
           "depth": 0,
           "type": "string | null",
@@ -14234,7 +14244,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "rust": "let result = opensend.broadcasts().create(json!({\n    \"name\": \"December product update\",\n    \"audienceId\": \"aud_01\",\n    \"subject\": \"What is new\",\n}))?;",
         "cli": "opensend broadcasts create \\\n  --name 'December product update' \\\n  --audience-id aud_01 \\\n  --subject 'What is new'",
         "mcp": "{\n  \"name\": \"broadcasts_create\",\n  \"arguments\": {\n    \"name\": \"December product update\",\n    \"audienceId\": \"aud_01\",\n    \"subject\": \"What is new\"\n  }\n}",
-        "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_07\",\n  \"name\": \"December product update\",\n  \"subject\": \"What is new\",\n  \"audienceId\": \"aud_01\",\n  \"audienceName\": \"Newsletter\",\n  \"topicId\": null,\n  \"status\": \"draft\",\n  \"scheduledAt\": null,\n  \"sentAt\": null,\n  \"recipients\": 12105,\n  \"delivered\": 0,\n  \"failed\": 0,\n  \"from\": \"\",\n  \"replyTo\": \"\",\n  \"openTracking\": true,\n  \"clickTracking\": true,\n  \"html\": null,\n  \"text\": null,\n  \"design\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_07\",\n  \"name\": \"December product update\",\n  \"subject\": \"What is new\",\n  \"audienceId\": \"aud_01\",\n  \"audienceName\": \"Newsletter\",\n  \"topicId\": null,\n  \"status\": \"draft\",\n  \"pausedReason\": null,\n  \"scheduledAt\": null,\n  \"sentAt\": null,\n  \"recipients\": 12105,\n  \"delivered\": 0,\n  \"failed\": 0,\n  \"from\": \"\",\n  \"replyTo\": \"\",\n  \"openTracking\": true,\n  \"clickTracking\": true,\n  \"html\": null,\n  \"text\": null,\n  \"design\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
       }
     },
     {
@@ -14709,6 +14719,16 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           ]
         },
         {
+          "path": "pausedReason",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned or the plan is larger.",
+          "values": [
+            "limit"
+          ]
+        },
+        {
           "path": "scheduledAt",
           "depth": 0,
           "type": "string | null",
@@ -15102,7 +15122,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "rust": "let result = opensend.broadcasts().update(\"bc_05\", json!({\n    \"subject\": \"What is new in December\",\n}))?;",
         "cli": "opensend broadcasts update bc_05 --subject 'What is new in December'",
         "mcp": "{\n  \"name\": \"broadcasts_update\",\n  \"arguments\": {\n    \"id\": \"bc_05\",\n    \"subject\": \"What is new in December\"\n  }\n}",
-        "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_05\",\n  \"name\": \"Holiday support hours\",\n  \"subject\": \"What is new in December\",\n  \"audienceId\": \"aud_02\",\n  \"audienceName\": \"Product updates\",\n  \"topicId\": null,\n  \"status\": \"draft\",\n  \"scheduledAt\": null,\n  \"sentAt\": null,\n  \"recipients\": 3845,\n  \"delivered\": 0,\n  \"failed\": 0,\n  \"from\": \"Acme <news@mail.example.com>\",\n  \"replyTo\": \"\",\n  \"openTracking\": true,\n  \"clickTracking\": true,\n  \"html\": null,\n  \"text\": \"Hello {{first_name}}, here is what is new.\",\n  \"design\": null,\n  \"createdAt\": \"2026-11-26T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_05\",\n  \"name\": \"Holiday support hours\",\n  \"subject\": \"What is new in December\",\n  \"audienceId\": \"aud_02\",\n  \"audienceName\": \"Product updates\",\n  \"topicId\": null,\n  \"status\": \"draft\",\n  \"pausedReason\": null,\n  \"scheduledAt\": null,\n  \"sentAt\": null,\n  \"recipients\": 3845,\n  \"delivered\": 0,\n  \"failed\": 0,\n  \"from\": \"Acme <news@mail.example.com>\",\n  \"replyTo\": \"\",\n  \"openTracking\": true,\n  \"clickTracking\": true,\n  \"html\": null,\n  \"text\": \"Hello {{first_name}}, here is what is new.\",\n  \"design\": null,\n  \"createdAt\": \"2026-11-26T09:30:00.000Z\"\n}"
       }
     },
     {
@@ -15695,6 +15715,16 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           ]
         },
         {
+          "path": "pausedReason",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned or the plan is larger.",
+          "values": [
+            "limit"
+          ]
+        },
+        {
           "path": "scheduledAt",
           "depth": 0,
           "type": "string | null",
@@ -16088,7 +16118,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "rust": "let result = opensend.broadcasts().edit(\"bc_05\", json!({\n    \"operations\": [\n        {\n            \"op\": \"update\",\n            \"id\": \"headline\",\n            \"set\": {\n                \"text\": \"Our hours over the holidays\",\n            },\n        },\n        {\n            \"op\": \"insert\",\n            \"block\": {\n                \"kind\": \"Button\",\n                \"text\": \"Visit the help center\",\n                \"href\": \"https://example.com/help\",\n            },\n        },\n    ],\n}))?;",
         "cli": "opensend broadcasts edit bc_05 \\\n  --operations '[{\"op\":\"update\",\"id\":\"headline\",\"set\":{\"text\":\"Our hours over the holidays\"}},{\"op\":\"insert\",\"block\":{\"kind\":\"Button\",\"text\":\"Visit the help center\",\"href\":\"https://example.com/help\"}}]'",
         "mcp": "{\n  \"name\": \"broadcasts_edit\",\n  \"arguments\": {\n    \"id\": \"bc_05\",\n    \"operations\": [\n      {\n        \"op\": \"update\",\n        \"id\": \"headline\",\n        \"set\": {\n          \"text\": \"Our hours over the holidays\"\n        }\n      },\n      {\n        \"op\": \"insert\",\n        \"block\": {\n          \"kind\": \"Button\",\n          \"text\": \"Visit the help center\",\n          \"href\": \"https://example.com/help\"\n        }\n      }\n    ]\n  }\n}",
-        "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_05\",\n  \"name\": \"Holiday support hours\",\n  \"subject\": \"Our support hours over the holidays\",\n  \"audienceId\": \"aud_02\",\n  \"audienceName\": \"Product updates\",\n  \"topicId\": null,\n  \"status\": \"draft\",\n  \"scheduledAt\": null,\n  \"sentAt\": null,\n  \"recipients\": 3845,\n  \"delivered\": 0,\n  \"failed\": 0,\n  \"from\": \"Acme <news@mail.example.com>\",\n  \"replyTo\": \"\",\n  \"openTracking\": true,\n  \"clickTracking\": true,\n  \"html\": \"<!DOCTYPE html PUBLIC \\\"-//W3C//DTD XHTML 1.0 Transitional//EN\\\" \\\"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd\\\"><html dir=\\\"ltr\\\" lang=\\\"en\\\"><head><meta content=\\\"text/html; charset=UTF-8\\\" http-equiv=\\\"Content-Type\\\"/><meta name=\\\"x-apple-disable-message-reformatting\\\"/></head><body><table border=\\\"0\\\" width=\\\"100%\\\" cellPadding=\\\"0\\\" cellSpacing=\\\"0\\\" role=\\\"presentation\\\" align=\\\"center\\\"><tbody><tr><td><h1>Our hours over the holidays</h1><p style=\\\"font-size:14px;line-height:24px;margin-top:16px;margin-bottom:16px\\\">Hello {{first_name}}, we answer from 9 to 5 until January 2.</p><a href=\\\"https://example.com/help\\\" style=\\\"line-height:100%;text-decoration:none;display:inline-block;max-width:100%;mso-padding-alt:0px\\\" target=\\\"_blank\\\"><span><!--[if mso]><i style=\\\"mso-font-width:0%;mso-text-raise:0\\\" hidden></i><![endif]--></span><span style=\\\"max-width:100%;display:inline-block;line-height:120%;mso-padding-alt:0px\\\">Visit the help center</span><span><!--[if mso]><i style=\\\"mso-font-width:0%\\\" hidden>&#8203;</i><![endif]--></span></a></td></tr></tbody></table></body></html>\",\n  \"text\": \"Our hours over the holidays\\n\\nHello {{first_name}}, we answer from 9 to 5 until January 2.\\n\\nVisit the help center https://example.com/help\",\n  \"design\": {\n    \"body\": [\n      {\n        \"kind\": \"Heading\",\n        \"id\": \"headline\",\n        \"text\": \"Our hours over the holidays\"\n      },\n      {\n        \"kind\": \"Text\",\n        \"id\": \"hours\",\n        \"text\": \"Hello {{first_name}}, we answer from 9 to 5 until January 2.\"\n      },\n      {\n        \"kind\": \"Button\",\n        \"id\": \"b2\",\n        \"text\": \"Visit the help center\",\n        \"href\": \"https://example.com/help\"\n      }\n    ]\n  },\n  \"createdAt\": \"2026-11-26T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_05\",\n  \"name\": \"Holiday support hours\",\n  \"subject\": \"Our support hours over the holidays\",\n  \"audienceId\": \"aud_02\",\n  \"audienceName\": \"Product updates\",\n  \"topicId\": null,\n  \"status\": \"draft\",\n  \"pausedReason\": null,\n  \"scheduledAt\": null,\n  \"sentAt\": null,\n  \"recipients\": 3845,\n  \"delivered\": 0,\n  \"failed\": 0,\n  \"from\": \"Acme <news@mail.example.com>\",\n  \"replyTo\": \"\",\n  \"openTracking\": true,\n  \"clickTracking\": true,\n  \"html\": \"<!DOCTYPE html PUBLIC \\\"-//W3C//DTD XHTML 1.0 Transitional//EN\\\" \\\"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd\\\"><html dir=\\\"ltr\\\" lang=\\\"en\\\"><head><meta content=\\\"text/html; charset=UTF-8\\\" http-equiv=\\\"Content-Type\\\"/><meta name=\\\"x-apple-disable-message-reformatting\\\"/></head><body><table border=\\\"0\\\" width=\\\"100%\\\" cellPadding=\\\"0\\\" cellSpacing=\\\"0\\\" role=\\\"presentation\\\" align=\\\"center\\\"><tbody><tr><td><h1>Our hours over the holidays</h1><p style=\\\"font-size:14px;line-height:24px;margin-top:16px;margin-bottom:16px\\\">Hello {{first_name}}, we answer from 9 to 5 until January 2.</p><a href=\\\"https://example.com/help\\\" style=\\\"line-height:100%;text-decoration:none;display:inline-block;max-width:100%;mso-padding-alt:0px\\\" target=\\\"_blank\\\"><span><!--[if mso]><i style=\\\"mso-font-width:0%;mso-text-raise:0\\\" hidden></i><![endif]--></span><span style=\\\"max-width:100%;display:inline-block;line-height:120%;mso-padding-alt:0px\\\">Visit the help center</span><span><!--[if mso]><i style=\\\"mso-font-width:0%\\\" hidden>&#8203;</i><![endif]--></span></a></td></tr></tbody></table></body></html>\",\n  \"text\": \"Our hours over the holidays\\n\\nHello {{first_name}}, we answer from 9 to 5 until January 2.\\n\\nVisit the help center https://example.com/help\",\n  \"design\": {\n    \"body\": [\n      {\n        \"kind\": \"Heading\",\n        \"id\": \"headline\",\n        \"text\": \"Our hours over the holidays\"\n      },\n      {\n        \"kind\": \"Text\",\n        \"id\": \"hours\",\n        \"text\": \"Hello {{first_name}}, we answer from 9 to 5 until January 2.\"\n      },\n      {\n        \"kind\": \"Button\",\n        \"id\": \"b2\",\n        \"text\": \"Visit the help center\",\n        \"href\": \"https://example.com/help\"\n      }\n    ]\n  },\n  \"createdAt\": \"2026-11-26T09:30:00.000Z\"\n}"
       }
     },
     {
@@ -16183,6 +16213,16 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "scheduled",
             "sent",
             "sending"
+          ]
+        },
+        {
+          "path": "pausedReason",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned or the plan is larger.",
+          "values": [
+            "limit"
           ]
         },
         {
@@ -16579,7 +16619,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "rust": "let result = opensend.broadcasts().send(\"bc_05\", None)?;",
         "cli": "opensend broadcasts send bc_05",
         "mcp": "{\n  \"name\": \"broadcasts_send\",\n  \"arguments\": {\n    \"id\": \"bc_05\"\n  }\n}",
-        "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_05\",\n  \"name\": \"Holiday support hours\",\n  \"subject\": \"Our support hours over the holidays\",\n  \"audienceId\": \"aud_02\",\n  \"audienceName\": \"Product updates\",\n  \"topicId\": null,\n  \"status\": \"sent\",\n  \"scheduledAt\": \"2026-11-27T09:30:00.000Z\",\n  \"sentAt\": \"2026-11-27T09:30:00.000Z\",\n  \"recipients\": 3845,\n  \"delivered\": 0,\n  \"failed\": 0,\n  \"from\": \"Acme <news@mail.example.com>\",\n  \"replyTo\": \"\",\n  \"openTracking\": true,\n  \"clickTracking\": true,\n  \"html\": null,\n  \"text\": \"Hello {{first_name}}, here is what is new.\",\n  \"design\": null,\n  \"createdAt\": \"2026-11-26T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_05\",\n  \"name\": \"Holiday support hours\",\n  \"subject\": \"Our support hours over the holidays\",\n  \"audienceId\": \"aud_02\",\n  \"audienceName\": \"Product updates\",\n  \"topicId\": null,\n  \"status\": \"sent\",\n  \"pausedReason\": null,\n  \"scheduledAt\": \"2026-11-27T09:30:00.000Z\",\n  \"sentAt\": \"2026-11-27T09:30:00.000Z\",\n  \"recipients\": 0,\n  \"delivered\": 0,\n  \"failed\": 0,\n  \"from\": \"Acme <news@mail.example.com>\",\n  \"replyTo\": \"\",\n  \"openTracking\": true,\n  \"clickTracking\": true,\n  \"html\": null,\n  \"text\": \"Hello {{first_name}}, here is what is new.\",\n  \"design\": null,\n  \"createdAt\": \"2026-11-26T09:30:00.000Z\"\n}"
       }
     },
     {
@@ -16980,6 +17020,16 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           ]
         },
         {
+          "path": "pausedReason",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned or the plan is larger.",
+          "values": [
+            "limit"
+          ]
+        },
+        {
           "path": "scheduledAt",
           "depth": 0,
           "type": "string | null",
@@ -17373,7 +17423,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "rust": "let result = opensend.broadcasts().duplicate(\"bc_04\", None)?;",
         "cli": "opensend broadcasts duplicate bc_04",
         "mcp": "{\n  \"name\": \"broadcasts_duplicate\",\n  \"arguments\": {\n    \"id\": \"bc_04\"\n  }\n}",
-        "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_07\",\n  \"name\": \"November product update (copy)\",\n  \"subject\": \"What shipped in November\",\n  \"audienceId\": \"aud_02\",\n  \"audienceName\": \"Product updates\",\n  \"topicId\": null,\n  \"status\": \"draft\",\n  \"scheduledAt\": null,\n  \"sentAt\": null,\n  \"recipients\": 3845,\n  \"delivered\": 0,\n  \"failed\": 0,\n  \"from\": \"Acme <news@mail.example.com>\",\n  \"replyTo\": \"\",\n  \"openTracking\": true,\n  \"clickTracking\": true,\n  \"html\": null,\n  \"text\": \"Hello {{first_name}}, here is what is new.\",\n  \"design\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_07\",\n  \"name\": \"November product update (copy)\",\n  \"subject\": \"What shipped in November\",\n  \"audienceId\": \"aud_02\",\n  \"audienceName\": \"Product updates\",\n  \"topicId\": null,\n  \"status\": \"draft\",\n  \"pausedReason\": null,\n  \"scheduledAt\": null,\n  \"sentAt\": null,\n  \"recipients\": 3845,\n  \"delivered\": 0,\n  \"failed\": 0,\n  \"from\": \"Acme <news@mail.example.com>\",\n  \"replyTo\": \"\",\n  \"openTracking\": true,\n  \"clickTracking\": true,\n  \"html\": null,\n  \"text\": \"Hello {{first_name}}, here is what is new.\",\n  \"design\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
       }
     },
     {
@@ -17461,6 +17511,16 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "scheduled",
             "sent",
             "sending"
+          ]
+        },
+        {
+          "path": "pausedReason",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned or the plan is larger.",
+          "values": [
+            "limit"
           ]
         },
         {
@@ -17857,7 +17917,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "rust": "let result = opensend.broadcasts().get(\"bc_04\")?;",
         "cli": "opensend broadcasts get bc_04",
         "mcp": "{\n  \"name\": \"broadcasts_get\",\n  \"arguments\": {\n    \"id\": \"bc_04\"\n  }\n}",
-        "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_04\",\n  \"name\": \"November product update\",\n  \"subject\": \"What shipped in November\",\n  \"audienceId\": \"aud_02\",\n  \"audienceName\": \"Product updates\",\n  \"topicId\": null,\n  \"status\": \"sent\",\n  \"scheduledAt\": \"2026-11-25T09:30:00.000Z\",\n  \"sentAt\": \"2026-11-25T09:30:00.000Z\",\n  \"recipients\": 3790,\n  \"delivered\": 3756,\n  \"failed\": 0,\n  \"from\": \"Acme <news@mail.example.com>\",\n  \"replyTo\": \"\",\n  \"openTracking\": true,\n  \"clickTracking\": true,\n  \"html\": null,\n  \"text\": \"Hello {{first_name}}, here is what is new.\",\n  \"design\": null,\n  \"createdAt\": \"2026-11-24T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"broadcast\",\n  \"id\": \"bc_04\",\n  \"name\": \"November product update\",\n  \"subject\": \"What shipped in November\",\n  \"audienceId\": \"aud_02\",\n  \"audienceName\": \"Product updates\",\n  \"topicId\": null,\n  \"status\": \"sent\",\n  \"pausedReason\": null,\n  \"scheduledAt\": \"2026-11-25T09:30:00.000Z\",\n  \"sentAt\": \"2026-11-25T09:30:00.000Z\",\n  \"recipients\": 3790,\n  \"delivered\": 3756,\n  \"failed\": 0,\n  \"from\": \"Acme <news@mail.example.com>\",\n  \"replyTo\": \"\",\n  \"openTracking\": true,\n  \"clickTracking\": true,\n  \"html\": null,\n  \"text\": \"Hello {{first_name}}, here is what is new.\",\n  \"design\": null,\n  \"createdAt\": \"2026-11-24T09:30:00.000Z\"\n}"
       }
     },
     {
@@ -18011,6 +18071,16 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "scheduled",
             "sent",
             "sending"
+          ]
+        },
+        {
+          "path": "data[].pausedReason",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned or the plan is larger.",
+          "values": [
+            "limit"
           ]
         },
         {
@@ -18421,7 +18491,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "rust": "let result = opensend.broadcasts().list(json!({\"status\": \"scheduled\"}))?;",
         "cli": "opensend broadcasts list --status scheduled",
         "mcp": "{\n  \"name\": \"broadcasts_list\",\n  \"arguments\": {\n    \"status\": \"scheduled\"\n  }\n}",
-        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"broadcast\",\n      \"id\": \"bc_06\",\n      \"name\": \"Winter sale early access\",\n      \"subject\": \"Early access starts tomorrow\",\n      \"audienceId\": \"aud_01\",\n      \"audienceName\": \"Newsletter\",\n      \"topicId\": null,\n      \"status\": \"scheduled\",\n      \"scheduledAt\": \"2026-11-28T09:30:00.000Z\",\n      \"sentAt\": null,\n      \"recipients\": 12104,\n      \"delivered\": 0,\n      \"failed\": 0,\n      \"from\": \"Acme <news@mail.example.com>\",\n      \"replyTo\": \"\",\n      \"openTracking\": true,\n      \"clickTracking\": true,\n      \"html\": null,\n      \"text\": \"Hello {{first_name}}, here is what is new.\",\n      \"design\": null,\n      \"createdAt\": \"2026-11-27T08:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
+        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"broadcast\",\n      \"id\": \"bc_06\",\n      \"name\": \"Winter sale early access\",\n      \"subject\": \"Early access starts tomorrow\",\n      \"audienceId\": \"aud_01\",\n      \"audienceName\": \"Newsletter\",\n      \"topicId\": null,\n      \"status\": \"scheduled\",\n      \"pausedReason\": null,\n      \"scheduledAt\": \"2026-11-28T09:30:00.000Z\",\n      \"sentAt\": null,\n      \"recipients\": 12104,\n      \"delivered\": 0,\n      \"failed\": 0,\n      \"from\": \"Acme <news@mail.example.com>\",\n      \"replyTo\": \"\",\n      \"openTracking\": true,\n      \"clickTracking\": true,\n      \"html\": null,\n      \"text\": \"Hello {{first_name}}, here is what is new.\",\n      \"design\": null,\n      \"createdAt\": \"2026-11-27T08:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
       }
     },
     {
@@ -23608,7 +23678,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string | null",
           "required": true,
-          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month. `null` while it is not paused.",
+          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month, which ends by itself once the month has turned or the plan is larger. `null` while it is not paused.",
           "values": [
             "manual",
             "sender",
@@ -27386,7 +27456,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string | null",
           "required": true,
-          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month. `null` while it is not paused.",
+          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month, which ends by itself once the month has turned or the plan is larger. `null` while it is not paused.",
           "values": [
             "manual",
             "sender",
@@ -29470,7 +29540,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string | null",
           "required": true,
-          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month. `null` while it is not paused.",
+          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month, which ends by itself once the month has turned or the plan is larger. `null` while it is not paused.",
           "values": [
             "manual",
             "sender",
@@ -31497,7 +31567,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "automations",
-      "description": "Pauses an active automation, so nobody new enters. The people already in it are held where they are, finish, or are taken out, as you choose.",
+      "description": "Pauses an active automation, so nobody new enters. The people already in it are held where they are, finish, or are taken out, as you choose. One that waits because the plan has no emails left can be paused too, and then it does not go on by itself.",
       "input": [
         {
           "path": "id",
@@ -31566,7 +31636,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string | null",
           "required": true,
-          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month. `null` while it is not paused.",
+          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month, which ends by itself once the month has turned or the plan is larger. `null` while it is not paused.",
           "values": [
             "manual",
             "sender",
@@ -33650,7 +33720,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string | null",
           "required": true,
-          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month. `null` while it is not paused.",
+          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month, which ends by itself once the month has turned or the plan is larger. `null` while it is not paused.",
           "values": [
             "manual",
             "sender",
@@ -35933,7 +36003,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "rust": "let result = opensend.automations().test(\"auto_teams\", json!({\n    \"email\": \"ada@example.com\",\n}))?;",
         "cli": "opensend automations test auto_teams --email ada@example.com",
         "mcp": "{\n  \"name\": \"automations_test\",\n  \"arguments\": {\n    \"id\": \"auto_teams\",\n    \"email\": \"ada@example.com\"\n  }\n}",
-        "response": "{\n  \"object\": \"automation_run\",\n  \"id\": \"run_04\",\n  \"automationId\": \"auto_teams\",\n  \"version\": 0,\n  \"email\": \"ada@example.com\",\n  \"contactId\": \"con_486cf92a1e02a43d335e2ff1\",\n  \"status\": \"completed\",\n  \"stepId\": null,\n  \"source\": \"test\",\n  \"test\": true,\n  \"reason\": null,\n  \"detail\": \"\",\n  \"wakeAt\": null,\n  \"startedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"finishedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {},\n  \"steps\": [\n    {\n      \"id\": \"hello\",\n      \"kind\": \"send_email\",\n      \"name\": \"Your team is set up\",\n      \"outcome\": \"sent\",\n      \"detail\": \"\",\n      \"emailId\": \"em_10\",\n      \"at\": \"2026-11-27T09:30:00.000Z\"\n    },\n    {\n      \"id\": \"wait_day\",\n      \"kind\": \"delay\",\n      \"name\": \"Delay\",\n      \"outcome\": \"skipped\",\n      \"detail\": \"Skipped in a test run.\",\n      \"emailId\": null,\n      \"at\": \"2026-11-27T09:30:00.000Z\"\n    },\n    {\n      \"id\": \"tips\",\n      \"kind\": \"send_email\",\n      \"name\": \"Tips for teams\",\n      \"outcome\": \"sent\",\n      \"detail\": \"\",\n      \"emailId\": \"em_11\",\n      \"at\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ]\n}"
+        "response": "{\n  \"object\": \"automation_run\",\n  \"id\": \"run_04\",\n  \"automationId\": \"auto_teams\",\n  \"version\": 0,\n  \"email\": \"ada@example.com\",\n  \"contactId\": \"con_486cf92a1e02a43d335e2ff1\",\n  \"status\": \"completed\",\n  \"stepId\": null,\n  \"source\": \"test\",\n  \"test\": true,\n  \"reason\": null,\n  \"detail\": \"\",\n  \"wakeAt\": null,\n  \"startedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"finishedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {},\n  \"steps\": [\n    {\n      \"id\": \"hello\",\n      \"kind\": \"send_email\",\n      \"name\": \"Your team is set up\",\n      \"outcome\": \"sent\",\n      \"detail\": \"\",\n      \"emailId\": \"em_3b3dc402e81d7659\",\n      \"at\": \"2026-11-27T09:30:00.000Z\"\n    },\n    {\n      \"id\": \"wait_day\",\n      \"kind\": \"delay\",\n      \"name\": \"Delay\",\n      \"outcome\": \"skipped\",\n      \"detail\": \"Skipped in a test run.\",\n      \"emailId\": null,\n      \"at\": \"2026-11-27T09:30:00.000Z\"\n    },\n    {\n      \"id\": \"tips\",\n      \"kind\": \"send_email\",\n      \"name\": \"Tips for teams\",\n      \"outcome\": \"sent\",\n      \"detail\": \"\",\n      \"emailId\": \"em_b558db353530dd36\",\n      \"at\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ]\n}"
       }
     },
     {
@@ -36213,7 +36283,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "rust": "let result = opensend.automations().enroll(\"auto_welcome\", json!({\n    \"email\": \"ada@example.com\",\n}))?;",
         "cli": "opensend automations enroll auto_welcome --email ada@example.com",
         "mcp": "{\n  \"name\": \"automations_enroll\",\n  \"arguments\": {\n    \"id\": \"auto_welcome\",\n    \"email\": \"ada@example.com\"\n  }\n}",
-        "response": "{\n  \"object\": \"automation_run\",\n  \"id\": \"run_04\",\n  \"automationId\": \"auto_welcome\",\n  \"version\": 1,\n  \"email\": \"ada@example.com\",\n  \"contactId\": \"con_486cf92a1e02a43d335e2ff1\",\n  \"status\": \"waiting\",\n  \"stepId\": \"wait_open\",\n  \"source\": \"manual\",\n  \"test\": false,\n  \"reason\": null,\n  \"detail\": \"\",\n  \"wakeAt\": \"2026-11-29T09:30:00.000Z\",\n  \"startedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"finishedAt\": null,\n  \"data\": {},\n  \"steps\": [\n    {\n      \"id\": \"welcome\",\n      \"kind\": \"send_email\",\n      \"name\": \"Welcome to Acme\",\n      \"outcome\": \"sent\",\n      \"detail\": \"\",\n      \"emailId\": \"em_10\",\n      \"at\": \"2026-11-27T09:30:00.000Z\"\n    },\n    {\n      \"id\": \"wait_open\",\n      \"kind\": \"delay\",\n      \"name\": \"Delay\",\n      \"outcome\": \"waiting\",\n      \"detail\": \"Until 2026-11-29T09:30:00.000Z.\",\n      \"emailId\": null,\n      \"at\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ]\n}"
+        "response": "{\n  \"object\": \"automation_run\",\n  \"id\": \"run_04\",\n  \"automationId\": \"auto_welcome\",\n  \"version\": 1,\n  \"email\": \"ada@example.com\",\n  \"contactId\": \"con_486cf92a1e02a43d335e2ff1\",\n  \"status\": \"waiting\",\n  \"stepId\": \"wait_open\",\n  \"source\": \"manual\",\n  \"test\": false,\n  \"reason\": null,\n  \"detail\": \"\",\n  \"wakeAt\": \"2026-11-29T09:30:00.000Z\",\n  \"startedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"finishedAt\": null,\n  \"data\": {},\n  \"steps\": [\n    {\n      \"id\": \"welcome\",\n      \"kind\": \"send_email\",\n      \"name\": \"Welcome to Acme\",\n      \"outcome\": \"sent\",\n      \"detail\": \"\",\n      \"emailId\": \"em_d8d790004c97f598\",\n      \"at\": \"2026-11-27T09:30:00.000Z\"\n    },\n    {\n      \"id\": \"wait_open\",\n      \"kind\": \"delay\",\n      \"name\": \"Delay\",\n      \"outcome\": \"waiting\",\n      \"detail\": \"Until 2026-11-29T09:30:00.000Z.\",\n      \"emailId\": null,\n      \"at\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ]\n}"
       }
     },
     {
@@ -36294,7 +36364,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string | null",
           "required": true,
-          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month. `null` while it is not paused.",
+          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month, which ends by itself once the month has turned or the plan is larger. `null` while it is not paused.",
           "values": [
             "manual",
             "sender",
@@ -38378,7 +38448,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string | null",
           "required": true,
-          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month. `null` while it is not paused.",
+          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month, which ends by itself once the month has turned or the plan is larger. `null` while it is not paused.",
           "values": [
             "manual",
             "sender",
@@ -40519,7 +40589,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string | null",
           "required": true,
-          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month. `null` while it is not paused.",
+          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month, which ends by itself once the month has turned or the plan is larger. `null` while it is not paused.",
           "values": [
             "manual",
             "sender",
@@ -43740,7 +43810,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string | null",
           "required": true,
-          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month. `null` while it is not paused.",
+          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month, which ends by itself once the month has turned or the plan is larger. `null` while it is not paused.",
           "values": [
             "manual",
             "sender",
@@ -45824,7 +45894,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string | null",
           "required": true,
-          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month. `null` while it is not paused.",
+          "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month, which ends by itself once the month has turned or the plan is larger. `null` while it is not paused.",
           "values": [
             "manual",
             "sender",
@@ -48880,7 +48950,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "rust": "let result = opensend.runs().retry(\"run_03\", json!({\n    \"automationId\": \"auto_receipt\",\n}))?;",
         "cli": "opensend runs retry auto_receipt run_03",
         "mcp": "{\n  \"name\": \"runs_retry\",\n  \"arguments\": {\n    \"automationId\": \"auto_receipt\",\n    \"id\": \"run_03\"\n  }\n}",
-        "response": "{\n  \"object\": \"automation_run\",\n  \"id\": \"run_03\",\n  \"automationId\": \"auto_receipt\",\n  \"version\": 1,\n  \"email\": \"katherine@example.com\",\n  \"contactId\": null,\n  \"status\": \"waiting\",\n  \"stepId\": \"wait_review\",\n  \"source\": \"order.paid\",\n  \"test\": false,\n  \"reason\": null,\n  \"detail\": \"\",\n  \"wakeAt\": \"2026-11-30T09:30:00.000Z\",\n  \"startedAt\": \"2026-11-27T04:30:00.000Z\",\n  \"finishedAt\": null,\n  \"data\": {\n    \"order_id\": \"1038\"\n  },\n  \"steps\": [\n    {\n      \"id\": \"receipt\",\n      \"kind\": \"send_email\",\n      \"name\": \"Receipt\",\n      \"outcome\": \"failed\",\n      \"detail\": \"No value for total. Send it in the data of the event, or set it on the step.\",\n      \"emailId\": null,\n      \"at\": \"2026-11-27T04:30:00.000Z\"\n    },\n    {\n      \"id\": \"receipt\",\n      \"kind\": \"send_email\",\n      \"name\": \"Receipt\",\n      \"outcome\": \"sent\",\n      \"detail\": \"\",\n      \"emailId\": \"em_10\",\n      \"at\": \"2026-11-27T09:30:00.000Z\"\n    },\n    {\n      \"id\": \"wait_review\",\n      \"kind\": \"delay\",\n      \"name\": \"Delay\",\n      \"outcome\": \"waiting\",\n      \"detail\": \"Until 2026-11-30T09:30:00.000Z.\",\n      \"emailId\": null,\n      \"at\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ]\n}"
+        "response": "{\n  \"object\": \"automation_run\",\n  \"id\": \"run_03\",\n  \"automationId\": \"auto_receipt\",\n  \"version\": 1,\n  \"email\": \"katherine@example.com\",\n  \"contactId\": null,\n  \"status\": \"waiting\",\n  \"stepId\": \"wait_review\",\n  \"source\": \"order.paid\",\n  \"test\": false,\n  \"reason\": null,\n  \"detail\": \"\",\n  \"wakeAt\": \"2026-11-30T09:30:00.000Z\",\n  \"startedAt\": \"2026-11-27T04:30:00.000Z\",\n  \"finishedAt\": null,\n  \"data\": {\n    \"order_id\": \"1038\"\n  },\n  \"steps\": [\n    {\n      \"id\": \"receipt\",\n      \"kind\": \"send_email\",\n      \"name\": \"Receipt\",\n      \"outcome\": \"failed\",\n      \"detail\": \"No value for total. Send it in the data of the event, or set it on the step.\",\n      \"emailId\": null,\n      \"at\": \"2026-11-27T04:30:00.000Z\"\n    },\n    {\n      \"id\": \"receipt\",\n      \"kind\": \"send_email\",\n      \"name\": \"Receipt\",\n      \"outcome\": \"sent\",\n      \"detail\": \"\",\n      \"emailId\": \"em_ac40d2923bbce550\",\n      \"at\": \"2026-11-27T09:30:00.000Z\"\n    },\n    {\n      \"id\": \"wait_review\",\n      \"kind\": \"delay\",\n      \"name\": \"Delay\",\n      \"outcome\": \"waiting\",\n      \"detail\": \"Until 2026-11-30T09:30:00.000Z.\",\n      \"emailId\": null,\n      \"at\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ]\n}"
       }
     }
   ],
@@ -53845,7 +53915,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "The id of the plan: `free`, `pro` or `max`, `self_hosted` on a server a team hosts itself, or `none` while a workspace that has to be paid for waits for its plan and can do nothing."
+          "description": "The id of the plan: `free`, `starter`, `pro` or `max`, `self_hosted` on a server a team hosts itself, or `none` while a workspace that has to be paid for waits for its plan and can do nothing."
         },
         {
           "path": "plan.name",
@@ -53880,18 +53950,85 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "Until when the plan is paid for, or `null`."
         },
         {
+          "path": "plan.endsAt",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "When the plan ends, once it is cancelled. `null` while it renews by itself."
+        },
+        {
+          "path": "plan.next",
+          "depth": 1,
+          "type": "object | null",
+          "required": true,
+          "description": "The plan the workspace moves to when the paid period ends, after somebody chose a smaller one. `null` when no move is planned."
+        },
+        {
+          "path": "plan.next.id",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The id of the plan it moves to."
+        },
+        {
+          "path": "plan.next.name",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The name of that plan."
+        },
+        {
+          "path": "plan.next.interval",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "How that plan is paid: by the `month` or by the `year`.",
+          "values": [
+            "month",
+            "year"
+          ]
+        },
+        {
+          "path": "plan.next.startsAt",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "When that plan starts."
+        },
+        {
+          "path": "plan.onHold",
+          "depth": 1,
+          "type": "object | null",
+          "required": true,
+          "description": "The paid plan that is on hold, because a payment did not go through or the subscription is paused. It comes back once that is settled. `null` when nothing is on hold."
+        },
+        {
+          "path": "plan.onHold.id",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The id of the plan on hold."
+        },
+        {
+          "path": "plan.onHold.name",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The name of that plan."
+        },
+        {
           "path": "plan.extraEmailCents",
           "depth": 1,
           "type": "number | null",
           "required": true,
-          "description": "What every 1,000 emails past a limit cost on this plan, in cents of a US dollar, or `null`."
+          "description": "Always `null`, and kept so that programs written before 2026-12-22 still work: no plan charges for emails past its limit."
         },
         {
           "path": "plan.stopsAtLimit",
           "depth": 1,
           "type": "boolean",
           "required": true,
-          "description": "Whether sending stops when the emails of the month are used up."
+          "description": "Whether sending stops when the emails of the month are used up, until the count starts again or the workspace moves to a larger plan. It does on every plan sold here."
         },
         {
           "path": "limits",
@@ -53947,21 +54084,21 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "object",
           "required": true,
-          "description": "What this month has used beyond the plan. Zero on a plan that stops at its limits."
+          "description": "Kept so that programs written before 2026-12-22 still work. Both numbers are zero."
         },
         {
           "path": "extra.emails",
           "depth": 1,
           "type": "integer",
           "required": true,
-          "description": "How many emails went past the limits of the plan this month."
+          "description": "Always `0`: no email is sent past the limits of a plan."
         },
         {
           "path": "extra.cents",
           "depth": 1,
           "type": "integer",
           "required": true,
-          "description": "What they cost so far, in cents of a US dollar."
+          "description": "Always `0`: nothing is charged beyond the price of the plan."
         },
         {
           "path": "viewer",
@@ -54156,7 +54293,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "rust": "let result = opensend.workspace().get()?;",
         "cli": "opensend workspace get",
         "mcp": "{\n  \"name\": \"workspace_get\",\n  \"arguments\": {}\n}",
-        "response": "{\n  \"object\": \"workspace\",\n  \"id\": \"ws_demo\",\n  \"name\": \"Acme Mail\",\n  \"slug\": \"acme-mail\",\n  \"image\": null,\n  \"named\": true,\n  \"plan\": {\n    \"id\": \"growth\",\n    \"name\": \"Growth\",\n    \"renewsAt\": \"2026-12-01T00:00:00.000Z\",\n    \"interval\": null,\n    \"paidUntil\": null,\n    \"extraEmailCents\": null,\n    \"stopsAtLimit\": false\n  },\n  \"limits\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325,\n      \"limit\": 30000\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185,\n      \"limit\": 10000\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3,\n      \"limit\": 5\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6,\n      \"limit\": 10\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900,\n      \"limit\": 1000000\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234221116,\n      \"limit\": 10737418240\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0,\n      \"limit\": 30000\n    }\n  ],\n  \"usage\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234221116\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0\n    }\n  ],\n  \"extra\": {\n    \"emails\": 0,\n    \"cents\": 0\n  },\n  \"viewer\": {\n    \"name\": \"Backend\",\n    \"email\": \"\",\n    \"image\": null,\n    \"kind\": \"key\",\n    \"role\": null\n  },\n  \"storage\": \"memory\",\n  \"services\": [\n    {\n      \"id\": \"api\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"sending\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"receiving\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"webhooks\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"payments\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"assistant\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"images\",\n      \"state\": \"ok\"\n    }\n  ],\n  \"unsubscribePage\": {\n    \"title\": \"You are unsubscribed\",\n    \"message\": \"You will not get any more emails from this list. It can take a day to reach every sender.\",\n    \"button\": \"Subscribe again\",\n    \"accent\": \"#0a0a0b\",\n    \"askReason\": true,\n    \"showLogo\": true\n  },\n  \"billingEmail\": \"billing@example.com\",\n  \"replyTo\": \"\",\n  \"hostImages\": true,\n  \"createdAt\": \"2026-01-15T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"workspace\",\n  \"id\": \"ws_demo\",\n  \"name\": \"Acme Mail\",\n  \"slug\": \"acme-mail\",\n  \"image\": null,\n  \"named\": true,\n  \"plan\": {\n    \"id\": \"growth\",\n    \"name\": \"Growth\",\n    \"renewsAt\": \"2026-12-01T00:00:00.000Z\",\n    \"interval\": null,\n    \"paidUntil\": null,\n    \"endsAt\": null,\n    \"next\": null,\n    \"onHold\": null,\n    \"extraEmailCents\": null,\n    \"stopsAtLimit\": false\n  },\n  \"limits\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325,\n      \"limit\": 30000\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185,\n      \"limit\": 10000\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3,\n      \"limit\": 5\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6,\n      \"limit\": 10\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900,\n      \"limit\": 1000000\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234221116,\n      \"limit\": 10737418240\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0,\n      \"limit\": 30000\n    }\n  ],\n  \"usage\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234221116\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0\n    }\n  ],\n  \"extra\": {\n    \"emails\": 0,\n    \"cents\": 0\n  },\n  \"viewer\": {\n    \"name\": \"Backend\",\n    \"email\": \"\",\n    \"image\": null,\n    \"kind\": \"key\",\n    \"role\": null\n  },\n  \"storage\": \"memory\",\n  \"services\": [\n    {\n      \"id\": \"api\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"sending\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"receiving\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"webhooks\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"payments\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"assistant\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"images\",\n      \"state\": \"ok\"\n    }\n  ],\n  \"unsubscribePage\": {\n    \"title\": \"You are unsubscribed\",\n    \"message\": \"You will not get any more emails from this list. It can take a day to reach every sender.\",\n    \"button\": \"Subscribe again\",\n    \"accent\": \"#0a0a0b\",\n    \"askReason\": true,\n    \"showLogo\": true\n  },\n  \"billingEmail\": \"billing@example.com\",\n  \"replyTo\": \"\",\n  \"hostImages\": true,\n  \"createdAt\": \"2026-01-15T09:30:00.000Z\"\n}"
       }
     },
     {
@@ -54320,7 +54457,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "The id of the plan: `free`, `pro` or `max`, `self_hosted` on a server a team hosts itself, or `none` while a workspace that has to be paid for waits for its plan and can do nothing."
+          "description": "The id of the plan: `free`, `starter`, `pro` or `max`, `self_hosted` on a server a team hosts itself, or `none` while a workspace that has to be paid for waits for its plan and can do nothing."
         },
         {
           "path": "plan.name",
@@ -54355,18 +54492,85 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "description": "Until when the plan is paid for, or `null`."
         },
         {
+          "path": "plan.endsAt",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "When the plan ends, once it is cancelled. `null` while it renews by itself."
+        },
+        {
+          "path": "plan.next",
+          "depth": 1,
+          "type": "object | null",
+          "required": true,
+          "description": "The plan the workspace moves to when the paid period ends, after somebody chose a smaller one. `null` when no move is planned."
+        },
+        {
+          "path": "plan.next.id",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The id of the plan it moves to."
+        },
+        {
+          "path": "plan.next.name",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The name of that plan."
+        },
+        {
+          "path": "plan.next.interval",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "How that plan is paid: by the `month` or by the `year`.",
+          "values": [
+            "month",
+            "year"
+          ]
+        },
+        {
+          "path": "plan.next.startsAt",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "When that plan starts."
+        },
+        {
+          "path": "plan.onHold",
+          "depth": 1,
+          "type": "object | null",
+          "required": true,
+          "description": "The paid plan that is on hold, because a payment did not go through or the subscription is paused. It comes back once that is settled. `null` when nothing is on hold."
+        },
+        {
+          "path": "plan.onHold.id",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The id of the plan on hold."
+        },
+        {
+          "path": "plan.onHold.name",
+          "depth": 2,
+          "type": "string",
+          "required": true,
+          "description": "The name of that plan."
+        },
+        {
           "path": "plan.extraEmailCents",
           "depth": 1,
           "type": "number | null",
           "required": true,
-          "description": "What every 1,000 emails past a limit cost on this plan, in cents of a US dollar, or `null`."
+          "description": "Always `null`, and kept so that programs written before 2026-12-22 still work: no plan charges for emails past its limit."
         },
         {
           "path": "plan.stopsAtLimit",
           "depth": 1,
           "type": "boolean",
           "required": true,
-          "description": "Whether sending stops when the emails of the month are used up."
+          "description": "Whether sending stops when the emails of the month are used up, until the count starts again or the workspace moves to a larger plan. It does on every plan sold here."
         },
         {
           "path": "limits",
@@ -54422,21 +54626,21 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "object",
           "required": true,
-          "description": "What this month has used beyond the plan. Zero on a plan that stops at its limits."
+          "description": "Kept so that programs written before 2026-12-22 still work. Both numbers are zero."
         },
         {
           "path": "extra.emails",
           "depth": 1,
           "type": "integer",
           "required": true,
-          "description": "How many emails went past the limits of the plan this month."
+          "description": "Always `0`: no email is sent past the limits of a plan."
         },
         {
           "path": "extra.cents",
           "depth": 1,
           "type": "integer",
           "required": true,
-          "description": "What they cost so far, in cents of a US dollar."
+          "description": "Always `0`: nothing is charged beyond the price of the plan."
         },
         {
           "path": "viewer",
@@ -54631,7 +54835,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "rust": "let result = opensend.workspace().update(json!({\"name\": \"Acme Mail\"}))?;",
         "cli": "opensend workspace update --name 'Acme Mail'",
         "mcp": "{\n  \"name\": \"workspace_update\",\n  \"arguments\": {\n    \"name\": \"Acme Mail\"\n  }\n}",
-        "response": "{\n  \"object\": \"workspace\",\n  \"id\": \"ws_demo\",\n  \"name\": \"Acme Mail\",\n  \"slug\": \"acme-mail\",\n  \"image\": null,\n  \"named\": true,\n  \"plan\": {\n    \"id\": \"growth\",\n    \"name\": \"Growth\",\n    \"renewsAt\": \"2026-12-01T00:00:00.000Z\",\n    \"interval\": null,\n    \"paidUntil\": null,\n    \"extraEmailCents\": null,\n    \"stopsAtLimit\": false\n  },\n  \"limits\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325,\n      \"limit\": 30000\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185,\n      \"limit\": 10000\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3,\n      \"limit\": 5\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6,\n      \"limit\": 10\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900,\n      \"limit\": 1000000\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234221116,\n      \"limit\": 10737418240\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0,\n      \"limit\": 30000\n    }\n  ],\n  \"usage\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234221116\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0\n    }\n  ],\n  \"extra\": {\n    \"emails\": 0,\n    \"cents\": 0\n  },\n  \"viewer\": {\n    \"name\": \"Backend\",\n    \"email\": \"\",\n    \"image\": null,\n    \"kind\": \"key\",\n    \"role\": null\n  },\n  \"storage\": \"memory\",\n  \"services\": [\n    {\n      \"id\": \"api\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"sending\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"receiving\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"webhooks\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"payments\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"assistant\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"images\",\n      \"state\": \"ok\"\n    }\n  ],\n  \"unsubscribePage\": {\n    \"title\": \"You are unsubscribed\",\n    \"message\": \"You will not get any more emails from this list. It can take a day to reach every sender.\",\n    \"button\": \"Subscribe again\",\n    \"accent\": \"#0a0a0b\",\n    \"askReason\": true,\n    \"showLogo\": true\n  },\n  \"billingEmail\": \"billing@example.com\",\n  \"replyTo\": \"\",\n  \"hostImages\": true,\n  \"createdAt\": \"2026-01-15T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"workspace\",\n  \"id\": \"ws_demo\",\n  \"name\": \"Acme Mail\",\n  \"slug\": \"acme-mail\",\n  \"image\": null,\n  \"named\": true,\n  \"plan\": {\n    \"id\": \"growth\",\n    \"name\": \"Growth\",\n    \"renewsAt\": \"2026-12-01T00:00:00.000Z\",\n    \"interval\": null,\n    \"paidUntil\": null,\n    \"endsAt\": null,\n    \"next\": null,\n    \"onHold\": null,\n    \"extraEmailCents\": null,\n    \"stopsAtLimit\": false\n  },\n  \"limits\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325,\n      \"limit\": 30000\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185,\n      \"limit\": 10000\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914,\n      \"limit\": 20000\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3,\n      \"limit\": 5\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6,\n      \"limit\": 10\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900,\n      \"limit\": 1000000\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234221116,\n      \"limit\": 10737418240\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0,\n      \"limit\": 30000\n    }\n  ],\n  \"usage\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 29325\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234221116\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0\n    }\n  ],\n  \"extra\": {\n    \"emails\": 0,\n    \"cents\": 0\n  },\n  \"viewer\": {\n    \"name\": \"Backend\",\n    \"email\": \"\",\n    \"image\": null,\n    \"kind\": \"key\",\n    \"role\": null\n  },\n  \"storage\": \"memory\",\n  \"services\": [\n    {\n      \"id\": \"api\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"sending\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"receiving\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"webhooks\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"payments\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"assistant\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"images\",\n      \"state\": \"ok\"\n    }\n  ],\n  \"unsubscribePage\": {\n    \"title\": \"You are unsubscribed\",\n    \"message\": \"You will not get any more emails from this list. It can take a day to reach every sender.\",\n    \"button\": \"Subscribe again\",\n    \"accent\": \"#0a0a0b\",\n    \"askReason\": true,\n    \"showLogo\": true\n  },\n  \"billingEmail\": \"billing@example.com\",\n  \"replyTo\": \"\",\n  \"hostImages\": true,\n  \"createdAt\": \"2026-01-15T09:30:00.000Z\"\n}"
       }
     },
     {
@@ -54670,9 +54874,10 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": false,
-          "description": "The plan to buy for the new workspace: `pro` or `max`. Needed once you have your free workspace, since one person has one. While you have none, or on a server a team hosts itself, the workspace is made at once and this is ignored.",
+          "description": "The plan to buy for the new workspace: `starter`, `pro` or `max`. Needed once you have your free workspace, since one person has one. While you have none, or on a server a team hosts itself, the workspace is made at once and this is ignored.",
           "values": [
             "free",
+            "starter",
             "pro",
             "max"
           ]
@@ -54730,7 +54935,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "The id of the plan the workspace is on: `free`, `pro` or `max`, `self_hosted` on a server a team hosts itself, or `none` while a workspace that has to be paid for waits for its plan."
+          "description": "The id of the plan the workspace is on: `free`, `starter`, `pro` or `max`, `self_hosted` on a server a team hosts itself, or `none` while a workspace that has to be paid for waits for its plan."
         },
         {
           "path": "workspace.role",
@@ -55881,7 +56086,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "billing",
-      "description": "The plans, what each allows, what it costs by the month and by the year, what emails past a limit cost, and which one the workspace is on.",
+      "description": "The plans, what each allows, what it costs by the month and by the year, and which one the workspace is on. A plan has one price: at its limit sending stops, and a larger plan allows more.",
       "input": [],
       "output": [
         {
@@ -55910,9 +56115,10 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "The id of the plan: `free`, `pro` or `max`.",
+          "description": "The id of the plan: `free`, `starter`, `pro` or `max`.",
           "values": [
             "free",
+            "starter",
             "pro",
             "max"
           ]
@@ -55943,7 +56149,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "number | null",
           "required": true,
-          "description": "What every 1,000 emails past a limit cost, in cents of a US dollar. `null` when sending stops at the limit instead."
+          "description": "Always `null`, and kept so that programs written before 2026-12-22 still work: sending stops at the limit of a plan, and nothing is charged past it."
         },
         {
           "path": "data[].limits",
@@ -56004,7 +56210,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "rust": "let result = opensend.billing().plans()?;",
         "cli": "opensend billing plans",
         "mcp": "{\n  \"name\": \"billing_plans\",\n  \"arguments\": {}\n}",
-        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"plan\",\n      \"id\": \"free\",\n      \"name\": \"Free\",\n      \"priceCents\": 0,\n      \"yearlyPriceCents\": 0,\n      \"extraEmailCents\": null,\n      \"limits\": {\n        \"transactional\": 100,\n        \"marketing\": 100,\n        \"received\": 100,\n        \"contacts\": 500,\n        \"domains\": 2,\n        \"members\": 1,\n        \"requests\": 100000,\n        \"storage\": 1073741824\n      },\n      \"current\": false,\n      \"sold\": false,\n      \"soldYearly\": false\n    },\n    {\n      \"object\": \"plan\",\n      \"id\": \"pro\",\n      \"name\": \"Pro\",\n      \"priceCents\": 1000,\n      \"yearlyPriceCents\": 10000,\n      \"extraEmailCents\": 60,\n      \"limits\": {\n        \"transactional\": 10000,\n        \"marketing\": 10000,\n        \"received\": 10000,\n        \"contacts\": 20000,\n        \"domains\": 50,\n        \"members\": 5,\n        \"requests\": 1000000,\n        \"storage\": 10737418240\n      },\n      \"current\": false,\n      \"sold\": true,\n      \"soldYearly\": false\n    },\n    {\n      \"object\": \"plan\",\n      \"id\": \"max\",\n      \"name\": \"Max\",\n      \"priceCents\": 3000,\n      \"yearlyPriceCents\": 30000,\n      \"extraEmailCents\": 40,\n      \"limits\": {\n        \"transactional\": 50000,\n        \"marketing\": 50000,\n        \"received\": 50000,\n        \"requests\": 10000000,\n        \"storage\": 107374182400\n      },\n      \"current\": false,\n      \"sold\": true,\n      \"soldYearly\": false\n    }\n  ],\n  \"connected\": true,\n  \"interval\": null\n}"
+        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"plan\",\n      \"id\": \"free\",\n      \"name\": \"Free\",\n      \"priceCents\": 0,\n      \"yearlyPriceCents\": 0,\n      \"extraEmailCents\": null,\n      \"limits\": {\n        \"transactional\": 100,\n        \"marketing\": 100,\n        \"received\": 100,\n        \"contacts\": 500,\n        \"domains\": 1,\n        \"members\": 1,\n        \"requests\": 100000,\n        \"storage\": 1073741824\n      },\n      \"current\": false,\n      \"sold\": false,\n      \"soldYearly\": false\n    },\n    {\n      \"object\": \"plan\",\n      \"id\": \"starter\",\n      \"name\": \"Starter\",\n      \"priceCents\": 2000,\n      \"yearlyPriceCents\": 20000,\n      \"extraEmailCents\": null,\n      \"limits\": {\n        \"transactional\": 20000,\n        \"marketing\": 20000,\n        \"received\": 20000,\n        \"contacts\": 50000,\n        \"requests\": 1000000,\n        \"storage\": 10737418240\n      },\n      \"current\": false,\n      \"sold\": false,\n      \"soldYearly\": false\n    },\n    {\n      \"object\": \"plan\",\n      \"id\": \"pro\",\n      \"name\": \"Pro\",\n      \"priceCents\": 6000,\n      \"yearlyPriceCents\": 60000,\n      \"extraEmailCents\": null,\n      \"limits\": {\n        \"transactional\": 100000,\n        \"marketing\": 100000,\n        \"received\": 100000,\n        \"contacts\": 200000,\n        \"requests\": 1000000,\n        \"storage\": 10737418240\n      },\n      \"current\": false,\n      \"sold\": true,\n      \"soldYearly\": false\n    },\n    {\n      \"object\": \"plan\",\n      \"id\": \"max\",\n      \"name\": \"Max\",\n      \"priceCents\": 20000,\n      \"yearlyPriceCents\": 200000,\n      \"extraEmailCents\": null,\n      \"limits\": {\n        \"transactional\": 500000,\n        \"marketing\": 500000,\n        \"received\": 500000,\n        \"requests\": 10000000,\n        \"storage\": 107374182400\n      },\n      \"current\": false,\n      \"sold\": true,\n      \"soldYearly\": false\n    }\n  ],\n  \"connected\": true,\n  \"interval\": null\n}"
       }
     },
     {
@@ -56020,16 +56226,17 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "billing",
-      "description": "Answers with the address of a checkout page for a plan, paid by the month or by the year. The plan changes once it is paid.",
+      "description": "Answers with the address of a checkout page for a plan, paid by the month or by the year. The plan changes once it is paid. A workspace that already pays for a plan gets the address of its billing page instead, where it moves to another plan or period, so that it never pays for two.",
       "input": [
         {
           "path": "planId",
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "The plan to buy: `pro` or `max`.",
+          "description": "The plan to buy: `starter`, `pro` or `max`.",
           "values": [
             "free",
+            "starter",
             "pro",
             "max"
           ]
@@ -56059,7 +56266,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "The address of the page to send the person to."
+          "description": "The address of the page to send the person to: the checkout, or the billing page."
         }
       ],
       "example": {
@@ -56105,7 +56312,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": true,
-          "description": "The address of the page to send the person to."
+          "description": "The address of the page to send the person to: the checkout, or the billing page."
         }
       ],
       "example": {
@@ -56715,7 +56922,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "The id of the plan the workspace is on: `free`, `pro` or `max`, `self_hosted` on a server a team hosts itself, or `none` while a workspace that has to be paid for waits for its plan."
+          "description": "The id of the plan the workspace is on: `free`, `starter`, `pro` or `max`, `self_hosted` on a server a team hosts itself, or `none` while a workspace that has to be paid for waits for its plan."
         },
         {
           "path": "workspaces[].role",
@@ -56873,7 +57080,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "The id of the plan the workspace is on: `free`, `pro` or `max`, `self_hosted` on a server a team hosts itself, or `none` while a workspace that has to be paid for waits for its plan."
+          "description": "The id of the plan the workspace is on: `free`, `starter`, `pro` or `max`, `self_hosted` on a server a team hosts itself, or `none` while a workspace that has to be paid for waits for its plan."
         },
         {
           "path": "workspaces[].role",
@@ -57100,7 +57307,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "string",
           "required": true,
-          "description": "The id of the plan the workspace is on: `free`, `pro` or `max`, `self_hosted` on a server a team hosts itself, or `none` while a workspace that has to be paid for waits for its plan."
+          "description": "The id of the plan the workspace is on: `free`, `starter`, `pro` or `max`, `self_hosted` on a server a team hosts itself, or `none` while a workspace that has to be paid for waits for its plan."
         },
         {
           "path": "workspaces[].role",

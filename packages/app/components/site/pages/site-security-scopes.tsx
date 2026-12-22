@@ -9,6 +9,7 @@ import {
 } from '@/constants/site-security'
 import type { SiteSecurityView } from '@/types/types/site-security'
 import { m } from '@repo/messages/paraglide/messages'
+import { AnimatedNumber } from '@repo/ui/components/animated-number'
 import { DataTable } from '@repo/ui/components/data-table'
 import { FigureTabs } from '@repo/ui/components/figure-tabs'
 import { useState } from 'react'
@@ -35,10 +36,12 @@ export function SiteSecurityScopes() {
         empty={{ title: m['site.security.scopesTable']() }}
       />
       <p className="text-muted-foreground text-xs tabular-nums">
-        {m['site.security.scopesCount']({
-          count: scopes.length,
-          total: DOCS_INDEX.scopes.length,
-        })}{' '}
+        <AnimatedNumber
+          value={m['site.security.scopesCount']({
+            count: scopes.length,
+            total: DOCS_INDEX.scopes.length,
+          })}
+        />{' '}
         {m['site.security.scopesAll']({
           holders: siteSecurityAll(),
           total: DOCS_INDEX.scopes.length,

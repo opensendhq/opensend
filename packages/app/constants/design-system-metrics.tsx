@@ -10,6 +10,7 @@ import type {
 import { TIME_RANGES } from '@repo/api/constants/ranges'
 import type { TimeRange } from '@repo/api/types/types/ranges'
 import { m } from '@repo/messages/paraglide/messages'
+import { AnimatedNumber } from '@repo/ui/components/animated-number'
 import { DATA_CELL_KINDS, DATA_COLUMN_ALIGNS, DATA_HIDE_BELOWS } from '@repo/ui/constants/ui'
 import type { TimeFilterValues } from '@repo/ui/types/interfaces/analytics'
 import type { DataColumn } from '@repo/ui/types/types/ui'
@@ -155,7 +156,7 @@ export const DESIGN_SYSTEM_METRICS_DOMAIN_COLUMNS =
       id: 'sent',
       header: m['dashboard.designSystemMetrics.domainColumns.1.header'](),
       align: DATA_COLUMN_ALIGNS.END,
-      cell: (row) => <span className="tabular-nums">{row.sent.toLocaleString()}</span>,
+      cell: (row) => <AnimatedNumber value={row.sent} />,
     },
     ...DESIGN_SYSTEM_METRICS_EVENT_LIST.map<DataColumn<DesignSystemMetricsDomainRow>>((event) => ({
       id: event.id,

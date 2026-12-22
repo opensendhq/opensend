@@ -66,6 +66,8 @@ export const DASHBOARD_TOPIC_DESCRIPTION_MAX: number = 300
 
 export const DASHBOARD_TOPIC_FIELD: string = 'topicId'
 
+export const DASHBOARD_TOPICS_FIELD: string = 'topics'
+
 export const DASHBOARD_PROPERTY_WORDS: Record<DashboardPropertyType, string> = {
   [DASHBOARD_PROPERTY_TYPES.STRING]: 'text',
   [DASHBOARD_PROPERTY_TYPES.NUMBER]: 'a number',

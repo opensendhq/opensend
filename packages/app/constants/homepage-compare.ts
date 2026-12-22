@@ -126,5 +126,7 @@ export const HOMEPAGE_COMPARE_LARGE: number = 50_000
 
 export const HOMEPAGE_COMPARE_CONTACTS: number = 15_000
 
+export const HOMEPAGE_COMPARE_SENDS: number = 4
+
 export const HOMEPAGE_COMPARE_OURS_ID: string = 'ours'
 

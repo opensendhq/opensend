@@ -29,15 +29,11 @@ import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
 
 const feature = (slug: string): string => fillPath(APP_PATHS.FEATURE, { feature: slug })
 
-export const SITE_MARKETING_TEMPLATES_PATH: string = feature('templates')
-
 export const SITE_MARKETING_AUDIENCES_PATH: string = feature('audiences')
 
 export const SITE_MARKETING_AUTOMATIONS_PATH: string = feature('automations')
 
 export const SITE_MARKETING_METRICS_PATH: string = feature('metrics')
-
-export const SITE_MARKETING_LINKS_CLASS: string = 'flex flex-wrap items-center gap-x-6 gap-y-2'
 
 export const SITE_MARKETING_FACTS: HomepageFact[] = [
   {

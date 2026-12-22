@@ -1,8 +1,4 @@
-import {
-  DASHBOARD_EMAIL_SENT_DETAIL,
-  DASHBOARD_LIMIT_IDS,
-  DASHBOARD_LOG_SCOPE,
-} from '#api/constants/dashboard'
+import { DASHBOARD_EMAIL_SENT_DETAIL, DASHBOARD_LOG_SCOPE } from '#api/constants/dashboard'
 import {
   DASHBOARD_EMAIL_DUE_DETAIL,
   DASHBOARD_EMAIL_FILES_GONE,
@@ -35,7 +31,7 @@ import { topicApplied } from '#api/lib/dashboard/email-topic'
 import { dashboardErrorOf } from '#api/lib/dashboard/errors'
 import { handOver } from '#api/lib/dashboard/hand-over'
 import { countMetric } from '#api/lib/dashboard/metrics'
-import { uncountEmails } from '#api/lib/dashboard/plan-usage'
+import { uncountEmail } from '#api/lib/dashboard/plan-usage'
 import { sandboxDrawn, settleSandboxEmails } from '#api/lib/dashboard/sandbox'
 import { emitWebhookEvent } from '#api/lib/dashboard/webhook-delivery'
 import { createLog } from '#api/lib/log'
@@ -141,23 +137,6 @@ const holdLater = (
 ): Promise<DashboardHeldEmailRow> =>
   store.put(DASHBOARD_COLLECTIONS.HELD_EMAILS, { ...hold, updatedAt: now, dueAt })
 
-const givenBack = async (
-  store: DashboardStore,
-  ports: DashboardPorts,
-  email: DashboardEmailRow,
-  count: number,
-): Promise<void> => {
-  if (count <= 0) return
-  if (email.mode === DASHBOARD_MODES.TEST) {
-    await sandboxDrawn(store, ports, email.workspaceId, -count)
-    return
-  }
-  await uncountEmails(store, ports, email.workspaceId, DASHBOARD_LIMIT_IDS.TRANSACTIONAL, {
-    id: email.id,
-    count,
-  })
-}
-
 const handOverTried = async (
   store: DashboardStore,
   ports: DashboardPorts,
@@ -255,7 +234,7 @@ const heldFailed = async (
     events: [...row.events, { type: DASHBOARD_EMAIL_STATUSES.FAILED, at: now, detail }],
   })
   await holdRemoved(store, ports, hold)
-  await givenBack(store, ports, email, hold.counted)
+  await uncountEmail(store, ports, email, hold.counted)
   await emitWebhookEvent(
     store,
     ports,
@@ -275,7 +254,7 @@ const heldSettled = async (
   now: number,
 ): Promise<DashboardHeldHandOver> => {
   await holdRemoved(store, ports, hold)
-  await givenBack(store, ports, email, hold.counted - recipientsOf(email))
+  await uncountEmail(store, ports, email, hold.counted - recipientsOf(email))
   if (email.mode === DASHBOARD_MODES.TEST) {
     await settleSandboxEmails(store, ports, [email])
   } else {

@@ -3,7 +3,7 @@ import {
   HOMEPAGE_AGENT_STEP_MS,
   HOMEPAGE_AGENT_STEPS,
   HOMEPAGE_BROADCAST_RECIPIENTS,
-  HOMEPAGE_CODE_CHIP_CLASS,
+  HOMEPAGE_TOOL_CHIP_CLASS,
 } from '@/constants/homepage'
 import { CheckCircle, Megaphone } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
@@ -67,7 +67,7 @@ export function HomepageAskPreview() {
                       ) : (
                         <PixelLoader className="text-muted-foreground size-3.5" />
                       )}
-                      <code className={HOMEPAGE_CODE_CHIP_CLASS}>{entry.tool}</code>
+                      <code className={HOMEPAGE_TOOL_CHIP_CLASS}>{entry.tool}</code>
                       <span className="text-muted-foreground min-w-0 truncate text-[13px]">
                         {entry.detail()}
                       </span>

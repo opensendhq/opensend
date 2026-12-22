@@ -185,6 +185,22 @@ export const BLOG_COVER_GRID_CELLS: string[] = [
 
 export const BLOG_COVER_GRID_PICK: string = 'sixth'
 
+export const BLOG_COVER_TALLY_ROWS: string[] = ['first', 'second', 'third', 'fourth', 'fifth']
+
+export const BLOG_COVER_TALLY_WIDE: number = 16
+
+export const BLOG_COVER_SQUARE_CLASS: string = 'block size-[26px] rounded-[6px]'
+
+export const BLOG_COVER_SQUARE_EMPTY_CLASS: string = 'bg-gray-4'
+
+export const BLOG_COVER_LINE_CLASS: string =
+  'flex items-center whitespace-pre text-[74px] font-semibold leading-none tracking-[-0.045em]'
+
+export const BLOG_COVER_LINE_PICK: number = 1
+
+export const BLOG_COVER_LINE_PICK_CLASS: string =
+  'bg-tone text-tone-on -my-3 rounded-[12px] px-3 py-3'
+
 export const BLOG_COVER_IMAGE_CLASS: string =
   'bg-muted rounded-surface block aspect-[1200/630] w-full border object-cover'
 

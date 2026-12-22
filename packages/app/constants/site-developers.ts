@@ -2,6 +2,7 @@ import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { SITE_MS_PER_HOUR } from '@/constants/site'
 import { siteCliNoted, siteLanguagesNoted } from '@/constants/site-changelog-npm'
+import { SITE_EMAIL_API_RATE_QUESTION } from '@/constants/site-email-api'
 import { siteDocsSignpost } from '@/constants/site-signposts'
 import { homepageCount } from '@/lib/homepage-pricing'
 import type { HomepageFact } from '@/types/interfaces/homepage'
@@ -142,5 +143,6 @@ export const siteDevelopersQuestions = (): FaqEntry[] => [
     q: m['site.developers.twiceQ'](),
     a: m['site.developers.twiceA']({ hours: SITE_DEVELOPERS_REPEAT_HOURS }),
   },
+  SITE_EMAIL_API_RATE_QUESTION(),
   { q: m['homepage.questions.agentQ'](), a: m['homepage.questions.agentA']() },
 ]

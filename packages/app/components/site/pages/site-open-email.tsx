@@ -9,7 +9,7 @@ import { SiteFigure } from '@/components/site/site-figure'
 import { SiteHero } from '@/components/site/site-hero'
 import { SiteIntro } from '@/components/site/site-intro'
 import { SitePage } from '@/components/site/site-page'
-import { SITE_STEPS_REVERSED_CLASS } from '@/constants/site'
+import { SITE_CARD_CLASS, SITE_STEPS_REVERSED_CLASS } from '@/constants/site'
 import {
   SITE_OPEN_EMAIL_COMPARED,
   SITE_OPEN_EMAIL_DIFFERENCES,
@@ -49,7 +49,7 @@ export function SiteOpenEmail() {
           rest={m['site.openEmail.comparedRest']({ name: OPEN_EMAIL_NAME, platform: APP_NAME })}
         />
         <SiteFigure>
-          <div className="bg-card rounded-surface shadow-raised min-w-0 border p-5 sm:p-6">
+          <div className={SITE_CARD_CLASS}>
             <DocsBlocks blocks={SITE_OPEN_EMAIL_COMPARED} />
           </div>
         </SiteFigure>
@@ -63,7 +63,7 @@ export function SiteOpenEmail() {
         />
         <div className={SITE_STEPS_REVERSED_CLASS}>
           <SiteFigure>
-            <div className="bg-card rounded-surface shadow-raised min-w-0 border p-5 sm:p-6">
+            <div className={SITE_CARD_CLASS}>
               <DocsBlocks blocks={SITE_OPEN_EMAIL_SETUP} />
             </div>
           </SiteFigure>

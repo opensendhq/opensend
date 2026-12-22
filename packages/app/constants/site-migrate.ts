@@ -1,10 +1,11 @@
 import { DOCS_BLOCK_KINDS } from '@/constants/docs'
 import { DOCS_PAGE_RESEND } from '@/constants/docs-pages-resend'
 import { DOCS_RESEND_BASE, DOCS_RESEND_NODE } from '@/constants/docs-snippets'
+import { docsSectionBlocks } from '@/lib/docs-sections'
 import type { HomepageFact } from '@/types/interfaces/homepage'
 import type { SiteStep } from '@/types/interfaces/site'
 import type { SiteMigrateSections, SiteMigrateStepIds } from '@/types/interfaces/site-migrate'
-import type { DocsBlock, DocsBlockKind } from '@/types/types/docs'
+import type { DocsBlock } from '@/types/types/docs'
 import {
   ArrowsClockwise,
   ArrowsLeftRight,
@@ -53,23 +54,20 @@ export const SITE_MIGRATE_NODE: string = DOCS_RESEND_NODE.replace(
   SITE_MIGRATE_ADDRESS,
 )
 
-const blocksOf = (section: string, kind: DocsBlockKind): DocsBlock[] =>
-  DOCS_PAGE_RESEND.sections
-    .filter((entry) => entry.id === section)
-    .flatMap((entry) => entry.blocks)
-    .filter((block) => block.kind === kind)
-
-export const SITE_MIGRATE_SETTINGS: DocsBlock[] = blocksOf(
+export const SITE_MIGRATE_SETTINGS: DocsBlock[] = docsSectionBlocks(
+  DOCS_PAGE_RESEND,
   SITE_MIGRATE_SECTIONS.ADDRESS,
   DOCS_BLOCK_KINDS.TABLE,
 )
 
-export const SITE_MIGRATE_BRINGS: DocsBlock[] = blocksOf(
+export const SITE_MIGRATE_BRINGS: DocsBlock[] = docsSectionBlocks(
+  DOCS_PAGE_RESEND,
   SITE_MIGRATE_SECTIONS.IMPORT,
   DOCS_BLOCK_KINDS.TABLE,
-)
+).slice(0, 1)
 
-export const SITE_MIGRATE_DOMAIN: DocsBlock[] = blocksOf(
+export const SITE_MIGRATE_DOMAIN: DocsBlock[] = docsSectionBlocks(
+  DOCS_PAGE_RESEND,
   SITE_MIGRATE_SECTIONS.DOMAINS,
   DOCS_BLOCK_KINDS.STEPS,
 )

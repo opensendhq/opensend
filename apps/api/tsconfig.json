@@ -5,6 +5,9 @@
     "scripts/**/*.ts",
     "test/**/*.ts"
   ],
+  "exclude": [
+    "test/docs/stacks"
+  ],
   "compilerOptions": {
     "types": [
       "node",

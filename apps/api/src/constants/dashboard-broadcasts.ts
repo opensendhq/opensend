@@ -3,15 +3,43 @@ import {
   DASHBOARD_UNSUBSCRIBE_REASONS,
 } from '#api/constants/dashboard-people'
 import { valuesOf } from '#api/constants/sets'
-import type { DashboardUnsubscribePageRow } from '#api/types/interfaces/dashboard'
+import type {
+  DashboardBroadcastProgress,
+  DashboardUnsubscribePageRow,
+} from '#api/types/interfaces/dashboard'
 import type {
   DashboardTopicOption,
   DashboardUnsubscribeLook,
 } from '#api/types/interfaces/dashboard-people'
 
+export const DASHBOARD_BROADCAST_NOT_STARTED: DashboardBroadcastProgress = {
+  failed: 0,
+  dueAt: null,
+  after: null,
+  going: [],
+  aside: {},
+  pausedReason: null,
+}
+
 export const DASHBOARD_BROADCAST_CHUNK: number = 25
 
-export const DASHBOARD_BROADCASTS_PER_TICK: number = 20
+export const DASHBOARD_BROADCAST_LANES: number = 5
+
+export const DASHBOARD_BROADCAST_PAGES: number = 5
+
+export const DASHBOARD_BROADCAST_ASIDE_GROUPS: number = 10
+
+export const DASHBOARD_BROADCAST_GIVE_UP_MS: number = 24 * 60 * 60 * 1000
+
+export const DASHBOARD_BROADCAST_CHARS_AT_ONCE: number = 8_000_000
+
+export const DASHBOARD_BROADCAST_ROUNDS_PER_TICK: number = 10
+
+export const DASHBOARD_BROADCAST_ROUNDS_MS: number = 30_000
+
+export const DASHBOARD_BROADCAST_LEASE_MS: number = 5 * 60 * 1000
+
+export const DASHBOARD_BROADCAST_EMAIL_SALT: string = 'broadcast email\n'
 
 export const DASHBOARD_UNSUBSCRIBE_SLOT: string = '{{unsubscribe_url}}'
 

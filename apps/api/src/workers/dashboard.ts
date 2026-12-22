@@ -1,5 +1,8 @@
-import { reportExtraEmails } from '#api/lib/dashboard/plan-usage'
-import { DASHBOARD_WORKER_HEADER, DASHBOARD_WORKER_NAME } from '#api/constants/dashboard'
+import {
+  DASHBOARD_LOG_SCOPE,
+  DASHBOARD_WORKER_HEADER,
+  DASHBOARD_WORKER_NAME,
+} from '#api/constants/dashboard'
 import { dashboardAuthFor } from '#api/lib/dashboard/auth'
 import { advanceAutomations } from '#api/lib/dashboard/automation-engine'
 import { advanceDueBroadcasts } from '#api/lib/dashboard/broadcast-send'
@@ -19,9 +22,12 @@ import { advanceSandbox } from '#api/lib/dashboard/sandbox'
 import { measureStorage } from '#api/lib/dashboard/storage-measure'
 import { dashboardStoreFor } from '#api/lib/dashboard/store'
 import { retryDueDeliveries } from '#api/lib/dashboard/webhook-delivery'
+import { createLog } from '#api/lib/log'
 import { dashboardGroupApp } from '#api/routes/dashboard-group'
 import type { DashboardEnv, DashboardWorker } from '#api/types/interfaces/dashboard'
 import type { ExecutionContext } from 'hono'
+
+const log = createLog(DASHBOARD_LOG_SCOPE)
 
 const dashboardApp = dashboardGroupApp({
   store: dashboardStoreFor,
@@ -49,19 +55,30 @@ export const handleDashboardSchedule = async (
 ): Promise<void> => {
   const store = dashboardStoreFor(env)
   const ports = dashboardPortsFor(env, store)
-  await retryDueDeliveries(store, ports)
-  await handOverHeldEmails(store, ports)
-  await advanceSandbox(store, ports)
-  await advanceDueBroadcasts(store, ports)
-  await advanceAutomations(store, ports)
-  await reportExtraEmails(store, ports)
-  await sendDueNotices(store, ports)
-  await advanceImports(store, ports)
-  await sweepMarkedWorkspace(store, ports)
-  await copyDueImages(store, ports)
-  await copyDueInboundFiles(store, ports)
-  await measureStorage(store, ports)
-  await tidyOldRows(store, ports.now())
+  const jobs = {
+    retryDueDeliveries,
+    handOverHeldEmails,
+    advanceSandbox,
+    advanceAutomations,
+    sendDueNotices,
+    advanceImports,
+    sweepMarkedWorkspace,
+    copyDueImages,
+    copyDueInboundFiles,
+    measureStorage,
+    tidyOldRows: () => tidyOldRows(store, ports.now()),
+    advanceDueBroadcasts,
+  }
+  const failures: unknown[] = []
+  for (const [name, job] of Object.entries(jobs)) {
+    try {
+      await job(store, ports)
+    } catch (cause) {
+      log.error('schedule_job_failed', { job: name, cause })
+      failures.push(cause)
+    }
+  }
+  if (failures.length > 0) throw failures[0]
 }
 
 const dashboardWorker: DashboardWorker = {

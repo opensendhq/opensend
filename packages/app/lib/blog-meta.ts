@@ -27,16 +27,20 @@ import {
   blogPosts,
   blogPostsBy,
   blogPostsIn,
+  blogPostsTagged,
+  blogTagPath,
+  blogTagsFor,
   blogTopicFor,
   blogTopicPath,
-  blogTopicsFor,
   blogWords,
 } from '@/lib/blog'
 import type {
   BlogAuthor,
+  BlogGroup,
   BlogMetaInput,
   BlogPost,
   BlogStructuredData,
+  BlogTag,
   BlogTopic,
 } from '@/types/interfaces/blog'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
@@ -83,7 +87,7 @@ const person = (author: BlogAuthor): Record<string, unknown> =>
     image: absolute(blogAuthorPhoto(author)),
     jobTitle: author.role?.() ?? null,
     description: author.bio().join(' '),
-    worksFor: { '@id': named(APP_PATHS.HOME, 'organization') },
+    worksFor: author.team ? { '@id': named(APP_PATHS.HOME, 'organization') } : null,
     sameAs: author.profiles.map((profile) => profile.href),
   })
 
@@ -104,7 +108,7 @@ const posting = (post: BlogPost): Record<string, unknown> =>
     wordCount: blogWords(post),
     timeRequired: `${BLOG_DURATION_PREFIX}${blogMinutes(post)}${BLOG_MINUTES_UNIT}`,
     articleSection: blogTopicFor(post).label(),
-    keywords: blogTopicsFor(post).map((topic) => topic.label()),
+    keywords: blogTagsFor(post).map((tag) => tag.label()),
     citation: post.references.map((reference) => reference.url),
   })
 
@@ -193,14 +197,10 @@ export const blogIndexMeta = (): MetaDescriptor[] =>
     ),
   })
 
-export const blogTopicMeta = (topic: BlogTopic | null): MetaDescriptor[] => {
-  if (!topic) return blogMissingMeta()
-  const posts = blogPostsIn(topic)
-  const path = blogTopicPath(topic)
-
-  return shared({
-    title: topic.title(),
-    description: topic.line(),
+const groupMeta = (group: BlogGroup, path: string, posts: BlogPost[]): MetaDescriptor[] =>
+  shared({
+    title: group.title(),
+    description: group.line(),
     path,
     kind: BLOG_WEBSITE,
     image: sharePicturePath(path),
@@ -208,9 +208,9 @@ export const blogTopicMeta = (topic: BlogTopic | null): MetaDescriptor[] => {
       organization(),
       filled({
         '@type': 'CollectionPage',
-        '@id': named(path, 'topic'),
-        name: topic.title(),
-        description: topic.line(),
+        '@id': named(path, 'posts'),
+        name: group.title(),
+        description: group.line(),
         url: absolute(path),
         inLanguage: BLOG_LANGUAGE,
         isPartOf: { '@id': named(APP_PATHS.BLOG, 'blog') },
@@ -230,11 +230,16 @@ export const blogTopicMeta = (topic: BlogTopic | null): MetaDescriptor[] => {
       }),
       crumbs([
         [m['blog.label'](), APP_PATHS.BLOG],
-        [topic.label(), path],
+        [group.label(), path],
       ]),
     ),
   })
-}
+
+export const blogTopicMeta = (topic: BlogTopic | null): MetaDescriptor[] =>
+  topic ? groupMeta(topic, blogTopicPath(topic), blogPostsIn(topic)) : blogMissingMeta()
+
+export const blogTagMeta = (tag: BlogTag | null): MetaDescriptor[] =>
+  tag ? groupMeta(tag, blogTagPath(tag), blogPostsTagged(tag)) : blogMissingMeta()
 
 export const blogPostMeta = (post: BlogPost | null): MetaDescriptor[] => {
   if (!post) return blogMissingMeta()
@@ -263,7 +268,7 @@ export const blogPostMeta = (post: BlogPost | null): MetaDescriptor[] => {
     { property: 'article:modified_time', content: `${blogChanged(post)}${BLOG_DAY_START}` },
     { property: 'article:author', content: author.name },
     { property: 'article:section', content: topic.label() },
-    ...blogTopicsFor(post).map((entry) => ({ property: 'article:tag', content: entry.label() })),
+    ...blogTagsFor(post).map((tag) => ({ property: 'article:tag', content: tag.label() })),
   ]
 }
 

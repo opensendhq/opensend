@@ -1,5 +1,9 @@
 import { BLOG_COVER_PLATE_CLASS } from '@/constants/blog-covers'
+import { BLOG_TAG_IDS } from '@/constants/blog-tag-ids'
 import { BLOG_TOPIC_IDS } from '@/constants/blog-topic-ids'
+import { DOCS_GUIDE_PAGES } from '@/constants/docs-guide-heads'
+import { DOCS_HEADS } from '@/constants/docs-heads'
+import { DOCS_MOVE_GUIDES } from '@/constants/docs-move-heads'
 import { HOMEPAGE_SITE_LINKS } from '@/constants/homepage-features'
 import {
   SITE_CHANGELOG_DOTNET_PATH,
@@ -12,7 +16,11 @@ import {
   SITE_CHANGELOG_RUBY_PATH,
   SITE_CHANGELOG_SERVER_PATH,
 } from '@/constants/site-changelog-sets'
-import { SITE_CLOUDFLARE_PATH, SITE_OPEN_EMAIL_PATH } from '@/constants/site-sending'
+import {
+  SITE_CLOUDFLARE_PATH,
+  SITE_ENGINE_PATH,
+  SITE_OPEN_EMAIL_PATH,
+} from '@/constants/site-sending'
 import type { BlogCoverStickerSlot } from '@/types/interfaces/blog'
 import type { HomepageSiteLink } from '@/types/interfaces/homepage'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
@@ -59,6 +67,36 @@ export const SHARE_CARD_APPENDED_PATHS: string[] = [
   fillPath(APP_PATHS.BLOG_TOPIC, { topic: BLOG_TOPIC_IDS.EXPLAINERS }),
   fillPath(APP_PATHS.BLOG_TOPIC, { topic: BLOG_TOPIC_IDS.OPEN_SOURCE }),
   fillPath(APP_PATHS.BLOG_TOPIC, { topic: BLOG_TOPIC_IDS.RESEND }),
+  fillPath(APP_PATHS.BLOG_TOPIC, { topic: BLOG_TOPIC_IDS.RESEARCH }),
+  fillPath(APP_PATHS.BLOG_TAG, { tag: BLOG_TAG_IDS.AI_AGENTS }),
+  fillPath(APP_PATHS.BLOG_TAG, { tag: BLOG_TAG_IDS.DELIVERABILITY }),
+  fillPath(APP_PATHS.BLOG_TAG, { tag: BLOG_TAG_IDS.DNS }),
+  fillPath(APP_PATHS.BLOG_TAG, { tag: BLOG_TAG_IDS.EMAIL_ADDRESSES }),
+  fillPath(APP_PATHS.BLOG_TAG, { tag: BLOG_TAG_IDS.EMAIL_API }),
+  fillPath(APP_PATHS.BLOG_TAG, { tag: BLOG_TAG_IDS.PRICING }),
+  fillPath(APP_PATHS.BLOG_TAG, { tag: BLOG_TAG_IDS.SECURITY }),
+  fillPath(APP_PATHS.BLOG_TAG, { tag: BLOG_TAG_IDS.SELF_HOSTING }),
+  fillPath(APP_PATHS.BLOG_TAG, { tag: BLOG_TAG_IDS.TESTING }),
+  fillPath(APP_PATHS.FEATURE, { feature: 'cli' }),
+  SITE_ENGINE_PATH,
+  APP_PATHS.TRANSACTIONAL,
+  APP_PATHS.MIGRATE,
+  ...DOCS_MOVE_GUIDES.filter((head) => head !== DOCS_HEADS.RESEND).map((head) =>
+    fillPath(APP_PATHS.MIGRATE_PROVIDER, { provider: head.slug }),
+  ),
+  ...[DOCS_HEADS.QUICKSTARTS, DOCS_HEADS.MIGRATE].map((head) =>
+    fillPath(APP_PATHS.DOCS_TOPIC, { topic: head.slug }),
+  ),
+]
+
+export const SHARE_CARD_GUIDE_PATHS: string[] = [
+  ...DOCS_MOVE_GUIDES.filter((head) => head !== DOCS_HEADS.RESEND),
+  ...DOCS_GUIDE_PAGES,
+].map((head) => fillPath(APP_PATHS.DOCS_TOPIC, { topic: head.slug }))
+
+export const SHARE_CARD_LAST_PATHS: string[] = [
+  ...SHARE_CARD_APPENDED_PATHS,
+  ...SHARE_CARD_GUIDE_PATHS,
 ]
 
 export const SHARE_CARD_RETIRED_LINKS: Record<string, string> = { status: APP_PATHS.STATUS }

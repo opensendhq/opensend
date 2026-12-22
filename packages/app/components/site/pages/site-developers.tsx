@@ -14,6 +14,7 @@ import { SiteIntro } from '@/components/site/site-intro'
 import { SitePage } from '@/components/site/site-page'
 import { SiteSamples } from '@/components/site/site-samples'
 import { SiteSnippet } from '@/components/site/site-snippet'
+import { SiteStacks } from '@/components/site/site-stacks'
 import { SiteSteps } from '@/components/site/site-steps'
 import { DOCS_BASH, DOCS_TS } from '@/constants/docs'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
@@ -109,6 +110,7 @@ export function SiteDevelopers() {
           }}
         />
       </HomepageSection>
+      <SiteStacks />
       <HomepageSection tone={FEATURE_TONES.GREEN} className="bg-border grid gap-px">
         <SiteIntro
           icon={Flask}

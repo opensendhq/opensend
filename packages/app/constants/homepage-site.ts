@@ -1,5 +1,7 @@
 import { HOMEPAGE_SIGN_IN_PATH } from '@/constants/homepage'
 import { SITE_BUILT_FOR_IDS, SITE_BUILT_FOR_STRIP } from '@/constants/site-built-for'
+import { HOMEPAGE_QUICKSTART_LINKS } from '@/constants/homepage-quickstart-links'
+import { SITE_MIGRATE_HUB, SITE_MIGRATE_LINKS } from '@/constants/site-migrate-links'
 import { SITE_SENDING_WAYS, siteSendingWayOut } from '@/constants/site-sending'
 import type {
   HomepageFooterMenu,
@@ -40,6 +42,7 @@ import {
   PresentationChart,
   Prohibit,
   Pulse,
+  Receipt,
   Robot,
   RocketLaunch,
   Scales,
@@ -68,6 +71,8 @@ export const HOMEPAGE_SITE_GROUP_KINDS: HomepageSiteGroupKinds = {
   NAMES: 'names',
 }
 
+export const HOMEPAGE_NAV_TRIGGER_CLASS: string = 'max-xl:px-2'
+
 export const HOMEPAGE_NAV_NAME_CLASS: string =
   'text-foreground flex items-center gap-2 px-4 py-1.5 text-[13px] font-medium leading-5 no-underline transition-hover'
 
@@ -84,6 +89,11 @@ export const HOMEPAGE_NAV_GROUP_TITLE_CLASS: string =
 
 export const HOMEPAGE_NAV_STAMP_CLASS: string =
   'bg-card text-muted-foreground group-hover/card:text-foreground flex h-6 items-center rounded-[5px] border px-1.5 text-xs transition-hover'
+
+export const HOMEPAGE_MOBILE_NAMES_CLASS: string = 'grid grid-cols-2 gap-0.5 pb-3'
+
+export const HOMEPAGE_MOBILE_NAME_CLASS: string =
+  'text-foreground focus-visible:ring-ring flex items-center gap-2.5 rounded-lg px-2 py-2 text-sm no-underline outline-none transition-hover focus-visible:ring-2'
 
 export const HOMEPAGE_MOBILE_LINK_CLASS: string =
   'text-muted-foreground hover:text-foreground focus-visible:ring-ring block rounded-lg px-2 py-2 text-sm no-underline outline-none transition-hover focus-visible:ring-2'
@@ -192,10 +202,19 @@ const HOMEPAGE_LINK_MARKETING: SiteBuiltForLink = {
   to: APP_PATHS.MARKETING,
 }
 
+const HOMEPAGE_LINK_TRANSACTIONAL: SiteBuiltForLink = {
+  id: SITE_BUILT_FOR_IDS.TRANSACTIONAL,
+  title: () => m['homepage.pages.transactionalTitle'](),
+  lede: () => m['homepage.pages.transactionalLede'](),
+  icon: Receipt,
+  to: APP_PATHS.TRANSACTIONAL,
+}
+
 export const HOMEPAGE_BUILT_FOR_LINKS: SiteBuiltForLink[] = [
   HOMEPAGE_LINK_DEVELOPERS,
   HOMEPAGE_LINK_AGENTS,
   HOMEPAGE_LINK_MARKETING,
+  HOMEPAGE_LINK_TRANSACTIONAL,
 ]
 
 export const HOMEPAGE_PROVIDER_LINKS: HomepageSiteLink[] = SITE_SENDING_WAYS.map((way) => ({
@@ -356,6 +375,14 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
             icon: ListMagnifyingGlass,
             to: feature('logs'),
           },
+          {
+            id: 'command-line',
+            title: () => m['homepage.pages.commandLineTitle'](),
+            lede: () => m['homepage.pages.commandLineLede'](),
+            menuLine: () => m['homepage.menu.commandLineLine'](),
+            icon: TerminalWindow,
+            to: feature('cli'),
+          },
         ],
       },
     ],
@@ -428,8 +455,8 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
     id: 'docs',
     label: () => m['homepage.menu.docs'](),
     overview: HOMEPAGE_LINK_DOCS,
-    nudge: 4,
-    panelClassName: 'w-[38rem]',
+    nudge: 0,
+    panelClassName: 'w-[48rem]',
     groups: [
       {
         id: 'guides',
@@ -472,6 +499,7 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
             id: 'changelog',
             title: () => m['homepage.pages.changelogTitle'](),
             lede: () => m['homepage.pages.changelogLede'](),
+            menuLine: () => m['homepage.menu.changelogLine'](),
             icon: ClockCounterClockwise,
             to: APP_PATHS.CHANGELOG,
           },
@@ -507,6 +535,14 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
           },
           HOMEPAGE_LINK_MCP,
         ],
+      },
+      {
+        id: 'quickstarts',
+        title: () => m['homepage.menu.quickstarts'](),
+        kind: HOMEPAGE_SITE_GROUP_KINDS.NAMES,
+        className: 'w-[15.5rem] flex-none',
+        listClassName: 'grid-flow-col grid-cols-[auto_auto] grid-rows-10',
+        links: HOMEPAGE_QUICKSTART_LINKS,
       },
     ],
     cards: [],
@@ -564,8 +600,8 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
   {
     id: 'help',
     label: () => m['homepage.menu.help'](),
-    nudge: 6,
-    panelClassName: 'w-[34rem]',
+    nudge: 4,
+    panelClassName: 'w-[42rem]',
     groups: [
       {
         id: 'help',
@@ -586,15 +622,15 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
             href: STATUS_PAGE_HREF,
             status: true,
           },
-          {
-            id: 'migrate',
-            title: () => m['homepage.pages.migrateTitle'](),
-            lede: () => m['homepage.pages.migrateLede'](),
-            menuLine: () => m['homepage.menu.migrateLine'](),
-            icon: BRAND_ICONS.RESEND,
-            to: fillPath(APP_PATHS.MIGRATE_PROVIDER, { provider: 'resend' }),
-          },
+          SITE_MIGRATE_HUB,
         ],
+      },
+      {
+        id: 'migrate',
+        title: () => m['homepage.menu.migrateFrom'](),
+        kind: HOMEPAGE_SITE_GROUP_KINDS.NAMES,
+        className: 'w-40 flex-none',
+        links: SITE_MIGRATE_LINKS,
       },
     ],
     cards: [
@@ -667,13 +703,20 @@ export const HOMEPAGE_FOOTER_LEGAL: HomepageFooterMenu = {
   links: HOMEPAGE_LEGAL_LINKS,
 }
 
+export const HOMEPAGE_FOOTER_MIGRATE: HomepageFooterMenu = {
+  id: 'migrate',
+  label: () => m['homepage.menu.migrateFrom'](),
+  names: true,
+  links: SITE_MIGRATE_LINKS,
+}
+
 export const HOMEPAGE_FOOTER_FIRST: Record<string, HomepageSiteLink[]> = {
   company: [HOMEPAGE_LINK_PRICING],
 }
 
 export const HOMEPAGE_FOOTER_CELLS: string[][][] = [
   [['features']],
-  [['ai']],
+  [['ai', HOMEPAGE_FOOTER_MIGRATE.id]],
   [['docs'], ['help', HOMEPAGE_FOOTER_LEGAL.id]],
   [['company'], ['self-host']],
 ]

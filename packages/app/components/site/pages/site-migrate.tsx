@@ -5,6 +5,7 @@ import { HomepageFacts } from '@/components/homepage/homepage-facts'
 import { HomepageQuestions } from '@/components/homepage/homepage-questions'
 import { HomepageSection } from '@/components/homepage/homepage-section'
 import { SiteBand } from '@/components/site/site-band'
+import { SiteEndStrip } from '@/components/site/site-end-strip'
 import { SiteFigure } from '@/components/site/site-figure'
 import { SiteHero } from '@/components/site/site-hero'
 import { SiteIntro } from '@/components/site/site-intro'
@@ -17,7 +18,7 @@ import { DOCS_TS } from '@/constants/docs'
 import { docsPagePath } from '@/constants/docs-nav'
 import { DOCS_RESEND_VERIFY } from '@/constants/docs-snippets'
 import { HOMEPAGE_COMPARE_RESEND } from '@/constants/homepage-compare'
-import { SITE_STEPS_CLASS } from '@/constants/site'
+import { SITE_STEPS_CLASS, SITE_TABLE_CLASS } from '@/constants/site'
 import {
   SITE_MIGRATE_BRINGS,
   SITE_MIGRATE_DIFFERENCES,
@@ -31,9 +32,16 @@ import {
   SITE_MIGRATE_STEPS,
   siteMigrateQuestions,
 } from '@/constants/site-migrate'
+import { SITE_MOVE_CARD_CLASS } from '@/constants/site-move'
+import {
+  SITE_OPERATIONS_SAMPLES_CLASS,
+  SITE_OPERATIONS_STEP_FIGURE_CLASS,
+} from '@/constants/site-operations'
 import { SITE_MIGRATE_SOURCE } from '@/constants/site-pages'
 import { ArrowsLeftRight, DownloadSimple, NotEquals, WebhooksLogo } from '@phosphor-icons/react'
+import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
+import { MoreLink } from '@repo/ui/components/more-link'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 
 export function SiteMigrate() {
@@ -68,15 +76,27 @@ export function SiteMigrate() {
           label={m['site.migrate.movesSteps']()}
           figures={{
             [SITE_MIGRATE_STEP_IDS.ADDRESS]: (
-              <div className="bg-card rounded-surface shadow-raised min-w-0 border p-5">
-                <DocsBlocks blocks={SITE_MIGRATE_SETTINGS} />
+              <div className={SITE_OPERATIONS_STEP_FIGURE_CLASS}>
+                <div className={SITE_TABLE_CLASS}>
+                  <DocsBlocks blocks={SITE_MIGRATE_SETTINGS} />
+                </div>
               </div>
             ),
-            [SITE_MIGRATE_STEP_IDS.KEYS]: <SiteSamples method="apiKeys.enroll" />,
-            [SITE_MIGRATE_STEP_IDS.IMPORT]: <SiteSamples method="imports.inspect" />,
+            [SITE_MIGRATE_STEP_IDS.KEYS]: (
+              <div className={SITE_OPERATIONS_STEP_FIGURE_CLASS}>
+                <SiteSamples method="apiKeys.enroll" className={SITE_OPERATIONS_SAMPLES_CLASS} />
+              </div>
+            ),
+            [SITE_MIGRATE_STEP_IDS.IMPORT]: (
+              <div className={SITE_OPERATIONS_STEP_FIGURE_CLASS}>
+                <SiteSamples method="imports.inspect" className={SITE_OPERATIONS_SAMPLES_CLASS} />
+              </div>
+            ),
             [SITE_MIGRATE_STEP_IDS.DOMAIN]: (
-              <div className="bg-card rounded-surface shadow-raised min-w-0 border p-5 sm:p-6">
-                <DocsBlocks blocks={SITE_MIGRATE_DOMAIN} />
+              <div className={SITE_OPERATIONS_STEP_FIGURE_CLASS}>
+                <div className={SITE_MOVE_CARD_CLASS}>
+                  <DocsBlocks blocks={SITE_MIGRATE_DOMAIN} />
+                </div>
               </div>
             ),
           }}
@@ -95,7 +115,7 @@ export function SiteMigrate() {
             lead={m['site.migrate.bringsFigureLead']()}
             rest={m['site.migrate.bringsFigureRest']()}
           >
-            <div className="bg-card rounded-surface shadow-raised min-w-0 border p-5">
+            <div className={SITE_TABLE_CLASS}>
               <DocsBlocks blocks={SITE_MIGRATE_BRINGS} />
             </div>
           </SiteFigure>
@@ -132,6 +152,10 @@ export function SiteMigrate() {
         rest={m['site.migrate.questionsRest']()}
         items={siteMigrateQuestions()}
       />
+      <SiteEndStrip line={m['site.migrate.endLine']()}>
+        <MoreLink to={docsPagePath(SITE_MIGRATE_SOURCE)}>{m['site.migrate.endGuide']()}</MoreLink>
+        <MoreLink to={APP_PATHS.MIGRATE}>{m['site.move.sourcesAll']()}</MoreLink>
+      </SiteEndStrip>
     </SitePage>
   )
 }

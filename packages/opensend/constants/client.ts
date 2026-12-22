@@ -3,7 +3,7 @@ import type {
   OpenSendPageFields,
 } from '#opensend/types/interfaces/client'
 
-export const OPENSEND_VERSION: string = '1.6.0'
+export const OPENSEND_VERSION: string = '1.7.0'
 
 export const OPENSEND_AGENT: string = `opensend-node/${OPENSEND_VERSION}`
 

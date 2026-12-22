@@ -646,7 +646,7 @@ export const automationSummaryView = z.object({
     .nativeEnum({ ...DASHBOARD_AUTOMATION_PAUSE_REASONS })
     .nullable()
     .describe(
-      'Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month. `null` while it is not paused.',
+      'Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month, which ends by itself once the month has turned or the plan is larger. `null` while it is not paused.',
     ),
   pausedDetail: z.string().describe('More about why it is paused. Empty when a person paused it.'),
   trigger: triggerSchema.describe('What starts a run, in the copy you edit.'),

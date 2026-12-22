@@ -202,7 +202,6 @@ export const DASHBOARD_SEARCH_FIELDS: Record<DashboardCollection, readonly strin
   [DASHBOARD_COLLECTIONS.AUTOMATION_FLOWS]: [],
   [DASHBOARD_COLLECTIONS.AUTOMATION_RUNS]: ['email', 'id'],
   [DASHBOARD_COLLECTIONS.AUTOMATION_STATES]: [],
-  [DASHBOARD_COLLECTIONS.USAGE_REPORTS]: [],
   [DASHBOARD_COLLECTIONS.AUTOMATION_ENTRIES]: [],
   [DASHBOARD_COLLECTIONS.AUTOMATION_SENDS]: [],
   [DASHBOARD_COLLECTIONS.EVENTS]: ['name'],
@@ -372,7 +371,11 @@ export const DASHBOARD_USAGE_FIELD: string = 'usage'
 
 export const DASHBOARD_PLAN_RENEWS_FIELD: string = 'plan.renewsAt'
 
-export const DASHBOARD_API_VERSION: string = '1.6.0'
+export const DASHBOARD_PLAN_TOLD_FIELD: string = 'plan.toldAt'
+
+export const DASHBOARD_PAUSED_REASON_FIELD: string = 'pausedReason'
+
+export const DASHBOARD_API_VERSION: string = '1.7.0'
 
 export const DASHBOARD_OPENAPI_VERSION: string = '3.1.0'
 

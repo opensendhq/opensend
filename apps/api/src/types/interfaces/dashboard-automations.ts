@@ -35,6 +35,7 @@ import type {
   DashboardDesignDraft,
 } from '#api/types/interfaces/dashboard-design'
 import type { DashboardTopicRow } from '#api/types/interfaces/dashboard-people'
+import type { DashboardLimitId } from '#api/types/types/dashboard'
 import type { DashboardContactStatus } from '#api/types/types/dashboard-sets'
 import type { DashboardTopicChoice } from '#api/types/types/dashboard-people'
 
@@ -498,6 +499,7 @@ export interface DashboardAutomationStateRow extends DashboardRow, DashboardAuto
   sweepDay: string
   sweepLast: string | null
   releasing: boolean
+  limitId: DashboardLimitId | null
   backfill: DashboardAutomationBackfill | null
 }
 
@@ -622,6 +624,7 @@ export interface DashboardStepResult {
   status?: DashboardRunStatus
   reason?: DashboardRunReason | null
   pause?: DashboardAutomationPauseReason
+  limitId?: DashboardLimitId
   contactId?: string | null
   signals?: DashboardSignal[]
   loops?: Record<string, number>

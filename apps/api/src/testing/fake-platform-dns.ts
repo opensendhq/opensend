@@ -222,7 +222,7 @@ const domainDnsOf = (context: FakePlatformDnsContext, domain: FakePlatformDomain
   }
 }
 
-const ourRecords = (state: FakePlatformState, connection: FakePlatformDnsConnection, domainId?: string) =>
+const ourRecords = (connection: FakePlatformDnsConnection, domainId?: string) =>
   connection.zones.flatMap((zone) =>
     zone.records.filter((row) => row.ours !== null && (!domainId || row.ours === domainId)),
   )
@@ -252,12 +252,12 @@ const connectionShape = (
         zoneId: zone?.id ?? null,
         zoneName: zone?.name ?? null,
         state: hold?.state ?? null,
-        records: ourRecords(context.state, connection, domain.id).length,
+        records: ourRecords(connection, domain.id).length,
         keepsMail: false,
         busy: false,
       }
     }),
-    records: ourRecords(context.state, connection).length,
+    records: ourRecords(connection).length,
     removable: connection.status === 'revoked' && attached.length === 0,
   }
 }

@@ -6,7 +6,7 @@ import {
 import { SDK_FOLDER } from '#api/constants/sdk-languages'
 import type { SdkDotnetFiles } from '#api/types/interfaces/sdk-languages'
 
-export const SDK_DOTNET_VERSION: string = '1.1.0'
+export const SDK_DOTNET_VERSION: string = '1.2.0'
 
 export const SDK_DOTNET_FLOOR: string = '8'
 
@@ -15,8 +15,6 @@ export const SDK_DOTNET_FRAMEWORK: string = `net${SDK_DOTNET_FLOOR}.0`
 export const SDK_DOTNET_ROOT: string = `${SDK_FOLDER}/dotnet`
 
 export const SDK_DOTNET_SOURCE: string = `${SDK_DOTNET_ROOT}/src/${PRODUCT_DOTNET_NAMESPACE}`
-
-export const SDK_DOTNET_TESTS: string = `${SDK_DOTNET_ROOT}/tests`
 
 export const SDK_DOTNET_MANIFEST: string = `${PRODUCT_DOTNET_NAMESPACE}.csproj`
 

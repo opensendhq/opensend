@@ -137,6 +137,12 @@ export interface SiteChangelogPlateProps {
   detail: SiteChangelogTrackDetail
 }
 
+export interface SiteChangelogPulseShape {
+  days: SiteChangelogRelease[]
+  pitch: number
+  square: number
+}
+
 export interface SiteChangelogPulseProps {
   detail: SiteChangelogTrackDetail
 }

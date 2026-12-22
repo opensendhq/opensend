@@ -7,6 +7,7 @@ import {
   HOMEPAGE_RECORD_ROWS,
 } from '@/constants/homepage-console'
 import { SITE_OPERATIONS_LIST_FORMAT } from '@/constants/site-operations'
+import { HOMEPAGE_ONE_DOMAIN } from '@/constants/homepage-pricing'
 import { homepageCount } from '@/lib/homepage-pricing'
 import type { DashboardRecord } from '@/types/interfaces/dashboard'
 import type { HomepageFact, HomepageRecordRow } from '@/types/interfaces/homepage'
@@ -59,6 +60,12 @@ const domainLimit = (plan: DashboardPlanOffer | undefined): number | undefined =
 
 const domainsOn = (plan: DashboardPlanOffer | undefined): string =>
   homepageCount(domainLimit(plan) ?? 0)
+
+const listed = (names: string[]): string =>
+  new Intl.ListFormat(getLocale(), SITE_OPERATIONS_LIST_FORMAT).format(names)
+
+const unlimitedOffers = (): DashboardPlanOffer[] =>
+  offers().filter((plan) => domainLimit(plan) === undefined)
 
 const domainTools = (): number =>
   DOCS_INDEX.resources
@@ -113,14 +120,17 @@ export const SITE_DOMAINS_PUBLISHED = (): HomepageRecordRow[] =>
     status: () => m['homepage.console.recordPending'](),
   }))
 
-export const siteDomainsPlanList = (): string =>
-  new Intl.ListFormat(getLocale(), SITE_OPERATIONS_LIST_FORMAT).format(
-    offers().map((plan) =>
-      domainLimit(plan) === undefined
-        ? m['site.domains.planUnlimited']({ plan: plan.name })
-        : m['site.domains.planCount']({ count: domainsOn(plan), plan: plan.name }),
-    ),
-  )
+export const siteDomainsPlanList = (): string => {
+  const unlimited = unlimitedOffers().map((plan) => plan.name)
+  return listed([
+    ...offers()
+      .filter((plan) => domainLimit(plan) !== undefined)
+      .map((plan) => m['site.domains.planCount']({ count: domainsOn(plan), plan: plan.name })),
+    ...(unlimited.length > 0
+      ? [m['site.domains.planUnlimited']({ plans: listed(unlimited) })]
+      : []),
+  ])
+}
 
 export const SITE_DOMAINS_FACTS: HomepageFact[] = [
   {
@@ -139,13 +149,17 @@ export const SITE_DOMAINS_FACTS: HomepageFact[] = [
     id: 'plan',
     icon: Stack,
     title: () =>
-      m['site.domains.planTitle']({
-        count: domainsOn(offers().at(0)),
-        plan: offers().at(0)?.name ?? '',
-      }),
+      domainLimit(offers().at(0)) === HOMEPAGE_ONE_DOMAIN
+        ? m['site.domains.planTitleOne']({ plan: offers().at(0)?.name ?? '' })
+        : m['site.domains.planTitle']({
+            count: domainsOn(offers().at(0)),
+            plan: offers().at(0)?.name ?? '',
+          }),
     line: () =>
-      domainLimit(offers().at(-1)) === undefined
-        ? m['site.domains.planLineUnlimited']({ plan: offers().at(-1)?.name ?? '' })
+      unlimitedOffers().length > 0
+        ? m['site.domains.planLineUnlimited']({
+            plans: listed(unlimitedOffers().map((plan) => plan.name)),
+          })
         : m['site.domains.planLine']({
             count: domainsOn(offers().at(-1)),
             plan: offers().at(-1)?.name ?? '',

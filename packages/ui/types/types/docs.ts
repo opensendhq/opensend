@@ -7,7 +7,7 @@ export type Token = { text: string; kind: TokenKind }
 
 export type Language = CodeLanguages[keyof CodeLanguages]
 
-export type Rule = { re: RegExp; kind: TokenKind }
+export type Rule = { re: RegExp; kind: TokenKind; after?: RegExp }
 
 export type BrandGlowStop = [offset: number, opacity: number]
 

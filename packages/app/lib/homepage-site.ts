@@ -1,17 +1,22 @@
 import {
   HOMEPAGE_FOOTER_FIRST,
   HOMEPAGE_FOOTER_LEGAL,
+  HOMEPAGE_FOOTER_MIGRATE,
+  HOMEPAGE_SITE_GROUP_KINDS,
   HOMEPAGE_SITE_MENUS,
   HOMEPAGE_SITE_PAGES,
 } from '@/constants/homepage-site'
 import { SITE_CHANGELOG_TRACK_LINKS } from '@/constants/site-changelog-sets'
+import { SITE_RELATED_COLUMNS } from '@/constants/site'
 import type {
   HomepageFooterMenu,
+  HomepageSiteGroup,
   HomepageSiteLink,
   HomepageSiteMenu,
   HomepageSitePage,
 } from '@/types/interfaces/homepage'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { gridRest } from '@repo/ui/lib/grid-rest'
 import { canonicalPath } from '@repo/ui/lib/site-urls'
 
 export const homepageSiteLinks = (menu: HomepageSiteMenu): HomepageSiteLink[] => {
@@ -31,6 +36,15 @@ export const homepageSiteLinks = (menu: HomepageSiteMenu): HomepageSiteLink[] =>
   })
 }
 
+export const homepageNameGroups = (menu: HomepageSiteMenu): HomepageSiteGroup[] =>
+  menu.groups.filter((group) => group.kind === HOMEPAGE_SITE_GROUP_KINDS.NAMES)
+
+export const homepageRowLinks = (menu: HomepageSiteMenu): HomepageSiteLink[] =>
+  homepageSiteLinks({
+    ...menu,
+    groups: menu.groups.filter((group) => group.kind !== HOMEPAGE_SITE_GROUP_KINDS.NAMES),
+  })
+
 export const homepageMenuLine = (link: HomepageSiteLink): string => (link.menuLine ?? link.lede)()
 
 const keyOf = (link: HomepageSiteLink): string => link.to ?? link.href ?? link.id
@@ -49,7 +63,7 @@ export const homepageFooterLinks = (menu: HomepageSiteMenu): HomepageSiteLink[] 
     strip: menu.strip
       ? { ...menu.strip, links: menu.strip.links.filter((link) => !listed.has(keyOf(link))) }
       : undefined,
-  })
+  }).filter((link) => !link.parent)
 }
 
 export const homepageFooterMenus = (ids: string[]): HomepageFooterMenu[] => {
@@ -59,6 +73,7 @@ export const homepageFooterMenus = (ids: string[]): HomepageFooterMenu[] => {
       label: menu.label,
       links: [...(HOMEPAGE_FOOTER_FIRST[menu.id] ?? []), ...homepageFooterLinks(menu)],
     })),
+    HOMEPAGE_FOOTER_MIGRATE,
     HOMEPAGE_FOOTER_LEGAL,
   ]
 
@@ -72,7 +87,7 @@ export const homepageSitePage = (pathname: string): HomepageSitePage | null => {
 
   for (const menu of HOMEPAGE_SITE_MENUS) {
     const link = homepageSiteLinks(menu).find((candidate) => candidate.to === path)
-    if (link) return { link, menu }
+    if (link) return { link, menu, parent: link.parent }
   }
 
   const link = HOMEPAGE_SITE_PAGES.find((candidate) => candidate.to === path)
@@ -84,9 +99,18 @@ export const homepageSitePage = (pathname: string): HomepageSitePage | null => {
   return { link: track, menu: parent?.menu, parent: parent?.link }
 }
 
+export const homepageSiblingColumns = (count: number): number =>
+  SITE_RELATED_COLUMNS.reduce((best, columns) =>
+    gridRest(count, columns) < gridRest(count, best) ? columns : best,
+  )
+
 export const homepageSiteSiblings = (page: HomepageSitePage): HomepageSiteLink[] =>
   page.menu
     ? homepageSiteLinks(page.menu).filter(
-        (link) => link.to && link.to !== page.link.to && link.to !== page.parent?.to,
+        (link) =>
+          link.to &&
+          link.to !== page.link.to &&
+          link.to !== page.parent?.to &&
+          (!link.parent || link.parent.to === page.parent?.to),
       )
     : []

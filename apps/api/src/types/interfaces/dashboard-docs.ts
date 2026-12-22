@@ -167,6 +167,7 @@ export interface DashboardDocsCliExit {
 
 export interface DashboardDocsCliClient {
   id: string
+  typed: string
   name: string
   how: string
   config: string
@@ -200,10 +201,13 @@ export interface DashboardDocsSnippets {
   branchByPlan: string
   sendAttachments: string
   sendTemplate: string
+  sendReceipt: string
+  trialEnding: string
   templateDesign: string
   templateStarter: string
   broadcastStarter: string
   cliCommands: string
+  cliRelease: string
   mcpCall: string
   mcpCheck: string
   pythonSetup: string

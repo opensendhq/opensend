@@ -254,24 +254,17 @@ const fakePolar = (asked: string[] = []): AdminBillingPort => ({
 
 
 describe('the billing of a workspace', () => {
-  test('without Polar shows the plan, its price and the extra emails reported, and says Polar is not connected', async () => {
-    const { world, ada } = await seeded()
-    row(world, 'usage_reports', 'ws_acme', 'use_sent', NOW - DAY, { limitId: 'transactional', units: 4, dueAt: null })
-    row(world, 'usage_reports', 'ws_acme', 'use_waiting', NOW - HOUR, { limitId: 'marketing', units: 2, dueAt: NOW + HOUR })
+  test('without Polar shows the plan and its price, and says Polar is not connected', async () => {
+    const { ada } = await seeded()
     const answer = await get(ada, BILLING('ws_acme'))
     expect(answer.status).toBe(200)
     expect(answer.body).toMatchObject({
       connected: false,
       reachable: true,
       priceCents: DASHBOARD_PLANS.pro.priceCents,
-      extraEmailCents: DASHBOARD_PLANS.pro.extraEmailCents,
       customer: null,
       orders: [],
     })
-    expect(answer.body.usage.map((entry: { id: string; reported: boolean }) => [entry.id, entry.reported])).toEqual([
-      ['use_waiting', false],
-      ['use_sent', true],
-    ])
     expect((await get(ada, BILLING('ws_nothing'))).status).toBe(404)
   })
 

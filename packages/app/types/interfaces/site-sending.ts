@@ -19,6 +19,7 @@ export interface SiteSendingWay {
   icon: HomepageIcon
   since?: string
   to?: string
+  link?: () => string
 }
 
 export interface SiteSendingWaysProps {

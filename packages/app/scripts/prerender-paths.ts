@@ -6,6 +6,9 @@ import { SITE_CHANGELOG_TRACK_LINKS } from '@/constants/site-changelog-sets'
 import {
   BLOG_CHECK_DAY,
   BLOG_CHECK_EM_DASH,
+  BLOG_CHECK_GROUP_LINE_LONGEST,
+  BLOG_CHECK_GROUP_LINE_SHORTEST,
+  BLOG_CHECK_GROUP_POSTS,
   BLOG_CHECK_INSIDE,
   BLOG_CHECK_PLAIN_TAGS,
   BLOG_CHECK_PROBLEMS,
@@ -13,9 +16,6 @@ import {
   BLOG_CHECK_SECURE,
   BLOG_CHECK_SLUG,
   BLOG_CHECK_TAG,
-  BLOG_CHECK_TOPIC_LINE_LONGEST,
-  BLOG_CHECK_TOPIC_LINE_SHORTEST,
-  BLOG_CHECK_TOPIC_POSTS,
   PRERENDER_CHECK_FLAG,
   PRERENDER_COMMAND,
   PRERENDER_SKIPPED,
@@ -33,6 +33,9 @@ import {
   blogPostPath,
   blogPosts,
   blogPostsIn,
+  blogPostsTagged,
+  blogTagPath,
+  blogTags,
   blogTopicPath,
   blogTopics,
 } from '@/lib/blog'
@@ -48,7 +51,7 @@ import {
   templatePreviewPath,
   templateThumbPath,
 } from '@/lib/templates'
-import type { BlogPost, BlogTopic } from '@/types/interfaces/blog'
+import type { BlogGroup, BlogPost } from '@/types/interfaces/blog'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -81,6 +84,7 @@ const problemsOf = (post: BlogPost): Array<string | null> => {
     found(Boolean(post.updated) && (post.updated ?? '') < post.published, BLOG_CHECK_PROBLEMS.order),
     found(!(post.author in BLOG_AUTHORS), BLOG_CHECK_PROBLEMS.author),
     found(new Set(post.topics).size < post.topics.length, BLOG_CHECK_PROBLEMS.topics),
+    found(new Set(post.tags).size < post.tags.length, BLOG_CHECK_PROBLEMS.tags),
     found(post.tldr().length === 0, BLOG_CHECK_PROBLEMS.summary),
     found(
       copy.some((text) => text.includes(BLOG_CHECK_EM_DASH)),
@@ -99,15 +103,23 @@ const problemsOf = (post: BlogPost): Array<string | null> => {
   ]
 }
 
-const topicProblemsOf = (topic: BlogTopic): Array<string | null> => {
-  const count = blogPostsIn(topic).length
-  const { length } = topic.line()
+const groups: Array<[group: BlogGroup, count: number]> = [
+  ...blogTopics().map((topic): [BlogGroup, number] => [topic, blogPostsIn(topic).length]),
+  ...blogTags().map((tag): [BlogGroup, number] => [tag, blogPostsTagged(tag).length]),
+]
+
+const groupProblemsOf = (group: BlogGroup, count: number): Array<string | null> => {
+  const { length } = group.line()
 
   return [
-    found(count < BLOG_CHECK_TOPIC_POSTS, BLOG_CHECK_PROBLEMS.topicPosts(count)),
+    found(count < BLOG_CHECK_GROUP_POSTS, BLOG_CHECK_PROBLEMS.groupPosts(count)),
     found(
-      length < BLOG_CHECK_TOPIC_LINE_SHORTEST || length > BLOG_CHECK_TOPIC_LINE_LONGEST,
-      BLOG_CHECK_PROBLEMS.topicLine(length),
+      length < BLOG_CHECK_GROUP_LINE_SHORTEST || length > BLOG_CHECK_GROUP_LINE_LONGEST,
+      BLOG_CHECK_PROBLEMS.groupLine(length),
+    ),
+    found(
+      groups.filter(([other]) => other.label() === group.label()).length > 1,
+      BLOG_CHECK_PROBLEMS.groupLabel,
     ),
   ]
 }
@@ -118,10 +130,10 @@ const problems = [
       .filter((problem) => problem !== null)
       .map((problem) => `${post.slug}: ${problem}`),
   ),
-  ...blogTopics().flatMap((topic) =>
-    topicProblemsOf(topic)
+  ...groups.flatMap(([group, count]) =>
+    groupProblemsOf(group, count)
       .filter((problem) => problem !== null)
-      .map((problem) => `${topic.id}: ${problem}`),
+      .map((problem) => `${group.id}: ${problem}`),
   ),
   ...blogAuthors()
     .map((author) => {
@@ -183,6 +195,7 @@ const paths = [
     APP_PATHS.BLOG,
     ...blogPosts().map(blogPostPath),
     ...blogTopics().map(blogTopicPath),
+    ...blogTags().map(blogTagPath),
     ...blogAuthors().map(blogAuthorPath),
     ...siteTemplateCategories().map(templateCategoryPath),
     ...siteTemplates().map(templatePath),

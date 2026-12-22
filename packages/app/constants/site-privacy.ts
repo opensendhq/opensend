@@ -39,7 +39,6 @@ export const SITE_PRIVACY_KEPT_LABELS: Record<string, () => string> = {
   [DASHBOARD_COLLECTIONS.IDEMPOTENCY]: () => m['site.privacy.keptIdempotency'](),
   [DASHBOARD_COLLECTIONS.THROTTLES]: () => m['site.privacy.keptThrottles'](),
   [DASHBOARD_COLLECTIONS.PLATFORM_EVENTS]: () => m['site.privacy.keptPlatformEvents'](),
-  [DASHBOARD_COLLECTIONS.USAGE_REPORTS]: () => m['site.privacy.keptUsage'](),
   [DASHBOARD_COLLECTIONS.NOTICES]: () => m['site.privacy.keptNotices'](),
   [DASHBOARD_COLLECTIONS.VISITS]: () => m['site.privacy.keptVisits'](),
   [DASHBOARD_COLLECTIONS.WORKSPACE_ORDERS]: () => m['site.privacy.keptOrders'](),

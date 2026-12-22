@@ -5,6 +5,11 @@ export interface TemplateDevices {
   PHONE: 'phone'
 }
 
+export interface TemplateThumbProps {
+  id: string
+  name: string
+}
+
 export interface TemplateCardProps {
   template: DashboardSiteTemplate
 }

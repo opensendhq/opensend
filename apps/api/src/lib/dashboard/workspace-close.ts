@@ -35,8 +35,12 @@ export const workspaceCloseInput = z.object({
     .describe('The name of the workspace, exactly as it is written.'),
 })
 
-export const workspacePaid = (context: DashboardContext, workspace: DashboardWorkspaceRow): boolean =>
-  workspace.plan.id !== context.ports.starterPlan.id && workspace.plan.id !== DASHBOARD_UNPAID_PLAN.id
+export const workspacePaid = (
+  context: DashboardContext,
+  { plan }: DashboardWorkspaceRow,
+): boolean =>
+  Boolean(plan.held) ||
+  (plan.id !== context.ports.firstPlan.id && plan.id !== DASHBOARD_UNPAID_PLAN.id)
 
 export const wipeWorkspace = async (
   context: DashboardContext,

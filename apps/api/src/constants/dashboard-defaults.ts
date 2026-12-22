@@ -1,6 +1,6 @@
 import { DASHBOARD_LIMIT_IDS } from '#api/constants/dashboard'
 import type {
-  DashboardStarterPlan,
+  DashboardPlan,
   DashboardUnsubscribePageRow,
 } from '#api/types/interfaces/dashboard'
 import type { DashboardUnsubscribeLook } from '#api/types/interfaces/dashboard-people'
@@ -30,7 +30,7 @@ export const DASHBOARD_BUTTON_MAX: number = 60
 
 export const DASHBOARD_BYTES_PER_GIGABYTE: number = 1_073_741_824
 
-export const DASHBOARD_STARTER_PLAN: DashboardStarterPlan = {
+export const DASHBOARD_FREE_PLAN: DashboardPlan = {
   id: 'free',
   name: 'Free',
   limits: {
@@ -38,14 +38,14 @@ export const DASHBOARD_STARTER_PLAN: DashboardStarterPlan = {
     [DASHBOARD_LIMIT_IDS.MARKETING]: 100,
     [DASHBOARD_LIMIT_IDS.RECEIVED]: 100,
     [DASHBOARD_LIMIT_IDS.CONTACTS]: 500,
-    [DASHBOARD_LIMIT_IDS.DOMAINS]: 2,
+    [DASHBOARD_LIMIT_IDS.DOMAINS]: 1,
     [DASHBOARD_LIMIT_IDS.MEMBERS]: 1,
     [DASHBOARD_LIMIT_IDS.REQUESTS]: 100_000,
     [DASHBOARD_LIMIT_IDS.STORAGE]: DASHBOARD_BYTES_PER_GIGABYTE,
   },
 }
 
-export const DASHBOARD_UNPAID_PLAN: DashboardStarterPlan = {
+export const DASHBOARD_UNPAID_PLAN: DashboardPlan = {
   id: 'none',
   name: 'No plan',
   limits: {

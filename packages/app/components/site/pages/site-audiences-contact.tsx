@@ -37,7 +37,7 @@ export function SiteAudiencesContact() {
           <p className={cn(STRIP_LABEL_CLASS, 'text-muted-foreground')}>
             {m['site.audiences.contactTopics']()}
           </p>
-          <ul className="bg-border grid gap-px overflow-hidden rounded-lg border">
+          <ul className="bg-border grid grid-cols-1 gap-px overflow-hidden rounded-lg border">
             {SITE_AUDIENCES_PUBLIC_TOPICS.map((topic) => (
               <li
                 key={topic.id}

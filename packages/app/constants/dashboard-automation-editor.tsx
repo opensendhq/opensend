@@ -895,6 +895,9 @@ export const DASHBOARD_EDITOR_TEST = (): string => m['dashboard.automationEditor
 
 export const DASHBOARD_EDITOR_PAUSE = (): string => m['dashboard.automationEditor.editorPause']()
 
+export const DASHBOARD_EDITOR_KEEP_PAUSED = (): string =>
+  m['dashboard.automationEditor.editorKeepPaused']()
+
 export const DASHBOARD_EDITOR_RESUME = (): string => m['dashboard.automationEditor.editorResume']()
 
 export const DASHBOARD_EDITOR_MORE_ENROLL = (): string =>

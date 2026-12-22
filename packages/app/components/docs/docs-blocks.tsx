@@ -16,6 +16,7 @@ import { CodeFigure } from '@repo/ui/components/code-figure'
 import { CodeSamples } from '@repo/ui/components/code-samples'
 import { CopyButton } from '@repo/ui/components/copy-button'
 import { Notice } from '@repo/ui/components/notice'
+import { PixelTally } from '@repo/ui/components/pixel-tally'
 import { ResponsiveTable } from '@repo/ui/components/responsive-table'
 import { cn } from '@repo/ui/lib/utils'
 import type { ReactNode } from 'react'
@@ -56,6 +57,7 @@ const drawn = (block: DocsBlock, links?: Record<string, string>): ReactNode => {
         code={block.code}
         language={block.language}
         caption={block.caption ?? DOCS_LANGUAGE_LABELS[block.language]?.()}
+        fold={block.fold}
         actions={<CopyButton value={block.code} label={m['docs.blocks.copy']()} />}
       />
     )
@@ -76,7 +78,20 @@ const drawn = (block: DocsBlock, links?: Record<string, string>): ReactNode => {
         label={block.label}
         head={block.head}
         rows={block.rows}
+        wide={block.wide}
         cell={(value) => <DocsText text={value} links={links} />}
+      />
+    )
+  }
+  if (block.kind === DOCS_BLOCK_KINDS.TALLY) {
+    return (
+      <PixelTally
+        caption={block.caption}
+        unit={block.unit}
+        groups={block.groups}
+        total={block.total}
+        lines={block.lines}
+        code={block.code}
       />
     )
   }

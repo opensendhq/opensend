@@ -6,16 +6,12 @@ import {
   HOMEPAGE_SECTION_IDS,
   HOMEPAGE_SECTION_MARKS,
 } from '@/constants/homepage'
-import {
-  HOMEPAGE_COMPARE_MAILGUN,
-  HOMEPAGE_COMPARE_RESEND,
-  HOMEPAGE_COMPARE_RIVALS,
-} from '@/constants/homepage-compare'
-import { homepageCompareDate } from '@/lib/homepage-compare'
+import { HOMEPAGE_COMPARE_RESEND, HOMEPAGE_COMPARE_RIVALS } from '@/constants/homepage-compare'
 import {
   homepagePriceAmount,
   homepagePriceBest,
   homepagePriceMost,
+  homepagePriceNote,
   homepagePriceRows,
   homepagePriceShare,
   homepagePriceVerdict,
@@ -49,17 +45,17 @@ export function HomepagePrice() {
           {m['homepage.price.plans']()}
         </MoreLink>
       </HomepageIntro>
-      <ul className="bg-border grid gap-px lg:grid-cols-3">
+      <ul className="bg-border grid gap-px sm:grid-cols-2 lg:grid-cols-4">
         {rows.map((row) => {
           const most = homepagePriceMost(row)
 
           return (
             <li
               key={row.id}
-              className="bg-background flex flex-col px-6 py-9 sm:px-10 lg:py-11 lg:first:pl-16 lg:last:pr-16"
+              className="bg-background flex flex-col px-6 py-9 sm:px-10 lg:px-8 lg:py-11"
             >
               <p className={cn(STRIP_LABEL_CLASS, 'text-muted-foreground')}>{row.plan}</p>
-              <p className="text-foreground mt-4 text-[1.75rem] font-medium leading-9 tracking-[-0.03em] tabular-nums">
+              <p className="text-foreground mt-4 text-[1.5rem] font-medium leading-8 tracking-[-0.03em] tabular-nums">
                 {homepagePriceVerdict(row)}
               </p>
               <p className="text-muted-foreground mt-2 text-[15px] leading-6">
@@ -94,13 +90,7 @@ export function HomepagePrice() {
           'bg-background text-muted-foreground py-5 text-[13px] leading-5',
         )}
       >
-        <p className="max-w-[60rem]">
-          {m['homepage.price.note']({
-            rival,
-            other: HOMEPAGE_COMPARE_MAILGUN.name,
-            date: homepageCompareDate(),
-          })}
-        </p>
+        <p className="max-w-[60rem]">{homepagePriceNote(rows)}</p>
         <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
           {HOMEPAGE_COMPARE_RIVALS.map((entry) => (
             <a

@@ -12,6 +12,7 @@ import {
   DASHBOARD_WORKSPACES,
   DESIGN_SYSTEM_SHELL_DEMO_CRUMBS,
   DESIGN_SYSTEM_SHELL_DEMO_SIZES,
+  DESIGN_SYSTEM_SHELL_DEMO_TAG_CRUMBS,
   DESIGN_SYSTEM_SHELL_DEMO_TONES,
 } from '@/constants/dashboard'
 import {
@@ -38,6 +39,7 @@ export function DesignSystemShell() {
   const user2 = useMemo(() => DASHBOARD_USER(), [])
   const userActions = useMemo(() => DASHBOARD_USER_ACTIONS(), [])
   const designSystemShellDemoCrumbs = useMemo(() => DESIGN_SYSTEM_SHELL_DEMO_CRUMBS(), [])
+  const designSystemShellDemoTagCrumbs = useMemo(() => DESIGN_SYSTEM_SHELL_DEMO_TAG_CRUMBS(), [])
   const commands = useMemo(() => DASHBOARD_COMMANDS(), [])
   const emailProperties = useMemo(() => DASHBOARD_EMAIL_PROPERTIES(), [])
   const domainEvents = useMemo(() => DASHBOARD_DOMAIN_EVENTS(), [])
@@ -93,7 +95,14 @@ export function DesignSystemShell() {
         />
       </DesignSystemExample>
       <DesignSystemExample title="Breadcrumbs" uses={['breadcrumbs']}>
-        <Breadcrumbs aria-label="Breadcrumb" items={designSystemShellDemoCrumbs} />
+        <div className="grid min-w-0 gap-5">
+          <Breadcrumbs aria-label="Breadcrumb" items={designSystemShellDemoCrumbs} />
+          <Breadcrumbs
+            ancestors
+            aria-label="Breadcrumb with a tag"
+            items={designSystemShellDemoTagCrumbs}
+          />
+        </div>
       </DesignSystemExample>
       <DesignSystemExample title="Command menu" uses={['command-menu']} note="mod+k">
         <Button variant="outline" data-demo="command" onClick={() => setSearching(true)}>
@@ -116,7 +125,7 @@ export function DesignSystemShell() {
       </DesignSystemExample>
       <DesignSystemExample
         title="Property list"
-        uses={['property-list', 'property-row']}
+        uses={['property-list', 'property-row', 'property-value']}
         note="columns · variant"
         bodyClassName="grid items-start gap-8"
       >

@@ -46,6 +46,7 @@ export interface DashboardNoticeNear {
 }
 
 export interface DashboardNoticeLimit {
+  what: string
   near: DashboardNoticeNear | null
   reached: DashboardNoticeKind
   next: string
@@ -123,6 +124,5 @@ export interface DashboardUsageCrossing {
   before: number
   after: number
   stops: boolean
-  rate: number | null
   plan: string
 }

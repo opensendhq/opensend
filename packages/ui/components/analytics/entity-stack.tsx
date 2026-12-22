@@ -15,6 +15,7 @@ import { Hint } from '#ui/components/hint'
 import { NothingToRank } from '#ui/components/analytics/nothing-to-rank'
 import { countTick } from '#ui/lib/charts'
 import { SlotSwatch } from '#ui/components/analytics/slot-swatch'
+import { AnimatedNumber } from '#ui/components/animated-number'
 
 export function EntityStack({
   series,
@@ -69,7 +70,7 @@ export function EntityStack({
               </span>
             </Hint>
             <span className="text-foreground shrink-0 text-[11px] tabular-nums">
-              {format ? format(entity.total) : entity.total.toLocaleString()}
+              <AnimatedNumber value={format ? format(entity.total) : entity.total} />
             </span>
           </li>
         ))}

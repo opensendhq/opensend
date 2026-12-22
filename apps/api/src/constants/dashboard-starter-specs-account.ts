@@ -125,7 +125,7 @@ const DASHBOARD_STARTER_WELCOME_SPEC: DashboardStarterSpec = {
     },
     { part: DASHBOARD_STARTER_PART_KINDS.SIGN_OFF, id: 'signoff', text: 'The {{productName}} team' },
   ],
-  footer: 'You are getting this because this address was used to create a {{productName}} account.',
+  footer: 'You are getting this because this address was used to create an account with {{productName}}.',
   variables: [
     {
       name: 'productName',

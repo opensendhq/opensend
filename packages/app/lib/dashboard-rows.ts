@@ -94,6 +94,7 @@ import {
   DASHBOARD_EMAIL_STATUSES,
   DASHBOARD_MODES,
 } from '@repo/api/constants/dashboard-sets'
+import type { DashboardBroadcastStatus } from '@repo/api/types/types/dashboard-sets'
 import { DAY_MS } from '@repo/ui/constants/lib'
 import { TIMELINE_TONES } from '@repo/ui/constants/shell'
 import { formatBytes } from '@repo/ui/lib/files'
@@ -364,6 +365,7 @@ export const broadcastRowOf = (broadcast: DashboardApiBroadcast): DashboardBroad
   id: broadcast.id,
   name: broadcast.name,
   status: broadcast.status,
+  waiting: broadcast.pausedReason !== null,
   audience: broadcast.audienceName,
   recipients: broadcast.recipients,
   delivered:
@@ -372,6 +374,15 @@ export const broadcastRowOf = (broadcast: DashboardApiBroadcast): DashboardBroad
       : null,
   when: broadcastWhen(broadcast),
 })
+
+export const broadcastSendReason = (status: DashboardBroadcastStatus): string | undefined => {
+  if (status === DASHBOARD_BROADCAST_STATUSES.SENT) {
+    return m['dashboard.broadcasts.thisBroadcastWasAlready']()
+  }
+  return status === DASHBOARD_BROADCAST_STATUSES.SENDING
+    ? m['dashboard.broadcasts.alreadyGoingOut']()
+    : undefined
+}
 
 export const audienceOptionOf = (audience: DashboardApiAudience): DesignSystemOption => ({
   value: audience.id,
@@ -405,6 +416,7 @@ export const broadcastDetailsOf = (
     id: 'recipients',
     label: m['dashboard.rows.recipients'](),
     value: broadcast.recipients.toLocaleString(),
+    counted: true,
   },
   ...(broadcastEditable(broadcast)
     ? []
@@ -413,11 +425,13 @@ export const broadcastDetailsOf = (
           id: 'delivered',
           label: m['dashboard.rows.delivered'](),
           value: broadcast.delivered.toLocaleString(),
+          counted: true,
         },
         {
           id: 'failed',
           label: m['dashboard.rows.notSent'](),
           value: broadcast.failed.toLocaleString(),
+          counted: true,
         },
       ]),
   {
@@ -457,6 +471,11 @@ export const templateRowOf = (template: DashboardApiTemplate): DashboardTemplate
   updated: dashboardAgo(template.updatedAt),
 })
 
+export const automationWaits = ({
+  pausedReason,
+}: Pick<DashboardApiAutomationSummary, 'pausedReason'>): boolean =>
+  pausedReason === DASHBOARD_AUTOMATION_PAUSE_REASONS.LIMIT
+
 export const automationRowOf = (
   automation: DashboardApiAutomationSummary,
 ): DashboardAutomationItem => {
@@ -469,6 +488,7 @@ export const automationRowOf = (
     description: automation.description,
     trigger: automationTriggerText(automation.trigger),
     status: automation.status,
+    waiting: automationWaits(automation),
     stopped: stopped ? automation.pausedDetail || DASHBOARD_AUTOMATIONS_STOPPED_FALLBACK() : '',
     active: automation.stats.active,
     entered: automation.stats.entered,

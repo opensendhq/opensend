@@ -1,18 +1,27 @@
 import {
+  HOMEPAGE_COMPARE_MAILGUN,
   HOMEPAGE_COMPARE_PERCENT,
   HOMEPAGE_COMPARE_RESEND,
   HOMEPAGE_COMPARE_RIVALS,
+  HOMEPAGE_COMPARE_SENDS,
 } from '@/constants/homepage-compare'
 import { HOMEPAGE_PRICE_BAR_MIN } from '@/constants/homepage-price'
-import { homepageCompared, homepageCompareVerdict } from '@/lib/homepage-compare'
-import { homepageMoney } from '@/lib/homepage-pricing'
+import {
+  homepageCompareDate,
+  homepageComparedOn,
+  homepageCompareVerdict,
+} from '@/lib/homepage-compare'
+import { homepageCount, homepageMoney } from '@/lib/homepage-pricing'
 import type {
   HomepageCompared,
   HomepagePriceRival,
   HomepagePriceRow,
 } from '@/types/interfaces/homepage-compare'
-import { DASHBOARD_LIMIT_IDS } from '@repo/api/constants/dashboard'
-import { DASHBOARD_PLAN_ORDER, DASHBOARD_PLANS } from '@repo/api/constants/dashboard-plans'
+import {
+  DASHBOARD_PLAN_ORDER,
+  DASHBOARD_PLANS,
+  dashboardPlanEmails,
+} from '@repo/api/constants/dashboard-plans'
 import { m } from '@repo/messages/paraglide/messages'
 
 const rivalOf = (compared: HomepageCompared): HomepagePriceRival => ({
@@ -25,8 +34,8 @@ const rivalOf = (compared: HomepageCompared): HomepagePriceRival => ({
 export const homepagePriceRows = (): HomepagePriceRow[] =>
   DASHBOARD_PLAN_ORDER.map((id) => {
     const plan = DASHBOARD_PLANS[id]
-    const emails = plan.limits[DASHBOARD_LIMIT_IDS.TRANSACTIONAL] ?? 0
-    const lead = homepageCompared(HOMEPAGE_COMPARE_RESEND, emails)
+    const emails = dashboardPlanEmails(plan)
+    const lead = homepageComparedOn(HOMEPAGE_COMPARE_RESEND, plan, emails)
     return {
       id: plan.id,
       plan: plan.name,
@@ -35,7 +44,9 @@ export const homepagePriceRows = (): HomepagePriceRow[] =>
       oursCents: lead.oursCents,
       saving: lead.billSaving ?? lead.saving,
       lead,
-      rivals: HOMEPAGE_COMPARE_RIVALS.map((rival) => rivalOf(homepageCompared(rival, emails))),
+      rivals: HOMEPAGE_COMPARE_RIVALS.map((rival) =>
+        rivalOf(homepageComparedOn(rival, plan, emails)),
+      ),
     }
   })
 
@@ -46,6 +57,32 @@ export const homepagePriceVerdict = (row: HomepagePriceRow): string =>
   row.oursCents > 0 && row.saving > 0
     ? m['homepage.price.less']({ percent: row.saving, rival: row.lead.rival.name })
     : homepageCompareVerdict(row.lead)
+
+const dearerLine = (rows: HomepagePriceRow[]): string => {
+  const dearer = rows.find(({ lead }) => lead.oursCents > lead.theirsCents)?.lead
+  return dearer
+    ? m['homepage.price.dearer']({
+        rival: dearer.rival.name,
+        count: homepageCount(dearer.emails),
+        theirs: homepageMoney(dearer.theirsCents),
+        ours: homepageMoney(dearer.oursCents),
+      })
+    : ''
+}
+
+export const homepagePriceNote = (rows: HomepagePriceRow[]): string =>
+  [
+    m['homepage.price.note']({
+      rival: HOMEPAGE_COMPARE_RESEND.name,
+      other: HOMEPAGE_COMPARE_MAILGUN.name,
+      sends: HOMEPAGE_COMPARE_SENDS,
+      date: homepageCompareDate(),
+    }),
+    dearerLine(rows),
+    m['homepage.price.noteMore'](),
+  ]
+    .filter(Boolean)
+    .join(' ')
 
 export const homepagePriceMost = (row: HomepagePriceRow): number =>
   Math.max(1, row.oursCents, ...row.rivals.map((rival) => rival.cents))

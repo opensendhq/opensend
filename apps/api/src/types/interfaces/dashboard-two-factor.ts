@@ -110,10 +110,6 @@ export interface DashboardTwoFactorHeld {
   state: DashboardTwoFactorState
 }
 
-export interface DashboardTwoFactorInput {
-  code: string
-}
-
 export interface DashboardAuthRefusalBody {
   code: string
   message: string

@@ -1,34 +1,27 @@
 import { DASHBOARD_LIMIT_IDS, DASHBOARD_LOG_SCOPE } from '#api/constants/dashboard'
 import {
   DASHBOARD_NOTICE_DAY_MS,
+  DASHBOARD_NOTICE_LIMIT_LEAST,
   DASHBOARD_NOTICE_LIMITS,
   DASHBOARD_NOTICE_NEAR_SHARE,
-  DASHBOARD_NOTICE_ROOMIER,
   DASHBOARD_NOTICE_SLOTS,
   DASHBOARD_NOTICE_TABS,
 } from '#api/constants/dashboard-notices'
-import { DASHBOARD_PLAN_ORDER, DASHBOARD_PLANS } from '#api/constants/dashboard-plans'
 import { DASHBOARD_COLLECTIONS } from '#api/constants/dashboard-sets'
 import {
   noticeCount,
   noticed,
   noticeLink,
   noticeManagers,
+  noticeRoomier,
   noticeTeamOf,
 } from '#api/lib/dashboard/notices'
 import { planLimitsOf, planNameOf, withServerLimits } from '#api/lib/dashboard/plan-usage'
 import { createLog } from '#api/lib/log'
 import type { DashboardPorts, DashboardStore } from '#api/types/interfaces/dashboard'
 import type { DashboardLimitCrossing } from '#api/types/interfaces/dashboard-notices'
-import type { DashboardLimitId } from '#api/types/types/dashboard'
 
 const log = createLog(DASHBOARD_LOG_SCOPE)
-
-const roomierPlanFor = (limitId: DashboardLimitId, limit: number): boolean =>
-  DASHBOARD_PLAN_ORDER.some((id) => {
-    const offered = DASHBOARD_PLANS[id].limits[limitId]
-    return offered === undefined || offered > limit
-  })
 
 const limitNotices = async (
   store: DashboardStore,
@@ -45,7 +38,7 @@ const limitNotices = async (
   if (!row) return
   const workspace = await withServerLimits(store, row)
   const limit = planLimitsOf(workspace)[crossing.limitId]
-  if (limit === undefined || limit <= 0) return
+  if (limit === undefined || limit < DASHBOARD_NOTICE_LIMIT_LEAST) return
   const { before, after } = crossing
   const reached = before < limit && after >= limit
   const near = rule.near ? Math.ceil(limit * DASHBOARD_NOTICE_NEAR_SHARE) : null
@@ -53,8 +46,7 @@ const limitNotices = async (
   if (!reached && !nearing) return
   const shown = noticeCount(limit)
   const next = reached || !rule.near ? rule.next : rule.near.next(shown)
-  const roomier = ports.billing !== null && roomierPlanFor(crossing.limitId, limit)
-  const more = roomier ? DASHBOARD_NOTICE_ROOMIER : ''
+  const more = noticeRoomier(ports, workspace.plan.id, crossing.limitId, rule.what)
   const day = Math.floor(ports.now() / DASHBOARD_NOTICE_DAY_MS)
   await noticed(store, ports, {
     workspaceId: workspace.id,

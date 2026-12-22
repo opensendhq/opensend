@@ -40,6 +40,29 @@ export const DOCS_HOSTING_CHOOSE_SECTION: string = 'choose'
 
 export const DOCS_HOSTING_PLATFORM_SECTION: string = APP_SLUG
 
+export const DOCS_HOSTING_ENGINE_SECTION: string = 'engine'
+
+export const DOCS_HOSTING_ENGINE_SOURCE: string = `https://github.com/${APP_SLUG}hq/engine`
+
+export const DOCS_HOSTING_ENGINE_PORT: string = 'nc -vz gmail-smtp-in.l.google.com 25'
+
+export const DOCS_HOSTING_ENGINE_RELAY: string = `ENGINE_DELIVERY=relay
+ENGINE_RELAY_URL=smtp://user:password@smtp.example.net:587
+ENGINE_SPF_INCLUDE=spf.example.net`
+
+export const DOCS_HOSTING_ENGINE_COMPOSE: string = `services:
+  ${PRODUCT_SLUG}:
+    environment:
+      ENGINE_DELIVERY: relay
+      ENGINE_RELAY_URL: smtp://user:password@smtp.example.net:587
+      ENGINE_SPF_INCLUDE: spf.example.net`
+
+export const DOCS_HOSTING_ENGINE_ANSWERS: string = 'What the other mail server answers, and what follows'
+
+export const DOCS_HOSTING_ENGINE_NAME_RECORDS: string = 'The records of the name of your server'
+
+export const DOCS_HOSTING_ENGINE_DOMAIN_RECORDS: string = 'The records of a domain with the engine'
+
 export const DOCS_HOSTING_PLATFORM_SCOPES: string = DASHBOARD_PLATFORM_KEY_SCOPES.map(
   (scope) => `\`${scope}\``,
 ).join(', ')

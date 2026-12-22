@@ -1,4 +1,8 @@
-import { DASHBOARD_BROADCAST_CHUNK } from '#api/constants/dashboard-broadcasts'
+import {
+  DASHBOARD_BROADCAST_CHUNK,
+  DASHBOARD_BROADCAST_LANES,
+  DASHBOARD_BROADCAST_ROUNDS_MS,
+} from '#api/constants/dashboard-broadcasts'
 import {
   DASHBOARD_PLATFORM_KEY_SCOPES,
   DASHBOARD_PLATFORM_OWNER_SCOPES,
@@ -12,6 +16,7 @@ import { APP_API_ORIGIN } from '#api/constants/app-config'
 import { fillPath } from '#api/constants/paths'
 import { dashboardPlatform, platformKeyRefused } from '#api/lib/dashboard/platform'
 import { dashboardPorts, platformPortsOf } from '#api/lib/dashboard/ports'
+import { advanceAutomations } from '#api/lib/dashboard/automation-engine'
 import { advanceDueBroadcasts } from '#api/lib/dashboard/broadcast-send'
 import { tidyOldRows } from '#api/lib/dashboard/housekeeping'
 import { signedWith } from '#api/lib/dashboard/seal'
@@ -28,11 +33,13 @@ import type {
   DashboardEnv,
   DashboardPorts,
   DashboardStore,
+  DashboardTransportResult,
 } from '#api/types/interfaces/dashboard'
 
 const ORIGIN = 'http://localhost'
 const OWNER = 'nm_live_owner'
 const WORKSPACE = 'ws_demo'
+const BROADCAST_ROUND = DASHBOARD_BROADCAST_CHUNK * DASHBOARD_BROADCAST_LANES
 const SIGN_IN = 'https://app.opensend.test/auth'
 const ENV: DashboardEnv = {
   DASHBOARD_DEMO: 'on',
@@ -69,6 +76,31 @@ const ownerOf = (workspaceId: string): DashboardActor => ({
   domainId: null,
   mode: 'live',
 })
+
+const slowly = (ports: DashboardPorts, clock: { now: number }) => {
+  const deliver = ports.deliverMany!
+  ports.deliverMany = (...given) => {
+    clock.now += DASHBOARD_BROADCAST_ROUNDS_MS
+    return deliver(...given)
+  }
+}
+
+const losesFirstAnswer = (ports: DashboardPorts) => {
+  const { deliver, deliverMany } = ports
+  let answers = 0
+  const cut = (taken: DashboardTransportResult): DashboardTransportResult =>
+    answers > 1 ? taken : { accepted: false, unreachable: true, providerId: null, detail: 'The line was cut.' }
+  ports.deliver = async (...given) => {
+    const taken = await deliver!(...given)
+    answers += 1
+    return cut(taken)
+  }
+  ports.deliverMany = async (...given) => {
+    const taken = await deliverMany!(...given)
+    answers += 1
+    return taken.map(cut)
+  }
+}
 
 const linked = (env: DashboardEnv = ENV, ownerScopes?: readonly string[]) => {
   const store = makeStore()
@@ -874,6 +906,98 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
     expect(seen.body.delivered).toBe(1)
   })
 
+  test('finds the email of a broadcast whose answer was lost by the mark it carries, for two events in the same moment too', async () => {
+    const { call, api, event, store, ports, clock } = linked()
+    const { audience, added } = await audienceWith(call, ['ada@example.com'])
+    losesFirstAnswer(ports)
+    const draft = await call('POST', API_PATHS.DASHBOARD_BROADCASTS, { name: 'News', subject: 'News', audienceId: audience.id, from: 'news@mail.example.com', text: 'Hi {{first_name}}' })
+    await call('POST', fillPath(API_PATHS.DASHBOARD_BROADCAST_SEND, { id: draft.body.id }))
+    await call('PATCH', fillPath(API_PATHS.DASHBOARD_CONTACT, { id: added[0].id }), { firstName: 'Augusta' })
+    await advanceDueBroadcasts(store, ports)
+    expect(api.state.emails).toHaveLength(1)
+    const rows = () => store.list('emails', { workspaceId: WORKSPACE, filters: { broadcastId: draft.body.id }, limit: 5, offset: 0 })
+    expect((await rows()).rows).toMatchObject([{ status: 'queued', providerId: null }])
+
+    const [taken] = Object.values(api.state.keyed).map(({ answer }) => JSON.parse(answer))
+    const about = { emailId: taken.id, recipients: ['ada@example.com'], tags: taken.tags }
+    const createdAt = new Date(clock.now).toISOString()
+    const amend = store.amend.bind(store)
+    const between: string[] = []
+    store.amend = (async (...given: Parameters<DashboardStore['amend']>) => {
+      if (given[0] === 'emails' && between.length === 0) {
+        between.push('evt_lost_2')
+        between.push((await event({ id: 'evt_lost_2', type: 'email.opened', createdAt, data: about })).body.outcome)
+      }
+      return amend(...given)
+    }) as DashboardStore['amend']
+    const delivered = await event({ id: 'evt_lost_1', type: 'email.delivered', createdAt, data: about })
+    expect([delivered.body.outcome, ...between]).toEqual(['accepted', 'evt_lost_2', 'accepted'])
+    expect((await rows()).rows).toMatchObject([{ status: 'opened', providerId: taken.id }])
+    expect((await call('GET', fillPath(API_PATHS.DASHBOARD_BROADCAST, { id: draft.body.id }))).body).toMatchObject({ status: 'sent', recipients: 1, delivered: 1, failed: 0 })
+  })
+
+  test.each([
+    ['the same email on the next try', null],
+    ['found by its mark when it reads differently by then', 'Augusta'],
+  ])('an email of an automation whose answer was lost is %s, and what became of it is told', async (_, renamed) => {
+    const { call, api, event, store, ports, clock } = linked()
+    const { added } = await audienceWith(call, ['ada@example.com'])
+    losesFirstAnswer(ports)
+    const { id } = (
+      await call('POST', API_PATHS.DASHBOARD_AUTOMATIONS, {
+        name: 'Welcome',
+        trigger: { kind: 'event', event: 'user.arrived' },
+        steps: [{ id: 'hello', kind: 'send_email', from: 'Acme <hello@mail.example.com>', subject: 'Hello', html: '<p>Hello {{first_name}}</p>' }],
+      })
+    ).body
+    await call('POST', fillPath(API_PATHS.DASHBOARD_AUTOMATION_PUBLISH, { id }))
+    await call('POST', API_PATHS.DASHBOARD_EVENT_SEND, { name: 'user.arrived', email: 'ada@example.com' })
+    if (renamed) await call('PATCH', fillPath(API_PATHS.DASHBOARD_CONTACT, { id: added[0].id }), { firstName: renamed })
+    for (let minute = 0; minute < 7; minute += 1) {
+      clock.now += 60_000
+      await advanceAutomations(store, ports)
+    }
+    const [taken] = Object.values(api.state.keyed).map(({ answer }) => JSON.parse(answer))
+    const mail = async () =>
+      (await store.list('emails', { workspaceId: WORKSPACE, limit: 50, offset: 0 })).rows.filter((row) => row.automation?.id === id)
+    expect(api.state.emails).toHaveLength(1)
+    expect(await mail()).toMatchObject([{ id: taken.tags[DASHBOARD_PLATFORM_TAG_EMAIL], providerId: renamed ? null : taken.id }])
+
+    const about = { emailId: taken.id, recipients: ['ada@example.com'], tags: taken.tags }
+    clock.now = Date.now()
+    const bounced = await event({ id: 'evt_lost_3', type: 'email.bounced', createdAt: new Date(clock.now).toISOString(), data: { ...about, diagnostic: '550 no such user' } })
+    expect(bounced).toEqual({ status: 200, body: { outcome: 'accepted' } })
+    expect(await mail()).toMatchObject([{ status: 'bounced', providerId: taken.id }])
+  })
+
+  test('a send step that is walked again after its email was kept sends nothing and counts nothing twice', async () => {
+    const { call, api, store, ports, clock } = linked()
+    const { id } = (
+      await call('POST', API_PATHS.DASHBOARD_AUTOMATIONS, {
+        name: 'Welcome',
+        trigger: { kind: 'event', event: 'user.arrived' },
+        steps: [{ id: 'hello', kind: 'send_email', from: 'Acme <hello@mail.example.com>', subject: 'Hello', html: '<p>Hello</p>' }],
+      })
+    ).body
+    await call('POST', fillPath(API_PATHS.DASHBOARD_AUTOMATION_PUBLISH, { id }))
+    const used = async () => (await store.get('workspaces', WORKSPACE, WORKSPACE))!.usage.transactional
+    const before = await used()
+    await call('POST', API_PATHS.DASHBOARD_EVENT_SEND, { name: 'user.arrived', email: 'ada@example.com' })
+    const [run] = (await store.list('automation_runs', { workspaceId: WORKSPACE, filters: { automationId: id }, limit: 5, offset: 0 })).rows
+    expect(run!.log.at(-1)?.outcome).toBe('sent')
+    const emailId = run!.log.at(-1)!.emailId!
+    const kept = await store.get('emails', WORKSPACE, emailId)
+    await store.put('emails', { ...kept!, status: 'delivered' })
+
+    await store.put('automation_runs', { ...run!, status: 'running', stepId: 'hello', log: [], visits: {}, dueAt: clock.now, finishedAt: null })
+    await advanceAutomations(store, ports)
+    const walked = await store.get('automation_runs', WORKSPACE, run!.id)
+    expect([walked!.status, walked!.log.at(-1)?.outcome, walked!.log.at(-1)?.emailId]).toEqual(['completed', 'sent', emailId])
+    expect(api.state.emails).toHaveLength(1)
+    expect((await store.get('emails', WORKSPACE, emailId))!.status).toBe('delivered')
+    expect(await used()).toBe(before! + 1)
+  })
+
   test('refuses a broadcast with nobody to send to, no subject, no body or a sender it may not use', async () => {
     const { call } = linked()
     const empty = await call('POST', API_PATHS.DASHBOARD_AUDIENCES, { name: 'Empty' })
@@ -897,7 +1021,7 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
 
   test('holds a scheduled broadcast until its time, then sends a large one in parts', async () => {
     const { call, api, store, ports, clock } = linked()
-    const people = Array.from({ length: 120 }, (_, index) => `reader${index}@example.com`)
+    const people = Array.from({ length: 280 }, (_, index) => `reader${index}@example.com`)
     const { audience } = await audienceWith(call, people)
     const draft = await call('POST', API_PATHS.DASHBOARD_BROADCASTS, { name: 'Big', subject: 'Big news', audienceId: audience.id, from: 'news@mail.example.com', text: 'Hi' })
     const later = new Date(clock.now + 3_600_000).toISOString()
@@ -907,15 +1031,17 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
     expect(api.state.emails).toHaveLength(0)
 
     clock.now += 3_600_001
+    slowly(ports, clock)
     expect(await advanceDueBroadcasts(store, ports)).toBe(1)
     const part = await call('GET', fillPath(API_PATHS.DASHBOARD_BROADCAST, { id: draft.body.id }))
-    expect(part.body).toMatchObject({ status: 'sending', recipients: DASHBOARD_BROADCAST_CHUNK })
-    for (let tick = 1; tick < Math.ceil(people.length / DASHBOARD_BROADCAST_CHUNK); tick++) {
+    expect(part.body).toMatchObject({ status: 'sending', recipients: BROADCAST_ROUND })
+    for (let tick = 1; tick < Math.ceil(people.length / BROADCAST_ROUND); tick++) {
       expect(await advanceDueBroadcasts(store, ports)).toBe(1)
     }
     const whole = await call('GET', fillPath(API_PATHS.DASHBOARD_BROADCAST, { id: draft.body.id }))
-    expect(whole.body).toMatchObject({ status: 'sent', recipients: 120, failed: 0 })
-    expect(new Set(api.state.emails.map((mail) => (mail.body.to as string[])[0])).size).toBe(120)
+    expect(whole.body).toMatchObject({ status: 'sent', recipients: 280, failed: 0 })
+    expect(api.state.emails).toHaveLength(280)
+    expect(new Set(api.state.emails.map((mail) => (mail.body.to as string[])[0])).size).toBe(280)
     expect(await advanceDueBroadcasts(store, ports)).toBe(0)
   })
 
@@ -2999,7 +3125,7 @@ describe.each(Object.keys(STORES))('a broadcast built from blocks on the %s stor
 
   test('takes a new design while a broadcast is scheduled, and none once it is sending or sent', async () => {
     const { call, api, store, ports, clock } = linked()
-    const audience = await readers(call, Array.from({ length: 101 }, (_, index) => ({ email: `reader${index}@example.com` })))
+    const audience = await readers(call, Array.from({ length: 130 }, (_, index) => ({ email: `reader${index}@example.com` })))
     const made = await drafted(call, audience.id, { design })
     const path = one(made.body.id)
     const later = new Date(clock.now + 3_600_000).toISOString()
@@ -3012,17 +3138,16 @@ describe.each(Object.keys(STORES))('a broadcast built from blocks on the %s stor
     expect(waiting.body.design).toEqual(next)
 
     clock.now += 3_600_001
+    slowly(ports, clock)
     expect(await advanceDueBroadcasts(store, ports)).toBe(1)
-    expect((await call('GET', path)).body).toMatchObject({ status: 'sending', recipients: DASHBOARD_BROADCAST_CHUNK })
+    expect((await call('GET', path)).body).toMatchObject({ status: 'sending', recipients: BROADCAST_ROUND })
     expect(String(api.state.emails[0]!.body.text).startsWith('Changed while it waits')).toBe(true)
     const going = await call('PATCH', path, { design })
     expect({ status: going.status, code: going.body.error.code }).toEqual({ status: 409, code: 'broadcast_sent' })
     expect((await call('PATCH', path, { design: null })).body.error.code).toBe('broadcast_sent')
 
-    for (let tick = 1; tick < Math.ceil(101 / DASHBOARD_BROADCAST_CHUNK); tick++) {
-      expect(await advanceDueBroadcasts(store, ports)).toBe(1)
-    }
-    expect((await call('GET', path)).body).toMatchObject({ status: 'sent', recipients: 101, failed: 0 })
+    expect(await advanceDueBroadcasts(store, ports)).toBe(1)
+    expect((await call('GET', path)).body).toMatchObject({ status: 'sent', recipients: 130, failed: 0 })
     const gone = await call('PATCH', path, { design })
     expect({ status: gone.status, code: gone.body.error.code }).toEqual({ status: 409, code: 'broadcast_sent' })
     expect((await call('PATCH', path, { design: null })).body.error.code).toBe('broadcast_sent')

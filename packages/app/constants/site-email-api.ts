@@ -1,3 +1,4 @@
+import { DOCS_GUIDE_PAGES } from '@/constants/docs-guide-heads'
 import {
   HOMEPAGE_SEND_ADDRESS,
   HOMEPAGE_SEND_RECIPIENT,
@@ -6,6 +7,7 @@ import {
 } from '@/constants/homepage'
 import { HOMEPAGE_DOOR_STEPS } from '@/constants/homepage-send'
 import { SITE_MS_PER_DAY, SITE_MS_PER_HOUR } from '@/constants/site'
+import { homepagePlanQuestions } from '@/lib/homepage-pricing'
 import type { HomepageFact } from '@/types/interfaces/homepage'
 import type { SiteStep } from '@/types/interfaces/site'
 import type { SiteEmailApiSteps } from '@/types/interfaces/site-email-api'
@@ -29,6 +31,10 @@ import {
   DASHBOARD_IDEMPOTENCY_TTL_MS,
   DASHBOARD_SCHEDULE_MAX_MS,
 } from '@repo/api/constants/dashboard-emails'
+import {
+  DASHBOARD_KEY_REQUESTS_LIMIT,
+  DASHBOARD_KEY_REQUESTS_PERIOD_SECONDS,
+} from '@repo/api/constants/dashboard-key-requests'
 import { m } from '@repo/messages/paraglide/messages'
 import { TIMELINE_TONES } from '@repo/ui/constants/shell'
 import { formatBytes } from '@repo/ui/lib/files'
@@ -193,7 +199,22 @@ export const SITE_EMAIL_API_DOORS: HomepageFact[] = HOMEPAGE_DOOR_STEPS.map((ste
   line: step.line,
 }))
 
+export const SITE_EMAIL_API_RATE_QUESTION = (): FaqEntry => ({
+  q: m['site.emailApi.rateQ'](),
+  a: m['site.emailApi.rateA']({
+    limit: DASHBOARD_KEY_REQUESTS_LIMIT,
+    seconds: DASHBOARD_KEY_REQUESTS_PERIOD_SECONDS,
+    batch: DASHBOARD_BATCH_MAX,
+  }),
+})
+
 export const SITE_EMAIL_API_QUESTIONS = (): FaqEntry[] => [
+  { q: m['site.emailApi.authQ'](), a: m['site.emailApi.authA']() },
+  {
+    q: m['site.emailApi.languagesQ'](),
+    a: m['site.emailApi.languagesA']({ count: DOCS_GUIDE_PAGES.length }),
+  },
+  { q: m['site.emailApi.reactQ'](), a: m['site.emailApi.reactA']() },
   { q: m['site.emailApi.senderQ'](), a: m['site.emailApi.senderA']() },
   {
     q: m['site.emailApi.recipientsQ'](),
@@ -206,4 +227,7 @@ export const SITE_EMAIL_API_QUESTIONS = (): FaqEntry[] => [
   },
   { q: m['site.emailApi.laterQ'](), a: m['site.emailApi.laterA']() },
   { q: m['site.emailApi.filesQ'](), a: m['site.emailApi.filesA']() },
+  { q: m['homepage.questions.smtpQ'](), a: m['homepage.questions.smtpA']() },
+  SITE_EMAIL_API_RATE_QUESTION(),
+  homepagePlanQuestions().free,
 ]

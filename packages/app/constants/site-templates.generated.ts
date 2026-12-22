@@ -123,7 +123,7 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
         "Row",
         "Text"
       ],
-      "text": "OpenSend\n\nWelcome to OpenSend\n\nHey there,\n\nYour account is set up. One step left: confirm this address, and your workspace is ready to use.\n\nGet started {{getStartedUrl}}\n\nOr paste this link into your browser: {{getStartedUrl}}\n\nIf you did not sign up, you can ignore this message and nothing further happens.\n\nThe OpenSend team\n\nYou are getting this because this address was used to create a OpenSend account."
+      "text": "OpenSend\n\nWelcome to OpenSend\n\nHey there,\n\nYour account is set up. One step left: confirm this address, and your workspace is ready to use.\n\nGet started {{getStartedUrl}}\n\nOr paste this link into your browser: {{getStartedUrl}}\n\nIf you did not sign up, you can ignore this message and nothing further happens.\n\nThe OpenSend team\n\nYou are getting this because this address was used to create an account with OpenSend."
     },
     {
       "id": "password-reset",

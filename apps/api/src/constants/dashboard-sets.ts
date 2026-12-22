@@ -17,6 +17,7 @@ import type {
   DashboardCalls,
   DashboardNamespaces,
   DashboardActorKinds,
+  DashboardBroadcastPauseReasons,
   DashboardBroadcastStatuses,
   DashboardCollections,
   DashboardContactStatuses,
@@ -80,7 +81,6 @@ export const DASHBOARD_COLLECTIONS: DashboardCollections = {
   AUTOMATION_FLOWS: 'automation_flows',
   AUTOMATION_RUNS: 'automation_runs',
   AUTOMATION_STATES: 'automation_states',
-  USAGE_REPORTS: 'usage_reports',
   AUTOMATION_ENTRIES: 'automation_entries',
   AUTOMATION_SENDS: 'automation_sends',
   EVENTS: 'events',
@@ -190,6 +190,7 @@ export const DASHBOARD_DELIVERY_STATES: DashboardDeliveryStates = {
 
 export const DASHBOARD_PLAN_IDS: DashboardPlanIds = {
   FREE: 'free',
+  STARTER: 'starter',
   PRO: 'pro',
   MAX: 'max',
 }
@@ -245,6 +246,10 @@ export const DASHBOARD_BROADCAST_STATUSES: DashboardBroadcastStatuses = {
   SCHEDULED: 'scheduled',
   SENT: 'sent',
   SENDING: 'sending',
+}
+
+export const DASHBOARD_BROADCAST_PAUSE_REASONS: DashboardBroadcastPauseReasons = {
+  LIMIT: 'limit',
 }
 
 export const DASHBOARD_TEMPLATE_STATUSES: DashboardTemplateStatuses = {
@@ -499,14 +504,12 @@ export const DASHBOARD_ID_PREFIXES: DashboardIdPrefixes = {
   MEMBER: 'mem',
   WORKSPACE: 'ws',
   REQUEST: 'req',
-  USER: 'usr',
   INBOUND: 'in',
   EVENT: 'evt',
   CONTACT: 'con',
   CHAT: 'chat',
   RUN: 'run',
   RECEIPT: 'rcp',
-  USAGE: 'use',
   IMPORT: 'imp',
   TOPIC: 'top',
   IMAGE: 'img',

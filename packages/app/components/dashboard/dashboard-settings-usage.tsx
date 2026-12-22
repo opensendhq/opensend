@@ -8,15 +8,17 @@ import {
   DASHBOARD_LOADING_TITLE,
   DASHBOARD_PLAN_SUFFIX,
 } from '@/constants/dashboard-live'
+import { DashboardLimitNotice } from '@/components/dashboard/dashboard-limit-notice'
 import { DashboardUsageGroups } from '@/components/dashboard/dashboard-usage-groups'
 import { DASHBOARD_SETTINGS_TAB_IDS, dashboardSettingsPath } from '@/constants/dashboard'
 import { dashboardPeriodOf, dashboardUsageViewOf } from '@/lib/dashboard-usage'
 import { DESIGN_SYSTEM_CHART_ACCENT } from '@/constants/design-system-data'
-import { ArrowRight, CalendarBlank, Warning } from '@phosphor-icons/react'
+import { ArrowRight, CalendarBlank } from '@phosphor-icons/react'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
 import { useDashboardServer } from '@/hooks/use-dashboard-server'
 import { m } from '@repo/messages/paraglide/messages'
+import { AnimatedNumber } from '@repo/ui/components/animated-number'
 import { SectionHeading } from '@repo/ui/components/section-heading'
 import { StatTile } from '@repo/ui/components/analytics/stat-tile'
 import { ChartAccentContext } from '@repo/ui/hooks/use-chart-ink'
@@ -26,7 +28,6 @@ import { Panel } from '@repo/ui/components/overview/panel'
 import { DataTable } from '@repo/ui/components/data-table'
 import { IconTile } from '@repo/ui/components/icon-tile'
 import { TIME_RANGES } from '@repo/api/constants/ranges'
-import { Notice } from '@repo/ui/components/notice'
 import { Button } from '@repo/ui/components/button'
 import { Badge } from '@repo/ui/components/badge'
 import { useMemo } from 'react'
@@ -102,14 +103,7 @@ export function DashboardSettingsUsage() {
             ))}
           </div>
           {view?.notice ? (
-            <Notice tone="warn" icon={Warning}>
-              <span className="min-w-0 flex-1 basis-60">{view.notice}</span>
-              <Link to={billing} className="font-medium underline underline-offset-2">
-                {ownServer
-                  ? DASHBOARD_SETTINGS_SEE_LIMITS()
-                  : m['dashboard.settingsUsage.comparePlans']()}
-              </Link>
-            </Notice>
+            <DashboardLimitNotice>{view.notice}</DashboardLimitNotice>
           ) : null}
         </div>
         {view ? <DashboardUsageGroups groups={view.groups} /> : null}
@@ -122,9 +116,10 @@ export function DashboardSettingsUsage() {
           }
         >
           <p className="text-muted-foreground mb-4 text-sm">
-            <span className="text-foreground text-[15px] font-medium tabular-nums">
-              {dashboardSettingsCount(view?.sent ?? 0)}
-            </span>{' '}
+            <AnimatedNumber
+              value={dashboardSettingsCount(view?.sent ?? 0)}
+              className="text-foreground text-[15px] font-medium"
+            />{' '}
             {m['dashboard.settingsUsage.emailsSoFar']()}
           </p>
           <Columns data={view?.columns ?? []} label={m['dashboard.settingsUsage.sent']()} />

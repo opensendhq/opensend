@@ -25,7 +25,7 @@ export function StripCard({
         <p
           className={cn(
             STRIP_LABEL_CLASS,
-            'text-foreground flex min-w-0 flex-1 items-center truncate px-5',
+            'text-foreground flex min-w-0 flex-1 items-center px-5 py-2.5 break-words',
           )}
         >
           {label}
@@ -44,7 +44,7 @@ export function StripCard({
       {title || children ? (
         <div className="flex min-w-0 flex-1 flex-col gap-2 p-5 sm:p-6">
           {title ? (
-            <p className="text-foreground text-[19px] font-medium leading-6 tracking-[-0.02em]">
+            <p className="text-foreground text-[19px] font-medium leading-6 tracking-[-0.02em] break-words">
               {title}
             </p>
           ) : null}

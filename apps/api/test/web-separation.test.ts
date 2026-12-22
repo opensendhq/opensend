@@ -8,19 +8,29 @@ const BUILD_SCRIPT = join(import.meta.dir, 'web-separation.build.ts')
 const BUILD_TIMEOUT_MS = 120_000
 const SITE_ROUTES = join(REPO, 'apps/web/app')
 const SITE_PAGES = ['home.tsx', 'site.tsx', 'pricing.tsx']
-const BLOG_PAGES = ['blog/index.tsx', 'blog/post.tsx']
-const DOCS_GUIDE = 'docs/topic.tsx'
+const BLOG_PAGES = ['blog/index.tsx', 'blog/post.tsx', 'blog/tag.tsx', 'blog/topic.tsx']
+const DOCS_TOPIC = 'docs/topic.tsx'
+const DOCS_REFERENCE_ROUTES = ['docs/method.tsx', 'docs/resource.tsx']
+const DOCS_PAGES = join(REPO, 'packages/app/constants/docs-pages.ts')
+const DOCS_GUIDES = ['javascript', 'languages', 'frameworks', 'platforms'].map((name) =>
+  join(REPO, `packages/app/constants/docs-guides-${name}.ts`),
+)
+const DOCS_REFERENCE = /^packages\/app\/constants\/docs-methods\.generated\.ts$/
 
 const DOCS_TEXTS: RegExp[] = [
-  /^packages\/app\/constants\/docs-pages(-[a-z]+)?\.ts$/,
+  /^packages\/app\/constants\/docs-pages(-[a-z-]+)?\.ts$/,
+  /^packages\/app\/constants\/docs-guides(-[a-z]+)?\.ts$/,
+  /^packages\/app\/constants\/docs-stacks\.generated\.ts$/,
   /^packages\/app\/constants\/docs-examples\.ts$/,
-  /^packages\/app\/constants\/docs-methods\.generated\.ts$/,
+  DOCS_REFERENCE,
 ]
 
 const BLOG_TEXTS: RegExp[] = [/^packages\/app\/constants\/blog-post-/]
 
 const SITE_ONLY: RegExp[] = [
   /^packages\/app\/constants\/docs-pages-/,
+  /^packages\/app\/constants\/docs-guides/,
+  /^packages\/app\/constants\/docs-stacks\.generated\.ts$/,
   /^packages\/app\/constants\/docs-nav\.ts$/,
   /^packages\/app\/constants\/docs-methods\.generated\.ts$/,
   /^packages\/app\/constants\/site-templates\.generated\.ts$/,
@@ -74,13 +84,47 @@ describe('what the app loads before anything is opened', () => {
 
 describe('what a page of the site loads before it can be used', () => {
   test(
-    'a guide of the docs carries each of the texts the other pages leave out',
+    'the pages of the docs hold each of the texts the other pages leave out',
     async () => {
-      const files = await loadedFirst(join(SITE_ROUTES, DOCS_GUIDE))
+      const files = await loadedFirst(DOCS_PAGES)
       expect(DOCS_TEXTS.filter((pattern) => matching(files, [pattern]).length === 0)).toEqual([])
     },
     BUILD_TIMEOUT_MS,
   )
+
+  test(
+    `${DOCS_TOPIC} waits for the address before it loads a text of the docs`,
+    async () => {
+      const files = await loadedFirst(join(SITE_ROUTES, DOCS_TOPIC))
+      expect(files.length).toBeGreaterThan(100)
+      expect(matching(files, DOCS_TEXTS)).toEqual([])
+    },
+    BUILD_TIMEOUT_MS,
+  )
+
+  for (const page of DOCS_REFERENCE_ROUTES) {
+    test(
+      `${page} carries the reference and no guide`,
+      async () => {
+        const files = await loadedFirst(join(SITE_ROUTES, page))
+        expect(matching(files, DOCS_TEXTS)).toEqual([
+          'packages/app/constants/docs-methods.generated.ts',
+        ])
+      },
+      BUILD_TIMEOUT_MS,
+    )
+  }
+
+  for (const guide of DOCS_GUIDES) {
+    test(
+      `${relative(REPO, guide)} does not bring the reference of every method with it`,
+      async () => {
+        const files = await loadedFirst(guide)
+        expect(matching(files, [DOCS_REFERENCE])).toEqual([])
+      },
+      BUILD_TIMEOUT_MS,
+    )
+  }
 
   for (const page of SITE_PAGES) {
     test(

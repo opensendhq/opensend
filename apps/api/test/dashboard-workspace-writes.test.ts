@@ -105,7 +105,7 @@ describe.each(Object.keys(STORES))('a write to a workspace on the %s store chang
     expect(renewed.plan.renewsAt).toBeGreaterThan(stale.plan.renewsAt)
     const row = await store.get('workspaces', workspaceId, workspaceId)
     expect(row?.plan.renewsAt).toBe(renewed.plan.renewsAt)
-    expect(row?.usage.transactional).toBeUndefined()
+    expect(row?.usage.transactional).toBe(0)
     expect(row?.requireTwoFactor).toBe(true)
     expect(row?.name).toBe('Renamed meanwhile')
   })

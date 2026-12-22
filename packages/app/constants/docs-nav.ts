@@ -1,12 +1,15 @@
+import { DOCS_GUIDE_GROUPS, DOCS_GUIDE_PAGES } from '@/constants/docs-guide-heads'
 import { DOCS_HEADS } from '@/constants/docs-heads'
+import { DOCS_MOVE_GUIDES } from '@/constants/docs-move-heads'
 import {
   DOCS_HOSTING_CHOOSE_SECTION,
+  DOCS_HOSTING_ENGINE_SECTION,
   DOCS_HOSTING_OPEN_EMAIL_SECTION,
   DOCS_HOSTING_PLATFORM_SECTION,
   DOCS_HOSTING_SMTP_SECTION,
 } from '@/constants/docs-hosting'
 import { DASHBOARD_SURFACE_ORIGIN } from '@/constants/web-surfaces'
-import { DOCS_FACES, DOCS_TABS } from '@/constants/docs'
+import { DOCS_FACES, DOCS_SLUG_HYPHEN, DOCS_TABS } from '@/constants/docs'
 import {
   docsFaceMethodPath,
   docsFaceMethods,
@@ -56,8 +59,25 @@ export const docsMethodPath = (resource: string, method: string): string =>
 
 const pageItem = (page: DocsPageHead): DocsNavItem => ({
   to: docsPagePath(page.slug),
-  label: page.title,
+  label: page.label ?? page.title,
 })
+
+const quickstartsItem: DocsNavItem = {
+  ...pageItem(DOCS_HEADS.QUICKSTARTS),
+  items: DOCS_GUIDE_GROUPS.flatMap((group) =>
+    group.heads.map((head, index) => ({
+      ...pageItem(head),
+      mark: head.mark,
+      aside: true,
+      ...(index === 0 ? { caption: group.label } : {}),
+    })),
+  ),
+}
+
+const migrateItem: DocsNavItem = {
+  ...pageItem(DOCS_HEADS.MIGRATE),
+  items: DOCS_MOVE_GUIDES.map((head) => ({ ...pageItem(head), mark: head.mark, aside: true })),
+}
 
 const outsideItem = (link: HomepageSiteLink): DocsNavItem => ({
   to: link.to ?? link.href ?? APP_PATHS.AGENTS,
@@ -82,6 +102,7 @@ const resourcesOf = (face: DocsFace): DashboardDocsResource[] =>
 
 export const DOCS_START_PAGES: DocsPageHead[] = [
   DOCS_HEADS.START,
+  DOCS_HEADS.QUICKSTARTS,
   DOCS_HEADS.AUTHENTICATION,
   DOCS_HEADS.SANDBOX,
 ]
@@ -99,7 +120,7 @@ export const DOCS_EMAIL_PAGES: DocsPageHead[] = [
 export const DOCS_INTEGRATE_PAGES: DocsPageHead[] = [
   DOCS_HEADS.WEBHOOKS,
   DOCS_HEADS.CONNECTIONS,
-  DOCS_HEADS.RESEND,
+  DOCS_HEADS.MIGRATE,
 ]
 
 export const DOCS_HOSTING_PAGES: DocsPageHead[] = [DOCS_HEADS.HOSTING]
@@ -119,8 +140,10 @@ export const DOCS_OVERVIEW_PAGES: DocsPageHead[] = [DOCS_HEADS.ERRORS, DOCS_HEAD
 
 export const DOCS_NAV_PAGES: DocsPageHead[] = [
   ...DOCS_START_PAGES,
+  ...DOCS_GUIDE_PAGES,
   ...DOCS_EMAIL_PAGES,
   ...DOCS_INTEGRATE_PAGES,
+  ...DOCS_MOVE_GUIDES,
   ...DOCS_HOSTING_PAGES,
   ...DOCS_SDK_PAGES,
   ...DOCS_CLI_PAGES,
@@ -213,12 +236,20 @@ export const DOCS_DOCUMENTATION_TAB: DocsNavTab = {
   icon: BookOpenText,
   to: APP_PATHS.DOCS,
   groups: [
-    { id: 'start', label: () => m['docs.nav.start'](), items: DOCS_START_PAGES.map(pageItem) },
+    {
+      id: 'start',
+      label: () => m['docs.nav.start'](),
+      items: DOCS_START_PAGES.map((page) =>
+        page === DOCS_HEADS.QUICKSTARTS ? quickstartsItem : pageItem(page),
+      ),
+    },
     { id: 'email', label: () => m['docs.nav.email'](), items: DOCS_EMAIL_PAGES.map(pageItem) },
     {
       id: 'integrate',
       label: () => m['docs.nav.integrate'](),
-      items: DOCS_INTEGRATE_PAGES.map(pageItem),
+      items: DOCS_INTEGRATE_PAGES.map((page) =>
+        page === DOCS_HEADS.MIGRATE ? migrateItem : pageItem(page),
+      ),
     },
     {
       id: 'hosting',
@@ -295,10 +326,17 @@ export const DOCS_NAV_LINKS: DocsNavLink[] = DOCS_NAV.flatMap((tab) =>
       .filter((item) => !item.outside)
       .flatMap((item) => [
         { to: item.to, label: item.label },
-        ...(item.items ?? []).map((child) => ({ to: child.to, label: child.label })),
+        ...(item.items ?? []).map((child) => ({
+          to: child.to,
+          label: child.label,
+          ...(child.aside ? { under: item.to } : {}),
+        })),
       ]),
   ),
 )
+
+const tagOf = (slug: string): string =>
+  slug.replace(DOCS_SLUG_HYPHEN, (_, letter: string) => letter.toUpperCase())
 
 const refKey = (namespace: string): string =>
   `ref${namespace.charAt(0).toUpperCase()}${namespace.slice(1)}`
@@ -306,7 +344,10 @@ const refKey = (namespace: string): string =>
 export const DOCS_LINKS: Record<string, string> = {
   start: APP_PATHS.DOCS,
   ...Object.fromEntries(
-    DOCS_NAV_PAGES.filter((page) => page.slug).map((page) => [page.slug, docsPagePath(page.slug)]),
+    DOCS_NAV_PAGES.filter((page) => page.slug).map((page) => [
+      tagOf(page.slug),
+      docsPagePath(page.slug),
+    ]),
   ),
   ...Object.fromEntries(
     DOCS_INDEX.resources.map((resource) => [
@@ -331,7 +372,9 @@ export const DOCS_LINKS: Record<string, string> = {
   selfHostingSmtp: `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_SMTP_SECTION}`,
   selfHostingChoose: `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_CHOOSE_SECTION}`,
   selfHostingPlatform: `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_PLATFORM_SECTION}`,
+  selfHostingEngine: `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_ENGINE_SECTION}`,
   selfHostingOpenEmail: `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_OPEN_EMAIL_SECTION}`,
   hostingChoice: APP_PATHS.HOSTING_CHOICE,
+  reactEmail: APP_PATHS.REACT_EMAIL,
   support: APP_PATHS.SUPPORT,
 }

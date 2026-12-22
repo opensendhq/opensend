@@ -8,6 +8,7 @@ import { homepageBroadcastBatches, homepageBroadcastShare } from '@/lib/homepage
 import type { HomepageBroadcastCardProps } from '@/types/interfaces/homepage'
 import { Megaphone } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
+import { AnimatedNumber } from '@repo/ui/components/animated-number'
 import { Badge } from '@repo/ui/components/badge'
 import { IconTile } from '@repo/ui/components/icon-tile'
 import { Progress } from '@repo/ui/components/progress'
@@ -56,13 +57,13 @@ export function HomepageBroadcastCard({ run }: HomepageBroadcastCardProps) {
           className="mt-5"
         />
         <p className="text-muted-foreground mt-3 flex justify-between gap-3 text-xs tabular-nums">
-          <span>
-            {m['homepage.broadcasts.batches']({
+          <AnimatedNumber
+            value={m['homepage.broadcasts.batches']({
               sent: run.batches,
               total: homepageBroadcastBatches(),
             })}
-          </span>
-          <span>{homepageBroadcastShare(run)}</span>
+          />
+          <AnimatedNumber value={homepageBroadcastShare(run)} />
         </p>
       </div>
     </div>

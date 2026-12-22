@@ -30,6 +30,7 @@ import { SiteChangelogGroup } from '@/components/site/pages/site-changelog-group
 import { HomepageSection } from '@/components/homepage/homepage-section'
 import { SITE_CHANGELOG_KINDS } from '@/constants/site-changelog-sets'
 import { COPY_REVEAL_GROUP_CLASS } from '@repo/ui/constants/ui'
+import { AnimatedNumber } from '@repo/ui/components/animated-number'
 import { CopyButton } from '@repo/ui/components/copy-button'
 import { MoreLink } from '@repo/ui/components/more-link'
 import { m } from '@repo/messages/paraglide/messages'
@@ -72,7 +73,7 @@ export function SiteChangelogRelease({ detail, release, latest }: SiteChangelogR
                   : m['site.changelog.builtOn']({ date: siteChangelogDate(release.date) })}
               </time>
             ) : (
-              siteChangelogCount(release.changes.length)
+              <AnimatedNumber value={siteChangelogCount(release.changes.length)} />
             )}
           </p>
           <div className={SITE_CHANGELOG_CHIPS_CLASS}>

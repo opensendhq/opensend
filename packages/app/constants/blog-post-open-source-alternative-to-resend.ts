@@ -3,6 +3,7 @@ import { BLOG_COVER_SCENES } from '@/constants/blog-cover-scenes'
 import { BLOG_COVER_STICKER_OPEN_SOURCE } from '@/constants/blog-cover-stickers'
 import { BLOG_LINKS } from '@/constants/blog-links'
 import { BLOG_SLUGS } from '@/constants/blog-slugs'
+import { BLOG_TAG_IDS } from '@/constants/blog-tag-ids'
 import { BLOG_TOPIC_IDS } from '@/constants/blog-topic-ids'
 import {
   DOCS_BASH,
@@ -15,9 +16,13 @@ import {
 import { DOCS_RESEND_ENV } from '@/constants/docs-snippets'
 import { SITE_SERVER_ENGINE_VERSION } from '@/constants/site-changelog-server'
 import { SITE_OPERATIONS_LIST_FORMAT } from '@/constants/site-operations'
-import { HOMEPAGE_COMPARE_READ_ON, HOMEPAGE_COMPARE_RESEND } from '@/constants/homepage-compare'
+import {
+  HOMEPAGE_COMPARE_READ_ON,
+  HOMEPAGE_COMPARE_RESEND,
+  HOMEPAGE_COMPARE_SENDS,
+} from '@/constants/homepage-compare'
 import { blogDate } from '@/lib/blog'
-import { homepageCompared } from '@/lib/homepage-compare'
+import { homepageComparedAt } from '@/lib/homepage-compare'
 import { homepageCount, homepageMoney } from '@/lib/homepage-pricing'
 import type { BlogPost } from '@/types/interfaces/blog'
 import type { HomepageCompared } from '@/types/interfaces/homepage-compare'
@@ -32,7 +37,7 @@ import { FEATURE_TONES } from '@repo/ui/constants/tones'
 export const BLOG_RESEND_POST_SIZES: number[] = [50_000, 75_000, 100_000, 200_000, 500_000]
 
 const compared = (): HomepageCompared[] =>
-  BLOG_RESEND_POST_SIZES.map((emails) => homepageCompared(HOMEPAGE_COMPARE_RESEND, emails))
+  homepageComparedAt(HOMEPAGE_COMPARE_RESEND, BLOG_RESEND_POST_SIZES)
 
 const wholeBill = (row: HomepageCompared): string =>
   row.billCents === null
@@ -48,11 +53,12 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
   slug: BLOG_SLUGS.ANNOUNCEMENT,
   title: () => 'Why we are releasing an open source alternative to Resend',
   description: () =>
-    `${PRODUCT_NAME} is an email platform whose code you can read, run on your own server and leave. Here is why we built it, what it does today and what it costs next to Resend.`,
+    `${PRODUCT_NAME} is an email platform whose code you can read, run on your own server and leave. Why we built it, what it does today and what it costs next to Resend.`,
   published: '2026-12-05',
-  updated: '2026-12-17',
+  updated: '2026-12-22',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topics: [BLOG_TOPIC_IDS.OPEN_SOURCE, BLOG_TOPIC_IDS.RESEND],
+  tags: [BLOG_TAG_IDS.SELF_HOSTING, BLOG_TAG_IDS.PRICING, BLOG_TAG_IDS.AI_AGENTS],
   cover: {
     tone: FEATURE_TONES.BLUE,
     scene: BLOG_COVER_SCENES.SWAP,
@@ -161,7 +167,7 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
             ]
           : []),
         docsText(
-          `The difference is in what the price covers. Resend bills marketing separately, by the number of contacts. Here broadcasts, audiences and automations are part of every plan, and the contacts a plan holds are included. The last column adds what Resend charges for the number of contacts it names.`,
+          `The difference is in what the price covers. Resend bills marketing separately, by the number of contacts. Here broadcasts, audiences and automations are part of every plan, and the contacts a plan holds are included. The last column adds what Resend charges for the contacts it names, which is the list you reach with as many marketing emails again, at ${HOMEPAGE_COMPARE_SENDS} a month to each.`,
         ),
         docsNote(
           'Compare on your own numbers before you move. Prices change, theirs and ours, and each pricing page says what is current.',

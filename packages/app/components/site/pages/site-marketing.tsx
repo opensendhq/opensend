@@ -13,27 +13,28 @@ import { SiteFigure } from '@/components/site/site-figure'
 import { SiteGate } from '@/components/site/site-gate'
 import { SiteHero } from '@/components/site/site-hero'
 import { SiteIntro } from '@/components/site/site-intro'
+import { SiteLetters } from '@/components/site/site-letters'
 import { SitePage } from '@/components/site/site-page'
 import { docsPagePath } from '@/constants/docs-nav'
 import { HOMEPAGE_PRODUCT_FIGURES } from '@/constants/homepage-figures'
 import { HOMEPAGE_PRODUCT_SLOT_CLASS, HOMEPAGE_PRODUCT_VIEWS } from '@/constants/homepage-product'
 import { SITE_STEPS_CLASS, SITE_STEPS_REVERSED_CLASS } from '@/constants/site'
 import { SITE_BUILT_FOR_IDS } from '@/constants/site-built-for'
+import { SITE_LETTERS_MARKETING, SITE_LETTERS_TEMPLATES_PATH } from '@/constants/site-letters'
 import {
   SITE_MARKETING_AUDIENCES_PATH,
   SITE_MARKETING_AUTOMATIONS_PATH,
   SITE_MARKETING_FACTS,
-  SITE_MARKETING_LINKS_CLASS,
   SITE_MARKETING_METRICS_PATH,
   SITE_MARKETING_PEOPLE_FACTS,
   SITE_MARKETING_SEND_FACTS,
   SITE_MARKETING_SIGNPOSTS,
-  SITE_MARKETING_TEMPLATES_PATH,
   siteMarketingQuestions,
 } from '@/constants/site-marketing'
 import { SITE_METRICS_DEFAULT_RANGE, SITE_METRICS_RATE_FACTS } from '@/constants/site-metrics'
 import {
   ChartLine,
+  EnvelopeOpen,
   FlowArrow,
   Megaphone,
   PencilRuler,
@@ -41,7 +42,6 @@ import {
   SquaresFour,
   UsersThree,
 } from '@phosphor-icons/react'
-import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
 import { MoreLink } from '@repo/ui/components/more-link'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
@@ -77,11 +77,17 @@ export function SiteMarketing() {
           <SiteGate className={HOMEPAGE_PRODUCT_SLOT_CLASS}>
             <Editor />
           </SiteGate>
-          <div className={SITE_MARKETING_LINKS_CLASS}>
-            <MoreLink to={SITE_MARKETING_TEMPLATES_PATH}>{m['site.marketing.writeLink']()}</MoreLink>
-            <MoreLink to={APP_PATHS.TEMPLATES}>{m['site.marketing.writeGallery']()}</MoreLink>
-          </div>
+          <MoreLink to={SITE_LETTERS_TEMPLATES_PATH}>{m['site.marketing.writeLink']()}</MoreLink>
         </SiteFigure>
+      </HomepageSection>
+      <HomepageSection tone={FEATURE_TONES.AMBER}>
+        <SiteIntro
+          icon={EnvelopeOpen}
+          label={m['site.marketing.lettersLabel']()}
+          lead={m['site.marketing.lettersLead']()}
+          rest={m['site.marketing.lettersRest']()}
+        />
+        <SiteLetters letters={SITE_LETTERS_MARKETING} />
       </HomepageSection>
       <HomepageSection tone={FEATURE_TONES.BLUE} className="bg-border grid gap-px">
         <SiteIntro

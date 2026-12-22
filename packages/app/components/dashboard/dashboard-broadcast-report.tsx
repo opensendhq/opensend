@@ -1,7 +1,8 @@
+import { DashboardLimitNotice } from '@/components/dashboard/dashboard-limit-notice'
 import { DashboardMessageTabs } from '@/components/dashboard/dashboard-message-tabs'
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
-import { DASHBOARD_BROADCAST_LOOKS } from '@/constants/dashboard-lists'
+import { DASHBOARD_BROADCAST_WAITING_HINT, dashboardBroadcastLook } from '@/constants/dashboard-lists'
 import { DASHBOARD_PAGE_STACK_CLASS } from '@/constants/dashboard-live'
 import {
   DASHBOARD_BROADCAST_DELETED_DETAIL,
@@ -19,8 +20,10 @@ import {
   broadcastDeleteTitle,
 } from '@/constants/dashboard-studio'
 import { useDashboardUntracked } from '@/hooks/use-dashboard-untracked'
+import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
 import { broadcastDetailsOf } from '@/lib/dashboard-rows'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { dashboardBroadcastWaitLine } from '@/lib/dashboard-usage'
 import type { DashboardBroadcastReportProps } from '@/types/interfaces/dashboard-studio'
 import { Copy, Trash } from '@phosphor-icons/react'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
@@ -40,7 +43,9 @@ export function DashboardBroadcastReport({ broadcast }: DashboardBroadcastReport
   const [removing, setRemoving] = useState(false)
   const untracked = useDashboardUntracked()
   const id = broadcast.id
-  const look = DASHBOARD_BROADCAST_LOOKS()[broadcast.status]
+  const workspace = useDashboardWorkspace().data
+  const waiting = broadcast.pausedReason !== null
+  const look = dashboardBroadcastLook(broadcast.status, waiting)
   const refresh = () => {
     void queryClient.invalidateQueries(api.broadcasts.pathFilter())
     void queryClient.invalidateQueries(api.workspace.pathFilter())
@@ -106,6 +111,11 @@ export function DashboardBroadcastReport({ broadcast }: DashboardBroadcastReport
       }
     >
       <div className={DASHBOARD_PAGE_STACK_CLASS}>
+        {waiting ? (
+          <DashboardLimitNotice>
+            {workspace ? dashboardBroadcastWaitLine(workspace) : DASHBOARD_BROADCAST_WAITING_HINT()}
+          </DashboardLimitNotice>
+        ) : null}
         <div className="bg-card rounded-surface border p-6">
           <PropertyList items={broadcastDetailsOf(broadcast, untracked)} />
         </div>

@@ -27,7 +27,12 @@ import {
 import { m } from '@repo/messages/paraglide/messages'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { DashboardStarterGallery } from '@/components/dashboard/dashboard-starter-gallery'
-import { audienceOptionOf, broadcastRowOf, dashboardFilterOf } from '@/lib/dashboard-rows'
+import {
+  audienceOptionOf,
+  broadcastRowOf,
+  broadcastSendReason,
+  dashboardFilterOf,
+} from '@/lib/dashboard-rows'
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
 import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
@@ -105,8 +110,7 @@ export function DashboardBroadcasts() {
       },
       {
         placeholderData: keepPreviousData,
-        refetchInterval: (query) =>
-          broadcastPace((query.state.data?.data ?? []).map((row) => row.status)),
+        refetchInterval: (query) => broadcastPace(query.state.data?.data ?? []),
       },
     ),
   )
@@ -225,10 +229,7 @@ export function DashboardBroadcasts() {
                     id: 'send',
                     label: m['dashboard.broadcasts.sendNow'](),
                     icon: PaperPlaneTilt,
-                    reason:
-                      row.status === DASHBOARD_BROADCAST_STATUSES.SENT
-                        ? m['dashboard.broadcasts.thisBroadcastWasAlready']()
-                        : undefined,
+                    reason: broadcastSendReason(row.status),
                     onSelect: () => setSending(row),
                   },
                   {

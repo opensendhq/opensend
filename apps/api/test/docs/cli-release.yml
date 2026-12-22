@@ -1,0 +1,22 @@
+name: Release mail
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  mail:
+    runs-on: ubuntu-latest
+    steps:
+      - run: >
+          npx --yes @open-send/cli emails send
+          --from 'Acme <releases@mail.example.com>'
+          --to team@example.com
+          --subject "$TAG is out"
+          --text "What changed: $LINK"
+          --idempotency-key "release-$TAG"
+          --no-input
+        env:
+          OPENSEND_API_KEY: ${{ secrets.OPENSEND_API_KEY }}
+          TAG: ${{ github.event.release.tag_name }}
+          LINK: ${{ github.event.release.html_url }}

@@ -1,9 +1,27 @@
-import { DASHBOARD_EMAIL_QUEUED_DETAIL, DASHBOARD_LIMIT_IDS } from '#api/constants/dashboard'
-import { countEmails, emailRoomOf, workspaceNow } from '#api/lib/dashboard/plan-usage'
+import {
+  DASHBOARD_EMAIL_QUEUED_DETAIL,
+  DASHBOARD_LIMIT_IDS,
+  DASHBOARD_LOG_SCOPE,
+} from '#api/constants/dashboard'
+import {
+  emailRoomOf,
+  limitLookAt,
+  settleEmails,
+  takeEmails,
+  workspaceNow,
+} from '#api/lib/dashboard/plan-usage'
 import {
   DASHBOARD_BODY_END,
+  DASHBOARD_BROADCAST_ASIDE_GROUPS,
+  DASHBOARD_BROADCAST_CHARS_AT_ONCE,
   DASHBOARD_BROADCAST_CHUNK,
-  DASHBOARD_BROADCASTS_PER_TICK,
+  DASHBOARD_BROADCAST_EMAIL_SALT,
+  DASHBOARD_BROADCAST_GIVE_UP_MS,
+  DASHBOARD_BROADCAST_LANES,
+  DASHBOARD_BROADCAST_LEASE_MS,
+  DASHBOARD_BROADCAST_PAGES,
+  DASHBOARD_BROADCAST_ROUNDS_MS,
+  DASHBOARD_BROADCAST_ROUNDS_PER_TICK,
   DASHBOARD_EMAIL_KEY,
   DASHBOARD_FIRST_NAME_KEY,
   DASHBOARD_LAST_NAME_KEY,
@@ -19,7 +37,9 @@ import {
 } from '#api/constants/dashboard-broadcasts'
 import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_ADDRESS_AT } from '#api/constants/dashboard-platform'
+import { dashboardMembershipId } from '#api/constants/dashboard-people'
 import {
+  DASHBOARD_BROADCAST_PAUSE_REASONS,
   DASHBOARD_BROADCAST_STATUSES,
   DASHBOARD_COLLECTIONS,
   DASHBOARD_CONTACT_STATUSES,
@@ -28,7 +48,7 @@ import {
   DASHBOARD_MODES,
 } from '#api/constants/dashboard-sets'
 import { fillPath } from '#api/constants/paths'
-import { membersOf } from '#api/lib/dashboard/contact-rows'
+import { dashboardKeyedId } from '#api/lib/dashboard/ports'
 import { propertiesOf, propertyFallbacks } from '#api/lib/dashboard/properties'
 import { topicAllows } from '#api/lib/dashboard/topics'
 import { emailPlain } from '#api/lib/dashboard/email-shape'
@@ -37,14 +57,26 @@ import { handOverMany } from '#api/lib/dashboard/hand-over'
 import { countMetric } from '#api/lib/dashboard/metrics'
 import { sandboxOutcomeOf } from '#api/lib/dashboard/sandbox'
 import { filledSlots, slotsIn } from '#api/lib/dashboard/slots'
+import { createLog } from '#api/lib/log'
 import type {
   DashboardBroadcastRow,
   DashboardContactRow,
   DashboardEmailRow,
+  DashboardEmailTaking,
   DashboardOutgoing,
   DashboardPorts,
   DashboardStore,
 } from '#api/types/interfaces/dashboard'
+import type {
+  DashboardBroadcastCut,
+  DashboardBroadcastGroup,
+  DashboardBroadcastOutcome,
+  DashboardBroadcastRound,
+  DashboardBroadcastTurn,
+} from '#api/types/interfaces/dashboard-broadcasts'
+import type { DashboardMembershipRow } from '#api/types/interfaces/dashboard-people'
+
+const log = createLog(DASHBOARD_LOG_SCOPE)
 
 export const unsubscribeTokenOf = async (
   ports: DashboardPorts,
@@ -116,6 +148,7 @@ const letterFor = async (
   ports: DashboardPorts,
   broadcast: DashboardBroadcastRow,
   contact: DashboardContactRow,
+  id: string,
   now: number,
   replyTo: string,
   fallbacks: Record<string, string>,
@@ -130,7 +163,7 @@ const letterFor = async (
   const text = bodyWithLink(broadcast.text, link, dashboardUnsubscribeFooterText)
   const values = valuesFor(contact, link, fallbacks)
   const email: DashboardEmailRow = {
-    id: ports.id(DASHBOARD_ID_PREFIXES.EMAIL),
+    id,
     workspaceId: broadcast.workspaceId,
     createdAt: now,
     updatedAt: now,
@@ -159,139 +192,474 @@ const letterFor = async (
   }
 }
 
-const simulatedOnly = (readers: DashboardContactRow[]): boolean =>
-  readers.every((contact) => sandboxOutcomeOf(contact.email) !== null)
+const simulated = (contact: DashboardContactRow): boolean =>
+  sandboxOutcomeOf(contact.email) !== null
 
-const firstOfAnotherKind = (readers: DashboardContactRow[]): number => {
-  const [first] = readers
-  if (!first) return 0
-  const simulated = sandboxOutcomeOf(first.email) !== null
-  const other = readers.findIndex(
-    (contact) => (sandboxOutcomeOf(contact.email) !== null) !== simulated,
+const emailIdOf = (broadcastId: string, contactId: string): Promise<string> =>
+  dashboardKeyedId(
+    DASHBOARD_ID_PREFIXES.EMAIL,
+    `${DASHBOARD_BROADCAST_EMAIL_SALT}${broadcastId}\n${contactId}`,
   )
-  return other < 0 ? readers.length : other
-}
 
-export const advanceBroadcast = async (
-  store: DashboardStore,
+const lanesOf = (
   ports: DashboardPorts,
   broadcast: DashboardBroadcastRow,
-): Promise<DashboardBroadcastRow> => {
-  const now = ports.now()
-  const workspace = await workspaceNow(store, now, broadcast.workspaceId)
-  const room = workspace
-    ? emailRoomOf(workspace, DASHBOARD_LIMIT_IDS.MARKETING)
-    : Number.POSITIVE_INFINITY
-  if (room < 1) return broadcast
-  const taken = ports.room
-    ? await ports.room(broadcast.workspaceId, senderDomainOf(broadcast.from))
-    : Number.POSITIVE_INFINITY
-  if (taken < 1) return broadcast
-  const page = await membersOf(store, broadcast.workspaceId, broadcast.audienceId, {
-    status: DASHBOARD_CONTACT_STATUSES.SUBSCRIBED,
-    limit: Math.min(DASHBOARD_BROADCAST_CHUNK, room, taken),
-    offset: broadcast.cursor,
-  })
-  if (page.read === 0) {
-    return store.put(DASHBOARD_COLLECTIONS.BROADCASTS, {
-      ...broadcast,
-      updatedAt: now,
-      status: DASHBOARD_BROADCAST_STATUSES.SENT,
-      sentAt: broadcast.sentAt ?? now,
-    })
-  }
-  const replyTo = workspace?.replyTo ?? ''
+  lanes: number,
+): number => {
+  if (ports.room) return 1
+  const size = (broadcast.html?.length ?? 0) + (broadcast.text?.length ?? 0)
+  const fits = Math.floor(
+    DASHBOARD_BROADCAST_CHARS_AT_ONCE / (size * DASHBOARD_BROADCAST_CHUNK),
+  )
+  return Math.max(1, Math.min(lanes, fits))
+}
+
+const rested = async (
+  store: DashboardStore,
+  broadcast: DashboardBroadcastRow,
+  now: number,
+  set: Record<string, unknown>,
+): Promise<DashboardBroadcastRound> => ({
+  broadcast: await store.amend(
+    DASHBOARD_COLLECTIONS.BROADCASTS,
+    broadcast.workspaceId,
+    broadcast.id,
+    { at: now, when: { dueAt: broadcast.dueAt }, set },
+  ),
+  more: false,
+})
+
+const readerOf = async (
+  store: DashboardStore,
+  broadcast: DashboardBroadcastRow,
+): Promise<(contact: DashboardContactRow) => boolean> => {
   const topic = broadcast.topicId
     ? await store.get(DASHBOARD_COLLECTIONS.TOPICS, broadcast.workspaceId, broadcast.topicId)
     : null
-  const readers = broadcast.topicId
-    ? page.rows.filter((contact) => topicAllows(topic, contact))
-    : page.rows
-  if (!ports.deliverMany && !simulatedOnly(readers)) return broadcast
-  const fallbacks = propertyFallbacks(await propertiesOf(store, broadcast.workspaceId))
-  const going = ports.room ? readers.slice(0, firstOfAnotherKind(readers)) : readers
-  const batch = await Promise.all(
-    going.map((contact) => letterFor(ports, broadcast, contact, now, replyTo, fallbacks)),
-  )
-  const handed =
-    batch.length > 0
-      ? await handOverMany(store, ports, batch, {
-          opens: broadcast.openTracking,
-          clicks: broadcast.clickTracking,
-        })
-      : null
-  const results = handed?.results ?? []
-  if (
-    results.length > 0 &&
-    results.every((result) => !result?.accepted && result?.unreachable && !result?.deferred)
-  ) {
-    return broadcast
-  }
-  const deferredAt = results.findIndex((result) => result?.deferred)
-  const cutAt = going.length < readers.length ? going.length : -1
-  const waitingAt = deferredAt < 0 ? cutAt : deferredAt
-  const reached = waitingAt < 0 ? readers.length : waitingAt
-  const waiting = waitingAt < 0 ? undefined : readers[waitingAt]
-  const row = waiting ? page.rows.indexOf(waiting) : -1
-  const read = row < 0 ? page.read : (page.places?.[row] ?? row)
-  const accepted = (handed?.batch ?? []).slice(0, reached).flatMap(({ email }, index) => {
-    const result = results[index]
-    return result?.accepted
-      ? [
-          {
-            ...email,
-            status: result.status ?? DASHBOARD_EMAIL_STATUSES.QUEUED,
-            providerId: result.providerId ?? null,
-          },
-        ]
-      : []
-  })
-  if (accepted.length > 0) {
-    await store.putMany(DASHBOARD_COLLECTIONS.EMAILS, accepted)
-    await othersNoted(store, broadcast.workspaceId, accepted, now)
-    const real = accepted.filter((row) => row.mode !== DASHBOARD_MODES.TEST).length
-    await countEmails(store, ports, broadcast.workspaceId, DASHBOARD_LIMIT_IDS.MARKETING, [
-      { id: `${broadcast.id}.${broadcast.cursor}`, count: real },
-    ])
-    if (real > 0) {
-      await countMetric(store, now, broadcast.workspaceId, accepted[0]?.domain ?? '', {
-        sent: real,
-      })
-    }
-  }
-  const cursor = broadcast.cursor + read
-  const done = cursor >= page.total
-  return store.put(DASHBOARD_COLLECTIONS.BROADCASTS, {
-    ...broadcast,
-    updatedAt: now,
-    status: done ? DASHBOARD_BROADCAST_STATUSES.SENT : DASHBOARD_BROADCAST_STATUSES.SENDING,
-    sentAt: done ? now : null,
-    cursor,
-    recipients: (broadcast.cursor === 0 ? 0 : broadcast.recipients) + accepted.length,
-    failed: broadcast.failed + (reached - accepted.length),
-  })
+  return (contact) =>
+    contact.status === DASHBOARD_CONTACT_STATUSES.SUBSCRIBED &&
+    (!broadcast.topicId || topicAllows(topic, contact))
 }
+
+const peopleOf = async (
+  store: DashboardStore,
+  workspaceId: string,
+  ids: string[],
+): Promise<Map<string, DashboardContactRow>> =>
+  new Map(
+    (await store.getMany(DASHBOARD_COLLECTIONS.CONTACTS, workspaceId, ids)).map((contact) => [
+      contact.id,
+      contact,
+    ]),
+  )
+
+const groupsOf = (ids: string[]): string[][] =>
+  Array.from({ length: Math.ceil(ids.length / DASHBOARD_BROADCAST_CHUNK) }, (_, index) =>
+    ids.slice(index * DASHBOARD_BROADCAST_CHUNK, (index + 1) * DASHBOARD_BROADCAST_CHUNK),
+  )
+
+const cutTo = (groups: string[][], lanes: number, room: number): DashboardBroadcastCut => {
+  const taken: string[][] = []
+  const rest: string[][] = []
+  let left = room
+  for (const [index, group] of groups.entries()) {
+    const fits = index < lanes ? group.slice(0, left) : []
+    left -= fits.length
+    if (fits.length > 0) taken.push(fits)
+    if (fits.length < group.length) rest.push(group.slice(fits.length))
+  }
+  return { taken, rest }
+}
+
+const turnAgain = async (
+  store: DashboardStore,
+  broadcast: DashboardBroadcastRow,
+  groups: string[][],
+  lanes: number,
+  room: number,
+): Promise<DashboardBroadcastTurn> => {
+  const { taken, rest } = cutTo(groups, lanes, room)
+  return {
+    groups: taken,
+    rest,
+    people: await peopleOf(store, broadcast.workspaceId, taken.flat()),
+    after: broadcast.after,
+    more: true,
+    full: taken.length === 0 && rest.length > 0,
+  }
+}
+
+const nextTurn = async (
+  store: DashboardStore,
+  broadcast: DashboardBroadcastRow,
+  reads: (contact: DashboardContactRow) => boolean,
+  lanes: number,
+  room: number,
+): Promise<DashboardBroadcastTurn> => {
+  const { workspaceId, audienceId } = broadcast
+  const most = lanes * DASHBOARD_BROADCAST_CHUNK
+  const limit = Math.min(most, room)
+  const reading: DashboardMembershipRow[] = []
+  const people = new Map<string, DashboardContactRow>()
+  let { after } = broadcast
+  let more = true
+  for (let page = 0; more && page < DASHBOARD_BROADCAST_PAGES; page += 1) {
+    if (reading.length >= Math.max(limit, 1)) break
+    const found = await store.walk(DASHBOARD_COLLECTIONS.MEMBERSHIPS, {
+      workspaceId,
+      prefix: dashboardMembershipId(audienceId, ''),
+      after,
+      filters: { status: DASHBOARD_CONTACT_STATUSES.SUBSCRIBED },
+      limit: most + 1,
+    })
+    const members = found.slice(0, most)
+    const contacts = await peopleOf(
+      store,
+      workspaceId,
+      members.map((member) => member.contactId),
+    )
+    for (const member of members) {
+      const contact = contacts.get(member.contactId)
+      if (!contact || !reads(contact)) continue
+      reading.push(member)
+      people.set(contact.id, contact)
+    }
+    after = members.at(-1)?.id ?? after
+    more = found.length > most
+  }
+  const fitting = reading.slice(0, limit)
+  const cut = fitting.length < reading.length
+  return {
+    groups: groupsOf(fitting.map((member) => member.contactId)),
+    rest: [],
+    people,
+    after: cut ? (fitting.at(-1)?.id ?? broadcast.after) : after,
+    more: cut || more,
+    full: cut && fitting.length === 0,
+  }
+}
+
+const turnOf = async (
+  store: DashboardStore,
+  broadcast: DashboardBroadcastRow,
+  reads: (contact: DashboardContactRow) => boolean,
+  lanes: number,
+  room: number,
+): Promise<DashboardBroadcastTurn> => {
+  if (broadcast.going.length > 0) {
+    return turnAgain(store, broadcast, broadcast.going, lanes, room)
+  }
+  const aside = groupsOf(Object.keys(broadcast.aside ?? {}))
+  const next =
+    aside.length < DASHBOARD_BROADCAST_ASIDE_GROUPS
+      ? await nextTurn(store, broadcast, reads, lanes, room)
+      : null
+  if (next && (aside.length === 0 || next.groups.length > 0 || next.more)) return next
+  return {
+    ...(await turnAgain(store, broadcast, aside, lanes, room)),
+    rest: [],
+    after: next?.after ?? broadcast.after,
+    more: next === null,
+  }
+}
+
+const asideAfter = (
+  broadcast: DashboardBroadcastRow,
+  turn: DashboardBroadcastTurn,
+  outcomes: DashboardBroadcastOutcome[],
+  now: number,
+): Record<string, number> => {
+  const before = broadcast.aside ?? {}
+  const waiting = new Set(outcomes.flatMap((outcome) => outcome.waiting))
+  const settled = new Set(turn.groups.flat().filter((id) => !waiting.has(id)))
+  return Object.fromEntries([
+    ...Object.entries(before).filter(([id]) => !settled.has(id)),
+    ...outcomes
+      .flatMap((outcome) => outcome.lost)
+      .map((id): [string, number] => [id, before[id] ?? now])
+      .filter(([, since]) => turn.more || now - since < DASHBOARD_BROADCAST_GIVE_UP_MS),
+  ])
+}
+
+const groupsWritten = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  broadcast: DashboardBroadcastRow,
+  groups: string[][],
+  readers: Map<string, DashboardContactRow>,
+  replyTo: string,
+  now: number,
+): Promise<DashboardBroadcastGroup[]> => {
+  const ids = new Map(
+    await Promise.all(
+      [...readers.keys()].map(
+        async (id): Promise<[string, string]> => [id, await emailIdOf(broadcast.id, id)],
+      ),
+    ),
+  )
+  const stored = new Set(
+    (
+      await store.getMany(DASHBOARD_COLLECTIONS.EMAILS, broadcast.workspaceId, [...ids.values()])
+    ).map((email) => email.id),
+  )
+  const fallbacks = propertyFallbacks(await propertiesOf(store, broadcast.workspaceId))
+  return Promise.all(
+    groups.map(async (people) => {
+      const there = people.flatMap((id) => readers.get(id) ?? [])
+      const unsent = there.filter((contact) => !stored.has(ids.get(contact.id) ?? ''))
+      return {
+        people,
+        stored: there.length - unsent.length,
+        letters: await Promise.all(
+          unsent.map(async (contact) => ({
+            contactId: contact.id,
+            outgoing: await letterFor(
+              ports,
+              broadcast,
+              contact,
+              ids.get(contact.id) ?? '',
+              now,
+              replyTo,
+              fallbacks,
+            ),
+          })),
+        ),
+      }
+    }),
+  )
+}
+
+const groupHandedOver = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  broadcast: DashboardBroadcastRow,
+  group: DashboardBroadcastGroup,
+): Promise<DashboardBroadcastOutcome> => {
+  const { people, letters } = group
+  if (letters.length === 0) {
+    return { waiting: [], lost: [], reached: group.stored, failed: 0, rows: [] }
+  }
+  try {
+    const { batch, results = [] } = await handOverMany(
+      store,
+      ports,
+      letters.map((letter) => letter.outgoing),
+      { opens: broadcast.openTracking, clicks: broadcast.clickTracking },
+    )
+    const accepted = batch.flatMap(({ email }, index) => {
+      const result = results[index]
+      return result?.accepted
+        ? [
+            {
+              ...email,
+              status: result.status ?? DASHBOARD_EMAIL_STATUSES.QUEUED,
+              providerId: result.providerId ?? null,
+            },
+          ]
+        : []
+    })
+    const added = new Set(
+      accepted.length > 0
+        ? await store.insertMany(DASHBOARD_COLLECTIONS.EMAILS, accepted)
+        : [],
+    )
+    const waiting = letters.flatMap(({ contactId }, index) =>
+      results[index]?.deferred ? [contactId] : [],
+    )
+    const lost = letters.flatMap(({ contactId }, index) =>
+      results[index]?.unreachable && !results[index].deferred ? [contactId] : [],
+    )
+    return {
+      waiting,
+      lost,
+      reached: group.stored + accepted.length,
+      failed: letters.length - accepted.length - waiting.length - lost.length,
+      rows: accepted.filter((email) => added.has(email.id)),
+    }
+  } catch (cause) {
+    log.error('broadcast_group_failed', { broadcastId: broadcast.id, cause })
+    return { waiting: people, lost: [], reached: 0, failed: 0, rows: [] }
+  }
+}
+
+const outcomesCounted = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  broadcast: DashboardBroadcastRow,
+  taking: DashboardEmailTaking | null,
+  rows: DashboardEmailRow[],
+  now: number,
+): Promise<void> => {
+  const real = rows.filter((row) => row.mode !== DASHBOARD_MODES.TEST).length
+  if (taking) await settleEmails(store, ports, taking, real)
+  if (rows.length > 0) await othersNoted(store, broadcast.workspaceId, rows, now)
+  if (real > 0) {
+    await countMetric(store, now, broadcast.workspaceId, senderDomainOf(broadcast.from), {
+      sent: real,
+    })
+  }
+}
+
+const advanceBroadcast = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  broadcast: DashboardBroadcastRow,
+  most: number,
+): Promise<DashboardBroadcastRound> => {
+  const now = ports.now()
+  const { workspaceId } = broadcast
+  const workspace = await workspaceNow(store, now, workspaceId)
+  if (!workspace) return { broadcast: null, more: false }
+  const waitsForLimit = (): Promise<DashboardBroadcastRound> =>
+    rested(store, broadcast, now, {
+      pausedReason: DASHBOARD_BROADCAST_PAUSE_REASONS.LIMIT,
+      dueAt: limitLookAt(workspace, now),
+    })
+  const taken = ports.room
+    ? await ports.room(workspaceId, senderDomainOf(broadcast.from))
+    : Number.POSITIVE_INFINITY
+  if (taken < 1) return rested(store, broadcast, now, { dueAt: now })
+  const lanes = lanesOf(ports, broadcast, most)
+  const room = Math.min(emailRoomOf(workspace, DASHBOARD_LIMIT_IDS.MARKETING), taken)
+  const reads = await readerOf(store, broadcast)
+  const turn = await turnOf(store, broadcast, reads, lanes, room)
+  if (turn.full) return waitsForLimit()
+  const readers = new Map(
+    turn.groups.flat().flatMap((id): [string, DashboardContactRow][] => {
+      const contact = turn.people.get(id)
+      return contact && reads(contact) ? [[id, contact]] : []
+    }),
+  )
+  const waitsForService =
+    !ports.deliverMany && [...readers.values()].some((contact) => !simulated(contact))
+  if (waitsForService) return rested(store, broadcast, now, { dueAt: now })
+  const begun =
+    broadcast.status === DASHBOARD_BROADCAST_STATUSES.SENDING
+      ? {}
+      : { status: DASHBOARD_BROADCAST_STATUSES.SENDING, recipients: 0, failed: 0 }
+  const written = await rested(store, broadcast, now, {
+    ...begun,
+    pausedReason: null,
+    dueAt: now + DASHBOARD_BROADCAST_LEASE_MS,
+    after: turn.after,
+    going: [...turn.groups, ...turn.rest],
+  })
+  const held = written.broadcast
+  if (!held) return written
+  const groups = await groupsWritten(
+    store,
+    ports,
+    held,
+    turn.groups,
+    readers,
+    workspace.replyTo ?? '',
+    now,
+  )
+  const asked = groups
+    .flatMap((group) => group.letters)
+    .filter(({ contactId }) => {
+      const contact = readers.get(contactId)
+      return contact !== undefined && !simulated(contact)
+    }).length
+  const taking =
+    asked > 0
+      ? await takeEmails(store, ports, workspaceId, DASHBOARD_LIMIT_IDS.MARKETING, asked)
+      : null
+  if (asked > 0 && !taking) return rested(store, held, now, { dueAt: now })
+  const outcomes = await Promise.all(
+    groups.map((group) => groupHandedOver(store, ports, held, group)),
+  )
+  await outcomesCounted(
+    store,
+    ports,
+    held,
+    taking,
+    outcomes.flatMap((outcome) => outcome.rows),
+    now,
+  )
+  const waiting = outcomes.map((outcome) => outcome.waiting).filter((people) => people.length > 0)
+  const lost = outcomes.flatMap((outcome) => outcome.lost)
+  const aside = asideAfter(held, turn, outcomes, now)
+  const answered = outcomes.some((outcome) => outcome.rows.length > 0 || outcome.failed > 0)
+  const rests = waiting.length > 0 || (lost.length > 0 && !answered)
+  const over = waiting.length === 0 && turn.rest.length === 0 && !turn.more
+  const done = over && Object.keys(aside).length === 0
+  const settled = await store.amend(DASHBOARD_COLLECTIONS.BROADCASTS, workspaceId, held.id, {
+    at: now,
+    when: { dueAt: held.dueAt },
+    add: {
+      recipients: outcomes.reduce((sum, outcome) => sum + outcome.reached, 0),
+      failed:
+        outcomes.reduce((sum, outcome) => sum + outcome.failed, 0) +
+        lost.filter((id) => aside[id] === undefined).length,
+    },
+    set: {
+      going: [...waiting, ...turn.rest],
+      aside,
+      ...(rests ? { dueAt: now } : {}),
+      ...(done ? { status: DASHBOARD_BROADCAST_STATUSES.SENT, sentAt: now, dueAt: null } : {}),
+    },
+  })
+  return { broadcast: settled, more: settled !== null && !done && !rests }
+}
+
+const broadcastAdvanced = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  broadcast: DashboardBroadcastRow,
+  lanes: number,
+  rounds: number,
+  started: number,
+): Promise<DashboardBroadcastRow | null> => {
+  let round: DashboardBroadcastRound = { broadcast, more: true }
+  try {
+    for (let turn = 0; turn < rounds && round.more && round.broadcast; turn += 1) {
+      if (turn > 0 && ports.now() - started >= DASHBOARD_BROADCAST_ROUNDS_MS) break
+      round = await advanceBroadcast(store, ports, round.broadcast, lanes)
+    }
+    if (round.more && round.broadcast) {
+      const now = ports.now()
+      round = await rested(store, round.broadcast, now, { dueAt: now })
+    }
+  } catch (cause) {
+    log.error('broadcast_failed', {
+      workspaceId: broadcast.workspaceId,
+      broadcastId: broadcast.id,
+      cause,
+    })
+  }
+  return round.broadcast
+}
+
+export const startBroadcast = (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  broadcast: DashboardBroadcastRow,
+): Promise<DashboardBroadcastRow | null> =>
+  broadcastAdvanced(store, ports, broadcast, 1, 1, ports.now())
 
 export const advanceDueBroadcasts = async (
   store: DashboardStore,
   ports: DashboardPorts,
 ): Promise<number> => {
-  const now = ports.now()
-  const waiting = [
-    ...(await store.findMany(
-      DASHBOARD_COLLECTIONS.BROADCASTS,
-      'status',
-      DASHBOARD_BROADCAST_STATUSES.SENDING,
-    )),
-    ...(await store.findMany(
-      DASHBOARD_COLLECTIONS.BROADCASTS,
-      'status',
-      DASHBOARD_BROADCAST_STATUSES.SCHEDULED,
-    )),
-  ]
-  const due = waiting
-    .filter((broadcast) => (broadcast.scheduledAt ?? 0) <= now)
-    .slice(0, DASHBOARD_BROADCASTS_PER_TICK)
-  for (const broadcast of due) await advanceBroadcast(store, ports, broadcast)
+  const started = ports.now()
+  const due = await store.claimDue(
+    DASHBOARD_COLLECTIONS.BROADCASTS,
+    started,
+    started + DASHBOARD_BROADCAST_LEASE_MS,
+    DASHBOARD_BROADCAST_LANES,
+  )
+  if (due.length === 0) return 0
+  const lanes = Math.floor(DASHBOARD_BROADCAST_LANES / due.length)
+  const rounds = Math.floor(DASHBOARD_BROADCAST_ROUNDS_PER_TICK / due.length)
+  if (ports.room) {
+    for (const broadcast of due) {
+      await broadcastAdvanced(store, ports, broadcast, lanes, rounds, started)
+    }
+    return due.length
+  }
+  await Promise.all(
+    due.map((broadcast) => broadcastAdvanced(store, ports, broadcast, lanes, rounds, started)),
+  )
   return due.length
 }

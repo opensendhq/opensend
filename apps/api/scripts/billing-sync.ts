@@ -1,15 +1,16 @@
+import { API_PATHS } from '#api/constants/api-paths'
 import {
   DASHBOARD_BILLING_APPLY_FLAG,
-  DASHBOARD_BILLING_EXTRA_EVENT,
-  DASHBOARD_BILLING_EXTRA_PROPERTY,
-  DASHBOARD_BILLING_METER_NAME,
-  DASHBOARD_BILLING_METERS_PAGE,
-  DASHBOARD_BILLING_NAME_FIELD,
   DASHBOARD_BILLING_PRICES_FLAG,
+  DASHBOARD_BILLING_PUBLIC,
   DASHBOARD_BILLING_SERVERS,
 } from '#api/constants/dashboard-plans'
-import { DASHBOARD_BILLING_INTERVALS } from '#api/constants/dashboard-sets'
-import { billingDifferences, billingProductsWanted } from '#api/lib/dashboard/billing-sync'
+import {
+  billingDifferences,
+  billingHookProblems,
+  billingPortalProblems,
+  billingProductsWanted,
+} from '#api/lib/dashboard/billing-sync'
 import type { DashboardBillingWanted } from '#api/types/interfaces/dashboard-billing'
 import type { DashboardPolarPrice } from '#api/types/types/dashboard-billing'
 import { createPolar } from '@polar-sh/sdk/2026-10'
@@ -32,44 +33,12 @@ const polar = createPolar({
   eventQueue: null,
 })
 
-const meterOf = async (): Promise<string | null> => {
-  const page = await polar.meters.list({
-    query: DASHBOARD_BILLING_METER_NAME,
-    limit: DASHBOARD_BILLING_METERS_PAGE,
-  })
-  const found = page.items.find((meter) => meter.name === DASHBOARD_BILLING_METER_NAME)
-  if (found) return found.id
-  if (!apply) return null
-  const made = await polar.meters.create({
-    name: DASHBOARD_BILLING_METER_NAME,
-    filter: {
-      conjunction: 'and',
-      clauses: [
-        {
-          property: DASHBOARD_BILLING_NAME_FIELD,
-          operator: 'eq',
-          value: DASHBOARD_BILLING_EXTRA_EVENT,
-        },
-      ],
-    },
-    aggregation: { func: 'sum', property: DASHBOARD_BILLING_EXTRA_PROPERTY },
-  })
-  console.log(`billing: made the meter "${made.name}" (${made.id})`)
-  return made.id
-}
+const pricesOf = (wanted: DashboardBillingWanted): DashboardPolarPrice[] => [
+  { amount_type: 'fixed', price_amount: wanted.priceCents },
+]
 
-const pricesOf = (
-  wanted: DashboardBillingWanted,
-  meterId: string | null,
-): DashboardPolarPrice[] => {
-  const fixed: DashboardPolarPrice = { amount_type: 'fixed', price_amount: wanted.priceCents }
-  if (wanted.unitAmount === null || !meterId) return [fixed]
-  return [fixed, { amount_type: 'metered_unit', meter_id: meterId, unit_amount: wanted.unitAmount }]
-}
-
-const settled = async (wanted: DashboardBillingWanted, meterId: string | null): Promise<void> => {
+const settled = async (wanted: DashboardBillingWanted): Promise<void> => {
   const id = (process.env[wanted.env] ?? '').trim()
-  const yearly = wanted.interval === DASHBOARD_BILLING_INTERVALS.YEAR
   if (!id) {
     if (!apply) {
       console.log(`billing: ${wanted.name} is missing. ${wanted.env} is empty.`)
@@ -77,21 +46,24 @@ const settled = async (wanted: DashboardBillingWanted, meterId: string | null): 
     }
     const made = await polar.products.create({
       name: wanted.name,
+      description: wanted.description,
       recurring_interval: wanted.interval,
-      ...(yearly ? { meter_interval: DASHBOARD_BILLING_INTERVALS.MONTH } : {}),
-      prices: pricesOf(wanted, meterId),
+      visibility: DASHBOARD_BILLING_PUBLIC,
+      prices: pricesOf(wanted),
       metadata: { plan: wanted.planId, interval: wanted.interval },
     })
     console.log(`billing: made ${wanted.name}. Set ${wanted.env} to ${made.id}`)
     return
   }
   const product = await polar.products.get(id)
-  const fixed = product.prices.find((price) => 'price_amount' in price && !price.is_archived)
-  const metered = product.prices.find((price) => 'unit_amount' in price && !price.is_archived)
+  const prices = product.prices.filter((price) => !price.is_archived)
+  const fixed = prices.find((price) => 'price_amount' in price)
   const differences = billingDifferences(wanted, {
     interval: product.recurring_interval,
     priceCents: fixed && 'price_amount' in fixed ? fixed.price_amount : null,
-    unitAmount: metered && 'unit_amount' in metered ? metered.unit_amount : null,
+    metered: prices.some((price) => 'meter_id' in price),
+    visibility: product.visibility,
+    description: product.description,
   })
   if (differences.length === 0) {
     console.log(`billing: ${wanted.name} is in step (${id})`)
@@ -102,16 +74,60 @@ const settled = async (wanted: DashboardBillingWanted, meterId: string | null): 
       `billing: ${wanted.name} has ${difference.what} ${difference.has} and the plans want ${difference.wants}`,
     )
   }
-  if (!apply || !reprice) return
-  await polar.products.update(id, { prices: pricesOf(wanted, meterId) })
-  console.log(`billing: gave ${wanted.name} the prices of the plans`)
+  if (!apply) return
+  await polar.products.update(id, {
+    description: wanted.description,
+    ...(reprice ? { prices: pricesOf(wanted), visibility: DASHBOARD_BILLING_PUBLIC } : {}),
+  })
+  console.log(`billing: gave ${wanted.name} the ${reprice ? 'price and the ' : ''}description of the plan`)
 }
 
-const meterId = await meterOf()
-if (!meterId) console.log(`billing: the meter "${DASHBOARD_BILLING_METER_NAME}" is missing.`)
-for (const wanted of billingProductsWanted()) await settled(wanted, meterId)
+const portalRead = async (): Promise<void> => {
+  const page = await polar.organizations.list({ limit: 1 }).catch(() => null)
+  const organization = page?.items[0]
+  if (!organization) {
+    console.log('billing: this token cannot read the settings of the organization.')
+    return
+  }
+  const { subscription_settings: subscriptions, customer_portal_settings: portal } = organization
+  const problems = billingPortalProblems({
+    changes: subscriptions.allow_customer_updates && portal.subscription.update_plan,
+    several: subscriptions.allow_multiple_subscriptions,
+    proration: subscriptions.proration_behavior,
+    usage: portal.usage.show,
+  })
+  for (const problem of problems) console.log(`billing: ${problem}. Change it in Polar's settings.`)
+  if (problems.length === 0) console.log('billing: a customer can change plan on the billing page')
+  console.log(
+    organization.capabilities.checkout_payments
+      ? 'billing: Polar takes payments for this organization'
+      : `billing: Polar takes no payments for this organization yet, its status is ${organization.status}`,
+  )
+}
+
+const hookRead = async (): Promise<void> => {
+  const address = `${(process.env.API_URL ?? '').trim()}${API_PATHS.DASHBOARD_HOOK_POLAR}`
+  const page = await polar.webhooks.listWebhookEndpoints().catch(() => null)
+  if (!page) {
+    console.log('billing: this token cannot read the webhooks of the organization.')
+    return
+  }
+  const hooks = await Promise.all(
+    page.items.map(async ({ id, url, enabled, api_version, events }) => {
+      const sent = await polar.webhooks.listWebhookDeliveries({ endpoint_id: id, limit: 1 })
+      return { url, enabled, version: api_version, events, refused: sent.items[0]?.succeeded === false }
+    }),
+  )
+  const problems = billingHookProblems(hooks, address)
+  for (const problem of problems) console.log(`billing: ${problem} (${address})`)
+  if (problems.length === 0) console.log(`billing: the webhook is in step (${address})`)
+}
+
+for (const wanted of billingProductsWanted()) await settled(wanted)
+await hookRead()
+await portalRead()
 if (!apply) {
   console.log(
-    `billing: nothing was changed. Run it with ${DASHBOARD_BILLING_APPLY_FLAG} to make what is missing, and add ${DASHBOARD_BILLING_PRICES_FLAG} to change the prices of products that exist.`,
+    `billing: nothing was changed. Run it with ${DASHBOARD_BILLING_APPLY_FLAG} to make what is missing and to bring the descriptions in step, and add ${DASHBOARD_BILLING_PRICES_FLAG} to change the prices of products that exist.`,
   )
 }

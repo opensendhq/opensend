@@ -89,27 +89,15 @@
   --sidebar-accent-foreground: hsl(240 5.9% 10%);
   --sidebar-border: hsl(220 13% 91%);
   --sidebar-ring: var(--accent-ring);
-  --panel: hsl(0 0% 100%);
 
   --radius: 0.5rem;
 
-  --darkBackground: #141414;
-  --lightBackground: #ffffff;
-  --offsetDark: #0a0a0a;
-  --offsetLight: #f5f5f5;
   --panelDark: #1a1a1a;
   --panelLight: #ffffff;
 
-  --composerWell: hsl(240 4.8% 97%);
-
   --dialogFrame: hsl(240 5.9% 90%);
-  --iconDark: #898989;
-  --iconLight: #6d6d6d;
   --logout: #d93036;
   --mainBlue: #18181b;
-  --subtleWhite: #eaeaea;
-  --subtleBlack: #1f1f1f;
-  --shinyGray: #a1a1a1;
 
   --surface: var(--background);
   --accent-solid: var(--mainBlue);
@@ -147,7 +135,6 @@
   --muted: hsl(240 3.7% 15.9%);
   --muted-foreground: hsl(240 5% 64.9%);
   --dialogFrame: hsl(240 3.7% 15.9%);
-  --composerWell: hsl(240 3.9% 7%);
   --accent: hsl(240 3.7% 15.9%);
   --accent-foreground: hsl(0 0% 98%);
   --destructive: hsl(0 70% 55%);
@@ -166,7 +153,6 @@
   --sidebar-accent-foreground: hsl(240 4.8% 95.9%);
   --sidebar-border: hsl(240 3.7% 15.9%);
   --sidebar-ring: var(--accent-ring);
-  --panel: hsl(240 3.7% 10.2%);
 
   --accent-solid: color-mix(in oklab, var(--mainBlue) 68%, var(--foreground));
 
@@ -221,21 +207,11 @@
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
 
-  --color-darkBackground: var(--darkBackground);
-  --color-lightBackground: var(--lightBackground);
-  --color-offsetDark: var(--offsetDark);
-  --color-offsetLight: var(--offsetLight);
   --color-panelDark: var(--panelDark);
   --color-panelLight: var(--panelLight);
-  --color-composerWell: var(--composerWell);
   --color-dialogFrame: var(--dialogFrame);
-  --color-iconDark: var(--iconDark);
-  --color-iconLight: var(--iconLight);
   --color-logout: var(--logout);
   --color-mainBlue: var(--accent-solid);
-  --color-subtleWhite: var(--subtleWhite);
-  --color-subtleBlack: var(--subtleBlack);
-  --color-shinyGray: var(--shinyGray);
 
   --color-sidebar: var(--sidebar-background);
   --color-sidebar-foreground: var(--sidebar-foreground);
@@ -306,22 +282,6 @@
   --font-mono: var(--font-geist-mono);
   --font-code: var(--font-dm-mono);
 
-  @keyframes accordion-down {
-    from {
-      height: 0;
-    }
-    to {
-      height: var(--radix-accordion-content-height);
-    }
-  }
-  @keyframes accordion-up {
-    from {
-      height: var(--radix-accordion-content-height);
-    }
-    to {
-      height: 0;
-    }
-  }
   @keyframes collapsible-down {
     from {
       height: 0;
@@ -339,8 +299,6 @@
     }
   }
 
-  --animate-accordion-down: accordion-down var(--hover-duration) var(--hover-ease);
-  --animate-accordion-up: accordion-up var(--hover-duration) var(--hover-ease);
   --animate-collapsible-down: collapsible-down var(--hover-duration) var(--hover-ease);
   --animate-collapsible-up: collapsible-up var(--hover-duration) var(--hover-ease);
 
@@ -405,33 +363,8 @@ html {
   overscroll-behavior: none;
 }
 
-:root {
-  --assistant-dock-width: 24rem;
-  --assistant-dock-card-width: calc(var(--assistant-dock-width) + 0.75rem);
-  --assistant-dock: 0px;
-  --assistant-dock-duration: 200ms;
-}
-
-:root[data-assistant-dock-resizing] {
-  --assistant-dock-duration: 0ms;
-}
-
 [data-touch-scroll] .react-flow__pane {
   touch-action: pan-y;
-}
-
-@media (width >= 64rem) {
-  :root[data-assistant-dock] {
-    --assistant-dock: var(--assistant-dock-width);
-  }
-
-  :root[data-assistant-dock='card'] {
-    --assistant-dock: var(--assistant-dock-card-width);
-  }
-
-  :root[data-assistant-dock] [data-sonner-toaster][data-x-position='center'] {
-    left: calc(50% - var(--assistant-dock) / 2);
-  }
 }
 
 .overflow-auto,
@@ -498,43 +431,8 @@ html {
   }
 }
 
-@keyframes nav-swap-in {
-  from {
-    opacity: 0;
-    transform: translateX(var(--nav-swap-from, 0.75rem));
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes nav-swap-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-[data-nav-swap] [data-nav-swap-row] {
-  animation: nav-swap-in 260ms var(--glass-ease) both;
-  animation-delay: var(--nav-swap-delay, 0ms);
-}
-
-[data-animations='off'] [data-nav-swap] [data-nav-swap-row] {
-  animation-name: nav-swap-fade;
-  animation-duration: 160ms;
-  animation-delay: 0ms;
-}
-
 [data-animations='off'] [data-row-reveal] {
   translate: none;
-}
-
-:root[data-product-swap] [data-nav-swap] [data-nav-swap-row] {
-  animation: none;
 }
 
 :root[data-animations='off']::view-transition-group(*),
@@ -946,10 +844,6 @@ html:not([data-js]) [data-reveal] {
   transform: none !important;
 }
 
-html:has(meta[name='app-host']) [data-provisional-hero] {
-  display: none;
-}
-
 [data-animations='off'] *,
 [data-animations='off'] *::before,
 [data-animations='off'] *::after {
@@ -965,9 +859,9 @@ html:has(meta[name='app-host']) [data-provisional-hero] {
   --tw-exit-opacity: 0 !important;
 }
 
-[data-animations='off'] *:not(.animate-spin, .img-placeholder, .pixel-loader-cell, .pixel-skeleton),
-[data-animations='off'] *:not(.animate-spin, .img-placeholder, .pixel-loader-cell, .pixel-skeleton)::before,
-[data-animations='off'] *:not(.animate-spin, .img-placeholder, .pixel-loader-cell, .pixel-skeleton)::after {
+[data-animations='off'] *:not(.pixel-loader-cell, .pixel-skeleton),
+[data-animations='off'] *:not(.pixel-loader-cell, .pixel-skeleton)::before,
+[data-animations='off'] *:not(.pixel-loader-cell, .pixel-skeleton)::after {
   animation-duration: 1ms !important;
   animation-delay: 0ms !important;
   animation-iteration-count: 1 !important;
@@ -994,43 +888,6 @@ html:has(meta[name='app-host']) [data-provisional-hero] {
 
 [data-animations='off'] .usage-rail-stream {
   animation: none;
-}
-
-@keyframes row-motion-enter {
-  from {
-    grid-template-rows: 0fr;
-    opacity: 0;
-  }
-  to {
-    grid-template-rows: 1fr;
-    opacity: 1;
-  }
-}
-
-@keyframes row-motion-leave {
-  from {
-    grid-template-rows: 1fr;
-    opacity: 1;
-  }
-  to {
-    grid-template-rows: 0fr;
-    opacity: 0;
-  }
-}
-
-[data-row-motion] {
-  display: grid;
-  animation: row-motion-enter 260ms var(--glass-ease) both;
-}
-
-[data-row-motion='leave'] {
-  animation: row-motion-leave 220ms var(--hover-ease) both;
-  pointer-events: none;
-}
-
-[data-row-motion] > * {
-  min-height: 0;
-  overflow: hidden;
 }
 
 @keyframes content-appear {

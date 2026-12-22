@@ -73,29 +73,18 @@ import {
   DASHBOARD_STATISTICS_POINTS_MAX,
 } from '@repo/api/constants/dashboard-statistics'
 import {
-  DASHBOARD_WEBHOOK_BACKOFF_MS,
   DASHBOARD_WEBHOOK_DELIVERY_HEADER,
   DASHBOARD_WEBHOOK_EVENT_HEADER,
   DASHBOARD_WEBHOOK_SIGNATURE_HEADER,
-  DASHBOARD_WEBHOOK_TIMEOUT_MS,
   DASHBOARD_WEBHOOK_TOLD_MAX,
 } from '@repo/api/constants/dashboard-webhooks'
 
-const MS_PER_MINUTE: number = 60_000
-
-const MS_PER_HOUR: number = 3_600_000
-
-const MS_PER_SECOND: number = 1_000
-
-const spanOf = (ms: number): string =>
-  ms % MS_PER_HOUR === 0 ? `${ms / MS_PER_HOUR} h` : `${ms / MS_PER_MINUTE} min`
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
-
-export const DOCS_RETRY_WAITS: string = DASHBOARD_WEBHOOK_BACKOFF_MS.map(spanOf).join(', ')
-
-export const DOCS_RETRY_TRIES: number = DASHBOARD_WEBHOOK_BACKOFF_MS.length + 1
-
-export const DOCS_HOOK_TIMEOUT_SECONDS: number = DASHBOARD_WEBHOOK_TIMEOUT_MS / MS_PER_SECOND
+import {
+  DOCS_HOOK_TIMEOUT_SECONDS,
+  DOCS_RETRY_TRIES,
+  DOCS_RETRY_WAITS,
+} from '@/constants/docs-deliveries'
 
 export const DOCS_DELIVERY_HEADERS: string = Object.entries(DOCS_INDEX.delivery.headers)
   .map(([name, value]) => `${name}: ${value}`)
@@ -183,7 +172,7 @@ export const DOCS_PAGE_SENDING: DocsPage = {
           'An email sent with a test key, or only to test addresses, goes to the <sandbox>sandbox</sandbox>: it reaches nobody, and what happens to it is simulated.',
         ),
         docsText(
-          'A sender that is not on a verified domain is refused with `email_domain_missing`, and, on a plan that stops at its limit, a send past what it has left with `email_limit`. <errors>Errors</errors> lists every code.',
+          'A sender that is not on a verified domain is refused with `email_domain_missing`, and a send past what the plan has left this month with `email_limit`. <errors>Errors</errors> lists every code.',
         ),
         docsText('<refEmails>The Emails reference</refEmails> lists every field.'),
       ],
@@ -685,7 +674,7 @@ export const DOCS_PAGE_DOMAINS: DocsPage = {
       title: 'Limits and errors',
       blocks: [
         docsList(
-          'A plan allows a number of domains. One more is refused with `domain_limit`. <limits>Limits</limits> has the numbers.',
+          'A plan may hold a set number of domains. One more is refused with `domain_limit`. <limits>Limits</limits> has the numbers.',
           '`domain_invalid`: the name is not a domain, for example one with a protocol or a path.',
           '`domain_taken`: the workspace already has that domain.',
           '`domain_refused`: the platform would not take the domain, for example because another account holds it.',
@@ -1014,7 +1003,7 @@ export const DOCS_PAGE_BROADCASTS: DocsPage = {
           {
             id: 'send',
             title: 'Send it',
-            text: 'Press Send now, or Schedule to pick a time. It goes to everyone who is subscribed at that moment.',
+            text: 'Press Send now, or Schedule to pick a time. It goes to everyone who is subscribed when it goes out.',
             scene: DOCS_SCENES.BROADCAST_STUDIO,
             mark: DOCS_SCENE_MARKS.SEND_BROADCAST,
           },
@@ -1251,16 +1240,18 @@ export const DOCS_PAGE_BROADCASTS: DocsPage = {
       title: 'Send it',
       blocks: [
         docsText(
-          'Send the broadcast now, or give `scheduledAt` to start at a later time. It goes to everyone who is subscribed at that moment.',
+          'Send the broadcast now, or give `scheduledAt` to start at a later time. It goes to everyone who is subscribed when it goes out. Someone who joins the audience while a large broadcast is on its way may not get it.',
         ),
         docsExample('broadcasts.send'),
         docsList(
           'A large broadcast goes out in parts. Its status is `sending` until the last part is out, then `sent`.',
-          '`recipients` is how many contacts are subscribed to its audience until it sends, and then how many copies were handed over. `delivered` is how many copies were delivered, and `failed` how many the platform refused.',
+          '`recipients` is how many contacts are subscribed to its audience until it sends, and then how many copies were handed over. `delivered` is how many copies were delivered, and `failed` how many could not be sent.',
+          'A copy the platform does not take is tried again at the end, for up to a day, and holds up nobody else. After that it counts in `failed`.',
           '`email_no_subject` and `email_no_body`: the broadcast has no subject yet, or no message.',
           '`broadcast_empty`: nobody is subscribed to the audience.',
           '`broadcast_past`: `scheduledAt` is not in the future.',
-          '`email_limit`: on a plan that stops at its limit, the audience is larger than what it has left this month. A broadcast that runs out while it sends waits until there is room again.',
+          '`email_limit`: the audience is larger than what the plan has left this month.',
+          'A broadcast that runs out of emails while it goes out sends what still fits and waits. Its status stays `sending`, and `pausedReason` is `limit`. It goes on by itself when the count of the month starts again, or at once when the workspace moves to a larger plan.',
           '`broadcast_sent`: it has already been sent, so it cannot be sent or changed again.',
         ),
       ],
@@ -1387,7 +1378,12 @@ export const DOCS_PAGE_SUPPRESSIONS: DocsPage = {
     {
       id: 'add',
       title: 'Stop sending to an address',
-      blocks: [docsExample('suppressions.create')],
+      blocks: [
+        docsExample('suppressions.create'),
+        docsText(
+          'To bring a whole list, such as the bounces and complaints of the service you used before, <migrate>Move from another service</migrate> has a script that reads a CSV file.',
+        ),
+      ],
     },
     {
       id: 'remove',

@@ -1,6 +1,7 @@
+import { HomepageMobileNames } from '@/components/homepage/homepage-mobile-names'
 import { HomepageSiteLink } from '@/components/homepage/homepage-site-link'
 import { HOMEPAGE_MOBILE_LINK_CLASS } from '@/constants/homepage-site'
-import { homepageSiteLinks } from '@/lib/homepage-site'
+import { homepageNameGroups, homepageRowLinks } from '@/lib/homepage-site'
 import type { HomepageNavPanelProps } from '@/types/interfaces/homepage'
 import { CaretDown } from '@phosphor-icons/react'
 import {
@@ -19,7 +20,7 @@ export function HomepageMobileMenu({ menu }: HomepageNavPanelProps) {
       </CollapsibleTrigger>
       <CollapsibleContent>
         <ul className="grid gap-0.5 pb-3">
-          {homepageSiteLinks(menu).map((link) => (
+          {homepageRowLinks(menu).map((link) => (
             <li key={link.id}>
               <SheetClose asChild>
                 <HomepageSiteLink link={link} className={HOMEPAGE_MOBILE_LINK_CLASS}>
@@ -29,6 +30,9 @@ export function HomepageMobileMenu({ menu }: HomepageNavPanelProps) {
             </li>
           ))}
         </ul>
+        {homepageNameGroups(menu).map((group) => (
+          <HomepageMobileNames key={group.id} group={group} />
+        ))}
       </CollapsibleContent>
     </Collapsible>
   )

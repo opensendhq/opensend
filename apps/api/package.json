@@ -2,7 +2,8 @@
   "name": "@repo/api",
   "type": "module",
   "imports": {
-    "#api/*": "./src/*.ts"
+    "#api/*": "./src/*.ts",
+    "#api-test/*": "./test/*.ts"
   },
   "private": true,
   "scripts": {
@@ -23,6 +24,7 @@
     "sdk:rust": "bun test --timeout 1800000 ./test/sdk-rust.e2e.ts",
     "sdk:laravel": "bun test --timeout 900000 ./test/sdk-laravel.e2e.ts",
     "docs:reference": "bun scripts/build-docs-reference.ts",
+    "docs:stacks": "bun test --timeout 900000 --max-concurrency 5 ./test/stacks.e2e.ts",
     "site:templates": "bun scripts/build-site-templates.ts",
     "mail:previews": "bun scripts/build-system-mail.ts",
     "billing:sync": "../../scripts/envless.sh server ${ENVLESS_ENV:-prod} bun scripts/billing-sync.ts",

@@ -5,12 +5,15 @@ import {
   DESIGN_SYSTEM_SENDS_SERIES,
   DESIGN_SYSTEM_STACK_ROWS,
   DESIGN_SYSTEM_STACK_SERIES,
+  DESIGN_SYSTEM_TALLY_ANSWERS,
+  DESIGN_SYSTEM_TALLY_YEARS,
 } from '@/constants/design-system-data'
 import { ActivityArea } from '@repo/ui/components/analytics/activity-area'
 import { RankedBars } from '@repo/ui/components/analytics/ranked-bars'
 import { StackedColumns } from '@repo/ui/components/analytics/stacked-columns'
 import { StatTile } from '@repo/ui/components/analytics/stat-tile'
 import { Panel } from '@repo/ui/components/overview/panel'
+import { PixelTally } from '@repo/ui/components/pixel-tally'
 import { ChartAccentContext } from '@repo/ui/hooks/use-chart-ink'
 
 export function DesignSystemCharts() {
@@ -40,6 +43,16 @@ export function DesignSystemCharts() {
         <Panel title="Top recipient domains" hint="By messages accepted">
           <RankedBars rows={DESIGN_SYSTEM_RANKED_ROWS} />
         </Panel>
+      </DesignSystemExample>
+      <DesignSystemExample
+        title="Squares to count"
+        uses={['pixel-tally', 'pixel-tally-squares']}
+        note="<PixelTally caption unit groups total lines code> · in a text, with every value written beside it"
+        className="bg-background"
+        bodyClassName="grid items-start gap-4 p-4 lg:grid-cols-2"
+      >
+        <PixelTally {...DESIGN_SYSTEM_TALLY_YEARS} />
+        <PixelTally {...DESIGN_SYSTEM_TALLY_ANSWERS} />
       </DesignSystemExample>
     </ChartAccentContext>
   )

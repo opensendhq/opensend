@@ -1,5 +1,5 @@
 import { DOCS_SEARCH_ICONS } from '@/constants/docs-search'
-import { docsSnippet } from '@/lib/docs-search'
+import { docsSnippet } from '@/lib/docs-search-pages'
 import type { DocsSearchRowProps } from '@/types/interfaces/docs'
 import { textWords } from '@repo/api/text-match'
 import { HighlightedText } from '@repo/ui/components/highlighted-text'

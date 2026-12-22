@@ -1,4 +1,5 @@
 import { DesignSystemExample } from '@/components/design-system/design-system-example'
+import { DesignSystemTonesProgress } from '@/components/design-system/pages/tones/design-system-tones-progress'
 import {
   DESIGN_SYSTEM_TONES_FIELD_CELL,
   DESIGN_SYSTEM_TONES_FIELD_NOTE,
@@ -103,6 +104,7 @@ export function DesignSystemTonesPixels() {
           </figure>
         ))}
       </DesignSystemExample>
+      <DesignSystemTonesProgress />
       <DesignSystemExample
         title="Pixel glyphs"
         uses={['pixel-glyphs', 'pixel-loader']}

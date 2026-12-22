@@ -12,6 +12,7 @@ export interface HomepagePricingCardProps {
   estimate?: string
   estimates?: string[]
   fit?: boolean
+  wide?: boolean
   children: ReactNode
 }
 

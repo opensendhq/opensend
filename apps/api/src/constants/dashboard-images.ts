@@ -14,7 +14,6 @@ import {
   MIB,
 } from '#api/constants/images'
 import { APP_PATHS } from '#api/constants/app-paths'
-import { DASHBOARD_DESIGN_FONT_FORMATS } from '#api/constants/dashboard-design'
 import { fillPath } from '#api/constants/paths'
 import type {
   DashboardFontTypes,
@@ -25,10 +24,7 @@ import type {
   DashboardImageStatuses,
   DashboardImageTypes,
 } from '#api/types/interfaces/dashboard-images'
-import type {
-  DashboardDesignFontFormat,
-  DashboardDesignFontWeightRange,
-} from '#api/types/types/dashboard-design'
+import type { DashboardDesignFontWeightRange } from '#api/types/types/dashboard-design'
 import type {
   DashboardFontType,
   DashboardHostedKind,
@@ -93,13 +89,6 @@ export const DASHBOARD_FONT_SIGNATURES: Record<string, DashboardFontType> = {
 export const DASHBOARD_FONT_SIGNATURE_LENGTH: number = 4
 
 export const DASHBOARD_FONT_ADDRESS: RegExp = /\.(?:woff2?|ttf|otf)(?:[?#]|$)/i
-
-export const DASHBOARD_FONT_FORMAT_OF: Record<DashboardFontType, DashboardDesignFontFormat> = {
-  [DASHBOARD_FONT_TYPES.WOFF2]: DASHBOARD_DESIGN_FONT_FORMATS.WOFF2,
-  [DASHBOARD_FONT_TYPES.WOFF]: DASHBOARD_DESIGN_FONT_FORMATS.WOFF,
-  [DASHBOARD_FONT_TYPES.TTF]: DASHBOARD_DESIGN_FONT_FORMATS.TRUETYPE,
-  [DASHBOARD_FONT_TYPES.OTF]: DASHBOARD_DESIGN_FONT_FORMATS.OPENTYPE,
-}
 
 export const DASHBOARD_HOSTED_KIND_OF: Record<DashboardHostedType, DashboardHostedKind> = {
   [DASHBOARD_IMAGE_TYPES.PNG]: DASHBOARD_HOSTED_KINDS.IMAGE,

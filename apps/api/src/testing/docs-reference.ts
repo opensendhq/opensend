@@ -3,6 +3,8 @@ import {
   DASHBOARD_DOCS_SNIPPET_FILES,
   DASHBOARD_DOCS_SNIPPET_FOLDER,
 } from '#api/constants/dashboard-docs-world'
+import { DASHBOARD_DOCS_MOVES_FOLDER } from '#api/constants/dashboard-docs-moves'
+import { DASHBOARD_DOCS_STACKS, DASHBOARD_DOCS_STACKS_FOLDER } from '#api/constants/dashboard-docs-stacks'
 import { DASHBOARD_STARTER_STYLE_ORDER } from '#api/constants/dashboard-starter-kit'
 import { docsReferenceOf } from '#api/lib/dashboard/docs-reference'
 import { dashboardMethods, dashboardToolMethods } from '#api/lib/dashboard/methods'
@@ -14,12 +16,40 @@ import type {
   DashboardDocsSnippets,
   DashboardDocsStarters,
 } from '#api/types/interfaces/dashboard-docs'
-import { readFileSync } from 'node:fs'
+import type { DashboardDocsStackPrint } from '#api/types/interfaces/dashboard-docs-stacks'
+import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const docsSnippetPath = (file: string): string =>
   resolve(dirname(fileURLToPath(import.meta.url)), DASHBOARD_DOCS_SNIPPET_FOLDER, file)
+
+export const docsStackPath = (file: string): string =>
+  resolve(dirname(fileURLToPath(import.meta.url)), DASHBOARD_DOCS_STACKS_FOLDER, file)
+
+export const docsMovePath = (file: string): string =>
+  resolve(dirname(fileURLToPath(import.meta.url)), DASHBOARD_DOCS_MOVES_FOLDER, file)
+
+export const docsMovesRead = (): Record<string, string> =>
+  Object.fromEntries(
+    readdirSync(docsMovePath(''))
+      .sort()
+      .map((file) => [file, readFileSync(docsMovePath(file), 'utf8').trimEnd()]),
+  )
+
+export const docsStacksRead = (): Record<string, DashboardDocsStackPrint> =>
+  Object.fromEntries(
+    DASHBOARD_DOCS_STACKS.map(({ id, name, version, files }) => [
+      id,
+      {
+        name,
+        version,
+        files: Object.fromEntries(
+          files.map(({ path, source }) => [path, readFileSync(docsStackPath(source), 'utf8').trimEnd()]),
+        ),
+      },
+    ]),
+  )
 
 const snippetsRead = (): DashboardDocsSnippets => {
   const read = (file: string): string => readFileSync(docsSnippetPath(file), 'utf8').trimEnd()
@@ -35,10 +65,13 @@ const snippetsRead = (): DashboardDocsSnippets => {
     branchByPlan: read(DASHBOARD_DOCS_SNIPPET_FILES.branchByPlan),
     sendAttachments: read(DASHBOARD_DOCS_SNIPPET_FILES.sendAttachments),
     sendTemplate: read(DASHBOARD_DOCS_SNIPPET_FILES.sendTemplate),
+    sendReceipt: read(DASHBOARD_DOCS_SNIPPET_FILES.sendReceipt),
+    trialEnding: read(DASHBOARD_DOCS_SNIPPET_FILES.trialEnding),
     templateDesign: read(DASHBOARD_DOCS_SNIPPET_FILES.templateDesign),
     templateStarter: read(DASHBOARD_DOCS_SNIPPET_FILES.templateStarter),
     broadcastStarter: read(DASHBOARD_DOCS_SNIPPET_FILES.broadcastStarter),
     cliCommands: read(DASHBOARD_DOCS_SNIPPET_FILES.cliCommands),
+    cliRelease: read(DASHBOARD_DOCS_SNIPPET_FILES.cliRelease),
     mcpCall: read(DASHBOARD_DOCS_SNIPPET_FILES.mcpCall),
     mcpCheck: read(DASHBOARD_DOCS_SNIPPET_FILES.mcpCheck),
     pythonSetup: read(DASHBOARD_DOCS_SNIPPET_FILES.pythonSetup),

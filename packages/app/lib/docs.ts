@@ -17,7 +17,6 @@ import {
 } from '@/constants/docs'
 import { docsFaceMethods, docsSdkArguments, docsSdkName } from '@/constants/docs-faces'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
-import { DOCS_METHODS } from '@/constants/docs-methods.generated'
 import {
   DOCS_API_PATH,
   DOCS_CLI_PATH,
@@ -27,11 +26,11 @@ import {
   DOCS_MCP_TAB,
   DOCS_NAV,
   DOCS_NAV_LINKS,
+  DOCS_NAV_PAGES,
   DOCS_REFERENCE_TAB,
   DOCS_SDK_PATH,
   DOCS_SDK_TAB,
 } from '@/constants/docs-nav'
-import { DOCS_PAGES } from '@/constants/docs-pages'
 import { DOCS_FIELD_PLACE_TITLES } from '@/constants/docs-tester'
 import type {
   DocsAnchor,
@@ -63,22 +62,22 @@ import { canonicalPath } from '@repo/ui/lib/site-urls'
 import type { BreadcrumbItem } from '@repo/ui/types/interfaces/shell'
 import type { MetaDescriptor } from 'react-router'
 
-export const docsPageOf = (slug: string | undefined): DocsPage | undefined =>
-  DOCS_PAGES.find((page) => page.slug === (slug ?? ''))
+export const docsHeadOf = (slug: string | undefined): DocsPageHead | undefined =>
+  DOCS_NAV_PAGES.find((page) => page.slug === (slug ?? ''))
 
 export const docsResourceOf = (id: string | undefined): DashboardDocsResource | undefined =>
   DOCS_INDEX.resources.find((resource) => resource.id === id)
-
-export const docsMethodsOf = (id: string): DashboardDocsMethod[] => DOCS_METHODS[id] ?? []
 
 export const docsPageAnchors = (page: DocsPage): DocsAnchor[] =>
   page.sections.map((section) => ({ id: section.id, label: section.title }))
 
 export const docsNeighbours = (pathname: string): Array<DocsNavLink | null> => {
   const path = canonicalPath(pathname)
-  const index = DOCS_NAV_LINKS.findIndex((link) => link.to === path)
+  const here = DOCS_NAV_LINKS.find((link) => link.to === path)
+  const line = DOCS_NAV_LINKS.filter((link) => link.under === here?.under)
+  const index = here ? line.indexOf(here) : -1
   if (index < 0) return [null, null]
-  return [DOCS_NAV_LINKS[index - 1] ?? null, DOCS_NAV_LINKS[index + 1] ?? null]
+  return [line[index - 1] ?? null, line[index + 1] ?? null]
 }
 
 export const docsTrail = (pathname: string, title: string): SiteCrumb[] => {
@@ -123,7 +122,7 @@ export const docsPageMeta = (page: DocsPageHead, pathname: string): MetaDescript
     page.meta?.title ?? page.title,
     page.meta?.description ?? page.lede,
     pathname,
-    page.title,
+    page.label ?? page.title,
   )
 
 export const docsInReference = (path: string): boolean =>
@@ -231,13 +230,6 @@ export const docsFieldSections = (face: DocsFace, method: DashboardDocsMethod): 
         },
   ]
 }
-
-export const docsFaceMethodOf = (
-  face: DocsFace,
-  resource: string | undefined,
-  call: string | undefined,
-): DashboardDocsMethod | undefined =>
-  docsFaceMethods(face, docsMethodsOf(resource ?? '')).find((method) => method.call === call)
 
 export const docsFaceResourceOf = (
   face: DocsFace,

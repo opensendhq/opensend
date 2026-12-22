@@ -12,6 +12,7 @@ import {
   DASHBOARD_EDITOR_ENROLL_OFF,
   DASHBOARD_EDITOR_ENROLL_SUBMIT,
   DASHBOARD_EDITOR_ENROLL_TITLE,
+  DASHBOARD_EDITOR_KEEP_PAUSED,
   DASHBOARD_EDITOR_MORE_DELETE,
   DASHBOARD_EDITOR_MORE_DUPLICATE,
   DASHBOARD_EDITOR_MORE_ENROLL,
@@ -69,6 +70,7 @@ import {
 } from '@/constants/dashboard-automation-editor-copy'
 import { useDashboardAutomationStore } from '@/hooks/use-dashboard-automation-store'
 import { editorDataOf, editorStepTitle } from '@/lib/dashboard-automation-editor'
+import { automationWaits } from '@/lib/dashboard-rows'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import type { DashboardAutomationActionsProps } from '@/types/interfaces/dashboard-automation-editor'
 import {
@@ -123,7 +125,8 @@ export function DashboardAutomationActions({
   const id = automation.id
   const steps = editor.draft?.steps ?? automation.steps
   const active = automation.status === DASHBOARD_AUTOMATION_STATUSES.ACTIVE
-  const paused = automation.status === DASHBOARD_AUTOMATION_STATUSES.PAUSED
+  const waits = automationWaits(automation)
+  const paused = automation.status === DASHBOARD_AUTOMATION_STATUSES.PAUSED && !waits
   const failed = editor.save === SAVE_INDICATOR_STATES.FAILED
   const blocking = automation.problems.find((problem) => problem.blocking)
   const owner = steps.find((step) => step.id === blocking?.step)
@@ -297,7 +300,7 @@ export function DashboardAutomationActions({
         <Flask />
         {DASHBOARD_EDITOR_TEST()}
       </SubmitButton>
-      {active ? (
+      {active || waits ? (
         <Button
           size="sm"
           variant="outline"
@@ -306,7 +309,7 @@ export function DashboardAutomationActions({
           onClick={() => setPausing(true)}
         >
           <Pause />
-          {DASHBOARD_EDITOR_PAUSE()}
+          {waits ? DASHBOARD_EDITOR_KEEP_PAUSED() : DASHBOARD_EDITOR_PAUSE()}
         </Button>
       ) : null}
       {paused ? (

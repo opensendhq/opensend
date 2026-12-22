@@ -17,7 +17,9 @@ export const tokenizeLine = (line: string, language: Language): Token[] => {
 
   while (rest) {
     let matched = false
+    const before = line.slice(0, line.length - rest.length)
     for (const rule of rules) {
+      if (rule.after && !rule.after.test(before)) continue
       const m = rule.re.exec(rest)
       if (m && m[0]) {
         flush()

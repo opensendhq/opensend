@@ -1,7 +1,8 @@
 import { DASHBOARD_LIMIT_IDS } from '#api/constants/dashboard'
-import { refuseWhenSpent } from '#api/lib/dashboard/plan-usage'
+import { emailRoomOf } from '#api/lib/dashboard/plan-usage'
 import { workspaceRowOf } from '#api/lib/dashboard/workspace'
 import {
+  DASHBOARD_BROADCAST_PAUSE_REASONS,
   DASHBOARD_BROADCAST_STATUSES,
   DASHBOARD_CALLS,
   DASHBOARD_COLLECTIONS,
@@ -36,8 +37,8 @@ import {
 } from '#api/constants/dashboard'
 import { everyRow, isoOf, isoOrNull, pageOf, removedOf } from '#api/lib/dashboard/page'
 import {
-  advanceBroadcast,
   bodyWithLink,
+  startBroadcast,
   unsubscribeLinkOf,
 } from '#api/lib/dashboard/broadcast-send'
 import { contactIn } from '#api/lib/dashboard/contact-rows'
@@ -50,6 +51,8 @@ import {
 import { topicsKnown } from '#api/lib/dashboard/topics'
 import {
   DASHBOARD_BROADCAST_FILLED_KEYS,
+  DASHBOARD_BROADCAST_LEASE_MS,
+  DASHBOARD_BROADCAST_NOT_STARTED,
   DASHBOARD_EMAIL_KEY,
   DASHBOARD_FIRST_NAME_KEY,
   DASHBOARD_LAST_NAME_KEY,
@@ -58,6 +61,10 @@ import {
   dashboardUnsubscribeFooterText,
 } from '#api/constants/dashboard-broadcasts'
 import { DASHBOARD_COPY_SUFFIX, DASHBOARD_TEST_SUBJECT } from '#api/constants/dashboard-automations'
+import {
+  DASHBOARD_TOPIC_CHOICES,
+  DASHBOARD_TOPICS_FIELD,
+} from '#api/constants/dashboard-people'
 import {
   DASHBOARD_BROADCAST_DESIGN_HOLDER,
   DASHBOARD_DESIGN_KINDS,
@@ -104,6 +111,12 @@ export const broadcastView = z.object({
     .nativeEnum({ ...DASHBOARD_BROADCAST_STATUSES })
     .describe(
       '`draft` until it is sent or scheduled, `scheduled` until its time, `sending` while it goes out, `sent` after that.',
+    ),
+  pausedReason: z
+    .nativeEnum({ ...DASHBOARD_BROADCAST_PAUSE_REASONS })
+    .nullable()
+    .describe(
+      'Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned or the plan is larger.',
     ),
   scheduledAt: dashboardTime
     .nullable()
@@ -314,6 +327,7 @@ export const broadcastViewOf = (
   audienceName: audiences.get(row.audienceId) ?? '',
   topicId: row.topicId ?? null,
   status: row.status,
+  pausedReason: row.pausedReason ?? null,
   scheduledAt: isoOrNull(row.scheduledAt),
   sentAt: isoOrNull(row.sentAt),
   recipients: row.recipients,
@@ -414,8 +428,7 @@ export const createBroadcast = async (
     from: input.from,
     replyTo: input.replyTo ?? '',
     ...body,
-    cursor: 0,
-    failed: 0,
+    ...DASHBOARD_BROADCAST_NOT_STARTED,
     openTracking: input.openTracking,
     clickTracking: input.clickTracking,
   })
@@ -476,6 +489,51 @@ export const editBroadcast = async (
   return broadcastViewOf(saved, await audienceNames(context))
 }
 
+const contactsWith = async (
+  context: DashboardContext,
+  filters: Record<string, string>,
+): Promise<number> => {
+  const page = await context.store.list(DASHBOARD_COLLECTIONS.CONTACTS, {
+    workspaceId: context.actor.workspaceId,
+    filters,
+    limit: 1,
+    offset: 0,
+  })
+  return page.total
+}
+
+const fewestReaders = async (
+  context: DashboardContext,
+  audience: DashboardAudienceRow,
+  topicId: string | null,
+): Promise<number> => {
+  const topic = topicId
+    ? await context.store.get(DASHBOARD_COLLECTIONS.TOPICS, context.actor.workspaceId, topicId)
+    : null
+  if (!topic) return audience.subscribed
+  const field = `${DASHBOARD_TOPICS_FIELD}.${topic.id}`
+  const left =
+    topic.defaultSubscription === DASHBOARD_TOPIC_CHOICES.OPT_IN
+      ? await contactsWith(context, { [field]: DASHBOARD_TOPIC_CHOICES.OPT_OUT })
+      : (await contactsWith(context, {})) -
+        (await contactsWith(context, { [field]: DASHBOARD_TOPIC_CHOICES.OPT_IN }))
+  return Math.max(0, audience.subscribed - left)
+}
+
+const refuseWhenTooLarge = async (
+  context: DashboardContext,
+  audience: DashboardAudienceRow,
+  topicId: string | null,
+  at: number,
+): Promise<void> => {
+  const workspace = await workspaceRowOf(context)
+  const counted = at < workspace.plan.renewsAt ? workspace : { ...workspace, usage: {} }
+  const room = emailRoomOf(counted, DASHBOARD_LIMIT_IDS.MARKETING)
+  if (room < 1 || (await fewestReaders(context, audience, topicId)) > room) {
+    throw refused(DASHBOARD_REFUSALS.EMAIL_LIMIT)
+  }
+}
+
 export const sendBroadcast = async (
   context: DashboardContext,
   input: z.output<typeof broadcastSendInput>,
@@ -495,23 +553,29 @@ export const sendBroadcast = async (
   if (sending) {
     await sendingDomainOf(context, row.from)
     if (audience.subscribed === 0) throw refused(DASHBOARD_REFUSALS.BROADCAST_EMPTY)
-    refuseWhenSpent(
-      await workspaceRowOf(context),
-      DASHBOARD_LIMIT_IDS.MARKETING,
-      audience.subscribed,
-    )
+    await refuseWhenTooLarge(context, audience, row.topicId, at)
   }
-  const scheduled = await context.store.put(DASHBOARD_COLLECTIONS.BROADCASTS, {
-    ...row,
-    updatedAt: now,
-    status: DASHBOARD_BROADCAST_STATUSES.SCHEDULED,
-    scheduledAt: at,
-    recipients: audience.subscribed,
-    cursor: 0,
-    failed: 0,
-  })
-  if (!sending || at > now) return broadcastViewOf(scheduled, names)
-  return broadcastViewOf(await advanceBroadcast(context.store, context.ports, scheduled), names)
+  const atOnce = sending && at === now
+  const scheduled = await context.store.amend(
+    DASHBOARD_COLLECTIONS.BROADCASTS,
+    row.workspaceId,
+    row.id,
+    {
+      at: now,
+      when: { status: row.status },
+      set: {
+        ...DASHBOARD_BROADCAST_NOT_STARTED,
+        status: DASHBOARD_BROADCAST_STATUSES.SCHEDULED,
+        scheduledAt: at,
+        recipients: audience.subscribed,
+        dueAt: atOnce ? now + DASHBOARD_BROADCAST_LEASE_MS : at,
+      },
+    },
+  )
+  if (!scheduled) throw refused(DASHBOARD_REFUSALS.BROADCAST_SENT)
+  if (!atOnce) return broadcastViewOf(scheduled, names)
+  const started = await startBroadcast(context.store, context.ports, scheduled)
+  return broadcastViewOf(started ?? scheduled, names)
 }
 
 export const duplicateBroadcast = async (
@@ -538,8 +602,7 @@ export const duplicateBroadcast = async (
     from: row.from,
     replyTo: row.replyTo ?? '',
     ...bodyOf(row),
-    cursor: 0,
-    failed: 0,
+    ...DASHBOARD_BROADCAST_NOT_STARTED,
     openTracking: row.openTracking,
     clickTracking: row.clickTracking,
   })

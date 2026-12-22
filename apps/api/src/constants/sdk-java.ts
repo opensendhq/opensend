@@ -6,7 +6,7 @@ import {
 import { SDK_FOLDER } from '#api/constants/sdk-languages'
 import type { SdkJavaFiles } from '#api/types/interfaces/sdk-languages'
 
-export const SDK_JAVA_VERSION: string = '1.1.0'
+export const SDK_JAVA_VERSION: string = '1.2.0'
 
 export const SDK_JAVA_FLOOR: string = '17'
 
@@ -15,8 +15,6 @@ export const SDK_JAVA_ROOT: string = `${SDK_FOLDER}/java`
 export const SDK_JAVA_PACKAGE_PATH: string = PRODUCT_JAVA_PACKAGE.split('.').join('/')
 
 export const SDK_JAVA_SOURCE: string = `${SDK_JAVA_ROOT}/src/main/java/${SDK_JAVA_PACKAGE_PATH}`
-
-export const SDK_JAVA_TESTS: string = `${SDK_JAVA_ROOT}/src/test/java/${SDK_JAVA_PACKAGE_PATH}`
 
 export const SDK_JAVA_MANIFEST: string = 'pom.xml'
 

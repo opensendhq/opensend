@@ -280,6 +280,13 @@ describe('the ready-made templates', () => {
     }
   })
 
+  test('no sentence of a starter puts "a" or "an" before a value, which may start with either sound', () => {
+    for (const spec of DASHBOARD_STARTER_SPECS) {
+      const found = JSON.stringify(spec).match(/\ban? \{\{[^}]+\}\}/gi)
+      expect({ slug: spec.slug, found }).toEqual({ slug: spec.slug, found: null })
+    }
+  })
+
   test('a variable of a starter has a name the product takes, a label and a default that fits', () => {
     for (const spec of DASHBOARD_STARTER_SPECS) {
       const names = spec.variables.map((variable) => variable.name)

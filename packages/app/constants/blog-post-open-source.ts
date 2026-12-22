@@ -6,6 +6,7 @@ import {
 } from '@/constants/blog-cover-stickers'
 import { BLOG_LINKS } from '@/constants/blog-links'
 import { BLOG_SLUGS } from '@/constants/blog-slugs'
+import { BLOG_TAG_IDS } from '@/constants/blog-tag-ids'
 import { BLOG_TOPIC_IDS } from '@/constants/blog-topic-ids'
 import { DOCS_TS, docsCode, docsList, docsNote, docsTable, docsText } from '@/constants/docs'
 import { DOCS_RESEND_NODE, DOCS_RESEND_VERIFY } from '@/constants/docs-snippets'
@@ -25,6 +26,7 @@ export const BLOG_POST_OPEN_SOURCE: BlogPost = {
   updated: '2026-12-17',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topics: [BLOG_TOPIC_IDS.EXPLAINERS, BLOG_TOPIC_IDS.OPEN_SOURCE, BLOG_TOPIC_IDS.RESEND],
+  tags: [BLOG_TAG_IDS.EMAIL_API, BLOG_TAG_IDS.SELF_HOSTING],
   cover: {
     tone: FEATURE_TONES.AMBER,
     scene: BLOG_COVER_SCENES.CODE,

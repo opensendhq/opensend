@@ -1,7 +1,8 @@
 import { HomepagePricingCard } from '@/components/homepage/homepage-pricing-card'
 import { HOMEPAGE_SIGN_IN_PATH } from '@/constants/homepage'
-import { HOMEPAGE_PRICING_VOLUMES } from '@/constants/homepage-pricing'
+import { HOMEPAGE_ENTERPRISE_PATH, HOMEPAGE_PRICING_VOLUMES } from '@/constants/homepage-pricing'
 import {
+  homepageEnterpriseLines,
   homepageMoney,
   homepagePlanCaption,
   homepagePlanCardLines,
@@ -21,58 +22,74 @@ import { Button } from '@repo/ui/components/button'
 import { Link } from 'react-router'
 
 export function HomepagePricingPlans({ interval, emails }: HomepagePricingPlansProps) {
-  const fitting = dashboardPlanFor(interval, emails)
-  const hosted = m['homepage.pricing.estimateHosted']({ platform: APP_NAME })
-  const estimates = [
-    hosted,
-    ...DASHBOARD_PLAN_ORDER.flatMap((id) =>
-      HOMEPAGE_PRICING_VOLUMES.map((volume) =>
-        homepagePlanEstimate(DASHBOARD_PLANS[id], interval, volume),
-      ),
-    ),
-  ]
+  const fitting = dashboardPlanFor(emails)
+  const estimates = DASHBOARD_PLAN_ORDER.flatMap((id) =>
+    HOMEPAGE_PRICING_VOLUMES.map((volume) => homepagePlanEstimate(DASHBOARD_PLANS[id], volume)),
+  )
 
   return (
-    <div className="bg-border grid gap-px sm:grid-cols-2 lg:grid-cols-4">
-      <HomepagePricingCard
-        name={m['homepage.pricing.selfHosted']()}
-        price={m['homepage.pricing.free']()}
-        caption={m['homepage.pricing.selfHostedLine']()}
-        estimate={hosted}
-        estimates={estimates}
-        tag={m['homepage.pricing.fit']()}
-        lines={[m['homepage.pricing.everything'](), m['homepage.pricing.ownLimits']()]}
-      >
-        <Button asChild variant="outline" className="w-full">
-          <Link to={APP_PATHS.SELF_HOST} className="no-underline">
-            {m['homepage.pricing.guide']()}
-          </Link>
-        </Button>
-      </HomepagePricingCard>
-      {DASHBOARD_PLAN_ORDER.map((id) => {
-        const plan = DASHBOARD_PLANS[id]
-        const fit = plan.id === fitting.id
+    <div className="bg-border grid gap-px">
+      <div className="bg-border grid gap-px sm:grid-cols-2 lg:grid-cols-4">
+        {DASHBOARD_PLAN_ORDER.map((id) => {
+          const plan = DASHBOARD_PLANS[id]
+          const fit = plan.id === fitting?.id
 
-        return (
-          <HomepagePricingCard
-            key={plan.id}
-            name={plan.name}
-            price={homepageMoney(dashboardPlanPriceCents(plan, interval))}
-            caption={homepagePlanCaption(interval)}
-            estimate={homepagePlanEstimate(plan, interval, emails)}
-            estimates={estimates}
-            lines={homepagePlanCardLines(plan)}
-            tag={m['homepage.pricing.fit']()}
-            fit={fit}
-          >
-            <Button asChild variant={fit ? undefined : 'outline'} className="w-full">
-              <Link to={HOMEPAGE_SIGN_IN_PATH} className="no-underline">
-                {m['homepage.nav.getStarted']()}
-              </Link>
-            </Button>
-          </HomepagePricingCard>
-        )
-      })}
+          return (
+            <HomepagePricingCard
+              key={plan.id}
+              name={plan.name}
+              price={homepageMoney(dashboardPlanPriceCents(plan, interval))}
+              caption={homepagePlanCaption(plan, interval)}
+              estimate={homepagePlanEstimate(plan, emails)}
+              estimates={estimates}
+              lines={homepagePlanCardLines(plan)}
+              tag={m['homepage.pricing.fit']()}
+              fit={fit}
+            >
+              <Button asChild variant={fit ? undefined : 'outline'} className="w-full">
+                <Link to={HOMEPAGE_SIGN_IN_PATH} className="no-underline">
+                  {m['homepage.nav.getStarted']()}
+                </Link>
+              </Button>
+            </HomepagePricingCard>
+          )
+        })}
+      </div>
+      <div className="bg-border grid gap-px lg:grid-cols-2">
+        <HomepagePricingCard
+          wide
+          name={m['homepage.pricing.enterprise']()}
+          price={m['homepage.pricing.enterprisePrice']()}
+          caption={m['homepage.pricing.enterpriseLine']()}
+          lines={homepageEnterpriseLines()}
+          tag={m['homepage.pricing.fit']()}
+          fit={!fitting}
+        >
+          <Button asChild variant={fitting ? 'outline' : undefined} className="w-full sm:w-auto">
+            <Link to={HOMEPAGE_ENTERPRISE_PATH} className="no-underline">
+              {m['homepage.pricing.enterpriseAction']()}
+            </Link>
+          </Button>
+        </HomepagePricingCard>
+        <HomepagePricingCard
+          wide
+          name={m['homepage.pricing.selfHosted']()}
+          price={m['homepage.pricing.free']()}
+          caption={m['homepage.pricing.selfHostedLine']()}
+          lines={[
+            m['homepage.pricing.everything'](),
+            m['homepage.pricing.ownLimits'](),
+            m['homepage.pricing.estimateHosted']({ platform: APP_NAME }),
+          ]}
+          tag={m['homepage.pricing.fit']()}
+        >
+          <Button asChild variant="outline" className="w-full sm:w-auto">
+            <Link to={APP_PATHS.SELF_HOST} className="no-underline">
+              {m['homepage.pricing.guide']()}
+            </Link>
+          </Button>
+        </HomepagePricingCard>
+      </div>
     </div>
   )
 }

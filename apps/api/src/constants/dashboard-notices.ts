@@ -1,6 +1,6 @@
 import { APP_PATHS } from '#api/constants/app-paths'
 import { DASHBOARD_LIMIT_IDS } from '#api/constants/dashboard'
-import { DASHBOARD_PLANS } from '#api/constants/dashboard-plans'
+import { DASHBOARD_PLANS, DASHBOARD_SELF_HOSTED_PLAN_NAME } from '#api/constants/dashboard-plans'
 import { DASHBOARD_BILLING_INTERVALS, DASHBOARD_PLAN_IDS } from '#api/constants/dashboard-sets'
 import { PRODUCT_NAME } from '#api/constants/product-config'
 import type { DashboardMemberNotices, DashboardPlanOffer } from '#api/types/interfaces/dashboard'
@@ -167,7 +167,6 @@ export const DASHBOARD_NOTICE_PERIODS: Record<DashboardBillingInterval, string> 
 export const DASHBOARD_NOTICE_WHAT: Partial<Record<DashboardLimitId, string>> = {
   [DASHBOARD_LIMIT_IDS.TRANSACTIONAL]: 'emails from your app',
   [DASHBOARD_LIMIT_IDS.MARKETING]: 'emails to audiences',
-  [DASHBOARD_LIMIT_IDS.RECEIVED]: 'received emails',
 }
 
 export const DASHBOARD_NOTICE_CANCEL_FREE: string = 'the workspace goes back to the free plan.'
@@ -198,17 +197,20 @@ export const dashboardNoticeTeam = (count: number): string => {
 export const dashboardNoticeNearStops = (limit: string, date: string): string =>
   `At ${limit}, sending them stops until the count starts again on ${date}.`
 
-export const dashboardNoticeNearCharged = (limit: string, rate: string, date: string): string =>
-  `Past ${limit} nothing stops: every 1,000 more cost ${rate}. The count starts again on ${date}.`
-
 export const dashboardNoticeReachedStops = (date: string): string =>
   `Sending them has stopped, and starts again on ${date}.`
 
-export const dashboardNoticeReachedCharged = (rate: string, date: string): string =>
-  `Nothing stops. Every 1,000 more cost ${rate}, until the count starts again on ${date}.`
+export const dashboardNoticeNextPlan = (
+  plan: string,
+  limit: string | null,
+  what: string,
+): string =>
+  limit === null
+    ? ` The ${plan} plan has no limit on ${what}.`
+    : ` The ${plan} plan includes ${limit} ${what}.`
 
-export const DASHBOARD_NOTICE_PAID_MORE: string =
-  ' A paid plan includes more and does not stop at the limit.'
+export const dashboardNoticeLargestPlan = (plan: string): string =>
+  ` ${plan} is the largest plan. If you need more, reply to this email and we agree on an Enterprise plan.`
 
 export const dashboardNoticeContactsNear = (limit: string): string =>
   `At ${limit}, a new contact is refused until some are removed.`
@@ -222,20 +224,23 @@ export const DASHBOARD_NOTICE_DOMAINS_FULL: string =
 export const DASHBOARD_NOTICE_SEATS_FULL: string =
   'Inviting someone else is refused until a seat is free: remove someone, or withdraw an invitation.'
 
-export const DASHBOARD_NOTICE_ROOMIER: string = ' A larger plan includes more.'
+export const DASHBOARD_NOTICE_LIMIT_LEAST: number = 2
 
 export const DASHBOARD_NOTICE_LIMITS: Partial<Record<DashboardLimitId, DashboardNoticeLimit>> = {
   [DASHBOARD_LIMIT_IDS.CONTACTS]: {
+    what: 'contacts',
     near: { kind: DASHBOARD_NOTICE_KINDS.CONTACTS_NEAR, next: dashboardNoticeContactsNear },
     reached: DASHBOARD_NOTICE_KINDS.CONTACTS_REACHED,
     next: DASHBOARD_NOTICE_CONTACTS_FULL,
   },
   [DASHBOARD_LIMIT_IDS.DOMAINS]: {
+    what: 'domains',
     near: null,
     reached: DASHBOARD_NOTICE_KINDS.DOMAINS_REACHED,
     next: DASHBOARD_NOTICE_DOMAINS_FULL,
   },
   [DASHBOARD_LIMIT_IDS.MEMBERS]: {
+    what: 'seats',
     near: null,
     reached: DASHBOARD_NOTICE_KINDS.SEATS_REACHED,
     next: DASHBOARD_NOTICE_SEATS_FULL,
@@ -250,6 +255,21 @@ export const DASHBOARD_NOTICE_RENEWAL_AHEAD_MS: number =
   DASHBOARD_NOTICE_RENEWAL_AHEAD_DAYS * DASHBOARD_NOTICE_DAY_MS
 
 export const DASHBOARD_NOTICE_RENEWS_VALUE: string = 'renews'
+
+export const DASHBOARD_NOTICE_RENEWS: string = 'renews'
+
+export const dashboardNoticeMoves = (plan: string): string => `changes to ${plan}`
+
+const NOTICE_INTERVALS: Record<DashboardBillingInterval, string> = {
+  [DASHBOARD_BILLING_INTERVALS.MONTH]: 'A month',
+  [DASHBOARD_BILLING_INTERVALS.YEAR]: 'A year',
+}
+
+export const dashboardNoticeCosts = (
+  plan: string,
+  interval: DashboardBillingInterval,
+  amount: string,
+): string => `${NOTICE_INTERVALS[interval]} of ${plan} costs ${amount}`
 
 export const dashboardNoticeMoney = (cents: number): string =>
   `${DASHBOARD_NOTICE_CURRENCY}${(cents / DASHBOARD_NOTICE_CENTS).toFixed(DASHBOARD_NOTICE_MONEY_DIGITS)}`
@@ -495,13 +515,13 @@ export const DASHBOARD_NOTICE_LETTERS: Record<DashboardNoticeKind, DashboardSyst
   },
   [DASHBOARD_NOTICE_KINDS.RENEWAL_AHEAD]: {
     id: 'renewal-ahead',
-    subject: 'The {{plan}} plan of {{workspace}} renews on {{date}}',
-    preview: 'A year of {{plan}} costs {{amount}}.',
+    subject: 'The {{plan}} plan of {{workspace}} {{state}} on {{date}}',
+    preview: '{{amount}}.',
     eyebrow: BILLING,
-    title: 'Your plan renews in a week',
+    title: 'Your plan {{state}} in a week',
     lines: [
-      'The {{plan}} plan of {{workspace}}, paid by the year, renews by itself on {{date}}.',
-      'A year of {{plan}} costs {{amount}}, and the payment is taken that day.',
+      'The {{plan}} plan of {{workspace}}, paid by the year, {{state}} by itself on {{date}}.',
+      '{{amount}}, and the payment is taken that day.',
     ],
     action: OPEN_BILLING,
     notes: [
@@ -515,13 +535,39 @@ const SAMPLE_BILLING: string = `https://example.com${APP_PATHS.DASHBOARD_SETTING
 
 const SAMPLE_USAGE: string = `https://example.com${APP_PATHS.DASHBOARD_SETTINGS}?tab=usage`
 
-const SAMPLE_PRO: DashboardPlanOffer = DASHBOARD_PLANS[DASHBOARD_PLAN_IDS.PRO]
-
 const SAMPLE_FREE: DashboardPlanOffer = DASHBOARD_PLANS[DASHBOARD_PLAN_IDS.FREE]
 
-const SAMPLE_PRO_CONTACTS: number = SAMPLE_PRO.limits[DASHBOARD_LIMIT_IDS.CONTACTS] ?? 0
+const SAMPLE_STARTER: DashboardPlanOffer = DASHBOARD_PLANS[DASHBOARD_PLAN_IDS.STARTER]
 
-const sampleCount = (value: number): string => value.toLocaleString(DASHBOARD_NOTICE_NUMBER_LOCALE)
+const SAMPLE_PRO: DashboardPlanOffer = DASHBOARD_PLANS[DASHBOARD_PLAN_IDS.PRO]
+
+const SAMPLE_RESET: string = '1 January 2027'
+
+const SAMPLE_SERVER_LIMIT: number = 5
+
+const sampleCount = (value: number | undefined): string =>
+  (value ?? 0).toLocaleString(DASHBOARD_NOTICE_NUMBER_LOCALE)
+
+const sampleShare = (value: number | undefined): string =>
+  sampleCount((value ?? 0) * DASHBOARD_NOTICE_NEAR_SHARE)
+
+const SAMPLE_WHAT: string = DASHBOARD_NOTICE_WHAT[DASHBOARD_LIMIT_IDS.TRANSACTIONAL] ?? ''
+
+const SAMPLE_FREE_EMAILS: string = sampleCount(SAMPLE_FREE.limits[DASHBOARD_LIMIT_IDS.TRANSACTIONAL])
+
+const SAMPLE_STARTER_EMAILS: string = sampleCount(
+  SAMPLE_STARTER.limits[DASHBOARD_LIMIT_IDS.TRANSACTIONAL],
+)
+
+const SAMPLE_PRO_EMAILS: string = sampleCount(SAMPLE_PRO.limits[DASHBOARD_LIMIT_IDS.TRANSACTIONAL])
+
+const SAMPLE_FREE_CONTACTS: string = sampleCount(SAMPLE_FREE.limits[DASHBOARD_LIMIT_IDS.CONTACTS])
+
+const SAMPLE_STARTER_CONTACTS: string = sampleCount(
+  SAMPLE_STARTER.limits[DASHBOARD_LIMIT_IDS.CONTACTS],
+)
+
+const SAMPLE_PRO_CONTACTS: string = sampleCount(SAMPLE_PRO.limits[DASHBOARD_LIMIT_IDS.CONTACTS])
 
 const SAMPLE_PLAN: Record<string, string> = {
   workspace: 'Acme',
@@ -586,11 +632,11 @@ export const DASHBOARD_NOTICE_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
     letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.USAGE_NEAR],
     values: {
       workspace: 'Acme',
-      plan: 'Pro',
-      what: 'emails from your app',
-      used: '8,012',
-      limit: '10,000',
-      next: dashboardNoticeNearCharged('10,000', '$0.60', '1 January 2027'),
+      plan: SAMPLE_STARTER.name,
+      what: SAMPLE_WHAT,
+      used: sampleShare(SAMPLE_STARTER.limits[DASHBOARD_LIMIT_IDS.TRANSACTIONAL]),
+      limit: SAMPLE_STARTER_EMAILS,
+      next: `${dashboardNoticeNearStops(SAMPLE_STARTER_EMAILS, SAMPLE_RESET)}${dashboardNoticeNextPlan(SAMPLE_PRO.name, SAMPLE_PRO_EMAILS, SAMPLE_WHAT)}`,
       link: SAMPLE_USAGE,
     },
     label: 'Close to a limit',
@@ -599,10 +645,10 @@ export const DASHBOARD_NOTICE_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
     letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.USAGE_REACHED],
     values: {
       workspace: 'Acme',
-      plan: 'Free',
-      what: 'emails from your app',
-      limit: '100',
-      next: `${dashboardNoticeReachedStops('1 January 2027')}${DASHBOARD_NOTICE_PAID_MORE}`,
+      plan: SAMPLE_FREE.name,
+      what: SAMPLE_WHAT,
+      limit: SAMPLE_FREE_EMAILS,
+      next: `${dashboardNoticeReachedStops(SAMPLE_RESET)}${dashboardNoticeNextPlan(SAMPLE_STARTER.name, SAMPLE_STARTER_EMAILS, SAMPLE_WHAT)}`,
       link: SAMPLE_USAGE,
     },
     label: 'Limit reached',
@@ -611,10 +657,10 @@ export const DASHBOARD_NOTICE_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
     letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.CONTACTS_NEAR],
     values: {
       workspace: 'Acme',
-      plan: SAMPLE_PRO.name,
-      used: sampleCount(SAMPLE_PRO_CONTACTS * DASHBOARD_NOTICE_NEAR_SHARE),
-      limit: sampleCount(SAMPLE_PRO_CONTACTS),
-      next: `${dashboardNoticeContactsNear(sampleCount(SAMPLE_PRO_CONTACTS))}${DASHBOARD_NOTICE_ROOMIER}`,
+      plan: SAMPLE_STARTER.name,
+      used: sampleShare(SAMPLE_STARTER.limits[DASHBOARD_LIMIT_IDS.CONTACTS]),
+      limit: SAMPLE_STARTER_CONTACTS,
+      next: `${dashboardNoticeContactsNear(SAMPLE_STARTER_CONTACTS)}${dashboardNoticeNextPlan(SAMPLE_PRO.name, SAMPLE_PRO_CONTACTS, 'contacts')}`,
       link: SAMPLE_USAGE,
     },
     label: 'Close to the contact limit',
@@ -624,8 +670,8 @@ export const DASHBOARD_NOTICE_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
     values: {
       workspace: 'Acme',
       plan: SAMPLE_FREE.name,
-      limit: sampleCount(SAMPLE_FREE.limits[DASHBOARD_LIMIT_IDS.CONTACTS] ?? 0),
-      next: `${DASHBOARD_NOTICE_CONTACTS_FULL}${DASHBOARD_NOTICE_ROOMIER}`,
+      limit: SAMPLE_FREE_CONTACTS,
+      next: `${DASHBOARD_NOTICE_CONTACTS_FULL}${dashboardNoticeNextPlan(SAMPLE_STARTER.name, SAMPLE_STARTER_CONTACTS, 'contacts')}`,
       link: SAMPLE_USAGE,
     },
     label: 'Contact limit reached',
@@ -634,9 +680,9 @@ export const DASHBOARD_NOTICE_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
     letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.DOMAINS_REACHED],
     values: {
       workspace: 'Acme',
-      plan: SAMPLE_FREE.name,
-      limit: sampleCount(SAMPLE_FREE.limits[DASHBOARD_LIMIT_IDS.DOMAINS] ?? 0),
-      next: `${DASHBOARD_NOTICE_DOMAINS_FULL}${DASHBOARD_NOTICE_ROOMIER}`,
+      plan: DASHBOARD_SELF_HOSTED_PLAN_NAME,
+      limit: sampleCount(SAMPLE_SERVER_LIMIT),
+      next: DASHBOARD_NOTICE_DOMAINS_FULL,
       link: SAMPLE_USAGE,
     },
     label: 'Domain limit reached',
@@ -645,9 +691,9 @@ export const DASHBOARD_NOTICE_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
     letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.SEATS_REACHED],
     values: {
       workspace: 'Acme',
-      plan: SAMPLE_PRO.name,
-      limit: sampleCount(SAMPLE_PRO.limits[DASHBOARD_LIMIT_IDS.MEMBERS] ?? 0),
-      next: `${DASHBOARD_NOTICE_SEATS_FULL}${DASHBOARD_NOTICE_ROOMIER}`,
+      plan: DASHBOARD_SELF_HOSTED_PLAN_NAME,
+      limit: sampleCount(SAMPLE_SERVER_LIMIT),
+      next: DASHBOARD_NOTICE_SEATS_FULL,
       link: SAMPLE_USAGE,
     },
     label: 'Every seat taken',
@@ -662,7 +708,12 @@ export const DASHBOARD_NOTICE_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
     values: {
       ...SAMPLE_PLAN,
       plan: SAMPLE_PRO.name,
-      amount: dashboardNoticeMoney(SAMPLE_PRO.yearlyPriceCents),
+      state: DASHBOARD_NOTICE_RENEWS,
+      amount: dashboardNoticeCosts(
+        SAMPLE_PRO.name,
+        DASHBOARD_BILLING_INTERVALS.YEAR,
+        dashboardNoticeMoney(SAMPLE_PRO.yearlyPriceCents),
+      ),
     },
     label: 'Renewal in a week',
   },

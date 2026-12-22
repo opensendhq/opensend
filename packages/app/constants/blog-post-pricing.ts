@@ -3,17 +3,18 @@ import { BLOG_COVER_SCENES } from '@/constants/blog-cover-scenes'
 import { BLOG_COVER_STICKER_PRICING } from '@/constants/blog-cover-stickers'
 import { BLOG_LINKS } from '@/constants/blog-links'
 import { BLOG_SLUGS } from '@/constants/blog-slugs'
+import { BLOG_TAG_IDS } from '@/constants/blog-tag-ids'
 import { BLOG_TOPIC_IDS } from '@/constants/blog-topic-ids'
 import { docsList, docsNote, docsTable, docsText } from '@/constants/docs'
 import {
-  HOMEPAGE_COMPARE_CONTACTS,
   HOMEPAGE_COMPARE_READ_ON,
   HOMEPAGE_COMPARE_RESEND,
+  HOMEPAGE_COMPARE_SENDS,
 } from '@/constants/homepage-compare'
 import { SITE_OPERATIONS_LIST_FORMAT } from '@/constants/site-operations'
 import { blogDate } from '@/lib/blog'
-import { homepageCompared } from '@/lib/homepage-compare'
-import { homepageCount, homepageMoney } from '@/lib/homepage-pricing'
+import { homepageComparedAt } from '@/lib/homepage-compare'
+import { homepageCount, homepageLargestEmails, homepageMoney } from '@/lib/homepage-pricing'
 import type { BlogPost } from '@/types/interfaces/blog'
 import type { HomepageCompared } from '@/types/interfaces/homepage-compare'
 import { CurrencyDollar } from '@phosphor-icons/react'
@@ -22,10 +23,10 @@ import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { getLocale } from '@repo/messages/paraglide/runtime'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 
-export const BLOG_PRICING_SIZES: number[] = [10_000, 50_000, 100_000, 250_000, 1_000_000]
+export const BLOG_PRICING_SIZES: number[] = [10_000, 50_000, 100_000, 250_000, 500_000]
 
 const compared = (): HomepageCompared[] =>
-  BLOG_PRICING_SIZES.map((emails) => homepageCompared(HOMEPAGE_COMPARE_RESEND, emails))
+  homepageComparedAt(HOMEPAGE_COMPARE_RESEND, BLOG_PRICING_SIZES)
 
 const wholeBill = (row: HomepageCompared): string =>
   row.billCents === null
@@ -61,9 +62,10 @@ export const BLOG_POST_PRICING: BlogPost = {
   description: () =>
     `What Resend costs at each size, how its email and marketing prices add up, and what the same month costs on ${PRODUCT_NAME}.`,
   published: '2026-12-05',
-  updated: '2026-12-17',
+  updated: '2026-12-22',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topics: [BLOG_TOPIC_IDS.COMPARISONS, BLOG_TOPIC_IDS.RESEND],
+  tags: [BLOG_TAG_IDS.PRICING],
   cover: {
     tone: FEATURE_TONES.AMBER,
     scene: BLOG_COVER_SCENES.BARS,
@@ -127,7 +129,7 @@ export const BLOG_POST_PRICING: BlogPost = {
       title: 'What a month costs, by size',
       blocks: [
         docsText(
-          `Here is the cheapest Resend option at each size, next to ${PRODUCT_NAME}. Ours includes contacts, so the third column adds what Resend charges for as many as our plan of that size holds, or for ${homepageCount(HOMEPAGE_COMPARE_CONTACTS)} where our plan has no limit on them.`,
+          `Here is the cheapest Resend option at each size, next to ${PRODUCT_NAME}. Our price covers as many marketing emails again, so the third column adds what Resend charges for those, at ${HOMEPAGE_COMPARE_SENDS} emails a month to each contact.`,
         ),
         docsTable(
           'A month of email, by size',
@@ -147,7 +149,8 @@ export const BLOG_POST_PRICING: BlogPost = {
       title: 'How to read these numbers',
       blocks: [
         docsList(
-          'Each row takes the cheapest option at that size, which is sometimes a smaller plan with extra emails on top.',
+          'Each row takes the cheapest Resend option at that size, which is sometimes a smaller plan with extra emails on top. Ours sells no extra emails, so each row is the smallest plan that holds them.',
+          `The table ends at ${homepageLargestEmails()} emails a month, which is what our largest plan holds. Past that we agree on a price with you.`,
           'The prices are by the month, before tax. Resend sells its plans by the month only. Ours are also sold by the year.',
           'Nothing here covers add-ons such as a dedicated IP address.',
           'With a short list, the marketing bill at Resend is smaller or nothing.',

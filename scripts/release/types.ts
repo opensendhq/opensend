@@ -45,12 +45,6 @@ export interface ReleaseStep {
   input?: string
 }
 
-export interface ReleaseTagged {
-  tag: string
-  name: string
-  part: ReleaseOnly | null
-}
-
 export interface ReleasePhpManifest {
   name?: string
 }

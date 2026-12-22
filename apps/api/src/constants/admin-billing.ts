@@ -33,5 +33,3 @@ export const ADMIN_POLAR_BEARER: string = 'Bearer '
 export const ADMIN_POLAR_MISSING_STATUS: number = 404
 
 export const ADMIN_POLAR_PAID_STATUSES: string[] = ['paid', 'refunded', 'partially_refunded']
-
-export const ADMIN_USAGE_REPORTS_MAX: number = 100

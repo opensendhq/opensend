@@ -1,3 +1,4 @@
+import { AnimatedNumber } from '#ui/components/animated-number'
 import type { PaginationSummaryProps } from '#ui/types/interfaces/ui'
 import { Skeleton } from '#ui/components/skeleton'
 import { m } from '@repo/messages/paraglide/messages'
@@ -12,12 +13,16 @@ export function PaginationSummary({ isLoading, total, noun, from, to }: Paginati
       ) : (
         <>
           <span className="text-foreground font-medium">
-            {m['app.pagination.range']({
-              from: from.toLocaleString(),
-              to: to.toLocaleString(),
-            })}
+            <AnimatedNumber
+              value={m['app.pagination.range']({
+                from: from.toLocaleString(),
+                to: to.toLocaleString(),
+              })}
+            />
           </span>{' '}
-          {m['app.pagination.ofTotal']({ total: total.toLocaleString(), noun })}
+          <AnimatedNumber
+            value={m['app.pagination.ofTotal']({ total: total.toLocaleString(), noun })}
+          />
         </>
       )}
     </p>

@@ -44,7 +44,7 @@ export const serverSeed = (ports: DashboardPorts): DashboardServerRow => ({
   updatedAt: 0,
   ownerUserId: null,
   signUps: ports.signUps,
-  limits: ports.starterPlan.limits,
+  limits: ports.firstPlan.limits,
   sending: null,
   platformKey: null,
   openEmailKey: null,

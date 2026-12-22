@@ -854,6 +854,7 @@ BroadcastsCreateOutput = TypedDict(
         "audienceName": str,
         "topicId": str | None,
         "status": Literal["draft", "scheduled", "sent", "sending"],
+        "pausedReason": Literal["limit"] | None,
         "scheduledAt": str | None,
         "sentAt": str | None,
         "recipients": int,
@@ -886,6 +887,10 @@ the contacts who get that topic.
 
 `status`: `draft` until it is sent or scheduled, `scheduled` until its time,
 `sending` while it goes out, `sent` after that.
+
+`pausedReason`: Why it is not going on right now, or `null`. `limit` means the plan
+has no marketing emails left this month. It goes on by itself once the month has
+turned or the plan is larger.
 
 `scheduledAt`: When it starts sending, or `null` when no time is set.
 
@@ -2921,7 +2926,8 @@ class AutomationsCreateOutput(TypedDict):
     """Why it is paused: `manual` when a person paused it, what stopped working
     (`sender`, `template`, `audience`, `webhook`, or `model` when no model is
     connected for an AI step), or `limit` when the plan has no emails left this
-    month. `null` while it is not paused.
+    month, which ends by itself once the month has turned or the plan is larger.
+    `null` while it is not paused.
     """
     pausedDetail: str
     """More about why it is paused. Empty when a person paused it."""
@@ -3224,7 +3230,8 @@ class AutomationsListOutputData(TypedDict):
     """Why it is paused: `manual` when a person paused it, what stopped working
     (`sender`, `template`, `audience`, `webhook`, or `model` when no model is
     connected for an AI step), or `limit` when the plan has no emails left this
-    month. `null` while it is not paused.
+    month, which ends by itself once the month has turned or the plan is larger.
+    `null` while it is not paused.
     """
     pausedDetail: str
     """More about why it is paused. Empty when a person paused it."""
@@ -4940,8 +4947,8 @@ ImagesRemoveOutput = BroadcastsRemoveOutput
 
 class BillingPlansOutputData(TypedDict):
     object: Literal["plan"]
-    id: Literal["free", "pro", "max"]
-    """The id of the plan: `free`, `pro` or `max`."""
+    id: Literal["free", "starter", "pro", "max"]
+    """The id of the plan: `free`, `starter`, `pro` or `max`."""
     name: str
     """The name of the plan."""
     priceCents: int
@@ -4949,8 +4956,8 @@ class BillingPlansOutputData(TypedDict):
     yearlyPriceCents: int
     """What a year costs when it is paid by the year, in cents of a US dollar."""
     extraEmailCents: float | None
-    """What every 1,000 emails past a limit cost, in cents of a US dollar. `null` when
-    sending stops at the limit instead.
+    """Always `null`, and kept so that programs written before 2026-12-22 still work:
+    sending stops at the limit of a plan, and nothing is charged past it.
     """
     limits: dict[str, float]
     """What the plan allows, by limit id: emails and requests in a month, the rest at
@@ -4983,8 +4990,8 @@ class BillingPlansOutput(TypedDict):
 class BillingCheckoutInput(TypedDict):
     """What billing.checkout takes."""
 
-    planId: Literal["free", "pro", "max"]
-    """The plan to buy: `pro` or `max`."""
+    planId: Literal["free", "starter", "pro", "max"]
+    """The plan to buy: `starter`, `pro` or `max`."""
     interval: NotRequired[Literal["month", "year"]]
     """Pay by the `month` or by the `year`. By the month when left out."""
 
@@ -4994,7 +5001,8 @@ class BillingCheckoutOutput(TypedDict):
 
     object: Literal["checkout"]
     url: str
-    """The address of the page to send the person to."""
+    """The address of the page to send the person to: the checkout, or the billing page.
+    """
 
 
 BillingPortalOutput = BillingCheckoutOutput
@@ -5739,13 +5747,31 @@ LogsGetOutput = LogsListOutputData
 """What logs.get answers with."""
 
 
+class WorkspaceGetOutputPlanNext(TypedDict):
+    id: str
+    """The id of the plan it moves to."""
+    name: str
+    """The name of that plan."""
+    interval: Literal["month", "year"]
+    """How that plan is paid: by the `month` or by the `year`."""
+    startsAt: str
+    """When that plan starts."""
+
+
+class WorkspaceGetOutputPlanOnHold(TypedDict):
+    id: str
+    """The id of the plan on hold."""
+    name: str
+    """The name of that plan."""
+
+
 class WorkspaceGetOutputPlan(TypedDict):
     """The plan the workspace is on."""
 
     id: str
-    """The id of the plan: `free`, `pro` or `max`, `self_hosted` on a server a team
-    hosts itself, or `none` while a workspace that has to be paid for waits for its
-    plan and can do nothing.
+    """The id of the plan: `free`, `starter`, `pro` or `max`, `self_hosted` on a server
+    a team hosts itself, or `none` while a workspace that has to be paid for waits
+    for its plan and can do nothing.
     """
     name: str
     """The name of the plan."""
@@ -5757,12 +5783,26 @@ class WorkspaceGetOutputPlan(TypedDict):
     """
     paidUntil: str | None
     """Until when the plan is paid for, or `null`."""
+    endsAt: str | None
+    """When the plan ends, once it is cancelled. `null` while it renews by itself."""
+    next: WorkspaceGetOutputPlanNext | None
+    """The plan the workspace moves to when the paid period ends, after somebody chose a
+    smaller one. `null` when no move is planned.
+    """
+    onHold: WorkspaceGetOutputPlanOnHold | None
+    """The paid plan that is on hold, because a payment did not go through or the
+    subscription is paused. It comes back once that is settled. `null` when nothing
+    is on hold.
+    """
     extraEmailCents: float | None
-    """What every 1,000 emails past a limit cost on this plan, in cents of a US dollar,
-    or `null`.
+    """Always `null`, and kept so that programs written before 2026-12-22 still work: no
+    plan charges for emails past its limit.
     """
     stopsAtLimit: bool
-    """Whether sending stops when the emails of the month are used up."""
+    """Whether sending stops when the emails of the month are used up, until the count
+    starts again or the workspace moves to a larger plan. It does on every plan sold
+    here.
+    """
 
 
 class WorkspaceGetOutputLimits(TypedDict):
@@ -5786,14 +5826,14 @@ class WorkspaceGetOutputUsage(TypedDict):
 
 
 class WorkspaceGetOutputExtra(TypedDict):
-    """What this month has used beyond the plan. Zero on a plan that stops at its
-    limits.
+    """Kept so that programs written before 2026-12-22 still work. Both numbers are
+    zero.
     """
 
     emails: int
-    """How many emails went past the limits of the plan this month."""
+    """Always `0`: no email is sent past the limits of a plan."""
     cents: int
-    """What they cost so far, in cents of a US dollar."""
+    """Always `0`: nothing is charged beyond the price of the plan."""
 
 
 class WorkspaceGetOutputViewer(TypedDict):
@@ -5873,8 +5913,8 @@ class WorkspaceGetOutput(TypedDict):
     usage: list[WorkspaceGetOutputUsage]
     """Everything that is counted, whether the plan limits it or not."""
     extra: WorkspaceGetOutputExtra
-    """What this month has used beyond the plan. Zero on a plan that stops at its
-    limits.
+    """Kept so that programs written before 2026-12-22 still work. Both numbers are
+    zero.
     """
     viewer: WorkspaceGetOutputViewer
     """Who is asking."""
@@ -6151,9 +6191,9 @@ class AccountGetOutputWorkspaces(TypedDict):
     image: str | None
     """The address of the picture of the workspace, or `null` when it has none."""
     plan: str
-    """The id of the plan the workspace is on: `free`, `pro` or `max`, `self_hosted` on
-    a server a team hosts itself, or `none` while a workspace that has to be paid for
-    waits for its plan.
+    """The id of the plan the workspace is on: `free`, `starter`, `pro` or `max`,
+    `self_hosted` on a server a team hosts itself, or `none` while a workspace that
+    has to be paid for waits for its plan.
     """
     role: Literal["owner", "admin", "member", "viewer"] | None
     """The role of the person there, or `null` for an API key."""

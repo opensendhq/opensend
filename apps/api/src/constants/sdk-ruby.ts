@@ -6,7 +6,7 @@ import {
 import { SDK_FOLDER } from '#api/constants/sdk-languages'
 import type { SdkRubyFiles } from '#api/types/interfaces/sdk-languages'
 
-export const SDK_RUBY_VERSION: string = '1.1.0'
+export const SDK_RUBY_VERSION: string = '1.2.0'
 
 export const SDK_RUBY_FLOOR: string = '3.3'
 

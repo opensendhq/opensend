@@ -18,7 +18,7 @@ export function DocsPageView({ page, start = false }: DocsPageViewProps) {
       {page.sections.map((section) => (
         <section key={section.id} className={DOCS_SECTION_CLASS}>
           <DocsHeading id={section.id}>{section.title}</DocsHeading>
-          <DocsBlocks blocks={section.blocks} />
+          <DocsBlocks blocks={section.blocks} links={page.links} />
         </section>
       ))}
     </DocsArticle>

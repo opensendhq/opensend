@@ -784,6 +784,7 @@ export const editorStepFacts = (
     id: counter,
     label: labels[counter],
     value: counts[counter].toLocaleString(),
+    counted: true,
   }))
 }
 

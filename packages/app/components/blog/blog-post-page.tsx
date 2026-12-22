@@ -5,8 +5,8 @@ import { BlogPostAside } from '@/components/blog/blog-post-aside'
 import { BlogPostList } from '@/components/blog/blog-post-list'
 import { BlogReferences } from '@/components/blog/blog-references'
 import { BlogShare } from '@/components/blog/blog-share'
+import { BlogTagList } from '@/components/blog/blog-tag-list'
 import { BlogTldr } from '@/components/blog/blog-tldr'
-import { BlogTopicTag } from '@/components/blog/blog-topic-tag'
 import { DocsBlocks } from '@/components/docs/docs-blocks'
 import { DocsHeading } from '@/components/docs/docs-heading'
 import { DocsTocInline } from '@/components/docs/docs-toc-inline'
@@ -14,6 +14,7 @@ import { HomepageFrame } from '@/components/homepage/homepage-frame'
 import { HomepageSection } from '@/components/homepage/homepage-section'
 import { SiteNotFound } from '@/components/site/site-not-found'
 import { SitePage } from '@/components/site/site-page'
+import { SiteProgress } from '@/components/site/site-progress'
 import {
   BLOG_COLUMN_CLASS,
   BLOG_REFERENCES_ID,
@@ -26,9 +27,10 @@ import {
   blogAnchors,
   blogAuthorFor,
   blogPostOf,
-  blogPosts,
+  blogPostsNear,
   blogTopicFor,
   blogTopicLinks,
+  blogTopicPath,
   blogTopicsFor,
 } from '@/lib/blog'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
@@ -38,16 +40,19 @@ import { ChoiceLinks } from '@repo/ui/components/choice-links'
 import { Reveal } from '@repo/ui/components/reveal'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 import { cn } from '@repo/ui/lib/utils'
+import { useRef } from 'react'
 import { useParams } from 'react-router'
 
 export function BlogPostPage() {
   const { post: slug } = useParams()
   const post = blogPostOf(slug)
+  const article = useRef<HTMLElement>(null)
 
   if (!post) return <SiteNotFound />
 
   const author = blogAuthorFor(post)
-  const others = blogPosts().filter((other) => other.slug !== post.slug)
+  const topic = blogTopicFor(post)
+  const near = blogPostsNear(post)
   const anchors = [
     { id: BLOG_TLDR_ID, label: m['blog.tldr']() },
     ...blogAnchors(post),
@@ -58,49 +63,62 @@ export function BlogPostPage() {
 
   return (
     <HomepageFrame>
+      <SiteProgress target={article} />
       <SitePage tone={FEATURE_TONES.NEUTRAL} related={false}>
         <HomepageSection>
           <div className={cn(HOMEPAGE_INSET_CLASS, 'py-10 lg:py-16')}>
-            <Reveal when="load">
+            <Reveal when="load" className="flex items-center justify-between gap-6">
               <Breadcrumbs
                 ancestors
                 aria-label={m['blog.crumbs']()}
-                items={[{ id: 'blog', label: m['blog.label'](), href: APP_PATHS.BLOG }]}
+                items={[
+                  { id: 'blog', label: m['blog.label'](), href: APP_PATHS.BLOG },
+                  {
+                    id: topic.id,
+                    label: topic.label(),
+                    href: blogTopicPath(topic),
+                    icon: topic.icon,
+                  },
+                ]}
               />
-            </Reveal>
-            <Reveal when="load" delay={0.04} className="mt-8">
-              <BlogTopicTag topic={blogTopicFor(post)} />
+              <BlogShare post={post} className="-mr-2 shrink-0 max-sm:hidden" />
             </Reveal>
             <Reveal
               when="load"
               as="h1"
-              delay={0.08}
-              className={cn(BLOG_TITLE_CLASS, 'mt-6 max-w-[24ch]')}
+              delay={0.06}
+              className={cn(BLOG_TITLE_CLASS, 'mt-8 max-w-[24ch]')}
             >
               {post.title()}
             </Reveal>
             <Reveal
               when="load"
               as="p"
-              delay={0.14}
+              delay={0.12}
               className={cn(HOMEPAGE_LEDE_CLASS, 'mt-5 max-w-[62ch] text-pretty')}
             >
               {post.description()}
             </Reveal>
             <Reveal
               when="load"
-              delay={0.2}
-              className="mt-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-4 xl:hidden"
+              delay={0.18}
+              className="mt-7 grid gap-5"
             >
+              <BlogTagList post={post} />
+              <BlogShare post={post} className="sm:hidden" />
+            </Reveal>
+            <Reveal when="load" delay={0.24} className="mt-8 border-t pt-6 xl:hidden">
               <BlogByline post={post} />
-              <BlogShare post={post} />
             </Reveal>
           </div>
         </HomepageSection>
         <HomepageSection className="xl:grid xl:grid-cols-[minmax(0,1fr)_21rem]">
-          <article className={cn(HOMEPAGE_INSET_CLASS, 'min-w-0 py-10 lg:py-16')}>
+          <article
+            ref={article}
+            className={cn(HOMEPAGE_INSET_CLASS, 'min-w-0 py-10 lg:py-16')}
+          >
             <div className={cn(BLOG_COLUMN_CLASS, 'ml-0 grid grid-cols-1 gap-12')}>
-              <Reveal when="load" delay={0.26}>
+              <Reveal when="load" delay={0.24}>
                 <BlogCover post={post} lead />
               </Reveal>
               <Reveal>
@@ -121,9 +139,8 @@ export function BlogPostPage() {
                   title={m['blog.topicsLabel']()}
                   rel="tag"
                   items={blogTopicLinks(blogTopicsFor(post))}
-                  listClassName="gap-2"
                 />
-                <BlogShare post={post} titled className="xl:hidden" />
+                <BlogShare post={post} stacked />
               </Reveal>
               <Reveal>
                 <BlogAuthorCard author={author} />
@@ -132,7 +149,7 @@ export function BlogPostPage() {
           </article>
           <BlogPostAside post={post} anchors={anchors} />
         </HomepageSection>
-        {others.length > 0 ? <BlogPostList posts={others} heading={m['blog.more']()} /> : null}
+        {near.length > 0 ? <BlogPostList posts={near} heading={m['blog.more']()} /> : null}
       </SitePage>
     </HomepageFrame>
   )

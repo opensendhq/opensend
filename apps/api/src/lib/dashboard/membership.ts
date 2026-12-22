@@ -119,7 +119,7 @@ export const openedWorkspace = (
     slug: opened.slug,
     image: opened.image,
     named: opened.named,
-    plan: { ...(opened.plan ?? ports.starterPlan), renewsAt: nextMonthOf(now) },
+    plan: { ...(opened.plan ?? ports.firstPlan), renewsAt: nextMonthOf(now) },
     usage: {},
     unsubscribePage: DASHBOARD_UNSUBSCRIBE_PAGE,
     billingEmail: user.email,

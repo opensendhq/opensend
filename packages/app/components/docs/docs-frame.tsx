@@ -1,3 +1,4 @@
+import { DocsLoading } from '@/components/docs/docs-loading'
 import { DocsSearch } from '@/components/docs/docs-search'
 import { DocsSidebar } from '@/components/docs/docs-sidebar'
 import { DocsTabs } from '@/components/docs/docs-tabs'
@@ -11,7 +12,6 @@ import {
   DOCS_SIDEBAR_CLASS,
   DOCS_SLASH_HOTKEY,
 } from '@/constants/docs'
-import { useDocsScroll } from '@/hooks/use-docs-scroll'
 import { docsPlaceOf } from '@/lib/docs'
 import { docsHashOf } from '@/lib/docs-blocks'
 import type { DocsFrameProps } from '@/types/interfaces/docs'
@@ -22,13 +22,12 @@ import { SHELL_SKIP_CLASS } from '@repo/ui/constants/shell'
 import { useDesignSystemScope } from '@repo/ui/hooks/use-design-system-scope'
 import { useScrollTrap } from '@repo/ui/hooks/use-scroll-trap'
 import { cn } from '@repo/ui/lib/utils'
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { useHotkeys } from 'react-hotkeys-hook'
 import { useLocation } from 'react-router'
 
 export function DocsFrame({ children }: DocsFrameProps) {
   useDesignSystemScope()
-  useDocsScroll()
   const { pathname } = useLocation()
   const [searching, setSearching] = useState(false)
   const [browsing, setBrowsing] = useState(false)
@@ -55,7 +54,7 @@ export function DocsFrame({ children }: DocsFrameProps) {
               <DocsSidebar tab={tab} onSearch={search} />
             </aside>
             <main id={DOCS_MAIN_ID} tabIndex={-1} className="flex min-w-0 flex-1 flex-col outline-none">
-              {children}
+              <Suspense fallback={<DocsLoading />}>{children}</Suspense>
             </main>
           </div>
         </div>

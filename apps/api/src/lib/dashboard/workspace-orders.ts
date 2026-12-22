@@ -2,6 +2,7 @@ import { DASHBOARD_LOG_SCOPE, DASHBOARD_ORDER_USER_FIELD } from '#api/constants/
 import { DASHBOARD_PLANS } from '#api/constants/dashboard-plans'
 import { DASHBOARD_COLLECTIONS } from '#api/constants/dashboard-sets'
 import { changeBilling } from '#api/lib/dashboard/billing'
+import { limitWaitsWoken } from '#api/lib/dashboard/limit-waits'
 import { billingNoticed } from '#api/lib/dashboard/notices'
 import {
   membershipsOf,
@@ -134,6 +135,10 @@ export const settleBillingChange = async (
 ): Promise<boolean> => {
   const opened = await openOrderedWorkspace(store, ports, change)
   const outcome = await changeBilling(store, ports.now(), change)
-  if (outcome) await billingNoticed(store, ports, outcome, opened)
-  return opened || outcome !== null
+  if (!outcome) return opened
+  await billingNoticed(store, ports, outcome, opened)
+  if (outcome.plan.id !== outcome.workspace.plan.id) {
+    await limitWaitsWoken(store, ports.now(), change.workspaceId)
+  }
+  return true
 }

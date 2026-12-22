@@ -8,6 +8,7 @@ import { DocsBlocks } from '@/components/docs/docs-blocks'
 import { MoreLink } from '@repo/ui/components/more-link'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 import { SitePage } from '@/components/site/site-page'
+import { SiteProgress } from '@/components/site/site-progress'
 import { SiteHero } from '@/components/site/site-hero'
 import { m } from '@repo/messages/paraglide/messages'
 import { CalendarBlank } from '@phosphor-icons/react'
@@ -16,8 +17,10 @@ import { Reveal } from '@repo/ui/components/reveal'
 import { Notice } from '@repo/ui/components/notice'
 import { siteLegalDay } from '@/lib/site-legal'
 import { cn } from '@repo/ui/lib/utils'
+import { useRef } from 'react'
 
 export function SiteLegal({ lead, rest, since, sinceLabel, sections }: SiteLegalProps) {
+  const article = useRef<HTMLElement>(null)
   const numbered = sections.map((section, index) => ({
     ...section,
     title: m['site.legal.numbered']({ number: index + 1, title: section.title }),
@@ -26,10 +29,14 @@ export function SiteLegal({ lead, rest, since, sinceLabel, sections }: SiteLegal
 
   return (
     <SitePage tone={FEATURE_TONES.NEUTRAL} closing={false}>
+      <SiteProgress target={article} />
       <SiteHero lead={lead} rest={rest} />
       <HomepageSection>
         <div className="flex min-w-0">
-          <article className={cn(HOMEPAGE_INSET_CLASS, 'min-w-0 flex-1 py-12 lg:py-16')}>
+          <article
+            ref={article}
+            className={cn(HOMEPAGE_INSET_CLASS, 'min-w-0 flex-1 py-12 lg:py-16')}
+          >
             <div className={cn(DOCS_COLUMN_CLASS, 'mx-0')}>
               <Notice icon={CalendarBlank}>
                 <p className="min-w-0 text-sm leading-6">

@@ -219,18 +219,20 @@ dashboard has no table: it shows no tone.
 
 | Piece | File in `packages/ui/components` | What it is |
 | --- | --- | --- |
-| `PixelField` | `pixel-field.tsx` | A canvas of squares in the text colour of its element. `pattern` is one of `PIXEL_PATTERNS` (`constants/pixel.ts`): `HERO` is dense on the right, open in the middle and starts again at the left edge of a wide window (The ground of a hero, below), `CLOUD` is clouds all over, `STRIP` is an even row of light squares, `SCATTER` is a few. Five more are dithered, each square on or off: `FRAME`, `EDGE_LEFT`, `EDGE_RIGHT`, `RISE` and `FALL`. `cell` and `gap` are pixels, each pattern has its own when they are left out, and `seed` changes the draw. It moves while it is on screen and animations are on, unless it is given `alive={false}` |
+| `PixelField` | `pixel-field.tsx` | A canvas of squares in the text colour of its element. `pattern` is one of `PIXEL_PATTERNS` (`constants/pixel.ts`): `HERO` is dense on the right, open in the middle and starts again at the left edge of a wide window (The ground of a hero, below), `CLOUD` is clouds all over, `STRIP` is an even row of light squares, `SCATTER` is a few. Five more are dithered, each square on or off: `FRAME`, `EDGE_LEFT`, `EDGE_RIGHT`, `RISE` and `FALL`. `PROGRESS` fills from the left as far as `share` says, a motion value from 0 to 1, and is for `PixelProgress` alone. `cell` and `gap` are pixels, each pattern has its own when they are left out, and `seed` changes the draw. It moves while it is on screen and animations are on, unless it is given `alive={false}` |
 | `PixelGround` | `pixel-ground.tsx` | The `HERO` field as wide as the window, behind what a hero holds. The site's `HomepageHeroSection` is one with its section |
 | `PixelStrip` | `pixel-strip.tsx` | One thin row of grey squares, the rule between two parts of a page. With `wide` it is two rows and runs across the whole window, past the rails: the site's `HomepageDivider` is that. A docs page has a plain `Separator` under its head instead: the owner took the pixels out of that line on 2026-11-29 and put them at the foot of the docs sidebar, as a band of `RISE` |
+| `PixelProgress` | `pixel-progress.tsx` | A thin bar of squares that says how far something is, as wide as the window. It takes `share`. The site has it under the header of a page to read (How far a page is read, below) |
+| `PixelTally` | `pixel-tally.tsx` | A chart made of squares that can be counted, for a text (Charts, below). `PixelTallySquares` (`pixel-tally-squares.tsx`) is one row of its squares |
 | `PixelCorner` | `pixel-corner.tsx` | The small cluster in the corner of a stage |
-| `ToneTag` | `tone-tag.tsx` | The name of a section: an icon tile and a word in an arrow shape with a hard edge under it. Sizes `SM` and `MD`, and `AUTO` for a tag that is too long for a phone: `SM` there and `MD` from 640 pixels up. `tilted` is for a tag that sits on the edge of a band. A page about one product takes that product's mark in its own colours, on a grey tile: `brand` names an entry of `BRANDS`, and `plain` puts an `icon` that has colours of its own on the same tile A tag that is a link takes `TONE_TAG_LINK_CLASS` on the link around it, for its focus ring and its answer to the pointer, as the hero's tag and the topic over a blog post do |
+| `ToneTag` | `tone-tag.tsx` | The name of a section: an icon tile and a word in an arrow shape with a hard edge under it. Sizes `SM` and `MD`, and `AUTO` for a tag that is too long for a phone: `SM` there and `MD` from 640 pixels up. `tilted` is for a tag that sits on the edge of a band. A page about one product takes that product's mark in its own colours, on a grey tile: `brand` names an entry of `BRANDS`, and `plain` puts an `icon` that has colours of its own on the same tile. A tag that is a link takes `TONE_TAG_LINK_CLASS` on the link around it, for its focus ring and its answer to the pointer, as the hero's tag does |
 | `Sticker` | `sticker.tsx` | A tilted badge with a hard shadow: an icon tile, a small label and a value. `size` `LG` is for the main one of two, as the MCP sticker in the homepage's hero |
 | `ToneTile` | `tone-tile.tsx` | An icon on the solid tone, used on the site and in the docs. With `lively` it answers the cell around it (`TONE_TILE_GROUP_CLASS` on that cell): the tile lifts on a hard shadow in the tone's edge colour and its icon wiggles once |
 | `FigureStage` | `figure-stage.tsx` | The frame of a figure: the soft tone, a dithered edge, corner clusters and a plate in the page ground that holds one or two real components |
-| `StepList` | `step-list.tsx` | Numbered steps of which one is open. The open one shows its sentence, and while `playing` a line fills along its foot for `duration` milliseconds. The screen owns which step is open and changes its figure. Every step has an icon, like every tab. `size` `compact` is the smaller one a walkthrough in the docs uses |
+| `StepList` | `step-list.tsx` | Numbered steps of which one is open. The open one shows its sentence, and while `playing` a line fills along its foot for `duration` milliseconds. The screen owns which step is open and changes its figure. Every step has an icon, like every tab. A long title goes on to a second line and is never cut. `size` `compact` is the smaller one a walkthrough in the docs uses |
 | `FigureTabs` | `figure-tabs.tsx` | A row of large tabs with icon tiles over a figure. It takes the items of `SegmentedToggle`. On a phone only the chosen tab shows its name, and in a row of more than four tabs (`FIGURE_TABS_ROOMY`) that holds up to 1024 pixels. `rail` puts the tabs under each other, each a row with its tile and its whole name and the tone's line at its start, beside the part they change, and in two columns on a phone, for a choice that one row does not hold, as the ways to self-host in the homepage's panel are. A disabled tab is a quiet cell that cannot be chosen, for what is marked Soon |
-| `FigureLinks` | `figure-links.tsx` | The same hairline cells, tiles and sliding line, made of links, for tabs that are pages of their own (the changelog's tracks). Each item may carry a `meta` line, a version or a day, and `keepLabels` shows every name on a phone. `wrapped` lays the cells out in rows of four, two on a phone, for a strip with more names than one row holds whole, as the changelog's eight tracks are, and fills a row that is not full with empty cells. The cell, tile and line classes are constants in `constants/tones.ts` that both read |
-| `StripCard` | `strip-card.tsx` | A card with a label strip and a mark in a cell at its end, an optional well on dots for a small figure, a title, text and a row of ticks |
+| `FigureLinks` | `figure-links.tsx` | The same hairline cells, tiles and sliding line, made of links, for tabs that are pages of their own (the changelog's tracks). Each item may carry a `meta` line, a version or a day, and `keepLabels` shows every name on a phone. `wrapped` lays the cells out in rows of four, two on a phone, for a strip with more names than one row holds whole, as the changelog's eight tracks are, and fills a row that is not full with empty cells. There the `meta` stands under the name up to 1024 pixels, so that neither is cut. The cell, tile and line classes are constants in `constants/tones.ts` that both read |
+| `StripCard` | `strip-card.tsx` | A card with a label strip and a mark in a cell at its end, an optional well on dots for a small figure, a title, text and a row of ticks. Its label and its title wrap, and a long address in the title breaks inside the card |
 | `ToneBand` | `tone-band.tsx` | A band across the page in the band colour of its tone, with a faint grid. On a window wider than the rails its colour runs on to both edges and crumbles into squares there. Text inside inherits the band's ink. A card inside sets `text-foreground` for itself |
 
 `StepList` and `FigureTabs` are toggle groups, so the arrow keys move through them and a screen
@@ -247,7 +249,10 @@ theme changes and when a `data-tone` anywhere on the page changes, which is how 
 stage follows a section whose tone turns with its tabs (the console tour of the homepage).
 Without scripts it draws nothing, and only decoration is lost.
 
-- A pattern never carries meaning and never sits under running text at full strength.
+- A pattern never carries meaning and never sits under running text at full strength. Squares mean
+  something in two places only, and neither is a pattern to look at: the bar of `PixelProgress`,
+  which says what the scrollbar says, and the squares of `PixelTally`, which are counted and have
+  their value written beside them.
 - One large field on a page (a hero or a panel), a `STRIP` between parts of a page, and a
   `FRAME` only through `FigureStage`. `alive` is for a large field only.
 - A figure in a stage is a real component of the product, never a drawing of one.
@@ -278,6 +283,26 @@ field.
 - It is made of clouds of two sizes, both bent by a third, and its edge towards the text swings
   like a coast. Its strongest squares take the deep colour of the tone.
 
+**How far a page is read.** On 2026-12-22 the owner asked for a line under the header that fills as
+a page is read, from a picture of chatwoot.com's, in our own squares, on the blog and on the legal
+pages. It is `SiteProgress` (`packages/app/components/site/site-progress.tsx`), which a post and
+`SiteLegal` draw as the first thing in their frame, with a `ref` to the element that holds the text.
+
+- The bar is two rows of squares of 4 pixels, right under the header and as wide as the window. The
+  squares take the text colour on every page, because the bar is a control's twin and not a feature.
+- Its front crumbles over 120 pixels, or over 16% of a window too narrow for that
+  (`PIXEL_PROGRESS_REACH`, `PIXEL_PROGRESS_REACH_SHARE`). At 0 no square is drawn, and at 1 the whole
+  row is full. The lower row is fainter than the upper one.
+- Under the squares lies the ground of the page, as wide as the bar is full
+  (`PIXEL_PROGRESS_GROUND_CLASS`), so the text that passes behind it never shows between two squares.
+- `useReadShare` (`hooks/use-read-share.ts`) measures the page: the bar is empty at its top and full
+  when the end of the text reaches the foot of the window, whatever comes after the text. Text that
+  ends inside the first screen makes it full at the first scroll.
+- It moves with the page and with nothing else, so it draws the same with animations off. A field
+  given a `share` paints only the columns between the front it had and the one it has.
+- It is `aria-hidden` and takes no pointer. It lies under the menus of the header, and it is not in
+  the page's Markdown twin.
+
 **Cells in colour.** On 2026-12-05 the owner asked for the feature cells to be coloured "like we
 did some sections" and for their icons to move on hover. A cell that stands for a feature takes
 that feature's family (`SITE_FEATURES_TONES` in `packages/app/constants/site-features.ts`: blue
@@ -305,7 +330,15 @@ the same ones (`SiteMethodsView` does).
   As a whole part of a page it is `flush`: no frame, from rail to rail, with its first and last
   cells on the page's inset. The pricing and security pages use that.
 - Below `md` a table becomes a list of rows whose labels are small stamps, unless `stacked` is
-  off, which keeps it a table for a short one.
+  off, which keeps it a table for a short one. With five columns or more (`TABLE_SCROLL_COLUMNS`)
+  such a table is never narrower than 356px (`TABLE_SCROLL_WIDTH_CLASS`): on a smaller screen it
+  scrolls inside its frame, so give the grid cell that holds it `min-w-0`.
+- A table of short values that is read across its rows, such as numbers by year or a grid of yes and
+  no, is `wide`: a table at every width, in one line per row, that scrolls inside its frame
+  (`ScrollFade`, which fades the edge there is more behind) while its first column stays. As cards,
+  one such table of a blog post was thousands of pixels long on a phone. The area takes the keyboard's
+  focus and carries the table's label, so the arrow keys scroll it. In a post or a guide it is
+  `docsWideTable`.
 - A row has no hover unless the whole row is a link. The owner asked on 2026-12-05 why a table
   with no action answered the pointer: a fill that follows the pointer promises a click. So
   `TABLE_ROW_CLASS` is still, and a row that leads somewhere adds `TABLE_ROW_LINKED_CLASS` and
@@ -336,8 +369,9 @@ public site has, built on 2026-12-05, and it sets the look of the next one:
   `onValueChange` and a label, and the arrow keys move the choice.
 - When each choice is a page of its own, the same chips are links: `ChoiceLinks`
   (`choice-links.tsx`), a `nav` with an optional `title` as its stamp, where the page shown is
-  filled and does nothing. It takes `items`, `value` and `rel`. The topics of the blog and the kinds
-  of the template gallery are drawn with it, so a crawler can follow what looks like a filter.
+  filled and does nothing. It takes `items`, `value` and `rel`. The topics and the tags of the blog and
+  the kinds of the template gallery are drawn with it, so a crawler can follow what looks like a
+  filter.
 - A field is `Field` with its `error`, and the line for a problem is always there, so a problem
   moves nothing. The send button holds its key, as on the sign-in page.
 - The plate keeps one size in every state. What takes the form's place (sent) lies over it, and
@@ -462,14 +496,27 @@ every analytics component (`StatTile`, `ActivityArea`, `Columns`, `StackedColumn
   delivered, opened, clicked, bounced and complained a fixed colour each. Without one, a series
   takes its slot of the chart ink as before.
 - `EntityStack` takes `overlaid` for lines that each start from zero, `height` and `format`.
+- A chart inside a text, in a blog post or a guide, is `PixelTally` (`docsTally`), which is not a
+  second `RankedBars`. A reader of a text has no pointer to hover with, so the chart shows squares to
+  count: `unit` says under it what one square is, and each row ends in its value. All of its groups
+  share one scale and one ink, and there is no axis and no legend. With `total` a row draws the squares
+  that are not filled too, for a count out of a known number, and `lines` is how many rows of squares
+  stand on each other. `code` sets the labels in the monospaced face. The rows are a real list in the
+  HTML with the squares hidden from a screen reader, and the page's Markdown twin has them as a table.
+  The squares are one size on a phone and half as large again from a box of 576 pixels. A chart
+  with a row longer than 20 squares (`PIXEL_TALLY_LONG`) draws all of them at two thirds of the
+  size in a box under 336 pixels, so that the values stay inside the frame on the smallest phone.
 - A chart sits flush in its panel. The labels of the y axis start at the left edge of the panel's
   content, under its title, and the plot and its grid lines run to the right edge, under the
   panel's action (`DEFAULT_MARGINS` has no right margin, `YAxis` anchors its labels at the start).
   The first and the last label of the x axis stay inside the plot (`tickAnchor`), so nothing
-  sticks out past the edge. The owner asked for this on 2026-11-29 ("why the graph feels more
+  sticks out past the edge. That moves them towards their neighbours, so the axis leaves one and a
+  half label widths from one label to the next (`TICK_EDGE_SHARE`), and a narrow chart shows fewer
+  labels rather than two that touch. The owner asked for this on 2026-11-29 ("why the graph feels more
   inside, we need to align everything"): the labels used to sit against the plot, 36px in from
   the title, and the plot stopped 12px short on the right. A new chart takes the kit's margins
-  as they are and does not pad itself.
+  as they are and does not pad itself. The sentence under a panel's title is one line from 640
+  pixels up, so that two charts side by side start at the same height, and it wraps on a phone.
 
 ## The shell
 
@@ -511,7 +558,8 @@ shows no tone: all of it is grey.
   without a positioned scroller around it, such text far down a long page made the whole window
   scroll past the footer. Breadcrumbs show only on a page
   that sits under another one (an email under Emails), never on a root page. The layout provides
-  them once through `ShellCrumbsContext` (`<Breadcrumbs ancestors items>`).
+  them once through `ShellCrumbsContext` (`<Breadcrumbs ancestors items>`). In a row that is too
+  narrow the last one ends in an ellipsis.
 - A page title is words only: no icon tile before it, on a list page or on the page of one
   thing.
 - A picture of the product on the site or in the docs is drawn from the same components as the
@@ -563,8 +611,11 @@ shows no tone: all of it is grey.
   with no HTML shows its plain text. The version history of a template uses it. The template and
   the broadcast studios show `EmailPreviewBoard` instead (The email editor).
 - Beside them, at the root of `components`: `Breadcrumbs`, `CommandMenu`, `PropertyList`,
-  `Timeline`, `IconTile` and `UsageMeter`. An `IconTile` takes an `icon`, or a `brand` for a
-  company's mark in its own colours.
+  `Timeline`, `IconTile` and `UsageMeter`. A crumb with an `icon` is drawn as a small `ToneTag`,
+  which says what kind of page this is: the blog has its category there, and the dashboard, which
+  shows no tone, uses none. An `IconTile` takes an `icon`, or a `brand` for a
+  company's mark in its own colours. A `UsageMeter` with `limit: null` counts something that has no
+  limit: the number stands alone and no bar is drawn.
 - `PropertyList` is a list of facts in columns. With `variant={PROPERTY_LIST_VARIANTS.ROWS}` it
   is a row for each value a person takes somewhere else (`PropertyRow`): the label, the value and
   a button that is always there and says Copy. An item holds a `value`, or `tokens` for a value
@@ -572,7 +623,8 @@ shows no tone: all of it is grey.
   kind `HOLE` marks the part a reader replaces with their own, on an amber ground. `CodeTokens`
   draws the tokens of these rows, of `CodeFigure` and of `CodeEditor` alike. The owner asked for
   it on 2026-12-22: the boxes with what to paste were too plain, and the values in them were to
-  stand out in colour.
+  stand out in colour. An item that is an amount has `counted: true` and counts when it changes
+  (Motion, Numbers that change).
 - `ShellStatusBar` is the footer: a thin bar with two slots. On the dashboard it holds "Ask
   anything" and nothing else. Docs and Status are in the account menu at the foot of the sidebar
   (`ShellUserMenu`): Docs opens the developer docs, and Status opens the status page, with the
@@ -621,6 +673,25 @@ shows no tone: all of it is grey.
 - A code card with several languages (`CodeSamples`) carries its tabs in the head of the card
   (`CodeTabList`, through `CodeFigure tabbed`): each tab has the mark of its language, and the
   line under the chosen one sits on the border of the head, not above it.
+- The rules that colour a sample are `RULES` in `constants/docs.ts`, tried in order at each place of a
+  line. Those of a programming language end in one for a plain word, so that a name is coloured whole
+  or not at all: without it, the end of `waitfor` was a keyword. In TypeScript the key of an object
+  (`from:`) is a name too. A rule may ask for what stands before it (`after`): the first word of a
+  shell command is coloured whatever it is called, and a `#` in YAML starts a remark only behind a
+  space. Elixir and YAML are there since 2026-12-22, for the quickstarts of the docs.
+- **A long file folds.** `CodeFigure fold` shows the top of a file with more than 32 lines
+  (`CODE_FOLD_FROM_LINES`) and a button that says how many there are. It opens in place, and on
+  closing the head of the card comes back into view, so a reader at the end of a long script is not
+  left somewhere below it. The whole text stays in the page either way: a search in the browser, the
+  copy button, a print and the Markdown twin have all of it. It is for a file that is taken as a whole,
+  such as a script to run, and never for a sample a reader has to read: that one is made shorter.
+- **A terminal** is `TerminalFigure` (`terminal-figure.tsx`): a card of one or more sessions, each the
+  command as it was typed, with its copy button, and under it what it printed. A command and a request
+  line are coloured, and so is JSON, and everything else is left plain. It takes `sessions` and a
+  `label`, and `compact` for a narrow place. What it shows is printed by the real command, never typed
+  by hand (`docs/dashboard.md`, The command line): a picture of a terminal that invents its answer is
+  a drawing of the product, which a figure may not be. The copy button takes the command alone, without
+  the `$` in front.
 - **Dropdowns.** A dropdown is `Select` (`SelectTrigger`, `SelectValue`, `SelectContent`,
   `SelectItem`, and `SelectGroup` with a `SelectLabel`), or `SearchSelect`, which is the same
   thing for an array of options. A screen never decides whether a list is searchable: with
@@ -814,9 +885,11 @@ action on that everywhere").
   `ToneBand`, the rise at the foot of the docs' sidebar) stays still and swells where the wave
   passes. The squares of a `PixelCorner` blink in turn. Three
   things stay still on purpose: the band in the dashboard's sidebar, and the pictures that
-  are drawn into files (a blog cover, a share picture). The owner said on 2026-12-05 that the
+  are drawn into files (a blog cover, a share picture). The bar of `PixelProgress` follows the
+  scroll and nothing else. The owner said on 2026-12-05 that the
   hero's grid started late and slowly and that the other patterns did not move at all: the
-  times are the `PIXEL_INTRO_MS` and `PIXEL_WAVE_*` constants in `constants/pixel.ts`.
+  times are the `PIXEL_INTRO_MS` and `PIXEL_WAVE_*` constants in `constants/pixel.ts`. The one
+  behind a hero starts with the page itself (Entrances on the public pages, below).
 - A link inside the shell navigates with a view transition: the page column fades out and the next
   one rises in, while the sidebar stays still (`shell-main` in `design-system.css`). Pass
   `viewTransition` to a `Link`, or `{ viewTransition: true }` to `navigate`.
@@ -843,6 +916,8 @@ action on that everywhere").
   `SteadyText`. It stacks every text the slot can show (`sizers`), unseen, in one grid cell, and
   draws the current one on top, so the slot is as wide and as tall as its largest text at every
   width of the screen and nothing around it moves.
+- A number that changes counts from what it showed to what it shows now, on the site, in the
+  docs, in the dashboard and in the admin alike (Numbers that change, below).
 
 All of it stops when the person has animations switched off, in the product ("Animations" on the
 profile page, or the command menu) or in the system. Either one puts `data-animations="off"` on
@@ -850,6 +925,33 @@ the root: `installPreferences` (`lib/preferences.ts`) keeps it in step with the 
 (`app:animations`), with the system setting and with other tabs. The styles and the motion library
 read that attribute, so use `motion-safe:` for an animation class and `useStillMotion` in code,
 and a new animation follows it without more work.
+
+**Numbers that change.** On 2026-12-22 the owner asked for one shared thing that makes the switch
+from one number to the next, everywhere a number changes. It is `AnimatedNumber`
+(`components/animated-number.tsx`).
+
+- It takes a number, or the whole text the number stands in:
+  `<AnimatedNumber value={m['homepage.pricing.estimateCovers']({ count })} />`. `textBetween`
+  (`lib/animated-number.ts`) pairs the amounts of the old and the new text in their order and
+  answers the text at any moment between the two, and `useAnimatedNumber` plays it over 450ms, fast
+  at first (`constants/animated-number.ts`). The words are the new ones from the start. An amount
+  takes the currency, the decimals and the unit of the new text, so 999 becomes 1.2K and 512 MB
+  becomes 1.5 GB on the way. A change in the middle of a count goes on from what is shown, which is
+  what makes it follow a slider.
+- What is not an amount never counts: a date, a time, a period ("the last 7 days"), a version, an
+  address, an id. A text without an amount, such as Free, switches at once, and so does everything
+  while animations are off.
+- React holds the final text at every moment. So a page made at build time, its Markdown twin and
+  a number that is there for the first time are right and still.
+- The blocks that show amounts do it by themselves: `StatTile`, `UsageMeter`, the legends of
+  `EntityStack` and `StackedColumns`, `RankedBars`, `Pagination`, `StudioFigures`, the counts in
+  `ShellNav`, `BulkActionBar`, and a column of a `DataTable` whose kind is `NUMBER`. A
+  `PropertyList` holds codes too (the status of an answer, a port, a version), so an item that is
+  an amount says so with `counted: true`. Anywhere else, put the number in `AnimatedNumber`.
+- With `spoken` the text is a live region: a screen reader hears the final text once and none of
+  the numbers on the way.
+- What follows the pointer does not count, such as the tooltip of a chart, and neither do the
+  ticks of an axis or the numbers of the pages.
 
 **Entrances on the public pages.** The owner asked on 2026-12-05 for every marketing page to
 move: every section, "the hero especially", on phones as well, "even 404 page". One component
@@ -886,6 +988,18 @@ does it, and it is CSS.
   and its rows cascade, the open tab of `FigureTabs` draws a bar that fills until the next view
   (`turn`, `data-turn`), and the two stickers drop in and then float (`data-float`). The
   stickers show on phones too, smaller.
+- The pixels of a hero start with the first text of the page. A canvas is drawn by a script, and
+  the scripts of the app first have to arrive and take the page over, so on the live site the
+  pixels came up to 1.4 seconds after the text. The owner saw that on 2026-12-22 and asked for
+  them at once. So a `PixelField` that is `early` writes its pattern, its cell and its seed on the
+  canvas (`data-pixels`), and `PixelStart`, the last thing in a `HomepageHeroSection` and in the
+  first card of the docs, puts a script of its own in the page, about 4 KB on the way, that draws
+  every such canvas as soon as the browser has read the hero (`lib/pixel-start.ts`,
+  `lib/pixel-early.ts`). When the app takes the page over, `PixelField` goes on with the field that
+  is already running, so nothing starts twice, and the script leaves the page. It is the same code
+  the component runs: the plugin `pixelStartInPage` (`apps/web/vite.config.ts`) bundles it when the
+  site is built and when its dev server starts, so start that server again after a change to the
+  pattern's code. A page that is opened by a link inside the site needs none of it.
 - With animations off nothing waits and nothing plays: every rule is under
   `:root:not([data-animations='off'])`, the component hides nothing when `prefersStillMotion()`
   says so, and a pixel field is drawn settled.
@@ -1428,14 +1542,18 @@ Facebook's, Reddit's, WhatsApp's and Hacker News's (the set's Y Combinator mark,
 site shows) are there since 2026-12-22, for the share links of a blog post.
 A mark the icon set does not carry is kept from its owner's own file in
 `constants/brand-art.ts`, as the owner asked on 2026-12-17 for the logos that were missing
-in the pricing table and in the AI menu. Nine are there: send.io's (`icon.svg` of its site, an
+in the pricing table and in the AI menu. Twelve are there: send.io's (`icon.svg` of its site, an
 orange square and a dark glyph), Postmark's (its `logo-stamp-simple.svg`, a yellow stamp and
 a black letter), Bolt's (the glyph of its `favicon.svg`, without the tile), OpenAI's (the
 knot of its `favicon.svg`, for Codex and ChatGPT), Lovable's (the shape of its `favicon.svg`
 with its four radial gradients, stop for stop), Grok's (the glyph of its own file, for Grok
 Build), LinkedIn's (its "in" bug, from the file its brand site serves, without the two paths of
 the registered sign), React Email's (the glyph and the thin line around it from the
-`favicon.svg` of react.email, without the black tile) and SendGrid's. SendGrid's is the one that is
+`favicon.svg` of react.email, without the black tile), AWS Lambda's (an orange tile and a white
+letter, `Arch_AWS-Lambda_48.svg` of AWS's own set of architecture icons), Customer.io's (the shape
+and the two colours of its `favicon.svg`, on a square tile), Mailchimp's (the icon set's face, dark on
+the yellow of the brand, because the face alone cannot be seen on a dark ground) and SendGrid's.
+SendGrid's is the one that is
 rebuilt and not copied: its app serves the mark only as a picture, seven squares in four
 blues on a grid of three by three, and the table holds those squares in those colours. A
 `Brand` may carry a `viewBox` of its own, so a path stays as its file has it, `evenOdd` for a
@@ -1453,7 +1571,9 @@ as icons like Phosphor's: `brandIcon(name)` (`lib/brand-icon.ts`) makes one from
 `BRANDS`, so it takes the size and the text colour of its place, in a tab, a tile, a tag, a menu,
 a button or a sticker. Each is fitted into a square, with a scale of its own where the shape asks
 for it (`BRAND_ICON_SCALES`), so that Go's wide mark reads as large as Python's. `PRODUCT` is our
-own mark. The rule: an icon that stands for one product or one language is that mark, and one
+own mark, and `BRANDS` has it too, under the product's slug, for a place where it stands beside others,
+such as the two sides of a move on `/migrate/<service>`. The rule: an icon that stands for one product
+or one language is that mark, and one
 that stands for a kind of thing stays a Phosphor icon, such as the terminal of the command line
 and the machine of the server on the changelog, which have no company behind them. Where a page
 or a card is about the product itself, its mark is in its own colours instead: `ToneTag brand`,

@@ -21,7 +21,6 @@
     "#ui/lib/*": "./lib/*.ts",
     "#ui/constants/*": "./constants/*.ts",
     "#ui/types/*": "./types/*.ts",
-    "#ui/components/animated-number/motion-components": "./components/animated-number/motion-components.ts",
     "#ui/components/context/sidebar-provider/sidebar-context": "./components/context/sidebar-provider/sidebar-context.ts",
     "#ui/components/context/ui-settings-context": "./components/context/ui-settings-context.ts",
     "#ui/components/dialog-default-action": "./components/dialog-default-action.ts",

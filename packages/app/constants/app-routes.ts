@@ -63,6 +63,7 @@ export const DOCS_PAGE_ROUTES: Array<[path: string, file: string, id: string]> =
 export const BLOG_PAGE_ROUTES: Array<[path: string, file: string, id: string]> = [
   [APP_PATHS.BLOG, 'blog/index.tsx', 'blog-index'],
   [APP_PATHS.BLOG_TOPIC, 'blog/topic.tsx', 'blog-topic'],
+  [APP_PATHS.BLOG_TAG, 'blog/tag.tsx', 'blog-tag'],
   [APP_PATHS.BLOG_AUTHOR, 'blog/author.tsx', 'blog-author'],
   [APP_PATHS.BLOG_COVER_SHEET, 'blog/cover-sheet.tsx', 'blog-cover-sheet'],
   [APP_PATHS.BLOG_POST, 'blog/post.tsx', 'blog-post'],
@@ -88,6 +89,7 @@ export const PRODUCT_SITE_ROUTES: Array<[path: string, id: string]> = [
   [APP_PATHS.AGENTS, 'site-agents'],
   [APP_PATHS.DEVELOPERS, 'site-developers'],
   [APP_PATHS.MARKETING, 'site-marketing'],
+  [APP_PATHS.TRANSACTIONAL, 'site-transactional'],
   [APP_PATHS.AGENT_CLIENT, 'site-agent-client'],
   [APP_PATHS.CHANGELOG_TRACK, 'site-changelog'],
   [APP_PATHS.ABOUT, 'site-about'],
@@ -95,6 +97,7 @@ export const PRODUCT_SITE_ROUTES: Array<[path: string, id: string]> = [
   [APP_PATHS.SECURITY, 'site-security'],
   [APP_PATHS.CONTRIBUTE, 'site-contribute'],
   [APP_PATHS.SUPPORT, 'site-support'],
+  [APP_PATHS.MIGRATE, 'site-moves'],
   [APP_PATHS.MIGRATE_PROVIDER, 'site-migrate'],
   [APP_PATHS.TERMS, 'site-terms'],
   [APP_PATHS.PRIVACY, 'site-privacy'],

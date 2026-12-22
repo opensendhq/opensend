@@ -33,6 +33,10 @@ import {
   blogPosts,
   blogPostsBy,
   blogPostsIn,
+  blogPostsTagged,
+  blogTagPath,
+  blogTags,
+  blogTagsFor,
   blogTopicPath,
   blogTopics,
   blogTopicsFor,
@@ -79,6 +83,8 @@ const changedOn = (path: string): string | null => {
   if (path === APP_PATHS.BLOG) return newest(blogPosts().map(blogChanged))
   const topic = blogTopics().find((candidate) => blogTopicPath(candidate) === path)
   if (topic) return newest(blogPostsIn(topic).map(blogChanged))
+  const tag = blogTags().find((candidate) => blogTagPath(candidate) === path)
+  if (tag) return newest(blogPostsTagged(tag).map(blogChanged))
   const author = blogAuthors().find((candidate) => blogAuthorPath(candidate) === path)
   if (author) return newest(blogPostsBy(author).map(blogChanged))
   const track = siteChangelogTrackOf(path)
@@ -183,8 +189,8 @@ if (origin) {
           `      <guid isPermaLink="true">${link}</guid>`,
           `      <pubDate>${new Date(`${post.published}${BLOG_DAY_START}`).toUTCString()}</pubDate>`,
           `      <dc:creator>${safe(blogAuthorFor(post).name)}</dc:creator>`,
-          ...blogTopicsFor(post).map(
-            (topic) => `      <category>${safe(topic.label())}</category>`,
+          ...[...blogTopicsFor(post), ...blogTagsFor(post)].map(
+            (group) => `      <category>${safe(group.label())}</category>`,
           ),
           `      <description>${safe(post.description())}</description>`,
           '    </item>',

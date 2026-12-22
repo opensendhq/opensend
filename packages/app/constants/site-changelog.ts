@@ -219,25 +219,9 @@ export const SITE_CHANGELOG_TRACK_ORDER: SiteChangelogTrack[] = [
 
 export const SITE_CHANGELOG_INSTALL_HASH: string = '#install'
 
-export const SITE_CHANGELOG_PYTHON_HASH: string = '#python'
-
-export const SITE_CHANGELOG_RUBY_HASH: string = '#ruby'
-
-export const SITE_CHANGELOG_GO_HASH: string = '#go'
-
-export const SITE_CHANGELOG_PHP_HASH: string = '#php'
-
-export const SITE_CHANGELOG_LARAVEL_HASH: string = '#laravel'
-
-export const SITE_CHANGELOG_JAVA_HASH: string = '#java'
-
 export const SITE_CHANGELOG_MAVEN_CENTRAL: string = 'Maven Central'
 
-export const SITE_CHANGELOG_DOTNET_HASH: string = '#dotnet'
-
 export const SITE_CHANGELOG_NUGET: string = 'NuGet'
-
-export const SITE_CHANGELOG_RUST_HASH: string = '#rust'
 
 export const SITE_CHANGELOG_CRATES: string = 'crates.io'
 
@@ -301,8 +285,8 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
     track: SITE_CHANGELOG_TRACKS.PYTHON,
     path: SITE_CHANGELOG_PYTHON_PATH,
     feed: fillPath(APP_PATHS.CHANGELOG_TRACK_FEED, { track: SITE_CHANGELOG_TRACKS.PYTHON }),
-    docs: docs('sdk'),
-    install: `${docs('sdk')}${SITE_CHANGELOG_PYTHON_HASH}`,
+    docs: docs('python'),
+    install: `${docs('python')}${SITE_CHANGELOG_INSTALL_HASH}`,
     icon: SITE_CHANGELOG_TRACK_ICONS[SITE_CHANGELOG_TRACKS.PYTHON],
     label: () => m['site.changelog.trackPython'](),
     title: () => m['homepage.pages.changelogPythonTitle'](),
@@ -329,8 +313,8 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
     track: SITE_CHANGELOG_TRACKS.RUBY,
     path: SITE_CHANGELOG_RUBY_PATH,
     feed: fillPath(APP_PATHS.CHANGELOG_TRACK_FEED, { track: SITE_CHANGELOG_TRACKS.RUBY }),
-    docs: docs('sdk'),
-    install: `${docs('sdk')}${SITE_CHANGELOG_RUBY_HASH}`,
+    docs: docs('ruby'),
+    install: `${docs('ruby')}${SITE_CHANGELOG_INSTALL_HASH}`,
     icon: SITE_CHANGELOG_TRACK_ICONS[SITE_CHANGELOG_TRACKS.RUBY],
     label: () => m['site.changelog.trackRuby'](),
     title: () => m['homepage.pages.changelogRubyTitle'](),
@@ -357,8 +341,8 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
     track: SITE_CHANGELOG_TRACKS.GO,
     path: SITE_CHANGELOG_GO_PATH,
     feed: fillPath(APP_PATHS.CHANGELOG_TRACK_FEED, { track: SITE_CHANGELOG_TRACKS.GO }),
-    docs: docs('sdk'),
-    install: `${docs('sdk')}${SITE_CHANGELOG_GO_HASH}`,
+    docs: docs('go'),
+    install: `${docs('go')}${SITE_CHANGELOG_INSTALL_HASH}`,
     icon: SITE_CHANGELOG_TRACK_ICONS[SITE_CHANGELOG_TRACKS.GO],
     label: () => m['site.changelog.trackGo'](),
     title: () => m['homepage.pages.changelogGoTitle'](),
@@ -385,8 +369,8 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
     track: SITE_CHANGELOG_TRACKS.PHP,
     path: SITE_CHANGELOG_PHP_PATH,
     feed: fillPath(APP_PATHS.CHANGELOG_TRACK_FEED, { track: SITE_CHANGELOG_TRACKS.PHP }),
-    docs: docs('sdk'),
-    install: `${docs('sdk')}${SITE_CHANGELOG_PHP_HASH}`,
+    docs: docs('php'),
+    install: `${docs('php')}${SITE_CHANGELOG_INSTALL_HASH}`,
     icon: SITE_CHANGELOG_TRACK_ICONS[SITE_CHANGELOG_TRACKS.PHP],
     label: () => m['site.changelog.trackPhp'](),
     title: () => m['homepage.pages.changelogPhpTitle'](),
@@ -413,8 +397,8 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
     track: SITE_CHANGELOG_TRACKS.LARAVEL,
     path: SITE_CHANGELOG_LARAVEL_PATH,
     feed: fillPath(APP_PATHS.CHANGELOG_TRACK_FEED, { track: SITE_CHANGELOG_TRACKS.LARAVEL }),
-    docs: docs('sdk'),
-    install: `${docs('sdk')}${SITE_CHANGELOG_LARAVEL_HASH}`,
+    docs: docs('laravel'),
+    install: `${docs('laravel')}${SITE_CHANGELOG_INSTALL_HASH}`,
     icon: SITE_CHANGELOG_TRACK_ICONS[SITE_CHANGELOG_TRACKS.LARAVEL],
     label: () => m['site.changelog.trackLaravel'](),
     title: () => m['homepage.pages.changelogLaravelTitle'](),
@@ -441,8 +425,8 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
     track: SITE_CHANGELOG_TRACKS.JAVA,
     path: SITE_CHANGELOG_JAVA_PATH,
     feed: fillPath(APP_PATHS.CHANGELOG_TRACK_FEED, { track: SITE_CHANGELOG_TRACKS.JAVA }),
-    docs: docs('sdk'),
-    install: `${docs('sdk')}${SITE_CHANGELOG_JAVA_HASH}`,
+    docs: docs('java'),
+    install: `${docs('java')}${SITE_CHANGELOG_INSTALL_HASH}`,
     icon: SITE_CHANGELOG_TRACK_ICONS[SITE_CHANGELOG_TRACKS.JAVA],
     label: () => m['site.changelog.trackJava'](),
     title: () => m['homepage.pages.changelogJavaTitle'](),
@@ -478,8 +462,8 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
     track: SITE_CHANGELOG_TRACKS.DOTNET,
     path: SITE_CHANGELOG_DOTNET_PATH,
     feed: fillPath(APP_PATHS.CHANGELOG_TRACK_FEED, { track: SITE_CHANGELOG_TRACKS.DOTNET }),
-    docs: docs('sdk'),
-    install: `${docs('sdk')}${SITE_CHANGELOG_DOTNET_HASH}`,
+    docs: docs('dotnet'),
+    install: `${docs('dotnet')}${SITE_CHANGELOG_INSTALL_HASH}`,
     icon: SITE_CHANGELOG_TRACK_ICONS[SITE_CHANGELOG_TRACKS.DOTNET],
     label: () => m['site.changelog.trackDotnet'](),
     title: () => m['homepage.pages.changelogDotnetTitle'](),
@@ -511,8 +495,8 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
     track: SITE_CHANGELOG_TRACKS.RUST,
     path: SITE_CHANGELOG_RUST_PATH,
     feed: fillPath(APP_PATHS.CHANGELOG_TRACK_FEED, { track: SITE_CHANGELOG_TRACKS.RUST }),
-    docs: docs('sdk'),
-    install: `${docs('sdk')}${SITE_CHANGELOG_RUST_HASH}`,
+    docs: docs('rust'),
+    install: `${docs('rust')}${SITE_CHANGELOG_INSTALL_HASH}`,
     icon: SITE_CHANGELOG_TRACK_ICONS[SITE_CHANGELOG_TRACKS.RUST],
     label: () => m['site.changelog.trackRust'](),
     title: () => m['homepage.pages.changelogRustTitle'](),
@@ -709,17 +693,17 @@ export const SITE_CHANGELOG_EMPTY_CLASS: string = 'py-12'
 
 export const SITE_CHANGELOG_PLATE_CLASS: string = 'justify-self-start lg:justify-self-end'
 
-export const SITE_CHANGELOG_PLATE_FIELD_CLASS: string = 'p-6 sm:p-9'
+export const SITE_CHANGELOG_PLATE_FIELD_CLASS: string = 'p-6 xl:p-9'
 
-export const SITE_CHANGELOG_PLATE_GLYPHS_CLASS: string = 'text-tone h-24 lg:h-28'
+export const SITE_CHANGELOG_PLATE_GLYPHS_CLASS: string = 'text-tone h-24 max-w-full xl:h-28'
 
 export const SITE_CHANGELOG_PLATE_FOOT_CLASS: string =
   'bg-card text-foreground flex items-center gap-2 border-t-2 border-tone-edge px-4 py-2.5 font-mono text-xs'
 
-export const SITE_CHANGELOG_PULSE_CLASS: string = 'flex h-24 items-end gap-6 lg:h-28'
+export const SITE_CHANGELOG_PULSE_CLASS: string = 'flex h-40 items-end justify-between'
 
 export const SITE_CHANGELOG_PULSE_COLUMN_CLASS: string =
-  'block w-2.5 bg-[repeating-linear-gradient(to_top,currentColor_0_10px,transparent_10px_14px)] outline-none transition-hover hover:opacity-70 focus-visible:opacity-70'
+  'block w-(--pulse-square) bg-[repeating-linear-gradient(to_top,currentColor_0_var(--pulse-square),transparent_var(--pulse-square)_var(--pulse-pitch))] outline-none transition-hover hover:opacity-70 focus-visible:opacity-70'
 
 export const SITE_CHANGELOG_PULSE_NEWEST_CLASS: string = 'text-tone'
 
@@ -727,9 +711,13 @@ export const SITE_CHANGELOG_PULSE_OLDER_CLASS: string = 'text-gray-a8'
 
 export const SITE_CHANGELOG_PULSE_FOOT_MARK_CLASS: string = 'bg-tone'
 
+export const SITE_CHANGELOG_PULSE_DAYS: number = 24
+
+export const SITE_CHANGELOG_PULSE_HEIGHT: number = 160
+
 export const SITE_CHANGELOG_PULSE_PITCH: number = 14
 
-export const SITE_CHANGELOG_PULSE_GAP: number = 4
+export const SITE_CHANGELOG_PULSE_GAP_SHARE: number = 0.28
 
 export const SITE_CHANGELOG_TAB_SHORT_CLASS: string = 'sm:hidden'
 

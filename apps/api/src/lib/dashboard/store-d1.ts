@@ -7,6 +7,7 @@ import {
   DASHBOARD_SQL_FIELD,
   DASHBOARD_SQL_FIND_MAX,
   DASHBOARD_SQL_HELD_VALUES,
+  DASHBOARD_SQL_ID_END,
   DASHBOARD_SQL_INSERT_ROWS,
   DASHBOARD_SQL_LIMIT_MAX,
   DASHBOARD_SQL_LIST,
@@ -19,6 +20,7 @@ import { valuesOf } from '#api/constants/sets'
 import { adjustedRow, dashboardSearchText } from '#api/lib/dashboard/row-text'
 import type {
   DashboardAdjustment,
+  DashboardAmendment,
   DashboardPage,
   DashboardQuery,
   DashboardRow,
@@ -33,6 +35,7 @@ import type {
   DashboardSqlStatement,
   DashboardSqlValue,
   DashboardStore,
+  DashboardWalk,
 } from '#api/types/interfaces/dashboard'
 import type { DashboardRows } from '#api/types/types/dashboard'
 import type { DashboardCollection } from '#api/types/types/dashboard-sets'
@@ -86,13 +89,32 @@ const cursorOf = (
   }
 }
 
-const changeOf = (change: DashboardAdjustment): DashboardSqlClause => {
+const countSql = (path: string): string =>
+  `COALESCE(json_extract(dashboard_rows.data, ${pathOf(path)}), 0) + ?`
+
+const holdsOf = (change: DashboardAmendment): DashboardSqlClause => {
+  const parts: string[] = []
+  const values: unknown[] = []
+  for (const [path, value] of Object.entries(change.when ?? {})) {
+    parts.push(`json_extract(dashboard_rows.data, ${pathOf(path)}) IS ?`)
+    values.push(value)
+  }
+  for (const [path, most] of Object.entries(change.within ?? {})) {
+    parts.push(`${countSql(path)} <= ?`)
+    values.push(change.add?.[path] ?? 0, most)
+  }
+  return { sql: parts.map((part) => `${DASHBOARD_SQL.AND}${part}`).join(''), values }
+}
+
+const changeOf = (change: DashboardAmendment): DashboardSqlClause => {
   const pairs = [`${pathOf(DASHBOARD_SQL_UPDATED_PATH)}, ?`]
   const values: unknown[] = [change.at]
   for (const [path, amount] of Object.entries(change.add ?? {})) {
-    const at = pathOf(path)
-    pairs.push(`${at}, COALESCE(json_extract(dashboard_rows.data, ${at}), 0) + ?`)
-    values.push(amount)
+    const least = change.floor?.[path]
+    pairs.push(
+      `${pathOf(path)}, ${least === undefined ? countSql(path) : `MAX(?, ${countSql(path)})`}`,
+    )
+    values.push(...(least === undefined ? [amount] : [least, amount]))
   }
   for (const [path, value] of Object.entries(change.set ?? {})) {
     pairs.push(`${pathOf(path)}, json(?)`)
@@ -301,6 +323,41 @@ const rawStore = (db: DashboardSqlDatabase): DashboardStore => {
         .run()
       return true
     },
+    async amend<Name extends DashboardCollection>(
+      collection: Name,
+      workspaceId: string,
+      id: string,
+      change: DashboardAmendment,
+    ) {
+      const changed = changeOf(change)
+      const holds = holdsOf(change)
+      return rowOf<DashboardRows[Name]>(
+        await db
+          .prepare(
+            `${DASHBOARD_SQL.CHANGE}${changed.sql}${DASHBOARD_SQL.KEY}${holds.sql}${DASHBOARD_SQL.RETURNING}`,
+          )
+          .bind(change.at, ...changed.values, collection, workspaceId, id, ...holds.values)
+          .first<DashboardSqlRecord>(),
+      )
+    },
+    async walk<Name extends DashboardCollection>(collection: Name, walk: DashboardWalk) {
+      const parts = [DASHBOARD_SQL.SCOPE, DASHBOARD_SQL.PAST_ID, DASHBOARD_SQL.BEFORE_ID]
+      const values: unknown[] = [
+        collection,
+        walk.workspaceId,
+        walk.after ?? walk.prefix,
+        `${walk.prefix}${DASHBOARD_SQL_ID_END}`,
+      ]
+      for (const [field, value] of Object.entries(walk.filters ?? {})) {
+        parts.push(fieldSql(field))
+        values.push(value)
+      }
+      const found = await db
+        .prepare(`${DASHBOARD_SQL.ROWS}${parts.join(DASHBOARD_SQL.AND)}${DASHBOARD_SQL.BY_ID}`)
+        .bind(...values, limitOf(walk.limit))
+        .all<DashboardSqlRecord>()
+      return found.results.flatMap((record) => rowOf<DashboardRows[Name]>(record) ?? [])
+    },
     async remove(collection: DashboardCollection, workspaceId: string, id: string) {
       const result = await db.prepare(DASHBOARD_SQL.REMOVE).bind(collection, workspaceId, id).run()
       return changesOf(result) > 0
@@ -398,6 +455,14 @@ export const d1DashboardStore = (
     adjust: async (collection, workspaceId, id, change, create) => {
       await prepared()
       return raw.adjust(collection, workspaceId, id, change, create)
+    },
+    amend: async (collection, workspaceId, id, change) => {
+      await prepared()
+      return raw.amend(collection, workspaceId, id, change)
+    },
+    walk: async (collection, walk) => {
+      await prepared()
+      return raw.walk(collection, walk)
     },
     remove: async (collection, workspaceId, id) => {
       await prepared()

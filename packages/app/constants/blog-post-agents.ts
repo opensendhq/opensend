@@ -3,6 +3,7 @@ import { BLOG_COVER_SCENES } from '@/constants/blog-cover-scenes'
 import { BLOG_COVER_STICKER_MCP } from '@/constants/blog-cover-stickers'
 import { BLOG_LINKS } from '@/constants/blog-links'
 import { BLOG_SLUGS } from '@/constants/blog-slugs'
+import { BLOG_TAG_IDS } from '@/constants/blog-tag-ids'
 import { BLOG_TOPIC_IDS } from '@/constants/blog-topic-ids'
 import { DOCS_JSON, docsCode, docsList, docsNote, docsText } from '@/constants/docs'
 import { DOCS_CLI_BIN, DOCS_MCP_CONFIG, DOCS_MCP_URL } from '@/constants/docs-snippets'
@@ -21,6 +22,12 @@ export const BLOG_POST_AGENTS: BlogPost = {
   updated: '2026-12-17',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topics: [BLOG_TOPIC_IDS.GUIDES],
+  tags: [
+    BLOG_TAG_IDS.AI_AGENTS,
+    BLOG_TAG_IDS.SECURITY,
+    BLOG_TAG_IDS.EMAIL_API,
+    BLOG_TAG_IDS.TESTING,
+  ],
   cover: {
     tone: FEATURE_TONES.VIOLET,
     scene: BLOG_COVER_SCENES.HUB,

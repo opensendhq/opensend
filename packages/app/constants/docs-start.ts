@@ -1,10 +1,5 @@
+import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_API_PATH, DOCS_MCP_PATH, docsPagePath } from '@/constants/docs-nav'
-import { DOCS_PAGE_AUTOMATIONS } from '@/constants/docs-pages-automations'
-import {
-  DOCS_PAGE_BROADCASTS,
-  DOCS_PAGE_SENDING,
-  DOCS_PAGE_TEMPLATES,
-} from '@/constants/docs-pages-guides'
 import type { DocsStartLink } from '@/types/interfaces/docs-start'
 import {
   BracketsCurly,
@@ -20,7 +15,7 @@ import { FEATURE_TONES } from '@repo/ui/constants/tones'
 export const DOCS_START_LINKS: DocsStartLink[] = [
   {
     id: 'sending',
-    to: docsPagePath(DOCS_PAGE_SENDING.slug),
+    to: docsPagePath(DOCS_HEADS.SENDING.slug),
     icon: PaperPlaneTilt,
     tone: FEATURE_TONES.BLUE,
     title: () => m['docs.start.sendTitle'](),
@@ -28,7 +23,7 @@ export const DOCS_START_LINKS: DocsStartLink[] = [
   },
   {
     id: 'templates',
-    to: docsPagePath(DOCS_PAGE_TEMPLATES.slug),
+    to: docsPagePath(DOCS_HEADS.TEMPLATES.slug),
     icon: TextColumns,
     tone: FEATURE_TONES.AMBER,
     title: () => m['docs.start.templatesTitle'](),
@@ -36,7 +31,7 @@ export const DOCS_START_LINKS: DocsStartLink[] = [
   },
   {
     id: 'broadcasts',
-    to: docsPagePath(DOCS_PAGE_BROADCASTS.slug),
+    to: docsPagePath(DOCS_HEADS.BROADCASTS.slug),
     icon: Megaphone,
     tone: FEATURE_TONES.GREEN,
     title: () => m['docs.start.broadcastsTitle'](),
@@ -44,7 +39,7 @@ export const DOCS_START_LINKS: DocsStartLink[] = [
   },
   {
     id: 'automations',
-    to: docsPagePath(DOCS_PAGE_AUTOMATIONS.slug),
+    to: docsPagePath(DOCS_HEADS.AUTOMATIONS.slug),
     icon: FlowArrow,
     tone: FEATURE_TONES.VIOLET,
     title: () => m['docs.start.automationsTitle'](),

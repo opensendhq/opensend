@@ -17,6 +17,49 @@ const ruby: DashboardDocsLanguageFacts = DOCS_INDEX.languages.ruby
 
 export const SITE_CHANGELOG_RUBY: SiteChangelogRelease[] = [
   {
+    date: '2026-12-22',
+    version: '1.2.0',
+    title: () => m['site.changelog.releases.starterPlanTitle'](),
+    summary: () => m['site.changelog.releases.starterPlanSummary'](),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.starterPlanLead'](),
+        line: () => m['site.changelog.notes.starterPlanLine'](),
+        to: docs('limits'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.checkoutPortalLead'](),
+        line: () => m['site.changelog.notes.checkoutPortalLine'](),
+        to: docs('limits'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.noExtraFieldsLead'](),
+        line: () => m['site.changelog.notes.noExtraFieldsLine'](),
+        to: docs('limits'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.planAheadLead'](),
+        line: () => m['site.changelog.notes.planAheadLine'](),
+        to: docs('limits'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.BROADCASTS,
+        lead: () => m['site.changelog.notes.broadcastWaitsFieldLead'](),
+        line: () => m['site.changelog.notes.broadcastWaitsFieldLine'](),
+        to: docs('broadcasts'),
+      },
+    ],
+  },
+  {
     date: '2026-12-15',
     version: '1.1.0',
     published: '2026-12-17',

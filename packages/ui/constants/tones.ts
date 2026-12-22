@@ -155,6 +155,12 @@ export const FIGURE_LINK_TILE_CLASS: string = 'max-sm:size-7 max-sm:[&_svg]:size
 export const FIGURE_LINK_TEXT_CLASS: string =
   'flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:gap-3'
 
+export const FIGURE_LINK_TEXT_WRAPPED_CLASS: string =
+  'flex min-w-0 flex-1 flex-col lg:flex-row lg:items-center lg:gap-3'
+
+export const FIGURE_LINK_META_WRAPPED_CLASS: string =
+  'text-muted-foreground truncate font-mono text-[11px] leading-4 tabular-nums sm:text-xs lg:ml-auto'
+
 export const FIGURE_LINK_META_CLASS: string =
   'text-muted-foreground truncate font-mono text-[11px] leading-4 tabular-nums sm:ml-auto sm:text-xs'
 
@@ -185,6 +191,12 @@ export const TABLE_FRAME_CLASS: string = 'bg-card rounded-surface min-w-0 overfl
 
 export const TABLE_FLUSH_FRAME_CLASS: string = 'bg-background min-w-0 overflow-hidden'
 
+export const TABLE_SCROLL_FRAME_CLASS: string = 'overflow-x-auto'
+
+export const TABLE_SCROLL_WIDTH_CLASS: string = 'min-w-89'
+
+export const TABLE_SCROLL_COLUMNS: number = 5
+
 export const TABLE_FLUSH_EDGE_CLASS: string =
   'first:pl-6 last:pr-6 sm:first:pl-10 sm:last:pr-10 lg:first:pl-16 lg:last:pr-16'
 
@@ -204,6 +216,12 @@ export const TABLE_RAISED_CELL_CLASS: string = 'relative z-[1]'
 export const TABLE_CELL_CLASS: string = 'py-3 [&:not(:first-child)]:border-l'
 
 export const TABLE_LEAD_CELL_CLASS: string = 'text-foreground font-medium'
+
+export const TABLE_WIDE_AREA_CLASS: string =
+  'focus-visible:ring-ring rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-inset data-[fade-left]:[--fade-left:0px]'
+
+export const TABLE_WIDE_LEAD_CLASS: string =
+  "bg-card sticky left-0 z-[1] max-sm:max-w-36 max-sm:whitespace-normal after:absolute after:inset-y-0 after:-right-px after:w-px after:bg-border after:content-['']"
 
 export const TABLE_STAMPED_CLASS: string =
   '[&_td:not(:first-child)]:border-l [&_th:not(:first-child)]:border-l'

@@ -15,6 +15,7 @@ import type {
   DashboardCalls,
   DashboardNamespaces,
   DashboardActorKinds,
+  DashboardBroadcastPauseReasons,
   DashboardBroadcastStatuses,
   DashboardCollections,
   DashboardContactStatuses,
@@ -56,6 +57,9 @@ export type DashboardCollection = DashboardCollections[keyof DashboardCollection
 export type DashboardEmailStatus = DashboardEmailStatuses[keyof DashboardEmailStatuses]
 
 export type DashboardBroadcastStatus = DashboardBroadcastStatuses[keyof DashboardBroadcastStatuses]
+
+export type DashboardBroadcastPauseReason =
+  DashboardBroadcastPauseReasons[keyof DashboardBroadcastPauseReasons]
 
 export type DashboardDeliveryState = DashboardDeliveryStates[keyof DashboardDeliveryStates]
 

@@ -3,7 +3,7 @@ import { DASHBOARD_ROLE_SCOPES } from '#api/constants/dashboard'
 import { dashboardNoticeMoney } from '#api/constants/dashboard-notices'
 import { DASHBOARD_PLANS } from '#api/constants/dashboard-plans'
 import { DASHBOARD_SQL } from '#api/constants/dashboard-sql'
-import { billingSignature, polarBilling } from '#api/lib/dashboard/billing-polar'
+import { polarBilling } from '#api/lib/dashboard/billing-polar'
 import { contactsCreate, contactsRemove } from '#api/lib/dashboard/contacts'
 import { domainsCreate, domainsRemove } from '#api/lib/dashboard/domains'
 import { tidyOldRows } from '#api/lib/dashboard/housekeeping'
@@ -12,13 +12,14 @@ import { membersInvite, membersRemove } from '#api/lib/dashboard/members'
 import { openedWorkspace, ownerOf } from '#api/lib/dashboard/membership'
 import { runDashboardMethod } from '#api/lib/dashboard/method'
 import { sendDueNotices } from '#api/lib/dashboard/notices'
-import { countEmails } from '#api/lib/dashboard/plan-usage'
+import { settleEmails, takeEmails } from '#api/lib/dashboard/plan-usage'
 import { dashboardPorts } from '#api/lib/dashboard/ports'
 import { slotsIn } from '#api/lib/dashboard/slots'
 import { d1DashboardStore } from '#api/lib/dashboard/store-d1'
 import { memoryDashboardStore } from '#api/lib/dashboard/store-memory'
 import { workspaceCreate } from '#api/lib/dashboard/workspace-create'
 import { settleBillingChange } from '#api/lib/dashboard/workspace-orders'
+import { polarSignature } from '#api/testing/polar-signature'
 import { sqliteD1 } from '#api/testing/sqlite-d1'
 import type {
   DashboardBillingChange,
@@ -26,9 +27,9 @@ import type {
   DashboardCheckoutRequest,
   DashboardContext,
   DashboardMemberRow,
+  DashboardPlan,
   DashboardPorts,
   DashboardSessionUser,
-  DashboardStarterPlan,
   DashboardSystemMail,
 } from '#api/types/interfaces/dashboard'
 import type { DashboardMemberRole } from '#api/types/types/dashboard-sets'
@@ -40,13 +41,18 @@ const START = Date.UTC(2026, 11, 10, 12)
 const DAY = 86_400_000
 const BILLING_LINK = `${APP}/settings?tab=billing&workspace=`
 const USAGE_LINK = `${APP}/settings?tab=usage&workspace=`
-const SECRET = 'polar_whs_a_secret_for_tests'
+const SECRET = `whsec_${Buffer.from('a secret of 32 bytes for tests..').toString('base64')}`
 
 const ADA: DashboardSessionUser = { id: 'usr_ada', name: 'Ada Lovelace', email: 'ada@example.com', image: null }
 const GRACE: DashboardSessionUser = { id: 'usr_grace', name: 'Grace Hopper', email: 'grace@example.com', image: null }
 const LINUS: DashboardSessionUser = { id: 'usr_linus', name: 'Linus', email: 'linus@example.com', image: null }
 
-const PRO: DashboardStarterPlan = { id: 'pro', name: 'Pro', limits: DASHBOARD_PLANS.pro.limits }
+const PRO: DashboardPlan = { id: 'pro', name: 'Pro', limits: DASHBOARD_PLANS.pro.limits }
+const AGREED: DashboardPlan = {
+  id: 'agreed',
+  name: 'Enterprise',
+  limits: { ...DASHBOARD_PLANS.pro.limits, domains: 2, members: 5 },
+}
 
 const migration = (name: string): string =>
   readFileSync(join(import.meta.dir, '..', 'src', 'db', 'dashboard-migrations', name), 'utf8')
@@ -58,7 +64,6 @@ const worldOf = (kind: string) => {
   const checkouts: DashboardCheckoutRequest[] = []
   const billing: DashboardBillingPort = {
     sold: () => true,
-    usage: async () => undefined,
     checkout: async (request) => {
       checkouts.push(request)
       return 'https://pay.example.com'
@@ -83,7 +88,7 @@ const worldOf = (kind: string) => {
     name: string,
     owner: DashboardSessionUser,
     billingEmail: string,
-    plan?: DashboardStarterPlan,
+    plan?: DashboardPlan,
   ) => {
     await store.put('workspaces', {
       ...openedWorkspace(ports, owner, { id, name, slug: id, image: null, named: true, plan }),
@@ -191,7 +196,7 @@ for (const kind of ['memory', 'd1']) {
       ])
       expect(near[0]!.text).toContain('Acme has 400 contacts. Its Free plan holds 500.')
       expect(near[0]!.text).toContain(
-        'At 500, a new contact is refused until some are removed. A larger plan includes more.',
+        'At 500, a new contact is refused until some are removed. The Starter plan includes 50,000 contacts.',
       )
       expect(near[0]!.text).toContain(`See usage: ${USAGE_LINK}ws_a`)
       expect(near[0]!.text).toContain('These emails can be turned off on the profile page, under Letters.')
@@ -208,7 +213,7 @@ for (const kind of ['memory', 'd1']) {
       ])
       expect(reached[0]!.text).toContain('Acme has 500 contacts, all that its Free plan holds.')
       expect(reached[0]!.text).toContain(
-        'A new contact is refused until some are removed. A larger plan includes more.',
+        'A new contact is refused until some are removed. The Starter plan includes 50,000 contacts.',
       )
       expect(reached[0]!.text).not.toContain('turned off')
 
@@ -228,9 +233,18 @@ for (const kind of ['memory', 'd1']) {
       ])
     })
 
-    test('the last domain the plan includes tells the owner and the admins, and a refused one sends nothing', async () => {
+    test('the one domain of the free plan sends nothing, taken or refused', async () => {
       const world = worldOf(kind)
       await world.workspace('ws_a', 'Acme', ADA, 'ada@example.com')
+      const add = (name: string) => runDashboardMethod(domainsCreate, world.as('ws_a', ADA), { name })
+      await add('one.example.com')
+      await expect(add('two.example.com')).rejects.toMatchObject({ code: 'domain_limit' })
+      expect(await world.told()).toEqual([])
+    })
+
+    test('the last domain the plan includes tells the owner and the admins, and a refused one sends nothing', async () => {
+      const world = worldOf(kind)
+      await world.workspace('ws_a', 'Acme', ADA, 'ada@example.com', AGREED)
       await world.teammate('ws_a', GRACE, { role: 'admin' })
       const ada = world.as('ws_a', ADA)
       const add = (name: string) => runDashboardMethod(domainsCreate, ada, { name })
@@ -243,10 +257,9 @@ for (const kind of ['memory', 'd1']) {
         ['ada@example.com', 'Acme has all 2 domains its plan includes'],
         ['grace@example.com', 'Acme has all 2 domains its plan includes'],
       ])
-      expect(reached[0]!.text).toContain('Acme now has 2 domains, all that its Free plan includes.')
-      expect(reached[0]!.text).toContain(
-        'Adding another domain is refused until one is removed. A larger plan includes more.',
-      )
+      expect(reached[0]!.text).toContain('Acme now has 2 domains, all that its Enterprise plan includes.')
+      expect(reached[0]!.text).toContain('Adding another domain is refused until one is removed.')
+      expect(reached[0]!.text).not.toContain('plan includes unlimited')
 
       await expect(add('three.example.com')).rejects.toMatchObject({ code: 'domain_limit' })
       expect(await world.told()).toEqual([])
@@ -258,7 +271,7 @@ for (const kind of ['memory', 'd1']) {
 
     test('the last seat taken by an invitation tells the owner and the admins, and a refused invitation sends nothing', async () => {
       const world = worldOf(kind)
-      await world.workspace('ws_a', 'Acme', ADA, 'ada@example.com', PRO)
+      await world.workspace('ws_a', 'Acme', ADA, 'ada@example.com', AGREED)
       await world.teammate('ws_a', GRACE, { role: 'admin' })
       const ada = world.as('ws_a', ADA)
       const invite = (email: string) => runDashboardMethod(membersInvite, ada, { email })
@@ -273,10 +286,10 @@ for (const kind of ['memory', 'd1']) {
         ['grace@example.com', 'Every seat of Acme is taken'],
       ])
       expect(taken[0]!.text).toContain(
-        'All 5 seats that the Pro plan of Acme includes are taken, by its people and its open invitations.',
+        'All 5 seats that the Enterprise plan of Acme includes are taken, by its people and its open invitations.',
       )
       expect(taken[0]!.text).toContain(
-        'Inviting someone else is refused until a seat is free: remove someone, or withdraw an invitation. A larger plan includes more.',
+        'Inviting someone else is refused until a seat is free: remove someone, or withdraw an invitation.',
       )
 
       await expect(invite('four@example.com')).rejects.toMatchObject({ code: 'member_limit' })
@@ -398,6 +411,40 @@ for (const kind of ['memory', 'd1']) {
         `A year of Max costs ${dashboardNoticeMoney(DASHBOARD_PLANS.max.yearlyPriceCents)}`,
       )
     })
+
+    test('names the smaller plan that starts that day, with what it costs, by the year or by the month', async () => {
+      const renews = START + 365 * DAY
+      for (const [interval, words, cents] of [
+        ['year', 'A year of Starter costs', DASHBOARD_PLANS.starter.yearlyPriceCents],
+        ['month', 'A month of Starter costs', DASHBOARD_PLANS.starter.priceCents],
+      ] as const) {
+        const world = worldOf(kind)
+        await world.workspace('ws_a', 'Acme', ADA, 'ada@example.com')
+        await world.change('ws_a', { planId: 'max', interval: 'year', renewsAt: renews })
+        await world.change('ws_a', {
+          planId: 'max',
+          interval: 'year',
+          renewsAt: renews,
+          next: { planId: 'starter', interval, startsAt: renews },
+        })
+        expect(await world.headlines()).toEqual([['ada@example.com', 'Acme is on the Max plan']])
+
+        world.clock.now = renews - 7 * DAY
+        const [reminder, ...others] = await world.told()
+        expect(others).toEqual([])
+        expect(reminder!.subject).toBe('The Max plan of Acme changes to Starter on 10 December 2027')
+        expect(reminder!.text).toContain('Your plan changes to Starter in a week')
+        expect(reminder!.text).toContain(
+          'The Max plan of Acme, paid by the year, changes to Starter by itself on 10 December 2027.',
+        )
+        expect(reminder!.text).toContain(`${words} ${dashboardNoticeMoney(cents)}, and the payment is taken that day.`)
+
+        world.clock.now = renews
+        await world.change('ws_a', { planId: 'starter', interval, renewsAt: renews + 30 * DAY })
+        expect(await world.headlines()).toEqual([['ada@example.com', 'Acme is now on the Starter plan']])
+        expect((await world.store.get('workspaces', 'ws_a', 'ws_a'))?.plan.next).toBeUndefined()
+      }
+    })
   })
 
   describe(`turning letters off, on the ${kind} store`, () => {
@@ -448,11 +495,15 @@ for (const kind of ['memory', 'd1']) {
       await world.teammate('ws_a', GRACE, { role: 'admin' })
       await runDashboardMethod(membersEdit, world.as('ws_a', GRACE, 'admin'), { usage: false })
 
-      await countEmails(world.store, world.ports, 'ws_a', 'transactional', [{ id: 'em_1', count: 80 }])
+      const sent = async (count: number) => {
+        const taking = await takeEmails(world.store, world.ports, 'ws_a', 'transactional', count)
+        await settleEmails(world.store, world.ports, taking!, count)
+      }
+      await sent(80)
       expect(await world.headlines()).toEqual([
         ['ada@example.com', 'Acme has used 80 of 100 emails from your app this month'],
       ])
-      await countEmails(world.store, world.ports, 'ws_a', 'transactional', [{ id: 'em_2', count: 20 }])
+      await sent(20)
       expect((await world.told()).map((mail) => mail.to)).toEqual(['ada@example.com', 'grace@example.com'])
 
       await world.contacts('ws_a', 399)
@@ -554,7 +605,7 @@ describe('the payment service', () => {
     const headers = new Headers({
       'webhook-id': 'msg_1',
       'webhook-timestamp': seconds,
-      'webhook-signature': await billingSignature(SECRET, 'msg_1', seconds, raw),
+      'webhook-signature': polarSignature(SECRET, 'msg_1', seconds, raw),
     })
     return polarBilling(env)!.read(raw, headers)
   }

@@ -3,10 +3,10 @@ import type {
   DashboardAutomationCounts,
   DashboardAutomationPauseReasons,
   DashboardAutomationReentries,
+  DashboardAutomationRow,
   DashboardAutomationStatuses,
   DashboardAutomationStepKinds,
   DashboardAutomationTriggerKinds,
-  DashboardBackfillStatuses,
   DashboardCapActions,
   DashboardCapScopes,
   DashboardConditionEmailStatuses,
@@ -66,7 +66,10 @@ export type DashboardCapAction = DashboardCapActions[keyof DashboardCapActions]
 
 export type DashboardAiModel = DashboardAiModels[keyof DashboardAiModels]
 
-export type DashboardBackfillStatus = DashboardBackfillStatuses[keyof DashboardBackfillStatuses]
+export type DashboardAutomationResumed = Pick<
+  DashboardAutomationRow,
+  'status' | 'pauseMode' | 'pausedReason' | 'pausedDetail'
+>
 
 export type DashboardAutomationPauseReason =
   DashboardAutomationPauseReasons[keyof DashboardAutomationPauseReasons]

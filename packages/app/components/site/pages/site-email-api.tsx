@@ -12,6 +12,7 @@ import { SiteMethods } from '@/components/site/site-methods'
 import { SitePage } from '@/components/site/site-page'
 import { SiteSamples } from '@/components/site/site-samples'
 import { SiteSnippet } from '@/components/site/site-snippet'
+import { SiteStacks } from '@/components/site/site-stacks'
 import { SiteSteps } from '@/components/site/site-steps'
 import { DOCS_BASH, DOCS_JSON, DOCS_TS } from '@/constants/docs'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
@@ -114,6 +115,7 @@ export function SiteEmailApi() {
           className="text-foreground shadow-overlay"
         />
       </SiteBand>
+      <SiteStacks />
       <HomepageQuestions
         lead={m['site.emailApi.questionsLead']()}
         rest={m['site.emailApi.questionsRest']()}

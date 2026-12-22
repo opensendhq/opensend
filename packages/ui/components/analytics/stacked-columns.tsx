@@ -14,6 +14,7 @@ import { Bar } from '#ui/components/dither-kit/bar'
 import { Hint } from '#ui/components/hint'
 import { countTick } from '#ui/lib/charts'
 import { SlotSwatch } from '#ui/components/analytics/slot-swatch'
+import { AnimatedNumber } from '#ui/components/animated-number'
 
 export function StackedColumns({
   series,
@@ -63,7 +64,7 @@ export function StackedColumns({
               </span>
             </Hint>
             <span className="text-foreground shrink-0 text-[11px] tabular-nums">
-              {format ? format(entity.total) : entity.total.toLocaleString()}
+              <AnimatedNumber value={format ? format(entity.total) : entity.total} />
             </span>
           </li>
         ))}

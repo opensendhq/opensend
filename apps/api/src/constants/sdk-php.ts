@@ -2,7 +2,7 @@ import { PRODUCT_PHP_NAMESPACE, PRODUCT_SLUG } from '#api/constants/product-conf
 import { SDK_FOLDER } from '#api/constants/sdk-languages'
 import type { SdkPhpFiles } from '#api/types/interfaces/sdk-languages'
 
-export const SDK_PHP_VERSION: string = '1.1.0'
+export const SDK_PHP_VERSION: string = '1.2.0'
 
 export const SDK_PHP_FLOOR: string = '8.2'
 

@@ -1,11 +1,12 @@
 import { DesignSystemExample } from '@/components/design-system/design-system-example'
 import {
-  DESIGN_SYSTEM_COUNTER_START,
-  DESIGN_SYSTEM_COUNTER_STEP,
+  DESIGN_SYSTEM_FIGURE_LINE,
+  DESIGN_SYSTEM_FIGURES,
   DESIGN_SYSTEM_NOTICES,
   DESIGN_SYSTEM_PROGRESS,
 } from '@/constants/design-system'
-import { Info, Plus } from '@phosphor-icons/react'
+import type { DesignSystemFigure } from '@/types/interfaces/design-system'
+import { ArrowsClockwise, Info, Plus } from '@phosphor-icons/react'
 import { AnimatedNumber } from '@repo/ui/components/animated-number'
 import { Button } from '@repo/ui/components/button'
 import { EmptySlot } from '@repo/ui/components/empty-slot'
@@ -19,7 +20,8 @@ import { SAVE_INDICATOR_STATES } from '@repo/ui/constants/save-indicator'
 import { useState } from 'react'
 
 export function DesignSystemFeedback() {
-  const [count, setCount] = useState(DESIGN_SYSTEM_COUNTER_START)
+  const [switched, setSwitched] = useState(false)
+  const shown = ({ before, after }: DesignSystemFigure) => (switched ? after : before)
 
   return (
     <>
@@ -74,19 +76,29 @@ export function DesignSystemFeedback() {
         />
       </DesignSystemExample>
       
-      <DesignSystemExample title="Figures" uses={['animated-number']}>
-        <div className="flex items-center gap-4">
+      <DesignSystemExample
+        title="Figures"
+        uses={['animated-number']}
+        note="<AnimatedNumber value spoken>"
+        bodyClassName="grid gap-4"
+      >
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          {DESIGN_SYSTEM_FIGURES.map((figure) => (
+            <AnimatedNumber
+              key={figure.id}
+              value={shown(figure)}
+              className="text-[28px] font-semibold leading-9 tracking-[-0.02em]"
+            />
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <AnimatedNumber
-            value={count}
-            className="text-[28px] font-semibold leading-9 tracking-[-0.02em]"
+            value={shown(DESIGN_SYSTEM_FIGURE_LINE)}
+            className="text-muted-foreground text-sm"
           />
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setCount(count + DESIGN_SYSTEM_COUNTER_STEP)}
-          >
-            <Plus />
-            Add sends
+          <Button variant="outline" size="sm" onClick={() => setSwitched(!switched)}>
+            <ArrowsClockwise />
+            Switch the plan
           </Button>
         </div>
       </DesignSystemExample>

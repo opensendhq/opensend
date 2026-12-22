@@ -3,6 +3,7 @@ import {
   BLOG_COVER_WIDTH,
   BLOG_DATE_FORMAT,
   BLOG_DAY_START,
+  BLOG_NEAR_POSTS,
   BLOG_TEXT_TAGS,
   BLOG_WORD_SPLIT,
   BLOG_WORDS_PER_MINUTE,
@@ -14,9 +15,11 @@ import {
   BLOG_COVER_WIDTH_UNIT,
 } from '@/constants/blog-covers'
 import { BLOG_POSTS } from '@/constants/blog-posts'
+import { BLOG_TAGS } from '@/constants/blog-tags'
 import { BLOG_TOPICS } from '@/constants/blog-topics'
 import { DOCS_BLOCK_KINDS } from '@/constants/docs'
-import type { BlogAuthor, BlogPost, BlogTopic } from '@/types/interfaces/blog'
+import { docsTallyText } from '@/lib/docs-tally'
+import type { BlogAuthor, BlogPost, BlogTag, BlogTopic } from '@/types/interfaces/blog'
 import type { DocsAnchor } from '@/types/interfaces/docs'
 import type { DocsBlock } from '@/types/types/docs'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
@@ -56,6 +59,18 @@ export const blogPostsIn = (topic: BlogTopic): BlogPost[] =>
 export const blogTopicPath = (topic: BlogTopic): string =>
   fillPath(APP_PATHS.BLOG_TOPIC, { topic: topic.id })
 
+export const blogTags = (): BlogTag[] => Object.values(BLOG_TAGS)
+
+export const blogTagOf = (id: string | undefined): BlogTag | null =>
+  blogTags().find((tag) => tag.id === id) ?? null
+
+export const blogTagsFor = (post: BlogPost): BlogTag[] => post.tags.map((tag) => BLOG_TAGS[tag])
+
+export const blogPostsTagged = (tag: BlogTag): BlogPost[] =>
+  blogPosts().filter((post) => post.tags.includes(tag.id))
+
+export const blogTagPath = (tag: BlogTag): string => fillPath(APP_PATHS.BLOG_TAG, { tag: tag.id })
+
 export const blogTopicLinks = (topics: BlogTopic[]): ChoiceLink[] =>
   topics.map((topic) => ({
     value: topic.id,
@@ -63,6 +78,19 @@ export const blogTopicLinks = (topics: BlogTopic[]): ChoiceLink[] =>
     href: blogTopicPath(topic),
     icon: topic.icon,
   }))
+
+export const blogTagLinks = (tags: BlogTag[]): ChoiceLink[] =>
+  tags.map((tag) => ({ value: tag.id, label: tag.label(), href: blogTagPath(tag) }))
+
+const blogCloseness = (post: BlogPost, other: BlogPost): number =>
+  blogTagsFor(other).filter((tag) => post.tags.includes(tag.id)).length +
+  blogTopicsFor(other).filter((topic) => post.topics.includes(topic.id)).length
+
+export const blogPostsNear = (post: BlogPost): BlogPost[] =>
+  blogPosts()
+    .filter((other) => other.slug !== post.slug)
+    .sort((first, second) => blogCloseness(post, second) - blogCloseness(post, first))
+    .slice(0, BLOG_NEAR_POSTS)
 
 export const blogPostPath = (post: BlogPost): string =>
   fillPath(APP_PATHS.BLOG_POST, { post: post.slug })
@@ -93,9 +121,6 @@ export const blogCoverSeed = (post: BlogPost): number =>
 
 export const blogChanged = (post: BlogPost): string => post.updated ?? post.published
 
-export const blogUpdated = (post: BlogPost): string | null =>
-  blogChanged(post) === post.published ? null : blogChanged(post)
-
 export const blogDate = (day: string): string =>
   new Intl.DateTimeFormat(getLocale(), BLOG_DATE_FORMAT).format(new Date(`${day}${BLOG_DAY_START}`))
 
@@ -107,6 +132,7 @@ const textOf = (block: DocsBlock): string[] => {
     return block.items
   }
   if (block.kind === DOCS_BLOCK_KINDS.TABLE) return [...block.head, ...block.rows.flat()]
+  if (block.kind === DOCS_BLOCK_KINDS.TALLY) return docsTallyText(block)
   if (block.kind === DOCS_BLOCK_KINDS.WALKTHROUGH) {
     return block.steps.flatMap((step) => [step.title, step.text])
   }

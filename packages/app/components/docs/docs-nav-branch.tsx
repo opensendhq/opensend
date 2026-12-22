@@ -1,4 +1,5 @@
 import {
+  DOCS_NAV_CAPTION_CLASS,
   DOCS_NAV_LINE_CLASS,
   DOCS_NAV_LINE_ID,
   DOCS_NAV_PILL_ID,
@@ -13,6 +14,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@repo/ui/components/collapsible'
+import { LanguageMark } from '@repo/ui/components/docs/language-mark'
 import { MethodTag } from '@repo/ui/components/method-tag'
 import { TabIndicator } from '@repo/ui/components/tab-indicator'
 import { SHELL_NAV_INDICATOR_CLASS } from '@repo/ui/constants/shell'
@@ -80,6 +82,9 @@ export function DocsNavBranch({ item, path, onNavigate }: DocsNavBranchProps) {
         <ul className="mt-0.5 mb-2 ml-[15px] border-l">
           {children.map((child) => (
             <li key={child.to}>
+              {child.caption ? (
+                <p className={DOCS_NAV_CAPTION_CLASS}>{child.caption()}</p>
+              ) : null}
               <PageLink
                 ref={child.to === path ? current : undefined}
                 to={child.to}
@@ -94,6 +99,7 @@ export function DocsNavBranch({ item, path, onNavigate }: DocsNavBranchProps) {
                     className={DOCS_NAV_LINE_CLASS}
                   />
                 ) : null}
+                {child.mark ? <LanguageMark language={child.mark} /> : null}
                 <span className="min-w-0 flex-1 truncate">{child.label}</span>
                 {child.verb ? <MethodTag method={child.verb} /> : null}
               </PageLink>

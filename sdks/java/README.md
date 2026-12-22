@@ -16,11 +16,11 @@ It runs on a server, where your API key stays out of reach of the people who ope
 <dependency>
     <groupId>sh.opensend</groupId>
     <artifactId>opensend</artifactId>
-    <version>1.1.0</version>
+    <version>1.2.0</version>
 </dependency>
 ```
 
-With Gradle it is `implementation("sh.opensend:opensend:1.1.0")`.
+With Gradle it is `implementation("sh.opensend:opensend:1.2.0")`.
 
 ## Send an email
 

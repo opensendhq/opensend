@@ -81,7 +81,7 @@ import {
 } from '#api/constants/dashboard-automations'
 import { flowIdOf } from '#api/lib/dashboard/automation-flow'
 import { blankState } from '#api/lib/dashboard/automation-session'
-import { DASHBOARD_STARTER_PLAN } from '#api/constants/dashboard-defaults'
+import { DASHBOARD_FREE_PLAN } from '#api/constants/dashboard-defaults'
 import {
   DASHBOARD_ACTOR_KINDS,
   DASHBOARD_COLLECTIONS,
@@ -408,7 +408,7 @@ const aloneIn = async (store: DashboardStore): Promise<void> => {
   }
 }
 
-const onStarterPlan = async (store: DashboardStore): Promise<void> => {
+const onFreePlan = async (store: DashboardStore): Promise<void> => {
   const workspace = await store.get(
     DASHBOARD_COLLECTIONS.WORKSPACES,
     DASHBOARD_DEMO_WORKSPACE_ID,
@@ -417,7 +417,7 @@ const onStarterPlan = async (store: DashboardStore): Promise<void> => {
   if (!workspace) return
   await store.put(DASHBOARD_COLLECTIONS.WORKSPACES, {
     ...workspace,
-    plan: { ...workspace.plan, id: DASHBOARD_STARTER_PLAN.id },
+    plan: { ...workspace.plan, id: DASHBOARD_FREE_PLAN.id },
   })
 }
 
@@ -488,7 +488,7 @@ export const docsWorldFor = async (
   turns: DashboardDocsAskTurn[] = DASHBOARD_DOCS_ASK_TURNS,
 ): Promise<DashboardDocsWorld> => {
   const world = await docsWorld(turns)
-  if (DASHBOARD_DOCS_FREE_PLAN_CALLS.includes(name)) await onStarterPlan(world.store)
+  if (DASHBOARD_DOCS_FREE_PLAN_CALLS.includes(name)) await onFreePlan(world.store)
   if (DASHBOARD_DOCS_ALONE_CALLS.includes(name)) await aloneIn(world.store)
   if (DASHBOARD_DOCS_OWN_SERVER_CALLS.includes(name)) await onOwnServer(world)
   if (DASHBOARD_DOCS_IMPORT_STARTED_CALLS.includes(name)) await importStarted(world, false)

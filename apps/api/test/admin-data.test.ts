@@ -384,7 +384,6 @@ const seeded = async (): Promise<{ world: World; ada: Browser }> => {
     system: 'macos',
     device: 'desktop',
   })
-  row(world, 'usage_reports', 'ws_acme', 'use_1', NOW - HOUR, { limitId: 'transactional', units: 3, dueAt: null })
 
   const ada = world.browser()
   const signedIn = await ada.signIn(ADMIN_WORLD.ADA)
@@ -951,6 +950,7 @@ describe('the list of workspaces', () => {
         renewsAt: new Date(NOW + 20 * DAY).toISOString(),
         paidUntil: null,
         cancelsAt: null,
+        next: null,
         held: false,
       },
       owner: { userId: 'u_lin', name: 'Lin Park', email: 'lin@example.com' },
@@ -971,6 +971,21 @@ describe('the list of workspaces', () => {
       owner: null,
       members: 0,
       sent: 0,
+    })
+  })
+
+  test('names the plan a workspace moves to at its renewal', async () => {
+    const { world, ada } = await seeded()
+    workspace(world, 'ws_moving', 'On The Move', 'moving', NOW - DAY, {
+      id: 'max',
+      next: { planId: 'starter', interval: 'month', startsAt: NOW + 9 * DAY },
+    })
+    const answer = await get(ada, ADMIN_API_PATHS.WORKSPACES, { q: 'moving' })
+    expect(answer.body.data).toHaveLength(1)
+    expect(answer.body.data[0].plan).toMatchObject({
+      id: 'max',
+      cancelsAt: null,
+      next: { name: 'Starter', startsAt: new Date(NOW + 9 * DAY).toISOString() },
     })
   })
 
@@ -1180,12 +1195,12 @@ describe('one workspace', () => {
       sentEver: 870,
     })
     expect(body.usage).toEqual([
-      { id: 'transactional', used: 4200, limit: 10_000 },
-      { id: 'marketing', used: 800, limit: 10_000 },
-      { id: 'received', used: 10, limit: 10_000 },
-      { id: 'contacts', used: 1500, limit: 20_000 },
-      { id: 'domains', used: 2, limit: 50 },
-      { id: 'members', used: 2, limit: 5 },
+      { id: 'transactional', used: 4200, limit: 100_000 },
+      { id: 'marketing', used: 800, limit: 100_000 },
+      { id: 'received', used: 10, limit: 100_000 },
+      { id: 'contacts', used: 1500, limit: 200_000 },
+      { id: 'domains', used: 2, limit: null },
+      { id: 'members', used: 2, limit: null },
       { id: 'requests', used: 99, limit: 1_000_000 },
     ])
     expect(body.memberList).toEqual([

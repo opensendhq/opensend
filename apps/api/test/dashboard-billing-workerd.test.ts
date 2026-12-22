@@ -1,10 +1,6 @@
 import { afterAll, describe, expect, test } from 'bun:test'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import {
-  DASHBOARD_BILLING_EXTRA_EVENT,
-  DASHBOARD_BILLING_EXTRA_PROPERTY,
-} from '#api/constants/dashboard-plans'
-import {
   DASHBOARD_BILLING_INTERVALS,
   DASHBOARD_PLAN_IDS,
   DASHBOARD_REFUSALS,
@@ -46,7 +42,6 @@ const RESULT_MARK = 'BILLING_WORKERD_RESULT '
 const STAND_IN_HOST = 'stand-in.test'
 const POLAR_HOST = 'api.polar.sh'
 const RETURN_URL = 'https://app.example.test/billing'
-const USED_AT = Date.UTC(2026, 11, 13, 8, 0, 0)
 
 const workerdBinary = (): string => {
   const fromApi = createRequire(joinPath(API_ROOT, 'package.json'))
@@ -77,9 +72,16 @@ export default {
       name: 'Ada Lovelace',
       returnUrl: ${JSON.stringify(RETURN_URL)},
     })
+    await port.checkout({
+      workspaceId: 'ws_2',
+      planId: ${JSON.stringify(DASHBOARD_PLAN_IDS.PRO)},
+      interval: ${JSON.stringify(DASHBOARD_BILLING_INTERVALS.MONTH)},
+      email: 'grace@example.com',
+      name: 'Second',
+      returnUrl: ${JSON.stringify(RETURN_URL)},
+    })
     const portal = await port.portal('ws_1', ${JSON.stringify(RETURN_URL)})
     const invoices = await port.invoices('ws_1')
-    await port.usage([{ id: 'use_1', workspaceId: 'ws_1', units: 3, at: ${USED_AT} }])
     await fetch('https://${STAND_IN_HOST}/mode/down')
     let refused = ''
     try {
@@ -95,6 +97,11 @@ export default {
 
 const standIn = `let mode = 'up'
 const asked = []
+const known = { 'grace@example.com': [{ id: 'cus_1', external_id: 'ws_1' }] }
+const customersFor = (request, url) =>
+  request.method === 'POST'
+    ? { id: 'cus_2' }
+    : { items: known[url.searchParams.get('email')] ?? [], pagination: { total_count: 1, max_page: 1 } }
 const answers = {
   '/v1/checkouts/': { id: 'co_1', url: 'https://polar.example.test/checkout/co_1' },
   '/v1/customer-sessions/': { id: 'cs_1', customer_portal_url: 'https://polar.example.test/portal/cs_1' },
@@ -112,7 +119,6 @@ const answers = {
     ],
     pagination: { total_count: 1, max_page: 1 },
   },
-  '/v1/events/ingest': { inserted: 1 },
 }
 
 export default {
@@ -133,7 +139,11 @@ export default {
       body: text ? JSON.parse(text) : null,
     })
     if (mode === 'down') return new Response('down', { status: 503 })
-    return Response.json(answers[url.pathname] ?? {}, { status: answers[url.pathname] ? 200 : 404 })
+    if (url.pathname === '/v1/customers/') return Response.json(customersFor(request, url))
+    const answer = answers[url.pathname]
+    return answer
+      ? Response.json(answer)
+      : Response.json({ error: 'ResourceNotFound', detail: 'Not found' }, { status: 404 })
   },
 }
 `
@@ -225,29 +235,29 @@ describe("the payment service's SDK in Cloudflare's own runtime", () => {
   test('every request goes to the service at the dated version, written as its API writes it', () => {
     const asked = outcome?.asked ?? []
     expect(asked.map((each) => [each.method, each.host, each.path, each.version])).toEqual([
+      ['GET', POLAR_HOST, '/v1/customers/', POLAR_API_VERSION],
+      ['POST', POLAR_HOST, '/v1/checkouts/', POLAR_API_VERSION],
+      ['GET', POLAR_HOST, '/v1/customers/', POLAR_API_VERSION],
+      ['GET', POLAR_HOST, '/v1/customers/external/ws_2', POLAR_API_VERSION],
+      ['POST', POLAR_HOST, '/v1/customers/', POLAR_API_VERSION],
       ['POST', POLAR_HOST, '/v1/checkouts/', POLAR_API_VERSION],
       ['POST', POLAR_HOST, '/v1/customer-sessions/', POLAR_API_VERSION],
       ['GET', POLAR_HOST, '/v1/orders/', POLAR_API_VERSION],
-      ['POST', POLAR_HOST, '/v1/events/ingest', POLAR_API_VERSION],
       ['POST', POLAR_HOST, '/v1/customer-sessions/', POLAR_API_VERSION],
     ])
-    expect(asked[0]?.body).toMatchObject({
+    expect(asked[1]?.body).toMatchObject({
       products: ['prod_pro'],
       external_customer_id: 'ws_1',
       customer_email: 'ada@example.com',
       success_url: RETURN_URL,
     })
-    expect(asked[3]?.body).toEqual({
-      events: [
-        {
-          name: DASHBOARD_BILLING_EXTRA_EVENT,
-          external_customer_id: 'ws_1',
-          external_id: 'use_1',
-          timestamp: new Date(USED_AT).toISOString(),
-          metadata: { [DASHBOARD_BILLING_EXTRA_PROPERTY]: 3 },
-        },
-      ],
+    expect(asked[4]?.body).toEqual({
+      type: 'team',
+      external_id: 'ws_2',
+      name: 'Second',
+      owner: { email: 'grace@example.com' },
     })
+    expect(asked[5]?.body).toMatchObject({ external_customer_id: 'ws_2' })
   })
 
   test('a service that is down is billing that cannot be reached', () => {

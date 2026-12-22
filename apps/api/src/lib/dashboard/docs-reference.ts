@@ -19,6 +19,9 @@ import {
   DASHBOARD_DOCS_SCOPE_DETAILS,
   DASHBOARD_DOCS_SDK_CODES,
 } from '#api/constants/dashboard-docs'
+import { DASHBOARD_CLI_SESSIONS_HEAD } from '#api/constants/dashboard-cli-sessions'
+import { DASHBOARD_DOCS_MOVES_HEAD } from '#api/constants/dashboard-docs-moves'
+import { DASHBOARD_DOCS_STACKS_HEAD } from '#api/constants/dashboard-docs-stacks'
 import { DASHBOARD_REFUSAL_DETAILS } from '#api/constants/dashboard-refusals'
 import {
   DASHBOARD_ERROR_CODES,
@@ -69,6 +72,7 @@ import { pythonLanguage } from '#api/lib/sdk-languages/python'
 import { rubyLanguage } from '#api/lib/sdk-languages/ruby'
 import { rustLanguage } from '#api/lib/sdk-languages/rust'
 import type { DashboardMethod } from '#api/types/interfaces/dashboard'
+import type { DashboardCliPrint } from '#api/types/interfaces/dashboard-cli-sessions'
 import type {
   DashboardDocsCliFacts,
   DashboardDocsLaravelFacts,
@@ -83,6 +87,7 @@ import type {
   DashboardDocsScope,
   DashboardDocsSdkFacts,
 } from '#api/types/interfaces/dashboard-docs'
+import type { DashboardDocsStackPrint } from '#api/types/interfaces/dashboard-docs-stacks'
 import type {
   DashboardDocsPost,
   DashboardDocsSource,
@@ -245,7 +250,7 @@ const laravelFacts = (): DashboardDocsLaravelFacts => ({
   signatureHeader: OPENSEND_SIGNATURE_HEADER,
 })
 
-const cliFacts = (): DashboardDocsCliFacts => ({
+export const docsCliFacts = (): DashboardDocsCliFacts => ({
   bin: CLI_BIN,
   package: CLI_PACKAGE,
   version: CLI_VERSION,
@@ -260,6 +265,7 @@ const cliFacts = (): DashboardDocsCliFacts => ({
   exits: CLI_EXIT_LINES,
   clients: CLI_MCP_CLIENTS.map((client) => ({
     id: client.id,
+    typed: client.aliases[0] ?? client.id,
     name: client.name,
     how: client.how,
     config: client.config(CLI_BIN, CLI_BIN, CLI_MCP_SERVE_ARGS),
@@ -286,7 +292,7 @@ export const docsReferenceOf = (source: DashboardDocsSource): DashboardDocsRefer
     sdk: sdkFacts(),
     languages: sdkLanguageFacts(),
     laravel: laravelFacts(),
-    cli: cliFacts(),
+    cli: docsCliFacts(),
     snippets: source.snippets,
   }
   return {
@@ -309,3 +315,12 @@ export const docsMethodsFile = (reference: DashboardDocsReference): string =>
 
 export const docsStartersFile = (reference: DashboardDocsReference): string =>
   `${DASHBOARD_DOCS_STARTERS_HEAD.join('\n')}${pretty(reference.starters)}\n`
+
+export const docsMovesFile = (moves: Record<string, string>): string =>
+  `${DASHBOARD_DOCS_MOVES_HEAD}${pretty(moves)}\n`
+
+export const docsStacksFile = (stacks: Record<string, DashboardDocsStackPrint>): string =>
+  `${DASHBOARD_DOCS_STACKS_HEAD.join('\n')}${pretty(stacks)}\n`
+
+export const cliSessionsFile = (sessions: Record<string, DashboardCliPrint>): string =>
+  `${DASHBOARD_CLI_SESSIONS_HEAD.join('\n')}${pretty(sessions)}\n`

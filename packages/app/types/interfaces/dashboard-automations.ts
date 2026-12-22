@@ -11,6 +11,7 @@ export interface DashboardAutomationItem {
   description: string
   trigger: string
   status: DashboardAutomationStatus
+  waiting?: boolean
   stopped: string
   active: number
   entered: number

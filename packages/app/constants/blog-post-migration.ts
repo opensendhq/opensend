@@ -3,6 +3,7 @@ import { BLOG_COVER_SCENES } from '@/constants/blog-cover-scenes'
 import { BLOG_COVER_STICKER_IMPORT } from '@/constants/blog-cover-stickers'
 import { BLOG_LINKS } from '@/constants/blog-links'
 import { BLOG_SLUGS } from '@/constants/blog-slugs'
+import { BLOG_TAG_IDS } from '@/constants/blog-tag-ids'
 import { BLOG_TOPIC_IDS } from '@/constants/blog-topic-ids'
 import {
   DOCS_BASH,
@@ -28,6 +29,7 @@ export const BLOG_POST_MIGRATION: BlogPost = {
   updated: '2026-12-17',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topics: [BLOG_TOPIC_IDS.GUIDES, BLOG_TOPIC_IDS.RESEND],
+  tags: [BLOG_TAG_IDS.EMAIL_API, BLOG_TAG_IDS.DNS],
   cover: {
     tone: FEATURE_TONES.GREEN,
     scene: BLOG_COVER_SCENES.SWAP,

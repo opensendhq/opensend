@@ -54,7 +54,7 @@ curl -X POST "$OPENSEND_API_URL/v1/emails" \
   }'
 ```
 
-The answer is the email with its `id` and its `status`. [Getting started](https://opensend.sh/docs) has the rest.
+The answer is the email with its `id` and its `status`. [Getting started](https://opensend.sh/docs) has the rest, and [Quickstarts](https://opensend.sh/docs/quickstarts) takes you from an app in your language or framework to a sent email and a webhook you can check.
 
 ## Every way in
 
@@ -66,14 +66,14 @@ Every method is declared once, and its REST endpoint, its MCP tool, its SDK meth
 | MCP server | `https://mcp.opensend.sh` ([MCP](https://opensend.sh/docs/mcp)) | Live |
 | Dashboard | [app.opensend.sh](https://app.opensend.sh) | Live |
 | TypeScript SDK | [`@open-send/sdk`](https://www.npmjs.com/package/@open-send/sdk), for your server: it refuses to start in a web page ([SDK](https://opensend.sh/docs/sdk)) | Live, 1.6.0 on npm |
-| Python SDK | [`opensend-sdk`](https://pypi.org/project/opensend-sdk/), imported as `opensend`, for Python 3.11 and newer, from the same list of methods ([SDK](https://opensend.sh/docs/sdk#python)) | Live, 1.2.0 on PyPI |
-| Ruby SDK | [`opensend-sdk`](https://rubygems.org/gems/opensend-sdk), required as `opensend`, for Ruby 3.3 and newer, from the same list of methods ([SDK](https://opensend.sh/docs/sdk#ruby)) | Live, 1.1.0 on RubyGems |
-| Go SDK | [`github.com/opensendhq/opensend-go`](https://github.com/opensendhq/opensend-go), for Go 1.26 and newer, from the same list of methods ([SDK](https://opensend.sh/docs/sdk#go)) | Live, 1.2.0 as a Go module |
-| PHP SDK | [`opensend/sdk`](https://packagist.org/packages/opensend/sdk), the namespace `OpenSend`, for PHP 8.2 and newer, from the same list of methods ([SDK](https://opensend.sh/docs/sdk#php)) | Live, 1.1.0 on Packagist |
-| Java SDK | [`sh.opensend:opensend`](https://central.sonatype.com/artifact/sh.opensend/opensend), the package `sh.opensend`, for Java 17 and newer, with no dependency, from the same list of methods ([SDK](https://opensend.sh/docs/sdk#java)) | Live, 1.1.0 on Maven Central |
-| .NET SDK | [`OpenSend`](https://www.nuget.org/packages/OpenSend), the namespace `OpenSend`, for .NET 8 and newer, with no dependency, from the same list of methods ([SDK](https://opensend.sh/docs/sdk#dotnet)) | Live, 1.1.0 on NuGet |
-| Rust SDK | [`opensend`](https://crates.io/crates/opensend), for Rust 1.88 and newer, with calls that block and need no async runtime, from the same list of methods ([SDK](https://opensend.sh/docs/sdk#rust)) | Live, 1.1.0 on crates.io |
-| Laravel package | [`opensend/laravel`](https://packagist.org/packages/opensend/laravel), for Laravel 12 and 13: your application's mail through the API, the API behind a facade and webhooks as events, on the PHP SDK ([SDK](https://opensend.sh/docs/sdk#laravel)) | Live, 1.2.0 on Packagist |
+| Python SDK | [`opensend-sdk`](https://pypi.org/project/opensend-sdk/), imported as `opensend`, for Python 3.11 and newer, from the same list of methods ([Python](https://opensend.sh/docs/python)) | Live, 1.2.0 on PyPI |
+| Ruby SDK | [`opensend-sdk`](https://rubygems.org/gems/opensend-sdk), required as `opensend`, for Ruby 3.3 and newer, from the same list of methods ([Ruby](https://opensend.sh/docs/ruby)) | Live, 1.1.0 on RubyGems |
+| Go SDK | [`github.com/opensendhq/opensend-go`](https://github.com/opensendhq/opensend-go), for Go 1.26 and newer, from the same list of methods ([Go](https://opensend.sh/docs/go)) | Live, 1.2.0 as a Go module |
+| PHP SDK | [`opensend/sdk`](https://packagist.org/packages/opensend/sdk), the namespace `OpenSend`, for PHP 8.2 and newer, from the same list of methods ([PHP](https://opensend.sh/docs/php)) | Live, 1.1.0 on Packagist |
+| Java SDK | [`sh.opensend:opensend`](https://central.sonatype.com/artifact/sh.opensend/opensend), the package `sh.opensend`, for Java 17 and newer, with no dependency, from the same list of methods ([Java](https://opensend.sh/docs/java)) | Live, 1.1.0 on Maven Central |
+| .NET SDK | [`OpenSend`](https://www.nuget.org/packages/OpenSend), the namespace `OpenSend`, for .NET 8 and newer, with no dependency, from the same list of methods ([.NET](https://opensend.sh/docs/dotnet)) | Live, 1.1.0 on NuGet |
+| Rust SDK | [`opensend`](https://crates.io/crates/opensend), for Rust 1.88 and newer, with calls that block and need no async runtime, from the same list of methods ([Rust](https://opensend.sh/docs/rust)) | Live, 1.1.0 on crates.io |
+| Laravel package | [`opensend/laravel`](https://packagist.org/packages/opensend/laravel), for Laravel 12 and 13: your application's mail through the API, the API behind a facade and webhooks as events, on the PHP SDK ([Laravel](https://opensend.sh/docs/laravel)) | Live, 1.2.0 on Packagist |
 | Command line | [`@open-send/cli`](https://www.npmjs.com/package/@open-send/cli), the `opensend` command ([Command line](https://opensend.sh/docs/cli)) | Live, 1.4.0 on npm |
 
 To give an agent the API, add the MCP server to its client. This is the entry for Claude Code, in `.mcp.json`:
@@ -108,6 +108,8 @@ const resend = new Resend(process.env.RESEND_API_KEY, {
 
 Or leave the code as it is and set `RESEND_BASE_URL=https://api.opensend.sh/v1/resend`. The keys your programs hold can be enrolled, the account comes over with one request, and each domain moves when you are ready. [Coming from Resend](https://opensend.sh/docs/resend) walks through it.
 
+Coming from SendGrid, Mailgun, Postmark, Mailchimp or Customer.io, the code changes and the data comes along: each has [a guide](https://opensend.sh/docs/migrate) with the same call before and after, and scripts that bring what that service lets you take.
+
 ## Self-hosting
 
 OpenSend also runs on a server of your own: the dashboard, the API and the database in one program, which sends with its own engine or through Nextmail or OpenEmail. One line installs it on any Linux server, with Docker, https and the mail ports set up, and ends with the link to its setup page:
@@ -135,12 +137,12 @@ A server with 1 vCPU, 1 GB of memory and 20 GB of disk is enough to start. With 
 | Start | Email | Build |
 | --- | --- | --- |
 | [Getting started](https://opensend.sh/docs) | [Sending email](https://opensend.sh/docs/sending) | [API reference](https://opensend.sh/docs/api) |
-| [Authentication](https://opensend.sh/docs/authentication) | [Receiving email](https://opensend.sh/docs/receiving) | [SDK](https://opensend.sh/docs/sdk) |
-| [Domains](https://opensend.sh/docs/domains) | [Templates](https://opensend.sh/docs/templates) | [Command line](https://opensend.sh/docs/cli) |
-| [Sandbox](https://opensend.sh/docs/sandbox) | [Broadcasts and audiences](https://opensend.sh/docs/broadcasts) | [MCP](https://opensend.sh/docs/mcp) |
-| [Errors](https://opensend.sh/docs/errors) | [Automations](https://opensend.sh/docs/automations) | [Webhooks](https://opensend.sh/docs/webhooks) |
-| [Limits](https://opensend.sh/docs/limits) | [Suppressions](https://opensend.sh/docs/suppressions) | [Coming from Resend](https://opensend.sh/docs/resend) |
-| [Self-hosting](https://opensend.sh/docs/self-hosting) | | [Connect other tools](https://opensend.sh/docs/connections) |
+| [Quickstarts](https://opensend.sh/docs/quickstarts) | [Receiving email](https://opensend.sh/docs/receiving) | [SDK](https://opensend.sh/docs/sdk) |
+| [Authentication](https://opensend.sh/docs/authentication) | [Templates](https://opensend.sh/docs/templates) | [Command line](https://opensend.sh/docs/cli) |
+| [Domains](https://opensend.sh/docs/domains) | [Broadcasts and audiences](https://opensend.sh/docs/broadcasts) | [MCP](https://opensend.sh/docs/mcp) |
+| [Sandbox](https://opensend.sh/docs/sandbox) | [Automations](https://opensend.sh/docs/automations) | [Webhooks](https://opensend.sh/docs/webhooks) |
+| [Errors](https://opensend.sh/docs/errors) | [Suppressions](https://opensend.sh/docs/suppressions) | [Migrate](https://opensend.sh/docs/migrate) |
+| [Limits](https://opensend.sh/docs/limits) | [Self-hosting](https://opensend.sh/docs/self-hosting) | [Connect other tools](https://opensend.sh/docs/connections) |
 
 Every page of the site and the docs has a Markdown twin at its own address plus `.md`, and [llms.txt](https://opensend.sh/llms.txt) lists them for agents.
 

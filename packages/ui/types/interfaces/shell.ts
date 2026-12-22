@@ -179,6 +179,7 @@ export interface BreadcrumbItem {
   id: string
   label: string
   href?: string
+  icon?: ComponentType<ToneIconProps>
 }
 
 export interface BreadcrumbsProps {
@@ -194,6 +195,7 @@ export interface PropertyListItem {
   value?: ReactNode
   tokens?: Token[]
   copy?: string
+  counted?: boolean
   mono?: boolean
   field?: boolean
   action?: ReactNode
@@ -212,6 +214,10 @@ export interface PropertyListProps {
 }
 
 export interface PropertyRowProps {
+  item: PropertyListItem
+}
+
+export interface PropertyValueProps {
   item: PropertyListItem
 }
 
@@ -299,7 +305,7 @@ export interface IconTileProps {
 export interface UsageMeterProps {
   label: string
   used: number
-  limit: number
+  limit: number | null
   caption?: ReactNode
   format?: (value: number) => string
   className?: string

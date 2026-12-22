@@ -12,7 +12,6 @@ import {
   ADMIN_POLAR_PARAMS,
   ADMIN_POLAR_SANDBOX_SERVER,
   ADMIN_POLAR_TIMEOUT_MS,
-  ADMIN_USAGE_REPORTS_MAX,
 } from '#api/constants/admin-billing'
 import { POLAR_API_VERSION, POLAR_VERSION_HEADER } from '#api/constants/polar'
 import { ADMIN_UNKNOWN } from '#api/constants/admin-contract'
@@ -27,9 +26,7 @@ import {
   adminIso,
   adminJson,
   adminNumber,
-  adminNumberOrNull,
   adminRow,
-  adminRows,
   adminText,
   adminTextOrNull,
   adminWhere,
@@ -42,13 +39,9 @@ import type {
   AdminBillingOrder,
   AdminBillingSubscription,
   AdminBillingTotal,
-  AdminBillingUsage,
   AdminWorkspaceBillingBody,
 } from '#api/types/interfaces/admin-contract'
-import type {
-  AdminUsageReportRecord,
-  AdminWorkspaceRecord,
-} from '#api/types/interfaces/admin-data'
+import type { AdminWorkspaceRecord } from '#api/types/interfaces/admin-data'
 import type { DashboardSqlDatabase } from '#api/types/interfaces/dashboard'
 
 const log = createLog(ADMIN_LOG_SCOPE)
@@ -185,17 +178,6 @@ const totalsOf = (orders: AdminBillingOrder[]): AdminBillingTotal[] => {
   return [...totals.values()]
 }
 
-const usageOf = (record: AdminUsageReportRecord): AdminBillingUsage => {
-  const data = adminJson(record.data)
-  return {
-    id: record.id,
-    at: adminIso(adminNumber(record.createdAt)),
-    limitId: adminText(adminField(data, 'limitId')) || ADMIN_UNKNOWN,
-    units: adminNumber(adminField(data, 'units')),
-    reported: adminNumberOrNull(adminField(data, 'dueAt')) === null,
-  }
-}
-
 const byStart = (left: AdminBillingSubscription, right: AdminBillingSubscription): number =>
   (right.startedAt ?? '').localeCompare(left.startedAt ?? '')
 
@@ -214,22 +196,16 @@ export const adminWorkspaceBilling = async (
   const plan = adminField(adminJson(record.data), 'plan')
   const offer = dashboardPlanOffer(adminText(adminField(plan, 'id')))
   const yearly = adminField(plan, 'interval') === DASHBOARD_BILLING_INTERVALS.YEAR
-  const reports = await adminRows<AdminUsageReportRecord>(db, ADMIN_SQL.USAGE_REPORTS, [
-    id,
-    ADMIN_USAGE_REPORTS_MAX,
-  ])
   const known: AdminWorkspaceBillingBody = {
     connected: Boolean(billing),
     reachable: true,
     priceCents: offer ? (yearly ? offer.yearlyPriceCents : offer.priceCents) : null,
-    extraEmailCents: offer?.extraEmailCents ?? null,
     customer: null,
     subscriptions: [],
     orders: [],
     ordersTotal: 0,
     ordersShown: 0,
     totals: [],
-    usage: reports.map(usageOf),
   }
   if (!billing) return known
   try {

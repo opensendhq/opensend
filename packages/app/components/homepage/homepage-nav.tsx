@@ -2,6 +2,7 @@ import { HomepageNavPanel } from '@/components/homepage/homepage-nav-panel'
 import {
   HOMEPAGE_LINK_PRICING,
   HOMEPAGE_NAV_PRICING_AFTER,
+  HOMEPAGE_NAV_TRIGGER_CLASS,
   HOMEPAGE_SITE_MENUS,
 } from '@/constants/homepage-site'
 import { homepageSitePage } from '@/lib/homepage-site'
@@ -18,6 +19,7 @@ import {
 } from '@repo/ui/components/navigation-menu'
 import { Fragment } from 'react'
 import { PageLink } from '@repo/ui/components/page-link'
+import { cn } from '@repo/ui/lib/utils'
 import { useLocation } from 'react-router'
 
 export function HomepageNav() {
@@ -33,6 +35,7 @@ export function HomepageNav() {
               <NavigationMenuTrigger
                 href={menu.overview?.to}
                 aria-current={page?.menu?.id === menu.id ? 'true' : undefined}
+                className={HOMEPAGE_NAV_TRIGGER_CLASS}
               >
                 {menu.label()}
               </NavigationMenuTrigger>
@@ -46,7 +49,7 @@ export function HomepageNav() {
                   <PageLink
                     to={APP_PATHS.PRICING}
                     aria-current={page?.link.id === HOMEPAGE_LINK_PRICING.id ? 'page' : undefined}
-                    className={navigationMenuTriggerStyle()}
+                    className={cn(navigationMenuTriggerStyle(), HOMEPAGE_NAV_TRIGGER_CLASS)}
                   >
                     {m['homepage.menu.pricing']()}
                   </PageLink>
