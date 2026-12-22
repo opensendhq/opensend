@@ -114,6 +114,13 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         to: docs('mcp'),
       },
       {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.AGENTS,
+        lead: () => m['site.changelog.notes.mcpOptOutLead'](),
+        line: () => m['site.changelog.notes.mcpOptOutLine'](),
+        to: docs('mcp'),
+      },
+      {
         kind: SITE_CHANGELOG_KINDS.NEW,
         area: SITE_CHANGELOG_AREAS.HOSTING,
         lead: () => m['site.changelog.notes.selfHostButtonLead'](),

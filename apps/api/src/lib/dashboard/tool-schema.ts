@@ -7,7 +7,10 @@ import {
 } from '#api/constants/dashboard-json-schema'
 import { methodSchemaOf } from '#api/lib/dashboard/catalog'
 import type { DashboardMethod } from '#api/types/interfaces/dashboard'
-import type { DashboardJsonSchema } from '#api/types/interfaces/dashboard-surfaces'
+import type {
+  DashboardJsonSchema,
+  DashboardToolWithheld,
+} from '#api/types/interfaces/dashboard-surfaces'
 
 const isSchema = (value: unknown): value is DashboardJsonSchema =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -61,21 +64,40 @@ const briefOf = (schema: DashboardJsonSchema, shape: string): DashboardJsonSchem
   }
 }
 
-const shortened = (
+const changedAt = (
   schema: DashboardJsonSchema,
   path: string[],
-  shape: string,
+  change: (field: DashboardJsonSchema) => DashboardJsonSchema | null,
 ): DashboardJsonSchema => {
   const [field = '', ...rest] = path
   const found = schema.properties?.[field]
   if (found) {
-    const next = rest.length === 0 ? briefOf(found, shape) : shortened(found, rest, shape)
-    return { ...schema, properties: { ...schema.properties, [field]: next } }
+    const next = rest.length === 0 ? change(found) : changedAt(found, rest, change)
+    const { [field]: _found, ...others } = schema.properties ?? {}
+    return { ...schema, properties: next ? { ...schema.properties, [field]: next } : others }
   }
-  if (isSchema(schema.items)) return { ...schema, items: shortened(schema.items, path, shape) }
+  if (isSchema(schema.items)) return { ...schema, items: changedAt(schema.items, path, change) }
   if (!Array.isArray(schema.anyOf)) return schema
-  return { ...schema, anyOf: membersOf(schema).map((member) => shortened(member, path, shape)) }
+  return { ...schema, anyOf: membersOf(schema).map((member) => changedAt(member, path, change)) }
 }
+
+const without = (
+  field: DashboardJsonSchema,
+  { value }: DashboardToolWithheld,
+): DashboardJsonSchema | null =>
+  Array.isArray(field.enum) ? { ...field, enum: field.enum.filter((entry) => entry !== value) } : null
+
+const holds = (input: unknown, path: string[], value: string | boolean): boolean => {
+  if (Array.isArray(input)) return input.some((entry) => holds(entry, path, value))
+  const [field, ...rest] = path
+  if (field === undefined) return input === value
+  return isSchema(input) && holds(input[field], rest, value)
+}
+
+const pathOf = (path: string): string[] => path.split(DASHBOARD_TOOL_BRIEF_SEPARATOR)
+
+export const withheldFrom = (method: DashboardMethod, input: unknown): string | null =>
+  method.asTool?.withheld?.find(({ path, value }) => holds(input, pathOf(path), value))?.why ?? null
 
 export const toolFieldsOf = (method: DashboardMethod): Record<string, DashboardJsonSchema> => {
   const hidden = method.asTool?.hidden ?? []
@@ -94,10 +116,18 @@ export const toolSchemaOf = (method: DashboardMethod): DashboardJsonSchema => {
       properties: toolFieldsOf(method),
     }).filter(([key]) => key !== DASHBOARD_JSON_SCHEMA_DIALECT_KEY),
   )
-  const brief = Object.entries(method.asTool?.brief ?? {}).reduce(
-    (schema, [path, shape]) =>
-      shortened(schema, path.split(DASHBOARD_TOOL_BRIEF_SEPARATOR), shape),
+  const allowed = (method.asTool?.withheld ?? []).reduce(
+    (schema, entry) => changedAt(schema, pathOf(entry.path), (field) => without(field, entry)),
     whole,
+  )
+  const reworded = Object.entries(method.asTool?.fields ?? {}).reduce(
+    (schema, [path, description]) =>
+      changedAt(schema, pathOf(path), (field) => ({ ...field, description })),
+    allowed,
+  )
+  const brief = Object.entries(method.asTool?.brief ?? {}).reduce(
+    (schema, [path, shape]) => changedAt(schema, pathOf(path), (field) => briefOf(field, shape)),
+    reworded,
   )
   return flattened(brief) as DashboardJsonSchema
 }

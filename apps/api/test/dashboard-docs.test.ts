@@ -96,6 +96,9 @@ const curlRequestOf = (command: string, key: string): Request => {
   return new Request(url, init)
 }
 
+const toolWordingOf = (name: string): string | undefined =>
+  dashboardToolMethods().find((method) => method.name === name)?.asTool?.description
+
 describe('the docs reference', () => {
   test('the generated files are what the method list builds today', () => {
     expect(readFileSync(resolve(GENERATED, DASHBOARD_DOCS_INDEX_FILE), 'utf8')).toBe(docsIndexFile(reference))
@@ -278,7 +281,7 @@ describe('the docs reference', () => {
         proposal: {
           call: method.name,
           title: method.title,
-          description: method.description,
+          description: toolWordingOf(method.name) ?? method.description,
           effect: method.effect,
           input: call.arguments,
         },

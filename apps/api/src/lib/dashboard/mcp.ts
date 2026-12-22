@@ -33,9 +33,9 @@ import {
   dashboardRouteOf,
   dashboardToolName,
 } from '#api/lib/dashboard/catalog'
-import { dashboardErrorOf, dashboardFaultOf } from '#api/lib/dashboard/errors'
+import { dashboardErrorOf, dashboardFaultOf, invalidBecause } from '#api/lib/dashboard/errors'
 import { checkedInput, runDashboardMethod } from '#api/lib/dashboard/method'
-import { toolFieldsOf, toolSchemaOf } from '#api/lib/dashboard/tool-schema'
+import { toolFieldsOf, toolSchemaOf, withheldFrom } from '#api/lib/dashboard/tool-schema'
 import { createLog } from '#api/lib/log'
 import type { DashboardContext, DashboardMethod } from '#api/types/interfaces/dashboard'
 import type {
@@ -152,6 +152,19 @@ const started = (params: unknown, siteUrl: string | null): unknown => {
   }
 }
 
+const allowedAsTool = async (
+  method: DashboardMethod,
+  context: DashboardContext,
+  raw: unknown,
+): Promise<void> => {
+  if (!context.actor.scopes.includes(method.scope)) return
+  const input = method.input.safeParse(raw)
+  if (!input.success) return
+  const withheld = withheldFrom(method, input.data)
+  if (withheld) throw invalidBecause(withheld)
+  await method.asToolCheck?.(context, input.data)
+}
+
 const called = async (
   method: DashboardMethod,
   context: DashboardContext,
@@ -159,6 +172,7 @@ const called = async (
 ): Promise<DashboardToolResult> => {
   const input = call.arguments ?? {}
   try {
+    await allowedAsTool(method, context, input)
     if (isRecord(call._meta) && call._meta[DASHBOARD_MCP_CHECK_KEY] === true) {
       checkedInput(method, context, input)
       return { content: [{ type: 'text', text: DASHBOARD_MCP_CHECKED }], isError: false }

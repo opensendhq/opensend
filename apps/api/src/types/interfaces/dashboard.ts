@@ -1043,6 +1043,7 @@ export interface DashboardMethodSpec<Input extends ZodTypeAny, Output extends Zo
   person?: boolean
   hints?: Partial<DashboardToolHints>
   asTool?: Partial<DashboardToolWording>
+  asToolCheck?: (context: DashboardContext, input: z.output<Input>) => Promise<void>
   http: DashboardMethodHttp
   input: Input
   output: Output

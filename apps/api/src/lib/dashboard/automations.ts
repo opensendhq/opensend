@@ -6,7 +6,10 @@ import {
   DASHBOARD_AUTOMATION_STEP_KINDS,
   DASHBOARD_AUTOMATION_TRIGGER,
   DASHBOARD_AUTOMATION_TRIGGER_KINDS,
+  DASHBOARD_AUTOMATION_VERSIONS_PAGE,
+  DASHBOARD_AUTOMATION_VERSIONS_PAGE_MAX,
   DASHBOARD_COPY_SUFFIX,
+  DASHBOARD_FIELD_SEPARATOR,
   DASHBOARD_PAUSE_MODES,
   DASHBOARD_PROBLEM_AUDIENCE,
   DASHBOARD_PROBLEM_CODES,
@@ -17,16 +20,18 @@ import {
   DASHBOARD_PROBLEM_SENDER,
   DASHBOARD_PROBLEM_TEMPLATE,
   DASHBOARD_PROBLEM_WEBHOOK,
+  DASHBOARD_PROMPT_FIELD,
   DASHBOARD_RUN_INLINE_MAX,
   DASHBOARD_RUN_REASONS,
   DASHBOARD_RUN_SOURCES,
-  DASHBOARD_AUTOMATION_VERSIONS_PAGE,
-  DASHBOARD_AUTOMATION_VERSIONS_PAGE_MAX,
   DASHBOARD_RUN_STATUSES,
   DASHBOARD_STEPS_FIELD,
   DASHBOARD_STEP_HOLDER,
-  DASHBOARD_FIELD_SEPARATOR,
-  DASHBOARD_PROMPT_FIELD,
+  DASHBOARD_SYSTEM_EVENTS,
+  DASHBOARD_TOOL_BACKFILL_REFUSED,
+  DASHBOARD_TOOL_GOODBYE_REFUSED,
+  DASHBOARD_TOOL_TO_REFUSED,
+  DASHBOARD_TOOL_WITHHELD_SETTINGS,
   DASHBOARD_TRIGGER_FIELD,
   dashboardStepProblem,
 } from '#api/constants/dashboard-automations'
@@ -48,6 +53,7 @@ import {
   DASHBOARD_PAGE_SIZE_MAX,
   DASHBOARD_TEXT_MAX,
 } from '#api/constants/dashboard'
+import { DASHBOARD_EMAIL_KEY } from '#api/constants/dashboard-broadcasts'
 import { DASHBOARD_DESIGN_FIELD, dashboardDesignHtmlMessage } from '#api/constants/dashboard-design'
 import {
   DASHBOARD_PROBLEM_TOPIC,
@@ -106,6 +112,7 @@ import { contactByEmail } from '#api/lib/dashboard/contact-rows'
 import { publishedTemplateOf } from '#api/lib/dashboard/email-draft'
 import { stepEmailSource } from '#api/lib/dashboard/automation-send'
 import { priorSendsNoted } from '#api/lib/dashboard/automation-cap'
+import { slotsIn } from '#api/lib/dashboard/slots'
 import { templateBodyOf } from '#api/lib/dashboard/template-body'
 import { invalidBecause, notFound, refused, refusedBecause } from '#api/lib/dashboard/errors'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
@@ -125,6 +132,7 @@ import type {
   DashboardAutomationRow,
   DashboardAutomationStep,
   DashboardAutomationStepDraft,
+  DashboardAutomationTrigger,
   DashboardDesignedStep,
 } from '#api/types/interfaces/dashboard-automations'
 import type { DashboardContactRow, DashboardContext } from '#api/types/interfaces/dashboard'
@@ -831,6 +839,43 @@ export const testAutomation = async (
   return runViewOf(settled)
 }
 
+const leavesTheUnsubscribed = (
+  trigger: DashboardAutomationTrigger | undefined,
+  steps: readonly Pick<DashboardAutomationStep, 'kind' | 'to'>[],
+): void => {
+  if (steps.some(({ to }) => slotsIn(to ?? '').includes(DASHBOARD_EMAIL_KEY))) {
+    throw invalidBecause(DASHBOARD_TOOL_TO_REFUSED)
+  }
+  if (trigger?.event !== DASHBOARD_SYSTEM_EVENTS.CONTACT_UNSUBSCRIBED) return
+  if (steps.some(({ kind, to }) => kind === DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EMAIL && !to)) {
+    throw invalidBecause(DASHBOARD_TOOL_GOODBYE_REFUSED)
+  }
+}
+
+const createLeavesTheUnsubscribed = async (
+  _context: DashboardContext,
+  input: z.output<typeof automationCreateInput>,
+): Promise<void> => leavesTheUnsubscribed(input.trigger, input.steps ?? [])
+
+const updateLeavesTheUnsubscribed = async (
+  context: DashboardContext,
+  input: z.output<typeof automationUpdateInput>,
+): Promise<void> => {
+  if (!input.trigger && !input.steps) return
+  const row = await automationRowOf(context, input.id)
+  leavesTheUnsubscribed(input.trigger ?? row.trigger, input.steps ?? (await stepsOf(context, row.id, 0)))
+}
+
+const backfillLeavesTheUnsubscribed = async (
+  context: DashboardContext,
+  input: z.output<typeof byId>,
+): Promise<void> => {
+  const { live } = await automationRowOf(context, input.id)
+  if (live?.trigger.event === DASHBOARD_SYSTEM_EVENTS.CONTACT_UNSUBSCRIBED) {
+    throw invalidBecause(DASHBOARD_TOOL_BACKFILL_REFUSED)
+  }
+}
+
 export const automationsCreate = defineDashboardMethod({
   namespace: DASHBOARD_NAMESPACES.AUTOMATIONS,
   call: DASHBOARD_CALLS.CREATE,
@@ -848,7 +893,14 @@ export const automationsCreate = defineDashboardMethod({
       'steps.branches.conditions': 'Each is shaped like a test in `trigger.conditions`.',
       'steps.design': 'It is shaped like the `design` of `templates_create`.',
     },
+    fields: {
+      settings:
+        'The rules of the automation. What you leave out keeps its default: `timezone` `UTC`, `reentry` `after_exit` with `reentryAfterDays` 0, no `exitOn` events, and `null` for `window`, `frequencyCap` and `timezoneProperty`. A contact who has unsubscribed gets no email from it.',
+      'steps.subscription': 'For `update_contact`: `unsubscribed`, to unsubscribe the contact.',
+    },
+    withheld: DASHBOARD_TOOL_WITHHELD_SETTINGS,
   },
+  asToolCheck: createLeavesTheUnsubscribed,
   input: automationCreateInput,
   output: automationView,
   sample: {
@@ -883,7 +935,9 @@ export const automationsUpdate = defineDashboardMethod({
       steps: 'Each is shaped like a step of `automations_create`, and `automations_get` shows what is saved now.',
       settings: 'They are shaped like the `settings` of `automations_create`, and `automations_get` shows what is saved now.',
     },
+    withheld: DASHBOARD_TOOL_WITHHELD_SETTINGS,
   },
+  asToolCheck: updateLeavesTheUnsubscribed,
   input: automationUpdateInput,
   output: automationView,
   sample: { id: 'auto_welcome', name: 'Welcome series' },
@@ -1107,6 +1161,11 @@ export const automationsBackfill = defineDashboardMethod({
   http: { method: DASHBOARD_HTTP_METHODS.POST, path: API_PATHS.DASHBOARD_AUTOMATION_BACKFILL },
   input: byId,
   output: automationView,
+  asTool: {
+    description:
+      'Puts the people who already fit the trigger of an active automation through it, as if the trigger had just fired for each of them: the members of its audience for `contact.joined`, the contacts for `contact.created` and `contact.updated`, and the subscribed ones for `contact.subscribed`. An automation that starts when somebody unsubscribes is refused. Each goes through the conditions of the trigger and the rule for entering again. It runs in the background, 50 contacts a minute, and `backfill` on the answer says how far it got. Calling it again while it runs changes nothing.',
+  },
+  asToolCheck: backfillLeavesTheUnsubscribed,
   sample: { id: 'auto_members' },
   run: backfillAutomation,
 })

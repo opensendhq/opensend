@@ -444,6 +444,16 @@ export const contactsUpdate = defineDashboardMethod({
   http: { method: DASHBOARD_HTTP_METHODS.PATCH, path: API_PATHS.DASHBOARD_CONTACT },
   input: contactUpdateInput,
   output: contactView,
+  asTool: {
+    description:
+      'Changes the name, the properties or the topic choices of one contact, or records that they unsubscribed or asked to be subscribed. It holds in every audience they are in.',
+    fields: {
+      status:
+        '`unsubscribed` when the person said no, which stops broadcasts to them. `subscribed` when the person asked to get your mail again.',
+      topics:
+        'What the person chose, by the id of the topic: `opt_in` or `opt_out`. `null` goes back to the default of the topic. The others stay as they are.',
+    },
+  },
   sample: { id: 'ada@example.com', status: DASHBOARD_CONTACT_STATUSES.UNSUBSCRIBED },
   run: updateContact,
 })

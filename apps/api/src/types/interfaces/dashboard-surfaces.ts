@@ -140,10 +140,18 @@ export interface DashboardToolHints {
   openWorld: boolean
 }
 
+export interface DashboardToolWithheld {
+  path: string
+  value: string | boolean
+  why: string
+}
+
 export interface DashboardToolWording {
   description: string
   hidden: string[]
   brief: Record<string, string>
+  fields: Record<string, string>
+  withheld: DashboardToolWithheld[]
 }
 
 export interface DashboardServerIcon {

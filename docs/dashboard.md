@@ -2385,6 +2385,17 @@ The MCP endpoint is the streamable HTTP transport answered with plain JSON: `ini
   signed-in person joins the workspaces they were invited to, which no key does. A tool that takes
   an address (`url`) ends its description with the page that documents it, which the directory asks
   for. The REST API, the SDKs and the command line keep the method as it is.
+- No tool overrides an opt-out. Claude's directory sent the server back for it on 2026-12-22: a
+  switch that leaves opt-outs aside, or subscribes people again, may not be in a tool. So
+  `asTool.withheld` names the values a tool does not take (`respectUnsubscribes: false` and a step
+  that sets `subscription` to `subscribed`): they are left out of its schema, and a call or a check
+  that sends one is refused with the reason. `asTool.fields` rewords a field for the tool, and
+  `asToolCheck` in a spec refuses what depends on more than one value: an automation that emails
+  people because they unsubscribed, a step whose `to` holds `{{email}}`, and a backfill of everyone
+  who unsubscribed. What a person saved stays as it is when a tool updates the rest. The dashboard,
+  the REST API, the SDKs and the command line keep all of it, for mail such as receipts. The
+  assistant is a client of the tools, so it is held to the same.
+  `test/dashboard-tool-optout.test.ts` holds this.
 - Seventeen methods are not tools: creating, closing and securing a workspace, a member's own
   notices, the settings of a server of one's own, the account and the five methods of the
   assistant. All but `ask.send` answer only a signed-in person (`person: true`). The method list
@@ -2459,6 +2470,9 @@ plan: the server as an MCP connector, and the plugin.
   and what to do when something is wrong, and the privacy policy, the terms and the contact page are
   public. A tool's description says what the tool does and never tells a model how to behave. No
   tool moves money: `billing.checkout` and `billing.portal` answer with a page where a person pays.
+  No tool overrides an opt-out (above). The listing's description, which the directory reads as the
+  README, says in plain words what the tools can send, publish, delete, pay and change access to:
+  the listing was sent back on 2026-12-22 for not saying it, and the plugin's README says it too.
 - **The plugin** is `plugins/claude`: a manifest, the address of the server, a README and the logo.
   It runs nothing. Its listing reads the manifest, and the directory reads that folder alone, given
   as the plugin path. Its version goes up with every change to it. `test/claude-plugin.test.ts`

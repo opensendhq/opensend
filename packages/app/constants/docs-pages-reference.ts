@@ -1295,6 +1295,9 @@ export const DOCS_PAGE_MCP: DocsPage = {
       title: 'What is not a tool',
       blocks: [
         docsText(
+          'No tool overrides an opt-out. A tool cannot switch off `respectUnsubscribes`, add a step that subscribes people again, make an automation that emails people because they unsubscribed, or put everyone who unsubscribed through one. Such a call is refused with `validation_error` and the reason, and what you saved yourself stays as it is. You can still do these in the dashboard, over REST and with the SDKs.',
+        ),
+        docsText(
           'A few groups of methods are not tools. Making a workspace and closing one are not, so a mistake of a model can neither pile them up nor wipe one. Changing the settings of a server of your own is not one either: a key belongs to one workspace, and those settings govern them all. The two-factor rule of a workspace is not one, so neither a leaked key nor an agent can switch it off or learn who has no second step. Your own name, picture, sign-in address and the emails you get belong to a person, and so does deleting your account: a key is not one. Finishing a DNS connection is not one either: only the person who allowed it at the DNS provider, signed in, can. And the assistant and its kept chats are not tools, since the assistant is not one of its own tools.',
         ),
       ],

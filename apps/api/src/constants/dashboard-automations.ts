@@ -35,7 +35,12 @@ import {
   DASHBOARD_LAST_NAME_KEY,
   DASHBOARD_UNSUBSCRIBE_KEY,
 } from '#api/constants/dashboard-broadcasts'
-import { DASHBOARD_EMAIL_STATUSES, DASHBOARD_ID_PREFIXES } from '#api/constants/dashboard-sets'
+import {
+  DASHBOARD_CONTACT_STATUSES,
+  DASHBOARD_EMAIL_STATUSES,
+  DASHBOARD_ID_PREFIXES,
+} from '#api/constants/dashboard-sets'
+import type { DashboardToolWithheld } from '#api/types/interfaces/dashboard-surfaces'
 import type {
   DashboardAutomationCounter,
   DashboardAutomationStepKind,
@@ -499,6 +504,34 @@ export const DASHBOARD_STEP_IDS_REPEAT: string = 'Two steps have the same id.'
 export const DASHBOARD_PROPERTIES_MANY: string = 'A contact takes at most 50 properties.'
 
 export const DASHBOARD_UTC: string = 'UTC'
+
+export const DASHBOARD_TOOL_UNSUBSCRIBES_KEPT: string =
+  '`settings.respectUnsubscribes` cannot be `false` in a tool: it would email people who unsubscribed. Leave it out to keep what is saved. A person can change it in the dashboard.'
+
+export const DASHBOARD_TOOL_RESUBSCRIBE_REFUSED: string =
+  'A step cannot set `subscription` to `subscribed` in a tool: it would subscribe people again who said no. A person can add such a step in the dashboard.'
+
+export const DASHBOARD_TOOL_WITHHELD_SETTINGS: DashboardToolWithheld[] = [
+  {
+    path: 'settings.respectUnsubscribes',
+    value: false,
+    why: DASHBOARD_TOOL_UNSUBSCRIBES_KEPT,
+  },
+  {
+    path: 'steps.subscription',
+    value: DASHBOARD_CONTACT_STATUSES.SUBSCRIBED,
+    why: DASHBOARD_TOOL_RESUBSCRIBE_REFUSED,
+  },
+]
+
+export const DASHBOARD_TOOL_TO_REFUSED: string =
+  'In a tool, the `to` of a step cannot hold `{{email}}`: it would email a person of the run who has unsubscribed. Leave `to` out to write to that person, or give another address.'
+
+export const DASHBOARD_TOOL_GOODBYE_REFUSED: string =
+  'A tool cannot make an automation that emails people because they unsubscribed. With the trigger `contact.unsubscribed`, give each `send_email` step a `to` of your own, or leave those steps out. A person can add them in the dashboard.'
+
+export const DASHBOARD_TOOL_BACKFILL_REFUSED: string =
+  'A tool cannot put everyone who unsubscribed through an automation, so one that starts with `contact.unsubscribed` is not backfilled here. A person can do it in the dashboard.'
 
 export const DASHBOARD_AUTOMATION_SETTINGS: DashboardAutomationSettings = {
   timezone: DASHBOARD_UTC,

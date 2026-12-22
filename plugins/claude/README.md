@@ -27,8 +27,28 @@ You need an OpenSend account. The free plan is enough to start.
 - Draft a broadcast called December product update for the Newsletter audience.
 - Show the failed requests from today.
 
+## What the tools can do
+
+Some tools only read. The others act on your workspace, for real:
+
+- **Send.** They send real email to real people: one email, a batch of up to 100, a test, a broadcast
+  to a whole audience, now or at a set time, and automations that go on sending by themselves once
+  they are published. They can also send a webhook event again.
+- **Publish.** They publish templates and automations, and they can write a domain's DNS records at a
+  DNS provider you connected.
+- **Delete.** They delete domains, contacts, audiences, topics, properties, templates, broadcasts,
+  automations, webhooks, images and received mail. Most of it cannot be undone.
+- **Change access.** They make and revoke API keys, invite and remove members, change a member's role,
+  and add webhooks that send events to an address you name.
+- **Import.** They copy a Resend account into the workspace, with a key you give.
+- **Pay.** They never pay. Two tools answer with the address of a page where you pay or change your
+  plan yourself.
+
+No tool overrides an opt-out. Broadcasts skip everyone who unsubscribed, and a tool cannot switch
+that off for an automation or subscribe people again in bulk.
+
 Every tool says whether it only reads or changes something, so Claude can ask you before it sends,
-changes or removes anything.
+changes or removes anything. To keep Claude to sending email, choose that when you sign in.
 
 ## When something is wrong
 

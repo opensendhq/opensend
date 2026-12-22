@@ -190,6 +190,10 @@ export const suppressionsRemove = defineDashboardMethod({
   http: { method: DASHBOARD_HTTP_METHODS.DELETE, path: API_PATHS.DASHBOARD_SUPPRESSION },
   input: byId,
   output: removedView,
+  asTool: {
+    description:
+      'Takes one address off the suppression list, when the person it belongs to asked for mail again. One whose `removable` is `false`, such as one that complained, is refused with `suppression_refused`.',
+  },
   sample: { id: 'sup_01' },
   run: removeSuppression,
 })

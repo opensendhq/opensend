@@ -1,8 +1,8 @@
 {
   "name": "opensend",
   "displayName": "OpenSend",
-  "version": "1.0.0",
-  "description": "Send email and run an OpenSend workspace from Claude: domains, contacts, broadcasts, templates, automations, received mail and logs.",
+  "version": "1.0.1",
+  "description": "Send email and run an OpenSend workspace from Claude. Its tools send real email, publish templates and automations, delete data, and change API keys and members.",
   "author": {
     "name": "OpenSend",
     "url": "https://opensend.sh"
