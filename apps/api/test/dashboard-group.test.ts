@@ -1214,6 +1214,24 @@ describe.each(Object.keys(STORES))('the dashboard group on the %s store', (kind)
     expect(logs.body.total).toBe(4)
   })
 
+  test('hides the verb filter of the logs from the tool, and still takes it', async () => {
+    const { call } = appWith()
+    const ask = (name: string, args: unknown) =>
+      call(DEMO, 'POST', API_PATHS.DASHBOARD_MCP, {
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: { name, arguments: args },
+      })
+    const verbs = async (args: unknown): Promise<string[]> => {
+      const answer = (await ask('logs_list', args)).body.result
+      expect(answer.isError).toBe(false)
+      return [...new Set<string>(answer.structuredContent.data.map((row: any) => row.method))]
+    }
+    expect(await verbs({ method: 'POST' })).toEqual(['POST'])
+    expect(await verbs({ q: 'POST' })).toEqual(['POST'])
+  })
+
   test('tells MCP clients what each tool changes, sends or reaches, in the newest protocol', async () => {
     const changes: Record<string, number[]> = {
       emails_send: [0, 1],
@@ -1317,7 +1335,13 @@ describe.each(Object.keys(STORES))('the dashboard group on the %s store', (kind)
         'opensend/http': `${method.http.method} ${openApiPath(method.http.path)}`,
         'opensend/docs': `https://app.opensend.test/docs/mcp/${resource}/${method.call}`,
       })
-      expect(tool.description).toBe(method.description)
+      const docs = `https://app.opensend.test/docs/mcp/${resource}/${method.call}`
+      const told = method.asTool?.description ?? method.description
+      const fields = Object.keys(tool.inputSchema.properties ?? {})
+      expect(tool.description).toBe(
+        fields.includes('url') ? `${told} This is part of the OpenSend API, documented at ${docs}.` : told,
+      )
+      expect(fields).not.toContain('method')
       expect(tool.inputSchema.$schema).toBeUndefined()
     }
     expect(tools.find((tool) => tool.name === 'contact_properties_create')!._meta).toMatchObject({

@@ -72,7 +72,7 @@ import type {
 import type { TimeRange } from '#api/types/types/ranges'
 import type { ExecutionContext } from 'hono'
 import type { z, ZodTypeAny } from 'zod'
-import type { DashboardToolHints } from '#api/types/interfaces/dashboard-surfaces'
+import type { DashboardToolHints, DashboardToolWording } from '#api/types/interfaces/dashboard-surfaces'
 import type { DashboardTwoFactorPerson } from '#api/types/interfaces/dashboard-two-factor'
 import type { DashboardTwoFactorCheck } from '#api/types/types/dashboard-two-factor'
 import type { DashboardTopicalBody } from '#api/types/interfaces/dashboard-email-topics'
@@ -1042,6 +1042,7 @@ export interface DashboardMethodSpec<Input extends ZodTypeAny, Output extends Zo
   scope: DashboardScope
   person?: boolean
   hints?: Partial<DashboardToolHints>
+  asTool?: Partial<DashboardToolWording>
   http: DashboardMethodHttp
   input: Input
   output: Output

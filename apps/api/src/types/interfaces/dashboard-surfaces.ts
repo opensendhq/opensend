@@ -140,6 +140,11 @@ export interface DashboardToolHints {
   openWorld: boolean
 }
 
+export interface DashboardToolWording {
+  description: string
+  hidden: string[]
+}
+
 export interface DashboardServerIcon {
   src: string
   mimeType: string

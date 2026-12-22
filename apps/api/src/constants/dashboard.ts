@@ -8,7 +8,7 @@ import {
   DASHBOARD_SCOPES,
   DASHBOARD_TEMPLATE_LAYOUTS,
 } from '#api/constants/dashboard-sets'
-import { PRODUCT_KEY_PREFIX, PRODUCT_SLUG } from '#api/constants/product-config'
+import { PRODUCT_KEY_PREFIX, PRODUCT_NAME, PRODUCT_SLUG } from '#api/constants/product-config'
 import { ERROR_TYPES } from '#api/constants/rest'
 import { valuesOf } from '#api/constants/sets'
 import type {
@@ -454,6 +454,11 @@ export const DASHBOARD_MCP_NOTIFICATION_PREFIX: string = 'notifications/'
 
 export const DASHBOARD_MCP_INSTRUCTIONS: string =
   'Every tool acts on one workspace, the one the credential of this connection belongs to, and with the reach of that credential: only the tools it may use are listed. A tool that changes, sends or deletes something says so in its description.'
+
+export const DASHBOARD_MCP_ADDRESS_FIELD: string = 'url'
+
+export const dashboardMcpDocsLine = (docs: string): string =>
+  `This is part of the ${PRODUCT_NAME} API, documented at ${docs}.`
 
 export const DASHBOARD_MCP_METHOD_KEY: string = `${PRODUCT_SLUG}/method`
 

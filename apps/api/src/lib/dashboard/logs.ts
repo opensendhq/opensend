@@ -240,6 +240,10 @@ export const logsList = defineDashboardMethod({
   description: 'Every request an API key has made, newest first, by method, outcome and time.',
   ask: 'Show the failed requests from today.',
   effect: DASHBOARD_EFFECTS.READ,
+  asTool: {
+    description: 'Every request an API key has made, newest first, by outcome, key and time.',
+    hidden: ['method'],
+  },
   scope: DASHBOARD_SCOPES.LOGS_READ,
   http: { method: DASHBOARD_HTTP_METHODS.GET, path: API_PATHS.DASHBOARD_LOGS },
   input: logListInput,

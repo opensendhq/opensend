@@ -176,6 +176,7 @@ export const accountGet = defineDashboardMethod({
     'Who is asking and every workspace they can open. For a person it also joins any workspace they were invited to.',
   ask: 'Which workspaces can I open?',
   effect: DASHBOARD_EFFECTS.READ,
+  asTool: { description: 'Who is asking and the workspaces they can open.' },
   scope: DASHBOARD_SCOPES.ACCOUNT_READ,
   http: { method: DASHBOARD_HTTP_METHODS.GET, path: API_PATHS.DASHBOARD_ACCOUNT },
   input: z.object({}),

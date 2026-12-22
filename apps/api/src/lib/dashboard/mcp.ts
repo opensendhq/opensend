@@ -6,6 +6,7 @@ import {
   DASHBOARD_JSON_SCHEMA_DIALECT_KEY,
   DASHBOARD_LOG_SCOPE,
   DASHBOARD_MCP_CHECKED,
+  DASHBOARD_MCP_ADDRESS_FIELD,
   DASHBOARD_MCP_CHECK_KEY,
   DASHBOARD_MCP_DOCS_KEY,
   DASHBOARD_MCP_EFFECT_KEY,
@@ -17,6 +18,7 @@ import {
   DASHBOARD_REPLACE_HINTS,
   DASHBOARD_REPLACING_VERBS,
   DASHBOARD_RPC_VERSION,
+  dashboardMcpDocsLine,
   dashboardMcpIcons,
 } from '#api/constants/dashboard'
 import {
@@ -91,15 +93,33 @@ export const dashboardToolHintsOf = (method: DashboardMethod): DashboardToolHint
   ...method.hints,
 })
 
+const toolFieldsOf = (method: DashboardMethod): Record<string, DashboardJsonSchema> => {
+  const hidden = method.asTool?.hidden ?? []
+  return Object.fromEntries(
+    Object.entries(methodSchemaOf(method.input).properties ?? {}).filter(
+      ([name]) => !hidden.includes(name),
+    ),
+  )
+}
+
 const toolSchemaOf = (method: DashboardMethod): DashboardJsonSchema =>
   Object.fromEntries(
-    Object.entries({ type: 'object', ...methodSchemaOf(method.input) }).filter(
-      ([key]) => key !== DASHBOARD_JSON_SCHEMA_DIALECT_KEY,
-    ),
+    Object.entries({
+      type: 'object',
+      ...methodSchemaOf(method.input),
+      properties: toolFieldsOf(method),
+    }).filter(([key]) => key !== DASHBOARD_JSON_SCHEMA_DIALECT_KEY),
   )
 
 const toolDocsOf = (method: DashboardMethod, siteUrl: string): string =>
   `${siteUrl}${fillPath(APP_PATHS.DOCS_MCP_METHOD, dashboardDocsPlaceOf(method))}`
+
+const toolDescriptionOf = (method: DashboardMethod, siteUrl: string | null): string => {
+  const description = method.asTool?.description ?? method.description
+  return siteUrl && DASHBOARD_MCP_ADDRESS_FIELD in toolFieldsOf(method)
+    ? `${description} ${dashboardMcpDocsLine(toolDocsOf(method, siteUrl))}`
+    : description
+}
 
 const toolMetaOf = (method: DashboardMethod, siteUrl: string | null): Record<string, string> => ({
   [DASHBOARD_MCP_METHOD_KEY]: method.name,
@@ -113,7 +133,7 @@ export const dashboardToolOf = (method: DashboardMethod, siteUrl: string | null)
   return {
     name: dashboardToolName(method),
     title: method.title,
-    description: method.description,
+    description: toolDescriptionOf(method, siteUrl),
     inputSchema: toolSchemaOf(method),
     annotations: {
       title: method.title,

@@ -91,6 +91,7 @@ import { createApiKey, expiredKeysRemoved } from '#api/lib/dashboard/api-keys'
 import { programsAsked, twoFactorConfirmed } from '#api/lib/dashboard/two-factor'
 import { keyMakerOf, roleMakesKeys } from '#api/lib/dashboard/membership'
 import { sameText } from '#api/lib/dashboard/seal'
+import { isMcpPath } from '#api/lib/dashboard/mcp-route'
 import type {
   DashboardContext,
   DashboardMemberRow,
@@ -299,7 +300,9 @@ export const oauthResourceMetadata = (
   authorization_servers: [issuer],
   bearer_methods_supported: [DASHBOARD_OAUTH_BEARER_METHOD],
   scopes_supported: [...DASHBOARD_OAUTH_SCOPES],
-  resource_name: `${PRODUCT_NAME}${DASHBOARD_OAUTH_RESOURCE_NAME_SUFFIX}`,
+  resource_name: isMcpPath(path)
+    ? PRODUCT_NAME
+    : `${PRODUCT_NAME}${DASHBOARD_OAUTH_RESOURCE_NAME_SUFFIX}`,
 })
 
 const registrationFailure = (

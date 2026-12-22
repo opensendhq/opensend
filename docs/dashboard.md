@@ -2367,6 +2367,13 @@ The MCP endpoint is the streamable HTTP transport answered with plain JSON: `ini
   billing, adding an image by address, invitations, checking a domain, connecting or removing a
   DNS provider, publishing a domain's records and testing a webhook reach another service.
   `test/dashboard-group.test.ts` holds the whole table.
+- `asTool` in a method's spec is what its tool says in place of the method: a `description`, or
+  fields its schema leaves out (`hidden`), which are still taken when a client sends them. Two use
+  it since 2026-12-22. `logs_list` hides `method`, because Claude's directory takes a field of that
+  name for a tool that sends any request, and `q` finds a verb too. `account_get` leaves out that a
+  signed-in person joins the workspaces they were invited to, which no key does. A tool that takes
+  an address (`url`) ends its description with the page that documents it, which the directory asks
+  for. The REST API, the SDKs and the command line keep the method as it is.
 - Seventeen methods are not tools: creating, closing and securing a workspace, a member's own
   notices, the settings of a server of one's own, the account and the five methods of the
   assistant. All but `ask.send` answer only a signed-in person (`person: true`). The method list
@@ -2434,7 +2441,8 @@ submitted, both by the owner in the developer portal (`claude.ai/directory/manag
 plan: the server as an MCP connector, and the plugin.
 
 - **What the connector is held to.** Every tool has a title, a name of 64 characters at most and
-  one of the two hints, which `test/dashboard-group.test.ts` holds. Reading and changing are
+  one of the two hints, and none has a field named `method`, which `test/dashboard-group.test.ts`
+  holds. Reading and changing are
   separate tools. The sign-in is OAuth with PKCE (S256) and registration, and answers a missing key
   with 401 and the address of its metadata. The docs page of MCP has things to ask, at least three,
   and what to do when something is wrong, and the privacy policy, the terms and the contact page are

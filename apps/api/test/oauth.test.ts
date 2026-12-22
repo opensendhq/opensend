@@ -123,7 +123,7 @@ describe('signing in from a browser', () => {
     expect((await at(PRODUCT_MCP_URL)).status).toBe(405)
     const resource = await at(`${PRODUCT_MCP_URL}${API_PATHS.OAUTH_RESOURCE_METADATA}`, { headers: { origin: 'https://inspector.example' } })
     expect(resource.headers.get('access-control-allow-origin')).toBe('*')
-    expect(await resource.json()).toMatchObject({ resource: PRODUCT_MCP_URL, authorization_servers: [PRODUCT_API_URL] })
+    expect(await resource.json()).toMatchObject({ resource: PRODUCT_MCP_URL, authorization_servers: [PRODUCT_API_URL], resource_name: PRODUCT_NAME })
     const signIn = await at(`${PRODUCT_MCP_URL}${API_PATHS.OAUTH_SERVER_METADATA}`)
     expect(await signIn.json()).toMatchObject({ issuer: PRODUCT_API_URL, token_endpoint: `${PRODUCT_API_URL}${API_PATHS.DASHBOARD_OAUTH_TOKEN}` })
 
