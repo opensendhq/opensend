@@ -1025,10 +1025,14 @@ describe.each(STORES)('the new fields, changed by operations, on the %s store', 
       expect(operation.block.properties[field].description.length).toBeGreaterThan(20)
     }
     expect(operation.block.properties.kind.enum).toContain('Html')
+    const create = tools.body.result.tools.find((offered: any) => offered.name === 'templates_create')
+    const [design] = create.inputSchema.properties.design.anyOf
+    for (const field of ['dark', 'css']) expect(design.properties[field].description.length).toBeGreaterThan(20)
     const render = tools.body.result.tools.find((offered: any) => offered.name === 'templates_render')
-    for (const field of ['dark', 'css']) {
-      expect(render.inputSchema.properties.design.properties[field].description.length).toBeGreaterThan(20)
-    }
+    expect(render.inputSchema.properties.design).toEqual({
+      type: 'object',
+      description: expect.stringContaining('the `design` of `templates_create`'),
+    })
   })
 })
 

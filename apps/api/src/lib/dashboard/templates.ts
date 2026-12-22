@@ -742,6 +742,11 @@ export const templatesUpdate = defineDashboardMethod({
   effect: DASHBOARD_EFFECTS.WRITE,
   scope: DASHBOARD_SCOPES.TEMPLATES_WRITE,
   http: { method: DASHBOARD_HTTP_METHODS.PATCH, path: API_PATHS.DASHBOARD_TEMPLATE },
+  asTool: {
+    brief: {
+      design: 'It is shaped like the `design` of `templates_create`.',
+    },
+  },
   input: templateUpdateInput,
   output: templateView,
   sample: {
@@ -843,6 +848,11 @@ export const templatesRender = defineDashboardMethod({
   effect: DASHBOARD_EFFECTS.READ,
   scope: DASHBOARD_SCOPES.TEMPLATES_READ,
   http: { method: DASHBOARD_HTTP_METHODS.POST, path: API_PATHS.DASHBOARD_TEMPLATE_RENDER },
+  asTool: {
+    brief: {
+      design: 'It has the fields of the `design` of `templates_create`.',
+    },
+  },
   input: templateRenderInput,
   output: templateRenderView,
   sample: {

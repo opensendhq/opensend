@@ -3,7 +3,6 @@ import {
   DASHBOARD_API_VERSION,
   DASHBOARD_EFFECT_HINTS,
   DASHBOARD_INTERNAL_MESSAGE,
-  DASHBOARD_JSON_SCHEMA_DIALECT_KEY,
   DASHBOARD_LOG_SCOPE,
   DASHBOARD_MCP_CHECKED,
   DASHBOARD_MCP_ADDRESS_FIELD,
@@ -33,14 +32,13 @@ import {
   dashboardDocsPlaceOf,
   dashboardRouteOf,
   dashboardToolName,
-  methodSchemaOf,
 } from '#api/lib/dashboard/catalog'
 import { dashboardErrorOf, dashboardFaultOf } from '#api/lib/dashboard/errors'
 import { checkedInput, runDashboardMethod } from '#api/lib/dashboard/method'
+import { toolFieldsOf, toolSchemaOf } from '#api/lib/dashboard/tool-schema'
 import { createLog } from '#api/lib/log'
 import type { DashboardContext, DashboardMethod } from '#api/types/interfaces/dashboard'
 import type {
-  DashboardJsonSchema,
   DashboardMcpStart,
   DashboardRpcAnswer,
   DashboardRpcMessage,
@@ -92,24 +90,6 @@ export const dashboardToolHintsOf = (method: DashboardMethod): DashboardToolHint
     : DASHBOARD_EFFECT_HINTS[method.effect]),
   ...method.hints,
 })
-
-const toolFieldsOf = (method: DashboardMethod): Record<string, DashboardJsonSchema> => {
-  const hidden = method.asTool?.hidden ?? []
-  return Object.fromEntries(
-    Object.entries(methodSchemaOf(method.input).properties ?? {}).filter(
-      ([name]) => !hidden.includes(name),
-    ),
-  )
-}
-
-const toolSchemaOf = (method: DashboardMethod): DashboardJsonSchema =>
-  Object.fromEntries(
-    Object.entries({
-      type: 'object',
-      ...methodSchemaOf(method.input),
-      properties: toolFieldsOf(method),
-    }).filter(([key]) => key !== DASHBOARD_JSON_SCHEMA_DIALECT_KEY),
-  )
 
 const toolDocsOf = (method: DashboardMethod, siteUrl: string): string =>
   `${siteUrl}${fillPath(APP_PATHS.DOCS_MCP_METHOD, dashboardDocsPlaceOf(method))}`

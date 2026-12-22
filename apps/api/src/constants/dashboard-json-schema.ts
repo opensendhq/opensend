@@ -42,6 +42,12 @@ export const DASHBOARD_JSON_SCHEMA_MAPS: string[] = ['properties', 'definitions'
 
 export const DASHBOARD_JSON_SCHEMA_STRING: string = 'string'
 
+export const DASHBOARD_JSON_SCHEMA_PLAIN_KEYS: string[] = ['type', 'minLength', 'maxLength', 'minimum', 'maximum']
+
+export const DASHBOARD_JSON_SCHEMA_BRIEF_KEYS: string[] = ['minItems', 'maxItems']
+
+export const DASHBOARD_TOOL_BRIEF_SEPARATOR: string = '.'
+
 export const DASHBOARD_JSON_SCHEMA_SAFE_MAX: number = Number.MAX_SAFE_INTEGER
 
 export const DASHBOARD_JSON_SCHEMA_SAFE_MIN: number = Number.MIN_SAFE_INTEGER

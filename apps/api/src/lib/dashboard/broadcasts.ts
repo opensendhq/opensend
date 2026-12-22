@@ -616,6 +616,11 @@ export const broadcastsUpdate = defineDashboardMethod({
   effect: DASHBOARD_EFFECTS.WRITE,
   scope: DASHBOARD_SCOPES.BROADCASTS_WRITE,
   http: { method: DASHBOARD_HTTP_METHODS.PATCH, path: API_PATHS.DASHBOARD_BROADCAST },
+  asTool: {
+    brief: {
+      design: 'It is shaped like the `design` of `broadcasts_create`.',
+    },
+  },
   input: broadcastUpdateInput,
   output: broadcastView,
   sample: { id: 'bc_05', subject: 'What is new in December' },
@@ -632,6 +637,11 @@ export const broadcastsEdit = defineDashboardMethod({
   effect: DASHBOARD_EFFECTS.WRITE,
   scope: DASHBOARD_SCOPES.BROADCASTS_WRITE,
   http: { method: DASHBOARD_HTTP_METHODS.POST, path: API_PATHS.DASHBOARD_BROADCAST_EDIT },
+  asTool: {
+    brief: {
+      operations: 'Each is shaped like an operation of `templates_edit`.',
+    },
+  },
   input: broadcastEditInput,
   output: broadcastView,
   sample: {

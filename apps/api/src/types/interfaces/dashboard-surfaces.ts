@@ -143,6 +143,7 @@ export interface DashboardToolHints {
 export interface DashboardToolWording {
   description: string
   hidden: string[]
+  brief: Record<string, string>
 }
 
 export interface DashboardServerIcon {

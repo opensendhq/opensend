@@ -2708,7 +2708,12 @@ describe.each(Object.keys(STORES))('single blocks of a broadcast, changed by the
     const tool = tools.body.result.tools.find((offered: any) => offered.name === 'broadcasts_edit')
     const twin = tools.body.result.tools.find((offered: any) => offered.name === 'templates_edit')
     expect(tool.inputSchema.required).toEqual(['id', 'operations'])
-    expect(tool.inputSchema.properties.operations).toEqual(twin.inputSchema.properties.operations)
+    const { description, items, ...limits } = twin.inputSchema.properties.operations
+    expect(tool.inputSchema.properties.operations).toEqual({
+      ...limits,
+      items: { type: items.type },
+      description: `${description} Each is shaped like an operation of \`templates_edit\`.`,
+    })
     const done = await call('POST', API_PATHS.DASHBOARD_MCP, { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'broadcasts_edit', arguments: { id, operations: [{ op: 'update', id: 'intro', set: { text: 'Changed by an agent' } }] } } })
     expect(done.body.result.isError).toBe(false)
     expect(done.body.result.structuredContent.text).toContain('Changed by an agent')

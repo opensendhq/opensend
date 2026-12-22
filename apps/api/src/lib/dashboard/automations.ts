@@ -841,6 +841,14 @@ export const automationsCreate = defineDashboardMethod({
   effect: DASHBOARD_EFFECTS.WRITE,
   scope: DASHBOARD_SCOPES.AUTOMATIONS_WRITE,
   http: { method: DASHBOARD_HTTP_METHODS.POST, path: API_PATHS.DASHBOARD_AUTOMATIONS },
+  asTool: {
+    brief: {
+      'trigger.conditions.conditions': 'Each has the fields of a test outside a group, without `match` and `conditions`.',
+      'steps.conditions': 'Each is shaped like a test in `trigger.conditions`.',
+      'steps.branches.conditions': 'Each is shaped like a test in `trigger.conditions`.',
+      'steps.design': 'It is shaped like the `design` of `templates_create`.',
+    },
+  },
   input: automationCreateInput,
   output: automationView,
   sample: {
@@ -869,6 +877,13 @@ export const automationsUpdate = defineDashboardMethod({
   effect: DASHBOARD_EFFECTS.WRITE,
   scope: DASHBOARD_SCOPES.AUTOMATIONS_WRITE,
   http: { method: DASHBOARD_HTTP_METHODS.PATCH, path: API_PATHS.DASHBOARD_AUTOMATION },
+  asTool: {
+    brief: {
+      trigger: 'It is shaped like the `trigger` of `automations_create`, and `automations_get` shows what is saved now.',
+      steps: 'Each is shaped like a step of `automations_create`, and `automations_get` shows what is saved now.',
+      settings: 'They are shaped like the `settings` of `automations_create`, and `automations_get` shows what is saved now.',
+    },
+  },
   input: automationUpdateInput,
   output: automationView,
   sample: { id: 'auto_welcome', name: 'Welcome series' },

@@ -2367,9 +2367,20 @@ The MCP endpoint is the streamable HTTP transport answered with plain JSON: `ini
   billing, adding an image by address, invitations, checking a domain, connecting or removing a
   DNS provider, publishing a domain's records and testing a webhook reach another service.
   `test/dashboard-group.test.ts` holds the whole table.
+- The tool list has a size to stay under. Claude's directory takes 250 KB for a listing's text and
+  its server's tools together, 100 KB for one tool, and schemas that do not nest very deep. Ours was
+  303 KB on 2026-12-22 and was sent back for it: the design of an email was written out in nine
+  tools and the tests of an automation six times. It is about 209 KB since that day.
+  `lib/dashboard/tool-schema.ts` builds the schema of a tool from the one of its method. A field
+  named under `asTool.brief`, by its path (`steps.design`), keeps its description and its type and
+  gives the place that writes its shape out, such as the `design` of `templates_create`, and a
+  value that is a text or a number is one type list and not two nested schemas. The server checks a
+  call against the whole schema as before, and the REST API, the SDKs, the command line and the
+  docs show every field. `test/dashboard-tool-size.test.ts` fails past 225,000 bytes, which leaves
+  room for the listing's text. When a new tool goes over, brief a shape another tool writes out.
 - `asTool` in a method's spec is what its tool says in place of the method: a `description`, or
   fields its schema leaves out (`hidden`), which are still taken when a client sends them. Two use
-  it since 2026-12-22. `logs_list` hides `method`, because Claude's directory takes a field of that
+  these since 2026-12-22. `logs_list` hides `method`, because Claude's directory takes a field of that
   name for a tool that sends any request, and `q` finds a verb too. `account_get` leaves out that a
   signed-in person joins the workspaces they were invited to, which no key does. A tool that takes
   an address (`url`) ends its description with the page that documents it, which the directory asks
