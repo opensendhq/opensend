@@ -1,7 +1,6 @@
+import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { docsPagePath } from '@/constants/docs-nav'
-import { DOCS_PAGE_ERRORS } from '@/constants/docs-pages-reference'
-import { DOCS_PAGE_AUTHENTICATION } from '@/constants/docs-pages-start'
 import { SITE_ASK_PATH } from '@/constants/site-ask'
 import type { HomepageFact } from '@/types/interfaces/homepage'
 import type { SiteSignpost } from '@/types/interfaces/site-signposts'
@@ -34,6 +33,7 @@ import {
 } from '@repo/api/constants/product-config'
 import type { DashboardDocsMethodSummary } from '@repo/api/types/interfaces/dashboard-docs'
 import { m } from '@repo/messages/paraglide/messages'
+import { TOKEN_KINDS } from '@repo/ui/constants/docs'
 import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
 import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
 
@@ -59,6 +59,8 @@ export const SITE_ABOUT_AUTOMATIONS_PATH: string = fillPath(APP_PATHS.FEATURE, {
 })
 
 export const SITE_ABOUT_REPOSITORY: string = `${PRODUCT_REPOSITORY_OWNER}/${PRODUCT_REPOSITORY_NAME}`
+
+export const SITE_ABOUT_REPOSITORY_MARK: string = 'github'
 
 export const SITE_ABOUT_FACTS: HomepageFact[] = [
   {
@@ -104,7 +106,7 @@ export const SITE_ABOUT_RULES: SiteSignpost[] = [
     title: () => m['site.about.secretsTitle'](),
     lede: () => m['site.about.secretsLine'](),
     action: () => m['site.about.secretsAction'](),
-    to: docsPagePath(DOCS_PAGE_AUTHENTICATION.slug),
+    to: docsPagePath(DOCS_HEADS.AUTHENTICATION.slug),
   },
   {
     id: 'assistant',
@@ -131,7 +133,7 @@ export const SITE_ABOUT_RULES: SiteSignpost[] = [
     title: () => m['site.about.servicesTitle'](),
     lede: () => m['site.about.servicesLine'](),
     action: () => m['site.about.servicesAction'](),
-    to: docsPagePath(DOCS_PAGE_ERRORS.slug),
+    to: docsPagePath(DOCS_HEADS.ERRORS.slug),
   },
   {
     id: 'automations',
@@ -233,8 +235,13 @@ export const siteAboutRepository = (): PropertyListItem[] => [
   {
     id: 'address',
     label: m['site.about.repoAddress'](),
-    value: SITE_ABOUT_REPOSITORY,
-    mono: true,
+    tokens: [
+      {
+        text: PRODUCT_REPOSITORY_URL.slice(0, -SITE_ABOUT_REPOSITORY.length),
+        kind: TOKEN_KINDS.STRING,
+      },
+      { text: SITE_ABOUT_REPOSITORY, kind: TOKEN_KINDS.PATH },
+    ],
   },
   { id: 'holds', label: m['site.about.repoHolds'](), value: m['site.about.repoHoldsValue']() },
   {

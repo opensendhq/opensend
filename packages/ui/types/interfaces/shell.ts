@@ -1,6 +1,13 @@
-import type { IconTileSize, IconTileTone, TimelineTone } from '#ui/types/types/shell'
+import type { ToneIconProps } from '#ui/types/interfaces/tones'
+import type {
+  IconTileSize,
+  IconTileTone,
+  PropertyListVariant,
+  TimelineTone,
+} from '#ui/types/types/shell'
+import type { Token } from '#ui/types/types/docs'
 import type { Icon } from '@phosphor-icons/react'
-import type { ReactNode, Ref } from 'react'
+import type { ComponentType, ReactNode, Ref } from 'react'
 
 export interface ShellContextValue {
   collapsed: boolean
@@ -150,6 +157,12 @@ export interface ShellMainProps {
   ref?: Ref<HTMLElement>
 }
 
+export interface ShellTitleTags {
+  PAGE: 'h1'
+  PANEL: 'h3'
+  FIGURE: 'div'
+}
+
 export interface ShellPageProps {
   title: ReactNode
   description?: ReactNode
@@ -178,16 +191,28 @@ export interface BreadcrumbsProps {
 export interface PropertyListItem {
   id: string
   label: string
-  value: ReactNode
+  value?: ReactNode
+  tokens?: Token[]
   copy?: string
   mono?: boolean
   field?: boolean
+  action?: ReactNode
+}
+
+export interface PropertyListVariants {
+  GRID: 'grid'
+  ROWS: 'rows'
 }
 
 export interface PropertyListProps {
   items: PropertyListItem[]
   columns?: number
+  variant?: PropertyListVariant
   className?: string
+}
+
+export interface PropertyRowProps {
+  item: PropertyListItem
 }
 
 export interface StudioBack {
@@ -264,7 +289,8 @@ export interface IconTileSizes {
 }
 
 export interface IconTileProps {
-  icon: Icon
+  icon?: ComponentType<ToneIconProps>
+  brand?: string
   size?: IconTileSize
   tone?: IconTileTone
   className?: string

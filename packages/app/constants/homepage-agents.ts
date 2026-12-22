@@ -54,21 +54,21 @@ export const HOMEPAGE_AGENT_CLIENTS: HomepageSiteLink[] = [
 export const HOMEPAGE_PROMPT_MORE: number =
   HOMEPAGE_AGENT_CLIENTS.length - HOMEPAGE_PROMPT_AGENTS.length
 
-export const HOMEPAGE_PROMPT_BUTTON_CLASS: string =
-  'bg-card hover:border-tone-edge focus-visible:ring-ring aria-expanded:border-tone-edge flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[7px] border outline-none transition-hover focus-visible:ring-2 aria-expanded:shadow-[2px_2px_0_0_var(--tone-edge)]'
+export const HOMEPAGE_START_MARKS: string[] = HOMEPAGE_AGENT_CLIENTS.map(
+  (link) => link.mark ?? link.id,
+).filter((mark) => BRANDS[mark] !== undefined)
 
-export const HOMEPAGE_TICKER_AGENTS: HomepageSiteLink[] = HOMEPAGE_AGENT_CLIENTS.filter(
-  (link) => BRANDS[link.mark ?? link.id] !== undefined,
-)
+export const HOMEPAGE_START_SPLIT_CLASS: string =
+  'group/start rounded-control flex shrink-0 items-stretch ds:shadow-[0_1px_2px_rgb(0_0_0/0.28)]'
 
-export const HOMEPAGE_TICKER_SLOTS: number[] = [0, 1, 2]
+export const HOMEPAGE_START_HALF_CLASS: string =
+  'relative hover:bg-[color-mix(in_oklab,var(--primary)_90%,var(--background))] focus-visible:z-10 group-hover/start:bg-[color-mix(in_oklab,var(--primary)_90%,var(--background))] ds:shadow-[inset_0_1px_0_rgb(255_255_255/0.14)]'
 
-export const HOMEPAGE_TICKER_MS: number = 1800
+export const HOMEPAGE_START_TILE_CLASS: string =
+  'bg-background ring-primary transition-hover group-hover/start:ring-[color-mix(in_oklab,var(--primary)_90%,var(--background))]'
 
-export const HOMEPAGE_TICKER_TILE_CLASS: string =
-  'bg-background text-foreground ring-primary flex size-[22px] shrink-0 items-center justify-center rounded-[6px] ring-2'
-
-export const HOMEPAGE_START_MENU_CLASS: string = 'w-[23rem] max-w-[calc(100vw-1.5rem)]'
+export const HOMEPAGE_START_MENU_CLASS: string =
+  'max-h-[calc(100dvh-8rem)] w-[23rem] max-w-[calc(100vw-1.5rem)] overflow-y-auto'
 
 export const HOMEPAGE_START_STAMP_CLASS: string =
   'text-muted-foreground border-b px-3.5 py-2.5 text-[11px] leading-4'

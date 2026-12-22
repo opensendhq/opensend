@@ -1,7 +1,9 @@
 import { ICON_LIFT_CLASS, SCROLL_FADE_AREA_CLASS } from '#ui/constants/ui'
 import type {
   IconTileSizes,
+  PropertyListVariants,
   ShellContextValue,
+  ShellTitleTags,
   TimelineTones,
 } from '#ui/types/interfaces/shell'
 import type { IconTileSize, IconTileTone, TimelineTone } from '#ui/types/types/shell'
@@ -88,6 +90,8 @@ export const ICON_TILE_TONE_CLASSES: Record<IconTileTone, string> = {
   [TIMELINE_TONES.INFO]: 'border-info-border bg-info-surface text-info-text',
 }
 
+export const ICON_TILE_BRAND_CLASS: string = 'bg-background [&_svg]:size-1/2'
+
 export const USAGE_WARN_SHARE: number = 0.8
 
 export const COMMAND_MENU_KEYS: string[] = ['mod', 'k']
@@ -105,6 +109,17 @@ export const COMMAND_MENU_LIST_CLASS: string = 'max-h-none min-h-0 flex-1 px-1.5
 export const COMMAND_MENU_OPTION_CLASS: string = 'h-9 rounded-md px-2.5'
 
 export const PROPERTY_LIST_DEFAULT_COLUMNS: number = 3
+
+export const PROPERTY_LIST_VARIANTS: PropertyListVariants = {
+  GRID: 'grid',
+  ROWS: 'rows',
+}
+
+export const PROPERTY_ROW_CLASS: string =
+  'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-5 py-3.5'
+
+export const PROPERTY_ROW_COPY_CLASS: string =
+  'min-w-24 max-sm:min-w-0 max-sm:px-2 max-sm:[&>span]:sr-only'
 
 export const PROPERTY_LIST_COLUMN_CLASSES: Record<number, string> = {
   1: 'grid-cols-1',
@@ -143,6 +158,12 @@ export const SHELL_ROOT_CLASS: string =
   'text-foreground bg-background relative flex h-full min-h-0 w-full min-w-0 flex-col overflow-clip'
 
 export const SHELL_MAIN_CLASS: string = `relative flex-1 outline-none ${SCROLL_FADE_AREA_CLASS}`
+
+export const SHELL_TITLE_TAGS: ShellTitleTags = {
+  PAGE: 'h1',
+  PANEL: 'h3',
+  FIGURE: 'div',
+}
 
 export const SHELL_PAGE_CLASS: string = 'mx-auto w-full max-w-[1320px] px-5 py-8 md:px-8'
 

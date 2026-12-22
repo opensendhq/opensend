@@ -12,7 +12,8 @@ import {
   DOCS_SLASH_HOTKEY,
 } from '@/constants/docs'
 import { useDocsScroll } from '@/hooks/use-docs-scroll'
-import { docsHashOf, docsPlaceOf } from '@/lib/docs'
+import { docsPlaceOf } from '@/lib/docs'
+import { docsHashOf } from '@/lib/docs-blocks'
 import type { DocsFrameProps } from '@/types/interfaces/docs'
 import { IconContext } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'

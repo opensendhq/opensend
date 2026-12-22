@@ -25,7 +25,6 @@ import {
   ArrowRight,
   ArrowUpRight,
   BookOpenText,
-  GithubLogo,
   ListMagnifyingGlass,
   Pulse,
   Sparkle,
@@ -33,6 +32,7 @@ import {
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
+import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 import { Link } from 'react-router'
 
@@ -105,7 +105,7 @@ export function SiteSupport() {
       </SiteBand>
       <HomepageSection className="bg-border grid gap-px">
         <SiteIntro
-          icon={GithubLogo}
+          icon={BRAND_ICONS.GITHUB}
           label={m['site.support.issueLabel']()}
           lead={m['site.support.issueLead']()}
           rest={m['site.support.issueRest']()}

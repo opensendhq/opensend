@@ -1,30 +1,47 @@
 import { BlogAuthorPhoto } from '@/components/blog/blog-author-photo'
 import { BlogCover } from '@/components/blog/blog-cover'
-import { BLOG_META_CLASS, BLOG_ROW_CLASS, BLOG_ROW_COVER_CLASS } from '@/constants/blog'
-import { blogAuthorFor, blogDate, blogMinutes, blogPostPath } from '@/lib/blog'
+import { BlogMeta } from '@/components/blog/blog-meta'
+import {
+  BLOG_ROW_CLASS,
+  BLOG_ROW_COVER_CLASS,
+  BLOG_ROW_TITLE_CLASS,
+  BLOG_ROW_TOPIC_CLASS,
+} from '@/constants/blog'
+import {
+  blogAuthorFor,
+  blogDate,
+  blogMinutes,
+  blogPostPath,
+  blogTopicFor,
+  blogTopicPath,
+} from '@/lib/blog'
 import type { BlogPostRowProps } from '@/types/interfaces/blog'
 import { ArrowRight } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
+import { PageLink } from '@repo/ui/components/page-link'
 import { Link } from 'react-router'
 
 export function BlogPostRow({ post }: BlogPostRowProps) {
   const author = blogAuthorFor(post)
+  const topic = blogTopicFor(post)
 
   return (
-    <Link to={blogPostPath(post)} className={BLOG_ROW_CLASS}>
+    <div className={BLOG_ROW_CLASS}>
       <BlogCover post={post} className={BLOG_ROW_COVER_CLASS} />
       <div className="min-w-0">
-        <p className={BLOG_META_CLASS}>
+        <BlogMeta>
           <time dateTime={post.published} className="text-foreground">
             {blogDate(post.published)}
           </time>
-          <span aria-hidden>·</span>
-          <span>{post.topic()}</span>
-          <span aria-hidden>·</span>
-          <span>{m['blog.minutes']({ count: blogMinutes(post) })}</span>
-        </p>
+          <PageLink to={blogTopicPath(topic)} className={BLOG_ROW_TOPIC_CLASS}>
+            {topic.label()}
+          </PageLink>
+          {m['blog.minutes']({ count: blogMinutes(post) })}
+        </BlogMeta>
         <h3 className="text-foreground mt-3 text-[1.375rem] font-medium leading-7 tracking-[-0.02em] text-balance">
-          {post.title()}
+          <Link to={blogPostPath(post)} className={BLOG_ROW_TITLE_CLASS}>
+            {post.title()}
+          </Link>
         </h3>
         <p className="text-muted-foreground mt-3 max-w-[62ch] text-[15px] leading-[1.6] text-pretty">
           {post.description()}
@@ -40,13 +57,13 @@ export function BlogPostRow({ post }: BlogPostRowProps) {
           ) : null}
         </p>
       </div>
-      <span className="text-foreground flex items-center gap-1.5 text-sm font-medium max-lg:mt-1">
+      <span
+        aria-hidden
+        className="text-foreground flex items-center gap-1.5 text-sm font-medium @2xl:@max-5xl:hidden"
+      >
         {m['blog.read']()}
-        <ArrowRight
-          aria-hidden
-          className="size-4 transition-hover motion-safe:group-hover:translate-x-0.5"
-        />
+        <ArrowRight className="size-4 transition-hover motion-safe:group-hover:translate-x-0.5" />
       </span>
-    </Link>
+    </div>
   )
 }

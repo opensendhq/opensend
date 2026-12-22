@@ -49,6 +49,7 @@ import type {
   EntityAvatarVariants,
   MoreLinkTones,
   KbdSeparators,
+  MenuBelowPadding,
   PopoverAligns,
   PopoverSurfaces,
   RevealAmounts,
@@ -636,6 +637,15 @@ export const SCROLL_FADE_X_AREA_CLASS: string = `min-w-0 overflow-x-auto overflo
 
 export const MENU_SIDE_OFFSET: number = 8
 
+export const MENU_BELOW_MARGIN: number = 12
+
+export const MENU_BELOW_PADDING: MenuBelowPadding = {
+  top: MENU_BELOW_MARGIN,
+  right: MENU_BELOW_MARGIN,
+  bottom: -10000,
+  left: MENU_BELOW_MARGIN,
+}
+
 export const MENU_SUB_SIDE_OFFSET: number = MENU_SIDE_OFFSET + 6
 
 export const MENU_SUB_ALIGN_OFFSET: number = -5
@@ -1179,8 +1189,12 @@ export const EASED_UNDERLINE_CLASS: string =
 
 export const CHOICE_CHIPS_CLASS: string = 'flex flex-wrap gap-1.5'
 
-export const CHOICE_CHIP_CLASS: string =
-  'border-input bg-card text-muted-foreground hover:border-foreground/40 hover:text-foreground focus-visible:ring-ring data-[state=checked]:border-foreground data-[state=checked]:bg-foreground data-[state=checked]:text-background rounded-control inline-flex h-8 cursor-pointer items-center gap-1.5 border px-2.5 text-[13px] font-medium transition-hover focus-visible:outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-3.5 [&_svg]:shrink-0'
+export const CHOICE_CHIP_FACE_CLASS: string =
+  'border-input bg-card text-muted-foreground hover:border-foreground/40 hover:text-foreground focus-visible:ring-ring rounded-control inline-flex h-8 items-center gap-1.5 border px-2.5 text-[13px] font-medium transition-hover focus-visible:outline-none focus-visible:ring-2 [&_svg]:size-3.5 [&_svg]:shrink-0'
+
+export const CHOICE_CHIP_CLASS: string = `${CHOICE_CHIP_FACE_CLASS} data-[state=checked]:border-foreground data-[state=checked]:bg-foreground data-[state=checked]:text-background cursor-pointer disabled:pointer-events-none disabled:opacity-50`
+
+export const CHOICE_LINK_CLASS: string = `${CHOICE_CHIP_FACE_CLASS} aria-[current=page]:border-foreground aria-[current=page]:bg-foreground aria-[current=page]:text-background whitespace-nowrap no-underline`
 
 export const QR_CODE_OPTIONS: QrCodeGenerateOptions = { ecc: 'M', border: 4 }
 

@@ -1,4 +1,6 @@
+import { LanguageMark } from '#ui/components/docs/language-mark'
 import {
+  ICON_TILE_BRAND_CLASS,
   ICON_TILE_SIZE_CLASSES,
   ICON_TILE_SIZES,
   ICON_TILE_TONE_CLASSES,
@@ -9,6 +11,7 @@ import type { IconTileProps } from '#ui/types/interfaces/shell'
 
 export function IconTile({
   icon: Icon,
+  brand,
   size = ICON_TILE_SIZES.MD,
   tone = TIMELINE_TONES.NEUTRAL,
   className,
@@ -20,10 +23,11 @@ export function IconTile({
         'inline-flex shrink-0 items-center justify-center border',
         ICON_TILE_SIZE_CLASSES[size],
         ICON_TILE_TONE_CLASSES[tone],
+        brand && ICON_TILE_BRAND_CLASS,
         className,
       )}
     >
-      <Icon />
+      {brand ? <LanguageMark language={brand} /> : Icon ? <Icon /> : null}
     </span>
   )
 }

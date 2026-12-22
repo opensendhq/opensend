@@ -5,8 +5,8 @@ import {
   HOMEPAGE_MCP_SCRIPTS,
   HOMEPAGE_MCP_STEP_MS,
 } from '@/constants/homepage-agents'
-import { Plugs } from '@phosphor-icons/react'
 import { ToneTile } from '@repo/ui/components/tone-tile'
+import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
 import { useAliveValue } from '@repo/ui/hooks/use-alive-value'
 import { useCycle } from '@repo/ui/hooks/use-cycle'
 import { useStillMotion } from '@repo/ui/hooks/use-still-motion'
@@ -31,7 +31,7 @@ export function HomepageMcpRun() {
       <HomepageMcpAgent key={script.id} script={script} step={step} playing={alive} />
       <div aria-hidden className="relative flex items-center justify-center max-xl:h-10 xl:w-14">
         <span className="bg-tone-line absolute max-xl:inset-y-0 max-xl:w-px xl:inset-x-0 xl:h-px" />
-        <ToneTile icon={Plugs} className="relative size-9 rounded-lg [&_svg]:size-[18px]" />
+        <ToneTile icon={BRAND_ICONS.MCP} className="relative size-9 rounded-lg [&_svg]:size-[18px]" />
       </div>
       <HomepageMcpConsole script={script} step={step} />
     </div>

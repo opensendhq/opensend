@@ -26,7 +26,7 @@ import { SITE_CHANGELOG_FILTERS, SITE_CHANGELOG_TRACKS } from '@/constants/site-
 import type { SiteChangelogFilter, SiteChangelogTrack } from '@/types/types/site-changelog'
 import { BLOG_CHECK_DAY, BLOG_CHECK_EM_DASH } from '@/constants/scripts'
 import type { FilterSelectItem } from '@repo/ui/types/types/ui'
-import { DOCS_PAGES, docsPagePath } from '@/constants/docs-nav'
+import { DOCS_NAV_PAGES, docsPagePath } from '@/constants/docs-nav'
 import { getLocale } from '@repo/messages/paraglide/runtime'
 import { canonicalPath } from '@repo/ui/lib/site-urls'
 import { homepageSitePage } from '@/lib/homepage-site'
@@ -140,7 +140,7 @@ export const siteChangelogSummary = (
 
 const pageTitleOf = (path: string): string | null =>
   homepageSitePage(path)?.link.title() ??
-  DOCS_PAGES.find((page) => docsPagePath(page.slug) === path)?.title ??
+  DOCS_NAV_PAGES.find((page) => docsPagePath(page.slug) === path)?.title ??
   null
 
 export const siteChangelogMoreOf = (change: SiteChangelogChange): string | null =>

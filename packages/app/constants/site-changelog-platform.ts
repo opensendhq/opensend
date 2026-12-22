@@ -89,6 +89,65 @@ const paidPlans = (): DashboardPlanOffer[] =>
 
 export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
   {
+    date: '2026-12-22',
+    title: () => m['site.changelog.releases.p1222Title'](),
+    summary: () => m['site.changelog.releases.p1222Summary'](),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () => m['site.changelog.notes.selfHostButtonLead'](),
+        line: () => m['site.changelog.notes.selfHostButtonLine'](),
+        to: APP_PATHS.SELF_HOST,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.SITE,
+        lead: () => m['site.changelog.notes.homepageConsoleLead'](),
+        line: () => m['site.changelog.notes.homepageConsoleLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.SITE,
+        lead: () => m['site.changelog.notes.blogTopicsLead'](),
+        line: () => m['site.changelog.notes.blogTopicsLine'](),
+        to: APP_PATHS.BLOG,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.SITE,
+        lead: () => m['site.changelog.notes.blogShareLead'](),
+        line: () => m['site.changelog.notes.blogShareLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.AGENTS,
+        lead: () => m['site.changelog.notes.agentValuesLead'](),
+        line: () => m['site.changelog.notes.agentValuesLine'](),
+        to: APP_PATHS.AGENTS,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.SITE,
+        lead: () => m['site.changelog.notes.siteLogosLead'](),
+        line: () => m['site.changelog.notes.siteLogosLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.AGENTS,
+        lead: () => m['site.changelog.notes.apiCatalogLead'](),
+        line: () => m['site.changelog.notes.apiCatalogLine']({ path: APP_PATHS.API_CATALOG }),
+        to: docs('api'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.SITE,
+        lead: () => m['site.changelog.notes.siteLighterLead'](),
+        line: () => m['site.changelog.notes.siteLighterLine'](),
+      },
+    ],
+  },
+  {
     date: '2026-12-17',
     title: () => m['site.changelog.releases.p1217Title'](),
     summary: () => m['site.changelog.releases.p1217Summary'](),

@@ -17,14 +17,14 @@ import { BlogCoverTile } from '@/components/blog/blog-cover-tile'
 import { ProductLogo } from '@repo/ui/components/product-logo'
 import { siteFeaturesTone } from '@/constants/site-features'
 import { m } from '@repo/messages/paraglide/messages'
-import { GithubLogo } from '@phosphor-icons/react'
+import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
 
 export function SiteShareHome({ card, className }: SiteShareCardProps) {
   return (
     <SiteShareGround card={card} className={className}>
       <SiteShareSticker
         slot={SITE_SHARE_STICKER_TOP_RIGHT}
-        icon={GithubLogo}
+        icon={BRAND_ICONS.GITHUB}
         label={m['homepage.openSource.name']()}
         value={m['site.share.privacyValue']()}
       />

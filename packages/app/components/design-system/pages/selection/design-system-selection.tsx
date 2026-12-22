@@ -1,4 +1,5 @@
 import { DesignSystemExample } from '@/components/design-system/design-system-example'
+import { BLOG_TOPIC_IDS } from '@/constants/blog-topic-ids'
 import {
   DESIGN_SYSTEM_DEFAULT_ALIGNMENT,
   DESIGN_SYSTEM_DEFAULT_FORMATS,
@@ -10,6 +11,7 @@ import {
   DESIGN_SYSTEM_SLIDER_DEFAULT,
 } from '@/constants/design-system'
 import { SITE_CONTACT_FIRST_TOPIC, SITE_CONTACT_TOPICS } from '@/constants/site-contact-form'
+import { blogTopicLinks, blogTopics } from '@/lib/blog'
 import {
   TextAlignCenter,
   TextAlignLeft,
@@ -18,8 +20,10 @@ import {
   TextItalic,
   TextUnderline,
 } from '@phosphor-icons/react'
+import { m } from '@repo/messages/paraglide/messages'
 import { Checkbox } from '@repo/ui/components/checkbox'
 import { ChoiceChips } from '@repo/ui/components/choice-chips'
+import { ChoiceLinks } from '@repo/ui/components/choice-links'
 import { Label } from '@repo/ui/components/label'
 import { RadioGroup, RadioGroupItem } from '@repo/ui/components/radio-group'
 import {
@@ -97,6 +101,18 @@ export function DesignSystemSelection() {
           }))}
           value={topic}
           onValueChange={setTopic}
+        />
+      </DesignSystemExample>
+      <DesignSystemExample
+        title="Choice links"
+        uses={['choice-links']}
+        note="<ChoiceLinks items value title rel> · the same chips as links, each to a page of its own, as the topics of the blog"
+        bodyClassName="block max-w-xl"
+      >
+        <ChoiceLinks
+          title={m['blog.topicsLabel']()}
+          items={blogTopicLinks(blogTopics())}
+          value={BLOG_TOPIC_IDS.GUIDES}
         />
       </DesignSystemExample>
       <DesignSystemExample

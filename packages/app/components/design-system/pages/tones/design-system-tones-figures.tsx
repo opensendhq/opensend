@@ -48,7 +48,7 @@ export function DesignSystemTonesFigures() {
       <DesignSystemExample
         title="Figure tabs"
         uses={['figure-tabs']}
-        note="<FigureTabs items value onValueChange tone aria-label>"
+        note="<FigureTabs items value onValueChange tone rail aria-label>"
         bodyClassName="block p-0"
       >
         <FigureTabs
@@ -60,6 +60,18 @@ export function DesignSystemTonesFigures() {
           className="border-b"
         />
         <p className="text-muted-foreground px-6 py-5 text-sm leading-5">{shown?.detail}</p>
+        <div className="border-t sm:grid sm:grid-cols-[12rem_minmax(0,1fr)]">
+          <FigureTabs
+            rail
+            items={DESIGN_SYSTEM_TONES_VIEWS}
+            value={view}
+            onValueChange={setView}
+            tone={FEATURE_TONES.BLUE}
+            aria-label={DESIGN_SYSTEM_TONES_VIEWS_LABEL}
+            className="max-sm:border-b sm:border-r"
+          />
+          <p className="text-muted-foreground px-6 py-5 text-sm leading-5">{shown?.detail}</p>
+        </div>
       </DesignSystemExample>
       <DesignSystemTonesSteps />
     </>

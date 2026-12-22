@@ -1,3 +1,4 @@
+import { SITE_META_COPY } from '@/constants/site-meta-copy'
 import { homepageSitePage } from '@/lib/homepage-site'
 import { siteSoftware } from '@/lib/site-data'
 import { withShareMeta } from '@/lib/site-meta'
@@ -14,12 +15,21 @@ export const homepageSiteMeta = (pathname: string, extra: SiteMetaExtra = {}): M
 
   const path = canonicalPath(pathname)
   const overview = page.menu?.overview
+  const copy = SITE_META_COPY[path]
 
   return withShareMeta(
     pathname,
     [
-      { title: m['homepage.meta.page']({ page: page.link.title(), product: PRODUCT_NAME }) },
-      { name: 'description', content: extra.description ?? page.link.lede() },
+      {
+        title: m['homepage.meta.page']({
+          page: (copy?.title ?? page.link.title)(),
+          product: PRODUCT_NAME,
+        }),
+      },
+      {
+        name: 'description',
+        content: extra.description ?? (copy?.description ?? page.link.lede)(),
+      },
       ...(extra.links ?? []),
     ],
     {

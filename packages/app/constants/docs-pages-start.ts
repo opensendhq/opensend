@@ -6,9 +6,7 @@ import {
   DOCS_TS,
   DOCS_URL_ENV,
   DOCS_VIEWS,
-  docsAnswer,
   docsCode,
-  docsExample,
   docsList,
   docsNote,
   docsText,
@@ -16,6 +14,8 @@ import {
   docsView,
   docsWalkthrough,
 } from '@/constants/docs'
+import { docsAnswer, docsExample } from '@/constants/docs-examples'
+import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
 import { DASHBOARD_TEAM_INVITE, DASHBOARD_TEAM_SEE_PLANS } from '@/constants/dashboard-list-copy'
@@ -37,9 +37,7 @@ const startSdkInstall = (): DocsBlock[] =>
     : [docsNote('The SDK is not on npm yet: <changelogSdk>its changelog</changelogSdk> says when it is out.')]
 
 export const DOCS_PAGE_START: DocsPage = {
-  slug: '',
-  title: 'Getting started',
-  lede: 'Send your first email with a key, a domain and one request.',
+  ...DOCS_HEADS.START,
   sections: [
     {
       id: 'address',
@@ -164,9 +162,7 @@ export const DOCS_PAGE_START: DocsPage = {
 }
 
 export const DOCS_PAGE_AUTHENTICATION: DocsPage = {
-  slug: 'authentication',
-  title: 'Authentication',
-  lede: 'Every request carries an API key. The key decides what the request may do.',
+  ...DOCS_HEADS.AUTHENTICATION,
   sections: [
     {
       id: 'header',

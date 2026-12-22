@@ -1470,9 +1470,9 @@ same push as the code that reads it, never before. The check does not look for a
 key that code calls and `en.json` lacks, so that one is on you.
 
 The prose of the docs pages and the blog posts, titles and descriptions included, is typed
-constants too (`packages/app/constants/docs-pages-*.ts`, `blog-post-*.ts`), because it is built
-from the API's constants and the generated reference. Their labels and table heads are message keys,
-under `docs` and `blog`.
+constants too (`packages/app/constants/docs-pages-*.ts` with the titles in `docs-heads.ts`, and
+`blog-post-*.ts`), because it is built from the API's constants and the generated reference. Their
+labels and table heads are message keys, under `docs` and `blog`.
 
 The dashboard's copy is in `en.json` too, under `dashboard`, each key named
 after the code that reads it (`docs/dashboard.md`, The web app). The

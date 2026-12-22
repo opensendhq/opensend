@@ -1,8 +1,9 @@
 import { HomepagePanel } from '@/components/homepage/homepage-panel'
 import { HomepageStars } from '@/components/homepage/homepage-stars'
-import { ArrowRight, GithubLogo } from '@phosphor-icons/react'
+import { ArrowRight } from '@phosphor-icons/react'
 import { PRODUCT_NAME, PRODUCT_REPOSITORY_URL } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
+import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
 
 export function HomepageBanner() {
   return (
@@ -13,7 +14,7 @@ export function HomepageBanner() {
         rel="noopener noreferrer"
         className="group flex min-h-9 items-center justify-center gap-2 px-4 py-1.5 text-[13px] leading-5 text-white no-underline outline-none focus-visible:underline"
       >
-        <GithubLogo aria-hidden className="size-4 shrink-0" />
+        <BRAND_ICONS.GITHUB aria-hidden className="size-4 shrink-0" />
         <span className="text-white/80 max-sm:hidden">
           {m['homepage.banner.lead']({ product: PRODUCT_NAME })}
         </span>

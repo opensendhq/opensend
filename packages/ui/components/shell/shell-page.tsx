@@ -1,4 +1,5 @@
-import { SHELL_PAGE_CLASS, SHELL_TOOLBAR_CLASS } from '#ui/constants/shell'
+import { SHELL_PAGE_CLASS, SHELL_TITLE_TAGS, SHELL_TOOLBAR_CLASS } from '#ui/constants/shell'
+import { FigureContext } from '#ui/lib/figure-context'
 import { ShellActionsContext } from '#ui/lib/shell-actions-context'
 import { ShellCrumbsContext } from '#ui/lib/shell-crumbs-context'
 import { ShellMenuSlotContext } from '#ui/lib/shell-menu-slot-context'
@@ -19,6 +20,7 @@ export function ShellPage({
 }: ShellPageProps) {
   const crumbs = use(ShellCrumbsContext)
   const extra = use(ShellActionsContext)
+  const Title = use(FigureContext) ? SHELL_TITLE_TAGS.FIGURE : SHELL_TITLE_TAGS.PAGE
   const [menuSlot, setMenuSlot] = useState<HTMLElement | null>(null)
 
   return (
@@ -31,9 +33,9 @@ export function ShellPage({
               {eyebrow}
             </p>
           ) : null}
-          <h1 className="text-foreground min-w-0 text-[26px] font-medium leading-8 tracking-[-0.03em]">
+          <Title className="text-foreground min-w-0 text-[26px] font-medium leading-8 tracking-[-0.03em]">
             {title}
-          </h1>
+          </Title>
           {description ? (
             <p className="text-muted-foreground mt-1.5 max-w-2xl text-sm leading-6">{description}</p>
           ) : null}

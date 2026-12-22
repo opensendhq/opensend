@@ -41,7 +41,7 @@ export function DesignSystemTones() {
               </div>
               <ul
                 data-tone={row.tone}
-                className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
+                className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7"
               >
                 {DESIGN_SYSTEM_TONES_SWATCHES.map((swatch) => (
                   <li key={swatch.id} className="grid min-w-0 content-start gap-1.5">
@@ -73,7 +73,7 @@ export function DesignSystemTones() {
       <DesignSystemExample
         title="Tag sizes and sticker tilts"
         uses={['tone-tag', 'sticker']}
-        note="<ToneTag size tilted> · <Sticker tilt>, with or without an icon or a label"
+        note="<ToneTag size tilted brand> · <Sticker size tilt>, with or without an icon or a label"
         bodyClassName="grid items-center gap-x-10 gap-y-8 lg:grid-cols-[auto_minmax(0,1fr)]"
       >
         <div className="flex flex-wrap items-center gap-x-5 gap-y-4">
@@ -84,6 +84,7 @@ export function DesignSystemTones() {
               tone={FEATURE_TONES.BLUE}
               size={tag.size}
               tilted={tag.tilted}
+              brand={tag.brand}
             >
               {tag.text}
             </ToneTag>
@@ -96,6 +97,7 @@ export function DesignSystemTones() {
               icon={sticker.icon}
               label={sticker.label}
               tone={FEATURE_TONES.VIOLET}
+              size={sticker.size}
               tilt={sticker.tilt}
             >
               {sticker.text}

@@ -1,10 +1,4 @@
-import {
-  PIXEL_CELL,
-  PIXEL_FIELD_CLASS,
-  PIXEL_GAP,
-  PIXEL_PATTERNS,
-  PIXEL_SEED,
-} from '#ui/constants/pixel'
+import { PIXEL_FIELD_CLASS, PIXEL_PATTERNS, PIXEL_SEED } from '#ui/constants/pixel'
 import { useStillMotion } from '#ui/hooks/use-still-motion'
 import { prefersStillMotion } from '#ui/lib/motion-preference'
 import { createPixelField } from '#ui/lib/pixel-field'
@@ -15,8 +9,8 @@ import { useEffect, useRef } from 'react'
 
 export function PixelField({
   pattern = PIXEL_PATTERNS.STRIP,
-  cell = PIXEL_CELL,
-  gap = PIXEL_GAP,
+  cell,
+  gap,
   seed = PIXEL_SEED,
   alive = true,
   className,

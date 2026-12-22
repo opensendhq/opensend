@@ -4,6 +4,9 @@ import {
   DESIGN_SYSTEM_TONES_FIELD_NOTE,
   DESIGN_SYSTEM_TONES_FIELD_ROW_CLASS,
   DESIGN_SYSTEM_TONES_FIELD_TONES,
+  DESIGN_SYSTEM_TONES_GROUND_CLASS,
+  DESIGN_SYSTEM_TONES_GROUND_LINE,
+  DESIGN_SYSTEM_TONES_GROUND_TITLE,
   DESIGN_SYSTEM_TONES_PATTERNS,
   DESIGN_SYSTEM_TONES_STRIP_ABOVE,
   DESIGN_SYSTEM_TONES_CODES,
@@ -13,9 +16,11 @@ import {
 import { PixelCorner } from '@repo/ui/components/pixel-corner'
 import { PixelField } from '@repo/ui/components/pixel-field'
 import { PixelGlyphs } from '@repo/ui/components/pixel-glyphs'
+import { PixelGround } from '@repo/ui/components/pixel-ground'
 import { PixelLoader } from '@repo/ui/components/pixel-loader'
 import { PixelStrip } from '@repo/ui/components/pixel-strip'
 import { PIXEL_LOOKS } from '@repo/ui/constants/pixel'
+import { FEATURE_TONES } from '@repo/ui/constants/tones'
 import { cn } from '@repo/ui/lib/utils'
 
 export function DesignSystemTonesPixels() {
@@ -62,9 +67,25 @@ export function DesignSystemTonesPixels() {
         ))}
       </DesignSystemExample>
       <DesignSystemExample
+        title="Pixel ground"
+        uses={['pixel-ground']}
+        note="<PixelGround> · behind a hero, inside a section that isolates"
+        bodyClassName="block p-0"
+      >
+        <div data-tone={FEATURE_TONES.BLUE} className={DESIGN_SYSTEM_TONES_GROUND_CLASS}>
+          <PixelGround className="left-0 w-full" />
+          <p className="text-2xl font-medium tracking-[-0.02em]">
+            {DESIGN_SYSTEM_TONES_GROUND_TITLE}
+          </p>
+          <p className="text-muted-foreground mt-2 max-w-sm text-sm leading-6">
+            {DESIGN_SYSTEM_TONES_GROUND_LINE}
+          </p>
+        </div>
+      </DesignSystemExample>
+      <DesignSystemExample
         title="Pixel strip"
         uses={['pixel-strip']}
-        note="<PixelStrip className> · the rule between two parts of a page"
+        note="<PixelStrip className wide> · the rule between two parts of a page, across the window with wide"
         bodyClassName="grid items-start gap-4 md:grid-cols-2"
       >
         {DESIGN_SYSTEM_TONES_STRIPS.map((strip) => (

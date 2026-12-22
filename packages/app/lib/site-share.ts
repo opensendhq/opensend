@@ -1,9 +1,10 @@
 import { BLOG_COVER_SEED_SPAN, BLOG_COVER_SEED_STEP } from '@/constants/blog-covers'
+import { BLOG_TOPICS } from '@/constants/blog-topics'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import {
   DOCS_DOCUMENTATION_TAB,
   DOCS_NAV,
-  DOCS_PAGES,
+  DOCS_NAV_PAGES,
   DOCS_REFERENCE_TAB,
   docsPagePath,
   docsResourcePath,
@@ -17,6 +18,7 @@ import {
   SITE_CHANGELOG_TRACK_LINKS,
   SITE_CHANGELOG_UNPICTURED,
 } from '@/constants/site-changelog-sets'
+import { SITE_DESCRIPTION_SENTENCE_END } from '@/constants/site-description'
 import type { HomepageSiteLink } from '@/types/interfaces/homepage'
 import {
   SHARE_CARD_APPENDED_PATHS,
@@ -25,6 +27,7 @@ import {
   SHARE_CARD_ID_ENDS,
   SHARE_CARD_ID_GAPS,
   SHARE_CARD_ID_JOIN,
+  SHARE_CARD_LEDE_MAX,
   SHARE_CARD_TONES,
 } from '@/constants/site-share'
 import { siteTemplateLooks, siteTemplates } from '@/lib/templates'
@@ -45,14 +48,20 @@ const seedOf = (id: string): number =>
     id.length,
   )
 
+const ledeOnCard = (lede: string): string => {
+  if (lede.length <= SHARE_CARD_LEDE_MAX) return lede
+  const end = lede.slice(0, SHARE_CARD_LEDE_MAX + 1).lastIndexOf(SITE_DESCRIPTION_SENTENCE_END)
+  return end > 0 ? lede.slice(0, end + 1) : lede
+}
+
 const docsLede = (path: string): string =>
-  DOCS_PAGES.find((page) => docsPagePath(page.slug) === path)?.lede ??
+  DOCS_NAV_PAGES.find((page) => docsPagePath(page.slug) === path)?.lede ??
   DOCS_INDEX.resources.find((resource) => docsResourcePath(resource.id) === path)?.summary ??
   ''
 
 const homeDraft = (): ShareCardDraft => ({
   path: APP_PATHS.HOME,
-  label: m['homepage.hero.badge'](),
+  label: PRODUCT_NAME,
   title: m['homepage.hero.title'](),
   lede: m['homepage.hero.lede'](),
 })
@@ -133,6 +142,14 @@ const builtForDrafts = (): ShareCardDraft[] =>
     lede: link.lede(),
   }))
 
+const topicDrafts = (): ShareCardDraft[] =>
+  Object.values(BLOG_TOPICS).map((topic) => ({
+    path: fillPath(APP_PATHS.BLOG_TOPIC, { topic: topic.id }),
+    label: m['blog.label'](),
+    title: topic.title(),
+    lede: topic.line(),
+  }))
+
 export const shareCards = (): ShareCard[] => {
   const seen = new Set<string>()
   const listed = [
@@ -142,6 +159,7 @@ export const shareCards = (): ShareCard[] => {
     ...otherDrafts(),
     ...trackDrafts(),
     ...builtForDrafts(),
+    ...topicDrafts(),
   ]
   const drafts = [
     ...listed.filter((draft) => !SHARE_CARD_APPENDED_PATHS.includes(draft.path)),
@@ -165,7 +183,7 @@ export const shareCards = (): ShareCard[] => {
         path: draft.path,
         label: draft.label,
         title: draft.title,
-        lede: draft.lede,
+        lede: ledeOnCard(draft.lede),
         id,
         tone:
           draft.path === APP_PATHS.HOME

@@ -1,13 +1,24 @@
 import { TabIndicator } from '#ui/components/tab-indicator'
 import {
+  FIGURE_LINK_TILE_CLASS,
   FIGURE_TAB_CELL_ACTIVE_CLASS,
   FIGURE_TAB_CELL_CLASS,
+  FIGURE_TAB_CELL_CROWDED_ACTIVE_CLASS,
+  FIGURE_TAB_CELL_CROWDED_IDLE_CLASS,
   FIGURE_TAB_CELL_IDLE_CLASS,
+  FIGURE_TAB_CELL_OFF_CLASS,
+  FIGURE_TAB_CELL_RAIL_CLASS,
   FIGURE_TAB_LABEL_CLASS,
+  FIGURE_TAB_LABEL_RAIL_CLASS,
   FIGURE_TAB_LINE_CLASS,
+  FIGURE_TAB_LINE_RAIL_CLASS,
   FIGURE_TAB_TILE_ACTIVE_CLASS,
   FIGURE_TAB_TILE_CLASS,
   FIGURE_TAB_TILE_IDLE_CLASS,
+  FIGURE_TAB_TILE_OFF_CLASS,
+  FIGURE_TAB_TILE_RAIL_CLASS,
+  FIGURE_TABS_RAIL_CLASS,
+  FIGURE_TABS_ROOMY,
   FIGURE_TABS_ROW_CLASS,
 } from '#ui/constants/tones'
 import { ICON_LIFT_CLASS, TAB_INDICATOR_VARIANTS } from '#ui/constants/ui'
@@ -23,24 +34,32 @@ export function FigureTabs<T extends string>({
   onValueChange,
   tone,
   turn,
+  rail = false,
   className,
   'aria-label': ariaLabel,
 }: FigureTabsProps<T>) {
   const lineId = useId()
+  const crowded = !rail && items.length > FIGURE_TABS_ROOMY
 
   return (
     <ToggleGroupPrimitive.Root
       type="single"
+      orientation={rail ? 'vertical' : undefined}
       value={value}
       onValueChange={(next) => {
         if (next) onValueChange(next as T)
       }}
       aria-label={ariaLabel}
       data-tone={tone}
-      className={cn(FIGURE_TABS_ROW_CLASS, className)}
+      className={cn(rail ? FIGURE_TABS_RAIL_CLASS : FIGURE_TABS_ROW_CLASS, className)}
     >
       {items.map((item) => {
         const active = item.value === value
+        const idleCell = item.disabled ? FIGURE_TAB_CELL_OFF_CLASS : FIGURE_TAB_CELL_IDLE_CLASS
+        const idleTile = item.disabled ? FIGURE_TAB_TILE_OFF_CLASS : FIGURE_TAB_TILE_IDLE_CLASS
+        const crowdedCell = active
+          ? FIGURE_TAB_CELL_CROWDED_ACTIVE_CLASS
+          : FIGURE_TAB_CELL_CROWDED_IDLE_CLASS
 
         return (
           <ToggleGroupPrimitive.Item
@@ -49,20 +68,28 @@ export function FigureTabs<T extends string>({
             disabled={item.disabled}
             className={cn(
               FIGURE_TAB_CELL_CLASS,
-              active ? FIGURE_TAB_CELL_ACTIVE_CLASS : FIGURE_TAB_CELL_IDLE_CLASS,
+              rail ? FIGURE_TAB_CELL_RAIL_CLASS : null,
+              active ? FIGURE_TAB_CELL_ACTIVE_CLASS : idleCell,
+              crowded ? crowdedCell : null,
             )}
           >
             <span
               aria-hidden
               className={cn(
                 FIGURE_TAB_TILE_CLASS,
-                active ? FIGURE_TAB_TILE_ACTIVE_CLASS : FIGURE_TAB_TILE_IDLE_CLASS,
+                rail ? FIGURE_TAB_TILE_RAIL_CLASS : null,
+                crowded ? FIGURE_LINK_TILE_CLASS : null,
+                active ? FIGURE_TAB_TILE_ACTIVE_CLASS : idleTile,
               )}
             >
-              <item.icon className={ICON_LIFT_CLASS} />
+              <item.icon className={item.disabled ? undefined : ICON_LIFT_CLASS} />
             </span>
             <span
-              className={cn(FIGURE_TAB_LABEL_CLASS, active ? null : 'max-sm:sr-only')}
+              className={cn(
+                FIGURE_TAB_LABEL_CLASS,
+                rail ? FIGURE_TAB_LABEL_RAIL_CLASS : null,
+                active || rail ? null : crowded ? 'max-lg:sr-only' : 'max-sm:sr-only',
+              )}
             >
               {item.label}
             </span>
@@ -78,7 +105,7 @@ export function FigureTabs<T extends string>({
               <TabIndicator
                 layoutId={lineId}
                 variant={TAB_INDICATOR_VARIANTS.UNDERLINE}
-                className={FIGURE_TAB_LINE_CLASS}
+                className={cn(FIGURE_TAB_LINE_CLASS, rail ? FIGURE_TAB_LINE_RAIL_CLASS : null)}
               />
             ) : null}
           </ToggleGroupPrimitive.Item>

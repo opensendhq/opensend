@@ -1,6 +1,7 @@
 import { DOCS_FACES } from '@/constants/docs'
 import { DOCS_FACE_COPY_LABELS, DOCS_FACE_MARKS, docsFaceName } from '@/constants/docs-faces'
-import { docsFacePieces, docsKeyed } from '@/lib/docs'
+import { docsFacePieces } from '@/lib/docs'
+import { docsKeyed } from '@/lib/docs-blocks'
 import type { DocsEndpointProps } from '@/types/interfaces/docs'
 import { CopyButton } from '@repo/ui/components/copy-button'
 import { LanguageMark } from '@repo/ui/components/docs/language-mark'

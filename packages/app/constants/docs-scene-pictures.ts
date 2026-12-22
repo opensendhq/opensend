@@ -1,112 +1,250 @@
-import { DocsSceneApiKeyEnroll } from '@/components/docs/docs-scene-api-key-enroll'
-import { DocsSceneApiKeyRevoke } from '@/components/docs/docs-scene-api-key-revoke'
-import { DocsSceneApiKeys } from '@/components/docs/docs-scene-api-keys'
-import { DocsSceneAsk } from '@/components/docs/docs-scene-ask'
-import { DocsSceneAudience } from '@/components/docs/docs-scene-audience'
-import { DocsSceneAudiences } from '@/components/docs/docs-scene-audiences'
-import { DocsSceneAuthorize } from '@/components/docs/docs-scene-authorize'
-import { DocsSceneAutomation } from '@/components/docs/docs-scene-automation'
-import { DocsSceneAutomationStep } from '@/components/docs/docs-scene-automation-step'
-import { DocsSceneAutomations } from '@/components/docs/docs-scene-automations'
-import { DocsSceneBroadcast } from '@/components/docs/docs-scene-broadcast'
-import { DocsSceneBroadcasts } from '@/components/docs/docs-scene-broadcasts'
-import { DocsSceneDomain } from '@/components/docs/docs-scene-domain'
-import { DocsSceneDomainAdd } from '@/components/docs/docs-scene-domain-add'
-import { DocsSceneDomains } from '@/components/docs/docs-scene-domains'
-import { DocsSceneEmail } from '@/components/docs/docs-scene-email'
-import { DocsSceneEmails } from '@/components/docs/docs-scene-emails'
-import { DocsSceneEvents } from '@/components/docs/docs-scene-events'
-import { DocsSceneImport } from '@/components/docs/docs-scene-import'
-import { DocsSceneLogs } from '@/components/docs/docs-scene-logs'
-import { DocsScenePeople } from '@/components/docs/docs-scene-people'
-import { DocsSceneReceived } from '@/components/docs/docs-scene-received'
-import { DocsSceneReceivedEmail } from '@/components/docs/docs-scene-received-email'
-import { DocsSceneServer } from '@/components/docs/docs-scene-server'
-import { DocsSceneSetup } from '@/components/docs/docs-scene-setup'
-import { DocsSceneSuppressed } from '@/components/docs/docs-scene-suppressed'
-import { DocsSceneTeam } from '@/components/docs/docs-scene-team'
-import { DocsSceneTemplate } from '@/components/docs/docs-scene-template'
-import { DocsSceneTemplates } from '@/components/docs/docs-scene-templates'
-import { DocsSceneTwoFactor } from '@/components/docs/docs-scene-two-factor'
-import { DocsSceneUnsubscribe } from '@/components/docs/docs-scene-unsubscribe'
-import { DocsSceneUsage } from '@/components/docs/docs-scene-usage'
-import { DocsSceneWebhooks } from '@/components/docs/docs-scene-webhooks'
 import { DOCS_SCENES } from '@/constants/docs-scenes'
-import type { DocsScenePictures } from '@/types/types/docs'
+import type { DocsScenePicture, DocsScenePictures, DocsSceneView } from '@/types/types/docs'
+import { lazy } from 'react'
+
+const drawnLater = <Name extends string>(
+  load: () => Promise<Record<Name, DocsSceneView>>,
+  name: Name,
+): DocsScenePicture => lazy(() => load().then((module) => ({ default: module[name] })))
+
+const DOCS_PICTURE_API_KEY_ENROLL: DocsScenePicture = drawnLater(
+  () => import('@/components/docs/docs-scene-api-key-enroll'),
+  'DocsSceneApiKeyEnroll',
+)
+
+const DOCS_PICTURE_API_KEY_REVOKE: DocsScenePicture = drawnLater(
+  () => import('@/components/docs/docs-scene-api-key-revoke'),
+  'DocsSceneApiKeyRevoke',
+)
+
+const DOCS_PICTURE_API_KEYS: DocsScenePicture = drawnLater(
+  () => import('@/components/docs/docs-scene-api-keys'),
+  'DocsSceneApiKeys',
+)
+
+const DOCS_PICTURE_ASK: DocsScenePicture = drawnLater(
+  () => import('@/components/docs/docs-scene-ask'),
+  'DocsSceneAsk',
+)
+
+const DOCS_PICTURE_AUDIENCE: DocsScenePicture = drawnLater(
+  () => import('@/components/docs/docs-scene-audience'),
+  'DocsSceneAudience',
+)
+
+const DOCS_PICTURE_AUDIENCES: DocsScenePicture = drawnLater(
+  () => import('@/components/docs/docs-scene-audiences'),
+  'DocsSceneAudiences',
+)
+
+const DOCS_PICTURE_AUTHORIZE: DocsScenePicture = drawnLater(
+  () => import('@/components/docs/docs-scene-authorize'),
+  'DocsSceneAuthorize',
+)
+
+const DOCS_PICTURE_AUTOMATION: DocsScenePicture = drawnLater(
+  () => import('@/components/docs/docs-scene-automation'),
+  'DocsSceneAutomation',
+)
+
+const DOCS_PICTURE_AUTOMATION_STEP: DocsScenePicture = drawnLater(
+  () => import('@/components/docs/docs-scene-automation-step'),
+  'DocsSceneAutomationStep',
+)
+
+const DOCS_PICTURE_AUTOMATIONS: DocsScenePicture = drawnLater(
+  () => import('@/components/docs/docs-scene-automations'),
+  'DocsSceneAutomations',
+)
+
+const DOCS_PICTURE_BROADCAST: DocsScenePicture = drawnLater(
+  () => import('@/components/docs/docs-scene-broadcast'),
+  'DocsSceneBroadcast',
+)
+
+const DOCS_PICTURE_BROADCASTS: DocsScenePicture = drawnLater(
+  () => import('@/components/docs/docs-scene-broadcasts'),
+  'DocsSceneBroadcasts',
+)
+
+const DOCS_PICTURE_DOMAIN: DocsScenePicture = drawnLater(
+  () => import('@/components/docs/docs-scene-domain'),
+  'DocsSceneDomain',
+)
+
+const DOCS_PICTURE_DOMAIN_ADD: DocsScenePicture = drawnLater(
+  () => import('@/components/docs/docs-scene-domain-add'),
+  'DocsSceneDomainAdd',
+)
+
+const DOCS_PICTURE_DOMAINS: DocsScenePicture = drawnLater(
+  () => import('@/components/docs/docs-scene-domains'),
+  'DocsSceneDomains',
+)
+
+const DOCS_PICTURE_EMAIL: DocsScenePicture = drawnLater(
+  () => import('@/components/docs/docs-scene-email'),
+  'DocsSceneEmail',
+)
+
+const DOCS_PICTURE_EMAILS: DocsScenePicture = drawnLater(
+  () => import('@/components/docs/docs-scene-emails'),
+  'DocsSceneEmails',
+)
+
+const DOCS_PICTURE_EVENTS: DocsScenePicture = drawnLater(
+  () => import('@/components/docs/docs-scene-events'),
+  'DocsSceneEvents',
+)
+
+const DOCS_PICTURE_IMPORT: DocsScenePicture = drawnLater(
+  () => import('@/components/docs/docs-scene-import'),
+  'DocsSceneImport',
+)
+
+const DOCS_PICTURE_LOGS: DocsScenePicture = drawnLater(
+  () => import('@/components/docs/docs-scene-logs'),
+  'DocsSceneLogs',
+)
+
+const DOCS_PICTURE_PEOPLE: DocsScenePicture = drawnLater(
+  () => import('@/components/docs/docs-scene-people'),
+  'DocsScenePeople',
+)
+
+const DOCS_PICTURE_RECEIVED: DocsScenePicture = drawnLater(
+  () => import('@/components/docs/docs-scene-received'),
+  'DocsSceneReceived',
+)
+
+const DOCS_PICTURE_RECEIVED_EMAIL: DocsScenePicture = drawnLater(
+  () => import('@/components/docs/docs-scene-received-email'),
+  'DocsSceneReceivedEmail',
+)
+
+const DOCS_PICTURE_SERVER: DocsScenePicture = drawnLater(
+  () => import('@/components/docs/docs-scene-server'),
+  'DocsSceneServer',
+)
+
+const DOCS_PICTURE_SETUP: DocsScenePicture = drawnLater(
+  () => import('@/components/docs/docs-scene-setup'),
+  'DocsSceneSetup',
+)
+
+const DOCS_PICTURE_SUPPRESSED: DocsScenePicture = drawnLater(
+  () => import('@/components/docs/docs-scene-suppressed'),
+  'DocsSceneSuppressed',
+)
+
+const DOCS_PICTURE_TEAM: DocsScenePicture = drawnLater(
+  () => import('@/components/docs/docs-scene-team'),
+  'DocsSceneTeam',
+)
+
+const DOCS_PICTURE_TEMPLATE: DocsScenePicture = drawnLater(
+  () => import('@/components/docs/docs-scene-template'),
+  'DocsSceneTemplate',
+)
+
+const DOCS_PICTURE_TEMPLATES: DocsScenePicture = drawnLater(
+  () => import('@/components/docs/docs-scene-templates'),
+  'DocsSceneTemplates',
+)
+
+const DOCS_PICTURE_TWO_FACTOR: DocsScenePicture = drawnLater(
+  () => import('@/components/docs/docs-scene-two-factor'),
+  'DocsSceneTwoFactor',
+)
+
+const DOCS_PICTURE_UNSUBSCRIBE: DocsScenePicture = drawnLater(
+  () => import('@/components/docs/docs-scene-unsubscribe'),
+  'DocsSceneUnsubscribe',
+)
+
+const DOCS_PICTURE_USAGE: DocsScenePicture = drawnLater(
+  () => import('@/components/docs/docs-scene-usage'),
+  'DocsSceneUsage',
+)
+
+const DOCS_PICTURE_WEBHOOKS: DocsScenePicture = drawnLater(
+  () => import('@/components/docs/docs-scene-webhooks'),
+  'DocsSceneWebhooks',
+)
 
 export const DOCS_SCENE_PICTURES: DocsScenePictures = {
-  [DOCS_SCENES.DOMAINS]: DocsSceneDomains,
-  [DOCS_SCENES.DOMAIN_ADD]: DocsSceneDomainAdd,
-  [DOCS_SCENES.DOMAIN_PENDING]: DocsSceneDomain,
-  [DOCS_SCENES.DOMAIN_VERIFIED]: DocsSceneDomain,
-  [DOCS_SCENES.API_KEYS]: DocsSceneApiKeys,
-  [DOCS_SCENES.API_KEY_CREATE]: DocsSceneApiKeys,
-  [DOCS_SCENES.API_KEY_SHOWN]: DocsSceneApiKeys,
-  [DOCS_SCENES.API_KEY_TEST]: DocsSceneApiKeys,
-  [DOCS_SCENES.API_KEY_TEST_SHOWN]: DocsSceneApiKeys,
-  [DOCS_SCENES.EMAILS]: DocsSceneEmails,
-  [DOCS_SCENES.EMAIL_SEND]: DocsSceneEmails,
-  [DOCS_SCENES.EMAIL_SENT]: DocsSceneEmail,
-  [DOCS_SCENES.RECEIVED]: DocsSceneReceived,
-  [DOCS_SCENES.RECEIVED_EMAIL]: DocsSceneReceivedEmail,
-  [DOCS_SCENES.SUPPRESSED]: DocsSceneSuppressed,
-  [DOCS_SCENES.SUPPRESSION_ADD]: DocsSceneSuppressed,
-  [DOCS_SCENES.SUPPRESSED_ADDED]: DocsSceneSuppressed,
-  [DOCS_SCENES.WEBHOOKS]: DocsSceneWebhooks,
-  [DOCS_SCENES.WEBHOOK_ADD]: DocsSceneWebhooks,
-  [DOCS_SCENES.WEBHOOK_SECRET]: DocsSceneWebhooks,
-  [DOCS_SCENES.WEBHOOK_DELIVERIES]: DocsSceneWebhooks,
-  [DOCS_SCENES.TEMPLATES]: DocsSceneTemplates,
-  [DOCS_SCENES.TEMPLATE_STUDIO]: DocsSceneTemplate,
-  [DOCS_SCENES.AUDIENCES]: DocsSceneAudiences,
-  [DOCS_SCENES.AUDIENCE]: DocsSceneAudience,
-  [DOCS_SCENES.BROADCAST_NEW]: DocsSceneBroadcasts,
-  [DOCS_SCENES.BROADCAST_STUDIO]: DocsSceneBroadcast,
-  [DOCS_SCENES.AUTOMATIONS]: DocsSceneAutomations,
-  [DOCS_SCENES.AUTOMATION_NEW]: DocsSceneAutomations,
-  [DOCS_SCENES.AUTOMATION_STUDIO]: DocsSceneAutomation,
-  [DOCS_SCENES.AUTOMATION_ACTIVE]: DocsSceneAutomation,
-  [DOCS_SCENES.IMPORT_KEY]: DocsSceneImport,
-  [DOCS_SCENES.IMPORT_PICK]: DocsSceneImport,
-  [DOCS_SCENES.IMPORT_REPORT]: DocsSceneImport,
-  [DOCS_SCENES.AUTHORIZE_CLI]: DocsSceneAuthorize,
-  [DOCS_SCENES.AUTHORIZE_MCP]: DocsSceneAuthorize,
-  [DOCS_SCENES.SETUP]: DocsSceneSetup,
-  [DOCS_SCENES.SETUP_SENDING]: DocsSceneSetup,
-  [DOCS_SCENES.LOGS]: DocsSceneLogs,
-  [DOCS_SCENES.LOG]: DocsSceneLogs,
-  [DOCS_SCENES.TEAM]: DocsSceneTeam,
-  [DOCS_SCENES.TEAM_INVITE]: DocsSceneTeam,
-  [DOCS_SCENES.TWO_FACTOR]: DocsSceneTwoFactor,
-  [DOCS_SCENES.TWO_FACTOR_SETUP]: DocsSceneTwoFactor,
-  [DOCS_SCENES.SECURITY]: DocsSceneTwoFactor,
-  [DOCS_SCENES.EMAIL_SCHEDULED]: DocsSceneEmail,
-  [DOCS_SCENES.DOMAIN_TRACKING]: DocsSceneDomain,
-  [DOCS_SCENES.TEMPLATE_VERSIONS]: DocsSceneTemplate,
-  [DOCS_SCENES.PROPERTIES]: DocsScenePeople,
-  [DOCS_SCENES.PROPERTY_NEW]: DocsScenePeople,
-  [DOCS_SCENES.TOPICS]: DocsScenePeople,
-  [DOCS_SCENES.TOPIC_NEW]: DocsScenePeople,
-  [DOCS_SCENES.EVENTS]: DocsSceneEvents,
-  [DOCS_SCENES.EVENT_SEND]: DocsSceneEvents,
-  [DOCS_SCENES.AUTOMATION_RUNS]: DocsSceneAutomation,
-  [DOCS_SCENES.AUTOMATION_RUN]: DocsSceneAutomation,
-  [DOCS_SCENES.API_KEY_ENROLL]: DocsSceneApiKeyEnroll,
-  [DOCS_SCENES.USAGE]: DocsSceneUsage,
-  [DOCS_SCENES.API_KEY_LIST]: DocsSceneApiKeyRevoke,
-  [DOCS_SCENES.API_KEY_REVOKE]: DocsSceneApiKeyRevoke,
-  [DOCS_SCENES.SERVER_SETTINGS]: DocsSceneServer,
-  [DOCS_SCENES.EMAILS_TEST]: DocsSceneEmails,
-  [DOCS_SCENES.EMAILS_TEST_ONLY]: DocsSceneEmails,
-  [DOCS_SCENES.EMAIL_TEST]: DocsSceneEmail,
-  [DOCS_SCENES.ASK]: DocsSceneAsk,
-  [DOCS_SCENES.ASK_ANSWER]: DocsSceneAsk,
-  [DOCS_SCENES.ASK_CHANGE]: DocsSceneAsk,
-  [DOCS_SCENES.ASK_FILE]: DocsSceneAsk,
-  [DOCS_SCENES.UNSUBSCRIBE_ASK]: DocsSceneUnsubscribe,
-  [DOCS_SCENES.UNSUBSCRIBE_DONE]: DocsSceneUnsubscribe,
-  [DOCS_SCENES.UNSUBSCRIBE_TOPICS]: DocsSceneUnsubscribe,
-  [DOCS_SCENES.EMAIL_SEND_TOPIC]: DocsSceneEmails,
-  [DOCS_SCENES.EMAIL_TOPIC]: DocsSceneEmail,
-  [DOCS_SCENES.AUTOMATION_EMAIL_STEP]: DocsSceneAutomationStep,
+  [DOCS_SCENES.DOMAINS]: DOCS_PICTURE_DOMAINS,
+  [DOCS_SCENES.DOMAIN_ADD]: DOCS_PICTURE_DOMAIN_ADD,
+  [DOCS_SCENES.DOMAIN_PENDING]: DOCS_PICTURE_DOMAIN,
+  [DOCS_SCENES.DOMAIN_VERIFIED]: DOCS_PICTURE_DOMAIN,
+  [DOCS_SCENES.API_KEYS]: DOCS_PICTURE_API_KEYS,
+  [DOCS_SCENES.API_KEY_CREATE]: DOCS_PICTURE_API_KEYS,
+  [DOCS_SCENES.API_KEY_SHOWN]: DOCS_PICTURE_API_KEYS,
+  [DOCS_SCENES.API_KEY_TEST]: DOCS_PICTURE_API_KEYS,
+  [DOCS_SCENES.API_KEY_TEST_SHOWN]: DOCS_PICTURE_API_KEYS,
+  [DOCS_SCENES.EMAILS]: DOCS_PICTURE_EMAILS,
+  [DOCS_SCENES.EMAIL_SEND]: DOCS_PICTURE_EMAILS,
+  [DOCS_SCENES.EMAIL_SENT]: DOCS_PICTURE_EMAIL,
+  [DOCS_SCENES.RECEIVED]: DOCS_PICTURE_RECEIVED,
+  [DOCS_SCENES.RECEIVED_EMAIL]: DOCS_PICTURE_RECEIVED_EMAIL,
+  [DOCS_SCENES.SUPPRESSED]: DOCS_PICTURE_SUPPRESSED,
+  [DOCS_SCENES.SUPPRESSION_ADD]: DOCS_PICTURE_SUPPRESSED,
+  [DOCS_SCENES.SUPPRESSED_ADDED]: DOCS_PICTURE_SUPPRESSED,
+  [DOCS_SCENES.WEBHOOKS]: DOCS_PICTURE_WEBHOOKS,
+  [DOCS_SCENES.WEBHOOK_ADD]: DOCS_PICTURE_WEBHOOKS,
+  [DOCS_SCENES.WEBHOOK_SECRET]: DOCS_PICTURE_WEBHOOKS,
+  [DOCS_SCENES.WEBHOOK_DELIVERIES]: DOCS_PICTURE_WEBHOOKS,
+  [DOCS_SCENES.TEMPLATES]: DOCS_PICTURE_TEMPLATES,
+  [DOCS_SCENES.TEMPLATE_STUDIO]: DOCS_PICTURE_TEMPLATE,
+  [DOCS_SCENES.AUDIENCES]: DOCS_PICTURE_AUDIENCES,
+  [DOCS_SCENES.AUDIENCE]: DOCS_PICTURE_AUDIENCE,
+  [DOCS_SCENES.BROADCAST_NEW]: DOCS_PICTURE_BROADCASTS,
+  [DOCS_SCENES.BROADCAST_STUDIO]: DOCS_PICTURE_BROADCAST,
+  [DOCS_SCENES.AUTOMATIONS]: DOCS_PICTURE_AUTOMATIONS,
+  [DOCS_SCENES.AUTOMATION_NEW]: DOCS_PICTURE_AUTOMATIONS,
+  [DOCS_SCENES.AUTOMATION_STUDIO]: DOCS_PICTURE_AUTOMATION,
+  [DOCS_SCENES.AUTOMATION_ACTIVE]: DOCS_PICTURE_AUTOMATION,
+  [DOCS_SCENES.IMPORT_KEY]: DOCS_PICTURE_IMPORT,
+  [DOCS_SCENES.IMPORT_PICK]: DOCS_PICTURE_IMPORT,
+  [DOCS_SCENES.IMPORT_REPORT]: DOCS_PICTURE_IMPORT,
+  [DOCS_SCENES.AUTHORIZE_CLI]: DOCS_PICTURE_AUTHORIZE,
+  [DOCS_SCENES.AUTHORIZE_MCP]: DOCS_PICTURE_AUTHORIZE,
+  [DOCS_SCENES.SETUP]: DOCS_PICTURE_SETUP,
+  [DOCS_SCENES.SETUP_SENDING]: DOCS_PICTURE_SETUP,
+  [DOCS_SCENES.LOGS]: DOCS_PICTURE_LOGS,
+  [DOCS_SCENES.LOG]: DOCS_PICTURE_LOGS,
+  [DOCS_SCENES.TEAM]: DOCS_PICTURE_TEAM,
+  [DOCS_SCENES.TEAM_INVITE]: DOCS_PICTURE_TEAM,
+  [DOCS_SCENES.TWO_FACTOR]: DOCS_PICTURE_TWO_FACTOR,
+  [DOCS_SCENES.TWO_FACTOR_SETUP]: DOCS_PICTURE_TWO_FACTOR,
+  [DOCS_SCENES.SECURITY]: DOCS_PICTURE_TWO_FACTOR,
+  [DOCS_SCENES.EMAIL_SCHEDULED]: DOCS_PICTURE_EMAIL,
+  [DOCS_SCENES.DOMAIN_TRACKING]: DOCS_PICTURE_DOMAIN,
+  [DOCS_SCENES.TEMPLATE_VERSIONS]: DOCS_PICTURE_TEMPLATE,
+  [DOCS_SCENES.PROPERTIES]: DOCS_PICTURE_PEOPLE,
+  [DOCS_SCENES.PROPERTY_NEW]: DOCS_PICTURE_PEOPLE,
+  [DOCS_SCENES.TOPICS]: DOCS_PICTURE_PEOPLE,
+  [DOCS_SCENES.TOPIC_NEW]: DOCS_PICTURE_PEOPLE,
+  [DOCS_SCENES.EVENTS]: DOCS_PICTURE_EVENTS,
+  [DOCS_SCENES.EVENT_SEND]: DOCS_PICTURE_EVENTS,
+  [DOCS_SCENES.AUTOMATION_RUNS]: DOCS_PICTURE_AUTOMATION,
+  [DOCS_SCENES.AUTOMATION_RUN]: DOCS_PICTURE_AUTOMATION,
+  [DOCS_SCENES.API_KEY_ENROLL]: DOCS_PICTURE_API_KEY_ENROLL,
+  [DOCS_SCENES.USAGE]: DOCS_PICTURE_USAGE,
+  [DOCS_SCENES.API_KEY_LIST]: DOCS_PICTURE_API_KEY_REVOKE,
+  [DOCS_SCENES.API_KEY_REVOKE]: DOCS_PICTURE_API_KEY_REVOKE,
+  [DOCS_SCENES.SERVER_SETTINGS]: DOCS_PICTURE_SERVER,
+  [DOCS_SCENES.EMAILS_TEST]: DOCS_PICTURE_EMAILS,
+  [DOCS_SCENES.EMAILS_TEST_ONLY]: DOCS_PICTURE_EMAILS,
+  [DOCS_SCENES.EMAIL_TEST]: DOCS_PICTURE_EMAIL,
+  [DOCS_SCENES.ASK]: DOCS_PICTURE_ASK,
+  [DOCS_SCENES.ASK_ANSWER]: DOCS_PICTURE_ASK,
+  [DOCS_SCENES.ASK_CHANGE]: DOCS_PICTURE_ASK,
+  [DOCS_SCENES.ASK_FILE]: DOCS_PICTURE_ASK,
+  [DOCS_SCENES.UNSUBSCRIBE_ASK]: DOCS_PICTURE_UNSUBSCRIBE,
+  [DOCS_SCENES.UNSUBSCRIBE_DONE]: DOCS_PICTURE_UNSUBSCRIBE,
+  [DOCS_SCENES.UNSUBSCRIBE_TOPICS]: DOCS_PICTURE_UNSUBSCRIBE,
+  [DOCS_SCENES.EMAIL_SEND_TOPIC]: DOCS_PICTURE_EMAILS,
+  [DOCS_SCENES.EMAIL_TOPIC]: DOCS_PICTURE_EMAIL,
+  [DOCS_SCENES.AUTOMATION_EMAIL_STEP]: DOCS_PICTURE_AUTOMATION_STEP,
 }

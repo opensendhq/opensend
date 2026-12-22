@@ -18,6 +18,7 @@ export type Brand = {
   dim: boolean
   viewBox?: string
   evenOdd?: boolean
+  stroke?: number
   layers?: BrandLayer[]
 }
 

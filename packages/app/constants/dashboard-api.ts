@@ -12,9 +12,10 @@ import type {
   DashboardApiTab,
   DesignSystemApiLanguage,
 } from '@/types/types/design-system-api'
-import { BookOpenText, Code, Package, Robot } from '@phosphor-icons/react'
+import { BookOpenText, Code, Package } from '@phosphor-icons/react'
 import { DASHBOARD_NAMESPACES } from '@repo/api/constants/dashboard-sets'
 import { m } from '@repo/messages/paraglide/messages'
+import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
 import type { PageTabItem } from '@repo/ui/types/types/ui'
 
 export const DASHBOARD_API_SECTIONS = (): Record<string, DashboardApiSection> => ({
@@ -129,7 +130,7 @@ export const DASHBOARD_API_TAB_ITEMS = (): PageTabItem<DashboardApiTab>[] => [
     label: m['dashboard.api.tabItems.sdks.label'](),
     icon: Package,
   },
-  { value: DASHBOARD_API_TABS.MCP, label: m['dashboard.api.tabItems.mcp.label'](), icon: Robot },
+  { value: DASHBOARD_API_TABS.MCP, label: m['dashboard.api.tabItems.mcp.label'](), icon: BRAND_ICONS.MCP },
 ]
 
 export const DASHBOARD_API_TAB: DashboardApiTab = DASHBOARD_API_TABS.GUIDE

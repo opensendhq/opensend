@@ -2,6 +2,7 @@ import { HOMEPAGE_SIGN_IN_PATH } from '@/constants/homepage'
 import { SITE_BUILT_FOR_IDS, SITE_BUILT_FOR_STRIP } from '@/constants/site-built-for'
 import { SITE_SENDING_WAYS, siteSendingWayOut } from '@/constants/site-sending'
 import type {
+  HomepageFooterMenu,
   HomepageSiteGroupKinds,
   HomepageSiteLink,
   HomepageSiteMenu,
@@ -11,8 +12,6 @@ import type { SiteBuiltForLink } from '@/types/interfaces/site-built-for'
 import type { HomepageIcon } from '@/types/types/homepage'
 import {
   AppWindow,
-  Atom,
-  ArrowsLeftRight,
   BookOpen,
   BracketsCurly,
   ChartLine,
@@ -23,7 +22,6 @@ import {
   Flask,
   CreditCard,
   FlowArrow,
-  GithubLogo,
   GitPullRequest,
   Globe,
   HardDrives,
@@ -31,7 +29,6 @@ import {
   Key,
   Layout,
   Lifebuoy,
-  LinkedinLogo,
   ListMagnifyingGlass,
   Lock,
   Megaphone,
@@ -40,7 +37,6 @@ import {
   PaperPlaneTilt,
   PersonArmsSpread,
   Plugs,
-  PlugsConnected,
   PresentationChart,
   Prohibit,
   Pulse,
@@ -54,11 +50,8 @@ import {
   TrayArrowDown,
   UsersThree,
   WebhooksLogo,
-  XLogo,
 } from '@phosphor-icons/react'
-import { APP_NAME } from '@repo/api/constants/app-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
-import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import { fillPath } from '@repo/api/constants/paths'
 import {
   PRODUCT_LINKEDIN_URL,
@@ -67,6 +60,7 @@ import {
   PRODUCT_X_URL,
 } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
+import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
 import { STATUS_PAGE_HREF } from '@repo/ui/constants/urls'
 
 export const HOMEPAGE_SITE_GROUP_KINDS: HomepageSiteGroupKinds = {
@@ -122,7 +116,8 @@ const HOMEPAGE_LINK_SOURCE: HomepageSiteLink = {
   id: 'source',
   title: () => m['homepage.menu.sourceTitle'](),
   lede: () => m['homepage.menu.sourceLede'](),
-  icon: GithubLogo,
+  menuLine: () => m['homepage.menu.sourceLine'](),
+  icon: BRAND_ICONS.GITHUB,
   href: PRODUCT_REPOSITORY_URL,
   stars: true,
 }
@@ -131,6 +126,7 @@ const HOMEPAGE_LINK_SELF_HOST: HomepageSiteLink = {
   id: 'self-host',
   title: () => m['homepage.pages.selfHostTitle'](),
   lede: () => m['homepage.pages.selfHostLede'](),
+  menuLine: () => m['homepage.menu.selfHostLine'](),
   icon: HardDrives,
   to: APP_PATHS.SELF_HOST,
 }
@@ -139,6 +135,7 @@ const HOMEPAGE_LINK_CLOUD: HomepageSiteLink = {
   id: 'cloud',
   title: () => m['homepage.pages.cloudTitle'](),
   lede: () => m['homepage.pages.cloudLede'](),
+  menuLine: () => m['homepage.menu.cloudLine'](),
   icon: Cloud,
   href: HOMEPAGE_SIGN_IN_PATH,
   sameTab: true,
@@ -148,6 +145,7 @@ const HOMEPAGE_LINK_HOSTING_CHOICE: HomepageSiteLink = {
   id: 'hosting-choice',
   title: () => m['homepage.pages.hostingChoiceTitle'](),
   lede: () => m['homepage.pages.hostingChoiceLede'](),
+  menuLine: () => m['homepage.menu.hostingChoiceLine'](),
   icon: Signpost,
   to: APP_PATHS.HOSTING_CHOICE,
 }
@@ -156,6 +154,7 @@ const HOMEPAGE_LINK_DOCS: HomepageSiteLink = {
   id: 'docs',
   title: () => m['homepage.pages.docsTitle'](),
   lede: () => m['homepage.pages.docsLede'](),
+  menuLine: () => m['homepage.menu.docsLine'](),
   icon: RocketLaunch,
   to: APP_PATHS.DOCS,
 }
@@ -164,7 +163,8 @@ const HOMEPAGE_LINK_MCP: HomepageSiteLink = {
   id: 'mcp',
   title: () => m['homepage.pages.docsMcpTitle'](),
   lede: () => m['homepage.pages.docsMcpLede'](),
-  icon: PlugsConnected,
+  menuLine: () => m['homepage.menu.docsMcpLine'](),
+  icon: BRAND_ICONS.MCP,
   to: topic('mcp'),
 }
 
@@ -202,6 +202,7 @@ export const HOMEPAGE_PROVIDER_LINKS: HomepageSiteLink[] = SITE_SENDING_WAYS.map
   id: way.id,
   title: way.name,
   lede: way.lede,
+  menuLine: way.menuLine,
   icon: way.icon,
   to: way.to ?? APP_PATHS.SELF_HOST,
   soon: !siteSendingWayOut(way),
@@ -244,6 +245,7 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
             id: 'email-api',
             title: () => m['homepage.pages.emailApiTitle'](),
             lede: () => m['homepage.pages.emailApiLede'](),
+            menuLine: () => m['homepage.menu.emailApiLine'](),
             icon: PaperPlaneTilt,
             to: feature('email-api'),
           },
@@ -251,6 +253,7 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
             id: 'templates',
             title: () => m['homepage.pages.templatesTitle'](),
             lede: () => m['homepage.pages.templatesLede'](),
+            menuLine: () => m['homepage.menu.templatesLine'](),
             icon: Layout,
             to: feature('templates'),
           },
@@ -258,6 +261,7 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
             id: 'inbound',
             title: () => m['homepage.pages.inboundTitle'](),
             lede: () => m['homepage.pages.inboundLede'](),
+            menuLine: () => m['homepage.menu.inboundLine'](),
             icon: TrayArrowDown,
             to: feature('inbound'),
           },
@@ -265,6 +269,7 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
             id: 'webhooks',
             title: () => m['homepage.pages.webhooksTitle'](),
             lede: () => m['homepage.pages.webhooksLede'](),
+            menuLine: () => m['homepage.menu.webhooksLine'](),
             icon: WebhooksLogo,
             to: feature('webhooks'),
           },
@@ -272,6 +277,7 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
             id: 'smtp',
             title: () => m['homepage.pages.smtpTitle'](),
             lede: () => m['homepage.pages.smtpLede'](),
+            menuLine: () => m['homepage.menu.smtpLine'](),
             icon: Plugs,
             to: feature('smtp'),
           },
@@ -285,6 +291,7 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
             id: 'broadcasts',
             title: () => m['homepage.pages.broadcastsTitle'](),
             lede: () => m['homepage.pages.broadcastsLede'](),
+            menuLine: () => m['homepage.menu.broadcastsLine'](),
             icon: Megaphone,
             to: feature('broadcasts'),
           },
@@ -292,6 +299,7 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
             id: 'audiences',
             title: () => m['homepage.pages.audiencesTitle'](),
             lede: () => m['homepage.pages.audiencesLede'](),
+            menuLine: () => m['homepage.menu.audiencesLine'](),
             icon: UsersThree,
             to: feature('audiences'),
           },
@@ -299,6 +307,7 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
             id: 'automations',
             title: () => m['homepage.pages.automationsTitle'](),
             lede: () => m['homepage.pages.automationsLede'](),
+            menuLine: () => m['homepage.menu.automationsLine'](),
             icon: FlowArrow,
             to: feature('automations'),
           },
@@ -306,6 +315,7 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
             id: 'suppressions',
             title: () => m['homepage.pages.suppressionsTitle'](),
             lede: () => m['homepage.pages.suppressionsLede'](),
+            menuLine: () => m['homepage.menu.suppressionsLine'](),
             icon: Prohibit,
             to: feature('suppressions'),
           },
@@ -319,6 +329,7 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
             id: 'domains',
             title: () => m['homepage.pages.domainsTitle'](),
             lede: () => m['homepage.pages.domainsLede'](),
+            menuLine: () => m['homepage.menu.domainsLine'](),
             icon: Globe,
             to: feature('domains'),
           },
@@ -333,6 +344,7 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
             id: 'metrics',
             title: () => m['homepage.pages.metricsTitle'](),
             lede: () => m['homepage.pages.metricsLede'](),
+            menuLine: () => m['homepage.menu.metricsLine'](),
             icon: ChartLine,
             to: feature('metrics'),
           },
@@ -340,6 +352,7 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
             id: 'logs',
             title: () => m['homepage.pages.logsTitle'](),
             lede: () => m['homepage.pages.logsLede'](),
+            menuLine: () => m['homepage.menu.logsLine'](),
             icon: ListMagnifyingGlass,
             to: feature('logs'),
           },
@@ -357,8 +370,7 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
     id: 'self-host',
     label: () => m['homepage.menu.selfHost'](),
     overview: HOMEPAGE_LINK_SELF_HOST,
-    lede: () =>
-      m['homepage.menu.selfHostNoteOut']({ platform: APP_NAME, openEmail: OPEN_EMAIL_NAME }),
+    lede: () => m['homepage.menu.selfHostNote'](),
     nudge: 1,
     panelClassName: 'w-[47rem]',
     groups: [
@@ -406,6 +418,7 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
         id: 'ask',
         title: () => m['homepage.pages.askTitle'](),
         lede: () => m['homepage.pages.askLede'](),
+        menuLine: () => m['homepage.menu.askLine'](),
         icon: Sparkle,
         to: feature('ask-anything'),
       },
@@ -427,6 +440,7 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
             id: 'webhook-guide',
             title: () => m['homepage.pages.docsWebhooksTitle'](),
             lede: () => m['homepage.pages.docsWebhooksLede'](),
+            menuLine: () => m['homepage.menu.docsWebhooksLine'](),
             icon: WebhooksLogo,
             to: topic('webhooks'),
           },
@@ -434,6 +448,7 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
             id: 'sandbox',
             title: () => m['homepage.pages.docsSandboxTitle'](),
             lede: () => m['homepage.pages.docsSandboxLede'](),
+            menuLine: () => m['homepage.menu.docsSandboxLine'](),
             icon: Flask,
             to: topic('sandbox'),
           },
@@ -441,6 +456,7 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
             id: 'template-gallery',
             title: () => m['homepage.pages.templateGalleryTitle'](),
             lede: () => m['homepage.pages.templateGalleryLede'](),
+            menuLine: () => m['homepage.menu.templateGalleryLine'](),
             icon: Layout,
             to: APP_PATHS.TEMPLATES,
           },
@@ -448,7 +464,8 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
             id: 'react-email',
             title: () => m['homepage.pages.reactEmailTitle'](),
             lede: () => m['homepage.pages.reactEmailLede'](),
-            icon: Atom,
+            menuLine: () => m['homepage.menu.reactEmailLine'](),
+            icon: BRAND_ICONS.REACT_EMAIL,
             to: APP_PATHS.REACT_EMAIL,
           },
           {
@@ -468,6 +485,7 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
             id: 'api',
             title: () => m['homepage.pages.docsApiTitle'](),
             lede: () => m['homepage.pages.docsApiLede'](),
+            menuLine: () => m['homepage.menu.docsApiLine'](),
             icon: BracketsCurly,
             to: topic('api'),
           },
@@ -475,6 +493,7 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
             id: 'sdk',
             title: () => m['homepage.pages.docsSdkTitle'](),
             lede: () => m['homepage.pages.docsSdkLede'](),
+            menuLine: () => m['homepage.menu.docsSdkLine'](),
             icon: Package,
             to: topic('sdk'),
           },
@@ -482,6 +501,7 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
             id: 'cli',
             title: () => m['homepage.pages.docsCliTitle'](),
             lede: () => m['homepage.pages.docsCliLede'](),
+            menuLine: () => m['homepage.menu.docsCliLine'](),
             icon: TerminalWindow,
             to: topic('cli'),
           },
@@ -511,6 +531,7 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
             id: 'blog',
             title: () => m['homepage.pages.blogTitle'](),
             lede: () => m['homepage.pages.blogLede'](),
+            menuLine: () => m['homepage.menu.blogLine'](),
             icon: Newspaper,
             to: APP_PATHS.BLOG,
           },
@@ -560,14 +581,17 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
             id: 'status',
             title: () => m['homepage.pages.statusTitle'](),
             lede: () => m['homepage.pages.statusLede'](),
+            menuLine: () => m['homepage.menu.statusLine'](),
             icon: Pulse,
             href: STATUS_PAGE_HREF,
+            status: true,
           },
           {
             id: 'migrate',
             title: () => m['homepage.pages.migrateTitle'](),
             lede: () => m['homepage.pages.migrateLede'](),
-            icon: ArrowsLeftRight,
+            menuLine: () => m['homepage.menu.migrateLine'](),
+            icon: BRAND_ICONS.RESEND,
             to: fillPath(APP_PATHS.MIGRATE_PROVIDER, { provider: 'resend' }),
           },
         ],
@@ -578,6 +602,7 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
         id: 'docs',
         title: () => m['homepage.menu.docs'](),
         lede: () => m['homepage.pages.docsLede'](),
+        menuLine: () => m['homepage.menu.docsLine'](),
         icon: BookOpen,
         to: APP_PATHS.DOCS,
       },
@@ -622,13 +647,13 @@ export const HOMEPAGE_SOCIAL_LINKS: HomepageSocialLink[] = [
     id: 'x',
     label: () => m['homepage.social.x']({ product: PRODUCT_NAME }),
     href: PRODUCT_X_URL,
-    icon: XLogo,
+    icon: BRAND_ICONS.X,
   },
   {
     id: 'linkedin',
     label: () => m['homepage.social.linkedin']({ product: PRODUCT_NAME }),
     href: PRODUCT_LINKEDIN_URL,
-    icon: LinkedinLogo,
+    icon: BRAND_ICONS.LINKEDIN,
   },
 ]
 
@@ -636,9 +661,19 @@ export const HOMEPAGE_SITE_PAGES: HomepageSiteLink[] = [HOMEPAGE_LINK_PRICING, .
 
 export const HOMEPAGE_NAV_PRICING_AFTER: string = 'features'
 
-export const HOMEPAGE_FOOTER_CELLS: string[][] = [
-  ['features'],
-  ['ai'],
-  ['docs', 'help'],
-  ['company', 'self-host'],
+export const HOMEPAGE_FOOTER_LEGAL: HomepageFooterMenu = {
+  id: 'legal',
+  label: () => m['homepage.menu.legal'](),
+  links: HOMEPAGE_LEGAL_LINKS,
+}
+
+export const HOMEPAGE_FOOTER_FIRST: Record<string, HomepageSiteLink[]> = {
+  company: [HOMEPAGE_LINK_PRICING],
+}
+
+export const HOMEPAGE_FOOTER_CELLS: string[][][] = [
+  [['features']],
+  [['ai']],
+  [['docs'], ['help', HOMEPAGE_FOOTER_LEGAL.id]],
+  [['company'], ['self-host']],
 ]

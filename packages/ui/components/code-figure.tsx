@@ -1,7 +1,7 @@
+import { CodeTokens } from '#ui/components/code-tokens'
 import { tokenize } from '#ui/components/docs/highlight'
 import type { CodeFigureProps } from '#ui/types/interfaces/ui'
 import { cn } from '#ui/lib/utils'
-import { TOKEN_CLASS } from '#ui/constants/docs'
 import { COPY_REVEAL_GROUP_CLASS, FRAME_RADIUS } from '#ui/constants/ui'
 
 export function CodeFigure({
@@ -50,16 +50,7 @@ export function CodeFigure({
               ? lines.map((tokens, i) => (
                   // eslint-disable-next-line no-array-index-key
                   <span key={i} className="block">
-                    {tokens.length ? (
-                      tokens.map((token, j) => (
-                        // eslint-disable-next-line no-array-index-key
-                        <span key={j} className={TOKEN_CLASS[token.kind]}>
-                          {token.text}
-                        </span>
-                      ))
-                    ) : (
-                      <>&nbsp;</>
-                    )}
+                    {tokens.length ? <CodeTokens tokens={tokens} /> : <>&nbsp;</>}
                   </span>
                 ))
               : code}

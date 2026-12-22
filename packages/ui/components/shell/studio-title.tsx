@@ -1,5 +1,6 @@
 import { Hint } from '#ui/components/hint'
 import {
+  SHELL_TITLE_TAGS,
   STUDIO_TITLE_BLANK,
   STUDIO_TITLE_BUTTON_CLASS,
   STUDIO_TITLE_CLASS,
@@ -9,8 +10,9 @@ import {
   STUDIO_TITLE_MAX,
   STUDIO_TITLE_MIRROR_CLASS,
 } from '#ui/constants/shell'
+import { FigureContext } from '#ui/lib/figure-context'
 import type { StudioTitleProps } from '#ui/types/interfaces/shell'
-import { useState } from 'react'
+import { use, useState } from 'react'
 
 export function StudioTitle({
   value,
@@ -19,8 +21,9 @@ export function StudioTitle({
   onRename,
 }: StudioTitleProps) {
   const [draft, setDraft] = useState<string | null>(null)
+  const Title = use(FigureContext) ? SHELL_TITLE_TAGS.FIGURE : SHELL_TITLE_TAGS.PAGE
 
-  if (!onRename) return <h1 className={STUDIO_TITLE_CLASS}>{value}</h1>
+  if (!onRename) return <Title className={STUDIO_TITLE_CLASS}>{value}</Title>
 
   const commit = () => {
     const next = draft?.trim()
@@ -30,7 +33,7 @@ export function StudioTitle({
 
   if (draft === null) {
     return (
-      <h1 className={STUDIO_TITLE_HOLD_CLASS}>
+      <Title className={STUDIO_TITLE_HOLD_CLASS}>
         <Hint label={label}>
           <button
             type="button"
@@ -40,7 +43,7 @@ export function StudioTitle({
             {value}
           </button>
         </Hint>
-      </h1>
+      </Title>
     )
   }
 
@@ -52,7 +55,7 @@ export function StudioTitle({
         commit()
       }}
     >
-      <h1 className="sr-only">{value}</h1>
+      <Title className="sr-only">{value}</Title>
       <span className={STUDIO_TITLE_FIELD_CLASS}>
         <span aria-hidden className={STUDIO_TITLE_MIRROR_CLASS}>
           {draft || STUDIO_TITLE_BLANK}

@@ -1,6 +1,7 @@
 import { DASHBOARD_SERVER_CLOUDFLARE_NAME } from '@/constants/dashboard-server'
+import { DOCS_HEADS } from '@/constants/docs-heads'
+import { DOCS_HOSTING_CHOOSE_SECTION } from '@/constants/docs-hosting'
 import { docsPagePath } from '@/constants/docs-nav'
-import { DOCS_HOSTING_CHOOSE_SECTION, DOCS_PAGE_HOSTING } from '@/constants/docs-pages-hosting'
 import {
   SITE_SENDING_WAY_IDS,
   SITE_SENDING_WAYS,
@@ -26,7 +27,7 @@ import { APP_NAME } from '@repo/api/constants/app-config'
 import { m } from '@repo/messages/paraglide/messages'
 import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
 
-export const SITE_CLOUDFLARE_DOCS: string = `${docsPagePath(DOCS_PAGE_HOSTING.slug)}#${DOCS_HOSTING_CHOOSE_SECTION}`
+export const SITE_CLOUDFLARE_DOCS: string = `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_CHOOSE_SECTION}`
 
 export const SITE_CLOUDFLARE_CHECKED: string = '2026-12-17'
 

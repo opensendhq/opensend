@@ -1,5 +1,6 @@
 import { HomepageFrame } from '@/components/homepage/homepage-frame'
 import { HomepageHeading } from '@/components/homepage/homepage-heading'
+import { HomepageHeroSection } from '@/components/homepage/homepage-hero-section'
 import { HomepageSection } from '@/components/homepage/homepage-section'
 import { SiteNotFound } from '@/components/site/site-not-found'
 import { SitePage } from '@/components/site/site-page'
@@ -23,10 +24,8 @@ import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
 import { Breadcrumbs } from '@repo/ui/components/breadcrumbs'
 import { MoreLink } from '@repo/ui/components/more-link'
-import { PixelField } from '@repo/ui/components/pixel-field'
 import { Reveal } from '@repo/ui/components/reveal'
 import { ToneTag } from '@repo/ui/components/tone-tag'
-import { PIXEL_PATTERNS, PIXEL_STRIP_CELL } from '@repo/ui/constants/pixel'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 import { cn } from '@repo/ui/lib/utils'
 
@@ -43,10 +42,7 @@ export function TemplatesIndexPage({ category }: TemplatesIndexPageProps) {
   return (
     <HomepageFrame>
       <SitePage tone={FEATURE_TONES.AMBER} related={false}>
-        <HomepageSection className="relative isolate overflow-hidden">
-          <div aria-hidden className="text-tone absolute inset-0 -z-10 max-md:opacity-30">
-            <PixelField pattern={PIXEL_PATTERNS.HERO} cell={PIXEL_STRIP_CELL} alive />
-          </div>
+        <HomepageHeroSection>
           <div className={cn(HOMEPAGE_INSET_CLASS, 'py-16 lg:py-24')}>
             {shown ? (
               <Reveal when="load" className="mb-8">
@@ -86,7 +82,7 @@ export function TemplatesIndexPage({ category }: TemplatesIndexPageProps) {
               <TemplateKinds category={shown ?? undefined} />
             </Reveal>
           </div>
-        </HomepageSection>
+        </HomepageHeroSection>
         {kinds.map((kind) => (
           <HomepageSection key={kind}>
             <div className={cn(HOMEPAGE_INSET_CLASS, 'py-12 lg:py-16')}>

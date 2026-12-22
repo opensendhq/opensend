@@ -8,6 +8,7 @@ export interface GithubApiPaths {
 
 export interface GithubWebPaths {
   FILE: '/blob/main/:file'
+  DEPLOY_FILE: '/blob/main/apps/server/deploy/:file'
   NEW_ISSUE: '/issues/new/choose'
   SECURITY_POLICY: '/security/policy'
 }
@@ -91,4 +92,13 @@ export interface OpenEmailApiPaths {
   MAILBOX_FILTERING: '/api/v1/mailboxes/:mailboxId/filtering'
   SUPPRESSIONS: '/api/v1/suppressions'
   SUPPRESSION: '/api/v1/suppressions/:address'
+}
+
+export interface SocialSharePaths {
+  X: '/intent/tweet'
+  LINKEDIN: '/sharing/share-offsite/'
+  FACEBOOK: '/sharer/sharer.php'
+  REDDIT: '/submit'
+  WHATSAPP: '/'
+  HACKER_NEWS: '/submitlink'
 }

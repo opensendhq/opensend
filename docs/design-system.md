@@ -138,7 +138,9 @@ thing:
   from Grok's own file since 2026-12-17 (`BRAND_GROK`). The set has no mark for
   Codex, Bolt or Lovable. Since 2026-12-17 those three are in the table too, from each
   company's own file (The logo, below): never draw one from memory. On a colour band a mark
-  takes the band's ink (`mono`).
+  takes the band's ink (`mono`). Where an icon stands for one product or one language, it is
+  that product's mark in the one colour of the icons around it (`BRAND_ICONS`, The logo,
+  below).
 
 Two surfaces carry everything, and they are different colours in the light theme:
 
@@ -170,7 +172,7 @@ catalog shows them on the Tones and pixels page.
 
 ### A tone
 
-A tone is one hue with eight roles. `FEATURE_TONES` (`packages/ui/constants/tones.ts`) names the
+A tone is one hue with ten roles. `FEATURE_TONES` (`packages/ui/constants/tones.ts`) names the
 five: neutral, blue, violet, green and amber. An element takes a tone through `data-tone`, which
 every piece below sets from its `tone` prop, and everything inside it reads the same one. So one
 attribute on a section colours its tag, its stage and its steps.
@@ -184,6 +186,8 @@ attribute on a section colours its tag, its stage and its steps.
 | Line | `border-tone-line`, `text-tone-line` | The dithered edge of a stage |
 | Edge | `border-tone-edge`, `bg-tone-edge` | The border and the hard shadow of a tag and a sticker |
 | Band and band ink | `bg-tone-band`, `text-tone-band-ink` | A band and the text on it |
+| Field | `text-tone-field` | The squares of a hero's field |
+| Deep | `--tone-deep` | The strongest squares of that field: darker than the field in the light theme and lighter in the dark. The painter reads it by name (`PIXEL_DEEP_PROPERTY`), so it has no class |
 
 The values are in `design-system.css`, once for the light theme and once for the dark, and the
 utilities come from `@theme inline` in `globals.css`. With no `data-tone` above it an element
@@ -215,36 +219,64 @@ dashboard has no table: it shows no tone.
 
 | Piece | File in `packages/ui/components` | What it is |
 | --- | --- | --- |
-| `PixelField` | `pixel-field.tsx` | A canvas of squares in the text colour of its element. `pattern` is one of `PIXEL_PATTERNS` (`constants/pixel.ts`): `HERO` is empty on the left and full on the right, in clouds, `CLOUD` is clouds all over, `STRIP` is an even row of light squares, `SCATTER` is a few. Five more are dithered, each square on or off: `FRAME`, `EDGE_LEFT`, `EDGE_RIGHT`, `RISE` and `FALL`. `cell` and `gap` are pixels and `seed` changes the draw. With `alive` a few squares change strength now and then, while it is on screen and animations are on |
-| `PixelStrip` | `pixel-strip.tsx` | One thin row of grey squares, the rule between two parts of a page. The site's `HomepageDivider` is one. A docs page has a plain `Separator` under its head instead: the owner took the pixels out of that line on 2026-11-29 and put them at the foot of the docs sidebar, as a band of `RISE` |
+| `PixelField` | `pixel-field.tsx` | A canvas of squares in the text colour of its element. `pattern` is one of `PIXEL_PATTERNS` (`constants/pixel.ts`): `HERO` is dense on the right, open in the middle and starts again at the left edge of a wide window (The ground of a hero, below), `CLOUD` is clouds all over, `STRIP` is an even row of light squares, `SCATTER` is a few. Five more are dithered, each square on or off: `FRAME`, `EDGE_LEFT`, `EDGE_RIGHT`, `RISE` and `FALL`. `cell` and `gap` are pixels, each pattern has its own when they are left out, and `seed` changes the draw. It moves while it is on screen and animations are on, unless it is given `alive={false}` |
+| `PixelGround` | `pixel-ground.tsx` | The `HERO` field as wide as the window, behind what a hero holds. The site's `HomepageHeroSection` is one with its section |
+| `PixelStrip` | `pixel-strip.tsx` | One thin row of grey squares, the rule between two parts of a page. With `wide` it is two rows and runs across the whole window, past the rails: the site's `HomepageDivider` is that. A docs page has a plain `Separator` under its head instead: the owner took the pixels out of that line on 2026-11-29 and put them at the foot of the docs sidebar, as a band of `RISE` |
 | `PixelCorner` | `pixel-corner.tsx` | The small cluster in the corner of a stage |
-| `ToneTag` | `tone-tag.tsx` | The name of a section: an icon tile and a word in an arrow shape with a hard edge under it. Sizes `SM` and `MD`, and `tilted` for a tag that sits on the edge of a band |
-| `Sticker` | `sticker.tsx` | A tilted badge with a hard shadow: an icon tile, a small label and a value |
+| `ToneTag` | `tone-tag.tsx` | The name of a section: an icon tile and a word in an arrow shape with a hard edge under it. Sizes `SM` and `MD`, and `AUTO` for a tag that is too long for a phone: `SM` there and `MD` from 640 pixels up. `tilted` is for a tag that sits on the edge of a band. A page about one product takes that product's mark in its own colours, on a grey tile: `brand` names an entry of `BRANDS`, and `plain` puts an `icon` that has colours of its own on the same tile A tag that is a link takes `TONE_TAG_LINK_CLASS` on the link around it, for its focus ring and its answer to the pointer, as the hero's tag and the topic over a blog post do |
+| `Sticker` | `sticker.tsx` | A tilted badge with a hard shadow: an icon tile, a small label and a value. `size` `LG` is for the main one of two, as the MCP sticker in the homepage's hero |
 | `ToneTile` | `tone-tile.tsx` | An icon on the solid tone, used on the site and in the docs. With `lively` it answers the cell around it (`TONE_TILE_GROUP_CLASS` on that cell): the tile lifts on a hard shadow in the tone's edge colour and its icon wiggles once |
 | `FigureStage` | `figure-stage.tsx` | The frame of a figure: the soft tone, a dithered edge, corner clusters and a plate in the page ground that holds one or two real components |
 | `StepList` | `step-list.tsx` | Numbered steps of which one is open. The open one shows its sentence, and while `playing` a line fills along its foot for `duration` milliseconds. The screen owns which step is open and changes its figure. Every step has an icon, like every tab. `size` `compact` is the smaller one a walkthrough in the docs uses |
-| `FigureTabs` | `figure-tabs.tsx` | A row of large tabs with icon tiles over a figure. It takes the items of `SegmentedToggle`. On a phone only the chosen tab shows its name |
+| `FigureTabs` | `figure-tabs.tsx` | A row of large tabs with icon tiles over a figure. It takes the items of `SegmentedToggle`. On a phone only the chosen tab shows its name, and in a row of more than four tabs (`FIGURE_TABS_ROOMY`) that holds up to 1024 pixels. `rail` puts the tabs under each other, each a row with its tile and its whole name and the tone's line at its start, beside the part they change, and in two columns on a phone, for a choice that one row does not hold, as the ways to self-host in the homepage's panel are. A disabled tab is a quiet cell that cannot be chosen, for what is marked Soon |
 | `FigureLinks` | `figure-links.tsx` | The same hairline cells, tiles and sliding line, made of links, for tabs that are pages of their own (the changelog's tracks). Each item may carry a `meta` line, a version or a day, and `keepLabels` shows every name on a phone. `wrapped` lays the cells out in rows of four, two on a phone, for a strip with more names than one row holds whole, as the changelog's eight tracks are, and fills a row that is not full with empty cells. The cell, tile and line classes are constants in `constants/tones.ts` that both read |
 | `StripCard` | `strip-card.tsx` | A card with a label strip and a mark in a cell at its end, an optional well on dots for a small figure, a title, text and a row of ticks |
-| `ToneBand` | `tone-band.tsx` | A band across the page in the band colour of its tone, with a faint grid, and with dithered squares past both ends on a wide window. Text inside inherits the band's ink. A card inside sets `text-foreground` for itself |
+| `ToneBand` | `tone-band.tsx` | A band across the page in the band colour of its tone, with a faint grid. On a window wider than the rails its colour runs on to both edges and crumbles into squares there. Text inside inherits the band's ink. A card inside sets `text-foreground` for itself |
 
 `StepList` and `FigureTabs` are toggle groups, so the arrow keys move through them and a screen
 reader hears one choice among several. Both change a figure and neither has panels of its own.
 
 `lib/pixel-field.ts` is the painter. A square gets a number from a hash of its column, its row and
-the seed, so a field is the same on every visit. A mosaic pattern turns an amount into one of
-seven strengths of the one colour (`PIXEL_ALPHAS`), and a dithered pattern switches a square on
-against a four by four Bayer matrix. The field paints again when its box changes size, when the
+the seed, so a field is the same on every visit. `lib/pixel-amount.ts` says how full each square
+of a pattern is, and the pattern's look (`PIXEL_LOOKS`) says how that is drawn. A mosaic pattern
+turns an amount into one of seven strengths of the one colour (`PIXEL_ALPHAS`), a dithered
+pattern switches a square on against a four by four Bayer matrix, and a stepped one, the hero's,
+does both: seven strengths, with the matrix deciding between two neighbours, so a cloud has steps
+like the lines of a map and no noise. The field paints again when its box changes size, when the
 theme changes and when a `data-tone` anywhere on the page changes, which is how the frame of a
 stage follows a section whose tone turns with its tabs (the console tour of the homepage).
 Without scripts it draws nothing, and only decoration is lost.
 
-- A pattern never carries meaning and never sits under running text at full strength. On a phone
-  the hero's field starts further right and is drawn at half strength.
+- A pattern never carries meaning and never sits under running text at full strength.
 - One large field on a page (a hero or a panel), a `STRIP` between parts of a page, and a
   `FRAME` only through `FigureStage`. `alive` is for a large field only.
 - A figure in a stage is a real component of the product, never a drawing of one.
 - Do not write a second tag, sticker or card for another screen: add a size or a prop.
+
+**The ground of a hero.** On 2026-12-22 the owner set the hero beside chatwoot.com's and found
+its pixels weaker: they were to be as wide as the window and not held between the rails, with the
+content where it was, and right at every size. So a public page's hero is a `HomepageHeroSection`
+(the homepage, the site pages, the first page of the blog and of the template gallery, the
+not-found and error pages), and the closing band and the first card of the docs carry the same
+field.
+
+- The ground is as wide as the window at every width (`PIXEL_WINDOW_CLASS`), and what sits on it
+  keeps its column. Its section isolates, so the ground stays under the text, and clips only the
+  top and the bottom (`HOMEPAGE_HERO_SECTION_CLASS`), while the frame clips the sides. Never give
+  such a section `overflow-hidden`: it cuts the ground back to the rails.
+- The pattern is measured from the content and not from the window. `lib/pixel-hero.ts` counts
+  from the 1200 pixel column (`PIXEL_HERO_COLUMN`), so on every screen it is thin under the
+  text, grows dense over the last third of the column and on to the edge of the window, and
+  starts again in the left margin when there is one (`PIXEL_HERO_WIDE`). Under 1024 pixels it
+  turns by degrees into the form of a phone, which it has from 640 down: dense at the top right
+  and calm from 260 pixels under the header on, where the text runs the full width
+  (`PIXEL_HERO_NARROW`).
+- A square is 8 pixels, 10 from a window of 1024 and 12 from 1920 (`PIXEL_HERO_CELLS`), with one
+  pixel between two.
+- It thins out over its last 170 pixels, or the last third of a low box, so no straight line cuts
+  it off at the foot.
+- It is made of clouds of two sizes, both bent by a third, and its edge towards the text swings
+  like a coast. Its strongest squares take the deep colour of the tone.
 
 **Cells in colour.** On 2026-12-05 the owner asked for the feature cells to be coloured "like we
 did some sections" and for their icons to move on hover. A cell that stands for a feature takes
@@ -302,6 +334,10 @@ public site has, built on 2026-12-05, and it sets the look of the next one:
   group drawn as chips with an icon each, the chosen one filled black or white like a button.
   Nothing opens over the page, which a `Select` would. It takes `options`, `value`,
   `onValueChange` and a label, and the arrow keys move the choice.
+- When each choice is a page of its own, the same chips are links: `ChoiceLinks`
+  (`choice-links.tsx`), a `nav` with an optional `title` as its stamp, where the page shown is
+  filled and does nothing. It takes `items`, `value` and `rel`. The topics of the blog and the kinds
+  of the template gallery are drawn with it, so a crawler can follow what looks like a filter.
 - A field is `Field` with its `error`, and the line for a problem is always there, so a problem
   moves nothing. The send button holds its key, as on the sign-in page.
 - The plate keeps one size in every state. What takes the form's place (sent) lies over it, and
@@ -478,6 +514,13 @@ shows no tone: all of it is grey.
   them once through `ShellCrumbsContext` (`<Breadcrumbs ancestors items>`).
 - A page title is words only: no icon tile before it, on a list page or on the page of one
   thing.
+- A picture of the product on the site or in the docs is drawn from the same components as the
+  screen, and it is one picture to a reader and to a search engine. So inside it a page title and
+  the title of a panel are no headings, and a tab with an address is a button and no link.
+  `FigureContext` (`packages/ui/lib/figure-context.ts`) says so to `ShellPage`, `StudioTitle`,
+  `Panel`, `PageTabs` and the sign-in form, which take their tag from `SHELL_TITLE_TAGS`.
+  `SiteWindow`, the homepage's console and the chart of the metrics page provide it, so a picture
+  inside a `SiteWindow` needs nothing. Before 2026-12-22 the guide to broadcasts had four `h1`.
 - The controls of a header are one height, 32px: a small `Button` or `ActionButton`, an icon
   button of size `iconSmall` (`UndoRedoButtons`), a `SelectTrigger size="sm"`, a `FilterMenu` or
   `TimeRangeFilter` with `size="sm"`, and a switch of size `PANEL`.
@@ -520,7 +563,16 @@ shows no tone: all of it is grey.
   with no HTML shows its plain text. The version history of a template uses it. The template and
   the broadcast studios show `EmailPreviewBoard` instead (The email editor).
 - Beside them, at the root of `components`: `Breadcrumbs`, `CommandMenu`, `PropertyList`,
-  `Timeline`, `IconTile` and `UsageMeter`.
+  `Timeline`, `IconTile` and `UsageMeter`. An `IconTile` takes an `icon`, or a `brand` for a
+  company's mark in its own colours.
+- `PropertyList` is a list of facts in columns. With `variant={PROPERTY_LIST_VARIANTS.ROWS}` it
+  is a row for each value a person takes somewhere else (`PropertyRow`): the label, the value and
+  a button that is always there and says Copy. An item holds a `value`, or `tokens` for a value
+  in code, which are drawn in the colours of a code sample and copied as plain text. The token
+  kind `HOLE` marks the part a reader replaces with their own, on an amber ground. `CodeTokens`
+  draws the tokens of these rows, of `CodeFigure` and of `CodeEditor` alike. The owner asked for
+  it on 2026-12-22: the boxes with what to paste were too plain, and the values in them were to
+  stand out in colour.
 - `ShellStatusBar` is the footer: a thin bar with two slots. On the dashboard it holds "Ask
   anything" and nothing else. Docs and Status are in the account menu at the foot of the sidebar
   (`ShellUserMenu`): Docs opens the developer docs, and Status opens the status page, with the
@@ -755,10 +807,12 @@ action on that everywhere").
   marks state (a checked row, a chosen option) stays. A hard-edged surface sets its fill with
   `EDGE_GLASS_FILL_CLASS`, the 5% of the site's menus.
 - Every pixel pattern moves, on the site and in the docs: a `PixelField` is alive unless it is
-  given `alive={false}`. It draws itself in when it is first seen (900ms), then a pattern of
-  loose squares twinkles and a wave crosses it every four seconds, and a dithered one (the
-  frame of a `FigureStage`, the edges of a `ToneBand`, the rise at the foot of the docs'
-  sidebar) swells where the wave passes. The squares of a `PixelCorner` blink in turn. Three
+  given `alive={false}`. It draws itself in when it is first seen (900ms), and then a wave
+  crosses it every four seconds. In between, a pattern of loose squares twinkles, the hero's
+  clouds drift (an eighth of the squares is measured again every 110ms, so all of it moves in
+  just under a second), and a dithered one (the frame of a `FigureStage`, the edges of a
+  `ToneBand`, the rise at the foot of the docs' sidebar) stays still and swells where the wave
+  passes. The squares of a `PixelCorner` blink in turn. Three
   things stay still on purpose: the band in the dashboard's sidebar, and the pictures that
   are drawn into files (a blog cover, a share picture). The owner said on 2026-12-05 that the
   hero's grid started late and slowly and that the other patterns did not move at all: the
@@ -827,7 +881,7 @@ does it, and it is CSS.
   band, the rows of the blog and the sections of a post and of a legal page each have their
   own. The not-found, error and offline pages are built from the same blocks.
 - The hero. Its `PixelField` fills in the first time it is seen, its densest squares first,
-  then twinkles, and a slanted wave crosses it on the times of every pattern (above). It draws only
+  then drifts, and a slanted wave crosses it on the times of every pattern (above). It draws only
   while it is on screen. The console rises in, each of its views swaps with a short entrance
   and its rows cascade, the open tab of `FigureTabs` draws a bar that fills until the next view
   (`turn`, `data-turn`), and the two stickers drop in and then float (`data-float`). The
@@ -1299,11 +1353,12 @@ the page share one hook for the action, its toasts and what it refreshes
 `use-dashboard-audience-remove.ts`), so the two never drift apart. Cancelling an import, forgetting
 a chat of the assistant and revoking an invitation ask first too.
 
-Two things on the public site open over a page and do not use that soft surface: the menus of
-the header and the prompt card of the hero. Until 2026-12-05 they did, with a large radius and a
-blurred shadow, and the owner said of both that they did not match ("the dropdown somehow don't
-match the theme"). On a page made of hairline cells, tags and stickers, a soft bubble is the one
-thing from somewhere else. They take the edge of a tag and a sticker instead:
+Three things on the public site open over a page and do not use that soft surface: the menus of
+the header, the prompt card of the hero and, since 2026-12-22, the hero's Self-host panel. Until
+2026-12-05 the first two did, with a large radius and a blurred shadow, and the owner said of both
+that they did not match ("the dropdown somehow don't match the theme"). On a page made of hairline
+cells, tags and stickers, a soft bubble is the one thing from somewhere else. They take the edge
+of a tag and a sticker instead:
 
 - `EDGE_SURFACE_CLASS` (`constants/tones.ts`) is that edge: the card colour, a two pixel border
   and a hard shadow, both in the edge colour of the tone, and no blur. `Sticker` is drawn with
@@ -1317,6 +1372,13 @@ thing from somewhere else. They take the edge of a tag and a sticker instead:
 - A panel that hangs from something inside a toned section takes that section's `data-tone`, so
   its edge is the edge of the tag beside it. The hero's prompt card is blue for that reason. The
   header is in no section, so its menus are neutral.
+- A panel that is taller than the room under its button would open upwards and cover what stands
+  above it, in a hero the headline. `useMenuBelow` (`packages/ui/hooks/use-menu-below.ts`) keeps it
+  under the button: it takes a ref to the button, and what it returns is spread on the
+  `PopoverContent` or the `DropdownMenuContent`. The panel still moves sideways to stay in a narrow window, and the page scrolls
+  by what does not fit, again when the panel grows, and at once instead of smoothly when motion is
+  off. The panel sets its own largest height, with a scroll inside, for a window that cannot hold
+  all of it. The two buttons of the homepage's hero use it, Get started and Self-host.
 - The dashboard does not use it. Its menus, selects and popovers stay soft.
 - Three more things take the edge. A `TooltipContent` with
   `variant={TOOLTIP_LOOKS.EDGE}` is a small card with no arrow, for a state worth a sentence:
@@ -1362,21 +1424,41 @@ not-found, error and offline pages, and the version on the changelog. A dot is o
 
 The mark of another company is never drawn by hand. `LanguageMark` draws one from `BRANDS`
 (`constants/docs.ts`, paths and colours of the icon set), in that company's colour.
+Facebook's, Reddit's, WhatsApp's and Hacker News's (the set's Y Combinator mark, which is the one that
+site shows) are there since 2026-12-22, for the share links of a blog post.
 A mark the icon set does not carry is kept from its owner's own file in
 `constants/brand-art.ts`, as the owner asked on 2026-12-17 for the logos that were missing
-in the pricing table and in the AI menu. Six are there: send.io's (`icon.svg` of its site, an
+in the pricing table and in the AI menu. Nine are there: send.io's (`icon.svg` of its site, an
 orange square and a dark glyph), Postmark's (its `logo-stamp-simple.svg`, a yellow stamp and
 a black letter), Bolt's (the glyph of its `favicon.svg`, without the tile), OpenAI's (the
 knot of its `favicon.svg`, for Codex and ChatGPT), Lovable's (the shape of its `favicon.svg`
-with its four radial gradients, stop for stop) and SendGrid's. SendGrid's is the one that is
+with its four radial gradients, stop for stop), Grok's (the glyph of its own file, for Grok
+Build), LinkedIn's (its "in" bug, from the file its brand site serves, without the two paths of
+the registered sign), React Email's (the glyph and the thin line around it from the
+`favicon.svg` of react.email, without the black tile) and SendGrid's. SendGrid's is the one that is
 rebuilt and not copied: its app serves the mark only as a picture, seven squares in four
 blues on a grid of three by three, and the table holds those squares in those colours. A
 `Brand` may carry a `viewBox` of its own, so a path stays as its file has it, `evenOdd` for a
-shape with a hole, and `layers`, each a path with a colour or a radial gradient (`BrandGlow`).
+shape with a hole, `stroke` for a line its file draws around the shape, and `layers`, each a path
+with a colour or a radial gradient (`BrandGlow`).
 `LanguageMark` draws the layers when a brand has them, and with `mono` the one path in the
 text colour, for a colour band or a filled tile. Each copy gives its gradients ids of its own
 (`useId`). To add one: fetch the company's own file, keep its paths as they are, and say in
 this paragraph where it came from.
+
+A mark also goes wherever an icon goes. On 2026-12-22 the owner looked at the changelog's row of
+languages, drawn with icons that only hinted at them, and asked for the official logos in the
+same one colour, "and similar everywhere". `BRAND_ICONS` (`constants/brand-icons.ts`) holds them
+as icons like Phosphor's: `brandIcon(name)` (`lib/brand-icon.ts`) makes one from an entry of
+`BRANDS`, so it takes the size and the text colour of its place, in a tab, a tile, a tag, a menu,
+a button or a sticker. Each is fitted into a square, with a scale of its own where the shape asks
+for it (`BRAND_ICON_SCALES`), so that Go's wide mark reads as large as Python's. `PRODUCT` is our
+own mark. The rule: an icon that stands for one product or one language is that mark, and one
+that stands for a kind of thing stays a Phosphor icon, such as the terminal of the command line
+and the machine of the server on the changelog, which have no company behind them. Where a page
+or a card is about the product itself, its mark is in its own colours instead: `ToneTag brand`,
+`IconTile brand` or a `LanguageMark`.
+
 `ProviderMark` draws the mark on a sign-in button: Google's G is the company's own file, kept as
 a data address in `constants/provider-marks.ts`, because its rules allow no redrawn and no
 one-colour G, and GitHub's is the one-colour mark its rules ask for. The owner asked on
@@ -1391,7 +1473,8 @@ copy would be a redrawing, which the rule above forbids. The rule against gradie
 our look, not about another product's mark. Every copy on a page gives its gradients ids of
 its own (`useId`), so a hidden copy cannot blank the others. `mono` draws the two shapes in
 the text colour, the one behind at a lower strength, for a filled tile where purple would not
-show: the tag of `/providers/openemail` uses it. The catalog's brand page shows both forms.
+show. The tag of `/providers/openemail` used it until 2026-12-22, when a tag got a grey tile for
+a mark in its own colours. The catalog's brand page shows both forms.
 
 ## Switching it on
 

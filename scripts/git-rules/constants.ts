@@ -64,6 +64,7 @@ export const GIT_DOCS_FILES: RegExp[] = [
   /^(AGENTS|CLAUDE)\.md$/,
   /(^|\/)README\.md$/,
   /^packages\/app\/constants\/(docs-pages|site-changelog)-[^/]+\.ts$/,
+  /^packages\/app\/constants\/docs-heads\.ts$/,
   /^packages\/app\/constants\/site-(privacy|terms)\.ts$/,
 ]
 
@@ -191,6 +192,7 @@ export const GIT_RULES_TEST_DOCUMENTED: GitDocsCase[] = [
   { files: ['apps/api/src/lib/dashboard/visits.ts', 'docs/dashboard.md'], message: 'feat: keep more of a visit\n' },
   { files: ['apps/admin/components/admin-activity.tsx', 'docs/admin.md'], message: 'feat(admin): an activity page\n' },
   { files: ['packages/app/constants/docs-pages-guides.ts'], message: 'docs: a guide\n' },
+  { files: ['packages/app/constants/docs-heads.ts'], message: 'docs: the title of a guide\n' },
   { files: ['apps/api/src/lib/dashboard/visits.ts', 'AGENTS.md'], message: 'feat: a rule\n' },
   {
     files: ['apps/api/src/lib/dashboard/visits.ts'],

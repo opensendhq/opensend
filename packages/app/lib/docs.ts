@@ -8,7 +8,6 @@ import {
   DOCS_FIELD_PLACE_ORDER,
   DOCS_FIELD_PLACES,
   DOCS_FIELD_ROOT,
-  DOCS_HASH,
   DOCS_INPUT_ID,
   DOCS_KEY_ENV,
   DOCS_PATH_PIECES,
@@ -28,21 +27,21 @@ import {
   DOCS_MCP_TAB,
   DOCS_NAV,
   DOCS_NAV_LINKS,
-  DOCS_PAGES,
   DOCS_REFERENCE_TAB,
   DOCS_SDK_PATH,
   DOCS_SDK_TAB,
 } from '@/constants/docs-nav'
+import { DOCS_PAGES } from '@/constants/docs-pages'
 import { DOCS_FIELD_PLACE_TITLES } from '@/constants/docs-tester'
 import type {
   DocsAnchor,
   DocsFieldGroup,
   DocsFieldSection,
-  DocsKeyed,
   DocsNavItem,
   DocsNavLink,
   DocsNavTab,
   DocsPage,
+  DocsPageHead,
   DocsPiece,
   DocsPlace,
 } from '@/types/interfaces/docs'
@@ -55,7 +54,9 @@ import type {
   DashboardDocsResource,
 } from '@repo/api/types/interfaces/dashboard-docs'
 import { m } from '@repo/messages/paraglide/messages'
-import { SITE_META_ARTICLE_KIND } from '@/constants/site-meta'
+import { SITE_META_ARTICLE_KIND, SITE_META_DESCRIPTION } from '@/constants/site-meta'
+import { docsPlain } from '@/lib/docs-plain'
+import { siteDescriptionWithin } from '@/lib/site-description'
 import { withShareMeta } from '@/lib/site-meta'
 import type { SiteCrumb } from '@/types/interfaces/site-meta'
 import { canonicalPath } from '@repo/ui/lib/site-urls'
@@ -72,8 +73,6 @@ export const docsMethodsOf = (id: string): DashboardDocsMethod[] => DOCS_METHODS
 
 export const docsPageAnchors = (page: DocsPage): DocsAnchor[] =>
   page.sections.map((section) => ({ id: section.id, label: section.title }))
-
-export const docsHashOf = (id: string): string => `${DOCS_HASH}${id}`
 
 export const docsNeighbours = (pathname: string): Array<DocsNavLink | null> => {
   const path = canonicalPath(pathname)
@@ -108,25 +107,24 @@ export const docsMeta = (
   title: string,
   description: string,
   pathname: string,
+  crumb: string = title,
 ): MetaDescriptor[] =>
   withShareMeta(
     pathname,
     [
       { title: productTitle(m['docs.meta.title']({ page: title })) },
-      { name: 'description', content: description },
+      { name: SITE_META_DESCRIPTION, content: siteDescriptionWithin(docsPlain(description)) },
     ],
-    { kind: SITE_META_ARTICLE_KIND, trail: docsTrail(pathname, title) },
+    { kind: SITE_META_ARTICLE_KIND, trail: docsTrail(pathname, crumb) },
   )
 
-export const docsKeyed = <Item>(items: Item[], textOf: (item: Item) => string): DocsKeyed<Item>[] => {
-  const seen = new Map<string, number>()
-  return items.map((item) => {
-    const base = textOf(item)
-    const count = seen.get(base) ?? 0
-    seen.set(base, count + 1)
-    return { key: count ? `${base}#${count}` : base, item }
-  })
-}
+export const docsPageMeta = (page: DocsPageHead, pathname: string): MetaDescriptor[] =>
+  docsMeta(
+    page.meta?.title ?? page.title,
+    page.meta?.description ?? page.lede,
+    pathname,
+    page.title,
+  )
 
 export const docsInReference = (path: string): boolean =>
   path === DOCS_API_PATH || path.startsWith(`${DOCS_API_PATH}/`)

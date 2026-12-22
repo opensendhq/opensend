@@ -1,9 +1,6 @@
 import { DOCS_BLOCK_KINDS } from '@/constants/docs'
-import {
-  DOCS_PAGE_RESEND,
-  DOCS_RESEND_BASE,
-  DOCS_RESEND_NODE,
-} from '@/constants/docs-pages-resend'
+import { DOCS_PAGE_RESEND } from '@/constants/docs-pages-resend'
+import { DOCS_RESEND_BASE, DOCS_RESEND_NODE } from '@/constants/docs-snippets'
 import type { HomepageFact } from '@/types/interfaces/homepage'
 import type { SiteStep } from '@/types/interfaces/site'
 import type { SiteMigrateSections, SiteMigrateStepIds } from '@/types/interfaces/site-migrate'

@@ -11,12 +11,15 @@ export interface BlogCheckProblems {
   updated: string
   order: string
   author: string
+  topics: string
   summary: string
   emDash: string
   tag: (tag: string) => string
   target: (target: string) => string
   cover: (cover: string) => string
   photo: (photo: string) => string
+  topicPosts: (count: number) => string
+  topicLine: (length: number) => string
 }
 
 export interface HeadlessBrowserFault {

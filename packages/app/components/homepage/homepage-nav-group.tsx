@@ -6,6 +6,7 @@ import {
   HOMEPAGE_SITE_GROUP_KINDS,
 } from '@/constants/homepage-site'
 import { useHomepageStars } from '@/hooks/use-homepage-stars'
+import { homepageMenuLine } from '@/lib/homepage-site'
 import { homepageStarsLabel } from '@/lib/homepage-stars'
 import type { HomepageNavGroupProps, HomepageSiteLink as SiteLink } from '@/types/interfaces/homepage'
 import { m } from '@repo/messages/paraglide/messages'
@@ -40,7 +41,7 @@ export function HomepageNavGroup({ group }: HomepageNavGroupProps) {
               icon={link.icon}
               badge={badgeOf(link)}
             >
-              {link.lede()}
+              {homepageMenuLine(link)}
             </ListItem>
           ) : (
             <li key={link.id}>

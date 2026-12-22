@@ -1,19 +1,17 @@
+import { DocsSceneWindow } from '@/components/docs/docs-scene-window'
 import { DocsText } from '@/components/docs/docs-text'
 import { DocsWalkthroughPicture } from '@/components/docs/docs-walkthrough-picture'
 import { DOCS_SCENE_MARK_ICONS } from '@/constants/docs-scene-icons'
 import {
-  DOCS_SCENE_MARK_SELECTOR,
   DOCS_WALKTHROUGH_CLASS,
-  DOCS_WALKTHROUGH_PICTURE_CLASS,
   DOCS_WALKTHROUGH_PLATE_CLASS,
   DOCS_WALKTHROUGH_STAGE_CLASS,
 } from '@/constants/docs-scenes'
-import { docsSceneScrollTop } from '@/lib/docs-scenes'
 import type { DocsWalkthroughProps } from '@/types/interfaces/docs'
 import { FigureStage } from '@repo/ui/components/figure-stage'
 import { StepList } from '@repo/ui/components/step-list'
 import { STEP_LIST_SIZES } from '@repo/ui/constants/tones'
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, useDeferredValue, useState } from 'react'
 
 export function DocsWalkthrough({ block, links }: DocsWalkthroughProps) {
   const [chosen, setChosen] = useState(block.steps[0]?.id ?? '')
@@ -21,17 +19,11 @@ export function DocsWalkthrough({ block, links }: DocsWalkthroughProps) {
     0,
     block.steps.findIndex((step) => step.id === chosen),
   )
+  const drawnAt = useDeferredValue(at)
   const open = block.steps[at]
-  const picture = useRef<HTMLDivElement>(null)
+  const drawn = block.steps[drawnAt]
 
-  useEffect(() => {
-    const frame = picture.current?.firstElementChild
-    const marked = frame?.querySelector(DOCS_SCENE_MARK_SELECTOR)
-    if (!(frame instanceof HTMLElement) || !(marked instanceof HTMLElement)) return
-    frame.scrollTop = docsSceneScrollTop(frame, marked)
-  }, [chosen])
-
-  if (!open) return null
+  if (!open || !drawn) return null
 
   return (
     <figure className={DOCS_WALKTHROUGH_CLASS}>
@@ -40,9 +32,14 @@ export function DocsWalkthrough({ block, links }: DocsWalkthroughProps) {
         className={DOCS_WALKTHROUGH_STAGE_CLASS}
         plateClassName={DOCS_WALKTHROUGH_PLATE_CLASS}
       >
-        <div key={open.id} ref={picture} className={DOCS_WALKTHROUGH_PICTURE_CLASS}>
-          <DocsWalkthroughPicture scene={open.scene} mark={open.mark} step={at + 1} />
-        </div>
+        <Suspense fallback={<DocsSceneWindow scene={drawn.scene} />}>
+          <DocsWalkthroughPicture
+            key={drawn.id}
+            scene={drawn.scene}
+            mark={drawn.mark}
+            step={drawnAt + 1}
+          />
+        </Suspense>
       </FigureStage>
       <StepList
         size={STEP_LIST_SIZES.COMPACT}

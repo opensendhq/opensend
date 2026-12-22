@@ -6,13 +6,16 @@ import {
   siCloudflare,
   siCloudflareworkers,
   siComposer,
+  siCoolify,
   siCurl,
   siCursor,
   siDeno,
   siDigitalocean,
+  siDocker,
   siFlydotio,
   siDotnet,
   siElixir,
+  siFacebook,
   siGithub,
   siGithubcopilot,
   siGnubash,
@@ -35,7 +38,9 @@ import {
   siPoetry,
   siPypi,
   siPython,
+  siReact,
   siReactrouter,
+  siReddit,
   siReplit,
   siResend,
   siRuby,
@@ -47,20 +52,27 @@ import {
   siTypescript,
   siUv,
   siV0,
+  siWhatsapp,
+  siX,
   siYarn,
+  siYcombinator,
 } from 'simple-icons'
 import {
   BRAND_BOLT,
   BRAND_GROK,
+  BRAND_LINKEDIN,
   BRAND_LOVABLE,
   BRAND_OPENAI,
   BRAND_POSTMARK,
+  BRAND_REACT_EMAIL,
   BRAND_SENDGRID,
   BRAND_SENDIO,
 } from '#ui/constants/brand-art'
 import type { Language, Rule, TokenKind } from '#ui/types/types/docs'
 import type { Brand } from '#ui/types/types/docs'
-import type { CodeLanguages, HttpMethods, TokenKinds } from '#ui/types/interfaces/docs'
+import type { BrandShape, CodeLanguages, HttpMethods, TokenKinds } from '#ui/types/interfaces/docs'
+import type { IconWeight } from '@phosphor-icons/react'
+import type { ReactElement } from 'react'
 import { valuesOf } from '@repo/api/constants/sets'
 
 export const HTTP_METHODS: HttpMethods = {
@@ -86,6 +98,7 @@ export const TOKEN_KINDS: TokenKinds = {
   PATH: 'path',
   FLAG: 'flag',
   COMMAND: 'command',
+  HOLE: 'hole',
 }
 
 export const CODE_LANGUAGES: CodeLanguages = {
@@ -348,6 +361,7 @@ export const TOKEN_CLASS: Record<TokenKind, string> = {
   path: 'text-sky-700 dark:text-sky-300',
   flag: 'text-amber-700 dark:text-amber-300',
   command: 'text-rose-700 dark:text-rose-300 font-semibold',
+  hole: 'inline-block rounded-[3px] bg-amber-500/15 px-1 leading-5 text-amber-800 dark:bg-amber-400/15 dark:text-amber-200',
 }
 
 export const TILES: Record<string, { short: string; className: string }> = {
@@ -435,9 +449,19 @@ export const BRANDS: Record<string, Brand> = {
   codex: BRAND_OPENAI,
   chatgpt: BRAND_OPENAI,
   github: brand(siGithub),
+  x: brand(siX),
+  linkedin: BRAND_LINKEDIN,
+  facebook: brand(siFacebook),
+  reddit: brand(siReddit),
+  whatsapp: brand(siWhatsapp),
+  'hacker-news': brand(siYcombinator),
+  docker: brand(siDocker),
+  react: brand(siReact),
+  'react-email': BRAND_REACT_EMAIL,
   hetzner: brand(siHetzner),
   digitalocean: brand(siDigitalocean),
   fly: brand(siFlydotio, BRAND_FLY_PURPLE),
+  coolify: brand(siCoolify),
   hono: brand(siHono),
   'react-router': brand(siReactrouter),
   sqlite: brand(siSqlite),
@@ -450,3 +474,21 @@ export const BRANDS: Record<string, Brand> = {
   lovable: BRAND_LOVABLE,
   replit: brand(siReplit),
 }
+
+export const BRAND_ICON_SCALE: number = 0.86
+
+export const BRAND_ICON_SCALES: Record<string, number> = {
+  go: 1.24,
+  dotnet: 1.24,
+  php: 1.16,
+  cloudflare: 1.16,
+  v0: 1.12,
+  docker: 1.08,
+  'claude-code': 1.04,
+  typescript: 0.8,
+  hetzner: 0.8,
+}
+
+export const BRAND_ICON_WEIGHTS: Map<IconWeight, ReactElement> = new Map()
+
+export const BRAND_BLANK: BrandShape = { path: '' }

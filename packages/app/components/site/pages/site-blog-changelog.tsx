@@ -7,11 +7,7 @@ import { Link } from 'react-router'
 
 export function SiteBlogChangelog() {
   return (
-    <SiteCard
-      icon={ClockCounterClockwise}
-      title={m['homepage.pages.changelogTitle']()}
-      className="shadow-overlay"
-    >
+    <SiteCard icon={ClockCounterClockwise} title={m['homepage.pages.changelogTitle']()}>
       <div className="grid min-w-0 justify-items-start gap-5">
         <p className="text-muted-foreground text-[15px] leading-6">
           {m['site.blog.logCardLine']()}

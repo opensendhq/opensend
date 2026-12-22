@@ -6,10 +6,9 @@ import { HomepageInvertedContext } from '@/lib/homepage-inverted-context'
 import { ArrowRight } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
-import { PixelField } from '@repo/ui/components/pixel-field'
+import { PixelGround } from '@repo/ui/components/pixel-ground'
 import { Reveal } from '@repo/ui/components/reveal'
 import { ToneBand } from '@repo/ui/components/tone-band'
-import { PIXEL_PATTERNS, PIXEL_STRIP_CELL } from '@repo/ui/constants/pixel'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 import { cn } from '@repo/ui/lib/utils'
 import { Link } from 'react-router'
@@ -17,12 +16,10 @@ import { Link } from 'react-router'
 export function HomepageClosing() {
   return (
     <HomepageSection tone={FEATURE_TONES.BLUE}>
-      <ToneBand>
+      <ToneBand edges={false}>
         <HomepageInvertedContext value>
-          <div className="relative isolate overflow-hidden">
-            <div aria-hidden className="text-tone absolute inset-0 -z-10 max-md:opacity-45">
-              <PixelField pattern={PIXEL_PATTERNS.HERO} cell={PIXEL_STRIP_CELL} alive />
-            </div>
+          <div className="relative isolate">
+            <PixelGround className="bg-tone-band" />
             <div
               className={cn(
                 HOMEPAGE_INSET_CLASS,

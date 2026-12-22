@@ -10,14 +10,7 @@ import {
 import { markdownAssistantUrl, markdownPathOf } from '@/lib/markdown'
 import type { DocsCopyPageProps } from '@/types/interfaces/docs'
 import type { MarkdownAssistant } from '@/types/interfaces/markdown'
-import {
-  CaretDown,
-  ChatCircleDots,
-  Check,
-  Copy,
-  MarkdownLogo,
-  Plugs,
-} from '@phosphor-icons/react'
+import { CaretDown, ChatCircleDots, Check, Copy, MarkdownLogo } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
 import { LanguageMark } from '@repo/ui/components/docs/language-mark'
@@ -29,6 +22,7 @@ import {
 } from '@repo/ui/components/dropdown-menu'
 import { Hint } from '@repo/ui/components/hint'
 import { NewTabMark } from '@repo/ui/components/new-tab-mark'
+import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
 import { EDGE_MENU_CLASS, EDGE_MENU_ITEM_CLASS, FEATURE_TONES } from '@repo/ui/constants/tones'
 import { cn } from '@repo/ui/lib/utils'
 import { useEffect, useState } from 'react'
@@ -139,7 +133,7 @@ export function DocsCopyPage({ markdown }: DocsCopyPageProps) {
           ))}
           <DropdownMenuItem asChild className={EDGE_MENU_ITEM_CLASS}>
             <Link to={DOCS_MCP_PATH} className="no-underline">
-              <Plugs className={DOCS_COPY_ICON_CLASS} />
+              <BRAND_ICONS.MCP className={DOCS_COPY_ICON_CLASS} />
               <DocsCopyLabel title={m['docs.copy.mcpTitle']()} line={m['docs.copy.mcpLine']()} />
             </Link>
           </DropdownMenuItem>

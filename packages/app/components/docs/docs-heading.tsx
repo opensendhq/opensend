@@ -3,7 +3,7 @@ import {
   DOCS_MINOR_HEADING_CLASS,
   DOCS_SCROLL_MARGIN_CLASS,
 } from '@/constants/docs'
-import { docsHashOf } from '@/lib/docs'
+import { docsHashOf } from '@/lib/docs-blocks'
 import type { DocsHeadingProps } from '@/types/interfaces/docs'
 import { Hash } from '@phosphor-icons/react'
 import { cn } from '@repo/ui/lib/utils'
@@ -22,12 +22,11 @@ export function DocsHeading({ id, children, minor }: DocsHeadingProps) {
     </a>
   )
 
-  return minor ? (
-    <h3 id={id} className={cn(DOCS_MINOR_HEADING_CLASS, DOCS_SCROLL_MARGIN_CLASS)}>
-      {link}
-    </h3>
-  ) : (
-    <h2 id={id} className={cn(DOCS_HEADING_CLASS, DOCS_SCROLL_MARGIN_CLASS)}>
+  return (
+    <h2
+      id={id}
+      className={cn(minor ? DOCS_MINOR_HEADING_CLASS : DOCS_HEADING_CLASS, DOCS_SCROLL_MARGIN_CLASS)}
+    >
       {link}
     </h2>
   )

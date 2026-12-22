@@ -75,7 +75,19 @@ export const BLOG_CHECK_TAG: RegExp = /<([a-z][a-zA-Z]*)>/g
 
 export const BLOG_CHECK_PLAIN_TAGS: string[] = ['b', 'c']
 
-export const BLOG_CHECK_RESERVED_SLUGS: string[] = ['authors', 'covers', 'cover-sheet', 'rss.xml']
+export const BLOG_CHECK_RESERVED_SLUGS: string[] = [
+  'authors',
+  'covers',
+  'cover-sheet',
+  'rss.xml',
+  'topics',
+]
+
+export const BLOG_CHECK_TOPIC_POSTS: number = 2
+
+export const BLOG_CHECK_TOPIC_LINE_SHORTEST: number = 110
+
+export const BLOG_CHECK_TOPIC_LINE_LONGEST: number = 160
 
 export const BLOG_CHECK_SECURE: string = 'https://'
 
@@ -105,12 +117,17 @@ export const BLOG_CHECK_PROBLEMS: BlogCheckProblems = {
   updated: 'updated is not a day written YYYY-MM-DD',
   order: 'updated is before published',
   author: 'the author is not in BLOG_AUTHORS',
+  topics: 'the post names a topic twice',
   summary: 'the summary is empty',
   emDash: 'an em dash in the copy (rule 4)',
   tag: (tag) => `<${tag}> is used in the text and is not one of the links`,
   target: (target) => `${target} is neither a page of the site nor an https address`,
   cover: (cover) => `the cover ${cover} is not in public. Run: bun run blog:covers`,
   photo: (photo) => `the photo ${photo} is not in public`,
+  topicPosts: (count) =>
+    `the topic has ${count} posts, and a page of its own needs ${BLOG_CHECK_TOPIC_POSTS}`,
+  topicLine: (length) =>
+    `the line of the topic has ${length} characters, and a search result shows ${BLOG_CHECK_TOPIC_LINE_SHORTEST} to ${BLOG_CHECK_TOPIC_LINE_LONGEST}`,
 }
 
 export const HEADLESS_BROWSER_ENV: string = 'CHROME_PATH'
@@ -254,6 +271,8 @@ export const SITE_FILES_ROBOTS_AGENTS: string[] = [
 ]
 
 export const SITE_FILES_LINE: string = '\n'
+
+export const SITE_FILES_JSON_INDENT: number = 2
 
 export const SITE_MARKDOWN_ROOT_TAG: string = 'root'
 

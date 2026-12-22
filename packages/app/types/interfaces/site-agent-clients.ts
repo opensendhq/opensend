@@ -38,6 +38,13 @@ export interface SiteAgentStepIds {
   ASK: 'ask'
 }
 
+export interface SiteAgentValueIds {
+  ADDRESS: 'address'
+  HEADER: 'header'
+  TOKEN: 'token'
+  KEY: 'key'
+}
+
 export interface SiteAgentCallStepIds {
   CALL: 'call'
   CHECK: 'check'
@@ -64,6 +71,7 @@ export interface SiteAgentClient {
   id: SiteAgentClientId
   kind: SiteAgentClientKind
   builder: boolean
+  keyAlone: boolean
   docs: string
   setups: SiteAgentSetup[]
   notes: SiteAgentNote[]
@@ -92,6 +100,10 @@ export interface SiteAgentEffect {
 export interface SiteAgentClientPartProps {
   client: SiteAgentClient
   name: string
+}
+
+export interface SiteAgentClientValuesProps extends SiteAgentClientPartProps {
+  mark?: string
 }
 
 export interface SiteAgentClientStepsProps {

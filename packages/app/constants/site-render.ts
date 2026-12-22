@@ -1,0 +1,1 @@
+export const SITE_RENDER_INLINE_BYTES: number = Number.POSITIVE_INFINITY

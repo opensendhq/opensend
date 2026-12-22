@@ -8,7 +8,7 @@ import {
   DOCS_PARAGRAPH_CLASS,
   DOCS_STACK_CLASS,
 } from '@/constants/docs'
-import { docsKeyed } from '@/lib/docs'
+import { docsKeyed } from '@/lib/docs-blocks'
 import type { DocsBlocksProps } from '@/types/interfaces/docs'
 import type { DocsBlock } from '@/types/types/docs'
 import { m } from '@repo/messages/paraglide/messages'

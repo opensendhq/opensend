@@ -4,6 +4,8 @@ import { PRODUCT_CLASS, PRODUCT_NAME, PRODUCT_PACKAGE, PRODUCT_SLUG } from '@rep
 import { m } from '@repo/messages/paraglide/messages'
 import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
 
+export const SITE_REACT_EMAIL_MARK: string = 'react-email'
+
 export const SITE_REACT_EMAIL_SEND: string = [
   "import { render } from '@react-email/render'",
   `import { ${PRODUCT_CLASS} } from '${PRODUCT_PACKAGE}'`,

@@ -18,6 +18,7 @@ import { dashboardMethods } from '#api/lib/dashboard/methods'
 const APP = join(import.meta.dir, '../../../packages/app')
 const GUIDE_FILE = join(APP, 'constants/docs-pages-connections.ts')
 const NAV_FILE = join(APP, 'constants/docs-nav.ts')
+const PAGES_FILE = join(APP, 'constants/docs-pages.ts')
 const SETTINGS_FILE = join(APP, 'constants/dashboard-settings.tsx')
 const INDEX_FILE = join(APP, 'constants/docs-index.generated.ts')
 const RENDERED: string[] = JSON.parse(
@@ -47,7 +48,8 @@ interface Shown {
 const shownWith = (env: Record<string, string>): Shown => {
   const code = [
     `import { DOCS_CONNECTIONS_CHECK_JS, DOCS_CONNECTIONS_CHECK_PYTHON, DOCS_CONNECTIONS_SEND_REQUEST, DOCS_PAGE_CONNECTIONS } from ${JSON.stringify(GUIDE_FILE)}`,
-    `import { DOCS_PAGES, docsPagePath } from ${JSON.stringify(NAV_FILE)}`,
+    `import { docsPagePath } from ${JSON.stringify(NAV_FILE)}`,
+    `import { DOCS_PAGES } from ${JSON.stringify(PAGES_FILE)}`,
     `import { DASHBOARD_SETTINGS_CONNECTIONS } from ${JSON.stringify(SETTINGS_FILE)}`,
     `import { DOCS_INDEX } from ${JSON.stringify(INDEX_FILE)}`,
     "const prose = (block) => block.kind === 'text' || block.kind === 'note' ? [block.text] : block.kind === 'list' || block.kind === 'steps' ? block.items : block.kind === 'table' ? block.rows.flat() : []",

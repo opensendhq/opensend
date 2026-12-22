@@ -1,8 +1,10 @@
 import { BLOG_DAY_START, BLOG_LANGUAGE } from '@/constants/blog'
 import {
+  SITE_FILES_BACKEND_ENV,
   SITE_FILES_FEED_CLOSE,
   SITE_FILES_FEED_LIMIT,
   SITE_FILES_FEED_OPEN,
+  SITE_FILES_JSON_INDENT,
   SITE_FILES_LINE,
   SITE_FILES_ORIGIN_ENV,
   SITE_FILES_PICTURE,
@@ -20,6 +22,7 @@ import {
 } from '@/constants/scripts'
 import { SITE_CHANGELOG_TRACK_DETAILS, SITE_CHANGELOG_TRACK_ORDER } from '@/constants/site-changelog'
 import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
+import { SITE_LEGAL_DAYS } from '@/constants/site-legal'
 import { SYSTEM_PATHS } from '@/constants/system-paths'
 import {
   blogAuthorFor,
@@ -29,6 +32,10 @@ import {
   blogPostPath,
   blogPosts,
   blogPostsBy,
+  blogPostsIn,
+  blogTopicPath,
+  blogTopics,
+  blogTopicsFor,
 } from '@/lib/blog'
 import {
   siteChangelogFeedItems,
@@ -36,6 +43,7 @@ import {
   siteChangelogPublished,
   siteChangelogTrackOf,
 } from '@/lib/site-changelog'
+import { siteApiCatalog, siteHeaderLines } from '@/lib/site-headers'
 import type { SiteChangelogFeedItem } from '@/types/interfaces/site-changelog'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
@@ -47,6 +55,7 @@ import { dirname, join } from 'node:path'
 const appDir = process.cwd()
 const outDir = join(appDir, SYSTEM_PATHS.BUILD_CLIENT_DIR)
 const origin = publicUrl(process.env[SITE_FILES_ORIGIN_ENV] ?? '')
+const backend = publicUrl(process.env[SITE_FILES_BACKEND_ENV] ?? '')
 const listed = JSON.parse(
   readFileSync(join(appDir, SYSTEM_PATHS.PRERENDER_ROUTES_FILE), 'utf8'),
 ) as string[]
@@ -68,10 +77,12 @@ const changedOn = (path: string): string | null => {
   const post = blogPosts().find((candidate) => blogPostPath(candidate) === path)
   if (post) return blogChanged(post)
   if (path === APP_PATHS.BLOG) return newest(blogPosts().map(blogChanged))
+  const topic = blogTopics().find((candidate) => blogTopicPath(candidate) === path)
+  if (topic) return newest(blogPostsIn(topic).map(blogChanged))
   const author = blogAuthors().find((candidate) => blogAuthorPath(candidate) === path)
   if (author) return newest(blogPostsBy(author).map(blogChanged))
   const track = siteChangelogTrackOf(path)
-  return track ? siteChangelogNewestDay(track) : null
+  return track ? siteChangelogNewestDay(track) : (SITE_LEGAL_DAYS[path] ?? null)
 }
 
 const changelogFeed = (
@@ -130,6 +141,17 @@ copyFileSync(
 )
 
 if (origin) {
+  write(SYSTEM_PATHS.HEADERS_FILE, [
+    readFileSync(join(appDir, SYSTEM_PATHS.PUBLIC_DIR, SYSTEM_PATHS.HEADERS_FILE), 'utf8').trimEnd(),
+    ...siteHeaderLines(origin),
+  ])
+
+  if (backend) {
+    write(SYSTEM_PATHS.API_CATALOG_FILE, [
+      JSON.stringify(siteApiCatalog(origin, backend), null, SITE_FILES_JSON_INDENT),
+    ])
+  }
+
   write(SYSTEM_PATHS.SITEMAP_FILE, [
     SITE_FILES_XML_HEAD,
     SITE_FILES_SITEMAP_OPEN,
@@ -161,7 +183,9 @@ if (origin) {
           `      <guid isPermaLink="true">${link}</guid>`,
           `      <pubDate>${new Date(`${post.published}${BLOG_DAY_START}`).toUTCString()}</pubDate>`,
           `      <dc:creator>${safe(blogAuthorFor(post).name)}</dc:creator>`,
-          `      <category>${safe(post.topic())}</category>`,
+          ...blogTopicsFor(post).map(
+            (topic) => `      <category>${safe(topic.label())}</category>`,
+          ),
           `      <description>${safe(post.description())}</description>`,
           '    </item>',
         ]
@@ -212,6 +236,6 @@ if (unpictured.length > 0) {
 
 console.log(
   origin
-    ? `site files: robots, the installer, a sitemap of ${pages.length} pages, the blog feed and the changelog feeds`
+    ? `site files: robots, the headers, the installer, ${backend ? 'the API catalog, ' : ''}a sitemap of ${pages.length} pages, the blog feed and the changelog feeds`
     : `site files: robots and the installer only, because ${SITE_FILES_ORIGIN_ENV} is empty`,
 )

@@ -3,25 +3,24 @@ import {
   ArrowsLeftRight,
   CurrencyDollar,
   DownloadSimple,
-  GithubLogo,
   HardDrives,
   ListChecks,
   PaperPlaneTilt,
-  Plugs,
   Stack,
 } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
+import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
 
 export const BLOG_COVER_STICKER_OPEN_SOURCE: BlogCoverSticker = {
   id: 'open-source',
-  icon: GithubLogo,
+  icon: BRAND_ICONS.GITHUB,
   label: () => m['blog.covers.github'](),
   value: () => m['blog.covers.openSource'](),
 }
 
 export const BLOG_COVER_STICKER_MCP: BlogCoverSticker = {
   id: 'mcp',
-  icon: Plugs,
+  icon: BRAND_ICONS.MCP,
   label: () => m['blog.covers.mcp'](),
   value: () => m['blog.covers.everyMethod'](),
 }

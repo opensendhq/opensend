@@ -5,31 +5,29 @@ import {
   DOCS_CLIENT,
   DOCS_DOTNET,
   DOCS_DOTNET_CODE,
-  DOCS_JSON,
-  DOCS_KEY_ENV,
-  DOCS_LARAVEL,
   DOCS_ERROR_CLASS,
   DOCS_GO,
   DOCS_GO_CODE,
   DOCS_JAVA,
   DOCS_JAVA_CODE,
+  DOCS_JSON,
+  DOCS_KEY_ENV,
+  DOCS_LARAVEL,
   DOCS_PACKAGE,
   DOCS_PHP,
   DOCS_PHP_CODE,
   DOCS_PY,
   DOCS_PYTHON,
-  DOCS_RUST,
-  DOCS_RUST_CODE,
   DOCS_RB,
   DOCS_RUBY,
+  DOCS_RUST,
+  DOCS_RUST_CODE,
   DOCS_SETUP_SDK,
   DOCS_TS,
   DOCS_URL_ENV,
   DOCS_VIEWS,
   DOCS_XML,
-  docsAnswer,
   docsCode,
-  docsExample,
   docsList,
   docsNote,
   docsTable,
@@ -37,7 +35,10 @@ import {
   docsView,
   docsWalkthrough,
 } from '@/constants/docs'
+import { docsAnswer, docsExample } from '@/constants/docs-examples'
+import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
+import { DOCS_MCP_CONFIG } from '@/constants/docs-snippets'
 import { DASHBOARD_ASK_DISMISS, DASHBOARD_ASK_TITLE } from '@/constants/dashboard-ask'
 import { CheckCircle, Paperclip } from '@phosphor-icons/react'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
@@ -86,6 +87,7 @@ import {
   PRODUCT_KEY_PREFIX,
   PRODUCT_MCP_REGISTRY_NAME,
   PRODUCT_NAME,
+  PRODUCT_SITE_URL,
 } from '@repo/api/constants/product-config'
 import { DOCS_HOOK_TIMEOUT_SECONDS, DOCS_RETRY_TRIES } from '@/constants/docs-pages-guides'
 import { DASHBOARD_HTTP_METHODS, DASHBOARD_ID_PREFIXES } from '@repo/api/constants/dashboard-sets'
@@ -103,6 +105,7 @@ import {
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { DOCS_METHODS } from '@/constants/docs-methods.generated'
 import { API_PATHS } from '@repo/api/constants/api-paths'
+import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { SDK_PHP_ERROR, SDK_PHP_WEBHOOK } from '@repo/api/constants/sdk-php'
 import {
   SDK_JAVA_BODY,
@@ -166,20 +169,6 @@ export const DOCS_MCP_SIGN_IN_CONFIG: string = JSON.stringify(
   2,
 )
 
-export const DOCS_MCP_CONFIG: string = JSON.stringify(
-  {
-    mcpServers: {
-      [DOCS_CLIENT]: {
-        type: 'http',
-        url: `${DOCS_API_URL}${API_PATHS.DASHBOARD_MCP}`,
-        headers: { Authorization: `Bearer ${PRODUCT_KEY_PREFIX}...` },
-      },
-    },
-  },
-  null,
-  2,
-)
-
 export const DOCS_ID_PREFIX_ROWS: string[][] = [
   ['Email', DASHBOARD_ID_PREFIXES.EMAIL],
   ['Received email', DASHBOARD_ID_PREFIXES.INBOUND],
@@ -220,9 +209,7 @@ export const DOCS_RUBY_RENAMED_CALLS: string = Object.values(DOCS_METHODS)
   .join(', ')
 
 export const DOCS_PAGE_API: DocsPage = {
-  slug: 'api',
-  title: 'API reference',
-  lede: 'Every method of the API, with its parameters, its answer and an example that was run before it was printed.',
+  ...DOCS_HEADS.API,
   sections: [
     {
       id: 'requests',
@@ -302,6 +289,7 @@ export const DOCS_PAGE_API: DocsPage = {
       blocks: [
         docsList(
           `\`GET ${API_PATHS.DASHBOARD_OPENAPI}\` is the whole API as an OpenAPI document. It needs no key. Each operation links its page in these docs (\`externalDocs\`), and names its SDK call (\`x-sdk\`), its MCP tool (\`x-tool\`) and its command (\`x-command\`) when it has one. It also names the scope a key needs (\`x-scope\`) and what the call does to your data (\`x-effect\`).`,
+          `\`${PRODUCT_SITE_URL}${APP_PATHS.API_CATALOG}\` names that document, the API, the MCP server and the status page of our cloud, for a program that knows only the domain. The format is RFC 9727.`,
           `\`GET ${API_PATHS.DASHBOARD_HEALTH}\` answers when the API is up. It needs no key.`,
           'The <refMethods>method catalog</refMethods> lists every method with its schemas. It needs a key.',
         ),
@@ -438,9 +426,7 @@ const laravelInstall = (): DocsBlock[] =>
       ]
 
 export const DOCS_PAGE_SDK: DocsPage = {
-  slug: 'sdk',
-  title: 'SDK',
-  lede: 'The API as a client in TypeScript, Python, Ruby, Go, PHP, Java, .NET and Rust: one call for every method a key may call, with the same input.',
+  ...DOCS_HEADS.SDK,
   sections: [
     {
       id: 'install',
@@ -1148,9 +1134,7 @@ export const DOCS_PAGE_SDK: DocsPage = {
 }
 
 export const DOCS_PAGE_MCP: DocsPage = {
-  slug: 'mcp',
-  title: 'MCP',
-  lede: 'An agent can use the API as tools, one for each method apart from the few named below, and the key decides what the agent may do.',
+  ...DOCS_HEADS.MCP,
   sections: [
     {
       id: 'connect',
@@ -1344,9 +1328,7 @@ export const DOCS_PAGE_MCP: DocsPage = {
 }
 
 export const DOCS_PAGE_ERRORS: DocsPage = {
-  slug: 'errors',
-  title: 'Errors',
-  lede: 'A request that fails says so with an HTTP status and a code your program can branch on.',
+  ...DOCS_HEADS.ERRORS,
   sections: [
     {
       id: 'body',
@@ -1430,9 +1412,7 @@ export const DOCS_PAGE_ERRORS: DocsPage = {
 }
 
 export const DOCS_PAGE_LIMITS: DocsPage = {
-  slug: 'limits',
-  title: 'Limits',
-  lede: 'How large a request can be, what a plan allows, and how long things are kept.',
+  ...DOCS_HEADS.LIMITS,
   sections: [
     {
       id: 'sizes',

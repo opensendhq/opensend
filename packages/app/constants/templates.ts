@@ -25,10 +25,7 @@ export const TEMPLATE_GRID_CLASS: string =
 export const TEMPLATE_THUMB_IMAGE_CLASS: string =
   'absolute inset-0 h-full w-full object-cover object-top'
 
-export const TEMPLATE_CHIPS_CLASS: string = 'flex flex-wrap gap-2'
-
-export const TEMPLATE_CHIP_CLASS: string =
-  'text-foreground hover:bg-accent focus-visible:bg-accent aria-[current=page]:bg-foreground aria-[current=page]:text-background rounded-full border px-3 py-1 text-[13px] leading-5 no-underline outline-none transition-hover'
+export const TEMPLATE_ALL_KINDS: string = 'all'
 
 export const TEMPLATE_FRAME_CLASS: string =
   'mx-auto block h-[46rem] w-full rounded-lg border bg-white'

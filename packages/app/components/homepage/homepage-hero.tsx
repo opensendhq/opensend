@@ -1,8 +1,9 @@
 import { HomepageConsolePreview } from '@/components/homepage/homepage-console-preview'
 import { HomepageGetStarted } from '@/components/homepage/homepage-get-started'
-import { HomepageHostLinks } from '@/components/homepage/homepage-host-links'
-import { HomepageSection } from '@/components/homepage/homepage-section'
+import { HomepageHeroSection } from '@/components/homepage/homepage-hero-section'
+import { HomepageInstall } from '@/components/homepage/homepage-install'
 import { HomepageSourceTag } from '@/components/homepage/homepage-source-tag'
+import { DESIGN_SYSTEM_API_SDK_LANGUAGES } from '@/constants/design-system-api'
 import {
   HOMEPAGE_CONSOLE_CYCLE_MS,
   HOMEPAGE_CONSOLE_RISE,
@@ -13,18 +14,16 @@ import {
   HOMEPAGE_STICKER_LATE_FLOAT,
   HOMEPAGE_STICKER_ROW_CLASS,
 } from '@/constants/homepage'
+import { HOMEPAGE_AI_TOOLS } from '@/constants/homepage-ai'
 import { HOMEPAGE_CONSOLE_DEFAULT_VIEW, HOMEPAGE_CONSOLE_TABS } from '@/constants/homepage-console'
-import { useHomepageStars } from '@/hooks/use-homepage-stars'
-import { homepageStarsLabel } from '@/lib/homepage-stars'
 import type { HomepageConsoleView } from '@/types/types/homepage'
-import { GithubLogo, Plugs } from '@phosphor-icons/react'
+import { Package } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
 import { FigureTabs } from '@repo/ui/components/figure-tabs'
-import { PixelField } from '@repo/ui/components/pixel-field'
 import { Reveal } from '@repo/ui/components/reveal'
 import { Sticker } from '@repo/ui/components/sticker'
-import { PIXEL_PATTERNS, PIXEL_STRIP_CELL } from '@repo/ui/constants/pixel'
-import { FEATURE_TONES, STICKER_TILTS } from '@repo/ui/constants/tones'
+import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
+import { FEATURE_TONES, STICKER_SIZES, STICKER_TILTS } from '@repo/ui/constants/tones'
 import { useAliveValue } from '@repo/ui/hooks/use-alive-value'
 import { useCycle } from '@repo/ui/hooks/use-cycle'
 import { cn } from '@repo/ui/lib/utils'
@@ -34,16 +33,12 @@ export function HomepageHero() {
   const homepageConsoleTabs = useMemo(() => HOMEPAGE_CONSOLE_TABS(), [])
   const frame = useRef<HTMLDivElement>(null)
   const alive = useAliveValue(frame)
-  const stars = useHomepageStars()
   const [chosen, setChosen] = useState<HomepageConsoleView | null>(null)
   const turn = useCycle(HOMEPAGE_CONSOLE_TABS().length, HOMEPAGE_CONSOLE_CYCLE_MS, alive && !chosen)
   const view = chosen ?? HOMEPAGE_CONSOLE_TABS()[turn]?.value ?? HOMEPAGE_CONSOLE_DEFAULT_VIEW
 
   return (
-    <HomepageSection tone={FEATURE_TONES.BLUE} className="relative isolate overflow-hidden">
-      <div aria-hidden className="text-tone absolute inset-0 -z-10 max-md:opacity-45">
-        <PixelField pattern={PIXEL_PATTERNS.HERO} cell={PIXEL_STRIP_CELL} alive />
-      </div>
+    <HomepageHeroSection tone={FEATURE_TONES.BLUE}>
       <div data-page-hero className={cn(HOMEPAGE_INSET_CLASS, 'pt-16 lg:pt-24')}>
         <Reveal when="load">
           <HomepageSourceTag />
@@ -51,38 +46,39 @@ export function HomepageHero() {
         <Reveal when="load" as="h1" delay={0.06} className={cn(HOMEPAGE_DISPLAY_CLASS, 'mt-7 max-w-[18ch] text-balance')}>
           {m['homepage.hero.title']()}
         </Reveal>
-        <Reveal when="load" as="p" delay={0.12} className={cn(HOMEPAGE_LEDE_CLASS, 'mt-6 max-w-[50ch]')}>
-          {m['homepage.hero.lede']()}{' '}
-          <span className="text-foreground">{m['homepage.hero.ledeStrong']()}</span>
+        <Reveal when="load" delay={0.12} className={cn(HOMEPAGE_LEDE_CLASS, 'mt-6 grid gap-3 text-pretty sm:gap-2')}>
+          <p>{m['homepage.hero.lede']()}</p>
+          <p>{m['homepage.hero.ledeHost']()}</p>
         </Reveal>
-        <Reveal when="load" delay={0.18} className="mt-9 flex flex-wrap items-center gap-x-5 gap-y-4">
+        <Reveal when="load" delay={0.18} className="mt-9 flex flex-wrap items-center gap-3">
           <HomepageGetStarted tone={FEATURE_TONES.BLUE} />
-          <HomepageHostLinks />
+          <HomepageInstall tone={FEATURE_TONES.BLUE} />
         </Reveal>
       </div>
-      <div className={cn(HOMEPAGE_INSET_CLASS, 'relative mt-16 lg:mt-20')}>
+      <div className={cn(HOMEPAGE_INSET_CLASS, 'relative mt-16 md:mt-20')}>
         <div aria-hidden className={HOMEPAGE_STICKER_ROW_CLASS}>
           <Reveal when="load" from="down" delay={0.62} distance={HOMEPAGE_STICKER_DROP}>
             <span data-float className="block">
               <Sticker
-                icon={GithubLogo}
-                label={m['homepage.hero.stickerGithub']()}
-                tone={FEATURE_TONES.NEUTRAL}
+                icon={BRAND_ICONS.MCP}
+                label={m['homepage.hero.stickerMcp']()}
+                size={STICKER_SIZES.LG}
               >
-                {stars
-                  ? m['homepage.hero.stickerStars']({ count: homepageStarsLabel(stars) })
-                  : m['homepage.hero.stickerSource']()}
+                {m['homepage.hero.stickerTools']({ count: HOMEPAGE_AI_TOOLS })}
               </Sticker>
             </span>
           </Reveal>
           <Reveal when="load" from="down" delay={0.74} distance={HOMEPAGE_STICKER_DROP}>
             <span data-float style={HOMEPAGE_STICKER_LATE_FLOAT} className="mt-2 block">
               <Sticker
-                icon={Plugs}
-                label={m['homepage.hero.stickerMcp']()}
+                icon={Package}
+                label={m['homepage.hero.stickerSdks']()}
+                tone={FEATURE_TONES.NEUTRAL}
                 tilt={STICKER_TILTS.RIGHT}
               >
-                {m['homepage.hero.stickerMcpValue']()}
+                {m['homepage.hero.stickerSdksValue']({
+                  count: DESIGN_SYSTEM_API_SDK_LANGUAGES.length,
+                })}
               </Sticker>
             </span>
           </Reveal>
@@ -105,6 +101,6 @@ export function HomepageHero() {
           </div>
         </Reveal>
       </div>
-    </HomepageSection>
+    </HomepageHeroSection>
   )
 }

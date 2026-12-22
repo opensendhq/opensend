@@ -6,14 +6,14 @@ import {
 } from '@/constants/blog-cover-stickers'
 import { BLOG_LINKS } from '@/constants/blog-links'
 import { BLOG_SLUGS } from '@/constants/blog-slugs'
+import { BLOG_TOPIC_IDS } from '@/constants/blog-topic-ids'
 import { DOCS_TS, docsCode, docsList, docsNote, docsTable, docsText } from '@/constants/docs'
-import { DOCS_RESEND_NODE, DOCS_RESEND_VERIFY } from '@/constants/docs-pages-resend'
+import { DOCS_RESEND_NODE, DOCS_RESEND_VERIFY } from '@/constants/docs-snippets'
 import type { BlogPost } from '@/types/interfaces/blog'
 import { Code } from '@phosphor-icons/react'
 import { API_PATHS } from '@repo/api/constants/api-paths'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { PRODUCT_NAME, PRODUCT_REPOSITORY_URL } from '@repo/api/constants/product-config'
-import { m } from '@repo/messages/paraglide/messages'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 
 export const BLOG_POST_OPEN_SOURCE: BlogPost = {
@@ -24,7 +24,7 @@ export const BLOG_POST_OPEN_SOURCE: BlogPost = {
   published: '2026-12-05',
   updated: '2026-12-17',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
-  topic: () => m['blog.topics.explainers'](),
+  topics: [BLOG_TOPIC_IDS.EXPLAINERS, BLOG_TOPIC_IDS.OPEN_SOURCE, BLOG_TOPIC_IDS.RESEND],
   cover: {
     tone: FEATURE_TONES.AMBER,
     scene: BLOG_COVER_SCENES.CODE,

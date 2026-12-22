@@ -1,9 +1,5 @@
+import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
-import { DOCS_PAGE_CLI } from '@/constants/docs-pages-cli'
-import { DOCS_PAGE_WEBHOOKS } from '@/constants/docs-pages-guides'
-import { DOCS_PAGE_API, DOCS_PAGE_SDK } from '@/constants/docs-pages-reference'
-import { DOCS_PAGE_SANDBOX } from '@/constants/docs-pages-sandbox'
-import { DOCS_PAGE_START } from '@/constants/docs-pages-start'
 import { SITE_MS_PER_HOUR } from '@/constants/site'
 import { siteCliNoted, siteLanguagesNoted } from '@/constants/site-changelog-npm'
 import { siteDocsSignpost } from '@/constants/site-signposts'
@@ -123,12 +119,12 @@ const guide = (): string => m['site.developers.docsGuide']()
 const reference = (): string => m['site.developers.docsReference']()
 
 export const SITE_DEVELOPERS_SIGNPOSTS: SiteSignpost[] = [
-  siteDocsSignpost(DOCS_PAGE_START, RocketLaunch, guide),
-  siteDocsSignpost(DOCS_PAGE_SDK, Package, reference),
-  siteDocsSignpost(DOCS_PAGE_CLI, TerminalWindow, reference),
-  siteDocsSignpost(DOCS_PAGE_API, BracketsCurly, reference),
-  siteDocsSignpost(DOCS_PAGE_WEBHOOKS, WebhooksLogo, guide),
-  siteDocsSignpost(DOCS_PAGE_SANDBOX, Flask, guide),
+  siteDocsSignpost(DOCS_HEADS.START, RocketLaunch, guide),
+  siteDocsSignpost(DOCS_HEADS.SDK, Package, reference),
+  siteDocsSignpost(DOCS_HEADS.CLI, TerminalWindow, reference),
+  siteDocsSignpost(DOCS_HEADS.API, BracketsCurly, reference),
+  siteDocsSignpost(DOCS_HEADS.WEBHOOKS, WebhooksLogo, guide),
+  siteDocsSignpost(DOCS_HEADS.SANDBOX, Flask, guide),
 ]
 
 export const siteDevelopersQuestions = (): FaqEntry[] => [

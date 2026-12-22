@@ -5,9 +5,9 @@ import { HardDrives } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
 import { StatusDot } from '@repo/ui/components/status-dot'
 
-export function SiteSelfHostServices({ linked = false, className }: SiteSelfHostServicesProps) {
+export function SiteSelfHostServices({ linked = false }: SiteSelfHostServicesProps) {
   return (
-    <SiteCard icon={HardDrives} title={m['site.selfHost.servicesTitle']()} className={className}>
+    <SiteCard icon={HardDrives} title={m['site.selfHost.servicesTitle']()}>
       <ul className="-my-3 divide-y">
         {siteSelfHostServiceList(linked).map((service) => (
           <li key={service.id} className="flex min-w-0 items-center gap-3 py-3">

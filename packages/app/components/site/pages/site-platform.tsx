@@ -19,14 +19,15 @@ import {
   SITE_PLATFORM_FACTS,
   SITE_PLATFORM_LINK_FACTS,
   SITE_PLATFORM_RULES,
-  SITE_PLATFORM_VALUES,
   sitePlatformQuestions,
   sitePlatformScopes,
+  sitePlatformValues,
 } from '@/constants/site-platform'
 import { ArrowsLeftRight, Engine, Key, LinkSimple } from '@phosphor-icons/react'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
+import { AppMark } from '@repo/ui/components/app-mark'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 
 export function SitePlatform() {
@@ -36,7 +37,8 @@ export function SitePlatform() {
         lead={m['site.platform.heroLead']({ platform: APP_NAME })}
         rest={m['site.platform.heroRest']({ platform: APP_NAME })}
         docs={docsPagePath('sending')}
-        aside={<SiteSettingValues values={SITE_PLATFORM_VALUES} />}
+        tag={{ icon: AppMark, label: APP_NAME, plain: true }}
+        aside={<SiteSettingValues icon={AppMark} items={sitePlatformValues()} />}
       />
       <HomepageSection>
         <HomepageFacts facts={SITE_PLATFORM_FACTS} />
@@ -73,7 +75,7 @@ export function SitePlatform() {
         rest={m['site.platform.linkRest']({ product: PRODUCT_NAME, platform: APP_NAME })}
         facts={SITE_PLATFORM_LINK_FACTS}
       >
-        <SiteSelfHostServices linked className="shadow-overlay" />
+        <SiteSelfHostServices linked />
       </SiteBand>
       <HomepageSection tone={FEATURE_TONES.NEUTRAL}>
         <SiteIntro

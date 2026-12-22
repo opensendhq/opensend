@@ -15,8 +15,9 @@ import { SiteSnippet } from '@/components/site/site-snippet'
 import { SiteStepCells } from '@/components/site/site-step-cells'
 import { SiteSteps } from '@/components/site/site-steps'
 import { DOCS_BASH } from '@/constants/docs'
+import { DOCS_HEADS } from '@/constants/docs-heads'
+import { DOCS_HOSTING_ONE_LINE } from '@/constants/docs-hosting'
 import { docsPagePath } from '@/constants/docs-nav'
-import { DOCS_HOSTING_ONE_LINE, DOCS_PAGE_HOSTING } from '@/constants/docs-pages-hosting'
 import { HOMEPAGE_INSET_CLASS } from '@/constants/homepage'
 import {
   SITE_SELF_HOST_FACTS,
@@ -35,7 +36,6 @@ import {
 } from '@/constants/site-self-host'
 import {
   Cloud,
-  Cube,
   DownloadSimple,
   Equals,
   HardDrives,
@@ -55,11 +55,12 @@ import { siteServerOut } from '@/constants/site-changelog-npm'
 import { m } from '@repo/messages/paraglide/messages'
 import { MoreLink } from '@repo/ui/components/more-link'
 import { StripCard } from '@repo/ui/components/strip-card'
+import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 import { cn } from '@repo/ui/lib/utils'
 
 export function SiteSelfHost() {
-  const guide = docsPagePath(DOCS_PAGE_HOSTING.slug)
+  const guide = docsPagePath(DOCS_HEADS.HOSTING.slug)
 
   return (
     <SitePage tone={FEATURE_TONES.NEUTRAL}>
@@ -135,7 +136,7 @@ export function SiteSelfHost() {
               ticks
               tone={FEATURE_TONES.NEUTRAL}
               label={m['site.selfHost.installDockerLabel']()}
-              mark={<Cube aria-hidden />}
+              mark={<BRAND_ICONS.DOCKER aria-hidden />}
               title={m['site.selfHost.installDockerTitle']()}
             >
               <p>{m['site.selfHost.installDockerBody']()}</p>
@@ -218,7 +219,7 @@ export function SiteSelfHost() {
         rest={m['site.selfHost.connectedRest']()}
         facts={SITE_SELF_HOST_OFF_FACTS}
       >
-        <SiteSelfHostServices linked className="shadow-overlay" />
+        <SiteSelfHostServices linked />
       </SiteBand>
       <HomepageSection className="bg-border grid gap-px">
         <SiteIntro

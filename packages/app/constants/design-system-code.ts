@@ -1,12 +1,17 @@
 import type {
+  DesignSystemBrandIcon,
   DesignSystemCodeFile,
   DesignSystemCodeMark,
   DesignSystemCodeTab,
 } from '@/types/interfaces/design-system-code'
-import { CODE_SAMPLE_LANGUAGES, CODE_SAMPLE_OPTIONS } from '@repo/ui/constants/code-samples'
-import { CODE_LANGUAGES } from '@repo/ui/constants/docs'
-import type { CodeSample } from '@repo/ui/types/interfaces/code-samples'
 import { PRODUCT_API_HOST, PRODUCT_API_URL } from '@repo/api/constants/product-config'
+import { valuesOf } from '@repo/api/constants/sets'
+import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
+import { CODE_SAMPLE_LANGUAGES, CODE_SAMPLE_OPTIONS } from '@repo/ui/constants/code-samples'
+import { CODE_LANGUAGES, TOKEN_KINDS } from '@repo/ui/constants/docs'
+import type { CodeSample } from '@repo/ui/types/interfaces/code-samples'
+import type { BrandIcons } from '@repo/ui/types/interfaces/docs'
+import type { Token } from '@repo/ui/types/types/docs'
 
 export const DESIGN_SYSTEM_CODE_SEND_SAMPLES: CodeSample[] = [
   {
@@ -185,3 +190,12 @@ export const DESIGN_SYSTEM_CODE_MARKS: DesignSystemCodeMark[] = [
   { mark: 'codex', label: 'One colour, its own box' },
   { mark: 'bolt', label: 'A glyph alone' },
 ]
+
+export const DESIGN_SYSTEM_CODE_TOKENS: Token[] = valuesOf(TOKEN_KINDS).map((kind) => ({
+  text: kind,
+  kind,
+}))
+
+export const DESIGN_SYSTEM_BRAND_ICONS: DesignSystemBrandIcon[] = (
+  Object.keys(BRAND_ICONS) as (keyof BrandIcons)[]
+).map((id) => ({ id, icon: BRAND_ICONS[id] }))

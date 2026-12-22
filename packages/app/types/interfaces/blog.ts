@@ -1,5 +1,11 @@
-import type { DocsSection } from '@/types/interfaces/docs'
-import type { BlogAuthorId, BlogCoverIcon, BlogCoverScene } from '@/types/types/blog'
+import type { DocsAnchor, DocsSection } from '@/types/interfaces/docs'
+import type {
+  BlogAuthorId,
+  BlogCoverIcon,
+  BlogCoverScene,
+  BlogPostTopics,
+  BlogTopicId,
+} from '@/types/types/blog'
 import type { HomepageIcon } from '@/types/types/homepage'
 import type { FeatureTone, StickerTilt } from '@repo/ui/types/types/tones'
 import type { ReactNode } from 'react'
@@ -22,6 +28,42 @@ export interface BlogAuthor {
   bio: () => string[]
   photo: boolean
   profiles: BlogAuthorProfile[]
+}
+
+export interface BlogTopicIds {
+  GUIDES: 'guides'
+  COMPARISONS: 'comparisons'
+  EXPLAINERS: 'explainers'
+  OPEN_SOURCE: 'open-source'
+  RESEND: 'resend'
+}
+
+export interface BlogTopic {
+  id: BlogTopicId
+  icon: HomepageIcon
+  label: () => string
+  title: () => string
+  line: () => string
+}
+
+export interface BlogSharePage {
+  title: string
+  url: string
+}
+
+export interface BlogShareNetwork {
+  id: string
+  name: string
+  icon: HomepageIcon
+  address: string
+  query: (page: BlogSharePage) => Record<string, string>
+}
+
+export interface BlogShareLink {
+  id: string
+  label: string
+  icon: HomepageIcon
+  href: string
 }
 
 export interface BlogReference {
@@ -104,7 +146,7 @@ export interface BlogPost {
   published: string
   updated?: string
   author: BlogAuthorId
-  topic: () => string
+  topics: BlogPostTopics
   cover: BlogCoverSpec
   tldr: () => string[]
   links: Record<string, string>
@@ -112,18 +154,50 @@ export interface BlogPost {
   references: BlogReference[]
 }
 
+export interface BlogIndexPageProps {
+  topic?: string
+}
+
 export interface BlogPostListProps {
   posts: BlogPost[]
   heading: string
+  aside?: ReactNode
 }
 
 export interface BlogPostRowProps {
   post: BlogPost
 }
 
+export interface BlogMetaProps {
+  children: ReactNode
+}
+
 export interface BlogBylineProps {
   post: BlogPost
   className?: string
+}
+
+export interface BlogPostAuthorProps {
+  post: BlogPost
+}
+
+export interface BlogShareProps {
+  post: BlogPost
+  titled?: boolean
+  className?: string
+}
+
+export interface BlogPostAsideProps {
+  post: BlogPost
+  anchors: DocsAnchor[]
+}
+
+export interface BlogTopicTagProps {
+  topic: BlogTopic
+}
+
+export interface BlogTopicNavProps {
+  topic: BlogTopic | null
 }
 
 export interface BlogAuthorPhotoProps {

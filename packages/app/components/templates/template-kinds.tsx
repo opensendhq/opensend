@@ -1,35 +1,24 @@
-import { TEMPLATE_CHIP_CLASS, TEMPLATE_CHIPS_CLASS } from '@/constants/templates'
+import { TEMPLATE_ALL_KINDS } from '@/constants/templates'
 import { siteTemplateCategories, templateCategoryLabel, templateCategoryPath } from '@/lib/templates'
 import type { TemplatesIndexPageProps } from '@/types/interfaces/templates'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
-import { PageLink } from '@repo/ui/components/page-link'
+import { ChoiceLinks } from '@repo/ui/components/choice-links'
 
 export function TemplateKinds({ category }: TemplatesIndexPageProps) {
   return (
-    <nav aria-label={m['templates.browse']()}>
-      <ul className={TEMPLATE_CHIPS_CLASS}>
-        <li>
-          <PageLink
-            to={APP_PATHS.TEMPLATES}
-            aria-current={category ? undefined : 'page'}
-            className={TEMPLATE_CHIP_CLASS}
-          >
-            {m['templates.all']()}
-          </PageLink>
-        </li>
-        {siteTemplateCategories().map((entry) => (
-          <li key={entry}>
-            <PageLink
-              to={templateCategoryPath(entry)}
-              aria-current={entry === category ? 'page' : undefined}
-              className={TEMPLATE_CHIP_CLASS}
-            >
-              {templateCategoryLabel(entry)}
-            </PageLink>
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <ChoiceLinks
+      aria-label={m['templates.browse']()}
+      items={[
+        { value: TEMPLATE_ALL_KINDS, label: m['templates.all'](), href: APP_PATHS.TEMPLATES },
+        ...siteTemplateCategories().map((entry) => ({
+          value: entry,
+          label: templateCategoryLabel(entry),
+          href: templateCategoryPath(entry),
+        })),
+      ]}
+      value={category ?? TEMPLATE_ALL_KINDS}
+      listClassName="gap-2"
+    />
   )
 }

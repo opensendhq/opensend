@@ -2,10 +2,10 @@ import { HomepageStars } from '@/components/homepage/homepage-stars'
 import { useHomepageStars } from '@/hooks/use-homepage-stars'
 import { homepageStarsLabel } from '@/lib/homepage-stars'
 import type { HomepageGithubButtonProps } from '@/types/interfaces/homepage'
-import { GithubLogo } from '@phosphor-icons/react'
 import { PRODUCT_NAME, PRODUCT_REPOSITORY_URL } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
+import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
 
 export function HomepageGithubButton({
   size,
@@ -28,7 +28,7 @@ export function HomepageGithubButton({
         aria-label={compact ? spoken : undefined}
         className="no-underline"
       >
-        <GithubLogo />
+        <BRAND_ICONS.GITHUB />
         {compact ? null : m['homepage.github.star']()}
         {stars ? (
           <HomepageStars

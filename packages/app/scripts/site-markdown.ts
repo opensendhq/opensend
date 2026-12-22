@@ -99,11 +99,11 @@ for (const path of pages) {
   const typed = typedOf(path)
   const file = join(outDir, path, SYSTEM_PATHS.PAGE_HTML_FILE)
   const rendered = existsSync(file) && (path !== APP_PATHS.HOME || listed.length === 0 || prerendered)
-  const tree = typed === null && rendered ? await siteHtmlTree(readFileSync(file, 'utf8')) : null
-  const drawn = tree ? siteMarkdownOf(tree, origin) : ''
+  const tree = rendered ? await siteHtmlTree(readFileSync(file, 'utf8')) : null
+  const drawn = typed === null && tree ? siteMarkdownOf(tree, origin) : ''
   const markdown = typed ?? drawn
   if (!markdown.trim()) {
-    if (tree) empty.push(path)
+    if (typed === null && tree) empty.push(path)
     else unrendered.push(path)
     continue
   }
@@ -115,7 +115,7 @@ for (const path of pages) {
   entries.push({
     path,
     title: plain(title),
-    description: (tree ? clipped(siteDescriptionOf(tree)) : '') || leadOf(text),
+    description: (tree ? siteDescriptionOf(tree) : '') || leadOf(text),
   })
 }
 

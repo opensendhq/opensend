@@ -8,7 +8,7 @@ export function SiteAgentsSending() {
   const tools = siteAgentSendingTools()
 
   return (
-    <SiteCard icon={Key} title={m['site.agents.sendingTitle']()} className="shadow-overlay">
+    <SiteCard icon={Key} title={m['site.agents.sendingTitle']()}>
       <ul className="flex flex-wrap gap-1.5">
         {tools.map((tool) => (
           <li key={tool}>

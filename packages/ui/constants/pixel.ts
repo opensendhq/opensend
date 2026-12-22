@@ -21,29 +21,61 @@ export const PIXEL_PATTERNS: PixelPatterns = {
 export const PIXEL_MODES: PixelModes = {
   MOSAIC: 'mosaic',
   DITHER: 'dither',
+  STEPPED: 'stepped',
+}
+
+export const PIXEL_GAP: number = 2
+
+export const PIXEL_FINE_GAP: number = 1
+
+export const PIXEL_ALPHAS: number[] = [0.07, 0.14, 0.24, 0.38, 0.56, 0.78, 1]
+
+export const PIXEL_STEP_ALPHAS: number[] = [0.07, 0.15, 0.28, 0.46, 0.7, 1, 1]
+
+export const PIXEL_MOSAIC_LOOK: PixelLook = {
+  mode: PIXEL_MODES.MOSAIC,
+  spread: 1,
+  ceiling: 7,
+  gap: PIXEL_GAP,
+  alphas: PIXEL_ALPHAS,
+  deep: false,
+}
+
+export const PIXEL_DITHER_LOOK: PixelLook = {
+  mode: PIXEL_MODES.DITHER,
+  spread: 0,
+  ceiling: 7,
+  gap: PIXEL_GAP,
+  alphas: PIXEL_ALPHAS,
+  deep: false,
+}
+
+export const PIXEL_STEPPED_LOOK: PixelLook = {
+  mode: PIXEL_MODES.STEPPED,
+  spread: 0,
+  ceiling: 7,
+  gap: PIXEL_FINE_GAP,
+  alphas: PIXEL_STEP_ALPHAS,
+  deep: true,
 }
 
 export const PIXEL_LOOKS: Record<PixelPattern, PixelLook> = {
-  [PIXEL_PATTERNS.HERO]: { mode: PIXEL_MODES.MOSAIC, spread: 0.6, ceiling: 7 },
-  [PIXEL_PATTERNS.STRIP]: { mode: PIXEL_MODES.MOSAIC, spread: 1, ceiling: 7 },
-  [PIXEL_PATTERNS.FRAME]: { mode: PIXEL_MODES.DITHER, spread: 0, ceiling: 7 },
-  [PIXEL_PATTERNS.EDGE_LEFT]: { mode: PIXEL_MODES.DITHER, spread: 0, ceiling: 7 },
-  [PIXEL_PATTERNS.EDGE_RIGHT]: { mode: PIXEL_MODES.DITHER, spread: 0, ceiling: 7 },
-  [PIXEL_PATTERNS.RISE]: { mode: PIXEL_MODES.DITHER, spread: 0, ceiling: 7 },
-  [PIXEL_PATTERNS.FALL]: { mode: PIXEL_MODES.DITHER, spread: 0, ceiling: 7 },
-  [PIXEL_PATTERNS.SCATTER]: { mode: PIXEL_MODES.MOSAIC, spread: 1, ceiling: 4 },
-  [PIXEL_PATTERNS.CLOUD]: { mode: PIXEL_MODES.MOSAIC, spread: 0.7, ceiling: 7 },
+  [PIXEL_PATTERNS.HERO]: PIXEL_STEPPED_LOOK,
+  [PIXEL_PATTERNS.STRIP]: PIXEL_MOSAIC_LOOK,
+  [PIXEL_PATTERNS.FRAME]: PIXEL_DITHER_LOOK,
+  [PIXEL_PATTERNS.EDGE_LEFT]: PIXEL_DITHER_LOOK,
+  [PIXEL_PATTERNS.EDGE_RIGHT]: PIXEL_DITHER_LOOK,
+  [PIXEL_PATTERNS.RISE]: PIXEL_DITHER_LOOK,
+  [PIXEL_PATTERNS.FALL]: PIXEL_DITHER_LOOK,
+  [PIXEL_PATTERNS.SCATTER]: { ...PIXEL_MOSAIC_LOOK, ceiling: 4 },
+  [PIXEL_PATTERNS.CLOUD]: { ...PIXEL_MOSAIC_LOOK, spread: 0.7 },
 }
-
-export const PIXEL_ALPHAS: number[] = [0.07, 0.14, 0.24, 0.38, 0.56, 0.78, 1]
 
 export const PIXEL_BAYER: number[] = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 
 export const PIXEL_BAYER_STEPS: number = 16
 
 export const PIXEL_CELL: number = 12
-
-export const PIXEL_GAP: number = 2
 
 export const PIXEL_SEED: number = 7
 
@@ -53,7 +85,19 @@ export const PIXEL_EDGE_CELL: number = 12
 
 export const PIXEL_STRIP_CELL: number = 14
 
-export const PIXEL_MAX_RATIO: number = 2
+export const PIXEL_MAX_RATIO: number = 3
+
+export const PIXEL_MAX_AREA: number = 12_000_000
+
+export const PIXEL_DEEP_PROPERTY: string = '--tone-deep'
+
+export const PIXEL_GRAIN_SHARE: number = 0.3
+
+export const PIXEL_GRAIN_SALT: number = 7331
+
+export const PIXEL_DRIFT_TURNS: number = 8
+
+export const PIXEL_DRIFT_SALT: number = 2203
 
 export const PIXEL_MIN_CELL_PX: number = 2
 
@@ -64,26 +108,6 @@ export const PIXEL_END_ANCHORED_Y: PixelPattern[] = [PIXEL_PATTERNS.RISE]
 export const PIXEL_FLOOR: number = 0.02
 
 export const PIXEL_FRAME_DEPTH: number = 5
-
-export const PIXEL_HERO_START: number = 0.36
-
-export const PIXEL_HERO_NARROW_COLS: number = 48
-
-export const PIXEL_HERO_NARROW_START: number = 0.5
-
-export const PIXEL_HERO_POWER: number = 1.5
-
-export const PIXEL_HERO_EDGE: number = 0.1
-
-export const PIXEL_HERO_EDGE_AMOUNT: number = 0.22
-
-export const PIXEL_HERO_CLOUD_COLS: number = 5
-
-export const PIXEL_HERO_CLOUD_ROWS: number = 3
-
-export const PIXEL_HERO_CLOUD_BASE: number = 0.62
-
-export const PIXEL_HERO_CLOUD_GAIN: number = 0.76
 
 export const PIXEL_STRIP_AMOUNT: number = 0.3
 
@@ -98,6 +122,12 @@ export const PIXEL_CLOUD_ROWS: number = 3
 export const PIXEL_CLOUD_CUT: number = 0.34
 
 export const PIXEL_EDGE_POWER: number = 1.35
+
+export const PIXEL_EDGE_REACH: number = 300
+
+export const PIXEL_EDGE_CLOUD: number = 9
+
+export const PIXEL_EDGE_SWING: number = 1.5
 
 export const PIXEL_HASH_COL: number = 374761393
 
@@ -145,7 +175,17 @@ export const PIXEL_THEME_ATTRIBUTES: string[] = ['class', 'style', 'data-theme']
 
 export const PIXEL_TONE_ATTRIBUTES: string[] = ['data-tone']
 
-export const PIXEL_FIELD_CLASS: string = 'pointer-events-none block size-full'
+export const PIXEL_FIELD_CLASS: string =
+  'pointer-events-none block size-full [image-rendering:pixelated]'
+
+export const PIXEL_WINDOW_CLASS: string = 'absolute left-[calc(50%-50vw)] w-screen'
+
+export const PIXEL_STRIP_CLASS: string = 'text-gray-a8 h-3.5'
+
+export const PIXEL_STRIP_WIDE_CLASS: string = `text-gray-a8 bg-background -top-px bottom-0 border-y ${PIXEL_WINDOW_CLASS}`
+
+export const PIXEL_GROUND_CLASS: string =
+  `text-tone-field bg-background pointer-events-none inset-y-0 -z-10 ${PIXEL_WINDOW_CLASS}`
 
 export const PIXEL_CORNER_PITCH: number = 10
 

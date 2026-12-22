@@ -1,4 +1,5 @@
 import { BLOG_COVER_PLATE_CLASS } from '@/constants/blog-covers'
+import { BLOG_TOPIC_IDS } from '@/constants/blog-topic-ids'
 import { HOMEPAGE_SITE_LINKS } from '@/constants/homepage-features'
 import {
   SITE_CHANGELOG_DOTNET_PATH,
@@ -16,6 +17,7 @@ import type { BlogCoverStickerSlot } from '@/types/interfaces/blog'
 import type { HomepageSiteLink } from '@/types/interfaces/homepage'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { DOCS_PATHS } from '@repo/api/constants/docs-paths'
+import { fillPath } from '@repo/api/constants/paths'
 import { FEATURE_TONES, STICKER_TILTS } from '@repo/ui/constants/tones'
 import type { FeatureTone } from '@repo/ui/types/types/tones'
 
@@ -26,6 +28,8 @@ export const SHARE_CARD_ID_GAPS: RegExp = /[^a-z0-9]+/g
 export const SHARE_CARD_ID_ENDS: RegExp = /^-+|-+$/g
 
 export const SHARE_CARD_ID_JOIN: string = '-'
+
+export const SHARE_CARD_LEDE_MAX: number = 144
 
 export const SHARE_CARD_TONES: FeatureTone[] = [
   FEATURE_TONES.BLUE,
@@ -50,6 +54,11 @@ export const SHARE_CARD_APPENDED_PATHS: string[] = [
   APP_PATHS.ACCESSIBILITY,
   SITE_CLOUDFLARE_PATH,
   APP_PATHS.HOSTING_CHOICE,
+  fillPath(APP_PATHS.BLOG_TOPIC, { topic: BLOG_TOPIC_IDS.GUIDES }),
+  fillPath(APP_PATHS.BLOG_TOPIC, { topic: BLOG_TOPIC_IDS.COMPARISONS }),
+  fillPath(APP_PATHS.BLOG_TOPIC, { topic: BLOG_TOPIC_IDS.EXPLAINERS }),
+  fillPath(APP_PATHS.BLOG_TOPIC, { topic: BLOG_TOPIC_IDS.OPEN_SOURCE }),
+  fillPath(APP_PATHS.BLOG_TOPIC, { topic: BLOG_TOPIC_IDS.RESEND }),
 ]
 
 export const SHARE_CARD_RETIRED_LINKS: Record<string, string> = { status: APP_PATHS.STATUS }

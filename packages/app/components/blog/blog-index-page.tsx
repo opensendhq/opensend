@@ -1,12 +1,15 @@
 import { HOMEPAGE_INSET_CLASS, HOMEPAGE_LEDE_CLASS } from '@/constants/homepage'
 import { SiteBlogChangelog } from '@/components/site/pages/site-blog-changelog'
 import { ClockCounterClockwise, Newspaper, Rss } from '@phosphor-icons/react'
-import { PIXEL_PATTERNS, PIXEL_STRIP_CELL } from '@repo/ui/constants/pixel'
+import { HomepageHeroSection } from '@/components/homepage/homepage-hero-section'
 import { HomepageSection } from '@/components/homepage/homepage-section'
 import { HomepageFrame } from '@/components/homepage/homepage-frame'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { BlogPostList } from '@/components/blog/blog-post-list'
-import { PixelField } from '@repo/ui/components/pixel-field'
+import { BlogTopicNav } from '@/components/blog/blog-topic-nav'
+import { SiteNotFound } from '@/components/site/site-not-found'
+import type { BlogIndexPageProps } from '@/types/interfaces/blog'
+import { Breadcrumbs } from '@repo/ui/components/breadcrumbs'
 import { EmptySlot } from '@repo/ui/components/empty-slot'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
@@ -19,21 +22,33 @@ import { SITE_FEEDS } from '@repo/ui/constants/urls'
 import { Reveal } from '@repo/ui/components/reveal'
 import { Button } from '@repo/ui/components/button'
 import { cn } from '@repo/ui/lib/utils'
-import { blogPosts } from '@/lib/blog'
+import { blogPosts, blogPostsIn, blogTopicOf } from '@/lib/blog'
 
-export function BlogIndexPage() {
-  const posts = blogPosts()
+export function BlogIndexPage({ topic }: BlogIndexPageProps) {
+  const shown = topic === undefined ? null : blogTopicOf(topic)
+
+  if (topic !== undefined && !shown) return <SiteNotFound />
+
+  const posts = shown ? blogPostsIn(shown) : blogPosts()
 
   return (
     <HomepageFrame>
       <SitePage tone={FEATURE_TONES.NEUTRAL} related={false}>
-        <HomepageSection className="relative isolate overflow-hidden">
-          <div aria-hidden className="text-tone absolute inset-0 -z-10 max-md:opacity-30">
-            <PixelField pattern={PIXEL_PATTERNS.HERO} cell={PIXEL_STRIP_CELL} alive />
-          </div>
+        <HomepageHeroSection>
           <div className={cn(HOMEPAGE_INSET_CLASS, 'py-16 lg:py-24')}>
+            {shown ? (
+              <Reveal when="load" className="mb-8">
+                <Breadcrumbs
+                  ancestors
+                  aria-label={m['blog.crumbs']()}
+                  items={[{ id: 'blog', label: m['blog.label'](), href: APP_PATHS.BLOG }]}
+                />
+              </Reveal>
+            ) : null}
             <Reveal when="load" className="flex flex-wrap items-center gap-3">
-              <ToneTag icon={Newspaper}>{m['blog.label']()}</ToneTag>
+              <ToneTag icon={shown?.icon ?? Newspaper}>
+                {shown ? shown.label() : m['blog.label']()}
+              </ToneTag>
             </Reveal>
             <Reveal
               when="load"
@@ -41,7 +56,7 @@ export function BlogIndexPage() {
               delay={0.06}
               className={cn(SITE_DISPLAY_CLASS, 'mt-7 max-w-[18ch] text-balance')}
             >
-              {m['blog.heroLead']()}
+              {shown ? shown.title() : m['blog.heroLead']()}
             </Reveal>
             <Reveal
               when="load"
@@ -49,7 +64,7 @@ export function BlogIndexPage() {
               delay={0.12}
               className={cn(HOMEPAGE_LEDE_CLASS, 'mt-6 max-w-[48ch] text-pretty')}
             >
-              {m['blog.heroRest']({ product: PRODUCT_NAME })}
+              {shown ? shown.line() : m['blog.heroRest']({ product: PRODUCT_NAME })}
             </Reveal>
             {SITE_FEEDS ? (
               <Reveal when="load" delay={0.18} className="mt-9 flex flex-wrap gap-3">
@@ -62,9 +77,15 @@ export function BlogIndexPage() {
               </Reveal>
             ) : null}
           </div>
-        </HomepageSection>
+        </HomepageHeroSection>
         {posts.length > 0 ? (
-          <BlogPostList posts={posts} heading={m['blog.posts']()} />
+          <BlogPostList
+            posts={posts}
+            heading={
+              shown ? m['blog.topicPosts']({ topic: shown.label() }) : m['blog.posts']()
+            }
+            aside={<BlogTopicNav topic={shown} />}
+          />
         ) : (
           <HomepageSection>
             <div className={cn(HOMEPAGE_INSET_CLASS, 'py-12')}>
@@ -77,14 +98,16 @@ export function BlogIndexPage() {
             </div>
           </HomepageSection>
         )}
-        <SiteBand
-          icon={ClockCounterClockwise}
-          label={m['site.blog.logLabel']()}
-          lead={m['site.blog.logLead']()}
-          rest={m['site.blog.logRest']()}
-        >
-          <SiteBlogChangelog />
-        </SiteBand>
+        {shown ? null : (
+          <SiteBand
+            icon={ClockCounterClockwise}
+            label={m['site.blog.logLabel']()}
+            lead={m['site.blog.logLead']()}
+            rest={m['site.blog.logRest']()}
+          >
+            <SiteBlogChangelog />
+          </SiteBand>
+        )}
       </SitePage>
     </HomepageFrame>
   )

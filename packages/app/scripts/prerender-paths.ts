@@ -13,6 +13,9 @@ import {
   BLOG_CHECK_SECURE,
   BLOG_CHECK_SLUG,
   BLOG_CHECK_TAG,
+  BLOG_CHECK_TOPIC_LINE_LONGEST,
+  BLOG_CHECK_TOPIC_LINE_SHORTEST,
+  BLOG_CHECK_TOPIC_POSTS,
   PRERENDER_CHECK_FLAG,
   PRERENDER_COMMAND,
   PRERENDER_SKIPPED,
@@ -29,6 +32,9 @@ import {
   blogCoverPath,
   blogPostPath,
   blogPosts,
+  blogPostsIn,
+  blogTopicPath,
+  blogTopics,
 } from '@/lib/blog'
 import { homepageSiteLinks } from '@/lib/homepage-site'
 import { siteChangelogProblems } from '@/lib/site-changelog'
@@ -42,7 +48,7 @@ import {
   templatePreviewPath,
   templateThumbPath,
 } from '@/lib/templates'
-import type { BlogPost } from '@/types/interfaces/blog'
+import type { BlogPost, BlogTopic } from '@/types/interfaces/blog'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -74,6 +80,7 @@ const problemsOf = (post: BlogPost): Array<string | null> => {
     found(Boolean(post.updated) && !isDay(post.updated ?? ''), BLOG_CHECK_PROBLEMS.updated),
     found(Boolean(post.updated) && (post.updated ?? '') < post.published, BLOG_CHECK_PROBLEMS.order),
     found(!(post.author in BLOG_AUTHORS), BLOG_CHECK_PROBLEMS.author),
+    found(new Set(post.topics).size < post.topics.length, BLOG_CHECK_PROBLEMS.topics),
     found(post.tldr().length === 0, BLOG_CHECK_PROBLEMS.summary),
     found(
       copy.some((text) => text.includes(BLOG_CHECK_EM_DASH)),
@@ -92,11 +99,29 @@ const problemsOf = (post: BlogPost): Array<string | null> => {
   ]
 }
 
+const topicProblemsOf = (topic: BlogTopic): Array<string | null> => {
+  const count = blogPostsIn(topic).length
+  const { length } = topic.line()
+
+  return [
+    found(count < BLOG_CHECK_TOPIC_POSTS, BLOG_CHECK_PROBLEMS.topicPosts(count)),
+    found(
+      length < BLOG_CHECK_TOPIC_LINE_SHORTEST || length > BLOG_CHECK_TOPIC_LINE_LONGEST,
+      BLOG_CHECK_PROBLEMS.topicLine(length),
+    ),
+  ]
+}
+
 const problems = [
   ...BLOG_POSTS.flatMap((post) =>
     problemsOf(post)
       .filter((problem) => problem !== null)
       .map((problem) => `${post.slug}: ${problem}`),
+  ),
+  ...blogTopics().flatMap((topic) =>
+    topicProblemsOf(topic)
+      .filter((problem) => problem !== null)
+      .map((problem) => `${topic.id}: ${problem}`),
   ),
   ...blogAuthors()
     .map((author) => {
@@ -157,6 +182,7 @@ const paths = [
     ...DOCS_NAV_LINKS.map((link) => link.to),
     APP_PATHS.BLOG,
     ...blogPosts().map(blogPostPath),
+    ...blogTopics().map(blogTopicPath),
     ...blogAuthors().map(blogAuthorPath),
     ...siteTemplateCategories().map(templateCategoryPath),
     ...siteTemplates().map(templatePath),

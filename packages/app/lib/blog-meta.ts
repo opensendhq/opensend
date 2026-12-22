@@ -15,6 +15,7 @@ import {
   BLOG_SCHEMA_CONTEXT,
   BLOG_WEBSITE,
 } from '@/constants/blog'
+import { SITE_META_LOCALE } from '@/constants/site-meta'
 import {
   blogAuthorFor,
   blogAuthorPath,
@@ -25,6 +26,10 @@ import {
   blogPostPath,
   blogPosts,
   blogPostsBy,
+  blogPostsIn,
+  blogTopicFor,
+  blogTopicPath,
+  blogTopicsFor,
   blogWords,
 } from '@/lib/blog'
 import type {
@@ -32,6 +37,7 @@ import type {
   BlogMetaInput,
   BlogPost,
   BlogStructuredData,
+  BlogTopic,
 } from '@/types/interfaces/blog'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import {
@@ -41,6 +47,7 @@ import {
   PRODUCT_SOCIAL_HANDLE,
   PRODUCT_X_URL,
 } from '@repo/api/constants/product-config'
+import { markdownAlternate } from '@/lib/markdown'
 import { sharePicturePath } from '@/lib/site-share'
 import { m } from '@repo/messages/paraglide/messages'
 import { SITE_FEEDS, SITE_URL } from '@repo/ui/constants/urls'
@@ -96,7 +103,8 @@ const posting = (post: BlogPost): Record<string, unknown> =>
     image: absolute(blogCoverPath(post)),
     wordCount: blogWords(post),
     timeRequired: `${BLOG_DURATION_PREFIX}${blogMinutes(post)}${BLOG_MINUTES_UNIT}`,
-    articleSection: post.topic(),
+    articleSection: blogTopicFor(post).label(),
+    keywords: blogTopicsFor(post).map((topic) => topic.label()),
     citation: post.references.map((reference) => reference.url),
   })
 
@@ -120,7 +128,7 @@ const shared = (given: BlogMetaInput): MetaDescriptor[] => {
     { title: m['homepage.meta.page']({ page: given.title, product: PRODUCT_NAME }) },
     { name: 'description', content: given.description },
     { name: 'robots', content: BLOG_ROBOTS },
-    ...(url ? [{ tagName: 'link', rel: 'canonical', href: url }] : []),
+    ...(url ? [{ tagName: 'link', rel: 'canonical', href: url }, markdownAlternate(given.path)] : []),
     ...(SITE_FEEDS
       ? [
           {
@@ -134,6 +142,7 @@ const shared = (given: BlogMetaInput): MetaDescriptor[] => {
       : []),
     { property: 'og:type', content: given.kind },
     { property: 'og:site_name', content: PRODUCT_NAME },
+    { property: 'og:locale', content: SITE_META_LOCALE },
     { property: 'og:title', content: given.title },
     { property: 'og:description', content: given.description },
     ...(url ? [{ property: 'og:url', content: url }] : []),
@@ -142,6 +151,7 @@ const shared = (given: BlogMetaInput): MetaDescriptor[] => {
           { property: 'og:image', content: image },
           { property: 'og:image:width', content: String(BLOG_COVER_WIDTH) },
           { property: 'og:image:height', content: String(BLOG_COVER_HEIGHT) },
+          { property: 'og:image:alt', content: given.title },
           { name: 'twitter:image', content: image },
         ]
       : []),
@@ -183,9 +193,53 @@ export const blogIndexMeta = (): MetaDescriptor[] =>
     ),
   })
 
+export const blogTopicMeta = (topic: BlogTopic | null): MetaDescriptor[] => {
+  if (!topic) return blogMissingMeta()
+  const posts = blogPostsIn(topic)
+  const path = blogTopicPath(topic)
+
+  return shared({
+    title: topic.title(),
+    description: topic.line(),
+    path,
+    kind: BLOG_WEBSITE,
+    image: sharePicturePath(path),
+    data: graph(
+      organization(),
+      filled({
+        '@type': 'CollectionPage',
+        '@id': named(path, 'topic'),
+        name: topic.title(),
+        description: topic.line(),
+        url: absolute(path),
+        inLanguage: BLOG_LANGUAGE,
+        isPartOf: { '@id': named(APP_PATHS.BLOG, 'blog') },
+        publisher: { '@id': named(APP_PATHS.HOME, 'organization') },
+        mainEntity: {
+          '@type': 'ItemList',
+          numberOfItems: posts.length,
+          itemListElement: posts.map((post, index) =>
+            filled({
+              '@type': 'ListItem',
+              position: index + 1,
+              name: post.title(),
+              url: absolute(blogPostPath(post)),
+            }),
+          ),
+        },
+      }),
+      crumbs([
+        [m['blog.label'](), APP_PATHS.BLOG],
+        [topic.label(), path],
+      ]),
+    ),
+  })
+}
+
 export const blogPostMeta = (post: BlogPost | null): MetaDescriptor[] => {
   if (!post) return blogMissingMeta()
   const author = blogAuthorFor(post)
+  const topic = blogTopicFor(post)
 
   return [
     ...shared({
@@ -200,6 +254,7 @@ export const blogPostMeta = (post: BlogPost | null): MetaDescriptor[] => {
         posting(post),
         crumbs([
           [m['blog.label'](), APP_PATHS.BLOG],
+          [topic.label(), blogTopicPath(topic)],
           [post.title(), blogPostPath(post)],
         ]),
       ),
@@ -207,7 +262,8 @@ export const blogPostMeta = (post: BlogPost | null): MetaDescriptor[] => {
     { property: 'article:published_time', content: `${post.published}${BLOG_DAY_START}` },
     { property: 'article:modified_time', content: `${blogChanged(post)}${BLOG_DAY_START}` },
     { property: 'article:author', content: author.name },
-    { property: 'article:section', content: post.topic() },
+    { property: 'article:section', content: topic.label() },
+    ...blogTopicsFor(post).map((entry) => ({ property: 'article:tag', content: entry.label() })),
   ]
 }
 

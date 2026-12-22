@@ -19,7 +19,6 @@ import {
   LockKey,
   PaperPlaneTilt,
   Prohibit,
-  Robot,
   Sparkle,
   TerminalWindow,
   TrayArrowDown,
@@ -42,6 +41,7 @@ import {
 import { fillPath } from '@repo/api/constants/paths'
 import type { DashboardDocsMethodSummary } from '@repo/api/types/interfaces/dashboard-docs'
 import { m } from '@repo/messages/paraglide/messages'
+import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
 import { DATA_HIDE_BELOWS } from '@repo/ui/constants/ui'
 import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
 import type { DataColumn } from '@repo/ui/types/types/ui'
@@ -349,7 +349,7 @@ export const SITE_LOGS_PROGRAM_FACTS: HomepageFact[] = [
   },
   {
     id: 'mcp',
-    icon: Robot,
+    icon: BRAND_ICONS.MCP,
     title: () => m['site.logs.mcpTitle'](),
     line: () => m['site.logs.mcpLine']({ tool: logsList()?.tool ?? '' }),
   },

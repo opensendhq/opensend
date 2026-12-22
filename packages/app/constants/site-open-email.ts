@@ -1,15 +1,17 @@
 import { DOCS_BLOCK_KINDS } from '@/constants/docs'
-import { docsPagePath } from '@/constants/docs-nav'
+import { DOCS_HEADS } from '@/constants/docs-heads'
 import {
   DOCS_HOSTING_CHOOSE_SECTION,
   DOCS_HOSTING_OPEN_EMAIL_KEY,
   DOCS_HOSTING_OPEN_EMAIL_SECTION,
   DOCS_HOSTING_OPEN_EMAIL_URL,
-  DOCS_PAGE_HOSTING,
-} from '@/constants/docs-pages-hosting'
+} from '@/constants/docs-hosting'
+import { docsPagePath } from '@/constants/docs-nav'
+import { DOCS_PAGE_HOSTING } from '@/constants/docs-pages-hosting'
+import { SITE_SETTING_SENDER } from '@/constants/site'
 import { SITE_SELF_HOST_ENV } from '@/constants/site-self-host-env'
+import { siteSettingTokens } from '@/lib/site-setting-tokens'
 import type { HomepageFact } from '@/types/interfaces/homepage'
-import type { SiteSettingValue } from '@/types/interfaces/site-sending'
 import type { DocsBlock, DocsBlockKind } from '@/types/types/docs'
 import {
   Clock,
@@ -27,8 +29,13 @@ import {
   TrayArrowDown,
 } from '@phosphor-icons/react'
 import { APP_NAME } from '@repo/api/constants/app-config'
-import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
+import {
+  OPEN_EMAIL_API_ORIGIN,
+  OPEN_EMAIL_KEY_PREFIX,
+  OPEN_EMAIL_NAME,
+} from '@repo/api/constants/open-email'
 import { m } from '@repo/messages/paraglide/messages'
+import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
 import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
 
 const blocksOf = (section: string, kind: DocsBlockKind): DocsBlock[] =>
@@ -37,15 +44,23 @@ const blocksOf = (section: string, kind: DocsBlockKind): DocsBlock[] =>
     .flatMap((entry) => entry.blocks)
     .filter((block) => block.kind === kind)
 
-export const SITE_OPEN_EMAIL_DOCS: string = `${docsPagePath(DOCS_PAGE_HOSTING.slug)}#${DOCS_HOSTING_OPEN_EMAIL_SECTION}`
+export const SITE_OPEN_EMAIL_DOCS: string = `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_OPEN_EMAIL_SECTION}`
 
-export const SITE_OPEN_EMAIL_VALUES: SiteSettingValue[] = [
-  { id: 'key', label: () => m['site.platform.valueKey'](), name: DOCS_HOSTING_OPEN_EMAIL_KEY },
-  { id: 'from', label: () => m['site.platform.valueFrom'](), name: SITE_SELF_HOST_ENV.MAIL_FROM },
+export const siteOpenEmailValues = (): PropertyListItem[] => [
+  {
+    id: 'key',
+    label: m['site.platform.valueKey'](),
+    tokens: siteSettingTokens(DOCS_HOSTING_OPEN_EMAIL_KEY, `${OPEN_EMAIL_KEY_PREFIX}...`),
+  },
+  {
+    id: 'from',
+    label: m['site.platform.valueFrom'](),
+    tokens: siteSettingTokens(SITE_SELF_HOST_ENV.MAIL_FROM, SITE_SETTING_SENDER),
+  },
   {
     id: 'address',
-    label: () => m['site.platform.valueAddress'](),
-    name: DOCS_HOSTING_OPEN_EMAIL_URL,
+    label: m['site.platform.valueAddress'](),
+    tokens: siteSettingTokens(DOCS_HOSTING_OPEN_EMAIL_URL, OPEN_EMAIL_API_ORIGIN),
   },
 ]
 

@@ -1,4 +1,4 @@
-import { docsMethodNamed } from '@/constants/docs'
+import { docsMethodNamed } from '@/constants/docs-examples'
 import {
   SITE_BROADCASTS_FALLBACKS,
   SITE_BROADCASTS_REPORT_METHOD,

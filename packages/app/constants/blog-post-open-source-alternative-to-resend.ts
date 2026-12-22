@@ -3,6 +3,7 @@ import { BLOG_COVER_SCENES } from '@/constants/blog-cover-scenes'
 import { BLOG_COVER_STICKER_OPEN_SOURCE } from '@/constants/blog-cover-stickers'
 import { BLOG_LINKS } from '@/constants/blog-links'
 import { BLOG_SLUGS } from '@/constants/blog-slugs'
+import { BLOG_TOPIC_IDS } from '@/constants/blog-topic-ids'
 import {
   DOCS_BASH,
   docsCode,
@@ -11,7 +12,7 @@ import {
   docsTable,
   docsText,
 } from '@/constants/docs'
-import { DOCS_RESEND_ENV } from '@/constants/docs-pages-resend'
+import { DOCS_RESEND_ENV } from '@/constants/docs-snippets'
 import { SITE_SERVER_ENGINE_VERSION } from '@/constants/site-changelog-server'
 import { SITE_OPERATIONS_LIST_FORMAT } from '@/constants/site-operations'
 import { HOMEPAGE_COMPARE_READ_ON, HOMEPAGE_COMPARE_RESEND } from '@/constants/homepage-compare'
@@ -25,7 +26,6 @@ import { API_PATHS } from '@repo/api/constants/api-paths'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
-import { m } from '@repo/messages/paraglide/messages'
 import { getLocale } from '@repo/messages/paraglide/runtime'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 
@@ -52,7 +52,7 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
   published: '2026-12-05',
   updated: '2026-12-17',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
-  topic: () => m['blog.topics.announcements'](),
+  topics: [BLOG_TOPIC_IDS.OPEN_SOURCE, BLOG_TOPIC_IDS.RESEND],
   cover: {
     tone: FEATURE_TONES.BLUE,
     scene: BLOG_COVER_SCENES.SWAP,

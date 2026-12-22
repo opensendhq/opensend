@@ -3,6 +3,7 @@ import { BLOG_COVER_SCENES } from '@/constants/blog-cover-scenes'
 import { BLOG_COVER_STICKER_IMPORT } from '@/constants/blog-cover-stickers'
 import { BLOG_LINKS } from '@/constants/blog-links'
 import { BLOG_SLUGS } from '@/constants/blog-slugs'
+import { BLOG_TOPIC_IDS } from '@/constants/blog-topic-ids'
 import {
   DOCS_BASH,
   docsCode,
@@ -12,11 +13,10 @@ import {
   docsTable,
   docsText,
 } from '@/constants/docs'
-import { DOCS_RESEND_ENV } from '@/constants/docs-pages-resend'
+import { DOCS_RESEND_ENV } from '@/constants/docs-snippets'
 import type { BlogPost } from '@/types/interfaces/blog'
 import { DownloadSimple, SignOut } from '@phosphor-icons/react'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
-import { m } from '@repo/messages/paraglide/messages'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 
 export const BLOG_POST_MIGRATION: BlogPost = {
@@ -27,7 +27,7 @@ export const BLOG_POST_MIGRATION: BlogPost = {
   published: '2026-12-05',
   updated: '2026-12-17',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
-  topic: () => m['blog.topics.guides'](),
+  topics: [BLOG_TOPIC_IDS.GUIDES, BLOG_TOPIC_IDS.RESEND],
   cover: {
     tone: FEATURE_TONES.GREEN,
     scene: BLOG_COVER_SCENES.SWAP,

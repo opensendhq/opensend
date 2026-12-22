@@ -1,6 +1,12 @@
-import { HOMEPAGE_SITE_MENUS, HOMEPAGE_SITE_PAGES } from '@/constants/homepage-site'
+import {
+  HOMEPAGE_FOOTER_FIRST,
+  HOMEPAGE_FOOTER_LEGAL,
+  HOMEPAGE_SITE_MENUS,
+  HOMEPAGE_SITE_PAGES,
+} from '@/constants/homepage-site'
 import { SITE_CHANGELOG_TRACK_LINKS } from '@/constants/site-changelog-sets'
 import type {
+  HomepageFooterMenu,
   HomepageSiteLink,
   HomepageSiteMenu,
   HomepageSitePage,
@@ -25,6 +31,8 @@ export const homepageSiteLinks = (menu: HomepageSiteMenu): HomepageSiteLink[] =>
   })
 }
 
+export const homepageMenuLine = (link: HomepageSiteLink): string => (link.menuLine ?? link.lede)()
+
 const keyOf = (link: HomepageSiteLink): string => link.to ?? link.href ?? link.id
 
 export const homepageFooterLinks = (menu: HomepageSiteMenu): HomepageSiteLink[] => {
@@ -42,6 +50,19 @@ export const homepageFooterLinks = (menu: HomepageSiteMenu): HomepageSiteLink[] 
       ? { ...menu.strip, links: menu.strip.links.filter((link) => !listed.has(keyOf(link))) }
       : undefined,
   })
+}
+
+export const homepageFooterMenus = (ids: string[]): HomepageFooterMenu[] => {
+  const menus = [
+    ...HOMEPAGE_SITE_MENUS.map((menu) => ({
+      id: menu.id,
+      label: menu.label,
+      links: [...(HOMEPAGE_FOOTER_FIRST[menu.id] ?? []), ...homepageFooterLinks(menu)],
+    })),
+    HOMEPAGE_FOOTER_LEGAL,
+  ]
+
+  return ids.flatMap((id) => menus.filter((menu) => menu.id === id))
 }
 
 export const homepageSitePage = (pathname: string): HomepageSitePage | null => {

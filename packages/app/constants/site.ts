@@ -56,3 +56,13 @@ export const SITE_STEP_CELL_NUMBER_CLASS: string =
 export const SITE_STEP_CELL_NUMBER_WIDTH: number = 2
 
 export const SITE_STEP_CELL_NUMBER_PAD: string = '0'
+
+export const SITE_CARD_HEAD_CLASS: string =
+  'text-foreground flex items-center gap-2 border-b px-5 py-3 text-[11px] leading-4'
+
+export const SITE_MARK_TILE_CLASS: string =
+  'bg-card border-tone-edge rounded-md border-2 [&_svg]:size-6'
+
+export const SITE_SETTING_SIGN: string = '='
+
+export const SITE_SETTING_SENDER: string = 'hello@mail.example.com'

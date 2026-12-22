@@ -1,6 +1,5 @@
 import {
   DOCS_BASH,
-  DOCS_KEY_ENV,
   DOCS_TS,
   DOCS_URL_ENV,
   docsCode,
@@ -11,6 +10,45 @@ import {
   docsText,
   docsWalkthrough,
 } from '@/constants/docs'
+import { DOCS_HEADS } from '@/constants/docs-heads'
+import {
+  DOCS_HOSTING_BY_HAND,
+  DOCS_HOSTING_CHOOSE_SECTION,
+  DOCS_HOSTING_CLI_LOGIN,
+  DOCS_HOSTING_CLIENTS_ENV,
+  DOCS_HOSTING_CLOUD_SECTION,
+  DOCS_HOSTING_COMMAND,
+  DOCS_HOSTING_COMMANDS,
+  DOCS_HOSTING_CONTAINERS,
+  DOCS_HOSTING_CONTAINERS_SECTION,
+  DOCS_HOSTING_DOCKER_COMMANDS,
+  DOCS_HOSTING_DOCKER_INSTALL,
+  DOCS_HOSTING_ENGINE,
+  DOCS_HOSTING_FIRST_BOOT,
+  DOCS_HOSTING_IMAGE_VERSION,
+  DOCS_HOSTING_INSTALL,
+  DOCS_HOSTING_INSTALL_SECTION,
+  DOCS_HOSTING_MAIL_FROM,
+  DOCS_HOSTING_OPEN_EMAIL_KEY,
+  DOCS_HOSTING_OPEN_EMAIL_SECTION,
+  DOCS_HOSTING_OPEN_EMAIL_URL,
+  DOCS_HOSTING_OWNER,
+  DOCS_HOSTING_OWNER_BY_COMMAND,
+  DOCS_HOSTING_PACKAGE,
+  DOCS_HOSTING_PERCENT,
+  DOCS_HOSTING_PLATFORM_KEY,
+  DOCS_HOSTING_PLATFORM_SCOPES,
+  DOCS_HOSTING_PLATFORM_SECTION,
+  DOCS_HOSTING_PLATFORM_TENANCY,
+  DOCS_HOSTING_PLATFORMS_SECTION,
+  DOCS_HOSTING_RUN_IMAGE,
+  DOCS_HOSTING_SDK,
+  DOCS_HOSTING_SETUP_PAGE,
+  DOCS_HOSTING_SMTP_CLIENT,
+  DOCS_HOSTING_SMTP_ENV,
+  DOCS_HOSTING_SMTP_RELAY,
+  DOCS_HOSTING_SMTP_SECTION,
+} from '@/constants/docs-hosting'
 import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
 import {
   DASHBOARD_SERVER_CLOUDFLARE_NAME,
@@ -48,8 +86,7 @@ import {
   dashboardSmtpMegabytes,
   dashboardSmtpMinutes,
 } from '@repo/api/constants/dashboard-smtp'
-import { APP_NAME, APP_SLUG } from '@repo/api/constants/app-config'
-import { DASHBOARD_PLATFORM_KEY_SCOPES } from '@repo/api/constants/dashboard-platform'
+import { APP_NAME } from '@repo/api/constants/app-config'
 import { DASHBOARD_WEBHOOK_EVENTS } from '@repo/api/constants/dashboard-sets'
 import {
   OPEN_EMAIL_API_ORIGIN,
@@ -58,129 +95,11 @@ import {
   OPEN_EMAIL_ROOM_RESERVE_SHARE,
   OPEN_EMAIL_SENDER_LOCAL,
 } from '@repo/api/constants/open-email'
-import {
-  PRODUCT_CLASS,
-  PRODUCT_ENV_PREFIX,
-  PRODUCT_IMAGE,
-  PRODUCT_KEY_PREFIX,
-  PRODUCT_NAME,
-  PRODUCT_PACKAGE,
-  PRODUCT_SERVER_COMMAND,
-  PRODUCT_SERVER_PACKAGE,
-  PRODUCT_SITE_URL,
-  PRODUCT_SLUG,
-} from '@repo/api/constants/product-config'
+import { PRODUCT_IMAGE, PRODUCT_NAME, PRODUCT_SLUG } from '@repo/api/constants/product-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 
-export const DOCS_HOSTING_COMMAND: string = PRODUCT_SERVER_COMMAND
-
-export const DOCS_HOSTING_PACKAGE: string = PRODUCT_SERVER_PACKAGE
-
-export const DOCS_HOSTING_ENGINE: string = `@${APP_SLUG}/engine`
-
-export const DOCS_HOSTING_PLATFORM_KEY: string = `${APP_SLUG.toUpperCase()}_API_KEY`
-
-export const DOCS_HOSTING_PLATFORM_TENANCY: string = 'PLATFORM_TENANCY'
-
-export const DOCS_HOSTING_OPEN_EMAIL_KEY: string = 'OPENEMAIL_API_KEY'
-
-export const DOCS_HOSTING_OPEN_EMAIL_URL: string = 'OPENEMAIL_API_URL'
-
-export const DOCS_HOSTING_OPEN_EMAIL_SECTION: string = 'openemail'
-
-export const DOCS_HOSTING_CHOOSE_SECTION: string = 'choose'
-
-export const DOCS_HOSTING_PLATFORM_SECTION: string = APP_SLUG
-
-export const DOCS_HOSTING_PLATFORM_SCOPES: string = DASHBOARD_PLATFORM_KEY_SCOPES.map(
-  (scope) => `\`${scope}\``,
-).join(', ')
-
-export const DOCS_HOSTING_PERCENT: number = 100
-
-export const DOCS_HOSTING_INSTALL: string = 'sudo bash install.sh https://mail.example.com'
-
-export const DOCS_HOSTING_SETUP_PAGE: string = 'https://mail.example.com/setup'
-
-export const DOCS_HOSTING_FIRST_BOOT: string = `hcloud server create --name mail --type <type> --image <image> --ssh-key <key> --user-data-from-file cloud-init-docker.sh
-doctl compute droplet create mail --image <image> --size <size> --ssh-keys <key> --user-data-file cloud-init-docker.sh`
-
-export const DOCS_HOSTING_OWNER: string = `ssh root@<server> ${DOCS_HOSTING_COMMAND} owner`
-
-export const DOCS_HOSTING_OWNER_BY_COMMAND: string = `${DOCS_HOSTING_COMMAND} owner you@example.com`
-
-export const DOCS_HOSTING_ONE_LINE: string = `curl -fsSL ${PRODUCT_SITE_URL}${APP_PATHS.SELF_HOST_INSTALLER} | sudo bash`
-
-export const DOCS_HOSTING_DOCKER_INSTALL: string = `${DOCS_HOSTING_ONE_LINE} -s mail.example.com`
-
-export const DOCS_HOSTING_DOCKER_COMMANDS: string = `${DOCS_HOSTING_COMMAND} status
-${DOCS_HOSTING_COMMAND} logs
-${DOCS_HOSTING_COMMAND} upgrade
-${DOCS_HOSTING_COMMAND} password someone@example.com`
-
-export const DOCS_HOSTING_CONTAINERS: string = `echo SERVER_NAME=mail.example.com > .env
-docker compose up -d
-docker compose exec ${PRODUCT_SLUG} ${DOCS_HOSTING_COMMAND} owner`
-
-export const DOCS_HOSTING_RUN_IMAGE: string = `docker run -d --name ${PRODUCT_SLUG} -p 3000:3000 -v ${PRODUCT_SLUG}-data:/data \\
-  -e SERVER_URL=https://mail.example.com ${PRODUCT_IMAGE}`
-
-export const DOCS_HOSTING_IMAGE_VERSION: string = `${PRODUCT_ENV_PREFIX}_VERSION`
-
-export const DOCS_HOSTING_BY_HAND: string = `bun add ${DOCS_HOSTING_PACKAGE}
-
-export SERVER_URL=https://mail.example.com
-export AUTH_SECRET="$(openssl rand -hex 32)"
-
-bunx -p ${DOCS_HOSTING_PACKAGE} ${DOCS_HOSTING_COMMAND} start`
-
-export const DOCS_HOSTING_COMMANDS: string = `${DOCS_HOSTING_COMMAND} status
-${DOCS_HOSTING_COMMAND} logs
-${DOCS_HOSTING_COMMAND} restart
-${DOCS_HOSTING_COMMAND} upgrade`
-
-export const DOCS_HOSTING_MAIL_FROM: string = `MAIL_FROM="Acme <hello@mail.example.com>"`
-
-export const DOCS_HOSTING_ADDRESS: string = 'https://mail.example.com'
-
-export const DOCS_HOSTING_SDK: string = `import { ${PRODUCT_CLASS} } from '${PRODUCT_PACKAGE}'
-
-const ${PRODUCT_SLUG} = new ${PRODUCT_CLASS}(process.env.${DOCS_KEY_ENV}, { baseUrl: '${DOCS_HOSTING_ADDRESS}' })`
-
-export const DOCS_HOSTING_CLIENTS_ENV: string = `export ${DOCS_KEY_ENV}=${PRODUCT_KEY_PREFIX}...
-export ${DOCS_URL_ENV}=${DOCS_HOSTING_ADDRESS}`
-
-export const DOCS_HOSTING_CLI_LOGIN: string = `${PRODUCT_SLUG} login --api-url ${DOCS_HOSTING_ADDRESS}`
-
-export const DOCS_HOSTING_SMTP_SECTION: string = 'smtp'
-
-export const DOCS_HOSTING_SMTP_ENV: string = `SERVER_SMTP_PORT=${DASHBOARD_SMTP_PORT}`
-
-export const DOCS_HOSTING_SMTP_CLIENT: string = `import nodemailer from 'nodemailer'
-
-const transport = nodemailer.createTransport({
-  host: 'mail.example.com',
-  port: ${DASHBOARD_SMTP_PORT},
-  secure: true,
-  auth: { user: '${DASHBOARD_SMTP_USER}', pass: process.env.${DOCS_KEY_ENV} },
-})
-
-const sent = await transport.sendMail({
-  from: 'Acme <hello@mail.example.com>',
-  to: 'ada@example.com',
-  subject: 'Your receipt for November',
-  text: 'Thanks for your order.',
-  headers: { '${DASHBOARD_SMTP_IDEMPOTENCY_HEADER}': 'receipt-1042' },
-})
-
-console.log(sent.response)`
-
-export const DOCS_HOSTING_SMTP_RELAY: string = `SERVER_SMTP_API_URL=${DOCS_HOSTING_ADDRESS} SERVER_SMTP_PLAIN_PORT=${DASHBOARD_SMTP_PLAIN_PORT} ${DOCS_HOSTING_COMMAND} relay`
-
 export const DOCS_PAGE_HOSTING: DocsPage = {
-  slug: 'self-hosting',
-  title: 'Self-hosting',
-  lede: `Run ${PRODUCT_NAME} on a server of your own: the dashboard, this API and the database in one program, with a sending engine underneath, or ${APP_NAME} or ${OPEN_EMAIL_NAME} behind it.`,
+  ...DOCS_HEADS.HOSTING,
   sections: [
     {
       id: 'what',
@@ -268,7 +187,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       ],
     },
     {
-      id: 'containers',
+      id: DOCS_HOSTING_CONTAINERS_SECTION,
       title: 'Install it with Docker',
       blocks: [
         docsText(
@@ -301,7 +220,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       ],
     },
     {
-      id: 'platforms',
+      id: DOCS_HOSTING_PLATFORMS_SECTION,
       title: 'On Coolify and other platforms',
       blocks: [
         docsText(
@@ -317,7 +236,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       ],
     },
     {
-      id: 'install',
+      id: DOCS_HOSTING_INSTALL_SECTION,
       title: 'Install it without Docker',
       blocks: [
         docsText(
@@ -377,7 +296,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       ],
     },
     {
-      id: 'cloud',
+      id: DOCS_HOSTING_CLOUD_SECTION,
       title: 'On a cloud server',
       blocks: [
         docsText(

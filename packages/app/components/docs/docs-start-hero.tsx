@@ -4,7 +4,7 @@ import { BookOpenText } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
 import { PixelField } from '@repo/ui/components/pixel-field'
 import { ToneTag } from '@repo/ui/components/tone-tag'
-import { PIXEL_EDGE_CELL, PIXEL_PATTERNS } from '@repo/ui/constants/pixel'
+import { PIXEL_PATTERNS } from '@repo/ui/constants/pixel'
 import { FEATURE_TONES, TONE_TAG_SIZES } from '@repo/ui/constants/tones'
 import { cn } from '@repo/ui/lib/utils'
 
@@ -15,8 +15,8 @@ export function DocsStartHero({ title, lede, children }: DocsStartHeroProps) {
       className="bg-card rounded-surface mt-4 overflow-hidden border"
     >
       <div className="relative isolate overflow-hidden px-6 py-8 sm:px-8 sm:py-10">
-        <div aria-hidden className="text-tone absolute inset-y-0 right-0 -z-10 w-3/5 max-sm:opacity-40">
-          <PixelField pattern={PIXEL_PATTERNS.HERO} cell={PIXEL_EDGE_CELL} alive />
+        <div aria-hidden className="text-tone-field absolute inset-0 -z-10">
+          <PixelField pattern={PIXEL_PATTERNS.HERO} />
         </div>
         <ToneTag icon={BookOpenText} size={TONE_TAG_SIZES.SM}>
           {m['docs.start.tag']()}

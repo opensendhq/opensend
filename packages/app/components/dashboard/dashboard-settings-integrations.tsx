@@ -26,7 +26,6 @@ import {
   Code,
   EnvelopeSimple,
   Package,
-  Robot,
   Terminal,
   WebhooksLogo,
 } from '@phosphor-icons/react'
@@ -39,6 +38,7 @@ import { CodeFigure } from '@repo/ui/components/code-figure'
 import { CodeFileCaption } from '@repo/ui/components/code-file-caption'
 import { CopyButton } from '@repo/ui/components/copy-button'
 import { SettingsSection } from '@repo/ui/components/settings/settings-section'
+import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
 import { CODE_LANGUAGES } from '@repo/ui/constants/docs'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
@@ -128,7 +128,7 @@ export function DashboardSettingsIntegrations() {
         className="mb-0"
       >
         <DashboardSettingsIntegrationsRow
-          icon={Robot}
+          icon={BRAND_ICONS.MCP}
           title={m['dashboard.settingsIntegrations.mcpServer']()}
           description={m['dashboard.settingsIntegrations.letsAnAiAgent']()}
         >

@@ -6,7 +6,7 @@ import {
   DASHBOARD_EDITOR_TRIGGER_TITLE,
 } from '@/constants/dashboard-automation-editor'
 import { dashboardAutomationStarter } from '@/constants/dashboard-automation-starters'
-import { docsMethodNamed } from '@/constants/docs'
+import { docsMethodNamed } from '@/constants/docs-examples'
 import { SITE_AUTOMATIONS_RUN_METHOD } from '@/constants/site-automations'
 import {
   automationStepText,

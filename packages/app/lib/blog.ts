@@ -14,13 +14,15 @@ import {
   BLOG_COVER_WIDTH_UNIT,
 } from '@/constants/blog-covers'
 import { BLOG_POSTS } from '@/constants/blog-posts'
+import { BLOG_TOPICS } from '@/constants/blog-topics'
 import { DOCS_BLOCK_KINDS } from '@/constants/docs'
-import type { BlogAuthor, BlogPost } from '@/types/interfaces/blog'
+import type { BlogAuthor, BlogPost, BlogTopic } from '@/types/interfaces/blog'
 import type { DocsAnchor } from '@/types/interfaces/docs'
 import type { DocsBlock } from '@/types/types/docs'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { fillPath } from '@repo/api/constants/paths'
 import { getLocale } from '@repo/messages/paraglide/runtime'
+import type { ChoiceLink } from '@repo/ui/types/interfaces/ui'
 
 export const blogPosts = (): BlogPost[] =>
   [...BLOG_POSTS].sort((first, second) => second.published.localeCompare(first.published))
@@ -37,6 +39,30 @@ export const blogAuthorFor = (post: BlogPost): BlogAuthor => BLOG_AUTHORS[post.a
 
 export const blogPostsBy = (author: BlogAuthor): BlogPost[] =>
   blogPosts().filter((post) => post.author === author.id)
+
+export const blogTopics = (): BlogTopic[] => Object.values(BLOG_TOPICS)
+
+export const blogTopicOf = (id: string | undefined): BlogTopic | null =>
+  blogTopics().find((topic) => topic.id === id) ?? null
+
+export const blogTopicFor = (post: BlogPost): BlogTopic => BLOG_TOPICS[post.topics[0]]
+
+export const blogTopicsFor = (post: BlogPost): BlogTopic[] =>
+  post.topics.map((topic) => BLOG_TOPICS[topic])
+
+export const blogPostsIn = (topic: BlogTopic): BlogPost[] =>
+  blogPosts().filter((post) => post.topics.includes(topic.id))
+
+export const blogTopicPath = (topic: BlogTopic): string =>
+  fillPath(APP_PATHS.BLOG_TOPIC, { topic: topic.id })
+
+export const blogTopicLinks = (topics: BlogTopic[]): ChoiceLink[] =>
+  topics.map((topic) => ({
+    value: topic.id,
+    label: topic.label(),
+    href: blogTopicPath(topic),
+    icon: topic.icon,
+  }))
 
 export const blogPostPath = (post: BlogPost): string =>
   fillPath(APP_PATHS.BLOG_POST, { post: post.slug })
@@ -67,6 +93,9 @@ export const blogCoverSeed = (post: BlogPost): number =>
 
 export const blogChanged = (post: BlogPost): string => post.updated ?? post.published
 
+export const blogUpdated = (post: BlogPost): string | null =>
+  blogChanged(post) === post.published ? null : blogChanged(post)
+
 export const blogDate = (day: string): string =>
   new Intl.DateTimeFormat(getLocale(), BLOG_DATE_FORMAT).format(new Date(`${day}${BLOG_DAY_START}`))
 
@@ -87,7 +116,7 @@ const textOf = (block: DocsBlock): string[] => {
 export const blogCopy = (post: BlogPost): string[] => [
   post.title(),
   post.description(),
-  post.topic(),
+  blogTopicFor(post).label(),
   ...post.tldr(),
   ...post.sections().flatMap((section) => [section.title, ...section.blocks.flatMap(textOf)]),
 ]

@@ -1,4 +1,5 @@
 import { HomepageFrame } from '@/components/homepage/homepage-frame'
+import { HomepageHeroSection } from '@/components/homepage/homepage-hero-section'
 import { HomepageSection } from '@/components/homepage/homepage-section'
 import { HOMEPAGE_INSET_CLASS, HOMEPAGE_LEDE_CLASS } from '@/constants/homepage'
 import { SITE_DISPLAY_CLASS } from '@/constants/site'
@@ -7,12 +8,10 @@ import type { SiteStateProps } from '@/types/interfaces/site'
 import { ArrowRight } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
 import { PixelCorner } from '@repo/ui/components/pixel-corner'
-import { PixelField } from '@repo/ui/components/pixel-field'
 import { PixelGlyphs } from '@repo/ui/components/pixel-glyphs'
 import { Reveal } from '@repo/ui/components/reveal'
 import { ToneTag } from '@repo/ui/components/tone-tag'
 import { ToneTile } from '@repo/ui/components/tone-tile'
-import { PIXEL_PATTERNS, PIXEL_STRIP_CELL } from '@repo/ui/constants/pixel'
 import {
   DOT_GROUND_CLASS,
   EDGE_SURFACE_CLASS,
@@ -34,10 +33,7 @@ export function SiteState({
 }: SiteStateProps) {
   return (
     <HomepageFrame>
-      <HomepageSection tone={tone} className="relative isolate overflow-hidden">
-        <div aria-hidden className="text-tone absolute inset-0 -z-10 max-md:opacity-30">
-          <PixelField pattern={PIXEL_PATTERNS.HERO} cell={PIXEL_STRIP_CELL} alive />
-        </div>
+      <HomepageHeroSection tone={tone}>
         <div
           className={cn(
             HOMEPAGE_INSET_CLASS,
@@ -76,7 +72,7 @@ export function SiteState({
             </div>
           </Reveal>
         </div>
-      </HomepageSection>
+      </HomepageHeroSection>
       <HomepageSection>
         <nav aria-label={m['site.state.linksLabel']()}>
           <ul className="bg-border grid gap-px sm:grid-cols-2 lg:grid-cols-4">

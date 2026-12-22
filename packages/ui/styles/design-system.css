@@ -101,6 +101,8 @@
   --tone-edge: var(--gray-12);
   --tone-band: #1c2024;
   --tone-band-ink: #fcfcfd;
+  --tone-field: var(--gray-9);
+  --tone-deep: var(--gray-11);
 }
 
 [data-tone='blue'] {
@@ -112,6 +114,8 @@
   --tone-edge: #172554;
   --tone-band: #a9b9fb;
   --tone-band-ink: #131c4d;
+  --tone-field: #2f52e0;
+  --tone-deep: #1a2f9c;
 }
 
 [data-tone='violet'] {
@@ -123,6 +127,8 @@
   --tone-edge: #2f265f;
   --tone-band: #c6b8fb;
   --tone-band-ink: #251a55;
+  --tone-field: #6e56cf;
+  --tone-deep: #3f2d94;
 }
 
 [data-tone='green'] {
@@ -134,6 +140,8 @@
   --tone-edge: #193b2d;
   --tone-band: #93dbb1;
   --tone-band-ink: #10301f;
+  --tone-field: #2a9d6a;
+  --tone-deep: #125c3c;
 }
 
 [data-tone='amber'] {
@@ -145,6 +153,8 @@
   --tone-edge: #4a3410;
   --tone-band: #f5cb5c;
   --tone-band-ink: #3a2a08;
+  --tone-field: #e0a02c;
+  --tone-deep: #c0770f;
 }
 
 .dark,
@@ -157,6 +167,8 @@
   --tone-edge: var(--gray-9);
   --tone-band: #18191b;
   --tone-band-ink: #edeef0;
+  --tone-field: var(--gray-8);
+  --tone-deep: var(--gray-11);
 }
 
 .dark [data-tone='blue'] {
@@ -168,6 +180,8 @@
   --tone-edge: #8da4ef;
   --tone-band: #2a3fa8;
   --tone-band-ink: #eef1ff;
+  --tone-field: #4467e8;
+  --tone-deep: #7f9bff;
 }
 
 .dark [data-tone='violet'] {
@@ -179,6 +193,8 @@
   --tone-edge: #aa99ec;
   --tone-band: #47358f;
   --tone-band-ink: #f3efff;
+  --tone-field: #7c66dc;
+  --tone-deep: #a896ff;
 }
 
 .dark [data-tone='green'] {
@@ -190,6 +206,8 @@
   --tone-edge: #5bb98b;
   --tone-band: #1c6a48;
   --tone-band-ink: #e9fbf1;
+  --tone-field: #2f9e6b;
+  --tone-deep: #54d39a;
 }
 
 .dark [data-tone='amber'] {
@@ -201,6 +219,8 @@
   --tone-edge: #e2a336;
   --tone-band: #7a5a12;
   --tone-band-ink: #fff3d1;
+  --tone-field: #d6962a;
+  --tone-deep: #ffcf70;
 }
 
 :root[data-design-system] {

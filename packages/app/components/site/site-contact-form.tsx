@@ -1,6 +1,5 @@
 import {
   SITE_CONTACT_FORM_ID,
-  SITE_CONTACT_HEAD_CLASS,
   SITE_CONTACT_LABEL_CLASS,
   SITE_CONTACT_MAIL_SCHEME,
   SITE_CONTACT_MESSAGE_ROWS,
@@ -15,11 +14,12 @@ import {
   DASHBOARD_SUPPORT_MESSAGE_MAX,
   DASHBOARD_SUPPORT_NAME_MAX,
 } from '@repo/api/constants/dashboard-support'
-import { DOT_GROUND_CLASS, EDGE_SURFACE_CLASS, STRIP_LABEL_CLASS } from '@repo/ui/constants/tones'
+import { EDGE_SURFACE_CLASS } from '@repo/ui/constants/tones'
 import type { SiteContactFormProps } from '@/types/interfaces/site-contact-form'
 import { EnvelopeSimple, PaperPlaneTilt } from '@phosphor-icons/react'
 import { SiteContactSent } from '@/components/site/site-contact-sent'
 import { SiteContactOff } from '@/components/site/site-contact-off'
+import { SiteCardHead } from '@/components/site/site-card-head'
 import { useSiteContactForm } from '@/hooks/use-site-contact-form'
 import { ChoiceChips } from '@repo/ui/components/choice-chips'
 import { Field, FieldError } from '@repo/ui/components/field'
@@ -51,10 +51,7 @@ export function SiteContactForm({ className }: SiteContactFormProps) {
       id={SITE_CONTACT_FORM_ID}
       className={cn(EDGE_SURFACE_CLASS, 'min-w-0 scroll-mt-28 overflow-hidden', className)}
     >
-      <div className={cn(DOT_GROUND_CLASS, STRIP_LABEL_CLASS, SITE_CONTACT_HEAD_CLASS)}>
-        <EnvelopeSimple aria-hidden className="size-3.5" />
-        {m['site.contactForm.head']()}
-      </div>
+      <SiteCardHead icon={EnvelopeSimple}>{m['site.contactForm.head']()}</SiteCardHead>
       <div className="relative">
         <form
           onSubmit={form.submit}

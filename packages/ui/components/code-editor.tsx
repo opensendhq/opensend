@@ -1,8 +1,9 @@
 import { CODE_EDITOR_HIGHLIGHT_LIMIT, MIGRATION_CODE_TEXT_CLASS } from '#ui/constants/migrate-converter'
 import type { CodeEditorProps } from '#ui/types/interfaces/migrate'
+import { CodeTokens } from '#ui/components/code-tokens'
 import { tokenize } from '#ui/components/docs/highlight'
 import { Textarea } from '#ui/components/textarea'
-import { TOKEN_CLASS, TOKEN_KINDS } from '#ui/constants/docs'
+import { TOKEN_KINDS } from '#ui/constants/docs'
 import { useMemo } from 'react'
 import { cn } from '#ui/lib/utils'
 
@@ -50,14 +51,7 @@ export function CodeEditor({
             {lines.map((tokens, row) => (
               // eslint-disable-next-line no-array-index-key
               <span key={row} className="block">
-                {tokens.length
-                  ? tokens.map((token, column) => (
-                      // eslint-disable-next-line no-array-index-key
-                      <span key={column} className={TOKEN_CLASS[token.kind]}>
-                        {token.text}
-                      </span>
-                    ))
-                  : ' '}
+                {tokens.length ? <CodeTokens tokens={tokens} /> : ' '}
               </span>
             ))}
           </pre>

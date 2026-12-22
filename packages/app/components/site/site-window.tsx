@@ -1,4 +1,5 @@
 import type { SiteWindowProps } from '@/types/interfaces/site'
+import { FigureContext } from '@repo/ui/lib/figure-context'
 import { cn } from '@repo/ui/lib/utils'
 
 export function SiteWindow({ label, title, className, children }: SiteWindowProps) {
@@ -17,7 +18,7 @@ export function SiteWindow({ label, title, className, children }: SiteWindowProp
         </div>
       ) : null}
       <div inert className="min-w-0 select-none">
-        {children}
+        <FigureContext value>{children}</FigureContext>
       </div>
     </div>
   )

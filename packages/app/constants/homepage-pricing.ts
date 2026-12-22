@@ -8,7 +8,6 @@ import {
   ChartLine,
   FlowArrow,
   Megaphone,
-  Plugs,
   Prohibit,
   Sparkle,
   Tray,
@@ -19,6 +18,7 @@ import {
 import { DASHBOARD_LIMIT_IDS } from '@repo/api/constants/dashboard'
 import type { SpringOptions } from 'motion/react'
 import { m } from '@repo/messages/paraglide/messages'
+import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
 
 export const HOMEPAGE_PRICING_VOLUMES: number[] = [
   1_000, 2_500, 5_000, 10_000, 25_000, 50_000, 75_000, 100_000, 150_000, 200_000, 300_000,
@@ -97,7 +97,7 @@ export const HOMEPAGE_PRICING_INCLUDED: HomepagePricingIncluded[] = [
   {
     id: 'mcp',
     feature: 'mcp',
-    icon: Plugs,
+    icon: BRAND_ICONS.MCP,
     term: () => m['homepage.pricing.inMcp'](),
     line: () => m['homepage.pricing.inMcpLine'](),
   },

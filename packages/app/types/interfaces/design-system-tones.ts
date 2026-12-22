@@ -1,6 +1,6 @@
 import type { Icon } from '@phosphor-icons/react'
 import type { PixelPattern } from '@repo/ui/types/types/pixel'
-import type { FeatureTone, StickerTilt, ToneTagSize } from '@repo/ui/types/types/tones'
+import type { FeatureTone, StickerSize, StickerTilt, ToneTagSize } from '@repo/ui/types/types/tones'
 import type { SegmentedTabItem } from '@repo/ui/types/types/ui'
 
 export interface DesignSystemTonesRow {
@@ -23,11 +23,13 @@ export interface DesignSystemTonesTag {
   id: string
   size: ToneTagSize
   tilted: boolean
+  brand?: string
   text: string
 }
 
 export interface DesignSystemTonesSticker {
   id: string
+  size?: StickerSize
   tilt: StickerTilt
   icon?: Icon
   label?: string

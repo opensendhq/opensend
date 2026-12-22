@@ -3,6 +3,7 @@ import { BLOG_COVER_SCENES } from '@/constants/blog-cover-scenes'
 import { BLOG_COVER_STICKER_MCP } from '@/constants/blog-cover-stickers'
 import { BLOG_LINKS } from '@/constants/blog-links'
 import { BLOG_SLUGS } from '@/constants/blog-slugs'
+import { BLOG_TOPIC_IDS } from '@/constants/blog-topic-ids'
 import { docsList, docsTable, docsText } from '@/constants/docs'
 import { homepagePricingHead, homepagePricingRows } from '@/lib/homepage-pricing'
 import type { BlogPost } from '@/types/interfaces/blog'
@@ -10,7 +11,6 @@ import { ChartBar, MegaphoneSimple, PaperPlaneTilt, UsersThree } from '@phosphor
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import { PRODUCT_NAME, PRODUCT_REPOSITORY_URL } from '@repo/api/constants/product-config'
-import { m } from '@repo/messages/paraglide/messages'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 
 export const BLOG_POST_WHAT_IT_IS: BlogPost = {
@@ -21,7 +21,7 @@ export const BLOG_POST_WHAT_IT_IS: BlogPost = {
   published: '2026-12-05',
   updated: '2026-12-17',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
-  topic: () => m['blog.topics.explainers'](),
+  topics: [BLOG_TOPIC_IDS.EXPLAINERS, BLOG_TOPIC_IDS.OPEN_SOURCE],
   cover: {
     tone: FEATURE_TONES.BLUE,
     scene: BLOG_COVER_SCENES.WINDOW,

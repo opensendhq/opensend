@@ -299,7 +299,7 @@ export interface DocsWalkthroughMarkProps extends DocsSceneFocus {
 
 export interface DocsSceneWindowProps {
   scene: DocsScene
-  children: ReactNode
+  children?: ReactNode
 }
 
 export interface DocsSceneDialogProps {
@@ -411,11 +411,46 @@ export interface DocsSection {
   blocks: DocsBlock[]
 }
 
-export interface DocsPage {
+export interface DocsPageMeta {
+  title?: string
+  description?: string
+}
+
+export interface DocsPageHead {
   slug: string
   title: string
   lede: string
+  meta?: DocsPageMeta
+}
+
+export interface DocsPage extends DocsPageHead {
   sections: DocsSection[]
+}
+
+export interface DocsHeads {
+  START: DocsPageHead
+  AUTHENTICATION: DocsPageHead
+  SANDBOX: DocsPageHead
+  SENDING: DocsPageHead
+  RECEIVING: DocsPageHead
+  DOMAINS: DocsPageHead
+  TEMPLATES: DocsPageHead
+  BROADCASTS: DocsPageHead
+  AUTOMATIONS: DocsPageHead
+  SUPPRESSIONS: DocsPageHead
+  WEBHOOKS: DocsPageHead
+  CONNECTIONS: DocsPageHead
+  RESEND: DocsPageHead
+  HOSTING: DocsPageHead
+  SDK: DocsPageHead
+  CLI: DocsPageHead
+  CLI_PROFILES: DocsPageHead
+  CLI_COMMANDS: DocsPageHead
+  CLI_SCRIPTING: DocsPageHead
+  MCP: DocsPageHead
+  API: DocsPageHead
+  ERRORS: DocsPageHead
+  LIMITS: DocsPageHead
 }
 
 export interface DocsConnectionsSections {

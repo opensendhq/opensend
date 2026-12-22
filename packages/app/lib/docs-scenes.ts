@@ -1,5 +1,5 @@
 import { DASHBOARD_ASK_CHANGE_STATES } from '@/constants/dashboard-ask'
-import { docsMethodNamed } from '@/constants/docs'
+import { docsMethodNamed } from '@/constants/docs-examples'
 import {
   DOCS_SCENE_ASK_ANSWER_ID,
   DOCS_SCENE_ASK_CHANGE_METHOD,
@@ -13,9 +13,7 @@ import {
   DOCS_SCENE_ASK_QUESTION_ID,
   DOCS_SCENE_IMPORT_METHOD,
   DOCS_SCENE_INVENTORY_METHOD,
-  DOCS_SCENE_SCROLL_MARGIN,
   DOCS_SCENE_SERVER_METHOD,
-  DOCS_SCENE_TALL_START,
   DOCS_SCENE_WORKSPACE_METHOD,
 } from '@/constants/docs-scenes'
 import { askAnswerOf } from '@/lib/dashboard-ask'
@@ -165,16 +163,4 @@ export const docsSceneAskFile = (): DesignSystemAskEntry[] => {
       },
     },
   ]
-}
-
-export const docsSceneScrollTop = (frame: HTMLElement, marked: HTMLElement): number => {
-  const top = marked.getBoundingClientRect().top - frame.getBoundingClientRect().top + frame.scrollTop
-  const bottom = top + marked.offsetHeight
-  const room = frame.clientHeight - DOCS_SCENE_SCROLL_MARGIN
-  const begun = top >= frame.scrollTop + DOCS_SCENE_SCROLL_MARGIN
-  if (begun && bottom <= frame.scrollTop + room) return frame.scrollTop
-  const tall = marked.offsetHeight > room - DOCS_SCENE_SCROLL_MARGIN
-  const high = top <= frame.scrollTop + frame.clientHeight * DOCS_SCENE_TALL_START
-  if (tall && begun && high) return frame.scrollTop
-  return Math.max(0, Math.min(top - DOCS_SCENE_SCROLL_MARGIN, bottom - room))
 }

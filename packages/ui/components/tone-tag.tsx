@@ -1,4 +1,6 @@
+import { LanguageMark } from '#ui/components/docs/language-mark'
 import {
+  TONE_TAG_BRAND_CLASS,
   TONE_TAG_FACE_CLASSES,
   TONE_TAG_SHAPE_CLASS,
   TONE_TAG_SIZES,
@@ -9,6 +11,8 @@ import type { ToneTagProps } from '#ui/types/interfaces/tones'
 
 export function ToneTag({
   icon: Icon,
+  brand,
+  plain = false,
   tone,
   size = TONE_TAG_SIZES.MD,
   tilted = false,
@@ -41,9 +45,10 @@ export function ToneTag({
             className={cn(
               'bg-tone text-tone-on flex shrink-0 items-center justify-center',
               TONE_TAG_TILE_CLASSES[size],
+              (brand || plain) && TONE_TAG_BRAND_CLASS,
             )}
           >
-            <Icon weight="bold" />
+            {brand ? <LanguageMark language={brand} /> : Icon ? <Icon weight="bold" /> : null}
           </span>
           {children}
         </span>

@@ -1,6 +1,6 @@
 import { DASHBOARD_EXPORT_MAX_ROWS } from '@/constants/dashboard-export'
+import { DOCS_HEADS } from '@/constants/docs-heads'
 import { docsPagePath } from '@/constants/docs-nav'
-import { DOCS_PAGE_HOSTING } from '@/constants/docs-pages-hosting'
 import { SITE_SERVER_SIZES } from '@/constants/site-server-size'
 import { homepageCount, homepageMoney } from '@/lib/homepage-pricing'
 import type { HomepageFact } from '@/types/interfaces/homepage'
@@ -17,7 +17,6 @@ import {
   ClockCounterClockwise,
   Code,
   GitBranch,
-  GithubLogo,
   Globe,
   Plugs,
   Pulse,
@@ -36,9 +35,10 @@ import {
 import { DASHBOARD_BILLING_INTERVALS, DASHBOARD_PLAN_IDS } from '@repo/api/constants/dashboard-sets'
 import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import { m } from '@repo/messages/paraglide/messages'
+import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
 import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
 
-export const SITE_HOSTING_CHOICE_DOCS: string = docsPagePath(DOCS_PAGE_HOSTING.slug)
+export const SITE_HOSTING_CHOICE_DOCS: string = docsPagePath(DOCS_HEADS.HOSTING.slug)
 
 export const SITE_HOSTING_CHOICE_CHECKED: string = '2026-12-17'
 
@@ -97,7 +97,7 @@ export const SITE_HOSTING_CHOICE_SAME: HomepageFact[] = [
   },
   {
     id: 'source',
-    icon: GithubLogo,
+    icon: BRAND_ICONS.GITHUB,
     title: () => m['site.hostingChoice.sameSourceTitle'](),
     line: () => m['site.hostingChoice.sameSourceLine'](),
   },

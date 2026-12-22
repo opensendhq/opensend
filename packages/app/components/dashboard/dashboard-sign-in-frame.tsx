@@ -10,9 +10,10 @@ import {
 } from '@/constants/dashboard-sign-in'
 import { DESIGN_SYSTEM_ICON_CONTEXT } from '@/constants/design-system'
 import type { DashboardSignInFrameProps } from '@/types/interfaces/dashboard-sign-in'
-import { GithubLogo, IconContext, Plugs } from '@phosphor-icons/react'
+import { IconContext } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
 import { Sticker } from '@repo/ui/components/sticker'
+import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
 import { DESIGN_SYSTEM_SURFACES } from '@repo/ui/constants/design-system'
 import { FEATURE_TONES, STICKER_TILTS } from '@repo/ui/constants/tones'
 import { useDesignSystemScope } from '@repo/ui/hooks/use-design-system-scope'
@@ -40,7 +41,7 @@ export function DashboardSignInFrame({
           <HomepagePanel className={DASHBOARD_SIGN_IN_ART_PANEL_CLASS}>
             <div className="relative mx-auto w-full max-w-[25rem]">
               <Sticker
-                icon={Plugs}
+                icon={BRAND_ICONS.MCP}
                 label={m['homepage.hero.stickerMcp']()}
                 tilt={STICKER_TILTS.RIGHT}
                 className="absolute -right-12 -top-9 z-10 max-xl:hidden"
@@ -49,7 +50,7 @@ export function DashboardSignInFrame({
               </Sticker>
               <HomepageHeroCard />
               <Sticker
-                icon={GithubLogo}
+                icon={BRAND_ICONS.GITHUB}
                 label={m['homepage.hero.stickerGithub']()}
                 tone={FEATURE_TONES.NEUTRAL}
                 className="absolute -bottom-8 -left-12 z-10 max-xl:hidden"

@@ -8,20 +8,9 @@ import type {
 import type { DesignSystemApiLanguage } from '@/types/types/design-system-api'
 import type { SiteChangelogTrack } from '@/types/types/site-changelog'
 import type { DashboardDocsLanguageFacts } from '@repo/api/types/interfaces/dashboard-docs'
+import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
 import type { Language } from '@repo/ui/types/types/docs'
-import {
-  BracketsAngle,
-  Coffee,
-  BracketsCurly,
-  Cube,
-  Diamond,
-  FileJs,
-  FilePy,
-  GearFine,
-  Hash,
-  Robot,
-  TerminalWindow,
-} from '@phosphor-icons/react'
+import { Robot, TerminalWindow } from '@phosphor-icons/react'
 import { API_PATHS } from '@repo/api/constants/api-paths'
 import {
   PRODUCT_CLASS,
@@ -122,55 +111,55 @@ export const DESIGN_SYSTEM_API_LANGUAGE_LIST = (): DesignSystemApiLanguageEntry[
   {
     value: DESIGN_SYSTEM_API_LANGUAGES.CURL,
     label: m['dashboard.designSystemApi.languageList.curl.label'](),
-    icon: BracketsCurly,
+    icon: BRAND_ICONS.CURL,
     highlight: CODE_LANGUAGES.BASH,
   },
   {
     value: DESIGN_SYSTEM_API_LANGUAGES.NODE,
     label: m['dashboard.designSystemApi.languageList.node.label'](),
-    icon: FileJs,
+    icon: BRAND_ICONS.NODE,
     highlight: CODE_LANGUAGES.TS,
   },
   {
     value: DESIGN_SYSTEM_API_LANGUAGES.PYTHON,
     label: m['dashboard.designSystemApi.languageList.python.label'](),
-    icon: FilePy,
+    icon: BRAND_ICONS.PYTHON,
     highlight: CODE_LANGUAGES.PYTHON,
   },
   {
     value: DESIGN_SYSTEM_API_LANGUAGES.RUBY,
     label: m['dashboard.designSystemApi.languageList.ruby.label'](),
-    icon: Diamond,
+    icon: BRAND_ICONS.RUBY,
     highlight: CODE_LANGUAGES.RUBY,
   },
   {
     value: DESIGN_SYSTEM_API_LANGUAGES.GO,
     label: m['dashboard.designSystemApi.languageList.go.label'](),
-    icon: Cube,
+    icon: BRAND_ICONS.GO,
     highlight: CODE_LANGUAGES.GO,
   },
   {
     value: DESIGN_SYSTEM_API_LANGUAGES.PHP,
     label: m['dashboard.designSystemApi.languageList.php.label'](),
-    icon: BracketsAngle,
+    icon: BRAND_ICONS.PHP,
     highlight: CODE_LANGUAGES.PHP,
   },
   {
     value: DESIGN_SYSTEM_API_LANGUAGES.JAVA,
     label: m['dashboard.designSystemApi.languageList.java.label'](),
-    icon: Coffee,
+    icon: BRAND_ICONS.JAVA,
     highlight: CODE_LANGUAGES.JAVA,
   },
   {
     value: DESIGN_SYSTEM_API_LANGUAGES.DOTNET,
     label: m['dashboard.designSystemApi.languageList.dotnet.label'](),
-    icon: Hash,
+    icon: BRAND_ICONS.DOTNET,
     highlight: CODE_LANGUAGES.CSHARP,
   },
   {
     value: DESIGN_SYSTEM_API_LANGUAGES.RUST,
     label: m['dashboard.designSystemApi.languageList.rust.label'](),
-    icon: GearFine,
+    icon: BRAND_ICONS.RUST,
     highlight: CODE_LANGUAGES.RUST,
   },
 ]

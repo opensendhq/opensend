@@ -1,5 +1,6 @@
+import { DOCS_HEADS } from '@/constants/docs-heads'
+import { DOCS_HOSTING_SMTP_SECTION } from '@/constants/docs-hosting'
 import { docsPagePath } from '@/constants/docs-nav'
-import { DOCS_HOSTING_SMTP_SECTION, DOCS_PAGE_HOSTING } from '@/constants/docs-pages-hosting'
 import { HOMEPAGE_DOOR_STEPS } from '@/constants/homepage-send'
 import type { HomepageFact } from '@/types/interfaces/homepage'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
@@ -14,7 +15,7 @@ export const SITE_SMTP_API_PATH: string = fillPath(APP_PATHS.FEATURE, {
   feature: SITE_SMTP_API_FEATURE,
 })
 
-export const SITE_SMTP_SETUP_PATH: string = `${docsPagePath(DOCS_PAGE_HOSTING.slug)}#${DOCS_HOSTING_SMTP_SECTION}`
+export const SITE_SMTP_SETUP_PATH: string = `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_SMTP_SECTION}`
 
 export const SITE_SMTP_WAYS: HomepageFact[] = HOMEPAGE_DOOR_STEPS.map((step) => ({
   id: step.id,

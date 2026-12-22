@@ -5,32 +5,24 @@ import {
   DOCS_SNIPPET_BEFORE,
   DOCS_SNIPPET_ELLIPSIS,
   DOCS_SNIPPET_LENGTH,
-  DOCS_SPACE_RUNS,
   DOCS_TABS,
-  DOCS_TEXT_TAGS,
-  DOCS_TEXT_TICKS,
   DOCS_VIEWS,
 } from '@/constants/docs'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { DOCS_METHODS } from '@/constants/docs-methods.generated'
-import {
-  DOCS_PAGES,
-  docsMethodPath,
-  docsPagePath,
-  docsResourcePath,
-} from '@/constants/docs-nav'
+import { docsMethodPath, docsPagePath, docsResourcePath } from '@/constants/docs-nav'
+import { DOCS_PAGES } from '@/constants/docs-pages'
 import { DOCS_PAGE_WEBHOOKS } from '@/constants/docs-pages-guides'
 import { DOCS_PAGE_ERRORS } from '@/constants/docs-pages-reference'
 import { DOCS_PAGE_AUTHENTICATION } from '@/constants/docs-pages-start'
-import { docsHashOf, docsPlaceOf } from '@/lib/docs'
+import { docsPlaceOf } from '@/lib/docs'
+import { docsHashOf } from '@/lib/docs-blocks'
+import { docsPlain } from '@/lib/docs-plain'
 import type { DocsPage, DocsSearchEntry, DocsSearchSection } from '@/types/interfaces/docs'
 import type { DocsBlock, DocsView } from '@/types/types/docs'
 import { textMatchRanges } from '@repo/api/text-match'
 import { m } from '@repo/messages/paraglide/messages'
 import { rankSections } from '@repo/ui/lib/search-list'
-
-const plain = (text: string): string =>
-  text.replace(DOCS_TEXT_TAGS, '').replace(DOCS_TEXT_TICKS, '').replace(DOCS_SPACE_RUNS, ' ').trim()
 
 const blockText = (block: DocsBlock): string => {
   if (block.kind === DOCS_BLOCK_KINDS.TEXT || block.kind === DOCS_BLOCK_KINDS.NOTE) return block.text
@@ -66,7 +58,7 @@ const pageEntries = (page: DocsPage): DocsSearchEntry[] => {
           ? (place.group?.label() ?? place.tab.label())
           : place.tab.label(),
       keywords: [],
-      body: plain(page.lede),
+      body: docsPlain(page.lede),
     },
     ...page.sections.map((section) => ({
       id: `section:${page.slug}:${section.id}`,
@@ -75,7 +67,7 @@ const pageEntries = (page: DocsPage): DocsSearchEntry[] => {
       title: section.title,
       context: page.title,
       keywords: [],
-      body: plain(section.blocks.map(blockText).join(' ')),
+      body: docsPlain(section.blocks.map(blockText).join(' ')),
     })),
   ]
 }
@@ -89,7 +81,7 @@ const referenceEntries = (): DocsSearchEntry[] =>
       title: resource.title,
       context: m['docs.search.resource'](),
       keywords: [resource.namespace],
-      body: plain(resource.summary),
+      body: docsPlain(resource.summary),
     },
     ...(DOCS_METHODS[resource.id] ?? []).map((method) => ({
       id: `method:${method.name}`,
@@ -105,7 +97,7 @@ const referenceEntries = (): DocsSearchEntry[] =>
         method.scope,
         method.input.map((field) => field.path).join(' '),
       ],
-      body: plain(method.description),
+      body: docsPlain(method.description),
     })),
   ])
 
@@ -117,7 +109,7 @@ const listEntries = (): DocsSearchEntry[] => [
     title: error.code,
     context: m['docs.search.error']({ status: error.status }),
     keywords: [error.type],
-    body: plain(error.message),
+    body: docsPlain(error.message),
   })),
   ...DOCS_INDEX.events.map((event) => ({
     id: `event:${event.type}`,
@@ -126,7 +118,7 @@ const listEntries = (): DocsSearchEntry[] => [
     title: event.type,
     context: m['docs.search.event'](),
     keywords: [],
-    body: plain(event.description),
+    body: docsPlain(event.description),
   })),
   ...DOCS_INDEX.scopes.map((scope) => ({
     id: `scope:${scope.id}`,
@@ -135,7 +127,7 @@ const listEntries = (): DocsSearchEntry[] => [
     title: scope.id,
     context: m['docs.search.scope'](),
     keywords: [],
-    body: plain(scope.description),
+    body: docsPlain(scope.description),
   })),
 ]
 

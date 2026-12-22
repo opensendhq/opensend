@@ -1,0 +1,170 @@
+import { HOMEPAGE_AGENT_LINKS, HOMEPAGE_BUILDER_LINKS } from '@/constants/homepage-site'
+import { SITE_CLOUDFLARE_PATH, SITE_OPEN_EMAIL_PATH } from '@/constants/site-sending'
+import { DASHBOARD_SERVER_CLOUDFLARE_NAME } from '@/constants/dashboard-server'
+import { APP_NAME, APP_SLUG } from '@repo/api/constants/app-config'
+import type { HomepageSiteLink } from '@/types/interfaces/homepage'
+import { PRODUCT_NAME } from '@repo/api/constants/product-config'
+import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
+import type { SiteMetaCopy } from '@/types/interfaces/site-meta'
+import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { m } from '@repo/messages/paraglide/messages'
+import { fillPath } from '@repo/api/constants/paths'
+
+export const SITE_META_COPY_MIN: number = 110
+
+export const SITE_META_COPY_MAX: number = 160
+
+const feature = (slug: string): string => fillPath(APP_PATHS.FEATURE, { feature: slug })
+
+const provider = (slug: string): string => fillPath(APP_PATHS.PROVIDER, { provider: slug })
+
+const agentCopy = (client: string): SiteMetaCopy => ({
+  title: () => m['site.meta.agentTitle']({ client }),
+  description: () => m['site.meta.agent']({ client, product: PRODUCT_NAME }),
+})
+
+const builderCopy = (client: string): SiteMetaCopy => ({
+  title: () => m['site.meta.agentTitle']({ client }),
+  description: () => m['site.meta.builder']({ client, product: PRODUCT_NAME }),
+})
+
+const eachOf = (
+  links: HomepageSiteLink[],
+  copyOf: (client: string) => SiteMetaCopy,
+): Record<string, SiteMetaCopy> =>
+  Object.fromEntries(links.flatMap((link) => (link.to ? [[link.to, copyOf(link.title())]] : [])))
+
+export const SITE_META_COPY: Record<string, SiteMetaCopy> = {
+  [APP_PATHS.ABOUT]: {
+    description: () => m['site.meta.about']({ product: PRODUCT_NAME, platform: APP_NAME }),
+  },
+  [APP_PATHS.ACCESSIBILITY]: {
+    description: () => m['site.meta.accessibility']({ product: PRODUCT_NAME }),
+  },
+  [APP_PATHS.AGENTS]: {
+    title: () => m['site.meta.agentsTitle'](),
+    description: () => m['site.meta.agents']({ product: PRODUCT_NAME }),
+  },
+  [APP_PATHS.HOSTING_CHOICE]: {
+    title: () => m['site.meta.hostingChoiceTitle'](),
+    description: () => m['site.meta.hostingChoice']({ product: PRODUCT_NAME }),
+  },
+  [APP_PATHS.CONTACT]: {
+    description: () => m['site.meta.contact']({ product: PRODUCT_NAME }),
+  },
+  [APP_PATHS.CONTRIBUTE]: {
+    description: () => m['site.meta.contribute']({ product: PRODUCT_NAME }),
+  },
+  [APP_PATHS.DEVELOPERS]: {
+    title: () => m['site.meta.developersTitle'](),
+    description: () => m['site.meta.developers'](),
+  },
+  [APP_PATHS.FEATURES]: {
+    title: () => m['site.meta.featuresTitle'](),
+    description: () => m['site.meta.features']({ product: PRODUCT_NAME }),
+  },
+  [feature('api-keys')]: {
+    title: () => m['site.meta.apiKeysTitle'](),
+    description: () => m['site.meta.apiKeys'](),
+  },
+  [feature('ask-anything')]: {
+    title: () => m['site.meta.askTitle'](),
+    description: () => m['site.meta.ask']({ product: PRODUCT_NAME }),
+  },
+  [feature('audiences')]: {
+    title: () => m['site.meta.audiencesTitle'](),
+    description: () => m['site.meta.audiences'](),
+  },
+  [feature('automations')]: {
+    title: () => m['site.meta.automationsTitle'](),
+    description: () => m['site.meta.automations']({ product: PRODUCT_NAME }),
+  },
+  [feature('broadcasts')]: {
+    title: () => m['site.meta.broadcastsTitle'](),
+    description: () => m['site.meta.broadcasts'](),
+  },
+  [feature('domains')]: {
+    title: () => m['site.meta.domainsTitle'](),
+    description: () => m['site.meta.domains']({ product: PRODUCT_NAME }),
+  },
+  [feature('email-api')]: {
+    title: () => m['site.meta.emailApiTitle'](),
+    description: () => m['site.meta.emailApi'](),
+  },
+  [feature('inbound')]: {
+    title: () => m['site.meta.inboundTitle'](),
+    description: () => m['site.meta.inbound']({ product: PRODUCT_NAME }),
+  },
+  [feature('logs')]: {
+    title: () => m['site.meta.logsTitle'](),
+    description: () => m['site.meta.logs'](),
+  },
+  [feature('metrics')]: {
+    title: () => m['site.meta.metricsTitle'](),
+    description: () => m['site.meta.metrics'](),
+  },
+  [feature('smtp')]: {
+    title: () => m['site.meta.smtpTitle'](),
+    description: () => m['site.meta.smtp']({ product: PRODUCT_NAME }),
+  },
+  [feature('suppressions')]: {
+    title: () => m['site.meta.suppressionsTitle'](),
+    description: () => m['site.meta.suppressions'](),
+  },
+  [feature('templates')]: {
+    title: () => m['site.meta.templatesTitle'](),
+    description: () => m['site.meta.templates'](),
+  },
+  [feature('webhooks')]: {
+    title: () => m['site.meta.webhooksTitle'](),
+    description: () => m['site.meta.webhooks'](),
+  },
+  [APP_PATHS.MARKETING]: {
+    title: () => m['site.meta.marketingTitle'](),
+    description: () => m['site.meta.marketing'](),
+  },
+  [fillPath(APP_PATHS.MIGRATE_PROVIDER, { provider: 'resend' })]: {
+    description: () => m['site.meta.migrate'](),
+  },
+  [APP_PATHS.PRICING]: {
+    title: () => m['site.meta.pricingTitle'](),
+    description: () => m['site.meta.pricing']({ product: PRODUCT_NAME }),
+  },
+  [APP_PATHS.PRIVACY]: {
+    title: () => m['site.meta.privacyTitle'](),
+    description: () => m['site.meta.privacy']({ product: PRODUCT_NAME }),
+  },
+  [APP_PATHS.TERMS]: {
+    title: () => m['site.meta.termsTitle'](),
+    description: () => m['site.meta.terms']({ product: PRODUCT_NAME }),
+  },
+  [APP_PATHS.REACT_EMAIL]: {
+    title: () => m['site.meta.reactEmailTitle'](),
+    description: () => m['site.meta.reactEmail'](),
+  },
+  [APP_PATHS.SECURITY]: {
+    description: () => m['site.meta.security']({ product: PRODUCT_NAME }),
+  },
+  [APP_PATHS.SELF_HOST]: {
+    title: () => m['site.meta.selfHostTitle'](),
+    description: () => m['site.meta.selfHost']({ product: PRODUCT_NAME }),
+  },
+  [APP_PATHS.SUPPORT]: {
+    description: () => m['site.meta.support']({ product: PRODUCT_NAME }),
+  },
+  [provider(APP_SLUG)]: {
+    title: () => m['site.meta.providerTitle']({ provider: APP_NAME }),
+    description: () => m['site.meta.platform']({ product: PRODUCT_NAME, platform: APP_NAME }),
+  },
+  [SITE_OPEN_EMAIL_PATH]: {
+    title: () => m['site.meta.providerTitle']({ provider: OPEN_EMAIL_NAME }),
+    description: () =>
+      m['site.meta.openEmail']({ product: PRODUCT_NAME, openEmail: OPEN_EMAIL_NAME }),
+  },
+  [SITE_CLOUDFLARE_PATH]: {
+    title: () => m['site.meta.providerTitle']({ provider: DASHBOARD_SERVER_CLOUDFLARE_NAME }),
+    description: () => m['site.meta.cloudflare']({ product: PRODUCT_NAME }),
+  },
+  ...eachOf(HOMEPAGE_AGENT_LINKS, agentCopy),
+  ...eachOf(HOMEPAGE_BUILDER_LINKS, builderCopy),
+}

@@ -1,6 +1,7 @@
 import { HomepageDivider } from '@/components/homepage/homepage-divider'
 import { HomepageFrame } from '@/components/homepage/homepage-frame'
 import { HomepageHeading } from '@/components/homepage/homepage-heading'
+import { HomepageHeroSection } from '@/components/homepage/homepage-hero-section'
 import { HomepageSection } from '@/components/homepage/homepage-section'
 import { SiteLoading } from '@/components/site/site-loading'
 import { SiteNotFound } from '@/components/site/site-not-found'
@@ -10,9 +11,7 @@ import { homepageSitePage, homepageSiteSiblings } from '@/lib/homepage-site'
 import { SitePageContext } from '@/lib/site-page-context'
 import { ArrowRight } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
-import { PixelField } from '@repo/ui/components/pixel-field'
 import { ToneTag } from '@repo/ui/components/tone-tag'
-import { PIXEL_PATTERNS, PIXEL_STRIP_CELL } from '@repo/ui/constants/pixel'
 import { cn } from '@repo/ui/lib/utils'
 import { Suspense } from 'react'
 import { Link, useLocation } from 'react-router'
@@ -42,10 +41,7 @@ export function HomepageSitePage() {
 
   return (
     <HomepageFrame>
-      <HomepageSection className="relative isolate overflow-hidden">
-        <div aria-hidden className="text-gray-a8 absolute inset-0 -z-10">
-          <PixelField pattern={PIXEL_PATTERNS.HERO} cell={PIXEL_STRIP_CELL} />
-        </div>
+      <HomepageHeroSection>
         <div className={cn(HOMEPAGE_INSET_CLASS, 'py-16 lg:py-24')}>
           {page.menu ? (
             <ToneTag icon={Mark ?? ArrowRight}>{page.menu.label()}</ToneTag>
@@ -60,7 +56,7 @@ export function HomepageSitePage() {
             {m['homepage.pages.pending']()}
           </p>
         </div>
-      </HomepageSection>
+      </HomepageHeroSection>
       <HomepageDivider />
       {page.menu && more.length ? (
         <HomepageSection className="bg-border grid gap-px">

@@ -43,7 +43,7 @@ export function HomepageStatus({ plain = false }: HomepageStatusProps) {
         variant={TOOLTIP_LOOKS.EDGE}
         data-tone={FEATURE_TONES.NEUTRAL}
         side="top"
-        align="end"
+        align="start"
       >
         <p className={cn(STRIP_LABEL_CLASS, 'flex items-center gap-2 border-b px-3 py-2.5')}>
           <StatusDot status={status} square />

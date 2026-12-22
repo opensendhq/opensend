@@ -3,15 +3,14 @@ import { BLOG_COVER_SCENES } from '@/constants/blog-cover-scenes'
 import { BLOG_COVER_STICKER_MCP } from '@/constants/blog-cover-stickers'
 import { BLOG_LINKS } from '@/constants/blog-links'
 import { BLOG_SLUGS } from '@/constants/blog-slugs'
+import { BLOG_TOPIC_IDS } from '@/constants/blog-topic-ids'
 import { DOCS_JSON, docsCode, docsList, docsNote, docsText } from '@/constants/docs'
-import { DOCS_CLI_BIN } from '@/constants/docs-pages-cli'
-import { DOCS_MCP_CONFIG } from '@/constants/docs-pages-reference'
+import { DOCS_CLI_BIN, DOCS_MCP_CONFIG } from '@/constants/docs-snippets'
 import type { BlogPost } from '@/types/interfaces/blog'
 import { ChatCircleDots, Code, Plugs, Robot, TerminalWindow } from '@phosphor-icons/react'
 import { API_PATHS } from '@repo/api/constants/api-paths'
 import { DASHBOARD_MCP_VERSIONS } from '@repo/api/constants/dashboard'
 import { PRODUCT_MCP_REGISTRY_NAME, PRODUCT_NAME } from '@repo/api/constants/product-config'
-import { m } from '@repo/messages/paraglide/messages'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 
 export const BLOG_POST_AGENTS: BlogPost = {
@@ -22,7 +21,7 @@ export const BLOG_POST_AGENTS: BlogPost = {
   published: '2026-12-05',
   updated: '2026-12-17',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
-  topic: () => m['blog.topics.guides'](),
+  topics: [BLOG_TOPIC_IDS.GUIDES],
   cover: {
     tone: FEATURE_TONES.VIOLET,
     scene: BLOG_COVER_SCENES.HUB,

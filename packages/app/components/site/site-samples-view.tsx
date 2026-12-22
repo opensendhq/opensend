@@ -1,4 +1,5 @@
-import { DOCS_JSON, docsMethodNamed, docsSamplesOf } from '@/constants/docs'
+import { DOCS_JSON, docsSamplesOf } from '@/constants/docs'
+import { docsMethodNamed } from '@/constants/docs-examples'
 import type { SiteSamplesProps } from '@/types/interfaces/site'
 import { m } from '@repo/messages/paraglide/messages'
 import { CodeFigure } from '@repo/ui/components/code-figure'

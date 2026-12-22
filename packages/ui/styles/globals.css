@@ -295,6 +295,7 @@
   --color-tone-soft: var(--tone-soft);
   --color-tone-line: var(--tone-line);
   --color-tone-edge: var(--tone-edge);
+  --color-tone-field: var(--tone-field);
   --color-tone-band: var(--tone-band);
   --color-tone-band-ink: var(--tone-band-ink);
 

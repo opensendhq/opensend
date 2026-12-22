@@ -4,7 +4,6 @@ import { HomepageFactList } from '@/components/homepage/homepage-fact-list'
 import { HomepageFacts } from '@/components/homepage/homepage-facts'
 import { HomepageQuestions } from '@/components/homepage/homepage-questions'
 import { HomepageSection } from '@/components/homepage/homepage-section'
-import { SiteOpenEmailMark } from '@/components/site/pages/site-open-email-mark'
 import { SiteSettingValues } from '@/components/site/pages/site-setting-values'
 import { SiteFigure } from '@/components/site/site-figure'
 import { SiteHero } from '@/components/site/site-hero'
@@ -18,14 +17,15 @@ import {
   SITE_OPEN_EMAIL_FACTS,
   SITE_OPEN_EMAIL_RULES,
   SITE_OPEN_EMAIL_SETUP,
-  SITE_OPEN_EMAIL_VALUES,
   siteOpenEmailQuestions,
+  siteOpenEmailValues,
 } from '@/constants/site-open-email'
 import { ArrowsLeftRight, ListNumbers, NotEquals } from '@phosphor-icons/react'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import { m } from '@repo/messages/paraglide/messages'
 import { MoreLink } from '@repo/ui/components/more-link'
+import { OpenEmailMark } from '@repo/ui/components/open-email-mark'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 
 export function SiteOpenEmail() {
@@ -35,8 +35,8 @@ export function SiteOpenEmail() {
         lead={m['site.openEmail.heroLead']({ name: OPEN_EMAIL_NAME })}
         rest={m['site.openEmail.heroRest']({ name: OPEN_EMAIL_NAME, platform: APP_NAME })}
         docs={SITE_OPEN_EMAIL_DOCS}
-        tag={{ icon: SiteOpenEmailMark, label: m['homepage.menu.selfHost']() }}
-        aside={<SiteSettingValues values={SITE_OPEN_EMAIL_VALUES} />}
+        tag={{ icon: OpenEmailMark, label: OPEN_EMAIL_NAME, plain: true }}
+        aside={<SiteSettingValues icon={OpenEmailMark} items={siteOpenEmailValues()} />}
       />
       <HomepageSection>
         <HomepageFacts facts={SITE_OPEN_EMAIL_FACTS} />

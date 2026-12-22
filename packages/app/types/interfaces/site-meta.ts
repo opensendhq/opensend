@@ -13,6 +13,11 @@ export interface SiteShareOptions {
   modified?: string
 }
 
+export interface SiteMetaCopy {
+  title?: () => string
+  description: () => string
+}
+
 export interface SiteMetaExtra {
   description?: string
   modified?: string

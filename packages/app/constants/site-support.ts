@@ -1,11 +1,5 @@
+import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
-import {
-  DOCS_PAGE_DOMAINS,
-  DOCS_PAGE_SENDING,
-  DOCS_PAGE_WEBHOOKS,
-} from '@/constants/docs-pages-guides'
-import { DOCS_PAGE_ERRORS, DOCS_PAGE_LIMITS } from '@/constants/docs-pages-reference'
-import { DOCS_PAGE_AUTHENTICATION } from '@/constants/docs-pages-start'
 import { siteDocsSignpost } from '@/constants/site-signposts'
 import type { HomepageFact } from '@/types/interfaces/homepage'
 import type { SiteSignpost } from '@/types/interfaces/site-signposts'
@@ -66,12 +60,12 @@ export const siteSupportAskAnswer = (): string => {
 }
 
 export const SITE_SUPPORT_DOCS: SiteSignpost[] = [
-  siteDocsSignpost(DOCS_PAGE_ERRORS, Warning, openPage),
-  siteDocsSignpost(DOCS_PAGE_LIMITS, Gauge, openPage),
-  siteDocsSignpost(DOCS_PAGE_AUTHENTICATION, Key, openPage),
-  siteDocsSignpost(DOCS_PAGE_SENDING, PaperPlaneTilt, openPage),
-  siteDocsSignpost(DOCS_PAGE_DOMAINS, Globe, openPage),
-  siteDocsSignpost(DOCS_PAGE_WEBHOOKS, WebhooksLogo, openPage),
+  siteDocsSignpost(DOCS_HEADS.ERRORS, Warning, openPage),
+  siteDocsSignpost(DOCS_HEADS.LIMITS, Gauge, openPage),
+  siteDocsSignpost(DOCS_HEADS.AUTHENTICATION, Key, openPage),
+  siteDocsSignpost(DOCS_HEADS.SENDING, PaperPlaneTilt, openPage),
+  siteDocsSignpost(DOCS_HEADS.DOMAINS, Globe, openPage),
+  siteDocsSignpost(DOCS_HEADS.WEBHOOKS, WebhooksLogo, openPage),
 ]
 
 export const SITE_SUPPORT_TRACES: HomepageFact[] = [

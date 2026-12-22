@@ -58,7 +58,12 @@ export function LanguageMark({ language, className, mono = false }: LanguageMark
             ))}
           </>
         ) : (
-          <path d={logo.path} className={logo.evenOdd ? '[fill-rule:evenodd]' : undefined} />
+          <path
+            d={logo.path}
+            stroke={logo.stroke ? 'currentColor' : undefined}
+            strokeWidth={logo.stroke}
+            className={logo.evenOdd ? '[fill-rule:evenodd]' : undefined}
+          />
         )}
       </svg>
     )

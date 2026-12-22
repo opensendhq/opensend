@@ -15,7 +15,8 @@ import { SiteSnippet } from '@/components/site/site-snippet'
 import { SiteSteps } from '@/components/site/site-steps'
 import { DOCS_TS } from '@/constants/docs'
 import { docsPagePath } from '@/constants/docs-nav'
-import { DOCS_RESEND_VERIFY } from '@/constants/docs-pages-resend'
+import { DOCS_RESEND_VERIFY } from '@/constants/docs-snippets'
+import { HOMEPAGE_COMPARE_RESEND } from '@/constants/homepage-compare'
 import { SITE_STEPS_CLASS } from '@/constants/site'
 import {
   SITE_MIGRATE_BRINGS,
@@ -42,6 +43,7 @@ export function SiteMigrate() {
         lead={m['site.migrate.heroLead']()}
         rest={m['site.migrate.heroRest']()}
         docs={docsPagePath(SITE_MIGRATE_SOURCE)}
+        tag={{ brand: SITE_MIGRATE_SOURCE, label: HOMEPAGE_COMPARE_RESEND.name }}
         aside={
           <SiteSnippet
             code={SITE_MIGRATE_NODE}

@@ -33,7 +33,6 @@ import {
 import {
   ArrowRight,
   Bug,
-  GithubLogo,
   HandPalm,
   HardDrives,
   Key,
@@ -45,6 +44,7 @@ import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { PRODUCT_REPOSITORY_URL } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
+import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 import { Link } from 'react-router'
 
@@ -145,7 +145,7 @@ export function SiteSecurity() {
                 rel="noopener noreferrer"
                 className="no-underline"
               >
-                <GithubLogo />
+                <BRAND_ICONS.GITHUB />
                 {m['site.security.checkSource']()}
               </a>
             </Button>

@@ -1,4 +1,10 @@
-import type { FeatureTone, StepListSize, StickerTilt, ToneTagSize } from '#ui/types/types/tones'
+import type {
+  FeatureTone,
+  StepListSize,
+  StickerSize,
+  StickerTilt,
+  ToneTagSize,
+} from '#ui/types/types/tones'
 import type { SegmentedTabItem } from '#ui/types/types/ui'
 import type { IconWeight } from '@phosphor-icons/react'
 import type { ComponentType, ReactNode } from 'react'
@@ -19,6 +25,12 @@ export interface ToneIconProps {
 export interface ToneTagSizes {
   SM: 'sm'
   MD: 'md'
+  AUTO: 'auto'
+}
+
+export interface StickerSizes {
+  MD: 'md'
+  LG: 'lg'
 }
 
 export interface StepListSizes {
@@ -33,7 +45,9 @@ export interface StickerTilts {
 }
 
 export interface ToneTagProps {
-  icon: ComponentType<ToneIconProps>
+  icon?: ComponentType<ToneIconProps>
+  brand?: string
+  plain?: boolean
   tone?: FeatureTone
   size?: ToneTagSize
   tilted?: boolean
@@ -45,6 +59,7 @@ export interface StickerProps {
   icon?: ComponentType<ToneIconProps>
   label?: ReactNode
   tone?: FeatureTone
+  size?: StickerSize
   tilt?: StickerTilt
   className?: string
   children: ReactNode
@@ -102,6 +117,7 @@ export interface FigureTabsProps<T extends string = string> {
   onValueChange: (value: T) => void
   tone?: FeatureTone
   turn?: number
+  rail?: boolean
   className?: string
   'aria-label': string
 }

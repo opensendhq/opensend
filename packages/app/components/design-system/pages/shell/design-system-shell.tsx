@@ -14,6 +14,10 @@ import {
   DESIGN_SYSTEM_SHELL_DEMO_SIZES,
   DESIGN_SYSTEM_SHELL_DEMO_TONES,
 } from '@/constants/dashboard'
+import {
+  DESIGN_SYSTEM_PROPERTY_ROWS,
+  DESIGN_SYSTEM_TILE_BRANDS,
+} from '@/constants/design-system-rows'
 import { EnvelopeSimple, Globe, Key, MagnifyingGlass } from '@phosphor-icons/react'
 import { Breadcrumbs } from '@repo/ui/components/breadcrumbs'
 import { Button } from '@repo/ui/components/button'
@@ -24,6 +28,7 @@ import { ShellUserMenu } from '@repo/ui/components/shell/shell-user-menu'
 import { ShellWorkspaceSwitcher } from '@repo/ui/components/shell/shell-workspace-switcher'
 import { Timeline } from '@repo/ui/components/timeline'
 import { UsageMeter } from '@repo/ui/components/usage-meter'
+import { ICON_TILE_SIZES, PROPERTY_LIST_VARIANTS } from '@repo/ui/constants/shell'
 import { useMemo, useState } from 'react'
 
 export function DesignSystemShell() {
@@ -109,8 +114,20 @@ export function DesignSystemShell() {
           hints={designSystemCommandHints}
         />
       </DesignSystemExample>
-      <DesignSystemExample title="Property list" uses={['property-list']} bodyClassName="block">
+      <DesignSystemExample
+        title="Property list"
+        uses={['property-list', 'property-row']}
+        note="columns · variant"
+        bodyClassName="grid items-start gap-8"
+      >
         <PropertyList items={emailProperties} />
+        <div>
+          <PropertyList
+            variant={PROPERTY_LIST_VARIANTS.ROWS}
+            items={DESIGN_SYSTEM_PROPERTY_ROWS}
+            className="bg-background max-w-lg rounded-xl border"
+          />
+        </div>
       </DesignSystemExample>
       <DesignSystemExample
         title="Timeline"
@@ -119,12 +136,15 @@ export function DesignSystemShell() {
       >
         <Timeline items={domainEvents} />
       </DesignSystemExample>
-      <DesignSystemExample title="Icon tile" uses={['icon-tile']} note="size · tone">
+      <DesignSystemExample title="Icon tile" uses={['icon-tile']} note="size · tone · brand">
         {DESIGN_SYSTEM_SHELL_DEMO_SIZES.map((size) => (
           <IconTile key={size} icon={EnvelopeSimple} size={size} />
         ))}
         {DESIGN_SYSTEM_SHELL_DEMO_TONES.map((tone) => (
           <IconTile key={tone} icon={tone === 'neutral' ? Key : Globe} tone={tone} />
+        ))}
+        {DESIGN_SYSTEM_TILE_BRANDS.map((brand) => (
+          <IconTile key={brand} brand={brand} size={ICON_TILE_SIZES.LG} />
         ))}
       </DesignSystemExample>
       <DesignSystemExample

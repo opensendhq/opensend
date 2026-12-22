@@ -23,7 +23,6 @@ export interface SiteSelfHostEnv {
 
 export interface SiteSelfHostServicesProps {
   linked?: boolean
-  className?: string
 }
 
 export interface SiteServerSize {

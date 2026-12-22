@@ -1,5 +1,6 @@
 import { DesignSystemExample } from '@/components/design-system/design-system-example'
 import {
+  DESIGN_SYSTEM_BRAND_ICONS,
   DESIGN_SYSTEM_CODE_EDITOR_HANDLER,
   DESIGN_SYSTEM_CODE_EDITOR_JSON,
   DESIGN_SYSTEM_CODE_FILES,
@@ -9,12 +10,14 @@ import {
   DESIGN_SYSTEM_CODE_SEND_SAMPLES,
   DESIGN_SYSTEM_CODE_TAB_DEFAULT,
   DESIGN_SYSTEM_CODE_TABS,
+  DESIGN_SYSTEM_CODE_TOKENS,
 } from '@/constants/design-system-code'
 import { CodeEditor } from '@repo/ui/components/code-editor'
 import { CodeFigure } from '@repo/ui/components/code-figure'
 import { CodeFileCaption } from '@repo/ui/components/code-file-caption'
 import { CodeSamples } from '@repo/ui/components/code-samples'
 import { CodeTabList } from '@repo/ui/components/code-tab-list'
+import { CodeTokens } from '@repo/ui/components/code-tokens'
 import { CopyButton } from '@repo/ui/components/copy-button'
 import { LanguageMark } from '@repo/ui/components/docs/language-mark'
 import { CODE_LANGUAGES } from '@repo/ui/constants/docs'
@@ -152,6 +155,31 @@ export function DesignSystemCode() {
             <LanguageMark language={mark} />
             {label}
           </span>
+        ))}
+      </DesignSystemExample>
+      <DesignSystemExample
+        title="Brand icons"
+        uses={['docs/language-mark']}
+        note="BRAND_ICONS · a mark in one colour, wherever an icon goes"
+        bodyClassName="flex flex-wrap items-center gap-x-5 gap-y-4 p-6"
+      >
+        {DESIGN_SYSTEM_BRAND_ICONS.map(({ id, icon: Mark }) => (
+          <span key={id} className="flex items-center gap-2 font-mono text-xs">
+            <Mark aria-hidden className="size-4 shrink-0" />
+            {id}
+          </span>
+        ))}
+      </DesignSystemExample>
+      <DesignSystemExample
+        title="Token colours"
+        uses={['code-tokens']}
+        note="<CodeTokens tokens breakable> · hole is the part a reader replaces"
+        bodyClassName="flex flex-wrap items-center gap-x-5 gap-y-3 p-6 font-mono text-[13px]"
+      >
+        {DESIGN_SYSTEM_CODE_TOKENS.map((token) => (
+          <code key={token.kind} className="font-code">
+            <CodeTokens tokens={[token]} />
+          </code>
         ))}
       </DesignSystemExample>
     </>

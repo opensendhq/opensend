@@ -1,5 +1,6 @@
 import { HomepageConsoleMetrics } from '@/components/homepage/homepage-console-metrics'
-import { DESIGN_SYSTEM_SHELL_DEMO_NAV } from '@/constants/dashboard'
+import { DASHBOARD_SCREENS, DESIGN_SYSTEM_SHELL_DEMO_NAV } from '@/constants/dashboard'
+import { DASHBOARD_TEMPLATE_COLUMNS, dashboardEmpty } from '@/constants/dashboard-lists'
 import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
 import { HOMEPAGE_CONSOLE_SWAP } from '@/constants/homepage'
 import {
@@ -13,6 +14,11 @@ import {
   HOMEPAGE_RECORD_COLUMNS,
   HOMEPAGE_RECORD_ROWS,
 } from '@/constants/homepage-console'
+import {
+  HOMEPAGE_AUTOMATION_COLUMNS,
+  HOMEPAGE_TEMPLATE_ROWS,
+  homepageAutomationRows,
+} from '@/constants/homepage-console-lists'
 import type { HomepageConsolePreviewProps } from '@/types/interfaces/homepage'
 import { m } from '@repo/messages/paraglide/messages'
 import { DataTable } from '@repo/ui/components/data-table'
@@ -23,6 +29,7 @@ import { ShellNav } from '@repo/ui/components/shell/shell-nav'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
 import { ShellSidebar } from '@repo/ui/components/shell/shell-sidebar'
 import { Timeline } from '@repo/ui/components/timeline'
+import { FigureContext } from '@repo/ui/lib/figure-context'
 import { cn } from '@repo/ui/lib/utils'
 import { useMemo } from 'react'
 
@@ -67,33 +74,51 @@ export function HomepageConsolePreview({
           data-cascade-rows
           className="min-w-0 flex-1 overflow-hidden"
         >
-          <ShellPage title={title} description={HOMEPAGE_CONSOLE_DESCRIPTIONS[view]()}>
-            {view === HOMEPAGE_CONSOLE_VIEWS.METRICS ? <HomepageConsoleMetrics /> : null}
-            {view === HOMEPAGE_CONSOLE_VIEWS.EMAILS ? (
-              <DataTable
-                items={HOMEPAGE_EMAIL_ROWS}
-                columns={HOMEPAGE_EMAIL_COLUMNS()}
-                itemKey={(row) => row.id}
-                empty={{ title: m['homepage.console.emailsEmpty']() }}
-              />
-            ) : null}
-            {view === HOMEPAGE_CONSOLE_VIEWS.DOMAINS ? (
-              <div className="grid gap-4">
+          <FigureContext value>
+            <ShellPage title={title} description={HOMEPAGE_CONSOLE_DESCRIPTIONS[view]()}>
+              {view === HOMEPAGE_CONSOLE_VIEWS.METRICS ? <HomepageConsoleMetrics /> : null}
+              {view === HOMEPAGE_CONSOLE_VIEWS.EMAILS ? (
                 <DataTable
-                  items={HOMEPAGE_RECORD_ROWS}
-                  columns={HOMEPAGE_RECORD_COLUMNS()}
+                  items={HOMEPAGE_EMAIL_ROWS}
+                  columns={HOMEPAGE_EMAIL_COLUMNS()}
                   itemKey={(row) => row.id}
-                  empty={{ title: m['homepage.console.domainsEmpty']() }}
+                  empty={{ title: m['homepage.console.emailsEmpty']() }}
                 />
-                <Panel
-                  title={m['homepage.console.historyTitle']()}
-                  hint={m['homepage.console.historyHint']()}
-                >
-                  <Timeline items={HOMEPAGE_DOMAIN_HISTORY()} />
-                </Panel>
-              </div>
-            ) : null}
-          </ShellPage>
+              ) : null}
+              {view === HOMEPAGE_CONSOLE_VIEWS.TEMPLATES ? (
+                <DataTable
+                  items={HOMEPAGE_TEMPLATE_ROWS()}
+                  columns={DASHBOARD_TEMPLATE_COLUMNS()}
+                  itemKey={(row) => row.id}
+                  empty={dashboardEmpty(DASHBOARD_SCREENS.TEMPLATES, false)}
+                />
+              ) : null}
+              {view === HOMEPAGE_CONSOLE_VIEWS.AUTOMATIONS ? (
+                <DataTable
+                  items={homepageAutomationRows()}
+                  columns={HOMEPAGE_AUTOMATION_COLUMNS()}
+                  itemKey={(row) => row.id}
+                  empty={dashboardEmpty(DASHBOARD_SCREENS.AUTOMATIONS, false)}
+                />
+              ) : null}
+              {view === HOMEPAGE_CONSOLE_VIEWS.DOMAINS ? (
+                <div className="grid gap-4">
+                  <DataTable
+                    items={HOMEPAGE_RECORD_ROWS}
+                    columns={HOMEPAGE_RECORD_COLUMNS()}
+                    itemKey={(row) => row.id}
+                    empty={{ title: m['homepage.console.domainsEmpty']() }}
+                  />
+                  <Panel
+                    title={m['homepage.console.historyTitle']()}
+                    hint={m['homepage.console.historyHint']()}
+                  >
+                    <Timeline items={HOMEPAGE_DOMAIN_HISTORY()} />
+                  </Panel>
+                </div>
+              ) : null}
+            </ShellPage>
+          </FigureContext>
         </Reveal>
       </div>
     </div>

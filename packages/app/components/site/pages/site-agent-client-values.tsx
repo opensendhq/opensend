@@ -1,41 +1,45 @@
-import { SiteCard } from '@/components/site/site-card'
-import {
-  SITE_AGENT_ADDRESS,
-  SITE_AGENT_BEARER_SAMPLE,
-  SITE_AGENT_HEADER,
-} from '@/constants/site-agent-clients'
-import { PlugsConnected } from '@phosphor-icons/react'
+import { SiteRowsCard } from '@/components/site/site-rows-card'
+import { DOCS_LINKS } from '@/constants/docs-nav'
+import { SITE_AGENT_VALUE_IDS, siteAgentValues } from '@/constants/site-agent-clients'
+import type { SiteAgentClientValuesProps } from '@/types/interfaces/site-agent-clients'
 import { m } from '@repo/messages/paraglide/messages'
-import { PropertyList } from '@repo/ui/components/property-list'
+import { Button } from '@repo/ui/components/button'
+import { MoreLink } from '@repo/ui/components/more-link'
+import { Link } from 'react-router'
 
-export function SiteAgentClientValues() {
+export function SiteAgentClientValues({ client, name, mark }: SiteAgentClientValuesProps) {
+  const items = siteAgentValues(client).map((item) =>
+    item.id === SITE_AGENT_VALUE_IDS.KEY
+      ? {
+          ...item,
+          action: (
+            <Button asChild size="sm" variant="outline">
+              <Link to={DOCS_LINKS.dashboardKeys} className="no-underline">
+                {m['site.agentClient.valuesMakeKey']()}
+              </Link>
+            </Button>
+          ),
+        }
+      : item,
+  )
+
   return (
-    <SiteCard icon={PlugsConnected} title={m['site.agentClient.valuesLabel']()}>
-      <PropertyList
-        columns={1}
-        items={[
-          {
-            id: 'address',
-            label: m['site.agentClient.valueAddress'](),
-            value: SITE_AGENT_ADDRESS,
-            copy: SITE_AGENT_ADDRESS,
-            mono: true,
-          },
-          {
-            id: 'header',
-            label: m['site.agentClient.valueHeader'](),
-            value: SITE_AGENT_HEADER,
-            copy: SITE_AGENT_HEADER,
-            mono: true,
-          },
-          {
-            id: 'token',
-            label: m['site.agentClient.valueToken'](),
-            value: SITE_AGENT_BEARER_SAMPLE,
-            mono: true,
-          },
-        ]}
-      />
-    </SiteCard>
+    <SiteRowsCard
+      brand={mark}
+      title={m['site.agentClient.valuesLabel']()}
+      line={m['site.agentClient.valuesLine']({ client: name })}
+      items={items}
+    >
+      {client.keyAlone ? (
+        m['site.agentClient.valuesKeyAlone']()
+      ) : (
+        <div className="flex grow flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <span>{m['site.agentClient.valuesKeyHole']()}</span>
+          <MoreLink to={DOCS_LINKS.dashboardKeys} className="text-foreground text-[13px]">
+            {m['site.agentClient.valuesMakeKey']()}
+          </MoreLink>
+        </div>
+      )}
+    </SiteRowsCard>
   )
 }

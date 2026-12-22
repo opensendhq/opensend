@@ -1,3 +1,4 @@
+import type { Icon } from '@phosphor-icons/react'
 import type { Language } from '@repo/ui/types/types/docs'
 
 export interface DesignSystemCodeTab {
@@ -13,6 +14,11 @@ export interface DesignSystemCodeFile {
   icon: boolean
   language?: Language
   code: string
+}
+
+export interface DesignSystemBrandIcon {
+  id: string
+  icon: Icon
 }
 
 export interface DesignSystemCodeMark {

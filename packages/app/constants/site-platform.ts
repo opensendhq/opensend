@@ -1,8 +1,9 @@
 import { DASHBOARD_SERVER_CLOUDFLARE_NAME } from '@/constants/dashboard-server'
 import { docsTable } from '@/constants/docs'
+import { SITE_SETTING_SENDER } from '@/constants/site'
 import { SITE_SELF_HOST_ENV } from '@/constants/site-self-host-env'
+import { siteSettingTokens } from '@/lib/site-setting-tokens'
 import type { HomepageFact } from '@/types/interfaces/homepage'
-import type { SiteSettingValue } from '@/types/interfaces/site-sending'
 import type { DocsBlock } from '@/types/types/docs'
 import {
   Buildings,
@@ -19,14 +20,22 @@ import {
   ShieldSlash,
   UsersThree,
 } from '@phosphor-icons/react'
-import { APP_NAME, APP_SLUG } from '@repo/api/constants/app-config'
+import {
+  APP_API_ORIGIN,
+  APP_KEY_PREFIX,
+  APP_NAME,
+  APP_SLUG,
+} from '@repo/api/constants/app-config'
 import {
   DASHBOARD_PLATFORM_KEY_SCOPES,
   DASHBOARD_PLATFORM_OWNER_SCOPES,
 } from '@repo/api/constants/dashboard-platform'
+import { DASHBOARD_PLATFORM_TENANCIES } from '@repo/api/constants/dashboard-sets'
 import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
+import { TOKEN_KINDS } from '@repo/ui/constants/docs'
+import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
 import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
 
 export const SITE_PLATFORM_ENV_PREFIX: string = APP_SLUG.toUpperCase()
@@ -35,18 +44,30 @@ export const SITE_PLATFORM_ENV_KEY: string = `${SITE_PLATFORM_ENV_PREFIX}_API_KE
 
 export const SITE_PLATFORM_ENV_ADDRESS: string = `${SITE_PLATFORM_ENV_PREFIX}_API_URL`
 
-export const SITE_PLATFORM_VALUES: SiteSettingValue[] = [
-  { id: 'key', label: () => m['site.platform.valueKey'](), name: SITE_PLATFORM_ENV_KEY },
-  { id: 'from', label: () => m['site.platform.valueFrom'](), name: SITE_SELF_HOST_ENV.MAIL_FROM },
+export const sitePlatformValues = (): PropertyListItem[] => [
+  {
+    id: 'key',
+    label: m['site.platform.valueKey'](),
+    tokens: siteSettingTokens(SITE_PLATFORM_ENV_KEY, `${APP_KEY_PREFIX}...`),
+  },
+  {
+    id: 'from',
+    label: m['site.platform.valueFrom'](),
+    tokens: siteSettingTokens(SITE_SELF_HOST_ENV.MAIL_FROM, SITE_SETTING_SENDER),
+  },
   {
     id: 'tenancy',
-    label: () => m['site.platform.valueTenancy'](),
-    name: SITE_SELF_HOST_ENV.PLATFORM_TENANCY,
+    label: m['site.platform.valueTenancy'](),
+    tokens: siteSettingTokens(
+      SITE_SELF_HOST_ENV.PLATFORM_TENANCY,
+      DASHBOARD_PLATFORM_TENANCIES.SHARED,
+      TOKEN_KINDS.STRING,
+    ),
   },
   {
     id: 'address',
-    label: () => m['site.platform.valueAddress'](),
-    name: SITE_PLATFORM_ENV_ADDRESS,
+    label: m['site.platform.valueAddress'](),
+    tokens: siteSettingTokens(SITE_PLATFORM_ENV_ADDRESS, APP_API_ORIGIN),
   },
 ]
 

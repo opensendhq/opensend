@@ -35,7 +35,7 @@ export function BlogAuthorCard({ author }: BlogAuthorCardProps) {
               className="size-4 transition-hover motion-safe:group-hover:translate-x-0.5"
             />
           </Link>
-          <BlogAuthorLinks author={author} />
+          <BlogAuthorLinks author={author} className="-ml-2" />
         </div>
       </div>
     </aside>

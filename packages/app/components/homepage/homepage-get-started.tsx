@@ -1,14 +1,18 @@
-import { HomepageAgentTicker } from '@/components/homepage/homepage-agent-ticker'
+import { HomepageMarkTicker } from '@/components/homepage/homepage-mark-ticker'
 import { DOCS_COPIED_MS } from '@/constants/docs'
 import { HOMEPAGE_SIGN_IN_PATH } from '@/constants/homepage'
 import {
   HOMEPAGE_PROMPT_AGENTS,
   HOMEPAGE_PROMPT_MORE,
+  HOMEPAGE_START_HALF_CLASS,
   HOMEPAGE_START_ICON_CLASS,
   HOMEPAGE_START_ITEM_CLASS,
+  HOMEPAGE_START_MARKS,
   HOMEPAGE_START_MENU_CLASS,
   HOMEPAGE_START_PROMPT_CLASS,
+  HOMEPAGE_START_SPLIT_CLASS,
   HOMEPAGE_START_STAMP_CLASS,
+  HOMEPAGE_START_TILE_CLASS,
   homepageAgentPrompt,
 } from '@/constants/homepage-agents'
 import type { HomepageGetStartedProps } from '@/types/interfaces/homepage-agents'
@@ -24,6 +28,7 @@ import {
   DropdownMenuTrigger,
 } from '@repo/ui/components/dropdown-menu'
 import { EDGE_MENU_CLASS, EDGE_MENU_ITEM_CLASS, STRIP_LABEL_CLASS } from '@repo/ui/constants/tones'
+import { useMenuBelow } from '@repo/ui/hooks/use-menu-below'
 import { cn } from '@repo/ui/lib/utils'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
@@ -32,6 +37,8 @@ export function HomepageGetStarted({ tone, className }: HomepageGetStartedProps)
   const [copied, setCopied] = useState(false)
   const [shift, setShift] = useState(0)
   const main = useRef<HTMLAnchorElement>(null)
+  const more = useRef<HTMLButtonElement>(null)
+  const below = useMenuBelow<HTMLDivElement>(more)
   const text = homepageAgentPrompt()
 
   useEffect(() => {
@@ -48,8 +55,8 @@ export function HomepageGetStarted({ tone, className }: HomepageGetStartedProps)
   }
 
   return (
-    <div className={cn('flex shrink-0 items-stretch', className)}>
-      <Button asChild size="lg" className="rounded-r-none">
+    <div className={cn(HOMEPAGE_START_SPLIT_CLASS, className)}>
+      <Button asChild size="lg" className={cn(HOMEPAGE_START_HALF_CLASS, 'rounded-r-none pr-2')}>
         <Link ref={main} to={HOMEPAGE_SIGN_IN_PATH} className="group no-underline">
           {m['homepage.nav.getStarted']()}
           <ArrowRight className="transition-hover motion-safe:group-hover:translate-x-0.5" />
@@ -62,19 +69,23 @@ export function HomepageGetStarted({ tone, className }: HomepageGetStartedProps)
       >
         <DropdownMenuTrigger asChild>
           <Button
+            ref={more}
             type="button"
             size="lg"
             aria-label={m['homepage.hero.startMore']()}
-            className="group/more border-primary-foreground/25 gap-2.5 rounded-l-none border-l px-3"
+            className={cn(HOMEPAGE_START_HALF_CLASS, 'group/more gap-2.5 rounded-l-none pl-2 pr-3.5')}
           >
-            <HomepageAgentTicker />
-            <CaretDown className="transition-hover group-data-[state=open]/more:rotate-180" />
+            <HomepageMarkTicker
+              marks={HOMEPAGE_START_MARKS}
+              tileClassName={HOMEPAGE_START_TILE_CLASS}
+            />
+            <CaretDown className="transition-hover group-data-[state=open]/more:rotate-180 motion-safe:group-hover/more:translate-y-0.5" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent
+          {...below}
           align="start"
           alignOffset={-shift}
-          sideOffset={8}
           data-tone={tone}
           className={cn(EDGE_MENU_CLASS, HOMEPAGE_START_MENU_CLASS)}
         >

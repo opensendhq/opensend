@@ -16,23 +16,41 @@ export interface PixelPatterns {
 export interface PixelModes {
   MOSAIC: 'mosaic'
   DITHER: 'dither'
+  STEPPED: 'stepped'
 }
 
 export interface PixelLook {
   mode: PixelMode
   spread: number
   ceiling: number
+  gap: number
+  alphas: number[]
+  deep: boolean
 }
 
 export interface PixelGrid {
   cols: number
   rows: number
+  pitch: number
+  left: number
+  column: number
+}
+
+export interface PixelHeroCell {
+  from: number
+  cell: number
+}
+
+export interface PixelHeroStop {
+  at: number
+  amount: number
+  swing: number
 }
 
 export interface PixelFieldOptions {
   pattern: PixelPattern
-  cell: number
-  gap: number
+  cell?: number
+  gap?: number
   seed: number
   staged: boolean
 }
@@ -53,6 +71,10 @@ export interface PixelFieldProps {
   style?: CSSProperties
 }
 
+export interface PixelGroundProps {
+  className?: string
+}
+
 export interface PixelCornerCell {
   x: number
   y: number
@@ -60,6 +82,7 @@ export interface PixelCornerCell {
 }
 
 export interface PixelStripProps {
+  wide?: boolean
   className?: string
 }
 

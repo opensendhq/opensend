@@ -5,6 +5,7 @@ import type { PageTabsProps } from '#ui/types/types/ui'
 import { PageLink } from '#ui/components/page-link'
 import { TabsContent } from '#ui/components/tabs'
 import { Tabs as TabsPrimitive } from 'radix-ui'
+import { FigureContext } from '#ui/lib/figure-context'
 import { cn } from '#ui/lib/utils'
 import * as React from 'react'
 
@@ -21,6 +22,7 @@ export function PageTabs<T extends string>({
   'aria-label': ariaLabel,
   children,
 }: PageTabsProps<T>) {
+  const inFigure = React.use(FigureContext)
   const indicatorId = React.useId()
   const listRef = React.useRef<HTMLDivElement | null>(null)
   const edges = useScrollEdges()
@@ -76,7 +78,7 @@ export function PageTabs<T extends string>({
             )}
           </>
         )
-        const linked = item.href !== undefined && !item.disabled
+        const linked = !inFigure && item.href !== undefined && !item.disabled
 
         return (
           <TabsPrimitive.Trigger

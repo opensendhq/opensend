@@ -31,17 +31,11 @@ import {
 } from '@/constants/site-agent-clients'
 import { dashboardDay } from '@/lib/dashboard-format'
 import { SitePageContext } from '@/lib/site-page-context'
-import {
-  AppWindow,
-  ArrowSquareOut,
-  ChatCircleText,
-  Info,
-  PlugsConnected,
-  ShieldCheck,
-} from '@phosphor-icons/react'
+import { AppWindow, ArrowSquareOut, ChatCircleText, Info, ShieldCheck } from '@phosphor-icons/react'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
+import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 import { use } from 'react'
 
@@ -62,14 +56,14 @@ export function SiteAgentClient() {
             : m['site.agentClient.heroRestAgent']({ client: name, product: PRODUCT_NAME })
         }
         docs={docsPagePath('mcp')}
-        aside={<SiteAgentClientValues />}
+        aside={<SiteAgentClientValues client={client} name={name} mark={page?.link.mark} />}
       />
       <HomepageSection>
         <HomepageFacts facts={SITE_AGENT_FACTS} />
       </HomepageSection>
       <HomepageSection className="bg-border grid gap-px">
         <SiteIntro
-          icon={PlugsConnected}
+          icon={BRAND_ICONS.MCP}
           label={m['site.agentClient.setupLabel']()}
           lead={m['site.agentClient.setupLead']()}
           rest={m['site.agentClient.setupRest']({ client: name })}

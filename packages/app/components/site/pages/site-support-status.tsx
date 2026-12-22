@@ -8,7 +8,7 @@ import { Link } from 'react-router'
 
 export function SiteSupportStatus() {
   return (
-    <SiteCard icon={Pulse} title={m['site.support.statusCardTitle']()} className="shadow-overlay">
+    <SiteCard icon={Pulse} title={m['site.support.statusCardTitle']()}>
       <div className="grid min-w-0 justify-items-start gap-5">
         <HomepageStatus />
         <p className="text-muted-foreground text-[15px] leading-6">

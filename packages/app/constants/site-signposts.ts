@@ -1,5 +1,5 @@
 import { DOCS_NAV, docsPagePath } from '@/constants/docs-nav'
-import type { DocsPage } from '@/types/interfaces/docs'
+import type { DocsPageHead } from '@/types/interfaces/docs'
 import type { SiteSignpost } from '@/types/interfaces/site-signposts'
 import type { Icon } from '@phosphor-icons/react'
 
@@ -18,7 +18,7 @@ const docsGroupLabel = (path: string): string =>
     ?.label() ?? ''
 
 export const siteDocsSignpost = (
-  page: DocsPage,
+  page: DocsPageHead,
   icon: Icon,
   action: () => string,
 ): SiteSignpost => {

@@ -11,6 +11,7 @@ import type {
   OpenEmailApiPaths,
   PolarApiPaths,
   ResendApiPaths,
+  SocialSharePaths,
   TurnstilePaths,
 } from '#api/types/interfaces/vendor-paths'
 
@@ -24,6 +25,7 @@ export const GITHUB_API_PATHS: GithubApiPaths = {
 
 export const GITHUB_WEB_PATHS: GithubWebPaths = {
   FILE: '/blob/main/:file',
+  DEPLOY_FILE: '/blob/main/apps/server/deploy/:file',
   NEW_ISSUE: '/issues/new/choose',
   SECURITY_POLICY: '/security/policy',
 }
@@ -107,4 +109,13 @@ export const OPEN_EMAIL_API_PATHS: OpenEmailApiPaths = {
   MAILBOX_FILTERING: '/api/v1/mailboxes/:mailboxId/filtering',
   SUPPRESSIONS: '/api/v1/suppressions',
   SUPPRESSION: '/api/v1/suppressions/:address',
+}
+
+export const SOCIAL_SHARE_PATHS: SocialSharePaths = {
+  X: '/intent/tweet',
+  LINKEDIN: '/sharing/share-offsite/',
+  FACEBOOK: '/sharer/sharer.php',
+  REDDIT: '/submit',
+  WHATSAPP: '/',
+  HACKER_NEWS: '/submitlink',
 }

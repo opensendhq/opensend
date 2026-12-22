@@ -1,5 +1,4 @@
-import { HomepageSection } from '@/components/homepage/homepage-section'
-import { SitePageMark } from '@/components/site/site-page-mark'
+import { HomepageHeroSection } from '@/components/homepage/homepage-hero-section'
 import {
   HOMEPAGE_INSET_CLASS,
   HOMEPAGE_LEDE_CLASS,
@@ -16,10 +15,8 @@ import { ArrowRight, BookOpenText, SquaresFour } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
 import { Badge } from '@repo/ui/components/badge'
 import { Button } from '@repo/ui/components/button'
-import { PixelField } from '@repo/ui/components/pixel-field'
 import { Reveal } from '@repo/ui/components/reveal'
 import { ToneTag } from '@repo/ui/components/tone-tag'
-import { PIXEL_PATTERNS, PIXEL_STRIP_CELL } from '@repo/ui/constants/pixel'
 import { TIMELINE_TONES } from '@repo/ui/constants/shell'
 import { cn } from '@repo/ui/lib/utils'
 import { use } from 'react'
@@ -39,14 +36,12 @@ export function SiteHero({
   children,
 }: SiteHeroProps) {
   const page = use(SitePageContext)
-  const Mark = tag?.icon ?? (page?.link.mark ? SitePageMark : page?.link.icon) ?? SquaresFour
-  const label = tag?.label ?? page?.menu?.label() ?? page?.link.title()
+  const brand = tag ? tag.brand : page?.link.mark
+  const named = tag?.label ?? (brand ? page?.link.title() : undefined)
+  const label = named ?? page?.menu?.label() ?? page?.link.title()
 
   return (
-    <HomepageSection className="relative isolate overflow-hidden">
-      <div aria-hidden className="text-tone absolute inset-0 -z-10 max-md:opacity-30">
-        <PixelField pattern={PIXEL_PATTERNS.HERO} cell={PIXEL_STRIP_CELL} alive />
-      </div>
+    <HomepageHeroSection>
       <div
         data-page-hero
         className={cn(
@@ -57,9 +52,15 @@ export function SiteHero({
         )}
       >
         <div key={swapKey ? `${swapKey}-text` : undefined} className="min-w-0">
-          {Mark && label ? (
+          {label ? (
             <Reveal when="load" className="flex flex-wrap items-center gap-3">
-              <ToneTag icon={Mark}>{label}</ToneTag>
+              <ToneTag
+                icon={tag?.icon ?? page?.link.icon ?? SquaresFour}
+                brand={brand}
+                plain={tag?.plain}
+              >
+                {label}
+              </ToneTag>
               {soon ? (
                 <Badge variant={TIMELINE_TONES.NEUTRAL}>{m['homepage.menu.soon']()}</Badge>
               ) : null}
@@ -116,6 +117,6 @@ export function SiteHero({
       {children ? (
         <div className={cn(HOMEPAGE_INSET_CLASS, 'relative mt-14 lg:mt-16')}>{children}</div>
       ) : null}
-    </HomepageSection>
+    </HomepageHeroSection>
   )
 }

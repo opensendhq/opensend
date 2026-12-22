@@ -8,15 +8,17 @@ import {
 } from '@/constants/docs'
 import type { DocsFaceOption } from '@/types/interfaces/docs'
 import type { DocsFace } from '@/types/types/docs'
-import { Code, Package, PlugsConnected, Terminal } from '@phosphor-icons/react'
+import { Code, Package, Terminal } from '@phosphor-icons/react'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { DASHBOARD_EFFECTS } from '@repo/api/constants/dashboard-sets'
 import { fillPath } from '@repo/api/constants/paths'
 import type {
   DashboardDocsMethod,
   DashboardDocsMethodSummary,
+  DashboardDocsResource,
 } from '@repo/api/types/interfaces/dashboard-docs'
 import { m } from '@repo/messages/paraglide/messages'
+import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
 import { CODE_SAMPLE_LANGUAGES, CODE_SAMPLE_OPTIONS } from '@repo/ui/constants/code-samples'
 import type { BadgeProps } from '@repo/ui/types/interfaces/ui'
 
@@ -24,7 +26,7 @@ export const DOCS_FACE_OPTIONS: Record<DocsFace, DocsFaceOption> = {
   [DOCS_FACES.REST]: { label: () => m['docs.faces.rest'](), icon: Code },
   [DOCS_FACES.SDK]: { label: () => m['docs.faces.sdk'](), icon: Package },
   [DOCS_FACES.CLI]: { label: () => m['docs.faces.cli'](), icon: Terminal },
-  [DOCS_FACES.MCP]: { label: () => m['docs.faces.mcp'](), icon: PlugsConnected },
+  [DOCS_FACES.MCP]: { label: () => m['docs.faces.mcp'](), icon: BRAND_ICONS.MCP },
 }
 
 export const DOCS_EFFECT_LABELS: Record<string, () => string> = {
@@ -74,6 +76,16 @@ export const docsResourceTitle = (face: DocsFace, resource: string): string => {
   if (face === DOCS_FACES.CLI) return m['docs.resource.cliTitle']({ resource })
   if (face === DOCS_FACES.MCP) return m['docs.resource.mcpTitle']({ resource })
   return m['docs.resource.title']({ resource })
+}
+
+export const docsResourceLine = (
+  face: DocsFace,
+  { title, summary }: DashboardDocsResource,
+): string => {
+  if (face === DOCS_FACES.SDK) return m['docs.meta.sdkResource']({ resource: title, summary })
+  if (face === DOCS_FACES.CLI) return m['docs.meta.cliResource']({ resource: title, summary })
+  if (face === DOCS_FACES.MCP) return m['docs.meta.mcpResource']({ resource: title, summary })
+  return m['docs.meta.restResource']({ resource: title, summary })
 }
 
 export const docsFaceResourcePath = (face: DocsFace, resource: string): string => {
@@ -132,3 +144,6 @@ export const docsFaceName = (face: DocsFace, method: DashboardDocsMethod): strin
 
 export const docsFaceLine = (face: DocsFace, method: DashboardDocsMethod): string =>
   face === DOCS_FACES.REST ? `${method.verb} ${method.path}` : docsFaceName(face, method)
+
+export const docsMethodLine = (face: DocsFace, method: DashboardDocsMethod): string =>
+  m['docs.meta.method']({ call: docsFaceLine(face, method), description: method.description })

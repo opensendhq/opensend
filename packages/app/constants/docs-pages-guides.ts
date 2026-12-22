@@ -3,9 +3,7 @@ import {
   DOCS_JSON,
   DOCS_TS,
   DOCS_VIEWS,
-  docsAnswer,
   docsCode,
-  docsExample,
   docsList,
   docsNote,
   docsSteps,
@@ -14,6 +12,8 @@ import {
   docsView,
   docsWalkthrough,
 } from '@/constants/docs'
+import { docsAnswer, docsExample } from '@/constants/docs-examples'
+import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
 import { DASHBOARD_EMAIL_SEND_TITLE } from '@/constants/dashboard-mail-copy'
@@ -125,9 +125,7 @@ export const DOCS_UNSUBSCRIBE_REASONS: string = valuesOf(DASHBOARD_UNSUBSCRIBE_R
   .join(', ')
 
 export const DOCS_PAGE_SENDING: DocsPage = {
-  slug: 'sending',
-  title: 'Sending email',
-  lede: 'One request sends an email. The same request takes attachments, a template, a time to send at and a key that makes a retry safe.',
+  ...DOCS_HEADS.SENDING,
   sections: [
     {
       id: 'dashboard',
@@ -392,9 +390,7 @@ export const DOCS_PAGE_SENDING: DocsPage = {
 }
 
 export const DOCS_PAGE_RECEIVING: DocsPage = {
-  slug: 'receiving',
-  title: 'Receiving email',
-  lede: 'Mail sent to an address on one of your domains is kept, and your code can be told the moment it arrives.',
+  ...DOCS_HEADS.RECEIVING,
   sections: [
     {
       id: 'dashboard',
@@ -549,9 +545,7 @@ export const DOCS_PAGE_RECEIVING: DocsPage = {
 }
 
 export const DOCS_PAGE_DOMAINS: DocsPage = {
-  slug: 'domains',
-  title: 'Domains',
-  lede: 'A domain is where your mail comes from. It can send once its DNS records are published and checked.',
+  ...DOCS_HEADS.DOMAINS,
   sections: [
     {
       id: 'dashboard',
@@ -708,9 +702,7 @@ export const DOCS_PAGE_DOMAINS: DocsPage = {
 }
 
 export const DOCS_PAGE_TEMPLATES: DocsPage = {
-  slug: 'templates',
-  title: 'Templates',
-  lede: 'A template is an email you keep and reuse. It has variables, and it is sent in the version you published.',
+  ...DOCS_HEADS.TEMPLATES,
   sections: [
     {
       id: 'dashboard',
@@ -981,9 +973,7 @@ export const DOCS_PAGE_TEMPLATES: DocsPage = {
 }
 
 export const DOCS_PAGE_BROADCASTS: DocsPage = {
-  slug: 'broadcasts',
-  title: 'Broadcasts and audiences',
-  lede: 'A broadcast is one email for a whole audience. Each person gets their own copy, with their name, what you know about them and their own unsubscribe link.',
+  ...DOCS_HEADS.BROADCASTS,
   sections: [
     {
       id: 'dashboard',
@@ -1341,9 +1331,7 @@ export const DOCS_PAGE_BROADCASTS: DocsPage = {
 }
 
 export const DOCS_PAGE_SUPPRESSIONS: DocsPage = {
-  slug: 'suppressions',
-  title: 'Suppressions',
-  lede: 'The suppression list holds the addresses nothing is sent to. It protects the people on it, and your reputation as a sender.',
+  ...DOCS_HEADS.SUPPRESSIONS,
   sections: [
     {
       id: 'dashboard',
@@ -1415,9 +1403,7 @@ export const DOCS_PAGE_SUPPRESSIONS: DocsPage = {
 }
 
 export const DOCS_PAGE_WEBHOOKS: DocsPage = {
-  slug: 'webhooks',
-  title: 'Webhooks',
-  lede: 'A webhook is an address of yours that gets a signed request when something happens to an email, a contact, a topic, a domain, the suppression list or a run.',
+  ...DOCS_HEADS.WEBHOOKS,
   sections: [
     {
       id: 'dashboard',

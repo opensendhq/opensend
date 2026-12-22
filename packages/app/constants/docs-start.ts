@@ -11,10 +11,10 @@ import {
   FlowArrow,
   Megaphone,
   PaperPlaneTilt,
-  Plugs,
   TextColumns,
 } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
+import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 
 export const DOCS_START_LINKS: DocsStartLink[] = [
@@ -61,7 +61,7 @@ export const DOCS_START_LINKS: DocsStartLink[] = [
   {
     id: 'mcp',
     to: DOCS_MCP_PATH,
-    icon: Plugs,
+    icon: BRAND_ICONS.MCP,
     tone: FEATURE_TONES.VIOLET,
     title: () => m['docs.start.mcpTitle'](),
     line: () => m['docs.start.mcpLine'](),

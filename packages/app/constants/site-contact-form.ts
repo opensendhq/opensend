@@ -72,9 +72,6 @@ export const SITE_CONTACT_MESSAGE_ROWS: number = 5
 
 export const SITE_CONTACT_LABEL_CLASS: string = 'text-foreground text-sm font-medium'
 
-export const SITE_CONTACT_HEAD_CLASS: string =
-  'text-foreground flex items-center gap-2 border-b px-5 py-3 text-[11px] leading-4'
-
 export const SITE_CONTACT_NOTE_CLASS: string =
   'text-muted-foreground grid min-h-10 min-w-0 content-start text-[13px] leading-5'
 

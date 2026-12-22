@@ -1,5 +1,6 @@
 import { BLOG_HIDDEN } from '@/constants/blog'
 import { TEMPLATE_LANGUAGE, TEMPLATE_SCHEMA_CONTEXT } from '@/constants/templates'
+import { siteDescriptionWithin } from '@/lib/site-description'
 import { withShareMeta } from '@/lib/site-meta'
 import {
   siteTemplateLooks,
@@ -115,10 +116,12 @@ export const templatesCategoryMeta = (category: string | null): MetaDescriptor[]
 export const templateMeta = (template: DashboardSiteTemplate | null): MetaDescriptor[] => {
   if (!template) return templatesMissingMeta()
   const title = m['templates.templateTitle']({ name: template.name })
-  const description = m['templates.templateLine']({
-    description: template.description,
-    looks: siteTemplateLooks().length,
-  })
+  const description = siteDescriptionWithin(
+    m['templates.templateLine']({
+      description: template.description,
+      looks: siteTemplateLooks().length,
+    }),
+  )
   const path = templatePath(template)
   const label = templateCategoryLabel(template.category)
 

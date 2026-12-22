@@ -12,6 +12,7 @@ import type {
   SiteAgentPrompt,
   SiteAgentStepIds,
   SiteAgentTool,
+  SiteAgentValueIds,
   SiteAgentWays,
 } from '@/types/interfaces/site-agent-clients'
 import type { SiteAgentClientId, SiteAgentWay } from '@/types/types/site-agent-clients'
@@ -51,8 +52,9 @@ import {
 } from '@repo/api/constants/product-config'
 import { valuesOf } from '@repo/api/constants/sets'
 import { m } from '@repo/messages/paraglide/messages'
-import { CODE_LANGUAGES } from '@repo/ui/constants/docs'
+import { CODE_LANGUAGES, TOKEN_KINDS } from '@repo/ui/constants/docs'
 import { BACKEND_URL } from '@repo/ui/constants/urls'
+import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
 import type { ToneIconProps } from '@repo/ui/types/interfaces/tones'
 import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
 import type { ComponentType } from 'react'
@@ -107,7 +109,9 @@ export const SITE_AGENT_KEY_ENV: string = DOCS_INDEX.sdk.keyEnv
 
 export const SITE_AGENT_HEADER: string = 'Authorization'
 
-export const SITE_AGENT_BEARER_SAMPLE: string = `Bearer ${PRODUCT_KEY_PREFIX}...`
+export const SITE_AGENT_KEY_SAMPLE: string = `${PRODUCT_KEY_PREFIX}...`
+
+export const SITE_AGENT_BEARER: string = 'Bearer '
 
 export const SITE_AGENT_BEARER_SHELL: string = `Bearer $${SITE_AGENT_KEY_ENV}`
 
@@ -193,6 +197,7 @@ export const SITE_AGENT_CLIENTS: Record<SiteAgentClientId, SiteAgentClient> = {
     id: SITE_AGENT_CLIENT_IDS.CLAUDE,
     kind: SITE_AGENT_CLIENT_KINDS.HOSTED,
     builder: false,
+    keyAlone: true,
     docs: 'https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp',
     setups: [
       {
@@ -237,6 +242,7 @@ export const SITE_AGENT_CLIENTS: Record<SiteAgentClientId, SiteAgentClient> = {
     id: SITE_AGENT_CLIENT_IDS.CLAUDE_CODE,
     kind: SITE_AGENT_CLIENT_KINDS.LOCAL,
     builder: false,
+    keyAlone: false,
     docs: 'https://code.claude.com/docs/en/mcp',
     setups: [
       {
@@ -276,6 +282,7 @@ export const SITE_AGENT_CLIENTS: Record<SiteAgentClientId, SiteAgentClient> = {
     id: SITE_AGENT_CLIENT_IDS.CURSOR,
     kind: SITE_AGENT_CLIENT_KINDS.LOCAL,
     builder: false,
+    keyAlone: false,
     docs: 'https://docs.grok.com/build/agents-window/mcp',
     setups: [
       {
@@ -311,6 +318,7 @@ export const SITE_AGENT_CLIENTS: Record<SiteAgentClientId, SiteAgentClient> = {
     id: SITE_AGENT_CLIENT_IDS.CODEX,
     kind: SITE_AGENT_CLIENT_KINDS.LOCAL,
     builder: false,
+    keyAlone: false,
     docs: 'https://learn.chatgpt.com/docs/extend/mcp?surface=cli',
     setups: [
       {
@@ -340,6 +348,7 @@ export const SITE_AGENT_CLIENTS: Record<SiteAgentClientId, SiteAgentClient> = {
     id: SITE_AGENT_CLIENT_IDS.GITHUB_COPILOT,
     kind: SITE_AGENT_CLIENT_KINDS.LOCAL,
     builder: false,
+    keyAlone: false,
     docs: 'https://code.visualstudio.com/docs/agents/reference/mcp-configuration',
     setups: [
       {
@@ -376,6 +385,7 @@ export const SITE_AGENT_CLIENTS: Record<SiteAgentClientId, SiteAgentClient> = {
     id: SITE_AGENT_CLIENT_IDS.GEMINI_CLI,
     kind: SITE_AGENT_CLIENT_KINDS.LOCAL,
     builder: false,
+    keyAlone: false,
     docs: 'https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md',
     setups: [
       {
@@ -411,6 +421,7 @@ export const SITE_AGENT_CLIENTS: Record<SiteAgentClientId, SiteAgentClient> = {
     id: SITE_AGENT_CLIENT_IDS.V0,
     kind: SITE_AGENT_CLIENT_KINDS.HOSTED,
     builder: true,
+    keyAlone: true,
     docs: 'https://v0.app/docs/MCP',
     setups: [
       {
@@ -428,6 +439,7 @@ export const SITE_AGENT_CLIENTS: Record<SiteAgentClientId, SiteAgentClient> = {
     id: SITE_AGENT_CLIENT_IDS.BOLT,
     kind: SITE_AGENT_CLIENT_KINDS.HOSTED,
     builder: true,
+    keyAlone: true,
     docs: 'https://support.bolt.new/integrations/mcp',
     setups: [
       {
@@ -456,6 +468,7 @@ export const SITE_AGENT_CLIENTS: Record<SiteAgentClientId, SiteAgentClient> = {
     id: SITE_AGENT_CLIENT_IDS.LOVABLE,
     kind: SITE_AGENT_CLIENT_KINDS.HOSTED,
     builder: true,
+    keyAlone: true,
     docs: 'https://docs.lovable.dev/integrations/custom-mcp',
     setups: [
       {
@@ -481,6 +494,7 @@ export const SITE_AGENT_CLIENTS: Record<SiteAgentClientId, SiteAgentClient> = {
     id: SITE_AGENT_CLIENT_IDS.REPLIT,
     kind: SITE_AGENT_CLIENT_KINDS.HOSTED,
     builder: true,
+    keyAlone: false,
     docs: 'https://docs.replit.com/build/connect-via-mcp',
     setups: [
       {
@@ -496,6 +510,51 @@ export const SITE_AGENT_CLIENTS: Record<SiteAgentClientId, SiteAgentClient> = {
     ],
     notes: [SITE_AGENT_HOSTED_NOTE, SITE_AGENT_BUILDER_NOTE],
   },
+}
+
+export const SITE_AGENT_VALUE_IDS: SiteAgentValueIds = {
+  ADDRESS: 'address',
+  HEADER: 'header',
+  TOKEN: 'token',
+  KEY: 'key',
+}
+
+export const siteAgentValues = (client: SiteAgentClient): PropertyListItem[] => {
+  const address: PropertyListItem = {
+    id: SITE_AGENT_VALUE_IDS.ADDRESS,
+    label: m['site.agentClient.valueAddress'](),
+    tokens: [
+      { text: BACKEND_URL, kind: TOKEN_KINDS.STRING },
+      { text: SITE_AGENT_PATH, kind: TOKEN_KINDS.PATH },
+    ],
+  }
+  if (client.keyAlone) {
+    return [
+      address,
+      {
+        id: SITE_AGENT_VALUE_IDS.KEY,
+        label: m['site.agentClient.valueKey'](),
+        tokens: [{ text: SITE_AGENT_KEY_SAMPLE, kind: TOKEN_KINDS.HOLE }],
+      },
+    ]
+  }
+
+  return [
+    address,
+    {
+      id: SITE_AGENT_VALUE_IDS.HEADER,
+      label: m['site.agentClient.valueHeader'](),
+      tokens: [{ text: SITE_AGENT_HEADER, kind: TOKEN_KINDS.KEY }],
+    },
+    {
+      id: SITE_AGENT_VALUE_IDS.TOKEN,
+      label: m['site.agentClient.valueToken'](),
+      tokens: [
+        { text: SITE_AGENT_BEARER, kind: TOKEN_KINDS.KEYWORD },
+        { text: SITE_AGENT_KEY_SAMPLE, kind: TOKEN_KINDS.HOLE },
+      ],
+    },
+  ]
 }
 
 export const siteAgentClientOf = (id: string): SiteAgentClient | null => {

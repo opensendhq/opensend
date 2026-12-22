@@ -12,16 +12,18 @@ import { HOMEPAGE_INSET_CLASS } from '@/constants/homepage'
 import {
   SITE_REACT_EMAIL_BLOCKS,
   SITE_REACT_EMAIL_KEEP,
+  SITE_REACT_EMAIL_MARK,
   SITE_REACT_EMAIL_QUESTIONS,
   SITE_REACT_EMAIL_SEND,
 } from '@/constants/site-react-email'
 import { TEMPLATE_FEATURED_COUNT } from '@/constants/templates'
 import { siteTemplateLooks, siteTemplates, templatesFeatured } from '@/lib/templates'
-import { ArrowRight, Atom, Layout, Stack } from '@phosphor-icons/react'
+import { ArrowRight, Layout, Stack } from '@phosphor-icons/react'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
 import { Reveal } from '@repo/ui/components/reveal'
+import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
 import { CODE_LANGUAGES } from '@repo/ui/constants/docs'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 import { cn } from '@repo/ui/lib/utils'
@@ -36,6 +38,7 @@ export function SiteReactEmail() {
         lead={m['site.reactEmail.heroLead']()}
         rest={m['site.reactEmail.heroRest']()}
         docs={docsPagePath('templates')}
+        tag={{ brand: SITE_REACT_EMAIL_MARK, label: m['homepage.pages.reactEmailTitle']() }}
         aside={
           <SiteSnippet
             code={SITE_REACT_EMAIL_SEND}
@@ -47,7 +50,7 @@ export function SiteReactEmail() {
       />
       <HomepageSection className="bg-border grid gap-px lg:grid-cols-2">
         <SiteIntro
-          icon={Atom}
+          icon={BRAND_ICONS.REACT}
           label={m['site.reactEmail.sendLabel']()}
           lead={m['site.reactEmail.sendLead']()}
           rest={m['site.reactEmail.sendRest']()}

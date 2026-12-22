@@ -33,7 +33,6 @@ import {
   PaperPlaneTilt,
   Paperclip,
   Question,
-  Robot,
   Sparkle,
   SquaresFour,
   Stack,
@@ -49,6 +48,7 @@ import {
 } from '@repo/api/constants/product-config'
 import { TIME_RANGES } from '@repo/api/constants/ranges'
 import type { TimeRange } from '@repo/api/types/types/ranges'
+import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
 import type { RevealTag } from '@repo/ui/types/types/ui'
 import { m } from '@repo/messages/paraglide/messages'
 import type { CSSProperties } from 'react'
@@ -275,7 +275,7 @@ export const HOMEPAGE_SECTION_MARKS: Record<HomepageSectionId, HomepageSectionMa
   },
   [HOMEPAGE_SECTION_IDS.AGENTS]: {
     tone: FEATURE_TONES.VIOLET,
-    icon: Robot,
+    icon: BRAND_ICONS.MCP,
     name: () => m['homepage.agents.name'](),
   },
   [HOMEPAGE_SECTION_IDS.DEVELOPERS]: {
@@ -328,6 +328,8 @@ export const HOMEPAGE_RAILS_CLASS: string = 'mx-auto w-full max-w-[1200px] borde
 
 export const HOMEPAGE_SECTION_CLASS: string = 'scroll-mt-14 border-b outline-none'
 
+export const HOMEPAGE_HERO_SECTION_CLASS: string = 'relative isolate overflow-y-clip'
+
 export const HOMEPAGE_SECTION_FADE: number = 0.7
 
 export const HOMEPAGE_INSET_CLASS: string = 'px-6 sm:px-10 lg:px-16'
@@ -357,7 +359,7 @@ export const HOMEPAGE_LEDE_CLASS: string =
   'text-muted-foreground text-[17px] leading-[1.55] sm:text-[19px]'
 
 export const HOMEPAGE_STICKER_ROW_CLASS: string =
-  'pointer-events-none absolute -top-[3.4rem] right-10 z-10 flex items-start gap-3 max-md:-top-[3.6rem] max-md:right-3 max-md:origin-bottom-right max-md:scale-[0.74] lg:right-20'
+  'pointer-events-none absolute -top-[3.4rem] right-10 z-10 flex items-start gap-3 max-md:-top-[3.6rem] max-md:right-3 max-md:origin-bottom-right max-md:scale-[0.74] max-[21.875rem]:scale-[0.66] lg:right-20'
 
 export const HOMEPAGE_STICKER_DROP: number = 18
 

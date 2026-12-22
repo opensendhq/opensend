@@ -190,6 +190,7 @@ export const BLOG_COVER_IMAGE_CLASS: string =
 
 export const BLOG_COVER_LEAD_SIZES: string = '(min-width: 800px) 736px, 100vw'
 
-export const BLOG_COVER_ROW_SIZES: string = '(min-width: 1024px) 288px, 100vw'
+export const BLOG_COVER_ROW_SIZES: string =
+  '(min-width: 1024px) 288px, (min-width: 576px) 448px, 100vw'
 
 export const BLOG_COVER_WIDTH_UNIT: string = 'w'

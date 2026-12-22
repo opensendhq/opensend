@@ -1,6 +1,7 @@
 import { HomepageSiteLink } from '@/components/homepage/homepage-site-link'
 import { HomepageStars } from '@/components/homepage/homepage-stars'
 import { HOMEPAGE_NAV_CARD_CLASS, HOMEPAGE_NAV_STAMP_CLASS } from '@/constants/homepage-site'
+import { homepageMenuLine } from '@/lib/homepage-site'
 import type { HomepageNavCardProps } from '@/types/interfaces/homepage'
 import { ArrowUpRight } from '@phosphor-icons/react'
 import { NavigationMenuLink } from '@repo/ui/components/navigation-menu'
@@ -33,7 +34,7 @@ export function HomepageNavCard({ card }: HomepageNavCardProps) {
               {card.title()}
             </span>
             <span className="text-muted-foreground mt-0.5 block text-xs leading-[1.5]">
-              {card.lede()}
+              {homepageMenuLine(card)}
             </span>
           </span>
         </HomepageSiteLink>

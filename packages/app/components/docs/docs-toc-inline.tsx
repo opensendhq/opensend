@@ -1,4 +1,4 @@
-import { docsHashOf } from '@/lib/docs'
+import { docsHashOf } from '@/lib/docs-blocks'
 import type { DocsTocProps } from '@/types/interfaces/docs'
 import { CaretDown, ListDashes } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'

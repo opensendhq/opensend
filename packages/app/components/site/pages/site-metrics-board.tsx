@@ -13,6 +13,7 @@ import { StatTile } from '@repo/ui/components/analytics/stat-tile'
 import { Badge } from '@repo/ui/components/badge'
 import { Panel } from '@repo/ui/components/overview/panel'
 import { TIMELINE_TONES } from '@repo/ui/constants/shell'
+import { FigureContext } from '@repo/ui/lib/figure-context'
 import { useMemo } from 'react'
 
 export function SiteMetricsBoard({
@@ -60,13 +61,15 @@ export function SiteMetricsBoard({
           />
         </div>
       ) : null}
-      <Panel
-        title={m['homepage.console.metricsChart']()}
-        hint={m['site.metrics.chartHint']({ count: view.rows.length })}
-        action={filter ? <Badge variant={TIMELINE_TONES.NEUTRAL}>{filter}</Badge> : undefined}
-      >
-        <EntityStack overlaid series={view.series} rows={view.rows} height={height} />
-      </Panel>
+      <FigureContext value>
+        <Panel
+          title={m['homepage.console.metricsChart']()}
+          hint={m['site.metrics.chartHint']({ count: view.rows.length })}
+          action={filter ? <Badge variant={TIMELINE_TONES.NEUTRAL}>{filter}</Badge> : undefined}
+        >
+          <EntityStack overlaid series={view.series} rows={view.rows} height={height} />
+        </Panel>
+      </FigureContext>
     </div>
   )
 }

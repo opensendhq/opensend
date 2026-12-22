@@ -3,6 +3,7 @@ import { BLOG_COVER_SCENES } from '@/constants/blog-cover-scenes'
 import { BLOG_COVER_STICKER_PLATFORM } from '@/constants/blog-cover-stickers'
 import { BLOG_LINKS } from '@/constants/blog-links'
 import { BLOG_SLUGS } from '@/constants/blog-slugs'
+import { BLOG_TOPIC_IDS } from '@/constants/blog-topic-ids'
 import { docsList, docsNote, docsTable, docsText } from '@/constants/docs'
 import { BLOG_SOURCES_READ_ON } from '@/constants/blog'
 import { SITE_SERVER_ENGINE_VERSION } from '@/constants/site-changelog-server'
@@ -27,7 +28,7 @@ export const BLOG_POST_PLATFORM: BlogPost = {
   published: '2026-12-05',
   updated: '2026-12-17',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
-  topic: () => m['blog.topics.explainers'](),
+  topics: [BLOG_TOPIC_IDS.EXPLAINERS],
   cover: {
     tone: FEATURE_TONES.VIOLET,
     scene: BLOG_COVER_SCENES.STACK,

@@ -358,7 +358,7 @@ product with nothing. That was the owner's choice (2026-11-27), after a version 
 against Resend and a purple one were both sent back. On 2026-12-05 he asked for one comparison,
 of price, on the pricing page and on the homepage (The price comparison, below). Nothing else on
 the page compares. On 2026-12-12 he asked for the hero's tag to name Resend: it reads "Open
-source Resend alternative", with Resend's mark. On
+source Resend alternative", with Resend's mark before the name. On
 2026-11-28 he asked for the look of chatwoot.com's site to be worked into it, and chose pixel
 patterns, tags and stickers, numbered steps, strip cards and colour bands, one flat colour for
 each feature, and sections that differ in shape. The pieces are shared ones and are described in
@@ -395,7 +395,7 @@ files of the same names under `types/interfaces` and `types/types`.
 
 | Section | Component | Tone | Shape |
 | --- | --- | --- | --- |
-| Hero | `HomepageHero` | blue | A pixel field behind the tag "Open source Resend alternative", with Resend's mark in its tile (`ResendIcon`, from simple-icons; the owner's request of 2026-12-12), which is a link to the repository and carries its star count (`HomepageSourceTag`), the headline "Email for developers, agents and marketing teams", three sentences and one row: Get started as a split button (`HomepageGetStarted`), whose second half opens a hard-edged menu, "Set it up from your agent": the sentence to paste, a Copy row, four coding agents as links to their pages and "6 more agents". That half shows three agent marks beside its arrow, and they turn through every agent that has a mark (`HomepageAgentTicker`, `HOMEPAGE_TICKER_AGENTS`), so that the button says what the menu holds: the owner asked for that when he saw a bare arrow. Beside it `HomepageHostLinks`: "or self-host on", the marks of the hosts of `HOMEPAGE_INSTALL_HOSTS` as links to the self-hosting page, each with its name on hover, and a server icon for any other server, with no words, which is also his wording. With the hosts added the owner found two "or" groups in one row messy and asked for the dropdown on Get started, with "or self-host" beside it. The hero has no "Star on GitHub" button: the star count is in the tag, where he asked for it the same day. Then the console in a window that rises from the foot of the section, with `FigureTabs` over it (Emails, Metrics, Domains) and two stickers on its top edge |
+| Hero | `HomepageHero` | blue | A pixel field as wide as the window (`docs/design-system.md`, Tones and pixels) behind the tag "Open source Resend alternative" (`HomepageSourceTag`), a link to the repository with GitHub's mark in its tile, Resend's mark in the colour of the words before the name (the owner placed both on 2026-12-22) and the star count, the headline "Email for developers, agents and marketing teams", a description of the product in two paragraphs of one line each (`homepage.hero.lede` and `homepage.hero.ledeHost`: what it is, then how far it goes and where it runs; the owner asked for two on 2026-12-22, and one of about 85 characters stays on its line from 820 pixels up) and one row: Get started as a split button (`HomepageGetStarted`), whose second half opens a hard-edged menu, "Set it up from your agent": the sentence to paste, a Copy row, four coding agents as links to their pages and "6 more agents". That half shows three agent marks beside its arrow, and they turn through every agent that has a mark (`HomepageMarkTicker`, `HOMEPAGE_START_MARKS`), so that the button says what the menu holds: the owner asked for that when he saw a bare arrow. Beside it Self-host (`HomepageInstall`), one button in the outline look, whose own marks are those of Docker, Hetzner, DigitalOcean and Coolify. No line divides either button, the owner's word of 2026-12-22: both halves of Get started light up together under the pointer, and the arrow or the caret that moves says which one a click will reach. Self-host opens a panel under itself with every way to run the server (The Self-host button, below). The owner asked for it on 2026-12-22, and it took the place of the words "or self-host on" with a row of host marks that led to the self-hosting page. The hero has no "Star on GitHub" button: the star count is in the tag, where he asked for it. The two paragraphs are general on purpose: on 2026-12-22 he asked for a description of the product there, and not an explanation of its details. Then the console in a window that rises from the foot of the section, with `FigureTabs` over it (Emails, Templates, Automations, Metrics, Domains; he asked for the second and the third on 2026-12-22) and two stickers on its top edge: the MCP server with the number of its tools (`HOMEPAGE_AI_TOOLS`), the larger one since the owner said on 2026-12-22 that MCP is the main one there, and the SDK with the number of its languages (`DESIGN_SYSTEM_API_SDK_LANGUAGES`). Both numbers are counted from the lists, and no sticker repeats the star count of the tag |
 | Stack | `HomepageWorksOn` | | One strip. On the left "Open source stack. Your server or ours.", a link to the self-hosting page. On the right the parts it is made of and the places it runs, each a mark in a tile (`HomepageStackMark`), moving slowly in a loop (`HOMEPAGE_STACK_PARTS` in `constants/homepage-stack.ts`: Bun, Hono, React Router, SQLite, Better Auth, Cloudflare Workers, the platform, then the hosts of `HOMEPAGE_INSTALL_HOSTS`: Hetzner, DigitalOcean and Fly.io). The list is drawn twice and moved by `animate-marquee-x` (`packages/ui/styles/globals.css`); the second copy is hidden from screen readers, the strip stops under the pointer, and it stands still for a reader who asked for less motion. It replaced, on 2026-12-06, the two rows that named the platform, "Your server" and the one-click hosts |
 | Send | `HomepageSend` | blue | `StepList` of the four ways to call (`HOMEPAGE_DOOR_STEPS`: SDK, API, CLI, MCP) beside a `FigureStage` with tabs for the kind of email (`HOMEPAGE_SEND_KIND_ENTRIES`: transactional, marketing, template, scheduled), the call being typed and the email landing, then four facts in a strip (`HomepageFacts`) |
 | Templates | `HomepageTemplates` | amber | A stage with six ready-made templates, each drawn by the API in another of its looks (`HomepageTemplateGallery`, `SITE_STARTERS`), beside four facts as a list with icon tiles (`HomepageFactList`) |
@@ -408,11 +408,12 @@ files of the same names under `types/interfaces` and `types/types`.
 | Open source | `HomepageOpenSource` | neutral | "Yours to change.", a button to the repository and a link to the About page, three numbered cells (`HOMEPAGE_SHAPE_STEPS`: add a method, remove one, keep it small) and four facts in a strip (`HOMEPAGE_TRUST_FACTS`: nothing held back, privacy first, secrets sealed, same code). Each sentence is one the About page or this file also makes |
 | Hosting | `HomepageSelfHost` | neutral | The dark band. "Three ways to run it." with "Use our cloud" and "Host it yourself", beside one card with the three ways as numbered rows that are links (`HOMEPAGE_HOSTING_WAYS`: we host it, you host it on the platform, you host it without the platform. The third row was marked Soon until 0.2.0 carried the engine, and the second names OpenEmail beside the platform since that version is out). Below them two cards of the same kind (`HomepageHostingCard`): "What you own" (`HOMEPAGE_OWNED_PARTS`: Bun, SQLite, a folder, Better Auth and the platform, each with what it is for) and "How you start" (`HOMEPAGE_START_STEPS`: run it, make the owner account, connect sending, send the first email), whose footer links to the self-hosting page. The two cards replaced, on 2026-12-06, the typed terminal and the line about one-command installs; `/self-host` leads with that one line since 2026-12-13. Below `lg` every card stacks |
 | Questions | `HomepageQuestionGroups` | neutral | Thirty-six questions in six groups of six, each group a cell with a tile in its colour, its name as a stamp and its own `FaqList` (`HOMEPAGE_QUESTION_GROUP_MARKS`, `homepageQuestionGroups` in `lib/homepage-questions.ts`). Most answers are the sentences a site page already gives, read from the same message key, so a fact is written once. `HomepageQuestions`, with one list beside the intro, stays the questions block of every other page |
-| Closing | `HomepageClosing` | blue | A band with the hero's pixel field, one sentence and the two buttons |
+| Closing | `HomepageClosing` | blue | A band as wide as the window with the hero's pixel field, one sentence and the two buttons |
 
-A `HomepageDivider`, a thin strip of grey squares, sits after Works on, after Templates, before
-the Hosting band, so that its tilted tag lies over the strip and not over the text of the section
-above, and after the Hosting band. The MCP band follows AI with no strip between them.
+A `HomepageDivider`, a strip of grey squares as wide as the window, sits after Works on, after
+Templates, before the Hosting band, so that its tilted tag lies over the strip and not over the
+text of the section above, and after the Hosting band. The MCP band follows AI with no strip
+between them.
 
 **No plans on the homepage.** The homepage had a plans section until 2026-12-05, Self-hosted
 beside the plans. The owner took it off: `/pricing` is a page of its own, the header links to it,
@@ -482,7 +483,7 @@ connect and send a first email. It is shown in the
 menu of the Get started button (`HomepageGetStarted`), which has the hard edge of a tag in the
 hero's tone: a stamp, the sentence, a row that copies it and stays open to say Copied, then the
 agents as links to their pages. The menu lines up with the left edge of the button, whose width
-it reads when it opens. The agents in the menu are
+it reads when it opens, and hangs below it as the Self-host panel does. The agents in the menu are
 `HOMEPAGE_PROMPT_AGENT_IDS`, four coding agents with a mark (`BRANDS` in
 `packages/ui/constants/docs.ts`, drawn by `LanguageMark`): Claude Code, Grok Build (the id
 `cursor`, with the mark `grok-build`), GitHub Copilot and Gemini CLI. The other six are behind
@@ -491,6 +492,23 @@ for. A mark takes the colour the icon set gives it, with two exceptions. Fly.io'
 purple of its own logo file (`BRAND_FLY_PURPLE`), which the owner asked for, since the set's
 colour for it is a navy that reads as black. Better Auth's, white in the set, is drawn black
 (`BRAND_BETTER_AUTH_BLACK`).
+
+**The Self-host button.** It opens a dropdown (`HomepageInstallMenu`), which the owner asked for on
+2026-12-22 in place of a dialog. The panel has the edge of a tag in the hero's tone, as the menu of
+Get started has, and always hangs below the button, so it never covers the headline: the page moves
+up by what does not fit (`useMenuBelow`, `docs/design-system.md`, Menus and dialogs). The ways are
+one list, `HOMEPAGE_INSTALL_WAYS` (`constants/homepage-install.ts`), drawn by `FigureTabs rail`: one
+under the other beside the way that is open, and in two columns above it on a phone. A Linux server
+is open first, with the one line that installs the image, as the owner asked, and Docker, Hetzner,
+DigitalOcean, Coolify, Fly.io, any platform and no Docker follow. A way has a title, a sentence, the
+commands to copy, the file of `apps/server/deploy` it uses, linked on GitHub
+(`GITHUB_WEB_PATHS.DEPLOY_FILE`), and the section of the hosting guide that explains it. The
+commands are the constants the guide prints, so the two cannot disagree, and the long ones are
+broken before each flag (`homepageInstallFlags`). Coolify has no command, because its file is
+pasted. A way with no `recipe` is marked Soon and cannot be chosen, which is Fly.io until its file
+has run there (Hosting, In containers): giving it a `recipe` is all that turns it on.
+`test/site-installer.test.ts` in `apps/api` holds the first command to the installer the site
+serves, and every file and section to one that exists.
 
 **The templates.** `bun run docs:reference` in `apps/api` draws six ready-made templates with the
 function behind `templates.starter` (`starterDrawn`), one in each look, and writes them with the
@@ -533,6 +551,10 @@ The page has a visible structure, and every block sits in it:
 - `HomepageFrame` draws the header, the `<main>` between two rails (`HOMEPAGE_RAILS_CLASS`: 1200
   pixels wide with a border on each side) and the footer between the same rails. The homepage and
   every other site page share it.
+- Only a pattern goes past the rails: the pixel field of a hero (`HomepageHeroSection`) and of the
+  closing band, the strips between sections and the ends of a band reach both edges of the
+  window. What a visitor reads or clicks stays between the rails. The owner asked for both
+  halves of that on 2026-12-22.
 - `HomepageSection` is one band across the rails with a border under it and no padding of its own.
   What sits in it takes `HOMEPAGE_INSET_CLASS`.
 - Cells are divided by lines, never by cards floating in space. A row of cells is a grid with a
@@ -572,7 +594,8 @@ no `data-site` attribute any more, and `apps/web/app/app.css` holds only the `@s
   blue accent the site had (`--site-accent`, which is gone). A tone fills a tag's icon tile, a
   pixel pattern, the line of an open step and a band, and nothing else. Change a tone in
   `design-system.css`, in one place for each theme. The sign-in page shows `HomepagePanel` with
-  the live emails card (`HomepageHeroCard`) and the hero's two stickers on it.
+  the live emails card (`HomepageHeroCard`) and two stickers on it, one for the MCP server and one
+  for GitHub.
 - **Buttons are black and white**: the design system's primary and outline buttons. Their soft
   shadows are part of `Button` inside the scope, so no page adds one.
 - **The typeface** is Geist, with headings in medium weight and tight tracking
@@ -597,7 +620,7 @@ the owner then asked for it everywhere.
 The page moves, and each movement is the feature at work:
 
 - The hero's console turns its own pages (`HOMEPAGE_CONSOLE_CYCLE_MS`) until a tab is picked, and
-  a few squares of its pixel field change strength now and then (`alive` on `PixelField`).
+  the clouds of its pixel field drift slowly behind it.
 - Send types its call when it is reached (`HomepageSendCode`, `useTypedCount`), then the answer
   arrives and the email lands (`HomepageSendDelivery`: waiting, queued, delivered, or scheduled
   for the kind that is sent later). It moves on to the next way to call and the next kind of
@@ -632,7 +655,10 @@ What the page shows is taken from the product, so a change there reaches the pag
 
 - The console in the hero is the real `ShellSidebar`, `ShellNav`, `ShellPage`, `StatTile`,
   `EntityStack` and `DataTable` with sample rows, inside an `inert` frame, and its page title has
-  the same tone tile the dashboard gives that page.
+  the same tone tile the dashboard gives that page. The rows of Templates and Automations are in
+  `homepage-console-lists.ts`. An automation there takes its name and its sentence from the starter
+  a customer can begin with (`dashboardAutomationStarter`), and its table keeps four of the
+  dashboard's columns (`HOMEPAGE_AUTOMATION_COLUMNS`), because the window is narrower than the app.
 - The calls of Send are printed by `designSystemApiSections`, the function behind the
   dashboard's own API panel, for the SDK, cURL, the CLI and an agent (`homepageDoorSample`), so
   the page never shows a call the product would not print.
@@ -666,11 +692,10 @@ The compiler rewrites every file under `packages/messages/paraglide`.
 The repository the page links to is `REPOSITORY_OWNER` and `REPOSITORY_NAME` in `PRODUCT_CONFIG`
 (`apps/api/src/constants/product-config.ts`). These places show its stars: the banner above the
 header, the `HomepageGithubButton` in the header and the closing band, the tag above the hero's
-headline, the "Source on GitHub" row of the Self-host menu and the card of the Company menu
-(`HomepageStars`, `useHomepageStars`), and since 2026-12-05 the docs' top bar and the phone menu
-too. The footer's links and the Open source section's button show none. The count is asked from
-GitHub's public API in the
-visitor's browser (`lib/homepage-stars.ts`), and it is always a number. The owner asked that day
+headline (not under 350 pixels, where it has no room), the "Source on GitHub" row of the Self-host
+menu and the card of the Company menu (`HomepageStars`, `useHomepageStars`), and since 2026-12-05
+the docs' top bar and the phone menu too. The footer's links and the Open source section's button
+show none. The count is asked from GitHub's public API in the visitor's browser (`lib/homepage-stars.ts`), and it is always a number. The owner asked that day
 why the header showed none ("everywhere we need to show the stars ... if 0 stars, the repo I
 have, or not found, we show 0"): GitHub answers 60 requests an hour from one address, and any
 failure used to hide the number. Now the last count that arrived is kept in the browser
@@ -688,62 +713,68 @@ within ten minutes.
 ### The header, the footer and the pages behind them
 
 `HOMEPAGE_SITE_MENUS` in `constants/homepage-site.ts` is the site map, and it is written once. A
-menu has groups of links and, beside them, cards. A link has a title, one sentence, an icon and
-either a path of ours (`to`) or an address elsewhere (`href`). A menu may also have a `strip`: one
+menu has groups of links and, beside them, cards. A link has a title, one sentence (`lede`), an icon
+and either a path of ours (`to`) or an address elsewhere (`href`), and a shorter sentence for the
+menus (`menuLine`) when the first is longer than one line there. A menu may also have a `strip`: one
 row under its groups, a stamp and bare names. The Features menu has the only one, "Built for",
 with the three pages for who the product is for (`HOMEPAGE_BUILT_FOR_LINKS`: Developers, Agents,
 Marketing teams). Three things are drawn from the map:
 
 - **The header** (`HomepageHeader`). From `lg` up `HomepageNav` draws one menu per entry with the
   shared `NavigationMenu` of `packages/ui`, and `HomepageNavPanel` fills it: rows with an icon and
-  the sentence (`ListItem`), bare names (the agents), the cards and, under the groups, the strip
-  as one row of names with their icons. A panel has the hard edge of
-  a tag and is divided into cells by hairlines, with the name of each group as a stamp
-  (`docs/design-system.md`, Menus and dialogs). Below `lg`
-  `HomepageMobileNav` opens the same map in a sheet, one section per menu. Pricing is a plain
-  link, and it comes straight after the Features menu in both (`HOMEPAGE_NAV_PRICING_AFTER`),
-  where the owner asked for it on 2026-12-05. The logo (`HomepageHomeLink`) has a second line
-  under the name, "by" (`homepage.nav.by`) and the platform's logo (`AppLogo` of `packages/ui`,
-  labelled with `APP_NAME`), wherever it is drawn: the header, the footer's bar, the docs top bar
-  and the sign-in page. He asked for it the same day and called it very important. `AppLogo`
-  draws the mark and the name as outlines, worked out from the glyph table of the platform's own
-  repository, so no font is loaded for it (`docs/design-system.md`, The logo). The Self-host menu
-  carries the owner's message: run your own email platform. Since 2026-12-16 it sets the two
-  ways of running the product side by side, which he asked for that day in front of a picture
-  of it ("we should separate it, you run on our cloud or run on your own on top of ... services
-  that we are allowing"). Its line says both (`homepage.menu.selfHostNoteOut`: use our cloud, or
-  run your own email platform on a server of yours, which sends with its own engine, through
-  the platform or through OpenEmail), and it has three groups. "We host it" holds Our cloud,
-  which leads to sign-in in the same tab, and Cloud or self-host, the page that says when each
-  fits (The pages behind the menus, below). Our cloud is a link with an `href` and `sameTab`:
-  the app is another address, a link of the map with a `to` is rendered as a page of the site,
-  and an `href` alone opens a new tab. "You host it" holds Self-hosting and the repository. "It
-  sends through" lists the four ways a server of one's own sends: the platform, the engine,
-  OpenEmail and Cloudflare Email (`HOMEPAGE_PROVIDER_LINKS`, built from `SITE_SENDING_WAYS`,
-  which the `/self-host` page draws its cards from too). A way that no published version of the
-  server carries has the Soon badge, and a way with no page of its own, the engine alone since
-  2026-12-16, leads to `/self-host`, where its card is. Until 2026-12-15 the column held the
-  platform alone. That day the owner sent a picture of it and asked for the rest: "doesn't show
-  here open email or the coming soon ones ... include it everywhere how we include the others".
-  The trigger still reads "Self-host": he asked for the panel to be separated, not for another
-  word in the header, and the footer and the phone menu list the same links under it.
-- **The footer** (`HomepageFooter`) is three rows, about a third of the height it had before
-  2026-12-05, when the owner asked for it to be more compact and to match the rest:
-  - The site map, every link of it, in four cells divided by lines like the plan cells
-    (`HOMEPAGE_FOOTER_CELLS` says which menus share a cell, and `homepageFooterLinks` drops a card
-    or a strip link whose page a menu already lists, so no link is there twice: Agents stays in
-    the AI cell, and the Features cell ends with Developers and Marketing teams). A cell with one menu sets its
-    links in two columns, and a cell with two menus gives each a column. The pairs are chosen by
-    width: the two menus with a long link (Help and Self-host) sit second in their cell, which is
-    what lets every link fit on one line inside equal cells. The first cell starts on the inset
-    of the page and the last one ends on it. From `sm` to `xl` the cells are two by two, and on a
-    phone one under the other. The heads are uppercase stamps (`STRIP_LABEL_CLASS`).
-  - One bar that mirrors the header: the logo at the header's place and size
-    (`HomepageHomeLink`, which the header and the docs top bar use too), Pricing and the legal
-    links, then the status, the social links and the line "© year, the product's name. All
-    rights reserved." Since 2026-12-05 it has no star count and no theme control, at the
-    owner's word. Below `md` the bar is three rows: the logo and the status, the links and the
-    social links, then the rights line. It was checked at 360 and 320 pixels.
+  one line (`ListItem`), bare names (the agents), the cards and, under the groups, the strip
+  as one row of names with their icons. Every description in a menu is one line, which the owner
+  asked for on 2026-12-22 in front of a picture of two that wrapped. `homepageMenuLine` gives the
+  `menuLine` of a link, or its `lede` when that is short enough, and the grids of pages, the related
+  cards and the share pictures keep the whole sentence. `test/site-search.test.ts` in `apps/api`
+  refuses a row over 46 characters and a card over 36, the longest that fit today. A narrow
+  column holds less, so look at the menu at 1024 pixels after changing a line. A panel has the hard
+  edge of a tag and is divided into cells by hairlines, with the name of each group as a stamp
+  (`docs/design-system.md`, Menus and dialogs). Below `lg` `HomepageMobileNav` opens the same map in
+  a sheet, one section per menu. Pricing is a plain link, and it comes straight after the Features
+  menu in both (`HOMEPAGE_NAV_PRICING_AFTER`), where the owner asked for it on 2026-12-05. The logo
+  (`HomepageHomeLink`) has a second line under the name, "by" (`homepage.nav.by`) and the platform's
+  logo (`AppLogo` of `packages/ui`, labelled with `APP_NAME`), wherever it is drawn: the header, the
+  footer's bar, the docs top bar and the sign-in page. He asked for it the same day and called it
+  very important. `AppLogo` draws the mark and the name as outlines, worked out from the glyph table
+  of the platform's own repository, so no font is loaded for it (`docs/design-system.md`, The logo).
+  The Self-host menu carries the owner's message: run your own email platform. Since 2026-12-16 it
+  sets the two ways of running the product side by side, which he asked for that day in front of a
+  picture of it ("we should separate it, you run on our cloud or run on your own on top of ...
+  services that we are allowing"). Its line says both (`homepage.menu.selfHostNote`: use our cloud,
+  or run your own email platform on a server of yours), and it has three groups. "We host it" holds
+  Our cloud, which leads to sign-in in the same tab, and Cloud or self-host, the page that says when
+  each fits (The pages behind the menus, below). Our cloud is a link with an `href` and `sameTab`:
+  the app is another address, a link of the map with a `to` is rendered as a page of the site, and
+  an `href` alone opens a new tab. "You host it" holds Self-hosting and the repository. "It sends
+  through" lists the four ways a server of one's own sends: the platform, the engine, OpenEmail and
+  Cloudflare Email (`HOMEPAGE_PROVIDER_LINKS`, built from `SITE_SENDING_WAYS`, which the
+  `/self-host` page draws its cards from too). A way that no published version of the server carries
+  has the Soon badge, and a way with no page of its own, the engine alone since 2026-12-16, leads to
+  `/self-host`, where its card is. Until 2026-12-15 the column held the platform alone. That day the
+  owner sent a picture of it and asked for the rest: "doesn't show here open email or the coming
+  soon ones ... include it everywhere how we include the others". The trigger still reads
+  "Self-host": he asked for the panel to be separated, not for another word in the header, and the
+  footer and the phone menu list the same links under it.
+- **The footer** (`HomepageFooter`) is the site map, one bar and a rule, as compact as the owner
+  asked for on 2026-12-05. On 2026-12-22 he asked for Pricing, the legal pages and the status among
+  the links and not in the bar:
+  - The site map, every link of it, in four cells divided by lines like the plan cells.
+    `HOMEPAGE_FOOTER_CELLS` holds the columns of each cell and the groups that stand under each
+    other in a column: Features, AI, Docs beside Help with Legal under it, and Company beside
+    Self-host. A group is a `HomepageFooterGroup`, a stamp (`STRIP_LABEL_CLASS`) over its links. Two
+    things are in no menu of the header and are added here: Legal is a group of the footer alone
+    (`HOMEPAGE_FOOTER_LEGAL`: Terms, Privacy and Accessibility), and Pricing is the first link of
+    Company (`HOMEPAGE_FOOTER_FIRST`). `homepageFooterLinks` drops a card or a strip link whose page
+    a menu already lists, so no link is there twice: Agents stays in the AI cell, and the Features
+    cell ends with Developers and Marketing teams. A cell with one group sets its links in two
+    columns. The first cell starts on the inset of the page and the last one ends on it. From `sm`
+    to `xl` the cells are two by two, and on a phone one under the other.
+  - One bar: the logo at the header's place and size (`HomepageHomeLink`, which the header and the
+    docs top bar use too), the line "© year, the product's name. All rights reserved." beside it,
+    and the social links at its far end, as the owner asked on 2026-12-22. Since 2026-12-05 it has
+    no star count and no theme control, at his word. On a phone the rights line goes under the other
+    two.
   - A `HomepageDivider`, the rule the page uses between its parts, as the last line of the page.
 
   It has no sentence about the product, no trademark notice and no large name any more.
@@ -764,7 +795,8 @@ Marketing teams). Three things are drawn from the map:
   browser saw comes first: an API that does not answer is an outage whatever the status page
   says. It links to the status page (`statusPageHref`). In the footer it is `plain`: a square
   dot in the state's colour and the one word "Status", which is what the owner asked for on
-  2026-12-05. Pointing at it or focusing it opens a hard-edged card (`Tooltip` in its `edge`
+  2026-12-05. It is a link of the Help group there since 2026-12-22: the group draws a link that has
+  `status: true` (`constants/homepage-site.ts`) as this component. Pointing at it or focusing it opens a hard-edged card (`Tooltip` in its `edge`
   look) with the state as a stamp, the sentence above and one line on where it comes from
   (`HOMEPAGE_STATUS_NOTES`, or the note a reported state carries). On the support page it is a
   pill.
@@ -810,10 +842,11 @@ A page is built from the kit in `components/site/`:
 | Piece | What it is |
 | --- | --- |
 | `SitePage` | Sets the page's tone and adds the other pages of the menu (`SiteRelated`) and the closing band |
-| `SiteHero` | The pixel field, the tag of the menu, the headline, the two buttons and a figure beside or under them |
+| `SiteHero` | The pixel field, a tag, the headline, the two buttons and a figure beside or under them. The tag names the menu, or, on a page about one product, that product with its mark in its own colours: the `mark` of the page's link in the site map, or `brand` or `plain` in the hero's `tag` |
 | `SiteIntro` | The head of a section: a tag, a headline and a paragraph |
 | `SiteSteps` | Numbered steps that switch a figure, and turn by themselves until one is picked |
-| `SiteFigure`, `SiteWindow`, `SiteCard` | A pixel-framed stage, a still window for a table, and a card with a titled bar a visitor can use |
+| `SiteFigure`, `SiteWindow`, `SiteCard` | A pixel-framed stage, a still window for a table, and a card with a titled bar a visitor can use. The card has the hard edge of a tag (`EDGE_SURFACE_CLASS`), and its bar (`SiteCardHead`) is on dots |
+| `SiteRowsCard` | The same card for values to copy or facts to read, one row each (`PropertyList` in rows, `docs/design-system.md`). Its head joins the mark of the other product to ours (`SiteMarkPair`) beside a title and a sentence, and its foot holds the links |
 | `SiteSnippet` | A code card with a copy button |
 | `SiteSamples` | The tested example of one method (cURL, each SDK, CLI, MCP) with its answer, from the generated reference |
 | `SiteMethods` | A section with the table of a feature's methods: REST path, MCP tool, CLI command, each linked to the reference |
@@ -876,10 +909,18 @@ What the groups hold:
   a variable in a header). A client that calls from its own cloud is told that it needs a public
   https address. Since 2026-12-17 each client is shown with its own mark, at the owner's word
   that day ("i would love here to have the ai icons"): beside its name in the AI menu, on its
-  card on `/agents`, on the "More in AI" cards, and in one colour in the tag of its page and
-  on the homepage's MCP band. A client's link names its mark (`mark` on `HomepageSiteLink`,
-  set by `client()` in the site map), and `SitePageMark` draws the mark of the page one is
-  on. Codex is shown with OpenAI's mark, and so is ChatGPT in the copy menu of a docs page.
+  card on `/agents`, on the "More in AI" cards, and in one colour on the homepage's MCP band.
+  A client's link names its mark (`mark` on `HomepageSiteLink`, set by `client()` in the site
+  map). Since 2026-12-22 the tag of its page says its name with the mark in its own colours,
+  where it said AI with the mark in white, and the card on `/agents` has the mark in a tile
+  beside the name. Codex is shown with OpenAI's mark, and so is ChatGPT in the copy menu of a
+  docs page.
+  The hero of a client page holds what to paste (`SiteAgentClientValues`, a `SiteRowsCard`): the
+  address of the MCP server, the header and its value, each with a button that copies it, and
+  the key marked as the part to replace. The owner found the first version too plain that day
+  ("no copy ... they should be better, highlighted in colour"). It follows the client's own
+  steps, so it gives the key alone, with no header and no word Bearer, to the four that take it
+  that way (`keyAlone`: Claude, v0, Bolt and Lovable).
   The ten pages were read against each company's documentation again on 2026-12-17
   (`SITE_AGENT_CHECKED`). Claude's dialog now asks for a sign-in method and adds the word
   Bearer itself, so its steps say to paste the key alone, with a note for the other form of
@@ -938,8 +979,9 @@ What the groups hold:
   records, both read from the hosting page of the docs (`DOCS_PAGE_HOSTING`), so the site and
   the docs cannot say two things, then six differences to know before choosing and four
   questions. Its hero carried Soon until 0.2.0 was published, on 2026-12-15. Both provider pages
-  show the
-  settings a server reads with one card, `SiteSettingValues`. The engine's section on the
+  show the settings a server reads with one card, `SiteSettingValues` (a `SiteRowsCard`): a row
+  for each line of the settings file, its name and its value in the colours of code, the part to
+  replace marked, and a button that copies the line. The engine's section on the
   platform's page names the version that carries it. Its table of scopes names
   `profiles:write`, which the link has used since 2026-12-13, and the page says that the link
   makes a profile for each workspace inside the key's workspace, which a server of one's own
@@ -951,9 +993,8 @@ What the groups hold:
   Cloudflare Email, dont do the service name"): on the site, in the dashboard's greyed row and
   in the docs. Cloudflare's own product is still called Cloudflare Email Service, and a page of
   `docs/` that records a decision about it keeps that name. OpenEmail is shown with its own
-  mark wherever it has one (`HomepageMarkOpenEmail`, and `SiteOpenEmailMark`, the one-colour
-  form, in the tag of its page, where purple on the blue tile would not show). He asked for it
-  the same day ("we should use their logo everywhere"). OpenEmail is his own project, and the
+  mark wherever it has one (`HomepageMarkOpenEmail`, and on the grey tile of its page's tag).
+  He asked for it the same day ("we should use their logo everywhere"). OpenEmail is his own project, and the
   mark is the file its own site serves (`docs/design-system.md`, The logo).
   **`/providers/cloudflare`** (`SiteCloudflare`, since 2026-12-16) is the page of the way that
   is not built. He asked for it with the name: "even the soon has a page, we mentioned there
@@ -7548,10 +7589,9 @@ The frame is the docs' own, not the site's (`components/docs/docs-frame.tsx`):
   asked for and called very important: Copy page, View as Markdown (the page's own `.md`
   address, Pages made at build time), Open in ChatGPT, Claude or Perplexity, each with a
   sentence that names that address (`MARKDOWN_ASSISTANTS` in `constants/markdown.ts`, addresses
-  of the form `?q=`), and Connect an agent, which leads to the MCP guide. Claude and Perplexity
-  show their marks. ChatGPT shows a plain icon, because neither icon set has OpenAI's mark. On
-  the dev server the `.md` file does not exist, so View as Markdown opens the same text drawn
-  in the browser.
+  of the form `?q=`), and Connect an agent, which leads to the MCP guide. Each of the three shows
+  its own mark, and Connect an agent shows MCP's. On the dev server the `.md` file does not
+  exist, so View as Markdown opens the same text drawn in the browser.
 - **The first page** (`/docs`) has a head of its own (`DocsStartHero`, `DocsStartLinks`): a
   framed band with the Docs tag, the title, a pixel field in the docs' blue, and six cells in
   the colours of their features that lead to the main guides. The owner asked for "some
@@ -7688,15 +7728,20 @@ is refused there.
 
 The prose lives in typed constants, `packages/app/constants/docs-pages-*.ts`, as blocks (text,
 list, steps, code, samples, note, table, view, walkthrough) that `components/docs/docs-blocks.tsx`
-draws. A
+draws. The head of a guide (its slug, its title and its first line) is in `DOCS_HEADS`
+(`constants/docs-heads.ts`), apart from its text, so that a page that only names or links the guides
+loads none of them. A
 number in the prose is read from the API's constants and an example from the generated files, so
 neither can go stale. In text, backticks make code and `<page>words</page>` links to a page
 (`DOCS_LINKS` in `constants/docs-nav.ts`). The chrome (labels, table heads, everything the tester
 says) is in `en.json` under `docs`. A new folder that holds Tailwind classes for these pages needs
-a `@source` line in `apps/web/app/app.css`. A new page of prose is a constant in
-`docs-pages-*.ts` and one entry in a list of `constants/docs-nav.ts`: the sidebar, the pager and
-the search follow. Then run `bun run prerender:paths` in `apps/web`, and `bun run share:pictures`
-there with `bun run dev` running (Pages made at build time).
+a `@source` line in `apps/web/app/app.css`. A new page of prose is a head in `DOCS_HEADS`, a
+constant in `docs-pages-*.ts` that starts with that head, one entry in a list of
+`constants/docs-nav.ts`, from which the sidebar and the pager follow, and the same place in
+`DOCS_PAGES` (`constants/docs-pages.ts`), from which the page and the search do.
+`test/site-search.test.ts` fails while the two lists differ. Then run `bun run prerender:paths` in
+`apps/web`, and `bun run share:pictures` there with `bun run dev` running (Pages made at build
+time).
 
 **Connect other tools.** On 2026-12-12 the owner agreed to a guide in place of the three
 connections the Integrations tab of the settings marked Soon: `/docs/connections`
@@ -7763,7 +7808,10 @@ place of the one its mark has (`DOCS_SCENE_MARK_ICONS`):
   and copy that screen uses, with sample rows, inside an inert `SiteWindow` of a fixed height, so
   the page does not move when the step changes. `DOCS_SCENE_PICTURES` in
   `constants/docs-scene-pictures.ts` names the component that draws each scene, and one component
-  may draw several: it is given the scene and decides. A key action is drawn with `bind={false}`,
+  may draw several: it is given the scene and decides. Each component is loaded when it is first
+  drawn (`drawnLater`), so a guide loads the pictures it shows and none of the others. The step's
+  text changes at once, and the picture that is open stays until the next one has arrived
+  (`useDeferredValue` in `DocsWalkthrough`). A key action is drawn with `bind={false}`,
   so no shortcut of the dashboard fires on a docs page, and a dialog is `DialogFrame` inside a
   `Dialog` root with no portal and no scrim of its own.
 - **The kit** in `components/docs` keeps a new scene short. `DocsSceneWindow` is the window with
@@ -7827,7 +7875,8 @@ place of the one its mark has (`DOCS_SCENE_MARK_ICONS`):
   around a block (a table, a card, the fields of a dialog) takes
   `DOCS_WALKTHROUGH_BLOCK_MARK_CLASS`. A ring inside a card or a table cell is clipped, so ring
   the whole block from outside.
-- **The picture scrolls to its mark** when the step opens (`docsSceneScrollTop`). A block taller
+- **The picture scrolls to its mark** when the step opens (`docsSceneScrollTop` in
+  `lib/docs-blocks.ts`, called by `DocsWalkthroughPicture`). A block taller
   than the window stays where it is while its top is in the upper half, so a dialog keeps its
   title in view.
 - The first step is open when the page is built, so the picture is in the HTML, and nothing in a
@@ -7840,8 +7889,8 @@ place of the one its mark has (`DOCS_SCENE_MARK_ICONS`):
   the label of each picture, and the search and the blog's word count read the steps.
 - To add one: the label in `en.json` under `docs.scenes`, the scene and its marks in the two
   interfaces of `types/interfaces/docs.ts` and in `constants/docs-scenes.ts`, an icon for each
-  new mark, the component and its line in `DOCS_SCENE_PICTURES`, the `data-demo` on the real
-  control, then the block in the guide.
+  new mark, the component with its `drawnLater` constant and its line in `DOCS_SCENE_PICTURES`, the
+  `data-demo` on the real control, then the block in the guide.
 
 After changing a method, a description, a sample, an error, a scope or a snippet:
 
@@ -7853,10 +7902,10 @@ cd apps/api && bun run sdk:methods && bun run docs:reference && bun run test
 
 The owner asked for it on 2026-12-05: posts in the look of the site, with authors and their
 profiles, dates, and built to be found by search ("this is very important"). It lives at `/blog`
-(`APP_PATHS.BLOG`), one page for each post at `/blog/:post` and one for each author at
-`/blog/authors/:author`. The route files are `packages/app/app/blog/`, and the pages are
-`components/blog/`. A fourth route, `/blog/cover-sheet`, draws every cover and is what the
-cover files are made from (below).
+(`APP_PATHS.BLOG`), one page for each post at `/blog/:post`, one for each topic at
+`/blog/topics/:topic` and one for each author at `/blog/authors/:author`. The route files are
+`packages/app/app/blog/`, and the pages are `components/blog/`. One more route,
+`/blog/cover-sheet`, draws every cover and is what the cover files are made from (below).
 
 **A post is a typed constant**, like a docs page: one file, `constants/blog-post-<slug>.ts`,
 that exports a `BlogPost` (`types/interfaces/blog.ts`), and one line in `BLOG_POSTS`
@@ -7870,7 +7919,7 @@ post is the same component as in the docs. The fields:
 | `title`, `description` | The heading and the line under it, which is also the meta description and the card's summary |
 | `published`, `updated` | Days as `YYYY-MM-DD`. `updated` only when the substance changed |
 | `author` | An id from `BLOG_AUTHOR_IDS` |
-| `topic` | A message under `blog.topics`, shown as the tag |
+| `topics` | Ids from `BLOG_TOPIC_IDS`, the main one first. That one is the tag over the title, and the post is listed on the page of each (Topics, below) |
 | `cover` | The design of its picture: a tone, a scene, the scene's icons and words, and one or two stickers (The covers, below) |
 | `tldr` | Two to five sentences that each stand alone. They are the first box on the page |
 | `links` | Tag names for the text: `<pricing>the pricing page</pricing>` with `pricing: APP_PATHS.PRICING`. A path of the site or an `https` address. Every post takes `BLOG_LINKS` (`constants/blog-links.ts`), which also names each post, so posts link to each other |
@@ -7895,11 +7944,11 @@ and similar ones", made to be found by search.
 | `BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND` | Why the product is released | The site and the plans |
 | `BLOG_POST_WHAT_IT_IS` | What the product is | The feature pages, and the plan table through `homepagePricingRows` |
 | `BLOG_POST_ALTERNATIVES` | Which services stand in for Resend | Each service's own pages, read on 2026-12-05, quoted and listed as sources. Prices only for the two rivals in `homepage-compare.ts` |
-| `BLOG_POST_OPEN_SOURCE` | What an open source Resend has to do | `docs-pages-resend.ts` |
-| `BLOG_POST_MIGRATION` | How to move from Resend | `docs-pages-resend.ts` and the migration page |
+| `BLOG_POST_OPEN_SOURCE` | What an open source Resend has to do | `docs-pages-resend.ts`, with its examples from `docs-snippets.ts` |
+| `BLOG_POST_MIGRATION` | How to move from Resend | `docs-pages-resend.ts`, with its examples from `docs-snippets.ts`, and the migration page |
 | `BLOG_POST_PRICING` | What Resend costs | `HOMEPAGE_COMPARE_RESEND`, every number through the helpers |
 | `BLOG_POST_PLATFORM` | What the platform underneath is | The platform page, and the platform's own features and pricing pages, read on 2026-12-05 |
-| `BLOG_POST_SELF_HOSTED` | What hosting an email API takes | `docs-pages-hosting.ts` |
+| `BLOG_POST_SELF_HOSTED` | What hosting an email API takes | `docs-pages-hosting.ts`, with its commands from `docs-hosting.ts` |
 | `BLOG_POST_AGENTS` | What an agent needs from an email API | The MCP page of the docs and the agents page |
 | `BLOG_POST_TWO_KINDS` | How transactional and marketing email differ | The broadcasts and suppressions pages, and three outside sources for the law and the mailbox providers |
 
@@ -7936,14 +7985,57 @@ place of a line that named the team, with his own links. There are four: his sit
 X and GitHub. To add an author: the id in `BlogAuthorIds` and `BLOG_AUTHOR_IDS`, the entry, the
 messages and the photo.
 
+**Topics** (`BLOG_TOPICS`, `constants/blog-topics.ts`) are what the posts are sorted by. The owner
+asked for them on 2026-12-22, with links of their own and for search first, from a picture of a blog
+whose topics stand in a list beside its posts. There are five: Guides, Comparisons, Explainers, Open
+source and Resend. A topic has an id, which is its address (`/blog/topics/open-source`), an icon,
+and a label, a title and a line as messages under `blog.topics`. The line stands under the title and
+is the meta description too.
+
+- `BlogTopicNav` is that list, `ChoiceLinks` with "All posts" first: a column that stays beside the
+  posts from 1024 pixels, and a row above them below that. Each entry is a link to a page, never a
+  filter, so a crawler reaches every topic from the index and every post from its topics.
+- A topic's page is `BlogIndexPage` with a `topic`: the tag, the title and the line of the topic
+  over its posts. It leaves out the changelog band, which only the index has.
+- A post links to its main topic from the tag over its title and to all of them at its end
+  (`rel="tag"`), and a row of a list links to the main one. The link of a row that opens the post
+  covers the whole row, and the topic lies over it.
+- To add one: the id in `BlogTopicIds` and `BLOG_TOPIC_IDS`, the entry, its three messages, its
+  address at the end of `SHARE_CARD_APPENDED_PATHS`, and the id in at least two posts. Then run
+  `bun run prerender:paths` and `bun run share:pictures` in `apps/web`. An id that has shipped is an
+  address, so it is never renamed.
+
+**The page of a post** has two columns from 1280 pixels: the article, and what the post is
+(`BlogPostAside`), which stays in view. That is the author with the photo, the day of publication
+under the name, the minutes it takes and the day it was updated (`BlogPostAuthor`), the links to
+share it, and the list of its sections. The owner asked for the author on the right on 2026-12-22
+and sent the block he liked. Below 1280 pixels there is no room for the column, so the same facts
+are one line under the title (`BlogByline`) with the share links beside it, the sections fold open
+in the article (`DocsTocInline`), and the share links come again at the end. The dates, the topic
+and the minutes are set by `BlogMeta`, which puts a dot between two of them and none at the start or
+the end of a line that wraps.
+
+**Sharing** (`BlogShare`, since 2026-12-22, at the owner's word) is one link for each of
+`BLOG_SHARE_NETWORKS` (`constants/blog-share.ts`): X, LinkedIn, Facebook, Reddit, WhatsApp and
+Hacker News, and a button that copies the address of the post. Each opens that site's own form with
+the address in it, and the title where the form takes one. They are plain links in a new tab, and
+their marks are paths in our own bundle: no script, widget, counter or picture of theirs is on the
+page, so none of them learns who reads a post until the reader opens one. Their paths are
+`SOCIAL_SHARE_PATHS` (`vendor-paths.ts`). The links need the site's own address, so a build that
+does not know it (`SITE_URL`) shows none. `test/site-blog.test.ts` in `apps/api` holds every link to
+the address and the title of the post.
+
 **What search and link previews read**, all built in `lib/blog-meta.ts` and all in the HTML
 the build writes, with no script run: the title and the description, a canonical address,
 `og:type` `article` with its times, author and section, the share image with its size, a
 Twitter card that names the account in `PRODUCT_CONFIG.SOCIAL_HANDLE`, the link to the feed,
 and one JSON-LD graph: the `Organization` (with the repository and the two social accounts as
 `sameAs`), the author as a `Person`, the `BlogPosting` with its dates, word count, reading time
-and citations, and a `BreadcrumbList`. The index carries a `Blog` and the author page a
-`ProfilePage`. A canonical address, `og:url` and the image need the site's own address, which
+and citations, and a `BreadcrumbList` that goes through its main topic. A post names its topics
+three times for a program: as `article:tag`, as the `keywords` of the `BlogPosting` and as the
+categories of the feed. The index carries a `Blog`, the author page a `ProfilePage` and a topic a
+`CollectionPage` with the list of its posts. The sitemap gives a topic the day its newest post
+changed. A canonical address, `og:url` and the image need the site's own address, which
 is `SITE_URL` (`packages/ui/constants/urls.ts`): `APP_URL` at build time, and empty when that
 is unknown, in which case those tags are left out and nothing is guessed.
 
@@ -7992,12 +8084,14 @@ After adding a post or changing a cover: start `bun run dev`, look at `/blog/cov
 `bun run blog:covers`, then `bun run prerender:paths`, which refuses a post while either file
 is missing. The covers are about 40 KB each, and 90 KB at twice the size.
 
-**The check.** `packages/app/scripts/prerender-paths.ts` reads every post before it writes
-anything and stops on: a slug that is not kebab-case, taken or reserved, a date that is not a
-day, `updated` before `published`, an author that does not exist, an empty `tldr`, an em dash,
-a `<tag>` in the text that is not one of the post's links, a docs link (`DOCS_LINKS`), `<b>` or
-`<c>`, a link or a source that is neither a page of the site nor `https`, and a cover (either
-size) or a photo that is not in `public`.
+**The check.** `packages/app/scripts/prerender-paths.ts` reads every post before it writes anything
+and stops on: a slug that is not kebab-case, taken or reserved, a date that is not a day, `updated`
+before `published`, an author that does not exist, an empty `tldr`, an em dash, a `<tag>` in the
+text that is not one of the post's links, a docs link (`DOCS_LINKS`), `<b>` or `<c>`, a link or a
+source that is neither a page of the site nor `https`, a cover (either size) or a photo that is not
+in `public`, and a post that names a topic twice. A topic needs two posts, since a page with one is
+the post again, and a line of 110 to 160 characters, long enough to say what is there and short
+enough for a search result.
 
 ## The changelog
 
@@ -8083,9 +8177,11 @@ function. `llms.txt` lists the combined feed under For programs.
 **The page.** `SiteChangelog` draws the hero with a pixel plate on every track, so the seven are
 the same height: the version on a track by version (`SiteChangelogPlate`), a column of squares
 per day for the platform (`SiteChangelogPulse`). Under it come the track bar (`FigureLinks`, each
-cell with its newest version or day), the toolbar (the count, the platform's area filter on a
-hard-edged `FilterSelect`, and Copy page), one `SiteChangelogRelease` per release and an end row
-that links the other six tracks. A release's meta cell holds its anchor, a copy-link button,
+cell with its newest version or day and the official mark of its language in one colour, from
+`SITE_CHANGELOG_TRACK_ICONS`; the platform has our own mark, and the command line and the server
+keep an icon, since no other company stands behind them), the toolbar (the count, the platform's
+area filter on a hard-edged `FilterSelect`, and Copy page), one `SiteChangelogRelease` per
+release and an end row that links the other six tracks. A release's meta cell holds its anchor, a copy-link button,
 Latest, the registry status and Breaking when there is one. It sticks beside the body on a desktop
 and pins under the header on a phone.
 
@@ -8162,8 +8258,8 @@ says in its questions.
 Until 2026-12-05 the build wrote one empty HTML file, and every page was drawn by the browser.
 A crawler that runs no script, which is every link preview and most assistants, read one word.
 Now `react-router.config.ts` lists every public page in `prerender`, and the build writes each
-as HTML of its own: 816 pages on 2026-12-13, the homepage, the site pages, the changelog, the
-docs with the whole reference, the blog and the templates. The homepage is 1,400 words in that
+as HTML of its own: 838 pages on 2026-12-22, the homepage, the site pages, the changelog, the
+docs with the whole reference, the blog and the templates. The homepage is 3,100 words in that
 file. A full build takes about twenty seconds.
 
 - **The list** is `apps/web/prerender-routes.json`, written by
@@ -8199,6 +8295,13 @@ file. A full build takes about twenty seconds.
   of headless Chrome). Checked that day on a build with the browser in New York, in Tokyo and
   in UTC: 40 pages, no error, and the same text from Safari's engine as from the build.
   `apps/admin/test/app-sample-zone.test.ts` holds the pin and the join.
+- **The text is where it is read.** Once a page has grown past a few kilobytes, React's renderer
+  takes the content of a `Suspense` boundary out of its place: it leaves a placeholder, writes the
+  content in a hidden block at the end of the document, and a script puts it back. That helps a
+  page that is streamed, and ours are files. So until 2026-12-22 the `<main>` of every page
+  behind the menus was empty to a reader that runs no script, and its words came after the
+  footer. `apps/web/app/entry.server.tsx` lifts the limit (`SITE_RENDER_INLINE_BYTES` in
+  `constants/site-render.ts`): the 44 pages went from 2,000 words in `<main>` to 54,700.
 - **Two files, not one.** `index.html` is now the homepage. The empty shell that every other
   address needs (the catalog, the sheets the picture scripts draw from, an unknown path) is
   `__spa-fallback.html`,
@@ -8218,10 +8321,11 @@ file. A full build takes about twenty seconds.
 - **The files beside the pages.** `packages/app/scripts/site-files.ts` runs after the build:
   `robots.txt` always (the catalog and the sheets the picture scripts draw from are closed to
   crawlers; the app's Worker answers a `robots.txt` of its own that closes the whole app),
-  and `sitemap.xml` with the blog's dates and `blog/rss.xml` when `APP_URL` is set. Without an
-  address there is no sitemap and no feed, and the script says so. It also copies the Docker
-  installer of a server of one's own, `apps/server/deploy/install-docker.sh`, to `install.sh`,
-  which the site serves as a file at `/install.sh` (Hosting, Publishing the image).
+  and, when `APP_URL` is set, `sitemap.xml` with the days of the blog, the changelog and the legal
+  pages (`SITE_LEGAL_DAYS` in `constants/site-legal.ts`), `blog/rss.xml`, and the headers and the
+  API catalog (below). Without an address there is none of them, and the script says so. It also
+  copies the Docker installer of a server of one's own, `apps/server/deploy/install-docker.sh`, to
+  `install.sh`, which the site serves as a file at `/install.sh` (Hosting, Publishing the image).
 - **Crawlers are named, and told what they may do.** Since 2026-12-05 `robots.txt` has a
   second group that names the crawlers of search and of assistants (`SITE_FILES_ROBOTS_AGENTS`
   in `constants/scripts.ts`: OpenAI's three, Anthropic's three, Perplexity's two,
@@ -8243,35 +8347,52 @@ file. A full build takes about twenty seconds.
   `SoftwareApplication` whose offers are the plans of `DASHBOARD_PLANS`, and the homepage adds
   a `FAQPage` of its 36 questions. It carries no rating and no review, because there are none.
   The helpers are in `lib/site-data.ts`. The blog and the templates keep the graphs they had.
+- **A title and a description of its own for every page.** A search result shows both, and two
+  pages that share one compete with each other. A page of the site has its description in
+  `SITE_META_COPY` (`constants/site-meta-copy.ts`, messages under `site.meta`), by its path, and a
+  title there when its name alone says too little: 110 to 160 characters, and none used twice. A
+  guide of the docs has them as `meta` in `DOCS_HEADS`: the guide called Limits is "API limits"
+  in a search result, and keeps its own title on the page and in the breadcrumb. A method, a
+  resource and a template are described by their own text, which `siteDescriptionWithin`
+  (`lib/site-description.ts`) cuts to 160 characters at the end of a sentence, or at a word when
+  no sentence ends late enough. One method has four pages, so the SDK, command line and MCP ones
+  begin with the call, the command or the tool (`docsMethodLine` and `docsResourceLine` in
+  `constants/docs-faces.ts`): before 2026-12-22, 648 pages shared a description with another.
+  Every title keeps its one form (`productTitle`). `test/site-search.test.ts` in `apps/api` fails
+  for a page of the site with no description, for one that is too short, too long or used twice,
+  and for a guide whose description is cut.
+- **One first heading, and none in a picture.** A page has one `h1` and its headings go down one
+  level at a time. A picture of the product has no heading at all (`docs/design-system.md`, The
+  shell).
 - **A picture for every page.** Until 2026-12-05 every page outside the blog showed the cover
   of one post when its link was shared. The owner asked for a picture of its own for each, in
   the look of the covers. `shareCards()` in `lib/site-share.ts` lists them, 87 that day: the
   homepage, every page of the site map, every guide of the docs, every resource of the API
-  reference, the roots of the SDK and MCP references, the templates and the blog. A card is the
+  reference, the roots of the SDK and MCP references, the templates and the blog, and since
+  2026-12-22 each topic of the blog. A card is the
   tone ground with the pixel cloud and one hard-edged plate: the logo, a stamp with the
-  section, the page's title and its first line (`SiteShareCard`). `/share-sheet` shows them all
-  at full size, and with `bun run dev` running `bun run share:pictures` in `apps/web`
-  draws each into `public/share/<id>.png` and removes the ones no page has any more
-  (`packages/app/scripts/share-pictures.ts`, three megabytes in all). A page takes the card of
-  its own address, or of the nearest address above it: a method of the reference shows its
-  resource's picture, and an SDK or MCP page the picture of its tab. A blog post keeps its
-  cover and a template its card. `site-files.ts` fails the build while a page names a picture
-  the build does not hold, so a new page is never shared with a broken image. A card takes its
-  colour from its place in the list, so a page added in the middle would move every card after
-  it to another colour and redraw them all. Add new cards at the end, as the two Built for
-  pages were on 2026-12-06 (`builtForDrafts`), and the pictures already drawn stay as they are.
-  A page whose list puts it in the middle, as a docs guide in its group, goes into
-  `SHARE_CARD_APPENDED_PATHS`: `shareCards` takes it out of its place and puts it last, in the
-  order of that list, which is how Connect other tools was added on 2026-12-12. Taking a card
-  out moves every card after it in the same way, so a link that stops being a page of the site
-  keeps its place in `SHARE_CARD_RETIRED_LINKS`, by its id, with the address its card had:
-  `shareCards` still counts that place and draws no card for it. The status page went that way
-  on 2026-12-12, when it moved to its own address, and every picture kept its colour. The sheet
-  still loses that card's height, and a caption on it is not a whole number of pixels tall, so
-  each card after it is drawn once more with its text moved by less than a pixel: 46 files that
-  look the same. The constants
-  file is `site-share.ts` because `app.css` gives Tailwind the files named `constants/site*`,
-  and a class in a file it does not read is never written.
+  section, the page's title and its first line (`SiteShareCard`). There is room for two lines of
+  it, so one over 144 characters (`SHARE_CARD_LEDE_MAX`) ends after the last sentence that fits.
+  `/share-sheet` shows them all at full size, and with `bun run dev` running `bun run
+  share:pictures` in `apps/web` draws each into `public/share/<id>.png` and removes the ones no page
+  has any more (`packages/app/scripts/share-pictures.ts`, three megabytes in all). A page takes the
+  card of its own address, or of the nearest address above it: a method of the reference shows its
+  resource's picture, and an SDK or MCP page the picture of its tab. A blog post keeps its cover and
+  a template its card. `site-files.ts` fails the build while a page names a picture the build does
+  not hold, so a new page is never shared with a broken image. A card takes its colour from its
+  place in the list, so a page added in the middle would move every card after it to another colour
+  and redraw them all. Add new cards at the end, as the two Built for pages were on 2026-12-06
+  (`builtForDrafts`), and the pictures already drawn stay as they are. A page whose list puts it in
+  the middle, as a docs guide in its group, goes into `SHARE_CARD_APPENDED_PATHS`: `shareCards`
+  takes it out of its place and puts it last, in the order of that list, which is how Connect other
+  tools was added on 2026-12-12. Taking a card out moves every card after it in the same way, so a
+  link that stops being a page of the site keeps its place in `SHARE_CARD_RETIRED_LINKS`, by its id,
+  with the address its card had: `shareCards` still counts that place and draws no card for it. The
+  status page went that way on 2026-12-12, when it moved to its own address, and every picture kept
+  its colour. The sheet still loses that card's height, and a caption on it is not a whole number of
+  pixels tall, so each card after it is drawn once more with its text moved by less than a pixel: 46
+  files that look the same. The constants file is `site-share.ts` because `app.css` gives Tailwind
+  the files named `constants/site*`, and a class in a file it does not read is never written.
 - **Icons a crawler can fetch.** The page's icon used to be an inline `data:` address, which a
   browser draws and a search engine cannot fetch, so a result would have shown no icon.
   `bun run brand:assets` in `apps/web` now also writes `favicon.ico` (the mark at 48
@@ -8287,6 +8408,27 @@ file. A full build takes about twenty seconds.
   browser goes into that list, or it answers 404 to a crawler while it works for a person.
   Tried against nine requests with a stand-in for the files, and on a built copy served
   locally. `siteHandler` in `apps/server` was not changed.
+- **What the site tells a program before it reads a page.** Since 2026-12-22 the build adds rules
+  to the `_headers` it copied from `apps/web/public` (`siteHeaderRules` in `lib/site-headers.ts`).
+  They are not in that file because they name the site's own address, and because the app takes
+  the file too and has none of these pages:
+  - The `Link` header of the homepage names `llms.txt` (`describedby`), its Markdown twin
+    (`alternate`) and the API catalog (`api-catalog`). Every page links `llms.txt` in its head as
+    well (`SITE_LLMS_LINK`).
+  - A Markdown twin is sent as UTF-8 and names the page it is a copy of as its canonical address,
+    so a search engine that finds both keeps the page. `llms.txt` and `llms-full.txt` are sent as
+    UTF-8 too.
+  - `/.well-known/api-catalog` is the API catalog of RFC 9727, a linkset with two entries: the
+    REST API (its OpenAPI document, its reference, the docs in one file and the status page) and
+    the MCP server (its guide, and where its sign-in is described). `siteApiCatalog` builds it from
+    the path registries. The file has no extension, so its rule gives its type.
+  - It was checked that day by serving the built folder in Miniflare with no binding, as
+    `separation:check` starts a Worker, and reading the headers of each address.
+  - Four things were left out. The MCP server card, `ai-catalog.json` and the index of agent skills
+    were drafts that day. Markdown in answer to `Accept: text/markdown` would need the Worker to
+    run before every file, which turns each page view from a free file into a billed request:
+    Cloudflare has a switch for it on the zone ("Markdown for Agents"), which is the owner's to
+    turn on.
 - **A last section in `llms.txt`.** "For programs" lists the docs in one file, the OpenAPI
   document and the MCP server at the API's address (`VITE_PUBLIC_BACKEND_URL` at build time,
   left out when it is empty), an install line for each SDK and the CLI once a release of its
@@ -8305,9 +8447,9 @@ file. A full build takes about twenty seconds.
   what is hidden on a desktop, anything `aria-hidden`), writes a table, a list, a code block and
   a term list as Markdown, and writes an illustration as its label and not as its sample data:
   that is why a product window on the site is a `SiteWindow`, which is `role="img"` with a
-  label. It also writes `llms.txt`, an index of the twins by group with one line each, and
-  `llms-full.txt`, the guides and the REST reference in one file. Measured on 2026-12-05, with
-  the ten posts and the templates: 596 twins, an index of 56 KB and a full file just under 1 MB.
+  label. It also writes `llms.txt`, an index of the twins by group with one line each, which is the
+  description in the head of the page, and `llms-full.txt`, the guides and the REST reference in
+  one file. Measured on 2026-12-22: 838 twins, an index of 74 KB and a full file of 1.9 MB.
   A page that was rendered and gives no Markdown fails the build. Every public page names its twin
   in its head (`markdownAlternate`, added by `withShareMeta`). To keep a new page's twin good:
   put text in headings, paragraphs, lists and tables, keep an answer in the page when it is
@@ -8403,7 +8545,9 @@ and the first-run setup, the dashboard and its server settings worked in a brows
 Since 2026-12-13 `/self-host` prints the one line that installs the image, at the owner's word,
 and the clone is on `/contribute`, whose commands end with `bun run dev:contributor`
 (`SITE_CONTRIBUTE_CLONE`). `bun run dev` is printed nowhere on the site. There is no one-click
-install: the self-host page says those for Hetzner, DigitalOcean and Fly.io are planned.
+install: the self-host page says those for Hetzner, DigitalOcean and Fly.io are planned. Since
+2026-12-22 the Self-host button of the homepage opens on the same line, with every other way beside
+it (The homepage).
 
 ## Hosting
 
@@ -8643,6 +8787,29 @@ none of those, and what they once took from them lives elsewhere:
   pages, which would build every catalog page into the app.
 - A link to a docs page goes through `DOCS_PATHS`, as the log page's link to the errors page
   does, never through the docs' navigation.
+
+**What a page of the site carries.** On 2026-12-22 the site had the same done to it. Every blog
+post and every guide loaded the whole of the docs with their examples, and every page behind the
+menus loaded the text of the guides. Compressed, the script a page asks for before it can be used
+went from 1.5 to 0.8 MB for a post, from 1.5 to 1.1 for a guide, from 0.94 to 0.67 for a page
+behind the menus and from 1.16 to 0.88 for the homepage. The pages of the reference stayed where
+they were, at 1.1. What keeps it so:
+
+- The heads of the guides (`constants/docs-heads.ts`) are apart from their text, and
+  `constants/docs-nav.ts` reads the heads alone. The text comes in through `DOCS_PAGES`
+  (`constants/docs-pages.ts`), which only the docs and their search import.
+- An example that a page outside the docs shows is in a file of its own: the commands and the
+  settings of the hosting guide in `docs-hosting.ts`, and what the blog and the migration page
+  print in `docs-snippets.ts`. `docs-examples.ts`, which reads the generated methods, is for the
+  guides alone.
+- The helpers that the blog and the docs both draw with are in `lib/docs-blocks.ts`, apart from
+  `lib/docs.ts`, which reaches the whole reference.
+- The pictures of a walkthrough load one by one (The docs).
+
+The same test holds the homepage, a page of the site and the pricing page to no text of the docs,
+the reference or a post, and the pages of the blog to no text of the docs. Every page still
+carries the site map with the changelog's entries, which say what is out (`siteNpmRelease`), and
+the marks of other products.
 
 Each bundle is made in a process of its own (`test/web-separation.build.ts`): inside the full
 test run Bun 1.3.14's bundler read through file handles that were no longer its own, took a
@@ -9557,8 +9724,8 @@ installer with Docker, Coolify, and any platform that runs a container. Seven fi
   `fly secrets set SERVER_SETUP_CODE=...` before `fly deploy`. It names the image of the
   server's version, as `coolify.yaml` does, and `test/container.test.ts` holds it to the
   version. SMTP and the engine are not offered there: the file serves `https` only. It has not
-  been run on Fly.io yet, so it stays out of the site and the public docs until a run on a Fly.io
-  account proves it.
+  been run on Fly.io yet, so the site and the public docs give neither the file nor a command for it
+  until a run on a Fly.io account proves it, and the homepage's Self-host panel marks Fly.io Soon.
 - **Any other platform that runs a container** (Dokploy, Railway, Render, Portainer and the
   like) needs four things: the image, port 3000 or its own `PORT`, a lasting volume on `/data`,
   and `SERVER_URL` set to the address it gives. Behind its proxy, `SERVER_TRUSTED_PROXIES` set

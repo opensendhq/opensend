@@ -1,158 +1,95 @@
 import {
-  PIXEL_ALPHAS,
   PIXEL_BAYER,
   PIXEL_BAYER_STEPS,
-  PIXEL_CLOUD_COLS,
-  PIXEL_CLOUD_CUT,
-  PIXEL_CLOUD_ROWS,
-  PIXEL_EDGE_POWER,
+  PIXEL_CELL,
+  PIXEL_DEEP_PROPERTY,
+  PIXEL_DRIFT_SALT,
+  PIXEL_DRIFT_TURNS,
   PIXEL_END_ANCHORED_X,
   PIXEL_END_ANCHORED_Y,
   PIXEL_FLOOR,
-  PIXEL_FRAME_DEPTH,
   PIXEL_FRAME_MS,
-  PIXEL_HASH_COL,
-  PIXEL_HASH_MIX,
-  PIXEL_HASH_RANGE,
-  PIXEL_HASH_ROW,
-  PIXEL_HASH_SEED,
-  PIXEL_HERO_CLOUD_BASE,
-  PIXEL_HERO_CLOUD_COLS,
-  PIXEL_HERO_CLOUD_GAIN,
-  PIXEL_HERO_CLOUD_ROWS,
-  PIXEL_HERO_EDGE,
-  PIXEL_HERO_EDGE_AMOUNT,
-  PIXEL_HERO_NARROW_COLS,
-  PIXEL_HERO_NARROW_START,
-  PIXEL_HERO_POWER,
-  PIXEL_HERO_START,
+  PIXEL_GRAIN_SALT,
+  PIXEL_GRAIN_SHARE,
   PIXEL_INTRO_DENSITY,
   PIXEL_INTRO_MS,
   PIXEL_INTRO_SALT,
   PIXEL_INTRO_SOFT,
   PIXEL_LOOKS,
+  PIXEL_MAX_AREA,
   PIXEL_MAX_RATIO,
   PIXEL_MIN_CELL_PX,
   PIXEL_MODES,
   PIXEL_PATTERNS,
-  PIXEL_SCATTER_AMOUNT,
-  PIXEL_SCATTER_SHARE,
-  PIXEL_STRIP_AMOUNT,
   PIXEL_THEME_ATTRIBUTES,
   PIXEL_TONE_ATTRIBUTES,
   PIXEL_TWINKLE_MS,
   PIXEL_TWINKLE_SALT,
   PIXEL_TWINKLE_SHARE,
   PIXEL_WAVE_BOOST,
-  PIXEL_WAVE_REACH,
   PIXEL_WAVE_EVERY_MS,
   PIXEL_WAVE_FIRST_MS,
   PIXEL_WAVE_IDLE,
   PIXEL_WAVE_MS,
+  PIXEL_WAVE_REACH,
   PIXEL_WAVE_TILT,
   PIXEL_WAVE_WIDTH,
 } from '#ui/constants/pixel'
+import { PIXEL_HERO_CELLS, PIXEL_HERO_COLUMN } from '#ui/constants/pixel-hero'
+import { pixelAmount } from '#ui/lib/pixel-amount'
+import { clampUnit, pixelHash } from '#ui/lib/pixel-noise'
 import type {
   PixelFieldHandle,
   PixelFieldOptions,
   PixelGrid,
+  PixelLook,
 } from '#ui/types/interfaces/pixel'
-import type { PixelPattern } from '#ui/types/types/pixel'
 
-const clampUnit = (value: number) => (value < 0 ? 0 : value > 1 ? 1 : value)
+const bayerAt = (col: number, row: number): number =>
+  ((PIXEL_BAYER[((row & 3) << 2) | (col & 3)] ?? 0) + 0.5) / PIXEL_BAYER_STEPS
 
-const easeUnit = (value: number) => value * value * (3 - 2 * value)
-
-export const pixelHash = (col: number, row: number, seed: number) => {
-  const mixed =
-    Math.imul(col, PIXEL_HASH_COL) ^ Math.imul(row, PIXEL_HASH_ROW) ^ Math.imul(seed, PIXEL_HASH_SEED)
-  const stirred = Math.imul(mixed ^ (mixed >>> 13), PIXEL_HASH_MIX)
-  return ((stirred ^ (stirred >>> 16)) >>> 0) / PIXEL_HASH_RANGE
-}
-
-export const pixelCloud = (x: number, y: number, seed: number) => {
-  const col = Math.floor(x)
-  const row = Math.floor(y)
-  const alongX = easeUnit(x - col)
-  const alongY = easeUnit(y - row)
-  const topLeft = pixelHash(col, row, seed)
-  const topRight = pixelHash(col + 1, row, seed)
-  const bottomLeft = pixelHash(col, row + 1, seed)
-  const bottomRight = pixelHash(col + 1, row + 1, seed)
-  const top = topLeft + (topRight - topLeft) * alongX
-  const bottom = bottomLeft + (bottomRight - bottomLeft) * alongX
-  return top + (bottom - top) * alongY
-}
-
-export const pixelAmount = (
-  pattern: PixelPattern,
+const grainAt = (
+  look: PixelLook,
   col: number,
   row: number,
-  grid: PixelGrid,
-  seed: number,
-): number => {
-  const u = (col + 0.5) / grid.cols
-  const v = (row + 0.5) / grid.rows
-
-  switch (pattern) {
-    case PIXEL_PATTERNS.HERO: {
-      const narrow = grid.cols < PIXEL_HERO_NARROW_COLS
-      const start = narrow ? PIXEL_HERO_NARROW_START : PIXEL_HERO_START
-      const reach = clampUnit((u - start) / (1 - start)) ** PIXEL_HERO_POWER
-      const cloud =
-        PIXEL_HERO_CLOUD_BASE +
-        PIXEL_HERO_CLOUD_GAIN *
-          pixelCloud(u * PIXEL_HERO_CLOUD_COLS, v * PIXEL_HERO_CLOUD_ROWS, seed)
-      const edge = narrow ? 0 : clampUnit(1 - u / PIXEL_HERO_EDGE) * PIXEL_HERO_EDGE_AMOUNT
-      return clampUnit(reach * cloud + edge)
-    }
-    case PIXEL_PATTERNS.STRIP:
-      return PIXEL_STRIP_AMOUNT
-    case PIXEL_PATTERNS.FRAME: {
-      const depth = Math.min(col, row, grid.cols - 1 - col, grid.rows - 1 - row)
-      return clampUnit(1 - depth / PIXEL_FRAME_DEPTH)
-    }
-    case PIXEL_PATTERNS.EDGE_LEFT:
-      return u ** PIXEL_EDGE_POWER
-    case PIXEL_PATTERNS.EDGE_RIGHT:
-      return (1 - u) ** PIXEL_EDGE_POWER
-    case PIXEL_PATTERNS.RISE:
-      return v ** PIXEL_EDGE_POWER
-    case PIXEL_PATTERNS.FALL:
-      return (1 - v) ** PIXEL_EDGE_POWER
-    case PIXEL_PATTERNS.SCATTER:
-      return pixelHash(col, row, seed + 1) < PIXEL_SCATTER_SHARE ? PIXEL_SCATTER_AMOUNT : 0
-    case PIXEL_PATTERNS.CLOUD: {
-      const cloud = pixelCloud(u * PIXEL_CLOUD_COLS, v * PIXEL_CLOUD_ROWS, seed)
-      return clampUnit((cloud - PIXEL_CLOUD_CUT) / (1 - PIXEL_CLOUD_CUT))
-    }
-    default:
-      return 0
-  }
-}
-
-export const pixelLevel = (
-  pattern: PixelPattern,
-  col: number,
-  row: number,
-  grid: PixelGrid,
   seed: number,
   shift: number,
-  lift: number = 0,
 ): number => {
-  const look = PIXEL_LOOKS[pattern]
-  const amount = clampUnit(pixelAmount(pattern, col, row, grid, seed) + lift)
+  if (look.mode === PIXEL_MODES.DITHER) return bayerAt(col, row)
+  if (look.mode === PIXEL_MODES.MOSAIC)
+    return pixelHash(col, row, seed + shift * PIXEL_TWINKLE_SALT)
+  return (
+    bayerAt(col, row) * (1 - PIXEL_GRAIN_SHARE) +
+    pixelHash(col, row, seed + PIXEL_GRAIN_SALT) * PIXEL_GRAIN_SHARE
+  )
+}
+
+const levelOf = (look: PixelLook, amount: number, grain: number): number => {
   if (amount <= PIXEL_FLOOR) return 0
-
-  if (look.mode === PIXEL_MODES.DITHER) {
-    const threshold = ((PIXEL_BAYER[((row & 3) << 2) | (col & 3)] ?? 0) + 0.5) / PIXEL_BAYER_STEPS
-    return amount > threshold ? look.ceiling : 0
+  if (look.mode === PIXEL_MODES.DITHER) return amount > grain ? look.ceiling : 0
+  if (look.mode === PIXEL_MODES.STEPPED) {
+    const height = amount * look.ceiling
+    const step = Math.floor(height)
+    return Math.min(look.ceiling, height - step > grain ? step + 1 : step)
   }
-
-  const noise = pixelHash(col, row, seed + shift * PIXEL_TWINKLE_SALT)
-  const value = clampUnit(amount * (1 + (noise - 0.5) * 2 * look.spread))
+  const value = clampUnit(amount * (1 + (grain - 0.5) * 2 * look.spread))
   if (value <= PIXEL_FLOOR) return 0
   return Math.min(look.ceiling, Math.ceil(value * look.ceiling))
+}
+
+const cellOf = (options: PixelFieldOptions, width: number): number => {
+  if (options.cell !== undefined) return options.cell
+  if (options.pattern !== PIXEL_PATTERNS.HERO) return PIXEL_CELL
+  return PIXEL_HERO_CELLS.reduce(
+    (cell, entry) => (width >= entry.from ? entry.cell : cell),
+    PIXEL_CELL,
+  )
+}
+
+const ratioFor = (width: number, height: number): number => {
+  const ratio = window.devicePixelRatio || 1
+  if (Number.isInteger(ratio) || width * height * ratio * ratio > PIXEL_MAX_AREA) return 1
+  return Math.min(ratio, PIXEL_MAX_RATIO)
 }
 
 export const createPixelField = (
@@ -163,25 +100,34 @@ export const createPixelField = (
   if (!context) return null
 
   const look = PIXEL_LOOKS[options.pattern]
-  const dithered = look.mode === PIXEL_MODES.DITHER
-  const grid: PixelGrid = { cols: 0, rows: 0 }
+  const loose = look.mode === PIXEL_MODES.MOSAIC
+  const drifting = look.mode === PIXEL_MODES.STEPPED
+  const grid: PixelGrid = { cols: 0, rows: 0, pitch: 0, left: 0, column: 0 }
+  const changed: number[][] = Array.from({ length: look.ceiling + 1 }, () => [])
   let cellPx = 0
   let gapPx = 0
   let originX = 0
   let originY = 0
   let color = ''
-  let shifts = new Uint8Array(0)
+  let deep = ''
+  let amounts = new Float32Array(0)
+  let grains = new Float32Array(0)
   let orders = new Float32Array(0)
+  let shifts = new Uint8Array(0)
+  let turns = new Uint8Array(0)
+  let shown = new Uint8Array(0)
   let resizeFrame = 0
   let playFrame = 0
+  let turn = 0
+  let clock = 0
   let progress = options.staged ? 0 : 1
   let wave = PIXEL_WAVE_IDLE
 
   const staged = (level: number, index: number): number => {
     if (progress >= 1) return level
-    const shown = (progress * (1 + PIXEL_INTRO_SOFT) - (orders[index] ?? 0)) / PIXEL_INTRO_SOFT
-    if (shown <= 0) return 0
-    return shown < 1 ? Math.max(1, Math.ceil(level * shown)) : level
+    const share = (progress * (1 + PIXEL_INTRO_SOFT) - (orders[index] ?? 0)) / PIXEL_INTRO_SOFT
+    if (share <= 0) return 0
+    return share < 1 ? Math.max(1, Math.ceil(level * share)) : level
   }
 
   const nearWave = (col: number, row: number): number => {
@@ -192,84 +138,132 @@ export const createPixelField = (
     return distance >= PIXEL_WAVE_WIDTH ? 0 : 1 - distance / PIXEL_WAVE_WIDTH
   }
 
-  const lifted = (level: number, near: number): number =>
-    dithered || near === 0
-      ? level
-      : Math.min(PIXEL_ALPHAS.length, level + Math.ceil(PIXEL_WAVE_BOOST * near))
-
-  const fillCell = (col: number, row: number) => {
-    const index = row * grid.cols + col
+  const levelAt = (index: number, col: number, row: number): number => {
     const near = nearWave(col, row)
-    const base = pixelLevel(
-      options.pattern,
-      col,
-      row,
-      grid,
-      options.seed,
-      shifts[index] ?? 0,
-      dithered ? near * PIXEL_WAVE_REACH : 0,
-    )
-    if (!base) return
-    const level = lifted(staged(base, index), near)
-    if (!level) return
-    context.globalAlpha = PIXEL_ALPHAS[level - 1] ?? 1
-    context.fillRect(
-      originX + col * cellPx,
-      originY + row * cellPx,
-      cellPx - gapPx,
-      cellPx - gapPx,
-    )
+    const amount = amounts[index] ?? 0
+    const reach = loose ? 0 : drifting ? near * PIXEL_WAVE_REACH * amount : near * PIXEL_WAVE_REACH
+    const base = levelOf(look, clampUnit(amount + reach), grains[index] ?? 0)
+    if (!base) return 0
+    const level = staged(base, index)
+    return loose && near > 0 && level > 0
+      ? Math.min(look.alphas.length, level + Math.ceil(PIXEL_WAVE_BOOST * near))
+      : level
+  }
+
+  const flush = () => {
+    changed.forEach((cells, level) => {
+      if (level > 0) {
+        context.fillStyle = look.deep && level === look.ceiling ? deep : color
+        context.globalAlpha = look.alphas[level - 1] ?? 1
+      }
+      for (const index of cells) {
+        const x = originX + (index % grid.cols) * cellPx
+        const y = originY + Math.floor(index / grid.cols) * cellPx
+        context.clearRect(x, y, cellPx, cellPx)
+        if (level > 0) context.fillRect(x, y, cellPx - gapPx, cellPx - gapPx)
+      }
+      cells.length = 0
+    })
+    context.globalAlpha = 1
+  }
+
+  const mark = (index: number, col: number, row: number) => {
+    const level = levelAt(index, col, row)
+    if (level === shown[index]) return
+    shown[index] = level
+    changed[level]?.push(index)
   }
 
   const paint = () => {
-    context.clearRect(0, 0, canvas.width, canvas.height)
-    context.fillStyle = color
     for (let row = 0; row < grid.rows; row++) {
-      for (let col = 0; col < grid.cols; col++) fillCell(col, row)
+      for (let col = 0; col < grid.cols; col++) mark(row * grid.cols + col, col, row)
     }
-    context.globalAlpha = 1
+    flush()
+  }
+
+  const repaint = () => {
+    context.clearRect(0, 0, canvas.width, canvas.height)
+    shown.fill(0)
+    paint()
+  }
+
+  const readInk = (): boolean => {
+    const style = getComputedStyle(canvas)
+    const next = style.color
+    const deepest = style.getPropertyValue(PIXEL_DEEP_PROPERTY).trim() || next
+    if (next === color && deepest === deep) return false
+    color = next
+    deep = deepest
+    return true
   }
 
   const resize = () => {
     const rect = canvas.getBoundingClientRect()
-    const ratio = Math.min(window.devicePixelRatio || 1, PIXEL_MAX_RATIO)
+    const ratio = ratioFor(rect.width, rect.height)
     const width = Math.max(1, Math.round(rect.width * ratio))
     const height = Math.max(1, Math.round(rect.height * ratio))
 
-    cellPx = Math.max(PIXEL_MIN_CELL_PX, Math.round(options.cell * ratio))
-    gapPx = Math.round(options.gap * ratio)
+    cellPx = Math.max(PIXEL_MIN_CELL_PX, Math.round(cellOf(options, rect.width) * ratio))
+    gapPx = Math.round((options.gap ?? look.gap) * ratio)
     canvas.width = width
     canvas.height = height
     grid.cols = Math.ceil(width / cellPx)
     grid.rows = Math.ceil(height / cellPx)
+    grid.pitch = cellPx / ratio
+    grid.column = Math.min(rect.width, PIXEL_HERO_COLUMN)
+    grid.left = (rect.width - grid.column) / 2
     originX = PIXEL_END_ANCHORED_X.includes(options.pattern) ? width - grid.cols * cellPx : 0
     originY = PIXEL_END_ANCHORED_Y.includes(options.pattern) ? height - grid.rows * cellPx : 0
-    shifts = new Uint8Array(grid.cols * grid.rows)
-    orders = new Float32Array(grid.cols * grid.rows)
+
+    const count = grid.cols * grid.rows
+    amounts = new Float32Array(count)
+    grains = new Float32Array(count)
+    orders = new Float32Array(count)
+    shifts = new Uint8Array(count)
+    turns = new Uint8Array(count)
+    shown = new Uint8Array(count)
     for (let row = 0; row < grid.rows; row++) {
       for (let col = 0; col < grid.cols; col++) {
-        const amount = pixelAmount(options.pattern, col, row, grid, options.seed)
+        const index = row * grid.cols + col
+        const amount = pixelAmount(options.pattern, col, row, grid, options.seed, clock)
         const noise = pixelHash(col, row, options.seed + PIXEL_INTRO_SALT)
-        orders[row * grid.cols + col] =
-          PIXEL_INTRO_DENSITY * (1 - amount) + (1 - PIXEL_INTRO_DENSITY) * noise
+        amounts[index] = amount
+        grains[index] = grainAt(look, col, row, options.seed, 0)
+        orders[index] = PIXEL_INTRO_DENSITY * (1 - amount) + (1 - PIXEL_INTRO_DENSITY) * noise
+        turns[index] = Math.floor(
+          pixelHash(col, row, options.seed + PIXEL_DRIFT_SALT) * PIXEL_DRIFT_TURNS,
+        )
       }
     }
-    color = getComputedStyle(canvas).color
-    paint()
+    readInk()
+    repaint()
   }
 
   const twinkle = () => {
     const count = Math.max(1, Math.round(grid.cols * grid.rows * PIXEL_TWINKLE_SHARE))
-    context.fillStyle = color
-    for (let turn = 0; turn < count; turn++) {
+    for (let step = 0; step < count; step++) {
       const col = Math.floor(Math.random() * grid.cols)
       const row = Math.floor(Math.random() * grid.rows)
       const index = row * grid.cols + col
       shifts[index] = ((shifts[index] ?? 0) + 1) & 255
-      context.clearRect(originX + col * cellPx, originY + row * cellPx, cellPx, cellPx)
-      fillCell(col, row)
+      grains[index] = grainAt(look, col, row, options.seed, shifts[index] ?? 0)
+      mark(index, col, row)
     }
-    context.globalAlpha = 1
+    flush()
+  }
+
+  const drift = () => {
+    clock += PIXEL_TWINKLE_MS / 1000
+    turn = (turn + 1) % PIXEL_DRIFT_TURNS
+    for (let row = 0; row < grid.rows; row++) {
+      for (let col = 0; col < grid.cols; col++) {
+        const index = row * grid.cols + col
+        if (turns[index] !== turn) continue
+        amounts[index] = pixelAmount(options.pattern, col, row, grid, options.seed, clock)
+        mark(index, col, row)
+      }
+    }
+    flush()
   }
 
   const resizer = new ResizeObserver(() => {
@@ -278,10 +272,7 @@ export const createPixelField = (
   })
 
   const recolor = () => {
-    const next = getComputedStyle(canvas).color
-    if (next === color) return
-    color = next
-    paint()
+    if (readInk()) repaint()
   }
 
   const theme = new MutationObserver(recolor)
@@ -339,11 +330,13 @@ export const createPixelField = (
 
   return {
     play: () => {
-      let twinkling = 0
+      let moving = 0
       let sweeping = 0
       let first = 0
       const idle = () => {
-        if (!dithered) twinkling = window.setInterval(twinkle, PIXEL_TWINKLE_MS)
+        if (loose || drifting) {
+          moving = window.setInterval(drifting ? drift : twinkle, PIXEL_TWINKLE_MS)
+        }
         first = window.setTimeout(sweep, PIXEL_WAVE_FIRST_MS)
         sweeping = window.setInterval(sweep, PIXEL_WAVE_EVERY_MS)
       }
@@ -361,7 +354,7 @@ export const createPixelField = (
       } else idle()
 
       return () => {
-        clearInterval(twinkling)
+        clearInterval(moving)
         clearInterval(sweeping)
         clearTimeout(first)
         settle()

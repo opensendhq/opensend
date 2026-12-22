@@ -42,7 +42,7 @@ import type {
   Slider as SliderPrimitive,
   Tooltip as TooltipPrimitive,
 } from 'radix-ui'
-import type { ComponentPropsWithoutRef, ReactElement, ReactNode, Ref } from 'react'
+import type { ComponentPropsWithoutRef, ReactElement, ReactNode, Ref, RefCallback } from 'react'
 import type { RowSelection, RowToggleOptions, TablePagination } from '#ui/types/interfaces/hooks'
 import type { TooltipContent, TooltipTrigger } from '#ui/components/tooltip'
 import type { sidebarMenuButtonVariants } from '#ui/components/sidebar'
@@ -1568,6 +1568,23 @@ export interface ChoiceChipsProps {
   'aria-label'?: string
 }
 
+export interface ChoiceLink {
+  value: string
+  label: string
+  href: string
+  icon?: React.ComponentType<{ className?: string }>
+}
+
+export interface ChoiceLinksProps {
+  items: ChoiceLink[]
+  value?: string
+  title?: string
+  rel?: string
+  className?: string
+  listClassName?: string
+  'aria-label'?: string
+}
+
 export interface QrCodeProps {
   value: string
   label: string
@@ -1577,4 +1594,17 @@ export interface QrCodeProps {
 export interface QrCodeShape {
   size: number
   path: string
+}
+
+export interface MenuBelowPadding {
+  top: number
+  right: number
+  bottom: number
+  left: number
+}
+
+export interface MenuBelow<Panel extends HTMLElement> {
+  ref: RefCallback<Panel>
+  sideOffset: number
+  collisionPadding: MenuBelowPadding
 }

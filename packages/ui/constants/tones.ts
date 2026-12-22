@@ -1,10 +1,11 @@
 import type {
   FeatureTones,
   StepListSizes,
+  StickerSizes,
   StickerTilts,
   ToneTagSizes,
 } from '#ui/types/interfaces/tones'
-import type { StepListSize, StickerTilt, ToneTagSize } from '#ui/types/types/tones'
+import type { StepListSize, StickerSize, StickerTilt, ToneTagSize } from '#ui/types/types/tones'
 
 export const FEATURE_TONES: FeatureTones = {
   NEUTRAL: 'neutral',
@@ -17,6 +18,12 @@ export const FEATURE_TONES: FeatureTones = {
 export const TONE_TAG_SIZES: ToneTagSizes = {
   SM: 'sm',
   MD: 'md',
+  AUTO: 'auto',
+}
+
+export const STICKER_SIZES: StickerSizes = {
+  MD: 'md',
+  LG: 'lg',
 }
 
 export const STICKER_TILTS: StickerTilts = {
@@ -31,11 +38,35 @@ export const TONE_TAG_SHAPE_CLASS: string =
 export const TONE_TAG_FACE_CLASSES: Record<ToneTagSize, string> = {
   [TONE_TAG_SIZES.SM]: 'gap-1.5 py-[3px] pl-[3px] pr-4 text-[13px]',
   [TONE_TAG_SIZES.MD]: 'gap-2 py-1 pl-1 pr-5 text-[15px]',
+  [TONE_TAG_SIZES.AUTO]:
+    'gap-1.5 py-[3px] pl-[3px] pr-4 text-[13px] sm:gap-2 sm:py-1 sm:pl-1 sm:pr-5 sm:text-[15px]',
 }
 
 export const TONE_TAG_TILE_CLASSES: Record<ToneTagSize, string> = {
   [TONE_TAG_SIZES.SM]: 'size-5 rounded-[4px] [&_svg]:size-3',
   [TONE_TAG_SIZES.MD]: 'size-6 rounded-[5px] [&_svg]:size-3.5',
+  [TONE_TAG_SIZES.AUTO]:
+    'size-5 rounded-[4px] [&_svg]:size-3 sm:size-6 sm:rounded-[5px] sm:[&_svg]:size-3.5',
+}
+
+export const TONE_TAG_LINK_CLASS: string =
+  'focus-visible:ring-ring inline-flex rounded-sm no-underline outline-none transition-hover focus-visible:ring-2 motion-safe:hover:-translate-y-px'
+
+export const TONE_TAG_BRAND_CLASS: string = 'bg-gray-a3 text-foreground [&_svg]:size-4'
+
+export const STICKER_FACE_CLASSES: Record<StickerSize, string> = {
+  [STICKER_SIZES.MD]: 'gap-2.5 px-2.5 py-1.5',
+  [STICKER_SIZES.LG]: 'gap-3 py-2 pl-2.5 pr-3.5',
+}
+
+export const STICKER_TILE_CLASSES: Record<StickerSize, string> = {
+  [STICKER_SIZES.MD]: 'size-8 rounded-[5px] [&_svg]:size-[18px]',
+  [STICKER_SIZES.LG]: 'size-10 rounded-[6px] [&_svg]:size-[23px]',
+}
+
+export const STICKER_VALUE_CLASSES: Record<StickerSize, string> = {
+  [STICKER_SIZES.MD]: 'text-[15px] leading-5',
+  [STICKER_SIZES.LG]: 'text-[18px] leading-6',
 }
 
 export const STICKER_TILT_CLASSES: Record<StickerTilt, string> = {
@@ -77,6 +108,32 @@ export const FIGURE_TAB_TILE_IDLE_CLASS: string =
 
 export const FIGURE_TAB_LABEL_CLASS: string =
   'min-w-0 truncate text-[15px] font-medium tracking-[-0.01em] sm:text-[17px]'
+
+export const FIGURE_TAB_CELL_OFF_CLASS: string =
+  'bg-background text-muted-foreground cursor-default'
+
+export const FIGURE_TAB_TILE_OFF_CLASS: string = 'bg-gray-a3 text-muted-foreground'
+
+export const FIGURE_TABS_RAIL_CLASS: string = 'bg-border grid grid-cols-2 gap-px sm:grid-cols-1'
+
+export const FIGURE_TAB_CELL_RAIL_CLASS: string =
+  'h-11 w-full gap-2.5 px-3.5 sm:h-10 sm:px-3.5'
+
+export const FIGURE_TAB_LABEL_RAIL_CLASS: string =
+  'text-[13.5px] tracking-normal sm:text-[13.5px]'
+
+export const FIGURE_TAB_TILE_RAIL_CLASS: string = 'size-6 rounded-[5px] [&_svg]:size-3.5'
+
+export const FIGURE_TAB_LINE_RAIL_CLASS: string =
+  'sm:inset-y-0 sm:right-auto sm:h-auto sm:w-0.5'
+
+export const FIGURE_TABS_ROOMY: number = 4
+
+export const FIGURE_TAB_CELL_CROWDED_ACTIVE_CLASS: string =
+  'flex-none gap-2 px-3 sm:flex-none sm:gap-3 sm:px-5 lg:flex-1 lg:px-4 xl:px-5'
+
+export const FIGURE_TAB_CELL_CROWDED_IDLE_CLASS: string =
+  'flex-1 justify-center px-0 sm:px-0 lg:justify-start lg:px-4 xl:px-5'
 
 export const FIGURE_LINK_ITEM_CLASS: string = 'flex min-w-0 sm:flex-1'
 
@@ -157,6 +214,9 @@ export const TABLE_GROUP_CLASS: string = `${DOT_GROUND_CLASS} ${STRIP_LABEL_CLAS
 
 export const BAND_GRID_CLASS: string =
   'bg-[linear-gradient(to_right,color-mix(in_oklab,var(--tone-band-ink)_6%,transparent)_1px,transparent_1px),linear-gradient(to_bottom,color-mix(in_oklab,var(--tone-band-ink)_6%,transparent)_1px,transparent_1px)] [background-size:6.75rem_6.75rem]'
+
+export const TONE_BAND_EDGE_CLASS: string =
+  'text-tone-band pointer-events-none absolute inset-y-0 hidden w-[calc(50vw-600px)] min-[1240px]:block'
 
 export const STEP_LIST_DURATION_MS: number = 7000
 

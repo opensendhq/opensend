@@ -5,9 +5,7 @@ import {
 import {
   DOCS_JSON,
   DOCS_TS,
-  docsAnswer,
   docsCode,
-  docsExample,
   docsList,
   docsNote,
   docsTable,
@@ -15,6 +13,8 @@ import {
   docsText,
   docsWalkthrough,
 } from '@/constants/docs'
+import { docsAnswer, docsExample } from '@/constants/docs-examples'
+import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
 import type { DashboardAutomationStarterId } from '@/types/types/dashboard-automations'
@@ -101,9 +101,7 @@ export const DOCS_BILLING_STARTER_ROWS = (): string[][] =>
     })
 
 export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
-  slug: 'automations',
-  title: 'Automations',
-  lede: 'An automation walks each person through a flow of emails, waits and conditions. Something starts it, such as an event from your app, and from there it runs by itself.',
+  ...DOCS_HEADS.AUTOMATIONS,
   sections: [
     {
       id: 'dashboard',

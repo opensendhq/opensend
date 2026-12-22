@@ -6,9 +6,10 @@ import {
   siteAgentClientOf,
 } from '@/constants/site-agent-clients'
 import { SITE_CLIENT_MENU } from '@/constants/site-pages'
-import { LanguageMark } from '@repo/ui/components/docs/language-mark'
+import { IconTile } from '@repo/ui/components/icon-tile'
 import { Reveal } from '@repo/ui/components/reveal'
 import { StripCard } from '@repo/ui/components/strip-card'
+import { ICON_TILE_SIZES } from '@repo/ui/constants/shell'
 import { STRIP_LABEL_CLASS } from '@repo/ui/constants/tones'
 import { cn } from '@repo/ui/lib/utils'
 import { Link } from 'react-router'
@@ -37,14 +38,17 @@ export function SiteAgentsClients() {
                   <Link to={link.to} className="group grid min-w-0 no-underline">
                     <StripCard
                       label={SITE_AGENTS_KIND_LABELS[client.kind]?.()}
-                      mark={
-                        link.mark ? (
-                          <LanguageMark language={link.mark} className="size-4" />
-                        ) : (
-                          <Mark aria-hidden />
-                        )
+                      mark={<Mark aria-hidden />}
+                      title={
+                        <span className="flex min-w-0 items-center gap-3">
+                          <IconTile
+                            icon={link.icon}
+                            brand={link.mark}
+                            size={ICON_TILE_SIZES.LG}
+                          />
+                          {link.title()}
+                        </span>
                       }
-                      title={link.title()}
                       className="group-hover:border-gray-a8 group-focus-visible:border-gray-a8 transition-hover"
                     >
                       {link.lede()}

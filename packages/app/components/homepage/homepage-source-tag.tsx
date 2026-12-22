@@ -3,8 +3,9 @@ import { useHomepageStars } from '@/hooks/use-homepage-stars'
 import { homepageStarsLabel } from '@/lib/homepage-stars'
 import { PRODUCT_NAME, PRODUCT_REPOSITORY_URL } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
-import { ResendIcon } from '@repo/ui/components/resend-icon'
 import { ToneTag } from '@repo/ui/components/tone-tag'
+import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
+import { TONE_TAG_LINK_CLASS, TONE_TAG_SIZES } from '@repo/ui/constants/tones'
 
 export function HomepageSourceTag() {
   const count = useHomepageStars()
@@ -19,11 +20,17 @@ export function HomepageSourceTag() {
       target="_blank"
       rel="noopener noreferrer"
       aria-label={spoken}
-      className="focus-visible:ring-ring inline-flex rounded-sm no-underline outline-none transition-hover focus-visible:ring-2 motion-safe:hover:-translate-y-px"
+      className={TONE_TAG_LINK_CLASS}
     >
-      <ToneTag icon={ResendIcon}>
-        {m['homepage.hero.badge']()}
-        <HomepageStars className="border-foreground/15 text-muted-foreground ml-2.5 border-l pl-2.5 font-medium" />
+      <ToneTag icon={BRAND_ICONS.GITHUB} size={TONE_TAG_SIZES.AUTO}>
+        <span className="flex items-center gap-1.5">
+          {m['homepage.hero.badgeLead']()}{' '}
+          <span className="flex items-center gap-[3px]">
+            <BRAND_ICONS.RESEND aria-hidden className="size-3.5 shrink-0 sm:size-4" />
+            {m['homepage.hero.badgeRest']()}
+          </span>
+        </span>
+        <HomepageStars className="border-foreground/15 text-muted-foreground ml-1 border-l pl-2 font-medium max-[21.875rem]:hidden sm:ml-2.5 sm:pl-2.5" />
       </ToneTag>
     </a>
   )

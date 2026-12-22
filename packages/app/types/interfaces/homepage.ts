@@ -8,7 +8,9 @@ import type {
   HomepageSectionId,
   HomepageSiteGroupKind,
 } from '@/types/types/homepage'
+import type { DashboardAutomationStarterId } from '@/types/types/dashboard-automations'
 import type { DesignSystemMetricsTotals } from '@/types/interfaces/design-system-metrics'
+import type { DashboardAutomationStatus } from '@repo/api/types/types/dashboard-automations'
 import type { ApiReferenceSection } from '@repo/ui/types/interfaces/api-reference'
 import type { DesignSystemApiLanguage } from '@/types/types/design-system-api'
 import type { HomepageSendKindEntry } from '@/types/interfaces/homepage-send'
@@ -24,6 +26,8 @@ import type { Icon } from '@phosphor-icons/react'
 export interface HomepageConsoleViews {
   METRICS: 'metrics'
   EMAILS: 'emails'
+  TEMPLATES: 'templates'
+  AUTOMATIONS: 'automations'
   DOMAINS: 'domains'
 }
 
@@ -57,6 +61,11 @@ export interface HomepageMarkProps {
   className?: string
 }
 
+export interface HomepageMarkTickerProps {
+  marks: string[]
+  tileClassName: string
+}
+
 export interface HomepageDeliveryRun {
   run: string
   state: HomepageDeliveryState
@@ -66,6 +75,7 @@ export interface HomepageSiteLink {
   id: string
   title: () => string
   lede: () => string
+  menuLine?: () => string
   icon?: HomepageIcon
   mark?: string
   to?: string
@@ -73,6 +83,7 @@ export interface HomepageSiteLink {
   sameTab?: boolean
   soon?: boolean
   stars?: boolean
+  status?: boolean
 }
 
 export interface HomepageSiteGroup {
@@ -160,6 +171,17 @@ export interface HomepageStarsProps {
   className?: string
 }
 
+export interface HomepageFooterMenu {
+  id: string
+  label: () => string
+  links: HomepageSiteLink[]
+}
+
+export interface HomepageFooterGroupProps {
+  menu: HomepageFooterMenu
+  wide?: boolean
+}
+
 export interface HomepageStatusProps {
   plain?: boolean
 }
@@ -209,6 +231,16 @@ export interface HomepageRecordRow {
   status: () => string
 }
 
+export interface HomepageAutomationSample {
+  id: DashboardAutomationStarterId
+  status: DashboardAutomationStatus
+  trigger: () => string
+  active: number
+  entered: number
+  sent: number
+  lastRun: () => string
+}
+
 export interface HomepageConsolePreviewProps {
   view: HomepageConsoleView
   frameless?: boolean
@@ -233,6 +265,11 @@ export interface HomepageSectionProps {
   anchor?: string
   tone?: FeatureTone
   className?: string
+  children: ReactNode
+}
+
+export interface HomepageHeroSectionProps {
+  tone?: FeatureTone
   children: ReactNode
 }
 
@@ -262,10 +299,6 @@ export interface HomepageStep {
   icon: Icon
   title: () => string
   line: () => string
-}
-
-export interface HomepageDividerProps {
-  className?: string
 }
 
 export interface HomepageHeadingProps {
@@ -346,10 +379,6 @@ export interface HomepageHostingHost {
 }
 
 export interface HomepageHostChipsProps {
-  className?: string
-}
-
-export interface HomepageHostLinksProps {
   className?: string
 }
 

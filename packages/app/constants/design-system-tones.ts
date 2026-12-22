@@ -20,12 +20,17 @@ import {
   Layout,
   Megaphone,
   PaperPlaneTilt,
-  Robot,
   SealCheck,
   ShieldCheck,
 } from '@phosphor-icons/react'
+import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
 import { PIXEL_PATTERNS } from '@repo/ui/constants/pixel'
-import { FEATURE_TONES, STICKER_TILTS, TONE_TAG_SIZES } from '@repo/ui/constants/tones'
+import {
+  FEATURE_TONES,
+  STICKER_SIZES,
+  STICKER_TILTS,
+  TONE_TAG_SIZES,
+} from '@repo/ui/constants/tones'
 import type { StepListItem } from '@repo/ui/types/interfaces/tones'
 import type { FeatureTone } from '@repo/ui/types/types/tones'
 
@@ -49,7 +54,7 @@ export const DESIGN_SYSTEM_TONES_ROWS: DesignSystemTonesRow[] = [
   {
     tone: FEATURE_TONES.VIOLET,
     usage: 'On the homepage: agents.',
-    icon: Robot,
+    icon: BRAND_ICONS.MCP,
     tag: 'Agents',
     stickerLabel: 'Connected',
     sticker: 'MCP server',
@@ -103,15 +108,37 @@ export const DESIGN_SYSTEM_TONES_SWATCHES: DesignSystemTonesSwatch[] = [
     className: 'bg-tone-band text-tone-band-ink',
     utilities: ['bg-tone-band', 'text-tone-band-ink'],
   },
+  {
+    id: 'field',
+    name: 'Field',
+    className: 'text-tone-field',
+    utilities: ['text-tone-field'],
+  },
+  {
+    id: 'deep',
+    name: 'Deep',
+    className: 'text-[var(--tone-deep)]',
+    utilities: ['--tone-deep'],
+  },
 ]
 
 export const DESIGN_SYSTEM_TONES_TAGS: DesignSystemTonesTag[] = [
   { id: 'small', size: TONE_TAG_SIZES.SM, tilted: false, text: 'Small' },
   { id: 'medium', size: TONE_TAG_SIZES.MD, tilted: false, text: 'Medium' },
+  { id: 'auto', size: TONE_TAG_SIZES.AUTO, tilted: false, text: 'Small on a phone' },
   { id: 'tilted', size: TONE_TAG_SIZES.MD, tilted: true, text: 'Tilted' },
+  { id: 'brand', size: TONE_TAG_SIZES.MD, tilted: false, brand: 'replit', text: 'Replit' },
 ]
 
 export const DESIGN_SYSTEM_TONES_STICKERS: DesignSystemTonesSticker[] = [
+  {
+    id: 'large',
+    size: STICKER_SIZES.LG,
+    tilt: STICKER_TILTS.LEFT,
+    icon: SealCheck,
+    label: 'Size',
+    text: 'Large, for the main one',
+  },
   { id: 'none', tilt: STICKER_TILTS.NONE, icon: SealCheck, label: 'Tilt', text: 'None' },
   { id: 'left', tilt: STICKER_TILTS.LEFT, icon: SealCheck, label: 'Tilt', text: 'Left' },
   { id: 'right', tilt: STICKER_TILTS.RIGHT, icon: SealCheck, label: 'Tilt', text: 'Right' },
@@ -120,7 +147,7 @@ export const DESIGN_SYSTEM_TONES_STICKERS: DesignSystemTonesSticker[] = [
 ]
 
 export const DESIGN_SYSTEM_TONES_FIELD_NOTE: string =
-  'A field paints in the text colour of its box, so a tone colours it. With alive, a mosaic pattern twinkles while it is on screen and a dither pattern stays still. The cell here is smaller than the default, so a short box shows the whole pattern.'
+  'A field paints in the text colour of its box, so a tone colours it. With alive, a mosaic pattern twinkles while it is on screen, a stepped pattern drifts and a dither pattern stays still. The cell here is smaller than the default, so a short box shows the whole pattern.'
 
 export const DESIGN_SYSTEM_TONES_FIELD_TONES: FeatureTone[] = [
   FEATURE_TONES.NEUTRAL,
@@ -134,16 +161,27 @@ export const DESIGN_SYSTEM_TONES_FIELD_ROW_CLASS: string =
   'grid grid-cols-3 items-center gap-3 md:grid-cols-[12rem_repeat(3,minmax(0,1fr))] md:gap-x-4'
 
 export const DESIGN_SYSTEM_TONES_PATTERNS: DesignSystemTonesPattern[] = [
-  { pattern: PIXEL_PATTERNS.HERO, detail: 'A cloud that thickens toward the right.' },
+  {
+    pattern: PIXEL_PATTERNS.HERO,
+    detail: 'Dense on the right, open in the middle. In a narrow box, dense at the top right.',
+  },
   { pattern: PIXEL_PATTERNS.STRIP, detail: 'An even field, as a divider.' },
   { pattern: PIXEL_PATTERNS.FRAME, detail: 'A border five cells deep.' },
-  { pattern: PIXEL_PATTERNS.EDGE_LEFT, detail: 'Fades out to the left.' },
-  { pattern: PIXEL_PATTERNS.EDGE_RIGHT, detail: 'Fades out to the right.' },
+  { pattern: PIXEL_PATTERNS.EDGE_LEFT, detail: 'Crumbles away to the left.' },
+  { pattern: PIXEL_PATTERNS.EDGE_RIGHT, detail: 'Crumbles away to the right.' },
   { pattern: PIXEL_PATTERNS.RISE, detail: 'Fades out toward the top.' },
   { pattern: PIXEL_PATTERNS.FALL, detail: 'Fades out toward the bottom.' },
   { pattern: PIXEL_PATTERNS.SCATTER, detail: 'About one cell in six, at random.' },
   { pattern: PIXEL_PATTERNS.CLOUD, detail: 'Soft patches with gaps between them.' },
 ]
+
+export const DESIGN_SYSTEM_TONES_GROUND_CLASS: string =
+  'bg-background rounded-b-surface relative isolate grid h-80 content-center overflow-hidden px-8'
+
+export const DESIGN_SYSTEM_TONES_GROUND_TITLE: string = 'The ground of a hero'
+
+export const DESIGN_SYSTEM_TONES_GROUND_LINE: string =
+  'It is as wide as the window, and what sits on it stays in its column.'
 
 export const DESIGN_SYSTEM_TONES_STRIPS: DesignSystemTonesStrip[] = [
   { id: 'default', caption: '<PixelStrip />' },

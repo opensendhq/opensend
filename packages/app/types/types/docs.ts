@@ -22,7 +22,7 @@ import type {
   DocsWalkthroughBlock,
   DocsWalkthroughPictureProps,
 } from '@/types/interfaces/docs'
-import type { ComponentType } from 'react'
+import type { ComponentType, LazyExoticComponent } from 'react'
 
 export type DocsBlockKind = DocsBlockKinds[keyof DocsBlockKinds]
 
@@ -116,7 +116,11 @@ export type DocsSceneUnsubscribeProps = DocsWalkthroughPictureProps
 
 export type DocsSceneAutomationStepProps = DocsWalkthroughPictureProps
 
-export type DocsScenePictures = Record<DocsScene, ComponentType<DocsWalkthroughPictureProps>>
+export type DocsSceneView = ComponentType<DocsWalkthroughPictureProps>
+
+export type DocsScenePicture = LazyExoticComponent<DocsSceneView>
+
+export type DocsScenePictures = Record<DocsScene, DocsScenePicture>
 
 export type DocsBlock =
   | DocsTextBlock

@@ -1,7 +1,6 @@
 import {
   DOCS_JSON,
   docsCode,
-  docsExample,
   docsList,
   docsNote,
   docsTable,
@@ -9,6 +8,8 @@ import {
   docsWalkthrough,
 } from '@/constants/docs'
 import { DASHBOARD_EMAILS_MODE_LABEL } from '@/constants/dashboard-mail-copy'
+import { docsExample } from '@/constants/docs-examples'
+import { DOCS_HEADS } from '@/constants/docs-heads'
 import {
   DOCS_SCENE_MARKS,
   DOCS_SCENE_TEST_EMAIL_SUBJECT,
@@ -68,9 +69,7 @@ export const DOCS_SANDBOX_EMAIL_BODY: string = JSON.stringify(
 )
 
 export const DOCS_PAGE_SANDBOX: DocsPage = {
-  slug: 'sandbox',
-  title: 'Sandbox',
-  lede: 'The sandbox lets you try the API without sending real email. A test key simulates everything it sends, and a test address ends the way its name says.',
+  ...DOCS_HEADS.SANDBOX,
   sections: [
     {
       id: 'keys',

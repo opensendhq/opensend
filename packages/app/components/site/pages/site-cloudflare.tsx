@@ -20,6 +20,7 @@ import {
   siteCloudflareQuestions,
   siteCloudflareSoon,
 } from '@/constants/site-cloudflare'
+import { SITE_SENDING_WAY_IDS } from '@/constants/site-sending'
 import { dashboardDay } from '@/lib/dashboard-format'
 import { ArrowSquareOut, Info, PaperPlaneTilt, Path } from '@phosphor-icons/react'
 import { APP_NAME } from '@repo/api/constants/app-config'
@@ -38,6 +39,7 @@ export function SiteCloudflare() {
         lead={m['site.cloudflare.heroLead']({ name: DASHBOARD_SERVER_CLOUDFLARE_NAME })}
         rest={m['site.cloudflare.heroRest']()}
         docs={SITE_CLOUDFLARE_DOCS}
+        tag={{ brand: SITE_SENDING_WAY_IDS.CLOUDFLARE, label: DASHBOARD_SERVER_CLOUDFLARE_NAME }}
         aside={<SiteCloudflareChoices />}
       />
       <HomepageSection>

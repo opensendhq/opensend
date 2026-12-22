@@ -1,0 +1,27 @@
+import { HomepageSiteLink } from '@/components/homepage/homepage-site-link'
+import { HomepageStatus } from '@/components/homepage/homepage-status'
+import { HOMEPAGE_FOOTER_LINK_CLASS } from '@/constants/homepage'
+import type { HomepageFooterGroupProps } from '@/types/interfaces/homepage'
+import { STRIP_LABEL_CLASS } from '@repo/ui/constants/tones'
+import { cn } from '@repo/ui/lib/utils'
+
+export function HomepageFooterGroup({ menu, wide = false }: HomepageFooterGroupProps) {
+  return (
+    <div className="min-w-0">
+      <p className={cn(STRIP_LABEL_CLASS, 'text-foreground')}>{menu.label()}</p>
+      <ul className={cn('mt-3', wide && 'columns-2 gap-x-6')}>
+        {menu.links.map((link) => (
+          <li key={link.id} className="break-inside-avoid py-[3px] max-md:py-[5px]">
+            {link.status ? (
+              <HomepageStatus plain />
+            ) : (
+              <HomepageSiteLink link={link} className={HOMEPAGE_FOOTER_LINK_CLASS}>
+                {link.title()}
+              </HomepageSiteLink>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}

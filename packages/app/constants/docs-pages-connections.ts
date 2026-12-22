@@ -7,14 +7,14 @@ import {
   DOCS_PY,
   DOCS_TS,
   docsCode,
-  docsExample,
   docsList,
-  docsMethodNamed,
   docsSteps,
   docsTable,
   docsText,
 } from '@/constants/docs'
-import { DOCS_CONNECTIONS_SECTIONS, DOCS_CONNECTIONS_SLUG } from '@/constants/docs-connections'
+import { DOCS_CONNECTIONS_SECTIONS } from '@/constants/docs-connections'
+import { docsExample, docsMethodNamed } from '@/constants/docs-examples'
+import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import type { DocsPage } from '@/types/interfaces/docs'
 import {
@@ -180,9 +180,7 @@ export async function pullDay(day: string) {
 }`
 
 export const DOCS_PAGE_CONNECTIONS: DocsPage = {
-  slug: DOCS_CONNECTIONS_SLUG,
-  title: 'Connect other tools',
-  lede: 'Use the API from n8n, Make or Zapier, send the sign-in emails of your database, and fill a data warehouse.',
+  ...DOCS_HEADS.CONNECTIONS,
   sections: [
     {
       id: DOCS_CONNECTIONS_SECTIONS.NO_CODE,

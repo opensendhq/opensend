@@ -1,3 +1,10 @@
+import { DOCS_HEADS } from '@/constants/docs-heads'
+import {
+  DOCS_HOSTING_CHOOSE_SECTION,
+  DOCS_HOSTING_OPEN_EMAIL_SECTION,
+  DOCS_HOSTING_PLATFORM_SECTION,
+  DOCS_HOSTING_SMTP_SECTION,
+} from '@/constants/docs-hosting'
 import { DASHBOARD_SURFACE_ORIGIN } from '@/constants/web-surfaces'
 import { DOCS_FACES, DOCS_TABS } from '@/constants/docs'
 import {
@@ -6,52 +13,18 @@ import {
   docsFaceResourcePath,
 } from '@/constants/docs-faces'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
-import { DOCS_PAGE_AUTOMATIONS } from '@/constants/docs-pages-automations'
-import { DOCS_PAGE_CONNECTIONS } from '@/constants/docs-pages-connections'
-import {
-  DOCS_HOSTING_CHOOSE_SECTION,
-  DOCS_HOSTING_OPEN_EMAIL_SECTION,
-  DOCS_HOSTING_PLATFORM_SECTION,
-  DOCS_HOSTING_SMTP_SECTION,
-  DOCS_PAGE_HOSTING,
-} from '@/constants/docs-pages-hosting'
-import {
-  DOCS_PAGE_BROADCASTS,
-  DOCS_PAGE_DOMAINS,
-  DOCS_PAGE_RECEIVING,
-  DOCS_PAGE_SENDING,
-  DOCS_PAGE_SUPPRESSIONS,
-  DOCS_PAGE_TEMPLATES,
-  DOCS_PAGE_WEBHOOKS,
-} from '@/constants/docs-pages-guides'
-import {
-  DOCS_PAGE_CLI,
-  DOCS_PAGE_CLI_COMMANDS,
-  DOCS_PAGE_CLI_PROFILES,
-  DOCS_PAGE_CLI_SCRIPTING,
-} from '@/constants/docs-pages-cli'
-import {
-  DOCS_PAGE_API,
-  DOCS_PAGE_ERRORS,
-  DOCS_PAGE_LIMITS,
-  DOCS_PAGE_MCP,
-  DOCS_PAGE_SDK,
-} from '@/constants/docs-pages-reference'
-import { DOCS_PAGE_RESEND } from '@/constants/docs-pages-resend'
-import { DOCS_PAGE_SANDBOX } from '@/constants/docs-pages-sandbox'
-import { DOCS_PAGE_AUTHENTICATION, DOCS_PAGE_START } from '@/constants/docs-pages-start'
 import { HOMEPAGE_AGENT_LINKS, HOMEPAGE_BUILDER_LINKS } from '@/constants/homepage-site'
 import type {
   DocsNavGroup,
   DocsNavItem,
   DocsNavLink,
   DocsNavTab,
-  DocsPage,
+  DocsPageHead,
   DocsResourceArea,
 } from '@/types/interfaces/docs'
 import type { HomepageSiteLink } from '@/types/interfaces/homepage'
 import type { DocsFace } from '@/types/types/docs'
-import { BookOpenText, Code, Package, PlugsConnected, Terminal } from '@phosphor-icons/react'
+import { BookOpenText, Code, Package, Terminal } from '@phosphor-icons/react'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { DASHBOARD_NAMESPACES } from '@repo/api/constants/dashboard-sets'
 import { fillPath } from '@repo/api/constants/paths'
@@ -70,6 +43,7 @@ import {
   SITE_CHANGELOG_SDK_PATH,
   SITE_CHANGELOG_SERVER_PATH,
 } from '@/constants/site-changelog-sets'
+import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
 
 export const docsPagePath = (slug: string): string =>
   slug ? fillPath(APP_PATHS.DOCS_TOPIC, { topic: slug }) : APP_PATHS.DOCS
@@ -80,7 +54,7 @@ export const docsResourcePath = (resource: string): string =>
 export const docsMethodPath = (resource: string, method: string): string =>
   docsFaceMethodPath(DOCS_FACES.REST, resource, method)
 
-const pageItem = (page: DocsPage): DocsNavItem => ({
+const pageItem = (page: DocsPageHead): DocsNavItem => ({
   to: docsPagePath(page.slug),
   label: page.title,
 })
@@ -106,44 +80,44 @@ const resourceItem =
 const resourcesOf = (face: DocsFace): DashboardDocsResource[] =>
   DOCS_INDEX.resources.filter((resource) => docsFaceMethods(face, resource.methods).length > 0)
 
-export const DOCS_START_PAGES: DocsPage[] = [
-  DOCS_PAGE_START,
-  DOCS_PAGE_AUTHENTICATION,
-  DOCS_PAGE_SANDBOX,
+export const DOCS_START_PAGES: DocsPageHead[] = [
+  DOCS_HEADS.START,
+  DOCS_HEADS.AUTHENTICATION,
+  DOCS_HEADS.SANDBOX,
 ]
 
-export const DOCS_EMAIL_PAGES: DocsPage[] = [
-  DOCS_PAGE_SENDING,
-  DOCS_PAGE_RECEIVING,
-  DOCS_PAGE_DOMAINS,
-  DOCS_PAGE_TEMPLATES,
-  DOCS_PAGE_BROADCASTS,
-  DOCS_PAGE_AUTOMATIONS,
-  DOCS_PAGE_SUPPRESSIONS,
+export const DOCS_EMAIL_PAGES: DocsPageHead[] = [
+  DOCS_HEADS.SENDING,
+  DOCS_HEADS.RECEIVING,
+  DOCS_HEADS.DOMAINS,
+  DOCS_HEADS.TEMPLATES,
+  DOCS_HEADS.BROADCASTS,
+  DOCS_HEADS.AUTOMATIONS,
+  DOCS_HEADS.SUPPRESSIONS,
 ]
 
-export const DOCS_INTEGRATE_PAGES: DocsPage[] = [
-  DOCS_PAGE_WEBHOOKS,
-  DOCS_PAGE_CONNECTIONS,
-  DOCS_PAGE_RESEND,
+export const DOCS_INTEGRATE_PAGES: DocsPageHead[] = [
+  DOCS_HEADS.WEBHOOKS,
+  DOCS_HEADS.CONNECTIONS,
+  DOCS_HEADS.RESEND,
 ]
 
-export const DOCS_HOSTING_PAGES: DocsPage[] = [DOCS_PAGE_HOSTING]
+export const DOCS_HOSTING_PAGES: DocsPageHead[] = [DOCS_HEADS.HOSTING]
 
-export const DOCS_SDK_PAGES: DocsPage[] = [DOCS_PAGE_SDK]
+export const DOCS_SDK_PAGES: DocsPageHead[] = [DOCS_HEADS.SDK]
 
-export const DOCS_CLI_PAGES: DocsPage[] = [
-  DOCS_PAGE_CLI,
-  DOCS_PAGE_CLI_PROFILES,
-  DOCS_PAGE_CLI_COMMANDS,
-  DOCS_PAGE_CLI_SCRIPTING,
+export const DOCS_CLI_PAGES: DocsPageHead[] = [
+  DOCS_HEADS.CLI,
+  DOCS_HEADS.CLI_PROFILES,
+  DOCS_HEADS.CLI_COMMANDS,
+  DOCS_HEADS.CLI_SCRIPTING,
 ]
 
-export const DOCS_MCP_PAGES: DocsPage[] = [DOCS_PAGE_MCP]
+export const DOCS_MCP_PAGES: DocsPageHead[] = [DOCS_HEADS.MCP]
 
-export const DOCS_OVERVIEW_PAGES: DocsPage[] = [DOCS_PAGE_ERRORS, DOCS_PAGE_LIMITS]
+export const DOCS_OVERVIEW_PAGES: DocsPageHead[] = [DOCS_HEADS.ERRORS, DOCS_HEADS.LIMITS]
 
-export const DOCS_PAGES: DocsPage[] = [
+export const DOCS_NAV_PAGES: DocsPageHead[] = [
   ...DOCS_START_PAGES,
   ...DOCS_EMAIL_PAGES,
   ...DOCS_INTEGRATE_PAGES,
@@ -151,17 +125,17 @@ export const DOCS_PAGES: DocsPage[] = [
   ...DOCS_SDK_PAGES,
   ...DOCS_CLI_PAGES,
   ...DOCS_MCP_PAGES,
-  DOCS_PAGE_API,
+  DOCS_HEADS.API,
   ...DOCS_OVERVIEW_PAGES,
 ]
 
-export const DOCS_API_PATH: string = docsPagePath(DOCS_PAGE_API.slug)
+export const DOCS_API_PATH: string = docsPagePath(DOCS_HEADS.API.slug)
 
-export const DOCS_SDK_PATH: string = docsPagePath(DOCS_PAGE_SDK.slug)
+export const DOCS_SDK_PATH: string = docsPagePath(DOCS_HEADS.SDK.slug)
 
-export const DOCS_CLI_PATH: string = docsPagePath(DOCS_PAGE_CLI.slug)
+export const DOCS_CLI_PATH: string = docsPagePath(DOCS_HEADS.CLI.slug)
 
-export const DOCS_MCP_PATH: string = docsPagePath(DOCS_PAGE_MCP.slug)
+export const DOCS_MCP_PATH: string = docsPagePath(DOCS_HEADS.MCP.slug)
 
 export const DOCS_RESOURCE_AREAS: DocsResourceArea[] = [
   {
@@ -263,7 +237,7 @@ export const DOCS_REFERENCE_TAB: DocsNavTab = {
     {
       id: 'overview',
       label: () => m['docs.nav.overview'](),
-      items: [DOCS_PAGE_API, ...DOCS_OVERVIEW_PAGES].map(pageItem),
+      items: [DOCS_HEADS.API, ...DOCS_OVERVIEW_PAGES].map(pageItem),
     },
     ...docsAreaGroups(DOCS_FACES.REST),
   ],
@@ -294,7 +268,7 @@ export const DOCS_CLI_TAB: DocsNavTab = {
 export const DOCS_MCP_TAB: DocsNavTab = {
   id: DOCS_TABS.MCP,
   label: () => m['docs.tabs.mcp'](),
-  icon: PlugsConnected,
+  icon: BRAND_ICONS.MCP,
   to: DOCS_MCP_PATH,
   groups: [
     { id: 'start', label: () => m['docs.nav.start'](), items: DOCS_MCP_PAGES.map(pageItem) },
@@ -332,7 +306,7 @@ const refKey = (namespace: string): string =>
 export const DOCS_LINKS: Record<string, string> = {
   start: APP_PATHS.DOCS,
   ...Object.fromEntries(
-    DOCS_PAGES.filter((page) => page.slug).map((page) => [page.slug, docsPagePath(page.slug)]),
+    DOCS_NAV_PAGES.filter((page) => page.slug).map((page) => [page.slug, docsPagePath(page.slug)]),
   ),
   ...Object.fromEntries(
     DOCS_INDEX.resources.map((resource) => [
@@ -354,9 +328,9 @@ export const DOCS_LINKS: Record<string, string> = {
   changelogDotnet: SITE_CHANGELOG_DOTNET_PATH,
   changelogRust: SITE_CHANGELOG_RUST_PATH,
   changelogServer: SITE_CHANGELOG_SERVER_PATH,
-  selfHostingSmtp: `${docsPagePath(DOCS_PAGE_HOSTING.slug)}#${DOCS_HOSTING_SMTP_SECTION}`,
-  selfHostingChoose: `${docsPagePath(DOCS_PAGE_HOSTING.slug)}#${DOCS_HOSTING_CHOOSE_SECTION}`,
-  selfHostingPlatform: `${docsPagePath(DOCS_PAGE_HOSTING.slug)}#${DOCS_HOSTING_PLATFORM_SECTION}`,
-  selfHostingOpenEmail: `${docsPagePath(DOCS_PAGE_HOSTING.slug)}#${DOCS_HOSTING_OPEN_EMAIL_SECTION}`,
+  selfHostingSmtp: `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_SMTP_SECTION}`,
+  selfHostingChoose: `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_CHOOSE_SECTION}`,
+  selfHostingPlatform: `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_PLATFORM_SECTION}`,
+  selfHostingOpenEmail: `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_OPEN_EMAIL_SECTION}`,
   hostingChoice: APP_PATHS.HOSTING_CHOICE,
 }

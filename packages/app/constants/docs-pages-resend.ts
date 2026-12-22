@@ -1,9 +1,7 @@
 import {
   DOCS_BASH,
   DOCS_TS,
-  docsAnswer,
   docsCode,
-  docsExample,
   docsList,
   docsNote,
   docsSteps,
@@ -11,43 +9,16 @@ import {
   docsText,
   docsWalkthrough,
 } from '@/constants/docs'
+import { docsAnswer, docsExample } from '@/constants/docs-examples'
+import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
+import { DOCS_RESEND_ENV, DOCS_RESEND_NODE, DOCS_RESEND_VERIFY } from '@/constants/docs-snippets'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { API_PATHS } from '@repo/api/constants/api-paths'
-import { PRODUCT_API_URL } from '@repo/api/constants/product-config'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 
-export const DOCS_RESEND_BASE: string = `${PRODUCT_API_URL}${API_PATHS.DASHBOARD_RESEND}`
-
-export const DOCS_RESEND_NODE: string = `import { Resend } from 'resend'
-
-const resend = new Resend(process.env.RESEND_API_KEY, {
-  baseUrl: '${DOCS_RESEND_BASE}',
-})
-
-await resend.emails.send({
-  from: 'Acme <hello@mail.example.com>',
-  to: 'ada@example.com',
-  subject: 'Your receipt',
-  html: '<p>Thanks for your order.</p>',
-})`
-
-export const DOCS_RESEND_ENV: string = `RESEND_BASE_URL=${DOCS_RESEND_BASE}`
-
-export const DOCS_RESEND_VERIFY: string = `const event = resend.webhooks.verify({
-  payload: await request.text(),
-  headers: {
-    id: request.headers.get('svix-id'),
-    timestamp: request.headers.get('svix-timestamp'),
-    signature: request.headers.get('svix-signature'),
-  },
-  webhookSecret: process.env.RESEND_WEBHOOK_SECRET,
-})`
-
 export const DOCS_PAGE_RESEND: DocsPage = {
-  slug: 'resend',
-  title: 'Coming from Resend',
-  lede: 'Keep the code and the keys you have. Point the Resend SDK at this API, bring the account over with one request, and move each domain when you are ready.',
+  ...DOCS_HEADS.RESEND,
   sections: [
     {
       id: 'address',

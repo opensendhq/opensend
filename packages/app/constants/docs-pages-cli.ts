@@ -7,15 +7,17 @@ import {
   DOCS_VIEWS,
   docsCode,
   docsList,
-  docsMethodNamed,
   docsNote,
   docsTable,
   docsText,
   docsView,
   docsWalkthrough,
 } from '@/constants/docs'
+import { docsMethodNamed } from '@/constants/docs-examples'
+import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
+import { DOCS_CLI_BIN } from '@/constants/docs-snippets'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { API_PATHS } from '@repo/api/constants/api-paths'
@@ -23,8 +25,6 @@ import { PRODUCT_MCP_REGISTRY_NAME, PRODUCT_NAME } from '@repo/api/constants/pro
 import { siteNpmRelease } from '@/constants/site-changelog-npm'
 import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
 import type { DocsBlock } from '@/types/types/docs'
-
-export const DOCS_CLI_BIN: string = DOCS_INDEX.cli.bin
 
 export const DOCS_CLI_CONFIG_PATH: string = `~/${DOCS_INDEX.cli.configFolder}/${DOCS_INDEX.cli.bin}/${DOCS_INDEX.cli.configName}`
 
@@ -115,9 +115,7 @@ export const docsCliNotOut = (): DocsBlock[] =>
       ]
 
 export const DOCS_PAGE_CLI: DocsPage = {
-  slug: 'cli',
-  title: 'Command line',
-  lede: 'Every tool of the API as a command, for a terminal, a script or an agent.',
+  ...DOCS_HEADS.CLI,
   sections: [
     {
       id: 'install',
@@ -193,9 +191,7 @@ export const DOCS_PAGE_CLI: DocsPage = {
 }
 
 export const DOCS_PAGE_CLI_PROFILES: DocsPage = {
-  slug: 'profiles',
-  title: 'Sign in and profiles',
-  lede: 'Save a key once, keep one for each workspace, and switch between them.',
+  ...DOCS_HEADS.CLI_PROFILES,
   sections: [
     {
       id: 'login',
@@ -306,9 +302,7 @@ export const DOCS_PAGE_CLI_PROFILES: DocsPage = {
 }
 
 export const DOCS_PAGE_CLI_COMMANDS: DocsPage = {
-  slug: 'commands',
-  title: 'Commands and input',
-  lede: 'How a method becomes a command, and how to give it its input.',
+  ...DOCS_HEADS.CLI_COMMANDS,
   sections: [
     {
       id: 'shape',
@@ -390,9 +384,7 @@ export const DOCS_PAGE_CLI_COMMANDS: DocsPage = {
 }
 
 export const DOCS_PAGE_CLI_SCRIPTING: DocsPage = {
-  slug: 'scripting',
-  title: 'Output and scripts',
-  lede: 'Tables for people, JSON for programs, and exit codes a script can trust.',
+  ...DOCS_HEADS.CLI_SCRIPTING,
   sections: [
     {
       id: 'output',

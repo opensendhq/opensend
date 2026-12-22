@@ -3,6 +3,14 @@ import { BLOG_COVER_SCENES } from '@/constants/blog-cover-scenes'
 import { BLOG_COVER_STICKER_SELF_HOSTED } from '@/constants/blog-cover-stickers'
 import { BLOG_LINKS } from '@/constants/blog-links'
 import { BLOG_SLUGS } from '@/constants/blog-slugs'
+import { BLOG_TOPIC_IDS } from '@/constants/blog-topic-ids'
+import {
+  DOCS_HOSTING_COMMANDS,
+  DOCS_HOSTING_DOCKER_INSTALL,
+  DOCS_HOSTING_INSTALL,
+  DOCS_HOSTING_OWNER,
+  DOCS_HOSTING_PLATFORM_KEY,
+} from '@/constants/docs-hosting'
 import {
   SITE_SERVER_ENGINE_VERSION,
   SITE_SERVER_OPEN_EMAIL_VERSION,
@@ -17,13 +25,6 @@ import {
   docsTable,
   docsText,
 } from '@/constants/docs'
-import {
-  DOCS_HOSTING_COMMANDS,
-  DOCS_HOSTING_DOCKER_INSTALL,
-  DOCS_HOSTING_INSTALL,
-  DOCS_HOSTING_OWNER,
-  DOCS_HOSTING_PLATFORM_KEY,
-} from '@/constants/docs-pages-hosting'
 import type { BlogPost } from '@/types/interfaces/blog'
 import { Database, HardDrives, PaperPlaneTilt } from '@phosphor-icons/react'
 import { APP_NAME } from '@repo/api/constants/app-config'
@@ -40,7 +41,7 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
   published: '2026-12-05',
   updated: '2026-12-17',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
-  topic: () => m['blog.topics.guides'](),
+  topics: [BLOG_TOPIC_IDS.GUIDES, BLOG_TOPIC_IDS.OPEN_SOURCE],
   cover: {
     tone: FEATURE_TONES.NEUTRAL,
     scene: BLOG_COVER_SCENES.STACK,

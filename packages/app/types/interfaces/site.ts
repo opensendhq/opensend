@@ -1,4 +1,5 @@
 import type { HomepageFact } from '@/types/interfaces/homepage'
+import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
 import type { ToneIconProps } from '@repo/ui/types/interfaces/tones'
 import type { Language } from '@repo/ui/types/types/docs'
 import type { FeatureTone } from '@repo/ui/types/types/tones'
@@ -12,7 +13,9 @@ export interface SitePageProps {
 }
 
 export interface SiteHeroTag {
-  icon: ComponentType<ToneIconProps>
+  icon?: ComponentType<ToneIconProps>
+  brand?: string
+  plain?: boolean
   label: string
 }
 
@@ -97,10 +100,26 @@ export interface SiteBandProps {
   children?: ReactNode
 }
 
+export interface SiteCardHeadProps {
+  icon: ComponentType<ToneIconProps>
+  children: ReactNode
+}
+
+export interface SiteMarkPairProps {
+  icon?: ComponentType<ToneIconProps>
+  brand?: string
+}
+
+export interface SiteRowsCardProps extends SiteMarkPairProps {
+  title: string
+  line: string
+  items: PropertyListItem[]
+  children?: ReactNode
+}
+
 export interface SiteCardProps {
   icon: ComponentType<ToneIconProps>
   title: string
-  className?: string
   children: ReactNode
 }
 

@@ -1,6 +1,6 @@
 import { DOCS_NAV_LINE_CLASS, DOCS_TOC_LINE_ID, DOCS_TOC_LINK_CLASS } from '@/constants/docs'
 import { useDocsSpy } from '@/hooks/use-docs-spy'
-import { docsHashOf } from '@/lib/docs'
+import { docsHashOf } from '@/lib/docs-blocks'
 import type { DocsTocNavProps } from '@/types/interfaces/docs'
 import { ListDashes } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'

@@ -1,5 +1,4 @@
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
-import { DOCS_METHODS } from '@/constants/docs-methods.generated'
 import type {
   DocsBlockKinds,
   DocsCodeBlock,
@@ -495,11 +494,6 @@ export const docsWalkthrough = (
   ...steps: DocsWalkthroughStep[]
 ): DocsWalkthroughBlock => ({ kind: DOCS_BLOCK_KINDS.WALKTHROUGH, label, tone, steps })
 
-export const docsMethodNamed = (name: string): DashboardDocsMethod | undefined =>
-  Object.values(DOCS_METHODS)
-    .flat()
-    .find((method) => method.name === name)
-
 export const docsSamplesOf = (method: DashboardDocsMethod | undefined): CodeSample[] =>
   method
     ? [
@@ -539,9 +533,3 @@ export const docsSamplesOf = (method: DashboardDocsMethod | undefined): CodeSamp
 
 export const docsFaceSamples = (face: DocsFace, method: DashboardDocsMethod): CodeSample[] =>
   docsSamplesOf(method).filter((sample) => DOCS_FACE_LANGUAGES[face].includes(sample.language))
-
-export const docsExample = (name: string): DocsSamplesBlock =>
-  docsSamples(docsSamplesOf(docsMethodNamed(name)))
-
-export const docsAnswer = (name: string): DocsCodeBlock =>
-  docsCode(DOCS_JSON, docsMethodNamed(name)?.example.response ?? '', `${name}`)
