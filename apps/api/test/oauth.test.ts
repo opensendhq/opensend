@@ -11,6 +11,7 @@ import type { DashboardEnv, DashboardPorts } from '#api/types/interfaces/dashboa
 
 const ORIGIN = 'https://api.opensend.test'
 const APP = 'https://app.opensend.test'
+const SITE = 'https://opensend.test'
 const SECRET = 'a-test-secret-that-is-long-enough-for-signing'
 const SIGNED_OUT: DashboardEnv = { COOKIE_DOMAIN: 'localhost' }
 const DEMO: DashboardEnv = { DASHBOARD_DEMO: 'on', COOKIE_DOMAIN: 'localhost', APP_URL: APP }
@@ -37,6 +38,7 @@ const server = (signing: string = SECRET, apiUrl: string = ORIGIN) => {
     sign: (value) => signedWith(signing, value),
     apiUrl,
     appUrl: APP,
+    siteUrl: SITE,
   }
   const app = dashboardGroupApp({ store: () => store, ports: () => ports, auth: () => null, platform: () => null })
   const call = (path: string, init: RequestInit = {}, env: DashboardEnv = SIGNED_OUT) =>
@@ -130,7 +132,11 @@ describe('signing in from a browser', () => {
     for (const path of [API_PATHS.DASHBOARD_HEALTH, API_PATHS.DASHBOARD_EMAILS, API_PATHS.DASHBOARD_MCP, API_PATHS.DASHBOARD_MCP_BEFORE, API_PATHS.DASHBOARD_OPENAPI]) {
       expect({ path, status: (await at(`${PRODUCT_MCP_URL}${path}`)).status }).toEqual({ path, status: 404 })
     }
-    for (const path of [API_PATHS.DASHBOARD_MCP, API_PATHS.OAUTH_RESOURCE_METADATA_MCP]) {
+    const icon = await at(`${PRODUCT_MCP_URL}/favicon.ico`)
+    expect(icon.status).toBe(302)
+    expect(icon.headers.get('location')).toBe(`${SITE}/favicon.ico`)
+
+    for (const path of [API_PATHS.DASHBOARD_MCP, API_PATHS.OAUTH_RESOURCE_METADATA_MCP, API_PATHS.MCP_FAVICON]) {
       expect({ path, status: (await at(`${PRODUCT_API_URL}${path}`, list)).status }).toEqual({ path, status: 404 })
     }
     expect((await at(`${PRODUCT_API_URL}${API_PATHS.DASHBOARD_HEALTH}`)).status).toBe(200)

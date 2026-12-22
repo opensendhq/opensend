@@ -2573,8 +2573,9 @@ it"). Until then it was `/v1/mcp` on the API.
 - **One Worker answers both hosts.** `mcp.opensend.sh` is a second custom domain of `opensend-api`,
   attached through the Cloudflare API as `api.` is. `apiRouteOf` (`lib/dashboard/mcp-route.ts`)
   picks the route from the host and the path before Hono looks for one: on the MCP host the root is
-  the MCP server, the two `/.well-known/` documents of the sign-in answer, and everything else is
-  404, so no method of the API is reachable there. On the API's host `/mcp` is 404.
+  the MCP server, the two `/.well-known/` documents of the sign-in answer, `/favicon.ico` leads to
+  the site's icon, for a program that shows one beside the address, and everything else is 404, so
+  no method of the API is reachable there. On the API's host `/mcp` is 404.
 - **The address before it.** `/v1/mcp` (`API_PATHS.DASHBOARD_MCP_BEFORE`) answers until the command
   line that calls the new address is on npm, since 1.4.0 and older call it from `mcp serve`, and is
   then removed, at the owner's word of the same day ("rmeove the old waay of consuming it"). A

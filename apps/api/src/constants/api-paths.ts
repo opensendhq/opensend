@@ -264,6 +264,7 @@ export const API_PATHS: ApiPaths = {
   DASHBOARD_METHODS: '/v1/methods',
   DASHBOARD_MCP: '/mcp',
   DASHBOARD_MCP_BEFORE: '/v1/mcp',
+  MCP_FAVICON: '/favicon.ico',
   OAUTH_RESOURCE_METADATA: '/.well-known/oauth-protected-resource',
   OAUTH_RESOURCE_METADATA_MCP: '/.well-known/oauth-protected-resource/mcp',
   OAUTH_RESOURCE_METADATA_MCP_BEFORE: '/.well-known/oauth-protected-resource/v1/mcp',

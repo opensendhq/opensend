@@ -1,4 +1,5 @@
 import { API_PATHS } from '#api/constants/api-paths'
+import { APP_PATHS } from '#api/constants/app-paths'
 import {
   DASHBOARD_KEY_REQUESTS_BUSY,
   DASHBOARD_KEY_REQUESTS_PERIOD_SECONDS,
@@ -416,6 +417,10 @@ export const dashboardGroupApp = (slots: DashboardGroupSlots) =>
       if (ports.selfHosted) return c.body(null, 404)
       const canonical = ports.apiUrl ? `${ports.apiUrl}${API_PATHS.SECURITY_TXT}` : null
       return c.body(securityTxt(canonical), 200, { 'content-type': SECURITY_TXT_TYPE })
+    })
+    .get(API_PATHS.MCP_FAVICON, (c) => {
+      const { siteUrl } = portsOf(slots, c)
+      return siteUrl ? c.redirect(`${siteUrl}${APP_PATHS.FAVICON}`) : c.body(null, 404)
     })
     .get(API_PATHS.OAUTH_SERVER_METADATA, (c) =>
       c.json(oauthServerMetadata(issuerOf(slots, c), portsOf(slots, c).siteUrl)),
