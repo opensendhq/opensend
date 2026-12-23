@@ -22,6 +22,7 @@ export interface SystemPaths {
   AGENT_SKILLS_SOURCE: '../../skills'
   AGENT_SKILL_FILE: 'SKILL.md'
   MCP_REGISTRY_SOURCE: '../../packages/cli/server.json'
+  MCP_REGISTRY_PROOF_FILE: '.well-known/mcp-registry-auth'
   PAGE_DAYS_FILE: 'page-days.json'
   CHANGED_PAGES_FILE: 'build/changed-pages.json'
   REDIRECTS_FILE: '_redirects'

@@ -5,6 +5,7 @@ import { mcpAddressOf, resourceMetadataAddressOf } from '#api/constants/mcp-addr
 import {
   PRODUCT_MCP_REGISTRY_NAME,
   PRODUCT_MCP_URL,
+  PRODUCT_SITE_URL,
   PRODUCT_SLUG,
 } from '#api/constants/product-config'
 import { existsSync, readFileSync } from 'node:fs'
@@ -44,7 +45,7 @@ import { SITE_FILES_REDIRECTS } from '@/constants/scripts'
 import { docsJavaInstall } from '@/constants/docs-installs'
 import { siteNpmRelease } from '@/constants/site-changelog-npm'
 import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
-import { siteAiCatalog, siteServerCard, siteSkillsIndex } from '@/lib/site-agent-files'
+import { siteAiCatalog, siteRegistryProof, siteServerCard, siteSkillsIndex } from '@/lib/site-agent-files'
 import { scriptsLast } from '@/lib/site-render'
 import { readFileSync } from 'node:fs'
 const registered = JSON.parse(readFileSync('../cli/server.json', 'utf8'))
@@ -84,6 +85,7 @@ console.log(JSON.stringify({
   llms: SITE_LLMS_LINK,
   agentCatalog: siteAiCatalog(${JSON.stringify(SITE)}, registered),
   card: siteServerCard(${JSON.stringify(SITE)}, registered),
+  proofs: [${JSON.stringify(PRODUCT_SITE_URL)}, ${JSON.stringify(SITE)}, ''].map(siteRegistryProof),
   skills: siteSkillsIndex([readFileSync('../../skills/${PRODUCT_SLUG}/SKILL.md', 'utf8')]),
   ordered: [
     '<head><link rel="modulepreload" href="/a.js"/><title>x</title><link rel="stylesheet" href="/a.css"/></head><body><link rel="modulepreload" href="/a.js"/></body>',
@@ -117,6 +119,7 @@ type Site = {
   llms: { rel: string; type: string; href: string }
   agentCatalog: { specVersion: string; entries: Record<string, string>[] }
   card: { description: string } & Record<string, unknown>
+  proofs: (string | null)[]
   skills: { skills: { name: string; url: string; digest: string }[] }
   ordered: string[]
   redirects: string[]
@@ -266,6 +269,12 @@ describe('what the site tells a program', () => {
       'Content-Type: application/mcp-server-card+json',
     )
     expect(headersOf(APP_PATHS.AI_CATALOG)).toContain('Content-Type: application/ai-catalog+json')
+  })
+
+  test('the key that may list under our domain is shown by our own site and by no copy of it', () => {
+    const [ours, ...others] = site.proofs
+    expect(ours).toMatch(/^v=MCPv1; k=ed25519; p=[A-Za-z0-9+/]{43}=$/)
+    expect(others).toEqual([null, null])
   })
 
   test('the skills index names the file it leads to by its digest', () => {

@@ -3,6 +3,7 @@ import {
   SITE_AI_CATALOG_HOST,
   SITE_AI_CATALOG_MCP,
   SITE_AI_CATALOG_VERSION,
+  SITE_MCP_REGISTRY_PROOF,
   SITE_SERVER_CARD_ICONS,
   SITE_SERVER_CARD_ICON_TYPE,
   SITE_SERVER_CARD_SCHEMA,
@@ -23,8 +24,15 @@ import type {
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { DASHBOARD_API_VERSION, DASHBOARD_MCP_VERSIONS } from '@repo/api/constants/dashboard'
 import { fillPath } from '@repo/api/constants/paths'
-import { PRODUCT_NAME, PRODUCT_REPOSITORY_URL } from '@repo/api/constants/product-config'
+import {
+  PRODUCT_NAME,
+  PRODUCT_REPOSITORY_URL,
+  PRODUCT_SITE_URL,
+} from '@repo/api/constants/product-config'
 import { createHash } from 'node:crypto'
+
+export const siteRegistryProof = (origin: string): string | null =>
+  origin === PRODUCT_SITE_URL ? SITE_MCP_REGISTRY_PROOF : null
 
 export const siteServerCard = (origin: string, entry: SiteRegistryEntry): SiteServerCard => ({
   $schema: SITE_SERVER_CARD_SCHEMA,

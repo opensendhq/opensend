@@ -20,6 +20,9 @@ export const SITE_SERVER_CARD_ICONS: Record<string, string> = {
   [APP_PATHS.BRAND_ICON]: '512x512',
 }
 
+export const SITE_MCP_REGISTRY_PROOF: string =
+  'v=MCPv1; k=ed25519; p=iRSULvF8Kv8qJhowqGxJVNPRnsRIyzd4kD9QfVNTzZo='
+
 export const SITE_AI_CATALOG_TYPE: string = 'application/ai-catalog+json'
 
 export const SITE_AI_CATALOG_VERSION: string = '1.0'

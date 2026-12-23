@@ -54,6 +54,7 @@ import {
 import { markdownPathOf } from '@/lib/markdown'
 import {
   siteAiCatalog,
+  siteRegistryProof,
   siteServerCard,
   siteSkillPath,
   siteSkillsIndex,
@@ -203,6 +204,8 @@ if (origin) {
   ) as SiteRegistryEntry
   writeJson(SYSTEM_PATHS.AI_CATALOG_FILE, siteAiCatalog(origin, registered))
   writeJson(SYSTEM_PATHS.MCP_SERVER_CARD_FILE, siteServerCard(origin, registered))
+  const proof = siteRegistryProof(origin)
+  if (proof) write(SYSTEM_PATHS.MCP_REGISTRY_PROOF_FILE, [proof])
 
   const skills = SITE_SKILL_NAMES.map((name) => {
     const text = readFileSync(

@@ -8435,24 +8435,27 @@ package edits that version's entry, since the changelog check refuses an older e
    `emails:write`, added on 2026-12-12 so that deleting received mail does not ride on a scope
    that means something else, went out with 1.3.0.
 6. Each time the CLI goes out, and once npm serves it to everyone, list its version in the MCP
-   Registry: `mcp-publisher validate`, then `mcp-publisher publish`, in `packages/cli`. It sends
-   `server.json`, whose version the tests hold to the CLI's, and the Registry reads `mcpName` from
-   the package on npm. The first time, prove the namespace `sh.opensend` with the DNS of
-   `opensend.sh`, following the Registry's guide: make an Ed25519 key
-   (`openssl genpkey -algorithm Ed25519 -out key.pem`), publish its public key as a TXT record on
-   the apex, `v=MCPv1; k=ed25519; p=<public key>`, where the public key is
-   `openssl pkey -in key.pem -pubout -outform DER | tail -c 32 | base64`, check it with
-   `dig TXT opensend.sh`, then run `mcp-publisher login dns --domain opensend.sh --private-key
-   <hex>` with the key's 32 bytes in hex. Keep the key in envless beside `NPM_CONFIG_TOKEN`: the
-   Registry's sign-in expires, and a later listing signs in again. The namespace was proven on
-   2026-12-13 with that record on the apex, and since that day an agent may run the listing; the
-   key is the owner's to keep. It was not kept the first time: the same evening the sign-in had
-   expired and the key was gone, so a new key was made, the owner replaced the record on the
-   apex with its public half, and 1.2.0 was listed with it. On 2026-12-23 `server.json` was
-   valid for 1.5.0, but nobody was signed in on that Mac, so the Registry lists 1.4.0 until the
-   owner signs in with the key. A key that is lost costs exactly
-   that, one new record. The token the product's Cloudflare values hold cannot change DNS, so
-   the record is the owner's to paste.
+   Registry, which an agent does since 2026-12-13. It takes `packages/cli/server.json`, whose version
+   the tests hold to the CLI's, and reads `mcpName` from the package on npm. It lets only whoever
+   proves `opensend.sh` write under `sh.opensend`, with a key whose public half the domain shows.
+   Since 2026-12-23 such a key is made for one listing and thrown away, so there is none to keep or
+   to lose:
+   - Make it with Homebrew's OpenSSL, since the one of macOS cannot (`openssl genpkey -algorithm
+     Ed25519 -out key.pem`), and put its public half (`openssl pkey -in key.pem -pubout -outform DER
+     | tail -c 32 | base64`) into `SITE_MCP_REGISTRY_PROOF`, in the push that marks the version
+     published (step 5). The build writes it to `/.well-known/mcp-registry-auth`, for
+     `opensend.sh` and for no other address the site is built for: whoever holds the key may list
+     under the domain that shows it.
+   - Once that address answers the new line, run `mcp-publisher login http --domain opensend.sh
+     --private-key-file <file>`, with the key's 32 bytes in hex in the file (`openssl pkey -in
+     key.pem -noout -text`, the lines under `priv:`), then in `packages/cli` `mcp-publisher validate`
+     and `mcp-publisher publish`. The sign-in lasts five minutes.
+   - Run `mcp-publisher logout` and delete the key.
+
+   Before that day the proof was a TXT record on the apex (`v=MCPv1; k=ed25519; p=<public key>`).
+   Its key was the owner's to keep and was not kept, and each new key took a new record, which only
+   he can paste, because the token of the product's Cloudflare values cannot change DNS. The
+   Registry trusts that record for as long as it is there, so he takes it out.
 7. Once npm serves a version, give its tag a GitHub release on the public repository, with its
    changelog entry as the notes: `gh release create sdk-v1.3.0 -R opensendhq/opensend
    --verify-tag --notes-file <notes>`, the newest SDK release marked latest. The notes are the
