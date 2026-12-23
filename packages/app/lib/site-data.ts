@@ -1,22 +1,35 @@
-import { BLOG_LANGUAGE, BLOG_SCHEMA_CONTEXT } from '@/constants/blog'
+import {
+  BLOG_COVER_HEIGHT,
+  BLOG_COVER_WIDTH,
+  BLOG_LANGUAGE,
+  BLOG_SCHEMA_CONTEXT,
+} from '@/constants/blog'
 import { HOMEPAGE_CENTS_PER_UNIT, HOMEPAGE_PRICE_FORMAT } from '@/constants/homepage'
 import {
+  SITE_META_AUTHORED_KINDS,
   SITE_META_CODE_LANGUAGE,
   SITE_META_CODE_RUNTIMES,
+  SITE_META_LICENSE_FILE,
+  SITE_META_LOGO_PIXELS,
   SITE_META_PRICE_DIGITS,
   SITE_META_SOFTWARE_CATEGORY,
   SITE_META_SOFTWARE_SYSTEM,
+  SITE_META_SUPPORT_KIND,
 } from '@/constants/site-meta'
 import type { BlogStructuredData } from '@/types/interfaces/blog'
 import type { SiteCrumb, SitePageEntry, SiteSoftwareEntry } from '@/types/interfaces/site-meta'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { DASHBOARD_PLAN_ORDER, DASHBOARD_PLANS } from '@repo/api/constants/dashboard-plans'
 import {
+  PRODUCT_DOMAIN,
   PRODUCT_LINKEDIN_URL,
   PRODUCT_NAME,
+  PRODUCT_NAME_APART,
   PRODUCT_REPOSITORY_URL,
   PRODUCT_X_URL,
 } from '@repo/api/constants/product-config'
+import { fillPath } from '@repo/api/constants/paths'
+import { GITHUB_WEB_PATHS } from '@repo/api/constants/vendor-paths'
 import { SITE_URL } from '@repo/ui/constants/urls'
 import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
 
@@ -43,7 +56,21 @@ export const siteOrganization = (): Record<string, unknown> =>
     '@id': siteNamed(APP_PATHS.HOME, 'organization'),
     name: PRODUCT_NAME,
     url: siteAbsolute(APP_PATHS.HOME),
-    logo: siteAbsolute(APP_PATHS.BRAND_ICON),
+    logo: SITE_URL
+      ? {
+          '@type': 'ImageObject',
+          url: siteAbsolute(APP_PATHS.BRAND_ICON),
+          width: SITE_META_LOGO_PIXELS,
+          height: SITE_META_LOGO_PIXELS,
+        }
+      : null,
+    contactPoint: SITE_URL
+      ? {
+          '@type': 'ContactPoint',
+          contactType: SITE_META_SUPPORT_KIND,
+          url: siteAbsolute(APP_PATHS.SUPPORT),
+        }
+      : null,
     sameAs: [PRODUCT_REPOSITORY_URL, PRODUCT_X_URL, PRODUCT_LINKEDIN_URL],
   })
 
@@ -52,6 +79,7 @@ export const siteWebsite = (): Record<string, unknown> =>
     '@type': 'WebSite',
     '@id': siteNamed(APP_PATHS.HOME, 'website'),
     name: PRODUCT_NAME,
+    alternateName: [PRODUCT_NAME_APART, PRODUCT_DOMAIN],
     url: siteAbsolute(APP_PATHS.HOME),
     inLanguage: BLOG_LANGUAGE,
     publisher: { '@id': siteNamed(APP_PATHS.HOME, 'organization') },
@@ -81,9 +109,20 @@ export const sitePage = (page: SitePageEntry): Record<string, unknown> =>
     inLanguage: BLOG_LANGUAGE,
     isPartOf: { '@id': siteNamed(APP_PATHS.HOME, 'website') },
     publisher: { '@id': siteNamed(APP_PATHS.HOME, 'organization') },
-    primaryImageOfPage: page.image,
+    author: SITE_META_AUTHORED_KINDS.includes(page.kind)
+      ? { '@id': siteNamed(APP_PATHS.HOME, 'organization') }
+      : null,
+    primaryImageOfPage: page.image
+      ? {
+          '@type': 'ImageObject',
+          url: page.image,
+          width: BLOG_COVER_WIDTH,
+          height: BLOG_COVER_HEIGHT,
+        }
+      : null,
     image: page.image,
     breadcrumb: page.crumbed ? { '@id': siteNamed(page.path, 'crumbs') } : null,
+    mainEntity: page.entity ? { '@id': siteNamed(page.path, page.entity) } : null,
     dateModified: page.modified ?? null,
   })
 
@@ -121,7 +160,8 @@ export const siteSoftware = (description: string): Record<string, unknown> =>
     url: siteAbsolute(APP_PATHS.HOME),
     applicationCategory: SITE_META_SOFTWARE_CATEGORY,
     operatingSystem: SITE_META_SOFTWARE_SYSTEM,
-    codeRepository: PRODUCT_REPOSITORY_URL,
+    sameAs: PRODUCT_REPOSITORY_URL,
+    license: `${PRODUCT_REPOSITORY_URL}${fillPath(GITHUB_WEB_PATHS.FILE, { file: SITE_META_LICENSE_FILE })}`,
     publisher: { '@id': siteNamed(APP_PATHS.HOME, 'organization') },
     offers: DASHBOARD_PLAN_ORDER.map((id) =>
       siteFilled({

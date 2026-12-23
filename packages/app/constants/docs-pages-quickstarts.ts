@@ -1,4 +1,5 @@
-import { DOCS_VIEWS, docsList, docsText, docsView } from '@/constants/docs'
+import { docsList, docsText, docsView } from '@/constants/docs'
+import { DOCS_VIEWS } from '@/constants/docs-views'
 import { DOCS_HEADS } from '@/constants/docs-heads'
 import type { DocsPage } from '@/types/interfaces/docs'
 

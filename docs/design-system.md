@@ -56,6 +56,14 @@ through `DASHBOARD_ROOT_LINKS`), so every page has it: the site, the docs, the d
 catalog. To change the typeface: install its package, replace the `@import` there and the family
 in `--typeface-sans`, and set `--type-tracking` and `--type-word-gap` for it.
 
+Since 2026-12-23 the site preloads that file (`SITE_ROOT_LINKS`,
+`packages/app/constants/site-root-links.ts`), because a browser asks for a font only after it has
+read the style sheet. Until it is there the text is drawn in `Geist Fallback`, the second name in
+`--typeface-sans`: Arial, stretched to the width of Geist and given its line height by two
+`@font-face` rules in `design-system-fonts.css`, one for weights under 450 and one for the rest. So
+no line breaks at another word when the font arrives. A new typeface needs both rules measured
+again: `size-adjust` is the width of a line of text in the new font over its width in Arial.
+
 Every font is a file of our own, as every picture is (Pictures, below). The owner asked for it on
 2026-12-12: no Google Fonts and no other font service anywhere, the mail included, because such a
 service learns the network address of everyone who opens the page or the mail. Each typeface is
@@ -229,7 +237,7 @@ dashboard has no table: it shows no tone.
 | `Sticker` | `sticker.tsx` | A tilted badge with a hard shadow: an icon tile, a small label and a value. `size` `LG` is for the main one of two, as the MCP sticker in the homepage's hero |
 | `ToneTile` | `tone-tile.tsx` | An icon on the solid tone, used on the site and in the docs. With `lively` it answers the cell around it (`TONE_TILE_GROUP_CLASS` on that cell): the tile lifts on a hard shadow in the tone's edge colour and its icon wiggles once |
 | `FigureStage` | `figure-stage.tsx` | The frame of a figure: the soft tone, a dithered edge, corner clusters and a plate in the page ground that holds one or two real components |
-| `StepList` | `step-list.tsx` | Numbered steps of which one is open. The open one shows its sentence, and while `playing` a line fills along its foot for `duration` milliseconds. The screen owns which step is open and changes its figure. Every step has an icon, like every tab. A long title goes on to a second line and is never cut. `size` `compact` is the smaller one a walkthrough in the docs uses |
+| `StepList` | `step-list.tsx` | Numbered steps of which one is open. The open one shows its sentence, and while `playing` a line fills along its foot for `duration` milliseconds. The screen owns which step is open and changes its figure. Every step has an icon, like every tab. A long title goes on to a second line and is never cut. `size` `compact` is the smaller one a walkthrough in the docs uses. Below 1024 pixels, where it stands over its figure, it never gets shorter than it has been (`useTallest`), so the figure stays where it is while the sentences change |
 | `FigureTabs` | `figure-tabs.tsx` | A row of large tabs with icon tiles over a figure. It takes the items of `SegmentedToggle`. On a phone only the chosen tab shows its name, and in a row of more than four tabs (`FIGURE_TABS_ROOMY`) that holds up to 1024 pixels. `rail` puts the tabs under each other, each a row with its tile and its whole name and the tone's line at its start, beside the part they change, and in two columns on a phone, for a choice that one row does not hold, as the ways to self-host in the homepage's panel are. A disabled tab is a quiet cell that cannot be chosen, for what is marked Soon |
 | `FigureLinks` | `figure-links.tsx` | The same hairline cells, tiles and sliding line, made of links, for tabs that are pages of their own (the changelog's tracks). Each item may carry a `meta` line, a version or a day, and `keepLabels` shows every name on a phone. `wrapped` lays the cells out in rows of four, two on a phone, for a strip with more names than one row holds whole, as the changelog's eight tracks are, and fills a row that is not full with empty cells. There the `meta` stands under the name up to 1024 pixels, so that neither is cut. The cell, tile and line classes are constants in `constants/tones.ts` that both read |
 | `StripCard` | `strip-card.tsx` | A card with a label strip and a mark in a cell at its end, an optional well on dots for a small figure, a title, text and a row of ticks. Its label and its title wrap, and a long address in the title breaks inside the card |
@@ -237,6 +245,28 @@ dashboard has no table: it shows no tone.
 
 `StepList` and `FigureTabs` are toggle groups, so the arrow keys move through them and a screen
 reader hears one choice among several. Both change a figure and neither has panels of its own.
+
+**A figure that turns by itself keeps its height.** The steps of `SiteSteps` change every few seconds
+while they are in view, and until 2026-12-23 each brought a figure of its own height, so the page
+below jumped at every turn, by up to 1,600 pixels on `/agents`. On a phone the list of
+`/features/suppressions` could even shake: the change moved the figure out of view, which set it
+back, which moved it into view again. A search engine counts such jumps against a page. What holds a
+stage still, and what a new one needs:
+
+- Code in a step scrolls inside its card (`SITE_STEPS_FIGURE_CLASS`): it shows 13.5rem of it on a
+  phone and 18.5rem from 640 pixels. A page that sets a cap of its own keeps it.
+- The stage never gets shorter than it has been (`useTallest`, `packages/ui/hooks`). It is measured
+  again when its width changes.
+- A list whose tallest step is not the first names it (`tallest`). A hidden copy of that figure
+  stands in the stage while another one is open, so the room is there from the start.
+- Figures stand at the top of the stage and not in its middle, because a part that two steps share
+  would move with the height of the rest. When two steps share a part that has something above it in
+  one of them only, as the chart of `/features/metrics` has its tiles, that step takes a `key`.
+- A figure that grows while it plays reserves its last height: the assistant's run, the email the
+  assistant builds and the attempts of a webhook.
+- A part that appears while a figure plays has its place from the start and is only hidden, as the
+  badge "Unpublished changes" in the sample template: on a phone it came in on a line of its own and
+  pushed everything below it down.
 
 `lib/pixel-field.ts` is the painter. A square gets a number from a hash of its column, its row and
 the seed, so a field is the same on every visit. `lib/pixel-amount.ts` says how full each square
@@ -465,6 +495,11 @@ their file (`dashboard.designSystemMetrics.eventList.delivered.label`), since 20
 To add a component to the catalog: draw it in a card on the page it belongs to, name its file in
 `uses`, and run the generator. To add a page: add its id to `DESIGN_SYSTEM_PAGE_IDS`, an entry to
 the registry and a folder with its block.
+
+The build of the site leaves three weights of every icon out, thin, light and duotone, since
+2026-12-23: no page draws them, and they were half of each icon's file (`usedIconWeightsOnly` in
+`apps/web/vite.config.ts`). It stops on a component that asks for one of them. The dashboard and
+the admin panel have all six.
 
 The catalog sets the icon weight to regular through `IconContext` (`DESIGN_SYSTEM_ICON_CONTEXT`),
 as every frame of the product does, and passes no accent to `ChartAccentContext`
@@ -894,6 +929,10 @@ action on that everywhere").
   one rises in, while the sidebar stays still (`shell-main` in `design-system.css`). Pass
   `viewTransition` to a `Link`, or `{ viewTransition: true }` to `navigate`.
 - The content of a tab fades in (`TabsContent`, which also gives the tab its panel to point at).
+  `SegmentedTabs` with no content of its own names no panel, so no tab points at something that is
+  not on the page.
+- A `Collapsible` that is open when the page is built does not unfold as the page opens. The
+  animation starts at zero times the measured height, and there is none until a script measured it.
 - The frame, the ask panel and the sidebar change size over 200ms.
 - The theme wipe marks the root with `data-theme-wipe` while it runs, so the page column is part
   of the wipe and not of a page transition.
@@ -959,7 +998,11 @@ does it, and it is CSS.
 
 - `Reveal` (`components/reveal.tsx`) puts `data-reveal` on its element, with the travel, the
   delay and the length as custom properties, and `globals.css` plays `reveal-in`: the element
-  comes from transparent and from a short distance. No motion library is involved. So a page
+  comes from faint and from a short distance. What is in view when the page opens starts at 40%
+  (`--reveal-from`, on `load` and `rest`), and what a reader scrolls to starts at nothing (`show`).
+  Until 2026-12-23 both started at nothing, and a browser counts a text as painted only when it can
+  be seen, so every headline was late by its own entrance in what search engines measure. No motion
+  library is involved. So a page
   rendered at build time plays its entrances at first paint, before any script runs, and with
   scripts off everything is simply there.
 - `when="load"` plays once as the page opens, and is for what a hero holds. The default,

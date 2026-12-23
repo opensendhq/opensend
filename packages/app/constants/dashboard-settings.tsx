@@ -1,6 +1,7 @@
 import type { DashboardSettingsBadgeDetail, DashboardSettingsConnection, DashboardSettingsInvitation, DashboardSettingsInvoice, DashboardSettingsInvoiceStatuses, DashboardSettingsMember, DashboardSettingsRoleDetail, DashboardSettingsUsageGroup, DashboardSettingsUsageSender } from '@/types/interfaces/dashboard-settings'
 import type { DashboardSettingsInvoiceStatus } from '@/types/types/dashboard-settings'
 import type { DocsConnectionsSection } from '@/types/types/docs'
+import { dashboardSettingsMoney } from '@/constants/dashboard-money'
 import { DOCS_CONNECTIONS_SECTIONS } from '@/constants/docs-connections'
 import { siteContactPath } from '@/constants/site-contact-form'
 import { SITE_SURFACE_ORIGIN } from '@/constants/web-surfaces'
@@ -39,9 +40,6 @@ import { DOCS_INDEX } from '@/constants/docs-index.generated'
 
 export const dashboardSettingsCount = (value: number): string =>
   value.toLocaleString('en-US')
-
-export const dashboardSettingsMoney = (dollars: number): string =>
-  dollars.toLocaleString('en-US', { style: 'currency', currency: 'USD' })
 
 export const DASHBOARD_SETTINGS_USAGE_GROUPS = (): DashboardSettingsUsageGroup[] => [
   {

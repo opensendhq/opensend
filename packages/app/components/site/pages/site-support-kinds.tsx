@@ -1,5 +1,5 @@
 import { DocsView } from '@/components/docs/docs-view'
-import { DOCS_VIEWS } from '@/constants/docs'
+import { DOCS_VIEWS } from '@/constants/docs-views'
 import { DOCS_HEADS } from '@/constants/docs-heads'
 import { docsPagePath } from '@/constants/docs-nav'
 import { SITE_SUPPORT_CODES, SITE_SUPPORT_LOGS_PATH } from '@/constants/site-support'

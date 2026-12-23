@@ -8,6 +8,7 @@ import {
   DASHBOARD_STORAGE_LIMIT_ID,
   DASHBOARD_UNLIMITED_WORD,
 } from '@/constants/dashboard-live'
+import { dashboardSettingsMoney } from '@/constants/dashboard-money'
 import {
   DASHBOARD_SETTINGS_INTERVAL_WORDS,
   DASHBOARD_SETTINGS_INVOICE_STATUSES,
@@ -18,7 +19,6 @@ import {
   DASHBOARD_SETTINGS_USAGE_SENT_IDS,
   DASHBOARD_SETTINGS_USAGE_TICK,
   dashboardSettingsCount,
-  dashboardSettingsMoney,
 } from '@/constants/dashboard-settings'
 import { dashboardDay, dashboardLimitValue, dashboardLongDay } from '@/lib/dashboard-format'
 import { designSystemPercent } from '@/lib/design-system-metrics'

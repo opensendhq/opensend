@@ -1,4 +1,8 @@
 import { SITE_CHANGELOG_AREAS, SITE_CHANGELOG_KINDS } from '@/constants/site-changelog-sets'
+import {
+  SITE_SERVER_FIRST_VERSION,
+  SITE_SERVER_OPEN_EMAIL_VERSION,
+} from '@/constants/site-server-versions'
 import type { SiteChangelogRelease } from '@/types/interfaces/site-changelog'
 import { APP_NAME, APP_SLUG } from '@repo/api/constants/app-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
@@ -15,12 +19,6 @@ import {
 import { m } from '@repo/messages/paraglide/messages'
 
 const docs = (topic: string): string => fillPath(APP_PATHS.DOCS_TOPIC, { topic })
-
-export const SITE_SERVER_FIRST_VERSION: string = '0.1.0'
-
-export const SITE_SERVER_OPEN_EMAIL_VERSION: string = '0.2.0'
-
-export const SITE_SERVER_ENGINE_VERSION: string = '0.2.0'
 
 export const SITE_SERVER_CONTENT_ID_VERSION: string = '0.3.0'
 

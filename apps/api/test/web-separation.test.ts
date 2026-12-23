@@ -27,6 +27,22 @@ const DOCS_TEXTS: RegExp[] = [
 
 const BLOG_TEXTS: RegExp[] = [/^packages\/app\/constants\/blog-post-/]
 
+const SITE_ROOT = join(REPO, 'apps/web/app/root.tsx')
+const SITE_ENTRY = join(REPO, 'apps/web/app/entry.client.tsx')
+
+const HEAVY_ON_EVERY_PAGE: RegExp[] = [
+  /^packages\/app\/constants\/docs-index\.generated\.ts$/,
+  /^packages\/app\/constants\/site-templates\.generated\.ts$/,
+  /^packages\/app\/constants\/site-changelog(-(?!npm|sets)[a-z]+)?\.ts$/,
+  /^packages\/app\/constants\/dashboard(-lists|-settings)?\.tsx$/,
+  /^packages\/app\/lib\/site-share\.ts$/,
+  /\/node_modules\/zod\//,
+]
+
+const HEAVY_ON_A_SITE_PAGE: RegExp[] = HEAVY_ON_EVERY_PAGE.filter(
+  (pattern) => !pattern.source.includes('docs-index'),
+)
+
 const SITE_ONLY: RegExp[] = [
   /^packages\/app\/constants\/docs-pages-/,
   /^packages\/app\/constants\/docs-guides/,
@@ -80,6 +96,32 @@ describe('what the app loads before anything is opened', () => {
     },
     BUILD_TIMEOUT_MS,
   )
+})
+
+describe('what every page of the site loads before it can be used', () => {
+  for (const entry of [SITE_ROOT, SITE_ENTRY]) {
+    test(
+      `${relative(REPO, entry)} carries no index of the docs, no changelog, no template, no screen of the dashboard and no validator`,
+      async () => {
+        const files = await loadedFirst(entry)
+        expect(files.length).toBeGreaterThan(50)
+        expect(matching(files, HEAVY_ON_EVERY_PAGE)).toEqual([])
+      },
+      BUILD_TIMEOUT_MS,
+    )
+  }
+
+  for (const page of ['site.tsx', 'pricing.tsx', 'docs/topic.tsx', 'blog/post.tsx']) {
+    test(
+      `${page} carries no changelog, no template and no screen of the dashboard`,
+      async () => {
+        const files = await loadedFirst(join(SITE_ROUTES, page))
+        expect(files.length).toBeGreaterThan(100)
+        expect(matching(files, HEAVY_ON_A_SITE_PAGE)).toEqual([])
+      },
+      BUILD_TIMEOUT_MS,
+    )
+  }
 })
 
 describe('what a page of the site loads before it can be used', () => {

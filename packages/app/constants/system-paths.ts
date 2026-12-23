@@ -5,6 +5,8 @@ export const SYSTEM_PATHS: SystemPaths = {
   PUBLIC_DIR: 'public',
   APP_DIR: 'app',
   PRERENDER_ROUTES_FILE: 'prerender-routes.json',
+  SITE_RELEASES_FILE: '../../packages/app/constants/site-releases.generated.ts',
+  SITE_SHARE_PATHS_FILE: '../../packages/app/constants/site-share-paths.generated.ts',
   SITEMAP_FILE: 'sitemap.xml',
   ROBOTS_FILE: 'robots.txt',
   INSTALLER_FILE: 'install.sh',
@@ -14,7 +16,17 @@ export const SYSTEM_PATHS: SystemPaths = {
   HEADERS_FILE: '_headers',
   HEADERS_TWINS: '/*.md',
   HEADERS_TWIN_PAGE: '/:splat',
+  HEADERS_SKILLS: '/.well-known/agent-skills/*',
   API_CATALOG_FILE: '.well-known/api-catalog',
+  AI_CATALOG_FILE: '.well-known/ai-catalog.json',
+  MCP_SERVER_CARD_FILE: '.well-known/mcp/server-card.json',
+  AGENT_SKILLS_FILE: '.well-known/agent-skills/index.json',
+  AGENT_SKILLS_SOURCE: '../../skills',
+  AGENT_SKILL_FILE: 'SKILL.md',
+  MCP_REGISTRY_SOURCE: '../../packages/cli/server.json',
+  PAGE_DAYS_FILE: 'page-days.json',
+  CHANGED_PAGES_FILE: 'build/changed-pages.json',
+  REDIRECTS_FILE: '_redirects',
   PAGE_HTML_FILE: 'index.html',
   BLOG_FEED_FILE: 'blog/rss.xml',
   CHANGELOG_DIR: 'changelog',
@@ -31,3 +43,5 @@ export const SYSTEM_PATHS: SystemPaths = {
   CHROME_LINUX: '/usr/bin/google-chrome',
   CHROMIUM_LINUX: '/usr/bin/chromium',
 }
+
+export const SITE_PAGE_SHAPES: string[] = ['/:a', '/:a/:b', '/:a/:b/:c', '/:a/:b/:c/:d']

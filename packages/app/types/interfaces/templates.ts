@@ -26,8 +26,3 @@ export interface TemplatePreviewProps {
 export interface TemplatesIndexPageProps {
   category?: string
 }
-
-export interface TemplateStructuredData {
-  '@context': string
-  '@graph': Record<string, unknown>[]
-}

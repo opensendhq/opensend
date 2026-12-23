@@ -43,10 +43,28 @@ export const installChunkReload = () => {
   return () => window.removeEventListener(VITE_PRELOAD_ERROR_EVENT, onPreloadError)
 }
 
+export const neverSettled = (): Promise<never> => new Promise<never>(() => undefined)
+
+export const unlessReloading =
+  <Value>(load: () => Promise<Value>) =>
+  (): Promise<Value> =>
+    load().catch((error: unknown) => {
+      if (reloading) return neverSettled()
+      throw error
+    })
+
+export const lazyPart: typeof lazy = (load) =>
+  lazy(() =>
+    load().catch((error: unknown) => {
+      if (typeof window === 'undefined') throw error
+      return neverSettled()
+    }),
+  )
+
 export const lazyChunk: typeof lazy = (load) =>
   lazy(() =>
     load().catch((error: unknown) => {
       if (!reloadForChunk()) throw error
-      return new Promise<never>(() => undefined)
+      return neverSettled()
     }),
   )

@@ -15,6 +15,7 @@ import {
   PRODUCT_SITE_ROUTE_FILE,
   PRODUCT_SITE_ROUTES,
   SHARE_SHEET_ROUTE_FILE,
+  SITE_CHANGELOG_ROUTE_FILE,
   TEMPLATE_PAGE_ROUTES,
 } from '../constants/app-routes'
 
@@ -61,9 +62,10 @@ export const templateRoutes: RouteConfigEntry[] = TEMPLATE_PAGE_ROUTES.map(([pat
   route(path, file, { id }),
 )
 
-export const productSiteRoutes: RouteConfigEntry[] = PRODUCT_SITE_ROUTES.map(([path, id]) =>
-  route(path, PRODUCT_SITE_ROUTE_FILE, { id }),
-)
+export const productSiteRoutes: RouteConfigEntry[] = [
+  ...PRODUCT_SITE_ROUTES.map(([path, id]) => route(path, PRODUCT_SITE_ROUTE_FILE, { id })),
+  route(APP_PATHS.CHANGELOG_TRACK, SITE_CHANGELOG_ROUTE_FILE, { id: 'site-changelog' }),
+]
 
 export const shareRoutes: RouteConfigEntry[] = [
   route(APP_PATHS.SHARE_SHEET, SHARE_SHEET_ROUTE_FILE, { id: 'share-sheet' }),

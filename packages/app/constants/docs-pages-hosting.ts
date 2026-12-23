@@ -67,12 +67,12 @@ import {
 import { SITE_SERVER_MEASURE, SITE_SERVER_SIZES, siteGigabytesPerMillion } from '@/constants/site-server-size'
 import { docsCliNotOut } from '@/constants/docs-pages-cli'
 import { siteServerOut } from '@/constants/site-changelog-npm'
+import { SITE_SERVER_CONTENT_ID_VERSION } from '@/constants/site-changelog-server'
 import {
-  SITE_SERVER_CONTENT_ID_VERSION,
   SITE_SERVER_ENGINE_VERSION,
   SITE_SERVER_FIRST_VERSION,
   SITE_SERVER_OPEN_EMAIL_VERSION,
-} from '@/constants/site-changelog-server'
+} from '@/constants/site-server-versions'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 import { DASHBOARD_EMAIL_HEADERS_MAX, DASHBOARD_ATTACHMENTS_MAX_BYTES } from '@repo/api/constants/dashboard-emails'

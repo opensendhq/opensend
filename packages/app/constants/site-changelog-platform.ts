@@ -30,8 +30,9 @@ import {
   SITE_SENDING_HOLDS_LINE,
   SITE_SERVER_CONTENT_ID_ENGINE,
   SITE_SERVER_CONTENT_ID_VERSION,
-  SITE_SERVER_OPEN_EMAIL_VERSION,
 } from '@/constants/site-changelog-server'
+import { SITE_SERVER_OPEN_EMAIL_VERSION } from '@/constants/site-server-versions'
+import { SITE_SKILL_INSTALL } from '@/constants/site-agent-files'
 import {
   DASHBOARD_KEY_REQUESTS_LIMIT,
   DASHBOARD_KEY_REQUESTS_PERIOD_SECONDS,
@@ -84,6 +85,33 @@ const feature = (slug: string): string => fillPath(APP_PATHS.FEATURE, { feature:
 const countOf = (value: number): string => new Intl.NumberFormat(getLocale()).format(value)
 
 export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
+  {
+    date: '2026-12-23',
+    title: () => m['site.changelog.releases.p1223Title'](),
+    summary: () => m['site.changelog.releases.p1223Summary'](),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.AGENTS,
+        lead: () => m['site.changelog.notes.agentSkillLead'](),
+        line: () => m['site.changelog.notes.agentSkillLine']({ command: SITE_SKILL_INSTALL }),
+        to: docs('mcp'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.AGENTS,
+        lead: () => m['site.changelog.notes.agentCatalogLead'](),
+        line: () => m['site.changelog.notes.agentCatalogLine'](),
+        to: docs('mcp'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.SITE,
+        lead: () => m['site.changelog.notes.siteSteadyLead'](),
+        line: () => m['site.changelog.notes.siteSteadyLine'](),
+      },
+    ],
+  },
   {
     date: '2026-12-22',
     title: () => m['site.changelog.releases.p1222Title'](),

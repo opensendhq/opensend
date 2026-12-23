@@ -9,6 +9,7 @@ import {
   SITE_FILES_ORIGIN_ENV,
   SITE_FILES_PICTURE,
   SITE_FILES_PICTURE_SHOWN,
+  SITE_FILES_REDIRECTS,
   SITE_FILES_ROBOTS_AGENTS,
   SITE_FILES_ROBOTS_ALLOW,
   SITE_FILES_ROBOTS_BLOCKED,
@@ -20,8 +21,10 @@ import {
   SITE_FILES_XML_HEAD,
   SITE_FILES_XML_UNSAFE,
 } from '@/constants/scripts'
+import { SITE_SKILL_NAMES } from '@/constants/site-agent-files'
 import { SITE_CHANGELOG_TRACK_DETAILS, SITE_CHANGELOG_TRACK_ORDER } from '@/constants/site-changelog'
 import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
+import { SITE_INDEX_NOW_FILE, SITE_INDEX_NOW_KEY } from '@/constants/site-index-now'
 import { SITE_LEGAL_DAYS } from '@/constants/site-legal'
 import { SYSTEM_PATHS } from '@/constants/system-paths'
 import {
@@ -29,6 +32,7 @@ import {
   blogAuthorPath,
   blogAuthors,
   blogChanged,
+  blogCoverPath,
   blogPostPath,
   blogPosts,
   blogPostsBy,
@@ -47,7 +51,23 @@ import {
   siteChangelogPublished,
   siteChangelogTrackOf,
 } from '@/lib/site-changelog'
+import { markdownPathOf } from '@/lib/markdown'
+import {
+  siteAiCatalog,
+  siteServerCard,
+  siteSkillPath,
+  siteSkillsIndex,
+} from '@/lib/site-agent-files'
 import { siteApiCatalog, siteHeaderLines } from '@/lib/site-headers'
+import { sitePageDays, sitePageDaysHeld, sitePageDigest } from '@/lib/site-page-days'
+import {
+  siteTemplateCategories,
+  siteTemplates,
+  siteTemplatesIn,
+  templateCategoryPath,
+  templateThumbPath,
+} from '@/lib/templates'
+import type { SiteRegistryEntry } from '@/types/interfaces/site-agent-files'
 import type { SiteChangelogFeedItem } from '@/types/interfaces/site-changelog'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
@@ -75,7 +95,27 @@ const write = (file: string, lines: string[]): void => {
   writeFileSync(target, `${lines.join(SITE_FILES_LINE)}${SITE_FILES_LINE}`)
 }
 
+const writeText = (file: string, text: string): void => {
+  const target = join(outDir, file)
+  mkdirSync(dirname(target), { recursive: true })
+  writeFileSync(target, text)
+}
+
+const writeJson = (file: string, value: object): void =>
+  write(file, [JSON.stringify(value, null, SITE_FILES_JSON_INDENT)])
+
 const newest = (days: string[]): string | null => [...days].sort().at(-1) ?? null
+
+const picturesOn = (path: string): string[] => {
+  const post = blogPosts().find((candidate) => blogPostPath(candidate) === path)
+  if (post) return [blogCoverPath(post)]
+  if (path === APP_PATHS.BLOG) return blogPosts().map(blogCoverPath)
+  const category = siteTemplateCategories().find(
+    (candidate) => templateCategoryPath(candidate) === path,
+  )
+  if (category) return siteTemplatesIn(category).map(templateThumbPath)
+  return path === APP_PATHS.TEMPLATES ? siteTemplates().map(templateThumbPath) : []
+}
 
 const changedOn = (path: string): string | null => {
   const post = blogPosts().find((candidate) => blogPostPath(candidate) === path)
@@ -153,17 +193,49 @@ if (origin) {
   ])
 
   if (backend) {
-    write(SYSTEM_PATHS.API_CATALOG_FILE, [
-      JSON.stringify(siteApiCatalog(origin, backend), null, SITE_FILES_JSON_INDENT),
-    ])
+    writeJson(SYSTEM_PATHS.API_CATALOG_FILE, siteApiCatalog(origin, backend))
   }
+
+  write(SYSTEM_PATHS.REDIRECTS_FILE, SITE_FILES_REDIRECTS)
+
+  const registered = JSON.parse(
+    readFileSync(join(appDir, SYSTEM_PATHS.MCP_REGISTRY_SOURCE), 'utf8'),
+  ) as SiteRegistryEntry
+  writeJson(SYSTEM_PATHS.AI_CATALOG_FILE, siteAiCatalog(origin, registered))
+  writeJson(SYSTEM_PATHS.MCP_SERVER_CARD_FILE, siteServerCard(origin, registered))
+
+  const skills = SITE_SKILL_NAMES.map((name) => {
+    const text = readFileSync(
+      join(appDir, SYSTEM_PATHS.AGENT_SKILLS_SOURCE, name, SYSTEM_PATHS.AGENT_SKILL_FILE),
+      'utf8',
+    )
+    writeText(siteSkillPath(name), text)
+    return text
+  })
+  writeJson(SYSTEM_PATHS.AGENT_SKILLS_FILE, siteSkillsIndex(skills))
+
+  const digests = Object.fromEntries(
+    pages.flatMap((path) => {
+      const twin = join(outDir, markdownPathOf(path))
+      return existsSync(twin) ? [[path, sitePageDigest(readFileSync(twin, 'utf8'))]] : []
+    }),
+  )
+  const held = await sitePageDaysHeld(origin)
+  const { days, changed } = sitePageDays(digests, held, new Date())
+  writeJson(SYSTEM_PATHS.PAGE_DAYS_FILE, days)
+  writeFileSync(join(appDir, SYSTEM_PATHS.CHANGED_PAGES_FILE), JSON.stringify({ origin, paths: changed }))
+  writeText(SITE_INDEX_NOW_FILE, SITE_INDEX_NOW_KEY)
 
   write(SYSTEM_PATHS.SITEMAP_FILE, [
     SITE_FILES_XML_HEAD,
     SITE_FILES_SITEMAP_OPEN,
     ...pages.map((path) => {
-      const day = changedOn(path)
-      return `  <url><loc>${safe(`${origin}${path}`)}</loc>${day ? `<lastmod>${day}</lastmod>` : ''}</url>`
+      const day = changedOn(path) ?? days[path]?.day
+      const images = picturesOn(path).map(
+        (picture) =>
+          `<image:image><image:loc>${safe(`${origin}${picture}`)}</image:loc></image:image>`,
+      )
+      return `  <url><loc>${safe(`${origin}${path}`)}</loc>${day ? `<lastmod>${day}</lastmod>` : ''}${images.join('')}</url>`
     }),
     SITE_FILES_SITEMAP_CLOSE,
   ])
@@ -242,6 +314,6 @@ if (unpictured.length > 0) {
 
 console.log(
   origin
-    ? `site files: robots, the headers, the installer, ${backend ? 'the API catalog, ' : ''}a sitemap of ${pages.length} pages, the blog feed and the changelog feeds`
+    ? `site files: robots, the headers, the installer, ${backend ? 'the API catalog, ' : ''}the files for agents, a sitemap of ${pages.length} pages, the blog feed and the changelog feeds`
     : `site files: robots and the installer only, because ${SITE_FILES_ORIGIN_ENV} is empty`,
 )

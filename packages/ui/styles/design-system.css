@@ -224,7 +224,7 @@
 }
 
 :root[data-design-system] {
-  --typeface-sans: 'Geist Variable', 'Geist';
+  --typeface-sans: 'Geist Variable', 'Geist', 'Geist Fallback';
   --font-app-sans:
     var(--typeface-sans), -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   --font-app-heading: var(--font-app-sans);

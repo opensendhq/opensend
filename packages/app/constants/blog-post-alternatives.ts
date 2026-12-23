@@ -7,7 +7,7 @@ import { BLOG_TAG_IDS } from '@/constants/blog-tag-ids'
 import { BLOG_TOPIC_IDS } from '@/constants/blog-topic-ids'
 import { docsList, docsNote, docsTable, docsText } from '@/constants/docs'
 import { BLOG_SOURCES_READ_ON } from '@/constants/blog'
-import { SITE_SERVER_ENGINE_VERSION } from '@/constants/site-changelog-server'
+import { SITE_SERVER_ENGINE_VERSION } from '@/constants/site-server-versions'
 import {
   HOMEPAGE_COMPARE_MAILGUN,
   HOMEPAGE_COMPARE_READ_ON,

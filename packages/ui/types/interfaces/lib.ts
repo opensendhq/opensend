@@ -66,6 +66,11 @@ export interface NudgeModifiers {
   altKey: boolean
 }
 
+export interface KeptStatuses {
+  FULFILLED: 'fulfilled'
+  REJECTED: 'rejected'
+}
+
 export interface ChartInkSurfaces {
   LIGHT: 'light'
   DARK: 'dark'

@@ -20,7 +20,7 @@ export function SiteMethods({ resources, className }: SiteMethodsProps) {
         rest={m['site.kit.methodsRest']()}
       />
       <div className={cn(HOMEPAGE_INSET_CLASS, 'bg-background py-10 lg:py-12')}>
-        <SiteGate className={SITE_METHODS_SLOT_CLASS}>
+        <SiteGate prerendered className={SITE_METHODS_SLOT_CLASS}>
           <SITE_METHODS_VIEW resources={resources} />
         </SiteGate>
       </div>

@@ -16,7 +16,6 @@ import {
   DOCS_SETUP_SDK,
   DOCS_TS,
   DOCS_URL_ENV,
-  DOCS_VIEWS,
   docsCode,
   docsList,
   docsNote,
@@ -25,10 +24,12 @@ import {
   docsView,
   docsWalkthrough,
 } from '@/constants/docs'
+import { DOCS_VIEWS } from '@/constants/docs-views'
 import { docsAnswer, docsExample } from '@/constants/docs-examples'
 import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
 import { DOCS_MCP_CONFIG, DOCS_MCP_URL } from '@/constants/docs-snippets'
+import { SITE_SKILL_INSTALL } from '@/constants/site-agent-files'
 import { DASHBOARD_ASK_DISMISS, DASHBOARD_ASK_TITLE } from '@/constants/dashboard-ask'
 import { CheckCircle, Paperclip } from '@phosphor-icons/react'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
@@ -78,7 +79,9 @@ import {
   PRODUCT_MCP_REGISTRY_NAME,
   PRODUCT_NAME,
   PRODUCT_SITE_URL,
+  PRODUCT_SLUG,
 } from '@repo/api/constants/product-config'
+import { fillPath } from '@repo/api/constants/paths'
 import { DOCS_HOOK_TIMEOUT_SECONDS, DOCS_RETRY_TRIES } from '@/constants/docs-deliveries'
 import { DASHBOARD_HTTP_METHODS, DASHBOARD_ID_PREFIXES } from '@repo/api/constants/dashboard-sets'
 import {
@@ -573,6 +576,19 @@ export const DOCS_PAGE_MCP: DocsPage = {
         ),
         docsNote(
           'A client that may only send email can do the second one. The others need a key that may do everything.',
+        ),
+      ],
+    },
+    {
+      id: 'skill',
+      title: 'A skill for the agent that writes your code',
+      blocks: [
+        docsText(
+          'The tools above act on your account. An agent that writes the code of your app needs to know the API instead, and there is a skill for that: one file that says how to send an email, how to make a retry safe, how to check a webhook and which mistakes to avoid, with samples that were run.',
+        ),
+        docsCode(DOCS_BASH, SITE_SKILL_INSTALL),
+        docsText(
+          `The command asks which of your agents should have it. The same file is at \`${PRODUCT_SITE_URL}${fillPath(APP_PATHS.AGENT_SKILL, { skill: PRODUCT_SLUG })}\`, for an agent that reads an address.`,
         ),
       ],
     },

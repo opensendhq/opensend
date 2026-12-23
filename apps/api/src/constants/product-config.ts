@@ -15,6 +15,10 @@ export const PRODUCT_CONFIG: ProductConfig = {
 
 export const PRODUCT_NAME: string = PRODUCT_CONFIG.NAME
 
+export const PRODUCT_NAME_HUMP: RegExp = /([a-z])([A-Z])/g
+
+export const PRODUCT_NAME_APART: string = PRODUCT_NAME.replace(PRODUCT_NAME_HUMP, '$1 $2')
+
 export const PRODUCT_DOMAIN: string = PRODUCT_CONFIG.DOMAIN
 
 export const PRODUCT_URL_SCHEME: string = 'https://'

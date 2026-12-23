@@ -1,4 +1,5 @@
-import { SHARE_CARD_HOME_ID, SHARE_SHEET_CLASS } from '@/constants/site-share'
+import { SHARE_SHEET_CLASS } from '@/constants/site-share'
+import { SHARE_CARD_HOME_ID } from '@/constants/site-share-ids'
 import { useDesignSystemScope } from '@repo/ui/hooks/use-design-system-scope'
 import { DESIGN_SYSTEM_ICON_CONTEXT } from '@/constants/design-system'
 import { SiteShareHome } from '@/components/site/site-share-home'

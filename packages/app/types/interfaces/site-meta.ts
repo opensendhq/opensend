@@ -11,6 +11,7 @@ export interface SiteShareOptions {
   trail?: SiteCrumb[]
   data?: Record<string, unknown>[]
   modified?: string
+  entity?: string
 }
 
 export interface SiteMetaCopy {
@@ -42,4 +43,5 @@ export interface SitePageEntry {
   image: string | null
   crumbed: boolean
   modified?: string
+  entity?: string
 }

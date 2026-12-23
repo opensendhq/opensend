@@ -4,9 +4,12 @@ import {
   SITE_API_CATALOG_TYPE,
   SITE_CANONICAL_REL,
   SITE_CHARSET,
+  SITE_FEED_TYPE,
   SITE_HEADERS_ANY_ORIGIN,
   SITE_HEADERS_CONTENT_TYPE,
   SITE_HEADERS_INDENT,
+  SITE_HEADERS_KEPT_DAY,
+  SITE_HEADERS_KEPT_HOUR,
   SITE_HEADERS_LINK,
   SITE_HEADERS_LINK_CLEARED,
   SITE_HEADERS_LIST_JOIN,
@@ -14,8 +17,14 @@ import {
   SITE_JSON_TYPE,
   SITE_LLMS_REL,
   SITE_MARKDOWN_TYPE,
+  SITE_PICTURE_PATHS,
   SITE_TEXT_TYPE,
 } from '@/constants/site-headers'
+import {
+  SITE_AI_CATALOG_REL,
+  SITE_AI_CATALOG_TYPE,
+  SITE_SERVER_CARD_TYPE,
+} from '@/constants/site-agent-files'
 import type {
   SiteApiCatalog,
   SiteHeaderLink,
@@ -45,6 +54,7 @@ export const siteHeaderRules = (origin: string): SiteHeaderRule[] => [
         { target: APP_PATHS.LLMS, rel: SITE_LLMS_REL, type: SITE_TEXT_TYPE },
         { target: APP_PATHS.HOME_MARKDOWN, rel: SITE_ALTERNATE_REL, type: SITE_MARKDOWN_TYPE },
         { target: APP_PATHS.API_CATALOG, rel: SITE_API_CATALOG_REL },
+        { target: APP_PATHS.AI_CATALOG, rel: SITE_AI_CATALOG_REL, type: SITE_AI_CATALOG_TYPE },
       ),
     ],
   },
@@ -74,6 +84,23 @@ export const siteHeaderRules = (origin: string): SiteHeaderRule[] => [
       SITE_HEADERS_ANY_ORIGIN,
     ],
   },
+  {
+    path: APP_PATHS.AI_CATALOG,
+    headers: [typeHeader(SITE_AI_CATALOG_TYPE), SITE_HEADERS_KEPT_HOUR, SITE_HEADERS_ANY_ORIGIN],
+  },
+  {
+    path: APP_PATHS.MCP_SERVER_CARD,
+    headers: [typeHeader(SITE_SERVER_CARD_TYPE), SITE_HEADERS_KEPT_HOUR, SITE_HEADERS_ANY_ORIGIN],
+  },
+  {
+    path: SYSTEM_PATHS.HEADERS_SKILLS,
+    headers: [SITE_HEADERS_LINK_CLEARED, SITE_HEADERS_ANY_ORIGIN],
+  },
+  ...[APP_PATHS.BLOG_FEED, APP_PATHS.CHANGELOG_FEED, APP_PATHS.CHANGELOG_TRACK_FEED].map((path) => ({
+    path,
+    headers: [typeHeader(`${SITE_FEED_TYPE}${SITE_CHARSET}`)],
+  })),
+  ...SITE_PICTURE_PATHS.map((path) => ({ path, headers: [SITE_HEADERS_KEPT_DAY] })),
 ]
 
 export const siteHeaderLines = (origin: string): string[] =>
@@ -116,6 +143,13 @@ export const siteApiCatalog = (origin: string, backend: string): SiteApiCatalog 
     },
     {
       anchor: mcpAddressOf(backend),
+      'service-desc': [
+        {
+          href: `${origin}${APP_PATHS.MCP_SERVER_CARD}`,
+          type: SITE_SERVER_CARD_TYPE,
+          title: m['site.llms.mcpCard'](),
+        },
+      ],
       'service-doc': [
         {
           href: `${origin}${docsPagePath(DOCS_HEADS.MCP.slug)}`,

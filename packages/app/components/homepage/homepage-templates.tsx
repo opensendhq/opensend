@@ -37,7 +37,7 @@ export function HomepageTemplates() {
       <div className="bg-border grid gap-px lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <FigureStage>
           <div className="grid min-w-0 p-4 pt-14 sm:p-8 sm:pt-14">
-            <SiteGate className={HOMEPAGE_TEMPLATES_SLOT_CLASS}>
+            <SiteGate prerendered className={HOMEPAGE_TEMPLATES_SLOT_CLASS}>
               <HOMEPAGE_TEMPLATES_FIGURE />
             </SiteGate>
           </div>

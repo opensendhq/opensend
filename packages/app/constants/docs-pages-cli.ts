@@ -4,7 +4,6 @@ import {
   DOCS_KEY_ENV,
   DOCS_TEXT,
   DOCS_URL_ENV,
-  DOCS_VIEWS,
   DOCS_YAML,
   docsCode,
   docsList,
@@ -14,6 +13,7 @@ import {
   docsView,
   docsWalkthrough,
 } from '@/constants/docs'
+import { DOCS_VIEWS } from '@/constants/docs-views'
 import { docsMethodNamed } from '@/constants/docs-examples'
 import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'

@@ -1,24 +1,21 @@
+import { HOMEPAGE_PRICE_BAR_CLASS } from '@/constants/homepage-price'
 import type { HomepagePriceBarProps } from '@/types/interfaces/homepage-compare'
 import { cn } from '@repo/ui/lib/utils'
+import type { CSSProperties } from 'react'
 
 export function HomepagePriceBar({ name, amount, share, ours = false }: HomepagePriceBarProps) {
   return (
-    <div>
-      <div
-        className={cn(
-          'flex items-baseline justify-between gap-3',
-          ours ? 'text-foreground font-medium' : 'text-muted-foreground',
-        )}
-      >
-        <dt>{name}</dt>
-        <dd>{amount}</dd>
-      </div>
-      <div aria-hidden className="bg-foreground/10 mt-2 h-1.5">
-        <div
-          className={cn('h-full', ours ? 'bg-foreground' : 'bg-foreground/35')}
-          style={{ width: `${share}%` }}
-        />
-      </div>
+    <div
+      style={{ '--share': `${share}%` } as CSSProperties}
+      className={cn(
+        HOMEPAGE_PRICE_BAR_CLASS,
+        ours
+          ? 'text-foreground after:bg-foreground font-medium'
+          : 'text-muted-foreground after:bg-foreground/35',
+      )}
+    >
+      <dt>{name}</dt>
+      <dd>{amount}</dd>
     </div>
   )
 }

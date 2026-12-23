@@ -8,6 +8,21 @@ export const SITE_META_PAGE_KIND: string = 'WebPage'
 
 export const SITE_META_ARTICLE_KIND: string = 'TechArticle'
 
+export const SITE_META_REFERENCE_KIND: string = 'APIReference'
+
+export const SITE_META_COLLECTION_KIND: string = 'CollectionPage'
+
+export const SITE_META_AUTHORED_KINDS: string[] = [
+  SITE_META_ARTICLE_KIND,
+  SITE_META_REFERENCE_KIND,
+]
+
+export const SITE_META_LOGO_PIXELS: number = 512
+
+export const SITE_META_SUPPORT_KIND: string = 'customer support'
+
+export const SITE_META_LICENSE_FILE: string = 'LICENSE'
+
 export const SITE_META_SOFTWARE_CATEGORY: string = 'DeveloperApplication'
 
 export const SITE_META_SOFTWARE_SYSTEM: string = 'Web'

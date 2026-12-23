@@ -52,6 +52,7 @@ export function SiteAudiences() {
         <SiteSteps
           steps={SITE_AUDIENCES_TABS}
           label={m['site.audiences.listsSteps']()}
+          tallest={DASHBOARD_PEOPLE_TABS.CONTACTS}
           figures={{
             [DASHBOARD_PEOPLE_TABS.AUDIENCES]: (
               <SiteAudiencesList tab={DASHBOARD_PEOPLE_TABS.AUDIENCES} />

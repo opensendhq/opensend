@@ -6,7 +6,7 @@ import { m } from '@repo/messages/paraglide/messages'
 
 export const HOMEPAGE_HOOKS_PATH: string = fillPath(APP_PATHS.FEATURE, { feature: 'webhooks' })
 
-export const HOMEPAGE_HOOKS_SLOT_CLASS: string = 'min-h-[25rem]'
+export const HOMEPAGE_HOOKS_SLOT_CLASS: string = 'min-h-[30rem]'
 
 export const HOMEPAGE_DEVELOPER_FACTS: HomepageFact[] = [
   {

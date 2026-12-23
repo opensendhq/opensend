@@ -1,5 +1,7 @@
 import { BLOG_HIDDEN } from '@/constants/blog'
-import { TEMPLATE_LANGUAGE, TEMPLATE_SCHEMA_CONTEXT } from '@/constants/templates'
+import { SITE_META_COLLECTION_KIND } from '@/constants/site-meta'
+import { TEMPLATE_LANGUAGE, TEMPLATE_LIST_ID, TEMPLATE_WORK_ID } from '@/constants/templates'
+import { siteAbsolute, siteNamed } from '@/lib/site-data'
 import { siteDescriptionWithin } from '@/lib/site-description'
 import { withShareMeta } from '@/lib/site-meta'
 import {
@@ -11,39 +13,21 @@ import {
   templateCategoryPath,
   templatePath,
 } from '@/lib/templates'
-import type { TemplateStructuredData } from '@/types/interfaces/templates'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { PRODUCT_NAME, productTitle } from '@repo/api/constants/product-config'
 import type { DashboardSiteTemplate } from '@repo/api/types/interfaces/dashboard-site-templates'
 import { m } from '@repo/messages/paraglide/messages'
-import { SITE_URL } from '@repo/ui/constants/urls'
 import type { MetaDescriptor } from 'react-router'
 
-const absolute = (path: string): string => `${SITE_URL}${path}`
-
-const graph = (...entries: Record<string, unknown>[]): TemplateStructuredData => ({
-  '@context': TEMPLATE_SCHEMA_CONTEXT,
-  '@graph': entries,
-})
-
-const crumbs = (trail: Array<[name: string, path: string]>): Record<string, unknown> => ({
-  '@type': 'BreadcrumbList',
-  itemListElement: trail.map(([name, path], index) => ({
-    '@type': 'ListItem',
-    position: index + 1,
-    name,
-    item: absolute(path),
-  })),
-})
-
-const listed = (templates: DashboardSiteTemplate[]): Record<string, unknown> => ({
+const listed = (path: string, templates: DashboardSiteTemplate[]): Record<string, unknown> => ({
   '@type': 'ItemList',
+  '@id': siteNamed(path, TEMPLATE_LIST_ID),
   numberOfItems: templates.length,
   itemListElement: templates.map((template, index) => ({
     '@type': 'ListItem',
     position: index + 1,
     name: m['templates.templateTitle']({ name: template.name }),
-    url: absolute(templatePath(template)),
+    url: siteAbsolute(templatePath(template)),
   })),
 })
 
@@ -51,66 +35,56 @@ export const templatesMissingMeta = (): MetaDescriptor[] => [{ title: PRODUCT_NA
 
 export const templatesIndexMeta = (): MetaDescriptor[] => {
   const templates = siteTemplates()
-  const description = m['templates.metaLine']({
-    count: templates.length,
-    looks: siteTemplateLooks().length,
-  })
 
-  return [
-    ...withShareMeta(APP_PATHS.TEMPLATES, [
-      { title: productTitle(m['templates.metaTitle']()) },
-      { name: 'description', content: description },
-    ]),
+  return withShareMeta(
+    APP_PATHS.TEMPLATES,
+    [
+      { title: productTitle(m['templates.searchTitle']()) },
+      {
+        name: 'description',
+        content: m['templates.metaLine']({
+          count: templates.length,
+          looks: siteTemplateLooks().length,
+        }),
+      },
+    ],
     {
-      'script:ld+json': graph(
-        {
-          '@type': 'CollectionPage',
-          name: m['templates.metaTitle'](),
-          description,
-          url: absolute(APP_PATHS.TEMPLATES),
-          inLanguage: TEMPLATE_LANGUAGE,
-          mainEntity: listed(templates),
-        },
-        crumbs([[m['templates.label'](), APP_PATHS.TEMPLATES]]),
-      ),
+      kind: SITE_META_COLLECTION_KIND,
+      entity: TEMPLATE_LIST_ID,
+      data: [listed(APP_PATHS.TEMPLATES, templates)],
     },
-  ]
+  )
 }
 
 export const templatesCategoryMeta = (category: string | null): MetaDescriptor[] => {
   if (!category) return templatesMissingMeta()
   const templates = siteTemplatesIn(category)
   const label = templateCategoryLabel(category)
-  const title = m['templates.categoryTitle']({ category: label })
-  const description = m['templates.categoryLine']({
-    count: templates.length,
-    category: label.toLowerCase(),
-    looks: siteTemplateLooks().length,
-  })
   const path = templateCategoryPath(category)
 
-  return [
-    ...withShareMeta(path, [
-      { title: productTitle(title) },
-      { name: 'description', content: description },
-    ]),
+  return withShareMeta(
+    path,
+    [
+      { title: productTitle(m['templates.categoryTitle']({ category: label })) },
+      {
+        name: 'description',
+        content: m['templates.categoryLine']({
+          count: templates.length,
+          category: label.toLowerCase(),
+          looks: siteTemplateLooks().length,
+        }),
+      },
+    ],
     {
-      'script:ld+json': graph(
-        {
-          '@type': 'CollectionPage',
-          name: title,
-          description,
-          url: absolute(path),
-          inLanguage: TEMPLATE_LANGUAGE,
-          mainEntity: listed(templates),
-        },
-        crumbs([
-          [m['templates.label'](), APP_PATHS.TEMPLATES],
-          [label, path],
-        ]),
-      ),
+      kind: SITE_META_COLLECTION_KIND,
+      entity: TEMPLATE_LIST_ID,
+      trail: [
+        { name: m['templates.label'](), path: APP_PATHS.TEMPLATES },
+        { name: label, path },
+      ],
+      data: [listed(path, templates)],
     },
-  ]
+  )
 }
 
 export const templateMeta = (template: DashboardSiteTemplate | null): MetaDescriptor[] => {
@@ -125,34 +99,31 @@ export const templateMeta = (template: DashboardSiteTemplate | null): MetaDescri
   const path = templatePath(template)
   const label = templateCategoryLabel(template.category)
 
-  return [
-    ...withShareMeta(
-      path,
-      [
-        { title: productTitle(title) },
-        { name: 'description', content: description },
-      ],
-      { picture: templateCardPath(template) },
-    ),
+  return withShareMeta(
+    path,
+    [{ title: productTitle(title) }, { name: 'description', content: description }],
     {
-      'script:ld+json': graph(
+      picture: templateCardPath(template),
+      entity: TEMPLATE_WORK_ID,
+      trail: [
+        { name: m['templates.label'](), path: APP_PATHS.TEMPLATES },
+        { name: label, path: templateCategoryPath(template.category) },
+        { name: title, path },
+      ],
+      data: [
         {
           '@type': 'CreativeWork',
+          '@id': siteNamed(path, TEMPLATE_WORK_ID),
           name: title,
           description,
-          url: absolute(path),
-          image: absolute(templateCardPath(template)),
+          url: siteAbsolute(path),
+          image: siteAbsolute(templateCardPath(template)),
           genre: label,
           inLanguage: TEMPLATE_LANGUAGE,
           isAccessibleForFree: true,
-          publisher: { '@type': 'Organization', name: PRODUCT_NAME, url: absolute(APP_PATHS.HOME) },
+          publisher: { '@id': siteNamed(APP_PATHS.HOME, 'organization') },
         },
-        crumbs([
-          [m['templates.label'](), APP_PATHS.TEMPLATES],
-          [label, templateCategoryPath(template.category)],
-          [title, path],
-        ]),
-      ),
+      ],
     },
-  ]
+  )
 }

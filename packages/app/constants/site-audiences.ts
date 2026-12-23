@@ -9,7 +9,7 @@ import {
   DASHBOARD_TOPIC_SEEN_LABELS,
   DASHBOARD_TOPIC_START_LABELS,
 } from '@/constants/dashboard-people'
-import { SITE_MS_PER_DAY } from '@/constants/site'
+import { SITE_MS_PER_DAY, SITE_SAMPLE_NOW } from '@/constants/site'
 import { dashboardDay } from '@/lib/dashboard-format'
 import { homepageCount } from '@/lib/homepage-pricing'
 import type { DashboardAudience, DashboardContact } from '@/types/interfaces/dashboard-lists'
@@ -60,7 +60,7 @@ import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
 import type { DataColumn } from '@repo/ui/types/types/ui'
 
 const dayAgo = (days: number): string =>
-  dashboardDay(new Date(Date.now() - days * SITE_MS_PER_DAY).toISOString())
+  dashboardDay(new Date(SITE_SAMPLE_NOW - days * SITE_MS_PER_DAY).toISOString())
 
 const picked = <Row>(columns: DataColumn<Row>[], ids: string[]): DataColumn<Row>[] =>
   columns.filter((column) => ids.includes(column.id))

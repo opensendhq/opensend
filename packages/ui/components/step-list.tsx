@@ -13,10 +13,12 @@ import {
 } from '#ui/constants/tones'
 import { ICON_LIFT_CLASS } from '#ui/constants/ui'
 import { useStillMotion } from '#ui/hooks/use-still-motion'
+import { useTallest } from '#ui/hooks/use-tallest'
 import { cn } from '#ui/lib/utils'
 import type { StepListProps } from '#ui/types/interfaces/tones'
 import { motion } from 'motion/react'
 import { ToggleGroup as ToggleGroupPrimitive } from 'radix-ui'
+import { useRef } from 'react'
 
 export function StepList({
   items,
@@ -29,11 +31,14 @@ export function StepList({
   size = STEP_LIST_SIZES.DEFAULT,
   className,
 }: StepListProps) {
+  const list = useRef<HTMLDivElement>(null)
+  const minHeight = useTallest(list)
   const still = useStillMotion()
   const timed = playing && !still
 
   return (
     <ToggleGroupPrimitive.Root
+      ref={list}
       type="single"
       orientation="vertical"
       value={value}
@@ -42,7 +47,8 @@ export function StepList({
       }}
       aria-label={label}
       data-tone={tone}
-      className={cn('flex min-w-0 flex-col', className)}
+      style={minHeight ? { minHeight } : undefined}
+      className={cn('flex min-w-0 flex-col lg:min-h-0!', className)}
     >
       {items.map((item, index) => {
         const active = item.id === value

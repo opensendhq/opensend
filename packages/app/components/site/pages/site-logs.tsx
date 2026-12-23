@@ -68,6 +68,7 @@ export function SiteLogs() {
         <SiteSteps
           steps={SITE_LOGS_STEPS}
           label={m['site.logs.findSteps']()}
+          tallest={SITE_LOGS_FILTERS.OUTCOME}
           figures={{
             [SITE_LOGS_FILTERS.KEY]: (
               <div className={SITE_OPERATIONS_STEP_FIGURE_SHORT_CLASS}>

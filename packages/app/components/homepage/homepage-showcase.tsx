@@ -61,12 +61,7 @@ export function HomepageShowcase() {
             <h3 className={HOMEPAGE_FIGURE_TITLE_CLASS}>
               <span className="text-foreground">{entry.lead()}</span> {entry.rest()}
             </h3>
-            <MoreLink
-              to={entry.to}
-              label={m['homepage.showcase.moreAbout']({ feature: entry.label() })}
-            >
-              {m['homepage.showcase.more']()}
-            </MoreLink>
+            <MoreLink to={entry.to}>{entry.more()}</MoreLink>
           </div>
           <SiteGate className={HOMEPAGE_PRODUCT_SLOT_CLASS}>
             <Figure key={view} />

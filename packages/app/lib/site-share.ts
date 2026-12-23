@@ -1,4 +1,5 @@
 import { BLOG_COVER_SEED_SPAN, BLOG_COVER_SEED_STEP } from '@/constants/blog-covers'
+import { BLOG_AUTHORS } from '@/constants/blog-authors'
 import { BLOG_TAGS } from '@/constants/blog-tags'
 import { BLOG_TOPICS } from '@/constants/blog-topics'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
@@ -27,15 +28,12 @@ import type { HomepageSiteLink } from '@/types/interfaces/homepage'
 import {
   SHARE_CARD_GUIDE_PATHS,
   SHARE_CARD_RETIRED_LINKS,
-  SHARE_CARD_HOME_ID,
-  SHARE_CARD_ID_ENDS,
-  SHARE_CARD_ID_GAPS,
-  SHARE_CARD_ID_JOIN,
   SHARE_CARD_LAST_PATHS,
   SHARE_CARD_LEDE_MAX,
   SHARE_CARD_TONES,
 } from '@/constants/site-share'
 import { docsPlain } from '@/lib/docs-plain'
+import { shareCardId } from '@/lib/site-share-picture'
 import { siteTemplateLooks, siteTemplates } from '@/lib/templates'
 import type { ShareCard, ShareCardDraft } from '@/types/interfaces/site-share'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
@@ -43,10 +41,6 @@ import { fillPath } from '@repo/api/constants/paths'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
-
-const idOf = (path: string): string =>
-  path.toLowerCase().replace(SHARE_CARD_ID_GAPS, SHARE_CARD_ID_JOIN).replace(SHARE_CARD_ID_ENDS, '') ||
-  SHARE_CARD_HOME_ID
 
 const seedOf = (id: string): number =>
   [...id].reduce(
@@ -172,6 +166,14 @@ const blogDrafts = (): ShareCardDraft[] => [
   ),
 ]
 
+const authorDrafts = (): ShareCardDraft[] =>
+  Object.values(BLOG_AUTHORS).map((author) => ({
+    path: fillPath(APP_PATHS.BLOG_AUTHOR, { author: author.id }),
+    label: m['blog.label'](),
+    title: author.name,
+    lede: author.bio().join(' '),
+  }))
+
 export const shareCards = (): ShareCard[] => {
   const seen = new Set<string>()
   const listed = [
@@ -182,6 +184,7 @@ export const shareCards = (): ShareCard[] => {
     ...trackDrafts(),
     ...builtForDrafts(),
     ...blogDrafts(),
+    ...authorDrafts(),
   ]
   const drafts = [
     ...listed.filter((draft) => !SHARE_CARD_LAST_PATHS.includes(draft.path)),
@@ -198,7 +201,7 @@ export const shareCards = (): ShareCard[] => {
 
   return drafts.flatMap((draft, index) => {
     if (draft.retired) return []
-    const id = idOf(draft.path)
+    const id = shareCardId(draft.path)
     const seed = seedOf(id)
     const place = SHARE_CARD_GUIDE_PATHS.includes(draft.path) ? seed : index
 
@@ -217,24 +220,4 @@ export const shareCards = (): ShareCard[] => {
       },
     ]
   })
-}
-
-export const shareCardFor = (pathname: string): ShareCard | null => {
-  const cards = shareCards()
-  const exact = cards.find((card) => card.path === pathname)
-  if (exact) return exact
-
-  return (
-    cards
-      .filter((card) => card.path !== APP_PATHS.HOME && pathname.startsWith(`${card.path}/`))
-      .sort((left, right) => right.path.length - left.path.length)[0] ?? null
-  )
-}
-
-export const shareCardPath = (card: ShareCard): string =>
-  fillPath(APP_PATHS.SHARE_PICTURE, { card: card.id })
-
-export const sharePicturePath = (pathname: string): string | null => {
-  const card = shareCardFor(pathname) ?? shareCardFor(APP_PATHS.HOME)
-  return card ? shareCardPath(card) : null
 }

@@ -23,6 +23,7 @@ import { EmailPreview } from '@repo/ui/components/email-preview'
 import { StudioPane } from '@repo/ui/components/shell/studio-pane'
 import { CODE_LANGUAGES } from '@repo/ui/constants/docs'
 import { useTypedCount } from '@repo/ui/hooks/use-typed-count'
+import { cn } from '@repo/ui/lib/utils'
 import { useInView } from 'motion/react'
 import { useRef, useState } from 'react'
 
@@ -58,11 +59,9 @@ export function SiteTemplatesStudio() {
           {SITE_TEMPLATES_NAME}
         </p>
         <Badge variant="success">{m['homepage.templates.published']()}</Badge>
-        {changed ? (
-          <Badge variant="warning" className="whitespace-nowrap">
-            {m['homepage.templates.changed']()}
-          </Badge>
-        ) : null}
+        <Badge variant="warning" className={cn('whitespace-nowrap', changed ? null : 'invisible')}>
+          {m['homepage.templates.changed']()}
+        </Badge>
         <p aria-live="polite" className="text-muted-foreground ml-auto text-xs tabular-nums">
           {m['site.templates.studioLive']({ version: published.version })}
         </p>

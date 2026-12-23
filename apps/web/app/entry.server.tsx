@@ -1,4 +1,5 @@
 import { SITE_RENDER_INLINE_BYTES } from '@repo/app/constants/site-render'
+import { scriptsLast } from '@repo/app/lib/site-render'
 import { renderToReadableStream } from 'react-dom/server.browser'
 import type { EntryContext } from 'react-router'
 import { ServerRouter } from 'react-router'
@@ -14,6 +15,7 @@ export default async function handleRequest(
     { progressiveChunkSize: SITE_RENDER_INLINE_BYTES },
   )
   await body.allReady
+  const html = scriptsLast(await new Response(body).text())
   responseHeaders.set('Content-Type', 'text/html')
-  return new Response(body, { headers: responseHeaders, status: responseStatusCode })
+  return new Response(html, { headers: responseHeaders, status: responseStatusCode })
 }

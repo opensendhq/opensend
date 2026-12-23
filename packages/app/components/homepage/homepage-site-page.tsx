@@ -3,33 +3,34 @@ import { HomepageFrame } from '@/components/homepage/homepage-frame'
 import { HomepageHeading } from '@/components/homepage/homepage-heading'
 import { HomepageHeroSection } from '@/components/homepage/homepage-hero-section'
 import { HomepageSection } from '@/components/homepage/homepage-section'
+import { SiteLoadedPage } from '@/components/site/site-loaded-page'
 import { SiteLoading } from '@/components/site/site-loading'
 import { SiteNotFound } from '@/components/site/site-not-found'
 import { HOMEPAGE_INSET_CLASS, HOMEPAGE_PAGE_HEADING_TAG } from '@/constants/homepage'
-import { SITE_PAGE_VIEWS } from '@/constants/site-pages'
+import { SITE_PAGE_LOADERS } from '@/constants/site-pages'
 import { homepageSitePage, homepageSiteSiblings } from '@/lib/homepage-site'
 import { SitePageContext } from '@/lib/site-page-context'
 import { ArrowRight } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
 import { ToneTag } from '@repo/ui/components/tone-tag'
 import { cn } from '@repo/ui/lib/utils'
-import { Suspense } from 'react'
+import { Suspense, useMemo } from 'react'
 import { Link, useLocation } from 'react-router'
 
 export function HomepageSitePage() {
   const { pathname } = useLocation()
-  const page = homepageSitePage(pathname)
+  const page = useMemo(() => homepageSitePage(pathname), [pathname])
 
   if (!page) return <SiteNotFound />
 
-  const View = page.link.to ? SITE_PAGE_VIEWS[page.link.to] : undefined
+  const load = page.link.to ? SITE_PAGE_LOADERS[page.link.to] : undefined
 
-  if (View) {
+  if (load) {
     return (
       <HomepageFrame>
         <SitePageContext value={page}>
           <Suspense fallback={<SiteLoading />}>
-            <View />
+            <SiteLoadedPage load={load} />
           </Suspense>
         </SitePageContext>
       </HomepageFrame>

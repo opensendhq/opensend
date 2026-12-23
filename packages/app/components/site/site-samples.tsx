@@ -6,7 +6,11 @@ import { cn } from '@repo/ui/lib/utils'
 
 export function SiteSamples({ method, answer, className }: SiteSamplesProps) {
   return (
-    <SiteGate className={cn(answer === false ? null : SITE_SAMPLES_SLOT_CLASS, className)}>
+    <SiteGate
+      key={method}
+      prerendered
+      className={cn(answer === false ? null : SITE_SAMPLES_SLOT_CLASS, className)}
+    >
       <SITE_SAMPLES_VIEW method={method} answer={answer} />
     </SiteGate>
   )

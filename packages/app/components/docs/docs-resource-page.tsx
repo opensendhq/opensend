@@ -18,7 +18,7 @@ import {
   docsFaceMethods,
   docsFaceName,
 } from '@/constants/docs-faces'
-import { docsResourceNote } from '@/lib/docs'
+import { docsMethodSummary, docsResourceNote } from '@/lib/docs'
 import { docsResourceMarkdown } from '@/lib/docs-markdown'
 import type { DocsResourcePageProps } from '@/types/interfaces/docs'
 import { ArrowRight } from '@phosphor-icons/react'
@@ -64,6 +64,9 @@ export function DocsResourcePage({ resource, methods, face }: DocsResourcePagePr
                     <code className="text-muted-foreground block truncate font-mono text-xs">
                       {docsFaceName(face, method)}
                     </code>
+                    <span className="text-muted-foreground mt-1 block text-[13px] leading-5">
+                      {docsMethodSummary(method)}
+                    </span>
                   </span>
                   {(face === DOCS_FACES.MCP || face === DOCS_FACES.CLI) && effect ? (
                     <Badge variant={DOCS_EFFECT_BADGES[method.effect]} className="max-sm:hidden">

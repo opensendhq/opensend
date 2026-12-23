@@ -181,6 +181,9 @@ This is a Bun workspace monorepo:
   its changelog that carries `published` (`site-changelog-<language>.ts`)
 - `plugins/claude/` - The plugin for Claude: a manifest, the address of the MCP server, a README and
   the logo, written by hand (`docs/dashboard.md`, Claude's directory)
+- `skills/` - What teaches a coding agent the API: one skill, `skills/opensend/SKILL.md`, written by
+  hand, installed with `npx skills add opensendhq/opensend` and served by the site
+  (`docs/dashboard.md`, Pages made at build time)
 - `lint/house-rules.mjs` - The oxlint plugin behind the `house/` rules
 - `scripts/` - The dev scripts (`dev-*.sh`, `ports.sh`), the envless wrapper and the contributor
   setup (`envless.sh`, `env-checks.sh`, `env-setup`), the comment stripper, the commit rules, the
@@ -541,7 +544,9 @@ it covers commands, environment and architecture.
 3. After adding a route, run `bun run routes` in the app that serves it,
    `apps/dashboard` or `apps/web`. It writes the route files, and in `apps/web` the list of public
    pages the build renders (`prerender-routes.json`). After adding a blog
-   post or a docs page, `bun run prerender:paths` there does the second alone. A blog post needs
+   post, a docs page or a share card, or marking a version published in a changelog,
+   `bun run prerender:paths` there does the second alone, with the two small files pages read in place
+   of the changelogs and the cards. A blog post needs
    its cover first: with `bun run dev` running, `bun run blog:covers` there draws the picture of
    every post from `/blog/cover-sheet` (`docs/dashboard.md`, The blog)
 4. After editing `packages/messages/messages/en.json`, compile it:
@@ -748,6 +753,15 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   public page needs nothing but good markup: text in headings, paragraphs, lists and tables, a
   closed answer still in the page, and a picture of the product inside `SiteWindow`, which the
   twin describes by its label (`docs/dashboard.md`, Pages made at build time).
+- A public page keeps still. Search engines add up how far a page moves by itself while it is open. A
+  figure whose code loads late is written into the page first (`SiteGate prerendered`), a figure that
+  turns by itself keeps the height of its tallest one (`SiteSteps`), and one that grows while it plays
+  reserves its last height. To check a page, scroll through it and rest on each section on a phone,
+  since loading it shows none of this. And a file that fails to load never takes the page with it: a late
+  figure is made with `lazyPart`, never `lazy` (`docs/dashboard.md`, Pages made at build time).
+- A public page loads little. A file that every page reads, a constants file above all, never imports a
+  changelog, the index of the docs, the templates or a screen of the dashboard: the one value it needs
+  goes into a small file of its own. `test/web-separation.test.ts` refuses the rest.
 - A tab switcher has an icon on every tab, underlined or not, in the dashboard, the admin, the site
   and the docs alike: the components require it (`PageTabItem`, `SegmentedTabItem` and a code
   tab's `mark`), and the owner repeated it on 2026-12-12 ("all tabs ... must have icons, this is a
@@ -1754,7 +1768,9 @@ it:
   of the command line (`packages/cli`, the same entries, and the `bin` of its `package.json` and
   of `prebuild/package.json`, whose `README.md` names the command too), the SDK's
   `prebuild/package.json` and `README.md`, and `packages/cli/server.json`, the entry of the MCP
-  Registry, whose name `test/cli.test.ts` holds to the domain, the plugin for Claude
+  Registry, whose name `test/cli.test.ts` holds to the domain, the skill for coding agents
+  (`skills/<slug>/SKILL.md`, its folder included), which `test/agent-skill.test.ts` holds to the
+  config, the plugin for Claude
   (`plugins/claude`: its manifest, its `.mcp.json` and its `README.md`), which
   `test/claude-plugin.test.ts` holds to the config, the folder of the Python package
   (`sdks/python/src/<slug>`), its `pyproject.toml` and `README.md` and its error class, and the

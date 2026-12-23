@@ -5,7 +5,6 @@ import {
   DOCS_KEY_ENV,
   DOCS_TS,
   DOCS_URL_ENV,
-  DOCS_VIEWS,
   docsCode,
   docsList,
   docsNote,
@@ -14,6 +13,7 @@ import {
   docsView,
   docsWalkthrough,
 } from '@/constants/docs'
+import { DOCS_VIEWS } from '@/constants/docs-views'
 import { docsAnswer, docsExample } from '@/constants/docs-examples'
 import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'

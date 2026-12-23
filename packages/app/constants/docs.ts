@@ -17,7 +17,6 @@ import type {
   DocsTesterRun,
   DocsTextBlock,
   DocsViewBlock,
-  DocsViews,
   DocsWalkthroughBlock,
   DocsWalkthroughStep,
 } from '@/types/interfaces/docs'
@@ -51,21 +50,6 @@ export const DOCS_BLOCK_KINDS: DocsBlockKinds = {
   VIEW: 'view',
   WALKTHROUGH: 'walkthrough',
   TALLY: 'tally',
-}
-
-export const DOCS_VIEWS: DocsViews = {
-  RESOURCES: 'resources',
-  SCOPES: 'scopes',
-  KINDS: 'kinds',
-  ERRORS: 'errors',
-  EVENTS: 'events',
-  METHODS: 'methods',
-  COMMANDS: 'commands',
-  TOOLS: 'tools',
-  PLANS: 'plans',
-  LANGUAGES: 'languages',
-  FRAMEWORKS: 'frameworks',
-  PLATFORMS: 'platforms',
 }
 
 export const DOCS_SURFACES: DocsSurfaces = {

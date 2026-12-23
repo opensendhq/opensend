@@ -8,7 +8,7 @@ export const COMPILE_FORCE_VARIABLE: string = 'FORCE_COMPILE_MESSAGES'
 
 export const MESSAGE_GROUP_DEPTH: number = 2
 
-export const MESSAGE_GROUP_MIN_SIZE: number = 150
+export const MESSAGE_GROUP_MIN_SIZE: number = 40
 
 export const MESSAGE_GROUP_FILE_PREFIX: string = '_group_'
 

@@ -337,8 +337,8 @@ in:
   that page: the route's module and everything it imports are preloaded, so the click finds them
   loaded. A site page also has its body warmed, because those bodies are lazy chunks of their own
   behind the one `site.tsx` route: `warmSitePage` calls the page's loader in
-  `SITE_PAGE_LOADERS` (`constants/site-pages.ts`), and `SITE_PAGE_VIEWS` is made from the same
-  loaders, so nothing is fetched twice.
+  `SITE_PAGE_LOADERS` (`constants/site-pages.ts`), and the page is drawn from the promise of that
+  same call (`sitePageLoading`), so nothing is fetched twice.
 - A second after a page opens, the links inside its `<nav>` elements that are on screen are
   preloaded one at a time in idle time, 200ms apart, at most eight per page view and never twice
   in a session.
@@ -538,7 +538,9 @@ pair at a time, until either is picked.
 
 **The console tour.** Each tab draws a real part of the product, loaded when it is first shown
 (`HOMEPAGE_PRODUCT_FIGURES` in `constants/homepage-figures.ts`, behind `SiteGate`), so none of
-it is in the first load of the page:
+it is in the first load of the page. The link beside a tab says what it leads to ("Learn more about
+automations", `more` in `HOMEPAGE_PRODUCT_ENTRIES`), because a link that only says "Learn more" tells
+a search engine and a screen reader nothing:
 
 | Tab | Figure | What it is |
 | --- | --- | --- |
@@ -837,7 +839,9 @@ Marketing teams, Product teams). Three things are drawn from the map:
 - **A page for every link.** `apps/web/app/site.tsx` serves every path in
   `PRODUCT_SITE_ROUTES` (`constants/app-routes.ts`, routed by `productSiteRoutes` in
   `app/route-groups.ts`), and `HomepageSitePage` finds the link whose path was asked for
-  (`homepageSitePage`). It asks first which menu has the page as its overview, so `/agents` keeps
+  (`homepageSitePage`). The changelog's pages are drawn by the same component from a route file of
+  their own, `changelog.tsx`, so that the text of every release is loaded there and on no other
+  page. It asks first which menu has the page as its overview, so `/agents` keeps
   the AI menu although the Features strip lists it too. A path that is in no menu draws the not-found page (below). The docs links lead
   to real pages (The docs, below), which have a frame of their own (`DocsFrame`).
 
@@ -859,16 +863,18 @@ to the map, write its component and add its loader to `SITE_PAGE_LOADERS`, and a
 `/providers/:provider`, `/agents/:client` and `/migrate/:provider` already take any slug the map
 names. A page that stands under another one, as each migration page under `/migrate`, names it in the
 `parent` of its link: the breadcrumb goes through it, and `homepageSiteSiblings` lists such a page
-beside its own kind and nowhere else. A link in the map with no entry in `SITE_PAGE_VIEWS` still gets
+beside its own kind and nowhere else. A link in the map with no entry in `SITE_PAGE_LOADERS` still gets
 a page: the header, a tag
 with the menu's name, the link's title and sentence, a note that it is not written yet and the
 other pages of its menu.
 
 ### The pages behind the menus
 
-`SITE_PAGE_VIEWS` (`constants/site-pages.ts`) maps a path to the component that draws it, loaded
-when the page is opened. `HomepageSitePage` puts that component inside the site's frame, hands it
-its link and its menu through `SitePageContext`, and shows `SiteLoading` while its code arrives.
+`SITE_PAGE_LOADERS` (`constants/site-pages.ts`) maps a path to the loader of the component that draws
+it. `HomepageSitePage` puts that component inside the site's frame, hands it
+its link and its menu through `SitePageContext`, and shows `SiteLoading` while its code arrives after
+a click. A page that is opened by its address never shows it (Pages made at build time, Nothing is
+taken away while the scripts load).
 The components are in `components/site/pages/`, one file per page (`site-<slug>.tsx`) with its
 figures beside it, its values in `constants/site-<slug>.ts` and its copy under `site.<page>` in
 `en.json`. The ten client pages under `/agents/:client` are one component, `SiteAgentClient`,
@@ -881,14 +887,14 @@ A page is built from the kit in `components/site/`:
 | `SitePage` | Sets the page's tone and adds the other pages of the menu (`SiteRelated`) and the closing band. The related pages stand in rows of three, four or two, whichever leaves the fewest cells empty (`homepageSiblingColumns`), and a cell that is left over takes the colour of the page |
 | `SiteHero` | The pixel field, a tag, the headline, the two buttons and a figure beside or under them. The tag names the menu, or, on a page about one product, that product with its mark in its own colours: the `mark` of the page's link in the site map, or `brand` or `plain` in the hero's `tag` |
 | `SiteIntro` | The head of a section: a tag, a headline and a paragraph |
-| `SiteSteps` | Numbered steps that switch a figure, and turn by themselves until one is picked |
+| `SiteSteps` | Numbered steps that switch a figure, and turn by themselves until one is picked. The stage keeps its height while they turn, and a list whose tallest step is not the first says which one it is with `tallest` (`docs/design-system.md`, A figure that turns by itself keeps its height) |
 | `SiteFigure`, `SiteWindow`, `SiteCard` | A pixel-framed stage, a still window for a table, and a card with a titled bar a visitor can use. The card has the hard edge of a tag (`EDGE_SURFACE_CLASS`), and its bar (`SiteCardHead`) is on dots |
 | `SiteRowsCard` | The same card for values to copy or facts to read, one row each (`PropertyList` in rows, `docs/design-system.md`). Its head joins the mark of the other product to ours (`SiteMarkPair`) beside a title and a sentence, and its foot holds the links |
 | `SiteSnippet` | A code card with a copy button. A long line scrolls inside the card and never widens the column it stands in |
 | `SiteSamples` | The tested example of one method (cURL, each SDK, CLI, MCP) with its answer, from the generated reference. With `answer={false}` the calls stand alone |
 | `SiteMethods` | A section with the table of a feature's methods: REST path, MCP tool, CLI command, each linked to the reference |
 | `SiteBand` | A colour band with fact cells and a figure |
-| `SiteGate` | Holds a heavy figure back until it scrolls near, which is how `SiteSamples` and `SiteMethods` keep the reference out of the first load |
+| `SiteGate` | Holds the code of a heavy figure back until it scrolls near, which is how `SiteSamples` and `SiteMethods` keep the reference out of the first load. With `prerendered`, as those two have it, the figure itself is in the page from the start (below) |
 | `SiteSignposts` | A grid of strip cards that each lead to a page of the site or of the docs (`siteDocsSignpost` makes one from a docs page). It is in `components/site/pages/` |
 | `SiteStepCells` | Three or four numbered cells in a row, each a tile, a number, a title and one sentence. The homepage's Open source section and the short path on `/self-host` are both drawn with it |
 | `SiteBuiltFor` | The switch between the four pages for who the product is for, as tabs that are links (`FigureLinks`). The page shown is not a link |
@@ -903,6 +909,20 @@ The rules a page follows, and that a new one has to follow:
 - **It shows the product, not a drawing of it.** A figure is the dashboard's own table with its
   own column constants and sample rows, a shared block of `packages/ui`, or an example the docs
   generator ran. Nothing is a picture.
+- **A figure whose code comes late is in the page first.** A block behind `SiteGate` was a grey slot of
+  one height, which the real thing then outgrew: a sample with its answer is 1,060 pixels tall and
+  its slot was 352. So the page jumped under whoever scrolled, on `/features/inbound` by almost ten
+  times what a search engine accepts, and a crawler read nothing there. Since 2026-12-23 a gate with
+  `prerendered` has its figure written into the page when the site is built. The browser shows that
+  markup, loads the code when a reader comes within 240 pixels of it, and puts the live figure in its
+  place once the code is there, so nothing moves and nothing flashes. An empty
+  `dangerouslySetInnerHTML` with `suppressHydrationWarning` is what makes React leave the markup
+  alone until then. After a click inside the site there is no such markup, so the gate shows its slot
+  and loads from 1,600 pixels away. A view that was shown once is there at once the next time
+  (`lib/site-gate.ts`), so a step that turns to a second sample never shows the slot. Use
+  `prerendered` for every figure whose height is not fixed: the samples, the tables of methods, the
+  homepage's gallery and the flow on `/marketing` have it. The editor, the sandbox and the attempts
+  of a webhook have a fixed height and stay out of the HTML.
 - **It says only what is built.** What is planned carries "Soon" (sending through Cloudflare
   Email) or is named in the answer about what is not built yet
   (`site.features.soonAEngine`), and
@@ -1238,7 +1258,7 @@ What the groups hold:
   its own (The blog).
 - **Docs** (`/docs`, `/templates`, `/react-email`, `/changelog` and a page for each of its tracks).
   The docs and the template gallery have routes of their own, and `/react-email` and the
-  changelog's pages are in `SITE_PAGE_VIEWS` (The docs, The changelog, The template gallery and
+  changelog's pages are in `SITE_PAGE_LOADERS` (The docs, The changelog, The template gallery and
   the React Email page).
 - **Legal** (`/terms`, `/privacy`). The terms and the privacy page are in force since
   2026-12-17 (`SITE_LEGAL_IN_FORCE` and `SITE_PRIVACY_IN_FORCE` in
@@ -6999,7 +7019,12 @@ call has no such tab entry, and a language whose package is not out says so in i
 
 One switch says whether a package is on npm: `siteNpmRelease(track)` in
 `packages/app/constants/site-changelog-npm.ts`, the newest changelog entry of the track that has
-`published`. The docs' Get it sections, Getting started, the MCP and self-hosting guides
+`published`. Since 2026-12-23 it reads a small generated file, `site-releases.generated.ts`, which
+holds the version and the day of each published release and nothing else: before, a page with one
+install line loaded the text of eleven changelogs. `bun run prerender:paths` in `apps/web` writes it
+from the changelogs, the build runs that first, and `--check` fails while it is stale. An install line
+that names a version, as Java's does, takes it from there too, in its guide and in `llms.txt`, and never
+from the code, which is ahead of the registry until the next release. The docs' Get it sections, Getting started, the MCP and self-hosting guides
 (`docsCliNotOut`), the in-app reference, the Integrations settings, the homepage's CLI step and
 the SDK answers of the homepage and `/features` (`siteCliNoted`), and `llms.txt` read it. Until
 then they say the package is not on npm yet and give no install line and no steps from the
@@ -7826,7 +7851,8 @@ package edits that version's entry, since the changelog check refuses an older e
    lock: it reads the command an agent types, not what a script runs, and `npm login` leaves a
    session in `~/.npmrc`, so the owner signs out with `npm logout` after a release he made with
    his own login.
-5. Once each registry serves its version to everyone, set `published` on the entries released,
+5. Once each registry serves its version to everyone, set `published` on the entries released, run
+   `bun run prerender:paths` in `apps/web`, which hands that on to every page with an install line,
    run `bun run sdk:surface sdk` (or `cli`) in `apps/api` for each npm package released, which
    records that package's part and keeps the other's, commit, and push `main`. The publish has
    already tagged the commit and pushed each tag on its own (step 4). A tag it did not push (a
@@ -8005,7 +8031,7 @@ Four route modules in `packages/app/app/docs` draw the pages inside `DocsFrame`,
 | --- | --- | --- |
 | `index.tsx` | `/docs` | the first page |
 | `topic.tsx` | `/docs/<page>` | a page of prose (`DocsPageView`), whose text is loaded by its address (below) |
-| `resource.tsx` | `/docs/api/<resource>`, `/docs/sdk/<resource>`, `/docs/cli/<resource>`, `/docs/mcp/<resource>` | a resource and the list of its methods (`DocsResourcePage`) |
+| `resource.tsx` | `/docs/api/<resource>`, `/docs/sdk/<resource>`, `/docs/cli/<resource>`, `/docs/mcp/<resource>` | a resource and the list of its methods, each with what it does (`DocsResourcePage`, `docsMethodSummary`) |
 | `method.tsx` | `/docs/api/<resource>/<call>`, and the same under `/docs/sdk`, `/docs/cli` and `/docs/mcp` | one method (`DocsMethodPage`) |
 
 The two reference modules serve four paths each (`DOCS_PAGE_ROUTES` gives each its own route id),
@@ -8039,7 +8065,9 @@ The frame is the docs' own, not the site's (`components/docs/docs-frame.tsx`):
   menu button, with the five tabs above it.
 - **The rail** on the right lists the sections of the page and marks the one being read
   (`useDocsSpy`). A method page has its examples there instead. Below the `xl` width the same list
-  folds open under the title (`DocsTocInline`).
+  folds open under the title (`DocsTocInline`). Its column has its width before the list is read
+  (`DocsArticle` is a grid from `xl` up), because the list comes after the article in the page: until
+  2026-12-23 a slow browser painted the article 80 pixels too wide and then moved it.
 - **Copy page** beside the breadcrumb copies the whole page as Markdown, for an agent or a note
   (`lib/docs-markdown.ts`): the prose with its links made absolute, every example, every table,
   and on a method page its parameters, what it returns and the example with its answer. Since
@@ -8067,7 +8095,9 @@ resource that no area names yet lands in "More", so a new one never disappears.
 `docsPlaceOf(path)` in `lib/docs.ts` answers where a page sits. The SDK, the command line and the
 MCP pages of prose keep their addresses (`/docs/sdk`, `/docs/cli`, `/docs/mcp`) and open their
 own tabs. The command line's tab has four pages of prose (`constants/docs-pages-cli.ts`): the
-command line, sign in and profiles, commands and input, output and scripts.
+command line, sign in and profiles, commands and input, output and scripts. The MCP page has a
+section on the skill for an agent that writes the code of an app (Pages made at build time, A skill
+for an agent that writes code).
 
 **A page loads its own text.** Since 2026-12-22 a guide no longer brings the text of every other one:
 `DOCS_PAGE_LOADERS` (`constants/docs-page-loaders.ts`) has a line for each address, `DocsTopicPage`
@@ -8588,7 +8618,8 @@ X and GitHub. Arta is the second, at the owner's word of 2026-12-22, with a pict
 LinkedIn profile, both from the owner. The bio is one plain line about what the posts cover. `team` is
 off, because nobody has said where Arta works, and nothing else about the person is written anywhere.
 To add an author: the id in `BlogAuthorIds` and
-`BLOG_AUTHOR_IDS`, the entry, the messages and the photo.
+`BLOG_AUTHOR_IDS`, the entry, the messages, the photo, and the address of the page at the end of
+`SHARE_CARD_APPENDED_PATHS`, then `bun run share:pictures` in `apps/web`.
 
 **Topics** (`BLOG_TOPICS`, `constants/blog-topics.ts`) are the kinds of post. The owner asked for them
 on 2026-12-22, with links of their own and for search first, from a picture of a blog whose topics
@@ -8666,13 +8697,15 @@ the address and the title of the post.
 the build writes, with no script run: the title and the description, a canonical address,
 `og:type` `article` with its times, author and section, the share image with its size, a
 Twitter card that names the account in `PRODUCT_CONFIG.SOCIAL_HANDLE`, the link to the feed,
-and one JSON-LD graph: the `Organization` (with the repository and the two social accounts as
-`sameAs`), the author as a `Person`, the `BlogPosting` with its dates, word count, reading time
-and citations, and a `BreadcrumbList` that goes through its main topic. A program reads the main topic
+and one JSON-LD graph: the organisation and the site as every page has them (What a crawler reads in
+the head, below), the `Blog`, the author as a `Person`, the `BlogPosting` with its dates, word count,
+reading time and citations, and a `BreadcrumbList` that goes through its main topic. A program reads the main topic
 of a post as its section (`article:section`, and `articleSection` of the `BlogPosting`), its tags as
 `article:tag` and as the `keywords`, and both, with every topic, as the categories of the feed. The
-index carries a `Blog`, the author page a `ProfilePage`, and a topic or a tag a `CollectionPage` with
-the list of its posts and a `BreadcrumbList` of its own. The sitemap gives each of those pages the day
+index names its posts and their authors, the author page is a `ProfilePage`, and a topic or a tag a
+`CollectionPage` with the list of its posts and a `BreadcrumbList` of its own. An author's page has a
+share card like every other page, with the name and the bio, and its description says how many posts
+there are, since a bio of one line is too short for a search result. The sitemap gives each of those pages the day
 its newest post changed. A canonical address, `og:url` and the image need the site's own address, which
 is `SITE_URL` (`packages/ui/constants/urls.ts`): `APP_URL` at build time, and empty when that
 is unknown, in which case those tags are left out and nothing is guessed.
@@ -8749,8 +8782,8 @@ registry's name (`registryRest`, `registryStatus` and `registryChip` in
 `SITE_CHANGELOG_CRATES`).
 Their tabs are one `FigureLinks` strip, `wrapped` into rows of four (two on a phone) since the
 eighth track, because eight cells in one row cut every name down to a letter and the version
-with it. One route serves them all
-(`APP_PATHS.CHANGELOG_TRACK`), so a switch between tracks keeps the page mounted: the line under the
+with it. One route serves them all (`APP_PATHS.CHANGELOG_TRACK`, in a file of its own since
+2026-12-23, `changelog.tsx`), so a switch between tracks keeps the page mounted: the line under the
 tab slides, the hero's words fade in place and the scroll stays. Two route ids would remount the
 whole frame. The eight version pages are `SITE_CHANGELOG_TRACK_LINKS`
 (`constants/site-changelog-sets.ts`), which `homepageSitePage` finds after the menus and returns
@@ -8879,9 +8912,11 @@ looks themselves from the generated file, so a new look or a new kind reaches th
 edit.
 
 What search reads: each page has its own title and description, the canonical address and
-share tags (`withShareMeta`, with the template's own share picture on its page), and a JSON-LD
-graph from `lib/templates-meta.ts`: a `CollectionPage` with an `ItemList` on the gallery and
-on a kind, a `CreativeWork` on a template, and a `BreadcrumbList` on all three. Every page is
+share tags (`withShareMeta`, with the template's own share picture on its page), and one JSON-LD
+graph, which `lib/templates-meta.ts` adds its part to: an `ItemList` on the gallery and on a kind,
+and a `CreativeWork` on a template, each the `mainEntity` of its page (What a crawler reads in the
+head, below). The gallery is "Free email templates, ready to send" in a search result
+(`templates.searchTitle`) and keeps its short name everywhere else. Every page is
 in the sitemap and has a Markdown twin. The pages link to each other: the gallery to the
 kinds, a template to its kind and to three more of it, all of them to `/react-email`, and that
 page back to the gallery.
@@ -8889,8 +8924,8 @@ page back to the gallery.
 Where they are linked from: the Docs menu of the site map ("Template gallery" and "React
 Email"), so the header and the footer have them, and the Templates section of the homepage,
 whose "View all templates" link is in the static part of the section. The cards of the
-homepage's own small gallery lead to their template's page too, but that gallery is mounted
-only when it comes into view, so it is not in the HTML a crawler reads. Four site pages show
+homepage's own small gallery lead to their template's page too, and since 2026-12-23 they are in
+the HTML a crawler reads. Only the emails inside them wait until the gallery comes near. Four site pages show
 finished emails with a way into their kind, and those are in the HTML: Templates, Broadcasts,
 Marketing teams and Product teams (`SiteLetters`, whose templates and kinds are named in
 `constants/site-letters.ts`, since 2026-12-22). A card there and in the gallery is one component
@@ -8916,7 +8951,10 @@ file. A full build takes about twenty seconds.
   map, the changelog tracks, the docs' navigation, the blog and the templates. `bun run routes`
   and the build there run it, so a new
   page is in the list by itself, and `--check` fails while the file is stale. A public page
-  that is not in the list still works and stays an empty shell for a crawler.
+  that is not in the list still works and stays an empty shell for a crawler. The same script writes
+  two small files that pages read in place of large ones: the releases that are out
+  (`site-releases.generated.ts`, The SDK and the CLI) and the addresses that have a share card
+  (`site-share-paths.generated.ts`).
 - **The rule it brings.** A public page is rendered once with no browser. Nothing may read
   `window`, `document` or `localStorage` while it renders: effects and handlers are fine. The
   browser then takes over the markup it was given, so what is drawn first must not depend on
@@ -8944,6 +8982,13 @@ file. A full build takes about twenty seconds.
   of headless Chrome). Checked that day on a build with the browser in New York, in Tokyo and
   in UTC: 40 pages, no error, and the same text from Safari's engine as from the build.
   `apps/admin/test/app-sample-zone.test.ts` holds the pin and the join.
+  Nor may it depend on the day. Until 2026-12-23 the sample contact of `/features/audiences`,
+  `/marketing` and one guide had joined a number of days before today, so from the morning after a
+  build React drew those pages again (error 418 once more), and the year in the footer would have done
+  the same to every page on 1 January. A sample day counts from `SITE_SAMPLE_NOW`
+  (`constants/site.ts`), which the same test holds, and the line with the year is
+  `suppressHydrationWarning`: it keeps the year of the build until the next one. Check with the clock
+  of the browser moved ahead.
 - **The text is where it is read.** Once a page has grown past a few kilobytes, React's renderer
   takes the content of a `Suspense` boundary out of its place: it leaves a placeholder, writes the
   content in a hidden block at the end of the document, and a script puts it back. That helps a
@@ -8951,6 +8996,59 @@ file. A full build takes about twenty seconds.
   behind the menus was empty to a reader that runs no script, and its words came after the
   footer. `apps/web/app/entry.server.tsx` lifts the limit (`SITE_RENDER_INLINE_BYTES` in
   `constants/site-render.ts`): the 44 pages went from 2,000 words in `<main>` to 54,700.
+- **What is painted first waits for no script.** React Router lists every script of a page in its
+  head, 200 to 320 of them until 2026-12-23, before the style sheet and with nothing said about the
+  typeface, so on a slow phone they took the line that the first text needed. `scriptsLast`
+  (`lib/site-render.ts`, called by `entry.server.tsx`) moves those links to the end of the head with
+  `fetchpriority="low"`, and the typeface is preloaded in their place (`docs/design-system.md`, The
+  typeface).
+- **Nothing is taken away while the scripts load.** The body of a page behind the menus and the text of
+  a guide are files of their own. React used to take the page over before that file was there, so it
+  put the loading panel where the text had been: every one of those pages was read, went blank and
+  came back, and jumped as it did. Since 2026-12-23 `entry.client.tsx` waits for the file of the page
+  that is open (`loadSitePage`, `lib/site-page-warm.ts`) before it takes over, and the page reads it
+  with React's `use` from a promise that already has its value (`keptPromise`,
+  `packages/ui/lib/kept-promise.ts`), so nothing suspends. A page with a new kind of file of its own
+  goes into `loadSitePage`, or it has the old fault.
+- **A file that cannot be had costs nobody the text.** A blocker, a bad connection or a crawler that
+  leaves files out can take away any one of them. The page waits three seconds at most for its own file
+  (`SITE_RENDER_TAKE_OVER_MS`). Then React takes over without it: the menus work, the text stays as the
+  build wrote it, and a click in it asks for the file once more (`useKeptPromise`,
+  `packages/ui/hooks`). A refusal is remembered for five seconds (`KEPT_REFUSAL_MS`), because React asks
+  again the moment it fails: until 2026-12-23 a guide whose file was missing was asked for two thousand
+  times a second. A figure whose code comes late is made with `lazyPart`
+  (`packages/ui/lib/lazy-chunk.ts`) and never with React's `lazy`, which puts the error page in place
+  of the whole page: what stood there stays. While a page waits, a change in a context above it makes
+  React throw its text away, so `SidebarProvider` passes on that the window is a phone's through
+  `useDeferredValue`. `test/late-files.test.ts` in `apps/api` holds the two helpers. To see the rest,
+  serve a build that answers 404 for one file.
+- **What a page loads is kept small.** What every page needs is bundled into three files, `react`,
+  `vendor` and `shared` (`sharedByEveryPage` in `apps/web/vite.config.ts`), and everything else
+  comes with the page that uses it. A constants file that every page reads holds nothing large: the
+  form of a day and of an amount, the zone of the samples, the versions of the server, the views of
+  the docs and the ids of the share cards each have a small file, taken out of the large one they
+  were in. The browser's preferences are checked by hand (`uiPrefsOf`), so no page loads zod for them.
+  `test/web-separation.test.ts` in `apps/api` fails when the root, the browser's entry or one of four
+  kinds of page reaches the index of the docs, the templates, a changelog, a screen of the dashboard
+  or zod again (`HEAVY_ON_EVERY_PAGE`). Measured on 2026-12-23, the scripts compressed, and the
+  largest paint on a slow 4G line and a processor four times slower than the owner's Mac:
+
+  | Page | Script before | Script now | Largest paint before | Largest paint now |
+  | --- | --- | --- | --- | --- |
+  | The homepage | 881 KB in 320 files | 685 KB in 189 | 1.8 s | 1.3 s |
+  | Pricing | 713 KB in 216 | 521 KB in 69 | 1.6 s | 1.0 s |
+  | A page behind the menus | 664 KB in 198 | 412 KB in 22 | 1.6 s | 1.1 s |
+  | A guide of the docs | 792 KB in 272 | 581 KB in 123 | 6.3 s | 1.1 s |
+  | A method of the reference | 877 KB in 262 | 673 KB in 109 | 1.2 s | 1.0 s |
+  | A post of the blog | 834 KB in 272 | 635 KB in 130 | 1.7 s | 1.0 s |
+- **Nothing jumps, while a page loads or after.** Search engines add up how far a page moves by itself
+  for as long as it is open, and accept 0.1. Three things moved ours, each with its rule: a figure
+  whose code comes late (The pages behind the menus, A figure whose code comes late is in the page
+  first), a figure that turns by itself (`docs/design-system.md`) and the column beside a guide (The
+  docs, The rail). Checked on 2026-12-23 at 390 and 1280 pixels on 36 pages, by scrolling through each
+  and by resting on each of its sections for as long as two turns: the most any of 349 sections moved was
+  0.03, where sixteen had been over 0.1. Loading alone shows none of it, so scroll and wait when you
+  check a page.
 - **Two files, not one.** `index.html` is now the homepage. The empty shell that every other
   address needs (the catalog, the sheets the picture scripts draw from, an unknown path) is
   `__spa-fallback.html`,
@@ -8967,14 +9065,33 @@ file. A full build takes about twenty seconds.
   instead (`build:portable` in `apps/dashboard`), which renders no page at build time and takes
   its address from the page it was opened from. `DASHBOARD_BUILD_ORIGIN` in `packages/client`
   lets the sign-in client load while there is no address, which no request ever uses.
-- **The files beside the pages.** `packages/app/scripts/site-files.ts` runs after the build:
+- **The files beside the pages.** `packages/app/scripts/site-files.ts` runs last, after the Markdown
+  twins, whose text it reads:
   `robots.txt` always (the catalog and the sheets the picture scripts draw from are closed to
   crawlers; the app's Worker answers a `robots.txt` of its own that closes the whole app),
-  and, when `APP_URL` is set, `sitemap.xml` with the days of the blog, the changelog and the legal
-  pages (`SITE_LEGAL_DAYS` in `constants/site-legal.ts`), `blog/rss.xml`, and the headers and the
-  API catalog (below). Without an address there is none of them, and the script says so. It also
+  and, when `APP_URL` is set, `sitemap.xml` with the day each page changed (below) and the pictures of
+  the blog and the gallery, `blog/rss.xml`, the headers, the API catalog and the files for agents
+  (below), and `_redirects`. Without an address there is none of them, and the script says so. It also
   copies the Docker installer of a server of one's own, `apps/server/deploy/install-docker.sh`, to
   `install.sh`, which the site serves as a file at `/install.sh` (Hosting, Publishing the image).
+  `_redirects` has a line for each depth a page can lie at (`SITE_FILES_REDIRECTS`): an address with a
+  slash at its end goes to the one without it for good (301). Cloudflare would send it there as well,
+  but for the time being (307), and a search engine then keeps both. A line names each part of the
+  address, and a part is never empty, so `//other.example/` matches none and nobody can make an
+  address of ours that leads somewhere else.
+- **Which pages changed, and who is told.** Since 2026-12-23 the build writes `page-days.json`: for
+  every page a digest of its Markdown twin and the day that text last changed. It reads the list the
+  live site has and compares (`lib/site-page-days.ts`), so a page whose text stayed keeps its day, and
+  a redraw or a new script changes nothing. A page nobody has seen change yet has no day, and the days
+  of the blog, the changelog and the legal pages come from their own data (`SITE_LEGAL_DAYS` in
+  `constants/site-legal.ts`). Search engines ignore a sitemap whose days are not true. After the
+  deploy, `scripts/index-now.ts` sends the addresses that changed or went away to IndexNow, which
+  Bing, Yandex, Seznam and Naver read, and Copilot, which searches through Bing. Google
+  does not take part and reads the sitemap. The key is a file of the site
+  (`opensend-index-now.txt`), public by design: it says that whoever sends an address also holds the
+  site. The script never fails a deploy, tells nobody when no page changed or the list of the live
+  site could not be read, which is so on the first deploy with it, and runs nowhere but at the end of
+  the site's deploy. `test/site-page-days.test.ts` in `apps/api` holds the rules.
 - **Crawlers are named, and told what they may do.** Since 2026-12-05 `robots.txt` has a
   second group that names the crawlers of search and of assistants (`SITE_FILES_ROBOTS_AGENTS`
   in `constants/scripts.ts`: OpenAI's three, Anthropic's three, Perplexity's two,
@@ -8990,12 +9107,18 @@ file. A full build takes about twenty seconds.
   page the same set: its canonical address, `robots` with `max-image-preview:large` (without
   it a search result shows a small picture), a link to its Markdown twin, the Open Graph and
   Twitter tags with the page's own picture, and one JSON-LD graph. The graph holds the
-  organisation with its logo and accounts, the site, and the page: a `WebPage`, or a
-  `TechArticle` for a docs page, with a `BreadcrumbList` when the trail has two steps or more
+  organisation with its logo, its accounts and its support page, the site, and the page: a `WebPage`,
+  a `TechArticle` for a docs page or an `APIReference` for one of the API reference, with a
+  `BreadcrumbList` when the trail has two steps or more
   (Documentation, API reference, Emails, Send email). The homepage and the pricing page add a
   `SoftwareApplication` whose offers are the plans of `DASHBOARD_PLANS`, and the homepage adds
-  a `FAQPage` of its 36 questions. It carries no rating and no review, because there are none.
-  The helpers are in `lib/site-data.ts`. The blog and the templates keep the graphs they had.
+  a `FAQPage` of its 36 questions. Google no longer shows such questions under a result (read on
+  2026-12-23), but other engines and assistants read them. The graph carries no rating and no review,
+  because there are none. The site is given its other names, the domain and the name written apart
+  (`PRODUCT_NAME_APART`), because that is how people type it. The helpers are in `lib/site-data.ts`,
+  and since 2026-12-23 the blog and the templates build on them too: before, 77 pages carried two
+  graphs that did not know of each other. A page with one main thing names it (`mainEntity`), and a
+  part that is on another page is named by its id, never written twice.
 - **A title and a description of its own for every page.** A search result shows both, and two
   pages that share one compete with each other. A page of the site has its description in
   `SITE_META_COPY` (`constants/site-meta-copy.ts`, messages under `site.meta`), by its path, and a
@@ -9010,6 +9133,12 @@ file. A full build takes about twenty seconds.
   Every title keeps its one form (`productTitle`). `test/site-search.test.ts` in `apps/api` fails
   for a page of the site with no description, for one that is too short, too long or used twice,
   and for a guide whose description is cut.
+  Since 2026-12-23 a title in a search result says what people type, where the page itself may say it
+  more freely. The homepage is "open source email API and Resend alternative" there
+  (`homepage.meta.title`), the page of a client "Email MCP server for Claude", a migration page "Open
+  source SendGrid alternative: how to migrate" (`site.meta.moveTitle`), the gallery "Free email
+  templates, ready to send" and the blog "Blog on email APIs and deliverability". The headings on the
+  pages stayed. The words were not the owner's, and he was told of them.
 - **One first heading, and none in a picture.** A page has one `h1` and its headings go down one
   level at a time. A picture of the product has no heading at all (`docs/design-system.md`, The
   shell).
@@ -9019,7 +9148,7 @@ file. A full build takes about twenty seconds.
   homepage, every page of the site map, every guide of the docs, every resource of the API
   reference, the roots of the SDK and MCP references, the templates and the blog, and since
   2026-12-22 each topic and each tag of the blog and each quickstart and migration guide: 174 cards
-  that day. A card is the
+  that day, and 176 since 2026-12-23, when each author got one. A card is the
   tone ground with the pixel cloud and one hard-edged plate: the logo, a stamp with the
   section, the page's title and its first line (`SiteShareCard`). There is room for two lines of
   it, so one over 144 characters (`SHARE_CARD_LEDE_MAX`) ends after the last sentence that fits.
@@ -9081,18 +9210,36 @@ file. A full build takes about twenty seconds.
     the path registries. The file has no extension, so its rule gives its type.
   - It was checked that day by serving the built folder in Miniflare with no binding, as
     `separation:check` starts a Worker, and reading the headers of each address.
-  - Four things were left out. The MCP server card, `ai-catalog.json` and the index of agent skills
-    were drafts that day. Markdown in answer to `Accept: text/markdown` would need the Worker to
+  - `/.well-known/ai-catalog.json` leads a program to the MCP server, and
+    `/.well-known/mcp/server-card.json` is its card: its name in the MCP Registry, its address, its
+    icons and the versions of the protocol it speaks. `lib/site-agent-files.ts` builds both from
+    `packages/cli/server.json`, the entry the registry has, so they cannot say two things. On
+    2026-12-22 they were left out as drafts. The card became a final part of the protocol after that
+    (SEP-2127), and both are here since 2026-12-23. They answer any origin and are kept for an hour.
+  - One thing is left out. Markdown in answer to `Accept: text/markdown` would need the Worker to
     run before every file, which turns each page view from a free file into a billed request:
     Cloudflare has a switch for it on the zone ("Markdown for Agents"), which is the owner's to
     turn on.
-- **A last section in `llms.txt`.** "For programs" lists the docs in one file, the OpenAPI
+- **A skill for an agent that writes code.** `skills/<slug>/SKILL.md`, since 2026-12-23, is one file
+  that tells a coding agent how to send with the SDK, retry without sending twice, read an error,
+  check a webhook, and what to leave alone. The MCP server acts on an account. The skill is for the
+  agent that writes the app. `npx skills add opensendhq/opensend` installs it from the repository,
+  so a change to it reaches people with the push, and the site serves the same file under
+  `/.well-known/agent-skills/` with an index that names it by its digest. It is written by hand, and
+  `test/agent-skill.test.ts` in `apps/api` holds it to the product: every sample in it is one the
+  tests of the docs run, every package, command, flag, environment value, test address and limit it
+  names exists, and every address it gives answers. So a change to one of those fails there until the
+  skill says the new thing. A second skill is a folder beside it and its name in `SITE_SKILL_NAMES`.
+- **`llms.txt` starts with what to do.** Since 2026-12-23 it opens with one request that sends an email,
+  the same one the docs run, and "Start here": the first guide, the docs in one file, the OpenAPI
   document and the MCP server at the API's address (`VITE_PUBLIC_BACKEND_URL` at build time,
-  left out when it is empty), an install line for each SDK and the CLI once a release of its
+  left out when it is empty), the skill, an install line for each SDK and the CLI once a release of its
   track has a `published` day (`siteNpmRelease`), the sitemap, the blog's feed and the
-  changelog's feed.
+  changelog's feed. Then come the docs, the product, the blog, the reference and the templates. Before,
+  what a program needs stood in the last lines, and an assistant that reads the start of a file never
+  saw it.
 - **A Markdown twin for every page.** The owner asked on 2026-12-05 for every public page to
-  have a `.md`. `packages/app/scripts/site-markdown.ts` runs last in the site's build and writes,
+  have a `.md`. `packages/app/scripts/site-markdown.ts` runs after the pages are built and writes,
   for each address of the list, the same page as Markdown at that address plus `.md`
   (`/pricing.md`, `/docs/sending.md`, and `/index.md` for the homepage: `markdownPathOf` in
   `lib/markdown.ts`). A docs page and a blog post are written from their typed blocks
@@ -9309,8 +9456,10 @@ used: it profiles the start inside a request, drops what the runtime logs, and e
 broken bundle.
 
 In `apps/web` it is the guard, then the split check, then `bun run build` (the `prod` values, so
-`VITE_PUBLIC_BACKEND_URL` is built in), then `wrangler deploy`. `apps/dashboard` runs the same
-steps, and `apps/admin` runs them and then `scripts/admin-smoke` (`docs/admin.md`).
+`VITE_PUBLIC_BACKEND_URL` is built in), then `wrangler deploy`, and last `scripts/index-now.ts` of
+`packages/app`, which tells search engines what changed and never fails the deploy (Pages made at
+build time, Which pages changed). `apps/dashboard` runs the steps up to the deploy, and `apps/admin`
+runs those and then `scripts/admin-smoke` (`docs/admin.md`).
 `bun run deploy:admin` in `apps/api` is the guard, the split check, `push-secrets.ts --admin`,
 `wrangler deploy -c wrangler.admin.jsonc` and `scripts/admin-smoke`, with no migration: the API's
 build applies them.
@@ -9672,7 +9821,12 @@ everything under `/brand/` and `/fonts/` `Access-Control-Allow-Origin: *`, so th
 running in a browser may load the typefaces the product's own mail asks for (The product's own
 mail) and the fonts we host for a design (The email API, Fonts of a design). A server of one's own
 sends the same header for those two folders from `siteHandler` (`apps/server/src/lib/site.ts`). Wrangler reads the file when it uploads
-the site and does not serve it, and the file holds at most 100 rules. The app serves the same
+the site and does not serve it, and the file holds at most 100 rules. The build adds rules of the
+site alone (`siteHeaderRules`, Pages made at build time). Among them, since 2026-12-23, the pictures of
+the blog, the gallery and the shared links are kept for a day and may be shown for a week while a new
+one is fetched (`SITE_PICTURE_PATHS`), so a list of posts does not ask for each cover again on every
+visit. Their names carry no hash, so a picture that was drawn again can take a day to show. The app
+serves the same
 file, which `shared-public.ts` copies from `apps/web/public`. The admin panel has none: its Worker
 sets its headers itself (`ADMIN_WORKER_HEADERS`, and a year and `immutable` under `/assets/`).
 Workers Builds can also keep Bun's download cache between builds (Settings, Build, Build cache),
@@ -9733,7 +9887,10 @@ Every step is done:
    `/install.sh`, so a change of the installer alone has to build the site (found on 2026-12-13,
    when the site still excluded all of `apps/server/*`).
    `opensend-admin` is in `docs/admin.md`. No code imports a Markdown file, so skipping them
-   misses nothing. A Worker this misses would not deploy a change that reaches it, so a new
+   misses nothing but one thing since 2026-12-23: the site serves the skill for coding agents
+   (`skills/`), so a push that changes that file and nothing else leaves the site's copy as it was
+   until the next build. Whoever installs the skill gets it from the repository and has the new one
+   at once. A Worker this misses would not deploy a change that reaches it, so a new
    import of a package from a Worker's code goes on its list in the same change. The Builds API
    that sets these from a machine accepts only a token owned by a user: `CLOUDFLARE_ADMIN_TOKEN`
    is owned by the account, and the API answers it `Invalid token`, as Cloudflare's reference

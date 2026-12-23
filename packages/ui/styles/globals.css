@@ -284,7 +284,7 @@
 
   @keyframes collapsible-down {
     from {
-      height: 0;
+      height: calc(0 * var(--radix-collapsible-content-height));
     }
     to {
       height: var(--radix-collapsible-content-height);
@@ -902,9 +902,18 @@ html:not([data-js]) [data-reveal] {
 
 @keyframes reveal-in {
   from {
-    opacity: 0;
+    opacity: var(--reveal-from, 0);
     translate: var(--reveal-x, 0) var(--reveal-y, 0);
   }
+}
+
+[data-reveal='load'],
+[data-reveal='rest'] {
+  --reveal-from: 0.4;
+}
+
+[data-reveal='show'] {
+  --reveal-from: 0;
 }
 
 :root:not([data-animations='off']) [data-reveal='load'],

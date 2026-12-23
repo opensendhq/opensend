@@ -80,6 +80,78 @@ const pixelStartInPage = (): Plugin => {
   }
 }
 
+const iconFile = /@phosphor-icons\/react\/dist\/defs\/\w+\.es\.js$/
+
+const unusedIconWeight = / {2}\[\n {4}"(?:duotone|light|thin)",\n[\s\S]*?\n {2}\],?\n/g
+
+const askedForUnusedWeight = /\bweight\s*[=:]\s*\{?\s*['"](?:duotone|light|thin)['"]/
+
+const unusedIconWeights = 3
+
+const installedFile = /\/node_modules\//
+
+const usedIconWeightsOnly = (): Plugin => ({
+  name: 'used-icon-weights-only',
+  apply: 'build',
+  enforce: 'pre',
+  transform(code, id) {
+    if (!iconFile.test(id)) {
+      if (!installedFile.test(id) && askedForUnusedWeight.test(code)) {
+        this.error(`${id} asks for an icon weight the site leaves out: use regular, bold or fill`)
+      }
+      return null
+    }
+    const found = code.match(unusedIconWeight)?.length ?? 0
+    if (found !== unusedIconWeights) {
+      this.error(`${id} does not hold its weights as used-icon-weights-only expects them`)
+    }
+    return { code: code.replace(unusedIconWeight, ''), map: null }
+  },
+})
+
+const everyPageEntry = /\/app\/(?:root|entry\.client)\.tsx/
+
+const everyPageParts: Array<[file: RegExp, name: string]> = [
+  [/^/, 'shared'],
+  [installedFile, 'vendor'],
+  [/\/node_modules\/(?:react|react-dom|scheduler|react-router)\//, 'react'],
+]
+
+const indexFile =
+  /\/paraglide\/messages(?:\/_index)?\.js$|\/node_modules\/(?!react(?:-dom|-router)?\/|scheduler\/).*\/(?:index|react)(?:\.es|\.browser)?\.m?js$/
+
+const onEveryPage = new Map<string, string>()
+
+const everyPageChunks = everyPageParts.map(([, name], priority) => ({
+  priority,
+  name: (id: string): string | null => (onEveryPage.get(id) === name ? name : null),
+}))
+
+const sharedByEveryPage = (): Plugin => {
+  const entries = new Set<string>()
+  return {
+    name: 'shared-by-every-page',
+    apply: 'build',
+    applyToEnvironment: (environment) => environment.name === 'client',
+    buildStart() {
+      entries.clear()
+      onEveryPage.clear()
+    },
+    moduleParsed({ id, isEntry }) {
+      if (isEntry && everyPageEntry.test(id)) entries.add(id)
+    },
+    buildEnd() {
+      const seen = new Set(entries)
+      for (const id of seen) {
+        if (indexFile.test(id)) continue
+        const part = everyPageParts.findLast(([file]) => file.test(id))
+        if (part && !entries.has(id)) onEveryPage.set(id, part[1])
+        for (const next of this.getModuleInfo(id)?.importedIds ?? []) seen.add(next)
+      }
+    },
+  }
+}
+
 const typegenOnly = process.argv.includes('typegen')
 
 const fromEnvless = (name: string): string => {
@@ -123,7 +195,14 @@ export default defineConfig(({ command }) => ({
     'import.meta.env.VITE_PUBLIC_CLARITY_ID': JSON.stringify(optional('VITE_PUBLIC_CLARITY_ID')),
     'import.meta.env.VITE_PUBLIC_HOTJAR_ID': JSON.stringify(optional('VITE_PUBLIC_HOTJAR_ID')),
   },
-  plugins: [keyedMessagesInBuild(), pixelStartInPage(), reactRouter(), tailwindcss()],
+  plugins: [
+    keyedMessagesInBuild(),
+    pixelStartInPage(),
+    usedIconWeightsOnly(),
+    sharedByEveryPage(),
+    reactRouter(),
+    tailwindcss(),
+  ],
   resolve: {
     tsconfigPaths: true,
     dedupe: [
@@ -162,5 +241,16 @@ export default defineConfig(({ command }) => ({
     target: browsers,
     sourcemap: false,
     reportCompressedSize: false,
+  },
+  environments: {
+    client: {
+      build: {
+        rolldownOptions: {
+          output: {
+            codeSplitting: { groups: everyPageChunks },
+          },
+        },
+      },
+    },
   },
 }))

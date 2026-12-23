@@ -127,7 +127,7 @@ export function SiteMarketing() {
           lead={m['site.marketing.flowFigureLead']()}
           rest={m['site.marketing.flowFigureRest']()}
         >
-          <SiteGate className={HOMEPAGE_PRODUCT_SLOT_CLASS}>
+          <SiteGate prerendered className={HOMEPAGE_PRODUCT_SLOT_CLASS}>
             <Flow />
           </SiteGate>
           <MoreLink to={SITE_MARKETING_AUTOMATIONS_PATH}>{m['site.marketing.flowLink']()}</MoreLink>

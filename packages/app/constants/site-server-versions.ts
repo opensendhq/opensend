@@ -1,0 +1,5 @@
+export const SITE_SERVER_FIRST_VERSION: string = '0.1.0'
+
+export const SITE_SERVER_OPEN_EMAIL_VERSION: string = '0.2.0'
+
+export const SITE_SERVER_ENGINE_VERSION: string = '0.2.0'

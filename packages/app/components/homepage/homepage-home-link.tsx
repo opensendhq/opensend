@@ -19,7 +19,10 @@ export function HomepageHomeLink({ className }: HomepageHomeLinkProps) {
       )}
     >
       <ProductLogo className="h-6" />
-      <span className="text-muted-foreground flex items-center gap-1 text-[10px] font-medium leading-3 tracking-[0.01em]">
+      <span
+        aria-hidden
+        className="text-muted-foreground flex items-center gap-1 text-[10px] font-medium leading-3 tracking-[0.01em]"
+      >
         {m['homepage.nav.by']()}
         <AppLogo label={APP_NAME} className="text-foreground h-[15px]" />
       </span>

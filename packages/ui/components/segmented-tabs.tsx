@@ -67,6 +67,7 @@ export function SegmentedTabs<T extends string>({
               aria-label={iconOnly && typeof item.label === 'string' ? item.label : undefined}
               data-state={item.value === selected ? 'active' : 'inactive'}
               data-glass-item
+              {...(children ? {} : { 'aria-controls': undefined })}
               className={cn(
                 SEGMENTED_TABS_TRIGGER_CLASS,
                 SEGMENTED_TABS_TRIGGER_CLASSES[size],

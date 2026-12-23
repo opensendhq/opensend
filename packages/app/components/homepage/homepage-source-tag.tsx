@@ -19,7 +19,7 @@ export function HomepageSourceTag() {
       href={PRODUCT_REPOSITORY_URL}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={spoken}
+      aria-label={`${m['homepage.hero.badgeLead']()} ${m['homepage.hero.badgeRest']()}, ${spoken}`}
       className={TONE_TAG_LINK_CLASS}
     >
       <ToneTag icon={BRAND_ICONS.GITHUB} size={TONE_TAG_SIZES.AUTO}>

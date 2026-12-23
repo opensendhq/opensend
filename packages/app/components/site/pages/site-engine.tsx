@@ -130,6 +130,7 @@ export function SiteEngine() {
         <SiteSteps
           steps={SITE_ENGINE_STEPS}
           label={m['site.engine.startSteps']()}
+          tallest={SITE_ENGINE_STEP_IDS.NAME}
           figures={{
             [SITE_ENGINE_STEP_IDS.PORT]: (
               <div className={cn(SITE_OPERATIONS_STEP_FIGURE_CLASS, 'gap-4')}>

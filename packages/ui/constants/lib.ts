@@ -12,6 +12,7 @@ import type {
   ChartInkSurfaces,
   GlassSources,
   GlassTrackKinds,
+  KeptStatuses,
 } from '#ui/types/interfaces/lib'
 
 export const ACTIVE_WORKSPACE_HINT_KEY: string = 'app:active-workspace'
@@ -185,6 +186,13 @@ export const CHUNK_RELOAD_STORAGE_KEY: string = 'app:chunk-reload-at'
 export const CHUNK_RELOAD_WINDOW_MS: number = 60_000
 
 export const VITE_PRELOAD_ERROR_EVENT: string = 'vite:preloadError'
+
+export const KEPT_REFUSAL_MS: number = 5_000
+
+export const KEPT_STATUSES: KeptStatuses = {
+  FULFILLED: 'fulfilled',
+  REJECTED: 'rejected',
+}
 
 export const TRAILING_SLASHES: RegExp = /\/+$/
 

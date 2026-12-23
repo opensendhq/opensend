@@ -1,4 +1,4 @@
-import { DOCS_VIEWS } from '@/constants/docs'
+import { DOCS_VIEWS } from '@/constants/docs-views'
 import type { DocsGuideGroup, DocsGuideHead, DocsGuideHeads } from '@/types/interfaces/docs'
 import { m } from '@repo/messages/paraglide/messages'
 

@@ -17,5 +17,6 @@ export interface HomepageProductEntry {
   label: () => string
   lead: () => string
   rest: () => string
+  more: () => string
   to: string
 }

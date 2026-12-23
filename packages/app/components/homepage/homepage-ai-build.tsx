@@ -41,7 +41,7 @@ export function HomepageAiBuild() {
       aria-label={m['homepage.ai.figureLabel']()}
       className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]"
     >
-      <div className="bg-sidebar flex min-h-[460px] min-w-0 flex-col gap-4 rounded-lg border p-3 pb-0">
+      <div className="bg-sidebar flex min-h-[460px] max-sm:min-h-[576px] min-w-0 flex-col gap-4 rounded-lg border p-3 pb-0">
         <AskMessage
           pendingLabel=""
           message={{ id: 'prompt', role: ASK_ROLES.USER, content: m['homepage.ai.prompt']() }}

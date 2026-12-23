@@ -1,9 +1,8 @@
 import type { AVATAR_PLACEHOLDERS } from '#api/constants/schemas'
-import type { uiPrefsRecordSchema, uiPrefValueSchema } from '#api/lib/schemas'
-import type { z } from 'zod'
+import type { UiPrefEntry } from '#api/types/interfaces/schemas'
 
-export type UiPrefValue = z.infer<typeof uiPrefValueSchema>
+export type UiPrefValue = boolean | number | string | string[]
 
-export type UiPrefs = z.infer<typeof uiPrefsRecordSchema>
+export type UiPrefs = Record<string, UiPrefEntry>
 
 export type AvatarPlaceholder = (typeof AVATAR_PLACEHOLDERS)[keyof typeof AVATAR_PLACEHOLDERS]

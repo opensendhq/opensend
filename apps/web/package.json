@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "../../scripts/envless.sh web local ../../scripts/dev-site-web.sh",
-    "build": "../../scripts/envless.sh web ${ENVLESS_ENV:-prod} sh -c 'bun ../../packages/messages/scripts/compile.ts && bun ../../packages/app/scripts/prerender-paths.ts && react-router build && bun ../../packages/app/scripts/site-files.ts && bun ../../packages/app/scripts/site-markdown.ts'",
-    "deploy": "bun ../../scripts/workers-ci/index.ts && bun ../../scripts/worker-separation/index.ts && bun run build && ../../scripts/on-node.sh node_modules/.bin/wrangler deploy -c wrangler.jsonc",
+    "build": "../../scripts/envless.sh web ${ENVLESS_ENV:-prod} sh -c 'bun ../../packages/messages/scripts/compile.ts && bun ../../packages/app/scripts/prerender-paths.ts && react-router build && bun ../../packages/app/scripts/site-markdown.ts && bun ../../packages/app/scripts/site-files.ts'",
+    "deploy": "bun ../../scripts/workers-ci/index.ts && bun ../../scripts/worker-separation/index.ts && bun run build && ../../scripts/on-node.sh node_modules/.bin/wrangler deploy -c wrangler.jsonc && bun ../../packages/app/scripts/index-now.ts",
     "routes": "bun ../../packages/app/scripts/generate-route-stubs.ts && bun ../../packages/app/scripts/prerender-paths.ts",
     "design-system": "bun ../../packages/app/scripts/generate-design-system-inventory.ts",
     "prerender:paths": "bun ../../packages/app/scripts/prerender-paths.ts",

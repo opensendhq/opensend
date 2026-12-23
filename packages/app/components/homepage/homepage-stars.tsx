@@ -9,7 +9,7 @@ export function HomepageStars({ className }: HomepageStarsProps) {
   const stars = useHomepageStars()
 
   return (
-    <span className={cn('inline-flex items-center gap-1 tabular-nums', className)}>
+    <span aria-hidden className={cn('inline-flex items-center gap-1 tabular-nums', className)}>
       <Star className="size-3.5 shrink-0 opacity-80" />
       <AnimatedNumber value={homepageStarsLabel(stars)} />
     </span>

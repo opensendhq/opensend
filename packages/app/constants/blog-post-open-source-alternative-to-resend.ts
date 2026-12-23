@@ -14,7 +14,7 @@ import {
   docsText,
 } from '@/constants/docs'
 import { DOCS_RESEND_ENV } from '@/constants/docs-snippets'
-import { SITE_SERVER_ENGINE_VERSION } from '@/constants/site-changelog-server'
+import { SITE_SERVER_ENGINE_VERSION } from '@/constants/site-server-versions'
 import { SITE_OPERATIONS_LIST_FORMAT } from '@/constants/site-operations'
 import {
   HOMEPAGE_COMPARE_READ_ON,

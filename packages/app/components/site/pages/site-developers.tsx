@@ -81,6 +81,7 @@ export function SiteDevelopers() {
         <SiteSteps
           steps={HOMEPAGE_DOOR_STEPS}
           label={m['site.developers.doorsSteps']()}
+          tallest={HOMEPAGE_DOORS.REST}
           figures={{
             [HOMEPAGE_DOORS.CODE]: (
               <SiteSnippet
@@ -163,6 +164,7 @@ export function SiteDevelopers() {
           reversed
           steps={SITE_DEVELOPERS_STEPS}
           label={m['site.developers.shipSteps']()}
+          tallest={SITE_DEVELOPERS_STEP_IDS.DOMAIN}
           figures={{
             [SITE_DEVELOPERS_STEP_IDS.KEY]: <SiteApiKeysShown />,
             [SITE_DEVELOPERS_STEP_IDS.DOMAIN]: (

@@ -188,6 +188,7 @@ export function SiteSelfHost() {
         <SiteSteps
           steps={SITE_SELF_HOST_STEPS}
           label={m['site.selfHost.needsSteps']()}
+          tallest={SITE_SELF_HOST_STEP_IDS.SERVICES}
           figures={{
             [SITE_SELF_HOST_STEP_IDS.SERVER]: (
               <div className="bg-card rounded-surface shadow-raised min-w-0 border p-5">

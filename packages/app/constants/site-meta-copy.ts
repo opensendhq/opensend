@@ -35,6 +35,11 @@ const builderCopy = (client: string): SiteMetaCopy => ({
   description: () => m['site.meta.builder']({ client, product: PRODUCT_NAME }),
 })
 
+const moveCopy = (service: string, description: () => string): SiteMetaCopy => ({
+  title: () => m['site.meta.moveTitle']({ service }),
+  description,
+})
+
 const eachOf = (
   links: HomepageSiteLink[],
   copyOf: (client: string) => SiteMetaCopy,
@@ -141,24 +146,24 @@ export const SITE_META_COPY: Record<string, SiteMetaCopy> = {
   [APP_PATHS.MIGRATE]: {
     description: () => m['site.meta.migrateHub']({ product: PRODUCT_NAME }),
   },
-  [siteMigratePath(DOCS_HEADS.RESEND.slug)]: {
-    description: () => m['site.meta.migrate'](),
-  },
-  [siteMigratePath(DOCS_MOVE_HEADS.SENDGRID.slug)]: {
-    description: () => m['site.meta.moveSendgrid'](),
-  },
-  [siteMigratePath(DOCS_MOVE_HEADS.MAILGUN.slug)]: {
-    description: () => m['site.meta.moveMailgun'](),
-  },
-  [siteMigratePath(DOCS_MOVE_HEADS.POSTMARK.slug)]: {
-    description: () => m['site.meta.movePostmark'](),
-  },
-  [siteMigratePath(DOCS_MOVE_HEADS.MAILCHIMP.slug)]: {
-    description: () => m['site.meta.moveMailchimp'](),
-  },
-  [siteMigratePath(DOCS_MOVE_HEADS.CUSTOMER_IO.slug)]: {
-    description: () => m['site.meta.moveCustomerIo'](),
-  },
+  [siteMigratePath(DOCS_HEADS.RESEND.slug)]: moveCopy(DOCS_HEADS.RESEND.label, () =>
+    m['site.meta.migrate'](),
+  ),
+  [siteMigratePath(DOCS_MOVE_HEADS.SENDGRID.slug)]: moveCopy(DOCS_MOVE_HEADS.SENDGRID.label, () =>
+    m['site.meta.moveSendgrid'](),
+  ),
+  [siteMigratePath(DOCS_MOVE_HEADS.MAILGUN.slug)]: moveCopy(DOCS_MOVE_HEADS.MAILGUN.label, () =>
+    m['site.meta.moveMailgun'](),
+  ),
+  [siteMigratePath(DOCS_MOVE_HEADS.POSTMARK.slug)]: moveCopy(DOCS_MOVE_HEADS.POSTMARK.label, () =>
+    m['site.meta.movePostmark'](),
+  ),
+  [siteMigratePath(DOCS_MOVE_HEADS.MAILCHIMP.slug)]: moveCopy(DOCS_MOVE_HEADS.MAILCHIMP.label, () =>
+    m['site.meta.moveMailchimp'](),
+  ),
+  [siteMigratePath(DOCS_MOVE_HEADS.CUSTOMER_IO.slug)]: moveCopy(DOCS_MOVE_HEADS.CUSTOMER_IO.label, () =>
+    m['site.meta.moveCustomerIo'](),
+  ),
   [APP_PATHS.PRICING]: {
     title: () => m['site.meta.pricingTitle'](),
     description: () => m['site.meta.pricing']({ product: PRODUCT_NAME }),

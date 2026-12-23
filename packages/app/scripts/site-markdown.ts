@@ -2,8 +2,10 @@ import {
   SITE_FILES_BACKEND_ENV,
   SITE_FILES_LINE,
   SITE_FILES_ORIGIN_ENV,
+  SITE_MARKDOWN_ADDRESS,
   SITE_MARKDOWN_DESCRIPTION_MAX,
   SITE_MARKDOWN_DOCS_PREFIX,
+  SITE_MARKDOWN_FIRST_CALL,
   SITE_MARKDOWN_FULL_GROUPS,
   SITE_MARKDOWN_GROUPS,
   SITE_MARKDOWN_LINK,
@@ -11,12 +13,14 @@ import {
   SITE_MARKDOWN_PLAIN_START,
   SITE_MARKDOWN_TITLE,
 } from '@/constants/scripts'
-import { DOCS_MARKDOWN_GAP } from '@/constants/docs'
+import { DOCS_BASH, DOCS_MARKDOWN_GAP } from '@/constants/docs'
 import { SYSTEM_PATHS } from '@/constants/system-paths'
 import { blogPostPath, blogPosts } from '@/lib/blog'
 import { blogPostMarkdown } from '@/lib/blog-markdown'
+import { fenced } from '@/lib/docs-markdown'
 import { docsMarkdownAt } from '@/lib/docs-markdown-at'
 import { markdownPathOf } from '@/lib/markdown'
+import { siteSkillPath } from '@/lib/site-agent-files'
 import { siteChangelogMarkdown, siteChangelogTrackOf } from '@/lib/site-changelog'
 import { siteDescriptionOf, siteMarkdownOf, siteTitleOf } from '@/lib/site-markdown'
 import { siteHtmlTree } from '@/scripts/site-html-tree'
@@ -30,10 +34,12 @@ import { m } from '@repo/messages/paraglide/messages'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { docsMethodNamed } from '@/constants/docs-examples'
 import { docsPagePath } from '@/constants/docs-nav'
 import { DOCS_PAGE_CLI } from '@/constants/docs-pages-cli'
 import { DOCS_GUIDE_HEADS } from '@/constants/docs-guide-heads'
 import { DOCS_HEADS } from '@/constants/docs-heads'
+import { SITE_SKILL_INSTALL, SITE_SKILL_NAMES } from '@/constants/site-agent-files'
 import { siteNpmRelease } from '@/constants/site-changelog-npm'
 import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
 
@@ -121,6 +127,18 @@ for (const path of pages) {
   })
 }
 
+const firstCall = backend
+  ? fenced(
+      DOCS_BASH,
+      docsMethodNamed(SITE_MARKDOWN_FIRST_CALL)?.example.curl.replaceAll(
+        SITE_MARKDOWN_ADDRESS,
+        backend,
+      ) ?? '',
+    )
+  : null
+
+const java = siteNpmRelease(SITE_CHANGELOG_TRACKS.JAVA)
+
 const line = (entry: SiteMarkdownEntry): string =>
   `- [${entry.title}](${origin}${twinOf(entry.path)})${entry.description ? `: ${entry.description}` : ''}`
 
@@ -130,12 +148,10 @@ write(
     `# ${PRODUCT_NAME}`,
     `> ${m['site.llms.summary']({ product: PRODUCT_NAME })}`,
     m['site.llms.note'](),
-    ...SITE_MARKDOWN_GROUPS.flatMap((group) => {
-      const held = entries.filter((entry) => group.holds(entry.path))
-      return held.length > 0 ? [`## ${group.title()}`, held.map(line).join(SITE_FILES_LINE)] : []
-    }),
-    `## ${m['site.llms.programs']()}`,
+    ...(firstCall ? [m['site.llms.first'](), firstCall] : []),
+    `## ${m['site.llms.start']()}`,
     [
+      ...entries.filter((entry) => entry.path === APP_PATHS.DOCS).map(line),
       `- [${m['site.llms.full']()}](${origin}${APP_PATHS.LLMS_FULL}): ${m['site.llms.fullLine']()}`,
       ...(backend
         ? [
@@ -143,6 +159,10 @@ write(
             `- [${m['site.llms.mcp']()}](${mcpAddressOf(backend)}): ${m['site.llms.mcpLine']()}`,
           ]
         : []),
+      ...SITE_SKILL_NAMES.map(
+        (name) =>
+          `- [${m['site.llms.skill']()}](${origin}${siteSkillPath(name)}): ${m['site.llms.skillLine']({ install: SITE_SKILL_INSTALL })}`,
+      ),
       ...(siteNpmRelease(SITE_CHANGELOG_TRACKS.SDK)
         ? [
             `- [${m['site.llms.sdk']()}](${origin}${twinOf(docsPagePath(DOCS_HEADS.SDK.slug))}): ${m['site.llms.sdkLine']({ install: `npm install ${DOCS_INDEX.sdk.package}` })}`,
@@ -173,9 +193,9 @@ write(
             `- [${m['site.llms.laravel']()}](${origin}${twinOf(docsPagePath(DOCS_GUIDE_HEADS.LARAVEL.slug))}): ${m['site.llms.laravelLine']({ install: `composer require ${DOCS_INDEX.laravel.package}` })}`,
           ]
         : []),
-      ...(siteNpmRelease(SITE_CHANGELOG_TRACKS.JAVA)
+      ...(java
         ? [
-            `- [${m['site.llms.java']()}](${origin}${twinOf(docsPagePath(DOCS_GUIDE_HEADS.JAVA.slug))}): ${m['site.llms.javaLine']({ install: `${DOCS_INDEX.languages.java.package}:${DOCS_INDEX.languages.java.version}` })}`,
+            `- [${m['site.llms.java']()}](${origin}${twinOf(docsPagePath(DOCS_GUIDE_HEADS.JAVA.slug))}): ${m['site.llms.javaLine']({ install: `${DOCS_INDEX.languages.java.package}:${java.version}` })}`,
           ]
         : []),
       ...(siteNpmRelease(SITE_CHANGELOG_TRACKS.DOTNET)
@@ -197,6 +217,12 @@ write(
       `- [${m['site.llms.feed']()}](${origin}${APP_PATHS.BLOG_FEED}): ${m['site.llms.feedLine']()}`,
       `- [${m['site.llms.changelogFeed']()}](${origin}${APP_PATHS.CHANGELOG_FEED}): ${m['site.llms.changelogFeedLine']()}`,
     ].join(SITE_FILES_LINE),
+    ...SITE_MARKDOWN_GROUPS.flatMap((group) => {
+      const held = entries.filter(
+        (entry) => entry.path !== APP_PATHS.DOCS && group.holds(entry.path),
+      )
+      return held.length > 0 ? [`## ${group.title()}`, held.map(line).join(SITE_FILES_LINE)] : []
+    }),
   ].join(DOCS_MARKDOWN_GAP),
 )
 

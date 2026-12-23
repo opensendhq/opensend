@@ -1,3 +1,4 @@
+import { BLOG_AUTHOR_IDS } from '@/constants/blog-author-ids'
 import { BLOG_COVER_PLATE_CLASS } from '@/constants/blog-covers'
 import { BLOG_TAG_IDS } from '@/constants/blog-tag-ids'
 import { BLOG_TOPIC_IDS } from '@/constants/blog-topic-ids'
@@ -28,14 +29,6 @@ import { DOCS_PATHS } from '@repo/api/constants/docs-paths'
 import { fillPath } from '@repo/api/constants/paths'
 import { FEATURE_TONES, STICKER_TILTS } from '@repo/ui/constants/tones'
 import type { FeatureTone } from '@repo/ui/types/types/tones'
-
-export const SHARE_CARD_HOME_ID: string = 'home'
-
-export const SHARE_CARD_ID_GAPS: RegExp = /[^a-z0-9]+/g
-
-export const SHARE_CARD_ID_ENDS: RegExp = /^-+|-+$/g
-
-export const SHARE_CARD_ID_JOIN: string = '-'
 
 export const SHARE_CARD_LEDE_MAX: number = 144
 
@@ -87,6 +80,8 @@ export const SHARE_CARD_APPENDED_PATHS: string[] = [
   ...[DOCS_HEADS.QUICKSTARTS, DOCS_HEADS.MIGRATE].map((head) =>
     fillPath(APP_PATHS.DOCS_TOPIC, { topic: head.slug }),
   ),
+  fillPath(APP_PATHS.BLOG_AUTHOR, { author: BLOG_AUTHOR_IDS.BENJAMIN }),
+  fillPath(APP_PATHS.BLOG_AUTHOR, { author: BLOG_AUTHOR_IDS.ARTA }),
 ]
 
 export const SHARE_CARD_GUIDE_PATHS: string[] = [

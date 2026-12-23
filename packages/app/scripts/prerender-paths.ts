@@ -41,6 +41,7 @@ import {
 } from '@/lib/blog'
 import { homepageSiteLinks } from '@/lib/homepage-site'
 import { siteChangelogProblems } from '@/lib/site-changelog'
+import { siteReleasesSource, siteSharePathsSource } from '@/lib/site-generated'
 import {
   siteTemplateCategories,
   siteTemplateLooks,
@@ -204,15 +205,22 @@ const paths = [
   .filter((path) => !PRERENDER_SKIPPED.includes(path))
   .sort()
 
-const file = join(appDir, SYSTEM_PATHS.PRERENDER_ROUTES_FILE)
-const next = `${JSON.stringify(paths, null, 2)}\n`
-const held = existsSync(file) ? readFileSync(file, 'utf8') : ''
+const written: Array<[file: string, next: string]> = [
+  [SYSTEM_PATHS.PRERENDER_ROUTES_FILE, `${JSON.stringify(paths, null, 2)}\n`],
+  [SYSTEM_PATHS.SITE_RELEASES_FILE, siteReleasesSource()],
+  [SYSTEM_PATHS.SITE_SHARE_PATHS_FILE, siteSharePathsSource()],
+]
 
-if (check && held !== next) {
-  console.error(`${SYSTEM_PATHS.PRERENDER_ROUTES_FILE} is stale. Run: ${PRERENDER_COMMAND}`)
+const stale = written.filter(([name, next]) => {
+  const file = join(appDir, name)
+  return (existsSync(file) ? readFileSync(file, 'utf8') : '') !== next
+})
+
+if (check && stale.length > 0) {
+  console.error(`${stale.map(([name]) => name).join(', ')}: stale. Run: ${PRERENDER_COMMAND}`)
   process.exit(1)
 }
 
-if (!check && held !== next) writeFileSync(file, next)
+for (const [name, next] of stale) writeFileSync(join(appDir, name), next)
 
-console.log(`prerender paths: ${paths.length} pages${held === next ? ', unchanged' : ''}`)
+console.log(`prerender paths: ${paths.length} pages${stale.length === 0 ? ', unchanged' : ''}`)

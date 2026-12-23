@@ -7,7 +7,7 @@ import {
   SITE_SERVER_ENGINE_VERSION,
   SITE_SERVER_FIRST_VERSION,
   SITE_SERVER_OPEN_EMAIL_VERSION,
-} from '@/constants/site-changelog-server'
+} from '@/constants/site-server-versions'
 import type { SiteSendingWay, SiteSendingWayIds } from '@/types/interfaces/site-sending'
 import { Engine } from '@phosphor-icons/react'
 import { APP_NAME, APP_SLUG } from '@repo/api/constants/app-config'

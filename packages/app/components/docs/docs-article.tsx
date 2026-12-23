@@ -33,7 +33,7 @@ export function DocsArticle({
   const { pathname } = useLocation()
 
   return (
-    <div className="flex min-w-0 flex-1">
+    <div className="flex min-w-0 flex-1 xl:grid xl:grid-cols-[minmax(0,1fr)_15rem]">
       <article className={DOCS_ARTICLE_CLASS}>
         <div className={DOCS_COLUMN_CLASS}>
           <header>

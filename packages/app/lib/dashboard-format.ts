@@ -10,7 +10,8 @@ import {
   DASHBOARD_RESET_LOCALE,
   DASHBOARD_STORAGE_LIMIT_ID,
 } from '@/constants/dashboard-live'
-import { dashboardDayLabel } from '@/constants/dashboard-lists'
+import { dashboardDayLabel } from '@/constants/dashboard-days'
+import { sampleZone } from '@/lib/sample-zone'
 import { m } from '@repo/messages/paraglide/messages'
 import { formatBytes } from '@repo/ui/lib/files'
 import { relativeTimeOf } from '@repo/ui/lib/relative-time'
@@ -20,12 +21,6 @@ export const dashboardAgo = (at: string | null): string =>
 
 export const dashboardDay = (at: string): string =>
   dashboardDayLabel(at.slice(0, DASHBOARD_DAY_KEY_LENGTH))
-
-let sampleZone: string | undefined
-
-export const pinSampleZone = (zone: string): void => {
-  sampleZone = zone
-}
 
 export const dashboardLongDay = (at: string): string =>
   new Date(at).toLocaleDateString(DASHBOARD_RESET_LOCALE, DASHBOARD_RESET_FORMAT)
@@ -44,11 +39,11 @@ export const dashboardMoment = (at: string): string => {
   const moment = new Date(at)
   const day = moment.toLocaleDateString(DASHBOARD_RESET_LOCALE, {
     ...DASHBOARD_MOMENT_DAY,
-    timeZone: sampleZone,
+    timeZone: sampleZone(),
   })
   const time = moment.toLocaleTimeString(DASHBOARD_RESET_LOCALE, {
     ...DASHBOARD_MOMENT_TIME,
-    timeZone: sampleZone,
+    timeZone: sampleZone(),
   })
   return `${day}${DASHBOARD_MOMENT_JOIN}${time}`
 }

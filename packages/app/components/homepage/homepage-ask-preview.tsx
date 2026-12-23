@@ -35,7 +35,7 @@ export function HomepageAskPreview() {
   return (
     <div
       ref={thread}
-      className="bg-sidebar flex h-full min-h-[430px] flex-col gap-4 rounded-lg border p-3 pb-0"
+      className="bg-sidebar flex h-full min-h-[466px] max-sm:min-h-[586px] flex-col gap-4 rounded-lg border p-3 pb-0"
     >
       <AskMessage
         pendingLabel=""

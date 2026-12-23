@@ -9,9 +9,9 @@ import {
   DOCS_TABLE_BREAK,
   DOCS_TABLE_RULE,
   DOCS_TAGGED,
-  DOCS_VIEWS,
   docsFaceSamples,
 } from '@/constants/docs'
+import { DOCS_VIEWS } from '@/constants/docs-views'
 import {
   DOCS_FACE_LIST_TITLES,
   DOCS_FACE_OPTIONS,
@@ -25,7 +25,7 @@ import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { DOCS_GUIDE_GROUPS } from '@/constants/docs-guide-heads'
 import { DOCS_LINKS, docsPagePath, docsResourcePath } from '@/constants/docs-nav'
 import { DOCS_SCENE_LABELS } from '@/constants/docs-scenes'
-import { docsFieldSections, docsReturnsNote } from '@/lib/docs'
+import { docsFieldSections, docsMethodSummary, docsReturnsNote } from '@/lib/docs'
 import { docsViewTable } from '@/lib/docs-views'
 import type {
   DocsPage,
@@ -59,7 +59,7 @@ export const docsLinked = (
 
 const linked = (text: string, origin: string): string => docsLinked(text, origin)
 
-const fenced = (language: string, code: string): string =>
+export const fenced = (language: string, code: string): string =>
   `${DOCS_FENCE}${language}\n${code}\n${DOCS_FENCE}`
 
 const cell = (value: string): string =>
@@ -254,7 +254,7 @@ export const docsResourceMarkdown = (
     methods
       .map(
         (method) =>
-          `- [${method.title}](${origin}${docsFaceMethodPath(face, resource.id, method.call)}): \`${docsFaceLine(face, method)}\``,
+          `- [${method.title}](${origin}${docsFaceMethodPath(face, resource.id, method.call)}): \`${docsFaceLine(face, method)}\`. ${docsMethodSummary(method)}`,
       )
       .join('\n'),
   ])

@@ -13,7 +13,7 @@ import { SiteIntro } from '@/components/site/site-intro'
 import { SitePage } from '@/components/site/site-page'
 import { docsPagePath } from '@/constants/docs-nav'
 import { SITE_STEPS_REVERSED_CLASS } from '@/constants/site'
-import { SITE_SERVER_ENGINE_VERSION } from '@/constants/site-changelog-server'
+import { SITE_SERVER_ENGINE_VERSION } from '@/constants/site-server-versions'
 import {
   SITE_PLATFORM_DOES,
   SITE_PLATFORM_FACTS,

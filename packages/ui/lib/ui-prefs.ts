@@ -5,7 +5,7 @@ import {
   UI_PREFS_STORAGE_KEY,
   UI_PREF_WRITE_MODES,
 } from '#ui/constants/ui-prefs'
-import { mergeUiPrefs, uiPrefsRecordSchema } from '@repo/api/schemas'
+import { mergeUiPrefs, uiPrefsOf } from '@repo/api/schemas'
 import { SIDEBAR_COOKIE_NAME } from '#ui/constants/sidebar'
 import type { UiPrefWriteMode } from '#ui/types/types/lib'
 import { getCookie } from '#ui/lib/utils'
@@ -28,10 +28,7 @@ const legacyPrefs = (): UiPrefs => {
 
 const readStored = (): UiPrefs => {
   try {
-    const parsed = uiPrefsRecordSchema.safeParse(
-      JSON.parse(localStorage.getItem(UI_PREFS_STORAGE_KEY) ?? '{}'),
-    )
-    return parsed.success ? parsed.data : {}
+    return uiPrefsOf(JSON.parse(localStorage.getItem(UI_PREFS_STORAGE_KEY) ?? '{}'))
   } catch {
     return {}
   }

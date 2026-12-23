@@ -27,6 +27,14 @@ export const SITE_STEPS_REVERSED_CLASS: string =
 
 export const SITE_STEP_CYCLE_MS: number = 6400
 
+export const SITE_STEPS_STAGE_CLASS: string =
+  'grid min-w-0 content-start p-4 pt-14 sm:p-8 sm:pt-14'
+
+export const SITE_STEPS_FIGURE_CLASS: string =
+  'col-start-1 row-start-1 grid min-w-0 content-start [&_:where(pre)]:max-h-[13.5rem] [&_:where(pre)]:overflow-y-auto sm:[&_:where(pre)]:max-h-[18.5rem]'
+
+export const SITE_STEPS_HELD_CLASS: string = `${SITE_STEPS_FIGURE_CLASS} invisible`
+
 export const SITE_TABLE_CLASS: string = 'rounded-surface shadow-raised min-w-0'
 
 export const SITE_LINKS_CLASS: string = 'flex flex-wrap items-center gap-x-6 gap-y-2'
@@ -38,9 +46,15 @@ export const SITE_FIGURE_PAD_CLASS: string = 'grid min-w-0 gap-4 p-4 pt-14 sm:p-
 
 export const SITE_GATE_MARGIN: NonNullable<UseInViewOptions['margin']> = '240px 0px'
 
+export const SITE_GATE_FAR_MARGIN: NonNullable<UseInViewOptions['margin']> = '1600px 0px'
+
+export const SITE_GATE_VIEW_CLASS: string = 'grid min-w-0'
+
 export const SITE_SAMPLES_SLOT_CLASS: string = 'min-h-[22rem]'
 
 export const SITE_SAMPLE_ZONE: string = 'UTC'
+
+export const SITE_SAMPLE_NOW: number = Date.UTC(2026, 11, 22)
 
 export const SITE_METHODS_SLOT_CLASS: string = 'min-h-[8rem]'
 

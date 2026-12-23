@@ -1,1 +1,23 @@
 @import '@fontsource-variable/geist';
+
+@font-face {
+  font-family: 'Geist Fallback';
+  src: local('Arial');
+  font-weight: 100 449;
+  size-adjust: 101.93%;
+  ascent-override: 98.6%;
+  descent-override: 28.94%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122;
+}
+
+@font-face {
+  font-family: 'Geist Fallback';
+  src: local('Arial');
+  font-weight: 450 900;
+  size-adjust: 104.2%;
+  ascent-override: 96.45%;
+  descent-override: 28.31%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122;
+}

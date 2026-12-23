@@ -1,9 +1,5 @@
-import {
-  DOCS_BLOCK_KINDS,
-  DOCS_SEARCH_KINDS,
-  DOCS_SEARCH_LIMIT,
-  DOCS_VIEWS,
-} from '@/constants/docs'
+import { DOCS_BLOCK_KINDS, DOCS_SEARCH_KINDS, DOCS_SEARCH_LIMIT } from '@/constants/docs'
+import { DOCS_VIEWS } from '@/constants/docs-views'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { DOCS_METHODS } from '@/constants/docs-methods.generated'
 import { docsMethodPath, docsPagePath, docsResourcePath } from '@/constants/docs-nav'

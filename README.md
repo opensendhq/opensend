@@ -94,6 +94,12 @@ To give an agent the API, add the MCP server to its client. This is the entry fo
 
 Give an agent a key of its own. A `sending` key lets it send and nothing else, and revoking the key cuts the agent off.
 
+An agent that writes the code of your app can learn the API from [a skill](skills/opensend/SKILL.md), one file with the calls, the errors and what to leave alone:
+
+```sh
+npx skills add opensendhq/opensend
+```
+
 ## Coming from Resend
 
 Keep your code and your keys. OpenSend answers the calls of the Resend API under `/v1/resend`, with the same paths, fields and errors, so the official Resend SDKs only need another address:

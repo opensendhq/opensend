@@ -88,8 +88,10 @@ export const docsPhpInstall = (): DocsBlock[] =>
         ),
       ]
 
-export const docsJavaInstall = (): DocsBlock[] =>
-  siteNpmRelease(SITE_CHANGELOG_TRACKS.JAVA)
+export const docsJavaInstall = (): DocsBlock[] => {
+  const release = siteNpmRelease(SITE_CHANGELOG_TRACKS.JAVA)
+
+  return release
     ? [
         docsCode(
           DOCS_XML,
@@ -97,13 +99,13 @@ export const docsJavaInstall = (): DocsBlock[] =>
             '<dependency>',
             `    <groupId>${PRODUCT_MAVEN_GROUP}</groupId>`,
             `    <artifactId>${PRODUCT_MAVEN_ARTIFACT}</artifactId>`,
-            `    <version>${DOCS_JAVA.version}</version>`,
+            `    <version>${release.version}</version>`,
             '</dependency>',
           ].join('\n'),
           SDK_JAVA_MANIFEST,
         ),
         docsText(
-          `With Gradle it is \`implementation("${DOCS_JAVA.package}:${DOCS_JAVA.version}")\`.`,
+          `With Gradle it is \`implementation("${DOCS_JAVA.package}:${release.version}")\`.`,
         ),
       ]
     : [
@@ -111,6 +113,7 @@ export const docsJavaInstall = (): DocsBlock[] =>
           `The Java SDK is not on Maven Central yet. It will install as \`${DOCS_JAVA.package}\`, and <changelogJava>its changelog</changelogJava> says when it is out.`,
         ),
       ]
+}
 
 export const docsDotnetInstall = (): DocsBlock[] =>
   siteNpmRelease(SITE_CHANGELOG_TRACKS.DOTNET)

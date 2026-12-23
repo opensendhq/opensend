@@ -1,6 +1,12 @@
 import { APP_PATHS } from '#api/constants/app-paths'
 import { API_PATHS } from '#api/constants/api-paths'
+import { DASHBOARD_API_VERSION, DASHBOARD_MCP_VERSIONS } from '#api/constants/dashboard'
 import { mcpAddressOf, resourceMetadataAddressOf } from '#api/constants/mcp-address'
+import {
+  PRODUCT_MCP_REGISTRY_NAME,
+  PRODUCT_MCP_URL,
+  PRODUCT_SLUG,
+} from '#api/constants/product-config'
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, test } from 'bun:test'
 import { join, resolve } from 'node:path'
@@ -20,6 +26,7 @@ const GUIDE_DESCRIPTION_MIN = 100
 const CUT = '...'
 const HEADER_RULES_MAX = 100
 const HEADER_LINE_MAX = 2000
+const CARD_LINE_MAX = 100
 const OWN_COPY_ELSEWHERE = ['/docs', '/templates', '/blog', '/changelog']
 
 const SITE_SCRIPT = `
@@ -33,6 +40,14 @@ import { siteDescriptionWithin } from '@/lib/site-description'
 import { siteApiCatalog, siteHeaderLines, siteHeaderRules } from '@/lib/site-headers'
 import { shareCards } from '@/lib/site-share'
 import { SITE_LLMS_LINK } from '@/constants/site-headers'
+import { SITE_FILES_REDIRECTS } from '@/constants/scripts'
+import { docsJavaInstall } from '@/constants/docs-installs'
+import { siteNpmRelease } from '@/constants/site-changelog-npm'
+import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
+import { siteAiCatalog, siteServerCard, siteSkillsIndex } from '@/lib/site-agent-files'
+import { scriptsLast } from '@/lib/site-render'
+import { readFileSync } from 'node:fs'
+const registered = JSON.parse(readFileSync('../cli/server.json', 'utf8'))
 const shown = (link) => ({ title: link.title(), line: homepageMenuLine(link) })
 const head = ({ slug, title, lede, meta }) => ({ slug, title, lede, meta })
 console.log(JSON.stringify({
@@ -67,6 +82,15 @@ console.log(JSON.stringify({
   lines: siteHeaderLines(${JSON.stringify(SITE)}),
   catalog: siteApiCatalog(${JSON.stringify(SITE)}, ${JSON.stringify(API)}),
   llms: SITE_LLMS_LINK,
+  agentCatalog: siteAiCatalog(${JSON.stringify(SITE)}, registered),
+  card: siteServerCard(${JSON.stringify(SITE)}, registered),
+  skills: siteSkillsIndex([readFileSync('../../skills/${PRODUCT_SLUG}/SKILL.md', 'utf8')]),
+  ordered: [
+    '<head><link rel="modulepreload" href="/a.js"/><title>x</title><link rel="stylesheet" href="/a.css"/></head><body><link rel="modulepreload" href="/a.js"/></body>',
+    'no head',
+  ].map(scriptsLast),
+  redirects: SITE_FILES_REDIRECTS,
+  java: { out: siteNpmRelease(SITE_CHANGELOG_TRACKS.JAVA)?.version, install: JSON.stringify(docsJavaInstall()) },
 }))`
 
 type Line = { title: string; line: string }
@@ -91,6 +115,12 @@ type Site = {
   lines: string[]
   catalog: { linkset: Linked[] }
   llms: { rel: string; type: string; href: string }
+  agentCatalog: { specVersion: string; entries: Record<string, string>[] }
+  card: { description: string } & Record<string, unknown>
+  skills: { skills: { name: string; url: string; digest: string }[] }
+  ordered: string[]
+  redirects: string[]
+  java: { out: string; install: string }
 }
 
 const readSite = (): Site => {
@@ -173,6 +203,7 @@ describe('what the site tells a program', () => {
     expect(link).toContain(`<${APP_PATHS.LLMS}>; rel="describedby"`)
     expect(link).toContain(`<${APP_PATHS.HOME_MARKDOWN}>; rel="alternate"; type="text/markdown"`)
     expect(link).toContain(`<${APP_PATHS.API_CATALOG}>; rel="api-catalog"`)
+    expect(link).toContain(`<${APP_PATHS.AI_CATALOG}>; rel="ai-catalog"`)
     expect(site.llms).toEqual({ rel: 'describedby', type: 'text/plain', href: APP_PATHS.LLMS })
   })
 
@@ -212,7 +243,72 @@ describe('what the site tells a program', () => {
     const own = targets
       .filter((target) => target.href.startsWith(`${SITE}/`))
       .map((target) => target.href.slice(SITE.length))
-    expect(own.filter((path) => path !== APP_PATHS.LLMS_FULL && !pages.includes(path))).toEqual([])
+    const files = new Set<string>([APP_PATHS.LLMS_FULL, APP_PATHS.MCP_SERVER_CARD])
+    expect(own.filter((path) => !files.has(path) && !pages.includes(path))).toEqual([])
+  })
+
+  test('the agent catalog leads to a card that says what the MCP server answers', () => {
+    expect(site.agentCatalog.specVersion).toBe('1.0')
+    expect(site.agentCatalog.entries).toEqual([
+      expect.objectContaining({
+        type: 'application/mcp-server-card+json',
+        url: `${SITE}${APP_PATHS.MCP_SERVER_CARD}`,
+        version: DASHBOARD_API_VERSION,
+      }),
+    ])
+    expect(site.card).toMatchObject({
+      name: PRODUCT_MCP_REGISTRY_NAME,
+      version: DASHBOARD_API_VERSION,
+      remotes: [{ url: PRODUCT_MCP_URL, supportedProtocolVersions: [...DASHBOARD_MCP_VERSIONS] }],
+    })
+    expect(site.card.description.length).toBeLessThanOrEqual(CARD_LINE_MAX)
+    expect(headersOf(APP_PATHS.MCP_SERVER_CARD)).toContain(
+      'Content-Type: application/mcp-server-card+json',
+    )
+    expect(headersOf(APP_PATHS.AI_CATALOG)).toContain('Content-Type: application/ai-catalog+json')
+  })
+
+  test('the skills index names the file it leads to by its digest', () => {
+    const [skill] = site.skills.skills
+    expect(site.skills.skills).toHaveLength(1)
+    expect(skill?.name).toBe(PRODUCT_SLUG)
+    expect(skill?.url).toBe(`/.well-known/agent-skills/${PRODUCT_SLUG}/SKILL.md`)
+    expect(skill?.digest).toMatch(/^sha256:[0-9a-f]{64}$/)
+    expect(headersOf('/.well-known/agent-skills/*')).toEqual([
+      '! Link',
+      'Access-Control-Allow-Origin: *',
+    ])
+  })
+
+  test('the scripts of a page come after what its first paint needs', () => {
+    expect(site.ordered).toEqual([
+      '<head><title>x</title><link rel="stylesheet" href="/a.css"/><link rel="modulepreload" fetchpriority="low" href="/a.js"/></head><body><link rel="modulepreload" href="/a.js"/></body>',
+      'no head',
+    ])
+  })
+
+  test('a slash at the end of an address is taken off, and no address leads off the site', () => {
+    const rules = site.redirects.map((rule) => {
+      const [from = '', to = '', status] = rule.split(' ')
+      return { from: new RegExp(`^${from.replace(/:(\w+)/g, '(?<$1>[^/]+)')}$`), to, status }
+    })
+    const ledTo = (path: string): string | null => {
+      const rule = rules.find(({ from }) => from.test(path))
+      const parts = rule?.from.exec(path)?.groups ?? {}
+      return rule?.to.replace(/:(\w+)/g, (_, name: string) => parts[name] ?? '') ?? null
+    }
+    expect(rules.every(({ status }) => status === '301')).toBe(true)
+    expect(pages.filter((path) => path !== APP_PATHS.HOME && ledTo(`${path}/`) !== path)).toEqual([])
+    expect(['//other.example/', '///other.example/', '//other.example/a/'].map(ledTo)).toEqual([
+      null,
+      null,
+      null,
+    ])
+  })
+
+  test('the Java guide installs a version that is out, since its line names one', () => {
+    expect(site.java.out).toMatch(/^\d+\.\d+\.\d+$/)
+    expect(site.java.install.match(/\d+\.\d+\.\d+/g)).toEqual([site.java.out, site.java.out])
   })
 
   test('the host keeps the folder the catalog is written to for a file', () => {

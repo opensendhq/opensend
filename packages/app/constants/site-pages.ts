@@ -10,13 +10,12 @@ import {
 import type {
   SiteMethodsProps,
   SitePageLoader,
-  SitePageView,
   SiteSamplesProps,
 } from '@/types/interfaces/site'
 import { APP_SLUG } from '@repo/api/constants/app-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { fillPath } from '@repo/api/constants/paths'
-import { lazy } from 'react'
+import { lazyPart } from '@repo/ui/lib/lazy-chunk'
 import type { ComponentType, LazyExoticComponent } from 'react'
 
 export const SITE_MIGRATE_SOURCE: string = 'resend'
@@ -25,13 +24,13 @@ export const SITE_CLIENT_MENU: string = 'ai'
 
 const feature = (slug: string): string => fillPath(APP_PATHS.FEATURE, { feature: slug })
 
-export const SITE_SAMPLES_VIEW: LazyExoticComponent<ComponentType<SiteSamplesProps>> = lazy(() =>
+export const SITE_SAMPLES_VIEW: LazyExoticComponent<ComponentType<SiteSamplesProps>> = lazyPart(() =>
   import('@/components/site/site-samples-view').then((module) => ({
     default: module.SiteSamplesView,
   })),
 )
 
-export const SITE_METHODS_VIEW: LazyExoticComponent<ComponentType<SiteMethodsProps>> = lazy(() =>
+export const SITE_METHODS_VIEW: LazyExoticComponent<ComponentType<SiteMethodsProps>> = lazyPart(() =>
   import('@/components/site/site-methods-view').then((module) => ({
     default: module.SiteMethodsView,
   })),
@@ -172,16 +171,3 @@ export const SITE_PAGE_LOADERS: Record<string, SitePageLoader> = {
     })),
   ...Object.fromEntries(SITE_CLIENT_PATHS.map((path) => [path, SITE_CLIENT_LOADER])),
 }
-
-const sharedViews = (loaders: Record<string, SitePageLoader>): Record<string, SitePageView> => {
-  const made = new Map<SitePageLoader, SitePageView>()
-  return Object.fromEntries(
-    Object.entries(loaders).map(([path, load]) => {
-      const view = made.get(load) ?? lazy(load)
-      made.set(load, view)
-      return [path, view]
-    }),
-  )
-}
-
-export const SITE_PAGE_VIEWS: Record<string, SitePageView> = sharedViews(SITE_PAGE_LOADERS)

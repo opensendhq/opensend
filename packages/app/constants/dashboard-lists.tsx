@@ -36,6 +36,7 @@ import type {
 import { m } from '@repo/messages/paraglide/messages'
 import type { DataColumn, DataTableSlot } from '@repo/ui/types/types/ui'
 import { DATA_CELL_KINDS, DATA_HIDE_BELOWS, TONE_VALUES } from '@repo/ui/constants/ui'
+import { dashboardDayLabel } from '@/constants/dashboard-days'
 import { DASHBOARD_PERMISSIONS, DASHBOARD_SCREENS } from '@/constants/dashboard'
 import type { TimeFilterValues } from '@repo/ui/types/interfaces/analytics'
 import type { DesignSystemOption } from '@/types/interfaces/design-system'
@@ -58,24 +59,10 @@ import {
 } from '@phosphor-icons/react'
 import { TIME_RANGES } from '@repo/api/constants/ranges'
 import { valuesOf } from '@repo/api/constants/sets'
-import { todayKey } from '@repo/ui/lib/time-range'
 import { Badge } from '@repo/ui/components/badge'
 import { Hint } from '@repo/ui/components/hint'
 
 export const DASHBOARD_FILTER_ALL: string = 'all'
-
-export const DASHBOARD_DAY_LOCALE: string = 'en-GB'
-
-export const DASHBOARD_DAY_FORMAT: Intl.DateTimeFormatOptions = {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-}
-
-export const dashboardDayAt = (day: string): number => new Date(`${day}T00:00:00`).getTime()
-
-export const dashboardDayLabel = (day: string = todayKey()): string =>
-  new Date(dashboardDayAt(day)).toLocaleDateString(DASHBOARD_DAY_LOCALE, DASHBOARD_DAY_FORMAT)
 
 export const DASHBOARD_NO_MATCHES = (): DataTableSlot => ({
   tone: TONE_VALUES.SEARCH,

@@ -73,6 +73,11 @@ export interface SiteChangelogRelease {
   changes: SiteChangelogChange[]
 }
 
+export interface SiteReleaseFact {
+  version: string
+  published: string
+}
+
 export interface SiteChangelogTrackDetail {
   track: SiteChangelogTrack
   path: string

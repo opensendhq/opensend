@@ -7,6 +7,7 @@ import type {
   GoogleTagPaths,
   HotjarPaths,
   IncidentIoPaths,
+  IndexNowPaths,
   Ip2GeoPaths,
   OpenEmailApiPaths,
   PolarApiPaths,
@@ -85,6 +86,10 @@ export const HOTJAR_PATHS: HotjarPaths = {
 
 export const INCIDENT_IO_PATHS: IncidentIoPaths = {
   SUMMARY: '/api/v1/summary',
+}
+
+export const INDEX_NOW_PATHS: IndexNowPaths = {
+  SUBMIT: '/indexnow',
 }
 
 export const OPEN_EMAIL_API_PATHS: OpenEmailApiPaths = {

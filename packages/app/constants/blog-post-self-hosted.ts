@@ -15,7 +15,7 @@ import {
 import {
   SITE_SERVER_ENGINE_VERSION,
   SITE_SERVER_OPEN_EMAIL_VERSION,
-} from '@/constants/site-changelog-server'
+} from '@/constants/site-server-versions'
 import { SITE_SERVER_SIZES } from '@/constants/site-server-size'
 import {
   DOCS_BASH,

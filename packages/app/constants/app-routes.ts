@@ -79,6 +79,8 @@ export const PRODUCT_SITE_ROUTE_FILE: string = 'site.tsx'
 
 export const SHARE_SHEET_ROUTE_FILE: string = 'share-sheet.tsx'
 
+export const SITE_CHANGELOG_ROUTE_FILE: string = 'changelog.tsx'
+
 export const PRODUCT_SITE_ROUTES: Array<[path: string, id: string]> = [
   [APP_PATHS.FEATURES, 'site-features'],
   [APP_PATHS.FEATURE, 'site-feature'],
@@ -91,7 +93,6 @@ export const PRODUCT_SITE_ROUTES: Array<[path: string, id: string]> = [
   [APP_PATHS.MARKETING, 'site-marketing'],
   [APP_PATHS.TRANSACTIONAL, 'site-transactional'],
   [APP_PATHS.AGENT_CLIENT, 'site-agent-client'],
-  [APP_PATHS.CHANGELOG_TRACK, 'site-changelog'],
   [APP_PATHS.ABOUT, 'site-about'],
   [APP_PATHS.CONTACT, 'site-contact'],
   [APP_PATHS.SECURITY, 'site-security'],

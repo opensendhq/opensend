@@ -44,6 +44,7 @@ export const HOMEPAGE_PRODUCT_ENTRIES: Record<HomepageProductView, HomepageProdu
     label: () => m['homepage.showcase.editor'](),
     lead: () => m['homepage.showcase.editorLead'](),
     rest: () => m['homepage.showcase.editorRest'](),
+    more: () => m['homepage.showcase.editorMore'](),
     to: feature('templates'),
   },
   [HOMEPAGE_PRODUCT_VIEWS.AUTOMATIONS]: {
@@ -53,6 +54,7 @@ export const HOMEPAGE_PRODUCT_ENTRIES: Record<HomepageProductView, HomepageProdu
     label: () => m['homepage.pages.automationsTitle'](),
     lead: () => m['homepage.showcase.automationsLead'](),
     rest: () => m['homepage.showcase.automationsRest'](),
+    more: () => m['homepage.showcase.automationsMore'](),
     to: feature('automations'),
   },
   [HOMEPAGE_PRODUCT_VIEWS.BROADCASTS]: {
@@ -62,6 +64,7 @@ export const HOMEPAGE_PRODUCT_ENTRIES: Record<HomepageProductView, HomepageProdu
     label: () => m['homepage.pages.broadcastsTitle'](),
     lead: () => m['homepage.showcase.broadcastsLead'](),
     rest: () => m['homepage.showcase.broadcastsRest'](),
+    more: () => m['homepage.showcase.broadcastsMore'](),
     to: feature('broadcasts'),
   },
   [HOMEPAGE_PRODUCT_VIEWS.METRICS]: {
@@ -71,6 +74,7 @@ export const HOMEPAGE_PRODUCT_ENTRIES: Record<HomepageProductView, HomepageProdu
     label: () => m['homepage.pages.metricsTitle'](),
     lead: () => m['homepage.showcase.metricsLead'](),
     rest: () => m['homepage.showcase.metricsRest'](),
+    more: () => m['homepage.showcase.metricsMore'](),
     to: feature('metrics'),
   },
   [HOMEPAGE_PRODUCT_VIEWS.ASSISTANT]: {
@@ -80,6 +84,7 @@ export const HOMEPAGE_PRODUCT_ENTRIES: Record<HomepageProductView, HomepageProdu
     label: () => m['homepage.showcase.assistant'](),
     lead: () => m['homepage.agents.runLead'](),
     rest: () => m['homepage.agents.runRest'](),
+    more: () => m['homepage.showcase.assistantMore'](),
     to: feature('ask-anything'),
   },
 }

@@ -1,11 +1,11 @@
 import { DOCS_SCENES } from '@/constants/docs-scenes'
 import type { DocsScenePicture, DocsScenePictures, DocsSceneView } from '@/types/types/docs'
-import { lazy } from 'react'
+import { lazyPart } from '@repo/ui/lib/lazy-chunk'
 
 const drawnLater = <Name extends string>(
   load: () => Promise<Record<Name, DocsSceneView>>,
   name: Name,
-): DocsScenePicture => lazy(() => load().then((module) => ({ default: module[name] })))
+): DocsScenePicture => lazyPart(() => load().then((module) => ({ default: module[name] })))
 
 const DOCS_PICTURE_API_KEY_ENROLL: DocsScenePicture = drawnLater(
   () => import('@/components/docs/docs-scene-api-key-enroll'),

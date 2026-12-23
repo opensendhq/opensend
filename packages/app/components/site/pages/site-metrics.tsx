@@ -65,7 +65,10 @@ export function SiteMetrics() {
           label={m['site.metrics.filterSteps']()}
           figures={{
             [SITE_METRICS_STEP_IDS.DOMAIN]: (
-              <div className={SITE_OPERATIONS_STEP_FIGURE_TALL_CLASS}>
+              <div
+                key={SITE_METRICS_STEP_IDS.DOMAIN}
+                className={cn(SITE_OPERATIONS_STEP_FIGURE_TALL_CLASS, 'content-start')}
+              >
                 <SiteMetricsBoard
                   range={SITE_METRICS_DEFAULT_RANGE}
                   domain={SITE_METRICS_DOMAIN}
@@ -75,7 +78,7 @@ export function SiteMetrics() {
               </div>
             ),
             [SITE_METRICS_STEP_IDS.EVENT]: (
-              <div className={SITE_OPERATIONS_STEP_FIGURE_TALL_CLASS}>
+              <div className={cn(SITE_OPERATIONS_STEP_FIGURE_TALL_CLASS, 'content-start')}>
                 <SiteMetricsBoard
                   range={SITE_METRICS_DEFAULT_RANGE}
                   event={SITE_METRICS_EVENT}
@@ -85,7 +88,7 @@ export function SiteMetrics() {
               </div>
             ),
             [SITE_METRICS_STEP_IDS.PERIOD]: (
-              <div className={SITE_OPERATIONS_STEP_FIGURE_TALL_CLASS}>
+              <div className={cn(SITE_OPERATIONS_STEP_FIGURE_TALL_CLASS, 'content-start')}>
                 <SiteMetricsBoard
                   range={TIME_RANGES.CUSTOM}
                   tiles={false}

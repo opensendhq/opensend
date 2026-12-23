@@ -43,7 +43,10 @@ export function HomepageFooter() {
         )}
       >
         <HomepageHomeLink />
-        <p className="text-muted-foreground text-[13px] leading-5 max-sm:order-last max-sm:basis-full">
+        <p
+          suppressHydrationWarning
+          className="text-muted-foreground text-[13px] leading-5 max-sm:order-last max-sm:basis-full"
+        >
           {m['homepage.footer.rights']({
             year: footerYear,
             product: PRODUCT_NAME,

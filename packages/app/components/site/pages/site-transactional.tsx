@@ -134,6 +134,7 @@ export function SiteTransactional() {
         <SiteSteps
           steps={SITE_TRANSACTIONAL_STEPS}
           label={m['site.transactional.lookSteps']()}
+          tallest={SITE_TRANSACTIONAL_STEP_IDS.ASKED}
           figures={{
             [SITE_TRANSACTIONAL_STEP_IDS.FIND]: (
               <div className={SITE_OPERATIONS_STEP_FIGURE_CLASS}>

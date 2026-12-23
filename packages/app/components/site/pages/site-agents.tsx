@@ -83,6 +83,7 @@ export function SiteAgents() {
         <SiteSteps
           steps={SITE_AGENTS_CALL_STEPS}
           label={m['site.agents.callSteps']()}
+          tallest={SITE_AGENT_CALL_STEP_IDS.ANSWER}
           figures={{
             [SITE_AGENT_CALL_STEP_IDS.CALL]: (
               <SiteSnippet

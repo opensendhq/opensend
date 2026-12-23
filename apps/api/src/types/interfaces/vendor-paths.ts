@@ -70,6 +70,10 @@ export interface IncidentIoPaths {
   SUMMARY: '/api/v1/summary'
 }
 
+export interface IndexNowPaths {
+  SUBMIT: '/indexnow'
+}
+
 export interface OpenEmailApiPaths {
   WHOAMI: '/api/v1/auth/whoami'
   ACCOUNT: '/api/v1/accounts/:accountId'

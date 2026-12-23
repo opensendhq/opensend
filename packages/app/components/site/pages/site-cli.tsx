@@ -82,6 +82,7 @@ export function SiteCli() {
         <SiteSteps
           steps={SITE_CLI_STEPS}
           label={m['site.cli.startSteps']()}
+          tallest={SITE_CLI_STEP_IDS.SEND}
           figures={{
             [SITE_CLI_STEP_IDS.INSTALL]: (
               <SiteSnippet

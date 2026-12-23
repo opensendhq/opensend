@@ -13,7 +13,8 @@ import {
 } from '@repo/api/constants/dashboard-system-mail'
 import type { BrandDotsLook } from '@/types/interfaces/gif'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
-import { SYSTEM_PATHS } from '@/constants/system-paths'
+import { PRODUCT_ENV_PREFIX } from '@repo/api/constants/product-config'
+import { SITE_PAGE_SHAPES, SYSTEM_PATHS } from '@/constants/system-paths'
 import { m } from '@repo/messages/paraglide/messages'
 
 export const ROUTE_STUB_PACKAGE: string = '@repo/app'
@@ -64,6 +65,15 @@ export const PRERENDER_SKIPPED: string[] = []
 export const PRERENDER_CHECK_FLAG: string = '--check'
 
 export const PRERENDER_COMMAND: string = 'bun run prerender:paths'
+
+export const SITE_RELEASES_HEAD: string = [
+  "import type { SiteReleaseFact } from '@/types/interfaces/site-changelog'",
+  "import type { SiteChangelogTrack } from '@/types/types/site-changelog'",
+  '',
+  'export const SITE_RELEASES: Partial<Record<SiteChangelogTrack, SiteReleaseFact[]>> = ',
+].join('\n')
+
+export const SITE_SHARE_PATHS_HEAD: string = 'export const SITE_SHARE_PATHS: string[] = '
 
 export const BLOG_CHECK_SLUG: RegExp = /^[a-z0-9]+(-[a-z0-9]+)*$/
 
@@ -225,9 +235,13 @@ export const TEMPLATE_CHECK_PROBLEMS: TemplateCheckProblems = {
 export const SITE_FILES_XML_HEAD: string = '<?xml version="1.0" encoding="UTF-8"?>'
 
 export const SITE_FILES_SITEMAP_OPEN: string =
-  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'
 
 export const SITE_FILES_SITEMAP_CLOSE: string = '</urlset>'
+
+export const SITE_FILES_REDIRECTS: string[] = SITE_PAGE_SHAPES.map(
+  (shape) => `${shape}/ ${shape} 301`,
+)
 
 export const SITE_FILES_FEED_OPEN: string =
   '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">'
@@ -436,6 +450,12 @@ export const SITE_MARKDOWN_DOCS_PREFIX: string = `${APP_PATHS.DOCS}/`
 
 export const SITE_MARKDOWN_BLOG_PREFIX: string = `${APP_PATHS.BLOG}/`
 
+export const SITE_MARKDOWN_TEMPLATES_PREFIX: string = `${APP_PATHS.TEMPLATES}/`
+
+export const SITE_MARKDOWN_FIRST_CALL: string = 'emails.send'
+
+export const SITE_MARKDOWN_ADDRESS: string = `$${PRODUCT_ENV_PREFIX}_API_URL`
+
 export const SITE_MARKDOWN_DEPTH_SPLIT: string = '/'
 
 export const SITE_MARKDOWN_GUIDE_DEPTH: number = 2
@@ -451,11 +471,23 @@ const inDocs = (path: string): boolean =>
 const inBlog = (path: string): boolean =>
   path === APP_PATHS.BLOG || path.startsWith(SITE_MARKDOWN_BLOG_PREFIX)
 
+const inTemplates = (path: string): boolean => path.startsWith(SITE_MARKDOWN_TEMPLATES_PREFIX)
+
 export const SITE_MARKDOWN_GROUPS: SiteMarkdownGroup[] = [
   {
     id: 'docs',
     title: () => m['site.llms.docs'](),
     holds: (path) => inDocs(path) && depthOf(path) <= SITE_MARKDOWN_GUIDE_DEPTH,
+  },
+  {
+    id: 'pages',
+    title: () => m['site.llms.pages'](),
+    holds: (path) => !inDocs(path) && !inBlog(path) && !inTemplates(path),
+  },
+  {
+    id: 'blog',
+    title: () => m['site.llms.blog'](),
+    holds: (path) => inBlog(path),
   },
   {
     id: 'reference',
@@ -467,14 +499,9 @@ export const SITE_MARKDOWN_GROUPS: SiteMarkdownGroup[] = [
         SITE_MARKDOWN_REFERENCE_FACE,
   },
   {
-    id: 'pages',
-    title: () => m['site.llms.pages'](),
-    holds: (path) => !inDocs(path) && !inBlog(path),
-  },
-  {
-    id: 'blog',
-    title: () => m['site.llms.blog'](),
-    holds: (path) => inBlog(path),
+    id: 'templates',
+    title: () => m['site.llms.templates'](),
+    holds: inTemplates,
   },
 ]
 

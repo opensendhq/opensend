@@ -53,7 +53,11 @@ import type {
   DashboardDocsResource,
 } from '@repo/api/types/interfaces/dashboard-docs'
 import { m } from '@repo/messages/paraglide/messages'
-import { SITE_META_ARTICLE_KIND, SITE_META_DESCRIPTION } from '@/constants/site-meta'
+import {
+  SITE_META_ARTICLE_KIND,
+  SITE_META_DESCRIPTION,
+  SITE_META_REFERENCE_KIND,
+} from '@/constants/site-meta'
 import { docsPlain } from '@/lib/docs-plain'
 import { siteDescriptionWithin } from '@/lib/site-description'
 import { withShareMeta } from '@/lib/site-meta'
@@ -114,8 +118,16 @@ export const docsMeta = (
       { title: productTitle(m['docs.meta.title']({ page: title })) },
       { name: SITE_META_DESCRIPTION, content: siteDescriptionWithin(docsPlain(description)) },
     ],
-    { kind: SITE_META_ARTICLE_KIND, trail: docsTrail(pathname, crumb) },
+    {
+      kind: canonicalPath(pathname).startsWith(`${DOCS_API_PATH}/`)
+        ? SITE_META_REFERENCE_KIND
+        : SITE_META_ARTICLE_KIND,
+      trail: docsTrail(pathname, crumb),
+    },
   )
+
+export const docsMethodSummary = ({ description }: DashboardDocsMethod): string =>
+  siteDescriptionWithin(docsPlain(description))
 
 export const docsPageMeta = (page: DocsPageHead, pathname: string): MetaDescriptor[] =>
   docsMeta(

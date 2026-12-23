@@ -64,7 +64,7 @@ export function SiteMethodsView({ resources, className }: SiteMethodsProps) {
                   </td>
                   <td className={SITE_METHOD_CELL_CLASS}>
                     <span className="flex items-center gap-2 font-mono text-xs">
-                      <MethodTag method={method.verb} size="bar" decorative={false} />
+                      <MethodTag method={method.verb} size="bar" decorative={false} />{' '}
                       <span className="text-muted-foreground">{method.path}</span>
                     </span>
                   </td>

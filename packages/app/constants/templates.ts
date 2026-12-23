@@ -36,7 +36,9 @@ export const TEMPLATE_KIND_CLASS: string =
 export const TEMPLATE_TEXT_CLASS: string =
   'bg-card text-muted-foreground rounded-surface max-h-[26rem] overflow-auto whitespace-pre-wrap border p-5 font-mono text-[13px] leading-6'
 
-export const TEMPLATE_SCHEMA_CONTEXT: string = 'https://schema.org'
+export const TEMPLATE_LIST_ID: string = 'templates'
+
+export const TEMPLATE_WORK_ID: string = 'template'
 
 export const TEMPLATE_LANGUAGE: string = 'en'
 

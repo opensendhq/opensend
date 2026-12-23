@@ -15,7 +15,7 @@ import {
 } from '@/constants/site-meta'
 import { markdownAlternate } from '@/lib/markdown'
 import { siteCrumbs, siteGraph, siteOrganization, sitePage, siteWebsite } from '@/lib/site-data'
-import { sharePicturePath } from '@/lib/site-share'
+import { sharePicturePath } from '@/lib/site-share-picture'
 import type { SiteShareOptions } from '@/types/interfaces/site-meta'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { fillPath } from '@repo/api/constants/paths'
@@ -87,6 +87,7 @@ export const withShareMeta = (
           image,
           crumbed: trail.length > 0,
           modified: options.modified,
+          entity: options.entity,
         }),
         ...(trail.length > 0 ? [siteCrumbs(path, trail)] : []),
         ...(options.data ?? []),

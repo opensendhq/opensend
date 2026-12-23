@@ -3,7 +3,7 @@ import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
 import type { ToneIconProps } from '@repo/ui/types/interfaces/tones'
 import type { Language } from '@repo/ui/types/types/docs'
 import type { FeatureTone } from '@repo/ui/types/types/tones'
-import type { ComponentType, LazyExoticComponent, ReactNode, RefObject } from 'react'
+import type { ComponentType, ReactElement, ReactNode, RefObject } from 'react'
 
 export interface SitePageProps {
   tone: FeatureTone
@@ -57,6 +57,7 @@ export interface SiteStepsProps {
   steps: SiteStep[]
   label: string
   figures: Record<string, ReactNode>
+  tallest?: string
   reversed?: boolean
   cycleMs?: number
   className?: string
@@ -142,8 +143,9 @@ export interface SiteCardProps {
 }
 
 export interface SiteGateProps {
+  prerendered?: boolean
   className?: string
-  children: ReactNode
+  children: ReactElement
 }
 
 export interface SiteStepCellsProps {
@@ -151,13 +153,15 @@ export interface SiteStepCellsProps {
   className?: string
 }
 
-export type SitePageView = LazyExoticComponent<ComponentType>
-
 export interface SitePageModule {
   default: ComponentType
 }
 
 export type SitePageLoader = () => Promise<SitePageModule>
+
+export interface SiteLoadedPageProps {
+  load: SitePageLoader
+}
 
 export interface SiteStateProps {
   code: string

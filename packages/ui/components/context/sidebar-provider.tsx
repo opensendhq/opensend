@@ -23,7 +23,7 @@ export const SidebarProvider = React.forwardRef<HTMLDivElement, SidebarProviderP
     },
     ref,
   ) => {
-    const isMobile = useIsMobile()
+    const isMobile = React.useDeferredValue(useIsMobile())
     const [openMobile, setOpenMobile] = React.useState(false)
 
     const openPref = useUiPref(UI_PREF_KEYS.SIDEBAR_OPEN)

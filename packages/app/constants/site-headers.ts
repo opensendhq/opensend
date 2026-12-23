@@ -23,6 +23,13 @@ export const SITE_TEXT_TYPE: string = 'text/plain'
 
 export const SITE_CHARSET: string = '; charset=utf-8'
 
+export const SITE_FEED_TYPE: string = 'application/rss+xml'
+
+export const SITE_HEADERS_KEPT_HOUR: string = 'Cache-Control: public, max-age=3600'
+
+export const SITE_HEADERS_KEPT_DAY: string =
+  'Cache-Control: public, max-age=86400, stale-while-revalidate=604800'
+
 export const SITE_API_CATALOG_TYPE: string =
   'application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"'
 
@@ -39,3 +46,12 @@ export const SITE_LLMS_LINK: LinkDescriptor = {
   type: SITE_TEXT_TYPE,
   href: APP_PATHS.LLMS,
 }
+
+export const SITE_PICTURE_PATHS: string[] = [
+  APP_PATHS.SHARE_PICTURE,
+  APP_PATHS.BLOG_COVER,
+  APP_PATHS.BLOG_COVER_LARGE,
+  APP_PATHS.BLOG_AUTHOR_PHOTO,
+  APP_PATHS.TEMPLATE_THUMB,
+  APP_PATHS.TEMPLATE_CARD,
+]
