@@ -7609,9 +7609,8 @@ serves is the one the owner signed, and a program compiled against Central's cop
   written into `version.rb`, which the gemspec reads; `SDK_GO_VERSION`, 1.3.0, written into
   `constants.go` as `Version`, since a Go module has no version but its tag; `SDK_PHP_VERSION`,
   1.2.0, written into `Constants.php` as `VERSION`, since Packagist takes a version from its
-  tag too; Java, .NET and Rust at 1.2.0). These carry the plans of 2026-12-22 and are not
-  published yet: each registry serves the minor version before, and the last of those went out on
-  2026-12-17. Each has a changelog
+  tag too; Java, .NET and Rust at 1.2.0). These carry the plans of 2026-12-22 and went out on
+  2026-12-23. Each has a changelog
   track of its own (The changelog).
 - **Python.** `sdks/python`: `src/<module>/` holds a hand-written core (`_client.py`,
   `_errors.py`, `_webhooks.py`) and four generated files: `types.py` (a `TypedDict` for the input
@@ -7766,8 +7765,8 @@ serves is the one the owner signed, and a program compiled against Central's cop
 
   It runs on Laravel 12 and 13 (`SDK_LARAVEL_FRAMEWORKS`, the two still maintained on
   2026-12-13) with PHP 8.2 or newer, and its version is `SDK_LARAVEL_VERSION`, 1.3.0, written
-  into the provider as `VERSION`. 1.3.0 is not published yet: it asks for 1.2 of the PHP SDK, which
-  refuses an idempotency key with a line break, so that SDK goes out first. Its tests are PHPUnit on
+  into the provider as `VERSION`. It asks for 1.2 of the PHP SDK, which refuses an idempotency key
+  with a line break, so a release sends that SDK first (step 4 of Releasing). Its tests are PHPUnit on
   Orchestra Testbench (`tests/Unit`, 25
   on 2026-12-23, against a local HTTP server in a child process), and `tests/EndToEnd` holds
   what `bun run sdk:laravel` runs. `test/sdk-languages.test.ts` holds its names, its manifest,
@@ -8227,15 +8226,22 @@ package edits that version's entry, since the changelog check refuses an older e
      stops it untagged, naming the deployment to watch. The signing reads `GPG_PASSPHRASE`
      from envless when it is set and hands it to `gpg` on its standard input
      (`--pinentry-mode loopback`); without it, `gpg` asks in a window of its own, which only
-     someone at the Mac can answer. The namespace `sh.opensend` was proven to Central once,
+     someone at the Mac can answer, unless the key has no passphrase, like the one of today. The namespace `sh.opensend` was proven to Central once,
      with a DNS record. Why the script makes the bundle, and not Maven: the `release` profile
      of the pom builds and signs (`verify`), but its upload step, the
      `central-publishing-maven-plugin` 0.9.0, packs files of Maven's own local repository into
      the bundle under Maven 3.10 (`maven-metadata-local.xml`, `_remote.repositories`), and
      Central refuses that bundle ("Bundle has content that does NOT have a .pom file"). So
      1.0.0 went up on 2026-12-14 as a bundle made by hand, and the publish makes the same
-     bundle since 2026-12-17. A key sent over plain `hkp` did not arrive: send it over `hkps`.
-     The public half of the key is on keyserver.ubuntu.com and keys.openpgp.org. A user token
+     bundle since 2026-12-17. The key is the second one. The first signed 1.0.0 and 1.1.0, and the
+     owner had it no more on 2026-12-23, so that day the owner made
+     `80AAE54EFC7BED89D785DF9978F4BBFCDDEC839A` on the Mac that releases, with `gpg --batch
+     --passphrase '' --quick-gen-key '<name> <address>' ed25519 sign 2y`: no passphrase, valid
+     until 2028-12-22. Central ties no namespace to a key and only asks that a key server shows the
+     public half, so a lost key costs that line and one upload: `curl --data-urlencode
+     keytext@<file> https://keyserver.ubuntu.com/pks/add`, with the file `gpg --armor --export`
+     writes. The server showed it after half a minute. `gpg --send-keys` found no route from that
+     Mac, and over plain `hkp` the first key did not arrive. A user token
      is made at `central.sonatype.com/usertoken` and shown once.
    - **.NET.** It runs `bun run sdk:dotnet` in the clone, packs the SDK with `dotnet pack`
      into the folder of the tarballs as `<slug>-dotnet`, and makes a project of its own in the
@@ -8264,9 +8270,9 @@ package edits that version's entry, since the changelog check refuses an older e
    `dotnet@8`, `go`, `rust`, `maven` with `openjdk`, `ruby`, `uv`, `gnupg` and `mcp-publisher`
    (step 6). The newer `ruby` and
    `dotnet@8` are found only when their folders under `/opt/homebrew/opt` come first on the PATH,
-   with `DOTNET_ROOT` set to the `libexec` of the second. The secret key that signs the Java SDK is
-   the owner's and was not on that Mac either, so until it is imported a run with no name stops
-   there and the others are published by name. On 2026-12-13 a run with no name stopped before
+   with `DOTNET_ROOT` set to the `libexec` of the second. The key that signs the Java SDK was gone
+   too, so the owner made a new one (step 3, Java), and until it was there the others were
+   published by name. On 2026-12-13 a run with no name stopped before
    publishing anything because the Java SDK was ready and the Mac had no JDK, which is why
    publishing took the npm packages alone until 2026-12-17. `bun run release:check` uploads nothing.
 
