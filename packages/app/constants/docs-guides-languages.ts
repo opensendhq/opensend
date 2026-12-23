@@ -43,10 +43,12 @@ import {
   docsJavaInstall,
   docsPhpInstall,
   docsPythonInstall,
+  docsReleased,
   docsRubyInstall,
   docsRustInstall,
 } from '@/constants/docs-installs'
 import { docsRetriesRow } from '@/constants/docs-snippets'
+import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
 import type { DocsPage, DocsSection } from '@/types/interfaces/docs'
 import type { DocsBlock } from '@/types/types/docs'
 import { API_PATHS } from '@repo/api/constants/api-paths'
@@ -125,7 +127,7 @@ export const DOCS_GUIDE_PYTHON: DocsPage = {
   ...DOCS_GUIDE_HEADS.PYTHON,
   sections: [
     docsGuideStart(
-      `The SDK runs on Python ${DOCS_PYTHON.floor} or newer and needs nothing outside the standard library. This is version ${DOCS_PYTHON.version}. ${DOCS_GUIDE_SAME_LIST}`,
+      `The SDK runs on Python ${DOCS_PYTHON.floor} or newer and needs nothing outside the standard library. This is version ${docsReleased(SITE_CHANGELOG_TRACKS.PYTHON, DOCS_PYTHON.version)}. ${DOCS_GUIDE_SAME_LIST}`,
     ),
     { id: 'install', title: 'Install the SDK', blocks: docsPythonInstall() },
     {
@@ -245,7 +247,7 @@ export const DOCS_GUIDE_RUBY: DocsPage = {
   ...DOCS_GUIDE_HEADS.RUBY,
   sections: [
     docsGuideStart(
-      `The SDK runs on Ruby ${DOCS_RUBY.floor} or newer and needs nothing outside the standard library. This is version ${DOCS_RUBY.version}. ${DOCS_GUIDE_SAME_LIST}`,
+      `The SDK runs on Ruby ${DOCS_RUBY.floor} or newer and needs nothing outside the standard library. This is version ${docsReleased(SITE_CHANGELOG_TRACKS.RUBY, DOCS_RUBY.version)}. ${DOCS_GUIDE_SAME_LIST}`,
     ),
     { id: 'install', title: 'Install the SDK', blocks: docsRubyInstall() },
     {
@@ -346,7 +348,7 @@ export const DOCS_GUIDE_GO: DocsPage = {
   ...DOCS_GUIDE_HEADS.GO,
   sections: [
     docsGuideStart(
-      `The SDK runs on Go ${DOCS_GO.floor} or newer and needs nothing outside the standard library. This is version ${DOCS_GO.version}. ${DOCS_GUIDE_SAME_LIST}`,
+      `The SDK runs on Go ${DOCS_GO.floor} or newer and needs nothing outside the standard library. This is version ${docsReleased(SITE_CHANGELOG_TRACKS.GO, DOCS_GO.version)}. ${DOCS_GUIDE_SAME_LIST}`,
     ),
     { id: 'install', title: 'Install the SDK', blocks: docsGoInstall() },
     {
@@ -453,7 +455,7 @@ export const DOCS_GUIDE_PHP: DocsPage = {
   ...DOCS_GUIDE_HEADS.PHP,
   sections: [
     docsGuideStart(
-      `The SDK runs on PHP ${DOCS_PHP.floor} or newer and needs no other package, only PHP's own curl and json extensions. This is version ${DOCS_PHP.version}. ${DOCS_GUIDE_SAME_LIST}`,
+      `The SDK runs on PHP ${DOCS_PHP.floor} or newer and needs no other package, only PHP's own curl and json extensions. This is version ${docsReleased(SITE_CHANGELOG_TRACKS.PHP, DOCS_PHP.version)}. ${DOCS_GUIDE_SAME_LIST}`,
     ),
     { id: 'install', title: 'Install the SDK', blocks: docsPhpInstall() },
     {
@@ -546,7 +548,7 @@ export const DOCS_GUIDE_JAVA: DocsPage = {
   ...DOCS_GUIDE_HEADS.JAVA,
   sections: [
     docsGuideStart(
-      `The SDK runs on Java ${DOCS_JAVA.floor} or newer and has no dependency: it uses the HTTP client of the JDK. This is version ${DOCS_JAVA.version}. ${DOCS_GUIDE_SAME_LIST}`,
+      `The SDK runs on Java ${DOCS_JAVA.floor} or newer and has no dependency: it uses the HTTP client of the JDK. This is version ${docsReleased(SITE_CHANGELOG_TRACKS.JAVA, DOCS_JAVA.version)}. ${DOCS_GUIDE_SAME_LIST}`,
     ),
     { id: 'install', title: 'Install the SDK', blocks: docsJavaInstall() },
     {
@@ -647,7 +649,7 @@ export const DOCS_GUIDE_DOTNET: DocsPage = {
   ...DOCS_GUIDE_HEADS.DOTNET,
   sections: [
     docsGuideStart(
-      `The SDK runs on .NET ${DOCS_DOTNET.floor} or newer and has no dependency. This is version ${DOCS_DOTNET.version}. ${DOCS_GUIDE_SAME_LIST}`,
+      `The SDK runs on .NET ${DOCS_DOTNET.floor} or newer and has no dependency. This is version ${docsReleased(SITE_CHANGELOG_TRACKS.DOTNET, DOCS_DOTNET.version)}. ${DOCS_GUIDE_SAME_LIST}`,
     ),
     { id: 'install', title: 'Install the SDK', blocks: docsDotnetInstall() },
     {
@@ -744,7 +746,7 @@ export const DOCS_GUIDE_RUST: DocsPage = {
   ...DOCS_GUIDE_HEADS.RUST,
   sections: [
     docsGuideStart(
-      `The SDK runs on Rust ${DOCS_RUST.floor} or newer. Its calls block until the API answers, so it needs no async runtime. This is version ${DOCS_RUST.version}. ${DOCS_GUIDE_SAME_LIST}`,
+      `The SDK runs on Rust ${DOCS_RUST.floor} or newer. Its calls block until the API answers, so it needs no async runtime. This is version ${docsReleased(SITE_CHANGELOG_TRACKS.RUST, DOCS_RUST.version)}. ${DOCS_GUIDE_SAME_LIST}`,
     ),
     {
       id: 'install',

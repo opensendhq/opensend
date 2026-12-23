@@ -30,6 +30,7 @@ import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
 import { DOCS_MCP_CONFIG, DOCS_MCP_URL } from '@/constants/docs-snippets'
 import { SITE_SKILL_INSTALL } from '@/constants/site-agent-files'
+import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
 import { DASHBOARD_ASK_DISMISS, DASHBOARD_ASK_TITLE } from '@/constants/dashboard-ask'
 import { CheckCircle, Paperclip } from '@phosphor-icons/react'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
@@ -116,6 +117,7 @@ import {
   docsLaravelInstall,
   docsPhpInstall,
   docsPythonInstall,
+  docsReleased,
   docsRubyInstall,
   docsRustInstall,
   docsSdkInstall,
@@ -293,7 +295,7 @@ export const DOCS_PAGE_SDK: DocsPage = {
       blocks: [
         ...docsSdkInstall(),
         docsText(
-          `It runs wherever \`fetch\` does: Node.js ${DOCS_INDEX.sdk.node} or newer, Bun, Deno and edge runtimes, as ES modules or CommonJS. It has no dependencies. This is version ${DOCS_INDEX.sdk.version}.`,
+          `It runs wherever \`fetch\` does: Node.js ${DOCS_INDEX.sdk.node} or newer, Bun, Deno and edge runtimes, as ES modules or CommonJS. It has no dependencies. This is version ${docsReleased(SITE_CHANGELOG_TRACKS.SDK, DOCS_INDEX.sdk.version)}.`,
         ),
       ],
     },

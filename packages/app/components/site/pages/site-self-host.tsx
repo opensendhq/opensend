@@ -52,7 +52,7 @@ import { DASHBOARD_SERVER_CLOUDFLARE_NAME } from '@/constants/dashboard-server'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
-import { siteServerOut } from '@/constants/site-changelog-npm'
+import { PRODUCT_IMAGE_VERSION } from '@repo/api/constants/server-package'
 import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
 import { MoreLink } from '@repo/ui/components/more-link'
@@ -168,7 +168,7 @@ export function SiteSelfHost() {
           )}
         >
           {m['site.selfHost.installNoteOut']({
-            version: siteServerOut(),
+            version: PRODUCT_IMAGE_VERSION,
             platform: APP_NAME,
             openEmail: OPEN_EMAIL_NAME,
           })}

@@ -1,9 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 import { join, resolve } from 'node:path'
+import { PRODUCT_IMAGE_VERSION } from '#api/constants/server-package'
 
 const PRODUCT_CODE = join(resolve(import.meta.dir, '../../..'), 'packages/app')
 const HIGHLIGHTER = join(PRODUCT_CODE, '../ui/components/docs/highlight.ts')
 const EM_DASH = '—'
+const NAMED_VERSION = /This is version ([\d.]+\d)\./
 const CODE_SPAN = /`[^`]*`/g
 const LINK_TAG = /<([a-zA-Z]+)>([^<]*)<\/([a-zA-Z]+)>/g
 const LOOSE_TAG = /<\/?[a-zA-Z]+>/
@@ -16,6 +18,7 @@ import { DOCS_LINKS } from '@/constants/docs-nav'
 import { DOCS_PAGE_LOADERS } from '@/constants/docs-page-loaders'
 import { DOCS_PAGES } from '@/constants/docs-pages'
 import { DOCS_STACKS } from '@/constants/docs-stacks.generated'
+import { SITE_RELEASES } from '@/constants/site-releases.generated'
 import { BRANDS } from '@repo/ui/constants/docs'
 import { tokenize } from ${JSON.stringify(HIGHLIGHTER)}
 const loaded = await Promise.all(
@@ -31,6 +34,7 @@ console.log(JSON.stringify({
   loaded,
   pages: DOCS_PAGES,
   links: Object.keys(DOCS_LINKS),
+  released: Object.fromEntries(Object.entries(SITE_RELEASES).map(([track, [newest]]) => [track, newest.version])),
   stacks: Object.fromEntries(Object.entries(DOCS_STACKS).map(([id, stack]) => [id, stack.files])),
   guides: DOCS_GUIDE_PAGES.map((head) => ({ slug: head.slug, mark: head.mark, drawn: head.mark in BRANDS })),
   groups: DOCS_GUIDE_GROUPS.map((group) => group.heads.length),
@@ -56,6 +60,7 @@ type Read = {
   loaded: { slug: string; same: boolean; answers: string }[]
   pages: Page[]
   links: string[]
+  released: Record<string, string>
   stacks: Record<string, Record<string, string>>
   guides: { slug: string; mark: string; drawn: boolean }[]
   groups: number[]
@@ -135,6 +140,22 @@ describe('the pages of the docs', () => {
   test('the prose has no em dash and no code span left open', () => {
     expect(prose.filter(({ text }) => text.includes(EM_DASH))).toEqual([])
     expect(prose.filter(({ plain }) => plain.includes('`')).map(({ page, text }) => `${page}: ${text}`)).toEqual([])
+  })
+
+  test('the page of an SDK names the version its registry serves, not one that is cut and waits', () => {
+    const named = prose.flatMap(({ page, plain }) => {
+      const version = NAMED_VERSION.exec(plain)?.[1]
+      return version ? [[page, version]] : []
+    })
+    expect(named.length).toBe(9)
+    expect(named).toEqual(named.map(([page = '']) => [page, read.released[page] ?? 'not out']))
+  })
+
+  test('the image of the server is named at the version its registry serves, not at that of the package', () => {
+    const named = prose.filter(({ text }) => text.includes('The image, which the installer with Docker installs'))
+    expect(named.map(({ page }) => page)).toEqual(['self-hosting'])
+    expect(named[0]?.text).toContain(`installs, is at ${PRODUCT_IMAGE_VERSION}.`)
+    expect(prose.filter(({ text }) => text.includes('is out as an image'))).toEqual([])
   })
 
   test('the parts of a page have an id each, and no code block is empty', () => {

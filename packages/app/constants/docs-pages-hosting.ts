@@ -107,6 +107,7 @@ import {
   OPEN_EMAIL_SENDER_LOCAL,
 } from '@repo/api/constants/open-email'
 import { PRODUCT_IMAGE, PRODUCT_NAME, PRODUCT_SLUG } from '@repo/api/constants/product-config'
+import { PRODUCT_IMAGE_VERSION } from '@repo/api/constants/server-package'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 
 export const DOCS_PAGE_HOSTING: DocsPage = {
@@ -118,7 +119,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       title: 'What you run',
       blocks: [
         docsNote(
-          `Version ${siteServerOut()} is out as an image, and the installer with Docker installs it. It sends with its own engine, through ${APP_NAME} or through ${OPEN_EMAIL_NAME}, as its owner chooses. It is also on npm as \`${DOCS_HOSTING_PACKAGE}\`, which the installer without Docker installs. The installers have run on test servers of our own, with Ubuntu 24.04 and Debian 12. <changelogServer>The changelog of the server</changelogServer> lists every version.`,
+          `The newest version is ${siteServerOut()}, on npm as \`${DOCS_HOSTING_PACKAGE}\`, which the installer without Docker installs. The image, which the installer with Docker installs, is at ${PRODUCT_IMAGE_VERSION}. The server sends with its own engine, through ${APP_NAME} or through ${OPEN_EMAIL_NAME}, as its owner chooses. The installers have run on test servers of our own, with Ubuntu 24.04 and Debian 12. <changelogServer>The changelog of the server</changelogServer> lists every version.`,
         ),
         docsText(
           `One program, \`${DOCS_HOSTING_COMMAND}\`, serves the dashboard and this API from one address. These docs stay on our site, and a link to them from your dashboard opens them there. It keeps everything in one folder: a SQLite database, the files of your emails and what the engine stores. It also runs the schedule that sends broadcasts and moves automations along, once a minute.`,

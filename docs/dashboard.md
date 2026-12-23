@@ -945,7 +945,8 @@ The rules a page follows, and that a new one has to follow:
 - **No limit or count of the API is typed into a sentence.** A limit comes from the API's constant
   and a count from `DOCS_INDEX`, through a placeholder. So the pages follow the API: a new method or
   a changed limit shows up by itself. The note under the installers on `/self-host` names the
-  version that is out by itself too (`installNoteOut`, `siteServerOut`).
+  version they install by itself too (`installNoteOut`, `PRODUCT_IMAGE_VERSION`), since all three
+  pull the image.
 - **A table about another service comes from the docs.** `/migrate/resend` draws the blocks of the docs
   page `resend`, read from `DOCS_PAGE_RESEND`, the other five migration pages those of their guides,
   and the pages of the engine and of OpenEmail those of the hosting guide (`docsSectionBlocks` in
@@ -1054,7 +1055,7 @@ What the groups hold:
   the file, and the other three are the homepage's own sentences. Then the three ways to install: one line on any Linux server, one file at
   the first boot of a new cloud server, and our compose file for Coolify or another platform that
   runs containers, with a link to `/contribute` for running it from the source, under a note
-  that names the version that is out (`siteServerOut`) and how it sends: with its own engine,
+  that names the version of the image, which all three install (`PRODUCT_IMAGE_VERSION`), and how it sends: with its own engine,
   through the platform or through OpenEmail, since 0.2.0 is out (`installNoteOut`). Next, what
   the line sets
   up (`SITE_SELF_HOST_SETUP_FACTS`: Docker when the server has none, Caddy for https, the mail
@@ -7533,11 +7534,13 @@ then they say the package is not on npm yet and give no install line and no step
 repository. The same switch holds the Python
 SDK on PyPI, the Ruby SDK on RubyGems, the Go module, and the PHP SDK and the Laravel package on
 Packagist: `siteNpmRelease` of the `python`, `ruby`, `go`, `php` and `laravel` tracks, read by
-the guides of those languages and of Laravel, `siteLanguagesNoted`
+the guides of those languages and of Laravel, for the install line and for the version each page
+names (`docsReleased`, so a version that is cut and waits is not named yet), `siteLanguagesNoted`
 (`sitePythonNoted`, `siteRubyNoted`, `siteGoNoted` and `sitePhpNoted`) on the same answers, and
 `llms.txt`. It held the server's package too, from 2026-12-13 until 0.2.0 was out: the hosting
 page of the docs read the `server` track for every sentence about the installer without Docker
-and `cloud-init.sh`, and it still names the newest published version with `siteServerOut`.
+and `cloud-init.sh`, and it still names the newest published version with `siteServerOut`, beside
+the version of the image (`PRODUCT_IMAGE_VERSION`), which can be an older one.
 For Go,
 `published` means that the proxy at `proxy.golang.org` serves the version (Releasing, step 3).
 
@@ -10936,7 +10939,8 @@ The version is `PRODUCT_SERVER_VERSION` (`apps/api/src/constants/server-package.
 `test/container.test.ts` holds the manifest to it. Coolify's file and Fly's name an image by its
 version, and that is `PRODUCT_IMAGE_VERSION`, beside it: the newest image the registry serves. The
 two are apart since 2026-12-23, because the package can go out before the image does, and a file
-on `main` that names an image nobody can pull stops everyone who pastes it. Raise it, in the constant and
+on `main` that names an image nobody can pull stops everyone who pastes it. The hosting page of the
+docs and `/self-host` name the image by it too. Raise it, in the constant and
 in both files, once the new image is out. The engine is on npm
 since 2026-12-12 and the server's package since 2026-12-13, at 0.1.0: the owner published it
 with the release script (Releasing, steps 3 and 4). That day he decided that npm starts at 0.1.0,

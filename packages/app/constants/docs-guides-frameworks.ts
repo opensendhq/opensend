@@ -38,9 +38,11 @@ import {
   docsLaravelInstall,
   docsPhpInstall,
   docsPythonInstall,
+  docsReleased,
   docsRubyInstall,
   docsRustInstall,
 } from '@/constants/docs-installs'
+import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { DASHBOARD_IDEMPOTENCY_HEADER } from '@repo/api/constants/dashboard-emails'
 import { SDK_DOTNET_CLIENT } from '@repo/api/constants/sdk-dotnet'
@@ -268,7 +270,7 @@ export const DOCS_GUIDE_LARAVEL: DocsPage = {
   ...DOCS_GUIDE_HEADS.LARAVEL,
   sections: [
     docsGuideStart(
-      `The package sits on the PHP SDK and runs on Laravel ${DOCS_LARAVEL.frameworks.join(' and ')} with PHP ${DOCS_LARAVEL.floor} or newer. This is version ${DOCS_LARAVEL.version}. A test sends mail through it to the API on each of those versions of Laravel.`,
+      `The package sits on the PHP SDK and runs on Laravel ${DOCS_LARAVEL.frameworks.join(' and ')} with PHP ${DOCS_LARAVEL.floor} or newer. This is version ${docsReleased(SITE_CHANGELOG_TRACKS.LARAVEL, DOCS_LARAVEL.version)}. A test sends mail through it to the API on each of those versions of Laravel.`,
     ),
     { id: 'install', title: 'Install the package', blocks: docsLaravelInstall() },
     {

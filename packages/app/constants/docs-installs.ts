@@ -17,8 +17,12 @@ import {
 import { siteNpmRelease } from '@/constants/site-changelog-npm'
 import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
 import type { DocsBlock } from '@/types/types/docs'
+import type { SiteChangelogTrack } from '@/types/types/site-changelog'
 import { PRODUCT_MAVEN_ARTIFACT, PRODUCT_MAVEN_GROUP } from '@repo/api/constants/product-config'
 import { SDK_JAVA_MANIFEST } from '@repo/api/constants/sdk-java'
+
+export const docsReleased = (track: SiteChangelogTrack, coming: string): string =>
+  siteNpmRelease(track)?.version ?? coming
 
 export const docsSdkInstall = (): DocsBlock[] =>
   siteNpmRelease(SITE_CHANGELOG_TRACKS.SDK)
