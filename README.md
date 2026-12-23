@@ -12,7 +12,7 @@
 </p>
 
 <p align='center'>
-  <a href='https://opensend.sh'><img src='.github/banner.png' alt='Email for developers, agents and marketing teams: email API, inbound, templates, broadcasts, audiences and automations' width='100%'></a>
+  <a href='https://opensend.sh'><img src='apps/web/public/share/home.png' alt='Email for developers, agents and marketing teams: email API, inbound, templates, broadcasts, audiences and automations' width='100%'></a>
 </p>
 
 ## About
