@@ -1,8 +1,9 @@
 import { afterAll, describe, expect, test } from 'bun:test'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { PRODUCT_NAME } from '#api/constants/product-config'
+import { closeViews, openedViews } from '#api/testing/browser-views'
 
 const APP_FOLDER = join(import.meta.dir, '../../../packages/app')
 const PAGE_FILE = join(APP_FOLDER, 'components/dashboard/dashboard-authorize.tsx')
@@ -90,27 +91,7 @@ const pageWithProbe = async (): Promise<string> => {
   return page
 }
 
-const openedView = async (
-  name: string,
-  backend: Bun.WebView.ConstructorOptions['backend'],
-  page: string,
-) => {
-  try {
-    const view = new Bun.WebView({ width: 1000, height: 1400, backend })
-    await view.navigate(`file://${page}`)
-    return { name, view }
-  } catch {
-    return null
-  }
-}
-
-const page = await pageWithProbe()
-const engines = (
-  await Promise.all([
-    openedView('WebKit', 'webkit', page),
-    openedView('Chrome', { type: 'chrome', url: false }, page),
-  ])
-).filter((engine) => engine !== null)
+const engines = await openedViews(`file://${await pageWithProbe()}`, folder, { width: 1000, height: 1400 })
 
 const opened = async (
   view: Bun.WebView,
@@ -121,10 +102,7 @@ const opened = async (
 const decisions = async (view: Bun.WebView): Promise<{ allow: boolean }[]> =>
   JSON.parse(await view.evaluate<string>('decided()'))
 
-afterAll(async () => {
-  engines.forEach(({ view }) => view.close())
-  await rm(folder, { recursive: true, force: true })
-})
+afterAll(() => closeViews(folder))
 
 describe.skipIf(engines.length === 0)('the page that asks whether a program may act', () => {
   test('takes no Allow in the moment it appears or comes to the front, and takes it after', async () => {

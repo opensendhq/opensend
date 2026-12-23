@@ -1,7 +1,8 @@
 import { afterAll, describe, expect, test } from 'bun:test'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { closeViews, openedViews } from '#api/testing/browser-views'
 
 const FRAME_FILE = join(import.meta.dir, '../../../packages/ui/lib/email-body-frame.ts')
 const FAR = 'https://mail-1.attacker.test'
@@ -97,27 +98,7 @@ const pageWithProbe = async (): Promise<string> => {
   return page
 }
 
-const openedView = async (
-  name: string,
-  backend: Bun.WebView.ConstructorOptions['backend'],
-  page: string,
-) => {
-  try {
-    const view = new Bun.WebView({ width: 800, height: 600, backend })
-    await view.navigate(`file://${page}`)
-    return { name, view }
-  } catch {
-    return null
-  }
-}
-
-const page = await pageWithProbe()
-const engines = (
-  await Promise.all([
-    openedView('WebKit', 'webkit', page),
-    openedView('Chrome', { type: 'chrome', url: false }, page),
-  ])
-).filter((engine) => engine !== null)
+const engines = await openedViews(`file://${await pageWithProbe()}`, folder, { width: 800, height: 600 })
 
 const drawn = async (
   view: Bun.WebView,
@@ -144,10 +125,7 @@ const problemsOf = (seen: Record<string, any>): string[] => {
   ].filter(Boolean)
 }
 
-afterAll(async () => {
-  engines.forEach(({ view }) => view.close())
-  await rm(folder, { recursive: true, force: true })
-})
+afterAll(() => closeViews(folder))
 
 describe.skipIf(engines.length === 0)('the frame an email is drawn in', () => {
   test('a hostile email reaches nobody, whatever it hides behind', async () => {

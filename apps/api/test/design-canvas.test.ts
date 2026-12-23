@@ -1,7 +1,8 @@
 import { afterAll, describe, expect, test } from 'bun:test'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { closeViews, openedViews } from '#api/testing/browser-views'
 
 const APP_FOLDER = join(import.meta.dir, '../../../packages/app')
 const PAINT_FILE = join(APP_FOLDER, 'lib/dashboard-design-canvas-paint.ts')
@@ -78,22 +79,7 @@ await Bun.write(
   `<!doctype html><meta charset="utf-8"><body><script>${code}</script></body>`,
 )
 
-const openedView = async (name: string, backend: Bun.WebView.ConstructorOptions['backend']) => {
-  try {
-    const view = new Bun.WebView({ width: 800, height: 600, backend })
-    await view.navigate(`${OWN}/page`)
-    return { name, view }
-  } catch {
-    return null
-  }
-}
-
-const engines = (
-  await Promise.all([
-    openedView('WebKit', 'webkit'),
-    openedView('Chrome', { type: 'chrome', url: false }),
-  ])
-).filter((engine) => engine !== null)
+const engines = await openedViews(`${OWN}/page`, folder, { width: 800, height: 600 })
 
 const inDrawing = (inner: string) => `<svg width="20" height="20">${inner}</svg>`
 const inSheet = (css: string) => `<style>${css}</style><p class="a">x</p>`
@@ -130,10 +116,9 @@ const FAR_FILES: Record<string, string> = {
 }
 
 afterAll(async () => {
-  engines.forEach(({ view }) => view.close())
   far.stop(true)
   own.stop(true)
-  await rm(folder, { recursive: true, force: true })
+  await closeViews(folder)
 })
 
 const painted = async (view: Bun.WebView, raw: string, whole = false) =>

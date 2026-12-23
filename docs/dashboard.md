@@ -11963,6 +11963,13 @@ letters or more that is not a MIME type. It takes about a second, the push hook 
 `apps/`, `packages/` or `scripts/messages/` changes, and `cd scripts && bun test messages` holds
 it to its fixtures.
 
+Three of the API's tests open a page in a real browser, through Bun: the frame an email is drawn in
+(`test/email-frame.test.ts`), the canvas of the email editor (`test/design-canvas.test.ts`) and the
+page that asks whether a program may act (`test/consent-page.test.ts`). They use WebKit on a Mac and
+Chrome where it is installed, and are skipped where there is neither. Open one with `openedViews` and
+end it with `closeViews` (`src/testing/browser-views.ts`): they keep Chrome's profile in the test's
+own folder and remove it, since Bun by itself leaves one of 4.5 MB behind for every run.
+
 No hook runs these. The inventory check says whether the catalog's inventory is current, the SDK
 runs need their languages, and of the tests of the scripts the push hook runs only those of
 `git-rules`, `worker-separation`, `admin-smoke` and `messages`, when their folders change:
