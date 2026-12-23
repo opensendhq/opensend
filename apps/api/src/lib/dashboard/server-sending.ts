@@ -162,18 +162,17 @@ export const serverSendingAfter = async (
       ? null
       : ((await ports.openEmailKeyProblem?.(other, host.openEmailUrl ?? null)) ?? null)
   if (unfit) throw invalidBecause(unfit)
-  const platformKey =
-    input.platformKey !== undefined && ports.vault
-      ? await ports.vault.seal(input.platformKey)
-      : held.platformKey
-  if (way === DASHBOARD_SERVER_SENDINGS.PLATFORM && !platformKey) {
+  const kept: DashboardServerSendingKept = { sending: way }
+  if (input.platformKey !== undefined && ports.vault) {
+    kept.platformKey = await ports.vault.seal(input.platformKey)
+  }
+  if (way === DASHBOARD_SERVER_SENDINGS.PLATFORM && !(kept.platformKey ?? held.platformKey)) {
     throw invalidBecause(DASHBOARD_SERVER_SENDING_PROBLEMS.noKey)
   }
-  const openEmailKey =
-    input.openEmailKey !== undefined && ports.vault
-      ? await ports.vault.seal(input.openEmailKey)
-      : (held.openEmailKey ?? null)
-  if (way === DASHBOARD_SERVER_SENDINGS.OPENEMAIL && !openEmailKey) {
+  if (input.openEmailKey !== undefined && ports.vault) {
+    kept.openEmailKey = await ports.vault.seal(input.openEmailKey)
+  }
+  if (way === DASHBOARD_SERVER_SENDINGS.OPENEMAIL && !(kept.openEmailKey ?? held.openEmailKey)) {
     throw invalidBecause(DASHBOARD_SERVER_SENDING_PROBLEMS.noOpenEmailKey)
   }
   if (host.running !== null && host.running !== way) {
@@ -182,5 +181,5 @@ export const serverSendingAfter = async (
     if (domains > 0) throw invalidBecause(DASHBOARD_SERVER_SENDING_PROBLEMS.domains(domains))
     for (const link of links) await released(context, link)
   }
-  return { sending: way, platformKey, openEmailKey }
+  return kept
 }

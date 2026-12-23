@@ -15,6 +15,9 @@ export const DASHBOARD_HOST_NONE: DashboardHost = {
   smtp: null,
 }
 
+export const DASHBOARD_PRIVATE_ADDRESS: string =
+  'This address leads into a private network, so nothing was sent to it. The owner of this server can allow such addresses with SERVER_PRIVATE_HOSTS=on.'
+
 export const DASHBOARD_SERVER_SENDINGS: DashboardServerSendings = {
   PLATFORM: 'platform',
   ENGINE: 'engine',
@@ -109,8 +112,6 @@ export const DASHBOARD_RESET_TOKEN_PARAM: string = 'token'
 export const DASHBOARD_RESET_TOKEN_MAX: number = 512
 
 export const DASHBOARD_RESET_LINK_SLOT: string = 'link'
-
-export const DASHBOARD_RESET_USED: string = 'password-reset-used'
 
 export const DASHBOARD_RESET_NETWORK_THROTTLE: string = 'password-reset-network'
 

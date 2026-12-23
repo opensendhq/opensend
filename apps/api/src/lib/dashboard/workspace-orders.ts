@@ -108,7 +108,7 @@ export const openOrderedWorkspace = async (
   const known = await store.get(DASHBOARD_COLLECTIONS.WORKSPACES, order.id, order.id)
   if (!known) {
     const picture = await pictureOfOrder(ports, order)
-    await store.put(
+    const opened = await store.insert(
       DASHBOARD_COLLECTIONS.WORKSPACES,
       openedWorkspace(ports, user, {
         id: order.id,
@@ -119,9 +119,11 @@ export const openOrderedWorkspace = async (
         plan: { id: offer.id, name: offer.name, limits: offer.limits },
       }),
     )
-    if (picture) await workspacePictureCounted(store, ports.now(), order.id, picture)
+    if (opened && picture) {
+      await workspacePictureCounted(store, ports.now(), order.id, picture)
+    }
   }
-  await store.put(DASHBOARD_COLLECTIONS.MEMBERS, ownerOf(ports, user, order.id, order.memberId))
+  await store.insert(DASHBOARD_COLLECTIONS.MEMBERS, ownerOf(ports, user, order.id, order.memberId))
   if (stored) {
     await store.remove(DASHBOARD_COLLECTIONS.WORKSPACE_ORDERS, stored.workspaceId, stored.id)
   }

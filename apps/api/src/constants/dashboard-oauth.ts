@@ -90,6 +90,12 @@ export const DASHBOARD_OAUTH_REDIRECTS_MAX: number = 10
 
 export const DASHBOARD_OAUTH_REDIRECT_MAX: number = 2048
 
+export const DASHBOARD_OAUTH_SHOWN_MAX: number = 120
+
+export const DASHBOARD_OAUTH_SHOWN_CUT: string = '...'
+
+export const DASHBOARD_OAUTH_SHOWN_SPACE: string = '%20'
+
 export const DASHBOARD_OAUTH_STATE_MAX: number = 1024
 
 export const DASHBOARD_OAUTH_TOKEN_MAX: number = 8192
@@ -104,7 +110,103 @@ export const DASHBOARD_OAUTH_HIDDEN: RegExp = /[\p{Cc}\p{Cf}]/gu
 
 export const DASHBOARD_OAUTH_NAME_NOISE: RegExp = /[^\p{L}\p{N}]/gu
 
-export const DASHBOARD_OAUTH_NAME_FORM: string = 'NFKC'
+export const DASHBOARD_OAUTH_NAME_FORM: string = 'NFKD'
+
+export const DASHBOARD_OAUTH_LOOK_ALIKES: Record<string, string> = {
+  '0': 'o',
+  '1': 'l',
+  '3': 'e',
+  '5': 's',
+  а: 'a',
+  α: 'a',
+  ɑ: 'a',
+  ᴀ: 'a',
+  в: 'b',
+  ь: 'b',
+  β: 'b',
+  ʙ: 'b',
+  с: 'c',
+  ϲ: 'c',
+  ᴄ: 'c',
+  ԁ: 'd',
+  đ: 'd',
+  ɖ: 'd',
+  ɗ: 'd',
+  ժ: 'd',
+  ᴅ: 'd',
+  е: 'e',
+  є: 'e',
+  ҽ: 'e',
+  ε: 'e',
+  ɛ: 'e',
+  ᴇ: 'e',
+  ғ: 'f',
+  ɡ: 'g',
+  ց: 'g',
+  һ: 'h',
+  н: 'h',
+  հ: 'h',
+  ʜ: 'h',
+  і: 'i',
+  ι: 'i',
+  ı: 'i',
+  ɪ: 'i',
+  ј: 'j',
+  ᴊ: 'j',
+  к: 'k',
+  κ: 'k',
+  ᴋ: 'k',
+  ӏ: 'l',
+  ł: 'l',
+  ʟ: 'l',
+  м: 'm',
+  μ: 'm',
+  ᴍ: 'm',
+  п: 'n',
+  и: 'n',
+  η: 'n',
+  ո: 'n',
+  ռ: 'n',
+  ŋ: 'n',
+  ɴ: 'n',
+  о: 'o',
+  ө: 'o',
+  ο: 'o',
+  σ: 'o',
+  օ: 'o',
+  ø: 'o',
+  ɵ: 'o',
+  ᴏ: 'o',
+  р: 'p',
+  ρ: 'p',
+  ᴘ: 'p',
+  ԛ: 'q',
+  г: 'r',
+  ʀ: 'r',
+  ѕ: 's',
+  ʂ: 's',
+  ꜱ: 's',
+  т: 't',
+  τ: 't',
+  ᴛ: 't',
+  υ: 'u',
+  ս: 'u',
+  ᴜ: 'u',
+  ѵ: 'v',
+  ν: 'v',
+  ᴠ: 'v',
+  ԝ: 'w',
+  ω: 'w',
+  ш: 'w',
+  ᴡ: 'w',
+  х: 'x',
+  χ: 'x',
+  у: 'y',
+  γ: 'y',
+  ʏ: 'y',
+  ᴢ: 'z',
+  ζ: 'z',
+}
 
 export const DASHBOARD_OAUTH_SPACES: RegExp = /\s+/g
 

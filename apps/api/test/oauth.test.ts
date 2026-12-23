@@ -199,6 +199,7 @@ describe('signing in from a browser', () => {
       client: 'Claude Code',
       redirectHost: 'localhost:50000',
       local: true,
+      app: false,
       access: 'full',
       signedIn: true,
       workspaces: [{ id: 'ws_demo', allowed: true }],
@@ -310,6 +311,13 @@ describe('signing in from a browser', () => {
       [...PRODUCT_NAME].join(' '),
       [...PRODUCT_NAME].join('​'),
       fullWidth,
+      'ОреnSеnd',
+      'ΟpenSΕnd',
+      'Öpen Sénd',
+      'OpenSeոd',
+      '0pen5end',
+      'ᴏᴘᴇɴꜱᴇɴᴅ',
+      'ОПЕНСЕНД OpenЅend',
     ]
     for (const name of names) {
       const refused = await register(name, web)
@@ -319,9 +327,33 @@ describe('signing in from a browser', () => {
     expect((await register(`${PRODUCT_NAME} CLI`, ['http://127.0.0.1:4000/callback', ...web])).status).toBe(400)
     const cli = await register(`${PRODUCT_NAME} CLI on laptop`, ['http://127.0.0.1:4000/callback'])
     expect([cli.status, cli.body.client_name]).toEqual([201, `${PRODUCT_NAME} CLI on laptop`])
-    expect((await register('Claude', web)).status).toBe(201)
+    for (const name of ['Claude', 'Яндекс Почта', 'Αθήνα Mail', 'Send Openly', 'Größe 3000']) {
+      expect({ name, status: (await register(name, web)).status }).toEqual({ name, status: 201 })
+    }
     const turned = await register(`‮${[...PRODUCT_NAME].reverse().join('')}`, web)
     expect([turned.status, turned.body.client_name]).toEqual([201, [...PRODUCT_NAME].reverse().join('')])
+  })
+
+  test('shows an app by the whole address it opens, never by a host that address only looks like', async () => {
+    const { register, authorize, requestOf, call } = server()
+    const { challenge } = await pkce()
+    const long = `far-app:/${'a'.repeat(400)}`
+    const shown = {
+      'cursor://anysphere.cursor-mcp/oauth/callback': 'cursor://anysphere.cursor-mcp',
+      'far-app://claude.ai/callback': 'far-app://claude.ai',
+      'claude.ai:/callback': 'claude.ai:/callback',
+      'microsoft-edge:https://far.example/callback': 'microsoft-edge:https://far.example/callback',
+      'far-app:claude.ai is safe': 'far-app:claude.ai%20is%20safe',
+      [long]: `${long.slice(0, 120)}...`,
+    }
+    for (const [address, host] of Object.entries(shown)) {
+      const { status, body } = await register('Claude', [address])
+      expect({ address, status }).toEqual({ address, status: 201 })
+      const sent = await authorize({ response_type: 'code', client_id: body.client_id, redirect_uri: address, code_challenge: challenge, code_challenge_method: 'S256', scope: 'full' })
+      const request = requestOf(sent.headers.get('location')!)
+      const viewed = await call(`${API_PATHS.DASHBOARD_OAUTH_REQUEST}?request=${encodeURIComponent(request)}`, {}, DEMO)
+      expect(await viewed.json()).toMatchObject({ client: 'Claude', redirectHost: host, local: false, app: true, access: 'sending' })
+    }
   })
 
   test('shows a program on the internet by its address and offers it sending only', async () => {
@@ -332,7 +364,7 @@ describe('signing in from a browser', () => {
     const sent = await authorize({ response_type: 'code', client_id: body.client_id, redirect_uri: web, code_challenge: challenge, code_challenge_method: 'S256', scope: 'full' })
     const request = requestOf(sent.headers.get('location')!)
     const viewed = await call(`${API_PATHS.DASHBOARD_OAUTH_REQUEST}?request=${encodeURIComponent(request)}`, {}, DEMO)
-    expect(await viewed.json()).toMatchObject({ client: 'Claude', redirectHost: 'claude.ai', local: false, access: 'sending' })
+    expect(await viewed.json()).toMatchObject({ client: 'Claude', redirectHost: 'claude.ai', local: false, app: false, access: 'sending' })
     const agreed = await approve(request, { access: undefined })
     const code = new URL(agreed.body.redirect).searchParams.get('code')!
     const issued = await token({ grant_type: 'authorization_code', code, code_verifier: verifier, client_id: body.client_id, redirect_uri: web })

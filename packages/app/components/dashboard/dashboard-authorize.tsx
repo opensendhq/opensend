@@ -76,10 +76,9 @@ export function DashboardAuthorize() {
     )
   }
 
-  const who = view.local ? view.client : view.redirectHost
-
   if (state.outcome) {
     const allowed = state.outcome === DASHBOARD_AUTHORIZE_OUTCOMES.ALLOWED
+    const who = view.local || view.app ? view.client : view.redirectHost
 
     return (
       <DashboardSignInFrame
@@ -95,8 +94,8 @@ export function DashboardAuthorize() {
     )
   }
 
-  const heading = dashboardAuthorizeHeading(who)
-  const intro = dashboardAuthorizeIntro(view.redirectHost, view.local)
+  const heading = dashboardAuthorizeHeading(view)
+  const intro = dashboardAuthorizeIntro(view)
 
   if (state.framed) {
     return (
@@ -120,7 +119,7 @@ export function DashboardAuthorize() {
       >
         {view.local ? null : (
           <Notice tone={STATUS_TONES.WARN} icon={Warning}>
-            {dashboardAuthorizeNamed(view.client, view.redirectHost)}
+            {dashboardAuthorizeNamed(view)}
           </Notice>
         )}
         {view.workspaces.length > 1 ? (
@@ -176,7 +175,7 @@ export function DashboardAuthorize() {
             className="flex-1"
             data-demo="authorize-allow"
             isLoading={state.busy}
-            disabled={!state.allowed}
+            disabled={!state.ready}
           >
             {DASHBOARD_AUTHORIZE_ALLOW()}
             <Kbd

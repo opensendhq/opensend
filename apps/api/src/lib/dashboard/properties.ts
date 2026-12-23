@@ -24,6 +24,7 @@ import {
   DASHBOARD_REFUSALS,
   DASHBOARD_SCOPES,
 } from '#api/constants/dashboard-sets'
+import { changedRow } from '#api/lib/dashboard/changed-row'
 import { invalidBecause, notFound, refused } from '#api/lib/dashboard/errors'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { isoOf, pageOf, removedOf } from '#api/lib/dashboard/page'
@@ -201,17 +202,17 @@ export const updateProperty = async (
   context: DashboardContext,
   input: z.output<typeof propertyUpdateInput>,
 ) => {
-  const row = await propertyOf(context, input.id)
-  if (input.fallback !== null && !fits(row.type, input.fallback)) {
-    throw invalidBecause(dashboardFallbackProblem(row.type))
-  }
-  return propertyViewOf(
-    await context.store.put(DASHBOARD_COLLECTIONS.CONTACT_PROPERTIES, {
-      ...row,
-      updatedAt: context.ports.now(),
-      fallback: input.fallback,
-    }),
-  )
+  const changed = await changedRow(context.store, DASHBOARD_COLLECTIONS.CONTACT_PROPERTIES, {
+    read: () => propertyOf(context, input.id),
+    change: (row) => {
+      if (input.fallback !== null && !fits(row.type, input.fallback)) {
+        throw invalidBecause(dashboardFallbackProblem(row.type))
+      }
+      return { ...row, updatedAt: context.ports.now(), fallback: input.fallback }
+    },
+  })
+  if (!changed) throw notFound(DASHBOARD_OBJECTS.CONTACT_PROPERTY, input.id)
+  return propertyViewOf(changed.after)
 }
 
 export const removeProperty = async (context: DashboardContext, input: z.output<typeof byId>) => {

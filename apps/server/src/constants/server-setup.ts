@@ -124,6 +124,11 @@ export const serverCertificateUnit = (host: string, paths: ServerSystemPaths): s
     '[Service]',
     'Type=oneshot',
     `ExecStart=/bin/sh -c '${copy}'`,
+    'NoNewPrivileges=true',
+    'ProtectSystem=strict',
+    `ReadWritePaths=${paths.dataDir}`,
+    'ProtectHome=true',
+    'PrivateTmp=true',
     '',
   ].join('\n')
 }
@@ -166,6 +171,7 @@ export const serverWrapper = (paths: ServerSystemPaths): string =>
     '    set -a',
     `    . ${paths.settingsFile}`,
     '    set +a',
+    `    cd ${paths.appDir}`,
     `    exec runuser -u ${SERVER_SERVICE_USER} -- ${paths.runtime} ${paths.program} "$@"`,
     '    ;;',
     'esac',

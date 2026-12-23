@@ -82,7 +82,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "Record<string, string>",
           "required": false,
-          "description": "Extra headers for the message, by name. Up to 20, and not the ones the platform writes itself."
+          "description": "Extra headers for the message, by name. Up to 20, and not the ones the platform writes itself. `In-Reply-To` and `References` join the email to the one it answers. The platform our cloud sends through does not take those two yet, so there the email goes out without them."
         },
         {
           "path": "tags",
@@ -540,7 +540,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 1,
           "type": "Record<string, string>",
           "required": false,
-          "description": "Extra headers for the message, by name. Up to 20, and not the ones the platform writes itself."
+          "description": "Extra headers for the message, by name. Up to 20, and not the ones the platform writes itself. `In-Reply-To` and `References` join the email to the one it answers. The platform our cloud sends through does not take those two yet, so there the email goes out without them."
         },
         {
           "path": "emails[].tags",
@@ -2367,7 +2367,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string | null",
           "required": true,
-          "description": "Why the text and the HTML of the message were not kept, in words: the storage of the plan was full when it arrived. `text` and `html` are `null` then, and the sender, the recipient, the subject and the files are kept as always. `null` when they were kept."
+          "description": "Why `text` and `html` are both `null`, in words. Either the storage of the plan was full when it arrived, and the sender, the recipient, the subject and the files are kept as always. Or it is an email from OpenSend with a secret in it, such as a sign-in code: its subject is masked, and only the person it was sent to can read it, signed in to the dashboard. `null` when the message was kept."
         },
         {
           "path": "messageId",
@@ -2910,7 +2910,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string | null",
           "required": true,
-          "description": "Why the text and the HTML of the message were not kept, in words: the storage of the plan was full when it arrived. `text` and `html` are `null` then, and the sender, the recipient, the subject and the files are kept as always. `null` when they were kept."
+          "description": "Why `text` and `html` are both `null`, in words. Either the storage of the plan was full when it arrived, and the sender, the recipient, the subject and the files are kept as always. Or it is an email from OpenSend with a secret in it, such as a sign-in code: its subject is masked, and only the person it was sent to can read it, signed in to the dashboard. `null` when the message was kept."
         },
         {
           "path": "messageId",
@@ -9076,7 +9076,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "rust": "let result = opensend.templates().edit(\"tmpl_02\", json!({\n    \"operations\": [\n        {\n            \"op\": \"update\",\n            \"id\": \"headline\",\n            \"set\": {\n                \"text\": \"Your week in review\",\n            },\n            \"style\": {\n                \"color\": \"#111111\",\n            },\n        },\n    ],\n}))?;",
         "cli": "opensend templates edit tmpl_02 \\\n  --operations '[{\"op\":\"update\",\"id\":\"headline\",\"set\":{\"text\":\"Your week in review\"},\"style\":{\"color\":\"#111111\"}}]'",
         "mcp": "{\n  \"name\": \"templates_edit\",\n  \"arguments\": {\n    \"id\": \"tmpl_02\",\n    \"operations\": [\n      {\n        \"op\": \"update\",\n        \"id\": \"headline\",\n        \"set\": {\n          \"text\": \"Your week in review\"\n        },\n        \"style\": {\n          \"color\": \"#111111\"\n        }\n      }\n    ]\n  }\n}",
-        "response": "{\n  \"object\": \"template\",\n  \"id\": \"tmpl_02\",\n  \"name\": \"Weekly digest\",\n  \"alias\": \"weekly-digest\",\n  \"status\": \"draft\",\n  \"subject\": \"Your week at a glance\",\n  \"html\": \"<!DOCTYPE html PUBLIC \\\"-//W3C//DTD XHTML 1.0 Transitional//EN\\\" \\\"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd\\\"><html dir=\\\"ltr\\\" lang=\\\"en\\\"><head><meta content=\\\"text/html; charset=UTF-8\\\" http-equiv=\\\"Content-Type\\\"/><meta name=\\\"x-apple-disable-message-reformatting\\\"/></head><body><table border=\\\"0\\\" width=\\\"100%\\\" cellPadding=\\\"0\\\" cellSpacing=\\\"0\\\" role=\\\"presentation\\\" align=\\\"center\\\"><tbody><tr><td><h1 style=\\\"color:#111111\\\">Your week in review</h1><p style=\\\"font-size:14px;line-height:24px;margin-top:16px;margin-bottom:16px\\\">{{SUMMARY}}</p></td></tr></tbody></table></body></html>\",\n  \"text\": \"Your week in review\\n\\n{{SUMMARY}}\",\n  \"from\": \"\",\n  \"replyTo\": \"\",\n  \"defaults\": {},\n  \"design\": {\n    \"body\": [\n      {\n        \"kind\": \"Heading\",\n        \"id\": \"headline\",\n        \"style\": {\n          \"color\": \"#111111\"\n        },\n        \"text\": \"Your week in review\"\n      },\n      {\n        \"kind\": \"Text\",\n        \"id\": \"summary\",\n        \"text\": \"{{SUMMARY}}\"\n      }\n    ]\n  },\n  \"layout\": \"split\",\n  \"variables\": [\n    \"SUMMARY\"\n  ],\n  \"version\": 0,\n  \"publishedAt\": null,\n  \"changed\": false,\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"createdAt\": \"2026-11-05T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"template\",\n  \"id\": \"tmpl_02\",\n  \"name\": \"Weekly digest\",\n  \"alias\": \"weekly-digest\",\n  \"status\": \"draft\",\n  \"subject\": \"Your week at a glance\",\n  \"html\": \"<!DOCTYPE html PUBLIC \\\"-//W3C//DTD XHTML 1.0 Transitional//EN\\\" \\\"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd\\\"><html dir=\\\"ltr\\\" lang=\\\"en\\\"><head><meta content=\\\"text/html; charset=UTF-8\\\" http-equiv=\\\"Content-Type\\\"/><meta name=\\\"x-apple-disable-message-reformatting\\\"/></head><body><table border=\\\"0\\\" width=\\\"100%\\\" cellPadding=\\\"0\\\" cellSpacing=\\\"0\\\" role=\\\"presentation\\\" align=\\\"center\\\"><tbody><tr><td><h1 style=\\\"color:#111111\\\">Your week in review</h1><p style=\\\"font-size:14px;line-height:24px;margin-top:16px;margin-bottom:16px\\\">{{SUMMARY}}</p></td></tr></tbody></table></body></html>\",\n  \"text\": \"Your week in review\\n\\n{{SUMMARY}}\",\n  \"from\": \"\",\n  \"replyTo\": \"\",\n  \"defaults\": {},\n  \"design\": {\n    \"body\": [\n      {\n        \"kind\": \"Heading\",\n        \"id\": \"headline\",\n        \"style\": {\n          \"color\": \"#111111\"\n        },\n        \"text\": \"Your week in review\"\n      },\n      {\n        \"kind\": \"Text\",\n        \"id\": \"summary\",\n        \"text\": \"{{SUMMARY}}\"\n      }\n    ]\n  },\n  \"layout\": \"split\",\n  \"variables\": [\n    \"SUMMARY\"\n  ],\n  \"version\": 0,\n  \"publishedAt\": null,\n  \"changed\": false,\n  \"updatedAt\": \"2026-11-27T09:30:00.001Z\",\n  \"createdAt\": \"2026-11-05T09:30:00.000Z\"\n}"
       }
     },
     {
@@ -12708,7 +12708,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "rust": "let result = opensend.images().add(json!({\n    \"url\": \"https://cdn.example.com/logo.png\",\n}))?;",
         "cli": "opensend images add --url https://cdn.example.com/logo.png",
         "mcp": "{\n  \"name\": \"images_add\",\n  \"arguments\": {\n    \"url\": \"https://cdn.example.com/logo.png\"\n  }\n}",
-        "response": "{\n  \"object\": \"image\",\n  \"id\": \"img_366370f5fd51b418111aa30a\",\n  \"kind\": \"image\",\n  \"url\": \"https://api.opensend.sh/v1/files/img_366370f5fd51b418111aa30a.png\",\n  \"source\": \"https://cdn.example.com/logo.png\",\n  \"origin\": \"address\",\n  \"status\": \"ready\",\n  \"type\": \"image/png\",\n  \"size\": 70,\n  \"reason\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"image\",\n  \"id\": \"img_366370f5fd51b418111aa30a\",\n  \"kind\": \"image\",\n  \"url\": \"https://api.opensend.sh/v1/files/img_366370f5fd51b418111aa30a.png\",\n  \"source\": \"https://cdn.example.com/logo.png\",\n  \"origin\": \"address\",\n  \"status\": \"ready\",\n  \"type\": \"image/png\",\n  \"size\": 70,\n  \"reason\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.001Z\"\n}"
       }
     },
     {
@@ -13093,7 +13093,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "rust": "let result = opensend.images().list(json!({\"status\": \"ready\"}))?;",
         "cli": "opensend images list --status ready",
         "mcp": "{\n  \"name\": \"images_list\",\n  \"arguments\": {\n    \"status\": \"ready\"\n  }\n}",
-        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"image\",\n      \"id\": \"img_366370f5fd51b418111aa30a\",\n      \"kind\": \"image\",\n      \"url\": \"https://api.opensend.sh/v1/files/img_366370f5fd51b418111aa30a.png\",\n      \"source\": \"https://cdn.example.com/logo.png\",\n      \"origin\": \"address\",\n      \"status\": \"ready\",\n      \"type\": \"image/png\",\n      \"size\": 70,\n      \"reason\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n      \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
+        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"image\",\n      \"id\": \"img_366370f5fd51b418111aa30a\",\n      \"kind\": \"image\",\n      \"url\": \"https://api.opensend.sh/v1/files/img_366370f5fd51b418111aa30a.png\",\n      \"source\": \"https://cdn.example.com/logo.png\",\n      \"origin\": \"address\",\n      \"status\": \"ready\",\n      \"type\": \"image/png\",\n      \"size\": 70,\n      \"reason\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n      \"updatedAt\": \"2026-11-27T09:30:00.001Z\"\n    }\n  ],\n  \"total\": 1,\n  \"hasMore\": false\n}"
       }
     },
     {
@@ -13241,7 +13241,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "rust": "let result = opensend.images().get(\"img_366370f5fd51b418111aa30a\")?;",
         "cli": "opensend images get img_366370f5fd51b418111aa30a",
         "mcp": "{\n  \"name\": \"images_get\",\n  \"arguments\": {\n    \"id\": \"img_366370f5fd51b418111aa30a\"\n  }\n}",
-        "response": "{\n  \"object\": \"image\",\n  \"id\": \"img_366370f5fd51b418111aa30a\",\n  \"kind\": \"image\",\n  \"url\": \"https://api.opensend.sh/v1/files/img_366370f5fd51b418111aa30a.png\",\n  \"source\": \"https://cdn.example.com/logo.png\",\n  \"origin\": \"address\",\n  \"status\": \"ready\",\n  \"type\": \"image/png\",\n  \"size\": 70,\n  \"reason\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"image\",\n  \"id\": \"img_366370f5fd51b418111aa30a\",\n  \"kind\": \"image\",\n  \"url\": \"https://api.opensend.sh/v1/files/img_366370f5fd51b418111aa30a.png\",\n  \"source\": \"https://cdn.example.com/logo.png\",\n  \"origin\": \"address\",\n  \"status\": \"ready\",\n  \"type\": \"image/png\",\n  \"size\": 70,\n  \"reason\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.001Z\"\n}"
       }
     },
     {
@@ -16635,7 +16635,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "broadcasts",
-      "description": "Sends the broadcast as it is saved now to the addresses you give, with \"[Test]\" before the subject, and leaves the broadcast as it is. It needs a sender, a subject and a message, and it is a real email that counts as one. Only `{{first_name}}`, `{{last_name}}`, `{{email}}` and `{{unsubscribe_url}}` are filled in, and the names and the link are empty unless the first address is a contact of the audience. A test key may send it to test addresses only, and the email is then simulated.",
+      "description": "Sends the broadcast as it is saved now to the addresses you give, with \"[Test]\" before the subject, and leaves the broadcast as it is. It needs a sender, a subject and a message, and it is a real email that counts as one. Only `{{first_name}}`, `{{last_name}}`, `{{email}}` and `{{unsubscribe_url}}` are filled in, and the names and the link are empty unless the first address is a contact of the audience and the key may read contacts, which one with sending access may not. A test key may send it to test addresses only, and the email is then simulated.",
       "input": [
         {
           "path": "id",
@@ -19319,7 +19319,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "rust": "let result = opensend.audiences().join(\"aud_02\", json!({\n    \"contact\": \"ada@example.com\",\n}))?;",
         "cli": "opensend audiences join aud_02 ada@example.com",
         "mcp": "{\n  \"name\": \"audiences_join\",\n  \"arguments\": {\n    \"id\": \"aud_02\",\n    \"contact\": \"ada@example.com\"\n  }\n}",
-        "response": "{\n  \"object\": \"contact\",\n  \"id\": \"con_486cf92a1e02a43d335e2ff1\",\n  \"email\": \"ada@example.com\",\n  \"firstName\": \"Ada\",\n  \"lastName\": \"Lovelace\",\n  \"status\": \"subscribed\",\n  \"unsubscribedAt\": null,\n  \"unsubscribeReason\": null,\n  \"properties\": {},\n  \"audienceIds\": [\n    \"aud_01\",\n    \"aud_02\"\n  ],\n  \"topics\": {},\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"contact\",\n  \"id\": \"con_486cf92a1e02a43d335e2ff1\",\n  \"email\": \"ada@example.com\",\n  \"firstName\": \"Ada\",\n  \"lastName\": \"Lovelace\",\n  \"status\": \"subscribed\",\n  \"unsubscribedAt\": null,\n  \"unsubscribeReason\": null,\n  \"properties\": {},\n  \"audienceIds\": [\n    \"aud_01\",\n    \"aud_02\"\n  ],\n  \"topics\": {},\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.001Z\"\n}"
       }
     },
     {
@@ -19469,7 +19469,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "rust": "let result = opensend.audiences().leave(\"aud_01\", json!({\n    \"contact\": \"ada@example.com\",\n}))?;",
         "cli": "opensend audiences leave aud_01 ada@example.com",
         "mcp": "{\n  \"name\": \"audiences_leave\",\n  \"arguments\": {\n    \"id\": \"aud_01\",\n    \"contact\": \"ada@example.com\"\n  }\n}",
-        "response": "{\n  \"object\": \"contact\",\n  \"id\": \"con_486cf92a1e02a43d335e2ff1\",\n  \"email\": \"ada@example.com\",\n  \"firstName\": \"Ada\",\n  \"lastName\": \"Lovelace\",\n  \"status\": \"subscribed\",\n  \"unsubscribedAt\": null,\n  \"unsubscribeReason\": null,\n  \"properties\": {},\n  \"audienceIds\": [],\n  \"topics\": {},\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"contact\",\n  \"id\": \"con_486cf92a1e02a43d335e2ff1\",\n  \"email\": \"ada@example.com\",\n  \"firstName\": \"Ada\",\n  \"lastName\": \"Lovelace\",\n  \"status\": \"subscribed\",\n  \"unsubscribedAt\": null,\n  \"unsubscribeReason\": null,\n  \"properties\": {},\n  \"audienceIds\": [],\n  \"topics\": {},\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.001Z\"\n}"
       }
     }
   ],
@@ -20209,7 +20209,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "rust": "let result = opensend.contacts().update(\"ada@example.com\", json!({\n    \"status\": \"unsubscribed\",\n}))?;",
         "cli": "opensend contacts update ada@example.com --status unsubscribed",
         "mcp": "{\n  \"name\": \"contacts_update\",\n  \"arguments\": {\n    \"id\": \"ada@example.com\",\n    \"status\": \"unsubscribed\"\n  }\n}",
-        "response": "{\n  \"object\": \"contact\",\n  \"id\": \"con_486cf92a1e02a43d335e2ff1\",\n  \"email\": \"ada@example.com\",\n  \"firstName\": \"Ada\",\n  \"lastName\": \"Lovelace\",\n  \"status\": \"unsubscribed\",\n  \"unsubscribedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"unsubscribeReason\": null,\n  \"properties\": {},\n  \"audienceIds\": [\n    \"aud_01\"\n  ],\n  \"topics\": {},\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"contact\",\n  \"id\": \"con_486cf92a1e02a43d335e2ff1\",\n  \"email\": \"ada@example.com\",\n  \"firstName\": \"Ada\",\n  \"lastName\": \"Lovelace\",\n  \"status\": \"unsubscribed\",\n  \"unsubscribedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"unsubscribeReason\": null,\n  \"properties\": {},\n  \"audienceIds\": [\n    \"aud_01\"\n  ],\n  \"topics\": {},\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.001Z\"\n}"
       }
     },
     {
@@ -21451,7 +21451,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "rust": "let result = opensend.topics().update(\"top_01\", json!({\"name\": \"Changelog\"}))?;",
         "cli": "opensend topics update top_01 --name Changelog",
         "mcp": "{\n  \"name\": \"topics_update\",\n  \"arguments\": {\n    \"id\": \"top_01\",\n    \"name\": \"Changelog\"\n  }\n}",
-        "response": "{\n  \"object\": \"topic\",\n  \"id\": \"top_01\",\n  \"name\": \"Changelog\",\n  \"description\": \"What changed, as it ships.\",\n  \"defaultSubscription\": \"opt_in\",\n  \"visibility\": \"public\",\n  \"subscription\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n}"
+        "response": "{\n  \"object\": \"topic\",\n  \"id\": \"top_01\",\n  \"name\": \"Changelog\",\n  \"description\": \"What changed, as it ships.\",\n  \"defaultSubscription\": \"opt_in\",\n  \"visibility\": \"public\",\n  \"subscription\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.001Z\"\n}"
       }
     },
     {
@@ -50963,7 +50963,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
           "depth": 0,
           "type": "string",
           "required": false,
-          "description": "The period to count: `today`, `week`, `month`, `year`, `all` or `custom`. Without it you get the last month.",
+          "description": "The period to count: `today`, `week`, `month`, `year`, `all` or `custom`, which holds 3,660 days at most. Without it you get the last month.",
           "values": [
             "today",
             "week",
@@ -52849,7 +52849,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "imports",
-      "description": "Brings a Resend account over: its domains, suppression list, segments as audiences, contacts with their properties and topics, templates, draft broadcasts, webhooks, event definitions and automations, and the names of its API keys, listed in the report for you to enroll. It runs in the background, one import at a time in a workspace, and leaves out the contacts the plan has no room for. It can be run again without making anything twice: a contact already here joins the audiences of its segments, is unsubscribed when Resend has it unsubscribed, and takes the property values and topic choices it has there. Nothing arrives in a state that sends: an automation comes as a draft to check and publish, and one that cannot work the same way here is named and left out. The key is kept sealed only while the import runs, and an import still running a day after it started stops as `failed`.",
+      "description": "Brings a Resend account over: its domains, suppression list, segments as audiences, contacts with their properties and topics, templates, draft broadcasts, webhooks, event definitions and automations, and the names of its API keys, listed in the report for you to enroll. It runs in the background, one import at a time in a workspace, and leaves out the contacts the plan has no room for. It can be run again without making anything twice: a contact already here joins the audiences of its segments, is unsubscribed when Resend has it unsubscribed, and takes the property values and topic choices it has there, but a topic somebody left here stays left. Nothing arrives in a state that sends: an automation comes as a draft to check and publish, and one that cannot work the same way here is named and left out. The key is kept sealed only while the import runs, and an import still running a day after it started stops as `failed`.",
       "input": [
         {
           "path": "source",
@@ -56832,7 +56832,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": true,
       "signedIn": false,
       "namespace": "account",
-      "description": "Who is asking and every workspace they can open. For a person it also joins any workspace they were invited to.",
+      "description": "Who is asking and every workspace they can open. A workspace a person was invited to is not one of them until they join it.",
       "input": [],
       "output": [
         {
@@ -57131,7 +57131,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": false,
       "signedIn": true,
       "namespace": "account",
-      "description": "Sends a code to a new address for the signed-in person. The account signs in with that address once the code comes back through `account.verify`. It answers a signed-in person only, and asks for a two-factor code while two-factor authentication is on.",
+      "description": "Sends a code to a new address for the signed-in person. The account signs in with that address once the code comes back through `account.verify`. It answers a signed-in person only. While two-factor authentication is on it asks for a two-factor code, and otherwise for a sign-in of the last 15 minutes.",
       "input": [
         {
           "path": "email",
@@ -57201,7 +57201,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
       "sdk": false,
       "signedIn": true,
       "namespace": "account",
-      "description": "Takes the code sent by `account.edit` and makes the new address the one the account signs in with. The old address is told. It answers a signed-in person only.",
+      "description": "Takes the code sent by `account.edit` and makes the new address the one the account signs in with. The old address is told, and every other browser the person was signed in with is signed out. It answers a signed-in person only.",
       "input": [
         {
           "path": "email",
@@ -57458,6 +57458,292 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "mcp": null,
         "response": "{\n  \"object\": \"account\",\n  \"id\": \"usr_demo\",\n  \"deleted\": true\n}"
       }
+    },
+    {
+      "name": "account.inspect",
+      "call": "inspect",
+      "title": "List your invitations",
+      "verb": "GET",
+      "path": "/v1/account/invitations",
+      "scope": "account:read",
+      "effect": "read",
+      "tool": null,
+      "command": null,
+      "sdk": false,
+      "signedIn": true,
+      "namespace": "account",
+      "description": "The workspaces the signed-in person was invited to and has not joined: who invited them, the role they would have and until when it works. Nobody joins a workspace by signing in. It answers a signed-in person only: an API key has no address to invite.",
+      "input": [],
+      "output": [
+        {
+          "path": "object",
+          "depth": 0,
+          "type": "\"account\"",
+          "required": true,
+          "description": "Always `account`."
+        },
+        {
+          "path": "invitations",
+          "depth": 0,
+          "type": "object[]",
+          "required": true,
+          "description": "The invitations to the address of the signed-in person that still work."
+        },
+        {
+          "path": "invitations[].id",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The id of the invitation, which `account.join` and `account.decline` take."
+        },
+        {
+          "path": "invitations[].workspace",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The name of the workspace."
+        },
+        {
+          "path": "invitations[].image",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The address of the picture of the workspace, or `null` when it has none."
+        },
+        {
+          "path": "invitations[].role",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The role the person would have there.",
+          "values": [
+            "owner",
+            "admin",
+            "member",
+            "viewer"
+          ]
+        },
+        {
+          "path": "invitations[].invitedBy",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The name of the person or of the API key that sent the invitation."
+        },
+        {
+          "path": "invitations[].expiresAt",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "When the invitation stops working, as an ISO 8601 time, or `null` when it does not."
+        }
+      ],
+      "example": {
+        "curl": "curl \"$OPENSEND_API_URL/v1/account/invitations\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
+        "sdk": null,
+        "python": null,
+        "ruby": null,
+        "go": null,
+        "php": null,
+        "java": null,
+        "dotnet": null,
+        "rust": null,
+        "cli": null,
+        "mcp": null,
+        "response": "{\n  \"object\": \"account\",\n  \"invitations\": [\n    {\n      \"id\": \"mem_harbor\",\n      \"workspace\": \"Harbor\",\n      \"image\": null,\n      \"role\": \"member\",\n      \"invitedBy\": \"Grace Hopper\",\n      \"expiresAt\": \"2026-12-04T09:30:00.000Z\"\n    }\n  ]\n}"
+      }
+    },
+    {
+      "name": "account.join",
+      "call": "join",
+      "title": "Join a workspace",
+      "verb": "POST",
+      "path": "/v1/account/invitations/{id}/join",
+      "scope": "account:read",
+      "effect": "write",
+      "tool": null,
+      "command": null,
+      "sdk": false,
+      "signedIn": true,
+      "namespace": "account",
+      "description": "Accepts an invitation of the signed-in person, who is a member of the workspace from then on, with the role they were invited with. The people there see their name, their address and when they were last active. It answers a signed-in person only.",
+      "input": [
+        {
+          "path": "id",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The id of the item.",
+          "note": "Up to 64 characters."
+        }
+      ],
+      "output": [
+        {
+          "path": "id",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The id of the workspace."
+        },
+        {
+          "path": "name",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The name of the workspace."
+        },
+        {
+          "path": "image",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "The address of the picture of the workspace, or `null` when it has none."
+        },
+        {
+          "path": "plan",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The id of the plan the workspace is on: `free`, `starter`, `pro` or `max`, `self_hosted` on a server a team hosts itself, or `none` while a workspace that has to be paid for waits for its plan."
+        },
+        {
+          "path": "role",
+          "depth": 0,
+          "type": "string | null",
+          "required": true,
+          "description": "The role of the person there, or `null` for an API key.",
+          "values": [
+            "owner",
+            "admin",
+            "member",
+            "viewer"
+          ]
+        },
+        {
+          "path": "current",
+          "depth": 0,
+          "type": "boolean",
+          "required": true,
+          "description": "Whether this is the workspace the request acts in."
+        }
+      ],
+      "example": {
+        "curl": "curl -X POST \"$OPENSEND_API_URL/v1/account/invitations/mem_harbor/join\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{}'",
+        "sdk": null,
+        "python": null,
+        "ruby": null,
+        "go": null,
+        "php": null,
+        "java": null,
+        "dotnet": null,
+        "rust": null,
+        "cli": null,
+        "mcp": null,
+        "response": "{\n  \"id\": \"ws_harbor\",\n  \"name\": \"Harbor\",\n  \"image\": null,\n  \"plan\": \"growth\",\n  \"role\": \"member\",\n  \"current\": false\n}"
+      }
+    },
+    {
+      "name": "account.decline",
+      "call": "decline",
+      "title": "Decline an invitation",
+      "verb": "DELETE",
+      "path": "/v1/account/invitations/{id}",
+      "scope": "account:read",
+      "effect": "destroy",
+      "tool": null,
+      "command": null,
+      "sdk": false,
+      "signedIn": true,
+      "namespace": "account",
+      "description": "Turns down an invitation of the signed-in person. It leaves the team list of the workspace and frees its seat, nobody is emailed, and the workspace can invite the address again. It answers a signed-in person only, with the invitations that are left.",
+      "input": [
+        {
+          "path": "id",
+          "depth": 0,
+          "type": "string",
+          "required": true,
+          "description": "The id of the item.",
+          "note": "Up to 64 characters."
+        }
+      ],
+      "output": [
+        {
+          "path": "object",
+          "depth": 0,
+          "type": "\"account\"",
+          "required": true,
+          "description": "Always `account`."
+        },
+        {
+          "path": "invitations",
+          "depth": 0,
+          "type": "object[]",
+          "required": true,
+          "description": "The invitations to the address of the signed-in person that still work."
+        },
+        {
+          "path": "invitations[].id",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The id of the invitation, which `account.join` and `account.decline` take."
+        },
+        {
+          "path": "invitations[].workspace",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The name of the workspace."
+        },
+        {
+          "path": "invitations[].image",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "The address of the picture of the workspace, or `null` when it has none."
+        },
+        {
+          "path": "invitations[].role",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The role the person would have there.",
+          "values": [
+            "owner",
+            "admin",
+            "member",
+            "viewer"
+          ]
+        },
+        {
+          "path": "invitations[].invitedBy",
+          "depth": 1,
+          "type": "string",
+          "required": true,
+          "description": "The name of the person or of the API key that sent the invitation."
+        },
+        {
+          "path": "invitations[].expiresAt",
+          "depth": 1,
+          "type": "string | null",
+          "required": true,
+          "description": "When the invitation stops working, as an ISO 8601 time, or `null` when it does not."
+        }
+      ],
+      "example": {
+        "curl": "curl -X DELETE \"$OPENSEND_API_URL/v1/account/invitations/mem_harbor\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
+        "sdk": null,
+        "python": null,
+        "ruby": null,
+        "go": null,
+        "php": null,
+        "java": null,
+        "dotnet": null,
+        "rust": null,
+        "cli": null,
+        "mcp": null,
+        "response": "{\n  \"object\": \"account\",\n  \"invitations\": []\n}"
+      }
     }
   ],
   "methods": [
@@ -57630,7 +57916,8 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
             "connect",
             "disconnect",
             "claim",
-            "dns"
+            "dns",
+            "decline"
           ]
         },
         {
@@ -57786,7 +58073,7 @@ export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
         "rust": "let result = opensend.methods().list(json!({\"namespace\": \"account\"}))?;",
         "cli": "opensend methods list --namespace account",
         "mcp": "{\n  \"name\": \"methods_list\",\n  \"arguments\": {\n    \"namespace\": \"account\"\n  }\n}",
-        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"method\",\n      \"name\": \"account.get\",\n      \"namespace\": \"account\",\n      \"call\": \"get\",\n      \"kind\": \"query\",\n      \"title\": \"Retrieve account\",\n      \"description\": \"Who is asking and every workspace they can open. For a person it also joins any workspace they were invited to.\",\n      \"ask\": \"Which workspaces can I open?\",\n      \"effect\": \"read\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"GET\",\n        \"path\": \"/v1/account\"\n      },\n      \"tool\": \"account_get\",\n      \"sample\": {}\n    },\n    {\n      \"object\": \"method\",\n      \"name\": \"account.update\",\n      \"namespace\": \"account\",\n      \"call\": \"update\",\n      \"kind\": \"mutation\",\n      \"title\": \"Update account\",\n      \"description\": \"Changes the name or the picture of the signed-in person, in every workspace they are in. It answers a signed-in person only: an API key is not a person and has neither.\",\n      \"ask\": \"Change my name to Ada Lovelace.\",\n      \"effect\": \"write\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"PATCH\",\n        \"path\": \"/v1/account\"\n      },\n      \"tool\": null,\n      \"sample\": {\n        \"name\": \"Ada Lovelace\"\n      }\n    },\n    {\n      \"object\": \"method\",\n      \"name\": \"account.edit\",\n      \"namespace\": \"account\",\n      \"call\": \"edit\",\n      \"kind\": \"mutation\",\n      \"title\": \"Change sign-in address\",\n      \"description\": \"Sends a code to a new address for the signed-in person. The account signs in with that address once the code comes back through `account.verify`. It answers a signed-in person only, and asks for a two-factor code while two-factor authentication is on.\",\n      \"ask\": \"Sign me in with ada@example.org from now on.\",\n      \"effect\": \"write\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"POST\",\n        \"path\": \"/v1/account/email\"\n      },\n      \"tool\": null,\n      \"sample\": {\n        \"email\": \"ada@example.org\",\n        \"twoFactorCode\": \"123456\"\n      }\n    },\n    {\n      \"object\": \"method\",\n      \"name\": \"account.verify\",\n      \"namespace\": \"account\",\n      \"call\": \"verify\",\n      \"kind\": \"mutation\",\n      \"title\": \"Confirm sign-in address\",\n      \"description\": \"Takes the code sent by `account.edit` and makes the new address the one the account signs in with. The old address is told. It answers a signed-in person only.\",\n      \"ask\": \"The code is 235754.\",\n      \"effect\": \"write\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"POST\",\n        \"path\": \"/v1/account/email/verify\"\n      },\n      \"tool\": null,\n      \"sample\": {\n        \"email\": \"ada@example.org\",\n        \"code\": \"235754\"\n      }\n    },\n    {\n      \"object\": \"method\",\n      \"name\": \"account.remove\",\n      \"namespace\": \"account\",\n      \"call\": \"remove\",\n      \"kind\": \"mutation\",\n      \"title\": \"Delete account\",\n      \"description\": \"Deletes the signed-in person: their sign-in, their sessions, their visits and chats, their place in every workspace, the keys of the programs they signed in, and every workspace they own that nobody else works in. Only that person can, signed in, by sending the address they sign in with, and with a two-factor code while two-factor authentication is on. It is refused while they own a workspace other people work in or one on a paid plan, and on a server a team hosts itself while they own the server. It cannot be undone.\",\n      \"ask\": \"Delete my account.\",\n      \"effect\": \"destroy\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"DELETE\",\n        \"path\": \"/v1/account\"\n      },\n      \"tool\": null,\n      \"sample\": {\n        \"confirm\": \"ada@example.com\",\n        \"twoFactorCode\": \"123456\"\n      }\n    }\n  ],\n  \"total\": 5,\n  \"hasMore\": false\n}"
+        "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"method\",\n      \"name\": \"account.get\",\n      \"namespace\": \"account\",\n      \"call\": \"get\",\n      \"kind\": \"query\",\n      \"title\": \"Retrieve account\",\n      \"description\": \"Who is asking and every workspace they can open. A workspace a person was invited to is not one of them until they join it.\",\n      \"ask\": \"Which workspaces can I open?\",\n      \"effect\": \"read\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"GET\",\n        \"path\": \"/v1/account\"\n      },\n      \"tool\": \"account_get\",\n      \"sample\": {}\n    },\n    {\n      \"object\": \"method\",\n      \"name\": \"account.update\",\n      \"namespace\": \"account\",\n      \"call\": \"update\",\n      \"kind\": \"mutation\",\n      \"title\": \"Update account\",\n      \"description\": \"Changes the name or the picture of the signed-in person, in every workspace they are in. It answers a signed-in person only: an API key is not a person and has neither.\",\n      \"ask\": \"Change my name to Ada Lovelace.\",\n      \"effect\": \"write\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"PATCH\",\n        \"path\": \"/v1/account\"\n      },\n      \"tool\": null,\n      \"sample\": {\n        \"name\": \"Ada Lovelace\"\n      }\n    },\n    {\n      \"object\": \"method\",\n      \"name\": \"account.edit\",\n      \"namespace\": \"account\",\n      \"call\": \"edit\",\n      \"kind\": \"mutation\",\n      \"title\": \"Change sign-in address\",\n      \"description\": \"Sends a code to a new address for the signed-in person. The account signs in with that address once the code comes back through `account.verify`. It answers a signed-in person only. While two-factor authentication is on it asks for a two-factor code, and otherwise for a sign-in of the last 15 minutes.\",\n      \"ask\": \"Sign me in with ada@example.org from now on.\",\n      \"effect\": \"write\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"POST\",\n        \"path\": \"/v1/account/email\"\n      },\n      \"tool\": null,\n      \"sample\": {\n        \"email\": \"ada@example.org\",\n        \"twoFactorCode\": \"123456\"\n      }\n    },\n    {\n      \"object\": \"method\",\n      \"name\": \"account.verify\",\n      \"namespace\": \"account\",\n      \"call\": \"verify\",\n      \"kind\": \"mutation\",\n      \"title\": \"Confirm sign-in address\",\n      \"description\": \"Takes the code sent by `account.edit` and makes the new address the one the account signs in with. The old address is told, and every other browser the person was signed in with is signed out. It answers a signed-in person only.\",\n      \"ask\": \"The code is 235754.\",\n      \"effect\": \"write\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"POST\",\n        \"path\": \"/v1/account/email/verify\"\n      },\n      \"tool\": null,\n      \"sample\": {\n        \"email\": \"ada@example.org\",\n        \"code\": \"235754\"\n      }\n    },\n    {\n      \"object\": \"method\",\n      \"name\": \"account.remove\",\n      \"namespace\": \"account\",\n      \"call\": \"remove\",\n      \"kind\": \"mutation\",\n      \"title\": \"Delete account\",\n      \"description\": \"Deletes the signed-in person: their sign-in, their sessions, their visits and chats, their place in every workspace, the keys of the programs they signed in, and every workspace they own that nobody else works in. Only that person can, signed in, by sending the address they sign in with, and with a two-factor code while two-factor authentication is on. It is refused while they own a workspace other people work in or one on a paid plan, and on a server a team hosts itself while they own the server. It cannot be undone.\",\n      \"ask\": \"Delete my account.\",\n      \"effect\": \"destroy\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"DELETE\",\n        \"path\": \"/v1/account\"\n      },\n      \"tool\": null,\n      \"sample\": {\n        \"confirm\": \"ada@example.com\",\n        \"twoFactorCode\": \"123456\"\n      }\n    },\n    {\n      \"object\": \"method\",\n      \"name\": \"account.inspect\",\n      \"namespace\": \"account\",\n      \"call\": \"inspect\",\n      \"kind\": \"query\",\n      \"title\": \"List your invitations\",\n      \"description\": \"The workspaces the signed-in person was invited to and has not joined: who invited them, the role they would have and until when it works. Nobody joins a workspace by signing in. It answers a signed-in person only: an API key has no address to invite.\",\n      \"ask\": \"Was I invited to a workspace?\",\n      \"effect\": \"read\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"GET\",\n        \"path\": \"/v1/account/invitations\"\n      },\n      \"tool\": null,\n      \"sample\": {}\n    },\n    {\n      \"object\": \"method\",\n      \"name\": \"account.join\",\n      \"namespace\": \"account\",\n      \"call\": \"join\",\n      \"kind\": \"mutation\",\n      \"title\": \"Join a workspace\",\n      \"description\": \"Accepts an invitation of the signed-in person, who is a member of the workspace from then on, with the role they were invited with. The people there see their name, their address and when they were last active. It answers a signed-in person only.\",\n      \"ask\": \"Join the workspace Grace invited me to.\",\n      \"effect\": \"write\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"POST\",\n        \"path\": \"/v1/account/invitations/{id}/join\"\n      },\n      \"tool\": null,\n      \"sample\": {\n        \"id\": \"mem_harbor\"\n      }\n    },\n    {\n      \"object\": \"method\",\n      \"name\": \"account.decline\",\n      \"namespace\": \"account\",\n      \"call\": \"decline\",\n      \"kind\": \"mutation\",\n      \"title\": \"Decline an invitation\",\n      \"description\": \"Turns down an invitation of the signed-in person. It leaves the team list of the workspace and frees its seat, nobody is emailed, and the workspace can invite the address again. It answers a signed-in person only, with the invitations that are left.\",\n      \"ask\": \"Turn down the invitation to Harbor.\",\n      \"effect\": \"destroy\",\n      \"scope\": \"account:read\",\n      \"http\": {\n        \"method\": \"DELETE\",\n        \"path\": \"/v1/account/invitations/{id}\"\n      },\n      \"tool\": null,\n      \"sample\": {\n        \"id\": \"mem_harbor\"\n      }\n    }\n  ],\n  \"total\": 8,\n  \"hasMore\": false\n}"
       }
     }
   ],

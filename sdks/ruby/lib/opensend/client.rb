@@ -26,6 +26,7 @@ module OpenSend
     HTTP = "http"
     JSON_TYPE = "application/json"
     ID = "id"
+    ID_PARAM = ":id"
     IDEMPOTENCY_FIELD = "idempotencyKey"
     WASM = "wasm"
     UNDEFINED = "undefined"
@@ -68,6 +69,7 @@ module OpenSend
       :HTTP,
       :JSON_TYPE,
       :ID,
+      :ID_PARAM,
       :IDEMPOTENCY_FIELD,
       :WASM,
       :UNDEFINED,
@@ -207,7 +209,7 @@ module OpenSend
     end
 
     def request_of(name, verb, path, id, params, fields)
-      if id.is_a?(Hash) && params.nil?
+      if id.is_a?(Hash) && params.nil? && !beside_id?(path, fields)
         params = id
         id = nil
       end
@@ -219,6 +221,12 @@ module OpenSend
       return [target, JSON.generate(jsonable(input))] if BODY_VERBS.include?(verb)
 
       ["#{target}#{query(input)}", nil]
+    end
+
+    def beside_id?(path, fields)
+      return false unless path.include?(ID_PARAM)
+
+      fields.to_h.any? { |key, _value| key.to_s != IDEMPOTENCY_FIELD }
     end
 
     def segment(name, param, input)

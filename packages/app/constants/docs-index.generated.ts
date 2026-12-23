@@ -2102,6 +2102,45 @@ export const DOCS_INDEX: DashboardDocsIndex = {
           "command": null,
           "sdk": false,
           "signedIn": true
+        },
+        {
+          "name": "account.inspect",
+          "call": "inspect",
+          "title": "List your invitations",
+          "verb": "GET",
+          "path": "/v1/account/invitations",
+          "scope": "account:read",
+          "effect": "read",
+          "tool": null,
+          "command": null,
+          "sdk": false,
+          "signedIn": true
+        },
+        {
+          "name": "account.join",
+          "call": "join",
+          "title": "Join a workspace",
+          "verb": "POST",
+          "path": "/v1/account/invitations/{id}/join",
+          "scope": "account:read",
+          "effect": "write",
+          "tool": null,
+          "command": null,
+          "sdk": false,
+          "signedIn": true
+        },
+        {
+          "name": "account.decline",
+          "call": "decline",
+          "title": "Decline an invitation",
+          "verb": "DELETE",
+          "path": "/v1/account/invitations/{id}",
+          "scope": "account:read",
+          "effect": "destroy",
+          "tool": null,
+          "command": null,
+          "sdk": false,
+          "signedIn": true
         }
       ]
     },
@@ -2665,6 +2704,9 @@ export const DOCS_INDEX: DashboardDocsIndex = {
         "account.edit",
         "account.verify",
         "account.remove",
+        "account.inspect",
+        "account.join",
+        "account.decline",
         "members.inspect",
         "members.edit"
       ]
@@ -3593,6 +3635,30 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "message": "The mail service did not take the code. The address did not change. Try again in a moment."
     },
     {
+      "code": "sign_in_stale",
+      "status": 403,
+      "type": "permission_error",
+      "message": "Sign in again first. Without two-factor authentication, the sign-in address changes only within 15 minutes of signing in."
+    },
+    {
+      "code": "invitation_gone",
+      "status": 404,
+      "type": "not_found_error",
+      "message": "No invitation with that id waits for you. It was withdrawn, it ran out, or it was sent to another address."
+    },
+    {
+      "code": "invitation_full",
+      "status": 409,
+      "type": "conflict_error",
+      "message": "Every seat of that workspace is taken. Ask whoever invited you to make room, then join."
+    },
+    {
+      "code": "access_too_short",
+      "status": 403,
+      "type": "permission_error",
+      "message": "This access lasts one hour, and what a member may do lasts longer. Invite people and change their roles in the dashboard, or with an API key made there."
+    },
+    {
       "code": "dns_off",
       "status": 409,
       "type": "conflict_error",
@@ -3702,12 +3768,12 @@ export const DOCS_INDEX: DashboardDocsIndex = {
     {
       "type": "contact.updated",
       "description": "A contact changed: its names, its status, its properties or the audiences it is in. `data` is the contact as it is now.",
-      "payload": "{\n  \"id\": \"evt_21\",\n  \"type\": \"contact.updated\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"contact\",\n    \"id\": \"con_f47d6bda8c9353176c150f10\",\n    \"email\": \"katherine@example.com\",\n    \"firstName\": \"Katherine\",\n    \"lastName\": \"Johnson\",\n    \"status\": \"subscribed\",\n    \"unsubscribedAt\": null,\n    \"unsubscribeReason\": null,\n    \"properties\": {},\n    \"audienceIds\": [\n      \"aud_01\"\n    ],\n    \"topics\": {},\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n  }\n}"
+      "payload": "{\n  \"id\": \"evt_21\",\n  \"type\": \"contact.updated\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"contact\",\n    \"id\": \"con_f47d6bda8c9353176c150f10\",\n    \"email\": \"katherine@example.com\",\n    \"firstName\": \"Katherine\",\n    \"lastName\": \"Johnson\",\n    \"status\": \"subscribed\",\n    \"unsubscribedAt\": null,\n    \"unsubscribeReason\": null,\n    \"properties\": {},\n    \"audienceIds\": [\n      \"aud_01\"\n    ],\n    \"topics\": {},\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"updatedAt\": \"2026-11-27T09:30:00.001Z\"\n  }\n}"
     },
     {
       "type": "contact.deleted",
       "description": "A contact was deleted. `data` is the contact as it last was.",
-      "payload": "{\n  \"id\": \"evt_23\",\n  \"type\": \"contact.deleted\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"contact\",\n    \"id\": \"con_f47d6bda8c9353176c150f10\",\n    \"email\": \"katherine@example.com\",\n    \"firstName\": \"Katherine\",\n    \"lastName\": \"Johnson\",\n    \"status\": \"subscribed\",\n    \"unsubscribedAt\": null,\n    \"unsubscribeReason\": null,\n    \"properties\": {},\n    \"audienceIds\": [\n      \"aud_01\"\n    ],\n    \"topics\": {\n      \"top_02\": \"opt_out\"\n    },\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n  }\n}"
+      "payload": "{\n  \"id\": \"evt_23\",\n  \"type\": \"contact.deleted\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"contact\",\n    \"id\": \"con_f47d6bda8c9353176c150f10\",\n    \"email\": \"katherine@example.com\",\n    \"firstName\": \"Katherine\",\n    \"lastName\": \"Johnson\",\n    \"status\": \"subscribed\",\n    \"unsubscribedAt\": null,\n    \"unsubscribeReason\": null,\n    \"properties\": {},\n    \"audienceIds\": [\n      \"aud_01\"\n    ],\n    \"topics\": {\n      \"top_02\": \"opt_out\"\n    },\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"updatedAt\": \"2026-11-27T09:30:00.002Z\"\n  }\n}"
     },
     {
       "type": "contact.topics.updated",
@@ -3722,12 +3788,12 @@ export const DOCS_INDEX: DashboardDocsIndex = {
     {
       "type": "topic.updated",
       "description": "A topic was renamed or changed. `data` is the topic as it is now.",
-      "payload": "{\n  \"id\": \"evt_19\",\n  \"type\": \"topic.updated\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"topic\",\n    \"id\": \"top_02\",\n    \"name\": \"Product news\",\n    \"description\": \"What is new, twice a month.\",\n    \"defaultSubscription\": \"opt_in\",\n    \"visibility\": \"public\",\n    \"subscription\": null,\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n  }\n}"
+      "payload": "{\n  \"id\": \"evt_19\",\n  \"type\": \"topic.updated\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"topic\",\n    \"id\": \"top_02\",\n    \"name\": \"Product news\",\n    \"description\": \"What is new, twice a month.\",\n    \"defaultSubscription\": \"opt_in\",\n    \"visibility\": \"public\",\n    \"subscription\": null,\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"updatedAt\": \"2026-11-27T09:30:00.001Z\"\n  }\n}"
     },
     {
       "type": "topic.deleted",
       "description": "A topic was deleted. `data` is the topic as it last was.",
-      "payload": "{\n  \"id\": \"evt_24\",\n  \"type\": \"topic.deleted\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"topic\",\n    \"id\": \"top_02\",\n    \"name\": \"Product news\",\n    \"description\": \"What is new, twice a month.\",\n    \"defaultSubscription\": \"opt_in\",\n    \"visibility\": \"public\",\n    \"subscription\": null,\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n  }\n}"
+      "payload": "{\n  \"id\": \"evt_24\",\n  \"type\": \"topic.deleted\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"topic\",\n    \"id\": \"top_02\",\n    \"name\": \"Product news\",\n    \"description\": \"What is new, twice a month.\",\n    \"defaultSubscription\": \"opt_in\",\n    \"visibility\": \"public\",\n    \"subscription\": null,\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"updatedAt\": \"2026-11-27T09:30:00.001Z\"\n  }\n}"
     },
     {
       "type": "domain.created",
@@ -4130,7 +4196,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
   "laravel": {
     "package": "opensend/laravel",
     "module": "OpenSend\\Laravel",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "floor": "8.2",
     "frameworks": [
       "12",

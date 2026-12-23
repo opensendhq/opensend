@@ -15,9 +15,9 @@ const APP = 'https://app.example.com'
 const SITE = 'https://example.com'
 const SIGNED_IN = `${DASHBOARD_SIGNED_IN_COOKIE}=${DASHBOARD_SIGNED_IN_VALUE}`
 
-const scriptFor = (env: Record<string, string>): string => {
+const scriptFor = (env: Record<string, string>, name = 'DASHBOARD_BOOT_REDIRECT'): string => {
   const run = Bun.spawnSync(
-    ['bun', '-e', `import { DASHBOARD_BOOT_REDIRECT } from ${JSON.stringify(ROOT_FILE)}; console.log(DASHBOARD_BOOT_REDIRECT)`],
+    ['bun', '-e', `import { ${name} } from ${JSON.stringify(ROOT_FILE)}; console.log(${name})`],
     {
       env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '', ...env },
       cwd: join(import.meta.dir, '../../../packages/app'),
@@ -72,6 +72,38 @@ const leaves = (script: string, address: string, cookie = ''): string | null => 
   return target
 }
 
+const openedAt = (script: string, address: string, cookie = ''): { address: string; left: string | null } => {
+  const url = new URL(address, 'https://here.example')
+  let left: string | null = null
+  const location = {
+    get href() {
+      return url.href
+    },
+    get pathname() {
+      return url.pathname
+    },
+    get search() {
+      return url.search
+    },
+    get hash() {
+      return url.hash
+    },
+    replace: (to: string) => {
+      left = to
+    },
+  }
+  const history = {
+    state: { kept: true },
+    replaceState: (state: unknown, _title: string, to: URL) => {
+      expect(state).toEqual({ kept: true })
+      url.href = String(to)
+    },
+  }
+  const document = { cookie, documentElement: { style: {} } }
+  new Function('location', 'history', 'document', script)(location, history, document)
+  return { address: `${url.pathname}${url.search}${url.hash}`, left }
+}
+
 describe('where a page goes before it is painted', () => {
   test('the site sends every app address to the app, an old dashboard address without its prefix', () => {
     const script = scriptFor({ VITE_PUBLIC_APP_URL: APP, VITE_PUBLIC_SITE_URL: SITE })
@@ -117,6 +149,58 @@ describe('where a page goes before it is painted', () => {
     expect(leaves(script, '/docs/self-hosting')).toBe(`${PRODUCT_SITE_URL}/docs/self-hosting`)
     expect(leaves(script, '/')).toBe('/auth?next=%2F')
     expect(leaves(script, '/setup')).toBeNull()
+  })
+})
+
+describe('an address made to lead away', () => {
+  const AWAY = [
+    '/dashboard//evil.example/sign-in',
+    '/dashboard///evil.example',
+    '/dashboard/\\evil.example/sign-in',
+    '/dashboard/\\/evil.example?x=1#top',
+    '/dashboard//evil.example%2F..',
+  ]
+
+  test('stays on the host it was opened on, or goes to the app, whichever page reads it', () => {
+    const own = { VITE_PUBLIC_SURFACE: 'dashboard' }
+    const script = scriptFor(own)
+    const links = linksFor(own, AWAY)
+    AWAY.forEach((address, index) => {
+      for (const target of [leaves(script, address), leaves(script, address, SIGNED_IN), links[index]!]) {
+        expect({ address, origin: new URL(target!, 'https://here.example').origin }).toEqual({ address, origin: 'https://here.example' })
+        expect(target).toStartWith('/evil.example')
+      }
+    })
+    const site = { VITE_PUBLIC_APP_URL: APP, VITE_PUBLIC_SITE_URL: SITE }
+    const fromSite = scriptFor(site)
+    for (const address of AWAY) expect(new URL(leaves(fromSite, address)!).origin).toBe(APP)
+    for (const target of linksFor(site, AWAY)) expect(new URL(target!).origin).toBe(APP)
+  })
+
+  test('is not followed after a sign-in either', () => {
+    const script = scriptFor({ VITE_PUBLIC_SURFACE: 'dashboard' })
+    const first = leaves(script, `/auth?next=${encodeURIComponent('/dashboard//evil.example/sign-in')}`, SIGNED_IN)
+    expect(first).toBe('/dashboard//evil.example/sign-in')
+    expect(leaves(script, first!, SIGNED_IN)).toBe('/evil.example/sign-in')
+  })
+})
+
+describe('the token a payment comes back with', () => {
+  test('is out of the address before anything reads it, and the rest of the address stays', () => {
+    const script = scriptFor({ VITE_PUBLIC_SURFACE: 'dashboard', VITE_PUBLIC_SITE_URL: SITE }, 'DASHBOARD_PREPAINT')
+    expect(openedAt(script, '/settings?tab=billing&customer_session_token=polar_cst_1#plan', SIGNED_IN)).toEqual({
+      address: '/settings?tab=billing#plan',
+      left: null,
+    })
+    expect(openedAt(script, '/?workspace=ws_1&paid=1&customer_session_token=polar_cst_1&customer_session_token=2', SIGNED_IN)).toEqual({
+      address: '/?workspace=ws_1&paid=1',
+      left: null,
+    })
+    expect(openedAt(script, '/settings?customer_session_token=polar_cst_1')).toEqual({
+      address: '/settings',
+      left: '/auth?next=%2Fsettings',
+    })
+    expect(openedAt(script, '/emails?x=%20a&y=1', SIGNED_IN)).toEqual({ address: '/emails?x=%20a&y=1', left: null })
   })
 })
 

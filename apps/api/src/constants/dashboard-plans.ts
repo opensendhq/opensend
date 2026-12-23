@@ -1,5 +1,6 @@
 import { DASHBOARD_LIMIT_IDS } from '#api/constants/dashboard'
 import { DASHBOARD_SANDBOX_USAGE } from '#api/constants/dashboard-sandbox'
+import { DASHBOARD_TEXT_USAGE } from '#api/constants/dashboard-text'
 import {
   DASHBOARD_BYTES_PER_GIGABYTE,
   DASHBOARD_FREE_PLAN,
@@ -102,6 +103,7 @@ export const DASHBOARD_MONTHLY_USAGE: string[] = [
   DASHBOARD_LIMIT_IDS.RECEIVED,
   DASHBOARD_LIMIT_IDS.REQUESTS,
   DASHBOARD_SANDBOX_USAGE,
+  DASHBOARD_TEXT_USAGE,
 ]
 
 export const DASHBOARD_BILLING_ORDER_KEYS: DashboardBillingOrderKeys = {

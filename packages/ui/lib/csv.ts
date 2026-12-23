@@ -1,6 +1,8 @@
 import {
   CSV_BYTE_ORDER_MARK,
   CSV_CARRIAGE_RETURN,
+  CSV_FORMULA_GUARD,
+  CSV_FORMULA_INSIDE,
   CSV_FORMULA_START,
   CSV_LINE_FEED,
   CSV_LIST_SEPARATOR,
@@ -14,9 +16,14 @@ import {
 } from '#ui/constants/lib'
 import { saveFile } from '#ui/lib/save-file'
 
+const plainText = (value: string): string => {
+  const inside = value.replace(CSV_FORMULA_INSIDE, CSV_FORMULA_GUARD)
+  return CSV_FORMULA_START.test(value) ? `'${inside}` : inside
+}
+
 const csvText = (value: unknown): string => {
   if (value === null || value === undefined) return ''
-  if (typeof value === 'string') return CSV_FORMULA_START.test(value) ? `'${value}` : value
+  if (typeof value === 'string') return plainText(value)
   if (typeof value === 'number' || typeof value === 'boolean') return String(value)
   if (Array.isArray(value) && value.every((entry) => typeof entry !== 'object' || entry === null)) {
     return value.map(csvText).join(CSV_LIST_SEPARATOR)

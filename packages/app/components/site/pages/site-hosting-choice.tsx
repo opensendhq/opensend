@@ -42,6 +42,7 @@ import {
   Signpost,
   ThumbsUp,
 } from '@phosphor-icons/react'
+import { APP_NAME } from '@repo/api/constants/app-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
@@ -102,7 +103,7 @@ export function SiteHostingChoice() {
           icon={Columns}
           label={m['site.hostingChoice.setupsLabel']()}
           lead={m['site.hostingChoice.setupsLead']()}
-          rest={m['site.hostingChoice.setupsRest']()}
+          rest={m['site.hostingChoice.setupsRest']({ platform: APP_NAME })}
         />
         <div className={SITE_HOSTING_CHOICE_TABLE_CLASS}>
           <ResponsiveTable

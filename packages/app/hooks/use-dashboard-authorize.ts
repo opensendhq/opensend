@@ -20,6 +20,7 @@ import {
 import type { DashboardOauthRequestView } from '@repo/api/types/interfaces/dashboard-oauth'
 import type { DashboardKeyAccessLevel } from '@repo/api/types/types/dashboard-sets'
 import { oauthDecided, oauthRequestRead } from '@repo/client/lib/dashboard-oauth'
+import { useSettledView } from '@repo/ui/hooks/use-settled-view'
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 
@@ -72,6 +73,10 @@ export const useDashboardAuthorize = (): DashboardAuthorizeState => {
 
   const confirm = view?.confirm === true
 
+  const settledView = useSettledView(!loading && view !== null)
+
+  const ready = allowed && (confirm || settledView)
+
   const refusalOf = (status: number): string => {
     if (status === DASHBOARD_AUTHORIZE_FORBIDDEN_STATUS) return DASHBOARD_AUTHORIZE_NOT_ALLOWED()
     if (status === DASHBOARD_AUTHORIZE_CODE_STATUS) return DASHBOARD_AUTHORIZE_CODE_WRONG()
@@ -80,7 +85,7 @@ export const useDashboardAuthorize = (): DashboardAuthorizeState => {
   }
 
   const decide = (allow: boolean): void => {
-    if (!view || busy || (allow && !allowed)) return
+    if (!view || busy || (allow && !ready)) return
     const typed = code.trim()
     if (allow && confirm && typed === '') {
       setProblem(DASHBOARD_AUTHORIZE_CODE_NEEDED())
@@ -112,6 +117,7 @@ export const useDashboardAuthorize = (): DashboardAuthorizeState => {
     access,
     setAccess,
     allowed,
+    ready,
     confirm,
     code,
     setCode: (next) => {

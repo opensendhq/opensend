@@ -34,6 +34,7 @@ export const DASHBOARD_ACCOUNT_THROTTLES: DashboardAccountThrottles = {
   SENT: 'email_change_sent',
   ADDRESS: 'email_change_address',
   TRIED: 'email_change_tried',
+  MAILED: 'email_change_mailed',
 }
 
 export const DASHBOARD_ACCOUNT_LOG_SCOPE: string = 'account'

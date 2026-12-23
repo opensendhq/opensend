@@ -5,10 +5,13 @@ import {
   DASHBOARD_AUTOMATION_STEP_KINDS,
   DASHBOARD_AUTOMATION_WAIT_MAX_MS,
   DASHBOARD_BRANCH_NONE,
+  DASHBOARD_CHAINED_ENOUGH,
   DASHBOARD_CONTACTS_FULL,
   DASHBOARD_DATE_FAR,
   DASHBOARD_DATE_PASSED,
   DASHBOARD_EVENT_ARRIVED,
+  DASHBOARD_EVENT_DATA_LARGE,
+  DASHBOARD_EVENT_DATA_MAX_BYTES,
   DASHBOARD_EVENT_TIMED_OUT,
   DASHBOARD_HASH_BASIS,
   DASHBOARD_HASH_PRIME,
@@ -17,6 +20,7 @@ import {
   DASHBOARD_PERCENT,
   DASHBOARD_PROBLEM_AUDIENCE,
   DASHBOARD_PROBLEM_WEBHOOK,
+  DASHBOARD_PROPERTY_VALUE_MAX,
   DASHBOARD_RUN_REASONS,
   DASHBOARD_RUN_STATUSES,
   DASHBOARD_RUN_STEP_SEPARATOR,
@@ -33,9 +37,11 @@ import {
   dashboardLoopAgain,
   dashboardLoopDone,
   dashboardNoDate,
+  dashboardPropertyCut,
   dashboardShareTaken,
   dashboardWaitDetail,
 } from '#api/constants/dashboard-automations'
+import { DASHBOARD_NAME_MAX } from '#api/constants/dashboard'
 import {
   DASHBOARD_FIRST_NAME_KEY,
   DASHBOARD_LAST_NAME_KEY,
@@ -48,9 +54,11 @@ import {
 } from '#api/constants/dashboard-sets'
 import { DASHBOARD_NO_FALLBACKS } from '#api/constants/dashboard-email-topics'
 import { askedModel } from '#api/lib/dashboard/automation-ai'
+import { chainCounted, chainRoomOf } from '#api/lib/dashboard/automation-chains'
 import { stepTitleOf } from '#api/lib/dashboard/automation-flow'
 import { sendStepEmail } from '#api/lib/dashboard/automation-send'
 import { fallbacksOf } from '#api/lib/dashboard/automation-session'
+import { isInvalidInput } from '#api/lib/dashboard/errors'
 import { eventDataFit } from '#api/lib/dashboard/event-rows'
 import {
   dateMomentOf,
@@ -255,37 +263,52 @@ const waitStep = async (
   )
 }
 
+const nameThatFits = (name: string): string => name.trim().slice(0, DASHBOARD_NAME_MAX)
+
+const nameFrom = (
+  source: string | undefined,
+  values: Record<string, string>,
+): string | undefined =>
+  source === undefined ? undefined : nameThatFits(filledSlots(source, values, false))
+
 const updateContact = async (frame: DashboardStepFrame): Promise<DashboardStepResult> => {
   const { session, step, person, run, now } = frame
   if (!person.contact) return onward(frame, DASHBOARD_STEP_OUTCOMES.SKIPPED, DASHBOARD_NO_CONTACT)
   const values = slotValuesOf(person, run, '', await fallbacksOf(session, run.workspaceId))
+  const cut: string[] = []
   const properties = Object.fromEntries(
-    Object.entries(step.properties ?? {}).map(([name, value]) => [
-      name,
-      typeof value === 'string' ? filledSlots(value, values, false) : value,
-    ]),
+    Object.entries(step.properties ?? {}).map(([name, value]) => {
+      if (typeof value !== 'string') return [name, value]
+      const filled = filledSlots(value, values, false)
+      if (filled.length > DASHBOARD_PROPERTY_VALUE_MAX) cut.push(name)
+      return [name, filled.slice(0, DASHBOARD_PROPERTY_VALUE_MAX)]
+    }),
   )
   const fitted = propertiesFitted(
     await propertiesOf(session.store, run.workspaceId),
     properties,
   )
   if (fitted.problem) return failed(fitted.problem)
-  const saved = await changeContact(
+  const revision = await changeContact(
     session.store,
     now,
     person.contact,
     {
-      firstName:
-        step.firstName === undefined ? undefined : filledSlots(step.firstName, values, false),
-      lastName: step.lastName === undefined ? undefined : filledSlots(step.lastName, values, false),
+      firstName: nameFrom(step.firstName, values),
+      lastName: nameFrom(step.lastName, values),
       status: step.subscription,
       properties: fitted.values,
     },
     tellerFrom(session.store, session.ports),
   )
+  if (!revision) return onward(frame, DASHBOARD_STEP_OUTCOMES.SKIPPED, DASHBOARD_NO_CONTACT)
   return {
-    ...onward(frame, DASHBOARD_STEP_OUTCOMES.DONE, ''),
-    signals: contactSignalsOf(person.contact, saved, run.depth + 1),
+    ...onward(
+      frame,
+      DASHBOARD_STEP_OUTCOMES.DONE,
+      cut.length > 0 ? dashboardPropertyCut(cut.join(', ')) : '',
+    ),
+    signals: contactSignalsOf(revision.before, revision.after, run.depth + 1),
   }
 }
 
@@ -326,8 +349,8 @@ const addToAudience = async (frame: DashboardStepFrame): Promise<DashboardStepRe
           createdAt: now,
           updatedAt: now,
           email: run.email,
-          firstName: values[DASHBOARD_FIRST_NAME_KEY] ?? '',
-          lastName: values[DASHBOARD_LAST_NAME_KEY] ?? '',
+          firstName: nameThatFits(values[DASHBOARD_FIRST_NAME_KEY] ?? ''),
+          lastName: nameThatFits(values[DASHBOARD_LAST_NAME_KEY] ?? ''),
           status: DASHBOARD_CONTACT_STATUSES.SUBSCRIBED,
           unsubscribedAt: null,
           properties: {},
@@ -336,7 +359,13 @@ const addToAudience = async (frame: DashboardStepFrame): Promise<DashboardStepRe
         },
         teller,
       )
-  if (!made) return onward(frame, DASHBOARD_STEP_OUTCOMES.SKIPPED, DASHBOARD_ALREADY_MEMBER)
+  if (!made) {
+    return onward(
+      frame,
+      DASHBOARD_STEP_OUTCOMES.SKIPPED,
+      held ? DASHBOARD_NO_CONTACT : DASHBOARD_ALREADY_MEMBER,
+    )
+  }
   const joined = contactSignal(
     made,
     DASHBOARD_SYSTEM_EVENTS.CONTACT_JOINED,
@@ -368,6 +397,7 @@ const removeFromAudience = async (frame: DashboardStepFrame): Promise<DashboardS
     audienceId,
     tellerFrom(session.store, session.ports),
   )
+  if (!saved) return onward(frame, DASHBOARD_STEP_OUTCOMES.SKIPPED, DASHBOARD_NOT_MEMBER)
   return {
     ...onward(frame, DASHBOARD_STEP_OUTCOMES.DONE, ''),
     signals: [
@@ -412,6 +442,7 @@ const callWebhook = async (frame: DashboardStepFrame): Promise<DashboardStepResu
 
 const sendEvent = async (frame: DashboardStepFrame): Promise<DashboardStepResult> => {
   const { session, step, person, run } = frame
+  const { store, ports } = session
   const name = step.event ?? ''
   const values = slotValuesOf(person, run, '', await fallbacksOf(session, run.workspaceId))
   const known = await session.store.get(
@@ -429,6 +460,13 @@ const sendEvent = async (frame: DashboardStepFrame): Promise<DashboardStepResult
     known?.schema ?? null,
   )
   if (typeof data === 'string') return failed(data)
+  if (JSON.stringify(data).length > DASHBOARD_EVENT_DATA_MAX_BYTES) {
+    return failed(DASHBOARD_EVENT_DATA_LARGE)
+  }
+  if ((await chainRoomOf(store, ports, run.workspaceId, run.email)) <= 0) {
+    return onward(frame, DASHBOARD_STEP_OUTCOMES.SKIPPED, DASHBOARD_CHAINED_ENOUGH)
+  }
+  await chainCounted(store, ports, run.workspaceId, run.email, 1)
   return {
     ...onward(frame, DASHBOARD_STEP_OUTCOMES.DONE, ''),
     signals: [
@@ -446,7 +484,7 @@ const sendEvent = async (frame: DashboardStepFrame): Promise<DashboardStepResult
   }
 }
 
-export const stepResult = async (
+const workOf = async (
   frame: DashboardStepFrame,
   resumed: boolean,
 ): Promise<DashboardStepResult> => {
@@ -515,5 +553,17 @@ export const stepResult = async (
     detail: '',
     status: DASHBOARD_RUN_STATUSES.EXITED,
     reason: DASHBOARD_RUN_REASONS.EXIT_STEP,
+  }
+}
+
+export const stepResult = async (
+  frame: DashboardStepFrame,
+  resumed: boolean,
+): Promise<DashboardStepResult> => {
+  try {
+    return await workOf(frame, resumed)
+  } catch (cause) {
+    if (isInvalidInput(cause)) return failed(cause.message)
+    throw cause
   }
 }

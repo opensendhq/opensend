@@ -28,6 +28,7 @@ import {
   DASHBOARD_SIGN_IN_USE_BACKUP,
   dashboardSignInBackupDescription,
   dashboardSignInLocalNote,
+  dashboardSignInCodeDescription,
   dashboardSignInSecondDescription,
 } from '@/constants/dashboard-sign-in'
 import { useDashboardSignIn } from '@/hooks/use-dashboard-sign-in'
@@ -100,7 +101,7 @@ export function DashboardSignIn() {
       ? dashboardSignInBackupDescription(state.account)
       : dashboardSignInSecondDescription(state.account)
     : coding
-      ? m['dashboard.signIn.weSentItTo']({ email: state.email.trim().toLowerCase() })
+      ? dashboardSignInCodeDescription(state.email.trim().toLowerCase(), options?.invitedOnly === true)
       : intro
 
   return (

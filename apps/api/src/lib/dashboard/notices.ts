@@ -29,6 +29,7 @@ import {
   DASHBOARD_NOTICE_SWITCHED,
   DASHBOARD_NOTICE_TAB_PARAM,
   DASHBOARD_NOTICE_TABS,
+  DASHBOARD_NOTICE_TICK_MS,
   DASHBOARD_NOTICE_TRIES,
   DASHBOARD_NOTICE_WHAT,
   DASHBOARD_NOTICES_PER_TICK,
@@ -56,6 +57,7 @@ import {
 } from '#api/constants/dashboard-sets'
 import { PRODUCT_NAME } from '#api/constants/product-config'
 import { systemBrandOf, systemLetterBody } from '#api/lib/dashboard/system-mail'
+import { handBack, takeTurns } from '#api/lib/dashboard/turns'
 import { createLog } from '#api/lib/log'
 import type {
   DashboardMemberRow,
@@ -458,19 +460,24 @@ export const sendDueNotices = async (store: DashboardStore, ports: DashboardPort
     DASHBOARD_NOTICES_PER_TICK,
   )
   let sent = 0
-  for (const row of due) {
-    const reminder = row.to === ''
-    const done = reminder ? await reminded(store, ports, row) : await mailed(ports, row)
-    const tries = row.tries + 1
-    const over = done || tries >= DASHBOARD_NOTICE_TRIES
-    if (!done && over) log.warn('notice_given_up', { kind: row.kind, workspaceId: row.workspaceId })
-    await store.put(DASHBOARD_COLLECTIONS.NOTICES, {
-      ...row,
-      updatedAt: now,
-      tries,
-      dueAt: over ? null : now + DASHBOARD_NOTICE_LEASE_MS,
-    })
-    if (done && !reminder) sent += 1
-  }
+  const left = await takeTurns(
+    due,
+    { lanes: 1, until: now + DASHBOARD_NOTICE_TICK_MS, now: ports.now },
+    async (row) => {
+      const reminder = row.to === ''
+      const done = reminder ? await reminded(store, ports, row) : await mailed(ports, row)
+      const tries = row.tries + 1
+      const over = done || tries >= DASHBOARD_NOTICE_TRIES
+      if (!done && over) {
+        log.warn('notice_given_up', { kind: row.kind, workspaceId: row.workspaceId })
+      }
+      if (done && !reminder) sent += 1
+      await store.adjust(DASHBOARD_COLLECTIONS.NOTICES, row.workspaceId, row.id, {
+        at: now,
+        set: { tries, dueAt: over ? null : now + DASHBOARD_NOTICE_LEASE_MS },
+      })
+    },
+  )
+  await handBack(store, DASHBOARD_COLLECTIONS.NOTICES, left, ports.now)
   return sent
 }

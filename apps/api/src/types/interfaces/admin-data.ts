@@ -127,9 +127,12 @@ export interface AdminSqlStatements {
   USER_FREE_EMAIL: string
   MEMBER_NAMES: string
   MEMBER_EMAILS: string
+  USER_PROVIDERS_DROP: string
+  USER_SESSIONS_DROP: string
   USER_TWO_FACTOR_ON: string
   TWO_FACTOR_KEYS_DROP: string
   TWO_FACTOR_MEMBERS_OFF: string
+  TWO_FACTOR_PROVIDERS_DROP: string
   TWO_FACTOR_SESSIONS_DROP: string
   TWO_FACTOR_OFF: string
   DOMAINS: string

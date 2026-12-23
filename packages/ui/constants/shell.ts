@@ -130,20 +130,22 @@ export const PROPERTY_LIST_COLUMN_CLASSES: Record<number, string> = {
 
 export const SHELL_WIDE_QUERY: string = '(min-width: 1024px)'
 
-export const SHELL_PANEL_CLASS: string =
-  'text-sidebar-foreground h-full shrink-0 overflow-hidden transition-[width] duration-200 ease-out motion-reduce:transition-none'
+export const SHELL_PANEL_PRESENCE_MS: number = 300
+
+export const SHELL_MOTION_CLASS: string =
+  'duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none'
+
+export const SHELL_PANEL_CLASS: string = `text-sidebar-foreground h-full shrink-0 overflow-clip transition-[width,opacity] ${SHELL_MOTION_CLASS}`
 
 export const SHELL_PANEL_OPEN_CLASS: string = 'w-[400px]'
 
 export const SHELL_PANEL_WIDE_CLASS: string = 'w-[520px]'
 
-export const SHELL_PANEL_CLOSED_CLASS: string = 'w-0'
+export const SHELL_PANEL_CLOSED_CLASS: string = 'w-0 opacity-0'
 
 export const SHELL_PANEL_BODY_CLASS: string = 'flex h-full w-[400px] flex-col'
 
 export const SHELL_PANEL_BODY_WIDE_CLASS: string = 'flex h-full w-[520px] flex-col'
-
-export const SHELL_PANEL_PLAIN_CLASS: string = 'bg-sidebar border-l'
 
 export const SHELL_PANEL_SURFACE_CLASS: string =
   'bg-sidebar text-sidebar-foreground flex h-full min-h-0 w-full min-w-0 flex-col outline-none'
@@ -154,8 +156,13 @@ export const SHELL_PANEL_HEAD_CLASS: string =
 export const SHELL_PANEL_TITLE_CLASS: string =
   'text-foreground min-w-0 truncate text-sm font-semibold'
 
-export const SHELL_ROOT_CLASS: string =
-  'text-foreground bg-background relative flex h-full min-h-0 w-full min-w-0 flex-col overflow-clip'
+export const SHELL_ROOT_CLASS: string = `text-foreground bg-background relative flex h-full min-h-0 w-full min-w-0 flex-col overflow-clip transition-[background-color] ${SHELL_MOTION_CLASS}`
+
+export const SHELL_ROOT_FRAMED_CLASS: string = 'bg-(--shell-outer)'
+
+export const SHELL_ROW_CLASS: string = `flex min-h-0 min-w-0 flex-1 gap-0 transition-[padding,gap] ${SHELL_MOTION_CLASS}`
+
+export const SHELL_ROW_FRAMED_CLASS: string = 'gap-2 px-2 pt-2'
 
 export const SHELL_MAIN_CLASS: string = `relative flex-1 outline-none ${SCROLL_FADE_AREA_CLASS}`
 
@@ -172,17 +179,13 @@ export const SHELL_TOOLBAR_CLASS: string = 'flex flex-wrap items-center gap-2 sm
 export const SHELL_STATUS_BAR_CLASS: string =
   'text-muted-foreground flex h-9 shrink-0 items-center justify-between gap-3 px-1 text-support leading-5'
 
-export const SHELL_FRAMED_CLASS: string = 'sm:bg-(--shell-outer) sm:p-2 sm:pb-0'
+export const SHELL_FRAME_CLASS: string = `flex min-h-0 min-w-0 flex-1 overflow-clip transition-[border-radius,box-shadow,background-color] ${SHELL_MOTION_CLASS}`
 
-export const SHELL_FRAMED_BARE_CLASS: string = 'sm:pb-2'
+export const SHELL_FRAME_SURFACE_CLASS: string = 'bg-background ring-border ring-1'
 
-export const SHELL_FRAME_CLASS: string =
-  'overflow-clip transition-[border-radius,box-shadow,background-color] duration-200 ease-out motion-reduce:transition-none'
+export const SHELL_FRAME_ROUNDED_CLASS: string = 'rounded-2xl'
 
-export const SHELL_FRAME_SURFACE_CLASS: string =
-  'bg-background sm:ring-border sm:rounded-2xl sm:ring-1'
-
-export const SHELL_FOOTER_FRAMED_CLASS: string = 'max-sm:border-t'
+export const SHELL_FOOTER_CLASS: string = 'shrink-0 px-1'
 
 export const SHELL_SIDEBAR_SLOT_CLASS: string =
   'hidden h-full min-h-0 shrink-0 grid-rows-[minmax(0,1fr)] transition-[grid-template-columns] duration-200 ease-out motion-reduce:transition-none lg:grid'
@@ -195,8 +198,9 @@ export const SHELL_SIDEBAR_SLOT_BODY_CLASS: string = 'flex h-full min-h-0 min-w-
 
 export const STUDIO_CLASS: string = 'flex h-full min-h-0 min-w-0 flex-col'
 
-export const STUDIO_BAR_CLASS: string =
-  'flex min-h-12 shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-2'
+export const STUDIO_BAR_CLASS: string = `flex min-h-13 shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-2 transition-[padding,min-height] ${SHELL_MOTION_CLASS}`
+
+export const STUDIO_BAR_FRAMED_CLASS: string = 'min-h-11 px-1 pt-0'
 
 export const STUDIO_HEAD_CLASS: string = 'flex min-w-0 flex-1 basis-40 items-center gap-2'
 
@@ -205,15 +209,11 @@ export const STUDIO_META_CLASS: string = 'flex shrink-0 items-center gap-2 white
 export const STUDIO_ACTIONS_CLASS: string =
   'ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2'
 
-export const STUDIO_WELL_CLASS: string = 'min-h-0 flex-1 px-2 pb-2 sm:px-3 sm:pb-3'
+export const STUDIO_WELL_CLASS: string = 'min-h-0 flex-1'
 
-export const STUDIO_WELL_FRAMED_CLASS: string = 'min-h-0 flex-1 max-sm:px-2 max-sm:pb-2'
+export const STUDIO_FRAME_CLASS: string = `bg-card relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden border border-x-transparent border-b-transparent transition-[border-color,border-radius] ${SHELL_MOTION_CLASS}`
 
-export const STUDIO_BAR_FRAMED_CLASS: string =
-  'flex min-h-11 shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 px-1 pb-2 max-sm:px-3 max-sm:pt-2'
-
-export const STUDIO_FRAME_CLASS: string =
-  'bg-card relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border'
+export const STUDIO_FRAME_FRAMED_CLASS: string = 'border-border rounded-2xl'
 
 export const STUDIO_TITLE_CLASS: string =
   'text-foreground min-w-0 truncate px-1.5 text-sm font-medium leading-7'

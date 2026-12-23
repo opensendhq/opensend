@@ -187,6 +187,7 @@ export interface FakePlatformState {
   emails: FakePlatformCall[]
   down: boolean
   refuseSend: FakePlatformRefusal | null
+  joinsThreads: boolean
   keyed: Record<string, FakePlatformKeyed>
   refuseProfiles: FakePlatformRefusal | null
   uncheckedDomains: boolean

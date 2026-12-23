@@ -172,8 +172,11 @@ export const adminReceivedRead = (
 ): Promise<AdminAnswer<AdminListBody<AdminReceivedRow>>> =>
   read<AdminListBody<AdminReceivedRow>>(fillPath(ADMIN_API_PATHS.DOMAIN_RECEIVED, { id }), query)
 
-export const adminUserTwoFactorOffSend = (id: string): Promise<AdminAnswer<AdminUserBody>> =>
-  sent<AdminUserBody>(fillPath(ADMIN_API_PATHS.USER_TWO_FACTOR_OFF, { id }), {})
+export const adminUserTwoFactorOffSend = (
+  id: string,
+  email: string,
+): Promise<AdminAnswer<AdminUserBody>> =>
+  sent<AdminUserBody>(fillPath(ADMIN_API_PATHS.USER_TWO_FACTOR_OFF, { id }), { email })
 
 export const adminVisitRead = (id: string): Promise<AdminAnswer<AdminVisitBody>> =>
   read<AdminVisitBody>(fillPath(ADMIN_API_PATHS.VISIT, { id }))

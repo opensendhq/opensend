@@ -1482,21 +1482,23 @@ describe('the admin and the product are two worlds', () => {
     const cookie = await productSignIn(ADA)
     expect(flagOf(admin, ADA)).toBe(1)
     const seen: string[] = []
-    for (const [method, path] of [
-      ['GET', `${API_PATHS.DASHBOARD_AUTH}/get-session`],
-      ['GET', `${API_PATHS.DASHBOARD_AUTH}/list-sessions`],
-      ['GET', `${API_PATHS.DASHBOARD_AUTH}/list-accounts`],
-      ['GET', API_PATHS.DASHBOARD_ACCOUNT],
-      ['GET', API_PATHS.DASHBOARD_WORKSPACE],
-      ['GET', API_PATHS.DASHBOARD_MEMBERS],
-      ['POST', `${API_PATHS.DASHBOARD_AUTH}/update-user`],
-    ] as const) {
-      const answer = await product(method, path, method === 'POST' ? { name: 'Ada' } : undefined, cookie)
+    for (const path of [
+      `${API_PATHS.DASHBOARD_AUTH}/get-session`,
+      `${API_PATHS.DASHBOARD_AUTH}/list-accounts`,
+      API_PATHS.DASHBOARD_ACCOUNT,
+      API_PATHS.DASHBOARD_WORKSPACE,
+      API_PATHS.DASHBOARD_MEMBERS,
+    ]) {
+      const answer = await product('GET', path, undefined, cookie)
       expect(answer.status).toBe(200)
       seen.push(await answer.text())
     }
+    const sessions = await product('GET', `${API_PATHS.DASHBOARD_AUTH}/list-sessions`, undefined, cookie)
+    const changed = await product('POST', `${API_PATHS.DASHBOARD_AUTH}/update-user`, { name: 'Ada', admin: true }, cookie)
+    expect([sessions.status, changed.status]).toEqual([404, 404])
+    const closed = [await sessions.text(), await changed.text()]
     expect(seen[0]).toContain(ADA)
-    for (const body of seen) expect(body).not.toMatch(/"admin"/)
+    for (const body of [...seen, ...closed]) expect(body).not.toMatch(/"admin"/)
     expect(flagOf(admin, ADA)).toBe(1)
   })
 })

@@ -444,7 +444,8 @@ settings hold them (`docs/dashboard.md`, Hosting).
   and MCP ask for that code too, as something a person turns on, with access that then lasts one
   hour, and that turning it on or off takes a code
 - **Sending, receiving and domains**: the email infrastructure SDK in `packages/sdk`, one platform
-  link per workspace. A team that hosts the product sends in one of two ways: through the
+  link per workspace. Our cloud sends through the platform and through nothing else. A team that
+  hosts the product chooses, and it had two ways to begin with: through the
   platform with its own key, or, later, through the engine behind the platform on a server of
   its own, so that it pays the platform nothing. That engine was written on 2026-11-28 in the
   platform's repository (`apps/engine` in `../nextmail`) and is reached with `NEXTMAIL_API_URL`
@@ -589,6 +590,13 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   disabled, and never looks as if it worked.
 - A service that is not connected is a missing port, and the method says so with its own error.
   Never fake a result, a status or a delivery to make a screen look complete.
+- The product comes in two versions and no third. We host it, and our cloud sends through the
+  platform and through nothing else. Or a team hosts it on a server of its own, and only there does
+  it choose how it sends: the engine, the platform or another provider. No page, menu, message,
+  docs page or method offers another provider on our cloud or reads as if it did, and whatever names
+  one says in the same place that it is for a server of one's own. The owner asked for it on
+  2026-12-22, to be dropped everywhere and said clearly (`docs/dashboard.md`, What the page
+  promises).
 - The product's own mail always names the support address as the address to reply to. A sign-in
   code, an invitation and whatever system mail comes next leave from a no-reply sender, so
   `platformMail` puts `SUPPORT_EMAIL` on each as Reply-To, unless the mail names its own, as a
@@ -728,7 +736,20 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   A change of the API that everyone sees goes into the platform changelog
   (`site-changelog-platform.ts`) on its day (`docs/dashboard.md`, The changelog).
 - A webhook address is a public `https` host. The API refuses an IP literal, `localhost` and
-  private names.
+  private names. Any other address somebody in a workspace may choose is fetched through the ports
+  (`outboundFetch`) and never with a bare `fetch`: on a server of one's own there is a network
+  behind it (`docs/dashboard.md`, Hosting, What the server reaches).
+- Text that a stranger or a customer writes is read in time that grows with its length and no
+  faster, because one server of one's own is one process. A new pattern or loop over such text gets
+  a case in `test/hostile-input.test.ts` (`docs/dashboard.md`, The email API, Slow input).
+- `put` is for a row that is new. A row that was read earlier is written back with `replace`, `amend`
+  or `adjust`, and a change to a whole one goes through `changedRow`. Otherwise a member, a webhook, a
+  domain or a contact that was removed meanwhile comes back, and what happened in between, such as an
+  unsubscribe or a cancel, is undone (`docs/dashboard.md`, Storage).
+- The schedule is everybody's minute. A job of it claims its rows with `claimDue`, works on them with
+  `takeTurns` under a time limit, and never waits on a customer's own server outside of that, so the
+  backlog or the slow endpoint of one workspace holds up nobody else (`docs/dashboard.md`, The
+  schedule).
 - Keep work out of module scope in Worker code: a cold isolate evaluates every module it imports
   before it answers.
 - The look is black, white and grey, in one typeface, with one flat colour for each feature (its

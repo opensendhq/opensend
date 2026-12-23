@@ -6,10 +6,10 @@ import {
   STUDIO_BAR_FRAMED_CLASS,
   STUDIO_CLASS,
   STUDIO_FRAME_CLASS,
+  STUDIO_FRAME_FRAMED_CLASS,
   STUDIO_HEAD_CLASS,
   STUDIO_META_CLASS,
   STUDIO_WELL_CLASS,
-  STUDIO_WELL_FRAMED_CLASS,
 } from '#ui/constants/shell'
 import { useShell } from '#ui/hooks/use-shell'
 import { ShellActionsContext } from '#ui/lib/shell-actions-context'
@@ -41,7 +41,7 @@ export function Studio({
 
   return (
     <div data-studio="" className={cn(STUDIO_CLASS, className)}>
-      <header className={framed ? STUDIO_BAR_FRAMED_CLASS : STUDIO_BAR_CLASS}>
+      <header className={cn(STUDIO_BAR_CLASS, framed && STUDIO_BAR_FRAMED_CLASS)}>
         <Hint label={back.hint} keys={back.keys}>
           <Link to={back.href} viewTransition className={STUDIO_BACK_CLASS}>
             <ArrowLeft />
@@ -63,8 +63,11 @@ export function Studio({
           </div>
         ) : null}
       </header>
-      <div className={framed ? STUDIO_WELL_FRAMED_CLASS : STUDIO_WELL_CLASS}>
-        <section aria-label={label} className={cn(STUDIO_FRAME_CLASS, frameClassName)}>
+      <div className={STUDIO_WELL_CLASS}>
+        <section
+          aria-label={label}
+          className={cn(STUDIO_FRAME_CLASS, framed && STUDIO_FRAME_FRAMED_CLASS, frameClassName)}
+        >
           {children}
         </section>
       </div>

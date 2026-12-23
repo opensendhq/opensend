@@ -31,6 +31,8 @@ public sealed partial class OpenSendClient
     private const string InvalidTimeout = "Give the timeout as a time span above 0 and up to 2147483.647 seconds.";
     private static readonly string InvalidRetries =
         $"Give MaxRetries as a whole number from 0 to {Constants.RetriesMax}.";
+    private const string InvalidIdempotencyKey =
+        "Give the idempotency key without a line break or any other control character.";
     private const string Redirected =
         "The API answered with a redirect, which the client does not follow, so the key never goes to another address. Check BaseUrl or "
         + Constants.UrlEnv
@@ -122,6 +124,11 @@ public sealed partial class OpenSendClient
         CancellationToken cancellationToken)
     {
         Paging.Listed(name);
+        if (idempotencyKey is not null && Control().IsMatch(idempotencyKey))
+        {
+            throw Invalid(InvalidIdempotencyKey);
+        }
+
         var values = new List<KeyValuePair<string, object?>>();
         if (input is not null)
         {
@@ -210,6 +217,9 @@ public sealed partial class OpenSendClient
 
     [GeneratedRegex("[\\x00-\\x20\\x7f]")]
     private static partial Regex Unsafe();
+
+    [GeneratedRegex("[\\x00-\\x1f\\x7f]")]
+    private static partial Regex Control();
 
     private static OpenSendException Invalid(string message) => new(message, Constants.InvalidOptionCode);
 

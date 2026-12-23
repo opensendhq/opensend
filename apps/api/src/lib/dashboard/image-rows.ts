@@ -11,11 +11,13 @@ import {
   DASHBOARD_IMAGE_ID_SEPARATOR,
   DASHBOARD_IMAGE_KEY,
   DASHBOARD_IMAGE_KEY_SEPARATOR,
+  DASHBOARD_IMAGE_LANES,
   DASHBOARD_IMAGE_LEASE_MS,
   DASHBOARD_IMAGE_ORIGINS,
   DASHBOARD_IMAGE_REASONS,
   DASHBOARD_IMAGE_RETRY_MS,
   DASHBOARD_IMAGE_STATUSES,
+  DASHBOARD_IMAGE_TICK_MS,
   DASHBOARD_IMAGE_UPLOAD_MARK,
   DASHBOARD_IMAGES_PER_TICK,
 } from '#api/constants/dashboard-images'
@@ -23,6 +25,7 @@ import { DASHBOARD_COLLECTIONS, DASHBOARD_ID_PREFIXES } from '#api/constants/das
 import { fillPath } from '#api/constants/paths'
 import { publicAddressOf } from '#api/lib/dashboard/public-address'
 import { storageFreed, storageKept, storageRoomOf } from '#api/lib/dashboard/storage'
+import { handBack, takeTurns } from '#api/lib/dashboard/turns'
 import { createLog } from '#api/lib/log'
 import type { DashboardPorts, DashboardStore } from '#api/types/interfaces/dashboard'
 import type {
@@ -187,16 +190,16 @@ export const copyImage = async (
         attempts,
         dueAt: settled ? null : at + waitAfter(attempts),
       }
-  const there = await store.adjust(DASHBOARD_COLLECTIONS.IMAGES, row.workspaceId, row.id, {
+  const stored = await store.amend(DASHBOARD_COLLECTIONS.IMAGES, row.workspaceId, row.id, {
     at,
     set: change,
   })
-  if (outcome.ok && !there) {
+  if (outcome.ok && !stored) {
     await host.files.remove([outcome.key])
     await storageFreed(store, ports.now(), row.workspaceId, [row.id])
   }
   if (!outcome.ok && settled) await storageFreed(store, ports.now(), row.workspaceId, [row.id])
-  return { ...row, ...change, updatedAt: at }
+  return stored ?? { ...row, ...change, updatedAt: at }
 }
 
 export const copyDueImages = async (
@@ -212,17 +215,23 @@ export const copyDueImages = async (
     now + DASHBOARD_IMAGE_LEASE_MS,
     DASHBOARD_IMAGES_PER_TICK,
   )
-  for (const row of due) {
-    if (row.status !== DASHBOARD_IMAGE_STATUSES.PENDING) {
+  const left = await takeTurns(
+    due,
+    { lanes: DASHBOARD_IMAGE_LANES, until: now + DASHBOARD_IMAGE_TICK_MS, now: ports.now },
+    async (row) => {
+      if (row.status === DASHBOARD_IMAGE_STATUSES.PENDING) {
+        await copyImage(store, ports, host, row, false)
+        return
+      }
       await store.adjust(DASHBOARD_COLLECTIONS.IMAGES, row.workspaceId, row.id, {
         at: now,
         set: { dueAt: null },
       })
-      continue
-    }
-    await copyImage(store, ports, host, row, false)
-  }
-  return due.length
+    },
+    ({ workspaceId }) => workspaceId,
+  )
+  await handBack(store, DASHBOARD_COLLECTIONS.IMAGES, left, ports.now)
+  return due.length - left.length
 }
 
 export const servedImage = async (

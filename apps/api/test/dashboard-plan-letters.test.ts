@@ -38,6 +38,7 @@ import { join } from 'node:path'
 
 const APP = 'https://app.opensend.test'
 const START = Date.UTC(2026, 11, 10, 12)
+const INVITING = /^You were invited to /
 const DAY = 86_400_000
 const BILLING_LINK = `${APP}/settings?tab=billing&workspace=`
 const USAGE_LINK = `${APP}/settings?tab=usage&workspace=`
@@ -78,7 +79,7 @@ const worldOf = (kind: string) => {
     appUrl: APP,
     billing,
     mail: async (mail) => {
-      sent.push(mail)
+      if (!INVITING.test(mail.subject)) sent.push(mail)
       return { accepted: true, detail: '' }
     },
   }

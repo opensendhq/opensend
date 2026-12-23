@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url'
 import { API_PATHS } from '#api/constants/api-paths'
 import { fillPath } from '#api/constants/paths'
 import { advanceAutomations } from '#api/lib/dashboard/automation-engine'
+import { automationOf, automationSession, flowOf } from '#api/lib/dashboard/automation-session'
+import { depthOfReceived, echoExpected } from '#api/lib/dashboard/mail-loops'
 import { dashboardPlatform } from '#api/lib/dashboard/platform'
 import { dashboardPorts, platformPortsOf } from '#api/lib/dashboard/ports'
 import { signedWith } from '#api/lib/dashboard/seal'
@@ -19,6 +21,7 @@ import type {
   DashboardSeed,
   DashboardStore,
 } from '#api/types/interfaces/dashboard'
+import type { DashboardCollection } from '#api/types/types/dashboard-sets'
 
 const ORIGIN = 'http://localhost'
 const OWNER = 'nm_live_owner'
@@ -408,6 +411,66 @@ describe.each(Object.keys(STORES))('automations on the %s store', (kind) => {
     expect(ada).toMatchObject({ status: 'exited', reason: 'goal' })
     await later(3 * DAY + MINUTE)
     expect(sent().map((each) => each.to[0])).toEqual(['linus@example.com'])
+  })
+
+  test('an event reads a few automations at a time, and reaches every one that listens, waits or ends on it', async () => {
+    const { built, event, later, sent, store } = world()
+    const many = 19
+    for (let index = 0; index < many; index += 1) {
+      await built({
+        name: `Paid ${index}`,
+        trigger: on('order.paid'),
+        steps: [mail('thanks', `Thanks ${index}`)],
+      })
+    }
+    await built({
+      name: 'Waits',
+      trigger: on('cart.left'),
+      steps: [{ id: 'paid', kind: 'wait_for_event', event: 'order.paid', yes: 'good', no: null }, mail('good', 'Good')],
+    })
+    await built({
+      name: 'Ends',
+      trigger: on('cart.left'),
+      settings: { exitOn: ['order.paid'] },
+      steps: [{ id: 'pause', kind: 'delay', amount: 1, unit: 'days' }, mail('nudge', 'Still there?')],
+    })
+    expect((await event('cart.left', 'ada@example.com')).body.started).toBe(2)
+    const read: number[] = []
+    const { list, walk } = store
+    store.list = async (collection, query) => {
+      const page = await list(collection, query)
+      if (collection === 'automations') read.push(page.rows.length)
+      return page
+    }
+    store.walk = async (collection, given) => {
+      const rows = await walk(collection, given)
+      if (collection === 'automations') read.push(rows.length)
+      return rows
+    }
+    expect((await event('order.paid', 'ada@example.com')).body).toMatchObject({
+      started: many,
+      resumed: 1,
+      exited: 1,
+    })
+    expect(Math.max(...read)).toBe(8)
+    for (let minute = 0; minute < 6; minute += 1) await later(MINUTE)
+    await later(2 * DAY)
+    expect(sent().map((each) => each.subject).toSorted()).toEqual(
+      [...Array.from({ length: many }, (_, index) => `Thanks ${index}`), 'Good'].toSorted(),
+    )
+    expect(Math.max(...read)).toBe(8)
+  })
+
+  test('a minute keeps few automations in memory, however many of them have someone waiting', async () => {
+    const { store, ports } = world()
+    const session = automationSession(store, ports)
+    for (let index = 0; index < 40; index += 1) {
+      await automationOf(session, WORKSPACE, `au_${index}`)
+      await flowOf(session, WORKSPACE, `au_${index}`, 1)
+    }
+    expect([session.automations.size, session.flows.size]).toEqual([6, 6])
+    const again = automationOf(session, WORKSPACE, 'au_39')
+    expect(automationOf(session, WORKSPACE, 'au_39')).toBe(again)
   })
 })
 
@@ -1151,7 +1214,7 @@ describe.each(Object.keys(STORES))('what automations do to people on the %s stor
   })
 
   test('starts from what happens to mail: a bounce, and a message that arrives', async () => {
-    const { built, call, contact, told, store, sent, runs } = world()
+    const { api, built, call, contact, told, store, sent, runs } = world()
     const bounce = await built({
       name: 'Bounce cleanup',
       trigger: on('email.bounced'),
@@ -1172,16 +1235,185 @@ describe.each(Object.keys(STORES))('what automations do to people on the %s stor
     expect(await store.get('contacts', WORKSPACE, ada.id)).toMatchObject({ status: 'unsubscribed', properties: { bounced: true } })
 
     await call('POST', API_PATHS.DASHBOARD_DOMAINS, { name: 'in.acme.test' })
-    await told({
-      id: 'evt_r1',
-      type: 'email.routed',
-      createdAt: new Date().toISOString(),
-      data: { routedMessageId: 'rm_1', messageId: '<m1@sender.test>', from: 'Grace@Sender.test', to: 'support@in.acme.test', recipient: 'support@in.acme.test', subject: 'Invoice?', content: { text: 'Hello' } },
-    })
+    const asks = (serial: number) =>
+      told({
+        id: `evt_r${serial}`,
+        type: 'email.routed',
+        createdAt: new Date().toISOString(),
+        data: { routedMessageId: `rm_${serial}`, messageId: `<m${serial}@sender.test>`, from: 'Grace@Sender.test', to: 'support@in.acme.test', recipient: 'support@in.acme.test', subject: 'Invoice?', content: { text: 'Hello' } },
+      })
+    await asks(1)
     expect((await runs(reply))[0]).toMatchObject({ status: 'completed', email: 'grace@sender.test', source: 'email.received' })
     const answer = sent().at(-1)
     expect(answer).toMatchObject({ to: ['grace@sender.test'], subject: 'We got your message', html: '<p>About: Invoice?</p>' })
-    expect(answer.headers).toMatchObject({ 'In-Reply-To': '<m1@sender.test>', References: '<m1@sender.test>' })
+    expect(answer.headers).toEqual({ 'Auto-Submitted': 'auto-replied' })
+
+    api.state.joinsThreads = true
+    await asks(2)
+    expect(sent().at(-1).headers).toEqual({
+      'Auto-Submitted': 'auto-replied',
+      'In-Reply-To': '<m2@sender.test>',
+      References: '<m2@sender.test>',
+    })
+  })
+
+  const arrivals = (told: (payload: unknown) => Promise<unknown>) => {
+    let serial = 0
+    return (from: string, to: string) => {
+      serial += 1
+      return told({
+        id: `evt_in_${serial}`,
+        type: 'email.routed',
+        createdAt: new Date().toISOString(),
+        data: { routedMessageId: `rm_${serial}`, messageId: `<m${serial}@sender.test>`, from, to, recipient: to, subject: 'Help', content: { text: 'Hello' } },
+      })
+    }
+  }
+
+  const receiving = async (given: ReturnType<typeof world>) => {
+    await given.call('POST', API_PATHS.DASHBOARD_DOMAINS, { name: 'in.acme.test' })
+    return arrivals(given.told)
+  }
+
+  test('one mail that claims to come from the workspace itself does not make it answer itself for ever', async () => {
+    const given = world()
+    const { built, sent, contact, runs } = given
+    const arrives = await receiving(given)
+    const tag = { id: 'tag', kind: 'update_contact', properties: { wrote: true } }
+    const reply = await built({ name: 'Auto reply', trigger: on('email.received'), steps: [mail('thanks', 'We got it', 'tag'), tag] })
+    await contact('aud_01', 'hello@mail.example.com')
+    await arrives('hello@mail.example.com', 'support@in.acme.test')
+    for (let round = 0; round < 40 && sent().length > round; round += 1) {
+      await arrives('hello@mail.example.com', sent().at(-1).to[0])
+    }
+    expect(sent()).toHaveLength(4)
+    expect((await runs(reply))[0]).toMatchObject({ status: 'completed', email: 'hello@mail.example.com' })
+  })
+
+  test('a mail an automation sends to an address it receives at is part of the same chain', async () => {
+    const given = world()
+    const { built, sent } = given
+    const arrives = await receiving(given)
+    await built({ name: 'Pass on', trigger: on('email.received'), steps: [mail('pass', 'New mail', null, { to: 'Team <team@in.acme.test>' })] })
+    await arrives('grace@sender.test', 'support@in.acme.test')
+    for (let round = 0; round < 12 && sent().length > round; round += 1) {
+      await arrives('hello@mail.example.com', 'team@in.acme.test')
+    }
+    expect(sent()).toHaveLength(4)
+    await arrives('grace@sender.test', 'support@in.acme.test')
+    expect(sent()).toHaveLength(5)
+  })
+
+  test('two automatic answers stop writing to each other, and the rest of the run goes on', async () => {
+    const given = world()
+    const { built, sent, runs, later, contact, store } = given
+    const arrives = await receiving(given)
+    const tag = { id: 'tag', kind: 'update_contact', properties: { wrote: true } }
+    const reply = await built({ name: 'Auto reply', trigger: on('email.received'), steps: [mail('thanks', 'We got it', 'tag'), tag] })
+    const robot = await contact('aud_01', 'robot@sender.test')
+    for (let round = 0; round < 25; round += 1) await arrives('robot@sender.test', 'support@in.acme.test')
+    expect(sent()).toHaveLength(10)
+    expect(sent()[0].headers).toMatchObject({ 'Auto-Submitted': 'auto-replied' })
+    const [last] = await runs(reply)
+    expect(last).toMatchObject({ status: 'completed', email: 'robot@sender.test' })
+    expect(await store.get('contacts', WORKSPACE, robot.id)).toMatchObject({ properties: { wrote: true } })
+    expect((await store.list('inbound', { workspaceId: WORKSPACE, limit: 50, offset: 0, filters: { from: 'robot@sender.test' } })).total).toBe(25)
+    await arrives('grace@sender.test', 'support@in.acme.test')
+    expect(sent()).toHaveLength(11)
+    await later(2 * HOUR)
+    await arrives('robot@sender.test', 'support@in.acme.test')
+    expect(sent()).toHaveLength(12)
+    for (let hour = 0; hour < 5; hour += 1) {
+      await later(2 * HOUR)
+      for (let round = 0; round < 6; round += 1) await arrives('robot@sender.test', 'support@in.acme.test')
+    }
+    expect(sent().filter((each) => each.to[0] === 'robot@sender.test')).toHaveLength(20)
+    await later(24 * HOUR)
+    await arrives('robot@sender.test', 'support@in.acme.test')
+    expect(sent()).toHaveLength(22)
+  })
+
+  test('long sweeps leave the runs of the same minute their time, and go on in the next', async () => {
+    const { store, ports, clock, built, contact, event, sent, runs } = world()
+    await contact('aud_03', 'ada@example.com', { properties: { trial_ends_at: '2026-12-05' } })
+    const dated: string[] = []
+    for (let index = 0; index < 8; index += 1) {
+      dated.push(
+        await built({
+          name: `Trial ${index}`,
+          trigger: { kind: 'date', audienceId: 'aud_03', property: 'trial_ends_at', offsetDays: -7, time: '09:00' },
+          steps: [mail('remind', `Trial ${index}`)],
+        }),
+      )
+    }
+    const receipt = await built({ name: 'Receipt', trigger: on('order.paid'), steps: [{ id: 'pause', kind: 'delay', amount: 1, unit: 'minutes' }, mail('receipt', 'Your receipt')] })
+    clock.now = Date.parse('2026-11-28T08:59:30.000Z')
+    await event('order.paid', 'grace@example.com')
+    clock.now = Date.parse('2026-11-28T09:00:40.000Z')
+    const walk = store.walk.bind(store)
+    const list = store.list.bind(store)
+    const slowly = (collection: string) => {
+      if (collection === 'memberships' || collection === 'contacts') clock.now += 6_000
+    }
+    store.walk = (async (collection: string, ...rest: unknown[]) => {
+      slowly(collection)
+      return (walk as any)(collection, ...rest)
+    }) as typeof store.walk
+    store.list = (async (collection: string, ...rest: unknown[]) => {
+      slowly(collection)
+      return (list as any)(collection, ...rest)
+    }) as typeof store.list
+    const begun = clock.now
+    const first = await advanceAutomations(store, ports)
+    expect(first.swept).toBeGreaterThan(0)
+    expect(first.swept).toBeLessThan(8)
+    expect(clock.now - begun).toBeLessThan(60_000)
+    expect(sent().map((each) => each.subject)).toContain('Your receipt')
+    expect((await runs(receipt))[0].status).toBe('completed')
+    store.walk = walk
+    store.list = list
+    const waiting = await store.getMany('automation_states', WORKSPACE, dated)
+    expect(waiting.filter((state) => state.dueAt === Date.parse('2026-11-28T09:00:00.000Z'))).toHaveLength(8 - first.swept)
+    for (let minute = 0; minute < 3; minute += 1) {
+      clock.now += MINUTE
+      await advanceAutomations(store, ports)
+    }
+    expect(sent().map((each) => each.subject).toSorted()).toEqual([...dated.map((_, index) => `Trial ${index}`), 'Your receipt'])
+  })
+
+  test('says before it is published that a step takes one address, and lets a value fill it', async () => {
+    const { call } = world()
+    const steps = (extra: Record<string, unknown>) => ({ steps: [mail('hi', 'Hi', null, extra)] })
+    const made = await call('POST', API_PATHS.DASHBOARD_AUTOMATIONS, { name: 'Tell the team', trigger: on('go'), ...steps({ to: 'team@example.com, sales@example.com' }) })
+    const wrong = (field: string) => [expect.objectContaining({ step: 'hi', field, blocking: true, message: 'This takes one email address. Add a step for each further one.' })]
+    expect(made.body.problems).toEqual(wrong('to'))
+    const path = fillPath(API_PATHS.DASHBOARD_AUTOMATION, { id: made.body.id })
+    const publish = fillPath(API_PATHS.DASHBOARD_AUTOMATION_PUBLISH, { id: made.body.id })
+    const refusedNow = await call('POST', publish)
+    expect({ status: refusedNow.status, code: refusedNow.body.error.code }).toEqual({ status: 422, code: 'automation_incomplete' })
+    expect((await call('PATCH', path, steps({ replyTo: 'nobody' }))).body.problems).toEqual(wrong('replyTo'))
+    for (const extra of [{ to: 'Team <team@example.com>' }, { to: '{{owner}}' }, { to: '{{owner}}@example.com', replyTo: 'Ben @ Acme, Inc. <ben@example.com>' }, {}]) {
+      expect((await call('PATCH', path, steps(extra))).body.problems).toEqual([])
+      expect((await call('POST', publish)).status).toBe(200)
+    }
+  })
+
+  test('an answer is known again wherever it arrives, in whichever workspace', async () => {
+    const { store, ports, clock } = world()
+    const way = { from: 'Support <support@one.example>', to: 'help@two.example' }
+    await echoExpected(store, ports, way, 2)
+    expect(await depthOfReceived(store, ports, { from: 'support@one.example', to: 'help@two.example' })).toBe(2)
+    expect(await depthOfReceived(store, ports, { from: 'help@two.example', to: 'support@one.example' })).toBe(0)
+    expect(await depthOfReceived(store, ports, { from: 'someone@one.example', to: 'help@two.example' })).toBe(0)
+    clock.now += 24 * HOUR
+    expect(await depthOfReceived(store, ports, way)).toBe(0)
+  })
+
+  test('mail of an automation that answers nothing is not marked as an answer', async () => {
+    const { built, event, sent } = world()
+    await built({ name: 'Welcome', trigger: on('go'), steps: [mail('hi', 'Hi')] })
+    await event('go', 'ada@example.com')
+    expect(sent()[0].headers ?? {}).not.toHaveProperty('Auto-Submitted')
   })
 
   test('stops a chain of automations that keep starting each other', async () => {
@@ -1197,6 +1429,116 @@ describe.each(Object.keys(STORES))('what automations do to people on the %s stor
       }
     }
     expect(sent().map((each) => each.subject)).toEqual(['One', 'Echo', 'Echo', 'Echo'])
+  })
+
+  test('one event does not grow into thousands of runs, and only the person it is about is held back', async () => {
+    const { built, event, store, later, runs, run, clock } = world()
+    const again = (name: string) => ({ id: name, kind: 'send_event', event: 'x', data: { from: name } })
+    const id = await built({
+      name: 'Multiplies',
+      trigger: on('x'),
+      settings: { reentry: 'always' },
+      steps: Array.from({ length: 60 }, (_, index) => again(`s${index}`)),
+    })
+    await event('x', 'ada@example.com')
+    for (let minute = 0; minute < 12; minute += 1) await later(MINUTE)
+    const held = async (collection: DashboardCollection) =>
+      (await store.list(collection, { workspaceId: WORKSPACE, limit: 1, offset: 0 })).total
+    const grown = { runs: await held('automation_runs'), events: await held('event_logs') }
+    expect(grown.runs + grown.events).toBeGreaterThan(50)
+    expect(grown.runs + grown.events).toBeLessThan(120)
+    const all = await runs(id, '?limit=100')
+    expect(all.every((each) => each.status === 'completed')).toBe(true)
+    const last = await run(id, all.at(-1).id)
+    expect(last.steps.at(-1)).toMatchObject({ outcome: 'skipped' })
+    expect(last.steps.at(-1).detail).toContain('100 events and runs for this person')
+
+    const linus = await event('x', 'linus@example.com')
+    expect(linus.body.started).toBe(1)
+    for (let minute = 0; minute < 3; minute += 1) await later(MINUTE)
+    expect((await held('event_logs')) - grown.events).toBeGreaterThan(10)
+
+    clock.now += 2 * HOUR
+    const before = await held('event_logs')
+    await event('x', 'ada@example.com')
+    await later(MINUTE)
+    expect((await held('event_logs')) - before).toBeGreaterThan(10)
+  })
+
+  test('two flows of one person never go at once, so together they keep to a cap', async () => {
+    const { built, event, store, ports, clock } = world()
+    const busy = new Map<string, number>()
+    let most = 0
+    let people = 0
+    const deliver = ports.deliver!
+    const watched: DashboardPorts = {
+      ...ports,
+      deliver: async (letter, tracking) => {
+        const [to = ''] = letter.email.to
+        busy.set(to, (busy.get(to) ?? 0) + 1)
+        most = Math.max(most, busy.get(to) ?? 0)
+        people = Math.max(people, [...busy.values()].filter((count) => count > 0).length)
+        await new Promise((resolve) => setTimeout(resolve, 2))
+        busy.set(to, (busy.get(to) ?? 0) - 1)
+        return deliver(letter, tracking)
+      },
+    }
+    for (const name of ['One', 'Two', 'Three']) {
+      await built({ name, trigger: on('go'), steps: [{ id: 'pause', kind: 'delay', amount: 1, unit: 'minutes' }, mail('hi', name)] })
+    }
+    for (const address of ['ada@example.com', 'linus@example.com', 'grace@example.com']) await event('go', address)
+    clock.now += 2 * MINUTE
+    expect((await advanceAutomations(store, watched)).advanced).toBe(9)
+    expect(most).toBe(1)
+    expect(people).toBeGreaterThan(1)
+  })
+
+  test('counts every step of a long flow, however many moved in one minute', async () => {
+    const { built, event, store, later } = world()
+    const id = await built({
+      name: 'Long',
+      trigger: on('go'),
+      steps: [
+        { id: 'pause', kind: 'delay', amount: 1, unit: 'minutes' },
+        ...Array.from({ length: 150 }, (_, index) => ({ id: `s${index}`, kind: 'update_contact', properties: { plan: `p${index}` } })),
+      ],
+    })
+    const other = await built({ name: 'Short', trigger: on('go'), steps: [{ id: 'pause', kind: 'delay', amount: 1, unit: 'minutes' }, mail('hi', 'Hi')] })
+    for (let index = 0; index < 6; index += 1) {
+      await event('go', `person${index}@example.com`)
+      if (index < 5) await later(MINUTE)
+    }
+    for (let minute = 0; minute < 8; minute += 1) await later(MINUTE)
+    const state = await store.get('automation_states', WORKSPACE, id)
+    expect(state?.completed).toBe(6)
+    expect(Object.keys(state?.steps ?? {})).toHaveLength(151)
+    expect(Object.values(state?.steps ?? {}).every((step) => Object.values(step).includes(6))).toBe(true)
+    expect((await store.get('automation_states', WORKSPACE, other))?.completed).toBe(6)
+  })
+
+  test('runs there was no time for are handed back at once, for the next minute', async () => {
+    const { built, event, store, ports, clock } = world()
+    const id = await built({ name: 'Slow', trigger: on('go'), steps: [{ id: 'pause', kind: 'delay', amount: 1, unit: 'minutes' }, mail('hi', 'Hi')] })
+    for (let index = 0; index < 30; index += 1) await event('go', `person${index}@example.com`)
+    clock.now += 2 * MINUTE
+    const deliver = ports.deliver!
+    const slow: DashboardPorts = {
+      ...ports,
+      deliver: async (letter, tracking) => {
+        clock.now += 10_000
+        return deliver(letter, tracking)
+      },
+    }
+    const first = await advanceAutomations(store, slow)
+    expect(first.advanced).toBeLessThan(12)
+    const waiting = async () =>
+      (await store.list('automation_runs', { workspaceId: WORKSPACE, filters: { status: 'waiting' }, limit: 100, offset: 0 })).rows
+    const left = await waiting()
+    expect(left).toHaveLength(30 - first.advanced)
+    expect(left.every((row) => row.dueAt !== null && row.dueAt <= clock.now)).toBe(true)
+    expect((await advanceAutomations(store, ports)).advanced).toBe(30 - first.advanced)
+    expect(await waiting()).toHaveLength(0)
+    expect((await store.get('automation_states', WORKSPACE, id))?.completed).toBe(30)
   })
 
   test('keeps the runs, and takes one person out when asked', async () => {

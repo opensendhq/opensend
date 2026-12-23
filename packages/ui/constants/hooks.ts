@@ -45,3 +45,5 @@ export const SCRUB_PX_PER_STEP: number = 2
 export const SCRUB_THRESHOLD_PX: number = 3
 
 export const COPY_RESET_DELAY_MS: number = 2000
+
+export const SETTLED_VIEW_MS: number = 1000

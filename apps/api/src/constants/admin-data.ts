@@ -222,9 +222,12 @@ export const ADMIN_SQL: AdminSqlStatements = {
   USER_FREE_EMAIL: 'NOT EXISTS (SELECT 1 FROM auth_users o WHERE o.email = ? AND o.id <> ?)',
   MEMBER_NAMES: `UPDATE dashboard_rows SET updated_at = ?, data = json_set(data, '$.name', ?) WHERE collection = 'members' AND json_extract(data, '$.userId') = ? AND ${userHolds('name')}`,
   MEMBER_EMAILS: `UPDATE dashboard_rows SET updated_at = ?, data = json_set(data, '$.email', ?) WHERE collection = 'members' AND json_extract(data, '$.userId') = ? AND ${userHolds('email')}`,
+  USER_PROVIDERS_DROP: `DELETE FROM auth_accounts WHERE user_id = ? AND provider_id <> '${DASHBOARD_CREDENTIAL_PROVIDER}' AND ${userHolds('email')}`,
+  USER_SESSIONS_DROP: `DELETE FROM auth_sessions WHERE user_id = ? AND ${userHolds('email')}`,
   USER_TWO_FACTOR_ON: 'two_factor_enabled = 1',
   TWO_FACTOR_KEYS_DROP: `DELETE FROM dashboard_rows WHERE collection = 'two_factors' AND workspace_id = ? AND id = ? AND ${twoFactorOn}`,
   TWO_FACTOR_MEMBERS_OFF: `UPDATE dashboard_rows SET updated_at = ?, data = json_set(data, '$.twoFactor', json('false')) WHERE collection = 'members' AND json_extract(data, '$.userId') = ? AND ${twoFactorOn}`,
+  TWO_FACTOR_PROVIDERS_DROP: `DELETE FROM auth_accounts WHERE user_id = ? AND provider_id <> '${DASHBOARD_CREDENTIAL_PROVIDER}' AND ${twoFactorOn}`,
   TWO_FACTOR_SESSIONS_DROP: `DELETE FROM auth_sessions WHERE user_id = ? AND ${twoFactorOn}`,
   TWO_FACTOR_OFF:
     'UPDATE auth_users SET two_factor_enabled = 0, updated_at = ? WHERE id = ? AND two_factor_enabled = 1',

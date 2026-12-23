@@ -538,6 +538,7 @@ export interface DashboardCalls {
   DISCONNECT: 'disconnect'
   CLAIM: 'claim'
   DNS: 'dns'
+  DECLINE: 'decline'
 }
 
 export interface DashboardLogOutcomes {
@@ -678,6 +679,10 @@ export interface DashboardRefusals {
   EMAIL_CODE: 'email_code'
   EMAIL_CODES: 'email_codes'
   EMAIL_UNDELIVERED: 'email_undelivered'
+  SIGN_IN_STALE: 'sign_in_stale'
+  INVITATION_GONE: 'invitation_gone'
+  INVITATION_FULL: 'invitation_full'
+  ACCESS_TOO_SHORT: 'access_too_short'
   DNS_OFF: 'dns_off'
   DNS_NO_ZONE: 'dns_no_zone'
   DNS_ZONE_CHOICE: 'dns_zone_choice'
@@ -729,6 +734,7 @@ export interface DashboardAuthRefusals {
   SETUP_CODE_WRONG: 'setup_code_wrong'
   RESET_OFF: 'reset_off'
   RESET_GONE: 'reset_gone'
+  WAY_NOT_OFFERED: 'way_not_offered'
 }
 
 export interface DashboardBotCheckOutcomes {

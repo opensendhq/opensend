@@ -3,6 +3,7 @@ import {
   DASHBOARD_STARTER_STYLES,
 } from '@repo/api/constants/dashboard-starter-kit'
 import {
+  DASHBOARD_FILLED_MAX,
   DASHBOARD_INVITATION_DAYS,
   DASHBOARD_TEMPLATE_VERSIONS_MAX,
 } from '@repo/api/constants/dashboard'
@@ -10,11 +11,15 @@ import { DASHBOARD_NOTICE_RENEWAL_AHEAD_DAYS } from '@repo/api/constants/dashboa
 import { IMAGE_INPUT_MAX_BYTES, MIB } from '@repo/api/constants/images'
 import {
   DASHBOARD_AI_CALLS_PER_DAY,
+  DASHBOARD_ANSWERS_PER_DAY,
+  DASHBOARD_ANSWERS_PER_WINDOW,
   DASHBOARD_AUTOMATION_BRANCHES_MAX,
   DASHBOARD_AUTOMATION_LOOP_MAX,
   DASHBOARD_AUTOMATION_SHARES_MAX,
+  DASHBOARD_CHAINED_PER_WINDOW,
   DASHBOARD_CONTACT_PROPERTIES_MAX,
 } from '@repo/api/constants/dashboard-automations'
+import { DASHBOARD_TEXT_MEGABYTES } from '@repo/api/constants/dashboard-text'
 import { DASHBOARD_BACKUP_CODE_COUNT } from '@repo/api/constants/dashboard-two-factor'
 import { DASHBOARD_ASK_FILES_MAX } from '@repo/api/constants/dashboard-ask-files'
 import {
@@ -31,8 +36,8 @@ import {
   SITE_SERVER_CONTENT_ID_ENGINE,
   SITE_SERVER_CONTENT_ID_VERSION,
 } from '@/constants/site-changelog-server'
-import { SITE_SERVER_OPEN_EMAIL_VERSION } from '@/constants/site-server-versions'
 import { SITE_SKILL_INSTALL } from '@/constants/site-agent-files'
+import { SITE_SERVER_OPEN_EMAIL_VERSION } from '@/constants/site-server-versions'
 import {
   DASHBOARD_KEY_REQUESTS_LIMIT,
   DASHBOARD_KEY_REQUESTS_PERIOD_SECONDS,
@@ -54,7 +59,7 @@ import {
 import { DASHBOARD_INBOUND_FILES_MAX } from '@repo/api/constants/dashboard-platform'
 import { DASHBOARD_SANDBOX_OUTCOMES } from '@repo/api/constants/dashboard-sets'
 import type { SiteChangelogRelease } from '@/types/interfaces/site-changelog'
-import { DASHBOARD_BATCH_MAX } from '@repo/api/constants/dashboard-emails'
+import { DASHBOARD_BATCH_CHARS_MAX, DASHBOARD_BATCH_MAX } from '@repo/api/constants/dashboard-emails'
 import { DASHBOARD_BROADCAST_CHUNK } from '@repo/api/constants/dashboard-broadcasts'
 import { DASHBOARD_EXPORT_MAX_ROWS } from '@/constants/dashboard-export'
 import {
@@ -88,7 +93,7 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
   {
     date: '2026-12-23',
     title: () => m['site.changelog.releases.p1223Title'](),
-    summary: () => m['site.changelog.releases.p1223Summary'](),
+    summary: () => m['site.changelog.releases.p1223Summary']({ platform: APP_NAME }),
     changes: [
       {
         kind: SITE_CHANGELOG_KINDS.NEW,
@@ -109,6 +114,93 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         area: SITE_CHANGELOG_AREAS.SITE,
         lead: () => m['site.changelog.notes.siteSteadyLead'](),
         line: () => m['site.changelog.notes.siteSteadyLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.wholeWindowLead'](),
+        line: () => m['site.changelog.notes.wholeWindowLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () => m['site.changelog.notes.twoVersionsLead'](),
+        line: () => m['site.changelog.notes.twoVersionsLine']({ platform: APP_NAME }),
+        to: APP_PATHS.HOSTING_CHOICE,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.AGENTS,
+        lead: () => m['site.changelog.notes.authorizeNamedLead'](),
+        line: () => m['site.changelog.notes.authorizeNamedLine'](),
+        to: docs('mcp'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.AGENTS,
+        lead: () => m['site.changelog.notes.askWholeLead'](),
+        line: () => m['site.changelog.notes.askWholeLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.mailStaysInsideLead'](),
+        line: () => m['site.changelog.notes.mailStaysInsideLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.removedStaysLead'](),
+        line: () => m['site.changelog.notes.removedStaysLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.signInNarrowedLead'](),
+        line: () => m['site.changelog.notes.signInNarrowedLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.AUTOMATIONS,
+        lead: () => m['site.changelog.notes.answersStopLead'](),
+        line: () =>
+          m['site.changelog.notes.answersStopLine']({
+            answers: countOf(DASHBOARD_ANSWERS_PER_WINDOW),
+            daily: countOf(DASHBOARD_ANSWERS_PER_DAY),
+            chained: countOf(DASHBOARD_CHAINED_PER_WINDOW),
+          }),
+        to: docs('automations'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.filledSizeLead'](),
+        line: () =>
+          m['site.changelog.notes.filledSizeLine']({
+            filled: countOf(DASHBOARD_FILLED_MAX),
+            batch: countOf(DASHBOARD_BATCH_CHARS_MAX),
+          }),
+        to: docs('limits'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.BROADCASTS,
+        lead: () => m['site.changelog.notes.senderAgainLead'](),
+        line: () => m['site.changelog.notes.senderAgainLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.fairTurnsLead'](),
+        line: () => m['site.changelog.notes.fairTurnsLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.freeWritesLead'](),
+        line: () =>
+          m['site.changelog.notes.freeWritesLine']({ megabytes: countOf(DASHBOARD_TEXT_MEGABYTES) }),
+        to: docs('limits'),
       },
     ],
   },

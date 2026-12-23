@@ -30,6 +30,6 @@ export const LETTER_MAP: Record<string, string> = {
 
 export const MAPPED_LETTERS: RegExp = /[ßẞæÆœŒøØđĐłŁıþÞðÐħĦ]/gu
 
-export const TRAILING_BLANK_RUN: RegExp = /[ \t]+$/
+export const TRAILING_BLANKS: RegExp = /^([\s\S]*[^ \t])?[ \t]+$/
 
 export const DIGIT_CHARACTER: RegExp = /\d/

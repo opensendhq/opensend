@@ -1,10 +1,21 @@
 import { API_PATHS } from '@repo/api/constants/api-paths'
+import { DASHBOARD_CODE_ASKED } from '@repo/api/constants/dashboard-auth'
+import { DASHBOARD_PRIVATE_ADDRESS } from '@repo/api/constants/dashboard-host'
 import { fillPath } from '@repo/api/constants/paths'
 import { totpCodeAt, totpStepAt } from '@repo/api/lib/dashboard/totp'
 import type { DashboardTwoFactorSetup } from '@repo/api/types/interfaces/dashboard-two-factor'
+import type { DashboardIdInput } from '@repo/api/types/types/dashboard-views'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
-import { DASHBOARD_PLATFORM_TENANCIES } from '@repo/api/constants/dashboard-sets'
+import { DASHBOARD_ASK_FILE_TYPES } from '@repo/api/constants/dashboard-ask-files'
+import { DASHBOARD_REQUEST_MAX_BYTES } from '@repo/api/constants/dashboard-requests'
+import {
+  DASHBOARD_ASK_ROLES,
+  DASHBOARD_PLATFORM_TENANCIES,
+  DASHBOARD_REFUSALS,
+} from '@repo/api/constants/dashboard-sets'
+import { pdfFileText } from '@repo/api/constants/pdf-file'
 import { fakeOpenEmail } from '@repo/api/testing/fake-open-email'
+import { pdfFileOf, swellingPdfOf } from '@repo/api/testing/pdf-file'
 import { afterEach, describe, expect, test } from 'bun:test'
 import {
   existsSync,
@@ -39,16 +50,28 @@ import {
   SERVER_TWO_FACTOR_OFF,
   SERVER_TWO_FACTOR_WAS_OFF,
   SERVER_PRIVATE_FILE_MODE,
+  SERVER_LOOPBACK_HOSTS,
   SERVER_PROBLEMS,
   SERVER_SENDINGS,
+  SERVER_SHOWN_CODES_ENV,
   SERVER_SITE_FALLBACK,
   SERVER_SITE_INDEX,
+  SERVER_SWITCHES,
   SERVER_UNKNOWN_ADDRESS,
+  SERVER_WILDCARD_HOSTS,
   serverOwnerIs,
   serverSetupAt,
 } from '#server/constants/server'
+import { SERVER_READER_WAITING_MAX } from '#server/constants/server-reader'
 import { SERVER_TEST_PATHS } from '#server/constants/server-test-paths'
 import {
+  SERVER_TEST_ASK_SETTINGS,
+  SERVER_TEST_DOCUMENT_LINE,
+  SERVER_TEST_DOCUMENT_NAME,
+  SERVER_TEST_DOCUMENT_TEXT,
+  SERVER_TEST_GROWTH_MAX_KILOBYTES,
+  SERVER_TEST_SWELLING_BYTES_MAX,
+  SERVER_TEST_SWELLING_MEGABYTES,
   SERVER_TEST_ASSET,
   SERVER_TEST_MCP_ADDRESS,
   SERVER_TEST_ASSET_FILE,
@@ -58,8 +81,12 @@ import {
   SERVER_TEST_FONTS_DIR,
   SERVER_TEST_BAD_RANGES,
   SERVER_TEST_CONTAINER_PEER,
+  SERVER_TEST_INSIDE_HOST,
   SERVER_TEST_LAN_PEER,
+  SERVER_TEST_LOOKUPS,
   SERVER_TEST_MAPPED_PEER,
+  SERVER_TEST_OPEN_HOST,
+  SERVER_TEST_SECURE_URL,
   SERVER_TEST_PRIVATE_RANGES,
   SERVER_TEST_RANGE_SETTING,
   SERVER_TEST_UNREAD_RANGES,
@@ -81,6 +108,7 @@ import {
   SERVER_TEST_STREAM_KEY,
   SERVER_TEST_STREAM_PREFIX,
   SERVER_TEST_FORWARDED,
+  SERVER_TEST_FORWARDED_READ,
   SERVER_TEST_HEX,
   SERVER_TEST_INDEX,
   SERVER_TEST_PAGE,
@@ -118,12 +146,14 @@ import {
   SERVER_TEST_TEMP_PREFIX,
   SERVER_TEST_TOKEN_PARAM,
   SERVER_TEST_STRANGER,
+  SERVER_TEST_STRANGER_CODE,
   SERVER_TEST_URL,
   SERVER_TEST_WEAK_PASSWORD,
   SERVER_TEST_WORKSPACE_IN_HOOK,
 } from '#server/constants/server-tests'
 import { folderBucket } from '#server/lib/bucket'
 import { applyMigrations, migrationsFolder, openServerDatabase } from '#server/lib/database'
+import { documentReader } from '#server/lib/document-reader'
 import {
   changePassword,
   hasAccount,
@@ -152,7 +182,7 @@ import type {
   ServerTestReceivedPage,
   ServerTestTable,
 } from '#server/types/interfaces/server-tests'
-import type { ServerEnv } from '#server/types/types/server'
+import type { ServerEnv, ServerLookup } from '#server/types/types/server'
 
 const folders: string[] = []
 const running: RunningServer[] = []
@@ -190,9 +220,11 @@ const settingsFor = (dataDir: string, extra: ServerEnv = {}): ServerSettings => 
 const started = async (
   settings: ServerSettings,
   engine: ServerTestEngine | null = null,
+  lookup?: ServerLookup,
 ): Promise<RunningServer> => {
   const server = await startServer(settings, {
     log: (entry) => logged.push(entry),
+    lookup,
     ...(engine ? { engine: engine.module } : {}),
   })
   running.push(server)
@@ -318,6 +350,7 @@ describe('reading the settings', () => {
       planLimits: '',
       setupCode: null,
       trustedProxies: [],
+      privateHosts: false,
       passed: {
         AUTH_SECRET: SERVER_TEST_MINIMAL.AUTH_SECRET,
         MAIL_FROM: SERVER_TEST_MINIMAL.MAIL_FROM,
@@ -325,6 +358,37 @@ describe('reading the settings', () => {
       engineEnv: { ENGINE_SMTP_PORT: SERVER_TEST_MINIMAL.ENGINE_SMTP_PORT ?? '' },
       smtp: null,
     })
+  })
+
+  test('private hosts are closed unless they are switched on', () => {
+    const read = (value: string) =>
+      readServerSettings({ ...SERVER_TEST_SETTINGS, [SERVER_ENV.PRIVATE_HOSTS]: value })
+    expect(read('').settings?.privateHosts).toBe(false)
+    expect(read('off').settings?.privateHosts).toBe(false)
+    expect(read('on').settings?.privateHosts).toBe(true)
+    expect(read('yes').settings).toBeNull()
+    expect(read('yes').problems.join(' ')).toContain(SERVER_ENV.PRIVATE_HOSTS)
+  })
+
+  test('codes that are shown on the page are never shown to a network', () => {
+    const listening = (host: string) =>
+      readServerSettings({ ...SERVER_TEST_SETTINGS, [SERVER_ENV.HOST]: host })
+    for (const host of ['', ...SERVER_LOOPBACK_HOSTS]) {
+      expect(listening(host).problems).toEqual([])
+    }
+    for (const host of [...SERVER_WILDCARD_HOSTS, SERVER_TEST_OPEN_HOST]) {
+      const { settings, problems } = listening(host)
+      expect(settings).toBeNull()
+      expect(problems).toEqual([
+        SERVER_PROBLEMS.shownCodes(SERVER_SHOWN_CODES_ENV, SERVER_ENV.HOST),
+      ])
+    }
+    const { settings } = readServerSettings({
+      ...SERVER_TEST_SETTINGS,
+      [SERVER_ENV.HOST]: SERVER_TEST_OPEN_HOST,
+      [SERVER_SHOWN_CODES_ENV]: SERVER_SWITCHES.OFF,
+    })
+    expect(settings?.host).toBe(SERVER_TEST_OPEN_HOST)
   })
 
   test('every wrong value is named, and no settings come back', () => {
@@ -462,6 +526,38 @@ describe('the server', () => {
     expect(agent.headers.get('www-authenticate')).toContain(API_PATHS.OAUTH_RESOURCE_METADATA_MCP)
     const signIn = await browser.call('GET', API_PATHS.OAUTH_RESOURCE_METADATA_MCP)
     expect(signIn.body).toMatchObject({ resource: expect.stringMatching(SERVER_TEST_MCP_ADDRESS) })
+  })
+
+  test('lets no other site frame a page or guess its type, and asks for https where it is served over it', async () => {
+    const root = folder()
+    const site = { [SERVER_ENV.SITE_DIR]: siteIn(root) }
+    const plain = browserOf(await started(settingsFor(join(root, 'plain'), site)))
+    const secure = browserOf(
+      await started(
+        settingsFor(join(root, 'secure'), { ...site, [SERVER_ENV.URL]: SERVER_TEST_SECURE_URL }),
+      ),
+    )
+    const { HOME, DEEP_PAGE, ASSET } = SERVER_TEST_PATHS
+    for (const path of [HOME, DEEP_PAGE, ASSET]) {
+      const { headers } = await plain.call('GET', path)
+      expect(headers.get('content-security-policy')).toBe("frame-ancestors 'self'")
+      expect(headers.get('x-content-type-options')).toBe('nosniff')
+      expect(headers.get('strict-transport-security')).toBeNull()
+      const over = await secure.call('GET', path)
+      expect(over.headers.get('content-security-policy')).toBe("frame-ancestors 'self'")
+      expect(over.headers.get('strict-transport-security')).toBe('max-age=31536000')
+    }
+    const script = await plain.call('GET', ASSET)
+    expect(script.headers.get('content-type')).toContain('javascript')
+  })
+
+  test('refuses a request larger than any email before it reads it', async () => {
+    const server = await started(settingsFor(folder()))
+    const answer = await fetch(`${server.localUrl}${API_PATHS.DASHBOARD_EMAILS}`, {
+      method: 'POST',
+      body: new Uint8Array(DASHBOARD_REQUEST_MAX_BYTES + 1),
+    })
+    expect(answer.status).toBe(413)
   })
 
   test('serves a page made at build time as itself, and the empty shell for every other path', async () => {
@@ -662,28 +758,132 @@ describe('the server', () => {
     )
     expect(clientAddress(new Request(SERVER_TEST_URL), null)).toBe(SERVER_UNKNOWN_ADDRESS)
   })
+
+  test('believes a proxy only when what it forwards is an address, so nobody makes up a new visitor', () => {
+    const read = Object.keys(SERVER_TEST_FORWARDED_READ).map((forwarded) => [
+      forwarded,
+      clientAddress(
+        new Request(SERVER_TEST_URL, { headers: { [SERVER_FORWARDED_HEADER]: forwarded } }),
+        SERVER_TEST_PROXY_PEER,
+      ),
+    ])
+    expect(read).toEqual(Object.entries(SERVER_TEST_FORWARDED_READ))
+  })
+})
+
+describe('a host that leads into a private network', () => {
+  const lookup: ServerLookup = async (host) => SERVER_TEST_LOOKUPS[host] ?? []
+
+  test('gets no webhook from a running server, and the delivery says why', async () => {
+    const settings = settingsFor(join(folder(), 'data'))
+    await makeOwner(settings, SERVER_TEST_EMAIL, SERVER_TEST_PASSWORD)
+    const server = await started(settings, null, lookup)
+    const owner = browserOf(server)
+    await owner.signIn(SERVER_TEST_EMAIL)
+    const hook = await owner.call('POST', API_PATHS.DASHBOARD_WEBHOOKS, {
+      url: `https://${SERVER_TEST_INSIDE_HOST}/hook`,
+    })
+    expect(hook.status).toBe(200)
+    const { id } = hook.body as DashboardIdInput
+    const tried = await owner.call('POST', fillPath(API_PATHS.DASHBOARD_WEBHOOK_TEST, { id }))
+    expect(tried.body).toMatchObject({ status: 0, error: DASHBOARD_PRIVATE_ADDRESS })
+    expect(DASHBOARD_PRIVATE_ADDRESS).toContain(`${SERVER_ENV.PRIVATE_HOSTS}=${SERVER_SWITCHES.ON}`)
+  })
+})
+
+describe('a document somebody hands the assistant', () => {
+  test('is opened in a process of its own, which is stopped when the file swells', async () => {
+    const read = documentReader()
+    const honest = pdfFileOf(pdfFileText([SERVER_TEST_DOCUMENT_LINE]))
+    const swelling = swellingPdfOf(SERVER_TEST_SWELLING_MEGABYTES)
+    expect(swelling.length).toBeLessThan(SERVER_TEST_SWELLING_BYTES_MAX)
+    const before = process.resourceUsage().maxRSS
+    expect(await read(DASHBOARD_ASK_FILE_TYPES.PDF, honest)).toBe(SERVER_TEST_DOCUMENT_TEXT)
+    expect(await read(DASHBOARD_ASK_FILE_TYPES.PDF, swelling)).toBeNull()
+    expect(await read(DASHBOARD_ASK_FILE_TYPES.PDF, new Uint8Array(1))).toBeNull()
+    expect(await read(DASHBOARD_ASK_FILE_TYPES.PDF, honest)).toBe(SERVER_TEST_DOCUMENT_TEXT)
+    expect(process.resourceUsage().maxRSS - before).toBeLessThan(SERVER_TEST_GROWTH_MAX_KILOBYTES)
+  })
+
+  test('waits for the one before it, and is refused once too many wait', async () => {
+    const gates: (() => void)[] = []
+    const read = documentReader(async (type) => {
+      await new Promise<void>((resolve) => gates.push(resolve))
+      return type
+    })
+    const bytes = new Uint8Array(1)
+    const taken = Array.from({ length: SERVER_READER_WAITING_MAX + 1 }, () =>
+      read(DASHBOARD_ASK_FILE_TYPES.PDF, bytes),
+    )
+    expect(await read(DASHBOARD_ASK_FILE_TYPES.PDF, bytes)).toBeNull()
+    for (const [index, one] of taken.entries()) {
+      expect(gates).toHaveLength(index + 1)
+      gates[index]?.()
+      expect(await one).toBe(DASHBOARD_ASK_FILE_TYPES.PDF)
+      await Bun.sleep(0)
+    }
+    const next = read(DASHBOARD_ASK_FILE_TYPES.PDF, bytes)
+    await Bun.sleep(0)
+    gates.at(-1)?.()
+    expect(await next).toBe(DASHBOARD_ASK_FILE_TYPES.PDF)
+  })
+
+  test('cannot take the running server down', async () => {
+    const settings = settingsFor(folder(), SERVER_TEST_ASK_SETTINGS)
+    const server = await started(settings)
+    expect((await makeOwner(settings, SERVER_TEST_EMAIL, SERVER_TEST_PASSWORD)).done).toBe(true)
+    const owner = browserOf(server)
+    await owner.signIn(SERVER_TEST_EMAIL)
+    const before = process.resourceUsage().maxRSS
+    const answer = await owner.call('POST', API_PATHS.DASHBOARD_ASK, {
+      messages: [
+        {
+          role: DASHBOARD_ASK_ROLES.USER,
+          text: SERVER_TEST_DOCUMENT_NAME,
+          files: [
+            {
+              name: SERVER_TEST_DOCUMENT_NAME,
+              content: Buffer.from(swellingPdfOf(SERVER_TEST_SWELLING_MEGABYTES)).toString('base64'),
+            },
+          ],
+        },
+      ],
+    })
+    expect(answer.status).toBe(422)
+    expect(answer.body).toMatchObject({ error: { code: DASHBOARD_REFUSALS.ASK_FILE_UNREADABLE } })
+    expect(process.resourceUsage().maxRSS - before).toBeLessThan(SERVER_TEST_GROWTH_MAX_KILOBYTES)
+    expect((await owner.call('GET', API_PATHS.DASHBOARD_ACCOUNT)).status).toBe(200)
+  })
 })
 
 describe('a server of one\'s own', () => {
-  test('is closed to strangers unless its owner opens it, and says so', async () => {
+  test('makes no code for a stranger unless its owner opens it, and tells the stranger nothing', async () => {
     const closed = await started(settingsFor(join(folder(), 'data')))
     const stranger = browserOf(closed)
     const asked = await stranger.call('POST', API_PATHS.DASHBOARD_AUTH_SEND_CODE, {
       email: SERVER_TEST_STRANGER,
       type: 'sign-in',
     })
-    expect(asked.status).toBe(403)
+    expect(asked.status).toBe(200)
+    expect(asked.body).toEqual(DASHBOARD_CODE_ASKED)
+    expect((await stranger.call('GET', SERVER_TEST_STRANGER_CODE)).status).toBe(404)
     const options = await stranger.call('GET', API_PATHS.DASHBOARD_SIGN_IN_OPTIONS)
-    expect(options.body).toMatchObject({ password: true })
+    expect(options.body).toMatchObject({ password: true, invitedOnly: true })
 
     const open = await started(
       settingsFor(join(folder(), 'data'), { [SERVER_ENV.SIGN_UPS]: 'open' }),
     )
-    const welcomed = await browserOf(open).call('POST', API_PATHS.DASHBOARD_AUTH_SEND_CODE, {
+    const guest = browserOf(open)
+    const welcomed = await guest.call('POST', API_PATHS.DASHBOARD_AUTH_SEND_CODE, {
       email: SERVER_TEST_STRANGER,
       type: 'sign-in',
     })
     expect(welcomed.status).toBe(200)
+    expect(welcomed.body).toEqual(DASHBOARD_CODE_ASKED)
+    expect((await guest.call('GET', SERVER_TEST_STRANGER_CODE)).status).toBe(200)
+    expect((await guest.call('GET', API_PATHS.DASHBOARD_SIGN_IN_OPTIONS)).body).toMatchObject({
+      invitedOnly: false,
+    })
   })
 
   test('gives a workspace the limits its owner set, and a new password signs the owner out', async () => {

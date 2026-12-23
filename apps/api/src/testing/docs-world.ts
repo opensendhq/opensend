@@ -12,6 +12,7 @@ import {
 } from '#api/constants/dashboard'
 import {
   DASHBOARD_DOCS_ALONE_CALLS,
+  DASHBOARD_DOCS_CODE_MAILED_CALLS,
   DASHBOARD_DOCS_API_URL,
   DASHBOARD_DOCS_APP_URL,
   DASHBOARD_DOCS_ASK_TURNS,
@@ -49,6 +50,8 @@ import {
   DASHBOARD_DOCS_IMPORT_DONE_CALLS,
   DASHBOARD_DOCS_IMPORT_STARTED_CALLS,
   DASHBOARD_DOCS_IMPORT_TICKS,
+  DASHBOARD_DOCS_INVITATION,
+  DASHBOARD_DOCS_INVITED_CALLS,
   DASHBOARD_DOCS_INVOICES,
   DASHBOARD_DOCS_KEY_STEP,
   DASHBOARD_DOCS_LETTER,
@@ -68,7 +71,6 @@ import {
   DASHBOARD_DOCS_SECRET_WORDS,
   DASHBOARD_DOCS_SECRET_WORD_LENGTH,
   DASHBOARD_DOCS_SERVER_LIMITS,
-  DASHBOARD_DOCS_SIGN_IN_URL,
   DASHBOARD_DOCS_STEPS,
   DASHBOARD_DOCS_SUPPRESSIONS,
   DASHBOARD_DOCS_TWO_FACTOR_CODE,
@@ -79,9 +81,11 @@ import {
   DASHBOARD_AUTOMATION_SETTINGS,
   DASHBOARD_AUTOMATION_STATUSES,
 } from '#api/constants/dashboard-automations'
+import { accountEdit } from '#api/lib/dashboard/account-email'
 import { flowIdOf } from '#api/lib/dashboard/automation-flow'
 import { blankState } from '#api/lib/dashboard/automation-session'
 import { DASHBOARD_FREE_PLAN } from '#api/constants/dashboard-defaults'
+import { DASHBOARD_MEMBER_NOTICES_ON } from '#api/constants/dashboard-notices'
 import {
   DASHBOARD_ACTOR_KINDS,
   DASHBOARD_COLLECTIONS,
@@ -89,6 +93,7 @@ import {
   DASHBOARD_HTTP_METHODS,
   DASHBOARD_ID_PREFIXES,
   DASHBOARD_MEMBER_ROLES,
+  DASHBOARD_MEMBER_STATUSES,
   DASHBOARD_MODES,
   DASHBOARD_SIGN_UPS,
 } from '#api/constants/dashboard-sets'
@@ -325,7 +330,6 @@ export const docsWorld = async (
   const ports: DashboardPorts = {
     ...base,
     ...platformPortsOf(link, DASHBOARD_DOCS_ENV),
-    signInUrl: DASHBOARD_DOCS_SIGN_IN_URL,
     apiUrl: DASHBOARD_DOCS_API_URL,
     appUrl: DASHBOARD_DOCS_APP_URL,
     sign: (value) => signedWith(DASHBOARD_DOCS_ENV.AUTH_SECRET ?? '', value),
@@ -421,6 +425,40 @@ const onFreePlan = async (store: DashboardStore): Promise<void> => {
   })
 }
 
+const invitedElsewhere = async (store: DashboardStore): Promise<void> => {
+  const workspace = await store.get(
+    DASHBOARD_COLLECTIONS.WORKSPACES,
+    DASHBOARD_DEMO_WORKSPACE_ID,
+    DASHBOARD_DEMO_WORKSPACE_ID,
+  )
+  if (!workspace) return
+  const { id, workspaceId, workspace: name, slug, invitedBy } = DASHBOARD_DOCS_INVITATION
+  await store.put(DASHBOARD_COLLECTIONS.WORKSPACES, {
+    ...workspace,
+    id: workspaceId,
+    workspaceId,
+    name,
+    slug,
+    image: null,
+  })
+  await store.put(DASHBOARD_COLLECTIONS.MEMBERS, {
+    id,
+    workspaceId,
+    createdAt: DASHBOARD_DOCS_NOW,
+    updatedAt: DASHBOARD_DOCS_NOW,
+    userId: null,
+    name: DASHBOARD_DOCS_PERSON.name,
+    email: DASHBOARD_DOCS_PERSON.email,
+    role: DASHBOARD_MEMBER_ROLES.MEMBER,
+    status: DASHBOARD_MEMBER_STATUSES.INVITED,
+    invitedBy,
+    invitedAt: DASHBOARD_DOCS_NOW,
+    lastActiveAt: null,
+    twoFactor: false,
+    notices: DASHBOARD_MEMBER_NOTICES_ON,
+  })
+}
+
 const onOwnServer = async (world: DashboardDocsWorld): Promise<void> => {
   world.ports.selfHosted = true
   world.ports.passwords = true
@@ -490,6 +528,10 @@ export const docsWorldFor = async (
   const world = await docsWorld(turns)
   if (DASHBOARD_DOCS_FREE_PLAN_CALLS.includes(name)) await onFreePlan(world.store)
   if (DASHBOARD_DOCS_ALONE_CALLS.includes(name)) await aloneIn(world.store)
+  if (DASHBOARD_DOCS_CODE_MAILED_CALLS.includes(name)) {
+    await runDashboardMethod(accountEdit, ownerOf(world), accountEdit.sample)
+  }
+  if (DASHBOARD_DOCS_INVITED_CALLS.includes(name)) await invitedElsewhere(world.store)
   if (DASHBOARD_DOCS_OWN_SERVER_CALLS.includes(name)) await onOwnServer(world)
   if (DASHBOARD_DOCS_IMPORT_STARTED_CALLS.includes(name)) await importStarted(world, false)
   if (DASHBOARD_DOCS_IMPORT_DONE_CALLS.includes(name)) await importStarted(world, true)

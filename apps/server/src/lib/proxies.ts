@@ -1,6 +1,7 @@
 import { BlockList, isIP } from 'node:net'
 import {
   SERVER_CIDR_SEPARATOR,
+  SERVER_FORWARDED_WITH_PORT,
   SERVER_IP_FAMILIES,
   SERVER_IPV4_MAPPED,
   SERVER_LIST_SEPARATOR,
@@ -14,6 +15,13 @@ const plainAddress = (address: string): string => {
   return lower.startsWith(SERVER_IPV4_MAPPED) && isIP(lower.slice(SERVER_IPV4_MAPPED.length)) === 4
     ? lower.slice(SERVER_IPV4_MAPPED.length)
     : lower
+}
+
+export const forwardedAddress = (entry: string): string | null => {
+  const text = entry.trim()
+  const ported = SERVER_FORWARDED_WITH_PORT.exec(text)
+  const address = plainAddress(ported?.[1] ?? ported?.[2] ?? text)
+  return isIP(address) ? address : null
 }
 
 const rangeOf = (entry: string): [string, number | null] | null => {

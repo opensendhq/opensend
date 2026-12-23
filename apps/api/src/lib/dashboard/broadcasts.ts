@@ -41,6 +41,7 @@ import {
   startBroadcast,
   unsubscribeLinkOf,
 } from '#api/lib/dashboard/broadcast-send'
+import { changedRow } from '#api/lib/dashboard/changed-row'
 import { contactIn } from '#api/lib/dashboard/contact-rows'
 import { propertiesOf } from '#api/lib/dashboard/properties'
 import {
@@ -72,7 +73,6 @@ import {
   DASHBOARD_DESIGN_OPERATIONS_NOTE,
   DASHBOARD_DESIGNED_BLANK,
 } from '#api/constants/dashboard-design'
-import { DASHBOARD_LINE_BREAKS } from '#api/constants/dashboard-emails'
 import {
   designAloneWhenChanged,
   designAloneWhenMade,
@@ -90,7 +90,8 @@ import {
 } from '#api/lib/dashboard/emails'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { notFound, refused } from '#api/lib/dashboard/errors'
-import { filledSlots } from '#api/lib/dashboard/slots'
+import { filledSlots, filledSubject } from '#api/lib/dashboard/slots'
+import { storedWithRoom } from '#api/lib/dashboard/text-room'
 import { API_PATHS } from '#api/constants/api-paths'
 import { z } from 'zod'
 
@@ -445,46 +446,67 @@ const editable = (row: DashboardBroadcastRow): boolean =>
   row.status === DASHBOARD_BROADCAST_STATUSES.DRAFT ||
   row.status === DASHBOARD_BROADCAST_STATUSES.SCHEDULED
 
+const editableBroadcastOf = async (
+  context: DashboardContext,
+  id: string,
+): Promise<DashboardBroadcastRow> => {
+  const row = await broadcastOf(context, id)
+  if (!editable(row)) throw refused(DASHBOARD_REFUSALS.BROADCAST_SENT)
+  return row
+}
+
+const broadcastChanged = async (
+  context: DashboardContext,
+  id: string,
+  change: (row: DashboardBroadcastRow) => Promise<DashboardBroadcastRow>,
+): Promise<DashboardBroadcastRow> => {
+  const changed = await changedRow(context.store, DASHBOARD_COLLECTIONS.BROADCASTS, {
+    read: () => editableBroadcastOf(context, id),
+    change,
+    held: ({ status, dueAt }) => ({ status, dueAt: dueAt ?? null }),
+  })
+  if (!changed) throw refused(DASHBOARD_REFUSALS.BROADCAST_SENT)
+  return changed.after
+}
+
 export const updateBroadcast = async (
   context: DashboardContext,
   input: z.output<typeof broadcastUpdateInput>,
 ) => {
-  const row = await broadcastOf(context, input.id)
-  if (!editable(row)) throw refused(DASHBOARD_REFUSALS.BROADCAST_SENT)
-  const audience = await audienceOf(context, input.audienceId ?? row.audienceId)
-  const body = await designedBodyOf(DASHBOARD_BROADCAST_DESIGN_HOLDER, bodyOf(row), input)
-  const saved = await context.store.put(DASHBOARD_COLLECTIONS.BROADCASTS, {
-    ...row,
-    updatedAt: context.ports.now(),
-    name: input.name ?? row.name,
-    subject: input.subject ?? row.subject,
-    audienceId: audience.id,
-    topicId:
-      input.topicId === undefined ? (row.topicId ?? null) : await topicIdOf(context, input.topicId),
-    recipients: audience.subscribed,
-    from: input.from ?? row.from,
-    replyTo: input.replyTo ?? row.replyTo ?? '',
-    openTracking: input.openTracking ?? row.openTracking,
-    clickTracking: input.clickTracking ?? row.clickTracking,
-    ...body,
+  const saved = await broadcastChanged(context, input.id, async (row) => {
+    const audience = await audienceOf(context, input.audienceId ?? row.audienceId)
+    const body = await designedBodyOf(DASHBOARD_BROADCAST_DESIGN_HOLDER, bodyOf(row), input)
+    return {
+      ...row,
+      updatedAt: context.ports.now(),
+      name: input.name ?? row.name,
+      subject: input.subject ?? row.subject,
+      audienceId: audience.id,
+      topicId:
+        input.topicId === undefined
+          ? (row.topicId ?? null)
+          : await topicIdOf(context, input.topicId),
+      recipients: audience.subscribed,
+      from: input.from ?? row.from,
+      replyTo: input.replyTo ?? row.replyTo ?? '',
+      openTracking: input.openTracking ?? row.openTracking,
+      clickTracking: input.clickTracking ?? row.clickTracking,
+      ...body,
+    }
   })
-  return broadcastViewOf(saved, new Map([[audience.id, audience.name]]))
+  return broadcastViewOf(saved, await audienceNames(context))
 }
 
 export const editBroadcast = async (
   context: DashboardContext,
   input: z.output<typeof broadcastEditInput>,
 ) => {
-  const row = await broadcastOf(context, input.id)
-  if (!editable(row)) throw refused(DASHBOARD_REFUSALS.BROADCAST_SENT)
-  const held = bodyOf(row)
-  const body = await designedBodyOf(DASHBOARD_BROADCAST_DESIGN_HOLDER, held, {
-    design: designEdited(DASHBOARD_BROADCAST_DESIGN_HOLDER, held.design, input.operations),
-  })
-  const saved = await context.store.put(DASHBOARD_COLLECTIONS.BROADCASTS, {
-    ...row,
-    updatedAt: context.ports.now(),
-    ...body,
+  const saved = await broadcastChanged(context, input.id, async (row) => {
+    const held = bodyOf(row)
+    const body = await designedBodyOf(DASHBOARD_BROADCAST_DESIGN_HOLDER, held, {
+      design: designEdited(DASHBOARD_BROADCAST_DESIGN_HOLDER, held.design, input.operations),
+    })
+    return { ...row, updatedAt: context.ports.now(), ...body }
   })
   return broadcastViewOf(saved, await audienceNames(context))
 }
@@ -538,8 +560,7 @@ export const sendBroadcast = async (
   context: DashboardContext,
   input: z.output<typeof broadcastSendInput>,
 ) => {
-  const row = await broadcastOf(context, input.id)
-  if (!editable(row)) throw refused(DASHBOARD_REFUSALS.BROADCAST_SENT)
+  const row = await editableBroadcastOf(context, input.id)
   const now = context.ports.now()
   const at = input.scheduledAt ? Date.parse(input.scheduledAt) : now
   if (at < now) throw refused(DASHBOARD_REFUSALS.BROADCAST_PAST)
@@ -585,7 +606,7 @@ export const duplicateBroadcast = async (
   const row = await broadcastOf(context, input.id)
   const audience = await audienceOf(context, row.audienceId)
   const now = context.ports.now()
-  const copy = await context.store.put(DASHBOARD_COLLECTIONS.BROADCASTS, {
+  const copy = await storedWithRoom(context, DASHBOARD_COLLECTIONS.BROADCASTS, {
     id: context.ports.id(DASHBOARD_ID_PREFIXES.BROADCAST),
     workspaceId: context.actor.workspaceId,
     createdAt: now,
@@ -618,9 +639,11 @@ export const testBroadcast = async (
   if (!row.from) throw refused(DASHBOARD_REFUSALS.EMAIL_NO_SENDER)
   if (!row.subject.trim()) throw refused(DASHBOARD_REFUSALS.EMAIL_NO_SUBJECT)
   const [first] = Array.isArray(input.to) ? input.to : [input.to]
-  const known = first
-    ? await contactIn(context.store, context.actor.workspaceId, row.audienceId, first)
-    : null
+  const readsContacts = context.actor.scopes.includes(DASHBOARD_SCOPES.AUDIENCES_READ)
+  const known =
+    first && readsContacts
+      ? await contactIn(context.store, context.actor.workspaceId, row.audienceId, first)
+      : null
   const link = known
     ? await unsubscribeLinkOf(context.ports, known.workspaceId, known.id, row.topicId)
     : ''
@@ -632,7 +655,7 @@ export const testBroadcast = async (
   }
   const html = bodyWithLink(row.html, link, dashboardUnsubscribeFooterHtml)
   const text = bodyWithLink(row.text, link, dashboardUnsubscribeFooterText)
-  const subject = filledSlots(row.subject, values, false).replace(DASHBOARD_LINE_BREAKS, ' ').trim()
+  const subject = filledSubject(row.subject, values)
   return sendEmail(
     context,
     {
@@ -765,7 +788,7 @@ export const broadcastsTest = defineDashboardMethod({
   call: DASHBOARD_CALLS.TEST,
   title: 'Send test of broadcast',
   description:
-    'Sends the broadcast as it is saved now to the addresses you give, with "[Test]" before the subject, and leaves the broadcast as it is. It needs a sender, a subject and a message, and it is a real email that counts as one. Only `{{first_name}}`, `{{last_name}}`, `{{email}}` and `{{unsubscribe_url}}` are filled in, and the names and the link are empty unless the first address is a contact of the audience. A test key may send it to test addresses only, and the email is then simulated.',
+    'Sends the broadcast as it is saved now to the addresses you give, with "[Test]" before the subject, and leaves the broadcast as it is. It needs a sender, a subject and a message, and it is a real email that counts as one. Only `{{first_name}}`, `{{last_name}}`, `{{email}}` and `{{unsubscribe_url}}` are filled in, and the names and the link are empty unless the first address is a contact of the audience and the key may read contacts, which one with sending access may not. A test key may send it to test addresses only, and the email is then simulated.',
   ask: 'Send me a test of the winter sale broadcast.',
   effect: DASHBOARD_EFFECTS.SEND,
   scope: DASHBOARD_SCOPES.EMAILS_SEND,

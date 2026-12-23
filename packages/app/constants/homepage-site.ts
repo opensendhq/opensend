@@ -54,6 +54,7 @@ import {
   UsersThree,
   WebhooksLogo,
 } from '@phosphor-icons/react'
+import { APP_NAME } from '@repo/api/constants/app-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { fillPath } from '@repo/api/constants/paths'
 import {
@@ -89,6 +90,12 @@ export const HOMEPAGE_NAV_GROUP_TITLE_CLASS: string =
 
 export const HOMEPAGE_NAV_STAMP_CLASS: string =
   'bg-card text-muted-foreground group-hover/card:text-foreground flex h-6 items-center rounded-[5px] border px-1.5 text-xs transition-hover'
+
+export const HOMEPAGE_NAV_JOINED_CLASS: string = 'border-e-0'
+
+export const HOMEPAGE_MOBILE_TITLE_CLASS: string = 'text-muted-foreground px-2 pb-1.5 pt-2'
+
+export const HOMEPAGE_MOBILE_ROWS_CLASS: string = 'grid gap-0.5 pb-3'
 
 export const HOMEPAGE_MOBILE_NAMES_CLASS: string = 'grid grid-cols-2 gap-0.5 pb-3'
 
@@ -145,7 +152,7 @@ const HOMEPAGE_LINK_CLOUD: HomepageSiteLink = {
   id: 'cloud',
   title: () => m['homepage.pages.cloudTitle'](),
   lede: () => m['homepage.pages.cloudLede'](),
-  menuLine: () => m['homepage.menu.cloudLine'](),
+  menuLine: () => m['homepage.menu.cloudLine']({ platform: APP_NAME }),
   icon: Cloud,
   href: HOMEPAGE_SIGN_IN_PATH,
   sameTab: true,
@@ -400,6 +407,7 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
     lede: () => m['homepage.menu.selfHostNote'](),
     nudge: 1,
     panelClassName: 'w-[47rem]',
+    apart: true,
     groups: [
       {
         id: 'cloud',
@@ -409,11 +417,12 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
       {
         id: 'run',
         title: () => m['homepage.menu.run'](),
+        className: HOMEPAGE_NAV_JOINED_CLASS,
         links: [HOMEPAGE_LINK_SELF_HOST, HOMEPAGE_LINK_SOURCE],
       },
       {
-        id: 'works-on',
-        title: () => m['homepage.menu.worksOn'](),
+        id: 'sending',
+        title: () => m['homepage.menu.sending'](),
         links: HOMEPAGE_PROVIDER_LINKS,
       },
     ],
@@ -710,13 +719,19 @@ export const HOMEPAGE_FOOTER_MIGRATE: HomepageFooterMenu = {
   links: SITE_MIGRATE_LINKS,
 }
 
+export const HOMEPAGE_FOOTER_SENDING: HomepageFooterMenu = {
+  id: 'self-host-with',
+  label: () => m['homepage.menu.selfHostWith'](),
+  links: HOMEPAGE_PROVIDER_LINKS,
+}
+
 export const HOMEPAGE_FOOTER_FIRST: Record<string, HomepageSiteLink[]> = {
-  company: [HOMEPAGE_LINK_PRICING],
+  company: [HOMEPAGE_LINK_PRICING, HOMEPAGE_LINK_CLOUD],
 }
 
 export const HOMEPAGE_FOOTER_CELLS: string[][][] = [
   [['features']],
   [['ai', HOMEPAGE_FOOTER_MIGRATE.id]],
   [['docs'], ['help', HOMEPAGE_FOOTER_LEGAL.id]],
-  [['company'], ['self-host']],
+  [['company'], ['self-host', HOMEPAGE_FOOTER_SENDING.id]],
 ]

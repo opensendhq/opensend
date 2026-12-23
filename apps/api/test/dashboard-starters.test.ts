@@ -947,7 +947,7 @@ describe.each(Object.keys(STORES))('a broadcast made from a starter on the %s st
     const mails = new Map(api.state.emails.map((mail) => [String(mail.body.to), mail.body]))
     expect(String(mails.get('ada@example.com')?.subject)).toBe('A warm hello, Ada')
     expect(String(mails.get('ada@example.com')?.text)).toContain('Hey Ada,')
-    expect(String(mails.get('grace@example.com')?.subject)).toBe('A warm hello, ')
+    expect(String(mails.get('grace@example.com')?.subject)).toBe('A warm hello,')
     expect(String(mails.get('grace@example.com')?.text)).toContain('Hey friend,')
     for (const mail of mails.values()) {
       const html = String(mail.html)

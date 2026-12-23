@@ -228,6 +228,10 @@ export const DASHBOARD_VISIT_NETWORK_KIND: string = 'visit_network'
 
 export const DASHBOARD_VISIT_PER_NETWORK: number = 120
 
+export const DASHBOARD_VISIT_DAY_CHARACTERS: number = 50_000_000
+
+export const DASHBOARD_VISIT_DAY_KIND: string = 'visit_day'
+
 export const DASHBOARD_VISIT_WINDOW_MS: number = 60_000
 
 export const DASHBOARD_IP2GEO_KEY_HEADER: string = 'x-api-key'

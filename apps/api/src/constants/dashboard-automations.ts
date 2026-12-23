@@ -29,6 +29,7 @@ import type {
   DashboardSystemEvents,
   DashboardWeekdays,
 } from '#api/types/interfaces/dashboard-automations'
+import { DASHBOARD_TEXT_MAX } from '#api/constants/dashboard'
 import {
   DASHBOARD_EMAIL_KEY,
   DASHBOARD_FIRST_NAME_KEY,
@@ -55,6 +56,7 @@ import type {
   DashboardSystemEvent,
   DashboardWeekday,
 } from '#api/types/types/dashboard-automations'
+import type { DashboardFieldValue } from '#api/types/types/dashboard'
 import type { DashboardEmailStatus } from '#api/types/types/dashboard-sets'
 
 export const DASHBOARD_AUTOMATION_STATUSES: DashboardAutomationStatuses = {
@@ -335,6 +337,8 @@ export const DASHBOARD_LIVE_RUN_STATUSES: readonly DashboardRunStatus[] = [
   DASHBOARD_RUN_STATUSES.WAITING,
 ]
 
+export const DASHBOARD_RUN_UNFINISHED: Record<string, DashboardFieldValue> = { finishedAt: null }
+
 export const DASHBOARD_VALUE_OPERATORS: readonly DashboardConditionOperator[] = [
   DASHBOARD_CONDITION_OPERATORS.EQUALS,
   DASHBOARD_CONDITION_OPERATORS.NOT_EQUALS,
@@ -381,6 +385,8 @@ export const DASHBOARD_AUTOMATION_CHOICES_MAX: number = 8
 export const DASHBOARD_AUTOMATION_CHOICES_MIN: number = 2
 
 export const DASHBOARD_AI_PROMPT_MAX: number = 4_000
+
+export const DASHBOARD_AI_FILLED_MAX: number = 30_000
 
 export const DASHBOARD_AI_ANSWER_MAX: number = 2_000
 
@@ -486,6 +492,9 @@ export const DASHBOARD_CONTACT_PROPERTIES_MAX: number = 50
 
 export const DASHBOARD_PROPERTY_VALUE_MAX: number = 500
 
+export const DASHBOARD_CONDITION_FILLED_MAX: number =
+  DASHBOARD_TEXT_MAX * DASHBOARD_EVENT_DATA_MAX_BYTES
+
 export const DASHBOARD_SYSTEM_EVENT_PREFIXES: readonly string[] = [
   'contact.',
   'email.',
@@ -496,6 +505,9 @@ export const DASHBOARD_EVENT_RESERVED: string =
   'Names that start with contact., email. or automation. belong to the built-in events.'
 
 export const DASHBOARD_EVENT_DATA_LARGE: string = 'The data of an event takes at most 10 KB.'
+
+export const dashboardPropertyCut = (keys: string): string =>
+  `Cut to the ${DASHBOARD_PROPERTY_VALUE_MAX} characters a property takes: ${keys}.`
 
 export const DASHBOARD_TIMEZONE_UNKNOWN: string =
   'That is not a time zone. Use a name such as Europe/London.'
@@ -629,6 +641,20 @@ export const DASHBOARD_RUN_END_DETAILS: Record<DashboardRunReason, string> = {
 
 export const DASHBOARD_RUNS_PER_TICK: number = 50
 
+export const DASHBOARD_COUNTS_PER_WRITE: number = 40
+
+export const DASHBOARD_RUN_LANES: number = 5
+
+export const DASHBOARD_SESSION_ROWS_MAX: number = 6
+
+export const DASHBOARD_CAP_SCOPE_FIELD: string = 'live.settings.frequencyCap.scope'
+
+export const DASHBOARD_RUN_TICK_MS: number = 30_000
+
+export const DASHBOARD_SWEEP_TICK_MS: number = 15_000
+
+export const DASHBOARD_SWEEP_LANES: number = 1
+
 export const DASHBOARD_RUN_STEPS_MAX: number = 25
 
 export const DASHBOARD_RUN_LEASE_MS: number = 300_000
@@ -701,6 +727,40 @@ export const DASHBOARD_REPLY_HEADER: string = 'In-Reply-To'
 export const DASHBOARD_REFERENCES_HEADER: string = 'References'
 
 export const DASHBOARD_REPLY_DATA_KEY: string = 'message_id'
+
+export const DASHBOARD_AUTOMATIC_HEADER: string = 'Auto-Submitted'
+
+export const DASHBOARD_AUTOMATIC_ANSWER: string = 'auto-replied'
+
+export const DASHBOARD_ANSWER_THROTTLE_KIND: string = 'automation-answer'
+
+export const DASHBOARD_ANSWER_WINDOW_MS: number = 3_600_000
+
+export const DASHBOARD_ANSWERS_PER_WINDOW: number = 10
+
+export const DASHBOARD_ANSWER_DAY_KIND: string = 'automation-answer-day'
+
+export const DASHBOARD_ANSWER_DAY_MS: number = 86_400_000
+
+export const DASHBOARD_ANSWERS_PER_DAY: number = 20
+
+export const DASHBOARD_ECHO_KIND: string = 'automation-echo'
+
+export const DASHBOARD_ECHO_KEEP_MS: number = 86_400_000
+
+export const DASHBOARD_ECHO_SEPARATOR: string = ' '
+
+export const DASHBOARD_CHAIN_KIND: string = 'automation-chain'
+
+export const DASHBOARD_CHAIN_WINDOW_MS: number = 3_600_000
+
+export const DASHBOARD_CHAINED_PER_WINDOW: number = 100
+
+export const DASHBOARD_CHAINED_ENOUGH: string =
+  'Automations already set off 100 events and runs for this person within the hour, so this event was left out. Automations that start each other would otherwise go on without end.'
+
+export const DASHBOARD_ANSWERED_ENOUGH: string =
+  'This address already got as many automatic answers as one address gets, 10 an hour and 20 a day, so this one was left out. Two automatic answers would otherwise write to each other without end.'
 
 export const DASHBOARD_STEP_DETAIL_MAX: number = 300
 
@@ -829,6 +889,9 @@ export const DASHBOARD_PROBLEM_NO_STEPS: string = 'Add at least one step.'
 
 export const DASHBOARD_PROBLEM_NOT_EMAIL: string = 'That step does not send an email.'
 
+export const DASHBOARD_PROBLEM_ONE_ADDRESS: string =
+  'This takes one email address. Add a step for each further one.'
+
 export const DASHBOARD_PROBLEM_BRANCHES_FEW: string = 'A branch needs at least two paths.'
 
 export const DASHBOARD_PROBLEM_BRANCH_NAME_TAKEN: string =
@@ -860,6 +923,9 @@ export const DASHBOARD_PROBLEM_EMPTY_EMAIL: string =
 
 export const DASHBOARD_EMAIL_CAME_EMPTY: string =
   'The subject of this email came out empty for this person.'
+
+export const DASHBOARD_EMAIL_NOT_ONE_ADDRESS: string =
+  'The recipient or the reply address of this email did not come out as one email address.'
 
 export const DASHBOARD_PROBLEM_LIMIT: string =
   'The plan has no emails left this month. It goes on by itself once the month has turned or the plan is larger.'

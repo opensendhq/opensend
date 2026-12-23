@@ -573,6 +573,10 @@ export const siteHostingChoiceQuestions = (): FaqEntry[] => [
     a: m['site.hostingChoice.answerInbox']({ platform: APP_NAME, openEmail: OPEN_EMAIL_NAME }),
   },
   {
+    q: m['site.hostingChoice.questionProvider'](),
+    a: m['site.hostingChoice.answerProvider']({ platform: APP_NAME, openEmail: OPEN_EMAIL_NAME }),
+  },
+  {
     q: m['site.hostingChoice.questionBoth'](),
     a: m['site.hostingChoice.answerBoth']({ platform: APP_NAME }),
   },

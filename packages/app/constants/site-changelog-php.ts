@@ -58,6 +58,19 @@ export const SITE_CHANGELOG_PHP: SiteChangelogRelease[] = [
         line: () => m['site.changelog.notes.broadcastWaitsFieldLine'](),
         to: docs('broadcasts'),
       },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.idempotencyKeyCheckedLead'](),
+        line: () => m['site.changelog.notes.idempotencyKeyCheckedLine'](),
+        to: docs('sdk'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.phpSecretsHiddenLead'](),
+        line: () => m['site.changelog.notes.phpSecretsHiddenLine'](),
+      },
     ],
   },
   {

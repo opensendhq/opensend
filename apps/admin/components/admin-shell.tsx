@@ -31,7 +31,6 @@ export function AdminShell({ admin, notice, children }: AdminShellProps) {
     <IconContext.Provider value={DESIGN_SYSTEM_ICON_CONTEXT}>
       <div className={DESIGN_SYSTEM_SHELL_CLASS}>
         <AppShell
-          framed
           skipLabel={m['admin.shell.skip']()}
           mobileLabel={m['admin.shell.mobile']()}
           sidebar={<AdminSidebar admin={admin} />}

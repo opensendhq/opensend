@@ -5,12 +5,12 @@ import {
   DASHBOARD_INBOUND_FILE_STATES,
 } from '#api/constants/dashboard-inbound'
 import { DASHBOARD_INBOUND_FILES_MAX } from '#api/constants/dashboard-platform'
-import { DASHBOARD_COLLECTIONS } from '#api/constants/dashboard-sets'
 import {
   inboundDueOf,
   inboundFileIdOf,
   inboundFileKeyOf,
   inboundFilesOf,
+  inboundFilesSettled,
   inboundMediaTypeOf,
   inboundNotKept,
 } from '#api/lib/dashboard/inbound-files'
@@ -22,6 +22,7 @@ import type {
   DashboardStore,
 } from '#api/types/interfaces/dashboard'
 import type { DashboardInboundFile } from '#api/types/interfaces/dashboard-inbound'
+import type { DashboardStorageEntry } from '#api/types/interfaces/dashboard-storage'
 import type { DashboardBytes } from '#api/types/types/dashboard-images'
 
 const log = createLog(DASHBOARD_LOG_SCOPE)
@@ -69,6 +70,7 @@ export const inboundInlineKept = async (
   if (!storage || !files.some(linkless)) return row
   let room = await storageRoomOf(store, ports.now(), row.workspaceId)
   const next: DashboardInboundFile[] = []
+  const stored: DashboardStorageEntry[] = []
   for (const file of files) {
     const bytes = contents.get(file.id)
     if (!linkless(file)) {
@@ -85,12 +87,10 @@ export const inboundInlineKept = async (
     }
     const key = inboundFileKeyOf(row.workspaceId, row.id, file.id)
     try {
+      const entry: DashboardStorageEntry = { id: file.id, key, size: bytes.byteLength }
       await storage.put(key, bytes, inboundMediaTypeOf(file.mimeType))
-      await storageKept(store, ports.now(), row.workspaceId, {
-        id: file.id,
-        key,
-        size: bytes.byteLength,
-      })
+      await storageKept(store, ports.now(), row.workspaceId, entry)
+      stored.push(entry)
       room -= bytes.byteLength
       next.push({
         ...file,
@@ -111,11 +111,17 @@ export const inboundInlineKept = async (
       next.push(inboundNotKept(file, null))
     }
   }
-  const at = ports.now()
-  const dueAt = inboundDueOf(next, row.raw ?? null, at)
-  await store.adjust(DASHBOARD_COLLECTIONS.INBOUND, row.workspaceId, row.id, {
-    at,
-    set: { attachments: next, dueAt },
+  return inboundFilesSettled(store, ports, row, {
+    files: next,
+    stored,
+    change: (current, attachments) => {
+      const at = ports.now()
+      return {
+        ...current,
+        updatedAt: at,
+        attachments,
+        dueAt: inboundDueOf(attachments, current.raw ?? null, at),
+      }
+    },
   })
-  return { ...row, attachments: next, dueAt, updatedAt: at }
 }

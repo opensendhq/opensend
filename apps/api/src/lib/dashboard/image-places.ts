@@ -10,6 +10,8 @@ import {
   DASHBOARD_IMAGE_CSS_DECLARATION,
   DASHBOARD_IMAGE_DOUBLE_QUOTE,
   DASHBOARD_IMAGE_DROPPED,
+  DASHBOARD_IMAGE_SET,
+  DASHBOARD_IMAGE_SET_TEXT,
   DASHBOARD_IMAGE_SINGLE_QUOTE,
   DASHBOARD_IMAGE_SRC,
   DASHBOARD_IMAGE_STYLE_ATTRIBUTE,
@@ -59,10 +61,15 @@ export const hostedFontsRebased = (html: string, appUrl: string | null): string 
       )
     : html
 
-const urlsIn = (css: string): string[] =>
-  [...css.matchAll(DASHBOARD_IMAGE_URL)].flatMap((match) =>
-    match[2] ? [plainAddress(match[2])] : [],
-  )
+const addressesBy = (css: string, pattern: RegExp): string[] =>
+  [...css.matchAll(pattern)].flatMap((match) => (match[2] ? [plainAddress(match[2])] : []))
+
+export const urlsIn = (css: string): string[] => [
+  ...addressesBy(css, DASHBOARD_IMAGE_URL),
+  ...[...css.matchAll(DASHBOARD_IMAGE_SET)].flatMap((match) =>
+    addressesBy(match[0], DASHBOARD_IMAGE_SET_TEXT),
+  ),
+]
 
 export const cssImageAddresses = (css: string): string[] =>
   [...css.replace(DASHBOARD_IMAGE_CSS_COMMENT, ' ').matchAll(DASHBOARD_IMAGE_CSS_DECLARATION)].flatMap(
@@ -113,7 +120,8 @@ export const markdownImageAddresses = (text: string): string[] => {
     if (label && !defined.has(label)) defined.set(label, match[2] ?? '')
   }
   const referenced = [...text.matchAll(DASHBOARD_MARKDOWN_IMAGE_REFERENCE)].flatMap((match) => {
-    const address = defined.get(markdownLabel(match[2] || match[1] || ''))
+    const [, alt, closed, label] = match
+    const address = closed ? defined.get(markdownLabel(label || alt || '')) : undefined
     return address ? [plainAddress(address)] : []
   })
   return [
@@ -132,18 +140,35 @@ export const htmlImagesMentioned = (html: string): string[] => [
   ...[...html.matchAll(DASHBOARD_IMAGE_STYLE_ELEMENT)].flatMap((match) => urlsIn(match[2] ?? '')),
 ]
 
-const cssSwapped = (css: string, copies: Map<string, string | null>): string =>
-  css.replace(DASHBOARD_IMAGE_URL, (whole: string, lead: string, address: string, tail: string) => {
+const addressSwapped =
+  (copies: Map<string, string | null>, dropped: string) =>
+  (whole: string, lead: string, address: string, tail: string): string => {
     const copy = copies.get(plainAddress(address))
-    if (copy === null) return DASHBOARD_IMAGE_DROPPED
+    if (copy === null) return dropped
     return copy ? `${lead}${copy}${tail}` : whole
-  })
+  }
+
+const cssSwapped = (css: string, copies: Map<string, string | null>): string =>
+  css
+    .replace(DASHBOARD_IMAGE_URL, addressSwapped(copies, DASHBOARD_IMAGE_DROPPED))
+    .replace(DASHBOARD_IMAGE_SET, (set: string) =>
+      set.replace(
+        DASHBOARD_IMAGE_SET_TEXT,
+        (whole: string, lead: string, address: string, tail: string) =>
+          addressSwapped(copies, `${lead.charAt(0)}${DASHBOARD_IMAGE_DROPPED}`)(
+            whole,
+            lead,
+            address,
+            tail,
+          ),
+      ),
+    )
 
 const attributeSwapped =
   (copies: Map<string, string | null>) =>
   (whole: string, lead: string, quote: string, address: string): string => {
     const copy = copies.get(plainAddress(address.trim()))
-    if (copy === null) return lead.replace(DASHBOARD_IMAGE_ATTRIBUTE_TAIL, '')
+    if (copy === null) return lead.replace(DASHBOARD_IMAGE_ATTRIBUTE_TAIL, '').trimEnd()
     return copy ? `${lead}${quote}${copy}${quote}` : whole
   }
 

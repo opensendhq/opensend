@@ -119,7 +119,8 @@ renewed after an hour of use). A product session never works on the admin API, n
   takes its row in one statement since 1.7.30, which replaced a wrapper of ours around its store.
 - Limits, counted in one atomic step each: in fixed 15-minute windows, 5 codes per address and 20
   per network, and 10 guesses per address and 30 per network; per UTC day, 20 codes and 30 guesses
-  per address. A network is an IPv4 address or an IPv6 /64 (`adminNetworkOf`). The first request
+  per address. A network is an IPv4 address or an IPv6 /64 (`clientNetworkOf` in
+  `lib/client-network.ts`, which the product's own limits use too). The first request
   over a limit writes one error line to the Worker's log, which is the alert. With these limits a
   guesser has at most 30 tries a day at a six-digit code: about one chance in 33,000 a day, and each
   try needs a code that is mailed to the admin.
@@ -169,7 +170,7 @@ sessions.
 | GET | `/workspaces/:id/billing` | its plan and price, and from Polar its customer, subscriptions, payments and totals |
 | POST | `/workspaces/:id/settings` | changes its settings, and answers it as `GET /workspaces/:id` does |
 | POST | `/users/:id/profile` | changes a person's name or sign-in address, and answers as `GET /users/:id` does |
-| POST | `/users/:id/two-factor/off` | turns a person's two-factor authentication off, and answers as `GET /users/:id` does |
+| POST | `/users/:id/two-factor/off` | turns a person's two-factor authentication off, given the address they sign in with, and answers as `GET /users/:id` does |
 | GET | `/domains` | a page of domains, newest first, with their workspace |
 | GET | `/domains/:id` | one domain: its setup, DNS records, events, owner, keys, thirty days of sending and what it received |
 | GET | `/domains/:id/mailboxes` | a page of the addresses of the domain that received mail, the latest first |
@@ -261,9 +262,13 @@ ever part of a statement, and a filter that names a field picks it from a fixed 
 
 What no answer holds: a session token, a provider's tokens, a password hash, an API key or its
 hash, a webhook's secret, the content of a file of any mail (the product keeps one only while an email with a topic waits for its time to be sent, and then deletes it), the text,
-HTML and files of received mail and their links, a contact, a template, a chat. Outside the page of
-one sent email no answer holds a mail's body, headers, tags or the addresses it was copied or
-blind-copied to either. `test/admin-data.test.ts` plants each of those in the database and reads
+HTML and files of received mail and their links, a contact, a template, a chat, as rows of their
+own. Two pages hold such things all the same. The page of one sent email holds that email, and the
+page of one event of activity (`GET /activity/:id`) holds the values a person gave when they did
+something: a contact they added, a template they saved, an email they sent, with its body, each text
+cut at 2,000 characters and every value named like a secret hidden (`docs/dashboard.md`, Activity).
+Outside those two no answer holds a mail's body, headers, tags or the addresses it was copied or
+blind-copied to. `test/admin-data.test.ts` plants each of those in the database and reads
 every route for them, and `test/admin-edits.test.ts` does the same for the list of emails. The
 list shows a mail's subject and first readers, as the owner asked on 2026-12-11, and the page of
 one sent email shows all of it, as he asked on 2026-12-12 ("see the content, the statuses, who sent
@@ -334,12 +339,17 @@ and what they share in
 
 None of the three deletes, cancels or revokes something a list shows, so the admin has no three
 dots of that kind (AGENTS.md, the rule of 2026-12-16). The one that takes something away, turning
-a person's two-factor authentication off, asks first and wants their address typed.
+a person's two-factor authentication off, asks first and wants their address typed. Since 2026-12-23
+that address goes with the request, and the API refuses one that is not the person's
+(`namesPerson` in `lib/admin/user-two-factor.ts`), so a wrong id in an address or a script takes
+nobody's second step away.
 
 The rules a change follows:
 
 - **It answers a signed-in admin, at every request**, as a read does, and it needs the panel's
-  `Origin` and `X-Requested-With` (Cloudflare Access).
+  `Origin` and `X-Requested-With` (Cloudflare Access). The body is read first, no further than its
+  8 KB (`editBody` in `routes/admin-group.ts`), and the admin is asked for after it, so a change
+  that is held half-sent does not outlast the rights of whoever began it.
 - **It says what it saw.** The body is `{ before, after }`, both whole: every field of the form,
   nothing else. A field that is not one, a side that is missing, a body that is not JSON or is
   over 8 KB is 400 `admin_bad_request` naming it. `after` is checked as the product checks the

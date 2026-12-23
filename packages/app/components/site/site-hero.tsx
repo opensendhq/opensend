@@ -12,6 +12,7 @@ import {
 import { SitePageContext } from '@/lib/site-page-context'
 import type { SiteHeroProps } from '@/types/interfaces/site'
 import { ArrowRight, BookOpenText, SquaresFour } from '@phosphor-icons/react'
+import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
 import { Badge } from '@repo/ui/components/badge'
 import { Button } from '@repo/ui/components/button'
@@ -31,6 +32,7 @@ export function SiteHero({
   wideAside = false,
   tag,
   actions,
+  ownServer = false,
   steady = false,
   swapKey,
   children,
@@ -88,8 +90,13 @@ export function SiteHero({
             {actions ?? (
               <>
                 <Button asChild size="lg">
-                  <Link to={HOMEPAGE_SIGN_IN_PATH} className="group no-underline">
-                    {m['homepage.nav.getStarted']()}
+                  <Link
+                    to={ownServer ? APP_PATHS.SELF_HOST : HOMEPAGE_SIGN_IN_PATH}
+                    className="group no-underline"
+                  >
+                    {ownServer
+                      ? m['homepage.selfHost.selfButton']()
+                      : m['homepage.nav.getStarted']()}
                     <ArrowRight className="transition-hover motion-safe:group-hover:translate-x-0.5" />
                   </Link>
                 </Button>

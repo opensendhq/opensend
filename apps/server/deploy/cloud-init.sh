@@ -74,7 +74,8 @@ fi
 
 id -u "$NAME" >/dev/null 2>&1 ||
   useradd --system --home-dir "$DATA_DIR" --shell /usr/sbin/nologin "$NAME"
-install -d -o "$NAME" -g "$NAME" -m 0700 "$DATA_DIR" "$DATA_DIR/tls"
+install -d -o "$NAME" -g "$NAME" -m 0700 "$DATA_DIR"
+runuser -u "$NAME" -- mkdir -p -m 0700 "$DATA_DIR/tls"
 install -d -m 0755 "$APP_DIR"
 
 say "installing the server"

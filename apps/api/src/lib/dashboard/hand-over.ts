@@ -1,4 +1,5 @@
 import { DASHBOARD_LOG_SCOPE } from '#api/constants/dashboard'
+import { DASHBOARD_LETTER_REFUSED } from '#api/constants/dashboard-emails'
 import {
   DASHBOARD_IMAGE_STATUSES,
   DASHBOARD_IMAGES_PER_TICK,
@@ -11,12 +12,14 @@ import {
   htmlImagesSwapped,
 } from '#api/lib/dashboard/image-places'
 import { copyImage, hostedAddress, imageHostOf, imageIdOf } from '#api/lib/dashboard/image-rows'
+import { emailFits } from '#api/lib/dashboard/letter-size'
 import { publicAddressOf } from '#api/lib/dashboard/public-address'
 import { sandboxStaged } from '#api/lib/dashboard/sandbox'
 import { createLog } from '#api/lib/log'
 import type {
   DashboardOutgoing,
   DashboardPorts,
+  DashboardSandboxStaged,
   DashboardSendTracking,
   DashboardStore,
 } from '#api/types/interfaces/dashboard'
@@ -134,6 +137,7 @@ export const handOver = async (
   tracking: DashboardSendTracking,
 ): Promise<DashboardHandOver> => {
   const [sent = letter] = await withHostedImages(store, ports, [letter])
+  if (!emailFits(sent.email)) return { letter: sent, handed: DASHBOARD_LETTER_REFUSED }
   const [staged] = await sandboxStaged(store, ports, [sent])
   if (staged?.result) return { letter: staged.letter, handed: staged.result }
   return { letter: sent, handed: await ports.deliver?.(sent, tracking) }
@@ -146,7 +150,16 @@ export const handOverMany = async (
   tracking: DashboardSendTracking,
 ): Promise<DashboardHandOvers> => {
   const sent = await withHostedImages(store, ports, batch)
-  const staged = await sandboxStaged(store, ports, sent)
+  const fitting = sent.filter((letter) => emailFits(letter.email))
+  const kept = new Set(fitting)
+  const played = (await sandboxStaged(store, ports, fitting)).values()
+  const staged = sent.map(
+    (letter): DashboardSandboxStaged =>
+      (kept.has(letter) ? played.next().value : null) ?? {
+        letter,
+        result: DASHBOARD_LETTER_REFUSED,
+      },
+  )
   const real = staged.flatMap((each) => (each.result ? [] : [each.letter]))
   if (real.length === staged.length) {
     return { batch: sent, results: await ports.deliverMany?.(sent, tracking) }

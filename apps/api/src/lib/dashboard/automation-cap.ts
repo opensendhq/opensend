@@ -4,6 +4,7 @@ import {
   DASHBOARD_CAP_PRIOR_MAX,
   DASHBOARD_CAP_PRIOR_PAGE,
   DASHBOARD_CAP_SCOPES,
+  DASHBOARD_CAP_SCOPE_FIELD,
   DASHBOARD_CAP_SENDS_KEPT,
   DASHBOARD_CAP_UNSENT_STATUSES,
   DASHBOARD_STEP_MOVES,
@@ -194,14 +195,13 @@ export const sendRecorded = (
 ): Promise<void> => sendsNoted(store, workspaceId, [email], automationId, now)
 
 const countsEverything = async (store: DashboardStore, workspaceId: string): Promise<boolean> => {
-  const every = await store.list(DASHBOARD_COLLECTIONS.AUTOMATIONS, {
+  const { total } = await store.list(DASHBOARD_COLLECTIONS.AUTOMATIONS, {
     workspaceId,
-    limit: Number.MAX_SAFE_INTEGER,
+    filters: { [DASHBOARD_CAP_SCOPE_FIELD]: DASHBOARD_CAP_SCOPES.ALL },
+    limit: 1,
     offset: 0,
   })
-  return every.rows.some(
-    (automation) => automation.live?.settings.frequencyCap?.scope === DASHBOARD_CAP_SCOPES.ALL,
-  )
+  return total > 0
 }
 
 const notesOfEmail = (row: DashboardEmailRow, at: number): DashboardCapNote[] =>

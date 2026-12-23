@@ -163,11 +163,13 @@ export const dashboardPlatform = (
     })
   }
 
-  const kept = (
+  const kept = async (
     link: DashboardPlatformLinkRow,
     change: Partial<DashboardPlatformLinkRow>,
-  ): Promise<DashboardPlatformLinkRow> =>
-    store.put(DASHBOARD_COLLECTIONS.PLATFORM_LINKS, { ...link, ...change, updatedAt: ports.now() })
+  ): Promise<DashboardPlatformLinkRow> => {
+    const next = { ...link, ...change, updatedAt: ports.now() }
+    return (await store.replace(DASHBOARD_COLLECTIONS.PLATFORM_LINKS, next)) ?? next
+  }
 
   const ready = (link: DashboardPlatformLinkRow | null): link is DashboardPlatformLinkRow =>
     link?.state === DASHBOARD_PLATFORM_LINK_STATES.READY && (shared || Boolean(link.keyToken))

@@ -32,8 +32,11 @@ import {
   DASHBOARD_EMAIL_CHANGED_LETTER,
   DASHBOARD_EMAIL_CODE_LETTER,
 } from '#api/constants/dashboard-system-mail'
-import { DASHBOARD_TWO_FACTOR_CHECKS } from '#api/constants/dashboard-two-factor'
-import { DASHBOARD_MEMBER_USER_FIELD } from '#api/constants/dashboard'
+import {
+  DASHBOARD_FRESH_SIGN_IN_MS,
+  DASHBOARD_TWO_FACTOR_CHECKS,
+} from '#api/constants/dashboard-two-factor'
+import { DASHBOARD_GLOBAL_SCOPE, DASHBOARD_MEMBER_USER_FIELD } from '#api/constants/dashboard'
 import { API_PATHS } from '#api/constants/api-paths'
 import { accountView, getAccount } from '#api/lib/dashboard/account'
 import { countedWithin } from '#api/lib/dashboard/auth-throttle'
@@ -86,7 +89,8 @@ export const secondStepPassed = async (
   const { actor, people } = context
   if (actor.twoFactor !== true) return
   if (!code || !people || !actor.userId) throw refused(DASHBOARD_REFUSALS.TWO_FACTOR_CODE)
-  const check = await people.twoFactorCheck({ id: actor.userId, email: actor.email }, code, undefined)
+  const person = { id: actor.userId, email: actor.email }
+  const check = await people.twoFactorCheck(person, code, context.request)
   if (check !== DASHBOARD_TWO_FACTOR_CHECKS.PASSED) throw refused(DASHBOARD_REFUSALS.TWO_FACTOR_CODE)
 }
 
@@ -119,6 +123,36 @@ export const emailCodeFor = async (
   return String(folded % DASHBOARD_EMAIL_CODE_SPACE).padStart(DASHBOARD_EMAIL_CODE_DIGITS, '0')
 }
 
+const mailedMarkOf = async (
+  context: DashboardContext,
+  userId: string,
+  email: string,
+  window: number,
+): Promise<string> =>
+  `${DASHBOARD_ACCOUNT_THROTTLES.MAILED}:${await context.ports.hash(`${userId}:${email}`)}:${window}`
+
+const mailedMarkBy = async (
+  context: DashboardContext,
+  userId: string,
+  input: z.output<typeof accountVerifyInput>,
+): Promise<string | null> => {
+  const window = windowOf(context.ports.now())
+  for (const held of [window, window - 1]) {
+    if ((await emailCodeFor(context, userId, input.email, held)) !== input.code) continue
+    const mark = await mailedMarkOf(context, userId, input.email, held)
+    if (await context.store.get(DASHBOARD_COLLECTIONS.THROTTLES, DASHBOARD_GLOBAL_SCOPE, mark)) {
+      return mark
+    }
+  }
+  return null
+}
+
+const freshlySignedIn = ({ actor, ports }: DashboardContext): void => {
+  if (actor.twoFactor === true) return
+  if (ports.now() - (actor.signedInAt ?? 0) <= DASHBOARD_FRESH_SIGN_IN_MS) return
+  throw refused(DASHBOARD_REFUSALS.SIGN_IN_STALE)
+}
+
 const sessionOf = (context: DashboardContext): string => {
   const { actor, people } = context
   if (actor.kind !== DASHBOARD_ACTOR_KINDS.SESSION || !actor.userId || !people) throw forbidden()
@@ -132,9 +166,9 @@ export const startEmailChange = async (
   const userId = sessionOf(context)
   const { actor, store, ports, people } = context
   if (input.email === actor.email.trim().toLowerCase()) throw refused(DASHBOARD_REFUSALS.EMAIL_SAME)
+  freshlySignedIn(context)
   await secondStepPassed(context, input.twoFactorCode)
   if (!ports.mail) throw refused(DASHBOARD_REFUSALS.ACCOUNT_MAIL_OFF)
-  if (await people?.emailTaken(input.email)) throw refused(DASHBOARD_REFUSALS.EMAIL_TAKEN)
   const sent = await countedWithin(store, ports, DASHBOARD_ACCOUNT_THROTTLES.SENT, userId, DASHBOARD_EMAIL_HOUR_MS)
   const toAddress = await countedWithin(
     store,
@@ -146,6 +180,7 @@ export const startEmailChange = async (
   if (sent > DASHBOARD_EMAIL_CODES_PER_HOUR || toAddress > DASHBOARD_EMAIL_CODES_PER_HOUR) {
     throw refused(DASHBOARD_REFUSALS.EMAIL_CODES)
   }
+  if (await people?.emailTaken(input.email)) throw refused(DASHBOARD_REFUSALS.EMAIL_TAKEN)
   const now = ports.now()
   const window = windowOf(now)
   const code = await emailCodeFor(context, userId, input.email, window)
@@ -155,6 +190,13 @@ export const startEmailChange = async (
   if (!(await accountMailed(context, { to: input.email, ...letter }))) {
     throw refused(DASHBOARD_REFUSALS.EMAIL_UNDELIVERED)
   }
+  await store.put(DASHBOARD_COLLECTIONS.THROTTLES, {
+    id: await mailedMarkOf(context, userId, input.email, window),
+    workspaceId: DASHBOARD_GLOBAL_SCOPE,
+    createdAt: now,
+    updatedAt: now,
+    count: 1,
+  })
   return {
     object: DASHBOARD_OBJECTS.ACCOUNT,
     email: input.email,
@@ -176,14 +218,14 @@ export const finishEmailChange = async (
     DASHBOARD_EMAIL_CODE_WINDOW_MS,
   )
   if (tried > DASHBOARD_EMAIL_TRIES_PER_WINDOW) throw refused(DASHBOARD_REFUSALS.EMAIL_CODES)
-  const window = windowOf(ports.now())
-  const codes = await Promise.all(
-    [window, window - 1].map((held) => emailCodeFor(context, userId, input.email, held)),
-  )
-  if (!codes.includes(input.code)) throw refused(DASHBOARD_REFUSALS.EMAIL_CODE)
+  const mark = await mailedMarkBy(context, userId, input)
+  if (!mark) throw refused(DASHBOARD_REFUSALS.EMAIL_CODE)
   const before = actor.email
   if (input.email === before.trim().toLowerCase()) throw refused(DASHBOARD_REFUSALS.EMAIL_SAME)
-  const user = await people?.changeEmail(userId, input.email)
+  if (!(await store.remove(DASHBOARD_COLLECTIONS.THROTTLES, DASHBOARD_GLOBAL_SCOPE, mark))) {
+    throw refused(DASHBOARD_REFUSALS.EMAIL_CODE)
+  }
+  const user = await people?.changeEmail(userId, input.email, context.request)
   if (!user) throw refused(DASHBOARD_REFUSALS.EMAIL_TAKEN)
   const at = ports.now()
   for (const member of await store.findMany(DASHBOARD_COLLECTIONS.MEMBERS, DASHBOARD_MEMBER_USER_FIELD, userId)) {
@@ -205,7 +247,7 @@ export const accountEdit = defineDashboardMethod({
   call: DASHBOARD_CALLS.EDIT,
   title: 'Change sign-in address',
   description:
-    'Sends a code to a new address for the signed-in person. The account signs in with that address once the code comes back through `account.verify`. It answers a signed-in person only, and asks for a two-factor code while two-factor authentication is on.',
+    'Sends a code to a new address for the signed-in person. The account signs in with that address once the code comes back through `account.verify`. It answers a signed-in person only. While two-factor authentication is on it asks for a two-factor code, and otherwise for a sign-in of the last 15 minutes.',
   ask: 'Sign me in with ada@example.org from now on.',
   effect: DASHBOARD_EFFECTS.WRITE,
   scope: DASHBOARD_SCOPES.ACCOUNT_READ,
@@ -222,7 +264,7 @@ export const accountVerify = defineDashboardMethod({
   call: DASHBOARD_CALLS.VERIFY,
   title: 'Confirm sign-in address',
   description:
-    'Takes the code sent by `account.edit` and makes the new address the one the account signs in with. The old address is told. It answers a signed-in person only.',
+    'Takes the code sent by `account.edit` and makes the new address the one the account signs in with. The old address is told, and every other browser the person was signed in with is signed out. It answers a signed-in person only.',
   ask: 'The code is 235754.',
   effect: DASHBOARD_EFFECTS.WRITE,
   scope: DASHBOARD_SCOPES.ACCOUNT_READ,

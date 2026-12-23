@@ -4,6 +4,7 @@ import {
   DASHBOARD_AI_ANSWER_SHOWN,
   DASHBOARD_AI_CALLS_PER_DAY,
   DASHBOARD_AI_DEFERRED,
+  DASHBOARD_AI_FILLED_MAX,
   DASHBOARD_AI_FOLD,
   DASHBOARD_AI_QUOTES,
   DASHBOARD_AI_RETRIES,
@@ -33,7 +34,7 @@ import { heldStep } from '#api/lib/dashboard/automation-send'
 import { fallbacksOf } from '#api/lib/dashboard/automation-session'
 import { slotValuesOf } from '#api/lib/dashboard/automation-values'
 import { isoOf } from '#api/lib/dashboard/page'
-import { filledSlots, slotsIn } from '#api/lib/dashboard/slots'
+import { filledSlots, slotsIn, slotsWithoutValue } from '#api/lib/dashboard/slots'
 import type {
   DashboardStepFrame,
   DashboardStepResult,
@@ -95,9 +96,10 @@ export const askedModel = async (frame: DashboardStepFrame): Promise<DashboardSt
     }
   }
   const values = slotValuesOf(person, run, '', await fallbacksOf(session, run.workspaceId))
-  const prompt = step.prompt ?? ''
-  const missing = slotsIn(prompt).filter((name) => values[name] === undefined)
+  const source = step.prompt ?? ''
+  const missing = slotsWithoutValue(slotsIn(source), values)
   if (missing.length > 0) return failedWith(dashboardMissingVariables(missing.join(', ')), true)
+  const prompt = filledSlots(source, values, false, DASHBOARD_AI_FILLED_MAX)
   const calls = await countedWithin(
     store,
     ports,
@@ -124,7 +126,7 @@ export const askedModel = async (frame: DashboardStepFrame): Promise<DashboardSt
     const answer = await generateText({
       model: await model(step.model ?? DASHBOARD_AI_MODELS.STANDARD),
       system: dashboardAiSystem(PRODUCT_NAME, choices),
-      prompt: filledSlots(prompt, values, false),
+      prompt,
       maxOutputTokens: DASHBOARD_AI_TOKENS_MAX,
       temperature: DASHBOARD_ASK_TEMPERATURE,
       maxRetries: DASHBOARD_AI_RETRIES,

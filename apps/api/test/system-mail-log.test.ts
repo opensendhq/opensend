@@ -2,7 +2,10 @@ import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_GLOBAL_SCOPE } from '#api/constants/dashboard'
 import { DASHBOARD_SYSTEM_MAIL_KEEP_MS } from '#api/constants/dashboard-emails'
 import { DASHBOARD_RESET_LINK_SLOT } from '#api/constants/dashboard-host'
-import { DASHBOARD_PLATFORM_TAG_WORKSPACE } from '#api/constants/dashboard-platform'
+import {
+  DASHBOARD_PLATFORM_TAG_LETTER,
+  DASHBOARD_PLATFORM_TAG_WORKSPACE,
+} from '#api/constants/dashboard-platform'
 import {
   DASHBOARD_ACCOUNT_DELETED_LETTER,
   DASHBOARD_CODE_LETTER,
@@ -12,10 +15,7 @@ import {
   DASHBOARD_SYSTEM_LETTER_SAMPLES,
   DASHBOARD_SYSTEM_PREVIEW_BRAND,
 } from '#api/constants/dashboard-system-mail'
-import {
-  DASHBOARD_SYSTEM_MAIL_TAG,
-  DASHBOARD_SYSTEM_SECRET_MASK,
-} from '#api/constants/dashboard-system-mail-log'
+import { DASHBOARD_SYSTEM_SECRET_MASK } from '#api/constants/dashboard-system-mail-log'
 import { fillPath } from '#api/constants/paths'
 import { tidyOldRows } from '#api/lib/dashboard/housekeeping'
 import { dashboardPorts, dashboardPortsFor } from '#api/lib/dashboard/ports'
@@ -179,7 +179,7 @@ describe.each(Object.entries(STORES))('the record of the platform’s own mail, 
     expect(row!.html).not.toContain('481920')
     const [out] = world.sent
     expect(out!.html).toContain('481920')
-    expect(out!.tags).toEqual({ [DASHBOARD_SYSTEM_MAIL_TAG]: row!.id, [DASHBOARD_PLATFORM_TAG_WORKSPACE]: DASHBOARD_GLOBAL_SCOPE })
+    expect(out!.tags).toEqual({ [DASHBOARD_PLATFORM_TAG_LETTER]: row!.id, [DASHBOARD_PLATFORM_TAG_WORKSPACE]: DASHBOARD_GLOBAL_SCOPE })
     expect(out!.tracking).toEqual({ opens: true, clicks: true })
   })
 
@@ -222,11 +222,11 @@ describe.each(Object.entries(STORES))('the record of the platform’s own mail, 
   test('hears the platform’s events at /webhooks/nextmail, counts opens and clicks, and keeps each one once', async () => {
     const world = worldOf(store)
     await world.mail(await letterTo(DASHBOARD_PASSWORD_RESET_LETTER, { [DASHBOARD_RESET_LINK_SLOT]: RESET }))
-    const id = world.sent[0]!.tags![DASHBOARD_SYSTEM_MAIL_TAG]!
+    const id = world.sent[0]!.tags![DASHBOARD_PLATFORM_TAG_LETTER]!
     const about = {
       emailId: 'email_1',
       subject: 'Reset your password',
-      tags: { [DASHBOARD_SYSTEM_MAIL_TAG]: id },
+      tags: { [DASHBOARD_PLATFORM_TAG_LETTER]: id },
       client: 'Apple Mail',
       device: 'iPhone',
       os: 'iOS',
@@ -263,9 +263,9 @@ describe.each(Object.entries(STORES))('the record of the platform’s own mail, 
     const unset = worldOf(store, { ...ENV, NEXTMAIL_WEBHOOK_SECRET: '' })
     expect((await unset.post(hook, event)).status).toBe(401)
     expect(await world.post(hook, event)).toEqual({ status: 200, body: { outcome: 'ignored' } })
-    const gone = eventOf('evt_10', 'email.opened', { emailId: 'email_10', tags: { [DASHBOARD_SYSTEM_MAIL_TAG]: 'sml_gone' } })
+    const gone = eventOf('evt_10', 'email.opened', { emailId: 'email_10', tags: { [DASHBOARD_PLATFORM_TAG_LETTER]: 'sml_gone' } })
     expect(await world.post(hook, gone)).toEqual({ status: 200, body: { outcome: 'ignored' } })
-    const other = eventOf('evt_11', 'domain.verified', { tags: { [DASHBOARD_SYSTEM_MAIL_TAG]: 'sml_any' } })
+    const other = eventOf('evt_11', 'domain.verified', { tags: { [DASHBOARD_PLATFORM_TAG_LETTER]: 'sml_any' } })
     expect(await world.post(hook, other)).toEqual({ status: 200, body: { outcome: 'ignored' } })
   })
 
@@ -284,9 +284,9 @@ describe.each(Object.entries(STORES))('the record of the platform’s own mail, 
     const world = worldOf(store)
     await world.mail(await letterTo(DASHBOARD_CODE_LETTER, { [DASHBOARD_CODE_SLOT]: '481920' }))
     await world.mail(await letterTo(DASHBOARD_CODE_LETTER, { [DASHBOARD_CODE_SLOT]: '481921' }, 'grace@example.com'))
-    const [ada, grace] = world.sent.map((mail) => mail.tags![DASHBOARD_SYSTEM_MAIL_TAG]!)
+    const [ada, grace] = world.sent.map((mail) => mail.tags![DASHBOARD_PLATFORM_TAG_LETTER]!)
     const opened = (id: string, event: string) =>
-      world.post(API_PATHS.DASHBOARD_HOOK_NEXTMAIL, eventOf(event, 'email.opened', { tags: { [DASHBOARD_SYSTEM_MAIL_TAG]: id } }))
+      world.post(API_PATHS.DASHBOARD_HOOK_NEXTMAIL, eventOf(event, 'email.opened', { tags: { [DASHBOARD_PLATFORM_TAG_LETTER]: id } }))
     await opened(ada!, 'evt_a')
     await opened(grace!, 'evt_g')
 

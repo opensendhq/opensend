@@ -1,3 +1,5 @@
+import type { DashboardInboundRow } from '#api/types/interfaces/dashboard'
+import type { DashboardStorageEntry } from '#api/types/interfaces/dashboard-storage'
 import type { DashboardBytes, DashboardFileBody } from '#api/types/types/dashboard-images'
 import type {
   DashboardInboundBodyCause,
@@ -26,6 +28,12 @@ export interface DashboardInboundFileCauses {
 
 export interface DashboardInboundBodyCauses {
   STORAGE_FULL: 'storage_full'
+  PRIVATE: 'private'
+}
+
+export interface DashboardSecretLetter {
+  subject: string
+  text: string
 }
 
 export interface DashboardInboundBody {
@@ -136,6 +144,12 @@ export interface DashboardInboundCopy {
 export interface DashboardInboundChoice {
   chosen: DashboardInboundFile[]
   full: DashboardInboundFile[]
+}
+
+export interface DashboardInboundSettling {
+  files: DashboardInboundFile[]
+  stored: DashboardStorageEntry[]
+  change: (current: DashboardInboundRow, files: DashboardInboundFile[]) => DashboardInboundRow
 }
 
 export interface DashboardInboundDownloadToken {

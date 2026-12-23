@@ -1,4 +1,5 @@
 import { HomepageLinkMark } from '@/components/homepage/homepage-link-mark'
+import { HomepageMobileTitle } from '@/components/homepage/homepage-mobile-title'
 import { HomepageSiteLink } from '@/components/homepage/homepage-site-link'
 import {
   HOMEPAGE_MOBILE_NAME_CLASS,
@@ -6,17 +7,11 @@ import {
 } from '@/constants/homepage-site'
 import type { HomepageNavGroupProps } from '@/types/interfaces/homepage'
 import { SheetClose } from '@repo/ui/components/sheet'
-import { STRIP_LABEL_CLASS } from '@repo/ui/constants/tones'
-import { cn } from '@repo/ui/lib/utils'
 
 export function HomepageMobileNames({ group }: HomepageNavGroupProps) {
   return (
     <>
-      {group.title ? (
-        <p className={cn(STRIP_LABEL_CLASS, 'text-muted-foreground px-2 pb-1.5 pt-2')}>
-          {group.title()}
-        </p>
-      ) : null}
+      <HomepageMobileTitle group={group} />
       <ul className={HOMEPAGE_MOBILE_NAMES_CLASS}>
         {group.links.map((link) => (
           <li key={link.id} className="min-w-0">

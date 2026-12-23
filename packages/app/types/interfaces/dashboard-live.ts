@@ -165,4 +165,5 @@ export interface DashboardProfileEmailDialogProps {
   onOpenChange: (open: boolean) => void
   current: string
   secondStep: boolean
+  fresh: boolean
 }

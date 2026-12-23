@@ -20,4 +20,6 @@ export const SURFACE_HAS_SITE: boolean = SERVES_SITE || SITE_URL !== ''
 
 export const SURFACE_TRAILING_SLASHES: RegExp = /\/+$/
 
+export const SURFACE_LEADING_SLASHES: RegExp = /^[/\\]+/
+
 export const SURFACE_OUTSIDE: RegExp = /^https?:\/\//

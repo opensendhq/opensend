@@ -542,6 +542,11 @@ export interface DashboardAutomationDefinition {
   settings: DashboardAutomationSettings
 }
 
+export interface DashboardMailPath {
+  from: string
+  to: string
+}
+
 export interface DashboardSignal {
   workspaceId: string
   name: string
@@ -551,6 +556,14 @@ export interface DashboardSignal {
   data: Record<string, unknown>
   depth: number
   logged?: boolean
+}
+
+export interface DashboardSignalEar {
+  id: string
+  createdAt: number
+  exits: boolean
+  waits: boolean
+  starts: boolean
 }
 
 export interface DashboardSignalResult {
@@ -591,6 +604,7 @@ export interface DashboardAutomationSession {
   hooks: Map<string, Promise<DashboardWebhookRow[]>>
   topics: Map<string, Promise<DashboardTopicRow | null>>
   fallbacks: Map<string, Promise<Record<string, string>>>
+  rooms: Map<string, Promise<number | null>>
   counts: Map<string, DashboardCountChange>
   inline: number
   asks: number

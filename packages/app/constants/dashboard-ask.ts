@@ -40,7 +40,11 @@ export const DASHBOARD_ASK_NOT_OPENED = (): string => m['dashboard.ask.notOpened
 
 export const DASHBOARD_ASK_NOT_FORGOTTEN = (): string => m['dashboard.ask.notForgotten']()
 
-export const DASHBOARD_ASK_VALUE_MAX: number = 140
+export const DASHBOARD_ASK_VALUE_SHORT: number = 28
+
+export const DASHBOARD_ASK_VALUE_EMPTY = (): string => m['dashboard.ask.valueEmpty']()
+
+export const DASHBOARD_ASK_ROWS_CLASS: string = 'max-h-80'
 
 export const DASHBOARD_ASK_PARAGRAPH: RegExp = /\n{2,}/
 
@@ -160,14 +164,8 @@ export const dashboardAskBatchTitle = (title: string, count: number): string =>
 
 export const dashboardAskBatchRow = (row: number): string => m['dashboard.ask.batchRow']({ row })
 
-export const dashboardAskBatchMore = (count: number): string =>
-  m['dashboard.ask.batchMore']({ count })
-
 export const dashboardAskBatchSummary = (done: number, all: number): string =>
   m['dashboard.ask.batchSummary']({ done, all })
 
-export const DASHBOARD_ASK_BATCH_SHOWN: number = 5
-
 export const DASHBOARD_ASK_BATCH_NOT_DONE = (): string => m['dashboard.ask.batchNotDone']()
 
-export const DASHBOARD_ASK_VALUE_JOIN: string = ' · '

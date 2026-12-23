@@ -43,7 +43,8 @@ export function PropertyList({
             <dd className="mt-1 flex min-h-7 min-w-0 items-center gap-1 text-sm">
               <span
                 className={cn(
-                  'min-w-0 truncate',
+                  'min-w-0',
+                  item.whole ? 'whitespace-pre-wrap [overflow-wrap:anywhere]' : 'truncate',
                   (item.mono || item.tokens) && 'font-mono text-xs',
                 )}
               >

@@ -177,7 +177,7 @@ const called = async (
       checkedInput(method, context, input)
       return { content: [{ type: 'text', text: DASHBOARD_MCP_CHECKED }], isError: false }
     }
-    const result = await runDashboardMethod(method, context, input)
+    const result = await runDashboardMethod(method, { ...context, asTool: true }, input)
     return {
       content: [{ type: 'text', text: JSON.stringify(result) }],
       structuredContent: result,

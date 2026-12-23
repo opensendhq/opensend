@@ -1,4 +1,5 @@
 import {
+  DASHBOARD_ACTOR_KINDS,
   DASHBOARD_CALLS,
   DASHBOARD_COLLECTIONS,
   DASHBOARD_DOMAIN_STATUSES,
@@ -31,9 +32,11 @@ import type {
 } from '#api/types/types/dashboard-views'
 import type {
   DashboardContext,
+  DashboardDomainAdded,
   DashboardDomainLinked,
   DashboardDomainRecordRow,
   DashboardDomainRow,
+  DashboardStore,
 } from '#api/types/interfaces/dashboard'
 import { byId, domainView, listOf, pageInput, removedView } from '#api/lib/dashboard/schemas'
 import { isoOf, pageOf, removedOf } from '#api/lib/dashboard/page'
@@ -92,6 +95,30 @@ export const domainLinkedTo = (
   }
 }
 
+export const domainMoved = (
+  store: DashboardStore,
+  next: DashboardDomainRow,
+): Promise<DashboardDomainRow | null> =>
+  store.amend(DASHBOARD_COLLECTIONS.DOMAINS, next.workspaceId, next.id, {
+    at: next.updatedAt,
+    set: {
+      status: next.status,
+      records: next.records,
+      platformDomainId: next.platformDomainId,
+      platformRouteId: next.platformRouteId,
+      events: next.events,
+    },
+  })
+
+export const domainKept = async (
+  context: DashboardContext,
+  next: DashboardDomainRow,
+): Promise<DashboardDomainRow> => {
+  const saved = await domainMoved(context.store, next)
+  if (!saved) throw notFound(DASHBOARD_OBJECTS.DOMAIN, next.id)
+  return saved
+}
+
 const toldOf = (row: DashboardDomainRow): string =>
   JSON.stringify({ ...domainViewOf(row), events: null })
 
@@ -138,30 +165,70 @@ export const listDomains = (context: DashboardContext, input: DashboardDomainLis
 export const getDomain = async (context: DashboardContext, input: DashboardIdInput) =>
   domainViewOf(await domainOf(context, input.id))
 
+export const askedByPerson = ({ actor }: DashboardContext): string | null =>
+  actor.kind === DASHBOARD_ACTOR_KINDS.SESSION ? actor.userId : null
+
+const othersBeside = async (
+  context: DashboardContext,
+  name: string,
+  mine: number,
+): Promise<number> => {
+  const { workspaceId } = context.actor
+  const named = await context.store.list(DASHBOARD_COLLECTIONS.DOMAINS, {
+    workspaceId,
+    filters: { name },
+    limit: 1,
+    offset: 0,
+  })
+  if (named.total > mine) throw refused(DASHBOARD_REFUSALS.DOMAIN_TAKEN)
+  const owned = await context.store.list(DASHBOARD_COLLECTIONS.DOMAINS, {
+    workspaceId,
+    limit: 1,
+    offset: 0,
+  })
+  const others = owned.total - mine
+  await refuseWhenFull(
+    context,
+    DASHBOARD_LIMIT_IDS.DOMAINS,
+    others,
+    DASHBOARD_REFUSALS.DOMAIN_LIMIT,
+  )
+  return others
+}
+
+const domainLinked = async (
+  context: DashboardContext,
+  row: DashboardDomainRow,
+): Promise<DashboardDomainRow> => {
+  const { domains } = context.ports
+  if (!domains) return row
+  const linked = domainLinkedTo(row, await domains.add(row, askedByPerson(context)), row.createdAt)
+  const saved = await domainMoved(context.store, linked)
+  if (saved) return saved
+  await domains.remove(linked)
+  throw notFound(DASHBOARD_OBJECTS.DOMAIN, row.id)
+}
+
+const domainAdded = async (
+  context: DashboardContext,
+  row: DashboardDomainRow,
+): Promise<DashboardDomainAdded> => {
+  try {
+    const others = await othersBeside(context, row.name, 1)
+    return { others, saved: await domainLinked(context, row) }
+  } catch (error) {
+    await context.store.remove(DASHBOARD_COLLECTIONS.DOMAINS, row.workspaceId, row.id)
+    throw error
+  }
+}
+
 export const createDomain = async (
   context: DashboardContext,
   input: DashboardDomainCreateInput,
 ) => {
   const name = input.name.trim().toLowerCase().replace(DASHBOARD_DNS_TRAILING_DOT, '')
   if (!DASHBOARD_DOMAIN_NAME.test(name)) throw refused(DASHBOARD_REFUSALS.DOMAIN_INVALID)
-  const taken = await context.store.list(DASHBOARD_COLLECTIONS.DOMAINS, {
-    workspaceId: context.actor.workspaceId,
-    filters: { name },
-    limit: 1,
-    offset: 0,
-  })
-  if (taken.total > 0) throw refused(DASHBOARD_REFUSALS.DOMAIN_TAKEN)
-  const owned = await context.store.list(DASHBOARD_COLLECTIONS.DOMAINS, {
-    workspaceId: context.actor.workspaceId,
-    limit: 1,
-    offset: 0,
-  })
-  await refuseWhenFull(
-    context,
-    DASHBOARD_LIMIT_IDS.DOMAINS,
-    owned.total,
-    DASHBOARD_REFUSALS.DOMAIN_LIMIT,
-  )
+  await othersBeside(context, name, 0)
   const now = context.ports.now()
   const row: DashboardDomainRow = {
     id: context.ports.id(DASHBOARD_ID_PREFIXES.DOMAIN),
@@ -186,17 +253,14 @@ export const createDomain = async (
       },
     ],
   }
-  const linked = await context.ports.domains?.add(row)
-  const saved = await context.store.put(
-    DASHBOARD_COLLECTIONS.DOMAINS,
-    linked ? domainLinkedTo(row, linked, now) : row,
-  )
+  await context.store.put(DASHBOARD_COLLECTIONS.DOMAINS, row)
+  const { saved, others } = await domainAdded(context, row)
   await domainTold(tellerOf(context), null, saved)
   await limitCrossed(context.store, context.ports, {
-    workspaceId: context.actor.workspaceId,
+    workspaceId: row.workspaceId,
     limitId: DASHBOARD_LIMIT_IDS.DOMAINS,
-    before: owned.total,
-    after: owned.total + 1,
+    before: others,
+    after: others + 1,
   })
   return domainViewOf(saved)
 }
@@ -230,11 +294,8 @@ const checkedRecord = async (
 export const verifyDomain = async (context: DashboardContext, input: DashboardIdInput) => {
   const row = await domainOf(context, input.id)
   if (context.ports.domains) {
-    const linked = await context.ports.domains.check(row)
-    const checked = await context.store.put(
-      DASHBOARD_COLLECTIONS.DOMAINS,
-      domainLinkedTo(row, linked, context.ports.now()),
-    )
+    const linked = await context.ports.domains.check(row, askedByPerson(context))
+    const checked = await domainKept(context, domainLinkedTo(row, linked, context.ports.now()))
     await domainTold(tellerOf(context), row, checked)
     return domainViewOf(checked)
   }
@@ -245,7 +306,7 @@ export const verifyDomain = async (context: DashboardContext, input: DashboardId
   const verified = records.every((record) => record.status === DASHBOARD_DOMAIN_STATUSES.VERIFIED)
   const status = verified ? DASHBOARD_DOMAIN_STATUSES.VERIFIED : DASHBOARD_DOMAIN_STATUSES.PENDING
   const now = context.ports.now()
-  const checked = await context.store.put(DASHBOARD_COLLECTIONS.DOMAINS, {
+  const checked = await domainKept(context, {
     ...row,
     updatedAt: now,
     status,
@@ -281,12 +342,15 @@ export const updateDomain = async (
   input: z.output<typeof domainUpdateInput>,
 ) => {
   const row = await domainOf(context, input.id)
-  const saved = await context.store.put(DASHBOARD_COLLECTIONS.DOMAINS, {
-    ...row,
-    updatedAt: context.ports.now(),
-    openTracking: input.openTracking ?? row.openTracking,
-    clickTracking: input.clickTracking ?? row.clickTracking,
+  const { openTracking, clickTracking } = input
+  const saved = await context.store.amend(DASHBOARD_COLLECTIONS.DOMAINS, row.workspaceId, row.id, {
+    at: context.ports.now(),
+    set: {
+      ...(openTracking === undefined ? {} : { openTracking }),
+      ...(clickTracking === undefined ? {} : { clickTracking }),
+    },
   })
+  if (!saved) throw notFound(DASHBOARD_OBJECTS.DOMAIN, input.id)
   await domainTold(tellerOf(context), row, saved)
   return domainViewOf(saved)
 }

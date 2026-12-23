@@ -37,6 +37,7 @@ import {
   DOCS_HOSTING_IMAGE_VERSION,
   DOCS_HOSTING_INSTALL,
   DOCS_HOSTING_INSTALL_SECTION,
+  DOCS_HOSTING_LAST_OPEN_VERSION,
   DOCS_HOSTING_MAIL_FROM,
   DOCS_HOSTING_OPEN_EMAIL_KEY,
   DOCS_HOSTING_OPEN_EMAIL_SECTION,
@@ -50,6 +51,7 @@ import {
   DOCS_HOSTING_PLATFORM_SECTION,
   DOCS_HOSTING_PLATFORM_TENANCY,
   DOCS_HOSTING_PLATFORMS_SECTION,
+  DOCS_HOSTING_PRIVATE_HOSTS,
   DOCS_HOSTING_RUN_IMAGE,
   DOCS_HOSTING_SDK,
   DOCS_HOSTING_SETUP_PAGE,
@@ -211,7 +213,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           'It ends with the address of the setup page and the setup code. The server makes its secret at the first start and keeps it with its data, in a volume.',
         ),
         docsText(
-          'Run it again to upgrade: it keeps your settings and starts the newest image. It also leaves a command for the rest, which hands every other word to the server in its container:',
+          'Run it again to upgrade: it keeps your settings and starts the newest image. It writes `compose.yaml` anew each time and keeps the one before as `compose.yaml.old` when you had changed it, so put changes of your own into a file `compose.override.yaml` beside it. It also leaves a command for the rest, which hands every other word to the server in its container:',
         ),
         docsCode(DOCS_BASH, DOCS_HOSTING_DOCKER_COMMANDS),
         docsText(
@@ -234,12 +236,15 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       title: 'On Coolify and other platforms',
       blocks: [
         docsText(
-          'Coolify brings its own proxy and certificates, so it runs the server alone. Create a Docker Compose Empty service and paste `coolify.yaml`. Coolify gives the service an address, and the setup code is the `SERVICE_PASSWORD_SETUPCODE` value among its variables. `coolify.yaml` names one version of the image: to upgrade, change that tag in Coolify and deploy again.',
+          'Coolify brings its own proxy and certificates, so it runs the server alone. Create a Docker Compose Empty service and paste `coolify.yaml`. Coolify gives the service an address, and the setup code is the `SERVICE_PASSWORD_SETUPCODE` value among its variables. `coolify.yaml` names one version of the image: to upgrade, change that tag in Coolify and deploy again. A setting that is new in that version also needs its line from the new `coolify.yaml`.',
         ),
         docsText(
           'Any other platform that runs a container needs four things: the image, port 3000 or the port it gives in `PORT`, a volume that lasts on `/data`, and `SERVER_URL` set to the address it serves. Behind its proxy, also set `SERVER_TRUSTED_PROXIES` to the range of the proxy, so that limits stay per visitor. The server runs as a user of its own, not as root, so a folder of the host mounted on `/data` has to be writable by it. `/v1/health` answers while the server runs, for the health check of a platform.',
         ),
         docsCode(DOCS_BASH, DOCS_HOSTING_RUN_IMAGE),
+        docsText(
+          'The command opens port 3000 to the machine itself and to nobody else, for a proxy on it that serves the address over `https`. Without `127.0.0.1` in front of the port, Docker opens it to everybody, whatever the firewall of the machine says.',
+        ),
         docsText(
           'SMTP and the engine need ports of their own that these platforms do not pass on. Use the installer for them.',
         ),
@@ -342,7 +347,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
             ['`start`, `stop`, `restart`', 'Controls the service'],
             [
               '`upgrade`',
-              `Without Docker, installs the newest server, and the engine where it is installed, writes the service files of that version, then restarts. A server of ${SITE_SERVER_OPEN_EMAIL_VERSION} or older updates only within the version it was installed at: run \`bun add ${DOCS_HOSTING_PACKAGE}@latest\` in the folder of the app once, and its next \`upgrade\` takes the newest. With Docker, fetches the newest image and starts it`,
+              `Without Docker, installs the newest server, and the engine where it is installed, writes the service files of that version, then restarts. A server of ${SITE_SERVER_OPEN_EMAIL_VERSION} or older updates only within the version it was installed at: run \`bun add ${DOCS_HOSTING_PACKAGE}@latest\` in the folder of the app once, and its next \`upgrade\` takes the newest. With Docker, fetches the newest image and starts it. It leaves \`compose.yaml\` as it is and says which lines of the new version the file lacks`,
             ],
             ['`version`', 'Shows the version of the server'],
             [
@@ -377,7 +382,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       title: 'Settings',
       blocks: [
         docsText(
-          `The settings are environment variables. The installer without Docker keeps them in \`server.env\`, in the \`${PRODUCT_SLUG}\` folder of \`/etc\`, where only root reads them: restart after a change. The installer with Docker keeps them in \`.env\`, in the \`${PRODUCT_SLUG}\` folder of \`/opt\`, and hands the server the settings of the table below, apart from the ones its containers set themselves: the data folder, the address it listens on, the trusted proxies and the certificate paths. The setup code and the SMTP port go in as \`SETUP_CODE\` and \`SMTP_PORT\`. A server installed before 17 December 2026 leaves out \`SERVER_ENGINE\`, \`PLATFORM_TENANCY\`, \`NEXTMAIL_API_URL\` and \`OPENEMAIL_API_URL\` until the install line is run again. Run \`${DOCS_HOSTING_COMMAND} start\` after a change, since \`restart\` keeps the old values. A server installed with an older installer takes them after the install line is run again.`,
+          `The settings are environment variables. The installer without Docker keeps them in \`server.env\`, in the \`${PRODUCT_SLUG}\` folder of \`/etc\`, where only root reads them: restart after a change. The installer with Docker keeps them in \`.env\`, in the \`${PRODUCT_SLUG}\` folder of \`/opt\`, and hands the server the settings of the table below, apart from the ones its containers set themselves: the data folder, the address it listens on, the trusted proxies and the certificate paths. The setup code and the SMTP port go in as \`SETUP_CODE\` and \`SMTP_PORT\`. A server installed before 17 December 2026 leaves out \`SERVER_ENGINE\`, \`PLATFORM_TENANCY\`, \`NEXTMAIL_API_URL\` and \`OPENEMAIL_API_URL\` until the install line is run again. Run \`${DOCS_HOSTING_COMMAND} start\` after a change, since \`restart\` keeps the old values. A setting that is newer than your \`compose.yaml\`, such as \`${DOCS_HOSTING_PRIVATE_HOSTS}\`, does nothing until the install line is run again, which writes that file anew.`,
         ),
         docsTable(
           'Settings',
@@ -412,6 +417,11 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
               '`SERVER_TRUSTED_PROXIES`',
               'None',
               'Addresses or ranges of a proxy on another machine or in another container, such as `172.16.0.0/12`. The server then reads the visitor\'s address from what that proxy forwards. The group of containers sets it',
+            ],
+            [
+              `\`${DOCS_HOSTING_PRIVATE_HOSTS}\``,
+              '`off`',
+              `Anybody in a workspace may name an address for the server to call, so versions after ${DOCS_HOSTING_LAST_OPEN_VERSION} send webhooks to public addresses only, and copy pictures and fetch files from nowhere else. \`on\` also lets them reach names that lead inside your own network, such as a webhook receiver beside the server`,
             ],
             [
               '`SERVER_SETUP_CODE`',
@@ -559,6 +569,9 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       title: 'Choose how it sends',
       blocks: [
         docsText(
+          `This choice comes with a server of your own. Our cloud sends through ${APP_NAME}, and no other service can be used there.`,
+        ),
+        docsText(
           `Your server keeps the data and the rules either way: the emails, the contacts, the templates, the automations and the logs. What you choose is the service that hands your mail to other mail servers and tells your server what became of it. Two take a key, ${APP_NAME} and ${OPEN_EMAIL_NAME}, and the engine sends from the server itself. ${DASHBOARD_SERVER_CLOUDFLARE_NAME} is coming, for transactional email, and the dashboard lists it greyed out until then.`,
         ),
         docsTable(
@@ -668,7 +681,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
             ],
             [
               'A domain',
-              'Belongs to one workspace of the server while the workspaces share the key. A second workspace that adds the same name is refused, since it would send from a domain it never proved',
+              'Belongs to one workspace of the server while the workspaces share the key. A second workspace that adds the same name is refused, since it would send from a domain it never proved. A domain your account has already can be added by you alone, the owner of the server. With open sign-ups, add the domains of your company here before anybody else can',
             ],
             [
               'Opens and clicks',

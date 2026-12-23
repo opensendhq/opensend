@@ -1,3 +1,4 @@
+import { DASHBOARD_EMAIL_EVENTS_MAX } from '#api/constants/dashboard-emails'
 import {
   DASHBOARD_EMAIL_STATUS_RANK,
   DASHBOARD_PLATFORM_EVENTS,
@@ -11,6 +12,7 @@ import {
 import { DASHBOARD_PLATFORM_WEBHOOK_EVENTS } from '#api/constants/dashboard-webhooks'
 import { noteDropped } from '#api/lib/dashboard/automation-cap'
 import { emailActivity } from '#api/lib/dashboard/automation-engine'
+import { changedRow } from '#api/lib/dashboard/changed-row'
 import { emailEventOf, recipientsOf } from '#api/lib/dashboard/email-shape'
 import { countMetric } from '#api/lib/dashboard/metrics'
 import { emitWebhookEvent } from '#api/lib/dashboard/webhook-delivery'
@@ -26,26 +28,43 @@ const scheduledFailed = (row: DashboardEmailRow, stored: DashboardEmailRow): boo
   row.status !== DASHBOARD_EMAIL_STATUSES.FAILED &&
   stored.status === DASHBOARD_EMAIL_STATUSES.FAILED
 
-export const emailMoved = async (
-  store: DashboardStore,
-  ports: DashboardPorts,
+const movedRow = (
   row: DashboardEmailRow,
   move: DashboardEmailMove,
-): Promise<DashboardEmailRow> => {
-  const now = ports.now()
-  const { workspaceId } = row
+  now: number,
+): DashboardEmailRow => {
   const higher = DASHBOARD_EMAIL_STATUS_RANK[move.status] > DASHBOARD_EMAIL_STATUS_RANK[row.status]
   const handedAlready =
     move.status === DASHBOARD_EMAIL_STATUSES.SENT &&
     row.events.some((event) => event.type === DASHBOARD_EMAIL_STATUSES.SENT)
-  const stored = await store.put(DASHBOARD_COLLECTIONS.EMAILS, {
+  const full = !higher && row.events.length >= DASHBOARD_EMAIL_EVENTS_MAX
+  return {
     ...row,
     updatedAt: now,
     status: higher ? move.status : row.status,
-    events: handedAlready
-      ? row.events
-      : [...row.events, { type: move.status, at: move.at, detail: move.detail }],
+    events:
+      handedAlready || full
+        ? row.events
+        : [...row.events, { type: move.status, at: move.at, detail: move.detail }],
+  }
+}
+
+export const emailMoved = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  given: DashboardEmailRow,
+  move: DashboardEmailMove,
+): Promise<DashboardEmailRow | null> => {
+  const now = ports.now()
+  const { workspaceId } = given
+  const moved = await changedRow(store, DASHBOARD_COLLECTIONS.EMAILS, {
+    known: given,
+    read: () => store.get(DASHBOARD_COLLECTIONS.EMAILS, workspaceId, given.id),
+    change: (held) => movedRow(held, move, now),
+    held: ({ status }) => ({ status }),
   })
+  if (!moved) return null
+  const { before: row, after: stored } = moved
   if (scheduledFailed(row, stored)) await noteDropped(store, stored, now)
   const counted = row.mode !== DASHBOARD_MODES.TEST
   if (

@@ -57,6 +57,28 @@ const person = (
     .run(id, name, email, NOW - 30 * DAY, held.twoFactor ? 1 : 0, held.admin ? 1 : 0)
 }
 
+const linked = (world: World, userId: string): void => {
+  for (const provider of ['credential', 'github']) {
+    world.db.raw
+      .query(
+        'INSERT INTO auth_accounts (id, account_id, provider_id, user_id, created_at, updated_at) VALUES (?1, ?1, ?2, ?3, 1, 1)',
+      )
+      .run(`${provider}_${userId}`, provider, userId)
+  }
+  world.db.raw
+    .query(
+      'INSERT INTO auth_sessions (id, expires_at, token, created_at, updated_at, ip_address, user_agent, user_id) VALUES (?1, ?2, ?1, 1, 1, NULL, NULL, ?3)',
+    )
+    .run(`linked_${userId}`, NOW + DAY, userId)
+}
+
+const waysIn = (world: World, userId: string): string[] =>
+  world
+    .rows('auth_accounts')
+    .filter((entry) => entry.user_id === userId)
+    .map((entry) => String(entry.provider_id))
+    .toSorted()
+
 const row = (
   world: World,
   collection: string,
@@ -683,6 +705,41 @@ describe('changing the settings of a workspace', () => {
     expect(changes(world)).toEqual([])
   })
 
+  test('a change held open does not outlast the rights of the admin who began it', async () => {
+    const { world, ada } = await seeded()
+    const text = JSON.stringify({ before: ACME_SETTINGS, after: { ...ACME_SETTINGS, name: 'Taken Over' } })
+    const bytes = new TextEncoder().encode(text)
+    const halfSent = new ReadableStream<Uint8Array>({
+      start: async (controller) => {
+        controller.enqueue(bytes.slice(0, 5))
+        await Bun.sleep(1)
+        world.revoke(ADMIN_WORLD.ADA)
+        controller.enqueue(bytes.slice(5))
+        controller.close()
+      },
+    })
+    expect(codeOf(await ada.call('POST', SETTINGS('ws_acme'), halfSent))).toBe(CODES.ADMIN_SIGNED_OUT)
+    expect(dataOf(world, 'workspaces', 'ws_acme').name).toBe('Acme Mail')
+    expect(changes(world)).toEqual([])
+  })
+
+  test('a body past its limit is refused before it is read to its end', async () => {
+    const { world, ada } = await seeded()
+    const piece = new TextEncoder().encode('x'.repeat(1024))
+    let pieces = 0
+    const endless = new ReadableStream<Uint8Array>({
+      pull: (controller) => {
+        pieces += 1
+        if (pieces > 1000) controller.close()
+        else controller.enqueue(piece)
+      },
+    })
+    const answer = await ada.call('POST', SETTINGS('ws_acme'), endless)
+    expect([answer.status, codeOf(answer), fieldOf(answer)]).toEqual([400, CODES.ADMIN_BAD_REQUEST, 'body'])
+    expect(pieces).toBeLessThan(20)
+    expect(changes(world)).toEqual([])
+  })
+
   test('the page of a workspace shows its changes, newest first', async () => {
     const { ada } = await seeded()
     await ada.call('POST', SETTINGS('ws_acme'), { before: ACME_SETTINGS, after: { ...ACME_SETTINGS, name: 'One' } })
@@ -763,6 +820,23 @@ describe('changing the profile of a person', () => {
     expect(dataOf(world, 'members', 'mem_lin').name).toBe('Lin Park')
     expect(changes(world)).toEqual([])
     expect(world.sent.filter((mail) => mail.to === 'lin@example.com')).toEqual([])
+  })
+
+  test('a moved address ends every session and every link to a provider, a new name ends none', async () => {
+    const { world, ada } = await seeded()
+    linked(world, 'u_lin')
+    linked(world, 'u_omar')
+    const renamed = { ...LIN, name: 'Lin Two' }
+    expect((await ada.call('POST', PROFILE('u_lin'), { before: LIN, after: renamed })).status).toBe(200)
+    expect(waysIn(world, 'u_lin')).toEqual(['credential', 'github'])
+    expect(world.rows('auth_sessions').filter((row) => row.user_id === 'u_lin')).toHaveLength(1)
+
+    const moved = { ...renamed, email: 'lin@example.net' }
+    expect((await ada.call('POST', PROFILE('u_lin'), { before: renamed, after: moved })).status).toBe(200)
+    expect(waysIn(world, 'u_lin')).toEqual(['credential'])
+    expect(world.rows('auth_sessions').filter((row) => row.user_id === 'u_lin')).toEqual([])
+    expect(waysIn(world, 'u_omar')).toEqual(['credential', 'github'])
+    expect(world.rows('auth_sessions').filter((row) => row.user_id === 'u_omar')).toHaveLength(1)
   })
 
   test('an address taken between the read and the write is refused the same way', async () => {
@@ -851,13 +925,15 @@ describe('turning off the two-factor authentication of a person', () => {
   test('turns it off, drops the keys, signs the person out everywhere, records it and tells them', async () => {
     const { world, ada } = await seeded()
     armed(world)
+    linked(world, 'u_lin')
     logged = []
-    const answer = await ada.call('POST', TWO_FACTOR_OFF('u_lin'), {})
+    const answer = await ada.call('POST', TWO_FACTOR_OFF('u_lin'), { email: 'Lin@example.com ' })
     expect([answer.status, answer.body.twoFactor]).toEqual([200, false])
     expect(userOf(world, 'u_lin').two_factor_enabled).toBe(0)
     expect(world.rows('dashboard_rows').some((row) => row.collection === 'two_factors')).toBe(false)
     expect(dataOf(world, 'members', 'mem_lin').twoFactor).toBe(false)
     expect(world.rows('auth_sessions').filter((row) => row.user_id === 'u_lin')).toEqual([])
+    expect(waysIn(world, 'u_lin')).toEqual(['credential'])
     expect(JSON.parse(String(changes(world)[0]?.fields))).toEqual([{ field: 'twoFactor', from: true, to: false }])
     expect(answer.body.changes[0].fields).toEqual([{ field: 'twoFactor', from: true, to: false }])
     const notice = world.sent.find((mail) => mail.to === 'lin@example.com')
@@ -870,10 +946,22 @@ describe('turning off the two-factor authentication of a person', () => {
 
   test('a person without it is left as they are, and nothing is recorded', async () => {
     const { world, ada } = await seeded()
-    const answer = await ada.call('POST', TWO_FACTOR_OFF('u_omar'), {})
+    const answer = await ada.call('POST', TWO_FACTOR_OFF('u_omar'), { email: 'omar@example.com' })
     expect([answer.status, answer.body.twoFactor]).toEqual([200, false])
     expect(changes(world)).toEqual([])
     expect(world.sent.filter((mail) => mail.to === 'omar@example.com')).toEqual([])
+  })
+
+  test('a request that does not name the person by their address changes nothing', async () => {
+    const { world, ada } = await seeded()
+    armed(world)
+    for (const body of [{}, { email: 'omar@example.com' }, { email: '' }, { email: 1 }]) {
+      const answer = await ada.call('POST', TWO_FACTOR_OFF('u_lin'), body)
+      expect([answer.status, codeOf(answer)]).toEqual([400, CODES.ADMIN_BAD_REQUEST])
+    }
+    expect(userOf(world, 'u_lin').two_factor_enabled).toBe(1)
+    expect(world.rows('auth_sessions').filter((row) => row.user_id === 'u_lin')).toHaveLength(1)
+    expect(changes(world)).toEqual([])
   })
 
   test('only an admin from the panel can do it, and a person nobody has is missing', async () => {

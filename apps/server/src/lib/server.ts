@@ -1,5 +1,7 @@
 import { API_PATHS } from '@repo/api/constants/api-paths'
+import { DASHBOARD_SECURE_PROTOCOL } from '@repo/api/constants/dashboard-headers'
 import { DASHBOARD_SERVER_SENDINGS } from '@repo/api/constants/dashboard-host'
+import { DASHBOARD_REQUEST_MAX_BYTES } from '@repo/api/constants/dashboard-requests'
 import { DASHBOARD_PLATFORM_TENANCIES } from '@repo/api/constants/dashboard-sets'
 import { dashboardPlanLimitsOf } from '@repo/api/constants/dashboard-plans'
 import {
@@ -37,7 +39,7 @@ import { engineEnvOf, loadEngine } from '#server/lib/engine-underneath'
 import { openInstance } from '#server/lib/instance'
 import { consoleSink, errorText, serverLog } from '#server/lib/log'
 import { setupAddress } from '#server/lib/owner'
-import { isTrustedPeer, trustedProxiesOf } from '#server/lib/proxies'
+import { forwardedAddress, isTrustedPeer, trustedProxiesOf } from '#server/lib/proxies'
 import { builtSiteFolder, siteHandler } from '#server/lib/site'
 import { startSmtpRelay } from '#server/lib/smtp-relay'
 import type {
@@ -127,7 +129,7 @@ export const clientAddress = (
 ): string => {
   const forwarded = request.headers.get(SERVER_FORWARDED_HEADER)
   if (peer && forwarded && isTrustedPeer(peer, trusted)) {
-    const nearest = forwarded.split(SERVER_FORWARDED_SEPARATOR).at(-1)?.trim()
+    const nearest = forwardedAddress(forwarded.split(SERVER_FORWARDED_SEPARATOR).at(-1) ?? '')
     if (nearest) return nearest
   }
   return peer ?? SERVER_UNKNOWN_ADDRESS
@@ -190,7 +192,7 @@ export const startServer = async (
     : null
   let instance: ServerInstance
   try {
-    instance = openInstance(settings, smtpHostOf(settings, smtp))
+    instance = openInstance(settings, smtpHostOf(settings, smtp), parts.lookup)
   } catch (error) {
     handed.reject(error)
     await smtp?.stop()
@@ -243,7 +245,8 @@ export const startServer = async (
       if (first.sending !== SERVER_SENDINGS.ENGINE) throw error
       throw new Error(serverEngineStartFailed(errorText(error)))
     })
-    const site = siteHandler(settings.siteDir ?? builtSiteFolder())
+    const secure = new URL(settings.url).protocol === DASHBOARD_SECURE_PROTOCOL
+    const site = siteHandler(settings.siteDir ?? builtSiteFolder(), secure)
     const trusted = trustedProxiesOf(settings.trustedProxies)
     const overruled = await overruledOf(settings, live.env, chosen)
 
@@ -311,6 +314,7 @@ export const startServer = async (
     const http = Bun.serve({
       hostname: settings.host,
       port: settings.port,
+      maxRequestBodySize: DASHBOARD_REQUEST_MAX_BYTES,
       fetch: (request, server) => {
         if (closing.length > 0) return new Response(null, { status: 503 })
         const peer = server.requestIP(request)?.address ?? null

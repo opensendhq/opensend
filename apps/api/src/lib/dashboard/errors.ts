@@ -5,6 +5,7 @@ import {
   DASHBOARD_FORBIDDEN_MESSAGE,
   DASHBOARD_INTERNAL_MESSAGE,
   DASHBOARD_KEY_REFUSED_MESSAGE,
+  DASHBOARD_ROUTE_MISSING_MESSAGE,
   DASHBOARD_UNAUTHORIZED_MESSAGE,
 } from '#api/constants/dashboard'
 import { DASHBOARD_REFUSAL_DETAILS } from '#api/constants/dashboard-refusals'
@@ -57,6 +58,9 @@ export const forbidden = (): DashboardError =>
 export const notFound = (what: string, id: string): DashboardError =>
   plain(DASHBOARD_ERROR_CODES.NOT_FOUND, `There is no ${what} with the id ${id}.`)
 
+export const routeMissing = (): DashboardError =>
+  plain(DASHBOARD_ERROR_CODES.NOT_FOUND, DASHBOARD_ROUTE_MISSING_MESSAGE)
+
 export const refused = (refusal: DashboardRefusal): DashboardError =>
   new DashboardError({ ...DASHBOARD_REFUSAL_DETAILS[refusal], code: refusal })
 
@@ -92,6 +96,9 @@ export const refusedAt = (cause: DashboardError, label: string, index: number): 
 
 export const invalidBecause = (message: string): DashboardError =>
   plain(DASHBOARD_ERROR_CODES.VALIDATION_ERROR, message)
+
+export const isInvalidInput = (cause: unknown): cause is DashboardError =>
+  cause instanceof DashboardError && cause.kind === DASHBOARD_ERROR_CODES.VALIDATION_ERROR
 
 export const rateLimited = (message: string): DashboardError =>
   plain(DASHBOARD_ERROR_CODES.RATE_LIMITED, message)

@@ -3,6 +3,7 @@ import {
   DASHBOARD_CONTENT_TYPE_HEADER,
 } from '#api/constants/dashboard'
 import { DASHBOARD_LOCATION_HEADER } from '#api/constants/dashboard-auth'
+import { DASHBOARD_PRIVATE_ADDRESS } from '#api/constants/dashboard-host'
 import {
   DASHBOARD_FONT_SIGNATURE_LENGTH,
   DASHBOARD_FONT_SIGNATURES,
@@ -18,6 +19,7 @@ import {
 } from '#api/constants/dashboard-images'
 import { IMAGE_CONTAINER_MIME_TYPES, IMAGE_MIME_TYPES } from '#api/constants/images'
 import { valuesOf } from '#api/constants/sets'
+import { plainFetch } from '#api/lib/dashboard/outbound'
 import { publicAddressOf } from '#api/lib/dashboard/public-address'
 import { looksLikeSvg, rasterContainer } from '#api/lib/image-headers'
 import { normalizeImageMimeType } from '#api/lib/image-values'
@@ -108,10 +110,8 @@ const imageOf = async (answer: Response): Promise<DashboardDownload> => {
   return { ok: true, type: named, bytes }
 }
 
-const direct: DashboardImageFetch = (url, init) => fetch(url, init)
-
 export const imageDownload =
-  (send: DashboardImageFetch = direct, timeoutMs: number = DASHBOARD_IMAGE_TIMEOUT_MS) =>
+  (send: DashboardImageFetch = plainFetch, timeoutMs: number = DASHBOARD_IMAGE_TIMEOUT_MS) =>
   async (url: string): Promise<DashboardDownload> => {
     const signal = AbortSignal.timeout(timeoutMs)
     let address = url
@@ -136,7 +136,10 @@ export const imageDownload =
         address = new URL(next, address).toString()
       }
       return failed(DASHBOARD_IMAGE_FAULTS.REDIRECTS)
-    } catch {
+    } catch (error) {
+      if (error instanceof Error && error.message === DASHBOARD_PRIVATE_ADDRESS) {
+        return { ok: false, reason: DASHBOARD_PRIVATE_ADDRESS }
+      }
       return failed(signal.aborted ? DASHBOARD_IMAGE_FAULTS.SLOW : DASHBOARD_IMAGE_FAULTS.UNREACHABLE)
     }
   }

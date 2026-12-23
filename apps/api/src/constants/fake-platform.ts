@@ -70,6 +70,19 @@ export const FAKE_PLATFORM_TAG_SEPARATOR: string = ':'
 
 export const FAKE_PLATFORM_LIST_SEPARATOR: string = ','
 
+export const FAKE_PLATFORM_HEADER_PREFIXES: string[] = ['x-', 'list-']
+
+export const FAKE_PLATFORM_HEADERS_TAKEN: string[] = [
+  'reply-to',
+  'precedence',
+  'auto-submitted',
+  'importance',
+  'priority',
+  'feedback-id',
+]
+
+export const FAKE_PLATFORM_THREAD_HEADERS: string[] = ['in-reply-to', 'references']
+
 export const FAKE_PLATFORM_RECIPIENT_FIELDS: string[] = ['to', 'cc', 'bcc']
 
 export const FAKE_PLATFORM_ADDRESS: RegExp = /<([^>]+)>/

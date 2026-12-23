@@ -13,7 +13,7 @@ import { useState } from 'react'
 export function AdminUserSecurity({ user }: AdminUserSecurityProps) {
   const [confirming, setConfirming] = useState(false)
   const edit = useAdminEdit({
-    send: () => adminUserTwoFactorOffSend(user.id),
+    send: () => adminUserTwoFactorOffSend(user.id, user.email),
     queryKey: [ADMIN_QUERY_SCOPE, ADMIN_QUERY_KEYS.USER, user.id],
     fields: [],
     savedTitle: () => m['admin.profile.doneTitle'](),

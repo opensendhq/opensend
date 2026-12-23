@@ -23,7 +23,13 @@ import {
   DASHBOARD_REFUSALS,
   DASHBOARD_SCOPES,
 } from '#api/constants/dashboard-sets'
-import { domainLinkedTo, domainTold, domainViewOf } from '#api/lib/dashboard/domains'
+import {
+  askedByPerson,
+  domainKept,
+  domainLinkedTo,
+  domainTold,
+  domainViewOf,
+} from '#api/lib/dashboard/domains'
 import { forbidden, notFound, refused } from '#api/lib/dashboard/errors'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { isoOf, isoOrNull } from '#api/lib/dashboard/page'
@@ -356,11 +362,8 @@ const linkedRow = async (
   if (row.platformDomainId) return row
   const domains = context.ports.domains
   if (!domains) throw refused(DASHBOARD_REFUSALS.DNS_OFF)
-  const linked = await domains.check(row)
-  const saved = await context.store.put(
-    DASHBOARD_COLLECTIONS.DOMAINS,
-    domainLinkedTo(row, linked, context.ports.now()),
-  )
+  const linked = await domains.check(row, askedByPerson(context))
+  const saved = await domainKept(context, domainLinkedTo(row, linked, context.ports.now()))
   await domainTold(tellerOf(context), row, saved)
   return saved
 }
@@ -400,7 +403,7 @@ const publishedRow = async (
       error: cause instanceof Error ? cause.message : String(cause),
     })
   }
-  const saved = await context.store.put(DASHBOARD_COLLECTIONS.DOMAINS, checked)
+  const saved = await domainKept(context, checked)
   await domainTold(tellerOf(context), row, saved)
   return saved
 }

@@ -53,7 +53,7 @@ import {
 import { adminApiOrigin, adminAppOrigin } from '#api/lib/admin/config'
 import { adminEmailOf } from '#api/lib/admin/emails'
 import { adminPortsFor } from '#api/lib/admin/mail'
-import { adminNetworkOf } from '#api/lib/admin/network'
+import { clientNetworkOf } from '#api/lib/client-network'
 import { systemBrandOf, systemLetterBody } from '#api/lib/dashboard/system-mail'
 import { createLog } from '#api/lib/log'
 import type {
@@ -258,7 +258,7 @@ export const createAdminAuth = (env: AdminEnv, ports: AdminPorts): AdminAuth | n
         if (await holds(email)) return
         log.warn(ADMIN_LOG_EVENTS.CODE_NOT_ADMIN, {
           email,
-          network: adminNetworkOf(context.request),
+          network: clientNetworkOf(context.request),
         })
         throw new APIError('FORBIDDEN', { code: ADMIN_NOT_ADMIN_SIGNAL })
       }),
@@ -393,7 +393,7 @@ export const createAdminAuth = (env: AdminEnv, ports: AdminPorts): AdminAuth | n
       await database.delete(adminAuthVerifications).where(ofAddress(email))
       const admin = await holds(email)
       if (!admin) {
-        log.warn(ADMIN_LOG_EVENTS.CODE_NOT_ADMIN, { email, network: adminNetworkOf(request) })
+        log.warn(ADMIN_LOG_EVENTS.CODE_NOT_ADMIN, { email, network: clientNetworkOf(request) })
       }
       const local = showsCodes(request)
       if (admin && local) await issued(request, email)
@@ -421,7 +421,7 @@ export const createAdminAuth = (env: AdminEnv, ports: AdminPorts): AdminAuth | n
         const code = refusalOf(response.status, codeIn(body), ADMIN_ERROR_CODES.ADMIN_CODE_REFUSED)
         return { ...refused(code), admin: null }
       }
-      log.warn(ADMIN_LOG_EVENTS.SIGNED_IN, { email, network: adminNetworkOf(request) })
+      log.warn(ADMIN_LOG_EVENTS.SIGNED_IN, { email, network: clientNetworkOf(request) })
       return {
         ...done(response.headers.getSetCookie()),
         admin: { email, name: nameOf(sessionUserIn(body)?.name, email) },

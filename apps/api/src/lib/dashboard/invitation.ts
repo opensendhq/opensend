@@ -140,6 +140,7 @@ export const acceptInvitation = async (
     email: found.member.email,
     password: input.password,
     name: input.name,
+    joining: found.member,
   })
   if (!user) return refusedWith(DASHBOARD_AUTH_REFUSALS.ACCOUNT_EXISTS)
   return { status: DASHBOARD_INVITATION_CREATED, body: { email: user.email } }

@@ -24,7 +24,8 @@ import type {
 import { DASHBOARD_CLIENT_ADDRESS_HEADER, DASHBOARD_GLOBAL_SCOPE } from '#api/constants/dashboard'
 import { DASHBOARD_BOT_CHECK_OUTCOMES, DASHBOARD_REFUSALS } from '#api/constants/dashboard-sets'
 import type { DashboardPorts, DashboardStore } from '#api/types/interfaces/dashboard'
-import { countedWithin, networkOf } from '#api/lib/dashboard/auth-throttle'
+import { clientNetworkOf } from '#api/lib/client-network'
+import { countedWithin } from '#api/lib/dashboard/auth-throttle'
 import { DASHBOARD_BOT_CHECK_HEADER } from '#api/constants/dashboard-auth'
 import { DASHBOARD_ASK_SPACES } from '#api/constants/dashboard-ask'
 import { refused } from '#api/lib/dashboard/errors'
@@ -54,7 +55,7 @@ const admitted = async (
   const throttles: DashboardSupportThrottle[] = [
     {
       kind: DASHBOARD_SUPPORT_NETWORK_KIND,
-      subject: networkOf(request),
+      subject: clientNetworkOf(request),
       most: DASHBOARD_SUPPORT_PER_NETWORK,
     },
     {

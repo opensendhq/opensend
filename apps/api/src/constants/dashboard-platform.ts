@@ -42,6 +42,10 @@ export const DASHBOARD_PLATFORM_SEND_KEY: string = `${PRODUCT_SLUG}-email:`
 
 export const DASHBOARD_PLATFORM_KEY_REUSED: string = 'idempotency_key_reuse'
 
+export const DASHBOARD_PLATFORM_HEADER_RESERVED: string = 'reserved_header'
+
+export const DASHBOARD_PLATFORM_ALONE_KEY: string = '-alone'
+
 export const DASHBOARD_PLATFORM_KEY_SCOPES: ApiScope[] = [
   'emails:send',
   'domains:read',
@@ -103,9 +107,13 @@ export const DASHBOARD_PLATFORM_HOOK_REFUSAL: string = 'events:'
 
 export const DASHBOARD_PLATFORM_FAILURE_MAX: number = 300
 
+export const DASHBOARD_PLATFORM_EVENT_LEASE_MS: number = 300_000
+
 export const DASHBOARD_PLATFORM_TAG_EMAIL: string = `${PRODUCT_SLUG}_email`
 
 export const DASHBOARD_PLATFORM_TAG_WORKSPACE: string = `${PRODUCT_SLUG}_workspace`
+
+export const DASHBOARD_PLATFORM_TAG_LETTER: string = `${PRODUCT_SLUG}_system_mail`
 
 export const DASHBOARD_PLATFORM_EVENT_EARLY_MS: number = 600_000
 
@@ -197,6 +205,8 @@ export const DASHBOARD_PLATFORM_APEX: string = '@'
 export const DASHBOARD_PLATFORM_MAX_BYTES: number = 8 * 1024 * 1024
 
 export const DASHBOARD_INBOUND_BODY_MAX: number = 262_144
+
+export const DASHBOARD_INBOUND_HEADER_MAX: number = 1_000
 
 export const DASHBOARD_INBOUND_FILES_MAX: number = 50
 

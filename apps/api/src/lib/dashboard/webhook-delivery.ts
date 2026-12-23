@@ -8,16 +8,21 @@ import {
   DASHBOARD_WEBHOOK_STATUSES,
 } from '#api/constants/dashboard-sets'
 import {
+  DASHBOARD_WEBHOOKS_PER_ROUND,
   DASHBOARD_WEBHOOK_BACKOFF_MS,
   DASHBOARD_WEBHOOK_CONTACT_EVENTS,
   DASHBOARD_WEBHOOK_DELIVERY_HEADER,
   DASHBOARD_WEBHOOK_DOMAIN_EVENTS,
   DASHBOARD_WEBHOOK_ERROR_MAX,
   DASHBOARD_WEBHOOK_EVENT_HEADER,
+  DASHBOARD_WEBHOOK_LANES,
+  DASHBOARD_WEBHOOK_LEASE_MS,
+  DASHBOARD_WEBHOOK_LOG_SCOPE,
   DASHBOARD_WEBHOOK_MS_PER_SECOND,
   DASHBOARD_WEBHOOK_OK_MAX,
   DASHBOARD_WEBHOOK_OK_MIN,
   DASHBOARD_WEBHOOK_RESEND_TYPES,
+  DASHBOARD_WEBHOOK_ROUNDS_PER_TICK,
   DASHBOARD_WEBHOOK_SECRET_UNREADABLE,
   DASHBOARD_WEBHOOK_SHARED_HEADERS,
   DASHBOARD_WEBHOOK_SIGN,
@@ -28,18 +33,24 @@ import {
   DASHBOARD_WEBHOOK_SVIX_ID_HEADER,
   DASHBOARD_WEBHOOK_SVIX_SIGNATURE_HEADER,
   DASHBOARD_WEBHOOK_SVIX_TIME_HEADER,
+  DASHBOARD_WEBHOOK_TICK_MS,
   DASHBOARD_WEBHOOK_TOLD_MAX,
   DASHBOARD_WEBHOOK_TOPIC_EVENTS,
   DASHBOARD_WEBHOOK_UNREACHED,
 } from '#api/constants/dashboard-webhooks'
 import { DASHBOARD_WEBHOOK_SECRET_PREFIX } from '#api/constants/dashboard'
+import { DASHBOARD_TEXT_PER_CHARACTER } from '#api/constants/dashboard-text'
 import { resendDomainDataOf, resendSuppressionOf } from '#api/lib/dashboard/resend-shapes'
 import type { domainView } from '#api/lib/dashboard/schemas'
 import type { suppressionView } from '#api/lib/dashboard/suppressions'
 import { isSealed } from '#api/lib/dashboard/seal'
+import { charactersIn, textLeftNow, textTaken } from '#api/lib/dashboard/text-room'
+import { handBack, takeTurns } from '#api/lib/dashboard/turns'
+import { createLog } from '#api/lib/log'
 import type {
   DashboardPorts,
   DashboardStore,
+  DashboardTurns,
   DashboardWebhookDeliveryRow,
   DashboardWebhookRow,
 } from '#api/types/interfaces/dashboard'
@@ -48,6 +59,8 @@ import type {
   DashboardWebhookFormat,
 } from '#api/types/types/dashboard-sets'
 import type { z } from 'zod'
+
+const log = createLog(DASHBOARD_WEBHOOK_LOG_SCOPE)
 
 const hexOf = (bytes: ArrayBuffer): string =>
   [...new Uint8Array(bytes)]
@@ -296,13 +309,11 @@ export const attemptDelivery = async (
     : wait === undefined
       ? DASHBOARD_DELIVERY_STATES.FAILED
       : DASHBOARD_DELIVERY_STATES.PENDING
-  await store.put(DASHBOARD_COLLECTIONS.WEBHOOKS, {
-    ...hook,
-    updatedAt: now,
-    lastDeliveryAt: now,
-    lastStatus: status,
+  await store.adjust(DASHBOARD_COLLECTIONS.WEBHOOKS, hook.workspaceId, hook.id, {
+    at: now,
+    set: { lastDeliveryAt: now, lastStatus: status },
   })
-  return store.put(DASHBOARD_COLLECTIONS.WEBHOOK_DELIVERIES, {
+  const tried: DashboardWebhookDeliveryRow = {
     ...delivery,
     updatedAt: now,
     state,
@@ -312,7 +323,8 @@ export const attemptDelivery = async (
     lastAttemptAt: now,
     nextAttemptAt:
       state === DASHBOARD_DELIVERY_STATES.PENDING && wait !== undefined ? now + wait : null,
-  })
+  }
+  return (await store.replace(DASHBOARD_COLLECTIONS.WEBHOOK_DELIVERIES, tried)) ?? tried
 }
 
 export const deliverTo = async (
@@ -327,7 +339,7 @@ export const deliverTo = async (
   const held = await store.get(DASHBOARD_COLLECTIONS.WEBHOOK_DELIVERIES, hook.workspaceId, id)
   if (held) return held
   const now = ports.now()
-  const started = await store.put(DASHBOARD_COLLECTIONS.WEBHOOK_DELIVERIES, {
+  const started: DashboardWebhookDeliveryRow = {
     id,
     workspaceId: hook.workspaceId,
     createdAt: now,
@@ -340,10 +352,14 @@ export const deliverTo = async (
     attempts: 0,
     status: 0,
     error: '',
-    nextAttemptAt: now,
+    nextAttemptAt: ports.queuesWebhooks ? now : now + DASHBOARD_WEBHOOK_LEASE_MS,
     lastAttemptAt: null,
-  })
-  return attemptDelivery(store, ports, hook, started)
+  }
+  if (!(await store.insert(DASHBOARD_COLLECTIONS.WEBHOOK_DELIVERIES, started))) {
+    const first = await store.get(DASHBOARD_COLLECTIONS.WEBHOOK_DELIVERIES, hook.workspaceId, id)
+    return first ?? started
+  }
+  return ports.queuesWebhooks ? started : attemptDelivery(store, ports, hook, started)
 }
 
 export const enabledWebhooks = async (
@@ -367,12 +383,30 @@ export const tellWebhooks = async (
   eventId: string,
   data: Record<string, unknown>,
 ): Promise<void> => {
-  await Promise.all(
-    hooks
-      .filter((hook) => hook.events.includes(type))
-      .slice(0, DASHBOARD_WEBHOOK_TOLD_MAX)
-      .map((hook) => deliverTo(store, ports, hook, type, eventId, data)),
+  const listening = hooks
+    .filter((hook) => hook.events.includes(type))
+    .slice(0, DASHBOARD_WEBHOOK_TOLD_MAX)
+  const [first] = listening
+  if (!first) return
+  const { workspaceId } = first
+  const now = ports.now()
+  const left = await textLeftNow(store, now, workspaceId)
+  const characters = left === null ? 0 : charactersIn(data) * listening.length
+  const given = await textTaken(
+    store,
+    now,
+    workspaceId,
+    left,
+    characters * DASHBOARD_TEXT_PER_CHARACTER,
   )
+  if (!given) return
+  try {
+    await Promise.all(
+      listening.map((hook) => deliverTo(store, ports, hook, type, eventId, data)),
+    )
+  } finally {
+    given()
+  }
 }
 
 export const emitWebhookEvent = async (
@@ -385,33 +419,61 @@ export const emitWebhookEvent = async (
 ): Promise<void> =>
   tellWebhooks(store, ports, await enabledWebhooks(store, workspaceId), type, eventId, data)
 
-export const retryDueDeliveries = async (
+const dueDelivery = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  delivery: DashboardWebhookDeliveryRow,
+): Promise<void> => {
+  const { workspaceId, webhookId } = delivery
+  try {
+    const hook = await store.get(DASHBOARD_COLLECTIONS.WEBHOOKS, workspaceId, webhookId)
+    if (hook?.status === DASHBOARD_WEBHOOK_STATUSES.ENABLED) {
+      await attemptDelivery(store, ports, hook, delivery)
+      return
+    }
+    await store.replace(DASHBOARD_COLLECTIONS.WEBHOOK_DELIVERIES, {
+      ...delivery,
+      updatedAt: ports.now(),
+      state: DASHBOARD_DELIVERY_STATES.FAILED,
+      nextAttemptAt: null,
+    })
+  } catch (error) {
+    log.error('delivery_failed', {
+      workspaceId,
+      deliveryId: delivery.id,
+      error: error instanceof Error ? error.message : String(error),
+    })
+  }
+}
+
+export const deliverDueWebhooks = async (
   store: DashboardStore,
   ports: DashboardPorts,
 ): Promise<number> => {
-  const now = ports.now()
-  const pending = await store.findMany(
-    DASHBOARD_COLLECTIONS.WEBHOOK_DELIVERIES,
-    'state',
-    DASHBOARD_DELIVERY_STATES.PENDING,
-  )
-  const due = pending.filter((delivery) => (delivery.nextAttemptAt ?? 0) <= now)
-  for (const delivery of due) {
-    const hook = await store.get(
-      DASHBOARD_COLLECTIONS.WEBHOOKS,
-      delivery.workspaceId,
-      delivery.webhookId,
-    )
-    if (!hook || hook.status !== DASHBOARD_WEBHOOK_STATUSES.ENABLED) {
-      await store.put(DASHBOARD_COLLECTIONS.WEBHOOK_DELIVERIES, {
-        ...delivery,
-        updatedAt: now,
-        state: DASHBOARD_DELIVERY_STATES.FAILED,
-        nextAttemptAt: null,
-      })
-      continue
-    }
-    await attemptDelivery(store, ports, hook, delivery)
+  const turns: DashboardTurns = {
+    lanes: DASHBOARD_WEBHOOK_LANES,
+    until: ports.now() + DASHBOARD_WEBHOOK_TICK_MS,
+    now: ports.now,
   }
-  return due.length
+  let tried = 0
+  for (let round = 0; round < DASHBOARD_WEBHOOK_ROUNDS_PER_TICK; round += 1) {
+    const now = ports.now()
+    if (now >= turns.until) break
+    const due = await store.claimDue(
+      DASHBOARD_COLLECTIONS.WEBHOOK_DELIVERIES,
+      now,
+      now + DASHBOARD_WEBHOOK_LEASE_MS,
+      DASHBOARD_WEBHOOKS_PER_ROUND,
+    )
+    const left = await takeTurns(
+      due,
+      turns,
+      (delivery) => dueDelivery(store, ports, delivery),
+      ({ webhookId }) => webhookId,
+    )
+    tried += due.length - left.length
+    await handBack(store, DASHBOARD_COLLECTIONS.WEBHOOK_DELIVERIES, left, ports.now)
+    if (due.length < DASHBOARD_WEBHOOKS_PER_ROUND) break
+  }
+  return tried
 }

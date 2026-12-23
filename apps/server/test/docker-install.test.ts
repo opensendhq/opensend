@@ -19,17 +19,22 @@ import {
   DOCKER_TEST_FIRST_SEND_LINE,
   DOCKER_TEST_FIRST_SERVER,
   DOCKER_TEST_FIRST_SETTINGS,
+  DOCKER_TEST_FORMER_GROUP_FILE,
   DOCKER_TEST_GIVEN,
+  DOCKER_TEST_GROUP_ADVICE,
   DOCKER_TEST_GROUP_FILE,
+  DOCKER_TEST_GROUP_LACKS,
   DOCKER_TEST_HOST,
   DOCKER_TEST_IMAGE_LINE,
   DOCKER_TEST_KEPT_SETTINGS,
   DOCKER_TEST_LAST_LINE,
   DOCKER_TEST_LATER_DOCKER,
+  DOCKER_TEST_LATER_SETTING,
   DOCKER_TEST_NO_OWNER,
   DOCKER_TEST_NOT_HOSTS,
   DOCKER_TEST_OTHER_HOST,
   DOCKER_TEST_OWN_CODE,
+  DOCKER_TEST_OWN_GROUP_FILE,
   DOCKER_TEST_PASSWORD_WORDS,
   DOCKER_TEST_PIPED_STDIO,
   DOCKER_TEST_REFUSALS,
@@ -277,7 +282,50 @@ describe('the installer with Docker', () => {
       DOCKER_TEST_CALLS.PULL,
       DOCKER_TEST_CALLS.UP,
       DOCKER_TEST_CALLS.PRUNE,
+      DOCKER_TEST_CALLS.GROUP,
     ])
+  })
+
+  test('says after an upgrade what the group on the server lacks of the one in the image, and leaves the file as it is', async () => {
+    const done = await walk({ args: [DOCKER_TEST_HOST], resolves: true })
+    const held = join(done.root, DOCKER_TEST_APP_FOLDER, DOCKER_TEST_GROUP_FILE)
+    const env = {
+      PATH: `${join(done.root, SETUP_TEST_STUBS_DIR)}:${SERVER_TEST_PATHS.TOOL_FOLDERS}`,
+      CALLS: join(done.root, SETUP_TEST_CALLS_FILE),
+      SHIPS: group,
+    }
+    const upgraded = () =>
+      Bun.spawnSync(['sh', join(done.root, DOCKER_TEST_COMMAND_FILE), DOCKER_TEST_UPGRADE_WORD], {
+        env,
+        stdin: 'ignore',
+      })
+    const current = upgraded()
+    expect(current.exitCode).toBe(0)
+    expect(current.stdout.toString()).toBe('')
+
+    const older = readFileSync(held, 'utf8').replace(DOCKER_TEST_LATER_SETTING, '')
+    writeFileSync(held, older)
+    const said = upgraded()
+    expect(said.exitCode).toBe(0)
+    expect(said.stdout.toString()).toContain(`${DOCKER_TEST_GROUP_LACKS}\n${DOCKER_TEST_LATER_SETTING}`)
+    expect(said.stdout.toString()).toContain(DOCKER_TEST_GROUP_ADVICE)
+    expect(readFileSync(held, 'utf8')).toBe(older)
+  })
+
+  test('run again, writes the group anew and keeps the one before beside it when they differ', async () => {
+    const done = await walk({ args: [DOCKER_TEST_HOST], owned: true })
+    const app = join(done.root, DOCKER_TEST_APP_FOLDER)
+    const same = await walk({ root: done.root, owned: true })
+    expect(same.said).not.toContain(DOCKER_TEST_OWN_GROUP_FILE)
+    expect(existsSync(join(app, DOCKER_TEST_FORMER_GROUP_FILE))).toBe(false)
+
+    const changed = readFileSync(group, 'utf8').replace(DOCKER_TEST_LATER_SETTING, '')
+    writeFileSync(join(app, DOCKER_TEST_GROUP_FILE), changed)
+    const again = await walk({ root: done.root, owned: true })
+    expect(again.code).toBe(0)
+    expect(again.said).toContain(DOCKER_TEST_OWN_GROUP_FILE)
+    expect(readFileSync(join(app, DOCKER_TEST_GROUP_FILE), 'utf8')).toBe(readFileSync(group, 'utf8'))
+    expect(readFileSync(join(app, DOCKER_TEST_FORMER_GROUP_FILE), 'utf8')).toBe(changed)
   })
 })
 

@@ -138,7 +138,7 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
           `The keys your programs already hold can be enrolled, so they keep working here, and <migrate>one request brings the account over</migrate> in the background. <resendDocs>The docs</resendDocs> list the calls it answers and the fields it refuses.`,
         ),
         docsNote(
-          `Resend is where a team can come from. It is never what ${PRODUCT_NAME} sends through: mail leaves through ${APP_NAME}, or from a server of your own with its engine or through ${OPEN_EMAIL_NAME}.`,
+          `Resend is where a team can come from. It is never what ${PRODUCT_NAME} sends through: our cloud sends through ${APP_NAME}, and a server of your own with its engine, through ${APP_NAME} or through ${OPEN_EMAIL_NAME}.`,
         ),
       ],
     },

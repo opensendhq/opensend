@@ -4,6 +4,7 @@ import type {
 } from '@/types/interfaces/dashboard-authorize'
 import { DASHBOARD_KEY_ACCESS } from '@repo/api/constants/dashboard-sets'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
+import type { DashboardOauthParty } from '@repo/api/types/interfaces/dashboard-oauth'
 import { m } from '@repo/messages/paraglide/messages'
 
 export const DASHBOARD_AUTHORIZE_OUTCOMES: DashboardAuthorizeOutcomes = {
@@ -75,14 +76,25 @@ export const DASHBOARD_AUTHORIZE_CODE_WRONG = (): string => m['dashboard.authori
 
 export const DASHBOARD_AUTHORIZE_CODE_BUSY = (): string => m['dashboard.authorize.codeBusy']()
 
-export const dashboardAuthorizeHeading = (client: string): string =>
-  m['dashboard.authorize.heading']({ client, product: PRODUCT_NAME })
+export const dashboardAuthorizeHeading = (party: DashboardOauthParty): string =>
+  party.app
+    ? m['dashboard.authorize.headingApp']({ product: PRODUCT_NAME })
+    : m['dashboard.authorize.heading']({
+        client: party.local ? party.client : party.redirectHost,
+        product: PRODUCT_NAME,
+      })
 
-export const dashboardAuthorizeIntro = (host: string, local: boolean): string =>
-  local ? m['dashboard.authorize.intro']() : m['dashboard.authorize.intro2']({ host })
+export const dashboardAuthorizeIntro = (party: DashboardOauthParty): string => {
+  if (party.local) return m['dashboard.authorize.intro']()
+  return party.app
+    ? m['dashboard.authorize.introApp']({ host: party.redirectHost })
+    : m['dashboard.authorize.intro2']({ host: party.redirectHost })
+}
 
-export const dashboardAuthorizeNamed = (client: string, host: string): string =>
-  m['dashboard.authorize.named']({ client, host })
+export const dashboardAuthorizeNamed = (party: DashboardOauthParty): string =>
+  party.app
+    ? m['dashboard.authorize.namedApp']({ client: party.client })
+    : m['dashboard.authorize.named']({ client: party.client, host: party.redirectHost })
 
 export const dashboardAuthorizeDone = (client: string): string =>
   m['dashboard.authorize.done']({ client })

@@ -188,7 +188,7 @@ export const saveChat = async (
   const now = context.ports.now()
   const known = input.id ? await chatOf(context, input.id) : null
   const first = input.entries.find((entry) => entry.role === DASHBOARD_ASK_ROLES.USER)
-  const row = await context.store.put(DASHBOARD_COLLECTIONS.CHATS, {
+  const next: DashboardChatRow = {
     id: known?.id ?? context.ports.id(DASHBOARD_ID_PREFIXES.CHAT),
     workspaceId: context.actor.workspaceId,
     createdAt: known?.createdAt ?? now,
@@ -196,7 +196,11 @@ export const saveChat = async (
     userId,
     title: (first?.text ?? DASHBOARD_CHAT_UNTITLED).slice(0, DASHBOARD_CHAT_TITLE_MAX),
     entries: input.entries,
-  })
+  }
+  const row = known
+    ? await context.store.replace(DASHBOARD_COLLECTIONS.CHATS, next)
+    : await context.store.put(DASHBOARD_COLLECTIONS.CHATS, next)
+  if (!row) throw notFound(DASHBOARD_OBJECTS.CHAT, next.id)
   const extra = (await chatsOf(context, userId)).slice(DASHBOARD_CHATS_KEPT)
   for (const old of extra) {
     await context.store.remove(DASHBOARD_COLLECTIONS.CHATS, old.workspaceId, old.id)

@@ -270,6 +270,19 @@ export const DASHBOARD_DESIGN_TEXT_MAX: number = 20_000
 
 export const DASHBOARD_DESIGN_HTML_MAX: number = 60_000
 
+export const DASHBOARD_DESIGN_CODE_LINE_MAX: number = 1_000
+
+export const DASHBOARD_DESIGN_EMPHASIS_MARKS_MAX: number = 200
+
+export const DASHBOARD_DESIGN_EMPHASIS_READ_MAX: number =
+  DASHBOARD_DESIGN_EMPHASIS_MARKS_MAX * DASHBOARD_DESIGN_TEXT_MAX
+
+export const DASHBOARD_DESIGN_EMPHASIS_ENOUGH: string = 'more emphasis than a letter holds'
+
+export const DASHBOARD_DESIGN_EMPHASIS_OPENING: RegExp = /^[*_]/
+
+export const DASHBOARD_DESIGN_EMPHASIS_MARK: RegExp = /[*_]/g
+
 export const DASHBOARD_DESIGN_CSS_MAX: number = 20_000
 
 export const DASHBOARD_DESIGN_CLASS_MAX: number = 200
@@ -541,7 +554,8 @@ export const DASHBOARD_DESIGN_CODE_MARK_OPEN: string = 'CODEPH9Z'
 
 export const DASHBOARD_DESIGN_CODE_MARK_CLOSE: string = 'Z9HPEDOC'
 
-export const DASHBOARD_DESIGN_CODE_MARKER: RegExp = /CODEPH9Z([A-Za-z_][A-Za-z0-9_]*?)Z9HPEDOC/g
+export const DASHBOARD_DESIGN_CODE_MARKER: RegExp =
+  /CODEPH9Z([A-Za-z_](?:(?!CODEPH9Z)[A-Za-z0-9_])*?)Z9HPEDOC/g
 
 export const DASHBOARD_DESIGN_INVISIBLE_RUN: RegExp = /[​-‏﻿ ⁠]{3,}/g
 
@@ -551,7 +565,7 @@ export const DASHBOARD_DESIGN_BLANK_LINES: RegExp = /\n{3,}/g
 
 export const DASHBOARD_DESIGN_REACT_MARKS: RegExp = /<!--(?:\$\??|\/\$|html|head|body| )-->/g
 
-export const DASHBOARD_DESIGN_PRELOADS: RegExp = /<link rel="preload"[^>]*\/>/g
+export const DASHBOARD_DESIGN_PRELOADS: RegExp = /<link rel="preload"[^<>]*\/>/g
 
 export const DASHBOARD_DESIGN_HEADING_TEXT: Record<string, unknown> = { uppercase: false }
 

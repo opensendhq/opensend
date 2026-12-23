@@ -14,7 +14,7 @@ import {
   DASHBOARD_SCOPES,
 } from '#api/constants/dashboard-sets'
 import { forbidden } from '#api/lib/dashboard/errors'
-import { acceptInvitations, displayNameOf, membershipsOf } from '#api/lib/dashboard/membership'
+import { displayNameOf, membershipsOf } from '#api/lib/dashboard/membership'
 import {
   droppedPicture,
   keptPicture,
@@ -71,7 +71,7 @@ export const accountView = z.object({
     .describe('The workspaces this credential can act in.'),
 })
 
-const faceOf = async (
+export const workspaceFaceOf = async (
   context: DashboardContext,
   workspaceId: string,
 ): Promise<DashboardWorkspaceFace> => {
@@ -86,7 +86,7 @@ const faceOf = async (
 export const getAccount = async (
   context: DashboardContext,
 ): Promise<z.input<typeof accountView>> => {
-  const { actor, store, ports } = context
+  const { actor, store } = context
   if (actor.kind !== DASHBOARD_ACTOR_KINDS.SESSION || !actor.userId) {
     return {
       object: DASHBOARD_OBJECTS.ACCOUNT,
@@ -95,7 +95,7 @@ export const getAccount = async (
       workspaces: [
         {
           id: actor.workspaceId,
-          ...(await faceOf(context, actor.workspaceId)),
+          ...(await workspaceFaceOf(context, actor.workspaceId)),
           role: actor.role,
           current: true,
         },
@@ -103,7 +103,6 @@ export const getAccount = async (
     }
   }
   const user = { id: actor.userId, name: actor.name, email: actor.email, image: actor.image }
-  await acceptInvitations(store, ports, user)
   const memberships = await membershipsOf(store, actor.userId)
   return {
     object: DASHBOARD_OBJECTS.ACCOUNT,
@@ -112,7 +111,7 @@ export const getAccount = async (
     workspaces: await Promise.all(
       memberships.map(async (member) => ({
         id: member.workspaceId,
-        ...(await faceOf(context, member.workspaceId)),
+        ...(await workspaceFaceOf(context, member.workspaceId)),
         role: member.role,
         current: member.workspaceId === actor.workspaceId,
       })),
@@ -173,7 +172,7 @@ export const accountGet = defineDashboardMethod({
   call: DASHBOARD_CALLS.GET,
   title: 'Retrieve account',
   description:
-    'Who is asking and every workspace they can open. For a person it also joins any workspace they were invited to.',
+    'Who is asking and every workspace they can open. A workspace a person was invited to is not one of them until they join it.',
   ask: 'Which workspaces can I open?',
   effect: DASHBOARD_EFFECTS.READ,
   asTool: { description: 'Who is asking and the workspaces they can open.' },

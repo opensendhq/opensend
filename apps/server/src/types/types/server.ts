@@ -25,3 +25,9 @@ export type ServerEnv = Record<string, string | undefined>
 export type ServerRequestContext = Parameters<typeof handleDashboardRequest>[2]
 
 export type ServerSchedule = ReturnType<typeof setInterval>
+
+export type ServerLookup = (host: string) => Promise<string[]>
+
+export type ServerFetchInit = BunFetchRequestInit
+
+export type ServerFetch = (url: string, init: ServerFetchInit) => Promise<Response>

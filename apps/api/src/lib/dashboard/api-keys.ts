@@ -37,6 +37,7 @@ import type {
 import {
   DASHBOARD_FOREIGN_KEY,
   DASHBOARD_FOREIGN_KEY_PREFIX,
+  DASHBOARD_KEY_HASH_FIELD,
   DASHBOARD_KEY_PERSON_FIELD,
   DASHBOARD_KEY_PREFIX,
   DASHBOARD_PREVIEW_TAIL,
@@ -166,13 +167,13 @@ export const createApiKey = async (
 
 export const enrollApiKey = async (context: DashboardContext, input: DashboardApiKeyEnrollInput) => {
   const hash = await context.ports.hash(input.token)
-  if (await context.store.find(DASHBOARD_COLLECTIONS.API_KEYS, 'hash', hash)) {
+  if (await context.store.find(DASHBOARD_COLLECTIONS.API_KEYS, DASHBOARD_KEY_HASH_FIELD, hash)) {
     throw refused(DASHBOARD_REFUSALS.KEY_ENROLLED)
   }
-  const held = await resendKeyAccess(context.ports, input.token)
-  if (!held) throw refused(DASHBOARD_REFUSALS.KEY_UNKNOWN)
-  const access = input.access ?? held
-  if (access === DASHBOARD_KEY_ACCESS.FULL && held !== DASHBOARD_KEY_ACCESS.FULL) {
+  const granted = await resendKeyAccess(context.ports, input.token)
+  if (!granted) throw refused(DASHBOARD_REFUSALS.KEY_UNKNOWN)
+  const access = input.access ?? granted
+  if (access === DASHBOARD_KEY_ACCESS.FULL && granted !== DASHBOARD_KEY_ACCESS.FULL) {
     throw refused(DASHBOARD_REFUSALS.KEY_WIDER)
   }
   const domain = await keyDomainOf(context, { access, domainId: input.domainId })
@@ -192,6 +193,15 @@ export const enrollApiKey = async (context: DashboardContext, input: DashboardAp
     domain: domain?.name ?? null,
     expiresAt: context.actor.expiresAt ?? null,
   })
+  const held = await context.store.findMany(
+    DASHBOARD_COLLECTIONS.API_KEYS,
+    DASHBOARD_KEY_HASH_FIELD,
+    hash,
+  )
+  if (held.length > 1) {
+    await context.store.remove(DASHBOARD_COLLECTIONS.API_KEYS, row.workspaceId, row.id)
+    throw refused(DASHBOARD_REFUSALS.KEY_ENROLLED)
+  }
   return apiKeyViewOf(row)
 }
 

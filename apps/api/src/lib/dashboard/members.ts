@@ -40,16 +40,28 @@ import { displayNameOf, invitationOpen, roleMakesKeys } from '#api/lib/dashboard
 import { withdrawalNoticed } from '#api/lib/dashboard/notices'
 import { systemBrandOf, systemLetterBody } from '#api/lib/dashboard/system-mail'
 import { byId, listOf, memberView, pageInput, removedView } from '#api/lib/dashboard/schemas'
-import type { DashboardContext, DashboardMemberRow } from '#api/types/interfaces/dashboard'
+import type {
+  DashboardContext,
+  DashboardMemberRow,
+  DashboardStore,
+} from '#api/types/interfaces/dashboard'
 import { isoOf, isoOrNull, pageOf, removedOf } from '#api/lib/dashboard/page'
 import { serverOwns, serverRowOf } from '#api/lib/dashboard/server'
 import { invitationUrlOf } from '#api/lib/dashboard/invitation'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
-import { DASHBOARD_LIMIT_IDS } from '#api/constants/dashboard'
+import {
+  DASHBOARD_LIMIT_IDS,
+  DASHBOARD_MEMBER_EMAIL_FIELD,
+  DASHBOARD_MEMBER_NAME_LONG,
+  DASHBOARD_MEMBER_USER_FIELD,
+  DASHBOARD_NAME_MAX,
+} from '#api/constants/dashboard'
+import { emailAddress } from '#api/lib/dashboard/email-input'
 import { refuseWhenFull } from '#api/lib/dashboard/workspace'
 import { notFound, rateLimited, refused } from '#api/lib/dashboard/errors'
 import { PRODUCT_NAME } from '#api/constants/product-config'
 import { API_PATHS } from '#api/constants/api-paths'
+import { APP_PATHS } from '#api/constants/app-paths'
 import { z } from 'zod'
 
 const memberViewOf = (
@@ -81,7 +93,7 @@ const memberViewFor = async (
   memberViewOf(row, linked ? await invitationUrlOf(context.ports, row) : null)
 
 const mailsInvitations = (context: DashboardContext): boolean =>
-  Boolean(context.ports.mail && context.ports.signInUrl)
+  Boolean(context.ports.mail && context.ports.appUrl)
 
 const admitInvitationMail = async (context: DashboardContext, email: string): Promise<void> => {
   if (!mailsInvitations(context)) return
@@ -108,7 +120,7 @@ const admitInvitationMail = async (context: DashboardContext, email: string): Pr
 }
 
 const mailInvitation = async (context: DashboardContext, email: string): Promise<void> => {
-  if (!context.ports.mail || !context.ports.signInUrl) return
+  if (!context.ports.mail || !context.ports.appUrl) return
   const workspace = await context.store.get(
     DASHBOARD_COLLECTIONS.WORKSPACES,
     context.actor.workspaceId,
@@ -120,7 +132,7 @@ const mailInvitation = async (context: DashboardContext, email: string): Promise
     ...(await systemLetterBody(DASHBOARD_INVITATION_LETTER, systemBrandOf(context.ports), {
       [DASHBOARD_INVITATION_SLOTS.WORKSPACE]: name,
       [DASHBOARD_INVITATION_SLOTS.INVITER]: context.actor.name,
-      [DASHBOARD_INVITATION_SLOTS.LINK]: context.ports.signInUrl,
+      [DASHBOARD_INVITATION_SLOTS.LINK]: `${context.ports.appUrl}${APP_PATHS.DASHBOARD_INVITATION}`,
     })),
   })
 }
@@ -140,10 +152,15 @@ export const listMembers = async (context: DashboardContext, input: DashboardMem
   }
 }
 
+const refuseShortAccess = ({ actor }: DashboardContext): void => {
+  if (actor.expiresAt) throw refused(DASHBOARD_REFUSALS.ACCESS_TOO_SHORT)
+}
+
 export const inviteMember = async (
   context: DashboardContext,
   input: DashboardMemberInviteInput,
 ) => {
+  refuseShortAccess(context)
   const email = input.email.trim().toLowerCase()
   const taken = await context.store.list(DASHBOARD_COLLECTIONS.MEMBERS, {
     workspaceId: context.actor.workspaceId,
@@ -206,6 +223,7 @@ export const updateMember = async (
   context: DashboardContext,
   input: z.output<typeof memberUpdateInput>,
 ) => {
+  refuseShortAccess(context)
   const row = await context.store.get(
     DASHBOARD_COLLECTIONS.MEMBERS,
     context.actor.workspaceId,
@@ -218,17 +236,41 @@ export const updateMember = async (
   const again = input.resend === true && row.status === DASHBOARD_MEMBER_STATUSES.INVITED
   if (again) await admitInvitationMail(context, row.email)
   const now = context.ports.now()
-  const saved = await context.store.put(DASHBOARD_COLLECTIONS.MEMBERS, {
-    ...row,
-    updatedAt: now,
-    role: input.role ?? row.role,
-    invitedAt: again ? now : row.invitedAt,
+  const saved = await context.store.amend(DASHBOARD_COLLECTIONS.MEMBERS, row.workspaceId, row.id, {
+    at: now,
+    set: {
+      ...(input.role ? { role: input.role } : {}),
+      ...(again ? { invitedAt: now } : {}),
+    },
   })
+  if (!saved) throw notFound(DASHBOARD_OBJECTS.MEMBER, input.id)
   if (saved.userId && !roleMakesKeys(saved.role)) {
     await programKeysRemoved(context.store, saved.workspaceId, saved.userId)
   }
   if (again) await mailInvitation(context, row.email)
   return memberViewFor(context, saved, await handsOutLinks(context))
+}
+
+const otherSeatsRemoved = async (
+  store: DashboardStore,
+  { workspaceId, email }: DashboardMemberRow,
+  userId: string,
+): Promise<void> => {
+  const seatsWith = (filters: Record<string, string>) =>
+    store.list(DASHBOARD_COLLECTIONS.MEMBERS, {
+      workspaceId,
+      filters,
+      limit: Number.MAX_SAFE_INTEGER,
+      offset: 0,
+    })
+  const pages = await Promise.all([
+    seatsWith({ [DASHBOARD_MEMBER_EMAIL_FIELD]: email }),
+    seatsWith({ [DASHBOARD_MEMBER_USER_FIELD]: userId }),
+  ])
+  for (const other of pages.flatMap((page) => page.rows)) {
+    if (other.role === DASHBOARD_MEMBER_ROLES.OWNER) continue
+    await store.remove(DASHBOARD_COLLECTIONS.MEMBERS, workspaceId, other.id)
+  }
 }
 
 export const removeMember = async (context: DashboardContext, input: DashboardIdInput) => {
@@ -241,7 +283,10 @@ export const removeMember = async (context: DashboardContext, input: DashboardId
   if (row.role === DASHBOARD_MEMBER_ROLES.OWNER) throw refused(DASHBOARD_REFUSALS.OWNER_STAYS)
   const withdrawn = invitationOpen(row, context.ports.now())
   const removed = await context.store.remove(DASHBOARD_COLLECTIONS.MEMBERS, row.workspaceId, row.id)
-  if (row.userId) await programKeysRemoved(context.store, row.workspaceId, row.userId)
+  if (row.userId) {
+    await otherSeatsRemoved(context.store, row, row.userId)
+    await programKeysRemoved(context.store, row.workspaceId, row.userId)
+  }
   if (removed && withdrawn) {
     const { actor } = context
     const by =
@@ -263,11 +308,12 @@ export const memberListInput = pageInput.extend({
 })
 
 export const memberInviteInput = z.object({
-  email: z.string().trim().email().describe('The address to invite.'),
+  email: emailAddress.describe('The address to invite.'),
   name: z
     .string()
     .trim()
     .min(1)
+    .refine((name) => name.length <= DASHBOARD_NAME_MAX, DASHBOARD_MEMBER_NAME_LONG)
     .optional()
     .describe('The name of the person, shown until they sign in.'),
   role: z

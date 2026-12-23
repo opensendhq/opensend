@@ -270,7 +270,7 @@ export const DOCS_PAGE_SENDING: DocsPage = {
           'When nobody in `to` is left, nothing is sent and nothing is refused. The answer is `200` with the email as you sent it, its `status` is `failed` and its event says why. It does not count towards your plan, and a webhook gets `email.failed`.',
           'In a batch such an email refuses nothing either, whatever `validation` says. Its entry carries the id and the status `failed` of the email, with the code `topic_opted_out` in `error`, and it is counted under `failed`.',
           'With `scheduledAt` the check is made twice: when the API accepts the email, and again when its time comes. Whoever no longer gets the topic then is left out, and the event that queues the email says who. An address left out when the email was accepted stays out.',
-          'When nobody in `to` is left at that time, the email ends `failed`, its count on your plan goes back, and a webhook gets `email.failed`.',
+          'When nobody in `to` is left at that time, the email ends `failed`, its count on your plan goes back, and a webhook gets `email.failed`. When the domain it was to come from is not verified at that time, the email waits for it, still `scheduled`, for up to a day. After that, or at once when the domain is no longer in your workspace, it ends `failed` the same way.',
           'The topic cannot be deleted while the email waits: deleting it answers `topic_in_use` until the email is sent or cancelled.',
           'A `topicId` no topic has is refused with `topic_missing`.',
         ),
@@ -522,7 +522,7 @@ export const DOCS_PAGE_RECEIVING: DocsPage = {
       title: 'Be told when mail arrives',
       blocks: [
         docsText(
-          'Add a <webhooks>webhook</webhooks> for the event `email.received`. Its `data.id` is the id of the received email, so one request reads the rest, and `data.attachments` names each file with its id, type and size. To answer in the same thread, send with `emails.send` and give the `messageId` of the received email in `headers`, as `In-Reply-To` and as `References`. An <automations>automation</automations> that starts on `email.received` does that by itself.',
+          'Add a <webhooks>webhook</webhooks> for the event `email.received`. Its `data.id` is the id of the received email, so one request reads the rest, and `data.attachments` names each file with its id, type and size. To answer in the same thread, send with `emails.send` and give the `messageId` of the received email in `headers`, as `In-Reply-To` and as `References`. An <automations>automation</automations> that starts on `email.received` does that by itself. On our cloud those two headers are left out for now, so an answer is delivered there as an email of its own.',
         ),
         docsCode(
           DOCS_JSON,
@@ -1240,7 +1240,7 @@ export const DOCS_PAGE_BROADCASTS: DocsPage = {
       title: 'Send it',
       blocks: [
         docsText(
-          'Send the broadcast now, or give `scheduledAt` to start at a later time. It goes to everyone who is subscribed when it goes out. Someone who joins the audience while a large broadcast is on its way may not get it.',
+          'Send the broadcast now, or give `scheduledAt` to start at a later time. It goes to everyone who is subscribed when it goes out. Someone who joins the audience while a large broadcast is on its way may not get it. The domain of its sender has to be verified in your workspace at that time too: when it is not, nobody gets it and its readers count in `failed`.',
         ),
         docsExample('broadcasts.send'),
         docsList(

@@ -14,6 +14,7 @@ import { d1DashboardStore } from '#api/lib/dashboard/store-d1'
 import { memoryDashboardStore } from '#api/lib/dashboard/store-memory'
 import { settleBillingChange } from '#api/lib/dashboard/workspace-orders'
 import { dashboardGroupApp } from '#api/routes/dashboard-group'
+import { joinedInvitations } from '#api/testing/invitations'
 import { sqliteD1 } from '#api/testing/sqlite-d1'
 import type {
   DashboardBillingPort,
@@ -324,6 +325,52 @@ for (const kind of ['memory', 'd1']) {
         ['ada@example.com', 'owner'],
       ])
       expect((await ada.call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body.id).toBe(home.id)
+    })
+
+    test('a burst of requests opens one free workspace at most, and leaves nothing of the others', async () => {
+      const world = worldOf(kind)
+      const ada = world.browser()
+      await ada.signIn('ada@example.com')
+      const home = (await ada.call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body
+      expect(await world.paid(home.id, 'pro')).toBe(true)
+      const ask = (name: string, image?: string) =>
+        ada.call('POST', API_PATHS.DASHBOARD_WORKSPACE, { name, ...(image ? { image } : {}) })
+      const answers = await Promise.all(
+        Array.from({ length: 12 }, (_, at) => ask(`Burst ${at}`, at % 2 ? SMALL : undefined)),
+      )
+      const made = answers.filter((answer) => answer.status === 200)
+      const refused = answers.filter((answer) => answer.status !== 200)
+      expect(made.length).toBeLessThanOrEqual(1)
+      expect(refused.every((answer) => answer.body.error.code === 'workspace_limit')).toBe(true)
+      const held = async () =>
+        (await ada.call('GET', API_PATHS.DASHBOARD_ACCOUNT)).body.workspaces.map((entry: any) => entry.plan)
+      if (made.length === 0) expect((await ask('Again')).status).toBe(200)
+      expect((await held()).sort()).toEqual(['free', 'pro'])
+      expect((await ask('Once more')).body.error.code).toBe('workspace_limit')
+      expect(await world.files.removeUnder('')).toBe(made[0]?.body.workspace.image ? 1 : 0)
+    })
+
+    test('two requests that cross open one free workspace, and the later one is told why', async () => {
+      const world = worldOf(kind)
+      const ada = world.browser()
+      await ada.signIn('ada@example.com')
+      const home = (await ada.call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body
+      expect(await world.paid(home.id, 'pro')).toBe(true)
+      const ask = (name: string) => ada.call('POST', API_PATHS.DASHBOARD_WORKSPACE, { name })
+      const crossed: { status: number }[] = []
+      const { put } = world.store
+      const putCrossed: typeof put = async (collection, row) => {
+        if (collection === 'workspaces' && crossed.length === 0) {
+          crossed.push({ status: 0 })
+          crossed[0] = await ask('Second')
+        }
+        return put(collection, row)
+      }
+      world.store.put = putCrossed
+      const first = await ask('First')
+      expect([crossed[0]?.status, first.status, first.body.error?.code]).toEqual([200, 403, 'workspace_limit'])
+      const { workspaces } = (await ada.call('GET', API_PATHS.DASHBOARD_ACCOUNT)).body
+      expect(workspaces.map((entry: any) => entry.name).sort()).toEqual(['Second', "ada's workspace"])
     })
 
     test('one person has one free workspace, and another one is paid for before it exists', async () => {
@@ -649,6 +696,7 @@ for (const kind of ['memory', 'd1']) {
 
       const linus = world.browser()
       await linus.signIn('linus@example.com')
+      expect(await joinedInvitations(linus.call)).toEqual([409])
       const alone = await linus.call('GET', API_PATHS.DASHBOARD_ACCOUNT)
       expect(alone.body.workspaces.map((entry: any) => entry.name)).toEqual(["linus's workspace"])
       const team = await ada.call('GET', API_PATHS.DASHBOARD_MEMBERS)
@@ -658,6 +706,7 @@ for (const kind of ['memory', 'd1']) {
       ])
 
       await world.paid(home.id, 'pro')
+      expect(await joinedInvitations(linus.call)).toEqual([200])
       const joined = await linus.call('GET', API_PATHS.DASHBOARD_ACCOUNT)
       expect(joined.body.workspaces.map((entry: any) => entry.name).sort()).toEqual([
         "ada's workspace",
@@ -676,6 +725,7 @@ for (const kind of ['memory', 'd1']) {
       }
       const linus = world.browser()
       await linus.signIn('linus@example.com')
+      expect(await joinedInvitations(linus.call)).toEqual([200])
       expect((await linus.call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body).toMatchObject({ id: home.id, viewer: { role: 'admin' } })
       const teamOf = async () =>
         (await ada.call('GET', API_PATHS.DASHBOARD_MEMBERS)).body.data
@@ -733,13 +783,14 @@ for (const kind of ['memory', 'd1']) {
       expect((await ada.call('POST', API_PATHS.DASHBOARD_MEMBERS, { email: 'linus@example.com', role: 'member' }, inside)).status).toBe(200)
       const linus = world.browser()
       await linus.signIn('linus@example.com')
+      expect(await joinedInvitations(linus.call)).toEqual([200])
       expect((await linus.call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body.id).toBe(id)
 
       await world.overdue(id, 'pro')
       expect((await ada.call('GET', API_PATHS.DASHBOARD_WORKSPACE, undefined, inside)).body.plan.id).toBe('none')
       const held = await linus.call('GET', API_PATHS.DASHBOARD_DOMAINS)
       expect([held.status, held.body.error.code]).toEqual([403, 'limit_reached'])
-      expect((await linus.call('GET', API_PATHS.DASHBOARD_ACCOUNT)).body.workspaces.map((entry: any) => entry.id)).toEqual([id])
+      expect((await linus.call('GET', API_PATHS.DASHBOARD_ACCOUNT)).body.workspaces.map((entry: any) => entry.id)).toContain(id)
 
       await world.paid(id, null)
       expect((await ada.call('GET', API_PATHS.DASHBOARD_WORKSPACE, undefined, inside)).body.plan.id).toBe('none')
@@ -750,7 +801,7 @@ for (const kind of ['memory', 'd1']) {
       expect((await ada.call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body.id).toBe(home.id)
     })
 
-    test('someone invited to a workspace is not asked to name one', async () => {
+    test('someone who joins the workspace they were invited to works there, beside their own', async () => {
       const world = worldOf(kind)
       const ada = world.browser()
       await ada.signIn('ada@example.com')
@@ -765,11 +816,10 @@ for (const kind of ['memory', 'd1']) {
       expect(invited.status).toBe(200)
       const linus = world.browser()
       await linus.signIn('linus@example.com')
+      expect((await linus.call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body).toMatchObject({ named: false, viewer: { role: 'owner' } })
+      expect(await joinedInvitations(linus.call)).toEqual([200])
       const seen = await linus.call('GET', API_PATHS.DASHBOARD_WORKSPACE)
       expect(seen.body).toMatchObject({ id: home.id, name: 'Engines', named: true, viewer: { role: 'member' } })
-      const own = await linus.call('POST', API_PATHS.DASHBOARD_WORKSPACE, { name: 'Kernel' })
-      expect(own.status).toBe(200)
-      expect(own.body.workspace.role).toBe('owner')
     })
   })
 }

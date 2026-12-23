@@ -67,6 +67,7 @@ import { DASHBOARD_INBOUND_FILES_MAX } from '#api/constants/dashboard-platform'
 import { DASHBOARD_COLLECTIONS } from '#api/constants/dashboard-sets'
 import { fillPath } from '#api/constants/paths'
 import { valuesOf } from '#api/constants/sets'
+import { changedRow } from '#api/lib/dashboard/changed-row'
 import { imageKindOf } from '#api/lib/dashboard/image-download'
 import { inboundBodyFreed } from '#api/lib/dashboard/inbound-body'
 import { inboundPartsFit, inboundPartsOf } from '#api/lib/dashboard/inbound-parts'
@@ -92,6 +93,7 @@ import type {
   DashboardInboundRaw,
   DashboardInboundRawRead,
   DashboardInboundServed,
+  DashboardInboundSettling,
   DashboardInboundSniffed,
 } from '#api/types/interfaces/dashboard-inbound'
 import type { DashboardStorageEntry } from '#api/types/interfaces/dashboard-storage'
@@ -140,6 +142,9 @@ export const inboundFilesOf = (row: DashboardInboundRow): DashboardInboundFile[]
 
 const isWaiting = (file: DashboardInboundFile): boolean =>
   file.state === DASHBOARD_INBOUND_FILE_STATES.PENDING
+
+const isStored = (file: DashboardInboundFile): boolean =>
+  file.state === DASHBOARD_INBOUND_FILE_STATES.STORED
 
 const isOver = (file: DashboardInboundFile, now: number): boolean => (file.expiresAt ?? 0) <= now
 
@@ -530,6 +535,30 @@ const storedDropped = async (
   )
 }
 
+export const inboundFilesSettled = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  row: DashboardInboundRow,
+  { files: settled, stored, change }: DashboardInboundSettling,
+): Promise<DashboardInboundRow> => {
+  const byId = new Map(settled.map((file) => [file.id, file]))
+  const written = await changedRow(store, DASHBOARD_COLLECTIONS.INBOUND, {
+    read: () => store.get(DASHBOARD_COLLECTIONS.INBOUND, row.workspaceId, row.id),
+    change: (current) =>
+      change(
+        current,
+        inboundFilesOf(current).map((file) =>
+          file.state === DASHBOARD_INBOUND_FILE_STATES.REMOVED ? file : (byId.get(file.id) ?? file),
+        ),
+      ),
+  })
+  const kept = written ? inboundFilesOf(written.after).filter(isStored) : []
+  const there = new Set(kept.map((file) => file.id))
+  const lost = stored.filter((entry) => !there.has(entry.id))
+  await storedDropped(store, ports, row.workspaceId, lost)
+  return written?.after ?? row
+}
+
 export const copyInboundFiles = async (
   store: DashboardStore,
   ports: DashboardPorts,
@@ -555,36 +584,25 @@ export const copyInboundFiles = async (
   const stored = copies.flatMap((copy) =>
     copy.stored ? [{ id: copy.file.id, key: copy.stored, size: copy.file.size }] : [],
   )
-  const current = await store.get(DASHBOARD_COLLECTIONS.INBOUND, row.workspaceId, row.id)
-  if (!current) {
-    await storedDropped(store, ports, row.workspaceId, stored)
-    return row
-  }
-  const changed = new Map(
-    [...choice.full, ...copies.map((copy) => copy.file)].map((file) => [file.id, file]),
-  )
   const parts = read?.outcome === DASHBOARD_INBOUND_RAW_OUTCOMES.READ ? read.parts : null
-  const next = inboundFilesOf(current).map((file, index) => {
-    const merged =
-      file.state === DASHBOARD_INBOUND_FILE_STATES.REMOVED ? file : (changed.get(file.id) ?? file)
-    return parts ? withPart(merged, parts[index]) : merged
-  })
-  const lost = stored.filter(
-    (entry) =>
-      next.find((file) => file.id === entry.id)?.state !== DASHBOARD_INBOUND_FILE_STATES.STORED,
-  )
-  await storedDropped(store, ports, row.workspaceId, lost)
-  const at = ports.now()
-  const nextRaw = raw && read ? rawAfter(raw, read, at) : (current.raw ?? null)
   const skipped =
     copies.some((copy) => copy.skipped) || read?.outcome === DASHBOARD_INBOUND_RAW_OUTCOMES.SKIPPED
-  const dueAt = skipped ? at : inboundDueOf(next, nextRaw, at)
-  const written = await store.adjust(DASHBOARD_COLLECTIONS.INBOUND, row.workspaceId, row.id, {
-    at,
-    set: { attachments: next, raw: nextRaw, dueAt },
+  return inboundFilesSettled(store, ports, row, {
+    files: [...choice.full, ...copies.map((copy) => copy.file)],
+    stored,
+    change: (current, merged) => {
+      const at = ports.now()
+      const attachments = parts ? merged.map((file, index) => withPart(file, parts[index])) : merged
+      const nextRaw = raw && read ? rawAfter(raw, read, at) : (current.raw ?? null)
+      return {
+        ...current,
+        updatedAt: at,
+        attachments,
+        raw: nextRaw,
+        dueAt: skipped ? at : inboundDueOf(attachments, nextRaw, at),
+      }
+    },
   })
-  if (!written) await storedDropped(store, ports, row.workspaceId, stored)
-  return { ...current, attachments: next, raw: nextRaw, dueAt, updatedAt: at }
 }
 
 export const firstInboundCopy = async (
@@ -844,24 +862,22 @@ export const inboundFilesRemoved = async (
     .map((file) => file.id)
   if (chosen.length === 0) return row
   await keysDropped(store, ports, row, chosen)
-  const current =
-    (await store.get(DASHBOARD_COLLECTIONS.INBOUND, row.workspaceId, row.id)) ?? row
-  const next = inboundFilesOf(current).map((file) =>
-    named.has(file.id) ? removedFile(file) : file,
-  )
-  const at = ports.now()
-  const settled = !next.some(isWaiting) && !current.raw
-  await store.adjust(DASHBOARD_COLLECTIONS.INBOUND, row.workspaceId, row.id, {
-    at,
-    set: settled ? { attachments: next, dueAt: null } : { attachments: next },
+  const kept = await inboundFilesSettled(store, ports, row, {
+    files: [],
+    stored: [],
+    change: (current, files) => {
+      const attachments = files.map((file) => (named.has(file.id) ? removedFile(file) : file))
+      const settled = !attachments.some(isWaiting) && !current.raw
+      return {
+        ...current,
+        updatedAt: ports.now(),
+        attachments,
+        dueAt: settled ? null : (current.dueAt ?? null),
+      }
+    },
   })
   await keysDropped(store, ports, row, chosen)
-  return {
-    ...current,
-    attachments: next,
-    dueAt: settled ? null : (current.dueAt ?? null),
-    updatedAt: at,
-  }
+  return kept
 }
 
 export const inboundEmailRemoved = async (

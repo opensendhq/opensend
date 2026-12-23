@@ -201,12 +201,12 @@ const leaveEverything = async (
   contact: DashboardContactRow,
   shown: DashboardUnsubscribeShown,
 ): Promise<string> => {
-  await unsubscribeContact(store, ports.now(), contact, tellerFrom(store, ports))
-  if (contact.status !== DASHBOARD_CONTACT_STATUSES.UNSUBSCRIBED) {
+  const left = await unsubscribeContact(store, ports.now(), contact, tellerFrom(store, ports))
+  if (left && left.before.status !== DASHBOARD_CONTACT_STATUSES.UNSUBSCRIBED) {
     await systemSignal(
       store,
       ports,
-      contactSignal(contact, DASHBOARD_SYSTEM_EVENTS.CONTACT_UNSUBSCRIBED, null, {}, 0),
+      contactSignal(left.after, DASHBOARD_SYSTEM_EVENTS.CONTACT_UNSUBSCRIBED, null, {}, 0),
     )
   }
   return donePage(shown)
@@ -219,14 +219,14 @@ const subscribeAgain = async (
   shown: DashboardUnsubscribeShown,
 ): Promise<string> => {
   if (contact.status !== DASHBOARD_CONTACT_STATUSES.SUBSCRIBED) {
-    const saved = await changeContact(
+    const revision = await changeContact(
       store,
       ports.now(),
       contact,
       { status: DASHBOARD_CONTACT_STATUSES.SUBSCRIBED },
       tellerFrom(store, ports),
     )
-    for (const signal of contactSignalsOf(contact, saved, 0)) {
+    for (const signal of revision ? contactSignalsOf(revision.before, revision.after, 0) : []) {
       await systemSignal(store, ports, signal)
     }
   }

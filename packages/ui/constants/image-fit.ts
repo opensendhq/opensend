@@ -61,7 +61,7 @@ export const IMAGE_FIT_NAME_TYPES: Record<string, ImageMimeType> = {
 
 export const IMAGE_FIT_COMMENT_START: string = '<!--'
 
-export const IMAGE_FIT_SVG_ROOT: RegExp = /<!--[\s\S]*?-->|<svg(?=[\s/>])[^>]*>/g
+export const IMAGE_FIT_SVG_ROOT: RegExp = /<!--[\s\S]*?(?:-->|$)|<svg(?=[\s/>])[^<>]*>/g
 
 export const IMAGE_FIT_SVG_TAG_START: RegExp = /^<svg/
 
@@ -74,7 +74,7 @@ export const IMAGE_FIT_SVG_VIEW_BOX: RegExp = /\sviewBox\s*=\s*(?:"([^"]*)"|'([^
 export const IMAGE_FIT_SVG_SIZES: RegExp = /\s(?:width|height)\s*=\s*(?:"[^"]*"|'[^']*')/g
 
 export const IMAGE_FIT_SVG_LENGTH: RegExp =
-  /^\s*(\d*\.?\d+(?:e[+-]?\d+)?)\s*(px|pt|pc|in|cm|mm|q)?\s*$/i
+  /^\s*((?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?)(?:\s*(px|pt|pc|in|cm|mm|q))?\s*$/i
 
 export const IMAGE_FIT_SVG_LIST: RegExp = /[\s,]+/
 

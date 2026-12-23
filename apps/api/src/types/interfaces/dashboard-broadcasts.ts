@@ -19,10 +19,21 @@ export interface DashboardBroadcastCut {
   rest: string[][]
 }
 
+export interface DashboardBroadcastShare {
+  lanes: number
+  characters: number
+}
+
 export interface DashboardBroadcastGroup {
   people: string[]
   stored: number
+  unfit: number
   letters: DashboardBroadcastLetter[]
+}
+
+export interface DashboardBroadcastWriting {
+  groups: DashboardBroadcastGroup[]
+  later: string[][]
 }
 
 export interface DashboardBroadcastLetter {
@@ -35,10 +46,13 @@ export interface DashboardBroadcastOutcome {
   lost: string[]
   reached: number
   failed: number
+  unfit: number
+  kept: number
   rows: DashboardEmailRow[]
 }
 
 export interface DashboardBroadcastRound {
   broadcast: DashboardBroadcastRow | null
   more: boolean
+  cut?: boolean
 }

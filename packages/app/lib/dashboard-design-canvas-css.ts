@@ -1,11 +1,13 @@
 import {
   DASHBOARD_DESIGN_CANVAS_CONTAINER,
   DASHBOARD_DESIGN_CANVAS_DEVICE_WIDTH,
+  DASHBOARD_DESIGN_CANVAS_GROUP_PRELUDE,
   DASHBOARD_DESIGN_CANVAS_GROUP_RULES,
   DASHBOARD_DESIGN_CANVAS_HOST_RULE,
   DASHBOARD_DESIGN_CANVAS_MEDIA_ALL,
   DASHBOARD_DESIGN_CANVAS_MEDIA_AND,
   DASHBOARD_DESIGN_CANVAS_MEDIA_TYPE,
+  DASHBOARD_DESIGN_CANVAS_SHEET_READINGS,
   DASHBOARD_DESIGN_CANVAS_WIDTH,
   DASHBOARD_DESIGN_CANVAS_WIDTH_FEATURE,
 } from '@/constants/dashboard-design-canvas'
@@ -50,10 +52,16 @@ const mediaCss = (rule: CSSMediaRule, styles: DashboardDesignCanvasStyles): stri
   return made.join('\n')
 }
 
+const preludeOf = ({ cssText }: CSSGroupingRule): string | null => {
+  const prelude = cssText.slice(0, cssText.indexOf('{')).trim()
+  const closed = prelude.split('(').length === prelude.split(')').length
+  return closed && DASHBOARD_DESIGN_CANVAS_GROUP_PRELUDE.test(prelude) ? prelude : null
+}
+
 const groupCss = (rule: CSSGroupingRule, styles: DashboardDesignCanvasStyles): string => {
-  const text = rule.cssText
-  const inner = rulesCss(rule.cssRules, styles)
-  return inner ? `${text.slice(0, text.indexOf('{'))}{${inner}}` : ''
+  const prelude = preludeOf(rule)
+  const inner = prelude === null ? '' : rulesCss(rule.cssRules, styles)
+  return inner ? `${prelude}{${inner}}` : ''
 }
 
 const ruleCss = (rule: CSSRule, styles: DashboardDesignCanvasStyles): string => {
@@ -80,7 +88,17 @@ function rulesCss(rules: CSSRuleList, styles: DashboardDesignCanvasStyles): stri
     .join('\n')
 }
 
-export const designCanvasCss = (css: string, styles: DashboardDesignCanvasStyles): string => {
-  const sheet = sheetOf(schemedEmailCss(css, styles.scheme))
+const readCss = (css: string, styles: DashboardDesignCanvasStyles): string => {
+  const sheet = sheetOf(css)
   return sheet ? rulesCss(sheet.cssRules, styles) : ''
+}
+
+export const designCanvasCss = (css: string, styles: DashboardDesignCanvasStyles): string => {
+  let made = readCss(schemedEmailCss(css, styles.scheme), styles)
+  for (let reading = 0; reading < DASHBOARD_DESIGN_CANVAS_SHEET_READINGS; reading += 1) {
+    const again = readCss(made, { ...styles, faces: [] })
+    if (again === made) return made
+    made = again
+  }
+  return ''
 }

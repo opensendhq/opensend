@@ -26,6 +26,7 @@ import type {
 } from '#api/types/interfaces/dashboard'
 import { byId, dashboardTime, listOf, pageInput, removedView } from '#api/lib/dashboard/schemas'
 import { DASHBOARD_TEXT_MAX, DASHBOARD_WEBHOOK_SECRET_PREFIX } from '#api/constants/dashboard'
+import { changedRow } from '#api/lib/dashboard/changed-row'
 import { isoOf, pageOf, removedOf } from '#api/lib/dashboard/page'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import {
@@ -270,9 +271,10 @@ export const updateWebhook = async (
   context: DashboardContext,
   input: z.output<typeof webhookUpdateInput>,
 ) => {
-  const row = await webhookOf(context, input.id)
-  return webhookViewOf(
-    await context.store.put(DASHBOARD_COLLECTIONS.WEBHOOKS, {
+  const changed = await changedRow(context.store, DASHBOARD_COLLECTIONS.WEBHOOKS, {
+    read: () =>
+      context.store.get(DASHBOARD_COLLECTIONS.WEBHOOKS, context.actor.workspaceId, input.id),
+    change: (row) => ({
       ...row,
       updatedAt: context.ports.now(),
       url: input.url ? secure(input.url) : row.url,
@@ -280,7 +282,9 @@ export const updateWebhook = async (
       status: input.status ?? row.status,
       format: input.format ?? webhookFormatOf(row),
     }),
-  )
+  })
+  if (!changed) throw notFound(DASHBOARD_OBJECTS.WEBHOOK, input.id)
+  return webhookViewOf(changed.after)
 }
 
 export const removeWebhook = async (context: DashboardContext, input: z.output<typeof byId>) => {

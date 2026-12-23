@@ -38,6 +38,7 @@ import {
   DASHBOARD_OAUTH_GRANTOR_GONE,
   DASHBOARD_PROGRAM_HOUR_SECONDS,
   DASHBOARD_OAUTH_HIDDEN,
+  DASHBOARD_OAUTH_LOOK_ALIKES,
   DASHBOARD_OAUTH_HTTP,
   DASHBOARD_OAUTH_HTTPS,
   DASHBOARD_OAUTH_LOOPBACK_HOSTS,
@@ -59,6 +60,9 @@ import {
   DASHBOARD_OAUTH_RESPONSE_TYPE,
   DASHBOARD_OAUTH_SCOPES,
   DASHBOARD_OAUTH_SEPARATOR,
+  DASHBOARD_OAUTH_SHOWN_CUT,
+  DASHBOARD_OAUTH_SHOWN_MAX,
+  DASHBOARD_OAUTH_SHOWN_SPACE,
   DASHBOARD_OAUTH_SIGNED_OUT,
   DASHBOARD_OAUTH_SLASH,
   DASHBOARD_OAUTH_SPACES,
@@ -222,6 +226,18 @@ const withParams = (address: string, params: Record<string, string>): string => 
   return url.toString()
 }
 
+const isApp = (url: URL): boolean =>
+  url.protocol !== DASHBOARD_OAUTH_HTTP && url.protocol !== DASHBOARD_OAUTH_HTTPS
+
+const shownRedirect = (url: URL): string => {
+  if (!isApp(url)) return url.host
+  const whole = `${url.protocol}${url.host ? `//${url.host}` : url.pathname}`
+  const shown = whole.replace(DASHBOARD_OAUTH_SPACES, DASHBOARD_OAUTH_SHOWN_SPACE)
+  return shown.length > DASHBOARD_OAUTH_SHOWN_MAX
+    ? `${shown.slice(0, DASHBOARD_OAUTH_SHOWN_MAX)}${DASHBOARD_OAUTH_SHOWN_CUT}`
+    : shown
+}
+
 const isLoopbackText = (text: string): boolean => {
   const url = urlOf(text)
   return url !== null && isLoopback(url)
@@ -235,7 +251,9 @@ const cleanName = (given: unknown): string =>
     .slice(0, DASHBOARD_NAME_MAX) || DASHBOARD_OAUTH_UNNAMED
 
 const foldedName = (text: string): string =>
-  text.normalize(DASHBOARD_OAUTH_NAME_FORM).toLowerCase().replace(DASHBOARD_OAUTH_NAME_NOISE, '')
+  [...text.normalize(DASHBOARD_OAUTH_NAME_FORM).toLowerCase().replace(DASHBOARD_OAUTH_NAME_NOISE, '')]
+    .map((letter) => DASHBOARD_OAUTH_LOOK_ALIKES[letter] ?? letter)
+    .join('')
 
 const claimsProduct = (name: string): boolean =>
   foldedName(name).includes(foldedName(PRODUCT_NAME))
@@ -488,8 +506,9 @@ export const oauthRequestView = async (
   const account = person ? await getAccount(person) : null
   return {
     client: request.clientName,
-    redirectHost: redirect ? redirect.host || redirect.protocol : request.redirectUri,
+    redirectHost: redirect ? shownRedirect(redirect) : request.redirectUri,
     local: redirect ? isLoopback(redirect) : false,
+    app: redirect ? isApp(redirect) : false,
     access: proposedAccessOf(request),
     signedIn: person !== null,
     confirm: person ? await askedFor(person) : false,

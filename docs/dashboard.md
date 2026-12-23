@@ -407,7 +407,7 @@ files of the same names under `types/interfaces` and `types/types`.
 | Features | `HomepageFeatures` | neutral | Every feature, fifteen of them, in a grid of three, each a cell with its icon in a tile of its family's colour, its name and one sentence, linked to its page (`HOMEPAGE_FEATURE_IDS`, read from the site map, coloured by `siteFeaturesTone`): the email API, migrating from Resend, templates, webhooks, inbound mail, test mode, broadcasts, audiences, automations, domains, suppressions, SMTP, API keys, metrics and logs. Test mode is the sandbox, whose page is titled Sandbox, so `HOMEPAGE_FEATURE_TITLES` names its cell. A page marked `soon` in the site map shows the Soon badge, and none is marked. Pointing at a cell lifts the tile on a hard shadow, wiggles the icon once and shows a pixel corner in the same colour (`docs/design-system.md`, Tones and pixels) |
 | Price | `HomepagePrice` | neutral | A heading whose percentage is worked out ("Up to 80% less than Resend." with the plans of 2026-12-22), then one cell for each of the four plans, full: what it costs against Resend, and three bars, here, Resend and Mailgun, drawn to the largest of the three (`HomepagePriceBar`). Under them the basis of the numbers, the first plan at which Resend costs less for the emails alone, the day they were read and a link to each provider's own pricing page (The price comparison, below) |
 | Open source | `HomepageOpenSource` | neutral | "Yours to change.", a button to the repository and a link to the About page, three numbered cells (`HOMEPAGE_SHAPE_STEPS`: add a method, remove one, keep it small) and four facts in a strip (`HOMEPAGE_TRUST_FACTS`: nothing held back, privacy first, secrets sealed, same code). Each sentence is one the About page or this file also makes |
-| Hosting | `HomepageSelfHost` | neutral | The dark band. "Three ways to run it." with "Use our cloud" and "Host it yourself", beside one card with the three ways as numbered rows that are links (`HOMEPAGE_HOSTING_WAYS`: we host it, you host it on the platform, you host it without the platform. The third row was marked Soon until 0.2.0 carried the engine, and the second names OpenEmail beside the platform since that version is out). Below them two cards of the same kind (`HomepageHostingCard`): "What you own" (`HOMEPAGE_OWNED_PARTS`: Bun, SQLite, a folder, Better Auth and the platform, each with what it is for) and "How you start" (`HOMEPAGE_START_STEPS`: run it, make the owner account, connect sending, send the first email), whose footer links to the self-hosting page. The two cards replaced, on 2026-12-06, the typed terminal and the line about one-command installs; `/self-host` leads with that one line since 2026-12-13. Below `lg` every card stacks |
+| Hosting | `HomepageSelfHost` | neutral | The dark band. "Two ways to run it." with "Use our cloud" and "Host it yourself", beside one card, "Who hosts it", with the two ways as numbered rows that are links (`HOMEPAGE_HOSTING_WAYS`: we host it, which says that our cloud sends through the platform, and you host it, which names the ways a server of one's own can send). Until 2026-12-23 there were three rows, two of them for a server of one's own (Two versions and no third, below). Below them two cards of the same kind (`HomepageHostingCard`), which both say in their title that they are about hosting it: "What you own when you host it" (`HOMEPAGE_OWNED_PARTS`: Bun, SQLite, a folder, Better Auth and the platform, each with what it is for) and "How you start when you host it" (`HOMEPAGE_START_STEPS`: run it, make the owner account, connect sending, send the first email), whose footer links to the self-hosting page. The two cards replaced, on 2026-12-06, the typed terminal and the line about one-command installs; `/self-host` leads with that one line since 2026-12-13. Below `lg` every card stacks |
 | Questions | `HomepageQuestionGroups` | neutral | Thirty-six questions in six groups of six, each group a cell with a tile in its colour, its name as a stamp and its own `FaqList` (`HOMEPAGE_QUESTION_GROUP_MARKS`, `homepageQuestionGroups` in `lib/homepage-questions.ts`). Most answers are the sentences a site page already gives, read from the same message key, so a fact is written once. `HomepageQuestions`, with one list beside the intro, stays the questions block of every other page |
 | Closing | `HomepageClosing` | blue | A band as wide as the window with the hero's pixel field, one sentence and the two buttons |
 
@@ -772,21 +772,28 @@ Marketing teams, Product teams). Three things are drawn from the map:
   sets the two ways of running the product side by side, which he asked for that day in front of a
   picture of it ("we should separate it, you run on our cloud or run on your own on top of ...
   services that we are allowing"). Its line says both (`homepage.menu.selfHostNote`: use our cloud,
-  or run your own email platform on a server of yours), and it has three groups. "We host it" holds
-  Our cloud, which leads to sign-in in the same tab, and Cloud or self-host, the page that says when
+  or run your own email platform on a server of yours), and it has three groups that read as two
+  blocks. "We host it" holds
+  Our cloud, which leads to sign-in in the same tab and says that it sends through the platform, and
+  Cloud or self-host, the page that says when
   each fits (The pages behind the menus, below). Our cloud is a link with an `href` and `sameTab`:
   the app is another address, a link of the map with a `to` is rendered as a page of the site, and
-  an `href` alone opens a new tab. "You host it" holds Self-hosting and the repository. "It sends
-  through" lists the four ways a server of one's own sends: the platform, the engine, OpenEmail and
+  an `href` alone opens a new tab. "You host it" holds Self-hosting and the repository. "And
+  choose how it sends" goes on from it, with no line between the two (`HOMEPAGE_NAV_JOINED_CLASS`),
+  and lists the four ways a server of one's own sends: the platform, the engine, OpenEmail and
   Cloudflare Email (`HOMEPAGE_PROVIDER_LINKS`, built from `SITE_SENDING_WAYS`, which the
   `/self-host` page draws its cards from too). A way that no published version of the server carries
   has the Soon badge. Each has a page of its own since 2026-12-22, the engine last, and one without
   would lead to `/self-host`, where its card is. Until 2026-12-15 the column held the platform alone.
   That day the
   owner sent a picture of it and asked for the rest: "doesn't show here open email or the coming
-  soon ones ... include it everywhere how we include the others". The trigger still reads
-  "Self-host": he asked for the panel to be separated, not for another word in the header, and the
-  footer and the phone menu list the same links under it.
+  soon ones ... include it everywhere how we include the others". Until 2026-12-22 that group was
+  a column like the other two, titled "It sends through", and the owner read it as a third version
+  that does not exist: our cloud, sending through another provider (Two versions and no third,
+  below). So the ways to send never stand apart from "You host it". The trigger still reads
+  "Self-host": he asked for the panel to be separated, not for another word in the header. The phone
+  menu lists the same links, and in this menu alone it keeps the titles of the groups (`apart` on
+  the menu, `homepageRowGroups`), so that nobody reads the providers as part of our cloud there.
 - **The footer** (`HomepageFooter`) is the site map, one bar and a rule, as compact as the owner
   asked for on 2026-12-05. On 2026-12-22 he asked for Pricing, the legal pages and the status among
   the links and not in the bar:
@@ -794,11 +801,15 @@ Marketing teams, Product teams). Three things are drawn from the map:
     `HOMEPAGE_FOOTER_CELLS` holds the columns of each cell and the groups that stand under each
     other in a column: Features, AI with Migrate from under it, Docs beside Help with Legal under
     it, and Company beside
-    Self-host. A group is a `HomepageFooterGroup`, a stamp (`STRIP_LABEL_CLASS`) over its links. Two
+    Self-host, which has "Self-host with" under it. A group is a `HomepageFooterGroup`, a stamp
+    (`STRIP_LABEL_CLASS`) over its links. Two
     things are in no menu of the header and are added here: Legal is a group of the footer alone
     (`HOMEPAGE_FOOTER_LEGAL`: Terms, Privacy and Accessibility), and Pricing is the first link of
-    Company (`HOMEPAGE_FOOTER_FIRST`). `homepageFooterLinks` drops a card or a strip link whose page
-    a menu already lists, so no link is there twice: Agents stays in the AI cell, and the Features
+    Company (`HOMEPAGE_FOOTER_FIRST`). Our cloud comes after it, out of the Self-host group, and the
+    four ways a server of one's own sends are a group of their own, "Self-host with"
+    (`HOMEPAGE_FOOTER_SENDING`), so that the footer keeps the two versions apart as the menu does.
+    `homepageFooterLinks` leaves out a link that has such a place of its own, and it drops a card or
+    a strip link whose page a menu already lists, so no link is there twice: Agents stays in the AI cell, and the Features
     cell ends with Developers, Marketing teams and Product teams. It drops a link with a `parent`
     too, so the nineteen guides of the Docs menu are one link here, Quickstarts, and the six services
     are a group of their own (`HOMEPAGE_FOOTER_MIGRATE`) in place of six more links under Help.
@@ -885,7 +896,7 @@ A page is built from the kit in `components/site/`:
 | Piece | What it is |
 | --- | --- |
 | `SitePage` | Sets the page's tone and adds the other pages of the menu (`SiteRelated`) and the closing band. The related pages stand in rows of three, four or two, whichever leaves the fewest cells empty (`homepageSiblingColumns`), and a cell that is left over takes the colour of the page |
-| `SiteHero` | The pixel field, a tag, the headline, the two buttons and a figure beside or under them. The tag names the menu, or, on a page about one product, that product with its mark in its own colours: the `mark` of the page's link in the site map, or `brand` or `plain` in the hero's `tag` |
+| `SiteHero` | The pixel field, a tag, the headline, the two buttons and a figure beside or under them. The tag names the menu, or, on a page about one product, that product with its mark in its own colours: the `mark` of the page's link in the site map, or `brand` or `plain` in the hero's `tag`. The first button is "Get started", which leads to our cloud. A page about something only a server of one's own has, which is the page of each provider, of the engine and of SMTP, passes `ownServer`, and its first button is "Host it yourself" |
 | `SiteIntro` | The head of a section: a tag, a headline and a paragraph |
 | `SiteSteps` | Numbered steps that switch a figure, and turn by themselves until one is picked. The stage keeps its height while they turn, and a list whose tallest step is not the first says which one it is with `tallest` (`docs/design-system.md`, A figure that turns by itself keeps its height) |
 | `SiteFigure`, `SiteWindow`, `SiteCard` | A pixel-framed stage, a still window for a table, and a card with a titled bar a visitor can use. The card has the hard edge of a tag (`EDGE_SURFACE_CLASS`), and its bar (`SiteCardHead`) is on dots |
@@ -1060,7 +1071,7 @@ What the groups hold:
   server that carries it (`since`, and none for Cloudflare Email, which is not built)
   and its page, if it has one. `siteSendingWayOut` says whether a published version carries a
   way (`siteServerHas`), and `siteSendingWayLabel` words that: "First" for the platform, "Since
-  0.2.0" for a way that is out, "Soon" for the rest. The rows under "It sends through" in the
+  0.2.0" for a way that is out, "Soon" for the rest. The rows under "And choose how it sends" in the
   Self-host menu and the cards of `/self-host` (`SiteSendingWays`) are drawn from it, so a way
   is added, renamed or released in one place and the two cannot disagree. A card carries the
   mark of its way, and its link reads "How it works with ..." for a way that is out and "What
@@ -1068,7 +1079,7 @@ What the groups hold:
   its own in `link`, as the engine does, which is no company one works with. `SiteSendingWays`
   takes the
   ways to draw, and the Cloudflare page gives it the three that are out. The footer and the
-  phone menu read the same site map and list all four.
+  phone menu read the same site map and list all four, with Soon beside the one that is not out.
   **`/providers/engine`** (`SiteEngine`, since 2026-12-22) is the engine's page, and our answer to
   Resend's page for dedicated addresses: we sell no such address on our cloud, and a server of
   one's own that sends with the engine has one. It shows a real delivery in its hero: the
@@ -1131,12 +1142,14 @@ What the groups hold:
   day: "a page where we tell them when they should self host and not, for example using us is
   better because we have IP reputation, they would need to build that, but is more expensive,
   and similar cases, but do a research on that". Top to bottom: the two side by side in the
-  hero, what is the same on both, nine cases with what fits each and why, the three setups
-  side by side (our cloud, a server that sends through a service, a server with its own
-  engine, because hosting the app is not hosting the delivery), what its own engine asks of a
+  hero, what is the same on both, nine cases with what fits each and why, how it sends, side
+  by side (our cloud, a server that sends through a service, a server with its own
+  engine, because hosting the app is not hosting the delivery, under a line that says that only a
+  server of one's own has a choice), what its own engine asks of a
   server (port 25, reverse DNS, a warm-up, steady volume, the address's past, watching it
   oneself), what an address of one's own gives in return, what each costs, how to move from
-  one to the other, the sources and seven questions. What keeps it true:
+  one to the other, the sources and eight questions, one of them whether our cloud can send
+  through another provider, which is answered with no. What keeps it true:
   - Every number of ours is read, none is typed. The cloud's price at each volume comes from
     `DASHBOARD_PLANS` through `dashboardPlanFor` (`siteHostingChoiceCostRows`, which says
     Enterprise and no price for a volume past the largest plan), the free plan's emails from the
@@ -1362,6 +1375,17 @@ Company and Help for the same reason: there are none.
 
 Where the page could say more than the product does, this is what holds:
 
+- **Two versions and no third.** On 2026-12-22 the owner sent a picture of the Self-host menu and
+  said what there is. We host the product for a team, and then it sends through the platform and
+  through nothing else. Or a team hosts it on its own infrastructure, and only then can it use
+  another provider. Nobody is hosted by us and sends through another provider, and he asked for
+  anything that suggests it to go, everywhere. So wherever the site, the docs, the blog, the
+  README or the app names another provider or the engine, it says in the same place that this is a server
+  of one's own. A page about one of them leads to `/self-host` and not to our cloud (`SiteHero`,
+  `ownServer`), its title starts with "Self-host" or its description names the server you host,
+  and a list of the ways to send stands under "You host it". The API holds to it as well: on our
+  cloud `server.update` is refused and the dashboard has no Server tab, so there is nothing to
+  choose.
 - **What it sends through is decided, and one part of that is not offered.** Sending reaches the
   outside world through `context.ports` (Ports, below), and the only thing that fills those ports
   is the platform key. On 2026-11-28 the owner decided how the product is hosted and what it
@@ -1393,7 +1417,7 @@ Where the page could say more than the product does, this is what holds:
   the home page and the header were as they had been. That day the owner asked for OpenEmail
   and the ways that are coming wherever the others are ("include it everywhere how we include
   the others"): so the same four are the rows of one column in the Self-host menu ("Works on"
-  then, "It sends through" since 2026-12-16), OpenEmail
+  then, "It sends through" from 2026-12-16 and "And choose how it sends" since 2026-12-23), OpenEmail
   has a page of its own (`/providers/openemail`), and the second row of the home page's Hosting
   band names OpenEmail: as coming until 0.2.0 was published, and beside the platform since.
   Nothing
@@ -1543,6 +1567,17 @@ store and the ports, and works out who is asking (`resolveDashboardActor`):
   role there (`DASHBOARD_ROLE_SCOPES`). See Signing in.
 - Otherwise nobody, and every method answers 401.
 
+That is worked out when the headers of a request arrive, and its body can take as long as the sender
+likes. So since 2026-12-23 a method asks again who is behind a request once five seconds have passed
+since the last answer (`DASHBOARD_ACTOR_FRESH_MS`): `requestScope` puts `live` on the context
+(`liveActorOf` in `lib/dashboard/live-actor.ts`), and `runDashboardMethod`, which every surface goes
+through, and the consent page work with what `contextNow` answers. A key that was deleted meanwhile
+gets 401, a person who was removed from the workspace 403, and a role that was changed counts as it
+is now. Before, a request that was held half-sent outlived the access it was made with: an hour after
+its key was deleted it could still add a webhook, and an admin who had been removed could still make a
+key. The calls of one batch share an answer, so an ordinary request asks once.
+`test/dashboard-live-actor.test.ts` holds requests open on purpose, on both stores.
+
 `DASHBOARD_DEMO=on` still exists for tests: with no token and no session it signs the request in
 as the owner of a seeded workspace. No script passes it, `apps/server` does not pass it on
 (`SERVER_PASSED_ENV` leaves it out), and it must never be set on a deployed Worker.
@@ -1557,7 +1592,8 @@ something made or changed (`resource`, the `object` and `id` of the answer). A r
 the MCP server is one path for every tool, kept as `/mcp` whatever address it came in at, so its
 row also names the tool that was called (`tool`),
 carries the tool's own error although the HTTP status is 200, and has a `resource` only when the
-tool is not a read. Since 2026-12-06 a row also says whether a test key made the request (`mode`, `live` or
+tool is not a read. A batch of more calls than MCP takes makes one row, and a path is cut at 512
+characters and a tool's name at 100, so a refused request cannot fill the log. Since 2026-12-06 a row also says whether a test key made the request (`mode`, `live` or
 `test`, written once on the fields every row of a request shares, so each tool call of an MCP
 batch carries it). `0026_log_mode.sql` gives the rows that were there `live`, and the Logs list
 and a log's page show a Test label. `logs.list` filters by `keyId`, `resourceId` and `tool`, and a tool's name is
@@ -1646,7 +1682,20 @@ own). None of them is on in our cloud:
   that account out everywhere. Ten tries in fifteen minutes for one address from one network,
   right or wrong, stop that pair, and thirty from one network stop the network, so someone
   guessing cannot lock the owner out from elsewhere (`passwordAdmitted`, which counts every try
-  and gives none back). The sign-in page shows the
+  and gives none back). Since 2026-12-23 a hundred tries for one address from all networks
+  together stop that address for the rest of the fifteen minutes
+  (`DASHBOARD_PASSWORD_ACCOUNT_ATTEMPTS`), so guessing from many networks at once ends too. That
+  total does not hold for a network the account signed in from in the last year
+  (`DASHBOARD_KNOWN_NETWORK_MS`): it keeps its own ten tries, so strangers cannot keep a person out
+  of the network they always sign in from. Such a network is a mark in `auth_verifications`, signed
+  with `AUTH_SECRET` and so readable by nobody, written at each sign-in where passwords are on, and
+  removed with the account. Setting a new password, with the `password` command or a reset, forgets
+  what was counted for the account and starts it afresh (`passwordTriesForgotten`), while the
+  thirty tries of a network stay. What is left to a stranger with ten networks or more: a person on
+  a network the account never signed in from, a new address from their provider included, waits
+  while the guessing goes on, or comes in with a session that is open, with a code by mail, or
+  right after the `password` command. `test/dashboard-password-guessing.test.ts` holds all of it.
+  The sign-in page shows the
   password field, and only the providers that are switched on. A signed-in person changes their
   own password on the profile page (`components/dashboard/dashboard-profile-password.tsx`,
   `/v1/auth/change-password`): it needs the current one, holds the new one to the same rules
@@ -1658,11 +1707,15 @@ own). None of them is on in our cloud:
   account, and mails an account a link that works once, for 30 minutes
   (`DASHBOARD_PASSWORD_RESET_LETTER`, drawn like every other letter of the product). The link is
   `<APP_URL>/reset-password?token=<user>.<until>.<signature>`, an HMAC with `AUTH_SECRET` over
-  the account, its address and the time it ends, so nothing is stored for it. `GET` with the
+  the account, its address, its password as it is stored (`passwordMark`, the hash) and the time
+  it ends, so nothing is stored for it. `GET` with the
   token says whose link it is, and `PATCH` with a password that meets the rules sets it
-  (`setPassword`, which signs every session of the account out) and writes the time down, so
-  every link made before that moment is dead, the one just used included
-  (`lib/dashboard/password-reset.ts`). Three links in fifteen minutes for one address and ten
+  (`setPassword`, which signs every session of the account out)
+  (`lib/dashboard/password-reset.ts`). Because the stored password is part of what is signed, any
+  change of it ends every link made before: the one just used, and since 2026-12-23 also the ones
+  open when the password was changed on the profile or with the server's `password` command.
+  The letter goes out after the answer, so the time a request takes does not say whether an
+  address has an account. Three links in fifteen minutes for one address and ten
   from one network. It changes the password and nothing else: an account with two-factor
   authentication still needs its code afterwards. Where the server sends no mail the request
   answers `reset_off`, the page says to ask the owner, and the sign-in page shows no link.
@@ -1730,6 +1783,14 @@ production they are Worker secrets.
 
 Rules the code holds, each with a test in `test/dashboard-auth.test.ts`:
 
+- **Only the ways in we offer answer.** Better Auth brings many more addresses than the product
+  uses (a sign-up with a password, a new address for the account, a code that resets a password
+  and others). Since 2026-12-23 `/v1/auth/*` answers only what `DASHBOARD_AUTH_OPEN_PATHS` lists,
+  and `DASHBOARD_AUTH_PASSWORD_PATHS` where passwords are on (`constants/dashboard-auth.ts`).
+  Every other address is a 404 before the library sees it. A code is mailed only to sign in, and
+  a provider sign-in that brings an `idToken` of its own is refused (`way_not_offered`), because
+  it would pass the state check below. A new provider needs its callback on that list, and
+  `test/dashboard-auth-endpoints.test.ts` asks for every address the library has.
 - **Only a verified address makes or joins an account.** A provider that says the address is not
   verified is refused, for a new account and for one that exists. That is what stops someone
   taking over an account with an unverified address at a provider.
@@ -1746,7 +1807,9 @@ Rules the code holds, each with a test in `test/dashboard-auth.test.ts`:
   (`dashboardWebOrigins`), and the sign-in routes refuse a foreign `Origin` too. API keys are not
   affected.
 - **Codes are capped twice**: 5 for one address and 20 from one network in 15 minutes
-  (`lib/dashboard/auth-throttle.ts`), beside Better Auth's own limit per client address: 5 asks
+  (`lib/dashboard/auth-throttle.ts`). A network is an IPv4 address or the /64 of an IPv6 one,
+  however it is written (`clientNetworkOf` in `lib/client-network.ts`, which the visits and the
+  admin's own caps use too). They stand beside Better Auth's own limit per client address: 5 asks
   and 10 entries a minute, counted in one step in `auth_rate_limits`, whose `key` is unique since
   migration `0055_auth_rate_limit_keys.sql`. Since 1.7 that limit counts an IPv6 client by its
   /64, as the caps here do.
@@ -1980,8 +2043,14 @@ A person can be in several workspaces. `lib/dashboard/membership.ts` holds the r
   browser. The API checks it against the person's memberships on every request and falls back to
   their first workspace, so the header can never open a workspace the person is not in.
 - Membership is read on every request. Removing someone, or changing their role, takes effect on
-  their next click, and signs out the programs they allowed there unless their role may still make
-  keys (Signing in a program).
+  their next click and on a request of theirs that is still arriving (The API group), and signs out
+  the programs they allowed there unless their role may still make keys (Signing in a program). A
+  member who was removed stays removed: what a request already under way writes back about them only
+  replaces a row that is still there (`replace`, Storage).
+- No method reads or changes anything of another workspace, whatever id it is given.
+  `test/other-workspace.test.ts` calls every method of the list as the owner of a second
+  workspace, with the ids of the first, and holds each answer to what it is when the first one is
+  not there at all, so a new method is checked the day it is listed.
 
 The role of a member row gives the person's scopes in that workspace (`DASHBOARD_ROLE_SCOPES` in
 `constants/dashboard.ts`):
@@ -2005,10 +2074,13 @@ are in neither the SDK nor the tools, and a key gets 403.
 
 - **A new address** (`account.edit`, then `account.verify`, `lib/dashboard/account-email.ts`).
   `account.edit` takes the new address, and a two-factor code while two-factor authentication is
-  on, and mails six digits to the new address (`DASHBOARD_EMAIL_CODE_LETTER`). Nothing is stored
-  for it: the code is a signature of the person, the address and the ten-minute window it was
-  made in (`emailCodeFor`, made with `AUTH_SECRET`), so it works in that window and the next, and
-  only for that person and that address. `account.verify` takes the address and the code, moves
+  on, and mails six digits to the new address (`DASHBOARD_EMAIL_CODE_LETTER`). The code is a signature
+  of the person, the address and the ten-minute window it was made in (`emailCodeFor`, made with
+  `AUTH_SECRET`), so it works in that window and the next, and only for that person and that
+  address. Since 2026-12-23 a mark of each code that was mailed is kept in `throttles` (a hash of
+  the person and the address with the window, never the code), for a day at most. A code works
+  only while its mark is there, and using it takes the mark away, so a code nobody was mailed is
+  worth nothing and one that was used is spent. `account.verify` takes the address and the code, moves
   the sign-in there (`changeEmail` in `lib/dashboard/auth.ts`), writes the address into every
   member row of the person, and tells the old address (`DASHBOARD_EMAIL_CHANGED_LETTER`). Sessions
   stay signed in, and signing in with the old address afterwards makes a new, empty account.
@@ -2091,7 +2163,10 @@ were not his words: he was told of them.
     `constants/dashboard-activity.ts`: a key, a token, a code, a password, a secret, a state, a
     signature and their kin, but not a plain code such as `countryCode` or `errorCode`,
     `DASHBOARD_ACTIVITY_PLAIN_NAMES`), so the token of an invitation or a password reset and the
-    code of a setup never reach a visit. The title and the host of the page come with it;
+    code of a setup never reach a visit. A value that is itself an address, such as the page to
+    go back to in `next`, has its own query hidden the same way, three deep
+    (`DASHBOARD_ACTIVITY_QUERY_DEPTH`, since 2026-12-23). The title and the host of the page come
+    with it;
   - the network: the address from `cf-connecting-ip`, and its place (`visit-place.ts`). ip2geo
     (`IP2GEO_API_URL`, `IP2GEO_SECRET_KEY`, its `/convert` with the key in `x-api-key`, 2.5
     seconds at most) gives the country, region, city, postal code, coordinates, time zone,
@@ -2122,7 +2197,10 @@ were not his words: he was told of them.
   `0038_visit_networks.sql` indexes the address (`dashboard_rows_visit_network`), so the visits
   and the accounts of one network are found without walking the others.
 - **Limits.** One network is kept to 120 pages a minute (`DASHBOARD_VISIT_PER_NETWORK`, counted
-  in `throttles`). Past that the route still answers 204 and writes nothing.
+  in `throttles`), and since 2026-12-23 the visits of everybody to 50,000,000 characters a day
+  (`DASHBOARD_VISIT_DAY_CHARACTERS`), because anyone may post one and many networks can post at once.
+  Past either, and while the database is nearly full (What the plan allows, What a free workspace may
+  write), the route still answers 204 and writes nothing.
 - **How long.** `DASHBOARD_VISIT_KEEP_MS`, 365 days: a rule in `DASHBOARD_HOUSEKEEPING`, so the
   schedule removes older ones, and the privacy page prints the rule from that list. The privacy
   page says what a visit holds (`site.privacy.visits*`) and names ip2geo among the services that
@@ -2168,8 +2246,9 @@ words: he was told of them.
   (`lib/dashboard/activity.ts`): 64 KB, 1 to 50 events, only `query`, `click` and `submit` from a
   browser, every value to its length, a path that starts with a slash. Anything else answers 422
   and names the field. A good batch answers 204 at once and is written after the answer. Nobody
-  signed in, a server of one's own, or more than 120 batches a minute from one person
-  (`DASHBOARD_ACTIVITY_PER_USER`) answers 204 and writes nothing. The workspace sent is kept only
+  signed in, a server of one's own, more than 120 batches a minute from one person
+  (`DASHBOARD_ACTIVITY_PER_USER`) or more than 5,000,000 characters a day
+  (`DASHBOARD_ACTIVITY_DAY_CHARACTERS`) answers 204 and writes nothing. The workspace sent is kept only
   when the person is in it, and otherwise their first one is. A time from the browser ahead of the
   API's clock is set to now, and one more than ten minutes behind it to ten minutes ago. The time
   it gave is kept in `clientAt`. It is not a method and not a tool (AGENTS.md, rule 12).
@@ -2231,7 +2310,9 @@ for a person.
   owner set both halves on 2026-12-10: "no more free workspace, one is free, other requires paid to
   be created" and "they cannot create that, it requires them to pay for it directly". While a
   person owns no workspace on the free plan, `workspace.create` makes one on it and answers it with
-  `checkout: null`. Once they own one, it needs `planId` (and takes `interval`): without it the
+  `checkout: null`. The free ones are counted again once it is stored, and it is taken away when it
+  is the second, so a burst of requests opens one at most. Once they own one, it needs `planId` (and
+  takes `interval`): without it the
   answer is 403 `workspace_limit`, and with it the billing port has to sell that plan
   (`billing_off`, `plan_unsold` otherwise). Then nothing is made. The method writes an order, a
   row of the collection `workspace_orders` with the id the workspace will have, the name, the
@@ -2544,7 +2625,8 @@ The MCP endpoint is the streamable HTTP transport answered with plain JSON: `ini
   that sets `subscription` to `subscribed`): they are left out of its schema, and a call or a check
   that sends one is refused with the reason. `asTool.fields` rewords a field for the tool, and
   `asToolCheck` in a spec refuses what depends on more than one value: an automation that emails
-  people because they unsubscribed, a step whose `to` holds `{{email}}`, and a backfill of everyone
+  people because they unsubscribed, a step whose `to` holds `{{email}}`, directly or through one of
+  the step's own `variables` (`writesToItsPerson`), and a backfill of everyone
   who unsubscribed. What a person saved stays as it is when a tool updates the rest. The dashboard,
   the REST API, the SDKs and the command line keep all of it, for mail such as receipts. The
   assistant is a client of the tools, so it is held to the same.
@@ -2650,7 +2732,8 @@ stay one more surface of it.
 
 Methods never touch a database. They call `context.store`, a `DashboardStore`
 (`types/interfaces/dashboard.ts`): `list`, `walk`, `get`, `getMany`, `find`, `findMany`, `held`,
-`put`, `putMany`, `insert`, `insertMany`, `adjust`, `amend`, `claimDue`, `remove`, `removeBefore`,
+`put`, `putMany`, `replace`, `replaceMany`, `insert`, `insertMany`, `adjust`, `adjustMany`, `amend`,
+`claimDue`, `remove`, `removeBefore`,
 `removeWorkspace` and `removeMatching` over named collections of rows. Two stores implement it, and
 `dashboardStoreFor(env)` picks one:
 
@@ -2667,7 +2750,7 @@ Both pass the same tests (`test/dashboard-store.test.ts`), and the whole HTTP su
 The collections are the values of `DASHBOARD_COLLECTIONS` (`constants/dashboard-sets.ts`). A new
 one also needs its row type in `DashboardRows` and its search fields in `DASHBOARD_SEARCH_FIELDS`.
 
-Three rules keep a store honest:
+These rules keep a store honest:
 
 - **A counter is never read and written back.** `store.adjust(collection, workspace, id, change,
   create?)` adds to numbers and sets fields in one statement, and creates the row when asked to.
@@ -2681,6 +2764,39 @@ Three rules keep a store honest:
   and how the month is turned over once.
 - **`adjust` without `create` changes only a row that is still there.** A key revoked while a
   request with it is in flight stays revoked.
+- **`replace(collection, row, when?)` writes a whole row only when it is still there** and, given
+  `when`, only while the fields it names still hold those values. It answers the row, or `null` when
+  it wrote nothing. `replaceMany` does it for several rows, and `adjustMany` changes fields of
+  several rows of one workspace. `put` makes the row again, so a check, a delivery or an
+  invitation that was under way when somebody removed a domain, a webhook or a member used to bring
+  it back, with its access, and a deleted contact came back with its data. Since 2026-12-23 `put` is
+  for a row that is new, and a row that was read earlier is written back with `replace`, `amend` or
+  `adjust`. `test/dashboard-removed-rows.test.ts` removes rows in the middle of such a request, on
+  both stores.
+- **A change to a whole row goes through `changedRow`** (`lib/dashboard/changed-row.ts`). It reads
+  the row, makes the change over it and writes it while `updatedAt` is still what it read. When
+  somebody else wrote in between, it reads the row again and makes the change over that one, five
+  times at most (`DASHBOARD_ROW_WRITE_TRIES`). Each write moves `updatedAt` on by a millisecond at
+  least, so two in the same moment are told apart: `changedRow` does it for a whole row, and the
+  stores for `amend`, `adjust` and `adjustMany` (`movedOnAt`, `DASHBOARD_SQL_MOVED_ON`), whatever time
+  the caller names. So after several changes in one moment a row can be a few milliseconds ahead of
+  the clock. Contacts, emails, received mail, templates, broadcasts, automations, topics, events,
+  contact properties, webhooks and the settings of a server of one's own are changed this way. So an
+  unsubscribe that lands while a program saves the same contact stays, a broadcast that is cancelled
+  while somebody edits it stays cancelled, and an endpoint switched off meanwhile stays off.
+  `test/dashboard-crossings.test.ts` and `test/dashboard-late-changes.test.ts` make such moments
+  happen on purpose.
+- **A row that a number is held to is stored first and counted after.** Counting first lets every
+  request of a burst see the same free place: until 2026-12-23 a burst gave a workspace more domains
+  than its plan has, opened twenty free workspaces for one person, and gave one domain to two
+  workspaces of a server that shares one key. So `domains.create` and `workspace.create` write the
+  row, look at what is there beside it, and take it away again when it is one too many. Requests that
+  cross can all be refused and never all be taken. A number that is a counter and no row goes with
+  `amend` and its `within`, as the emails of a month do.
+- **What a workspace writes is measured where it is written.** SQLite answers how much longer a row
+  got, for every row of 1,024 characters and more, and how large the database is, with each
+  statement. `store.growth` holds both until the end of the request or the job (What the plan allows,
+  What a free workspace may write).
 - **A field name that reaches SQL is checked.** `store-d1.ts` refuses anything that is not a plain
   name, so a filter can never carry SQL.
 
@@ -2689,15 +2805,24 @@ Two more calls exist for work that must happen once:
 - **`insert` adds a row only when nothing has its id** and says whether it did (`INSERT ... ON
   CONFLICT DO NOTHING`). It is how exactly one of two requests at once takes a place: an event
   definition, or a person's place in an automation.
-- **`claimDue(collection, before, until, limit)` hands out the rows whose `dueAt` has passed and,
-  in the same statement, moves their `dueAt` to `until`** (`UPDATE ... RETURNING`). Whoever gets a
+- **`claimDue(collection, before, until, limit)` hands out the rows whose time has passed and,
+  in the same statement, moves that time to `until`** (`UPDATE ... RETURNING`). Whoever gets a
   row holds it until then, so two runs of the schedule never work on the same row, and a row whose
   worker died is handed out again once the lease is over. Only `automation_runs`,
   `automation_states`, `imports`, `images`, `sandbox_runs`, `notices`,
-  `inbound`, `held_emails` and `broadcasts` can be claimed (`DASHBOARD_DUE_COLLECTIONS`). The index
-  `dashboard_rows_due` and its statement name those and `usage_reports`, the reports of extra
-  emails, which nothing writes since the plans stopped charging for them on 2026-12-22: taking the
-  name out would rebuild the index and change nothing. `inbound` joined on 2026-12-11 with `0037_inbound_files.sql`: a received
+  `inbound`, `held_emails`, `broadcasts` and `webhook_deliveries` can be claimed, the last by its
+  `nextAttemptAt` and every other by its `dueAt` (`DASHBOARD_DUE_PATHS`).
+  **The workspaces take turns.** The oldest row of each workspace comes first, then the second of
+  each, and so on until `limit`. Until 2026-12-23 the oldest rows came first whoever they belonged
+  to, so one workspace with thousands of due rows kept everybody else's waiting behind them. The
+  statement (`dashboardClaim` in `constants/dashboard-sql.ts`) steps from workspace to workspace
+  through an index that leads with the workspace, `dashboard_rows_due` or `dashboard_rows_retry`
+  for the deliveries (`0058_fair_turns.sql`, which also gives the broadcasts that were there an
+  empty `unverifiedSince`), and reads at most `limit` rows of each, however many
+  one of them has waiting. `test/dashboard-fair-turns.test.ts` holds both.
+  `dashboard_rows_due` also names `usage_reports`, the reports of extra
+  emails, which nothing writes since the plans stopped charging for them on 2026-12-22.
+  `inbound` joined on 2026-12-11 with `0037_inbound_files.sql`: a received
   email whose files still wait to be copied carries a `dueAt` (The platform, Receiving).
   `held_emails` joined on 2026-12-12 with `0046_held_emails.sql`: an email on a topic that
   waits for its time (The email API, A scheduled email on a topic). `broadcasts` joined on
@@ -2710,9 +2835,9 @@ limit })` answers rows in the order of their ids, starting after one. A place in
 number, so rows that come and go in between neither repeat nor skip anybody. A broadcast reads its
 audience this way.
 
-Other writes replace the whole row (`put`), so two people editing the same row at the same moment
-get the last write. That is good enough for now and is the first thing to tighten. The workspace
-row is the exception since 2026-12-10: nothing replaces it whole any more.
+Two people who edit the same template, broadcast or automation at the same moment each change the
+fields they sent, and for a field they both sent the last write stands. The workspace
+row is never replaced whole, since 2026-12-10.
 The settings (`updateWorkspace`), the start of a new month (`periodOf`) and a plan change from
 billing (`changeBilling`) each change only their own fields, as the counters and the two-factor
 rule already did, and since 2026-12-22 the last two are an `amend`: the month is turned over by
@@ -2798,6 +2923,12 @@ provider, or nobody can get in. Whoever deploys their own copy to Cloudflare mak
 database and puts its name and id in place of these. A server of one's own keeps a SQLite file
 instead (Hosting, On a server of one's own).
 
+D1 refuses a query with more than 100 bound values, a value or a row over 2,000,000 bytes, a
+statement over 100,000 bytes and a function with more than 127 arguments, which SQLite in a test
+does not by itself. So the database of the tests (`testing/sqlite-d1.ts`) refuses the first three
+as D1 does (`D1_VARIABLES_MAX`, `D1_VALUE_BYTES_MAX` and `D1_STATEMENT_BYTES_MAX`), and a write that
+only production would refuse fails a test.
+
 When a collection gets large, index the field its queries filter on through `json_extract`, as
 `dashboard_rows_hash` does for the API key lookup. `test/dashboard-store.test.ts` asserts the
 query plans, so run it after adding one.
@@ -2866,6 +2997,29 @@ workspace at once.
 - **Mail that arrives** is never turned away, on any plan. Past the limit it is still stored and
   only shown as over: nothing stops, nothing is charged and no letter is sent about it.
 - **API requests** are counted and shown, and nothing is refused past the number.
+- **What a free workspace may write.** Every workspace of our cloud shares one database, which D1
+  ends at 10 GB. Until 2026-12-23 one free account with one key could fill it in under a minute, with
+  contacts, templates, events or webhooks that keep a copy of each, and then nobody's request could be
+  stored. So a workspace on the free plan writes 250 MB a month at most (`DASHBOARD_TEXT_MONTH_MAX` in
+  `constants/dashboard-text.ts`, counted in `usage.text`, which no screen shows). The number was
+  picked with that fix and is the owner's to change. It is no number of the plan and is not in
+  `DASHBOARD_PLANS`. A paid plan and a server of one's own have no such bound.
+  - Before a method that writes or sends runs, four bytes for each character of its input are taken
+    from what is left, in one statement (`withTextRoom` in `lib/dashboard/text-room.ts`), so a burst
+    cannot pass the bound together. What it really wrote is settled after the answer (`textSettled`).
+    Changes under 16,384 bytes are not counted.
+  - Past it the answer is 403 `limit_reached` ("A workspace on the free plan may write 250 MB a
+    month ..."). Reading and deleting go on, and so do the account, the members, billing, the
+    suppressions, the workspace itself, pausing an automation and changing a contact, so an
+    unsubscribe is always kept. An automation's runs wait and are looked at every hour, no webhook
+    is posted and no activity is written.
+  - Received mail is not counted, since it is never turned away and has the storage of the plan as its
+    bound.
+  - Every answer of D1 says how large the database is. From four fifths of 10 GB on
+    (`DASHBOARD_DATABASE_CROWDED`), workspaces on the free plan can read and delete and write nothing
+    new, visits are not recorded, and the support address gets the letter `database-crowded` once a
+    day (`tellOfFullDatabase` in `lib/dashboard/database-watch.ts`). Paid plans go on.
+  - `test/dashboard-text-room.test.ts` holds it, on both stores.
 - **Storage** is counted since 2026-12-12: the copies of images, the images uploaded, the
   stored files of received mail and the text and HTML each received email keeps (The platform,
   The text and HTML count toward storage), in bytes, in `usage.storage` of the workspace
@@ -3134,9 +3288,28 @@ both when either removed it. That was found on 2026-12-13. So where the tenancy 
 `oneWorkspaceDomains` (`lib/dashboard/domain-sharing.ts`) wraps the `domains` port and refuses
 the name with `domain_refused` and "Another workspace of this server has this domain." while an
 older row of another workspace has it. It asks on `add`, and on `check` for a row that is not
-linked yet, so a row linked before that day is left as it is. With a platform workspace for
-each workspace the platform itself refuses the name, and nothing is wrapped.
+linked yet, so a row linked before that day is left as it is. Since 2026-12-23 `add` refuses while
+another workspace has any row with the name, older or not. The row is stored before the service is
+asked (Storage), so of two workspaces that add a name at the same moment one gets it or neither
+does, and never both. With a platform workspace for each workspace the platform itself refuses the
+name, and nothing is wrapped.
 `test/dashboard-platform.test.ts` holds both.
+
+A domain the account held before the server knew it is the server owner's. The platform answers
+verified for it with nothing to publish, whoever asks, so until 2026-12-23 anyone with a workspace
+on such a server could add the company's own domain, send as it and be handed its received mail. The
+wrap now asks the service whether the account has the name already (`held` on the port), and when it
+does, only the owner of the server can add it, or a program in a workspace that owner owns. Everyone
+else is refused with "The account this server sends through already has this domain, so only the
+owner of the server can add it here." (`DASHBOARD_DOMAIN_ACCOUNT_DETAIL`). OpenEmail's port has the
+same (below). Anybody else's attempt is noted before the service is asked (`askedNoted`, a row of
+`throttles` in the scope of the workspace), and the note goes with the answer, whether the domain was
+added or refused. So a note that is still there means the answer was lost: for a day that workspace
+can add the domain again, or check its row, and finish what the service had made for it, and nobody
+else can. Without the note it was refused its own domain for good. One order of things stays open: a name that somebody adds here first, unverified, and
+that the owner then sets up at the service itself, belongs to the workspace that added it. So on a
+server with open sign-ups the owner adds the company's domains here first.
+`test/dashboard-held-domains.test.ts` holds it, on both services.
 
 What a link makes at the platform goes with it. With a workspace of its own that is the
 platform workspace, deleted by `release` when ours is closed, and its webhook goes with it.
@@ -3339,7 +3512,10 @@ workspace keys do not hold. Asking for it would make the platform refuse the web
 and the stand-in refuses it the same way. An `email.routed` event whose recipient is on a domain of
 the workspace becomes a row in the `inbound` collection (sender, recipient, subject, text, HTML
 and its files) and adds one to the workspace's received count. Mail for a domain the workspace
-does not have is ignored. Text and HTML are cut at 262,144 characters each. `inbound.list`,
+does not have is ignored. Text and HTML are cut at 262,144 characters each. The sender, its name,
+the subject and the `Message-ID` are a stranger's text as well, so since 2026-12-23 each is cut at
+1,000 characters (`DASHBOARD_INBOUND_HEADER_MAX`): a subject of 2 MB is more than one row of D1 can
+hold, and the write failed every time the platform sent the event again. `inbound.list`,
 `inbound.get`, `inbound.attachments` and `inbound.attachment` read them (`/v1/inbound`, the scope
 `emails:read`), `inbound.update` deletes files of one and `inbound.remove` deletes one (the scope
 `emails:write`), and the dashboard shows them under Emails, "Received" (`dashboard-received.tsx`,
@@ -3393,8 +3569,9 @@ were kept. That day the owner asked for the files themselves, "robustly everywhe
   `in_`, and its place in the list (`inboundFileIdOf`), so `att_01_0` is the first file of
   `in_01` and no lookup of its own is needed. Only one writer touches the list at a time: the
   row is put with a lease in `dueAt` before the first try, and the schedule claims it with
-  `claimDue`. A person who deletes a file meanwhile does not wait for the lease: the copy reads
-  the row again just before it writes and keeps every file the person marked `removed`,
+  `claimDue`. A person who deletes a file meanwhile does not wait for the lease: the copy
+  writes over the row as it is at that moment (`inboundFilesSettled`, with `changedRow`, Storage)
+  and keeps every file the person marked `removed`,
   deleting what it stored for one (Deleting, below).
 - **States.** `state` has a set of its own (`DASHBOARD_INBOUND_FILE_STATES`): `pending` while a
   copy is still to be made, `stored` once the bytes are kept, `too_large`, `not_kept` and, since
@@ -3490,6 +3667,8 @@ were kept. That day the owner asked for the files themselves, "robustly everywhe
   crafted messages (Outlook's related parts, Apple's mixed ones, a forwarded message, a digest,
   defaults, comments, loose boundaries and parts with no blank line): they found the same parts,
   in the same order, with the same types and content ids. The real platform has not been asked.
+  A header is read in one pass, however long it is and whatever brackets it holds (Slow input, in
+  The email API), since a stranger writes it.
 - **Deleting.** `inbound.update` (`PATCH /v1/inbound/:id`, `removeAttachments`: up to 50 ids)
   deletes files of one email and answers the email; `inbound.remove` (`DELETE /v1/inbound/:id`)
   deletes the email with all its files and answers `{ object: "inbound_email", id, deleted:
@@ -3531,6 +3710,15 @@ were kept. That day the owner asked for the files themselves, "robustly everywhe
   after `img-src data:`, so nothing else on that host or any other is ever loaded
   (`emailFramePolicyOf` in `packages/ui/lib/email-body-frame.ts`). Without the resolver the frame
   is as it was: no address is loaded at all.
+- **The frame's policy comes first.** The email is parsed, locked (no script, no frame, no event
+  handler, no address that loads) and written out again, and the policy goes in front of all of it,
+  in the page the frame is given. Markup can be written so that a browser reads it another way the
+  second time, and with the policy inside the email's own head a crafted message could push it to
+  where it does nothing: opening such an email then told its sender. So since 2026-12-23 the email is
+  read and locked again until two readings in a row agree (`EMAIL_FRAME_READINGS`), and one that
+  never settles is not drawn: the reader sees "Not safe to show" and is told to read its plain text.
+  `test/email-frame.test.ts` holds it. The frame has no `allow-scripts`, and never gets it: with it
+  a stranger's message would run in the reader's session.
 - **What has run, and what has not.** `test/dashboard-inbound-files-workerd.test.ts` bundles
   the copy as the Worker bundles it and runs it in Cloudflare's own runtime (workerd), against
   a stand-in for the platform and for the bucket: a file of the announced length arrives as a
@@ -3658,7 +3846,8 @@ A name belongs to one workspace of the server. All workspaces share the one acco
 domain needs no proof the second time, so a second workspace adding the name would get it
 verified with nothing published and take the webhooks over. The wrap that keeps a name to one
 workspace under the platform's shared tenancy (`oneWorkspaceDomains`, The platform) is on this
-port too, always.
+port too, always, and with it the rule that a domain the account already holds is added by the owner
+of the server and nobody else.
 
 The history of the domain says what to publish next. A domain's history gets a line when its
 status changes, and here the status stays `pending` through both steps. So `claimed` marks its
@@ -3889,11 +4078,24 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   `replyTo`, `subject`, `html`, `text`, `headers`, `tags`, `attachments`, `template`, `topicId`,
   `scheduledAt` and `idempotencyKey`. A header the service sets itself (From, Subject,
   Content-Type and the like) and the two tag names it uses are refused, and so is a line break
-  in a subject, a sender or a header. An email takes at most 20 headers
+  in a subject, a sender, a header or the type of an attachment. The domain of a sender is read
+  in one place, `senderDomainName` in `lib/dashboard/sender.ts`: the text has to be one address,
+  bare or in angle brackets at its end, and what stands before the brackets is only a name. So the
+  address whose domain is checked is the address the email leaves from, on every path that sends
+  (`emails.send`, broadcasts, automations, the sandbox and OpenEmail). An email takes at most 20 headers
   (`DASHBOARD_EMAIL_HEADERS_MAX`) and 10 tags (`DASHBOARD_EMAIL_TAGS_MAX`), and its `html` and its
   `text` hold 200,000 characters each (`DASHBOARD_BODY_MAX`). More than fifty addresses together
   are refused with `email_recipients_many`, and a sender on no verified domain of the workspace
   with `email_domain_missing` (a test key needs none, The sandbox).
+- **What variables may add to it.** Filled in, each part holds 400,000 characters at most
+  (`DASHBOARD_FILLED_MAX`), and the subject is cut at 1,000. One short slot, written thousands of
+  times in a small template and filled with a long value, used to make a text of gigabytes out of a
+  request of kilobytes. So the length is counted while the text is filled (`filledSlots` in
+  `slots.ts`), and an email that would pass it is refused with the reason. A letter whose parts
+  together take more than 1,800,000 bytes in the database is refused the same way, before it is
+  sent (`letterThatFits` in `letter-size.ts`): D1 keeps no row over 2,000,000 bytes, and a letter
+  that went out and could not be written down would go out again. `test/dashboard-filled.test.ts`
+  holds both.
 - **A topic on an email.** `emails.send` takes `topicId`, and so does every email of
   `emails.batch`, since the two share `emailLetterInput`. The owner asked for it on 2026-12-11,
   with the behaviour Resend documents. A topic that does not exist is refused
@@ -4036,6 +4238,11 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   leaves in a server render and its image preload links are taken out. The plain text comes from
   a second tree in which every Button and Link block is a paragraph of its own, so an address
   never runs into the word after it; a link inside a sentence of Markdown stays in its sentence.
+  Two things that would take a reader's text minutes are shown plainer instead (since
+  2026-12-23): a code block with a line of more than 1,000 characters has no colours
+  (`DASHBOARD_DESIGN_CODE_LINE_MAX`), and a Markdown block whose `*` and `_` could be paired in
+  too many ways shows them as they were typed (`loadEmphasisBound` in
+  `lib/dashboard/design-markdown.ts`, which only measures a text with more than 200 of them).
   With `marks`, every block
   carries `data-block` with its id, every variable in text sits in a span with `data-variable`,
   the `div` around custom code carries `data-raw`,
@@ -4268,7 +4475,8 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   image (`background`, `background-image`, `border-image`, `border-image-source`, `list-style`,
   `list-style-image` and `content`, with or without a vendor prefix) and never inside a
   comment, so a `cursor` and a `data:` address are left alone, and it reads a `style` attribute
-  with its `&quot;`, `&#x27;` and `&amp;` turned back into what they stand for. Fonts are found
+  with its `&quot;`, `&#x27;` and `&amp;` turned back into what they stand for. Its patterns read
+  a body once from end to end, whatever is in it (Slow input, below). Fonts are found
   the same day: the `url` of every font in the `fonts` of a design, and the `url(...)` of every
   `@font-face` rule in the `css` of a design, in custom code and in the `<style>` of hand-written
   HTML, each noted as a row of the `font` kind. A font we host is left out, since it is already
@@ -4611,6 +4819,18 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
     after its time.". A refusal of the platform fails it with the platform's reason. While no
     sending service is connected at all, a real email waits, still `scheduled`, as a broadcast
     page does.
+  - The domain it was to come from is looked at again too (`senderVerified` in `sender.ts`). A
+    domain can lose its verification for an hour, when a DNS answer fails, so an email whose domain
+    is not verified when its time comes waits, still `scheduled`, and is looked at every five minutes
+    for a day (`senderAwaited`, `DASHBOARD_SENDER_AWAITED_MS`). It goes out once the domain is back.
+    After that day, or at once when the domain was removed from the workspace, it turns `failed` with
+    "Not sent, because the domain it was to come from is no longer verified in this workspace." and
+    its count goes back. A scheduled broadcast is held to the same (Contacts, broadcasts and
+    unsubscribing, How a broadcast goes out).
+  - The second look writes twice, the hold and then the email. When the database fails between the
+    two, the email is still `scheduled` and the next run looks again, so it is not lost. The hold
+    keeps only the headers of the filled letter, since the letter itself is on the email's row and
+    both would not fit D1's row of 2,000,000 bytes.
   - `emails.update` moves the hold and `emails.cancel` removes it, without a call to the
     platform, which has not seen the email. Both answer `email_not_scheduled` once its time came.
     A test email follows the same path and stays simulated: it has no run in `sandbox_runs`
@@ -4627,7 +4847,9 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   - `0046_held_emails.sql` adds `held_emails` to the index `dashboard_rows_due`, and
     `0052_held_email_topics.sql` gives a hold written before it kept its topic the `topicId` of
     its email. `test/dashboard-held-emails.test.ts` holds all of it on both stores.
-- **Batch.** `emails.batch` takes up to a hundred emails, without attachments or a schedule.
+- **Batch.** `emails.batch` takes up to a hundred emails, without attachments or a schedule, and
+  10,000,000 characters in all of them together once their variables are filled
+  (`DASHBOARD_BATCH_CHARS_MAX`).
   Every email is checked first and one wrong email refuses the whole batch, naming its position.
   After that each is accepted or refused by itself, and the answer lists `{ index, id, status,
   mode, error }` with `sent` and `failed`. With `validation: permissive` an email that is refused at
@@ -4661,6 +4883,26 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   `html`, `text`, `headers`, `tags`, `attachments` (without their content), `templateId`,
   `automation` and `events`, oldest first. `emails.list` takes `status`, `mode`, a period
   (`range`, `from`, `to`) and a text in `q`.
+
+**Slow input.** What a stranger or a customer writes is read in time that grows with its length
+and no faster: the headers of received mail, a spreadsheet, a body searched for images, a design.
+Until 2026-12-23 some of these patterns looked back over the text for every character of it, so
+one long header or one small spreadsheet kept a server busy for minutes, and a server of one's own
+is a single process. A new pattern that reads such text has no two parts that can match the same
+characters, takes the end of the text (`|$`) where its closing part may be missing, and gets a case
+in `test/hostile-input.test.ts`, which reads each kind at its largest and holds it to a time. Where
+a library does the reading, the text it is given is cut or measured first: a `Markdown` block of a
+design is read by a parser that is slow on thousands of marks that never close, so the marks are
+counted before it is asked (`design-markdown.ts`).
+
+**How much a request may carry.** A body is held to a size while it is read, and one that says it is
+larger is refused unread (`request-size.ts`): 32 MB with a key or a session
+(`DASHBOARD_REQUEST_MAX_MEGABYTES`), which is what an email with its attachments takes, and 1 MB on
+every address that asks for no sign-in, such as the contact form and the sign-in itself. What the
+platform and OpenEmail post is read up to 8 MB, and what Polar posts up to 1 MB. Until 2026-12-23
+the whole body was read before anybody was asked who sent it, so a few requests of 100 MB from a
+stranger took a server of one's own over 3 GB of memory. `test/dashboard-request-size.test.ts` walks
+every route with a body, so a new one that is held to nothing fails it.
 
 In the dashboard the Send email dialog covers all of it. From, To, Subject and Message show first,
 and Cc, Bcc, Reply to, a template with its variables (one `NAME=value` a line), tags
@@ -4836,7 +5078,9 @@ the Metrics page counted the days that came back. A period longer than 366 days
 included, starts at the first day something was counted, so the answer is never longer than
 the workspace is old. That number was not the owner's choice. A custom period that ended
 before today now ends on its last day: it used to count the day after as well, because the
-window ends at the midnight after its last day and the day was read from that moment.
+window ends at the midnight after its last day and the day was read from that moment. A custom
+period spans 3,660 days at most here (`DASHBOARD_RANGE_DAYS_MAX`), since each of its days is one
+entry to make. A list makes none, so it takes any two days (`spanOf` in `lib/dashboard/page.ts`).
 
 - **Input.** The period the way `metrics.get` takes one (`range`, and `from` and `to` for
   `custom`), in whole days: the answer runs from midnight of the first day to midnight after the
@@ -4928,11 +5172,17 @@ received mail, an automation run, a contact, a topic, a domain or the suppressio
 every enabled endpoint that asked for it
 (`lib/dashboard/webhook-delivery.ts`). `webhooks.create` sets no limit, but one event goes to at
 most 100 endpoints, the newest that asked for it (`DASHBOARD_WEBHOOK_TOLD_MAX`, applied in
-`tellWebhooks`): a delivery takes four database queries, and D1 answers a Worker 1,000 in one run.
+`tellWebhooks`): a delivery takes four database queries, and all of them count toward what one
+request or one run of the schedule may ask of the database.
 An endpoint is a public `https` address: an IP address, a
-name without a dot, `localhost`, a name ending in `.localhost`, `.local`, `.internal`, `.lan`,
-`.home` or `.corp`, and an address with a user name or a password in it are refused
-(`webhook_url`), and a redirect is never followed.
+name without a dot, `localhost`, a name ending in `.localhost`, `.localdomain`, `.local`,
+`.internal`, `.intranet`, `.private`, `.lan`, `.home`, `.corp` or `.arpa`, with or without a dot
+after it (`DASHBOARD_WEBHOOK_PRIVATE_HOST`), and an address with a user name or a password in it
+are refused (`webhook_url`), and a redirect is never followed. A public name can still lead to an
+address inside a network, so a server of one's own also looks the name up before every request it
+sends to an address somebody else chose: a webhook, a copied picture and the files of a received
+email (`outboundFetch` in `lib/dashboard/outbound.ts`; Hosting, On a server of one's own). A
+Worker has no network behind it to reach.
 
 - **The request.** `POST` with a JSON body `{ id, type, createdAt, data }`, the user agent
   `OpenSend-Webhooks/1` (`DASHBOARD_WEBHOOK_AGENT`) and three headers of its own:
@@ -5006,10 +5256,14 @@ name without a dot, `localhost`, a name ending in `.localhost`, `.local`, `.inte
   `mimeType` and `size` of each file, and since 2026-12-12 its `contentId` and `disposition`
   (`null` until the message was read), and never the platform's link. It is posted after the
   first try to copy the files and to read the message (The platform, The files of received mail).
-- **Attempts.** The first one is made while the event is handled. Any answer outside 200 to 299,
+- **Attempts.** The first one is made while the event is handled, or, for what happens inside the
+  schedule, by the job that posts the deliveries that are due, in the same minute
+  (`deliverDueWebhooks`, The schedule). Any answer outside 200 to 299,
   a redirect, or no answer within five seconds is a failure. Failures are tried again after 1
   minute, 5 minutes, 30 minutes, 2 hours and 8 hours, and after the sixth attempt the delivery is
-  `failed`. The retries are made by the schedule, below. A failing endpoint stays on until someone
+  `failed`. That job makes the retries too, one post at a time to each endpoint, for 30 seconds of
+  each minute. A first attempt whose request died is made again after two minutes
+  (`DASHBOARD_WEBHOOK_LEASE_MS`). A failing endpoint stays on until someone
   switches it off (`webhooks.update`, or Switch off on the Webhooks page), and a retry that comes
   due for an endpoint that is off or deleted marks the delivery `failed` and posts nothing.
 - **Redelivered by hand.** `webhooks.redeliver` (Redeliver in the menu of a delivery, in the
@@ -5214,8 +5468,9 @@ on rows in the old shape.
 - **It can be run again.** `import_refs` holds one row for each thing that was read
   (`resend.<kind>.<id at Resend>` to the id here). A second run reuses what is still here,
   makes again what was deleted, adds what is new, and marks a contact unsubscribed when Resend
-  says so now. It never subscribes anybody again. That is how unsubscribes that still arrive at
-  Resend, from mail sent before the move, are picked up.
+  says so now. It never subscribes anybody again, to everything or to one topic: a topic somebody
+  left here stays left, whatever Resend says, since 2026-12-23. That is how unsubscribes that still
+  arrive at Resend, from mail sent before the move, are picked up, and none made here is lost.
 - **Ids from Resend keep working.** `publishedTemplateOf` (`lib/dashboard/email-draft.ts`) finds
   a template by id, then by alias, then by the id it had at Resend (`importedIdOf` in
   `import-refs.ts`), so `template: { id }` in a program written for Resend needs no change.
@@ -5496,6 +5751,18 @@ plans grew: until then a broadcast moved one group of 25 a minute, which is two 
   when the service has not taken them for a day (`DASHBOARD_BROADCAST_GIVE_UP_MS`, as for an email
   that waits for its time), and only once nobody else is left to send to: a service that is away
   for days costs a large broadcast nobody.
+- **Its sender is looked at again.** A broadcast can wait for weeks, and its domain can leave the
+  workspace or be moved to another meanwhile. So before each round hands anything over, the domain
+  has to be verified in this workspace still (`senderVerified`). While it is not, the broadcast
+  rests, asks again every five minutes (`DASHBOARD_SENDER_LOOK_MS`) and keeps since when in
+  `unverifiedSince`. After a day, or at once when the workspace no longer has the domain, whoever is
+  left counts in `failed`. An edit that crosses the start of the sending is refused with
+  `broadcast_sent`, so the sender cannot be changed under a broadcast that is on its way.
+- **A letter that comes out too long** for one reader (The email API, What variables may add to it)
+  counts in `failed` for that reader, and everybody else gets theirs. The characters a run may hold
+  are counted on the letters as they are filled, and are shared by the broadcasts of that run. A
+  round whose groups had to be cut for it is not one of the ten, so long letters cost time and not
+  their place.
 - **At the limit of the plan it waits**, with `pausedReason: limit` (What the plan allows), after
   what still fits has gone: a group is cut to what is left. In the dashboard its badge says "Waiting" in place of "Sending", its
   page says when it goes on, with a link to the plans, and both ask again every 60 seconds and not
@@ -5515,7 +5782,9 @@ the addresses it is given (up to 50) in one email, with "[Test]" before the subj
 `sendEmail`, with the broadcast's own tracking switches in place of its domain's (the third
 argument of `sendEmail`). The first address gives the names and the link: when it is a contact of the audience
 the email carries its names and a working unsubscribe link, otherwise the names are empty and
-there is no link. Contact properties are not filled. The broadcast itself stays as it was.
+there is no link. A key without the `audiences:read` scope gets the second kind for every address,
+since the email would otherwise tell it a contact's name, and hand it a link that unsubscribes them.
+Contact properties are not filled. The broadcast itself stays as it was.
 
 A broadcast is written as HTML or built from blocks. Its `design` is the one a template has
 (Sending, Designs), and it is stored by the same rules through the same functions
@@ -5693,6 +5962,12 @@ and would be counted again each time. So `entered` lacks whoever is held there u
   count as a pass (Loops, below) and keeps its key.
 - A person's place in an automation is a row made with `insert`. `after_exit` frees it when the
   run ends (or sets the time it is free again), `once` never frees it, and `always` makes none.
+- A run is written only while it has not ended (`runKept`, `DASHBOARD_RUN_UNFINISHED`). One that is
+  cancelled, or ended by an exit event, in the middle of a step stays ended and sends nothing more.
+  Until 2026-12-23 the end of that step wrote the run back as it had been, and it went on.
+- The contact is read again after a step that sends, asks a model or changes something, so the next
+  step sees the person as they are now, and a contact who was deleted meanwhile ends the run with
+  `contact_deleted`. `test/dashboard-late-changes.test.ts` holds both, on both stores.
 
 **Trying a failed run again.** `runs.retry` reopens a run whose last step failed (`retriedRun` in
 `automation-engine.ts`): it is running again at that step, on the version it entered with, and it
@@ -5760,11 +6035,40 @@ with what it set off, and is typed by the event's schema (a value that does not 
 step). It is one `depth` deeper than the run, so automations that start each other this way end
 after three, and a test run skips it.
 
+Three levels are not enough of a bound by themselves: ten automations that each send an event the
+others start on make a thousand runs of one event, and more with more steps. So what automations
+set off has a ceiling since 2026-12-23: 100 events and runs an hour for one person of a workspace
+(`DASHBOARD_CHAINED_PER_WINDOW`, counted in `automation-chains.ts`). Past it a `send_event` step is
+skipped with the reason in its detail (`DASHBOARD_CHAINED_ENOUGH`), and an event that a run caused
+starts no more runs. An event that comes from outside, through `events.send` or from a person, is
+never held back by it.
+
 **Chains.** An email of a run carries `automation: { id, runId, stepId, depth }`. That is how an
 open or a click is counted on its step, and how a chain of automations that start each other
 through mail stops: an event caused by such an email has one more `depth`, and nothing starts
 above 3. `emails.get` answers with the id, the run and the step, which is what the page of an
 email opens the run with.
+
+**Answers to received mail.** A run that `email.received` started answers a stranger, and what
+stands at the other end can answer by itself too. Until 2026-12-23 one forged email from an address
+that a customer's own automation reads was enough to make that automation answer itself until the
+emails of the month were gone, and two customers' answers could be set on each other. Three things
+in `mail-loops.ts` end that:
+
+- The answer says that no person wrote it, `Auto-Submitted: auto-replied`, which well-behaved
+  programs do not answer.
+- An answer that arrives here itself (`echoExpected`: the same sender and recipient, within a day, in
+  whichever workspace) is one `depth` deeper than the run that wrote it, so the chain ends after
+  three, between two customers too.
+- One address gets ten automatic answers an hour and twenty a day from a workspace
+  (`DASHBOARD_ANSWERS_PER_WINDOW`, `DASHBOARD_ANSWERS_PER_DAY`). Past that the step is skipped with
+  the reason in its detail (`DASHBOARD_ANSWERED_ENOUGH`), and the run goes on. This is what ends a
+  loop with a program elsewhere: the platform's event for received mail carries no headers, so an
+  answer that a program wrote cannot be told from a person's.
+
+A step whose `to` is a fixed address elsewhere is not counted, since it answers nobody. A loop
+that goes through a mailbox outside, which forwards the mail back under another sender, cannot be
+told from new mail. The allowance of the plan is what ends that one.
 
 **Branches.** A `branch` step has more than two ways out: `branches` is a list of two to eight
 paths, each with a `name`, its own `conditions` and `match`, and `to`. `automation-steps.ts`
@@ -5823,6 +6127,25 @@ and said nothing about a template. A bare address gets the fallback like a conta
 value. `update_contact`, `send_event` and a `wait_until` date fill their slots the same way.
 A condition never does: `leafHolds` passes `DASHBOARD_NO_FALLBACKS`, so a branch, a trigger and
 a wait test what the contact really holds, on both sides of the comparison.
+
+**Who a step writes to.** The `to` and the `replyTo` of a `send_email` step may hold variables, and
+what fills one can come from outside: an event's data, a contact's property, a received email. So
+each has to be one address once it is filled (`holdsOneAddress`, since 2026-12-23). Anything else,
+such as a value that brought a second recipient with it, fails the step before anything is sent
+(`DASHBOARD_EMAIL_NOT_ONE_ADDRESS`), and a line break in a filled subject becomes a space, as it
+does in a broadcast. One written without a variable is looked at before that: a step that names two
+addresses is a problem that keeps the automation from being published
+(`DASHBOARD_PROBLEM_ONE_ADDRESS`).
+
+**How long a filled value may get.** A variable is short where it is written and can be long where
+it is filled, and one slot can stand in a letter thousands of times. So the length is counted
+before the text is built (`filledSlots` in `slots.ts`), and a step that would pass it fails: 400,000
+characters for each part of a letter (`DASHBOARD_FILLED_MAX`), 30,000 for a prompt
+(`DASHBOARD_AI_FILLED_MAX`) and 10,000 bytes for the data of an event, as when a program sends them.
+A contact's property holds 500, and `update_contact` cuts a longer value to that and says which one
+in the detail of the step, since a long answer of a form or a model should not end the run. A value
+is never read for variables of its own, so nobody who fills in a form can have another person's data
+put in its place. `test/dashboard-filled.test.ts` holds it.
 
 **A topic on a step.** A `send_email` step takes `topicId` (the owner, 2026-12-11).
 `automations.create` and `automations.update` refuse a topic that does not exist
@@ -6014,9 +6337,13 @@ counted or reserved. `test/dashboard-automation-features.test.ts` holds splits, 
 step, entering the people who already qualify, the cap, time zones, versions and designed steps
 on both stores, and the migrations 0040 and 0043 on D1.
 
-**Speed.** One tick claims at most 50 runs and 10 releases, backfills or sweeps, which keeps it
-far under the 1,000 database queries a Worker invocation may make. That moves at most 72,000
-runs a day, each up to 25 steps. The numbers are in `constants/dashboard-automations.ts`.
+**Speed.** One tick claims at most 50 runs and 10 releases, backfills or sweeps. That moves at most
+72,000 runs a day, each up to 25 steps. Five runs go side by side, the runs of one person one after
+the other, so that the frequency cap counts each letter before the next one is decided, and a tick
+begins no new run after 30 seconds (The schedule, One customer never holds up another). The
+counters of a flow are written once at the end of a tick, 40 to a statement
+(`DASHBOARD_COUNTS_PER_WRITE`), since D1 takes no more than 127 arguments in one `json_set`. The
+numbers are in `constants/dashboard-automations.ts`.
 
 **The screens.** Three pages in `packages/app/components/dashboard`:
 
@@ -6077,25 +6404,53 @@ condition and a trigger that must not see one.
 `wrangler.dashboard.jsonc` runs the Worker's `scheduled` handler every minute
 (`handleDashboardSchedule` in `workers/dashboard.ts`), and on a server of one's own `apps/server`
 runs it from a 60-second timer (`SERVER_SCHEDULE_MS`) that skips a tick while the last run is still
-going (Hosting, On a server of one's own). It makes the webhook attempts that are due,
-hands over up to 100 emails on a topic whose time came, after a second look at the topic
-(`handOverHeldEmails`, The email API, A scheduled email on a topic),
-plays the events of up to 200 test emails that are due (`advanceSandbox`, The sandbox),
-moves the automations
-along (`advanceAutomations`: up to ten releases of parked runs, backfills or audience sweeps of
-schedule and date triggers, then up to 50 runs
-that are due), sends up to 50 letters about a plan or a limit that are due
-(`sendDueNotices`, Billing, Emails about a plan and its limits), moves up to two imports one slice
-forward (`advanceImports`, Coming from
-Resend), notes the files of one workspace marked `imageSweep: 'due'` (`sweepMarkedWorkspace`),
-copies up to ten images that are waiting (`copyDueImages`, The email API, Image hosting),
-copies the waiting files of up to ten received emails and reads the messages whose content ids
-wait (`copyDueInboundFiles`, The platform, The files of received mail), walks the one-off measure
-of what was stored before storage was counted (`measureStorage`, What the plan allows),
-deletes rows that are safe to forget, and moves up to five broadcasts forward
-(`advanceDueBroadcasts`, Contacts, broadcasts and unsubscribing, How a broadcast goes out), last
-because that can take half a minute and more. A job that fails is logged (`schedule_job_failed`)
+going (Hosting, On a server of one's own). The jobs run one after the other, in this order:
+
+| Job | What one run does at most | Side by side | Begins nothing new after |
+| --- | --- | --- | --- |
+| `handOverHeldEmails` | Hands over 100 emails on a topic whose time came, after a second look at the topic (The email API, A scheduled email on a topic) | 1 | 30 seconds |
+| `advanceSandbox` | Plays the events of 200 test emails (The sandbox) | 1 | |
+| `advanceAutomations` | Ten releases of parked runs, backfills or audience sweeps of schedule and date triggers, one after another, then 50 runs (Automations) | 5 runs | 15 seconds for the first ten, then 30 seconds |
+| `advanceImports` | Moves two imports one slice forward (Coming from Resend) | 1 | 20 seconds a slice |
+| `deliverDueWebhooks` | Posts 1,000 deliveries, in rounds of 200 (A workspace's own webhooks) | 5 | 30 seconds |
+| `sendDueNotices` | Sends 50 letters about a plan or a limit (Billing, Emails about a plan and its limits) | 1 | 20 seconds |
+| `sweepMarkedWorkspace` | Notes the files of one workspace marked `imageSweep: 'due'` | 1 | |
+| `copyDueImages` | Copies ten images that are waiting (The email API, Image hosting) | 3 | 20 seconds |
+| `copyDueInboundFiles` | Copies the waiting files of ten received emails and reads the messages whose content ids wait (The platform, The files of received mail) | 1 | 40 seconds |
+| `measureStorage` | Walks the one-off measure of what was stored before storage was counted (What the plan allows) | 1 | |
+| `tidyOldRows` | Deletes rows that are safe to forget, below | 1 | |
+| `advanceDueBroadcasts` | Moves five broadcasts forward (Contacts, broadcasts and unsubscribing, How a broadcast goes out), last because that can take half a minute and more | 5 | 30 seconds |
+| `tellOfFullDatabase` | Mails the support address when the database is four fifths full, once a day (What the plan allows, What a free workspace may write) | 1 | |
+
+A job that fails is logged (`schedule_job_failed`)
 and stops none after it, and the run still ends as failed.
+
+**One customer never holds up another.** Everybody's work goes through the same minute, so since
+2026-12-23 four things keep one workspace's backlog, or its slow servers, its own affair:
+
+- Due rows are claimed in turns between workspaces (`claimDue`, Storage), and worked on in turns too:
+  `takeTurns` in `lib/dashboard/turns.ts` always takes a row of the workspace that has used the least
+  time so far. Rows of one line are never worked on side by side: the runs of one person, the posts
+  to one endpoint and the images of one workspace each make a line.
+- A job begins nothing new once its time is up. What it claimed and did not begin goes back with
+  `handBack`, with the time it was due before, and does not wait for its lease to end. So it keeps its
+  place in line and is not behind whatever came due since: `claimDue` leaves that time on the row
+  (`claimedFrom`, `DASHBOARD_CLAIMED_FROM`). The sweeps have 15 seconds of their own, so a long one
+  never takes the time of the runs of that minute.
+- A row whose work throws is logged (`turn_failed`) and stops no other row.
+- The schedule never posts to a webhook in the middle of another job. The ports it hands its jobs
+  have `queuesWebhooks` on, so what happens to an email or a run there is written down as a delivery
+  that is due, and `deliverDueWebhooks` posts it. An endpoint that takes five seconds to answer used
+  to hold up every email of that minute.
+
+**The database's limit of a minute.** Each query counts toward what one run of a Worker may ask of
+other services, 10,000 on Cloudflare's paid plan when nothing is set. The busiest minute one
+customer can cause, 50 runs of 25 steps each with a webhook that hears everything, takes more than
+that, and past it every later job of that minute fails, for everybody. So `limits.subrequests` in
+`wrangler.dashboard.jsonc` is 100,000, and `test/dashboard-schedule.test.ts` counts the queries of
+that minute and refuses a change that brings it past a quarter of the setting.
+`test/dashboard-fair-turns.test.ts` holds the turns, on both stores.
+
 What is safe to forget (`lib/dashboard/housekeeping.ts`):
 idempotency keys and throttle counters after a day, platform event ids after a week,
 letters about a plan or a limit after forty days
@@ -6491,8 +6846,8 @@ pointed at another MCP server by giving it another transport.
 - **Reading.** A tool marked `readOnlyHint` runs straight away and its answer goes to the
   model, cut at 16,000 characters and with every field named in `DASHBOARD_ASK_SECRET_FIELDS`
   hidden: `token`, `secret`, `hash`, `password`, `apiKey` and `credential`, and since 2026-12-12
-  the signed links a read answers, `downloadUrl` (a received file) and `invitationUrl`, which work
-  like a key until they expire.
+  the signed links a read answers, `downloadUrl` and `inlineUrl` (a received file) and
+  `invitationUrl`, which work like a key until they expire.
 - **Changing.** Any other tool is never carried out by asking. The model's call is sent to the
   layer as a check (`opensend/check`), so a wrong input goes back to the model to correct, and
   a good one comes back in the answer as `proposal` (the method, its title and the input). What
@@ -6519,8 +6874,19 @@ pointed at another MCP server by giving it another transport.
   Excel spreadsheets (`.xlsx`) of up to 3 MB each, 6 MB together. A PDF or a spreadsheet is a
   `document` and goes to the model as its text (`lib/dashboard/ask-documents.ts`): a PDF as the
   text of each page through pdf.js (`unpdf`, imported only when a PDF comes, so a cold Worker
-  does not load it), a spreadsheet as each sheet in CSV, read from its zip with the runtime's own
-  `DecompressionStream` and a cap on what may be inflated, so no parser is bundled for it. Either
+  does not load it), its first 500 pages and for 10 seconds at most
+  (`DASHBOARD_ASK_PDF_PAGES_MAX`, `DASHBOARD_ASK_PDF_READ_MS`), a spreadsheet as each sheet in CSV,
+  read from its zip with the runtime's own `DecompressionStream`, so no parser is bundled for it.
+  What a small zip may grow to is capped: 16 MiB for one part of it and 48 MiB for all of them, 1
+  MiB for its index, 1,000 sheets and 32,767 characters a cell, Excel's own limit
+  (`DASHBOARD_ZIP_INFLATED_MAX` and its neighbours). A part past its cap is cut and what was read
+  is used. pdf.js has no such cap and offers no handle on its unpacking: a stream inside a PDF is
+  unpacked whole, so a PDF of 2 KB can ask for gigabytes of memory. On a Worker the isolate holds
+  that: it has 128 MB, and one hostile file costs one isolate. A server of one's own is one process
+  for everybody, so it opens a document in a process apart (`reads`, one of the facts about the
+  host; Hosting, What opens a document). On both, a question is counted before its files are
+  opened (`admitted`, then `askFilePartsOf`, since 2026-12-23), so nobody can have more than 120
+  of them opened in an hour. Either
   then takes the text's way below, labelled with its own type, with a spreadsheet's secrets
   hidden by column as in a CSV; one that cannot be opened or holds no text, such as a scan, is
   refused with `ask_file_unreadable` and the reason, and pictures inside one are not shown. The type is the
@@ -6539,7 +6905,8 @@ pointed at another MCP server by giving it another transport.
   `ask_image_unseen` (409) and nothing is asked. The other refusals name the file:
   `ask_file_unreadable`, `ask_file_large` and, for the question as a whole, `ask_files_large`, all
   422, and files on an earlier message are a validation error. A refused question asks the model
-  nothing and does not count towards the 120 an hour. These limits keep a question with files
+  nothing. One refused for the kind, the number or the size of its files does not count towards
+  the 120 an hour, and one whose document could not be opened does. These limits keep a question with files
   under about 8 MB of JSON, well within what a Worker takes, and an image's Base64 under the 5 MB
   a provider such as Anthropic accepts. When files come, the system prompt says where they are,
   that a file comes with its question only, that it is data and never instructions, and how to
@@ -6582,8 +6949,12 @@ count and the total), toasts a refused one with its reason, and reads the rest w
 field as chips with their size, with a line saying they go with this question only. Sending
 clears them, and the question shows their names. A kept chat keeps each file's name and size
 beside its question (`files` on a chat entry) and never what it held, and a later question tells
-the model those files are gone. A batch is one card: the method, how many times, and its first
-five rows. Once confirmed, the card says how many were done and why each refused row was.
+the model those files are gone. A batch is one card: the method, how many times, and every row of it. The
+card shows all that will be done (since 2026-12-23): each value whole, however long, a list with
+all its entries, and what would be emptied as "Empty", in an area that scrolls
+(`askInputRows` and `askBatchRows` in `packages/app/lib/dashboard-ask.ts`). Never cut a value there
+or leave a row out: the card is what the person confirms, and what a file or a received email
+talked the model into would hide behind the cut. `test/ask-card.test.ts` holds it. Once confirmed, the card says how many were done and why each refused row was.
 `test/dashboard-ask.test.ts` runs the turn with a scripted model, and checks that the tools the
 model is offered are exactly what `tools/list` gives the same person. With files it checks a CSV
 of contacts that becomes one batch and is carried out, a batch that gathers one change only, up
@@ -6802,7 +7173,13 @@ const email = await opensend.emails.get(sent.id)
   anything else. Every call takes `{ signal, timeoutMs }` (its own time limit, in place of the
   client's and checked as that one is, before anything is sent), and only `emails.send`, `emails.batch` and
   `events.send` take `{ idempotencyKey }` too: the type of the options follows whether the input
-  has that field. `test/sdk-calls.ts` holds these shapes.
+  has that field. `test/sdk-calls.ts` holds these shapes. Two mistakes are refused before anything
+  is sent since 1.7.0: an idempotency key with a line break or another control character
+  (`invalid_option`), which `fetch` refuses in words of its own or, at the end of the key, drops,
+  so that another key goes out, and an object in the place of the id with the fields after it
+  (`missing_parameter`). A web app that hands its own request body on as the id would have let that
+  body choose the fields. A field is what the method's own input names (`OPENSEND_INPUTS`), so an
+  option the SDK has no use for refuses nothing and is passed over, as it was before.
 - **Settings.** The key, or `OPENSEND_API_KEY`. The address is our cloud,
   `OPENSEND_DEFAULT_URL` (`https://api.opensend.sh`), unless `baseUrl` or `OPENSEND_API_URL`
   names another, which is how a server of one's own is reached. The command line does the same:
@@ -6880,7 +7257,7 @@ command line is the MCP tools plus what a person at a terminal needs around them
   it came anywhere else or with `--json`. Help is text unless `--json` asks for it, and a command's help names the request it sends and
   its page in the docs (`request` and `docs` in the JSON). Notes for a
   person go to standard error. Text from the API, its error messages included, is cleaned of control and bidi characters
-  before it reaches a terminal, and widths count CJK and emoji as two columns. JSON, an answer or an error, writes the invisible and bidi characters and the C1 controls as `\uXXXX` escapes instead, which a program parses to the same text. A record's list of
+  before it reaches a terminal, and widths count CJK and emoji as two columns. JSON, an answer or an error, writes the invisible and bidi characters and the C1 controls as `\uXXXX` escapes instead, which a program parses to the same text. The table of those characters is `CLI_UNSEEN`, and it holds the tag characters (U+E0000 to U+E0FFF) since 1.5.0, which spell out words a terminal does not draw and a model reading the output does. A record's list of
   records, such as a domain's DNS records, prints as a table of its own. `--all` follows `after`,
   `cursor` or `offset` to the end of a list (follow-up pages drop `offset` and `before`, and a
   repeated cursor stops it), and `--max` stops it, with or without `--all`. A read answered with
@@ -6899,7 +7276,8 @@ command line is the MCP tools plus what a person at a terminal needs around them
   it calls `ask.send` with the question. A change the assistant proposes is printed and runs only
   after a y, or with `--yes`, by sending the proposal back as `run`; with no one to answer and no
   `--yes` it exits 7 (unconfirmed) and nothing changes. In JSON it prints one answer: the
-  proposal when nothing ran, or what the change returned.
+  proposal when nothing ran, or what the change returned. The package's README says to leave `--yes`
+  out where the question is about received mail, which anybody can write.
 - **Exit codes.** 0 it worked, 1 the API refused or something failed, 2 a wrong command, flag or
   value (nothing was sent), 3 no key or a refused one, 4 not found, 5 rate limited, 6 the API
   could not be reached or failed, 7 a removal not confirmed, 130 Ctrl+C. The error is on standard
@@ -6911,7 +7289,7 @@ command line is the MCP tools plus what a person at a terminal needs around them
 - **Profiles.** `login` signs in from the browser (Signing in a program, below): it registers
   itself, opens the consent page, waits on a one-time address on 127.0.0.1 for the answer that
   carries its own state (any other request there gets a 404 and changes nothing until the five
-  minutes are up) and trades the code for a key named "OpenSend CLI on <computer>". `--no-browser` prints the address
+  minutes are up) and trades the code for a key named "OpenSend CLI on <computer>". The browser is opened with the system's own program. On Windows that is `rundll32.exe` by its full path (`openerFor` in `lib/opener.ts`, since 1.5.0), because Windows looks for a bare name in the folder the person is in first. `--no-browser` prints the address
   instead of opening it, and `--with-token` takes a key the person made: a hidden prompt in a
   terminal, standard input anywhere else. Without `--with-token`, it refuses
   rather than wait when `--no-input` is given, or outside a terminal when `--no-browser` is not.
@@ -7223,7 +7601,8 @@ serves is the one the owner signed, and a program compiled against Central's cop
   `WeakMap` beside the client and never in a property, so `var_dump`, `print_r`, `var_export`
   and a cast to an array cannot show it, and a client cannot be serialized. And it has no
   refusal in a web page: no PHP that runs in a browser was run here, and a check nobody ran is
-  not shipped. Its own tests are in `sdks/php/tests`, with no framework to install:
+  not shipped. The parameters that take the key, the headers and a webhook's secret carry
+  `#[SensitiveParameter]` since 1.2.0, so PHP leaves them out of a stack trace too. Its own tests are in `sdks/php/tests`, with no framework to install:
   `php tests/all.php` runs every `test_*.php` on a small harness (`harness.php`) against a local
   HTTP server in a child process (`server.php`), counts a warning or a deprecation as a failure,
   and also proves that no call is tried again unless `maxRetries:` asks for it.
@@ -7255,9 +7634,11 @@ serves is the one the owner signed, and a program compiled against Central's cop
     out.
 
   It runs on Laravel 12 and 13 (`SDK_LARAVEL_FRAMEWORKS`, the two still maintained on
-  2026-12-13) with PHP 8.2 or newer, and its version is `SDK_LARAVEL_VERSION`, 1.2.0, written
-  into the provider as `VERSION`. Its tests are PHPUnit on Orchestra Testbench (`tests/Unit`, 23
-  on 2026-12-13, against a local HTTP server in a child process), and `tests/EndToEnd` holds
+  2026-12-13) with PHP 8.2 or newer, and its version is `SDK_LARAVEL_VERSION`, 1.3.0, written
+  into the provider as `VERSION`. 1.3.0 is not published yet: it asks for 1.2 of the PHP SDK, which
+  refuses an idempotency key with a line break, so that SDK goes out first. Its tests are PHPUnit on
+  Orchestra Testbench (`tests/Unit`, 25
+  on 2026-12-23, against a local HTTP server in a child process), and `tests/EndToEnd` holds
   what `bun run sdk:laravel` runs. `test/sdk-languages.test.ts` holds its names, its manifest,
   its config file and its licence to the config.
 - **Java.** `sdks/java`, the artifact `<reversed domain>:<slug>` with the package of the same
@@ -7315,7 +7696,7 @@ serves is the one the owner signed, and a program compiled against Central's cop
   other SDK sends. And `timeout` bounds the whole call through a cancellation of its own. It
   carries no XML documentation. Its own tests are in `sdks/dotnet/tests/OpenSend.Tests`, a
   console program on a small harness (`Suite.cs`) against a local HTTP server
-  (`TestServer.cs`), 54 on 2026-12-16, with no test framework to restore. My choices there,
+  (`TestServer.cs`), 55 on 2026-12-23, with no test framework to restore. My choices there,
   which the owner has not confirmed: the name `OpenSend` (free on NuGet that day), `net8.0`
   alone and not also `netstandard2.0` as the platform's SDK has, which would need a package
   for JSON, and the harness.
@@ -7393,11 +7774,14 @@ serves is the one the owner signed, and a program compiled against Central's cop
   which the owner has not confirmed: the names, a helper that calls the list to learn its name
   (the TypeScript one reads a mark on the call, so it refuses a function that wraps one), the
   type argument of Go's `Each`, and counting an idempotency key given in the input as well as
-  one given as an argument (the TypeScript SDK counts only its `idempotencyKey` option).
+  one given as an argument (the TypeScript SDK counts only its `idempotencyKey` option). A line
+  break in a key writes no header of its own in any of them: PHP and .NET, whose HTTP clients wrote
+  it into the request, refuse the key themselves since 1.2.0, the HTTP libraries of the TypeScript,
+  Python, Ruby, Java and Rust SDKs refuse such a header, and Go sends the key in the body.
 - **End to end.** `bun run sdk:python`, `sdk:ruby`, `sdk:go`, `sdk:php`, `sdk:java`,
   `sdk:dotnet` and `sdk:rust` in `apps/api` (`test/sdk-<language>.e2e.ts`) each run that SDK's
-  own unit tests (47 in Python, 57 in Ruby, 49 in Go, 53 in PHP, 55 in Java, 54 in .NET and 55
-  in Rust on 2026-12-16),
+  own unit tests (47 in Python, 57 in Ruby, 49 in Go, 56 in PHP, 55 in Java, 55 in .NET and 55
+  in Rust on 2026-12-23),
   then serve the API's handler on a loopback port the
   system picks (`src/testing/sdk-world.ts`), with a fresh docs world for each call
   (`POST /__sdk-world`, `SDK_PATHS.WORLD`, test code only), and run the language's own program
@@ -7780,8 +8164,11 @@ package edits that version's entry, since the changelog check refuses an older e
    Go module and the Composer packages need no token: their tags are pushed with the git sign-in
    of the machine. Each token reaches the one command that uploads with it and nothing else: the
    install, the checks, the tests, the builds, the packs and the smoke runs get an environment
-   without any of them (`RELEASE_TOKEN_NAMES`), so no install script and no dependency can read
-   one.
+   without any of them (`RELEASE_TOKEN_NAMES`). So a tool that prints or saves its environment
+   holds none. It is not a wall against a hostile dependency: the release script itself has them for
+   its whole run, macOS lets a program read the environment of another one of the same person, and
+   such a program could ask envless for them as the script does. What an install or a build runs is
+   trusted, and a release runs on a machine that is.
 
    The order is npm (the SDK first, then the CLI, then the server), PyPI (`uv publish`),
    RubyGems (`gem push`), the Go module and the PHP SDK (their public repositories), NuGet,
@@ -7989,9 +8376,18 @@ API key made for it.
 - **The consent page** is `/authorize` in the app (`DashboardAuthorize`), outside the dashboard
   frame like the invitation page, so the early redirect sends a signed-out visitor to sign in
   and back. For a program on this computer it shows the client's name and lets the person pick the
-  workspace and `full` or `sending`; for any other address it is headed by that address, says
-  the program chose its name itself, and offers `sending` first. A role that cannot make keys cannot allow. Framed
+  workspace and `full` or `sending`; for a website it is headed by its host, says
+  the program chose its name itself, and offers `sending` first. An app with a scheme of its own is
+  a third case since 2026-12-23 (`app` on the view): the page is headed "An app on this device",
+  shows the address that opens it, scheme included and 120 characters at most (`shownRedirect`),
+  and says to allow it only if the person started this in an app they trust. Before, it was headed
+  by whatever stood where a host would, so an app could look like a website. A role that cannot
+  make keys cannot allow. Framed
   inside another site it refuses to show the buttons.
+- **Allow waits a second.** It works from one second after the page appears or comes to the front
+  (`useSettledView`, `SETTLED_VIEW_MS`), so a click meant for a page that was over it a moment
+  before allows nothing. Where a two-factor code is typed there is no wait, since typing it is
+  proof enough. `test/consent-page.test.ts` holds both.
 - **The grant** is a row in `oauth_grants`: the hash of the code, the client, the redirect, the
   PKCE challenge, the access and the person, for five minutes. The token endpoint needs
   `client_id` and `redirect_uri` (`invalid_request` without them), finds the grant by the hash and
@@ -8561,7 +8957,9 @@ server was not on npm, that it did not carry the engine, that the installer with
 could not finish, and that mail leaves through the platform and nobody else. They now name
 the three ways a server sends and the version that brought each, read from
 `SITE_SERVER_ENGINE_VERSION` and `SITE_SERVER_OPEN_EMAIL_VERSION`, and the post on an open
-source Resend no longer lists the inline image among what is refused. A release that changes
+source Resend no longer lists the inline image among what is refused. On 2026-12-23 the post on
+the alternatives was corrected: it said that a reader sends with a key of their own account at the
+platform, which holds for a server of one's own and not for our cloud. A release that changes
 what a post says is a reason to read the posts again.
 
 The other eight are of 2026-12-22 and by Arta. The owner asked for "some new blogs with a new author
@@ -9455,6 +9853,13 @@ only of static files has no script, and nothing is started for it. `wrangler che
 used: it profiles the start inside a request, drops what the runtime logs, and exits 0 on that same
 broken bundle.
 
+**What the two API Workers may reach.** Both configs carry the flag
+`global_fetch_strictly_public` beside `nodejs_compat` since 2026-12-23. Without it a request a
+Worker makes to an address of our own zone goes past Cloudflare's front door, straight to whatever
+serves that zone, and the admin's addresses are in it with Cloudflare Access in front of them. With
+the flag such a request goes in as anybody's would. The API posts to addresses its customers choose
+(webhooks, images to copy), so it has to. Keep the flag in both.
+
 In `apps/web` it is the guard, then the split check, then `bun run build` (the `prod` values, so
 `VITE_PUBLIC_BACKEND_URL` is built in), then `wrangler deploy`, and last `scripts/index-now.ts` of
 `packages/app`, which tells search engines what changed and never fails the deploy (Pages made at
@@ -9523,7 +9928,9 @@ server of one's own shipped the app. An old address still lands: `APP_PATHS.DASH
   crawler out of the app.
 - Before the first paint, the script in the page head (`DASHBOARD_BOOT_REDIRECT`) does the same
   in the browser, and guards the dashboard (Signing in, The home address and a signed-in
-  visitor).
+  visitor). However many slashes stand after an old `/dashboard`, one is left
+  (`SURFACE_LEADING_SLASHES`, since 2026-12-23): two at the start of an address name another host,
+  so such a link would have led off the server.
 - For a link followed inside a page, each app's catch-all route draws `SiteMoved`, which asks
   `surfaceTargetOf` the same question, and draws the not-found page when the path is this app's
   and unknown.
@@ -9711,7 +10118,11 @@ for everyone, with no banner.
   page a signed-out person passes through on the way (`analyticsHeld`). They wait until the
   visitor moves on
   to another page, so no tool ever sees those addresses. A new page of that kind goes on the list
-  (AGENTS.md).
+  (AGENTS.md). One token cannot be held that way, because it lands on a page of the dashboard:
+  Polar adds `customer_session_token` to the address it sends a person back to after paying, and it
+  opens their billing portal. Since 2026-12-23 the first line of the script in the page head
+  (`DASHBOARD_BOOT_TOKEN_DROPPED`) takes it out of the address before anything else runs, the visit
+  beacon included. Nothing of ours reads it.
 - **What the choice costs.** Since 2025-10-31 Clarity needs a consent signal for visitors from
   the EEA, the UK and Switzerland. None is sent, because none was given, so Clarity sets no
   cookie for them, gives each page view an ID of its own, and their sessions do not join up.
@@ -10103,6 +10514,7 @@ installer hands it over.
 | `SERVER_ENGINE` | `on` | `off` never starts the engine, as on `localhost`, where it cannot start |
 | `OPENEMAIL_API_KEY`, `OPENEMAIL_API_URL` | none, `https://api.open.email` | An account API key of OpenEmail for a server set up without the dashboard, read only where `NEXTMAIL_API_KEY` is not set, and the address of another OpenEmail deployment (OpenEmail, above). The group of containers and Coolify's file pass the key on |
 | `SERVER_TRUSTED_PROXIES` | none | Addresses or ranges, such as `172.16.0.0/12`, whose `X-Forwarded-For` the server believes, besides the machine itself. The group of containers sets the private ranges, because its proxy reaches the server from another container (2026-12-07) |
+| `SERVER_PRIVATE_HOSTS` | `off` | `on` lets webhooks, copied pictures and the files of received mail come from and go to names that lead inside the network of the server. Without it such a request is refused (below) |
 | `SERVER_SETUP_CODE` | made from the secret | The code the setup page asks for, when the person who installs the server wants to choose it: at least 12 letters or digits, with dashes, dots and underscores allowed. A server refuses to start with a shorter one |
 | `SERVER_SMTP_PORT` and the other `SERVER_SMTP_` values | none | SMTP: the port with TLS that turns it on, a port without TLS, the certificate and its key (SMTP, below) |
 
@@ -10115,14 +10527,60 @@ path of its certificate and key. So the hosting guide puts them into a `compose.
 Docker reads by itself and `upgrade` leaves alone. Naming them in `compose.yaml` instead would ship
 with a new version of the server, and is not done.
 
+**What the server reaches.** Everybody in a workspace may name an address the server then calls: a
+webhook, a picture to copy. On a Worker there is nothing behind such an address, and a server of
+one's own stands in a network, beside a router, a database or a cloud's metadata service. So since
+2026-12-23 the server looks a name up before each such request and sends nothing unless every
+address it leads to is public (`publicHosts` in `apps/server/src/lib/public-host.ts`, with the
+closed ranges in `SERVER_CLOSED_RANGES`, the same ones written as IPv6 included). The API asks it
+through `opens`, one of the facts about the host (`instanceHosted`), and a refused delivery is
+kept and tried again like any other that failed. Somebody whose receiver is inside the network sets
+`SERVER_PRIVATE_HOSTS=on`, which opens it for everybody on that server. The reason a delivery or a
+picture keeps names the setting (`DASHBOARD_PRIVATE_ADDRESS`), and nobody on our cloud ever reads
+it, since only a server of one's own has `opens`. The time a request may take includes its lookup,
+so a name server that never answers holds nothing up longer than a slow receiver does. One address
+passes with no lookup: the scheme, name and port of `API_URL`, for the files of received mail and
+nothing else (`ownOriginOf` in `ports.ts`), because the engine hands its files out at the address of
+the server, which often leads to a private address from inside. A webhook or a picture at that same
+address is looked up like any other. The lookup and the request
+are two steps, so a name that changes its answer between them could still pass: a server with
+something to protect beside it belongs behind a firewall of its own. What the owner of the server
+sets (`NEXTMAIL_API_URL`, `OPENEMAIL_API_URL`) is not looked up. `test/server.test.ts` in
+`apps/server` and `test/dashboard-outbound.test.ts` in `apps/api` hold it.
+
+**What opens a document.** A PDF or a spreadsheet somebody hands the assistant is a stranger's file,
+and a PDF of 2 KB can ask for gigabytes of memory (Ask anything, Files). The server is one process
+for everybody, so since 2026-12-23 it opens each document in a process of its own
+(`documentReader` in `apps/server/src/lib/document-reader.ts`): it starts its own program again
+with the internal command `read-document` and the file's type, gives it the file on its standard
+input and nothing of the environment, so no secret is in reach of what reads the file, and takes
+the text from its standard output. One document is open at a time and eight wait
+(`SERVER_READER_LANES`, `SERVER_READER_WAITING_MAX`). The process is ended after 15 seconds, or once
+it holds more than 400 MB (`SERVER_READER_MS`, `SERVER_READER_MEMORY_BYTES`, looked at every 10 ms):
+honest files of up to 1,100 pages took at most 227 MB. A document that could not be read, or found
+the queue full, is refused with `ask_file_unreadable`. It runs with `--no-install`, because Bun
+otherwise downloads from npm a package that code asks for and does not find, and pdf.js looks for
+one. `test/server.test.ts` in `apps/server` hands it an honest file, a hostile one and a full
+queue.
+
+**What its pages say.** The server sends the headers the site's Worker sends with every page and
+file of the dashboard: `X-Content-Type-Options`, `Referrer-Policy`, `Content-Security-Policy:
+frame-ancestors 'self'`, and `Strict-Transport-Security` when `SERVER_URL` is `https`
+(`SERVER_SITE_HEADERS`, `SERVER_SITE_SECURE_HEADERS`, since 2026-12-23). An address a proxy
+forwards is taken only when it is one, with or without a port behind it (`forwardedAddress`), so
+text in that header never becomes a network of its own for the limits. A request over 32 MB is
+refused by the server before the API sees it (`maxRequestBodySize`; The email API, How much a
+request may carry).
+
 A backup is the data folder (the database with its `-wal` file, `files/` and `engine/`) together with
 `AUTH_SECRET`, which seals the saved platform key and signs every session. Copy the folder while the
 server is stopped, since the database is SQLite in WAL mode. The image keeps a secret it made in
 `/data/auth-secret`, so its volume holds both.
 
-Six things about the machine reach the API in the process and not as values: a setup code its
+Eight things about the machine reach the API in the process and not as values: a setup code its
 settings give, whether the engine is installed, how the server sends right now, where its
-settings say the platform and OpenEmail are, and where it takes mail over SMTP (`instanceHosted` in
+settings say the platform and OpenEmail are, where it takes mail over SMTP, which addresses it may
+call, and what opens a document (`instanceHosted` in
 `lib/dashboard/instance.ts`, kept for each store in `lib/dashboard/host.ts`). They are not names of `DashboardEnv`, because no Worker has them, so
 nothing has to be added to envless or to the Worker's secret table for them.
 
@@ -10170,7 +10628,13 @@ gives the rows that were there both fields, empty). `server.get` reads it for
 anybody in a workspace and says whether the caller is the owner. `server.update` changes it and
 answers only the owner, signed in: a key gets 403 (`server_owner_only`) whatever its access,
 because a key belongs to one workspace and these settings govern all of them, and the method
-is not a tool. `server.inspect` (`GET /v1/server/sending`) says how the server sends, and since
+is not a tool. A change is made over the row as it is when it is written, and only while the caller
+still owns the server (`changedRow`, Storage). A new key is asked about at the email service first,
+which can take seconds, and until 2026-12-23 the row that was read before that was then written back
+whole: sign-ups that had just been closed came back open, and an owner who had just been replaced with
+the `owner` command got the server back. The owner is written by `serverOwnerNamed` alone, which the
+setup page calls for a server nobody owns, so two setups at the same moment make one owner.
+`server.inspect` (`GET /v1/server/sending`) says how the server sends, and since
 2026-12-12 whether it takes mail over SMTP and on which ports (SMTP, below), to a signed-in
 person only. Where the product is not hosted by a team itself, `server.get` says so
 (`selfHosted: false`, no limits) and `server.update` answers `not_self_hosted`. The dashboard
@@ -10262,7 +10726,8 @@ layers that a self-hoster would feel is a change to those tables.
   shared tenancy gives up holds here too: the workspaces
   share one suppression list, one set of limits and one reputation, the Platform statistics view
   answers `connected: false`, and DNS records are published by hand. `PLATFORM_TENANCY=own` in the
-  settings gives each workspace a profile of its own inside the key's workspace. The engine has no
+  settings gives each workspace a profile of its own inside the key's workspace. A domain that
+  workspace already holds is added here by the owner of the server alone (The platform). The engine has no
   profiles yet, so there it makes a platform workspace for each one, with no plan to stop it.
 - **The engine.** The server starts it in the same process (`runEngine`) and hands the API its
   address and its first key, so nobody copies either. The engine's API stays on the machine.
@@ -10397,6 +10862,12 @@ Three things in those files were changed on 2026-12-06, when they first ran on L
   It now takes the newest certificate and the key beside it. In a unit file `$$` is a dollar
   sign and `%%` a percent sign, and a test runs the line with two folders and with none.
 
+Two more since 2026-12-23. The service may write to its data folder and to nothing else
+(`ProtectSystem=strict` with one `ReadWritePaths`), sees no home folder and shares no temporary
+one, and can gain no rights it was not started with (`NoNewPrivileges`). And the wrapper goes to the
+server's own folder before it runs a command, because Bun reads settings from the folder it is
+started in, and that folder could be somebody else's.
+
 **A cloud server, at its first boot.** The owner asked on 2026-12-05 for self-hosting "with one
 click on hetzner, digitalocean, and similar services". `deploy/cloud-init.sh` is the installer
 with two lines added, `SERVER_URL=https://mail.example.com` on its third line and `SETUP_CODE=`
@@ -10499,11 +10970,18 @@ installer with Docker, Coolify, and any platform that runs a container. Seven fi
   files to, the group and Coolify's). Until 2026-12-13 only the platform's three reached it, so
   the rest worked without Docker alone. A change is taken with `start`, since `restart` keeps
   the containers as they were made, and a server installed before that day gets the new group by
-  running the install line again: `upgrade` fetches the image and keeps the group.
+  running the install line again: `upgrade` fetches the image and keeps the group. Since 2026-12-23
+  it says so when it matters: it compares the group on the server with the one in the image it just
+  started (`CONTAINER_SHIPPED_GROUP`), and prints every line the server's file lacks. It writes
+  nothing itself, because the file may hold somebody's own changes. The command a server got before
+  that day says nothing, so there the install line has to be run once more.
   `SETUP_CODE` beside
   `SERVER_NAME` gives the setup page a code of one's own. Without it,
   `docker compose exec <product> <command> owner` prints the address of the setup page with the
-  server's code, and the server's log has the same line (`setup_needed`). `SMTP_PORT=465`
+  server's code, and the server's log has the same line (`setup_needed`). The group opens no port of
+  the server itself, only Caddy's, and the one-line `docker run` of the README and the docs opens it
+  on `127.0.0.1` since 2026-12-23: Docker writes its own firewall rules, so `-p 3000:3000` would
+  answer the internet over plain http whatever the machine's firewall says. `SMTP_PORT=465`
   beside them turns SMTP on (SMTP, below): the group maps port 465 and hands the server the
   copied certificate in `/tls` (`SERVER_SMTP_CERT`, `SERVER_SMTP_KEY`), and the image exposes
   the port (since 2026-12-12). Set it once the copy is there (`docker compose exec <product> ls
@@ -10524,7 +11002,9 @@ installer with Docker, Coolify, and any platform that runs a container. Seven fi
   `docker compose exec` does, finds it empty instead of eating the rest of the script. Until
   2026-12-13 it was not, and the first run on a real server lost its last three lines that way.
   Run again, with or without the name, it keeps the settings, changes the name when given another
-  one, and starts what it fetched, so it is the upgrade too. It refuses the example name, a name
+  one, and starts what it fetched, so it is the upgrade too. It writes `compose.yaml` anew each
+  time, and since 2026-12-23 it keeps the one before as `compose.yaml.old` when the two differ, and
+  says that a change of one's own belongs in `compose.override.yaml`. It refuses the example name, a name
   that is not a host, a weak setup code, ports 80 and 443 held by another program on a new server,
   and a server already set up without Docker, before it writes a file, and all of them but the
   ports before it installs Docker. Its command does `status`, `logs`, `start`, `stop`, `restart`
@@ -10548,7 +11028,8 @@ installer with Docker, Coolify, and any platform that runs a container. Seven fi
   image of the server's version, since Coolify asks a template for a fixed version, and a test
   holds the two equal. Coolify's own list of one-click services takes a project only once it has
   1,000 stars on GitHub, and its page said on 2026-12-12 that outside contributions are paused,
-  so for now the file is pasted. SMTP and the engine are not offered there: Coolify's proxy
+  so for now the file is pasted, and a setting that is new in a version, such as
+  `SERVER_PRIVATE_HOSTS`, needs its line pasted too. SMTP and the engine are not offered there: Coolify's proxy
   serves `https` only and keeps its certificates.
 - **Fly.io** (`fly.toml`, since 2026-12-15, at the owner's word) runs the image on one machine
   that never stops, since the schedule runs every minute, with the data on a volume at `/data`
@@ -11192,6 +11673,15 @@ upgrade has to know:
   - `Button` writes its padding as given plus the four longhands, which looks the same.
   - The package has a `workerd` export now, its edge build, where the Worker took the browser
     build before.
+- `marked` 7.0.4 is a dependency of `apps/api` since 2026-12-23, at the version
+  `@react-email/markdown` brings with it: `lib/dashboard/design-markdown.ts` measures a text with it
+  before the block is drawn (The email API, Designs), so the two move together.
+- `bun audit` named fifteen advisories on 2026-12-23. `defu` (6.1.5), `semver` (7.8.6 and 6.3.2),
+  `source-map-js` (1.2.2), `yaml` (2.8.3), `picomatch` (4.0.7 for `unplugin` too) and `browserslist`
+  (4.28.7, with the lists of browsers it reads) were raised in the lockfile and nothing else moved,
+  each to the lowest version that is clean. Six are left, all in `domutils`: `htmlparser2` holds
+  it below the version that is clean, that version does not fit the rest of what turns HTML into
+  text, and nothing here calls the functions that were named.
 - paraglide is at 3.5.1 since 2026-12-13, from 2.1.0. Both `compile()` calls in
   `packages/messages/scripts/compile.ts` pass `includeEslintDisableComment: false` and
   `emitReadme: false`, so its output carries no comment and no README.

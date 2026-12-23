@@ -88,7 +88,9 @@ place.
 replaces the plain text of the template.
 
 `headers`: Extra headers for the message, by name. Up to 20, and not the ones the
-platform writes itself.
+platform writes itself. `In-Reply-To` and `References` join the email to the one it
+answers. The platform our cloud sends through does not take those two yet, so there
+the email goes out without them.
 
 `tags`: Labels of your own for the email, by name, such as `{ "campaign": "welcome"
 }`. Up to 10, and each name and value is 1 to 256 letters, digits, `_` or `-`. They
@@ -273,7 +275,9 @@ place.
 replaces the plain text of the template.
 
 `headers`: Extra headers for the message, by name. Up to 20, and not the ones the
-platform writes itself.
+platform writes itself. `In-Reply-To` and `References` join the email to the one it
+answers. The platform our cloud sends through does not take those two yet, so there
+the email goes out without them.
 
 `tags`: Labels of your own for the email, by name, such as `{ "campaign": "welcome"
 }`. Up to 10, and each name and value is 1 to 256 letters, digits, `_` or `-`. They
@@ -3707,8 +3711,8 @@ MetricsGetInput = TypedDict(
 )
 """What metrics.get takes.
 
-`range`: The period to count: `today`, `week`, `month`, `year`, `all` or `custom`.
-Without it you get the last month.
+`range`: The period to count: `today`, `week`, `month`, `year`, `all` or `custom`,
+which holds 3,660 days at most. Without it you get the last month.
 
 `from`: The first day of a `custom` period, as a date such as `2026-11-01`.
 
@@ -5536,10 +5540,11 @@ one.
 
 `truncated`: Whether the message was too long to keep whole.
 
-`bodyReason`: Why the text and the HTML of the message were not kept, in words: the
-storage of the plan was full when it arrived. `text` and `html` are `null` then, and
-the sender, the recipient, the subject and the files are kept as always. `null` when
-they were kept.
+`bodyReason`: Why `text` and `html` are both `null`, in words. Either the storage of
+the plan was full when it arrived, and the sender, the recipient, the subject and the
+files are kept as always. Or it is an email from OpenSend with a secret in it, such
+as a sign-in code: its subject is masked, and only the person it was sent to can read
+it, signed in to the dashboard. `null` when the message was kept.
 
 `messageId`: The `Message-ID` header of the message.
 """
@@ -6239,7 +6244,7 @@ class MethodsListOutputData(TypedDict):
     """The name of the method, such as `emails.send`."""
     namespace: Literal["emails", "broadcasts", "audiences", "templates", "automations", "metrics", "domains", "apiKeys", "webhooks", "logs", "workspace", "members", "methods", "account", "inbound", "contacts", "billing", "ask", "suppressions", "runs", "events", "imports", "topics", "contactProperties", "images", "server"]
     """The group the method belongs to."""
-    call: Literal["send", "create", "get", "list", "update", "remove", "verify", "publish", "pause", "resume", "invite", "test", "deliveries", "redeliver", "plans", "checkout", "portal", "close", "invoices", "batch", "cancel", "retry", "chats", "chat", "save", "forget", "duplicate", "enroll", "versions", "version", "starters", "starter", "restore", "backfill", "inspect", "render", "edit", "join", "leave", "add", "upload", "attachments", "attachment", "connections", "connect", "disconnect", "claim", "dns"]
+    call: Literal["send", "create", "get", "list", "update", "remove", "verify", "publish", "pause", "resume", "invite", "test", "deliveries", "redeliver", "plans", "checkout", "portal", "close", "invoices", "batch", "cancel", "retry", "chats", "chat", "save", "forget", "duplicate", "enroll", "versions", "version", "starters", "starter", "restore", "backfill", "inspect", "render", "edit", "join", "leave", "add", "upload", "attachments", "attachment", "connections", "connect", "disconnect", "claim", "dns", "decline"]
     """What the method does within its group."""
     kind: Literal["query", "mutation"]
     """`query` for a method that only reads and is called with GET, `mutation` for every

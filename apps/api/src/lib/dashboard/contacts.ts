@@ -317,7 +317,7 @@ export const updateContact = async (
       throw invalidBecause(DASHBOARD_PROPERTIES_MANY)
     }
   }
-  const saved = await changeContact(
+  const revision = await changeContact(
     context.store,
     context.ports.now(),
     row,
@@ -330,10 +330,11 @@ export const updateContact = async (
     },
     tellerOf(context),
   )
-  for (const signal of contactSignalsOf(row, saved, 0)) {
+  if (!revision) throw notFound(DASHBOARD_OBJECTS.CONTACT, input.id)
+  for (const signal of contactSignalsOf(revision.before, revision.after, 0)) {
     await systemSignal(context.store, context.ports, signal)
   }
-  return contactViewOf(saved)
+  return contactViewOf(revision.after)
 }
 
 export const removeContact = async (
@@ -362,6 +363,7 @@ export const joinAudienceAs = async (
     audience.id,
     tellerOf(context),
   )
+  if (!saved) throw notFound(DASHBOARD_OBJECTS.CONTACT, input.contact)
   await told(context, DASHBOARD_SYSTEM_EVENTS.CONTACT_JOINED, saved, audience.id)
   return contactViewOf(saved)
 }
@@ -380,6 +382,7 @@ export const leaveAudienceAs = async (
     audience.id,
     tellerOf(context),
   )
+  if (!saved) throw notFound(DASHBOARD_OBJECTS.CONTACT, input.contact)
   await told(context, DASHBOARD_SYSTEM_EVENTS.CONTACT_LEFT, saved, audience.id)
   return contactViewOf(saved)
 }

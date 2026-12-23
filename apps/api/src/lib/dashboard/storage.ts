@@ -1,4 +1,5 @@
 import { DASHBOARD_LIMIT_IDS } from '#api/constants/dashboard'
+import { DASHBOARD_FREE_PLAN } from '#api/constants/dashboard-defaults'
 import { DASHBOARD_COLLECTIONS } from '#api/constants/dashboard-sets'
 import { DASHBOARD_STORAGE_FIELD } from '#api/constants/dashboard-storage'
 import { planLimitsOf, workspaceNow } from '#api/lib/dashboard/plan-usage'
@@ -15,6 +16,7 @@ export const storageRoomOf = async (
 ): Promise<number> => {
   const row = await workspaceNow(store, now, workspaceId)
   if (!row) return 0
+  if (row.plan.id === DASHBOARD_FREE_PLAN.id && store.growth.crowded()) return 0
   const limit = planLimitsOf(row)[DASHBOARD_LIMIT_IDS.STORAGE]
   if (limit === undefined) return Number.POSITIVE_INFINITY
   return Math.max(0, limit - Math.max(0, row.usage[DASHBOARD_LIMIT_IDS.STORAGE] ?? 0))

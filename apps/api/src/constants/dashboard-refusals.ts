@@ -647,6 +647,30 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
     message: 'The mail service did not take the code. The address did not change. Try again in a moment.',
     messageKey: 'errors.dashboard.emailUndelivered',
   },
+  [DASHBOARD_REFUSALS.SIGN_IN_STALE]: {
+    kind: DASHBOARD_ERROR_CODES.FORBIDDEN,
+    message:
+      'Sign in again first. Without two-factor authentication, the sign-in address changes only within 15 minutes of signing in.',
+    messageKey: 'errors.dashboard.signInStale',
+  },
+  [DASHBOARD_REFUSALS.INVITATION_GONE]: {
+    kind: DASHBOARD_ERROR_CODES.NOT_FOUND,
+    message:
+      'No invitation with that id waits for you. It was withdrawn, it ran out, or it was sent to another address.',
+    messageKey: 'errors.dashboard.invitationGone',
+  },
+  [DASHBOARD_REFUSALS.INVITATION_FULL]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message:
+      'Every seat of that workspace is taken. Ask whoever invited you to make room, then join.',
+    messageKey: 'errors.dashboard.invitationFull',
+  },
+  [DASHBOARD_REFUSALS.ACCESS_TOO_SHORT]: {
+    kind: DASHBOARD_ERROR_CODES.FORBIDDEN,
+    message:
+      'This access lasts one hour, and what a member may do lasts longer. Invite people and change their roles in the dashboard, or with an API key made there.',
+    messageKey: 'errors.dashboard.accessTooShort',
+  },
   [DASHBOARD_REFUSALS.DNS_OFF]: {
     kind: DASHBOARD_ERROR_CODES.CONFLICT,
     message:

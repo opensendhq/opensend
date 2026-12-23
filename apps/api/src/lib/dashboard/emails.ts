@@ -28,18 +28,23 @@ import type {
   DashboardTransportResult,
 } from '#api/types/interfaces/dashboard'
 import {
+  DASHBOARD_BATCH_CHARS_MAX,
   DASHBOARD_BATCH_ITEM,
+  DASHBOARD_BATCH_TOO_LARGE,
   DASHBOARD_EMAIL_CANCELED_DETAIL,
   DASHBOARD_EMAIL_MOVED_DETAIL,
+  DASHBOARD_SENT_UNKEPT,
 } from '#api/constants/dashboard-emails'
 import {
   dashboardErrorOf,
   forbidden,
+  invalidBecause,
   notFound,
   refused,
   refusedAt,
   refusedBecause,
 } from '#api/lib/dashboard/errors'
+import { charactersOf } from '#api/lib/dashboard/letter-size'
 import { emailBatchInput, emailSendInput, emailUpdateInput } from '#api/lib/dashboard/email-input'
 import { byId, dashboardTime, listOf, pageInput, windowInput } from '#api/lib/dashboard/schemas'
 import { DASHBOARD_EMAIL_SENT_DETAIL, DASHBOARD_LIMIT_IDS } from '#api/constants/dashboard'
@@ -56,6 +61,7 @@ import { noteDropped, noteMoved, othersNoted } from '#api/lib/dashboard/automati
 import { emailHeld, heldEmailDropped, heldEmailMoved } from '#api/lib/dashboard/email-holds'
 import { handOver, handOverMany } from '#api/lib/dashboard/hand-over'
 import { idempotent } from '#api/lib/dashboard/idempotency'
+import { sentRowsKept } from '#api/lib/dashboard/sent-rows'
 import {
   settleEmails,
   takeEmails,
@@ -69,6 +75,7 @@ import {
   sandboxOutcomeOf,
   sandboxSettling,
 } from '#api/lib/dashboard/sandbox'
+import { withTextRoom } from '#api/lib/dashboard/text-room'
 import { workspaceRowOf } from '#api/lib/dashboard/workspace'
 import { addMetric } from '#api/lib/dashboard/metrics'
 import { API_PATHS } from '#api/constants/api-paths'
@@ -392,20 +399,23 @@ export const sendEmail = async (
       workspace.replyTo ?? '',
       new Map(),
     )
-    if (draft.unsent !== null) {
-      await unsentKept(context, [draft.letter.email])
-      await guard.keep({ id: draft.letter.email.id })
-      return emailViewOf(draft.letter.email)
+    const { email } = draft.letter
+    const unsent = draft.unsent !== null
+    if (!unsent && email.mode === DASHBOARD_MODES.TEST) {
+      refuseWhenSandboxSpent(workspace, recipientsOf(email))
     }
-    if (draft.letter.email.mode === DASHBOARD_MODES.TEST) {
-      refuseWhenSandboxSpent(workspace, recipientsOf(draft.letter.email))
-    }
-    const stored = await handedOver(context, {
-      ...draft,
-      domain: tracking
-        ? { ...draft.domain, openTracking: tracking.opens, clickTracking: tracking.clicks }
-        : draft.domain,
-      letter: { ...draft.letter, ...(guard.dedupe ? { dedupe: guard.dedupe } : {}) },
+    const stored = await withTextRoom(context, charactersOf(email), async () => {
+      if (!unsent) {
+        return handedOver(context, {
+          ...draft,
+          domain: tracking
+            ? { ...draft.domain, openTracking: tracking.opens, clickTracking: tracking.clicks }
+            : draft.domain,
+          letter: { ...draft.letter, ...(guard.dedupe ? { dedupe: guard.dedupe } : {}) },
+        })
+      }
+      await unsentKept(context, [email])
+      return email
     })
     await guard.keep({ id: stored.id })
     return emailViewOf(stored)
@@ -424,9 +434,14 @@ const draftsOf = async (
   const drafts: DashboardBatchDraft[] = []
   const refusals: DashboardBatchItem[] = []
   const topics: DashboardTopicLookups = new Map()
+  let room = DASHBOARD_BATCH_CHARS_MAX
   for (const [index, letter] of input.emails.entries()) {
     try {
-      drafts.push({ index, draft: await draftOf(context, letter, now, replyTo, topics) })
+      const draft = await draftOf(context, letter, now, replyTo, topics)
+      const size = charactersOf(draft.letter.email)
+      if (size > room) throw invalidBecause(DASHBOARD_BATCH_TOO_LARGE)
+      room -= size
+      drafts.push({ index, draft })
     } catch (cause) {
       const error = dashboardErrorOf(cause)
       if (error.kind === DASHBOARD_ERROR_CODES.INTERNAL_ERROR) throw cause
@@ -502,11 +517,12 @@ const batchSent = async (
       accepted.push(row)
       items.push({ index, id: row.id, status: row.status, mode: row.mode, error: null })
     })
-    await context.store.putMany(DASHBOARD_COLLECTIONS.EMAILS, accepted)
-    await othersNoted(context.store, context.actor.workspaceId, accepted, now)
     const real = accepted.filter((row) => row.mode !== DASHBOARD_MODES.TEST)
     const count = real.reduce((sum, row) => sum + recipientsOf(row), 0)
     counted(count)
+    const { added, lost } = await sentRowsKept(context.store, accepted)
+    if (lost.length > 0 && added.length === 0) throw new Error(DASHBOARD_SENT_UNKEPT)
+    await othersNoted(context.store, context.actor.workspaceId, accepted, now)
     if (count > 0) await addMetric(context, domain.name, { sent: count })
     if (real.length < accepted.length) await sandboxSettling(context, accepted)
   }
@@ -551,11 +567,15 @@ export const sendBatch = async (
         .filter((entry) => entry.draft.letter.email.mode === mode)
         .reduce((sum, entry) => sum + recipientsOf(entry.draft.letter.email), 0)
     refuseWhenSandboxSpent(workspace, asked(DASHBOARD_MODES.TEST))
-    const accepted = await batchCounted(context, going, guard.dedupe, asked(DASHBOARD_MODES.LIVE))
-    await unsentKept(
-      context,
-      unsent.map((entry) => entry.draft.letter.email),
-    )
+    const characters = drafts.reduce((sum, { draft }) => sum + charactersOf(draft.letter.email), 0)
+    const accepted = await withTextRoom(context, characters, async () => {
+      const sent = await batchCounted(context, going, guard.dedupe, asked(DASHBOARD_MODES.LIVE))
+      await unsentKept(
+        context,
+        unsent.map((entry) => entry.draft.letter.email),
+      )
+      return sent
+    })
     const data = [...refusals, ...unsent.map(unsentItem), ...accepted].toSorted(
       (left, right) => left.index - right.index,
     )
@@ -643,15 +663,27 @@ export const moveEmail = async (
   const now = context.ports.now()
   const at = scheduledMoment(input.scheduledAt, now)
   agreed(await context.ports.scheduling?.move(row, at))
-  const stored = await context.store.put(DASHBOARD_COLLECTIONS.EMAILS, {
-    ...row,
-    updatedAt: now,
-    scheduledAt: at,
-    events: [
-      ...row.events,
-      { type: DASHBOARD_EMAIL_STATUSES.SCHEDULED, at: now, detail: DASHBOARD_EMAIL_MOVED_DETAIL },
-    ],
-  })
+  const stored = await context.store.amend(
+    DASHBOARD_COLLECTIONS.EMAILS,
+    row.workspaceId,
+    row.id,
+    {
+      at: now,
+      when: { status: DASHBOARD_EMAIL_STATUSES.SCHEDULED },
+      set: {
+        scheduledAt: at,
+        events: [
+          ...row.events,
+          {
+            type: DASHBOARD_EMAIL_STATUSES.SCHEDULED,
+            at: now,
+            detail: DASHBOARD_EMAIL_MOVED_DETAIL,
+          },
+        ],
+      },
+    },
+  )
+  if (!stored) throw refused(DASHBOARD_REFUSALS.EMAIL_NOT_SCHEDULED)
   if (!(await heldEmailMoved(context.store, context.ports, stored))) {
     await moveSandboxRun(context.store, context.ports, stored)
   }

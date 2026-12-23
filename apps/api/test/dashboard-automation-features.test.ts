@@ -823,6 +823,40 @@ describe.each(Object.keys(STORES))('the features of automations on the %s store'
     expect((await got(id)).stats.entered).toBe(70)
   })
 
+  test('sends to one address and takes replies to one, whatever the data of the event holds', async () => {
+    const { built, event, sent, runs, run } = world()
+    const id = await built({
+      name: 'Form',
+      trigger: on('form'),
+      settings: { reentry: 'always' },
+      steps: [mail('team', 'Form', null, { to: '{{team}}', replyTo: '{{writer}}' })],
+    })
+    const twofold = [
+      { team: 'team@example.com, stranger@evil.test', writer: 'ada@example.com' },
+      { team: 'team@example.com\r\nBcc: stranger@evil.test', writer: 'ada@example.com' },
+      { team: 'Team <team@example.com> stranger@evil.test', writer: 'ada@example.com' },
+      { team: '', writer: 'ada@example.com' },
+      { team: 'team@example.com', writer: 'ada@example.com, stranger@evil.test' },
+      { team: 'team@example.com', writer: 'ada@example.com\r\nBcc: stranger@evil.test' },
+    ]
+    for (const [index, data] of twofold.entries()) await event('form', `person${index}@example.com`, data)
+    expect(sent()).toHaveLength(0)
+    const refused = await runs(id)
+    expect(refused).toHaveLength(twofold.length)
+    for (const each of refused) {
+      const [step] = (await run(id, each.id)).steps
+      expect([step.outcome, each.status]).toEqual(['failed', 'failed'])
+      expect(step.detail).toContain('one email address')
+    }
+
+    await event('form', 'ada@example.com', { team: 'team@example.com', writer: 'Ada <ada@example.com>' })
+    await event('form', 'tom@example.com', { team: 'Team <team@example.com>', writer: '' })
+    expect(sent().map((each) => [each.to, each.replyTo])).toEqual([
+      [['team@example.com'], 'Ada <ada@example.com>'],
+      [['Team <team@example.com>'], undefined],
+    ])
+  })
+
   test('a frequency cap skips an email over it, counting the emails of every automation', async () => {
     const { built, event, sent, runs, run, contact } = world()
     await contact('ada@example.com')

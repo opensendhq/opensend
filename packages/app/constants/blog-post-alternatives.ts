@@ -48,7 +48,7 @@ export const BLOG_POST_ALTERNATIVES: BlogPost = {
   description: () =>
     'Seven alternatives to Resend, compared on what matters when you move: open source or not, self-hosting, marketing email, receiving, and what delivers the mail.',
   published: '2026-12-05',
-  updated: '2026-12-22',
+  updated: '2026-12-23',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topics: [BLOG_TOPIC_IDS.COMPARISONS, BLOG_TOPIC_IDS.RESEND],
   tags: [BLOG_TAG_IDS.EMAIL_API, BLOG_TAG_IDS.PRICING, BLOG_TAG_IDS.SELF_HOSTING],
@@ -63,7 +63,7 @@ export const BLOG_POST_ALTERNATIVES: BlogPost = {
   tldr: () => [
     'Resend is a good email API. People look for an alternative for three reasons: the price at their size, wanting the code, or wanting to host it.',
     `Amazon SES, Postmark, Mailgun and SendGrid are hosted services. useSend, Plunk and ${PRODUCT_NAME} publish their code and can run on your own server.`,
-    `Of the open source three, useSend and Plunk send through your own Amazon SES account, and ${PRODUCT_NAME} through ${APP_NAME}, or from your own server with its own engine.`,
+    `Of the open source three, useSend and Plunk send through your own Amazon SES account. ${PRODUCT_NAME} sends through ${APP_NAME} on our cloud, and in the way you choose on a server of your own.`,
     `${PRODUCT_NAME} is the one that answers Resend's own API calls, so an app keeps its code.`,
     `We make one of the seven. Every fact about the others was read from their own pages on ${blogDate(BLOG_SOURCES_READ_ON)}, and the prices of Resend and Mailgun on ${blogDate(HOMEPAGE_COMPARE_READ_ON)}.`,
   ],
@@ -161,7 +161,7 @@ export const BLOG_POST_ALTERNATIVES: BlogPost = {
         docsList(
           'useSend says of its self-hosted plan: "Sends through your own AWS SES account". You pay AWS directly.',
           'Plunk installs with Docker Compose and, as its self-hosting guide says, sends through an Amazon SES account of your own.',
-          `${PRODUCT_NAME} sends through ${APP_NAME}, the infrastructure we run, with a key of your own account there. A server of your own can run the sending engine behind it instead, since version ${SITE_SERVER_ENGINE_VERSION}, or send through ${OPEN_EMAIL_NAME}. <postPlatform>How the two fit together</postPlatform> has its own post.`,
+          `On our cloud, ${PRODUCT_NAME} sends through ${APP_NAME}, the infrastructure we run, and through nothing else. A server of your own chooses: ${APP_NAME} or ${OPEN_EMAIL_NAME} with a key of your account there, or, since version ${SITE_SERVER_ENGINE_VERSION}, its own sending engine. <postPlatform>How the two fit together</postPlatform> has its own post.`,
         ),
       ],
     },

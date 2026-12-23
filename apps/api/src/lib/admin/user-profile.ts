@@ -113,7 +113,11 @@ const statementsOf = (
       ? [db.prepare(ADMIN_SQL.MEMBER_NAMES).bind(now, edit.after.name, id, id, edit.after.name)]
       : []),
     ...(moved
-      ? [db.prepare(ADMIN_SQL.MEMBER_EMAILS).bind(now, edit.after.email, id, id, edit.after.email)]
+      ? [
+          db.prepare(ADMIN_SQL.MEMBER_EMAILS).bind(now, edit.after.email, id, id, edit.after.email),
+          db.prepare(ADMIN_SQL.USER_PROVIDERS_DROP).bind(id, id, edit.after.email),
+          db.prepare(ADMIN_SQL.USER_SESSIONS_DROP).bind(id, id, edit.after.email),
+        ]
       : []),
   ]
 }

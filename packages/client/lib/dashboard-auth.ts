@@ -63,6 +63,16 @@ export const signInProviders = async (): Promise<string[]> => {
   return (data ?? []).map((account) => account.providerId)
 }
 
+export const otherSessionsSignedOut = async (): Promise<void> => {
+  const answer = await fetch(`${BACKEND_URL}${API_PATHS.DASHBOARD_AUTH_SIGN_OUT_OTHERS}`, {
+    method: DASHBOARD_HTTP_METHODS.POST,
+    credentials: 'include',
+    headers: { [DASHBOARD_CONTENT_TYPE_HEADER]: DASHBOARD_JSON_TYPE },
+    body: JSON.stringify({}),
+  })
+  if (!answer.ok) throw new Error(`Signing out everywhere else answered ${answer.status}.`)
+}
+
 export const refusalOf = (body: unknown): string =>
   typeof body === 'object' && body !== null && 'code' in body && typeof body.code === 'string'
     ? body.code

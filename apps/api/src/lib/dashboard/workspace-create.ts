@@ -24,6 +24,7 @@ import {
 } from '#api/constants/dashboard-sets'
 import { accountWorkspaceView } from '#api/lib/dashboard/account'
 import { billingInterval, planId } from '#api/lib/dashboard/billing'
+import { closedCountsOf } from '#api/lib/dashboard/closed-counts'
 import { forbidden, refused } from '#api/lib/dashboard/errors'
 import { imageHostOf } from '#api/lib/dashboard/image-rows'
 import {
@@ -33,7 +34,12 @@ import {
   slugOf,
 } from '#api/lib/dashboard/membership'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
-import { keptPictureFile, pictureAddressOf, pictureOf } from '#api/lib/dashboard/pictures'
+import {
+  droppedPicture,
+  keptPictureFile,
+  pictureAddressOf,
+  pictureOf,
+} from '#api/lib/dashboard/pictures'
 import { workspacePictureCounted } from '#api/lib/dashboard/workspace-picture'
 import { dashboardName } from '#api/lib/dashboard/schemas'
 import { orderOf } from '#api/lib/dashboard/workspace-orders'
@@ -74,7 +80,7 @@ export const workspaceCreatedView = z.object({
     ),
 })
 
-const ownsFree = async (context: DashboardContext, userId: string): Promise<boolean> => {
+const freeOwned = async (context: DashboardContext, userId: string): Promise<number> => {
   const owned = (await membershipsOf(context.store, userId)).filter(
     (member) => member.role === DASHBOARD_MEMBER_ROLES.OWNER,
   )
@@ -83,8 +89,11 @@ const ownsFree = async (context: DashboardContext, userId: string): Promise<bool
       context.store.get(DASHBOARD_COLLECTIONS.WORKSPACES, member.workspaceId, member.workspaceId),
     ),
   )
-  return rows.some((row) => row?.plan.id === DASHBOARD_FREE_PLAN.id)
+  return rows.filter((row) => row?.plan.id === DASHBOARD_FREE_PLAN.id).length
 }
+
+const sellsPlans = ({ ports }: DashboardContext): boolean =>
+  ports.firstPlan.id === DASHBOARD_FREE_PLAN.id
 
 const madeFree = async (
   context: DashboardContext,
@@ -103,12 +112,18 @@ const madeFree = async (
       slug: slugOf(input.name) || id,
       image,
       named: true,
+      usage: await closedCountsOf(store, ports, user.id),
     }),
   )
   await store.put(
     DASHBOARD_COLLECTIONS.MEMBERS,
     ownerOf(ports, user, id, ports.id(DASHBOARD_ID_PREFIXES.MEMBER)),
   )
+  if (sellsPlans(context) && (await freeOwned(context, user.id)) > 1) {
+    await store.removeWorkspace(id)
+    await droppedPicture(ports, image, null)
+    throw refused(DASHBOARD_REFUSALS.WORKSPACE_LIMIT)
+  }
   if (kept) await workspacePictureCounted(store, ports.now(), id, kept)
   return {
     id,
@@ -138,8 +153,9 @@ export const createWorkspace = async (
     image: actor.image,
     twoFactor: actor.twoFactor === true,
   }
-  const sold = ports.firstPlan.id === DASHBOARD_FREE_PLAN.id
-  if (!sold || !(await ownsFree(context, actor.userId))) return madeFree(context, user, input)
+  if (!sellsPlans(context) || (await freeOwned(context, actor.userId)) === 0) {
+    return madeFree(context, user, input)
+  }
   if (!input.planId) throw refused(DASHBOARD_REFUSALS.WORKSPACE_LIMIT)
   const billing = ports.billing
   if (!billing) throw refused(DASHBOARD_REFUSALS.BILLING_OFF)

@@ -21,6 +21,7 @@ import {
   DASHBOARD_SCOPES,
   DASHBOARD_SIGN_UPS,
 } from '#api/constants/dashboard-sets'
+import { changedRow } from '#api/lib/dashboard/changed-row'
 import { refused } from '#api/lib/dashboard/errors'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import {
@@ -35,6 +36,7 @@ import type {
   DashboardServerRow,
   DashboardStore,
 } from '#api/types/interfaces/dashboard'
+import type { DashboardFieldValue } from '#api/types/types/dashboard'
 import { z } from 'zod'
 
 export const serverSeed = (ports: DashboardPorts): DashboardServerRow => ({
@@ -63,17 +65,21 @@ export const serverRowOf = async (
   return held ?? serverSeed(ports)
 }
 
-export const serverKept = (
+export const serverOwnerNamed = async (
   store: DashboardStore,
   ports: DashboardPorts,
-  row: DashboardServerRow,
-): Promise<DashboardServerRow> => {
+  ownerUserId: string,
+  when?: Record<string, DashboardFieldValue>,
+): Promise<boolean> => {
   const now = ports.now()
-  return store.put(DASHBOARD_COLLECTIONS.SERVER, {
-    ...row,
-    createdAt: row.createdAt || now,
-    updatedAt: now,
+  const first = { ...serverSeed(ports), createdAt: now, updatedAt: now, ownerUserId }
+  if (await store.insert(DASHBOARD_COLLECTIONS.SERVER, first)) return true
+  const named = await store.amend(DASHBOARD_COLLECTIONS.SERVER, first.workspaceId, first.id, {
+    at: now,
+    when,
+    set: { ownerUserId },
   })
+  return named !== null
 }
 
 export const serverOwns = (context: DashboardContext, row: DashboardServerRow): boolean =>
@@ -222,14 +228,20 @@ export const updateServer = async (
   const held = await serverRowOf(store, ports)
   if (!serverOwns(context, held)) throw refused(DASHBOARD_REFUSALS.SERVER_OWNER_ONLY)
   const sending = await serverSendingAfter(context, held, input)
-  const kept = await serverKept(store, ports, {
-    ...held,
-    ...sending,
-    signUps: input.signUps ?? held.signUps,
-    limits: limitsAfter(held.limits, input.limits ?? {}),
+  const changed = await changedRow(store, DASHBOARD_COLLECTIONS.SERVER, {
+    read: () => store.get(DASHBOARD_COLLECTIONS.SERVER, held.workspaceId, held.id),
+    change: (row) => ({
+      ...row,
+      ...sending,
+      updatedAt: ports.now(),
+      signUps: input.signUps ?? row.signUps,
+      limits: limitsAfter(row.limits, input.limits ?? {}),
+    }),
+    held: () => ({ ownerUserId: actor.userId }),
   })
+  if (!changed) throw refused(DASHBOARD_REFUSALS.SERVER_OWNER_ONLY)
   if (sending) noteServerSendingChanged(store)
-  return serverViewOf(context, kept)
+  return serverViewOf(context, changed.after)
 }
 
 export const inspectServer = async (context: DashboardContext) => {

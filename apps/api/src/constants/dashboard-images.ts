@@ -188,6 +188,10 @@ export const DASHBOARD_IMAGE_LEASE_MS: number = 300_000
 
 export const DASHBOARD_IMAGES_PER_TICK: number = 10
 
+export const DASHBOARD_IMAGE_LANES: number = 3
+
+export const DASHBOARD_IMAGE_TICK_MS: number = 20_000
+
 export const DASHBOARD_IMAGE_ID_LENGTH: number = 24
 
 export const DASHBOARD_IMAGE_ID_SEPARATOR: string = '\n'
@@ -240,11 +244,13 @@ export const DASHBOARD_IMAGE_REQUEST_HEADERS: Record<string, string> = {
 export const DASHBOARD_IMAGE_TAG: RegExp = /<img\b[^<>]*?\ssrc\s*=\s*(["'])([^"'<>]*)\1/gi
 
 export const DASHBOARD_MARKDOWN_IMAGE: RegExp =
-  /!\[[^\]\n]*\]\(\s*<?([^\s<>()]+)>?(?:\s+(?:"[^"\n]*"|'[^'\n]*'|\([^)\n]*\)))?\s*\)/g
+  /!\[[^\]\n]*(?:\]\(\s*<?([^\s<>()]+)>?(?:\s+(?:"[^"\n]*"|'[^'\n]*'|\([^)\n]{0,1000}\)))?\s*\))?/g
 
-export const DASHBOARD_MARKDOWN_IMAGE_REFERENCE: RegExp = /!\[([^\]\n]*)\](?:\[([^\]\n]*)\])?(?![(:])/g
+export const DASHBOARD_MARKDOWN_IMAGE_REFERENCE: RegExp =
+  /!\[([^\]\n]*)(?:(\])(?:\[([^\]\n]*)\])?(?![(:]))?/g
 
-export const DASHBOARD_MARKDOWN_DEFINITION: RegExp = /^ {0,3}\[([^\]\n]+)\]:[ \t]*<?([^\s<>]+)>?/gm
+export const DASHBOARD_MARKDOWN_DEFINITION: RegExp =
+  /^ {0,3}\[([^\]\n\r\u2028\u2029]+)\]:[ \t]*<?([^\s<>]+)>?/gm
 
 export const DASHBOARD_MARKDOWN_LABEL_SPACES: RegExp = /\s+/g
 
@@ -254,21 +260,26 @@ export const DASHBOARD_IMAGE_SRC: RegExp =
 export const DASHBOARD_IMAGE_URL: RegExp =
   /(url\(\s*(?:["']|&quot;|&#x27;|&#39;|&apos;)?)(https:\/\/[^"'()<>\s]+?)((?:["']|&quot;|&#x27;|&#39;|&apos;)?\s*\))/gi
 
+export const DASHBOARD_IMAGE_SET: RegExp = /image-set\((?:&[a-z#0-9]+;|[^;{}])*/gi
+
+export const DASHBOARD_IMAGE_SET_TEXT: RegExp =
+  /([(,\s](?:["']|&quot;|&#x27;|&#39;|&apos;))(https:\/\/[^"'()<>\s]+?)(["']|&quot;|&#x27;|&#39;|&apos;)/gi
+
 export const DASHBOARD_IMAGE_BACKGROUND_TAG: RegExp =
   /(<[a-z][^<>]*?\sbackground\s*=\s*)(["'])([^"'<>]*)\2/gi
 
 export const DASHBOARD_IMAGE_STYLE_ATTRIBUTE: RegExp =
   /(<[a-z][^<>]*?\sstyle\s*=\s*)("[^"]*"|'[^']*')/gi
 
-export const DASHBOARD_IMAGE_STYLE_ELEMENT: RegExp = /(<style\b[^<>]*>)([\s\S]*?)(<\/style\s*>)/gi
+export const DASHBOARD_IMAGE_STYLE_ELEMENT: RegExp = /(<style\b[^<>]*>)([\s\S]*?)(<\/style\s*>|$)/gi
 
 export const DASHBOARD_FONT_FACE: RegExp = /@font-face\s*\{[^{}]*\}/gi
 
-export const DASHBOARD_IMAGE_ATTRIBUTE_TAIL: RegExp = /\s+(?:src|background)\s*=\s*$/i
+export const DASHBOARD_IMAGE_ATTRIBUTE_TAIL: RegExp = /\s(?:src|background)\s*=\s*$/i
 
 export const DASHBOARD_IMAGE_DROPPED: string = 'none'
 
-export const DASHBOARD_IMAGE_CSS_COMMENT: RegExp = /\/\*[\s\S]*?\*\//g
+export const DASHBOARD_IMAGE_CSS_COMMENT: RegExp = /\/\*[\s\S]*?(?:\*\/|$)/g
 
 export const DASHBOARD_IMAGE_CSS_DECLARATION: RegExp =
   /(?:^|[{;\s])((?:-[a-z]+-)?(?:background(?:-image)?|border-image(?:-source)?|list-style(?:-image)?|content))\s*:([^;{}]*)/gi

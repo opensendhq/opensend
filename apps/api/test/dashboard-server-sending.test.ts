@@ -7,6 +7,7 @@ import { DASHBOARD_GLOBAL_SCOPE, DASHBOARD_SERVER_ROW_ID } from '#api/constants/
 import { dashboardAuthFor } from '#api/lib/dashboard/auth'
 import {
   instanceHosted,
+  instanceOwner,
   instanceSending,
   instanceSendingChanged,
   makeInstanceOwner,
@@ -352,6 +353,57 @@ describe('how a server of one\'s own sends', () => {
       [KEY, NOWHERE],
     ])
     expect(await instanceSending(env)).toEqual({ way: 'platform', key: KEY })
+  })
+
+  const askedMeanwhile = () => {
+    const during: { act: (() => Promise<unknown>) | null } = { act: null }
+    const refused = async () => {
+      const { act } = during
+      during.act = null
+      await act?.()
+      return false
+    }
+    const world = worldOf({}, NOTHING, refused, async () => null)
+    const row = () => dashboardStoreFor(world.env).get('server', DASHBOARD_GLOBAL_SCOPE, DASHBOARD_SERVER_ROW_ID)
+    return { ...world, during, row }
+  }
+
+  test('keeps what its owner changes while the platform is asked about a key', async () => {
+    const { env, ownerIn, during, row } = askedMeanwhile()
+    const owner = await ownerIn()
+    expect((await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { signUps: 'open' })).body.signUps).toBe('open')
+    during.act = () =>
+      owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, {
+        signUps: 'closed',
+        limits: { contacts: 5 },
+        sending: 'openemail',
+        openEmailKey: OPEN_EMAIL_KEY,
+      })
+    const chosen = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, {
+      sending: 'platform',
+      platformKey: KEY,
+      limits: { members: 3 },
+    })
+    expect(chosen.status).toBe(200)
+    expect(chosen.body.signUps).toBe('closed')
+    expect(await row()).toMatchObject({ signUps: 'closed', limits: { contacts: 5, members: 3 }, sending: 'platform' })
+    expect((await row())?.openEmailKey).toBeTruthy()
+    expect(await instanceSending(env)).toEqual({ way: 'platform', key: KEY })
+  })
+
+  test('is not given back to an owner who lost it while the platform was asked about a key', async () => {
+    const { env, ownerIn, during, row } = askedMeanwhile()
+    const owner = await ownerIn()
+    during.act = () => makeInstanceOwner(env, { email: 'next@example.com', password: PASSWORD })
+    const chosen = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, {
+      sending: 'platform',
+      platformKey: KEY,
+      signUps: 'open',
+    })
+    expect(chosen.status).toBe(403)
+    expect(await instanceOwner(env)).toBe('next@example.com')
+    expect(await row()).toMatchObject({ signUps: 'closed', sending: null, platformKey: null })
+    expect((await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { signUps: 'open' })).status).toBe(403)
   })
 
   test('says nothing can be chosen where the product is hosted for you', async () => {

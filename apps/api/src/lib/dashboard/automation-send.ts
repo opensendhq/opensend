@@ -7,10 +7,14 @@ import {
   workspaceNow,
 } from '#api/lib/dashboard/plan-usage'
 import {
+  DASHBOARD_ANSWERED_ENOUGH,
+  DASHBOARD_AUTOMATIC_ANSWER,
+  DASHBOARD_AUTOMATIC_HEADER,
   DASHBOARD_AUTOMATION_EMAIL_SALT,
   DASHBOARD_AUTOMATION_PAUSE_REASONS,
   DASHBOARD_AUTOMATION_STATUSES,
   DASHBOARD_EMAIL_CAME_EMPTY,
+  DASHBOARD_EMAIL_NOT_ONE_ADDRESS,
   DASHBOARD_NO_PROVIDER,
   DASHBOARD_PROBLEM_EMPTY_EMAIL,
   DASHBOARD_PROBLEM_LIMIT,
@@ -45,7 +49,7 @@ import {
   DASHBOARD_EMAIL_SENT_DETAIL,
   DASHBOARD_LIMIT_IDS,
 } from '#api/constants/dashboard'
-import { DASHBOARD_LINE_BREAKS } from '#api/constants/dashboard-emails'
+import { DASHBOARD_EMAIL_HEADER_VALUE } from '#api/constants/dashboard-emails'
 import {
   DASHBOARD_COLLECTIONS,
   DASHBOARD_CONTACT_STATUSES,
@@ -71,10 +75,18 @@ import { publishedTemplateOf } from '#api/lib/dashboard/email-draft'
 import { emailPlain } from '#api/lib/dashboard/email-shape'
 import { topicLeaveOf } from '#api/lib/dashboard/email-topic'
 import { handOver } from '#api/lib/dashboard/hand-over'
+import { answeredEnough, echoExpected } from '#api/lib/dashboard/mail-loops'
 import { countMetric } from '#api/lib/dashboard/metrics'
 import { dashboardKeyedId } from '#api/lib/dashboard/ports'
 import { sandboxOutcomeOf } from '#api/lib/dashboard/sandbox'
-import { filledSlots, slotsIn } from '#api/lib/dashboard/slots'
+import { bareAddressOf, holdsOneAddress } from '#api/lib/dashboard/sender'
+import { letterThatFits } from '#api/lib/dashboard/letter-size'
+import {
+  filledSlots,
+  filledSubject,
+  slotsIn,
+  slotsWithoutValue,
+} from '#api/lib/dashboard/slots'
 import { templateBodyOf } from '#api/lib/dashboard/template-body'
 import type {
   DashboardAutomationRunRow,
@@ -122,8 +134,9 @@ const onTopic = (frame: DashboardStepFrame): boolean =>
   Boolean(frame.step.topicId) && !frame.step.to && !frame.run.test
 
 const readerOf = async (frame: DashboardStepFrame): Promise<DashboardContactRow | null> => {
-  const { run, person, session } = frame
-  if (person.contact || !onTopic(frame)) return person.contact
+  const { run, person, session, step } = frame
+  const asked = onTopic(frame) || (honorsUnsubscribes(frame) && !step.to)
+  if (person.contact || !asked) return person.contact
   return contactByEmail(session.store, run.workspaceId, run.email)
 }
 
@@ -169,23 +182,32 @@ const renderedOf = (
   const html = bodyWithLink(source.html, link, dashboardUnsubscribeFooterHtml)
   const text = bodyWithLink(source.text, link, dashboardUnsubscribeFooterText)
   const needed = [...new Set([...slotsIn(source.subject), ...slotsIn(html ?? ''), ...slotsIn(text ?? '')])]
-  const missing = needed.filter((name) => values[name] === undefined)
+  const missing = slotsWithoutValue(needed, values)
   if (missing.length > 0) return missing
-  const subject = filledSlots(source.subject, values, false).replace(DASHBOARD_LINE_BREAKS, ' ').trim()
+  const subject = filledSubject(source.subject, values)
   if (!subject) return null
   return {
     subject: frame.run.test ? `${DASHBOARD_TEST_SUBJECT}${subject}` : subject,
-    html: html === null ? null : filledSlots(html, values, true),
-    text: text === null ? null : filledSlots(text, values, false),
+    ...letterThatFits({
+      html: html === null ? null : filledSlots(html, values, true),
+      text: text === null ? null : filledSlots(text, values, false),
+    }),
     templateId: source.templateId,
   }
 }
 
-const threadHeaders = (frame: DashboardStepFrame): Record<string, string> => {
+const answersMail = ({ run }: DashboardStepFrame): boolean =>
+  run.source === DASHBOARD_SYSTEM_EVENTS.EMAIL_RECEIVED
+
+const answerHeaders = (frame: DashboardStepFrame): Record<string, string> => {
+  if (!answersMail(frame)) return {}
   const replied = frame.run.data[DASHBOARD_REPLY_DATA_KEY]
-  return frame.run.source === DASHBOARD_SYSTEM_EVENTS.EMAIL_RECEIVED && typeof replied === 'string' && replied
-    ? { [DASHBOARD_REPLY_HEADER]: replied, [DASHBOARD_REFERENCES_HEADER]: replied }
-    : {}
+  return {
+    [DASHBOARD_AUTOMATIC_HEADER]: DASHBOARD_AUTOMATIC_ANSWER,
+    ...(typeof replied === 'string' && DASHBOARD_EMAIL_HEADER_VALUE.test(replied)
+      ? { [DASHBOARD_REPLY_HEADER]: replied, [DASHBOARD_REFERENCES_HEADER]: replied }
+      : {}),
+  }
 }
 
 const limitStep = (
@@ -247,8 +269,9 @@ export const sendStepEmail = async (frame: DashboardStepFrame): Promise<Dashboar
       until: windowOpensAt(settings.window, now, zone),
     }
   }
-  const marketing = honorsUnsubscribes(frame) && Boolean(person.contact) && !step.to
-  if (marketing && person.contact?.status === DASHBOARD_CONTACT_STATUSES.UNSUBSCRIBED) {
+  const reader = await readerOf(frame)
+  const marketing = honorsUnsubscribes(frame) && Boolean(reader) && !step.to
+  if (marketing && reader?.status === DASHBOARD_CONTACT_STATUSES.UNSUBSCRIBED) {
     return {
       move: DASHBOARD_STEP_MOVES.END,
       outcome: DASHBOARD_STEP_OUTCOMES.SKIPPED,
@@ -259,7 +282,6 @@ export const sendStepEmail = async (frame: DashboardStepFrame): Promise<Dashboar
   }
   const topical = onTopic(frame)
   const topic = topical ? await topicRowOf(session, run.workspaceId, step.topicId ?? '') : null
-  const reader = await readerOf(frame)
   const skip = topical ? topicSkipOf(topic, reader) : null
   if (skip !== null) {
     return {
@@ -303,8 +325,31 @@ export const sendStepEmail = async (frame: DashboardStepFrame): Promise<Dashboar
     ),
     [DASHBOARD_UNSUBSCRIBE_KEY]: link,
   }
-  const to = step.to ? filledSlots(step.to, values, false) : run.email
+  const to = step.to ? filledSlots(step.to, values, false).trim() : run.email
+  const answersTo = step.replyTo ? filledSlots(step.replyTo, values, false).trim() : ''
+  if (!holdsOneAddress(to) || (answersTo && !holdsOneAddress(answersTo))) {
+    return {
+      move: DASHBOARD_STEP_MOVES.END,
+      outcome: DASHBOARD_STEP_OUTCOMES.FAILED,
+      detail: DASHBOARD_EMAIL_NOT_ONE_ADDRESS,
+      status: DASHBOARD_RUN_STATUSES.FAILED,
+      reason: DASHBOARD_RUN_REASONS.STEP_FAILED,
+    }
+  }
   const simulated = simulatedFor(run.email, to)
+  const answers = answersMail(frame) && !run.test && !simulated
+  if (
+    answers &&
+    bareAddressOf(to) === run.email &&
+    (await answeredEnough(store, ports, run.workspaceId, to))
+  ) {
+    return {
+      move: DASHBOARD_STEP_MOVES.NEXT,
+      outcome: DASHBOARD_STEP_OUTCOMES.SKIPPED,
+      detail: DASHBOARD_ANSWERED_ENOUGH,
+      to: step.next ?? null,
+    }
+  }
   const counted = marketing ? DASHBOARD_LIMIT_IDS.MARKETING : DASHBOARD_LIMIT_IDS.TRANSACTIONAL
   const workspace = await workspaceNow(store, now, run.workspaceId)
   if (!simulated && workspace && emailRoomOf(workspace, counted) < 1) {
@@ -345,9 +390,7 @@ export const sendStepEmail = async (frame: DashboardStepFrame): Promise<Dashboar
     broadcastId: null,
     providerId: null,
     ...emailPlain(),
-    replyTo: step.replyTo
-      ? filledSlots(step.replyTo, values, false)
-      : live?.replyTo || workspace?.replyTo || null,
+    replyTo: step.replyTo ? answersTo : live?.replyTo || workspace?.replyTo || null,
     templateId: rendered.templateId,
     topicId: topic?.id ?? null,
     automation: run.test
@@ -359,6 +402,9 @@ export const sendStepEmail = async (frame: DashboardStepFrame): Promise<Dashboar
   }
   const taking = simulated ? null : await takeEmails(store, ports, run.workspaceId, counted, 1)
   if (!simulated && !taking) return limitStep(frame, workspace, counted)
+  if (answers) {
+    await echoExpected(store, ports, { from, to }, run.depth + 1)
+  }
   const { letter: sent, handed } = await whileTaken(store, ports, taking, () =>
     handOver(
       store,
@@ -368,7 +414,7 @@ export const sendStepEmail = async (frame: DashboardStepFrame): Promise<Dashboar
         files: [],
         dedupe,
         bulk: marketing,
-        headers: { ...threadHeaders(frame), ...unsubscribeHeadersOf(link) },
+        headers: { ...answerHeaders(frame), ...unsubscribeHeadersOf(link) },
       },
       { opens: domain.openTracking, clicks: domain.clickTracking },
     ),

@@ -51,6 +51,7 @@ export const DASHBOARD_ASK_SECRET_FIELDS: readonly string[] = [
   'apiKey',
   'credential',
   'downloadUrl',
+  'inlineUrl',
   'invitationUrl',
 ]
 

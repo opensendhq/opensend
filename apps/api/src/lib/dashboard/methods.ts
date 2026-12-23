@@ -1,5 +1,10 @@
 import { accountGet, accountUpdate } from '#api/lib/dashboard/account'
 import { accountEdit, accountVerify } from '#api/lib/dashboard/account-email'
+import {
+  accountDecline,
+  accountInspect,
+  accountJoin,
+} from '#api/lib/dashboard/account-invitations'
 import { accountRemove } from '#api/lib/dashboard/account-remove'
 import {
   suppressionsCreate,
@@ -341,6 +346,9 @@ const everyMethod: readonly DashboardMethod[] = [
   listedMethod(accountEdit),
   listedMethod(accountVerify),
   listedMethod(accountRemove),
+  listedMethod(accountInspect),
+  listedMethod(accountJoin),
+  listedMethod(accountDecline),
   listedMethod(membersInspect),
   listedMethod(membersEdit),
   listedMethod(askSend),

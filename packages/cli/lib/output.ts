@@ -59,18 +59,29 @@ export const cleanText = (text: string): string => {
 const hiddenInJson = (code: number): boolean =>
   within(CLI_UNSEEN, code) || (code >= CLI_DELETE_CODE && code < CLI_C1_TO)
 
+const escapedUnits = (char: string): string => {
+  let escaped = ''
+  for (let index = 0; index < char.length; index += 1) {
+    const digits = char
+      .charCodeAt(index)
+      .toString(CLI_HEX_RADIX)
+      .padStart(CLI_UNICODE_ESCAPE_DIGITS, CLI_UNICODE_ESCAPE_PAD)
+    escaped += `${CLI_UNICODE_ESCAPE}${digits}`
+  }
+  return escaped
+}
+
 export const jsonText = (value: unknown): string => {
   const text = JSON.stringify(value, null, CLI_INDENT) ?? String(value)
   let safe = ''
   let from = 0
-  for (let index = 0; index < text.length; index += 1) {
-    const code = text.charCodeAt(index)
-    if (!hiddenInJson(code)) continue
-    const digits = code
-      .toString(CLI_HEX_RADIX)
-      .padStart(CLI_UNICODE_ESCAPE_DIGITS, CLI_UNICODE_ESCAPE_PAD)
-    safe += `${text.slice(from, index)}${CLI_UNICODE_ESCAPE}${digits}`
-    from = index + 1
+  let index = 0
+  for (const char of text) {
+    if (hiddenInJson(pointOf(char))) {
+      safe += `${text.slice(from, index)}${escapedUnits(char)}`
+      from = index + char.length
+    }
+    index += char.length
   }
   return from === 0 ? text : `${safe}${text.slice(from)}`
 }

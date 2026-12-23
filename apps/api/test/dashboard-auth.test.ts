@@ -15,6 +15,7 @@ import { dashboardPorts } from '#api/lib/dashboard/ports'
 import { d1DashboardStore } from '#api/lib/dashboard/store-d1'
 import { memoryDashboardStore } from '#api/lib/dashboard/store-memory'
 import { dashboardGroupApp } from '#api/routes/dashboard-group'
+import { joinedInvitations } from '#api/testing/invitations'
 import { sqliteD1 } from '#api/testing/sqlite-d1'
 import type {
   DashboardBotCheckPort,
@@ -357,6 +358,7 @@ describe.each(['memory', 'd1'])('signing in on the %s store', (kind) => {
     await ada.call('POST', API_PATHS.DASHBOARD_MEMBERS, { email: 'linus@example.org', role: 'admin' })
     const linus = browser()
     await linus.signIn('linus@example.org')
+    expect(await joinedInvitations(linus.call)).toEqual([200])
     const there = { 'x-workspace': home.body.id }
     expect((await linus.call('GET', API_PATHS.DASHBOARD_DOMAINS, undefined, there)).body.total).toBe(1)
     const close = (name: string) => `${API_PATHS.DASHBOARD_WORKSPACE}?confirm=${encodeURIComponent(name)}`
@@ -421,16 +423,24 @@ describe.each(['memory', 'd1'])('signing in on the %s store', (kind) => {
 
     const linus = browser()
     await linus.signIn('linus@example.org')
+    const own = await linus.call('GET', API_PATHS.DASHBOARD_ACCOUNT)
+    expect(own.body.workspaces.map((entry: any) => entry.name)).toEqual(["linus's workspace"])
+    expect(await joinedInvitations(linus.call)).toEqual([200])
     const account = await linus.call('GET', API_PATHS.DASHBOARD_ACCOUNT)
-    expect(account.body.workspaces).toEqual([
-      { id: home.body.id, name: "ada's workspace", image: null, plan: 'pro', role: 'viewer', current: true },
-    ])
-    const seen = await linus.call('GET', API_PATHS.DASHBOARD_WORKSPACE)
+    expect(account.body.workspaces).toHaveLength(2)
+    expect(account.body.workspaces.find((entry: any) => entry.id === home.body.id)).toMatchObject({
+      name: "ada's workspace",
+      image: null,
+      plan: 'pro',
+      role: 'viewer',
+    })
+    const inside = { 'x-workspace': home.body.id }
+    const seen = await linus.call('GET', API_PATHS.DASHBOARD_WORKSPACE, undefined, inside)
     expect(seen.body.viewer.role).toBe('viewer')
-    expect((await linus.call('GET', API_PATHS.DASHBOARD_DOMAINS)).body.total).toBe(1)
-    const refused = await linus.call('POST', API_PATHS.DASHBOARD_DOMAINS, { name: 'two.example.com' })
+    expect((await linus.call('GET', API_PATHS.DASHBOARD_DOMAINS, undefined, inside)).body.total).toBe(1)
+    const refused = await linus.call('POST', API_PATHS.DASHBOARD_DOMAINS, { name: 'two.example.com' }, inside)
     expect(refused.status).toBe(403)
-    expect((await linus.call('POST', API_PATHS.DASHBOARD_API_KEYS, { name: 'Mine' })).status).toBe(403)
+    expect((await linus.call('POST', API_PATHS.DASHBOARD_API_KEYS, { name: 'Mine' }, inside)).status).toBe(403)
 
     const team = await ada.call('GET', API_PATHS.DASHBOARD_MEMBERS)
     const row = team.body.data.find((member: any) => member.email === 'linus@example.org')
@@ -439,13 +449,11 @@ describe.each(['memory', 'd1'])('signing in on the %s store', (kind) => {
       role: 'admin',
     })
     expect(promoted.body.role).toBe('admin')
-    expect((await linus.call('POST', API_PATHS.DASHBOARD_DOMAINS, { name: 'two.example.com' })).status).toBe(200)
+    expect((await linus.call('POST', API_PATHS.DASHBOARD_DOMAINS, { name: 'two.example.com' }, inside)).status).toBe(200)
 
     const removed = await ada.call('DELETE', fillPath(API_PATHS.DASHBOARD_MEMBER, { id: row.id }))
     expect(removed.status).toBe(200)
-    const after = await linus.call('GET', API_PATHS.DASHBOARD_WORKSPACE, undefined, {
-      'x-workspace': home.body.id,
-    })
+    const after = await linus.call('GET', API_PATHS.DASHBOARD_WORKSPACE, undefined, inside)
     expect(after.status).toBe(200)
     expect(after.body.id).not.toBe(home.body.id)
     expect(after.body.name).toBe("linus's workspace")
@@ -466,6 +474,7 @@ describe.each(['memory', 'd1'])('signing in on the %s store', (kind) => {
       'x-workspace': adas.body.id,
     })
     expect(before.body.id).toBe(graces.body.id)
+    expect(await joinedInvitations(grace.call)).toEqual([200])
     const account = await grace.call('GET', API_PATHS.DASHBOARD_ACCOUNT)
     expect(account.body.workspaces.map((entry: any) => [entry.name, entry.role]).sort()).toEqual([
       ["ada's workspace", 'member'],
@@ -558,6 +567,7 @@ describe.each(['memory', 'd1'])('signing in with Google or GitHub on the %s stor
       devCodes: false,
       botCheck: null,
       terms: true,
+      invitedOnly: false,
     })
     const on = worldOf(kind, { env: SOCIAL }).browser()
     expect((await on.call('GET', API_PATHS.DASHBOARD_SIGN_IN_OPTIONS)).body).toEqual({
@@ -568,6 +578,7 @@ describe.each(['memory', 'd1'])('signing in with Google or GitHub on the %s stor
       devCodes: false,
       botCheck: null,
       terms: true,
+      invitedOnly: false,
     })
     const { begun } = await start(off, 'github')
     expect(begun.status).toBeGreaterThanOrEqual(400)
@@ -793,6 +804,7 @@ describe.each(['memory', 'd1'])('the edges of signing in on the %s store', (kind
       devCodes: true,
       botCheck: null,
       terms: true,
+      invitedOnly: false,
     })
     const none = await dev.call('GET', `${API_PATHS.DASHBOARD_SIGN_IN_DEV_CODE}?email=ada@example.com`)
     expect(none.status).toBe(404)
@@ -824,6 +836,7 @@ describe.each(['memory', 'd1'])('the edges of signing in on the %s store', (kind
       devCodes: false,
       botCheck: null,
       terms: true,
+      invitedOnly: false,
     })
     const refused = await live.call('POST', API_PATHS.DASHBOARD_AUTH_SEND_CODE, {
       email: 'ada@example.com',
@@ -853,6 +866,7 @@ describe.each(['memory', 'd1'])('the edges of signing in on the %s store', (kind
       devCodes: false,
       botCheck: null,
       terms: false,
+      invitedOnly: false,
     })
     const asked = await visitor.call('POST', API_PATHS.DASHBOARD_AUTH_SEND_CODE, {
       email: 'ada@example.com',

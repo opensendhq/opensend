@@ -1,5 +1,10 @@
 import { accountGet, accountUpdate } from '#api/lib/dashboard/account'
 import { accountEdit, accountVerify } from '#api/lib/dashboard/account-email'
+import {
+  accountDecline,
+  accountInspect,
+  accountJoin,
+} from '#api/lib/dashboard/account-invitations'
 import { accountRemove } from '#api/lib/dashboard/account-remove'
 import {
   apiKeysCreate,
@@ -384,5 +389,8 @@ export const dashboardRouter = dashboardTrpcRouter({
     edit: dashboardMutation(accountEdit),
     verify: dashboardMutation(accountVerify),
     remove: dashboardMutation(accountRemove),
+    inspect: dashboardQuery(accountInspect),
+    join: dashboardMutation(accountJoin),
+    decline: dashboardMutation(accountDecline),
   }),
 })

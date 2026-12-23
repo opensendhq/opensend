@@ -5,6 +5,7 @@ import {
   DASHBOARD_SURFACE_PATHS,
   SITE_SURFACE_ORIGIN,
   SURFACE_HAS_SITE,
+  SURFACE_LEADING_SLASHES,
   SURFACE_TRAILING_SLASHES,
 } from '@/constants/web-surfaces'
 import type { WebSurfacePlace } from '@/types/interfaces/web-surfaces'
@@ -19,7 +20,9 @@ export const ofTheDashboard = (pathname: string): boolean =>
 
 export const withoutLegacyPrefix = (pathname: string): string | null =>
   under(pathname, APP_PATHS.DASHBOARD_LEGACY)
-    ? pathname.slice(APP_PATHS.DASHBOARD_LEGACY.length) || APP_PATHS.DASHBOARD
+    ? pathname
+        .slice(APP_PATHS.DASHBOARD_LEGACY.length)
+        .replace(SURFACE_LEADING_SLASHES, APP_PATHS.DASHBOARD) || APP_PATHS.DASHBOARD
     : null
 
 export const surfaceTargetOf = ({ pathname, search, hash }: WebSurfacePlace): string | null => {

@@ -8,6 +8,7 @@ import {
   DASHBOARD_CONTENT_ID_MAX,
   DASHBOARD_CONTENT_ID_PREFIX,
 } from '#api/constants/dashboard-content-ids'
+import { DASHBOARD_ATTACHMENTS_MAX } from '#api/constants/dashboard-emails'
 import type { DashboardContentIds } from '#api/types/interfaces/dashboard-content-ids'
 
 export const isContentId = (id: string): boolean =>
@@ -87,6 +88,9 @@ export const lenientContentIds = (
   html: string | undefined,
   given: readonly (string | undefined)[],
 ): DashboardContentIds => {
+  if (given.length > DASHBOARD_ATTACHMENTS_MAX) {
+    return { html, ids: given.map(() => undefined) }
+  }
   const repeats = repeatedContentIds(given)
   const taken = new Set(
     given.flatMap((id) => (id !== undefined && isContentId(id) ? [id.toLowerCase()] : [])),

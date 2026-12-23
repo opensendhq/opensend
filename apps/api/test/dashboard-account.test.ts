@@ -7,8 +7,11 @@ import {
   DASHBOARD_EMAIL_TRIES_PER_WINDOW,
 } from '#api/constants/dashboard-account'
 import { DASHBOARD_COLLECTIONS } from '#api/constants/dashboard-sets'
+import { DASHBOARD_FRESH_SIGN_IN_MS } from '#api/constants/dashboard-two-factor'
 import { fillPath } from '#api/constants/paths'
+import { emailCodeFor } from '#api/lib/dashboard/account-email'
 import { createDashboardAuth } from '#api/lib/dashboard/auth'
+import { closedCountsKept } from '#api/lib/dashboard/closed-counts'
 import { serverRowOf } from '#api/lib/dashboard/server'
 import { dashboardPorts } from '#api/lib/dashboard/ports'
 import { signedWith } from '#api/lib/dashboard/seal'
@@ -16,9 +19,11 @@ import { d1DashboardStore } from '#api/lib/dashboard/store-d1'
 import { memoryDashboardStore } from '#api/lib/dashboard/store-memory'
 import { totpCodeAt, totpStepAt } from '#api/lib/dashboard/totp'
 import { dashboardGroupApp } from '#api/routes/dashboard-group'
+import { joinedInvitations } from '#api/testing/invitations'
 import { sqliteD1 } from '#api/testing/sqlite-d1'
 import type {
   DashboardApiKeyRow,
+  DashboardContext,
   DashboardEnv,
   DashboardPorts,
   DashboardStore,
@@ -87,13 +92,13 @@ const worldOf = (kind: string, changes: Partial<DashboardPorts> = {}) => {
     browsers += 1
     const address = `203.0.113.${browsers}`
     const jar = new Map<string, string>()
-    const call = async (method: string, path: string, body?: unknown) => {
+    const call = async (method: string, path: string, body?: unknown, origin: string = APP) => {
       const answer = await app.fetch(
         new Request(`${API}${path}`, {
           method,
           redirect: 'manual',
           headers: {
-            origin: APP,
+            origin,
             'cf-connecting-ip': address,
             ...(body === undefined ? {} : { 'content-type': 'application/json' }),
             ...(jar.size ? { cookie: [...jar].map(([name, value]) => `${name}=${value}`).join('; ') } : {}),
@@ -147,7 +152,7 @@ const worldOf = (kind: string, changes: Partial<DashboardPorts> = {}) => {
     return code
   }
 
-  return { browser, store, ports, sent, clock, codeIn, twoFactorOn }
+  return { auth, browser, db, store, ports, sent, clock, codeIn, twoFactorOn }
 }
 
 const CODE_MAIL = /is your code to sign in/
@@ -229,6 +234,7 @@ for (const kind of ['memory', 'd1']) {
       world.clock.ahead += 2 * DASHBOARD_EMAIL_CODE_WINDOW_MS
       const late = await ada.call('POST', API_PATHS.DASHBOARD_ACCOUNT_EMAIL_VERIFY, { email: 'ada@example.org', code })
       expect(late.body.error.code).toBe('email_code')
+      await ada.signIn('ada@example.com')
       await ada.call('POST', API_PATHS.DASHBOARD_ACCOUNT_EMAIL, { email: 'ada@example.org' })
       const fresh = world.codeIn('ada@example.org', CODE_MAIL)
       world.clock.ahead += DASHBOARD_EMAIL_CODE_WINDOW_MS
@@ -283,6 +289,62 @@ for (const kind of ['memory', 'd1']) {
       expect(passed.status).toBe(200)
     })
 
+    test('asks for a recent sign-in where there is no second step, and mails nothing before that', async () => {
+      const world = worldOf(kind)
+      const ada = world.browser()
+      const id = await ada.signIn('ada@example.com')
+      const ask = () => ada.call('POST', API_PATHS.DASHBOARD_ACCOUNT_EMAIL, { email: 'ada@example.org' })
+      const mails = world.sent.length
+      world.clock.ahead += DASHBOARD_FRESH_SIGN_IN_MS + MINUTE
+      const stale = await ask()
+      expect([stale.status, stale.body.error.code]).toEqual([403, 'sign_in_stale'])
+      expect(world.sent).toHaveLength(mails)
+      await ada.call('GET', API_PATHS.DASHBOARD_ACCOUNT)
+      expect((await ask()).body.error.code).toBe('sign_in_stale')
+
+      expect(await ada.signIn('ada@example.com')).toBe(id)
+      world.clock.ahead += DASHBOARD_FRESH_SIGN_IN_MS - MINUTE
+      expect((await ask()).status).toBe(200)
+      const code = world.codeIn('ada@example.org', CODE_MAIL)
+      world.clock.ahead += 2 * MINUTE
+      const moved = await ada.call('POST', API_PATHS.DASHBOARD_ACCOUNT_EMAIL_VERIFY, { email: 'ada@example.org', code })
+      expect(moved.body.user).toMatchObject({ id, email: 'ada@example.org' })
+    })
+
+    test('takes the second step in place of a recent sign-in', async () => {
+      const world = worldOf(kind)
+      const ada = world.browser()
+      await ada.signIn('ada@example.com')
+      const code = await world.twoFactorOn(ada)
+      world.clock.ahead += 3 * DASHBOARD_FRESH_SIGN_IN_MS
+      const bare = await ada.call('POST', API_PATHS.DASHBOARD_ACCOUNT_EMAIL, { email: 'ada@example.org' })
+      expect([bare.status, bare.body.error.code]).toEqual([403, 'two_factor_code'])
+      const passed = await ada.call('POST', API_PATHS.DASHBOARD_ACCOUNT_EMAIL, {
+        email: 'ada@example.org',
+        twoFactorCode: await code(),
+      })
+      expect(passed.status).toBe(200)
+    })
+
+    test('signs every other browser out, and only of that person', async () => {
+      const world = worldOf(kind)
+      const [ada, phone, stolen, grace] = [world.browser(), world.browser(), world.browser(), world.browser()]
+      for (const browser of [ada, phone, stolen]) await browser.signIn('ada@example.com')
+      await grace.signIn('grace@example.com')
+      const seen = (browser: typeof ada) => browser.call('GET', API_PATHS.DASHBOARD_ACCOUNT)
+      await ada.call('POST', API_PATHS.DASHBOARD_ACCOUNT_EMAIL, { email: 'ada@example.org' })
+      const code = world.codeIn('ada@example.org', CODE_MAIL)
+      const wrong = code === '111111' ? '222222' : '111111'
+      await ada.call('POST', API_PATHS.DASHBOARD_ACCOUNT_EMAIL_VERIFY, { email: 'ada@example.org', code: wrong })
+      expect((await seen(stolen)).status).toBe(200)
+      const moved = await ada.call('POST', API_PATHS.DASHBOARD_ACCOUNT_EMAIL_VERIFY, { email: 'ada@example.org', code })
+      expect(moved.status).toBe(200)
+      expect((await seen(ada)).body.user.email).toBe('ada@example.org')
+      expect((await seen(phone)).status).toBe(401)
+      expect((await seen(stolen)).status).toBe(401)
+      expect((await seen(grace)).status).toBe(200)
+    })
+
     test('without a mail service, or when it refuses the code, nothing changes and the answer says why', async () => {
       const world = worldOf(kind)
       const ada = world.browser()
@@ -318,6 +380,129 @@ for (const kind of ['memory', 'd1']) {
       const blocked = await ada.call('POST', API_PATHS.DASHBOARD_ACCOUNT_EMAIL_VERIFY, { email: 'ada@example.org', code })
       expect([blocked.status, blocked.body.error.code]).toEqual([429, 'email_codes'])
     })
+
+    test('a code nobody was mailed is refused, even the right one', async () => {
+      const world = worldOf(kind)
+      const eve = world.browser()
+      const id = await eve.signIn('eve@example.com')
+      const context = { ports: world.ports } as unknown as DashboardContext
+      const window = Math.floor(Date.now() / DASHBOARD_EMAIL_CODE_WINDOW_MS)
+      const right = await emailCodeFor(context, id, 'lin@example.com', window)
+      const guessed = await eve.call('POST', API_PATHS.DASHBOARD_ACCOUNT_EMAIL_VERIFY, {
+        email: 'lin@example.com',
+        code: right,
+      })
+      expect([guessed.status, guessed.body.error.code]).toEqual([422, 'email_code'])
+      const held = world.ports.mail
+      world.ports.mail = async () => ({ accepted: false, detail: 'refused' })
+      await eve.call('POST', API_PATHS.DASHBOARD_ACCOUNT_EMAIL, { email: 'lin@example.com' })
+      world.ports.mail = held
+      const unmailed = await eve.call('POST', API_PATHS.DASHBOARD_ACCOUNT_EMAIL_VERIFY, {
+        email: 'lin@example.com',
+        code: right,
+      })
+      expect([unmailed.status, unmailed.body.error.code]).toEqual([422, 'email_code'])
+      expect((await eve.call('GET', API_PATHS.DASHBOARD_ACCOUNT)).body.user.email).toBe('eve@example.com')
+    })
+
+    test('a code moves the account once', async () => {
+      const world = worldOf(kind)
+      const ada = world.browser()
+      await ada.signIn('ada@example.com')
+      await ada.call('POST', API_PATHS.DASHBOARD_ACCOUNT_EMAIL, { email: 'ada@example.org' })
+      const first = world.codeIn('ada@example.org', CODE_MAIL)
+      const move = (email: string, code: string) =>
+        ada.call('POST', API_PATHS.DASHBOARD_ACCOUNT_EMAIL_VERIFY, { email, code })
+      expect((await move('ada@example.org', first)).status).toBe(200)
+      await ada.call('POST', API_PATHS.DASHBOARD_ACCOUNT_EMAIL, { email: 'ada@example.net' })
+      expect((await move('ada@example.net', world.codeIn('ada@example.net', CODE_MAIL))).status).toBe(200)
+      const again = await move('ada@example.org', first)
+      expect([again.status, again.body.error.code]).toEqual([422, 'email_code'])
+    })
+
+    test('who has an account cannot be asked for address after address', async () => {
+      const world = worldOf(kind)
+      const eve = world.browser()
+      await eve.signIn('eve@example.com')
+      await world.browser().signIn('grace@example.com')
+      const told: string[] = []
+      for (let index = 0; index < DASHBOARD_EMAIL_CODES_PER_HOUR + 3; index += 1) {
+        const asked = await eve.call('POST', API_PATHS.DASHBOARD_ACCOUNT_EMAIL, { email: 'grace@example.com' })
+        told.push(asked.body.error.code)
+      }
+      expect(told).toEqual([
+        ...Array.from({ length: DASHBOARD_EMAIL_CODES_PER_HOUR }, () => 'email_taken'),
+        ...Array.from({ length: 3 }, () => 'email_codes'),
+      ])
+    })
+
+    test('a wrong two-factor code counts against the network it came from', async () => {
+      const world = worldOf(kind)
+      const seen: (string | null)[] = []
+      const check = world.auth.twoFactorCheck
+      world.auth.twoFactorCheck = (person, code, request) => {
+        seen.push(request?.headers.get('cf-connecting-ip') ?? null)
+        return check(person, code, request)
+      }
+      const ada = world.browser()
+      await ada.signIn('ada@example.com')
+      await world.twoFactorOn(ada)
+      await ada.call('POST', API_PATHS.DASHBOARD_ACCOUNT_EMAIL, { email: 'ada@example.org', twoFactorCode: '000000' })
+      expect(seen).toEqual(['203.0.113.1'])
+    })
+  })
+
+  describe(`signing out everywhere else, on the ${kind} store`, () => {
+    const others = API_PATHS.DASHBOARD_AUTH_SIGN_OUT_OTHERS
+
+    test('ends every other session of the person, and leaves this one and everybody else alone', async () => {
+      const world = worldOf(kind)
+      const [ada, phone, laptop, grace] = [world.browser(), world.browser(), world.browser(), world.browser()]
+      for (const browser of [ada, phone, laptop]) await browser.signIn('ada@example.com')
+      await grace.signIn('grace@example.com')
+      expect(await ada.call('POST', others, {})).toEqual({ status: 200, body: { signedOut: true } })
+      const statuses = await Promise.all(
+        [ada, phone, laptop, grace].map(async (browser) => (await browser.call('GET', API_PATHS.DASHBOARD_ACCOUNT)).status),
+      )
+      expect(statuses).toEqual([200, 401, 401, 200])
+      expect((await ada.call('POST', others, {})).status).toBe(200)
+    })
+
+    test('answers nobody without a session, nobody who owes a code, and no other site', async () => {
+      const world = worldOf(kind)
+      expect((await world.browser().call('POST', others, {})).status).toBe(401)
+      const ada = world.browser()
+      await ada.signIn('ada@example.com')
+      expect((await ada.call('POST', others, {}, 'https://evil.example')).status).toBe(403)
+      await world.twoFactorOn(ada)
+      const thief = world.browser()
+      await thief.call('POST', API_PATHS.DASHBOARD_AUTH_SEND_CODE, { email: 'ada@example.com', type: 'sign-in' })
+      const half = await thief.call('POST', API_PATHS.DASHBOARD_AUTH_SIGN_IN_CODE, {
+        email: 'ada@example.com',
+        otp: world.codeIn('ada@example.com', /sign-in code/),
+      })
+      expect(half.status).toBe(200)
+      expect((await thief.call('POST', others, {})).status).toBe(403)
+      expect((await ada.call('GET', API_PATHS.DASHBOARD_ACCOUNT)).status).toBe(200)
+    })
+
+    test.if(kind === 'd1')('ends more sessions than the sign-in library reads at once', async () => {
+      const world = worldOf(kind)
+      const ada = world.browser()
+      const id = await ada.signIn('ada@example.com')
+      const rows = () => world.db!.raw.query('SELECT count(*) AS held FROM auth_sessions WHERE user_id = ?').get(id) as { held: number }
+      const insert = world.db!.raw.query(
+        'INSERT INTO auth_sessions (id, expires_at, token, created_at, updated_at, user_id) VALUES (?, ?, ?, ?, ?, ?)',
+      )
+      const later = Date.now() + 86_400_000
+      for (let index = 0; index < 250; index += 1) {
+        insert.run(`old_${index}`, later, `token_${index}`, Date.now(), Date.now(), id)
+      }
+      expect(rows().held).toBe(251)
+      expect((await ada.call('POST', others, {})).status).toBe(200)
+      expect(rows().held).toBe(1)
+      expect((await ada.call('GET', API_PATHS.DASHBOARD_ACCOUNT)).status).toBe(200)
+    })
   })
 
   describe(`leaving a workspace, on the ${kind} store`, () => {
@@ -332,7 +517,7 @@ for (const kind of ['memory', 'd1']) {
       const home = (await world.store.get(DASHBOARD_COLLECTIONS.WORKSPACES, shared, shared))!
       await world.store.put(DASHBOARD_COLLECTIONS.WORKSPACES, { ...home, plan: { ...home.plan, id: 'max', name: 'Max' } })
       const invited = await grace.call('POST', API_PATHS.DASHBOARD_MEMBERS, { email: 'ada@example.com', role: 'admin' })
-      await ada.call('GET', API_PATHS.DASHBOARD_ACCOUNT)
+      expect(await joinedInvitations(ada.call)).toEqual([200])
       await world.store.putMany(DASHBOARD_COLLECTIONS.API_KEYS, [
         keyRow('ada_program', shared, id),
         keyRow('ada_at_home', own, id),
@@ -372,6 +557,7 @@ for (const kind of ['memory', 'd1']) {
       if (!home) throw new Error('no workspace')
       await world.store.put(DASHBOARD_COLLECTIONS.WORKSPACES, { ...home, plan: { ...home.plan, id: 'max', name: 'Max' } })
       expect((await grace.call('POST', API_PATHS.DASHBOARD_MEMBERS, { email: 'ada@example.com', role: 'admin' })).status).toBe(200)
+      expect(await joinedInvitations(ada.call)).toEqual([200])
       const account = await ada.call('GET', API_PATHS.DASHBOARD_ACCOUNT)
       const own = account.body.workspaces.find((entry: { role: string }) => entry.role === 'owner').id
       expect(account.body.workspaces.map((entry: { id: string }) => entry.id).sort()).toEqual([own, shared].sort())
@@ -412,12 +598,20 @@ for (const kind of ['memory', 'd1']) {
         entries: [],
       })
 
+      const countsKept = async () => {
+        const asked = { workspaceId: DASHBOARD_GLOBAL_SCOPE, limit: 100, offset: 0 }
+        return (await world.store.list(DASHBOARD_COLLECTIONS.THROTTLES, asked)).rows.filter((row) => row.usage).length
+      }
+      await closedCountsKept(world.store, dashboardPorts(), id, own)
+      expect(await countsKept()).toBe(1)
+
       const wrong = await ada.leave({ confirm: 'someone@example.com' })
       expect([wrong.status, wrong.body.error.code]).toEqual([409, 'account_confirm'])
       const gone = await ada.leave({ confirm: 'Ada@Example.com' })
       expect(gone.status).toBe(200)
       expect(gone.body).toEqual({ object: 'account', id, deleted: true })
 
+      expect(await countsKept()).toBe(0)
       expect(await world.store.get(DASHBOARD_COLLECTIONS.WORKSPACES, own, own)).toBeNull()
       expect(await world.store.get(DASHBOARD_COLLECTIONS.WORKSPACES, shared, shared)).not.toBeNull()
       expect(await world.store.findMany(DASHBOARD_COLLECTIONS.MEMBERS, 'userId', id)).toEqual([])
@@ -451,7 +645,9 @@ for (const kind of ['memory', 'd1']) {
         await world.store.put(DASHBOARD_COLLECTIONS.WORKSPACES, { ...home, plan: { ...home.plan, id: 'max', name: 'Max' } })
         expect((await ada.call('POST', API_PATHS.DASHBOARD_MEMBERS, { email: 'grace@example.com', role: 'member' })).status).toBe(200)
       }
-      await world.browser().signIn('grace@example.com')
+      const grace = world.browser()
+      await grace.signIn('grace@example.com')
+      expect(await joinedInvitations(grace.call)).toEqual([200])
       const refused = await ada.leave({ confirm: 'ada@example.com' })
       expect([refused.status, refused.body.error.code]).toEqual([409, 'account_shared'])
       expect(await world.store.get(DASHBOARD_COLLECTIONS.WORKSPACES, workspace, workspace)).not.toBeNull()

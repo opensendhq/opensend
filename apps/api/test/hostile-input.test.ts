@@ -1,0 +1,281 @@
+import { describe, expect, test } from 'bun:test'
+import { DASHBOARD_ASK_DOCUMENT_CHARS_MAX, DASHBOARD_ASK_FILE_TYPES } from '#api/constants/dashboard-ask-files'
+import { DASHBOARD_BODY_MAX } from '#api/constants/dashboard'
+import { DASHBOARD_ATTACHMENTS_MAX } from '#api/constants/dashboard-emails'
+import {
+  DASHBOARD_DESIGN_CODE_MARKER,
+  DASHBOARD_DESIGN_PRELOADS,
+  DASHBOARD_DESIGN_TEXT_MAX,
+} from '#api/constants/dashboard-design'
+import { TRAILING_BLANKS } from '#api/constants/generals'
+import { documentText } from '#api/lib/dashboard/ask-documents'
+import { textWithoutSecrets } from '#api/lib/dashboard/ask-secrets'
+import { compileDesign } from '#api/lib/dashboard/design-render'
+import {
+  htmlFontAddresses,
+  htmlImageAddresses,
+  htmlImagesMentioned,
+  htmlImagesSwapped,
+  markdownImageAddresses,
+} from '#api/lib/dashboard/image-places'
+import { inboundPartsOf } from '#api/lib/dashboard/inbound-parts'
+import { lenientContentIds } from '#api/lib/dashboard/content-ids'
+import { filledSlots } from '#api/lib/dashboard/slots'
+import { zipFileOf } from '#api/testing/zip-file'
+import type { DashboardDesign } from '#api/types/interfaces/dashboard-design'
+import { join } from 'node:path'
+
+const LONGEST_MS = 3000
+const MEGABYTE = 1024 * 1024
+const PICTURE = 'https://pictures.example.com/a.png'
+const BLOCKS = join(import.meta.dir, '../../../packages/ui')
+
+const quickly = async <Answer>(read: () => Answer | Promise<Answer>): Promise<Answer> => {
+  const started = performance.now()
+  const answer = await read()
+  expect(performance.now() - started).toBeLessThan(LONGEST_MS)
+  return answer
+}
+
+const filled = (piece: string, length: number): string =>
+  piece.repeat(Math.ceil(length / piece.length)).slice(0, length)
+
+const folded = (value: string): string =>
+  Array.from({ length: Math.ceil(value.length / 50_000) }, (_, index) =>
+    value.slice(index * 50_000, (index + 1) * 50_000),
+  ).join('\r\n ')
+
+const partOf = async (headers: string[]) => {
+  const mail = [
+    'Content-Type: multipart/mixed; boundary=x',
+    '',
+    '--x',
+    ...headers,
+    '',
+    'abc',
+    '--x--',
+    '',
+  ].join('\r\n')
+  const body = new Blob([mail]).stream() as ReadableStream<Uint8Array>
+  const read = await quickly(() => inboundPartsOf(body, 32 * MEGABYTE))
+  return read.parts?.[0]
+}
+
+const bookOf = (sheet: string, strings = '', sheets = 1) =>
+  zipFileOf([
+    {
+      name: 'xl/workbook.xml',
+      content: `<workbook><sheets>${'<sheet name="One" r:id="rId1"/>'.repeat(sheets)}</sheets></workbook>`,
+    },
+    {
+      name: 'xl/_rels/workbook.xml.rels',
+      content: '<Relationships><Relationship Id="rId1" Target="worksheets/one.xml"/></Relationships>',
+    },
+    { name: 'xl/sharedStrings.xml', content: `<sst>${strings}</sst>` },
+    { name: 'xl/worksheets/one.xml', content: `<worksheet><sheetData>${sheet}</sheetData></worksheet>` },
+  ])
+
+const sheetText = async (book: Promise<Uint8Array>): Promise<string | null> => {
+  const bytes = await book
+  return quickly(() => documentText(DASHBOARD_ASK_FILE_TYPES.XLSX, bytes))
+}
+
+describe('a received mail with a header of a megabyte', () => {
+  test('is read once, whether the header is a name, blanks or comments', async () => {
+    const name = filled('a', MEGABYTE)
+    const named = await partOf([`Content-Type: application/pdf; name=${folded(name)}`, 'Content-ID: <a@b>'])
+    expect(named?.filename?.length).toBeGreaterThanOrEqual(name.length)
+    expect(named?.contentId).toBe('a@b')
+
+    const spaced = await partOf(['Content-Type: application/pdf', `Content-ID: <a${folded(filled(' ', MEGABYTE))}b>`])
+    expect(spaced?.contentId).toHaveLength(998)
+
+    const nested = await partOf([`Content-Type: application/pdf; ${folded(filled('(', MEGABYTE))}`, 'Content-ID: < a@b >'])
+    expect(nested?.contentId).toBe('a@b')
+  })
+})
+
+describe('a spreadsheet given to the assistant', () => {
+  test('that names a column past the last one adds its value and no empty cells', async () => {
+    expect(await sheetText(bookOf('<row r="1"><c r="ZZZZZZ1"><v>7</v></c></row>'))).toBe('[Sheet One]\n7')
+    expect(await sheetText(bookOf(`<row><c r="${filled('Z', MEGABYTE)}1"><v>7</v></c></row>`))).toBe('[Sheet One]\n7')
+    expect(await sheetText(bookOf('<row r="1"><c r="C1"><v>7</v></c></row>'))).toBe('[Sheet One]\n,,7')
+  })
+
+  test('is read as far as its text is shown, however much it unpacks to', async () => {
+    const wide = await sheetText(bookOf(filled('<row><c r="XFD1"><v>1</v></c></row>', 12 * MEGABYTE)))
+    expect(wide).toHaveLength(DASHBOARD_ASK_DOCUMENT_CHARS_MAX)
+    const repeated = await sheetText(
+      bookOf(`<row>${filled('<c t="s"><v>0</v></c>', 4 * MEGABYTE)}</row>`, `<si><t>${filled('"', 4 * MEGABYTE)}</t></si>`),
+    )
+    expect(repeated).toHaveLength(DASHBOARD_ASK_DOCUMENT_CHARS_MAX)
+    const again = await sheetText(bookOf(filled(' ', 12 * MEGABYTE), '', 20_000))
+    expect(again?.startsWith('[Sheet One]')).toBe(true)
+  })
+
+  test('whose elements never close is read once', async () => {
+    for (const piece of ['<row>', '<row', '<row><c>', '<row><c ']) {
+      expect(await sheetText(bookOf(filled(piece, 4 * MEGABYTE)))).toStartWith('[Sheet One]')
+    }
+    for (const piece of ['<si>', '<si', '<si><t>', '<si><rPh>']) {
+      const strings = filled(piece, 4 * MEGABYTE)
+      expect(await sheetText(bookOf('<row><c><v>7</v></c></row>', strings))).toBe('[Sheet One]\n7')
+    }
+  })
+
+  test('keeps an empty row, an empty text and an empty cell in their places', async () => {
+    const strings = '<si/><si><t/></si><si><r><t/></r><r><t>Ada</t></r></si>'
+    const sheet = '<row r="1"/><row r="2"><c r="A2" t="s"><v>2</v></c><c r="B2"/><c r="C2" t="s"><v>1</v></c><c r="D2"><v>4</v></c></row><row r="3"/>'
+    expect(await sheetText(bookOf(sheet, strings))).toBe('[Sheet One]\nAda,,,4')
+  })
+})
+
+describe('a body of the longest length a template takes', () => {
+  test('is searched for pictures once, and what is in it is found', async () => {
+    const image = `![A picture](${PICTURE} "Title")`
+    for (const piece of ['![', '[\r', '![a](b (', '![a][', '![a\n']) {
+      const text = `${image}\n${filled(piece, DASHBOARD_BODY_MAX - image.length - 1)}`
+      expect(await quickly(() => markdownImageAddresses(text))).toContain(PICTURE)
+    }
+    expect(markdownImageAddresses(`![one](${PICTURE}) ![two][far]\n\n[far]: https://pictures.example.com/b.png`)).toEqual([
+      PICTURE,
+      'https://pictures.example.com/b.png',
+    ])
+    expect(markdownImageAddresses('[link](https://a.example.com/b.png) ![open](https://a.example.com/c.png')).toEqual([])
+  })
+
+  test('is read once when its styles and comments never close, and to the end as a browser does', async () => {
+    const image = `<img src="${PICTURE}">`
+    for (const piece of ['<style>', '<style', '<style>/* ', '</style ']) {
+      const html = `${image}${filled(piece, DASHBOARD_BODY_MAX - image.length)}`
+      expect(await quickly(() => htmlImageAddresses(html))).toEqual([PICTURE])
+      expect(await quickly(() => htmlFontAddresses(html))).toEqual([])
+      expect(await quickly(() => htmlImagesMentioned(html))).toEqual([PICTURE])
+    }
+    const open = `<p>Hi</p><style>p{background:url(${PICTURE})}`
+    expect(htmlImageAddresses(open)).toEqual([PICTURE])
+    expect(htmlImagesSwapped(open, new Map([[PICTURE, null]]))).toBe('<p>Hi</p><style>p{background:none}')
+  })
+
+  test('is read once for sets of pictures, and each address of one is swapped or left out', async () => {
+    const other = `${PICTURE}?2x`
+    const set = `<style>p{background:image-set("${PICTURE}" 1x, '${other}' 2x)}</style>`
+    expect(htmlImagesMentioned(set)).toEqual([PICTURE, other])
+    const copies = new Map([[PICTURE, `${PICTURE}#copy`], [other, null]])
+    expect(htmlImagesSwapped(set, copies)).toBe(`<style>p{background:image-set("${PICTURE}#copy" 1x, none 2x)}</style>`)
+    const quoted = set.replaceAll(/["']/g, '&quot;').replace('<style>p{', '<p style="').replace('}</style>', '">')
+    expect(htmlImagesMentioned(quoted)).toEqual([PICTURE, other])
+    expect(htmlImagesSwapped(quoted, copies)).toBe(`<p style="background:image-set(&quot;${PICTURE}#copy&quot; 1x, none 2x)">`)
+    for (const piece of ['image-set(', 'image-set("https://', ',"https://a', ',&quot;https://', '&quot', ' ']) {
+      const html = `<style>p{background:image-set(${filled(piece, DASHBOARD_BODY_MAX - 40)}`
+      expect(await quickly(() => htmlImagesMentioned(html))).toBeArray()
+      expect(await quickly(() => htmlImagesSwapped(html, copies))).toBe(html)
+    }
+  })
+
+  test('loses a picture that could not be copied without reading its blanks again and again', async () => {
+    const gone = new Map([[PICTURE, null]])
+    expect(htmlImagesSwapped(`<img width="9"  src = "${PICTURE}" alt="A">`, gone)).toBe('<img width="9" alt="A">')
+    const html = `<img${filled(' ', DASHBOARD_BODY_MAX - 80)}x src="${PICTURE}">`
+    expect(await quickly(() => htmlImagesSwapped(html, gone))).toEndWith('x>')
+  })
+})
+
+describe('text the product writes over', () => {
+  test('is read once for the marks of a design and for its last blanks', async () => {
+    const marks = filled('CODEPH9Za', DASHBOARD_BODY_MAX)
+    expect(await quickly(() => marks.replace(DASHBOARD_DESIGN_CODE_MARKER, ''))).toBe(marks)
+    expect('CODEPH9Zfirst_nameZ9HPEDOC'.replace(DASHBOARD_DESIGN_CODE_MARKER, '{{$1}}')).toBe('{{first_name}}')
+    const links = filled('<link rel="preload"', DASHBOARD_BODY_MAX)
+    expect(await quickly(() => links.replace(DASHBOARD_DESIGN_PRELOADS, ''))).toBe(links)
+    const blanks = `a${filled(' ', DASHBOARD_BODY_MAX)}b`
+    expect(await quickly(() => blanks.replace(TRAILING_BLANKS, '$1'))).toBe(blanks)
+    expect('a  b \t '.replace(TRAILING_BLANKS, '$1')).toBe('a  b')
+  })
+
+  test('is filled in once, however its variables are opened', async () => {
+    const size = DASHBOARD_BODY_MAX
+    const pieces = ['{{', '{{a', '{{ ', 'href="{{', "src='{{a", 'href="', 'href =', '{{a}', 'href="{{a}}', 'src=']
+    for (const piece of pieces) {
+      const text = filled(piece, size)
+      for (const markup of [true, false]) {
+        const shown = await quickly(() => filledSlots(text, { b: 'x' }, markup))
+        expect(shown).toBe(text)
+      }
+    }
+    for (const spaces of [`href${filled(' ', size)}=`, `{{${filled(' ', size)}a`, `href="{{${filled(' ', size)}`]) {
+      expect(await quickly(() => filledSlots(spaces, { a: 'x' }, true))).toBe(spaces)
+    }
+    expect(filledSlots('<a href = "{{ a }}">{{a}}</a>', { a: 'https://a.example/?b=1&c={{a}}' }, true)).toBe(
+      '<a href = "https://a.example/?b=1&amp;c=&#123;{a}}">https://a.example/?b=1&amp;c=&#123;{a}}</a>',
+    )
+  })
+
+  test('looks for the files of an email in its HTML only while it holds no more than it may', async () => {
+    const marks = '!"#%&('
+    const ids = Array.from({ length: 12_000 }, (_, index) =>
+      index.toString(marks.length).padStart(8, '0').replace(/\d/g, (digit) => marks[Number(digit)]!),
+    )
+    const html = filled('<img src="cid:!!!!!!!!">', DASHBOARD_BODY_MAX)
+    const many = await quickly(() => lenientContentIds(html, ids))
+    expect([many.html, many.ids.filter(Boolean)]).toEqual([html, []])
+    const few = await quickly(() => lenientContentIds(html, ids.slice(0, DASHBOARD_ATTACHMENTS_MAX)))
+    expect(few.ids.slice(0, 3)).toEqual(['--------', '---------1', '---------2'])
+    expect(few.html).toStartWith('<img src="cid:--------">')
+  })
+
+  test('draws a design of long code lines and of emphasis nobody closes', async () => {
+    const drawn = (kind: string, text: string, language = 'text', blocks = 1) =>
+      compileDesign({
+        body: Array.from({ length: blocks }, (_, at) => ({ id: `b${at}`, kind, text, language })),
+      } as DashboardDesign)
+    const size = DASHBOARD_DESIGN_TEXT_MAX
+    const nested = ['**a ', '_a ', '___a', '_a', '***a', '_', '*'].map((piece) => filled(piece, size))
+    const runs = ['_', '*'].map((mark) => `x${filled(mark, size - 1)}`)
+    for (const text of [...nested, ...runs]) {
+      const shown = await quickly(() => drawn('Markdown', text, 'text', 5))
+      expect(shown.text.includes(text.slice(0, 40).trim()) || /^(.)\1+$/.test(text)).toBe(true)
+    }
+    for (const [language, text] of Object.entries({ css: '<a ', graphql: 'a', typescript: 'a' })) {
+      const shown = await quickly(() => drawn('CodeBlock', filled(text, size), language, 5))
+      expect(shown.html.length).toBeGreaterThan(5 * size)
+    }
+    const said = await drawn('Markdown', `${'A **bold** and an _italic_ word. '.repeat(300)}\n\n- **Name**: a_b_c`)
+    expect(said.html.match(/<strong/g)).toHaveLength(301)
+    expect(said.html).toContain('a_b_c')
+    const coloured = await drawn('CodeBlock', 'const one = 1', 'typescript')
+    expect(coloured.html.match(/<span/g)?.length).toBeGreaterThan(3)
+  })
+
+  test('hides the secrets of a table with tens of thousands of columns', async () => {
+    const columns = 250_000
+    const table = `${filled('token,', columns * 6)}\n${filled('1,', columns * 2)}`
+    const shown = await quickly(() => textWithoutSecrets(table, DASHBOARD_ASK_FILE_TYPES.CSV))
+    expect(shown.hidden).toBe(true)
+    expect(shown.text).not.toContain('1,')
+  })
+})
+
+describe('a cell of a table that is saved as a file', () => {
+  test('starts no formula, whichever sign the reader of the file splits its lines at', () => {
+    const cells: [string, string][] = [
+      ['=1+1', "'=1+1"],
+      ['+49 30 1234', "'+49 30 1234"],
+      ['Ada;=1+1', "Ada;'=1+1"],
+      ['Ada;;@SUM(A1)', "Ada;;'@SUM(A1)"],
+      ['Ada\n=1+1', `"Ada\n'=1+1"`],
+      ['Ada\r\n-1', `"Ada\r\n'-1"`],
+      ['Ada\t\t=1', "Ada\t'\t'=1"],
+      ['=1;=2', "'=1;'=2"],
+      ['Ada; Grace = 2', 'Ada; Grace = 2'],
+      ['a-b=c@example.com', 'a-b=c@example.com'],
+    ]
+    const code = [
+      "import { csvCell } from '#ui/lib/csv'",
+      `console.log(JSON.stringify(${JSON.stringify(cells.map(([given]) => given))}.map(csvCell)))`,
+    ].join('\n')
+    const run = Bun.spawnSync(['bun', '-e', code], { cwd: BLOCKS })
+    expect(run.stderr.toString()).toBe('')
+    expect(JSON.parse(run.stdout.toString())).toEqual(cells.map(([, written]) => written))
+  })
+})

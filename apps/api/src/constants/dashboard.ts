@@ -40,6 +40,8 @@ export const DASHBOARD_STORE_KINDS: DashboardStoreKinds = {
 
 export const DASHBOARD_LOG_SCOPE: string = 'dashboard'
 
+export const DASHBOARD_TURN_COST_MS: number = 5_000
+
 export const DASHBOARD_PAGE_SIZE: number = 25
 
 export const DASHBOARD_PAGE_SIZE_MAX: number = 100
@@ -48,9 +50,15 @@ export const DASHBOARD_SEARCH_MAX: number = 40
 
 export const DASHBOARD_NAME_MAX: number = 120
 
+export const DASHBOARD_MEMBER_NAME_LONG: string = `A name has at most ${DASHBOARD_NAME_MAX} characters.`
+
 export const DASHBOARD_TEXT_MAX: number = 500
 
 export const DASHBOARD_BODY_MAX: number = 200_000
+
+export const DASHBOARD_FILLED_MAX: number = 2 * DASHBOARD_BODY_MAX
+
+export const DASHBOARD_ROWS_PER_READ: number = 8
 
 export const DASHBOARD_RECIPIENTS_MAX: number = 50
 
@@ -81,7 +89,14 @@ export const DASHBOARD_ALIAS_EDGE: RegExp = /^-+|-+$/g
 export const DASHBOARD_DOMAIN_NAME: RegExp =
   /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/
 
-export const DASHBOARD_ADDRESS_DOMAIN: RegExp = /@([^@>\s]+)>?\s*$/
+export const DASHBOARD_ANGLED_ADDRESS: RegExp = /<([^<>]*)>\s*$/
+
+export const DASHBOARD_SENDER: RegExp =
+  /^(?:(?:"[^"\\\r\n]*(?:\\[^\r\n][^"\\\r\n]*)*"[ \t]*|[^\r\n@]*|[^\r\n<>,;]*|(?:[^\r\n<>"@]|[ \t]@[ \t])*)<[ \t]*[^<>@\s,]+@([^<>@\s,]+)[ \t]*>|[^<>@\s,]+@([^<>@\s,]+))$/
+
+export const DASHBOARD_SENDER_AWAITED_MS: number = 86_400_000
+
+export const DASHBOARD_SENDER_LOOK_MS: number = 300_000
 
 export const DASHBOARD_KEY_PREFIX: string = PRODUCT_KEY_PREFIX
 
@@ -109,6 +124,10 @@ export const DASHBOARD_WORKER_HEADER: string = 'x-worker'
 export const DASHBOARD_USER_AGENT_MAX: number = 200
 
 export const DASHBOARD_LOG_MESSAGE_MAX: number = 500
+
+export const DASHBOARD_LOG_PATH_MAX: number = 512
+
+export const DASHBOARD_LOG_TOOL_MAX: number = 100
 
 export const DASHBOARD_LOG_NO_DETAILS: DashboardLogDetails = {
   error: null,
@@ -278,6 +297,12 @@ export const DASHBOARD_INTERNAL_MESSAGE: string = 'Something went wrong on our s
 export const DASHBOARD_ROUTE_MISSING_MESSAGE: string = 'No such endpoint.'
 
 export const DASHBOARD_CURSOR_ONE_MESSAGE: string = 'Give `after` or `before`, not both.'
+
+export const DASHBOARD_ROW_WRITE_TRIES: number = 5
+
+export const DASHBOARD_RANGE_DAYS_MAX: number = 3_660
+
+export const DASHBOARD_RANGE_TOO_LONG: string = `A custom period holds at most ${DASHBOARD_RANGE_DAYS_MAX.toLocaleString('en-US')} days.`
 
 export const DASHBOARD_DNS_ACCEPT: string = 'application/dns-json'
 
@@ -491,6 +516,8 @@ export const DASHBOARD_ERROR_RESPONSES: Record<string, string> = {
 
 export const DASHBOARD_GLOBAL_SCOPE: string = '_'
 
+export const DASHBOARD_CLOSED_COUNTS: string = 'closed-counts'
+
 export const DASHBOARD_SERVER_ROW_ID: string = 'server'
 
 export const DASHBOARD_SERVER_LIMIT_IDS: DashboardLimitId[] = [
@@ -571,9 +598,13 @@ export const DASHBOARD_HTTPS: string = 'https:'
 
 export const DASHBOARD_ACTIVE_STAMP_MS: number = 5 * 60 * 1000
 
+export const DASHBOARD_ACTOR_FRESH_MS: number = 5_000
+
 export const DASHBOARD_MEMBER_USER_FIELD: string = 'userId'
 
 export const DASHBOARD_KEY_PERSON_FIELD: string = 'personId'
+
+export const DASHBOARD_KEY_HASH_FIELD: string = 'hash'
 
 export const DASHBOARD_MEMBER_EMAIL_FIELD: string = 'email'
 
@@ -581,6 +612,13 @@ export const DASHBOARD_DOMAIN_NAME_FIELD: string = 'name'
 
 export const DASHBOARD_DOMAIN_SHARED_DETAIL: string =
   'Another workspace of this server has this domain.'
+
+export const DASHBOARD_DOMAIN_ACCOUNT_DETAIL: string =
+  'The account this server sends through already has this domain, so only the owner of the server can add it here.'
+
+export const DASHBOARD_DOMAIN_ASKED_MARK: string = 'domain-asked'
+
+export const DASHBOARD_DOMAIN_ASKED_MS: number = 86_400_000
 
 export const DASHBOARD_HOME_HASH_LENGTH: number = 16
 
@@ -598,12 +636,7 @@ export const DASHBOARD_SIGN_IN_OFF: DashboardAuthOptions = {
   devCodes: false,
   botCheck: null,
   terms: false,
+  invitedOnly: false,
 }
 
 export const DASHBOARD_CODES_PER_NETWORK: number = 20
-
-export const DASHBOARD_NETWORK_GROUPS: number = 4
-
-export const DASHBOARD_NETWORK_SEPARATOR: string = ':'
-
-export const DASHBOARD_NETWORK_UNKNOWN: string = 'unknown'

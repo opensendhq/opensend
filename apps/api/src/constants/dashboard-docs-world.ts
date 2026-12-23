@@ -1,4 +1,3 @@
-import { APP_PATHS } from '#api/constants/app-paths'
 import {
   DASHBOARD_AUTOMATION_STEP_KINDS,
   DASHBOARD_AUTOMATION_TRIGGER_KINDS,
@@ -13,6 +12,7 @@ import type {
 } from '#api/types/interfaces/dashboard-docs'
 import type {
   DashboardDocsAskTurn,
+  DashboardDocsInvitation,
   DashboardDocsPerson,
   DashboardDocsPlatformEvent,
 } from '#api/types/interfaces/dashboard-docs-world'
@@ -30,8 +30,6 @@ export const DASHBOARD_DOCS_NOW: number = Date.UTC(2026, 10, 27, 9, 30, 0)
 export const DASHBOARD_DOCS_API_URL: string = PRODUCT_API_URL
 
 export const DASHBOARD_DOCS_APP_URL: string = PRODUCT_SITE_URL
-
-export const DASHBOARD_DOCS_SIGN_IN_URL: string = `${PRODUCT_SITE_URL}${APP_PATHS.DASHBOARD_SIGN_IN}`
 
 export const DASHBOARD_DOCS_OWNER_KEY: string = 'nm_live_docs_owner'
 
@@ -75,6 +73,22 @@ export const DASHBOARD_DOCS_KEY_STEP: string = 'apiKeys.create'
 export const DASHBOARD_DOCS_FREE_PLAN_CALLS: readonly string[] = ['workspace.close', 'account.remove']
 
 export const DASHBOARD_DOCS_ALONE_CALLS: readonly string[] = ['account.remove']
+
+export const DASHBOARD_DOCS_CODE_MAILED_CALLS: readonly string[] = ['account.verify']
+
+export const DASHBOARD_DOCS_INVITED_CALLS: readonly string[] = [
+  'account.inspect',
+  'account.join',
+  'account.decline',
+]
+
+export const DASHBOARD_DOCS_INVITATION: DashboardDocsInvitation = {
+  id: 'mem_harbor',
+  workspaceId: 'ws_harbor',
+  workspace: 'Harbor',
+  slug: 'harbor',
+  invitedBy: 'Grace Hopper',
+}
 
 export const DASHBOARD_DOCS_TWO_FACTOR_CODE: string = '123456'
 

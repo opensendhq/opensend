@@ -144,6 +144,20 @@ Suite::test('never shows the key', static function (): void {
     Suite::truthy($kept !== null, 'a client was written out with serialize');
 });
 
+Suite::test('leaves the key out of the trace of an error', static function (): void {
+    $saved = ini_set('zend.exception_ignore_args', '0');
+    try {
+        $client = new Client('os_secret_value', baseUrl: closedPort());
+        $error = refused(static fn () => $client->emails->send(['to' => 'b@example.com']));
+        Suite::same('network_error', $error->getCode());
+        Suite::lacks('os_secret_value', print_r($error->getTrace(), true));
+        $error = refused(static fn () => new Client("os_secret_value\nmore"));
+        Suite::lacks('os_secret_value', print_r($error->getTrace(), true));
+    } finally {
+        ini_set('zend.exception_ignore_args', (string) $saved);
+    }
+});
+
 Suite::test('sends a call as one request with its idempotency key', static function (): void {
     Server::open([json(['object' => 'email', 'id' => 'em_1'])], static function (Server $server): void {
         $input = ['from' => 'Acme <a@example.com>', 'to' => 'b@example.com', 'subject' => 'Café'];
@@ -159,6 +173,27 @@ Suite::test('sends a call as one request with its idempotency key', static funct
         Suite::same('order-1042', $seen['headers']['idempotency-key']);
         Suite::same(1, preg_match('#\Aopensend-php/\d+\.\d+\.\d+\z#', $seen['headers']['user-agent']));
         Suite::truthy(!isset($seen['headers']['expect']), 'the request asked the server to wait');
+    });
+});
+
+Suite::test('refuses an idempotency key that would end its header, and sends nothing', static function (): void {
+    $body = '{"to":"eve@example.net"}';
+    $keys = [
+        "order\r\nContent-Length: 24\r\n\r\n{$body}",
+        "order\nX-Other: 1",
+        "order\rX-Other: 1",
+        "order-1042\n",
+        "order\0",
+        "order\x7f",
+    ];
+    Server::open([json([]), json([])], static function (Server $server) use ($keys): void {
+        $emails = (new Client(KEY, baseUrl: $server->url, maxRetries: 1))->emails;
+        foreach ($keys as $key) {
+            $error = refused(static fn () => $emails->send(['to' => 'b@example.com'], idempotencyKey: $key));
+            Suite::same('invalid_option', $error->getCode());
+            Suite::lacks('order', $error->getMessage());
+        }
+        Suite::same([], $server->seen());
     });
 });
 

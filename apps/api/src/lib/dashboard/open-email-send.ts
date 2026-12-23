@@ -1,4 +1,4 @@
-import { DASHBOARD_ADDRESS_DOMAIN, DASHBOARD_DOMAIN_NAME_FIELD } from '#api/constants/dashboard'
+import { DASHBOARD_DOMAIN_NAME_FIELD } from '#api/constants/dashboard'
 import { DASHBOARD_PLATFORM_SEND_KEY } from '#api/constants/dashboard-platform'
 import {
   DASHBOARD_COLLECTIONS,
@@ -38,6 +38,7 @@ import { OPEN_EMAIL_API_PATHS } from '#api/constants/vendor-paths'
 import { openEmailFailureOf, openEmailReasonOf } from '#api/lib/dashboard/open-email-client'
 import { openEmailHooksKept } from '#api/lib/dashboard/open-email-domains'
 import { platformSendKeyOf } from '#api/lib/dashboard/platform-send'
+import { senderDomainName } from '#api/lib/dashboard/sender'
 import {
   openEmailAccountUsage,
   openEmailSent,
@@ -89,8 +90,9 @@ const softly = (detail: string): DashboardTransportResult => {
 }
 
 export const openEmailAddressOf = (given: string): OpenEmailAddress => {
-  const named = OPEN_EMAIL_NAMED_ADDRESS.exec(given)
-  if (!named) return { email: given.trim() }
+  const text = given.trim()
+  const named = OPEN_EMAIL_NAMED_ADDRESS.exec(text)
+  if (!named) return { email: text }
   const name = (named[1] ?? '').trim()
   return { email: named[2] ?? '', ...(name ? { name } : {}) }
 }
@@ -340,7 +342,7 @@ const senderOfMail = async (
   env: DashboardEnv,
   store: DashboardStore,
 ): Promise<OpenEmailMailSender | null> => {
-  const name = DASHBOARD_ADDRESS_DOMAIN.exec(env.MAIL_FROM ?? '')?.[1]?.toLowerCase() ?? ''
+  const name = senderDomainName(env.MAIL_FROM ?? '')
   if (!name) return null
   const held = await store.findMany(DASHBOARD_COLLECTIONS.DOMAINS, DASHBOARD_DOMAIN_NAME_FIELD, name)
   const verified = held.find(

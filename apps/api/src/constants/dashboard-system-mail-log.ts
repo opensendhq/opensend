@@ -1,7 +1,6 @@
 import { DASHBOARD_PLATFORM_EVENTS } from '#api/constants/dashboard-platform'
 import { DASHBOARD_SYSTEM_MAIL_COUNTS } from '#api/constants/dashboard-sets'
 import { DASHBOARD_ACCOUNT_DELETED_LETTER } from '#api/constants/dashboard-system-mail'
-import { PRODUCT_SLUG } from '#api/constants/product-config'
 import type { DashboardSendTracking } from '#api/types/interfaces/dashboard'
 import type { DashboardSystemMailCount } from '#api/types/types/dashboard-sets'
 
@@ -10,8 +9,6 @@ export const DASHBOARD_SYSTEM_SECRET_MASK: string = '••••••'
 export const DASHBOARD_URL_PARAMETER: RegExp = /([?&;])([A-Za-z0-9_.-]+)=([^&#\s"'<>]+)/g
 
 export const DASHBOARD_SYSTEM_MAIL_TO_FIELD: string = 'to'
-
-export const DASHBOARD_SYSTEM_MAIL_TAG: string = `${PRODUCT_SLUG}_system_mail`
 
 export const DASHBOARD_SYSTEM_MAIL_TRACKING: DashboardSendTracking = { opens: true, clicks: true }
 

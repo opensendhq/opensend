@@ -9,7 +9,7 @@ import { ADMIN_CODE_CAPS, ADMIN_GUESS_CAPS } from '#api/constants/admin-caps'
 import { DASHBOARD_CODE_WINDOW_MS } from '#api/constants/dashboard'
 import { DAY_MS } from '#api/constants/generals'
 import { adminAuthCodeCaps } from '#api/db/admin-auth-schema'
-import { adminNetworkOf } from '#api/lib/admin/network'
+import { clientNetworkOf } from '#api/lib/client-network'
 import { createLog } from '#api/lib/log'
 import type { AdminCap } from '#api/types/interfaces/admin'
 import type { AdminDatabase } from '#api/types/types/admin'
@@ -54,7 +54,7 @@ const admitted = async (
   request: Request,
 ): Promise<boolean> => {
   const now = Date.now()
-  const network = adminNetworkOf(request)
+  const network = clientNetworkOf(request)
   await forgetOld(database, now)
   for (const cap of caps) {
     const subject = cap.perNetwork ? network : email

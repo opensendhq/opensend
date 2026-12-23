@@ -23,26 +23,34 @@ import {
   DASHBOARD_AUTH_CALLBACK_PREFIX,
   DASHBOARD_AUTH_CHANGE_PASSWORD_PATH,
   DASHBOARD_AUTH_MODELS,
+  DASHBOARD_AUTH_OPEN_PATHS,
   DASHBOARD_AUTH_PASSWORD_PATH,
-  DASHBOARD_AUTH_SEND_PATH,
-  DASHBOARD_BOT_CHECK_HEADER,
-  DASHBOARD_AUTH_VERIFY_PATH,
+  DASHBOARD_AUTH_PASSWORD_PATHS,
   DASHBOARD_AUTH_RETURN_PATH,
+  DASHBOARD_AUTH_SEND_PATH,
   DASHBOARD_AUTH_SOCIAL_PATH,
+  DASHBOARD_AUTH_VERIFY_PATH,
   DASHBOARD_BAD_GATEWAY,
+  DASHBOARD_BOT_CHECK_HEADER,
+  DASHBOARD_CODE_ASKED,
+  DASHBOARD_CODE_TYPE,
+  DASHBOARD_CODE_TYPE_FIELD,
   DASHBOARD_COOKIE_HEADER,
+  DASHBOARD_COOKIE_SECURE,
   DASHBOARD_COOKIE_SPLIT,
   DASHBOARD_CREDENTIAL_PROVIDER,
   DASHBOARD_ERROR_PARAM,
   DASHBOARD_FORBIDDEN,
   DASHBOARD_FOUND,
+  DASHBOARD_ID_TOKEN_FIELD,
+  DASHBOARD_KNOWN_NETWORK_MARK,
+  DASHBOARD_KNOWN_NETWORK_MS,
   DASHBOARD_LOCATION_HEADER,
   DASHBOARD_NEW_PASSWORD_FIELD,
   DASHBOARD_ORIGIN_MESSAGE,
   DASHBOARD_PASSWORD_RATE_MAX,
   DASHBOARD_SESSION_TOKEN_SUFFIX,
   DASHBOARD_SET_COOKIE_HEADER,
-  DASHBOARD_COOKIE_SECURE,
   DASHBOARD_STATE_COOKIE,
   DASHBOARD_STATE_COOKIE_FLAGS,
   DASHBOARD_STATE_ERROR,
@@ -73,17 +81,26 @@ import {
 import { PRODUCT_NAME, PRODUCT_SLUG } from '#api/constants/product-config'
 import { GOOGLE_PROMPT } from '#api/constants/social-auth'
 import { dashboardAuthSchema } from '#api/db/dashboard-auth-schema'
+import { clientNetworkOf } from '#api/lib/client-network'
 import { authRefusal, authRefusalBody } from '#api/lib/dashboard/auth-refusal'
-import { codeAdmitted, passwordAdmitted } from '#api/lib/dashboard/auth-throttle'
+import {
+  codeAdmitted,
+  passwordAdmitted,
+  passwordTriesForgotten,
+} from '#api/lib/dashboard/auth-throttle'
+import { routeMissing } from '#api/lib/dashboard/errors'
 import { passwordProblems } from '#api/lib/dashboard/invitation'
 import {
   displayNameOf,
   enterWorkspaces,
   invitationOpen,
+  joinInvitation,
 } from '#api/lib/dashboard/membership'
+import { otherSessionsEnded, providersUnlinked } from '#api/lib/dashboard/other-sessions'
 import { serverRowOf } from '#api/lib/dashboard/server'
 import { imageHostOf } from '#api/lib/dashboard/image-rows'
 import { copiedPicture, ownPictureOf } from '#api/lib/dashboard/pictures'
+import { signedWith } from '#api/lib/dashboard/seal'
 import { sessionCookieIn, sessionHintsFor } from '#api/lib/dashboard/session-hint'
 import {
   dropTwoFactor,
@@ -148,6 +165,14 @@ const stateIn = (started: unknown): string | null => {
   } catch {
     return null
   }
+}
+
+const wayOffered = (path: string | undefined, body: unknown): boolean => {
+  if (typeof body !== 'object' || body === null) return true
+  if (path === DASHBOARD_AUTH_SEND_PATH) {
+    return Reflect.get(body, DASHBOARD_CODE_TYPE_FIELD) === DASHBOARD_CODE_TYPE
+  }
+  return path !== DASHBOARD_AUTH_SOCIAL_PATH || !Reflect.has(body, DASHBOARD_ID_TOKEN_FIELD)
 }
 
 const isLocal = (request: Request): boolean =>
@@ -275,6 +300,9 @@ export const createDashboardAuth = (
     hooks: {
       before: createAuthMiddleware(async (context) => {
         const body: unknown = context.body
+        if (!wayOffered(context.path, body)) {
+          throw refusal('BAD_REQUEST', DASHBOARD_AUTH_REFUSALS.WAY_NOT_OFFERED)
+        }
         if (context.path === DASHBOARD_AUTH_SEND_PATH && ports.botCheck) {
           const outcome = await ports.botCheck.passes(
             context.headers?.get(DASHBOARD_BOT_CHECK_HEADER) ?? '',
@@ -297,11 +325,15 @@ export const createDashboardAuth = (
         if (typeof body !== 'object' || body === null || !('email' in body)) return
         if (typeof body.email !== 'string') return
         const email = body.email.trim().toLowerCase()
+        const { request } = context
         const guessing = context.path === DASHBOARD_AUTH_PASSWORD_PATH
-        if (guessing && !(await passwordAdmitted(store, ports, email, context.request))) {
+        const known = (): Promise<boolean> => networkKnown(email, request)
+        if (guessing && !(await passwordAdmitted(store, ports, email, request, known))) {
           throw refusal('TOO_MANY_REQUESTS', DASHBOARD_AUTH_REFUSALS.TOO_MANY_ATTEMPTS)
         }
-        if (context.path === DASHBOARD_AUTH_SEND_PATH) await codeAllowed(email, context.request)
+        if (context.path === DASHBOARD_AUTH_SEND_PATH && !(await codeAllowed(email, request))) {
+          return DASHBOARD_CODE_ASKED
+        }
         return { context: { ...context, body: { ...body, email } } }
       }),
     },
@@ -340,6 +372,7 @@ export const createDashboardAuth = (
             try {
               const user = await context?.context.internalAdapter.findUserById(session.userId)
               if (!user) return
+              if (passwords) await networkNoted(user.id, user.email, context?.request)
               await enterWorkspaces(store, ports, {
                 id: user.id,
                 name: user.name,
@@ -363,7 +396,9 @@ export const createDashboardAuth = (
           const address = email.trim().toLowerCase()
           const request = context?.request
           if (ports.mail) {
-            if (!(await codeMailed(ports.mail, address, otp)) && request) unsent.add(request)
+            const mailed = codeMailed(ports.mail, address, otp)
+            if (await closed()) return
+            if (!(await mailed) && request) unsent.add(request)
             return
           }
           if (!showsCodes(request)) return
@@ -380,16 +415,46 @@ export const createDashboardAuth = (
     return Boolean(await context.internalAdapter.findUserByEmail(address))
   }
 
-  const codeAllowed = async (address: string, request: Request | undefined): Promise<void> => {
+  const networkMarkOf = async (email: string, request: Request | undefined): Promise<string> => {
+    const place = [DASHBOARD_KNOWN_NETWORK_MARK, email, clientNetworkOf(request)].join('\n')
+    return `${DASHBOARD_KNOWN_NETWORK_MARK}:${await signedWith(secret, place)}`
+  }
+
+  const networkKnown = async (email: string, request: Request | undefined): Promise<boolean> => {
+    const context = await auth.$context
+    const mark = await networkMarkOf(email, request)
+    const held = await context.internalAdapter.findVerificationValue(mark)
+    return held !== null && held.expiresAt.getTime() > ports.now()
+  }
+
+  const networkNoted = async (
+    userId: string,
+    email: string,
+    request: Request | undefined,
+  ): Promise<void> => {
+    try {
+      const { internalAdapter } = await auth.$context
+      const identifier = await networkMarkOf(email, request)
+      const expiresAt = new Date(ports.now() + DASHBOARD_KNOWN_NETWORK_MS)
+      const held = await internalAdapter.findVerificationValue(identifier)
+      if (held) await internalAdapter.updateVerificationByIdentifier(identifier, { expiresAt })
+      else await internalAdapter.createVerificationValue({ identifier, value: userId, expiresAt })
+    } catch (error) {
+      log.error('network_not_noted', { error })
+    }
+  }
+
+  const codeAllowed = async (address: string, request: Request | undefined): Promise<boolean> => {
     if (!(await codeAdmitted(store, ports, address, request))) {
       throw refusal('TOO_MANY_REQUESTS', DASHBOARD_AUTH_REFUSALS.TOO_MANY_CODES)
-    }
-    if ((await closed()) && !(await invited(address)) && !(await knownUser(address))) {
-      throw refusal('FORBIDDEN', DASHBOARD_AUTH_REFUSALS.SIGN_UPS_CLOSED)
     }
     if (!ports.mail && !showsCodes(request)) {
       throw refusal('SERVICE_UNAVAILABLE', DASHBOARD_AUTH_REFUSALS.MAIL_OFF)
     }
+    if (!(await closed())) return true
+    const admitted = (await Promise.all([invited(address), knownUser(address)])).some(Boolean)
+    if (!admitted) log.warn('sign_in_code_withheld', { reason: DASHBOARD_AUTH_REFUSALS.SIGN_UPS_CLOSED })
+    return admitted
   }
 
   const codeMailed = async (
@@ -424,6 +489,15 @@ export const createDashboardAuth = (
     return Boolean(state) && Boolean(held) && held === (await ports.hash(state ?? ''))
   }
 
+  const sessionTokenOf = async (request: Request | undefined): Promise<string> => {
+    if (!request) return ''
+    const found = await auth.api.getSession({
+      headers: request.headers,
+      query: { disableRefresh: true },
+    })
+    return found?.session.token ?? ''
+  }
+
   const owesSecondStep = async (headers: Headers): Promise<boolean> => {
     const found = await auth.api.getSession({ headers, query: { disableRefresh: true } })
     if (!found) return false
@@ -451,6 +525,10 @@ export const createDashboardAuth = (
     })
   }
 
+  const offered = (path: string): boolean =>
+    DASHBOARD_AUTH_OPEN_PATHS.includes(path) ||
+    (passwords && DASHBOARD_AUTH_PASSWORD_PATHS.includes(path))
+
   const handled = async (request: Request): Promise<Response> => {
     const url = new URL(request.url)
     const origin = request.headers.get(DASHBOARD_ORIGIN_HEADER)
@@ -462,6 +540,7 @@ export const createDashboardAuth = (
     }
     const owed = await secondStepOwed(request, url.pathname)
     if (owed) return owed
+    if (!offered(url.pathname)) throw routeMissing()
     const returning = url.pathname.startsWith(DASHBOARD_AUTH_CALLBACK_PREFIX)
     if (returning && !(await startedHere(request, url.searchParams.get(DASHBOARD_STATE_PARAM)))) {
       const back = new URL(`${appOrigin}${APP_PATHS.DASHBOARD_SIGN_IN}`)
@@ -507,7 +586,7 @@ export const createDashboardAuth = (
   }
 
   return {
-    options: (request) => ({
+    options: async (request) => ({
       email: Boolean(ports.mail) || showsCodes(request),
       password: passwords,
       google,
@@ -515,6 +594,7 @@ export const createDashboardAuth = (
       devCodes: showsCodes(request),
       botCheck: ports.botCheck?.siteKey ?? null,
       terms: !ports.selfHosted,
+      invitedOnly: ports.selfHosted && (await closed()),
     }),
     handle: async (request) => hinted(await handled(request)),
     userOf: async (request): Promise<DashboardSessionUser | null> => {
@@ -528,6 +608,7 @@ export const createDashboardAuth = (
         email: found.user.email,
         image: await pictureHeld(found.user.id, found.user.image ?? null),
         twoFactor: held.enabled,
+        signedInAt: held.createdAt,
       }
     },
     devCodeFor: (request, email) =>
@@ -558,6 +639,8 @@ export const createDashboardAuth = (
           email: made.email,
           image: ownPictureOf(ports, made.image ?? null),
         }
+        const { joining } = input
+        if (joining) await joinInvitation(store, ports.now(), user, joining)
         await enterWorkspaces(store, ports, user)
         return user
       } finally {
@@ -582,8 +665,16 @@ export const createDashboardAuth = (
           password: hash,
         })
       }
+      await providersUnlinked(context.adapter, found.user.id)
       await context.internalAdapter.deleteUserSessions(found.user.id)
+      await passwordTriesForgotten(store, ports, email)
       return true
+    },
+    passwordMark: async (id: string): Promise<string> => {
+      const context = await auth.$context
+      const accounts = await context.internalAdapter.findAccounts(id)
+      const held = accounts.find((account) => account.providerId === DASHBOARD_CREDENTIAL_PROVIDER)
+      return held?.password ? ports.hash(held.password) : ''
     },
     userByEmail: async (address: string): Promise<DashboardSessionUser | null> => {
       const context = await auth.$context
@@ -631,6 +722,7 @@ export const createDashboardAuth = (
       const context = await auth.$context
       const found = await context.internalAdapter.findUserByEmail(address.trim().toLowerCase())
       if (!found || !twoFactorOn(found.user)) return false
+      await providersUnlinked(context.adapter, found.user.id)
       await context.internalAdapter.deleteUserSessions(found.user.id)
       await context.internalAdapter.updateUser(found.user.id, {
         [DASHBOARD_TWO_FACTOR_FIELDS.ENABLED]: false,
@@ -646,7 +738,7 @@ export const createDashboardAuth = (
       const context = await auth.$context
       return Boolean(await context.internalAdapter.findUserByEmail(address.trim().toLowerCase()))
     },
-    changeEmail: async (id, address) => {
+    changeEmail: async (id, address, request) => {
       const context = await auth.$context
       const email = address.trim().toLowerCase()
       const held = await context.internalAdapter.findUserByEmail(email)
@@ -660,6 +752,7 @@ export const createDashboardAuth = (
       }
       const saved = await context.internalAdapter.findUserById(id)
       if (!saved || saved.email !== email) return null
+      await otherSessionsEnded(context.adapter, id, await sessionTokenOf(request))
       return {
         id: saved.id,
         name: saved.name,
@@ -675,6 +768,12 @@ export const createDashboardAuth = (
       await context.internalAdapter.deleteUserSessions(id)
       await context.internalAdapter.deleteAccounts(id)
       await dropTwoFactor(store, id)
+      if (passwords) {
+        await context.adapter.deleteMany({
+          model: 'verification',
+          where: [{ field: 'value', value: id }],
+        })
+      }
       await context.internalAdapter.deleteUser(id)
       return true
     },

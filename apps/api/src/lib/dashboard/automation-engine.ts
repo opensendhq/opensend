@@ -25,6 +25,7 @@ import {
   DASHBOARD_RUN_END_DETAILS,
   DASHBOARD_RUN_END_STATUS,
   DASHBOARD_RUN_INLINE_MAX,
+  DASHBOARD_RUN_LANES,
   DASHBOARD_RUN_LEASE_MS,
   DASHBOARD_RUN_LOG_MAX,
   DASHBOARD_RUN_PARKED_FIELD,
@@ -35,6 +36,8 @@ import {
   DASHBOARD_RUN_STATUSES,
   DASHBOARD_RUN_STEPS_MAX,
   DASHBOARD_RUN_STEP_SEPARATOR,
+  DASHBOARD_RUN_TICK_MS,
+  DASHBOARD_RUN_UNFINISHED,
   DASHBOARD_RUN_WAIT_FIELD,
   DASHBOARD_SANDBOX_SIGNAL_DEPTH,
   DASHBOARD_SIDE_EFFECT_STEPS,
@@ -43,6 +46,8 @@ import {
   DASHBOARD_STEP_MOVES,
   DASHBOARD_STEP_OUTCOMES,
   DASHBOARD_SWEEP_CHUNK,
+  DASHBOARD_SWEEP_LANES,
+  DASHBOARD_SWEEP_TICK_MS,
   DASHBOARD_SYSTEM_EVENTS,
   dashboardEntryId,
   dashboardHookEventId,
@@ -61,6 +66,8 @@ import {
   DASHBOARD_WEBHOOK_EVENTS,
 } from '#api/constants/dashboard-sets'
 import { DASHBOARD_SQL_FIND_MAX } from '#api/constants/dashboard-sql'
+import { DASHBOARD_TEXT_RUN_WAIT_MS } from '#api/constants/dashboard-text'
+import { chainCounted, chainRoomOf } from '#api/lib/dashboard/automation-chains'
 import { settingsOf, stepTitleOf, stepsById } from '#api/lib/dashboard/automation-flow'
 import {
   automationOf,
@@ -71,6 +78,8 @@ import {
   flowOf,
   flushCounts,
   forgetAutomation,
+  roomIsSpent,
+  runRoomTaken,
   stampRun,
   tellHooks,
 } from '#api/lib/dashboard/automation-session'
@@ -96,7 +105,9 @@ import {
 } from '#api/lib/dashboard/automation-values'
 import { contactByEmail, membersOf } from '#api/lib/dashboard/contact-rows'
 import { isoOf } from '#api/lib/dashboard/page'
+import { gatheredFrom } from '#api/lib/dashboard/row-pages'
 import { sandboxOutcomeOf } from '#api/lib/dashboard/sandbox'
+import { handBack, takeTurns } from '#api/lib/dashboard/turns'
 import { createLog } from '#api/lib/log'
 import type {
   DashboardAutomationRow,
@@ -109,6 +120,7 @@ import type {
   DashboardRunSeed,
   DashboardRunStepRow,
   DashboardSignal,
+  DashboardSignalEar,
   DashboardSignalResult,
   DashboardStepResult,
   DashboardTickReport,
@@ -231,17 +243,14 @@ const entryClaimed = async (
   return (await store.insert(collection, marker)) ? id : false
 }
 
-export const enterRun = async (
+const runEntered = async (
   session: DashboardAutomationSession,
   seed: DashboardRunSeed,
+  first: DashboardAutomationStep,
 ): Promise<DashboardAutomationRunRow | null> => {
   const { store, ports } = session
   const { automation } = seed
   const { workspaceId } = automation
-  if (!automation.live) return null
-  const flow = await flowOf(session, workspaceId, automation.id, automation.version)
-  const [first] = flow?.steps ?? []
-  if (!first) return null
   const now = ports.now()
   const id = ports.id(DASHBOARD_ID_PREFIXES.RUN)
   const entryId = await entryClaimed(session, seed, id, now)
@@ -268,6 +277,44 @@ export const enterRun = async (
   )
   return run
 }
+
+export const enterRun = async (
+  session: DashboardAutomationSession,
+  seed: DashboardRunSeed,
+): Promise<DashboardAutomationRunRow | null> => {
+  const { automation, data } = seed
+  const { workspaceId } = automation
+  if (!automation.live) return null
+  const flow = await flowOf(session, workspaceId, automation.id, automation.version)
+  const [first] = flow?.steps ?? []
+  if (!first) return null
+  const given = await runRoomTaken(session, workspaceId, data)
+  if (!given) return null
+  try {
+    return await runEntered(session, seed, first)
+  } finally {
+    given()
+  }
+}
+
+const runKept = (
+  store: DashboardStore,
+  run: DashboardAutomationRunRow,
+): Promise<DashboardAutomationRunRow | null> =>
+  run.test
+    ? store.put(DASHBOARD_COLLECTIONS.AUTOMATION_RUNS, run)
+    : store.replace(DASHBOARD_COLLECTIONS.AUTOMATION_RUNS, run, DASHBOARD_RUN_UNFINISHED)
+
+const runNow = async (
+  store: DashboardStore,
+  run: DashboardAutomationRunRow,
+): Promise<DashboardAutomationRunRow> =>
+  (await store.get(DASHBOARD_COLLECTIONS.AUTOMATION_RUNS, run.workspaceId, run.id)) ?? run
+
+const runWritten = async (
+  store: DashboardStore,
+  run: DashboardAutomationRunRow,
+): Promise<DashboardAutomationRunRow> => (await runKept(store, run)) ?? runNow(store, run)
 
 const entryFreed = async (
   session: DashboardAutomationSession,
@@ -311,7 +358,7 @@ export const finishRun = async (
   const now = ports.now()
   const waitedAt =
     run.status === DASHBOARD_RUN_STATUSES.WAITING && run.waitingSince !== null ? run.stepId : null
-  const ended = await store.put(DASHBOARD_COLLECTIONS.AUTOMATION_RUNS, {
+  const ended = await runKept(store, {
     ...run,
     updatedAt: now,
     status,
@@ -326,6 +373,7 @@ export const finishRun = async (
     activeKey: null,
     finishedAt: now,
   })
+  if (!ended) return runNow(store, run)
   if (run.test) return ended
   await entryFreed(session, automation, run, now)
   const counter = DASHBOARD_RUN_END_COUNTERS[status]
@@ -361,7 +409,7 @@ const parkedRun = (
   session: DashboardAutomationSession,
   run: DashboardAutomationRunRow,
 ): Promise<DashboardAutomationRunRow> =>
-  session.store.put(DASHBOARD_COLLECTIONS.AUTOMATION_RUNS, {
+  runWritten(session.store, {
     ...run,
     updatedAt: session.ports.now(),
     dueAt: null,
@@ -475,29 +523,34 @@ export const retriedRun = async (
   const entryId = await entryRetaken(session, automation, run, now)
   const inline = session.inline < DASHBOARD_RUN_INLINE_MAX
   if (inline) session.inline += 1
-  const live = await store.put(DASHBOARD_COLLECTIONS.AUTOMATION_RUNS, {
-    ...run,
-    updatedAt: now,
-    status: DASHBOARD_RUN_STATUSES.RUNNING,
-    stepId: step.id,
-    reason: null,
-    detail: '',
-    finishedAt: null,
-    attempts: 0,
-    dueAt: inline ? now + DASHBOARD_RUN_LEASE_MS : now,
-    activeKey: personKeyOf(workspaceId, run.email),
-    entryId,
-    log: loggedStep(
-      run.log,
-      step,
-      {
-        move: DASHBOARD_STEP_MOVES.WAIT,
-        outcome: DASHBOARD_STEP_OUTCOMES.WAITING,
-        detail: DASHBOARD_RUN_RETRIED,
-      },
-      now,
-    ),
-  })
+  const live = await store.replace(
+    DASHBOARD_COLLECTIONS.AUTOMATION_RUNS,
+    {
+      ...run,
+      updatedAt: now,
+      status: DASHBOARD_RUN_STATUSES.RUNNING,
+      stepId: step.id,
+      reason: null,
+      detail: '',
+      finishedAt: null,
+      attempts: 0,
+      dueAt: inline ? now + DASHBOARD_RUN_LEASE_MS : now,
+      activeKey: personKeyOf(workspaceId, run.email),
+      entryId,
+      log: loggedStep(
+        run.log,
+        step,
+        {
+          move: DASHBOARD_STEP_MOVES.WAIT,
+          outcome: DASHBOARD_STEP_OUTCOMES.WAITING,
+          detail: DASHBOARD_RUN_RETRIED,
+        },
+        now,
+      ),
+    },
+    { status: run.status, finishedAt: run.finishedAt },
+  )
+  if (!live) return null
   countRun(session, workspaceId, automationId, 'active', 1)
   countRun(session, workspaceId, automationId, 'failed', -1)
   countStep(session, workspaceId, automationId, step.id, 'failed', -1)
@@ -566,6 +619,9 @@ const holdsRun = (step: DashboardAutomationStep): boolean =>
   step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.ASK_AI ||
   DASHBOARD_SIDE_EFFECT_STEPS.includes(step.kind)
 
+const contactGone = (run: DashboardAutomationRunRow, person: DashboardRunPerson): boolean =>
+  Boolean(run.contactId) && !person.contact && !run.test
+
 const visited = (
   run: DashboardAutomationRunRow,
   step: DashboardAutomationStep,
@@ -602,7 +658,7 @@ export const advanceRun = async (
   )
   let run = claimed
   let person = await personOf(session, run)
-  if (run.contactId && !person.contact && !run.test) {
+  if (contactGone(run, person)) {
     return endedFor(session, automation, run, DASHBOARD_RUN_REASONS.CONTACT_DELETED)
   }
   let budget = run.test ? steps.length + 1 : DASHBOARD_RUN_STEPS_MAX
@@ -630,7 +686,7 @@ export const advanceRun = async (
     stepCounted(session, run, step, result, resumed)
     const entries = loggedStep(run.log, step, result, now)
     if (result.move === DASHBOARD_STEP_MOVES.WAIT) {
-      return store.put(DASHBOARD_COLLECTIONS.AUTOMATION_RUNS, {
+      return runWritten(store, {
         ...run,
         updatedAt: now,
         status: DASHBOARD_RUN_STATUSES.WAITING,
@@ -654,7 +710,7 @@ export const advanceRun = async (
           result.spent ?? DASHBOARD_RETRIES_SPENT,
         )
       }
-      return store.put(DASHBOARD_COLLECTIONS.AUTOMATION_RUNS, {
+      return runWritten(store, {
         ...entered,
         updatedAt: now,
         attempts: entered.attempts + 1,
@@ -674,11 +730,7 @@ export const advanceRun = async (
       })
       forgetAutomation(session, workspaceId, automationId)
       if (!held && result.limitId) {
-        return store.put(DASHBOARD_COLLECTIONS.AUTOMATION_RUNS, {
-          ...entered,
-          updatedAt: now,
-          dueAt: now,
-        })
+        return runWritten(store, { ...entered, updatedAt: now, dueAt: now })
       }
       if (result.limitId) await waitedForLimit(session, run, result.limitId)
       return parkedRun(session, entered)
@@ -695,22 +747,25 @@ export const advanceRun = async (
       )
     }
     run = movedOn(run, result, entries, now)
-    if (holdsRun(step) && !run.test) await store.put(DASHBOARD_COLLECTIONS.AUTOMATION_RUNS, run)
-    if (result.contactId !== undefined || DASHBOARD_SIDE_EFFECT_STEPS.includes(step.kind)) {
+    if (holdsRun(step) && !run.test && !(await runKept(store, run))) return runNow(store, run)
+    if (result.contactId !== undefined || holdsRun(step)) {
       person = await personOf(session, run)
+      if (contactGone(run, person)) {
+        return endedFor(session, automation, run, DASHBOARD_RUN_REASONS.CONTACT_DELETED)
+      }
     }
     if (result.signals?.length) {
       for (const signal of result.signals) {
         const entry = signal.logged ? await eventReceived(store, ports, signal) : null
         const report = await signalled(session, signal)
-        if (entry) await store.put(DASHBOARD_COLLECTIONS.EVENT_LOGS, { ...entry, ...report })
+        if (entry) await store.replace(DASHBOARD_COLLECTIONS.EVENT_LOGS, { ...entry, ...report })
       }
       const fresh = await store.get(DASHBOARD_COLLECTIONS.AUTOMATION_RUNS, workspaceId, run.id)
       if (fresh && !DASHBOARD_LIVE_RUN_STATUSES.includes(fresh.status)) return fresh
     }
   }
   const now = ports.now()
-  return store.put(DASHBOARD_COLLECTIONS.AUTOMATION_RUNS, { ...run, updatedAt: now, dueAt: now })
+  return runWritten(store, { ...run, updatedAt: now, dueAt: now })
 }
 
 const safelyAdvanced = async (
@@ -739,8 +794,9 @@ const safelyAdvanced = async (
       )
       return
     }
-    await session.store.adjust(DASHBOARD_COLLECTIONS.AUTOMATION_RUNS, run.workspaceId, run.id, {
+    await session.store.amend(DASHBOARD_COLLECTIONS.AUTOMATION_RUNS, run.workspaceId, run.id, {
       at: now,
+      when: DASHBOARD_RUN_UNFINISHED,
       add: { attempts: 1 },
       set: { dueAt: now + wait },
     })
@@ -822,7 +878,7 @@ const wokenBy = async (
   if (!passes) return null
   const inline = session.inline < DASHBOARD_RUN_INLINE_MAX
   if (inline) session.inline += 1
-  return session.store.put(DASHBOARD_COLLECTIONS.AUTOMATION_RUNS, {
+  return runKept(session.store, {
     ...run,
     updatedAt: now,
     matched: true,
@@ -830,6 +886,29 @@ const wokenBy = async (
     waited: { ...run.waited, [signal.name]: signal.data },
     dueAt: inline ? now + DASHBOARD_RUN_LEASE_MS : now,
   })
+}
+
+const earOf =
+  (name: string) =>
+  (automation: DashboardAutomationRow): DashboardSignalEar[] => {
+    const { id, createdAt, live } = automation
+    const ear: DashboardSignalEar = {
+      id,
+      createdAt,
+      exits: live?.settings.exitOn.includes(name) ?? false,
+      waits: live?.waits.includes(name) ?? false,
+      starts: listensTo(automation, name),
+    }
+    return ear.exits || ear.waits || ear.starts ? [ear] : []
+  }
+
+const listensTo = (automation: DashboardAutomationRow, name: string): boolean => {
+  const trigger = automation.live?.trigger
+  return (
+    automation.status === DASHBOARD_AUTOMATION_STATUSES.ACTIVE &&
+    trigger?.kind === DASHBOARD_AUTOMATION_TRIGGER_KINDS.EVENT &&
+    trigger.event === name
+  )
 }
 
 const leasedAt = (run: DashboardAutomationRunRow, now: number): boolean =>
@@ -842,31 +921,32 @@ export async function signalled(
   const { store, ports } = session
   const { workspaceId, name, email } = signal
   const now = ports.now()
-  const every = await store.list(DASHBOARD_COLLECTIONS.AUTOMATIONS, {
+  const ears = await gatheredFrom(
+    store,
+    DASHBOARD_COLLECTIONS.AUTOMATIONS,
     workspaceId,
-    limit: Number.MAX_SAFE_INTEGER,
-    offset: 0,
-  })
-  const published = every.rows.filter((automation) => automation.live !== null)
+    earOf(name),
+  )
   const report: DashboardSignalResult = { started: 0, resumed: 0, exited: 0 }
   const ready: DashboardAutomationRunRow[] = []
 
-  const exits = published.filter((automation) => automation.live?.settings.exitOn.includes(name))
-  if (exits.length > 0) {
+  const exits = new Set(ears.filter((ear) => ear.exits).map((ear) => ear.id))
+  if (exits.size > 0) {
     const going = await store.findMany(
       DASHBOARD_COLLECTIONS.AUTOMATION_RUNS,
       DASHBOARD_RUN_ACTIVE_FIELD,
       personKeyOf(workspaceId, email),
     )
     for (const run of going) {
-      const automation = exits.find((candidate) => candidate.id === run.automationId)
+      if (!exits.has(run.automationId)) continue
+      const automation = await automationOf(session, workspaceId, run.automationId)
       if (!automation) continue
       await endedFor(session, automation, run, DASHBOARD_RUN_REASONS.GOAL)
       report.exited += 1
     }
   }
 
-  if (published.some((automation) => automation.live?.waits.includes(name))) {
+  if (ears.some((ear) => ear.waits)) {
     const waiting = await store.findMany(
       DASHBOARD_COLLECTIONS.AUTOMATION_RUNS,
       DASHBOARD_RUN_WAIT_FIELD,
@@ -880,19 +960,28 @@ export async function signalled(
     }
   }
 
-  if (signal.depth <= DASHBOARD_AUTOMATION_DEPTH_MAX) {
-    for (const automation of published) {
-      const trigger = automation.live?.trigger
-      const listens =
-        automation.status === DASHBOARD_AUTOMATION_STATUSES.ACTIVE &&
-        trigger?.kind === DASHBOARD_AUTOMATION_TRIGGER_KINDS.EVENT &&
-        trigger.event === name
-      if (!listens) continue
-      const run = await startedBy(session, automation, signal, now, signal.name)
-      if (!run) continue
-      report.started += 1
-      if (leasedAt(run, now)) ready.push(run)
-    }
+  const listening =
+    signal.depth <= DASHBOARD_AUTOMATION_DEPTH_MAX
+      ? ears
+          .filter((ear) => ear.starts)
+          .toSorted((one, other) => other.createdAt - one.createdAt)
+      : []
+  const chained = signal.depth > 0 && listening.length > 0
+  let room = chained
+    ? await chainRoomOf(store, ports, workspaceId, email)
+    : Number.POSITIVE_INFINITY
+  for (const { id } of listening) {
+    if (room <= 0) break
+    const automation = await store.get(DASHBOARD_COLLECTIONS.AUTOMATIONS, workspaceId, id)
+    if (!automation || !listensTo(automation, name)) continue
+    const run = await startedBy(session, automation, signal, now, signal.name)
+    if (!run) continue
+    room -= 1
+    report.started += 1
+    if (leasedAt(run, now)) ready.push(run)
+  }
+  if (chained && report.started > 0) {
+    await chainCounted(store, ports, workspaceId, email, report.started)
   }
 
   for (const run of ready) await safelyAdvanced(session, run)
@@ -1033,12 +1122,7 @@ export const releaseParked = async (
     parkKeyOf(workspaceId, automationId),
   )
   for (const run of parked) {
-    await store.put(DASHBOARD_COLLECTIONS.AUTOMATION_RUNS, {
-      ...run,
-      updatedAt: now,
-      parked: null,
-      dueAt: now,
-    })
+    await runKept(store, { ...run, updatedAt: now, parked: null, dueAt: now })
   }
   return parked.length
 }
@@ -1292,44 +1376,56 @@ export const advanceAutomations = async (
   session.inline = DASHBOARD_RUN_INLINE_MAX
   session.asks = DASHBOARD_AI_CALLS_PER_TICK
   const report: DashboardTickReport = { swept: 0, released: 0, advanced: 0 }
-  const now = ports.now()
+  const begun = ports.now()
   const states = await store.claimDue(
     DASHBOARD_COLLECTIONS.AUTOMATION_STATES,
-    now,
-    now + DASHBOARD_RUN_LEASE_MS,
+    begun,
+    begun + DASHBOARD_RUN_LEASE_MS,
     DASHBOARD_AUTOMATIONS_PER_TICK,
   )
-  for (const state of states) {
-    try {
+  const unswept = await takeTurns(
+    states,
+    { lanes: DASHBOARD_SWEEP_LANES, until: begun + DASHBOARD_SWEEP_TICK_MS, now: ports.now },
+    async (state) => {
       const automation = await automationOf(session, state.workspaceId, state.id)
       if (pausedByLimit(automation)) report.released += await limitStep(session, state)
       else if (state.releasing) report.released += await releaseStep(session, state)
       else if (backfilling(state)) report.swept += await backfillStep(session, state)
       else report.swept += await sweepStep(session, state)
-    } catch (error) {
-      log.error('sweep_failed', {
-        workspaceId: state.workspaceId,
-        automationId: state.id,
-        error: error instanceof Error ? error.message : String(error),
-      })
-    }
-  }
+    },
+  )
+  await handBack(store, DASHBOARD_COLLECTIONS.AUTOMATION_STATES, unswept, ports.now)
+  const now = ports.now()
   const runs = await store.claimDue(
     DASHBOARD_COLLECTIONS.AUTOMATION_RUNS,
     now,
     now + DASHBOARD_RUN_LEASE_MS,
     DASHBOARD_RUNS_PER_TICK,
   )
-  for (const claimed of runs) {
-    const run = await store.get(
-      DASHBOARD_COLLECTIONS.AUTOMATION_RUNS,
-      claimed.workspaceId,
-      claimed.id,
-    )
-    if (!run || run.dueAt !== claimed.dueAt) continue
-    await safelyAdvanced(session, run)
-    report.advanced += 1
-  }
+  const left = await takeTurns(
+    runs,
+    { lanes: DASHBOARD_RUN_LANES, until: now + DASHBOARD_RUN_TICK_MS, now: ports.now },
+    async (claimed) => {
+      const run = await store.get(
+        DASHBOARD_COLLECTIONS.AUTOMATION_RUNS,
+        claimed.workspaceId,
+        claimed.id,
+      )
+      if (!run || run.dueAt !== claimed.dueAt) return
+      if (await roomIsSpent(session, run.workspaceId)) {
+        const at = ports.now()
+        await store.adjust(DASHBOARD_COLLECTIONS.AUTOMATION_RUNS, run.workspaceId, run.id, {
+          at,
+          set: { dueAt: at + DASHBOARD_TEXT_RUN_WAIT_MS },
+        })
+        return
+      }
+      await safelyAdvanced(session, run)
+      report.advanced += 1
+    },
+    ({ workspaceId, email }) => parkKeyOf(workspaceId, email),
+  )
+  await handBack(store, DASHBOARD_COLLECTIONS.AUTOMATION_RUNS, left, ports.now)
   await flushCounts(session)
   return report
 }

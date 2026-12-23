@@ -78,6 +78,7 @@ export function SiteEngine() {
         lead={m['site.engine.heroLead']()}
         rest={m['site.engine.heroRest']()}
         docs={SITE_ENGINE_DOCS}
+        ownServer
         tag={{ icon: Engine, label: m['homepage.pages.engineTitle']() }}
         aside={<SiteEngineTalk />}
       />

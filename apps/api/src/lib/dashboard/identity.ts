@@ -6,6 +6,7 @@ import {
   DASHBOARD_DEMO_ON,
   DASHBOARD_DEMO_USER_ID,
   DASHBOARD_DEMO_WORKSPACE_ID,
+  DASHBOARD_KEY_HASH_FIELD,
   DASHBOARD_KEY_PREFIXES,
   DASHBOARD_ROLE_SCOPES,
   DASHBOARD_UNPAID_SCOPES,
@@ -26,6 +27,7 @@ import {
 } from '#api/constants/dashboard-sets'
 import { rateLimited } from '#api/lib/dashboard/errors'
 import { enterWorkspaces, keyMakerOf, membershipsOf } from '#api/lib/dashboard/membership'
+import { textLeftOf } from '#api/lib/dashboard/text-room'
 import type {
   DashboardActor,
   DashboardApiKeyRow,
@@ -56,7 +58,11 @@ const keyActor = async (
   ports: DashboardPorts,
 ): Promise<DashboardActor | null> => {
   if (!DASHBOARD_KEY_PREFIXES.some((prefix) => token.startsWith(prefix))) return null
-  const key = await store.find(DASHBOARD_COLLECTIONS.API_KEYS, 'hash', await ports.hash(token))
+  const key = await store.find(
+    DASHBOARD_COLLECTIONS.API_KEYS,
+    DASHBOARD_KEY_HASH_FIELD,
+    await ports.hash(token),
+  )
   if (!key) return null
   const now = ports.now()
   if (!(await keyLives(store, key, now))) {
@@ -66,10 +72,13 @@ const keyActor = async (
   if (ports.keyRequests && !(await ports.keyRequests.allows(key.workspaceId))) {
     throw rateLimited(DASHBOARD_KEY_REQUESTS_BUSY)
   }
-  const live = await store.adjust(DASHBOARD_COLLECTIONS.API_KEYS, key.workspaceId, key.id, {
-    at: now,
-    set: { lastUsedAt: now },
-  })
+  const [live, workspace] = await Promise.all([
+    store.adjust(DASHBOARD_COLLECTIONS.API_KEYS, key.workspaceId, key.id, {
+      at: now,
+      set: { lastUsedAt: now },
+    }),
+    store.get(DASHBOARD_COLLECTIONS.WORKSPACES, key.workspaceId, key.workspaceId),
+  ])
   if (!live) return null
   return {
     kind: DASHBOARD_ACTOR_KINDS.KEY,
@@ -88,6 +97,7 @@ const keyActor = async (
     mode: key.mode,
     expiresAt: key.expiresAt ?? null,
     personId: key.personId ?? null,
+    textLeft: textLeftOf(workspace, now),
   }
 }
 
@@ -139,11 +149,13 @@ const sessionActor = async (
     domainId: null,
     mode: DASHBOARD_MODES.LIVE,
     twoFactor,
+    signedInAt: user.signedInAt ?? null,
     locked: locked
       ? DASHBOARD_TWO_FACTOR_LOCK
       : unpaid
         ? DASHBOARD_PLAN_LOCK
         : null,
+    textLeft: textLeftOf(workspace, now),
   }
 }
 

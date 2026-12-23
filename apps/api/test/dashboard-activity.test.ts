@@ -230,6 +230,38 @@ for (const kind of ['memory', 'd1']) {
       expect(JSON.stringify(rows)).not.toContain('quokka')
     })
 
+    test('a link that opens a file or an unsubscribe page by itself is recorded without its token', async () => {
+      const world = worldOf(kind)
+      const ada = world.browser()
+      const me = await ada.signIn('ada@example.com')
+      const at = Date.now()
+      const links = [
+        'https://api.example.com/v1/downloads/quokka.signed?dl=1',
+        'https://api.example.com/v1/inline/quokka.signed',
+        '/v1/unsubscribe/quokka.signed',
+        'https://api.example.com/v1/files/img_1',
+      ]
+      const answer = await ada.send({
+        workspaceId: me.workspaceId,
+        events: links.map((href, sequence) => ({
+          kind: 'click',
+          at: at + sequence,
+          sequence,
+          path: '/dashboard/received',
+          target: { tag: 'a', href },
+        })),
+      })
+      expect(answer.status).toBe(204)
+      const rows = await activityOf(world.store)
+      expect(rows.map((row) => row.target?.href)).toEqual([
+        'https://api.example.com/v1/downloads/[hidden]?dl=1',
+        'https://api.example.com/v1/inline/[hidden]',
+        '/v1/unsubscribe/[hidden]',
+        'https://api.example.com/v1/files/img_1',
+      ])
+      expect(JSON.stringify(rows)).not.toContain('quokka')
+    })
+
     test('nobody signed in is not recorded, and the answer is the same', async () => {
       const world = worldOf(kind)
       const stranger = world.browser()
@@ -374,6 +406,23 @@ describe('what is kept of an action', () => {
       'state=%5Bhidden%5D&status=sent&setup_code=%5Bhidden%5D',
     )
     expect(dashboardActivityQuery('')).toBeNull()
+    expect(dashboardActivityQuery('?')).toBeNull()
+  })
+
+  test('a secret in an address inside an address is hidden too, however deep it sits', () => {
+    const within = (address: string) => `/auth?next=${encodeURIComponent(address)}`
+    const read = (query: string) => new URLSearchParams(dashboardActivityQuery(query) ?? '').get('next')
+    expect(read('?next=/emails')).toBe('/emails')
+    expect(read(`?next=${encodeURIComponent('/emails?status=sent&page=2')}`)).toBe('/emails?status=sent&page=2')
+    expect(read(`?next=${encodeURIComponent('/invitation?token=inv_1&from=mail')}`)).toBe('/invitation?token=%5Bhidden%5D&from=mail')
+    let address = '/invitation?token=inv_1'
+    for (let depth = 0; depth < 6; depth += 1) {
+      expect(decodeURIComponent(dashboardActivityQuery(`?next=${encodeURIComponent(address)}`) ?? '')).not.toContain('inv_1')
+      address = within(address)
+    }
+    const deep = `?next=${encodeURIComponent(address)}`
+    expect(dashboardActivityQuery(deep)).not.toContain('inv_1')
+    expect(dashboardActivityQuery(`?${'x=?'.repeat(680)}`)?.length).toBeLessThanOrEqual(2048)
   })
 
   test('long text, long lists and deep values are cut, and a value too large is named so', () => {

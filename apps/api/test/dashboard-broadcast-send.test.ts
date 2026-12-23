@@ -265,6 +265,80 @@ describe.each(Object.keys(STORES))('a broadcast on its way, on the %s store', (k
     expect(await tick()).toBe(0)
   })
 
+  test('waits for a domain that lost its verification, and reaches everybody once it is back', async () => {
+    const { store, clock, readers, drafted, sent, read, mailed, tick } = world()
+    const { audienceId } = await readers(ROUND + 10)
+    const [domain] = (await store.list('domains', { workspaceId: WORKSPACE, filters: { name: 'mail.example.com' }, limit: 1, offset: 0 })).rows
+    const turned = (status: string) =>
+      store.adjust('domains', WORKSPACE, domain!.id, { at: clock.now, set: { status } })
+    const later = await drafted(audienceId)
+    await sent(later, NOW + 10 * MINUTE)
+    const going = await drafted(audienceId)
+    await sent(going)
+    const begun = { status: 'sending', recipients: DASHBOARD_BROADCAST_CHUNK, failed: 0 }
+    expect(await read(going)).toMatchObject(begun)
+    await turned('pending')
+    await tick(10 * MINUTE)
+    expect(await read(going)).toMatchObject(begun)
+    expect(await read(later)).toMatchObject({ status: 'scheduled' })
+    expect(await tick()).toBe(0)
+    expect(await tick(5 * MINUTE)).toBe(2)
+    await turned('verified')
+    await tick(5 * MINUTE)
+    await tick()
+    for (const id of [going, later]) {
+      expect(await read(id)).toMatchObject({ status: 'sent', recipients: ROUND + 10, failed: 0 })
+      expect(await store.get('broadcasts', WORKSPACE, id)).toMatchObject({ unverifiedSince: null })
+    }
+    expect(mailed()).toHaveLength(2 * (ROUND + 10))
+  })
+
+  test('counts whoever is left as not sent once its domain was unverified for a day, and at once when it is gone', async () => {
+    const { store, clock, readers, drafted, sent, read, mailed, tick } = world()
+    const { audienceId } = await readers(10)
+    const [domain] = (await store.list('domains', { workspaceId: WORKSPACE, filters: { name: 'mail.example.com' }, limit: 1, offset: 0 })).rows
+    const id = await drafted(audienceId)
+    await sent(id, NOW + MINUTE)
+    await store.adjust('domains', WORKSPACE, domain!.id, { at: clock.now, set: { status: 'pending' } })
+    await tick()
+    await tick(DAY - MINUTE)
+    expect(await read(id)).toMatchObject({ status: 'scheduled' })
+    await tick(6 * MINUTE)
+    expect(await read(id)).toMatchObject({ status: 'sent', recipients: 0, failed: 10 })
+
+    await store.adjust('domains', WORKSPACE, domain!.id, { at: clock.now, set: { status: 'verified' } })
+    const next = await drafted(audienceId)
+    await sent(next, clock.now + MINUTE)
+    await store.remove('domains', WORKSPACE, domain!.id)
+    await tick(2 * MINUTE)
+    expect(await read(next)).toMatchObject({ status: 'sent', recipients: 0, failed: 10 })
+    expect(mailed()).toEqual([])
+  })
+
+  test('a group that had to be cut because its letters are large costs no turn of its minute', async () => {
+    const { ports, readers, drafted, sent, read, mailed, tick } = world()
+    const groups: number[] = []
+    const { deliverMany } = ports
+    ports.deliverMany = async (letters, tracking) => {
+      groups.push(letters.length)
+      return deliverMany!(letters, tracking)
+    }
+    const { audienceId } = await readers(2 * DASHBOARD_BROADCAST_CHUNK)
+    const ids: string[] = []
+    for (let index = 0; index < DASHBOARD_BROADCAST_LANES; index += 1) {
+      ids.push(await drafted(audienceId, { subject: 'News', html: 'x'.repeat(150_000) }))
+      await sent(ids.at(-1)!, NOW + MINUTE)
+    }
+    await tick(MINUTE)
+    for (const id of ids) {
+      expect(await read(id)).toMatchObject({ recipients: 2 * DASHBOARD_BROADCAST_CHUNK, failed: 0 })
+    }
+    await tick(MINUTE)
+    for (const id of ids) expect((await read(id)).status).toBe('sent')
+    expect(Math.max(...groups)).toBeLessThan(DASHBOARD_BROADCAST_CHUNK)
+    expect(mailed()).toHaveLength(2 * DASHBOARD_BROADCAST_CHUNK * DASHBOARD_BROADCAST_LANES)
+  })
+
   test('forgets somebody it set aside who has left since', async () => {
     const { readers, edited, drafted, sent, read, mailed, ticks, line } = world()
     const { audienceId, people } = await readers(3)

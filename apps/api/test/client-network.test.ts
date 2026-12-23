@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
-import { ADMIN_NETWORK_UNKNOWN } from '#api/constants/admin'
+import { CLIENT_NETWORK_UNKNOWN } from '#api/constants/client-network'
 import { DASHBOARD_CLIENT_ADDRESS_HEADER } from '#api/constants/dashboard'
-import { adminNetworkOf } from '#api/lib/admin/network'
+import { clientNetworkOf } from '#api/lib/client-network'
 
 const from = (address?: string): Request => {
   const headers = new Headers()
@@ -9,9 +9,9 @@ const from = (address?: string): Request => {
   return new Request('https://api-adm.example.test/sign-in', { headers })
 }
 
-const networkOf = (address?: string): string => adminNetworkOf(from(address))
+const networkOf = (address?: string): string => clientNetworkOf(from(address))
 
-describe('the network a caller of the admin sign-in is counted under', () => {
+describe('the network a caller of a sign-in is counted under', () => {
   test('every spelling of an address in one IPv6 /64 is that one network', () => {
     const spellings = [
       '2001:db8::1',
@@ -97,9 +97,9 @@ describe('the network a caller of the admin sign-in is counted under', () => {
       ':',
       ':::',
     ]
-    for (const address of garbage) expect([address, networkOf(address)]).toEqual([address, ADMIN_NETWORK_UNKNOWN])
-    expect(networkOf()).toBe(ADMIN_NETWORK_UNKNOWN)
-    expect(adminNetworkOf(undefined)).toBe(ADMIN_NETWORK_UNKNOWN)
-    expect(ADMIN_NETWORK_UNKNOWN).toBe('unknown')
+    for (const address of garbage) expect([address, networkOf(address)]).toEqual([address, CLIENT_NETWORK_UNKNOWN])
+    expect(networkOf()).toBe(CLIENT_NETWORK_UNKNOWN)
+    expect(clientNetworkOf(undefined)).toBe(CLIENT_NETWORK_UNKNOWN)
+    expect(CLIENT_NETWORK_UNKNOWN).toBe('unknown')
   })
 })

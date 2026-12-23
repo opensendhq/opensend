@@ -27,6 +27,7 @@ export function SiteSmtp() {
         lead={m['site.smtp.heroLead']()}
         rest={m['site.smtp.heroRest']({ product: PRODUCT_NAME })}
         docs={docsPagePath('sending')}
+        ownServer
       />
       <HomepageSection className="bg-border grid gap-px">
         <SiteIntro

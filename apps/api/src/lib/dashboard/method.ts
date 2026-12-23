@@ -7,6 +7,13 @@ import { DASHBOARD_ACTIVITY_OUTCOMES } from '#api/constants/dashboard-activity'
 import { actionOutcomeOf, noteAction } from '#api/lib/dashboard/activity-record'
 import { forbidden, invalidInput, refusedWith, unauthorized } from '#api/lib/dashboard/errors'
 import { imagesNoticed } from '#api/lib/dashboard/image-discovery'
+import { contextNow } from '#api/lib/dashboard/live-actor'
+import {
+  charactersAsked,
+  textRefusalOf,
+  withTextRoom,
+  writesText,
+} from '#api/lib/dashboard/text-room'
 import type {
   DashboardContext,
   DashboardMethod,
@@ -40,21 +47,28 @@ export const checkedInput = <Input extends ZodTypeAny, Output extends ZodTypeAny
 
 export const runDashboardMethod = async <Input extends ZodTypeAny, Output extends ZodTypeAny>(
   method: DashboardMethod<Input, Output>,
-  context: DashboardContext | null,
+  asked: DashboardContext | null,
   raw: unknown,
 ): Promise<z.output<Output>> => {
-  if (!context) throw unauthorized()
+  if (!asked) throw unauthorized()
+  const context = await contextNow(asked)
   const noted = { method: method.name, effect: method.effect, input: raw, startedAt: context.ports.now() }
+  const full = textRefusalOf(context.store, context.actor)
   let output: z.output<Output>
   try {
-    const result: unknown = await method.run(context, checkedInput(method, context, raw))
-    output = method.output.parse(result) as z.output<Output>
+    const input = checkedInput(method, context, raw)
+    const run = async (): Promise<unknown> => method.run(context, input)
+    output = method.output.parse(
+      writesText(listedMethod(method))
+        ? await withTextRoom(context, charactersAsked(raw), run)
+        : await run(),
+    ) as z.output<Output>
   } catch (cause) {
-    await noteAction(context, { ...noted, ...actionOutcomeOf(cause) })
+    if (!full) await noteAction(context, { ...noted, ...actionOutcomeOf(cause) })
     throw cause
   }
   await imagesNoticed(method.name, context, output)
-  await noteAction(context, { ...noted, outcome: DASHBOARD_ACTIVITY_OUTCOMES.DONE, output })
+  if (!full) await noteAction(context, { ...noted, outcome: DASHBOARD_ACTIVITY_OUTCOMES.DONE, output })
   return output
 }
 

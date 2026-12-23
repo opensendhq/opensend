@@ -153,6 +153,25 @@ final class TransportTest extends TestCase
         $this->assertCount(1, $server->seen());
     }
 
+    public function test_an_idempotency_key_that_holds_a_line_break_sends_nothing(): void
+    {
+        $server = $this->served(Server::answer(['id' => 'em_14', 'status' => 'queued']));
+
+        try {
+            Mail::raw('Your order.', static function (Message $message): void {
+                $message->to('ada@example.com')->subject('Order');
+                $message->getHeaders()->addTextHeader('Idempotency-Key', "order-7\r\nX-Workspace: ws_other");
+            });
+            $this->fail('A key that writes a header of its own was sent.');
+        } catch (TransportExceptionInterface $error) {
+            $refusal = $error->getPrevious();
+            $this->assertInstanceOf(OpenSendException::class, $refusal);
+            $this->assertSame('invalid_option', $refusal->getCode());
+        }
+
+        $this->assertSame([], $server->seen());
+    }
+
     public function test_a_mailer_can_carry_a_key_of_its_own(): void
     {
         $server = $this->served(Server::answer(['id' => 'em_12', 'status' => 'queued']));

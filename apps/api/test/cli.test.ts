@@ -16,6 +16,7 @@ import { dirname, join } from 'node:path'
 import { PassThrough, Writable } from 'node:stream'
 import { methodHelpOf } from '@open-send/cli/help'
 import { asking, askingSecret } from '@open-send/cli/prompt'
+import { openerFor } from '@open-send/cli/opener'
 import { runCli } from '@open-send/cli/run'
 import {
   CLI_BIN,
@@ -1265,6 +1266,39 @@ describe('the command line', () => {
     expect(await runCli(['domains', 'list', '--json'], refused.io)).toBe(CLI_EXITS.FAILED)
     for (const mark of marks) expect(refused.err[0]).not.toContain(mark)
     expect(JSON.parse(refused.err[0]!).error.message).toBe(`Refused ${hidden}`)
+  })
+
+  test('hides no tag character and no Arabic letter mark, which carry text nobody sees', async () => {
+    const spelled = [...'run'].map((letter) => String.fromCodePoint(0xe0000 + letter.charCodeAt(0))).join('')
+    const hidden = `Hello${spelled}\u061c there`
+    const env = keyed(`${PRODUCT_KEY_PREFIX}tags`)
+    const page = { object: 'list', data: [{ id: 'em_1', subject: hidden }], hasMore: false }
+    const json = terminal(answering(200, page), { env, tty: true })
+    expect(await runCli(['emails', 'list', '--json'], json.io)).toBe(0)
+    expect(json.out[0]).toContain('Hello\\udb40\\udc72\\udb40\\udc75\\udb40\\udc6e\\u061c there')
+    expect(JSON.parse(json.out[0]!).data[0].subject).toBe(hidden)
+    const table = terminal(answering(200, page), { env, tty: true })
+    expect(await runCli(['emails', 'list'], table.io)).toBe(0)
+    expect(table.out.join('\n')).toContain('Hello there')
+  })
+
+  test('cleans the name of the workspace it signed in to, which somebody else may have written', async () => {
+    const name = 'Acme\u001b]52;c;cm0gLXJm\u0007\u202e'
+    const account = { object: 'account', kind: 'key', workspaces: [{ id: 'ws_1', name, current: true }] }
+    const run = terminal(answering(200, account), { stdin: `${PRODUCT_KEY_PREFIX}name`, tty: true })
+    expect(await runCli(['login', '--with-token', '--api-url', ORIGIN], run.io)).toBe(0)
+    expect(run.out.join('\n')).toContain('Signed in to Acme')
+    expect(run.out.join('\n')).not.toContain('\u001b')
+    expect(run.out.join('\n')).not.toContain('\u0007')
+    expect(run.out.join('\n')).not.toContain('\u202e')
+  })
+
+  test('opens the browser with a program of the system, never with one in the folder it runs in', () => {
+    const windows = openerFor('win32', { SystemRoot: 'D:\\Windows' })
+    expect(windows).toEqual(['D:\\Windows\\System32\\rundll32.exe', 'url.dll,FileProtocolHandler'])
+    expect(openerFor('win32', {})[0]).toBe('C:\\Windows\\System32\\rundll32.exe')
+    expect(openerFor('darwin', {})).toEqual(['open'])
+    expect(openerFor('linux', {})).toEqual(['xdg-open'])
   })
 
   test('names full paths for an app that does not search the folders of the shell, and npx for a run that will not last', async () => {

@@ -21,12 +21,14 @@ import {
   DASHBOARD_COLLECTIONS,
   DASHBOARD_MEMBER_ROLES,
 } from '#api/constants/dashboard-sets'
-import { countedWithin, networkOf } from '#api/lib/dashboard/auth-throttle'
+import { emailAddress } from '#api/lib/dashboard/email-input'
+import { clientNetworkOf } from '#api/lib/client-network'
+import { countedWithin } from '#api/lib/dashboard/auth-throttle'
 import { dashboardHostOf } from '#api/lib/dashboard/host'
 import { passwordProblems } from '#api/lib/dashboard/invitation'
 import { membershipsOf } from '#api/lib/dashboard/membership'
 import { sameText } from '#api/lib/dashboard/seal'
-import { serverKept, serverRowOf } from '#api/lib/dashboard/server'
+import { serverOwnerNamed, serverRowOf } from '#api/lib/dashboard/server'
 import type {
   DashboardAuth,
   DashboardInvitationAnswer,
@@ -40,7 +42,7 @@ import { z } from 'zod'
 export const setupInput = z.object({
   code: z.string().min(1).max(DASHBOARD_SETUP_CODE_MAX),
   company: z.string().trim().min(1).max(DASHBOARD_NAME_MAX),
-  email: z.string().trim().email(),
+  email: emailAddress,
   password: z.string().min(1).max(DASHBOARD_PASSWORD_INPUT_MAX),
   name: z.string().trim().max(DASHBOARD_NAME_MAX).optional(),
 })
@@ -85,7 +87,7 @@ const admitted = async (
     store,
     ports,
     DASHBOARD_SETUP_NETWORK_THROTTLE,
-    networkOf(request),
+    clientNetworkOf(request),
     DASHBOARD_CODE_WINDOW_MS,
   )
   if (fromNetwork > DASHBOARD_SETUP_NETWORK_ATTEMPTS) return false
@@ -124,9 +126,9 @@ export const completeSetup = async (
     name: input.name,
   })
   if (!user) return refusedWith(DASHBOARD_AUTH_REFUSALS.ACCOUNT_EXISTS)
-  const held = await serverRowOf(store, ports)
-  if (held.ownerUserId) return refusedWith(DASHBOARD_AUTH_REFUSALS.SETUP_DONE)
-  await serverKept(store, ports, { ...held, ownerUserId: user.id })
+  if (!(await serverOwnerNamed(store, ports, user.id, { ownerUserId: null }))) {
+    return refusedWith(DASHBOARD_AUTH_REFUSALS.SETUP_DONE)
+  }
   const home = (await membershipsOf(store, user.id)).find(
     (member) => member.role === DASHBOARD_MEMBER_ROLES.OWNER,
   )

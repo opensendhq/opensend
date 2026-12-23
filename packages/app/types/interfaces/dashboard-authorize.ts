@@ -28,6 +28,7 @@ export interface DashboardAuthorizeState {
   access: DashboardKeyAccessLevel
   setAccess: (access: DashboardKeyAccessLevel) => void
   allowed: boolean
+  ready: boolean
   confirm: boolean
   code: string
   setCode: (code: string) => void

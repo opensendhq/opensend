@@ -71,9 +71,11 @@ import type {
   DashboardAskPart,
 } from '#api/types/types/dashboard-ask'
 import { DASHBOARD_DAY_KEY_LENGTH, DASHBOARD_INTERNAL_MESSAGE } from '#api/constants/dashboard'
-import { askFileInput, askFilePartsOf } from '#api/lib/dashboard/ask-files'
+import { documentText } from '#api/lib/dashboard/ask-documents'
+import { askFileInput, askFilePartsOf, checkedAskFiles } from '#api/lib/dashboard/ask-files'
 import { withoutSecrets } from '#api/lib/dashboard/ask-secrets'
 import { countedWithin } from '#api/lib/dashboard/auth-throttle'
+import { dashboardHostOf } from '#api/lib/dashboard/host'
 import { workspaceRowOf } from '#api/lib/dashboard/workspace'
 import { PRODUCT_NAME } from '#api/constants/product-config'
 import { API_PATHS } from '#api/constants/api-paths'
@@ -409,9 +411,9 @@ export const answerAsk = async (
   const model = context.ports.model
   if (!model) throw refused(DASHBOARD_REFUSALS.ASK_OFF)
   const chosen = await modelOf(model)
-  const files = messages.at(-1)?.files ?? []
-  const parts = await askFilePartsOf(files, chosen)
+  const files = checkedAskFiles(messages.at(-1)?.files ?? [], chosen)
   if (!(await admitted(context))) throw refused(DASHBOARD_REFUSALS.ASK_BUSY)
+  const parts = await askFilePartsOf(files, dashboardHostOf(context.store).reads ?? documentText)
 
   const workspace = await workspaceRowOf(context)
   const connection = await connect(context)

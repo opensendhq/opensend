@@ -34,6 +34,10 @@ export const DOCS_HOSTING_OPEN_EMAIL_KEY: string = 'OPENEMAIL_API_KEY'
 
 export const DOCS_HOSTING_OPEN_EMAIL_URL: string = 'OPENEMAIL_API_URL'
 
+export const DOCS_HOSTING_PRIVATE_HOSTS: string = 'SERVER_PRIVATE_HOSTS'
+
+export const DOCS_HOSTING_LAST_OPEN_VERSION: string = '0.3.0'
+
 export const DOCS_HOSTING_OPEN_EMAIL_SECTION: string = 'openemail'
 
 export const DOCS_HOSTING_CHOOSE_SECTION: string = 'choose'
@@ -107,7 +111,7 @@ export const DOCS_HOSTING_CONTAINERS: string = `echo SERVER_NAME=mail.example.co
 docker compose up -d
 docker compose exec ${PRODUCT_SLUG} ${DOCS_HOSTING_COMMAND} owner`
 
-export const DOCS_HOSTING_RUN_IMAGE: string = `docker run -d --name ${PRODUCT_SLUG} -p 3000:3000 -v ${PRODUCT_SLUG}-data:/data \\
+export const DOCS_HOSTING_RUN_IMAGE: string = `docker run -d --name ${PRODUCT_SLUG} -p 127.0.0.1:3000:3000 -v ${PRODUCT_SLUG}-data:/data \\
   -e SERVER_URL=https://mail.example.com ${PRODUCT_IMAGE}`
 
 export const DOCS_HOSTING_IMAGE_VERSION: string = `${PRODUCT_ENV_PREFIX}_VERSION`

@@ -16,6 +16,7 @@ import { forbidden, refused } from '#api/lib/dashboard/errors'
 import { workspaceRowOf } from '#api/lib/dashboard/workspace'
 import { DASHBOARD_NAME_MAX } from '#api/constants/dashboard'
 import { DASHBOARD_UNPAID_PLAN } from '#api/constants/dashboard-defaults'
+import { closedCountsKept } from '#api/lib/dashboard/closed-counts'
 import { everyRow, removedOf } from '#api/lib/dashboard/page'
 import { removeDomain } from '#api/lib/dashboard/domains'
 import { removeImagesOf } from '#api/lib/dashboard/image-rows'
@@ -45,6 +46,7 @@ export const workspacePaid = (
 export const wipeWorkspace = async (
   context: DashboardContext,
   workspace: DashboardWorkspaceRow,
+  counted?: () => Promise<void>,
 ): Promise<void> => {
   for (const domain of await everyRow(context, DASHBOARD_COLLECTIONS.DOMAINS)) {
     await removeDomain(context, { id: domain.id })
@@ -54,6 +56,7 @@ export const wipeWorkspace = async (
   await removeInboundFilesOf(context.ports, workspace.id)
   await removeHeldFilesOf(context.ports, workspace.id)
   await droppedPicture(context.ports, workspace.image ?? null, null)
+  await counted?.()
   await context.store.removeWorkspace(workspace.id)
   await removeInboundFilesOf(context.ports, workspace.id).catch(() => 0)
 }
@@ -62,14 +65,17 @@ export const closeWorkspace = async (
   context: DashboardContext,
   input: z.output<typeof workspaceCloseInput>,
 ) => {
-  const { actor } = context
-  if (actor.kind !== DASHBOARD_ACTOR_KINDS.SESSION || actor.role !== DASHBOARD_MEMBER_ROLES.OWNER) {
-    throw forbidden()
-  }
+  const { actor, store, ports } = context
+  const { userId } = actor
+  const owns =
+    actor.kind === DASHBOARD_ACTOR_KINDS.SESSION && actor.role === DASHBOARD_MEMBER_ROLES.OWNER
+  if (!owns || !userId) throw forbidden()
   const workspace = await workspaceRowOf(context)
   if (input.confirm !== workspace.name.trim()) throw refused(DASHBOARD_REFUSALS.WORKSPACE_NAME)
   if (workspacePaid(context, workspace)) throw refused(DASHBOARD_REFUSALS.WORKSPACE_PAID)
-  await wipeWorkspace(context, workspace)
+  await wipeWorkspace(context, workspace, () =>
+    closedCountsKept(store, ports, userId, workspace.id),
+  )
   return removedOf(DASHBOARD_OBJECTS.WORKSPACE, workspace.id)
 }
 

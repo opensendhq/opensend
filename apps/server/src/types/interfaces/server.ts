@@ -1,6 +1,11 @@
 import type { DashboardEnv } from '@repo/api/types/interfaces/dashboard'
 import type { SmtpLimits, SmtpRelay, SmtpSettings } from '#server/types/interfaces/smtp'
-import type { ServerHostFacts, ServerLogLevel, ServerSending } from '#server/types/types/server'
+import type {
+  ServerHostFacts,
+  ServerLogLevel,
+  ServerLookup,
+  ServerSending,
+} from '#server/types/types/server'
 
 export interface ServerEnvNames {
   URL: 'SERVER_URL'
@@ -13,6 +18,7 @@ export interface ServerEnvNames {
   PLAN_LIMITS: 'SERVER_PLAN_LIMITS'
   SETUP_CODE: 'SERVER_SETUP_CODE'
   TRUSTED_PROXIES: 'SERVER_TRUSTED_PROXIES'
+  PRIVATE_HOSTS: 'SERVER_PRIVATE_HOSTS'
   AUTH_SECRET: 'AUTH_SECRET'
 }
 
@@ -55,9 +61,15 @@ export interface ServerSettings {
   planLimits: string
   setupCode: string | null
   trustedProxies: string[]
+  privateHosts: boolean
   passed: DashboardEnv
   engineEnv: Record<string, string>
   smtp: SmtpSettings | null
+}
+
+export interface ServerRange {
+  address: string
+  bits: number
 }
 
 export interface ServerSettingsResult {
@@ -72,6 +84,7 @@ export interface ServerProblems {
   notNumber: (variable: string, value: string, min: number, max: number) => string
   notChoice: (variable: string, value: string, members: string[]) => string
   notLimits: (variable: string, unread: string[], known: string[]) => string
+  shownCodes: (variable: string, host: string) => string
   notCode: (variable: string, min: number) => string
   notProxies: (variable: string, unread: string[]) => string
 }
@@ -103,6 +116,7 @@ export interface ServerCommands {
   TWO_FACTOR: 'two-factor'
   SETUP: 'setup'
   RELAY: 'relay'
+  READ_DOCUMENT: 'read-document'
   HELP: 'help'
   VERSION: 'version'
 }
@@ -139,6 +153,7 @@ export interface ServerParts {
   engine?: EngineModule | null
   log?: (entry: ServerLogEntry) => void
   smtpLimits?: SmtpLimits
+  lookup?: ServerLookup
 }
 
 export interface RunningServer {

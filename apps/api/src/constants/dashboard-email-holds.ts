@@ -2,6 +2,8 @@ export const DASHBOARD_HELD_PER_TICK: number = 100
 
 export const DASHBOARD_HELD_LEASE_MS: number = 300_000
 
+export const DASHBOARD_HELD_TICK_MS: number = 30_000
+
 export const DASHBOARD_HELD_RETRY_MS: number = 60_000
 
 export const DASHBOARD_HELD_GIVE_UP_MS: number = 86_400_000
@@ -23,6 +25,9 @@ export const DASHBOARD_EMAIL_HANDED_DETAIL: string =
 export const DASHBOARD_EMAIL_DUE_DETAIL: string = 'Queued at its time.'
 
 export const DASHBOARD_EMAIL_TOPIC_GONE: string = 'Not sent, because its topic is gone.'
+
+export const DASHBOARD_EMAIL_SENDER_GONE: string =
+  'Not sent, because the domain it was to come from is no longer verified in this workspace.'
 
 export const DASHBOARD_EMAIL_FILES_GONE: string =
   'Not sent, because a file it carried could not be read back.'

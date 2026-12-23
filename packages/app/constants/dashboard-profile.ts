@@ -1,3 +1,4 @@
+import { DASHBOARD_TWO_FACTOR_FRESH_MINUTES } from '@repo/api/constants/dashboard-two-factor'
 import { m } from '@repo/messages/paraglide/messages'
 
 export const DASHBOARD_PROFILE_TITLE = (): string => m['dashboard.profile.title']()
@@ -126,6 +127,43 @@ export const DASHBOARD_PROFILE_EMAIL_MISSING = (): string => m['dashboard.profil
 
 export const DASHBOARD_PROFILE_EMAIL_CODE_MISSING = (): string =>
   m['dashboard.profile.emailCodeMissing']()
+
+export const DASHBOARD_PROFILE_EMAIL_STALE_KEY: string = 'errors.dashboard.signInStale'
+
+export const DASHBOARD_PROFILE_EMAIL_STALE_DESCRIPTION = (): string =>
+  m['dashboard.profile.emailStaleDescription']({ minutes: DASHBOARD_TWO_FACTOR_FRESH_MINUTES })
+
+export const DASHBOARD_PROFILE_SESSIONS_TITLE = (): string => m['dashboard.profile.sessionsTitle']()
+
+export const DASHBOARD_PROFILE_SESSIONS_LABEL = (): string => m['dashboard.profile.sessionsLabel']()
+
+export const DASHBOARD_PROFILE_SESSIONS_HINT = (): string => m['dashboard.profile.sessionsHint']()
+
+export const DASHBOARD_PROFILE_SESSIONS_ACTION = (): string =>
+  m['dashboard.profile.sessionsAction']()
+
+export const DASHBOARD_PROFILE_SESSIONS_CONFIRM_TITLE = (): string =>
+  m['dashboard.profile.sessionsConfirmTitle']()
+
+export const DASHBOARD_PROFILE_SESSIONS_CONFIRM_LINE = (): string =>
+  m['dashboard.profile.sessionsConfirmLine']()
+
+export const DASHBOARD_PROFILE_SESSIONS_CONFIRM_LINKED = (): string =>
+  m['dashboard.profile.sessionsConfirmLinked']()
+
+export const DASHBOARD_SIGN_IN_PROVIDERS_QUERY: string[] = ['dashboard', 'sign-in-providers']
+
+export const DASHBOARD_PROFILE_SESSIONS_DONE_TITLE = (): string =>
+  m['dashboard.profile.sessionsDoneTitle']()
+
+export const DASHBOARD_PROFILE_SESSIONS_DONE_LINE = (): string =>
+  m['dashboard.profile.sessionsDoneLine']()
+
+export const DASHBOARD_PROFILE_SESSIONS_FAILED_TITLE = (): string =>
+  m['dashboard.profile.sessionsFailedTitle']()
+
+export const DASHBOARD_PROFILE_SESSIONS_FAILED_LINE = (): string =>
+  m['dashboard.profile.sessionsFailedLine']()
 
 export const dashboardProfileEmailSent = (email: string): string =>
   m['dashboard.profile.emailSent']({ email })

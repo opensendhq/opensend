@@ -21,12 +21,10 @@ import { HomepageInvertedContext } from '@/lib/homepage-inverted-context'
 import { ArrowRight } from '@phosphor-icons/react'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
-import { Badge } from '@repo/ui/components/badge'
 import { Button } from '@repo/ui/components/button'
 import { MoreLink } from '@repo/ui/components/more-link'
 import { ToneBand } from '@repo/ui/components/tone-band'
 import { ToneTag } from '@repo/ui/components/tone-tag'
-import { TIMELINE_TONES } from '@repo/ui/constants/shell'
 import { cn } from '@repo/ui/lib/utils'
 import { Link } from 'react-router'
 
@@ -81,13 +79,8 @@ export function HomepageSelfHost() {
                             <Mark aria-hidden className="size-[18px]" />
                           </span>
                           <span className="min-w-0 flex-1">
-                            <span className="text-foreground flex flex-wrap items-center gap-2 text-sm font-medium">
+                            <span className="text-foreground block text-sm font-medium">
                               {way.title()}
-                              {way.soon ? (
-                                <Badge variant={TIMELINE_TONES.NEUTRAL}>
-                                  {m['homepage.menu.soon']()}
-                                </Badge>
-                              ) : null}
                             </span>
                             <span className="text-muted-foreground mt-0.5 block text-[13px] leading-5">
                               {way.line()}

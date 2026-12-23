@@ -49,6 +49,20 @@ function webhookRefusal(array $given = []): string
     return 'accepted';
 }
 
+Suite::test('leaves the secret out of the trace of a refusal', static function (): void {
+    $saved = ini_set('zend.exception_ignore_args', '0');
+    try {
+        Webhook::verify(webhookPayload(), 't=1,v1=ab', WEBHOOK_SECRET);
+        $shown = 'nothing was refused';
+    } catch (OpenSendException $error) {
+        $shown = print_r($error->getTrace(), true);
+    } finally {
+        ini_set('zend.exception_ignore_args', (string) $saved);
+    }
+    Suite::holds('verify', $shown);
+    Suite::lacks(WEBHOOK_SECRET, $shown);
+});
+
 Suite::test('returns the event of a delivery the API signed', static function (): void {
     $payload = webhookPayload();
     Suite::same(WEBHOOK_EVENT, Webhook::verify($payload, webhookSigned($payload), WEBHOOK_SECRET));

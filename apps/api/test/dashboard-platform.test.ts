@@ -20,7 +20,7 @@ import { advanceAutomations } from '#api/lib/dashboard/automation-engine'
 import { advanceDueBroadcasts } from '#api/lib/dashboard/broadcast-send'
 import { tidyOldRows } from '#api/lib/dashboard/housekeeping'
 import { signedWith } from '#api/lib/dashboard/seal'
-import { retryDueDeliveries } from '#api/lib/dashboard/webhook-delivery'
+import { deliverDueWebhooks } from '#api/lib/dashboard/webhook-delivery'
 import { closeWorkspace } from '#api/lib/dashboard/workspace-close'
 import { demoSeed } from '#api/lib/dashboard/seed'
 import { d1DashboardStore } from '#api/lib/dashboard/store-d1'
@@ -40,7 +40,8 @@ const ORIGIN = 'http://localhost'
 const OWNER = 'nm_live_owner'
 const WORKSPACE = 'ws_demo'
 const BROADCAST_ROUND = DASHBOARD_BROADCAST_CHUNK * DASHBOARD_BROADCAST_LANES
-const SIGN_IN = 'https://app.opensend.test/auth'
+const APP = 'https://app.opensend.test'
+const INVITATION = `${APP}/invitation`
 const ENV: DashboardEnv = {
   DASHBOARD_DEMO: 'on',
   COOKIE_DOMAIN: 'localhost',
@@ -123,7 +124,7 @@ const linked = (env: DashboardEnv = ENV, ownerScopes?: readonly string[]) => {
   const ports: DashboardPorts = {
     ...base,
     ...platformPortsOf(platform, env, store),
-    signInUrl: SIGN_IN,
+    appUrl: APP,
     apiUrl: 'https://api.opensend.test',
     sign: (value) => signedWith(env.AUTH_SECRET ?? '', value),
   }
@@ -358,6 +359,55 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
     expect([...new Set(api.state.calls.map((made) => made.origin))]).toEqual([APP_API_ORIGIN])
   })
 
+  test('an email that answers another goes out alone where the platform takes no thread headers, and joined where it does', async () => {
+    const { call, api, made } = linked()
+    const headers = { 'In-Reply-To': '<a@b.test>', references: '<a@b.test>', 'X-Order': '42' }
+    const alone = await call('POST', API_PATHS.DASHBOARD_EMAILS, { ...letter, headers })
+    expect([alone.status, alone.body.status]).toEqual([200, 'queued'])
+    expect(api.state.emails.map((mail) => mail.body.headers)).toEqual([{ 'X-Order': '42' }])
+
+    api.state.joinsThreads = true
+    const joined = await call('POST', API_PATHS.DASHBOARD_EMAILS, { ...letter, headers })
+    expect(joined.status).toBe(200)
+    expect(api.state.emails.map((mail) => mail.body.headers)).toEqual([{ 'X-Order': '42' }, headers])
+
+    const tries = made('POST /emails').length
+    const refused = await call('POST', API_PATHS.DASHBOARD_EMAILS, { ...letter, headers: { Sender: 'boss@acme.test' } })
+    expect([refused.status, refused.body.error.code]).toEqual([422, 'send_refused'])
+    expect(made('POST /emails')).toHaveLength(tries + 1)
+  })
+
+  test('a batch with answers in it hands every letter over once, and keeps the order', async () => {
+    const { call, api, made, store } = linked()
+    const thread = { 'In-Reply-To': '<a@b.test>', References: '<a@b.test>' }
+    api.state.refuseRecipients = ['gone@example.com', 'left@example.com']
+    const sent = await call('POST', API_PATHS.DASHBOARD_EMAIL_BATCH, {
+      emails: [
+        { ...letter, to: 'one@example.com', headers: thread },
+        { ...letter, to: 'two@example.com' },
+        { ...letter, to: 'gone@example.com' },
+        { ...letter, to: 'left@example.com', headers: thread },
+        { ...letter, to: 'three@example.com', headers: { ...thread, 'X-Order': '7' } },
+      ],
+    })
+    expect(sent.body.data.map((item: any) => item.error?.code ?? item.status)).toEqual([
+      'queued',
+      'queued',
+      'send_refused',
+      'send_refused',
+      'queued',
+    ])
+    expect(made('POST /emails/batch').map((one) => one.idempotencyKey?.endsWith('-alone'))).toEqual([false, true])
+    const handed = api.state.emails.map((mail) => [(mail.body.to as string[])[0], mail.body.headers])
+    expect(handed.toSorted()).toEqual([
+      ['one@example.com', undefined],
+      ['three@example.com', { 'X-Order': '7' }],
+      ['two@example.com', undefined],
+    ])
+    const row = await store.get('emails', WORKSPACE, sent.body.data[4].id)
+    expect(row).toMatchObject({ to: ['three@example.com'], status: 'queued' })
+  })
+
   test('answers with the reason when the platform refuses, and keeps nothing', async () => {
     const { call, api } = linked()
     const before = await call('GET', API_PATHS.DASHBOARD_EMAILS)
@@ -579,6 +629,33 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
     expect(received(after)).toBe(received(before) + 1)
   })
 
+  test('keeps no more of a subject, a name or an id than a header line holds', async () => {
+    const { call, event, store } = linked()
+    await call('POST', API_PATHS.DASHBOARD_DOMAINS, { name: 'in.acme.test' })
+    const long = 'x'.repeat(2_500_000)
+    const arrived = await event({
+      id: 'evt_long',
+      type: 'email.routed',
+      createdAt: new Date().toISOString(),
+      data: {
+        routedMessageId: 'rm_long',
+        messageId: `<${long}>`,
+        from: 'grace@sender.test',
+        fromName: long,
+        subject: `Hello ${long}`,
+        to: 'support@in.acme.test',
+        recipient: 'support@in.acme.test',
+        content: { text: 'Hi' },
+      },
+    })
+    expect(arrived.body).toEqual({ outcome: 'accepted' })
+    const listed = await call('GET', `${API_PATHS.DASHBOARD_INBOUND}?domain=in.acme.test`)
+    const row = await store.get('inbound', WORKSPACE, listed.body.data[0].id)
+    expect([row!.subject, row!.fromName, row!.messageId].map((text) => text?.length)).toEqual([1_000, 1_000, 1_000])
+    expect(row!.subject.startsWith('Hello x')).toBe(true)
+    expect(JSON.stringify(row).length).toBeLessThan(5_000)
+  })
+
   test('ignores routed mail for a domain the workspace does not have', async () => {
     const { call, event } = linked()
     await call('POST', API_PATHS.DASHBOARD_DOMAINS, { name: 'in.acme.test' })
@@ -633,6 +710,15 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
       'https://db.internal/hook',
       'https://printer.local/hook',
       'https://user:secret@hooks.acme.test/mail',
+      'https://localhost./hook',
+      'https://localhost%2e/hook',
+      'https://intranet./hook',
+      'https://metadata.google.internal./hook',
+      'https://printer.local./hook',
+      'https://localhost.localdomain/hook',
+      'https://router.home.arpa/hook',
+      'https://127.0.0.1./hook',
+      'https://0x7f000001/hook',
       'not an address',
     ]
     for (const url of refused) {
@@ -684,21 +770,21 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
     const first = (await call('GET', path)).body.data[0]
     expect(first).toMatchObject({ state: 'pending', status: 500, attempts: 1 })
 
-    expect(await retryDueDeliveries(store, ports)).toBe(0)
+    expect(await deliverDueWebhooks(store, ports)).toBe(0)
     clock.now += 61_000
-    expect(await retryDueDeliveries(store, ports)).toBe(1)
+    expect(await deliverDueWebhooks(store, ports)).toBe(1)
     expect((await call('GET', path)).body.data[0]).toMatchObject({ state: 'pending', attempts: 2 })
 
     outbox.status = 0
     for (const wait of [300_000, 1_800_000, 7_200_000, 28_800_000]) {
       clock.now += wait + 1_000
-      await retryDueDeliveries(store, ports)
+      await deliverDueWebhooks(store, ports)
     }
     const last = (await call('GET', path)).body.data[0]
     expect(last).toMatchObject({ state: 'failed', attempts: 6, status: 0, nextAttemptAt: null })
     expect(last.error).toContain('fetch failed')
     clock.now += 90_000_000
-    expect(await retryDueDeliveries(store, ports)).toBe(0)
+    expect(await deliverDueWebhooks(store, ports)).toBe(0)
     expect(outbox.posts).toHaveLength(6)
   })
 
@@ -711,7 +797,7 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
     await event({ id: 'evt_w3', type: 'email.delivered', createdAt: new Date().toISOString(), data: { emailId: row!.providerId } })
     outbox.status = 204
     clock.now += 61_000
-    await retryDueDeliveries(store, ports)
+    await deliverDueWebhooks(store, ports)
     const seen = await call('GET', fillPath(API_PATHS.DASHBOARD_WEBHOOK_DELIVERIES, { id: hook.body.id }))
     expect(seen.body.data[0]).toMatchObject({ state: 'delivered', status: 204, attempts: 2 })
   })
@@ -1137,6 +1223,9 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
     const known = await call('POST', test, { to: 'ada@example.com' })
     expect(known.body.subject).toBe('[Test] News for ada')
     expect(String(api.state.emails[1]!.body.text)).toContain('Unsubscribe: https://api.opensend.test/v1/unsubscribe/')
+    const { token } = (await call('POST', API_PATHS.DASHBOARD_API_KEYS, { name: 'Sender', access: 'sending' })).body
+    const blind = await call('POST', test, { to: 'ada@example.com' }, { authorization: `Bearer ${token}` })
+    expect(blind.body).toMatchObject({ subject: '[Test] News for', text: 'Hello ada@example.com.' })
     expect((await call('GET', fillPath(API_PATHS.DASHBOARD_BROADCAST, { id: draft.body.id }))).body).toMatchObject({ status: 'draft', delivered: 0 })
 
     const sent = await call('POST', fillPath(API_PATHS.DASHBOARD_BROADCAST_SEND, { id: draft.body.id }))
@@ -1405,8 +1494,8 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
     expect(mail!.key).toBe(OWNER)
     expect(mail!.body.from).toBe('OpenSend <hello@opensend.test>')
     expect(mail!.body.to).toEqual(['new@example.com'])
-    expect(String(mail!.body.text)).toContain(SIGN_IN)
-    expect(String(mail!.body.html)).toContain(`href="${SIGN_IN}"`)
+    expect(String(mail!.body.text)).toContain(INVITATION)
+    expect(String(mail!.body.html)).toContain(`href="${INVITATION}"`)
     expect(String(mail!.body.html)).toContain('prefers-color-scheme: dark')
   })
 
@@ -1494,9 +1583,12 @@ describe.each(Object.keys(STORES))('the email API on the %s store', (kind) => {
     const send = (extra: Record<string, unknown>) => call('POST', API_PATHS.DASHBOARD_EMAILS, { ...letter, ...extra })
     expect((await send({ headers: { Subject: 'Another' } })).body.error.message).toContain('set by the service')
     expect((await send({ headers: { 'X-Bad': 'one\r\ntwo' } })).status).toBe(422)
-    expect((await send({ tags: { opensend_email: 'mine' } })).body.error.message).toContain('used by the service')
+    for (const name of ['opensend_email', 'opensend_workspace', 'opensend_system_mail']) {
+      expect((await send({ tags: { [name]: 'mine' } })).body.error.message).toContain('used by the service')
+    }
     expect((await send({ attachments: [{ filename: 'a.txt', content: 'aGVsbG8=', path: 'https://files.acme.test/a.txt' }] })).status).toBe(422)
     expect((await send({ attachments: [{ filename: '../a.txt', content: 'aGVsbG8=' }] })).status).toBe(422)
+    expect((await send({ attachments: [{ filename: 'a.txt', content: 'aGVsbG8=', contentType: 'text/plain\r\nX-Injected: yes' }] })).body.error.message).toContain('on one line')
     expect((await send({ attachments: [{ filename: 'a.txt', path: 'http://files.acme.test/a.txt' }] })).status).toBe(422)
     expect((await send({ subject: 'Two\nlines' })).status).toBe(422)
     const bracketed = await send({ attachments: [{ filename: 'logo.png', content: 'aGk=', contentId: '<logo>' }] })
@@ -1958,6 +2050,25 @@ describe.each(Object.keys(STORES))('the email API on the %s store', (kind) => {
     expect((await call('POST', API_PATHS.DASHBOARD_EMAIL_BATCH, { emails: [] })).status).toBe(422)
   })
 
+  test('keeps the subject of a broadcast on one line, whatever a contact is called', async () => {
+    const { call, api } = linked()
+    const audience = (await call('POST', API_PATHS.DASHBOARD_AUDIENCES, { name: 'Readers' })).body
+    await call('POST', API_PATHS.DASHBOARD_CONTACTS, {
+      email: 'tom@example.com',
+      firstName: 'Tom\r\nBcc: stranger@evil.test',
+      audienceIds: [audience.id],
+    })
+    const draft = await call('POST', API_PATHS.DASHBOARD_BROADCASTS, {
+      name: 'One line',
+      audienceId: audience.id,
+      subject: 'News for {{first_name}}',
+      from: 'Acme <news@mail.example.com>',
+      text: 'Hello',
+    })
+    await call('POST', fillPath(API_PATHS.DASHBOARD_BROADCAST_SEND, { id: draft.body.id }))
+    expect(api.state.emails.map((mail) => mail.body.subject)).toEqual(['News for Tom Bcc: stranger@evil.test'])
+  })
+
   test('escapes what a contact wrote when it goes into the HTML of a broadcast', async () => {
     const { call, api } = linked()
     const audience = (await call('POST', API_PATHS.DASHBOARD_AUDIENCES, { name: 'Readers' })).body
@@ -2055,6 +2166,54 @@ describe.each(Object.keys(STORES))('the email API on the %s store', (kind) => {
     expect((await call('POST', API_PATHS.DASHBOARD_API_KEYS, { name: 'Wrong', access: 'sending', domainId: 'dom_nothing' })).status).toBe(404)
     const listed = (await call('GET', API_PATHS.DASHBOARD_API_KEYS)).body.data.find((row: any) => row.id === key.body.id)
     expect(listed.domain).toBe('mail.example.com')
+  })
+
+  test('takes a sender only when it holds one address, so what is checked is what goes out', async () => {
+    const { call, api, store } = linked()
+    const domains = (await call('GET', API_PATHS.DASHBOARD_DOMAINS)).body.data
+    const mine = domains.find((domain: any) => domain.name === 'mail.example.com')
+    const other = (await call('POST', API_PATHS.DASHBOARD_DOMAINS, { name: 'second.acme.test' })).body
+    api.state.domains.find((domain) => domain.domain === 'second.acme.test')!.canSend = true
+    await call('POST', fillPath(API_PATHS.DASHBOARD_DOMAIN_VERIFY, { id: other.id }))
+    const key = await call('POST', API_PATHS.DASHBOARD_API_KEYS, { name: 'Shop only', access: 'sending', domainId: mine.id })
+    const withKey = { authorization: `Bearer ${key.body.token}` }
+    const twofold = [
+      'Acme <hello@second.acme.test> x@mail.example.com',
+      'Acme <hello@second.acme.test>@mail.example.com',
+      'hello@second.acme.test@mail.example.com',
+      'hello@second.acme.test, x@mail.example.com',
+      'Acme hello@mail.example.com',
+      'hello@mail.example.com>',
+      '@mail.example.com',
+    ]
+    for (const from of twofold) {
+      const answer = await call('POST', API_PATHS.DASHBOARD_EMAILS, { ...letter, from }, withKey)
+      expect([from, answer.status, answer.body.error?.code]).toEqual([from, 422, 'email_domain_missing'])
+      const tried = await call('POST', API_PATHS.DASHBOARD_EMAILS, { ...letter, from, to: 'delivered@opensend.test' }, withKey)
+      expect([from, tried.status]).toEqual([from, 422])
+    }
+    expect(api.state.emails).toHaveLength(0)
+
+    const audience = (await call('POST', API_PATHS.DASHBOARD_AUDIENCES, { name: 'Readers' })).body
+    await call('POST', API_PATHS.DASHBOARD_CONTACTS, { email: 'tom@example.com', audienceIds: [audience.id] })
+    const draft = await call('POST', API_PATHS.DASHBOARD_BROADCASTS, {
+      name: 'Twofold',
+      audienceId: audience.id,
+      subject: 'Hello',
+      from: twofold[0],
+      text: 'Hello',
+    })
+    const sent = await call('POST', fillPath(API_PATHS.DASHBOARD_BROADCAST_SEND, { id: draft.body.id }))
+    expect(sent.body.error?.code).toBe('email_domain_missing')
+    expect(api.state.emails).toHaveLength(0)
+
+    const ordinary = ['hello@mail.example.com', '"Acme, Inc." <hello@mail.example.com>', 'I <3 mail <hello@mail.example.com>', '<hello@mail.example.com>', 'Acme <Hello@Mail.Example.com>']
+    for (const from of ordinary) {
+      const answer = await call('POST', API_PATHS.DASHBOARD_EMAILS, { ...letter, from }, withKey)
+      expect([from, answer.status]).toEqual([from, 200])
+      expect((await store.get('emails', WORKSPACE, answer.body.id))?.domain).toBe('mail.example.com')
+    }
+    expect(api.state.emails).toHaveLength(ordinary.length)
   })
 
   test('forgets what is safe to forget once it is old, and nothing else', async () => {

@@ -20,6 +20,7 @@ import {
   dashboardInvitationIntro,
 } from '@/constants/dashboard-sign-in'
 import { useDashboardInvitation } from '@/hooks/use-dashboard-invitation'
+import { dashboardSignInPath } from '@/lib/dashboard-session'
 import { Info, Warning } from '@phosphor-icons/react'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
@@ -86,7 +87,10 @@ export function DashboardInvitation() {
       <DashboardSignInFrame title={heading} description={intro}>
         <Notice icon={Info}>{DASHBOARD_INVITATION_KNOWN()}</Notice>
         <Button asChild>
-          <Link to={APP_PATHS.DASHBOARD_SIGN_IN} className="no-underline">
+          <Link
+            to={dashboardSignInPath(APP_PATHS.DASHBOARD_INVITATION)}
+            className="no-underline"
+          >
             {DASHBOARD_INVITATION_KNOWN_ACTION()}
           </Link>
         </Button>

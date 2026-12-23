@@ -1,12 +1,16 @@
 import {
   DASHBOARD_PLATFORM_TAG_EMAIL,
+  DASHBOARD_PLATFORM_TAG_LETTER,
   DASHBOARD_PLATFORM_TAG_WORKSPACE,
 } from '#api/constants/dashboard-platform'
 import { DASHBOARD_ORDER_KEEP_MS } from '#api/constants/dashboard'
 import { DASHBOARD_NOTICE_KEEP_MS } from '#api/constants/dashboard-notices'
 import { DASHBOARD_VISIT_KEEP_MS } from '#api/constants/dashboard-visits'
 import { DASHBOARD_COLLECTIONS } from '#api/constants/dashboard-sets'
-import type { DashboardHousekeepingRule } from '#api/types/interfaces/dashboard'
+import type {
+  DashboardHousekeepingRule,
+  DashboardTransportResult,
+} from '#api/types/interfaces/dashboard'
 
 export const DASHBOARD_ONE_LINE: RegExp = /^[^\r\n]*$/
 
@@ -33,6 +37,8 @@ export const DASHBOARD_EMAIL_RESERVED_HEADERS: readonly string[] = [
   'received',
 ]
 
+export const DASHBOARD_EMAIL_THREAD_HEADERS: readonly string[] = ['in-reply-to', 'references']
+
 export const DASHBOARD_EMAIL_HEADERS_MANY: string = 'An email takes at most 20 headers of its own.'
 
 export const DASHBOARD_EMAIL_HEADER_RESERVED: string =
@@ -45,6 +51,7 @@ export const DASHBOARD_EMAIL_TAG_PART: RegExp = /^[A-Za-z0-9_-]{1,256}$/
 export const DASHBOARD_EMAIL_RESERVED_TAGS: readonly string[] = [
   DASHBOARD_PLATFORM_TAG_EMAIL,
   DASHBOARD_PLATFORM_TAG_WORKSPACE,
+  DASHBOARD_PLATFORM_TAG_LETTER,
 ]
 
 export const DASHBOARD_EMAIL_TAGS_MANY: string = 'An email takes at most 10 tags.'
@@ -62,6 +69,9 @@ export const DASHBOARD_ATTACHMENT_NAME_MAX: number = 255
 export const DASHBOARD_ATTACHMENT_NAME: RegExp = /^[^/\\\r\n]+$/
 
 export const DASHBOARD_ATTACHMENT_TYPE_MAX: number = 120
+
+export const DASHBOARD_ATTACHMENT_TYPE_LINE: string =
+  'Give one media type on one line, such as application/pdf.'
 
 export const DASHBOARD_ATTACHMENT_PATH_MAX: number = 2_000
 
@@ -102,8 +112,43 @@ export const DASHBOARD_IDEMPOTENCY_SEPARATOR: string = ':'
 
 export const DASHBOARD_SLOT: RegExp = /\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}\}/g
 
-export const DASHBOARD_SLOT_ADDRESS: RegExp =
-  /\b(href|src)(\s*=\s*)(["'])\s*\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}\}\s*\3/gi
+export const DASHBOARD_SLOT_MARKUP: RegExp =
+  /\b(href|src)(\s*=\s*)(["'])\s*\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}\}\s*\3|\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}\}/gi
+
+export const DASHBOARD_SLOT_OPENING: RegExp = /\{(?=\{)/g
+
+export const DASHBOARD_SLOT_OPENING_HTML: string = '&#123;'
+
+export const DASHBOARD_SLOT_OPENING_TEXT: string = '{ '
+
+export const DASHBOARD_FILLED_SUBJECT_MAX: number = 1_000
+
+export const dashboardFilledTooLong = (most: number): string =>
+  `With its variables filled in, this would be longer than ${most.toLocaleString('en-US')} characters. Use shorter values or fewer variables.`
+
+export const DASHBOARD_LETTER_MAX_BYTES: number = 1_800_000
+
+export const DASHBOARD_JSON_BYTES_MOST: number = 6
+
+export const DASHBOARD_LETTER_TOO_LARGE: string =
+  'The HTML and the plain text of this email are too large to keep. Make them shorter.'
+
+export const DASHBOARD_EMAIL_ROW_MAX_BYTES: number = 1_850_000
+
+export const DASHBOARD_EMAIL_EVENTS_MAX: number = 100
+
+export const DASHBOARD_LETTER_REFUSED: DashboardTransportResult = {
+  accepted: false,
+  detail: DASHBOARD_LETTER_TOO_LARGE,
+  providerId: null,
+}
+
+export const DASHBOARD_SENT_UNKEPT: string =
+  'Emails of this batch went out and could not be stored.'
+
+export const DASHBOARD_BATCH_CHARS_MAX: number = 10_000_000
+
+export const DASHBOARD_BATCH_TOO_LARGE: string = `The emails of one batch hold at most ${DASHBOARD_BATCH_CHARS_MAX.toLocaleString('en-US')} characters of HTML and plain text together. Send the rest in another batch.`
 
 export const DASHBOARD_EMAIL_SCHEDULED_DETAIL: string = 'Scheduled. It is sent at the time you set.'
 

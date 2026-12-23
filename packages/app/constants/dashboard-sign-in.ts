@@ -27,6 +27,11 @@ export const DASHBOARD_SIGN_IN_CODE_TITLE = (): string => m['dashboard.signIn.co
 
 export const DASHBOARD_SIGN_IN_SECOND_TITLE = (): string => m['dashboard.signIn.secondTitle']()
 
+export const dashboardSignInCodeDescription = (email: string, invitedOnly: boolean): string =>
+  invitedOnly
+    ? m['dashboard.signIn.sentIfInvited']({ email })
+    : m['dashboard.signIn.weSentItTo']({ email })
+
 export const dashboardSignInSecondDescription = (account: string): string =>
   account
     ? m['dashboard.signIn.secondDescription']({ account })

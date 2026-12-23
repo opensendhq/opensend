@@ -1,4 +1,3 @@
-import { APP_PATHS } from '#api/constants/app-paths'
 import { TRAILING_SLASHES } from '#api/constants/generals'
 import { PRODUCT_SITE_URL } from '#api/constants/product-config'
 import {
@@ -32,6 +31,7 @@ import { dashboardFilesFor } from '#api/lib/dashboard/files'
 import { imageDownload } from '#api/lib/dashboard/image-download'
 import { dashboardOpenEmail, openEmailKeyProblem } from '#api/lib/dashboard/open-email'
 import { openEmailPortsOf } from '#api/lib/dashboard/open-email-ports'
+import { outboundFetch, plainFetch } from '#api/lib/dashboard/outbound'
 import { dashboardPlatform, platformKeyRefused } from '#api/lib/dashboard/platform'
 import { platformDns } from '#api/lib/dashboard/platform-dns'
 import { oneWorkspaceDomains } from '#api/lib/dashboard/domain-sharing'
@@ -45,6 +45,7 @@ import {
 import { keptSystemMail } from '#api/lib/dashboard/system-mail-log'
 import { platformStatistics } from '#api/lib/dashboard/platform-statistics'
 import { platformSuppressions } from '#api/lib/dashboard/platform-suppressions'
+import { publicAddressOf } from '#api/lib/dashboard/public-address'
 import { sealed, signedWith, unsealed } from '#api/lib/dashboard/seal'
 import { turnstileBotCheck } from '#api/lib/dashboard/bot-check'
 import { ip2geoLocator } from '#api/lib/dashboard/visit-place'
@@ -61,6 +62,7 @@ import type {
   DashboardPlatformPorts,
 } from '#api/types/interfaces/dashboard-platform'
 import type { DashboardOpenEmail } from '#api/types/interfaces/open-email'
+import type { DashboardImageFetch } from '#api/types/types/dashboard-images'
 import type { DashboardIdPrefix, DashboardSignUp } from '#api/types/types/dashboard-sets'
 
 const randomHex = (length: number): string => {
@@ -96,7 +98,7 @@ export const dashboardSignUpsOf = (env: DashboardEnv): DashboardSignUp => {
   return dashboardIsSelfHosted(env) ? DASHBOARD_SIGN_UPS.CLOSED : DASHBOARD_SIGN_UPS.OPEN
 }
 
-export const dashboardPorts = (): DashboardPorts => ({
+export const dashboardPorts = (send: DashboardImageFetch = plainFetch): DashboardPorts => ({
   firstPlan: DASHBOARD_FREE_PLAN,
   selfHosted: false,
   passwords: false,
@@ -118,21 +120,22 @@ export const dashboardPorts = (): DashboardPorts => ({
   release: null,
   room: null,
   heldSchedule: false,
-  signInUrl: null,
   apiUrl: null,
   appUrl: null,
   siteUrl: null,
   billing: null,
   model: null,
   sign: () => Promise.resolve(''),
+  queuesWebhooks: false,
   post: async (url, body, headers) => {
-    const answer = await fetch(url, {
+    const answer = await send(url, {
       method: DASHBOARD_HTTP_METHODS.POST,
       headers,
       body,
       redirect: 'manual',
       signal: AbortSignal.timeout(DASHBOARD_WEBHOOK_TIMEOUT_MS),
     })
+    await answer.body?.cancel().catch(() => undefined)
     return { status: answer.status }
   },
   read: async (url, headers) => {
@@ -151,8 +154,8 @@ export const dashboardPorts = (): DashboardPorts => ({
       return { status: DASHBOARD_SOURCE_UNREACHABLE_STATUS, body: '', waitSeconds: null }
     }
   },
-  download: imageDownload(),
-  downloadFile: fileDownload(),
+  download: imageDownload(send),
+  downloadFile: fileDownload(send),
   files: null,
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   vault: null,
@@ -205,7 +208,7 @@ export const dashboardOpenEmailFor = (
 const otherPortsOf = (env: DashboardEnv, store?: DashboardStore): DashboardPlatformPorts => {
   const openEmail = store ? dashboardOpenEmailFor(env, store) : null
   return openEmail
-    ? openEmailPortsOf(openEmail, env, store)
+    ? openEmailPortsOf(openEmail, env, store, store && fileDownload(outboundFetch(store)))
     : {
         deliver: null,
         scheduling: null,
@@ -258,8 +261,12 @@ const withKeptMail = (
 ): DashboardPlatformPorts =>
   ports.mail ? { ...ports, mail: keptSystemMail(ports.mail, store, env, dashboardPorts()) } : ports
 
+const ownOriginOf = (env: DashboardEnv): string | null =>
+  publicAddressOf(env.API_URL ?? '')?.origin ?? null
+
 export const dashboardPortsFor = (env: DashboardEnv, store: DashboardStore): DashboardPorts => ({
-  ...dashboardPorts(),
+  ...dashboardPorts(outboundFetch(store)),
+  downloadFile: fileDownload(outboundFetch(store, ownOriginOf(env))),
   firstPlan: dashboardIsSelfHosted(env)
     ? dashboardSelfHostedPlan(env.PLAN_LIMITS)
     : DASHBOARD_FREE_PLAN,
@@ -267,9 +274,6 @@ export const dashboardPortsFor = (env: DashboardEnv, store: DashboardStore): Das
   passwords: env.AUTH_PASSWORDS === DASHBOARD_AUTH_ON,
   signUps: dashboardSignUpsOf(env),
   ...withKeptMail(platformPortsOf(dashboardPlatformFor(env, store), env, store), env, store),
-  signInUrl: env.APP_URL
-    ? `${env.APP_URL.replace(TRAILING_SLASHES, '')}${APP_PATHS.DASHBOARD_SIGN_IN}`
-    : null,
   support: env.SUPPORT_EMAIL?.trim() || null,
   apiUrl: env.API_URL ? env.API_URL.replace(TRAILING_SLASHES, '') : null,
   appUrl: env.APP_URL ? env.APP_URL.replace(TRAILING_SLASHES, '') : null,

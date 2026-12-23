@@ -1,4 +1,5 @@
-import type { DashboardServerSending } from '#api/types/types/dashboard-host'
+import type { DashboardHostReads, DashboardServerSending } from '#api/types/types/dashboard-host'
+import type { DashboardImageFetch } from '#api/types/types/dashboard-images'
 
 export interface DashboardServerSendings {
   PLATFORM: 'platform'
@@ -17,6 +18,8 @@ export interface DashboardHost {
   platformUrl: string | null
   openEmailUrl?: string | null
   smtp?: DashboardSmtpHost | null
+  reach?: DashboardImageFetch | null
+  reads?: DashboardHostReads | null
 }
 
 export interface DashboardSmtpHost {
@@ -39,8 +42,8 @@ export interface DashboardServerSendingInput {
 
 export interface DashboardServerSendingKept {
   sending: DashboardServerSending
-  platformKey: string | null
-  openEmailKey: string | null
+  platformKey?: string
+  openEmailKey?: string
 }
 
 export interface DashboardServerSendingProblems {
@@ -63,12 +66,6 @@ export interface DashboardResetAsk {
 export interface DashboardResetInput {
   token: string
   password: string
-}
-
-export interface DashboardResetFound {
-  userId: string
-  email: string
-  mark: string
 }
 
 export interface DashboardSetupInput {

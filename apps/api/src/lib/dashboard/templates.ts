@@ -38,6 +38,7 @@ import {
   DASHBOARD_DESIGNED_BLANK,
   DASHBOARD_TEMPLATE_DESIGN_HOLDER,
 } from '#api/constants/dashboard-design'
+import { changedRow } from '#api/lib/dashboard/changed-row'
 import { htmlWithCopies } from '#api/lib/dashboard/hand-over'
 import {
   designAloneWhenChanged,
@@ -45,7 +46,7 @@ import {
   designedBodyOf,
   designEdited,
 } from '#api/lib/dashboard/design-body'
-import { DASHBOARD_LINE_BREAKS, DASHBOARD_VARIABLE_MAX } from '#api/constants/dashboard-emails'
+import { DASHBOARD_VARIABLE_MAX } from '#api/constants/dashboard-emails'
 import {
   byId,
   dashboardName,
@@ -56,6 +57,8 @@ import {
 } from '#api/lib/dashboard/schemas'
 import type {
   DashboardContext,
+  DashboardRowRevision,
+  DashboardStore,
   DashboardTemplateBody,
   DashboardTemplateRow,
   DashboardTemplateVersionRow,
@@ -66,11 +69,13 @@ import { compileDesign } from '#api/lib/dashboard/design-render'
 import { designInput, designView, designWithIds } from '#api/lib/dashboard/design-schemas'
 import { emailAddress, emailAddresses, emailSender } from '#api/lib/dashboard/email-input'
 import { emailView, refuseTestKeyPreview, sendEmail } from '#api/lib/dashboard/emails'
+import { charactersIn, storedWithRoom, withTextRoom } from '#api/lib/dashboard/text-room'
 import { isoOf, isoOrNull, pageOf, removedOf } from '#api/lib/dashboard/page'
+import { gatheredFrom } from '#api/lib/dashboard/row-pages'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { notFound, refused } from '#api/lib/dashboard/errors'
 import { API_PATHS } from '#api/constants/api-paths'
-import { filledSlots, slotsIn } from '#api/lib/dashboard/slots'
+import { filledSlots, filledSubject, slotsIn } from '#api/lib/dashboard/slots'
 import {
   starterAloneWhenMade,
   starterFields,
@@ -80,7 +85,6 @@ import {
   templateBodyOf,
   templateLiveVersionOf,
   templateVersionOf,
-  templateVersionRowOf,
 } from '#api/lib/dashboard/template-body'
 import { z } from 'zod'
 
@@ -382,12 +386,18 @@ export const listTemplates = (
 export const getTemplate = async (context: DashboardContext, input: z.output<typeof byId>) =>
   templateViewOf(await templateOf(context, input.id))
 
-const everyTemplate = (context: DashboardContext) =>
-  context.store.list(DASHBOARD_COLLECTIONS.TEMPLATES, {
-    workspaceId: context.actor.workspaceId,
-    limit: Number.MAX_SAFE_INTEGER,
-    offset: 0,
-  })
+const templatesHeld = async (
+  { store, actor }: DashboardContext,
+  filters: Record<string, string> = {},
+): Promise<number> =>
+  (
+    await store.list(DASHBOARD_COLLECTIONS.TEMPLATES, {
+      workspaceId: actor.workspaceId,
+      filters,
+      limit: 1,
+      offset: 0,
+    })
+  ).total
 
 const layoutAt = (position: number): DashboardTemplateLayout =>
   DASHBOARD_TEMPLATE_LAYOUT_ORDER[position % DASHBOARD_TEMPLATE_LAYOUT_ORDER.length] ??
@@ -399,9 +409,7 @@ export const createTemplate = async (
 ) => {
   const input = await templateFromStarter(given, context.ports.appUrl)
   const alias = templateAliasOf(input.alias || input.name)
-  const existing = await everyTemplate(context)
-  if (existing.rows.some((row) => row.alias === alias))
-    throw refused(DASHBOARD_REFUSALS.ALIAS_TAKEN)
+  if ((await templatesHeld(context, { alias })) > 0) throw refused(DASHBOARD_REFUSALS.ALIAS_TAKEN)
   const body = await designedBodyOf(
     DASHBOARD_TEMPLATE_DESIGN_HOLDER,
     DASHBOARD_DESIGNED_BLANK,
@@ -424,18 +432,31 @@ export const createTemplate = async (
       replyTo: input.replyTo ?? '',
       defaults: input.defaults ?? {},
       design: body.design,
-      layout: layoutAt(existing.total),
+      layout: layoutAt(await templatesHeld(context)),
       published: null,
       version: 0,
     }),
   )
 }
 
-export const updateTemplate = async (
+const templateChanged = async (
   context: DashboardContext,
+  id: string,
+  change: (row: DashboardTemplateRow) => DashboardTemplateRow | Promise<DashboardTemplateRow>,
+): Promise<DashboardRowRevision<DashboardTemplateRow>> => {
+  const changed = await changedRow(context.store, DASHBOARD_COLLECTIONS.TEMPLATES, {
+    read: () => templateOf(context, id),
+    change,
+  })
+  if (!changed) throw notFound(DASHBOARD_OBJECTS.TEMPLATE, id)
+  return changed
+}
+
+const templateUpdated = async (
+  context: DashboardContext,
+  row: DashboardTemplateRow,
   input: z.output<typeof templateUpdateInput>,
-) => {
-  const row = await templateOf(context, input.id)
+): Promise<DashboardTemplateRow> => {
   const alias = input.alias === undefined ? row.alias : templateAliasOf(input.alias)
   if (alias !== row.alias) {
     const taken = await context.store.list(DASHBOARD_COLLECTIONS.TEMPLATES, {
@@ -450,67 +471,80 @@ export const updateTemplate = async (
   }
   const held = templateBodyOf(row)
   const body = await designedBodyOf(DASHBOARD_TEMPLATE_DESIGN_HOLDER, held, input)
-  return templateViewOf(
-    await context.store.put(DASHBOARD_COLLECTIONS.TEMPLATES, {
-      ...row,
-      updatedAt: context.ports.now(),
-      name: input.name ?? row.name,
-      alias,
-      ...held,
-      subject: input.subject ?? row.subject,
-      html: body.html ?? held.html,
-      text: body.text,
-      design: body.design,
-      ...(input.from === undefined ? {} : { from: input.from }),
-      ...(input.replyTo === undefined ? {} : { replyTo: input.replyTo }),
-      ...(input.defaults === undefined ? {} : { defaults: input.defaults }),
-    }),
+  return {
+    ...row,
+    updatedAt: context.ports.now(),
+    name: input.name ?? row.name,
+    alias,
+    ...held,
+    subject: input.subject ?? row.subject,
+    html: body.html ?? held.html,
+    text: body.text,
+    design: body.design,
+    ...(input.from === undefined ? {} : { from: input.from }),
+    ...(input.replyTo === undefined ? {} : { replyTo: input.replyTo }),
+    ...(input.defaults === undefined ? {} : { defaults: input.defaults }),
+  }
+}
+
+export const updateTemplate = async (
+  context: DashboardContext,
+  input: z.output<typeof templateUpdateInput>,
+) => {
+  const { after } = await templateChanged(context, input.id, (row) =>
+    templateUpdated(context, row, input),
   )
+  return templateViewOf(after)
 }
 
 export const editTemplate = async (
   context: DashboardContext,
   input: z.output<typeof templateEditInput>,
 ) => {
-  const row = await templateOf(context, input.id)
-  const { design } = templateBodyOf(row)
-  return updateTemplate(context, {
-    id: row.id,
-    design: designEdited(DASHBOARD_TEMPLATE_DESIGN_HOLDER, design, input.operations),
+  const { after } = await templateChanged(context, input.id, (row) => {
+    const { design } = templateBodyOf(row)
+    return templateUpdated(context, row, {
+      id: row.id,
+      design: designEdited(DASHBOARD_TEMPLATE_DESIGN_HOLDER, design, input.operations),
+    })
   })
+  return templateViewOf(after)
+}
+
+const versionKept = async (
+  store: DashboardStore,
+  before: DashboardTemplateRow,
+  after: DashboardTemplateRow,
+): Promise<void> => {
+  const held = templateLiveVersionOf(before)
+  if (held && !(await store.get(DASHBOARD_COLLECTIONS.TEMPLATE_VERSIONS, held.workspaceId, held.id))) {
+    await store.put(DASHBOARD_COLLECTIONS.TEMPLATE_VERSIONS, held)
+  }
+  const live = templateLiveVersionOf(after)
+  if (live) await store.put(DASHBOARD_COLLECTIONS.TEMPLATE_VERSIONS, live)
+  if (after.version <= DASHBOARD_TEMPLATE_VERSIONS_MAX) return
+  await store.remove(
+    DASHBOARD_COLLECTIONS.TEMPLATE_VERSIONS,
+    after.workspaceId,
+    dashboardTemplateVersionId(after.id, after.version - DASHBOARD_TEMPLATE_VERSIONS_MAX),
+  )
 }
 
 export const publishTemplate = async (context: DashboardContext, input: z.output<typeof byId>) => {
   const row = await templateOf(context, input.id)
   if (row.published && sameBody(row.published, row)) return templateViewOf(row)
-  const { store } = context
   const now = context.ports.now()
-  const body = templateBodyOf(row)
-  const held = templateLiveVersionOf(row)
-  if (held && !(await store.get(DASHBOARD_COLLECTIONS.TEMPLATE_VERSIONS, held.workspaceId, held.id))) {
-    await store.put(DASHBOARD_COLLECTIONS.TEMPLATE_VERSIONS, held)
-  }
-  const version = templateVersionOf(row) + 1
-  await store.put(
-    DASHBOARD_COLLECTIONS.TEMPLATE_VERSIONS,
-    templateVersionRowOf(row, version, body, now),
-  )
-  if (version > DASHBOARD_TEMPLATE_VERSIONS_MAX) {
-    await store.remove(
-      DASHBOARD_COLLECTIONS.TEMPLATE_VERSIONS,
-      row.workspaceId,
-      dashboardTemplateVersionId(row.id, version - DASHBOARD_TEMPLATE_VERSIONS_MAX),
-    )
-  }
-  return templateViewOf(
-    await store.put(DASHBOARD_COLLECTIONS.TEMPLATES, {
-      ...row,
+  return withTextRoom(context, charactersIn(row), async () => {
+    const { before, after } = await templateChanged(context, input.id, (draft) => ({
+      ...draft,
       updatedAt: now,
       status: DASHBOARD_TEMPLATE_STATUSES.PUBLISHED,
-      version,
-      published: { ...body, at: now },
-    }),
-  )
+      version: templateVersionOf(draft) + 1,
+      published: { ...templateBodyOf(draft), at: now },
+    }))
+    await versionKept(context.store, before, after)
+    return templateViewOf(after)
+  })
 }
 
 const versionRowsOf = async (
@@ -584,15 +618,12 @@ export const restoreTemplate = async (
   context: DashboardContext,
   input: z.output<typeof templateVersionInput>,
 ) => {
-  const row = await templateOf(context, input.id)
-  const version = await versionRowOf(context, row, input.version)
-  return templateViewOf(
-    await context.store.put(DASHBOARD_COLLECTIONS.TEMPLATES, {
-      ...row,
-      updatedAt: context.ports.now(),
-      ...templateBodyOf(version),
-    }),
-  )
+  const { after } = await templateChanged(context, input.id, async (row) => ({
+    ...row,
+    updatedAt: context.ports.now(),
+    ...templateBodyOf(await versionRowOf(context, row, input.version)),
+  }))
+  return templateViewOf(after)
 }
 
 const freeAlias = (wanted: string, taken: Set<string>): string => {
@@ -608,16 +639,21 @@ export const duplicateTemplate = async (
   input: z.output<typeof templateDuplicateInput>,
 ) => {
   const row = await templateOf(context, input.id)
-  const existing = await everyTemplate(context)
+  const aliases = await gatheredFrom(
+    context.store,
+    DASHBOARD_COLLECTIONS.TEMPLATES,
+    row.workspaceId,
+    (other) => [other.alias],
+  )
   const now = context.ports.now()
   return templateViewOf(
-    await context.store.put(DASHBOARD_COLLECTIONS.TEMPLATES, {
+    await storedWithRoom(context, DASHBOARD_COLLECTIONS.TEMPLATES, {
       id: context.ports.id(DASHBOARD_ID_PREFIXES.TEMPLATE),
       workspaceId: context.actor.workspaceId,
       createdAt: now,
       updatedAt: now,
       name: input.name ?? `${row.name}${DASHBOARD_COPY_SUFFIX}`.slice(0, DASHBOARD_NAME_MAX),
-      alias: freeAlias(row.alias, new Set(existing.rows.map((other) => other.alias))),
+      alias: freeAlias(row.alias, new Set(aliases)),
       status: DASHBOARD_TEMPLATE_STATUSES.DRAFT,
       ...templateBodyOf(row),
       layout: row.layout,
@@ -637,7 +673,7 @@ export const testTemplate = async (
   const from = input.from ?? body.from
   if (!from) throw refused(DASHBOARD_REFUSALS.EMAIL_NO_SENDER)
   const values = { ...body.defaults, ...input.variables }
-  const subject = filledSlots(body.subject, values, false).replace(DASHBOARD_LINE_BREAKS, ' ').trim()
+  const subject = filledSubject(body.subject, values)
   if (!subject) throw refused(DASHBOARD_REFUSALS.EMAIL_NO_SUBJECT)
   return sendEmail(context, {
     from,

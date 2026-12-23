@@ -130,7 +130,7 @@ export const OPEN_EMAIL_CONTENT_TYPE_SHAPE: RegExp = /^[\w.+-]+\/[\w.+-]+$/
 
 export const OPEN_EMAIL_LEG: RegExp = /^([^#]+)#rcpt:([^@]*@[^#@]+)$/
 
-export const OPEN_EMAIL_NAMED_ADDRESS: RegExp = /^\s*"?([^"<]*?)"?\s*<([^<>\s]+)>\s*$/
+export const OPEN_EMAIL_NAMED_ADDRESS: RegExp = /^"?([^"<]*)"?\s*<([^<>\s]+)>$/
 
 export const OPEN_EMAIL_SPACES: RegExp = /\s+/
 

@@ -41,6 +41,7 @@ import {
   typedCodeOf,
 } from '#api/lib/dashboard/totp'
 import { dashboardGroupApp } from '#api/routes/dashboard-group'
+import { joinedInvitations } from '#api/testing/invitations'
 import { sqliteD1 } from '#api/testing/sqlite-d1'
 import type {
   DashboardEnv,
@@ -685,6 +686,7 @@ describe.each(['memory', 'd1'])('two-factor authentication on the %s store', (ki
 
     const linus = browser()
     await linus.firstStep('linus@example.com')
+    expect(await joinedInvitations(linus.call)).toEqual([200])
     const inside = { 'x-workspace': workspace.id }
     expect((await linus.call('GET', API_PATHS.DASHBOARD_WORKSPACE, undefined, inside)).status).toBe(200)
     await store.adjust('workspaces', workspace.id, workspace.id, { at: Date.now(), set: { requireTwoFactor: true } })
@@ -717,7 +719,7 @@ describe.each(['memory', 'd1'])('two-factor authentication on the %s store', (ki
     expect(withKey.status).toBe(200)
 
     const own = (await linus.call('GET', API_PATHS.DASHBOARD_ACCOUNT, undefined, inside)).body.workspaces
-    expect(own).toHaveLength(1)
+    expect(own).toHaveLength(2)
 
     const setup = await linus.call('POST', API_PATHS.DASHBOARD_AUTH_TWO_FACTOR_SETUP, {})
     expect(setup.status).toBe(200)
@@ -728,7 +730,7 @@ describe.each(['memory', 'd1'])('two-factor authentication on the %s store', (ki
     expect((await linus.call('GET', API_PATHS.DASHBOARD_WORKSPACE, undefined, inside)).status).toBe(200)
     expect((await linus.call('GET', API_PATHS.DASHBOARD_MEMBERS, undefined, inside)).status).toBe(200)
     const rows = await store.findMany('members', 'email', 'linus@example.com')
-    expect(rows.map((row) => row.twoFactor)).toEqual([true])
+    expect(rows.map((row) => row.twoFactor)).toEqual([true, true])
   })
 
   test('only the owner, with it on, makes a workspace require it, and only people see who has it', async () => {
@@ -762,8 +764,10 @@ describe.each(['memory', 'd1'])('two-factor authentication on the %s store', (ki
 
     const linus = browser()
     await linus.firstStep('linus@example.com')
+    expect(await joinedInvitations(linus.call)).toEqual([200])
     const grace = browser()
     await grace.firstStep('grace@example.com')
+    expect(await joinedInvitations(grace.call)).toEqual([200])
     const seen = await linus.call('GET', API_PATHS.DASHBOARD_WORKSPACE_SECURITY, undefined, inside)
     expect(seen.status).toBe(200)
     expect(seen.body.viewer).toEqual({ owner: false, twoFactor: false })
@@ -808,10 +812,11 @@ describe.each(['memory', 'd1'])('two-factor authentication on the %s store', (ki
     const { browser } = worldOf(kind)
     const ada = browser()
     await ada.turnOn('ada@example.com')
-    await ada.call('POST', '/v1/auth/update-user', { twoFactorEnabled: false, name: 'Ada' })
+    const renamed = await ada.call('POST', '/v1/auth/update-user', { twoFactorEnabled: false, name: 'Ada' })
+    expect(renamed.status).toBe(404)
     expect((await ada.status()).enabled).toBe(true)
     const stamped = await ada.call('POST', '/v1/auth/update-session', { twoFactorVerifiedAt: 1 })
-    expect(stamped.status).toBe(400)
+    expect(stamped.status).toBe(404)
     expect((await ada.status()).state).toBe('signed_in')
     const again = browser()
     await again.firstStep('ada@example.com')
@@ -828,6 +833,7 @@ describe.each(['memory', 'd1'])('two-factor authentication on the %s store', (ki
     expect((await owner.call('POST', API_PATHS.DASHBOARD_MEMBERS, { email: 'linus@example.com', role: 'admin' })).status).toBe(200)
     const linus = browser()
     await linus.firstStep('linus@example.com')
+    expect(await joinedInvitations(linus.call)).toEqual([200])
     const inside = { 'x-workspace': workspace.id }
     const encoded = (bytes: Uint8Array) =>
       btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')

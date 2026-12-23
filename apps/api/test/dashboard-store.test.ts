@@ -9,10 +9,11 @@ import { d1DashboardStore } from '#api/lib/dashboard/store-d1'
 import { memoryDashboardStore } from '#api/lib/dashboard/store-memory'
 import type {
   DashboardAudienceRow,
+  DashboardMemberRow,
   DashboardMetricDayRow,
   DashboardStore,
 } from '#api/types/interfaces/dashboard'
-import { sqliteD1 } from '#api/testing/sqlite-d1'
+import { claimPlanOf, sqliteD1 } from '#api/testing/sqlite-d1'
 
 const STORES: Record<string, () => DashboardStore> = {
   memory: () => memoryDashboardStore(),
@@ -211,6 +212,34 @@ describe.each(Object.keys(STORES))('the %s store', (kind) => {
     expect(both.rows.map((row) => row.id)).toEqual(['c'])
   })
 
+  test('finds a renamed row by its new name and no longer by the old one', async () => {
+    const store = fresh()
+    const joined = (id: string, name: string) =>
+      store.put('members', {
+        id,
+        workspaceId: 'ws_a',
+        createdAt: 100,
+        updatedAt: 100,
+        name,
+        email: `${name.split(' ')[0]!.toLowerCase()}@example.com`,
+        role: 'member',
+        status: 'active',
+        invitedAt: 0,
+      } as unknown as DashboardMemberRow)
+    await joined('m', 'Ada Lovelace')
+    await joined('n', 'Grace Hopper')
+    const found = async (search: string) =>
+      (await store.list('members', { workspaceId: 'ws_a', limit: 10, offset: 0, search })).rows.map((row) => row.id)
+    await store.amend('members', 'ws_a', 'm', { at: 300, set: { name: 'Ägir King' } })
+    expect([await found('lovelace'), await found('ägir'), await found('ada@')]).toEqual([[], ['m'], ['m']])
+    await Promise.all([
+      store.amend('members', 'ws_a', 'm', { at: 400, set: { name: 'Byron' } }),
+      store.amend('members', 'ws_a', 'm', { at: 400, set: { email: 'byron@example.com' } }),
+      store.amend('members', 'ws_a', 'm', { at: 400, set: { role: 'admin' } }),
+    ])
+    expect([await found('ägir'), await found('ada@'), await found('byron'), await found('grace')]).toEqual([[], [], ['m'], ['n']])
+  })
+
   test('finds a row by one field in any workspace, and removes rows', async () => {
     const store = fresh()
     await store.put('audiences', audience('a', 100, { name: 'Only here' }))
@@ -249,11 +278,28 @@ describe.each(Object.keys(STORES))('the %s store', (kind) => {
     expect(row?.sent).toBe(80)
     expect(row?.delivered).toBe(40)
     expect(row?.opened).toBe(0)
-    expect(row?.updatedAt).toBe(2000)
+    expect(row?.updatedAt).toBe(2000 + 39)
     expect(row?.createdAt).toBe(1000)
     expect(row?.domain).toBe('mail.example.com')
     const listed = await store.list('metric_days', { workspaceId: 'ws_a', limit: 10, offset: 0 })
     expect(listed.total).toBe(1)
+  })
+
+  test('moves the time of a row on with every small change, so two in one moment are told apart', async () => {
+    const store = fresh()
+    const at = async () => (await store.get('audiences', 'ws_a', 'a'))?.updatedAt
+    await store.put('audiences', audience('a', 100))
+    await store.adjust('audiences', 'ws_a', 'a', { at: 100, add: { contacts: 1 } })
+    expect(await at()).toBe(101)
+    expect((await store.amend('audiences', 'ws_a', 'a', { at: 40, set: { name: 'Began earlier' } }))?.updatedAt).toBe(102)
+    await store.adjustMany('audiences', 'ws_a', { a: { at: 102, add: { contacts: 1 } } })
+    expect(await at()).toBe(103)
+    await store.adjust('audiences', 'ws_a', 'a', { at: 900, add: { contacts: 1 } }, audience('a', 5))
+    expect(await at()).toBe(900)
+    await store.adjust('audiences', 'ws_a', 'b', { at: 900, add: { contacts: 1 } }, audience('b', 900))
+    expect((await store.get('audiences', 'ws_a', 'b'))?.updatedAt).toBe(900)
+    expect(await store.replace('audiences', audience('a', 100), { updatedAt: 100 })).toBeNull()
+    expect(await store.get('audiences', 'ws_a', 'a')).toMatchObject({ name: 'Began earlier', contacts: 13 })
   })
 
   test('changes only a row that is still there, so a removed row stays removed', async () => {
@@ -274,7 +320,7 @@ describe.each(Object.keys(STORES))('the %s store', (kind) => {
     const before = (await store.get('workspaces', id, id))?.usage.transactional ?? 0
     expect(
       await store.adjust('workspaces', id, id, {
-        at: 9,
+        at: seed.workspace.updatedAt + 9,
         add: { 'usage.transactional': 3, 'usage.brand_new': 2 },
         set: { name: 'It\'s "quoted"', 'unsubscribePage.askReason': false, 'plan.note': null },
       }),
@@ -287,7 +333,7 @@ describe.each(Object.keys(STORES))('the %s store', (kind) => {
     expect(row.unsubscribePage.title).toBe(seed.workspace.unsubscribePage.title)
     expect(row.plan.note).toBeNull()
     expect(row.plan.name).toBe(seed.workspace.plan.name)
-    expect(row.updatedAt).toBe(9)
+    expect(row.updatedAt).toBe(seed.workspace.updatedAt + 9)
   })
 
   test('removes old rows of the collections that are safe to forget, and of no other', async () => {
@@ -416,6 +462,18 @@ describe('the d1 store alone', () => {
     await expect(
       store.adjust('audiences', 'ws_a', 'a', { at: 1, add: { "x', 1) --": 1 } }),
     ).rejects.toThrow()
+  })
+
+  test('keeps the column with the time of a row equal to the time the row carries', async () => {
+    const db = sqliteD1()
+    const store = d1DashboardStore(db)
+    const apart = 'SELECT COUNT(*) AS total FROM dashboard_rows WHERE updated_at IS NOT json_extract(data, \'$.updatedAt\')'
+    await store.put('audiences', audience('a', 100))
+    await store.adjust('audiences', 'ws_a', 'a', { at: 100, add: { contacts: 1 } })
+    await store.amend('audiences', 'ws_a', 'a', { at: 7, set: { name: 'Again' } })
+    await store.adjust('audiences', 'ws_a', 'a', { at: 101, add: { contacts: 1 } }, audience('a', 5))
+    await store.adjust('audiences', 'ws_a', 'b', { at: 101, add: { contacts: 1 } }, audience('b', 5))
+    expect((await db.prepare(apart).all<{ total: number }>()).results).toEqual([{ total: 0 }])
   })
 
   test('seeds an empty database once and keeps what was changed afterwards', async () => {
@@ -747,13 +805,8 @@ describe('the d1 store alone', () => {
       )
       .all('usage_reports', 5, 10) as { detail: string }[]
     expect(cleanup.map((step) => step.detail).join(' ')).toContain('dashboard_rows_age')
-    const due = db.raw
-      .query(
-        "EXPLAIN QUERY PLAN SELECT rowid FROM dashboard_rows WHERE collection IN ('automation_states', 'automation_runs', 'usage_reports', 'imports', 'images', 'sandbox_runs', 'notices', 'inbound', 'held_emails', 'broadcasts') AND collection = ? AND json_extract(data, '$.dueAt') <= ? ORDER BY json_extract(data, '$.dueAt') ASC LIMIT ?",
-      )
-      .all('automation_runs', 5, 10) as { detail: string }[]
-    expect(due.map((step) => step.detail).join(' ')).toContain('dashboard_rows_due')
-    expect(due.map((step) => step.detail).join(' ')).not.toContain('TEMP B-TREE')
+    expect(claimPlanOf(db, 'automation_runs')).toContain('dashboard_rows_due')
+    expect(claimPlanOf(db, 'automation_runs')).not.toContain('SCAN dashboard_rows')
     const held = db.raw
       .query(
         "EXPLAIN QUERY PLAN SELECT DISTINCT json_extract(data, '$.email') AS value FROM dashboard_rows WHERE collection = ? AND workspace_id = ? AND json_extract(data, '$.email') IN (?, ?)",

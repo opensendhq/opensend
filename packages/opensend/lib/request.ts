@@ -4,8 +4,11 @@ import {
   OPENSEND_BODY_VERBS,
   OPENSEND_DOT_SEGMENTS,
   OPENSEND_ERROR_CODES,
+  OPENSEND_HEADER_TEXT,
   OPENSEND_ID_FIELD,
+  OPENSEND_ID_PARAM,
   OPENSEND_IDEMPOTENCY_HEADER,
+  OPENSEND_INVALID_IDEMPOTENCY,
   OPENSEND_JSON_TYPE,
   OPENSEND_MS_PER_SECOND,
   OPENSEND_NETWORK_MESSAGE,
@@ -15,6 +18,7 @@ import {
   OPENSEND_REDIRECT_MESSAGE,
   OPENSEND_REDIRECT_STATUSES,
   OPENSEND_REQUEST_ID_HEADER,
+  OPENSEND_REQUEST_OPTIONS,
   OPENSEND_RETRY_AFTER_HEADER,
   OPENSEND_RETRY_BASE_MS,
   OPENSEND_RETRY_STATUSES,
@@ -25,8 +29,10 @@ import {
   OPENSEND_TIMEOUT_NAME,
   OPENSEND_UNEXPECTED_MESSAGE,
   opensendDotParameter,
+  opensendIdNotText,
   opensendMissingParameter,
 } from '#opensend/constants/client'
+import { OPENSEND_INPUTS } from '#opensend/constants/inputs.generated'
 import { OpenSendError } from '#opensend/lib/errors'
 import { checkedTimeout } from '#opensend/lib/timeout'
 import type {
@@ -72,9 +78,21 @@ const queryOf = (input: Record<string, unknown>): string => {
   return text ? `?${text}` : ''
 }
 
+const holdsFields = (method: OpenSendMethod, value: unknown): boolean =>
+  isRecord(value) &&
+  (OPENSEND_INPUTS[method.name] ?? []).some(
+    ({ name }) => Object.hasOwn(value, name) && !OPENSEND_REQUEST_OPTIONS.includes(name),
+  )
+
 export const requestOf = (method: OpenSendMethod, args: readonly unknown[]): OpenSendRequest => {
   const [first, second, third] = args
   const named = typeof first === 'string'
+  if (!named && method.path.includes(OPENSEND_ID_PARAM) && holdsFields(method, second)) {
+    throw failed(
+      opensendIdNotText(OPENSEND_ID_FIELD, method.name),
+      OPENSEND_ERROR_CODES.MISSING_PARAMETER,
+    )
+  }
   const bare = named && method.idOnly
   const given = named ? (bare ? undefined : second) : first
   const input: Record<string, unknown> = {
@@ -83,6 +101,9 @@ export const requestOf = (method: OpenSendMethod, args: readonly unknown[]): Ope
   }
   const last = named && !bare ? third : second
   const options: OpenSendRequestOptions = isRecord(last) ? last : {}
+  if (!OPENSEND_HEADER_TEXT.test(String(options.idempotencyKey ?? ''))) {
+    throw failed(OPENSEND_INVALID_IDEMPOTENCY, OPENSEND_ERROR_CODES.INVALID_OPTION)
+  }
   const path = method.path.replace(OPENSEND_PATH_PARAM, (_whole: string, name: string) => {
     const value = input[name]
     if (value === undefined || value === null || value === '') {

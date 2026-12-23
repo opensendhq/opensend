@@ -18,7 +18,7 @@ import { DOCS_BASH } from '@/constants/docs'
 import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_HOSTING_ONE_LINE } from '@/constants/docs-hosting'
 import { docsPagePath } from '@/constants/docs-nav'
-import { HOMEPAGE_INSET_CLASS } from '@/constants/homepage'
+import { HOMEPAGE_INSET_CLASS, HOMEPAGE_SIGN_IN_PATH } from '@/constants/homepage'
 import {
   SITE_SELF_HOST_FACTS,
   SITE_SELF_HOST_OFF_FACTS,
@@ -35,6 +35,7 @@ import {
   siteSelfHostServices,
 } from '@/constants/site-self-host'
 import {
+  ArrowRight,
   Cloud,
   DownloadSimple,
   Equals,
@@ -53,11 +54,13 @@ import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import { siteServerOut } from '@/constants/site-changelog-npm'
 import { m } from '@repo/messages/paraglide/messages'
+import { Button } from '@repo/ui/components/button'
 import { MoreLink } from '@repo/ui/components/more-link'
 import { StripCard } from '@repo/ui/components/strip-card'
 import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 import { cn } from '@repo/ui/lib/utils'
+import { Link } from 'react-router'
 
 export function SiteSelfHost() {
   const guide = docsPagePath(DOCS_HEADS.HOSTING.slug)
@@ -67,7 +70,22 @@ export function SiteSelfHost() {
       <SiteHero
         lead={m['site.selfHost.heroLead']()}
         rest={m['site.selfHost.heroRest']()}
-        docs={guide}
+        actions={
+          <>
+            <Button asChild size="lg">
+              <Link to={guide} className="group no-underline">
+                {m['site.selfHost.installGuide']()}
+                <ArrowRight className="transition-hover motion-safe:group-hover:translate-x-0.5" />
+              </Link>
+            </Button>
+            <Button asChild size="lg" variant="outline">
+              <Link to={HOMEPAGE_SIGN_IN_PATH} className="no-underline">
+                <Cloud />
+                {m['homepage.selfHost.cloudButton']()}
+              </Link>
+            </Button>
+          </>
+        }
         aside={
           <SiteSnippet
             code={DOCS_HOSTING_ONE_LINE}

@@ -11,6 +11,7 @@ import { DashboardProfileAccount } from '@/components/dashboard/dashboard-profil
 import { DashboardProfileDelete } from '@/components/dashboard/dashboard-profile-delete'
 import { DashboardProfileLetters } from '@/components/dashboard/dashboard-profile-letters'
 import { DashboardProfilePassword } from '@/components/dashboard/dashboard-profile-password'
+import { DashboardProfileSessions } from '@/components/dashboard/dashboard-profile-sessions'
 import { DashboardProfileTwoFactor } from '@/components/dashboard/dashboard-profile-two-factor'
 import { m } from '@repo/messages/paraglide/messages'
 import { SegmentedToggle } from '@repo/ui/components/segmented-toggle'
@@ -35,6 +36,7 @@ export function DashboardProfile() {
       <DashboardProfileAccount />
       <DashboardProfileTwoFactor />
       <DashboardProfilePassword />
+      <DashboardProfileSessions />
       <DashboardProfileLetters />
       <SettingsSection
         title={m['dashboard.profile.customization']()}

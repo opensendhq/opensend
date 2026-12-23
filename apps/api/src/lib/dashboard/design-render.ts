@@ -7,6 +7,7 @@ import {
   DASHBOARD_DESIGN_CENTRED,
   DASHBOARD_DESIGN_CODE_ALIASES,
   DASHBOARD_DESIGN_CODE_LANGUAGES,
+  DASHBOARD_DESIGN_CODE_LINE_MAX,
   DASHBOARD_DESIGN_CODE_MARK_CLOSE,
   DASHBOARD_DESIGN_CODE_MARK_OPEN,
   DASHBOARD_DESIGN_CODE_MARKER,
@@ -38,7 +39,7 @@ import {
   DASHBOARD_DESIGN_WHOLE_SLOT,
 } from '#api/constants/dashboard-design'
 import { DASHBOARD_SLOT } from '#api/constants/dashboard-emails'
-import { LINE_BREAKS, TRAILING_BLANK_RUN } from '#api/constants/generals'
+import { LINE_BREAKS, TRAILING_BLANKS } from '#api/constants/generals'
 import { valuesOf } from '#api/constants/sets'
 import { designFontsCss, designWithFontFallbacks } from '#api/lib/dashboard/design-fonts'
 import { loadDesignKit } from '#api/lib/dashboard/design-kit'
@@ -116,6 +117,11 @@ const codeLanguageOf = (value: string | undefined): DashboardDesignCodeLanguage 
     : DASHBOARD_DESIGN_CODE_LANGUAGES.TEXT
 }
 
+const codeLanguageShown = (code: string, given: string | undefined): DashboardDesignCodeLanguage =>
+  code.split('\n').some((line) => line.length > DASHBOARD_DESIGN_CODE_LINE_MAX)
+    ? DASHBOARD_DESIGN_CODE_LANGUAGES.TEXT
+    : codeLanguageOf(given)
+
 const codeThemeOf = (
   themes: Record<DashboardDesignCodeTheme, DashboardDesignCodeThemeLook>,
   value: string | undefined,
@@ -174,12 +180,13 @@ const elementOf =
     if (!Component) return null
     if (block.kind === DASHBOARD_DESIGN_KINDS.CODE_BLOCK) {
       if (!kit.themes) return null
+      const code = markedCode(block.text ?? '')
       return kit.createElement(
         'div',
         { key: block.id, ...marked, ...classed },
         kit.createElement(Component, {
-          code: markedCode(block.text ?? ''),
-          language: codeLanguageOf(block.language),
+          code,
+          language: codeLanguageShown(code, block.language),
           theme: codeThemeOf(kit.themes, block.theme),
           lineNumbers: block.lineNumbers === true,
           style: block.style,
@@ -327,7 +334,7 @@ const tidyText = (text: string): string =>
     .replace(DASHBOARD_DESIGN_CODE_SPACE, ' ')
     .replace(DASHBOARD_DESIGN_INVISIBLE_RUN, '')
     .split('\n')
-    .map((line) => line.replace(TRAILING_BLANK_RUN, ''))
+    .map((line) => line.replace(TRAILING_BLANKS, '$1'))
     .join('\n')
     .replace(DASHBOARD_DESIGN_BLANK_LINES, '\n\n')
     .trim()

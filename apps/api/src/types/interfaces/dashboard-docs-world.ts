@@ -46,6 +46,14 @@ export interface DashboardDocsPerson {
   email: string
 }
 
+export interface DashboardDocsInvitation {
+  id: string
+  workspaceId: string
+  workspace: string
+  slug: string
+  invitedBy: string
+}
+
 export interface DashboardDocsSource {
   methods: readonly DashboardMethod[]
   tools: readonly DashboardMethod[]

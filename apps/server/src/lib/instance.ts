@@ -7,12 +7,15 @@ import { join } from 'node:path'
 import { SERVER_FILES_DIR, SERVER_HOST_IDLE } from '#server/constants/server'
 import { folderBucket } from '#server/lib/bucket'
 import { applyMigrations, migrationsFolder, openServerDatabase } from '#server/lib/database'
+import { documentReader } from '#server/lib/document-reader'
+import { publicFetch } from '#server/lib/public-host'
 import type { ServerInstance, ServerSettings } from '#server/types/interfaces/server'
-import type { ServerHostFacts } from '#server/types/types/server'
+import type { ServerHostFacts, ServerLookup } from '#server/types/types/server'
 
 export const openInstance = (
   settings: ServerSettings,
   smtp: DashboardSmtpHost | null = null,
+  lookup?: ServerLookup,
 ): ServerInstance => {
   const db = openServerDatabase(settings.dataDir)
   try {
@@ -37,6 +40,8 @@ export const openInstance = (
         platformUrl: settings.passed.NEXTMAIL_API_URL ?? null,
         openEmailUrl: settings.passed.OPENEMAIL_API_URL ?? null,
         smtp,
+        reach: settings.privateHosts ? null : publicFetch(lookup),
+        reads: documentReader(),
         ...host,
       })
       return env

@@ -15,6 +15,7 @@ ROOT="${INSTALL_ROOT:-}"
 DOCKER_INSTALLER="${DOCKER_INSTALLER:-https://get.docker.com}"
 
 DIR="$ROOT/opt/$NAME"
+SHIPPED="/opt/$NAME/node_modules/@open-send/server/compose.yaml"
 SETTINGS="$DIR/.env"
 COMMAND="$ROOT/usr/local/bin/$NAME-server"
 
@@ -124,6 +125,7 @@ services:
       TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
       SERVER_SIGN_UPS: ${SERVER_SIGN_UPS:-}
       SERVER_PLAN_LIMITS: ${SERVER_PLAN_LIMITS:-}
+      SERVER_PRIVATE_HOSTS: ${SERVER_PRIVATE_HOSTS:-}
       ENGINE_TLS_CERT: /tls/cert.pem
       ENGINE_TLS_KEY: /tls/key.pem
       SERVER_SMTP_PORT: ${SMTP_PORT:-}
@@ -165,6 +167,10 @@ volumes:
   proxy:
   tls:
 COMPOSE
+if [ -f "$DIR/compose.yaml" ] && [ "$(cat "$DIR/compose.yaml")" != "$(cat "$DIR/compose.yaml.new")" ]; then
+  cp -p "$DIR/compose.yaml" "$DIR/compose.yaml.old"
+  say "compose.yaml is written anew, and the one before it is kept as compose.yaml.old. What you had changed in it belongs in compose.override.yaml, which nothing here writes over"
+fi
 mv "$DIR/compose.yaml.new" "$DIR/compose.yaml"
 
 (umask 077 && touch "$SETTINGS")
@@ -187,6 +193,11 @@ case "\${1:-help}" in
     docker compose pull
     docker compose up -d --remove-orphans
     docker image prune -f >/dev/null
+    LACKS="\$(docker compose exec -T $NAME cat $SHIPPED </dev/null 2>/dev/null | grep -vxFf compose.yaml || true)"
+    if [ -n "\$LACKS" ]; then
+      printf '%s\n' "$DIR/compose.yaml is not the one of this version. It lacks:" "\$LACKS"
+      echo "A setting named there does nothing in .env until compose.yaml has its line. Run the install line again: it writes compose.yaml anew, keeps the one before as compose.yaml.old, and keeps .env. Or add the lines yourself."
+    fi
     exit 0 ;;
   *)
     if [ -t 0 ] && [ -t 1 ]; then

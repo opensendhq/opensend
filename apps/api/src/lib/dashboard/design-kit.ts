@@ -2,6 +2,7 @@ import {
   DASHBOARD_DESIGN_CODE_THEMES,
   DASHBOARD_DESIGN_KINDS,
 } from '#api/constants/dashboard-design'
+import { loadEmphasisBound } from '#api/lib/dashboard/design-markdown'
 import type {
   DashboardDesignKit,
   DashboardDesignUsed,
@@ -10,6 +11,17 @@ import type { ComponentType } from 'react'
 
 const partOf = (component: unknown): ComponentType<Record<string, unknown>> =>
   component as ComponentType<Record<string, unknown>>
+
+const loadMarkdown = async (): Promise<ComponentType<Record<string, unknown>>> => {
+  const [react, component, bounded] = await Promise.all([
+    import('react'),
+    import('@react-email/markdown'),
+    loadEmphasisBound(),
+  ])
+  const Drawn = partOf(component.Markdown)
+  return ({ children, ...props }) =>
+    react.createElement(Drawn, props, bounded(String(children)))
+}
 
 export const loadDesignKit = async (used: DashboardDesignUsed): Promise<DashboardDesignKit> => {
   const [
@@ -49,7 +61,7 @@ export const loadDesignKit = async (used: DashboardDesignUsed): Promise<Dashboar
     import('@react-email/section'),
     import('@react-email/text'),
   ])
-  const markdown = used.markdown ? await import('@react-email/markdown') : null
+  const markdown = used.markdown ? await loadMarkdown() : null
   const code = used.code ? await import('@react-email/code-block') : null
   return {
     createElement: react.createElement,
@@ -73,7 +85,7 @@ export const loadDesignKit = async (used: DashboardDesignUsed): Promise<Dashboar
       [DASHBOARD_DESIGN_KINDS.LINK]: partOf(link.Link),
       [DASHBOARD_DESIGN_KINDS.IMG]: partOf(img.Img),
       [DASHBOARD_DESIGN_KINDS.HR]: partOf(hr.Hr),
-      [DASHBOARD_DESIGN_KINDS.MARKDOWN]: markdown ? partOf(markdown.Markdown) : null,
+      [DASHBOARD_DESIGN_KINDS.MARKDOWN]: markdown,
       [DASHBOARD_DESIGN_KINDS.CODE_BLOCK]: code ? partOf(code.CodeBlock) : null,
       [DASHBOARD_DESIGN_KINDS.CODE_INLINE]: partOf(codeInline.CodeInline),
       [DASHBOARD_DESIGN_KINDS.HTML]: null,

@@ -1,4 +1,8 @@
-import type { DashboardEmailRow, DashboardRow } from '#api/types/interfaces/dashboard'
+import type {
+  DashboardDomainRow,
+  DashboardEmailRow,
+  DashboardRow,
+} from '#api/types/interfaces/dashboard'
 import type {
   DashboardEmailReaders,
   DashboardTopicalBody,
@@ -12,9 +16,20 @@ export interface DashboardHeldFile {
   contentId?: string | null
 }
 
-export interface DashboardHeldLetter extends DashboardEmailReaders, DashboardTopicalBody {
+export interface DashboardHeldHeaders {
   headers: Record<string, string>
+}
+
+export interface DashboardHeldLetter
+  extends DashboardEmailReaders,
+    DashboardTopicalBody,
+    DashboardHeldHeaders {
   note: string
+}
+
+export interface DashboardHeldSender {
+  domain: DashboardDomainRow | null
+  waits: boolean
 }
 
 export interface DashboardHeldEmailRow extends DashboardRow {
@@ -25,7 +40,7 @@ export interface DashboardHeldEmailRow extends DashboardRow {
   files: DashboardHeldFile[]
   dedupe: string | null
   counted: number
-  letter: DashboardHeldLetter | null
+  letter: DashboardHeldHeaders | null
 }
 
 export interface DashboardHeldLook {

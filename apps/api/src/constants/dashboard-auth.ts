@@ -1,7 +1,8 @@
 import { API_PATHS } from '#api/constants/api-paths'
+import { DASHBOARD_AUTH_PROVIDER_IDS } from '#api/constants/dashboard-sets'
 import { fillPath } from '#api/constants/paths'
 import { PRODUCT_SLUG } from '#api/constants/product-config'
-import type { DashboardInstanceProblems } from '#api/types/interfaces/dashboard'
+import type { DashboardCodeAsked, DashboardInstanceProblems } from '#api/types/interfaces/dashboard'
 import type { DashboardUserSource } from '#api/types/interfaces/dashboard-two-factor'
 
 export const DASHBOARD_AUTH_MODELS: readonly string[] = [
@@ -23,7 +24,7 @@ export const DASHBOARD_AUTH_MESSAGES: Record<string, string> = {
   too_many_attempts: 'Too many sign-in attempts for this address. Wait a few minutes and try again.',
   invitation_gone: 'This invitation link no longer works. Ask whoever invited you for a new one.',
   invitation_expired: 'This invitation has expired. Ask whoever invited you to send it again.',
-  account_exists: 'This address already has an account. Sign in to join the workspace.',
+  account_exists: 'This address already has an account. Sign in, then join the workspace.',
   password_weak: 'That password does not meet the rules.',
   bot_check_failed: 'The check that you are a person did not pass. Try again.',
   two_factor_needed: 'Enter the code from your authenticator app to finish signing in.',
@@ -33,6 +34,7 @@ export const DASHBOARD_AUTH_MESSAGES: Record<string, string> = {
   two_factor_off: 'Two-factor authentication is not on for this account.',
   two_factor_setup_gone: 'That setup was not started or has expired. Start it again.',
   sign_in_stale: 'Sign in again to set up two-factor authentication. It can only be set up shortly after you sign in.',
+  way_not_offered: 'That way of signing in is not offered here.',
 }
 
 export const DASHBOARD_SESSION_TOKEN_SUFFIX: string = 'session_token'
@@ -81,6 +83,16 @@ export const DASHBOARD_PASSWORD_ATTEMPTS: number = 10
 
 export const DASHBOARD_PASSWORD_NETWORK_ATTEMPTS: number = 30
 
+export const DASHBOARD_PASSWORD_ACCOUNT_THROTTLE: string = 'password-account'
+
+export const DASHBOARD_PASSWORD_ACCOUNT_ATTEMPTS: number = 100
+
+export const DASHBOARD_PASSWORD_SET_THROTTLE: string = 'password-set'
+
+export const DASHBOARD_KNOWN_NETWORK_MARK: string = 'known-network'
+
+export const DASHBOARD_KNOWN_NETWORK_MS: number = 365 * 86_400_000
+
 export const DASHBOARD_PASSWORD_SUBJECT_SPLIT: string = '|'
 
 export const DASHBOARD_AUTH_PASSWORD_PATH: string = API_PATHS.DASHBOARD_AUTH_SIGN_IN_PASSWORD.slice(
@@ -88,6 +100,8 @@ export const DASHBOARD_AUTH_PASSWORD_PATH: string = API_PATHS.DASHBOARD_AUTH_SIG
 )
 
 export const DASHBOARD_CREDENTIAL_PROVIDER: string = 'credential'
+
+export const DASHBOARD_CODE_ASKED: DashboardCodeAsked = { success: true }
 
 export const DASHBOARD_AUTH_CHANGE_PASSWORD_PATH: string =
   API_PATHS.DASHBOARD_AUTH_CHANGE_PASSWORD.slice(API_PATHS.DASHBOARD_AUTH.length)
@@ -183,6 +197,39 @@ export const DASHBOARD_AUTH_SOCIAL_PATH: string = API_PATHS.DASHBOARD_AUTH_SOCIA
 export const DASHBOARD_AUTH_RETURN_PATH: string = DASHBOARD_AUTH_CALLBACK_PREFIX.slice(
   API_PATHS.DASHBOARD_AUTH.length,
 )
+
+export const DASHBOARD_AUTH_SIGN_OUT_OTHERS_PATH: string =
+  API_PATHS.DASHBOARD_AUTH_SIGN_OUT_OTHERS.slice(API_PATHS.DASHBOARD_AUTH.length)
+
+export const DASHBOARD_AUTH_OPEN_PATHS: readonly string[] = [
+  API_PATHS.DASHBOARD_AUTH_SEND_CODE,
+  API_PATHS.DASHBOARD_AUTH_SIGN_IN_CODE,
+  API_PATHS.DASHBOARD_AUTH_SOCIAL,
+  fillPath(API_PATHS.DASHBOARD_AUTH_CALLBACK, { provider: DASHBOARD_AUTH_PROVIDER_IDS.GOOGLE }),
+  fillPath(API_PATHS.DASHBOARD_AUTH_CALLBACK, { provider: DASHBOARD_AUTH_PROVIDER_IDS.GITHUB }),
+  API_PATHS.DASHBOARD_AUTH_SESSION,
+  API_PATHS.DASHBOARD_AUTH_ACCOUNTS,
+  API_PATHS.DASHBOARD_AUTH_SIGN_OUT,
+  API_PATHS.DASHBOARD_AUTH_SIGN_OUT_OTHERS,
+  API_PATHS.DASHBOARD_AUTH_TWO_FACTOR,
+  API_PATHS.DASHBOARD_AUTH_TWO_FACTOR_SETUP,
+  API_PATHS.DASHBOARD_AUTH_TWO_FACTOR_ENABLE,
+  API_PATHS.DASHBOARD_AUTH_TWO_FACTOR_VERIFY,
+  API_PATHS.DASHBOARD_AUTH_TWO_FACTOR_DISABLE,
+  API_PATHS.DASHBOARD_AUTH_TWO_FACTOR_BACKUP_CODES,
+  API_PATHS.DASHBOARD_AUTH_TWO_FACTOR_PROGRAMS,
+]
+
+export const DASHBOARD_AUTH_PASSWORD_PATHS: readonly string[] = [
+  API_PATHS.DASHBOARD_AUTH_SIGN_IN_PASSWORD,
+  API_PATHS.DASHBOARD_AUTH_CHANGE_PASSWORD,
+]
+
+export const DASHBOARD_CODE_TYPE_FIELD: string = 'type'
+
+export const DASHBOARD_CODE_TYPE: string = 'sign-in'
+
+export const DASHBOARD_ID_TOKEN_FIELD: string = 'idToken'
 
 export const DASHBOARD_USER_SOURCE: DashboardUserSource = { method: 'password-setup' }
 

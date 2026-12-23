@@ -27,6 +27,14 @@ export interface DashboardPlatformEvents {
   SUPPRESSION_ADDED: 'suppression.added'
 }
 
+export interface DashboardEventOnce {
+  store: DashboardStore
+  workspaceId: string
+  id: string
+  type: string
+  now: () => number
+}
+
 export interface DashboardPlatformSuppressionData {
   email?: string
   reason?: string

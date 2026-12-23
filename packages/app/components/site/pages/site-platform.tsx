@@ -11,10 +11,10 @@ import { SiteFigure } from '@/components/site/site-figure'
 import { SiteHero } from '@/components/site/site-hero'
 import { SiteIntro } from '@/components/site/site-intro'
 import { SitePage } from '@/components/site/site-page'
-import { docsPagePath } from '@/constants/docs-nav'
 import { SITE_STEPS_REVERSED_CLASS } from '@/constants/site'
 import { SITE_SERVER_ENGINE_VERSION } from '@/constants/site-server-versions'
 import {
+  SITE_PLATFORM_DOCS,
   SITE_PLATFORM_DOES,
   SITE_PLATFORM_FACTS,
   SITE_PLATFORM_LINK_FACTS,
@@ -36,7 +36,8 @@ export function SitePlatform() {
       <SiteHero
         lead={m['site.platform.heroLead']({ platform: APP_NAME })}
         rest={m['site.platform.heroRest']({ platform: APP_NAME })}
-        docs={docsPagePath('sending')}
+        docs={SITE_PLATFORM_DOCS}
+        ownServer
         tag={{ icon: AppMark, label: APP_NAME, plain: true }}
         aside={<SiteSettingValues icon={AppMark} items={sitePlatformValues()} />}
       />

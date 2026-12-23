@@ -71,6 +71,8 @@ export type DashboardLimitId = DashboardLimitIds[keyof DashboardLimitIds]
 
 export type DashboardFieldValue = string | number | null
 
+export type DashboardLiveActor = () => Promise<DashboardActor | null>
+
 export type DashboardRows = {
   emails: DashboardEmailRow
   broadcasts: DashboardBroadcastRow

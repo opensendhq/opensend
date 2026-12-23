@@ -3,21 +3,25 @@ import {
   EMAIL_FRAME_COLOR_ATTRIBUTES,
   EMAIL_FRAME_COLOR_DECLARATION,
   EMAIL_FRAME_DOCTYPE,
+  EMAIL_FRAME_DRAWN_IMAGE_TAGS,
   EMAIL_FRAME_DROPPED_TAGS,
   EMAIL_FRAME_EVENT_PREFIX,
   EMAIL_FRAME_FEATURE_ALWAYS,
   EMAIL_FRAME_FEATURE_NEVER,
+  EMAIL_FRAME_FIRST_BREAK_TAGS,
   EMAIL_FRAME_FRAGMENT,
   EMAIL_FRAME_IMAGE_ATTRIBUTES,
   EMAIL_FRAME_IMAGE_PROTOCOLS,
   EMAIL_FRAME_IMAGE_SOURCES,
   EMAIL_FRAME_INLINE_DATA,
+  EMAIL_FRAME_LINE_BREAK,
   EMAIL_FRAME_LINK_ATTRIBUTES,
   EMAIL_FRAME_LINK_MARK,
   EMAIL_FRAME_LINK_TAGS,
   EMAIL_FRAME_MAX_HEIGHT,
   EMAIL_FRAME_MIN_HEIGHT,
   EMAIL_FRAME_POLICY,
+  EMAIL_FRAME_READINGS,
   EMAIL_FRAME_SCHEMES,
   EMAIL_FRAME_SCHEME_DARK,
   EMAIL_FRAME_SCHEME_DECLARATION,
@@ -30,19 +34,28 @@ import {
 } from '#ui/constants/mail'
 import type { EmailFrameImages, EmailFrameScheme } from '#ui/types/types/mail'
 
+const elementsOf = (parsed: Document, selector: string): Element[] =>
+  Array.from(Document.prototype.querySelectorAll.call(parsed, selector))
+
+const attributeOf = (element: Element, name: string): string =>
+  Element.prototype.getAttribute.call(element, name) ?? ''
+
+const setAttribute = (element: Element, name: string, value: string): void =>
+  Element.prototype.setAttribute.call(element, name, value)
+
+const dropAttribute = (element: Element, name: string): void =>
+  Element.prototype.removeAttribute.call(element, name)
+
 const isInlineData = (value: string): boolean =>
   value.toLowerCase().startsWith(EMAIL_FRAME_INLINE_DATA)
 
-const lockLink = (element: Element, attribute: Attr, value: string): void => {
+const lockLink = (element: Element, name: string, value: string): void => {
   if (value.startsWith(EMAIL_FRAME_FRAGMENT)) return
-  element.removeAttribute(attribute.name)
-  if (!EMAIL_FRAME_LINK_TAGS.includes(element.localName)) {
-    if (isInlineData(value)) element.setAttribute(attribute.name, value)
-    return
-  }
-  if (!value) return
-  element.setAttribute('title', value)
-  element.setAttribute(EMAIL_FRAME_LINK_MARK, '')
+  if (EMAIL_FRAME_DRAWN_IMAGE_TAGS.includes(element.localName) && isInlineData(value)) return
+  dropAttribute(element, name)
+  if (!value || !EMAIL_FRAME_LINK_TAGS.includes(element.localName)) return
+  setAttribute(element, 'title', value)
+  setAttribute(element, EMAIL_FRAME_LINK_MARK, '')
 }
 
 export const emailFrameSourceOf = (given: string | null): string | null => {
@@ -71,28 +84,29 @@ export const emailFrameShownImage = (
 
 const lockAttribute = (
   element: Element,
-  attribute: Attr,
+  written: string,
   images: EmailFrameImages | undefined,
   allowed: Set<string>,
 ): void => {
-  const name = attribute.name.toLowerCase()
-  const value = attribute.value.trim()
+  const name = written.toLowerCase()
+  const value = attributeOf(element, written).trim()
   if (name.startsWith(EMAIL_FRAME_EVENT_PREFIX)) {
-    element.removeAttribute(attribute.name)
+    dropAttribute(element, written)
     return
   }
   if (EMAIL_FRAME_LINK_ATTRIBUTES.includes(name)) {
-    lockLink(element, attribute, value)
+    lockLink(element, written, value)
     return
   }
   const shown = emailFrameShownImage(name, value, images)
   if (shown) {
-    element.setAttribute(attribute.name, shown)
+    setAttribute(element, written, shown)
     allowed.add(shown)
     return
   }
-  if (EMAIL_FRAME_URL_ATTRIBUTES.includes(name) && !isInlineData(value)) {
-    element.removeAttribute(attribute.name)
+  const isShownImage = EMAIL_FRAME_IMAGE_ATTRIBUTES.includes(name) && allowed.has(value)
+  if (EMAIL_FRAME_URL_ATTRIBUTES.includes(name) && !isInlineData(value) && !isShownImage) {
+    dropAttribute(element, written)
   }
 }
 
@@ -108,22 +122,19 @@ export const emailFramePolicyOf = (allowed: Iterable<string>): string => {
 
 const emailCss = (parsed: Document): string =>
   [
-    ...Array.from(parsed.querySelectorAll('style'), (style) => style.textContent ?? ''),
-    ...Array.from(
-      parsed.querySelectorAll('[style]'),
-      (element) => element.getAttribute('style') ?? '',
-    ),
+    ...elementsOf(parsed, 'style').map((style) => style.textContent ?? ''),
+    ...elementsOf(parsed, '[style]').map((element) => attributeOf(element, 'style')),
   ].join(';')
 
 const declaresDarkScheme = (parsed: Document, css: string): boolean =>
   EMAIL_FRAME_SCHEME_DECLARATION.test(css) ||
-  Array.from(parsed.querySelectorAll(EMAIL_FRAME_SCHEME_META)).some((meta) =>
-    EMAIL_FRAME_SCHEME_DARK.test(meta.getAttribute('content') ?? ''),
+  elementsOf(parsed, EMAIL_FRAME_SCHEME_META).some((meta) =>
+    EMAIL_FRAME_SCHEME_DARK.test(attributeOf(meta, 'content')),
   )
 
 const paintsOwnColors = (parsed: Document, css: string): boolean =>
   EMAIL_FRAME_COLOR_DECLARATION.test(css) ||
-  parsed.querySelector(EMAIL_FRAME_COLOR_ATTRIBUTES) !== null
+  elementsOf(parsed, EMAIL_FRAME_COLOR_ATTRIBUTES).length > 0
 
 export const emailGoesDark = (parsed: Document): boolean => {
   const css = emailCss(parsed)
@@ -141,12 +152,51 @@ export const schemedEmailCss = (css: string, scheme: EmailFrameScheme): string =
   )
 
 const setEmailScheme = (parsed: Document, scheme: EmailFrameScheme): void => {
-  parsed.querySelectorAll('style').forEach((style) => {
+  elementsOf(parsed, 'style').forEach((style) => {
     style.textContent = schemedEmailCss(style.textContent ?? '', scheme)
   })
-  parsed.querySelectorAll('[media]').forEach((element) => {
-    element.setAttribute('media', schemedEmailCss(element.getAttribute('media') ?? '', scheme))
+  elementsOf(parsed, '[media]').forEach((element) => {
+    setAttribute(element, 'media', schemedEmailCss(attributeOf(element, 'media'), scheme))
   })
+}
+
+const parsedEmail = (html: string): Document =>
+  new DOMParser().parseFromString(EMAIL_FRAME_DOCTYPE + html, 'text/html')
+
+const keepFirstBreak = (element: Element): void => {
+  const first = element.firstChild
+  const text = first?.nodeType === Node.TEXT_NODE ? (first.nodeValue ?? '') : ''
+  if (first && text.startsWith(EMAIL_FRAME_LINE_BREAK)) {
+    first.nodeValue = EMAIL_FRAME_LINE_BREAK + text
+  }
+}
+
+const lockedOnce = (
+  html: string,
+  scheme: EmailFrameScheme | undefined,
+  images: EmailFrameImages | undefined,
+  allowed: Set<string>,
+): string => {
+  const parsed = parsedEmail(html)
+  if (scheme) setEmailScheme(parsed, scheme)
+  elementsOf(parsed, EMAIL_FRAME_DROPPED_TAGS).forEach((element) => element.remove())
+  elementsOf(parsed, '*').forEach((element) => {
+    const names = Element.prototype.getAttributeNames.call(element)
+    names.forEach((name) => lockAttribute(element, name, images, allowed))
+  })
+  elementsOf(parsed, EMAIL_FRAME_FIRST_BREAK_TAGS)
+    .filter((element) => element instanceof HTMLElement)
+    .forEach(keepFirstBreak)
+  return elementsOf(parsed, 'html')[0]?.outerHTML ?? ''
+}
+
+const emailFrameHead = (allowed: Set<string>, schemeStyle: string): string => {
+  const policy = document.createElement('meta')
+  policy.setAttribute('http-equiv', 'Content-Security-Policy')
+  policy.setAttribute('content', emailFramePolicyOf(allowed))
+  const style = document.createElement('style')
+  style.textContent = EMAIL_FRAME_STYLE + schemeStyle
+  return policy.outerHTML + style.outerHTML
 }
 
 export const lockedEmailDocument = (
@@ -155,30 +205,21 @@ export const lockedEmailDocument = (
   images?: EmailFrameImages,
 ): string => {
   if (typeof DOMParser === 'undefined') return ''
-  const parsed = new DOMParser().parseFromString(html, 'text/html')
-  const schemeStyle = scheme ? emailSchemeStyle(parsed, scheme) : ''
-  if (scheme) setEmailScheme(parsed, scheme)
-  parsed.querySelectorAll(EMAIL_FRAME_DROPPED_TAGS).forEach((element) => element.remove())
+  const schemeStyle = scheme ? emailSchemeStyle(parsedEmail(html), scheme) : ''
   const allowed = new Set<string>()
-  parsed.querySelectorAll('*').forEach((element) => {
-    Array.from(element.attributes).forEach((attribute) =>
-      lockAttribute(element, attribute, images, allowed),
-    )
-  })
-
-  const policy = parsed.createElement('meta')
-  policy.setAttribute('http-equiv', 'Content-Security-Policy')
-  policy.setAttribute('content', emailFramePolicyOf(allowed))
-  const style = parsed.createElement('style')
-  style.textContent = EMAIL_FRAME_STYLE + schemeStyle
-  parsed.head.insertBefore(style, parsed.head.firstChild)
-  parsed.head.insertBefore(policy, style)
-
-  return EMAIL_FRAME_DOCTYPE + parsed.documentElement.outerHTML
+  let page = html
+  for (let reading = 0; reading < EMAIL_FRAME_READINGS; reading += 1) {
+    const locked = lockedOnce(page, scheme, images, allowed)
+    if (locked === page) {
+      return EMAIL_FRAME_DOCTYPE + emailFrameHead(allowed, schemeStyle) + page
+    }
+    page = locked
+  }
+  return ''
 }
 
 export const fittedFrameHeight = (frame: HTMLIFrameElement): number => {
-  const content = frame.contentDocument?.documentElement
+  const content = frame.contentDocument ? elementsOf(frame.contentDocument, 'html')[0] : undefined
   const height = content ? content.scrollHeight : EMAIL_FRAME_MIN_HEIGHT
   return Math.min(Math.max(height, EMAIL_FRAME_MIN_HEIGHT), EMAIL_FRAME_MAX_HEIGHT)
 }

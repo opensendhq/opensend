@@ -3,6 +3,7 @@ import { countEmails } from '#api/lib/dashboard/plan-usage'
 import {
   DASHBOARD_ADDRESS_AT,
   DASHBOARD_INBOUND_BODY_MAX,
+  DASHBOARD_INBOUND_HEADER_MAX,
   DASHBOARD_PLATFORM_DOMAIN_EVENTS,
   DASHBOARD_SUPPRESSION_LOOKUP_MAX,
   DASHBOARD_PLATFORM_EVENTS,
@@ -20,11 +21,13 @@ import {
   DASHBOARD_WEBHOOK_EVENTS,
 } from '#api/constants/dashboard-sets'
 import { DASHBOARD_SYSTEM_EVENTS } from '#api/constants/dashboard-automations'
+import { DASHBOARD_INBOUND_PRIVATE_BODY } from '#api/constants/dashboard-inbound'
 import { systemSignal } from '#api/lib/dashboard/automation-engine'
-import { domainLinkedTo, domainTold } from '#api/lib/dashboard/domains'
+import { domainLinkedTo, domainMoved, domainTold } from '#api/lib/dashboard/domains'
 import { suppressionViewOf } from '#api/lib/dashboard/suppressions'
 import { tellerFrom, told } from '#api/lib/dashboard/teller'
 import { emailMoved } from '#api/lib/dashboard/email-move'
+import { handledOnce } from '#api/lib/dashboard/event-once'
 import {
   firstInboundCopy,
   inboundFileCountOf,
@@ -36,6 +39,8 @@ import {
 } from '#api/lib/dashboard/inbound-files'
 import { inboundBodyCounted, inboundBodyOf } from '#api/lib/dashboard/inbound-body'
 import { inboundInlineKept, inboundInlineOf } from '#api/lib/dashboard/inbound-inline'
+import { depthOfReceived } from '#api/lib/dashboard/mail-loops'
+import { maskedSubjectOf, sealedLetter, secretLetterOf } from '#api/lib/dashboard/secret-letters'
 import { emitWebhookEvent } from '#api/lib/dashboard/webhook-delivery'
 import { createLog } from '#api/lib/log'
 import type { DashboardEmailRow } from '#api/types/interfaces/dashboard'
@@ -129,7 +134,7 @@ const emailEvent = async (
     return DASHBOARD_PLATFORM_OUTCOMES.IGNORED
   }
   const now = deps.ports.now()
-  await emailMoved(deps.store, deps.ports, row, {
+  const moved = await emailMoved(deps.store, deps.ports, row, {
     id: payload.id,
     type: payload.type,
     status,
@@ -137,7 +142,7 @@ const emailEvent = async (
     detail: detailOf(payload.data),
     recipients: payload.data.recipients?.length ?? 1,
   })
-  return DASHBOARD_PLATFORM_OUTCOMES.ACCEPTED
+  return moved ? DASHBOARD_PLATFORM_OUTCOMES.ACCEPTED : DASHBOARD_PLATFORM_OUTCOMES.IGNORED
 }
 
 const domainEvent = async (
@@ -154,10 +159,8 @@ const domainEvent = async (
   )
   if (!row || row.workspaceId !== workspaceId) return DASHBOARD_PLATFORM_OUTCOMES.IGNORED
   const linked = await deps.ports.domains.check(row)
-  const checked = await deps.store.put(
-    DASHBOARD_COLLECTIONS.DOMAINS,
-    domainLinkedTo(row, linked, deps.ports.now()),
-  )
+  const checked = await domainMoved(deps.store, domainLinkedTo(row, linked, deps.ports.now()))
+  if (!checked) return DASHBOARD_PLATFORM_OUTCOMES.IGNORED
   await domainTold(tellerFrom(deps.store, deps.ports), row, checked)
   return DASHBOARD_PLATFORM_OUTCOMES.ACCEPTED
 }
@@ -182,6 +185,9 @@ const suppressionEvent = async (
 const clipped = (body: string | null | undefined): string | null =>
   body ? body.slice(0, DASHBOARD_INBOUND_BODY_MAX) : null
 
+const headerOf = (value: string | null | undefined): string =>
+  (value ?? '').slice(0, DASHBOARD_INBOUND_HEADER_MAX)
+
 const routedEvent = async (
   workspaceId: string,
   payload: WebhookPayload<DashboardPlatformRoutedData>,
@@ -200,15 +206,20 @@ const routedEvent = async (
   })
   if (owned.total === 0) return DASHBOARD_PLATFORM_OUTCOMES.IGNORED
   const now = deps.ports.now()
-  const text = data.content?.text ?? null
-  const html = data.content?.html ?? null
-  const body = await inboundBodyOf(deps.store, now, workspaceId, clipped(text), clipped(html))
+  const subject = headerOf(data.subject)
+  const secret = secretLetterOf(subject)
+  const content = secret ? undefined : data.content
+  const text = content?.text ?? null
+  const html = content?.html ?? null
+  const body = secret
+    ? DASHBOARD_INBOUND_PRIVATE_BODY
+    : await inboundBodyOf(deps.store, now, workspaceId, clipped(text), clipped(html))
   const id = deps.ports.id(DASHBOARD_ID_PREFIXES.INBOUND)
-  const files = await inboundFilesFrom(deps.ports, id, data.content?.attachments, now)
+  const files = await inboundFilesFrom(deps.ports, id, content?.attachments, now)
   const raw = await inboundRawFrom(
     deps.ports,
-    data.raw,
-    inboundFileCountOf(data.content?.attachments),
+    secret ? undefined : data.raw,
+    inboundFileCountOf(content?.attachments),
     body.html,
     now,
   )
@@ -217,25 +228,33 @@ const routedEvent = async (
     workspaceId,
     createdAt: momentOf(payload, now),
     updatedAt: now,
-    from: (data.from ?? '').trim().toLowerCase(),
-    fromName: data.fromName ?? null,
+    from: headerOf(data.from?.trim().toLowerCase()),
+    fromName: data.fromName ? headerOf(data.fromName) : null,
     to,
-    subject: data.subject ?? '',
+    subject: secret ? maskedSubjectOf(secret) : subject,
     text: body.text,
     html: body.html,
     truncated:
-      Boolean(data.content?.truncated) ||
+      Boolean(content?.truncated) ||
       (text?.length ?? 0) > DASHBOARD_INBOUND_BODY_MAX ||
       (html?.length ?? 0) > DASHBOARD_INBOUND_BODY_MAX,
     spam: Boolean(data.spam),
     size: data.size ?? 0,
     domain,
-    messageId: data.messageId ?? '',
+    messageId: headerOf(data.messageId),
     providerId: routedId,
     attachments: files,
     raw,
     dueAt: inboundLeaseOf(files, raw, now),
     bodyCause: body.cause,
+    ...(secret
+      ? {
+          sealedLetter: await sealedLetter(deps.ports, {
+            subject,
+            text: data.content?.text ?? '',
+          }),
+        }
+      : {}),
   })
   await inboundBodyCounted(deps.store, now, received)
   await countEmails(deps.store, deps.ports, workspaceId, DASHBOARD_LIMIT_IDS.RECEIVED, 1)
@@ -243,7 +262,7 @@ const routedEvent = async (
     deps.store,
     deps.ports,
     received,
-    inboundInlineOf(id, data.content?.attachments),
+    inboundInlineOf(id, content?.attachments),
   )
   const kept = await firstInboundCopy(deps.store, deps.ports, settled)
   await emitWebhookEvent(
@@ -261,6 +280,7 @@ const routedEvent = async (
     },
   )
   if (received.from) {
+    const depth = await depthOfReceived(deps.store, deps.ports, received)
     await systemSignal(deps.store, deps.ports, {
       workspaceId,
       name: DASHBOARD_SYSTEM_EVENTS.EMAIL_RECEIVED,
@@ -273,7 +293,7 @@ const routedEvent = async (
         subject: received.subject,
         message_id: received.messageId,
       },
-      depth: 0,
+      depth,
     })
   }
   return DASHBOARD_PLATFORM_OUTCOMES.ACCEPTED
@@ -336,32 +356,9 @@ export const platformEventHandled = async (
   payload: WebhookPayload<unknown>,
   deps: DashboardPlatformDeps,
 ): Promise<DashboardPlatformOutcome> => {
-  if (!payload.id) return DASHBOARD_PLATFORM_OUTCOMES.IGNORED
-
-  const now = deps.ports.now()
-  await deps.store.adjust(
-    DASHBOARD_COLLECTIONS.PLATFORM_EVENTS,
-    workspaceId,
-    payload.id,
-    { at: now, add: { seen: 1 } },
-    { id: payload.id, workspaceId, createdAt: now, updatedAt: now, type: payload.type, seen: 0 },
+  const { id, type } = payload
+  if (!id) return DASHBOARD_PLATFORM_OUTCOMES.IGNORED
+  return handledOnce({ store: deps.store, workspaceId, id, type, now: deps.ports.now }, () =>
+    dispatched(workspaceId, payload, deps),
   )
-  const mark = await deps.store.get(DASHBOARD_COLLECTIONS.PLATFORM_EVENTS, workspaceId, payload.id)
-  if ((mark?.seen ?? 1) > 1) return DASHBOARD_PLATFORM_OUTCOMES.DUPLICATE
-
-  try {
-    const outcome = await dispatched(workspaceId, payload, deps)
-    if (outcome === DASHBOARD_PLATFORM_OUTCOMES.UNAVAILABLE) {
-      await deps.store.remove(DASHBOARD_COLLECTIONS.PLATFORM_EVENTS, workspaceId, payload.id)
-    }
-    return outcome
-  } catch (error) {
-    await deps.store.remove(DASHBOARD_COLLECTIONS.PLATFORM_EVENTS, workspaceId, payload.id)
-    log.error('platform_event_failed', {
-      workspaceId,
-      type: payload.type,
-      error: error instanceof Error ? error.message : String(error),
-    })
-    return DASHBOARD_PLATFORM_OUTCOMES.UNAVAILABLE
-  }
 }

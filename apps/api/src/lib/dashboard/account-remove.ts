@@ -20,6 +20,7 @@ import {
 import { DASHBOARD_ACCOUNT_DELETED_LETTER } from '#api/constants/dashboard-system-mail'
 import { API_PATHS } from '#api/constants/api-paths'
 import { accountMailed, accountTwoFactorCode, secondStepPassed } from '#api/lib/dashboard/account-email'
+import { closedCountsForgotten } from '#api/lib/dashboard/closed-counts'
 import { forbidden, refused } from '#api/lib/dashboard/errors'
 import { membershipsOf } from '#api/lib/dashboard/membership'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
@@ -106,6 +107,7 @@ export const removeAccount = async (
     await store.removeMatching(collection, DASHBOARD_MEMBER_USER_FIELD, userId)
   }
   await store.removeMatching(DASHBOARD_COLLECTIONS.API_KEYS, DASHBOARD_KEY_PERSON_FIELD, userId)
+  await closedCountsForgotten(store, ports, userId)
   await forgetSystemMail(store, actor.email)
   await droppedPicture(ports, pictureKeyOf(ports, actor.image), null)
   await people.removePerson(userId)

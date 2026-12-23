@@ -2,7 +2,9 @@ import { DASHBOARD_USER_AGENT_HEADER } from '#api/constants/dashboard'
 import { DASHBOARD_ID_PREFIXES } from '#api/constants/dashboard-sets'
 import { MINUTE_MS } from '#api/constants/generals'
 import { MIB } from '#api/constants/images'
+import { PRODUCT_NAME } from '#api/constants/product-config'
 import type {
+  DashboardInboundBody,
   DashboardInboundBodyCauses,
   DashboardInboundDispositions,
   DashboardInboundFaults,
@@ -42,11 +44,19 @@ export const DASHBOARD_INBOUND_FILE_REASONS: Record<DashboardInboundFileCause, s
 
 export const DASHBOARD_INBOUND_BODY_CAUSES: DashboardInboundBodyCauses = {
   STORAGE_FULL: 'storage_full',
+  PRIVATE: 'private',
 }
 
 export const DASHBOARD_INBOUND_BODY_REASONS: Record<DashboardInboundBodyCause, string> = {
   [DASHBOARD_INBOUND_BODY_CAUSES.STORAGE_FULL]:
     'The storage of the workspace was full when it arrived, so its text and HTML were not kept.',
+  [DASHBOARD_INBOUND_BODY_CAUSES.PRIVATE]: `This email from ${PRODUCT_NAME} holds a secret, such as a sign-in code. Only the person it was sent to can read it here, signed in to the dashboard with that address.`,
+}
+
+export const DASHBOARD_INBOUND_PRIVATE_BODY: DashboardInboundBody = {
+  text: null,
+  html: null,
+  cause: DASHBOARD_INBOUND_BODY_CAUSES.PRIVATE,
 }
 
 export const DASHBOARD_INBOUND_NOT_KEPT_REASON: string = 'It could not be copied.'

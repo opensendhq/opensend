@@ -1,6 +1,5 @@
 import {
   DASHBOARD_ASK_BATCH_NOT_DONE,
-  DASHBOARD_ASK_BATCH_SHOWN,
   DASHBOARD_ASK_CHANGE_STATES,
   DASHBOARD_ASK_FAULT_MAX,
   DASHBOARD_ASK_FILE_NAMES_JOIN,
@@ -12,8 +11,8 @@ import {
   DASHBOARD_ASK_SECRET_FIELDS,
   DASHBOARD_ASK_SENT_MAX,
   DASHBOARD_ASK_TEXT_MAX,
-  DASHBOARD_ASK_VALUE_JOIN,
-  DASHBOARD_ASK_VALUE_MAX,
+  DASHBOARD_ASK_VALUE_EMPTY,
+  DASHBOARD_ASK_VALUE_SHORT,
   dashboardAskBatchRow,
   dashboardAskBatchSummary,
   dashboardAskBatchTitle,
@@ -115,33 +114,38 @@ const labelOf = (key: string): string => {
   return `${spaced.charAt(0).toUpperCase()}${spaced.slice(1)}`
 }
 
-const shortOf = (value: string): string =>
-  value.length > DASHBOARD_ASK_VALUE_MAX ? `${value.slice(0, DASHBOARD_ASK_VALUE_MAX)}…` : value
-
 const valueOf = (value: unknown): string => {
-  if (typeof value === 'string') return shortOf(value)
-  if (typeof value === 'number' || typeof value === 'boolean') return String(value)
-  if (Array.isArray(value) && value.every((item) => typeof item === 'string')) {
-    return shortOf(value.join(', '))
+  if (value === null || value === '') return DASHBOARD_ASK_VALUE_EMPTY()
+  if (typeof value === 'string') return value
+  if (Array.isArray(value) && value.length > 0 && value.every((item) => typeof item === 'string')) {
+    return value.join(', ')
   }
-  return shortOf(JSON.stringify(value) ?? '')
+  return JSON.stringify(value)
 }
 
-const present = (value: unknown): boolean => value !== undefined && value !== null && value !== ''
+const givenOf = (input: Record<string, unknown>): [string, unknown][] =>
+  Object.entries(input).filter(([, value]) => value !== undefined)
 
 export const askInputRows = (input: Record<string, unknown>): PropertyListItem[] =>
-  Object.entries(input)
-    .filter(([, value]) => present(value))
-    .map(([key, value]) => ({ id: key, label: labelOf(key), value: valueOf(value) }))
+  givenOf(input).map(([key, value]) => ({
+    id: key,
+    label: labelOf(key),
+    value: valueOf(value),
+    whole: true,
+  }))
 
 export const askBatchRows = (batch: Record<string, unknown>[]): PropertyListItem[] =>
-  batch.slice(0, DASHBOARD_ASK_BATCH_SHOWN).map((input, index) => ({
+  batch.map((input, index) => ({
     id: String(index),
     label: dashboardAskBatchRow(index + 1),
-    value: shortOf(
-      Object.values(input).filter(present).map(valueOf).join(DASHBOARD_ASK_VALUE_JOIN),
-    ),
+    value: givenOf(input)
+      .map(([key, value]) => `${labelOf(key)}: ${valueOf(value)}`)
+      .join('\n'),
+    whole: true,
   }))
+
+export const askRowsWide = (rows: PropertyListItem[]): boolean =>
+  rows.some((row) => typeof row.value === 'string' && row.value.length > DASHBOARD_ASK_VALUE_SHORT)
 
 const batchItemsOf = (
   result: Record<string, unknown> | null | undefined,

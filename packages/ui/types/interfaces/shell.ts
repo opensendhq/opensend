@@ -31,9 +31,14 @@ export interface AppShellProps {
   panelLabel?: string
   panelWide?: boolean
   footer?: ReactNode
-  framed?: boolean
   skipLabel?: string
   className?: string
+}
+
+export interface ShellPanelInput {
+  panel?: ReactNode
+  open: boolean
+  wide: boolean
 }
 
 export interface ShellBrandProps {
@@ -198,6 +203,7 @@ export interface PropertyListItem {
   counted?: boolean
   mono?: boolean
   field?: boolean
+  whole?: boolean
   action?: ReactNode
 }
 

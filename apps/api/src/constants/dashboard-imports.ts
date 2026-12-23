@@ -448,7 +448,8 @@ export const RESEND_WEBHOOK_EVENTS: Record<string, DashboardWebhookEvent> = {
   'suppression.removed': DASHBOARD_WEBHOOK_EVENTS.SUPPRESSION_REMOVED,
 }
 
-export const RESEND_VARIABLE: RegExp = /\{\{\{\s*([A-Za-z_][A-Za-z0-9_.]*)\s*(?:\|([^}]*))?\}\}\}/g
+export const RESEND_VARIABLE: RegExp =
+  /\{\{\{\s*([A-Za-z_][A-Za-z0-9_.]*)\s*(?:\|((?:(?!\{\{\{)[^}])*))?\}\}\}/g
 
 export const RESEND_VARIABLE_NAME: RegExp = /^[A-Za-z_][A-Za-z0-9_]*$/
 

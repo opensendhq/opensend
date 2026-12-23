@@ -7,6 +7,7 @@ import {
   DASHBOARD_INBOUND_FAULTS,
   DASHBOARD_INBOUND_REQUEST_HEADERS,
 } from '#api/constants/dashboard-inbound'
+import { plainFetch } from '#api/lib/dashboard/outbound'
 import { publicAddressOf } from '#api/lib/dashboard/public-address'
 import type { DashboardInboundFetchFailure } from '#api/types/interfaces/dashboard-inbound'
 import type { DashboardImageFetch } from '#api/types/types/dashboard-images'
@@ -22,10 +23,8 @@ const dropped = async (answer: Response): Promise<void> => {
   await answer.body?.cancel().catch(() => undefined)
 }
 
-const direct: DashboardImageFetch = (url, init) => fetch(url, init)
-
 export const fileDownload =
-  (send: DashboardImageFetch = direct): DashboardFileFetch =>
+  (send: DashboardImageFetch = plainFetch): DashboardFileFetch =>
   async (url: string, timeoutMs: number): Promise<DashboardInboundFetched> => {
     const signal = AbortSignal.timeout(timeoutMs)
     let address = url

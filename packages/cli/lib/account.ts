@@ -31,7 +31,7 @@ import { has, lastOf } from '#cli/lib/args'
 import { profileNamed, readConfig, updateConfig } from '#cli/lib/config'
 import { usageError } from '#cli/lib/failure'
 import { jsonOf } from '#cli/lib/methods'
-import { printJson, recordLines, tableOf, widthOf } from '#cli/lib/output'
+import { cleanText, printJson, recordLines, tableOf, widthOf } from '#cli/lib/output'
 import {
   addressOf,
   called,
@@ -123,7 +123,7 @@ export const login = async (io: CliIo, parsed: CliParsed): Promise<void> => {
     return
   }
   if (answer.replaced) io.err(cliReplaced(name))
-  io.out(cliSignedIn(workspace, name, saved))
+  io.out(cliSignedIn(workspace === null ? null : cleanText(workspace), name, saved))
 }
 
 const withoutProfile = (config: CliConfig, name: string): CliConfig => {

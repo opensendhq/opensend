@@ -93,14 +93,14 @@ describe("the product's own mail", () => {
     const body = await systemLetterBody(DASHBOARD_INVITATION_LETTER, BRAND, {
       workspace: 'Acme <b>& sons</b>',
       inviter: 'Ada "the first" Lovelace',
-      link: `${HOME}${APP_PATHS.DASHBOARD_SIGN_IN}?next=%2Fdashboard`,
+      link: `${HOME}${APP_PATHS.DASHBOARD_INVITATION}?next=%2Fdashboard`,
     })
     expect(body.subject).toBe('You were invited to Acme <b>& sons</b>')
     expect(body.html).toContain('Acme &lt;b&gt;&amp; sons&lt;/b&gt;')
     expect(body.html).not.toContain('<b>& sons</b>')
-    expect(body.html).toContain(`href="${HOME}${APP_PATHS.DASHBOARD_SIGN_IN}?next=%2Fdashboard"`)
+    expect(body.html).toContain(`href="${HOME}${APP_PATHS.DASHBOARD_INVITATION}?next=%2Fdashboard"`)
     expect(body.text).toContain(
-      `Sign in to join: ${HOME}${APP_PATHS.DASHBOARD_SIGN_IN}?next=%2Fdashboard`,
+      `See the invitation: ${HOME}${APP_PATHS.DASHBOARD_INVITATION}?next=%2Fdashboard`,
     )
 
     const unsafe = await systemLetterBody(DASHBOARD_INVITATION_LETTER, BRAND, {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OpenSend;
 
 use DateTimeInterface;
+use SensitiveParameter;
 
 final class Webhook
 {
@@ -20,7 +21,7 @@ final class Webhook
     public static function verify(
         mixed $payload,
         mixed $signature,
-        mixed $secret,
+        #[SensitiveParameter] mixed $secret,
         mixed $toleranceSeconds = Constants::TOLERANCE_SECONDS,
         mixed $now = null,
     ): array {

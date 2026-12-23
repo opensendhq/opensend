@@ -450,6 +450,31 @@ describe.each(Object.keys(STORES))('the Resend dialect on the %s store', (kind) 
     const stored = await store.list('api_keys', { workspaceId: 'ws_demo', limit: 100, offset: 0 })
     expect(JSON.stringify(stored.rows)).not.toContain(FAKE_RESEND_FULL_KEY)
   })
+
+  test('never leaves two rows for one key when it is enrolled twice at the same moment', async () => {
+    const source = fakeResend()
+    const { send, store } = appWith({
+      read: async (...given) => {
+        await new Promise((resolve) => setTimeout(resolve, 20))
+        return source.read(...given)
+      },
+    })
+    const enroll = (name: string) =>
+      send(DEMO, 'POST', API_PATHS.DASHBOARD_API_KEY_ENROLL, { name, token: FAKE_RESEND_FULL_KEY })
+    const both = await Promise.all([enroll('First'), enroll('Second')])
+    const kept = both.filter((answer) => answer.status === 200)
+    expect(kept.length).toBeLessThan(2)
+    expect(both.filter((answer) => answer.body.error?.code === 'key_enrolled')).toHaveLength(2 - kept.length)
+    const last = kept[0] ?? (await enroll('Third'))
+    expect(last.status).toBe(200)
+    await send(DEMO, 'DELETE', fillPath(API_PATHS.DASHBOARD_API_KEY, { id: last.body.id }))
+    const closed = await send(CLOSED, 'GET', API_PATHS.DASHBOARD_DOMAINS, undefined, {
+      authorization: `Bearer ${FAKE_RESEND_FULL_KEY}`,
+    })
+    expect(closed.status).toBe(401)
+    const rows = await store.list('api_keys', { workspaceId: 'ws_demo', limit: 100, offset: 0 })
+    expect(rows.rows.filter((row) => ['First', 'Second', 'Third'].includes(row.name))).toEqual([])
+  })
 })
 
 describe.each(Object.keys(STORES))('a webhook in the Resend format on the %s store', (kind) => {

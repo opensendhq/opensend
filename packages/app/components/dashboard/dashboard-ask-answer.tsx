@@ -1,18 +1,17 @@
 import { DashboardAskFallback } from '@/components/dashboard/dashboard-ask-fallback'
 import {
   DASHBOARD_ASK_ANSWER_CLASS,
-  DASHBOARD_ASK_BATCH_SHOWN,
   DASHBOARD_ASK_CHANGE_STATES,
   DASHBOARD_ASK_DISMISS,
   DASHBOARD_ASK_DISMISSED,
   DASHBOARD_ASK_EFFECT_LOOKS,
   DASHBOARD_ASK_OPEN,
   DASHBOARD_ASK_PARAGRAPH,
+  DASHBOARD_ASK_ROWS_CLASS,
   DASHBOARD_ASK_SECRET_NOTE,
   DASHBOARD_ASK_STEP_FAILED,
   DASHBOARD_ASK_STEPS_LABEL,
   DASHBOARD_ASK_WAITING_NOTE,
-  dashboardAskBatchMore,
 } from '@/constants/dashboard-ask'
 import {
   askBatchOutcome,
@@ -20,6 +19,7 @@ import {
   askChangeTitle,
   askInputRows,
   askLinkOf,
+  askRowsWide,
   askSecretsOf,
 } from '@/lib/dashboard-ask'
 import type { DashboardAskAnswerProps } from '@/types/interfaces/design-system-ask'
@@ -28,6 +28,7 @@ import { AskActionCard } from '@repo/ui/components/ask-action-card'
 import { Button } from '@repo/ui/components/button'
 import { CopyField } from '@repo/ui/components/copy-field'
 import { PropertyList } from '@repo/ui/components/property-list'
+import { ScrollFade } from '@repo/ui/components/scroll-fade'
 
 export function DashboardAskAnswer({ entry, onConfirm, onDismiss }: DashboardAskAnswerProps) {
   if (entry.off) return <DashboardAskFallback />
@@ -37,7 +38,6 @@ export function DashboardAskAnswer({ entry, onConfirm, onDismiss }: DashboardAsk
   const done = change?.state === DASHBOARD_ASK_CHANGE_STATES.DONE
   const batch = change?.batch
   const rows = change ? (batch ? askBatchRows(batch) : askInputRows(change.input)) : []
-  const more = batch ? batch.length - DASHBOARD_ASK_BATCH_SHOWN : 0
   const secrets = done ? askSecretsOf(change.result) : []
   const link = done && !batch ? askLinkOf(change.result) : null
   const outcome = done && batch ? askBatchOutcome(change.result) : null
@@ -86,12 +86,13 @@ export function DashboardAskAnswer({ entry, onConfirm, onDismiss }: DashboardAsk
           onDismiss={() => onDismiss(entry.id)}
         >
           {rows.length > 0 ? (
-            <PropertyList columns={batch ? 1 : 2} className="gap-y-3" items={rows} />
-          ) : null}
-          {more > 0 ? (
-            <p className="text-muted-foreground text-support mt-3 leading-5">
-              {dashboardAskBatchMore(more)}
-            </p>
+            <ScrollFade className={DASHBOARD_ASK_ROWS_CLASS}>
+              <PropertyList
+                columns={batch || askRowsWide(rows) ? 1 : 2}
+                className="gap-y-3"
+                items={rows}
+              />
+            </ScrollFade>
           ) : null}
         </AskActionCard>
       ) : null}

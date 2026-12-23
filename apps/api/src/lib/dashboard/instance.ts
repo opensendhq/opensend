@@ -4,7 +4,7 @@ import { dashboardAuthFor } from '#api/lib/dashboard/auth'
 import { noteDashboardHost } from '#api/lib/dashboard/host'
 import { passwordProblems } from '#api/lib/dashboard/invitation'
 import { dashboardPortsFor } from '#api/lib/dashboard/ports'
-import { serverKept, serverRowOf } from '#api/lib/dashboard/server'
+import { serverOwnerNamed, serverRowOf } from '#api/lib/dashboard/server'
 import { serverSendingChanged } from '#api/lib/dashboard/server-sending'
 import { setupCodeOf, setupNeeded } from '#api/lib/dashboard/setup'
 import { dashboardStoreFor } from '#api/lib/dashboard/store'
@@ -79,7 +79,7 @@ export const makeInstanceOwner = async (
   const held = await serverRowOf(store, ports)
   const earlier =
     held.ownerUserId && held.ownerUserId !== user.id ? await auth.userById(held.ownerUserId) : null
-  await serverKept(store, ports, { ...held, ownerUserId: user.id })
+  await serverOwnerNamed(store, ports, user.id)
   return { done: true, problems: [], made: !known, before: earlier?.email ?? null }
 }
 

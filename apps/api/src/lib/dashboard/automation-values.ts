@@ -1,5 +1,6 @@
 import {
   DASHBOARD_CONDITION_EMAIL_STATUSES,
+  DASHBOARD_CONDITION_FILLED_MAX,
   DASHBOARD_CONDITION_KINDS,
   DASHBOARD_CONDITION_MATCHES,
   DASHBOARD_CONDITION_OPERATORS,
@@ -61,7 +62,10 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 export const dataValueOf = (data: Record<string, unknown>, path: string): unknown =>
   path
     .split(DASHBOARD_DATA_PATH_SEPARATOR)
-    .reduce<unknown>((node, key) => (isRecord(node) ? node[key] : undefined), data)
+    .reduce<unknown>(
+      (node, key) => (isRecord(node) && Object.hasOwn(node, key) ? node[key] : undefined),
+      data,
+    )
 
 const plainText = (value: unknown): string | null => {
   if (typeof value === 'string') return value
@@ -231,7 +235,12 @@ const leafHolds = async (
 ): Promise<boolean> => {
   const expected =
     typeof leaf.value === 'string'
-      ? filledSlots(leaf.value, slotValuesOf(person, run, '', DASHBOARD_NO_FALLBACKS), false)
+      ? filledSlots(
+          leaf.value,
+          slotValuesOf(person, run, '', DASHBOARD_NO_FALLBACKS),
+          false,
+          DASHBOARD_CONDITION_FILLED_MAX,
+        )
       : leaf.value
   const valued = (actual: unknown): boolean =>
     leaf.operator ? compared(actual, leaf.operator, expected) : false

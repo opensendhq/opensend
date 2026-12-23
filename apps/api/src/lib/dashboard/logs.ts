@@ -16,6 +16,8 @@ import {
   DASHBOARD_JSON_TYPE,
   DASHBOARD_LOG_MESSAGE_MAX,
   DASHBOARD_LOG_NO_DETAILS,
+  DASHBOARD_LOG_TOOL_MAX,
+  DASHBOARD_MCP_BATCH_MAX,
   DASHBOARD_SERVER_ERROR_MIN,
 } from '#api/constants/dashboard'
 import { byId, dashboardTime, listOf, pageInput, windowInput } from '#api/lib/dashboard/schemas'
@@ -165,11 +167,14 @@ export const logDetailsOf = async (
   }
 }
 
-const toolCallsIn = (payload: unknown): Record<string, unknown>[] =>
-  (Array.isArray(payload) ? payload : [payload]).filter(
+const toolCallsIn = (payload: unknown): Record<string, unknown>[] => {
+  const messages: unknown[] = Array.isArray(payload) ? payload : [payload]
+  if (messages.length > DASHBOARD_MCP_BATCH_MAX) return []
+  return messages.filter(
     (message): message is Record<string, unknown> =>
       isRecord(message) && message.method === DASHBOARD_RPC_METHODS.TOOLS_CALL,
   )
+}
 
 const answerTo = (body: unknown, id: unknown): Record<string, unknown> | null => {
   for (const answer of Array.isArray(body) ? body : [body]) {
@@ -185,7 +190,10 @@ const toolCallDetails = (
 ): DashboardLogDetails => {
   const tool = isRecord(call.params) ? textIn(call.params, 'name') : null
   if (!tool) return DASHBOARD_LOG_NO_DETAILS
-  const named: DashboardLogDetails = { ...DASHBOARD_LOG_NO_DETAILS, tool }
+  const named: DashboardLogDetails = {
+    ...DASHBOARD_LOG_NO_DETAILS,
+    tool: tool.slice(0, DASHBOARD_LOG_TOOL_MAX),
+  }
   const answer = answerTo(body, call.id)
   const result = answer && isRecord(answer.result) ? answer.result : null
   const content = result && isRecord(result.structuredContent) ? result.structuredContent : null

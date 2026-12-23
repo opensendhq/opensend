@@ -6,6 +6,7 @@ import {
 import { dashboardAuthFor } from '#api/lib/dashboard/auth'
 import { advanceAutomations } from '#api/lib/dashboard/automation-engine'
 import { advanceDueBroadcasts } from '#api/lib/dashboard/broadcast-send'
+import { tellOfFullDatabase } from '#api/lib/dashboard/database-watch'
 import { handOverHeldEmails } from '#api/lib/dashboard/email-holds'
 import { tidyOldRows } from '#api/lib/dashboard/housekeeping'
 import { sweepMarkedWorkspace } from '#api/lib/dashboard/image-discovery'
@@ -21,10 +22,11 @@ import {
 import { advanceSandbox } from '#api/lib/dashboard/sandbox'
 import { measureStorage } from '#api/lib/dashboard/storage-measure'
 import { dashboardStoreFor } from '#api/lib/dashboard/store'
-import { retryDueDeliveries } from '#api/lib/dashboard/webhook-delivery'
+import { textSettled } from '#api/lib/dashboard/text-room'
+import { deliverDueWebhooks } from '#api/lib/dashboard/webhook-delivery'
 import { createLog } from '#api/lib/log'
 import { dashboardGroupApp } from '#api/routes/dashboard-group'
-import type { DashboardEnv, DashboardWorker } from '#api/types/interfaces/dashboard'
+import type { DashboardEnv, DashboardPorts, DashboardWorker } from '#api/types/interfaces/dashboard'
 import type { ExecutionContext } from 'hono'
 
 const log = createLog(DASHBOARD_LOG_SCOPE)
@@ -55,28 +57,31 @@ export const handleDashboardSchedule = async (
 ): Promise<void> => {
   const store = dashboardStoreFor(env)
   const ports = dashboardPortsFor(env, store)
+  const scheduled: DashboardPorts = { ...ports, queuesWebhooks: true }
   const jobs = {
-    retryDueDeliveries,
     handOverHeldEmails,
     advanceSandbox,
     advanceAutomations,
-    sendDueNotices,
     advanceImports,
+    deliverDueWebhooks: () => deliverDueWebhooks(store, ports),
+    sendDueNotices,
     sweepMarkedWorkspace,
     copyDueImages,
     copyDueInboundFiles,
     measureStorage,
     tidyOldRows: () => tidyOldRows(store, ports.now()),
     advanceDueBroadcasts,
+    tellOfFullDatabase,
   }
   const failures: unknown[] = []
   for (const [name, job] of Object.entries(jobs)) {
     try {
-      await job(store, ports)
+      await job(store, scheduled)
     } catch (cause) {
       log.error('schedule_job_failed', { job: name, cause })
       failures.push(cause)
     }
+    await textSettled(store, ports.now())
   }
   if (failures.length > 0) throw failures[0]
 }

@@ -69,7 +69,9 @@ import {
   SETUP_TEST_ENGINE_LINE,
   SETUP_TEST_ENGINE_SAID,
   SETUP_TEST_ENGINE_VARIABLE,
+  SETUP_TEST_ROOT_IN_DATA,
   SETUP_TEST_PLATFORM_LINE,
+  SETUP_TEST_CERTIFICATE_LINES,
   SETUP_TEST_STUB_RUNTIME_ENGINE,
   SETUP_TEST_STUB_UNOWNED,
   SETUP_TEST_UNIT_ESCAPES,
@@ -229,6 +231,16 @@ describe('the files of a server', () => {
     expect(certificate).toContain(`-o ${SERVER_SERVICE_USER} -g ${SERVER_SERVICE_USER} -m 0600`)
   })
 
+  test('let the copy of the certificate, which runs as root, write to the data folder and nowhere else', () => {
+    const certificate = bodyOf(paths.certificateUnit)
+    const lines = certificate.split(SERVER_FILE_LINE)
+    expect(SETUP_TEST_CERTIFICATE_LINES.filter((line) => !lines.includes(line))).toEqual([])
+    expect(lines.filter((line) => line.startsWith('ReadWritePaths='))).toEqual([
+      `ReadWritePaths=${paths.dataDir}`,
+    ])
+    expect(paths.certificateFile.startsWith(`${paths.dataDir}/`)).toBe(true)
+  })
+
   test('copy the newest certificate with its own key when the proxy holds two, and fail while it holds none', () => {
     const root = folder()
     const stubs = join(root, SETUP_TEST_STUBS_DIR)
@@ -273,7 +285,9 @@ describe('the files of a server', () => {
     expect(wrapper).toContain('systemctl daemon-reload\n')
     expect(wrapper).toContain(`systemctl restart ${SERVER_SERVICE_NAME}\n`)
     expect(wrapper).toContain(`. ${paths.settingsFile}`)
-    expect(wrapper).toContain(`runuser -u ${SERVER_SERVICE_USER} -- ${paths.runtime} ${paths.program}`)
+    expect(wrapper).toContain(
+      `    cd ${paths.appDir}\n    exec runuser -u ${SERVER_SERVICE_USER} -- ${paths.runtime} ${paths.program}`,
+    )
   })
 
   test('are refused for an address that is not a plain https host name', () => {
@@ -346,6 +360,7 @@ describe('the install script', () => {
     expect(script).toContain(`\n${SETUP_TEST_ENGINE_VARIABLE}="\${${SETUP_TEST_ENGINE_VARIABLE}-$ENGINE_NAME}"\n`)
     expect(script).toContain(`setup ${SERVER_SETUP_URL_FLAG} "$URL"`)
     expect(script).toContain('--password-stdin')
+    expect(script).not.toMatch(SETUP_TEST_ROOT_IN_DATA)
   })
 
   test('runs to the end with no terminal and no home folder, which is what a first boot is', async () => {
@@ -366,6 +381,9 @@ describe('the install script', () => {
     ).toBe(true)
     expect(done.calls).toContain(`systemctl enable ${SERVER_SERVICE_NAME}`)
     expect(done.calls).toContain(`systemctl restart ${SERVER_SERVICE_NAME}`)
+    expect(done.calls).toContain(
+      `runuser -u ${SERVER_SERVICE_USER} -- mkdir -p -m 0700 ${done.root}${paths.certificateDir}`,
+    )
     expect(done.said).toContain(SETUP_TEST_NO_OWNER)
     expect(done.said).toContain(SETUP_TEST_SETUP_LINE)
     expect(done.said).toContain(SETUP_TEST_COMMAND_LINE)

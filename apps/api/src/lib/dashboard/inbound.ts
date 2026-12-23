@@ -44,7 +44,9 @@ import {
 } from '#api/lib/dashboard/inbound-files'
 import { isoOf, pageOf, removedOf } from '#api/lib/dashboard/page'
 import { forbidden, notFound } from '#api/lib/dashboard/errors'
+import { letterOpened } from '#api/lib/dashboard/secret-letters'
 import { API_PATHS } from '#api/constants/api-paths'
+import { PRODUCT_NAME } from '#api/constants/product-config'
 import { z } from 'zod'
 
 export const inboundFileView = z.object({
@@ -125,7 +127,7 @@ export const inboundView = inboundSummary.extend({
     .string()
     .nullable()
     .describe(
-      'Why the text and the HTML of the message were not kept, in words: the storage of the plan was full when it arrived. `text` and `html` are `null` then, and the sender, the recipient, the subject and the files are kept as always. `null` when they were kept.',
+      `Why \`text\` and \`html\` are both \`null\`, in words. Either the storage of the plan was full when it arrived, and the sender, the recipient, the subject and the files are kept as always. Or it is an email from ${PRODUCT_NAME} with a secret in it, such as a sign-in code: its subject is masked, and only the person it was sent to can read it, signed in to the dashboard. \`null\` when the message was kept.`,
     ),
   messageId: z.string().describe('The `Message-ID` header of the message.'),
 })
@@ -242,7 +244,10 @@ const fileOf = (row: DashboardInboundRow, id: string): DashboardInboundFile => {
 }
 
 export const getInbound = async (context: DashboardContext, input: z.output<typeof byId>) =>
-  inboundViewOf(await inboundRowOf(context, input.id), context.ports.now())
+  inboundViewOf(
+    await letterOpened(context, await inboundRowOf(context, input.id)),
+    context.ports.now(),
+  )
 
 export const listAttachments = async (context: DashboardContext, input: z.output<typeof byId>) => {
   const row = await inboundRowOf(context, input.id)

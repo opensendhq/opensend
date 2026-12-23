@@ -1,22 +1,36 @@
 import {
+  DASHBOARD_AUTOMATION_LOG_SCOPE,
   DASHBOARD_AUTOMATION_NO_COUNTS,
+  DASHBOARD_COUNTS_PER_WRITE,
   DASHBOARD_FIELD_SEPARATOR,
+  DASHBOARD_SESSION_ROWS_MAX,
   DASHBOARD_STEPS_FIELD,
 } from '#api/constants/dashboard-automations'
-import { DASHBOARD_ADDRESS_DOMAIN } from '#api/constants/dashboard'
 import {
   DASHBOARD_COLLECTIONS,
-  DASHBOARD_DOMAIN_STATUSES,
 } from '#api/constants/dashboard-sets'
+import {
+  DASHBOARD_TEXT_COUNTED,
+  DASHBOARD_TEXT_PER_CHARACTER,
+} from '#api/constants/dashboard-text'
 import { flowIdOf } from '#api/lib/dashboard/automation-flow'
 import { parkKeyOf } from '#api/lib/dashboard/automation-values'
 import { propertiesOf, propertyFallbacks } from '#api/lib/dashboard/properties'
+import { senderDomainName, senderVerified } from '#api/lib/dashboard/sender'
+import {
+  charactersIn,
+  textIsSpent,
+  textLeftNow,
+  textTaken,
+} from '#api/lib/dashboard/text-room'
 import { enabledWebhooks, tellWebhooks } from '#api/lib/dashboard/webhook-delivery'
+import { createLog } from '#api/lib/log'
 import type {
   DashboardAutomationFlowRow,
   DashboardAutomationRow,
   DashboardAutomationSession,
   DashboardAutomationStateRow,
+  DashboardCountChange,
 } from '#api/types/interfaces/dashboard-automations'
 import type {
   DashboardDomainRow,
@@ -31,6 +45,8 @@ import type {
 } from '#api/types/types/dashboard-automations'
 import type { DashboardWebhookEvent } from '#api/types/types/dashboard-sets'
 
+const log = createLog(DASHBOARD_AUTOMATION_LOG_SCOPE)
+
 export const automationSession = (
   store: DashboardStore,
   ports: DashboardPorts,
@@ -43,6 +59,7 @@ export const automationSession = (
   hooks: new Map(),
   topics: new Map(),
   fallbacks: new Map(),
+  rooms: new Map(),
   counts: new Map(),
   inline: 0,
   asks: 0,
@@ -69,18 +86,28 @@ export const blankState = (
   backfill: null,
 })
 
+const heldRow = <Row>(
+  held: Map<string, Promise<Row>>,
+  key: string,
+  read: () => Promise<Row>,
+): Promise<Row> => {
+  const known = held.get(key)
+  if (known) return known
+  const found = read()
+  held.set(key, found)
+  const [oldest] = held.keys()
+  if (oldest !== undefined && held.size > DASHBOARD_SESSION_ROWS_MAX) held.delete(oldest)
+  return found
+}
+
 export const automationOf = (
   session: DashboardAutomationSession,
   workspaceId: string,
   id: string,
-): Promise<DashboardAutomationRow | null> => {
-  const key = parkKeyOf(workspaceId, id)
-  const known = session.automations.get(key)
-  if (known) return known
-  const found = session.store.get(DASHBOARD_COLLECTIONS.AUTOMATIONS, workspaceId, id)
-  session.automations.set(key, found)
-  return found
-}
+): Promise<DashboardAutomationRow | null> =>
+  heldRow(session.automations, parkKeyOf(workspaceId, id), () =>
+    session.store.get(DASHBOARD_COLLECTIONS.AUTOMATIONS, workspaceId, id),
+  )
 
 export const forgetAutomation = (
   session: DashboardAutomationSession,
@@ -97,12 +124,9 @@ export const flowOf = (
   version: number,
 ): Promise<DashboardAutomationFlowRow | null> => {
   const id = flowIdOf(automationId, version)
-  const key = parkKeyOf(workspaceId, id)
-  const known = session.flows.get(key)
-  if (known) return known
-  const found = session.store.get(DASHBOARD_COLLECTIONS.AUTOMATION_FLOWS, workspaceId, id)
-  session.flows.set(key, found)
-  return found
+  return heldRow(session.flows, parkKeyOf(workspaceId, id), () =>
+    session.store.get(DASHBOARD_COLLECTIONS.AUTOMATION_FLOWS, workspaceId, id),
+  )
 }
 
 export const senderDomainOf = (
@@ -110,20 +134,11 @@ export const senderDomainOf = (
   workspaceId: string,
   from: string,
 ): Promise<DashboardDomainRow | null> => {
-  const name = DASHBOARD_ADDRESS_DOMAIN.exec(from)?.[1]?.toLowerCase() ?? ''
+  const name = senderDomainName(from)
   const key = parkKeyOf(workspaceId, name)
   const known = session.domains.get(key)
   if (known) return known
-  const found = name
-    ? session.store
-        .list(DASHBOARD_COLLECTIONS.DOMAINS, {
-          workspaceId,
-          filters: { name, status: DASHBOARD_DOMAIN_STATUSES.VERIFIED },
-          limit: 1,
-          offset: 0,
-        })
-        .then((page) => page.rows[0] ?? null)
-    : Promise.resolve(null)
+  const found = senderVerified(session.store, workspaceId, from)
   session.domains.set(key, found)
   return found
 }
@@ -161,6 +176,37 @@ const hooksOf = (
   const found = enabledWebhooks(session.store, workspaceId)
   session.hooks.set(workspaceId, found)
   return found
+}
+
+const roomOf = (
+  { store, ports, rooms }: DashboardAutomationSession,
+  workspaceId: string,
+): Promise<number | null> => {
+  const left = rooms.get(workspaceId) ?? textLeftNow(store, ports.now(), workspaceId)
+  rooms.set(workspaceId, left)
+  return left
+}
+
+export const roomIsSpent = async (
+  session: DashboardAutomationSession,
+  workspaceId: string,
+): Promise<boolean> =>
+  textIsSpent(session.store, workspaceId, await roomOf(session, workspaceId))
+
+export const runRoomTaken = async (
+  session: DashboardAutomationSession,
+  workspaceId: string,
+  data: Record<string, unknown>,
+): Promise<(() => void) | null> => {
+  const left = await roomOf(session, workspaceId)
+  const characters = left === null ? 0 : charactersIn(data)
+  return textTaken(
+    session.store,
+    session.ports.now(),
+    workspaceId,
+    left,
+    Math.max(DASHBOARD_TEXT_COUNTED, characters * DASHBOARD_TEXT_PER_CHARACTER),
+  )
 }
 
 export const tellHooks = async (
@@ -227,22 +273,36 @@ export const stampRun = (
   if (change) change.lastRunAt = at
 }
 
+const countsKept = async (
+  { store, ports }: DashboardAutomationSession,
+  { workspaceId, automationId, add, lastRunAt }: DashboardCountChange,
+): Promise<void> => {
+  const amounts = Object.entries(add).filter(([, amount]) => amount !== 0)
+  if (amounts.length === 0 && lastRunAt === null) return
+  const at = ports.now()
+  let start = 0
+  do {
+    await store.adjust(DASHBOARD_COLLECTIONS.AUTOMATION_STATES, workspaceId, automationId, {
+      at,
+      add: Object.fromEntries(amounts.slice(start, start + DASHBOARD_COUNTS_PER_WRITE)),
+      ...(lastRunAt === null ? {} : { set: { lastRunAt } }),
+    })
+    start += DASHBOARD_COUNTS_PER_WRITE
+  } while (start < amounts.length)
+}
+
 export const flushCounts = async (session: DashboardAutomationSession): Promise<void> => {
   const changes = [...session.counts.values()]
   session.counts.clear()
-  const now = session.ports.now()
   for (const change of changes) {
-    const add = Object.fromEntries(Object.entries(change.add).filter(([, amount]) => amount !== 0))
-    if (Object.keys(add).length === 0 && change.lastRunAt === null) continue
-    await session.store.adjust(
-      DASHBOARD_COLLECTIONS.AUTOMATION_STATES,
-      change.workspaceId,
-      change.automationId,
-      {
-        at: now,
-        add,
-        ...(change.lastRunAt === null ? {} : { set: { lastRunAt: change.lastRunAt } }),
-      },
-    )
+    try {
+      await countsKept(session, change)
+    } catch (error) {
+      log.error('counts_failed', {
+        workspaceId: change.workspaceId,
+        automationId: change.automationId,
+        error: error instanceof Error ? error.message : String(error),
+      })
+    }
   }
 }

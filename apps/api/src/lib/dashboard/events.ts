@@ -27,6 +27,7 @@ import {
   eventView,
 } from '#api/lib/dashboard/automation-schemas'
 import { eventViewOf, receiptViewOf } from '#api/lib/dashboard/automation-views'
+import { changedRow } from '#api/lib/dashboard/changed-row'
 import { blankEvent, eventDataFit, eventReceived } from '#api/lib/dashboard/event-rows'
 import { notFound, refused, refusedBecause } from '#api/lib/dashboard/errors'
 import { idempotent } from '#api/lib/dashboard/idempotency'
@@ -156,14 +157,12 @@ export const updateEvent = async (
   context: DashboardContext,
   input: z.output<typeof eventUpdateInput>,
 ) => {
-  const row = await eventRowOf(context, input.id)
-  return eventViewOf(
-    await context.store.put(DASHBOARD_COLLECTIONS.EVENTS, {
-      ...row,
-      updatedAt: context.ports.now(),
-      schema: input.schema,
-    }),
-  )
+  const changed = await changedRow(context.store, DASHBOARD_COLLECTIONS.EVENTS, {
+    read: () => eventRowOf(context, input.id),
+    change: (row) => ({ ...row, updatedAt: context.ports.now(), schema: input.schema }),
+  })
+  if (!changed) throw notFound(DASHBOARD_OBJECTS.EVENT, input.id)
+  return eventViewOf(changed.after)
 }
 
 export const removeEvent = async (context: DashboardContext, input: z.output<typeof eventRef>) => {
@@ -211,7 +210,8 @@ const received = async (
   }
   const entry = await eventReceived(store, ports, signal)
   const report = await signalNow(store, ports, signal)
-  return store.put(DASHBOARD_COLLECTIONS.EVENT_LOGS, { ...entry, ...report })
+  const told = { ...entry, ...report }
+  return (await store.replace(DASHBOARD_COLLECTIONS.EVENT_LOGS, told)) ?? told
 }
 
 export const sendEvent = async (

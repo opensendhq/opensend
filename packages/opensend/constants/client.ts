@@ -59,6 +59,8 @@ export const OPENSEND_TRAILING_SLASHES: RegExp = /\/+$/
 
 export const OPENSEND_ID_FIELD: string = 'id'
 
+export const OPENSEND_ID_PARAM: string = ':id'
+
 export const OPENSEND_JSON_TYPE: string = 'application/json'
 
 export const OPENSEND_IDEMPOTENCY_HEADER: string = 'idempotency-key'
@@ -100,6 +102,13 @@ export const OPENSEND_INVALID_TIMEOUT: string =
 
 export const OPENSEND_KEY_PATTERN: RegExp = /^[\x21-\x7e]+$/
 
+export const OPENSEND_HEADER_TEXT: RegExp = /^[\x20-\x7e\u0080-\uffff]*$/
+
+export const OPENSEND_INVALID_IDEMPOTENCY: string =
+  'Give idempotencyKey without a line break or any other control character.'
+
+export const OPENSEND_REQUEST_OPTIONS: string[] = ['idempotencyKey', 'signal', 'timeoutMs']
+
 export const OPENSEND_INVALID_KEY: string =
   'The API key holds a character a request header cannot carry, such as a space, a line break or an invisible character. Copy it again from the dashboard.'
 
@@ -131,6 +140,9 @@ export const OPENSEND_SIGNATURE_NO_SECRET: string =
 
 export const opensendMissingParameter = (name: string, method: string): string =>
   `${method} needs ${name}.`
+
+export const opensendIdNotText = (name: string, method: string): string =>
+  `${method} needs ${name} as text when its fields come second.`
 
 export const OPENSEND_DOT_SEGMENTS: string[] = ['.', '..']
 

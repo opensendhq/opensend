@@ -30,7 +30,8 @@ import {
   DASHBOARD_TWO_FACTOR_THROTTLE,
 } from '#api/constants/dashboard-two-factor'
 import { PRODUCT_NAME } from '#api/constants/product-config'
-import { countedWithin, networkOf, refundedWithin } from '#api/lib/dashboard/auth-throttle'
+import { clientNetworkOf } from '#api/lib/client-network'
+import { countedWithin, refundedWithin } from '#api/lib/dashboard/auth-throttle'
 import { membershipsOf } from '#api/lib/dashboard/membership'
 import { sealed, signedWith, unsealed } from '#api/lib/dashboard/seal'
 import { systemBrandOf, systemLetterBody } from '#api/lib/dashboard/system-mail'
@@ -111,7 +112,7 @@ const networkFreed = (deps: DashboardTwoFactorDeps, request: Request | undefined
     deps.store,
     deps.ports,
     DASHBOARD_TWO_FACTOR_NETWORK_THROTTLE,
-    networkOf(request),
+    clientNetworkOf(request),
     DASHBOARD_CODE_WINDOW_MS,
   )
 
@@ -143,7 +144,7 @@ export const twoFactorSlot = async (
     store,
     ports,
     DASHBOARD_TWO_FACTOR_NETWORK_THROTTLE,
-    networkOf(request),
+    clientNetworkOf(request),
     DASHBOARD_CODE_WINDOW_MS,
   )
   if (fromNetwork > DASHBOARD_TWO_FACTOR_NETWORK_ATTEMPTS) {
@@ -262,18 +263,27 @@ export const startTwoFactor = async (
   if (await twoFactorConfirmed(deps.store, person.id)) return null
   const secret = totpSecret()
   const now = deps.ports.now()
-  await deps.store.put(DASHBOARD_COLLECTIONS.TWO_FACTORS, {
-    id: person.id,
-    workspaceId: DASHBOARD_GLOBAL_SCOPE,
-    createdAt: now,
-    updatedAt: now,
+  const begun = {
     secret: await sealed(deps.secret, secret),
     startedAt: now,
     confirmedAt: null,
     backupCodes: [],
     programs: false,
-  })
-  return { secret, uri: totpUriOf(secret, PRODUCT_NAME, person.email) }
+  }
+  const kept =
+    (await deps.store.amend(DASHBOARD_COLLECTIONS.TWO_FACTORS, DASHBOARD_GLOBAL_SCOPE, person.id, {
+      at: now,
+      when: { confirmedAt: null },
+      set: begun,
+    })) !== null ||
+    (await deps.store.insert(DASHBOARD_COLLECTIONS.TWO_FACTORS, {
+      id: person.id,
+      workspaceId: DASHBOARD_GLOBAL_SCOPE,
+      createdAt: now,
+      updatedAt: now,
+      ...begun,
+    }))
+  return kept ? { secret, uri: totpUriOf(secret, PRODUCT_NAME, person.email) } : null
 }
 
 export const confirmTwoFactor = async (
@@ -290,13 +300,17 @@ export const confirmTwoFactor = async (
   const codes = newBackupCodes()
   const hashes = await backupHashesOf(deps, userId, codes)
   if (hashes.length === 0) return DASHBOARD_AUTH_REFUSALS.TWO_FACTOR_SETUP_GONE
-  await deps.store.put(DASHBOARD_COLLECTIONS.TWO_FACTORS, {
-    ...row,
-    updatedAt: now,
-    confirmedAt: now,
-    backupCodes: hashes,
-  })
-  return codes.map(shownBackupCode)
+  const confirmed = await deps.store.amend(
+    DASHBOARD_COLLECTIONS.TWO_FACTORS,
+    DASHBOARD_GLOBAL_SCOPE,
+    userId,
+    {
+      at: now,
+      when: { startedAt: row.startedAt, confirmedAt: null },
+      set: { confirmedAt: now, backupCodes: hashes },
+    },
+  )
+  return confirmed ? codes.map(shownBackupCode) : DASHBOARD_AUTH_REFUSALS.TWO_FACTOR_SETUP_GONE
 }
 
 const backupCodesSet = (

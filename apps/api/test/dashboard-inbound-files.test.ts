@@ -34,7 +34,7 @@ import { closeWorkspace } from '#api/lib/dashboard/workspace-close'
 import { dashboardGroupApp } from '#api/routes/dashboard-group'
 import { fakeInboundBytes, fakeInboundFiles } from '#api/testing/fake-inbound-files'
 import { fakePlatform } from '#api/testing/fake-platform'
-import { sqliteD1 } from '#api/testing/sqlite-d1'
+import { claimPlanOf, sqliteD1 } from '#api/testing/sqlite-d1'
 import type {
   DashboardActor,
   DashboardEnv,
@@ -899,14 +899,43 @@ describe.each(Object.keys(STORES))('the files of received mail on the %s store',
     await linked()
     const id = await arrive('gone', [held('big.bin', DASHBOARD_INBOUND_FIRST_BYTES + 1)])
     const key = inboundFileKeyOf(WORKSPACE, id, inboundFileIdOf(id, 0))
-    const real = store.adjust.bind(store)
-    store.adjust = (async (collection: any, workspaceId: any, rowId: any, change: any, create: any) => {
-      if (collection === 'inbound') await store.remove('inbound', workspaceId, rowId)
-      return real(collection, workspaceId, rowId, change, create)
-    }) as typeof store.adjust
+    const real = store.replace.bind(store)
+    store.replace = (async (collection: any, row: any, when: any) => {
+      if (collection === 'inbound') await store.remove('inbound', row.workspaceId, row.id)
+      return real(collection, row, when)
+    }) as typeof store.replace
     expect(await tick()).toBe(1)
     expect(await files.get(key)).toBeNull()
     expect(await store.get('inbound', WORKSPACE, id)).toBeNull()
+  })
+
+  test('a file removed at the moment its copy lands stays removed, and the others are kept', async () => {
+    const { linked, held, arrive, store, files, tick, call } = world()
+    await linked()
+    const id = await arrive('crossed', [
+      held('private.bin', DASHBOARD_INBOUND_FIRST_BYTES + 1),
+      held('public.bin', DASHBOARD_INBOUND_FIRST_BYTES + 2),
+    ])
+    const [first, second] = [inboundFileIdOf(id, 0), inboundFileIdOf(id, 1)]
+    const real = store.replace.bind(store)
+    let crossed = false
+    store.replace = (async (collection: any, row: any, when: any) => {
+      if (collection === 'inbound' && !crossed) {
+        crossed = true
+        const path = fillPath(API_PATHS.DASHBOARD_INBOUND_EMAIL, { id })
+        expect((await call('PATCH', path, { removeAttachments: [first] })).status).toBe(200)
+      }
+      return real(collection, row, when)
+    }) as typeof store.replace
+    await tick()
+    expect(crossed).toBe(true)
+    const states = (await store.get('inbound', WORKSPACE, id))?.attachments.map((file: any) => [file.id, file.state])
+    expect(states).toEqual([
+      [first, 'removed'],
+      [second, 'stored'],
+    ])
+    expect(await files.get(inboundFileKeyOf(WORKSPACE, id, first))).toBeNull()
+    expect(await files.get(inboundFileKeyOf(WORKSPACE, id, second))).not.toBeNull()
   })
 
   test('reads an email from before files were kept: every file has an id and is not kept', async () => {
@@ -1159,13 +1188,8 @@ describe('where the files are kept, given a stream', () => {
 describe('the migration that lets the schedule find received mail', () => {
   test('puts received mail into the index of what is due, and claims use it', () => {
     const db = sqliteD1()
-    const due = db.raw
-      .query(
-        "EXPLAIN QUERY PLAN SELECT rowid FROM dashboard_rows WHERE collection IN ('automation_states', 'automation_runs', 'usage_reports', 'imports', 'images', 'sandbox_runs', 'notices', 'inbound', 'held_emails', 'broadcasts') AND collection = ? AND json_extract(data, '$.dueAt') <= ? ORDER BY json_extract(data, '$.dueAt') ASC LIMIT ?",
-      )
-      .all('inbound', 5, 10) as { detail: string }[]
-    expect(due.map((step) => step.detail).join(' ')).toContain('dashboard_rows_due')
-    expect(due.map((step) => step.detail).join(' ')).not.toContain('TEMP B-TREE')
+    expect(claimPlanOf(db, 'inbound')).toContain('dashboard_rows_due')
+    expect(claimPlanOf(db, 'inbound')).not.toContain('SCAN dashboard_rows')
     const index = db.raw
       .query("SELECT sql FROM sqlite_master WHERE type = 'index' AND name = 'dashboard_rows_due'")
       .get() as { sql: string }

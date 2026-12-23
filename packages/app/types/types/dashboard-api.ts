@@ -4,6 +4,9 @@ export type DashboardApiWorkspace = DashboardOutputs['workspace']['get']
 
 export type DashboardApiAccount = DashboardOutputs['account']['get']
 
+export type DashboardApiInvitation =
+  DashboardOutputs['account']['inspect']['invitations'][number]
+
 export type DashboardApiLimit = DashboardApiWorkspace['limits'][number]
 
 export type DashboardApiService = DashboardApiWorkspace['services'][number]

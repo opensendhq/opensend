@@ -123,12 +123,12 @@ const csvShown = (text: string): DashboardAskShownText | null => {
   const delimiter = delimiterOf(text)
   const rows = csvRowsOf(text, delimiter)
   const [header = [], ...body] = rows
-  const columns = header.flatMap((name, column) => (secretNamed(name) ? [column] : []))
-  const hides = body.some((row) => columns.some((column) => (row[column] ?? '') !== ''))
+  const columns = new Set(header.flatMap((name, column) => (secretNamed(name) ? [column] : [])))
+  const hides = body.some((row) => row.some((cell, column) => cell !== '' && columns.has(column)))
   if (!hides) return null
   const hiddenIn = (row: string[]): string[] =>
     row.map((cell, column) =>
-      columns.includes(column) && cell !== '' ? DASHBOARD_ASK_REDACTED : cell,
+      columns.has(column) && cell !== '' ? DASHBOARD_ASK_REDACTED : cell,
     )
   return {
     text: [header, ...body.map(hiddenIn)]

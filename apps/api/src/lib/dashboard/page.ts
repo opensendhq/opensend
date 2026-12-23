@@ -1,13 +1,20 @@
-import { DASHBOARD_CURSOR_ONE_MESSAGE, DASHBOARD_DAY_KEY_LENGTH } from '#api/constants/dashboard'
+import {
+  DASHBOARD_CURSOR_ONE_MESSAGE,
+  DASHBOARD_DAY_KEY_LENGTH,
+  DASHBOARD_DAY_MS,
+  DASHBOARD_RANGE_DAYS_MAX,
+  DASHBOARD_RANGE_TOO_LONG,
+} from '#api/constants/dashboard'
 import { DASHBOARD_OBJECTS, DASHBOARD_REFUSALS } from '#api/constants/dashboard-sets'
 import { TIME_RANGES } from '#api/constants/ranges'
 import { invalidBecause, refused } from '#api/lib/dashboard/errors'
 import { dashboardSearchText } from '#api/lib/dashboard/row-text'
-import { timeWindowOf } from '#api/lib/range-values'
+import { customSpanDays, timeWindowOf } from '#api/lib/range-values'
 import type {
   DashboardContext,
   DashboardListInput,
   DashboardListView,
+  DashboardQuery,
   DashboardRemoved,
   DashboardWindowInput,
 } from '#api/types/interfaces/dashboard'
@@ -24,20 +31,40 @@ const definedOnly = (filters: Record<string, string | undefined>): Record<string
     Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1])),
   )
 
-const dayOf = (value: string | undefined): string | null => {
-  const at = value ? Date.parse(value) : Number.NaN
-  return Number.isNaN(at) ? null : isoOf(at).slice(0, DASHBOARD_DAY_KEY_LENGTH)
+const givenDayOf = (value: string | undefined): number =>
+  Math.floor(Date.parse(value ?? '') / DASHBOARD_DAY_MS) * DASHBOARD_DAY_MS
+
+const customDaysOf = ({ from, to }: DashboardWindowInput): [number, number] => {
+  const first = givenDayOf(from)
+  const last = givenDayOf(to)
+  if (!(first <= last)) throw refused(DASHBOARD_REFUSALS.RANGE_INVALID)
+  return [first, last]
 }
+
+export const dayKeyOf = (at: number): string => isoOf(at).slice(0, DASHBOARD_DAY_KEY_LENGTH)
 
 export const windowOf = (input: DashboardWindowInput, now: Date): TimeWindowValue | null => {
   if (!input.range || input.range === TIME_RANGES.ALL) return null
   if (input.range !== TIME_RANGES.CUSTOM) {
     return timeWindowOf({ range: input.range, offsetMinutes: 0 }, now)
   }
-  const from = dayOf(input.from)
-  const to = dayOf(input.to)
-  if (!from || !to || from > to) throw refused(DASHBOARD_REFUSALS.RANGE_INVALID)
+  const [first, last] = customDaysOf(input)
+  const [from, to] = [dayKeyOf(first), dayKeyOf(last)]
+  const fits = customSpanDays(from, to) <= DASHBOARD_RANGE_DAYS_MAX
+  if (!fits) throw invalidBecause(DASHBOARD_RANGE_TOO_LONG)
   return timeWindowOf({ range: input.range, from, to, offsetMinutes: 0 }, now)
+}
+
+const spanOf = (
+  input: DashboardWindowInput,
+  now: number,
+): Pick<DashboardQuery, 'since' | 'until'> => {
+  if (input.range !== TIME_RANGES.CUSTOM) {
+    const window = windowOf(input, new Date(now))
+    return { since: window?.from.getTime(), until: window?.to.getTime() }
+  }
+  const [first, last] = customDaysOf(input)
+  return { since: first, until: Math.max(first, Math.min(last + DASHBOARD_DAY_MS, now)) }
 }
 
 export const pageOf = async <Name extends DashboardCollection, View>(
@@ -50,14 +77,12 @@ export const pageOf = async <Name extends DashboardCollection, View>(
   if (input.after !== undefined && input.before !== undefined) {
     throw invalidBecause(DASHBOARD_CURSOR_ONE_MESSAGE)
   }
-  const window = windowOf(input, new Date(context.ports.now()))
   const cursor = input.after !== undefined || input.before !== undefined
   const page = await context.store.list(collection, {
     workspaceId: context.actor.workspaceId,
     filters: definedOnly(filters),
     search: input.q,
-    since: window?.from.getTime(),
-    until: window?.to.getTime(),
+    ...spanOf(input, context.ports.now()),
     limit: cursor ? input.limit + 1 : input.limit,
     offset: input.offset,
     oldestFirst: input.oldestFirst,
@@ -84,12 +109,12 @@ export const heldPageOf = <Name extends DashboardCollection, View>(
   if (input.after !== undefined && input.before !== undefined) {
     throw invalidBecause(DASHBOARD_CURSOR_ONE_MESSAGE)
   }
-  const window = windowOf(input, new Date(context.ports.now()))
+  const { since = -Infinity, until = Infinity } = spanOf(input, context.ports.now())
   const search = input.q?.trim().toLowerCase()
   const found = held.filter(
     (row) =>
-      (!window ||
-        (row.createdAt >= window.from.getTime() && row.createdAt <= window.to.getTime())) &&
+      row.createdAt >= since &&
+      row.createdAt <= until &&
       (!search || dashboardSearchText(collection, row).includes(search)),
   )
   const edgeId = input.after ?? input.before

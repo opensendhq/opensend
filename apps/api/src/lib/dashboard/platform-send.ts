@@ -1,10 +1,11 @@
 import {
-  DASHBOARD_ADDRESS_DOMAIN,
   DASHBOARD_AUTH_ON,
   DASHBOARD_DOMAIN_NAME_FIELD,
 } from '#api/constants/dashboard'
 import {
+  DASHBOARD_PLATFORM_ALONE_KEY,
   DASHBOARD_PLATFORM_BROADCAST_STREAM,
+  DASHBOARD_PLATFORM_HEADER_RESERVED,
   DASHBOARD_PLATFORM_KEY_REUSED,
   DASHBOARD_PLATFORM_SEND_KEY,
   DASHBOARD_PLATFORM_SENT_STATUSES,
@@ -13,6 +14,7 @@ import {
   DASHBOARD_PLATFORM_TAG_WORKSPACE,
 } from '#api/constants/dashboard-platform'
 import {
+  DASHBOARD_EMAIL_THREAD_HEADERS,
   DASHBOARD_IDEMPOTENCY_TTL_MS,
   DASHBOARD_SEND_KEY_JOIN,
 } from '#api/constants/dashboard-emails'
@@ -22,6 +24,7 @@ import {
   DASHBOARD_EMAIL_STATUSES,
 } from '#api/constants/dashboard-sets'
 import { platformFailureOf, platformUnreachable } from '#api/lib/dashboard/platform'
+import { senderDomainName } from '#api/lib/dashboard/sender'
 import type {
   DashboardEmailFile,
   DashboardEmailRow,
@@ -113,6 +116,22 @@ const acceptedResult = (id: string | null, status: string): DashboardTransportRe
 const takenEarlier = (letter: DashboardOutgoing, error: unknown): boolean =>
   keyedForGood(letter) && platformFailureOf(error).code === DASHBOARD_PLATFORM_KEY_REUSED
 
+const joinsThread = (name: string): boolean =>
+  DASHBOARD_EMAIL_THREAD_HEADERS.includes(name.toLowerCase())
+
+const headersAlone = (headers: Record<string, string>): Record<string, string> =>
+  Object.fromEntries(Object.entries(headers).filter(([name]) => !joinsThread(name)))
+
+const letterAlone = (letter: DashboardOutgoing): DashboardOutgoing => ({
+  ...letter,
+  headers: headersAlone(letter.headers),
+  email: { ...letter.email, headers: headersAlone(letter.email.headers) },
+})
+
+const threadRefused = ({ email, headers }: DashboardOutgoing, code: string): boolean =>
+  code === DASHBOARD_PLATFORM_HEADER_RESERVED &&
+  Object.keys({ ...email.headers, ...headers }).some(joinsThread)
+
 const sentAlone = async (
   api: DashboardPlatformClient,
   apiKey: string,
@@ -126,9 +145,54 @@ const sentAlone = async (
     })
     return acceptedResult(sent.id, sent.status)
   } catch (error) {
-    return takenEarlier(letter, error)
-      ? acceptedResult(null, DASHBOARD_EMAIL_STATUSES.QUEUED)
+    if (takenEarlier(letter, error)) return acceptedResult(null, DASHBOARD_EMAIL_STATUSES.QUEUED)
+    return threadRefused(letter, platformFailureOf(error).code)
+      ? sentAlone(api, apiKey, letterAlone(letter), tracking)
       : refusedResult(error)
+  }
+}
+
+const sentTogether = async (
+  api: DashboardPlatformClient,
+  apiKey: string,
+  batch: DashboardOutgoing[],
+  tracking: DashboardSendTracking,
+  idempotencyKey: string,
+): Promise<DashboardTransportResult[]> => {
+  try {
+    const { items } = await api.emails.sendBatch(
+      batch.map((letter) => wireOf(letter, tracking)),
+      { apiKey, idempotencyKey },
+    )
+    const answers = batch.map((_, index) => items.find((item) => item.index === index))
+    const refusedThreads = batch.filter((letter, index) => {
+      const answer = answers[index]
+      return answer?.status === 'error' && threadRefused(letter, answer.error.code)
+    })
+    const alone =
+      refusedThreads.length > 0
+        ? await sentTogether(
+            api,
+            apiKey,
+            refusedThreads.map(letterAlone),
+            tracking,
+            `${idempotencyKey}${DASHBOARD_PLATFORM_ALONE_KEY}`,
+          )
+        : []
+    return batch.map((letter, index) => {
+      const answer = answers[index]
+      if (answer?.status === 'ok') return acceptedResult(answer.email.id, answer.email.status)
+      return (
+        alone[refusedThreads.indexOf(letter)] ?? {
+          accepted: false,
+          detail: answer?.error.message ?? '',
+          providerId: null,
+        }
+      )
+    })
+  } catch (error) {
+    const failure = refusedResult(error)
+    return batch.map(() => failure)
   }
 }
 
@@ -190,23 +254,13 @@ export const platformDeliverMany =
     const apiKey = await platform.keyFor(first.email.workspaceId)
     const api = await platform.batchClient()
     if (first.email.broadcastId) return sentInTurn(api, apiKey, batch, tracking)
-    try {
-      const result = await api.emails.sendBatch(
-        batch.map((letter) => wireOf(letter, tracking)),
-        {
-          apiKey,
-          idempotencyKey: `${DASHBOARD_PLATFORM_SEND_KEY}${platformSendKeyOf(first)}`,
-        },
-      )
-      return batch.map((_, index) => {
-        const item = result.items.find((each) => each.index === index)
-        if (item?.status === 'ok') return acceptedResult(item.email.id, item.email.status)
-        return { accepted: false, detail: item?.error.message ?? '', providerId: null }
-      })
-    } catch (error) {
-      const failure = refusedResult(error)
-      return batch.map(() => failure)
-    }
+    return sentTogether(
+      api,
+      apiKey,
+      batch,
+      tracking,
+      `${DASHBOARD_PLATFORM_SEND_KEY}${platformSendKeyOf(first)}`,
+    )
   }
 
 const senderKeyOf = async (
@@ -215,7 +269,7 @@ const senderKeyOf = async (
   store: DashboardStore | undefined,
 ): Promise<string | undefined> => {
   if (!store || env.SELF_HOSTED !== DASHBOARD_AUTH_ON) return undefined
-  const name = DASHBOARD_ADDRESS_DOMAIN.exec(env.MAIL_FROM ?? '')?.[1]?.toLowerCase() ?? ''
+  const name = senderDomainName(env.MAIL_FROM ?? '')
   if (!name) return undefined
   const held = await store.findMany(
     DASHBOARD_COLLECTIONS.DOMAINS,

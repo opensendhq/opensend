@@ -209,6 +209,22 @@ class RequestsTest < Minitest::Test
     end
   end
 
+  def test_refuses_an_object_in_the_place_of_the_id_when_fields_follow
+    given = { "id" => "ct_01", "unsubscribed" => false, "email" => "mallory@example.net" }
+    Harness::Server.open(Harness.json({})) do |server|
+      client = OpenSend::Client.new(KEY, base_url: server.url)
+      error = assert_raises(OpenSend::Error) { client.contacts.update(given, firstName: "Ada") }
+      assert_equal ["missing_parameter", "contacts.update needs id."], [error.code, error.message]
+      assert_empty server.seen
+      client.contacts.update({ id: "ct_01", firstName: "Ada" })
+      client.contacts.update({ id: "ct_01", firstName: "Ada" }, idempotencyKey: "once")
+      client.contacts.update("ct_01", firstName: "Ada")
+      client.contacts.create({ email: "ada@example.net" }, firstName: "Ada")
+      assert_equal %w[/v1/contacts/ct_01 /v1/contacts/ct_01 /v1/contacts/ct_01 /v1/contacts], server.seen.map(&:path)
+      assert_equal({ "email" => "ada@example.net", "firstName" => "Ada" }, server.seen.last.json)
+    end
+  end
+
   def test_refuses_a_missing_parameter_and_a_dot_segment
     client = OpenSend::Client.new(KEY, base_url: "https://mail.example.com")
     ["", nil, {}].each do |given|

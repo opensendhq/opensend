@@ -3,6 +3,7 @@ import { API_PATHS } from '#api/constants/api-paths'
 import {
   DASHBOARD_EMAIL_HANDED_DETAIL,
   DASHBOARD_EMAIL_HELD_DETAIL,
+  DASHBOARD_EMAIL_SENDER_GONE,
   DASHBOARD_EMAIL_TOPIC_GONE,
   DASHBOARD_EMAIL_UNREACHED,
 } from '#api/constants/dashboard-email-holds'
@@ -21,7 +22,7 @@ import { d1DashboardStore } from '#api/lib/dashboard/store-d1'
 import { memoryDashboardStore } from '#api/lib/dashboard/store-memory'
 import { dashboardGroupApp } from '#api/routes/dashboard-group'
 import { fakePlatform } from '#api/testing/fake-platform'
-import { sqliteD1 } from '#api/testing/sqlite-d1'
+import { claimPlanOf, sqliteD1 } from '#api/testing/sqlite-d1'
 import type {
   DashboardEnv,
   DashboardPorts,
@@ -165,6 +166,33 @@ const kinds = (events: any[]) => events.map((each) => [each.type, each.detail])
 describe.each(Object.keys(STORES))('a scheduled email on a topic on the %s store', (kind) => {
   beforeEach(() => {
     makeStore = STORES[kind]!
+  })
+
+  test('a slow service does not keep the rest of the schedule, and what is left goes in the next run', async () => {
+    const { store, call, ports, clock, sends, topic, later } = world()
+    const news = await topic('Product news')
+    const ids: string[] = []
+    for (let index = 0; index < 8; index += 1) {
+      const made = await call('POST', EMAILS, { ...letter, to: `reader${index}@example.com`, topicId: news.id, scheduledAt: AT })
+      expect(made.status).toBe(200)
+      ids.push(made.body.id)
+    }
+    const deliver = ports.deliver!
+    const slow: DashboardPorts = {
+      ...ports,
+      deliver: async (outgoing, tracking) => {
+        clock.now += 8_000
+        return deliver(outgoing, tracking)
+      },
+    }
+    expect(await later(2 * HOUR, slow)).toBe(4)
+    expect(clock.now - NOW - 2 * HOUR).toBe(32_000)
+    expect(await later(0)).toBe(4)
+    expect(sends()).toHaveLength(8)
+    const handed = await Promise.all(ids.map((id) => store.get('emails', WORKSPACE, id)))
+    expect(new Set(handed.map((row) => row?.providerId)).size).toBe(8)
+    expect(handed.every((row) => row?.providerId)).toBe(true)
+    expect(await later(HOUR)).toBe(0)
   })
 
   test('is held until its time and then goes to those who still get the topic', async () => {
@@ -535,6 +563,90 @@ describe.each(Object.keys(STORES))('a scheduled email on a topic on the %s store
     ])
   })
 
+  test('waits for a domain that lost its verification for a while, and can be moved and cancelled meanwhile', async () => {
+    const { store, call, sent, topic, read, later, clock } = world()
+    const news = await topic('Product news')
+    const made = []
+    for (const name of ['ada', 'grace', 'linus']) {
+      made.push((await call('POST', EMAILS, { ...letter, to: `${name}@example.com`, topicId: news.id, scheduledAt: AT })).body.id)
+    }
+    const [domain] = (await store.list('domains', { workspaceId: WORKSPACE, filters: { name: 'mail.example.com' }, limit: 1, offset: 0 })).rows
+    const turned = (status: string) =>
+      store.adjust('domains', WORKSPACE, domain!.id, { at: clock.now, set: { status } })
+    await turned('pending')
+    expect(await later(HOUR)).toBe(3)
+    expect(sent()).toHaveLength(0)
+    for (const id of made) expect((await read(id)).status).toBe('scheduled')
+    expect((await call('POST', cancel(made[1]))).body.status).toBe('canceled')
+    const moved = new Date(clock.now + HOUR).toISOString()
+    expect((await call('PATCH', one(made[2]), { scheduledAt: moved })).body.scheduledAt).toBe(moved)
+    await turned('failed')
+    expect(await later(MINUTE)).toBe(0)
+    expect(await later(5 * MINUTE)).toBe(1)
+    expect(sent()).toHaveLength(0)
+    await turned('verified')
+    expect(await later(5 * MINUTE)).toBe(1)
+    expect(sent().map((mail) => mail.to)).toEqual([['ada@example.com']])
+    expect((await read(made[0])).status).toBe('queued')
+    expect(await later(HOUR)).toBe(1)
+    expect(sent().map((mail) => mail.to)).toEqual([['ada@example.com'], ['linus@example.com']])
+  })
+
+  test('is not sent once its domain was unverified for a day, and gives its count back', async () => {
+    const { store, call, sent, usage, topic, read, later, clock } = world()
+    const news = await topic('Product news')
+    const before = await usage()
+    const made = await call('POST', EMAILS, { ...letter, to: 'ada@example.com', topicId: news.id, scheduledAt: AT })
+    const [domain] = (await store.list('domains', { workspaceId: WORKSPACE, filters: { name: 'mail.example.com' }, limit: 1, offset: 0 })).rows
+    await store.adjust('domains', WORKSPACE, domain!.id, { at: clock.now, set: { status: 'pending' } })
+    await later(HOUR)
+    await later(DAY - MINUTE)
+    expect((await read(made.body.id)).status).toBe('scheduled')
+    await later(6 * MINUTE)
+    const shown = await read(made.body.id)
+    expect(shown.status).toBe('failed')
+    expect(shown.events.at(-1).detail).toBe(DASHBOARD_EMAIL_SENDER_GONE)
+    expect(sent()).toHaveLength(0)
+    expect((await usage()).transactional ?? 0).toBe(before.transactional ?? 0)
+    expect(await store.get('held_emails', WORKSPACE, made.body.id)).toBeNull()
+  })
+
+  test('is still sent when the database failed between its two writes', async () => {
+    const { store, call, sent, topic, person, read, later } = world()
+    const news = await topic('Product news')
+    await person('ada@example.com')
+    const made = await call('POST', EMAILS, { ...letter, to: 'ada@example.com', topicId: news.id, scheduledAt: AT })
+    const replace = store.replace.bind(store)
+    let broken = 0
+    store.replace = (async (collection: string, ...rest: unknown[]) => {
+      if (collection === 'emails' && broken === 0) {
+        broken += 1
+        throw new Error('the database was away')
+      }
+      return (replace as any)(collection, ...rest)
+    }) as typeof store.replace
+    await later(HOUR)
+    expect(broken).toBe(1)
+    expect((await read(made.body.id)).status).toBe('scheduled')
+    expect(await store.get('held_emails', WORKSPACE, made.body.id)).toMatchObject({ letter: { headers: expect.any(Object) } })
+    await later(10 * MINUTE)
+    expect(sent()).toHaveLength(1)
+    expect((await read(made.body.id)).status).toBe('queued')
+    expect(await store.get('held_emails', WORKSPACE, made.body.id)).toBeNull()
+  })
+
+  test('leaves at its time however large it is', async () => {
+    const { store, call, sent, topic, read, later } = world()
+    const news = await topic('Product news')
+    const large = '\u5b57'.repeat(199_000)
+    const made = await call('POST', EMAILS, { from: SENDER, subject: 'News', html: `<p>${large}</p>`, text: large, to: 'ada@example.com', topicId: news.id, scheduledAt: AT })
+    expect(made.status).toBe(200)
+    expect(await store.get('held_emails', WORKSPACE, made.body.id)).toMatchObject({ letter: null })
+    await later(HOUR)
+    expect(sent()).toHaveLength(1)
+    expect((await read(made.body.id)).status).toBe('queued')
+  })
+
   test('waits for a sending service that is not connected', async () => {
     const { ports, call, sent, topic, person, read, later } = world()
     const news = await topic('Product news')
@@ -753,12 +865,7 @@ describe.each(Object.keys(STORES))('a scheduled email on a topic on the %s store
 describe('the migration of held emails', () => {
   test('puts them in the index the schedule claims due rows by', () => {
     const db = sqliteD1()
-    const plan = db.raw
-      .query(
-        "EXPLAIN QUERY PLAN SELECT rowid FROM dashboard_rows WHERE collection IN ('automation_states', 'automation_runs', 'usage_reports', 'imports', 'images', 'sandbox_runs', 'notices', 'inbound', 'held_emails', 'broadcasts') AND collection = ? AND json_extract(data, '$.dueAt') <= ? ORDER BY json_extract(data, '$.dueAt') ASC LIMIT ?",
-      )
-      .all('held_emails', 5, 10) as { detail: string }[]
-    expect(plan.map((step) => step.detail).join(' ')).toContain('dashboard_rows_due')
-    expect(plan.map((step) => step.detail).join(' ')).not.toContain('TEMP B-TREE')
+    expect(claimPlanOf(db, 'held_emails')).toContain('dashboard_rows_due')
+    expect(claimPlanOf(db, 'held_emails')).not.toContain('SCAN dashboard_rows')
   })
 })

@@ -446,6 +446,40 @@ for (const kind of ['memory', 'd1']) {
       expect(await world.queued('ws_a')).toEqual([])
     })
 
+    test('a workspace closed while its email goes out leaves nothing behind', async () => {
+      const world = worldOf(kind)
+      await world.workspace('ws_a', 'Acme', ADA, 'ada@example.com')
+      await world.change('ws_a')
+      expect(await world.queued('ws_a')).toHaveLength(1)
+      const mail = world.ports.mail!
+      world.ports.mail = async (letter) => {
+        await world.store.removeWorkspace('ws_a')
+        return mail(letter)
+      }
+      expect(await sendDueNotices(world.store, world.ports)).toBe(1)
+      expect(await world.queued('ws_a')).toEqual([])
+    })
+
+    test('a slow mail service does not keep the rest of the schedule, and what is left goes in the next run', async () => {
+      const world = worldOf(kind)
+      for (const id of ['a', 'b', 'c', 'd', 'e', 'f']) {
+        await world.workspace(`ws_${id}`, `Acme ${id}`, ADA, 'ada@example.com')
+        await world.change(`ws_${id}`)
+      }
+      const mail = world.ports.mail!
+      world.ports.mail = async (letter) => {
+        world.clock.now += 9_000
+        return mail(letter)
+      }
+      const begun = world.clock.now
+      expect(await sendDueNotices(world.store, world.ports)).toBe(3)
+      expect(world.clock.now - begun).toBeLessThan(30_000)
+      world.ports.mail = mail
+      expect(await sendDueNotices(world.store, world.ports)).toBe(3)
+      expect(new Set(world.sent.map((letter) => letter.subject)).size).toBe(6)
+      expect(await sendDueNotices(world.store, world.ports)).toBe(0)
+    })
+
     test('an email that is not accepted is tried again, five times in all, and old ones are tidied away', async () => {
       const world = worldOf(kind)
       await world.workspace('ws_a', 'Acme', ADA, 'ada@example.com')

@@ -14,6 +14,7 @@
     "./run": "./lib/run.ts",
     "./help": "./lib/help.ts",
     "./names": "./lib/names.ts",
+    "./opener": "./lib/opener.ts",
     "./prompt": "./lib/prompt.ts",
     "./constants/*": "./constants/*.ts",
     "./package.json": "./package.json"

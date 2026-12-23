@@ -1,4 +1,8 @@
-import { DASHBOARD_AUTH_SECRET_MIN, DASHBOARD_LIMIT_IDS } from '@repo/api/constants/dashboard'
+import {
+  DASHBOARD_AUTH_ON,
+  DASHBOARD_AUTH_SECRET_MIN,
+  DASHBOARD_LIMIT_IDS,
+} from '@repo/api/constants/dashboard'
 import {
   DASHBOARD_SETUP_CODE_MIN,
   dashboardSetupCodeFits,
@@ -11,15 +15,18 @@ import {
   SERVER_DEFAULT_ENGINE,
   SERVER_DEFAULT_HOST,
   SERVER_DEFAULT_PORT,
+  SERVER_DEFAULT_PRIVATE_HOSTS,
   SERVER_DEFAULT_SIGN_UPS,
   SERVER_DIGITS,
   SERVER_ENGINE_ENV_PREFIX,
   SERVER_ENV,
   SERVER_HTTP_PROTOCOLS,
+  SERVER_LOOPBACK_HOSTS,
   SERVER_MAX_PORT,
   SERVER_MIN_PORT,
   SERVER_PASSED_ENV,
   SERVER_PROBLEMS,
+  SERVER_SHOWN_CODES_ENV,
   SERVER_SWITCHES,
 } from '#server/constants/server'
 import { proxyEntries, unreadProxies } from '#server/lib/proxies'
@@ -57,10 +64,21 @@ export const readServerSettings = (env: ServerEnv): ServerSettingsResult => {
     )
   }
 
+  const host = text(SERVER_ENV.HOST) || SERVER_DEFAULT_HOST
+  const showsCodes = text(SERVER_SHOWN_CODES_ENV) === DASHBOARD_AUTH_ON
+  if (showsCodes && !SERVER_LOOPBACK_HOSTS.includes(host)) {
+    problems.push(SERVER_PROBLEMS.shownCodes(SERVER_SHOWN_CODES_ENV, SERVER_ENV.HOST))
+  }
+
   const choices = Object.values(SERVER_SWITCHES) as string[]
   const engine = text(SERVER_ENV.ENGINE) || SERVER_DEFAULT_ENGINE
   if (!choices.includes(engine)) {
     problems.push(SERVER_PROBLEMS.notChoice(SERVER_ENV.ENGINE, engine, choices))
+  }
+
+  const privateHosts = text(SERVER_ENV.PRIVATE_HOSTS) || SERVER_DEFAULT_PRIVATE_HOSTS
+  if (!choices.includes(privateHosts)) {
+    problems.push(SERVER_PROBLEMS.notChoice(SERVER_ENV.PRIVATE_HOSTS, privateHosts, choices))
   }
 
   const policies = Object.values(DASHBOARD_SIGN_UPS) as string[]
@@ -106,7 +124,7 @@ export const readServerSettings = (env: ServerEnv): ServerSettingsResult => {
   return {
     settings: {
       url,
-      host: text(SERVER_ENV.HOST) || SERVER_DEFAULT_HOST,
+      host,
       port,
       dataDir: text(SERVER_ENV.DATA_DIR) || SERVER_DEFAULT_DATA_DIR,
       siteDir: text(SERVER_ENV.SITE_DIR) || null,
@@ -116,6 +134,7 @@ export const readServerSettings = (env: ServerEnv): ServerSettingsResult => {
       planLimits,
       setupCode: setupCode || null,
       trustedProxies,
+      privateHosts: privateHosts === SERVER_SWITCHES.ON,
       passed,
       engineEnv,
       smtp: smtp.settings,

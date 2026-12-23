@@ -1,5 +1,5 @@
 import { APP_PATHS } from '#api/constants/app-paths'
-import { DASHBOARD_CODE_WINDOW_MS, DASHBOARD_GLOBAL_SCOPE } from '#api/constants/dashboard'
+import { DASHBOARD_CODE_WINDOW_MS } from '#api/constants/dashboard'
 import { DASHBOARD_PASSWORD_INPUT_MAX } from '#api/constants/dashboard-auth'
 import {
   DASHBOARD_RESET_ADDRESS_ASKS,
@@ -17,27 +17,28 @@ import {
   DASHBOARD_RESET_TOKEN_PARAM,
   DASHBOARD_RESET_TOKEN_PARTS,
   DASHBOARD_RESET_TOKEN_SPLIT,
-  DASHBOARD_RESET_USED,
 } from '#api/constants/dashboard-host'
-import { DASHBOARD_AUTH_REFUSALS, DASHBOARD_COLLECTIONS } from '#api/constants/dashboard-sets'
+import { DASHBOARD_AUTH_REFUSALS } from '#api/constants/dashboard-sets'
 import { DASHBOARD_PASSWORD_RESET_LETTER } from '#api/constants/dashboard-system-mail'
-import { countedWithin, networkOf } from '#api/lib/dashboard/auth-throttle'
+import { EMAIL_ADDRESS_MAX } from '#api/constants/email-address'
+import { clientNetworkOf } from '#api/lib/client-network'
+import { countedWithin } from '#api/lib/dashboard/auth-throttle'
 import { passwordProblems } from '#api/lib/dashboard/invitation'
 import { sameText } from '#api/lib/dashboard/seal'
 import { systemBrandOf, systemLetterBody } from '#api/lib/dashboard/system-mail'
 import type {
   DashboardAuth,
+  DashboardContext,
   DashboardInvitationAnswer,
   DashboardPorts,
   DashboardSessionUser,
   DashboardStore,
 } from '#api/types/interfaces/dashboard'
-import type { DashboardResetFound } from '#api/types/interfaces/dashboard-host'
 import type { DashboardAuthRefusal } from '#api/types/types/dashboard-sets'
 import { z } from 'zod'
 
 export const resetAskInput = z.object({
-  email: z.string().trim().toLowerCase().email(),
+  email: z.string().trim().toLowerCase().max(EMAIL_ADDRESS_MAX).email(),
 })
 
 export const resetInput = z.object({
@@ -53,18 +54,30 @@ const refusedWith = (
   body: { code, message: DASHBOARD_RESET_MESSAGES[code] ?? code, problems },
 })
 
-const signatureOf = (ports: DashboardPorts, user: DashboardSessionUser, until: number): Promise<string> =>
+const signatureOf = async (
+  ports: DashboardPorts,
+  auth: DashboardAuth,
+  user: DashboardSessionUser,
+  until: number,
+): Promise<string> =>
   ports.sign(
-    [DASHBOARD_RESET_SIGNED, user.id, user.email, String(until)].join(DASHBOARD_RESET_SIGNED_JOIN),
+    [
+      DASHBOARD_RESET_SIGNED,
+      user.id,
+      user.email,
+      await auth.passwordMark(user.id),
+      String(until),
+    ].join(DASHBOARD_RESET_SIGNED_JOIN),
   )
 
-export const resetUrlOf = async (
+const resetUrlOf = async (
   ports: DashboardPorts,
+  auth: DashboardAuth,
   user: DashboardSessionUser,
 ): Promise<string | null> => {
   if (!ports.appUrl) return null
   const until = ports.now() + DASHBOARD_RESET_MS
-  const signature = await signatureOf(ports, user, until)
+  const signature = await signatureOf(ports, auth, user, until)
   if (!signature) return null
   const url = new URL(`${ports.appUrl}${APP_PATHS.DASHBOARD_PASSWORD_RESET}`)
   url.searchParams.set(
@@ -74,15 +87,11 @@ export const resetUrlOf = async (
   return url.toString()
 }
 
-const floorOf = async (ports: DashboardPorts, userId: string): Promise<string> =>
-  `${DASHBOARD_RESET_USED}:${await ports.hash(userId)}`
-
 const foundBy = async (
-  store: DashboardStore,
   ports: DashboardPorts,
   auth: DashboardAuth,
   token: string,
-): Promise<DashboardResetFound | null> => {
+): Promise<DashboardSessionUser | null> => {
   const parts = token.split(DASHBOARD_RESET_TOKEN_SPLIT)
   const [userId = '', expires = '', signature = ''] = parts
   const until = Number(expires)
@@ -90,12 +99,8 @@ const foundBy = async (
   if (ports.now() >= until) return null
   const user = await auth.userById(userId)
   if (!user) return null
-  const expected = await signatureOf(ports, user, until)
-  if (!expected || !sameText(expected, signature)) return null
-  const mark = await floorOf(ports, user.id)
-  const floor = await store.get(DASHBOARD_COLLECTIONS.THROTTLES, DASHBOARD_GLOBAL_SCOPE, mark)
-  const made = until - DASHBOARD_RESET_MS
-  return floor && made <= floor.updatedAt ? null : { userId: user.id, email: user.email, mark }
+  const expected = await signatureOf(ports, auth, user, until)
+  return expected && sameText(expected, signature) ? user : null
 }
 
 const admitted = async (
@@ -108,7 +113,7 @@ const admitted = async (
     store,
     ports,
     DASHBOARD_RESET_NETWORK_THROTTLE,
-    networkOf(request),
+    clientNetworkOf(request),
     DASHBOARD_CODE_WINDOW_MS,
   )
   if (fromNetwork > DASHBOARD_RESET_NETWORK_ASKS) return false
@@ -122,12 +127,27 @@ const admitted = async (
   return forAddress <= DASHBOARD_RESET_ADDRESS_ASKS
 }
 
+const linkMailed = async (
+  mail: NonNullable<DashboardPorts['mail']>,
+  ports: DashboardPorts,
+  auth: DashboardAuth,
+  user: DashboardSessionUser,
+): Promise<void> => {
+  const link = await resetUrlOf(ports, auth, user)
+  if (!link) return
+  const letter = await systemLetterBody(DASHBOARD_PASSWORD_RESET_LETTER, systemBrandOf(ports), {
+    [DASHBOARD_RESET_LINK_SLOT]: link,
+  })
+  await mail({ to: user.email, ...letter })
+}
+
 export const askPasswordReset = async (
   store: DashboardStore,
   ports: DashboardPorts,
   auth: DashboardAuth | null,
   input: z.output<typeof resetAskInput>,
   request: Request,
+  defer: DashboardContext['defer'],
 ): Promise<DashboardInvitationAnswer> => {
   if (!ports.passwords || !auth || !ports.mail) {
     return refusedWith(DASHBOARD_AUTH_REFUSALS.RESET_OFF)
@@ -135,50 +155,39 @@ export const askPasswordReset = async (
   if (!(await admitted(store, ports, input.email, request))) {
     return refusedWith(DASHBOARD_AUTH_REFUSALS.TOO_MANY_ATTEMPTS)
   }
+  const { mail } = ports
   const user = await auth.userByEmail(input.email)
-  const link = user ? await resetUrlOf(ports, user) : null
-  if (user && link) {
-    const letter = await systemLetterBody(DASHBOARD_PASSWORD_RESET_LETTER, systemBrandOf(ports), {
-      [DASHBOARD_RESET_LINK_SLOT]: link,
-    })
-    await ports.mail({ to: user.email, ...letter })
+  const mailed = async (): Promise<void> => {
+    if (user) await linkMailed(mail, ports, auth, user)
   }
+  if (defer) defer(ports.sleep(0).then(mailed))
+  else await mailed()
   return { status: DASHBOARD_RESET_ASKED, body: { sent: true } }
 }
 
 export const resetDetails = async (
-  store: DashboardStore,
   ports: DashboardPorts,
   auth: DashboardAuth | null,
   token: string,
 ): Promise<DashboardInvitationAnswer> => {
   if (!ports.passwords || !auth) return refusedWith(DASHBOARD_AUTH_REFUSALS.RESET_OFF)
-  const found = await foundBy(store, ports, auth, token)
+  const found = await foundBy(ports, auth, token)
   if (!found) return refusedWith(DASHBOARD_AUTH_REFUSALS.RESET_GONE)
   return { status: 200, body: { email: found.email } }
 }
 
 export const completePasswordReset = async (
-  store: DashboardStore,
   ports: DashboardPorts,
   auth: DashboardAuth | null,
   input: z.output<typeof resetInput>,
 ): Promise<DashboardInvitationAnswer> => {
   if (!ports.passwords || !auth) return refusedWith(DASHBOARD_AUTH_REFUSALS.RESET_OFF)
-  const found = await foundBy(store, ports, auth, input.token)
+  const found = await foundBy(ports, auth, input.token)
   if (!found) return refusedWith(DASHBOARD_AUTH_REFUSALS.RESET_GONE)
   const problems = passwordProblems(input.password)
   if (problems.length > 0) return refusedWith(DASHBOARD_AUTH_REFUSALS.PASSWORD_WEAK, problems)
   if (!(await auth.setPassword(found.email, input.password))) {
     return refusedWith(DASHBOARD_AUTH_REFUSALS.RESET_GONE)
   }
-  const now = ports.now()
-  await store.put(DASHBOARD_COLLECTIONS.THROTTLES, {
-    id: found.mark,
-    workspaceId: DASHBOARD_GLOBAL_SCOPE,
-    createdAt: now,
-    updatedAt: now,
-    count: 1,
-  })
   return { status: 200, body: { email: found.email } }
 }

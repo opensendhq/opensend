@@ -5,7 +5,7 @@ import { DASHBOARD_RESET_MS } from '#api/constants/dashboard-host'
 import { DASHBOARD_PASSWORD_RESET_LETTER } from '#api/constants/dashboard-system-mail'
 import { dashboardAuthFor } from '#api/lib/dashboard/auth'
 import { designInput } from '#api/lib/dashboard/design-schemas'
-import { createInstanceUser } from '#api/lib/dashboard/instance'
+import { createInstanceUser, setInstancePassword } from '#api/lib/dashboard/instance'
 import { dashboardPlatformFor, dashboardPortsFor } from '#api/lib/dashboard/ports'
 import { dashboardStoreFor } from '#api/lib/dashboard/store'
 import { systemBrandOf, systemLetterDesign } from '#api/lib/dashboard/system-mail'
@@ -26,9 +26,15 @@ const BASE: DashboardEnv = {
   SELF_HOSTED: 'on',
 }
 
-const worldOf = (extra: DashboardEnv = {}, mails: boolean = true) => {
+const worldOf = (extra: DashboardEnv = {}, mails: boolean = true, gate?: Promise<void>) => {
   const env: DashboardEnv = { ...BASE, DB: sqliteD1(), ...extra }
   const sent: DashboardSystemMail[] = []
+  const later: Promise<unknown>[] = []
+  const running = {
+    waitUntil: (work: Promise<unknown>): void => void later.push(work),
+    passThroughOnException: (): void => undefined,
+    props: {},
+  }
   const clock = { ahead: 0 }
   const app = dashboardGroupApp({
     store: dashboardStoreFor,
@@ -37,6 +43,7 @@ const worldOf = (extra: DashboardEnv = {}, mails: boolean = true) => {
       now: () => Date.now() + clock.ahead,
       mail: mails
         ? async (mail) => {
+            await gate
             sent.push(mail)
             return { accepted: true, detail: 'sent' }
           }
@@ -65,6 +72,7 @@ const worldOf = (extra: DashboardEnv = {}, mails: boolean = true) => {
           body: body === undefined ? undefined : JSON.stringify(body),
         }),
         env,
+        gate ? running : undefined,
       )
       for (const cookie of answer.headers.getSetCookie()) {
         const [pair = ''] = cookie.split(';')
@@ -98,7 +106,7 @@ const worldOf = (extra: DashboardEnv = {}, mails: boolean = true) => {
     return link ? (new URL(link).searchParams.get('token') ?? '') : ''
   }
 
-  return { env, sent, clock, browser, tokenIn }
+  return { env, sent, later, clock, browser, tokenIn }
 }
 
 describe('a forgotten password on a server of one\'s own', () => {
@@ -160,6 +168,48 @@ describe('a forgotten password on a server of one\'s own', () => {
     clock.ahead += DASHBOARD_RESET_MS
     expect((await visitor.read(late)).status).toBe(410)
     expect((await visitor.choose(late, PASSWORD)).status).toBe(410)
+  })
+
+  test('ends a link once the password was changed another way', async () => {
+    const { env, sent, browser, tokenIn } = worldOf()
+    expect((await createInstanceUser(env, { email: ADA, password: PASSWORD })).done).toBe(true)
+    const visitor = browser()
+    await visitor.ask(ADA)
+    const first = tokenIn(sent[0])
+    expect((await visitor.read(first)).status).toBe(200)
+
+    const session = browser()
+    expect((await session.withPassword(ADA, PASSWORD)).status).toBe(200)
+    const changed = await session.call('POST', API_PATHS.DASHBOARD_AUTH_CHANGE_PASSWORD, {
+      currentPassword: PASSWORD,
+      newPassword: NEXT_PASSWORD,
+      revokeOtherSessions: true,
+    })
+    expect(changed.status).toBe(200)
+    expect((await visitor.read(first)).status).toBe(410)
+    expect((await visitor.choose(first, PASSWORD)).status).toBe(410)
+    expect((await browser().withPassword(ADA, NEXT_PASSWORD)).status).toBe(200)
+
+    await visitor.ask(ADA)
+    const second = tokenIn(sent[1])
+    expect((await visitor.read(second)).status).toBe(200)
+    expect((await setInstancePassword(env, ADA, PASSWORD)).done).toBe(true)
+    expect((await visitor.read(second)).status).toBe(410)
+    expect((await visitor.choose(second, NEXT_PASSWORD)).status).toBe(410)
+    expect((await browser().withPassword(ADA, PASSWORD)).status).toBe(200)
+  })
+
+  test('answers before it mails, so its time does not say whether an address has an account', async () => {
+    const gate = Promise.withResolvers<void>()
+    const { env, sent, later, browser } = worldOf({}, true, gate.promise)
+    expect((await createInstanceUser(env, { email: ADA, password: PASSWORD })).done).toBe(true)
+    const visitor = browser()
+    expect(await visitor.ask('nobody@example.com')).toEqual({ status: 202, body: { sent: true } })
+    expect(await visitor.ask(ADA)).toEqual({ status: 202, body: { sent: true } })
+    expect(sent).toHaveLength(0)
+    gate.resolve()
+    await Promise.all(later)
+    expect(sent.map((mail) => mail.to)).toEqual([ADA])
   })
 
   test('does not say whether an address has an account, and refuses a link that was changed', async () => {

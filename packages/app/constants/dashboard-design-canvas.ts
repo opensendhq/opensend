@@ -283,6 +283,14 @@ export const DASHBOARD_DESIGN_CANVAS_GROUP_RULES: string[] = [
   'CSSLayerBlockRule',
 ]
 
+export const DASHBOARD_DESIGN_CANVAS_GROUP_PRELUDE: RegExp =
+  /^@(?:supports|container|layer)\b[\w\s()<>=:.,%#+/-]*$/
+
+export const DASHBOARD_DESIGN_CANVAS_SHEET_READINGS: number = 4
+
+export const DASHBOARD_DESIGN_CANVAS_NAMING_SELECTOR: string =
+  'img[name], embed, iframe, object, applet'
+
 export const DASHBOARD_DESIGN_CANVAS_MEDIA_AND: string = ' and '
 
 export const DASHBOARD_DESIGN_CANVAS_MEDIA_TYPE: RegExp = /^(?:only\s+)?(?:screen|all)$/i
@@ -417,11 +425,47 @@ export const DASHBOARD_DESIGN_CANVAS_FONTS_PREFIX: string = fillPath(APP_PATHS.H
 
 export const DASHBOARD_DESIGN_CANVAS_INLINE_SCHEMES: RegExp = /^(?:data|blob):/i
 
-export const DASHBOARD_DESIGN_CANVAS_CSS_URL: RegExp = /url\(\s*(["']?)([^"')]*)\1\s*\)/gi
+export const DASHBOARD_DESIGN_CANVAS_CSS_TOKEN: RegExp =
+  /\/\*[\s\S]*?(?:\*\/|$)|url\(\s*(?:"([^"\\\n\r\f]*)"|'([^'\\\n\r\f]*)'|([^\s"'()\\]*))\s*\)|"(?:[^"\\\n\r\f]|\\(?:\r\n|[\s\S]))*"?|'(?:[^'\\\n\r\f]|\\(?:\r\n|[\s\S]))*'?|(?:[-\w\u0080-\uffff]|\\(?:[\da-f]{1,6}(?:\r\n|[ \t\n\r\f])?|[^\n\r\f\da-f]))+\(/gi
+
+export const DASHBOARD_DESIGN_CANVAS_CSS_ESCAPE: RegExp =
+  /\\(?:([\da-f]{1,6})(?:\r\n|[ \t\n\r\f])?|([^\n\r\f\da-f]))/gi
+
+export const DASHBOARD_DESIGN_CANVAS_CSS_LOADER: RegExp =
+  /^(?:url|src|image|(?:-webkit-|-moz-)?image-set)\($/i
+
+export const DASHBOARD_DESIGN_CANVAS_UNICODE_MAX: number = 0x10ffff
+
+export const DASHBOARD_DESIGN_CANVAS_CSS_INSIDE: string = '#'
 
 export const DASHBOARD_DESIGN_CANVAS_DROPPED_URL: string = 'none'
 
 export const DASHBOARD_DESIGN_CANVAS_LINKED_ATTRIBUTES: string[] = ['background', 'poster']
+
+export const DASHBOARD_DESIGN_CANVAS_SET_ATTRIBUTES: string[] = ['srcset', 'imagesrcset']
+
+export const DASHBOARD_DESIGN_CANVAS_REFERENCE_ATTRIBUTES: string[] = ['href', 'xlink:href']
+
+export const DASHBOARD_DESIGN_CANVAS_LINK_TAGS: string[] = ['A', 'AREA']
+
+export const DASHBOARD_DESIGN_CANVAS_DRAWN_TAGS: string[] = ['IMAGE', 'FEIMAGE']
+
+export const DASHBOARD_DESIGN_CANVAS_PAINT_ATTRIBUTES: string[] = [
+  'fill',
+  'stroke',
+  'filter',
+  'mask',
+  'clip-path',
+  'marker',
+  'marker-start',
+  'marker-mid',
+  'marker-end',
+  'cursor',
+  'from',
+  'to',
+  'by',
+  'values',
+]
 
 export const DASHBOARD_DESIGN_CANVAS_SRCSET_SPLIT: string = ','
 

@@ -21,6 +21,7 @@ import {
   SERVER_SETUP_ROOT_FLAG,
   SERVER_SETUP_URL_FLAG,
 } from '#server/constants/server-setup'
+import { printDocument } from '#server/lib/document-reader'
 import { changePassword, hasAccount, makeOwner, shownOwner, turnOffTwoFactor } from '#server/lib/owner'
 import { readPassword } from '#server/lib/password-prompt'
 import { startServer } from '#server/lib/server'
@@ -104,6 +105,9 @@ const target = rest.find((entry) => !entry.startsWith('-'))
 const given = (flag: string): string | undefined =>
   rest.includes(flag) ? rest[rest.indexOf(flag) + 1] : undefined
 
+if (command === SERVER_COMMANDS.READ_DOCUMENT) {
+  process.exit((await printDocument(target ?? '')) ? SERVER_EXIT_OK : SERVER_EXIT_SETTINGS)
+}
 if (command === SERVER_COMMANDS.VERSION) said({ done: true, lines: [SERVER_VERSION] })
 if (command === SERVER_COMMANDS.HELP) said({ done: true, lines: SERVER_USAGE })
 if (command === SERVER_COMMANDS.SETUP) {

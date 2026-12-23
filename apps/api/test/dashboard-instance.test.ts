@@ -32,6 +32,7 @@ import { signedWith } from '#api/lib/dashboard/seal'
 import { dashboardStoreFor } from '#api/lib/dashboard/store'
 import { memoryDashboardStore } from '#api/lib/dashboard/store-memory'
 import { dashboardGroupApp } from '#api/routes/dashboard-group'
+import { joinedInvitations } from '#api/testing/invitations'
 import { sqliteD1 } from '#api/testing/sqlite-d1'
 import type {
   DashboardContext,
@@ -106,18 +107,16 @@ const worldOf = (extra: DashboardEnv = {}) => {
     }
     const askCode = (email: string) =>
       call('POST', API_PATHS.DASHBOARD_AUTH_SEND_CODE, { email, type: 'sign-in' })
-    const withCode = async (email: string) => {
-      const asked = await askCode(email)
-      expect(asked.status).toBe(200)
-      const shown = await call(
-        'GET',
-        `${API_PATHS.DASHBOARD_SIGN_IN_DEV_CODE}?email=${encodeURIComponent(email)}`,
-      )
-      return call('POST', API_PATHS.DASHBOARD_AUTH_SIGN_IN_CODE, { email, otp: shown.body?.code })
+    const codeShown = async (email: string): Promise<string | null> => {
+      expect(await askCode(email)).toEqual({ status: 200, body: { success: true } })
+      const place = `${API_PATHS.DASHBOARD_SIGN_IN_DEV_CODE}?email=${encodeURIComponent(email)}`
+      return (await call('GET', place)).body.code
     }
+    const withCode = async (email: string) =>
+      call('POST', API_PATHS.DASHBOARD_AUTH_SIGN_IN_CODE, { email, otp: await codeShown(email) })
     const withPassword = (email: string, password: string) =>
       call('POST', API_PATHS.DASHBOARD_AUTH_SIGN_IN_PASSWORD, { email, password })
-    return { call, askCode, withCode, withPassword }
+    return { call, askCode, codeShown, withCode, withPassword }
   }
 
   const program = (token: string) => async (method: string, path: string, body?: unknown) => {
@@ -278,14 +277,12 @@ describe('a server closed to new accounts', () => {
   test('sends no code to a stranger, and lets in the owner and whoever was invited', async () => {
     const { env, browser } = worldOf({ AUTH_PASSWORDS: 'on', AUTH_SIGN_UPS: 'closed' })
     const stranger = browser()
-    const asked = await stranger.askCode('eve@example.com')
-    expect(asked.status).toBe(403)
-    expect(asked.body.code).toBe('sign_ups_closed')
-    const shown = await stranger.call(
-      'GET',
-      `${API_PATHS.DASHBOARD_SIGN_IN_DEV_CODE}?email=${encodeURIComponent('eve@example.com')}`,
-    )
-    expect(shown.body.code).toBeNull()
+    expect(await stranger.codeShown('eve@example.com')).toBeNull()
+    const guessed = await stranger.call('POST', API_PATHS.DASHBOARD_AUTH_SIGN_IN_CODE, {
+      email: 'eve@example.com',
+      otp: '000000',
+    })
+    expect(guessed.status).toBe(400)
     expect(await instanceUserCount(env)).toBe(0)
 
     expect((await createInstanceUser(env, { email: OWNER, password: PASSWORD })).done).toBe(true)
@@ -302,9 +299,10 @@ describe('a server closed to new accounts', () => {
     const grace = browser()
     expect((await grace.withCode('grace@example.com')).status).toBe(200)
     expect(await instanceUserCount(env)).toBe(2)
+    expect(await joinedInvitations(grace.call)).toEqual([200])
     const joined = await grace.call('GET', API_PATHS.DASHBOARD_WORKSPACE)
     expect(joined.body.id).toBe(home.body.id)
-    expect((await browser().askCode('mallory@example.com')).status).toBe(403)
+    expect(await browser().codeShown('mallory@example.com')).toBeNull()
     expect(await instanceUserCount(env)).toBe(2)
   })
 
@@ -470,9 +468,13 @@ describe('the settings of a server of one\'s own', () => {
   test('are closed to strangers until the owner opens them, and closed again when he says so', async () => {
     const { env, browser, ownerIn } = worldOf(OWN_SERVER)
     const owner = await ownerIn()
-    expect((await browser().askCode('eve@example.com')).status).toBe(403)
+    const invitedOnly = async () =>
+      (await browser().call('GET', API_PATHS.DASHBOARD_SIGN_IN_OPTIONS)).body.invitedOnly
+    expect(await invitedOnly()).toBe(true)
+    expect(await browser().codeShown('eve@example.com')).toBeNull()
 
     expect((await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { signUps: 'open' })).status).toBe(200)
+    expect(await invitedOnly()).toBe(false)
     const eve = browser()
     expect((await eve.withCode('eve@example.com')).status).toBe(200)
     expect(await instanceUserCount(env)).toBe(2)
@@ -481,8 +483,8 @@ describe('the settings of a server of one\'s own', () => {
     expect((await eve.call('PATCH', API_PATHS.DASHBOARD_SERVER, { signUps: 'closed' })).status).toBe(403)
 
     expect((await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { signUps: 'closed' })).status).toBe(200)
-    expect((await browser().askCode('mallory@example.com')).status).toBe(403)
-    expect((await browser().askCode('eve@example.com')).status).toBe(200)
+    expect(await browser().codeShown('mallory@example.com')).toBeNull()
+    expect(await browser().codeShown('eve@example.com')).toMatch(/^\d{6}$/)
     expect(await instanceUserCount(env)).toBe(2)
   })
 
@@ -695,7 +697,7 @@ describe('an invitation link', () => {
     expect(await instanceUserCount(env)).toBe(1)
   })
 
-  test('tells an address that has an account to sign in, and signing in joins the workspace', async () => {
+  test('tells an address that has an account to sign in, and the invitation waits there for an answer', async () => {
     const { env, browser, ownerIn } = worldOf(OWN_SERVER)
     const owner = await ownerIn()
     const home = await owner.call('GET', API_PATHS.DASHBOARD_WORKSPACE)
@@ -709,8 +711,11 @@ describe('an invitation link', () => {
     expect(tried.body.code).toBe('account_exists')
     expect((await ada.withPassword('ada@example.com', PASSWORD)).status).toBe(401)
     expect((await ada.withPassword('ada@example.com', NEXT_PASSWORD)).status).toBe(200)
-    const account = await ada.call('GET', API_PATHS.DASHBOARD_ACCOUNT)
-    expect(account.body.workspaces.map((workspace: any) => workspace.id)).toContain(home.body.id)
+    const workspaces = async () =>
+      (await ada.call('GET', API_PATHS.DASHBOARD_ACCOUNT)).body.workspaces.map((workspace: any) => workspace.id)
+    expect(await workspaces()).not.toContain(home.body.id)
+    expect(await joinedInvitations(ada.call)).toEqual([200])
+    expect(await workspaces()).toContain(home.body.id)
   })
 
   test('does not exist where nobody signs in with a password', async () => {
@@ -737,7 +742,7 @@ describe('an invitation by email', () => {
     const mailed: string[] = []
     const ports: DashboardPorts = {
       ...dashboardPorts(),
-      signInUrl: `${APP}${APP_PATHS.DASHBOARD_SIGN_IN}`,
+      appUrl: APP,
       mail: (message) => {
         mailed.push(message.to)
         return Promise.resolve({ accepted: true, detail: '' })
@@ -790,7 +795,7 @@ describe('an invitation by email', () => {
     const ports: DashboardPorts = {
       ...dashboardPorts(),
       now: () => clock.now,
-      signInUrl: `${APP}${APP_PATHS.DASHBOARD_SIGN_IN}`,
+      appUrl: APP,
       mail: (message) => {
         mailed.push(message.to)
         return Promise.resolve({ accepted: true, detail: '' })
@@ -871,7 +876,7 @@ describe('an invitation by email', () => {
 
   test('is not limited where no mail is sent, as on a server that hands out links', async () => {
     const store = memoryDashboardStore()
-    const ports: DashboardPorts = { ...dashboardPorts(), signInUrl: `${APP}${APP_PATHS.DASHBOARD_SIGN_IN}` }
+    const ports: DashboardPorts = { ...dashboardPorts(), appUrl: APP }
     const workspaceId = await ensureHome(store, ports, { id: 'user_links', name: 'Owner', email: OWNER, image: null })
     const home = await store.get('workspaces', workspaceId, workspaceId)
     await store.put('workspaces', { ...home!, plan: { ...home!.plan, id: 'max', name: 'Max' } })

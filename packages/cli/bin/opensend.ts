@@ -1,4 +1,5 @@
-import { CLI_DEFAULT_OPENER, CLI_EXITS, CLI_OPENERS, CLI_PIPE_CLOSED } from '#cli/constants/cli'
+import { CLI_EXITS, CLI_PIPE_CLOSED } from '#cli/constants/cli'
+import { openerFor } from '#cli/lib/opener'
 import { asking, askingSecret } from '#cli/lib/prompt'
 import { runCli } from '#cli/lib/run'
 import { spawn } from 'node:child_process'
@@ -24,7 +25,7 @@ const lines = (): AsyncIterable<string> =>
 
 const openUrl = (url: string): Promise<boolean> =>
   new Promise((resolve) => {
-    const [command = '', ...rest] = CLI_OPENERS[process.platform] ?? CLI_DEFAULT_OPENER
+    const [command = '', ...rest] = openerFor(process.platform, process.env)
     const child = spawn(command, [...rest, url], { stdio: 'ignore', detached: true })
     child.once('error', () => resolve(false))
     child.once('spawn', () => {

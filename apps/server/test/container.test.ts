@@ -19,7 +19,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import {
   SERVER_COMMANDS,
   SERVER_ENGINE_IMAGE_PACKAGE,
@@ -276,7 +276,11 @@ describe('the image and the group of containers', () => {
     const script = readFileSync(start, 'utf8')
     const tls = SERVER_PATHS.CONTAINER_TLS
 
+    const manifest = JSON.parse(readFileSync(join(import.meta.dir, SERVER_PATHS.PACKAGE_MANIFEST), 'utf8'))
+    const shipped = manifest.files.map((file: string) => join(dirname(SERVER_PATHS.CONTAINER_PROGRAM), file))
+
     expect(SERVER_PATHS.CONTAINER_PROGRAM).toContain(`node_modules/${PRODUCT_SERVER_PACKAGE}/`)
+    expect(shipped).toContain(SERVER_PATHS.CONTAINER_SHIPPED_GROUP)
     expect(script).toContain(`:-${SERVER_PATHS.CONTAINER_PROGRAM}}`)
     expect(script).toContain(`:-${SERVER_PATHS.CONTAINER_DATA}}`)
     expect(script).toContain(`:-${tls}}`)

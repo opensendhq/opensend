@@ -204,7 +204,6 @@ export function DashboardFrame() {
     <IconContext.Provider value={DESIGN_SYSTEM_ICON_CONTEXT}>
       <div className={DESIGN_SYSTEM_SHELL_CLASS}>
         <AppShell
-          framed
           skipLabel={m['dashboard.frame.skipToContent']()}
           mobileLabel={m['dashboard.frame.workspace']()}
           sidebar={<DashboardSidebar activeId={entry.nav} onSearch={() => setSearching(true)} />}

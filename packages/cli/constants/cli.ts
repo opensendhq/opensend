@@ -370,8 +370,15 @@ export const CLI_BASE64_PADDING: RegExp = /=+$/
 
 export const CLI_OPENERS: Record<string, string[]> = {
   darwin: ['open'],
-  win32: ['rundll32', 'url.dll,FileProtocolHandler'],
 }
+
+export const CLI_WINDOWS: string = 'win32'
+
+export const CLI_WINDOWS_FOLDER: string = 'C:\\Windows'
+
+export const CLI_WINDOWS_OPENER: string[] = ['System32', 'rundll32.exe']
+
+export const CLI_WINDOWS_OPENER_ARGUMENT: string = 'url.dll,FileProtocolHandler'
 
 export const CLI_DEFAULT_OPENER: string[] = ['xdg-open']
 
@@ -392,10 +399,12 @@ export const CLI_DELETE_CODE: number = 127
 export const CLI_C1_TO: number = 160
 
 export const CLI_UNSEEN: CliWideRange[] = [
+  { from: 0x061c, to: 0x061c },
   { from: 0x200b, to: 0x200f },
   { from: 0x202a, to: 0x202e },
   { from: 0x2060, to: 0x2069 },
   { from: 0xfeff, to: 0xfeff },
+  { from: 0xe0000, to: 0xe0fff },
 ]
 
 export const CLI_ZERO_WIDTH: CliWideRange[] = [

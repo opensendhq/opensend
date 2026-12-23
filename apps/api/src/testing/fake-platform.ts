@@ -5,6 +5,8 @@ import {
   FAKE_PLATFORM_BATCH,
   FAKE_PLATFORM_BEYOND_CALLER,
   FAKE_PLATFORM_CONTENT_SCOPE,
+  FAKE_PLATFORM_HEADER_PREFIXES,
+  FAKE_PLATFORM_HEADERS_TAKEN,
   FAKE_PLATFORM_MISSING_SCOPE,
   FAKE_PLATFORM_OK,
   FAKE_PLATFORM_ONE,
@@ -23,6 +25,7 @@ import {
   FAKE_PLATFORM_STREAM,
   FAKE_PLATFORM_LIST_SEPARATOR,
   FAKE_PLATFORM_TAG_SEPARATOR,
+  FAKE_PLATFORM_THREAD_HEADERS,
   FAKE_PLATFORM_TOP_SENDERS,
 } from '#api/constants/fake-platform'
 import { DASHBOARD_PLATFORM_OWNER_SCOPES } from '#api/constants/dashboard-platform'
@@ -171,6 +174,7 @@ export const fakePlatform = (
     emails: [],
     down: false,
     refuseSend: null,
+    joinsThreads: false,
     keyed: {},
     refuseProfiles: null,
     uncheckedDomains: false,
@@ -268,6 +272,20 @@ export const fakePlatform = (
           ),
     }
   }
+
+  const headerTaken = (name: string): boolean =>
+    FAKE_PLATFORM_HEADERS_TAKEN.includes(name) ||
+    FAKE_PLATFORM_HEADER_PREFIXES.some((prefix) => name.startsWith(prefix)) ||
+    (state.joinsThreads && FAKE_PLATFORM_THREAD_HEADERS.includes(name))
+
+  const reservedHeaderOf = (letter: Record<string, unknown>): FakePlatformRefusal | null =>
+    Object.keys(letter.headers ?? {}).every((name) => headerTaken(name.toLowerCase()))
+      ? null
+      : {
+          status: 422,
+          code: 'reserved_header',
+          message: 'This header is set by the platform and cannot be overridden',
+        }
 
   const handled = (call: FakePlatformCall, url: URL): Response => {
     const workspace = state.keys[call.key]
@@ -479,6 +497,14 @@ export const fakePlatform = (
       const letters = (call.body.emails ?? []) as Record<string, unknown>[]
       const data = letters.map((letter, index) => {
         const [to] = letter.to as string[]
+        const reserved = reservedHeaderOf(letter)
+        if (reserved) {
+          return {
+            index,
+            status: 'error',
+            error: { type: 'validation_error', code: reserved.code, message: reserved.message },
+          }
+        }
         if (state.refuseRecipients.includes(to ?? '')) {
           return {
             index,
@@ -547,6 +573,8 @@ export const fakePlatform = (
     }
     if (route === 'POST emails all') {
       if (state.refuseSend) return refusal(state.refuseSend)
+      const reserved = reservedHeaderOf(call.body)
+      if (reserved) return refusal(reserved)
       const [reader] = Array.isArray(call.body.to) ? call.body.to.map(String) : []
       if (reader && state.refuseRecipients.includes(reader)) {
         return refusal({ status: 403, code: 'recipient_not_allowed', message: 'Suppressed.' })

@@ -220,9 +220,13 @@ export const dashboardAskSheetHead = (name: string): string => `[Sheet ${name}]`
 
 export const dashboardAskPdfPage = (page: number): string => `[Page ${page}]`
 
-export const DASHBOARD_ASK_DOCUMENT_MARKS: RegExp = /\[(?:Page \d+|Sheet [^\]\n]*)\]/g
+export const DASHBOARD_ASK_DOCUMENT_MARKS: RegExp = /\[(?:Page \d+|Sheet [^[\]\n]*)\]/g
 
 export const DASHBOARD_ASK_DOCUMENT_CHARS_MAX: number = 200_000
+
+export const DASHBOARD_ASK_PDF_PAGES_MAX: number = 500
+
+export const DASHBOARD_ASK_PDF_READ_MS: number = 10_000
 
 export const DASHBOARD_XLSX_PATHS: DashboardXlsxPaths = {
   WORKBOOK: 'xl/workbook.xml',
@@ -237,9 +241,9 @@ export const DASHBOARD_XLSX_CELL_TYPES: DashboardXlsxCellTypes = {
   BOOLEAN: 'b',
 }
 
-export const DASHBOARD_XLSX_SHEET_TAG: RegExp = /<sheet\b[^>]*>/g
+export const DASHBOARD_XLSX_SHEET_TAG: RegExp = /<sheet\b[^<>]*>/g
 
-export const DASHBOARD_XLSX_RELATION_TAG: RegExp = /<Relationship\b[^>]*>/g
+export const DASHBOARD_XLSX_RELATION_TAG: RegExp = /<Relationship\b[^<>]*>/g
 
 export const DASHBOARD_XLSX_NAME: RegExp = /\bname="([^"]*)"/
 
@@ -249,21 +253,27 @@ export const DASHBOARD_XLSX_ID: RegExp = /\bId="([^"]*)"/
 
 export const DASHBOARD_XLSX_TARGET: RegExp = /\bTarget="([^"]*)"/
 
-export const DASHBOARD_XLSX_SHARED: RegExp = /<si\b[^>]*>([\s\S]*?)<\/si>/g
+export const DASHBOARD_XLSX_SHARED: RegExp = /<si\b[^<>]*?(?:\/>|>([\s\S]*?)(?:<\/si>|$))/g
 
-export const DASHBOARD_XLSX_PHONETIC: RegExp = /<rPh\b[\s\S]*?<\/rPh>/g
+export const DASHBOARD_XLSX_PHONETIC: RegExp = /<rPh\b[\s\S]*?(?:<\/rPh>|$)/g
 
-export const DASHBOARD_XLSX_TEXT: RegExp = /<t\b[^>]*>([\s\S]*?)<\/t>/g
+export const DASHBOARD_XLSX_TEXT: RegExp = /<t\b[^<>]*?(?:\/>|>([\s\S]*?)(?:<\/t>|$))/g
 
-export const DASHBOARD_XLSX_ROW: RegExp = /<row\b[^>]*>([\s\S]*?)<\/row>/g
+export const DASHBOARD_XLSX_ROW: RegExp = /<row\b[^<>]*?(?:\/>|>([\s\S]*?)(?:<\/row>|$))/g
 
-export const DASHBOARD_XLSX_CELL: RegExp = /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g
+export const DASHBOARD_XLSX_CELL: RegExp = /<c\b([^<>]*?)(?:\/>|>([\s\S]*?)(?:<\/c>|$))/g
 
-export const DASHBOARD_XLSX_COLUMN: RegExp = /\br="([A-Z]+)\d+"/
+export const DASHBOARD_XLSX_COLUMN: RegExp = /\br="([A-Z]{1,3})\d+"/
 
 export const DASHBOARD_XLSX_TYPE: RegExp = /\bt="([^"]*)"/
 
-export const DASHBOARD_XLSX_VALUE: RegExp = /<v\b[^>]*>([\s\S]*?)<\/v>/
+export const DASHBOARD_XLSX_VALUE: RegExp = /<v\b[^<>]*?(?:\/>|>([\s\S]*?)(?:<\/v>|$))/
+
+export const DASHBOARD_XLSX_CELL_CHARS_MAX: number = 32_767
+
+export const DASHBOARD_XLSX_SHEETS_MAX: number = 1_000
+
+export const DASHBOARD_XLSX_INDEX_MAX: number = MIB
 
 export const DASHBOARD_XLSX_LETTERS: number = 26
 
@@ -313,7 +323,9 @@ export const DASHBOARD_ZIP_STORED: number = 0
 
 export const DASHBOARD_ZIP_DEFLATED: number = 8
 
-export const DASHBOARD_ZIP_INFLATED_MAX: number = 32 * MIB
+export const DASHBOARD_ZIP_INFLATED_MAX: number = 16 * MIB
+
+export const DASHBOARD_ZIP_INFLATED_ALL_MAX: number = 48 * MIB
 
 export const DASHBOARD_ZIP_FORMAT: CompressionFormat = 'deflate-raw'
 

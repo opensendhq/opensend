@@ -55,6 +55,10 @@ describe('a tool never overrides an opt-out', () => {
       )
       refusedFor(await tool('automations_create', { name: 'A', trigger: LEFT, steps: [MAIL] }, check), 'because they unsubscribed')
       refusedFor(await tool('automations_create', { name: 'A', trigger: JOINED, steps: [{ ...MAIL, to: '{{email}}' }] }, check), '{{email}}')
+      refusedFor(
+        await tool('automations_create', { name: 'A', trigger: JOINED, steps: [{ ...MAIL, to: '{{who}}', variables: { who: ' {{ email }}' } }] }, check),
+        '{{email}}',
+      )
     }
   })
 
@@ -64,6 +68,7 @@ describe('a tool never overrides an opt-out', () => {
       { name: 'Welcome', trigger: JOINED, steps: [MAIL], settings: { respectUnsubscribes: true } },
       { name: 'Out', trigger: JOINED, steps: [{ id: 'out', kind: 'update_contact', subscription: 'unsubscribed' }] },
       { name: 'Tell the team', trigger: LEFT, steps: [{ ...MAIL, to: 'team@example.com' }] },
+      { name: 'Name them', trigger: LEFT, steps: [{ ...MAIL, to: 'team@example.com', variables: { who: '{{email}}' } }] },
     ]
     for (const input of inputs) expect((await tool('automations_create', input)).isError).toBe(false)
   })

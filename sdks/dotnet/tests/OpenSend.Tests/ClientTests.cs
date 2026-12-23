@@ -142,6 +142,28 @@ internal static class ClientTests
                 Truthy(!seen.Headers.ContainsKey("expect"), "the request asked the server to wait");
             }));
 
+        Test("refuses an idempotency key that would end its header, and sends nothing", () =>
+            Open(new[] { Json(new Body()), Json(new Body()) }, async server =>
+            {
+                var keys = new[]
+                {
+                    "order\r\nContent-Length: 24\r\n\r\n{\"to\":\"eve@example.net\"}",
+                    "order\nX-Other: 1",
+                    "order\rX-Other: 1",
+                    "order-1042\n",
+                    "order\0",
+                    "order\u007f",
+                };
+                foreach (var key in keys)
+                {
+                    var error = await Refused(() => Client(server.Url).Emails.SendAsync(new Body { ["to"] = "b@example.com" }, key));
+                    Same("invalid_option", error.Code);
+                    Lacks("order", error.Message);
+                }
+
+                Same(0, server.Seen.Count);
+            }));
+
         Test("sends no idempotency header when none is given", () =>
             Open(new[] { Json(new Body()), Json(new Body()) }, async server =>
             {

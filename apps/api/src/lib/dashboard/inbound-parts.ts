@@ -93,28 +93,33 @@ const scanOf = (): DashboardMimeScan => {
 
 const withoutComments = (text: string): string => {
   let out = ''
+  let last = ''
   let depth = 0
   let quoted = false
   let escaped = false
   let valued = false
+  const keep = (letter: string): void => {
+    out += letter
+    last = letter
+  }
   for (const letter of text) {
     if (escaped) {
-      if (depth === 0) out += letter
+      if (depth === 0) keep(letter)
       escaped = false
       continue
     }
     if (letter === DASHBOARD_MIME_ESCAPE) {
       escaped = true
-      if (depth === 0) out += letter
+      if (depth === 0) keep(letter)
       continue
     }
     if (letter === DASHBOARD_MIME_QUOTE && depth === 0) {
       quoted = !quoted
-      out += letter
+      keep(letter)
       continue
     }
     if (!quoted) {
-      const opens = !valued || out === '' || DASHBOARD_MIME_BLANK_END.test(out)
+      const opens = !valued || last === '' || DASHBOARD_MIME_BLANK_END.test(last)
       if (letter === DASHBOARD_MIME_COMMENT_OPEN && opens) {
         depth += 1
         continue
@@ -126,7 +131,7 @@ const withoutComments = (text: string): string => {
       if (depth === 0 && letter === DASHBOARD_MIME_PARAM_EQUALS) valued = true
       if (depth === 0 && letter === DASHBOARD_MIME_PARAM_SEPARATOR) valued = false
     }
-    if (depth === 0) out += letter
+    if (depth === 0) keep(letter)
   }
   return depth === 0 ? out : text
 }

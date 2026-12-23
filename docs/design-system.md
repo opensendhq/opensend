@@ -564,15 +564,29 @@ shows no tone: all of it is grey.
 
 - `AppShell` lays out a sidebar beside a column, holds whether the sidebar is collapsed, and turns
   the sidebar into a sheet on a phone.
-  With `framed`, the sidebar and the page sit in one rounded frame with a little room around it,
-  on a slightly different ground (`--shell-outer`), always, and not only while a panel is open.
-  A phone keeps the edge to edge layout. The `panel` opens beside that frame, on the right, 400px
-  wide or 520px with `panelWide`, and is a sheet on a narrow window. There is one panel at a
+  The sidebar and the page run to the edges of the window. Only while a panel is open beside them
+  do they sit in one rounded frame, with 8px of a slightly different ground (`--shell-outer`)
+  around it. Until 2026-12-22 the frame was always there. That day the owner found the space
+  around it too much, and asked for it only while the chat is open, with a smooth change from one
+  to the other. No screen asks for the frame: `AppShell` draws it when its `panel` is open and the
+  window is wide enough to hold the two side by side, so the docs panel brings it in as the
+  assistant does.
+  The `panel` opens on the right, 400px wide or 520px with `panelWide`. Below 1024px it is a
+  sheet, and there is no frame. There is one panel at a
   time: the dashboard puts the assistant or the reference of the page in it. What is passed as
-  `footer` is a thin bar under the frame. While a `Studio` is on the page the frame gives up its
+  `footer` is a thin bar under the page, below a hairline that belongs to the frame. While a
+  `Studio` is on the page and a panel is open, the frame gives up its
   own surface, so the studio's bar lies on the ground and the studio's frame is the only one.
   The slot that holds the sidebar is a grid with one row that cannot grow past the frame: that is
   what keeps the head and the foot of the sidebar in view and lets only the navigation scroll.
+- **The panel and the frame are one movement.** The width of the panel, the space around the page,
+  its corners and the ground all change over the same 300ms on the same curve
+  (`SHELL_MOTION_CLASS`), so anything new that changes with the panel takes that class too. While
+  it slides shut the panel keeps what it showed (`useShellPanel`), and nothing in it can be
+  reached. Then it is emptied, and opening it again starts its content anew, which is what puts
+  the cursor back in the prompt. The panel cuts off what does not fit with `overflow-clip`, never
+  `overflow-hidden`: a hidden overflow can still be scrolled, and putting the cursor in the prompt
+  scrolled the panel sideways while it opened. With reduced motion the change is at once.
 - `ShellSidebar` takes a `header`, the navigation as children and a `footer`.
 - `ShellBrand` is the first row of the sidebar: the logo, an `actions` slot (the theme icon) and
   the button that collapses the sidebar. Collapsed, it is the mark alone, which turns into the
@@ -627,7 +641,8 @@ shows no tone: all of it is grey.
   page the sidebar tucks away (`AppShell` holds `studio` in its context, and `Studio` sets it while
   it is mounted), so the work gets the whole window. It has a bar on the page ground (the way
   back with its name, the title, badges, then the actions and the docs button of the layout) and
-  under it one rounded frame that fills the rest, in which the screen lays out its panes. Nothing
+  under it one surface that fills the rest, in which the screen lays out its panes. It runs from
+  edge to edge under a hairline, and is a rounded frame while a panel is open beside it. Nothing
   scrolls but the panes. The way back is a link with the go-to keys of the list in its hint. Its
   parts: `StudioTitle` is the title, which becomes a field when it is clicked (Enter or leaving it
   renames, Escape gives up). The field is exactly as wide and as high as the words it replaces,
@@ -643,7 +658,8 @@ shows no tone: all of it is grey.
 - `EmailPreview` (`components/email-preview.tsx`) draws a message the way an inbox shows it: the
   subject and the sender on a small head, and the body under it as a sheet on the page ground, at
   a desktop width or a phone's. HTML is only ever drawn inside `EmailBodyFrame`, and a message
-  with no HTML shows its plain text. The version history of a template uses it. The template and
+  with no HTML shows its plain text. A message the frame cannot make safe is not drawn, and an
+  `EmptySlot` says so in its place (`docs/dashboard.md`, The platform, Receiving). The version history of a template uses it. The template and
   the broadcast studios show `EmailPreviewBoard` instead (The email editor).
 - Beside them, at the root of `components`: `Breadcrumbs`, `CommandMenu`, `PropertyList`,
   `Timeline`, `IconTile` and `UsageMeter`. A crumb with an `icon` is drawn as a small `ToneTag`,
@@ -651,7 +667,9 @@ shows no tone: all of it is grey.
   shows no tone, uses none. An `IconTile` takes an `icon`, or a `brand` for a
   company's mark in its own colours. A `UsageMeter` with `limit: null` counts something that has no
   limit: the number stands alone and no bar is drawn.
-- `PropertyList` is a list of facts in columns. With `variant={PROPERTY_LIST_VARIANTS.ROWS}` it
+- `PropertyList` is a list of facts in columns, each cut to one line. An item with `whole` is
+  written out in full on as many lines as it takes: what a person is about to confirm is never cut,
+  as on the assistant's card. With `variant={PROPERTY_LIST_VARIANTS.ROWS}` it
   is a row for each value a person takes somewhere else (`PropertyRow`): the label, the value and
   a button that is always there and says Copy. An item holds a `value`, or `tokens` for a value
   in code, which are drawn in the colours of a code sample and copied as plain text. The token
@@ -768,8 +786,8 @@ shows no tone: all of it is grey.
   the docs", which opens that page in a new tab. Guide lists the sections of the page's topic as
   links to them (`DASHBOARD_API_GUIDES`), and a screen with no topic has no Guide tab and starts
   on API. The docs content is fetched when the panel first opens, so the dashboard's own bundle
-  does not carry it. The panel opens beside the frame, where the assistant also opens, on the
-  same see-through ground, from the docs button (a book) every page gets from its layout through
+  does not carry it. The panel opens beside the page, where the assistant also opens, and brings
+  in the frame as the assistant does (The shell), from the docs button (a book) every page gets from its layout through
   `ShellActionsContext`, from the command menu and with the D key: not while typing, not under an
   open dialog or menu, and not as the second key of G then D. The same button and key close it,
   and so does Escape. The button shows the D on its face, like the main action shows its N, and
@@ -933,7 +951,8 @@ action on that everywhere").
   not on the page.
 - A `Collapsible` that is open when the page is built does not unfold as the page opens. The
   animation starts at zero times the measured height, and there is none until a script measured it.
-- The frame, the ask panel and the sidebar change size over 200ms.
+- The sidebar changes size over 200ms. A panel beside the page and the frame that comes with it
+  move together over 300ms (`SHELL_MOTION_CLASS`, The shell).
 - The theme wipe marks the root with `data-theme-wipe` while it runs, so the page column is part
   of the wipe and not of a page transition.
 - Everything that changes when it is pointed at changes over the same time and on the same curve,
@@ -1187,7 +1206,7 @@ legal and security pages, each with a link that opens it and its Markdown twin t
 
 Around every screen: the sidebar with the logo, the theme icon, the workspace switcher, the
 search, the plan card and the account menu (profile, docs, status, the design system and sign
-out), and a bar under the frame with "Ask anything" (which opens the ask panel, `mod+j`).
+out), and a bar at the foot of the window with "Ask anything" (which opens the ask panel, `mod+j`).
 
 The API reference is generated, not written by hand. The panel asks the API for its own list of
 methods (`methods.list`), `constants/dashboard-api.ts` says which namespaces belong to which page,
@@ -1397,7 +1416,13 @@ the window. The catalog shows the parts on their own at `/design-system/email-ed
   (`templates.render` swaps them in), and in what is left an image of someone else is drawn as
   the grey box a new image has, a `url(...)` in a `style` attribute or a sheet becomes `none`, a
   `background`, a `poster`, a `src` that is not an image and a `srcset` with such a part are taken
-  off, and an `@font-face` rule that names such a file is not loaded.
+  off, and an `@font-face` rule that names such a file is not loaded. Since 2026-12-23 the CSS is
+  read token by token, as a browser reads it, and not searched for `url(` alone: a name written with
+  escapes, an `image-set(...)`, a comment in the middle and an address in the paint attributes of an
+  SVG (`fill`, `mask`, `filter` and the like) are seen too. A declaration or a sheet that loads in a
+  way this reading does not know is left out whole, so what is new in CSS loads nothing until it is
+  added here (`DASHBOARD_DESIGN_CANVAS_CSS_TOKEN` and its neighbours). `test/design-canvas.test.ts`
+  in `apps/api` holds it.
 - **The preview** (`DashboardPreviewPane`) is a board, `EmailPreviewBoard`
   (`packages/ui/components/email-preview-board.tsx`): the same message in four frames side by
   side, desktop light, desktop dark, phone light and phone dark, each under its name. A frame is

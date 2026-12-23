@@ -14,7 +14,7 @@ use OpenSend\Laravel\Mail\OpenSendTransport;
 
 final class OpenSendServiceProvider extends ServiceProvider
 {
-    public const VERSION = '1.2.0';
+    public const VERSION = '1.3.0';
     public const NAME = 'opensend';
     public const CONFIG_TAG = 'opensend-config';
     public const WEBHOOK_ROUTE = 'opensend.webhook';

@@ -35,6 +35,13 @@ export const SETUP_TEST_UNIT_LINES: string[] = [
   'Restart=on-failure',
 ]
 
+export const SETUP_TEST_CERTIFICATE_LINES: string[] = [
+  'NoNewPrivileges=true',
+  'ProtectSystem=strict',
+  'ProtectHome=true',
+  'PrivateTmp=true',
+]
+
 export const SETUP_TEST_SHELLS: string[] = ['sh', 'bash']
 
 export const SETUP_TEST_SYNTAX_FLAG: string = '-n'
@@ -59,11 +66,14 @@ export const SETUP_TEST_QUIET_COMMANDS: string[] = [
   'apt-get',
   'systemctl',
   'useradd',
+  'runuser',
   'caddy',
   'gpg',
   'curl',
   'sleep',
 ]
+
+export const SETUP_TEST_ROOT_IN_DATA: RegExp = /^(?:install|chown|chmod|mkdir|cp|mv)\b.*\$DATA_DIR\//m
 
 export const SETUP_TEST_PACKAGE_COMMAND: string = 'apt-get'
 
@@ -208,6 +218,7 @@ export const CONTAINER_TEST_SETTINGS: string[] = [
   'TURNSTILE_SECRET_KEY',
   'SERVER_SIGN_UPS',
   'SERVER_PLAN_LIMITS',
+  'SERVER_PRIVATE_HOSTS',
 ]
 
 export const CONTAINER_TEST_SMTP_PORT: string = '${SMTP_PORT:-}'

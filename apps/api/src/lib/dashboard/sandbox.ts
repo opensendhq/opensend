@@ -1,5 +1,4 @@
 import {
-  DASHBOARD_ADDRESS_DOMAIN,
   DASHBOARD_LIMIT_IDS,
   DASHBOARD_USAGE_FIELD,
 } from '#api/constants/dashboard'
@@ -18,6 +17,7 @@ import {
   DASHBOARD_SANDBOX_ORPHAN_MS,
   DASHBOARD_SANDBOX_RUNS_PER_TICK,
   DASHBOARD_SANDBOX_STEPS,
+  DASHBOARD_SANDBOX_TICK_MS,
   DASHBOARD_SANDBOX_USAGE,
   dashboardSandboxAddress,
 } from '#api/constants/dashboard-sandbox'
@@ -33,6 +33,8 @@ import { emailMoved } from '#api/lib/dashboard/email-move'
 import { recipientsOf } from '#api/lib/dashboard/email-shape'
 import { refused, refusedBecause } from '#api/lib/dashboard/errors'
 import { planLimitsOf, workspaceNow } from '#api/lib/dashboard/plan-usage'
+import { senderDomainName } from '#api/lib/dashboard/sender'
+import { handBack, takeTurns } from '#api/lib/dashboard/turns'
 import type {
   DashboardContext,
   DashboardEmailRow,
@@ -104,7 +106,7 @@ export const sandboxDomainOf = async (
   context: DashboardContext,
   from: string,
 ): Promise<DashboardSendingDomain> => {
-  const name = DASHBOARD_ADDRESS_DOMAIN.exec(from)?.[1]?.toLowerCase()
+  const name = senderDomainName(from)
   if (!name) throw refused(DASHBOARD_REFUSALS.EMAIL_DOMAIN_MISSING)
   const found = await context.store.list(DASHBOARD_COLLECTIONS.DOMAINS, {
     workspaceId: context.actor.workspaceId,
@@ -262,10 +264,9 @@ const runSettled = async (
       await store.remove(DASHBOARD_COLLECTIONS.SANDBOX_RUNS, run.workspaceId, run.id)
       return
     }
-    await store.put(DASHBOARD_COLLECTIONS.SANDBOX_RUNS, {
-      ...run,
-      updatedAt: now,
-      dueAt: now + DASHBOARD_SANDBOX_GRACE_MS,
+    await store.adjust(DASHBOARD_COLLECTIONS.SANDBOX_RUNS, run.workspaceId, run.id, {
+      at: now,
+      set: { dueAt: now + DASHBOARD_SANDBOX_GRACE_MS },
     })
     return
   }
@@ -274,10 +275,9 @@ const runSettled = async (
     email.scheduledAt !== null &&
     email.scheduledAt > now
   if (waiting) {
-    await store.put(DASHBOARD_COLLECTIONS.SANDBOX_RUNS, {
-      ...run,
-      updatedAt: now,
-      dueAt: email.scheduledAt,
+    await store.adjust(DASHBOARD_COLLECTIONS.SANDBOX_RUNS, run.workspaceId, run.id, {
+      at: now,
+      set: { dueAt: email.scheduledAt },
     })
     return
   }
@@ -286,10 +286,11 @@ const runSettled = async (
     (email.status === DASHBOARD_EMAIL_STATUSES.QUEUED ||
       email.status === DASHBOARD_EMAIL_STATUSES.SCHEDULED)
   if (open) {
-    let row = email
+    let row: DashboardEmailRow | null = email
     for (const step of sandboxStepsOf(email)) {
       const status = DASHBOARD_PLATFORM_EVENT_STATUSES[step.type]
       if (!status) continue
+      if (!row) break
       row = await emailMoved(store, ports, row, {
         id: `${email.id}${DASHBOARD_SANDBOX_EVENT_SEPARATOR}${step.type}`,
         type: step.type,
@@ -358,6 +359,11 @@ export const advanceSandbox = async (
     now + DASHBOARD_SANDBOX_LEASE_MS,
     DASHBOARD_SANDBOX_RUNS_PER_TICK,
   )
-  for (const run of due) await runSettled(store, ports, run)
-  return due.length
+  const left = await takeTurns(
+    due,
+    { lanes: 1, until: now + DASHBOARD_SANDBOX_TICK_MS, now: ports.now },
+    (run) => runSettled(store, ports, run),
+  )
+  await handBack(store, DASHBOARD_COLLECTIONS.SANDBOX_RUNS, left, ports.now)
+  return due.length - left.length
 }

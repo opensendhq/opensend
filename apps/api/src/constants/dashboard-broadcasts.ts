@@ -19,6 +19,7 @@ export const DASHBOARD_BROADCAST_NOT_STARTED: DashboardBroadcastProgress = {
   going: [],
   aside: {},
   pausedReason: null,
+  unverifiedSince: null,
 }
 
 export const DASHBOARD_BROADCAST_CHUNK: number = 25

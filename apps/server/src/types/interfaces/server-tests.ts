@@ -59,6 +59,12 @@ export interface ServerTestEngine {
   key: string
 }
 
+export interface ServerTestAsk {
+  url: string
+  host: string | null
+  name: string | undefined
+}
+
 export interface ServerTestTable {
   name: string
 }

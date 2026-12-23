@@ -50,11 +50,19 @@ export const EMAIL_FRAME_IMAGE_PROTOCOLS: string[] = ['https:', 'http:']
 export const EMAIL_FRAME_SOURCE_UNSAFE: RegExp = /[\s;,'"]/
 
 export const EMAIL_FRAME_DROPPED_TAGS: string =
-  'script,iframe,frame,frameset,object,embed,applet,base,link,meta,portal'
+  'script,iframe,frame,frameset,object,embed,applet,base,link,meta,portal,template,set,animate'
+
+export const EMAIL_FRAME_READINGS: number = 6
+
+export const EMAIL_FRAME_FIRST_BREAK_TAGS: string = 'pre,textarea,listing'
+
+export const EMAIL_FRAME_LINE_BREAK: string = '\n'
 
 export const EMAIL_FRAME_LINK_ATTRIBUTES: string[] = ['href', 'xlink:href']
 
 export const EMAIL_FRAME_LINK_TAGS: string[] = ['a', 'area']
+
+export const EMAIL_FRAME_DRAWN_IMAGE_TAGS: string[] = ['image', 'feImage']
 
 export const EMAIL_FRAME_URL_ATTRIBUTES: string[] = [
   'src',
@@ -70,6 +78,7 @@ export const EMAIL_FRAME_URL_ATTRIBUTES: string[] = [
   'longdesc',
   'manifest',
   'codebase',
+  'attributionsrc',
 ]
 
 export const EMAIL_FRAME_EVENT_PREFIX: string = 'on'
@@ -109,7 +118,7 @@ export const EMAIL_FRAME_SCHEME_META: string =
 export const EMAIL_FRAME_SCHEME_DARK: RegExp = /\bdark\b/i
 
 export const EMAIL_FRAME_SCHEME_DECLARATION: RegExp =
-  /(?:^|[^-\w])(?:supported-color-schemes|color-scheme)\s*:[^;}]*\bdark\b/i
+  /(?:^|[^-\w])(?:supported-color-schemes|color-scheme)\s*:[^;:}]*\bdark\b/i
 
 export const EMAIL_FRAME_COLOR_DECLARATION: RegExp =
   /(?:^|[^-\w])(?:background(?:-color|-image)?|color)\s*:/i

@@ -7,6 +7,7 @@ import { instanceUserCount, makeInstanceOwner } from '#api/lib/dashboard/instanc
 import { dashboardPlatformFor, dashboardPortsFor } from '#api/lib/dashboard/ports'
 import { dashboardStoreFor } from '#api/lib/dashboard/store'
 import { dashboardGroupApp } from '#api/routes/dashboard-group'
+import { joinedInvitations } from '#api/testing/invitations'
 import { sqliteD1 } from '#api/testing/sqlite-d1'
 import type { DashboardEnv } from '#api/types/interfaces/dashboard'
 
@@ -72,18 +73,16 @@ const worldOf = (signUps: string) => {
     }
     const askCode = (email: string) =>
       call('POST', API_PATHS.DASHBOARD_AUTH_SEND_CODE, { email, type: 'sign-in' })
-    const withCode = async (email: string) => {
-      const asked = await askCode(email)
-      if (asked.status !== 200) return asked
-      const shown = await call(
-        'GET',
-        `${API_PATHS.DASHBOARD_SIGN_IN_DEV_CODE}?email=${encodeURIComponent(email)}`,
-      )
-      return call('POST', API_PATHS.DASHBOARD_AUTH_SIGN_IN_CODE, { email, otp: shown.body?.code })
+    const codeShown = async (email: string): Promise<string | null> => {
+      expect(await askCode(email)).toEqual({ status: 200, body: { success: true } })
+      const place = `${API_PATHS.DASHBOARD_SIGN_IN_DEV_CODE}?email=${encodeURIComponent(email)}`
+      return (await call('GET', place)).body.code
     }
+    const withCode = async (email: string) =>
+      call('POST', API_PATHS.DASHBOARD_AUTH_SIGN_IN_CODE, { email, otp: await codeShown(email) })
     const withPassword = (email: string, password: string) =>
       call('POST', API_PATHS.DASHBOARD_AUTH_SIGN_IN_PASSWORD, { email, password })
-    return { call, askCode, withCode, withPassword }
+    return { call, codeShown, withCode, withPassword }
   }
 
   const invitedBy = async () => {
@@ -109,16 +108,15 @@ describe('an invitation that is seven days old', () => {
   test('no longer lets its address into a server that is closed to new accounts', async () => {
     const { env, browser, invitedBy, aged } = worldOf('closed')
     const { workspaceId, memberId } = await invitedBy()
-    await aged(workspaceId, memberId, 6)
-    expect((await browser().askCode(INVITED)).status).toBe(200)
     await aged(workspaceId, memberId, 8)
-    const late = await browser().askCode(INVITED)
-    expect(late.status).toBe(403)
-    expect(late.body.code).toBe('sign_ups_closed')
+    expect(await browser().codeShown(INVITED)).toBeNull()
     expect(await instanceUserCount(env)).toBe(1)
+    await aged(workspaceId, memberId, 6)
+    expect((await browser().withCode(INVITED)).status).toBe(200)
+    expect(await instanceUserCount(env)).toBe(2)
   })
 
-  test('no longer joins the workspace for someone who signs in by code, until it is sent again', async () => {
+  test('no longer lets someone who signs in join the workspace, until it is sent again', async () => {
     const { browser, invitedBy, aged } = worldOf('open')
     const { owner, workspaceId, memberId } = await invitedBy()
     await aged(workspaceId, memberId, 8)
@@ -128,6 +126,9 @@ describe('an invitation that is seven days old', () => {
     const own = await linus.call('GET', API_PATHS.DASHBOARD_WORKSPACE)
     expect(own.status).toBe(200)
     expect(own.body.id).not.toBe(workspaceId)
+    const late = fillPath(API_PATHS.DASHBOARD_ACCOUNT_INVITATION_JOIN, { id: memberId })
+    const tried = await linus.call('POST', late)
+    expect([tried.status, tried.body.error.code]).toEqual([404, 'invitation_gone'])
     const waiting = await owner.call('GET', API_PATHS.DASHBOARD_MEMBERS)
     expect(waiting.body.data.map((member: any) => member.status).sort()).toEqual(['active', 'invited'])
 
@@ -135,6 +136,7 @@ describe('an invitation that is seven days old', () => {
     expect((await owner.call('PATCH', member, { resend: true })).status).toBe(200)
     const again = browser()
     expect((await again.withCode(INVITED)).status).toBe(200)
+    expect(await joinedInvitations(again.call)).toEqual([200])
     const joined = await owner.call('GET', API_PATHS.DASHBOARD_MEMBERS)
     expect(joined.body.data.map((entry: any) => entry.status)).toEqual(['active', 'active'])
   })

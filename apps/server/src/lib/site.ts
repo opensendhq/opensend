@@ -6,9 +6,11 @@ import {
   SERVER_SHARED_FOLDERS,
   SERVER_SHARED_HEADERS,
   SERVER_SITE_FALLBACK,
+  SERVER_SITE_HEADERS,
   SERVER_SITE_INDEX,
   SERVER_SITE_METHODS,
   SERVER_SITE_MISSING,
+  SERVER_SITE_SECURE_HEADERS,
 } from '#server/constants/server'
 import { SERVER_PATHS } from '#server/constants/server-paths'
 
@@ -35,10 +37,14 @@ const pathOf = (request: Request): string | null => {
   }
 }
 
-export const siteHandler = (folder: string | null): ((request: Request) => Response) => {
+export const siteHandler = (
+  folder: string | null,
+  secure: boolean,
+): ((request: Request) => Response) => {
   const root = folder ? resolve(folder) : null
   const index = root ? join(root, SERVER_SITE_INDEX) : null
   const fallback = root ? join(root, SERVER_SITE_FALLBACK) : null
+  const headers = secure ? SERVER_SITE_SECURE_HEADERS : SERVER_SITE_HEADERS
 
   return (request) => {
     if (!root || !index || !isFile(index)) return new Response(SERVER_SITE_MISSING, { status: 404 })
@@ -51,14 +57,14 @@ export const siteHandler = (folder: string | null): ((request: Request) => Respo
       const cached = path.startsWith(SERVER_PATHS.ASSETS) ? SERVER_CACHE_ASSETS : SERVER_CACHE_PAGE
       const shared = SERVER_SHARED_FOLDERS.some((folder) => path.startsWith(folder))
       return new Response(Bun.file(target), {
-        headers: { 'Cache-Control': cached, ...(shared ? SERVER_SHARED_HEADERS : {}) },
+        headers: { ...headers, 'Cache-Control': cached, ...(shared ? SERVER_SHARED_HEADERS : {}) },
       })
     }
     if (path.startsWith(SERVER_PATHS.ASSETS)) return new Response(null, { status: 404 })
     const page = inside || target === root ? join(target, SERVER_SITE_INDEX) : null
     const shell = fallback && isFile(fallback) ? fallback : index
     return new Response(Bun.file(page && isFile(page) ? page : shell), {
-      headers: { 'Cache-Control': SERVER_CACHE_PAGE },
+      headers: { ...headers, 'Cache-Control': SERVER_CACHE_PAGE },
     })
   }
 }

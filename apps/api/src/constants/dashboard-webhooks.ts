@@ -14,6 +14,18 @@ import type { DashboardWebhookEvent } from '#api/types/types/dashboard-sets'
 
 export const DASHBOARD_WEBHOOK_TIMEOUT_MS: number = 5_000
 
+export const DASHBOARD_WEBHOOK_LANES: number = 5
+
+export const DASHBOARD_WEBHOOKS_PER_ROUND: number = 200
+
+export const DASHBOARD_WEBHOOK_ROUNDS_PER_TICK: number = 5
+
+export const DASHBOARD_WEBHOOK_TICK_MS: number = 30_000
+
+export const DASHBOARD_WEBHOOK_LEASE_MS: number = 120_000
+
+export const DASHBOARD_WEBHOOK_LOG_SCOPE: string = 'webhooks'
+
 export const DASHBOARD_WEBHOOK_BACKOFF_MS: readonly number[] = [
   60_000, 300_000, 1_800_000, 7_200_000, 28_800_000,
 ]
@@ -219,7 +231,7 @@ export const DASHBOARD_WEBHOOK_PROTOCOL: string = 'https:'
 export const DASHBOARD_WEBHOOK_HOST_DOT: string = '.'
 
 export const DASHBOARD_WEBHOOK_PRIVATE_HOST: RegExp =
-  /^(?:\d{1,3}(?:\.\d{1,3}){3}|\[.*\]|localhost|.*\.(?:localhost|local|internal|lan|home|corp))$/
+  /^(?:\d{1,3}(?:\.\d{1,3}){3}|\[.*\]|[^.]*|.*\.(?:localhost|localdomain|local|internal|intranet|private|lan|home|corp|arpa))\.*$/
 
 export const DASHBOARD_WEBHOOK_SVIX_ID_HEADER: string = 'svix-id'
 

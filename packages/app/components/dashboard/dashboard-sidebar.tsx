@@ -36,19 +36,26 @@ import {
   DASHBOARD_WORKSPACE_CREATE_ACTION_ID,
   DASHBOARD_WORKSPACE_UNPAID_CAPTION,
 } from '@/constants/dashboard-workspace-copy'
+import {
+  DASHBOARD_INVITATIONS_ACTION,
+  DASHBOARD_INVITATIONS_ACTION_ID,
+  dashboardInvitationsWaiting,
+} from '@/constants/dashboard-invitations'
 import { dashboardWorkspaceGroups } from '@/constants/dashboard-settings-tabs'
+import { useDashboardInvitations } from '@/hooks/use-dashboard-invitations'
 import { useDashboardSettingsTabs } from '@/hooks/use-dashboard-settings-tabs'
 import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
 import { DASHBOARD_SENDING_LIMITS } from '@repo/api/constants/dashboard-plans'
 import { limitItemOf } from '@/lib/dashboard-rows'
 import { dashboardSignInPath } from '@/lib/dashboard-session'
 import type { DashboardSidebarProps } from '@/types/interfaces/dashboard'
-import { Plus } from '@phosphor-icons/react'
+import { EnvelopeSimple, Plus } from '@phosphor-icons/react'
 import { DASHBOARD_UNPAID_PLAN } from '@repo/api/constants/dashboard-defaults'
 import { DASHBOARD_ACTOR_KINDS } from '@repo/api/constants/dashboard-sets'
 import { dashboardAuth } from '@repo/client/lib/dashboard-auth'
 import { chooseWorkspace } from '@repo/client/lib/dashboard-workspace'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { AnimatedNumber } from '@repo/ui/components/animated-number'
 import { ProductLogo } from '@repo/ui/components/product-logo'
 import { ProductMark } from '@repo/ui/components/product-mark'
 import { ShellBrand } from '@repo/ui/components/shell/shell-brand'
@@ -78,6 +85,8 @@ export function DashboardSidebar({ activeId, onSearch }: DashboardSidebarProps) 
   const current = useDashboardWorkspace()
   const workspace = current.data
   const failed = current.isError && !workspace
+  const person = workspace?.viewer.kind === DASHBOARD_ACTOR_KINDS.SESSION
+  const waiting = useDashboardInvitations(person).data?.invitations.length ?? 0
   const [creating, setCreating] = useState(false)
   const account = useQuery(
     api.account.get.queryOptions({}, { refetchInterval: DASHBOARD_LIVE_MS.SLOW }),
@@ -89,9 +98,11 @@ export function DashboardSidebar({ activeId, onSearch }: DashboardSidebarProps) 
         caption:
           (entry.id === workspace?.id ? workspace.plan.id : entry.plan) === DASHBOARD_UNPAID_PLAN.id
             ? DASHBOARD_WORKSPACE_UNPAID_CAPTION()
-            : entry.role
-              ? DASHBOARD_SETTINGS_ROLE_DETAILS[entry.role].label()
-              : undefined,
+            : waiting > 0
+              ? dashboardInvitationsWaiting(waiting)
+              : entry.role
+                ? DASHBOARD_SETTINGS_ROLE_DETAILS[entry.role].label()
+                : undefined,
         imageUrl: entry.image,
       }))
     : [
@@ -102,17 +113,33 @@ export function DashboardSidebar({ activeId, onSearch }: DashboardSidebarProps) 
           imageUrl: workspace?.image,
         },
       ]
-  const workspaceActions: ShellMenuAction[] =
-    workspace?.viewer.kind === DASHBOARD_ACTOR_KINDS.SESSION
+  const invitationActions: ShellMenuAction[] =
+    waiting > 0
       ? [
           {
-            id: DASHBOARD_WORKSPACE_CREATE_ACTION_ID,
-            label: DASHBOARD_WORKSPACE_CREATE_ACTION(),
-            icon: Plus,
-            onSelect: () => setCreating(true),
+            id: DASHBOARD_INVITATIONS_ACTION_ID,
+            label: DASHBOARD_INVITATIONS_ACTION(),
+            icon: EnvelopeSimple,
+            href: APP_PATHS.DASHBOARD_INVITATION,
+            mark: (
+              <span className="text-muted-foreground ms-auto font-mono text-xs tabular-nums">
+                <AnimatedNumber value={waiting} />
+              </span>
+            ),
           },
         ]
       : []
+  const workspaceActions: ShellMenuAction[] = person
+    ? [
+        ...invitationActions,
+        {
+          id: DASHBOARD_WORKSPACE_CREATE_ACTION_ID,
+          label: DASHBOARD_WORKSPACE_CREATE_ACTION(),
+          icon: Plus,
+          onSelect: () => setCreating(true),
+        },
+      ]
+    : []
   const user: ShellUser = workspace
     ? {
         id: workspace.viewer.email,

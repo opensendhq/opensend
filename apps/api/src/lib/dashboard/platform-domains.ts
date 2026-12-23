@@ -20,7 +20,7 @@ import { refused, refusedBecause } from '#api/lib/dashboard/errors'
 import { platformFailureOf, platformUnreachable } from '#api/lib/dashboard/platform'
 import type {
   DashboardDomainLinked,
-  DashboardDomainPort,
+  DashboardAccountDomainPort,
   DashboardDomainRecordRow,
   DashboardDomainRow,
 } from '#api/types/interfaces/dashboard'
@@ -72,14 +72,22 @@ const refusalOf = (error: unknown) =>
     ? refused(DASHBOARD_REFUSALS.PLATFORM_UNREACHABLE)
     : refusedBecause(DASHBOARD_REFUSALS.DOMAIN_REFUSED, DASHBOARD_PLATFORM_DOMAIN_HINT)
 
+const heldIdOf = async (
+  api: DashboardPlatformClient,
+  name: string,
+  apiKey: string,
+): Promise<string | null> => {
+  const listed = await api.domains.listAll({ q: name, apiKey })
+  return listed.find((domain) => domain.domain.toLowerCase() === name)?.id ?? null
+}
+
 const heldDomain = async (
   api: DashboardPlatformClient,
   name: string,
   apiKey: string,
 ): Promise<DomainDetailResource | null> => {
-  const listed = await api.domains.listAll({ q: name, apiKey })
-  const held = listed.find((domain) => domain.domain.toLowerCase() === name)
-  return held ? api.domains.get(held.id, { apiKey }) : null
+  const id = await heldIdOf(api, name, apiKey)
+  return id ? api.domains.get(id, { apiKey }) : null
 }
 
 const createdDomain = async (
@@ -125,7 +133,7 @@ const routedTo = async (
   }
 }
 
-export const platformDomains = (platform: DashboardPlatform): DashboardDomainPort => {
+export const platformDomains = (platform: DashboardPlatform): DashboardAccountDomainPort => {
   const routeOf = async (
     api: DashboardPlatformClient,
     domain: DashboardDomainRow,
@@ -143,6 +151,15 @@ export const platformDomains = (platform: DashboardPlatform): DashboardDomainPor
   }
 
   return {
+    held: async (domain) => {
+      const apiKey = await platform.keyFor(domain.workspaceId)
+      const api = await platform.client()
+      try {
+        return (await heldIdOf(api, domain.name, apiKey)) !== null
+      } catch (error) {
+        throw refusalOf(error)
+      }
+    },
     add: async (domain) => {
       const apiKey = await platform.keyFor(domain.workspaceId)
       const api = await platform.client()

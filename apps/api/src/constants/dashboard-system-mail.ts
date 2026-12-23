@@ -6,6 +6,10 @@ import {
   DASHBOARD_EMAIL_NEW_SLOT,
 } from '#api/constants/dashboard-account'
 import { DASHBOARD_NOTICE_LETTER_SAMPLES } from '#api/constants/dashboard-notices'
+import {
+  DASHBOARD_DATABASE_MAX_BYTES,
+  DASHBOARD_DATABASE_SHARE_SLOT,
+} from '#api/constants/dashboard-text'
 import { APP_PATHS } from '#api/constants/app-paths'
 import { fillPath } from '#api/constants/paths'
 import { PRODUCT_NAME, PRODUCT_SITE_URL } from '#api/constants/product-config'
@@ -115,9 +119,9 @@ export const DASHBOARD_INVITATION_LETTER: DashboardSystemLetter = {
   title: 'Join {{workspace}}',
   lines: [
     `{{inviter}} invited you to {{workspace}} on ${PRODUCT_NAME}.`,
-    'Sign in with this address to join.',
+    'Sign in with this address, then choose whether to join. Nothing happens until you do.',
   ],
-  action: { label: 'Sign in to join', href: '{{link}}' },
+  action: { label: 'See the invitation', href: '{{link}}' },
   notes: ['If you do not know {{inviter}}, you can ignore this email.'],
 }
 
@@ -262,6 +266,27 @@ export const DASHBOARD_ACCOUNT_DELETED_LETTER: DashboardSystemLetter = {
   notes: ['If you did not delete it, reply to this email right away.'],
 }
 
+export const DASHBOARD_DATABASE_LETTER: DashboardSystemLetter = {
+  id: 'database-crowded',
+  subject: `The ${PRODUCT_NAME} database is {{${DASHBOARD_DATABASE_SHARE_SLOT}}} percent full`,
+  preview: 'Workspaces on the free plan can write nothing new until there is room.',
+  eyebrow: 'Service',
+  title: 'The database is filling up',
+  lines: [
+    `The database that every workspace shares is {{${DASHBOARD_DATABASE_SHARE_SLOT}}} percent full. It can hold ${DASHBOARD_DATABASE_MAX_BYTES / 1_000_000_000} GB, and once it is full nobody can send, receive or sign in.`,
+    'Until there is room again, workspaces on the free plan can read and delete but write nothing new. Paid workspaces go on as before.',
+  ],
+  notes: ['This comes once a day for as long as the database is that full.'],
+}
+
+export const DASHBOARD_SECRET_LETTERS: DashboardSystemLetter[] = [
+  DASHBOARD_CODE_LETTER,
+  DASHBOARD_EMAIL_CODE_LETTER,
+  DASHBOARD_PASSWORD_RESET_LETTER,
+]
+
+export const DASHBOARD_SECRET_LETTER_TEXT_MAX: number = 10_000
+
 export const DASHBOARD_TWO_FACTOR_LETTERS: DashboardSystemLetter[] = [
   DASHBOARD_TWO_FACTOR_ON_LETTER,
   DASHBOARD_TWO_FACTOR_OFF_LETTER,
@@ -276,7 +301,7 @@ export const DASHBOARD_SYSTEM_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
     values: {
       workspace: 'Acme',
       inviter: 'Ada Lovelace',
-      link: `https://example.com${APP_PATHS.DASHBOARD_SIGN_IN}`,
+      link: `https://example.com${APP_PATHS.DASHBOARD_INVITATION}`,
     },
   },
   { letter: DASHBOARD_TWO_FACTOR_ON_LETTER, values: {}, label: 'Two-factor on' },
@@ -304,6 +329,11 @@ export const DASHBOARD_SYSTEM_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
   },
   { letter: DASHBOARD_TWO_FACTOR_RESET_LETTER, values: {}, label: 'Two-factor turned off by the team' },
   { letter: DASHBOARD_ACCOUNT_DELETED_LETTER, values: {}, label: 'Account deleted' },
+  {
+    letter: DASHBOARD_DATABASE_LETTER,
+    values: { [DASHBOARD_DATABASE_SHARE_SLOT]: '81' },
+    label: 'Database nearly full, to the team',
+  },
   {
     letter: DASHBOARD_PASSWORD_RESET_LETTER,
     values: {

@@ -10,7 +10,7 @@ export const OPENSEND_INPUTS: Record<string, OpenSendInputField[]> = {
     { name: 'subject', kind: 'text', required: false, description: 'The subject line. Needed unless a template gives one.' },
     { name: 'html', kind: 'text', required: false, description: 'The message as HTML. It is ignored with a template, whose HTML is sent in its place.' },
     { name: 'text', kind: 'text', required: false, description: 'The message as plain text. Send it with `html`, or alone. With a template it replaces the plain text of the template.' },
-    { name: 'headers', kind: 'json', required: false, description: 'Extra headers for the message, by name. Up to 20, and not the ones the platform writes itself.' },
+    { name: 'headers', kind: 'json', required: false, description: 'Extra headers for the message, by name. Up to 20, and not the ones the platform writes itself. `In-Reply-To` and `References` join the email to the one it answers. The platform our cloud sends through does not take those two yet, so there the email goes out without them.' },
     { name: 'tags', kind: 'json', required: false, description: 'Labels of your own for the email, by name, such as `{ "campaign": "welcome" }`. Up to 10, and each name and value is 1 to 256 letters, digits, `_` or `-`. They come back on the email and in webhooks.' },
     { name: 'template', kind: 'json', required: false, description: 'A published template to build the email from. Its HTML takes the place of `html`, and its subject, plain text, sender and reply address are used when you give none.' },
     { name: 'topicId', kind: 'text', required: false, description: 'The id of a topic to send the email on. Each address in `to`, `cc` and `bcc` is then checked by itself: a contact who is unsubscribed or does not get the topic is left out, and an address that is no contact follows the default of the topic. When nobody in `to` is left, the email is not sent and is kept as `failed`. With `scheduledAt` the check is made again when that time comes.' },
@@ -341,7 +341,7 @@ export const OPENSEND_INPUTS: Record<string, OpenSendInputField[]> = {
     { name: 'id', kind: 'text', required: true, description: 'The id or the name of the event.' },
   ],
   'metrics.get': [
-    { name: 'range', kind: 'text', required: false, description: 'The period to count: `today`, `week`, `month`, `year`, `all` or `custom`. Without it you get the last month.' },
+    { name: 'range', kind: 'text', required: false, description: 'The period to count: `today`, `week`, `month`, `year`, `all` or `custom`, which holds 3,660 days at most. Without it you get the last month.' },
     { name: 'from', kind: 'text', required: false, description: 'The first day of a `custom` period, as a date such as `2026-11-01`.' },
     { name: 'to', kind: 'text', required: false, description: 'The last day of a `custom` period, as a date such as `2026-11-30`.' },
     { name: 'domain', kind: 'text', required: false, description: 'Only mail sent from this domain.' },

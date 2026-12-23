@@ -1,5 +1,8 @@
 import { DASHBOARD_SERVER_CLOUDFLARE_NAME } from '@/constants/dashboard-server'
 import { docsTable } from '@/constants/docs'
+import { DOCS_HEADS } from '@/constants/docs-heads'
+import { DOCS_HOSTING_PLATFORM_SECTION } from '@/constants/docs-hosting'
+import { docsPagePath } from '@/constants/docs-nav'
 import { SITE_SETTING_SENDER } from '@/constants/site'
 import { SITE_SELF_HOST_ENV } from '@/constants/site-self-host-env'
 import { siteSettingTokens } from '@/lib/site-setting-tokens'
@@ -37,6 +40,8 @@ import { m } from '@repo/messages/paraglide/messages'
 import { TOKEN_KINDS } from '@repo/ui/constants/docs'
 import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
 import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
+
+export const SITE_PLATFORM_DOCS: string = `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_PLATFORM_SECTION}`
 
 export const SITE_PLATFORM_ENV_PREFIX: string = APP_SLUG.toUpperCase()
 

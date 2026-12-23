@@ -49,7 +49,7 @@ export function DashboardProfileAccount() {
   const person = viewer?.kind === DASHBOARD_ACTOR_KINDS.SESSION
   const [draft, setDraft] = useState<string | null>(null)
   const [changing, setChanging] = useState(false)
-  const secondStep = useDashboardTwoFactor().data?.enabled === true
+  const twoFactor = useDashboardTwoFactor().data
   const saved = viewer?.name ?? ''
   const name = draft ?? saved
   const changed = name.trim() !== '' && name.trim() !== saved
@@ -160,7 +160,8 @@ export function DashboardProfileAccount() {
         open={changing}
         onOpenChange={setChanging}
         current={viewer?.email ?? ''}
-        secondStep={secondStep}
+        secondStep={twoFactor?.enabled === true}
+        fresh={twoFactor?.fresh !== false}
       />
     </>
   )

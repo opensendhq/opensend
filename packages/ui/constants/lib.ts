@@ -226,6 +226,10 @@ export const CSV_QUOTE: RegExp = /"/g
 
 export const CSV_FORMULA_START: RegExp = /^[=+\-@\t\r]/
 
+export const CSV_FORMULA_INSIDE: RegExp = /([;\t\r\n])(?=[=+\-@\t\r])/g
+
+export const CSV_FORMULA_GUARD: string = "$1'"
+
 export const CSV_SEPARATORS: string[] = [',', ';', '\t']
 
 export const CSV_QUOTE_MARK: string = '"'

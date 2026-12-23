@@ -108,10 +108,14 @@ export interface DashboardOauthWorkspace {
   allowed: boolean
 }
 
-export interface DashboardOauthRequestView {
+export interface DashboardOauthParty {
   client: string
   redirectHost: string
   local: boolean
+  app: boolean
+}
+
+export interface DashboardOauthRequestView extends DashboardOauthParty {
   access: DashboardKeyAccessLevel
   signedIn: boolean
   confirm: boolean

@@ -8,6 +8,7 @@ import {
   DASHBOARD_SURFACE_ORIGIN,
   DASHBOARD_SURFACE_PATHS,
   SITE_SURFACE_ORIGIN,
+  SURFACE_LEADING_SLASHES,
 } from '@/constants/web-surfaces'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import {
@@ -40,6 +41,13 @@ export const DASHBOARD_NO_REDIRECT_PARAM: string = 'noredirect'
 
 export const DASHBOARD_SITE_HREF: string = `${APP_PATHS.HOME}?${DASHBOARD_NO_REDIRECT_PARAM}=1`
 
+export const DASHBOARD_PAYMENT_TOKEN_PARAM: string = 'customer_session_token'
+
+export const DASHBOARD_BOOT_TOKEN_DROPPED: string = [
+  `try{var T='${DASHBOARD_PAYMENT_TOKEN_PARAM}',u=new URL(location.href);`,
+  "if(u.searchParams.has(T)){u.searchParams.delete(T);history.replaceState(history.state,'',u)}}catch(e){}",
+].join('')
+
 export const DASHBOARD_BOOT_REDIRECT: string = [
   "try{var h=location.pathname.replace(/\\/+$/,''),",
   `k=/(^|;\\s*)${DASHBOARD_SIGNED_IN_COOKIE}=${DASHBOARD_SIGNED_IN_VALUE}(;|$)/.test(document.cookie),`,
@@ -51,7 +59,7 @@ export const DASHBOARD_BOOT_REDIRECT: string = [
   `P=${JSON.stringify(DASHBOARD_SURFACE_PATHS)},O=${JSON.stringify(DASHBOARD_SIGN_IN_SURFACE_PATHS)},`,
   `H=${JSON.stringify(DASHBOARD_HANDOVER_PATHS)},q=location.search+location.hash,`,
   "m=function(l){for(var i=0;i<l.length;i++)if(h===l[i]||h.indexOf(l[i]+'/')===0)return true;return false};",
-  "if(h===L||h.indexOf(L+'/')===0)g((D?'':A)+(h.slice(L.length)||'/')+q);",
+  `if(h===L||h.indexOf(L+'/')===0)g((D?'':A)+(h.slice(L.length).replace(${SURFACE_LEADING_SLASHES.toString()},'/')||'/')+q);`,
   "else if(D){if(h!==''&&!m(P)){if(S)g(S+location.pathname+q)}",
   `else if(!m(O)&&!k)g('${APP_PATHS.DASHBOARD_SIGN_IN}?${DASHBOARD_SIGN_IN_NEXT_PARAM}='+encodeURIComponent(location.pathname+location.search));`,
   `else if(h==='${APP_PATHS.DASHBOARD_SIGN_IN}'&&k)g(${DASHBOARD_SIGN_IN_INTERNAL.toString()}.test(n)?n:'${APP_PATHS.DASHBOARD}')}`,
@@ -61,6 +69,7 @@ export const DASHBOARD_BOOT_REDIRECT: string = [
 ].join('')
 
 export const DASHBOARD_PREPAINT: string = [
+  DASHBOARD_BOOT_TOKEN_DROPPED,
   DASHBOARD_BOOT_REDIRECT,
   `try{var t=localStorage.getItem('${DASHBOARD_THEME_STORE}'),`,
   "s=matchMedia('(prefers-color-scheme:dark)').matches,",

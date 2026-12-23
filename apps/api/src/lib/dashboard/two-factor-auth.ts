@@ -1,3 +1,4 @@
+import { DASHBOARD_AUTH_SIGN_OUT_OTHERS_PATH } from '#api/constants/dashboard-auth'
 import { DASHBOARD_AUTH_REFUSALS, DASHBOARD_HTTP_METHODS } from '#api/constants/dashboard-sets'
 import {
   DASHBOARD_TWO_FACTOR_OFF_LETTER,
@@ -10,7 +11,7 @@ import {
   DASHBOARD_TWO_FACTOR_ENABLE_PATH,
   DASHBOARD_TWO_FACTOR_FIELDS,
   DASHBOARD_TWO_FACTOR_CHECKS,
-  DASHBOARD_TWO_FACTOR_FRESH_MS,
+  DASHBOARD_FRESH_SIGN_IN_MS,
   DASHBOARD_TWO_FACTOR_PATH,
   DASHBOARD_TWO_FACTOR_PLUGIN,
   DASHBOARD_TWO_FACTOR_PROGRAMS_PATH,
@@ -23,6 +24,7 @@ import {
   DASHBOARD_TWO_FACTOR_VERIFY_PATH,
 } from '#api/constants/dashboard-two-factor'
 import { authRefusal, authRefusalBody } from '#api/lib/dashboard/auth-refusal'
+import { otherSessionsEnded } from '#api/lib/dashboard/other-sessions'
 import { isoOrNull } from '#api/lib/dashboard/page'
 import {
   confirmTwoFactor,
@@ -120,17 +122,10 @@ export const dashboardTwoFactor = (deps: DashboardTwoFactorDeps) => {
     return attempt
   }
 
-  const othersSignedOut = async (
+  const othersSignedOut = (
     ctx: GenericEndpointContext,
     held: DashboardTwoFactorHeld,
-  ): Promise<void> => {
-    const sessions = await ctx.context.internalAdapter.listSessions(held.userId)
-    for (const session of sessions) {
-      if (session.token !== held.token) {
-        await ctx.context.internalAdapter.deleteSession(session.token)
-      }
-    }
-  }
+  ): Promise<void> => otherSessionsEnded(ctx.context.adapter, held.userId, held.token)
 
   return {
     id: DASHBOARD_TWO_FACTOR_PLUGIN,
@@ -163,6 +158,14 @@ export const dashboardTwoFactor = (deps: DashboardTwoFactorDeps) => {
       },
     ],
     endpoints: {
+      signOutOthers: createAuthEndpoint(
+        DASHBOARD_AUTH_SIGN_OUT_OTHERS_PATH,
+        { method: DASHBOARD_HTTP_METHODS.POST },
+        async (ctx) => {
+          await othersSignedOut(ctx, await personOf(ctx))
+          return ctx.json({ signedOut: true })
+        },
+      ),
       twoFactorStatus: createAuthEndpoint(
         DASHBOARD_TWO_FACTOR_PATH,
         { method: DASHBOARD_HTTP_METHODS.GET },
@@ -192,7 +195,7 @@ export const dashboardTwoFactor = (deps: DashboardTwoFactorDeps) => {
             enabled: held.enabled,
             enabledAt: isoOrNull(row?.confirmedAt ?? null),
             backupCodes: row?.backupCodes.length ?? 0,
-            fresh: now - held.createdAt <= DASHBOARD_TWO_FACTOR_FRESH_MS,
+            fresh: now - held.createdAt <= DASHBOARD_FRESH_SIGN_IN_MS,
             required: await requiredBy(store, held.userId),
             programs: row?.confirmedAt !== null && row?.programs === true,
           }
@@ -205,7 +208,7 @@ export const dashboardTwoFactor = (deps: DashboardTwoFactorDeps) => {
         async (ctx) => {
           const held = await personOf(ctx)
           if (held.enabled) throw authRefusal('CONFLICT', DASHBOARD_AUTH_REFUSALS.TWO_FACTOR_ON)
-          if (ports.now() - held.createdAt > DASHBOARD_TWO_FACTOR_FRESH_MS) {
+          if (ports.now() - held.createdAt > DASHBOARD_FRESH_SIGN_IN_MS) {
             throw authRefusal('FORBIDDEN', DASHBOARD_AUTH_REFUSALS.SIGN_IN_STALE)
           }
           const made = await startTwoFactor(deps, { id: held.userId, email: held.email })

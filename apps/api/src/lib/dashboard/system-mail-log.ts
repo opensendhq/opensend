@@ -1,6 +1,7 @@
 import { DASHBOARD_AUTH_ON, DASHBOARD_GLOBAL_SCOPE } from '#api/constants/dashboard'
 import {
   DASHBOARD_PLATFORM_FAILURE_MAX,
+  DASHBOARD_PLATFORM_TAG_LETTER,
   DASHBOARD_PLATFORM_TAG_WORKSPACE,
 } from '#api/constants/dashboard-platform'
 import {
@@ -13,11 +14,11 @@ import {
   DASHBOARD_SYSTEM_MAIL_EVENT_COUNTS,
   DASHBOARD_SYSTEM_MAIL_FACT_MAX,
   DASHBOARD_SYSTEM_MAIL_LOG_SCOPE,
-  DASHBOARD_SYSTEM_MAIL_TAG,
   DASHBOARD_SYSTEM_MAIL_TO_FIELD,
   DASHBOARD_SYSTEM_MAIL_TRACKING,
   DASHBOARD_SYSTEM_MAIL_UNKEPT,
 } from '#api/constants/dashboard-system-mail-log'
+import { handledOnce } from '#api/lib/dashboard/event-once'
 import { withSecretsHidden } from '#api/lib/dashboard/system-mail'
 import { createLog } from '#api/lib/log'
 import type {
@@ -104,7 +105,7 @@ export const keptSystemMail =
     const result = await send({
       ...mail,
       tags: {
-        [DASHBOARD_SYSTEM_MAIL_TAG]: id,
+        [DASHBOARD_PLATFORM_TAG_LETTER]: id,
         [DASHBOARD_PLATFORM_TAG_WORKSPACE]: DASHBOARD_GLOBAL_SCOPE,
       },
       tracking: DASHBOARD_SYSTEM_MAIL_TRACKING,
@@ -175,35 +176,8 @@ const eventFactsOf = (data: Record<string, unknown>): DashboardSystemMailEventFa
 const mailIdOf = (data: Record<string, unknown>): string => {
   const { tags } = data
   if (tags === null || typeof tags !== 'object') return ''
-  const id = (tags as Record<string, unknown>)[DASHBOARD_SYSTEM_MAIL_TAG]
+  const id = (tags as Record<string, unknown>)[DASHBOARD_PLATFORM_TAG_LETTER]
   return typeof id === 'string' ? id.trim() : ''
-}
-
-const seenBefore = async (
-  store: DashboardStore,
-  payload: WebhookPayload<unknown>,
-  now: number,
-): Promise<boolean> => {
-  await store.adjust(
-    DASHBOARD_COLLECTIONS.PLATFORM_EVENTS,
-    DASHBOARD_GLOBAL_SCOPE,
-    payload.id,
-    { at: now, add: { seen: 1 } },
-    {
-      id: payload.id,
-      workspaceId: DASHBOARD_GLOBAL_SCOPE,
-      createdAt: now,
-      updatedAt: now,
-      type: payload.type,
-      seen: 0,
-    },
-  )
-  const mark = await store.get(
-    DASHBOARD_COLLECTIONS.PLATFORM_EVENTS,
-    DASHBOARD_GLOBAL_SCOPE,
-    payload.id,
-  )
-  return (mark?.seen ?? 1) > 1
 }
 
 const recordedEvent = async (
@@ -263,16 +237,8 @@ export const receiveSystemMailEvent = async (
   const mailId = mailIdOf(data)
   const count = DASHBOARD_SYSTEM_MAIL_EVENT_COUNTS[payload.type]
   if (!payload.id || !mailId || !count) return DASHBOARD_PLATFORM_OUTCOMES.IGNORED
-  if (await seenBefore(store, payload, now())) return DASHBOARD_PLATFORM_OUTCOMES.DUPLICATE
-  try {
-    return await recordedEvent(store, { ...payload, data }, count, mailId, now())
-  } catch (error) {
-    await store.remove(
-      DASHBOARD_COLLECTIONS.PLATFORM_EVENTS,
-      DASHBOARD_GLOBAL_SCOPE,
-      payload.id,
-    )
-    log.error('system_mail_event_failed', { type: payload.type, error: errorText(error) })
-    return DASHBOARD_PLATFORM_OUTCOMES.UNAVAILABLE
-  }
+  const { id, type } = payload
+  return handledOnce({ store, workspaceId: DASHBOARD_GLOBAL_SCOPE, id, type, now }, () =>
+    recordedEvent(store, { ...payload, data }, count, mailId, now()),
+  )
 }

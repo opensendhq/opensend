@@ -173,14 +173,16 @@ export const adminWorld = (options: AdminWorldOptions = {}) => {
         if (value === null) sending.delete(name)
         else sending.set(name, value)
       }
-      const payload = typeof body === 'string' ? body : JSON.stringify(body)
+      const ready = typeof body === 'string' || body instanceof ReadableStream
+      const payload = ready ? body : JSON.stringify(body)
       const answer = await app.fetch(
         new Request(`${host}${path}`, {
           method,
           redirect: 'manual',
           headers: sending,
           body: body === undefined ? undefined : payload,
-        }),
+          duplex: 'half',
+        } as RequestInit),
         env,
         context,
       )

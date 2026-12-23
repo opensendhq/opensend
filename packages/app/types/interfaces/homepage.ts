@@ -104,6 +104,7 @@ export interface HomepageSiteMenu {
   lede?: () => string
   nudge: NavPanelNudge
   panelClassName: string
+  apart?: boolean
   groups: HomepageSiteGroup[]
   cards: HomepageSiteLink[]
   strip?: HomepageSiteGroup
@@ -397,7 +398,6 @@ export interface HomepageHostingWay {
   title: () => string
   line: () => string
   to: string
-  soon: boolean
 }
 
 export interface HomepageStackPart {

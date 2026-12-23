@@ -126,6 +126,8 @@ export const DASHBOARD_NOTICES_PER_TICK: number = 50
 
 export const DASHBOARD_NOTICE_LEASE_MS: number = 300_000
 
+export const DASHBOARD_NOTICE_TICK_MS: number = 20_000
+
 export const DASHBOARD_NOTICE_TRIES: number = 5
 
 export const DASHBOARD_NOTICE_DAY_MS: number = 86_400_000

@@ -4,7 +4,11 @@ import {
   DASHBOARD_PROPERTY_KEY,
   dashboardEventId,
 } from '#api/constants/dashboard-automations'
-import { dashboardMembershipId, dashboardPropertyId } from '#api/constants/dashboard-people'
+import {
+  DASHBOARD_TOPIC_CHOICES,
+  dashboardMembershipId,
+  dashboardPropertyId,
+} from '#api/constants/dashboard-people'
 import {
   DASHBOARD_IMPORT_ALIAS_SUFFIX,
   DASHBOARD_IMPORT_BAD_ADDRESS,
@@ -449,15 +453,30 @@ const membersPlaced = async (
       joining.map((contact) => membershipOf(contact, audienceId, now)),
     ),
   )
-  await run.store.putMany(
-    DASHBOARD_COLLECTIONS.CONTACTS,
-    joining.map((contact) => ({
-      ...contact,
-      updatedAt: now,
-      audienceIds: [...contact.audienceIds, audienceId],
-    })),
+  const there = new Set(
+    await run.store.adjustMany(
+      DASHBOARD_COLLECTIONS.CONTACTS,
+      workspaceId,
+      Object.fromEntries(
+        joining.map((contact) => [
+          contact.id,
+          { at: now, set: { audienceIds: [...contact.audienceIds, audienceId] } },
+        ]),
+      ),
+    ),
   )
-  const added = joining.filter((contact) => fresh.has(dashboardMembershipId(audienceId, contact.id)))
+  for (const contact of joining) {
+    if (there.has(contact.id)) continue
+    await run.store.remove(
+      DASHBOARD_COLLECTIONS.MEMBERSHIPS,
+      workspaceId,
+      dashboardMembershipId(audienceId, contact.id),
+    )
+  }
+  const added = joining.filter(
+    (contact) =>
+      there.has(contact.id) && fresh.has(dashboardMembershipId(audienceId, contact.id)),
+  )
   if (added.length === 0) return
   const left = added.filter(
     (contact) => contact.status === DASHBOARD_CONTACT_STATUSES.UNSUBSCRIBED,
@@ -594,15 +613,25 @@ const topicsStep: DashboardImportStep = async (run, cursor) => {
   let reached = cursor.after
   for (const contact of page.items) {
     if (importSpent(run)) return { after: reached, part: 1 }
-    const held = await contactByEmail(run.store, workspaceId, contact.email)
-    if (held) {
-      const chosen: Record<string, DashboardTopicChoice> = {}
+    const known = await contactByEmail(run.store, workspaceId, contact.email)
+    if (known) {
+      const said: [string, DashboardTopicChoice][] = []
       for (const [id, choice] of Object.entries(await run.source.contactTopics(contact.id))) {
         const topic = here.get((await localOf(id)) ?? '')
-        if (topic && topic.defaultSubscription !== choice) chosen[topic.id] = choice
+        if (topic && topic.defaultSubscription !== choice) said.push([topic.id, choice])
       }
-      if (Object.keys(chosen).length > 0) {
-        await changeContact(run.store, run.ports.now(), held, { topics: chosen }, null)
+      const held =
+        said.length > 0
+          ? await run.store.get(DASHBOARD_COLLECTIONS.CONTACTS, workspaceId, known.id)
+          : null
+      const chosen = said.filter(
+        ([id, choice]) =>
+          choice !== DASHBOARD_TOPIC_CHOICES.OPT_IN ||
+          held?.topics?.[id] !== DASHBOARD_TOPIC_CHOICES.OPT_OUT,
+      )
+      if (held && chosen.length > 0) {
+        const topics = Object.fromEntries(chosen)
+        await changeContact(run.store, run.ports.now(), held, { topics }, null)
       }
     }
     reached = contact.id

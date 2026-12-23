@@ -1,5 +1,6 @@
 import { APP_PATHS } from '#api/constants/app-paths'
 import {
+  DASHBOARD_DAY_MS,
   DASHBOARD_GLOBAL_SCOPE,
   DASHBOARD_ORIGIN_HEADER,
   DASHBOARD_USER_AGENT_HEADER,
@@ -18,6 +19,8 @@ import {
   DASHBOARD_VISIT_CAMPAIGN_MAX,
   DASHBOARD_VISIT_CAMPAIGN_PARAMS,
   DASHBOARD_VISIT_DATACENTER_NAME,
+  DASHBOARD_VISIT_DAY_CHARACTERS,
+  DASHBOARD_VISIT_DAY_KIND,
   DASHBOARD_VISIT_DNT_HEADER,
   DASHBOARD_VISIT_GPC_HEADER,
   DASHBOARD_VISIT_HEADER_ON,
@@ -63,7 +66,8 @@ import {
   dashboardVisitClient,
 } from '#api/constants/dashboard-visits'
 import { pageActivityOf } from '#api/lib/dashboard/activity-record'
-import { countedWithin, networkOf } from '#api/lib/dashboard/auth-throttle'
+import { clientNetworkOf } from '#api/lib/client-network'
+import { countedWithin } from '#api/lib/dashboard/auth-throttle'
 import {
   edgeDetailsOf,
   edgePlaceOf,
@@ -403,13 +407,13 @@ export const recordVisit = async (
   input: DashboardVisitInput,
 ): Promise<boolean> => {
   const path = visitPathOf(input.path)
-  if (ports.selfHosted || !path) return false
+  if (ports.selfHosted || !path || store.growth.crowded()) return false
   try {
     const counted = await countedWithin(
       store,
       ports,
       DASHBOARD_VISIT_NETWORK_KIND,
-      networkOf(request),
+      clientNetworkOf(request),
       DASHBOARD_VISIT_WINDOW_MS,
     )
     if (counted > DASHBOARD_VISIT_PER_NETWORK) return false
@@ -459,6 +463,15 @@ export const recordVisit = async (
       ...visitSignalsOf(input, request),
       ...edgeDetailsOf(request),
     }
+    const today = await countedWithin(
+      store,
+      ports,
+      DASHBOARD_VISIT_DAY_KIND,
+      DASHBOARD_GLOBAL_SCOPE,
+      DASHBOARD_DAY_MS,
+      JSON.stringify(visit).length,
+    )
+    if (today > DASHBOARD_VISIT_DAY_CHARACTERS) return false
     const kept = await store.insert(DASHBOARD_COLLECTIONS.VISITS, visit)
     if (kept && user) {
       await store.insert(

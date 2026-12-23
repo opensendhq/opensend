@@ -11,7 +11,6 @@ import {
   DASHBOARD_IMAGE_SWEEP_DONE,
   DASHBOARD_IMAGE_SWEEP_DUE,
   DASHBOARD_IMAGE_SWEEP_FIELD,
-  DASHBOARD_IMAGE_URL,
   DASHBOARD_IMAGE_URL_MAX,
   DASHBOARD_IMAGES_PER_SAVE,
   DASHBOARD_IMAGES_SEEN_MAX,
@@ -26,6 +25,7 @@ import {
   htmlFontAddresses,
   htmlImageAddresses,
   markdownImageAddresses,
+  urlsIn,
 } from '#api/lib/dashboard/image-places'
 import {
   hostedPrefix,
@@ -54,7 +54,7 @@ const log = createLog(DASHBOARD_LOG_SCOPE)
 const styleAddresses = (style: DashboardDesignStyle | undefined): string[] => {
   const value = style?.[DASHBOARD_IMAGE_BACKGROUND]
   if (typeof value !== 'string') return []
-  return [...value.matchAll(DASHBOARD_IMAGE_URL)].flatMap((match) => (match[2] ? [match[2]] : []))
+  return urlsIn(value)
 }
 
 const blockAddresses = (blocks: DashboardDesignBlock[]): string[] =>

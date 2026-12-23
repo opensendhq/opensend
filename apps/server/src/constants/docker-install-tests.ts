@@ -6,6 +6,7 @@ import {
   PRODUCT_SLUG,
 } from '@repo/api/constants/product-config'
 import type { StdioOptions } from 'node:child_process'
+import { SERVER_PATHS } from '#server/constants/server-paths'
 
 export const DOCKER_TEST_GIVEN: string = 'https://Mail.Acme.test/'
 
@@ -30,6 +31,17 @@ export const DOCKER_TEST_UNSAFE_CODE: string = 'a phrase; with a shell in it'
 export const DOCKER_TEST_SETTINGS_FILE: string = '.env'
 
 export const DOCKER_TEST_GROUP_FILE: string = 'compose.yaml'
+
+export const DOCKER_TEST_FORMER_GROUP_FILE: string = 'compose.yaml.old'
+
+export const DOCKER_TEST_OWN_GROUP_FILE: string = 'compose.override.yaml'
+
+export const DOCKER_TEST_LATER_SETTING: string =
+  '      SERVER_PRIVATE_HOSTS: ${SERVER_PRIVATE_HOSTS:-}\n'
+
+export const DOCKER_TEST_GROUP_LACKS: string = 'It lacks:'
+
+export const DOCKER_TEST_GROUP_ADVICE: string = 'Run the install line again'
 
 export const DOCKER_TEST_APP_FOLDER: string = `opt/${PRODUCT_SLUG}`
 
@@ -72,6 +84,7 @@ export const DOCKER_TEST_CALLS: Record<string, string> = {
   OWNER: `docker compose exec -T ${PRODUCT_SLUG} ${PRODUCT_SERVER_COMMAND} owner`,
   PASSWORD: `docker compose exec -T ${PRODUCT_SLUG} ${PRODUCT_SERVER_COMMAND} password owner@acme.test`,
   PRUNE: 'docker image prune -f',
+  GROUP: `docker compose exec -T ${PRODUCT_SLUG} cat ${SERVER_PATHS.CONTAINER_SHIPPED_GROUP}`,
 }
 
 export const DOCKER_TEST_PASSWORD_WORDS: string[] = ['password', 'owner@acme.test']
@@ -96,6 +109,7 @@ export const DOCKER_TEST_STUB_DOCKER: string = [
   'case "$*" in',
   `  "compose ps -q ${PRODUCT_SLUG}") echo ${DOCKER_TEST_CONTAINER} ;;`,
   '  inspect*) echo healthy ;;',
+  `  *"cat ${SERVER_PATHS.CONTAINER_SHIPPED_GROUP}") cat "\${SHIPS:-/dev/null}" ;;`,
   `  *"${PRODUCT_SERVER_COMMAND} owner")`,
   '    cat >/dev/null',
   '    if [ -n "${OWNED:-}" ]; then echo "owner@acme.test owns this server."; exit 0; fi',

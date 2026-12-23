@@ -20,6 +20,7 @@ import {
   DASHBOARD_SCOPES,
 } from '#api/constants/dashboard-sets'
 import { flowIdOf } from '#api/lib/dashboard/automation-flow'
+import { changedRow } from '#api/lib/dashboard/changed-row'
 import { contactNamed } from '#api/lib/dashboard/contact-rows'
 import { notFound, refused } from '#api/lib/dashboard/errors'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
@@ -183,16 +184,19 @@ export const updateTopic = async (
   context: DashboardContext,
   input: z.output<typeof topicUpdateInput>,
 ) => {
-  const row = await topicOf(context, input.id)
-  const saved = await context.store.put(DASHBOARD_COLLECTIONS.TOPICS, {
-    ...row,
-    updatedAt: context.ports.now(),
-    name: input.name ?? row.name,
-    description: input.description ?? row.description,
-    visibility: input.visibility ?? row.visibility,
+  const changed = await changedRow(context.store, DASHBOARD_COLLECTIONS.TOPICS, {
+    read: () => topicOf(context, input.id),
+    change: (row) => ({
+      ...row,
+      updatedAt: context.ports.now(),
+      name: input.name ?? row.name,
+      description: input.description ?? row.description,
+      visibility: input.visibility ?? row.visibility,
+    }),
   })
-  await topicTold(tellerOf(context), row, saved)
-  return topicViewOf(saved)
+  if (!changed) throw notFound(DASHBOARD_OBJECTS.TOPIC, input.id)
+  await topicTold(tellerOf(context), changed.before, changed.after)
+  return topicViewOf(changed.after)
 }
 
 const namedByFlow = async (context: DashboardContext, topicId: string): Promise<boolean> => {

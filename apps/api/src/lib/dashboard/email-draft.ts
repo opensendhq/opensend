@@ -1,5 +1,4 @@
 import {
-  DASHBOARD_ADDRESS_DOMAIN,
   DASHBOARD_EMAIL_QUEUED_DETAIL,
   DASHBOARD_RECIPIENTS_MAX,
 } from '#api/constants/dashboard'
@@ -10,12 +9,12 @@ import {
   DASHBOARD_BASE64_GROUP,
   DASHBOARD_BASE64_PAD,
   DASHBOARD_EMAIL_SCHEDULED_DETAIL,
-  DASHBOARD_LINE_BREAKS,
   DASHBOARD_SCHEDULE_MAX_MS,
+  DASHBOARD_SLOT_OPENING,
+  DASHBOARD_SLOT_OPENING_TEXT,
 } from '#api/constants/dashboard-emails'
 import {
   DASHBOARD_COLLECTIONS,
-  DASHBOARD_DOMAIN_STATUSES,
   DASHBOARD_EMAIL_STATUSES,
   DASHBOARD_ID_PREFIXES,
   DASHBOARD_IMPORT_RESOURCES,
@@ -29,8 +28,15 @@ import type { emailSendInput } from '#api/lib/dashboard/email-input'
 import { topicalEmail } from '#api/lib/dashboard/email-topic'
 import { refused, refusedBecause } from '#api/lib/dashboard/errors'
 import { importedIdOf } from '#api/lib/dashboard/import-refs'
+import { emailThatFits, letterThatFits } from '#api/lib/dashboard/letter-size'
 import { sandboxDomainOf, sandboxModeOf } from '#api/lib/dashboard/sandbox'
-import { filledSlots, slotsIn } from '#api/lib/dashboard/slots'
+import { senderVerified } from '#api/lib/dashboard/sender'
+import {
+  filledSlots,
+  filledSubject,
+  slotsIn,
+  slotsWithoutValue,
+} from '#api/lib/dashboard/slots'
 import { templateBodyOf } from '#api/lib/dashboard/template-body'
 import type {
   DashboardContext,
@@ -65,15 +71,7 @@ export const sendingDomainOf = async (
   context: DashboardContext,
   from: string,
 ): Promise<DashboardDomainRow> => {
-  const domain = DASHBOARD_ADDRESS_DOMAIN.exec(from)?.[1]?.toLowerCase()
-  if (!domain) throw refused(DASHBOARD_REFUSALS.EMAIL_DOMAIN_MISSING)
-  const found = await context.store.list(DASHBOARD_COLLECTIONS.DOMAINS, {
-    workspaceId: context.actor.workspaceId,
-    filters: { name: domain, status: DASHBOARD_DOMAIN_STATUSES.VERIFIED },
-    limit: 1,
-    offset: 0,
-  })
-  const [row] = found.rows
+  const row = await senderVerified(context.store, context.actor.workspaceId, from)
   if (!row) throw refused(DASHBOARD_REFUSALS.EMAIL_DOMAIN_MISSING)
   if (context.actor.domainId && context.actor.domainId !== row.id) {
     throw refused(DASHBOARD_REFUSALS.KEY_DOMAIN)
@@ -114,6 +112,11 @@ const templateOf = async (context: DashboardContext, id: string): Promise<Dashbo
   return row
 }
 
+const withoutLinkSlot = (value: string): string =>
+  slotsIn(value).includes(DASHBOARD_UNSUBSCRIBE_KEY)
+    ? value.replace(DASHBOARD_SLOT_OPENING, DASHBOARD_SLOT_OPENING_TEXT)
+    : value
+
 const contentOf = async (
   context: DashboardContext,
   input: z.output<typeof emailSendInput>,
@@ -139,7 +142,10 @@ const contentOf = async (
   const values = {
     ...live.defaults,
     ...Object.fromEntries(
-      Object.entries(input.template.variables ?? {}).map(([name, value]) => [name, String(value)]),
+      Object.entries(input.template.variables ?? {}).map(([name, value]) => [
+        name,
+        input.topicId ? withoutLinkSlot(String(value)) : String(value),
+      ]),
     ),
   }
   const plain = input.text ?? live.text
@@ -151,13 +157,11 @@ const contentOf = async (
     ]),
   ]
   const filledLater = input.topicId ? DASHBOARD_UNSUBSCRIBE_KEY : null
-  const missing = needed.filter((name) => values[name] === undefined && name !== filledLater)
+  const missing = slotsWithoutValue(needed, values).filter((name) => name !== filledLater)
   if (missing.length > 0) {
     throw refusedBecause(DASHBOARD_REFUSALS.TEMPLATE_VARIABLE_MISSING, missing.join(', '))
   }
-  const subject =
-    input.subject ??
-    filledSlots(live.subject, values, false).replace(DASHBOARD_LINE_BREAKS, ' ').trim()
+  const subject = input.subject ?? filledSubject(live.subject, values)
   if (!subject) throw refused(DASHBOARD_REFUSALS.EMAIL_NO_SUBJECT)
   if (!live.html && !plain) throw refused(DASHBOARD_REFUSALS.EMAIL_NO_BODY)
   return {
@@ -237,8 +241,7 @@ export const draftOf = async (
     bcc: topical.bcc,
     replyTo: content.replyTo,
     subject: content.subject,
-    html: topical.html,
-    text: topical.text,
+    ...letterThatFits({ html: topical.html, text: topical.text }),
     headers: input.headers ?? {},
     tags: input.tags ?? {},
     attachments: files.map((file, index) => ({
@@ -265,7 +268,7 @@ export const draftOf = async (
     ],
   }
   return {
-    letter: { email, headers: topical.headers, files },
+    letter: { email: emailThatFits(email), headers: topical.headers, files },
     domain,
     unsent: topical.unsent,
     written: { html: content.html, text: content.text },

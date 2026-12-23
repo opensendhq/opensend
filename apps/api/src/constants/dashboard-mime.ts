@@ -45,7 +45,7 @@ export const DASHBOARD_MIME_FOLDED: RegExp = /^[ \t]/
 
 export const DASHBOARD_MIME_BLANK_END: RegExp = /[ \t]$/
 
-export const DASHBOARD_MIME_ANGLES: RegExp = /^<\s*|\s*>$/g
+export const DASHBOARD_MIME_ANGLES: RegExp = /^<|>$/g
 
 export const DASHBOARD_MIME_ENCODED_WORD: string = '=?'
 

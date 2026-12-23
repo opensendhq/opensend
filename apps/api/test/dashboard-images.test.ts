@@ -32,7 +32,7 @@ import { d1DashboardStore } from '#api/lib/dashboard/store-d1'
 import { memoryDashboardStore } from '#api/lib/dashboard/store-memory'
 import { dashboardGroupApp } from '#api/routes/dashboard-group'
 import { fakeImageBytes, fakeImages } from '#api/testing/fake-images'
-import { sqliteD1 } from '#api/testing/sqlite-d1'
+import { claimPlanOf, sqliteD1 } from '#api/testing/sqlite-d1'
 import type {
   DashboardActor,
   DashboardEnv,
@@ -442,13 +442,8 @@ describe('the migration that brings image hosting', () => {
 
   test('lets the claim of due images use the index, without a sort', () => {
     const db = sqliteD1()
-    const plan = db.raw
-      .query(
-        "EXPLAIN QUERY PLAN SELECT rowid FROM dashboard_rows WHERE collection IN ('automation_states', 'automation_runs', 'usage_reports', 'imports', 'images', 'sandbox_runs', 'notices', 'inbound', 'held_emails', 'broadcasts') AND collection = ? AND json_extract(data, '$.dueAt') <= ? ORDER BY json_extract(data, '$.dueAt') ASC LIMIT ?",
-      )
-      .all('images', 5, 10) as { detail: string }[]
-    expect(plan.map((step) => step.detail).join(' ')).toContain('dashboard_rows_due')
-    expect(plan.map((step) => step.detail).join(' ')).not.toContain('TEMP B-TREE')
+    expect(claimPlanOf(db, 'images')).toContain('dashboard_rows_due')
+    expect(claimPlanOf(db, 'images')).not.toContain('SCAN dashboard_rows')
   })
 })
 
@@ -866,12 +861,14 @@ describe.each(Object.keys(STORES))('finding the images of what is saved on the %
       `<div style="background:#fff url(&quot;${picture('quoted')}&quot;) no-repeat; color:red">`,
       `<div style="font-family:&quot;Inter&quot;;background-image:url(&#x27;${picture('after-font')}?w=1&amp;h=2&#x27;)">`,
       `<div style='BACKGROUND-IMAGE: url("${picture('single')}")'>`,
+      `<div style="background:image-set(&quot;${picture('set-quoted')}?a=1&amp;b=2&quot; 1x)">`,
       '<style type="text/css">',
       `@font-face{font-family:Brand;src:url(https://cdn.example.com/brand.woff2) format("woff2")}`,
       `.hero{background-image:url('${picture('style')}')}`,
       `/* .old{background:url(${picture('commented')})} */`,
       `@media (max-width:600px){.hero{background-image:url(${picture('phone')}) !important}}`,
       `li{list-style-image:url(${picture('bullet')})}`,
+      `.s{background-image:-webkit-image-set("${picture('set')}" 1x, url(${picture('set-url')}) 2x)}`,
       `.x::before{content:url(${picture('before')})}`,
       '.y{background:url(data:image/png;base64,iVBORw0KGgo=)}',
       `.z{cursor:url(${picture('cursor')}),auto}`,
@@ -895,13 +892,16 @@ describe.each(Object.keys(STORES))('finding the images of what is saved on the %
         picture('style'),
         picture('phone'),
         picture('bullet'),
+        picture('set'),
+        picture('set-url'),
+        `${picture('set-quoted')}?a=1&b=2`,
         picture('before'),
         'https://cdn.example.com/brand.woff2',
       ].sort(),
     )
     const font = (await world.rows()).find((row) => row.source === 'https://cdn.example.com/brand.woff2')
     expect(font?.kind).toBe('font')
-    expect((await world.rows()).filter((row) => row.kind === 'image')).toHaveLength(9)
+    expect((await world.rows()).filter((row) => row.kind === 'image')).toHaveLength(12)
     expect(world.images.calls).toEqual([])
   })
 
@@ -1139,6 +1139,36 @@ describe.each(Object.keys(STORES))('the schedule that copies images on the %s st
     const listed = await world.call('GET', `${API_PATHS.DASHBOARD_IMAGES}?status=ready`)
     expect(listed.body.total).toBe(2)
     expect(listed.body.data[0].url).toBe(`${API}/v1/files/${listed.body.data[0].id}.png`)
+  })
+
+  test('a slow host of one workspace keeps nobody else waiting, and what is left goes on in the next run', async () => {
+    const world = worldWith(kind)
+    const slow = Array.from({ length: 9 }, (_, index) => imageRow(`img_slow${index}`, { workspaceId: 'ws_slow', createdAt: 10 + index, dueAt: 10 + index }))
+    const quick = imageRow('img_quick', { workspaceId: 'ws_quick', createdAt: 5_000, dueAt: 5_000 })
+    const { workspace } = demoSeed(START)
+    for (const id of ['ws_slow', 'ws_quick']) await world.store.put('workspaces', { ...workspace, id, workspaceId: id })
+    await world.store.putMany('images', [...slow, quick])
+    let going = 0
+    let most = 0
+    const ports: DashboardPorts = {
+      ...world.ports,
+      download: async (source) => {
+        if (source === quick.source) return world.images.download(source)
+        going += 1
+        most = Math.max(most, going)
+        await new Promise((resolve) => setTimeout(resolve, 2))
+        world.clock.now += 9_000
+        going -= 1
+        return world.images.download(source)
+      },
+    }
+    expect(await copyDueImages(world.store, ports)).toBe(4)
+    expect(most).toBe(1)
+    expect((await world.store.get('images', 'ws_quick', 'img_quick'))?.status).toBe('ready')
+    const left = (await world.store.list('images', { workspaceId: 'ws_slow', filters: { status: 'pending' }, limit: 100, offset: 0 })).rows
+    expect(left).toHaveLength(6)
+    expect(left.every((row) => row.attempts === 0 && row.dueAt !== null && row.dueAt <= world.clock.now)).toBe(true)
+    expect(await copyDueImages(world.store, world.ports)).toBe(6)
   })
 
   test('copies ten at most in one run', async () => {

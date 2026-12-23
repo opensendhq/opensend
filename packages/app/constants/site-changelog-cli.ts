@@ -42,6 +42,18 @@ export const SITE_CHANGELOG_CLI: SiteChangelogRelease[] = [
         line: () => m['site.changelog.notes.broadcastWaitsFieldLine'](),
         to: docs('broadcasts'),
       },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.cliHiddenCharactersLead'](),
+        line: () => m['site.changelog.notes.cliHiddenCharactersLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.cliBrowserOpenedLead'](),
+        line: () => m['site.changelog.notes.cliBrowserOpenedLine'](),
+      },
     ],
   },
   {

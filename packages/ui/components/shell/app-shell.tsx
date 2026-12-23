@@ -1,11 +1,10 @@
 import { Sheet, SheetContent, SheetTitle } from '#ui/components/sheet'
 import {
   SHELL_COLLAPSE_HOTKEY,
-  SHELL_FOOTER_FRAMED_CLASS,
+  SHELL_FOOTER_CLASS,
   SHELL_FRAME_CLASS,
+  SHELL_FRAME_ROUNDED_CLASS,
   SHELL_FRAME_SURFACE_CLASS,
-  SHELL_FRAMED_BARE_CLASS,
-  SHELL_FRAMED_CLASS,
   SHELL_MAIN_SELECTOR,
   SHELL_NAV_CURRENT_SELECTOR,
   SHELL_PANEL_BODY_CLASS,
@@ -13,9 +12,11 @@ import {
   SHELL_PANEL_CLASS,
   SHELL_PANEL_CLOSED_CLASS,
   SHELL_PANEL_OPEN_CLASS,
-  SHELL_PANEL_PLAIN_CLASS,
   SHELL_PANEL_WIDE_CLASS,
   SHELL_ROOT_CLASS,
+  SHELL_ROOT_FRAMED_CLASS,
+  SHELL_ROW_CLASS,
+  SHELL_ROW_FRAMED_CLASS,
   SHELL_SELECTOR,
   SHELL_SIDEBAR_SLOT_BODY_CLASS,
   SHELL_SIDEBAR_SLOT_CLASS,
@@ -25,6 +26,7 @@ import {
   SHELL_WIDE_QUERY,
 } from '#ui/constants/shell'
 import { useMediaQuery } from '#ui/hooks/use-media-query'
+import { useShellPanel } from '#ui/hooks/use-shell-panel'
 import { ShellContext } from '#ui/lib/shell-context'
 import { cn } from '#ui/lib/utils'
 import type { AppShellProps } from '#ui/types/interfaces/shell'
@@ -42,7 +44,6 @@ export function AppShell({
   panelLabel,
   panelWide = false,
   footer,
-  framed = false,
   skipLabel,
   className,
 }: AppShellProps) {
@@ -50,6 +51,14 @@ export function AppShell({
   const [mobileOpen, setMobileOpen] = useState(false)
   const [studio, setStudio] = useState(false)
   const wide = useMediaQuery(SHELL_WIDE_QUERY)
+  const { present, shown, shownWide, turn } = useShellPanel({
+    panel,
+    open: panelOpen,
+    wide: panelWide,
+  })
+  const docked = Boolean(panel) && wide
+  const floating = Boolean(panel) && !wide
+  const framed = docked && panelOpen
   const shell = useMemo(
     () => ({
       collapsed,
@@ -68,20 +77,12 @@ export function AppShell({
     preventDefault: true,
   })
   const expanded = useMemo(() => ({ ...shell, collapsed: false }), [shell])
-  const docked = Boolean(panel) && wide
-  const floating = Boolean(panel) && !wide
-  const beside = framed && docked && panelOpen
 
   return (
     <ShellContext value={shell}>
       <div
         data-shell=""
-        className={cn(
-          SHELL_ROOT_CLASS,
-          framed && SHELL_FRAMED_CLASS,
-          framed && !footer && SHELL_FRAMED_BARE_CLASS,
-          className,
-        )}
+        className={cn(SHELL_ROOT_CLASS, framed && SHELL_ROOT_FRAMED_CLASS, className)}
       >
         {skipLabel ? (
           <button
@@ -97,12 +98,12 @@ export function AppShell({
             {skipLabel}
           </button>
         ) : null}
-        <div className={cn('flex min-h-0 min-w-0 flex-1', beside && 'gap-2')}>
+        <div className={cn(SHELL_ROW_CLASS, framed && SHELL_ROW_FRAMED_CLASS)}>
           <div
             className={cn(
-              'flex min-h-0 min-w-0 flex-1',
-              framed && SHELL_FRAME_CLASS,
-              framed && !studio && SHELL_FRAME_SURFACE_CLASS,
+              SHELL_FRAME_CLASS,
+              !(framed && studio) && SHELL_FRAME_SURFACE_CLASS,
+              framed && !studio && SHELL_FRAME_ROUNDED_CLASS,
             )}
           >
             <div
@@ -136,7 +137,7 @@ export function AppShell({
           </div>
           {docked ? (
             <div
-              data-open={panelOpen || undefined}
+              inert={!panelOpen}
               className={cn(
                 SHELL_PANEL_CLASS,
                 panelOpen
@@ -144,12 +145,14 @@ export function AppShell({
                     ? SHELL_PANEL_WIDE_CLASS
                     : SHELL_PANEL_OPEN_CLASS
                   : SHELL_PANEL_CLOSED_CLASS,
-                panelOpen && !framed && SHELL_PANEL_PLAIN_CLASS,
               )}
             >
-              {panelOpen ? (
-                <div className={panelWide ? SHELL_PANEL_BODY_WIDE_CLASS : SHELL_PANEL_BODY_CLASS}>
-                  {panel}
+              {present ? (
+                <div
+                  key={turn}
+                  className={shownWide ? SHELL_PANEL_BODY_WIDE_CLASS : SHELL_PANEL_BODY_CLASS}
+                >
+                  {shown}
                 </div>
               ) : null}
             </div>
@@ -162,14 +165,12 @@ export function AppShell({
                 className="w-full max-w-full gap-0 p-0 sm:max-w-[400px] [&>button]:hidden"
               >
                 <SheetTitle className="sr-only">{panelLabel}</SheetTitle>
-                {panel}
+                {shown}
               </SheetContent>
             </Sheet>
           ) : null}
         </div>
-        {footer ? (
-          <div className={cn('shrink-0', framed && SHELL_FOOTER_FRAMED_CLASS)}>{footer}</div>
-        ) : null}
+        {footer ? <div className={SHELL_FOOTER_CLASS}>{footer}</div> : null}
       </div>
     </ShellContext>
   )

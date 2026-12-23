@@ -32,6 +32,7 @@ export interface SiteHeroProps {
   wideAside?: boolean
   tag?: SiteHeroTag
   actions?: ReactNode
+  ownServer?: boolean
   steady?: boolean
   swapKey?: string
   children?: ReactNode

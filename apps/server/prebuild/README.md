@@ -87,6 +87,7 @@ A password is asked for twice, or read from standard input with `--password-stdi
 | `SERVER_PLAN_LIMITS` | none | The limits a new server starts with, as `name=number` pairs, such as `members=10, domains=5`. `transactional`, `marketing`, `contacts`, `domains` and `members` stop at their number, and `storage`, in bytes, stops uploads and received files once it is full (`storage_full`). `received` and `requests` are only counted. What is not named has no limit. After the first start, change them under Settings, Server |
 | `SERVER_ENGINE` | `on` | `off` never starts the engine |
 | `SERVER_TRUSTED_PROXIES` | none | Addresses or ranges, such as `172.16.0.0/12`, of a proxy that is not on the same machine. The server then reads the visitor's address from what that proxy forwards, so limits per address stay per visitor |
+| `SERVER_PRIVATE_HOSTS` | `off` | A webhook, a picture to copy and a file of received mail are only fetched from or sent to public addresses, because anybody in a workspace may name one. `on` also lets them reach names inside your own network |
 | `SERVER_SETUP_CODE` | made by the server | The code the setup page asks for, when you want to choose it: at least 12 letters or digits, with dashes, dots and underscores allowed between them |
 | `NEXTMAIL_API_KEY` | none | A key for the hosted platform, for a server that is set up without the dashboard. With one, the engine is not started. A choice saved under Settings, Server replaces it |
 | `OPENEMAIL_API_KEY` | none | An account API key of OpenEmail, for a server that sends through OpenEmail and is set up without the dashboard. It is read only where `NEXTMAIL_API_KEY` is not set, and the engine is not started with it. A choice saved under Settings, Server replaces it |
@@ -182,8 +183,11 @@ keeps everything in `/data`, makes its secret there at the first start, and runs
 
 On a new Linux server, as root, with a name that already points at it, `install-docker.sh` installs
 Docker when it is missing, writes the server and Caddy for `https` to `/opt/opensend`, starts them
-and ends with the setup page and its code. Run it again to upgrade: it keeps your settings. The
-same script is served at `https://opensend.sh/install.sh`, so
+and ends with the setup page and its code. Run it again to upgrade: it keeps your settings, writes
+`compose.yaml` anew and, when you had changed that file, keeps the one before as
+`compose.yaml.old`. Changes of your own belong in `compose.override.yaml` beside it.
+`opensend-server upgrade` leaves `compose.yaml` alone and says which lines of the new version it
+lacks. The same script is served at `https://opensend.sh/install.sh`, so
 `curl -fsSL https://opensend.sh/install.sh | sudo bash` runs it and asks for the name.
 
 ```bash
@@ -197,7 +201,8 @@ opensend-server password someone@example.com
 `compose.yaml` is the group it writes, for Docker Compose by hand: set `SERVER_NAME` in a `.env`
 file beside it, then run `docker compose up -d`. The same file takes `SETUP_CODE`, `SMTP_PORT`,
 `OPENSEND_VERSION`, `NEXTMAIL_API_KEY`, `OPENEMAIL_API_KEY`, `MAIL_FROM`, `SUPPORT_EMAIL`, the Google, GitHub,
-OpenRouter and Turnstile values, `SERVER_SIGN_UPS` and `SERVER_PLAN_LIMITS`.
+OpenRouter and Turnstile values, `SERVER_SIGN_UPS`, `SERVER_PLAN_LIMITS` and
+`SERVER_PRIVATE_HOSTS`.
 
 On Coolify, create a Docker Compose Empty service and paste `coolify.yaml`. Coolify gives it an
 address and its certificate, and the setup code is the `SERVICE_PASSWORD_SETUPCODE` value among
@@ -209,9 +214,13 @@ on `/data`, and `SERVER_URL` set to the address it serves. Behind its proxy, als
 so that limits stay per visitor.
 
 ```bash
-docker run -d --name opensend -p 3000:3000 -v opensend-data:/data \
+docker run -d --name opensend -p 127.0.0.1:3000:3000 -v opensend-data:/data \
   -e SERVER_URL=https://mail.example.com ghcr.io/opensendhq/opensend
 ```
+
+That opens port 3000 to this machine alone, for a proxy on it that serves the address over `https`.
+Without the `127.0.0.1` Docker would open it to everybody, whatever the firewall of the machine
+says.
 
 The image carries the engine, so it sends on its own once port 25 is open, or through the hosted
 platform or OpenEmail with a key.

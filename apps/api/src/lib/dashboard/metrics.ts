@@ -9,10 +9,10 @@ import {
   DASHBOARD_SCOPES,
 } from '#api/constants/dashboard-sets'
 import {
-  DASHBOARD_DAY_KEY_LENGTH,
   DASHBOARD_DAY_MS,
   DASHBOARD_METRIC_FILLED_DAYS,
   DASHBOARD_NAME_MAX,
+  DASHBOARD_RANGE_DAYS_MAX,
   DASHBOARD_RATE_DIGITS,
 } from '#api/constants/dashboard'
 import type {
@@ -22,7 +22,7 @@ import type {
 } from '#api/types/interfaces/dashboard'
 import type { DashboardMetricCounts } from '#api/types/types/dashboard'
 import { dashboardTime, windowInput } from '#api/lib/dashboard/schemas'
-import { everyRow, isoOf, windowOf } from '#api/lib/dashboard/page'
+import { dayKeyOf, everyRow, isoOf, windowOf } from '#api/lib/dashboard/page'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { API_PATHS } from '#api/constants/api-paths'
 import { TIME_RANGES } from '#api/constants/ranges'
@@ -79,7 +79,7 @@ export const metricsInput = windowInput.extend({
     .nativeEnum({ ...TIME_RANGES })
     .default(TIME_RANGES.MONTH)
     .describe(
-      'The period to count: `today`, `week`, `month`, `year`, `all` or `custom`. Without it you get the last month.',
+      `The period to count: \`today\`, \`week\`, \`month\`, \`year\`, \`all\` or \`custom\`, which holds ${DASHBOARD_RANGE_DAYS_MAX.toLocaleString('en-US')} days at most. Without it you get the last month.`,
     ),
   domain: z
     .string()
@@ -105,8 +105,6 @@ const added = (into: DashboardMetricCounts, from: DashboardMetricCounts): Dashbo
 
 const share = (part: number, whole: number): number =>
   whole === 0 ? 0 : Number((part / whole).toFixed(DASHBOARD_RATE_DIGITS))
-
-export const dayKeyOf = (at: number): string => isoOf(at).slice(0, DASHBOARD_DAY_KEY_LENGTH)
 
 const dayStartOf = (at: number): number => at - (at % DASHBOARD_DAY_MS)
 

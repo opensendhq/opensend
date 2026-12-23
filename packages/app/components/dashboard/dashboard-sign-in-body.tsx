@@ -23,8 +23,8 @@ export function DashboardSignInBody({ title, description, back, children }: Dash
           {back.label}
         </Button>
       ) : null}
-      <Title className="text-2xl font-semibold tracking-[-0.02em]">{title}</Title>
-      <p className="text-muted-foreground mt-2 text-sm">{description}</p>
+      <Title className="text-2xl font-semibold tracking-[-0.02em] wrap-anywhere">{title}</Title>
+      <p className="text-muted-foreground mt-2 text-sm wrap-anywhere">{description}</p>
       <div className="mt-8 flex flex-col gap-4">{children}</div>
     </div>
   )

@@ -10,6 +10,7 @@ use DateTimeZone;
 use Generator;
 use JsonException;
 use RuntimeException;
+use SensitiveParameter;
 use stdClass;
 use WeakMap;
 
@@ -20,6 +21,7 @@ final class Client
     private const KEY_PATTERN = '/\A[\x21-\x7e]+\z/';
     private const PATH_PARAM = '/:([A-Za-z][A-Za-z0-9]*)/';
     private const UNSAFE = '/[\x00-\x20\x7f]/';
+    private const CONTROL = '/[\x00-\x1f\x7f]/';
     private const VALID_TEXT = '//u';
     private const LOOPBACK = ['localhost', '127.0.0.1', '::1'];
     private const BODY_VERBS = ['POST', 'PATCH', 'PUT'];
@@ -58,6 +60,7 @@ final class Client
     private const MISSING_KEY = 'Give an API key: new ' . self::class . '($key), or set ' . Constants::KEY_ENV . '.';
     private const INVALID_TIMEOUT = 'Give timeout as a number of seconds, above 0 and up to 2147483.647.';
     private const INVALID_RETRIES = 'Give maxRetries as a whole number from 0 to ' . Constants::RETRIES_MAX . '.';
+    private const INVALID_IDEMPOTENCY = 'Give idempotencyKey without a line break or any other control character.';
     private const NOT_A_LIST = 'Client::each() takes a list call of the client, such as $client->contacts->list(...), without before.';
     private const REDIRECTED = 'The API answered with a redirect, which the client does not follow, so the key never goes to another address. Check baseUrl or ' . Constants::URL_ENV . '.';
 
@@ -72,7 +75,7 @@ final class Client
     public readonly int $maxRetries;
 
     public function __construct(
-        ?string $apiKey = null,
+        #[SensitiveParameter] ?string $apiKey = null,
         ?string $baseUrl = null,
         mixed $timeout = null,
         mixed $maxRetries = null,
@@ -279,6 +282,9 @@ final class Client
         ?string $idempotencyKey = null,
     ): mixed {
         self::listed($name);
+        if (preg_match(self::CONTROL, $idempotencyKey ?? '') === 1) {
+            throw self::invalid(self::INVALID_IDEMPOTENCY);
+        }
         [$target, $body] = self::requestOf($name, $verb, $path, $id, $input ?? []);
         $headers = [
             'Authorization: Bearer ' . (self::$keys[$this] ?? ''),
@@ -450,8 +456,12 @@ final class Client
             ->format(self::TIME_FORMAT);
     }
 
-    private function exchange(string $verb, string $url, array $headers, ?string $body): array
-    {
+    private function exchange(
+        string $verb,
+        string $url,
+        #[SensitiveParameter] array $headers,
+        ?string $body,
+    ): array {
         $requestId = null;
         $retryAfter = null;
         $milliseconds = (int) ceil($this->timeout * self::MS_PER_SECOND);

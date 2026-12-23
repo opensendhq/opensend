@@ -265,6 +265,23 @@ describe.each(Object.keys(STORES))('the dashboard group on the %s store', (kind)
     expect(limit('transactional').used).toBeGreaterThan(limit('marketing').used)
   })
 
+  test('a burst of domains gets no further than the plan, and no name twice', async () => {
+    const { call } = appWith()
+    const names = ['one', 'two', 'three', 'four', 'five', 'six', 'six', 'six']
+    const answers = await Promise.all(
+      names.map((name) => call(DEMO, 'POST', API_PATHS.DASHBOARD_DOMAINS, { name: `${name}.example.net` })),
+    )
+    const codes = answers.flatMap((answer) => (answer.status === 200 ? [] : [answer.body.error.code]))
+    expect(codes.every((code) => ['domain_limit', 'domain_taken'].includes(code))).toBe(true)
+    const listed = (await call(DEMO, 'GET', API_PATHS.DASHBOARD_DOMAINS)).body
+    expect(listed.total).toBeLessThanOrEqual(5)
+    expect(new Set(listed.data.map((domain: any) => domain.name)).size).toBe(listed.total)
+    const [free] = names
+    if (listed.total < 5) {
+      expect((await call(DEMO, 'POST', API_PATHS.DASHBOARD_DOMAINS, { name: `${free}.example.net` })).status).toBe(200)
+    }
+  })
+
   test('refuses a domain past what the plan allows, and takes one again after a delete', async () => {
     const { call } = appWith()
     const first = await call(DEMO, 'POST', API_PATHS.DASHBOARD_DOMAINS, { name: 'one.example.net' })
@@ -641,6 +658,48 @@ describe.each(Object.keys(STORES))('the dashboard group on the %s store', (kind)
     }
     const listed = await call(DEMO, 'GET', `${API_PATHS.DASHBOARD_EMAILS}?range=custom&from=nope&to=nope`)
     expect(listed.status).toBe(422)
+  })
+
+  test('refuses to count a custom range of thousands of years before it makes its days', async () => {
+    const { call } = appWith()
+    for (const path of [API_PATHS.DASHBOARD_METRICS, API_PATHS.DASHBOARD_METRICS_STATISTICS]) {
+      for (const from of ['-271821-05-01', '0001-01-01', '2016-01-01']) {
+        const started = performance.now()
+        const answer = await call(DEMO, 'GET', `${path}?range=custom&from=${from}&to=2026-11-01`)
+        expect(answer.status).toBe(422)
+        expect(answer.body.error.message).toMatch(/(?:holds at most 3,660|cover 365) days/)
+        expect(performance.now() - started).toBeLessThan(200)
+      }
+    }
+    const decade = await call(DEMO, 'GET', `${API_PATHS.DASHBOARD_METRICS}?range=custom&from=2016-11-01&to=2026-11-01`)
+    expect(decade.status).toBe(200)
+  })
+
+  test('lists what was made between any two days, however far apart they are', async () => {
+    const { call } = appWith()
+    const lists = [
+      API_PATHS.DASHBOARD_EMAILS,
+      API_PATHS.DASHBOARD_AUDIENCES,
+      API_PATHS.DASHBOARD_INBOUND,
+      API_PATHS.DASHBOARD_LOGS,
+    ]
+    const today = new Date().toISOString().slice(0, 10)
+    for (const path of lists) {
+      const whole = await call(DEMO, 'GET', path)
+      for (const from of ['-271821-05-01', '0001-01-01', '1970-01-01', '2016-01-01']) {
+        const started = performance.now()
+        const answer = await call(DEMO, 'GET', `${path}?range=custom&from=${from}&to=%2B275760-01-01`)
+        expect(answer.status).toBe(200)
+        expect(answer.body.total).toBe(whole.body.total)
+        expect(performance.now() - started).toBeLessThan(200)
+      }
+      const before = await call(DEMO, 'GET', `${path}?range=custom&from=0001-01-01&to=2000-01-01`)
+      expect(before.body).toMatchObject({ data: [], total: 0, hasMore: false })
+      const last = await call(DEMO, 'GET', `${path}?range=custom&from=2000-01-01&to=${today}`)
+      expect(last.body.total).toBe(whole.body.total)
+      const turned = await call(DEMO, 'GET', `${path}?range=custom&from=${today}&to=0001-01-01`)
+      expect(turned.body.error.code).toBe('range_invalid')
+    }
   })
 
   test('answers metrics for a period with totals, rates, days and domains', async () => {

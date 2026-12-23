@@ -1,4 +1,5 @@
 import type { DashboardRow } from '#api/types/interfaces/dashboard'
+import type { DashboardAskFileKind, DashboardAskFileType } from '#api/types/types/dashboard-ask'
 import type {
   DashboardAskRole,
   DashboardChangeState,
@@ -118,6 +119,12 @@ export interface DashboardZipEntry {
   offset: number
 }
 
+export interface DashboardZipArchive {
+  bytes: Uint8Array
+  entries: Map<string, DashboardZipEntry>
+  left: number
+}
+
 export interface DashboardAskFileFacts {
   name: string
   type: string
@@ -128,6 +135,13 @@ export interface DashboardAskFile {
   name: string
   type?: string
   content: string
+}
+
+export interface DashboardAskFileChecked {
+  file: DashboardAskFile
+  type: DashboardAskFileType
+  kind: DashboardAskFileKind
+  bytes: number
 }
 
 export interface DashboardAskShownText {

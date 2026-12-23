@@ -22,7 +22,10 @@ import { StudioPane } from '@repo/ui/components/shell/studio-pane'
 import { Studio } from '@repo/ui/components/shell/studio'
 import { Badge } from '@repo/ui/components/badge'
 import { ShellWorkspaceSwitcher } from '@repo/ui/components/shell/shell-workspace-switcher'
+import { DashboardAsk } from '@/components/dashboard/dashboard-ask'
 import { DashboardStatusBar } from '@/components/dashboard/dashboard-status-bar'
+import { DASHBOARD_ASK_TITLE } from '@/constants/dashboard-ask'
+import { useDesignSystemAsk } from '@/hooks/use-design-system-ask'
 import { ShellSearchButton } from '@repo/ui/components/shell/shell-search-button'
 import { ShellMobileBar } from '@repo/ui/components/shell/shell-mobile-bar'
 import { ShellUserMenu } from '@repo/ui/components/shell/shell-user-menu'
@@ -53,6 +56,8 @@ export function DesignSystemShellFrame() {
   const [activeId, setActiveId] = useState<string>(DASHBOARD_DEFAULT_SCREEN)
   const [workspaceId, setWorkspaceId] = useState(DASHBOARD_WORKSPACE_ID)
   const [name, setName] = useState(DESIGN_SYSTEM_STUDIO_NAME())
+  const [asking, setAsking] = useState(false)
+  const session = useDesignSystemAsk()
   const [params] = useSearchParams()
   const editing = params.has(DESIGN_SYSTEM_STUDIO_PARAM)
   const here = designSystemPagePath(DESIGN_SYSTEM_PAGE_IDS.SHELL)
@@ -63,9 +68,19 @@ export function DesignSystemShellFrame() {
   return (
     <div className="rounded-surface h-[600px] overflow-hidden border">
       <AppShell
-        framed
         mobileLabel="Workspace"
-        footer={<DashboardStatusBar asking={false} onAsk={() => undefined} />}
+        panel={
+          <DashboardAsk
+            session={session}
+            context={active?.label}
+            attachable
+            onClose={() => setAsking(false)}
+          />
+        }
+        panelOpen={asking}
+        onPanelOpenChange={setAsking}
+        panelLabel={DASHBOARD_ASK_TITLE()}
+        footer={<DashboardStatusBar asking={asking} onAsk={() => setAsking((open) => !open)} />}
         sidebar={
           <ShellSidebar
             header={

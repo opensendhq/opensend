@@ -1,3 +1,4 @@
+import { API_PATHS } from '@repo/api/constants/api-paths'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { DASHBOARD_PLATFORM_TENANCIES } from '@repo/api/constants/dashboard-sets'
 import type { FakeOpenEmailDomain } from '@repo/api/types/interfaces/fake-open-email'
@@ -5,7 +6,11 @@ import type { ServerEnv } from '#server/types/types/server'
 
 export const SERVER_TEST_URL: string = 'http://localhost:3999'
 
+export const SERVER_TEST_SECURE_URL: string = 'https://mail.acme.test'
+
 export const SERVER_TEST_SETUP_ADDRESS: string = `${SERVER_TEST_URL}${APP_PATHS.DASHBOARD_SETUP}?code=`
+
+export const SERVER_TEST_OPEN_HOST: string = '192.0.2.10'
 
 export const SERVER_TEST_SECRET: string = 'a-test-secret-that-is-long-enough-to-be-taken'
 
@@ -17,6 +22,23 @@ export const SERVER_TEST_SETTINGS: ServerEnv = {
   AUTH_DEV_CODES: 'on',
   NEXTMAIL_API_URL: 'http://127.0.0.1:1',
   OPENEMAIL_API_URL: 'http://127.0.0.1:1',
+}
+
+export const SERVER_TEST_DOCUMENT_LINE: string = 'Total due: 120 EUR'
+
+export const SERVER_TEST_DOCUMENT_TEXT: string = `[Page 1]\n${SERVER_TEST_DOCUMENT_LINE}`
+
+export const SERVER_TEST_DOCUMENT_NAME: string = 'invoice.pdf'
+
+export const SERVER_TEST_SWELLING_MEGABYTES: number = 1500
+
+export const SERVER_TEST_SWELLING_BYTES_MAX: number = 10_000
+
+export const SERVER_TEST_GROWTH_MAX_KILOBYTES: number = 300 * 1024
+
+export const SERVER_TEST_ASK_SETTINGS: ServerEnv = {
+  OPEN_ROUTER_API_KEY: 'a-key-that-is-never-used',
+  OPEN_ROUTER_API_URL: 'http://127.0.0.1:1',
 }
 
 export const SERVER_TEST_MINIMAL: ServerEnv = {
@@ -56,6 +78,8 @@ export const SERVER_TEST_COMPANY: string = 'Acme Mail'
 export const SERVER_TEST_EMAIL: string = 'owner@example.com'
 
 export const SERVER_TEST_STRANGER: string = 'stranger@example.com'
+
+export const SERVER_TEST_STRANGER_CODE: string = `${API_PATHS.DASHBOARD_SIGN_IN_DEV_CODE}?email=${SERVER_TEST_STRANGER}`
 
 export const SERVER_TEST_PASSWORD: string = 'Correct-horse-9'
 
@@ -198,6 +222,83 @@ export const SERVER_TEST_REMOTE_PEER: string = '203.0.113.7'
 export const SERVER_TEST_FORWARDED: string = '198.51.100.1, 203.0.113.9'
 
 export const SERVER_TEST_NEAREST: string = '203.0.113.9'
+
+export const SERVER_TEST_FORWARDED_READ: Record<string, string> = {
+  '203.0.113.9:51234': '203.0.113.9',
+  '[2001:db8::9]:443': '2001:db8::9',
+  '[2001:db8::9]': '2001:db8::9',
+  '2001:db8::9': '2001:db8::9',
+  '::ffff:203.0.113.9': '203.0.113.9',
+  'visitor-42': SERVER_TEST_PROXY_PEER,
+  '203.0.113.9, unknown': SERVER_TEST_PROXY_PEER,
+  '203.0.113.999': SERVER_TEST_PROXY_PEER,
+  '203.0.113.9:x': SERVER_TEST_PROXY_PEER,
+  '198.51.100.1,': SERVER_TEST_PROXY_PEER,
+}
+
+export const SERVER_TEST_PUBLIC_ADDRESSES: string[] = [
+  '8.8.8.8',
+  '100.63.255.255',
+  '172.32.0.1',
+  '192.169.0.1',
+  '2a00:1450:4001:81b::200e',
+  '64:ff9b::808:808',
+  '::ffff:8.8.8.8',
+]
+
+export const SERVER_TEST_PRIVATE_ADDRESSES: string[] = [
+  '0.0.0.0',
+  '10.0.0.9',
+  '100.64.0.1',
+  '127.0.0.1',
+  '127.8.8.8',
+  '169.254.169.254',
+  '172.16.0.1',
+  '172.31.255.255',
+  '192.168.1.1',
+  '198.18.0.1',
+  '224.0.0.1',
+  '255.255.255.255',
+  '::',
+  '::1',
+  '::ffff:10.0.0.9',
+  '64:ff9b::a00:9',
+  '64:ff9b::169.254.169.254',
+  'fc00::1',
+  'fd12:3456::1',
+  'fe80::1',
+  'ff02::1',
+  '2001:db8::1',
+  '2002:a00:9::1',
+  'not an address',
+  '',
+]
+
+export const SERVER_TEST_INSIDE_HOST: string = 'inside.example.com'
+
+export const SERVER_TEST_HOOK_HOST: string = 'hooks.example.com'
+
+export const SERVER_TEST_HOOK_URL: string = `https://${SERVER_TEST_HOOK_HOST}:8443/hook?id=1`
+
+export const SERVER_TEST_HOOK_PINNED: string[] = [
+  'https://8.8.8.8:8443/hook?id=1',
+  'https://[2a00:1450:4001:81b::200e]:8443/hook?id=1',
+]
+
+export const SERVER_TEST_HOOK_REFUSED: string = 'ECONNREFUSED'
+
+export const SERVER_TEST_HOOK_RESET: string = 'ECONNRESET'
+
+export const SERVER_TEST_HOOK_MISNAMED: string = 'ERR_TLS_CERT_ALTNAME_INVALID'
+
+export const SERVER_TEST_LOOPBACK: string = '127.0.0.1'
+
+export const SERVER_TEST_LOOKUPS: Record<string, string[]> = {
+  [SERVER_TEST_HOOK_HOST]: ['2a00:1450:4001:81b::200e', '8.8.8.8'],
+  'mixed.example.com': ['8.8.8.8', '10.0.0.9'],
+  'nowhere.example.com': [],
+  [SERVER_TEST_INSIDE_HOST]: ['10.0.0.9'],
+}
 
 export const SERVER_TEST_CONTAINER_PEER: string = '172.18.0.4'
 

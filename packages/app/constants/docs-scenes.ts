@@ -1,5 +1,6 @@
 import type { DocsSceneMarks, DocsScenes } from '@/types/interfaces/docs'
 import type { DashboardAskFileNote } from '@repo/api/types/interfaces/dashboard-ask'
+import type { DashboardOauthParty } from '@repo/api/types/interfaces/dashboard-oauth'
 import type { DashboardSetupValues } from '@/types/types/dashboard-setup'
 import type { DocsScene } from '@/types/types/docs'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
@@ -313,9 +314,19 @@ export const DOCS_SCENE_SUBJECT_FACT: string = 'subject'
 
 export const DOCS_SCENE_TEST_EMAIL_SUBJECT: string = 'Your receipt'
 
-export const DOCS_SCENE_CLI_CLIENT: string = `${PRODUCT_NAME} CLI on ada-laptop`
+export const DOCS_SCENE_CLI_PARTY: DashboardOauthParty = {
+  client: `${PRODUCT_NAME} CLI on ada-laptop`,
+  redirectHost: '',
+  local: true,
+  app: false,
+}
 
-export const DOCS_SCENE_MCP_CLIENT: string = 'Claude Code'
+export const DOCS_SCENE_MCP_PARTY: DashboardOauthParty = {
+  client: 'Claude Code',
+  redirectHost: '',
+  local: true,
+  app: false,
+}
 
 export const DOCS_SCENE_SETUP_VALUES: DashboardSetupValues = {
   code: 'k7qm-2xvd-9b4t',

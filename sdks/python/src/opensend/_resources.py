@@ -451,8 +451,9 @@ class Broadcasts(Resource):
         sender, a subject and a message, and it is a real email that counts as one.
         Only `{{first_name}}`, `{{last_name}}`, `{{email}}` and `{{unsubscribe_url}}`
         are filled in, and the names and the link are empty unless the first address
-        is a contact of the audience. A test key may send it to test addresses only,
-        and the email is then simulated.
+        is a contact of the audience and the key may read contacts, which one with
+        sending access may not. A test key may send it to test addresses only, and
+        the email is then simulated.
 
         Calls `POST /v1/broadcasts/{id}/test`.
 
@@ -1826,10 +1827,11 @@ class Imports(Resource):
         no room for. It can be run again without making anything twice: a contact
         already here joins the audiences of its segments, is unsubscribed when Resend
         has it unsubscribed, and takes the property values and topic choices it has
-        there. Nothing arrives in a state that sends: an automation comes as a draft
-        to check and publish, and one that cannot work the same way here is named and
-        left out. The key is kept sealed only while the import runs, and an import
-        still running a day after it started stops as `failed`.
+        there, but a topic somebody left here stays left. Nothing arrives in a state
+        that sends: an automation comes as a draft to check and publish, and one that
+        cannot work the same way here is named and left out. The key is kept sealed
+        only while the import runs, and an import still running a day after it
+        started stops as `failed`.
 
         Calls `POST /v1/imports`.
 
@@ -2589,8 +2591,8 @@ class Account(Resource):
     def get(self) -> AccountGetOutput:
         """Retrieve account.
 
-        Who is asking and every workspace they can open. For a person it also joins
-        any workspace they were invited to.
+        Who is asking and every workspace they can open. A workspace a person was
+        invited to is not one of them until they join it.
 
         Calls `GET /v1/account`.
 

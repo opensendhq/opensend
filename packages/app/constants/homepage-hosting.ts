@@ -15,10 +15,9 @@ import {
   TerminalWindow,
   UserCircle,
 } from '@phosphor-icons/react'
-import { APP_NAME, APP_SLUG } from '@repo/api/constants/app-config'
+import { APP_NAME } from '@repo/api/constants/app-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
-import { fillPath } from '@repo/api/constants/paths'
 import { m } from '@repo/messages/paraglide/messages'
 
 export const HOMEPAGE_HOSTING_WAYS: HomepageHostingWay[] = [
@@ -26,33 +25,16 @@ export const HOMEPAGE_HOSTING_WAYS: HomepageHostingWay[] = [
     id: 'cloud',
     icon: Cloud,
     title: () => m['homepage.selfHost.wayCloudTitle'](),
-    line: () => m['homepage.selfHost.wayCloudLine'](),
+    line: () => m['homepage.selfHost.wayCloudLine']({ platform: APP_NAME }),
     to: HOMEPAGE_SIGN_IN_PATH,
-    soon: false,
   },
   {
-    id: 'platform',
-    icon: HomepageMarkPlatform,
-    title: () =>
-      m['homepage.selfHost.wayPlatformTitleOpenEmail']({
-        platform: APP_NAME,
-        openEmail: OPEN_EMAIL_NAME,
-      }),
-    line: () =>
-      m['homepage.selfHost.wayPlatformLineOpenEmail']({
-        platform: APP_NAME,
-        openEmail: OPEN_EMAIL_NAME,
-      }),
-    to: fillPath(APP_PATHS.PROVIDER, { provider: APP_SLUG }),
-    soon: false,
-  },
-  {
-    id: 'engine',
+    id: 'server',
     icon: HardDrives,
-    title: () => m['homepage.selfHost.wayEngineTitle']({ platform: APP_NAME }),
-    line: () => m['homepage.selfHost.wayEngineLine']({ platform: APP_NAME }),
+    title: () => m['homepage.selfHost.wayServerTitle'](),
+    line: () =>
+      m['homepage.selfHost.wayServerLine']({ platform: APP_NAME, openEmail: OPEN_EMAIL_NAME }),
     to: APP_PATHS.SELF_HOST,
-    soon: false,
   },
 ]
 

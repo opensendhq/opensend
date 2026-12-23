@@ -24,5 +24,6 @@ services:
       - TURNSTILE_SECRET_KEY=${TURNSTILE_SECRET_KEY:-}
       - SERVER_SIGN_UPS=${SERVER_SIGN_UPS:-}
       - SERVER_PLAN_LIMITS=${SERVER_PLAN_LIMITS:-}
+      - SERVER_PRIVATE_HOSTS=${SERVER_PRIVATE_HOSTS:-}
     volumes:
       - opensend-data:/data

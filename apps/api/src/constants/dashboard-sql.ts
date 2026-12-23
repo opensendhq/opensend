@@ -2,16 +2,41 @@ import { DASHBOARD_COLLECTIONS } from '#api/constants/dashboard-sets'
 import type { DashboardSqlStatements } from '#api/types/interfaces/dashboard'
 import type { DashboardCollection } from '#api/types/types/dashboard-sets'
 
+export const DASHBOARD_CLAIMED_FROM: string = 'claimedFrom'
+
+const dashboardClaim = (rows: string, path: string): string => {
+  const due = `json_extract(data, '$.${path}')`
+  const held = `json_extract(held.data, '$.${path}')`
+  const first = `SELECT min(workspace_id) FROM dashboard_rows WHERE ${rows} AND collection = ?2 AND ${due} IS NOT NULL`
+  const shares = `WITH RECURSIVE spaces(id) AS (${first} UNION ALL SELECT (${first} AND workspace_id > spaces.id) FROM spaces WHERE spaces.id IS NOT NULL)`
+  const share = `SELECT rowid FROM dashboard_rows WHERE ${rows} AND collection = ?2 AND workspace_id = spaces.id AND ${due} <= ?3 ORDER BY ${due} LIMIT ?4`
+  const turns = `SELECT held.rowid AS place, ${held} AS due, ROW_NUMBER() OVER (PARTITION BY held.workspace_id ORDER BY ${held}) AS turn FROM spaces JOIN dashboard_rows AS held ON held.rowid IN (${share})`
+  return `UPDATE dashboard_rows SET data = json_set(data, '$.${path}', ?1, '$.${DASHBOARD_CLAIMED_FROM}', ${due}) WHERE rowid IN (${shares} SELECT place FROM (${turns}) ORDER BY turn, due LIMIT ?4) RETURNING data`
+}
+
+export const DASHBOARD_SQL_MOVED_ON: string =
+  "COALESCE(json_extract(dashboard_rows.data, '$.updatedAt'), 0) + 1"
+
+const DASHBOARD_SQL_TOTAL: string =
+  '(LENGTH(CAST(search AS BLOB)) + LENGTH(CAST(data AS BLOB))) AS total'
+
 export const DASHBOARD_SQL: DashboardSqlStatements = {
+  SIZE: `SELECT ${DASHBOARD_SQL_TOTAL} FROM dashboard_rows WHERE collection = ? AND workspace_id = ? AND id = ?`,
   UPSERT:
-    'INSERT INTO dashboard_rows (collection, workspace_id, id, created_at, updated_at, search, data) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (collection, workspace_id, id) DO UPDATE SET created_at = excluded.created_at, updated_at = excluded.updated_at, search = excluded.search, data = excluded.data',
+    `INSERT INTO dashboard_rows (collection, workspace_id, id, created_at, updated_at, search, data) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (collection, workspace_id, id) DO UPDATE SET created_at = excluded.created_at, updated_at = excluded.updated_at, search = excluded.search, data = excluded.data RETURNING ${DASHBOARD_SQL_TOTAL}`,
   INSERT_NEW:
-    'INSERT INTO dashboard_rows (collection, workspace_id, id, created_at, updated_at, search, data) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (collection, workspace_id, id) DO NOTHING',
-  CLAIM_DUE:
-    "UPDATE dashboard_rows SET data = json_set(data, '$.dueAt', ?) WHERE rowid IN (SELECT rowid FROM dashboard_rows WHERE collection IN ('automation_states', 'automation_runs', 'usage_reports', 'imports', 'images', 'sandbox_runs', 'notices', 'inbound', 'held_emails', 'broadcasts') AND collection = ? AND json_extract(data, '$.dueAt') <= ? ORDER BY json_extract(data, '$.dueAt') ASC LIMIT ?) RETURNING data",
+    `INSERT INTO dashboard_rows (collection, workspace_id, id, created_at, updated_at, search, data) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (collection, workspace_id, id) DO NOTHING RETURNING ${DASHBOARD_SQL_TOTAL}`,
+  CLAIM_DUE: dashboardClaim(
+    "collection IN ('automation_states', 'automation_runs', 'usage_reports', 'imports', 'images', 'sandbox_runs', 'notices', 'inbound', 'held_emails', 'broadcasts')",
+    'dueAt',
+  ),
+  CLAIM_RETRY: dashboardClaim("collection = 'webhook_deliveries'", 'nextAttemptAt'),
   CREATE_OR:
-    'INSERT INTO dashboard_rows (collection, workspace_id, id, created_at, updated_at, search, data) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (collection, workspace_id, id) DO UPDATE SET updated_at = excluded.updated_at, data = ',
-  CHANGE: 'UPDATE dashboard_rows SET updated_at = ?, data = ',
+    `INSERT INTO dashboard_rows (collection, workspace_id, id, created_at, updated_at, search, data) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (collection, workspace_id, id) DO UPDATE SET updated_at = MAX(excluded.updated_at, ${DASHBOARD_SQL_MOVED_ON}), data = `,
+  CHANGE: `UPDATE dashboard_rows SET updated_at = MAX(?, ${DASHBOARD_SQL_MOVED_ON}), data = `,
+  SEARCH_AGAIN: 'UPDATE dashboard_rows SET search = ?',
+  REPLACE:
+    'UPDATE dashboard_rows SET updated_at = ?, search = ?, data = ? WHERE collection = ? AND workspace_id = ? AND id = ?',
   ONE: 'SELECT data FROM dashboard_rows WHERE collection = ? AND workspace_id = ? AND id = ?',
   REMOVE: 'DELETE FROM dashboard_rows WHERE collection = ? AND workspace_id = ? AND id = ?',
   REMOVE_WORKSPACE: 'DELETE FROM dashboard_rows WHERE workspace_id = ?',
@@ -38,11 +63,12 @@ export const DASHBOARD_SQL: DashboardSqlStatements = {
   INSERT_ROWS:
     'INSERT INTO dashboard_rows (collection, workspace_id, id, created_at, updated_at, search, data) VALUES ',
   INSERT_ROW: '(?, ?, ?, ?, ?, ?, ?)',
-  INSERT_ROWS_NEW: ' ON CONFLICT (collection, workspace_id, id) DO NOTHING RETURNING id',
+  INSERT_ROWS_NEW: ` ON CONFLICT (collection, workspace_id, id) DO NOTHING RETURNING id, ${DASHBOARD_SQL_TOTAL}`,
   HELD: 'SELECT DISTINCT json_extract(data, ',
   HELD_FROM: ') AS value FROM dashboard_rows WHERE collection = ? AND workspace_id = ? AND ',
   MANY: 'SELECT data FROM dashboard_rows WHERE collection = ? AND workspace_id = ? AND id IN (',
-  RETURNING: ' RETURNING data',
+  RETURNING: ` RETURNING data, ${DASHBOARD_SQL_TOTAL}`,
+  RETURNING_TOTAL: ` RETURNING ${DASHBOARD_SQL_TOTAL}`,
   PAST_ID: 'id > ?',
   BEFORE_ID: 'id < ?',
   BY_ID: ' ORDER BY id ASC LIMIT ?',
@@ -68,21 +94,26 @@ export const DASHBOARD_SQL_ID_END: string = '~'
 
 export const DASHBOARD_SQL_LIMIT_MAX: number = 1_000_000
 
+export const D1_VARIABLES_MAX: number = 100
+
+export const D1_VALUE_BYTES_MAX: number = 2_000_000
+
+export const D1_STATEMENT_BYTES_MAX: number = 100_000
+
 export const DASHBOARD_SQL_UPDATED_PATH: string = 'updatedAt'
 
-export const DASHBOARD_SQL_DUE_PATH: string = 'dueAt'
-
-export const DASHBOARD_DUE_COLLECTIONS: readonly DashboardCollection[] = [
-  DASHBOARD_COLLECTIONS.AUTOMATION_STATES,
-  DASHBOARD_COLLECTIONS.AUTOMATION_RUNS,
-  DASHBOARD_COLLECTIONS.IMPORTS,
-  DASHBOARD_COLLECTIONS.IMAGES,
-  DASHBOARD_COLLECTIONS.SANDBOX_RUNS,
-  DASHBOARD_COLLECTIONS.NOTICES,
-  DASHBOARD_COLLECTIONS.INBOUND,
-  DASHBOARD_COLLECTIONS.HELD_EMAILS,
-  DASHBOARD_COLLECTIONS.BROADCASTS,
-]
+export const DASHBOARD_DUE_PATHS: Partial<Record<DashboardCollection, string>> = {
+  [DASHBOARD_COLLECTIONS.AUTOMATION_STATES]: 'dueAt',
+  [DASHBOARD_COLLECTIONS.AUTOMATION_RUNS]: 'dueAt',
+  [DASHBOARD_COLLECTIONS.IMPORTS]: 'dueAt',
+  [DASHBOARD_COLLECTIONS.IMAGES]: 'dueAt',
+  [DASHBOARD_COLLECTIONS.SANDBOX_RUNS]: 'dueAt',
+  [DASHBOARD_COLLECTIONS.NOTICES]: 'dueAt',
+  [DASHBOARD_COLLECTIONS.INBOUND]: 'dueAt',
+  [DASHBOARD_COLLECTIONS.HELD_EMAILS]: 'dueAt',
+  [DASHBOARD_COLLECTIONS.BROADCASTS]: 'dueAt',
+  [DASHBOARD_COLLECTIONS.WEBHOOK_DELIVERIES]: 'nextAttemptAt',
+}
 
 export const DASHBOARD_SQL_READ: RegExp = /^\s*select/i
 

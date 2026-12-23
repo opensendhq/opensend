@@ -32,7 +32,7 @@ import {
   designOwnFace,
   designOwnFile,
 } from '@/lib/dashboard-design-canvas-own'
-import { designCanvasInert } from '@/lib/dashboard-design-canvas-inert'
+import { designCanvasInert, designCanvasUnnamed } from '@/lib/dashboard-design-canvas-inert'
 import type {
   DashboardDesignCanvasParsed,
   DashboardDesignCanvasRaw,
@@ -169,7 +169,9 @@ const parse = (html: string, view: DashboardDesignCanvasView): DashboardDesignCa
   const raws = rawsOf(view.drawn, null, new Map())
   const parsed = new DOMParser().parseFromString(withoutRawText(html, raws), 'text/html')
   const styles: DashboardDesignCanvasStyles = { scheme, faces: [] }
+  designCanvasUnnamed(parsed)
   fillRaws(parsed, raws)
+  designCanvasUnnamed(parsed)
   const shown = shownScheme(parsed, scheme)
   designCanvasInert(parsed)
   designCanvasOwnFiles(parsed)

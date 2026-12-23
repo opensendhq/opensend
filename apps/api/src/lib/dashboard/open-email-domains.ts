@@ -48,7 +48,7 @@ import {
 import { createLog } from '#api/lib/log'
 import type {
   DashboardDomainLinked,
-  DashboardDomainPort,
+  DashboardAccountDomainPort,
   DashboardDomainRecordRow,
   DashboardDomainRow,
 } from '#api/types/interfaces/dashboard'
@@ -480,7 +480,14 @@ export const openEmailHooksKept = async (
   await link.hooksNoted(workspaceId, refusal ? `${OPEN_EMAIL_HOOK_REFUSAL}${refusal}` : null)
 }
 
-export const openEmailDomains = (link: DashboardOpenEmail): DashboardDomainPort => ({
+export const openEmailDomains = (link: DashboardOpenEmail): DashboardAccountDomainPort => ({
+  held: async (domain) => {
+    try {
+      return (await heldOf(link, domain.name)) !== null
+    } catch (error) {
+      throw refusalOf(openEmailFailureOf(error))
+    }
+  },
   add: (domain) => claimed(link, domain),
   check: (domain) => claimed(link, domain),
   remove: async (domain) => {

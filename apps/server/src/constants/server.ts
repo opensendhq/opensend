@@ -1,6 +1,13 @@
 import { SERVER_PATHS } from '#server/constants/server-paths'
 import { API_PATHS } from '@repo/api/constants/api-paths'
 import { APP_SLUG } from '@repo/api/constants/app-config'
+import {
+  DASHBOARD_FRAMES_HEADER,
+  DASHBOARD_NO_SNIFF,
+  DASHBOARD_NO_SNIFF_HEADER,
+  DASHBOARD_TRANSPORT_SECURITY,
+  DASHBOARD_TRANSPORT_SECURITY_HEADER,
+} from '@repo/api/constants/dashboard-headers'
 import { DASHBOARD_SIGN_UPS } from '@repo/api/constants/dashboard-sets'
 import { PRODUCT_SERVER_COMMAND, PRODUCT_SLUG } from '@repo/api/constants/product-config'
 import { PRODUCT_SERVER_VERSION } from '@repo/api/constants/server-package'
@@ -11,6 +18,7 @@ import type {
   ServerEnvNames,
   ServerLogLevels,
   ServerProblems,
+  ServerRange,
   ServerSendings,
   ServerSwitches,
 } from '#server/types/interfaces/server'
@@ -27,6 +35,7 @@ export const SERVER_ENV: ServerEnvNames = {
   PLAN_LIMITS: 'SERVER_PLAN_LIMITS',
   SETUP_CODE: 'SERVER_SETUP_CODE',
   TRUSTED_PROXIES: 'SERVER_TRUSTED_PROXIES',
+  PRIVATE_HOSTS: 'SERVER_PRIVATE_HOSTS',
   AUTH_SECRET: 'AUTH_SECRET',
 }
 
@@ -58,6 +67,8 @@ export const SERVER_DEFAULT_DATA_DIR: string = 'data'
 
 export const SERVER_DEFAULT_ENGINE: ServerSwitch = SERVER_SWITCHES.ON
 
+export const SERVER_DEFAULT_PRIVATE_HOSTS: ServerSwitch = SERVER_SWITCHES.OFF
+
 export const SERVER_DEFAULT_SIGN_UPS: string = DASHBOARD_SIGN_UPS.CLOSED
 
 export const SERVER_VERSION: string = PRODUCT_SERVER_VERSION
@@ -69,6 +80,7 @@ export const SERVER_COMMANDS: ServerCommands = {
   TWO_FACTOR: 'two-factor',
   SETUP: 'setup',
   RELAY: 'relay',
+  READ_DOCUMENT: 'read-document',
   HELP: 'help',
   VERSION: 'version',
 }
@@ -156,9 +168,11 @@ export const SERVER_DIGITS: RegExp = /^\d+$/
 
 export const SERVER_HTTP_PROTOCOLS: string[] = ['http:', 'https:']
 
+export const SERVER_SHOWN_CODES_ENV: keyof DashboardEnv = 'AUTH_DEV_CODES'
+
 export const SERVER_PASSED_ENV: (keyof DashboardEnv)[] = [
   'AUTH_SECRET',
-  'AUTH_DEV_CODES',
+  SERVER_SHOWN_CODES_ENV,
   'GOOGLE_CLIENT_ID',
   'GOOGLE_CLIENT_SECRET',
   'GITHUB_CLIENT_ID',
@@ -260,6 +274,17 @@ export const SERVER_CACHE_PAGE: string = 'no-cache'
 
 export const SERVER_SHARED_HEADERS: Record<string, string> = { 'Access-Control-Allow-Origin': '*' }
 
+export const SERVER_SITE_HEADERS: Record<string, string> = {
+  [DASHBOARD_NO_SNIFF_HEADER]: DASHBOARD_NO_SNIFF,
+  [DASHBOARD_FRAMES_HEADER]: "frame-ancestors 'self'",
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+}
+
+export const SERVER_SITE_SECURE_HEADERS: Record<string, string> = {
+  ...SERVER_SITE_HEADERS,
+  [DASHBOARD_TRANSPORT_SECURITY_HEADER]: DASHBOARD_TRANSPORT_SECURITY,
+}
+
 export const SERVER_SHARED_FOLDERS: string[] = [SERVER_PATHS.BRAND, SERVER_PATHS.FONTS]
 
 export const SERVER_SITE_MISSING: string =
@@ -271,7 +296,23 @@ export const SERVER_FORWARDED_HEADER: string = 'x-forwarded-for'
 
 export const SERVER_FORWARDED_SEPARATOR: string = ','
 
+export const SERVER_FORWARDED_WITH_PORT: RegExp =
+  /^(?:\[([^\]]+)\](?::\d{1,5})?|([\d.]+):\d{1,5})$/
+
+export const SERVER_HOST_HEADER: string = 'host'
+
+export const SERVER_UNREACHED_CODES: string[] = [
+  'ECONNREFUSED',
+  'EHOSTUNREACH',
+  'ENETUNREACH',
+  'EADDRNOTAVAIL',
+  'ConnectionRefused',
+  'FailedToOpenSocket',
+]
+
 export const SERVER_LOOPBACK_ADDRESSES: string[] = ['127.0.0.1', '::1', '::ffff:127.0.0.1']
+
+export const SERVER_LOOPBACK_HOSTS: string[] = [...SERVER_LOOPBACK_ADDRESSES, 'localhost']
 
 export const SERVER_IPV4_MAPPED: string = '::ffff:'
 
@@ -284,6 +325,36 @@ export const SERVER_PREFIX_DIGITS: RegExp = /^\d{1,3}$/
 export const SERVER_PREFIX_MAX: Record<number, number> = { 4: 32, 6: 128 }
 
 export const SERVER_IP_FAMILIES: Record<number, ServerIpFamily> = { 4: 'ipv4', 6: 'ipv6' }
+
+export const SERVER_OPEN_RANGES: ServerRange[] = [
+  { address: '0.0.0.0', bits: 0 },
+  { address: '2000::', bits: 3 },
+  { address: '64:ff9b::', bits: 96 },
+]
+
+export const SERVER_CLOSED_RANGES: ServerRange[] = [
+  { address: '0.0.0.0', bits: 8 },
+  { address: '10.0.0.0', bits: 8 },
+  { address: '100.64.0.0', bits: 10 },
+  { address: '127.0.0.0', bits: 8 },
+  { address: '169.254.0.0', bits: 16 },
+  { address: '172.16.0.0', bits: 12 },
+  { address: '192.0.0.0', bits: 24 },
+  { address: '192.0.2.0', bits: 24 },
+  { address: '192.168.0.0', bits: 16 },
+  { address: '198.18.0.0', bits: 15 },
+  { address: '198.51.100.0', bits: 24 },
+  { address: '203.0.113.0', bits: 24 },
+  { address: '224.0.0.0', bits: 3 },
+  { address: '2001::', bits: 23 },
+  { address: '2001:db8::', bits: 32 },
+  { address: '2002::', bits: 16 },
+  { address: '3fff::', bits: 20 },
+]
+
+export const SERVER_TRANSLATED_PREFIX: string = '64:ff9b::'
+
+export const SERVER_TRANSLATED_BITS: number = 96
 
 export const SERVER_UNKNOWN_ADDRESS: string = '0.0.0.0'
 
@@ -311,6 +382,8 @@ export const SERVER_PROBLEMS: ServerProblems = {
     `${variable} cannot be read at: ${unread.join(', ')}. Write it as name=number, with names from: ${known.join(', ')}.`,
   notProxies: (variable, unread) =>
     `${variable} cannot be read at: ${unread.join(', ')}. Write addresses or ranges such as 172.16.0.0/12, separated by commas.`,
+  shownCodes: (variable, host) =>
+    `${variable} shows the code of a sign-in to whoever asks for it, so it needs ${host}=${SERVER_DEFAULT_HOST}, which nobody else can reach.`,
   notCode: (variable, min) =>
     `${variable} must be at least ${min} letters or digits, with nothing but dashes, dots and underscores between them. Whoever has it makes the account that owns the server.`,
 }

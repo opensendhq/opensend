@@ -20,8 +20,12 @@ import {
   ADMIN_TRANSPORT_SECURITY_HEADER,
 } from '#api/constants/admin'
 import { ADMIN_API_PATHS } from '#api/constants/admin-api-paths'
-import { ADMIN_ACCESS, ADMIN_ERROR_CODES } from '#api/constants/admin-contract'
-import { ADMIN_DATA_LOG_EVENTS } from '#api/constants/admin-data'
+import {
+  ADMIN_ACCESS,
+  ADMIN_EDIT_BODY_MAX,
+  ADMIN_ERROR_CODES,
+} from '#api/constants/admin-contract'
+import { ADMIN_DATA_LOG_EVENTS, ADMIN_EDIT_SIDES } from '#api/constants/admin-data'
 import { DASHBOARD_ORIGIN_HEADER, DASHBOARD_REQUEST_ID_HEADER } from '#api/constants/dashboard'
 import { DASHBOARD_SET_COOKIE_HEADER } from '#api/constants/dashboard-auth'
 import { adminAccessRefusal } from '#api/lib/admin/access'
@@ -70,6 +74,7 @@ import type {
 } from '#api/types/types/admin'
 import type { AdminErrorCode } from '#api/types/types/admin-contract'
 import { Hono, type Context, type MiddlewareHandler } from 'hono'
+import { bodyLimit } from 'hono/body-limit'
 import { routePath } from 'hono/route'
 import { cors } from 'hono/cors'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
@@ -189,6 +194,12 @@ const fromPanel: MiddlewareHandler<AdminHonoEnv> = async (c, next) => {
   return refusedWith(c, ADMIN_ERROR_CODES.ADMIN_ORIGIN_REFUSED)
 }
 
+const editBody: MiddlewareHandler<AdminHonoEnv> = bodyLimit({
+  maxSize: ADMIN_EDIT_BODY_MAX,
+  onError: (c: Context<AdminHonoEnv>) =>
+    refusedWith(c, ADMIN_ERROR_CODES.ADMIN_BAD_REQUEST, ADMIN_EDIT_SIDES.BODY),
+})
+
 const deferOf = (c: Context<AdminHonoEnv>): AdminDefer => {
   try {
     const held = c.executionCtx
@@ -250,6 +261,7 @@ const changing =
     const auth = slots.auth(c.env)
     const db = c.env.DB
     if (!auth || !db) return refusedWith(c, ADMIN_ERROR_CODES.ADMIN_SIGN_IN_OFF)
+    const text = await c.req.text()
     const found = await auth.adminOf(c.req.raw)
     for (const cookie of found.cookies) {
       c.header(DASHBOARD_SET_COOKIE_HEADER, cookie, { append: true })
@@ -260,7 +272,7 @@ const changing =
       const changed = await change({
         db,
         id: adminIdOf(id),
-        text: await c.req.text(),
+        text,
         now: Date.now(),
         admin: found.admin,
         ports: slots.ports(c.env),
@@ -344,8 +356,8 @@ export const adminGroupApp = (slots: AdminGroupSlots) =>
       ADMIN_API_PATHS.USER,
       reading(slots, ({ db, id, now }) => adminUser(db, adminIdOf(id), now)),
     )
-    .post(ADMIN_API_PATHS.USER_PROFILE, changing(slots, adminUserProfileChange))
-    .post(ADMIN_API_PATHS.USER_TWO_FACTOR_OFF, changing(slots, adminUserTwoFactorOff))
+    .post(ADMIN_API_PATHS.USER_PROFILE, editBody, changing(slots, adminUserProfileChange))
+    .post(ADMIN_API_PATHS.USER_TWO_FACTOR_OFF, editBody, changing(slots, adminUserTwoFactorOff))
     .get(
       ADMIN_API_PATHS.WORKSPACES,
       reading(slots, ({ db, query, now }) =>
@@ -374,7 +386,11 @@ export const adminGroupApp = (slots: AdminGroupSlots) =>
       ADMIN_API_PATHS.WORKSPACE,
       reading(slots, ({ db, id, now }) => adminWorkspace(db, adminIdOf(id), now)),
     )
-    .post(ADMIN_API_PATHS.WORKSPACE_SETTINGS, changing(slots, adminWorkspaceSettingsChange))
+    .post(
+      ADMIN_API_PATHS.WORKSPACE_SETTINGS,
+      editBody,
+      changing(slots, adminWorkspaceSettingsChange),
+    )
     .get(
       ADMIN_API_PATHS.WORKSPACE_BILLING,
       reading(slots, ({ db, id, ports }) =>

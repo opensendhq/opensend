@@ -1,8 +1,10 @@
-import { DASHBOARD_GLOBAL_SCOPE } from '#api/constants/dashboard'
+import { DASHBOARD_DAY_MS, DASHBOARD_GLOBAL_SCOPE } from '#api/constants/dashboard'
 import {
   DASHBOARD_ACTIVITY_BODY_MAX,
   DASHBOARD_ACTIVITY_BUTTON_MAX,
   DASHBOARD_ACTIVITY_CLOCK_SLACK_MS,
+  DASHBOARD_ACTIVITY_DAY_CHARACTERS,
+  DASHBOARD_ACTIVITY_DAY_KIND,
   DASHBOARD_ACTIVITY_EVENTS_MAX,
   DASHBOARD_ACTIVITY_FIELDS_MAX,
   DASHBOARD_ACTIVITY_ID_MAX,
@@ -19,6 +21,7 @@ import {
   DASHBOARD_ACTIVITY_TITLE_MAX,
   DASHBOARD_ACTIVITY_USER_KIND,
   DASHBOARD_ACTIVITY_WINDOW_MS,
+  dashboardActivityPath,
   dashboardActivityQuery,
 } from '#api/constants/dashboard-activity'
 import { DASHBOARD_COLLECTIONS, DASHBOARD_ID_PREFIXES } from '#api/constants/dashboard-sets'
@@ -31,6 +34,7 @@ import {
 import { activityWhereOf } from '#api/lib/dashboard/activity-record'
 import { countedWithin } from '#api/lib/dashboard/auth-throttle'
 import { membershipsOf } from '#api/lib/dashboard/membership'
+import { textIsSpent, textLeftNow } from '#api/lib/dashboard/text-room'
 import { visitPathOf, visitSurfaceOf } from '#api/lib/dashboard/visits'
 import { createLog } from '#api/lib/log'
 import type { DashboardAuth, DashboardPorts, DashboardStore } from '#api/types/interfaces/dashboard'
@@ -119,13 +123,13 @@ const hrefOf = (given: string | undefined): string | null => {
     const at = text.search(DASHBOARD_VISIT_PATH_END)
     const path = visitPathOf(text)
     const query = at === -1 || text[at] !== '?' ? null : dashboardActivityQuery(text.slice(at + 1).split('#')[0])
-    return path ? `${path}${query ? `?${query}` : ''}` : null
+    return path ? `${dashboardActivityPath(path)}${query ? `?${query}` : ''}` : null
   }
   try {
     const address = new URL(text)
     if (!DASHBOARD_VISIT_WEB_PROTOCOLS.includes(address.protocol)) return address.protocol
     const query = dashboardActivityQuery(address.search)
-    return `${address.origin}${address.pathname}${query ? `?${query}` : ''}`.slice(0, DASHBOARD_VISIT_SEARCH_MAX)
+    return `${address.origin}${dashboardActivityPath(address.pathname)}${query ? `?${query}` : ''}`.slice(0, DASHBOARD_VISIT_SEARCH_MAX)
   } catch {
     return null
   }
@@ -230,6 +234,9 @@ export const recordActivity = async (
     const workspaceId = await activeWorkspaceOf(store, user.id, input.workspaceId)
     const where = activityWhereOf(request)
     const now = ports.now()
+    if (workspaceId && textIsSpent(store, workspaceId, await textLeftNow(store, now, workspaceId))) {
+      return 0
+    }
     const rows = input.events.flatMap((event) => {
       const row = activityRowOf(
         event,
@@ -239,6 +246,15 @@ export const recordActivity = async (
       return row ? [row] : []
     })
     if (!rows.length) return 0
+    const today = await countedWithin(
+      store,
+      ports,
+      DASHBOARD_ACTIVITY_DAY_KIND,
+      user.id,
+      DASHBOARD_DAY_MS,
+      JSON.stringify(rows).length,
+    )
+    if (today > DASHBOARD_ACTIVITY_DAY_CHARACTERS) return 0
     return (await store.insertMany(DASHBOARD_COLLECTIONS.ACTIVITY, rows)).length
   } catch (error) {
     log.warn(DASHBOARD_ACTIVITY_LOG_EVENTS.UNRECORDED, {

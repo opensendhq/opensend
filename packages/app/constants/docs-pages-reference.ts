@@ -35,6 +35,7 @@ import { CheckCircle, Paperclip } from '@phosphor-icons/react'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 import {
   DASHBOARD_BODY_MAX,
+  DASHBOARD_FILLED_MAX,
   DASHBOARD_MCP_BATCH_MAX,
   DASHBOARD_MCP_BATCH_VERSIONS,
   DASHBOARD_MCP_CHECK_KEY,
@@ -46,6 +47,7 @@ import {
   DASHBOARD_NAME_MAX,
   DASHBOARD_PAGE_SIZE,
   DASHBOARD_PAGE_SIZE_MAX,
+  DASHBOARD_RANGE_DAYS_MAX,
   DASHBOARD_RECIPIENTS_MAX,
   DASHBOARD_REQUEST_ID_HEADER,
   DASHBOARD_SEARCH_MAX,
@@ -56,7 +58,9 @@ import {
   DASHBOARD_AUTOMATION_VERSIONS_PAGE,
   DASHBOARD_AUTOMATION_VERSIONS_PAGE_MAX,
 } from '@repo/api/constants/dashboard-automations'
+import { DASHBOARD_TEXT_MEGABYTES } from '@repo/api/constants/dashboard-text'
 import { DASHBOARD_CHATS_KEPT } from '@repo/api/constants/dashboard-ask'
+import { DASHBOARD_REQUEST_MAX_MEGABYTES } from '@repo/api/constants/dashboard-requests'
 import {
   DASHBOARD_ASK_BATCH_MAX,
   DASHBOARD_ASK_FILE_SHOWN_MAX,
@@ -68,6 +72,7 @@ import {
 } from '@repo/api/constants/dashboard-ask-files'
 import {
   DASHBOARD_ATTACHMENTS_MAX,
+  DASHBOARD_BATCH_CHARS_MAX,
   DASHBOARD_BATCH_MAX,
   DASHBOARD_EMAIL_HEADERS_MAX,
   DASHBOARD_EMAIL_TAGS_MAX,
@@ -836,14 +841,22 @@ export const DOCS_PAGE_LIMITS: DocsPage = {
               `${DASHBOARD_RECIPIENTS_MAX}, counting \`to\`, \`cc\` and \`bcc\``,
             ],
             ['Subject', `${numbered(DASHBOARD_TEXT_MAX)} characters`],
-            ['HTML body, and text body', `${numbered(DASHBOARD_BODY_MAX)} characters each`],
+            [
+              'HTML body, and text body',
+              `${numbered(DASHBOARD_BODY_MAX)} characters each, and ${numbered(DASHBOARD_FILLED_MAX)} once the variables are filled in`,
+            ],
             ['Headers of your own', `${DASHBOARD_EMAIL_HEADERS_MAX}`],
             ['Tags', `${DASHBOARD_EMAIL_TAGS_MAX}`],
             ['Attachments', `${DASHBOARD_ATTACHMENTS_MAX} files, 10 MB together`],
-            ['Emails in one batch', `${DASHBOARD_BATCH_MAX}`],
+            [
+              'Emails in one batch',
+              `${DASHBOARD_BATCH_MAX}, with ${numbered(DASHBOARD_BATCH_CHARS_MAX)} characters of HTML and text together once the variables are filled in`,
+            ],
+            ['A whole request', `${DASHBOARD_REQUEST_MAX_MEGABYTES} MB`],
             ['Scheduling ahead', '30 days'],
             ['Names', `${DASHBOARD_NAME_MAX} characters`],
             ['Items on one page of a list', `${DASHBOARD_PAGE_SIZE_MAX}`],
+            ['A custom period', `${numbered(DASHBOARD_RANGE_DAYS_MAX)} days`],
             ['Idempotency key', '256 characters, kept for 24 hours'],
             ['An image or a font', `${DASHBOARD_IMAGE_MAX_MEGABYTES} MB`],
             ['Files of one received email', `${DASHBOARD_INBOUND_FILE_MAX_MEGABYTES} MB together`],
@@ -873,6 +886,7 @@ export const DOCS_PAGE_LIMITS: DocsPage = {
           'No plan charges for extra emails, and none changes by itself: you choose the larger plan. `extraEmailCents` and `extra` are still in the answers, always empty, so that programs written before 22 December 2026 go on working.',
           'A larger plan starts as soon as it is paid, and what is left of the period you paid for counts toward its price. A smaller plan starts when that period ends, and until then `workspace.get` names it as `next`. A cancelled plan runs to the end of the period, which is its `endsAt`. While a payment that failed is tried again, the paid plan waits in `onHold`.',
           'Mail that arrives is never turned away. Past the number of the plan it is still stored, and nothing is charged for it.',
+          `A workspace on the free plan may write ${DASHBOARD_TEXT_MEGABYTES} MB a month: its emails, templates, contacts, events and logs, and what those start. Past that a request that writes is refused with \`403\` and \`limit_reached\`, automations wait and webhooks are not posted, until the first of the month or a paid plan. Reading, deleting and changing a contact go on. A paid plan has no such limit, and a server of your own has none.`,
           'The images you upload and the copies of images, the picture of the workspace, and the text, the HTML and the files of received mail, count toward the storage of the plan. Once it is full no new copy is made: an image is left out of the email until there is room, a received file is listed as not kept, a received email is kept without its text and HTML and says why in `bodyReason`, and an upload is refused with `storage_full`. Nothing already stored is deleted, and deleting an image, a received file or a received email frees its room.',
           'The owner and the admins of a workspace get an email when four fifths of the emails of a month are used, and again at the limit, for what programs send and for marketing apart. They hear about contacts the same way, and about the last domain or seat when it is taken, on a plan that includes more than one.',
           'The owner and the billing address get an email when the plan starts, changes, renews or ends, when a payment fails or arrives, when a cancellation is set or undone, and seven days before a plan paid by the year renews, with what a year costs.',

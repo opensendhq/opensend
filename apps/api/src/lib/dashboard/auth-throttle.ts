@@ -1,36 +1,26 @@
 import {
-  DASHBOARD_CLIENT_ADDRESS_HEADER,
   DASHBOARD_CODE_WINDOW_MS,
   DASHBOARD_CODES_PER_NETWORK,
   DASHBOARD_CODES_PER_WINDOW,
   DASHBOARD_GLOBAL_SCOPE,
-  DASHBOARD_NETWORK_GROUPS,
-  DASHBOARD_NETWORK_SEPARATOR,
-  DASHBOARD_NETWORK_UNKNOWN,
 } from '#api/constants/dashboard'
 import {
+  DASHBOARD_PASSWORD_ACCOUNT_ATTEMPTS,
+  DASHBOARD_PASSWORD_ACCOUNT_THROTTLE,
   DASHBOARD_PASSWORD_ATTEMPTS,
   DASHBOARD_PASSWORD_NETWORK_ATTEMPTS,
   DASHBOARD_PASSWORD_NETWORK_THROTTLE,
+  DASHBOARD_PASSWORD_SET_THROTTLE,
   DASHBOARD_PASSWORD_SUBJECT_SPLIT,
   DASHBOARD_PASSWORD_THROTTLE,
 } from '#api/constants/dashboard-auth'
 import { DASHBOARD_COLLECTIONS } from '#api/constants/dashboard-sets'
+import { clientNetworkOf } from '#api/lib/client-network'
 import type {
   DashboardPorts,
   DashboardStore,
   DashboardThrottleRow,
 } from '#api/types/interfaces/dashboard'
-
-export const networkOf = (request: Request | undefined): string => {
-  const address = request?.headers.get(DASHBOARD_CLIENT_ADDRESS_HEADER)?.trim().toLowerCase()
-  if (!address) return DASHBOARD_NETWORK_UNKNOWN
-  if (!address.includes(DASHBOARD_NETWORK_SEPARATOR)) return address
-  return address
-    .split(DASHBOARD_NETWORK_SEPARATOR)
-    .slice(0, DASHBOARD_NETWORK_GROUPS)
-    .join(DASHBOARD_NETWORK_SEPARATOR)
-}
 
 export const countedWithin = async (
   store: DashboardStore,
@@ -38,6 +28,7 @@ export const countedWithin = async (
   kind: string,
   subject: string,
   windowMs: number,
+  amount: number = 1,
 ): Promise<number> => {
   const now = ports.now()
   const window = Math.floor(now / windowMs)
@@ -54,7 +45,7 @@ export const countedWithin = async (
     DASHBOARD_COLLECTIONS.THROTTLES,
     DASHBOARD_GLOBAL_SCOPE,
     id,
-    { at: now, add: { count: 1 } },
+    { at: now, add: { count: amount } },
     blank,
   )
   await store.remove(
@@ -96,7 +87,7 @@ export const codeAdmitted = async (
   email: string,
   request: Request | undefined,
 ): Promise<boolean> => {
-  const fromNetwork = await counted(store, ports, 'code-network', networkOf(request))
+  const fromNetwork = await counted(store, ports, 'code-network', clientNetworkOf(request))
   if (fromNetwork > DASHBOARD_CODES_PER_NETWORK) return false
   const forAddress = await counted(store, ports, 'code-email', email)
   return forAddress <= DASHBOARD_CODES_PER_WINDOW
@@ -107,11 +98,32 @@ export const passwordAdmitted = async (
   ports: DashboardPorts,
   email: string,
   request: Request | undefined,
+  networkKnown?: () => Promise<boolean>,
 ): Promise<boolean> => {
-  const network = networkOf(request)
+  const network = clientNetworkOf(request)
   const fromNetwork = await counted(store, ports, DASHBOARD_PASSWORD_NETWORK_THROTTLE, network)
   if (fromNetwork > DASHBOARD_PASSWORD_NETWORK_ATTEMPTS) return false
-  const pair = `${email}${DASHBOARD_PASSWORD_SUBJECT_SPLIT}${network}`
+  const timesSet = await countedWithin(
+    store,
+    ports,
+    DASHBOARD_PASSWORD_SET_THROTTLE,
+    email,
+    DASHBOARD_CODE_WINDOW_MS,
+    0,
+  )
+  const account = `${email}${DASHBOARD_PASSWORD_SUBJECT_SPLIT}${timesSet}`
+  const pair = `${account}${DASHBOARD_PASSWORD_SUBJECT_SPLIT}${network}`
   const forPair = await counted(store, ports, DASHBOARD_PASSWORD_THROTTLE, pair)
-  return forPair <= DASHBOARD_PASSWORD_ATTEMPTS
+  if (forPair > DASHBOARD_PASSWORD_ATTEMPTS) return false
+  const forAccount = await counted(store, ports, DASHBOARD_PASSWORD_ACCOUNT_THROTTLE, account)
+  if (forAccount <= DASHBOARD_PASSWORD_ACCOUNT_ATTEMPTS) return true
+  return networkKnown ? networkKnown() : false
+}
+
+export const passwordTriesForgotten = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  email: string,
+): Promise<void> => {
+  await counted(store, ports, DASHBOARD_PASSWORD_SET_THROTTLE, email)
 }

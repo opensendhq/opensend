@@ -10,6 +10,7 @@ import {
   DASHBOARD_DESIGN_CANVAS_HANDLER_PREFIX,
   DASHBOARD_DESIGN_CANVAS_IMAGE_DATA_URL,
   DASHBOARD_DESIGN_CANVAS_MARK_PREFIX,
+  DASHBOARD_DESIGN_CANVAS_NAMING_SELECTOR,
   DASHBOARD_DESIGN_CANVAS_RAW_SELECTOR,
   DASHBOARD_DESIGN_CANVAS_RAW_STRIPPED,
   DASHBOARD_DESIGN_CANVAS_SCRIPT_URL,
@@ -49,15 +50,32 @@ const unsafeAttribute = (element: Element, name: string): boolean => {
   return DASHBOARD_DESIGN_CANVAS_URL_LIST_ATTRIBUTES.includes(lower) && unsafeUrlList(value)
 }
 
+const elementsOf = (parsed: Document, selector: string): Element[] =>
+  Array.from(Document.prototype.querySelectorAll.call(parsed, selector))
+
+const contentsOf = (element: Element): DocumentFragment => {
+  const range = new Range()
+  range.selectNodeContents(element)
+  return range.extractContents()
+}
+
 const withoutForms = (parsed: Document) => {
-  for (const form of parsed.querySelectorAll('form')) {
-    const box = parsed.createElement('div')
-    for (const name of form.getAttributeNames()) {
+  for (const form of elementsOf(parsed, 'form')) {
+    const box = document.createElement('div')
+    for (const name of Element.prototype.getAttributeNames.call(form)) {
       if (!DASHBOARD_DESIGN_CANVAS_FORM_KEPT.includes(name.toLowerCase())) continue
-      box.setAttribute(name, form.getAttribute(name) ?? '')
+      box.setAttribute(name, Element.prototype.getAttribute.call(form, name) ?? '')
     }
-    box.append(...form.childNodes)
-    form.replaceWith(box)
+    box.append(contentsOf(form))
+    Element.prototype.replaceWith.call(form, box)
+  }
+}
+
+export const designCanvasUnnamed = (parsed: Document) => {
+  withoutForms(parsed)
+  for (const element of elementsOf(parsed, DASHBOARD_DESIGN_CANVAS_NAMING_SELECTOR)) {
+    if (element instanceof HTMLImageElement) element.removeAttribute('name')
+    else element.remove()
   }
 }
 
@@ -97,6 +115,5 @@ export const designCanvasInert = (parsed: Document) => {
       if (unsafeAttribute(element, name)) element.removeAttribute(name)
     }
   }
-  withoutForms(parsed)
   sealRaw(parsed)
 }

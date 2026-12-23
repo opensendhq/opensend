@@ -6,6 +6,7 @@ import {
   DASHBOARD_ATTACHMENT_PATH_MAX,
   DASHBOARD_ATTACHMENT_PATH_HTTPS,
   DASHBOARD_ATTACHMENT_PATH_START,
+  DASHBOARD_ATTACHMENT_TYPE_LINE,
   DASHBOARD_ATTACHMENT_TYPE_MAX,
   DASHBOARD_ATTACHMENTS_MAX,
   DASHBOARD_BASE64,
@@ -38,6 +39,7 @@ import {
   DASHBOARD_TEXT_MAX,
 } from '#api/constants/dashboard'
 import { dashboardSandboxAddress } from '#api/constants/dashboard-sandbox'
+import { EMAIL_ADDRESS_LONG, EMAIL_ADDRESS_MAX } from '#api/constants/email-address'
 import {
   DASHBOARD_BATCH_VALIDATIONS,
   DASHBOARD_SANDBOX_OUTCOMES,
@@ -46,7 +48,11 @@ import { repeatedContentIds } from '#api/lib/dashboard/content-ids'
 import { byId, dashboardId } from '#api/lib/dashboard/schemas'
 import { z } from 'zod'
 
-export const emailAddress = z.string().trim().email()
+export const emailAddress = z
+  .string()
+  .trim()
+  .email()
+  .refine((address) => address.length <= EMAIL_ADDRESS_MAX, EMAIL_ADDRESS_LONG)
 
 export const emailAddresses = z.union([
   emailAddress,
@@ -110,6 +116,7 @@ const attachmentInput = z
       .trim()
       .min(1)
       .max(DASHBOARD_ATTACHMENT_TYPE_MAX)
+      .refine((type) => DASHBOARD_ONE_LINE.test(type), DASHBOARD_ATTACHMENT_TYPE_LINE)
       .optional()
       .describe(
         'The media type of the file, such as `application/pdf`. Without it the type is taken from the name.',
@@ -190,7 +197,7 @@ export const emailLetterInput = z.object({
   headers: headersInput
     .optional()
     .describe(
-      'Extra headers for the message, by name. Up to 20, and not the ones the platform writes itself.',
+      'Extra headers for the message, by name. Up to 20, and not the ones the platform writes itself. `In-Reply-To` and `References` join the email to the one it answers. The platform our cloud sends through does not take those two yet, so there the email goes out without them.',
     ),
   tags: tagsInput
     .optional()

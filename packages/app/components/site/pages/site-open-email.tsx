@@ -35,6 +35,7 @@ export function SiteOpenEmail() {
         lead={m['site.openEmail.heroLead']({ name: OPEN_EMAIL_NAME })}
         rest={m['site.openEmail.heroRest']({ name: OPEN_EMAIL_NAME, platform: APP_NAME })}
         docs={SITE_OPEN_EMAIL_DOCS}
+        ownServer
         tag={{ icon: OpenEmailMark, label: OPEN_EMAIL_NAME, plain: true }}
         aside={<SiteSettingValues icon={OpenEmailMark} items={siteOpenEmailValues()} />}
       />

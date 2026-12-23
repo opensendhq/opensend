@@ -163,11 +163,13 @@ export const dashboardOpenEmail = (
     })
   }
 
-  const kept = (
+  const kept = async (
     link: DashboardPlatformLinkRow,
     change: Partial<DashboardPlatformLinkRow>,
-  ): Promise<DashboardPlatformLinkRow> =>
-    store.put(DASHBOARD_COLLECTIONS.PLATFORM_LINKS, { ...link, ...change, updatedAt: tools.now() })
+  ): Promise<DashboardPlatformLinkRow> => {
+    const next = { ...link, ...change, updatedAt: tools.now() }
+    return (await store.replace(DASHBOARD_COLLECTIONS.PLATFORM_LINKS, next)) ?? next
+  }
 
   const ready = (link: DashboardPlatformLinkRow): boolean =>
     link.state === DASHBOARD_PLATFORM_LINK_STATES.READY &&

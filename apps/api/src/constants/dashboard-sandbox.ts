@@ -120,6 +120,8 @@ export const DASHBOARD_SANDBOX_GRACE_MS: number = 45_000
 
 export const DASHBOARD_SANDBOX_LEASE_MS: number = 120_000
 
+export const DASHBOARD_SANDBOX_TICK_MS: number = 30_000
+
 export const DASHBOARD_SANDBOX_ORPHAN_MS: number = 900_000
 
 export const DASHBOARD_SANDBOX_RUNS_PER_TICK: number = 200

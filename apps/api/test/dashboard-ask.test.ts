@@ -2,8 +2,10 @@ import { describe, expect, test } from 'bun:test'
 import { MockLanguageModelV3 } from 'ai/test'
 import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_READ_SCOPES, DASHBOARD_ROLE_SCOPES } from '#api/constants/dashboard'
+import { DASHBOARD_HOST_NONE } from '#api/constants/dashboard-host'
 import { DASHBOARD_REFUSALS } from '#api/constants/dashboard-sets'
 import { FAKE_IMAGE_PNG } from '#api/constants/fake-images'
+import { pdfFileText } from '#api/constants/pdf-file'
 import { answerAsk } from '#api/lib/dashboard/ask'
 import { textWithoutSecrets, withoutSecrets } from '#api/lib/dashboard/ask-secrets'
 import {
@@ -15,12 +17,15 @@ import {
   refusedBecause,
 } from '#api/lib/dashboard/errors'
 import { getChat, listChats } from '#api/lib/dashboard/chats'
+import { noteDashboardHost } from '#api/lib/dashboard/host'
 import { dashboardLocalTransport, dashboardMcpConnection } from '#api/lib/dashboard/mcp-client'
 import { dashboardAskConnection, dashboardToolMethods } from '#api/lib/dashboard/methods'
 import { dashboardPorts } from '#api/lib/dashboard/ports'
 import { demoSeed } from '#api/lib/dashboard/seed'
 import { memoryDashboardStore } from '#api/lib/dashboard/store-memory'
 import { dashboardGroupApp } from '#api/routes/dashboard-group'
+import { pdfFileOf } from '#api/testing/pdf-file'
+import { zipFileOf } from '#api/testing/zip-file'
 import type { DashboardEnv, DashboardPorts } from '#api/types/interfaces/dashboard'
 
 const ORIGIN = 'http://localhost'
@@ -266,6 +271,28 @@ describe('ask on the dashboard group', () => {
     expect(last.body.error.type).toBe('rate_limit_error')
   })
 
+  test('counts a question before it opens its files, and opens them the way its host does', async () => {
+    const { store, call, ask, seen } = asking([{ text: 'Fine.' }])
+    const opened: string[] = []
+    noteDashboardHost(store, {
+      ...DASHBOARD_HOST_NONE,
+      reads: async (type) => {
+        opened.push(type)
+        return opened.length > 1 ? null : 'Total due: 120 EUR'
+      },
+    })
+    const question = asked('What is due?', [{ name: 'invoice.pdf', content: pdfOf(['Invoice 42']) }])
+    const withFile = () => call('POST', API_PATHS.DASHBOARD_ASK, question)
+    expect((await withFile()).status).toBe(200)
+    expect(shownTextOf(seen[0])).toContain('Total due: 120 EUR')
+    const unopened = await withFile()
+    expect(unopened.status).toBe(422)
+    expect(unopened.body.error.message).toEndWith('invoice.pdf could not be opened.')
+    for (let index = 0; index < 118; index += 1) await ask('Again')
+    expect((await withFile()).body.error.code).toBe('ask_busy')
+    expect(opened).toEqual(['application/pdf', 'application/pdf'])
+  })
+
   test('offers a reader only what a reader may do, and a sending key may not ask at all', async () => {
     const { store, ports, call, seen } = asking([{ text: 'Fine.' }])
     await answerAsk(
@@ -504,12 +531,12 @@ describe('ask on the dashboard group', () => {
     expect(
       withoutSecrets({
         object: 'list',
-        data: [{ id: 'att_1', filename: 'invoice.pdf', downloadUrl: 'https://api.example.com/v1/downloads/ws.in.att.1.sig' }],
+        data: [{ id: 'att_1', filename: 'invoice.pdf', downloadUrl: 'https://api.example.com/v1/downloads/ws.in.att.1.sig', inlineUrl: 'https://api.example.com/v1/inline/ws.in.att.1.sig' }],
         invitations: [{ email: 'ada@example.com', invitationUrl: 'https://app.example.com/invitation?code=abc' }],
       }),
     ).toEqual({
       object: 'list',
-      data: [{ id: 'att_1', filename: 'invoice.pdf', downloadUrl: '[hidden]' }],
+      data: [{ id: 'att_1', filename: 'invoice.pdf', downloadUrl: '[hidden]', inlineUrl: '[hidden]' }],
       invitations: [{ email: 'ada@example.com', invitationUrl: '[hidden]' }],
     })
   })
@@ -519,71 +546,13 @@ const encoded = (text: string): string => Buffer.from(text, 'utf8').toString('ba
 
 const asked = (text: string, files: unknown[]) => ({ messages: [{ role: 'user', text, files }] })
 
-const pdfOf = (lines: string[]): string => {
-  const content = lines.length === 0 ? '' : `BT /F1 12 Tf 72 720 Td ${lines.map((line) => `(${line}) Tj 0 -16 Td`).join(' ')} ET`
-  const objects = [
-    '<< /Type /Catalog /Pages 2 0 R >>',
-    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
-    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
-    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
-  ]
-  let body = '%PDF-1.4\n'
-  const offsets: number[] = []
-  for (const [index, object] of objects.entries()) {
-    offsets.push(body.length)
-    body += `${index + 1} 0 obj\n${object}\nendobj\n`
-  }
-  const start = body.length
-  body += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`
-  body += offsets.map((offset) => `${String(offset).padStart(10, '0')} 00000 n \n`).join('')
-  body += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${start}\n%%EOF\n`
-  return Buffer.from(body, 'latin1').toString('base64')
-}
+const pdfOf = (lines: string[]): string =>
+  Buffer.from(pdfFileOf(pdfFileText(lines))).toString('base64')
 
-const zipOf = async (files: [string, string][]): Promise<string> => {
-  const encoder = new TextEncoder()
-  const locals: Uint8Array[] = []
-  const centrals: Uint8Array[] = []
-  let offset = 0
-  for (const [index, [name, content]] of files.entries()) {
-    const raw = encoder.encode(content)
-    const deflate = index % 2 === 0
-    const data = deflate
-      ? new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer())
-      : raw
-    const label = encoder.encode(name)
-    const local = new Uint8Array(30 + label.length + data.length)
-    const head = new DataView(local.buffer)
-    head.setUint32(0, 0x04034b50, true)
-    head.setUint16(8, deflate ? 8 : 0, true)
-    head.setUint32(18, data.length, true)
-    head.setUint32(22, raw.length, true)
-    head.setUint16(26, label.length, true)
-    local.set(label, 30)
-    local.set(data, 30 + label.length)
-    const central = new Uint8Array(46 + label.length)
-    const entry = new DataView(central.buffer)
-    entry.setUint32(0, 0x02014b50, true)
-    entry.setUint16(10, deflate ? 8 : 0, true)
-    entry.setUint32(20, data.length, true)
-    entry.setUint32(24, raw.length, true)
-    entry.setUint16(28, label.length, true)
-    entry.setUint32(42, offset, true)
-    central.set(label, 46)
-    locals.push(local)
-    centrals.push(central)
-    offset += local.length
-  }
-  const end = new Uint8Array(22)
-  const tail = new DataView(end.buffer)
-  tail.setUint32(0, 0x06054b50, true)
-  tail.setUint16(8, centrals.length, true)
-  tail.setUint16(10, centrals.length, true)
-  tail.setUint32(12, centrals.reduce((sum, central) => sum + central.length, 0), true)
-  tail.setUint32(16, offset, true)
-  return Buffer.concat([...locals, ...centrals, end]).toString('base64')
-}
+const zipOf = async (files: [string, string][]): Promise<string> =>
+  Buffer.from(
+    await zipFileOf(files.map(([name, content], index) => ({ name, content, stored: index % 2 === 1 }))),
+  ).toString('base64')
 
 const userPartsOf = (options: any): any[] => {
   const user = options.prompt.findLast((message: any) => message.role === 'user')

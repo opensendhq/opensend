@@ -2,13 +2,17 @@ import {
   DASHBOARD_ASK_DOCUMENT_CHARS_MAX,
   DASHBOARD_ASK_FILE_TYPES,
   DASHBOARD_ASK_LINE_BREAK,
+  DASHBOARD_ASK_PDF_PAGES_MAX,
+  DASHBOARD_ASK_PDF_READ_MS,
   DASHBOARD_CSV_NEEDS_QUOTES,
   DASHBOARD_CSV_QUOTES,
   DASHBOARD_XLSX_BOOLEANS,
   DASHBOARD_XLSX_CELL,
+  DASHBOARD_XLSX_CELL_CHARS_MAX,
   DASHBOARD_XLSX_CELL_TYPES,
   DASHBOARD_XLSX_COLUMN,
   DASHBOARD_XLSX_ID,
+  DASHBOARD_XLSX_INDEX_MAX,
   DASHBOARD_XLSX_LETTER_START,
   DASHBOARD_XLSX_LETTERS,
   DASHBOARD_XLSX_NAME,
@@ -19,6 +23,7 @@ import {
   DASHBOARD_XLSX_ROW,
   DASHBOARD_XLSX_SHARED,
   DASHBOARD_XLSX_SHEET_TAG,
+  DASHBOARD_XLSX_SHEETS_MAX,
   DASHBOARD_XLSX_TARGET,
   DASHBOARD_XLSX_TEXT,
   DASHBOARD_XLSX_TRUE,
@@ -37,6 +42,7 @@ import {
   DASHBOARD_ZIP_ENTRY,
   DASHBOARD_ZIP_ENTRY_SIZE,
   DASHBOARD_ZIP_FORMAT,
+  DASHBOARD_ZIP_INFLATED_ALL_MAX,
   DASHBOARD_ZIP_INFLATED_MAX,
   DASHBOARD_ZIP_LOCAL,
   DASHBOARD_ZIP_LOCAL_SIZE,
@@ -44,7 +50,7 @@ import {
   dashboardAskPdfPage,
   dashboardAskSheetHead,
 } from '#api/constants/dashboard-ask-files'
-import type { DashboardZipEntry } from '#api/types/interfaces/dashboard-ask'
+import type { DashboardZipArchive, DashboardZipEntry } from '#api/types/interfaces/dashboard-ask'
 import type { DashboardAskFileType } from '#api/types/types/dashboard-ask'
 
 const utf8 = new TextDecoder()
@@ -83,39 +89,13 @@ const entriesOf = (bytes: Uint8Array): Map<string, DashboardZipEntry> => {
   return entries
 }
 
-const inflated = async (data: Uint8Array): Promise<Uint8Array | null> => {
-  const stream = new Blob([new Uint8Array(data)])
-    .stream()
-    .pipeThrough(new DecompressionStream(DASHBOARD_ZIP_FORMAT))
-  const reader = stream.getReader()
-  const chunks: Uint8Array[] = []
-  let total = 0
-  for (;;) {
-    const { done, value } = await reader.read()
-    if (done) break
-    total += value.byteLength
-    if (total > DASHBOARD_ZIP_INFLATED_MAX) {
-      await reader.cancel()
-      return null
-    }
-    chunks.push(value)
-  }
-  const joined = new Uint8Array(total)
-  let at = 0
-  for (const chunk of chunks) {
-    joined.set(chunk, at)
-    at += chunk.byteLength
-  }
-  return joined
-}
+const archiveOf = (bytes: Uint8Array): DashboardZipArchive => ({
+  bytes,
+  entries: entriesOf(bytes),
+  left: DASHBOARD_ZIP_INFLATED_ALL_MAX,
+})
 
-const fileIn = async (
-  bytes: Uint8Array,
-  entries: Map<string, DashboardZipEntry>,
-  name: string,
-): Promise<string | null> => {
-  const entry = entries.get(name)
-  if (!entry) return null
+const packedIn = (bytes: Uint8Array, entry: DashboardZipEntry): Uint8Array | null => {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   if (entry.offset + DASHBOARD_ZIP_LOCAL_SIZE > view.byteLength) return null
   if (view.getUint32(entry.offset, true) !== DASHBOARD_ZIP_LOCAL) return null
@@ -124,11 +104,47 @@ const fileIn = async (
     DASHBOARD_ZIP_LOCAL_SIZE +
     view.getUint16(entry.offset + 26, true) +
     view.getUint16(entry.offset + 28, true)
-  const data = bytes.subarray(start, start + entry.size)
-  if (entry.method === DASHBOARD_ZIP_STORED) return utf8.decode(data)
-  if (entry.method !== DASHBOARD_ZIP_DEFLATED) return null
-  const plain = await inflated(data)
-  return plain ? utf8.decode(plain) : null
+  return bytes.subarray(start, start + entry.size)
+}
+
+const inflatedText = async (
+  archive: DashboardZipArchive,
+  data: Uint8Array,
+  limit: number,
+): Promise<string> => {
+  const reader = new Blob([new Uint8Array(data)])
+    .stream()
+    .pipeThrough(new DecompressionStream(DASHBOARD_ZIP_FORMAT))
+    .getReader()
+  const decoder = new TextDecoder()
+  const pieces: string[] = []
+  let room = limit
+  while (room > 0) {
+    const { done, value } = await reader.read()
+    if (done) return [...pieces, decoder.decode()].join('')
+    const kept = value.subarray(0, room)
+    room -= kept.byteLength
+    archive.left -= kept.byteLength
+    pieces.push(decoder.decode(kept, { stream: true }))
+  }
+  await reader.cancel()
+  return pieces.join('')
+}
+
+const textIn = async (
+  archive: DashboardZipArchive,
+  name: string,
+  limit: number,
+): Promise<string | null> => {
+  const entry = archive.entries.get(name)
+  const data = entry ? packedIn(archive.bytes, entry) : null
+  if (!entry || !data) return null
+  const room = Math.min(limit, archive.left)
+  if (entry.method === DASHBOARD_ZIP_DEFLATED) return inflatedText(archive, data, room)
+  if (entry.method !== DASHBOARD_ZIP_STORED) return null
+  const kept = data.subarray(0, room)
+  archive.left -= kept.byteLength
+  return utf8.decode(kept)
 }
 
 const xmlText = (xml: string): string =>
@@ -142,10 +158,14 @@ const xmlText = (xml: string): string =>
     return DASHBOARD_XML_ENTITIES[name] ?? whole
   })
 
-const runsOf = (xml: string): string =>
-  [...xml.replace(DASHBOARD_XLSX_PHONETIC, '').matchAll(DASHBOARD_XLSX_TEXT)]
-    .map((match) => xmlText(match[1] ?? ''))
-    .join('')
+const runsOf = (xml: string): string => {
+  let text = ''
+  for (const match of xml.replace(DASHBOARD_XLSX_PHONETIC, '').matchAll(DASHBOARD_XLSX_TEXT)) {
+    if (text.length >= DASHBOARD_XLSX_CELL_CHARS_MAX) break
+    text += xmlText(match[1] ?? '')
+  }
+  return text
+}
 
 const columnOf = (attributes: string): number => {
   const letters = DASHBOARD_XLSX_COLUMN.exec(attributes)?.[1] ?? ''
@@ -169,64 +189,104 @@ const cellOf = (attributes: string, inner: string, shared: string[]): string => 
   return value
 }
 
-const sheetText = (xml: string, shared: string[]): string =>
-  [...xml.matchAll(DASHBOARD_XLSX_ROW)]
-    .map((row) => {
-      const cells: string[] = []
-      for (const cell of (row[1] ?? '').matchAll(DASHBOARD_XLSX_CELL)) {
-        const attributes = cell[1] ?? ''
-        const column = columnOf(attributes)
-        const value = cellOf(attributes, cell[2] ?? '', shared)
-        const place = column > 0 ? column - 1 : cells.length
-        while (cells.length < place) cells.push('')
-        cells[place] = csvCell(value)
-      }
-      return cells.join(',')
-    })
-    .join(DASHBOARD_ASK_LINE_BREAK)
+const rowText = (xml: string, shared: string[], room: number): string => {
+  const cells: string[] = []
+  let length = 0
+  for (const cell of xml.matchAll(DASHBOARD_XLSX_CELL)) {
+    if (length > room) break
+    const attributes = cell[1] ?? ''
+    const column = columnOf(attributes)
+    const value = csvCell(
+      cellOf(attributes, cell[2] ?? '', shared).slice(0, DASHBOARD_XLSX_CELL_CHARS_MAX),
+    )
+    const place = column > 0 ? column - 1 : cells.length
+    while (cells.length < place) cells.push('')
+    cells[place] = value
+    length += value.length + 1
+  }
+  return cells.join(',')
+}
+
+const sheetText = (xml: string, shared: string[], room: number): string => {
+  const rows: string[] = []
+  let left = room
+  for (const row of xml.matchAll(DASHBOARD_XLSX_ROW)) {
+    if (left <= 0) break
+    if (row[1] === undefined) continue
+    const line = rowText(row[1], shared, left)
+    rows.push(line)
+    left -= line.length + 1
+  }
+  return rows.join(DASHBOARD_ASK_LINE_BREAK)
+}
+
+const sharedStringsOf = (xml: string): string[] => {
+  const shared: string[] = []
+  for (const match of xml.matchAll(DASHBOARD_XLSX_SHARED)) shared.push(runsOf(match[1] ?? ''))
+  return shared
+}
 
 const targetOf = (target: string): string =>
   target.startsWith('/') ? target.slice(1) : `${DASHBOARD_XLSX_PATHS.FOLDER}${target}`
 
+const targetsOf = (relations: string): Map<string, string> => {
+  const targets = new Map<string, string>()
+  for (const match of relations.matchAll(DASHBOARD_XLSX_RELATION_TAG)) {
+    const id = DASHBOARD_XLSX_ID.exec(match[0])?.[1]
+    const target = DASHBOARD_XLSX_TARGET.exec(match[0])?.[1]
+    if (id && target) targets.set(id, targetOf(target))
+  }
+  return targets
+}
+
 const spreadsheetText = async (bytes: Uint8Array): Promise<string | null> => {
-  const entries = entriesOf(bytes)
-  const workbook = await fileIn(bytes, entries, DASHBOARD_XLSX_PATHS.WORKBOOK)
-  const relations = await fileIn(bytes, entries, DASHBOARD_XLSX_PATHS.RELATIONS)
+  const archive = archiveOf(bytes)
+  const workbook = await textIn(archive, DASHBOARD_XLSX_PATHS.WORKBOOK, DASHBOARD_XLSX_INDEX_MAX)
+  const relations = await textIn(archive, DASHBOARD_XLSX_PATHS.RELATIONS, DASHBOARD_XLSX_INDEX_MAX)
   if (workbook === null || relations === null) return null
-  const strings = (await fileIn(bytes, entries, DASHBOARD_XLSX_PATHS.STRINGS)) ?? ''
-  const shared = [...strings.matchAll(DASHBOARD_XLSX_SHARED)].map((match) => runsOf(match[1] ?? ''))
-  const targets = new Map(
-    [...relations.matchAll(DASHBOARD_XLSX_RELATION_TAG)].flatMap((match) => {
-      const id = DASHBOARD_XLSX_ID.exec(match[0])?.[1]
-      const target = DASHBOARD_XLSX_TARGET.exec(match[0])?.[1]
-      return id && target ? [[id, targetOf(target)]] : []
-    }),
-  )
+  const strings = await textIn(archive, DASHBOARD_XLSX_PATHS.STRINGS, DASHBOARD_ZIP_INFLATED_MAX)
+  const shared = sharedStringsOf(strings ?? '')
+  const targets = targetsOf(relations)
   const parts: string[] = []
-  let length = 0
+  let room = DASHBOARD_ASK_DOCUMENT_CHARS_MAX
+  let sheets = 0
   for (const match of workbook.matchAll(DASHBOARD_XLSX_SHEET_TAG)) {
-    if (length > DASHBOARD_ASK_DOCUMENT_CHARS_MAX) break
+    if (room <= 0 || archive.left <= 0 || sheets >= DASHBOARD_XLSX_SHEETS_MAX) break
+    sheets += 1
     const name = xmlText(DASHBOARD_XLSX_NAME.exec(match[0])?.[1] ?? '')
     const target = targets.get(DASHBOARD_XLSX_RELATION_ID.exec(match[0])?.[1] ?? '')
-    const xml = target ? await fileIn(bytes, entries, target) : null
+    const xml = target ? await textIn(archive, target, DASHBOARD_ZIP_INFLATED_MAX) : null
     if (xml === null) continue
-    const text = `${dashboardAskSheetHead(name)}${DASHBOARD_ASK_LINE_BREAK}${sheetText(xml, shared)}`
+    const text = `${dashboardAskSheetHead(name)}${DASHBOARD_ASK_LINE_BREAK}${sheetText(xml, shared, room)}`
     parts.push(text)
-    length += text.length
+    room -= text.length
   }
-  return parts.join(`${DASHBOARD_ASK_LINE_BREAK}${DASHBOARD_ASK_LINE_BREAK}`)
+  return parts
+    .join(`${DASHBOARD_ASK_LINE_BREAK}${DASHBOARD_ASK_LINE_BREAK}`)
+    .slice(0, DASHBOARD_ASK_DOCUMENT_CHARS_MAX)
 }
 
 const pdfText = async (bytes: Uint8Array): Promise<string | null> => {
   try {
     const { extractText, getDocumentProxy } = await import('unpdf')
     const document = await getDocumentProxy(new Uint8Array(bytes))
-    const { text } = await extractText(document, { mergePages: false })
-    const pages = Array.isArray(text) ? text : [text]
-    return pages
-      .map((page, index) => `${dashboardAskPdfPage(index + 1)}${DASHBOARD_ASK_LINE_BREAK}${page.trim()}`)
-      .join(`${DASHBOARD_ASK_LINE_BREAK}${DASHBOARD_ASK_LINE_BREAK}`)
-      .slice(0, DASHBOARD_ASK_DOCUMENT_CHARS_MAX)
+    try {
+      const last = Math.min(document.numPages, DASHBOARD_ASK_PDF_PAGES_MAX)
+      const until = performance.now() + DASHBOARD_ASK_PDF_READ_MS
+      const pages: string[] = []
+      let room = DASHBOARD_ASK_DOCUMENT_CHARS_MAX
+      for (let page = 1; page <= last && room > 0 && performance.now() < until; page += 1) {
+        const { text } = await extractText(document, { mergePages: false, pages: [page] })
+        const shown = `${dashboardAskPdfPage(page)}${DASHBOARD_ASK_LINE_BREAK}${text.join('').trim()}`
+        pages.push(shown)
+        room -= shown.length
+      }
+      return pages
+        .join(`${DASHBOARD_ASK_LINE_BREAK}${DASHBOARD_ASK_LINE_BREAK}`)
+        .slice(0, DASHBOARD_ASK_DOCUMENT_CHARS_MAX)
+    } finally {
+      await document.loadingTask.destroy()
+    }
   } catch {
     return null
   }

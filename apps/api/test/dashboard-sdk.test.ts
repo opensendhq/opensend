@@ -84,6 +84,67 @@ describe('the opensend package', () => {
     expect(url.search).toBe('')
   })
 
+  test('sends nothing for an idempotency key that would end its header', async () => {
+    const seen: string[] = []
+    const client = new OpenSend('os_test_key', {
+      baseUrl: ORIGIN,
+      maxRetries: 1,
+      fetch: (async (input: string) => {
+        seen.push(input)
+        return Response.json({ object: 'email', id: 'em_1' })
+      }) as unknown as typeof fetch,
+    })
+    const input = { from: 'a@mail.example.com', to: 'b@example.com', subject: 'Hi', text: 'Hi' }
+    for (const idempotencyKey of ['order\r\ncontent-length: 2\r\n\r\n{}', 'order\nx: 1', 'order-1\n', 'order\0']) {
+      const refused = await client.emails.send(input, { idempotencyKey }).catch((error: unknown) => error)
+      expect(refused).toBeInstanceOf(OpenSendError)
+      expect((refused as OpenSendError).code).toBe('invalid_option')
+      expect((refused as OpenSendError).message).not.toContain('order')
+    }
+    expect(seen).toEqual([])
+    await client.emails.send(input, { idempotencyKey: 'order-1' })
+    expect(seen).toHaveLength(1)
+  })
+
+  test('takes no object in the place of an id when the fields follow it, so nobody can put fields of their own there', async () => {
+    const bodies: string[] = []
+    const client = new OpenSend('os_test_key', {
+      baseUrl: ORIGIN,
+      fetch: (async (_input: string, init?: RequestInit) => {
+        bodies.push(String(init?.body))
+        return Response.json({ object: 'contact', id: 'con_1' })
+      }) as unknown as typeof fetch,
+    })
+    const given = { id: 'con_1', unsubscribed: false }
+    const refused = await client.contacts.update(given as never, { firstName: 'Ada' }).catch((error: unknown) => error)
+    expect(refused).toBeInstanceOf(OpenSendError)
+    expect((refused as OpenSendError).code).toBe('missing_parameter')
+    expect((refused as OpenSendError).message).toContain('contacts.update')
+    expect(bodies).toEqual([])
+    await client.contacts.update('con_1', { firstName: 'Ada' })
+    await client.contacts.update({ ...given, firstName: 'Ada' } as never, { timeoutMs: 1_000 } as never)
+    expect(bodies.map((body) => JSON.parse(body))).toEqual([{ firstName: 'Ada' }, { unsubscribed: false, firstName: 'Ada' }])
+  })
+
+  test('does not take an option it has no use for as a field that came second', async () => {
+    const bodies: string[] = []
+    const client = new OpenSend('os_test_key', {
+      baseUrl: ORIGIN,
+      fetch: (async (_input: string, init?: RequestInit) => {
+        bodies.push(String(init?.body))
+        return Response.json({ object: 'contact', id: 'con_1' })
+      }) as unknown as typeof fetch,
+    })
+    const options = { idempotencyKey: 'k', retries: 2, headers: { 'x-trace': '1' } }
+    await client.contacts.update({ id: 'con_1', firstName: 'Ada' }, options as never)
+    await client.broadcasts.send({ id: 'brd_1' }, options as never)
+    expect(bodies.map((body) => JSON.parse(body))).toEqual([{ firstName: 'Ada' }, {}])
+    const late = { ...options, scheduledAt: '2027-01-01T09:00:00Z' }
+    const refused = await client.broadcasts.send({ id: 'brd_1' }, late as never).catch((error: unknown) => error)
+    expect((refused as OpenSendError).code).toBe('missing_parameter')
+    expect(bodies).toHaveLength(2)
+  })
+
   test('tells a caller who gave up from a timeout and a lost network, and keeps the cause', async () => {
     const hanging = ((_input: RequestInfo | URL, init?: RequestInit) =>
       new Promise<Response>((_resolve, reject) => {

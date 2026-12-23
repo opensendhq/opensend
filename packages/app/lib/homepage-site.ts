@@ -2,6 +2,7 @@ import {
   HOMEPAGE_FOOTER_FIRST,
   HOMEPAGE_FOOTER_LEGAL,
   HOMEPAGE_FOOTER_MIGRATE,
+  HOMEPAGE_FOOTER_SENDING,
   HOMEPAGE_SITE_GROUP_KINDS,
   HOMEPAGE_SITE_MENUS,
   HOMEPAGE_SITE_PAGES,
@@ -39,11 +40,11 @@ export const homepageSiteLinks = (menu: HomepageSiteMenu): HomepageSiteLink[] =>
 export const homepageNameGroups = (menu: HomepageSiteMenu): HomepageSiteGroup[] =>
   menu.groups.filter((group) => group.kind === HOMEPAGE_SITE_GROUP_KINDS.NAMES)
 
-export const homepageRowLinks = (menu: HomepageSiteMenu): HomepageSiteLink[] =>
-  homepageSiteLinks({
-    ...menu,
-    groups: menu.groups.filter((group) => group.kind !== HOMEPAGE_SITE_GROUP_KINDS.NAMES),
-  })
+export const homepageRowGroups = (menu: HomepageSiteMenu): HomepageSiteGroup[] => {
+  const groups = menu.groups.filter((group) => group.kind !== HOMEPAGE_SITE_GROUP_KINDS.NAMES)
+
+  return menu.apart ? groups : [{ id: menu.id, links: homepageSiteLinks({ ...menu, groups }) }]
+}
 
 export const homepageMenuLine = (link: HomepageSiteLink): string => (link.menuLine ?? link.lede)()
 
@@ -57,13 +58,17 @@ export const homepageFooterLinks = (menu: HomepageSiteMenu): HomepageSiteLink[] 
     ]).map(keyOf),
   )
 
+  const placed = new Set(
+    [...Object.values(HOMEPAGE_FOOTER_FIRST).flat(), ...HOMEPAGE_FOOTER_SENDING.links].map(keyOf),
+  )
+
   return homepageSiteLinks({
     ...menu,
     cards: menu.cards.filter((card) => !listed.has(keyOf(card))),
     strip: menu.strip
       ? { ...menu.strip, links: menu.strip.links.filter((link) => !listed.has(keyOf(link))) }
       : undefined,
-  }).filter((link) => !link.parent)
+  }).filter((link) => !link.parent && !placed.has(keyOf(link)))
 }
 
 export const homepageFooterMenus = (ids: string[]): HomepageFooterMenu[] => {
@@ -73,6 +78,7 @@ export const homepageFooterMenus = (ids: string[]): HomepageFooterMenu[] => {
       label: menu.label,
       links: [...(HOMEPAGE_FOOTER_FIRST[menu.id] ?? []), ...homepageFooterLinks(menu)],
     })),
+    HOMEPAGE_FOOTER_SENDING,
     HOMEPAGE_FOOTER_MIGRATE,
     HOMEPAGE_FOOTER_LEGAL,
   ]

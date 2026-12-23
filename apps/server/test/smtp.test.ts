@@ -5,6 +5,7 @@ import {
   DASHBOARD_JSON_TYPE,
   DASHBOARD_ORIGIN_HEADER,
 } from '@repo/api/constants/dashboard'
+import { DASHBOARD_ATTACHMENTS_MAX } from '@repo/api/constants/dashboard-emails'
 import { DASHBOARD_REFUSAL_DETAILS } from '@repo/api/constants/dashboard-refusals'
 import { dashboardSandboxAddress } from '@repo/api/constants/dashboard-sandbox'
 import {
@@ -585,6 +586,24 @@ describe('SMTP on a server of one\'s own', () => {
       },
     ])
     expect(email.html).toContain(`cid:${SMTP_TEST_LOGO_ID}`)
+  })
+
+  test('refuses a mail with more files than an email holds, in place or not', async () => {
+    const files = Array.from({ length: DASHBOARD_ATTACHMENTS_MAX + 1 }, (_, index) => ({
+      filename: SMTP_TEST_LOGO_NAME,
+      content: SMTP_TEST_FILE_TEXT,
+      cid: `${SMTP_TEST_LOGO_ID}${index}`,
+    }))
+    const html = files.map((file) => `<img src="cid:${file.cid}">`).join('')
+    const most = files.slice(1)
+    const kept = await mailer(tlsPort, true, keys.test).sendMail(letter({ html, attachments: most }))
+    const [id = ''] = idsOf(kept.response)
+    const shown = (await emailOf(keys.test, id)).attachments.map((file) => file.contentId)
+    expect(shown).toEqual(most.map((file) => file.cid))
+    const refused = await refusal(
+      mailer(tlsPort, true, keys.test).sendMail(letter({ html, attachments: files })),
+    )
+    expect(refused.responseCode).toBe(554)
   })
 
   test('tells the owner in the settings where it takes SMTP', async () => {

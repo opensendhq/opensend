@@ -8,21 +8,18 @@ import {
   DASHBOARD_TWO_FACTOR_STALE_REFUSAL,
   dashboardTwoFactorProblem,
 } from '@/constants/dashboard-two-factor'
-import { dashboardSignInPath } from '@/lib/dashboard-session'
+import { useDashboardSignInAgain } from '@/hooks/use-dashboard-sign-in-again'
 import type { DashboardTwoFactorSetupState } from '@/types/interfaces/dashboard-two-factor'
 import type { DashboardTwoFactorSetupStep } from '@/types/types/dashboard-two-factor'
 import type { DashboardTwoFactorSetup } from '@repo/api/types/interfaces/dashboard-two-factor'
-import { dashboardAuth } from '@repo/client/lib/dashboard-auth'
 import { twoFactorEnable, twoFactorSetup } from '@repo/client/lib/dashboard-two-factor'
 import { isOtpComplete } from '@repo/ui/lib/input-otp'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router'
 
 export function useDashboardTwoFactorSetup(): DashboardTwoFactorSetupState {
   const queryClient = useQueryClient()
-  const navigate = useNavigate()
-  const { pathname, search } = useLocation()
+  const signInAgain = useDashboardSignInAgain()
   const [step, setStep] = useState<DashboardTwoFactorSetupStep>(
     DASHBOARD_TWO_FACTOR_SETUP_STEPS.IDLE,
   )
@@ -103,12 +100,7 @@ export function useDashboardTwoFactorSetup(): DashboardTwoFactorSetupState {
     },
     start,
     confirm,
-    signInAgain: () => {
-      void dashboardAuth.signOut().finally(() => {
-        queryClient.clear()
-        void navigate(dashboardSignInPath(`${pathname}${search}`), { replace: true })
-      })
-    },
+    signInAgain,
     reset: () => {
       setStep(DASHBOARD_TWO_FACTOR_SETUP_STEPS.IDLE)
       setSetup(null)

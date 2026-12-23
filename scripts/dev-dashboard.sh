@@ -35,7 +35,7 @@ trap cleanup EXIT
 
 say "every value comes from envless (opensend): server/local for the API, dashboard/local for the app"
 
-say "API on http://localhost:$API_PORT, kept in a local SQLite database under apps/api/.wrangler"
+say "API on http://localhost:$API_PORT, on the production database: what you change here is real"
 "$ROOT/scripts/envless.sh" server local "$ROOT/scripts/dev-dashboard-api.sh" &
 PIDS+=("$!")
 

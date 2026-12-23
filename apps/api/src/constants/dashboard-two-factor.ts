@@ -130,7 +130,7 @@ export const DASHBOARD_TWO_FACTOR_PENDING_SECONDS: number = 600
 
 export const DASHBOARD_TWO_FACTOR_PENDING_MINUTES: number = 10
 
-export const DASHBOARD_TWO_FACTOR_FRESH_MS: number = 900_000
+export const DASHBOARD_FRESH_SIGN_IN_MS: number = 900_000
 
 export const DASHBOARD_TWO_FACTOR_FRESH_MINUTES: number = 15
 

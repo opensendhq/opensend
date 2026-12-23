@@ -10,10 +10,10 @@ import {
 import { DASHBOARD_SIGN_IN_ENTER_KEY } from '@/constants/dashboard-sign-in'
 import {
   DOCS_SCENE_BUTTONS_CLASS,
-  DOCS_SCENE_CLI_CLIENT,
+  DOCS_SCENE_CLI_PARTY,
   DOCS_SCENE_FORM_CLASS,
   DOCS_SCENE_MARKS,
-  DOCS_SCENE_MCP_CLIENT,
+  DOCS_SCENE_MCP_PARTY,
   DOCS_SCENE_WIDE_MARK_CLASS,
   DOCS_SCENES,
   DOCS_WALKTHROUGH_BLOCK_MARK_CLASS,
@@ -24,13 +24,13 @@ import { Button } from '@repo/ui/components/button'
 import { Kbd } from '@repo/ui/components/kbd'
 
 export function DocsSceneAuthorize({ scene, mark, step }: DocsSceneAuthorizeProps) {
-  const client = scene === DOCS_SCENES.AUTHORIZE_MCP ? DOCS_SCENE_MCP_CLIENT : DOCS_SCENE_CLI_CLIENT
+  const party = scene === DOCS_SCENES.AUTHORIZE_MCP ? DOCS_SCENE_MCP_PARTY : DOCS_SCENE_CLI_PARTY
 
   return (
     <DocsSceneSignIn
       scene={scene}
-      title={dashboardAuthorizeHeading(client)}
-      description={dashboardAuthorizeIntro('', true)}
+      title={dashboardAuthorizeHeading(party)}
+      description={dashboardAuthorizeIntro(party)}
     >
       <div className={DOCS_SCENE_FORM_CLASS}>
         <DocsWalkthroughMark

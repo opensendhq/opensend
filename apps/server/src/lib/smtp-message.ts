@@ -1,4 +1,5 @@
 import {
+  DASHBOARD_ATTACHMENTS_MAX,
   DASHBOARD_EMAIL_HEADER_NAME,
   DASHBOARD_EMAIL_HEADER_VALUE,
   DASHBOARD_EMAIL_HEADERS_MAX,
@@ -140,9 +141,10 @@ export const lettersOf = async (raw: Buffer, envelope: SmtpEnvelope): Promise<Sm
   const cc = wanted.filter((address) => !inTo.has(lower(address)) && inCc.has(lower(address)))
   const bcc = wanted.filter((address) => !inTo.has(lower(address)) && !inCc.has(lower(address)))
   const given = typeof mail.html === 'string' && mail.html ? mail.html : undefined
+  const fits = mail.attachments.length <= DASHBOARD_ATTACHMENTS_MAX
   const shown = lenientContentIds(
     given,
-    mail.attachments.map((file) => shownIdOf(file, given)),
+    mail.attachments.map((file) => (fits ? shownIdOf(file, given) : undefined)),
   )
   const html = shown.html
   const attachments = mail.attachments.map((file, index) =>

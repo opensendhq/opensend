@@ -49,6 +49,7 @@ import {
   DASHBOARD_EMAIL_CHANGED_LETTER,
   DASHBOARD_EMAIL_MOVED_LETTER,
   DASHBOARD_TWO_FACTOR_RESET_LETTER,
+  DASHBOARD_DATABASE_LETTER,
 } from '@repo/api/constants/dashboard-system-mail'
 import type { AdminSystemMailStatus } from '@repo/api/types/types/admin-contract'
 import { m } from '@repo/messages/paraglide/messages'
@@ -212,6 +213,7 @@ export const ADMIN_LETTER_LABELS: AdminLabels = {
   [DASHBOARD_EMAIL_CHANGED_LETTER.id]: () => m['admin.letters.emailChanged'](),
   [DASHBOARD_EMAIL_MOVED_LETTER.id]: () => m['admin.letters.emailMoved'](),
   [DASHBOARD_TWO_FACTOR_RESET_LETTER.id]: () => m['admin.letters.twoFactorReset'](),
+  [DASHBOARD_DATABASE_LETTER.id]: () => m['admin.letters.databaseCrowded'](),
   [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_STARTED].id]: () => m['admin.letters.planStarted'](),
   [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.WORKSPACE_READY].id]: () => m['admin.letters.workspaceReady'](),
   [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_CHANGED].id]: () => m['admin.letters.planChanged'](),

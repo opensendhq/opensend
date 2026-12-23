@@ -12,7 +12,7 @@ import { dashboardPlatformFor, dashboardPortsFor } from '#api/lib/dashboard/port
 import { dashboardStoreFor } from '#api/lib/dashboard/store'
 import { dashboardGroupApp } from '#api/routes/dashboard-group'
 import { sqliteD1 } from '#api/testing/sqlite-d1'
-import type { DashboardEnv } from '#api/types/interfaces/dashboard'
+import type { DashboardEnv, DashboardStore } from '#api/types/interfaces/dashboard'
 
 const APP = 'http://localhost:1111'
 const API = 'http://localhost:2222'
@@ -137,6 +137,28 @@ describe('the setup of a new server', () => {
     expect(again.body.code).toBe('setup_done')
     expect(await instanceUserCount(env)).toBe(1)
     expect(await instanceOwner(env)).toBe(OWNER)
+  })
+
+  test('makes one owner when it is done twice at the same moment', async () => {
+    const { env, browser } = worldOf()
+    const code = await instanceSetupCode(env)
+    const store = dashboardStoreFor(env)
+    const others: Promise<{ status: number }>[] = []
+    const ways: (keyof DashboardStore)[] = ['put', 'insert']
+    for (const way of ways) {
+      const real = store[way] as (...given: unknown[]) => Promise<unknown>
+      const crossed = async (...given: unknown[]) => {
+        if (given[0] === 'server' && others.length === 0 && (await instanceUserCount(env)) === 1) {
+          others.push(browser().setUp({ code, name: 'Second', email: 'second@example.com' }))
+          await others[0]
+        }
+        return real(...given)
+      }
+      Object.assign(store, { [way]: crossed })
+    }
+    const first = await browser().setUp({ code, name: 'First', email: 'first@example.com' })
+    expect([first.status, (await others[0])?.status]).toEqual([409, 201])
+    expect(await instanceOwner(env)).toBe('second@example.com')
   })
 
   test('reads the code however it is typed, and refuses any other', async () => {

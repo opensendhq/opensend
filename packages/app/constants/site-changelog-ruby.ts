@@ -57,6 +57,12 @@ export const SITE_CHANGELOG_RUBY: SiteChangelogRelease[] = [
         line: () => m['site.changelog.notes.broadcastWaitsFieldLine'](),
         to: docs('broadcasts'),
       },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.sdkIdIsTextLead'](),
+        line: () => m['site.changelog.notes.sdkIdIsTextLine'](),
+      },
     ],
   },
   {

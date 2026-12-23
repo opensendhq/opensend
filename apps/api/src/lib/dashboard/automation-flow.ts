@@ -37,6 +37,7 @@ import {
   DASHBOARD_PROBLEM_LOOP_WAIT,
   DASHBOARD_PROBLEM_NOT_EMAIL,
   DASHBOARD_PROBLEM_NO_STEPS,
+  DASHBOARD_PROBLEM_ONE_ADDRESS,
   DASHBOARD_PROBLEM_SAVE_TAKEN,
   DASHBOARD_PROBLEM_SHARES_FEW,
   DASHBOARD_PROBLEM_SHARES_SUM,
@@ -65,6 +66,8 @@ import {
   dashboardProblemUnreachable,
 } from '#api/constants/dashboard-automations'
 import { minuteOfDay } from '#api/lib/dashboard/automation-time'
+import { holdsOneAddress } from '#api/lib/dashboard/sender'
+import { slotsIn } from '#api/lib/dashboard/slots'
 import type {
   DashboardAutomationDefinition,
   DashboardAutomationProblem,
@@ -348,6 +351,9 @@ const askProblems = (step: DashboardAutomationStep): DashboardAutomationProblem[
   return found
 }
 
+const namesOneAddress = (written: string | undefined): boolean =>
+  !written?.trim() || slotsIn(written).length > 0 || holdsOneAddress(written)
+
 const tooLong = (step: DashboardAutomationStep): boolean =>
   step.amount !== undefined &&
   step.unit !== undefined &&
@@ -369,6 +375,10 @@ const kindProblems = (
     }
     if (step.template && step.design) {
       found.push(invalid(step.id, DASHBOARD_DESIGN_STEP_FIELD, DASHBOARD_PROBLEM_DESIGN_TEMPLATE))
+    }
+    if (!namesOneAddress(step.to)) found.push(invalid(step.id, 'to', DASHBOARD_PROBLEM_ONE_ADDRESS))
+    if (!namesOneAddress(step.replyTo)) {
+      found.push(invalid(step.id, 'replyTo', DASHBOARD_PROBLEM_ONE_ADDRESS))
     }
   }
   if (step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.DELAY) {

@@ -25,7 +25,6 @@ import {
   DASHBOARD_ASK_DOCUMENT_MARKS,
   DASHBOARD_ASK_FILE_TYPES,
 } from '#api/constants/dashboard-ask-files'
-import { documentText } from '#api/lib/dashboard/ask-documents'
 import {
   DASHBOARD_ATTACHMENT_NAME,
   DASHBOARD_BASE64,
@@ -38,7 +37,8 @@ import { textWithoutSecrets } from '#api/lib/dashboard/ask-secrets'
 import { refused, refusedBecause } from '#api/lib/dashboard/errors'
 import { imageKindOf } from '#api/lib/dashboard/image-download'
 import { binaryOf, bytesOf } from '#api/lib/dashboard/image-upload'
-import type { DashboardAskFile } from '#api/types/interfaces/dashboard-ask'
+import type { DashboardAskFile, DashboardAskFileChecked } from '#api/types/interfaces/dashboard-ask'
+import type { DashboardHostReads } from '#api/types/types/dashboard-host'
 import type {
   DashboardAskFileType,
   DashboardAskModel,
@@ -145,11 +145,10 @@ const imagePartsOf = (file: DashboardAskFile, bytes: number): DashboardAskPart[]
 }
 
 const documentPartsOf = async (
-  file: DashboardAskFile,
-  type: DashboardAskFileType,
-  bytes: number,
+  { file, type, bytes }: DashboardAskFileChecked,
+  reads: DashboardHostReads,
 ): Promise<DashboardAskPart[]> => {
-  const read = await documentText(type, bytesIn(file))
+  const read = await reads(type, bytesIn(file))
   if (read === null) {
     throw refusedBecause(DASHBOARD_REFUSALS.ASK_FILE_UNREADABLE, dashboardAskFileUnopened(file.name))
   }
@@ -160,10 +159,10 @@ const documentPartsOf = async (
   return textPartsOf(file, type, bytes, read, shown)
 }
 
-export const askFilePartsOf = async (
+export const checkedAskFiles = (
   files: readonly DashboardAskFile[],
   model: DashboardAskModel,
-): Promise<DashboardAskPart[]> => {
+): DashboardAskFileChecked[] => {
   const checked = files.map((file) => {
     const type = typeOf(file)
     const kind = DASHBOARD_ASK_FILE_KIND_OF[type]
@@ -178,12 +177,19 @@ export const askFilePartsOf = async (
   })
   const total = checked.reduce((sum, entry) => sum + entry.bytes, 0)
   if (total > DASHBOARD_ASK_FILES_MAX_BYTES) throw refused(DASHBOARD_REFUSALS.ASK_FILES_LARGE)
+  return checked
+}
+
+export const askFilePartsOf = async (
+  files: readonly DashboardAskFileChecked[],
+  reads: DashboardHostReads,
+): Promise<DashboardAskPart[]> => {
   const parts = await Promise.all(
-    checked.map((entry) =>
+    files.map((entry) =>
       entry.kind === DASHBOARD_ASK_FILE_KINDS.IMAGE
         ? imagePartsOf(entry.file, entry.bytes)
         : entry.kind === DASHBOARD_ASK_FILE_KINDS.DOCUMENT
-          ? documentPartsOf(entry.file, entry.type, entry.bytes)
+          ? documentPartsOf(entry, reads)
           : textPartsOf(entry.file, entry.type, entry.bytes),
     ),
   )

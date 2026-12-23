@@ -164,6 +164,10 @@ export const SEPARATION_SHARED_WITH_ADMIN: SeparationSharedFile[] = [
     reason: 'loads the mail components that letter is drawn with',
   },
   {
+    file: 'apps/api/src/lib/dashboard/design-markdown.ts',
+    reason: 'bounds the emphasis marks of a Markdown block, and reads nothing but the text it is given',
+  },
+  {
     file: 'apps/api/src/lib/dashboard/design-rules.ts',
     reason: 'writes the style rules of that letter',
   },
@@ -180,6 +184,14 @@ export const SEPARATION_SHARED_WITH_ADMIN: SeparationSharedFile[] = [
     reason: 'platformMail, the one way the mail of the product leaves, with the support address to reply to',
   },
   {
+    file: 'apps/api/src/lib/dashboard/sender.ts',
+    reason: 'reads the domain of a sender for platformMail: it holds no data and reads no store',
+  },
+  {
+    file: 'apps/api/src/lib/client-network.ts',
+    reason: 'the network a request came from, which the limits of both sign-ins count by: it holds no data',
+  },
+  {
     file: 'apps/api/src/lib/dashboard/errors.ts',
     reason: 'the error class the mail platform client throws',
   },
@@ -194,7 +206,8 @@ export const SEPARATION_SHARED_WITH_ADMIN: SeparationSharedFile[] = [
   },
   {
     file: 'apps/api/src/lib/dashboard/row-text.ts',
-    reason: 'the search text of a row, which the store in memory builds',
+    reason:
+      'the search text, the changes and the order of rows, which the store in memory works out',
   },
 ]
 
@@ -2226,10 +2239,13 @@ export const SEPARATION_PINNED: SeparationPinned = {
     'apps/api/src/lib/dashboard/design-render.ts',
     'apps/api/src/lib/dashboard/design-fonts.ts',
     'apps/api/src/lib/dashboard/design-kit.ts',
+    'apps/api/src/lib/dashboard/design-markdown.ts',
     'apps/api/src/lib/dashboard/design-rules.ts',
     'apps/api/src/lib/dashboard/slots.ts',
     'apps/api/src/lib/dashboard/platform.ts',
     'apps/api/src/lib/dashboard/platform-send.ts',
+    'apps/api/src/lib/dashboard/sender.ts',
+    'apps/api/src/lib/client-network.ts',
     'apps/api/src/lib/dashboard/errors.ts',
     'apps/api/src/lib/dashboard/seal.ts',
     'apps/api/src/lib/dashboard/store-memory.ts',

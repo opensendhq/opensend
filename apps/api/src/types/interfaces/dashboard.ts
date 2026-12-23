@@ -25,6 +25,7 @@ import type {
   DashboardBotCheckOutcome,
   DashboardPlanId,
   DashboardPlatformLinkState,
+  DashboardRefusal,
   DashboardRegion,
   DashboardScope,
   DashboardServiceId,
@@ -68,6 +69,7 @@ import type { DashboardSystemMailCopy } from '#api/types/interfaces/dashboard-sy
 import type {
   DashboardFieldValue,
   DashboardLimitId,
+  DashboardLiveActor,
   DashboardRows,
   DashboardStoreKind,
 } from '#api/types/types/dashboard'
@@ -149,6 +151,11 @@ export interface DashboardHousekeepingRule {
   ageMs: number
 }
 
+export interface DashboardLetterParts {
+  html: string | null
+  text: string | null
+}
+
 export interface DashboardEmailContent {
   subject: string
   html: string | null
@@ -203,6 +210,11 @@ export interface DashboardSandboxRunRow extends DashboardRow {
 export interface DashboardSandboxStep {
   type: string
   detail: string
+}
+
+export interface DashboardSentRows {
+  added: DashboardEmailRow[]
+  lost: DashboardEmailRow[]
 }
 
 export interface DashboardSandboxStaged {
@@ -287,6 +299,7 @@ export interface DashboardBroadcastProgress {
   going: string[][]
   aside: Record<string, number>
   pausedReason: DashboardBroadcastPauseReason | null
+  unverifiedSince?: number | null
 }
 
 export interface DashboardBroadcastRow extends DashboardRow, DashboardBroadcastProgress {
@@ -410,6 +423,8 @@ export interface DashboardPlatformLinkRow extends DashboardRow {
 export interface DashboardPlatformEventRow extends DashboardRow {
   type: string
   seen: number
+  startedAt?: number
+  done?: boolean
 }
 
 export interface DashboardInboundAttachment {
@@ -444,6 +459,7 @@ export interface DashboardInboundRow extends DashboardRow {
   raw?: DashboardInboundRaw | null
   dueAt?: number | null
   bodyCause?: DashboardInboundBodyCause | null
+  sealedLetter?: string | null
 }
 
 export interface DashboardApiKeyRow extends DashboardRow {
@@ -722,8 +738,25 @@ export interface DashboardPage<Row> {
   total: number
 }
 
+export interface DashboardRowTexts {
+  search: string
+  data: string
+}
+
+export interface DashboardGrowth {
+  add: (workspaceId: string | null, bytes: number) => void
+  release: (workspaceId: string, bytes: number) => void
+  of: (workspaceId: string) => number
+  take: (workspaceId: string) => number
+  over: (bytes: number) => string[]
+  sized: (bytes: number | undefined) => void
+  size: () => number
+  crowded: () => boolean
+}
+
 export interface DashboardStore {
   kind: DashboardStoreKind
+  growth: DashboardGrowth
   list<Name extends DashboardCollection>(
     collection: Name,
     query: DashboardQuery,
@@ -756,6 +789,15 @@ export interface DashboardStore {
     collection: Name,
     rows: DashboardRows[Name][],
   ): Promise<void>
+  replace<Name extends DashboardCollection>(
+    collection: Name,
+    row: DashboardRows[Name],
+    when?: Record<string, DashboardFieldValue>,
+  ): Promise<DashboardRows[Name] | null>
+  replaceMany<Name extends DashboardCollection>(
+    collection: Name,
+    rows: DashboardRows[Name][],
+  ): Promise<void>
   insert<Name extends DashboardCollection>(
     collection: Name,
     row: DashboardRows[Name],
@@ -783,6 +825,11 @@ export interface DashboardStore {
     change: DashboardAdjustment,
     create?: DashboardRows[Name],
   ): Promise<boolean>
+  adjustMany(
+    collection: DashboardCollection,
+    workspaceId: string,
+    changes: Record<string, DashboardAdjustment>,
+  ): Promise<string[]>
   amend<Name extends DashboardCollection>(
     collection: Name,
     workspaceId: string,
@@ -822,10 +869,19 @@ export interface DashboardDomainLinked {
   noted?: boolean
 }
 
+export interface DashboardDomainAdded {
+  saved: DashboardDomainRow
+  others: number
+}
+
 export interface DashboardDomainPort {
-  add: (domain: DashboardDomainRow) => Promise<DashboardDomainLinked>
-  check: (domain: DashboardDomainRow) => Promise<DashboardDomainLinked>
+  add: (domain: DashboardDomainRow, askedBy?: string | null) => Promise<DashboardDomainLinked>
+  check: (domain: DashboardDomainRow, askedBy?: string | null) => Promise<DashboardDomainLinked>
   remove: (domain: DashboardDomainRow) => Promise<void>
+}
+
+export interface DashboardAccountDomainPort extends DashboardDomainPort {
+  held: (domain: DashboardDomainRow) => Promise<boolean>
 }
 
 export interface DashboardRequestLimitInput {
@@ -873,7 +929,6 @@ export interface DashboardPorts {
   release: ((workspaceId: string) => Promise<void>) | null
   room: ((workspaceId: string, domain: string) => Promise<number>) | null
   heldSchedule: boolean
-  signInUrl: string | null
   apiUrl: string | null
   appUrl: string | null
   siteUrl: string | null
@@ -881,6 +936,7 @@ export interface DashboardPorts {
   model: ((choice?: DashboardAiModel) => Promise<DashboardAskModel>) | null
   sign: (value: string) => Promise<string>
   post: (url: string, body: string, headers: Record<string, string>) => Promise<DashboardPostResult>
+  queuesWebhooks: boolean
   read: (url: string, headers: Record<string, string>) => Promise<DashboardReadResult>
   download: (url: string) => Promise<DashboardDownload>
   downloadFile: DashboardFileFetch
@@ -918,6 +974,7 @@ export interface DashboardSessionUser {
   email: string
   image: string | null
   twoFactor?: boolean
+  signedInAt?: number
 }
 
 export interface DashboardWorkspaceOrderRow extends DashboardRow {
@@ -939,6 +996,7 @@ export interface DashboardOpenedWorkspace {
   image: string | null
   named: boolean
   plan?: DashboardPlan
+  usage?: Record<string, number>
 }
 
 export interface DashboardWorkspaceFace {
@@ -952,6 +1010,10 @@ export interface DashboardPersonChanges {
   image?: string | null
 }
 
+export interface DashboardCodeAsked {
+  success: boolean
+}
+
 export interface DashboardAuthOptions {
   email: boolean
   password: boolean
@@ -960,12 +1022,19 @@ export interface DashboardAuthOptions {
   devCodes: boolean
   botCheck: string | null
   terms: boolean
+  invitedOnly: boolean
+}
+
+export interface DashboardJoinAnswer {
+  member: DashboardMemberRow | null
+  refusal: DashboardRefusal | null
 }
 
 export interface DashboardInstanceUserInput {
   email: string
   password: string
   name?: string
+  joining?: DashboardMemberRow
 }
 
 export interface DashboardInstanceOutcome {
@@ -991,18 +1060,23 @@ export interface DashboardPeople {
     request: Request | undefined,
   ): Promise<DashboardTwoFactorCheck>
   emailTaken(email: string): Promise<boolean>
-  changeEmail(id: string, email: string): Promise<DashboardSessionUser | null>
+  changeEmail(
+    id: string,
+    email: string,
+    request: Request | undefined,
+  ): Promise<DashboardSessionUser | null>
   removePerson(id: string): Promise<boolean>
 }
 
 export interface DashboardAuth extends DashboardPeople {
-  options(request: Request): DashboardAuthOptions
+  options(request: Request): Promise<DashboardAuthOptions>
   handle(request: Request): Promise<Response>
   userOf(request: Request): Promise<DashboardSessionUser | null>
   devCodeFor(request: Request, email: string): string | null
   userCount(): Promise<number>
   createUser(input: DashboardInstanceUserInput): Promise<DashboardSessionUser | null>
   setPassword(email: string, password: string): Promise<boolean>
+  passwordMark(id: string): Promise<string>
   userByEmail(email: string): Promise<DashboardSessionUser | null>
   userById(id: string): Promise<DashboardSessionUser | null>
   resetTwoFactor(email: string): Promise<boolean>
@@ -1026,19 +1100,23 @@ export interface DashboardActor {
   domainId: string | null
   mode: DashboardMode
   twoFactor?: boolean
+  signedInAt?: number | null
   locked?: DashboardRefusalDetail | null
   expiresAt?: number | null
   personId?: string | null
+  textLeft?: number | null
 }
 
 export interface DashboardContext {
   actor: DashboardActor
+  live?: DashboardLiveActor
   store: DashboardStore
   ports: DashboardPorts
   people?: DashboardPeople | null
   defer?: (work: Promise<unknown>) => void
   request?: Request
   via?: DashboardActivityWay
+  asTool?: boolean
 }
 
 export interface DashboardMethodHttp {
@@ -1104,6 +1182,7 @@ export interface DashboardErrorBody {
 
 export interface DashboardSqlMeta {
   changes?: number
+  size_after?: number
 }
 
 export interface DashboardSqlResult<Row> {
@@ -1123,12 +1202,22 @@ export interface DashboardSqlDatabase {
   batch(statements: DashboardSqlStatement[]): Promise<DashboardSqlResult<unknown>[]>
 }
 
+export interface DashboardTurns {
+  lanes: number
+  until: number
+  now: () => number
+}
+
 export interface DashboardSqlStatements {
+  SIZE: string
   UPSERT: string
   INSERT_NEW: string
   CLAIM_DUE: string
+  CLAIM_RETRY: string
   CREATE_OR: string
   CHANGE: string
+  SEARCH_AGAIN: string
+  REPLACE: string
   ONE: string
   REMOVE: string
   REMOVE_WORKSPACE: string
@@ -1156,6 +1245,7 @@ export interface DashboardSqlStatements {
   HELD_FROM: string
   MANY: string
   RETURNING: string
+  RETURNING_TOTAL: string
   PAST_ID: string
   BEFORE_ID: string
   BY_ID: string
@@ -1166,8 +1256,17 @@ export interface DashboardSqlClause {
   values: unknown[]
 }
 
-export interface DashboardSqlId {
+export interface DashboardSqlInserted {
   id: string
+  total: number
+}
+
+export interface DashboardSqlChange {
+  workspaceId: string
+  id: string
+  payer: string | null
+  heavy: boolean
+  statement: DashboardSqlStatement
 }
 
 export interface DashboardSqlValue {
@@ -1199,6 +1298,18 @@ export interface DashboardAmendment extends DashboardAdjustment {
   floor?: Record<string, number>
 }
 
+export interface DashboardRowChange<Row> {
+  known?: Row
+  read: () => Promise<Row | null>
+  change: (row: Row) => Row | Promise<Row>
+  held?: (row: Row) => Record<string, DashboardFieldValue>
+}
+
+export interface DashboardRowRevision<Row> {
+  before: Row
+  after: Row
+}
+
 export interface DashboardEmailTaking {
   workspace: DashboardWorkspaceRow
   limitId: DashboardLimitId
@@ -1216,6 +1327,7 @@ export interface DashboardWalk {
 
 export interface DashboardThrottleRow extends DashboardRow {
   count: number
+  usage?: Record<string, number>
 }
 
 export interface DashboardServerRow extends DashboardRow {

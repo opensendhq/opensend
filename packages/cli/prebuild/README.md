@@ -63,7 +63,9 @@ can answer.
 
 `opensend ask "How many emails bounced this week?"` asks the assistant. When it proposes a
 change, the change runs only after you type y, or with `--yes`; with no one to answer, it is
-refused with exit code 7 and nothing changes.
+refused with exit code 7 and nothing changes. The assistant can read the mail you received, and
+anyone can write to you, so leave `--yes` out of a script that asks about received mail: read the
+proposal first.
 
 ## Agents
 

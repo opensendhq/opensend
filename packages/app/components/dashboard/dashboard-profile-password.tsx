@@ -18,6 +18,7 @@ import {
   DASHBOARD_PROFILE_PASSWORD_WEAK_CODE,
   DASHBOARD_PROFILE_PASSWORD_WRONG,
   DASHBOARD_PROFILE_PASSWORD_WRONG_CODE,
+  DASHBOARD_SIGN_IN_PROVIDERS_QUERY,
 } from '@/constants/dashboard-profile'
 import { Key } from '@phosphor-icons/react'
 import { MAX_PASSWORD_LENGTH, PASSWORD_RULES } from '@repo/api/constants/auth'
@@ -46,7 +47,7 @@ export function DashboardProfilePassword() {
   const options = useQuery({ queryKey: ['dashboard', 'sign-in-options'], queryFn: signInOptions })
   const withPasswords = options.data?.password === true
   const providers = useQuery({
-    queryKey: ['dashboard', 'sign-in-providers'],
+    queryKey: DASHBOARD_SIGN_IN_PROVIDERS_QUERY,
     queryFn: signInProviders,
     enabled: withPasswords,
   })

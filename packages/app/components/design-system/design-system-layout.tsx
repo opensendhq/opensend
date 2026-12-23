@@ -58,7 +58,6 @@ export function DesignSystemLayout() {
     <IconContext.Provider value={DESIGN_SYSTEM_ICON_CONTEXT}>
       <div className={DESIGN_SYSTEM_SHELL_CLASS}>
         <AppShell
-          framed
           skipLabel="Skip to content"
           mobileLabel={DESIGN_SYSTEM_TITLE}
           sidebar={

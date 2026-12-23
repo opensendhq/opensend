@@ -13,3 +13,7 @@ export interface DashboardSqliteStatement extends DashboardSqlStatement {
 export interface DashboardSqliteDatabase extends DashboardSqlDatabase {
   raw: Database
 }
+
+export interface DashboardSqlitePlanStep {
+  detail: string
+}

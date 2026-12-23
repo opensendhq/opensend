@@ -699,11 +699,11 @@ describe.each(Object.keys(STORES))('a topic on the email of an automation on the
     await event('news.ready', 'ada@example.com')
     await person('stranger@example.com', { topics: { [news.id]: 'opt_out' } })
     await later(HOUR + 60_000)
-    expect(sent().map((each) => [each.to[0], each.subject])).toEqual([
-      ['stranger@example.com', 'After'],
-      ['ada@example.com', 'News'],
-      ['ada@example.com', 'After'],
-    ])
+    const lettersTo = (address: string) =>
+      sent().flatMap((each) => (each.to[0] === address ? [each.subject] : []))
+    expect(lettersTo('stranger@example.com')).toEqual(['After'])
+    expect(lettersTo('ada@example.com')).toEqual(['News', 'After'])
+    expect(sent()).toHaveLength(3)
     expect((await runOf(id, 'stranger@example.com')).steps[1]).toMatchObject({
       id: 'news',
       outcome: 'skipped',

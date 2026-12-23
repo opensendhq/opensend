@@ -1,8 +1,13 @@
-import { DASHBOARD_EMAIL_SENT_DETAIL, DASHBOARD_LOG_SCOPE } from '#api/constants/dashboard'
+import {
+  DASHBOARD_EMAIL_SENT_DETAIL,
+  DASHBOARD_LOG_SCOPE,
+  DASHBOARD_SENDER_LOOK_MS,
+} from '#api/constants/dashboard'
 import {
   DASHBOARD_EMAIL_DUE_DETAIL,
   DASHBOARD_EMAIL_FILES_GONE,
   DASHBOARD_EMAIL_HANDED_DETAIL,
+  DASHBOARD_EMAIL_SENDER_GONE,
   DASHBOARD_EMAIL_TOPIC_GONE,
   DASHBOARD_EMAIL_UNREACHED,
   DASHBOARD_HELD_FILE_TYPE,
@@ -13,6 +18,7 @@ import {
   DASHBOARD_HELD_ORPHAN_MS,
   DASHBOARD_HELD_PER_TICK,
   DASHBOARD_HELD_RETRY_MS,
+  DASHBOARD_HELD_TICK_MS,
 } from '#api/constants/dashboard-email-holds'
 import { DASHBOARD_EMAIL_STATUS_RANK } from '#api/constants/dashboard-platform'
 import { DASHBOARD_REFUSAL_DETAILS } from '#api/constants/dashboard-refusals'
@@ -32,7 +38,10 @@ import { dashboardErrorOf } from '#api/lib/dashboard/errors'
 import { handOver } from '#api/lib/dashboard/hand-over'
 import { countMetric } from '#api/lib/dashboard/metrics'
 import { uncountEmail } from '#api/lib/dashboard/plan-usage'
+import { movedOnAt } from '#api/lib/dashboard/row-text'
 import { sandboxDrawn, settleSandboxEmails } from '#api/lib/dashboard/sandbox'
+import { senderAwaited, senderVerified } from '#api/lib/dashboard/sender'
+import { handBack, takeTurns } from '#api/lib/dashboard/turns'
 import { emitWebhookEvent } from '#api/lib/dashboard/webhook-delivery'
 import { createLog } from '#api/lib/log'
 import type {
@@ -44,13 +53,15 @@ import type {
   DashboardPorts,
   DashboardSendTracking,
   DashboardStore,
+  DashboardTransportResult,
 } from '#api/types/interfaces/dashboard'
 import type {
   DashboardHeldEmailRow,
   DashboardHeldFile,
   DashboardHeldHandOver,
-  DashboardHeldLetter,
+  DashboardHeldHeaders,
   DashboardHeldLook,
+  DashboardHeldSender,
 } from '#api/types/interfaces/dashboard-email-holds'
 import type { DashboardHandOver } from '#api/types/interfaces/dashboard-images'
 
@@ -131,11 +142,32 @@ const holdRemoved = async (
 
 const holdLater = (
   store: DashboardStore,
-  hold: DashboardHeldEmailRow,
+  hold: Pick<DashboardHeldEmailRow, 'id' | 'workspaceId'>,
   now: number,
   dueAt: number,
-): Promise<DashboardHeldEmailRow> =>
-  store.put(DASHBOARD_COLLECTIONS.HELD_EMAILS, { ...hold, updatedAt: now, dueAt })
+): Promise<boolean> =>
+  store.adjust(DASHBOARD_COLLECTIONS.HELD_EMAILS, hold.workspaceId, hold.id, {
+    at: now,
+    set: { dueAt },
+  })
+
+const heldAgain = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  hold: DashboardHeldEmailRow,
+  now: number,
+): Promise<null> => {
+  const email = await store.get(DASHBOARD_COLLECTIONS.EMAILS, hold.workspaceId, hold.id)
+  if (email?.status !== DASHBOARD_EMAIL_STATUSES.SCHEDULED) {
+    await holdRemoved(store, ports, hold)
+    return null
+  }
+  await store.adjust(DASHBOARD_COLLECTIONS.HELD_EMAILS, hold.workspaceId, hold.id, {
+    at: now,
+    set: { letter: null, dueAt: email.scheduledAt ?? now },
+  })
+  return null
+}
 
 const handOverTried = async (
   store: DashboardStore,
@@ -153,20 +185,6 @@ const handOverTried = async (
 
 const waitsForService = (ports: DashboardPorts, email: DashboardEmailRow): boolean =>
   email.mode !== DASHBOARD_MODES.TEST && !ports.deliver
-
-const trackingOf = async (
-  store: DashboardStore,
-  email: DashboardEmailRow,
-): Promise<DashboardSendTracking> => {
-  const found = await store.list(DASHBOARD_COLLECTIONS.DOMAINS, {
-    workspaceId: email.workspaceId,
-    filters: { name: email.domain },
-    limit: 1,
-    offset: 0,
-  })
-  const [domain] = found.rows
-  return { opens: domain?.openTracking ?? false, clicks: domain?.clickTracking ?? false }
-}
 
 export const emailHeld = async (
   context: DashboardContext,
@@ -194,15 +212,13 @@ export const emailHeld = async (
   }
 }
 
-export const heldEmailMoved = async (
+export const heldEmailMoved = (
   store: DashboardStore,
   ports: DashboardPorts,
   email: DashboardEmailRow,
 ): Promise<boolean> => {
-  const hold = await store.get(DASHBOARD_COLLECTIONS.HELD_EMAILS, email.workspaceId, email.id)
-  if (!hold) return false
-  await holdLater(store, hold, ports.now(), email.scheduledAt ?? ports.now())
-  return true
+  const now = ports.now()
+  return holdLater(store, email, now, email.scheduledAt ?? now)
 }
 
 export const heldEmailDropped = async (
@@ -225,14 +241,17 @@ const heldFailed = async (
   row: DashboardEmailRow,
   hold: DashboardHeldEmailRow,
   detail: string,
-): Promise<DashboardHeldHandOver> => {
+): Promise<DashboardHeldHandOver | null> => {
   const now = ports.now()
-  const email = await store.put(DASHBOARD_COLLECTIONS.EMAILS, {
-    ...row,
-    updatedAt: now,
-    status: DASHBOARD_EMAIL_STATUSES.FAILED,
-    events: [...row.events, { type: DASHBOARD_EMAIL_STATUSES.FAILED, at: now, detail }],
+  const email = await store.amend(DASHBOARD_COLLECTIONS.EMAILS, row.workspaceId, row.id, {
+    at: now,
+    when: { status: row.status, scheduledAt: row.scheduledAt },
+    set: {
+      status: DASHBOARD_EMAIL_STATUSES.FAILED,
+      events: [...row.events, { type: DASHBOARD_EMAIL_STATUSES.FAILED, at: now, detail }],
+    },
   })
+  if (!email) return heldAgain(store, ports, hold, now)
   await holdRemoved(store, ports, hold)
   await uncountEmail(store, ports, email, hold.counted)
   await emitWebhookEvent(
@@ -259,7 +278,7 @@ const heldSettled = async (
     await settleSandboxEmails(store, ports, [email])
   } else {
     await countMetric(store, now, email.workspaceId, email.domain, { sent: recipientsOf(email) })
-    await heldNoted(store, email, email.updatedAt, now)
+    await heldNoted(store, email, Math.min(email.updatedAt, now), now)
   }
   return { email, sent: true }
 }
@@ -316,17 +335,70 @@ const heldLook = async (
   }
 }
 
+const heldKept = async (
+  store: DashboardStore,
+  row: DashboardEmailRow,
+  html: string | null,
+  handed: DashboardTransportResult | undefined,
+  now: number,
+): Promise<DashboardEmailRow | null> => {
+  const status = handed?.status ?? DASHBOARD_EMAIL_STATUSES.QUEUED
+  const set = { html, providerId: handed?.providerId ?? null }
+  const kept = await store.amend(DASHBOARD_COLLECTIONS.EMAILS, row.workspaceId, row.id, {
+    at: now,
+    when: { status: row.status },
+    set: {
+      ...set,
+      status,
+      events:
+        status === row.status
+          ? row.events
+          : [...row.events, { type: status, at: now, detail: DASHBOARD_EMAIL_SENT_DETAIL }],
+    },
+  })
+  return (
+    kept ??
+    store.amend(DASHBOARD_COLLECTIONS.EMAILS, row.workspaceId, row.id, { at: now, set })
+  )
+}
+
+const heldSender = async (
+  store: DashboardStore,
+  row: DashboardEmailRow,
+  now: number,
+): Promise<DashboardHeldSender> => {
+  const domain = await senderVerified(store, row.workspaceId, row.from)
+  if (domain || row.mode === DASHBOARD_MODES.TEST) return { domain, waits: false }
+  const waited = now - (row.scheduledAt ?? now)
+  return { domain, waits: await senderAwaited(store, row.workspaceId, row.from, waited) }
+}
+
+const heldWaits = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  row: DashboardEmailRow,
+  hold: DashboardHeldEmailRow,
+  { waits }: DashboardHeldSender,
+  now: number,
+): Promise<boolean> => {
+  const forService = waitsForService(ports, row)
+  if (!forService && !waits) return false
+  const pause = forService ? DASHBOARD_HELD_RETRY_MS : DASHBOARD_SENDER_LOOK_MS
+  await holdLater(store, hold, now, now + pause)
+  return true
+}
+
 const heldSent = async (
   store: DashboardStore,
   ports: DashboardPorts,
   row: DashboardEmailRow,
   hold: DashboardHeldEmailRow,
-  letter: DashboardHeldLetter,
+  letter: DashboardHeldHeaders,
+  { domain }: DashboardHeldSender,
   now: number,
 ): Promise<DashboardHeldHandOver | null> => {
-  if (waitsForService(ports, row)) {
-    await holdLater(store, hold, now, now + DASHBOARD_HELD_RETRY_MS)
-    return null
+  if (!domain && row.mode !== DASHBOARD_MODES.TEST) {
+    return heldFailed(store, ports, row, hold, DASHBOARD_EMAIL_SENDER_GONE)
   }
   const files = await heldFilesRead(ports, hold.files)
   if (!files) return heldFailed(store, ports, row, hold, DASHBOARD_EMAIL_FILES_GONE)
@@ -337,7 +409,10 @@ const heldSent = async (
     drawn: true,
     ...(hold.dedupe ? { dedupe: hold.dedupe } : {}),
   }
-  const attempt = await handOverTried(store, ports, outgoing, await trackingOf(store, row))
+  const attempt = await handOverTried(store, ports, outgoing, {
+    opens: domain?.openTracking ?? false,
+    clicks: domain?.clickTracking ?? false,
+  })
   if (!attempt || attempt.handed?.unreachable) {
     if (now - (row.scheduledAt ?? now) < DASHBOARD_HELD_GIVE_UP_MS) {
       await holdLater(store, hold, now, now + DASHBOARD_HELD_RETRY_MS)
@@ -350,18 +425,11 @@ const heldSent = async (
     const refusal = DASHBOARD_REFUSAL_DETAILS[DASHBOARD_REFUSALS.SEND_REFUSED].message
     return heldFailed(store, ports, row, hold, handed.detail || refusal)
   }
-  const status = handed?.status ?? DASHBOARD_EMAIL_STATUSES.QUEUED
-  const email = await store.put(DASHBOARD_COLLECTIONS.EMAILS, {
-    ...row,
-    updatedAt: now,
-    html: sent.email.html,
-    providerId: handed?.providerId ?? null,
-    status,
-    events:
-      status === row.status
-        ? row.events
-        : [...row.events, { type: status, at: now, detail: DASHBOARD_EMAIL_SENT_DETAIL }],
-  })
+  const email = await heldKept(store, row, sent.email.html, handed, now)
+  if (!email) {
+    await holdRemoved(store, ports, hold)
+    return null
+  }
   return heldSettled(store, ports, email, hold, now)
 }
 
@@ -380,44 +448,48 @@ const heldFirstLook = async (
     await holdLater(store, hold, now, row.scheduledAt)
     return null
   }
-  if (waitsForService(ports, row)) {
-    await holdLater(store, hold, now, now + DASHBOARD_HELD_RETRY_MS)
-    return null
-  }
+  const sender = await heldSender(store, row, now)
+  if (await heldWaits(store, ports, row, hold, sender, now)) return null
   const look = await heldLook(store, ports, row, hold)
   if (!look.letter) {
     return heldFailed(store, ports, row, hold, look.unsent ?? DASHBOARD_EMAIL_TOPIC_GONE)
   }
   const { letter } = look
-  const held = await store.put(DASHBOARD_COLLECTIONS.HELD_EMAILS, {
+  const held = await store.replace(DASHBOARD_COLLECTIONS.HELD_EMAILS, {
     ...hold,
     updatedAt: now,
-    letter,
+    letter: { headers: letter.headers },
   })
-  const checked = await store.put(DASHBOARD_COLLECTIONS.EMAILS, {
-    ...row,
-    updatedAt: now,
-    to: letter.to,
-    cc: letter.cc,
-    bcc: letter.bcc,
-    html: letter.html,
-    text: letter.text,
-    status: DASHBOARD_EMAIL_STATUSES.QUEUED,
-    events: [
-      ...row.events,
-      {
-        type: DASHBOARD_EMAIL_STATUSES.QUEUED,
-        at: now,
-        detail: [
-          row.topicId ? DASHBOARD_EMAIL_HANDED_DETAIL : DASHBOARD_EMAIL_DUE_DETAIL,
-          letter.note,
-        ]
-          .filter(Boolean)
-          .join(' '),
-      },
-    ],
-  })
-  return heldSent(store, ports, checked, held, letter, now)
+  if (!held) return null
+  const checked = await store.replace(
+    DASHBOARD_COLLECTIONS.EMAILS,
+    {
+      ...row,
+      updatedAt: movedOnAt(now, row.updatedAt),
+      to: letter.to,
+      cc: letter.cc,
+      bcc: letter.bcc,
+      html: letter.html,
+      text: letter.text,
+      status: DASHBOARD_EMAIL_STATUSES.QUEUED,
+      events: [
+        ...row.events,
+        {
+          type: DASHBOARD_EMAIL_STATUSES.QUEUED,
+          at: now,
+          detail: [
+            row.topicId ? DASHBOARD_EMAIL_HANDED_DETAIL : DASHBOARD_EMAIL_DUE_DETAIL,
+            letter.note,
+          ]
+            .filter(Boolean)
+            .join(' '),
+        },
+      ],
+    },
+    { status: DASHBOARD_EMAIL_STATUSES.SCHEDULED, scheduledAt: row.scheduledAt },
+  )
+  if (!checked) return heldAgain(store, ports, held, now)
+  return heldSent(store, ports, checked, held, letter, sender, now)
 }
 
 export const heldEmailHandedOver = async (
@@ -435,9 +507,13 @@ export const heldEmailHandedOver = async (
     }
     return null
   }
-  if (hold.letter === null) return heldFirstLook(store, ports, row, hold, now)
+  if (hold.letter === null || row.status === DASHBOARD_EMAIL_STATUSES.SCHEDULED) {
+    return heldFirstLook(store, ports, row, hold, now)
+  }
   if (row.providerId === null && row.status === DASHBOARD_EMAIL_STATUSES.QUEUED) {
-    return heldSent(store, ports, row, hold, hold.letter, now)
+    const sender = await heldSender(store, row, now)
+    if (await heldWaits(store, ports, row, hold, sender, now)) return null
+    return heldSent(store, ports, row, hold, hold.letter, sender, now)
   }
   if (row.providerId === null && wentOut(row)) return heldSettled(store, ports, row, hold, now)
   await holdRemoved(store, ports, hold)
@@ -455,16 +531,11 @@ export const handOverHeldEmails = async (
     now + DASHBOARD_HELD_LEASE_MS,
     DASHBOARD_HELD_PER_TICK,
   )
-  for (const hold of due) {
-    try {
-      await heldEmailHandedOver(store, ports, hold)
-    } catch (error) {
-      log.error('held_email_failed', {
-        emailId: hold.id,
-        workspaceId: hold.workspaceId,
-        error: error instanceof Error ? error.message : String(error),
-      })
-    }
-  }
-  return due.length
+  const left = await takeTurns(
+    due,
+    { lanes: 1, until: now + DASHBOARD_HELD_TICK_MS, now: ports.now },
+    (hold) => heldEmailHandedOver(store, ports, hold),
+  )
+  await handBack(store, DASHBOARD_COLLECTIONS.HELD_EMAILS, left, ports.now)
+  return due.length - left.length
 }

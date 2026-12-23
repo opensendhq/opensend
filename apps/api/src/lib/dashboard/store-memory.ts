@@ -2,16 +2,23 @@ import { DASHBOARD_HOUSEKEEPING } from '#api/constants/dashboard-emails'
 import { DASHBOARD_STORE_KINDS } from '#api/constants/dashboard'
 import { DASHBOARD_COLLECTIONS } from '#api/constants/dashboard-sets'
 import {
-  DASHBOARD_DUE_COLLECTIONS,
-  DASHBOARD_SQL_DUE_PATH,
+  DASHBOARD_CLAIMED_FROM,
+  DASHBOARD_DUE_PATHS,
   DASHBOARD_SQL_FIND_MAX,
 } from '#api/constants/dashboard-sql'
 import { valuesOf } from '#api/constants/sets'
 import {
   adjustedRow,
+  changeIsHeavy,
   dashboardSearchText,
+  firstAdjustedRow,
+  growthTally,
+  payerOf,
   rowFieldText,
   rowHolds,
+  rowsInTurns,
+  rowTextsOf,
+  textsAreHeavy,
 } from '#api/lib/dashboard/row-text'
 import type {
   DashboardAdjustment,
@@ -23,7 +30,7 @@ import type {
   DashboardStore,
   DashboardWalk,
 } from '#api/types/interfaces/dashboard'
-import type { DashboardRows } from '#api/types/types/dashboard'
+import type { DashboardFieldValue, DashboardRows } from '#api/types/types/dashboard'
 import type { DashboardCollection } from '#api/types/types/dashboard-sets'
 
 const matches = (collection: DashboardCollection, row: DashboardRow, query: DashboardQuery): boolean => {
@@ -38,8 +45,13 @@ const matches = (collection: DashboardCollection, row: DashboardRow, query: Dash
 
 const copyOf = <Row>(row: Row): Row => structuredClone(row)
 
-const dueOf = (row: DashboardRow): number | null => {
-  const at = (row as unknown as Record<string, unknown>)[DASHBOARD_SQL_DUE_PATH]
+const bytesOf = (collection: DashboardCollection, row: DashboardRow): number => {
+  const { search, data } = rowTextsOf(collection, row)
+  return new TextEncoder().encode(`${search}${data}`).byteLength
+}
+
+const dueOf = (row: DashboardRow, path: string): number | null => {
+  const at = (row as unknown as Record<string, unknown>)[path]
   return typeof at === 'number' ? at : null
 }
 
@@ -51,6 +63,7 @@ export const memoryDashboardStore = (seed?: DashboardSeed): DashboardStore => {
     tables.get(collection) ?? new Map()
   const keyOf = (workspaceId: string, id: string): string => `${workspaceId}\n${id}`
   const placed = new Map<DashboardRow, number>()
+  const growth = growthTally()
   let sequence = 0
   const keep = (collection: DashboardCollection, row: DashboardRow): DashboardRow => {
     const key = keyOf(row.workspaceId, row.id)
@@ -61,6 +74,26 @@ export const memoryDashboardStore = (seed?: DashboardSeed): DashboardStore => {
     table(collection).set(key, stored)
     return stored
   }
+  const added = (collection: DashboardCollection, row: DashboardRow): DashboardRow => {
+    growth.add(payerOf(collection, row), bytesOf(collection, row))
+    return keep(collection, row)
+  }
+  const changed = (
+    collection: DashboardCollection,
+    held: DashboardRow,
+    row: DashboardRow,
+    heavy: boolean,
+  ): DashboardRow => {
+    if (heavy) {
+      growth.add(payerOf(collection, row), bytesOf(collection, row) - bytesOf(collection, held))
+    }
+    return keep(collection, row)
+  }
+  const rewritten = (
+    collection: DashboardCollection,
+    held: DashboardRow,
+    row: DashboardRow,
+  ): DashboardRow => changed(collection, held, row, textsAreHeavy(rowTextsOf(collection, row)))
   const newestFirst = (a: DashboardRow, b: DashboardRow): number =>
     b.createdAt - a.createdAt || (placed.get(b) ?? 0) - (placed.get(a) ?? 0)
 
@@ -73,6 +106,7 @@ export const memoryDashboardStore = (seed?: DashboardSeed): DashboardStore => {
 
   return {
     kind: DASHBOARD_STORE_KINDS.MEMORY,
+    growth,
     async list<Name extends DashboardCollection>(collection: Name, query: DashboardQuery) {
       const inOrder = query.oldestFirst
         ? (a: DashboardRow, b: DashboardRow) => newestFirst(b, a)
@@ -124,21 +158,39 @@ export const memoryDashboardStore = (seed?: DashboardSeed): DashboardStore => {
         .map(copyOf) as DashboardRows[Name][]
     },
     async put<Name extends DashboardCollection>(collection: Name, row: DashboardRows[Name]) {
-      return copyOf(keep(collection, row)) as DashboardRows[Name]
+      return copyOf(added(collection, row)) as DashboardRows[Name]
     },
     async putMany<Name extends DashboardCollection>(collection: Name, rows: DashboardRows[Name][]) {
-      for (const row of rows) keep(collection, row)
+      for (const row of rows) added(collection, row)
+    },
+    async replace<Name extends DashboardCollection>(
+      collection: Name,
+      row: DashboardRows[Name],
+      when?: Record<string, DashboardFieldValue>,
+    ) {
+      const held = table(collection).get(keyOf(row.workspaceId, row.id))
+      if (!held || !rowHolds(held, { at: row.updatedAt, when })) return null
+      return copyOf(rewritten(collection, held, row)) as DashboardRows[Name]
+    },
+    async replaceMany<Name extends DashboardCollection>(
+      collection: Name,
+      rows: DashboardRows[Name][],
+    ) {
+      for (const row of rows) {
+        const held = table(collection).get(keyOf(row.workspaceId, row.id))
+        if (held) rewritten(collection, held, row)
+      }
     },
     async insert<Name extends DashboardCollection>(collection: Name, row: DashboardRows[Name]) {
       if (table(collection).has(keyOf(row.workspaceId, row.id))) return false
-      keep(collection, row)
+      added(collection, row)
       return true
     },
     async insertMany<Name extends DashboardCollection>(collection: Name, rows: DashboardRows[Name][]) {
       const inserted: string[] = []
       for (const row of rows) {
         if (table(collection).has(keyOf(row.workspaceId, row.id))) continue
-        keep(collection, row)
+        added(collection, row)
         inserted.push(row.id)
       }
       return inserted
@@ -159,16 +211,26 @@ export const memoryDashboardStore = (seed?: DashboardSeed): DashboardStore => {
       until: number,
       limit: number,
     ) {
-      if (!DASHBOARD_DUE_COLLECTIONS.includes(collection)) return []
+      const path = DASHBOARD_DUE_PATHS[collection]
+      if (!path) return []
+      const turns = new Map<string, number>()
       const due = [...table(collection).values()]
         .flatMap((row) => {
-          const at = dueOf(row)
+          const at = dueOf(row, path)
           return at !== null && at <= before ? [{ row, at }] : []
         })
         .sort((a, b) => a.at - b.at)
+        .map((entry) => {
+          const turn = turns.get(entry.row.workspaceId) ?? 0
+          turns.set(entry.row.workspaceId, turn + 1)
+          return { ...entry, turn }
+        })
+        .sort((a, b) => a.turn - b.turn || a.at - b.at)
         .slice(0, limit)
-      return due.map(({ row }) =>
-        copyOf(keep(collection, { ...row, [DASHBOARD_SQL_DUE_PATH]: until })),
+      return rowsInTurns(
+        due.map(({ row, at }) =>
+          copyOf(keep(collection, { ...row, [path]: until, [DASHBOARD_CLAIMED_FROM]: at })),
+        ),
       ) as DashboardRows[Name][]
     },
     async adjust<Name extends DashboardCollection>(
@@ -178,10 +240,26 @@ export const memoryDashboardStore = (seed?: DashboardSeed): DashboardStore => {
       change: DashboardAdjustment,
       create?: DashboardRows[Name],
     ) {
-      const base = table(collection).get(keyOf(workspaceId, id)) ?? create
+      const held = table(collection).get(keyOf(workspaceId, id))
+      const base = held ?? create
       if (!base) return false
-      keep(collection, adjustedRow(base, change))
+      const next = held ? adjustedRow(held, change) : firstAdjustedRow(base, change)
+      changed(collection, base, next, changeIsHeavy(change))
       return true
+    },
+    async adjustMany(
+      collection: DashboardCollection,
+      workspaceId: string,
+      changes: Record<string, DashboardAdjustment>,
+    ) {
+      const there: string[] = []
+      for (const [id, change] of Object.entries(changes)) {
+        const row = table(collection).get(keyOf(workspaceId, id))
+        if (!row) continue
+        changed(collection, row, adjustedRow(row, change), changeIsHeavy(change))
+        there.push(id)
+      }
+      return there
     },
     async amend<Name extends DashboardCollection>(
       collection: Name,
@@ -191,7 +269,9 @@ export const memoryDashboardStore = (seed?: DashboardSeed): DashboardStore => {
     ) {
       const row = table(collection).get(keyOf(workspaceId, id))
       if (!row || !rowHolds(row, change)) return null
-      return copyOf(keep(collection, adjustedRow(row, change))) as DashboardRows[Name]
+      return copyOf(
+        changed(collection, row, adjustedRow(row, change), changeIsHeavy(change)),
+      ) as DashboardRows[Name]
     },
     async walk<Name extends DashboardCollection>(collection: Name, walk: DashboardWalk) {
       const past = walk.after ?? walk.prefix

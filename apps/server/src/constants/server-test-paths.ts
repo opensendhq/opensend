@@ -17,5 +17,6 @@ export const SERVER_TEST_PATHS: ServerTestPaths = {
   ROOT_HOME: '/root',
   TERMINAL: '/dev/tty',
   CERT_SUBJECT: '/CN=localhost',
+  HOOK_CERT_SUBJECT: '/CN=hooks.example.com',
   RENEWED_SUBJECT: '/CN=renewed.localhost',
 }

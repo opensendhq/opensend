@@ -1,3 +1,4 @@
+import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_CALLS, DASHBOARD_NAMESPACES } from '#api/constants/dashboard-sets'
 import type {
   DashboardActivityKinds,
@@ -65,6 +66,10 @@ export const DASHBOARD_ACTIVITY_WINDOW_MS: number = 60_000
 
 export const DASHBOARD_ACTIVITY_USER_KIND: string = 'activity_user'
 
+export const DASHBOARD_ACTIVITY_DAY_CHARACTERS: number = 5_000_000
+
+export const DASHBOARD_ACTIVITY_DAY_KIND: string = 'activity_day'
+
 export const DASHBOARD_ACTIVITY_CLOCK_SLACK_MS: number = 10 * 60_000
 
 export const DASHBOARD_ACTIVITY_DEPTH_MAX: number = 6
@@ -98,6 +103,8 @@ export const DASHBOARD_ACTIVITY_NO_PLACE: DashboardActivityWhere = {
 }
 
 export const DASHBOARD_ACTIVITY_DEEPER: string = '[deeper]'
+
+export const DASHBOARD_ACTIVITY_QUERY_DEPTH: number = 3
 
 export const DASHBOARD_ACTIVITY_MORE: string = '[more]'
 
@@ -170,16 +177,39 @@ export const dashboardActivityHides = (name: string): boolean => {
   )
 }
 
+const queryHidden = (query: string, depth: number): string => {
+  const kept = new URLSearchParams()
+  for (const [name, value] of new URLSearchParams(query)) {
+    kept.append(name, dashboardActivityHides(name) ? DASHBOARD_ACTIVITY_HIDDEN : addressHidden(value, depth))
+  }
+  return kept.toString()
+}
+
+const addressHidden = (value: string, depth: number): string => {
+  const at = value.indexOf('?')
+  if (at === -1) return value
+  if (depth >= DASHBOARD_ACTIVITY_QUERY_DEPTH) return DASHBOARD_ACTIVITY_DEEPER
+  return `${value.slice(0, at)}?${queryHidden(value.slice(at + 1), depth + 1)}`
+}
+
 export const dashboardActivityQuery = (search: string | null | undefined): string | null => {
   const text = (search ?? '').trim()
   const bare = text.startsWith('?') ? text.slice(1) : text
-  if (!bare) return null
-  const kept = new URLSearchParams()
-  for (const [name, value] of new URLSearchParams(bare)) {
-    kept.append(name, dashboardActivityHides(name) ? DASHBOARD_ACTIVITY_HIDDEN : value)
-  }
-  const written = kept.toString()
+  const written = queryHidden(bare, 0)
   return written ? written.slice(0, DASHBOARD_ACTIVITY_QUERY_MAX) : null
+}
+
+export const DASHBOARD_ACTIVITY_SIGNED_PATHS: string[] = [
+  API_PATHS.DASHBOARD_DOWNLOAD,
+  API_PATHS.DASHBOARD_INLINE,
+  API_PATHS.DASHBOARD_UNSUBSCRIBE,
+]
+
+export const dashboardActivityPath = (path: string): string => {
+  const signed = DASHBOARD_ACTIVITY_SIGNED_PATHS.map((pattern) =>
+    pattern.slice(0, pattern.indexOf(':')),
+  ).find((start) => path.startsWith(start))
+  return signed ? `${signed}${DASHBOARD_ACTIVITY_HIDDEN}` : path
 }
 
 export const DASHBOARD_ACTIVITY_LOG_SCOPE: string = 'activity'

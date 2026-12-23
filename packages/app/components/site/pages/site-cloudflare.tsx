@@ -39,6 +39,7 @@ export function SiteCloudflare() {
         lead={m['site.cloudflare.heroLead']({ name: DASHBOARD_SERVER_CLOUDFLARE_NAME })}
         rest={m['site.cloudflare.heroRest']()}
         docs={SITE_CLOUDFLARE_DOCS}
+        ownServer
         tag={{ brand: SITE_SENDING_WAY_IDS.CLOUDFLARE, label: DASHBOARD_SERVER_CLOUDFLARE_NAME }}
         aside={<SiteCloudflareChoices />}
       />

@@ -12,10 +12,17 @@ import {
   DASHBOARD_PROFILE_EMAIL_SECOND_STEP,
   DASHBOARD_PROFILE_EMAIL_SECOND_STEP_HINT,
   DASHBOARD_PROFILE_EMAIL_SEND,
+  DASHBOARD_PROFILE_EMAIL_STALE_DESCRIPTION,
+  DASHBOARD_PROFILE_EMAIL_STALE_KEY,
   DASHBOARD_PROFILE_EMAIL_TITLE,
   dashboardProfileEmailChanged,
   dashboardProfileEmailSent,
 } from '@/constants/dashboard-profile'
+import {
+  DASHBOARD_TWO_FACTOR_SIGN_IN_AGAIN,
+  DASHBOARD_TWO_FACTOR_STALE_TITLE,
+} from '@/constants/dashboard-two-factor'
+import { useDashboardSignInAgain } from '@/hooks/use-dashboard-sign-in-again'
 import { m } from '@repo/messages/paraglide/messages'
 import {
   Dialog,
@@ -30,6 +37,7 @@ import { DASHBOARD_EMAIL_CODE_DIGITS } from '@repo/api/constants/dashboard-accou
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useResetOnOpen } from '@repo/ui/hooks/use-reset-on-open'
+import { errorData } from '@repo/client/lib/query-errors'
 import { shownMessage } from '@repo/client/lib/shown-error'
 import { Button } from '@repo/ui/components/button'
 import { Input } from '@repo/ui/components/input'
@@ -43,9 +51,11 @@ export function DashboardProfileEmailDialog({
   onOpenChange,
   current,
   secondStep,
+  fresh,
 }: DashboardProfileEmailDialogProps) {
   const api = useDashboard()
   const queryClient = useQueryClient()
+  const signInAgain = useDashboardSignInAgain()
   const addressId = useId()
   const secondId = useId()
   const codeId = useId()
@@ -55,6 +65,8 @@ export function DashboardProfileEmailDialog({
   const [code, setCode] = useState('')
   const [sentTo, setSentTo] = useState('')
   const [problem, setProblem] = useState('')
+  const [refused, setRefused] = useState(false)
+  const stale = !secondStep && sentTo === '' && (!fresh || refused)
 
   useResetOnOpen(open, () => {
     setAddress('')
@@ -62,10 +74,13 @@ export function DashboardProfileEmailDialog({
     setCode('')
     setSentTo('')
     setProblem('')
+    setRefused(false)
   })
 
-  const failed = (error: unknown) =>
+  const failed = (error: unknown) => {
+    setRefused(errorData(error)?.messageKey === DASHBOARD_PROFILE_EMAIL_STALE_KEY)
     setProblem(shownMessage(error, () => DASHBOARD_PROFILE_EMAIL_FAILED()))
+  }
 
   const ask = useMutation(
     api.account.edit.mutationOptions({
@@ -112,7 +127,7 @@ export function DashboardProfileEmailDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         frameTitle={DASHBOARD_PROFILE_EMAIL_FRAME()}
-        onFormSubmit={submit}
+        onFormSubmit={stale ? signInAgain : submit}
         frameActions={
           <>
             {sentTo ? (
@@ -136,18 +151,28 @@ export function DashboardProfileEmailDialog({
               </DialogClose>
             )}
             <Button type="submit" defaultAction isLoading={busy} data-demo="email-change-submit">
-              {sentTo ? DASHBOARD_PROFILE_EMAIL_CONFIRM() : DASHBOARD_PROFILE_EMAIL_SEND()}
+              {stale
+                ? DASHBOARD_TWO_FACTOR_SIGN_IN_AGAIN()
+                : sentTo
+                  ? DASHBOARD_PROFILE_EMAIL_CONFIRM()
+                  : DASHBOARD_PROFILE_EMAIL_SEND()}
             </Button>
           </>
         }
       >
         <DialogHeader>
-          <DialogTitle>{DASHBOARD_PROFILE_EMAIL_TITLE()}</DialogTitle>
+          <DialogTitle>
+            {stale ? DASHBOARD_TWO_FACTOR_STALE_TITLE() : DASHBOARD_PROFILE_EMAIL_TITLE()}
+          </DialogTitle>
           <DialogDescription>
-            {sentTo ? dashboardProfileEmailSent(sentTo) : DASHBOARD_PROFILE_EMAIL_DESCRIPTION()}
+            {stale
+              ? DASHBOARD_PROFILE_EMAIL_STALE_DESCRIPTION()
+              : sentTo
+                ? dashboardProfileEmailSent(sentTo)
+                : DASHBOARD_PROFILE_EMAIL_DESCRIPTION()}
           </DialogDescription>
         </DialogHeader>
-        {sentTo ? (
+        {stale ? null : sentTo ? (
           <Field
             label={DASHBOARD_PROFILE_EMAIL_CODE()}
             htmlFor={codeId}
