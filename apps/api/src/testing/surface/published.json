@@ -1,6 +1,6 @@
 {
-  "sdk": "1.6.0",
-  "cli": "1.4.0",
+  "sdk": "1.7.0",
+  "cli": "1.5.0",
   "methods": [
     {
       "name": "emails.send",
@@ -1379,6 +1379,7 @@
         "audienceName",
         "topicId",
         "status",
+        "pausedReason",
         "scheduledAt",
         "sentAt",
         "recipients",
@@ -1946,6 +1947,7 @@
         "audienceName",
         "topicId",
         "status",
+        "pausedReason",
         "scheduledAt",
         "sentAt",
         "recipients",
@@ -2646,6 +2648,7 @@
         "audienceName",
         "topicId",
         "status",
+        "pausedReason",
         "scheduledAt",
         "sentAt",
         "recipients",
@@ -2731,6 +2734,7 @@
         "audienceName",
         "topicId",
         "status",
+        "pausedReason",
         "scheduledAt",
         "sentAt",
         "recipients",
@@ -2889,6 +2893,7 @@
         "audienceName",
         "topicId",
         "status",
+        "pausedReason",
         "scheduledAt",
         "sentAt",
         "recipients",
@@ -2966,6 +2971,7 @@
         "audienceName",
         "topicId",
         "status",
+        "pausedReason",
         "scheduledAt",
         "sentAt",
         "recipients",
@@ -3103,6 +3109,7 @@
         "data[].audienceName",
         "data[].topicId",
         "data[].status",
+        "data[].pausedReason",
         "data[].scheduledAt",
         "data[].sentAt",
         "data[].recipients",
@@ -16142,6 +16149,7 @@
           "limits": {
             "values": [
               "free",
+              "starter",
               "pro",
               "max"
             ]
@@ -17720,6 +17728,15 @@
         "plan.renewsAt",
         "plan.interval",
         "plan.paidUntil",
+        "plan.endsAt",
+        "plan.next",
+        "plan.next.id",
+        "plan.next.name",
+        "plan.next.interval",
+        "plan.next.startsAt",
+        "plan.onHold",
+        "plan.onHold.id",
+        "plan.onHold.name",
         "plan.extraEmailCents",
         "plan.stopsAtLimit",
         "limits",
@@ -17872,6 +17889,15 @@
         "plan.renewsAt",
         "plan.interval",
         "plan.paidUntil",
+        "plan.endsAt",
+        "plan.next",
+        "plan.next.id",
+        "plan.next.name",
+        "plan.next.interval",
+        "plan.next.startsAt",
+        "plan.onHold",
+        "plan.onHold.id",
+        "plan.onHold.name",
         "plan.extraEmailCents",
         "plan.stopsAtLimit",
         "limits",
@@ -19387,6 +19413,26 @@
       "code": "email_undelivered",
       "type": "api_error",
       "status": 503
+    },
+    {
+      "code": "sign_in_stale",
+      "type": "permission_error",
+      "status": 403
+    },
+    {
+      "code": "invitation_gone",
+      "type": "not_found_error",
+      "status": 404
+    },
+    {
+      "code": "invitation_full",
+      "type": "conflict_error",
+      "status": 409
+    },
+    {
+      "code": "access_too_short",
+      "type": "permission_error",
+      "status": 403
     },
     {
       "code": "dns_off",

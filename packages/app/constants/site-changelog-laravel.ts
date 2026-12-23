@@ -20,6 +20,7 @@ export const SITE_CHANGELOG_LARAVEL: SiteChangelogRelease[] = [
   {
     date: '2026-12-23',
     version: '1.3.0',
+    published: '2026-12-23',
     title: () => m['site.changelog.releases.laravel130Title'](),
     summary: () => m['site.changelog.releases.laravel130Summary'](),
     changes: [

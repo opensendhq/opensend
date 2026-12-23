@@ -40,7 +40,10 @@ import {
   SITE_SERVER_CONTENT_ID_VERSION,
 } from '@/constants/site-changelog-server'
 import { SITE_SKILL_INSTALL } from '@/constants/site-agent-files'
-import { SITE_SERVER_OPEN_EMAIL_VERSION } from '@/constants/site-server-versions'
+import {
+  SITE_SERVER_OPEN_EMAIL_VERSION,
+  SITE_SERVER_PUBLIC_ONLY_VERSION,
+} from '@/constants/site-server-versions'
 import {
   DASHBOARD_KEY_REQUESTS_LIMIT,
   DASHBOARD_KEY_REQUESTS_PERIOD_SECONDS,
@@ -188,6 +191,14 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         area: SITE_CHANGELOG_AREAS.AGENTS,
         lead: () => m['site.changelog.notes.shortAccessLead'](),
         line: () => m['site.changelog.notes.shortAccessLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () =>
+          m['site.changelog.notes.serverSecondOutLead']({ version: SITE_SERVER_PUBLIC_ONLY_VERSION }),
+        line: () => m['site.changelog.notes.serverFourthOutLine'](),
+        to: SITE_CHANGELOG_SERVER_PATH,
       },
       {
         kind: SITE_CHANGELOG_KINDS.FIXED,

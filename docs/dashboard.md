@@ -1480,7 +1480,7 @@ Where the page could say more than the product does, this is what holds:
   source), and the star count shows its real number. A clone is for changing the code, and
   `/contribute` gives a contributor's commands. A server of one's own comes from the one line on
   `/self-host`, which installs the image. The image is public since 2026-12-13.
-  `@open-send/server` is on npm since 2026-12-13, at 0.3.0 since 2026-12-17, so the hosting docs
+  `@open-send/server` is on npm since 2026-12-13, at 0.4.0 since 2026-12-23, so the hosting docs
   give the
   installer without Docker and `cloud-init.sh` too.
 - **The licence answers follow `LICENSE`.** The product is under MIT, and the website, its
@@ -8258,7 +8258,8 @@ package edits that version's entry, since the changelog check refuses an older e
    hand, which he asked to end that day. With no name a run takes every package that is ready,
    so it needs each language that is ready on the machine (step 3). On 2026-12-23 none of them was
    on the owner's Mac any more, and they were installed again with Homebrew: `php`, `composer`,
-   `dotnet@8`, `go`, `rust`, `maven` with `openjdk`, `ruby`, `uv` and `gnupg`. The newer `ruby` and
+   `dotnet@8`, `go`, `rust`, `maven` with `openjdk`, `ruby`, `uv`, `gnupg` and `mcp-publisher`
+   (step 6). The newer `ruby` and
    `dotnet@8` are found only when their folders under `/opt/homebrew/opt` come first on the PATH,
    with `DOTNET_ROOT` set to the `libexec` of the second. The secret key that signs the Java SDK is
    the owner's and was not on that Mac either, so until it is imported a run with no name stops
@@ -8444,7 +8445,9 @@ package edits that version's entry, since the changelog check refuses an older e
    2026-12-13 with that record on the apex, and since that day an agent may run the listing; the
    key is the owner's to keep. It was not kept the first time: the same evening the sign-in had
    expired and the key was gone, so a new key was made, the owner replaced the record on the
-   apex with its public half, and 1.2.0 was listed with it. A key that is lost costs exactly
+   apex with its public half, and 1.2.0 was listed with it. On 2026-12-23 `server.json` was
+   valid for 1.5.0, but nobody was signed in on that Mac, so the Registry lists 1.4.0 until the
+   owner signs in with the key. A key that is lost costs exactly
    that, one new record. The token the product's Cloudflare values hold cannot change DNS, so
    the record is the owner's to paste.
 7. Once npm serves a version, give its tag a GitHub release on the public repository, with its
@@ -10958,7 +10961,9 @@ after its push and then the package, by an agent at the owner's word ("publish e
 0.4.0 was cut on 2026-12-23, when the owner said the releases go out with the security work of
 that week. It brings what the dashboard and the API gained from 17 to 23 December, `/mcp` as the
 address of the MCP server, and a server that calls public addresses only (What the server reaches,
-above). The engine stays at 0.2.0.
+above). The engine stays at 0.2.0. The package went to npm that day, from `db5d436b`, once that
+exact package had been installed fresh on Ubuntu 24.04 (A Linux server, below). Its image is
+still to come (Publishing the image, below), so a server in Docker stays at 0.3.0 until then.
 The package's README, which npm shows, says the server sends with its own engine, or through
 the platform or OpenEmail, and that the installer adds the engine beside the package.
 
@@ -11255,7 +11260,19 @@ went out before the server's npm package and without the engine, which is on npm
 from `4f4a4b977`, with one script that starts the builder, signs in to the registry with his
 GitHub login, runs `image:publish` and the release of `server`, and skips a step whose version
 the registry already holds. An agent wrote that script and he ran it, since both commands were
-refused to agents until 2026-12-17. The address of the installer is his
+refused to agents until 2026-12-17.
+
+On 2026-12-23 a Mac was set up for it with Homebrew: `colima` for the machine Docker runs in, and
+`docker` with `docker-buildx`, which Docker finds through `~/.docker/cli-plugins`. `colima start
+--cpu 4 --memory 8 --ssh-config=false` gives a builder that makes both platforms by itself (without
+the last flag it writes a `~/.ssh/config`), and `colima delete` takes the machine away again. The
+image of 0.4.0 built there for both platforms in 30 seconds, held the same 3,994 files of ours for
+each, and started, and a filled 0.3.0 was upgraded to it on its own volume. Only its upload is left,
+and one step of that is the owner's: `gh auth refresh -h github.com -s write:packages`, then
+`gh auth token | docker login ghcr.io -u <his GitHub name> --password-stdin`. After it an agent runs
+`bun run image:publish` and raises `PRODUCT_IMAGE_VERSION`, `coolify.yaml` and `fly.toml`.
+
+The address of the installer is his
 choice of 2026-12-12, made looking at Coolify's `curl ... | sudo bash`: the site serves
 `install-docker.sh` at `https://opensend.sh/install.sh` (`APP_PATHS.SELF_HOST_INSTALLER`), copied
 at every build of the site by `site-files.ts` from `apps/server/deploy`, so the file in the
