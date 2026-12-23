@@ -30,8 +30,8 @@
     "files": 39
   },
   "dotnet": {
-    "version": "1.1.0",
-    "digest": "0ac8a017bdbb1496c71cef748555b5d7dbff483b00d925c192de6c1ef597c078",
+    "version": "1.2.0",
+    "digest": "7ab2384723b5eeb771b8079236761f341dd29ee283035265aa143ac799c8d2df",
     "files": 39
   },
   "rust": {

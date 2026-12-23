@@ -130,6 +130,10 @@ export const SITE_RELEASES: Partial<Record<SiteChangelogTrack, SiteReleaseFact[]
   ],
   "dotnet": [
     {
+      "version": "1.2.0",
+      "published": "2026-12-23"
+    },
+    {
       "version": "1.1.0",
       "published": "2026-12-17"
     },
