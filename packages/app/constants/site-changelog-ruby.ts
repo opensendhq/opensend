@@ -63,6 +63,12 @@ export const SITE_CHANGELOG_RUBY: SiteChangelogRelease[] = [
         lead: () => m['site.changelog.notes.sdkIdIsTextLead'](),
         line: () => m['site.changelog.notes.sdkIdIsTextLine'](),
       },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.shortAccessCodeLead'](),
+        line: () => m['site.changelog.notes.shortAccessCodeLine'](),
+      },
     ],
   },
   {

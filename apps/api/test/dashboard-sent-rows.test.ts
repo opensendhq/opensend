@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
-import { DASHBOARD_GLOBAL_SCOPE, DASHBOARD_ROLE_SCOPES } from '#api/constants/dashboard'
+import {
+  DASHBOARD_BODY_MAX,
+  DASHBOARD_GLOBAL_SCOPE,
+  DASHBOARD_ROLE_SCOPES,
+} from '#api/constants/dashboard'
 import { DASHBOARD_EMAIL_EVENTS_MAX } from '#api/constants/dashboard-emails'
 import { DASHBOARD_PLATFORM_EVENTS } from '#api/constants/dashboard-platform'
 import { advanceDueBroadcasts } from '#api/lib/dashboard/broadcast-send'
@@ -140,6 +144,22 @@ describe.each(Object.keys(STORES))('mail that left is counted, on the %s store',
     expect(mailed).toEqual([])
     expect(await codeOf(call('emails.send', letterTo(longest)))).toBe('done')
     expect((await workspace()).usage.transactional).toBe(1)
+  })
+
+  test('a letter that outgrows the database with the addresses of its pictures is refused before it leaves', async () => {
+    const { call, mailed, workspace, emails } = await worldOf(kind)
+    expect((await call('images.add', { url: PICTURE })).status).toBe('ready')
+    const heavy = {
+      ...letterTo('grace@example.net'),
+      text: '\u0001'.repeat(DASHBOARD_BODY_MAX),
+      html: `<style>${`url(${PICTURE})`.repeat(11_000)}</style>`,
+    }
+    expect(await codeOf(call('emails.send', heavy))).toBe('send_refused')
+    expect(mailed).toEqual([])
+    expect(await emails()).toEqual([])
+    expect((await workspace()).usage.transactional ?? 0).toBe(0)
+    expect(await codeOf(call('emails.send', { ...heavy, text: 'Hi' }))).toBe('done')
+    expect(mailed).toEqual(['grace@example.net'])
   })
 
   test('one letter that outgrows the database never hides the others of its broadcast', async () => {

@@ -110,11 +110,25 @@ const statementsOf = (
       .prepare(`${ADMIN_SQL.USER_EDIT}${sets}${ADMIN_SQL.USER_EDIT_WHERE}${ADMIN_SQL.AND}${guards}`)
       .bind(now, ...setValues, id, ...guardValues),
     ...(renamed
-      ? [db.prepare(ADMIN_SQL.MEMBER_NAMES).bind(now, edit.after.name, id, id, edit.after.name)]
+      ? [
+          db
+            .prepare(ADMIN_SQL.MEMBER_NAMES)
+            .bind(now, edit.after.name, edit.after.name.toLowerCase(), id, id, edit.after.name),
+        ]
       : []),
     ...(moved
       ? [
-          db.prepare(ADMIN_SQL.MEMBER_EMAILS).bind(now, edit.after.email, id, id, edit.after.email),
+          db
+            .prepare(ADMIN_SQL.MEMBER_EMAILS)
+            .bind(
+              now,
+              edit.after.email,
+              edit.before.email,
+              edit.after.email,
+              id,
+              id,
+              edit.after.email,
+            ),
           db.prepare(ADMIN_SQL.USER_PROVIDERS_DROP).bind(id, id, edit.after.email),
           db.prepare(ADMIN_SQL.USER_SESSIONS_DROP).bind(id, id, edit.after.email),
         ]

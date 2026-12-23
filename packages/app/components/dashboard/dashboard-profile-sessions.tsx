@@ -13,19 +13,16 @@ import {
   DASHBOARD_PROFILE_SESSIONS_TITLE,
   DASHBOARD_SIGN_IN_PROVIDERS_QUERY,
 } from '@/constants/dashboard-profile'
+import { useDashboardProviderLinked } from '@/hooks/use-dashboard-provider-linked'
 import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
 import { SignOut } from '@phosphor-icons/react'
-import {
-  DASHBOARD_ACTOR_KINDS,
-  DASHBOARD_AUTH_PROVIDER_IDS,
-} from '@repo/api/constants/dashboard-sets'
-import { valuesOf } from '@repo/api/constants/sets'
-import { otherSessionsSignedOut, signInProviders } from '@repo/client/lib/dashboard-auth'
+import { DASHBOARD_ACTOR_KINDS } from '@repo/api/constants/dashboard-sets'
+import { otherSessionsSignedOut } from '@repo/client/lib/dashboard-auth'
 import { Button } from '@repo/ui/components/button'
 import { SettingsRow } from '@repo/ui/components/settings/settings-row'
 import { SettingsSection } from '@repo/ui/components/settings/settings-section'
 import { toast } from '@repo/ui/lib/toast'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
 export function DashboardProfileSessions() {
@@ -33,12 +30,7 @@ export function DashboardProfileSessions() {
   const viewer = useDashboardWorkspace().data?.viewer
   const person = viewer?.kind === DASHBOARD_ACTOR_KINDS.SESSION
   const [asking, setAsking] = useState(false)
-  const providers = useQuery({
-    queryKey: DASHBOARD_SIGN_IN_PROVIDERS_QUERY,
-    queryFn: signInProviders,
-    enabled: person,
-  })
-  const linked = valuesOf(DASHBOARD_AUTH_PROVIDER_IDS).some((id) => providers.data?.includes(id))
+  const linked = useDashboardProviderLinked()
   const end = useMutation({
     mutationFn: otherSessionsSignedOut,
     onSuccess: () => {

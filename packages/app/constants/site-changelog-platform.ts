@@ -20,7 +20,10 @@ import {
   DASHBOARD_CONTACT_PROPERTIES_MAX,
 } from '@repo/api/constants/dashboard-automations'
 import { DASHBOARD_TEXT_MEGABYTES } from '@repo/api/constants/dashboard-text'
-import { DASHBOARD_BACKUP_CODE_COUNT } from '@repo/api/constants/dashboard-two-factor'
+import {
+  DASHBOARD_BACKUP_CODE_COUNT,
+  DASHBOARD_TWO_FACTOR_FRESH_MINUTES,
+} from '@repo/api/constants/dashboard-two-factor'
 import { DASHBOARD_ASK_FILES_MAX } from '@repo/api/constants/dashboard-ask-files'
 import {
   SITE_CHANGELOG_AREAS,
@@ -154,10 +157,50 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         line: () => m['site.changelog.notes.removedStaysLine'](),
       },
       {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.joinYourselfLead'](),
+        line: () => m['site.changelog.notes.joinYourselfLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.signOutElsewhereLead'](),
+        line: () => m['site.changelog.notes.signOutElsewhereLine'](),
+      },
+      {
         kind: SITE_CHANGELOG_KINDS.FIXED,
         area: SITE_CHANGELOG_AREAS.OPERATIONS,
         lead: () => m['site.changelog.notes.signInNarrowedLead'](),
-        line: () => m['site.changelog.notes.signInNarrowedLine'](),
+        line: () =>
+          m['site.changelog.notes.signInNarrowedLine']({
+            minutes: countOf(DASHBOARD_TWO_FACTOR_FRESH_MINUTES),
+          }),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.codeYoursLead'](),
+        line: () => m['site.changelog.notes.codeYoursLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.AGENTS,
+        lead: () => m['site.changelog.notes.shortAccessLead'](),
+        line: () => m['site.changelog.notes.shortAccessLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.AUTOMATIONS,
+        lead: () => m['site.changelog.notes.answersArriveLead'](),
+        line: () => m['site.changelog.notes.answersArriveLine'](),
+        to: docs('automations'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.foundRenamedLead'](),
+        line: () => m['site.changelog.notes.foundRenamedLine'](),
       },
       {
         kind: SITE_CHANGELOG_KINDS.FIXED,

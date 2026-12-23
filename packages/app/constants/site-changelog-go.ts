@@ -57,6 +57,12 @@ export const SITE_CHANGELOG_GO: SiteChangelogRelease[] = [
         line: () => m['site.changelog.notes.broadcastWaitsFieldLine'](),
         to: docs('broadcasts'),
       },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.shortAccessCodeLead'](),
+        line: () => m['site.changelog.notes.shortAccessCodeLine'](),
+      },
     ],
   },
   {

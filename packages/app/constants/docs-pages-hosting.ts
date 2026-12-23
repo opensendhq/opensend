@@ -513,7 +513,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
         ),
         docsList(
           'Sign-ups are closed, so people come in by invitation. Invite someone under Settings, Team.',
-          'While the server sends no mail, copy the link beside the invitation and send it yourself. The person opens it, chooses a password and joins. A password has 8 to 128 characters, with a lowercase and an uppercase letter, a digit and a special character. A link works once and for seven days, sending the invitation again replaces it, and only the owner of the server is shown it.',
+          'While the server sends no mail, copy the link beside the invitation and send it yourself. The person opens it, chooses a password and joins. A password has 8 to 128 characters, with a lowercase and an uppercase letter, a digit and a special character. A link works once and for seven days, sending the invitation again replaces it, and only the owner of the server is shown it. Someone who has an account on the server signs in and joins on the page of their invitations.',
           'To let anybody make an account, switch on Open sign-ups under Settings, Server. A new person signs in with an emailed code, or with Google or GitHub once their keys are set, so the server needs one of them first.',
           `Everyone changes their own password on their profile page. For a forgotten one, the sign-in page emails a link once the server sends its own mail. Before that, run \`${DOCS_HOSTING_COMMAND} password <email>\` on the server.`,
         ),

@@ -102,6 +102,8 @@ export const DASHBOARD_PROFILE_EMAIL_TITLE = (): string => m['dashboard.profile.
 export const DASHBOARD_PROFILE_EMAIL_DESCRIPTION = (): string =>
   m['dashboard.profile.emailDescription']()
 
+export const DASHBOARD_PROFILE_EMAIL_LINKED = (): string => m['dashboard.profile.emailLinked']()
+
 export const DASHBOARD_PROFILE_EMAIL_NEW = (): string => m['dashboard.profile.emailNew']()
 
 export const DASHBOARD_PROFILE_EMAIL_SECOND_STEP = (): string =>

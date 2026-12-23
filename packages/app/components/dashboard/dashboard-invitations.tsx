@@ -99,7 +99,7 @@ export function DashboardInvitations({ onLater }: DashboardInvitationsProps) {
           type="button"
           variant="quiet"
           size="sm"
-          className="self-start"
+          className="-ml-3 self-start"
           disabled={answer.busy}
           onClick={() => {
             chooseWorkspace(null)

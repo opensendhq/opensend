@@ -96,7 +96,7 @@ const row = (
       workspaceId,
       id,
       createdAt,
-      '',
+      collection === 'members' ? `${data.name} ${data.email}`.toLowerCase() : '',
       JSON.stringify({ id, workspaceId, createdAt, updatedAt: createdAt, ...data }),
     )
 }
@@ -705,20 +705,32 @@ describe('changing the settings of a workspace', () => {
     expect(changes(world)).toEqual([])
   })
 
-  test('a change held open does not outlast the rights of the admin who began it', async () => {
+  test.each([
+    ['says how long it is', true],
+    ['does not say how long it is', false],
+  ])('a change held open does not outlast the rights of the admin who began it, when it %s', async (_, sized) => {
     const { world, ada } = await seeded()
     const text = JSON.stringify({ before: ACME_SETTINGS, after: { ...ACME_SETTINGS, name: 'Taken Over' } })
     const bytes = new TextEncoder().encode(text)
-    const halfSent = new ReadableStream<Uint8Array>({
-      start: async (controller) => {
-        controller.enqueue(bytes.slice(0, 5))
-        await Bun.sleep(1)
-        world.revoke(ADMIN_WORLD.ADA)
-        controller.enqueue(bytes.slice(5))
-        controller.close()
+    let begun = false
+    const halfSent = new ReadableStream<Uint8Array>(
+      {
+        pull: (controller) => {
+          if (!begun) {
+            begun = true
+            controller.enqueue(bytes.slice(0, 5))
+            return
+          }
+          world.revoke(ADMIN_WORLD.ADA)
+          controller.enqueue(bytes.slice(5))
+          controller.close()
+        },
       },
-    })
-    expect(codeOf(await ada.call('POST', SETTINGS('ws_acme'), halfSent))).toBe(CODES.ADMIN_SIGNED_OUT)
+      { highWaterMark: 0 },
+    )
+    const headers = { 'content-length': sized ? String(bytes.byteLength) : null }
+    const answer = await ada.call('POST', SETTINGS('ws_acme'), halfSent, headers)
+    expect(codeOf(answer)).toBe(CODES.ADMIN_SIGNED_OUT)
     expect(dataOf(world, 'workspaces', 'ws_acme').name).toBe('Acme Mail')
     expect(changes(world)).toEqual([])
   })
@@ -779,6 +791,21 @@ describe('changing the profile of a person', () => {
     expect(dataOf(world, 'members', 'mem_lin').name).toBe('Lin Park')
     expect(answer.body.changes[0].fields).toEqual([{ field: 'name', from: 'Omar Haddad', to: 'Omar H.' }])
     expect(world.sent.filter((mail) => mail.to === 'omar@example.com')).toEqual([])
+  })
+
+  test('the team list finds a person by the new name and address, and no longer by the old', async () => {
+    const { world, ada } = await seeded()
+    const renamed = { name: 'Élodie Haddad', email: 'elodie@example.org' }
+    const before = { name: 'Omar Haddad', email: 'omar@example.com' }
+    expect((await ada.call('POST', PROFILE('u_omar'), { before, after: renamed })).status).toBe(200)
+    const searched = (id: string) =>
+      world.rows('dashboard_rows').find((entry) => entry.id === id)?.search
+    expect(searched('mem_omar')).toBe('élodie haddad elodie@example.org')
+    expect(searched('mem_omar_solo')).toBe('élodie haddad elodie@example.org')
+    expect(searched('mem_lin')).toBe('lin park lin@example.com')
+    const back = { before: renamed, after: { ...renamed, email: 'omar@example.com' } }
+    expect((await ada.call('POST', PROFILE('u_omar'), back)).status).toBe(200)
+    expect(searched('mem_omar')).toBe('élodie haddad omar@example.com')
   })
 
   test('a new address moves the sign-in and the memberships, and the old address is told', async () => {

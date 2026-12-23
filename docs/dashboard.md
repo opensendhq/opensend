@@ -98,7 +98,7 @@ the API's commands name `server`, the site's `web` and the app's `dashboard`. It
 | Name | `local` | `prod` | What it is |
 | --- | --- | --- | --- |
 | `AUTH_SECRET` | production's, since 2026-12-12 | generated | Signs sessions and seals what the database stores. Never changes once there is data. The local value is production's because local development shares production's database (AGENTS.md, Development) |
-| `AUTH_DEV_CODES` | `on`, but forced off | `off` | Shows the sign-in code on the page, on a local address and only while no mail service is set. The dev scripts force it off since 2026-12-12: on production's data no page hands out a code |
+| `AUTH_DEV_CODES` | `on`, but forced off | `off` | Shows the sign-in code on the page, on a local address and only while no mail service is set. The dev scripts force it off since 2026-12-12: on production's data no page hands out a code. A server of one's own starts with it only while `SERVER_HOST` is an address of its own machine (On a server of one's own) |
 | `API_URL`, `APP_URL`, `COOKIE_DOMAIN` | the local addresses | `https://api.opensend.sh` and `opensend.sh`, since 2026-12-05, and `https://app.opensend.sh`, since 2026-12-12 | Where the API and the app are, and the domain the site and the app share, which the signed-in marker is set for (Signing in). In `web`, `APP_URL` is the site's own address (`https://opensend.sh`), which the site's build writes into canonical links, share previews, the sitemap and the feed (The blog) |
 | `VITE_PUBLIC_BACKEND_URL` | the local address of the API | `https://api.opensend.sh`, since 2026-12-05 | The address of the API for the browser bundle. The bundle takes its own address from the page it was opened on |
 | `VITE_PUBLIC_APP_URL` (`web`) | not needed: the dev script sets it from the port of the app | `https://app.opensend.sh`, since 2026-12-12 | Where the site's links into the app lead (Two apps). The site's build stops without it |
@@ -231,7 +231,9 @@ const create = useMutation(
   takes a function that fetches one page with the screen's own filters, walks the pages by offset
   or by cursor up to `DASHBOARD_EXPORT_MAX_ROWS`, and saves a CSV whose columns are the fields
   the API returned (`saveCsv` in `packages/ui/lib/csv.ts`, which quotes what needs it and puts an
-  apostrophe before a cell a spreadsheet would run as a formula). `DashboardExportMenu` is the
+  apostrophe before what a spreadsheet would run as a formula: at the start of a cell, and since
+  2026-12-23 after a semicolon, a tab or a line break in it too, where a spreadsheet that splits on
+  those would start a cell of its own). `DashboardExportMenu` is the
   three-dots button that holds it, with any other menu item of the header as its children. Every
   list has it. An export calls the same `list` method the table calls, so it is something a
   program can do too.
@@ -1721,9 +1723,13 @@ own). None of them is on in our cloud:
   answers `reset_off`, the page says to ask the owner, and the sign-in page shows no link.
 - **Closed sign-ups.** Whether an address nobody invited gets an account is one of the server's
   settings (`serverRowOf` in `lib/dashboard/server.ts`), read at every request for a code and
-  every new account. While it says `closed`, a stranger who asks for a code is told the server
-  is not open (`sign_ups_closed`), and no code is sent. `AUTH_SIGN_UPS` only says what a new
-  server starts with.
+  every new account. While it says `closed`, a code is made only for an address that has an
+  account or was invited. Since 2026-12-23 every other address gets the same answer as those
+  (`DASHBOARD_CODE_ASKED`), because a refusal told a stranger who has an account on the server. The
+  options of the sign-in page say so (`invitedOnly`), the page says that a code comes only to an
+  address that was invited, and the server's log has `sign_in_code_withheld`. A stranger who comes
+  with Google or GitHub is still refused (`sign_ups_closed`), since they have proved the address is
+  theirs. `AUTH_SIGN_UPS` only says what a new server starts with.
 - **An invitation link.** A new server sends no mail, so an invitation cannot reach anyone by
   email and no code can either. A member row therefore carries `invitationUrl`, on `members.list`,
   `members.invite` and `members.update`: `<APP_URL>/invitation?token=<workspace>.<member>.<signature>`,
@@ -1736,7 +1742,8 @@ own). None of them is on in our cloud:
   what, and `POST` with a password makes the account and accepts the invitation; the page
   (`/invitation`, `components/dashboard/dashboard-invitation.tsx`) then signs the person in. The
   refusals are `invitation_gone` (404), `invitation_expired` (410), `account_exists` (409, for an
-  address that has an account: signing in joins the workspace) and `password_weak` (422, with
+  address that has an account: its person signs in and joins on the page of their invitations,
+  People, workspaces and roles) and `password_weak` (422, with
   what is missing). **Only the owner of the server is given the link, signed in**, and never a
   key: a link makes an account for an address nobody proved, so whoever could mint links could
   sign in as anybody, including someone another workspace on the same server invites later. The
@@ -1771,7 +1778,7 @@ What the Worker needs:
 | `SITE_URL` | The site's origin, allowed beside `APP_URL` |
 | `COOKIE_DOMAIN` | The domain the API and the site share. Only the two markers are set for it (`<slug>_signed_in`, and `<slug>_two_factor` while a second step waits): the session cookie stays on the API's own host |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Optional. A provider is offered only while both of its values are set |
-| `AUTH_DEV_CODES` | `on` shows the email code on the sign-in page, which reads it from `GET /v1/sign-in/dev-code`. It only works on `localhost` and only while no mail service is connected. `bun run dev:contributor` turns it on, and `bun run dev:dashboard` forces it off |
+| `AUTH_DEV_CODES` | `on` shows the email code on the sign-in page, which reads it from `GET /v1/sign-in/dev-code`. It only works on `localhost` and only while no mail service is connected, and a server of one's own refuses to start with it unless `SERVER_HOST` is an address of that machine. `bun run dev:contributor` turns it on, and `bun run dev:dashboard` forces it off |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Optional. The two keys of one Cloudflare Turnstile widget. While both are set, asking for a sign-in code needs a passed check |
 | `IP2GEO_API_URL`, `IP2GEO_SECRET_KEY` | Optional. The address of ip2geo (with or without `https://`) and its key. While both are set, a visit is placed by ip2geo |
 
@@ -1796,6 +1803,14 @@ Rules the code holds, each with a test in `test/dashboard-auth.test.ts`:
   taking over an account with an unverified address at a provider.
 - **The same verified address is one person**, whichever way they come in, and capitals do not
   matter.
+- **A Google or GitHub link ends with the sessions.** Better Auth finds the person behind a provider
+  by the link it stored and not by the address, so a link somebody made while they held an account
+  opened it for good: after the address moved, after a new password, after two-factor was reset.
+  Since 2026-12-23 whatever ends the other sessions of an account drops its links first
+  (`providersUnlinked` in `lib/dashboard/other-sessions.ts`): a new address, a password, two-factor
+  turned on, off or reset, and "Sign out everywhere else". The next sign-in with Google or GitHub
+  makes the link again when that account carries the address the person signs in with here. When it
+  carries another one, it opens a new, empty account, and the emailed code still opens the old one.
 - **A Google or GitHub sign-in ends in the browser that started it.** Better Auth keeps the
   OAuth state in the database and checks a signed cookie of its own on the way back. `auth.ts`
   adds a short cookie of ours when the sign-in starts (`<slug>.oauth_state`, a hash of the
@@ -1941,10 +1956,18 @@ would skip it, and it asks for a password to turn on, which our accounts mostly 
   never becomes a key that lasts (`createApiKey` keeps the earlier of the two ends). Keys a
   person makes on the API keys page are not affected, since they are for servers, and neither
   are keys a program was given before the switch was turned on.
+- **What is made in that hour.** The access lasts an hour, and what it made stays: a webhook, a
+  template or an automation is the workspace's, and each request in Logs has the id of the key that
+  made it. Two things do not
+  come out of it: a key that lasts (it ends with the hour), and people. Since 2026-12-23
+  `members.invite` and `members.update` answer such a key with `access_too_short` (403), since a
+  person who was let in, or given a higher role, would outlive the hour. `members.remove` is allowed,
+  since it takes access away.
 - **Losing both the app and the codes.** The backup codes are the way back. Past them, an
   operator turns it off with `resetTwoFactor` on `DashboardAuth`, reached through
   `resetInstanceTwoFactor` in `lib/dashboard/instance.ts`, which also signs the account out
-  everywhere and mails the person the same notice as turning it off. On a server of one's own
+  everywhere, drops its Google and GitHub links and mails the person the same notice as turning it
+  off. On a server of one's own
   that is the `two-factor <email>` command. On our cloud it is the person's page in the admin
   panel, Profile, Security (`POST /users/:id/two-factor/off`, `docs/admin.md`, What it changes),
   since 2026-12-12: the same steps in SQL of the admin's own, recorded, with a letter that says
@@ -2030,12 +2053,28 @@ A person can be in several workspaces. `lib/dashboard/membership.ts` holds the r
   seven days anew. While mail is connected, invitation mail is limited to 3 a day for one address,
   whichever workspace sends it, and 20 a day from one workspace, resends counted; past either,
   `members.invite` and a resend answer 429 `rate_limited`, name the limit and change nothing.
-- An invitation is a member row with an email address and no person. When that address signs in,
-  or the next time they open the dashboard, the row becomes theirs (`acceptInvitations`). Someone
-  who arrives through an invitation gets no workspace of their own until they need one.
+- An invitation is a member row with an email address and no person. Nobody joins by signing in:
+  until 2026-12-23 the row became the person's at their next sign-in, so anyone could put a
+  stranger into a workspace of their own, where the people read the stranger's name, address and
+  hours. That day the owner had it changed: the invited person joins or declines. `account.inspect`
+  lists the invitations to the address they sign in with, the ones that still work,
+  `account.join` makes one theirs and `account.decline` removes it (`invitationsOf`,
+  `joinInvitation` and `dropInvitation` in `lib/dashboard/membership.ts`). All three answer a
+  signed-in person only and are no tools, so neither a key nor the assistant joins anything.
+  Joining needs a free seat (`invitation_full`), and one that was withdrawn, sent again, used or
+  is seven days old answers `invitation_gone`. A person holds one seat of a workspace: whoever is
+  in it already is refused, two invitations accepted at the same moment leave one seat, and
+  removing a member removes every row that is theirs.
+- The page is `/invitation` without a token (`dashboard-invitations.tsx`), where the emailed
+  invitation leads: who invited, the role, until when it works, what the people there will see,
+  Join and Decline, which asks first. Joining opens the workspace. Somebody who signs in for the
+  first time sees the same list in front of the naming of their own workspace
+  (`dashboard-welcome.tsx`), with "Not now". Everyone else sees that an invitation waits under the
+  name of the open workspace, and "Invitations" in its menu (`dashboard-sidebar.tsx`).
 - Withdrawing an invitation that is still open (`members.remove` on it) emails the invited
   address that it was withdrawn, by whom, and that nothing else changed (`invitation_withdrawn`,
-  Billing, Emails about a plan and its limits). An invitation that ran out tells nobody.
+  Billing, Emails about a plan and its limits). An invitation that ran out tells nobody, and
+  neither does one that was declined.
 - Each member row also holds which letters about the plan its person gets from that workspace
   (`notices`), which they change themselves on the profile page (Billing, Emails about a plan
   and its limits).
@@ -2070,7 +2109,8 @@ switcher is drawn from it.
 A person changes the address they sign in with, or deletes their account, on their profile page.
 The owner asked for both on 2026-12-11. How each works below was not his words: he was told of it.
 All three methods answer a signed-in person only (`person: true`): a key is not a person, so they
-are in neither the SDK nor the tools, and a key gets 403.
+are in neither the SDK nor the tools, and a key gets 403. "Sign out everywhere else" is on the same
+page since 2026-12-23.
 
 - **A new address** (`account.edit`, then `account.verify`, `lib/dashboard/account-email.ts`).
   `account.edit` takes the new address, and a two-factor code while two-factor authentication is
@@ -2082,14 +2122,28 @@ are in neither the SDK nor the tools, and a key gets 403.
   only while its mark is there, and using it takes the mark away, so a code nobody was mailed is
   worth nothing and one that was used is spent. `account.verify` takes the address and the code, moves
   the sign-in there (`changeEmail` in `lib/dashboard/auth.ts`), writes the address into every
-  member row of the person, and tells the old address (`DASHBOARD_EMAIL_CHANGED_LETTER`). Sessions
-  stay signed in, and signing in with the old address afterwards makes a new, empty account.
+  member row of the person, and tells the old address (`DASHBOARD_EMAIL_CHANGED_LETTER`). Signing
+  in with the old address afterwards makes a new, empty account.
+  Two things are stricter since 2026-12-23, by the owner's decision: without two-factor
+  authentication `account.edit` works within 15 minutes of signing in and answers `sign_in_stale`
+  after that (`DASHBOARD_FRESH_SIGN_IN_MS`, the same as for turning two-factor on), so whoever finds
+  an open browser cannot walk off with the account, and the dialog then offers to sign in again.
+  With two-factor on, its code is proof enough. And the change ends every other session and drops
+  the Google and GitHub links. The dialog says so before the code is sent, to somebody who has such a
+  link (`useDashboardProviderLinked`): from then on Google or GitHub opens the account only when it
+  uses the new address, and one that still uses the old address would make a new, empty account.
   Refused: the address it already has (`email_same`), one another account signs in with
   (`email_taken`, checked again when the code comes back), a wrong or old code (`email_code`),
   more than five codes an hour for one person or one address, or more than five tries in a
   window (`email_codes`, counted in `throttles`), a missing or wrong two-factor code
   (`two_factor_code`), no mail service (`account_mail_off`) and a mail service that refused the
   letter (`email_undelivered`).
+- **Signing out everywhere else** (`POST /v1/auth/sign-out-others`, the Sessions section of the
+  profile page, `dashboard-profile-sessions.tsx`). It ends every session of the person but the one
+  that asks, and drops the provider links (Signing in), so somebody who was in the account is out of
+  it. The page asks first, and says about Google and GitHub only to somebody who has such a link.
+  Programs that were allowed keep their keys until they are revoked on the API keys page. It is no
+  method, like the rest of signing in: a key has no session.
 - **Deleting it** (`account.remove`, `DELETE /v1/account?confirm=`, `lib/dashboard/account-remove.ts`).
   It takes the address the account signs in with as `confirm` (`account_confirm` otherwise), and a
   two-factor code while it is on (`two_factor_code` when it is missing or wrong). It is refused
@@ -2237,7 +2291,9 @@ words: he was told of them.
   `packages/client/lib/activity.ts`, `POST /v1/activity`, `text/plain`, `keepalive`), with the
   workspace the dashboard has open. For a click it sends the element's tag, role, label (its
   `aria-label`, its title, the element it is labelled by, or its text, 160 characters at most),
-  the `href` of a link, its name, id and type, where on the screen it was, the button and the keys
+  the `href` of a link (with the signed part of a download or an unsubscribe link replaced by
+  `[hidden]` since 2026-12-23, `dashboardActivityPath`, because such an address opens the file by
+  itself), its name, id and type, where on the screen it was, the button and the keys
   held, and, read just after the click, whether a box or a switch is on. For a form it sends its
   name or the label of the button that sent it, and the names of its fields. It never reads the
   value of a field.
@@ -2362,7 +2418,8 @@ for a person.
   make sure to check those everywhere", and, asked what happens to a team when a plan ends, "we
   lock that second workspace and remove the members"). Its limit of members is 1, so
   `members.invite` answers `member_limit` there, and an invitation is accepted only while the
-  plan has a free seat (`seatFree` in `lib/dashboard/membership.ts`). When a subscription is
+  plan has a free seat (`seatsLeft` in `lib/dashboard/membership.ts`, asked before and after the
+  seat is taken, so two people who join at once never pass the limit). When a subscription is
   over, `changeBilling` removes every member row of the workspace but the owner's, the
   open invitations with them: a first workspace falls to free and is the owner's alone again,
   and a second one is locked on `none` as well. Someone removed this way gets a workspace of
@@ -2434,7 +2491,9 @@ for a person.
 - The first-sign-in screen is `components/dashboard/dashboard-welcome.tsx`. `DashboardFrame`
   draws it in place of the dashboard while the open workspace is not named and the person is its
   owner, so it comes before every dashboard page, the one that allows a program in included.
-  Nobody else is asked: a person who arrives through an invitation sees the workspace as it is.
+  Nobody else is asked: a workspace a person joined is shown as it is. An invitation that waits is
+  shown in front of the steps (People, workspaces and roles), and the steps are
+  `dashboard-welcome-steps.tsx`.
 - The steps are one component and one hook (`dashboard-workspace-steps.tsx`,
   `use-dashboard-workspace-steps.ts`): the name, then the picture. The welcome screen and the
   dialog behind Create workspace in the workspace menu
@@ -2489,6 +2548,12 @@ is not left without a workspace when it was their only one: the next request mak
 workspace again, empty, unnamed and on the starter plan, so the dashboard asks for its name. It
 has the same id as before, so a new platform link is given a key of its own (the link's creation
 time is part of the key the platform uses to recognise a repeated request).
+
+The month goes on where it was. Since 2026-12-23 closing a workspace on the first plan keeps its
+counts of the month (`closed-counts.ts`), and the workspace that is made in its place starts with
+them, because closing and starting again gave a new hundred emails each time. They are kept under
+a hash of the person's id among the throttle counters, name nobody and are gone when the month
+turns. Deleting the account forgets them.
 
 ## Methods
 
@@ -2615,8 +2680,8 @@ The MCP endpoint is the streamable HTTP transport answered with plain JSON: `ini
 - `asTool` in a method's spec is what its tool says in place of the method: a `description`, or
   fields its schema leaves out (`hidden`), which are still taken when a client sends them. Two use
   these since 2026-12-22. `logs_list` hides `method`, because Claude's directory takes a field of that
-  name for a tool that sends any request, and `q` finds a verb too. `account_get` leaves out that a
-  signed-in person joins the workspaces they were invited to, which no key does. A tool that takes
+  name for a tool that sends any request, and `q` finds a verb too. `account_get` leaves out what
+  only a signed-in person is told. A tool that takes
   an address (`url`) ends its description with the page that documents it, which the directory asks
   for. The REST API, the SDKs and the command line keep the method as it is.
 - No tool overrides an opt-out. Claude's directory sent the server back for it on 2026-12-22: a
@@ -2799,6 +2864,12 @@ These rules keep a store honest:
   What a free workspace may write).
 - **A field name that reaches SQL is checked.** `store-d1.ts` refuses anything that is not a plain
   name, so a filter can never carry SQL.
+- **The search text follows the row.** It is written with a whole row (`put`, `replace`), and since
+  2026-12-23 `amend` writes it again when it changed a field the collection is searched by
+  (`searchedAgain` in `store-d1.ts`): until then somebody who changed their name on the profile page
+  was still found in the team list by the old one and not by the new one. The second statement holds
+  only while the row still has the values it was made from, so of two renames at once the last one
+  wins in both places.
 
 Two more calls exist for work that must happen once:
 
@@ -3476,8 +3547,17 @@ move. A status only moves forward (`DASHBOARD_EMAIL_STATUS_RANK`), so a late "de
 undo "opened". The timeline holds one `sent`: when the platform answered a send with `sent`, the
 send already wrote it ("Handed to the sending provider."), so the platform's `email.sent` adds no
 second one, while it still goes to the workspace's webhooks. When the send answered `queued`, the
-platform's `email.sent` is the one that writes it. Domain events refresh the domain from the platform. If handling fails the event
-id is released and the answer is 503, so the platform sends it again. A delivery over 8 MB
+platform's `email.sent` is the one that writes it. The timeline holds 100 events at most since
+2026-12-23 (`DASHBOARD_EMAIL_EVENTS_MAX`): after that only an event that moves the status on is
+added, since a link that a robot opens all day would grow the row past what D1 keeps. The day's
+metrics count every one. Domain events refresh the domain from the platform. If handling fails the event
+id is released and the answer is 503, so the platform sends it again. The id also says since when
+somebody is at work on the event and whether they got to the end (`handledOnce` in
+`event-once.ts`): a Worker can be cut off in the middle, and until 2026-12-23 the event was then
+called a repeat for ever and its email stayed `sent`. Now a second delivery within five minutes of
+the first is answered 503 and comes back later, and one after that is handled again
+(`DASHBOARD_PLATFORM_EVENT_LEASE_MS`). In that rare case a number of the day can be counted twice,
+which is better than a bounce that nobody hears of. A delivery over 8 MB
 (`DASHBOARD_PLATFORM_MAX_BYTES`) is refused with 413 before its event is read, and one whose
 signature does not check with 401. The platform does not send either again.
 
@@ -3525,6 +3605,21 @@ not written). Nothing deletes received mail by itself: only a person or a progra
 deleted email still counts toward the received emails of its month. The HTML of a received
 message is only ever drawn inside `EmailBodyFrame`, which is sandboxed: never put it in the page
 itself.
+
+**The product's own letters with a secret in them.** A domain here catches all mail, the sign-in
+codes and the password links this product mails to an address on it included. Until
+2026-12-23 they lay in Received like any other mail, so a member of the workspace, or any key that
+reads mail, could ask for a colleague's sign-in code and read it there. Since that day such a letter
+is known by its subject, whoever sent it, so that a forwarded copy counts too (`secretLetterOf` in
+`lib/dashboard/secret-letters.ts`, with `DASHBOARD_SECRET_LETTERS`: the sign-in code, the code for
+a new address and the link for a forgotten password). The row keeps the subject
+with the secret masked and no text, HTML, files or raw message (`bodyCause: private`, which
+`inbound.get` answers in words as `bodyReason`). A sealed copy is opened for one reader only: a
+person who is signed in with the very address the letter was sent to, and never for a key, a tool
+or the assistant. So somebody whose sign-in address receives its mail here reads their code only
+while they are signed in with it, and an address whose mail arrives nowhere else cannot be proved
+as a new sign-in address. An invitation that is mailed carries no secret and is stored like any
+other mail.
 
 **The text and HTML count toward storage.** Since 2026-12-12 the bytes of the text and the HTML
 an email keeps, in UTF-8 after the cut, count toward the storage of the plan like its files
@@ -4077,7 +4172,7 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
 - **What an email takes.** `from`, `to`, `cc`, `bcc` (fifty addresses together at most),
   `replyTo`, `subject`, `html`, `text`, `headers`, `tags`, `attachments`, `template`, `topicId`,
   `scheduledAt` and `idempotencyKey`. A header the service sets itself (From, Subject,
-  Content-Type and the like) and the two tag names it uses are refused, and so is a line break
+  Content-Type and the like) and the three tag names it uses are refused, and so is a line break
   in a subject, a sender, a header or the type of an attachment. The domain of a sender is read
   in one place, `senderDomainName` in `lib/dashboard/sender.ts`: the text has to be one address,
   bare or in angle brackets at its end, and what stands before the brackets is only a name. So the
@@ -4095,7 +4190,24 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   together take more than 1,800,000 bytes in the database is refused the same way, before it is
   sent (`letterThatFits` in `letter-size.ts`): D1 keeps no row over 2,000,000 bytes, and a letter
   that went out and could not be written down would go out again. `test/dashboard-filled.test.ts`
-  holds both.
+  holds both. The whole row is measured once more where the letter leaves (`emailFits`, asked by
+  `handOver` after the pictures got their own addresses), and an address takes 254 characters at
+  most, the longest a mail server accepts (`EMAIL_ADDRESS_MAX`): fifty addresses of a megabyte each
+  passed the check of the letter and failed in the database.
+- **What went out is written down one by one when it cannot be written together.** A batch, a group
+  of a broadcast and a run of an automation store their emails in one statement. When it fails, each
+  is stored by itself (`sentRowsKept` in `sent-rows.ts`), so one row the database refuses no longer
+  takes the record of the others with it, and the emails of the month and the day are counted from
+  what was sent and not from what was stored. An email that could not be written down is logged as
+  `sent_email_lost`.
+- **Headers that join an answer to its thread.** `In-Reply-To` and `References` may be set by the
+  caller, and an answer of an automation to received mail carries both. The platform keeps the two
+  for itself today and refuses a letter with them (422 `reserved_header`), so until 2026-12-23 no
+  such answer left our cloud. Now the letter is offered as it is, and when that is the refusal, it is
+  handed over again without the two (`sentAlone` and `sentTogether` in `platform-send.ts`). It then
+  arrives as a letter of its own. The day the platform takes them, answers join their thread with no
+  change here. The engine is asked in the same way, and OpenEmail takes the two as fields of its own
+  (OpenEmail, below).
 - **A topic on an email.** `emails.send` takes `topicId`, and so does every email of
   `emails.batch`, since the two share `emailLetterInput`. The owner asked for it on 2026-12-11,
   with the behaviour Resend documents. A topic that does not exist is refused
@@ -4475,7 +4587,10 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   image (`background`, `background-image`, `border-image`, `border-image-source`, `list-style`,
   `list-style-image` and `content`, with or without a vendor prefix) and never inside a
   comment, so a `cursor` and a `data:` address are left alone, and it reads a `style` attribute
-  with its `&quot;`, `&#x27;` and `&amp;` turned back into what they stand for. Its patterns read
+  with its `&quot;`, `&#x27;` and `&amp;` turned back into what they stand for. An `image-set(...)`
+  names its pictures as plain text, with no `url(...)` around them, and those are found, copied and
+  linked like the others since 2026-12-23 (`DASHBOARD_IMAGE_SET`): until then such a background was
+  loaded from the server of somebody else. Its patterns read
   a body once from end to end, whatever is in it (Slow input, below). Fonts are found
   the same day: the `url` of every font in the `fonts` of a design, and the `url(...)` of every
   `@font-face` rule in the `css` of a design, in custom code and in the `<style>` of hand-written
@@ -5390,6 +5505,10 @@ so a program keeps its key and changes only its address.
   stores nothing.
 - It is stored as a hash, like our own keys, with `re_...` and its last four characters as the
   preview. The key itself is never stored or returned.
+- One key opens one workspace. A key that is enrolled already is refused with `key_enrolled`, and
+  since 2026-12-23 it is looked up once more after its row is written: of two workspaces that enroll
+  the same key in the same moment, both can be refused and never both be taken, since a program
+  would otherwise land in whichever of the two the database found first.
 - It gets the access it has at Resend. `access: sending` narrows a full key, and a sending key
   cannot be widened (`key_wider`). `domainId` limits a sending key to one domain, as for our own.
 - One key belongs to one workspace: a second enrolment anywhere answers 409 `key_enrolled`.
@@ -6425,6 +6544,11 @@ going (Hosting, On a server of one's own). The jobs run one after the other, in 
 A job that fails is logged (`schedule_job_failed`)
 and stops none after it, and the run still ends as failed.
 
+**What a job holds in memory.** A Worker has 128 MB for everything it does at once. A workspace may
+have hundreds of automations and templates of up to 200,000 characters each, so a job never reads a
+whole collection of one: it asks for the rows its filter names, or walks them eight at a time and
+keeps the few fields it needs (`gatheredFrom` in `row-pages.ts`, `DASHBOARD_ROWS_PER_READ`).
+
 **One customer never holds up another.** Everybody's work goes through the same minute, so since
 2026-12-23 four things keep one workspace's backlog, or its slow servers, its own affair:
 
@@ -6770,8 +6894,8 @@ turned off, the marks and the seven days were not his words.
   still open (`invitationOpen`) tells the invited address who withdrew it: the person's name, or
   "the team of" and the workspace's name when a key did it. Nothing is sent for an invitation
   that had expired, for a member who had joined, or for the invitations an ended plan takes away
-  (its letter tells the owner they were withdrawn). Nobody can decline an invitation, so there is
-  nothing to tell there.
+  (its letter tells the owner they were withdrawn). Declining one emails nobody: it leaves the team
+  list, and the page says so before the person confirms.
 - **Turning them off.** A person turns off, for one workspace, the letters that ask nothing of
   them, on the profile page under Letters: `usage` (Close to a limit) silences `usage_near` and
   `contacts_near`, and `billing` (Plan updates) silences `plan_started`, `plan_changed`,
@@ -7529,7 +7653,11 @@ serves is the one the owner signed, and a program compiled against Central's cop
   `OpenSend::Error` (`status`, `code`, `type`, `request_id`, `retry_after`, `cause`), `Net::HTTP`
   with its own `max_retries` 0 (the client's `max_retries:` tries a call again itself), no
   redirect followed, a refusal under ruby.wasm in a web page and
-  `OpenSend.verify_webhook(payload:, signature:, secret:)`. Every file starts with
+  `OpenSend.verify_webhook(payload:, signature:, secret:)`. A call on one row takes a hash in place
+  of the id only when it is everything the call is given, with the `id` among its fields: beside
+  other fields it is refused with `missing_parameter` since 1.2.0, because a hash that came from
+  outside, such as a parsed form, could otherwise name the row to change and add fields of its own.
+  Every file starts with
   `# frozen_string_literal: true`, a magic comment the comment tool keeps. Its own tests are in
   `sdks/ruby/test` (`minitest`, which Ruby bundles, and a local HTTP server on `TCPServer`):
   `ruby -w -Ilib test/all.rb`, which also proves that no call is tried again unless
@@ -7780,7 +7908,7 @@ serves is the one the owner signed, and a program compiled against Central's cop
   Python, Ruby, Java and Rust SDKs refuse such a header, and Go sends the key in the body.
 - **End to end.** `bun run sdk:python`, `sdk:ruby`, `sdk:go`, `sdk:php`, `sdk:java`,
   `sdk:dotnet` and `sdk:rust` in `apps/api` (`test/sdk-<language>.e2e.ts`) each run that SDK's
-  own unit tests (47 in Python, 57 in Ruby, 49 in Go, 56 in PHP, 55 in Java, 55 in .NET and 55
+  own unit tests (47 in Python, 58 in Ruby, 49 in Go, 56 in PHP, 55 in Java, 55 in .NET and 55
   in Rust on 2026-12-23),
   then serve the API's handler on a loopback port the
   system picks (`src/testing/sdk-world.ts`), with a fresh docs world for each call
@@ -7793,7 +7921,7 @@ serves is the one the owner signed, and a program compiled against Central's cop
   of the generated SDK with the method's own `sample` and compares the answer with the one the
   TypeScript SDK got for the same call (the answer the docs print), runs every example the docs
   print in that language and the six snippets of its guide, and checks the signed delivery
-  the webhooks guide prints and a fresh one: 135 methods, 135 examples, 6 snippets and 2
+  the webhooks guide prints and a fresh one: 137 methods, 137 examples, 6 snippets and 2
   deliveries in each, in six to eight seconds once what it compiles is built. Without the
   language at its floor (Python 3.11, Ruby 3.3, Go 1.26, PHP 8.2 with curl, a JDK 17, the .NET
   SDK 8, Rust 1.88) a run fails and says which to install. None is part of
@@ -8128,10 +8256,15 @@ package edits that version's entry, since the changelog check refuses an older e
    owner's word ("when we do releases you do that not me"). Before that day only the owner
    published, and the script uploaded to npm alone: every other registry was a step of his by
    hand, which he asked to end that day. With no name a run takes every package that is ready,
-   so it needs each language that is ready on the machine (step 3), and since 2026-12-17 every
-   one of them is on the Mac. On 2026-12-13 a run with no name stopped before publishing
-   anything because the Java SDK was ready and the Mac had no JDK, which is why publishing took
-   the npm packages alone until 2026-12-17. `bun run release:check` uploads nothing.
+   so it needs each language that is ready on the machine (step 3). On 2026-12-23 none of them was
+   on the owner's Mac any more, and they were installed again with Homebrew: `php`, `composer`,
+   `dotnet@8`, `go`, `rust`, `maven` with `openjdk`, `ruby`, `uv` and `gnupg`. The newer `ruby` and
+   `dotnet@8` are found only when their folders under `/opt/homebrew/opt` come first on the PATH,
+   with `DOTNET_ROOT` set to the `libexec` of the second. The secret key that signs the Java SDK is
+   the owner's and was not on that Mac either, so until it is imported a run with no name stops
+   there and the others are published by name. On 2026-12-13 a run with no name stopped before
+   publishing anything because the Java SDK was ready and the Mac had no JDK, which is why
+   publishing took the npm packages alone until 2026-12-17. `bun run release:check` uploads nothing.
 
    A run that publishes first asks each registry whether it already serves the version in the
    code, anonymously: npm's abbreviated document, PyPI's JSON, the gem's download, NuGet's flat
@@ -8368,7 +8501,9 @@ API key made for it.
   carries (ten minutes). Registration writes nothing, so anyone may register. A `client_name` containing
   the product's name (ignoring case, spaces, punctuation and invisible characters) is refused,
   `invalid_client_metadata`, unless every redirect address is on this computer, and control and
-  format characters are removed from every name. Without
+  format characters are removed from every name. Since 2026-12-23 letters that only look like the
+  name's are read as those (`foldedName` in `oauth.ts`, with `DASHBOARD_OAUTH_LOOK_ALIKES`): full
+  width letters, accents, Cyrillic and Greek twins, and digits such as `0` for `o`. Without
   `AUTH_SECRET` the endpoints answer `temporarily_unavailable`.
 - **Redirect addresses.** https, http on this computer (127.0.0.1, localhost, [::1], any port at
   sign-in, as RFC 8252 asks) or an app's own scheme. No fragment, and no `javascript:`, `data:`
@@ -10531,22 +10666,29 @@ with a new version of the server, and is not done.
 webhook, a picture to copy. On a Worker there is nothing behind such an address, and a server of
 one's own stands in a network, beside a router, a database or a cloud's metadata service. So since
 2026-12-23 the server looks a name up before each such request and sends nothing unless every
-address it leads to is public (`publicHosts` in `apps/server/src/lib/public-host.ts`, with the
-closed ranges in `SERVER_CLOSED_RANGES`, the same ones written as IPv6 included). The API asks it
-through `opens`, one of the facts about the host (`instanceHosted`), and a refused delivery is
+address it leads to is public (`publicFetch` in `apps/server/src/lib/public-host.ts`, with the
+closed ranges in `SERVER_CLOSED_RANGES`, the same ones written as IPv6 included). It then calls one
+of the addresses it has just checked, with the name in the `Host` header and in the TLS handshake
+(`fetchedAt`), and never asks for the name again, so a name that changes its answer in between
+leads nowhere else. A redirect is not followed by itself: whoever follows one, the copy of a
+picture, checks each address like the first. The API is given this as `reach`, one of the facts
+about the host (`instanceHosted`), and a refused delivery is
 kept and tried again like any other that failed. Somebody whose receiver is inside the network sets
 `SERVER_PRIVATE_HOSTS=on`, which opens it for everybody on that server. The reason a delivery or a
 picture keeps names the setting (`DASHBOARD_PRIVATE_ADDRESS`), and nobody on our cloud ever reads
-it, since only a server of one's own has `opens`. The time a request may take includes its lookup,
+it, since only a server of one's own has `reach`. The time a request may take includes its lookup,
 so a name server that never answers holds nothing up longer than a slow receiver does. One address
 passes with no lookup: the scheme, name and port of `API_URL`, for the files of received mail and
 nothing else (`ownOriginOf` in `ports.ts`), because the engine hands its files out at the address of
 the server, which often leads to a private address from inside. A webhook or a picture at that same
-address is looked up like any other. The lookup and the request
-are two steps, so a name that changes its answer between them could still pass: a server with
-something to protect beside it belongs behind a firewall of its own. What the owner of the server
-sets (`NEXTMAIL_API_URL`, `OPENEMAIL_API_URL`) is not looked up. `test/server.test.ts` in
-`apps/server` and `test/dashboard-outbound.test.ts` in `apps/api` hold it.
+address is looked up like any other. What the owner of the server
+sets (`NEXTMAIL_API_URL`, `OPENEMAIL_API_URL`) is not looked up. `test/public-host.test.ts` and
+`test/server.test.ts` in `apps/server` and `test/dashboard-outbound.test.ts` in `apps/api` hold it.
+
+**Codes on the sign-in page.** `AUTH_DEV_CODES=on` shows the sign-in code to whoever asks for one, so
+whoever reaches the page can sign in as anybody. It is for trying the server out on one machine, and
+since 2026-12-23 the server refuses to start with it unless `SERVER_HOST` is an address of that
+machine (`127.0.0.1`, `::1` or `localhost`).
 
 **What opens a document.** A PDF or a spreadsheet somebody hands the assistant is a stranger's file,
 and a PDF of 2 KB can ask for gigabytes of memory (Ask anything, Files). The server is one process
@@ -10591,7 +10733,9 @@ first person. The owner is made on the setup page (below) or, where no browser i
 the command run for another account that exists hands the server over. Sign-ups are closed
 until the owner opens them, so everyone else comes in by invitation: the owner copies the link
 beside a waiting invitation on the Team tab and sends it by hand, and the person chooses a
-password and joins (Signing in, An invitation link).
+password and joins (Signing in, An invitation link). Once the server sends its own mail, an invited
+person can sign in with a code instead and join on the page of their invitations. They get a
+workspace of their own then, as everyone who signs in does.
 
 **The setup page.** The owner asked on 2026-12-06 for "a first-run setup screen on the server's
 port: the company name, the owner's account, then workspaces", with no billing and no sign-up,
@@ -10776,7 +10920,11 @@ does) stops at its first line with `ZodMiniLiteral is not a constructor`, whatev
 sends through the platform installs one package and one that sends by itself installs two.
 The version is `PRODUCT_SERVER_VERSION` (`apps/api/src/constants/server-package.ts`), which
 `SERVER_VERSION` here and the server's changelog on the site both read, and
-`test/container.test.ts` holds the manifest and Coolify's image tag to it. The engine is on npm
+`test/container.test.ts` holds the manifest to it. Coolify's file and Fly's name an image by its
+version, and that is `PRODUCT_IMAGE_VERSION`, beside it: the newest image the registry serves. The
+two are apart since 2026-12-23, because the package can go out before the image does, and a file
+on `main` that names an image nobody can pull stops everyone who pastes it. Raise it, in the constant and
+in both files, once the new image is out. The engine is on npm
 since 2026-12-12 and the server's package since 2026-12-13, at 0.1.0: the owner published it
 with the release script (Releasing, steps 3 and 4). That day he decided that npm starts at 0.1.0,
 the number the image carries, and goes on from there ("incremental, no skipped version"), so the
@@ -10797,6 +10945,10 @@ in a time zone), and that day's fixes of `upgrade`, the installers and the setti
 passes on. Its cut is pushed with its release, so that `coolify.yaml` on `main` never names an
 image the registry does not have: it was published that day, the image from `d6a4f6959` right
 after its push and then the package, by an agent at the owner's word ("publish everything").
+0.4.0 was cut on 2026-12-23, when the owner said the releases go out with the security work of
+that week. It brings what the dashboard and the API gained from 17 to 23 December, `/mcp` as the
+address of the MCP server, and a server that calls public addresses only (What the server reaches,
+above). The engine stays at 0.2.0.
 The package's README, which npm shows, says the server sends with its own engine, or through
 the platform or OpenEmail, and that the installer adds the engine beside the package.
 
@@ -10818,7 +10970,9 @@ so). The two Docker files, `compose.yaml` and its copy in `install-docker.sh`, a
 `deploy/install.sh https://mail.example.com` is the one line for a new Debian or
 Ubuntu server: it installs Caddy and Bun, makes the user and the folders, installs the server's
 package, runs `setup`, starts everything and ends with the address of the setup page and its
-code, which it asks the program for (`owner`). It installs the engine (`@nextmail/engine`)
+code, which it asks the program for (`owner`). What is inside the data folder it makes as the
+service's own user (since 2026-12-23): the service may write there, and root that follows a link it
+planted could be led to give away any folder of the machine. It installs the engine (`@nextmail/engine`)
 unless `ENGINE_PACKAGE` is set empty (since 2026-12-15, Sending, above), in a second `bun add`
 that may fail without stopping anything, at the range the installed server's `peerDependencies`
 asks for (since 2026-12-17; before, it took the newest engine, 0.2.0 from 2026-12-16, while
@@ -11025,8 +11179,8 @@ installer with Docker, Coolify, and any platform that runs a container. Seven fi
   3000, `SERVER_URL` takes that address, `SERVER_SETUP_CODE` takes a password Coolify makes
   (`SERVICE_PASSWORD_SETUPCODE`, shown with the service's values), the private ranges are
   trusted for the client address as behind Caddy, and `/data` is a named volume. It names the
-  image of the server's version, since Coolify asks a template for a fixed version, and a test
-  holds the two equal. Coolify's own list of one-click services takes a project only once it has
+  newest image that is published, by its version, since Coolify asks a template for a fixed one, and
+  a test holds it to `PRODUCT_IMAGE_VERSION`. Coolify's own list of one-click services takes a project only once it has
   1,000 stars on GitHub, and its page said on 2026-12-12 that outside contributions are paused,
   so for now the file is pasted, and a setting that is new in a version, such as
   `SERVER_PRIVATE_HOSTS`, needs its line pasted too. SMTP and the engine are not offered there: Coolify's proxy
@@ -11035,9 +11189,9 @@ installer with Docker, Coolify, and any platform that runs a container. Seven fi
   that never stops, since the schedule runs every minute, with the data on a volume at `/data`
   and Fly's proxy in front for `https`. Its `app` and `SERVER_URL` are examples to change, the
   volume is made with `fly volumes create opensend_data` and the setup code set with
-  `fly secrets set SERVER_SETUP_CODE=...` before `fly deploy`. It names the image of the
-  server's version, as `coolify.yaml` does, and `test/container.test.ts` holds it to the
-  version. SMTP and the engine are not offered there: the file serves `https` only. It has not
+  `fly secrets set SERVER_SETUP_CODE=...` before `fly deploy`. It names the newest image that is
+  published, as `coolify.yaml` does, and `test/container.test.ts` holds it to
+  `PRODUCT_IMAGE_VERSION`. SMTP and the engine are not offered there: the file serves `https` only. It has not
   been run on Fly.io yet, so the site and the public docs give neither the file nor a command for it
   until a run on a Fly.io account proves it, and the homepage's Self-host panel marks Fly.io Soon.
 - **Any other platform that runs a container** (Dokploy, Railway, Render, Portainer and the
@@ -11348,7 +11502,7 @@ Not proven, or not built:
 Closed on 2026-12-06: the Billing tab is not shown on such a server any more
 (`dashboardSettingsTabs`), and an invitation that is seven days old no longer admits someone
 who signs in by code, on a closed server or an open one (`invitationOpen` in
-`lib/dashboard/membership.ts`, which the request for a code and `acceptInvitations` both ask).
+`lib/dashboard/membership.ts`, which the request for a code and `invitationsOf` both ask).
 - **The names are the owner's**, and so is the install line's address
   (`https://opensend.sh/install.sh`, 2026-12-12). The licence is MIT: `LICENSE`
   at the root and in the public repository `opensendhq/opensend`, his choice of 2026-12-06, and

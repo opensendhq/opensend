@@ -442,7 +442,11 @@ settings hold them (`docs/dashboard.md`, Hosting).
   everyone in it. It is a second step after any way in, never a way in of its own
   (`docs/dashboard.md`, Two-factor authentication). On 2026-12-07 he added that the command line
   and MCP ask for that code too, as something a person turns on, with access that then lasts one
-  hour, and that turning it on or off takes a code
+  hour, and that turning it on or off takes a code. On 2026-12-23 he decided two more things.
+  Nobody joins a workspace by signing in: an invited person joins or declines on the page of their
+  invitations (`docs/dashboard.md`, People, workspaces and roles). And an account moves to another
+  sign-in address only within 15 minutes of signing in, or with the two-factor code, and the move
+  signs every other session out (`docs/dashboard.md`, Your account)
 - **Sending, receiving and domains**: the email infrastructure SDK in `packages/sdk`, one platform
   link per workspace. Our cloud sends through the platform and through nothing else. A team that
   hosts the product chooses, and it had two ways to begin with: through the
@@ -1737,7 +1741,9 @@ has it on, answers a signed-in person, so that neither a leaked key nor a model 
 off or learn who has no second step. Two more answer a signed-in person because a key cannot be
 what they need: `workspace.create` makes a workspace its caller owns, and a key belongs to one
 workspace and owns none, and `account.update` changes a person's own name and picture, and a key
-is not a person. The same holds for `account.edit` and `account.verify`, which move the person to
+is not a person. The same holds for `account.inspect`, `account.join` and `account.decline`, with
+which a person sees, accepts or turns down the invitations sent to them, since a key belongs to a
+workspace and is invited to none, for `account.edit` and `account.verify`, which move the person to
 another sign-in address, for `account.remove`, which deletes them, and for `members.inspect` and
 `members.edit`, which read and change the emails about the plan a person gets from a workspace,
 since a key gets none. `server.inspect`, which says how a server of one's own sends, answers

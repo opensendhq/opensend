@@ -2,12 +2,20 @@ import { SITE_CHANGELOG_AREAS, SITE_CHANGELOG_KINDS } from '@/constants/site-cha
 import {
   SITE_SERVER_FIRST_VERSION,
   SITE_SERVER_OPEN_EMAIL_VERSION,
+  SITE_SERVER_PUBLIC_ONLY_VERSION,
 } from '@/constants/site-server-versions'
 import type { SiteChangelogRelease } from '@/types/interfaces/site-changelog'
 import { APP_NAME, APP_SLUG } from '@repo/api/constants/app-config'
+import { API_PATHS } from '@repo/api/constants/api-paths'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
+import {
+  DASHBOARD_ANSWERS_PER_DAY,
+  DASHBOARD_ANSWERS_PER_WINDOW,
+  DASHBOARD_CHAINED_PER_WINDOW,
+} from '@repo/api/constants/dashboard-automations'
 import { DASHBOARD_BROADCAST_CHUNK } from '@repo/api/constants/dashboard-broadcasts'
 import { DASHBOARD_PLATFORM_BATCH_TIMEOUT_MS } from '@repo/api/constants/dashboard-platform'
+import { DASHBOARD_TWO_FACTOR_FRESH_MINUTES } from '@repo/api/constants/dashboard-two-factor'
 import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import { fillPath } from '@repo/api/constants/paths'
 import {
@@ -36,6 +44,136 @@ export const SITE_SENDING_HOLDS_LINE = (): string =>
   })
 
 export const SITE_CHANGELOG_SERVER: SiteChangelogRelease[] = [
+  {
+    date: '2026-12-23',
+    version: SITE_SERVER_PUBLIC_ONLY_VERSION,
+    title: () => m['site.changelog.releases.server040Title'](),
+    summary: () => m['site.changelog.releases.server040Summary'](),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () => m['site.changelog.notes.serverPublicOnlyLead'](),
+        line: () => m['site.changelog.notes.serverPublicOnlyLine'](),
+        to: docs('self-hosting'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.AGENTS,
+        lead: () => m['site.changelog.notes.serverMcpPathLead']({ path: API_PATHS.DASHBOARD_MCP }),
+        line: () =>
+          m['site.changelog.notes.serverMcpPathLine']({
+            path: API_PATHS.DASHBOARD_MCP,
+            before: API_PATHS.DASHBOARD_MCP_BEFORE,
+          }),
+        to: docs('mcp'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () => m['site.changelog.notes.serverDevCodesLead'](),
+        line: () => m['site.changelog.notes.serverDevCodesLine'](),
+        to: docs('self-hosting'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () => m['site.changelog.notes.serverDocumentsLead'](),
+        line: () => m['site.changelog.notes.serverDocumentsLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () => m['site.changelog.notes.serverClosedAlikeLead'](),
+        line: () => m['site.changelog.notes.serverClosedAlikeLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.joinYourselfLead'](),
+        line: () => m['site.changelog.notes.joinYourselfLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.signOutElsewhereLead'](),
+        line: () => m['site.changelog.notes.signOutElsewhereLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.signInNarrowedLead'](),
+        line: () =>
+          m['site.changelog.notes.signInNarrowedLine']({
+            minutes: DASHBOARD_TWO_FACTOR_FRESH_MINUTES,
+          }),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.removedStaysLead'](),
+        line: () => m['site.changelog.notes.removedStaysLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.mailStaysInsideLead'](),
+        line: () => m['site.changelog.notes.mailStaysInsideLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.codeYoursLead'](),
+        line: () => m['site.changelog.notes.codeYoursLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.AGENTS,
+        lead: () => m['site.changelog.notes.shortAccessLead'](),
+        line: () => m['site.changelog.notes.shortAccessLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.AGENTS,
+        lead: () => m['site.changelog.notes.authorizeNamedLead'](),
+        line: () => m['site.changelog.notes.authorizeNamedLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.AGENTS,
+        lead: () => m['site.changelog.notes.askWholeLead'](),
+        line: () => m['site.changelog.notes.askWholeLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.AUTOMATIONS,
+        lead: () => m['site.changelog.notes.answersStopLead'](),
+        line: () =>
+          m['site.changelog.notes.answersStopLine']({
+            answers: DASHBOARD_ANSWERS_PER_WINDOW,
+            daily: DASHBOARD_ANSWERS_PER_DAY,
+            chained: DASHBOARD_CHAINED_PER_WINDOW,
+          }),
+        to: docs('automations'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.BROADCASTS,
+        lead: () => m['site.changelog.notes.broadcastFasterLead'](),
+        line: () =>
+          m['site.changelog.notes.broadcastFasterLine']({
+            count: DASHBOARD_BROADCAST_CHUNK,
+          }),
+        to: docs('broadcasts'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.wholeWindowLead'](),
+        line: () => m['site.changelog.notes.wholeWindowLine'](),
+      },
+    ],
+  },
   {
     date: '2026-12-17',
     version: SITE_SERVER_CONTENT_ID_VERSION,

@@ -1294,10 +1294,18 @@ the window. The catalog shows the parts on their own at `/design-system/email-ed
   `autofocus`, the attributes that open something over the page without a script (`popover`,
   `popovertarget`, `command`, `commandfor`, `interestfor`) and every `javascript:`, `vbscript:`
   or non-image `data:` address in a URL attribute or a `srcset`, and it turns each `form` into a
-  `div`. `lib/dashboard-design-canvas-css.ts` reads every style sheet of the email with the
+  `div`. Before it reads anything it takes away what can stand in the place of the document's own
+  functions (`designCanvasUnnamed`, since 2026-12-23): a form with a field called `attributes` or an
+  image called `body` answers for the property of that name, so a cleaner that asked the element was
+  told whatever the email wanted. `lib/dashboard-design-canvas-css.ts` reads every style sheet of the
+  email with the
   browser's own CSS parser and writes it out again without `@import`, without `@font-face` and
   without any rule that names `:host`, `:scope`, `::slotted` or `::part`, the selectors that
-  reach the element the canvas hangs on. A font is still loaded, from a sheet in the document,
+  reach the element the canvas hangs on. A rule that holds others is written only when what stands
+  before its brackets is a plain condition (`DASHBOARD_DESIGN_CANVAS_GROUP_PRELUDE`), and what comes
+  out is read again until reading it changes nothing (four times at most, and otherwise the sheet is
+  left out), because a browser can write a rule in a way that the next reading takes for another
+  one. A font is still loaded, from a sheet in the document,
   but never under a family name the app itself uses. And the host element has `contain: paint`:
   every `position: fixed` or oversized box inside is measured against it and cut by it. That
   rule is on the host on purpose, because the email's CSS can restyle anything inside the shadow

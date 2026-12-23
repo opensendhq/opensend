@@ -6,6 +6,7 @@ import {
   DASHBOARD_PROFILE_EMAIL_DESCRIPTION,
   DASHBOARD_PROFILE_EMAIL_FAILED,
   DASHBOARD_PROFILE_EMAIL_FRAME,
+  DASHBOARD_PROFILE_EMAIL_LINKED,
   DASHBOARD_PROFILE_EMAIL_MISSING,
   DASHBOARD_PROFILE_EMAIL_NEW,
   DASHBOARD_PROFILE_EMAIL_OTHER,
@@ -15,6 +16,7 @@ import {
   DASHBOARD_PROFILE_EMAIL_STALE_DESCRIPTION,
   DASHBOARD_PROFILE_EMAIL_STALE_KEY,
   DASHBOARD_PROFILE_EMAIL_TITLE,
+  DASHBOARD_SIGN_IN_PROVIDERS_QUERY,
   dashboardProfileEmailChanged,
   dashboardProfileEmailSent,
 } from '@/constants/dashboard-profile'
@@ -22,6 +24,7 @@ import {
   DASHBOARD_TWO_FACTOR_SIGN_IN_AGAIN,
   DASHBOARD_TWO_FACTOR_STALE_TITLE,
 } from '@/constants/dashboard-two-factor'
+import { useDashboardProviderLinked } from '@/hooks/use-dashboard-provider-linked'
 import { useDashboardSignInAgain } from '@/hooks/use-dashboard-sign-in-again'
 import { m } from '@repo/messages/paraglide/messages'
 import {
@@ -56,6 +59,7 @@ export function DashboardProfileEmailDialog({
   const api = useDashboard()
   const queryClient = useQueryClient()
   const signInAgain = useDashboardSignInAgain()
+  const linked = useDashboardProviderLinked()
   const addressId = useId()
   const secondId = useId()
   const codeId = useId()
@@ -98,6 +102,7 @@ export function DashboardProfileEmailDialog({
         queryClient.setQueryData(api.account.get.queryKey({}), account)
         void queryClient.invalidateQueries(api.workspace.get.pathFilter())
         void queryClient.invalidateQueries(api.members.list.pathFilter())
+        void queryClient.invalidateQueries({ queryKey: DASHBOARD_SIGN_IN_PROVIDERS_QUERY })
         onOpenChange(false)
         toast.success(DASHBOARD_PROFILE_EMAIL_CHANGED_TITLE(), {
           description: dashboardProfileEmailChanged(account.user?.email ?? sentTo),
@@ -169,7 +174,9 @@ export function DashboardProfileEmailDialog({
               ? DASHBOARD_PROFILE_EMAIL_STALE_DESCRIPTION()
               : sentTo
                 ? dashboardProfileEmailSent(sentTo)
-                : DASHBOARD_PROFILE_EMAIL_DESCRIPTION()}
+                : linked
+                  ? DASHBOARD_PROFILE_EMAIL_LINKED()
+                  : DASHBOARD_PROFILE_EMAIL_DESCRIPTION()}
           </DialogDescription>
         </DialogHeader>
         {stale ? null : sentTo ? (

@@ -332,6 +332,36 @@ describe.each(Object.keys(STORES))('an invitation, on the %s store', (kind) => {
     expect([kept.answer, told]).toEqual(['invitation_gone', ['invitation_gone', 'done']])
     expect(await world.rowOf('ws_engines', kept.id)).toMatchObject({ status: 'active', userId: LINUS.id })
   })
+
+  test('joining that was asked before it was declined, and written after, seats nobody who is then removed', async () => {
+    const world = worldOf(kind)
+    await world.workspace('ws_engines', 'Engines', ADA)
+    const linus = await world.home(LINUS)
+    const id = await world.invite('ws_engines', ADA, LINUS.email)
+    const [amend, remove] = [world.store.amend.bind(world.store), world.store.remove.bind(world.store)]
+    const [marked, answered] = [Promise.withResolvers<void>(), Promise.withResolvers<void>()]
+    let declining: Promise<string> | null = null
+    world.store.amend = (async (...asked: Parameters<typeof amend>) => {
+      if (asked[0] !== 'members') return amend(...asked)
+      if (declining) {
+        const mark = await amend(...asked)
+        marked.resolve()
+        return mark
+      }
+      declining = codeOf(runDashboardMethod(accountDecline, linus, { id }))
+      await marked.promise
+      const seat = await amend(...asked)
+      answered.resolve()
+      return seat
+    }) as typeof world.store.amend
+    world.store.remove = (async (...asked: Parameters<typeof remove>) => {
+      await answered.promise
+      return remove(...asked)
+    }) as typeof world.store.remove
+    expect(await codeOf(runDashboardMethod(accountJoin, linus, { id }))).toBe('invitation_gone')
+    expect(await declining!).toBe('done')
+    expect(await world.rowOf('ws_engines', id)).toBeNull()
+  })
 })
 
 describe.each(Object.keys(STORES))('one seat for one person on the %s store', (kind) => {

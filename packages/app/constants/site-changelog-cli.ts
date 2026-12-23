@@ -54,6 +54,12 @@ export const SITE_CHANGELOG_CLI: SiteChangelogRelease[] = [
         lead: () => m['site.changelog.notes.cliBrowserOpenedLead'](),
         line: () => m['site.changelog.notes.cliBrowserOpenedLine'](),
       },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.shortAccessCodeLead'](),
+        line: () => m['site.changelog.notes.shortAccessCliLine'](),
+      },
     ],
   },
   {

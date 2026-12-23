@@ -70,6 +70,12 @@ export const SITE_CHANGELOG_DOTNET: SiteChangelogRelease[] = [
         line: () => m['site.changelog.notes.idempotencyKeyCheckedLine'](),
         to: docs('sdk'),
       },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.shortAccessCodeLead'](),
+        line: () => m['site.changelog.notes.shortAccessCodeLine'](),
+      },
     ],
   },
   {

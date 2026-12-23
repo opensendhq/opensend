@@ -245,13 +245,13 @@ export const DOCS_PAGE_AUTHENTICATION: DocsPage = {
           {
             id: 'invite',
             title: 'Send the invitation',
-            text: 'Type their email, choose a role and press Enter. The invitation is mailed to them, and they join with the role you chose.',
+            text: 'Type their email, choose a role and press Enter. The invitation is mailed to them. They sign in with that address and join, with the role you chose.',
             scene: DOCS_SCENES.TEAM_INVITE,
             mark: DOCS_SCENE_MARKS.INVITE_SUBMIT,
           },
         ),
         docsText(
-          'A program invites with the same method. `members.update` changes a role or sends an invitation again, `members.remove` takes a person out or withdraws an invitation, and `members.list` shows who is in and who has not answered yet. A withdrawn invitation that was still open is emailed to its address, with who withdrew it.',
+          'A program invites with the same method. `members.update` changes a role or sends an invitation again, `members.remove` takes a person out or withdraws an invitation, and `members.list` shows who is in and who has not answered yet. A withdrawn invitation that was still open is emailed to its address, with who withdrew it. Nobody joins by signing in alone: a person accepts the invitation or declines it, and one that was declined leaves the list.',
         ),
         docsExample('members.invite'),
         docsText(
@@ -284,7 +284,7 @@ export const DOCS_PAGE_AUTHENTICATION: DocsPage = {
         docsList(
           'From then on the page that allows a program asks for a code from the app, or a backup code, before Allow.',
           'The key the program gets lasts one hour. After that it answers `401` like a revoked key: an MCP client signs in again by itself, and the command line asks you to run `login` again.',
-          'A key that such a program makes, or a Resend key it enrolls, ends with it, so an hour never becomes a key that lasts.',
+          'A key that such a program makes, or a Resend key it enrolls, ends with it, so an hour never becomes a key that lasts. For the same reason it cannot invite people or change their roles.',
           'Keys you make on the API keys page are for servers and never expire. Keys a program was given before you switched this on keep working until you revoke them.',
         ),
         docsText('Turning it on takes a minute. Choose a step to see its screen.'),

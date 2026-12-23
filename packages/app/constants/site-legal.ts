@@ -1,6 +1,6 @@
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 
-export const SITE_LEGAL_IN_FORCE: string = '2026-12-22'
+export const SITE_LEGAL_IN_FORCE: string = '2026-12-23'
 
 export const SITE_PRIVACY_IN_FORCE: string = '2026-12-23'
 

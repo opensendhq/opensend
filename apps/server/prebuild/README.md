@@ -51,7 +51,8 @@ its password twice.
 - **Invite people** under Settings, Team. While the server sends no mail, copy the link beside
   the invitation and send it yourself: the person opens it, chooses a password and joins. A
   link works once and for seven days, sending the invitation again replaces it, and only the
-  owner of the server is shown it.
+  owner of the server is shown it. Someone who has an account already signs in and joins on the
+  page of their invitations.
 - **Open sign-ups** under Settings, Server, to let anybody make an account. A new person signs
   in with an emailed code, so the server has to send mail first (`MAIL_FROM`, below).
 - **Limits** for every workspace are on the same page: emails and broadcast emails a month,

@@ -334,8 +334,8 @@ and what they share in
 | Route | What it may change | What it leaves alone |
 | --- | --- | --- |
 | `POST /workspaces/:id/settings` | the name (which also marks it named), the billing email, the reply-to address, whether the workspace requires two-factor authentication | the plan, image hosting, the picture, the unsubscribe page, the slug, the usage |
-| `POST /users/:id/profile` | the name, in the account and in every member row of the person, and the sign-in address, in the account and in every member row | the picture, passwords, two-factor authentication, sessions, the admin flag |
-| `POST /users/:id/two-factor/off` | two-factor authentication, off: the flag, the sealed key and backup codes (`two_factors`), the flag on every member row, and every session of the product | turning it on, which only the person can do |
+| `POST /users/:id/profile` | the name, in the account and in every member row of the person, and the sign-in address, in the account and in every member row. A new address also ends every session of the product and drops the Google and GitHub links | the picture, passwords, two-factor authentication, the admin flag |
+| `POST /users/:id/two-factor/off` | two-factor authentication, off: the flag, the sealed key and backup codes (`two_factors`), the flag on every member row, every session of the product and the Google and GitHub links | turning it on, which only the person can do |
 
 None of the three deletes, cancels or revokes something a list shows, so the admin has no three
 dots of that kind (AGENTS.md, the rule of 2026-12-16). The one that takes something away, turning
@@ -375,8 +375,14 @@ The rules a change follows:
   (`DASHBOARD_EMAIL_MOVED_LETTER`) after the answer, and a letter that cannot be sent is logged as
   `change_notice_unsent`, never a reason to undo the change. Nobody proves the new address with a
   code: that is the admin's to check with the person, and the panel says so beside the field.
-  Moving an admin takes the admin flag, by the trigger described under Signing in. Sessions stay.
-- **The product's search text is left as it was**, as the product's own changes leave it.
+  Moving an admin takes the admin flag, by the trigger described under Signing in. Since 2026-12-23
+  the person is signed out of the product everywhere and the links to Google and GitHub go, as when
+  they move the address themselves (`USER_SESSIONS_DROP`, `USER_PROVIDERS_DROP`; `docs/dashboard.md`,
+  Signing in): an address is moved for somebody who lost the old one, and whoever has it now must not
+  keep a way in. A new name ends nothing.
+- **The team list finds the person by what was written.** The two statements that write the member
+  rows write their search text with them (since 2026-12-23, `MEMBER_NAMES` and `MEMBER_EMAILS`). The
+  search text of a workspace's own row is left as it was, since nothing searches by it.
 - **Two-factor authentication goes off only for someone who lost both their app and their backup
   codes**, once the admin knows it is them: the same steps as `resetInstanceTwoFactor` on a
   server of one's own, in one transaction with its record, which the panel asks for by typing the

@@ -60,7 +60,7 @@ import {
   DASHBOARD_IMAGE_MAX_MEGABYTES,
   DASHBOARD_IMAGES_PER_SAVE,
 } from '@repo/api/constants/dashboard-images'
-import { PRODUCT_APP_HOST } from '@repo/api/constants/product-config'
+import { PRODUCT_APP_HOST, PRODUCT_NAME } from '@repo/api/constants/product-config'
 import {
   DASHBOARD_INBOUND_DOWNLOAD_MINUTES,
   DASHBOARD_INBOUND_FILE_MAX_MEGABYTES,
@@ -441,6 +441,9 @@ export const DOCS_PAGE_RECEIVING: DocsPage = {
         ),
         docsText(
           'Its text and HTML count toward the storage of your plan, as its files do. Once the storage is full, a new email is still kept with its sender, the address, the subject and the list of its files, but not its text and HTML: both are `null`, and `bodyReason` says why. Mail is never turned away, and nothing already kept is deleted.',
+        ),
+        docsText(
+          `A sign-in code or a password link of ${PRODUCT_NAME} that arrives here is kept without its content, and \`bodyReason\` says so. Only the person it was sent to can read it, signed in to the dashboard with that address, and no key can.`,
         ),
       ],
     },
