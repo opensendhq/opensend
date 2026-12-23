@@ -10575,6 +10575,16 @@ Where the move stands:
 4. The owner's: accept content reports (Settings, Moderation options, Reported content), the one
    item of GitHub's community standards that is a setting, not a file. Neither GitHub's REST API
    nor its GraphQL API can set it.
+5. Done on 2026-12-23, at the owner's word: a push to `main` ships, so `opensend`, `opensend-go`,
+   `opensend-php` and `opensend-laravel` each have two rulesets with nobody let past them. "main is
+   never rewritten or deleted" refuses deleting the branch and a forced push, and "a released
+   version never changes" refuses moving or deleting any tag, since a tag is what Go and Packagist
+   serve. New commits and new tags go through, so a release works as before. Whoever really has to
+   rewrite one switches the ruleset off first (Settings, Rules), which only an admin can. The same
+   day the four open alerts of secret scanning were closed as test data: all four were made-up
+   webhook secrets of the test server and the docs. What is left is the owner's: requiring
+   two-factor authentication for the organisation (Organisation settings, Authentication
+   security), which GitHub's REST API cannot set. The one member has it on.
 
 ### On a server of one's own
 
@@ -11018,7 +11028,14 @@ Three things in those files were changed on 2026-12-06, when they first ran on L
 
 Two more since 2026-12-23. The service may write to its data folder and to nothing else
 (`ProtectSystem=strict` with one `ReadWritePaths`), sees no home folder and shares no temporary
-one, and can gain no rights it was not started with (`NoNewPrivileges`). And the wrapper goes to the
+one, and can gain no rights it was not started with (`NoNewPrivileges`). It sees no devices, cannot
+make namespaces, cannot touch the kernel's settings and opens only ordinary network connections
+(`RestrictAddressFamilies`), so that whoever broke into it would find little to go on from there.
+The unit that copies the certificate is root and keeps three rights of root (to read the proxy's
+folder and to hand the copy over) and no network. Both units share `SERVER_UNIT_GUARDS`. All of it
+was tried on Ubuntu 24.04 that day: a new install, an upgrade of a filled 0.3.0, the engine on port
+25, a PDF read in its own process, and a certificate folder the service had turned into a link to
+`/etc/ssh`, which the unit then refuses to write to. And the wrapper goes to the
 server's own folder before it runs a command, because Bun reads settings from the folder it is
 started in, and that folder could be somebody else's.
 
@@ -11071,14 +11088,18 @@ installer with Docker, Coolify, and any platform that runs a container. Seven fi
 `cloud-init-docker.sh`.
 
 - **The image** is `ghcr.io/opensendhq/opensend` (`PRODUCT_IMAGE` in the config), tagged with the
-  server's version and `latest`. It is built from the repository, in two stages. The first
+  server's version and `latest`. It is built from the repository, in three stages. The first
   installs the workspace and runs `bun run server:build` in `apps/server`, which is `server:npm`
   without the typecheck and the tests. It runs on the platform that builds
   (`--platform=$BUILDPLATFORM`): what it makes is the same for every machine, so one build serves
-  `amd64` and `arm64`. The second holds Bun, the package that build made, placed where npm would
+  `amd64` and `arm64`. The second adds the engine, there too since 2026-12-23, with `bun add --cpu`
+  naming the platform the image is for: until then Bun itself ran under emulation for the other
+  platform, and on a Mac it crashed there (`CPU lacks AVX support`, a segmentation fault). The
+  third holds Bun, the engine and the package that build made, placed where npm would
   put it (`/opt/<product>/node_modules/<package>`), and the start script under the name of the
   server's command, so `docker compose exec <product> <command> owner you@example.com` is the
   same command as on a Linux server. It runs as the image's own user (uid 1000) and not as root,
+  no file in it keeps a setuid or setgid bit (`su`, `mount` and `passwd` of the base image had one),
   keeps everything in `/data`, listens on 3000, and has a health check that asks `/v1/health` on
   the port the server listens on. `.dockerignore` at the root keeps the build to the files the
   repository tracks. It is 291 MB, and on 2026-12-12 it built in 96 seconds in a machine with 4 GB

@@ -30,16 +30,26 @@ export const SETUP_TEST_PORT_LINE: string = 'SERVER_PORT=3000'
 
 export const SETUP_TEST_UNIT_LINES: string[] = [
   'AmbientCapabilities=CAP_NET_BIND_SERVICE',
+  'CapabilityBoundingSet=CAP_NET_BIND_SERVICE',
   'NoNewPrivileges=true',
+  'PrivateDevices=true',
+  'ProtectKernelTunables=true',
   'ProtectSystem=strict',
   'Restart=on-failure',
+  'RestrictAddressFamilies=AF_INET AF_INET6 AF_NETLINK AF_UNIX',
+  'RestrictNamespaces=true',
+  'SystemCallArchitectures=native',
 ]
 
 export const SETUP_TEST_CERTIFICATE_LINES: string[] = [
+  'CapabilityBoundingSet=CAP_CHOWN CAP_DAC_OVERRIDE CAP_FOWNER',
   'NoNewPrivileges=true',
-  'ProtectSystem=strict',
-  'ProtectHome=true',
+  'PrivateNetwork=true',
   'PrivateTmp=true',
+  'ProtectHome=true',
+  'ProtectSystem=strict',
+  'RestrictAddressFamilies=AF_UNIX',
+  'RestrictNamespaces=true',
 ]
 
 export const SETUP_TEST_SHELLS: string[] = ['sh', 'bash']

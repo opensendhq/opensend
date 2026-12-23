@@ -45,6 +45,26 @@ export const SERVER_SETUP_NEWEST_KEY: string = '"$${crt%%.crt}.key"'
 
 export const SERVER_SETUP_HTTPS: string = 'https:'
 
+export const SERVER_UNIT_GUARDS: string[] = [
+  'NoNewPrivileges=true',
+  'ProtectSystem=strict',
+  'ProtectHome=true',
+  'PrivateTmp=true',
+  'PrivateDevices=true',
+  'ProtectClock=true',
+  'ProtectControlGroups=true',
+  'ProtectHostname=true',
+  'ProtectKernelLogs=true',
+  'ProtectKernelModules=true',
+  'ProtectKernelTunables=true',
+  'LockPersonality=true',
+  'RestrictNamespaces=true',
+  'RestrictRealtime=true',
+  'RestrictSUIDSGID=true',
+  'SystemCallArchitectures=native',
+  'UMask=0077',
+]
+
 export const SERVER_FILE_LINE: string = '\n'
 
 export const SERVER_FIRST_BOOT_ADDRESS: string = 'https://mail.example.com'
@@ -98,11 +118,9 @@ export const serverServiceUnit = (paths: ServerSystemPaths): string =>
     'TimeoutStopSec=30',
     'AmbientCapabilities=CAP_NET_BIND_SERVICE',
     'CapabilityBoundingSet=CAP_NET_BIND_SERVICE',
-    'NoNewPrivileges=true',
-    'ProtectSystem=strict',
+    'RestrictAddressFamilies=AF_INET AF_INET6 AF_NETLINK AF_UNIX',
     `ReadWritePaths=${paths.dataDir}`,
-    'ProtectHome=true',
-    'PrivateTmp=true',
+    ...SERVER_UNIT_GUARDS,
     '',
     '[Install]',
     'WantedBy=multi-user.target',
@@ -124,11 +142,11 @@ export const serverCertificateUnit = (host: string, paths: ServerSystemPaths): s
     '[Service]',
     'Type=oneshot',
     `ExecStart=/bin/sh -c '${copy}'`,
-    'NoNewPrivileges=true',
-    'ProtectSystem=strict',
+    'CapabilityBoundingSet=CAP_CHOWN CAP_DAC_OVERRIDE CAP_FOWNER',
+    'RestrictAddressFamilies=AF_UNIX',
+    'PrivateNetwork=true',
     `ReadWritePaths=${paths.dataDir}`,
-    'ProtectHome=true',
-    'PrivateTmp=true',
+    ...SERVER_UNIT_GUARDS,
     '',
   ].join('\n')
 }

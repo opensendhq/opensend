@@ -27,6 +27,7 @@
     <IsTrimmable>true</IsTrimmable>
     <IsAotCompatible>true</IsAotCompatible>
     <Deterministic>true</Deterministic>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
     <NeutralLanguage>en</NeutralLanguage>
   </PropertyGroup>
 

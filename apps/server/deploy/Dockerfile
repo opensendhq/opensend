@@ -7,9 +7,18 @@ COPY . .
 RUN bun install --frozen-lockfile
 RUN cd apps/server && bun run server:build
 
-FROM oven/bun:1.4.5-slim
+FROM --platform=$BUILDPLATFORM oven/bun:1.4.5-slim AS engine
 
+ARG TARGETARCH
 ARG ENGINE_PACKAGE="@nextmail/engine@0.2.0"
+
+WORKDIR /opt/opensend
+RUN printf '{"private":true}\n' >package.json \
+    && mkdir node_modules \
+    && case "$TARGETARCH" in amd64) CPU=x64 ;; *) CPU="$TARGETARCH" ;; esac \
+    && if [ -n "$ENGINE_PACKAGE" ]; then bun add --os linux --cpu "$CPU" "$ENGINE_PACKAGE"; fi
+
+FROM oven/bun:1.4.5-slim
 
 ENV NODE_ENV=production \
     SERVER_HOST=0.0.0.0 \
@@ -19,12 +28,12 @@ ENV NODE_ENV=production \
 
 WORKDIR /opt/opensend
 
+COPY --from=engine /opt/opensend ./
 COPY --from=build /repo/apps/server/package ./node_modules/@open-send/server
 COPY --from=build /repo/apps/server/deploy/docker-entrypoint.sh /usr/local/bin/opensend-server
 
 RUN chmod 755 /usr/local/bin/opensend-server \
-    && printf '{"private":true}\n' >package.json \
-    && if [ -n "$ENGINE_PACKAGE" ]; then bun add "$ENGINE_PACKAGE"; fi \
+    && find / -xdev -type f -perm /6000 -exec chmod a-s {} + \
     && mkdir -p /data /tls \
     && chown -R bun:bun /data /tls
 

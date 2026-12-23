@@ -89,6 +89,12 @@ export const SITE_CHANGELOG_SERVER: SiteChangelogRelease[] = [
       },
       {
         kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () => m['site.changelog.notes.serverGuardedLead'](),
+        line: () => m['site.changelog.notes.serverGuardedLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
         area: SITE_CHANGELOG_AREAS.OPERATIONS,
         lead: () => m['site.changelog.notes.joinYourselfLead'](),
         line: () => m['site.changelog.notes.joinYourselfLine'](),

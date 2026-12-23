@@ -1941,7 +1941,10 @@ adds by itself. The owner asked for it on 2026-12-06 ("please only post as us").
 refuses such a message, and `.husky/pre-push` refuses a commit carrying one that is not on the
 remote yet.
 
-The hooks are the gate: nothing on the host enforces these rules.
+The hooks are the gate for the format. GitHub itself refuses two things since 2026-12-23, at the
+owner's word, in the product's repository and in those of the Go, PHP and Laravel packages:
+deleting `main` or rewriting it with a forced push, and moving or deleting a tag, since a tag is a
+released version (`docs/dashboard.md`, Open source).
 
 ## 15. Every dev port is one digit four times
 
