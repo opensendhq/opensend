@@ -10588,9 +10588,9 @@ Where the move stands:
    serve. New commits and new tags go through, so a release works as before. Whoever really has to
    rewrite one switches the ruleset off first (Settings, Rules), which only an admin can. The same
    day the four open alerts of secret scanning were closed as test data: all four were made-up
-   webhook secrets of the test server and the docs. What is left is the owner's: requiring
-   two-factor authentication for the organisation (Organisation settings, Authentication
-   security), which GitHub's REST API cannot set. The one member has it on.
+   webhook secrets of the test server and the docs. The owner also made two-factor authentication
+   a requirement of the organisation that day (Organisation settings, Authentication security),
+   which GitHub's REST API can read and not set.
 
 ### On a server of one's own
 
@@ -10966,8 +10966,9 @@ after its push and then the package, by an agent at the owner's word ("publish e
 that week. It brings what the dashboard and the API gained from 17 to 23 December, `/mcp` as the
 address of the MCP server, and a server that calls public addresses only (What the server reaches,
 above). The engine stays at 0.2.0. The package went to npm that day, from `db5d436b`, once that
-exact package had been installed fresh on Ubuntu 24.04 (A Linux server, below). Its image is
-still to come (Publishing the image, below), so a server in Docker stays at 0.3.0 until then.
+exact package had been installed fresh on Ubuntu 24.04 (A Linux server, below). Its image
+followed that morning, from `0d22bc5c`, which differs from the package's commit in documentation and
+tests alone (Publishing the image, below).
 The package's README, which npm shows, says the server sends with its own engine, or through
 the platform or OpenEmail, and that the installer adds the engine beside the package.
 
@@ -11269,12 +11270,16 @@ refused to agents until 2026-12-17.
 On 2026-12-23 a Mac was set up for it with Homebrew: `colima` for the machine Docker runs in, and
 `docker` with `docker-buildx`, which Docker finds through `~/.docker/cli-plugins`. `colima start
 --cpu 4 --memory 8 --ssh-config=false` gives a builder that makes both platforms by itself (without
-the last flag it writes a `~/.ssh/config`), and `colima delete` takes the machine away again. The
-image of 0.4.0 built there for both platforms in 30 seconds, held the same 3,994 files of ours for
-each, and started, and a filled 0.3.0 was upgraded to it on its own volume. Only its upload is left,
-and one step of that is the owner's: `gh auth refresh -h github.com -s write:packages`, then
-`gh auth token | docker login ghcr.io -u <his GitHub name> --password-stdin`. After it an agent runs
-`bun run image:publish` and raises `PRODUCT_IMAGE_VERSION`, `coolify.yaml` and `fly.toml`.
+the last flag it writes a `~/.ssh/config`), and `colima delete --data` takes the machine away again.
+The login is the owner's: `gh auth refresh -h github.com -s write:packages`, once, then
+`gh auth token | docker login ghcr.io -u <his GitHub name> --password-stdin`. That keeps his GitHub
+token readable in `~/.docker/config.json`, so `docker logout ghcr.io` belongs at the end. Between the
+two an agent runs `bun run image:publish` and raises `PRODUCT_IMAGE_VERSION`, `coolify.yaml` and
+`fly.toml`. 0.4.0 went out that way in 77 seconds. Pulled again with no login, the two platforms held
+the same 3,562 files of ours, byte for byte, with Bun's own program as the one difference, and a
+filled 0.3.0 moved to it on its own volume with its owner, sessions, contacts and keys. The `amd64`
+image cannot be tried on such a Mac: Bun crashes in QEMU's emulation (`CPU lacks AVX support`, a
+segmentation fault), with 0.2.0 and 0.3.0 as well, which run on real x86 servers (Checked, below).
 
 The address of the installer is his
 choice of 2026-12-12, made looking at Coolify's `curl ... | sudo bash`: the site serves

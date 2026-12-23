@@ -2,7 +2,7 @@ app = "opensend-example"
 primary_region = "fra"
 
 [build]
-  image = "ghcr.io/opensendhq/opensend:0.3.0"
+  image = "ghcr.io/opensendhq/opensend:0.4.0"
 
 [env]
   SERVER_URL = "https://opensend-example.fly.dev"
