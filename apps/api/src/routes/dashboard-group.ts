@@ -51,6 +51,7 @@ import {
   DASHBOARD_REFUSALS,
 } from '#api/constants/dashboard-sets'
 import { valuesOf } from '#api/constants/sets'
+import { OPENAI_DOMAIN_PROOF } from '#api/constants/openai-domain'
 import { SECURITY_TXT_TYPE, securityTxt } from '#api/constants/security-txt'
 import { dashboardWebOrigins } from '#api/lib/dashboard/auth'
 import { DASHBOARD_TWO_FACTOR_CHECKS } from '#api/constants/dashboard-two-factor'
@@ -88,6 +89,7 @@ import {
 } from '#api/lib/dashboard/invitation'
 import { logDetailsOf, logOutcomeOf, logToolDetailsOf } from '#api/lib/dashboard/logs'
 import { dashboardToolName } from '#api/lib/dashboard/catalog'
+import { chatgptToolMethods } from '#api/lib/dashboard/chatgpt-tools'
 import {
   receiveOpenEmailEvents,
   receiveOpenEmailMail,
@@ -123,6 +125,7 @@ import type {
   DashboardAuth,
   DashboardContext,
   DashboardGroupSlots,
+  DashboardMethod,
   DashboardPorts,
   DashboardStore,
 } from '#api/types/interfaces/dashboard'
@@ -395,7 +398,10 @@ const requestScope =
     else await settled()
   }
 
-const mcpAnswer = async (c: Context<DashboardHonoEnv>): Promise<Response> => {
+const mcpAnswer = async (
+  c: Context<DashboardHonoEnv>,
+  methods: readonly DashboardMethod[],
+): Promise<Response> => {
   const context = c.get('context')
   if (!context) throw unauthorized()
   const version = c.req.header(DASHBOARD_MCP_VERSION_HEADER)
@@ -411,7 +417,7 @@ const mcpAnswer = async (c: Context<DashboardHonoEnv>): Promise<Response> => {
       return c.json(dashboardRpcBatchFault(DASHBOARD_MCP_BATCH_TOO_LONG), 400)
     }
   }
-  const answers = await dashboardRpcAnswers(dashboardToolMethods(), context, payload)
+  const answers = await dashboardRpcAnswers(methods, context, payload)
   if (answers.length === 0) return c.body(null, 202)
   return c.json(Array.isArray(payload) ? answers : answers[0])
 }
@@ -427,6 +433,7 @@ export const dashboardGroupApp = (slots: DashboardGroupSlots) =>
     .use(API_PATHS.OAUTH_RESOURCE_METADATA, oauthCors)
     .use(API_PATHS.OAUTH_RESOURCE_METADATA_MCP, oauthCors)
     .use(API_PATHS.OAUTH_RESOURCE_METADATA_MCP_BEFORE, oauthCors)
+    .use(API_PATHS.OAUTH_RESOURCE_METADATA_MCP_CHATGPT, oauthCors)
     .use(API_PATHS.DASHBOARD_OAUTH_REGISTER, oauthCors)
     .use(API_PATHS.DASHBOARD_OAUTH_TOKEN, oauthCors)
     .use('*', dashboardCors)
@@ -453,6 +460,12 @@ export const dashboardGroupApp = (slots: DashboardGroupSlots) =>
     )
     .get(API_PATHS.OAUTH_RESOURCE_METADATA_MCP_BEFORE, (c) =>
       c.json(oauthResourceMetadata(issuerOf(slots, c), API_PATHS.DASHBOARD_MCP_BEFORE)),
+    )
+    .get(API_PATHS.OAUTH_RESOURCE_METADATA_MCP_CHATGPT, (c) =>
+      c.json(oauthResourceMetadata(issuerOf(slots, c), API_PATHS.DASHBOARD_MCP_CHATGPT)),
+    )
+    .get(API_PATHS.OPENAI_DOMAIN_PROOF, (c) =>
+      OPENAI_DOMAIN_PROOF ? c.text(OPENAI_DOMAIN_PROOF) : c.body(null, 404),
     )
     .post(API_PATHS.DASHBOARD_OAUTH_REGISTER, strangerBody, async (c) => {
       const body: unknown = await c.req.json().catch(() => null)
@@ -668,9 +681,12 @@ export const dashboardGroupApp = (slots: DashboardGroupSlots) =>
     })
     .use(API_PATHS.DASHBOARD_ALL, requestScope(slots))
     .use(API_PATHS.DASHBOARD_MCP, requestScope(slots))
-    .post(API_PATHS.DASHBOARD_MCP, mcpAnswer)
+    .post(API_PATHS.DASHBOARD_MCP, (c) => mcpAnswer(c, dashboardToolMethods()))
     .all(API_PATHS.DASHBOARD_MCP, mcpPostOnly)
-    .post(API_PATHS.DASHBOARD_MCP_BEFORE, mcpAnswer)
+    .use(API_PATHS.DASHBOARD_MCP_CHATGPT, requestScope(slots))
+    .post(API_PATHS.DASHBOARD_MCP_CHATGPT, (c) => mcpAnswer(c, chatgptToolMethods()))
+    .all(API_PATHS.DASHBOARD_MCP_CHATGPT, mcpPostOnly)
+    .post(API_PATHS.DASHBOARD_MCP_BEFORE, (c) => mcpAnswer(c, dashboardToolMethods()))
     .all(API_PATHS.DASHBOARD_MCP_BEFORE, mcpPostOnly)
     .get(API_PATHS.DASHBOARD_OAUTH_REQUEST, async (c) => {
       const view = await oauthRequestView(

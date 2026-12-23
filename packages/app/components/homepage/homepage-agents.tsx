@@ -87,14 +87,16 @@ export function HomepageAgents() {
                 {m['homepage.agents.clients']()}
               </p>
               <ul className="mt-3 flex flex-wrap gap-1.5">
-                {HOMEPAGE_AGENT_CLIENTS.map((link) =>
-                  link.to ? (
-                    <li key={link.id}>
-                      <Link to={link.to} className={HOMEPAGE_BAND_LINK_CLASS}>
-                        {link.mark && BRANDS[link.mark] ? (
-                          <LanguageMark language={link.mark} mono className="size-3.5" />
+                {HOMEPAGE_AGENT_CLIENTS.map(({ id, to, mark, icon: Icon, title }) =>
+                  to ? (
+                    <li key={id}>
+                      <Link to={to} className={HOMEPAGE_BAND_LINK_CLASS}>
+                        {mark && BRANDS[mark] ? (
+                          <LanguageMark language={mark} mono className="size-3.5" />
+                        ) : Icon ? (
+                          <Icon aria-hidden className="size-3.5" />
                         ) : null}
-                        {link.title()}
+                        {title()}
                       </Link>
                     </li>
                   ) : null,

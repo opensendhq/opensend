@@ -33,7 +33,12 @@ import {
   dashboardRouteOf,
   dashboardToolName,
 } from '#api/lib/dashboard/catalog'
-import { dashboardErrorOf, dashboardFaultOf, invalidBecause } from '#api/lib/dashboard/errors'
+import {
+  DashboardError,
+  dashboardErrorOf,
+  dashboardFaultOf,
+  invalidBecause,
+} from '#api/lib/dashboard/errors'
 import { checkedInput, runDashboardMethod } from '#api/lib/dashboard/method'
 import { toolFieldsOf, toolSchemaOf, withheldFrom } from '#api/lib/dashboard/tool-schema'
 import { createLog } from '#api/lib/log'
@@ -45,6 +50,7 @@ import type {
   DashboardTool,
   DashboardToolCall,
   DashboardToolFailure,
+  DashboardToolFault,
   DashboardToolHints,
   DashboardToolResult,
 } from '#api/types/interfaces/dashboard-surfaces'
@@ -118,7 +124,7 @@ export const dashboardToolOf = (method: DashboardMethod, siteUrl: string | null)
     annotations: {
       title: method.title,
       readOnlyHint: hints.readOnly,
-      destructiveHint: !hints.readOnly,
+      destructiveHint: hints.destructive ?? !hints.readOnly,
       idempotentHint: hints.idempotent,
       openWorldHint: hints.openWorld,
     },
@@ -165,6 +171,14 @@ const allowedAsTool = async (
   await method.asToolCheck?.(context, input.data)
 }
 
+const toolFaultOf = (method: DashboardMethod, error: DashboardError): DashboardToolFault => ({
+  ...dashboardFaultOf(error),
+  message: (method.asTool?.rewrites ?? []).reduce(
+    (text, { from, to }) => text.replace(from, to),
+    error.message,
+  ),
+})
+
 const called = async (
   method: DashboardMethod,
   context: DashboardContext,
@@ -186,9 +200,9 @@ const called = async (
   } catch (cause) {
     const error = dashboardErrorOf(cause)
     if (error.kind === DASHBOARD_ERROR_CODES.INTERNAL_ERROR) throw cause
-    const failure: DashboardToolFailure = { error: dashboardFaultOf(error) }
+    const failure: DashboardToolFailure = { error: toolFaultOf(method, error) }
     return {
-      content: [{ type: 'text', text: `${error.code}: ${error.message}` }],
+      content: [{ type: 'text', text: `${error.code}: ${failure.error.message}` }],
       structuredContent: failure,
       isError: true,
     }

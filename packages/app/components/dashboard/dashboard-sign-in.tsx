@@ -18,6 +18,7 @@ import {
   DASHBOARD_SIGN_IN_PASSWORD_ACTION,
   DASHBOARD_SIGN_IN_PASSWORD_DESCRIPTION,
   DASHBOARD_SIGN_IN_PASSWORD_LABEL,
+  DASHBOARD_SIGN_IN_PASSWORD_TITLE,
   DASHBOARD_SIGN_IN_PROVIDERS,
   DASHBOARD_SIGN_IN_RULE_CLASS,
   DASHBOARD_SIGN_IN_SECOND_LABEL,
@@ -29,6 +30,7 @@ import {
   dashboardSignInBackupDescription,
   dashboardSignInLocalNote,
   dashboardSignInCodeDescription,
+  dashboardSignInPasswordDescription,
   dashboardSignInSecondDescription,
 } from '@/constants/dashboard-sign-in'
 import { useDashboardSignIn } from '@/hooks/use-dashboard-sign-in'
@@ -60,6 +62,7 @@ export function DashboardSignIn() {
   const state = useDashboardSignIn()
   const { options, prefilled, attempt } = state
   const coding = state.step === DASHBOARD_SIGN_IN_STEPS.CODE
+  const byPassword = state.step === DASHBOARD_SIGN_IN_STEPS.PASSWORD
   const second = state.step === DASHBOARD_SIGN_IN_STEPS.SECOND
 
   useEffect(() => {
@@ -89,20 +92,46 @@ export function DashboardSignIn() {
     )
   }
 
+  const address = state.email.trim().toLowerCase()
   const heading = second
     ? DASHBOARD_SIGN_IN_SECOND_TITLE()
     : coding
       ? DASHBOARD_SIGN_IN_CODE_TITLE()
-      : withPassword
-        ? DASHBOARD_SIGN_IN_PASSWORD_HEADING()
-        : DASHBOARD_SIGN_IN_HEADING()
+      : byPassword
+        ? DASHBOARD_SIGN_IN_PASSWORD_TITLE()
+        : withPassword
+          ? DASHBOARD_SIGN_IN_PASSWORD_HEADING()
+          : DASHBOARD_SIGN_IN_HEADING()
   const lead = second
     ? state.byBackup
       ? dashboardSignInBackupDescription(state.account)
       : dashboardSignInSecondDescription(state.account)
     : coding
-      ? dashboardSignInCodeDescription(state.email.trim().toLowerCase(), options?.invitedOnly === true)
-      : intro
+      ? dashboardSignInCodeDescription(address, options?.invitedOnly === true)
+      : byPassword
+        ? dashboardSignInPasswordDescription(address)
+        : intro
+  const passwordField = (
+    <Field
+      label={DASHBOARD_SIGN_IN_PASSWORD_LABEL()}
+      htmlFor={passwordId}
+      error={state.problem}
+      errorId={problemId}
+      collapseError
+    >
+      <PasswordInput
+        id={passwordId}
+        placeholder={DASHBOARD_PASSWORD_PLACEHOLDER()}
+        name="password"
+        autoComplete="current-password"
+        autoFocus={byPassword}
+        value={state.password}
+        aria-invalid={state.problem ? true : undefined}
+        aria-describedby={problemId}
+        onChange={(event) => state.setPassword(event.target.value)}
+      />
+    </Field>
+  )
 
   return (
     <DashboardSignInFrame
@@ -111,7 +140,7 @@ export function DashboardSignIn() {
       back={
         second
           ? { label: DASHBOARD_SIGN_IN_ANOTHER_ACCOUNT(), onClick: state.leaveSecond, disabled: state.busy }
-          : coding
+          : coding || byPassword
             ? { label: DASHBOARD_SIGN_IN_ANOTHER_ADDRESS(), onClick: state.startAgain }
             : undefined
       }
@@ -255,6 +284,26 @@ export function DashboardSignIn() {
             </Button>
           </div>
         </form>
+      ) : byPassword ? (
+        <form
+          noValidate
+          className="flex flex-col gap-4"
+          onSubmit={(event) => {
+            event.preventDefault()
+            state.signInWithPassword()
+          }}
+        >
+          {passwordField}
+          <Button type="submit" isLoading={state.busy}>
+            {DASHBOARD_SIGN_IN_PASSWORD_ACTION()}
+            <Kbd
+              aria-hidden
+              keys={DASHBOARD_SIGN_IN_ENTER_KEY}
+              tone="inverted"
+              className="hidden sm:inline-flex"
+            />
+          </Button>
+        </form>
       ) : (
         <>
           <div className="flex flex-col gap-2 empty:hidden">
@@ -316,26 +365,7 @@ export function DashboardSignIn() {
                 onChange={(event) => state.setEmail(event.target.value)}
               />
             </Field>
-            {withPassword ? (
-              <Field
-                label={DASHBOARD_SIGN_IN_PASSWORD_LABEL()}
-                htmlFor={passwordId}
-                error={state.problem}
-                errorId={problemId}
-                collapseError
-              >
-                <PasswordInput
-                  id={passwordId}
-                  placeholder={DASHBOARD_PASSWORD_PLACEHOLDER()}
-                  name="password"
-                  autoComplete="current-password"
-                  value={state.password}
-                  aria-invalid={state.problem ? true : undefined}
-                  aria-describedby={problemId}
-                  onChange={(event) => state.setPassword(event.target.value)}
-                />
-              </Field>
-            ) : null}
+            {withPassword ? passwordField : null}
             <Button type="submit" isLoading={state.busy} disabled={emailOff}>
               {withPassword ? DASHBOARD_SIGN_IN_PASSWORD_ACTION() : m['dashboard.signIn.continueWithEmail']()}
               <Kbd

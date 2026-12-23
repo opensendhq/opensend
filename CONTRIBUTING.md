@@ -72,6 +72,7 @@ bun run envless var set NEXTMAIL_API_KEY --workspace <slug> --product opensend -
 | `OPEN_ROUTER_API_KEY`, and `AI_CHAT_MODEL` to choose the model | The assistant |
 | `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` | Signing in with Google |
 | `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` | Signing in with GitHub |
+| `REVIEW_EMAIL` and `REVIEW_PASSWORD` | One account that signs in with a password, for whoever reviews a listing of the product |
 | `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` | The bot check before a sign-in code and the contact form |
 | `SUPPORT_EMAIL` | The address an answer to the product's own mail goes to |
 | The `POLAR_` values | Billing, through Polar |

@@ -32,6 +32,10 @@ import {
   SITE_CHANGELOG_SDK_PATH,
   SITE_CHANGELOG_SERVER_PATH,
 } from '@/constants/site-changelog-sets'
+import {
+  AGENT_INSTALL_CHATGPT_SECTION,
+  AGENT_INSTALL_CLAUDE_SECTION,
+} from '@/constants/agent-installs'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { BLOG_TOPIC_IDS } from '@/constants/blog-topic-ids'
 import {
@@ -67,6 +71,7 @@ import { DASHBOARD_SANDBOX_OUTCOMES } from '@repo/api/constants/dashboard-sets'
 import type { SiteChangelogRelease } from '@/types/interfaces/site-changelog'
 import { DASHBOARD_BATCH_CHARS_MAX, DASHBOARD_BATCH_MAX } from '@repo/api/constants/dashboard-emails'
 import { DASHBOARD_BROADCAST_CHUNK } from '@repo/api/constants/dashboard-broadcasts'
+import { chatgptAddressOf } from '@repo/api/constants/mcp-address'
 import { DASHBOARD_EXPORT_MAX_ROWS } from '@/constants/dashboard-export'
 import {
   PRODUCT_API_URL,
@@ -93,6 +98,8 @@ const docs = (topic: string): string => fillPath(APP_PATHS.DOCS_TOPIC, { topic }
 
 const feature = (slug: string): string => fillPath(APP_PATHS.FEATURE, { feature: slug })
 
+const agent = (client: string): string => fillPath(APP_PATHS.AGENT_CLIENT, { client })
+
 const countOf = (value: number): string => new Intl.NumberFormat(getLocale()).format(value)
 
 export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
@@ -101,6 +108,21 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
     title: () => m['site.changelog.releases.p1223Title'](),
     summary: () => m['site.changelog.releases.p1223Summary']({ platform: APP_NAME }),
     changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.AGENTS,
+        lead: () => m['site.changelog.notes.chatgptLead'](),
+        line: () =>
+          m['site.changelog.notes.chatgptLine']({ address: chatgptAddressOf(PRODUCT_API_URL) }),
+        to: agent(AGENT_INSTALL_CHATGPT_SECTION),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.AGENTS,
+        lead: () => m['site.changelog.notes.claudeAddLead'](),
+        line: () => m['site.changelog.notes.claudeAddLine'](),
+        to: agent(AGENT_INSTALL_CLAUDE_SECTION),
+      },
       {
         kind: SITE_CHANGELOG_KINDS.NEW,
         area: SITE_CHANGELOG_AREAS.AGENTS,

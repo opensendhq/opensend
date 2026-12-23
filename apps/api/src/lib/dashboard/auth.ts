@@ -58,6 +58,7 @@ import {
   DASHBOARD_STATE_SECONDS,
   DASHBOARD_USER_SOURCE,
 } from '#api/constants/dashboard-auth'
+import { DASHBOARD_REVIEW_ASKED, DASHBOARD_REVIEW_PATH } from '#api/constants/dashboard-review'
 import { API_PATHS } from '#api/constants/api-paths'
 import {
   DASHBOARD_CODE_LETTER,
@@ -100,6 +101,7 @@ import { otherSessionsEnded, providersUnlinked } from '#api/lib/dashboard/other-
 import { serverRowOf } from '#api/lib/dashboard/server'
 import { imageHostOf } from '#api/lib/dashboard/image-rows'
 import { copiedPicture, ownPictureOf } from '#api/lib/dashboard/pictures'
+import { dashboardReview, reviewAccountOf } from '#api/lib/dashboard/review-account'
 import { signedWith } from '#api/lib/dashboard/seal'
 import { sessionCookieIn, sessionHintsFor } from '#api/lib/dashboard/session-hint'
 import {
@@ -209,6 +211,7 @@ export const createDashboardAuth = (
   const google = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET)
   const github = Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET)
   const passwords = env.AUTH_PASSWORDS === DASHBOARD_AUTH_ON
+  const review = reviewAccountOf(env)
   const closed = async (): Promise<boolean> =>
     (await serverRowOf(store, ports)).signUps === DASHBOARD_SIGN_UPS.CLOSED
   const admitting: string[] = []
@@ -295,6 +298,10 @@ export const createDashboardAuth = (
           window: DASHBOARD_AUTH_RATE_WINDOW_S,
           max: DASHBOARD_PASSWORD_RATE_MAX,
         },
+        [DASHBOARD_REVIEW_PATH]: {
+          window: DASHBOARD_AUTH_RATE_WINDOW_S,
+          max: DASHBOARD_PASSWORD_RATE_MAX,
+        },
       },
     },
     hooks: {
@@ -326,13 +333,15 @@ export const createDashboardAuth = (
         if (typeof body.email !== 'string') return
         const email = body.email.trim().toLowerCase()
         const { request } = context
-        const guessing = context.path === DASHBOARD_AUTH_PASSWORD_PATH
+        const guessing =
+          context.path === DASHBOARD_AUTH_PASSWORD_PATH || context.path === DASHBOARD_REVIEW_PATH
         const known = (): Promise<boolean> => networkKnown(email, request)
         if (guessing && !(await passwordAdmitted(store, ports, email, request, known))) {
           throw refusal('TOO_MANY_REQUESTS', DASHBOARD_AUTH_REFUSALS.TOO_MANY_ATTEMPTS)
         }
-        if (context.path === DASHBOARD_AUTH_SEND_PATH && !(await codeAllowed(email, request))) {
-          return DASHBOARD_CODE_ASKED
+        if (context.path === DASHBOARD_AUTH_SEND_PATH) {
+          if (email === review?.email) return DASHBOARD_REVIEW_ASKED
+          if (!(await codeAllowed(email, request))) return DASHBOARD_CODE_ASKED
         }
         return { context: { ...context, body: { ...body, email } } }
       }),
@@ -407,6 +416,7 @@ export const createDashboardAuth = (
         },
       }),
       dashboardTwoFactor(twoFactor),
+      ...(review ? [dashboardReview(review, secret)] : []),
     ],
   })
 
@@ -527,7 +537,8 @@ export const createDashboardAuth = (
 
   const offered = (path: string): boolean =>
     DASHBOARD_AUTH_OPEN_PATHS.includes(path) ||
-    (passwords && DASHBOARD_AUTH_PASSWORD_PATHS.includes(path))
+    (passwords && DASHBOARD_AUTH_PASSWORD_PATHS.includes(path)) ||
+    (review !== null && path === API_PATHS.DASHBOARD_AUTH_SIGN_IN_REVIEW)
 
   const handled = async (request: Request): Promise<Response> => {
     const url = new URL(request.url)

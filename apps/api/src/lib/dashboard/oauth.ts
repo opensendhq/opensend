@@ -83,7 +83,11 @@ import {
   DASHBOARD_SCOPES,
 } from '#api/constants/dashboard-sets'
 import { DOCS_PATHS } from '#api/constants/docs-paths'
-import { mcpAddressOf, resourceMetadataAddressOf } from '#api/constants/mcp-address'
+import {
+  chatgptAddressOf,
+  mcpAddressOf,
+  resourceMetadataAddressOf,
+} from '#api/constants/mcp-address'
 import { PRODUCT_NAME } from '#api/constants/product-config'
 import {
   DASHBOARD_PROGRAM_HOUR_MS,
@@ -286,6 +290,7 @@ export const oauthIssuerOf = (ports: DashboardPorts, address: string): string =>
 
 const oauthResourceOf = (issuer: string, path: string): string => {
   if (path === API_PATHS.DASHBOARD_MCP) return mcpAddressOf(issuer)
+  if (path === API_PATHS.DASHBOARD_MCP_CHATGPT) return chatgptAddressOf(issuer)
   return path === API_PATHS.DASHBOARD_MCP_BEFORE ? `${issuer}${path}` : issuer
 }
 

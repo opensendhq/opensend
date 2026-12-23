@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "opensend": {
+      "type": "streamable-http",
+      "url": "https://mcp.opensend.sh/chatgpt",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://api.opensend.sh/v1/oauth/authorize",
+            "tokenUrl": "https://api.opensend.sh/v1/oauth/token",
+            "registrationUrl": "https://api.opensend.sh/v1/oauth/register",
+            "client": { "mode": "dcr" }
+          }
+        }
+      }
+    }
+  }
+}

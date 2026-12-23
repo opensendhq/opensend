@@ -526,6 +526,15 @@ describe('the server', () => {
     expect(agent.headers.get('www-authenticate')).toContain(API_PATHS.OAUTH_RESOURCE_METADATA_MCP)
     const signIn = await browser.call('GET', API_PATHS.OAUTH_RESOURCE_METADATA_MCP)
     expect(signIn.body).toMatchObject({ resource: expect.stringMatching(SERVER_TEST_MCP_ADDRESS) })
+    const chatgpt = await browser.call('POST', API_PATHS.DASHBOARD_MCP_CHATGPT, {})
+    expect(chatgpt.status).toBe(401)
+    expect(chatgpt.headers.get('www-authenticate')).toContain(
+      API_PATHS.OAUTH_RESOURCE_METADATA_MCP_CHATGPT,
+    )
+    const chatgptSignIn = await browser.call('GET', API_PATHS.OAUTH_RESOURCE_METADATA_MCP_CHATGPT)
+    expect(chatgptSignIn.body).toMatchObject({
+      resource: expect.stringContaining(API_PATHS.DASHBOARD_MCP_CHATGPT),
+    })
   })
 
   test('lets no other site frame a page or guess its type, and asks for https where it is served over it', async () => {

@@ -1068,4 +1068,21 @@ describe.each(['memory', 'd1'])('two-factor authentication on the %s store', (ki
     })
     expect(stuck.status).toBe(403)
   })
+
+  test('the password of the review account is a first step too, and can be given again while the second waits', async () => {
+    const pair = { email: 'reviewer@example.com', password: 'a-long-password-for-reviewers-only' }
+    const { browser, codeOf } = worldOf(kind, { REVIEW_EMAIL: pair.email, REVIEW_PASSWORD: pair.password })
+    const first = browser()
+    expect((await first.call('POST', API_PATHS.DASHBOARD_AUTH_SIGN_IN_REVIEW, pair)).status).toBe(200)
+    expect((await first.status()).state).toBe('signed_in')
+    const setup = await first.call('POST', API_PATHS.DASHBOARD_AUTH_TWO_FACTOR_SETUP, {})
+    expect((await first.call('POST', API_PATHS.DASHBOARD_AUTH_TWO_FACTOR_ENABLE, { code: await codeOf(setup.body.secret) })).status).toBe(200)
+
+    const again = browser()
+    for (let turn = 0; turn < 2; turn += 1) {
+      expect((await again.call('POST', API_PATHS.DASHBOARD_AUTH_SIGN_IN_REVIEW, pair)).status).toBe(200)
+      expect((await again.status()).state).toBe('pending')
+      expect((await again.call('GET', API_PATHS.DASHBOARD_WORKSPACE)).status).toBe(401)
+    }
+  })
 })

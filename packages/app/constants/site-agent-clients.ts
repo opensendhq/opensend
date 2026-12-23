@@ -1,3 +1,9 @@
+import {
+  AGENT_INSTALL_ADDRESS,
+  AGENT_INSTALL_CHATGPT_ADDRESS,
+  AGENT_INSTALL_CHATGPT_URL,
+  AGENT_INSTALL_CLAUDE_URL,
+} from '@/constants/agent-installs'
 import { DOCS_BASH, DOCS_JSON } from '@/constants/docs'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import type { HomepageFact } from '@/types/interfaces/homepage'
@@ -9,6 +15,7 @@ import type {
   SiteAgentClientKinds,
   SiteAgentEffect,
   SiteAgentNote,
+  SiteAgentPasses,
   SiteAgentPrompt,
   SiteAgentStepIds,
   SiteAgentTool,
@@ -20,6 +27,7 @@ import {
   AppWindow,
   ArrowsClockwise,
   BracketsCurly,
+  Briefcase,
   ChatCircleText,
   CheckCircle,
   Cloud,
@@ -36,24 +44,26 @@ import {
   PencilSimple,
   PlugsConnected,
   Prohibit,
+  SignIn,
   Terminal,
   TestTube,
   Trash,
   UsersThree,
   Wrench,
 } from '@phosphor-icons/react'
+import { isChatgptTool } from '@repo/api/constants/chatgpt-tools'
 import { DASHBOARD_MCP_VERSIONS } from '@repo/api/constants/dashboard'
 import { DASHBOARD_EFFECTS, DASHBOARD_KEY_ACCESS } from '@repo/api/constants/dashboard-sets'
-import { mcpAddressOf } from '@repo/api/constants/mcp-address'
 import {
   PRODUCT_KEY_PREFIX,
   PRODUCT_NAME,
   PRODUCT_SLUG,
 } from '@repo/api/constants/product-config'
 import { valuesOf } from '@repo/api/constants/sets'
+import type { DashboardDocsMethodSummary } from '@repo/api/types/interfaces/dashboard-docs'
+import type { DashboardOauthParty } from '@repo/api/types/interfaces/dashboard-oauth'
 import { m } from '@repo/messages/paraglide/messages'
 import { CODE_LANGUAGES, TOKEN_KINDS } from '@repo/ui/constants/docs'
-import { BACKEND_URL } from '@repo/ui/constants/urls'
 import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
 import type { ToneIconProps } from '@repo/ui/types/interfaces/tones'
 import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
@@ -61,6 +71,7 @@ import type { ComponentType } from 'react'
 
 export const SITE_AGENT_CLIENT_IDS: SiteAgentClientIds = {
   CLAUDE: 'claude',
+  CHATGPT: 'chatgpt',
   CLAUDE_CODE: 'claude-code',
   CURSOR: 'cursor',
   CODEX: 'codex',
@@ -77,6 +88,12 @@ export const SITE_AGENT_CLIENT_KINDS: SiteAgentClientKinds = {
   HOSTED: 'hosted',
 }
 
+export const SITE_AGENT_PASSES: SiteAgentPasses = {
+  HEADER: 'header',
+  KEY: 'key',
+  SIGN_IN: 'sign-in',
+}
+
 export const SITE_AGENT_WAYS: SiteAgentWays = {
   COMMAND: 'command',
   FILE: 'file',
@@ -86,6 +103,7 @@ export const SITE_AGENT_WAYS: SiteAgentWays = {
 export const SITE_AGENT_STEP_IDS: SiteAgentStepIds = {
   KEY: 'key',
   SERVER: 'server',
+  SIGN_IN: 'sign-in',
   ASK: 'ask',
 }
 
@@ -97,11 +115,15 @@ export const SITE_AGENT_CALL_STEP_IDS: SiteAgentCallStepIds = {
 
 export const SITE_AGENT_CHECKED: string = '2026-12-17'
 
+export const SITE_AGENT_CHATGPT_CHECKED: string = '2026-12-23'
+
+export const SITE_AGENT_PROMPTS_SHOWN: number = 6
+
 export const SITE_AGENT_JSON_INDENT: number = 2
 
 export const SITE_AGENT_SERVER: string = PRODUCT_SLUG
 
-export const SITE_AGENT_ADDRESS: string = mcpAddressOf(BACKEND_URL)
+export const SITE_AGENT_ADDRESS: string = AGENT_INSTALL_ADDRESS
 
 export const SITE_AGENT_KEY_ENV: string = DOCS_INDEX.sdk.keyEnv
 
@@ -110,6 +132,8 @@ export const SITE_AGENT_HEADER: string = 'Authorization'
 export const SITE_AGENT_KEY_SAMPLE: string = `${PRODUCT_KEY_PREFIX}...`
 
 export const SITE_AGENT_BEARER: string = 'Bearer '
+
+export const SITE_AGENT_SIGN_IN: string = 'OAuth'
 
 export const SITE_AGENT_BEARER_SHELL: string = `Bearer $${SITE_AGENT_KEY_ENV}`
 
@@ -195,8 +219,13 @@ export const SITE_AGENT_CLIENTS: Record<SiteAgentClientId, SiteAgentClient> = {
     id: SITE_AGENT_CLIENT_IDS.CLAUDE,
     kind: SITE_AGENT_CLIENT_KINDS.HOSTED,
     builder: false,
-    keyAlone: true,
+    pass: SITE_AGENT_PASSES.SIGN_IN,
     docs: 'https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp',
+    install: {
+      href: AGENT_INSTALL_CLAUDE_URL,
+      label: () => m['site.agentClient.installClaude'](),
+      line: () => m['site.agentClient.installClaudeLine']({ address: SITE_AGENT_ADDRESS }),
+    },
     setups: [
       {
         way: SITE_AGENT_WAYS.APP,
@@ -236,11 +265,53 @@ export const SITE_AGENT_CLIENTS: Record<SiteAgentClientId, SiteAgentClient> = {
       },
     ],
   },
+  [SITE_AGENT_CLIENT_IDS.CHATGPT]: {
+    id: SITE_AGENT_CLIENT_IDS.CHATGPT,
+    kind: SITE_AGENT_CLIENT_KINDS.HOSTED,
+    builder: false,
+    pass: SITE_AGENT_PASSES.SIGN_IN,
+    docs: 'https://help.openai.com/articles/12584461',
+    checked: SITE_AGENT_CHATGPT_CHECKED,
+    address: AGENT_INSTALL_CHATGPT_ADDRESS,
+    offers: isChatgptTool,
+    install: {
+      href: AGENT_INSTALL_CHATGPT_URL,
+      label: () => m['site.agentClient.installChatgpt'](),
+      line: () => m['site.agentClient.installChatgptLine'](),
+    },
+    setups: [
+      {
+        way: SITE_AGENT_WAYS.APP,
+        steps: [
+          () => m['site.agentClient.chatgptStepOne'](),
+          () => m['site.agentClient.chatgptStepTwo']({ product: PRODUCT_NAME }),
+          () => m['site.agentClient.chatgptStepThree'](),
+          () => m['site.agentClient.chatgptStepFour']({ product: PRODUCT_NAME }),
+          () => m['site.agentClient.chatgptStepFive']({ product: PRODUCT_NAME }),
+        ],
+      },
+    ],
+    notes: [
+      {
+        id: 'tools',
+        icon: Wrench,
+        title: () => m['site.agentClient.chatgptToolsTitle'](),
+        line: () => m['site.agentClient.chatgptToolsLine'](),
+      },
+      {
+        id: 'allowed',
+        icon: UsersThree,
+        title: () => m['site.agentClient.chatgptAllowedTitle'](),
+        line: () => m['site.agentClient.chatgptAllowedLine'](),
+      },
+      SITE_AGENT_HOSTED_NOTE,
+    ],
+  },
   [SITE_AGENT_CLIENT_IDS.CLAUDE_CODE]: {
     id: SITE_AGENT_CLIENT_IDS.CLAUDE_CODE,
     kind: SITE_AGENT_CLIENT_KINDS.LOCAL,
     builder: false,
-    keyAlone: false,
+    pass: SITE_AGENT_PASSES.HEADER,
     docs: 'https://code.claude.com/docs/en/mcp',
     setups: [
       {
@@ -280,7 +351,7 @@ export const SITE_AGENT_CLIENTS: Record<SiteAgentClientId, SiteAgentClient> = {
     id: SITE_AGENT_CLIENT_IDS.CURSOR,
     kind: SITE_AGENT_CLIENT_KINDS.LOCAL,
     builder: false,
-    keyAlone: false,
+    pass: SITE_AGENT_PASSES.HEADER,
     docs: 'https://docs.grok.com/build/agents-window/mcp',
     setups: [
       {
@@ -316,7 +387,7 @@ export const SITE_AGENT_CLIENTS: Record<SiteAgentClientId, SiteAgentClient> = {
     id: SITE_AGENT_CLIENT_IDS.CODEX,
     kind: SITE_AGENT_CLIENT_KINDS.LOCAL,
     builder: false,
-    keyAlone: false,
+    pass: SITE_AGENT_PASSES.HEADER,
     docs: 'https://learn.chatgpt.com/docs/extend/mcp?surface=cli',
     setups: [
       {
@@ -346,7 +417,7 @@ export const SITE_AGENT_CLIENTS: Record<SiteAgentClientId, SiteAgentClient> = {
     id: SITE_AGENT_CLIENT_IDS.GITHUB_COPILOT,
     kind: SITE_AGENT_CLIENT_KINDS.LOCAL,
     builder: false,
-    keyAlone: false,
+    pass: SITE_AGENT_PASSES.HEADER,
     docs: 'https://code.visualstudio.com/docs/agents/reference/mcp-configuration',
     setups: [
       {
@@ -383,7 +454,7 @@ export const SITE_AGENT_CLIENTS: Record<SiteAgentClientId, SiteAgentClient> = {
     id: SITE_AGENT_CLIENT_IDS.GEMINI_CLI,
     kind: SITE_AGENT_CLIENT_KINDS.LOCAL,
     builder: false,
-    keyAlone: false,
+    pass: SITE_AGENT_PASSES.HEADER,
     docs: 'https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md',
     setups: [
       {
@@ -419,7 +490,7 @@ export const SITE_AGENT_CLIENTS: Record<SiteAgentClientId, SiteAgentClient> = {
     id: SITE_AGENT_CLIENT_IDS.V0,
     kind: SITE_AGENT_CLIENT_KINDS.HOSTED,
     builder: true,
-    keyAlone: true,
+    pass: SITE_AGENT_PASSES.KEY,
     docs: 'https://v0.app/docs/MCP',
     setups: [
       {
@@ -437,7 +508,7 @@ export const SITE_AGENT_CLIENTS: Record<SiteAgentClientId, SiteAgentClient> = {
     id: SITE_AGENT_CLIENT_IDS.BOLT,
     kind: SITE_AGENT_CLIENT_KINDS.HOSTED,
     builder: true,
-    keyAlone: true,
+    pass: SITE_AGENT_PASSES.KEY,
     docs: 'https://support.bolt.new/integrations/mcp',
     setups: [
       {
@@ -466,7 +537,7 @@ export const SITE_AGENT_CLIENTS: Record<SiteAgentClientId, SiteAgentClient> = {
     id: SITE_AGENT_CLIENT_IDS.LOVABLE,
     kind: SITE_AGENT_CLIENT_KINDS.HOSTED,
     builder: true,
-    keyAlone: true,
+    pass: SITE_AGENT_PASSES.KEY,
     docs: 'https://docs.lovable.dev/integrations/custom-mcp',
     setups: [
       {
@@ -492,7 +563,7 @@ export const SITE_AGENT_CLIENTS: Record<SiteAgentClientId, SiteAgentClient> = {
     id: SITE_AGENT_CLIENT_IDS.REPLIT,
     kind: SITE_AGENT_CLIENT_KINDS.HOSTED,
     builder: true,
-    keyAlone: false,
+    pass: SITE_AGENT_PASSES.HEADER,
     docs: 'https://docs.replit.com/build/connect-via-mcp',
     setups: [
       {
@@ -515,17 +586,41 @@ export const SITE_AGENT_VALUE_IDS: SiteAgentValueIds = {
   HEADER: 'header',
   TOKEN: 'token',
   KEY: 'key',
+  SIGN_IN: 'sign-in',
 }
+
+export const siteAgentAddress = (client?: SiteAgentClient): string =>
+  client?.address ?? SITE_AGENT_ADDRESS
+
+export const siteAgentSignsIn = (client?: SiteAgentClient): boolean =>
+  client?.pass === SITE_AGENT_PASSES.SIGN_IN
+
+export const siteAgentParty = (client: SiteAgentClient, name: string): DashboardOauthParty => ({
+  client: name,
+  redirectHost: client.install ? new URL(client.install.href).host : '',
+  local: false,
+  app: false,
+})
 
 export const siteAgentValues = (client: SiteAgentClient): PropertyListItem[] => {
   const address: PropertyListItem = {
     id: SITE_AGENT_VALUE_IDS.ADDRESS,
     label: m['site.agentClient.valueAddress'](),
     tokens: [
-      { text: SITE_AGENT_ADDRESS, kind: TOKEN_KINDS.STRING },
+      { text: siteAgentAddress(client), kind: TOKEN_KINDS.STRING },
     ],
   }
-  if (client.keyAlone) {
+  if (siteAgentSignsIn(client)) {
+    return [
+      address,
+      {
+        id: SITE_AGENT_VALUE_IDS.SIGN_IN,
+        label: m['site.agentClient.valueSignIn'](),
+        value: SITE_AGENT_SIGN_IN,
+      },
+    ]
+  }
+  if (client.pass === SITE_AGENT_PASSES.KEY) {
     return [
       address,
       {
@@ -575,19 +670,23 @@ export const siteAgentTool = (name: string): SiteAgentTool | null => {
   return null
 }
 
-export const siteAgentToolCount = (): number =>
-  DOCS_INDEX.resources.flatMap((resource) => resource.methods).filter((method) => method.tool)
-    .length
+const siteAgentMethods = (client?: SiteAgentClient): DashboardDocsMethodSummary[] =>
+  DOCS_INDEX.resources
+    .flatMap((resource) => resource.methods)
+    .filter((method) => method.tool && (client?.offers?.(method.name) ?? true))
 
-export const siteAgentSendingTools = (): string[] => {
+export const siteAgentToolCount = (client?: SiteAgentClient): number =>
+  siteAgentMethods(client).length
+
+export const siteAgentSendingTools = (client?: SiteAgentClient): string[] => {
   const held = new Set(
     DOCS_INDEX.scopes
       .filter((scope) => scope.access.includes(DASHBOARD_KEY_ACCESS.SENDING))
       .map((scope) => scope.id),
   )
-  return DOCS_INDEX.resources
-    .flatMap((resource) => resource.methods)
-    .flatMap((method) => (method.tool && held.has(method.scope) ? [method.tool] : []))
+  return siteAgentMethods(client).flatMap((method) =>
+    method.tool && held.has(method.scope) ? [method.tool] : [],
+  )
 }
 
 export const SITE_AGENT_EFFECTS: Record<string, SiteAgentEffect> = {
@@ -640,27 +739,49 @@ export const SITE_AGENT_PROMPTS: SiteAgentPrompt[] = [
     prompt: () => m['site.agentClient.promptContact'](),
     line: () => m['site.agentClient.promptContactLine'](),
   },
+  {
+    id: 'draft',
+    method: 'broadcasts.create',
+    prompt: () => m['site.agentClient.promptDraft'](),
+    line: () => m['site.agentClient.promptDraftLine'](),
+  },
 ]
 
-export const SITE_AGENT_FACTS: HomepageFact[] = [
+export const siteAgentPrompts = (client: SiteAgentClient): SiteAgentPrompt[] =>
+  SITE_AGENT_PROMPTS.filter((prompt) => client.offers?.(prompt.method) ?? true).slice(
+    0,
+    SITE_AGENT_PROMPTS_SHOWN,
+  )
+
+export const siteAgentCall = (sample: string, client: SiteAgentClient): string =>
+  sample.replace(SITE_AGENT_ADDRESS, siteAgentAddress(client))
+
+export const siteAgentFacts = (client?: SiteAgentClient): HomepageFact[] => [
   {
     id: 'tools',
     icon: Wrench,
-    title: () => m['site.agentClient.factToolsTitle']({ count: siteAgentToolCount() }),
+    title: () => m['site.agentClient.factToolsTitle']({ count: siteAgentToolCount(client) }),
     line: () => m['site.agentClient.factToolsLine'](),
   },
   {
     id: 'address',
     icon: Globe,
     title: () => m['site.agentClient.factAddressTitle'](),
-    line: () => m['site.agentClient.factAddressLine']({ address: SITE_AGENT_ADDRESS }),
+    line: () => m['site.agentClient.factAddressLine']({ address: siteAgentAddress(client) }),
   },
-  {
-    id: 'key',
-    icon: Key,
-    title: () => m['site.agentClient.factKeyTitle'](),
-    line: () => m['site.agentClient.factKeyLine'](),
-  },
+  siteAgentSignsIn(client)
+    ? {
+        id: 'sign-in',
+        icon: SignIn,
+        title: () => m['site.agentClient.factSignInTitle'](),
+        line: () => m['site.agentClient.factSignInLine'](),
+      }
+    : {
+        id: 'key',
+        icon: Key,
+        title: () => m['site.agentClient.factKeyTitle'](),
+        line: () => m['site.agentClient.factKeyLine'](),
+      },
   {
     id: 'json',
     icon: BracketsCurly,
@@ -668,6 +789,8 @@ export const SITE_AGENT_FACTS: HomepageFact[] = [
     line: () => m['site.agentClient.factJsonLine'](),
   },
 ]
+
+export const SITE_AGENT_FACTS: HomepageFact[] = siteAgentFacts()
 
 export const SITE_AGENT_APP_FACTS: HomepageFact[] = [
   {
@@ -684,47 +807,79 @@ export const SITE_AGENT_APP_FACTS: HomepageFact[] = [
   },
 ]
 
-export const siteAgentSteps = (client: SiteAgentClient, name: string): SiteStep[] => [
-  {
-    id: SITE_AGENT_STEP_IDS.KEY,
-    icon: Key,
-    title: () => m['site.agentClient.stepKeyTitle'](),
-    line: () => m['site.agentClient.stepKeyLine']({ client: name }),
-  },
-  {
-    id: SITE_AGENT_STEP_IDS.SERVER,
-    icon: PlugsConnected,
-    title: () => m['site.agentClient.stepServerTitle'](),
-    line: () =>
-      client.kind === SITE_AGENT_CLIENT_KINDS.LOCAL
-        ? m['site.agentClient.stepServerLineLocal']({ client: name, address: SITE_AGENT_ADDRESS })
-        : m['site.agentClient.stepServerLineHosted']({ client: name }),
-  },
-  {
+export const siteAgentSteps = (client: SiteAgentClient, name: string): SiteStep[] => {
+  const ask: SiteStep = {
     id: SITE_AGENT_STEP_IDS.ASK,
     icon: ChatCircleText,
     title: () => m['site.agentClient.stepAskTitle'](),
     line: () => m['site.agentClient.stepAskLine']({ client: name }),
-  },
-]
+  }
 
-export const siteAgentControls = (name: string): HomepageFact[] => [
+  if (siteAgentSignsIn(client)) {
+    return [
+      {
+        id: SITE_AGENT_STEP_IDS.SERVER,
+        icon: PlugsConnected,
+        title: () => m['site.agentClient.stepServerTitle'](),
+        line: () => m['site.agentClient.stepServerLineSignIn']({ client: name }),
+      },
+      {
+        id: SITE_AGENT_STEP_IDS.SIGN_IN,
+        icon: SignIn,
+        title: () => m['site.agentClient.stepSignInTitle'](),
+        line: () => m['site.agentClient.stepSignInLine']({ client: name }),
+      },
+      ask,
+    ]
+  }
+
+  return [
+    {
+      id: SITE_AGENT_STEP_IDS.KEY,
+      icon: Key,
+      title: () => m['site.agentClient.stepKeyTitle'](),
+      line: () => m['site.agentClient.stepKeyLine']({ client: name }),
+    },
+    {
+      id: SITE_AGENT_STEP_IDS.SERVER,
+      icon: PlugsConnected,
+      title: () => m['site.agentClient.stepServerTitle'](),
+      line: () =>
+        client.kind === SITE_AGENT_CLIENT_KINDS.LOCAL
+          ? m['site.agentClient.stepServerLineLocal']({ client: name, address: SITE_AGENT_ADDRESS })
+          : m['site.agentClient.stepServerLineHosted']({ client: name }),
+    },
+    ask,
+  ]
+}
+
+export const siteAgentControls = (client: SiteAgentClient, name: string): HomepageFact[] => [
   {
     id: 'sending',
     icon: PaperPlaneTilt,
-    title: () => m['site.agentClient.controlSendingTitle'](),
+    title: () =>
+      siteAgentSignsIn(client)
+        ? m['dashboard.authorize.choices.sending.label']()
+        : m['site.agentClient.controlSendingTitle'](),
     line: () =>
       m['site.agentClient.controlSendingLine']({
-        count: siteAgentSendingTools().length,
-        total: siteAgentToolCount(),
+        count: siteAgentSendingTools(client).length,
+        total: siteAgentToolCount(client),
       }),
   },
-  {
-    id: 'domain',
-    icon: Globe,
-    title: () => m['site.agentClient.controlDomainTitle'](),
-    line: () => m['site.agentClient.controlDomainLine'](),
-  },
+  siteAgentSignsIn(client)
+    ? {
+        id: 'workspace',
+        icon: Briefcase,
+        title: () => m['site.agentClient.controlWorkspaceTitle'](),
+        line: () => m['site.agentClient.controlWorkspaceLine'](),
+      }
+    : {
+        id: 'domain',
+        icon: Globe,
+        title: () => m['site.agentClient.controlDomainTitle'](),
+        line: () => m['site.agentClient.controlDomainLine'](),
+      },
   {
     id: 'revoke',
     icon: Prohibit,
@@ -750,9 +905,16 @@ export const siteAgentNotes = (client: SiteAgentClient, name: string): HomepageF
 export const siteAgentQuestions = (client: SiteAgentClient, name: string): FaqEntry[] => [
   {
     q: m['site.agentClient.questionSignIn']({ client: name, product: PRODUCT_NAME }),
-    a: m['site.agentClient.answerSignIn'](),
+    a: siteAgentSignsIn(client)
+      ? m['site.agentClient.answerSignInOnce']({ client: name, product: PRODUCT_NAME })
+      : m['site.agentClient.answerSignIn'](),
   },
-  { q: m['site.agentClient.questionLimit'](), a: m['site.agentClient.answerLimit']() },
+  {
+    q: m['site.agentClient.questionLimit'](),
+    a: siteAgentSignsIn(client)
+      ? m['site.agentClient.answerLimitSignIn']()
+      : m['site.agentClient.answerLimit'](),
+  },
   { q: m['site.agentClient.questionLogs'](), a: m['site.agentClient.answerLogs']({ client: name }) },
   { q: m['site.agentClient.questionCheck'](), a: m['site.agentClient.answerCheck']() },
   { q: m['site.agentClient.questionClose'](), a: m['site.agentClient.answerClose']() },

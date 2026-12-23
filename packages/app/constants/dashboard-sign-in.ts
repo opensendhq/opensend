@@ -10,6 +10,7 @@ import { m } from '@repo/messages/paraglide/messages'
 
 export const DASHBOARD_SIGN_IN_STEPS: DashboardSignInSteps = {
   EMAIL: 'email',
+  PASSWORD: 'password',
   CODE: 'code',
   SECOND: 'second',
 }
@@ -25,12 +26,17 @@ export const DASHBOARD_SIGN_IN_DESCRIPTION = (): string => m['dashboard.signIn.d
 
 export const DASHBOARD_SIGN_IN_CODE_TITLE = (): string => m['dashboard.signIn.codeTitle']()
 
+export const DASHBOARD_SIGN_IN_PASSWORD_TITLE = (): string => m['dashboard.signIn.passwordTitle']()
+
 export const DASHBOARD_SIGN_IN_SECOND_TITLE = (): string => m['dashboard.signIn.secondTitle']()
 
 export const dashboardSignInCodeDescription = (email: string, invitedOnly: boolean): string =>
   invitedOnly
     ? m['dashboard.signIn.sentIfInvited']({ email })
     : m['dashboard.signIn.weSentItTo']({ email })
+
+export const dashboardSignInPasswordDescription = (email: string): string =>
+  m['dashboard.signIn.passwordOf']({ email })
 
 export const dashboardSignInSecondDescription = (account: string): string =>
   account

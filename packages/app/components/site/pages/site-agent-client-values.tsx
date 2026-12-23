@@ -1,13 +1,18 @@
 import { SiteRowsCard } from '@/components/site/site-rows-card'
 import { DOCS_LINKS } from '@/constants/docs-nav'
-import { SITE_AGENT_VALUE_IDS, siteAgentValues } from '@/constants/site-agent-clients'
+import {
+  SITE_AGENT_PASSES,
+  SITE_AGENT_VALUE_IDS,
+  siteAgentSignsIn,
+  siteAgentValues,
+} from '@/constants/site-agent-clients'
 import type { SiteAgentClientValuesProps } from '@/types/interfaces/site-agent-clients'
 import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
 import { MoreLink } from '@repo/ui/components/more-link'
 import { Link } from 'react-router'
 
-export function SiteAgentClientValues({ client, name, mark }: SiteAgentClientValuesProps) {
+export function SiteAgentClientValues({ client, name, icon, mark }: SiteAgentClientValuesProps) {
   const items = siteAgentValues(client).map((item) =>
     item.id === SITE_AGENT_VALUE_IDS.KEY
       ? {
@@ -25,12 +30,15 @@ export function SiteAgentClientValues({ client, name, mark }: SiteAgentClientVal
 
   return (
     <SiteRowsCard
+      icon={icon}
       brand={mark}
       title={m['site.agentClient.valuesLabel']()}
       line={m['site.agentClient.valuesLine']({ client: name })}
       items={items}
     >
-      {client.keyAlone ? (
+      {siteAgentSignsIn(client) ? (
+        m['site.agentClient.valuesSignIn']()
+      ) : client.pass === SITE_AGENT_PASSES.KEY ? (
         m['site.agentClient.valuesKeyAlone']()
       ) : (
         <div className="flex grow flex-wrap items-center justify-between gap-x-4 gap-y-2">

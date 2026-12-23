@@ -36,7 +36,9 @@ import {
   botCheckHeaders,
   dashboardAuth,
   localSignInCode,
+  passwordWanted,
   rememberSignedInHint,
+  reviewSignIn,
   signInOptions,
 } from '@repo/client/lib/dashboard-auth'
 import {
@@ -140,13 +142,18 @@ export function useDashboardSignIn(): DashboardSignInState {
         { email: address, type: 'sign-in' },
         { headers: botCheckHeaders(token) },
       )
-      .then(async ({ error }) => {
+      .then(async ({ data, error }) => {
         if (error) {
           setProblem(
             error.status === DASHBOARD_SIGN_IN_TOO_MANY_STATUS
               ? DASHBOARD_SIGN_IN_TOO_MANY()
               : error.message || DASHBOARD_SIGN_IN_NOT_SENT(),
           )
+          return
+        }
+        if (passwordWanted(data)) {
+          setPassword('')
+          setStep(DASHBOARD_SIGN_IN_STEPS.PASSWORD)
           return
         }
         const shown = options.data?.devCodes ? await localSignInCode(address) : null
@@ -216,8 +223,11 @@ export function useDashboardSignIn(): DashboardSignInState {
     }
     setBusy(true)
     setProblem('')
-    void dashboardAuth.signIn
-      .email({ email: address, password })
+    const signingIn =
+      step === DASHBOARD_SIGN_IN_STEPS.PASSWORD
+        ? reviewSignIn(address, password)
+        : dashboardAuth.signIn.email({ email: address, password })
+    void signingIn
       .then(({ error }) => {
         if (error) {
           setProblem(
@@ -260,6 +270,7 @@ export function useDashboardSignIn(): DashboardSignInState {
 
   const startAgain = () => {
     setStep(DASHBOARD_SIGN_IN_STEPS.EMAIL)
+    setPassword('')
     setCode('')
     setSecond('')
     setByBackup(false)

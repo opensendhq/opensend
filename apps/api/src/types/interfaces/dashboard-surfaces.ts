@@ -138,6 +138,7 @@ export interface DashboardToolHints {
   readOnly: boolean
   idempotent: boolean
   openWorld: boolean
+  destructive?: boolean
 }
 
 export interface DashboardToolWithheld {
@@ -146,12 +147,18 @@ export interface DashboardToolWithheld {
   why: string
 }
 
+export interface DashboardToolRewrite {
+  from: string
+  to: string
+}
+
 export interface DashboardToolWording {
   description: string
   hidden: string[]
   brief: Record<string, string>
   fields: Record<string, string>
   withheld: DashboardToolWithheld[]
+  rewrites: DashboardToolRewrite[]
 }
 
 export interface DashboardServerIcon {

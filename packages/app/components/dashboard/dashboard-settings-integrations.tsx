@@ -1,5 +1,7 @@
 import { DashboardCountBadge } from '@/components/dashboard/dashboard-count-badge'
+import { DashboardSettingsAgentInstalls } from '@/components/dashboard/dashboard-settings-agent-installs'
 import { DashboardSettingsIntegrationsRow } from '@/components/dashboard/dashboard-settings-integrations-row'
+import { AGENT_INSTALL_REACHABLE } from '@/constants/agent-installs'
 import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
 import { DASHBOARD_SOON } from '@/constants/dashboard-live'
 import {
@@ -131,6 +133,7 @@ export function DashboardSettingsIntegrations() {
           icon={BRAND_ICONS.MCP}
           title={m['dashboard.settingsIntegrations.mcpServer']()}
           description={m['dashboard.settingsIntegrations.letsAnAiAgent']()}
+          action={AGENT_INSTALL_REACHABLE ? <DashboardSettingsAgentInstalls /> : undefined}
         >
           <CodeFigure
             code={mcp.code}

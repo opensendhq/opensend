@@ -236,6 +236,7 @@ export const HOMEPAGE_PROVIDER_LINKS: HomepageSiteLink[] = SITE_SENDING_WAYS.map
 
 export const HOMEPAGE_AGENT_LINKS: HomepageSiteLink[] = [
   client('claude', 'Claude', Robot, agentLede),
+  { ...client('chatgpt', 'ChatGPT', Robot, agentLede), mark: undefined },
   client('claude-code', 'Claude Code', Robot, agentLede),
   client('cursor', 'Grok Build', Robot, agentLede, 'grok-build'),
   client('codex', 'Codex', Robot, agentLede),

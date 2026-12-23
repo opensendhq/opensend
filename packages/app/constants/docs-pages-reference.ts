@@ -1,4 +1,10 @@
 import {
+  AGENT_INSTALL_CHATGPT_SECTION,
+  AGENT_INSTALL_CHATGPT_URL,
+  AGENT_INSTALL_CLAUDE_SECTION,
+  AGENT_INSTALL_CLAUDE_URL,
+} from '@/constants/agent-installs'
+import {
   DOCS_API_URL,
   DOCS_BASH,
   DOCS_CLASS,
@@ -19,6 +25,7 @@ import {
   docsCode,
   docsList,
   docsNote,
+  docsSteps,
   docsTable,
   docsText,
   docsView,
@@ -28,7 +35,12 @@ import { DOCS_VIEWS } from '@/constants/docs-views'
 import { docsAnswer, docsExample } from '@/constants/docs-examples'
 import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
-import { DOCS_MCP_CONFIG, DOCS_MCP_URL } from '@/constants/docs-snippets'
+import {
+  DOCS_MCP_CHATGPT_URL,
+  DOCS_MCP_CONFIG,
+  DOCS_MCP_URL,
+  DOCS_SERVER_BEFORE_CHATGPT,
+} from '@/constants/docs-snippets'
 import { SITE_SKILL_INSTALL } from '@/constants/site-agent-files'
 import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
 import { DASHBOARD_ASK_DISMISS, DASHBOARD_ASK_TITLE } from '@/constants/dashboard-ask'
@@ -496,6 +508,10 @@ export const DOCS_PAGE_SDK: DocsPage = {
 
 export const DOCS_PAGE_MCP: DocsPage = {
   ...DOCS_HEADS.MCP,
+  links: {
+    claudeAdd: AGENT_INSTALL_CLAUDE_URL,
+    chatgptPlugins: AGENT_INSTALL_CHATGPT_URL,
+  },
   sections: [
     {
       id: 'connect',
@@ -515,11 +531,47 @@ export const DOCS_PAGE_MCP: DocsPage = {
       ],
     },
     {
+      id: AGENT_INSTALL_CLAUDE_SECTION,
+      title: 'Add it to Claude',
+      blocks: [
+        docsText(
+          '<claudeAdd>Add to Claude</claudeAdd> opens Claude with the name and the address filled in.',
+        ),
+        docsSteps(
+          `Check that the address is \`${DOCS_MCP_URL}\`, then choose Add.`,
+          'Choose Connect. Your browser opens on the dashboard.',
+          'Pick the workspace and what Claude may do, then allow it. The page starts on sending only, so choose Everything to have every tool.',
+        ),
+        docsText(
+          'On a Team or Enterprise plan of Claude an owner first adds it for everyone, in the organization settings under Connectors, and each person then connects their own account. A free plan allows one connector of this kind. <agentClaude>The page for Claude</agentClaude> has the same steps by hand, and how to use a key instead.',
+        ),
+      ],
+    },
+    {
+      id: AGENT_INSTALL_CHATGPT_SECTION,
+      title: 'Add it to ChatGPT',
+      blocks: [
+        docsText(
+          `ChatGPT has an address of its own, \`${DOCS_MCP_CHATGPT_URL}\`, and you add it once by hand. ChatGPT decides who may add an MCP server, and in a ChatGPT workspace an admin may have to allow it first.`,
+        ),
+        docsSteps(
+          'Open <chatgptPlugins>Plugins in ChatGPT</chatgptPlugins>, choose the plus button, then Add custom MCP server.',
+          `Name it \`${PRODUCT_NAME}\`, and under Connection enter \`${DOCS_MCP_CHATGPT_URL}\`.`,
+          'Choose OAuth as the way to sign in, read the warning ChatGPT shows, then choose Create as a plugin.',
+          'Your browser opens on the dashboard. Pick the workspace, choose Everything, and allow it.',
+          `Start a new chat, type \`@\` and choose ${PRODUCT_NAME}.`,
+        ),
+        docsText(
+          `It is the same server with the same sign-in and fewer tools. Making API keys and webhooks, inviting people, changing the plan, moving from another service and the settings of a server of your own are left out, and stay in the dashboard. On a server of your own the address is \`${API_PATHS.DASHBOARD_MCP_CHATGPT}\` on that server's address, in every version after ${DOCS_SERVER_BEFORE_CHATGPT}.`,
+        ),
+      ],
+    },
+    {
       id: 'sign-in',
       title: 'Sign in from the browser',
       blocks: [
         docsText(
-          'A client can also connect with the address alone. The server answers that a sign-in is needed, and the client opens the dashboard in your browser. You choose the workspace and whether it may do everything or only send, then allow it. A key is made for that client, named after it, and handed to it. The key is on the API keys page like any other, and revoking it signs the client out. It is signed out too when you leave the workspace, when your role there can no longer make keys, or when you delete your account.',
+          'A client can also connect with the address alone. The server answers that a sign-in is needed, and the client opens the dashboard in your browser. You choose the workspace and whether it may do everything or only send, then allow it. For a client that runs in the cloud, such as Claude or ChatGPT, the page starts on sending only. A key is made for that client, named after it, and handed to it. The key is on the API keys page like any other, and revoking it signs the client out. It is signed out too when you leave the workspace, when your role there can no longer make keys, or when you delete your account.',
         ),
         docsCode(DOCS_BASH, DOCS_MCP_SIGN_IN_COMMAND),
         docsCode(DOCS_JSON, DOCS_MCP_SIGN_IN_CONFIG),
@@ -641,7 +693,7 @@ export const DOCS_PAGE_MCP: DocsPage = {
         docsList(
           `One \`POST\` to \`${DOCS_MCP_URL}\` carries a JSON-RPC 2.0 message, or a list of them, and the answer is plain JSON.`,
           `The server speaks the protocol versions ${DASHBOARD_MCP_VERSIONS.map((version) => `\`${version}\``).join(', ')}. A request whose \`MCP-Protocol-Version\` header names another one is refused with \`400\`.`,
-          'Each tool carries hints: `readOnlyHint` when it only reads, `destructiveHint` when it creates, changes, sends or removes something, `idempotentHint` when repeating it changes nothing more, and `openWorldHint` when it reaches beyond the workspace, such as by sending email or calling another service.',
+          'Each tool carries hints: `readOnlyHint` when it only reads, `destructiveHint` when it creates, changes, sends or removes something, though not when it only adds something at the address for ChatGPT, `idempotentHint` when repeating it changes nothing more, and `openWorldHint` when it reaches beyond the workspace, such as by sending email or calling another service.',
           `\`_meta\` also names what a tool does to your data, as \`${DASHBOARD_MCP_EFFECT_KEY}\`: \`read\`, \`write\`, \`send\` or \`destroy\`.`,
           `A list of messages in one request, a batch, is taken from a client that names no version or speaks ${DASHBOARD_MCP_BATCH_VERSIONS.map((version) => `\`${version}\``).join(' or ')}, and holds at most ${DASHBOARD_MCP_BATCH_MAX} messages. From \`2025-06-18\` on, MCP has no batches. Every tool call in a batch has its own row in the logs and counts as one request.`,
           'It answers `initialize`, `ping`, `tools/list` and `tools/call`. It has tools only: no resources and no prompts.',
@@ -653,7 +705,7 @@ export const DOCS_PAGE_MCP: DocsPage = {
       title: 'When something is wrong',
       blocks: [
         docsList(
-          `The client gets no answer from the address: check that it is \`${DOCS_MCP_URL}\`, with nothing after it. A client that runs in the cloud, such as Claude on the web, reaches a server of your own only at a public address on https, never at localhost.`,
+          `The client gets no answer from the address: check that it is \`${DOCS_MCP_URL}\`, with nothing after it, or \`${DOCS_MCP_CHATGPT_URL}\` for ChatGPT. A client that runs in the cloud, such as Claude on the web, reaches a server of your own only at a public address on https, never at localhost.`,
           'The client asks you to sign in again: its key was revoked, or your profile page asks programs for your two-factor code, which gives access for one hour. Sign in once more.',
           'Only a few tools are listed: the key may only send email. Disconnect the client, connect it again and allow everything.',
           'A call is refused with `forbidden`: the key may not use that tool, or it is limited to one domain. The text of the answer says which.',

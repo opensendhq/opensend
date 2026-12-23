@@ -8,6 +8,7 @@ import {
   DASHBOARD_SIGNED_IN_COOKIE,
   DASHBOARD_SIGNED_IN_VALUE,
 } from '@repo/api/constants/dashboard-auth'
+import { DASHBOARD_REVIEW_PATH } from '@repo/api/constants/dashboard-review'
 import { DASHBOARD_HTTP_METHODS } from '@repo/api/constants/dashboard-sets'
 import type {
   DashboardAuthOptions,
@@ -34,6 +35,18 @@ export const signInOptions = async (): Promise<DashboardAuthOptions> => {
 
 export const botCheckHeaders = (token: string): Record<string, string> =>
   token ? { [DASHBOARD_BOT_CHECK_HEADER]: token } : {}
+
+export const passwordWanted = (asked: unknown): boolean =>
+  typeof asked === 'object' && asked !== null && Reflect.get(asked, 'password') === true
+
+export const reviewSignIn = async (email: string, password: string) => {
+  const answer = await dashboardAuth.$fetch(DASHBOARD_REVIEW_PATH, {
+    method: DASHBOARD_HTTP_METHODS.POST,
+    body: { email, password },
+  })
+  if (!answer.error) dashboardAuth.$store.notify('$sessionSignal')
+  return answer
+}
 
 export const rememberSignedInHint = (): void => {
   document.cookie = `${DASHBOARD_SIGNED_IN_COOKIE}=${DASHBOARD_SIGNED_IN_VALUE}; Path=/; Max-Age=${DASHBOARD_SIGNED_IN_HINT_SECONDS}; SameSite=Lax`

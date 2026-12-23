@@ -27,6 +27,7 @@
     "docs:stacks": "bun test --timeout 900000 --max-concurrency 5 ./test/stacks.e2e.ts",
     "site:templates": "bun scripts/build-site-templates.ts",
     "mail:previews": "bun scripts/build-system-mail.ts",
+    "chatgpt:plugin": "bun scripts/build-chatgpt-plugin.ts",
     "billing:sync": "../../scripts/envless.sh server ${ENVLESS_ENV:-prod} bun scripts/billing-sync.ts",
     "secrets:push": "../../scripts/envless.sh server prod sh -c 'CLOUDFLARE_API_TOKEN=\"${CLOUDFLARE_API_TOKEN:-$CLOUDFLARE_ADMIN_TOKEN}\" bun scripts/push-secrets.ts --push'",
     "db:migrate:prod": "../../scripts/on-node.sh node_modules/.bin/wrangler d1 migrations apply opensend --remote -c wrangler.dashboard.jsonc",

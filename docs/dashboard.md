@@ -113,6 +113,7 @@ the API's commands name `server`, the site's `web` and the app's `dashboard`. It
 | `NEXTMAIL_API_URL`, `PLATFORM_TENANCY` | empty | empty | Optional: another platform address, and `shared` for one key for every workspace |
 | `NEXTMAIL_WEBHOOK_SECRET` | set | set | The signing secret of the platform's webhook at `/webhooks/nextmail`, which hears what became of the product's own mail (The product's own mail). Empty refuses every event |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | empty | set | The two sign-in providers |
+| `REVIEW_EMAIL`, `REVIEW_PASSWORD` | empty | the owner sets them before a listing is reviewed | The one account of our cloud that signs in with a password (The review account, below) |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | empty | set | Cloudflare Turnstile in front of the sign-in code. The check is on only while both have a value (Signing in, below) |
 | `IP2GEO_API_URL`, `IP2GEO_SECRET_KEY` | empty | set | ip2geo, which places the network address of a visit (Visits, below). While either is empty the place comes from Cloudflare |
 | `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET` | production's | set | Billing |
@@ -398,12 +399,12 @@ files of the same names under `types/interfaces` and `types/types`.
 
 | Section | Component | Tone | Shape |
 | --- | --- | --- | --- |
-| Hero | `HomepageHero` | blue | A pixel field as wide as the window (`docs/design-system.md`, Tones and pixels) behind the tag "Open source Resend alternative" (`HomepageSourceTag`), a link to the repository with GitHub's mark in its tile, Resend's mark in the colour of the words before the name (the owner placed both on 2026-12-22) and the star count, the headline "Email for developers, agents and marketing teams", a description of the product in two paragraphs of one line each (`homepage.hero.lede` and `homepage.hero.ledeHost`: what it is, then how far it goes and where it runs; the owner asked for two on 2026-12-22, and one of about 85 characters stays on its line from 820 pixels up) and one row: Get started as a split button (`HomepageGetStarted`), whose second half opens a hard-edged menu, "Set it up from your agent": the sentence to paste, a Copy row, four coding agents as links to their pages and "6 more agents". That half shows three agent marks beside its arrow, and they turn through every agent that has a mark (`HomepageMarkTicker`, `HOMEPAGE_START_MARKS`), so that the button says what the menu holds: the owner asked for that when he saw a bare arrow. Beside it Self-host (`HomepageInstall`), one button in the outline look, whose own marks are those of Docker, Hetzner, DigitalOcean and Coolify. No line divides either button, the owner's word of 2026-12-22: both halves of Get started light up together under the pointer, and the arrow or the caret that moves says which one a click will reach. Self-host opens a panel under itself with every way to run the server (The Self-host button, below). The owner asked for it on 2026-12-22, and it took the place of the words "or self-host on" with a row of host marks that led to the self-hosting page. The hero has no "Star on GitHub" button: the star count is in the tag, where he asked for it. The two paragraphs are general on purpose: on 2026-12-22 he asked for a description of the product there, and not an explanation of its details. Then the console in a window that rises from the foot of the section, with `FigureTabs` over it (Emails, Templates, Automations, Metrics, Domains; he asked for the second and the third on 2026-12-22) and two stickers on its top edge: the MCP server with the number of its tools (`HOMEPAGE_AI_TOOLS`), the larger one since the owner said on 2026-12-22 that MCP is the main one there, and the SDK with the number of its languages (`DESIGN_SYSTEM_API_SDK_LANGUAGES`). Both numbers are counted from the lists, and no sticker repeats the star count of the tag |
+| Hero | `HomepageHero` | blue | A pixel field as wide as the window (`docs/design-system.md`, Tones and pixels) behind the tag "Open source Resend alternative" (`HomepageSourceTag`), a link to the repository with GitHub's mark in its tile, Resend's mark in the colour of the words before the name (the owner placed both on 2026-12-22) and the star count, the headline "Email for developers, agents and marketing teams", a description of the product in two paragraphs of one line each (`homepage.hero.lede` and `homepage.hero.ledeHost`: what it is, then how far it goes and where it runs; the owner asked for two on 2026-12-22, and one of about 85 characters stays on its line from 820 pixels up) and one row: Get started as a split button (`HomepageGetStarted`), whose second half opens a hard-edged menu, "Set it up from your agent": the sentence to paste, a Copy row, four coding agents as links to their pages and "7 more agents". That half shows three agent marks beside its arrow, and they turn through every agent that has a mark (`HomepageMarkTicker`, `HOMEPAGE_START_MARKS`), so that the button says what the menu holds: the owner asked for that when he saw a bare arrow. Beside it Self-host (`HomepageInstall`), one button in the outline look, whose own marks are those of Docker, Hetzner, DigitalOcean and Coolify. No line divides either button, the owner's word of 2026-12-22: both halves of Get started light up together under the pointer, and the arrow or the caret that moves says which one a click will reach. Self-host opens a panel under itself with every way to run the server (The Self-host button, below). The owner asked for it on 2026-12-22, and it took the place of the words "or self-host on" with a row of host marks that led to the self-hosting page. The hero has no "Star on GitHub" button: the star count is in the tag, where he asked for it. The two paragraphs are general on purpose: on 2026-12-22 he asked for a description of the product there, and not an explanation of its details. Then the console in a window that rises from the foot of the section, with `FigureTabs` over it (Emails, Templates, Automations, Metrics, Domains; he asked for the second and the third on 2026-12-22) and two stickers on its top edge: the MCP server with the number of its tools (`HOMEPAGE_AI_TOOLS`), the larger one since the owner said on 2026-12-22 that MCP is the main one there, and the SDK with the number of its languages (`DESIGN_SYSTEM_API_SDK_LANGUAGES`). Both numbers are counted from the lists, and no sticker repeats the star count of the tag |
 | Stack | `HomepageWorksOn` | | One strip. On the left "Open source stack. Your server or ours.", a link to the self-hosting page. On the right the parts it is made of and the places it runs, each a mark in a tile (`HomepageStackMark`), moving slowly in a loop (`HOMEPAGE_STACK_PARTS` in `constants/homepage-stack.ts`: Bun, Hono, React Router, SQLite, Better Auth, Cloudflare Workers, the platform, then the hosts of `HOMEPAGE_INSTALL_HOSTS`: Hetzner, DigitalOcean and Fly.io). The list is drawn twice and moved by `animate-marquee-x` (`packages/ui/styles/globals.css`); the second copy is hidden from screen readers, the strip stops under the pointer, and it stands still for a reader who asked for less motion. It replaced, on 2026-12-06, the two rows that named the platform, "Your server" and the one-click hosts |
 | Send | `HomepageSend` | blue | `StepList` of the four ways to call (`HOMEPAGE_DOOR_STEPS`: SDK, API, CLI, MCP) beside a `FigureStage` with tabs for the kind of email (`HOMEPAGE_SEND_KIND_ENTRIES`: transactional, marketing, template, scheduled), the call being typed and the email landing, then four facts in a strip (`HomepageFacts`) |
 | Templates | `HomepageTemplates` | amber | A stage with six ready-made templates, each drawn by the API in another of its looks (`HomepageTemplateGallery`, `SITE_STARTERS`), beside four facts as a list with icon tiles (`HomepageFactList`) |
 | AI | `HomepageAi` | violet | "AI first.": the tag, one sentence and a link to the assistant's page beside four facts as a list (`HOMEPAGE_AI_FACTS`). Then one wide stage (`HomepageAiBuild`): the assistant's own panel pieces (`AskMessage`, `AskActionCard`, `AskComposer` with the page-context chip) running a request for a welcome email, two reads with their real tool names and the proposal "Create the template Welcome", beside the design it proposes (`HomepageAiCanvas`), whose five blocks turn from dotted bars into the email one after another. Confirm works, and marks the design Created. Then four strip cards on where the AI is (`HOMEPAGE_AI_PLACES`), with the number of tools counted from the generated method index |
-| MCP | `HomepageAgents` | violet | A `ToneBand` with the heading, "Connect your agent", the address of the MCP server with a copy button, the ten clients as links and the MCP file. Then one wide stage (`HomepageMcpRun`): an agent's window where a request is typed and a tool is called, joined to the console's window, which shows what the call did. Then four `StripCard`s (`HomepageFactCards`) |
+| MCP | `HomepageAgents` | violet | A `ToneBand` with the heading, "Connect your agent", the address of the MCP server with a copy button, the eleven clients as links and the MCP file. Then one wide stage (`HomepageMcpRun`): an agent's window where a request is typed and a tool is called, joined to the console's window, which shows what the call did. Then four `StripCard`s (`HomepageFactCards`) |
 | Developers | `HomepageDevelopers` | neutral | Two stages side by side: a webhook delivery being retried until the endpoint answers (`SiteWebhooksAttempts`, the figure of the webhooks page) and the sandbox, a table of emails to test addresses that each end the way their name says (`HomepageSandbox`). Then four facts in a strip |
 | Console | `HomepageShowcase` | the open tab's | `FigureTabs` over one wide stage: Editor, Automations, Broadcasts, Metrics and Assistant (`HOMEPAGE_PRODUCT_ENTRIES`). The section takes the tone of the open tab |
 | Features | `HomepageFeatures` | neutral | Every feature, fifteen of them, in a grid of three, each a cell with its icon in a tile of its family's colour, its name and one sentence, linked to its page (`HOMEPAGE_FEATURE_IDS`, read from the site map, coloured by `siteFeaturesTone`): the email API, migrating from Resend, templates, webhooks, inbound mail, test mode, broadcasts, audiences, automations, domains, suppressions, SMTP, API keys, metrics and logs. Test mode is the sandbox, whose page is titled Sandbox, so `HOMEPAGE_FEATURE_TITLES` names its cell. A page marked `soon` in the site map shows the Soon badge, and none is marked. Pointing at a cell lifts the tile on a hard shadow, wiggles the icon once and shows a pixel corner in the same colour (`docs/design-system.md`, Tones and pixels) |
@@ -498,8 +499,8 @@ agents as links to their pages. The menu lines up with the left edge of the butt
 it reads when it opens, and hangs below it as the Self-host panel does. The agents in the menu are
 `HOMEPAGE_PROMPT_AGENT_IDS`, four coding agents with a mark (`BRANDS` in
 `packages/ui/constants/docs.ts`, drawn by `LanguageMark`): Claude Code, Grok Build (the id
-`cursor`, with the mark `grok-build`), GitHub Copilot and Gemini CLI. The other six are behind
-"6 more agents", which opens the page of all ten. The MCP band shows the same marks before the names it has them
+`cursor`, with the mark `grok-build`), GitHub Copilot and Gemini CLI. The other seven are behind
+"7 more agents", which opens the page of all eleven. The MCP band shows the same marks before the names it has them
 for. A mark takes the colour the icon set gives it, with two exceptions. Fly.io's is drawn in the
 purple of its own logo file (`BRAND_FLY_PURPLE`), which the owner asked for, since the set's
 colour for it is a navy that reads as black. Better Auth's, white in the set, is drawn black
@@ -890,7 +891,7 @@ a click. A page that is opened by its address never shows it (Pages made at buil
 taken away while the scripts load).
 The components are in `components/site/pages/`, one file per page (`site-<slug>.tsx`) with its
 figures beside it, its values in `constants/site-<slug>.ts` and its copy under `site.<page>` in
-`en.json`. The ten client pages under `/agents/:client` are one component, `SiteAgentClient`,
+`en.json`. The eleven client pages under `/agents/:client` are one component, `SiteAgentClient`,
 fed by `SITE_AGENT_CLIENTS`.
 
 A page is built from the kit in `components/site/`:
@@ -1008,12 +1009,12 @@ What the groups hold:
   the Features menu, from the footer and from each other, and their share pictures follow every
   other card of `shareCards()` except those of `SHARE_CARD_APPENDED_PATHS`, which come last. A card
   added at the end moves no other card to another colour, since the colour follows the place.
-- **AI** (`/agents`, ten clients, `/features/ask-anything`). A client page gives the exact entry
+- **AI** (`/agents`, eleven clients, `/features/ask-anything`). A client page gives the exact entry
   for that client: a command, a file or the steps in its app, with the address of this
-  installation's own MCP server filled in (`mcpAddressOf(BACKEND_URL)`). Every
-  step of another company's product was taken from that company's own documentation on the day
-  in `SITE_AGENT_CHECKED`, the page says so and links to it, and where that documentation is
-  silent the page says that instead of guessing (how Bolt sends a key, whether Gemini CLI fills
+  installation's own MCP server filled in (`siteAgentAddress`, ChatGPT's own address on its page).
+  Every step of another company's product was taken from that company's own documentation on the day
+  in `SITE_AGENT_CHECKED`, or on the client's own day (`checked`), the page says so and links to it,
+  and where that documentation is silent the page says that instead of guessing (how Bolt sends a key, whether Gemini CLI fills
   a variable in a header). A client that calls from its own cloud is told that it needs a public
   https address. Since 2026-12-17 each client is shown with its own mark, at the owner's word
   that day ("i would love here to have the ai icons"): beside its name in the AI menu, on its
@@ -1022,15 +1023,21 @@ What the groups hold:
   map). Since 2026-12-22 the tag of its page says its name with the mark in its own colours,
   where it said AI with the mark in white, and the card on `/agents` has the mark in a tile
   beside the name. Codex is shown with OpenAI's mark, and so is ChatGPT in the copy menu of a
-  docs page.
+  docs page. ChatGPT's own page, its card and the menus show a robot and the name in words, because
+  OpenAI's rules for a plugin leave its logo out (ChatGPT's directory, below): its link names no
+  `mark`, so it is not among the marks that turn on the homepage either.
   The hero of a client page holds what to paste (`SiteAgentClientValues`, a `SiteRowsCard`): the
   address of the MCP server, the header and its value, each with a button that copies it, and
   the key marked as the part to replace. The owner found the first version too plain that day
   ("no copy ... they should be better, highlighted in colour"). It follows the client's own
-  steps, so it gives the key alone, with no header and no word Bearer, to the four that take it
-  that way (`keyAlone`: Claude, v0, Bolt and Lovable).
-  The ten pages were read against each company's documentation again on 2026-12-17
-  (`SITE_AGENT_CHECKED`). Claude's dialog now asks for a sign-in method and adds the word
+  steps: `pass` on a client says whether it takes the key in a header, the key alone, with no header
+  and no word Bearer (v0, Bolt and Lovable), or a sign-in (`SITE_AGENT_PASSES`).
+  Claude and ChatGPT are shown by signing in since 2026-12-23, when ChatGPT got its page. The card
+  then holds the address and the word OAuth, the second step is the page that asks what the client
+  may do in place of making a key, and the facts, the controls and the questions follow
+  (`siteAgentSignsIn`). Claude still takes a key, as its fourth step and a note say.
+  The ten pages of that day were read against each company's documentation again on 2026-12-17
+  (`SITE_AGENT_CHECKED`), and ChatGPT's on 2026-12-23. Claude's dialog now asks for a sign-in method and adds the word
   Bearer itself, so its steps say to paste the key alone, with a note for the other form of
   the dialog. Gemini CLI fills a variable in every string of its settings, so its entry holds
   no key, and its command writes to the person's own settings (`--scope user`). Bolt turns a
@@ -1040,6 +1047,17 @@ What the groups hold:
   the page itself name Grok Build, with the mark from Grok's own file (`BRAND_GROK`), and the
   page has a note that it was Cursor. Its address stays `/agents/cursor`, so every link to it
   still works: a link of the site map names a mark of another id in `mark`.
+  **The install links** (`constants/agent-installs.ts`) came on 2026-12-23, when the owner asked for
+  links that install the server in both. The hero and the first step of Claude's page have Add to
+  Claude, which opens Claude's own form with the name and the address filled in and works without a
+  listing. ChatGPT's page has Open Plugins in ChatGPT, since OpenAI documents no link that fills its
+  form in, with the steps by hand under it. Both are in the docs too (`/docs/mcp`, Add it to Claude
+  and Add it to ChatGPT), and on the MCP row of Settings, Integrations
+  (`DashboardSettingsAgentInstalls`), where Add to ChatGPT opens that part of the docs. The app leaves
+  the two out where its address is not https, as in local development, because both clients call from
+  their own cloud (`AGENT_INSTALL_REACHABLE`). Once a listing is public, its address takes the place of
+  the link: `https://claude.ai/directory/connectors/<slug>` for Claude, and for ChatGPT the address
+  the plugin has in ChatGPT.
 - **Self-host** (`/self-host`, `/cloud-or-self-host`, `/providers/<platform>`,
   `/providers/engine`, `/providers/openemail`, `/providers/cloudflare`). A server of
   one's own, as `apps/server`
@@ -1291,7 +1309,8 @@ What the groups hold:
   name from the config), the service is offered in every country with no country's law and no
   court chosen, and he accepts no responsibility, so the software, the service and the site come
   as they are, with no warranty and no liability as far as the law allows. The privacy page names
-  every service that receives data, the cookies, how long each thing is kept, the grounds and the
+  every service that receives data and, since 2026-12-23, the programs a person allows
+  (`site.privacy.othersPrograms`), the cookies, how long each thing is kept, the grounds and the
   rights a person has, and has a section on signing in with Google or GitHub: the scopes asked for
   (`openid`, `email`, `profile`; `read:user`, `user:email`), that the access tokens are stored
   encrypted and used for nothing else, the Limited Use statement Google asks for, and how to take
@@ -1671,7 +1690,8 @@ with `__Secure-`. It is `HttpOnly`, set for the API's own host, lasts 30 days
 
 There is no password and no separate sign-up: the first time an address is proved, the account is
 made. `GET /v1/sign-in/options` tells the page which ways are on. An account with two-factor
-authentication on gives a code from its app as well (Two-factor authentication, below).
+authentication on gives a code from its app as well (Two-factor authentication, below). One account
+of our cloud is the exception, and nobody but a reviewer meets it (The review account, below).
 
 A server of one's own has a fourth way in, and three things more (Hosting, On a server of one's
 own). None of them is on in our cloud:
@@ -1779,6 +1799,7 @@ What the Worker needs:
 | `SITE_URL` | The site's origin, allowed beside `APP_URL` |
 | `COOKIE_DOMAIN` | The domain the API and the site share. Only the two markers are set for it (`<slug>_signed_in`, and `<slug>_two_factor` while a second step waits): the session cookie stays on the API's own host |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Optional. A provider is offered only while both of its values are set |
+| `REVIEW_EMAIL`, `REVIEW_PASSWORD` | Optional. The address and the password of the review account, which is there only while both are set (The review account, below) |
 | `AUTH_DEV_CODES` | `on` shows the email code on the sign-in page, which reads it from `GET /v1/sign-in/dev-code`. It only works on `localhost` and only while no mail service is connected, and a server of one's own refuses to start with it unless `SERVER_HOST` is an address of that machine. `bun run dev:contributor` turns it on, and `bun run dev:dashboard` forces it off |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Optional. The two keys of one Cloudflare Turnstile widget. While both are set, asking for a sign-in code needs a passed check |
 | `IP2GEO_API_URL`, `IP2GEO_SECRET_KEY` | Optional. The address of ip2geo (with or without `https://`) and its key. While both are set, a visit is placed by ip2geo |
@@ -1794,7 +1815,8 @@ Rules the code holds, each with a test in `test/dashboard-auth.test.ts`:
 - **Only the ways in we offer answer.** Better Auth brings many more addresses than the product
   uses (a sign-up with a password, a new address for the account, a code that resets a password
   and others). Since 2026-12-23 `/v1/auth/*` answers only what `DASHBOARD_AUTH_OPEN_PATHS` lists,
-  and `DASHBOARD_AUTH_PASSWORD_PATHS` where passwords are on (`constants/dashboard-auth.ts`).
+  `DASHBOARD_AUTH_PASSWORD_PATHS` where passwords are on (`constants/dashboard-auth.ts`), and the
+  address of the review account while there is one.
   Every other address is a 404 before the library sees it. A code is mailed only to sign in, and
   a provider sign-in that brings an `idToken` of its own is refused (`way_not_offered`), because
   it would pass the state check below. A new provider needs its callback on that list, and
@@ -1865,6 +1887,41 @@ Rules the code holds, each with a test in `test/dashboard-auth.test.ts`:
 - **The site is told that a browser is signed in, and nothing more.** The marker described below
   is set with the session cookie, lasts as long, is cleared with it and names nobody. It is the
   only one of the two that a page can read.
+
+### The review account
+
+Whoever reviews a listing of the product, such as OpenAI for ChatGPT's directory, is given an address
+and a password. They can receive no code and use no account of ours at Google or GitHub, and an app
+their reviewer cannot sign in to is sent back. On 2026-12-23 the owner was asked how they get in and
+chose what similar products do. Clerk has it built in as its app review account, and the products
+found that day that were built for such a review do the same: one ordinary account with a fixed
+address and a long password, checked on the server, while everyone else signs in as before
+(`lib/dashboard/review-account.ts`, `constants/dashboard-review.ts`).
+
+- **It is there only while `REVIEW_EMAIL` and `REVIEW_PASSWORD` are both set**, the address is an
+  email address and the password has 24 characters or more (`DASHBOARD_REVIEW_PASSWORD_MIN`).
+  Otherwise its route is a 404 and that address gets a code like any other. Where accounts have
+  passwords of their own (`AUTH_PASSWORDS`) it is never there, and `apps/server` does not hand the
+  two values on, because an owner makes a reviewer an account there like any other.
+- **The reviewer uses the page everyone uses.** Asking for a code for that address mails nothing and
+  answers `password: true` (`DASHBOARD_REVIEW_ASKED`), and the page then asks for the password where
+  it would ask for the code. The answer comes after the bot check and before the caps on codes, so
+  neither those nor a mail service that is down keep a reviewer out. The sign-in options do not say
+  that the account exists, and nobody else sees a difference.
+- **`POST /v1/auth/sign-in/review` takes the address and the password** and compares both at once,
+  signed with `AUTH_SECRET`, so the time an answer takes tells nothing. The first right pair makes the
+  account and its workspace, and every one makes a session like any other way in. Tries are capped as
+  those of a password are (`passwordAdmitted`, above): ten in fifteen minutes from one network, a
+  hundred from all of them.
+- **It is an ordinary account.** It has no role, the admin panel does not know it, and two-factor
+  asks for its code if somebody turns it on (an operator can turn it off). If somebody moves it to
+  another address, the next sign-in makes a new, empty account.
+- **The login goes into the form of the review and nowhere else**: not into this repository, the
+  plugin or a chat. Its address is best one that nobody would guess. Both values stay set after an
+  approval, because every new version is reviewed again. A new password is a new value in envless and
+  `bun run secrets:push`, and "Sign out everywhere else" in the account ends the sessions of the old.
+
+`test/dashboard-review-account.test.ts` holds this.
 
 ### Two-factor authentication
 
@@ -2591,6 +2648,7 @@ what was saved (The email API, Image hosting). From the list in
 | tRPC | `domains.create`, for the web app | `trpc/dashboard/index.ts` |
 | OpenAPI 3.1 | `GET /v1/openapi.json`, no credential needed. Each operation carries `x-scope`, `x-effect`, `externalDocs` (its page under `/docs/api`, when the API knows the site's address, `ports.siteUrl`), `x-sdk` for the SDK's methods, `x-tool` and `x-command` for tools, and an optional `Idempotency-Key` header where the input takes `idempotencyKey`; the document has `externalDocs` to `/docs/api` on the same condition | `lib/dashboard/openapi.ts` |
 | MCP | `POST` to the MCP server's address (The address of the MCP server), one tool per method (`domains_create`) | `lib/dashboard/mcp.ts` |
+| MCP for ChatGPT | `POST` to the address beside it, with the tools ChatGPT's directory allows (ChatGPT's directory) | `lib/dashboard/chatgpt-tools.ts`, and the file above |
 | An MCP client | The connection the assistant uses | `lib/dashboard/mcp-client.ts` |
 | The method list | `GET /v1/methods`, `methods.list` | `lib/dashboard/catalog.ts` |
 | The docs panel on every page | The docs button, or D | Reads `methods.list` |
@@ -2657,7 +2715,8 @@ The MCP endpoint is the streamable HTTP transport answered with plain JSON: `ini
   (`readOnlyHint`) or it changes something (`destructiveHint`). There is no third kind since
   2026-12-22, because Claude's directory asks for one of the two on every tool (Claude's directory,
   below): until then a tool that only added something, such as a new contact, had neither. A
-  `PATCH`, a removal and a cancel are idempotent as well, and a send is open-world. Whatever sends
+  `PATCH`, a removal and a cancel are idempotent as well, and a send is open-world. The address for
+  ChatGPT does tell the two apart, because OpenAI asks for it (ChatGPT's directory, below). Whatever sends
   real mail is a send: `emails.send` and `emails.batch`,
   `broadcasts.send`, `events.send`, enrolling someone in an automation and testing one, and,
   since 2026-12-13, the test of a broadcast and of a template and a retried run, which were
@@ -2684,7 +2743,8 @@ The MCP endpoint is the streamable HTTP transport answered with plain JSON: `ini
   name for a tool that sends any request, and `q` finds a verb too. `account_get` leaves out what
   only a signed-in person is told. A tool that takes
   an address (`url`) ends its description with the page that documents it, which the directory asks
-  for. The REST API, the SDKs and the command line keep the method as it is.
+  for. `rewrites` changes the words of a refusal, which only the tools for ChatGPT use. The REST API,
+  the SDKs and the command line keep the method as it is.
 - No tool overrides an opt-out. Claude's directory sent the server back for it on 2026-12-22: a
   switch that leaves opt-outs aside, or subscribes people again, may not be in a tool. So
   `asTool.withheld` names the values a tool does not take (`respectUnsubscribes: false` and a step
@@ -2738,10 +2798,16 @@ it"). Until then it was `/v1/mcp` on the API.
   `PRODUCT_MCP_URL` for the API of our cloud and `<apiUrl>/mcp` for any other. The site, the docs,
   the sign-in and the command line all call it, so no address of MCP is written beside it, and no
   value of envless holds one.
+- **A second address, for ChatGPT.** `https://mcp.opensend.sh/chatgpt`, and `/mcp/chatgpt` on every
+  other copy (`chatgptAddressOf`), is the same server with the same sign-in and fewer tools
+  (ChatGPT's directory, below). A sign-in there names that address as what it is for. A server of
+  one's own answers it in every version after 0.4.0 (`DOCS_SERVER_BEFORE_CHATGPT`), which came out
+  before the address was made.
 - **One Worker answers both hosts.** `mcp.opensend.sh` is a second custom domain of `opensend-api`,
   attached through the Cloudflare API as `api.` is. `apiRouteOf` (`lib/dashboard/mcp-route.ts`)
   picks the route from the host and the path before Hono looks for one: on the MCP host the root is
-  the MCP server, the two `/.well-known/` documents of the sign-in answer, `/favicon.ico` leads to
+  the MCP server and `/chatgpt` the one for ChatGPT, the `/.well-known/` documents of the sign-in and
+  OpenAI's proof of the domain answer, `/favicon.ico` leads to
   the site's icon, for a program that shows one beside the address, and everything else is 404, so
   no method of the API is reachable there. On the API's host `/mcp` is 404.
 - **The address before it.** `/v1/mcp` (`API_PATHS.DASHBOARD_MCP_BEFORE`) answers until the command
@@ -2787,6 +2853,71 @@ plan: the server as an MCP connector, and the plugin.
 
 - **After a listing**, a material change of what the tools do, of their descriptions or of what is
   kept has to be told to Anthropic, who may review it again.
+
+#### ChatGPT's directory
+
+On 2026-12-23 the owner asked for the same in ChatGPT. OpenAI lists plugins, for ChatGPT and Codex: a
+small package that names one MCP server and carries at least one skill. The rules were read that day at
+`developers.openai.com/plugins` (`deploy/submission`, `plugin-guidelines`, `deploy/submission-errors`,
+`deploy/app-review`) and `openai.com/brand`. It is not submitted yet.
+
+- **An address of its own**, because the two directories ask for different things and Claude's list was
+  already reviewed. `chatgptToolMethods()` (`lib/dashboard/chatgpt-tools.ts`) builds its tools from the
+  same methods, with what `constants/chatgpt-tools.ts` says. `test/chatgpt-tools.test.ts` holds all of
+  it.
+  - **What it leaves out.** OpenAI refuses a plugin that asks for or hands out a credential, or that
+    sells credits, plans or a way to them. So it has no tool for API keys, billing, moving from another
+    service (which takes that service's key) or the settings of a server of one's own, none that makes
+    a webhook (its secret is shown once), none that changes who is in a workspace, and not the list of
+    methods or the upload of a file as text. 114 of the 136 tools are left. A new method is a tool
+    there too, unless its name or its namespace joins those lists.
+  - **Its hints.** OpenAI wants `destructiveHint: false` on a tool that only adds something, and
+    `openWorldHint` on one that can reach strangers. `CHATGPT_ADDING_METHODS` and
+    `CHATGPT_REACHING_METHODS` name them. Adding a contact counts as reaching, because an automation
+    may answer it with an email, and the four tools that can start one say so.
+  - **The size of one tool.** ChatGPT refuses a server with a tool of more than 5,000 tokens. That is
+    in its forum and not in its documentation, and `automations_create` had 5,406, so the shapes in it
+    that another tool writes out are briefed there. The test fails past `CHATGPT_TOOL_BYTES_MAX`.
+  - **No upsell.** A refusal at a limit says what to do and leaves out the larger plan
+    (`CHATGPT_REWRITES`).
+- **The plugin** is `plugins/chatgpt`: `plugin.json` with the listing, five review cases that work and
+  three that must not, and the release notes, `mcp.json` with the address and the sign-in, the logo
+  and one skill, written by hand. `test/chatgpt-plugin.test.ts` holds it to OpenAI's limits, to the
+  config and to tools that exist. Its `mcp.json` follows OpenAI's guide, which puts the sign-in where
+  the public schema of plugins knows no field. The ZIP to upload, and one reason for each hint of each
+  tool in case the form asks (its guidelines say it no longer does, its list of errors says it does):
+
+  ```bash
+  cd apps/api && bun run chatgpt:plugin ~/Desktop
+  ```
+
+- **Submitting**, by the owner at `platform.openai.com/plugins`, in a project without EU data residency
+  and under a developer identity OpenAI has verified:
+  1. Upload the ZIP. Under MCPs, Connect, sign in as the reviewer will and choose Everything: the page
+     starts on sending only (Signing in a program), and OpenAI lists the tools of that sign-in.
+  2. Put the token it shows into `OPENAI_DOMAIN_PROOF` (`constants/openai-domain.ts`) and push. The MCP
+     host then answers it at `/.well-known/openai-apps-challenge`, as plain text, and 404 until then.
+     The token is public.
+  3. Set up the review account (The review account, above), because the reviewer signs in with a
+     password alone, with no code and no link. `openssl rand -base64 24` makes a password that is long
+     enough. `REVIEW_EMAIL` and `REVIEW_PASSWORD` go into envless, in `prod` of the `server` project, and
+     stay empty in `local`. `bun run secrets:push` or a push hands them to the Worker. Then sign in with
+     them once in a private window, which makes the account, and put the login into the form.
+  4. The workspace of the reviewer needs what the cases ask for: a verified domain, an audience named
+     Newsletter, and one email sent to `bounced@opensend.test`.
+  5. Run the eight cases in ChatGPT, record them, enter the address of the video and submit.
+- **After the approval** nothing is public until Publish plugin is pressed. OpenAI asks to write to
+  `press@openai.com` before a press release or a public announcement. The portal then shows the
+  listing's address (`https://chatgpt.com/plugins/plugin_asdk_app_<id>` in OpenAI's examples), which
+  becomes `AGENT_INSTALL_CHATGPT_URL`. People find the plugin by its exact name: the first pages of the
+  directory show only what OpenAI picks. OpenAI scans the tools again every day by itself. A change to
+  the listing or the skill needs a higher `version` and a new ZIP, and a change of the address or the
+  sign-in makes everyone connect again.
+- **Its name.** OpenAI's rules allow ChatGPT in words, never its logo, and no "official", "partner" or
+  "powered by".
+- **The privacy policy** says what OpenAI's rule 4.1 asks for: what is collected, why, who receives it,
+  how long it is kept and what a person controls. ChatGPT is among those who receive it
+  (`site.privacy.othersPrograms`).
 
 A client that sends no key is told where to sign in (`WWW-Authenticate`) and can sign in through the
 browser instead (Signing in a program).
@@ -8503,7 +8634,7 @@ API key made for it.
 
 | Address | Does |
 | --- | --- |
-| `/.well-known/oauth-protected-resource` | On the API's address, which server signs in for the API. On `mcp.opensend.sh`, which one signs in for MCP. Where MCP is at `/mcp`, that is `/.well-known/oauth-protected-resource/mcp` |
+| `/.well-known/oauth-protected-resource` | On the API's address, which server signs in for the API. On `mcp.opensend.sh`, which one signs in for MCP. Where MCP is at `/mcp`, that is `/.well-known/oauth-protected-resource/mcp`. For ChatGPT's address, `/chatgpt` follows either |
 | `/.well-known/oauth-authorization-server` | The endpoints below, PKCE `S256`, public clients only, scopes `full` and `sending` |
 | `POST /v1/oauth/register` | Dynamic client registration |
 | `GET /v1/oauth/authorize` | Checks the request and sends the browser to the consent page; a broken request is answered by the API itself (400) unless the redirect is on this computer |
@@ -8642,8 +8773,8 @@ resource that no area names yet lands in "More", so a new one never disappears.
 MCP pages of prose keep their addresses (`/docs/sdk`, `/docs/cli`, `/docs/mcp`) and open their
 own tabs. The command line's tab has four pages of prose (`constants/docs-pages-cli.ts`): the
 command line, sign in and profiles, commands and input, output and scripts. The MCP page has a
-section on the skill for an agent that writes the code of an app (Pages made at build time, A skill
-for an agent that writes code).
+section for Claude and one for ChatGPT, each with its install link, and one on the skill for an agent
+that writes the code of an app (Pages made at build time, A skill for an agent that writes code).
 
 **A page loads its own text.** Since 2026-12-22 a guide no longer brings the text of every other one:
 `DOCS_PAGE_LOADERS` (`constants/docs-page-loaders.ts`) has a line for each address, `DocsTopicPage`
@@ -8913,7 +9044,8 @@ change.
 it up, an outline button that opens its section of the guide in a new tab, at
 `SITE_SURFACE_ORIGIN` before `DOCS_PATHS.CONNECTIONS`, so the app links to the site by address and
 imports no docs page (`DASHBOARD_SETTINGS_CONNECTIONS` in `constants/dashboard-settings.tsx`).
-Nothing on the tab says a connection is made, since there is nothing to connect.
+Nothing on the tab says a connection is made, since there is nothing to connect. The MCP server's row
+has Add to Claude and Add to ChatGPT (The pages behind the menus, the install links).
 
 **Walkthroughs.** On 2026-12-07 the owner asked for guides that show the real screens while they
 explain them, then on 2026-12-10 for all of the docs and on 2026-12-11 "robustly everywhere". Every
@@ -9696,7 +9828,7 @@ file. A full build takes about twenty seconds.
   homepage, every page of the site map, every guide of the docs, every resource of the API
   reference, the roots of the SDK and MCP references, the templates and the blog, and since
   2026-12-22 each topic and each tag of the blog and each quickstart and migration guide: 174 cards
-  that day, and 176 since 2026-12-23, when each author got one. A card is the
+  that day, and 177 since 2026-12-23, when each author and ChatGPT's page got one. A card is the
   tone ground with the pixel cloud and one hard-edged plate: the logo, a stamp with the
   section, the page's title and its first line (`SiteShareCard`). There is room for two lines of
   it, so one over 144 characters (`SHARE_CARD_LEDE_MAX`) ends after the last sentence that fits.

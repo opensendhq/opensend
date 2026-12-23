@@ -8,6 +8,7 @@ import type { DashboardSignInStep } from '@/types/types/dashboard-sign-in'
 
 export interface DashboardSignInSteps {
   EMAIL: 'email'
+  PASSWORD: 'password'
   CODE: 'code'
   SECOND: 'second'
 }

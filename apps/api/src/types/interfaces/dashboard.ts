@@ -1012,6 +1012,7 @@ export interface DashboardPersonChanges {
 
 export interface DashboardCodeAsked {
   success: boolean
+  password?: boolean
 }
 
 export interface DashboardAuthOptions {
@@ -1392,6 +1393,8 @@ export interface DashboardEnv {
   SITE_URL?: string
   AUTH_SECRET?: string
   AUTH_DEV_CODES?: string
+  REVIEW_EMAIL?: string
+  REVIEW_PASSWORD?: string
   GOOGLE_CLIENT_ID?: string
   GOOGLE_CLIENT_SECRET?: string
   GITHUB_CLIENT_ID?: string

@@ -54,9 +54,9 @@ export const HOMEPAGE_AGENT_CLIENTS: HomepageSiteLink[] = [
 export const HOMEPAGE_PROMPT_MORE: number =
   HOMEPAGE_AGENT_CLIENTS.length - HOMEPAGE_PROMPT_AGENTS.length
 
-export const HOMEPAGE_START_MARKS: string[] = HOMEPAGE_AGENT_CLIENTS.map(
-  (link) => link.mark ?? link.id,
-).filter((mark) => BRANDS[mark] !== undefined)
+export const HOMEPAGE_START_MARKS: string[] = HOMEPAGE_AGENT_CLIENTS.flatMap((link) =>
+  link.mark && BRANDS[link.mark] ? [link.mark] : [],
+)
 
 export const HOMEPAGE_START_SPLIT_CLASS: string =
   'group/start rounded-control flex shrink-0 items-stretch ds:shadow-[0_1px_2px_rgb(0_0_0/0.28)]'

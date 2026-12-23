@@ -63,7 +63,7 @@ Every method is declared once, and its REST endpoint, its MCP tool, its SDK meth
 | Way in | Where | Status |
 | --- | --- | --- |
 | REST API | `https://api.opensend.sh/v1`, described by [`/v1/openapi.json`](https://api.opensend.sh/v1/openapi.json) | Live |
-| MCP server | `https://mcp.opensend.sh` ([MCP](https://opensend.sh/docs/mcp)) | Live |
+| MCP server | `https://mcp.opensend.sh`, and `https://mcp.opensend.sh/chatgpt` for ChatGPT ([MCP](https://opensend.sh/docs/mcp)) | Live |
 | Dashboard | [app.opensend.sh](https://app.opensend.sh) | Live |
 | TypeScript SDK | [`@open-send/sdk`](https://www.npmjs.com/package/@open-send/sdk), for your server: it refuses to start in a web page ([SDK](https://opensend.sh/docs/sdk)) | Live, 1.7.0 on npm |
 | Python SDK | [`opensend-sdk`](https://pypi.org/project/opensend-sdk/), imported as `opensend`, for Python 3.11 and newer, from the same list of methods ([Python](https://opensend.sh/docs/python)) | Live, 1.3.0 on PyPI |
@@ -76,7 +76,7 @@ Every method is declared once, and its REST endpoint, its MCP tool, its SDK meth
 | Laravel package | [`opensend/laravel`](https://packagist.org/packages/opensend/laravel), for Laravel 12 and 13: your application's mail through the API, the API behind a facade and webhooks as events, on the PHP SDK ([Laravel](https://opensend.sh/docs/laravel)) | Live, 1.3.0 on Packagist |
 | Command line | [`@open-send/cli`](https://www.npmjs.com/package/@open-send/cli), the `opensend` command ([Command line](https://opensend.sh/docs/cli)) | Live, 1.5.0 on npm |
 
-To give an agent the API, add the MCP server to its client. This is the entry for Claude Code, in `.mcp.json`:
+To give an agent the API, add the MCP server to its client. [Claude](https://opensend.sh/agents/claude) and [ChatGPT](https://opensend.sh/agents/chatgpt) sign in from the browser, with no key to paste. This is the entry for Claude Code, in `.mcp.json`:
 
 ```json
 {

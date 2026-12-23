@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { API_PATHS } from '#api/constants/api-paths'
 import { APP_PATHS } from '#api/constants/app-paths'
+import { OPENAI_DOMAIN_PROOF } from '#api/constants/openai-domain'
 import { PRODUCT_API_URL, PRODUCT_KEY_PREFIX, PRODUCT_MCP_URL, PRODUCT_NAME } from '#api/constants/product-config'
 import { dashboardPorts } from '#api/lib/dashboard/ports'
 import { signedWith } from '#api/lib/dashboard/seal'
@@ -147,6 +148,49 @@ describe('signing in from a browser', () => {
     expect(((await tools.json()) as any).result.tools.length).toBeGreaterThan(50)
     const logs = await store.list('logs', { workspaceId: 'ws_demo', filters: {}, limit: 1, offset: 0 })
     expect(logs.rows[0]).toMatchObject({ path: API_PATHS.DASHBOARD_MCP, method: 'POST', status: 200 })
+  })
+
+  test('answers ChatGPT at an address of its own, with its own tools', async () => {
+    const list = { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' }
+    const copies = [
+      { apiUrl: PRODUCT_API_URL, address: `${PRODUCT_MCP_URL}/chatgpt`, metadata: `${PRODUCT_MCP_URL}/.well-known/oauth-protected-resource/chatgpt` },
+      { apiUrl: ORIGIN, address: `${ORIGIN}/mcp/chatgpt`, metadata: `${ORIGIN}/.well-known/oauth-protected-resource/mcp/chatgpt` },
+    ]
+    for (const { apiUrl, address, metadata } of copies) {
+      const { store, call: at, connect } = server(SECRET, apiUrl)
+      const refused = await at(address, list)
+      expect(refused.status).toBe(401)
+      expect(refused.headers.get('www-authenticate')).toBe(`Bearer resource_metadata="${metadata}"`)
+      expect((await at(address)).status).toBe(405)
+      const resource = await at(metadata, { headers: { origin: 'https://inspector.example' } })
+      expect(resource.headers.get('access-control-allow-origin')).toBe('*')
+      expect(await resource.json()).toMatchObject({ resource: address, authorization_servers: [apiUrl], resource_name: PRODUCT_NAME })
+
+      const headers = { ...list.headers, authorization: `Bearer ${await connect('ChatGPT')}` }
+      const answer = async (body: string) => (await (await at(address, { method: 'POST', headers, body })).json()) as any
+      const names = (await answer(list.body)).result.tools.map((tool: any) => tool.name)
+      expect(names).toContain('emails_send')
+      expect(names).not.toContain('api_keys_create')
+      const call = (name: string, input: unknown) => JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name, arguments: input } })
+      expect((await answer(call('api_keys_create', { name: 'Mine' }))).error.message).toBe('There is no tool api_keys_create.')
+      expect((await answer(call('domains_list', {}))).result.isError).toBe(false)
+      const logs = await store.list('logs', { workspaceId: 'ws_demo', filters: {}, limit: 1, offset: 0 })
+      expect(logs.rows[0]).toMatchObject({ path: API_PATHS.DASHBOARD_MCP, method: 'POST', status: 200, tool: 'domains_list' })
+    }
+    const { call: at } = server(SECRET, PRODUCT_API_URL)
+    for (const path of [API_PATHS.DASHBOARD_MCP_CHATGPT, API_PATHS.OAUTH_RESOURCE_METADATA_MCP_CHATGPT]) {
+      for (const host of [PRODUCT_API_URL, PRODUCT_MCP_URL]) {
+        expect({ host, path, status: (await at(`${host}${path}`, list)).status }).toEqual({ host, path, status: 404 })
+      }
+    }
+  })
+
+  test('shows OpenAI the proof of the MCP host there and nowhere else', async () => {
+    const { call: at } = server(SECRET, PRODUCT_API_URL)
+    const proof = await at(`${PRODUCT_MCP_URL}${API_PATHS.OPENAI_DOMAIN_PROOF}`)
+    expect(proof.status).toBe(OPENAI_DOMAIN_PROOF ? 200 : 404)
+    expect(await proof.text()).toBe(OPENAI_DOMAIN_PROOF)
+    expect((await at(`${PRODUCT_API_URL}${API_PATHS.OPENAI_DOMAIN_PROOF}`)).status).toBe(404)
   })
 
   test('still answers MCP at the address before it, with a sign-in of its own', async () => {

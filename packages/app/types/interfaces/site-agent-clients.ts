@@ -1,6 +1,7 @@
 import type {
   SiteAgentClientId,
   SiteAgentClientKind,
+  SiteAgentPass,
   SiteAgentWay,
 } from '@/types/types/site-agent-clients'
 import type { Icon } from '@phosphor-icons/react'
@@ -10,6 +11,7 @@ import type { ComponentType } from 'react'
 
 export interface SiteAgentClientIds {
   CLAUDE: 'claude'
+  CHATGPT: 'chatgpt'
   CLAUDE_CODE: 'claude-code'
   CURSOR: 'cursor'
   CODEX: 'codex'
@@ -26,6 +28,12 @@ export interface SiteAgentClientKinds {
   HOSTED: 'hosted'
 }
 
+export interface SiteAgentPasses {
+  HEADER: 'header'
+  KEY: 'key'
+  SIGN_IN: 'sign-in'
+}
+
 export interface SiteAgentWays {
   COMMAND: 'command'
   FILE: 'file'
@@ -35,6 +43,7 @@ export interface SiteAgentWays {
 export interface SiteAgentStepIds {
   KEY: 'key'
   SERVER: 'server'
+  SIGN_IN: 'sign-in'
   ASK: 'ask'
 }
 
@@ -43,6 +52,7 @@ export interface SiteAgentValueIds {
   HEADER: 'header'
   TOKEN: 'token'
   KEY: 'key'
+  SIGN_IN: 'sign-in'
 }
 
 export interface SiteAgentCallStepIds {
@@ -60,6 +70,12 @@ export interface SiteAgentSetup {
   note?: () => string
 }
 
+export interface SiteAgentInstall {
+  href: string
+  label: () => string
+  line: () => string
+}
+
 export interface SiteAgentNote {
   id: string
   icon: Icon
@@ -71,8 +87,12 @@ export interface SiteAgentClient {
   id: SiteAgentClientId
   kind: SiteAgentClientKind
   builder: boolean
-  keyAlone: boolean
+  pass: SiteAgentPass
   docs: string
+  checked?: string
+  address?: string
+  offers?: (method: string) => boolean
+  install?: SiteAgentInstall
   setups: SiteAgentSetup[]
   notes: SiteAgentNote[]
 }
@@ -102,7 +122,16 @@ export interface SiteAgentClientPartProps {
   name: string
 }
 
+export interface SiteAgentClientPromptsProps {
+  client: SiteAgentClient
+}
+
+export interface SiteAgentClientInstallProps {
+  install: SiteAgentInstall
+}
+
 export interface SiteAgentClientValuesProps extends SiteAgentClientPartProps {
+  icon: ComponentType<ToneIconProps>
   mark?: string
 }
 

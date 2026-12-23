@@ -82,6 +82,7 @@ export const SHARE_CARD_APPENDED_PATHS: string[] = [
   ),
   fillPath(APP_PATHS.BLOG_AUTHOR, { author: BLOG_AUTHOR_IDS.BENJAMIN }),
   fillPath(APP_PATHS.BLOG_AUTHOR, { author: BLOG_AUTHOR_IDS.ARTA }),
+  fillPath(APP_PATHS.AGENT_CLIENT, { client: 'chatgpt' }),
 ]
 
 export const SHARE_CARD_GUIDE_PATHS: string[] = [

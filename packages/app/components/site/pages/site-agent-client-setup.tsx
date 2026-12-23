@@ -1,3 +1,4 @@
+import { SiteAgentClientInstall } from '@/components/site/pages/site-agent-client-install'
 import { SiteAgentClientSteps } from '@/components/site/pages/site-agent-client-steps'
 import { SiteSnippet } from '@/components/site/site-snippet'
 import { SITE_AGENT_WAY_LABELS, SITE_AGENT_WAY_MARKS } from '@/constants/site-agent-clients'
@@ -16,6 +17,14 @@ export function SiteAgentClientSetup({ client, name }: SiteAgentClientPartProps)
 
   return (
     <div className="grid min-w-0 gap-3">
+      {client.install ? (
+        <div className="mb-1 flex flex-wrap items-center gap-x-4 gap-y-3">
+          <SiteAgentClientInstall install={client.install} />
+          <p className="text-muted-foreground min-w-0 flex-1 basis-56 text-[13.5px] leading-6">
+            {client.install.line()}
+          </p>
+        </div>
+      ) : null}
       {client.setups.length > 1 ? (
         <SegmentedTabs
           size={SEGMENTED_TABS_SIZES.PANEL}

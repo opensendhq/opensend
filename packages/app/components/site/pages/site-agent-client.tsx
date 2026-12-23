@@ -2,8 +2,10 @@ import { HomepageFactList } from '@/components/homepage/homepage-fact-list'
 import { HomepageFacts } from '@/components/homepage/homepage-facts'
 import { HomepageQuestions } from '@/components/homepage/homepage-questions'
 import { HomepageSection } from '@/components/homepage/homepage-section'
+import { SiteAgentClientActions } from '@/components/site/pages/site-agent-client-actions'
 import { SiteAgentClientPrompts } from '@/components/site/pages/site-agent-client-prompts'
 import { SiteAgentClientSetup } from '@/components/site/pages/site-agent-client-setup'
+import { SiteAgentClientSignIn } from '@/components/site/pages/site-agent-client-sign-in'
 import { SiteAgentClientValues } from '@/components/site/pages/site-agent-client-values'
 import { SiteBand } from '@/components/site/site-band'
 import { SiteFigure } from '@/components/site/site-figure'
@@ -21,17 +23,26 @@ import { SITE_STEPS_REVERSED_CLASS } from '@/constants/site'
 import {
   SITE_AGENT_APP_FACTS,
   SITE_AGENT_CHECKED,
-  SITE_AGENT_FACTS,
   SITE_AGENT_STEP_IDS,
+  siteAgentCall,
   siteAgentClientOf,
   siteAgentControls,
+  siteAgentFacts,
   siteAgentNotes,
   siteAgentQuestions,
+  siteAgentSignsIn,
   siteAgentSteps,
 } from '@/constants/site-agent-clients'
 import { dashboardDay } from '@/lib/dashboard-format'
 import { SitePageContext } from '@/lib/site-page-context'
-import { AppWindow, ArrowSquareOut, ChatCircleText, Info, ShieldCheck } from '@phosphor-icons/react'
+import {
+  AppWindow,
+  ArrowSquareOut,
+  ChatCircleText,
+  Info,
+  Robot,
+  ShieldCheck,
+} from '@phosphor-icons/react'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
@@ -46,27 +57,39 @@ export function SiteAgentClient() {
 
   if (!client) return <SitePending />
 
+  const signsIn = siteAgentSignsIn(client)
+  const icon = page?.link.icon ?? Robot
+  const mark = page?.link.mark
+
   return (
     <SitePage tone={FEATURE_TONES.VIOLET}>
       <SiteHero
         lead={m['site.agentClient.heroLead']({ client: name })}
         rest={
-          client.builder
-            ? m['site.agentClient.heroRestBuilder']({ client: name, product: PRODUCT_NAME })
-            : m['site.agentClient.heroRestAgent']({ client: name, product: PRODUCT_NAME })
+          signsIn
+            ? m['site.agentClient.heroRestSignIn']({ client: name, product: PRODUCT_NAME })
+            : client.builder
+              ? m['site.agentClient.heroRestBuilder']({ client: name, product: PRODUCT_NAME })
+              : m['site.agentClient.heroRestAgent']({ client: name, product: PRODUCT_NAME })
         }
         docs={docsPagePath('mcp')}
-        aside={<SiteAgentClientValues client={client} name={name} mark={page?.link.mark} />}
+        actions={client.install ? <SiteAgentClientActions install={client.install} /> : undefined}
+        tag={{ icon, brand: mark, label: name }}
+        aside={<SiteAgentClientValues client={client} name={name} icon={icon} mark={mark} />}
       />
       <HomepageSection>
-        <HomepageFacts facts={SITE_AGENT_FACTS} />
+        <HomepageFacts facts={siteAgentFacts(client)} />
       </HomepageSection>
       <HomepageSection className="bg-border grid gap-px">
         <SiteIntro
           icon={BRAND_ICONS.MCP}
           label={m['site.agentClient.setupLabel']()}
           lead={m['site.agentClient.setupLead']()}
-          rest={m['site.agentClient.setupRest']({ client: name })}
+          rest={
+            signsIn
+              ? m['site.agentClient.setupRestSignIn']()
+              : m['site.agentClient.setupRest']({ client: name })
+          }
         />
         <SiteSteps
           steps={siteAgentSteps(client, name)}
@@ -74,9 +97,10 @@ export function SiteAgentClient() {
           figures={{
             [SITE_AGENT_STEP_IDS.KEY]: <SiteSamples method="apiKeys.create" />,
             [SITE_AGENT_STEP_IDS.SERVER]: <SiteAgentClientSetup client={client} name={name} />,
+            [SITE_AGENT_STEP_IDS.SIGN_IN]: <SiteAgentClientSignIn client={client} name={name} />,
             [SITE_AGENT_STEP_IDS.ASK]: (
               <SiteSnippet
-                code={DOCS_INDEX.snippets.mcpCall}
+                code={siteAgentCall(DOCS_INDEX.snippets.mcpCall, client)}
                 language={DOCS_BASH}
                 caption={m['site.agentClient.callCaption']({ client: name })}
                 copyLabel={m['site.agentClient.copy']()}
@@ -92,7 +116,7 @@ export function SiteAgentClient() {
           lead={m['site.agentClient.promptsLead']({ client: name })}
           rest={m['site.agentClient.promptsRest']({ client: name })}
         />
-        <SiteAgentClientPrompts />
+        <SiteAgentClientPrompts client={client} />
       </HomepageSection>
       {client.builder ? (
         <HomepageSection tone={FEATURE_TONES.BLUE} className="bg-border grid gap-px">
@@ -118,10 +142,10 @@ export function SiteAgentClient() {
         label={m['site.agentClient.controlLabel']()}
         lead={m['site.agentClient.controlLead']({ client: name })}
         rest={m['site.agentClient.controlRest']({ client: name })}
-        facts={siteAgentControls(name)}
+        facts={siteAgentControls(client, name)}
       >
         <SiteSnippet
-          code={DOCS_INDEX.snippets.mcpCheck}
+          code={siteAgentCall(DOCS_INDEX.snippets.mcpCheck, client)}
           language={DOCS_BASH}
           caption={m['site.agentClient.checkCaption']()}
           copyLabel={m['site.agentClient.copy']()}
@@ -135,7 +159,7 @@ export function SiteAgentClient() {
           lead={m['site.agentClient.notesLead']({ client: name })}
           rest={m['site.agentClient.notesRest']({
             client: name,
-            date: dashboardDay(SITE_AGENT_CHECKED),
+            date: dashboardDay(client.checked ?? SITE_AGENT_CHECKED),
           })}
         >
           <Button asChild variant="outline" className="mt-8">

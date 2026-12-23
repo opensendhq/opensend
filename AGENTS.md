@@ -181,6 +181,9 @@ This is a Bun workspace monorepo:
   its changelog that carries `published` (`site-changelog-<language>.ts`)
 - `plugins/claude/` - The plugin for Claude: a manifest, the address of the MCP server, a README and
   the logo, written by hand (`docs/dashboard.md`, Claude's directory)
+- `plugins/chatgpt/` - The plugin for ChatGPT and Codex: the listing, the address of the MCP server for
+  ChatGPT, a skill and the logo, written by hand. `bun run chatgpt:plugin <folder>` in `apps/api`
+  makes the ZIP to upload (`docs/dashboard.md`, ChatGPT's directory)
 - `skills/` - What teaches a coding agent the API: one skill, `skills/opensend/SKILL.md`, written by
   hand, installed with `npx skills add opensendhq/opensend` and served by the site
   (`docs/dashboard.md`, Pages made at build time)
@@ -419,8 +422,9 @@ settings hold them (`docs/dashboard.md`, Hosting).
   same handlers run under Bun in `apps/server`, for a team that hosts the product itself
 - **Database**: Cloudflare D1 (SQLite), bound as `DB`, behind a store interface with a memory twin
 - **Authentication**: Better Auth with its own tables: a six-digit code sent by email, Google and
-  GitHub. Our cloud has no passwords. No other sign-in is to be added without a decision recorded
-  in this file. One is recorded: on a server of one's own, the account its owner makes at setup
+  GitHub. Our cloud has no passwords, apart from the one account that ends this list. No other
+  sign-in is to be added without a decision recorded in this file. One is recorded: on a server of
+  one's own, the account its owner makes at setup
   signs in with an email and a password, because a new server can send no code. The owner decided
   that on 2026-11-29. It is on only where `AUTH_PASSWORDS` says so, which only `apps/server` sets,
   nobody can sign up with a password, and such a server is closed to strangers unless its owner
@@ -445,7 +449,13 @@ settings hold them (`docs/dashboard.md`, Hosting).
   Nobody joins a workspace by signing in: an invited person joins or declines on the page of their
   invitations (`docs/dashboard.md`, People, workspaces and roles). And an account moves to another
   sign-in address only within 15 minutes of signing in, or with the two-factor code, and the move
-  signs every other session out (`docs/dashboard.md`, Your account)
+  signs every other session out (`docs/dashboard.md`, Your account). The same day he was asked how
+  the reviewer of a plugin directory signs in to our cloud, who is given an address and a password
+  and can receive no code, and he chose what similar products do. That is one review account: its
+  address and its password are two values of the Worker (`REVIEW_EMAIL`, `REVIEW_PASSWORD`), the
+  sign-in page asks for the password once that address is typed, and while either value is empty
+  there is no such sign-in. It is an ordinary account with no powers, and no other account of our
+  cloud can have a password (`docs/dashboard.md`, The review account)
 - **Sending, receiving and domains**: the email infrastructure SDK in `packages/sdk`, one platform
   link per workspace. Our cloud sends through the platform and through nothing else. A team that
   hosts the product chooses, and it had two ways to begin with: through the
@@ -1798,7 +1808,9 @@ it:
   (`skills/<slug>/SKILL.md`, its folder included), which `test/agent-skill.test.ts` holds to the
   config, the plugin for Claude
   (`plugins/claude`: its manifest, its `.mcp.json` and its `README.md`), which
-  `test/claude-plugin.test.ts` holds to the config, the folder of the Python package
+  `test/claude-plugin.test.ts` holds to the config, the one for ChatGPT (`plugins/chatgpt`: its
+  `plugin.json`, its `mcp.json` and its skill), which `test/chatgpt-plugin.test.ts` holds to it, the
+  folder of the Python package
   (`sdks/python/src/<slug>`), its `pyproject.toml` and `README.md` and its error class, and the
   Ruby gem's `<slug>-sdk.gemspec`, `README.md` and the `module` of its hand-written files
   (`sdks/ruby/lib/<slug>/`), and the Go module's `README.md`, the package clause of its

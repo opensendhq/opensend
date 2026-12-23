@@ -172,6 +172,7 @@ const isApi = (pathname: string): boolean =>
   pathname === API_PATHS.DASHBOARD ||
   pathname.startsWith(`${API_PATHS.DASHBOARD}/`) ||
   pathname === API_PATHS.DASHBOARD_MCP ||
+  pathname === API_PATHS.DASHBOARD_MCP_CHATGPT ||
   pathname.startsWith(`${API_PATHS.DASHBOARD_HOOKS}/`) ||
   SERVER_API_DISCOVERY.includes(pathname)
 

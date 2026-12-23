@@ -15,7 +15,9 @@ export function HomepageFacts({ facts, className }: HomepageFactsProps) {
           <p className="text-foreground text-[15px] font-medium tracking-[-0.01em]">
             {fact.title()}
           </p>
-          <p className="text-muted-foreground mt-1.5 text-[14px] leading-[1.5]">{fact.line()}</p>
+          <p className="text-muted-foreground mt-1.5 text-[14px] leading-[1.5] break-words">
+            {fact.line()}
+          </p>
         </li>
       ))}
     </Reveal>

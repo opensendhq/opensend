@@ -4,6 +4,7 @@ export const SITE_SHARE_PATHS: string[] = [
   "/accessibility",
   "/agents",
   "/agents/bolt",
+  "/agents/chatgpt",
   "/agents/claude",
   "/agents/claude-code",
   "/agents/codex",

@@ -1,3 +1,4 @@
+import { AGENT_INSTALL_CLAUDE_SECTION } from '@/constants/agent-installs'
 import { DOCS_GUIDE_GROUPS, DOCS_GUIDE_PAGES } from '@/constants/docs-guide-heads'
 import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_MOVE_GUIDES } from '@/constants/docs-move-heads'
@@ -374,6 +375,7 @@ export const DOCS_LINKS: Record<string, string> = {
   selfHostingPlatform: `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_PLATFORM_SECTION}`,
   selfHostingEngine: `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_ENGINE_SECTION}`,
   selfHostingOpenEmail: `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_OPEN_EMAIL_SECTION}`,
+  agentClaude: fillPath(APP_PATHS.AGENT_CLIENT, { client: AGENT_INSTALL_CLAUDE_SECTION }),
   hostingChoice: APP_PATHS.HOSTING_CHOICE,
   reactEmail: APP_PATHS.REACT_EMAIL,
   support: APP_PATHS.SUPPORT,

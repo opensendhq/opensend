@@ -297,6 +297,7 @@ export const sitePrivacySections = (): SiteLegalSection[] => [
         m['site.privacy.othersStatus'](),
         m['site.privacy.othersResend'](),
         m['site.privacy.othersWebhooks'](),
+        m['site.privacy.othersPrograms'](),
       ),
     ],
   },
