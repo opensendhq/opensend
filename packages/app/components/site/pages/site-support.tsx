@@ -32,6 +32,7 @@ import {
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
+import { Toaster } from '@repo/ui/components/toaster'
 import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 import { Link } from 'react-router'
@@ -39,6 +40,7 @@ import { Link } from 'react-router'
 export function SiteSupport() {
   return (
     <SitePage tone={FEATURE_TONES.NEUTRAL}>
+      <Toaster />
       <SiteHero
         lead={m['site.support.heroLead']()}
         rest={m['site.support.heroRest']()}

@@ -49,14 +49,18 @@ export const membershipsOf = async (
 export const roleMakesKeys = (role: DashboardMemberRole | null): boolean =>
   role !== null && DASHBOARD_ROLE_SCOPES[role].includes(DASHBOARD_SCOPES.API_KEYS_WRITE)
 
+export const keyMakerAmong = (
+  seats: DashboardMemberRow[],
+  workspaceId: string,
+): DashboardMemberRow | null =>
+  seats.find((member) => member.workspaceId === workspaceId && roleMakesKeys(member.role)) ?? null
+
 export const keyMakerOf = async (
   store: DashboardStore,
   workspaceId: string,
   userId: string,
 ): Promise<DashboardMemberRow | null> =>
-  (await membershipsOf(store, userId)).find(
-    (member) => member.workspaceId === workspaceId && roleMakesKeys(member.role),
-  ) ?? null
+  keyMakerAmong(await membershipsOf(store, userId), workspaceId)
 
 export const invitationOpen = (member: DashboardMemberRow, now: number): boolean =>
   member.status === DASHBOARD_MEMBER_STATUSES.INVITED &&
@@ -65,7 +69,7 @@ export const invitationOpen = (member: DashboardMemberRow, now: number): boolean
     now < member.invitedAt + DASHBOARD_INVITATION_DAYS * DASHBOARD_DAY_MS)
 
 const seatsLeft = async (store: DashboardStore, workspaceId: string): Promise<number> => {
-  const workspace = await store.get(DASHBOARD_COLLECTIONS.WORKSPACES, workspaceId, workspaceId)
+  const workspace = await store.recent(DASHBOARD_COLLECTIONS.WORKSPACES, workspaceId, workspaceId)
   if (!workspace) return 0
   const limit = planLimitsOf(await withServerLimits(store, workspace))[DASHBOARD_LIMIT_IDS.MEMBERS]
   if (limit === undefined) return Number.MAX_SAFE_INTEGER

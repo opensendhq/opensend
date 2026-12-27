@@ -28,7 +28,7 @@ import {
 } from '@repo/api/constants/dashboard-sets'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
-import { BRANDS } from '@repo/ui/constants/docs'
+import { BRANDS } from '@repo/ui/constants/brands'
 import { TIMELINE_TONES } from '@repo/ui/constants/shell'
 
 export const HOMEPAGE_AGENT_ADDRESS: string = DESIGN_SYSTEM_API_MCP_URL

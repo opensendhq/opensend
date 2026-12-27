@@ -138,10 +138,13 @@ export const serverCertificateUnit = (host: string, paths: ServerSystemPaths): s
   return [
     '[Unit]',
     `Description=Copy the certificate of ${host} to ${PRODUCT_NAME}`,
+    'StartLimitIntervalSec=0',
     '',
     '[Service]',
     'Type=oneshot',
     `ExecStart=/bin/sh -c '${copy}'`,
+    'Restart=on-failure',
+    'RestartSec=30',
     'CapabilityBoundingSet=CAP_CHOWN CAP_DAC_OVERRIDE CAP_FOWNER',
     'RestrictAddressFamilies=AF_UNIX',
     'PrivateNetwork=true',

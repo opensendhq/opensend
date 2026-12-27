@@ -9,11 +9,13 @@ import { SITE_CONTACT_ROUTES, siteContactQuestions } from '@/constants/site-cont
 import { Signpost } from '@phosphor-icons/react'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
+import { Toaster } from '@repo/ui/components/toaster'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 
 export function SiteContact() {
   return (
     <SitePage tone={FEATURE_TONES.NEUTRAL}>
+      <Toaster />
       <SiteHero
         lead={m['site.contact.heroLead']()}
         rest={m['site.contact.heroRest']({ product: PRODUCT_NAME })}

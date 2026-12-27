@@ -20,6 +20,7 @@ import {
   DASHBOARD_SCOPES,
 } from '#api/constants/dashboard-sets'
 import { flowIdOf } from '#api/lib/dashboard/automation-flow'
+import { begun } from '#api/lib/dashboard/ask-once'
 import { changedRow } from '#api/lib/dashboard/changed-row'
 import { contactNamed } from '#api/lib/dashboard/contact-rows'
 import { notFound, refused } from '#api/lib/dashboard/errors'
@@ -109,18 +110,16 @@ export const topicUpdateInput = byId.extend({
     .describe('`public` or `private`.'),
 })
 
-export const topicsOf = async (
+export const topicsOf = (
   store: DashboardStore,
   workspaceId: string,
 ): Promise<DashboardTopicRow[]> =>
-  (
-    await store.list(DASHBOARD_COLLECTIONS.TOPICS, {
-      workspaceId,
-      limit: DASHBOARD_TOPICS_MAX,
-      offset: 0,
-      oldestFirst: true,
-    })
-  ).rows
+  store.rows(DASHBOARD_COLLECTIONS.TOPICS, {
+    workspaceId,
+    limit: DASHBOARD_TOPICS_MAX,
+    offset: 0,
+    oldestFirst: true,
+  })
 
 export const topicAllows = (topic: DashboardTopicRow | null, contact: DashboardContactRow): boolean =>
   topic !== null && topicChoiceOf(topic, contact) === DASHBOARD_TOPIC_CHOICES.OPT_IN
@@ -199,15 +198,28 @@ export const updateTopic = async (
   return topicViewOf(changed.after)
 }
 
+const namedByBroadcast = async (
+  context: DashboardContext,
+  topicId: string,
+): Promise<boolean> => {
+  const using = await context.store.rows(DASHBOARD_COLLECTIONS.BROADCASTS, {
+    workspaceId: context.actor.workspaceId,
+    filters: { [DASHBOARD_TOPIC_FIELD]: topicId },
+    limit: Number.MAX_SAFE_INTEGER,
+    offset: 0,
+  })
+  return using.some((broadcast) => broadcast.status !== DASHBOARD_BROADCAST_STATUSES.SENT)
+}
+
 const namedByFlow = async (context: DashboardContext, topicId: string): Promise<boolean> => {
   const { store } = context
   const { workspaceId } = context.actor
-  const automations = await store.list(DASHBOARD_COLLECTIONS.AUTOMATIONS, {
+  const automations = await store.rows(DASHBOARD_COLLECTIONS.AUTOMATIONS, {
     workspaceId,
     limit: Number.MAX_SAFE_INTEGER,
     offset: 0,
   })
-  const ids = automations.rows.flatMap((automation) =>
+  const ids = automations.flatMap((automation) =>
     [...new Set([0, automation.version])].map((version) => flowIdOf(automation.id, version)),
   )
   if (ids.length === 0) return false
@@ -226,18 +238,15 @@ const namedByHeldEmail = async (context: DashboardContext, topicId: string): Pro
 }
 
 export const removeTopic = async (context: DashboardContext, input: z.output<typeof byId>) => {
+  const named = begun(
+    Promise.all([
+      namedByBroadcast(context, input.id),
+      namedByHeldEmail(context, input.id),
+      namedByFlow(context, input.id),
+    ]),
+  )
   const row = await topicOf(context, input.id)
-  const using = await context.store.list(DASHBOARD_COLLECTIONS.BROADCASTS, {
-    workspaceId: row.workspaceId,
-    filters: { [DASHBOARD_TOPIC_FIELD]: row.id },
-    limit: Number.MAX_SAFE_INTEGER,
-    offset: 0,
-  })
-  if (using.rows.some((broadcast) => broadcast.status !== DASHBOARD_BROADCAST_STATUSES.SENT)) {
-    throw refused(DASHBOARD_REFUSALS.TOPIC_IN_USE)
-  }
-  if (await namedByHeldEmail(context, row.id)) throw refused(DASHBOARD_REFUSALS.TOPIC_IN_USE)
-  if (await namedByFlow(context, row.id)) throw refused(DASHBOARD_REFUSALS.TOPIC_IN_USE)
+  if ((await named).includes(true)) throw refused(DASHBOARD_REFUSALS.TOPIC_IN_USE)
   if (await context.store.remove(DASHBOARD_COLLECTIONS.TOPICS, row.workspaceId, row.id)) {
     await topicTold(tellerOf(context), row, null)
   }

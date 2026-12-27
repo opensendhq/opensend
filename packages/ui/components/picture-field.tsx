@@ -4,12 +4,13 @@ import { ImagePicker } from '#ui/components/image-picker'
 import { IMAGE_UNREADABLE_COPY } from '#ui/constants/image-crop'
 import { ENTITY_KINDS } from '#ui/constants/ui'
 import { requestImageCrop } from '#ui/lib/image-crop-bridge'
+import { preloadImageCropDialog } from '#ui/lib/image-crop-late'
 import { cropAcceptAttribute, preflightImageFile } from '#ui/lib/image-preflight'
 import { toast } from '#ui/lib/toast'
 import { cn } from '#ui/lib/utils'
 import type { PictureFieldProps } from '#ui/types/interfaces/image-crop'
 import { cva } from 'class-variance-authority'
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 
 const pictureVariants = cva('size-14', {
   variants: {
@@ -38,6 +39,8 @@ export function PictureField({
 }: PictureFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const idle = !disabled && !busy
+
+  useEffect(preloadImageCropDialog, [])
 
   const take = async (file: File | undefined) => {
     if (!file || !idle) return

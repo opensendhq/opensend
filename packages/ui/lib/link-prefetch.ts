@@ -12,19 +12,30 @@ import {
   LINK_PREFETCH_SLOW_NETWORKS,
   LINK_PREFETCH_VIEWPORT_CAP,
 } from '#ui/constants/link-prefetch'
-import { POINTER_KINDS } from '#ui/constants/ui'
 import type { NavigatorWithConnection } from '#ui/types/interfaces/link-prefetch'
+import { POINTER_KINDS } from '#ui/constants/ui'
 
 const admitted = new Set<string>()
 
-export const prefetchablePage = (target: EventTarget | null): string | null => {
+const prefetchableLink = (target: EventTarget | null): HTMLAnchorElement | null => {
   if (!(target instanceof Element)) return null
   const anchor = target.closest<HTMLAnchorElement>(LINK_PREFETCH_SELECTOR)
   if (!anchor || anchor.closest(LINK_PREFETCH_SKIP_SELECTOR)) return null
   if (anchor.target && anchor.target !== LINK_PREFETCH_SELF_TARGET) return null
-  if (anchor.origin !== window.location.origin) return null
-  if (anchor.pathname === window.location.pathname) return null
-  return anchor.pathname
+  return anchor.origin === window.location.origin ? anchor : null
+}
+
+export const prefetchablePage = (target: EventTarget | null): string | null => {
+  const pathname = prefetchableLink(target)?.pathname
+  return !pathname || pathname === window.location.pathname ? null : pathname
+}
+
+export const prefetchableAddress = (target: EventTarget | null): string | null => {
+  const link = prefetchableLink(target)
+  if (!link) return null
+  const { pathname, search } = window.location
+  const address = `${link.pathname}${link.search}`
+  return address === `${pathname}${search}` ? null : address
 }
 
 const connectionOf = () => (navigator as NavigatorWithConnection).connection
@@ -49,6 +60,7 @@ export const whenIdle = (run: () => void): (() => void) => {
 export const watchLinkIntent = (
   onIntent: (page: string) => void,
   dwell: number,
+  pageOf: (target: EventTarget | null) => string | null,
 ): (() => void) => {
   let timer = 0
   let pending: string | null = null
@@ -75,7 +87,7 @@ export const watchLinkIntent = (
 
   const onOver = (event: PointerEvent): void => {
     if (event.pointerType !== POINTER_KINDS.MOUSE) return
-    const page = prefetchablePage(event.target)
+    const page = pageOf(event.target)
     if (page) later(page, dwell)
   }
 
@@ -88,12 +100,12 @@ export const watchLinkIntent = (
   }
 
   const onFocus = (event: FocusEvent): void => {
-    const page = prefetchablePage(event.target)
+    const page = pageOf(event.target)
     if (page) later(page, LINK_PREFETCH_FOCUS_MS)
   }
 
   const onDown = (event: PointerEvent): void => {
-    const page = prefetchablePage(event.target)
+    const page = pageOf(event.target)
     if (!page) return
     clear()
     fire(page)

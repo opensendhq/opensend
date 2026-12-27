@@ -1,4 +1,3 @@
-import { DashboardMetricsRate } from '@/components/dashboard/dashboard-metrics-rate'
 import type {
   DesignSystemMetricsDomain,
   DesignSystemMetricsDomainRow,
@@ -7,13 +6,13 @@ import type {
   DesignSystemMetricsSteps,
   DesignSystemMetricsWindow,
 } from '@/types/interfaces/design-system-metrics'
-import { TIME_RANGES } from '@repo/api/constants/ranges'
-import type { TimeRange } from '@repo/api/types/types/ranges'
-import { m } from '@repo/messages/paraglide/messages'
-import { AnimatedNumber } from '@repo/ui/components/animated-number'
 import { DATA_CELL_KINDS, DATA_COLUMN_ALIGNS, DATA_HIDE_BELOWS } from '@repo/ui/constants/ui'
-import type { TimeFilterValues } from '@repo/ui/types/interfaces/analytics'
+import { DashboardMetricsRate } from '@/components/dashboard/dashboard-metrics-rate'
+import { AnimatedNumber } from '@repo/ui/components/animated-number'
+import type { TimeRange } from '@repo/api/types/types/ranges'
 import type { DataColumn } from '@repo/ui/types/types/ui'
+import { TIME_RANGES } from '@repo/api/constants/ranges'
+import { m } from '@repo/messages/paraglide/messages'
 
 export const DESIGN_SYSTEM_METRICS_EVENTS: DesignSystemMetricsEvents = {
   DELIVERED: 'delivered',
@@ -30,12 +29,6 @@ export const DESIGN_SYSTEM_METRICS_STEPS: DesignSystemMetricsSteps = {
 }
 
 export const DESIGN_SYSTEM_METRICS_ALL: string = 'all'
-
-export const DESIGN_SYSTEM_METRICS_DEFAULT_TIME: TimeFilterValues = {
-  range: TIME_RANGES.MONTH,
-  from: '',
-  to: '',
-}
 
 export const DESIGN_SYSTEM_METRICS_EVENT_LIST: DesignSystemMetricsEventEntry[] = [
   {
@@ -92,8 +85,8 @@ export const DESIGN_SYSTEM_METRICS_WINDOWS: Record<TimeRange, DesignSystemMetric
     start: '2026-11-26T00:00:00',
     hint: 'Each hour of today',
     sent: [
-      38, 22, 14, 9, 11, 26, 74, 162, 248, 301, 322, 296, 271, 284, 305, 289, 251, 214, 176, 139, 112,
-      88, 61, 47,
+      38, 22, 14, 9, 11, 26, 74, 162, 248, 301, 322, 296, 271, 284, 305, 289, 251, 214, 176, 139,
+      112, 88, 61, 47,
     ],
   },
   [TIME_RANGES.WEEK]: {
@@ -107,8 +100,8 @@ export const DESIGN_SYSTEM_METRICS_WINDOWS: Record<TimeRange, DesignSystemMetric
     start: '2026-10-28T00:00:00',
     hint: 'Each day of the last 30 days',
     sent: [
-      3180, 3320, 3410, 1720, 1560, 3540, 3690, 3610, 3780, 3850, 1890, 1710, 3920, 4060, 3980, 4110,
-      4230, 2040, 1830, 4180, 4320, 4270, 4410, 4120, 2310, 1980, 4460, 4790, 4630, 3760,
+      3180, 3320, 3410, 1720, 1560, 3540, 3690, 3610, 3780, 3850, 1890, 1710, 3920, 4060, 3980,
+      4110, 4230, 2040, 1830, 4180, 4320, 4270, 4410, 4120, 2310, 1980, 4460, 4790, 4630, 3760,
     ],
   },
   [TIME_RANGES.YEAR]: {

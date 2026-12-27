@@ -11,6 +11,8 @@ URL="${1:-${SERVER_URL:-}}"
 EMAIL="${2:-${OWNER_EMAIL:-}}"
 CODE="${SETUP_CODE:-}"
 ROOT="${INSTALL_ROOT:-}"
+HOST="${URL#https://}"
+HOST="${HOST%%/*}"
 
 APP_DIR="$ROOT/opt/$NAME"
 DATA_DIR="$ROOT/var/lib/$NAME"
@@ -18,6 +20,7 @@ SETTINGS_DIR="$ROOT/etc/$NAME"
 BUN="$ROOT/usr/local/bin/bun"
 COMMAND="$ROOT/usr/local/bin/$NAME-server"
 CADDYFILE="$ROOT/etc/caddy/Caddyfile"
+CADDY_LIST="$ROOT/etc/apt/sources.list.d/caddy-stable.list"
 
 export HOME="${HOME:-/root}"
 export DEBIAN_FRONTEND=noninteractive
@@ -34,7 +37,18 @@ packages() {
   die "The package manager is busy or failed. Read the lines above, then run this again."
 }
 
+runtime() { { curl -fsSL https://bun.sh/install | BUN_INSTALL="$ROOT/usr/local" bash; } >"$RUNTIME_SAID" 2>&1; }
+
 terminal() { (exec </dev/tty) 2>/dev/null; }
+
+answers() {
+  curl -fsS --noproxy '*' --max-time 2 http://127.0.0.1:3000/v1/health 2>/dev/null | grep -qF '"status":"ok"'
+}
+
+leave() {
+  [ -z "$RUNTIME" ] || kill -- "-$RUNTIME" 2>/dev/null || true
+  [ -z "$RUNTIME_SAID" ] || rm -f "$RUNTIME_SAID"
+}
 
 [ "$(id -u)" = 0 ] || die "Run this as root."
 command -v apt-get >/dev/null 2>&1 || die "This installer is for Debian and Ubuntu."
@@ -55,19 +69,31 @@ say "installing what it needs"
 packages update -qq
 packages install -y -qq curl unzip ca-certificates gnupg debian-keyring debian-archive-keyring apt-transport-https
 
+RUNTIME=
+RUNTIME_SAID="$(mktemp)"
+trap leave EXIT
+if [ ! -x "$BUN" ]; then
+  say "installing the runtime"
+  set -m
+  runtime </dev/null &
+  RUNTIME=$!
+  set +m
+fi
+
 if ! command -v caddy >/dev/null 2>&1; then
   say "installing the proxy that serves https"
   curl -1sLf https://dl.cloudsmith.io/public/caddy/stable/gpg.key |
     gpg --dearmor --yes -o "$ROOT/usr/share/keyrings/caddy-stable-archive-keyring.gpg"
-  curl -1sLf https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt >"$ROOT/etc/apt/sources.list.d/caddy-stable.list"
-  packages update -qq
+  curl -1sLf https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt >"$CADDY_LIST"
+  packages update -qq -o Dir::Etc::sourcelist="$CADDY_LIST" -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=0
   packages install -y -qq caddy
 fi
 
-if [ ! -x "$BUN" ]; then
-  say "installing the runtime"
-  curl -fsSL https://bun.sh/install | BUN_INSTALL="$ROOT/usr/local" bash >/dev/null
+if [ -n "$RUNTIME" ] && ! wait "$RUNTIME"; then
+  cat "$RUNTIME_SAID" >&2
+  die "The runtime could not be fetched from bun.sh. Read the lines above, then run this again."
 fi
+RUNTIME=
 
 id -u "$NAME" >/dev/null 2>&1 ||
   useradd --system --home-dir "$DATA_DIR" --shell /usr/sbin/nologin "$NAME"
@@ -98,22 +124,24 @@ grep -qF "import $SETTINGS_DIR/Caddyfile" "$CADDYFILE" 2>/dev/null ||
   printf '\nimport %s/Caddyfile\n' "$SETTINGS_DIR" >>"$CADDYFILE"
 systemctl daemon-reload
 systemctl reload caddy || systemctl restart caddy
+systemctl enable "$NAME"
+systemctl restart "$NAME"
 systemctl enable --now "$NAME-certificate.timer"
 
-say "waiting for the certificate"
-CERTIFIED=no
-for _ in $(seq 1 24); do
-  if systemctl start "$NAME-certificate.service" 2>/dev/null; then
-    CERTIFIED=yes
+ANSWERS=no
+LAST=$((SECONDS + 60))
+for _ in $(seq 1 120); do
+  if answers; then
+    ANSWERS=yes
     break
   fi
-  sleep 5
+  [ "$SECONDS" -lt "$LAST" ] || break
+  sleep 0.5
 done
-[ "$CERTIFIED" = yes ] ||
-  say "no certificate yet: check that the name points here and that ports 80 and 443 are open. Mail will use it once it arrives."
+[ "$ANSWERS" = yes ] || die "The server does not answer. Read why with: $NAME-server logs. Then run this again."
 
 OWNED=no
-"$COMMAND" owner >/dev/null 2>&1 && OWNED=yes
+OWNER="$("$COMMAND" owner 2>/dev/null)" && OWNED=yes
 if [ "$OWNED" = no ] && [ -n "$EMAIL" ] && terminal; then
   printf 'Password for %s: ' "$EMAIL" >/dev/tty
   IFS= read -rs FIRST </dev/tty
@@ -127,13 +155,26 @@ if [ "$OWNED" = no ] && [ -n "$EMAIL" ] && terminal; then
   fi
 fi
 
-systemctl enable "$NAME"
-systemctl restart "$NAME"
+if command -v getent >/dev/null 2>&1 && [ -z "$(getent hosts "$HOST" 2>/dev/null)" ]; then
+  say "$HOST does not point anywhere yet. Give it an A record with this server's address: the certificate follows by itself once it does."
+else
+  say "waiting for the certificate"
+  CERTIFIED=no
+  for _ in $(seq 1 30); do
+    if systemctl restart "$NAME-certificate.service" 2>/dev/null; then
+      CERTIFIED=yes
+      break
+    fi
+    sleep 2
+  done
+  [ "$CERTIFIED" = yes ] ||
+    say "no certificate yet: check that the name points here and that ports 80 and 443 are open. Mail will use it once it arrives."
+fi
 
 say "it is running at $URL"
 if [ "$OWNED" = no ]; then
   say "nobody owns it yet"
-  { "$COMMAND" owner 2>/dev/null || true; } | tail -n +2 | while IFS= read -r LINE; do say "$LINE"; done
+  printf '%s\n' "$OWNER" | tail -n +2 | while IFS= read -r LINE; do say "$LINE"; done
 fi
 if [ -d "$APP_DIR/node_modules/$ENGINE_NAME" ]; then
   say "next: open port 25 both ways, give this address a PTR record, and add your domain in the dashboard"

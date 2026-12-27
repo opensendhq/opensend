@@ -1,4 +1,4 @@
-import { DocsView } from '@/components/docs/docs-view'
+import { DocsViewTable } from '@/components/docs/docs-view-table'
 import { DOCS_VIEWS } from '@/constants/docs-views'
 import { DOCS_HEADS } from '@/constants/docs-heads'
 import { docsPagePath } from '@/constants/docs-nav'
@@ -9,7 +9,7 @@ import { MoreLink } from '@repo/ui/components/more-link'
 export function SiteSupportKinds() {
   return (
     <div className="grid min-w-0 gap-4">
-      <DocsView view={DOCS_VIEWS.KINDS} />
+      <DocsViewTable view={DOCS_VIEWS.KINDS} />
       <div className="flex flex-wrap gap-x-6 gap-y-2">
         <MoreLink to={docsPagePath(DOCS_HEADS.ERRORS.slug)} className="no-underline">
           {m['site.support.readCodes']({ count: SITE_SUPPORT_CODES })}

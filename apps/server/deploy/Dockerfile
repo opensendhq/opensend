@@ -41,7 +41,7 @@ USER bun
 VOLUME /data
 EXPOSE 3000 25 465
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --start-interval=1s --retries=3 \
     CMD bun -e "const port = process.env.SERVER_PORT || process.env.PORT || 3000; const answer = await fetch('http://127.0.0.1:' + port + '/v1/health'); process.exit(answer.ok ? 0 : 1)"
 
 ENTRYPOINT ["opensend-server"]

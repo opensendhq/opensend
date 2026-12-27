@@ -296,13 +296,13 @@ export const dashboardOpenEmail = (
       const name = domain.toLowerCase()
       const remembered = senders.get(senderKey(workspaceId, name))
       if (remembered) return remembered
-      const found = await store.list(DASHBOARD_COLLECTIONS.DOMAINS, {
+      const [found] = await store.rows(DASHBOARD_COLLECTIONS.DOMAINS, {
         workspaceId,
         filters: { [DASHBOARD_DOMAIN_NAME_FIELD]: name },
         limit: 1,
         offset: 0,
       })
-      const mailboxId = found.rows[0]?.platformRouteId ?? null
+      const mailboxId = found?.platformRouteId ?? null
       if (mailboxId) senders.set(senderKey(workspaceId, name), mailboxId)
       return mailboxId
     },

@@ -3,10 +3,10 @@ import {
   DASHBOARD_NOTICE_DAY_MS,
   DASHBOARD_NOTICE_LIMIT_LEAST,
   DASHBOARD_NOTICE_LIMITS,
-  DASHBOARD_NOTICE_NEAR_SHARE,
   DASHBOARD_NOTICE_SLOTS,
   DASHBOARD_NOTICE_TABS,
 } from '#api/constants/dashboard-notices'
+import { DASHBOARD_NOTICE_NEAR_SHARE } from '#api/constants/dashboard-notice-marks'
 import { DASHBOARD_COLLECTIONS } from '#api/constants/dashboard-sets'
 import {
   noticeCount,
@@ -30,7 +30,7 @@ const limitNotices = async (
 ): Promise<void> => {
   const rule = DASHBOARD_NOTICE_LIMITS[crossing.limitId]
   if (!rule || !ports.mail || !ports.appUrl) return
-  const row = await store.get(
+  const row = await store.recent(
     DASHBOARD_COLLECTIONS.WORKSPACES,
     crossing.workspaceId,
     crossing.workspaceId,
@@ -87,7 +87,7 @@ export const contactsCounted = async (
   added: number,
 ): Promise<void> => {
   try {
-    const row = await store.get(DASHBOARD_COLLECTIONS.WORKSPACES, workspaceId, workspaceId)
+    const row = await store.recent(DASHBOARD_COLLECTIONS.WORKSPACES, workspaceId, workspaceId)
     const after = Math.max(0, row?.usage[DASHBOARD_LIMIT_IDS.CONTACTS] ?? 0)
     await limitCrossed(store, ports, {
       workspaceId,

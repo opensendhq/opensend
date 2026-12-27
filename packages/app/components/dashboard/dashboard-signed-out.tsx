@@ -1,5 +1,5 @@
 import type { DashboardSignedOutProps } from '@/types/interfaces/dashboard-live'
-import { forgetSignedInHint } from '@repo/client/lib/dashboard-auth'
+import { forgetSignedInHint } from '@repo/client/lib/signed-in-hint'
 import { Navigate } from 'react-router'
 import { useEffect } from 'react'
 

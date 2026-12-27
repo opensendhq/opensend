@@ -37,6 +37,7 @@ import type {
   DashboardTransportResult,
 } from '#api/types/interfaces/dashboard'
 import type { DashboardPlatform } from '#api/types/interfaces/dashboard-platform'
+import type { DashboardSendAhead } from '#api/types/interfaces/dashboard-trips'
 import type { DashboardPlatformClient } from '#api/types/types/dashboard-platform'
 import type { AttachmentInput, EmailSend } from '@repo/sdk'
 
@@ -215,8 +216,12 @@ const sentInTurn = async (
 
 export const platformDeliver =
   (platform: DashboardPlatform) =>
-  async (letter: DashboardOutgoing, tracking: DashboardSendTracking): Promise<DashboardTransportResult> => {
-    const apiKey = await platform.keyFor(letter.email.workspaceId)
+  async (
+    letter: DashboardOutgoing,
+    tracking: DashboardSendTracking,
+    link?: DashboardSendAhead['link'],
+  ): Promise<DashboardTransportResult> => {
+    const apiKey = await platform.keyFor(letter.email.workspaceId, link)
     return sentAlone(await platform.client(), apiKey, letter, tracking)
   }
 
@@ -248,10 +253,11 @@ export const platformDeliverMany =
   async (
     batch: DashboardOutgoing[],
     tracking: DashboardSendTracking,
+    link?: DashboardSendAhead['link'],
   ): Promise<DashboardTransportResult[]> => {
     const [first] = batch
     if (!first) return []
-    const apiKey = await platform.keyFor(first.email.workspaceId)
+    const apiKey = await platform.keyFor(first.email.workspaceId, link)
     const api = await platform.batchClient()
     if (first.email.broadcastId) return sentInTurn(api, apiKey, batch, tracking)
     return sentTogether(

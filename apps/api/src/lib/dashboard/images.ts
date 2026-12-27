@@ -9,6 +9,7 @@ import {
   DASHBOARD_FONT_TYPES,
   DASHBOARD_HOSTED_KINDS,
   DASHBOARD_IMAGE_HOSTED_MESSAGE,
+  DASHBOARD_IMAGE_KEY,
   DASHBOARD_IMAGE_LEASE_MS,
   DASHBOARD_IMAGE_MAX_MEGABYTES,
   DASHBOARD_IMAGE_NAME_MESSAGE,
@@ -32,10 +33,12 @@ import {
   DASHBOARD_SCOPES,
 } from '#api/constants/dashboard-sets'
 import { invalidBecause, notFound, refused } from '#api/lib/dashboard/errors'
+import { fileCopyKept, fileCopyOf } from '#api/lib/dashboard/file-copies'
 import {
   copyImage,
   guessedKindOf,
   hostedAddress,
+  hostedFilesDropped,
   hostedKindOfRow,
   hostedPrefix,
   imageHostOf,
@@ -43,7 +46,7 @@ import {
   imageOriginOf,
   pendingImage,
   servedImage,
-  storedImage,
+  storedWithin,
   uploadIdOf,
   uploadedImage,
 } from '#api/lib/dashboard/image-rows'
@@ -52,9 +55,11 @@ import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { isoOf, pageOf, removedOf } from '#api/lib/dashboard/page'
 import { publicAddressOf } from '#api/lib/dashboard/public-address'
 import { byId, dashboardTime, listOf, pageInput, removedView } from '#api/lib/dashboard/schemas'
-import { storageFreed, storageKept, storageRoomOf } from '#api/lib/dashboard/storage'
+import { storageFreed, storageRoomOf } from '#api/lib/dashboard/storage'
 import type { DashboardContext, DashboardPorts } from '#api/types/interfaces/dashboard'
 import type { DashboardImageRow } from '#api/types/interfaces/dashboard-images'
+import type { DashboardFileBody } from '#api/types/types/dashboard-images'
+import type { DashboardDefer } from '#api/types/types/dashboard'
 import { z } from 'zod'
 
 export const imageView = z.object({
@@ -223,39 +228,51 @@ export const uploadImage = async (
   context: DashboardContext,
   input: z.output<typeof imageUploadInput>,
 ) => {
-  const { store, ports, actor } = context
+  const { store, ports } = context
+  const { workspaceId } = context.actor
   const host = imageHostOf(ports)
   if (!host) throw refused(DASHBOARD_REFUSALS.IMAGES_OFF)
   const file = uploadedImageOf(input.content)
-  const id = await uploadIdOf(ports, actor.workspaceId, file.binary)
-  const known = await store.get(DASHBOARD_COLLECTIONS.IMAGES, actor.workspaceId, id)
+  const id = await uploadIdOf(ports, workspaceId, file.binary)
+  const known = await store.get(DASHBOARD_COLLECTIONS.IMAGES, workspaceId, id)
   if (known) return imageViewOf(ports, known)
-  const room = await storageRoomOf(store, ports.now(), actor.workspaceId)
+  const room = await storageRoomOf(store, ports.now(), workspaceId)
   if (file.bytes.byteLength > room) throw refused(DASHBOARD_REFUSALS.STORAGE_FULL)
-  const kept = await storedImage(host, id, file.type, file.bytes)
-  await storageKept(store, ports.now(), actor.workspaceId, { id, key: kept.key, size: kept.size })
-  const fresh = uploadedImage(actor.workspaceId, id, input.name, kept, ports.now())
+  const kept = await storedWithin(store, ports, host, workspaceId, id, file.type, file.bytes)
+  if (!kept) throw refused(DASHBOARD_REFUSALS.STORAGE_FULL)
+  const fresh = uploadedImage(workspaceId, id, input.name, kept, ports.now())
   const made = await store.insert(DASHBOARD_COLLECTIONS.IMAGES, fresh)
-  const row = made
-    ? fresh
-    : await store.get(DASHBOARD_COLLECTIONS.IMAGES, actor.workspaceId, id)
+  const row = made ? fresh : await store.get(DASHBOARD_COLLECTIONS.IMAGES, workspaceId, id)
   return imageViewOf(ports, row ?? fresh)
 }
 
 export const removeImage = async (context: DashboardContext, input: z.output<typeof byId>) => {
   const row = await imageOf(context, input.id)
-  if (row.key) await context.ports.files?.remove([row.key])
+  if (row.key) await hostedFilesDropped(context.ports, [row.key])
   await context.store.remove(DASHBOARD_COLLECTIONS.IMAGES, row.workspaceId, row.id)
   await storageFreed(context.store, context.ports.now(), row.workspaceId, [row.id])
   return removedOf(DASHBOARD_OBJECTS.IMAGE, row.id)
 }
 
-export const fileResponse = async (ports: DashboardPorts, key: string): Promise<Response> => {
+const servedAs = (body: Response['body'] | DashboardFileBody, type: string): Response =>
+  new Response(body, {
+    headers: { ...DASHBOARD_FILE_HEADERS, [DASHBOARD_CONTENT_TYPE_HEADER]: type },
+  })
+
+export const fileResponse = async (
+  ports: DashboardPorts,
+  key: string,
+  defer?: DashboardDefer,
+): Promise<Response> => {
+  const host = DASHBOARD_IMAGE_KEY.test(key) ? imageHostOf(ports) : null
+  const address = host && hostedAddress(host.origin, key)
+  const copy = address && (await fileCopyOf(address))
+  if (copy) return servedAs(copy.body, copy.headers.get(DASHBOARD_CONTENT_TYPE_HEADER) ?? '')
   const file = await servedImage(ports, key)
   if (!file) throw notFound(DASHBOARD_OBJECTS.IMAGE, key)
-  return new Response(file.body, {
-    headers: { ...DASHBOARD_FILE_HEADERS, [DASHBOARD_CONTENT_TYPE_HEADER]: file.type },
-  })
+  const answer = servedAs(file.body, file.type)
+  if (address) await fileCopyKept(address, answer, defer)
+  return answer
 }
 
 export const imagesAdd = defineDashboardMethod({

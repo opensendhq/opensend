@@ -46,7 +46,7 @@ const imagesStep = async (
   const there =
     job.after !== null &&
     (await store.get(DASHBOARD_COLLECTIONS.IMAGES, workspaceId, job.after)) !== null
-  const page = await store.list(
+  const page = await store.rows(
     DASHBOARD_COLLECTIONS.IMAGES,
     queryAfter(job, workspaceId, DASHBOARD_STORAGE_IMAGES_PER_STEP, there),
   )
@@ -54,14 +54,14 @@ const imagesStep = async (
     store,
     now,
     workspaceId,
-    page.rows.flatMap((row) =>
+    page.flatMap((row) =>
       row.status === DASHBOARD_IMAGE_STATUSES.READY && row.key && row.size !== null
         ? [{ id: row.id, key: row.key, size: row.size }]
         : [],
     ),
   )
-  const last = page.rows.at(-1)
-  if (!last || page.rows.length < DASHBOARD_STORAGE_IMAGES_PER_STEP) {
+  const last = page.at(-1)
+  if (!last || page.length < DASHBOARD_STORAGE_IMAGES_PER_STEP) {
     return {
       phase: DASHBOARD_STORAGE_PHASES.INBOUND,
       after: null,
@@ -88,7 +88,7 @@ const inboundStep = async (
   const there =
     job.after !== null &&
     (await store.get(DASHBOARD_COLLECTIONS.INBOUND, workspaceId, job.after)) !== null
-  const page = await store.list(
+  const page = await store.rows(
     DASHBOARD_COLLECTIONS.INBOUND,
     queryAfter(job, workspaceId, DASHBOARD_STORAGE_INBOUND_PER_STEP, there),
   )
@@ -96,7 +96,7 @@ const inboundStep = async (
     store,
     now,
     workspaceId,
-    page.rows.flatMap((row) => [
+    page.flatMap((row) => [
       ...inboundBodyEntriesOf(row),
       ...inboundFilesOf(row).flatMap((file) =>
         file.state === DASHBOARD_INBOUND_FILE_STATES.STORED && file.key
@@ -105,13 +105,13 @@ const inboundStep = async (
       ),
     ]),
   )
-  const last = page.rows.at(-1)
+  const last = page.at(-1)
   return {
     phase: DASHBOARD_STORAGE_PHASES.INBOUND,
     after: last?.id ?? null,
     afterAt: last?.createdAt ?? null,
     found: job.found + found,
-    done: !last || page.rows.length < DASHBOARD_STORAGE_INBOUND_PER_STEP,
+    done: !last || page.length < DASHBOARD_STORAGE_INBOUND_PER_STEP,
   }
 }
 

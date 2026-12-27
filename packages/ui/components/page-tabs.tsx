@@ -2,10 +2,10 @@ import { SCROLL_FADE_X_CLASS, TAB_INDICATOR_VARIANTS } from '#ui/constants/ui'
 import { TabIndicator } from '#ui/components/tab-indicator'
 import { useScrollEdges } from '#ui/hooks/use-scroll-edges'
 import type { PageTabsProps } from '#ui/types/types/ui'
+import { FigureContext } from '#ui/lib/figure-context'
 import { PageLink } from '#ui/components/page-link'
 import { TabsContent } from '#ui/components/tabs'
 import { Tabs as TabsPrimitive } from 'radix-ui'
-import { FigureContext } from '#ui/lib/figure-context'
 import { cn } from '#ui/lib/utils'
 import * as React from 'react'
 
@@ -73,7 +73,6 @@ export function PageTabs<T extends string>({
                 layoutId={indicatorId}
                 variant={TAB_INDICATOR_VARIANTS.UNDERLINE}
                 className="bottom-0"
-                withinTrack
               />
             )}
           </>
@@ -86,7 +85,7 @@ export function PageTabs<T extends string>({
             value={item.value}
             disabled={item.disabled}
             asChild={linked}
-            className="ring-offset-background focus-visible:ring-ring text-muted-foreground hover:text-foreground data-[state=active]:text-foreground text-support ds:text-sm transition-hover relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap px-0.5 pb-2.5 pt-1 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-offset-0 disabled:pointer-events-none disabled:cursor-default"
+            className="ring-offset-background focus-visible:ring-ring text-muted-foreground hover:text-foreground data-[state=active]:text-foreground text-support ds:text-sm transition-hover relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 px-0.5 pt-1 pb-2.5 font-medium whitespace-nowrap focus-visible:ring-2 focus-visible:ring-offset-0 focus-visible:outline-none focus-visible:ring-inset disabled:pointer-events-none disabled:cursor-default"
           >
             {linked ? (
               <PageLink to={item.href as string} current={item.value === selected}>

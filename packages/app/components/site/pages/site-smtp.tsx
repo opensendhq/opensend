@@ -14,6 +14,7 @@ import {
   SITE_SMTP_SETUP_PATH,
   SITE_SMTP_WAYS,
 } from '@/constants/site-smtp'
+import { DOCS_SAMPLE_EMAILS_SEND } from '@/constants/docs-samples/emails.generated'
 import { PaperPlaneTilt } from '@phosphor-icons/react'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
@@ -47,7 +48,7 @@ export function SiteSmtp() {
             lead={m['site.smtp.todayFigureLead']()}
             rest={m['site.smtp.todayFigureRest']()}
           >
-            <SiteSamples method="emails.send" />
+            <SiteSamples sample={DOCS_SAMPLE_EMAILS_SEND} />
           </SiteFigure>
           <HomepageFactList facts={SITE_SMTP_WAYS} />
         </div>

@@ -38,6 +38,8 @@ import {
   SITE_OPERATIONS_STEP_FIGURE_CLASS,
 } from '@/constants/site-operations'
 import { SITE_MIGRATE_SOURCE } from '@/constants/site-pages'
+import { DOCS_SAMPLE_API_KEYS_ENROLL } from '@/constants/docs-samples/api-keys.generated'
+import { DOCS_SAMPLE_IMPORTS_INSPECT } from '@/constants/docs-samples/imports.generated'
 import { ArrowsLeftRight, DownloadSimple, NotEquals, WebhooksLogo } from '@phosphor-icons/react'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
@@ -84,12 +86,12 @@ export function SiteMigrate() {
             ),
             [SITE_MIGRATE_STEP_IDS.KEYS]: (
               <div className={SITE_OPERATIONS_STEP_FIGURE_CLASS}>
-                <SiteSamples method="apiKeys.enroll" className={SITE_OPERATIONS_SAMPLES_CLASS} />
+                <SiteSamples sample={DOCS_SAMPLE_API_KEYS_ENROLL} className={SITE_OPERATIONS_SAMPLES_CLASS} />
               </div>
             ),
             [SITE_MIGRATE_STEP_IDS.IMPORT]: (
               <div className={SITE_OPERATIONS_STEP_FIGURE_CLASS}>
-                <SiteSamples method="imports.inspect" className={SITE_OPERATIONS_SAMPLES_CLASS} />
+                <SiteSamples sample={DOCS_SAMPLE_IMPORTS_INSPECT} className={SITE_OPERATIONS_SAMPLES_CLASS} />
               </div>
             ),
             [SITE_MIGRATE_STEP_IDS.DOMAIN]: (

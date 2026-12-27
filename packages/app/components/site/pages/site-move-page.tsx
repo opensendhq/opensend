@@ -28,6 +28,7 @@ import {
   SITE_MOVE_STEP_IDS,
 } from '@/constants/site-move'
 import { SITE_OPERATIONS_SAMPLES_TALL_CLASS } from '@/constants/site-operations'
+import { DOCS_SAMPLE_EMAILS_SEND } from '@/constants/docs-samples/emails.generated'
 import {
   siteMoveBlocks,
   siteMoveEvents,
@@ -102,7 +103,7 @@ export function SiteMovePage({ move }: SiteMovePageProps) {
             [SITE_MOVE_STEP_IDS.CALL]: (
               <div className={SITE_MOVE_STEP_CLASS}>
                 <SiteSamples
-                  method="emails.send"
+                  sample={DOCS_SAMPLE_EMAILS_SEND}
                   answer={false}
                   className={SITE_OPERATIONS_SAMPLES_TALL_CLASS}
                 />

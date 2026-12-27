@@ -2,15 +2,13 @@ import type {
   DashboardServerSendingChoice,
   DashboardServerSendingSoon,
 } from '@/types/interfaces/dashboard-server'
-import { DoorOpen } from '@phosphor-icons/react'
-import type { Icon } from '@phosphor-icons/react'
-import { APP_NAME } from '@repo/api/constants/app-config'
+import type { DashboardServerSending } from '@repo/api/types/types/dashboard-host'
 import { DASHBOARD_SERVER_SENDINGS } from '@repo/api/constants/dashboard-host'
 import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
-import type { DashboardServerSending } from '@repo/api/types/types/dashboard-host'
+import { APP_NAME } from '@repo/api/constants/app-config'
 import { m } from '@repo/messages/paraglide/messages'
-
-export const DASHBOARD_SERVER_TAB_LABEL = (): string => m['dashboard.server.tabLabel']()
+import type { Icon } from '@phosphor-icons/react'
+import { DoorOpen } from '@phosphor-icons/react'
 
 export const DASHBOARD_SERVER_NOT_OWNER = (): string => m['dashboard.server.notOwner']()
 

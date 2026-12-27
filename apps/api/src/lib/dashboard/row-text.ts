@@ -25,13 +25,13 @@ const textOf = (value: unknown): string =>
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
-const valueAt = (row: DashboardRow, path: string): unknown =>
+export const rowValueAt = (row: DashboardRow, path: string): unknown =>
   path
     .split(DASHBOARD_SQL_PATH_SEPARATOR)
     .reduce<unknown>((node, key) => (isRecord(node) ? node[key] : undefined), row)
 
 export const rowFieldText = (row: DashboardRow, field: string): string =>
-  textOf(valueAt(row, field))
+  textOf(rowValueAt(row, field))
 
 export const dashboardSearchText = (collection: DashboardCollection, row: DashboardRow): string =>
   DASHBOARD_SEARCH_FIELDS[collection]
@@ -105,13 +105,13 @@ const changeAt = (
 }
 
 const numberAt = (row: DashboardRow, path: string): number => {
-  const held = valueAt(row, path)
+  const held = rowValueAt(row, path)
   return typeof held === 'number' ? held : 0
 }
 
 export const rowHolds = (row: DashboardRow, change: DashboardAmendment): boolean =>
   Object.entries(change.when ?? {}).every(
-    ([path, value]) => (valueAt(row, path) ?? null) === value,
+    ([path, value]) => (rowValueAt(row, path) ?? null) === value,
   ) &&
   Object.entries(change.within ?? {}).every(
     ([path, most]) => numberAt(row, path) + (change.add?.[path] ?? 0) <= most,

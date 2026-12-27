@@ -1,21 +1,22 @@
 import { DASHBOARD_ASK_CHANGE_STATES } from '@/constants/dashboard-ask'
-import { docsMethodNamed } from '@/constants/docs-examples'
 import {
   DOCS_SCENE_ASK_ANSWER_ID,
-  DOCS_SCENE_ASK_CHANGE_METHOD,
   DOCS_SCENE_ASK_CHANGE_QUESTION,
   DOCS_SCENE_ASK_FILE,
   DOCS_SCENE_ASK_FILE_ANSWER,
-  DOCS_SCENE_ASK_FILE_METHOD,
   DOCS_SCENE_ASK_FILE_QUESTION,
   DOCS_SCENE_ASK_FILE_ROWS,
-  DOCS_SCENE_ASK_METHOD,
   DOCS_SCENE_ASK_QUESTION_ID,
-  DOCS_SCENE_IMPORT_METHOD,
-  DOCS_SCENE_INVENTORY_METHOD,
-  DOCS_SCENE_SERVER_METHOD,
-  DOCS_SCENE_WORKSPACE_METHOD,
 } from '@/constants/docs-scenes'
+import { DOCS_SAMPLE_API_KEYS_CREATE } from '@/constants/docs-samples/api-keys.generated'
+import { DOCS_SAMPLE_ASK_SEND } from '@/constants/docs-samples/ask.generated'
+import { DOCS_SAMPLE_CONTACTS_CREATE } from '@/constants/docs-samples/contacts.generated'
+import {
+  DOCS_SAMPLE_IMPORTS_GET,
+  DOCS_SAMPLE_IMPORTS_INSPECT,
+} from '@/constants/docs-samples/imports.generated'
+import { DOCS_SAMPLE_SERVER_GET } from '@/constants/docs-samples/server.generated'
+import { DOCS_SAMPLE_WORKSPACE_GET } from '@/constants/docs-samples/workspace.generated'
 import { askAnswerOf } from '@/lib/dashboard-ask'
 import { dashboardPeriodOf, dashboardUsageViewOf } from '@/lib/dashboard-usage'
 import { docsTesterSample } from '@/lib/docs-tester'
@@ -36,8 +37,7 @@ import { valuesOf } from '@repo/api/constants/sets'
 import { ASK_ROLES } from '@repo/ui/constants/ask'
 
 export const docsSceneInventory = (): DashboardApiInventory | null => {
-  const answer = docsMethodNamed(DOCS_SCENE_INVENTORY_METHOD)?.example.response
-  if (!answer) return null
+  const answer = DOCS_SAMPLE_IMPORTS_INSPECT.example.response
   try {
     return JSON.parse(answer) as DashboardApiInventory
   } catch {
@@ -46,8 +46,7 @@ export const docsSceneInventory = (): DashboardApiInventory | null => {
 }
 
 export const docsSceneImport = (): DashboardApiImport | null => {
-  const answer = docsMethodNamed(DOCS_SCENE_IMPORT_METHOD)?.example.response
-  if (!answer) return null
+  const answer = DOCS_SAMPLE_IMPORTS_GET.example.response
   try {
     return JSON.parse(answer) as DashboardApiImport
   } catch {
@@ -56,8 +55,7 @@ export const docsSceneImport = (): DashboardApiImport | null => {
 }
 
 export const docsSceneUsage = (): DashboardUsageView | null => {
-  const answer = docsMethodNamed(DOCS_SCENE_WORKSPACE_METHOD)?.example.response
-  if (!answer) return null
+  const answer = DOCS_SAMPLE_WORKSPACE_GET.example.response
   try {
     const workspace = JSON.parse(answer) as DashboardApiWorkspace
     const renewsAt = workspace.plan.renewsAt
@@ -73,8 +71,7 @@ export const docsSceneUsage = (): DashboardUsageView | null => {
 }
 
 export const docsSceneServer = (): DashboardApiServer | null => {
-  const answer = docsMethodNamed(DOCS_SCENE_SERVER_METHOD)?.example.response
-  if (!answer) return null
+  const answer = DOCS_SAMPLE_SERVER_GET.example.response
   try {
     return JSON.parse(answer) as DashboardApiServer
   } catch {
@@ -83,8 +80,7 @@ export const docsSceneServer = (): DashboardApiServer | null => {
 }
 
 export const docsSceneAskAnswer = (): DesignSystemAskEntry[] => {
-  const method = docsMethodNamed(DOCS_SCENE_ASK_METHOD)
-  if (!method) return []
+  const method = DOCS_SAMPLE_ASK_SEND
   try {
     const asked = JSON.parse(docsTesterSample(method).body) as DashboardApiAskRequest
     const reply = JSON.parse(method.example.response) as DashboardApiAskReply
@@ -102,8 +98,8 @@ export const docsSceneAskAnswer = (): DesignSystemAskEntry[] => {
 }
 
 export const docsSceneAskChange = (): DesignSystemAskEntry[] => {
-  const method = docsMethodNamed(DOCS_SCENE_ASK_CHANGE_METHOD)
-  if (!method?.example.mcp) return []
+  const method = DOCS_SAMPLE_API_KEYS_CREATE
+  if (!method.example.mcp) return []
   try {
     const call = JSON.parse(method.example.mcp) as DocsSceneToolCall
     return [
@@ -135,9 +131,9 @@ export const docsSceneAskChange = (): DesignSystemAskEntry[] => {
 }
 
 export const docsSceneAskFile = (): DesignSystemAskEntry[] => {
-  const method = docsMethodNamed(DOCS_SCENE_ASK_FILE_METHOD)
+  const method = DOCS_SAMPLE_CONTACTS_CREATE
   const [first] = DOCS_SCENE_ASK_FILE_ROWS
-  if (!method || !first) return []
+  if (!first) return []
   return [
     {
       id: DOCS_SCENE_ASK_QUESTION_ID,

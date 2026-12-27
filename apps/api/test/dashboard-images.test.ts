@@ -23,7 +23,8 @@ import { advanceAutomations } from '#api/lib/dashboard/automation-engine'
 import { bucketFiles, dashboardFilesFor, memoryFiles } from '#api/lib/dashboard/files'
 import { imageDownload } from '#api/lib/dashboard/image-download'
 import { sweepMarkedWorkspace } from '#api/lib/dashboard/image-discovery'
-import { copyDueImages, imageIdOf, uploadIdOf } from '#api/lib/dashboard/image-rows'
+import { copyDueImages, imageIdOf, removeImagesOf, uploadIdOf } from '#api/lib/dashboard/image-rows'
+import { droppedPicture } from '#api/lib/dashboard/pictures'
 import { planLimitsOf } from '#api/lib/dashboard/plan-usage'
 import { dashboardPorts } from '#api/lib/dashboard/ports'
 import { demoSeed } from '#api/lib/dashboard/seed'
@@ -1565,6 +1566,125 @@ describe.each(Object.keys(STORES))('serving a copy on the %s store', (kind) => {
     expect(closed).toMatchObject({ object: 'workspace', deleted: true })
     expect(await world.files.get(`${added.id}.png`)).toBeNull()
     expect(await world.rows()).toEqual([])
+  })
+})
+
+const withEdgeCache = async (
+  work: (held: Map<string, Response>, asked: string[]) => Promise<void>,
+  broken = false,
+) => {
+  const held = new Map<string, Response>()
+  const asked: string[] = []
+  const fails = async () => {
+    throw new Error('the cache is away')
+  }
+  const cache = {
+    match: async (address: Request) => {
+      asked.push(address.url)
+      return held.get(address.url)?.clone()
+    },
+    put: async (address: Request, copy: Response) => {
+      held.set(address.url, new Response(await copy.arrayBuffer(), { headers: copy.headers }))
+    },
+    delete: async (address: Request) => held.delete(address.url),
+  }
+  const before = Reflect.get(globalThis, 'caches')
+  Reflect.set(globalThis, 'caches', {
+    default: broken ? { match: fails, put: fails, delete: fails } : cache,
+  })
+  try {
+    await work(held, asked)
+  } finally {
+    if (before === undefined) Reflect.deleteProperty(globalThis, 'caches')
+    else Reflect.set(globalThis, 'caches', before)
+  }
+}
+
+describe('the copy of an image beside the Worker', () => {
+  const servedWorld = async () => {
+    const files = memoryFiles()
+    const reads: string[] = []
+    const world = worldWith('memory', {
+      files: {
+        ...files,
+        get: (key) => {
+          reads.push(key)
+          return files.get(key)
+        },
+      },
+    })
+    const added = (await world.call('POST', API_PATHS.DASHBOARD_IMAGES, { url: LOGO })).body
+    return { ...world, added, reads, path: new URL(added.url).pathname }
+  }
+
+  test('reads the storage for the first reader of an hour and answers the next ones the same without it', async () => {
+    await withEdgeCache(async (held) => {
+      const world = await servedWorld()
+      const first = await world.send('GET', world.path)
+      const next = await world.send('GET', `${world.path}?again=1`)
+      expect(world.reads).toHaveLength(1)
+      expect([...held.keys()]).toEqual([world.added.url])
+      expect(held.get(world.added.url)?.headers.get('cache-control')).toBe('public, max-age=3600')
+      for (const answer of [first, next]) {
+        expect(answer.status).toBe(200)
+        expect(answer.headers.get('content-type')).toBe('image/png')
+        expect(answer.headers.get('cache-control')).toBe('public, max-age=31536000, immutable')
+        expect(answer.headers.get('x-content-type-options')).toBe('nosniff')
+        expect(answer.headers.get('access-control-allow-origin')).toBe('*')
+        expect(new Uint8Array(await answer.arrayBuffer())).toEqual(fakeImageBytes())
+      }
+    })
+  })
+
+  test('goes with the image that is removed, with a picture that is replaced and with a workspace that is closed', async () => {
+    await withEdgeCache(async (held) => {
+      const world = await servedWorld()
+      await world.send('GET', world.path)
+      expect(held.size).toBe(1)
+      await world.call('DELETE', fillPath(API_PATHS.DASHBOARD_IMAGE, { id: world.added.id }))
+      expect(held.size).toBe(0)
+      expect((await world.send('GET', world.path)).status).toBe(404)
+
+      const again = (await world.call('POST', API_PATHS.DASHBOARD_IMAGES, { url: LOGO })).body
+      await world.send('GET', new URL(again.url).pathname)
+      expect(held.size).toBe(1)
+      await droppedPicture(world.ports, new URL(again.url).pathname.split('/').at(-1)!, null)
+      expect(held.size).toBe(0)
+
+      const last = (await world.call('POST', API_PATHS.DASHBOARD_IMAGES, { url: HERO })).body
+      await world.send('GET', new URL(last.url).pathname)
+      expect(held.size).toBe(1)
+      await removeImagesOf(world.store, world.ports, WS)
+      expect(held.size).toBe(0)
+    })
+  })
+
+  test('is never looked for under a key of another shape, and never kept of a file that is not there', async () => {
+    await withEdgeCache(async (held, asked) => {
+      const world = await servedWorld()
+      for (const key of ['nope', '..%2Fsecret', `${world.added.id}.png.html`]) {
+        expect((await world.send('GET', `/v1/files/${key}`)).status).toBe(404)
+      }
+      expect(asked).toEqual([])
+      expect((await world.send('GET', '/v1/files/img_000000000000000000000000.png')).status).toBe(404)
+      expect(asked).toHaveLength(1)
+      expect(held.size).toBe(0)
+    })
+  })
+
+  test('is done without while the cache is away', async () => {
+    await withEdgeCache(async () => {
+      const world = await servedWorld()
+      for (const _ of [1, 2]) {
+        const answer = await world.send('GET', world.path)
+        expect(answer.status).toBe(200)
+        expect(new Uint8Array(await answer.arrayBuffer())).toEqual(fakeImageBytes())
+      }
+      expect(world.reads).toHaveLength(2)
+      const gone = await world.call('DELETE', fillPath(API_PATHS.DASHBOARD_IMAGE, { id: world.added.id }))
+      expect(gone.status).toBe(200)
+      expect((await world.send('GET', world.path)).status).toBe(404)
+    }, true)
   })
 })
 

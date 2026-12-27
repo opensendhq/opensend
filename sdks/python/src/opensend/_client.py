@@ -19,6 +19,7 @@ from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from typing import Any
 
+from ._connections import CONNECTIONS, Place
 from ._constants import (
     AGENT,
     BROWSER_CODE,
@@ -60,10 +61,13 @@ _SECONDS = re.compile(r"[0-9]+")
 _LOOPBACK = frozenset({"localhost", "127.0.0.1", "::1"})
 _BODY_VERBS = frozenset({"POST", "PATCH", "PUT"})
 _REDIRECTS = frozenset({301, 302, 303, 307, 308})
+_OK = 200
+_REDIRECTED_FROM = 300
 _DOT_SEGMENTS = frozenset({".", ".."})
 _BROWSER_GLOBALS = ("window", "document")
 _HTTPS = "https"
 _HTTP = "http"
+_PORTS = {_HTTPS: 443, _HTTP: 80}
 _JSON = "application/json"
 _ID = "id"
 _IDEMPOTENCY_FIELD = "idempotencyKey"
@@ -286,8 +290,10 @@ def _textual(value: object) -> str | None:
     return value if isinstance(value, str) and value else None
 
 
-def _refusal(refused: urllib.error.HTTPError, deadline: float) -> OpenSendError:
-    status = refused.code
+def _refusal(
+    refused: urllib.error.HTTPError | http.client.HTTPResponse, deadline: float
+) -> OpenSendError:
+    status = refused.status
     request_id = refused.headers.get(REQUEST_ID_HEADER) if refused.headers else None
     if status in _REDIRECTS:
         return OpenSendError(
@@ -363,7 +369,13 @@ class Client:
         self._timeout = _timeout(timeout)
         self._max_retries = _retries(max_retries)
         self.__key = key
-        self._opener = urllib.request.build_opener(_NoRedirect)
+        parts = urllib.parse.urlsplit(self._base_url)
+        self._place = Place(parts.scheme, parts.hostname or "", parts.port or _PORTS[parts.scheme])
+        self._prefix = parts.path
+        self._proxied = parts.scheme in urllib.request.getproxies() and not (
+            urllib.request.proxy_bypass(parts.netloc)
+        )
+        self._opener = urllib.request.build_opener(_NoRedirect) if self._proxied else None
 
     @property
     def base_url(self) -> str:
@@ -399,24 +411,55 @@ class Client:
             headers["Content-Type"] = _JSON
         if idempotency_key:
             headers[IDEMPOTENCY_HEADER] = idempotency_key
-        request = urllib.request.Request(
-            f"{self._base_url}{target}", data=body, headers=headers, method=verb
-        )
         keyed = bool(idempotency_key) or _keyed(id, given)
         attempt = 0
         while True:
             try:
-                return self._once(request)
+                return self._once(verb, target, body, headers)
             except OpenSendError as error:
                 if attempt >= self._max_retries or not _retryable(error, verb, keyed):
                     raise
                 time.sleep(_wait(error, attempt))
                 attempt += 1
 
-    def _once(self, request: urllib.request.Request) -> Any:
+    def _once(
+        self, verb: str, target: str, body: bytes | None, headers: dict[str, str]
+    ) -> Any:
+        if self._opener is not None:
+            return self._through_proxy(self._opener, verb, target, body, headers)
+        deadline = time.monotonic() + self._timeout
+        connection = CONNECTIONS.take(self._place, self._timeout)
+        answer: http.client.HTTPResponse | None = None
+        try:
+            connection.request(verb, f"{self._prefix}{target}", body, headers)
+            answer = connection.getresponse()
+            if not _OK <= answer.status < _REDIRECTED_FROM:
+                raise _refusal(answer, deadline)
+            return _answered(answer, deadline)
+        except TimeoutError as cause:
+            raise OpenSendError(TIMEOUT_MESSAGE, code=TIMEOUT_CODE) from cause
+        except (OSError, http.client.HTTPException) as cause:
+            raise OpenSendError(NETWORK_MESSAGE, code=NETWORK_CODE) from cause
+        finally:
+            if answer is not None and answer.isclosed() and connection.sock is not None:
+                CONNECTIONS.keep(self._place, connection)
+            else:
+                connection.close()
+
+    def _through_proxy(
+        self,
+        opener: urllib.request.OpenerDirector,
+        verb: str,
+        target: str,
+        body: bytes | None,
+        headers: dict[str, str],
+    ) -> Any:
+        request = urllib.request.Request(
+            f"{self._base_url}{target}", data=body, headers=headers, method=verb
+        )
         deadline = time.monotonic() + self._timeout
         try:
-            answer = self._opener.open(request, timeout=self._timeout)
+            answer = opener.open(request, timeout=self._timeout)
         except urllib.error.HTTPError as refused:
             with refused:
                 raise _refusal(refused, deadline) from None

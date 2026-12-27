@@ -1,14 +1,14 @@
+import { SITE_LOGS_KEY_SITE, SITE_LOGS_OPENED } from '@/constants/site-logs'
+import { logDetailsOf, logReasonOf } from '@/lib/dashboard-log-rows'
+import { PropertyList } from '@repo/ui/components/property-list'
+import { MethodTag } from '@repo/ui/components/method-tag'
 import { SiteWindow } from '@/components/site/site-window'
 import { dashboardLogBadge } from '@/constants/dashboard'
-import { SITE_LOGS_KEY_SITE, SITE_LOGS_OPENED } from '@/constants/site-logs'
-import { logDetailsOf, logReasonOf } from '@/lib/dashboard-rows'
-import { WarningCircle } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
-import { Badge } from '@repo/ui/components/badge'
-import { MethodTag } from '@repo/ui/components/method-tag'
-import { Notice } from '@repo/ui/components/notice'
-import { PropertyList } from '@repo/ui/components/property-list'
+import { WarningCircle } from '@phosphor-icons/react'
 import { STATUS_TONES } from '@repo/ui/constants/ui'
+import { Notice } from '@repo/ui/components/notice'
+import { Badge } from '@repo/ui/components/badge'
 
 export function SiteLogsEntry() {
   const log = SITE_LOGS_OPENED()

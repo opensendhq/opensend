@@ -1,7 +1,3 @@
-import { DashboardPictureRow } from '@/components/dashboard/dashboard-picture-row'
-import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
-import { DashboardSettingsReplyTo } from '@/components/dashboard/dashboard-settings-reply-to'
-import { DASHBOARD_LOADING_TITLE } from '@/constants/dashboard-live'
 import {
   DASHBOARD_PICTURE_LABEL,
   DASHBOARD_PICTURE_NOT_SAVED,
@@ -14,29 +10,31 @@ import {
   DASHBOARD_WORKSPACE_PICTURE_REMOVED_LINE,
   DASHBOARD_WORKSPACE_PICTURE_SAVED_LINE,
 } from '@/constants/dashboard-workspace-copy'
-import { APP_PATHS } from '@repo/api/constants/app-paths'
-import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
-import { dashboardBase64 } from '@/lib/dashboard-files'
-import { dashboardFailed } from '@/lib/dashboard-toasts'
-import { Trash } from '@phosphor-icons/react'
-import {
-  DASHBOARD_ACTOR_KINDS,
-  DASHBOARD_MEMBER_ROLES,
-} from '@repo/api/constants/dashboard-sets'
-import { chooseWorkspace } from '@repo/client/lib/dashboard-workspace'
+import { DASHBOARD_ACTOR_KINDS, DASHBOARD_MEMBER_ROLES } from '@repo/api/constants/dashboard-sets'
+import { DashboardSettingsReplyTo } from '@/components/dashboard/dashboard-settings-reply-to'
+import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
+import { DashboardPictureRow } from '@/components/dashboard/dashboard-picture-row'
+import { DASHBOARD_COMPANY_PLACEHOLDER } from '@/constants/dashboard-placeholders'
+import { SettingsSection } from '@repo/ui/components/settings/settings-section'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { SettingsRow } from '@repo/ui/components/settings/settings-row'
+import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
+import { chooseWorkspace } from '@repo/client/lib/dashboard-workspace'
+import { askForNewWorkspace } from '@/lib/dashboard-workspace-change'
+import { DASHBOARD_LOADING_TITLE } from '@/constants/dashboard-live'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { DASHBOARD_NAME_MAX } from '@repo/api/constants/dashboard'
+import { DASHBOARD_HOME_PATH } from '@/constants/dashboard-gate'
+import { CopyField } from '@repo/ui/components/copy-field'
+import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { dashboardBase64 } from '@/lib/dashboard-files'
 import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
-import { CopyField } from '@repo/ui/components/copy-field'
 import { Input } from '@repo/ui/components/input'
-import { SettingsRow } from '@repo/ui/components/settings/settings-row'
-import { SettingsSection } from '@repo/ui/components/settings/settings-section'
+import { Trash } from '@phosphor-icons/react'
 import { toast } from '@repo/ui/lib/toast'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { DASHBOARD_COMPANY_PLACEHOLDER } from '@/constants/dashboard-placeholders'
+import { useState } from 'react'
 
 export function DashboardSettingsGeneral() {
   const api = useDashboard()
@@ -67,11 +65,14 @@ export function DashboardSettingsGeneral() {
       onSuccess: (next) => {
         queryClient.setQueryData(api.workspace.get.queryKey({}), next)
         void queryClient.invalidateQueries(api.account.get.pathFilter())
-        toast.success(next.image ? DASHBOARD_PICTURE_SAVED_TITLE() : DASHBOARD_PICTURE_REMOVED_TITLE(), {
-          description: next.image
-            ? DASHBOARD_WORKSPACE_PICTURE_SAVED_LINE()
-            : DASHBOARD_WORKSPACE_PICTURE_REMOVED_LINE(),
-        })
+        toast.success(
+          next.image ? DASHBOARD_PICTURE_SAVED_TITLE() : DASHBOARD_PICTURE_REMOVED_TITLE(),
+          {
+            description: next.image
+              ? DASHBOARD_WORKSPACE_PICTURE_SAVED_LINE()
+              : DASHBOARD_WORKSPACE_PICTURE_REMOVED_LINE(),
+          },
+        )
       },
       onError: dashboardFailed(DASHBOARD_PICTURE_NOT_SAVED()),
     }),
@@ -86,11 +87,11 @@ export function DashboardSettingsGeneral() {
       onSuccess: () => {
         setClosing(false)
         chooseWorkspace(null)
-        queryClient.clear()
+        askForNewWorkspace(queryClient)
         toast.success(m['dashboard.settingsGeneral.workspaceClosed'](), {
           description: m['dashboard.settingsGeneral.everythingInItIs'](),
         })
-        void navigate(APP_PATHS.DASHBOARD, { replace: true })
+        void navigate(DASHBOARD_HOME_PATH, { replace: true })
       },
       onError: dashboardFailed(m['dashboard.settingsGeneral.workspaceNotClosed']()),
     }),
@@ -121,7 +122,10 @@ export function DashboardSettingsGeneral() {
             onPicked={(file) => void upload(file)}
             onRemove={() => picture.mutate({ image: null })}
           />
-          <SettingsRow label={m['dashboard.settingsGeneral.name']()} hint={m['dashboard.settingsGeneral.shownInTheSidebar']()}>
+          <SettingsRow
+            label={m['dashboard.settingsGeneral.name']()}
+            hint={m['dashboard.settingsGeneral.shownInTheSidebar']()}
+          >
             <div className="flex max-w-md flex-wrap items-start gap-2">
               <Input
                 placeholder={DASHBOARD_COMPANY_PLACEHOLDER()}
@@ -173,7 +177,9 @@ export function DashboardSettingsGeneral() {
       <DashboardRemoveDialog
         open={closing}
         onOpenChange={setClosing}
-        title={m['dashboard.settingsGeneral.close']({ value: saved || m['dashboard.settingsGeneral.thisWorkspace']() })}
+        title={m['dashboard.settingsGeneral.close']({
+          value: saved || m['dashboard.settingsGeneral.thisWorkspace'](),
+        })}
         description={m['dashboard.settingsGeneral.everyDomainKeyEmail']()}
         actionLabel={m['dashboard.settingsGeneral.closeWorkspace2']()}
         confirmWord={saved}

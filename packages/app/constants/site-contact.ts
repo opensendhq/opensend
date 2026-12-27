@@ -1,6 +1,6 @@
 import { DASHBOARD_SURFACE_ORIGIN } from '@/constants/web-surfaces'
 import { SITE_ASK_PATH } from '@/constants/site-ask'
-import { siteContactPath } from '@/constants/site-contact-form'
+import { siteContactPath } from '@/constants/site-contact-path'
 import { homepageLargestEmails } from '@/lib/homepage-pricing'
 import { SITE_ISSUES_URL } from '@/constants/site-repository-paths'
 import type { SiteSignpost } from '@/types/interfaces/site-signposts'

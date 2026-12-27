@@ -5,6 +5,7 @@ import type {
   PixelPatterns,
 } from '#ui/types/interfaces/pixel'
 import type { PixelPattern } from '#ui/types/types/pixel'
+import type { UseInViewOptions } from 'motion/react'
 
 export const PIXEL_PATTERNS: PixelPatterns = {
   HERO: 'hero',
@@ -121,6 +122,10 @@ export const PIXEL_DRIFT_TURNS: number = 8
 export const PIXEL_DRIFT_SALT: number = 2203
 
 export const PIXEL_MIN_CELL_PX: number = 2
+
+export const PIXEL_SAME_SIZE_PX: number = 0.5
+
+export const PIXEL_NEAR_SCREEN: UseInViewOptions = { once: true, margin: '400px 0px' }
 
 export const PIXEL_END_ANCHORED_X: PixelPattern[] = [PIXEL_PATTERNS.EDGE_LEFT]
 

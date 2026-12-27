@@ -5,6 +5,7 @@ import { PRODUCT_NAME, PRODUCT_REPOSITORY_URL } from '@repo/api/constants/produc
 import { m } from '@repo/messages/paraglide/messages'
 import { ToneTag } from '@repo/ui/components/tone-tag'
 import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
+import { COMPANY_ICONS } from '@repo/ui/constants/company-icons'
 import { TONE_TAG_LINK_CLASS, TONE_TAG_SIZES } from '@repo/ui/constants/tones'
 
 export function HomepageSourceTag() {
@@ -26,7 +27,7 @@ export function HomepageSourceTag() {
         <span className="flex items-center gap-1.5">
           {m['homepage.hero.badgeLead']()}{' '}
           <span className="flex items-center gap-[3px]">
-            <BRAND_ICONS.RESEND aria-hidden className="size-3.5 shrink-0 sm:size-4" />
+            <COMPANY_ICONS.RESEND aria-hidden className="size-3.5 shrink-0 sm:size-4" />
             {m['homepage.hero.badgeRest']()}
           </span>
         </span>

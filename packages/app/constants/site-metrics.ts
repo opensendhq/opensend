@@ -1,16 +1,3 @@
-import { DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
-import {
-  DESIGN_SYSTEM_METRICS_ALL,
-  DESIGN_SYSTEM_METRICS_DOMAINS,
-  DESIGN_SYSTEM_METRICS_EVENT_LIST,
-  DESIGN_SYSTEM_METRICS_EVENTS,
-} from '@/constants/design-system-metrics'
-import { HOMEPAGE_EVENT_LABELS } from '@/constants/homepage-console'
-import { designSystemMetricsViewOf } from '@/lib/design-system-metrics'
-import type { DesignSystemMetricsView } from '@/types/interfaces/design-system-metrics'
-import type { HomepageFact } from '@/types/interfaces/homepage'
-import type { SiteStep } from '@/types/interfaces/site'
-import type { SiteMetricsSteps } from '@/types/interfaces/site-metrics'
 import {
   CalendarBlank,
   CalendarDots,
@@ -26,14 +13,27 @@ import {
   Sigma,
   Sun,
 } from '@phosphor-icons/react'
+import {
+  DESIGN_SYSTEM_METRICS_ALL,
+  DESIGN_SYSTEM_METRICS_DOMAINS,
+  DESIGN_SYSTEM_METRICS_EVENT_LIST,
+  DESIGN_SYSTEM_METRICS_EVENTS,
+} from '@/constants/design-system-metrics'
+import type { DesignSystemMetricsView } from '@/types/interfaces/design-system-metrics'
 import { DASHBOARD_METRIC_EVENTS } from '@repo/api/constants/dashboard-sets'
-import { TIME_RANGES } from '@repo/api/constants/ranges'
-import { valuesOf } from '@repo/api/constants/sets'
-import type { TimeRange } from '@repo/api/types/types/ranges'
-import { m } from '@repo/messages/paraglide/messages'
-import { TIME_RANGE_LABELS } from '@repo/ui/constants/analytics'
-import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
+import type { SiteMetricsSteps } from '@/types/interfaces/site-metrics'
+import { designSystemMetricsViewOf } from '@/lib/design-system-metrics'
+import { HOMEPAGE_EVENT_LABELS } from '@/constants/homepage-console'
+import { TIME_RANGE_LABELS } from '@repo/ui/constants/time-range'
+import type { HomepageFact } from '@/types/interfaces/homepage'
 import type { SegmentedTabItem } from '@repo/ui/types/types/ui'
+import { DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
+import type { TimeRange } from '@repo/api/types/types/ranges'
+import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
+import { TIME_RANGES } from '@repo/api/constants/ranges'
+import type { SiteStep } from '@/types/interfaces/site'
+import { m } from '@repo/messages/paraglide/messages'
+import { valuesOf } from '@repo/api/constants/sets'
 
 export const SITE_METRICS_STEP_IDS: SiteMetricsSteps = {
   DOMAIN: 'domain',
@@ -97,8 +97,7 @@ export const SITE_METRICS_FACTS: HomepageFact[] = [
   {
     id: 'counts',
     icon: ListNumbers,
-    title: () =>
-      m['site.metrics.countsTitle']({ count: valuesOf(DASHBOARD_METRIC_EVENTS).length }),
+    title: () => m['site.metrics.countsTitle']({ count: valuesOf(DASHBOARD_METRIC_EVENTS).length }),
     line: () => m['site.metrics.countsLine'](),
   },
   {

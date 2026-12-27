@@ -1,0 +1,414 @@
+import type { BlogPostHead } from '@/types/interfaces/blog'
+
+export const BLOG_HEADS: BlogPostHead[] = [
+  {
+    "slug": "what-startups-send-email-with",
+    "title": "What 4,360 startups send their email with",
+    "description": "We read the public DNS records of 4,360 Y Combinator companies: which email services they send with, how that changed by year, and who set up DMARC.",
+    "published": "2026-12-22",
+    "author": "arta",
+    "topics": [
+      "research"
+    ],
+    "tags": [
+      "dns",
+      "deliverability"
+    ],
+    "words": 1210,
+    "sources": [
+      "https://github.com/yc-oss/api",
+      "https://resend.com/docs/knowledge-base/cloudflare",
+      "https://www.twilio.com/docs/sendgrid/ui/account-and-settings/how-to-set-up-domain-authentication",
+      "https://loops.so/docs/sending-domain",
+      "https://www.ycombinator.com/companies/resend",
+      "https://www.ycombinator.com/companies/loops",
+      "https://support.google.com/a/answer/81126",
+      "https://www.rfc-editor.org/rfc/rfc7208",
+      "https://www.rfc-editor.org/rfc/rfc7489"
+    ]
+  },
+  {
+    "slug": "gmail-typo-domains",
+    "title": "Who gets the email you send to gmial.com",
+    "description": "All 212 one-slip misspellings of Gmail, Yahoo, Hotmail, Outlook and iCloud are registered. Who holds them, which can take your mail, and what to do about it.",
+    "published": "2026-12-22",
+    "author": "arta",
+    "topics": [
+      "research"
+    ],
+    "tags": [
+      "email-addresses",
+      "dns",
+      "security"
+    ],
+    "words": 994,
+    "sources": [
+      "https://jszurdi.github.io/content/academicpapers/emailtypo-imc17.pdf",
+      "https://googlepress.blogspot.com/2004/04/google-gets-message-launches-gmail.html",
+      "https://www.macrumors.com/2011/04/28/apple-purchases-icloud-com-for-4-5-million/",
+      "https://www.apple.com/newsroom/2011/06/06Apple-Introduces-iCloud/",
+      "https://www.bbc.com/news/world-us-canada-66226873",
+      "https://www.rfc-editor.org/rfc/rfc5321",
+      "https://www.rfc-editor.org/rfc/rfc7505"
+    ]
+  },
+  {
+    "slug": "email-validation-compared",
+    "title": "13 email validators agree on 8 of 34 addresses",
+    "description": "We gave the same 34 addresses to Zod, Yup, Joi, Django, Go, PHP and seven other checks. What each one lets through, and the rule to use in your own form.",
+    "published": "2026-12-22",
+    "author": "arta",
+    "topics": [
+      "research"
+    ],
+    "tags": [
+      "email-addresses",
+      "security"
+    ],
+    "words": 1172,
+    "sources": [
+      "https://html.spec.whatwg.org/multipage/input.html#valid-e-mail-address",
+      "https://www.rfc-editor.org/rfc/rfc5322",
+      "https://www.rfc-editor.org/rfc/rfc5321",
+      "https://www.rfc-editor.org/rfc/rfc6531",
+      "https://www.rfc-editor.org/errata/eid1690",
+      "https://github.com/ruby/uri/releases"
+    ]
+  },
+  {
+    "slug": "dns-record-not-found",
+    "title": "Why your DNS record still says not found",
+    "description": "You looked before the record was there, and that answer is remembered. We timed it on 4,206 domains: five minutes at one DNS host, three hours at another.",
+    "published": "2026-12-22",
+    "author": "arta",
+    "topics": [
+      "research",
+      "guides"
+    ],
+    "tags": [
+      "dns",
+      "deliverability"
+    ],
+    "words": 901,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc2308",
+      "https://bind9.readthedocs.io/en/latest/reference.html",
+      "https://unbound.docs.nlnetlabs.nl/en/latest/manpages/unbound.conf.html",
+      "https://developers.google.com/speed/public-dns/cache",
+      "https://one.one.one.one/purge-cache/",
+      "https://resend.com/docs/knowledge-base/cloudflare"
+    ]
+  },
+  {
+    "slug": "magic-link-expired",
+    "title": "Why magic links expire before anyone clicks",
+    "description": "Mail scanners open the links in a message before its reader does, and a one-time link is then used up. How to tell, two fixes that hold, and three that do not.",
+    "published": "2026-12-22",
+    "author": "arta",
+    "topics": [
+      "explainers",
+      "guides"
+    ],
+    "tags": [
+      "security",
+      "deliverability"
+    ],
+    "words": 902,
+    "sources": [
+      "https://learn.microsoft.com/en-us/defender-office-365/safe-links-about",
+      "https://supabase.com/docs/guides/auth/auth-email-templates",
+      "https://stytch.com/docs/consumer-auth/authentication/magic-links/overview",
+      "https://docs.descope.com/flows/use-cases/email-scanner",
+      "https://www.rfc-editor.org/rfc/rfc9110#section-9.2.1",
+      "https://www.rfc-editor.org/rfc/rfc8058"
+    ]
+  },
+  {
+    "slug": "email-prompt-injection",
+    "title": "Prompt injection by email, and how to limit it",
+    "description": "Anyone who knows an address can write to the agent behind it. What the EchoLeak attack did, why a filter is not enough, and the limits that hold when it fails.",
+    "published": "2026-12-22",
+    "author": "arta",
+    "topics": [
+      "guides",
+      "explainers"
+    ],
+    "tags": [
+      "ai-agents",
+      "security"
+    ],
+    "words": 976,
+    "sources": [
+      "https://arxiv.org/abs/2509.10540",
+      "https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/",
+      "https://genai.owasp.org/llmrisk/llm01-prompt-injection/"
+    ]
+  },
+  {
+    "slug": "duplicate-emails",
+    "title": "Why the same email arrives twice",
+    "description": "A timeout does not mean that the email failed. The five places where a second copy is made, and how one key for each email makes every retry safe.",
+    "published": "2026-12-22",
+    "author": "arta",
+    "topics": [
+      "explainers",
+      "guides"
+    ],
+    "tags": [
+      "email-api",
+      "testing"
+    ],
+    "words": 834,
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc1047",
+      "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues-at-least-once-delivery.html",
+      "https://docs.stripe.com/api/idempotent_requests",
+      "https://resend.com/docs/dashboard/emails/idempotency-keys"
+    ]
+  },
+  {
+    "slug": "integration-test-email",
+    "title": "\"Integration Test Email #1\", and how not to send yours",
+    "description": "In June 2021 HBO Max mailed a test to some of its subscribers. How a test gets out, four walls that keep it in, and what to write on the day it happens anyway.",
+    "published": "2026-12-22",
+    "author": "arta",
+    "topics": [
+      "guides"
+    ],
+    "tags": [
+      "testing",
+      "email-addresses",
+      "email-api"
+    ],
+    "words": 959,
+    "sources": [
+      "https://www.bleepingcomputer.com/news/technology/hbo-max-blames-mistaken-integration-test-email-on-an-intern/",
+      "https://www.nexttv.com/news/hbo-max-sends-test-email-to-some-subs-blames-intern",
+      "https://www.cbsnews.com/news/hbo-max-intern-test-email-mistake-subscribers-respond/",
+      "https://www.rfc-editor.org/rfc/rfc2606"
+    ]
+  },
+  {
+    "slug": "open-source-alternative-to-resend",
+    "title": "Why we are releasing an open source alternative to Resend",
+    "description": "OpenSend is an email platform whose code you can read, run on your own server and leave. Why we built it, what it does today and what it costs next to Resend.",
+    "published": "2026-12-05",
+    "updated": "2026-12-22",
+    "author": "benjamin",
+    "topics": [
+      "open-source",
+      "resend"
+    ],
+    "tags": [
+      "self-hosting",
+      "pricing",
+      "ai-agents"
+    ],
+    "words": 1255,
+    "sources": [
+      "https://resend.com/pricing",
+      "https://modelcontextprotocol.io/"
+    ]
+  },
+  {
+    "slug": "what-is-opensend",
+    "title": "What is OpenSend? The open source email platform, explained",
+    "description": "OpenSend is an open source email platform: one API that sends and receives, with broadcasts, audiences and automations, on our cloud or on your own server.",
+    "published": "2026-12-05",
+    "updated": "2026-12-22",
+    "author": "benjamin",
+    "topics": [
+      "explainers",
+      "open-source"
+    ],
+    "tags": [
+      "email-api",
+      "self-hosting"
+    ],
+    "words": 921,
+    "sources": [
+      "https://github.com/opensendhq/opensend",
+      "https://modelcontextprotocol.io/",
+      "https://resend.com/docs"
+    ]
+  },
+  {
+    "slug": "resend-alternatives",
+    "title": "Resend alternatives: seven email APIs compared",
+    "description": "Seven alternatives to Resend, compared on what matters when you move: open source or not, self-hosting, marketing email, receiving, and what delivers the mail.",
+    "published": "2026-12-05",
+    "updated": "2026-12-23",
+    "author": "benjamin",
+    "topics": [
+      "comparisons",
+      "resend"
+    ],
+    "tags": [
+      "email-api",
+      "pricing",
+      "self-hosting"
+    ],
+    "words": 1006,
+    "sources": [
+      "https://resend.com/pricing",
+      "https://aws.amazon.com/ses/",
+      "https://aws.amazon.com/ses/pricing/",
+      "https://postmarkapp.com/pricing",
+      "https://www.mailgun.com/pricing/",
+      "https://www.twilio.com/en-us/sendgrid",
+      "https://usesend.com/",
+      "https://github.com/usesend/useSend",
+      "https://www.useplunk.com/pricing",
+      "https://github.com/useplunk/plunk",
+      "https://docs.useplunk.com/self-hosting/introduction",
+      "https://github.com/opensendhq/opensend"
+    ]
+  },
+  {
+    "slug": "resend-but-open-source",
+    "title": "Resend, but open source: what works today",
+    "description": "An open source Resend has to do more than send. Here is the list we worked from, and where OpenSend stands on each point, call by call.",
+    "published": "2026-12-05",
+    "updated": "2026-12-17",
+    "author": "benjamin",
+    "topics": [
+      "explainers",
+      "open-source",
+      "resend"
+    ],
+    "tags": [
+      "email-api",
+      "self-hosting"
+    ],
+    "words": 842,
+    "sources": [
+      "https://resend.com/docs",
+      "https://github.com/opensendhq/opensend"
+    ]
+  },
+  {
+    "slug": "migrate-from-resend",
+    "title": "How to migrate from Resend, step by step",
+    "description": "Move from Resend to OpenSend without a rewrite: look first, import the account, enroll your keys, change one address and move each domain when you are ready.",
+    "published": "2026-12-05",
+    "updated": "2026-12-17",
+    "author": "benjamin",
+    "topics": [
+      "guides",
+      "resend"
+    ],
+    "tags": [
+      "email-api",
+      "dns"
+    ],
+    "words": 905,
+    "sources": [
+      "https://resend.com/docs"
+    ]
+  },
+  {
+    "slug": "resend-pricing",
+    "title": "Resend pricing, explained with real numbers",
+    "description": "What Resend costs at each size, how its email and marketing prices add up, and what the same month costs on OpenSend.",
+    "published": "2026-12-05",
+    "updated": "2026-12-22",
+    "author": "benjamin",
+    "topics": [
+      "comparisons",
+      "resend"
+    ],
+    "tags": [
+      "pricing"
+    ],
+    "words": 631,
+    "sources": [
+      "https://resend.com/pricing"
+    ]
+  },
+  {
+    "slug": "what-is-nextmail",
+    "title": "What is Nextmail? The email platform under OpenSend",
+    "description": "Nextmail is the email infrastructure OpenSend sends and receives through. What it does, how the two fit together and who pays whom.",
+    "published": "2026-12-05",
+    "updated": "2026-12-17",
+    "author": "benjamin",
+    "topics": [
+      "explainers"
+    ],
+    "tags": [
+      "deliverability",
+      "self-hosting"
+    ],
+    "words": 724,
+    "sources": [
+      "https://nextmail.sh/features",
+      "https://nextmail.sh/pricing"
+    ]
+  },
+  {
+    "slug": "self-hosted-email-api",
+    "title": "A self-hosted email API: what it takes to run your own",
+    "description": "What you need to run an email API on your own server: the machine, the DNS, the ports and a way to deliver. OpenSend does it as one program.",
+    "published": "2026-12-05",
+    "updated": "2026-12-17",
+    "author": "benjamin",
+    "topics": [
+      "guides",
+      "open-source"
+    ],
+    "tags": [
+      "self-hosting",
+      "dns",
+      "deliverability"
+    ],
+    "words": 1090,
+    "sources": [
+      "https://cloudinit.readthedocs.io/",
+      "https://caddyserver.com/",
+      "https://bun.sh/",
+      "https://www.sqlite.org/"
+    ]
+  },
+  {
+    "slug": "email-api-for-ai-agents",
+    "title": "An email API for AI agents: MCP tools and scoped keys",
+    "description": "What an agent needs from an email API: nearly every method as a tool, a key that limits it, a way to check a call before it runs, and a log of what it did.",
+    "published": "2026-12-05",
+    "updated": "2026-12-17",
+    "author": "benjamin",
+    "topics": [
+      "guides"
+    ],
+    "tags": [
+      "ai-agents",
+      "security",
+      "email-api",
+      "testing"
+    ],
+    "words": 938,
+    "sources": [
+      "https://modelcontextprotocol.io/"
+    ]
+  },
+  {
+    "slug": "transactional-vs-marketing-email",
+    "title": "Transactional vs marketing email, and one API for both",
+    "description": "How transactional and marketing email differ, what the law and the mailbox providers expect of each, and how one API handles both.",
+    "published": "2026-12-05",
+    "updated": "2026-12-13",
+    "author": "benjamin",
+    "topics": [
+      "explainers"
+    ],
+    "tags": [
+      "deliverability",
+      "email-api"
+    ],
+    "words": 794,
+    "sources": [
+      "https://www.ftc.gov/business-guidance/resources/can-spam-act-compliance-guide-business",
+      "https://support.google.com/a/answer/81126",
+      "https://www.rfc-editor.org/rfc/rfc8058"
+    ]
+  }
+]

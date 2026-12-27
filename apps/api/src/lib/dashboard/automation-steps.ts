@@ -77,7 +77,7 @@ import {
   contactByEmail,
   contactIdOf,
   contactIn,
-  contactRoomLeft,
+  contactRoomOf,
   contactSignal,
   contactSignalsOf,
   dropContact,
@@ -334,13 +334,12 @@ const addToAudience = async (frame: DashboardStepFrame): Promise<DashboardStepRe
   if (held && held.audienceIds.length >= DASHBOARD_CONTACT_AUDIENCES_MAX) {
     return failed(DASHBOARD_CONTACT_AUDIENCES_MESSAGE)
   }
-  if (!held && !(await contactRoomLeft(store, run.workspaceId))) {
-    return failed(DASHBOARD_CONTACTS_FULL)
-  }
+  const room = held ? null : await contactRoomOf(store, run.workspaceId)
+  if (room && !room.left) return failed(DASHBOARD_CONTACTS_FULL)
   const values = slotValuesOf(person, run, '', DASHBOARD_NO_FALLBACKS)
   const teller = tellerFrom(store, session.ports)
-  const made = held
-    ? await joinAudience(store, now, held, audienceId, teller)
+  const placed = held
+    ? { row: await joinAudience(store, now, held, audienceId, teller), full: false }
     : await placeContact(
         store,
         {
@@ -358,7 +357,10 @@ const addToAudience = async (frame: DashboardStepFrame): Promise<DashboardStepRe
           topics: {},
         },
         teller,
+        room?.limit,
       )
+  if (placed.full) return failed(DASHBOARD_CONTACTS_FULL)
+  const made = placed.row
   if (!made) {
     return onward(
       frame,

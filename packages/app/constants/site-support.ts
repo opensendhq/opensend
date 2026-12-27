@@ -1,5 +1,7 @@
 import { DOCS_HEADS } from '@/constants/docs-heads'
+import { DOCS_FACTS } from '@/constants/docs-facts.generated'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_RESOURCES } from '@/constants/docs-resources.generated'
 import { siteDocsSignpost } from '@/constants/site-signposts'
 import type { HomepageFact } from '@/types/interfaces/homepage'
 import type { SiteSignpost } from '@/types/interfaces/site-signposts'
@@ -34,10 +36,10 @@ export const SITE_SUPPORT_LOGS_METHOD: string = 'logs.list'
 
 export const SITE_SUPPORT_LOGS_PATH: string = fillPath(APP_PATHS.FEATURE, { feature: 'logs' })
 
-export const SITE_SUPPORT_CODES: number = DOCS_INDEX.errors.length
+export const SITE_SUPPORT_CODES: number = DOCS_FACTS.counts.errors
 
 const methodNamed = (name: string): DashboardDocsMethodSummary | undefined =>
-  DOCS_INDEX.resources
+  DOCS_RESOURCES
     .flatMap((resource) => resource.methods)
     .find((method) => method.name === name)
 

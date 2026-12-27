@@ -1,24 +1,5 @@
-import { DashboardAutomationDesignDialog } from '@/components/dashboard/dashboard-automation-design-dialog'
-import { DashboardAutomationFieldFrame } from '@/components/dashboard/dashboard-automation-field-frame'
-import { DashboardAutomationLines } from '@/components/dashboard/dashboard-automation-lines'
-import { DashboardAutomationOptionSelect } from '@/components/dashboard/dashboard-automation-option-select'
-import {
-  DASHBOARD_EDITOR_BUILT_IN_SLOTS,
-  DASHBOARD_EDITOR_CODE_CLASS,
-  DASHBOARD_EDITOR_CONTENT_ITEMS,
-  DASHBOARD_EDITOR_CONTENT_MODES,
-  DASHBOARD_EDITOR_NO_TEMPLATES,
-  DASHBOARD_EDITOR_PREVIEW_CLASS,
-  DASHBOARD_EDITOR_PREVIEW_TITLE,
-  DASHBOARD_EDITOR_SOURCES,
-  DASHBOARD_EDITOR_TEXT_ROWS,
-} from '@/constants/dashboard-automation-editor'
 import {
   DASHBOARD_EDITOR_CONTENT_LABEL,
-  DASHBOARD_EDITOR_DESIGN_HINT,
-  DASHBOARD_EDITOR_DESIGN_OPEN,
-  DASHBOARD_EDITOR_DESIGN_PREVIEW,
-  DASHBOARD_EDITOR_DESIGN_SAVING,
   DASHBOARD_EDITOR_HTML_EDITOR_LABEL,
   DASHBOARD_EDITOR_HTML_HINT,
   DASHBOARD_EDITOR_HTML_LABEL,
@@ -35,28 +16,41 @@ import {
   DASHBOARD_EDITOR_VARIABLES_PLACEHOLDER,
 } from '@/constants/dashboard-automation-editor-copy'
 import {
-  editorDesignOf,
-  editorLinesOf,
-  editorTextOf,
-} from '@/lib/dashboard-automation-editor-values'
-import { designFromHtml } from '@/lib/dashboard-design-studio'
-import type { DashboardAutomationContentProps } from '@/types/interfaces/dashboard-automation-editor'
+  DASHBOARD_EDITOR_BUILT_IN_SLOTS,
+  DASHBOARD_EDITOR_CODE_CLASS,
+  DASHBOARD_EDITOR_CONTENT_ITEMS,
+  DASHBOARD_EDITOR_CONTENT_MODES,
+  DASHBOARD_EDITOR_NO_TEMPLATES,
+  DASHBOARD_EDITOR_PREVIEW_CLASS,
+  DASHBOARD_EDITOR_PREVIEW_TITLE,
+  DASHBOARD_EDITOR_SOURCES,
+  DASHBOARD_EDITOR_TEXT_ROWS,
+} from '@/constants/dashboard-automation-editor'
 import type {
   DashboardEditorContentMode,
   DashboardEditorValues,
 } from '@/types/types/dashboard-automation-editor'
-import { DASHBOARD_BODY_MAX } from '@repo/api/constants/dashboard'
+import {
+  editorDesignOf,
+  editorLinesOf,
+  editorTextOf,
+} from '@/lib/dashboard-automation-editor-values'
+import { DashboardAutomationOptionSelect } from '@/components/dashboard/dashboard-automation-option-select'
+import { DashboardAutomationFieldFrame } from '@/components/dashboard/dashboard-automation-field-frame'
+import type { DashboardAutomationContentProps } from '@/types/interfaces/dashboard-automation-editor'
+import { DashboardAutomationDesign } from '@/components/dashboard/dashboard-automation-design'
+import { DashboardAutomationLines } from '@/components/dashboard/dashboard-automation-lines'
 import { DASHBOARD_VARIABLE_MAX } from '@repo/api/constants/dashboard-emails'
-import { PaintBrush } from '@phosphor-icons/react'
-import { m } from '@repo/messages/paraglide/messages'
-import { Button } from '@repo/ui/components/button'
-import { CodeEditor } from '@repo/ui/components/code-editor'
-import { CodeFigure } from '@repo/ui/components/code-figure'
-import { EmailBodyFrame } from '@repo/ui/components/email-body-frame'
 import { SegmentedToggle } from '@repo/ui/components/segmented-toggle'
-import { Textarea } from '@repo/ui/components/textarea'
-import { CODE_LANGUAGES } from '@repo/ui/constants/docs'
+import { EmailBodyFrame } from '@repo/ui/components/email-body-frame'
+import { DASHBOARD_BODY_MAX } from '@repo/api/constants/dashboard'
+import { designFromHtml } from '@/lib/dashboard-design-studio'
+import { CodeFigure } from '@repo/ui/components/code-figure'
+import { CodeEditor } from '@repo/ui/components/code-editor'
 import { SEGMENTED_TABS_SIZES } from '@repo/ui/constants/ui'
+import { CODE_LANGUAGES } from '@repo/ui/constants/docs'
+import { Textarea } from '@repo/ui/components/textarea'
+import { m } from '@repo/messages/paraglide/messages'
 import { useId, useState } from 'react'
 
 export function DashboardAutomationContent({
@@ -66,7 +60,6 @@ export function DashboardAutomationContent({
 }: DashboardAutomationContentProps) {
   const id = useId()
   const [stash, setStash] = useState<DashboardEditorValues>({})
-  const [designing, setDesigning] = useState(false)
   const template = editorTextOf(values.template)
   const html = editorTextOf(values.html)
   const text = editorTextOf(values.text)
@@ -144,41 +137,7 @@ export function DashboardAutomationContent({
         />
       </DashboardAutomationFieldFrame>
       {mode === DASHBOARD_EDITOR_CONTENT_MODES.DESIGN && design ? (
-        <>
-          <DashboardAutomationFieldFrame
-            label={DASHBOARD_EDITOR_PREVIEW_LABEL()}
-            hint={DASHBOARD_EDITOR_DESIGN_HINT()}
-          >
-            <div className="grid gap-2">
-              {html.trim() ? (
-                <EmailBodyFrame
-                  html={html}
-                  title={DASHBOARD_EDITOR_DESIGN_PREVIEW()}
-                  className={DASHBOARD_EDITOR_PREVIEW_CLASS}
-                />
-              ) : (
-                <p className="text-muted-foreground text-xs">{DASHBOARD_EDITOR_DESIGN_SAVING()}</p>
-              )}
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="justify-self-start"
-                onClick={() => setDesigning(true)}
-              >
-                <PaintBrush />
-                {DASHBOARD_EDITOR_DESIGN_OPEN()}
-              </Button>
-            </div>
-          </DashboardAutomationFieldFrame>
-          <DashboardAutomationDesignDialog
-            open={designing}
-            onOpenChange={setDesigning}
-            design={design}
-            values={values}
-            onPatch={onPatch}
-          />
-        </>
+        <DashboardAutomationDesign design={design} values={values} onPatch={onPatch} />
       ) : mode === DASHBOARD_EDITOR_CONTENT_MODES.TEMPLATE ? (
         <>
           <DashboardAutomationFieldFrame

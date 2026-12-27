@@ -20,8 +20,8 @@ table and line of text.
 
 The system is a set of CSS custom properties that apply while the root element carries
 `data-design-system` (`DESIGN_SYSTEM_ATTRIBUTE` in `packages/ui/constants/design-system.ts`).
-Each root layout writes it on `<html>` (`DashboardRootLayout`, which `SiteRootLayout` wraps, and
-`AdminRootLayout`), so every page is inside the scope, and so are the menus, dialogs and toasts
+Each root layout writes it on `<html>` (`DashboardRootDocument`, which `DashboardRootLayout` and
+`SiteRootLayout` draw, and `AdminRootLayout`), so every page is inside the scope, and so are the menus, dialogs and toasts
 that render in a portal on `body`. `useDesignSystemScope`
 (`packages/ui/hooks/use-design-system-scope.ts`) sets the surface (Type, below), and the attribute
 only where the root lacks it.
@@ -134,12 +134,13 @@ thing:
   feature and nothing else.
 - A mark that names somebody else's language or tool keeps the colour its owner gave it, when it
   has one: the tab of a code sample shows TypeScript in its blue (`LanguageMark`). The path and
-  the colour come from `simple-icons` through `brand()` in `packages/ui/constants/docs.ts`, and a
+  the colour come from `simple-icons` through `brandOf` in `packages/ui/lib/brand.ts`, and a
   hex is typed only where it replaces the set's colour (`BRAND_FLY_PURPLE`,
   `BRAND_BETTER_AUTH_BLACK`). A mark whose colour is too dark to read on the dark ground (cURL,
   MCP) is drawn in the text colour there (`BRAND_DIM_BELOW`). The owner asked for the official
   colours on 2026-11-29. This is for marks only: never colour a label, a tab or a card with it.
-  Since 2026-12-05 the table also holds the marks of the agents the icon set has, under the ids
+  The marks are in a file for each place that draws them (The logo, below).
+  Since 2026-12-05 they include the marks of the agents the icon set has, under the ids
   the site map gives them (`claude`, `claude-code`, `github-copilot`, `gemini-cli`, `v0`,
   `replit`), for the homepage's agent prompt and its MCP band. A link whose mark has another id
   names it in `mark`: Grok Build's page is still `cursor`, and its mark is `grok-build`, drawn
@@ -232,8 +233,8 @@ dashboard has no table: it shows no tone.
 | `PixelStrip` | `pixel-strip.tsx` | One thin row of grey squares, the rule between two parts of a page. With `wide` it is two rows and runs across the whole window, past the rails: the site's `HomepageDivider` is that. A docs page has a plain `Separator` under its head instead: the owner took the pixels out of that line on 2026-11-29 and put them at the foot of the docs sidebar, as a band of `RISE` |
 | `PixelProgress` | `pixel-progress.tsx` | A thin bar of squares that says how far something is, as wide as the window. It takes `share`. The site has it under the header of a page to read (How far a page is read, below) |
 | `PixelTally` | `pixel-tally.tsx` | A chart made of squares that can be counted, for a text (Charts, below). `PixelTallySquares` (`pixel-tally-squares.tsx`) is one row of its squares |
-| `PixelCorner` | `pixel-corner.tsx` | The small cluster in the corner of a stage |
-| `ToneTag` | `tone-tag.tsx` | The name of a section: an icon tile and a word in an arrow shape with a hard edge under it. Sizes `SM` and `MD`, and `AUTO` for a tag that is too long for a phone: `SM` there and `MD` from 640 pixels up. `tilted` is for a tag that sits on the edge of a band. A page about one product takes that product's mark in its own colours, on a grey tile: `brand` names an entry of `BRANDS`, and `plain` puts an `icon` that has colours of its own on the same tile. A tag that is a link takes `TONE_TAG_LINK_CLASS` on the link around it, for its focus ring and its answer to the pointer, as the hero's tag does |
+| `PixelCorner` | `pixel-corner.tsx` | The small cluster in the corner of a stage. Its squares rest while it is off the screen (`content-visibility`) |
+| `ToneTag` | `tone-tag.tsx` | The name of a section: an icon tile and a word in an arrow shape with a hard edge under it. Sizes `SM` and `MD`, and `AUTO` for a tag that is too long for a phone: `SM` there and `MD` from 640 pixels up. `tilted` is for a tag that sits on the edge of a band. A page about one product takes that product's mark in its own colours, on a grey tile: `mark` takes the drawn mark, such as a `LanguageMark`, and `plain` puts an `icon` that has colours of its own on the same tile. The tag draws no mark by a name, because it stands on every page and would bring the logos of all of them. A tag that is a link takes `TONE_TAG_LINK_CLASS` on the link around it, for its focus ring and its answer to the pointer, as the hero's tag does |
 | `Sticker` | `sticker.tsx` | A tilted badge with a hard shadow: an icon tile, a small label and a value. `size` `LG` is for the main one of two, as the MCP sticker in the homepage's hero |
 | `ToneTile` | `tone-tile.tsx` | An icon on the solid tone, used on the site and in the docs. With `lively` it answers the cell around it (`TONE_TILE_GROUP_CLASS` on that cell): the tile lifts on a hard shadow in the tone's edge colour and its icon wiggles once |
 | `FigureStage` | `figure-stage.tsx` | The frame of a figure: the soft tone, a dithered edge, corner clusters and a plate in the page ground that holds one or two real components |
@@ -496,14 +497,16 @@ To add a component to the catalog: draw it in a card on the page it belongs to, 
 `uses`, and run the generator. To add a page: add its id to `DESIGN_SYSTEM_PAGE_IDS`, an entry to
 the registry and a folder with its block.
 
-The build of the site leaves three weights of every icon out, thin, light and duotone, since
-2026-12-23: no page draws them, and they were half of each icon's file (`usedIconWeightsOnly` in
-`apps/web/vite.config.ts`). It stops on a component that asks for one of them. The dashboard and
-the admin panel have all six.
+The builds of the site and of the dashboard leave three weights of every icon out, thin, light and
+duotone, since 2026-12-23: no page draws them, and they were half of each icon's file
+(`usedIconWeightsOnly` in `packages/app/vite.config.ts`). A build stops on a component that asks for
+one of them. The admin panel has all six.
 
 The catalog sets the icon weight to regular through `IconContext` (`DESIGN_SYSTEM_ICON_CONTEXT`),
 as every frame of the product does, and passes no accent to `ChartAccentContext`
-(`DESIGN_SYSTEM_CHART_ACCENT` is `null`), so a chart takes its ink from `--accent-solid`.
+(`packages/ui/lib/chart-accent-context.ts`, a file of its own so that a frame that sets it does not
+bring the charts; `DESIGN_SYSTEM_CHART_ACCENT` is `null`), so a chart takes its ink from
+`--accent-solid`.
 
 Icons are outlines. The owner asked on 2026-12-05 for "outline icons mostly everywhere", the
 GitHub mark and the star first, so the site, the docs and the blog draw no filled icon: an icon
@@ -892,7 +895,13 @@ action on that everywhere").
 ## Motion
 
 - The highlight of the current item in the sidebar, the underline of `PageTabs` and the pill of
-  `SegmentedTabs` slide to their new place (`TabIndicator`).
+  `SegmentedTabs` slide to their new place in 320ms (`TabIndicator`). Since 2026-12-23 the browser
+  moves it and not the motion library, which every page loaded for this alone. A new tab's line starts
+  from where the old one stood (`lib/track-slide.ts`), measured inside the row that holds both, so a
+  scroll in between changes nothing. Two rules for a new row: every line of one row has the same
+  `layoutId`, and the row is a tab list, a glass track (below) or carries `data-tab-track`
+  (`TAB_TRACK_SELECTOR`). A row whose tabs change size with the choice also takes a `SlideSnapshot`,
+  which notes the old place before React draws the new one.
 - The icon of a sidebar item leans and grows a little when the item is pointed at or focused.
   It is one class, `ICON_LIFT_CLASS` (`constants/ui.ts`), on an icon inside a row that carries
   `group/nav`: the dashboard's sidebar, the tabs of the docs, the rows of the site's header
@@ -901,9 +910,8 @@ action on that everywhere").
 - The docs move the same way since 2026-12-05, when the owner asked for it: the grey pill of
   the current page and the line of the current method in the sidebar, the line of the section
   being read in the list on the right, and the line under the current tab all slide
-  (`TabIndicator` with a `layoutId`, inside a `LayoutGroup` so the phone's copy of the list has
-  its own). The sidebar's list is a `motion.div` with `layoutScroll`, or the line would start
-  from the wrong place after the list scrolled. The list on the right is one component,
+  (`TabIndicator`, with a `layoutId` of its own for the phone's copy of the list). The list on the
+  right is one component,
   `DocsTocNav`, which the blog uses too. The line under a `FigureTabs` tab slides as well,
   except while it is the timed line that fills.
 - A dropdown, a popover and a select open with one motion, `menu-liquid` (`MENU_MOTION_CLASS`):
@@ -939,7 +947,8 @@ action on that everywhere").
   passes. The squares of a `PixelCorner` blink in turn. Three
   things stay still on purpose: the band in the dashboard's sidebar, and the pictures that
   are drawn into files (a blog cover, a share picture). The bar of `PixelProgress` follows the
-  scroll and nothing else. The owner said on 2026-12-05 that the
+  scroll and nothing else. A field is only made when it is within 400 pixels of the screen
+  (`PIXEL_NEAR_SCREEN`), and it draws only while it is on it. The owner said on 2026-12-05 that the
   hero's grid started late and slowly and that the other patterns did not move at all: the
   times are the `PIXEL_INTRO_MS` and `PIXEL_WAVE_*` constants in `constants/pixel.ts`. The one
   behind a hero starts with the page itself (Entrances on the public pages, below).
@@ -1029,7 +1038,9 @@ does it, and it is CSS.
   when the script starts is hidden (`wait`) and plays (`show`) when its top comes within 40px
   of the bottom edge. The observer counts everything above that line as seen
   (`REVEAL_MARGIN`), so a jump to the end of a page or a fast scroll leaves nothing hidden above
-  the reader. There is one shared `IntersectionObserver` for each margin (`lib/reveal.ts`).
+  the reader. There is one shared `IntersectionObserver` for each margin (`lib/reveal.ts`), and it says
+  where each part stands. Until 2026-12-23 every part measured itself as it was mounted, and a page of
+  a hundred of them made the browser lay itself out a hundred times before it took a tap.
 - The props: `from` (`up`, `down`, `left`, `right`, or `still` for a fade), `delay`,
   `distance`, `duration`, `index` with `stagger`, `as` for the tag, `amount` (the share that must
   show, any pixel by default), `margin`, `once` and `enabled`.
@@ -1059,7 +1070,7 @@ does it, and it is CSS.
   every such canvas as soon as the browser has read the hero (`lib/pixel-start.ts`,
   `lib/pixel-early.ts`). When the app takes the page over, `PixelField` goes on with the field that
   is already running, so nothing starts twice, and the script leaves the page. It is the same code
-  the component runs: the plugin `pixelStartInPage` (`apps/web/vite.config.ts`) bundles it when the
+  the component runs: the plugin `pixelStartInPage` (`packages/app/vite.config.ts`) bundles it when the
   site is built and when its dev server starts, so start that server again after a change to the
   pattern's code. A page that is opened by a link inside the site needs none of it.
 - With animations off nothing waits and nothing plays: every rule is under
@@ -1489,7 +1500,9 @@ A person and a workspace each have a picture, and one pair of components sets bo
   GIF of at most 100 MB), asks the crop dialog for a cut, and hands the result to `onPicked`.
   It makes no request: the screen uploads what it is given.
 - `ImageCropDialog` (`components/image-crop-dialog.tsx`, with its parts in the folder of the same
-  name) is mounted once, in `DashboardLayout`, and opens when `requestImageCrop` is called. The
+  name) opens when `requestImageCrop` is called. `ImageCropHost` stands for it, mounted once in
+  `DashboardLayout`. A `PictureField` fetches the dialog's code as soon as it is on the page, and when
+  that code cannot be had, a toast says so and the picture stays as it was. The
   image is dragged, zoomed with the wheel, a pinch, the slider or plus and minus, and moved with
   the arrow keys, inside a frame of the kind's shape. Enter saves. The dialog, its hooks and its
   maths (`lib/image-crop-view.ts`) come from the platform's own product, where the owner pointed
@@ -1612,12 +1625,34 @@ five by seven), a few of them at a lighter strength and a few blinking: the code
 not-found, error and offline pages, and the version on the changelog. A dot is one column wide
 (`PIXEL_GLYPH_WIDTHS`). The blinking stops with reduced motion or with animations off.
 
-The mark of another company is never drawn by hand. `LanguageMark` draws one from `BRANDS`
-(`constants/docs.ts`, paths and colours of the icon set), in that company's colour.
+The mark of another company is never drawn by hand. `LanguageMark` draws one from the paths and
+colours of the icon set, in that company's colour.
+
+**A page carries the logos it draws.** Until 2026-12-23 one table held every mark, about 90 KB, and any
+page with one logo brought all of them. The table is now in files by the place that draws them, in
+`packages/ui/constants`:
+
+| File | Marks |
+| --- | --- |
+| `brands.ts` | The few that stand on every page of the site: ours, GitHub, X, LinkedIn, MCP and the assistants of the AI menu |
+| `brands-languages.ts` | The languages and cURL |
+| `brands-companies.ts` | Docker, React, Resend and the places a post is shared to |
+| `brands-senders.ts` | The other email services, of the pricing table and `/migrate/<service>` |
+| `brands-stack.ts` | What a server of one's own runs on, and what we are built with |
+| `brands-rest.ts` | Package managers, frameworks and tools, which only the docs and the catalog name |
+| `brands-all.ts` | All of them. Only `LanguageMarkLate` reads it |
+
+A component that knows its logos passes the table it needs (`<LanguageMark language="go"
+brands={BRANDS_LANGUAGES} />`), and they are there in the first picture of the page. A name that is in
+neither that table nor `brands.ts` is looked up in all of them, whose file is fetched then: an empty
+square of the same size stands there until it arrives. So a new logo goes in the file of its place, and
+a logo above the fold is always handed over.
+
 Facebook's, Reddit's, WhatsApp's and Hacker News's (the set's Y Combinator mark, which is the one that
 site shows) are there since 2026-12-22, for the share links of a blog post.
 A mark the icon set does not carry is kept from its owner's own file in
-`constants/brand-art.ts`, as the owner asked on 2026-12-17 for the logos that were missing
+`constants/brand-art.ts` (`brand-art-senders.ts` and `brand-art-rest.ts` for the marks of those two
+files), as the owner asked on 2026-12-17 for the logos that were missing
 in the pricing table and in the AI menu. Twelve are there: send.io's (`icon.svg` of its site, an
 orange square and a dark glyph), Postmark's (its `logo-stamp-simple.svg`, a yellow stamp and
 a black letter), Bolt's (the glyph of its `favicon.svg`, without the tile), OpenAI's (the
@@ -1642,9 +1677,10 @@ this paragraph where it came from.
 
 A mark also goes wherever an icon goes. On 2026-12-22 the owner looked at the changelog's row of
 languages, drawn with icons that only hinted at them, and asked for the official logos in the
-same one colour, "and similar everywhere". `BRAND_ICONS` (`constants/brand-icons.ts`) holds them
-as icons like Phosphor's: `brandIcon(name)` (`lib/brand-icon.ts`) makes one from an entry of
-`BRANDS`, so it takes the size and the text colour of its place, in a tab, a tile, a tag, a menu,
+same one colour, "and similar everywhere". `BRAND_ICONS` (`constants/brand-icons.ts`),
+`LANGUAGE_ICONS` (`constants/language-icons.ts`) and `COMPANY_ICONS` (`constants/company-icons.ts`) hold
+them as icons like Phosphor's: `brandIcon(brands, name)` (`lib/brand-icon.ts`) makes one from an entry of
+a table, so it takes the size and the text colour of its place, in a tab, a tile, a tag, a menu,
 a button or a sticker. Each is fitted into a square, with a scale of its own where the shape asks
 for it (`BRAND_ICON_SCALES`), so that Go's wide mark reads as large as Python's. `PRODUCT` is our
 own mark, and `BRANDS` has it too, under the product's slug, for a place where it stands beside others,
@@ -1652,7 +1688,7 @@ such as the two sides of a move on `/migrate/<service>`. The rule: an icon that 
 or one language is that mark, and one
 that stands for a kind of thing stays a Phosphor icon, such as the terminal of the command line
 and the machine of the server on the changelog, which have no company behind them. Where a page
-or a card is about the product itself, its mark is in its own colours instead: `ToneTag brand`,
+or a card is about the product itself, its mark is in its own colours instead: the `mark` of a `ToneTag`,
 `IconTile brand` or a `LanguageMark`.
 
 `ProviderMark` draws the mark on a sign-in button: Google's G is the company's own file, kept as

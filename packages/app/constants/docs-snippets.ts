@@ -1,14 +1,12 @@
 import { PRODUCT_KEY_PREFIX } from '@repo/api/constants/product-config'
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_FACTS } from '@/constants/docs-facts.generated'
 import { DOCS_API_URL, DOCS_CLIENT } from '@/constants/docs'
 import { API_PATHS } from '@repo/api/constants/api-paths'
 import { chatgptAddressOf, mcpAddressOf } from '@repo/api/constants/mcp-address'
 
-export const DOCS_CLI_BIN: string = DOCS_INDEX.cli.bin
+export const DOCS_CLI_BIN: string = DOCS_FACTS.cli.bin
 
 export const DOCS_CLI_RELEASE_FILE: string = '.github/workflows/release-mail.yml'
-
-export const DOCS_SDK_IDEMPOTENT: string = DOCS_INDEX.snippets.sdkIdempotent
 
 export const DOCS_MCP_URL: string = mcpAddressOf(DOCS_API_URL)
 

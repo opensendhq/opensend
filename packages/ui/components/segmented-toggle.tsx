@@ -1,5 +1,3 @@
-import { Hint } from '#ui/components/hint'
-import { TabIndicator } from '#ui/components/tab-indicator'
 import {
   SEGMENTED_TABS_ICON_CLASSES,
   SEGMENTED_TABS_ICON_ONLY_CLASSES,
@@ -10,9 +8,11 @@ import {
   SEGMENTED_TABS_TRIGGER_CLASSES,
   TAB_INDICATOR_VARIANTS,
 } from '#ui/constants/ui'
-import { cn } from '#ui/lib/utils'
 import type { SegmentedToggleProps } from '#ui/types/interfaces/segmented-toggle'
 import { ToggleGroup as ToggleGroupPrimitive } from 'radix-ui'
+import { TabIndicator } from '#ui/components/tab-indicator'
+import { Hint } from '#ui/components/hint'
+import { cn } from '#ui/lib/utils'
 import { useId } from 'react'
 
 export function SegmentedToggle<T extends string>({
@@ -56,11 +56,7 @@ export function SegmentedToggle<T extends string>({
               )}
             >
               {chosen ? (
-                <TabIndicator
-                  layoutId={indicatorId}
-                  variant={TAB_INDICATOR_VARIANTS.PILL}
-                  withinTrack
-                />
+                <TabIndicator layoutId={indicatorId} variant={TAB_INDICATOR_VARIANTS.PILL} />
               ) : null}
               <span aria-hidden className="relative z-10 flex shrink-0">
                 <item.icon className={SEGMENTED_TABS_ICON_CLASSES[size]} />

@@ -202,5 +202,3 @@ export const DESIGN_SYSTEM_TALLY_ANSWERS: PixelTallyProps = {
     },
   ],
 }
-
-export const DESIGN_SYSTEM_CHART_ACCENT: string | null = null

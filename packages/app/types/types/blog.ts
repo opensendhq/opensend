@@ -1,6 +1,7 @@
 import type {
   BlogAuthorIds,
   BlogCoverScenes,
+  BlogPost,
   BlogTagIds,
   BlogTopicIds,
 } from '@/types/interfaces/blog'
@@ -20,3 +21,5 @@ export type BlogPostTags = [BlogTagId, ...BlogTagId[]]
 export type BlogCoverScene = BlogCoverScenes[keyof BlogCoverScenes]
 
 export type BlogCoverIcon = ComponentType<ToneIconProps>
+
+export type BlogPostLoader = () => Promise<BlogPost>

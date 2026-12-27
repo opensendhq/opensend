@@ -1,11 +1,11 @@
-import { DateField } from '#ui/components/date-time-fields'
 import {
   TIME_RANGE_DAY_FIELD_CLASS,
   TIME_RANGE_DAY_LABEL_CLASS,
   TIME_RANGE_DAY_ROW_CLASS,
   TIME_RANGE_DAYS_CLASS,
-} from '#ui/constants/analytics'
+} from '#ui/constants/time-range'
 import type { TimeRangeDaysProps } from '#ui/types/interfaces/analytics'
+import { DateField } from '#ui/components/date-time-fields'
 import { m } from '@repo/messages/paraglide/messages'
 import { useId } from 'react'
 

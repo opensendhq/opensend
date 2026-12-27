@@ -1,33 +1,12 @@
-import { DashboardApiButton } from '@/components/dashboard/dashboard-api-button'
-import { DashboardPanelLoading } from '@/components/dashboard/dashboard-panel-loading'
-import { DashboardAsk } from '@/components/dashboard/dashboard-ask'
-import { DashboardHydrateFallback } from '@/components/dashboard/dashboard-hydrate-fallback'
-import { DashboardPlanGate } from '@/components/dashboard/dashboard-plan-gate'
-import { DashboardSidebar } from '@/components/dashboard/dashboard-sidebar'
-import { DashboardSignedOut } from '@/components/dashboard/dashboard-signed-out'
-import { DashboardStatusBar } from '@/components/dashboard/dashboard-status-bar'
-import { DashboardTwoFactorGate } from '@/components/dashboard/dashboard-two-factor-gate'
-import { DashboardWelcome } from '@/components/dashboard/dashboard-welcome'
-import { DashboardWorkspaceArriving } from '@/components/dashboard/dashboard-workspace-arriving'
-import { SiteOffline } from '@/components/site/site-offline'
 import {
-  DESIGN_SYSTEM_COMMAND_HINTS,
-  DESIGN_SYSTEM_COMMAND_HOTKEY,
-  DESIGN_SYSTEM_ICON_CONTEXT,
-  DESIGN_SYSTEM_SHELL_CLASS,
-} from '@/constants/design-system'
-import { DASHBOARD_API_PANEL_SELECTOR } from '@/constants/dashboard-api'
-import { DASHBOARD_API_PANEL } from '@/constants/dashboard-api-panel'
-import { DASHBOARD_ASK_SUGGESTIONS } from '@/constants/dashboard-live'
-import { dashboardAskPage } from '@/constants/dashboard-ask'
-import { DESIGN_SYSTEM_ASK_HOTKEY } from '@/constants/design-system-ask'
-import { DESIGN_SYSTEM_CHART_ACCENT } from '@/constants/design-system-data'
-import {
-  DASHBOARD_DEFAULT_SCREEN,
-  DASHBOARD_PANELS,
-  DASHBOARD_SCREEN_PATHS,
-  dashboardPath,
-} from '@/constants/dashboard'
+  DASHBOARD_ASK_PANEL,
+  DASHBOARD_OFFLINE,
+  DASHBOARD_PLAN_GATE,
+  DASHBOARD_TWO_FACTOR_GATE,
+  DASHBOARD_WARM_LOADS,
+  DASHBOARD_WELCOME,
+  DASHBOARD_WORKSPACE_ARRIVING,
+} from '@/constants/dashboard-late'
 import {
   DASHBOARD_DOCS_KEY,
   DASHBOARD_GO_KEY,
@@ -35,58 +14,87 @@ import {
   DASHBOARD_SHORTCUTS,
   DASHBOARD_SHORTCUTS_KEY,
 } from '@/constants/dashboard-commands'
-import { DASHBOARD_SCREEN_LIST } from '@/constants/dashboard-screens'
-import { DASHBOARD_GATE_UNAUTHORIZED } from '@/constants/dashboard-gate'
-import { DASHBOARD_TWO_FACTOR_GATE_KEY } from '@/constants/dashboard-two-factor'
-import { useDashboardArrivingWorkspace } from '@/hooks/use-dashboard-arriving-workspace'
-import { useDashboardSettingsTabs } from '@/hooks/use-dashboard-settings-tabs'
-import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
-import { dashboardSignInPath } from '@/lib/dashboard-session'
-import { useDashboardAsk } from '@/hooks/use-dashboard-ask'
-import { dashboardApiScreenOf } from '@/lib/dashboard-api'
-import { dashboardTrailOf } from '@/lib/dashboard-screens'
-import { dashboardWorkspaceGroups } from '@/constants/dashboard-settings-tabs'
-import { dashboardCommands } from '@/lib/design-system-commands'
-import { IconContext } from '@phosphor-icons/react'
-import { DASHBOARD_UNPAID_PLAN } from '@repo/api/constants/dashboard-defaults'
 import {
-  DASHBOARD_ACTOR_KINDS,
-  DASHBOARD_MEMBER_ROLES,
-} from '@repo/api/constants/dashboard-sets'
-import { errorCode, errorData } from '@repo/client/lib/query-errors'
-import { m } from '@repo/messages/paraglide/messages'
-import { Breadcrumbs } from '@repo/ui/components/breadcrumbs'
-import { CommandMenu } from '@repo/ui/components/command-menu'
-import { Dialog, DialogContent } from '@repo/ui/components/dialog'
+  DESIGN_SYSTEM_COMMAND_HINTS,
+  DESIGN_SYSTEM_COMMAND_HOTKEY,
+  DESIGN_SYSTEM_SHELL_CLASS,
+} from '@/constants/design-system'
+import {
+  DASHBOARD_DEFAULT_SCREEN,
+  DASHBOARD_PANELS,
+  DASHBOARD_SCREEN_PATHS,
+  dashboardPath,
+} from '@/constants/dashboard'
+import {
+  DESIGN_SYSTEM_CHART_ACCENT,
+  DESIGN_SYSTEM_ICON_CONTEXT,
+} from '@/constants/design-system-context'
+import {
+  DASHBOARD_TWO_FACTOR_GATE_KEY,
+  DASHBOARD_GATE_UNAUTHORIZED,
+} from '@/constants/dashboard-gate'
+import { DASHBOARD_ACTOR_KINDS, DASHBOARD_MEMBER_ROLES } from '@repo/api/constants/dashboard-sets'
+import { DashboardHydrateFallback } from '@/components/dashboard/dashboard-hydrate-fallback'
 import { ChartSurfaceContext } from '@repo/ui/components/dither-kit/chart-surface-context'
-import { ProductLogo } from '@repo/ui/components/product-logo'
-import { AppShell } from '@repo/ui/components/shell/app-shell'
-import { ShellMain } from '@repo/ui/components/shell/shell-main'
-import { ShellMobileBar } from '@repo/ui/components/shell/shell-mobile-bar'
-import { ShortcutList } from '@repo/ui/components/shortcut-list'
-import { CHART_SURFACES } from '@repo/ui/constants/chart-surface'
-import { THEME_SWITCH_WIPE_DELAY_MS } from '@repo/ui/constants/theme-switch'
-import { ChartAccentContext } from '@repo/ui/hooks/use-chart-ink'
-import { DESIGN_SYSTEM_SURFACES } from '@repo/ui/constants/design-system'
+import { useDashboardArrivingWorkspace } from '@/hooks/use-dashboard-arriving-workspace'
+import { DashboardPanelLoading } from '@/components/dashboard/dashboard-panel-loading'
+import { DASHBOARD_API_PANEL_SELECTOR } from '@/constants/dashboard-api-sections'
+import { DashboardStatusBar } from '@/components/dashboard/dashboard-status-bar'
+import { DashboardSignedOut } from '@/components/dashboard/dashboard-signed-out'
+import { DashboardApiButton } from '@/components/dashboard/dashboard-api-button'
+import { DashboardLatePage } from '@/components/dashboard/dashboard-late-page'
+import { DASHBOARD_UNPAID_PLAN } from '@repo/api/constants/dashboard-defaults'
+import { useDashboardSettingsTabs } from '@/hooks/use-dashboard-settings-tabs'
+import { dashboardWorkspaceGroups } from '@/constants/dashboard-settings-tabs'
 import { useDesignSystemScope } from '@repo/ui/hooks/use-design-system-scope'
-import { useKeyHints } from '@repo/ui/hooks/use-key-hints'
-import { useCurrentPage } from '@repo/ui/hooks/use-current-page'
-import { useKeySequence } from '@repo/ui/hooks/use-key-sequence'
+import { THEME_SWITCH_WIPE_DELAY_MS } from '@repo/ui/constants/theme-switch'
+import { ShellMobileBar } from '@repo/ui/components/shell/shell-mobile-bar'
+import { DashboardSidebar } from '@/components/dashboard/dashboard-sidebar'
 import { useStoredAnimations } from '@repo/ui/hooks/use-stored-animations'
-import { useThemeTransition } from '@repo/ui/hooks/use-theme-transition'
-import { overlayIsOpen } from '@repo/ui/lib/action-button'
-import { ShellActionsContext } from '@repo/ui/lib/shell-actions-context'
-import { ShellCrumbsContext } from '@repo/ui/lib/shell-crumbs-context'
-import type { DashboardPanel } from '@/types/types/dashboard'
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { useHotkeys } from 'react-hotkeys-hook'
 import { Outlet, matchPath, useLocation, useNavigate } from 'react-router'
+import { DESIGN_SYSTEM_SURFACES } from '@repo/ui/constants/design-system'
+import { useThemeTransition } from '@repo/ui/hooks/use-theme-transition'
+import { ShellActionsContext } from '@repo/ui/lib/shell-actions-context'
+import { DESIGN_SYSTEM_ASK_HOTKEY } from '@/constants/design-system-ask'
+import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
+import { ShellCrumbsContext } from '@repo/ui/lib/shell-crumbs-context'
+import { ChartAccentContext } from '@repo/ui/lib/chart-accent-context'
+import { DASHBOARD_ASK_SUGGESTIONS } from '@/constants/dashboard-live'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { DASHBOARD_API_PANEL } from '@/constants/dashboard-api-panel'
+import { DASHBOARD_SCREEN_LIST } from '@/constants/dashboard-screens'
+import { errorCode, errorData } from '@repo/client/lib/query-errors'
+import { SiteStatePlain } from '@/components/site/site-state-plain'
+import { Dialog, DialogContent } from '@repo/ui/components/dialog'
+import { CHART_SURFACES } from '@repo/ui/constants/chart-surface'
+import { dashboardApiScreenOf } from '@/lib/dashboard-api-screen'
+import { ShellMain } from '@repo/ui/components/shell/shell-main'
+import { ShortcutList } from '@repo/ui/components/shortcut-list'
+import { useKeySequence } from '@repo/ui/hooks/use-key-sequence'
+import { useCurrentPage } from '@repo/ui/hooks/use-current-page'
+import { dashboardCommands } from '@/lib/design-system-commands'
+import { AppShell } from '@repo/ui/components/shell/app-shell'
+import { ProductLogo } from '@repo/ui/components/product-logo'
+import { CommandMenu } from '@repo/ui/components/command-menu'
+import { useWarmChunks } from '@repo/ui/hooks/use-warm-chunks'
+import { Breadcrumbs } from '@repo/ui/components/breadcrumbs'
+import type { DashboardPanel } from '@/types/types/dashboard'
+import { dashboardSignInPath } from '@/lib/dashboard-session'
+import { dashboardAskPage } from '@/constants/dashboard-ask'
+import { useDashboardAsk } from '@/hooks/use-dashboard-ask'
+import { useKeyHints } from '@repo/ui/hooks/use-key-hints'
+import { overlayIsOpen } from '@repo/ui/lib/action-button'
+import { dashboardTrailOf } from '@/lib/dashboard-screens'
+import { m } from '@repo/messages/paraglide/messages'
+import { IconContext } from '@phosphor-icons/react'
+import { useHotkeys } from 'react-hotkeys-hook'
 
 export function DashboardFrame() {
   const designSystemCommandHints = useMemo(() => DESIGN_SYSTEM_COMMAND_HINTS(), [])
   const shortcuts = useMemo(() => DASHBOARD_SHORTCUTS(), [])
   const askSuggestions = useMemo(() => DASHBOARD_ASK_SUGGESTIONS(), [])
   useDesignSystemScope(DESIGN_SYSTEM_SURFACES.APP)
+  useWarmChunks(DASHBOARD_WARM_LOADS)
   const { switchTo } = useThemeTransition()
   const animations = useStoredAnimations()
   const keyHints = useKeyHints()
@@ -98,7 +106,7 @@ export function DashboardFrame() {
   const asking = panel === DASHBOARD_PANELS.ASK
   const reading = panel === DASHBOARD_PANELS.DOCS
   const toggle = (which: DashboardPanel) => setPanel((open) => (open === which ? null : which))
-  const session = useDashboardAsk()
+  const session = useDashboardAsk(asking)
   const workspace = useDashboardWorkspace()
   const arriving = useDashboardArrivingWorkspace()
   const settingsTabs = useDashboardSettingsTabs()
@@ -182,22 +190,54 @@ export function DashboardFrame() {
   if (workspace.isError && errorCode(workspace.error) === DASHBOARD_GATE_UNAUTHORIZED) {
     return <DashboardSignedOut to={dashboardSignInPath(`${pathname}${search}`)} />
   }
-  if (workspace.isError && errorData(workspace.error)?.messageKey === DASHBOARD_TWO_FACTOR_GATE_KEY) {
-    return <DashboardTwoFactorGate onOpened={() => void workspace.refetch()} />
+  if (
+    workspace.isError &&
+    errorData(workspace.error)?.messageKey === DASHBOARD_TWO_FACTOR_GATE_KEY
+  ) {
+    return (
+      <DashboardLatePage>
+        <DASHBOARD_TWO_FACTOR_GATE onOpened={() => void workspace.refetch()} />
+      </DashboardLatePage>
+    )
   }
-  if (unreachable) return <SiteOffline onRetry={() => void workspace.refetch()} />
+  if (unreachable) {
+    return (
+      <Suspense
+        fallback={
+          <SiteStatePlain
+            lead={m['site.state.offlineLead']()}
+            rest={m['site.state.offlineRest']()}
+          />
+        }
+      >
+        <DASHBOARD_OFFLINE onRetry={() => void workspace.refetch()} />
+      </Suspense>
+    )
+  }
   if (arriving.waiting && workspace.data) {
-    return <DashboardWorkspaceArriving current={workspace.data.name} onLeave={arriving.dismiss} />
+    return (
+      <DashboardLatePage>
+        <DASHBOARD_WORKSPACE_ARRIVING current={workspace.data.name} onLeave={arriving.dismiss} />
+      </DashboardLatePage>
+    )
   }
   if (workspace.data?.plan.id === DASHBOARD_UNPAID_PLAN.id) {
-    return <DashboardPlanGate workspace={workspace.data} />
+    return (
+      <DashboardLatePage>
+        <DASHBOARD_PLAN_GATE workspace={workspace.data} />
+      </DashboardLatePage>
+    )
   }
   if (
     workspace.data?.named === false &&
     workspace.data.viewer.kind === DASHBOARD_ACTOR_KINDS.SESSION &&
     workspace.data.viewer.role === DASHBOARD_MEMBER_ROLES.OWNER
   ) {
-    return <DashboardWelcome workspace={workspace.data} />
+    return (
+      <DashboardLatePage>
+        <DASHBOARD_WELCOME workspace={workspace.data} />
+      </DashboardLatePage>
+    )
   }
 
   return (
@@ -217,14 +257,16 @@ export function DashboardFrame() {
                 />
               </Suspense>
             ) : (
-              <DashboardAsk
-                session={session}
-                context={place?.title()}
-                page={dashboardAskPage(place?.title(), pathname)}
-                suggestions={askSuggestions}
-                attachable
-                onClose={closeAsk}
-              />
+              <Suspense fallback={<DashboardPanelLoading />}>
+                <DASHBOARD_ASK_PANEL
+                  session={session}
+                  context={place?.title()}
+                  page={dashboardAskPage(place?.title(), pathname)}
+                  suggestions={askSuggestions}
+                  attachable
+                  onClose={closeAsk}
+                />
+              </Suspense>
             )
           }
           panelOpen={panel !== null}
@@ -250,7 +292,11 @@ export function DashboardFrame() {
                 <ShellCrumbsContext
                   value={
                     crumbs.length > 0 ? (
-                      <Breadcrumbs ancestors aria-label={m['dashboard.frame.breadcrumb']()} items={crumbs} />
+                      <Breadcrumbs
+                        ancestors
+                        aria-label={m['dashboard.frame.breadcrumb']()}
+                        items={crumbs}
+                      />
                     ) : null
                   }
                 >

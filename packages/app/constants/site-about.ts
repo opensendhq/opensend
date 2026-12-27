@@ -1,5 +1,6 @@
 import { DOCS_HEADS } from '@/constants/docs-heads'
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_FACTS } from '@/constants/docs-facts.generated'
+import { DOCS_RESOURCES } from '@/constants/docs-resources.generated'
 import { docsPagePath } from '@/constants/docs-nav'
 import { SITE_ASK_PATH } from '@/constants/site-ask'
 import type { HomepageFact } from '@/types/interfaces/homepage'
@@ -38,7 +39,7 @@ import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
 import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
 
 const everyMethod = (): DashboardDocsMethodSummary[] =>
-  DOCS_INDEX.resources.flatMap((resource) => resource.methods)
+  DOCS_RESOURCES.flatMap((resource) => resource.methods)
 
 export const SITE_ABOUT_METHODS: number = everyMethod().length
 
@@ -46,9 +47,9 @@ export const SITE_ABOUT_TOOLS: number = everyMethod().filter(
   (method) => method.tool !== null,
 ).length
 
-export const SITE_ABOUT_CODES: number = DOCS_INDEX.kinds.length + DOCS_INDEX.errors.length
+export const SITE_ABOUT_CODES: number = DOCS_FACTS.counts.kinds + DOCS_FACTS.counts.errors
 
-export const SITE_ABOUT_EVENTS: number = DOCS_INDEX.events.length
+export const SITE_ABOUT_EVENTS: number = DOCS_FACTS.counts.events
 
 export const SITE_ABOUT_PLATFORM_PATH: string = fillPath(APP_PATHS.PROVIDER, {
   provider: APP_SLUG,

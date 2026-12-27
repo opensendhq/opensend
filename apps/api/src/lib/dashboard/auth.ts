@@ -81,7 +81,7 @@ import {
 } from '#api/constants/dashboard-sets'
 import { PRODUCT_NAME, PRODUCT_SLUG } from '#api/constants/product-config'
 import { GOOGLE_PROMPT } from '#api/constants/social-auth'
-import { dashboardAuthSchema } from '#api/db/dashboard-auth-schema'
+import { dashboardAuthJoined, dashboardAuthSchema } from '#api/db/dashboard-auth-schema'
 import { clientNetworkOf } from '#api/lib/client-network'
 import { authRefusal, authRefusalBody } from '#api/lib/dashboard/auth-refusal'
 import {
@@ -185,7 +185,7 @@ const databaseOf = (db: DashboardSqlDatabase | undefined) => {
     return memoryAdapter(Object.fromEntries(DASHBOARD_AUTH_MODELS.map((model) => [model, []])))
   }
   return drizzleAdapter(
-    drizzle(db as unknown as Parameters<typeof drizzle>[0], { schema: dashboardAuthSchema }),
+    drizzle(db as unknown as Parameters<typeof drizzle>[0], { schema: dashboardAuthJoined }),
     { provider: 'sqlite', schema: dashboardAuthSchema },
   )
 }
@@ -274,6 +274,7 @@ export const createDashboardAuth = (
       cookiePrefix: PRODUCT_SLUG,
       useSecureCookies: secure,
       disableOriginCheck: false,
+      database: { joins: Boolean(env.DB) },
       ipAddress: { ipAddressHeaders: [DASHBOARD_CLIENT_ADDRESS_HEADER] },
     },
     rateLimit: {

@@ -1,5 +1,3 @@
-import { DashboardReceivedFilesTable } from '@/components/dashboard/dashboard-received-files-table'
-import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import {
   DASHBOARD_RECEIVED_FILE_FAILED,
   DASHBOARD_RECEIVED_FILE_NO_LINK,
@@ -10,15 +8,17 @@ import {
   DASHBOARD_RECEIVED_FILE_REMOVED_DESCRIPTION,
   dashboardReceivedFileRemoveTitle,
 } from '@/constants/dashboard-mail-copy'
-import { receivedFileOf } from '@/lib/dashboard-rows'
-import { dashboardFailed } from '@/lib/dashboard-toasts'
 import type {
   DashboardReceivedFile,
   DashboardReceivedFilesProps,
 } from '@/types/interfaces/dashboard'
+import { DashboardReceivedFilesTable } from '@/components/dashboard/dashboard-received-files-table'
+import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
-import { toast } from '@repo/ui/lib/toast'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { receivedFileOf } from '@/lib/dashboard-received-rows'
+import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { toast } from '@repo/ui/lib/toast'
 import { useState } from 'react'
 
 export function DashboardReceivedFiles({ emailId, files, loading }: DashboardReceivedFilesProps) {

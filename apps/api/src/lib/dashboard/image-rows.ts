@@ -23,8 +23,9 @@ import {
 } from '#api/constants/dashboard-images'
 import { DASHBOARD_COLLECTIONS, DASHBOARD_ID_PREFIXES } from '#api/constants/dashboard-sets'
 import { fillPath } from '#api/constants/paths'
+import { fileCopiesDropped } from '#api/lib/dashboard/file-copies'
 import { publicAddressOf } from '#api/lib/dashboard/public-address'
-import { storageFreed, storageKept, storageRoomOf } from '#api/lib/dashboard/storage'
+import { storageFreed, storageRoomOf, storageTaken } from '#api/lib/dashboard/storage'
 import { handBack, takeTurns } from '#api/lib/dashboard/turns'
 import { createLog } from '#api/lib/log'
 import type { DashboardPorts, DashboardStore } from '#api/types/interfaces/dashboard'
@@ -99,15 +100,42 @@ export const pendingImage = (
   dueAt: now,
 })
 
+const hostedKeyOf = (id: string, type: DashboardHostedType): string =>
+  `${id}${DASHBOARD_IMAGE_KEY_SEPARATOR}${DASHBOARD_HOSTED_EXTENSIONS[type]}`
+
 export const storedImage = async (
   host: DashboardImageHost,
   id: string,
   type: DashboardHostedType,
   bytes: DashboardBytes,
 ): Promise<DashboardImageCopied> => {
-  const key = `${id}${DASHBOARD_IMAGE_KEY_SEPARATOR}${DASHBOARD_HOSTED_EXTENSIONS[type]}`
+  const key = hostedKeyOf(id, type)
   await host.files.put(key, bytes, type)
   return { ok: true, key, type, size: bytes.byteLength }
+}
+
+export const storedWithin = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  host: DashboardImageHost,
+  workspaceId: string,
+  id: string,
+  type: DashboardHostedType,
+  bytes: DashboardBytes,
+): Promise<DashboardImageCopied | null> => {
+  const entry = { id, key: hostedKeyOf(id, type), size: bytes.byteLength }
+  const taken = () => storageTaken(store, ports.now(), workspaceId, entry)
+  const { fits, fresh } = await taken()
+  if (!fits) return null
+  try {
+    const copied = await storedImage(host, id, type, bytes)
+    if (fresh || (await taken()).fits) return copied
+    await host.files.remove([copied.key])
+    return null
+  } catch (cause) {
+    if (fresh) await storageFreed(store, ports.now(), workspaceId, [id])
+    throw cause
+  }
 }
 
 export const uploadedImage = (
@@ -142,13 +170,9 @@ const kept = async (
     const got = await ports.download(row.source)
     if (!got.ok) return got
     if (got.bytes.byteLength > room) return fullImage()
-    const copied = await storedImage(host, row.id, got.type, got.bytes)
-    await storageKept(store, ports.now(), row.workspaceId, {
-      id: row.id,
-      key: copied.key,
-      size: copied.size,
-    })
-    return copied
+    const { workspaceId, id } = row
+    const copied = await storedWithin(store, ports, host, workspaceId, id, got.type, got.bytes)
+    return copied ?? fullImage()
   } catch (cause) {
     log.error('image_copy_failed', { cause })
     return { ok: false, reason: DASHBOARD_IMAGE_REASONS[DASHBOARD_IMAGE_FAULTS.STORAGE] }
@@ -243,17 +267,27 @@ export const servedImage = async (
   return file && Object.hasOwn(DASHBOARD_HOSTED_KIND_OF, file.type) ? file : null
 }
 
+export const hostedFilesDropped = async (
+  ports: DashboardPorts,
+  keys: readonly string[],
+): Promise<void> => {
+  if (keys.length === 0) return
+  await ports.files?.remove([...keys])
+  const host = imageHostOf(ports)
+  if (host) await fileCopiesDropped(keys.map((key) => hostedAddress(host.origin, key)))
+}
+
 export const removeImagesOf = async (
   store: DashboardStore,
   ports: DashboardPorts,
   workspaceId: string,
 ): Promise<number> => {
-  const { rows } = await store.list(DASHBOARD_COLLECTIONS.IMAGES, {
+  const rows = await store.rows(DASHBOARD_COLLECTIONS.IMAGES, {
     workspaceId,
     limit: Number.MAX_SAFE_INTEGER,
     offset: 0,
   })
   const keys = rows.flatMap((row) => (row.key ? [row.key] : []))
-  if (keys.length > 0) await ports.files?.remove(keys)
+  await hostedFilesDropped(ports, keys)
   return keys.length
 }

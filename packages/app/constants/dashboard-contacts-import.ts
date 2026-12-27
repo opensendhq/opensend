@@ -1,11 +1,14 @@
-import { DASHBOARD_FIELD_KINDS } from '@/constants/dashboard-lists'
-import { DASHBOARD_PEOPLE_NO_AUDIENCE, dashboardAudienceOptions } from '@/constants/dashboard-people'
-import type { DashboardCreateField } from '@/types/interfaces/dashboard-lists'
 import type {
   DashboardContactsImportPhases,
   DashboardContactsImportState,
 } from '@/types/interfaces/dashboard-contacts-import'
+import {
+  DASHBOARD_PEOPLE_NO_AUDIENCE,
+  dashboardAudienceOptions,
+} from '@/constants/dashboard-people'
+import type { DashboardCreateField } from '@/types/interfaces/dashboard-lists'
 import type { DashboardApiAudience } from '@/types/types/dashboard-api'
+import { DASHBOARD_FIELD_KINDS } from '@/constants/dashboard-lists'
 import { m } from '@repo/messages/paraglide/messages'
 
 export const DASHBOARD_CONTACTS_IMPORT_PHASES: DashboardContactsImportPhases = {
@@ -24,7 +27,7 @@ export const DASHBOARD_CONTACTS_IMPORT_IDLE: DashboardContactsImportState = {
   halted: null,
 }
 
-export const DASHBOARD_CONTACTS_IMPORT_WORKERS: number = 4
+export const DASHBOARD_CONTACTS_IMPORT_WORKERS: number = 12
 
 export const DASHBOARD_CONTACTS_IMPORT_HEADER_NOISE: RegExp = /[^a-z0-9]/g
 
@@ -96,6 +99,9 @@ export const DASHBOARD_CONTACTS_IMPORT_CANCEL = (): string => m['common.actions.
 
 export const DASHBOARD_CONTACTS_IMPORT_SAVE_REFUSED = (): string =>
   m['dashboard.contactsImport.saveRefused']()
+
+export const DASHBOARD_CONTACTS_IMPORT_NOT_TRIED = (): string =>
+  m['dashboard.contactsImport.notTried']()
 
 export const DASHBOARD_CONTACTS_IMPORT_NONE = (): string => m['dashboard.contactsImport.none']()
 

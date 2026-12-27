@@ -1,4 +1,3 @@
-import { DesignSystemFiltersRow } from '@/components/design-system/pages/filters/design-system-filters-row'
 import {
   DESIGN_SYSTEM_FILTERS_ALL_TIME,
   DESIGN_SYSTEM_FILTERS_BOOKING_STATES,
@@ -6,19 +5,17 @@ import {
   DESIGN_SYSTEM_FILTERS_MONTH,
   DESIGN_SYSTEM_FILTERS_WEEK,
 } from '@/constants/design-system-filters'
-import { TIME_RANGES } from '@repo/api/constants/ranges'
-import { TimeRangeDays } from '@repo/ui/components/analytics/time-range-days'
-import { TimeRangeFilter } from '@repo/ui/components/analytics/time-range-filter'
+import { DesignSystemFiltersRow } from '@/components/design-system/pages/filters/design-system-filters-row'
+import { DropdownMenuCheckboxItem, DropdownMenuSeparator } from '@repo/ui/components/dropdown-menu'
 import { TimeRangeOptions } from '@repo/ui/components/analytics/time-range-options'
-import {
-  DropdownMenuCheckboxItem,
-  DropdownMenuSeparator,
-} from '@repo/ui/components/dropdown-menu'
-import { FilterMenu } from '@repo/ui/components/filter-menu'
+import { TimeRangeFilter } from '@repo/ui/components/analytics/time-range-filter'
+import { TimeRangeDays } from '@repo/ui/components/analytics/time-range-days'
 import { MenuSectionHeading } from '@repo/ui/components/menu-section-heading'
-import { TIME_RANGE_LABELS } from '@repo/ui/constants/analytics'
-import { customDaysOf, todayKey } from '@repo/ui/lib/time-range'
 import type { TimeFilterValues } from '@repo/ui/types/interfaces/analytics'
+import { TIME_RANGE_LABELS } from '@repo/ui/constants/time-range'
+import { customDaysOf, todayKey } from '@repo/ui/lib/time-range'
+import { FilterMenu } from '@repo/ui/components/filter-menu'
+import { TIME_RANGES } from '@repo/api/constants/ranges'
 import { useState } from 'react'
 
 export function DesignSystemFiltersTime() {
@@ -26,9 +23,7 @@ export function DesignSystemFiltersTime() {
   const [logs, setLogs] = useState(DESIGN_SYSTEM_FILTERS_WEEK)
   const [created, setCreated] = useState(DESIGN_SYSTEM_FILTERS_ALL_TIME)
   const [states, setStates] = useState<string[]>([])
-  const [days, setDays] = useState(() =>
-    customDaysOf(DESIGN_SYSTEM_FILTERS_WEEK, TIME_RANGES.WEEK),
-  )
+  const [days, setDays] = useState(() => customDaysOf(DESIGN_SYSTEM_FILTERS_WEEK, TIME_RANGES.WEEK))
   const labels = TIME_RANGE_LABELS()
 
   const rangeLabel = (values: TimeFilterValues) =>

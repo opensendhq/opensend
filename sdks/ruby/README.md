@@ -120,6 +120,9 @@ the other way round. The address must be `https`, or plain `http` on this comput
 - Each call is one request, and it is sent again only when you turn retries on (see Retries): `opensend.emails.send` is
   `POST /v1/emails`. The docs show every method over REST, in every SDK, as a
   command and as an MCP tool.
+- The clients of a program share connections, which stay open for 30 seconds after a call, so
+  only the first call waits for a new one. A call on a connection that drops is not sent again,
+  and a process that was forked opens connections of its own.
 
 ## Errors
 

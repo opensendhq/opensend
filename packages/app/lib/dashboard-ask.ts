@@ -1,20 +1,11 @@
 import {
-  DASHBOARD_ASK_BATCH_NOT_DONE,
   DASHBOARD_ASK_CHANGE_STATES,
   DASHBOARD_ASK_FAULT_MAX,
   DASHBOARD_ASK_FILE_NAMES_JOIN,
   DASHBOARD_ASK_KEPT_MAX,
-  DASHBOARD_ASK_KEY_HUMP,
-  DASHBOARD_ASK_LINK_FIELD,
-  DASHBOARD_ASK_LINK_START,
   DASHBOARD_ASK_OFF_KEY,
-  DASHBOARD_ASK_SECRET_FIELDS,
   DASHBOARD_ASK_SENT_MAX,
   DASHBOARD_ASK_TEXT_MAX,
-  DASHBOARD_ASK_VALUE_EMPTY,
-  DASHBOARD_ASK_VALUE_SHORT,
-  dashboardAskBatchRow,
-  dashboardAskBatchSummary,
   dashboardAskBatchTitle,
   dashboardAskConfirmed,
   dashboardAskDeclined,
@@ -24,9 +15,7 @@ import {
 import type {
   DashboardAskAnswerParts,
   DashboardAskAttached,
-  DashboardAskBatchItem,
   DashboardAskChange,
-  DashboardAskSecret,
   DesignSystemAskEntry,
 } from '@/types/interfaces/design-system-ask'
 import type {
@@ -35,18 +24,11 @@ import type {
   DashboardApiChatEntry,
   DashboardApiChatSummary,
 } from '@/types/types/dashboard-api'
-import { dashboardAgo } from '@/lib/dashboard-format'
-import { DASHBOARD_REFUSAL_DETAILS } from '@repo/api/constants/dashboard-refusals'
-import { DASHBOARD_OBJECTS, DASHBOARD_REFUSALS } from '@repo/api/constants/dashboard-sets'
-import { valuesOf } from '@repo/api/constants/sets'
 import type { DashboardAskFileNote } from '@repo/api/types/interfaces/dashboard-ask'
-import { errorData, keyedText } from '@repo/client/lib/query-errors'
-import { ASK_ROLES } from '@repo/ui/constants/ask'
 import type { AskHistoryEntry } from '@repo/ui/types/interfaces/ask'
-import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
+import { errorData } from '@repo/client/lib/query-errors'
+import { dashboardAgo } from '@/lib/dashboard-format'
+import { ASK_ROLES } from '@repo/ui/constants/ask'
 
 export const askChangeTitle = (change: DashboardAskChange): string =>
   change.batch ? dashboardAskBatchTitle(change.title, change.batch.length) : change.title
@@ -109,112 +91,10 @@ export const askAnswerOf = (reply: DashboardApiAskReply): DashboardAskAnswerPart
 export const askIsOff = (error: unknown): boolean =>
   errorData(error)?.messageKey === DASHBOARD_ASK_OFF_KEY
 
-const labelOf = (key: string): string => {
-  const spaced = key.replace(DASHBOARD_ASK_KEY_HUMP, '$1 $2').toLowerCase()
-  return `${spaced.charAt(0).toUpperCase()}${spaced.slice(1)}`
-}
-
-const valueOf = (value: unknown): string => {
-  if (value === null || value === '') return DASHBOARD_ASK_VALUE_EMPTY()
-  if (typeof value === 'string') return value
-  if (Array.isArray(value) && value.length > 0 && value.every((item) => typeof item === 'string')) {
-    return value.join(', ')
-  }
-  return JSON.stringify(value)
-}
-
-const givenOf = (input: Record<string, unknown>): [string, unknown][] =>
-  Object.entries(input).filter(([, value]) => value !== undefined)
-
-export const askInputRows = (input: Record<string, unknown>): PropertyListItem[] =>
-  givenOf(input).map(([key, value]) => ({
-    id: key,
-    label: labelOf(key),
-    value: valueOf(value),
-    whole: true,
-  }))
-
-export const askBatchRows = (batch: Record<string, unknown>[]): PropertyListItem[] =>
-  batch.map((input, index) => ({
-    id: String(index),
-    label: dashboardAskBatchRow(index + 1),
-    value: givenOf(input)
-      .map(([key, value]) => `${labelOf(key)}: ${valueOf(value)}`)
-      .join('\n'),
-    whole: true,
-  }))
-
-export const askRowsWide = (rows: PropertyListItem[]): boolean =>
-  rows.some((row) => typeof row.value === 'string' && row.value.length > DASHBOARD_ASK_VALUE_SHORT)
-
-const batchItemsOf = (
-  result: Record<string, unknown> | null | undefined,
-): DashboardAskBatchItem[] | null => {
-  if (result?.object !== DASHBOARD_OBJECTS.LIST || !Array.isArray(result.data)) return null
-  return result.data.flatMap((item: unknown) =>
-    isRecord(item) && typeof item.index === 'number'
-      ? [
-          {
-            index: item.index,
-            result: isRecord(item.result) ? item.result : null,
-            error:
-              isRecord(item.error) && typeof item.error.code === 'string'
-                ? { code: item.error.code }
-                : null,
-          },
-        ]
-      : [],
-  )
-}
-
-const faultOf = (code: string): string => {
-  const refusal = valuesOf(DASHBOARD_REFUSALS).find((known) => known === code)
-  const shown = refusal
-    ? keyedText(DASHBOARD_REFUSAL_DETAILS[refusal].messageKey, { reason: '' })?.trim()
-    : undefined
-  return shown || DASHBOARD_ASK_BATCH_NOT_DONE()
-}
-
-export const askBatchOutcome = (
-  result: Record<string, unknown> | null | undefined,
-): string[] | null => {
-  const items = batchItemsOf(result)
-  if (!items) return null
-  const refused = items.filter((item) => item.error !== null)
-  return [
-    dashboardAskBatchSummary(items.length - refused.length, items.length),
-    ...refused.map(
-      (item) => `${dashboardAskBatchRow(item.index + 1)}: ${faultOf(item.error?.code ?? '')}`,
-    ),
-  ]
-}
-
-const secretsIn = (result: Record<string, unknown> | null | undefined): DashboardAskSecret[] =>
-  DASHBOARD_ASK_SECRET_FIELDS.flatMap((field) => {
-    const value = result?.[field]
-    return typeof value === 'string' && value ? [{ id: labelOf(field), value }] : []
-  })
-
-export const askSecretsOf = (
-  result: Record<string, unknown> | null | undefined,
-): DashboardAskSecret[] => {
-  const items = batchItemsOf(result)
-  if (!items) return secretsIn(result)
-  return items.flatMap((item) =>
-    secretsIn(item.result).map((secret) => ({
-      ...secret,
-      id: `${secret.id}, ${dashboardAskBatchRow(item.index + 1)}`,
-    })),
-  )
-}
-
-export const askLinkOf = (result: Record<string, unknown> | null | undefined): string | null => {
-  const value = result?.[DASHBOARD_ASK_LINK_FIELD]
-  return typeof value === 'string' && value.startsWith(DASHBOARD_ASK_LINK_START) ? value : null
-}
-
 export const askKeepable = (entries: DesignSystemAskEntry[]): boolean =>
-  entries.some((entry) => entry.role === ASK_ROLES.ASSISTANT && !entry.pending && Boolean(entry.text))
+  entries.some(
+    (entry) => entry.role === ASK_ROLES.ASSISTANT && !entry.pending && Boolean(entry.text),
+  )
 
 export const askKeptEntries = (entries: DesignSystemAskEntry[]): DashboardApiChatEntry[] =>
   entries

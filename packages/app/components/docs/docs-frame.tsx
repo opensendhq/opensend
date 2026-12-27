@@ -4,7 +4,7 @@ import { DocsSidebar } from '@/components/docs/docs-sidebar'
 import { DocsTabs } from '@/components/docs/docs-tabs'
 import { DocsTesterProvider } from '@/components/docs/docs-tester-provider'
 import { DocsTopBar } from '@/components/docs/docs-top-bar'
-import { DESIGN_SYSTEM_ICON_CONTEXT } from '@/constants/design-system'
+import { DESIGN_SYSTEM_ICON_CONTEXT } from '@/constants/design-system-context'
 import {
   DOCS_MAIN_ID,
   DOCS_RAILS_CLASS,

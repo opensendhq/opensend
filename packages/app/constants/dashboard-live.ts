@@ -1,4 +1,3 @@
-import { DASHBOARD_AUTOMATION_STATUSES } from '@repo/api/constants/dashboard-automations'
 import {
   DASHBOARD_BROADCAST_STATUSES,
   DASHBOARD_DOMAIN_STATUSES,
@@ -6,7 +5,6 @@ import {
   DASHBOARD_KEY_ACCESS,
   DASHBOARD_REGIONS,
 } from '@repo/api/constants/dashboard-sets'
-import type { DashboardAutomationStatus } from '@repo/api/types/types/dashboard-automations'
 import type {
   DashboardBroadcastStatus,
   DashboardDomainStatus,
@@ -16,11 +14,11 @@ import type {
 } from '@repo/api/types/types/dashboard-sets'
 import type { DashboardStatusLook } from '@/types/interfaces/dashboard-lists'
 import type { DashboardLivePaces } from '@/types/interfaces/dashboard-live'
-import { m } from '@repo/messages/paraglide/messages'
 import type { AskSuggestionData } from '@repo/ui/types/interfaces/ask'
 import type { ShellUser } from '@repo/ui/types/interfaces/shell'
 import type { TimelineTone } from '@repo/ui/types/types/shell'
 import { TIMELINE_TONES } from '@repo/ui/constants/shell'
+import { m } from '@repo/messages/paraglide/messages'
 
 export const DASHBOARD_SEARCH_DELAY_MS: number = 250
 
@@ -40,8 +38,6 @@ export const DASHBOARD_BROADCAST_MOVING: readonly DashboardBroadcastStatus[] = [
   DASHBOARD_BROADCAST_STATUSES.SENDING,
   DASHBOARD_BROADCAST_STATUSES.SCHEDULED,
 ]
-
-export const DASHBOARD_LIST_LIMIT: number = 100
 
 export const DASHBOARD_DAY_KEY_LENGTH: number = 10
 
@@ -227,75 +223,10 @@ export const DASHBOARD_JSON_INDENT: number = 2
 
 export const DASHBOARD_LEADING_SLASH: RegExp = /^\/+/
 
-export const DASHBOARD_METRICS_LOCALE: string = 'en'
-
-export const DASHBOARD_METRICS_TICK: Intl.DateTimeFormatOptions = {
-  month: 'short',
-  day: 'numeric',
-  timeZone: 'UTC',
-}
-
-export const DASHBOARD_METRICS_LABEL: Intl.DateTimeFormatOptions = {
-  weekday: 'long',
-  month: 'long',
-  day: 'numeric',
-  timeZone: 'UTC',
-}
-
-export const DASHBOARD_WEEKDAY_ORDER: number[] = [1, 2, 3, 4, 5, 6, 0]
-
-export const DASHBOARD_WEEKDAY_TICKS = (): string[] => [
-  m['dashboard.live.weekdayTicks.0'](),
-  m['dashboard.live.weekdayTicks.1'](),
-  m['dashboard.live.weekdayTicks.2'](),
-  m['dashboard.live.weekdayTicks.3'](),
-  m['dashboard.live.weekdayTicks.4'](),
-  m['dashboard.live.weekdayTicks.5'](),
-  m['dashboard.live.weekdayTicks.6'](),
-]
-
-export const DASHBOARD_WEEKDAY_NAMES = (): string[] => [
-  m['dashboard.live.weekdayNames.0'](),
-  m['dashboard.live.weekdayNames.1'](),
-  m['dashboard.live.weekdayNames.2'](),
-  m['dashboard.live.weekdayNames.3'](),
-  m['dashboard.live.weekdayNames.4'](),
-  m['dashboard.live.weekdayNames.5'](),
-  m['dashboard.live.weekdayNames.6'](),
-]
-
-export const DASHBOARD_RATE_SCALE: number = 10_000
-
-export const DASHBOARD_METRICS_TODAY = (): string => m['dashboard.live.metricsToday']()
-
-export const DASHBOARD_AUTOMATION_LOOKS = (): Record<
-  DashboardAutomationStatus,
-  DashboardStatusLook
-> => ({
-  [DASHBOARD_AUTOMATION_STATUSES.DRAFT]: {
-    label: m['dashboard.live.automationLooks.draft.label'](),
-    badge: 'neutral',
-  },
-  [DASHBOARD_AUTOMATION_STATUSES.ACTIVE]: {
-    label: m['dashboard.live.automationLooks.active.label'](),
-    badge: 'success',
-  },
-  [DASHBOARD_AUTOMATION_STATUSES.PAUSED]: {
-    label: m['dashboard.live.automationLooks.paused.label'](),
-    badge: 'warning',
-  },
-})
-
 export const DASHBOARD_WAITING_LOOK = (): DashboardStatusLook => ({
   label: m['dashboard.live.waitingLook'](),
   badge: 'warning',
 })
-
-export const dashboardAutomationLook = (
-  status: DashboardAutomationStatus,
-  waiting: boolean | undefined,
-): DashboardStatusLook =>
-  waiting ? DASHBOARD_WAITING_LOOK() : DASHBOARD_AUTOMATION_LOOKS()[status]
 
 export const DASHBOARD_MEMBERS_LIMIT_ID: string = 'members'
 

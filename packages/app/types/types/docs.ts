@@ -140,3 +140,7 @@ export type DocsBlock =
   | DocsTallyBlock
   | DocsViewBlock
   | DocsWalkthroughBlock
+
+export type DocsMarkdown = (origin: string) => string | Promise<string>
+
+export type DocsViewTableFile = typeof import('@/components/docs/docs-view-table')

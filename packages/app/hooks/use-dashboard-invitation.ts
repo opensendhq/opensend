@@ -3,21 +3,17 @@ import {
   DASHBOARD_INVITATION_GONE_REFUSALS,
   DASHBOARD_INVITATION_REFUSALS,
   DASHBOARD_INVITATION_WEAK,
-  DASHBOARD_SIGN_IN_HOME,
 } from '@/constants/dashboard-sign-in'
-import type { DashboardInvitationState } from '@/types/interfaces/dashboard-sign-in'
-import { APP_PATHS } from '@repo/api/constants/app-paths'
-import { MAX_PASSWORD_LENGTH, PASSWORD_RULES } from '@repo/api/constants/auth'
+import { dashboardAuth, invitationAccepted, invitationRead } from '@repo/client/lib/dashboard-auth'
 import { DASHBOARD_INVITATION_TOKEN_PARAM } from '@repo/api/constants/dashboard-auth'
-import {
-  dashboardAuth,
-  invitationAccepted,
-  invitationRead,
-} from '@repo/client/lib/dashboard-auth'
+import type { DashboardInvitationState } from '@/types/interfaces/dashboard-sign-in'
+import { MAX_PASSWORD_LENGTH, PASSWORD_RULES } from '@repo/api/constants/auth'
 import { chooseWorkspace } from '@repo/client/lib/dashboard-workspace'
+import { DASHBOARD_HOME_PATH } from '@/constants/dashboard-gate'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
+import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { useState } from 'react'
 
 export function useDashboardInvitation(): DashboardInvitationState {
   const navigate = useNavigate()
@@ -57,7 +53,7 @@ export function useDashboardInvitation(): DashboardInvitationState {
         const { error } = await dashboardAuth.signIn.email({ email: details.email, password })
         chooseWorkspace(null)
         queryClient.clear()
-        void navigate(error ? APP_PATHS.DASHBOARD_SIGN_IN : DASHBOARD_SIGN_IN_HOME, {
+        void navigate(error ? APP_PATHS.DASHBOARD_SIGN_IN : DASHBOARD_HOME_PATH, {
           replace: true,
         })
       })

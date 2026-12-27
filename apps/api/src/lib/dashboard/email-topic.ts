@@ -13,12 +13,12 @@ import {
 } from '#api/constants/dashboard-email-topics'
 import { DASHBOARD_TOPIC_CHOICES } from '#api/constants/dashboard-people'
 import {
-  DASHBOARD_COLLECTIONS,
   DASHBOARD_CONTACT_STATUSES,
   DASHBOARD_REFUSALS,
 } from '#api/constants/dashboard-sets'
 import { unsubscribeHeadersOf, unsubscribeLinkOf } from '#api/lib/dashboard/broadcast-send'
 import { contactsByEmail } from '#api/lib/dashboard/contact-rows'
+import { topicAsked } from '#api/lib/dashboard/draft-lookups'
 import { refused } from '#api/lib/dashboard/errors'
 import { filledSlots } from '#api/lib/dashboard/slots'
 import { topicAllows } from '#api/lib/dashboard/topics'
@@ -35,7 +35,7 @@ import type {
   DashboardTopicalInput,
 } from '#api/types/interfaces/dashboard-email-topics'
 import type { DashboardTopicRow } from '#api/types/interfaces/dashboard-people'
-import type { DashboardTopicLookups } from '#api/types/types/dashboard-email-topics'
+import type { DashboardDraftLookups } from '#api/types/interfaces/dashboard-trips'
 
 export const topicLeaveOf = (
   topic: DashboardTopicRow,
@@ -62,9 +62,10 @@ export const topicReachOf = async (
   workspaceId: string,
   topic: DashboardTopicRow,
   readers: DashboardEmailReaders,
+  asked?: DashboardDraftLookups['contacts'],
 ): Promise<DashboardTopicReach> => {
   const everyone = [...readers.to, ...readers.cc, ...readers.bcc]
-  const contacts = await contactsByEmail(store, workspaceId, everyone)
+  const contacts = await (asked ?? contactsByEmail(store, workspaceId, everyone))
   const reasonOf = (address: string): string | null =>
     topicLeaveOf(topic, contacts.get(keyOf(address)) ?? null)
   const kept = (addresses: string[]): string[] =>
@@ -87,20 +88,6 @@ export const topicReachOf = async (
   }
 }
 
-const topicNamed = async (
-  context: DashboardContext,
-  topics: DashboardTopicLookups,
-  id: string,
-): Promise<DashboardTopicRow> => {
-  const known =
-    topics.get(id) ??
-    context.store.get(DASHBOARD_COLLECTIONS.TOPICS, context.actor.workspaceId, id)
-  topics.set(id, known)
-  const topic = await known
-  if (!topic) throw refused(DASHBOARD_REFUSALS.TOPIC_MISSING)
-  return topic
-}
-
 const ownsUnsubscribe = (headers: Record<string, string>): boolean =>
   Object.keys(headers).some(
     (name) => name.toLowerCase() === DASHBOARD_UNSUBSCRIBE_HEADER.toLowerCase(),
@@ -111,9 +98,10 @@ export const topicApplied = async (
   ports: DashboardPorts,
   topic: DashboardTopicRow,
   input: DashboardTopicalInput,
+  contacts?: DashboardDraftLookups['contacts'],
 ): Promise<DashboardTopicalEmail> => {
   const { to, cc, bcc, html, text } = input
-  const reach = await topicReachOf(store, topic.workspaceId, topic, input)
+  const reach = await topicReachOf(store, topic.workspaceId, topic, input, contacts)
   const people = reach.left
     .map((each) => dashboardTopicPerson(each.address, each.reason))
     .join(DASHBOARD_TOPIC_PEOPLE_JOINER)
@@ -150,13 +138,14 @@ export const topicApplied = async (
 
 export const topicalEmail = async (
   context: DashboardContext,
-  topics: DashboardTopicLookups,
+  lookups: DashboardDraftLookups,
   input: DashboardTopicalInput,
 ): Promise<DashboardTopicalEmail> => {
   const { to, cc, bcc, html, text } = input
   if (!input.topicId) {
     return { to, cc, bcc, html, text, topicId: null, headers: {}, note: '', unsent: null }
   }
-  const topic = await topicNamed(context, topics, input.topicId)
-  return topicApplied(context.store, context.ports, topic, input)
+  const topic = await topicAsked(context, lookups, input.topicId)
+  if (!topic) throw refused(DASHBOARD_REFUSALS.TOPIC_MISSING)
+  return topicApplied(context.store, context.ports, topic, input, lookups.contacts)
 }

@@ -5,8 +5,8 @@ import {
   PIXEL_CORNER_TURN_MS,
   PIXEL_CORNER_VIEW,
 } from '#ui/constants/pixel'
-import { cn } from '#ui/lib/utils'
 import type { PixelCornerProps } from '#ui/types/interfaces/pixel'
+import { cn } from '#ui/lib/utils'
 
 export function PixelCorner({ flipped = false, className }: PixelCornerProps) {
   return (
@@ -14,7 +14,11 @@ export function PixelCorner({ flipped = false, className }: PixelCornerProps) {
       aria-hidden
       viewBox={PIXEL_CORNER_VIEW}
       fill="currentColor"
-      className={cn('pointer-events-none size-10', flipped && '-scale-x-100', className)}
+      className={cn(
+        'pointer-events-none size-10 [content-visibility:auto]',
+        flipped && '-scale-x-100',
+        className,
+      )}
     >
       {PIXEL_CORNER_CELLS.map((cell) => (
         <rect

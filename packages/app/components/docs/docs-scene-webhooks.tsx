@@ -1,12 +1,3 @@
-import { DocsSceneCreate } from '@/components/docs/docs-scene-create'
-import { DocsSceneDialog } from '@/components/docs/docs-scene-dialog'
-import { DocsSceneSecret } from '@/components/docs/docs-scene-secret'
-import { DocsSceneWebhooksPage } from '@/components/docs/docs-scene-webhooks-page'
-import { DocsSceneWindow } from '@/components/docs/docs-scene-window'
-import { DocsWalkthroughMark } from '@/components/docs/docs-walkthrough-mark'
-import { DASHBOARD_SCREENS } from '@/constants/dashboard'
-import { DASHBOARD_DELIVERY_EMPTY, DASHBOARD_WEBHOOK_FIELDS } from '@/constants/dashboard-lists'
-import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
 import {
   DASHBOARD_WEBHOOK_ADD_DESCRIPTION,
   DASHBOARD_WEBHOOK_ADD_TITLE,
@@ -27,10 +18,22 @@ import {
   DOCS_SCENES,
   DOCS_WALKTHROUGH_BLOCK_MARK_CLASS,
 } from '@/constants/docs-scenes'
+import {
+  DASHBOARD_DELIVERY_EMPTY,
+  DASHBOARD_WEBHOOK_FIELDS,
+} from '@/constants/dashboard-webhook-lists'
+import { DocsSceneWebhooksPage } from '@/components/docs/docs-scene-webhooks-page'
+import { DocsWalkthroughMark } from '@/components/docs/docs-walkthrough-mark'
+import { DocsSceneWindow } from '@/components/docs/docs-scene-window'
+import { DocsSceneSecret } from '@/components/docs/docs-scene-secret'
+import { DocsSceneDialog } from '@/components/docs/docs-scene-dialog'
+import { DocsSceneCreate } from '@/components/docs/docs-scene-create'
+import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
 import { SITE_WEBHOOKS_ENDPOINT } from '@/constants/site-webhooks'
 import type { DocsSceneWebhooksProps } from '@/types/types/docs'
-import { Button } from '@repo/ui/components/button'
 import { DataTable } from '@repo/ui/components/data-table'
+import { DASHBOARD_SCREENS } from '@/constants/dashboard'
+import { Button } from '@repo/ui/components/button'
 import { useMemo } from 'react'
 
 export function DocsSceneWebhooks({ scene, mark, step }: DocsSceneWebhooksProps) {

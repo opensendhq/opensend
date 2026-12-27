@@ -23,7 +23,7 @@ import { cn } from '@repo/ui/lib/utils'
 import { useEffect, useRef, useState } from 'react'
 import { PageLink } from '@repo/ui/components/page-link'
 
-export function DocsNavBranch({ item, path, onNavigate }: DocsNavBranchProps) {
+export function DocsNavBranch({ item, path, scope, onNavigate }: DocsNavBranchProps) {
   const children = item.items ?? []
   const within = item.to === path || children.some((child) => child.to === path)
   const [open, setOpen] = useState(within)
@@ -54,7 +54,7 @@ export function DocsNavBranch({ item, path, onNavigate }: DocsNavBranchProps) {
         >
           {item.to === path ? (
             <TabIndicator
-              layoutId={DOCS_NAV_PILL_ID}
+              layoutId={`${scope}${DOCS_NAV_PILL_ID}`}
               variant={TAB_INDICATOR_VARIANTS.PILL}
               className={SHELL_NAV_INDICATOR_CLASS}
             />
@@ -94,7 +94,7 @@ export function DocsNavBranch({ item, path, onNavigate }: DocsNavBranchProps) {
               >
                 {child.to === path ? (
                   <TabIndicator
-                    layoutId={DOCS_NAV_LINE_ID}
+                    layoutId={`${scope}${DOCS_NAV_LINE_ID}`}
                     variant={TAB_INDICATOR_VARIANTS.MARKER}
                     className={DOCS_NAV_LINE_CLASS}
                   />

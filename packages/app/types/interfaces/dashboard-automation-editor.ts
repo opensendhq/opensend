@@ -363,12 +363,15 @@ export interface DashboardAutomationContentProps {
   onPatch: (patch: DashboardEditorValues) => void
 }
 
-export interface DashboardAutomationDesignDialogProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
+export interface DashboardAutomationDesignProps {
   design: DashboardDesign
   values: DashboardEditorValues
   onPatch: (patch: DashboardEditorValues) => void
+}
+
+export interface DashboardAutomationDesignDialogProps extends DashboardAutomationDesignProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
 }
 
 export interface DashboardAutomationConditionsProps {

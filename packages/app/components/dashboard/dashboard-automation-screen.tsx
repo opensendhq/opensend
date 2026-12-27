@@ -1,10 +1,3 @@
-import { DashboardAutomationActions } from '@/components/dashboard/dashboard-automation-actions'
-import { DashboardAutomationFlow } from '@/components/dashboard/dashboard-automation-flow'
-import { DashboardAutomationRuns } from '@/components/dashboard/dashboard-automation-runs'
-import { DashboardAutomationSettings } from '@/components/dashboard/dashboard-automation-settings'
-import { DashboardLimitNotice } from '@/components/dashboard/dashboard-limit-notice'
-import { DashboardMissing } from '@/components/dashboard/dashboard-missing'
-import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
 import {
   DASHBOARD_EDITOR_BACK,
   DASHBOARD_EDITOR_BACK_HINT,
@@ -25,7 +18,6 @@ import {
   DASHBOARD_EDITOR_STAT_COMPLETED,
   DASHBOARD_EDITOR_STAT_ENTERED,
   DASHBOARD_EDITOR_STAT_SENT,
-  DASHBOARD_EDITOR_TABS,
   DASHBOARD_EDITOR_TABS_CLASS,
   DASHBOARD_EDITOR_TAB_ITEMS,
 } from '@/constants/dashboard-automation-editor'
@@ -40,37 +32,42 @@ import {
   editorSentDetail,
   editorBackfillProgress,
 } from '@/constants/dashboard-automation-editor-copy'
-import { dashboardGoKeys } from '@/constants/dashboard-commands'
-import {
-  dashboardAutomationLook,
-  DASHBOARD_LIVE_MS,
-  DASHBOARD_LOADING_TITLE,
-} from '@/constants/dashboard-live'
-import { useDashboardAutomationDraft } from '@/hooks/use-dashboard-automation-draft'
-import { useDashboardAutomationStore } from '@/hooks/use-dashboard-automation-store'
-import { useDashboardAutomationTab } from '@/hooks/use-dashboard-automation-tab'
-import { dashboardAgo } from '@/lib/dashboard-format'
-import { automationWaits } from '@/lib/dashboard-rows'
-import { dashboardFailed } from '@/lib/dashboard-toasts'
-import { designSystemPercent } from '@/lib/design-system-metrics'
-import type { DashboardAutomationScreenProps } from '@/types/interfaces/dashboard-automation-editor'
-import { UsersThree, Warning } from '@phosphor-icons/react'
-import { DASHBOARD_NAME_MAX } from '@repo/api/constants/dashboard'
 import {
   DASHBOARD_AUTOMATION_PAUSE_REASONS,
   DASHBOARD_AUTOMATION_STATUSES,
   DASHBOARD_BACKFILL_STATUSES,
 } from '@repo/api/constants/dashboard-automations'
+import type { DashboardAutomationScreenProps } from '@/types/interfaces/dashboard-automation-editor'
+import { DashboardAutomationSettings } from '@/components/dashboard/dashboard-automation-settings'
+import { DashboardAutomationActions } from '@/components/dashboard/dashboard-automation-actions'
+import { DashboardAutomationRuns } from '@/components/dashboard/dashboard-automation-runs'
+import { DashboardAutomationFlow } from '@/components/dashboard/dashboard-automation-flow'
+import { DASHBOARD_LIVE_MS, DASHBOARD_LOADING_TITLE } from '@/constants/dashboard-live'
+import { DashboardLimitNotice } from '@/components/dashboard/dashboard-limit-notice'
+import { useDashboardAutomationStore } from '@/hooks/use-dashboard-automation-store'
+import { useDashboardAutomationDraft } from '@/hooks/use-dashboard-automation-draft'
+import { dashboardAutomationLook } from '@/constants/dashboard-automation-looks'
+import { useDashboardAutomationTab } from '@/hooks/use-dashboard-automation-tab'
+import { DASHBOARD_EDITOR_TABS } from '@/constants/dashboard-automation-tabs'
+import { DashboardMissing } from '@/components/dashboard/dashboard-missing'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
-import { Badge } from '@repo/ui/components/badge'
-import { Notice } from '@repo/ui/components/notice'
-import { ScrollFade } from '@repo/ui/components/scroll-fade'
-import { PageTabs, TabsContent } from '@repo/ui/components/page-tabs'
-import { Studio } from '@repo/ui/components/shell/studio'
 import { StudioFigures } from '@repo/ui/components/shell/studio-figures'
+import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
+import { PageTabs, TabsContent } from '@repo/ui/components/page-tabs'
 import { StudioTitle } from '@repo/ui/components/shell/studio-title'
-import { Skeleton } from '@repo/ui/components/skeleton'
+import { DASHBOARD_NAME_MAX } from '@repo/api/constants/dashboard'
+import { automationWaits } from '@/lib/dashboard-automation-rows'
+import { designSystemPercent } from '@/lib/design-system-metrics'
+import { dashboardGoKeys } from '@/constants/dashboard-commands'
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { ScrollFade } from '@repo/ui/components/scroll-fade'
+import { UsersThree, Warning } from '@phosphor-icons/react'
+import { Studio } from '@repo/ui/components/shell/studio'
+import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { Skeleton } from '@repo/ui/components/skeleton'
+import { dashboardAgo } from '@/lib/dashboard-format'
+import { Notice } from '@repo/ui/components/notice'
+import { Badge } from '@repo/ui/components/badge'
 import { useMemo } from 'react'
 
 export function DashboardAutomationScreen({ id }: DashboardAutomationScreenProps) {
@@ -117,8 +114,7 @@ export function DashboardAutomationScreen({ id }: DashboardAutomationScreenProps
   const stats = data?.stats
   const entered = stats?.entered ?? 0
   const completed = stats?.completed ?? 0
-  const held =
-    data?.pausedReason && data.pausedReason !== DASHBOARD_AUTOMATION_PAUSE_REASONS.MANUAL
+  const held = data?.pausedReason && data.pausedReason !== DASHBOARD_AUTOMATION_PAUSE_REASONS.MANUAL
 
   return (
     <Studio
@@ -131,7 +127,9 @@ export function DashboardAutomationScreen({ id }: DashboardAutomationScreenProps
       }}
       title={
         <StudioTitle
-          value={(rename.isPending ? rename.variables.name : data?.name) ?? DASHBOARD_LOADING_TITLE()}
+          value={
+            (rename.isPending ? rename.variables.name : data?.name) ?? DASHBOARD_LOADING_TITLE()
+          }
           label={DASHBOARD_EDITOR_RENAME()}
           maxLength={DASHBOARD_NAME_MAX}
           onRename={data ? (name) => rename.mutate({ id, name }) : undefined}

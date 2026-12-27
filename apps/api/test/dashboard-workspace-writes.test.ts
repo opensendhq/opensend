@@ -40,15 +40,19 @@ const homeOf = async (store: DashboardStore): Promise<{ ports: DashboardPorts; w
 
 const meanwhile = (store: DashboardStore, change: () => Promise<unknown>): DashboardStore => {
   let done = false
-  const get = async (collection: DashboardCollection, workspaceId: string, id: string) => {
-    const row = await store.get(collection, workspaceId, id)
+  const crossed = (read: DashboardStore['get']) => async (collection: DashboardCollection, workspaceId: string, id: string) => {
+    const row = await read(collection, workspaceId, id)
     if (!done && collection === 'workspaces') {
       done = true
       await change()
     }
     return row
   }
-  return { ...store, get: get as DashboardStore['get'] }
+  return {
+    ...store,
+    get: crossed(store.get) as DashboardStore['get'],
+    recent: crossed(store.recent) as DashboardStore['recent'],
+  }
 }
 
 const contextOf = (store: DashboardStore, ports: DashboardPorts, workspaceId: string): DashboardContext => ({

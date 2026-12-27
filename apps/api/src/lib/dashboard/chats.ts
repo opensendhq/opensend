@@ -147,13 +147,13 @@ const personOf = (context: DashboardContext): string => {
 
 const chatsOf = async (context: DashboardContext, userId: string): Promise<DashboardChatRow[]> =>
   (
-    await context.store.list(DASHBOARD_COLLECTIONS.CHATS, {
+    await context.store.rows(DASHBOARD_COLLECTIONS.CHATS, {
       workspaceId: context.actor.workspaceId,
       filters: { userId },
       limit: Number.MAX_SAFE_INTEGER,
       offset: 0,
     })
-  ).rows.toSorted((left, right) => right.updatedAt - left.updatedAt)
+  ).toSorted((left, right) => right.updatedAt - left.updatedAt)
 
 const chatOf = async (context: DashboardContext, id: string): Promise<DashboardChatRow> => {
   const userId = personOf(context)
@@ -201,9 +201,13 @@ export const saveChat = async (
     ? await context.store.replace(DASHBOARD_COLLECTIONS.CHATS, next)
     : await context.store.put(DASHBOARD_COLLECTIONS.CHATS, next)
   if (!row) throw notFound(DASHBOARD_OBJECTS.CHAT, next.id)
-  const extra = (await chatsOf(context, userId)).slice(DASHBOARD_CHATS_KEPT)
-  for (const old of extra) {
-    await context.store.remove(DASHBOARD_COLLECTIONS.CHATS, old.workspaceId, old.id)
+  if (!known) {
+    const extra = (await chatsOf(context, userId)).slice(DASHBOARD_CHATS_KEPT)
+    await context.store.removeMany(
+      DASHBOARD_COLLECTIONS.CHATS,
+      row.workspaceId,
+      extra.map((old) => old.id),
+    )
   }
   return summaryOf(row)
 }

@@ -1,16 +1,4 @@
 import {
-  DASHBOARD_ASK_ACCEPT_JOIN,
-  DASHBOARD_ASK_FILES_HEAVY,
-  DASHBOARD_ASK_FILES_MANY,
-  dashboardAskFileOver,
-  dashboardAskFileUnread,
-} from '@/constants/dashboard-ask'
-import { dashboardBase64 } from '@/lib/dashboard-files'
-import type {
-  DashboardAskAttached,
-  DashboardAskFilesChecked,
-} from '@/types/interfaces/design-system-ask'
-import {
   DASHBOARD_ASK_EXTENSION_MARK,
   DASHBOARD_ASK_FILE_EXTENSIONS,
   DASHBOARD_ASK_FILE_KIND_OF,
@@ -20,9 +8,21 @@ import {
   DASHBOARD_ASK_FILES_MAX_BYTES,
   dashboardAskFileType,
 } from '@repo/api/constants/dashboard-ask-files'
+import {
+  DASHBOARD_ASK_ACCEPT_JOIN,
+  DASHBOARD_ASK_FILES_HEAVY,
+  DASHBOARD_ASK_FILES_MANY,
+  dashboardAskFileOver,
+  dashboardAskFileUnread,
+} from '@/constants/dashboard-ask-file-copy'
+import type {
+  DashboardAskAttached,
+  DashboardAskFilesChecked,
+} from '@/types/interfaces/design-system-ask'
 import type { DashboardAskFileNote } from '@repo/api/types/interfaces/dashboard-ask'
-import { formatBytes } from '@repo/ui/lib/files'
 import type { AskAttachment } from '@repo/ui/types/interfaces/ask'
+import { dashboardBase64 } from '@/lib/dashboard-files'
+import { formatBytes } from '@repo/ui/lib/files'
 
 export const askFileAccept = (): string =>
   [

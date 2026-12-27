@@ -142,17 +142,23 @@ export const heldPageOf = <Name extends DashboardCollection, View>(
   }
 }
 
-export const everyRow = async <Name extends DashboardCollection>(
+export const countOf = async (
+  context: DashboardContext,
+  collection: DashboardCollection,
+): Promise<number> => {
+  const { workspaceId } = context.actor
+  return (await context.store.list(collection, { workspaceId, limit: 0, offset: 0 })).total
+}
+
+export const everyRow = <Name extends DashboardCollection>(
   context: DashboardContext,
   collection: Name,
 ): Promise<DashboardRows[Name][]> =>
-  (
-    await context.store.list(collection, {
-      workspaceId: context.actor.workspaceId,
-      limit: Number.MAX_SAFE_INTEGER,
-      offset: 0,
-    })
-  ).rows
+  context.store.rows(collection, {
+    workspaceId: context.actor.workspaceId,
+    limit: Number.MAX_SAFE_INTEGER,
+    offset: 0,
+  })
 
 export const removedOf = (object: DashboardObjectName, id: string): DashboardRemoved => ({
   object,

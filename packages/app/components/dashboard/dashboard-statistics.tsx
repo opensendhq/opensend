@@ -1,13 +1,5 @@
-import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
-import { DashboardMetricsTabs } from '@/components/dashboard/dashboard-metrics-tabs'
-import { DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
-import {
-  DASHBOARD_NOT_LOADED_DESCRIPTION,
-  DASHBOARD_NOT_LOADED_TITLE,
-} from '@/constants/dashboard-live'
 import {
   DASHBOARD_METRICS_DESCRIPTION,
-  DASHBOARD_METRICS_TABS,
   DASHBOARD_STATISTICS_ADDRESS_ENTRY,
   DASHBOARD_STATISTICS_TAG_ENTRY,
   DASHBOARD_STATISTICS_ANY,
@@ -40,37 +32,45 @@ import {
   DASHBOARD_STATISTICS_LIST_SKELETON_CLASS,
   DASHBOARD_STATISTICS_PANELS_CLASS,
 } from '@/constants/dashboard-statistics'
-import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
-import { DASHBOARD_SCREENS } from '@/constants/dashboard'
-import { DESIGN_SYSTEM_METRICS_DEFAULT_TIME } from '@/constants/design-system-metrics'
-import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
-import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
-import { useDashboardTime } from '@/hooks/use-dashboard-time'
 import {
   dashboardStatisticsAutomaticGrain,
   dashboardStatisticsGrainOf,
   dashboardStatisticsGrains,
   dashboardStatisticsViewOf,
 } from '@/lib/dashboard-statistics'
-import { dashboardWindowOf } from '@/lib/dashboard-rows'
-import { Info } from '@phosphor-icons/react'
-import { TIME_RANGES } from '@repo/api/constants/ranges'
-import { shownMessage } from '@repo/client/lib/shown-error'
-import { useDashboard } from '@repo/client/providers/dashboard-provider'
-import { EntityStack } from '@repo/ui/components/analytics/entity-stack'
-import { RankedBars } from '@repo/ui/components/analytics/ranked-bars'
-import { StatTile } from '@repo/ui/components/analytics/stat-tile'
-import { TimeRangeFilter } from '@repo/ui/components/analytics/time-range-filter'
-import { EmptySlot } from '@repo/ui/components/empty-slot'
-import { Notice } from '@repo/ui/components/notice'
-import { Panel } from '@repo/ui/components/overview/panel'
-import { ShellPage } from '@repo/ui/components/shell/shell-page'
-import { Skeleton } from '@repo/ui/components/skeleton'
-import { TIME_RANGE_LABELS } from '@repo/ui/constants/analytics'
+import {
+  DASHBOARD_LIVE_MS,
+  DASHBOARD_NOT_LOADED_DESCRIPTION,
+  DASHBOARD_NOT_LOADED_TITLE,
+} from '@/constants/dashboard-live'
 import { CONTROL_TRIGGER_SIZES, EMPTY_SLOT_SIZES, TONE_VALUES } from '@repo/ui/constants/ui'
+import { DESIGN_SYSTEM_METRICS_DEFAULT_TIME } from '@/constants/dashboard-list-windows'
+import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
+import { DashboardMetricsTabs } from '@/components/dashboard/dashboard-metrics-tabs'
+import { TimeRangeFilter } from '@repo/ui/components/analytics/time-range-filter'
 import { useCalendarPreferences } from '@repo/ui/hooks/use-calendar-preferences'
-import { retryAction } from '@repo/ui/lib/empty-slot'
+import { EntityStack } from '@repo/ui/components/analytics/entity-stack'
+import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { RankedBars } from '@repo/ui/components/analytics/ranked-bars'
+import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
+import { DASHBOARD_METRICS_TABS } from '@/constants/dashboard-tabs'
+import { StatTile } from '@repo/ui/components/analytics/stat-tile'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { TIME_RANGE_LABELS } from '@repo/ui/constants/time-range'
+import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
+import { ShellPage } from '@repo/ui/components/shell/shell-page'
+import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
+import { useDashboardTime } from '@/hooks/use-dashboard-time'
+import { shownMessage } from '@repo/client/lib/shown-error'
+import { dashboardWindowOf } from '@/lib/dashboard-filters'
+import { Panel } from '@repo/ui/components/overview/panel'
+import { EmptySlot } from '@repo/ui/components/empty-slot'
+import { DASHBOARD_SCREENS } from '@/constants/dashboard'
+import { TIME_RANGES } from '@repo/api/constants/ranges'
+import { Skeleton } from '@repo/ui/components/skeleton'
+import { retryAction } from '@repo/ui/lib/empty-slot'
+import { Notice } from '@repo/ui/components/notice'
+import { Info } from '@phosphor-icons/react'
 
 export function DashboardStatistics() {
   const [time, setTime] = useDashboardTime(DESIGN_SYSTEM_METRICS_DEFAULT_TIME)
@@ -135,7 +135,11 @@ export function DashboardStatistics() {
             onValueChange={setSender}
             custom={DASHBOARD_STATISTICS_ADDRESS_ENTRY}
             options={[
-              { value: DASHBOARD_STATISTICS_ANY, label: DASHBOARD_STATISTICS_ANY_SENDER(), description: '' },
+              {
+                value: DASHBOARD_STATISTICS_ANY,
+                label: DASHBOARD_STATISTICS_ANY_SENDER(),
+                description: '',
+              },
               ...(answer?.senders ?? []).map((sender) => ({
                 value: sender.address,
                 label: sender.address,
@@ -162,7 +166,11 @@ export function DashboardStatistics() {
             onValueChange={setTag}
             custom={DASHBOARD_STATISTICS_TAG_ENTRY}
             options={[
-              { value: DASHBOARD_STATISTICS_ANY, label: DASHBOARD_STATISTICS_ANY_TAG(), description: '' },
+              {
+                value: DASHBOARD_STATISTICS_ANY,
+                label: DASHBOARD_STATISTICS_ANY_TAG(),
+                description: '',
+              },
             ]}
           />
           <DashboardFilterSelect
@@ -226,7 +234,10 @@ export function DashboardStatistics() {
                     />
                   )}
                 </Panel>
-                <Panel title={DASHBOARD_STATISTICS_KINDS_TITLE()} hint={DASHBOARD_STATISTICS_KINDS_HINT()}>
+                <Panel
+                  title={DASHBOARD_STATISTICS_KINDS_TITLE()}
+                  hint={DASHBOARD_STATISTICS_KINDS_HINT()}
+                >
                   {loading ? (
                     <Skeleton className={DASHBOARD_STATISTICS_LIST_SKELETON_CLASS} />
                   ) : (
@@ -250,7 +261,10 @@ export function DashboardStatistics() {
                   {loading ? (
                     <Skeleton className={DASHBOARD_STATISTICS_LIST_SKELETON_CLASS} />
                   ) : narrowed ? (
-                    <EmptySlot size={EMPTY_SLOT_SIZES.COMPACT} {...DASHBOARD_STATISTICS_NOT_KEPT()} />
+                    <EmptySlot
+                      size={EMPTY_SLOT_SIZES.COMPACT}
+                      {...DASHBOARD_STATISTICS_NOT_KEPT()}
+                    />
                   ) : (
                     <RankedBars rows={view.suppressed} />
                   )}

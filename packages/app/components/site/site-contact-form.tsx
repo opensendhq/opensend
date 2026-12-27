@@ -1,5 +1,4 @@
 import {
-  SITE_CONTACT_FORM_ID,
   SITE_CONTACT_LABEL_CLASS,
   SITE_CONTACT_MAIL_SCHEME,
   SITE_CONTACT_MESSAGE_ROWS,
@@ -9,6 +8,7 @@ import {
   SITE_CONTACT_TRAP_CLASS,
   SITE_CONTACT_TRAP_NAME,
 } from '@/constants/site-contact-form'
+import { SITE_CONTACT_FORM_ID } from '@/constants/site-contact-path'
 import {
   DASHBOARD_SUPPORT_EMAIL_MAX,
   DASHBOARD_SUPPORT_MESSAGE_MAX,

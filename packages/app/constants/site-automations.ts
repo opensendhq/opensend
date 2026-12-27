@@ -4,10 +4,10 @@ import {
 } from '@/constants/dashboard-automation-editor'
 import { editorRunAt } from '@/constants/dashboard-automation-editor-copy'
 import {
-  DASHBOARD_AUTOMATION_STARTER_IDS,
   DASHBOARD_AUTOMATION_STARTERS,
   dashboardAutomationStarter,
 } from '@/constants/dashboard-automation-starters'
+import { DASHBOARD_AUTOMATION_STARTER_IDS } from '@/constants/dashboard-automation-starter-ids'
 import {
   DASHBOARD_RUN_REASON_LABELS,
   DASHBOARD_STEP_KIND_LABELS,
@@ -184,8 +184,6 @@ export const SITE_AUTOMATIONS_STARTER_CYCLE_MS: number = 7200
 
 export const SITE_AUTOMATIONS_CANVAS_CLASS: string =
   'bg-card rounded-surface shadow-raised relative h-[30rem] min-w-0 overflow-hidden border lg:h-[38rem]'
-
-export const SITE_AUTOMATIONS_RUN_METHOD: string = 'runs.get'
 
 export const SITE_AUTOMATIONS_RUN_FACT_IDS: string[] = ['source', 'version']
 

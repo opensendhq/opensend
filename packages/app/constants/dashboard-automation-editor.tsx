@@ -1,7 +1,21 @@
-import { DASHBOARD_EDITOR_RUN_TEST_BADGE } from '@/constants/dashboard-automation-editor-copy'
-import { DASHBOARD_RUN_LOOKS } from '@/constants/dashboard-automation-text'
-import { DASHBOARD_DESIGN_TABS } from '@/constants/dashboard-design-studio'
-import { DASHBOARD_FIELD_KINDS, DASHBOARD_FILTER_ALL } from '@/constants/dashboard-lists'
+import {
+  DASHBOARD_AI_MODELS,
+  DASHBOARD_AUTOMATION_REENTRIES,
+  DASHBOARD_AUTOMATION_STEP_KINDS,
+  DASHBOARD_CAP_ACTIONS,
+  DASHBOARD_CAP_SCOPES,
+  DASHBOARD_AUTOMATION_TRIGGER_KINDS,
+  DASHBOARD_CONDITION_EMAIL_STATUSES,
+  DASHBOARD_CONDITION_KINDS,
+  DASHBOARD_CONDITION_MATCHES,
+  DASHBOARD_CONDITION_OPERATORS,
+  DASHBOARD_DURATION_UNITS,
+  DASHBOARD_PAUSE_MODES,
+  DASHBOARD_RUN_STATUSES,
+  DASHBOARD_SCHEDULE_INTERVALS,
+  DASHBOARD_STEP_OUTCOMES,
+  DASHBOARD_WEEKDAYS,
+} from '@repo/api/constants/dashboard-automations'
 import type {
   DashboardEditorContentModes,
   DashboardEditorEdgeLook,
@@ -15,19 +29,7 @@ import type {
   DashboardEditorSlots,
   DashboardEditorSources,
   DashboardEditorStepLook,
-  DashboardEditorTabs,
 } from '@/types/interfaces/dashboard-automation-editor'
-import type { DashboardCreateField } from '@/types/interfaces/dashboard-lists'
-import type { DesignSystemOption } from '@/types/interfaces/design-system'
-import type {
-  DashboardApiAutomationStep,
-  DashboardApiAutomationTrigger,
-} from '@/types/types/dashboard-api'
-import type {
-  DashboardEditorContentMode,
-  DashboardEditorTab,
-} from '@/types/types/dashboard-automation-editor'
-import type { DashboardDesignTab } from '@/types/types/dashboard-design'
 import {
   ArrowsSplit,
   BellSimpleRinging,
@@ -53,31 +55,6 @@ import {
   UserPlus,
   WebhooksLogo,
 } from '@phosphor-icons/react'
-import {
-  DASHBOARD_AI_MODELS,
-  DASHBOARD_AUTOMATION_REENTRIES,
-  DASHBOARD_AUTOMATION_STEP_KINDS,
-  DASHBOARD_CAP_ACTIONS,
-  DASHBOARD_CAP_SCOPES,
-  DASHBOARD_AUTOMATION_TRIGGER_KINDS,
-  DASHBOARD_CONDITION_EMAIL_STATUSES,
-  DASHBOARD_CONDITION_KINDS,
-  DASHBOARD_CONDITION_MATCHES,
-  DASHBOARD_CONDITION_OPERATORS,
-  DASHBOARD_DURATION_UNITS,
-  DASHBOARD_PAUSE_MODES,
-  DASHBOARD_RUN_STATUSES,
-  DASHBOARD_SCHEDULE_INTERVALS,
-  DASHBOARD_STEP_OUTCOMES,
-  DASHBOARD_WEEKDAYS,
-} from '@repo/api/constants/dashboard-automations'
-import {
-  DASHBOARD_EMAIL_KEY,
-  DASHBOARD_FIRST_NAME_KEY,
-  DASHBOARD_LAST_NAME_KEY,
-  DASHBOARD_UNSUBSCRIBE_KEY,
-} from '@repo/api/constants/dashboard-broadcasts'
-import { valuesOf } from '@repo/api/constants/sets'
 import type {
   DashboardAutomationStepKind,
   DashboardAutomationTriggerKind,
@@ -87,21 +64,43 @@ import type {
   DashboardStepOutcome,
   DashboardWeekday,
 } from '@repo/api/types/types/dashboard-automations'
-import { m } from '@repo/messages/paraglide/messages'
-import { Badge } from '@repo/ui/components/badge'
-import { FLOW_EDGE_TONES, FLOW_NODE_TONES } from '@repo/ui/constants/flow'
-import { TIMELINE_TONES } from '@repo/ui/constants/shell'
+import {
+  DASHBOARD_EMAIL_KEY,
+  DASHBOARD_FIRST_NAME_KEY,
+  DASHBOARD_LAST_NAME_KEY,
+  DASHBOARD_UNSUBSCRIBE_KEY,
+} from '@repo/api/constants/dashboard-broadcasts'
+import type {
+  DashboardEditorContentMode,
+  DashboardEditorTab,
+} from '@/types/types/dashboard-automation-editor'
+import type {
+  DashboardApiAutomationStep,
+  DashboardApiAutomationTrigger,
+} from '@/types/types/dashboard-api'
+import type {
+  DataColumn,
+  DataTableSlot,
+  PageTabItem,
+  SegmentedTabItem,
+} from '@repo/ui/types/types/ui'
+import { DASHBOARD_EDITOR_RUN_TEST_BADGE } from '@/constants/dashboard-automation-editor-copy'
 import { CHOICE_ROW_CLASS, DATA_CELL_KINDS, DATA_HIDE_BELOWS } from '@repo/ui/constants/ui'
+import { DASHBOARD_FIELD_KINDS, DASHBOARD_FILTER_ALL } from '@/constants/dashboard-lists'
+import type { DashboardCreateField } from '@/types/interfaces/dashboard-lists'
+import { DASHBOARD_EDITOR_TABS } from '@/constants/dashboard-automation-tabs'
+import { DASHBOARD_RUN_LOOKS } from '@/constants/dashboard-automation-text'
+import { DASHBOARD_DESIGN_TABS } from '@/constants/dashboard-design-studio'
+import type { DesignSystemOption } from '@/types/interfaces/design-system'
+import { FLOW_EDGE_TONES, FLOW_NODE_TONES } from '@repo/ui/constants/flow'
+import type { DashboardDesignTab } from '@/types/types/dashboard-design'
 import type { FlowControlLabels } from '@repo/ui/types/interfaces/flow'
 import type { SearchSelectOption } from '@repo/ui/types/interfaces/ui'
 import type { TimelineTone } from '@repo/ui/types/types/shell'
-import type { DataColumn, DataTableSlot, PageTabItem, SegmentedTabItem } from '@repo/ui/types/types/ui'
-
-export const DASHBOARD_EDITOR_TABS: DashboardEditorTabs = {
-  FLOW: 'flow',
-  RUNS: 'runs',
-  SETTINGS: 'settings',
-}
+import { TIMELINE_TONES } from '@repo/ui/constants/shell'
+import { m } from '@repo/messages/paraglide/messages'
+import { valuesOf } from '@repo/api/constants/sets'
+import { Badge } from '@repo/ui/components/badge'
 
 export const DASHBOARD_EDITOR_FIELD_KINDS: DashboardEditorFieldKinds = {
   TEXT: 'text',
@@ -160,8 +159,6 @@ export const DASHBOARD_EDITOR_CONTENT_MODES: DashboardEditorContentModes = {
   DESIGN: 'design',
   TEMPLATE: 'template',
 }
-
-export const DASHBOARD_EDITOR_TAB_PARAM: string = 'tab'
 
 export const DASHBOARD_EDITOR_TAB_ITEMS = (): PageTabItem<DashboardEditorTab>[] => [
   {
@@ -728,11 +725,31 @@ export const DASHBOARD_EDITOR_CONTACT_FIELD_OPTIONS: SearchSelectOption[] = [
 ]
 
 export const DASHBOARD_EDITOR_EMAIL_STATUS_OPTIONS = (): DesignSystemOption[] => [
-  { value: DASHBOARD_CONDITION_EMAIL_STATUSES.DELIVERED, label: m['dashboard.automationEditor.editorEmailStatusOptions.delivered.label'](), description: '' },
-  { value: DASHBOARD_CONDITION_EMAIL_STATUSES.OPENED, label: m['dashboard.automationEditor.editorEmailStatusOptions.opened.label'](), description: '' },
-  { value: DASHBOARD_CONDITION_EMAIL_STATUSES.CLICKED, label: m['dashboard.automationEditor.editorEmailStatusOptions.clicked.label'](), description: '' },
-  { value: DASHBOARD_CONDITION_EMAIL_STATUSES.BOUNCED, label: m['dashboard.automationEditor.editorEmailStatusOptions.bounced.label'](), description: '' },
-  { value: DASHBOARD_CONDITION_EMAIL_STATUSES.COMPLAINED, label: m['dashboard.automationEditor.editorEmailStatusOptions.complained.label'](), description: '' },
+  {
+    value: DASHBOARD_CONDITION_EMAIL_STATUSES.DELIVERED,
+    label: m['dashboard.automationEditor.editorEmailStatusOptions.delivered.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_CONDITION_EMAIL_STATUSES.OPENED,
+    label: m['dashboard.automationEditor.editorEmailStatusOptions.opened.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_CONDITION_EMAIL_STATUSES.CLICKED,
+    label: m['dashboard.automationEditor.editorEmailStatusOptions.clicked.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_CONDITION_EMAIL_STATUSES.BOUNCED,
+    label: m['dashboard.automationEditor.editorEmailStatusOptions.bounced.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_CONDITION_EMAIL_STATUSES.COMPLAINED,
+    label: m['dashboard.automationEditor.editorEmailStatusOptions.complained.label'](),
+    description: '',
+  },
 ]
 
 export const DASHBOARD_EDITOR_MATCH_OPTIONS = (): DesignSystemOption[] => [
@@ -951,7 +968,8 @@ export const DASHBOARD_EDITOR_TEST_EMAIL_LABEL = (): string =>
 export const DASHBOARD_EDITOR_TEST_DATA_LABEL = (): string =>
   m['dashboard.automationEditor.editorTestDataLabel']()
 
-export const DASHBOARD_EDITOR_TEST_DATA_PLACEHOLDER: string = '{ "first_name": "Ada", "plan": "pro" }'
+export const DASHBOARD_EDITOR_TEST_DATA_PLACEHOLDER: string =
+  '{ "first_name": "Ada", "plan": "pro" }'
 
 export const DASHBOARD_EDITOR_TEST_EMAIL_PLACEHOLDER = (): string =>
   m['dashboard.automationEditor.editorTestEmailPlaceholder']()

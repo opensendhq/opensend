@@ -57,7 +57,6 @@ export function SegmentedLinks({
                     layoutId={layoutId}
                     variant={TAB_INDICATOR_VARIANTS.PILL}
                     className="max-md:rounded-2xl"
-                    withinTrack
                   />
                 )}
                 <span aria-hidden className="relative z-10 flex shrink-0 max-sm:hidden">

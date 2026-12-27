@@ -1,6 +1,6 @@
+import { DASHBOARD_METRICS_TAB_PARAM, DASHBOARD_METRICS_TABS } from '@/constants/dashboard-tabs'
 import { DashboardMetricsEvents } from '@/components/dashboard/dashboard-metrics-events'
 import { DashboardStatistics } from '@/components/dashboard/dashboard-statistics'
-import { DASHBOARD_METRICS_TAB_PARAM, DASHBOARD_METRICS_TABS } from '@/constants/dashboard-statistics'
 import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
 import { valuesOf } from '@repo/api/constants/sets'
 

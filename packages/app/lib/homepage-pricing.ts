@@ -16,7 +16,7 @@ import {
 import type { HomepagePlanQuestions } from '@/types/interfaces/homepage-questions'
 import { dashboardStorageValue } from '@/lib/dashboard-format'
 import { DASHBOARD_LIMIT_IDS } from '@repo/api/constants/dashboard'
-import { DASHBOARD_NOTICE_NEAR_SHARE } from '@repo/api/constants/dashboard-notices'
+import { DASHBOARD_NOTICE_NEAR_SHARE } from '@repo/api/constants/dashboard-notice-marks'
 import {
   DASHBOARD_FEATURED_PLAN,
   DASHBOARD_LARGEST_PLAN,

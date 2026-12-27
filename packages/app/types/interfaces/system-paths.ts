@@ -3,6 +3,7 @@ export interface SystemPaths {
   PUBLIC_DIR: 'public'
   APP_DIR: 'app'
   PRERENDER_ROUTES_FILE: 'prerender-routes.json'
+  BLOG_HEADS_FILE: '../../packages/app/constants/blog-heads.generated.ts'
   SITE_RELEASES_FILE: '../../packages/app/constants/site-releases.generated.ts'
   SITE_SHARE_PATHS_FILE: '../../packages/app/constants/site-share-paths.generated.ts'
   SITEMAP_FILE: 'sitemap.xml'

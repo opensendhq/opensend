@@ -70,17 +70,19 @@ export const expiredKeysRemoved = async (
   store: DashboardStore,
   workspaceId: string,
   now: number,
-): Promise<void> => {
-  const held = await store.list(DASHBOARD_COLLECTIONS.API_KEYS, {
+): Promise<boolean> => {
+  const held = await store.rows(DASHBOARD_COLLECTIONS.API_KEYS, {
     workspaceId,
     limit: Number.MAX_SAFE_INTEGER,
     offset: 0,
   })
-  for (const row of held.rows) {
-    if (typeof row.expiresAt === 'number' && row.expiresAt <= now) {
-      await store.remove(DASHBOARD_COLLECTIONS.API_KEYS, workspaceId, row.id)
-    }
-  }
+  const over = held.filter((row) => typeof row.expiresAt === 'number' && row.expiresAt <= now)
+  await store.removeMany(
+    DASHBOARD_COLLECTIONS.API_KEYS,
+    workspaceId,
+    over.map((row) => row.id),
+  )
+  return over.length > 0
 }
 
 export const programKeysRemoved = async (
@@ -88,15 +90,17 @@ export const programKeysRemoved = async (
   workspaceId: string,
   personId: string,
 ): Promise<void> => {
-  const held = await store.list(DASHBOARD_COLLECTIONS.API_KEYS, {
+  const held = await store.rows(DASHBOARD_COLLECTIONS.API_KEYS, {
     workspaceId,
     filters: { [DASHBOARD_KEY_PERSON_FIELD]: personId },
     limit: Number.MAX_SAFE_INTEGER,
     offset: 0,
   })
-  for (const row of held.rows) {
-    await store.remove(DASHBOARD_COLLECTIONS.API_KEYS, workspaceId, row.id)
-  }
+  await store.removeMany(
+    DASHBOARD_COLLECTIONS.API_KEYS,
+    workspaceId,
+    held.map((row) => row.id),
+  )
 }
 
 const earliestOf = (first: number | null, second: number | null): number | null => {
@@ -105,14 +109,19 @@ const earliestOf = (first: number | null, second: number | null): number | null 
 }
 
 export const listApiKeys = async (context: DashboardContext, input: DashboardApiKeyListInput) => {
-  await expiredKeysRemoved(context.store, context.actor.workspaceId, context.ports.now())
-  return pageOf(
-    context,
-    DASHBOARD_COLLECTIONS.API_KEYS,
-    input,
-    { access: input.access, mode: input.mode },
-    apiKeyViewOf,
-  )
+  const asked = () =>
+    pageOf(
+      context,
+      DASHBOARD_COLLECTIONS.API_KEYS,
+      input,
+      { access: input.access, mode: input.mode },
+      apiKeyViewOf,
+    )
+  const [page, changed] = await Promise.all([
+    asked(),
+    expiredKeysRemoved(context.store, context.actor.workspaceId, context.ports.now()),
+  ])
+  return changed ? asked() : page
 }
 
 const keyDomainOf = async (context: DashboardContext, input: DashboardApiKeyReach) => {

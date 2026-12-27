@@ -1,33 +1,3 @@
-import { DashboardAutomationPauseDialog } from '@/components/dashboard/dashboard-automation-pause-dialog'
-import { DashboardAutomationTestDialog } from '@/components/dashboard/dashboard-automation-test-dialog'
-import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
-import { DashboardAutomationVersions } from '@/components/dashboard/dashboard-automation-versions'
-import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
-import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
-import {
-  DASHBOARD_EDITOR_DATA_INVALID,
-  DASHBOARD_EDITOR_DATA_INVALID_TITLE,
-  DASHBOARD_EDITOR_ENROLL_DESCRIPTION,
-  DASHBOARD_EDITOR_ENROLL_FIELDS,
-  DASHBOARD_EDITOR_ENROLL_OFF,
-  DASHBOARD_EDITOR_ENROLL_SUBMIT,
-  DASHBOARD_EDITOR_ENROLL_TITLE,
-  DASHBOARD_EDITOR_KEEP_PAUSED,
-  DASHBOARD_EDITOR_MORE_DELETE,
-  DASHBOARD_EDITOR_MORE_DUPLICATE,
-  DASHBOARD_EDITOR_MORE_ENROLL,
-  DASHBOARD_EDITOR_PAUSE,
-  DASHBOARD_EDITOR_PAUSE_CHOICES,
-  DASHBOARD_EDITOR_PUBLISH,
-  DASHBOARD_EDITOR_PUBLISHED_HINT,
-  DASHBOARD_EDITOR_PUBLISH_HINT,
-  DASHBOARD_EDITOR_REDO_HOTKEY,
-  DASHBOARD_EDITOR_RESUME,
-  DASHBOARD_EDITOR_SAVE_FAILED_HINT,
-  DASHBOARD_EDITOR_SAVE_HINT,
-  DASHBOARD_EDITOR_TEST,
-  DASHBOARD_EDITOR_UNDO_HOTKEY,
-} from '@/constants/dashboard-automation-editor'
 import {
   DASHBOARD_EDITOR_DELETED_DETAIL,
   DASHBOARD_EDITOR_DELETED_TITLE,
@@ -68,11 +38,36 @@ import {
   editorProblemHint,
   editorPublishedDetail,
 } from '@/constants/dashboard-automation-editor-copy'
-import { useDashboardAutomationStore } from '@/hooks/use-dashboard-automation-store'
-import { editorDataOf, editorStepTitle } from '@/lib/dashboard-automation-editor'
-import { automationWaits } from '@/lib/dashboard-rows'
-import { dashboardFailed } from '@/lib/dashboard-toasts'
-import type { DashboardAutomationActionsProps } from '@/types/interfaces/dashboard-automation-editor'
+import {
+  DASHBOARD_EDITOR_DATA_INVALID,
+  DASHBOARD_EDITOR_DATA_INVALID_TITLE,
+  DASHBOARD_EDITOR_ENROLL_DESCRIPTION,
+  DASHBOARD_EDITOR_ENROLL_FIELDS,
+  DASHBOARD_EDITOR_ENROLL_OFF,
+  DASHBOARD_EDITOR_ENROLL_SUBMIT,
+  DASHBOARD_EDITOR_ENROLL_TITLE,
+  DASHBOARD_EDITOR_KEEP_PAUSED,
+  DASHBOARD_EDITOR_MORE_DELETE,
+  DASHBOARD_EDITOR_MORE_DUPLICATE,
+  DASHBOARD_EDITOR_MORE_ENROLL,
+  DASHBOARD_EDITOR_PAUSE,
+  DASHBOARD_EDITOR_PAUSE_CHOICES,
+  DASHBOARD_EDITOR_PUBLISH,
+  DASHBOARD_EDITOR_PUBLISHED_HINT,
+  DASHBOARD_EDITOR_PUBLISH_HINT,
+  DASHBOARD_EDITOR_REDO_HOTKEY,
+  DASHBOARD_EDITOR_RESUME,
+  DASHBOARD_EDITOR_SAVE_FAILED_HINT,
+  DASHBOARD_EDITOR_SAVE_HINT,
+  DASHBOARD_EDITOR_TEST,
+  DASHBOARD_EDITOR_UNDO_HOTKEY,
+} from '@/constants/dashboard-automation-editor'
+import {
+  DASHBOARD_AUTOMATION_STATUSES,
+  DASHBOARD_AUTOMATION_TRIGGER_KINDS,
+  DASHBOARD_BACKFILL_EVENTS,
+  DASHBOARD_BACKFILL_STATUSES,
+} from '@repo/api/constants/dashboard-automations'
 import {
   ClockCounterClockwise,
   CloudArrowUp,
@@ -84,27 +79,32 @@ import {
   UserCirclePlus,
   UsersThree,
 } from '@phosphor-icons/react'
-import {
-  DASHBOARD_AUTOMATION_STATUSES,
-  DASHBOARD_AUTOMATION_TRIGGER_KINDS,
-  DASHBOARD_BACKFILL_EVENTS,
-  DASHBOARD_BACKFILL_STATUSES,
-} from '@repo/api/constants/dashboard-automations'
-import { useDashboard } from '@repo/client/providers/dashboard-provider'
-import { Button } from '@repo/ui/components/button'
-import { DropdownMenuSeparator } from '@repo/ui/components/dropdown-menu'
-import { MenuActionItem } from '@repo/ui/components/menu-action-item'
-import { MoreMenu } from '@repo/ui/components/more-menu'
-import { SaveIndicator } from '@repo/ui/components/save-indicator'
-import { SubmitButton } from '@repo/ui/components/submit-button'
-import { UndoRedoButtons } from '@repo/ui/components/undo-redo-buttons'
+import { DashboardAutomationPauseDialog } from '@/components/dashboard/dashboard-automation-pause-dialog'
+import { DashboardAutomationTestDialog } from '@/components/dashboard/dashboard-automation-test-dialog'
+import type { DashboardAutomationActionsProps } from '@/types/interfaces/dashboard-automation-editor'
+import { DashboardAutomationVersions } from '@/components/dashboard/dashboard-automation-versions'
+import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
+import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
+import { useDashboardAutomationStore } from '@/hooks/use-dashboard-automation-store'
+import { editorDataOf, editorStepTitle } from '@/lib/dashboard-automation-editor'
 import { SAVE_INDICATOR_STATES } from '@repo/ui/constants/save-indicator'
-import { DROPDOWN_MENU_ITEM_VARIANTS } from '@repo/ui/constants/ui'
-import { toast } from '@repo/ui/lib/toast'
+import { DropdownMenuSeparator } from '@repo/ui/components/dropdown-menu'
+import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
+import { UndoRedoButtons } from '@repo/ui/components/undo-redo-buttons'
+import { MenuActionItem } from '@repo/ui/components/menu-action-item'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
+import { DROPDOWN_MENU_ITEM_VARIANTS } from '@repo/ui/constants/ui'
+import { SaveIndicator } from '@repo/ui/components/save-indicator'
+import { automationWaits } from '@/lib/dashboard-automation-rows'
+import { SubmitButton } from '@repo/ui/components/submit-button'
+import { MoreMenu } from '@repo/ui/components/more-menu'
+import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { Button } from '@repo/ui/components/button'
 import { useHotkeys } from 'react-hotkeys-hook'
+import { toast } from '@repo/ui/lib/toast'
 import { useNavigate } from 'react-router'
+import { useMemo, useState } from 'react'
 
 export function DashboardAutomationActions({
   automation,
@@ -164,8 +164,9 @@ export function DashboardAutomationActions({
         setPausing(false)
         toast.success(DASHBOARD_EDITOR_PAUSED_TITLE(), {
           description:
-            DASHBOARD_EDITOR_PAUSE_CHOICES.find((choice) => choice.value === input.runs)
-              ?.description() ?? DASHBOARD_EDITOR_PAUSE(),
+            DASHBOARD_EDITOR_PAUSE_CHOICES.find(
+              (choice) => choice.value === input.runs,
+            )?.description() ?? DASHBOARD_EDITOR_PAUSE(),
         })
       },
       onError: dashboardFailed(DASHBOARD_EDITOR_PAUSE_FAILED_TITLE()),

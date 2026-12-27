@@ -25,13 +25,6 @@ import {
   DASHBOARD_SCREENS,
 } from '@/constants/dashboard'
 import {
-  DASHBOARD_CREATE_CANCEL,
-  DASHBOARD_FILTER_ALL,
-  DASHBOARD_PERMISSION_FILTERS,
-  dashboardEmpty,
-} from '@/constants/dashboard-lists'
-import { m } from '@repo/messages/paraglide/messages'
-import {
   Dialog,
   DialogClose,
   DialogContent,
@@ -49,16 +42,22 @@ import {
   DASHBOARD_LOG_VIEW_LOGS,
   dashboardLogsHref,
 } from '@/constants/dashboard-logs'
+import {
+  DASHBOARD_CREATE_CANCEL,
+  DASHBOARD_FILTER_ALL,
+  dashboardEmpty,
+} from '@/constants/dashboard-lists'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { DashboardApiKeyFields } from '@/components/dashboard/dashboard-api-key-fields'
 import { DashboardApiKeyEnroll } from '@/components/dashboard/dashboard-api-key-enroll'
 import { DashboardSecretDialog } from '@/components/dashboard/dashboard-secret-dialog'
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
-import { DASHBOARD_LIST_LIMIT, DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
 import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
 import { DashboardKeyAction } from '@/components/dashboard/dashboard-key-action'
+import { DASHBOARD_PERMISSION_FILTERS } from '@/constants/dashboard-key-lists'
 import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
+import { DASHBOARD_LIST_LIMIT } from '@/constants/dashboard-list-windows'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { useDesignSystemCreate } from '@/hooks/use-design-system-create'
 import { DashboardPager } from '@/components/dashboard/dashboard-pager'
@@ -66,7 +65,6 @@ import { Key, ListMagnifyingGlass, Trash } from '@phosphor-icons/react'
 import { dashboardActionsColumn } from '@/constants/dashboard-columns'
 import { MenuActionItem } from '@repo/ui/components/menu-action-item'
 import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
-import { dashboardFilterOf, keyRowOf } from '@/lib/dashboard-rows'
 import { useResetOnOpen } from '@repo/ui/hooks/use-reset-on-open'
 import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
 import { useDashboardExport } from '@/hooks/use-dashboard-export'
@@ -74,12 +72,16 @@ import { ShellPage } from '@repo/ui/components/shell/shell-page'
 import type { DashboardKey } from '@/types/interfaces/dashboard'
 import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
 import { SearchField } from '@repo/ui/components/search-field'
+import { DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
 import { useDashboardList } from '@/hooks/use-dashboard-list'
 import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
+import { dashboardFilterOf } from '@/lib/dashboard-filters'
 import { DataTable } from '@repo/ui/components/data-table'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
 import { valuesOf } from '@repo/api/constants/sets'
+import { keyRowOf } from '@/lib/dashboard-key-rows'
 import { toast } from '@repo/ui/lib/toast'
 import { useNavigate } from 'react-router'
 import { useMemo, useState } from 'react'

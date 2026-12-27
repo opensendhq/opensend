@@ -1,23 +1,25 @@
-import {
-  DASHBOARD_IMAGE_UPLOAD_FAILED,
-  dashboardImageRefusedLine,
-} from '@/constants/dashboard-images'
-import { dashboardBase64 } from '@/lib/dashboard-files'
-import { imageUploadNotice } from '@/lib/dashboard-images'
-import { dashboardFailureText } from '@/lib/dashboard-toasts'
 import type {
   DashboardImageUpload,
   DashboardImageUploadProblem,
   UseDashboardImageUploadOptions,
 } from '@/types/interfaces/dashboard-images'
-import type { DashboardImageTaken } from '@/types/types/dashboard-images'
-import { DASHBOARD_IMAGE_MAX_BYTES } from '@repo/api/constants/dashboard-images'
-import { useDashboard } from '@repo/client/providers/dashboard-provider'
-import { EDITOR_IMAGE_KINDS } from '@repo/ui/constants/image-crop'
-import { fitImageFile } from '@repo/ui/lib/image-fit'
+import {
+  DASHBOARD_IMAGE_UPLOAD_FAILED,
+  DASHBOARD_IMAGE_UPLOADS_AT_ONCE,
+  dashboardImageRefusedLine,
+} from '@/constants/dashboard-images'
 import { cropAcceptAttribute, preflightImageFile } from '@repo/ui/lib/image-preflight'
-import { toast } from '@repo/ui/lib/toast'
+import { DASHBOARD_IMAGE_MAX_BYTES } from '@repo/api/constants/dashboard-images'
+import type { DashboardImageTaken } from '@/types/types/dashboard-images'
+import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { EDITOR_IMAGE_KINDS } from '@repo/ui/constants/image-crop'
+import { dashboardFailureText } from '@/lib/dashboard-toasts'
+import { imageUploadNotice } from '@/lib/dashboard-images'
+import { dashboardBase64 } from '@/lib/dashboard-files'
+import { fitImageFile } from '@repo/ui/lib/image-fit'
+import { inLanes } from '@repo/api/lanes'
+import { toast } from '@repo/ui/lib/toast'
 import { useRef, useState } from 'react'
 
 export function useDashboardImageUpload({
@@ -70,9 +72,8 @@ export function useDashboardImageUpload({
     setBusy(true)
     setProblem(null)
     try {
-      const taken: DashboardImageTaken[] = []
-      for (const file of files) taken.push(await sendOne(file))
-      await queryClient.invalidateQueries(api.images.list.pathFilter())
+      const taken = await inLanes(files, DASHBOARD_IMAGE_UPLOADS_AT_ONCE, sendOne)
+      void queryClient.invalidateQueries(api.images.list.pathFilter())
       const unsent = taken.find((each) => !each.ok)
       if (unsent && !unsent.ok) setProblem({ scope, text: unsent.line })
       const notice = imageUploadNotice(taken, announce)

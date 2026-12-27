@@ -12,8 +12,8 @@ import {
 } from '#api/constants/dashboard-sets'
 import type { DashboardContext, DashboardWorkspaceRow } from '#api/types/interfaces/dashboard'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
-import { forbidden, refused } from '#api/lib/dashboard/errors'
-import { workspaceRowOf } from '#api/lib/dashboard/workspace'
+import { forbidden, notFound, refused } from '#api/lib/dashboard/errors'
+import { workspaceStored } from '#api/lib/dashboard/plan-usage'
 import { DASHBOARD_NAME_MAX } from '#api/constants/dashboard'
 import { DASHBOARD_UNPAID_PLAN } from '#api/constants/dashboard-defaults'
 import { closedCountsKept } from '#api/lib/dashboard/closed-counts'
@@ -52,10 +52,12 @@ export const wipeWorkspace = async (
     await removeDomain(context, { id: domain.id })
   }
   await context.ports.release?.(workspace.id)
-  await removeImagesOf(context.store, context.ports, workspace.id)
-  await removeInboundFilesOf(context.ports, workspace.id)
-  await removeHeldFilesOf(context.ports, workspace.id)
-  await droppedPicture(context.ports, workspace.image ?? null, null)
+  await Promise.all([
+    removeImagesOf(context.store, context.ports, workspace.id),
+    removeInboundFilesOf(context.ports, workspace.id),
+    removeHeldFilesOf(context.ports, workspace.id),
+    droppedPicture(context.ports, workspace.image ?? null, null),
+  ])
   await counted?.()
   await context.store.removeWorkspace(workspace.id)
   await removeInboundFilesOf(context.ports, workspace.id).catch(() => 0)
@@ -70,7 +72,8 @@ export const closeWorkspace = async (
   const owns =
     actor.kind === DASHBOARD_ACTOR_KINDS.SESSION && actor.role === DASHBOARD_MEMBER_ROLES.OWNER
   if (!owns || !userId) throw forbidden()
-  const workspace = await workspaceRowOf(context)
+  const workspace = await workspaceStored(store, ports.now(), actor.workspaceId)
+  if (!workspace) throw notFound(DASHBOARD_OBJECTS.WORKSPACE, actor.workspaceId)
   if (input.confirm !== workspace.name.trim()) throw refused(DASHBOARD_REFUSALS.WORKSPACE_NAME)
   if (workspacePaid(context, workspace)) throw refused(DASHBOARD_REFUSALS.WORKSPACE_PAID)
   await wipeWorkspace(context, workspace, () =>

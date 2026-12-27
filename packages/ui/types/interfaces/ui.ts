@@ -1,5 +1,4 @@
 import type { PanelTitleSize } from '#ui/types/types/ui'
-import type { Transition } from 'motion/react'
 import type { ListCountKey } from '#ui/types/types/list-counts'
 import type { CodeSample } from '#ui/types/interfaces/code-samples'
 import type {
@@ -17,11 +16,7 @@ import type {
   MethodTagVariants,
   PopoverAlign,
   SegmentedTabsSize,
-  SidebarCollapsible,
   MoreLinkTone,
-  SidebarMenuSubButtonSize,
-  SidebarSide,
-  SidebarVariant,
   SocialPlatform,
   StatusTone,
   TabIndicatorVariant,
@@ -45,7 +40,6 @@ import type {
 import type { ComponentPropsWithoutRef, ReactElement, ReactNode, Ref, RefCallback } from 'react'
 import type { RowSelection, RowToggleOptions, TablePagination } from '#ui/types/interfaces/hooks'
 import type { TooltipContent, TooltipTrigger } from '#ui/components/tooltip'
-import type { sidebarMenuButtonVariants } from '#ui/components/sidebar'
 import type { copyButtonVariants } from '#ui/components/copy-button'
 import type { SelectCustom } from '#ui/types/interfaces/select'
 import type { copyFieldVariants } from '#ui/components/copy-field'
@@ -704,9 +698,12 @@ export interface NavUserIdentityProps {
 export interface TabIndicatorProps {
   layoutId: string
   variant: TabIndicatorVariant
-  transition?: Transition
   className?: string
-  withinTrack?: boolean
+}
+
+export interface SlideSnapshotProps {
+  layoutId: string
+  value: string
 }
 
 export interface NavigationMenuListItemProps extends React.ComponentPropsWithoutRef<'a'> {
@@ -785,44 +782,6 @@ export interface SearchSelectProps {
   disabled?: boolean
   className?: string
   contentClassName?: string
-}
-
-export interface SidebarProps extends React.ComponentProps<'div'> {
-  side?: SidebarSide
-  variant?: SidebarVariant
-  collapsible?: SidebarCollapsible
-  collapsed?: boolean
-}
-
-export interface SidebarGroupLabelProps extends React.ComponentProps<'div'> {
-  asChild?: boolean
-}
-
-export interface SidebarGroupActionProps extends React.ComponentProps<'button'> {
-  asChild?: boolean
-}
-
-export interface SidebarMenuButtonProps
-  extends React.ComponentProps<'button'>,
-    VariantProps<typeof sidebarMenuButtonVariants> {
-  asChild?: boolean
-  isActive?: boolean
-  tooltip?: string | React.ComponentProps<typeof TooltipContent>
-}
-
-export interface SidebarMenuActionProps extends React.ComponentProps<'button'> {
-  asChild?: boolean
-  showOnHover?: boolean
-}
-
-export interface SidebarMenuSkeletonProps extends React.ComponentProps<'div'> {
-  showIcon?: boolean
-}
-
-export interface SidebarMenuSubButtonProps extends React.ComponentProps<'a'> {
-  asChild?: boolean
-  size?: SidebarMenuSubButtonSize
-  isActive?: boolean
 }
 
 export interface SegmentedTabsSizes {
@@ -1398,28 +1357,6 @@ export interface SteadyTextProps {
 export interface RevealAmounts {
   SOME: 'some'
   ALL: 'all'
-}
-
-export interface SidebarCollapsibles {
-  OFFCANVAS: 'offcanvas'
-  ICON: 'icon'
-  NONE: 'none'
-}
-
-export interface SidebarMenuSubButtonSizes {
-  SM: 'sm'
-  MD: 'md'
-}
-
-export interface SidebarSides {
-  LEFT: 'left'
-  RIGHT: 'right'
-}
-
-export interface SidebarVariants {
-  SIDEBAR: 'sidebar'
-  FLOATING: 'floating'
-  INSET: 'inset'
 }
 
 export interface SocialPlatforms {

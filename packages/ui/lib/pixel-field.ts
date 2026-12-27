@@ -21,6 +21,7 @@ import {
   PIXEL_MIN_CELL_PX,
   PIXEL_MODES,
   PIXEL_PATTERNS,
+  PIXEL_SAME_SIZE_PX,
   PIXEL_THEME_ATTRIBUTES,
   PIXEL_TONE_ATTRIBUTES,
   PIXEL_TWINKLE_MS,
@@ -116,6 +117,8 @@ export const createPixelField = (
   let shifts = new Uint8Array(0)
   let turns = new Uint8Array(0)
   let shown = new Uint8Array(0)
+  let sizedWidth = 0
+  let sizedHeight = 0
   let resizeFrame = 0
   let playFrame = 0
   let turn = 0
@@ -210,6 +213,8 @@ export const createPixelField = (
   const resize = () => {
     const rect = canvas.getBoundingClientRect()
     const ratio = ratioFor(rect.width, rect.height)
+    sizedWidth = rect.width
+    sizedHeight = rect.height
     const width = Math.max(1, Math.round(rect.width * ratio))
     const height = Math.max(1, Math.round(rect.height * ratio))
 
@@ -290,7 +295,12 @@ export const createPixelField = (
     flush()
   }
 
-  const resizer = new ResizeObserver(() => {
+  const isDrawnFor = ({ width, height }: DOMRectReadOnly): boolean =>
+    Math.abs(width - sizedWidth) < PIXEL_SAME_SIZE_PX &&
+    Math.abs(height - sizedHeight) < PIXEL_SAME_SIZE_PX
+
+  const resizer = new ResizeObserver(([entry]) => {
+    if (entry && isDrawnFor(entry.contentRect)) return
     cancelAnimationFrame(resizeFrame)
     resizeFrame = requestAnimationFrame(resize)
   })

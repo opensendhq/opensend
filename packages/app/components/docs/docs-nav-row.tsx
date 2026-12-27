@@ -8,7 +8,7 @@ import { TAB_INDICATOR_VARIANTS } from '@repo/ui/constants/ui'
 import { useEffect, useRef } from 'react'
 import { PageLink } from '@repo/ui/components/page-link'
 
-export function DocsNavRow({ item, path, onNavigate }: DocsNavRowProps) {
+export function DocsNavRow({ item, path, scope, onNavigate }: DocsNavRowProps) {
   const active = item.to === path
   const row = useRef<HTMLAnchorElement>(null)
 
@@ -26,7 +26,7 @@ export function DocsNavRow({ item, path, onNavigate }: DocsNavRowProps) {
     >
       {active ? (
         <TabIndicator
-          layoutId={DOCS_NAV_PILL_ID}
+          layoutId={`${scope}${DOCS_NAV_PILL_ID}`}
           variant={TAB_INDICATOR_VARIANTS.PILL}
           className={SHELL_NAV_INDICATOR_CLASS}
         />

@@ -5,7 +5,7 @@ import {
 } from '@/constants/site-changelog-sets'
 import type { SiteChangelogRelease } from '@/types/interfaces/site-changelog'
 import type { DashboardDocsLanguageFacts } from '@repo/api/types/interfaces/dashboard-docs'
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_FACTS } from '@/constants/docs-facts.generated'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { PRODUCT_SLUG } from '@repo/api/constants/product-config'
 import { SDK_PHP_CLIENT, SDK_PHP_ERROR, SDK_PHP_WEBHOOK } from '@repo/api/constants/sdk-php'
@@ -14,9 +14,24 @@ import { fillPath } from '@repo/api/constants/paths'
 
 const docs = (topic: string): string => fillPath(APP_PATHS.DOCS_TOPIC, { topic })
 
-const php: DashboardDocsLanguageFacts = DOCS_INDEX.languages.php
+const php: DashboardDocsLanguageFacts = DOCS_FACTS.languages.php
 
 export const SITE_CHANGELOG_PHP: SiteChangelogRelease[] = [
+  {
+    date: '2026-12-27',
+    version: '1.3.0',
+    title: () => m['site.changelog.releases.keptConnectionsTitle'](),
+    summary: () => m['site.changelog.releases.keptConnectionsSummary'](),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.keptConnectionsLead'](),
+        line: () => m['site.changelog.notes.keptConnectionsPhpLine'](),
+        to: docs('sdk'),
+      },
+    ],
+  },
   {
     date: '2026-12-22',
     version: '1.2.0',

@@ -7,9 +7,9 @@ import {
   DASHBOARD_EMAIL_TOPIC_AFTER,
   DASHBOARD_EMAIL_TOPIC_FIELD,
   DASHBOARD_EMAIL_TOPIC_NONE,
-} from '@/constants/dashboard-lists'
-import type { DashboardCreateField } from '@/types/interfaces/dashboard-lists'
+} from '@/constants/dashboard-email-lists'
 import type { DashboardApiTemplate, DashboardApiTopic } from '@/types/types/dashboard-api'
+import type { DashboardCreateField } from '@/types/interfaces/dashboard-lists'
 
 export const emailSendFields = (
   domain: string | undefined,

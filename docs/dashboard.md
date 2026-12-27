@@ -207,9 +207,13 @@ const create = useMutation(
 
 - `useDashboard` and the tRPC client are in `packages/client/providers/dashboard-provider.tsx`.
   The types of every input and output come from the API's router (`DashboardInputs`,
-  `DashboardOutputs`), named once in `packages/app/types/types/dashboard-api.ts`.
+  `DashboardOutputs`), named once in `packages/app/types/types/dashboard-api.ts`. How its requests
+  travel is under What a page asks for, and when.
 - A row the API returns is turned into the row a table draws by a function in
-  `packages/app/lib/dashboard-rows.ts`. Dates and counts are formatted there, never in a column.
+  `packages/app/lib/dashboard-<resource>-rows.ts` (`dashboard-email-rows.ts`,
+  `dashboard-people-rows.ts` and so on, one file for each resource since 2026-12-23, so that a page
+  loads its own and no other). Dates and counts are formatted there, never in a column. The columns
+  of a table are in `constants/dashboard-<resource>-lists.tsx` in the same way.
 - Every list is searched, filtered and paged by the API, never in the browser.
   `useDashboardList()` (`hooks/use-dashboard-list.ts`) holds the search text, the page and the
   page size, and gives `rows.search` and `rows.window` (`limit` and `offset`) for the query. Wrap
@@ -229,8 +233,10 @@ const create = useMutation(
   the page it is on no longer exists. The team list is the one exception: it loads up to
   `DASHBOARD_LIST_LIMIT` (100) members in one call and searches them in the browser.
 - A list can be saved as a file. `useDashboardExport(name, page)` (`hooks/use-dashboard-export.ts`)
-  takes a function that fetches one page with the screen's own filters, walks the pages by offset
-  or by cursor up to `DASHBOARD_EXPORT_MAX_ROWS`, and saves a CSV whose columns are the fields
+  takes a function that fetches one page with the screen's own filters, reads the pages up to
+  `DASHBOARD_EXPORT_MAX_ROWS` (`dashboardExportRows`: the first page says how many there are, and
+  the rest come six at a time, `DASHBOARD_EXPORT_PAGES_AT_ONCE`, in their own order; a list that
+  goes by a cursor, as the suppressions do, is read page after page), and saves a CSV whose columns are the fields
   the API returned (`saveCsv` in `packages/ui/lib/csv.ts`, which quotes what needs it and puts an
   apostrophe before what a spreadsheet would run as a formula: at the start of a cell, and since
   2026-12-23 after a semicolon, a tab or a line break in it too, where a spreadsheet that splits on
@@ -243,11 +249,15 @@ const create = useMutation(
   (`lib/dashboard-contacts-import.ts`) finds the column of addresses, the name columns and the
   columns named after a contact property, and leaves out a row with no valid address or an
   address listed twice. The person sees what was read before anything is added. Then
-  `useDashboardContactsImport` calls `contacts.create` once for each contact, four at a time,
+  `useDashboardContactsImport` calls `contacts.create` once for each contact, twelve at a time
+  since 2026-12-23 (`DASHBOARD_CONTACTS_IMPORT_WORKERS`; the calls of one moment travel as one
+  request, and 480 contacts took a quarter of a second on a local server),
   puts an address that is already a contact into the chosen audience with `audiences.join`, and
   stops when the plan's contact limit refuses one. The result says how many were added, how many
   were already contacts and how many were left out, and the rows left out can be saved with
-  their reasons. There is no bulk method yet: a large file is one request a contact.
+  their reasons, those it had not come to when it stopped among them. An import belongs to the
+  workspace it was started in: when that is not the open one any more, it stops. There is no bulk
+  method yet: to the API each contact is a call of its own.
 - A screen whose data changes without the person doing anything asks again on a timer, with
   `refetchInterval` set to one of `DASHBOARD_LIVE_MS` (`constants/dashboard-live.ts`): `FAST`
   5 seconds, `STEADY` 15, `SLOW` 60. Emails, received mail, logs and webhook deliveries use
@@ -262,6 +272,11 @@ const create = useMutation(
   edited. The timer stops while the tab is hidden, and every query older than
   thirty seconds is asked again when the tab gets the focus back. A form keeps what was typed
   through a poll, because it only starts over when the row's id, status or saved time changes.
+- A switch shows what was asked for at once. `wantedValue(mutation, field, held)`
+  (`lib/wanted-value.ts`) answers the value on its way while a change runs and the stored one
+  otherwise, so a switch turns when it is pressed and turns back by itself when the change is
+  refused. What a create answered is put into the cache of the page that opens next
+  (`setQueryData`), so a new template, broadcast or automation opens with no loader.
 - `dashboardFailed(title)` shows the server's own sentence for a refusal. The API sends a message
   key with every error and the app renders that key (`errors.dashboard.*`), so the wording lives in
   `en.json`.
@@ -321,36 +336,144 @@ const create = useMutation(
   (Billing, Emails about a plan and its limits). A key sees no such section.
 - The sign-in page is `components/dashboard/dashboard-sign-in.tsx` with its state in
   `hooks/use-dashboard-sign-in.ts`, on the auth client in
-  `packages/client/lib/dashboard-auth.ts`. Signing out clears the cached data and the chosen
-  workspace.
+  `packages/client/lib/dashboard-auth.ts`. Signing out is one plain request
+  (`packages/client/lib/sign-out.ts`), so the dashboard does not load the auth client for it. It
+  drops the session the sign-in page would read (`onSignedOut`) and the chosen workspace, and opens
+  that page (`useDashboardLeave`). The page then forgets everything the dashboard held
+  (`dashboardForgotten`, `lib/dashboard-leave.ts`), whichever way a person came to it: a screen that
+  still stands when its data goes asks for it once more, with no session. What the page asked itself,
+  and what still arrives, goes when somebody is signed in (`dashboardEntered`), so nothing of the
+  person before is left for the next one, who may have signed in in another tab. The address before the
+  name of a page is `/emails`: a script in the page rewrites `/` to `DASHBOARD_HOME_PATH` before
+  anything loads (`constants/dashboard-root.ts`), where a redirect after the app had started cost
+  one more round of files.
+- Changing the workspace drops everything that was read of the last one and asks again
+  (`askForNewWorkspace`, `lib/dashboard-workspace-change.ts`), so the name of one workspace never
+  stands over the rows of another: for one round trip the page is blank. The conversation with the
+  assistant starts over too, and a change it had proposed goes with it. Leaving or closing a
+  workspace and accepting an invitation do the same.
 
 The production build is `bun run build` in `apps/web`, and its output is static files in
 `build/client`: every public page as HTML of its own, and one empty shell for everything else
 (Pages made at build time). `apps/dashboard` builds the same way into its own `build/client`,
-where the one page is the shell (`index.html`) (Two apps). `vite.config.ts` there keeps only the `errors.dashboard.*` messages
-for keyed errors, so the build does not carry the whole catalog for the sake of one lookup.
+where the one page is the shell (`index.html`) (Two apps).
+
+**How a build is packed.** Both apps take their build steps from one file, `packages/app/vite.config.ts`.
+A file that pages share used to bring everything any page needed of it, so each step leaves with a
+page only what that page uses:
+
+| Step | What it does |
+| --- | --- |
+| `messagesByFile` | Gives each file the messages it calls and no others. The message catalog was one file that every page loaded. A file that passes `m` on whole still gets all of it, and a key that `en.json` lacks stops the build |
+| `keyedMessagesInBuild` | Keeps the `errors.dashboard.*` messages for the one lookup by key (`shownMessage`), and none of the rest |
+| `logosByFile` | Gives a file that draws logos the ones it names of `simple-icons`, instead of one file with the logos of every page |
+| `usedIconWeightsOnly` | Leaves the thin, light and duotone drawings out of every icon. The product uses regular, bold and fill, and a file that asks for another weight, in a condition or as an `IconWeight` as well, stops the build |
+| `sharedByPages` | Puts what every page starts with into a few files a browser keeps: `react`, `shared` and `frame` on the site, `react`, `boot` and `frame` in the app, each with the packages it needs beside it (`<name>-vendor`). Everything else follows the page |
+| `pixelStartInPage`, `openingInPage` | Build a small script that stands in the page itself: the first drawing of the pixel fields, and in the app the files and the first reads of the address that is opened (What a page asks for, and when) |
+
+The steps that read what another tool wrote, the messages and the icons, stop the build when they do
+not find the form they expect, so an upgrade of either fails there and not on a page. The dev server
+uses only the two that make a script. `browsers` in the same file is the oldest browser both builds are
+written for (Chrome, Edge and Firefox 89, Safari 15), and each root links its one style sheet itself
+(`withStyles`), so a page names it once. The admin panel takes no part in this: it is for a few people,
+and only its style sheet is linked the same way.
 
 **Pages load before the click.** Since 2026-12-06 (the owner: "on hover prefetch the pages ... but
 not at once all") the site's root layout (`SiteRootLayout`) mounts `LinkPrefetch`
-(`packages/ui/components/link-prefetch.tsx`). It watches the whole document, so no link has to opt
-in:
+(`packages/ui/components/link-prefetch.tsx`), and since 2026-12-23 the dashboard's frame mounts
+`DashboardPrefetch`. Both watch the whole document through the same helpers
+(`packages/ui/lib/link-prefetch.ts`), so no link has to opt in:
 
 - On hover (80ms), keyboard focus or a press of any router link (`a[data-discover]`, which React
-  Router writes on every relative `Link`), it renders React Router's own `PrefetchPageLinks` for
-  that page: the route's module and everything it imports are preloaded, so the click finds them
-  loaded. A site page also has its body warmed, because those bodies are lazy chunks of their own
+  Router writes on every relative `Link`), the page behind it is fetched, so the click finds it
+  loaded. On the site that is React Router's own `PrefetchPageLinks`: the route's module and
+  everything it imports are preloaded. A site page also has its body warmed, because those bodies are lazy chunks of their own
   behind the one `site.tsx` route: `warmSitePage` calls the page's loader in
   `SITE_PAGE_LOADERS` (`constants/site-pages.ts`), and the page is drawn from the promise of that
   same call (`sitePageLoading`), so nothing is fetched twice.
+- In the dashboard the files of the page are preloaded and its first reads are asked
+  (`prefetchDashboardPage`, next section), so a page opens with its rows in it. A click from the
+  menu took about 300 ms before and takes about 40 after a hover of a fifth of a second.
 - A second after a page opens, the links inside its `<nav>` elements that are on screen are
   preloaded one at a time in idle time, 200ms apart, at most eight per page view and never twice
-  in a session.
+  in a session. In the dashboard that is their files alone, never their data.
 - Pointing, focus and a press preload whenever the browser is online and does not ask to save
   data (Save-Data). The pass over the links on screen also skips 2G and `prefers-reduced-data`.
   The build-time render draws nothing for either.
 
-Data is not prefetched, and the app (`apps/dashboard`) preloads no page: its root layout
-(`DashboardRootLayout`) mounts no `LinkPrefetch`.
+### What a page asks for, and when
+
+The owner asked on 2026-12-23 for everything that waits for data to be made faster, on the API and
+in the browser alike. A page of the dashboard used to load its files, start React, ask for the
+workspace, draw the frame, and only then ask for its rows. Now it asks for its files and for its
+data at the same moment, before React is there.
+
+- **The registry.** `DASHBOARD_OPENINGS` (`packages/app/constants/dashboard-openings.ts`) says for
+  every page what it reads as it opens, with the very `queryOptions` the page uses, and for a page
+  with tabs what each tab reads. `DASHBOARD_OPENING_FRAME` holds what the frame reads on every
+  page (`workspace.get`, `server.get` and the two calls of the account). A new page or tab gets its
+  entry in the change that adds it, and a changed first read changes its entry:
+  `test/dashboard-openings.test.ts` draws every page and fails when it asks for something the
+  registry does not hold, or when the registry holds something no page asks for. An address with a
+  search or a filter in it asks for the frame alone, since the page would ask for something else.
+- **The script in the page.** The build turns the registry into a plan (`dashboardOpeningPlanOf`):
+  for each page the files it needs and the addresses it will ask. `apps/dashboard/app/entry.server.tsx`
+  writes it into `index.html` with a small script (`DashboardOpeningScript`,
+  `lib/dashboard-opening-start.ts`) that runs while the browser is still reading the page: it
+  preloads the files of the page that is open and starts its requests (`askEarly`). When the app
+  has started, `useDashboardOpening` asks the same questions through the cache, and each finds the
+  answer that is already on its way (`earlyAnswer`). A request that did not get through is asked
+  again. `index.html` is 30 KB, 10 KB compressed. In development the plan names the requests and no
+  files, and the script in the page is built again when one of its sources changes. A page whose
+  file is gone is loaded again and again by React Router, so after five loads in ten seconds
+  (`loadedOverAndOver`) the script asks for nothing more.
+- **How the requests are grouped.** tRPC puts the calls of one moment into one request, and such a
+  request is answered when its slowest call is. So `dashboardLinks`
+  (`packages/client/lib/dashboard-links.ts`) makes three kinds: what the frame waits for
+  (`DASHBOARD_FRAME_READS`) travels by itself, what waits for another service or counts a lot
+  (`DASHBOARD_LONE_CALLS`: invoices, DNS, metrics, an image upload) travels alone, one call a
+  request, and everything else shares. A call that waits for somebody else's server goes on that
+  list. A page makes two to four requests.
+- **No question before the question.** A browser asks an API on another host for permission first
+  (a preflight) when a request carries a header of its own, which costs one more round trip. So a
+  read names its workspace in the address (`?x-workspace=`) and carries no such header
+  (`dashboardFetch`, `packages/client/lib/dashboard-fetch.ts`). The API reads it from there only for a
+  request that changes nothing (`DASHBOARD_SAFE_METHODS`), and a write names it in the header as
+  before. The answer says whose it is
+  (`x-workspace`, The API group), and a read answered by an API that does not say so, an older one,
+  is asked again with the header. An API that is down (a status of 500 or more) is not: that would
+  double what it gets while it struggles. `test/dashboard-fetch.test.ts` holds this.
+
+### What loads late
+
+A page loads what it shows and leaves the rest for when it is needed. On 2026-12-23 that took the
+first load of `/emails` from 892 KB in 229 requests to 379 KB in 74.
+
+- **`lazyChunk` for a part a person opens**, `lazyPart` for a picture or a decoration
+  (`packages/ui/lib/lazy-chunk.ts`). A chunk that fails reloads the page once, since it is missing
+  after a deploy. A part that fails never settles and the page around it stays as it is. Never use
+  `lazy` itself. A part whose file has arrived is drawn at once, with no placeholder in between, and
+  for that the warm load and the `lazyChunk` have to share the same load function, as in
+  `constants/dashboard-late.ts`.
+- **What is late:** the assistant (its history of chats is asked for when it is opened), the welcome,
+  the plan and two-factor gates, the dialogs that make a workspace and the offline page
+  (`dashboard-late.ts`), every tab of Settings (`dashboard-settings-screens.ts`), the block editor of
+  an email inside an automation (`dashboard-automation-late.ts`), the calendar of a custom range, the
+  crop dialog of a picture, and the picture beside the sign-in form (`dashboard-sign-in-late.ts`),
+  which a phone never loads. The crop dialog is fetched when a page shows a `PictureField`
+  (`preloadImageCropDialog`, `packages/ui/lib/image-crop-late.ts`). When its file cannot be had, a
+  toast says so and the picture stays as it was: that part never loads the page again
+  (`partQuietly`), because the form around it may hold what somebody typed.
+- **`useWarmChunks(loads)`** fetches late parts in idle time a second after the page opened, on a
+  connection that is not slow, so that the assistant opens in about 10 ms and a tab of Settings in
+  1 to 20. The sign-in page fetches the files of the page a person asked for while they type their
+  code.
+- **Small files.** Bundlers keep a whole file for one value of it, so a table, a label or a set that
+  the frame needs lives in a file of its own (`dashboard-tabs.ts`, `dashboard-roles.ts`,
+  `dashboard-list-windows.ts`), apart from the screen it is named after.
+  `test/web-separation.test.ts` builds the list of files of each page and fails when a page of the
+  app loads a gate, the assistant, the email editor of a step, the index of the docs, a validator or
+  the sign-in library before it needs one, or Settings the screen of a tab before the tab is open.
 
 ## The homepage
 
@@ -869,6 +992,10 @@ and support. Three pages are built from it: `SiteNotFound` for an address that l
 route), `SiteError` for an error no screen caught (the root's error boundary, with a button
 that reloads), and `SiteOffline` for a dashboard whose API does not answer (with Try again). An
 unknown docs page keeps the docs' own frame and shows the same pixel code (`DocsMissing`).
+These pages are fetched when they are needed (`constants/site-states-late.ts`), since every page used
+to carry them for the day something breaks. The day something breaks, that fetch can fail as well: then
+`SiteStatePlain` stands there, which every page has with it, with the same sentence and a button that
+reloads.
 
 `/pricing` has a route module of its own (The pricing page, below). Every other page behind the
 menus is written since 2026-11-28 (The pages behind the menus, below). To add a page, add a link
@@ -1586,8 +1713,22 @@ store and the ports, and works out who is asking (`resolveDashboardActor`):
   product's prefix, or with `re_` when it is a Resend key the workspace enrolled (Coming from
   Resend, below). Any other token is refused before the store is asked.
 - Otherwise a session cookie: the person, the workspace they have open and the scopes of their
-  role there (`DASHBOARD_ROLE_SCOPES`). See Signing in.
+  role there (`DASHBOARD_ROLE_SCOPES`). See Signing in. The workspace they mean is named by the
+  header `x-workspace`, or for a `GET` by a query parameter of the same name, which spares a browser
+  the question it asks about a header of its own (The web app, What a page asks for, and when). The
+  answer names the workspace it is about in `x-workspace`.
 - Otherwise nobody, and every method answers 401.
+
+Who is asking takes one trip to the database since 2026-12-23, or two for a key or a session the
+Worker has not seen yet, where it took three or four. A Worker
+remembers which person and which workspace a key or a session cookie led to (`holdersIn`, at most
+5,000 in memory, under a hash and never the key itself), and asks for all of it at once: the key or
+the session, the person's memberships and the workspace. What it remembers only says what to ask for
+together. Every row is read anew on every request, and what was asked ahead is used only when it is
+about the person and the workspace the key or the session names now, so nothing outlives a key that
+was deleted or a person who was removed. A cookie the Worker has not seen is asked about ahead only
+when it carries our own signature (`signedByUs`), so a made-up one is turned away before the database
+is asked anything.
 
 That is worked out when the headers of a request arrive, and its body can take as long as the sender
 likes. So since 2026-12-23 a method asks again who is behind a request once five seconds have passed
@@ -1605,7 +1746,7 @@ as the owner of a seeded workspace. No script passes it, `apps/server` does not 
 (`SERVER_PASSED_ENV` leaves it out), and it must never be set on a deployed Worker.
 
 Every request an API key makes is written to the logs collection, which is what the Logs page
-shows. Requests from the dashboard itself are not logged. A log row keeps the method, the path,
+shows, after its answer has left (`afterwards`, Storage, Round trips). Requests from the dashboard itself are not logged. A log row keeps the method, the path,
 the status and how long it took, and since 2026-11-28 also what makes it worth opening
 (`logDetailsOf` and `logToolDetailsOf` in `lib/dashboard/logs.ts`, read from the answer before it
 leaves): the request id the answer carried, why it failed (`error`, the `type`, `code` and
@@ -1635,6 +1776,11 @@ received files under `/v1/downloads/` and their pictures under `/v1/inline/` (Th
 files of received mail). They are never logged and never counted, whatever credential comes with
 them.
 
+The OpenAPI document is written once for each address of the site and kept (`openApiText`), and a
+browser or a cache in between may keep it for five minutes (`DASHBOARD_OPENAPI_HEADERS`). A browser
+may keep the answer to its question about a header for two hours (`DASHBOARD_CORS_MAX_AGE_S`), the
+most Chrome allows.
+
 Errors are one shape. Code throws a `DashboardError` through `unauthorized()`, `forbidden()`,
 `notFound()`, `invalidInput()` or `refused(DASHBOARD_REFUSALS.X)`. A refusal has a code a program
 can branch on (`domain_taken`, `member_limit`), an English sentence for REST and a message key for
@@ -1652,11 +1798,15 @@ a team; it was not his words. The Worker counts through Cloudflare's rate limiti
 `KEY_REQUESTS` (`ratelimits` in every environment of `wrangler.dashboard.jsonc`, namespace
 `92814`), keyed by the workspace id, which `keyRequestsPort` turns into `ports.keyRequests`.
 `keyActor` asks it once the key is found and alive, before the key's `lastUsedAt` is written, so a
-refused request writes nothing: no log row and no count of requests. It answers `429` with the
+refused request writes nothing: no log row and no count of requests. `lastUsedAt` is written after
+the answer and at most once a minute since 2026-12-23 (`DASHBOARD_KEY_USED_STAMP_MS`), where every
+request of a busy key used to write the same row. It answers `429` with the
 code `rate_limited` and a `Retry-After` header of 10 seconds. A limiter that throws lets the
 request through, a session is never counted, and a server of one's own has no binding, so it sets
 no limit. The binding counts per Cloudflare location and is not exact, which is enough to stop a
-flood. `test/key-requests.test.ts` holds the config to the constants.
+flood. Since the API runs beside its database (Hosting, Where the API runs) nearly every request is
+counted in one location, whatever part of the world it comes from, so the limit holds more closely
+than it did. `test/key-requests.test.ts` holds the config to the constants.
 
 ## Signing in
 
@@ -1680,7 +1830,9 @@ of one's own (`ports.selfHosted`), since our terms do not govern a server someon
 all three end in the same session cookie, `<slug>.session_token`. Over https its name starts
 with `__Secure-`. It is `HttpOnly`, set for the API's own host, lasts 30 days
 (`DASHBOARD_SESSION_SECONDS`) and is renewed at most once a day while it is used
-(`DASHBOARD_SESSION_REFRESH_SECONDS`). The three ways:
+(`DASHBOARD_SESSION_REFRESH_SECONDS`). A session and its person are read in one query since
+2026-12-23 (`dashboardAuthJoined` in `src/db/dashboard-auth-schema.ts` tells Better Auth how the
+tables belong together, and `database.joins` turns it on). The three ways:
 
 | Way in | Switched on by | Notes |
 | --- | --- | --- |
@@ -2089,7 +2241,7 @@ cannot see a session. Three small parts do it:
 The marker decides which page opens and nothing else: the API alone says who is signed in.
 Whoever has a marker and no session is sent to the dashboard, the API answers that nobody is
 signed in, and the frame removes the marker (`DashboardSignedOut`, with `forgetSignedInHint` in
-`packages/client/lib/dashboard-auth.ts`) and shows the sign-in page. A stale marker therefore
+`packages/client/lib/signed-in-hint.ts`) and shows the sign-in page. A stale marker therefore
 costs one detour and never loops. The privacy page lists the cookie
 (`site.privacy.cookiesSignedIn`).
 
@@ -2136,9 +2288,15 @@ A person can be in several workspaces. `lib/dashboard/membership.ts` holds the r
 - Each member row also holds which letters about the plan its person gets from that workspace
   (`notices`), which they change themselves on the profile page (Billing, Emails about a plan
   and its limits).
-- The dashboard says which workspace it has open with the `x-workspace` header, kept in the
-  browser. The API checks it against the person's memberships on every request and falls back to
-  their first workspace, so the header can never open a workspace the person is not in.
+- The dashboard says which workspace it has open with the `x-workspace` header. Each tab keeps its
+  own (`packages/client/lib/dashboard-workspace.ts`): it starts in the workspace of the tab that was
+  looked at last (`workspaceLookedAt`), so a link opened in a new tab stays in the same one, and a change
+  in another tab does not move it. Until 2026-12-23 all tabs shared one, so a change in one tab sent
+  what another was doing, an import above all, to the other workspace. The API checks it against the
+  person's memberships on every request and falls back to their first workspace, so the header can
+  never open a workspace the person is not in. When the answer to a tab names another workspace than
+  the one it asked for, the person is no longer in that one: the tab moves to the workspace the API
+  answered for and asks everything again.
 - Membership is read on every request. Removing someone, or changing their role, takes effect on
   their next click and on a request of theirs that is still arriving (The API group), and signs out
   the programs they allowed there unless their role may still make keys (Signing in a program). A
@@ -2232,7 +2390,8 @@ of his `website` project. How a page is told from another, the bot rules and wha
 were not his words: he was told of them.
 
 - **The beacon.** `useVisitBeacon` (`packages/app/hooks/use-visit-beacon.ts`) runs in
-  `DashboardRootLayout`, the root of both apps, and sends one visit each time the path changes:
+  `DashboardRootDocument`, which draws the root of both apps, and sends one visit each time the path
+  changes:
   the first page of a load and every page opened inside the app after it. `sendVisit`
   (`packages/client/lib/visits.ts`) posts it to `POST /v1/visits` as `text/plain`, so the browser
   sends no preflight, with the cookies of the API, and does not wait for an answer. It runs in an
@@ -2342,7 +2501,7 @@ words: he was told of them.
   a click on a link, a button, a tab, a menu item, an option, a switch, a box or a summary;
   `submit`, a form sent; and `action`, a method that changes something, run for the person.
 - **The tracker** (`installActivityTracker` in `packages/app/lib/activity-tracker.ts`, mounted by
-  `useActivityTracker` in `DashboardRootLayout` beside the visit beacon). It listens to clicks and
+  `useActivityTracker` in `DashboardRootDocument` beside the visit beacon). It listens to clicks and
   form submits on the whole document, and to changes of the query. It runs only while the
   browser holds the signed-in cookie, queues the events, and sends them every five seconds, at
   twenty, and when the tab is hidden or closed (`sendActivity` in
@@ -2928,10 +3087,12 @@ stay one more surface of it.
 ## Storage
 
 Methods never touch a database. They call `context.store`, a `DashboardStore`
-(`types/interfaces/dashboard.ts`): `list`, `walk`, `get`, `getMany`, `find`, `findMany`, `held`,
-`put`, `putMany`, `replace`, `replaceMany`, `insert`, `insertMany`, `adjust`, `adjustMany`, `amend`,
-`claimDue`, `remove`, `removeBefore`,
-`removeWorkspace` and `removeMatching` over named collections of rows. Two stores implement it, and
+(`types/interfaces/dashboard.ts`): `list`, `rows`, `walk`, `get`, `recent`, `getMany`, `find`,
+`findMany`, `held`, `put`, `putMany`, `replace`, `replaceMany`, `insert`, `insertMany`, `adjust`,
+`adjustMany`, `amend`, `claimDue`, `remove`, `removeMany`, `removeBefore`,
+`removeWorkspace` and `removeMatching` over named collections of rows. `list` answers a page and how
+many rows there are, and `rows` the page alone: counting reads every row that matches, so a caller
+that shows no number asks for `rows`. Two stores implement it, and
 `dashboardStoreFor(env)` picks one:
 
 - `memoryDashboardStore` when the Worker has no `DB` binding. It starts over whenever the Worker
@@ -2964,7 +3125,8 @@ These rules keep a store honest:
 - **`replace(collection, row, when?)` writes a whole row only when it is still there** and, given
   `when`, only while the fields it names still hold those values. It answers the row, or `null` when
   it wrote nothing. `replaceMany` does it for several rows, and `adjustMany` changes fields of
-  several rows of one workspace. `put` makes the row again, so a check, a delivery or an
+  several rows of one workspace, each with the conditions of `amend` when it needs them.
+  `put` makes the row again, so a check, a delivery or an
   invitation that was under way when somebody removed a domain, a webhook or a member used to bring
   it back, with its access, and a deleted contact came back with its data. Since 2026-12-23 `put` is
   for a row that is new, and a row that was read earlier is written back with `replace`, `amend` or
@@ -3049,6 +3211,54 @@ and starts over. Before, one of them working from a copy read a moment earlier c
 write an old `requireTwoFactor` or an old count back.
 `apps/api/test/dashboard-workspace-writes.test.ts` makes that happen on purpose, on both stores.
 
+### Round trips
+
+What a request costs is mostly how often it waits for the database. A query takes a fraction of a
+millisecond, and the way there and back took 25 to 30 ms from the visitor's own city, because the
+database lives in one place (Hosting, Where the API runs). So the number that counts is how many
+times in a row a request waits, not how many queries it makes. On 2026-12-23 every method was
+measured that way and rewritten where it waited for no reason: the waits of all 151 methods together
+went from 1,193 to 574. Sending an email went from 12 to 4, a batch from 12 to 4, an event from 41 to
+6, a new contact from 16 to 5, and a list on a screen from 7 to 3.
+`test/dashboard-round-trips.test.ts` counts them for a screen, a program's list, an email, a hundred
+emails, a contact and an event, and fails when one waits more often. The rules behind it:
+
+- **Ask at the same time what does not depend on each other.** `Promise.all` when every answer is
+  needed, and `begun(work)` (`lib/dashboard/ask-once.ts`) for a question that is asked now and read
+  later, so that an earlier refusal still comes first and a late failure is no unhandled one.
+  `askedOnce(map, key, ask)` asks one question once however many letters of a batch want the answer
+  (`draftLookups`), and `inLanes(items, lanes, work)` works on many things a few at a time and keeps
+  their order. A Worker has six connections, so a loop over a list takes `DASHBOARD_LOOKUP_LANES` (6).
+- **One statement for many rows.** `getMany`, `held`, `insertMany`, `adjustMany` and `removeMany`
+  take a list, and split it at what D1 takes in one statement (The real database) by themselves. A
+  loop with an `await store.get(...)` in it is a mistake.
+- **What the caller does not wait for runs after the answer.** `afterwards(defer, name, work)`
+  (`lib/dashboard/afterwards.ts`) hands it to the Worker (`waitUntil`, 30 seconds at most) or, on a
+  server of one's own, to the process, and logs a failure instead of failing the request: a log row,
+  a webhook, a letter about the plan's limit, the figures of the day, when a key was last used, what a
+  person got this week (the cap of an automation) and the first emails of the runs an event started.
+  What a caller reads back right away, what must not be lost, and what the caller's next call builds
+  on is done before the answer: an event is heard before it (Automations, below), and emails of a
+  batch that were refused are given back to the month before it.
+- **The workspace is kept for a second.** Nearly every step of a request reads the row of the
+  workspace: its plan, its month, its settings. `store.recent` answers it from memory when this
+  Worker read it less than a second ago (`DASHBOARD_KEPT_ROW_MS`, `lib/dashboard/kept-rows.ts`), and
+  `get` always asks the database. A write of this Worker replaces or drops what is kept, and a read
+  that was asked before a write never puts the old row back. Another Worker's change can be a second
+  late, so `recent` is for a look: a limit, a setting, a name. Who may do something is read with
+  `get`, and what has to be exact, such as the last email of a month, is an `amend` with its
+  condition, which the database checks. A kept row may say yes to a limit, and a no is asked of the
+  database (`workspaceWithRoom`, `workspaceStored`, `contactRoomOf`, `textLeftNow`), because a no can
+  last: an automation that finds no room looks again an hour later, and a file that does not fit is
+  not kept. `test/dashboard-trips.test.ts` holds the order of reads and writes that cross, and
+  `test/dashboard-run-crossings.test.ts` a limit that was raised a moment ago.
+- **An index leads with what the query names.** A filter over a large collection reads the rows it
+  shows. `0059_list_indexes.sql` gave emails and contacts by status, logs by outcome, the deliveries
+  of a webhook, the runs of an automation and the events of a person an index each, and narrowed
+  four older ones to the rows they are used for. On a database of 292,000 rows a page of emails by
+  status went from 63 ms to 0.8, logs by outcome from 88 to 0.03, and the file became 11 MB smaller.
+  The migration took a second there.
+
 ### Changing the shape of a row
 
 Rows are JSON, so a new field needs no `ALTER TABLE`, but rows written earlier do not have it and
@@ -3077,6 +3287,7 @@ is what each of them did until then (Contacts, broadcasts and unsubscribing).
 `after`, `going`, `aside`, `pausedReason`), and one that was going out that moment the people it had
 not reached yet, in groups of 25. A draft made after the migration and before the new Worker has
 none of the five: it reads as one that does not wait, and it is given them when it is sent.
+`0059_list_indexes.sql` changes no row: it gives the lists an index each (Round trips).
 `0003_auth.sql` holds Better Auth's five
 tables (`auth_users`, `auth_sessions`, `auth_accounts`, `auth_verifications`, `auth_rate_limits`),
 which `0028_two_factor.sql` and `0055_auth_rate_limit_keys.sql` changed since, and
@@ -3171,7 +3382,11 @@ workspace at once.
   seat. The owner and the admins are emailed when the last domain or seat is taken, and when the
   contacts reach four fifths and all of the number (Billing, Emails about a plan and its limits).
   Domains and seats are counted from the rows, contacts in `usage.contacts`, which `countPeople`
-  adjusts on every add and removal.
+  adjusts on every add and removal. A contact the API, a form or an automation adds is let in by one
+  statement that holds only while the count stays within the limit (`placeContact`), and taken out
+  again when it does not. So of contacts that arrive at the same moment, as those of an import do, no
+  more get in than the plan has room for. Until 2026-12-23 an import could end up to eleven past the
+  number.
 - **Sending stops at the limit, on every plan.** The owner decided it on 2026-12-22: "no extra per
   emails it switches to the better plan". An email, a batch or a broadcast
   that would pass the month's number is refused with `email_limit`: an email and a batch when
@@ -3236,7 +3451,12 @@ workspace at once.
   goes below zero. A copy is counted before its row is written and given back when the row is
   gone or the file ended removed, and a file given up (`not_kept`) or an image that failed for good
   gives back anything counted for it, so a Worker stopped between the two writes heals on the next
-  try. Since 2026-12-15 the picture of a workspace is counted too, as one ledger row of its own
+  try. An upload and the copy of an image take their room before they are stored (`storageTaken` and
+  `storedWithin`, since 2026-12-23): the size is added in one statement that holds only while the
+  figure stays within the plan's, and given back when the file cannot be stored, so files that arrive
+  at the same moment do not pass it together. Received mail and the picture of a workspace are looked
+  at once before they are stored, and can.
+  Since 2026-12-15 the picture of a workspace is counted too, as one ledger row of its own
   (`workspace-picture`, `lib/dashboard/workspace-picture.ts`): a new picture replaces that row,
   the same picture again changes nothing, removing it gives its room back, and a picture that
   does not fit is refused with `storage_full`. A picture a workspace kept before that day is
@@ -4326,6 +4546,15 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   `handOver` after the pictures got their own addresses), and an address takes 254 characters at
   most, the longest a mail server accepts (`EMAIL_ADDRESS_MAX`): fifty addresses of a megabyte each
   passed the check of the letter and failed in the database.
+- **What a send waits for.** Four trips to the database since 2026-12-23, where it was twelve, and
+  the sending service in between (Storage, Round trips). An idempotency key adds one, which keeps
+  the answer under it. Who is asking comes first. Then everything
+  the email needs is asked at once: the workspace with its plan, the sender's domain, the template,
+  the topic and its contacts, the mark of an idempotency key and the workspace's link to the
+  platform (`draftLookups`, `linkAhead`). Then its place in the month is taken, the email is handed
+  over, and it is stored. The figures of the day, the webhooks, the notice about the plan and the
+  log are written after the answer. `emails.batch` asks for a domain, a template or a topic once,
+  however many of its emails name it, so a hundred emails wait no longer than one.
 - **What went out is written down one by one when it cannot be written together.** A batch, a group
   of a broadcast and a run of an automation store their emails in one statement. When it fails, each
   is stored by itself (`sentRowsKept` in `sent-rows.ts`), so one row the database refuses no longer
@@ -4781,6 +5010,17 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   opens it, with no credential, like the unsubscribe page. `routes/dashboard-group.ts` mounts it
   before `requestScope`, so it writes no log row and counts no request, whatever key comes with
   it: a mail app opens it once for every reader.
+- **A copy near the Worker.** Since 2026-12-23 the Worker also puts what it answered into
+  Cloudflare's cache, for an hour (`lib/dashboard/file-copies.ts`, `DASHBOARD_FILE_COPY_SECONDS`), so
+  only the first reader of an hour waits for the bucket. That wait was about 80 ms, measured against
+  production with a key that is not there, and the logo of a workspace is asked for by every reader of
+  every email. The copy is kept under the address without its query, so a query of a stranger makes no
+  second one, and the reader is told a year either way. Storing it is work for after the answer
+  (`afterwards`), and a cache that fails is done without. What is deleted leaves the cache too:
+  `hostedFilesDropped` deletes the file and its copy, for an image, for a picture that was replaced and
+  for the first 100 files of a workspace that closes (`DASHBOARD_FILE_COPIES_DROPPED_MAX`). Cloudflare
+  deletes a copy only in the place the Worker ran in, so one kept elsewhere lasts until its hour is
+  over, which the privacy policy says. A server of one's own has no such cache and reads its folder.
 - **Removing.** `images.remove` deletes the copy and the row, and gives its room back to the
   storage figure, so emails that were already sent stop showing that image. An image that a
   template, a broadcast or an automation still uses gets a row again the next time that one is
@@ -5108,7 +5348,9 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
 - **Idempotency.** `idempotencyKey`, or the `Idempotency-Key` header, makes a repeat within 24
   hours answer with the first result and send nothing. The same key with a different request
   answers 409 `idempotency_mismatch`, and a repeat that arrives while the first is still being
-  handled answers 409 `idempotency_busy`. A send that was refused frees its key. The sending
+  handled answers 409 `idempotency_busy`. A send that was refused frees its key, and one that died
+  frees it after 60 seconds: of two repeats that then arrive at once, one takes the row over
+  (`takenOver` in `idempotency.ts`) and sends, and the other is answered `idempotency_busy`. The sending
   service is given a key made from yours and from the day (`platformSendKeyOf` in
   `lib/dashboard/platform-send.ts`), so a request that died halfway and is sent again the same
   day (UTC) cannot send twice either. The
@@ -5419,8 +5661,9 @@ received mail, an automation run, a contact, a topic, a domain or the suppressio
 every enabled endpoint that asked for it
 (`lib/dashboard/webhook-delivery.ts`). `webhooks.create` sets no limit, but one event goes to at
 most 100 endpoints, the newest that asked for it (`DASHBOARD_WEBHOOK_TOLD_MAX`, applied in
-`tellWebhooks`): a delivery takes four database queries, and all of them count toward what one
-request or one run of the schedule may ask of the database.
+`tellWebhooks`): a delivery takes three database queries, and all of them count toward what one
+request or one run of the schedule may ask of the database. The endpoints of a workspace are read
+once for all the events of one change (`told` in `teller.ts`).
 An endpoint is a public `https` address: an IP address, a
 name without a dot, `localhost`, a name ending in `.localhost`, `.localdomain`, `.local`,
 `.internal`, `.intranet`, `.private`, `.lan`, `.home`, `.corp` or `.arpa`, with or without a dot
@@ -5456,9 +5699,10 @@ Worker has no network behind it to reach.
   can forget them: every row writer of `lib/dashboard/contact-rows.ts` (`placeContact`,
   `changeContact`, `unsubscribeContact`, `joinAudience`, `leaveAudience`, `dropContact`) takes a
   last argument `teller`, and the compiler makes each caller decide. The methods pass
-  `tellerOf(context)`, which defers the delivery past the answer when the request can, the
-  automation steps and the unsubscribe page pass `tellerFrom(store, ports)`, and the import from
-  Resend passes `null`, so a bulk write tells nothing. `contactTold` in
+  `tellerOf(context)`, which defers the delivery past the answer when the request can, and the
+  unsubscribe page does the same with `tellerFrom(store, ports, defer)`, so whoever leaves a list
+  waits for no customer's server. The automation steps pass `tellerFrom(store, ports)`, and the
+  import from Resend passes `null`, so a bulk write tells nothing. `contactTold` in
   `lib/dashboard/people-hooks.ts` compares the contact before and after the write
   (`contactViewOf` without `topics` and `updatedAt`): a change tells `contact.updated` with the
   contact as `contacts.get` answers it, a change of topic choices tells `contact.topics.updated`
@@ -6215,7 +6459,20 @@ and would be counted again each time. So `entered` lacks whoever is held there u
   run ends (or sets the time it is free again), `once` never frees it, and `always` makes none.
 - A run is written only while it has not ended (`runKept`, `DASHBOARD_RUN_UNFINISHED`). One that is
   cancelled, or ended by an exit event, in the middle of a step stays ended and sends nothing more.
-  Until 2026-12-23 the end of that step wrote the run back as it had been, and it went on.
+  Until 2026-12-23 the end of that step wrote the run back as it had been, and it went on. An email
+  that was already on its way leaves all the same, and the run's log tells of it (`endedWithLog`).
+  A run that is walked after the answer is read again first (`advancedIfDue`), so one that ended in
+  between sends nothing. An exit event or a cancel ends a run only as it was read (`endedAsItIs`):
+  when the run moved on since, it is read again, so neither its log nor the count of people at a step
+  is written over with an older one.
+- A wait is left once. The event that ends it and the schedule that finds its time is over both write
+  the run on the condition that it still waits for that event (`waitKey`), so two equal events at the
+  same moment, or an event at the last moment, send one email and take one way. A step's `here` is
+  counted when the pause is stored, not before. `test/dashboard-run-crossings.test.ts` makes each of
+  these cross, on both stores.
+- A walk that fails is tried again later and never fails the request that started it, whose contact,
+  event or received mail is saved by then (`safelyAdvanced`). When the database does not even take the
+  note to try again, the lease runs out and the schedule finds the run.
 - The contact is read again after a step that sends, asks a model or changes something, so the next
   step sees the person as they are now, and a contact who was deleted meanwhile ends the run with
   `contact_deleted`. `test/dashboard-late-changes.test.ts` holds both, on both stores.
@@ -6274,8 +6531,30 @@ the audience and leaves them a contact.
 `signalled` reads the automations of the workspace once and then does three things: ends the runs
 for which the event is an exit (found through `activeKey`), lets the runs go on that wait for it
 (found through `waitKey`, after the step's own conditions), and starts a run in every active
-automation whose trigger names it. The first five runs an event starts or wakes are walked while
-the request is answered, so a welcome email leaves at once. The rest wait for the next minute.
+automation whose trigger names it. The first five runs an event starts or wakes
+(`DASHBOARD_RUN_INLINE_MAX`) are walked at once, so a welcome email leaves right away.
+
+Until 2026-12-23 the program that sent the event waited for all five walks. Now it waits only for
+what its next call can build on, for an event of the workspace's own (`signalNow`) and for one about
+a contact (`systemSignals`) alike. The event is always heard before the answer: the runs it ends are
+ended and the ones it starts are stored. How many people entered is written beside the answer, so
+that number can be a moment behind. A run is then walked
+after the answer when all it does before its first pause is send email, as a series that starts with
+a welcome and a delay does. It is walked before the answer (`nextCallBuildsOn`, which follows the
+steps with `reachedAtOnce`) when it was woken, or when it can, before it pauses:
+
+- wait for an event, send one, or change the contact or their audiences
+  (`DASHBOARD_BUILT_ON_STEPS`), since the next call may be that event or read that contact
+- come to its end in an automation that lets a person in again once they have left, which is the
+  default: a second order that follows at once gets its second receipt
+- send an email that somebody's cap counts, so that the next automation knows of it
+- send an email in an automation that an event can end (`exitOn`), since the next call may be that
+  event, and nothing is to leave after it was answered
+
+`test/dashboard-next-call.test.ts` makes that next call right after each answer. The runs get 15
+seconds together (`DASHBOARD_RUNS_ADVANCED_MS`), because a Worker ends what runs after an answer
+about 30 seconds later: a run that did not get its turn is handed back (`handBack`) and goes on in
+the next minute, with the rest.
 
 **A step that sends an event.** `send_event` sends an event of the workspace's own about the
 person of the run: a name that is not a built-in one (`flowProblems` refuses those) and `data`
@@ -6476,7 +6755,7 @@ last 200 emails of the year (`sendRecorded`); a cap counts them with `scope: wor
 its own with `scope: automation`. With `scope: all` it counts every email of the workspace:
 broadcasts and single emails are noted too, with `automationId: null` and the id of the email
 (`emailId`), by `othersNoted`, which `advanceBroadcast`, `handedOver` and `batchSent` call after
-storing what the platform accepted, two queries a chunk (`getMany`, `putMany`). It notes only live
+storing what the platform accepted, one read a chunk and then its writes at once. It notes only live
 emails, and only while a published automation has a cap with `scope: all` (one listing of the
 automations), so a workspace that never uses it stores nothing, and a failure there is logged and
 never fails a send. A note with an `emailId` is added once (`notesAdded` looks for the id first),
@@ -6484,7 +6763,9 @@ so noting the same email twice changes nothing. A note written before 2026-12-12
 and needs none: it is only ever counted. Over the cap, a send step is skipped (`action: skip`,
 outcome `skipped`) or waits until enough of those emails are older than `within` (`action: wait`).
 A test run, an email to `to` and a test email are neither capped nor noted. Two emails due in the
-same moment can both go: the row is read and then written, and the store has no compare-and-set.
+same moment can both go, since each looks before the other is noted. Both are counted: a row is
+written only when nobody wrote it since it was read, and read again when somebody did
+(`sendsChanged`). Until 2026-12-23 one of two notes could be lost, and the person got one more later.
 
 - **An email scheduled for later** counts from the moment it is due, not from when it was
   accepted (since 2026-12-12): `othersNoted` notes it with its `scheduledAt`, and `capHeld` counts
@@ -7191,7 +7472,8 @@ pointed at another MCP server by giving it another transport.
 
 The conversation is held by the panel (`hooks/use-dashboard-ask.ts`) and sent with each question:
 `ask.send` itself keeps nothing. The panel keeps the chat with `ask.save` once an answer has
-arrived, and "Earlier chats" is `ask.chats` and `ask.chat` (`lib/dashboard/chats.ts`). A chat
+arrived, and "Earlier chats" is `ask.chats` and `ask.chat` (`lib/dashboard/chats.ts`), asked for
+when the panel is opened and not with every page. A chat
 belongs to the person who had it: another member of the workspace cannot list or open it, and an
 API key has none (`chat_personal`). The fifty latest are kept for each person, `ask.forget`
 deletes one (the bin beside it in Earlier chats asks first), and what a confirmed change returned (a new key, a signing secret) is never part of
@@ -7736,15 +8018,16 @@ serves is the one the owner signed, and a program compiled against Central's cop
   crate is the slug (`PRODUCT_CRATE`, `opensend`), with its version in `Cargo.toml`, which a
   test holds equal to `SDK_RUST_VERSION`. Each has a
   version of its own, like the CLI
-  (`SDK_PYTHON_VERSION`, 1.3.0, held equal to `pyproject.toml`; `SDK_RUBY_VERSION`, 1.2.0,
-  written into `version.rb`, which the gemspec reads; `SDK_GO_VERSION`, 1.3.0, written into
+  (`SDK_PYTHON_VERSION`, 1.4.0, held equal to `pyproject.toml`; `SDK_RUBY_VERSION`, 1.3.0,
+  written into `version.rb`, which the gemspec reads; `SDK_GO_VERSION`, 1.4.0, written into
   `constants.go` as `Version`, since a Go module has no version but its tag; `SDK_PHP_VERSION`,
-  1.2.0, written into `Constants.php` as `VERSION`, since Packagist takes a version from its
-  tag too; Java, .NET and Rust at 1.2.0). These carry the plans of 2026-12-22 and went out on
-  2026-12-23. Each has a changelog
+  1.3.0, written into `Constants.php` as `VERSION`, since Packagist takes a version from its
+  tag too; .NET and Rust at 1.3.0 and Java at 1.2.0). Java's 1.2.0 and the version before each of the
+  others carry the plans of 2026-12-22 and went out on 2026-12-23. The new ones keep their connections
+  (Connections that stay open, below) and wait for a release. Each has a changelog
   track of its own (The changelog).
 - **Python.** `sdks/python`: `src/<module>/` holds a hand-written core (`_client.py`,
-  `_errors.py`, `_webhooks.py`) and four generated files: `types.py` (a `TypedDict` for the input
+  `_connections.py`, `_errors.py`, `_webhooks.py`) and four generated files: `types.py` (a `TypedDict` for the input
   and the answer of every call, with the description of each field as an attribute docstring, a
   functional `TypedDict` where a field is named like a Python keyword such as `from`),
   `_resources.py` (a class per resource and the client, `OpenSend`, with each resource as a cached
@@ -7765,8 +8048,8 @@ serves is the one the owner signed, and a program compiled against Central's cop
   README and the root `LICENSE` (a copy, held equal by the test). Its own unit tests are in
   `sdks/python/tests` (`unittest`, a local HTTP server, no dependency).
 - **Ruby.** `sdks/ruby`, the gem `<slug>-sdk`: `lib/<slug>/` holds a hand-written core
-  (`client.rb`, the settings, the request and the base of every resource; `error.rb`;
-  `webhooks.rb`) and three generated files beside the generated `lib/<slug>.rb`, which requires
+  (`client.rb`, the settings, the request and the base of every resource; `connections.rb`;
+  `error.rb`; `webhooks.rb`) and three generated files beside the generated `lib/<slug>.rb`, which requires
   them: `version.rb`, `constants.rb` (what it shares with the API and the TypeScript SDK, all but
   `VERSION` and `SIGNATURE_HEADER` private to the module) and `resources.rb` (a class per resource
   under `OpenSend::Resources` and an accessor for each on `OpenSend::Client`). It has no types
@@ -7830,17 +8113,19 @@ serves is the one the owner signed, and a program compiled against Central's cop
   `browser_refused`) and `VerifyWebhook(payload, signature, secret, options...)`. The
   idempotency key of `emails.send`, `emails.batch` and `events.send` is the `IdempotencyKey`
   field of their input, which the API reads like the header. It sends each call once unless
-  `WithMaxRetries` asks for more: its own transport opens one HTTP/1.1 connection per call and follows no redirect, because Go's
-  transport resends a read on a reused connection that drops (`TestSendsNothingTwice` sees three
-  requests when keep-alives are turned back on). A client given with `WithHTTPClient` keeps its
-  transport, with its redirects turned off. The code carries no comments, so pkg.go.dev shows
+  `WithMaxRetries` asks for more, over HTTP/1.1 connections that stay open (`sharedTransport`), and
+  follows no redirect. Go's transport resends a request without a body when a kept connection drops
+  under it, so such a request carries an empty body that cannot be read twice
+  (`emptyNeverSentAgain`, held by `TestSendsNothingTwice`). A client given with `WithHTTPClient` keeps
+  its transport, with its redirects turned off. The code carries no comments, so pkg.go.dev shows
   the types and signatures and no descriptions: the README and the docs describe it, a known gap.
   Its own tests are `*_test.go` (`testing` and `net/http/httptest`, 49 on 2026-12-16), and
   `package_test.go` also refuses any comment in a file of the package but `//go:build` and the
   generated-code line.
 - **PHP.** `sdks/php`, the package `<slug>/sdk` with the namespace `OpenSend`: `src/` holds a
-  hand-written core (`Client.php`, the settings and the request; `ResourceGroup.php`, the base of
-  every resource; `OpenSendException.php`; `Webhook.php`) and the generated files: `Constants.php`
+  hand-written core (`Client.php`, the settings and the request; `Connections.php`;
+  `ResourceGroup.php`, the base of every resource; `OpenSendException.php`; `Webhook.php`) and the
+  generated files: `Constants.php`
   (the version and what it shares with the API and the TypeScript SDK), `ClientResources.php` (a
   trait with one read-only property for each resource, which `Client` uses) and one class for
   each resource under `Resources/`, since Composer's autoloader finds a class by its file. It
@@ -7948,10 +8233,8 @@ serves is the one the owner signed, and a program compiled against Central's cop
   takes a `CancellationToken` last, whose cancelling ends the call with the code `aborted`.
   It targets `net8.0` alone (`SDK_DOTNET_FRAMEWORK`), which .NET 8 and every later one loads,
   and declares no package: it was built with the .NET SDK 10 and run on the .NET 10 runtime
-  only. Three things are its own. It opens a connection for each call
-  (`PooledConnectionLifetime` of zero), so that the handler never sends a request again on a
-  connection that had gone stale, and it sends a call again only when `MaxRetries` asks for it.
-  It gives the handler
+  only. Three things are its own. Every client of a program uses one `HttpClient`, so they share its
+  connections. It gives the handler
   the address exactly as it built it (`DangerousDisablePathAndQueryCanonicalization`), since
   .NET otherwise turns `%7E` back into `~` and the query would differ from the one every
   other SDK sends. And `timeout` bounds the whole call through a cancellation of its own. It
@@ -7977,8 +8260,8 @@ serves is the one the owner signed, and a program compiled against Central's cop
   and get a twin that takes the input: a changed signature would break every caller, which
   only a major version may do. The calls block. The client is built on `ureq` 3 with
   rustls and the certificate roots it ships, so it needs no async runtime, and it also
-  installs `serde_json`, `hmac` and `sha2` (`SDK_RUST_DEPENDENCIES`). It keeps no connection
-  between calls (`max_idle_connections(0)`), follows no redirect and lets no status become an
+  installs `serde_json`, `hmac` and `sha2` (`SDK_RUST_DEPENDENCIES`). A client and its clones share
+  their connections, so a program makes one and clones it. It follows no redirect and lets no status become an
   error of the transport, so it reads the answer of the API whatever its status. It does not
   switch on `preserve_order` of `serde_json`, which would change that crate for the whole
   program of whoever installs the SDK, so the fields of an input are sent in the order of
@@ -7996,6 +8279,46 @@ serves is the one the owner signed, and a program compiled against Central's cop
   the owner has not confirmed: the name `opensend` (free on crates.io that day), a client
   that blocks and not an async one, `ureq` with rustls, JSON values in and out with no typed
   structs, and the two forms above.
+- **Connections that stay open.** Opening a connection takes three trips to the API before the first
+  byte of a call: one for TCP, two for TLS. Until 2026-12-23 Python, Ruby, Go, PHP, .NET and Rust
+  opened one for every call, on purpose: a library that finds a kept connection dead sends the request
+  again by itself, and an SDK that promises to send nothing twice could not have that. Now all six keep
+  them, as the TypeScript SDK, the command line and Java already did. Measured over TLS on a line with a
+  round trip of 20 ms, a call after the first takes 24.5 ms in Python where it took 50.6, 24.6 in Ruby
+  where it took 49.0 and 22.5 in PHP where it took 45.8, and thirty calls open one connection.
+
+  Two rules hold in each: an idle connection is kept for 30 seconds after its last answer and looked at
+  before it is used again, and a call that changes something is never sent twice. Python, Ruby and Go
+  keep ten idle ones at most. .NET has no such limit, so sixty calls at once leave sixty open for those
+  30 seconds. How a library is brought to the second rule differs:
+
+  | SDK | What keeps them | When a kept connection drops under a call |
+  | --- | --- | --- |
+  | Python | A pool of our own over `http.client` (`_connections.py`), one for the process and a new one after a fork, which it also notices when Python was not told of it, as under uWSGI. A proxy goes through `urllib` as before, with a connection for each call | Never sent again |
+  | Ruby | A pool of our own over `Net::HTTP` with its `max_retries` at 0 (`connections.rb`), one for the process and for each Ractor, and new after a fork | Never sent again |
+  | Go | One `http.Transport` for every client (`sharedTransport`) | Go may ask for a read again, and for nothing else |
+  | PHP | A cURL share (`Connections.php`): for the calls of a script or a worker, and from PHP 8.5 across web requests too (`curl_share_init_persistent`) | cURL may ask for a read again. A body is handed over so that cURL cannot send it twice, and a removal opens a connection of its own |
+  | .NET | One `HttpClient` for every client of the program, and a new one once a call has run out of time, so that the next call does not wait for a connection that hangs | .NET may ask for a read again. A removal carries an empty body, which it never sends twice |
+  | Rust | The pool of `ureq`, for a client and its clones | Never sent again |
+
+  A read asked twice changes nothing, so Go, PHP and .NET only say so in their READMEs. In Go that is
+  what its own transport does for every program, and a program that hands the SDK an `*http.Client` of
+  its own expects it.
+
+  A forked PHP process is the one case where keeping a connection can lose a call. The child holds a
+  copy of its parent's TLS connection, and says goodbye on it when it ends, which cURL does by itself.
+  The parent then finds its connection broken, even in the middle of a call the server already took. So
+  the parent holds a pair of sockets that every child inherits: before each call it looks whether a
+  child still holds its copy or left a sign on the way out, and if so it starts a new share
+  (`hasForked` in `Connections.php`). Over TLS, 121 calls among 60 children that came and went failed 19
+  times without that and never with it.
+
+  People test their own code with stubs in place of the network, so a client has to live with a
+  connection that is not one. WebMock and VCR give Ruby a socket with nothing behind it, and the Python
+  client was run under `vcrpy`, `httpretty` and `mocket`. The tests of each
+  SDK count what a server saw while it closed connections at the worst moment: `test_connections.py`,
+  `test_connections.rb`, `client_test.go`, `test_connections.php`, `ConnectionsTests.cs` and
+  `src/tests/connections.rs`.
 - **Retries and every page of a list.** Since 2026-12-16 each of the seven has what the
   TypeScript SDK gained in 1.5.0, with the same behaviour: an option for how many times a call
   is tried again (Python `max_retries`, Ruby `max_retries:`, Go `WithMaxRetries`, PHP
@@ -8780,13 +9103,31 @@ that writes the code of an app (Pages made at build time, A skill for an agent t
 `DOCS_PAGE_LOADERS` (`constants/docs-page-loaders.ts`) has a line for each address, `DocsTopicPage`
 waits for that one file (`docsPageLoading`), and what a page needs before its text comes, its title,
 its description and its place in the navigation, is in its head (`DOCS_HEADS`, `DOCS_GUIDE_HEADS`,
-`DOCS_MOVE_HEADS`). The list of all texts, `DOCS_PAGES` (`constants/docs-pages.ts`), is read by the
-search, the Markdown twins and the tests, and by no page. The method reference is the heaviest file
-of the docs (209 kB compressed that day), so only what shows a method loads it: the reference pages,
-and a guide that
-prints a method's example (`constants/docs-examples.ts`). A link that a visitor points at warms its
-page (`lib/site-page-warm.ts`). `test/docs-pages.test.ts` opens every address through its loader,
-and `test/web-separation.test.ts` fails when `topic.tsx` reaches a text by itself again.
+`DOCS_MOVE_HEADS`). Every page of prose is in a file of its own since 2026-12-23
+(`constants/docs-pages-<page>.ts`). The list of all texts, `DOCS_PAGES` (`constants/docs-pages.ts`),
+is read by the search, the Markdown twins and the tests, and by no page.
+
+The method reference was the heaviest file of the docs (209 kB compressed), and since 2026-12-23
+`bun run docs:reference` writes it in parts:
+
+| File | What it holds | Who loads it |
+| --- | --- | --- |
+| `docs-methods/<resource>.generated.ts` | The methods of one resource, with their fields and their examples | A page of that resource, once it knows its address (`DOCS_METHOD_LOADERS`, `lib/docs-methods.ts`) |
+| `docs-methods.generated.ts` | All of them together | The search, the tests and the scripts |
+| `docs-samples/<resource>.generated.ts` | One resource's example for each language | A guide that prints an example (`constants/docs-examples.ts`) |
+| `docs-resources.generated.ts` | The name, the verb and the scope of every method, by resource | The navigation of the docs |
+| `docs-facts.generated.ts` | The versions, addresses and error codes a page names | Any page that names one |
+| `docs-index.generated.ts` | Those two, the scopes and the list of snippets | The scripts, the tests and the pages that need all of it |
+
+Read the smallest one that has what you need. `loadSitePage` in `lib/site-page-warm.ts` loads the text
+of an address, whichever kind it is, and three things call it: the build before it renders a page, the
+script that takes over a page the build rendered (`entry.client.tsx`), and a link a visitor points at.
+So a page is there before the click, and one that was rendered is not blanked while its text is
+fetched. The tables, the views and the Markdown of a
+page come when they are drawn or copied (`docs-view-late.tsx`, `lib/docs-markdown.ts`).
+`test/docs-pages.test.ts` opens every address through its loader, and
+`test/web-separation.test.ts` fails when `topic.tsx`, `resource.tsx` or `method.tsx` reaches a text by
+itself again.
 
 **Search** is the dialog behind `mod+K` and `/` (`DocsSearch`, on the shared `SearchList`). Its
 index is built in the browser the first time it opens (`lib/docs-search.ts`), from the same
@@ -9171,8 +9512,9 @@ profiles, dates, and built to be found by search ("this is very important"). It 
 files are made from (below).
 
 **A post is a typed constant**, like a docs page: one file, `constants/blog-post-<slug>.ts`,
-that exports a `BlogPost` (`types/interfaces/blog.ts`), and one line in `BLOG_POSTS`
-(`constants/blog-posts.ts`). Its body is the docs' own blocks (`docsText`, `docsList`,
+that exports a `BlogPost` (`types/interfaces/blog.ts`), one line in `BLOG_POSTS`
+(`constants/blog-posts.ts`) and one in `BLOG_POST_LOADERS` (`constants/blog-post-loaders.ts`), then
+`bun run prerender:paths` in `apps/web` (A post loads by itself, below). Its body is the docs' own blocks (`docsText`, `docsList`,
 `docsTable`, `docsWideTable`, `docsTally`, `docsCode`, `docsNote`), drawn by `DocsBlocks`, so a
 table or a code sample in a post is the same component as in the docs. `docsTally` is a chart of
 squares and `docsWideTable` a table that scrolls instead of folding into cards
@@ -9191,6 +9533,17 @@ squares and `docsWideTable` a table that scrolls instead of folding into cards
 | `links` | Tag names for the text: `<pricing>the pricing page</pricing>` with `pricing: APP_PATHS.PRICING`. A path of the site or an `https` address. Every post takes `BLOG_LINKS` (`constants/blog-links.ts`), which also names each post, so posts link to each other |
 | `sections` | What the page is made of: an id, a title and blocks each. Every section is an entry of the table of contents |
 | `references` | The sources, each with a title, an `https` address and a publisher |
+
+**A post loads by itself.** Until 2026-12-23 every page of the blog, a list of titles too, brought the
+text of all eighteen posts. Now the lists, the author pages, the feed's links and the head of a post read
+`BLOG_HEADS` (`constants/blog-heads.generated.ts`), which `bun run prerender:paths` writes from the
+posts (`blogHeadOf`, `lib/blog-text.ts`): the title, the description, the days, the author, the topics
+and tags, the number of words and the addresses of the sources. The page of a post fetches that post
+alone (`lib/blog-post-loading.ts`, drawn by `components/blog/blog-post-article.tsx`). `BLOG_POSTS`, with
+the whole texts, is for the scripts of the build and the tests, and the cover sheet is the only page
+that imports it.
+`test/site-blog.test.ts` fails while the heads differ from the posts or a post has no loader. A changed
+title, description, day or price in a title means running `prerender:paths` again.
 
 Rules for the writing, which every post follows: one question per post, the answer first, a
 number only through the code that computes it, every outside claim with its source, the product
@@ -9632,9 +9985,10 @@ file. A full build takes about twenty seconds.
   and the build there run it, so a new
   page is in the list by itself, and `--check` fails while the file is stale. A public page
   that is not in the list still works and stays an empty shell for a crawler. The same script writes
-  two small files that pages read in place of large ones: the releases that are out
-  (`site-releases.generated.ts`, The SDK and the CLI) and the addresses that have a share card
-  (`site-share-paths.generated.ts`).
+  three small files that pages read in place of large ones: the releases that are out
+  (`site-releases.generated.ts`, The SDK and the CLI), the addresses that have a share card
+  (`site-share-paths.generated.ts`) and the heads of the posts (`blog-heads.generated.ts`, The blog, A
+  post loads by itself).
 - **The rule it brings.** A public page is rendered once with no browser. Nothing may read
   `window`, `document` or `localStorage` while it renders: effects and handlers are fine. The
   browser then takes over the markup it was given, so what is drawn first must not depend on
@@ -9699,28 +10053,38 @@ file. A full build takes about twenty seconds.
   times a second. A figure whose code comes late is made with `lazyPart`
   (`packages/ui/lib/lazy-chunk.ts`) and never with React's `lazy`, which puts the error page in place
   of the whole page: what stood there stays. While a page waits, a change in a context above it makes
-  React throw its text away, so `SidebarProvider` passes on that the window is a phone's through
-  `useDeferredValue`. `test/late-files.test.ts` in `apps/api` holds the two helpers. To see the rest,
+  React throw its text away, so what stands above every page of the site (`SiteProviders`) holds the
+  theme, the tooltips and the cache of requests, and nothing that follows the size of the window.
+  `test/late-files.test.ts` in `apps/api` holds the two helpers. To see the rest,
   serve a build that answers 404 for one file.
-- **What a page loads is kept small.** What every page needs is bundled into three files, `react`,
-  `vendor` and `shared` (`sharedByEveryPage` in `apps/web/vite.config.ts`), and everything else
-  comes with the page that uses it. A constants file that every page reads holds nothing large: the
+- **What a page loads is kept small.** What every page needs is bundled into a few files that a
+  browser keeps from page to page, and everything else comes with the page that uses it (The web app,
+  How a build is packed). A constants file that every page reads holds nothing large: the
   form of a day and of an amount, the zone of the samples, the versions of the server, the views of
   the docs and the ids of the share cards each have a small file, taken out of the large one they
   were in. The browser's preferences are checked by hand (`uiPrefsOf`), so no page loads zod for them.
   `test/web-separation.test.ts` in `apps/api` fails when the root, the browser's entry or one of four
   kinds of page reaches the index of the docs, the templates, a changelog, a screen of the dashboard
-  or zod again (`HEAVY_ON_EVERY_PAGE`). Measured on 2026-12-23, the scripts compressed, and the
-  largest paint on a slow 4G line and a processor four times slower than the owner's Mac:
+  or zod again (`HEAVY_ON_EVERY_PAGE`). On 2026-12-23 the work was done twice. The first pass was
+  about the largest paint, measured on a slow 4G line and a processor four times slower than the
+  owner's Mac:
 
-  | Page | Script before | Script now | Largest paint before | Largest paint now |
-  | --- | --- | --- | --- | --- |
-  | The homepage | 881 KB in 320 files | 685 KB in 189 | 1.8 s | 1.3 s |
-  | Pricing | 713 KB in 216 | 521 KB in 69 | 1.6 s | 1.0 s |
-  | A page behind the menus | 664 KB in 198 | 412 KB in 22 | 1.6 s | 1.1 s |
-  | A guide of the docs | 792 KB in 272 | 581 KB in 123 | 6.3 s | 1.1 s |
-  | A method of the reference | 877 KB in 262 | 673 KB in 109 | 1.2 s | 1.0 s |
-  | A post of the blog | 834 KB in 272 | 635 KB in 130 | 1.7 s | 1.0 s |
+  | Page | Largest paint before | Largest paint now |
+  | --- | --- | --- |
+  | The homepage | 1.8 s | 1.3 s |
+  | Pricing | 1.6 s | 1.0 s |
+  | A page behind the menus | 1.6 s | 1.1 s |
+  | A guide of the docs | 6.3 s | 1.1 s |
+  | A method of the reference | 1.2 s | 1.0 s |
+  | A post of the blog | 1.7 s | 1.0 s |
+
+  The second was about the script that comes after it, page by page (the table in Hosting, Two apps,
+  What a page of the site carries), and so about when a page answers a tap. On the same phone the
+  homepage answers after 4.6 s, where it was 5.7, and is blocked for 145 ms on the way, where it was
+  258. The guide on sending answers after 3.8 s, where it was 5.3, and is never blocked.
+- **What moves rests when nobody sees it.** A pixel field, a figure that plays and a part that fades in
+  use no processor while they are off the screen (`docs/design-system.md`, Motion). A homepage left open
+  does 214 ms of work a second on that phone, where it did 269.
 - **Nothing jumps, while a page loads or after.** Search engines add up how far a page moves by itself
   for as long as it is open, and accept 0.1. Three things moved ours, each with its rule: a figure
   whose code comes late (The pages behind the menus, A figure whose code comes late is in the page
@@ -10114,8 +10478,9 @@ alias the Worker fails to start under `wrangler dev`, with it it starts and answ
 bundler drops the same initialiser, so the server of one's own bundles with the same alias since
 that day (On a server of one's own, The package), and a test in `apps/server` holds the two equal.
 Since 2026-12-13 the Polar SDK (1.6) brings no zod of its own, so it no longer leads to those
-files. The alias stays: what is loaded on demand changes with an upgrade, and the start check
-below only says so after the fact.
+files. Since 2026-12-23 the AI SDK is loaded on demand itself, by the first question or AI step, so
+a cold start no longer reads it. The alias stays: what is loaded on demand changes with an upgrade,
+and the start check below only says so after the fact.
 
 **Why the split check starts every Worker.** Nothing caught that case before Cloudflare did: the
 tests run the source on Bun, not the bundle, and by then the build had applied the migrations.
@@ -10165,6 +10530,36 @@ Workers Builds project builds with the Bun its `BUN_VERSION` names: 1.3.14 and 1
 same lockfile. A build that says Ready while the Worker answers `1101` is the first case: check
 that the deploy step printed `Uploaded` and `Deployed`. `scripts/dev-dashboard-api.sh` and the
 secrets sync drop the stand-in the same way.
+
+### Where the API runs
+
+A Worker answers in the Cloudflare location nearest to whoever asks, and D1 answers from one place.
+Ours is in Milan: `wrangler d1 info opensend` names the region, and each answer of D1 names the
+location that served it. So a request that asked the database four times, one after another, crossed
+from the visitor's city to Milan four times, 25 to 30 ms each from another European city and far more
+from another continent. Since 2026-12-23 both API Workers have `"placement": { "region": "aws:eu-south-1" }`, the
+region of Milan, in their configs: Cloudflare takes the request where the visitor is, runs the
+Worker beside the database, and the way is made once, however many questions the request asks. The
+other half of the same work is to ask fewer of them (Storage, Round trips).
+
+- **Seeing it.** An answer of a placed Worker carries `cf-placement`: `remote-MXP` when it ran in
+  Milan, `local-<location>` when it ran where the request came in.
+  `curl -sI https://api.opensend.sh/v1/health` shows it.
+- **What it does not move.** The schedule runs where Cloudflare runs it, since placement holds for
+  requests alone. The static Workers (the site, the app, the admin panel) ask no database and stay
+  near the visitor.
+- **What to look at after the first deploy with it.** The sign-in throttles, the contact form and
+  the visits read the visitor's address from `CF-Connecting-IP` (`clientNetworkOf`). Cloudflare
+  documents that header as the visitor's and does not say otherwise for a placed Worker, and it was
+  not tried from here, because nothing deploys from a machine. So sign in once after that deploy and
+  look at the address of the visit in the admin: it has to be your own. Were it Cloudflare's, every
+  visitor would share one throttle. Taking the line out of both configs undoes it.
+- **If the database moves.** The region follows the database and is written by hand in both configs.
+
+Both configs also have `minify` and `upload_source_maps` since that day. The bundle of the API went
+from 13.1 MB to 6.9 MB (2.6 to 2.0 MB compressed), and a cold start from 79 to 51 ms of work,
+measured in the local runtime: the AI SDK is also no longer read at the start. The source maps go to
+Cloudflare and to nobody else, so an error in the logs still names our files and lines.
 
 ### Two apps
 
@@ -10262,7 +10657,9 @@ app's local port.
 **What the app carries.** The app's first load reaches no docs page, no catalog page and no
 share picture. On 2026-12-12 it did: every visit, the sign-in page included, preloaded 3 MB of
 script, most of it the docs and their method examples, and the cuts of that day brought it to
-1.12 MB. The docs the app shows on purpose (the docs panel, the integrations of Settings, the
+1.12 MB. On 2026-12-23 it was gone through file by file (What loads late, in The web app). The Emails
+page asks for 64 files and 361 KB compressed before it can be used, where it was 216 files and
+841 KB, and the sign-in page for 366 KB, where it was 550. The docs the app shows on purpose (the docs panel, the integrations of Settings, the
 terms and the privacy page under Settings, the template gallery's starters) arrive with the page
 or panel that shows them, and the dashboard's frame loads its docs panel when it opens
 (`DASHBOARD_API_PANEL`, with `DashboardPanelLoading` while it arrives).
@@ -10270,7 +10667,10 @@ or panel that shows them, and the dashboard's frame loads its docs panel when it
 `test/web-separation.test.ts` in `apps/api` holds it: it bundles the app's root and the
 dashboard's layout with Bun and fails when what they load first reaches a docs page, the docs'
 navigation, the method examples, the share pictures, the template gallery, the blog or the
-catalog. So `constants/homepage.ts`, `lib/homepage-site.ts` and the frame's components import
+catalog. It also opens every page of the dashboard and refuses the parts that come later (the
+assistant, the gates of a plan and of two-factor authentication, the email editor of a step, the crop
+of a picture, the docs' index, the table of all logos and the validators) in what the page loads
+first. So `constants/homepage.ts`, `lib/homepage-site.ts` and the frame's components import
 none of those, and what they once took from them lives elsewhere:
 
 - `homepageSiteMeta` is in `lib/homepage-site-meta.ts`, and `lib/homepage-site.ts` keeps the
@@ -10298,6 +10698,7 @@ that evening, a page behind the menus at 0.69 and a post at 0.87. What keeps it 
   are apart from their text, and
   `constants/docs-nav.ts` reads the heads alone. The text comes in through `DOCS_PAGE_LOADERS`, one
   file for the page that is open, and through `DOCS_PAGES` for the search alone, once it is opened.
+- The reference is a file for each resource (The docs, A page loads its own text).
 - An example that a page outside the docs shows is in a file of its own: the commands and the
   settings of the hosting guide in `docs-hosting.ts`, and what the blog and the migration page
   print in `docs-snippets.ts`. `docs-examples.ts`, which reads the generated methods, is for the
@@ -10305,16 +10706,31 @@ that evening, a page behind the menus at 0.69 and a post at 0.87. What keeps it 
 - The helpers that the blog and the docs both draw with are in `lib/docs-blocks.ts`, apart from
   `lib/docs.ts`, which reaches the whole reference.
 - The pictures of a walkthrough load one by one (The docs).
-- Every page of the blog loads the text of every post, because the list counts the minutes from it and
-  a post names the ones near it. With eighteen posts that was 52 kB compressed on 2026-12-22, of 0.88 MB
-  for the page of a post. A long blog will want the text of each post apart, as the guides have it.
+- A post is a file of its own (The blog, A post loads by itself), and the lists read
+  `blog-heads.generated.ts`, which has no text in it.
+- The marks of other products are files by the place that draws them
+  (`docs/design-system.md`, The logo), and what a page shows further down or on a
+  click comes when it is near (Pages made at build time).
+
+On 2026-12-23 the whole site was measured again, built from this tree and compressed with Brotli. The
+script a page asks for before it can be used, before that day and after it:
+
+| Page | Before | After |
+| --- | --- | --- |
+| The homepage | 730 KB | 600 KB |
+| `/pricing` | 554 KB | 371 KB |
+| `/support` | 437 KB | 343 KB |
+| `/docs/sending` | 619 KB | 442 KB |
+| `/docs/api/emails/send` | 720 KB | 447 KB |
+| `/blog` | 578 KB | 357 KB |
+| A post | 482 KB | 432 KB |
 
 The same test holds the homepage, a page of the site and the pricing page to no text of the docs,
-the reference or a post, the pages of the blog to no text of the docs, the route of a guide to no text
-before it knows the address, the pages of the reference to no guide, and a guide that prints no
-example to no reference. Every page still
-carries the site map with the changelog's entries, which say what is out (`siteNpmRelease`), and
-the marks of other products.
+the reference or a post, the pages of the blog to no text of the docs or of a post, the routes of a
+guide and of the reference to no text before they know the address, and a guide that prints no
+example to no reference. It holds the root and the entry of the site to no changelog, no index of the
+docs, no template, no screen of the dashboard and no validator, because every page would carry them:
+what is out (`siteNpmRelease`) is read from the small files the build writes.
 
 Each bundle is made in a process of its own (`test/web-separation.build.ts`): inside the full
 test run Bun 1.3.14's bundler read through file handles that were no longer its own, took a
@@ -10497,7 +10913,7 @@ or the next push undoes it.
 
 ### Caching
 
-There are three caches, and one of them is off on purpose.
+There are four caches, and one of them is off on purpose.
 
 Cloudflare answers every file of the site from its cache (`cf-cache-status: HIT`) and
 compresses it with Brotli, but by default it tells a browser to check each file again on every
@@ -10512,8 +10928,11 @@ frame-ancestors 'self'`. It holds for what the static files answer, and likely f
 `worker.ts` builds itself, and a server of one's own ignores the file. Two more rules give
 everything under `/brand/` and `/fonts/` `Access-Control-Allow-Origin: *`, so that a mail app
 running in a browser may load the typefaces the product's own mail asks for (The product's own
-mail) and the fonts we host for a design (The email API, Fonts of a design). A server of one's own
-sends the same header for those two folders from `siteHandler` (`apps/server/src/lib/site.ts`). Wrangler reads the file when it uploads
+mail) and the fonts we host for a design (The email API, Fonts of a design). Since 2026-12-23 the same
+two rules keep those files for a day, and for a week more while a new one is fetched: a mail app asked
+for each logo and font again with every letter that was opened. A file changed under its old name takes
+that day to show. A server of one's own sends the same two headers for those folders from `siteHandler`
+(`apps/server/src/lib/site.ts`, `SERVER_SHARED_HEADERS`). Wrangler reads the file when it uploads
 the site and does not serve it, and the file holds at most 100 rules. The build adds rules of the
 site alone (`siteHeaderRules`, Pages made at build time). Among them, since 2026-12-23, the pictures of
 the blog, the gallery and the shared links are kept for a day and may be shown for a week while a new
@@ -10534,8 +10953,16 @@ Pricing, read on 2026-12-06). On the API it would be a leak: with it on, a `200`
 a session cookie, which does not make the cache step aside (only `Authorization` and a
 `Set-Cookie` in the answer do). One person's data would be served to the next caller of the
 same path. Only the copies of images under `/v1/files/` say they may be kept
-(`DASHBOARD_FILE_HEADERS`, a year, `immutable`). Turning it on for the API needs every answer
+(`DASHBOARD_FILE_HEADERS`, a year, `immutable`), and the OpenAPI document, for five minutes
+(`DASHBOARD_OPENAPI_HEADERS`). Turning it on for the API needs every answer
 that belongs to a person or a key to say `Cache-Control: private, no-store` first.
+
+The API keeps one kind of answer itself, through the Cache API (`caches.default`), which holds nothing
+but what the code puts there: the pictures and fonts under `/v1/files/`, for an hour (The email API,
+Image hosting, A copy near the Worker). They are public and no other answer goes near it, so it has
+none of the danger above. The name of an upload comes from its bytes. The name of a copy comes from the
+address it was copied from, so one that is removed and copied again keeps its name, and for up to an
+hour another place can still show the old picture.
 
 ### What was set up on 2026-12-05, and what is still the owner's
 
@@ -10607,9 +11034,9 @@ on the API's host, and a browser sends it only with a request from the same site
 signed-in marker is set for `COOKIE_DOMAIN`, so that the site and the app can read what the API
 set (Signing in, The home address and a signed-in visitor).
 
-The Worker imports tRPC, Hono, zod, Better Auth, the infrastructure SDK
-and the AI SDK (`ai`), and loads the OpenRouter provider and the Polar SDK only when they are
-used.
+The Worker imports tRPC, Hono, zod, Better Auth and the infrastructure SDK, and loads the AI SDK
+(`ai`, through `lib/dashboard/ask-sdk.ts`), the OpenRouter provider and the Polar SDK only when
+they are used.
 
 Everyone else runs the product on a server of their own, which is the next part.
 
@@ -10743,7 +11170,7 @@ them what Cloudflare gives the Worker:
 | The API needs | The Worker gets | `apps/server` gives |
 | --- | --- | --- |
 | A database (`DB`) | D1 | A SQLite file, `<data>/<product>.db`, through the wrapper the tests use (`lib/dashboard/sqlite-database.ts`) |
-| Migrations | `wrangler d1 migrations apply` | The same SQL files, each applied once at start and recorded in `server_migrations` |
+| Migrations | `wrangler d1 migrations apply` | The same SQL files, each applied once at start and recorded in `server_migrations`. Each is one transaction that first looks whether somebody else has just applied it (`applyMigrations`), so a command that runs beside the start, as in the installer, applies none twice |
 | File storage (`FILES`) | R2 | A folder, `<data>/files` |
 | The one-minute schedule | A cron trigger | A timer in the process, which never runs twice at once |
 | Work after the answer (`waitUntil`) | The Worker runtime | Kept by the process and finished before it stops |
@@ -10870,6 +11297,34 @@ forwards is taken only when it is one, with or without a port behind it (`forwar
 text in that header never becomes a network of its own for the limits. A request over 32 MB is
 refused by the server before the API sees it (`maxRequestBodySize`; The email API, How much a
 request may carry).
+
+**How fast it answers.** On our cloud Cloudflare stands in front: it compresses what leaves, keeps the
+files and answers a browser that already holds one. A server of one's own may have a proxy in front
+that does none of it, so since 2026-12-23 the server does it itself:
+
+- **The files of the dashboard** are in the package twice, as they are and compressed with Brotli
+  (`src/compress.ts`, the last step of `server:assets`), so a visit costs the server no work. `siteHandler`
+  (`src/lib/site.ts`) sends the small one to a browser that takes it, with an `ETag` made from the
+  content, and answers 304 to a browser that holds the same file. What is under `/assets/` may be kept
+  for a year, as on our cloud.
+- **An answer of the API** of 1 KB or more leaves as gzip when it is JSON and the caller takes it
+  (`packedAnswer` in `src/lib/packed-answer.ts`). A file, a stream and an answer that is already
+  compressed are left alone.
+- **The database** keeps 64 MB of its pages in memory (`cache_size` in `SERVER_PRAGMAS`), so a large
+  one is not read from the disk for every search. It waits up to five seconds for a lock, which is
+  what two programs on one file need.
+- **An answer may take its time.** Bun closes a connection nothing was sent on for ten seconds, which
+  cut off a long answer of the assistant and a slow export. Once a request is there whole, the server
+  allows 255 seconds (`SERVER_IDLE_SECONDS`, the most Bun takes), for its answer and then for the next
+  request, so a proxy can keep its connections. While a request is still arriving the ten seconds stay
+  (`onceArrived` in `src/lib/once-arrived.ts`), so half a header or half a body holds a connection for
+  twelve seconds and not for four minutes.
+- **The program** is one file, written without the spaces and in the shortest form (The package,
+  below), so a start reads less of it.
+
+Measured on 2026-12-23 in a headless browser, a first visit to a server with no compressing proxy, until
+the emails are listed: 0.4 s where it was 1.4 on wifi, 1.1 where it was 4.6 on 4G, and 3.4 where it was
+18.4 on a slow phone. It is 0.5 to 0.6 MB where it was 3.2. `test/packed.test.ts` holds all of it.
 
 A backup is the data folder (the database with its `-wal` file, `files/` and `engine/`) together with
 `AUTH_SECRET`, which seals the saved platform key and signs every session. Copy the folder while the
@@ -11064,7 +11519,7 @@ Until 2026-11-30 it always used the server's own key, and a code could not be em
 the engine at all (`mail_failed`).
 
 **The package.** `bun run server:npm` in `apps/server` builds the dashboard app in its portable
-form and writes `package/`: the whole server as one bundle (`server.js`), the built dashboard, the
+form and writes `package/`: the server (`server.js`), the built dashboard with a compressed copy of each file, the
 migrations, the manifest and README of `prebuild/`, the two installers and their first-boot files
 (`cloud-init.sh`, `cloud-init-docker.sh`), the group of containers and Coolify's file (In containers,
 below). The bundle is written by `src/bundle.ts`
@@ -11072,6 +11527,10 @@ with `Bun.build` and one plugin, which resolves `zod/v4/mini` as `zod/v4-mini`
 (`SERVER_BUNDLE_ALIASES`), the alias the API's Worker has for the same fault (Hosting, What ships
 it). Without it a bundle made from a clean install (`bun install --frozen-lockfile`, as the image
 does) stops at its first line with `ZodMiniLiteral is not a constructor`, whatever the command.
+The server is one file on purpose. In parts, each loaded when it is first needed, it started in 92 ms
+where one file takes 119 and used 6 MB less, but an upgrade replaces the package under the running
+server, and a part it had not loaded yet is then gone: the page of the templates answered 500 until the
+restart, and a failed upgrade left it so.
 `bun run server:pack` makes
 `package/open-send-server-<version>.tgz`. The engine is an optional peer, so a server that
 sends through the platform installs one package and one that sends by itself installs two.
@@ -11110,6 +11569,11 @@ above). The engine stays at 0.2.0. The package went to npm that day, from `db5d4
 exact package had been installed fresh on Ubuntu 24.04 (A Linux server, below). Its image
 followed that morning, from `0d22bc5c`, which differs from the package's commit in documentation and
 tests alone (Publishing the image, below).
+0.5.0 was cut on 2026-12-27 with the work on speed (How fast it answers, above, and A Linux server,
+below) and is not published yet. It brings the lighter dashboard, the shorter waits of the API, the
+answers that leave compressed, the installers that wait for less, a server in containers that stops at
+once, and the address for ChatGPT (`/mcp/chatgpt`). The engine stays at 0.2.0. `coolify.yaml`, `fly.toml`
+and `PRODUCT_IMAGE_VERSION` stay at 0.4.0 until its image is out.
 The package's README, which npm shows, says the server sends with its own engine, or through
 the platform or OpenEmail, and that the installer adds the engine beside the package.
 
@@ -11153,7 +11617,24 @@ it asks for the owner's password instead, as it did before the setup page existe
 time it keeps the settings, asks the program whether the server has its owner, and starts the
 service again so that what it just installed is what runs. `SETUP_CODE` in its environment is
 handed to `setup`, and a code that is too short or holds anything a shell could read stops it
-before it installs anything. Since 2026-12-12 the settings file also names that copy of the
+before it installs anything.
+
+What takes long in an installation is fetching, and what took longest was waiting. So since 2026-12-23
+`install.sh` fetches Bun while the package manager installs Caddy, reads only Caddy's list after adding
+it, starts the server before anything else and asks it for its health until it answers (60 seconds at
+most), and only then sees to the certificate. It says that the server runs only when `/v1/health`
+answered as ours does: when nothing answers, or another program holds the port, it ends there with exit
+code 1 and says where the logs are. `install-docker.sh` does the same with the container's health. A run
+that fails or is stopped with Ctrl-C ends the download it had started beside itself and removes its
+file. When the name points nowhere yet it says so and which
+record is missing, and waits for nothing: it used to wait two minutes for a certificate that could not
+come. When the name does point somewhere it asks for the copy of the certificate every two seconds for
+a minute at most. The unit that copies it tries again every 30 seconds until there is one
+(`Restart=on-failure`), where it used to wait for the timer, up to twelve hours, and mail had no
+STARTTLS until then. On a fresh Ubuntu 24.04 with one processor and 1 GB the server answered 28 seconds
+after the line was run, where it was 152, and a second run takes 3 seconds.
+
+Since 2026-12-12 the settings file also names that copy of the
 certificate for SMTP (`SERVER_SMTP_CERT`, `SERVER_SMTP_KEY`), which nothing reads while no SMTP
 port is set, and the installer's last lines say how to turn SMTP on (SMTP, below): once the copy
 exists, add `SERVER_SMTP_PORT=465` to the settings file, open port 465 and restart. A settings
@@ -11252,9 +11733,11 @@ installer with Docker, Coolify, and any platform that runs a container. Seven fi
   same command as on a Linux server. It runs as the image's own user (uid 1000) and not as root,
   no file in it keeps a setuid or setgid bit (`su`, `mount` and `passwd` of the base image had one),
   keeps everything in `/data`, listens on 3000, and has a health check that asks `/v1/health` on
-  the port the server listens on. `.dockerignore` at the root keeps the build to the files the
-  repository tracks. It is 291 MB, and on 2026-12-12 it built in 96 seconds in a machine with 4 GB
-  and no swap. `ghcr.io` has no IPv6 address (no AAAA record on 2026-12-12, while Docker Hub's
+  the port the server listens on, every second while it starts (`--start-interval`, since 2026-12-23,
+  where Docker used to ask for the first time after 30) and every 30 seconds after that. So the
+  installer, which waits for it, is done within a second or two of the server. `.dockerignore` at the root keeps the build
+  to the files the repository tracks. It is 374 MB with the engine and the compressed copies of the
+  dashboard, and on 2026-12-23 it built in 46 seconds in a machine with 4 GB. `ghcr.io` has no IPv6 address (no AAAA record on 2026-12-12, while Docker Hub's
   registry has one), so a server with IPv6 alone cannot pull it, as it cannot fetch Bun for
   `install.sh`: the docs ask for an IPv4 address. Publishing the image to Docker Hub as well
   would lift that for the Docker way.
@@ -11278,7 +11761,11 @@ installer with Docker, Coolify, and any platform that runs a container. Seven fi
   `https`, and a third from the server's image that copies Caddy's certificate to where the
   engine and the SMTP relay read it, as the timer does on a Linux server (`<command> certificate <name>`: the
   newest certificate and its key, again every twelve hours). It runs as root, because Caddy's
-  files are root's, and it sees two volumes and nothing else. `SERVER_NAME` is the one value
+  files are root's, and it sees two volumes and nothing else. It stops the moment it is told to
+  (`rested` in `docker-entrypoint.sh`): until 2026-12-23 it slept through the signal and Docker killed it
+  after ten seconds, so every restart and every upgrade left the server without an answer for that long.
+  Since then a restart takes 0.4 seconds, and an upgrade leaves 0.6 without an answer, from the first
+  one after the version that has it. `SERVER_NAME` is the one value
   the group needs: `SERVER_NAME=mail.example.com docker compose up -d`. Since 2026-12-12 the
   group pulls the image by its name (`OPENSEND_IMAGE` and `OPENSEND_VERSION` choose another name
   or a version, `latest` by default), so an upgrade is `docker compose pull` and the same command
@@ -11618,6 +12105,24 @@ Checked:
   `curl | bash` the owner check's `docker compose exec` read the rest of the script, so its last
   three lines never printed. The script is one function since then, and the same line through a
   pipe printed them all. Both servers were deleted the same day.
+- By hand on 2026-12-23, for the work on speed, on virtual machines on the owner's Mac (Lima, arm64,
+  Ubuntu 24.04, 1 processor and 1 GB for the installer without Docker, 4 GB for the one with it):
+  - From the line to a server that answers: 152 seconds with version 0.4.0 as the registry serves it,
+    28 with the 0.5.0 built here, and 40 while a second machine installed beside it. A second run needed
+    2.7 seconds and kept the settings. A name that pointed nowhere was said to, and a certificate that
+    came late was copied 31 seconds after it.
+  - The 0.5.0 package is 791 files and 5.7 MB packed. A start answers after 119 ms, where 0.4.0 needed
+    126, with 94 MB of memory where it was 97.
+  - On 2026-12-24, on two fresh machines, `install.sh` typed into a terminal (it asked for the owner's
+    password twice and showed neither), sent through a pipe, with port 3000 held by another program (it
+    ended with exit code 1 after about a minute and named the logs), and stopped with Ctrl-C while it
+    fetched Bun (nothing kept running and no file was left).
+  - The image built with Bun 1.4.5 from the locked dependencies. Through Caddy a page arrived as Brotli
+    and `/v1/openapi.json` as gzip. A 0.4.0 group with an owner and data moved to it with one
+    migration. A restart needed 10.2 seconds before the start script heard the signal and 0.4 after, and
+    the installer with Docker 2.0 seconds once the image is there, where it was 7.3.
+  - Four programs started at the same moment on one new data folder applied each migration once
+    (`test/packed.test.ts` repeats that).
 
 Not proven, or not built:
 
@@ -11626,8 +12131,9 @@ Not proven, or not built:
   certificate from a public authority, mail from Google Workspace and Hotmail arrived on port 25
   with SPF, DKIM, DMARC and ARC passing, it sent to itself and to a second engine, and then it
   sent and received through the platform with a key. Hetzner blocks outgoing ports 25 and 465 on
-  a new account. Still untried: npm itself. `upgrade` took a newer version from the stand-in,
-  and has not been run against npm, where the server's package is since 2026-12-13.
+  a new account. The registry itself served it on 2026-12-23, in a virtual machine (above). Still
+  untried: `upgrade` took a newer version from a stand-in, and has not been run against the registry,
+  where the server's package is since 2026-12-13.
 - **Coolify's file has run only as the plain container it amounts to, never inside Coolify.**
 - **What the hosts allow, read on 2026-12-11.** The owner asked that day for the release: the
   packages and an image published, the installer run on a real server with delivery tested to
@@ -11935,7 +12441,8 @@ upgrade has to know:
 - `react-router` and `@react-router/dev` are at 8.5.4 and `vite` at 8.4.2 since 2026-12-13,
   from 7.18.7 and 6.3.5, and no page changed for it. Vite 8 reads the `paths` of a tsconfig by
   itself (`resolve.tsconfigPaths` in the three `vite.config.ts`), so `vite-tsconfig-paths` is
-  gone. The nuqs adapter is the one for React Router 8 (`nuqs/adapters/react-router/v8`).
+  gone. `nuqs` left on 2026-12-23: nothing read its adapter any more, since every filter is written to
+  the address by `useDashboardFilter` and its admin twin.
   Vite 8 types an environment value as text that may be missing, which the admin's
   `ADMIN_API_ORIGIN` now says. React Router 8 asks for Node 22.22 or newer, so `.nvmrc`
   names Node 24, the one the builds were tried on. How it was proven, for the next upgrade:
@@ -12154,3 +12661,22 @@ other tools prints for a step that runs code (`test/docs-connections.test.ts`).
 Every one of them is at zero, so a type error or a lint finding you see is yours. The API
 typecheck covers its tests and its scripts, and the web one covers `packages/app` and what it
 imports. `packages/opensend` is held to the house lint rules like every other package.
+
+**What keeps it fast.** Speed is lost one small change at a time, so since 2026-12-23 tests hold what was
+won, all in `apps/api/test`. A failure there names what got slower: undo it, or raise the number and
+say why in the commit.
+
+| Test | What it refuses |
+| --- | --- |
+| `dashboard-round-trips.test.ts` | A request that waits for the database more times in a row than it does today, by kind: a screen, the first request on a Worker that has just started, a list a program reads, a send, a batch, a contact and an event. It also holds that a session cookie nobody signed is refused without asking the database |
+| `dashboard-next-call.test.ts` | An answer that comes too early: the call a program makes right after it must find the run a new contact started, the run that waits for an event, the contact as the automation left them, room for a second receipt, and the month without the emails that were refused |
+| `dashboard-run-crossings.test.ts` | A run that something else crosses: one that is cancelled in the middle of a step, two equal events, an event at the last moment, a database that is away, emails to one person at once, and a limit that was raised a moment ago |
+| `dashboard-limits-at-once.test.ts` | More contacts or files than the plan has room for, when they arrive together |
+| `dashboard-openings.test.ts` | A page of the dashboard that asks something as it opens which is not in its list of first reads, a list that asks what the page never reads, and early requests from a page that is loaded over and over |
+| `dashboard-fetch.test.ts` | A read that a browser would have to ask permission for first, a failed answer that is asked for twice, and a tab that is moved by a change of workspace in another one |
+| `web-separation.test.ts` | A page that brings what belongs to another one (Hosting, Two apps) |
+| `dashboard-store.test.ts` | A query that reads a whole table where an index was meant to answer it |
+| `dashboard-trips.test.ts`, `dashboard-crossings.test.ts` | A kept row that hides a newer one, and two changes of the same row that lose one of them |
+| `dashboard-lists-whole.test.ts`, `late-files.test.ts` | An export or an import out of order or one that goes on after a failure, and a late file that takes the page with it |
+
+`packed.test.ts` in `apps/server` does the same for a server of one's own (How fast it answers).

@@ -32,13 +32,12 @@ import {
   blogTagsFor,
   blogTopicFor,
   blogTopicPath,
-  blogWords,
 } from '@/lib/blog'
 import type {
   BlogAuthor,
   BlogGroup,
   BlogMetaInput,
-  BlogPost,
+  BlogPostHead,
   BlogTag,
   BlogTopic,
 } from '@/types/interfaces/blog'
@@ -85,12 +84,12 @@ const person = (author: BlogAuthor): Record<string, unknown> =>
     sameAs: author.profiles.map((profile) => profile.href),
   })
 
-const posting = (post: BlogPost): Record<string, unknown> =>
+const posting = (post: BlogPostHead): Record<string, unknown> =>
   siteFilled({
     '@type': 'BlogPosting',
     '@id': siteNamed(blogPostPath(post), 'post'),
-    headline: post.title(),
-    description: post.description(),
+    headline: post.title,
+    description: post.description,
     datePublished: post.published,
     dateModified: blogChanged(post),
     inLanguage: BLOG_LANGUAGE,
@@ -101,11 +100,11 @@ const posting = (post: BlogPost): Record<string, unknown> =>
     isAccessibleForFree: true,
     url: siteAbsolute(blogPostPath(post)),
     image: siteAbsolute(blogCoverPath(post)),
-    wordCount: blogWords(post),
+    wordCount: post.words,
     timeRequired: `${BLOG_DURATION_PREFIX}${blogMinutes(post)}${BLOG_MINUTES_UNIT}`,
     articleSection: blogTopicFor(post).label(),
     keywords: blogTagsFor(post).map((tag) => tag.label()),
-    citation: post.references.map((reference) => reference.url),
+    citation: post.sources,
   })
 
 const shared = (given: BlogMetaInput): MetaDescriptor[] => {
@@ -177,7 +176,7 @@ export const blogIndexMeta = (): MetaDescriptor[] =>
     ),
   })
 
-const groupMeta = (group: BlogGroup, path: string, posts: BlogPost[]): MetaDescriptor[] =>
+const groupMeta = (group: BlogGroup, path: string, posts: BlogPostHead[]): MetaDescriptor[] =>
   shared({
     title: group.title(),
     description: group.line(),
@@ -204,7 +203,7 @@ const groupMeta = (group: BlogGroup, path: string, posts: BlogPost[]): MetaDescr
             siteFilled({
               '@type': 'ListItem',
               position: index + 1,
-              name: post.title(),
+              name: post.title,
               url: siteAbsolute(blogPostPath(post)),
             }),
           ),
@@ -223,15 +222,15 @@ export const blogTopicMeta = (topic: BlogTopic | null): MetaDescriptor[] =>
 export const blogTagMeta = (tag: BlogTag | null): MetaDescriptor[] =>
   tag ? groupMeta(tag, blogTagPath(tag), blogPostsTagged(tag)) : blogMissingMeta()
 
-export const blogPostMeta = (post: BlogPost | null): MetaDescriptor[] => {
+export const blogPostMeta = (post: BlogPostHead | null): MetaDescriptor[] => {
   if (!post) return blogMissingMeta()
   const author = blogAuthorFor(post)
   const topic = blogTopicFor(post)
 
   return [
     ...shared({
-      title: post.title(),
-      description: post.description(),
+      title: post.title,
+      description: post.description,
       path: blogPostPath(post),
       kind: BLOG_ARTICLE,
       image: blogCoverPath(post),
@@ -244,7 +243,7 @@ export const blogPostMeta = (post: BlogPost | null): MetaDescriptor[] => {
         siteCrumbs(blogPostPath(post), [
           { name: m['blog.label'](), path: APP_PATHS.BLOG },
           { name: topic.label(), path: blogTopicPath(topic) },
-          { name: post.title(), path: blogPostPath(post) },
+          { name: post.title, path: blogPostPath(post) },
         ]),
       ),
     }),

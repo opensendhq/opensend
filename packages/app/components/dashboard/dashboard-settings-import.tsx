@@ -7,7 +7,6 @@ import {
   DASHBOARD_IMPORT_KEY_LABEL,
   DASHBOARD_IMPORT_KEY_PLACEHOLDER,
   DASHBOARD_IMPORT_KEY_PROBLEM,
-  DASHBOARD_IMPORT_LIST_LIMIT,
   DASHBOARD_IMPORT_LOOK,
   DASHBOARD_IMPORT_LOOK_AGAIN,
   DASHBOARD_IMPORT_POLL_MS,
@@ -18,30 +17,28 @@ import {
   DASHBOARD_IMPORT_TITLE,
   dashboardImportTotal,
 } from '@/constants/dashboard-import'
-import type {
-  DashboardApiImport,
-  DashboardApiInventory,
-} from '@/types/types/dashboard-api'
+import type { DashboardApiImport, DashboardApiInventory } from '@/types/types/dashboard-api'
+import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { DashboardImportReport } from '@/components/dashboard/dashboard-import-report'
 import type { DashboardImportResource } from '@repo/api/types/types/dashboard-sets'
 import { DashboardImportPick } from '@/components/dashboard/dashboard-import-pick'
-import { m } from '@repo/messages/paraglide/messages'
+import { DASHBOARD_IMPORT_LIST_LIMIT } from '@/constants/dashboard-list-windows'
 import { SettingsSection } from '@repo/ui/components/settings/settings-section'
 import { DASHBOARD_IMPORT_STATUSES } from '@repo/api/constants/dashboard-sets'
-import { DASHBOARD_FOREIGN_KEY } from '@repo/api/constants/dashboard'
-import { FieldError } from '@repo/ui/components/field'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { SettingsRow } from '@repo/ui/components/settings/settings-row'
+import { DASHBOARD_FOREIGN_KEY } from '@repo/api/constants/dashboard'
 import { PasswordInput } from '@repo/ui/components/password-input'
 import { DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { FieldError } from '@repo/ui/components/field'
+import { m } from '@repo/messages/paraglide/messages'
 import { dashboardAgo } from '@/lib/dashboard-format'
 import { Button } from '@repo/ui/components/button'
 import { Badge } from '@repo/ui/components/badge'
-import { useId, useState } from 'react'
-import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { toast } from '@repo/ui/lib/toast'
+import { useId, useState } from 'react'
 
 const isActive = (entry: DashboardApiImport | undefined): boolean =>
   entry !== undefined && DASHBOARD_IMPORT_ACTIVE.includes(entry.status)
@@ -83,16 +80,16 @@ export function DashboardSettingsImport() {
   const follow = async (id: string): Promise<void> => {
     for (;;) {
       await new Promise((resolve) => setTimeout(resolve, DASHBOARD_IMPORT_POLL_MS))
-      const entry = await queryClient.query(
-        api.imports.get.queryOptions({ id }, { staleTime: 0 }),
-      )
+      const entry = await queryClient.query(api.imports.get.queryOptions({ id }, { staleTime: 0 }))
       if (isActive(entry)) continue
       setStarted(null)
       setOpened(id)
       void queryClient.invalidateQueries()
       if (entry.status === DASHBOARD_IMPORT_STATUSES.COMPLETED) {
         toast.success(m['dashboard.settingsImport.importFinished'](), {
-          description: m['dashboard.settingsImport.theReportSaysWhat']({ importTotal: dashboardImportTotal(entry.report) }),
+          description: m['dashboard.settingsImport.theReportSaysWhat']({
+            importTotal: dashboardImportTotal(entry.report),
+          }),
         })
       }
       if (entry.status === DASHBOARD_IMPORT_STATUSES.FAILED) {
@@ -264,7 +261,9 @@ export function DashboardSettingsImport() {
                     variant="ghost"
                     onClick={() => setOpened(opened === entry.id ? null : entry.id)}
                   >
-                    {(opened === entry.id ? m['dashboard.settingsImport.hideReport']() : m['dashboard.settingsImport.showReport']())}
+                    {opened === entry.id
+                      ? m['dashboard.settingsImport.hideReport']()
+                      : m['dashboard.settingsImport.showReport']()}
                   </Button>
                 }
               />

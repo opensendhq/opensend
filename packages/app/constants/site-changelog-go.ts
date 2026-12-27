@@ -5,7 +5,7 @@ import {
 } from '@/constants/site-changelog-sets'
 import type { SiteChangelogRelease } from '@/types/interfaces/site-changelog'
 import type { DashboardDocsLanguageFacts } from '@repo/api/types/interfaces/dashboard-docs'
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_FACTS } from '@/constants/docs-facts.generated'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { PRODUCT_GO_PACKAGE } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
@@ -13,9 +13,24 @@ import { fillPath } from '@repo/api/constants/paths'
 
 const docs = (topic: string): string => fillPath(APP_PATHS.DOCS_TOPIC, { topic })
 
-const go: DashboardDocsLanguageFacts = DOCS_INDEX.languages.go
+const go: DashboardDocsLanguageFacts = DOCS_FACTS.languages.go
 
 export const SITE_CHANGELOG_GO: SiteChangelogRelease[] = [
+  {
+    date: '2026-12-27',
+    version: '1.4.0',
+    title: () => m['site.changelog.releases.keptConnectionsTitle'](),
+    summary: () => m['site.changelog.releases.keptConnectionsSummary'](),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.keptConnectionsLead'](),
+        line: () => m['site.changelog.notes.keptConnectionsLine'](),
+        to: docs('sdk'),
+      },
+    ],
+  },
   {
     date: '2026-12-22',
     version: '1.3.0',

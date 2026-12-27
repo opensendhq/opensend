@@ -13,9 +13,15 @@ import {
   DASHBOARD_REFUSALS,
   DASHBOARD_SCOPES,
 } from '#api/constants/dashboard-sets'
-import { advanceRun, endedFor, retriedRun } from '#api/lib/dashboard/automation-engine'
+import { begun } from '#api/lib/dashboard/ask-once'
+import { advanceRun, endedAsItIs, retriedRun } from '#api/lib/dashboard/automation-engine'
 import { runSummaryView, runView } from '#api/lib/dashboard/automation-schemas'
-import { automationSession, flushCounts } from '#api/lib/dashboard/automation-session'
+import {
+  automationOf,
+  automationSession,
+  flushCounts,
+  holdAutomation,
+} from '#api/lib/dashboard/automation-session'
 import {
   automationRowOf,
   runSummaryOf,
@@ -62,39 +68,40 @@ const runRowOf = async (
 }
 
 export const listRuns = async (context: DashboardContext, input: z.output<typeof runListInput>) => {
-  await automationRowOf(context, input.automationId)
-  return pageOf(
-    context,
-    DASHBOARD_COLLECTIONS.AUTOMATION_RUNS,
-    input,
-    { automationId: input.automationId, status: input.status },
-    runSummaryOf,
+  const page = begun(
+    pageOf(
+      context,
+      DASHBOARD_COLLECTIONS.AUTOMATION_RUNS,
+      input,
+      { automationId: input.automationId, status: input.status },
+      runSummaryOf,
+    ),
   )
+  await automationRowOf(context, input.automationId)
+  return page
 }
 
 export const getRun = async (context: DashboardContext, input: z.output<typeof runInput>) =>
   runViewOf(await runRowOf(context, input.automationId, input.id))
 
 export const cancelRun = async (context: DashboardContext, input: z.output<typeof runInput>) => {
+  const session = automationSession(context.store, context.ports, context.defer)
+  const held = begun(automationOf(session, context.actor.workspaceId, input.automationId))
   const run = await runRowOf(context, input.automationId, input.id)
   if (!DASHBOARD_LIVE_RUN_STATUSES.includes(run.status)) {
     throw refused(DASHBOARD_REFUSALS.RUN_ENDED)
   }
-  const session = automationSession(context.store, context.ports)
-  const automation = await context.store.get(
-    DASHBOARD_COLLECTIONS.AUTOMATIONS,
-    run.workspaceId,
-    run.automationId,
-  )
-  const ended = await endedFor(session, automation, run, DASHBOARD_RUN_REASONS.CANCELED)
+  const ended = await endedAsItIs(session, await held, run, DASHBOARD_RUN_REASONS.CANCELED)
   await flushCounts(session)
   return runViewOf(ended)
 }
 
 export const retryRun = async (context: DashboardContext, input: z.output<typeof runInput>) => {
+  const held = begun(runRowOf(context, input.automationId, input.id))
   const automation = await automationRowOf(context, input.automationId)
-  const run = await runRowOf(context, input.automationId, input.id)
-  const session = automationSession(context.store, context.ports)
+  const run = await held
+  const session = automationSession(context.store, context.ports, context.defer)
+  holdAutomation(session, automation)
   const live = await retriedRun(session, automation, run)
   if (!live) throw refused(DASHBOARD_REFUSALS.RUN_NOT_FAILED)
   const advanced = await advanceRun(session, live)

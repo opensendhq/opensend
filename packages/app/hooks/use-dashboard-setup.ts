@@ -10,23 +10,23 @@ import {
   DASHBOARD_SETUP_REFUSALS,
   DASHBOARD_SETUP_STEPS,
 } from '@/constants/dashboard-setup'
-import { DASHBOARD_SIGN_IN_HOME } from '@/constants/dashboard-sign-in'
-import type { DashboardSetupFormState } from '@/types/interfaces/dashboard-setup'
 import type {
   DashboardSetupProblems,
   DashboardSetupStep,
   DashboardSetupValues,
 } from '@/types/types/dashboard-setup'
-import { APP_PATHS } from '@repo/api/constants/app-paths'
-import { MAX_PASSWORD_LENGTH, PASSWORD_RULES } from '@repo/api/constants/auth'
+import type { DashboardSetupFormState } from '@/types/interfaces/dashboard-setup'
 import { DASHBOARD_SETUP_CODE_PARAM } from '@repo/api/constants/dashboard-host'
-import { dashboardAuth } from '@repo/client/lib/dashboard-auth'
+import { MAX_PASSWORD_LENGTH, PASSWORD_RULES } from '@repo/api/constants/auth'
 import { setupCompleted, setupRead } from '@repo/client/lib/dashboard-setup'
 import { chooseWorkspace } from '@repo/client/lib/dashboard-workspace'
-import { EMAIL } from '@repo/ui/constants/lib'
+import { DASHBOARD_HOME_PATH } from '@/constants/dashboard-gate'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { dashboardAuth } from '@repo/client/lib/dashboard-auth'
 import { useNavigate, useSearchParams } from 'react-router'
+import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { EMAIL } from '@repo/ui/constants/lib'
+import { useState } from 'react'
 
 const problemsOf = (values: DashboardSetupValues): DashboardSetupProblems => {
   const weak =
@@ -105,7 +105,7 @@ export function useDashboardSetup(): DashboardSetupFormState {
 
   return {
     step,
-    finish: () => void navigate(DASHBOARD_SIGN_IN_HOME, { replace: true }),
+    finish: () => void navigate(DASHBOARD_HOME_PATH, { replace: true }),
     loading: read.isPending,
     unreachable: read.isError,
     needed: read.data?.needed ?? false,

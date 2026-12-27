@@ -163,6 +163,22 @@ export const pathsOf = (step: DashboardAutomationStep): [string, string | null][
 export const forwardPathsOf = (step: DashboardAutomationStep): [string, string | null][] =>
   isLoop(step) ? pathsOf(step).filter(([field]) => field !== DASHBOARD_BACK_FIELD) : pathsOf(step)
 
+export const reachedAtOnce = (
+  steps: DashboardAutomationStep[],
+): (DashboardAutomationStep | null)[] => {
+  const byId = stepsById(steps)
+  const reached = new Set<string | null>()
+  const queue: (string | null)[] = [steps[0]?.id ?? null]
+  while (queue.length > 0) {
+    const id = queue.pop() ?? null
+    if (reached.has(id)) continue
+    reached.add(id)
+    const step = id === null ? undefined : byId.get(id)
+    if (step && !waitsHere(step)) queue.push(...pathsOf(step).map(([, next]) => next))
+  }
+  return [...reached].map((id) => (id === null ? null : (byId.get(id) ?? null)))
+}
+
 export const waitsOf = (steps: DashboardAutomationStep[]): string[] => [
   ...new Set(
     steps.flatMap((step) =>

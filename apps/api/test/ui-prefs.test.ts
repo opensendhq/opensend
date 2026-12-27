@@ -1,8 +1,32 @@
 import { describe, expect, test } from 'bun:test'
+import { resolve } from 'node:path'
 import { UI_PREFS_LIMITS } from '#api/constants/schemas'
 import { mergeUiPrefs, uiPrefsOf } from '#api/lib/schemas'
 
 const entry = (value: unknown, updatedAt: unknown = 1) => ({ value, updatedAt })
+
+const PRODUCT_CODE = resolve(import.meta.dir, '../../../packages/app')
+const TIMEOUT_MS = 30_000
+
+const TWO_TABS = `
+const held = new Map()
+const told = []
+globalThis.localStorage = {
+  getItem: (key) => held.get(key) ?? null,
+  setItem: (key, value) => held.set(key, value),
+  removeItem: (key) => held.delete(key),
+}
+globalThis.window = { addEventListener: (name, listen) => told.push(listen) }
+const { uiPrefsPanelStorage } = await import('@repo/ui/lib/ui-prefs')
+uiPrefsPanelStorage.setItem('editor', 'half')
+const [key] = held.keys()
+const preview = { value: 'wide', updatedAt: Date.now() + 1 }
+held.set(key, JSON.stringify({ ...JSON.parse(held.get(key)), 'panels.preview': preview }))
+for (const listen of told) listen({ key })
+uiPrefsPanelStorage.setItem('editor', 'narrow')
+const stored = JSON.parse(held.get(key))
+console.log(JSON.stringify({ here: uiPrefsPanelStorage.getItem('preview'), stored: Object.keys(stored).sort() }))
+`
 
 describe('the preferences a browser stored', () => {
   test('are read when every one of them has the right shape', () => {
@@ -44,4 +68,19 @@ describe('the preferences a browser stored', () => {
     const there = { a: { value: 2, updatedAt: 2 }, b: { value: 2, updatedAt: 4 } }
     expect(mergeUiPrefs(here, there)).toEqual({ a: there.a, b: here.b })
   })
+})
+
+describe('the sizes of the panels', () => {
+  test(
+    'one tab keeps what another tab saved when it saves a size of its own',
+    () => {
+      const run = Bun.spawnSync(['bun', '-e', TWO_TABS], { cwd: PRODUCT_CODE, stderr: 'pipe' })
+      if (run.exitCode !== 0) throw new Error(run.stderr.toString())
+      expect(JSON.parse(run.stdout.toString())).toEqual({
+        here: 'wide',
+        stored: ['panels.editor', 'panels.preview'],
+      })
+    },
+    TIMEOUT_MS,
+  )
 })

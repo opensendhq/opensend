@@ -1,3 +1,4 @@
+import { relations } from 'drizzle-orm'
 import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 export const authUsers = sqliteTable('auth_users', {
@@ -84,4 +85,15 @@ export const dashboardAuthSchema = {
   account: authAccounts,
   verification: authVerifications,
   rateLimit: authRateLimits,
+}
+
+export const dashboardAuthJoined = {
+  ...dashboardAuthSchema,
+  userRelations: relations(authUsers, ({ many }) => ({ accounts: many(authAccounts) })),
+  sessionRelations: relations(authSessions, ({ one }) => ({
+    user: one(authUsers, { fields: [authSessions.userId], references: [authUsers.id] }),
+  })),
+  accountRelations: relations(authAccounts, ({ one }) => ({
+    user: one(authUsers, { fields: [authAccounts.userId], references: [authUsers.id] }),
+  })),
 }

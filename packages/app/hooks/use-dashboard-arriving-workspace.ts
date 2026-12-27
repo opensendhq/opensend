@@ -4,7 +4,7 @@ import {
   DASHBOARD_WORKSPACE_CREATED_TITLE,
   dashboardWorkspaceCreatedLine,
   dashboardWorkspaceReadyLine,
-} from '@/constants/dashboard-workspace-copy'
+} from '@/constants/dashboard-workspace-switch'
 import type {
   DashboardArrivingWorkspace,
   DashboardLeftWorkspace,
@@ -15,10 +15,11 @@ import {
 } from '@repo/api/constants/dashboard'
 import { chooseWorkspace, chosenWorkspace } from '@repo/client/lib/dashboard-workspace'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
-import { toast } from '@repo/ui/lib/toast'
+import { askForNewWorkspace } from '@/lib/dashboard-workspace-change'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
+import { useEffect, useState } from 'react'
+import { toast } from '@repo/ui/lib/toast'
 
 export function useDashboardArrivingWorkspace(): DashboardArrivingWorkspace {
   const api = useDashboard()
@@ -36,7 +37,8 @@ export function useDashboardArrivingWorkspace(): DashboardArrivingWorkspace {
           const listed = query.state.data?.workspaces ?? []
           const missing = (id: string) => !listed.some((entry) => entry.id === id)
           if (asked !== null && paid && missing(asked)) return DASHBOARD_PLAN_GATE_POLL_MS
-          const watched = left !== null && missing(left.id) && query.state.dataUpdatedAt < left.until
+          const watched =
+            left !== null && missing(left.id) && query.state.dataUpdatedAt < left.until
           return watched ? DASHBOARD_PLAN_GATE_POLL_MS : false
         },
       },
@@ -70,7 +72,7 @@ export function useDashboardArrivingWorkspace(): DashboardArrivingWorkspace {
     }
     if (chosenWorkspace() !== asked) {
       chooseWorkspace(asked)
-      void queryClient.invalidateQueries()
+      askForNewWorkspace(queryClient)
     }
     clear()
     if (paid) {

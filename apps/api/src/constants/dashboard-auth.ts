@@ -184,6 +184,8 @@ export const DASHBOARD_LOCATION_HEADER: string = 'location'
 
 export const DASHBOARD_COOKIE_SPLIT: RegExp = /;\s*/
 
+export const DASHBOARD_COOKIE_SIGN_SPLIT: string = '.'
+
 export const DASHBOARD_FOUND: number = 302
 
 export const DASHBOARD_FORBIDDEN: number = 403

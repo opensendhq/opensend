@@ -15,13 +15,11 @@ import {
   dashboardWebhookEventsSaved,
 } from '@/constants/dashboard-webhook-copy'
 import {
-  DASHBOARD_FILTER_ALL,
   DASHBOARD_WEBHOOK_COLUMNS,
   DASHBOARD_WEBHOOK_EVENT_SETS,
   DASHBOARD_WEBHOOK_FIELDS,
   DASHBOARD_WEBHOOK_STATUS_FILTERS,
-  dashboardEmpty,
-} from '@/constants/dashboard-lists'
+} from '@/constants/dashboard-webhook-lists'
 import {
   DASHBOARD_DELIVERY_STATES,
   DASHBOARD_WEBHOOK_FORMATS,
@@ -29,7 +27,6 @@ import {
 } from '@repo/api/constants/dashboard-sets'
 import { webhookEventFieldsOf, webhookEventsDescriptionOf } from '@/lib/dashboard-webhook-events'
 import { DashboardWebhookDeliveries } from '@/components/dashboard/dashboard-webhook-deliveries'
-import { m } from '@repo/messages/paraglide/messages'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Funnel, ListChecks, PaperPlaneTilt, Pause, Play, Trash } from '@phosphor-icons/react'
 import { DashboardSecretDialog } from '@/components/dashboard/dashboard-secret-dialog'
@@ -37,6 +34,7 @@ import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-d
 import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
 import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
 import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
+import { DASHBOARD_FILTER_ALL, dashboardEmpty } from '@/constants/dashboard-lists'
 import { DashboardKeyAction } from '@/components/dashboard/dashboard-key-action'
 import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
 import type { DashboardWebhook } from '@/types/interfaces/dashboard-lists'
@@ -44,7 +42,6 @@ import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { useDesignSystemCreate } from '@/hooks/use-design-system-create'
 import { DashboardPager } from '@/components/dashboard/dashboard-pager'
 import { dashboardActionsColumn } from '@/constants/dashboard-columns'
-import { dashboardFilterOf, webhookRowOf } from '@/lib/dashboard-rows'
 import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
 import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
 import { useDashboardExport } from '@/hooks/use-dashboard-export'
@@ -54,9 +51,12 @@ import { SearchField } from '@repo/ui/components/search-field'
 import { DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
 import { useDashboardList } from '@/hooks/use-dashboard-list'
 import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
+import { webhookRowOf } from '@/lib/dashboard-webhook-rows'
+import { dashboardFilterOf } from '@/lib/dashboard-filters'
 import { DataTable } from '@repo/ui/components/data-table'
 import { DASHBOARD_SCREENS } from '@/constants/dashboard'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { m } from '@repo/messages/paraglide/messages'
 import { valuesOf } from '@repo/api/constants/sets'
 import { toast } from '@repo/ui/lib/toast'
 import { useMemo, useState } from 'react'

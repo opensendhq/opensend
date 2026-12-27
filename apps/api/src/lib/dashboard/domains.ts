@@ -36,6 +36,7 @@ import type {
   DashboardDomainLinked,
   DashboardDomainRecordRow,
   DashboardDomainRow,
+  DashboardQuery,
   DashboardStore,
 } from '#api/types/interfaces/dashboard'
 import { byId, domainView, listOf, pageInput, removedView } from '#api/lib/dashboard/schemas'
@@ -174,18 +175,12 @@ const othersBeside = async (
   mine: number,
 ): Promise<number> => {
   const { workspaceId } = context.actor
-  const named = await context.store.list(DASHBOARD_COLLECTIONS.DOMAINS, {
-    workspaceId,
-    filters: { name },
-    limit: 1,
-    offset: 0,
-  })
+  const only: DashboardQuery = { workspaceId, limit: 1, offset: 0 }
+  const [named, owned] = await Promise.all([
+    context.store.list(DASHBOARD_COLLECTIONS.DOMAINS, { ...only, filters: { name } }),
+    context.store.list(DASHBOARD_COLLECTIONS.DOMAINS, only),
+  ])
   if (named.total > mine) throw refused(DASHBOARD_REFUSALS.DOMAIN_TAKEN)
-  const owned = await context.store.list(DASHBOARD_COLLECTIONS.DOMAINS, {
-    workspaceId,
-    limit: 1,
-    offset: 0,
-  })
   const others = owned.total - mine
   await refuseWhenFull(
     context,

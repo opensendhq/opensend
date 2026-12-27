@@ -1,18 +1,18 @@
-import { SiteWindow } from '@/components/site/site-window'
-import { DASHBOARD_CONTACT_LOOKS } from '@/constants/dashboard-lists'
 import {
   SITE_AUDIENCES_CONTACT_EMAIL,
   SITE_AUDIENCES_CONTACT_FACTS,
   SITE_AUDIENCES_CONTACT_VALUES,
   SITE_AUDIENCES_PUBLIC_TOPICS,
 } from '@/constants/site-audiences'
-import { AddressBook } from '@phosphor-icons/react'
 import { DASHBOARD_CONTACT_STATUSES } from '@repo/api/constants/dashboard-sets'
-import { m } from '@repo/messages/paraglide/messages'
-import { Badge } from '@repo/ui/components/badge'
+import { DASHBOARD_CONTACT_LOOKS } from '@/constants/dashboard-people-lists'
 import { PropertyList } from '@repo/ui/components/property-list'
-import { Switch } from '@repo/ui/components/switch'
 import { STRIP_LABEL_CLASS } from '@repo/ui/constants/tones'
+import { SiteWindow } from '@/components/site/site-window'
+import { m } from '@repo/messages/paraglide/messages'
+import { Switch } from '@repo/ui/components/switch'
+import { AddressBook } from '@phosphor-icons/react'
+import { Badge } from '@repo/ui/components/badge'
 import { cn } from '@repo/ui/lib/utils'
 
 export function SiteAudiencesContact() {

@@ -293,16 +293,53 @@ export const DASHBOARD_DOCS_INDEX_FILE: string = 'docs-index.generated.ts'
 export const DASHBOARD_DOCS_METHODS_FILE: string = 'docs-methods.generated.ts'
 
 export const DASHBOARD_DOCS_INDEX_HEAD: string[] = [
+  "import { DOCS_FACTS } from '@/constants/docs-facts.generated'",
+  "import { DOCS_RESOURCES } from '@/constants/docs-resources.generated'",
   "import type { DashboardDocsIndex } from '@repo/api/types/interfaces/dashboard-docs'",
   '',
-  'export const DOCS_INDEX: DashboardDocsIndex = ',
+  'export const DOCS_INDEX: DashboardDocsIndex = {',
+  '  ...DOCS_FACTS,',
+  '  resources: DOCS_RESOURCES,',
+  '',
 ]
 
-export const DASHBOARD_DOCS_METHODS_HEAD: string[] = [
-  "import type { DashboardDocsMethod } from '@repo/api/types/interfaces/dashboard-docs'",
+export const DASHBOARD_DOCS_RESOURCES_FILE: string = 'docs-resources.generated.ts'
+
+export const DASHBOARD_DOCS_RESOURCES_HEAD: string[] = [
+  "import type { DashboardDocsResource } from '@repo/api/types/interfaces/dashboard-docs'",
   '',
-  'export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = ',
+  'export const DOCS_RESOURCES: DashboardDocsResource[] = ',
 ]
+
+export const DASHBOARD_DOCS_FACTS_FILE: string = 'docs-facts.generated.ts'
+
+export const DASHBOARD_DOCS_FACTS_HEAD: string[] = [
+  "import type { DashboardDocsFacts } from '@repo/api/types/interfaces/dashboard-docs'",
+  '',
+  'export const DOCS_FACTS: DashboardDocsFacts = ',
+]
+
+export const DASHBOARD_DOCS_OBJECT_START: string = '{\n'
+
+export const DASHBOARD_DOCS_METHODS_FOLDER: string = 'docs-methods'
+
+export const DASHBOARD_DOCS_SAMPLES_FILE: string = 'docs-samples.generated.ts'
+
+export const DASHBOARD_DOCS_SAMPLES_FOLDER: string = 'docs-samples'
+
+export const DASHBOARD_DOCS_LOADERS_FILE: string = 'docs-method-loaders.generated.ts'
+
+export const DASHBOARD_DOCS_GENERATED: string = '.generated'
+
+export const DASHBOARD_DOCS_METHODS_NAME: string = 'DOCS_METHODS'
+
+export const DASHBOARD_DOCS_SAMPLE_NAME: string = 'DOCS_SAMPLE'
+
+export const DASHBOARD_DOCS_METHOD_TYPE_LINE: string =
+  "import type { DashboardDocsMethod } from '@repo/api/types/interfaces/dashboard-docs'"
+
+export const DASHBOARD_DOCS_SAMPLE_TYPE_LINE: string =
+  "import type { DashboardDocsSample } from '@repo/api/types/interfaces/dashboard-docs'"
 
 export const DASHBOARD_DOCS_STARTERS_FILE: string = 'site-starters.generated.ts'
 

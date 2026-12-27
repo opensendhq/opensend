@@ -13,6 +13,12 @@ import { docsAnswer, docsExample } from '@/constants/docs-examples'
 import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
 import { DOCS_RESEND_ENV, DOCS_RESEND_NODE, DOCS_RESEND_VERIFY } from '@/constants/docs-snippets'
+import { DOCS_SAMPLE_API_KEYS_ENROLL } from '@/constants/docs-samples/api-keys.generated'
+import {
+  DOCS_SAMPLE_IMPORTS_CREATE,
+  DOCS_SAMPLE_IMPORTS_GET,
+  DOCS_SAMPLE_IMPORTS_INSPECT,
+} from '@/constants/docs-samples/imports.generated'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { API_PATHS } from '@repo/api/constants/api-paths'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
@@ -51,7 +57,7 @@ export const DOCS_PAGE_RESEND: DocsPage = {
         docsText(
           'Resend shows a key once, so no import can copy one. Enroll the keys your programs hold instead: each is checked with Resend, kept here as a hash and works from then on, with the access it has there.',
         ),
-        docsExample('apiKeys.enroll'),
+        docsExample(DOCS_SAMPLE_API_KEYS_ENROLL),
         docsList(
           'A key that only sends at Resend only sends here. A key with full access can be narrowed with `access`.',
           'An enrolled key still works at Resend until you delete it there. The address your program calls decides who sends.',
@@ -111,12 +117,12 @@ export const DOCS_PAGE_RESEND: DocsPage = {
         docsText(
           'An import reads a Resend account with a key of full access and makes the same things here. Look first: `imports.inspect` counts what is there and says what comes over.',
         ),
-        docsExample('imports.inspect'),
+        docsExample(DOCS_SAMPLE_IMPORTS_INSPECT),
         docsText(
           'Each kind of thing comes back with a count and a note that says how it arrives, or why it stays behind. Then start the import. Name what to bring in `resources`, or leave it out to bring everything. It runs in the background, and `imports.get` shows how far it is.',
         ),
-        docsExample('imports.create'),
-        docsAnswer('imports.get'),
+        docsExample(DOCS_SAMPLE_IMPORTS_CREATE),
+        docsAnswer(DOCS_SAMPLE_IMPORTS_GET),
         docsTable(
           'What an import brings',
           ['At Resend', 'Here'],

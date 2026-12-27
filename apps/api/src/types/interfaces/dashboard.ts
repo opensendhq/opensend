@@ -67,6 +67,7 @@ import type { DashboardStatisticsPort } from '#api/types/interfaces/dashboard-st
 import type { DashboardDnsPort } from '#api/types/interfaces/dashboard-dns'
 import type { DashboardSystemMailCopy } from '#api/types/interfaces/dashboard-system-mail'
 import type {
+  DashboardDefer,
   DashboardFieldValue,
   DashboardLimitId,
   DashboardLiveActor,
@@ -84,6 +85,7 @@ import type { DashboardToolHints, DashboardToolWording } from '#api/types/interf
 import type { DashboardTwoFactorPerson } from '#api/types/interfaces/dashboard-two-factor'
 import type { DashboardTwoFactorCheck } from '#api/types/types/dashboard-two-factor'
 import type { DashboardTopicalBody } from '#api/types/interfaces/dashboard-email-topics'
+import type { DashboardSendAhead } from '#api/types/interfaces/dashboard-trips'
 
 export interface DashboardRow {
   id: string
@@ -761,7 +763,16 @@ export interface DashboardStore {
     collection: Name,
     query: DashboardQuery,
   ): Promise<DashboardPage<DashboardRows[Name]>>
+  rows<Name extends DashboardCollection>(
+    collection: Name,
+    query: DashboardQuery,
+  ): Promise<DashboardRows[Name][]>
   get<Name extends DashboardCollection>(
+    collection: Name,
+    workspaceId: string,
+    id: string,
+  ): Promise<DashboardRows[Name] | null>
+  recent<Name extends DashboardCollection>(
     collection: Name,
     workspaceId: string,
     id: string,
@@ -828,7 +839,7 @@ export interface DashboardStore {
   adjustMany(
     collection: DashboardCollection,
     workspaceId: string,
-    changes: Record<string, DashboardAdjustment>,
+    changes: Record<string, DashboardAmendment>,
   ): Promise<string[]>
   amend<Name extends DashboardCollection>(
     collection: Name,
@@ -841,6 +852,7 @@ export interface DashboardStore {
     walk: DashboardWalk,
   ): Promise<DashboardRows[Name][]>
   remove(collection: DashboardCollection, workspaceId: string, id: string): Promise<boolean>
+  removeMany(collection: DashboardCollection, workspaceId: string, ids: string[]): Promise<string[]>
   removeBefore(collection: DashboardCollection, before: number, limit: number): Promise<number>
   removeWorkspace(workspaceId: string): Promise<number>
   removeMatching(collection: DashboardCollection, field: string, value: string): Promise<number>
@@ -910,8 +922,13 @@ export interface DashboardPorts {
   secret: (prefix: string) => string
   hash: (value: string) => Promise<string>
   lookup: (name: string, type: DashboardDomainRecordType) => Promise<string[]>
+  link: ((workspaceId: string) => Promise<DashboardPlatformLinkRow | null>) | null
   deliver:
-    | ((letter: DashboardOutgoing, tracking: DashboardSendTracking) => Promise<DashboardTransportResult>)
+    | ((
+        letter: DashboardOutgoing,
+        tracking: DashboardSendTracking,
+        link?: DashboardSendAhead['link'],
+      ) => Promise<DashboardTransportResult>)
     | null
   scheduling: DashboardSchedulingPort | null
   suppressions: DashboardSuppressionPort | null
@@ -922,6 +939,7 @@ export interface DashboardPorts {
     | ((
         batch: DashboardOutgoing[],
         tracking: DashboardSendTracking,
+        link?: DashboardSendAhead['link'],
       ) => Promise<DashboardTransportResult[]>)
     | null
   domains: DashboardDomainPort | null
@@ -1114,7 +1132,7 @@ export interface DashboardContext {
   store: DashboardStore
   ports: DashboardPorts
   people?: DashboardPeople | null
-  defer?: (work: Promise<unknown>) => void
+  defer?: DashboardDefer
   request?: Request
   via?: DashboardActivityWay
   asTool?: boolean
@@ -1221,6 +1239,7 @@ export interface DashboardSqlStatements {
   REPLACE: string
   ONE: string
   REMOVE: string
+  REMOVE_MANY: string
   REMOVE_WORKSPACE: string
   REMOVE_MATCHING: string
   REMOVE_OLD: string
@@ -1247,6 +1266,7 @@ export interface DashboardSqlStatements {
   MANY: string
   RETURNING: string
   RETURNING_TOTAL: string
+  RETURNING_ID: string
   PAST_ID: string
   BEFORE_ID: string
   BY_ID: string
@@ -1257,9 +1277,19 @@ export interface DashboardSqlClause {
   values: unknown[]
 }
 
+export interface DashboardRemovedRecord {
+  id: string
+}
+
 export interface DashboardSqlInserted {
   id: string
   total: number
+}
+
+export interface DashboardSqlAsked<Row> {
+  match: DashboardSqlClause
+  statement: DashboardSqlStatement
+  rowsIn: (found: DashboardSqlResult<unknown> | undefined) => Row[]
 }
 
 export interface DashboardSqlChange {

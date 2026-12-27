@@ -4,6 +4,8 @@ import type {
   DashboardAutomationPauseReasons,
   DashboardAutomationReentries,
   DashboardAutomationRow,
+  DashboardAutomationRunRow,
+  DashboardAutomationSession,
   DashboardAutomationStatuses,
   DashboardAutomationStepKinds,
   DashboardAutomationTriggerKinds,
@@ -29,6 +31,11 @@ import type {
 
 export type DashboardAutomationStatus =
   DashboardAutomationStatuses[keyof DashboardAutomationStatuses]
+
+export type DashboardRunWalk = (
+  session: DashboardAutomationSession,
+  run: DashboardAutomationRunRow,
+) => Promise<DashboardAutomationRunRow>
 
 export type DashboardAutomationTriggerKind =
   DashboardAutomationTriggerKinds[keyof DashboardAutomationTriggerKinds]

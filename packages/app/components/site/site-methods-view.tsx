@@ -1,7 +1,7 @@
 import { HOMEPAGE_CODE_CHIP_CLASS } from '@/constants/homepage'
 import { DOCS_FACES } from '@/constants/docs'
 import { docsFaceMethodPath } from '@/constants/docs-faces'
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_RESOURCES } from '@/constants/docs-resources.generated'
 import { docsMethodPath, docsResourcePath } from '@/constants/docs-nav'
 import { SITE_METHOD_CELL_CLASS, SITE_METHOD_HEAD_CLASS } from '@/constants/site'
 import type { SiteMethodsProps } from '@/types/interfaces/site'
@@ -20,7 +20,7 @@ import { cn } from '@repo/ui/lib/utils'
 import { Link } from 'react-router'
 
 export function SiteMethodsView({ resources, className }: SiteMethodsProps) {
-  const listed = DOCS_INDEX.resources.filter((resource) => resources.includes(resource.id))
+  const listed = DOCS_RESOURCES.filter((resource) => resources.includes(resource.id))
   const first = listed[0]
 
   return (

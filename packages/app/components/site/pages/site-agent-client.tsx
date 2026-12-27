@@ -33,6 +33,8 @@ import {
   siteAgentSignsIn,
   siteAgentSteps,
 } from '@/constants/site-agent-clients'
+import { DOCS_SAMPLE_API_KEYS_CREATE } from '@/constants/docs-samples/api-keys.generated'
+import { DOCS_SAMPLE_EMAILS_SEND } from '@/constants/docs-samples/emails.generated'
 import { dashboardDay } from '@/lib/dashboard-format'
 import { SitePageContext } from '@/lib/site-page-context'
 import {
@@ -95,7 +97,7 @@ export function SiteAgentClient() {
           steps={siteAgentSteps(client, name)}
           label={m['site.agentClient.setupSteps']()}
           figures={{
-            [SITE_AGENT_STEP_IDS.KEY]: <SiteSamples method="apiKeys.create" />,
+            [SITE_AGENT_STEP_IDS.KEY]: <SiteSamples sample={DOCS_SAMPLE_API_KEYS_CREATE} />,
             [SITE_AGENT_STEP_IDS.SERVER]: <SiteAgentClientSetup client={client} name={name} />,
             [SITE_AGENT_STEP_IDS.SIGN_IN]: <SiteAgentClientSignIn client={client} name={name} />,
             [SITE_AGENT_STEP_IDS.ASK]: (
@@ -131,7 +133,7 @@ export function SiteAgentClient() {
               lead={m['site.agentClient.appFigureLead']()}
               rest={m['site.agentClient.appFigureRest']()}
             >
-              <SiteSamples method="emails.send" />
+              <SiteSamples sample={DOCS_SAMPLE_EMAILS_SEND} />
             </SiteFigure>
             <HomepageFactList facts={SITE_AGENT_APP_FACTS} />
           </div>

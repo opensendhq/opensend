@@ -28,10 +28,12 @@ import {
   DASHBOARD_REFUSALS,
   DASHBOARD_SANDBOX_OUTCOMES,
 } from '#api/constants/dashboard-sets'
+import { DASHBOARD_LOOKUP_LANES } from '#api/constants/dashboard-trips'
 import { valuesOf } from '#api/constants/sets'
 import { emailMoved } from '#api/lib/dashboard/email-move'
 import { recipientsOf } from '#api/lib/dashboard/email-shape'
 import { refused, refusedBecause } from '#api/lib/dashboard/errors'
+import { inLanes } from '#api/lib/dashboard/lanes'
 import { planLimitsOf, workspaceNow } from '#api/lib/dashboard/plan-usage'
 import { senderDomainName } from '#api/lib/dashboard/sender'
 import { handBack, takeTurns } from '#api/lib/dashboard/turns'
@@ -108,13 +110,12 @@ export const sandboxDomainOf = async (
 ): Promise<DashboardSendingDomain> => {
   const name = senderDomainName(from)
   if (!name) throw refused(DASHBOARD_REFUSALS.EMAIL_DOMAIN_MISSING)
-  const found = await context.store.list(DASHBOARD_COLLECTIONS.DOMAINS, {
+  const [row] = await context.store.rows(DASHBOARD_COLLECTIONS.DOMAINS, {
     workspaceId: context.actor.workspaceId,
     filters: { name },
     limit: 1,
     offset: 0,
   })
-  const [row] = found.rows
   if (context.actor.domainId && context.actor.domainId !== row?.id) {
     throw refused(DASHBOARD_REFUSALS.KEY_DOMAIN)
   }
@@ -226,13 +227,10 @@ export const sandboxStaged = async (
     runs.push(runOf(letter, now))
     staged.push(stagedOf(letter))
   }
-  if (runs.length > 0) await store.putMany(DASHBOARD_COLLECTIONS.SANDBOX_RUNS, runs)
-  for (const [workspaceId, total] of used) {
-    await store.adjust(DASHBOARD_COLLECTIONS.WORKSPACES, workspaceId, workspaceId, {
-      at: now,
-      add: { [`${DASHBOARD_USAGE_FIELD}.${DASHBOARD_SANDBOX_USAGE}`]: total },
-    })
-  }
+  await Promise.all([
+    runs.length > 0 && store.putMany(DASHBOARD_COLLECTIONS.SANDBOX_RUNS, runs),
+    ...[...used].map(([workspaceId, total]) => sandboxDrawn(store, ports, workspaceId, total)),
+  ])
   return staged
 }
 
@@ -309,12 +307,20 @@ export const settleSandboxEmails = async (
   ports: DashboardPorts,
   emails: DashboardEmailRow[],
 ): Promise<void> => {
-  for (const email of emails) {
-    if (email.mode !== DASHBOARD_MODES.TEST) continue
-    if (email.status === DASHBOARD_EMAIL_STATUSES.SCHEDULED) continue
-    const run = await store.get(DASHBOARD_COLLECTIONS.SANDBOX_RUNS, email.workspaceId, email.id)
-    if (run) await runSettled(store, ports, run)
-  }
+  const going = emails.filter(
+    ({ mode, status }) =>
+      mode === DASHBOARD_MODES.TEST && status !== DASHBOARD_EMAIL_STATUSES.SCHEDULED,
+  )
+  const runs = await Promise.all(
+    [...new Set(going.map(({ workspaceId }) => workspaceId))].map((workspaceId) =>
+      store.getMany(
+        DASHBOARD_COLLECTIONS.SANDBOX_RUNS,
+        workspaceId,
+        going.flatMap((email) => (email.workspaceId === workspaceId ? [email.id] : [])),
+      ),
+    ),
+  )
+  await inLanes(runs.flat(), DASHBOARD_LOOKUP_LANES, (run) => runSettled(store, ports, run))
 }
 
 export const sandboxSettling = (context: DashboardContext, emails: DashboardEmailRow[]) => {

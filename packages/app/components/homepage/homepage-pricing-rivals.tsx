@@ -1,17 +1,18 @@
-import { HomepageHeading } from '@/components/homepage/homepage-heading'
-import { HomepageSection } from '@/components/homepage/homepage-section'
-import { HOMEPAGE_INSET_CLASS } from '@/constants/homepage'
-import { HOMEPAGE_COMPARE_OURS_ID } from '@/constants/homepage-compare'
 import {
   homepageCompareDate,
   homepageRivalHead,
   homepageRivalLines,
   homepageRivalRows,
 } from '@/lib/homepage-compare'
-import { m } from '@repo/messages/paraglide/messages'
-import { LanguageMark } from '@repo/ui/components/docs/language-mark'
-import { ProductMark } from '@repo/ui/components/product-mark'
+import { HomepageSection } from '@/components/homepage/homepage-section'
+import { HomepageHeading } from '@/components/homepage/homepage-heading'
+import { HOMEPAGE_COMPARE_OURS_ID } from '@/constants/homepage-compare'
 import { ResponsiveTable } from '@repo/ui/components/responsive-table'
+import { LanguageMark } from '@repo/ui/components/docs/language-mark'
+import { HOMEPAGE_SENDER_BRANDS } from '@/constants/homepage-brands'
+import { ProductMark } from '@repo/ui/components/product-mark'
+import { HOMEPAGE_INSET_CLASS } from '@/constants/homepage'
+import { m } from '@repo/messages/paraglide/messages'
 import { cn } from '@repo/ui/lib/utils'
 
 export function HomepagePricingRivals() {
@@ -54,7 +55,11 @@ export function HomepagePricingRivals() {
               <span className="text-foreground flex min-w-0 items-center gap-2 font-medium">
                 {ours ? <ProductMark className="h-4 max-[389px]:hidden" /> : null}
                 {line.mark ? (
-                  <LanguageMark language={line.mark} className="size-4 max-[389px]:hidden" />
+                  <LanguageMark
+                    language={line.mark}
+                    brands={HOMEPAGE_SENDER_BRANDS}
+                    className="size-4 max-[389px]:hidden"
+                  />
                 ) : null}
                 {!ours && !line.mark ? (
                   <span aria-hidden className="size-4 shrink-0 max-[389px]:hidden" />
@@ -78,7 +83,7 @@ export function HomepagePricingRivals() {
             href={link.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="hover:text-foreground underline underline-offset-2 transition-hover"
+            className="hover:text-foreground transition-hover underline underline-offset-2"
           >
             {link.label}
           </a>

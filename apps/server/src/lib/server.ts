@@ -24,6 +24,7 @@ import {
   SERVER_ENV,
   SERVER_FORWARDED_HEADER,
   SERVER_FORWARDED_SEPARATOR,
+  SERVER_IDLE_SECONDS,
   SERVER_OPEN_EMAIL_KEY_ENV,
   SERVER_OVERRULED,
   SERVER_PLATFORM_KEY_ENV,
@@ -39,6 +40,8 @@ import { engineEnvOf, loadEngine } from '#server/lib/engine-underneath'
 import { openInstance } from '#server/lib/instance'
 import { consoleSink, errorText, serverLog } from '#server/lib/log'
 import { setupAddress } from '#server/lib/owner'
+import { onceArrived } from '#server/lib/once-arrived'
+import { packedAnswer } from '#server/lib/packed-answer'
 import { forwardedAddress, isTrustedPeer, trustedProxiesOf } from '#server/lib/proxies'
 import { builtSiteFolder, siteHandler } from '#server/lib/site'
 import { startSmtpRelay } from '#server/lib/smtp-relay'
@@ -299,7 +302,7 @@ export const startServer = async (
       if (isApi(pathname)) {
         const inner = new Request(new URL(target, settings.url), request)
         inner.headers.set(SERVER_CLIENT_ADDRESS_HEADER, clientAddress(request, peer, trusted))
-        return toApi(inner)
+        return toApi(inner).then((response) => packedAnswer(request, response))
       }
       const engine = live.engine
       const shown = engine?.publicPaths ?? []
@@ -319,7 +322,8 @@ export const startServer = async (
       fetch: (request, server) => {
         if (closing.length > 0) return new Response(null, { status: 503 })
         const peer = server.requestIP(request)?.address ?? null
-        const work: Promise<Response> = Promise.resolve(answered(request, peer)).finally(() =>
+        const asked = onceArrived(request, () => server.timeout(request, SERVER_IDLE_SECONDS))
+        const work: Promise<Response> = Promise.resolve(answered(asked, peer)).finally(() =>
           inFlight.delete(work),
         )
         inFlight.add(work)

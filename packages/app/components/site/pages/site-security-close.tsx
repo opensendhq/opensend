@@ -1,19 +1,19 @@
-import { SiteSecurityRequest } from '@/components/site/pages/site-security-request'
-import { SiteWindow } from '@/components/site/site-window'
 import {
   SITE_SECURITY_NAME_SPEED,
   SITE_SECURITY_WORKSPACE,
   siteSecurityRefusal,
 } from '@/constants/site-security'
-import { Warning } from '@phosphor-icons/react'
-import { API_PATHS } from '@repo/api/constants/api-paths'
-import { m } from '@repo/messages/paraglide/messages'
-import { Badge } from '@repo/ui/components/badge'
-import { Button } from '@repo/ui/components/button'
 import { ConfirmDestructiveWord } from '@repo/ui/components/confirm-destructive/confirm-destructive-word'
-import { HTTP_METHODS } from '@repo/ui/constants/docs'
-import { TIMELINE_TONES } from '@repo/ui/constants/shell'
+import { SiteSecurityRequest } from '@/components/site/pages/site-security-request'
+import { HTTP_METHODS } from '@repo/ui/constants/http-methods'
 import { useTypedCount } from '@repo/ui/hooks/use-typed-count'
+import { SiteWindow } from '@/components/site/site-window'
+import { API_PATHS } from '@repo/api/constants/api-paths'
+import { TIMELINE_TONES } from '@repo/ui/constants/shell'
+import { m } from '@repo/messages/paraglide/messages'
+import { Button } from '@repo/ui/components/button'
+import { Badge } from '@repo/ui/components/badge'
+import { Warning } from '@phosphor-icons/react'
 import { useInView } from 'motion/react'
 import { useRef } from 'react'
 

@@ -1,9 +1,3 @@
-import { DashboardLimitNotice } from '@/components/dashboard/dashboard-limit-notice'
-import { DashboardMessageTabs } from '@/components/dashboard/dashboard-message-tabs'
-import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
-import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
-import { DASHBOARD_BROADCAST_WAITING_HINT, dashboardBroadcastLook } from '@/constants/dashboard-lists'
-import { DASHBOARD_PAGE_STACK_CLASS } from '@/constants/dashboard-live'
 import {
   DASHBOARD_BROADCAST_DELETED_DETAIL,
   DASHBOARD_BROADCAST_DELETED_TITLE,
@@ -19,22 +13,31 @@ import {
   DASHBOARD_STUDIO_DUPLICATE,
   broadcastDeleteTitle,
 } from '@/constants/dashboard-studio'
-import { useDashboardUntracked } from '@/hooks/use-dashboard-untracked'
-import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
-import { broadcastDetailsOf } from '@/lib/dashboard-rows'
-import { dashboardFailed } from '@/lib/dashboard-toasts'
-import { dashboardBroadcastWaitLine } from '@/lib/dashboard-usage'
+import {
+  DASHBOARD_BROADCAST_WAITING_HINT,
+  dashboardBroadcastLook,
+} from '@/constants/dashboard-broadcast-lists'
 import type { DashboardBroadcastReportProps } from '@/types/interfaces/dashboard-studio'
-import { Copy, Trash } from '@phosphor-icons/react'
+import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
+import { DashboardMessageTabs } from '@/components/dashboard/dashboard-message-tabs'
+import { DashboardLimitNotice } from '@/components/dashboard/dashboard-limit-notice'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
-import { Badge } from '@repo/ui/components/badge'
-import { Button } from '@repo/ui/components/button'
-import { PropertyList } from '@repo/ui/components/property-list'
-import { ShellPage } from '@repo/ui/components/shell/shell-page'
-import { toast } from '@repo/ui/lib/toast'
+import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
+import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
+import { useDashboardUntracked } from '@/hooks/use-dashboard-untracked'
+import { DASHBOARD_PAGE_STACK_CLASS } from '@/constants/dashboard-live'
+import { broadcastDetailsOf } from '@/lib/dashboard-broadcast-rows'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { dashboardBroadcastWaitLine } from '@/lib/dashboard-usage'
+import { ShellPage } from '@repo/ui/components/shell/shell-page'
+import { PropertyList } from '@repo/ui/components/property-list'
+import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { Button } from '@repo/ui/components/button'
+import { Copy, Trash } from '@phosphor-icons/react'
+import { Badge } from '@repo/ui/components/badge'
+import { toast } from '@repo/ui/lib/toast'
 import { useNavigate } from 'react-router'
+import { useState } from 'react'
 
 export function DashboardBroadcastReport({ broadcast }: DashboardBroadcastReportProps) {
   const api = useDashboard()

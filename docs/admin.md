@@ -100,7 +100,9 @@ The owner's own account got it on 2026-12-07, the first and only admin.
 The admin sign-in is its own: its own Better Auth instance with its own tables (`admin_auth_*`,
 migration `0027_admin_auth.sql`), its own secret (`ADMIN_AUTH_SECRET`) and its own cookie
 (`__Secure-opensend-admin.session_token`: HttpOnly, Secure, SameSite=Strict, no domain, 12 hours,
-renewed after an hour of use). A product session never works on the admin API, nor the reverse.
+renewed after an hour of use). A product session never works on the admin API, nor the reverse. The
+session and its person are read in one query since 2026-12-23 (`adminAuthJoined`,
+`src/db/admin-auth-schema.ts`), which every request of the panel waits for.
 
 - It asks whether the address is an admin before a code is sent, before a user or a session is
   made, and on every request. An account whose flag is switched off loses its admin sessions at its
@@ -773,6 +775,11 @@ https. The panel's Worker holds no secret.
   check after, because Workers Builds waits for neither the hook nor anything else.
 
 ## Hosting
+
+The admin API runs beside the database since 2026-12-23 (`placement` in `wrangler.admin.jsonc`), as the
+product's API does, and its bundle is made small with its source maps kept for the logs. Its limits and
+its record of who signed in read the network address of the request, so look at both after the first
+deploy (`docs/dashboard.md`, Where the API runs).
 
 Live since 2026-12-07. The owner created both Workers in the dashboard and connected them to the
 repository, and both addresses were attached through the Cloudflare API that morning. The first

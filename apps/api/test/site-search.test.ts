@@ -231,6 +231,13 @@ describe('what the site tells a program', () => {
     expect(readFileSync(SITE_FILES_SCRIPT, 'utf8')).toContain('siteHeaderLines(origin)')
   })
 
+  test('a font and a logo that mail loads is kept for a day, on both hosts', () => {
+    const rules = readFileSync(PUBLIC_HEADERS, 'utf8').split('\n\n')
+    for (const folder of ['/brand/*', '/fonts/*']) {
+      expect(rules.find((rule) => rule.startsWith(folder))).toContain('Cache-Control: public, max-age=86400, stale-while-revalidate=604800')
+    }
+  })
+
   test('the API catalog leads to pages and addresses that exist', () => {
     const [rest, mcp] = site.catalog.linkset
     expect(site.catalog.linkset).toHaveLength(2)

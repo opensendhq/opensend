@@ -66,7 +66,7 @@ const securityViewOf = async (
   const { actor } = context
   const manages = actor.scopes.includes(DASHBOARD_SCOPES.WORKSPACE_WRITE)
   const people = manages
-    ? await context.store.list(DASHBOARD_COLLECTIONS.MEMBERS, {
+    ? await context.store.rows(DASHBOARD_COLLECTIONS.MEMBERS, {
         workspaceId: actor.workspaceId,
         filters: { status: DASHBOARD_MEMBER_STATUSES.ACTIVE },
         limit: Number.MAX_SAFE_INTEGER,
@@ -82,7 +82,7 @@ const securityViewOf = async (
       twoFactor: actor.twoFactor === true,
     },
     members: people
-      ? people.rows.map((member) => ({
+      ? people.map((member) => ({
           id: member.id,
           name: member.name,
           email: member.email,

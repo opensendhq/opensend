@@ -1,6 +1,5 @@
 import { extendTailwindMerge } from 'tailwind-merge'
 import { clsx, type ClassValue } from 'clsx'
-import { COOKIE_PAIR_SPLIT } from '#ui/constants/lib'
 
 const twMerge = extendTailwindMerge({
   extend: {
@@ -14,12 +13,6 @@ const twMerge = extendTailwindMerge({
 })
 
 export const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs))
-export const getCookie = (key: string): string | null => {
-  const cookies = Object.fromEntries(
-    document.cookie.split('; ').map((v) => v.split(COOKIE_PAIR_SPLIT).map(decodeURIComponent)),
-  )
-  return cookies?.[key] ?? null
-}
 
 export const convertJsonToHtml = (json: any): string => {
   if (!json) return ''

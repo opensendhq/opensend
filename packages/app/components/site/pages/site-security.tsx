@@ -30,6 +30,7 @@ import {
   SITE_SECURITY_SECRETS,
   SITE_SECURITY_WEBHOOKS_PATH,
 } from '@/constants/site-security'
+import { DOCS_SAMPLE_API_KEYS_CREATE } from '@/constants/docs-samples/api-keys.generated'
 import {
   ArrowRight,
   Bug,
@@ -84,7 +85,7 @@ export function SiteSecurity() {
             lead={m['site.security.secretsFigureLead']()}
             rest={m['site.security.secretsFigureRest']()}
           >
-            <SiteSamples method="apiKeys.create" />
+            <SiteSamples sample={DOCS_SAMPLE_API_KEYS_CREATE} />
           </SiteFigure>
           <HomepageFactList facts={SITE_SECURITY_SECRETS} />
         </div>

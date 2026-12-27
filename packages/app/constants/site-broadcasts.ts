@@ -1,25 +1,15 @@
 import {
-  DASHBOARD_BROADCAST_COLUMNS,
-  DASHBOARD_BROADCAST_UNSCHEDULED,
-} from '@/constants/dashboard-lists'
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
-import {
-  HOMEPAGE_BROADCAST_NAME,
-  HOMEPAGE_BROADCAST_RECIPIENTS,
-  HOMEPAGE_SEND_SENDER,
-} from '@/constants/homepage'
-import { SITE_MS_PER_DAY } from '@/constants/site'
-import { dashboardDay, dashboardMoment } from '@/lib/dashboard-format'
-import type { DashboardBroadcast } from '@/types/interfaces/dashboard-lists'
-import type { HomepageFact } from '@/types/interfaces/homepage'
-import type { SiteStep } from '@/types/interfaces/site'
-import type {
-  SiteBroadcastsReaderEntry,
-  SiteBroadcastsReaders,
-  SiteBroadcastsSteps,
-} from '@/types/interfaces/site-broadcasts'
-import type { DashboardApiBroadcast } from '@/types/types/dashboard-api'
-import type { SiteBroadcastsReader } from '@/types/types/site-broadcasts'
+  DASHBOARD_BROADCAST_CHUNK,
+  DASHBOARD_EMAIL_KEY,
+  DASHBOARD_EMAIL_SLOT,
+  DASHBOARD_FIRST_NAME_KEY,
+  DASHBOARD_FIRST_NAME_SLOT,
+  DASHBOARD_LAST_NAME_KEY,
+  DASHBOARD_LAST_NAME_SLOT,
+  DASHBOARD_UNSUBSCRIBE_HEADER,
+  DASHBOARD_UNSUBSCRIBE_KEY,
+  DASHBOARD_UNSUBSCRIBE_SLOT,
+} from '@repo/api/constants/dashboard-broadcasts'
 import {
   BracketsCurly,
   CalendarBlank,
@@ -40,35 +30,45 @@ import {
   UserCircleDashed,
   UsersThree,
 } from '@phosphor-icons/react'
-import { APP_NAME } from '@repo/api/constants/app-config'
-import { DASHBOARD_RECIPIENTS_MAX } from '@repo/api/constants/dashboard'
+import type {
+  SiteBroadcastsReaderEntry,
+  SiteBroadcastsReaders,
+  SiteBroadcastsSteps,
+} from '@/types/interfaces/site-broadcasts'
 import {
   DASHBOARD_CONTACT_PROPERTIES_MAX,
   DASHBOARD_TEST_SUBJECT,
 } from '@repo/api/constants/dashboard-automations'
 import {
-  DASHBOARD_BROADCAST_CHUNK,
-  DASHBOARD_EMAIL_KEY,
-  DASHBOARD_EMAIL_SLOT,
-  DASHBOARD_FIRST_NAME_KEY,
-  DASHBOARD_FIRST_NAME_SLOT,
-  DASHBOARD_LAST_NAME_KEY,
-  DASHBOARD_LAST_NAME_SLOT,
-  DASHBOARD_UNSUBSCRIBE_HEADER,
-  DASHBOARD_UNSUBSCRIBE_KEY,
-  DASHBOARD_UNSUBSCRIBE_SLOT,
-} from '@repo/api/constants/dashboard-broadcasts'
+  DASHBOARD_BROADCAST_COLUMNS,
+  DASHBOARD_BROADCAST_UNSCHEDULED,
+} from '@/constants/dashboard-broadcast-lists'
+import {
+  HOMEPAGE_BROADCAST_NAME,
+  HOMEPAGE_BROADCAST_RECIPIENTS,
+  HOMEPAGE_SEND_SENDER,
+} from '@/constants/homepage'
 import { DASHBOARD_BROADCAST_STATUSES } from '@repo/api/constants/dashboard-sets'
-import { m } from '@repo/messages/paraglide/messages'
-import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
-import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
+import type { DashboardBroadcast } from '@/types/interfaces/dashboard-lists'
 import type { DataColumn, SegmentedTabItem } from '@repo/ui/types/types/ui'
+import type { SiteBroadcastsReader } from '@/types/types/site-broadcasts'
+import { DASHBOARD_RECIPIENTS_MAX } from '@repo/api/constants/dashboard'
+import type { DashboardApiBroadcast } from '@/types/types/dashboard-api'
+import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
+import { dashboardDay, dashboardMoment } from '@/lib/dashboard-format'
+import { DOCS_RESOURCES } from '@/constants/docs-resources.generated'
+import type { HomepageFact } from '@/types/interfaces/homepage'
+import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
+import { APP_NAME } from '@repo/api/constants/app-config'
+import type { SiteStep } from '@/types/interfaces/site'
+import { m } from '@repo/messages/paraglide/messages'
+import { SITE_MS_PER_DAY } from '@/constants/site'
 
 export const SITE_BROADCASTS_RESOURCES: string[] = ['broadcasts']
 
-export const SITE_BROADCASTS_METHOD_COUNT: number = DOCS_INDEX.resources
-  .filter((resource) => SITE_BROADCASTS_RESOURCES.includes(resource.id))
-  .reduce((count, resource) => count + resource.methods.length, 0)
+export const SITE_BROADCASTS_METHOD_COUNT: number = DOCS_RESOURCES.filter((resource) =>
+  SITE_BROADCASTS_RESOURCES.includes(resource.id),
+).reduce((count, resource) => count + resource.methods.length, 0)
 
 export const SITE_BROADCASTS_TEST_MARK: string = DASHBOARD_TEST_SUBJECT.trim()
 
@@ -371,8 +371,6 @@ export const SITE_BROADCASTS_COUNTS: HomepageFact[] = [
     line: () => m['site.broadcasts.countCopyLine'](),
   },
 ]
-
-export const SITE_BROADCASTS_REPORT_METHOD: string = 'broadcasts.get'
 
 export const siteBroadcastsReportFacts = (sent: DashboardApiBroadcast): PropertyListItem[] => [
   { id: 'audience', label: m['homepage.broadcasts.audience'](), value: sent.audienceName },

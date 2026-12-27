@@ -14,6 +14,7 @@ import { SitePage } from '@/components/site/site-page'
 import { SiteSnippet } from '@/components/site/site-snippet'
 import { SiteSteps } from '@/components/site/site-steps'
 import { DOCS_HEADS } from '@/constants/docs-heads'
+import { DOCS_FACTS } from '@/constants/docs-facts.generated'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { docsPagePath } from '@/constants/docs-nav'
 import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
@@ -192,7 +193,7 @@ export function SiteCli() {
           icon={Robot}
           label={m['site.cli.agentsLabel']()}
           lead={m['site.cli.agentsLead']()}
-          rest={m['site.cli.agentsRest']({ command: DOCS_INDEX.cli.mcpServe })}
+          rest={m['site.cli.agentsRest']({ command: DOCS_FACTS.cli.mcpServe })}
         />
         <SiteCliClients />
       </HomepageSection>

@@ -9,7 +9,7 @@ import {
   limitLookAt,
   settleEmails,
   takeEmails,
-  workspaceNow,
+  workspaceStored,
 } from '#api/lib/dashboard/plan-usage'
 import {
   DASHBOARD_BODY_END,
@@ -48,6 +48,7 @@ import {
   DASHBOARD_MODES,
 } from '#api/constants/dashboard-sets'
 import { fillPath } from '#api/constants/paths'
+import { begun } from '#api/lib/dashboard/ask-once'
 import { dashboardKeyedId } from '#api/lib/dashboard/ports'
 import { propertiesOf, propertyFallbacks } from '#api/lib/dashboard/properties'
 import { topicAllows } from '#api/lib/dashboard/topics'
@@ -526,13 +527,15 @@ const outcomesCounted = async (
   now: number,
 ): Promise<void> => {
   const real = rows.filter((row) => row.mode !== DASHBOARD_MODES.TEST).length
-  if (taking) await settleEmails(store, ports, taking, real)
-  if (rows.length > 0) await othersNoted(store, broadcast.workspaceId, rows, now)
-  if (real > 0) {
-    await countMetric(store, now, broadcast.workspaceId, senderDomainName(broadcast.from), {
-      sent: real,
-    })
-  }
+  await Promise.all([
+    taking ? settleEmails(store, ports, taking, real) : null,
+    rows.length > 0 ? othersNoted(store, broadcast.workspaceId, rows, now) : null,
+    real > 0
+      ? countMetric(store, now, broadcast.workspaceId, senderDomainName(broadcast.from), {
+          sent: real,
+        })
+      : null,
+  ])
 }
 
 const advanceBroadcast = async (
@@ -543,7 +546,7 @@ const advanceBroadcast = async (
 ): Promise<DashboardBroadcastRound> => {
   const now = ports.now()
   const { workspaceId } = broadcast
-  const workspace = await workspaceNow(store, now, workspaceId)
+  const workspace = await workspaceStored(store, now, workspaceId)
   if (!workspace) return { broadcast: null, more: false }
   const waitsForLimit = (): Promise<DashboardBroadcastRound> =>
     rested(store, broadcast, now, {
@@ -556,6 +559,9 @@ const advanceBroadcast = async (
   if (taken < 1) return rested(store, broadcast, now, { dueAt: now })
   const lanes = lanesOf(ports, broadcast, share)
   const room = Math.min(emailRoomOf(workspace, DASHBOARD_LIMIT_IDS.MARKETING), taken)
+  const sender = ports.deliverMany
+    ? begun(senderVerified(store, workspaceId, broadcast.from))
+    : null
   const reads = await readerOf(store, broadcast)
   const turn = await turnOf(store, broadcast, reads, lanes, room)
   if (turn.full) return waitsForLimit()
@@ -568,8 +574,7 @@ const advanceBroadcast = async (
   const waitsForService =
     !ports.deliverMany && [...readers.values()].some((contact) => !simulated(contact))
   if (waitsForService) return rested(store, broadcast, now, { dueAt: now })
-  const allowed =
-    !ports.deliverMany || (await senderVerified(store, workspaceId, broadcast.from)) !== null
+  const allowed = sender === null || (await sender) !== null
   const unverifiedSince = allowed ? null : (broadcast.unverifiedSince ?? now)
   if (
     unverifiedSince !== null &&
@@ -581,7 +586,7 @@ const advanceBroadcast = async (
     })
   }
   const begins = broadcast.status !== DASHBOARD_BROADCAST_STATUSES.SENDING
-  const begun = begins
+  const beginning = begins
     ? { status: DASHBOARD_BROADCAST_STATUSES.SENDING, recipients: 0, failed: 0 }
     : {}
   const started = await rested(
@@ -589,7 +594,7 @@ const advanceBroadcast = async (
     broadcast,
     now,
     {
-      ...begun,
+      ...beginning,
       pausedReason: null,
       unverifiedSince,
       dueAt: now + DASHBOARD_BROADCAST_LEASE_MS,

@@ -2,10 +2,9 @@ import type {
   DashboardSignInProviderEntry,
   DashboardSignInSteps,
 } from '@/types/interfaces/dashboard-sign-in'
-import { APP_PATHS } from '@repo/api/constants/app-paths'
+import type { DashboardInvitationDetails } from '@repo/api/types/interfaces/dashboard'
 import { DASHBOARD_AUTH_PROVIDER_IDS } from '@repo/api/constants/dashboard-sets'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
-import type { DashboardInvitationDetails } from '@repo/api/types/interfaces/dashboard'
 import { m } from '@repo/messages/paraglide/messages'
 
 export const DASHBOARD_SIGN_IN_STEPS: DashboardSignInSteps = {
@@ -90,8 +89,6 @@ export const DASHBOARD_SIGN_IN_PROVIDERS: DashboardSignInProviderEntry[] = [
 
 export const DASHBOARD_SIGN_IN_ENTER_KEY: string = 'enter'
 
-export const DASHBOARD_SIGN_IN_NEXT_PARAM: string = 'next'
-
 export const DASHBOARD_SIGN_IN_ERROR_PARAM: string = 'error'
 
 export const DASHBOARD_SIGN_IN_RESEND_SECONDS: number = 30
@@ -104,15 +101,11 @@ export const DASHBOARD_SIGN_IN_CODE_LENGTH: number = 6
 
 export const DASHBOARD_SIGN_IN_INTERNAL: RegExp = /^\/(?![/\\])(?!auth(?:[/?#]|$))\S*$/
 
-export const DASHBOARD_SIGN_IN_HOME: string = APP_PATHS.DASHBOARD
-
 export const DASHBOARD_SIGN_IN_ERRORS: Record<string, () => string> = {
   state_mismatch: () => m['dashboard.signIn.errors.stateMismatch'](),
   please_restart_the_process: () => m['dashboard.signIn.errors.pleaseRestartTheProcess'](),
-  account_not_linked:
-    () => m['dashboard.signIn.errors.accountNotLinked'](),
-  email_unverified:
-    () => m['dashboard.signIn.errors.emailUnverified'](),
+  account_not_linked: () => m['dashboard.signIn.errors.accountNotLinked'](),
+  email_unverified: () => m['dashboard.signIn.errors.emailUnverified'](),
   access_denied: () => m['dashboard.signIn.errors.accessDenied'](),
 }
 
@@ -159,6 +152,9 @@ export const DASHBOARD_SIGN_IN_PAGE_CLASS: string =
 export const DASHBOARD_SIGN_IN_FORM_SIDE_CLASS: string = 'flex min-h-dvh flex-col px-6 py-6 md:px-8'
 
 export const DASHBOARD_SIGN_IN_ART_SIDE_CLASS: string = 'hidden p-3 lg:flex'
+
+export const DASHBOARD_SIGN_IN_ART_CLASS: string =
+  'animate-in fade-in-0 relative mx-auto w-full max-w-[25rem] duration-300'
 
 export const DASHBOARD_SIGN_IN_ART_PANEL_CLASS: string =
   'rounded-surface flex flex-1 items-center justify-center p-10'

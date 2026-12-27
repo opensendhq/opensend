@@ -3,6 +3,7 @@ import { DASHBOARD_CLAIMED_FROM, DASHBOARD_DUE_PATHS } from '#api/constants/dash
 import { rowsByWorkspace } from '#api/lib/dashboard/row-text'
 import { createLog } from '#api/lib/log'
 import type {
+  DashboardAmendment,
   DashboardRow,
   DashboardStore,
   DashboardTurns,
@@ -65,15 +66,20 @@ export const handBack = async <Name extends DashboardCollection>(
 ): Promise<void> => {
   const path = DASHBOARD_DUE_PATHS[collection]
   if (!path) return
-  for (const row of rows) {
-    const lease: unknown = Reflect.get(row, path)
-    if (typeof lease !== 'number') continue
-    const at = now()
-    const due: unknown = Reflect.get(row, DASHBOARD_CLAIMED_FROM)
-    await store.amend(collection, row.workspaceId, row.id, {
-      at,
-      when: { [path]: lease },
-      set: { [path]: typeof due === 'number' ? due : at },
-    })
-  }
+  const at = now()
+  const changesOf = (group: DashboardRows[Name][]): Record<string, DashboardAmendment> =>
+    Object.fromEntries(
+      group.flatMap((row) => {
+        const lease: unknown = Reflect.get(row, path)
+        if (typeof lease !== 'number') return []
+        const due: unknown = Reflect.get(row, DASHBOARD_CLAIMED_FROM)
+        const back = typeof due === 'number' ? due : at
+        return [[row.id, { at, when: { [path]: lease }, set: { [path]: back } }]]
+      }),
+    )
+  await Promise.all(
+    [...rowsByWorkspace(rows)].map(([workspaceId, group]) =>
+      store.adjustMany(collection, workspaceId, changesOf(group)),
+    ),
+  )
 }

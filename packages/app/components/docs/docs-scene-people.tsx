@@ -1,10 +1,3 @@
-import { DashboardPeopleTabs } from '@/components/dashboard/dashboard-people-tabs'
-import { DocsSceneCreate } from '@/components/docs/docs-scene-create'
-import { DocsScenePage } from '@/components/docs/docs-scene-page'
-import { DocsSceneWindow } from '@/components/docs/docs-scene-window'
-import { DocsWalkthroughMark } from '@/components/docs/docs-walkthrough-mark'
-import { DASHBOARD_SCREENS } from '@/constants/dashboard'
-import { DASHBOARD_ACTION_KEYS } from '@/constants/dashboard-actions'
 import {
   DASHBOARD_PROPERTIES_DESCRIPTION,
   DASHBOARD_PROPERTIES_SEARCH_LABEL,
@@ -21,28 +14,32 @@ import {
   DASHBOARD_TOPICS_SEARCH_PLACEHOLDER,
   DASHBOARD_TOPICS_TITLE,
 } from '@/constants/dashboard-list-copy'
-import { dashboardEmpty } from '@/constants/dashboard-lists'
-import {
-  DASHBOARD_PEOPLE_TABS,
-  DASHBOARD_PROPERTY_FIELDS,
-  dashboardTopicFields,
-} from '@/constants/dashboard-people'
-import {
-  DOCS_SCENE_MARKS,
-  DOCS_SCENE_PROPERTY_VALUES,
-  DOCS_SCENE_TOPIC_VALUES,
-  DOCS_SCENES,
-} from '@/constants/docs-scenes'
 import {
   SITE_AUDIENCES_PROPERTY_COLUMNS,
   SITE_AUDIENCES_PROPERTY_ROWS,
   SITE_AUDIENCES_TOPIC_COLUMNS,
   SITE_AUDIENCES_TOPIC_ROWS,
 } from '@/constants/site-audiences'
-import type { DocsScenePeopleProps } from '@/types/types/docs'
-import { Plus } from '@phosphor-icons/react'
+import {
+  DOCS_SCENE_MARKS,
+  DOCS_SCENE_PROPERTY_VALUES,
+  DOCS_SCENE_TOPIC_VALUES,
+  DOCS_SCENES,
+} from '@/constants/docs-scenes'
+import { DASHBOARD_PROPERTY_FIELDS, dashboardTopicFields } from '@/constants/dashboard-people'
+import { DashboardPeopleTabs } from '@/components/dashboard/dashboard-people-tabs'
+import { DocsWalkthroughMark } from '@/components/docs/docs-walkthrough-mark'
+import { DocsSceneWindow } from '@/components/docs/docs-scene-window'
+import { DocsSceneCreate } from '@/components/docs/docs-scene-create'
+import { DASHBOARD_ACTION_KEYS } from '@/constants/dashboard-actions'
+import { DASHBOARD_PEOPLE_TABS } from '@/constants/dashboard-tabs'
+import { DocsScenePage } from '@/components/docs/docs-scene-page'
 import { ActionButton } from '@repo/ui/components/action-button'
+import type { DocsScenePeopleProps } from '@/types/types/docs'
+import { dashboardEmpty } from '@/constants/dashboard-lists'
 import { DataTable } from '@repo/ui/components/data-table'
+import { DASHBOARD_SCREENS } from '@/constants/dashboard'
+import { Plus } from '@phosphor-icons/react'
 import { useMemo } from 'react'
 
 export function DocsScenePeople({ scene, mark, step }: DocsScenePeopleProps) {

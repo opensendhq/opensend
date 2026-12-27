@@ -2,6 +2,7 @@ import type {
   DocsBlock,
   DocsFace,
   DocsFieldPlace,
+  DocsMarkdown,
   DocsScene,
   DocsSceneMark,
   DocsSearchKind,
@@ -669,7 +670,7 @@ export interface DocsArticleProps {
   title: string
   lede: string
   anchors: DocsAnchor[]
-  markdown: (origin: string) => string
+  markdown: DocsMarkdown
   header?: ReactNode
   start?: boolean
   children: ReactNode
@@ -683,12 +684,14 @@ export interface DocsNavProps {
 export interface DocsNavRowProps {
   item: DocsNavItem
   path: string
+  scope: string
   onNavigate?: () => void
 }
 
 export interface DocsNavBranchProps {
   item: DocsNavItem
   path: string
+  scope: string
   onNavigate?: () => void
 }
 
@@ -758,7 +761,7 @@ export interface DocsTocNavProps {
 }
 
 export interface DocsCopyPageProps {
-  markdown: (origin: string) => string
+  markdown: DocsMarkdown
 }
 
 export interface DocsCopyLabelProps {
@@ -775,6 +778,12 @@ export interface DocsFieldsProps {
 export interface DocsFieldGroup {
   place: DocsFieldPlace
   fields: DashboardDocsField[]
+}
+
+export interface DocsMethodDetailProps {
+  face: DocsFace
+  resource: string
+  call: string
 }
 
 export interface DocsMethodPageProps {
@@ -917,7 +926,6 @@ export interface DocsViewProps {
 
 export interface DocsResourcePageProps {
   resource: DashboardDocsResource
-  methods: DashboardDocsMethod[]
   face: DocsFace
 }
 

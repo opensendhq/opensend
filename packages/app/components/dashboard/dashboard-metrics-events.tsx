@@ -3,22 +3,14 @@ import {
   DESIGN_SYSTEM_METRICS_BOUNCE_LIMIT,
   DESIGN_SYSTEM_METRICS_CHART_HEIGHT,
   DESIGN_SYSTEM_METRICS_COMPLAINT_LIMIT,
-  DESIGN_SYSTEM_METRICS_DEFAULT_TIME,
   DESIGN_SYSTEM_METRICS_DOMAIN_COLUMNS,
   DESIGN_SYSTEM_METRICS_EVENT_LIST,
   DESIGN_SYSTEM_METRICS_EVENTS,
 } from '@/constants/design-system-metrics'
 import {
   DASHBOARD_METRICS_DESCRIPTION,
-  DASHBOARD_METRICS_TABS,
   DASHBOARD_METRICS_TILES_CLASS,
 } from '@/constants/dashboard-statistics'
-import { DashboardMetricsTabs } from '@/components/dashboard/dashboard-metrics-tabs'
-import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
-import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
-import { useDashboardTime } from '@/hooks/use-dashboard-time'
-import { valuesOf } from '@repo/api/constants/sets'
-import { m } from '@repo/messages/paraglide/messages'
 import {
   Select,
   SelectContent,
@@ -26,24 +18,32 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@repo/ui/components/select'
+import { DESIGN_SYSTEM_METRICS_DEFAULT_TIME } from '@/constants/dashboard-list-windows'
 import { CONTROL_TRIGGER_SIZES, CONTROL_TRIGGER_WIDTHS } from '@repo/ui/constants/ui'
+import { DashboardMetricsTabs } from '@/components/dashboard/dashboard-metrics-tabs'
 import { TimeRangeFilter } from '@repo/ui/components/analytics/time-range-filter'
 import { StackedColumns } from '@repo/ui/components/analytics/stacked-columns'
 import { ActivityArea } from '@repo/ui/components/analytics/activity-area'
 import { EntityStack } from '@repo/ui/components/analytics/entity-stack'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { RankedBars } from '@repo/ui/components/analytics/ranked-bars'
+import { DASHBOARD_METRICS_TABS } from '@/constants/dashboard-tabs'
 import { StatTile } from '@repo/ui/components/analytics/stat-tile'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { TIME_RANGE_LABELS } from '@repo/ui/constants/time-range'
+import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
 import { designSystemPercent } from '@/lib/design-system-metrics'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
-import { TIME_RANGE_LABELS } from '@repo/ui/constants/analytics'
 import { dashboardMetricsViewOf } from '@/lib/dashboard-metrics'
+import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
 import { DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
+import { useDashboardTime } from '@/hooks/use-dashboard-time'
+import { dashboardWindowOf } from '@/lib/dashboard-filters'
 import { Panel } from '@repo/ui/components/overview/panel'
 import { DataTable } from '@repo/ui/components/data-table'
 import { TIME_RANGES } from '@repo/api/constants/ranges'
-import { dashboardWindowOf } from '@/lib/dashboard-rows'
+import { m } from '@repo/messages/paraglide/messages'
+import { valuesOf } from '@repo/api/constants/sets'
 import { useMemo } from 'react'
 
 export function DashboardMetricsEvents() {

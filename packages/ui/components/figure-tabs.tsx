@@ -1,4 +1,3 @@
-import { TabIndicator } from '#ui/components/tab-indicator'
 import {
   FIGURE_LINK_TILE_CLASS,
   FIGURE_TAB_CELL_ACTIVE_CLASS,
@@ -22,11 +21,13 @@ import {
   FIGURE_TABS_ROW_CLASS,
 } from '#ui/constants/tones'
 import { ICON_LIFT_CLASS, TAB_INDICATOR_VARIANTS } from '#ui/constants/ui'
-import { cn } from '#ui/lib/utils'
 import type { FigureTabsProps } from '#ui/types/interfaces/tones'
 import { ToggleGroup as ToggleGroupPrimitive } from 'radix-ui'
-import { useId } from 'react'
+import { SlideSnapshot } from '#ui/components/slide-snapshot'
+import { TabIndicator } from '#ui/components/tab-indicator'
 import type { CSSProperties } from 'react'
+import { cn } from '#ui/lib/utils'
+import { useId } from 'react'
 
 export function FigureTabs<T extends string>({
   items,
@@ -51,8 +52,10 @@ export function FigureTabs<T extends string>({
       }}
       aria-label={ariaLabel}
       data-tone={tone}
+      data-tab-track
       className={cn(rail ? FIGURE_TABS_RAIL_CLASS : FIGURE_TABS_ROW_CLASS, className)}
     >
+      <SlideSnapshot layoutId={lineId} value={value} />
       {items.map((item) => {
         const active = item.value === value
         const idleCell = item.disabled ? FIGURE_TAB_CELL_OFF_CLASS : FIGURE_TAB_CELL_IDLE_CLASS

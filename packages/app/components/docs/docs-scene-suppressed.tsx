@@ -1,12 +1,12 @@
-import { DocsSceneCreate } from '@/components/docs/docs-scene-create'
-import { DocsSceneSuppressedPage } from '@/components/docs/docs-scene-suppressed-page'
-import { DocsSceneWindow } from '@/components/docs/docs-scene-window'
-import { DASHBOARD_SUPPRESSION_FIELDS } from '@/constants/dashboard-lists'
 import {
   DASHBOARD_SUPPRESSION_ADD_DESCRIPTION,
   DASHBOARD_SUPPRESSION_ADD_TITLE,
 } from '@/constants/dashboard-mail-copy'
+import { DocsSceneSuppressedPage } from '@/components/docs/docs-scene-suppressed-page'
+import { DASHBOARD_SUPPRESSION_FIELDS } from '@/constants/dashboard-suppressed-lists'
 import { DOCS_SCENE_SUPPRESSION_VALUES, DOCS_SCENES } from '@/constants/docs-scenes'
+import { DocsSceneWindow } from '@/components/docs/docs-scene-window'
+import { DocsSceneCreate } from '@/components/docs/docs-scene-create'
 import type { DocsSceneSuppressedProps } from '@/types/types/docs'
 import { useMemo } from 'react'
 

@@ -45,6 +45,107 @@ export const SITE_SENDING_HOLDS_LINE = (): string =>
 
 export const SITE_CHANGELOG_SERVER: SiteChangelogRelease[] = [
   {
+    date: '2026-12-27',
+    version: '0.5.0',
+    title: () => m['site.changelog.releases.server050Title'](),
+    summary: () => m['site.changelog.releases.server050Summary'](),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () => m['site.changelog.notes.serverSoonerLead'](),
+        line: () => m['site.changelog.notes.serverSoonerLine'](),
+        to: docs('self-hosting'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () => m['site.changelog.notes.serverPackedLead'](),
+        line: () => m['site.changelog.notes.serverPackedLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () => m['site.changelog.notes.serverStopsLead'](),
+        line: () => m['site.changelog.notes.serverStopsLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () => m['site.changelog.notes.serverSaysSoLead'](),
+        line: () => m['site.changelog.notes.serverSaysSoLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () => m['site.changelog.notes.serverSlowAnswerLead'](),
+        line: () => m['site.changelog.notes.serverSlowAnswerLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () => m['site.changelog.notes.serverMigratesOnceLead'](),
+        line: () => m['site.changelog.notes.serverMigratesOnceLine']({ command: PRODUCT_SERVER_COMMAND }),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.fasterDashboardLead'](),
+        line: () => m['site.changelog.notes.fasterDashboardLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.fasterSendsLead'](),
+        line: () => m['site.changelog.notes.fasterSendsLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.fasterListsLead'](),
+        line: () => m['site.changelog.notes.fasterListsLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.AUDIENCES,
+        lead: () => m['site.changelog.notes.fasterMovesLead'](),
+        line: () => m['site.changelog.notes.fasterMovesLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.ownTabLead'](),
+        line: () => m['site.changelog.notes.ownTabLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.limitsTogetherLead'](),
+        line: () => m['site.changelog.notes.limitsTogetherLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.AUTOMATIONS,
+        lead: () => m['site.changelog.notes.runsOnceLead'](),
+        line: () => m['site.changelog.notes.runsOnceLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.oneKeyLead'](),
+        line: () => m['site.changelog.notes.oneKeyLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.AGENTS,
+        lead: () => m['site.changelog.notes.serverChatgptLead'](),
+        line: () =>
+          m['site.changelog.notes.serverChatgptLine']({ path: API_PATHS.DASHBOARD_MCP_CHATGPT }),
+        to: docs('mcp'),
+      },
+    ],
+  },
+  {
     date: '2026-12-23',
     version: SITE_SERVER_PUBLIC_ONLY_VERSION,
     published: '2026-12-23',

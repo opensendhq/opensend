@@ -4,7 +4,7 @@ import {
   SITE_CHANGELOG_SECONDS_PER_MINUTE,
 } from '@/constants/site-changelog-sets'
 import type { SiteChangelogRelease } from '@/types/interfaces/site-changelog'
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_FACTS } from '@/constants/docs-facts.generated'
 import { DASHBOARD_PICTURE_EDGE_MAX } from '@repo/api/constants/dashboard-images'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
@@ -354,7 +354,7 @@ export const SITE_CHANGELOG_SDK: SiteChangelogRelease[] = [
         area: SITE_CHANGELOG_AREAS.DEVELOPERS,
         lead: () => m['site.changelog.notes.sdkErrorsLead'](),
         line: () =>
-          m['site.changelog.notes.sdkErrorsLine']({ seconds: DOCS_INDEX.sdk.timeoutSeconds }),
+          m['site.changelog.notes.sdkErrorsLine']({ seconds: DOCS_FACTS.sdk.timeoutSeconds }),
         to: docs('errors'),
       },
       {
@@ -375,7 +375,7 @@ export const SITE_CHANGELOG_SDK: SiteChangelogRelease[] = [
         lead: () => m['site.changelog.notes.sdkSignaturesLead'](),
         line: () =>
           m['site.changelog.notes.sdkSignaturesLine']({
-            minutes: DOCS_INDEX.sdk.toleranceSeconds / SITE_CHANGELOG_SECONDS_PER_MINUTE,
+            minutes: DOCS_FACTS.sdk.toleranceSeconds / SITE_CHANGELOG_SECONDS_PER_MINUTE,
           }),
         to: docs('webhooks'),
       },
@@ -385,8 +385,8 @@ export const SITE_CHANGELOG_SDK: SiteChangelogRelease[] = [
         lead: () => m['site.changelog.notes.sdkEnvLead'](),
         line: () =>
           m['site.changelog.notes.sdkEnvLine']({
-            keyEnv: DOCS_INDEX.sdk.keyEnv,
-            urlEnv: DOCS_INDEX.sdk.urlEnv,
+            keyEnv: DOCS_FACTS.sdk.keyEnv,
+            urlEnv: DOCS_FACTS.sdk.urlEnv,
           }),
       },
     ],

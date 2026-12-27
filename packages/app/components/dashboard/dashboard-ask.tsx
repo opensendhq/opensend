@@ -1,33 +1,32 @@
-import { DashboardAskAnswer } from '@/components/dashboard/dashboard-ask-answer'
 import {
   DASHBOARD_ASK_ATTACH_LABEL,
   DASHBOARD_ASK_DETACH_LABEL,
-  DASHBOARD_ASK_FILE_REFUSED,
   DASHBOARD_ASK_FILES_HINT,
   DASHBOARD_ASK_TITLE,
-  dashboardAskFileUnopened,
 } from '@/constants/dashboard-ask'
-import { DESIGN_SYSTEM_ASK_SUGGESTIONS } from '@/constants/design-system-ask'
-import { DESIGN_SYSTEM_ASK_REPLY_COMPONENTS } from '@/constants/design-system-ask-replies'
+import {
+  DASHBOARD_ASK_FILE_REFUSED,
+  dashboardAskFileUnopened,
+} from '@/constants/dashboard-ask-file-copy'
 import {
   askAttachmentsOf,
   askFileAccept,
   askFileRead,
   askFilesChecked,
 } from '@/lib/dashboard-ask-files'
-import type {
-  DashboardAskAttached,
-  DashboardAskProps,
-} from '@/types/interfaces/design-system-ask'
-import { m } from '@repo/messages/paraglide/messages'
+import type { DashboardAskAttached, DashboardAskProps } from '@/types/interfaces/design-system-ask'
+import { DESIGN_SYSTEM_ASK_REPLY_COMPONENTS } from '@/constants/design-system-ask-replies'
+import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
+import { DASHBOARD_ASK_FILES_MAX } from '@repo/api/constants/dashboard-ask-files'
+import { DashboardAskAnswer } from '@/components/dashboard/dashboard-ask-answer'
+import { DESIGN_SYSTEM_ASK_SUGGESTIONS } from '@/constants/design-system-ask'
+import type { AskHistoryEntry } from '@repo/ui/types/interfaces/ask'
 import { AskPanel } from '@repo/ui/components/ask-panel'
+import { m } from '@repo/messages/paraglide/messages'
 import { ASK_ROLES } from '@repo/ui/constants/ask'
 import { formatBytes } from '@repo/ui/lib/files'
 import { toast } from '@repo/ui/lib/toast'
-import { DASHBOARD_ASK_FILES_MAX } from '@repo/api/constants/dashboard-ask-files'
 import { useState } from 'react'
-import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
-import type { AskHistoryEntry } from '@repo/ui/types/interfaces/ask'
 
 export function DashboardAsk({
   session,

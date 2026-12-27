@@ -79,7 +79,6 @@ import { dashboardHostOf } from '#api/lib/dashboard/host'
 import { workspaceRowOf } from '#api/lib/dashboard/workspace'
 import { PRODUCT_NAME } from '#api/constants/product-config'
 import { API_PATHS } from '#api/constants/api-paths'
-import { generateText, isStepCount, jsonSchema, tool } from 'ai'
 import type { ModelMessage } from 'ai'
 import { isoOf } from '#api/lib/dashboard/page'
 import { z } from 'zod'
@@ -277,8 +276,9 @@ const proposalOf = (turn: DashboardAskTurn): DashboardAskProposal | null => {
     : { ...turn.proposal, input }
 }
 
-const toolsFor = (connection: DashboardMcpConnection, turn: DashboardAskTurn) =>
-  Object.fromEntries(
+const toolsFor = async (connection: DashboardMcpConnection, turn: DashboardAskTurn) => {
+  const { jsonSchema, tool } = await import('#api/lib/dashboard/ask-sdk')
+  return Object.fromEntries(
     connection.tools.map((offered) => [
       offered.name,
       tool({
@@ -291,6 +291,7 @@ const toolsFor = (connection: DashboardMcpConnection, turn: DashboardAskTurn) =>
       }),
     ]),
   )
+}
 
 const resultOf = (data: unknown): Record<string, unknown> =>
   isRecord(data) ? data : { value: data }
@@ -425,6 +426,8 @@ export const answerAsk = async (
     asked: 0,
     inputs: [],
   }
+  const { generateText, isStepCount } = await import('#api/lib/dashboard/ask-sdk')
+  const tools = await toolsFor(connection, turn)
   let text = ''
   try {
     const answer = await generateText({
@@ -439,7 +442,7 @@ export const answerAsk = async (
         files: files.length > 0,
       }),
       messages: modelMessagesOf(messages, parts),
-      tools: toolsFor(connection, turn),
+      tools,
       stopWhen: isStepCount(DASHBOARD_ASK_STEPS_MAX),
       maxOutputTokens: files.length > 0 ? DASHBOARD_ASK_FILE_TOKENS_MAX : DASHBOARD_ASK_TOKENS_MAX,
       temperature: DASHBOARD_ASK_TEMPERATURE,

@@ -1,5 +1,9 @@
 import { APP_PATHS } from '#api/constants/app-paths'
 import { DASHBOARD_LIMIT_IDS } from '#api/constants/dashboard'
+import {
+  DASHBOARD_NOTICE_NEAR_SHARE,
+  DASHBOARD_NOTICE_RENEWAL_AHEAD_DAYS,
+} from '#api/constants/dashboard-notice-marks'
 import { DASHBOARD_PLANS, DASHBOARD_SELF_HOSTED_PLAN_NAME } from '#api/constants/dashboard-plans'
 import { DASHBOARD_BILLING_INTERVALS, DASHBOARD_PLAN_IDS } from '#api/constants/dashboard-sets'
 import { PRODUCT_NAME } from '#api/constants/product-config'
@@ -120,8 +124,6 @@ export const DASHBOARD_NOTICE_ID_LENGTH: number = 24
 
 export const DASHBOARD_NOTICE_MARK_JOIN: string = '\n'
 
-export const DASHBOARD_NOTICE_NEAR_SHARE: number = 0.8
-
 export const DASHBOARD_NOTICES_PER_TICK: number = 50
 
 export const DASHBOARD_NOTICE_LEASE_MS: number = 300_000
@@ -131,8 +133,6 @@ export const DASHBOARD_NOTICE_TICK_MS: number = 20_000
 export const DASHBOARD_NOTICE_TRIES: number = 5
 
 export const DASHBOARD_NOTICE_DAY_MS: number = 86_400_000
-
-export const DASHBOARD_NOTICE_KEEP_MS: number = 40 * 86_400_000
 
 export const DASHBOARD_NOTICE_DATE_LOCALE: string = 'en-GB'
 
@@ -250,8 +250,6 @@ export const DASHBOARD_NOTICE_LIMITS: Partial<Record<DashboardLimitId, Dashboard
 }
 
 export const dashboardNoticeTeamOf = (workspace: string): string => `the team of ${workspace}`
-
-export const DASHBOARD_NOTICE_RENEWAL_AHEAD_DAYS: number = 7
 
 export const DASHBOARD_NOTICE_RENEWAL_AHEAD_MS: number =
   DASHBOARD_NOTICE_RENEWAL_AHEAD_DAYS * DASHBOARD_NOTICE_DAY_MS

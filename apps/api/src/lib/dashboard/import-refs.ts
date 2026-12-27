@@ -13,13 +13,10 @@ export const importedIdOf = async (
   kind: DashboardImportResource,
   externalId: string,
 ): Promise<string | null> => {
-  for (const source of valuesOf(DASHBOARD_IMPORT_SOURCE_IDS)) {
-    const ref = await store.get(
-      DASHBOARD_COLLECTIONS.IMPORT_REFS,
-      workspaceId,
-      importRefId(source, kind, externalId),
-    )
-    if (ref?.localId) return ref.localId
-  }
-  return null
+  const ids = valuesOf(DASHBOARD_IMPORT_SOURCE_IDS).map((source) =>
+    importRefId(source, kind, externalId),
+  )
+  const refs = await store.getMany(DASHBOARD_COLLECTIONS.IMPORT_REFS, workspaceId, ids)
+  const held = new Map(refs.map((ref) => [ref.id, ref.localId]))
+  return ids.map((id) => held.get(id)).find(Boolean) ?? null
 }

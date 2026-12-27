@@ -18,6 +18,7 @@ import {
   DASHBOARD_KEY_ACCESS,
   DASHBOARD_MODES,
 } from '#api/constants/dashboard-sets'
+import { DASHBOARD_KEY_USED_STAMP_MS } from '#api/constants/dashboard-trips'
 import { keyRequestsPort } from '#api/lib/dashboard/key-requests'
 import { dashboardPorts } from '#api/lib/dashboard/ports'
 import { demoSeed } from '#api/lib/dashboard/seed'
@@ -41,9 +42,9 @@ const counting = (allowed: number) => {
   return { keys, limiter }
 }
 
-const worldOf = async (env: DashboardEnv) => {
+const worldOf = async (env: DashboardEnv, clock = { now: NOW }) => {
   const store = memoryDashboardStore(demoSeed(NOW))
-  const base = { ...dashboardPorts(), now: () => NOW }
+  const base = { ...dashboardPorts(), now: () => clock.now }
   await store.put(DASHBOARD_COLLECTIONS.API_KEYS, {
     id: 'key_limits',
     workspaceId: WORKSPACE,
@@ -75,7 +76,8 @@ const worldOf = async (env: DashboardEnv) => {
   const logs = async () =>
     (await store.list(DASHBOARD_COLLECTIONS.LOGS, { workspaceId: WORKSPACE, limit: 500, offset: 0 }))
       .total
-  return { call, logs }
+  const used = async () => (await store.get(DASHBOARD_COLLECTIONS.API_KEYS, WORKSPACE, 'key_limits'))?.lastUsedAt
+  return { call, logs, used }
 }
 
 describe('the requests of API keys', () => {
@@ -100,6 +102,20 @@ describe('the requests of API keys', () => {
   test('a Worker without the binding, such as a server of one\'s own, sets no limit', async () => {
     const world = await worldOf({})
     for (let index = 0; index < 5; index += 1) expect((await world.call()).status).toBe(200)
+  })
+
+  test('a key says when it was last used to the minute, so a busy one is not written for every request', async () => {
+    const clock = { now: NOW }
+    const world = await worldOf({}, clock)
+    expect(await world.used()).toBeNull()
+    await world.call()
+    expect(await world.used()).toBe(NOW)
+    clock.now = NOW + DASHBOARD_KEY_USED_STAMP_MS - 1
+    await world.call()
+    expect(await world.used()).toBe(NOW)
+    clock.now = NOW + DASHBOARD_KEY_USED_STAMP_MS
+    await world.call()
+    expect(await world.used()).toBe(NOW + DASHBOARD_KEY_USED_STAMP_MS)
   })
 
   test('a limiter that fails lets the request through', async () => {

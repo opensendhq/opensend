@@ -22,7 +22,6 @@ import {
 import { DOCS_EFFECT_BADGES, DOCS_EFFECT_LABELS, docsSdkTakesId } from '@/constants/docs-faces'
 import { useDocsScroll } from '@/hooks/use-docs-scroll'
 import { docsCrumbsOf, docsFieldSections, docsPlaceOf, docsReturnsNote } from '@/lib/docs'
-import { docsMethodMarkdown } from '@/lib/docs-markdown'
 import type { DocsMethodPageProps } from '@/types/interfaces/docs'
 import { Play } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
@@ -62,7 +61,11 @@ export function DocsMethodPage({ method, face, resource }: DocsMethodPageProps) 
               className="overflow-hidden"
             />
             <DocsCopyPage
-              markdown={(origin) => docsMethodMarkdown(method, resource, origin, face)}
+              markdown={(origin) =>
+                import('@/lib/docs-markdown').then((file) =>
+                  file.docsMethodMarkdown(method, resource, origin, face),
+                )
+              }
             />
           </div>
           <h1 className={cn(DOCS_TITLE_CLASS, 'mt-4')}>{method.title}</h1>

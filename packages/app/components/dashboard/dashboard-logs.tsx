@@ -1,49 +1,50 @@
 import {
-  DASHBOARD_FILTER_ALL,
-  DASHBOARD_LOG_METHOD_FILTERS,
-  DASHBOARD_LOG_RANGE,
-  DASHBOARD_LOG_STATUS_FILTERS,
-  DASHBOARD_LOG_TIME,
-  dashboardEmpty,
-} from '@/constants/dashboard-lists'
-import {
   DASHBOARD_LOG_ALL_KEYS,
   DASHBOARD_LOG_OBJECT_CLEAR,
   DASHBOARD_LOG_OBJECT_LABEL,
   DASHBOARD_LOG_PARAMS,
-} from '@/constants/dashboard-logs'
-import {
   DASHBOARD_LOGS_DESCRIPTION,
   DASHBOARD_LOGS_SEARCH_LABEL,
   DASHBOARD_LOGS_SEARCH_PLACEHOLDER,
 } from '@/constants/dashboard-logs'
+import {
+  DASHBOARD_LOG_RANGE,
+  DASHBOARD_LOG_TIME,
+  DASHBOARD_LIST_LIMIT,
+} from '@/constants/dashboard-list-windows'
+import {
+  DASHBOARD_LOG_METHOD_FILTERS,
+  DASHBOARD_LOG_STATUS_FILTERS,
+} from '@/constants/dashboard-log-lists'
 import { DASHBOARD_HTTP_METHODS, DASHBOARD_LOG_OUTCOMES } from '@repo/api/constants/dashboard-sets'
 import { DASHBOARD_LOG_COLUMNS, DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
 import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
-import { dashboardFilterOf, dashboardWindowOf, logRowOf } from '@/lib/dashboard-rows'
-import { DASHBOARD_LIST_LIMIT, DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
 import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
-import { m } from '@repo/messages/paraglide/messages'
+import { DASHBOARD_FILTER_ALL, dashboardEmpty } from '@/constants/dashboard-lists'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { TimeRangeFilter } from '@repo/ui/components/analytics/time-range-filter'
+import { dashboardFilterOf, dashboardWindowOf } from '@/lib/dashboard-filters'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { DashboardPager } from '@/components/dashboard/dashboard-pager'
 import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
+import { TIME_RANGE_LABELS } from '@repo/ui/constants/time-range'
 import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
 import { useDashboardExport } from '@/hooks/use-dashboard-export'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
-import { TIME_RANGE_LABELS } from '@repo/ui/constants/analytics'
 import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
 import { SearchField } from '@repo/ui/components/search-field'
+import { DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
 import { useDashboardTime } from '@/hooks/use-dashboard-time'
 import { useDashboardList } from '@/hooks/use-dashboard-list'
 import { FilterChip } from '@repo/ui/components/filter-chip'
 import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
 import { DataTable } from '@repo/ui/components/data-table'
+import { m } from '@repo/messages/paraglide/messages'
 import { valuesOf } from '@repo/api/constants/sets'
-import { useMemo } from 'react'
+import { logRowOf } from '@/lib/dashboard-log-rows'
 import { useSearchParams } from 'react-router'
 import { Cube } from '@phosphor-icons/react'
+import { useMemo } from 'react'
 
 export function DashboardLogs() {
   const logColumns = useMemo(() => DASHBOARD_LOG_COLUMNS(), [])

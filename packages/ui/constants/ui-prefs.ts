@@ -1,10 +1,6 @@
-import type { UiPrefKeys, UiPrefWriteModes } from '#ui/types/interfaces/ui-prefs'
+import type { UiPrefWriteModes } from '#ui/types/interfaces/ui-prefs'
 
 export const UI_PREFS_STORAGE_KEY: string = 'app:ui-prefs'
-
-export const UI_PREF_KEYS: UiPrefKeys = {
-  SIDEBAR_OPEN: 'sidebar.open',
-}
 
 export const UI_PREF_PANEL_PREFIX: string = 'panels.'
 

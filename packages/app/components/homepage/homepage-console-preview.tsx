@@ -1,8 +1,3 @@
-import { HomepageConsoleMetrics } from '@/components/homepage/homepage-console-metrics'
-import { DASHBOARD_SCREENS, DESIGN_SYSTEM_SHELL_DEMO_NAV } from '@/constants/dashboard'
-import { DASHBOARD_TEMPLATE_COLUMNS, dashboardEmpty } from '@/constants/dashboard-lists'
-import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
-import { HOMEPAGE_CONSOLE_SWAP } from '@/constants/homepage'
 import {
   HOMEPAGE_CONSOLE_DESCRIPTIONS,
   HOMEPAGE_CONSOLE_DOMAIN,
@@ -19,28 +14,33 @@ import {
   HOMEPAGE_TEMPLATE_ROWS,
   homepageAutomationRows,
 } from '@/constants/homepage-console-lists'
+import { HomepageConsoleMetrics } from '@/components/homepage/homepage-console-metrics'
+import { DASHBOARD_SCREENS, DESIGN_SYSTEM_SHELL_DEMO_NAV } from '@/constants/dashboard'
+import { DASHBOARD_TEMPLATE_COLUMNS } from '@/constants/dashboard-template-lists'
 import type { HomepageConsolePreviewProps } from '@/types/interfaces/homepage'
-import { m } from '@repo/messages/paraglide/messages'
-import { DataTable } from '@repo/ui/components/data-table'
-import { Panel } from '@repo/ui/components/overview/panel'
-import { ProductLogo } from '@repo/ui/components/product-logo'
-import { Reveal } from '@repo/ui/components/reveal'
-import { ShellNav } from '@repo/ui/components/shell/shell-nav'
-import { ShellPage } from '@repo/ui/components/shell/shell-page'
 import { ShellSidebar } from '@repo/ui/components/shell/shell-sidebar'
-import { Timeline } from '@repo/ui/components/timeline'
+import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
+import { ShellPage } from '@repo/ui/components/shell/shell-page'
+import { ShellNav } from '@repo/ui/components/shell/shell-nav'
+import { ProductLogo } from '@repo/ui/components/product-logo'
+import { dashboardEmpty } from '@/constants/dashboard-lists'
+import { HOMEPAGE_CONSOLE_SWAP } from '@/constants/homepage'
 import { FigureContext } from '@repo/ui/lib/figure-context'
+import { Panel } from '@repo/ui/components/overview/panel'
+import { DataTable } from '@repo/ui/components/data-table'
+import { Timeline } from '@repo/ui/components/timeline'
+import { m } from '@repo/messages/paraglide/messages'
+import { Reveal } from '@repo/ui/components/reveal'
 import { cn } from '@repo/ui/lib/utils'
 import { useMemo } from 'react'
 
-export function HomepageConsolePreview({
-  view,
-  frameless = false,
-}: HomepageConsolePreviewProps) {
+export function HomepageConsolePreview({ view, frameless = false }: HomepageConsolePreviewProps) {
   const designSystemShellDemoNav = useMemo(() => DESIGN_SYSTEM_SHELL_DEMO_NAV(), [])
   const screen = HOMEPAGE_CONSOLE_SCREENS[view]
   const title =
-    view === HOMEPAGE_CONSOLE_VIEWS.DOMAINS ? HOMEPAGE_CONSOLE_DOMAIN : DASHBOARD_PAGE_TITLES[screen]?.()
+    view === HOMEPAGE_CONSOLE_VIEWS.DOMAINS
+      ? HOMEPAGE_CONSOLE_DOMAIN
+      : DASHBOARD_PAGE_TITLES[screen]?.()
 
   return (
     <div

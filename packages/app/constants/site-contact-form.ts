@@ -17,7 +17,6 @@ import {
 } from '@repo/api/constants/dashboard-support'
 import type { DashboardSupportTopic } from '@repo/api/types/types/dashboard-support'
 import { DASHBOARD_REFUSALS } from '@repo/api/constants/dashboard-sets'
-import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
 import { EMAIL } from '@repo/ui/constants/lib'
 
@@ -55,10 +54,6 @@ export const SITE_CONTACT_TOPICS: SiteContactTopic[] = [
 ]
 
 export const SITE_CONTACT_FIRST_TOPIC: DashboardSupportTopic = DASHBOARD_SUPPORT_TOPICS.QUESTION
-
-export const SITE_CONTACT_TOPIC_PARAM: string = 'topic'
-
-export const SITE_CONTACT_FORM_ID: string = 'write'
 
 export const SITE_CONTACT_QUERY_KEY: readonly string[] = ['site', 'support-options']
 
@@ -103,6 +98,3 @@ export const siteContactProblems = (draft: SiteContactDraft): SiteContactProblem
       ? ''
       : m['site.contactForm.messageShort']({ count: DASHBOARD_SUPPORT_MESSAGE_MIN }),
 })
-
-export const siteContactPath = (topic: DashboardSupportTopic): string =>
-  `${APP_PATHS.CONTACT}?${SITE_CONTACT_TOPIC_PARAM}=${topic}#${SITE_CONTACT_FORM_ID}`

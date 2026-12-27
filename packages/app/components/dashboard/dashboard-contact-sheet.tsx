@@ -1,5 +1,4 @@
 import {
-  DASHBOARD_PEOPLE_AUDIENCES_LIMIT,
   DASHBOARD_PROPERTY_HINTS,
   DASHBOARD_PROPERTY_SET_FIELDS,
   dashboardAudienceOptions,
@@ -7,13 +6,6 @@ import {
   dashboardUnsubscribeReasonLine,
   propertyValueOf,
 } from '@/constants/dashboard-people'
-import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
-import { DASHBOARD_TOPIC_CHOICES } from '@repo/api/constants/dashboard-people'
-import { m } from '@repo/messages/paraglide/messages'
-import { Switch } from '@repo/ui/components/switch'
-import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
-import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
-import type { DashboardContactSheetProps } from '@/types/interfaces/dashboard-people'
 import {
   BellRinging,
   BellSlash,
@@ -24,21 +16,6 @@ import {
   Warning,
   X,
 } from '@phosphor-icons/react'
-import { EmptySlot } from '@repo/ui/components/empty-slot'
-import { EMPTY_SLOT_SIZES } from '@repo/ui/constants/ui'
-import { DASHBOARD_CONTACT_STATUSES } from '@repo/api/constants/dashboard-sets'
-import { EscapeCloseButton } from '@repo/ui/components/escape-close-button'
-import { DASHBOARD_CONTACT_LOOKS, DASHBOARD_FIELD_NONE } from '@/constants/dashboard-lists'
-import { SectionHeading } from '@repo/ui/components/section-heading'
-import { useDashboard } from '@repo/client/providers/dashboard-provider'
-import { PropertyList } from '@repo/ui/components/property-list'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ScrollFade } from '@repo/ui/components/scroll-fade'
-import { Skeleton } from '@repo/ui/components/skeleton'
-import { dashboardFailed } from '@/lib/dashboard-toasts'
-import { Button } from '@repo/ui/components/button'
-import { Notice } from '@repo/ui/components/notice'
-import { Badge } from '@repo/ui/components/badge'
 import {
   Sheet,
   SheetClose,
@@ -46,6 +23,30 @@ import {
   SheetDescription,
   SheetTitle,
 } from '@repo/ui/components/sheet'
+import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
+import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
+import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
+import type { DashboardContactSheetProps } from '@/types/interfaces/dashboard-people'
+import { DASHBOARD_PEOPLE_AUDIENCES_LIMIT } from '@/constants/dashboard-list-windows'
+import { DASHBOARD_CONTACT_STATUSES } from '@repo/api/constants/dashboard-sets'
+import { DASHBOARD_TOPIC_CHOICES } from '@repo/api/constants/dashboard-people'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { DASHBOARD_CONTACT_LOOKS } from '@/constants/dashboard-people-lists'
+import { EscapeCloseButton } from '@repo/ui/components/escape-close-button'
+import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { SectionHeading } from '@repo/ui/components/section-heading'
+import { DASHBOARD_FIELD_NONE } from '@/constants/dashboard-lists'
+import { PropertyList } from '@repo/ui/components/property-list'
+import { ScrollFade } from '@repo/ui/components/scroll-fade'
+import { EmptySlot } from '@repo/ui/components/empty-slot'
+import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { EMPTY_SLOT_SIZES } from '@repo/ui/constants/ui'
+import { Skeleton } from '@repo/ui/components/skeleton'
+import { m } from '@repo/messages/paraglide/messages'
+import { Switch } from '@repo/ui/components/switch'
+import { Notice } from '@repo/ui/components/notice'
+import { Button } from '@repo/ui/components/button'
+import { Badge } from '@repo/ui/components/badge'
 import { toast } from '@repo/ui/lib/toast'
 import { useMemo, useState } from 'react'
 
@@ -86,7 +87,10 @@ export function DashboardContactSheet({ contactId, onClose }: DashboardContactSh
       onSuccess: (saved) => {
         refresh()
         toast.success(m['dashboard.contactSheet.addedToAudience'](), {
-          description: m['dashboard.contactSheet.isInNow']({ email: saved.email, length: saved.audienceIds.length }),
+          description: m['dashboard.contactSheet.isInNow']({
+            email: saved.email,
+            length: saved.audienceIds.length,
+          }),
         })
       },
       onError: dashboardFailed(m['dashboard.contactSheet.notAddedToAudience']()),
@@ -108,20 +112,28 @@ export function DashboardContactSheet({ contactId, onClose }: DashboardContactSh
       onSuccess: (saved) => {
         refresh()
         const subscribed = saved.status === DASHBOARD_CONTACT_STATUSES.SUBSCRIBED
-        toast.success(subscribed ? m['dashboard.contactSheet.contactSubscribed']() : m['dashboard.contactSheet.contactUnsubscribed'](), {
-          description: subscribed
-            ? m['dashboard.contactSheet.getsBroadcastsAgain']({ email: saved.email })
-            : m['dashboard.contactSheet.getsNoMoreBroadcasts']({ email: saved.email }),
-        })
+        toast.success(
+          subscribed
+            ? m['dashboard.contactSheet.contactSubscribed']()
+            : m['dashboard.contactSheet.contactUnsubscribed'](),
+          {
+            description: subscribed
+              ? m['dashboard.contactSheet.getsBroadcastsAgain']({ email: saved.email })
+              : m['dashboard.contactSheet.getsNoMoreBroadcasts']({ email: saved.email }),
+          },
+        )
       },
       onError: dashboardFailed(m['dashboard.contactSheet.contactNotChanged']()),
     }),
   )
   const change = useMutation(
     api.contacts.update.mutationOptions({
-      onSuccess: () => {
+      onSuccess: (next) => {
+        queryClient.setQueryData(api.contacts.get.queryKey({ id: next.id }), next)
         refresh()
-        toast.success(m['dashboard.contactSheet.contactUpdated'](), { description: m['dashboard.contactSheet.itHoldsInEvery']() })
+        toast.success(m['dashboard.contactSheet.contactUpdated'](), {
+          description: m['dashboard.contactSheet.itHoldsInEvery'](),
+        })
       },
       onError: dashboardFailed(m['dashboard.contactSheet.contactNotChanged2']()),
     }),
@@ -132,7 +144,9 @@ export function DashboardContactSheet({ contactId, onClose }: DashboardContactSh
         refresh()
         setRemoving(false)
         onClose()
-        toast.success(m['dashboard.contactSheet.contactDeleted'](), { description: m['dashboard.contactSheet.theyAreGoneFrom']() })
+        toast.success(m['dashboard.contactSheet.contactDeleted'](), {
+          description: m['dashboard.contactSheet.theyAreGoneFrom'](),
+        })
       },
       onError: dashboardFailed(m['dashboard.contactSheet.contactNotDeleted']()),
     }),
@@ -153,7 +167,7 @@ export function DashboardContactSheet({ contactId, onClose }: DashboardContactSh
       }}
     >
       <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-[560px]">
-        <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b pl-4 pr-2">
+        <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b pr-2 pl-4">
           <SheetTitle className="min-w-0 truncate text-sm font-semibold">
             {data?.email ?? m['dashboard.contactSheet.contact']()}
           </SheetTitle>
@@ -178,7 +192,7 @@ export function DashboardContactSheet({ contactId, onClose }: DashboardContactSh
                   {DASHBOARD_CONTACT_LOOKS()[data.status].label}
                 </Badge>
                 {data.unsubscribeReason ? (
-                  <span className="text-muted-foreground min-w-0 truncate text-support">
+                  <span className="text-muted-foreground text-support min-w-0 truncate">
                     {dashboardUnsubscribeReasonLine(data.unsubscribeReason)}
                   </span>
                 ) : null}
@@ -197,7 +211,9 @@ export function DashboardContactSheet({ contactId, onClose }: DashboardContactSh
                   }
                 >
                   {subscribed ? <BellSlash /> : <BellRinging />}
-                  {(subscribed ? m['dashboard.contactSheet.unsubscribe']() : m['dashboard.contactSheet.subscribeAgain']())}
+                  {subscribed
+                    ? m['dashboard.contactSheet.unsubscribe']()
+                    : m['dashboard.contactSheet.subscribeAgain']()}
                 </Button>
                 <Button
                   size="sm"
@@ -225,13 +241,15 @@ export function DashboardContactSheet({ contactId, onClose }: DashboardContactSh
                     {joined.map((audience) => (
                       <li
                         key={audience.id}
-                        className="bg-card flex items-center justify-between gap-2 rounded-lg border py-1.5 pl-3 pr-1.5"
+                        className="bg-card flex items-center justify-between gap-2 rounded-lg border py-1.5 pr-1.5 pl-3"
                       >
-                        <span className="min-w-0 truncate text-support">{audience.name}</span>
+                        <span className="text-support min-w-0 truncate">{audience.name}</span>
                         <Button
                           size="iconCompact"
                           variant="ghost"
-                          aria-label={m['dashboard.contactSheet.removeFrom']({ name: audience.name })}
+                          aria-label={m['dashboard.contactSheet.removeFrom']({
+                            name: audience.name,
+                          })}
                           disabled={leave.isPending}
                           onClick={() => leave.mutate({ id: audience.id, contact: data.id })}
                         >
@@ -252,7 +270,11 @@ export function DashboardContactSheet({ contactId, onClose }: DashboardContactSh
                         }
                       }}
                       options={[
-                        { value: DASHBOARD_FIELD_NONE, label: m['dashboard.contactSheet.addToAudience2'](), description: '' },
+                        {
+                          value: DASHBOARD_FIELD_NONE,
+                          label: m['dashboard.contactSheet.addToAudience2'](),
+                          description: '',
+                        },
                         ...dashboardAudienceOptions(open),
                       ]}
                     />
@@ -264,15 +286,18 @@ export function DashboardContactSheet({ contactId, onClose }: DashboardContactSh
                   <SectionHeading title={m['dashboard.contactSheet.topics']()} />
                   <ul className="grid gap-1.5">
                     {choices.map((topic) => {
+                      const wanted = change.isPending
+                        ? change.variables.topics?.[topic.id]
+                        : undefined
                       const on =
-                        (data.topics[topic.id] ?? topic.defaultSubscription) ===
+                        (wanted ?? data.topics[topic.id] ?? topic.defaultSubscription) ===
                         DASHBOARD_TOPIC_CHOICES.OPT_IN
                       return (
                         <li
                           key={topic.id}
                           className="bg-card flex items-center justify-between gap-3 rounded-lg border px-3 py-2"
                         >
-                          <span className="min-w-0 truncate text-support">{topic.name}</span>
+                          <span className="text-support min-w-0 truncate">{topic.name}</span>
                           <Switch
                             aria-label={m['dashboard.contactSheet.gets']({ name: topic.name })}
                             checked={on}
@@ -317,9 +342,9 @@ export function DashboardContactSheet({ contactId, onClose }: DashboardContactSh
                     {properties.map(([name, value]) => (
                       <li
                         key={name}
-                        className="bg-card flex items-center justify-between gap-2 rounded-lg border py-1.5 pl-3 pr-1.5"
+                        className="bg-card flex items-center justify-between gap-2 rounded-lg border py-1.5 pr-1.5 pl-3"
                       >
-                        <span className="min-w-0 truncate text-support">
+                        <span className="text-support min-w-0 truncate">
                           <span className="text-muted-foreground">{name}</span> {String(value)}
                         </span>
                         <Button
@@ -327,7 +352,9 @@ export function DashboardContactSheet({ contactId, onClose }: DashboardContactSh
                           variant="ghost"
                           aria-label={m['dashboard.contactSheet.remove']({ name })}
                           disabled={change.isPending}
-                          onClick={() => change.mutate({ id: data.id, properties: { [name]: null } })}
+                          onClick={() =>
+                            change.mutate({ id: data.id, properties: { [name]: null } })
+                          }
                         >
                           <X />
                         </Button>
@@ -353,7 +380,9 @@ export function DashboardContactSheet({ contactId, onClose }: DashboardContactSh
           const known = definitions.data?.data.find((definition) => definition.key === key)
           const value = propertyValueOf(known?.type, values.value ?? '')
           if (value === undefined && known) {
-            toast.error(m['dashboard.contactSheet.propertyNotSet'](), { description: DASHBOARD_PROPERTY_HINTS[known.type]?.() })
+            toast.error(m['dashboard.contactSheet.propertyNotSet'](), {
+              description: DASHBOARD_PROPERTY_HINTS[known.type]?.(),
+            })
             return Promise.reject(new Error(DASHBOARD_PROPERTY_HINTS[known.type]?.()))
           }
           return change.mutateAsync({ id: data.id, properties: { [key]: value ?? '' } })
@@ -362,7 +391,9 @@ export function DashboardContactSheet({ contactId, onClose }: DashboardContactSh
       <DashboardRemoveDialog
         open={removing}
         onOpenChange={setRemoving}
-        title={m['dashboard.contactSheet.delete2']({ value: data?.email ?? m['dashboard.contactSheet.thisContact']() })}
+        title={m['dashboard.contactSheet.delete2']({
+          value: data?.email ?? m['dashboard.contactSheet.thisContact'](),
+        })}
         description={m['dashboard.contactSheet.theyLeaveTheWorkspace']()}
         actionLabel={m['dashboard.contactSheet.deleteContact']()}
         busy={remove.isPending}

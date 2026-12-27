@@ -6,37 +6,33 @@ import {
   DASHBOARD_DOMAINS_SEARCH_LABEL,
   DASHBOARD_DOMAINS_SEARCH_PLACEHOLDER,
   DASHBOARD_DOMAINS_STATUS_LABEL,
+  DASHBOARD_DNS_CONNECTIONS_OPEN,
+  DASHBOARD_DOMAIN_CHECK_AGAIN,
 } from '@/constants/dashboard-domain-copy'
 import {
   DASHBOARD_DOMAIN_FIELDS,
   DASHBOARD_DOMAIN_STATUS_FILTERS,
-  DASHBOARD_FILTER_ALL,
   DASHBOARD_REGION_FILTERS,
-  dashboardEmpty,
-} from '@/constants/dashboard-lists'
+} from '@/constants/dashboard-domain-lists'
 import { DASHBOARD_DOMAIN_COLUMNS, DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
 import { DASHBOARD_DOMAIN_STATUSES, DASHBOARD_REGIONS } from '@repo/api/constants/dashboard-sets'
-import { m } from '@repo/messages/paraglide/messages'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { DashboardDnsConnections } from '@/components/dashboard/dashboard-dns-connections'
+import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
 import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
 import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
-import { DashboardDnsConnections } from '@/components/dashboard/dashboard-dns-connections'
-import { DASHBOARD_DNS_CONNECTIONS_OPEN } from '@/constants/dashboard-domain-copy'
-import { MenuActionItem } from '@repo/ui/components/menu-action-item'
-import { ArrowsClockwise, GlobeSimple, Trash } from '@phosphor-icons/react'
-import { useMemo, useState } from 'react'
-import { DASHBOARD_DOMAIN_CHECK_AGAIN } from '@/constants/dashboard-domain-copy'
-import { dashboardActionsColumn } from '@/constants/dashboard-columns'
-import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
-import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
-import { useDashboardDomainActions } from '@/hooks/use-dashboard-domain-actions'
-import type { DashboardDomainItem } from '@/types/interfaces/dashboard'
+import { DASHBOARD_FILTER_ALL, dashboardEmpty } from '@/constants/dashboard-lists'
 import { DashboardKeyAction } from '@/components/dashboard/dashboard-key-action'
+import { useDashboardDomainActions } from '@/hooks/use-dashboard-domain-actions'
+import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
+import { ArrowsClockwise, GlobeSimple, Trash } from '@phosphor-icons/react'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { useDesignSystemCreate } from '@/hooks/use-design-system-create'
 import { DashboardPager } from '@/components/dashboard/dashboard-pager'
-import { dashboardFilterOf, domainRowOf } from '@/lib/dashboard-rows'
+import type { DashboardDomainItem } from '@/types/interfaces/dashboard'
+import { dashboardActionsColumn } from '@/constants/dashboard-columns'
+import { MenuActionItem } from '@repo/ui/components/menu-action-item'
 import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
 import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
 import { useDashboardExport } from '@/hooks/use-dashboard-export'
@@ -45,11 +41,15 @@ import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
 import { SearchField } from '@repo/ui/components/search-field'
 import { useDashboardList } from '@/hooks/use-dashboard-list'
 import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
+import { dashboardFilterOf } from '@/lib/dashboard-filters'
 import { DataTable } from '@repo/ui/components/data-table'
+import { domainRowOf } from '@/lib/dashboard-domain-rows'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { m } from '@repo/messages/paraglide/messages'
 import { valuesOf } from '@repo/api/constants/sets'
 import { domainPace } from '@/lib/dashboard-live'
 import { toast } from '@repo/ui/lib/toast'
+import { useMemo, useState } from 'react'
 
 export function DashboardDomains() {
   const domainColumns = useMemo(() => DASHBOARD_DOMAIN_COLUMNS(), [])

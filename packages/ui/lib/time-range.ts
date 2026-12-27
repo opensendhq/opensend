@@ -1,5 +1,4 @@
 import {
-  DAY_KEY_PATTERN,
   TIME_PRESET_DAYS,
   TIME_PRESET_LIST,
   TIME_RANGES,
@@ -15,7 +14,7 @@ import type {
   TimeRangeSpan,
 } from '#ui/types/interfaces/analytics'
 
-const isDay = (value: string): boolean => DAY_KEY_PATTERN.test(value) && Boolean(parseDay(value))
+const isDay = (value: string): boolean => Boolean(parseDay(value))
 
 export const timeFilterOf = (values: TimeFilterValues, fallback: TimePreset): TimeFilterValue => {
   if (values.range !== TIME_RANGES.CUSTOM) return { range: values.range }

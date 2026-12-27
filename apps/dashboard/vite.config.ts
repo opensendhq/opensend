@@ -1,46 +1,20 @@
 import { reactRouter } from '@react-router/dev/vite'
 import tailwindcss from '@tailwindcss/vite'
-import { readdir, readFile } from 'node:fs/promises'
-import { fileURLToPath } from 'node:url'
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig } from 'vite'
+import {
+  browsers,
+  keyedMessagesInBuild,
+  logosByFile,
+  messagesByFile,
+  openingInPage,
+  pixelStartInPage,
+  sharedByPages,
+  usedIconWeightsOnly,
+} from '../../packages/app/vite.config.ts'
 
-const messagesDir = fileURLToPath(
-  new URL('../../packages/messages/paraglide/messages/', import.meta.url),
-)
+const appBoot = /\/app\/(?:root|entry\.client)\.tsx/
 
-const keyedMessagesPath = fileURLToPath(
-  new URL('../../packages/client/constants/keyed-messages.ts', import.meta.url),
-)
-
-const keyedMessagePrefix = 'errors.dashboard.'
-
-const messageExportName = / as "([^"]+)" \}$/gm
-
-const keyedMessagesInBuild = (): Plugin => ({
-  name: 'keyed-messages-in-build',
-  apply: 'build',
-  async load(id) {
-    if (id !== keyedMessagesPath) return null
-    const files = (await readdir(messagesDir)).filter((file) => file.endsWith('.js'))
-    const sources = await Promise.all(
-      files.map((file) => readFile(`${messagesDir}${file}`, 'utf8')),
-    )
-    const exported = sources.flatMap((source) =>
-      [...source.matchAll(messageExportName)].map((match) => match[1]),
-    )
-    const keys = [...new Set(exported)].filter((key) => key.startsWith(keyedMessagePrefix))
-    if (keys.length === 0) {
-      throw new Error(
-        `keyed-messages-in-build: no "${keyedMessagePrefix}" messages in ${messagesDir}`,
-      )
-    }
-    const entries = keys.map((key) => `  ${JSON.stringify(key)}: m[${JSON.stringify(key)}],`)
-    return [
-      "import { m } from '@repo/messages/paraglide/messages'",
-      `export const KEYED_MESSAGES = {\n${entries.join('\n')}\n}`,
-    ].join('\n')
-  },
-})
+const dashboardFrame = /\/app\/dashboard\/layout\.tsx/
 
 const typegenOnly = process.argv.includes('typegen')
 
@@ -89,7 +63,20 @@ export default defineConfig(({ command }) => ({
     'import.meta.env.VITE_PUBLIC_CLARITY_ID': JSON.stringify(optional('VITE_PUBLIC_CLARITY_ID')),
     'import.meta.env.VITE_PUBLIC_HOTJAR_ID': JSON.stringify(optional('VITE_PUBLIC_HOTJAR_ID')),
   },
-  plugins: [keyedMessagesInBuild(), reactRouter(), tailwindcss()],
+  plugins: [
+    messagesByFile(),
+    keyedMessagesInBuild(),
+    pixelStartInPage(),
+    openingInPage(),
+    usedIconWeightsOnly(),
+    logosByFile(),
+    sharedByPages([
+      ['boot', appBoot],
+      ['frame', dashboardFrame],
+    ]),
+    reactRouter(),
+    tailwindcss(),
+  ],
   resolve: {
     tsconfigPaths: true,
     dedupe: [
@@ -100,7 +87,6 @@ export default defineConfig(({ command }) => ({
       '@trpc/client',
       '@trpc/tanstack-react-query',
       'next-themes',
-      'nuqs',
       'superjson',
     ],
   },
@@ -111,7 +97,6 @@ export default defineConfig(({ command }) => ({
       'next-themes',
       '@trpc/client',
       '@trpc/tanstack-react-query',
-      'nuqs/adapters/react-router/v8',
       'superjson',
       'zod',
       ...sharedDependencies.map((name) => `@repo/ui > ${name}`),
@@ -125,7 +110,7 @@ export default defineConfig(({ command }) => ({
         }
       : undefined,
   build: {
-    target: ['chrome89', 'edge89', 'firefox89', 'safari15'],
+    target: browsers,
     sourcemap: false,
     reportCompressedSize: false,
   },

@@ -1,5 +1,3 @@
-import { DashboardApiGuide } from '@/components/dashboard/dashboard-api-guide'
-import { DashboardApiLead } from '@/components/dashboard/dashboard-api-lead'
 import {
   DASHBOARD_API_CLOSE,
   DASHBOARD_API_COPY,
@@ -10,50 +8,52 @@ import {
   DASHBOARD_API_SDK_LIST,
   DASHBOARD_API_SDKS,
   DASHBOARD_API_SDKS_LABEL,
-  DASHBOARD_API_SECTIONS,
   DASHBOARD_API_TAB,
   DASHBOARD_API_TAB_ITEMS,
   DASHBOARD_API_TABS,
   DASHBOARD_API_TABS_LABEL,
 } from '@/constants/dashboard-api'
 import {
-  DASHBOARD_NOT_LOADED_DESCRIPTION,
-  DASHBOARD_NOT_LOADED_TITLE,
-} from '@/constants/dashboard-live'
-import {
-  DESIGN_SYSTEM_API_FALLBACK_TITLE,
-  DESIGN_SYSTEM_API_LANGUAGES,
-} from '@/constants/design-system-api'
-import { useDashboardApiDocs } from '@/hooks/use-dashboard-api-docs'
-import { useDesignSystemApiLanguage } from '@/hooks/use-design-system-api-language'
-import { dashboardApiResourceOf } from '@/lib/dashboard-api'
-import { designSystemApiSections } from '@/lib/design-system-api'
-import type { DashboardApiProps } from '@/types/interfaces/design-system-api'
-import type { DashboardApiTab } from '@/types/types/design-system-api'
-import { useDashboard } from '@repo/client/providers/dashboard-provider'
-import { X } from '@phosphor-icons/react'
-import { ApiReference } from '@repo/ui/components/api-reference'
-import { ApiSections } from '@repo/ui/components/api-sections'
-import { Button } from '@repo/ui/components/button'
-import { EmptySlot } from '@repo/ui/components/empty-slot'
-import { Hint } from '@repo/ui/components/hint'
-import { LedeSkeleton } from '@repo/ui/components/lede-skeleton'
-import { ScrollFade } from '@repo/ui/components/scroll-fade'
-import { PageTabs, TabsContent } from '@repo/ui/components/page-tabs'
-import {
-  API_REFERENCE_BODY_CLASS,
-  API_REFERENCE_PANEL_CLASS,
-} from '@repo/ui/constants/api-reference'
-import {
   SHELL_PANEL_HEAD_CLASS,
   SHELL_PANEL_SURFACE_CLASS,
   SHELL_PANEL_TITLE_CLASS,
 } from '@repo/ui/constants/shell'
-import { TONE_VALUES } from '@repo/ui/constants/ui'
-import { retryAction } from '@repo/ui/lib/empty-slot'
-import { cn } from '@repo/ui/lib/utils'
-import { useQuery } from '@tanstack/react-query'
+import {
+  DESIGN_SYSTEM_API_FALLBACK_TITLE,
+  DESIGN_SYSTEM_API_LANGUAGES,
+} from '@/constants/design-system-api'
+import {
+  DASHBOARD_NOT_LOADED_DESCRIPTION,
+  DASHBOARD_NOT_LOADED_TITLE,
+} from '@/constants/dashboard-live'
+import {
+  API_REFERENCE_BODY_CLASS,
+  API_REFERENCE_PANEL_CLASS,
+} from '@repo/ui/constants/api-reference'
+import { useDesignSystemApiLanguage } from '@/hooks/use-design-system-api-language'
+import { DashboardApiGuide } from '@/components/dashboard/dashboard-api-guide'
+import type { DashboardApiProps } from '@/types/interfaces/design-system-api'
+import { DashboardApiLead } from '@/components/dashboard/dashboard-api-lead'
+import { DASHBOARD_API_SECTIONS } from '@/constants/dashboard-api-sections'
+import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import type { DashboardApiTab } from '@/types/types/design-system-api'
+import { PageTabs, TabsContent } from '@repo/ui/components/page-tabs'
+import { useDashboardApiDocs } from '@/hooks/use-dashboard-api-docs'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { designSystemApiSections } from '@/lib/design-system-api'
+import { LedeSkeleton } from '@repo/ui/components/lede-skeleton'
+import { ApiReference } from '@repo/ui/components/api-reference'
+import { ApiSections } from '@repo/ui/components/api-sections'
+import { ScrollFade } from '@repo/ui/components/scroll-fade'
+import { dashboardApiResourceOf } from '@/lib/dashboard-api'
+import { EmptySlot } from '@repo/ui/components/empty-slot'
+import { retryAction } from '@repo/ui/lib/empty-slot'
+import { Button } from '@repo/ui/components/button'
+import { TONE_VALUES } from '@repo/ui/constants/ui'
+import { useQuery } from '@tanstack/react-query'
+import { Hint } from '@repo/ui/components/hint'
+import { X } from '@phosphor-icons/react'
+import { cn } from '@repo/ui/lib/utils'
 
 export function DashboardApi({ screen, subject, onClose }: DashboardApiProps) {
   const apiSdkList = useMemo(() => DASHBOARD_API_SDK_LIST(), [])

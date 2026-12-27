@@ -37,6 +37,7 @@ import {
   docsGuideStart,
 } from '@/constants/docs-guides'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_RESOURCES } from '@/constants/docs-resources.generated'
 import {
   docsDotnetInstall,
   docsGoInstall,
@@ -235,7 +236,7 @@ const rubyWord = (word: string): string => {
   return SDK_RUBY_RESERVED.includes(snake) ? `${snake}_` : snake
 }
 
-export const DOCS_RUBY_RENAMED_CALLS: string = DOCS_INDEX.resources
+export const DOCS_RUBY_RENAMED_CALLS: string = DOCS_RESOURCES
   .flatMap((resource) => resource.methods)
   .filter((method) => method.sdk)
   .map((method) => method.name.split('.').map(rubyWord))
@@ -395,7 +396,7 @@ export const DOCS_GUIDE_GO: DocsPage = {
         ),
         docsCode(DOCS_GO_CODE, DOCS_INDEX.snippets.goCalls),
         docsText(
-          '`emails.send`, `emails.batch` and `events.send` take an `IdempotencyKey` in their input, which the API treats as the header of that name. The client opens a connection for each call and follows no redirect, sends a call again only when `WithMaxRetries` asks for it, and is safe to share between goroutines.',
+          '`emails.send`, `emails.batch` and `events.send` take an `IdempotencyKey` in their input, which the API treats as the header of that name. The client keeps its connections open between calls and follows no redirect, sends a call again only when `WithMaxRetries` asks for it, and is safe to share between goroutines.',
         ),
       ],
     },
@@ -694,7 +695,7 @@ export const DOCS_GUIDE_DOTNET: DocsPage = {
         ),
         docsCode(DOCS_DOTNET_CODE, DOCS_INDEX.snippets.dotnetCalls),
         docsText(
-          `\`emails.send\`, \`emails.batch\` and \`events.send\` also take \`idempotencyKey:\`, sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header. A \`DateTimeOffset\` and a \`DateTime\` are sent as an ISO 8601 date, and a \`byte[]\` as Base64. The client opens a connection for each call, follows no redirect and sends a call again only when \`MaxRetries\` asks for it.`,
+          `\`emails.send\`, \`emails.batch\` and \`events.send\` also take \`idempotencyKey:\`, sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header. A \`DateTimeOffset\` and a \`DateTime\` are sent as an ISO 8601 date, and a \`byte[]\` as Base64. The client keeps its connections open between calls, follows no redirect and sends a call that changes something again only when \`MaxRetries\` asks for it.`,
         ),
       ],
     },
@@ -805,7 +806,7 @@ export const DOCS_GUIDE_RUST: DocsPage = {
         ),
         docsCode(DOCS_RUST_CODE, DOCS_INDEX.snippets.rustCalls),
         docsText(
-          `\`emails.send\`, \`emails.batch\` and \`events.send\` have a second form whose name ends in \`${SDK_RUST_IDEMPOTENT}\`. It takes an idempotency key after the input and sends it as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header. The client opens a connection for each call, follows no redirect and sends a call again only when \`max_retries\` asks for it.`,
+          `\`emails.send\`, \`emails.batch\` and \`events.send\` have a second form whose name ends in \`${SDK_RUST_IDEMPOTENT}\`. It takes an idempotency key after the input and sends it as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header. The client keeps its connections open between calls, follows no redirect and sends a call again only when \`max_retries\` asks for it. Make one client and clone it: its clones share the connections.`,
         ),
         docsText(
           'A value prints as JSON, so a string prints with its quotes, and `email["id"].as_str()` gives its text.',

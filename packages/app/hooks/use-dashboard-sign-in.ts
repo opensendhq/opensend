@@ -9,9 +9,7 @@ import {
   DASHBOARD_SIGN_IN_ERRORS,
   DASHBOARD_SIGN_IN_EXPIRED_REFUSALS,
   DASHBOARD_SIGN_IN_FAILED,
-  DASHBOARD_SIGN_IN_HOME,
   DASHBOARD_SIGN_IN_INTERNAL,
-  DASHBOARD_SIGN_IN_NEXT_PARAM,
   DASHBOARD_SIGN_IN_NO_PASSWORD,
   DASHBOARD_SIGN_IN_NOT_SENT,
   DASHBOARD_SIGN_IN_PROVIDERS,
@@ -24,20 +22,10 @@ import {
   DASHBOARD_SIGN_IN_TOO_MANY_STATUS,
 } from '@/constants/dashboard-sign-in'
 import {
-  DASHBOARD_TWO_FACTOR_QUERY,
-  dashboardTwoFactorProblem,
-} from '@/constants/dashboard-two-factor'
-import type { DashboardSignInState } from '@/types/interfaces/dashboard-sign-in'
-import type { DashboardSignInStep } from '@/types/types/dashboard-sign-in'
-import { DASHBOARD_AUTH_PROVIDER_IDS } from '@repo/api/constants/dashboard-sets'
-import { DASHBOARD_TWO_FACTOR_STATES } from '@repo/api/constants/dashboard-two-factor'
-import type { DashboardAuthProviderId } from '@repo/api/types/types/dashboard-sets'
-import {
   botCheckHeaders,
   dashboardAuth,
   localSignInCode,
   passwordWanted,
-  rememberSignedInHint,
   reviewSignIn,
   signInOptions,
 } from '@repo/client/lib/dashboard-auth'
@@ -46,16 +34,30 @@ import {
   twoFactorStatus,
   twoFactorVerify,
 } from '@repo/client/lib/dashboard-two-factor'
+import {
+  DASHBOARD_TWO_FACTOR_QUERY,
+  dashboardTwoFactorProblem,
+} from '@/constants/dashboard-two-factor'
+import { DASHBOARD_HOME_PATH, DASHBOARD_SIGN_IN_NEXT_PARAM } from '@/constants/dashboard-gate'
+import { DASHBOARD_TWO_FACTOR_STATES } from '@repo/api/constants/dashboard-two-factor'
+import type { DashboardAuthProviderId } from '@repo/api/types/types/dashboard-sets'
+import type { DashboardSignInState } from '@/types/interfaces/dashboard-sign-in'
+import { DASHBOARD_AUTH_PROVIDER_IDS } from '@repo/api/constants/dashboard-sets'
+import type { DashboardSignInStep } from '@/types/types/dashboard-sign-in'
 import { chooseWorkspace } from '@repo/client/lib/dashboard-workspace'
-import { EMAIL } from '@repo/ui/constants/lib'
-import { isOtpComplete } from '@repo/ui/lib/input-otp'
+import { rememberSignedInHint } from '@repo/client/lib/signed-in-hint'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { preloadFromOutside } from '@/lib/dashboard-page-files'
 import { useNavigate, useSearchParams } from 'react-router'
+import { isOtpComplete } from '@repo/ui/lib/input-otp'
+import { dashboardEntered, dashboardForgotten } from '@/lib/dashboard-leave'
+import { signOut } from '@repo/client/lib/sign-out'
+import { useEffect, useRef, useState } from 'react'
+import { EMAIL } from '@repo/ui/constants/lib'
 
 export const dashboardNextOf = (params: URLSearchParams): string => {
   const next = params.get(DASHBOARD_SIGN_IN_NEXT_PARAM) ?? ''
-  return DASHBOARD_SIGN_IN_INTERNAL.test(next) ? next : DASHBOARD_SIGN_IN_HOME
+  return DASHBOARD_SIGN_IN_INTERNAL.test(next) ? next : DASHBOARD_HOME_PATH
 }
 
 export function useDashboardSignIn(): DashboardSignInState {
@@ -89,11 +91,18 @@ export function useDashboardSignIn(): DashboardSignInState {
   const next = dashboardNextOf(params)
   const signedIn = Boolean(session.data)
 
+  useEffect(() => dashboardForgotten(queryClient), [queryClient])
+
   useEffect(() => {
-    if (!signedIn) return
-    rememberSignedInHint()
+    if (step !== DASHBOARD_SIGN_IN_STEPS.EMAIL)
+      preloadFromOutside(new URL(next, window.location.origin))
+  }, [step, next])
+
+  useEffect(() => {
+    if (!signedIn || busy) return
+    dashboardEntered(queryClient)
     void navigate(next, { replace: true })
-  }, [signedIn, navigate, next])
+  }, [signedIn, busy, navigate, next, queryClient])
 
   const owed = standing.data?.state === DASHBOARD_TWO_FACTOR_STATES.PENDING
 
@@ -138,10 +147,7 @@ export function useDashboardSignIn(): DashboardSignInState {
     setBusy(true)
     setProblem('')
     void dashboardAuth.emailOtp
-      .sendVerificationOtp(
-        { email: address, type: 'sign-in' },
-        { headers: botCheckHeaders(token) },
-      )
+      .sendVerificationOtp({ email: address, type: 'sign-in' }, { headers: botCheckHeaders(token) })
       .then(async ({ data, error }) => {
         if (error) {
           setProblem(
@@ -309,13 +315,11 @@ export function useDashboardSignIn(): DashboardSignInState {
   const leaveSecond = () => {
     if (busy) return
     setBusy(true)
-    void dashboardAuth
-      .signOut()
-      .finally(() => {
-        queryClient.removeQueries({ queryKey: DASHBOARD_TWO_FACTOR_QUERY })
-        setBusy(false)
-        startAgain()
-      })
+    void signOut().finally(() => {
+      queryClient.removeQueries({ queryKey: DASHBOARD_TWO_FACTOR_QUERY })
+      setBusy(false)
+      startAgain()
+    })
   }
 
   const continueWith = (provider: DashboardAuthProviderId) => {

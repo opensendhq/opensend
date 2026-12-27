@@ -30,6 +30,7 @@ import {
 } from '@/constants/site-agent-clients'
 import { SITE_ASK_PATH } from '@/constants/site-ask'
 import { SITE_BUILT_FOR_IDS } from '@/constants/site-built-for'
+import { DOCS_SAMPLE_DOMAINS_LIST } from '@/constants/docs-samples/domains.generated'
 import {
   ArrowRight,
   ArrowsLeftRight,
@@ -101,7 +102,7 @@ export function SiteAgents() {
                 copyLabel={m['site.agents.copy']()}
               />
             ),
-            [SITE_AGENT_CALL_STEP_IDS.ANSWER]: <SiteSamples method="domains.list" />,
+            [SITE_AGENT_CALL_STEP_IDS.ANSWER]: <SiteSamples sample={DOCS_SAMPLE_DOMAINS_LIST} />,
           }}
         />
       </HomepageSection>

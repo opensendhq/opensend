@@ -5,7 +5,7 @@ const APP_FOLDER = join(import.meta.dir, '../../../packages/app')
 
 const rowsOf = (name: string, given: unknown): { label: string; value: string; whole?: boolean }[] => {
   const run = Bun.spawnSync(
-    ['bun', '-e', `import { ${name} } from './lib/dashboard-ask'; console.log(JSON.stringify(${name}(${JSON.stringify(given)})))`],
+    ['bun', '-e', `import { ${name} } from './lib/dashboard-ask-answer'; console.log(JSON.stringify(${name}(${JSON.stringify(given)})))`],
     { cwd: APP_FOLDER, env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '' } },
   )
   if (run.exitCode !== 0) throw new Error(run.stderr.toString())

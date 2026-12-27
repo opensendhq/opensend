@@ -343,6 +343,41 @@ describe.each(['memory', 'd1'])('signing in on the %s store', (kind) => {
     expect(viaKey.body.data.map((entry: any) => entry.id)).toEqual([domain.body.id])
   })
 
+  test('a read may name its workspace in its address, a write only in its header, and the answer says whose it is', async () => {
+    const { browser, store } = worldOf(kind)
+    const ada = browser()
+    const grace = browser()
+    await ada.signIn('ada@example.com')
+    await grace.signIn('grace@example.com')
+    const adas = (await ada.call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body.id
+    const graces = (await grace.call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body.id
+    await onPro(store, adas)
+    await ada.call('POST', API_PATHS.DASHBOARD_MEMBERS, { email: 'grace@example.com', role: 'admin' })
+    expect(await joinedInvitations(grace.call)).toEqual([200])
+
+    const input = encodeURIComponent(JSON.stringify({ 0: { json: {} } }))
+    const read = (workspace: string, headers: Record<string, string> = {}) =>
+      grace.call('GET', `${API_PATHS.DASHBOARD_TRPC}/workspace.get?batch=1&input=${input}&x-workspace=${workspace}`, undefined, headers)
+    for (const id of [adas, graces]) {
+      const answer = await read(id)
+      expect(answer.body[0].result.data.json.id).toBe(id)
+      expect(answer.headers.get('x-workspace')).toBe(id)
+      expect(answer.headers.get('access-control-expose-headers')).toContain('x-workspace')
+    }
+    expect((await read(adas, { 'x-workspace': graces })).headers.get('x-workspace')).toBe(graces)
+    const stranger = await read('ws_of_somebody_else')
+    expect([adas, graces]).toContain(stranger.headers.get('x-workspace')!)
+    expect(stranger.body[0].result.data.json.id).toBe(stranger.headers.get('x-workspace'))
+
+    const unnamed = (await grace.call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body.id
+    const other = unnamed === adas ? graces : adas
+    const written = await grace.call('POST', `${API_PATHS.DASHBOARD_DOMAINS}?x-workspace=${other}`, { name: 'mail.example.com' })
+    expect(written.headers.get('x-workspace')).toBe(unnamed)
+    const nobody = await browser().call('GET', `${API_PATHS.DASHBOARD_WORKSPACE}?x-workspace=${adas}`)
+    expect(nobody.status).toBe(401)
+    expect(nobody.headers.get('x-workspace')).toBeNull()
+  })
+
   test('only the signed-in owner closes a workspace, by its name, and nothing else goes with it', async () => {
     const { browser, store } = worldOf(kind)
     const ada = browser()

@@ -67,7 +67,7 @@ import {
   DASHBOARD_SERVER_SIGN_UPS_LABEL,
 } from '@/constants/dashboard-server'
 import { SITE_SERVER_MEASURE, SITE_SERVER_SIZES, siteGigabytesPerMillion } from '@/constants/site-server-size'
-import { docsCliNotOut } from '@/constants/docs-pages-cli'
+import { docsCliNotOut } from '@/constants/docs-cli-release'
 import { siteServerOut } from '@/constants/site-changelog-npm'
 import { SITE_SERVER_CONTENT_ID_VERSION } from '@/constants/site-changelog-server'
 import {

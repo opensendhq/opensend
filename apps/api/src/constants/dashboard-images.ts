@@ -234,6 +234,20 @@ export const DASHBOARD_FILE_HEADERS: Record<string, string> = {
   'access-control-allow-origin': '*',
 }
 
+export const DASHBOARD_EDGE_CACHES: string = 'caches'
+
+export const DASHBOARD_FILE_COPY_SECONDS: number = 3_600
+
+export const DASHBOARD_FILE_COPY_HEADERS: Record<string, string> = {
+  'cache-control': `public, max-age=${DASHBOARD_FILE_COPY_SECONDS}`,
+}
+
+export const DASHBOARD_FILE_COPY_WORK: string = 'file_copy'
+
+export const DASHBOARD_FILE_COPIES_DROPPED_MAX: number = 100
+
+export const DASHBOARD_FILE_COPY_LANES: number = 6
+
 export const DASHBOARD_IMAGE_USER_AGENT: string = 'image-copy/1'
 
 export const DASHBOARD_IMAGE_REQUEST_HEADERS: Record<string, string> = {

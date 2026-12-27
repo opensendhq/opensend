@@ -23,9 +23,10 @@ import {
 } from '#ui/constants/tones'
 import { ICON_LIFT_CLASS, PAGE_SCROLL_KEEP_STATE, TAB_INDICATOR_VARIANTS } from '#ui/constants/ui'
 import type { FigureLinksProps } from '#ui/types/interfaces/tones'
+import { SlideSnapshot } from '#ui/components/slide-snapshot'
 import { TabIndicator } from '#ui/components/tab-indicator'
-import { Link } from 'react-router'
 import { gridRest } from '#ui/lib/grid-rest'
+import { Link } from 'react-router'
 import { cn } from '#ui/lib/utils'
 import { useId } from 'react'
 
@@ -44,7 +45,11 @@ export function FigureLinks({
 
   return (
     <nav aria-label={ariaLabel} data-tone={tone} className={className}>
-      <ul className={wrapped ? FIGURE_LINKS_WRAPPED_ROW_CLASS : FIGURE_TABS_ROW_CLASS}>
+      <SlideSnapshot layoutId={lineId} value={value} />
+      <ul
+        data-tab-track
+        className={wrapped ? FIGURE_LINKS_WRAPPED_ROW_CLASS : FIGURE_TABS_ROW_CLASS}
+      >
         {items.map((item) => {
           const active = item.value === value
           const shown = active || keepLabels
@@ -111,14 +116,24 @@ export function FigureLinks({
           )
         })}
         {wrapped
-          ? Array.from({ length: gridRest(items.length, FIGURE_LINKS_WRAPPED_COLUMNS) }, (_, index) => (
-              <li key={`wide-${index}`} aria-hidden className={FIGURE_LINKS_FILLER_CLASS} />
-            ))
+          ? Array.from(
+              { length: gridRest(items.length, FIGURE_LINKS_WRAPPED_COLUMNS) },
+              (_, index) => (
+                <li key={`wide-${index}`} aria-hidden className={FIGURE_LINKS_FILLER_CLASS} />
+              ),
+            )
           : null}
         {wrapped
-          ? Array.from({ length: gridRest(items.length, FIGURE_LINKS_WRAPPED_COLUMNS_NARROW) }, (_, index) => (
-              <li key={`narrow-${index}`} aria-hidden className={FIGURE_LINKS_FILLER_NARROW_CLASS} />
-            ))
+          ? Array.from(
+              { length: gridRest(items.length, FIGURE_LINKS_WRAPPED_COLUMNS_NARROW) },
+              (_, index) => (
+                <li
+                  key={`narrow-${index}`}
+                  aria-hidden
+                  className={FIGURE_LINKS_FILLER_NARROW_CLASS}
+                />
+              ),
+            )
           : null}
       </ul>
     </nav>

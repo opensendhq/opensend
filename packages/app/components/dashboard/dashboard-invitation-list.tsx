@@ -6,14 +6,14 @@ import {
   dashboardInvitationsJoinNamed,
   dashboardInvitationsUntil,
 } from '@/constants/dashboard-invitations'
-import { DASHBOARD_SETTINGS_ROLE_DETAILS } from '@/constants/dashboard-settings'
-import { dashboardDay } from '@/lib/dashboard-format'
 import type { DashboardInvitationListProps } from '@/types/interfaces/dashboard-invitations'
-import { Button } from '@repo/ui/components/button'
-import { EntityAvatar } from '@repo/ui/components/entity-avatar'
+import { DASHBOARD_SETTINGS_ROLE_DETAILS } from '@/constants/dashboard-roles'
 import { SettingsRow } from '@repo/ui/components/settings/settings-row'
 import { SETTINGS_CARD_CLASS } from '@repo/ui/constants/settings'
+import { EntityAvatar } from '@repo/ui/components/entity-avatar'
+import { dashboardDay } from '@/lib/dashboard-format'
 import { ENTITY_KINDS } from '@repo/ui/constants/ui'
+import { Button } from '@repo/ui/components/button'
 
 export function DashboardInvitationList({
   invitations,

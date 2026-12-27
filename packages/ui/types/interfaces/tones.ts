@@ -46,7 +46,7 @@ export interface StickerTilts {
 
 export interface ToneTagProps {
   icon?: ComponentType<ToneIconProps>
-  brand?: string
+  mark?: ReactNode
   plain?: boolean
   tone?: FeatureTone
   size?: ToneTagSize

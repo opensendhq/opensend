@@ -4,6 +4,7 @@ import { PRODUCT_IMAGE } from '@repo/api/constants/product-config'
 import type { StdioOptions } from 'node:child_process'
 import { SERVER_COMMANDS, SERVER_ENV } from '#server/constants/server'
 import { SERVER_ENGINE_PACKAGE } from '#server/constants/server-setup'
+import { SERVER_TEST_PATHS } from '#server/constants/server-test-paths'
 
 export const SETUP_TEST_URL: string = 'https://Mail.Example.com/'
 
@@ -48,8 +49,11 @@ export const SETUP_TEST_CERTIFICATE_LINES: string[] = [
   'PrivateTmp=true',
   'ProtectHome=true',
   'ProtectSystem=strict',
+  'Restart=on-failure',
+  'RestartSec=30',
   'RestrictAddressFamilies=AF_UNIX',
   'RestrictNamespaces=true',
+  'StartLimitIntervalSec=0',
 ]
 
 export const SETUP_TEST_SHELLS: string[] = ['sh', 'bash']
@@ -79,7 +83,6 @@ export const SETUP_TEST_QUIET_COMMANDS: string[] = [
   'runuser',
   'caddy',
   'gpg',
-  'curl',
   'sleep',
 ]
 
@@ -111,7 +114,24 @@ export const SETUP_TEST_STUB_RUNTIME: string = [
   '',
 ].join('\n')
 
+export const SETUP_TEST_HEALTHY: string = '{"status":"ok"}'
+
+export const SETUP_TEST_UNWELL: string[] = ['', '<title>another program</title>']
+
+export const SETUP_TEST_UNWELL_SAID: string = 'The server does not answer.'
+
+export const SETUP_TEST_RUNNING_SAID: string = 'it is running'
+
+export const SETUP_TEST_SAID_FILE: string = 'said'
+
 export const SETUP_TEST_STUBS: Record<string, string> = {
+  mktemp: ['#!/bin/sh', ': >"$SAID"', 'echo "$SAID"', ''].join('\n'),
+  curl: [
+    '#!/bin/sh',
+    'echo "curl $*" >>"$CALLS"',
+    'case "$*" in *"/v1/health") echo "$HEALTH" ;; esac',
+    '',
+  ].join('\n'),
   id: ['#!/bin/sh', '[ "$*" = "-u" ] || exit 1', 'echo 0', ''].join('\n'),
   install: [
     '#!/bin/sh',
@@ -121,6 +141,46 @@ export const SETUP_TEST_STUBS: Record<string, string> = {
     '',
   ].join('\n'),
 }
+
+export const SETUP_TEST_STUBS_UNPOINTED: Record<string, string> = {
+  getent: ['#!/bin/sh', 'exit 2', ''].join('\n'),
+}
+
+export const SETUP_TEST_STUBS_OFFLINE: Record<string, string> = {
+  curl: ['#!/bin/sh', 'echo "curl: (6) Could not resolve host" >&2', 'exit 6', ''].join('\n'),
+}
+
+export const SETUP_TEST_SLOW_STARTED: string = 'the runtime starts'
+
+export const SETUP_TEST_SLOW_DONE: string = 'the runtime is done'
+
+export const SETUP_TEST_SLOW_SECONDS: number = 1
+
+export const SETUP_TEST_LOOK_MS: number = 10
+
+export const SETUP_TEST_STOP: NodeJS.Signals = 'SIGINT'
+
+export const SETUP_TEST_PROXY_COMMAND: string = 'caddy'
+
+export const SETUP_TEST_STUBS_SLOW: Record<string, string> = {
+  curl: [
+    '#!/bin/sh',
+    'case "$*" in',
+    `  *bun.sh*) echo 'echo "${SETUP_TEST_SLOW_STARTED}" >>"$CALLS"; ${SERVER_TEST_PATHS.WAIT} ${SETUP_TEST_SLOW_SECONDS}; echo "${SETUP_TEST_SLOW_DONE}" >>"$CALLS"' ;;`,
+    'esac',
+    '',
+  ].join('\n'),
+  gpg: ['#!/bin/sh', `${SERVER_TEST_PATHS.WAIT} 0.3`, 'exit 1', ''].join('\n'),
+}
+
+export const SETUP_TEST_UNPOINTED_SAID: string = 'mail.acme.test does not point anywhere yet'
+
+export const SETUP_TEST_CERTIFICATE_SAID: string = 'waiting for the certificate'
+
+export const SETUP_TEST_OFFLINE_SAID: string[] = [
+  'Could not resolve host',
+  'The runtime could not be fetched from bun.sh',
+]
 
 export const SETUP_TEST_EXAMPLE_REFUSAL: string = 'your own address'
 
@@ -201,6 +261,10 @@ export const CONTAINER_TEST_KEY_FILE: string = 'key.pem'
 export const CONTAINER_TEST_ONCE: string = 'yes'
 
 export const CONTAINER_TEST_CERTIFICATE_COMMAND: string = 'certificate'
+
+export const CONTAINER_TEST_LOOK_MS: number = 20
+
+export const CONTAINER_TEST_REST_SECONDS: string = '20'
 
 export const CONTAINER_TEST_CERTIFICATE_WORDS: string[] = [
   CONTAINER_TEST_CERTIFICATE_COMMAND,

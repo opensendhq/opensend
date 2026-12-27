@@ -1,5 +1,6 @@
-import type { HTTP_METHODS, TOKEN_KINDS } from '#ui/constants/docs'
 import type { BrandLayer, CodeLanguages } from '#ui/types/interfaces/docs'
+import type { HTTP_METHODS } from '#ui/constants/http-methods'
+import type { TOKEN_KINDS } from '#ui/constants/docs'
 
 export type TokenKind = (typeof TOKEN_KINDS)[keyof typeof TOKEN_KINDS]
 

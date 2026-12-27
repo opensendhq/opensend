@@ -71,6 +71,7 @@ import { changedRow } from '#api/lib/dashboard/changed-row'
 import { imageKindOf } from '#api/lib/dashboard/image-download'
 import { inboundBodyFreed } from '#api/lib/dashboard/inbound-body'
 import { inboundPartsFit, inboundPartsOf } from '#api/lib/dashboard/inbound-parts'
+import { inLanes } from '#api/lib/dashboard/lanes'
 import { publicAddressOf } from '#api/lib/dashboard/public-address'
 import { isSealed, sameText } from '#api/lib/dashboard/seal'
 import { storageFreed, storageKept, storageRoomOf } from '#api/lib/dashboard/storage'
@@ -426,22 +427,6 @@ const attempted = async (
     attempts,
   })
   return { file: { ...file, attempts }, stored: null, skipped: false }
-}
-
-const inLanes = async (
-  files: DashboardInboundFile[],
-  lanes: number,
-  work: (file: DashboardInboundFile) => Promise<DashboardInboundCopy>,
-): Promise<DashboardInboundCopy[]> => {
-  const copies: DashboardInboundCopy[] = []
-  const waiting = [...files]
-  const lane = async (): Promise<void> => {
-    for (let file = waiting.shift(); file; file = waiting.shift()) {
-      copies.push(await work(file))
-    }
-  }
-  await Promise.all(Array.from({ length: Math.max(1, lanes) }, lane))
-  return copies
 }
 
 const chosenFor = (
@@ -888,8 +873,10 @@ export const inboundEmailRemoved = async (
   const ids = inboundFilesOf(row).map((file) => file.id)
   await keysDropped(store, ports, row, ids)
   const removed = await store.remove(DASHBOARD_COLLECTIONS.INBOUND, row.workspaceId, row.id)
-  await keysDropped(store, ports, row, ids)
-  await inboundBodyFreed(store, ports.now(), row)
+  await Promise.all([
+    keysDropped(store, ports, row, ids),
+    inboundBodyFreed(store, ports.now(), row),
+  ])
   return removed
 }
 

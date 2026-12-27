@@ -1,17 +1,19 @@
-import { DashboardBroadcastReport } from '@/components/dashboard/dashboard-broadcast-report'
-import { DashboardBroadcastStudio } from '@/components/dashboard/dashboard-broadcast-studio'
-import { DashboardMissing } from '@/components/dashboard/dashboard-missing'
-import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
-import { DASHBOARD_LIST_LIMIT, DASHBOARD_LOADING_TITLE } from '@/constants/dashboard-live'
 import {
   DASHBOARD_BROADCAST_MISSING,
   DASHBOARD_BROADCAST_REPORT_DESCRIPTION,
   DASHBOARD_BROADCAST_REPORT_EYEBROW,
 } from '@/constants/dashboard-studio'
-import { broadcastPace } from '@/lib/dashboard-live'
-import { audienceOptionOf, broadcastEditable } from '@/lib/dashboard-rows'
+import { DashboardBroadcastStudio } from '@/components/dashboard/dashboard-broadcast-studio'
+import { DashboardBroadcastReport } from '@/components/dashboard/dashboard-broadcast-report'
+import { DashboardMissing } from '@/components/dashboard/dashboard-missing'
+import { DASHBOARD_LIST_LIMIT } from '@/constants/dashboard-list-windows'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
+import { DASHBOARD_LOADING_TITLE } from '@/constants/dashboard-live'
+import { broadcastEditable } from '@/lib/dashboard-broadcast-rows'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
+import { audienceOptionOf } from '@/lib/dashboard-people-rows'
+import { broadcastPace } from '@/lib/dashboard-live'
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'react-router'
 
@@ -22,8 +24,7 @@ export function DashboardBroadcast() {
     api.broadcasts.get.queryOptions(
       { id },
       {
-        refetchInterval: (query) =>
-          broadcastPace(query.state.data ? [query.state.data] : []),
+        refetchInterval: (query) => broadcastPace(query.state.data ? [query.state.data] : []),
       },
     ),
   )

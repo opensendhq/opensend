@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path'
 import {
   SERVER_BUNDLE_ALIASED,
   SERVER_BUNDLE_ALIASES,
+  SERVER_BUNDLE_MINIFY,
   SERVER_BUNDLE_NAME,
   SERVER_BUNDLE_PLUGIN,
   SERVER_BUNDLE_TARGET,
@@ -23,6 +24,7 @@ const built = await Bun.build({
   outdir: join(import.meta.dir, SERVER_PATHS.BUNDLE_FOLDER),
   naming: SERVER_BUNDLE_NAME,
   target: SERVER_BUNDLE_TARGET,
+  minify: SERVER_BUNDLE_MINIFY,
   plugins: [aliases],
 })
 

@@ -14,23 +14,18 @@ import {
   DASHBOARD_SLOT_OPENING_TEXT,
 } from '#api/constants/dashboard-emails'
 import {
-  DASHBOARD_COLLECTIONS,
   DASHBOARD_EMAIL_STATUSES,
   DASHBOARD_ID_PREFIXES,
-  DASHBOARD_IMPORT_RESOURCES,
-  DASHBOARD_MODES,
   DASHBOARD_REFUSALS,
-  DASHBOARD_TEMPLATE_STATUSES,
 } from '#api/constants/dashboard-sets'
 import { DASHBOARD_EMAIL_HELD_DETAIL } from '#api/constants/dashboard-email-holds'
+import { manyOf, senderAsked, templateAsked } from '#api/lib/dashboard/draft-lookups'
 import { holdsFiles } from '#api/lib/dashboard/email-holds'
 import type { emailSendInput } from '#api/lib/dashboard/email-input'
 import { topicalEmail } from '#api/lib/dashboard/email-topic'
 import { refused, refusedBecause } from '#api/lib/dashboard/errors'
-import { importedIdOf } from '#api/lib/dashboard/import-refs'
 import { emailThatFits, letterThatFits } from '#api/lib/dashboard/letter-size'
-import { sandboxDomainOf, sandboxModeOf } from '#api/lib/dashboard/sandbox'
-import { senderVerified } from '#api/lib/dashboard/sender'
+import { sandboxModeOf } from '#api/lib/dashboard/sandbox'
 import {
   filledSlots,
   filledSubject,
@@ -40,20 +35,13 @@ import {
 import { templateBodyOf } from '#api/lib/dashboard/template-body'
 import type {
   DashboardContext,
-  DashboardDomainRow,
   DashboardEmailContent,
   DashboardEmailDraft,
   DashboardEmailRow,
-  DashboardStore,
   DashboardTemplateRow,
 } from '#api/types/interfaces/dashboard'
-import type { DashboardTopicLookups } from '#api/types/types/dashboard-email-topics'
+import type { DashboardDraftLookups } from '#api/types/interfaces/dashboard-trips'
 import type { z } from 'zod'
-
-const many = (value: string | string[] | undefined): string[] => {
-  if (value === undefined) return []
-  return Array.isArray(value) ? value : [value]
-}
 
 const decodedSize = (content: string): number => {
   const padding = content.endsWith(`${DASHBOARD_BASE64_PAD}${DASHBOARD_BASE64_PAD}`)
@@ -67,47 +55,12 @@ const decodedSize = (content: string): number => {
   )
 }
 
-export const sendingDomainOf = async (
+const templateOf = async (
   context: DashboardContext,
-  from: string,
-): Promise<DashboardDomainRow> => {
-  const row = await senderVerified(context.store, context.actor.workspaceId, from)
-  if (!row) throw refused(DASHBOARD_REFUSALS.EMAIL_DOMAIN_MISSING)
-  if (context.actor.domainId && context.actor.domainId !== row.id) {
-    throw refused(DASHBOARD_REFUSALS.KEY_DOMAIN)
-  }
-  return row
-}
-
-export const publishedTemplateOf = async (
-  store: DashboardStore,
-  workspaceId: string,
+  lookups: DashboardDraftLookups,
   id: string,
-): Promise<DashboardTemplateRow | null> => {
-  const direct = await store.get(DASHBOARD_COLLECTIONS.TEMPLATES, workspaceId, id)
-  const [aliased] = direct
-    ? []
-    : (
-        await store.list(DASHBOARD_COLLECTIONS.TEMPLATES, {
-          workspaceId,
-          filters: { alias: id },
-          limit: 1,
-          offset: 0,
-        })
-      ).rows
-  const imported =
-    direct || aliased
-      ? null
-      : await importedIdOf(store, workspaceId, DASHBOARD_IMPORT_RESOURCES.TEMPLATES, id)
-  const row =
-    direct ??
-    aliased ??
-    (imported ? await store.get(DASHBOARD_COLLECTIONS.TEMPLATES, workspaceId, imported) : null)
-  return row?.status === DASHBOARD_TEMPLATE_STATUSES.PUBLISHED ? row : null
-}
-
-const templateOf = async (context: DashboardContext, id: string): Promise<DashboardTemplateRow> => {
-  const row = await publishedTemplateOf(context.store, context.actor.workspaceId, id)
+): Promise<DashboardTemplateRow> => {
+  const row = await templateAsked(context, lookups, id)
   if (!row) throw refused(DASHBOARD_REFUSALS.TEMPLATE_MISSING)
   return row
 }
@@ -121,6 +74,7 @@ const contentOf = async (
   context: DashboardContext,
   input: z.output<typeof emailSendInput>,
   replyTo: string,
+  lookups: DashboardDraftLookups,
 ): Promise<DashboardEmailContent> => {
   if (!input.template) {
     if (!input.from) throw refused(DASHBOARD_REFUSALS.EMAIL_NO_SENDER)
@@ -135,7 +89,7 @@ const contentOf = async (
       replyTo: input.replyTo ?? (replyTo || null),
     }
   }
-  const template = await templateOf(context, input.template.id)
+  const template = await templateOf(context, lookups, input.template.id)
   const live = templateBodyOf(template.published ?? template)
   const from = input.from ?? live.from
   if (!from) throw refused(DASHBOARD_REFUSALS.EMAIL_NO_SENDER)
@@ -189,16 +143,13 @@ export const draftOf = async (
   input: z.output<typeof emailSendInput>,
   now: number,
   replyTo: string,
-  topics: DashboardTopicLookups,
+  lookups: DashboardDraftLookups,
 ): Promise<DashboardEmailDraft> => {
-  const content = await contentOf(context, input, replyTo)
-  const domain =
-    context.actor.mode === DASHBOARD_MODES.TEST
-      ? await sandboxDomainOf(context, content.from)
-      : await sendingDomainOf(context, content.from)
-  const to = many(input.to)
-  const cc = many(input.cc)
-  const bcc = many(input.bcc)
+  const content = await contentOf(context, input, replyTo, lookups)
+  const domain = await senderAsked(context, lookups, content.from)
+  const to = manyOf(input.to)
+  const cc = manyOf(input.cc)
+  const bcc = manyOf(input.bcc)
   if (to.length + cc.length + bcc.length > DASHBOARD_RECIPIENTS_MAX) {
     throw refused(DASHBOARD_REFUSALS.EMAIL_RECIPIENTS_MANY)
   }
@@ -210,7 +161,7 @@ export const draftOf = async (
     throw refused(DASHBOARD_REFUSALS.ATTACHMENTS_TOO_LARGE)
   }
   const scheduledAt = scheduleOf(input.scheduledAt, now)
-  const topical = await topicalEmail(context, topics, {
+  const topical = await topicalEmail(context, lookups, {
     topicId: input.topicId,
     to,
     cc,

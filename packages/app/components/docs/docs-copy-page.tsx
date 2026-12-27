@@ -24,6 +24,7 @@ import { Hint } from '@repo/ui/components/hint'
 import { NewTabMark } from '@repo/ui/components/new-tab-mark'
 import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
 import { EDGE_MENU_CLASS, EDGE_MENU_ITEM_CLASS, FEATURE_TONES } from '@repo/ui/constants/tones'
+import { copyWhenReady } from '@repo/ui/lib/copy-when-ready'
 import { cn } from '@repo/ui/lib/utils'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router'
@@ -40,8 +41,7 @@ export function DocsCopyPage({ markdown }: DocsCopyPageProps) {
   }, [copied])
 
   const copy = () => {
-    navigator.clipboard
-      .writeText(markdown(window.location.origin))
+    copyWhenReady(Promise.resolve(markdown(window.location.origin)))
       .then(() => setCopied(true))
       .catch(() => setCopied(false))
   }
@@ -55,8 +55,8 @@ export function DocsCopyPage({ markdown }: DocsCopyPageProps) {
     )
   }
 
-  const drawnHere = () => {
-    const file = new Blob([markdown(window.location.origin)], { type: MARKDOWN_BLOB_TYPE })
+  const drawnHere = async () => {
+    const file = new Blob([await markdown(window.location.origin)], { type: MARKDOWN_BLOB_TYPE })
     window.open(URL.createObjectURL(file), MARKDOWN_NEW_TAB, MARKDOWN_NEW_TAB_FEATURES)
   }
 
@@ -106,7 +106,7 @@ export function DocsCopyPage({ markdown }: DocsCopyPageProps) {
               onClick={(event) => {
                 if (!import.meta.env.DEV) return
                 event.preventDefault()
-                drawnHere()
+                void drawnHere()
               }}
             >
               <MarkdownLogo className={DOCS_COPY_ICON_CLASS} />

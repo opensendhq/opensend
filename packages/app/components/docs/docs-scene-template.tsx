@@ -1,21 +1,3 @@
-import { DASHBOARD_SURFACE_ORIGIN } from '@/constants/web-surfaces'
-import { DashboardPreviewPane } from '@/components/dashboard/dashboard-preview-pane'
-import { DashboardTemplateVersionChoices } from '@/components/dashboard/dashboard-template-version-choices'
-import { DocsSceneStudio } from '@/components/docs/docs-scene-studio'
-import { DocsWalkthroughMark } from '@/components/docs/docs-walkthrough-mark'
-import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
-import {
-  DASHBOARD_EDITOR_BAR_CLASS,
-  DASHBOARD_EDITOR_TABS_CLASS,
-  DASHBOARD_EDITOR_TABS_LIST_CLASS,
-} from '@/constants/dashboard-automation-editor'
-import {
-  DASHBOARD_DESIGN_PREVIEW_CLASS,
-  DASHBOARD_DESIGN_TAB_ITEMS,
-  DASHBOARD_DESIGN_TABS,
-  DASHBOARD_DESIGN_TABS_LABEL,
-} from '@/constants/dashboard-design-studio'
-import { DASHBOARD_TEMPLATE_LOOKS } from '@/constants/dashboard-lists'
 import {
   DASHBOARD_STUDIO_FROM_PLACEHOLDER,
   DASHBOARD_STUDIO_NO_SUBJECT,
@@ -34,7 +16,6 @@ import {
   DASHBOARD_TEMPLATE_VERSIONS_BODY_CLASS,
   DASHBOARD_TEMPLATE_VERSIONS_FOOT_CLASS,
 } from '@/constants/dashboard-studio'
-import { DOCS_SCENE_TEMPLATE_HTML } from '@/constants/docs-scene-samples'
 import {
   DOCS_SCENE_MARKS,
   DOCS_SCENE_VERSIONS_HINT_CLASS,
@@ -45,11 +26,6 @@ import {
   DOCS_WALKTHROUGH_BLOCK_MARK_CLASS,
 } from '@/constants/docs-scenes'
 import {
-  HOMEPAGE_SEND_ADDRESS,
-  HOMEPAGE_SEND_SENDER,
-  HOMEPAGE_TEMPLATE_SUBJECT,
-} from '@/constants/homepage'
-import {
   SITE_TEMPLATES_DEFAULTS,
   SITE_TEMPLATES_NAME,
   SITE_TEMPLATES_PICKED_HTML,
@@ -57,16 +33,40 @@ import {
   SITE_TEMPLATES_PICKED_VERSION,
   SITE_TEMPLATES_VERSIONS,
 } from '@/constants/site-templates'
-import { messageFilled } from '@/lib/dashboard-studio'
-import type { DocsSceneTemplateProps } from '@/types/types/docs'
+import {
+  DASHBOARD_DESIGN_PREVIEW_CLASS,
+  DASHBOARD_DESIGN_TAB_ITEMS,
+  DASHBOARD_DESIGN_TABS,
+  DASHBOARD_DESIGN_TABS_LABEL,
+} from '@/constants/dashboard-design-studio'
+import {
+  DASHBOARD_EDITOR_BAR_CLASS,
+  DASHBOARD_EDITOR_TABS_CLASS,
+  DASHBOARD_EDITOR_TABS_LIST_CLASS,
+} from '@/constants/dashboard-automation-editor'
+import {
+  HOMEPAGE_SEND_ADDRESS,
+  HOMEPAGE_SEND_SENDER,
+  HOMEPAGE_TEMPLATE_SUBJECT,
+} from '@/constants/homepage'
+import { DashboardTemplateVersionChoices } from '@/components/dashboard/dashboard-template-version-choices'
+import { DashboardPreviewPane } from '@/components/dashboard/dashboard-preview-pane'
 import { ClockCounterClockwise, CloudArrowUp, Flask } from '@phosphor-icons/react'
 import { DASHBOARD_TEMPLATE_STATUSES } from '@repo/api/constants/dashboard-sets'
-import { Badge } from '@repo/ui/components/badge'
-import { Button } from '@repo/ui/components/button'
-import { EmailPreview } from '@repo/ui/components/email-preview'
-import { PageTabs, TabsContent } from '@repo/ui/components/page-tabs'
-import { SaveIndicator } from '@repo/ui/components/save-indicator'
+import { DASHBOARD_TEMPLATE_LOOKS } from '@/constants/dashboard-template-lists'
+import { DocsWalkthroughMark } from '@/components/docs/docs-walkthrough-mark'
 import { SAVE_INDICATOR_STATES } from '@repo/ui/constants/save-indicator'
+import { DOCS_SCENE_TEMPLATE_HTML } from '@/constants/docs-scene-samples'
+import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
+import { DocsSceneStudio } from '@/components/docs/docs-scene-studio'
+import { PageTabs, TabsContent } from '@repo/ui/components/page-tabs'
+import { DASHBOARD_SURFACE_ORIGIN } from '@/constants/web-surfaces'
+import { SaveIndicator } from '@repo/ui/components/save-indicator'
+import { EmailPreview } from '@repo/ui/components/email-preview'
+import type { DocsSceneTemplateProps } from '@/types/types/docs'
+import { messageFilled } from '@/lib/dashboard-studio'
+import { Button } from '@repo/ui/components/button'
+import { Badge } from '@repo/ui/components/badge'
 import { useMemo } from 'react'
 
 export function DocsSceneTemplate({ scene, mark, step }: DocsSceneTemplateProps) {
@@ -134,7 +134,9 @@ export function DocsSceneTemplate({ scene, mark, step }: DocsSceneTemplateProps)
                 emptyLabel={DASHBOARD_STUDIO_NOTHING_WRITTEN()}
               />
               <div className={DASHBOARD_TEMPLATE_VERSIONS_FOOT_CLASS}>
-                <p className={DOCS_SCENE_VERSIONS_HINT_CLASS}>{DASHBOARD_TEMPLATE_RESTORE_HINT()}</p>
+                <p className={DOCS_SCENE_VERSIONS_HINT_CLASS}>
+                  {DASHBOARD_TEMPLATE_RESTORE_HINT()}
+                </p>
                 <DocsWalkthroughMark
                   id={DOCS_SCENE_MARKS.RESTORE_TEMPLATE_VERSION}
                   mark={mark}
@@ -160,7 +162,10 @@ export function DocsSceneTemplate({ scene, mark, step }: DocsSceneTemplateProps)
         barClassName={DASHBOARD_EDITOR_BAR_CLASS}
         listClassName={DASHBOARD_EDITOR_TABS_LIST_CLASS}
       >
-        <TabsContent value={DASHBOARD_DESIGN_TABS.PREVIEW} className={DASHBOARD_DESIGN_PREVIEW_CLASS}>
+        <TabsContent
+          value={DASHBOARD_DESIGN_TABS.PREVIEW}
+          className={DASHBOARD_DESIGN_PREVIEW_CLASS}
+        >
           <DashboardPreviewPane
             title={DASHBOARD_TEMPLATE_PREVIEW_LABEL()}
             subject={HOMEPAGE_TEMPLATE_SUBJECT}

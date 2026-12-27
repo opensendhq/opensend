@@ -1,22 +1,16 @@
-import {
-  DASHBOARD_API_ID_FIELD,
-  DASHBOARD_API_ID_SLOT,
-  DASHBOARD_API_LEADING_SLASH,
-  DASHBOARD_API_SECTIONS,
-} from '@/constants/dashboard-api'
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
-import type { DashboardScreenEntry } from '@/types/interfaces/dashboard'
-import type { DashboardScreen } from '@/types/types/dashboard'
 import type {
   DashboardApiSection,
   DesignSystemApiOperation,
   DesignSystemApiResource,
 } from '@/types/interfaces/design-system-api'
+import {
+  DASHBOARD_API_ID_FIELD,
+  DASHBOARD_API_ID_SLOT,
+  DASHBOARD_API_LEADING_SLASH,
+} from '@/constants/dashboard-api'
+import type { DesignSystemApiParams, DesignSystemApiValue } from '@/types/types/design-system-api'
+import { DOCS_RESOURCES } from '@/constants/docs-resources.generated'
 import type { DashboardApiMethod } from '@/types/types/dashboard-api'
-import type {
-  DesignSystemApiParams,
-  DesignSystemApiValue,
-} from '@/types/types/design-system-api'
 
 const isShown = (value: unknown): value is DesignSystemApiValue =>
   typeof value === 'string' ||
@@ -33,7 +27,7 @@ const paramsOf = (sample: Record<string, unknown>): DesignSystemApiParams | unde
 }
 
 const inSdk = (name: string): boolean =>
-  DOCS_INDEX.resources.some((resource) =>
+  DOCS_RESOURCES.some((resource) =>
     resource.methods.some((method) => method.name === name && method.sdk),
   )
 
@@ -69,8 +63,3 @@ export const dashboardApiResourceOf = (
     methods.filter((method) => method.namespace === namespace).map(operationOf),
   ),
 })
-
-export const dashboardApiScreenOf = (entry: DashboardScreenEntry): DashboardScreen | null => {
-  if (entry.id in DASHBOARD_API_SECTIONS()) return entry.id
-  return entry.nav in DASHBOARD_API_SECTIONS() ? entry.nav : null
-}

@@ -21,7 +21,7 @@ export interface DashboardAutomationItem {
 
 export interface DashboardAutomationsRunningProps {
   automation: DashboardAutomationItem
-  busy: boolean
+  wanted: boolean | null
   onChange: (id: string, running: boolean) => unknown
 }
 

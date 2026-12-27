@@ -15,17 +15,15 @@ import {
   DASHBOARD_TEMPLATE_DUPLICATE_FAILED_TITLE,
 } from '@/constants/dashboard-studio'
 import {
-  DASHBOARD_FILTER_ALL,
   DASHBOARD_TEMPLATE_COLUMNS,
   DASHBOARD_TEMPLATE_STATUS_FILTERS,
-  dashboardEmpty,
-} from '@/constants/dashboard-lists'
-import { m } from '@repo/messages/paraglide/messages'
+} from '@/constants/dashboard-template-lists'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { DashboardStarterGallery } from '@/components/dashboard/dashboard-starter-gallery'
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
 import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
+import { DASHBOARD_FILTER_ALL, dashboardEmpty } from '@/constants/dashboard-lists'
 import { DashboardKeyAction } from '@/components/dashboard/dashboard-key-action'
 import { DASHBOARD_TEMPLATE_STATUSES } from '@repo/api/constants/dashboard-sets'
 import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
@@ -35,7 +33,6 @@ import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { useDesignSystemCreate } from '@/hooks/use-design-system-create'
 import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
 import { DashboardPager } from '@/components/dashboard/dashboard-pager'
-import { dashboardFilterOf, templateRowOf } from '@/lib/dashboard-rows'
 import { dashboardActionsColumn } from '@/constants/dashboard-columns'
 import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
 import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
@@ -43,16 +40,19 @@ import { useDashboardExport } from '@/hooks/use-dashboard-export'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
 import { CheckCircle, Copy, Trash } from '@phosphor-icons/react'
 import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
-import { DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
 import { SearchField } from '@repo/ui/components/search-field'
+import { DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
+import { templateRowOf } from '@/lib/dashboard-template-rows'
 import { useDashboardList } from '@/hooks/use-dashboard-list'
 import { templateFromChoice } from '@/lib/dashboard-starters'
 import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
+import { dashboardFilterOf } from '@/lib/dashboard-filters'
 import { DataTable } from '@repo/ui/components/data-table'
 import { studioExportPage } from '@/lib/dashboard-studio'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
-import { valuesOf } from '@repo/api/constants/sets'
+import { m } from '@repo/messages/paraglide/messages'
 import { useEffect, useMemo, useState } from 'react'
+import { valuesOf } from '@repo/api/constants/sets'
 import { toast } from '@repo/ui/lib/toast'
 import { useNavigate } from 'react-router'
 
@@ -97,6 +97,7 @@ export function DashboardTemplates() {
     api.templates.create.mutationOptions({
       onSuccess: (template) => {
         void refresh()
+        queryClient.setQueryData(api.templates.get.queryKey({ id: template.id }), template)
         toast.success(m['dashboard.templates.templateCreated'](), {
           description: m['dashboard.templates.isSavedAsA']({ name: template.name }),
         })

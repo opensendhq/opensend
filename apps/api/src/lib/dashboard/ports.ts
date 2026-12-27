@@ -108,6 +108,7 @@ export const dashboardPorts = (send: DashboardImageFetch = plainFetch): Dashboar
   secret: (prefix: string) => `${prefix}${randomHex(DASHBOARD_SECRET_LENGTH)}`,
   hash: dashboardHash,
   lookup: dashboardDnsLookup,
+  link: null,
   deliver: null,
   scheduling: null,
   suppressions: null,
@@ -210,6 +211,7 @@ const otherPortsOf = (env: DashboardEnv, store?: DashboardStore): DashboardPlatf
   return openEmail
     ? openEmailPortsOf(openEmail, env, store, store && fileDownload(outboundFetch(store)))
     : {
+        link: null,
         deliver: null,
         scheduling: null,
         suppressions: null,
@@ -231,6 +233,7 @@ export const platformPortsOf = (
 ): DashboardPlatformPorts =>
   platform
     ? {
+        link: (workspaceId) => platform.linkOf(workspaceId),
         deliver: platformDeliver(platform),
         scheduling: platformScheduling(platform),
         suppressions: platformSuppressions(platform),

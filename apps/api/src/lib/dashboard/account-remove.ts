@@ -18,10 +18,12 @@ import {
   DASHBOARD_SCOPES,
 } from '#api/constants/dashboard-sets'
 import { DASHBOARD_ACCOUNT_DELETED_LETTER } from '#api/constants/dashboard-system-mail'
+import { DASHBOARD_LOOKUP_LANES } from '#api/constants/dashboard-trips'
 import { API_PATHS } from '#api/constants/api-paths'
 import { accountMailed, accountTwoFactorCode, secondStepPassed } from '#api/lib/dashboard/account-email'
 import { closedCountsForgotten } from '#api/lib/dashboard/closed-counts'
 import { forbidden, refused } from '#api/lib/dashboard/errors'
+import { inLanes } from '#api/lib/dashboard/lanes'
 import { membershipsOf } from '#api/lib/dashboard/membership'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { everyRow, removedOf } from '#api/lib/dashboard/page'
@@ -31,7 +33,11 @@ import { serverRowOf } from '#api/lib/dashboard/server'
 import { systemBrandOf, systemLetterBody } from '#api/lib/dashboard/system-mail'
 import { forgetSystemMail } from '#api/lib/dashboard/system-mail-log'
 import { wipeWorkspace, workspacePaid } from '#api/lib/dashboard/workspace-close'
-import type { DashboardContext, DashboardWorkspaceRow } from '#api/types/interfaces/dashboard'
+import type {
+  DashboardContext,
+  DashboardStore,
+  DashboardWorkspaceRow,
+} from '#api/types/interfaces/dashboard'
 import { z } from 'zod'
 
 export const accountRemoveInput = z.object({
@@ -80,6 +86,17 @@ const ownedAlone = async (
   return closing
 }
 
+const placesLeft = async (store: DashboardStore, userId: string): Promise<void> => {
+  const places = await store.findMany(
+    DASHBOARD_COLLECTIONS.MEMBERS,
+    DASHBOARD_MEMBER_USER_FIELD,
+    userId,
+  )
+  await inLanes(places, DASHBOARD_LOOKUP_LANES, (member) =>
+    store.remove(DASHBOARD_COLLECTIONS.MEMBERS, member.workspaceId, member.id),
+  )
+}
+
 export const removeAccount = async (
   context: DashboardContext,
   input: z.output<typeof accountRemoveInput>,
@@ -96,20 +113,16 @@ export const removeAccount = async (
   }
   const closing = await ownedAlone(context, userId)
   for (const workspace of closing) await wipeWorkspace(asOwnerOf(context, workspace.id), workspace)
-  for (const member of await store.findMany(
-    DASHBOARD_COLLECTIONS.MEMBERS,
-    DASHBOARD_MEMBER_USER_FIELD,
-    userId,
-  )) {
-    await store.remove(DASHBOARD_COLLECTIONS.MEMBERS, member.workspaceId, member.id)
-  }
-  for (const collection of DASHBOARD_ACCOUNT_PERSONAL) {
-    await store.removeMatching(collection, DASHBOARD_MEMBER_USER_FIELD, userId)
-  }
-  await store.removeMatching(DASHBOARD_COLLECTIONS.API_KEYS, DASHBOARD_KEY_PERSON_FIELD, userId)
-  await closedCountsForgotten(store, ports, userId)
-  await forgetSystemMail(store, actor.email)
-  await droppedPicture(ports, pictureKeyOf(ports, actor.image), null)
+  await Promise.all([
+    placesLeft(store, userId),
+    ...DASHBOARD_ACCOUNT_PERSONAL.map((collection) =>
+      store.removeMatching(collection, DASHBOARD_MEMBER_USER_FIELD, userId),
+    ),
+    store.removeMatching(DASHBOARD_COLLECTIONS.API_KEYS, DASHBOARD_KEY_PERSON_FIELD, userId),
+    closedCountsForgotten(store, ports, userId),
+    forgetSystemMail(store, actor.email),
+    droppedPicture(ports, pictureKeyOf(ports, actor.image), null),
+  ])
   await people.removePerson(userId)
   const letter = await systemLetterBody(DASHBOARD_ACCOUNT_DELETED_LETTER, systemBrandOf(ports), {})
   await accountMailed(context, { to: actor.email, ...letter })

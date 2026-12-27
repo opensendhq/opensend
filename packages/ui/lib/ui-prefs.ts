@@ -1,30 +1,16 @@
 import {
-  UI_PREF_KEYS,
   UI_PREF_PANEL_PREFIX,
   UI_PREFS_PANEL_DRAG_WINDOW_MS,
   UI_PREFS_STORAGE_KEY,
   UI_PREF_WRITE_MODES,
 } from '#ui/constants/ui-prefs'
 import { mergeUiPrefs, uiPrefsOf } from '@repo/api/schemas'
-import { SIDEBAR_COOKIE_NAME } from '#ui/constants/sidebar'
 import type { UiPrefWriteMode } from '#ui/types/types/lib'
-import { getCookie } from '#ui/lib/utils'
 import type { UiPrefs, UiPrefValue } from '@repo/api/types/types/schemas'
 
 let cache: UiPrefs | null = null
 let newest = 0
 let lastPanelDrag = 0
-let watching = false
-const listeners = new Set<() => void>()
-
-const legacyPrefs = (): UiPrefs => {
-  const legacy: UiPrefs = {}
-  const open = getCookie(SIDEBAR_COOKIE_NAME)
-  if (open === 'true' || open === 'false') {
-    legacy[UI_PREF_KEYS.SIDEBAR_OPEN] = { value: open === 'true', updatedAt: 0 }
-  }
-  return legacy
-}
 
 const readStored = (): UiPrefs => {
   try {
@@ -38,10 +24,19 @@ const noteNewest = (prefs: UiPrefs) => {
   for (const entry of Object.values(prefs)) newest = Math.max(newest, entry.updatedAt)
 }
 
+const takeFromAnotherTab = (event: StorageEvent) => {
+  if (event.key !== UI_PREFS_STORAGE_KEY) return
+  const stored = readStored()
+  noteNewest(stored)
+  cache = mergeUiPrefs(cache ?? {}, stored)
+}
+
 const load = (): UiPrefs => {
   if (cache) return cache
-  cache = typeof window === 'undefined' ? {} : mergeUiPrefs(legacyPrefs(), readStored())
+  if (typeof window === 'undefined') return {}
+  cache = readStored()
   noteNewest(cache)
+  window.addEventListener('storage', takeFromAnotherTab)
   return cache
 }
 
@@ -57,10 +52,6 @@ const sameValue = (a: UiPrefValue | undefined, b: UiPrefValue) => {
   return a === b
 }
 
-const notify = () => {
-  for (const listener of listeners) listener()
-}
-
 const persist = (next: UiPrefs) => {
   cache = next
   try {
@@ -68,32 +59,11 @@ const persist = (next: UiPrefs) => {
   } catch {
     void 0
   }
-  notify()
 }
 
-const watchWindow = () => {
-  if (watching || typeof window === 'undefined') return
-  watching = true
-  window.addEventListener('storage', (event) => {
-    if (event.key !== UI_PREFS_STORAGE_KEY) return
-    const stored = readStored()
-    noteNewest(stored)
-    cache = mergeUiPrefs(load(), stored)
-    notify()
-  })
-}
+const readUiPref = (key: string): UiPrefValue | undefined => load()[key]?.value
 
-export const subscribeUiPrefs = (listener: () => void) => {
-  watchWindow()
-  listeners.add(listener)
-  return () => {
-    listeners.delete(listener)
-  }
-}
-
-export const readUiPref = (key: string): UiPrefValue | undefined => load()[key]?.value
-
-export const writeUiPref = (
+const writeUiPref = (
   key: string,
   value: UiPrefValue,
   mode: UiPrefWriteMode = UI_PREF_WRITE_MODES.SYNC,

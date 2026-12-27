@@ -1,19 +1,15 @@
 import {
   DASHBOARD_PEOPLE_ANY_AUDIENCE,
-  DASHBOARD_PEOPLE_AUDIENCES_LIMIT,
   DASHBOARD_PEOPLE_BLANK,
   DASHBOARD_PEOPLE_COLUMNS,
-  DASHBOARD_PEOPLE_TABS,
   dashboardAudienceOptions,
   dashboardPersonFields,
 } from '@/constants/dashboard-people'
 import {
-  DASHBOARD_CONTACT_STATUS_FILTERS,
   DASHBOARD_FIELD_NONE,
   DASHBOARD_FILTER_ALL,
   DASHBOARD_NO_MATCHES,
 } from '@/constants/dashboard-lists'
-import { m } from '@repo/messages/paraglide/messages'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { DashboardContactsImport } from '@/components/dashboard/dashboard-contacts-import'
 import { BellRinging, BellSlash, Plus, Trash, UploadSimple } from '@phosphor-icons/react'
@@ -22,6 +18,8 @@ import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-d
 import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
 import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
 import { DashboardContactSheet } from '@/components/dashboard/dashboard-contact-sheet'
+import { DASHBOARD_CONTACT_STATUS_FILTERS } from '@/constants/dashboard-people-lists'
+import { DASHBOARD_PEOPLE_AUDIENCES_LIMIT } from '@/constants/dashboard-list-windows'
 import { DashboardPeopleTabs } from '@/components/dashboard/dashboard-people-tabs'
 import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
 import { DASHBOARD_CONTACT_STATUSES } from '@repo/api/constants/dashboard-sets'
@@ -32,9 +30,9 @@ import { useDesignSystemCreate } from '@/hooks/use-design-system-create'
 import { DASHBOARD_EXPORT_CONTACTS } from '@/constants/dashboard-export'
 import { DashboardPager } from '@/components/dashboard/dashboard-pager'
 import { dashboardActionsColumn } from '@/constants/dashboard-columns'
-import { contactRowOf, dashboardFilterOf } from '@/lib/dashboard-rows'
 import { MenuActionItem } from '@repo/ui/components/menu-action-item'
 import { DASHBOARD_ACTION_KEYS } from '@/constants/dashboard-actions'
+import { DASHBOARD_PEOPLE_TABS } from '@/constants/dashboard-tabs'
 import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
 import { useDashboardExport } from '@/hooks/use-dashboard-export'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
@@ -44,8 +42,11 @@ import { SearchField } from '@repo/ui/components/search-field'
 import { DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
 import { useDashboardList } from '@/hooks/use-dashboard-list'
 import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
+import { dashboardFilterOf } from '@/lib/dashboard-filters'
 import { DataTable } from '@repo/ui/components/data-table'
+import { contactRowOf } from '@/lib/dashboard-people-rows'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { m } from '@repo/messages/paraglide/messages'
 import { valuesOf } from '@repo/api/constants/sets'
 import { toast } from '@repo/ui/lib/toast'
 import { useMemo, useState } from 'react'

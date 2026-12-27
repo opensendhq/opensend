@@ -1,6 +1,8 @@
+import type { SeenWatcher } from '#ui/types/types/lib'
+
 const observers = new Map<string, IntersectionObserver>()
 
-const watchers = new WeakMap<Element, (seen: boolean) => void>()
+const watchers = new WeakMap<Element, SeenWatcher>()
 
 const observerFor = (margin: string, threshold: number): IntersectionObserver => {
   const key = `${margin}|${threshold}`
@@ -9,7 +11,10 @@ const observerFor = (margin: string, threshold: number): IntersectionObserver =>
 
   const made = new IntersectionObserver(
     (entries) => {
-      for (const entry of entries) watchers.get(entry.target)?.(entry.isIntersecting)
+      const screen = window.innerHeight
+      for (const { target, isIntersecting, boundingClientRect } of entries) {
+        watchers.get(target)?.(isIntersecting, boundingClientRect.top >= screen)
+      }
     },
     { rootMargin: margin, threshold },
   )
@@ -21,7 +26,7 @@ export const watchSeen = (
   element: Element,
   margin: string,
   threshold: number,
-  onChange: (seen: boolean) => void,
+  onChange: SeenWatcher,
 ): (() => void) => {
   const observer = observerFor(margin, threshold)
   watchers.set(element, onChange)
@@ -32,6 +37,3 @@ export const watchSeen = (
     watchers.delete(element)
   }
 }
-
-export const isBelowScreen = (element: Element): boolean =>
-  element.getBoundingClientRect().top >= window.innerHeight

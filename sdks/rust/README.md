@@ -144,9 +144,11 @@ the other way round. The address must be `https`, or plain `http` on this comput
   and sends nothing twice.
 - A call blocks its thread until the API answers. In async code, run it where blocking is
   allowed, such as `tokio::task::spawn_blocking`.
-- Each call is one request on a connection of its own, and it is sent again only when you turn retries on (see Retries):
+- Each call is one request, and it is sent again only when you turn retries on (see Retries):
   `opensend.emails().send` is `POST /v1/emails`. The docs show every method over REST, in every
   SDK, as a command and as an MCP tool.
+- A client and its clones share connections, which stay open for 30 seconds after a call, so make
+  one client and clone it. A call on a connection that drops is not sent again.
 - The client never prints its key: `{:?}` shows the address and the timeout alone.
 
 ## Errors

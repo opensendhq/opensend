@@ -2,15 +2,14 @@ import {
   SITE_CONTACT_BOT_SLOW,
   SITE_CONTACT_FAILED,
   SITE_CONTACT_FIRST_TOPIC,
-  SITE_CONTACT_FORM_ID,
   SITE_CONTACT_NO_PROBLEMS,
   SITE_CONTACT_OPTIONS_STALE_MS,
   SITE_CONTACT_QUERY_KEY,
   SITE_CONTACT_REFUSALS,
-  SITE_CONTACT_TOPIC_PARAM,
   SITE_CONTACT_UNREACHABLE,
   siteContactProblems,
 } from '@/constants/site-contact-form'
+import { SITE_CONTACT_FORM_ID, SITE_CONTACT_TOPIC_PARAM } from '@/constants/site-contact-path'
 import type {
   SiteContactFormState,
   SiteContactProblems,

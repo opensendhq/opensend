@@ -5,7 +5,7 @@ import {
 } from '@/constants/site-changelog-sets'
 import type { SiteChangelogRelease } from '@/types/interfaces/site-changelog'
 import type { DashboardDocsLanguageFacts } from '@repo/api/types/interfaces/dashboard-docs'
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_FACTS } from '@/constants/docs-facts.generated'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { PRODUCT_SLUG } from '@repo/api/constants/product-config'
 import {
@@ -19,7 +19,7 @@ import { fillPath } from '@repo/api/constants/paths'
 
 const docs = (topic: string): string => fillPath(APP_PATHS.DOCS_TOPIC, { topic })
 
-const java: DashboardDocsLanguageFacts = DOCS_INDEX.languages.java
+const java: DashboardDocsLanguageFacts = DOCS_FACTS.languages.java
 
 export const SITE_CHANGELOG_JAVA: SiteChangelogRelease[] = [
   {

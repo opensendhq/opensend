@@ -1,13 +1,3 @@
-import { DashboardStudioField } from '@/components/dashboard/dashboard-studio-field'
-import { DashboardStudioRow } from '@/components/dashboard/dashboard-studio-row'
-import {
-  DASHBOARD_DOMAIN_CLICK_TRACKING,
-  DASHBOARD_DOMAIN_CLICK_TRACKING_HINT,
-  DASHBOARD_DOMAIN_OPEN_TRACKING,
-  DASHBOARD_DOMAIN_OPEN_TRACKING_HINT,
-  DASHBOARD_DOMAIN_TRACKING_OFF,
-} from '@/constants/dashboard-domain-copy'
-import { DASHBOARD_FIELD_NONE } from '@/constants/dashboard-lists'
 import {
   DASHBOARD_BROADCAST_AUDIENCE_LABEL,
   DASHBOARD_BROADCAST_CLICKS_LABEL,
@@ -15,18 +5,18 @@ import {
   DASHBOARD_BROADCAST_NO_TOPIC_LABEL,
   DASHBOARD_BROADCAST_OPENS_LABEL,
   DASHBOARD_BROADCAST_TOPIC_LABEL,
-  DASHBOARD_BROADCAST_TOPICS_LIMIT,
   DASHBOARD_STUDIO_FROM_LABEL,
   DASHBOARD_STUDIO_REPLY_LABEL,
   DASHBOARD_STUDIO_SELECT_CLASS,
   studioReplyPlaceholder,
 } from '@/constants/dashboard-studio'
-import { useDashboardUntracked } from '@/hooks/use-dashboard-untracked'
-import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
-import { studioReplyInvalid } from '@/lib/dashboard-studio'
-import type { DashboardBroadcastFieldsProps } from '@/types/interfaces/dashboard-studio'
-import { DASHBOARD_TEXT_MAX } from '@repo/api/constants/dashboard'
-import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import {
+  DASHBOARD_DOMAIN_CLICK_TRACKING,
+  DASHBOARD_DOMAIN_CLICK_TRACKING_HINT,
+  DASHBOARD_DOMAIN_OPEN_TRACKING,
+  DASHBOARD_DOMAIN_OPEN_TRACKING_HINT,
+  DASHBOARD_DOMAIN_TRACKING_OFF,
+} from '@/constants/dashboard-domain-copy'
 import {
   Select,
   SelectContent,
@@ -34,6 +24,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@repo/ui/components/select'
+import type { DashboardBroadcastFieldsProps } from '@/types/interfaces/dashboard-studio'
+import { DASHBOARD_BROADCAST_TOPICS_LIMIT } from '@/constants/dashboard-list-windows'
+import { DashboardStudioField } from '@/components/dashboard/dashboard-studio-field'
+import { DashboardStudioRow } from '@/components/dashboard/dashboard-studio-row'
+import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
+import { useDashboardUntracked } from '@/hooks/use-dashboard-untracked'
+import { DASHBOARD_TEXT_MAX } from '@repo/api/constants/dashboard'
+import { DASHBOARD_FIELD_NONE } from '@/constants/dashboard-lists'
+import { studioReplyInvalid } from '@/lib/dashboard-studio'
 import { Switch } from '@repo/ui/components/switch'
 import { useQuery } from '@tanstack/react-query'
 import { useId } from 'react'

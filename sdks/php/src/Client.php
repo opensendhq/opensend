@@ -25,6 +25,7 @@ final class Client
     private const VALID_TEXT = '//u';
     private const LOOPBACK = ['localhost', '127.0.0.1', '::1'];
     private const BODY_VERBS = ['POST', 'PATCH', 'PUT'];
+    private const REMOVAL = 'DELETE';
     private const REDIRECTS = [301, 302, 303, 307, 308];
     private const DOT_SEGMENTS = ['.', '..'];
     private const SEGMENT_KEPT = ['%21' => '!', '%2A' => '*', '%27' => "'", '%28' => '(', '%29' => ')'];
@@ -488,7 +489,10 @@ final class Client
             },
         ]);
         if ($body !== null) {
-            curl_setopt($handle, CURLOPT_POSTFIELDS, $body);
+            curl_setopt_array($handle, self::sentOnce($body));
+        }
+        if ($verb !== self::REMOVAL) {
+            Connections::join($handle);
         }
 
         $text = curl_exec($handle);
@@ -522,6 +526,22 @@ final class Client
         }
 
         return [$status, $text, $requestId, self::retryAfterOf($retryAfter)];
+    }
+
+    private static function sentOnce(string $body): array
+    {
+        $sent = 0;
+
+        return [
+            CURLOPT_UPLOAD => true,
+            CURLOPT_INFILESIZE => strlen($body),
+            CURLOPT_READFUNCTION => static function ($handle, $file, int $most) use ($body, &$sent): string {
+                $part = substr($body, $sent, $most);
+                $sent += strlen($part);
+
+                return $part;
+            },
+        ];
     }
 
     private static function answered(int $status, string $text, ?string $requestId, ?int $retryAfter): mixed

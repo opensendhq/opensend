@@ -17,10 +17,6 @@ import type {
   POPOVER_ALIGNS,
   REVEAL_AMOUNTS,
   MORE_LINK_TONES,
-  SIDEBAR_COLLAPSIBLES,
-  SIDEBAR_MENU_SUB_BUTTON_SIZES,
-  SIDEBAR_SIDES,
-  SIDEBAR_VARIANTS,
   SOCIAL_PLATFORMS,
   STATUS_TONES,
   TAGS,
@@ -311,15 +307,6 @@ export type SegmentedTabsProps<T extends string> = {
   'aria-label'?: string
   children?: React.ReactNode
 }
-
-export type SidebarCollapsible = (typeof SIDEBAR_COLLAPSIBLES)[keyof typeof SIDEBAR_COLLAPSIBLES]
-
-export type SidebarMenuSubButtonSize =
-  (typeof SIDEBAR_MENU_SUB_BUTTON_SIZES)[keyof typeof SIDEBAR_MENU_SUB_BUTTON_SIZES]
-
-export type SidebarSide = (typeof SIDEBAR_SIDES)[keyof typeof SIDEBAR_SIDES]
-
-export type SidebarVariant = (typeof SIDEBAR_VARIANTS)[keyof typeof SIDEBAR_VARIANTS]
 
 export type SocialPlatform = (typeof SOCIAL_PLATFORMS)[keyof typeof SOCIAL_PLATFORMS]
 

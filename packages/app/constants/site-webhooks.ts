@@ -1,3 +1,4 @@
+import { DOCS_FACTS } from '@/constants/docs-facts.generated'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { SITE_MS_PER_HOUR } from '@/constants/site'
 import type {
@@ -55,9 +56,9 @@ export const SITE_WEBHOOKS_TIMEOUT_SECONDS: number =
 export const SITE_WEBHOOKS_TRIES: number = DASHBOARD_WEBHOOK_BACKOFF_MS.length + 1
 
 export const SITE_WEBHOOKS_FRESH_MINUTES: number =
-  DOCS_INDEX.sdk.toleranceSeconds / SITE_WEBHOOKS_SECONDS_PER_MINUTE
+  DOCS_FACTS.sdk.toleranceSeconds / SITE_WEBHOOKS_SECONDS_PER_MINUTE
 
-export const SITE_WEBHOOKS_EVENT_COUNT: number = DOCS_INDEX.events.length
+export const SITE_WEBHOOKS_EVENT_COUNT: number = DOCS_FACTS.counts.events
 
 export const SITE_WEBHOOKS_EVENT_MS: number = 3600
 

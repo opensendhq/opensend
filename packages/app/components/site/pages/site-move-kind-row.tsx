@@ -3,10 +3,11 @@ import {
   SITE_MOVE_KIND_STATES,
   SITE_MOVE_KIND_TONES,
 } from '@/constants/site-move'
-import type { SiteMoveKindRowProps } from '@/types/interfaces/site-move'
 import { PRODUCT_NAME, PRODUCT_SLUG } from '@repo/api/constants/product-config'
-import { Badge } from '@repo/ui/components/badge'
+import type { SiteMoveKindRowProps } from '@/types/interfaces/site-move'
 import { LanguageMark } from '@repo/ui/components/docs/language-mark'
+import { HOMEPAGE_SENDER_BRANDS } from '@/constants/homepage-brands'
+import { Badge } from '@repo/ui/components/badge'
 
 export function SiteMoveKindRow({ kind, state, head }: SiteMoveKindRowProps) {
   const Mark = kind.icon
@@ -19,7 +20,7 @@ export function SiteMoveKindRow({ kind, state, head }: SiteMoveKindRowProps) {
         {kind.label()}
       </span>
       <span className="text-muted-foreground flex w-24 shrink-0 items-center gap-2 text-[13px] sm:w-32">
-        <LanguageMark language={moved ? PRODUCT_SLUG : head.mark} />
+        <LanguageMark language={moved ? PRODUCT_SLUG : head.mark} brands={HOMEPAGE_SENDER_BRANDS} />
         <span className="truncate">{moved ? PRODUCT_NAME : head.label}</span>
       </span>
       <span className="flex w-16 shrink-0 justify-end">

@@ -26,6 +26,10 @@ import {
   SITE_EMAIL_API_STEP_IDS,
   SITE_EMAIL_API_STEPS,
 } from '@/constants/site-email-api'
+import {
+  DOCS_SAMPLE_EMAILS_BATCH,
+  DOCS_SAMPLE_EMAILS_UPDATE,
+} from '@/constants/docs-samples/emails.generated'
 import { DoorOpen, Pulse, Stack } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
@@ -53,8 +57,8 @@ export function SiteEmailApi() {
           steps={SITE_EMAIL_API_STEPS}
           label={m['site.emailApi.carrySteps']()}
           figures={{
-            [SITE_EMAIL_API_STEP_IDS.BATCH]: <SiteSamples method="emails.batch" />,
-            [SITE_EMAIL_API_STEP_IDS.LATER]: <SiteSamples method="emails.update" />,
+            [SITE_EMAIL_API_STEP_IDS.BATCH]: <SiteSamples sample={DOCS_SAMPLE_EMAILS_BATCH} />,
+            [SITE_EMAIL_API_STEP_IDS.LATER]: <SiteSamples sample={DOCS_SAMPLE_EMAILS_UPDATE} />,
             [SITE_EMAIL_API_STEP_IDS.FILES]: (
               <SiteSnippet
                 code={DOCS_INDEX.snippets.sendAttachments}

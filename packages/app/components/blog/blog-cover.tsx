@@ -8,7 +8,7 @@ import { blogCoverPath, blogCoverSources } from '@/lib/blog'
 import type { BlogCoverProps } from '@/types/interfaces/blog'
 import { cn } from '@repo/ui/lib/utils'
 
-export function BlogCover({ post, lead = false, className }: BlogCoverProps) {
+export function BlogCover({ post, lead = false, early = lead, className }: BlogCoverProps) {
   return (
     <img
       src={blogCoverPath(post)}
@@ -17,8 +17,8 @@ export function BlogCover({ post, lead = false, className }: BlogCoverProps) {
       width={BLOG_COVER_WIDTH}
       height={BLOG_COVER_HEIGHT}
       alt=""
-      loading={lead ? 'eager' : 'lazy'}
-      fetchPriority={lead ? 'high' : undefined}
+      loading={early ? 'eager' : 'lazy'}
+      fetchPriority={early ? 'high' : undefined}
       decoding="async"
       className={cn(BLOG_COVER_IMAGE_CLASS, className)}
     />

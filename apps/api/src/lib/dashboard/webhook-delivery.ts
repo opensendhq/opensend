@@ -309,10 +309,6 @@ export const attemptDelivery = async (
     : wait === undefined
       ? DASHBOARD_DELIVERY_STATES.FAILED
       : DASHBOARD_DELIVERY_STATES.PENDING
-  await store.adjust(DASHBOARD_COLLECTIONS.WEBHOOKS, hook.workspaceId, hook.id, {
-    at: now,
-    set: { lastDeliveryAt: now, lastStatus: status },
-  })
   const tried: DashboardWebhookDeliveryRow = {
     ...delivery,
     updatedAt: now,
@@ -324,7 +320,14 @@ export const attemptDelivery = async (
     nextAttemptAt:
       state === DASHBOARD_DELIVERY_STATES.PENDING && wait !== undefined ? now + wait : null,
   }
-  return (await store.replace(DASHBOARD_COLLECTIONS.WEBHOOK_DELIVERIES, tried)) ?? tried
+  const [kept] = await Promise.all([
+    store.replace(DASHBOARD_COLLECTIONS.WEBHOOK_DELIVERIES, tried),
+    store.adjust(DASHBOARD_COLLECTIONS.WEBHOOKS, hook.workspaceId, hook.id, {
+      at: now,
+      set: { lastDeliveryAt: now, lastStatus: status },
+    }),
+  ])
+  return kept ?? tried
 }
 
 export const deliverTo = async (
@@ -336,8 +339,6 @@ export const deliverTo = async (
   data: Record<string, unknown>,
 ): Promise<DashboardWebhookDeliveryRow> => {
   const id = `${eventId}:${hook.id}`
-  const held = await store.get(DASHBOARD_COLLECTIONS.WEBHOOK_DELIVERIES, hook.workspaceId, id)
-  if (held) return held
   const now = ports.now()
   const started: DashboardWebhookDeliveryRow = {
     id,
@@ -362,18 +363,16 @@ export const deliverTo = async (
   return ports.queuesWebhooks ? started : attemptDelivery(store, ports, hook, started)
 }
 
-export const enabledWebhooks = async (
+export const enabledWebhooks = (
   store: DashboardStore,
   workspaceId: string,
-): Promise<DashboardWebhookRow[]> => {
-  const page = await store.list(DASHBOARD_COLLECTIONS.WEBHOOKS, {
+): Promise<DashboardWebhookRow[]> =>
+  store.rows(DASHBOARD_COLLECTIONS.WEBHOOKS, {
     workspaceId,
     filters: { status: DASHBOARD_WEBHOOK_STATUSES.ENABLED },
     limit: Number.MAX_SAFE_INTEGER,
     offset: 0,
   })
-  return page.rows
-}
 
 export const tellWebhooks = async (
   store: DashboardStore,

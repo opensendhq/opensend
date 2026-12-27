@@ -26,6 +26,7 @@ import {
   docsGuideStart,
   docsGuideTry,
 } from '@/constants/docs-guides'
+import { DOCS_FACTS } from '@/constants/docs-facts.generated'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { docsSdkInstall } from '@/constants/docs-installs'
 import type { DocsPage } from '@/types/interfaces/docs'
@@ -45,7 +46,7 @@ export const DOCS_GUIDE_NODEJS: DocsPage = {
   ...DOCS_GUIDE_HEADS.NODEJS,
   sections: [
     docsGuideStart(
-      `The SDK runs on Node.js ${DOCS_INDEX.sdk.node} or newer, as ES modules or CommonJS, in JavaScript or TypeScript. ${docsGuideRun('nodejs')}`,
+      `The SDK runs on Node.js ${DOCS_FACTS.sdk.node} or newer, as ES modules or CommonJS, in JavaScript or TypeScript. ${docsGuideRun('nodejs')}`,
     ),
     { id: 'install', title: 'Install the SDK', blocks: docsSdkInstall() },
     {
@@ -122,7 +123,7 @@ export const DOCS_GUIDE_NODEJS: DocsPage = {
 }
 
 export const DOCS_GUIDE_BUN: DocsPage = docsGuide(DOCS_GUIDE_HEADS.BUN, 'bun', {
-  install: [docsCode(DOCS_BASH, `bun add ${DOCS_INDEX.sdk.package}`)],
+  install: [docsCode(DOCS_BASH, `bun add ${DOCS_FACTS.sdk.package}`)],
   key: [
     docsText('Put the key in `.env`. Bun reads the file by itself, with no flag and no package.'),
     docsGuideEnv('.env'),
@@ -157,7 +158,7 @@ export const DOCS_GUIDE_BUN: DocsPage = docsGuide(DOCS_GUIDE_HEADS.BUN, 'bun', {
 
 export const DOCS_GUIDE_DENO: DocsPage = docsGuide(DOCS_GUIDE_HEADS.DENO, 'deno', {
   install: [
-    docsCode(DOCS_BASH, `deno add npm:${DOCS_INDEX.sdk.package}`),
+    docsCode(DOCS_BASH, `deno add npm:${DOCS_FACTS.sdk.package}`),
     docsText(
       'It adds the package to the imports of `deno.json`, so the code imports it by its plain name.',
     ),

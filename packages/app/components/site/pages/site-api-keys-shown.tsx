@@ -1,23 +1,23 @@
-import { SiteWindow } from '@/components/site/site-window'
-import { HOMEPAGE_RESPONSE_STATUS } from '@/constants/homepage'
 import {
   SITE_API_KEYS_KEPT,
   SITE_API_KEYS_KEY_ID,
   SITE_API_KEYS_TOKEN,
   SITE_API_KEYS_TYPE_SPEED,
 } from '@/constants/site-api-keys'
+import { PropertyList } from '@repo/ui/components/property-list'
+import { useStillMotion } from '@repo/ui/hooks/use-still-motion'
+import { HOMEPAGE_RESPONSE_STATUS } from '@/constants/homepage'
+import { HTTP_METHODS } from '@repo/ui/constants/http-methods'
+import { useTypedCount } from '@repo/ui/hooks/use-typed-count'
+import { MethodTag } from '@repo/ui/components/method-tag'
+import { CopyField } from '@repo/ui/components/copy-field'
+import { SiteWindow } from '@/components/site/site-window'
 import { Info, Key, LockKey } from '@phosphor-icons/react'
 import { API_PATHS } from '@repo/api/constants/api-paths'
-import { m } from '@repo/messages/paraglide/messages'
-import { Badge } from '@repo/ui/components/badge'
-import { CopyField } from '@repo/ui/components/copy-field'
-import { MethodTag } from '@repo/ui/components/method-tag'
-import { Notice } from '@repo/ui/components/notice'
-import { PropertyList } from '@repo/ui/components/property-list'
-import { HTTP_METHODS } from '@repo/ui/constants/docs'
 import { TIMELINE_TONES } from '@repo/ui/constants/shell'
-import { useStillMotion } from '@repo/ui/hooks/use-still-motion'
-import { useTypedCount } from '@repo/ui/hooks/use-typed-count'
+import { m } from '@repo/messages/paraglide/messages'
+import { Notice } from '@repo/ui/components/notice'
+import { Badge } from '@repo/ui/components/badge'
 import { motion, useInView } from 'motion/react'
 import { useRef } from 'react'
 

@@ -1,7 +1,3 @@
-import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
-import { DashboardSignInFrame } from '@/components/dashboard/dashboard-sign-in-frame'
-import { DashboardWorkspacePlan } from '@/components/dashboard/dashboard-workspace-plan'
-import { DASHBOARD_SIGN_IN_ENTER_KEY } from '@/constants/dashboard-sign-in'
 import {
   DASHBOARD_PLAN_GATE_CLOSE,
   DASHBOARD_PLAN_GATE_CLOSE_DESCRIPTION,
@@ -12,14 +8,11 @@ import {
   DASHBOARD_PLAN_GATE_NOT_CLOSED,
   DASHBOARD_PLAN_GATE_NOT_OPENED,
   DASHBOARD_PLAN_GATE_OTHERS,
-  DASHBOARD_PLAN_GATE_POLL_MS,
   DASHBOARD_PLAN_GATE_WAIT,
   DASHBOARD_WORKSPACE_PAY_ACTION,
   dashboardPlanGateCloseTitle,
   dashboardPlanGateTitle,
 } from '@/constants/dashboard-workspace-copy'
-import { dashboardFailed } from '@/lib/dashboard-toasts'
-import type { DashboardPlanGateProps } from '@/types/interfaces/dashboard-workspace'
 import {
   DASHBOARD_ACTOR_KINDS,
   DASHBOARD_BILLING_INTERVALS,
@@ -29,13 +22,21 @@ import type {
   DashboardBillingInterval,
   DashboardPlanId,
 } from '@repo/api/types/types/dashboard-sets'
-import { chooseWorkspace } from '@repo/client/lib/dashboard-workspace'
+import { DashboardWorkspacePlan } from '@/components/dashboard/dashboard-workspace-plan'
+import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
+import { DashboardSignInFrame } from '@/components/dashboard/dashboard-sign-in-frame'
+import type { DashboardPlanGateProps } from '@/types/interfaces/dashboard-workspace'
+import { DASHBOARD_PLAN_GATE_POLL_MS } from '@/constants/dashboard-workspace-switch'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { DASHBOARD_SIGN_IN_ENTER_KEY } from '@/constants/dashboard-sign-in'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { chooseWorkspace } from '@repo/client/lib/dashboard-workspace'
+import { askForNewWorkspace } from '@/lib/dashboard-workspace-change'
+import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { Button } from '@repo/ui/components/button'
 import { Kbd } from '@repo/ui/components/kbd'
-import { toast } from '@repo/ui/lib/toast'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
+import { toast } from '@repo/ui/lib/toast'
 
 export function DashboardPlanGate({ workspace }: DashboardPlanGateProps) {
   const api = useDashboard()
@@ -64,7 +65,7 @@ export function DashboardPlanGate({ workspace }: DashboardPlanGateProps) {
       onSuccess: () => {
         setClosing(false)
         chooseWorkspace(null)
-        queryClient.clear()
+        askForNewWorkspace(queryClient)
         toast.success(DASHBOARD_PLAN_GATE_CLOSED_TITLE(), {
           description: DASHBOARD_PLAN_GATE_CLOSED_LINE(),
         })
@@ -75,7 +76,7 @@ export function DashboardPlanGate({ workspace }: DashboardPlanGateProps) {
 
   const open = (id: string) => {
     chooseWorkspace(id)
-    void queryClient.invalidateQueries()
+    askForNewWorkspace(queryClient)
   }
 
   useEffect(

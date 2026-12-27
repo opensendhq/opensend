@@ -4,7 +4,7 @@ import {
   DASHBOARD_PLATFORM_TAG_WORKSPACE,
 } from '#api/constants/dashboard-platform'
 import { DASHBOARD_ORDER_KEEP_MS } from '#api/constants/dashboard'
-import { DASHBOARD_NOTICE_KEEP_MS } from '#api/constants/dashboard-notices'
+import { DASHBOARD_NOTICE_KEEP_MS } from '#api/constants/dashboard-notice-marks'
 import { DASHBOARD_VISIT_KEEP_MS } from '#api/constants/dashboard-visits'
 import { DASHBOARD_COLLECTIONS } from '#api/constants/dashboard-sets'
 import type {

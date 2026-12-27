@@ -35,7 +35,6 @@ import type {
   HintProps,
   ScrollBarProps,
   SheetContentProps,
-  SidebarMenuButtonProps,
   AvatarLoadingStatuses,
   BulkActionKinds,
   BulkBarAnchors,
@@ -52,10 +51,6 @@ import type {
   PopoverAligns,
   PopoverSurfaces,
   RevealAmounts,
-  SidebarCollapsibles,
-  SidebarMenuSubButtonSizes,
-  SidebarSides,
-  SidebarVariants,
   SocialPlatforms,
   StatusTones,
   ToneValues,
@@ -75,7 +70,7 @@ import type {
 import { PAGE_SIZES } from '#ui/constants/lib'
 import { TABLE_STAMPED_HEAD_CLASS } from '#ui/constants/tones'
 import { m } from '@repo/messages/paraglide/messages'
-import type { BezierDefinition, Transition } from 'motion/react'
+import type { BezierDefinition } from 'motion/react'
 import type { Select, Separator } from 'radix-ui'
 
 export const AVATAR_LOADING_STATUSES: AvatarLoadingStatuses = {
@@ -252,15 +247,6 @@ export const TAB_INDICATOR_CLASSES: Record<TabIndicatorVariant, string> = {
   [TAB_INDICATOR_VARIANTS.MARKER]: 'absolute inset-y-1.5 w-0.5 rounded-full',
 }
 
-export const TAB_INDICATOR_SPRING: Transition = {
-  type: 'spring',
-  stiffness: 420,
-  damping: 34,
-  mass: 0.7,
-}
-
-export const TAB_INDICATOR_STILL: Transition = { duration: 0 }
-
 export const POPOVER_ALIGNS: PopoverAligns = {
   START: 'start',
   CENTER: 'center',
@@ -275,28 +261,6 @@ export const POPOVER_SURFACES: PopoverSurfaces = {
 export const REVEAL_AMOUNTS: RevealAmounts = {
   SOME: 'some',
   ALL: 'all',
-}
-
-export const SIDEBAR_COLLAPSIBLES: SidebarCollapsibles = {
-  OFFCANVAS: 'offcanvas',
-  ICON: 'icon',
-  NONE: 'none',
-}
-
-export const SIDEBAR_MENU_SUB_BUTTON_SIZES: SidebarMenuSubButtonSizes = {
-  SM: 'sm',
-  MD: 'md',
-}
-
-export const SIDEBAR_SIDES: SidebarSides = {
-  LEFT: 'left',
-  RIGHT: 'right',
-}
-
-export const SIDEBAR_VARIANTS: SidebarVariants = {
-  SIDEBAR: 'sidebar',
-  FLOATING: 'floating',
-  INSET: 'inset',
 }
 
 export const SOCIAL_PLATFORMS: SocialPlatforms = {
@@ -1159,10 +1123,6 @@ export const SELECT_CONTENT_DEFAULT_POSITION: NonNullable<Select.SelectContentPr
 export const SEPARATOR_DEFAULT_ORIENTATION: NonNullable<Separator.SeparatorProps['orientation']> = 'horizontal'
 
 export const SHEET_DEFAULT_SIDE: NonNullable<SheetContentProps['side']> = 'right'
-
-export const SIDEBAR_MENU_BUTTON_DEFAULT_VARIANT: NonNullable<SidebarMenuButtonProps['variant']> = 'default'
-
-export const SIDEBAR_MENU_BUTTON_DEFAULT_SIZE: NonNullable<SidebarMenuButtonProps['size']> = 'default'
 
 export const OTP_FIRST_GROUP_SLOTS: number[] = [0, 1, 2]
 

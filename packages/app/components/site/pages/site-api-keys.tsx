@@ -29,6 +29,10 @@ import {
   SITE_OPERATIONS_SAMPLES_TALL_CLASS,
   SITE_OPERATIONS_STEP_FIGURE_TALL_CLASS,
 } from '@/constants/site-operations'
+import {
+  DOCS_SAMPLE_API_KEYS_CREATE,
+  DOCS_SAMPLE_API_KEYS_REMOVE,
+} from '@/constants/docs-samples/api-keys.generated'
 import { ArrowsClockwise, Robot, ShieldCheck } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
@@ -69,7 +73,7 @@ export function SiteApiKeys() {
           figures={{
             [SITE_API_KEYS_STEP_IDS.CREATE]: (
               <div className={SITE_OPERATIONS_STEP_FIGURE_TALL_CLASS}>
-                <SiteSamples method="apiKeys.create" className={SITE_OPERATIONS_SAMPLES_TALL_CLASS} />
+                <SiteSamples sample={DOCS_SAMPLE_API_KEYS_CREATE} className={SITE_OPERATIONS_SAMPLES_TALL_CLASS} />
               </div>
             ),
             [SITE_API_KEYS_STEP_IDS.SEND]: (
@@ -95,7 +99,7 @@ export function SiteApiKeys() {
             ),
             [SITE_API_KEYS_STEP_IDS.REVOKE]: (
               <div className={SITE_OPERATIONS_STEP_FIGURE_TALL_CLASS}>
-                <SiteSamples method="apiKeys.remove" className={SITE_OPERATIONS_SAMPLES_TALL_CLASS} />
+                <SiteSamples sample={DOCS_SAMPLE_API_KEYS_REMOVE} className={SITE_OPERATIONS_SAMPLES_TALL_CLASS} />
               </div>
             ),
           }}

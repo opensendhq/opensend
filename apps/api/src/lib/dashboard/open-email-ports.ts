@@ -19,6 +19,7 @@ export const openEmailPortsOf = (
   store?: DashboardStore,
   download: DashboardFileFetch = fileDownload(),
 ): DashboardPlatformPorts => ({
+  link: null,
   deliver: openEmailDeliver(link, download),
   scheduling: null,
   suppressions: openEmailSuppressions(link),

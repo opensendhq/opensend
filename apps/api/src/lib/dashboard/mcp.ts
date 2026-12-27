@@ -114,7 +114,9 @@ const toolMetaOf = (method: DashboardMethod, siteUrl: string | null): Record<str
   ...(siteUrl ? { [DASHBOARD_MCP_DOCS_KEY]: toolDocsOf(method, siteUrl) } : {}),
 })
 
-export const dashboardToolOf = (method: DashboardMethod, siteUrl: string | null): DashboardTool => {
+const described = new WeakMap<DashboardMethod, Map<string | null, DashboardTool>>()
+
+const toolMade = (method: DashboardMethod, siteUrl: string | null): DashboardTool => {
   const hints = dashboardToolHintsOf(method)
   return {
     name: dashboardToolName(method),
@@ -130,6 +132,14 @@ export const dashboardToolOf = (method: DashboardMethod, siteUrl: string | null)
     },
     _meta: toolMetaOf(method, siteUrl),
   }
+}
+
+export const dashboardToolOf = (method: DashboardMethod, siteUrl: string | null): DashboardTool => {
+  const known = described.get(method) ?? new Map<string | null, DashboardTool>()
+  const tool = known.get(siteUrl) ?? toolMade(method, siteUrl)
+  known.set(siteUrl, tool)
+  described.set(method, known)
+  return tool
 }
 
 const offeredTo = (

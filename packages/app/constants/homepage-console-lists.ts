@@ -1,7 +1,5 @@
-import {
-  DASHBOARD_AUTOMATION_STARTER_IDS,
-  dashboardAutomationStarter,
-} from '@/constants/dashboard-automation-starters'
+import { dashboardAutomationStarter } from '@/constants/dashboard-automation-starters'
+import { DASHBOARD_AUTOMATION_STARTER_IDS } from '@/constants/dashboard-automation-starter-ids'
 import { DASHBOARD_AUTOMATIONS_COLUMNS } from '@/constants/dashboard-automations'
 import type { DashboardAutomationItem } from '@/types/interfaces/dashboard-automations'
 import type { DashboardTemplate } from '@/types/interfaces/dashboard-lists'

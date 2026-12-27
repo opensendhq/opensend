@@ -16,7 +16,7 @@ import {
   docsFaceMethods,
   docsFaceResourcePath,
 } from '@/constants/docs-faces'
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_RESOURCES } from '@/constants/docs-resources.generated'
 import { HOMEPAGE_AGENT_LINKS, HOMEPAGE_BUILDER_LINKS } from '@/constants/homepage-site'
 import type {
   DocsNavGroup,
@@ -99,7 +99,7 @@ const resourceItem =
   })
 
 const resourcesOf = (face: DocsFace): DashboardDocsResource[] =>
-  DOCS_INDEX.resources.filter((resource) => docsFaceMethods(face, resource.methods).length > 0)
+  DOCS_RESOURCES.filter((resource) => docsFaceMethods(face, resource.methods).length > 0)
 
 export const DOCS_START_PAGES: DocsPageHead[] = [
   DOCS_HEADS.START,
@@ -351,7 +351,7 @@ export const DOCS_LINKS: Record<string, string> = {
     ]),
   ),
   ...Object.fromEntries(
-    DOCS_INDEX.resources.map((resource) => [
+    DOCS_RESOURCES.map((resource) => [
       refKey(resource.namespace),
       docsResourcePath(resource.id),
     ]),

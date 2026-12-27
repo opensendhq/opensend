@@ -2,6 +2,7 @@ import { DASHBOARD_ALL_DOMAINS, DASHBOARD_KEY_COLUMNS } from '@/constants/dashbo
 import { DASHBOARD_ACCESS_LABELS, DASHBOARD_NEVER } from '@/constants/dashboard-live'
 import { DOCS_KEY_ENV } from '@/constants/docs'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_RESOURCES } from '@/constants/docs-resources.generated'
 import { SITE_OPERATIONS_LIST_FORMAT } from '@/constants/site-operations'
 import type { DashboardKey } from '@/types/interfaces/dashboard'
 import type { HomepageFact } from '@/types/interfaces/homepage'
@@ -40,7 +41,7 @@ import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
 import type { DataColumn, SegmentedTabItem } from '@repo/ui/types/types/ui'
 
 const tools = (): DashboardDocsMethodSummary[] =>
-  DOCS_INDEX.resources
+  DOCS_RESOURCES
     .flatMap((resource) => resource.methods)
     .filter((method) => Boolean(method.tool))
 

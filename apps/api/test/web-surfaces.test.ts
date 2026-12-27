@@ -94,9 +94,9 @@ const openedAt = (script: string, address: string, cookie = ''): { address: stri
   }
   const history = {
     state: { kept: true },
-    replaceState: (state: unknown, _title: string, to: URL) => {
+    replaceState: (state: unknown, _title: string, to: URL | string) => {
       expect(state).toEqual({ kept: true })
-      url.href = String(to)
+      url.href = new URL(to, url).href
     },
   }
   const document = { cookie, documentElement: { style: {} } }
@@ -142,6 +142,26 @@ describe('where a page goes before it is painted', () => {
     expect(leaves(script, '/auth?next=/domains', SIGNED_IN)).toBe('/domains')
     expect(leaves(script, '/auth?next=//evil.example/x', SIGNED_IN)).toBe('/')
     expect(leaves(script, '/auth?next=/auth', SIGNED_IN)).toBe('/')
+  })
+
+  test('the root of the app is its first screen at once, with no request in between', () => {
+    const script = scriptFor({ VITE_PUBLIC_SURFACE: 'dashboard', VITE_PUBLIC_SITE_URL: SITE })
+    expect(openedAt(script, '/', SIGNED_IN)).toEqual({ address: '/emails', left: null })
+    expect(openedAt(script, '/?workspace=ws_1#top', SIGNED_IN)).toEqual({ address: '/emails?workspace=ws_1#top', left: null })
+    expect(openedAt(script, '/')).toEqual({ address: '/', left: '/auth?next=%2F' })
+    expect(openedAt(script, '/domains', SIGNED_IN)).toEqual({ address: '/domains', left: null })
+    const site = scriptFor({ VITE_PUBLIC_APP_URL: APP, VITE_PUBLIC_SITE_URL: SITE })
+    expect(openedAt(site, '/')).toEqual({ address: '/', left: null })
+    expect(openedAt(site, '/', SIGNED_IN)).toEqual({ address: '/', left: `${APP}/` })
+  })
+
+  test('that screen is the one the app calls its first', () => {
+    const paths = printed(
+      `import { DASHBOARD_DEFAULT_SCREEN, DASHBOARD_SCREEN_PATHS } from '@/constants/dashboard'; import { DASHBOARD_HOME_PATH } from '@/constants/dashboard-gate'; console.log(JSON.stringify([DASHBOARD_SCREEN_PATHS[DASHBOARD_DEFAULT_SCREEN], DASHBOARD_HOME_PATH]))`,
+      {},
+      join(import.meta.dir, '../../../packages/app'),
+    )
+    expect(JSON.parse(paths)).toEqual(['/emails', '/emails'])
   })
 
   test('an app with no site address of its own, as on a server of one\'s own, names the public site', () => {
@@ -193,7 +213,7 @@ describe('the token a payment comes back with', () => {
       left: null,
     })
     expect(openedAt(script, '/?workspace=ws_1&paid=1&customer_session_token=polar_cst_1&customer_session_token=2', SIGNED_IN)).toEqual({
-      address: '/?workspace=ws_1&paid=1',
+      address: '/emails?workspace=ws_1&paid=1',
       left: null,
     })
     expect(openedAt(script, '/settings?customer_session_token=polar_cst_1')).toEqual({

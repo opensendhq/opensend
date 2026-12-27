@@ -1,5 +1,13 @@
 import {
-  DASHBOARD_PEOPLE_TABS,
+  DASHBOARD_TOPIC_NEW,
+  DASHBOARD_TOPIC_NEW_DESCRIPTION,
+  DASHBOARD_TOPIC_NEW_SUBMIT,
+  DASHBOARD_TOPICS_DESCRIPTION,
+  DASHBOARD_TOPICS_SEARCH_LABEL,
+  DASHBOARD_TOPICS_SEARCH_PLACEHOLDER,
+  DASHBOARD_TOPICS_TITLE,
+} from '@/constants/dashboard-list-copy'
+import {
   DASHBOARD_TOPIC_COLUMNS,
   DASHBOARD_TOPICS_BLANK,
   dashboardTopicFields,
@@ -9,20 +17,10 @@ import {
   DASHBOARD_TOPIC_CHOICES,
   DASHBOARD_TOPIC_VISIBILITIES,
 } from '@repo/api/constants/dashboard-people'
-import { m } from '@repo/messages/paraglide/messages'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
 import { DashboardPeopleTabs } from '@/components/dashboard/dashboard-people-tabs'
-import {
-  DASHBOARD_TOPIC_NEW,
-  DASHBOARD_TOPIC_NEW_DESCRIPTION,
-  DASHBOARD_TOPIC_NEW_SUBMIT,
-  DASHBOARD_TOPICS_DESCRIPTION,
-  DASHBOARD_TOPICS_SEARCH_LABEL,
-  DASHBOARD_TOPICS_SEARCH_PLACEHOLDER,
-  DASHBOARD_TOPICS_TITLE,
-} from '@/constants/dashboard-list-copy'
 import { DashboardTopicEdit } from '@/components/dashboard/dashboard-topic-edit'
 import type { DashboardTopicItem } from '@/types/interfaces/dashboard-people'
 import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
@@ -31,16 +29,18 @@ import { useDesignSystemCreate } from '@/hooks/use-design-system-create'
 import { DashboardPager } from '@/components/dashboard/dashboard-pager'
 import { dashboardActionsColumn } from '@/constants/dashboard-columns'
 import { DASHBOARD_ACTION_KEYS } from '@/constants/dashboard-actions'
+import { DASHBOARD_NO_MATCHES } from '@/constants/dashboard-lists'
+import { DASHBOARD_PEOPLE_TABS } from '@/constants/dashboard-tabs'
 import { PencilSimple, Plus, Trash } from '@phosphor-icons/react'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
 import { ActionButton } from '@repo/ui/components/action-button'
-import { DASHBOARD_NO_MATCHES } from '@/constants/dashboard-lists'
 import { SearchField } from '@repo/ui/components/search-field'
-import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
 import { DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
 import { useDashboardList } from '@/hooks/use-dashboard-list'
+import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
 import { DataTable } from '@repo/ui/components/data-table'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { m } from '@repo/messages/paraglide/messages'
 import { toast } from '@repo/ui/lib/toast'
 import { useState } from 'react'
 

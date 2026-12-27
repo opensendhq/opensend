@@ -1,6 +1,7 @@
 import {
   PIXEL_EARLY_ATTRIBUTE,
   PIXEL_FIELD_CLASS,
+  PIXEL_NEAR_SCREEN,
   PIXEL_PATTERNS,
   PIXEL_SEED,
 } from '#ui/constants/pixel'
@@ -30,12 +31,13 @@ export function PixelField({
   const canvas = useRef<PixelSurface>(null)
   const field = useRef<PixelFieldHandle | null>(null)
   const seen = useInView(canvas)
+  const near = useInView(canvas, PIXEL_NEAR_SCREEN) || early
   const still = useStillMotion()
   const playing = alive && seen && !still
 
   useEffect(() => {
     const surface = canvas.current
-    if (!surface) return
+    if (!surface || !near) return
 
     const begun = surface.pixelEarly
     begun?.release()
@@ -55,18 +57,18 @@ export function PixelField({
       field.current = null
       if (!begun || !surface.isConnected) next?.dispose()
     }
-  }, [pattern, cell, gap, seed, alive, share])
+  }, [pattern, cell, gap, seed, alive, share, near])
 
-  useEffect(() => share?.on('change', (value) => field.current?.fill(value)), [share])
+  useEffect(() => share?.watch((value) => field.current?.fill(value)), [share])
 
   useEffect(() => {
     if (still) field.current?.settle()
-  }, [still, pattern, cell, gap, seed, alive, share])
+  }, [still, pattern, cell, gap, seed, alive, share, near])
 
   useEffect(() => {
     if (!playing) return
     return field.current?.play()
-  }, [playing, pattern, cell, gap, seed, share])
+  }, [playing, pattern, cell, gap, seed, share, near])
 
   return (
     <canvas

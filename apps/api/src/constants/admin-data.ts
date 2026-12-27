@@ -150,7 +150,7 @@ export const ADMIN_SQL: AdminSqlStatements = {
   ACTIVITY_AFTER:
     "SELECT a.id, a.created_at AS createdAt, a.data FROM dashboard_rows a WHERE a.collection = 'activity' AND json_extract(a.data, '$.userId') = ? AND a.created_at >= ? AND a.created_at <= ? AND a.id <> ? ORDER BY a.created_at ASC, a.rowid ASC LIMIT ?",
   VISIT_KNOWN:
-    "SELECT DISTINCT json_extract(v.data, '$.ip') AS ip FROM dashboard_rows v WHERE v.collection = 'visits' AND json_extract(v.data, '$.userId') IS NOT NULL AND json_extract(v.data, '$.ip') IN (",
+    "SELECT DISTINCT json_extract(v.data, '$.ip') AS ip FROM dashboard_rows v WHERE v.collection = 'visits' AND +json_extract(v.data, '$.userId') IS NOT NULL AND json_extract(v.data, '$.ip') IN (",
   VISIT_NETWORK_TOTALS:
     "SELECT COUNT(*) AS visits, MIN(v.created_at) AS firstAt, MAX(v.created_at) AS lastAt FROM dashboard_rows v WHERE v.collection = 'visits' AND json_extract(v.data, '$.ip') = ?",
   VISIT_ACCOUNTS:

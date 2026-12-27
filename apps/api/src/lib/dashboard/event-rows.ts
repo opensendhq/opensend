@@ -71,25 +71,28 @@ export const eventReceived = async (
   const { workspaceId, name } = signal
   const now = ports.now()
   const eventId = dashboardEventId(name)
-  await store.adjust(
-    DASHBOARD_COLLECTIONS.EVENTS,
-    workspaceId,
-    eventId,
-    { at: now, add: { received: 1 }, set: { lastReceivedAt: now } },
-    blankEvent(workspaceId, eventId, name, now),
-  )
-  return store.put(DASHBOARD_COLLECTIONS.EVENT_LOGS, {
-    id: ports.id(DASHBOARD_ID_PREFIXES.RECEIPT),
-    workspaceId,
-    createdAt: now,
-    updatedAt: now,
-    eventId,
-    name,
-    email: signal.email,
-    contactId: signal.contactId,
-    data: signal.data,
-    started: 0,
-    resumed: 0,
-    exited: 0,
-  })
+  const [entry] = await Promise.all([
+    store.put(DASHBOARD_COLLECTIONS.EVENT_LOGS, {
+      id: ports.id(DASHBOARD_ID_PREFIXES.RECEIPT),
+      workspaceId,
+      createdAt: now,
+      updatedAt: now,
+      eventId,
+      name,
+      email: signal.email,
+      contactId: signal.contactId,
+      data: signal.data,
+      started: 0,
+      resumed: 0,
+      exited: 0,
+    }),
+    store.adjust(
+      DASHBOARD_COLLECTIONS.EVENTS,
+      workspaceId,
+      eventId,
+      { at: now, add: { received: 1 }, set: { lastReceivedAt: now } },
+      blankEvent(workspaceId, eventId, name, now),
+    ),
+  ])
+  return entry
 }

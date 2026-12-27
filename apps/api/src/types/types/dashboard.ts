@@ -73,6 +73,8 @@ export type DashboardFieldValue = string | number | null
 
 export type DashboardLiveActor = () => Promise<DashboardActor | null>
 
+export type DashboardDefer = (work: Promise<unknown>) => void
+
 export type DashboardRows = {
   emails: DashboardEmailRow
   broadcasts: DashboardBroadcastRow

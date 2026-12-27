@@ -11,7 +11,7 @@ import {
 import { BLOG_COVER_STICKER_DUPLICATES } from '@/constants/blog-cover-stickers'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { BLOG_COVER_SCENES } from '@/constants/blog-cover-scenes'
-import { DOCS_SDK_IDEMPOTENT } from '@/constants/docs-snippets'
+import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { BLOG_AUTHOR_IDS } from '@/constants/blog-author-ids'
 import { BLOG_TOPIC_IDS } from '@/constants/blog-topic-ids'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
@@ -103,7 +103,7 @@ export const BLOG_POST_DUPLICATES: BlogPost = {
         docsText(
           'The help is an idempotency key: a text of your own that names this one email and goes with every try. The service remembers it. When the same key comes back, it answers with the first result and sends nothing.',
         ),
-        docsCode(DOCS_TS, DOCS_SDK_IDEMPOTENT),
+        docsCode(DOCS_TS, DOCS_INDEX.snippets.sdkIdempotent),
         docsText(
           `Both calls return the same email. ${PRODUCT_NAME} keeps a key for 24 hours, and so does Resend. Stripe has worked this way for payments for years, and removes a key once it is at least 24 hours old.`,
         ),

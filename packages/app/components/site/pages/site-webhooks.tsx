@@ -1,21 +1,3 @@
-import { HomepageFactCards } from '@/components/homepage/homepage-fact-cards'
-import { HomepageFacts } from '@/components/homepage/homepage-facts'
-import { HomepageQuestions } from '@/components/homepage/homepage-questions'
-import { HomepageSection } from '@/components/homepage/homepage-section'
-import { SiteWebhooksAttempts } from '@/components/site/pages/site-webhooks-attempts'
-import { SiteWebhooksConsole } from '@/components/site/pages/site-webhooks-console'
-import { SiteWebhooksEvents } from '@/components/site/pages/site-webhooks-events'
-import { SiteBand } from '@/components/site/site-band'
-import { SiteFigure } from '@/components/site/site-figure'
-import { SiteHero } from '@/components/site/site-hero'
-import { SiteIntro } from '@/components/site/site-intro'
-import { SiteMethods } from '@/components/site/site-methods'
-import { SitePage } from '@/components/site/site-page'
-import { SiteSamples } from '@/components/site/site-samples'
-import { SiteSnippet } from '@/components/site/site-snippet'
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
-import { docsPagePath } from '@/constants/docs-nav'
-import { HOMEPAGE_INSET_CLASS } from '@/constants/homepage'
 import {
   SITE_WEBHOOKS_BODY,
   SITE_WEBHOOKS_ENDPOINT,
@@ -29,10 +11,30 @@ import {
   siteWebhooksWaits,
 } from '@/constants/site-webhooks'
 import { AppWindow, ArrowsClockwise, Lightning, Signature } from '@phosphor-icons/react'
-import { m } from '@repo/messages/paraglide/messages'
+import { DOCS_SAMPLE_WEBHOOKS_TEST } from '@/constants/docs-samples/webhooks.generated'
+import { SiteWebhooksAttempts } from '@/components/site/pages/site-webhooks-attempts'
+import { SiteWebhooksConsole } from '@/components/site/pages/site-webhooks-console'
+import { SiteWebhooksEvents } from '@/components/site/pages/site-webhooks-events'
+import { HomepageFactCards } from '@/components/homepage/homepage-fact-cards'
+import { HomepageQuestions } from '@/components/homepage/homepage-questions'
+import { HomepageSection } from '@/components/homepage/homepage-section'
+import { HomepageFacts } from '@/components/homepage/homepage-facts'
+import { HTTP_METHODS } from '@repo/ui/constants/http-methods'
+import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { SiteSnippet } from '@/components/site/site-snippet'
+import { SiteSamples } from '@/components/site/site-samples'
+import { SiteMethods } from '@/components/site/site-methods'
+import { HOMEPAGE_INSET_CLASS } from '@/constants/homepage'
 import { MethodTag } from '@repo/ui/components/method-tag'
-import { CODE_LANGUAGES, HTTP_METHODS } from '@repo/ui/constants/docs'
+import { SiteFigure } from '@/components/site/site-figure'
+import { SiteIntro } from '@/components/site/site-intro'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
+import { CODE_LANGUAGES } from '@repo/ui/constants/docs'
+import { SitePage } from '@/components/site/site-page'
+import { SiteHero } from '@/components/site/site-hero'
+import { SiteBand } from '@/components/site/site-band'
+import { m } from '@repo/messages/paraglide/messages'
+import { docsPagePath } from '@/constants/docs-nav'
 import { cn } from '@repo/ui/lib/utils'
 
 export function SiteWebhooks() {
@@ -106,7 +108,7 @@ export function SiteWebhooks() {
         })}
         facts={SITE_WEBHOOKS_RETRY_FACTS}
       >
-        <SiteSamples method="webhooks.test" className="text-foreground" />
+        <SiteSamples sample={DOCS_SAMPLE_WEBHOOKS_TEST} className="text-foreground" />
       </SiteBand>
       <HomepageSection className="bg-border grid gap-px">
         <SiteIntro

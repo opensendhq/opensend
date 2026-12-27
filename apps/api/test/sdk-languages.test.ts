@@ -415,7 +415,13 @@ describe('the SDKs in other languages', () => {
     const sources = readdirSync(join(REPOSITORY, SDK_PHP_SOURCE)).filter(
       (file) => file.endsWith('.php') && !generated.has(`${SDK_PHP_SOURCE}/${file}`),
     )
-    expect(sources.sort()).toEqual([`${SDK_PHP_CLIENT}.php`, `${SDK_PHP_ERROR}.php`, 'ResourceGroup.php', 'Webhook.php'])
+    expect(sources.sort()).toEqual([
+      `${SDK_PHP_CLIENT}.php`,
+      'Connections.php',
+      `${SDK_PHP_ERROR}.php`,
+      'ResourceGroup.php',
+      'Webhook.php',
+    ])
     for (const file of sources) {
       const text = read(`${SDK_PHP_SOURCE}/${file}`)
       expect({ file, named: text.includes(`\nnamespace ${PRODUCT_PHP_NAMESPACE};\n`) }).toEqual({ file, named: true })

@@ -52,7 +52,7 @@ import { SITE_CHANGELOG_RUST } from '@/constants/site-changelog-rust'
 import { SITE_CHANGELOG_SERVER } from '@/constants/site-changelog-server'
 import { PRODUCT_NAME, PRODUCT_SERVER_PACKAGE } from '@repo/api/constants/product-config'
 import { PRODUCT_SERVER_VERSION } from '@repo/api/constants/server-package'
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_FACTS } from '@/constants/docs-facts.generated'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
 import { fillPath } from '@repo/api/constants/paths'
@@ -264,12 +264,12 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
     label: () => m['site.changelog.trackSdk'](),
     title: () => m['homepage.pages.changelogSdkTitle'](),
     lead: () => m['site.changelog.sdkLead'](),
-    rest: (published) => versionRest(published, DOCS_INDEX.sdk.package, DOCS_INDEX.sdk.version),
+    rest: (published) => versionRest(published, DOCS_FACTS.sdk.package, DOCS_FACTS.sdk.version),
     description: (published) =>
       m['site.changelog.sdkDescription']({
-        subject: DOCS_INDEX.sdk.package,
+        subject: DOCS_FACTS.sdk.package,
         product: PRODUCT_NAME,
-        status: npmStatus(published, DOCS_INDEX.sdk.version),
+        status: npmStatus(published, DOCS_FACTS.sdk.version),
       }),
     status: npmChip,
     feedTitle: () =>
@@ -277,8 +277,8 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
         product: PRODUCT_NAME,
         track: m['site.changelog.trackSdk'](),
       }),
-    subject: DOCS_INDEX.sdk.package,
-    version: DOCS_INDEX.sdk.version,
+    subject: DOCS_FACTS.sdk.package,
+    version: DOCS_FACTS.sdk.version,
     releases: SITE_CHANGELOG_SDK,
   },
   [SITE_CHANGELOG_TRACKS.PYTHON]: {
@@ -292,12 +292,12 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
     title: () => m['homepage.pages.changelogPythonTitle'](),
     lead: () => m['site.changelog.pythonLead'](),
     rest: (published) =>
-      pypiRest(published, DOCS_INDEX.languages.python.package, DOCS_INDEX.languages.python.version),
+      pypiRest(published, DOCS_FACTS.languages.python.package, DOCS_FACTS.languages.python.version),
     description: (published) =>
       m['site.changelog.pythonDescription']({
-        subject: DOCS_INDEX.languages.python.package,
+        subject: DOCS_FACTS.languages.python.package,
         product: PRODUCT_NAME,
-        status: pypiStatus(published, DOCS_INDEX.languages.python.version),
+        status: pypiStatus(published, DOCS_FACTS.languages.python.version),
       }),
     status: pypiChip,
     feedTitle: () =>
@@ -305,8 +305,8 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
         product: PRODUCT_NAME,
         track: m['site.changelog.trackPython'](),
       }),
-    subject: DOCS_INDEX.languages.python.package,
-    version: DOCS_INDEX.languages.python.version,
+    subject: DOCS_FACTS.languages.python.package,
+    version: DOCS_FACTS.languages.python.version,
     releases: SITE_CHANGELOG_PYTHON,
   },
   [SITE_CHANGELOG_TRACKS.RUBY]: {
@@ -320,12 +320,12 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
     title: () => m['homepage.pages.changelogRubyTitle'](),
     lead: () => m['site.changelog.rubyLead'](),
     rest: (published) =>
-      gemRest(published, DOCS_INDEX.languages.ruby.package, DOCS_INDEX.languages.ruby.version),
+      gemRest(published, DOCS_FACTS.languages.ruby.package, DOCS_FACTS.languages.ruby.version),
     description: (published) =>
       m['site.changelog.rubyDescription']({
-        subject: DOCS_INDEX.languages.ruby.package,
+        subject: DOCS_FACTS.languages.ruby.package,
         product: PRODUCT_NAME,
-        status: gemStatus(published, DOCS_INDEX.languages.ruby.version),
+        status: gemStatus(published, DOCS_FACTS.languages.ruby.version),
       }),
     status: gemChip,
     feedTitle: () =>
@@ -333,8 +333,8 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
         product: PRODUCT_NAME,
         track: m['site.changelog.trackRuby'](),
       }),
-    subject: DOCS_INDEX.languages.ruby.package,
-    version: DOCS_INDEX.languages.ruby.version,
+    subject: DOCS_FACTS.languages.ruby.package,
+    version: DOCS_FACTS.languages.ruby.version,
     releases: SITE_CHANGELOG_RUBY,
   },
   [SITE_CHANGELOG_TRACKS.GO]: {
@@ -348,12 +348,12 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
     title: () => m['homepage.pages.changelogGoTitle'](),
     lead: () => m['site.changelog.goLead'](),
     rest: (published) =>
-      goRest(published, DOCS_INDEX.languages.go.package, DOCS_INDEX.languages.go.version),
+      goRest(published, DOCS_FACTS.languages.go.package, DOCS_FACTS.languages.go.version),
     description: (published) =>
       m['site.changelog.goDescription']({
-        subject: DOCS_INDEX.languages.go.package,
+        subject: DOCS_FACTS.languages.go.package,
         product: PRODUCT_NAME,
-        status: goStatus(published, DOCS_INDEX.languages.go.version),
+        status: goStatus(published, DOCS_FACTS.languages.go.version),
       }),
     status: goChip,
     feedTitle: () =>
@@ -361,8 +361,8 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
         product: PRODUCT_NAME,
         track: m['site.changelog.trackGo'](),
       }),
-    subject: DOCS_INDEX.languages.go.package,
-    version: DOCS_INDEX.languages.go.version,
+    subject: DOCS_FACTS.languages.go.package,
+    version: DOCS_FACTS.languages.go.version,
     releases: SITE_CHANGELOG_GO,
   },
   [SITE_CHANGELOG_TRACKS.PHP]: {
@@ -376,12 +376,12 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
     title: () => m['homepage.pages.changelogPhpTitle'](),
     lead: () => m['site.changelog.phpLead'](),
     rest: (published) =>
-      packagistRest(published, DOCS_INDEX.languages.php.package, DOCS_INDEX.languages.php.version),
+      packagistRest(published, DOCS_FACTS.languages.php.package, DOCS_FACTS.languages.php.version),
     description: (published) =>
       m['site.changelog.phpDescription']({
-        subject: DOCS_INDEX.languages.php.package,
+        subject: DOCS_FACTS.languages.php.package,
         product: PRODUCT_NAME,
-        status: packagistStatus(published, DOCS_INDEX.languages.php.version),
+        status: packagistStatus(published, DOCS_FACTS.languages.php.version),
       }),
     status: packagistChip,
     feedTitle: () =>
@@ -389,8 +389,8 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
         product: PRODUCT_NAME,
         track: m['site.changelog.trackPhp'](),
       }),
-    subject: DOCS_INDEX.languages.php.package,
-    version: DOCS_INDEX.languages.php.version,
+    subject: DOCS_FACTS.languages.php.package,
+    version: DOCS_FACTS.languages.php.version,
     releases: SITE_CHANGELOG_PHP,
   },
   [SITE_CHANGELOG_TRACKS.LARAVEL]: {
@@ -404,12 +404,12 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
     title: () => m['homepage.pages.changelogLaravelTitle'](),
     lead: () => m['site.changelog.laravelLead'](),
     rest: (published) =>
-      packagistRest(published, DOCS_INDEX.laravel.package, DOCS_INDEX.laravel.version),
+      packagistRest(published, DOCS_FACTS.laravel.package, DOCS_FACTS.laravel.version),
     description: (published) =>
       m['site.changelog.laravelDescription']({
-        subject: DOCS_INDEX.laravel.package,
+        subject: DOCS_FACTS.laravel.package,
         product: PRODUCT_NAME,
-        status: packagistStatus(published, DOCS_INDEX.laravel.version),
+        status: packagistStatus(published, DOCS_FACTS.laravel.version),
       }),
     status: packagistChip,
     feedTitle: () =>
@@ -417,8 +417,8 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
         product: PRODUCT_NAME,
         track: m['site.changelog.trackLaravel'](),
       }),
-    subject: DOCS_INDEX.laravel.package,
-    version: DOCS_INDEX.laravel.version,
+    subject: DOCS_FACTS.laravel.package,
+    version: DOCS_FACTS.laravel.version,
     releases: SITE_CHANGELOG_LARAVEL,
   },
   [SITE_CHANGELOG_TRACKS.JAVA]: {
@@ -435,17 +435,17 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
       registryRest(
         SITE_CHANGELOG_MAVEN_CENTRAL,
         published,
-        DOCS_INDEX.languages.java.package,
-        DOCS_INDEX.languages.java.version,
+        DOCS_FACTS.languages.java.package,
+        DOCS_FACTS.languages.java.version,
       ),
     description: (published) =>
       m['site.changelog.javaDescription']({
-        subject: DOCS_INDEX.languages.java.package,
+        subject: DOCS_FACTS.languages.java.package,
         product: PRODUCT_NAME,
         status: registryStatus(
           SITE_CHANGELOG_MAVEN_CENTRAL,
           published,
-          DOCS_INDEX.languages.java.version,
+          DOCS_FACTS.languages.java.version,
         ),
       }),
     status: (published) => registryChip(SITE_CHANGELOG_MAVEN_CENTRAL, published),
@@ -454,8 +454,8 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
         product: PRODUCT_NAME,
         track: m['site.changelog.trackJava'](),
       }),
-    subject: DOCS_INDEX.languages.java.package,
-    version: DOCS_INDEX.languages.java.version,
+    subject: DOCS_FACTS.languages.java.package,
+    version: DOCS_FACTS.languages.java.version,
     releases: SITE_CHANGELOG_JAVA,
   },
   [SITE_CHANGELOG_TRACKS.DOTNET]: {
@@ -472,14 +472,14 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
       registryRest(
         SITE_CHANGELOG_NUGET,
         published,
-        DOCS_INDEX.languages.dotnet.package,
-        DOCS_INDEX.languages.dotnet.version,
+        DOCS_FACTS.languages.dotnet.package,
+        DOCS_FACTS.languages.dotnet.version,
       ),
     description: (published) =>
       m['site.changelog.dotnetDescription']({
-        subject: DOCS_INDEX.languages.dotnet.package,
+        subject: DOCS_FACTS.languages.dotnet.package,
         product: PRODUCT_NAME,
-        status: registryStatus(SITE_CHANGELOG_NUGET, published, DOCS_INDEX.languages.dotnet.version),
+        status: registryStatus(SITE_CHANGELOG_NUGET, published, DOCS_FACTS.languages.dotnet.version),
       }),
     status: (published) => registryChip(SITE_CHANGELOG_NUGET, published),
     feedTitle: () =>
@@ -487,8 +487,8 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
         product: PRODUCT_NAME,
         track: m['site.changelog.trackDotnet'](),
       }),
-    subject: DOCS_INDEX.languages.dotnet.package,
-    version: DOCS_INDEX.languages.dotnet.version,
+    subject: DOCS_FACTS.languages.dotnet.package,
+    version: DOCS_FACTS.languages.dotnet.version,
     releases: SITE_CHANGELOG_DOTNET,
   },
   [SITE_CHANGELOG_TRACKS.RUST]: {
@@ -505,14 +505,14 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
       registryRest(
         SITE_CHANGELOG_CRATES,
         published,
-        DOCS_INDEX.languages.rust.package,
-        DOCS_INDEX.languages.rust.version,
+        DOCS_FACTS.languages.rust.package,
+        DOCS_FACTS.languages.rust.version,
       ),
     description: (published) =>
       m['site.changelog.rustDescription']({
-        subject: DOCS_INDEX.languages.rust.package,
+        subject: DOCS_FACTS.languages.rust.package,
         product: PRODUCT_NAME,
-        status: registryStatus(SITE_CHANGELOG_CRATES, published, DOCS_INDEX.languages.rust.version),
+        status: registryStatus(SITE_CHANGELOG_CRATES, published, DOCS_FACTS.languages.rust.version),
       }),
     status: (published) => registryChip(SITE_CHANGELOG_CRATES, published),
     feedTitle: () =>
@@ -520,8 +520,8 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
         product: PRODUCT_NAME,
         track: m['site.changelog.trackRust'](),
       }),
-    subject: DOCS_INDEX.languages.rust.package,
-    version: DOCS_INDEX.languages.rust.version,
+    subject: DOCS_FACTS.languages.rust.package,
+    version: DOCS_FACTS.languages.rust.version,
     releases: SITE_CHANGELOG_RUST,
   },
   [SITE_CHANGELOG_TRACKS.CLI]: {
@@ -534,12 +534,12 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
     label: () => m['site.changelog.trackCli'](),
     title: () => m['homepage.pages.changelogCliTitle'](),
     lead: () => m['site.changelog.cliLead'](),
-    rest: (published) => versionRest(published, DOCS_INDEX.cli.bin, DOCS_INDEX.cli.version),
+    rest: (published) => versionRest(published, DOCS_FACTS.cli.bin, DOCS_FACTS.cli.version),
     description: (published) =>
       m['site.changelog.cliDescription']({
-        subject: DOCS_INDEX.cli.bin,
+        subject: DOCS_FACTS.cli.bin,
         product: PRODUCT_NAME,
-        status: npmStatus(published, DOCS_INDEX.cli.version),
+        status: npmStatus(published, DOCS_FACTS.cli.version),
       }),
     status: npmChip,
     feedTitle: () =>
@@ -547,8 +547,8 @@ export const SITE_CHANGELOG_TRACK_DETAILS: Record<SiteChangelogTrack, SiteChange
         product: PRODUCT_NAME,
         track: m['site.changelog.trackCli'](),
       }),
-    subject: DOCS_INDEX.cli.bin,
-    version: DOCS_INDEX.cli.version,
+    subject: DOCS_FACTS.cli.bin,
+    version: DOCS_FACTS.cli.version,
     releases: SITE_CHANGELOG_CLI,
   },
   [SITE_CHANGELOG_TRACKS.SERVER]: {

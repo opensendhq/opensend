@@ -7,7 +7,7 @@ import {
   HOMEPAGE_FEATURE_LINKS,
   HOMEPAGE_FEATURE_TITLES,
 } from '@/constants/homepage-features'
-import { siteFeaturesTone } from '@/constants/site-features'
+import { siteFeaturesTone } from '@/constants/site-features-tones'
 import { ArrowRight } from '@phosphor-icons/react'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'

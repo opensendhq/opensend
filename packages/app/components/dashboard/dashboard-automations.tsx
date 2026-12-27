@@ -14,7 +14,6 @@ import {
   DASHBOARD_AUTOMATIONS_RUNNING_HEADER,
   DASHBOARD_AUTOMATIONS_STARTER_FIELD,
 } from '@/constants/dashboard-automations'
-import { m } from '@repo/messages/paraglide/messages'
 import {
   DATA_CELL_KINDS,
   DATA_COLUMN_ALIGNS,
@@ -32,26 +31,28 @@ import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-d
 import { dashboardAutomationStarter } from '@/constants/dashboard-automation-starters'
 import { DASHBOARD_FILTER_ALL, dashboardEmpty } from '@/constants/dashboard-lists'
 import { DashboardKeyAction } from '@/components/dashboard/dashboard-key-action'
-import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
 import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
-import { automationRowOf, dashboardFilterOf } from '@/lib/dashboard-rows'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { useDesignSystemCreate } from '@/hooks/use-design-system-create'
+import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
 import { DashboardPager } from '@/components/dashboard/dashboard-pager'
 import { dashboardActionsColumn } from '@/constants/dashboard-columns'
 import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
+import { automationRowOf } from '@/lib/dashboard-automation-rows'
 import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
 import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
 import { SearchField } from '@repo/ui/components/search-field'
 import { DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
 import { useDashboardList } from '@/hooks/use-dashboard-list'
+import { dashboardFilterOf } from '@/lib/dashboard-filters'
 import { DataTable } from '@repo/ui/components/data-table'
 import type { DataColumn } from '@repo/ui/types/types/ui'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { m } from '@repo/messages/paraglide/messages'
+import { useEffect, useMemo, useState } from 'react'
 import { valuesOf } from '@repo/api/constants/sets'
 import { Copy, Trash } from '@phosphor-icons/react'
-import { useEffect, useMemo, useState } from 'react'
 import { toast } from '@repo/ui/lib/toast'
 import { useNavigate } from 'react-router'
 
@@ -84,10 +85,10 @@ export function DashboardAutomations() {
   const pause = useMutation(
     api.automations.pause.mutationOptions({
       onSuccess: () => {
-        void refresh()
         toast.success(m['dashboard.automations.automationPaused'](), {
           description: m['dashboard.automations.nobodyNewEntersPeople'](),
         })
+        return refresh()
       },
       onError: dashboardFailed(m['dashboard.automations.automationNotPaused']()),
     }),
@@ -95,10 +96,10 @@ export function DashboardAutomations() {
   const resume = useMutation(
     api.automations.resume.mutationOptions({
       onSuccess: () => {
-        void refresh()
         toast.success(m['dashboard.automations.automationResumed'](), {
           description: m['dashboard.automations.peopleWhoWereHeld'](),
         })
+        return refresh()
       },
       onError: dashboardFailed(m['dashboard.automations.automationNotResumed']()),
     }),
@@ -107,6 +108,7 @@ export function DashboardAutomations() {
     api.automations.create.mutationOptions({
       onSuccess: (automation) => {
         void refresh()
+        queryClient.setQueryData(api.automations.get.queryKey({ id: automation.id }), automation)
         toast.success(m['dashboard.automations.draftCreated'](), {
           description: m['dashboard.automations.runsOnceYouPublish']({ name: automation.name }),
         })
@@ -161,7 +163,7 @@ export function DashboardAutomations() {
       cell: (row) => (
         <DashboardAutomationsRunning
           automation={row}
-          busy={switching === row.id}
+          wanted={switching === row.id ? resume.isPending : null}
           onChange={setRunning}
         />
       ),

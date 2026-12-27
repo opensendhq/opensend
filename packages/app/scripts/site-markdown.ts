@@ -5,7 +5,6 @@ import {
   SITE_MARKDOWN_ADDRESS,
   SITE_MARKDOWN_DESCRIPTION_MAX,
   SITE_MARKDOWN_DOCS_PREFIX,
-  SITE_MARKDOWN_FIRST_CALL,
   SITE_MARKDOWN_FULL_GROUPS,
   SITE_MARKDOWN_GROUPS,
   SITE_MARKDOWN_LINK,
@@ -15,7 +14,8 @@ import {
 } from '@/constants/scripts'
 import { DOCS_BASH, DOCS_MARKDOWN_GAP } from '@/constants/docs'
 import { SYSTEM_PATHS } from '@/constants/system-paths'
-import { blogPostPath, blogPosts } from '@/lib/blog'
+import { BLOG_POSTS } from '@/constants/blog-posts'
+import { blogPostPath } from '@/lib/blog'
 import { blogPostMarkdown } from '@/lib/blog-markdown'
 import { fenced } from '@/lib/docs-markdown'
 import { docsMarkdownAt } from '@/lib/docs-markdown-at'
@@ -33,8 +33,7 @@ import { publicUrl } from '@repo/api/url-values'
 import { m } from '@repo/messages/paraglide/messages'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
-import { docsMethodNamed } from '@/constants/docs-examples'
+import { DOCS_FACTS } from '@/constants/docs-facts.generated'
 import { docsPagePath } from '@/constants/docs-nav'
 import { DOCS_PAGE_CLI } from '@/constants/docs-pages-cli'
 import { DOCS_GUIDE_HEADS } from '@/constants/docs-guide-heads'
@@ -42,6 +41,7 @@ import { DOCS_HEADS } from '@/constants/docs-heads'
 import { SITE_SKILL_INSTALL, SITE_SKILL_NAMES } from '@/constants/site-agent-files'
 import { siteNpmRelease } from '@/constants/site-changelog-npm'
 import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
+import { DOCS_SAMPLE_EMAILS_SEND } from '@/constants/docs-samples/emails.generated'
 
 const appDir = process.cwd()
 const outDir = join(appDir, SYSTEM_PATHS.BUILD_CLIENT_DIR)
@@ -70,7 +70,7 @@ const typedOf = (path: string): string | null => {
   if (path === APP_PATHS.DOCS || path.startsWith(SITE_MARKDOWN_DOCS_PREFIX)) {
     return docsMarkdownAt(path, origin)
   }
-  const post = blogPosts().find((candidate) => blogPostPath(candidate) === path)
+  const post = BLOG_POSTS.find((candidate) => blogPostPath(candidate) === path)
   if (post) return blogPostMarkdown(post, origin)
   const track = siteChangelogTrackOf(path)
   return track ? siteChangelogMarkdown(track, origin) : null
@@ -130,10 +130,7 @@ for (const path of pages) {
 const firstCall = backend
   ? fenced(
       DOCS_BASH,
-      docsMethodNamed(SITE_MARKDOWN_FIRST_CALL)?.example.curl.replaceAll(
-        SITE_MARKDOWN_ADDRESS,
-        backend,
-      ) ?? '',
+      DOCS_SAMPLE_EMAILS_SEND.example.curl.replaceAll(SITE_MARKDOWN_ADDRESS, backend),
     )
   : null
 
@@ -165,52 +162,52 @@ write(
       ),
       ...(siteNpmRelease(SITE_CHANGELOG_TRACKS.SDK)
         ? [
-            `- [${m['site.llms.sdk']()}](${origin}${twinOf(docsPagePath(DOCS_HEADS.SDK.slug))}): ${m['site.llms.sdkLine']({ install: `npm install ${DOCS_INDEX.sdk.package}` })}`,
+            `- [${m['site.llms.sdk']()}](${origin}${twinOf(docsPagePath(DOCS_HEADS.SDK.slug))}): ${m['site.llms.sdkLine']({ install: `npm install ${DOCS_FACTS.sdk.package}` })}`,
           ]
         : []),
       ...(siteNpmRelease(SITE_CHANGELOG_TRACKS.PYTHON)
         ? [
-            `- [${m['site.llms.python']()}](${origin}${twinOf(docsPagePath(DOCS_GUIDE_HEADS.PYTHON.slug))}): ${m['site.llms.sdkLine']({ install: `pip install ${DOCS_INDEX.languages.python.package}` })}`,
+            `- [${m['site.llms.python']()}](${origin}${twinOf(docsPagePath(DOCS_GUIDE_HEADS.PYTHON.slug))}): ${m['site.llms.sdkLine']({ install: `pip install ${DOCS_FACTS.languages.python.package}` })}`,
           ]
         : []),
       ...(siteNpmRelease(SITE_CHANGELOG_TRACKS.RUBY)
         ? [
-            `- [${m['site.llms.ruby']()}](${origin}${twinOf(docsPagePath(DOCS_GUIDE_HEADS.RUBY.slug))}): ${m['site.llms.rubyLine']({ install: `gem install ${DOCS_INDEX.languages.ruby.package}` })}`,
+            `- [${m['site.llms.ruby']()}](${origin}${twinOf(docsPagePath(DOCS_GUIDE_HEADS.RUBY.slug))}): ${m['site.llms.rubyLine']({ install: `gem install ${DOCS_FACTS.languages.ruby.package}` })}`,
           ]
         : []),
       ...(siteNpmRelease(SITE_CHANGELOG_TRACKS.GO)
         ? [
-            `- [${m['site.llms.go']()}](${origin}${twinOf(docsPagePath(DOCS_GUIDE_HEADS.GO.slug))}): ${m['site.llms.goLine']({ install: `go get ${DOCS_INDEX.languages.go.package}` })}`,
+            `- [${m['site.llms.go']()}](${origin}${twinOf(docsPagePath(DOCS_GUIDE_HEADS.GO.slug))}): ${m['site.llms.goLine']({ install: `go get ${DOCS_FACTS.languages.go.package}` })}`,
           ]
         : []),
       ...(siteNpmRelease(SITE_CHANGELOG_TRACKS.PHP)
         ? [
-            `- [${m['site.llms.php']()}](${origin}${twinOf(docsPagePath(DOCS_GUIDE_HEADS.PHP.slug))}): ${m['site.llms.phpLine']({ install: `composer require ${DOCS_INDEX.languages.php.package}` })}`,
+            `- [${m['site.llms.php']()}](${origin}${twinOf(docsPagePath(DOCS_GUIDE_HEADS.PHP.slug))}): ${m['site.llms.phpLine']({ install: `composer require ${DOCS_FACTS.languages.php.package}` })}`,
           ]
         : []),
       ...(siteNpmRelease(SITE_CHANGELOG_TRACKS.LARAVEL)
         ? [
-            `- [${m['site.llms.laravel']()}](${origin}${twinOf(docsPagePath(DOCS_GUIDE_HEADS.LARAVEL.slug))}): ${m['site.llms.laravelLine']({ install: `composer require ${DOCS_INDEX.laravel.package}` })}`,
+            `- [${m['site.llms.laravel']()}](${origin}${twinOf(docsPagePath(DOCS_GUIDE_HEADS.LARAVEL.slug))}): ${m['site.llms.laravelLine']({ install: `composer require ${DOCS_FACTS.laravel.package}` })}`,
           ]
         : []),
       ...(java
         ? [
-            `- [${m['site.llms.java']()}](${origin}${twinOf(docsPagePath(DOCS_GUIDE_HEADS.JAVA.slug))}): ${m['site.llms.javaLine']({ install: `${DOCS_INDEX.languages.java.package}:${java.version}` })}`,
+            `- [${m['site.llms.java']()}](${origin}${twinOf(docsPagePath(DOCS_GUIDE_HEADS.JAVA.slug))}): ${m['site.llms.javaLine']({ install: `${DOCS_FACTS.languages.java.package}:${java.version}` })}`,
           ]
         : []),
       ...(siteNpmRelease(SITE_CHANGELOG_TRACKS.DOTNET)
         ? [
-            `- [${m['site.llms.dotnet']()}](${origin}${twinOf(docsPagePath(DOCS_GUIDE_HEADS.DOTNET.slug))}): ${m['site.llms.dotnetLine']({ install: `dotnet add package ${DOCS_INDEX.languages.dotnet.package}` })}`,
+            `- [${m['site.llms.dotnet']()}](${origin}${twinOf(docsPagePath(DOCS_GUIDE_HEADS.DOTNET.slug))}): ${m['site.llms.dotnetLine']({ install: `dotnet add package ${DOCS_FACTS.languages.dotnet.package}` })}`,
           ]
         : []),
       ...(siteNpmRelease(SITE_CHANGELOG_TRACKS.RUST)
         ? [
-            `- [${m['site.llms.rust']()}](${origin}${twinOf(docsPagePath(DOCS_GUIDE_HEADS.RUST.slug))}): ${m['site.llms.rustLine']({ install: `cargo add ${DOCS_INDEX.languages.rust.package}` })}`,
+            `- [${m['site.llms.rust']()}](${origin}${twinOf(docsPagePath(DOCS_GUIDE_HEADS.RUST.slug))}): ${m['site.llms.rustLine']({ install: `cargo add ${DOCS_FACTS.languages.rust.package}` })}`,
           ]
         : []),
       ...(siteNpmRelease(SITE_CHANGELOG_TRACKS.CLI)
         ? [
-            `- [${m['site.llms.cli']()}](${origin}${twinOf(docsPagePath(DOCS_PAGE_CLI.slug))}): ${m['site.llms.cliLine']({ install: `npm install --global ${DOCS_INDEX.cli.package}` })}`,
+            `- [${m['site.llms.cli']()}](${origin}${twinOf(docsPagePath(DOCS_PAGE_CLI.slug))}): ${m['site.llms.cliLine']({ install: `npm install --global ${DOCS_FACTS.cli.package}` })}`,
           ]
         : []),
       `- [${m['site.llms.sitemap']()}](${origin}${APP_PATHS.SITEMAP}): ${m['site.llms.sitemapLine']()}`,

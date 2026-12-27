@@ -7,7 +7,7 @@ import {
   DASHBOARD_INVITATION_DAYS,
   DASHBOARD_TEMPLATE_VERSIONS_MAX,
 } from '@repo/api/constants/dashboard'
-import { DASHBOARD_NOTICE_RENEWAL_AHEAD_DAYS } from '@repo/api/constants/dashboard-notices'
+import { DASHBOARD_NOTICE_RENEWAL_AHEAD_DAYS } from '@repo/api/constants/dashboard-notice-marks'
 import { IMAGE_INPUT_MAX_BYTES, MIB } from '@repo/api/constants/images'
 import {
   DASHBOARD_AI_CALLS_PER_DAY,
@@ -36,7 +36,7 @@ import {
   AGENT_INSTALL_CHATGPT_SECTION,
   AGENT_INSTALL_CLAUDE_SECTION,
 } from '@/constants/agent-installs'
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_FACTS } from '@/constants/docs-facts.generated'
 import { BLOG_TOPIC_IDS } from '@/constants/blog-topic-ids'
 import {
   SITE_SENDING_HOLDS_LINE,
@@ -103,6 +103,73 @@ const agent = (client: string): string => fillPath(APP_PATHS.AGENT_CLIENT, { cli
 const countOf = (value: number): string => new Intl.NumberFormat(getLocale()).format(value)
 
 export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
+  {
+    date: '2026-12-27',
+    title: () => m['site.changelog.releases.p1227Title'](),
+    summary: () => m['site.changelog.releases.p1227Summary'](),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.fasterDashboardLead'](),
+        line: () => m['site.changelog.notes.fasterDashboardLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.fasterSendsLead'](),
+        line: () => m['site.changelog.notes.fasterSendsLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.fasterPicturesLead'](),
+        line: () => m['site.changelog.notes.fasterPicturesLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.fasterListsLead'](),
+        line: () => m['site.changelog.notes.fasterListsLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.AUDIENCES,
+        lead: () => m['site.changelog.notes.fasterMovesLead'](),
+        line: () => m['site.changelog.notes.fasterMovesLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.SITE,
+        lead: () => m['site.changelog.notes.fasterSiteLead'](),
+        line: () => m['site.changelog.notes.fasterSiteLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.ownTabLead'](),
+        line: () => m['site.changelog.notes.ownTabLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.limitsTogetherLead'](),
+        line: () => m['site.changelog.notes.limitsTogetherLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.AUTOMATIONS,
+        lead: () => m['site.changelog.notes.runsOnceLead'](),
+        line: () => m['site.changelog.notes.runsOnceLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.oneKeyLead'](),
+        line: () => m['site.changelog.notes.oneKeyLine'](),
+      },
+    ],
+  },
   {
     date: '2026-12-23',
     title: () => m['site.changelog.releases.p1223Title'](),
@@ -714,7 +781,7 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         area: SITE_CHANGELOG_AREAS.DEVELOPERS,
         lead: () => m['site.changelog.notes.laravelPackageLead'](),
         line: () =>
-          m['site.changelog.notes.laravelPackageLine']({ package: DOCS_INDEX.laravel.package }),
+          m['site.changelog.notes.laravelPackageLine']({ package: DOCS_FACTS.laravel.package }),
         to: docs('sdk'),
       },
       {
@@ -730,7 +797,7 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         lead: () => m['site.changelog.notes.referenceCheckedLead'](),
         line: () =>
           m['site.changelog.notes.referenceCheckedLine']({
-            version: DOCS_INDEX.sdk.version,
+            version: DOCS_FACTS.sdk.version,
             max: DASHBOARD_CONTACT_PROPERTIES_MAX,
           }),
         to: docs('api'),
@@ -998,8 +1065,8 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         lead: () => m['site.changelog.notes.cliNpmLead'](),
         line: () =>
           m['site.changelog.notes.cliNpmLine']({
-            name: DOCS_INDEX.cli.package,
-            bin: DOCS_INDEX.cli.bin,
+            name: DOCS_FACTS.cli.package,
+            bin: DOCS_FACTS.cli.bin,
           }),
         to: SITE_CHANGELOG_CLI_PATH,
       },

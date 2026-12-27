@@ -1,4 +1,3 @@
-import { DesignSystemExample } from '@/components/design-system/design-system-example'
 import {
   DESIGN_SYSTEM_TONES_PROGRESS_FULL,
   DESIGN_SYSTEM_TONES_PROGRESS_HEAD,
@@ -6,13 +5,15 @@ import {
   DESIGN_SYSTEM_TONES_PROGRESS_LINE,
   DESIGN_SYSTEM_TONES_PROGRESS_START,
 } from '@/constants/design-system-tones'
+import { DesignSystemExample } from '@/components/design-system/design-system-example'
 import { PixelProgress } from '@repo/ui/components/pixel-progress'
+import { createShareValue } from '@repo/ui/lib/share-value'
 import { Slider } from '@repo/ui/components/slider'
-import { useMotionValue } from 'motion/react'
+import { useState } from 'react'
 
 export function DesignSystemTonesProgress() {
-  const share = useMotionValue(
-    DESIGN_SYSTEM_TONES_PROGRESS_START / DESIGN_SYSTEM_TONES_PROGRESS_FULL,
+  const [share] = useState(() =>
+    createShareValue(DESIGN_SYSTEM_TONES_PROGRESS_START / DESIGN_SYSTEM_TONES_PROGRESS_FULL),
   )
 
   return (

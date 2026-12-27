@@ -117,6 +117,9 @@ the other way round. The address must be `https`, or plain `http` on this comput
   `POST /v1/emails`. Your editor shows the request of every call and links its page in the
   docs, where the same method is also shown over REST, in the other SDKs, as a command and as
   an MCP tool.
+- The clients of a program share connections, which stay open for 30 seconds after a call, so
+  only the first call waits for a new one. A call on a connection that drops is not sent again,
+  and a process that was forked opens connections of its own.
 
 ## Errors
 

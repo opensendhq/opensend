@@ -1,6 +1,6 @@
 import { SiteAutomationsFlow } from '@/components/site/pages/site-automations-flow'
 import { SiteAutomationsRun } from '@/components/site/pages/site-automations-run'
-import { DASHBOARD_AUTOMATION_STARTER_IDS } from '@/constants/dashboard-automation-starters'
+import { DASHBOARD_AUTOMATION_STARTER_IDS } from '@/constants/dashboard-automation-starter-ids'
 
 export function HomepageProductAutomations() {
   return (

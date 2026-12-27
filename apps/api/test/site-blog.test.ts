@@ -12,8 +12,9 @@ const TITLE = 'Email & code: 100% yours? #1'
 const SHARE_SCRIPT = `
 import { BLOG_POSTS } from ${JSON.stringify(join(APP, 'constants/blog-posts.ts'))}
 import { blogShareLinks, blogShareUrl } from ${JSON.stringify(join(APP, 'lib/blog-share.ts'))}
+import { blogHeadOf } from ${JSON.stringify(join(APP, 'lib/blog-text.ts'))}
 const [first] = BLOG_POSTS
-const post = { ...first, title: () => ${JSON.stringify(TITLE)} }
+const post = { ...blogHeadOf(first), title: ${JSON.stringify(TITLE)} }
 const url = blogShareUrl(post)
 console.log(JSON.stringify({
   slug: post.slug,
@@ -73,6 +74,8 @@ describe('the share links of a post', () => {
 
 const BLOG_SCRIPT = `
 import { BLOG_AUTHORS } from ${JSON.stringify(join(APP, 'constants/blog-authors.ts'))}
+import { BLOG_HEADS } from ${JSON.stringify(join(APP, 'constants/blog-heads.generated.ts'))}
+import { BLOG_POST_LOADERS } from ${JSON.stringify(join(APP, 'constants/blog-post-loaders.ts'))}
 import { BLOG_POSTS } from ${JSON.stringify(join(APP, 'constants/blog-posts.ts'))}
 import {
   blogPostsIn, blogPostsNear, blogPostsTagged, blogTags, blogTopics,
@@ -80,6 +83,7 @@ import {
 import {
   blogAuthorMeta, blogPostMeta, blogTagMeta, blogTopicMeta,
 } from ${JSON.stringify(join(APP, 'lib/blog-meta.ts'))}
+import { blogHeadOf } from ${JSON.stringify(join(APP, 'lib/blog-text.ts'))}
 const slugs = (posts) => posts.map((post) => post.slug)
 const group = (posts, meta) => (entry) => ({
   id: entry.id,
@@ -99,8 +103,13 @@ console.log(JSON.stringify({
     near: slugs(blogPostsNear(post)),
     samples: post.sections().flatMap((section) => section.blocks)
       .flatMap((block) => (block.kind === 'code' && block.language === 'ts' ? [block.code] : [])),
-    meta: blogPostMeta(post),
+    meta: blogPostMeta(blogHeadOf(post)),
   })),
+  heads: BLOG_HEADS,
+  written: BLOG_POSTS.map(blogHeadOf),
+  loaded: await Promise.all(
+    Object.entries(BLOG_POST_LOADERS).map(async ([slug, load]) => ({ slug, post: (await load()).slug })),
+  ),
   topics: blogTopics().map(group(blogPostsIn, blogTopicMeta)),
   tags: blogTags().map(group(blogPostsTagged, blogTagMeta)),
   authors: Object.values(BLOG_AUTHORS).map((author) => ({
@@ -137,10 +146,19 @@ type Group = {
 
 type Author = { name: string; team: boolean; links: string[]; meta: Meta[] }
 
-const blog = answerOf<{ posts: Post[]; topics: Group[]; tags: Group[]; authors: Author[] }>(
-  BLOG_SCRIPT,
-  SITE,
-)
+type Head = { slug: string; published: string }
+
+type Blog = {
+  posts: Post[]
+  heads: Head[]
+  written: Head[]
+  loaded: { slug: string; post: string }[]
+  topics: Group[]
+  tags: Group[]
+  authors: Author[]
+}
+
+const blog = answerOf<Blog>(BLOG_SCRIPT, SITE)
 
 const graphOf = (meta: Meta[], type: string): Tagged =>
   meta
@@ -155,6 +173,22 @@ const propertyOf = (meta: Meta[], property: string): string[] =>
 
 const labelled = (groups: Group[], ids: string[]): string[] =>
   ids.map((id) => groups.find((group) => group.id === id)?.label ?? '')
+
+describe('what the lists of the blog load in place of the posts', () => {
+  test('is the head of every post as it is written, the newest first', () => {
+    const newest = [...blog.written].sort((first, second) =>
+      second.published.localeCompare(first.published),
+    )
+    expect(blog.heads).toEqual(newest)
+  })
+
+  test('comes with a loader for every post, which brings that post', () => {
+    expect(blog.loaded.map(({ slug }) => slug).sort()).toEqual(
+      blog.posts.map(({ slug }) => slug).sort(),
+    )
+    expect(blog.loaded.filter(({ slug, post }) => slug !== post)).toEqual([])
+  })
+})
 
 describe('the topics and the tags of the blog', () => {
   test('are a few on every post, and never the same one twice', () => {

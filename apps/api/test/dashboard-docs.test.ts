@@ -11,9 +11,12 @@ import { DASHBOARD_MCP_CHECK_KEY } from '#api/constants/dashboard'
 import { DASHBOARD_CLI_SESSIONS, DASHBOARD_CLI_SESSIONS_FILE } from '#api/constants/dashboard-cli-sessions'
 import {
   DASHBOARD_DOCS_CONTINUE,
+  DASHBOARD_DOCS_FACTS_FILE,
   DASHBOARD_DOCS_INDEX_FILE,
-  DASHBOARD_DOCS_METHODS_FILE,
+  DASHBOARD_DOCS_METHODS_FOLDER,
+  DASHBOARD_DOCS_RESOURCES_FILE,
   DASHBOARD_DOCS_RESOURCE_ORDER,
+  DASHBOARD_DOCS_SAMPLES_FOLDER,
   DASHBOARD_DOCS_STARTER_PICKS,
   DASHBOARD_DOCS_STARTERS_FILE,
 } from '#api/constants/dashboard-docs'
@@ -40,11 +43,13 @@ import {
 } from '#api/constants/product-config'
 import { shownToModel } from '#api/lib/dashboard/ask'
 import { advanceAutomations } from '#api/lib/dashboard/automation-engine'
+import { docsMethodFiles } from '#api/lib/dashboard/docs-method-files'
 import {
   cliSessionsFile,
+  docsFactsFile,
   docsIndexFile,
-  docsMethodsFile,
   docsMovesFile,
+  docsResourcesFile,
   docsStacksFile,
   docsStartersFile,
 } from '#api/lib/dashboard/docs-reference'
@@ -127,7 +132,15 @@ const toolWordingOf = (name: string): string | undefined =>
 describe('the docs reference', () => {
   test('the generated files are what the method list builds today', () => {
     expect(readFileSync(resolve(GENERATED, DASHBOARD_DOCS_INDEX_FILE), 'utf8')).toBe(docsIndexFile(reference))
-    expect(readFileSync(resolve(GENERATED, DASHBOARD_DOCS_METHODS_FILE), 'utf8')).toBe(docsMethodsFile(reference))
+    expect(readFileSync(resolve(GENERATED, DASHBOARD_DOCS_RESOURCES_FILE), 'utf8')).toBe(docsResourcesFile(reference))
+    expect(readFileSync(resolve(GENERATED, DASHBOARD_DOCS_FACTS_FILE), 'utf8')).toBe(docsFactsFile(reference))
+    const methodFiles = docsMethodFiles(reference)
+    for (const [file, text] of Object.entries(methodFiles)) {
+      expect({ file, same: readFileSync(resolve(GENERATED, file), 'utf8') === text }).toEqual({ file, same: true })
+    }
+    for (const folder of [DASHBOARD_DOCS_METHODS_FOLDER, DASHBOARD_DOCS_SAMPLES_FOLDER]) {
+      expect(readdirSync(resolve(GENERATED, folder)).filter((name) => !methodFiles[`${folder}/${name}`])).toEqual([])
+    }
     expect(readFileSync(resolve(GENERATED, DASHBOARD_DOCS_STARTERS_FILE), 'utf8')).toBe(docsStartersFile(reference))
     expect(readFileSync(resolve(GENERATED, DASHBOARD_DOCS_STACKS_FILE), 'utf8')).toBe(docsStacksFile(docsStacksRead()))
     expect(readFileSync(resolve(GENERATED, DASHBOARD_DOCS_MOVES_FILE), 'utf8')).toBe(docsMovesFile(docsMovesRead()))
@@ -427,8 +440,10 @@ const ranInWorld = async (file: string, tail: string = '') => {
     return { result: result as any, logged, world }
   } finally {
     globalThis.fetch = kept
-    process.env.OPENSEND_API_KEY = previous.key
-    process.env.OPENSEND_API_URL = previous.url
+    for (const [name, value] of Object.entries({ OPENSEND_API_KEY: previous.key, OPENSEND_API_URL: previous.url })) {
+      if (value === undefined) delete process.env[name]
+      else process.env[name] = value
+    }
   }
 }
 

@@ -6,13 +6,6 @@ import {
   DASHBOARD_STATISTICS_TICKS,
   DASHBOARD_STATISTICS_TILES,
 } from '@/constants/dashboard-statistics'
-import { DASHBOARD_SUPPRESSION_LOOKS } from '@/constants/dashboard-lists'
-import type { DashboardStatisticsView } from '@/types/interfaces/dashboard-statistics'
-import type { DashboardApiStatistics } from '@/types/types/dashboard-api'
-import {
-  DASHBOARD_STATISTICS_DAYS_MAX,
-  DASHBOARD_STATISTICS_POINTS_MAX,
-} from '@repo/api/constants/dashboard-statistics'
 import {
   BUCKET_GRAIN_VALUES,
   CUSTOM_HOURLY_MAX_DAYS,
@@ -20,9 +13,16 @@ import {
   TIME_PRESET_DAYS,
   TIME_RANGES,
 } from '@repo/api/constants/ranges'
-import { valuesOf } from '@repo/api/constants/sets'
-import type { BucketGrainValue } from '@repo/api/types/types/ranges'
+import {
+  DASHBOARD_STATISTICS_DAYS_MAX,
+  DASHBOARD_STATISTICS_POINTS_MAX,
+} from '@repo/api/constants/dashboard-statistics'
+import type { DashboardStatisticsView } from '@/types/interfaces/dashboard-statistics'
+import { DASHBOARD_SUPPRESSION_LOOKS } from '@/constants/dashboard-suppressed-lists'
 import type { TimeFilterValues } from '@repo/ui/types/interfaces/analytics'
+import type { DashboardApiStatistics } from '@/types/types/dashboard-api'
+import type { BucketGrainValue } from '@repo/api/types/types/ranges'
+import { valuesOf } from '@repo/api/constants/sets'
 
 const dayMs = (): number => RANGE_GRAIN_MS[BUCKET_GRAIN_VALUES.DAY]
 

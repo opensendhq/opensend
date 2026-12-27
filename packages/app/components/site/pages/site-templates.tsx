@@ -31,6 +31,11 @@ import {
   SITE_TEMPLATES_VERSION_FACTS,
 } from '@/constants/site-templates'
 import {
+  DOCS_SAMPLE_TEMPLATES_CREATE,
+  DOCS_SAMPLE_TEMPLATES_PUBLISH,
+  DOCS_SAMPLE_TEMPLATES_TEST,
+} from '@/constants/docs-samples/templates.generated'
+import {
   ClockCounterClockwise,
   EnvelopeOpen,
   PaperPlaneTilt,
@@ -92,9 +97,9 @@ export function SiteTemplates() {
           steps={SITE_TEMPLATES_STEPS}
           label={m['site.templates.flowSteps']()}
           figures={{
-            [SITE_TEMPLATES_STEP_IDS.DRAFT]: <SiteSamples method="templates.create" />,
-            [SITE_TEMPLATES_STEP_IDS.TEST]: <SiteSamples method="templates.test" />,
-            [SITE_TEMPLATES_STEP_IDS.PUBLISH]: <SiteSamples method="templates.publish" />,
+            [SITE_TEMPLATES_STEP_IDS.DRAFT]: <SiteSamples sample={DOCS_SAMPLE_TEMPLATES_CREATE} />,
+            [SITE_TEMPLATES_STEP_IDS.TEST]: <SiteSamples sample={DOCS_SAMPLE_TEMPLATES_TEST} />,
+            [SITE_TEMPLATES_STEP_IDS.PUBLISH]: <SiteSamples sample={DOCS_SAMPLE_TEMPLATES_PUBLISH} />,
             [SITE_TEMPLATES_STEP_IDS.SEND]: (
               <SiteSnippet
                 code={DOCS_INDEX.snippets.sendTemplate}

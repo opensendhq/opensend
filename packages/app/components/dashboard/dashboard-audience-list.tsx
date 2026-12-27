@@ -9,16 +9,16 @@ import {
 import {
   DASHBOARD_AUDIENCE_COLUMNS,
   DASHBOARD_AUDIENCE_FIELDS,
+} from '@/constants/dashboard-people-lists'
+import {
   DASHBOARD_AUDIENCE_RANGE,
   DASHBOARD_AUDIENCE_TIME,
-  dashboardEmpty,
-} from '@/constants/dashboard-lists'
-import { m } from '@repo/messages/paraglide/messages'
+} from '@/constants/dashboard-list-windows'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { DASHBOARD_PEOPLE_TABS, dashboardRenameFields } from '@/constants/dashboard-people'
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
 import { DashboardPeopleTabs } from '@/components/dashboard/dashboard-people-tabs'
+import { useDashboardAudienceRemove } from '@/hooks/use-dashboard-audience-remove'
 import { TimeRangeFilter } from '@repo/ui/components/analytics/time-range-filter'
 import { DashboardKeyAction } from '@/components/dashboard/dashboard-key-action'
 import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
@@ -27,22 +27,26 @@ import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { useDesignSystemCreate } from '@/hooks/use-design-system-create'
 import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
 import { DashboardPager } from '@/components/dashboard/dashboard-pager'
-import { audienceRowOf, dashboardWindowOf } from '@/lib/dashboard-rows'
 import { dashboardActionsColumn } from '@/constants/dashboard-columns'
 import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
+import { dashboardRenameFields } from '@/constants/dashboard-people'
+import { DASHBOARD_PEOPLE_TABS } from '@/constants/dashboard-tabs'
+import { TIME_RANGE_LABELS } from '@repo/ui/constants/time-range'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
-import { TIME_RANGE_LABELS } from '@repo/ui/constants/analytics'
 import { SearchField } from '@repo/ui/components/search-field'
 import { DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
 import { useDashboardTime } from '@/hooks/use-dashboard-time'
 import { useDashboardList } from '@/hooks/use-dashboard-list'
+import { dashboardEmpty } from '@/constants/dashboard-lists'
 import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
+import { audienceRowOf } from '@/lib/dashboard-people-rows'
+import { dashboardWindowOf } from '@/lib/dashboard-filters'
 import { PencilSimple, Trash } from '@phosphor-icons/react'
 import { DataTable } from '@repo/ui/components/data-table'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { m } from '@repo/messages/paraglide/messages'
 import { toast } from '@repo/ui/lib/toast'
 import { useMemo, useState } from 'react'
-import { useDashboardAudienceRemove } from '@/hooks/use-dashboard-audience-remove'
 
 export function DashboardAudienceList() {
   const audienceFields = useMemo(() => DASHBOARD_AUDIENCE_FIELDS(), [])

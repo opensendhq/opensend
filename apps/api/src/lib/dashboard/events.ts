@@ -18,7 +18,8 @@ import {
 } from '#api/constants/dashboard-sets'
 import { DASHBOARD_NAME_MAX } from '#api/constants/dashboard'
 import { DASHBOARD_IDEMPOTENCY_KEY } from '#api/constants/dashboard-emails'
-import { signalNow } from '#api/lib/dashboard/automation-engine'
+import { begun } from '#api/lib/dashboard/ask-once'
+import { listenersIn, signalNow } from '#api/lib/dashboard/automation-engine'
 import {
   eventDataSchema,
   eventNameSchema,
@@ -35,6 +36,7 @@ import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { pageOf, removedOf } from '#api/lib/dashboard/page'
 import { dashboardId, listOf, pageInput, removedView } from '#api/lib/dashboard/schemas'
 import type {
+  DashboardEventAsked,
   DashboardEventLogRow,
   DashboardEventRow,
   DashboardSignal,
@@ -107,10 +109,11 @@ export const eventDetailView = eventView.extend({
 
 const eventRowOf = async (context: DashboardContext, ref: string): Promise<DashboardEventRow> => {
   const { workspaceId } = context.actor
-  const collection = DASHBOARD_COLLECTIONS.EVENTS
-  const row =
-    (await context.store.get(collection, workspaceId, ref)) ??
-    (await context.store.get(collection, workspaceId, dashboardEventId(ref)))
+  const rows = await context.store.getMany(DASHBOARD_COLLECTIONS.EVENTS, workspaceId, [
+    ref,
+    dashboardEventId(ref),
+  ])
+  const row = rows.find(({ id }) => id === ref) ?? rows[0]
   if (!row) throw notFound(DASHBOARD_OBJECTS.EVENT, ref)
   return row
 }
@@ -144,13 +147,13 @@ export const createEvent = async (
 
 export const getEvent = async (context: DashboardContext, input: z.output<typeof eventRef>) => {
   const row = await eventRowOf(context, input.id)
-  const recent = await context.store.list(DASHBOARD_COLLECTIONS.EVENT_LOGS, {
+  const recent = await context.store.rows(DASHBOARD_COLLECTIONS.EVENT_LOGS, {
     workspaceId: row.workspaceId,
     filters: { name: row.name },
     limit: DASHBOARD_EVENT_LOG_RECENT,
     offset: 0,
   })
-  return { ...eventViewOf(row), recent: recent.rows.map(receiptViewOf) }
+  return { ...eventViewOf(row), recent: recent.map(receiptViewOf) }
 }
 
 export const updateEvent = async (
@@ -185,20 +188,29 @@ const contactOf = async (
   return contact
 }
 
+const eventAsked = async (
+  context: DashboardContext,
+  input: z.output<typeof eventSendInput>,
+): Promise<DashboardEventAsked> => {
+  const { store } = context
+  const { workspaceId } = context.actor
+  const listeners = begun(listenersIn(store, workspaceId))
+  const [contact, known] = await Promise.all([
+    contactOf(context, input.contactId),
+    store.get(DASHBOARD_COLLECTIONS.EVENTS, workspaceId, dashboardEventId(input.name)),
+  ])
+  return { contact, known, listeners }
+}
+
 const received = async (
   context: DashboardContext,
   input: z.output<typeof eventSendInput>,
+  { contact, known, listeners }: DashboardEventAsked,
 ): Promise<DashboardEventLogRow> => {
-  const { store, ports } = context
+  const { store, ports, defer } = context
   const { workspaceId } = context.actor
-  const contact = await contactOf(context, input.contactId)
   const email = contact?.email ?? input.email
   if (!email) throw refused(DASHBOARD_REFUSALS.PERSON_MISSING)
-  const known = await store.get(
-    DASHBOARD_COLLECTIONS.EVENTS,
-    workspaceId,
-    dashboardEventId(input.name),
-  )
   const signal: DashboardSignal = {
     workspaceId,
     name: input.name,
@@ -208,16 +220,24 @@ const received = async (
     data: fitted(input.data ?? {}, known?.schema ?? null),
     depth: 0,
   }
-  const entry = await eventReceived(store, ports, signal)
-  const report = await signalNow(store, ports, signal)
-  const told = { ...entry, ...report }
-  return (await store.replace(DASHBOARD_COLLECTIONS.EVENT_LOGS, told)) ?? told
+  const recorded = begun(eventReceived(store, ports, signal))
+  const report = await signalNow(store, ports, signal, { listeners, recorded, defer })
+  return { ...(await recorded), ...report }
+}
+
+const reportKept = async (
+  { store }: DashboardContext,
+  entry: DashboardEventLogRow,
+): Promise<void> => {
+  if (entry.started + entry.resumed + entry.exited === 0) return
+  await store.replace(DASHBOARD_COLLECTIONS.EVENT_LOGS, entry)
 }
 
 export const sendEvent = async (
   context: DashboardContext,
   input: z.output<typeof eventSendInput>,
 ) => {
+  const asked = begun(eventAsked(context, input))
   const guard = await idempotent<z.input<typeof eventReceiptView>>(
     context,
     DASHBOARD_EVENT_SEND_CALL,
@@ -225,8 +245,9 @@ export const sendEvent = async (
   )
   if (guard.replayed) return guard.replayed
   try {
-    const answer = receiptViewOf(await received(context, input))
-    await guard.keep(answer)
+    const entry = await received(context, input, await asked)
+    const answer = receiptViewOf(entry)
+    await Promise.all([reportKept(context, entry), guard.keep(answer)])
     return answer
   } catch (cause) {
     await guard.drop()

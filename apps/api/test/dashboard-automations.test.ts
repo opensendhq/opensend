@@ -157,6 +157,27 @@ describe.each(Object.keys(STORES))('automations on the %s store', (kind) => {
     makeStore = STORES[kind]!
   })
 
+  test('an event walks the runs it started for fifteen seconds, and leaves the rest to the schedule', async () => {
+    const { clock, built, event, runs, tick, sent } = world()
+    const ids: string[] = []
+    for (const name of ['One', 'Two', 'Three']) {
+      ids.push(await built({ name, trigger: on('user.signed_up'), steps: [mail('hello', name, null)] }))
+    }
+    let base = clock.now
+    Object.defineProperty(clock, 'now', {
+      get: () => base + sent().length * 20_000,
+      set: (value: number) => {
+        base = value
+      },
+    })
+    const heard = await event('user.signed_up', 'grace@example.com')
+    expect(heard.body).toMatchObject({ started: 3 })
+    expect(sent()).toHaveLength(1)
+    for (let minute = 0; minute < 3; minute += 1) await tick()
+    expect(sent().map((letter) => letter.subject).toSorted()).toEqual(['One', 'Three', 'Two'])
+    for (const id of ids) expect((await runs(id)).map((run) => run.status)).toEqual(['completed'])
+  })
+
   test('keeps a draft, says what is missing, and publishes only when nothing blocks', async () => {
     const { call, got } = world()
     const made = await call('POST', API_PATHS.DASHBOARD_AUTOMATIONS, {

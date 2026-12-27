@@ -121,7 +121,7 @@ const admitInvitationMail = async (context: DashboardContext, email: string): Pr
 
 const mailInvitation = async (context: DashboardContext, email: string): Promise<void> => {
   if (!context.ports.mail || !context.ports.appUrl) return
-  const workspace = await context.store.get(
+  const workspace = await context.store.recent(
     DASHBOARD_COLLECTIONS.WORKSPACES,
     context.actor.workspaceId,
     context.actor.workspaceId,
@@ -162,13 +162,13 @@ export const inviteMember = async (
 ) => {
   refuseShortAccess(context)
   const email = input.email.trim().toLowerCase()
-  const taken = await context.store.list(DASHBOARD_COLLECTIONS.MEMBERS, {
+  const taken = await context.store.rows(DASHBOARD_COLLECTIONS.MEMBERS, {
     workspaceId: context.actor.workspaceId,
     filters: { email },
     limit: 1,
     offset: 0,
   })
-  if (taken.total > 0) throw refused(DASHBOARD_REFUSALS.MEMBER_TAKEN)
+  if (taken.length > 0) throw refused(DASHBOARD_REFUSALS.MEMBER_TAKEN)
   const seated = await context.store.list(DASHBOARD_COLLECTIONS.MEMBERS, {
     workspaceId: context.actor.workspaceId,
     limit: 1,
@@ -257,20 +257,24 @@ const otherSeatsRemoved = async (
   userId: string,
 ): Promise<void> => {
   const seatsWith = (filters: Record<string, string>) =>
-    store.list(DASHBOARD_COLLECTIONS.MEMBERS, {
+    store.rows(DASHBOARD_COLLECTIONS.MEMBERS, {
       workspaceId,
       filters,
       limit: Number.MAX_SAFE_INTEGER,
       offset: 0,
     })
-  const pages = await Promise.all([
+  const seats = await Promise.all([
     seatsWith({ [DASHBOARD_MEMBER_EMAIL_FIELD]: email }),
     seatsWith({ [DASHBOARD_MEMBER_USER_FIELD]: userId }),
   ])
-  for (const other of pages.flatMap((page) => page.rows)) {
-    if (other.role === DASHBOARD_MEMBER_ROLES.OWNER) continue
-    await store.remove(DASHBOARD_COLLECTIONS.MEMBERS, workspaceId, other.id)
-  }
+  await store.removeMany(
+    DASHBOARD_COLLECTIONS.MEMBERS,
+    workspaceId,
+    seats
+      .flat()
+      .filter((other) => other.role !== DASHBOARD_MEMBER_ROLES.OWNER)
+      .map((other) => other.id),
+  )
 }
 
 export const removeMember = async (context: DashboardContext, input: DashboardIdInput) => {

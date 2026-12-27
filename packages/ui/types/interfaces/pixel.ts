@@ -1,5 +1,4 @@
 import type { PixelMode, PixelPattern } from '#ui/types/types/pixel'
-import type { MotionValue } from 'motion/react'
 import type { CSSProperties } from 'react'
 
 export interface PixelPatterns {
@@ -82,6 +81,12 @@ export interface PixelSurface extends HTMLCanvasElement {
   pixelEarly?: PixelEarly
 }
 
+export interface ShareValue {
+  get: () => number
+  set: (value: number) => void
+  watch: (heard: (value: number) => void) => () => void
+}
+
 export interface PixelFieldProps {
   pattern?: PixelPattern
   cell?: number
@@ -89,7 +94,7 @@ export interface PixelFieldProps {
   seed?: number
   alive?: boolean
   early?: boolean
-  share?: MotionValue<number>
+  share?: ShareValue
   className?: string
   style?: CSSProperties
 }
@@ -99,7 +104,7 @@ export interface PixelGroundProps {
 }
 
 export interface PixelProgressProps {
-  share: MotionValue<number>
+  share: ShareValue
   className?: string
 }
 

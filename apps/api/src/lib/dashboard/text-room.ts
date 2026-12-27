@@ -16,7 +16,7 @@ import {
   DASHBOARD_TEXT_USAGE,
 } from '#api/constants/dashboard-text'
 import { refusedWith } from '#api/lib/dashboard/errors'
-import { periodOf, workspaceNow } from '#api/lib/dashboard/plan-usage'
+import { periodOf, workspaceStored } from '#api/lib/dashboard/plan-usage'
 import { createLog } from '#api/lib/log'
 import type {
   DashboardActor,
@@ -37,19 +37,24 @@ export const textLeftOf = (row: DashboardWorkspaceRow | null, now: number): numb
   return DASHBOARD_TEXT_MONTH_MAX - written
 }
 
-export const textLeftNow = async (
-  store: DashboardStore,
-  now: number,
-  workspaceId: string,
-): Promise<number | null> =>
-  textLeftOf(await store.get(DASHBOARD_COLLECTIONS.WORKSPACES, workspaceId, workspaceId), now)
-
 export const textIsSpent = (
   { growth }: DashboardStore,
   workspaceId: string,
   left: number | null | undefined,
 ): boolean =>
   typeof left === 'number' && (growth.crowded() || growth.of(workspaceId) >= left)
+
+export const textLeftNow = async (
+  store: DashboardStore,
+  now: number,
+  workspaceId: string,
+): Promise<number | null> => {
+  const collection = DASHBOARD_COLLECTIONS.WORKSPACES
+  const seen = textLeftOf(await store.recent(collection, workspaceId, workspaceId), now)
+  return textIsSpent(store, workspaceId, seen)
+    ? textLeftOf(await store.get(collection, workspaceId, workspaceId), now)
+    : seen
+}
 
 const refusalOf = ({ growth }: DashboardStore): DashboardRefusalDetail =>
   growth.crowded() ? DASHBOARD_DATABASE_REFUSAL : DASHBOARD_TEXT_SPENT
@@ -91,7 +96,7 @@ export const textTaken = async (
   if (bytes < DASHBOARD_TEXT_COUNTED) return free
   const given = (): void => store.growth.release(workspaceId, bytes)
   if (await reserved(store, now, workspaceId, bytes)) return given
-  const workspace = await workspaceNow(store, now, workspaceId)
+  const workspace = await workspaceStored(store, now, workspaceId)
   if (workspace && textLeftOf(workspace, now) === null) return free
   return (await reserved(store, now, workspaceId, bytes)) ? given : null
 }

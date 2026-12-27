@@ -11,9 +11,9 @@ const SCRIPT = `
 import { KEPT_REFUSAL_MS } from '@repo/ui/constants/lib'
 import { useKeptPromise } from '@repo/ui/hooks/use-kept-promise'
 import { keptPromise } from '@repo/ui/lib/kept-promise'
-import { lazyPart } from '@repo/ui/lib/lazy-chunk'
+import { installChunkReload, lazyChunk, lazyPart, partQuietly, quietly } from '@repo/ui/lib/lazy-chunk'
 import { createElement, Suspense } from 'react'
-import { renderToReadableStream } from ${JSON.stringify(RENDERER)}
+import { renderToReadableStream, renderToString } from ${JSON.stringify(RENDERER)}
 const forgets = []
 const timer = globalThis.setTimeout
 globalThis.setTimeout = (run, ms, ...rest) => (ms === KEPT_REFUSAL_MS ? (forgets.push(run), 0) : timer(run, ms, ...rest))
@@ -60,7 +60,54 @@ const open = pageOf(inBrowser)
 await open.again()
 const opened = await drawn(open.view)
 const openedFigure = await drawn(figureOf(refusing()))
+const arriving = (asked) => () => {
+  asked.push(asked.length)
+  return Promise.resolve({ default: ({ name }) => createElement('p', null, name) })
+}
+const shownNow = (Part) =>
+  renderToString(createElement(Suspense, { fallback: 'waiting' }, createElement(Part, { name: 'Ada' })))
+const asked = []
+const load = arriving(asked)
+const Part = lazyChunk(load)
+quietly(load)
+const beforeArrival = shownNow(Part)
+await pause(5)
+quietly(load)
+const afterArrival = shownNow(Part)
+const never = arriving([])
+const missing = lazyChunk(() => Promise.reject(new Error('gone')))
+quietly(() => Promise.reject(new Error('gone')))
+await pause(5)
+const late = {
+  before: beforeArrival.includes('waiting') && !beforeArrival.includes('Ada'),
+  after: afterArrival.includes('<p>Ada</p>') && !afterArrival.includes('waiting'),
+  unasked: shownNow(lazyChunk(never)).includes('waiting'),
+  missing: shownNow(missing).includes('waiting'),
+  asked: asked.length,
+}
+await pause(5)
+const listeners = []
+const reloads = []
+globalThis.window = {
+  addEventListener: (name, run) => listeners.push(run),
+  sessionStorage: { getItem: () => null, setItem: () => undefined },
+  location: { reload: () => reloads.push('reload') },
+}
+installChunkReload()
+const goneAfterDeploy = () => {
+  for (const run of listeners) run({ preventDefault: () => undefined })
+  return Promise.reject(new Error('gone'))
+}
+const came = arriving([])
+const asQuietly = {
+  part: typeof (await partQuietly(came)) === 'function',
+  gone: (await partQuietly(goneAfterDeploy)) === undefined,
+  reloads: reloads.length,
+}
+await goneAfterDeploy().catch(() => undefined)
+asQuietly.loudReloads = reloads.length
 process.stdout.write(JSON.stringify({
+  late, asQuietly,
   built, builtAsked, heldAsked, laterAsked, builtFigure, opened, openedAsked: inBrowser.asked, openedFigure,
 }))
 process.exit(0)
@@ -71,7 +118,24 @@ interface Drawn {
   settled: boolean
 }
 
+interface Late {
+  before: boolean
+  after: boolean
+  unasked: boolean
+  missing: boolean
+  asked: number
+}
+
+interface Quiet {
+  part: boolean
+  gone: boolean
+  reloads: number
+  loudReloads: number
+}
+
 interface Seen {
+  late: Late
+  asQuietly: Quiet
   built: Drawn
   builtAsked: number
   heldAsked: number
@@ -119,5 +183,15 @@ describe('a file of a page that cannot be had', () => {
   test('stops the build, which has nothing to fall back on', () => {
     expect(seen.built).toEqual({ problems: ['gone'], settled: true })
     expect(seen.builtFigure).toEqual({ problems: ['gone'], settled: true })
+  })
+})
+
+describe('a part of a screen that loads late', () => {
+  test('is drawn at once when its file has arrived, with no placeholder in between', () => {
+    expect(seen.late).toEqual({ before: true, after: true, unasked: true, missing: true, asked: 2 })
+  })
+
+  test('can be asked for without losing the page: what is typed stays when the file is gone', () => {
+    expect(seen.asQuietly).toEqual({ part: true, gone: true, reloads: 0, loudReloads: 1 })
   })
 })

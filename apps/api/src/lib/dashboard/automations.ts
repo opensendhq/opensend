@@ -62,6 +62,7 @@ import {
   dashboardStepTopicMissing,
 } from '#api/constants/dashboard-email-topics'
 import { DASHBOARD_SQL_FIND_MAX } from '#api/constants/dashboard-sql'
+import { DASHBOARD_LOOKUP_LANES } from '#api/constants/dashboard-trips'
 import {
   advanceRun,
   backfillable,
@@ -95,7 +96,9 @@ import {
 import {
   automationSession,
   blankState,
+  flowOf,
   flushCounts,
+  holdAutomation,
   senderDomainOf,
   topicRowOf,
 } from '#api/lib/dashboard/automation-session'
@@ -108,17 +111,19 @@ import {
   stateRowOf,
   stepsOf,
 } from '#api/lib/dashboard/automation-views'
+import { begun } from '#api/lib/dashboard/ask-once'
 import { changedRow } from '#api/lib/dashboard/changed-row'
 import { compileDesign } from '#api/lib/dashboard/design-render'
 import { designWithIds } from '#api/lib/dashboard/design-schemas'
 import { contactByEmail } from '#api/lib/dashboard/contact-rows'
-import { publishedTemplateOf } from '#api/lib/dashboard/email-draft'
+import { publishedTemplateOf } from '#api/lib/dashboard/template-named'
 import { stepEmailSource } from '#api/lib/dashboard/automation-send'
 import { priorSendsNoted } from '#api/lib/dashboard/automation-cap'
 import { slotsIn } from '#api/lib/dashboard/slots'
 import { templateBodyOf } from '#api/lib/dashboard/template-body'
 import { storedWithRoom } from '#api/lib/dashboard/text-room'
 import { invalidBecause, notFound, refused, refusedBecause } from '#api/lib/dashboard/errors'
+import { inLanes } from '#api/lib/dashboard/lanes'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { pageOf, removedOf } from '#api/lib/dashboard/page'
 import {
@@ -134,6 +139,8 @@ import type {
   DashboardAutomationFlowRow,
   DashboardAutomationProblem,
   DashboardAutomationRow,
+  DashboardAutomationSession,
+  DashboardAutomationStateRow,
   DashboardAutomationStep,
   DashboardAutomationStepDraft,
   DashboardAutomationTrigger,
@@ -343,15 +350,15 @@ const draftSaved = async (
   definition: DashboardAutomationDefinition,
 ) => {
   const now = context.ports.now()
-  const row = await context.store.put(
-    DASHBOARD_COLLECTIONS.AUTOMATIONS,
-    draftRow(context, name, about, definition, now),
-  )
-  await flowSaved(context, row.id, 0, definition.steps, now, null)
-  const state = await context.store.put(
-    DASHBOARD_COLLECTIONS.AUTOMATION_STATES,
-    blankState(row.workspaceId, row.id, now),
-  )
+  const draft = draftRow(context, name, about, definition, now)
+  const [row, state] = await Promise.all([
+    context.store.put(DASHBOARD_COLLECTIONS.AUTOMATIONS, draft),
+    context.store.put(
+      DASHBOARD_COLLECTIONS.AUTOMATION_STATES,
+      blankState(draft.workspaceId, draft.id, now),
+    ),
+    flowSaved(context, draft.id, 0, definition.steps, now, null),
+  ])
   return automationViewOf(row, definition.steps, state)
 }
 
@@ -366,12 +373,12 @@ export const listAutomations = async (
     { status: input.status },
     (row) => row,
   )
-  const states = await context.store.list(DASHBOARD_COLLECTIONS.AUTOMATION_STATES, {
-    workspaceId: context.actor.workspaceId,
-    limit: Number.MAX_SAFE_INTEGER,
-    offset: 0,
-  })
-  const byAutomation = new Map(states.rows.map((state) => [state.id, state]))
+  const states = await context.store.getMany(
+    DASHBOARD_COLLECTIONS.AUTOMATION_STATES,
+    context.actor.workspaceId,
+    page.data.map((row) => row.id),
+  )
+  const byAutomation = new Map(states.map((state) => [state.id, state]))
   return {
     ...page,
     data: page.data.map((row) => automationSummaryOf(row, byAutomation.get(row.id) ?? null)),
@@ -379,12 +386,42 @@ export const listAutomations = async (
 }
 
 export const getAutomation = async (context: DashboardContext, input: z.output<typeof byId>) => {
-  const row = await automationRowOf(context, input.id)
-  return automationViewOf(
-    row,
-    await stepsOf(context, row.id, 0),
-    await stateRowOf(context, row.id),
+  const [row, steps, state] = await Promise.all([
+    automationRowOf(context, input.id),
+    stepsOf(context, input.id, 0),
+    stateRowOf(context, input.id),
+  ])
+  return automationViewOf(row, steps, state)
+}
+
+const draftSteps = (
+  context: DashboardContext,
+  id: string,
+): (() => Promise<DashboardAutomationStep[]>) => {
+  const first = begun(stepsOf(context, id, 0))
+  const tries: Promise<DashboardAutomationStep[]>[] = [first]
+  return () => tries.pop() ?? stepsOf(context, id, 0)
+}
+
+const stateSet = async (
+  context: DashboardContext,
+  id: string,
+  now: number,
+  set: Partial<DashboardAutomationStateRow>,
+): Promise<DashboardAutomationStateRow | null> => {
+  const { store } = context
+  const { workspaceId } = context.actor
+  const collection = DASHBOARD_COLLECTIONS.AUTOMATION_STATES
+  const changed = await store.amend(collection, workspaceId, id, { at: now, set })
+  if (changed) return changed
+  await store.adjust(
+    collection,
+    workspaceId,
+    id,
+    { at: now, set },
+    blankState(workspaceId, id, now),
   )
+  return stateRowOf(context, id)
 }
 
 const topicsNamed = async (
@@ -426,8 +463,10 @@ const automationChanged = async (
     row: DashboardAutomationRow,
   ) => DashboardAutomationRow | Promise<DashboardAutomationRow>,
   allowed?: (row: DashboardAutomationRow) => void,
+  known?: DashboardAutomationRow,
 ): Promise<DashboardAutomationRow> => {
   const changed = await changedRow(context.store, DASHBOARD_COLLECTIONS.AUTOMATIONS, {
+    known,
     read: async () => {
       const row = await automationRowOf(context, id)
       allowed?.(row)
@@ -446,8 +485,10 @@ export const updateAutomation = async (
 ) => {
   const now = context.ports.now()
   let steps: DashboardAutomationStep[] = []
+  const draft = draftSteps(context, input.id)
   const saved = await automationChanged(context, input.id, async (row) => {
-    const held = await stepsOf(context, row.id, 0)
+    const live = begun(liveStepsOf(context, row))
+    const held = await draft()
     steps = input.steps
       ? await topicsNamed(context, sized(normalizedSteps(await designedSteps(input.steps, held))))
       : held
@@ -461,38 +502,46 @@ export const updateAutomation = async (
       trigger,
       settings,
       stepCount: steps.length,
-      changed: await changedFromLive(context, row, { trigger, settings, steps }),
+      changed: changedFromLive(row, { trigger, settings, steps }, await live),
     }
   })
-  if (input.steps) await flowSaved(context, saved.id, 0, steps, now, null)
-  return automationViewOf(saved, steps, await stateRowOf(context, saved.id))
+  const [state] = await Promise.all([
+    stateRowOf(context, saved.id),
+    input.steps ? flowSaved(context, saved.id, 0, steps, now, null) : null,
+  ])
+  return automationViewOf(saved, steps, state)
 }
 
-const changedFromLive = async (
+const liveStepsOf = (
   context: DashboardContext,
   row: DashboardAutomationRow,
+): Promise<DashboardAutomationStep[]> =>
+  row.live === null ? Promise.resolve([]) : stepsOf(context, row.id, row.version)
+
+const changedFromLive = (
+  row: DashboardAutomationRow,
   definition: DashboardAutomationDefinition,
-): Promise<boolean> =>
+  steps: DashboardAutomationStep[],
+): boolean =>
   row.live !== null &&
   definitionText(definition) !==
     definitionText({
       trigger: row.live.trigger,
       settings: settingsOf(row.live.settings),
-      steps: await stepsOf(context, row.id, row.version),
+      steps,
     })
 
-const versionFlowOf = async (
+const versionOf = async (
   context: DashboardContext,
-  row: DashboardAutomationRow,
-  version: number,
-): Promise<DashboardAutomationFlowRow> => {
-  const id = flowIdOf(row.id, version)
-  const flow =
-    version <= row.version
-      ? await context.store.get(DASHBOARD_COLLECTIONS.AUTOMATION_FLOWS, row.workspaceId, id)
-      : null
+  input: z.output<typeof automationVersionInput>,
+): Promise<[DashboardAutomationRow, DashboardAutomationFlowRow]> => {
+  const id = flowIdOf(input.id, input.version)
+  const { workspaceId } = context.actor
+  const held = begun(context.store.get(DASHBOARD_COLLECTIONS.AUTOMATION_FLOWS, workspaceId, id))
+  const row = await automationRowOf(context, input.id)
+  const flow = input.version <= row.version ? await held : null
   if (!flow) throw notFound(DASHBOARD_OBJECTS.AUTOMATION_VERSION, id)
-  return flow
+  return [row, flow]
 }
 
 export const listAutomationVersions = async (
@@ -524,8 +573,7 @@ export const getAutomationVersion = async (
   context: DashboardContext,
   input: z.output<typeof automationVersionInput>,
 ): Promise<z.input<typeof automationVersionView>> => {
-  const row = await automationRowOf(context, input.id)
-  const flow = await versionFlowOf(context, row, input.version)
+  const [row, flow] = await versionOf(context, input)
   return { ...automationVersionSummaryOf(row, flow), steps: flow.steps }
 }
 
@@ -533,27 +581,33 @@ export const restoreAutomation = async (
   context: DashboardContext,
   input: z.output<typeof automationVersionInput>,
 ) => {
-  const flow = await versionFlowOf(
-    context,
-    await automationRowOf(context, input.id),
-    input.version,
-  )
+  const [held, flow] = await versionOf(context, input)
   const now = context.ports.now()
   const { steps } = flow
-  const saved = await automationChanged(context, input.id, async (row) => {
-    const trigger = flow.trigger ?? row.trigger
-    const settings = settingsOf(flow.settings ?? row.settings)
-    return {
-      ...row,
-      updatedAt: now,
-      trigger,
-      settings,
-      stepCount: steps.length,
-      changed: await changedFromLive(context, row, { trigger, settings, steps }),
-    }
-  })
-  await flowSaved(context, saved.id, 0, steps, now, null)
-  return automationViewOf(saved, steps, await stateRowOf(context, saved.id))
+  const saved = await automationChanged(
+    context,
+    input.id,
+    async (row) => {
+      const trigger = flow.trigger ?? row.trigger
+      const settings = settingsOf(flow.settings ?? row.settings)
+      const live = await liveStepsOf(context, row)
+      return {
+        ...row,
+        updatedAt: now,
+        trigger,
+        settings,
+        stepCount: steps.length,
+        changed: changedFromLive(row, { trigger, settings, steps }, live),
+      }
+    },
+    undefined,
+    held,
+  )
+  const [state] = await Promise.all([
+    stateRowOf(context, saved.id),
+    flowSaved(context, saved.id, 0, steps, now, null),
+  ])
+  return automationViewOf(saved, steps, state)
 }
 
 const deepProblem = (step: string | null, field: string, message: string): DashboardAutomationProblem => ({
@@ -573,60 +627,82 @@ const audienceIdsOf = (definition: DashboardAutomationDefinition): [string | nul
   ),
 ]
 
+const stepProblems = async (
+  context: DashboardContext,
+  session: DashboardAutomationSession,
+  step: DashboardAutomationStep,
+): Promise<DashboardAutomationProblem[]> => {
+  const { store } = context
+  const { workspaceId } = context.actor
+  const found: DashboardAutomationProblem[] = []
+  if (step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EMAIL) {
+    const template = step.template
+      ? await publishedTemplateOf(store, workspaceId, step.template)
+      : null
+    const sender = step.from || (template ? templateBodyOf(template.published ?? template).from : '')
+    if (!(await senderDomainOf(session, workspaceId, sender))) {
+      found.push(deepProblem(step.id, 'from', DASHBOARD_PROBLEM_SENDER))
+    }
+    if (step.template && !template) {
+      found.push(deepProblem(step.id, 'template', DASHBOARD_PROBLEM_TEMPLATE))
+    }
+    const source = stepEmailSource(
+      step,
+      template ? templateBodyOf(template.published ?? template) : null,
+      template?.id ?? null,
+    )
+    if (template && !source.subject) {
+      found.push(deepProblem(step.id, 'subject', DASHBOARD_PROBLEM_NO_SUBJECT))
+    }
+    if (template && !source.html && !source.text) {
+      found.push(deepProblem(step.id, 'template', DASHBOARD_PROBLEM_NO_BODY))
+    }
+  }
+  if (step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.WEBHOOK) {
+    const hook = await store.get(DASHBOARD_COLLECTIONS.WEBHOOKS, workspaceId, step.webhookId ?? '')
+    if (hook?.status !== DASHBOARD_WEBHOOK_STATUSES.ENABLED) {
+      found.push(deepProblem(step.id, 'webhookId', DASHBOARD_PROBLEM_WEBHOOK))
+    }
+  }
+  if (step.topicId && !(await topicRowOf(session, workspaceId, step.topicId))) {
+    found.push(deepProblem(step.id, DASHBOARD_STEP_TOPIC_FIELD, DASHBOARD_PROBLEM_TOPIC))
+  }
+  if (step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.ASK_AI && !context.ports.model) {
+    found.push(deepProblem(step.id, DASHBOARD_PROMPT_FIELD, DASHBOARD_PROBLEM_MODEL))
+  }
+  return found
+}
+
+const audienceProblems = async (
+  { store, actor }: DashboardContext,
+  definition: DashboardAutomationDefinition,
+): Promise<DashboardAutomationProblem[]> => {
+  const named = audienceIdsOf(definition)
+  if (named.length === 0) return []
+  const held = await store.getMany(
+    DASHBOARD_COLLECTIONS.AUDIENCES,
+    actor.workspaceId,
+    named.map(([, audienceId]) => audienceId),
+  )
+  const known = new Set(held.map((audience) => audience.id))
+  return named.flatMap(([step, audienceId]) => {
+    const field = step ? 'audienceId' : DASHBOARD_TRIGGER_FIELD
+    return known.has(audienceId) ? [] : [deepProblem(step, field, DASHBOARD_PROBLEM_AUDIENCE)]
+  })
+}
+
 const deepProblems = async (
   context: DashboardContext,
   definition: DashboardAutomationDefinition,
 ): Promise<DashboardAutomationProblem[]> => {
-  const { store } = context
-  const { workspaceId } = context.actor
-  const session = automationSession(store, context.ports)
-  const found: DashboardAutomationProblem[] = []
-  for (const step of definition.steps) {
-    if (step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EMAIL) {
-      const template = step.template
-        ? await publishedTemplateOf(store, workspaceId, step.template)
-        : null
-      const sender =
-        step.from || (template ? templateBodyOf(template.published ?? template).from : '')
-      if (!(await senderDomainOf(session, workspaceId, sender))) {
-        found.push(deepProblem(step.id, 'from', DASHBOARD_PROBLEM_SENDER))
-      }
-      if (step.template && !template) {
-        found.push(deepProblem(step.id, 'template', DASHBOARD_PROBLEM_TEMPLATE))
-      }
-      const source = stepEmailSource(
-        step,
-        template ? templateBodyOf(template.published ?? template) : null,
-        template?.id ?? null,
-      )
-      if (template && !source.subject) {
-        found.push(deepProblem(step.id, 'subject', DASHBOARD_PROBLEM_NO_SUBJECT))
-      }
-      if (template && !source.html && !source.text) {
-        found.push(deepProblem(step.id, 'template', DASHBOARD_PROBLEM_NO_BODY))
-      }
-    }
-    if (step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.WEBHOOK) {
-      const hook = await store.get(DASHBOARD_COLLECTIONS.WEBHOOKS, workspaceId, step.webhookId ?? '')
-      if (hook?.status !== DASHBOARD_WEBHOOK_STATUSES.ENABLED) {
-        found.push(deepProblem(step.id, 'webhookId', DASHBOARD_PROBLEM_WEBHOOK))
-      }
-    }
-    if (step.topicId && !(await topicRowOf(session, workspaceId, step.topicId))) {
-      found.push(deepProblem(step.id, DASHBOARD_STEP_TOPIC_FIELD, DASHBOARD_PROBLEM_TOPIC))
-    }
-    if (step.kind === DASHBOARD_AUTOMATION_STEP_KINDS.ASK_AI && !context.ports.model) {
-      found.push(deepProblem(step.id, DASHBOARD_PROMPT_FIELD, DASHBOARD_PROBLEM_MODEL))
-    }
-  }
-  for (const [step, audienceId] of audienceIdsOf(definition)) {
-    if (!(await store.get(DASHBOARD_COLLECTIONS.AUDIENCES, workspaceId, audienceId))) {
-      found.push(
-        deepProblem(step, step ? 'audienceId' : DASHBOARD_TRIGGER_FIELD, DASHBOARD_PROBLEM_AUDIENCE),
-      )
-    }
-  }
-  return found
+  const session = automationSession(context.store, context.ports)
+  const [inSteps, inAudiences] = await Promise.all([
+    inLanes(definition.steps, DASHBOARD_LOOKUP_LANES, (step) =>
+      stepProblems(context, session, step),
+    ),
+    audienceProblems(context, definition),
+  ])
+  return [...inSteps.flat(), ...inAudiences]
 }
 
 const ready = async (
@@ -648,10 +724,11 @@ export const publishAutomation = async (
 ) => {
   const now = context.ports.now()
   let steps: DashboardAutomationStep[] = []
+  const draft = draftSteps(context, input.id)
   const saved = await automationChanged(context, input.id, async (row) => {
     const settings = settingsOf(row.settings)
     const version = row.version + 1
-    steps = await stepsOf(context, row.id, 0)
+    steps = await draft()
     await ready(context, { trigger: row.trigger, settings, steps })
     await flowSaved(context, row.id, version, steps, now, row)
     return {
@@ -668,48 +745,33 @@ export const publishAutomation = async (
       live: { trigger: row.trigger, settings, waits: waitsOf(steps) },
     }
   })
-  await context.store.adjust(
-    DASHBOARD_COLLECTIONS.AUTOMATION_STATES,
-    saved.workspaceId,
-    saved.id,
-    {
-      at: now,
-      set: {
-        dueAt:
-          pausedByLimit(saved) || backfilling(await stateRowOf(context, saved.id))
-            ? now
-            : nextSweepAt(saved, now),
-        sweepCursor: null,
-      },
-    },
-    blankState(saved.workspaceId, saved.id, now),
-  )
-  await priorSendsNoted(context.store, saved.workspaceId, saved.live?.settings.frequencyCap, now)
-  return automationViewOf(saved, steps, await stateRowOf(context, saved.id))
+  const goesOn = pausedByLimit(saved) || backfilling(await stateRowOf(context, saved.id))
+  const [state] = await Promise.all([
+    stateSet(context, saved.id, now, {
+      dueAt: goesOn ? now : nextSweepAt(saved, now),
+      sweepCursor: null,
+    }),
+    priorSendsNoted(context.store, saved.workspaceId, saved.live?.settings.frequencyCap, now),
+  ])
+  return automationViewOf(saved, steps, state)
 }
 
 const released = async (
   context: DashboardContext,
   row: DashboardAutomationRow,
   now: number,
-): Promise<void> => {
+): Promise<DashboardAutomationStateRow | null> => {
   const session = automationSession(context.store, context.ports)
-  const count = await releaseParked(session, row.workspaceId, row.id)
+  const [count, held] = await Promise.all([
+    releaseParked(session, row.workspaceId, row.id),
+    stateRowOf(context, row.id),
+  ])
   const more = count >= DASHBOARD_SQL_FIND_MAX
-  await context.store.adjust(
-    DASHBOARD_COLLECTIONS.AUTOMATION_STATES,
-    row.workspaceId,
-    row.id,
-    {
-      at: now,
-      set: {
-        releasing: more,
-        sweepCursor: null,
-        dueAt: more || backfilling(await stateRowOf(context, row.id)) ? now : nextSweepAt(row, now),
-      },
-    },
-    blankState(row.workspaceId, row.id, now),
-  )
+  return stateSet(context, row.id, now, {
+    releasing: more,
+    sweepCursor: null,
+    dueAt: more || backfilling(held) ? now : nextSweepAt(row, now),
+  })
 }
 
 export const pauseAutomation = async (
@@ -717,6 +779,7 @@ export const pauseAutomation = async (
   input: z.output<typeof automationPauseInput>,
 ) => {
   const now = context.ports.now()
+  const steps = begun(stepsOf(context, input.id, 0))
   const saved = await automationChanged(
     context,
     input.id,
@@ -735,23 +798,21 @@ export const pauseAutomation = async (
       }
     },
   )
-  if (input.runs === DASHBOARD_PAUSE_MODES.HOLD) {
-    await context.store.adjust(
-      DASHBOARD_COLLECTIONS.AUTOMATION_STATES,
-      saved.workspaceId,
-      saved.id,
-      { at: now, set: { dueAt: null, sweepCursor: null } },
-    )
-  } else await released(context, saved, now)
-  return automationViewOf(
-    saved,
-    await stepsOf(context, saved.id, 0),
-    await stateRowOf(context, saved.id),
-  )
+  const state =
+    input.runs === DASHBOARD_PAUSE_MODES.HOLD
+      ? await context.store.amend(
+          DASHBOARD_COLLECTIONS.AUTOMATION_STATES,
+          saved.workspaceId,
+          saved.id,
+          { at: now, set: { dueAt: null, sweepCursor: null } },
+        )
+      : await released(context, saved, now)
+  return automationViewOf(saved, await steps, state)
 }
 
 export const resumeAutomation = async (context: DashboardContext, input: z.output<typeof byId>) => {
   const now = context.ports.now()
+  const steps = begun(stepsOf(context, input.id, 0))
   const saved = await automationChanged(
     context,
     input.id,
@@ -763,27 +824,23 @@ export const resumeAutomation = async (context: DashboardContext, input: z.outpu
       if (row.live === null) throw refused(DASHBOARD_REFUSALS.AUTOMATION_UNPUBLISHED)
     },
   )
-  await released(context, saved, now)
-  return automationViewOf(
-    saved,
-    await stepsOf(context, saved.id, 0),
-    await stateRowOf(context, saved.id),
-  )
+  const state = await released(context, saved, now)
+  return automationViewOf(saved, await steps, state)
 }
 
 export const removeAutomation = async (context: DashboardContext, input: z.output<typeof byId>) => {
   const row = await automationRowOf(context, input.id)
   const { store } = context
   await store.remove(DASHBOARD_COLLECTIONS.AUTOMATIONS, row.workspaceId, row.id)
-  for (let version = 0; version <= row.version; version += 1) {
-    await store.remove(
+  await Promise.all([
+    store.removeMany(
       DASHBOARD_COLLECTIONS.AUTOMATION_FLOWS,
       row.workspaceId,
-      flowIdOf(row.id, version),
-    )
-  }
-  await store.remove(DASHBOARD_COLLECTIONS.AUTOMATION_STATES, row.workspaceId, row.id)
-  await releaseParked(automationSession(store, context.ports), row.workspaceId, row.id)
+      Array.from({ length: row.version + 1 }, (_, version) => flowIdOf(row.id, version)),
+    ),
+    store.remove(DASHBOARD_COLLECTIONS.AUTOMATION_STATES, row.workspaceId, row.id),
+    releaseParked(automationSession(store, context.ports), row.workspaceId, row.id),
+  ])
   return removedOf(DASHBOARD_OBJECTS.AUTOMATION, row.id)
 }
 
@@ -791,12 +848,13 @@ export const duplicateAutomation = async (
   context: DashboardContext,
   input: z.output<typeof automationDuplicateInput>,
 ) => {
+  const steps = begun(stepsOf(context, input.id, 0))
   const row = await automationRowOf(context, input.id)
   const name = input.name ?? `${row.name}${DASHBOARD_COPY_SUFFIX}`.slice(0, DASHBOARD_NAME_MAX)
   return draftSaved(context, name, row.description, {
     trigger: row.trigger,
     settings: settingsOf(row.settings),
-    steps: await stepsOf(context, row.id, 0),
+    steps: await steps,
   })
 }
 
@@ -819,12 +877,15 @@ export const enrollAutomation = async (
   context: DashboardContext,
   input: z.output<typeof automationEnrollInput>,
 ) => {
+  const person = begun(personOf(context, input))
   const row = await automationRowOf(context, input.id)
   if (row.status !== DASHBOARD_AUTOMATION_STATUSES.ACTIVE || row.live === null) {
     throw refused(DASHBOARD_REFUSALS.AUTOMATION_OFF)
   }
-  const [email, contact] = await personOf(context, input)
-  const session = automationSession(context.store, context.ports)
+  const session = automationSession(context.store, context.ports, context.defer)
+  holdAutomation(session, row)
+  begun(flowOf(session, row.workspaceId, row.id, row.version))
+  const [email, contact] = await person
   const run = await enterRun(session, {
     automation: row,
     email,
@@ -843,8 +904,11 @@ export const testAutomation = async (
   context: DashboardContext,
   input: z.output<typeof automationTestInput>,
 ) => {
+  const { store, ports } = context
+  const person = begun(contactByEmail(store, context.actor.workspaceId, input.email))
+  const draft = begun(stepsOf(context, input.id, 0))
   const row = await automationRowOf(context, input.id)
-  const steps = await stepsOf(context, row.id, 0)
+  const steps = await draft
   const [first] = steps
   if (!first) {
     throw refusedBecause(DASHBOARD_REFUSALS.AUTOMATION_INCOMPLETE, DASHBOARD_PROBLEM_NO_STEPS)
@@ -854,9 +918,9 @@ export const testAutomation = async (
     settings: settingsOf(row.settings),
     steps,
   })
-  const { store, ports } = context
-  const contact = await contactByEmail(store, row.workspaceId, input.email)
-  const session = automationSession(store, ports)
+  const contact = await person
+  const session = automationSession(store, ports, context.defer)
+  holdAutomation(session, row)
   session.inline = DASHBOARD_RUN_INLINE_MAX
   session.asks = steps.length
   const seed = {
@@ -1176,28 +1240,21 @@ export const backfillAutomation = async (
   context: DashboardContext,
   input: z.output<typeof byId>,
 ) => {
+  const steps = begun(stepsOf(context, input.id, 0))
   const row = await automationRowOf(context, input.id)
   if (row.status !== DASHBOARD_AUTOMATION_STATUSES.ACTIVE || row.live === null) {
     throw refused(DASHBOARD_REFUSALS.AUTOMATION_OFF)
   }
   if (!backfillable(row.live.trigger)) throw refused(DASHBOARD_REFUSALS.BACKFILL_UNSUPPORTED)
   const now = context.ports.now()
-  if (!backfilling(await stateRowOf(context, row.id))) {
-    await context.store.adjust(
-      DASHBOARD_COLLECTIONS.AUTOMATION_STATES,
-      row.workspaceId,
-      row.id,
-      {
-        at: now,
-        set: {
-          backfill: { cursor: 0, checked: 0, entered: 0, total: 0, startedAt: now, finishedAt: null },
-          dueAt: now,
-        },
-      },
-      blankState(row.workspaceId, row.id, now),
-    )
-  }
-  return automationViewOf(row, await stepsOf(context, row.id, 0), await stateRowOf(context, row.id))
+  const held = await stateRowOf(context, row.id)
+  const state = backfilling(held)
+    ? held
+    : await stateSet(context, row.id, now, {
+        backfill: { cursor: 0, checked: 0, entered: 0, total: 0, startedAt: now, finishedAt: null },
+        dueAt: now,
+      })
+  return automationViewOf(row, await steps, state)
 }
 
 export const automationsBackfill = defineDashboardMethod({

@@ -91,18 +91,16 @@ export const propertyViewOf = (row: DashboardContactPropertyRow): z.input<typeof
 const fits = (type: DashboardPropertyType, value: unknown): boolean =>
   typeof value === DASHBOARD_PROPERTY_SHAPES[type]
 
-export const propertiesOf = async (
+export const propertiesOf = (
   store: DashboardStore,
   workspaceId: string,
 ): Promise<DashboardContactPropertyRow[]> =>
-  (
-    await store.list(DASHBOARD_COLLECTIONS.CONTACT_PROPERTIES, {
-      workspaceId,
-      limit: DASHBOARD_PROPERTIES_MAX,
-      offset: 0,
-      oldestFirst: true,
-    })
-  ).rows
+  store.rows(DASHBOARD_COLLECTIONS.CONTACT_PROPERTIES, {
+    workspaceId,
+    limit: DASHBOARD_PROPERTIES_MAX,
+    offset: 0,
+    oldestFirst: true,
+  })
 
 export const propertyProblem = (
   definitions: readonly DashboardContactPropertyRow[],

@@ -7,10 +7,11 @@ import type {
 import { PRODUCT_API_HOST, PRODUCT_API_URL } from '@repo/api/constants/product-config'
 import { valuesOf } from '@repo/api/constants/sets'
 import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
+import { COMPANY_ICONS } from '@repo/ui/constants/company-icons'
+import { LANGUAGE_ICONS } from '@repo/ui/constants/language-icons'
 import { CODE_SAMPLE_LANGUAGES, CODE_SAMPLE_OPTIONS } from '@repo/ui/constants/code-samples'
 import { CODE_LANGUAGES, TOKEN_KINDS } from '@repo/ui/constants/docs'
 import type { CodeSample } from '@repo/ui/types/interfaces/code-samples'
-import type { BrandIcons } from '@repo/ui/types/interfaces/docs'
 import type { TerminalSession } from '@repo/ui/types/interfaces/ui'
 import type { Token } from '@repo/ui/types/types/docs'
 
@@ -214,6 +215,8 @@ export const DESIGN_SYSTEM_CODE_TOKENS: Token[] = valuesOf(TOKEN_KINDS).map((kin
   kind,
 }))
 
-export const DESIGN_SYSTEM_BRAND_ICONS: DesignSystemBrandIcon[] = (
-  Object.keys(BRAND_ICONS) as (keyof BrandIcons)[]
-).map((id) => ({ id, icon: BRAND_ICONS[id] }))
+export const DESIGN_SYSTEM_BRAND_ICONS: DesignSystemBrandIcon[] = [
+  ...Object.entries(BRAND_ICONS),
+  ...Object.entries(LANGUAGE_ICONS),
+  ...Object.entries(COMPANY_ICONS),
+].map(([id, icon]) => ({ id, icon }))

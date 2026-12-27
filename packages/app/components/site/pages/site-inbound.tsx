@@ -24,6 +24,11 @@ import {
   SITE_INBOUND_STEP_IDS,
   SITE_INBOUND_STEPS,
 } from '@/constants/site-inbound'
+import { DOCS_SAMPLE_DOMAINS_CREATE } from '@/constants/docs-samples/domains.generated'
+import {
+  DOCS_SAMPLE_INBOUND_GET,
+  DOCS_SAMPLE_INBOUND_LIST,
+} from '@/constants/docs-samples/inbound.generated'
 import { EnvelopeSimpleOpen, Robot, TrayArrowDown } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
 import { CODE_LANGUAGES } from '@repo/ui/constants/docs'
@@ -54,7 +59,7 @@ export function SiteInbound() {
           steps={SITE_INBOUND_STEPS}
           label={m['site.inbound.flowSteps']()}
           figures={{
-            [SITE_INBOUND_STEP_IDS.DOMAIN]: <SiteSamples method="domains.create" />,
+            [SITE_INBOUND_STEP_IDS.DOMAIN]: <SiteSamples sample={DOCS_SAMPLE_DOMAINS_CREATE} />,
             [SITE_INBOUND_STEP_IDS.EVENT]: (
               <SiteSnippet
                 code={SITE_INBOUND_PAYLOAD}
@@ -63,7 +68,7 @@ export function SiteInbound() {
                 copyLabel={m['site.inbound.copy']()}
               />
             ),
-            [SITE_INBOUND_STEP_IDS.READ]: <SiteSamples method="inbound.get" />,
+            [SITE_INBOUND_STEP_IDS.READ]: <SiteSamples sample={DOCS_SAMPLE_INBOUND_GET} />,
           }}
         />
       </HomepageSection>
@@ -92,7 +97,7 @@ export function SiteInbound() {
         tone={FEATURE_TONES.VIOLET}
         facts={SITE_INBOUND_CODE_FACTS}
       >
-        <SiteSamples method="inbound.list" className="text-foreground" />
+        <SiteSamples sample={DOCS_SAMPLE_INBOUND_LIST} className="text-foreground" />
       </SiteBand>
       <SiteMethods resources={['inbound']} />
       <HomepageQuestions

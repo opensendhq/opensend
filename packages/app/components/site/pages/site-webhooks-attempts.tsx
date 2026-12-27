@@ -1,5 +1,3 @@
-import { SiteWindow } from '@/components/site/site-window'
-import { DASHBOARD_DELIVERY_LOOKS } from '@/constants/dashboard-lists'
 import {
   SITE_WEBHOOKS_DELIVERY_ID,
   SITE_WEBHOOKS_ENDPOINT,
@@ -7,16 +5,18 @@ import {
   SITE_WEBHOOKS_TRY_MS,
 } from '@/constants/site-webhooks'
 import { siteWebhooksState, siteWebhooksSteps, siteWebhooksTries } from '@/lib/site-webhooks'
-import { Lightning } from '@phosphor-icons/react'
+import { DASHBOARD_DELIVERY_LOOKS } from '@/constants/dashboard-webhook-lists'
 import { DASHBOARD_WEBHOOK_EVENTS } from '@repo/api/constants/dashboard-sets'
-import { m } from '@repo/messages/paraglide/messages'
-import { Badge } from '@repo/ui/components/badge'
-import { MethodTag } from '@repo/ui/components/method-tag'
-import { Timeline } from '@repo/ui/components/timeline'
-import { HTTP_METHODS } from '@repo/ui/constants/docs'
-import { useAliveValue } from '@repo/ui/hooks/use-alive-value'
-import { useCycle } from '@repo/ui/hooks/use-cycle'
 import { useStillMotion } from '@repo/ui/hooks/use-still-motion'
+import { HTTP_METHODS } from '@repo/ui/constants/http-methods'
+import { useAliveValue } from '@repo/ui/hooks/use-alive-value'
+import { MethodTag } from '@repo/ui/components/method-tag'
+import { SiteWindow } from '@/components/site/site-window'
+import { Timeline } from '@repo/ui/components/timeline'
+import { m } from '@repo/messages/paraglide/messages'
+import { useCycle } from '@repo/ui/hooks/use-cycle'
+import { Badge } from '@repo/ui/components/badge'
+import { Lightning } from '@phosphor-icons/react'
 import { useRef } from 'react'
 
 export function SiteWebhooksAttempts() {

@@ -1,13 +1,15 @@
-import { DASHBOARD_LIST_LIMIT } from '@/constants/dashboard-live'
-import { editorListsOf } from '@/lib/dashboard-automation-editor-lists'
 import type { DashboardEditorLists } from '@/types/interfaces/dashboard-automation-editor'
-import type { DashboardApiAutomationStep } from '@/types/types/dashboard-api'
 import { DASHBOARD_TEMPLATE_STATUSES } from '@repo/api/constants/dashboard-sets'
+import type { DashboardApiAutomationStep } from '@/types/types/dashboard-api'
+import { DASHBOARD_LIST_LIMIT } from '@/constants/dashboard-list-windows'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { editorListsOf } from '@/lib/dashboard-automation-editor-lists'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
-export function useDashboardAutomationLists(steps: DashboardApiAutomationStep[]): DashboardEditorLists {
+export function useDashboardAutomationLists(
+  steps: DashboardApiAutomationStep[],
+): DashboardEditorLists {
   const api = useDashboard()
   const audiences = useQuery(api.audiences.list.queryOptions({ limit: DASHBOARD_LIST_LIMIT }))
   const templates = useQuery(

@@ -1,5 +1,6 @@
 export interface ServerTestPaths {
   HOME: '/'
+  WAIT: '/bin/sleep'
   DEEP_PAGE: '/domains'
   BUILT_PAGE: '/blog'
   BUILT_PAGE_SLASH: '/blog/'

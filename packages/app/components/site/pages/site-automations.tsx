@@ -32,6 +32,8 @@ import {
   SITE_AUTOMATIONS_STATUSES,
   SITE_AUTOMATIONS_TRIGGERS,
 } from '@/constants/site-automations'
+import { DOCS_SAMPLE_AUTOMATIONS_ENROLL } from '@/constants/docs-samples/automations.generated'
+import { DOCS_SAMPLE_EVENTS_SEND } from '@/constants/docs-samples/events.generated'
 import { Lightning, ListChecks, SealCheck, Signpost } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
 import { CODE_LANGUAGES } from '@repo/ui/constants/docs'
@@ -60,7 +62,7 @@ export function SiteAutomations() {
           steps={SITE_AUTOMATIONS_START_STEPS}
           label={m['site.automations.startSteps']()}
           figures={{
-            [SITE_AUTOMATIONS_START_IDS.EVENT]: <SiteSamples method="events.send" />,
+            [SITE_AUTOMATIONS_START_IDS.EVENT]: <SiteSamples sample={DOCS_SAMPLE_EVENTS_SEND} />,
             [SITE_AUTOMATIONS_START_IDS.PAYMENT]: (
               <SiteSnippet
                 code={DOCS_INDEX.snippets.eventFromPayment}
@@ -69,7 +71,7 @@ export function SiteAutomations() {
                 copyLabel={m['site.automations.copy']()}
               />
             ),
-            [SITE_AUTOMATIONS_START_IDS.ENROL]: <SiteSamples method="automations.enroll" />,
+            [SITE_AUTOMATIONS_START_IDS.ENROL]: <SiteSamples sample={DOCS_SAMPLE_AUTOMATIONS_ENROLL} />,
           }}
         />
         <HomepageFactCards facts={SITE_AUTOMATIONS_TRIGGERS} />

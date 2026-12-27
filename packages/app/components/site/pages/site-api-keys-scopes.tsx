@@ -1,4 +1,4 @@
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_FACTS } from '@/constants/docs-facts.generated'
 import { HOMEPAGE_CODE_CHIP_CLASS } from '@/constants/homepage'
 import {
   SITE_API_KEYS_ACCESS_TABS,
@@ -39,7 +39,7 @@ export function SiteApiKeysScopes() {
         <AnimatedNumber
           value={m['site.apiKeys.scopesCount']({
             count: rows.length,
-            total: DOCS_INDEX.scopes.length,
+            total: DOCS_FACTS.counts.scopes,
           })}
         />
       </p>

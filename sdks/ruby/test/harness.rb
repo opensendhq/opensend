@@ -90,6 +90,69 @@ module Harness
     end
   end
 
+  class KeepAlive
+    attr_reader :requests, :connections
+
+    def initialize(answered: 1_000_000, per_connection: 1_000_000, reset: false)
+      @answered = answered
+      @per_connection = per_connection
+      @reset = reset
+      @requests = []
+      @connections = 0
+      @lock = Mutex.new
+      @listener = TCPServer.new("127.0.0.1", 0)
+      @thread = Thread.new { accept }
+    end
+
+    def url
+      "http://127.0.0.1:#{@listener.addr[1]}"
+    end
+
+    def close
+      @listener.close
+      @thread.join(3)
+    end
+
+    private
+
+    def accept
+      loop do
+        socket = @listener.accept
+        @lock.synchronize { @connections += 1 }
+        Thread.new { serve(socket) }
+      end
+    rescue IOError, SystemCallError
+      nil
+    end
+
+    def serve(socket)
+      @per_connection.times { break unless answer(socket) }
+      socket.setsockopt(Socket::SOL_SOCKET, Socket::SO_LINGER, [1, 0].pack("ii")) if @reset
+    rescue IOError, SystemCallError
+      nil
+    ensure
+      socket.close
+    end
+
+    def answer(socket)
+      line = socket.gets
+      return false if line.nil?
+
+      length = 0
+      while (header = socket.gets) && header != "\r\n"
+        name, value = header.split(":", 2)
+        length = value.to_i if name.casecmp?("content-length")
+      end
+      socket.read(length) if length.positive?
+      path = line.split(" ")[1]
+      return false if @lock.synchronize { (@requests << path).length } > @answered
+
+      body = JSON.generate({ path: path })
+      socket.write("HTTP/1.1 200 OK\r\nContent-Length: #{body.bytesize}\r\n\r\n#{body}")
+      true
+    end
+  end
+
   module Helpers
     KEY = "os_test_key"
 

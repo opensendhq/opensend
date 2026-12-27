@@ -1,0 +1,138 @@
+import type {
+  DashboardBroadcast,
+  DashboardCreateField,
+  DashboardStatusLook,
+} from '@/types/interfaces/dashboard-lists'
+import { DASHBOARD_FIELD_KINDS, DASHBOARD_FILTER_ALL } from '@/constants/dashboard-lists'
+import type { DashboardBroadcastStatus } from '@repo/api/types/types/dashboard-sets'
+import { DASHBOARD_BROADCAST_STATUSES } from '@repo/api/constants/dashboard-sets'
+import type { DesignSystemOption } from '@/types/interfaces/design-system'
+import { DATA_CELL_KINDS, DATA_HIDE_BELOWS } from '@repo/ui/constants/ui'
+import { DASHBOARD_WAITING_LOOK } from '@/constants/dashboard-live'
+import type { DataColumn } from '@repo/ui/types/types/ui'
+import { m } from '@repo/messages/paraglide/messages'
+import { Badge } from '@repo/ui/components/badge'
+import { Hint } from '@repo/ui/components/hint'
+import { Warning } from '@phosphor-icons/react'
+
+export const DASHBOARD_BROADCAST_LOOKS = (): Record<
+  DashboardBroadcastStatus,
+  DashboardStatusLook
+> => ({
+  [DASHBOARD_BROADCAST_STATUSES.DRAFT]: {
+    label: m['dashboard.lists.broadcastLooks.draft.label'](),
+    badge: 'neutral',
+  },
+  [DASHBOARD_BROADCAST_STATUSES.SCHEDULED]: {
+    label: m['dashboard.lists.broadcastLooks.scheduled.label'](),
+    badge: 'info',
+  },
+  [DASHBOARD_BROADCAST_STATUSES.SENDING]: {
+    label: m['dashboard.lists.broadcastLooks.sending.label'](),
+    badge: 'info',
+  },
+  [DASHBOARD_BROADCAST_STATUSES.SENT]: {
+    label: m['dashboard.lists.broadcastLooks.sent.label'](),
+    badge: 'success',
+  },
+})
+
+export const DASHBOARD_BROADCAST_WAITING_HINT = (): string =>
+  m['dashboard.lists.broadcastWaitingHint']()
+
+export const dashboardBroadcastLook = (
+  status: DashboardBroadcastStatus,
+  waiting: boolean | undefined,
+): DashboardStatusLook => (waiting ? DASHBOARD_WAITING_LOOK() : DASHBOARD_BROADCAST_LOOKS()[status])
+
+export const DASHBOARD_BROADCAST_UNSCHEDULED = (): string =>
+  m['dashboard.lists.broadcastUnscheduled']()
+
+export const DASHBOARD_BROADCAST_COLUMNS = (): DataColumn<DashboardBroadcast>[] => [
+  {
+    id: 'name',
+    header: m['dashboard.lists.broadcastColumns.name.header'](),
+    kind: DATA_CELL_KINDS.PRIMARY,
+    cell: (row) => row.name,
+  },
+  {
+    id: 'status',
+    header: m['dashboard.lists.broadcastColumns.status.header'](),
+    kind: DATA_CELL_KINDS.BADGE,
+    cell: (row) => (
+      <Hint label={row.waiting ? DASHBOARD_BROADCAST_WAITING_HINT() : undefined}>
+        <Badge
+          variant={dashboardBroadcastLook(row.status, row.waiting).badge}
+          className={row.waiting ? 'relative z-[1] gap-1' : undefined}
+          tabIndex={row.waiting ? 0 : undefined}
+        >
+          {row.waiting ? <Warning aria-hidden className="size-3" /> : null}
+          {dashboardBroadcastLook(row.status, row.waiting).label}
+        </Badge>
+      </Hint>
+    ),
+  },
+  {
+    id: 'audience',
+    header: m['dashboard.lists.broadcastColumns.audience.header'](),
+    kind: DATA_CELL_KINDS.TEXT,
+    hideBelow: DATA_HIDE_BELOWS.MD,
+    cell: (row) => row.audience,
+  },
+  {
+    id: 'recipients',
+    header: m['dashboard.lists.broadcastColumns.recipients.header'](),
+    kind: DATA_CELL_KINDS.NUMBER,
+    hideBelow: DATA_HIDE_BELOWS.LG,
+    cell: (row) => row.recipients.toLocaleString(),
+  },
+  {
+    id: 'delivered',
+    header: m['dashboard.lists.broadcastColumns.delivered.header'](),
+    kind: DATA_CELL_KINDS.NUMBER,
+    hideBelow: DATA_HIDE_BELOWS.MD,
+    cell: (row) => (row.delivered === null ? null : `${row.delivered}%`),
+  },
+  {
+    id: 'when',
+    header: m['dashboard.lists.broadcastColumns.when.header'](),
+    kind: DATA_CELL_KINDS.DATE,
+    cell: (row) => row.when,
+  },
+]
+
+export const DASHBOARD_BROADCAST_STATUS_FILTERS = (): DesignSystemOption[] => [
+  {
+    value: DASHBOARD_FILTER_ALL,
+    label: m['dashboard.lists.broadcastStatusFilters.filterAll.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_BROADCAST_STATUSES.DRAFT,
+    label: m['dashboard.lists.broadcastStatusFilters.draft.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_BROADCAST_STATUSES.SCHEDULED,
+    label: m['dashboard.lists.broadcastStatusFilters.scheduled.label'](),
+    description: '',
+  },
+  {
+    value: DASHBOARD_BROADCAST_STATUSES.SENT,
+    label: m['dashboard.lists.broadcastStatusFilters.sent.label'](),
+    description: '',
+  },
+]
+
+export const DASHBOARD_BROADCAST_AUDIENCE_ALL = (): DesignSystemOption => ({
+  value: DASHBOARD_FILTER_ALL,
+  label: m['dashboard.lists.broadcastAudienceAll.label'](),
+  description: '',
+})
+
+export const DASHBOARD_BROADCAST_AUDIENCE_FIELD = (): DashboardCreateField => ({
+  id: 'audience',
+  label: m['dashboard.lists.broadcastAudienceField.label'](),
+  kind: DASHBOARD_FIELD_KINDS.SELECT,
+  required: true,
+})

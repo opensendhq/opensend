@@ -1,22 +1,22 @@
-import type {
-  DashboardImageCopy,
-  DashboardImageCopyStates,
-  DashboardImageItem,
-} from '@/types/interfaces/dashboard-images'
-import type { DashboardStatusLook } from '@/types/interfaces/dashboard-lists'
-import type { DashboardApiImageQuery } from '@/types/types/dashboard-api'
-import { ImageBroken, ImagesSquare, MagnifyingGlass } from '@phosphor-icons/react'
 import {
   DASHBOARD_HOSTED_KINDS,
   DASHBOARD_IMAGE_MAX_MEGABYTES,
   DASHBOARD_IMAGE_ORIGINS,
   DASHBOARD_IMAGE_STATUSES,
 } from '@repo/api/constants/dashboard-images'
+import type {
+  DashboardImageCopy,
+  DashboardImageCopyStates,
+  DashboardImageItem,
+} from '@/types/interfaces/dashboard-images'
 import type { DashboardImageStatus } from '@repo/api/types/types/dashboard-images'
-import { m } from '@repo/messages/paraglide/messages'
-import { Badge } from '@repo/ui/components/badge'
+import { ImageBroken, ImagesSquare, MagnifyingGlass } from '@phosphor-icons/react'
+import type { DashboardStatusLook } from '@/types/interfaces/dashboard-lists'
+import type { DashboardApiImageQuery } from '@/types/types/dashboard-api'
 import { DATA_CELL_KINDS, DATA_HIDE_BELOWS } from '@repo/ui/constants/ui'
 import type { DataColumn, DataTableSlot } from '@repo/ui/types/types/ui'
+import { m } from '@repo/messages/paraglide/messages'
+import { Badge } from '@repo/ui/components/badge'
 
 export const DASHBOARD_IMAGE_COPY_STATES: DashboardImageCopyStates = {
   IDLE: 'idle',
@@ -103,6 +103,8 @@ export const DASHBOARD_IMAGE_UPLOADED_LOCAL = (): string =>
   m['dashboard.images.imageUploadedLocal']()
 
 export const DASHBOARD_IMAGE_NOT_UPLOADED = (): string => m['dashboard.images.imageNotUploaded']()
+
+export const DASHBOARD_IMAGE_UPLOADS_AT_ONCE: number = 3
 
 export const DASHBOARD_IMAGE_UPLOAD_FAILED = (): string => m['dashboard.images.imageUploadFailed']()
 
@@ -211,7 +213,10 @@ export const DASHBOARD_IMAGE_LOOKS = (): Record<DashboardImageStatus, DashboardS
   },
 })
 
-export const DASHBOARD_IMAGE_UPLOADED_LOOK = (): DashboardStatusLook => ({ label: m['dashboard.images.imageUploadedLook.label'](), badge: 'success' })
+export const DASHBOARD_IMAGE_UPLOADED_LOOK = (): DashboardStatusLook => ({
+  label: m['dashboard.images.imageUploadedLook.label'](),
+  badge: 'success',
+})
 
 const lookOf = (row: DashboardImageItem): DashboardStatusLook =>
   row.origin === DASHBOARD_IMAGE_ORIGINS.UPLOAD && row.status === DASHBOARD_IMAGE_STATUSES.READY
@@ -307,4 +312,3 @@ export const DASHBOARD_IMAGE_RETRIED_DESCRIPTION = (): string =>
   m['dashboard.images.imageRetriedDescription']()
 
 export const DASHBOARD_IMAGE_RETRY_FAILED = (): string => m['dashboard.images.imageRetryFailed']()
-

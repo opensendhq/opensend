@@ -1,12 +1,13 @@
 import { DOCS_BLOCK_KINDS, DOCS_SEARCH_KINDS, DOCS_SEARCH_LIMIT } from '@/constants/docs'
 import { DOCS_VIEWS } from '@/constants/docs-views'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_RESOURCES } from '@/constants/docs-resources.generated'
 import { DOCS_METHODS } from '@/constants/docs-methods.generated'
 import { docsMethodPath, docsPagePath, docsResourcePath } from '@/constants/docs-nav'
 import { DOCS_PAGES } from '@/constants/docs-pages'
-import { DOCS_PAGE_WEBHOOKS } from '@/constants/docs-pages-guides'
-import { DOCS_PAGE_ERRORS } from '@/constants/docs-pages-reference'
-import { DOCS_PAGE_AUTHENTICATION } from '@/constants/docs-pages-start'
+import { DOCS_PAGE_WEBHOOKS } from '@/constants/docs-pages-webhooks'
+import { DOCS_PAGE_ERRORS } from '@/constants/docs-pages-errors'
+import { DOCS_PAGE_AUTHENTICATION } from '@/constants/docs-pages-authentication'
 import { docsHashOf } from '@/lib/docs-blocks'
 import { docsPlain } from '@/lib/docs-plain'
 import { docsHeadEntry, docsSearchHaystacks } from '@/lib/docs-search-pages'
@@ -54,7 +55,7 @@ const pageEntries = (page: DocsPage): DocsSearchEntry[] => {
 }
 
 const referenceEntries = (): DocsSearchEntry[] =>
-  DOCS_INDEX.resources.flatMap((resource) => [
+  DOCS_RESOURCES.flatMap((resource) => [
     {
       id: `resource:${resource.id}`,
       kind: DOCS_SEARCH_KINDS.RESOURCE,

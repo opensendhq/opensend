@@ -1,15 +1,13 @@
-import { DASHBOARD_LOG_COLUMNS } from '@/constants/dashboard'
-import { DASHBOARD_EXPORT_MAX_ROWS } from '@/constants/dashboard-export'
-import { DASHBOARD_LOG_STATUS_FILTERS } from '@/constants/dashboard-lists'
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
-import { HOMEPAGE_API_DOMAIN_ID, HOMEPAGE_API_EMAIL_ID } from '@/constants/homepage-console'
-import { homepageCount } from '@/lib/homepage-pricing'
-import type { DashboardLog } from '@/types/interfaces/dashboard'
-import type { HomepageFact } from '@/types/interfaces/homepage'
-import type { SiteStep } from '@/types/interfaces/site'
-import type { SiteLogsChip, SiteLogsEntry, SiteLogsFilters } from '@/types/interfaces/site-logs'
-import type { DashboardApiLog } from '@/types/types/dashboard-api'
-import type { SiteLogsFilter } from '@/types/types/site-logs'
+import {
+  DASHBOARD_CALLS,
+  DASHBOARD_ERROR_CODES,
+  DASHBOARD_HTTP_METHODS,
+  DASHBOARD_LOG_OUTCOMES,
+  DASHBOARD_MODES,
+  DASHBOARD_NAMESPACES,
+  DASHBOARD_OBJECTS,
+  DASHBOARD_REFUSALS,
+} from '@repo/api/constants/dashboard-sets'
 import {
   ArrowBendDownRight,
   Cube,
@@ -26,38 +24,39 @@ import {
   WarningCircle,
   Wrench,
 } from '@phosphor-icons/react'
-import { API_PATHS } from '@repo/api/constants/api-paths'
-import { DASHBOARD_REQUEST_ID_HEADER } from '@repo/api/constants/dashboard'
-import {
-  DASHBOARD_CALLS,
-  DASHBOARD_ERROR_CODES,
-  DASHBOARD_HTTP_METHODS,
-  DASHBOARD_LOG_OUTCOMES,
-  DASHBOARD_MODES,
-  DASHBOARD_NAMESPACES,
-  DASHBOARD_OBJECTS,
-  DASHBOARD_REFUSALS,
-} from '@repo/api/constants/dashboard-sets'
-import { fillPath } from '@repo/api/constants/paths'
+import type { SiteLogsChip, SiteLogsEntry, SiteLogsFilters } from '@/types/interfaces/site-logs'
+import { HOMEPAGE_API_DOMAIN_ID, HOMEPAGE_API_EMAIL_ID } from '@/constants/homepage-console'
 import type { DashboardDocsMethodSummary } from '@repo/api/types/interfaces/dashboard-docs'
-import { m } from '@repo/messages/paraglide/messages'
+import { DASHBOARD_LOG_STATUS_FILTERS } from '@/constants/dashboard-log-lists'
+import { DASHBOARD_REQUEST_ID_HEADER } from '@repo/api/constants/dashboard'
+import { DASHBOARD_EXPORT_MAX_ROWS } from '@/constants/dashboard-export'
+import { DOCS_RESOURCES } from '@/constants/docs-resources.generated'
+import type { DashboardApiLog } from '@/types/types/dashboard-api'
+import type { DashboardLog } from '@/types/interfaces/dashboard'
+import type { HomepageFact } from '@/types/interfaces/homepage'
+import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import type { SiteLogsFilter } from '@/types/types/site-logs'
+import { DASHBOARD_LOG_COLUMNS } from '@/constants/dashboard'
 import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
-import { DATA_HIDE_BELOWS } from '@repo/ui/constants/ui'
 import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
+import { API_PATHS } from '@repo/api/constants/api-paths'
 import type { DataColumn } from '@repo/ui/types/types/ui'
+import { DATA_HIDE_BELOWS } from '@repo/ui/constants/ui'
+import type { SiteStep } from '@/types/interfaces/site'
+import { homepageCount } from '@/lib/homepage-pricing'
+import { m } from '@repo/messages/paraglide/messages'
+import { fillPath } from '@repo/api/constants/paths'
 
 const logPath = (path: string): string => path.slice(API_PATHS.DASHBOARD.length + 1)
 
 const methods = (): DashboardDocsMethodSummary[] =>
-  DOCS_INDEX.resources.flatMap((resource) => resource.methods)
+  DOCS_RESOURCES.flatMap((resource) => resource.methods)
 
 const toolOf = (namespace: string, call: string): string =>
   methods().find((method) => method.name === `${namespace}.${call}`)?.tool ?? ''
 
 const logsList = (): DashboardDocsMethodSummary | undefined =>
-  methods().find(
-    (method) => method.name === `${DASHBOARD_NAMESPACES.LOGS}.${DASHBOARD_CALLS.LIST}`,
-  )
+  methods().find((method) => method.name === `${DASHBOARD_NAMESPACES.LOGS}.${DASHBOARD_CALLS.LIST}`)
 
 export const SITE_LOGS_FILTERS: SiteLogsFilters = {
   KEY: 'key',

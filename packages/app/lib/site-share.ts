@@ -2,7 +2,7 @@ import { BLOG_COVER_SEED_SPAN, BLOG_COVER_SEED_STEP } from '@/constants/blog-cov
 import { BLOG_AUTHORS } from '@/constants/blog-authors'
 import { BLOG_TAGS } from '@/constants/blog-tags'
 import { BLOG_TOPICS } from '@/constants/blog-topics'
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_RESOURCES } from '@/constants/docs-resources.generated'
 import {
   DOCS_DOCUMENTATION_TAB,
   DOCS_NAV,
@@ -60,7 +60,7 @@ const docsHeadAt = (path: string): DocsPageHead | undefined =>
 const docsLede = (path: string): string =>
   docsPlain(
     docsHeadAt(path)?.lede ??
-      DOCS_INDEX.resources.find((resource) => docsResourcePath(resource.id) === path)?.summary ??
+      DOCS_RESOURCES.find((resource) => docsResourcePath(resource.id) === path)?.summary ??
       '',
   )
 

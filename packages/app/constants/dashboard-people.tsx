@@ -1,33 +1,4 @@
 import {
-  DASHBOARD_CONTACT_COLUMNS,
-  DASHBOARD_FIELD_KINDS,
-  DASHBOARD_FIELD_NONE,
-  DASHBOARD_FILTER_ALL,
-} from '@/constants/dashboard-lists'
-import type {
-  DashboardContact,
-  DashboardCreateField,
-} from '@/types/interfaces/dashboard-lists'
-import type {
-  DashboardApiAudience,
-  DashboardApiContact,
-  DashboardApiProperty,
-  DashboardApiTopic,
-} from '@/types/types/dashboard-api'
-import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
-import type { DesignSystemOption } from '@/types/interfaces/design-system'
-import type {
-  DashboardPeopleTabs,
-  DashboardPropertyItem,
-  DashboardTopicItem,
-} from '@/types/interfaces/dashboard-people'
-import type { DashboardPeopleTab } from '@/types/types/dashboard-people'
-import { m } from '@repo/messages/paraglide/messages'
-import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
-import type { DataColumn, DataTableSlot, PageTabItem } from '@repo/ui/types/types/ui'
-import { DATA_CELL_KINDS, DATA_HIDE_BELOWS } from '@repo/ui/constants/ui'
-import { AddressBook, Megaphone, SlidersHorizontal, Tag, UsersThree } from '@phosphor-icons/react'
-import {
   DASHBOARD_BOOLEAN_WORDS,
   DASHBOARD_NUMBER_TEXT,
   DASHBOARD_PROPERTY_TYPES,
@@ -41,18 +12,30 @@ import type {
   DashboardTopicVisibility,
   DashboardUnsubscribeReason,
 } from '@repo/api/types/types/dashboard-people'
+import type {
+  DashboardApiAudience,
+  DashboardApiContact,
+  DashboardApiProperty,
+  DashboardApiTopic,
+} from '@/types/types/dashboard-api'
+import {
+  DASHBOARD_FIELD_KINDS,
+  DASHBOARD_FIELD_NONE,
+  DASHBOARD_FILTER_ALL,
+} from '@/constants/dashboard-lists'
+import type { DashboardPropertyItem, DashboardTopicItem } from '@/types/interfaces/dashboard-people'
+import { AddressBook, Megaphone, SlidersHorizontal, Tag, UsersThree } from '@phosphor-icons/react'
+import type { DashboardContact, DashboardCreateField } from '@/types/interfaces/dashboard-lists'
+import { DASHBOARD_PEOPLE_TABS, DASHBOARD_PEOPLE_TAB_PARAM } from '@/constants/dashboard-tabs'
+import type { DataColumn, DataTableSlot, PageTabItem } from '@repo/ui/types/types/ui'
+import { DASHBOARD_CONTACT_COLUMNS } from '@/constants/dashboard-people-lists'
+import type { DesignSystemOption } from '@/types/interfaces/design-system'
+import { DATA_CELL_KINDS, DATA_HIDE_BELOWS } from '@repo/ui/constants/ui'
+import type { DashboardPeopleTab } from '@/types/types/dashboard-people'
+import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
+import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
 import { dashboardDay, dashboardMoment } from '@/lib/dashboard-format'
-
-export const DASHBOARD_PEOPLE_TABS: DashboardPeopleTabs = {
-  AUDIENCES: 'audiences',
-  CONTACTS: 'contacts',
-  TOPICS: 'topics',
-  PROPERTIES: 'properties',
-}
-
-export const DASHBOARD_PEOPLE_TAB_PARAM: string = 'tab'
-
-export const DASHBOARD_PEOPLE_AUDIENCES_LIMIT: number = 100
+import { m } from '@repo/messages/paraglide/messages'
 
 export const DASHBOARD_PEOPLE_MISSING_CODE: string = 'NOT_FOUND'
 

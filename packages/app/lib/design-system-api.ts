@@ -18,17 +18,17 @@ import {
   designSystemApiJson,
 } from '@/constants/design-system-api'
 import type {
-  DesignSystemApiOperation,
-  DesignSystemApiResource,
-} from '@/types/interfaces/design-system-api'
-import type {
   DesignSystemApiExamples,
   DesignSystemApiLanguage,
   DesignSystemApiParams,
   DesignSystemApiValue,
 } from '@/types/types/design-system-api'
-import { HTTP_METHODS } from '@repo/ui/constants/docs'
+import type {
+  DesignSystemApiOperation,
+  DesignSystemApiResource,
+} from '@/types/interfaces/design-system-api'
 import type { ApiReferenceSection } from '@repo/ui/types/interfaces/api-reference'
+import { HTTP_METHODS } from '@repo/ui/constants/http-methods'
 
 const snake = (value: string) =>
   value.replace(DESIGN_SYSTEM_API_UPPER, (letter) => `_${letter.toLowerCase()}`)
@@ -49,7 +49,9 @@ const literal = (
   if (Array.isArray(value)) return list(value.map((item) => wrap(item, mark)))
   if (typeof value === 'string') return wrap(value, mark)
   if (isGroup(value)) {
-    const fields = Object.entries(value).map(([key, item]) => `${key}: ${literal(item, mark, list)}`)
+    const fields = Object.entries(value).map(
+      ([key, item]) => `${key}: ${literal(item, mark, list)}`,
+    )
     return `{ ${fields.join(', ')} }`
   }
   return String(value)
@@ -123,7 +125,9 @@ const curl = (_resource: DesignSystemApiResource, operation: DesignSystemApiOper
 }
 
 const node = (resource: DesignSystemApiResource, operation: DesignSystemApiOperation) => {
-  const fields = pairs(operation).map(([key, value]) => `  ${key}: ${literal(value, "'", brackets)},`)
+  const fields = pairs(operation).map(
+    ([key, value]) => `  ${key}: ${literal(value, "'", brackets)},`,
+  )
   const args = [
     ...(operation.target ? [wrap(operation.target, "'")] : []),
     ...(fields.length ? [`{\n${fields.join('\n')}\n}`] : []),

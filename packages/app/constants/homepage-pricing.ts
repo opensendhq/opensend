@@ -15,7 +15,7 @@ import {
   TextColumns,
   UsersThree,
 } from '@phosphor-icons/react'
-import { siteContactPath } from '@/constants/site-contact-form'
+import { siteContactPath } from '@/constants/site-contact-path'
 import { DASHBOARD_LIMIT_IDS } from '@repo/api/constants/dashboard'
 import { DASHBOARD_SUPPORT_TOPICS } from '@repo/api/constants/dashboard-support'
 import { m } from '@repo/messages/paraglide/messages'

@@ -114,7 +114,6 @@
         "@trpc/server": "11.36.14",
         "@trpc/tanstack-react-query": "11.36.14",
         "next-themes": "0.4.6",
-        "nuqs": "2.10.3",
         "react": "19.3.1",
         "react-dom": "19.3.1",
         "react-router": "8.5.4",
@@ -160,7 +159,6 @@
         "@trpc/server": "11.36.14",
         "@trpc/tanstack-react-query": "11.36.14",
         "next-themes": "0.4.6",
-        "nuqs": "2.10.3",
         "react": "19.3.1",
         "react-dom": "19.3.1",
         "react-router": "8.5.4",
@@ -191,7 +189,6 @@
         "@xyflow/react": "13.1.0",
         "motion": "15.0.2",
         "next-themes": "0.4.6",
-        "nuqs": "2.10.3",
         "react": "19.3.1",
         "react-hotkeys-hook": "5.1.0",
         "react-router": "8.5.4",
@@ -1373,8 +1370,6 @@
     "node-releases": ["node-releases@2.0.51", "", {}, "sha512-wRNIrw4DmVLKQlbgOMdkMx27Wrpzes2hh5Jtbi2bjPd+4wJstWIqP5A+lscnqbm0xxmT5Bpg8Lec5ItEBwx6BQ=="],
 
     "nodemailer": ["nodemailer@10.6.7", "", {}, "sha512-oM3qCUHeOdWD7Y88IymeI/zl33dbg585hKl49e1inGhb5Z9fSOGSdrXXTCkbw6389t6Dhwf369nyF1z2tGnvLQ=="],
-
-    "nuqs": ["nuqs@2.10.3", "", { "dependencies": { "@standard-schema/spec": "1.1.0" }, "peerDependencies": { "@remix-run/react": ">=2", "@tanstack/react-router": "^1", "next": ">=14.2.0", "react": ">=18.2.0 || ^19.0.0-0", "react-router": "^5 || ^6 || ^7 || ^8", "react-router-dom": "^5 || ^6 || ^7" }, "optionalPeers": ["@remix-run/react", "@tanstack/react-router", "next", "react-router", "react-router-dom"] }, "sha512-dNGDsvpKFoxyDLOWZh+OiQ02od3RLJ52044I+Ld1wjTCVOv7ZZtBmd2Aq7CHFdDGYRn+hg6FPPh6FUMFX2YLaQ=="],
 
     "onetime": ["onetime@7.0.0", "", { "dependencies": { "mimic-function": "^5.0.0" } }, "sha512-VXJjc87FScF88uafS3JllDgvAm+c/Slfz06lorj2uAY34rlUu0Nt+v8wreiImcrgAjjIHp1rXpTDlLOGw29WwQ=="],
 

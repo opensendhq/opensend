@@ -6,16 +6,17 @@ import {
   dashboardInvitationsDeclinedLine,
   dashboardInvitationsJoinedTitle,
 } from '@/constants/dashboard-invitations'
-import { dashboardFailed } from '@/lib/dashboard-toasts'
 import type { DashboardInvitationAnswer } from '@/types/interfaces/dashboard-invitations'
 import type { DashboardApiInvitation } from '@/types/types/dashboard-api'
-import { APP_PATHS } from '@repo/api/constants/app-paths'
-import { chooseWorkspace } from '@repo/client/lib/dashboard-workspace'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
-import { toast } from '@repo/ui/lib/toast'
+import { chooseWorkspace } from '@repo/client/lib/dashboard-workspace'
+import { askForNewWorkspace } from '@/lib/dashboard-workspace-change'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { DASHBOARD_HOME_PATH } from '@/constants/dashboard-gate'
+import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { toast } from '@repo/ui/lib/toast'
 import { useNavigate } from 'react-router'
+import { useState } from 'react'
 
 export function useDashboardInvitationAnswer(): DashboardInvitationAnswer {
   const api = useDashboard()
@@ -33,8 +34,8 @@ export function useDashboardInvitationAnswer(): DashboardInvitationAnswer {
     api.account.join.mutationOptions({
       onSuccess: (workspace) => {
         chooseWorkspace(workspace.id)
-        void navigate(APP_PATHS.DASHBOARD)
-        void queryClient.resetQueries()
+        void navigate(DASHBOARD_HOME_PATH)
+        askForNewWorkspace(queryClient)
         toast.success(dashboardInvitationsJoinedTitle(workspace.name), {
           description: DASHBOARD_INVITATIONS_JOINED_LINE(),
         })

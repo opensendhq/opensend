@@ -22,30 +22,26 @@ export const DASHBOARD_WORKSPACE_PAID_STEPS: DashboardWorkspaceStep[] = [
   DASHBOARD_WORKSPACE_STEPS.PLAN,
 ]
 
-export const DASHBOARD_WORKSPACE_STEP_COPY: Record<DashboardWorkspaceStep, DashboardWorkspaceStepCopy> =
-  {
-    [DASHBOARD_WORKSPACE_STEPS.NAME]: {
-      title: () => m['dashboard.workspaceCopy.workspaceStepCopy.name.title'](),
-      description: () => m['dashboard.workspaceCopy.workspaceStepCopy.name.description'](),
-    },
-    [DASHBOARD_WORKSPACE_STEPS.PICTURE]: {
-      title: () => m['dashboard.workspaceCopy.workspaceStepCopy.picture.title'](),
-      description: () => m['dashboard.workspaceCopy.workspaceStepCopy.picture.description'](),
-    },
-    [DASHBOARD_WORKSPACE_STEPS.PLAN]: {
-      title: () => m['dashboard.workspaceCopy.workspaceStepCopy.plan.title'](),
-      description:
-        () => m['dashboard.workspaceCopy.workspaceStepCopy.plan.description'](),
-    },
-  }
+export const DASHBOARD_WORKSPACE_STEP_COPY: Record<
+  DashboardWorkspaceStep,
+  DashboardWorkspaceStepCopy
+> = {
+  [DASHBOARD_WORKSPACE_STEPS.NAME]: {
+    title: () => m['dashboard.workspaceCopy.workspaceStepCopy.name.title'](),
+    description: () => m['dashboard.workspaceCopy.workspaceStepCopy.name.description'](),
+  },
+  [DASHBOARD_WORKSPACE_STEPS.PICTURE]: {
+    title: () => m['dashboard.workspaceCopy.workspaceStepCopy.picture.title'](),
+    description: () => m['dashboard.workspaceCopy.workspaceStepCopy.picture.description'](),
+  },
+  [DASHBOARD_WORKSPACE_STEPS.PLAN]: {
+    title: () => m['dashboard.workspaceCopy.workspaceStepCopy.plan.title'](),
+    description: () => m['dashboard.workspaceCopy.workspaceStepCopy.plan.description'](),
+  },
+}
 
 export const dashboardWorkspaceStepLabel = (at: number, of: number): string =>
   m['dashboard.workspaceCopy.workspaceStepLabel']({ at, of })
-
-export const DASHBOARD_WORKSPACE_CREATE_ACTION = (): string =>
-  m['dashboard.workspaceCopy.workspaceCreateAction']()
-
-export const DASHBOARD_WORKSPACE_CREATE_ACTION_ID: string = 'create-workspace'
 
 export const DASHBOARD_WORKSPACE_CREATE_FRAME = (): string =>
   m['dashboard.workspaceCopy.workspaceCreateFrame']()
@@ -60,12 +56,6 @@ export const DASHBOARD_WORKSPACE_CONTINUE = (): string =>
   m['dashboard.workspaceCopy.workspaceContinue']()
 
 export const DASHBOARD_WORKSPACE_BACK = (): string => m['dashboard.workspaceCopy.workspaceBack']()
-
-export const DASHBOARD_WORKSPACE_CREATED_TITLE = (): string =>
-  m['dashboard.workspaceCopy.workspaceCreatedTitle']()
-
-export const dashboardWorkspaceCreatedLine = (name: string): string =>
-  m['dashboard.workspaceCopy.workspaceCreatedLine']({ name })
 
 export const DASHBOARD_WORKSPACE_NOT_CREATED = (): string =>
   m['dashboard.workspaceCopy.workspaceNotCreated']()
@@ -126,11 +116,6 @@ export const DASHBOARD_WORKSPACE_PLAN_UNSOLD = (): string =>
 export const DASHBOARD_WORKSPACE_PLAN_FAILED = (): string =>
   m['dashboard.workspaceCopy.workspacePlanFailed']()
 
-export const DASHBOARD_WORKSPACE_UNPAID_CAPTION = (): string =>
-  m['dashboard.workspaceCopy.workspaceUnpaidCaption']()
-
-export const DASHBOARD_PLAN_GATE_POLL_MS: number = 4000
-
 export const dashboardPlanGateTitle = (name: string): string =>
   m['dashboard.workspaceCopy.planGateTitle']({ name })
 
@@ -179,8 +164,3 @@ export const dashboardWorkspaceArrivingLeave = (name: string): string =>
 
 export const DASHBOARD_WORKSPACE_ARRIVING_LATER = (): string =>
   m['dashboard.workspaceCopy.workspaceArrivingLater']()
-
-export const DASHBOARD_WORKSPACE_ARRIVING_LEFT_MS: number = 15 * 60_000
-
-export const dashboardWorkspaceReadyLine = (name: string): string =>
-  m['dashboard.workspaceCopy.workspaceReadyLine']({ name })

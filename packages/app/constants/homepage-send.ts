@@ -1,5 +1,3 @@
-import { DASHBOARD_API_LEADING_SLASH } from '@/constants/dashboard-api'
-import { DESIGN_SYSTEM_API_LANGUAGES } from '@/constants/design-system-api'
 import {
   HOMEPAGE_BROADCAST_RECIPIENTS,
   HOMEPAGE_DELIVERY_STATES,
@@ -11,15 +9,6 @@ import {
   HOMEPAGE_SEND_TEXT,
   HOMEPAGE_TEMPLATE_SUBJECT,
 } from '@/constants/homepage'
-import { SITE_MS_PER_DAY } from '@/constants/site'
-import { siteNpmRelease } from '@/constants/site-changelog-npm'
-import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
-import type { DesignSystemApiOperation } from '@/types/interfaces/design-system-api'
-import type { HomepageDoorEntry, HomepageStep } from '@/types/interfaces/homepage'
-import type { HomepageSendKindEntry, HomepageSendKinds } from '@/types/interfaces/homepage-send'
-import type { DesignSystemApiParams } from '@/types/types/design-system-api'
-import type { HomepageDoor } from '@/types/types/homepage'
-import type { HomepageSendKind } from '@/types/types/homepage-send'
 import {
   BracketsCurly,
   CalendarBlank,
@@ -30,11 +19,22 @@ import {
   Robot,
   TerminalWindow,
 } from '@phosphor-icons/react'
-import { API_PATHS } from '@repo/api/constants/api-paths'
+import type { HomepageSendKindEntry, HomepageSendKinds } from '@/types/interfaces/homepage-send'
 import { DASHBOARD_CALLS, DASHBOARD_NAMESPACES } from '@repo/api/constants/dashboard-sets'
-import { fillPath } from '@repo/api/constants/paths'
+import type { DesignSystemApiOperation } from '@/types/interfaces/design-system-api'
+import type { HomepageDoorEntry, HomepageStep } from '@/types/interfaces/homepage'
+import type { DesignSystemApiParams } from '@/types/types/design-system-api'
+import { DESIGN_SYSTEM_API_LANGUAGES } from '@/constants/design-system-api'
+import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
+import { DASHBOARD_API_LEADING_SLASH } from '@/constants/dashboard-api'
+import type { HomepageSendKind } from '@/types/types/homepage-send'
+import { siteNpmRelease } from '@/constants/site-changelog-npm'
+import { HTTP_METHODS } from '@repo/ui/constants/http-methods'
+import type { HomepageDoor } from '@/types/types/homepage'
+import { API_PATHS } from '@repo/api/constants/api-paths'
 import { m } from '@repo/messages/paraglide/messages'
-import { HTTP_METHODS } from '@repo/ui/constants/docs'
+import { fillPath } from '@repo/api/constants/paths'
+import { SITE_MS_PER_DAY } from '@/constants/site'
 
 export const HOMEPAGE_SEND_KINDS: HomepageSendKinds = {
   TRANSACTIONAL: 'transactional',

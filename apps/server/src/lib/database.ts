@@ -27,14 +27,14 @@ export const applyMigrations = (raw: Database, folder: string): string[] => {
   const pending = readdirSync(folder)
     .filter((name) => DASHBOARD_SQL_MIGRATION.test(name) && !held.has(name))
     .sort()
-  for (const name of pending) {
-    const sql = readFileSync(join(folder, name), 'utf8')
-    raw.transaction(() => {
-      raw.exec(sql)
-      raw.query('INSERT INTO server_migrations (name, appliedAt) VALUES (?1, ?2)').run(name, Date.now())
-    })()
-  }
-  return pending
+  const already = raw.query('SELECT name FROM server_migrations WHERE name = ?1')
+  const applied = raw.transaction((name: string, sql: string): boolean => {
+    if (already.get(name)) return false
+    raw.exec(sql)
+    raw.query('INSERT INTO server_migrations (name, appliedAt) VALUES (?1, ?2)').run(name, Date.now())
+    return true
+  })
+  return pending.filter((name) => applied.immediate(name, readFileSync(join(folder, name), 'utf8')))
 }
 
 export const openServerDatabase = (dataDir: string): DashboardSqliteDatabase => {

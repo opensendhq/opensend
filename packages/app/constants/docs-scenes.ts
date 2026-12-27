@@ -336,22 +336,8 @@ export const DOCS_SCENE_SETUP_VALUES: DashboardSetupValues = {
   password: 'correct-horse-battery-7',
 }
 
-export const DOCS_SCENE_INVENTORY_METHOD: string = 'imports.inspect'
-
-export const DOCS_SCENE_IMPORT_METHOD: string = 'imports.get'
-
-export const DOCS_SCENE_WORKSPACE_METHOD: string = 'workspace.get'
-
-export const DOCS_SCENE_SERVER_METHOD: string = 'server.get'
-
-export const DOCS_SCENE_ASK_METHOD: string = 'ask.send'
-
-export const DOCS_SCENE_ASK_CHANGE_METHOD: string = 'apiKeys.create'
-
 export const DOCS_SCENE_ASK_CHANGE_QUESTION: string =
   'Make a key for the marketing site that can only send'
-
-export const DOCS_SCENE_ASK_FILE_METHOD: string = 'contacts.create'
 
 export const DOCS_SCENE_ASK_FILE_QUESTION: string = 'Add the people in this file to Newsletter'
 

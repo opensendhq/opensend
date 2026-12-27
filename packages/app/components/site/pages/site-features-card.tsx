@@ -1,5 +1,5 @@
 import { HomepageSiteLink } from '@/components/homepage/homepage-site-link'
-import { siteFeaturesTone } from '@/constants/site-features'
+import { siteFeaturesTone } from '@/constants/site-features-tones'
 import type { SiteFeaturesCardProps } from '@/types/interfaces/site-features'
 import { ArrowRight } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'

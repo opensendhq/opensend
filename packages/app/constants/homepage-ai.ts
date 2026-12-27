@@ -12,11 +12,11 @@ import type { DashboardDocsMethodSummary } from '@repo/api/types/interfaces/dash
 import type { HomepageAgentStep, HomepageFact } from '@/types/interfaces/homepage'
 import type { HomepageAiBlockIds } from '@/types/interfaces/homepage-ai'
 import type { HomepageAiBlockId } from '@/types/types/homepage-ai'
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_RESOURCES } from '@/constants/docs-resources.generated'
 import { HOMEPAGE_AGENT_DOMAIN } from '@/constants/homepage'
 import { m } from '@repo/messages/paraglide/messages'
 
-const HOMEPAGE_AI_METHODS: DashboardDocsMethodSummary[] = DOCS_INDEX.resources.flatMap(
+const HOMEPAGE_AI_METHODS: DashboardDocsMethodSummary[] = DOCS_RESOURCES.flatMap(
   (resource) => resource.methods,
 )
 

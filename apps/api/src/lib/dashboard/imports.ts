@@ -177,16 +177,17 @@ const importOf = async (context: DashboardContext, id: string): Promise<Dashboar
 }
 
 const importRunning = async (context: DashboardContext): Promise<boolean> => {
-  for (const status of [DASHBOARD_IMPORT_STATUSES.QUEUED, DASHBOARD_IMPORT_STATUSES.RUNNING]) {
-    const found = await context.store.list(DASHBOARD_COLLECTIONS.IMPORTS, {
-      workspaceId: context.actor.workspaceId,
-      filters: { status },
-      limit: 1,
-      offset: 0,
-    })
-    if (found.total > 0) return true
-  }
-  return false
+  const open = await Promise.all(
+    [DASHBOARD_IMPORT_STATUSES.QUEUED, DASHBOARD_IMPORT_STATUSES.RUNNING].map((status) =>
+      context.store.rows(DASHBOARD_COLLECTIONS.IMPORTS, {
+        workspaceId: context.actor.workspaceId,
+        filters: { status },
+        limit: 1,
+        offset: 0,
+      }),
+    ),
+  )
+  return open.some((rows) => rows.length > 0)
 }
 
 export const inspectImport = async (

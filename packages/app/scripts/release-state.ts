@@ -1,4 +1,4 @@
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_FACTS } from '@/constants/docs-facts.generated'
 import { SITE_CHANGELOG_CLI } from '@/constants/site-changelog-cli'
 import { SITE_CHANGELOG_DOTNET } from '@/constants/site-changelog-dotnet'
 import { SITE_CHANGELOG_GO } from '@/constants/site-changelog-go'
@@ -29,16 +29,16 @@ const trackOf = (code: string, releases: readonly SiteChangelogRelease[]): SiteR
 }
 
 const state: SiteReleaseState = {
-  sdk: trackOf(DOCS_INDEX.sdk.version, SITE_CHANGELOG_SDK),
-  cli: trackOf(DOCS_INDEX.cli.version, SITE_CHANGELOG_CLI),
-  python: trackOf(DOCS_INDEX.languages.python.version, SITE_CHANGELOG_PYTHON),
-  ruby: trackOf(DOCS_INDEX.languages.ruby.version, SITE_CHANGELOG_RUBY),
-  go: trackOf(DOCS_INDEX.languages.go.version, SITE_CHANGELOG_GO),
-  php: trackOf(DOCS_INDEX.languages.php.version, SITE_CHANGELOG_PHP),
-  laravel: trackOf(DOCS_INDEX.laravel.version, SITE_CHANGELOG_LARAVEL),
-  java: trackOf(DOCS_INDEX.languages.java.version, SITE_CHANGELOG_JAVA),
-  dotnet: trackOf(DOCS_INDEX.languages.dotnet.version, SITE_CHANGELOG_DOTNET),
-  rust: trackOf(DOCS_INDEX.languages.rust.version, SITE_CHANGELOG_RUST),
+  sdk: trackOf(DOCS_FACTS.sdk.version, SITE_CHANGELOG_SDK),
+  cli: trackOf(DOCS_FACTS.cli.version, SITE_CHANGELOG_CLI),
+  python: trackOf(DOCS_FACTS.languages.python.version, SITE_CHANGELOG_PYTHON),
+  ruby: trackOf(DOCS_FACTS.languages.ruby.version, SITE_CHANGELOG_RUBY),
+  go: trackOf(DOCS_FACTS.languages.go.version, SITE_CHANGELOG_GO),
+  php: trackOf(DOCS_FACTS.languages.php.version, SITE_CHANGELOG_PHP),
+  laravel: trackOf(DOCS_FACTS.laravel.version, SITE_CHANGELOG_LARAVEL),
+  java: trackOf(DOCS_FACTS.languages.java.version, SITE_CHANGELOG_JAVA),
+  dotnet: trackOf(DOCS_FACTS.languages.dotnet.version, SITE_CHANGELOG_DOTNET),
+  rust: trackOf(DOCS_FACTS.languages.rust.version, SITE_CHANGELOG_RUST),
   server: trackOf(PRODUCT_SERVER_VERSION, SITE_CHANGELOG_SERVER),
   securityExpires: SECURITY_TXT_EXPIRES,
 }

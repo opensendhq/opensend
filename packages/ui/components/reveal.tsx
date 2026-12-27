@@ -17,7 +17,7 @@ import {
   TRAVEL,
 } from '#ui/constants/ui'
 import { prefersStillMotion } from '#ui/lib/motion-preference'
-import { isBelowScreen, watchSeen } from '#ui/lib/reveal'
+import { watchSeen } from '#ui/lib/reveal'
 import type { RevealProps } from '#ui/types/types/ui'
 import type { CSSProperties } from 'react'
 import { useEffect, useRef } from 'react'
@@ -47,17 +47,17 @@ export function Reveal({
   useEffect(() => {
     const element = node.current
     if (!waits || !element || prefersStillMotion()) return
-    const below = isBelowScreen(element)
-    if (!below && once) return
-    if (below) element.setAttribute(REVEAL_ATTRIBUTE, REVEAL_STATES.WAIT)
-
-    const stop = watchSeen(element, margin, threshold, (seen) => {
+    let placed = false
+    const stop = watchSeen(element, margin, threshold, (seen, below) => {
+      const startsOnScreen = !placed && !below
+      placed = true
+      if (startsOnScreen && once) return stop()
       if (seen) {
         element.setAttribute(REVEAL_ATTRIBUTE, REVEAL_STATES.SHOW)
         if (once) stop()
         return
       }
-      if (!once) element.setAttribute(REVEAL_ATTRIBUTE, REVEAL_STATES.WAIT)
+      if (below || !once) element.setAttribute(REVEAL_ATTRIBUTE, REVEAL_STATES.WAIT)
     })
 
     return stop

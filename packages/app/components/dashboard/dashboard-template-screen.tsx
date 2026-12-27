@@ -1,13 +1,3 @@
-import { DashboardMissing } from '@/components/dashboard/dashboard-missing'
-import { DashboardTemplateActions } from '@/components/dashboard/dashboard-template-actions'
-import { DashboardTemplateDesign } from '@/components/dashboard/dashboard-template-design'
-import { DashboardTemplateForm } from '@/components/dashboard/dashboard-template-form'
-import { DashboardTemplateStart } from '@/components/dashboard/dashboard-template-start'
-import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
-import { DASHBOARD_EDITOR_SKELETON_CLASS } from '@/constants/dashboard-automation-editor'
-import { dashboardGoKeys } from '@/constants/dashboard-commands'
-import { DASHBOARD_TEMPLATE_LOOKS } from '@/constants/dashboard-lists'
-import { DASHBOARD_LOADING_TITLE } from '@/constants/dashboard-live'
 import {
   DASHBOARD_STUDIO_SAVE_HOTKEY,
   DASHBOARD_TEMPLATE_BACK,
@@ -18,23 +8,33 @@ import {
   DASHBOARD_TEMPLATE_SAVE_FAILED_TITLE,
   DASHBOARD_TEMPLATE_STUDIO_LABEL,
 } from '@/constants/dashboard-studio'
-import { useDashboardAutosave } from '@/hooks/use-dashboard-autosave'
-import { useDashboardStudioDesign } from '@/hooks/use-dashboard-studio-design'
-import { templateDraftOf, templateInputOf, templateUnwritten } from '@/lib/dashboard-studio'
 import type {
   DashboardTemplateDraft,
   DashboardTemplateScreenProps,
 } from '@/types/interfaces/dashboard-studio'
-import { DASHBOARD_NAME_MAX } from '@repo/api/constants/dashboard'
-import { useDashboard } from '@repo/client/providers/dashboard-provider'
-import { Badge } from '@repo/ui/components/badge'
-import { Studio } from '@repo/ui/components/shell/studio'
-import { StudioTitle } from '@repo/ui/components/shell/studio-title'
-import { Skeleton } from '@repo/ui/components/skeleton'
-import { SAVE_INDICATOR_STATES } from '@repo/ui/constants/save-indicator'
+import { DashboardTemplateActions } from '@/components/dashboard/dashboard-template-actions'
+import { templateDraftOf, templateInputOf, templateUnwritten } from '@/lib/dashboard-studio'
+import { DashboardTemplateDesign } from '@/components/dashboard/dashboard-template-design'
+import { DASHBOARD_EDITOR_SKELETON_CLASS } from '@/constants/dashboard-automation-editor'
+import { DashboardTemplateStart } from '@/components/dashboard/dashboard-template-start'
+import { DashboardTemplateForm } from '@/components/dashboard/dashboard-template-form'
+import { DASHBOARD_TEMPLATE_LOOKS } from '@/constants/dashboard-template-lists'
+import { useDashboardStudioDesign } from '@/hooks/use-dashboard-studio-design'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { DashboardMissing } from '@/components/dashboard/dashboard-missing'
+import { SAVE_INDICATOR_STATES } from '@repo/ui/constants/save-indicator'
+import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
+import { useDashboardAutosave } from '@/hooks/use-dashboard-autosave'
+import { StudioTitle } from '@repo/ui/components/shell/studio-title'
+import { DASHBOARD_LOADING_TITLE } from '@/constants/dashboard-live'
+import { DASHBOARD_NAME_MAX } from '@repo/api/constants/dashboard'
+import { dashboardGoKeys } from '@/constants/dashboard-commands'
+import { Studio } from '@repo/ui/components/shell/studio'
+import { Skeleton } from '@repo/ui/components/skeleton'
+import { Badge } from '@repo/ui/components/badge'
 import { useHotkeys } from 'react-hotkeys-hook'
+import { useState } from 'react'
 
 export function DashboardTemplateScreen({ id }: DashboardTemplateScreenProps) {
   const api = useDashboard()

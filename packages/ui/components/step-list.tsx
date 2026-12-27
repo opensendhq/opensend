@@ -3,7 +3,6 @@ import {
   STEP_LIST_DURATION_MS,
   STEP_LIST_ICON_CLASSES,
   STEP_LIST_ITEM_CLASSES,
-  STEP_LIST_MS_PER_SECOND,
   STEP_LIST_NUMBER_CLASSES,
   STEP_LIST_NUMBER_PAD,
   STEP_LIST_NUMBER_WIDTH,
@@ -11,14 +10,13 @@ import {
   STEP_LIST_SIZES,
   STEP_LIST_TITLE_CLASSES,
 } from '#ui/constants/tones'
-import { ICON_LIFT_CLASS } from '#ui/constants/ui'
+import type { StepListProps } from '#ui/types/interfaces/tones'
+import { ToggleGroup as ToggleGroupPrimitive } from 'radix-ui'
 import { useStillMotion } from '#ui/hooks/use-still-motion'
 import { useTallest } from '#ui/hooks/use-tallest'
+import { ICON_LIFT_CLASS } from '#ui/constants/ui'
+import { type CSSProperties, useRef } from 'react'
 import { cn } from '#ui/lib/utils'
-import type { StepListProps } from '#ui/types/interfaces/tones'
-import { motion } from 'motion/react'
-import { ToggleGroup as ToggleGroupPrimitive } from 'radix-ui'
-import { useRef } from 'react'
 
 export function StepList({
   items,
@@ -59,14 +57,14 @@ export function StepList({
             key={item.id}
             value={item.id}
             className={cn(
-              'group/step group/nav focus-visible:bg-card hover:bg-card relative flex min-w-0 flex-1 cursor-pointer flex-col justify-center border-b text-left outline-none transition-hover last:border-b-0',
+              'group/step group/nav focus-visible:bg-card hover:bg-card transition-hover relative flex min-w-0 flex-1 cursor-pointer flex-col justify-center border-b text-left outline-none last:border-b-0',
               STEP_LIST_ITEM_CLASSES[size],
             )}
           >
             <span className="flex min-w-0 items-center gap-4">
               <span
                 className={cn(
-                  'shrink-0 font-mono tabular-nums transition-hover',
+                  'transition-hover shrink-0 font-mono tabular-nums',
                   STEP_LIST_NUMBER_CLASSES[size],
                   active ? 'text-tone-ink' : 'text-muted-foreground',
                 )}
@@ -75,7 +73,7 @@ export function StepList({
               </span>
               <span
                 className={cn(
-                  'flex min-w-0 items-center gap-2.5 font-medium transition-hover',
+                  'transition-hover flex min-w-0 items-center gap-2.5 font-medium',
                   STEP_LIST_TITLE_CLASSES[size],
                   active
                     ? 'text-foreground'
@@ -108,15 +106,11 @@ export function StepList({
               </span>
             ) : null}
             {active ? (
-              <motion.span
+              <span
                 key={`${item.id}-${timed}`}
                 aria-hidden
-                initial={{ scaleX: timed ? 0 : 1 }}
-                animate={{ scaleX: 1 }}
-                transition={{
-                  duration: timed ? duration / STEP_LIST_MS_PER_SECOND : 0,
-                  ease: 'linear',
-                }}
+                data-turn={timed ? '' : undefined}
+                style={timed ? ({ '--turn': `${duration}ms` } as CSSProperties) : undefined}
                 className="bg-tone absolute inset-x-0 -bottom-px h-0.5 origin-left"
               />
             ) : null}

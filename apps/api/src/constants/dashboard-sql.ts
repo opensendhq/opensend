@@ -39,6 +39,7 @@ export const DASHBOARD_SQL: DashboardSqlStatements = {
     'UPDATE dashboard_rows SET updated_at = ?, search = ?, data = ? WHERE collection = ? AND workspace_id = ? AND id = ?',
   ONE: 'SELECT data FROM dashboard_rows WHERE collection = ? AND workspace_id = ? AND id = ?',
   REMOVE: 'DELETE FROM dashboard_rows WHERE collection = ? AND workspace_id = ? AND id = ?',
+  REMOVE_MANY: 'DELETE FROM dashboard_rows WHERE collection = ? AND workspace_id = ? AND id IN (',
   REMOVE_WORKSPACE: 'DELETE FROM dashboard_rows WHERE workspace_id = ?',
   REMOVE_MATCHING: 'DELETE FROM dashboard_rows WHERE collection = ? AND ',
   REMOVE_OLD:
@@ -69,6 +70,7 @@ export const DASHBOARD_SQL: DashboardSqlStatements = {
   MANY: 'SELECT data FROM dashboard_rows WHERE collection = ? AND workspace_id = ? AND id IN (',
   RETURNING: ` RETURNING data, ${DASHBOARD_SQL_TOTAL}`,
   RETURNING_TOTAL: ` RETURNING ${DASHBOARD_SQL_TOTAL}`,
+  RETURNING_ID: ') RETURNING id',
   PAST_ID: 'id > ?',
   BEFORE_ID: 'id < ?',
   BY_ID: ' ORDER BY id ASC LIMIT ?',

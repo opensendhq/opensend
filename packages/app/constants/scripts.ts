@@ -75,6 +75,12 @@ export const SITE_RELEASES_HEAD: string = [
 
 export const SITE_SHARE_PATHS_HEAD: string = 'export const SITE_SHARE_PATHS: string[] = '
 
+export const BLOG_HEADS_HEAD: string = [
+  "import type { BlogPostHead } from '@/types/interfaces/blog'",
+  '',
+  'export const BLOG_HEADS: BlogPostHead[] = ',
+].join('\n')
+
 export const BLOG_CHECK_SLUG: RegExp = /^[a-z0-9]+(-[a-z0-9]+)*$/
 
 export const BLOG_CHECK_DAY: RegExp = /^\d{4}-\d{2}-\d{2}$/
@@ -451,8 +457,6 @@ export const SITE_MARKDOWN_DOCS_PREFIX: string = `${APP_PATHS.DOCS}/`
 export const SITE_MARKDOWN_BLOG_PREFIX: string = `${APP_PATHS.BLOG}/`
 
 export const SITE_MARKDOWN_TEMPLATES_PREFIX: string = `${APP_PATHS.TEMPLATES}/`
-
-export const SITE_MARKDOWN_FIRST_CALL: string = 'emails.send'
 
 export const SITE_MARKDOWN_ADDRESS: string = `$${PRODUCT_ENV_PREFIX}_API_URL`
 

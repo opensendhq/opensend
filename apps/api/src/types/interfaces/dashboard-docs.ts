@@ -46,12 +46,20 @@ export interface DashboardDocsMethodSummary {
   signedIn: boolean
 }
 
-export interface DashboardDocsMethod extends DashboardDocsMethodSummary {
-  namespace: string
+export interface DashboardDocsSample {
+  name: string
+  title: string
   description: string
+  verb: string
+  path: string
+  effect: string
+  example: DashboardDocsExample
+}
+
+export interface DashboardDocsMethod extends DashboardDocsMethodSummary, DashboardDocsSample {
+  namespace: string
   input: DashboardDocsField[]
   output: DashboardDocsField[]
-  example: DashboardDocsExample
 }
 
 export interface DashboardDocsResourceCopy {
@@ -258,17 +266,39 @@ export interface DashboardDocsSnippets {
   laravelWebhook: string
 }
 
-export interface DashboardDocsIndex {
+export interface DashboardDocsCounts {
+  scopes: number
+  kinds: number
+  errors: number
+  events: number
+}
+
+export interface DashboardDocsSetups {
+  python: string
+  ruby: string
+  go: string
+  php: string
+  java: string
+  dotnet: string
+  rust: string
+}
+
+export interface DashboardDocsFacts {
+  sdk: DashboardDocsSdkFacts
+  languages: DashboardDocsLanguages
+  laravel: DashboardDocsLaravelFacts
+  cli: DashboardDocsCliFacts
+  counts: DashboardDocsCounts
+  setups: DashboardDocsSetups
+}
+
+export interface DashboardDocsIndex extends DashboardDocsFacts {
   resources: DashboardDocsResource[]
   scopes: DashboardDocsScope[]
   kinds: DashboardDocsError[]
   errors: DashboardDocsError[]
   events: DashboardDocsEvent[]
   delivery: DashboardDocsDelivery
-  sdk: DashboardDocsSdkFacts
-  languages: DashboardDocsLanguages
-  laravel: DashboardDocsLaravelFacts
-  cli: DashboardDocsCliFacts
   snippets: DashboardDocsSnippets
 }
 

@@ -6,6 +6,7 @@ require "openssl"
 require "time"
 require "uri"
 require "zlib"
+require_relative "connections"
 
 module OpenSend
   class Client
@@ -315,16 +316,6 @@ module OpenSend
       headers
     end
 
-    def connection(uri)
-      http = Net::HTTP.new(uri.hostname, uri.port)
-      http.use_ssl = uri.scheme == HTTPS
-      http.open_timeout = @timeout
-      http.read_timeout = @timeout
-      http.write_timeout = @timeout
-      http.max_retries = 0
-      http
-    end
-
     def clock
       Process.clock_gettime(Process::CLOCK_MONOTONIC)
     end
@@ -343,7 +334,7 @@ module OpenSend
       deadline = clock + @timeout
       answer = nil
       text = nil
-      connection(uri).start do |http|
+      Connections.here.with(uri, @timeout) do |http|
         http.request(request) do |response|
           answer = response
           text = read(response, deadline)

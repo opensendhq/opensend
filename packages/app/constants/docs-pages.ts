@@ -44,29 +44,26 @@ import {
   DOCS_GUIDE_SUPABASE,
   DOCS_GUIDE_VERCEL,
 } from '@/constants/docs-guides-platforms'
-import {
-  DOCS_PAGE_BROADCASTS,
-  DOCS_PAGE_DOMAINS,
-  DOCS_PAGE_RECEIVING,
-  DOCS_PAGE_SENDING,
-  DOCS_PAGE_SUPPRESSIONS,
-  DOCS_PAGE_TEMPLATES,
-  DOCS_PAGE_WEBHOOKS,
-} from '@/constants/docs-pages-guides'
-import {
-  DOCS_PAGE_API,
-  DOCS_PAGE_ERRORS,
-  DOCS_PAGE_LIMITS,
-  DOCS_PAGE_MCP,
-  DOCS_PAGE_SDK,
-} from '@/constants/docs-pages-reference'
+import { DOCS_PAGE_BROADCASTS } from '@/constants/docs-pages-broadcasts'
+import { DOCS_PAGE_DOMAINS } from '@/constants/docs-pages-domains'
+import { DOCS_PAGE_RECEIVING } from '@/constants/docs-pages-receiving'
+import { DOCS_PAGE_SENDING } from '@/constants/docs-pages-sending'
+import { DOCS_PAGE_SUPPRESSIONS } from '@/constants/docs-pages-suppressions'
+import { DOCS_PAGE_TEMPLATES } from '@/constants/docs-pages-templates'
+import { DOCS_PAGE_WEBHOOKS } from '@/constants/docs-pages-webhooks'
+import { DOCS_PAGE_API } from '@/constants/docs-pages-api'
+import { DOCS_PAGE_ERRORS } from '@/constants/docs-pages-errors'
+import { DOCS_PAGE_LIMITS } from '@/constants/docs-pages-limits'
+import { DOCS_PAGE_MCP } from '@/constants/docs-pages-mcp'
+import { DOCS_PAGE_SDK } from '@/constants/docs-pages-sdk'
 import {
   DOCS_PAGE_CLI,
   DOCS_PAGE_CLI_COMMANDS,
   DOCS_PAGE_CLI_PROFILES,
   DOCS_PAGE_CLI_SCRIPTING,
 } from '@/constants/docs-pages-cli'
-import { DOCS_PAGE_AUTHENTICATION, DOCS_PAGE_START } from '@/constants/docs-pages-start'
+import { DOCS_PAGE_AUTHENTICATION } from '@/constants/docs-pages-authentication'
+import { DOCS_PAGE_START } from '@/constants/docs-pages-start'
 import { DOCS_PAGE_CONNECTIONS } from '@/constants/docs-pages-connections'
 import { DOCS_PAGE_AUTOMATIONS } from '@/constants/docs-pages-automations'
 import { DOCS_PAGE_SANDBOX } from '@/constants/docs-pages-sandbox'

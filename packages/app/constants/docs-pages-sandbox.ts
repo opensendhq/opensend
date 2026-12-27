@@ -15,6 +15,11 @@ import {
   DOCS_SCENE_TEST_EMAIL_SUBJECT,
   DOCS_SCENES,
 } from '@/constants/docs-scenes'
+import { DOCS_SAMPLE_API_KEYS_CREATE } from '@/constants/docs-samples/api-keys.generated'
+import {
+  DOCS_SAMPLE_EMAILS_LIST,
+  DOCS_SAMPLE_EMAILS_SEND,
+} from '@/constants/docs-samples/emails.generated'
 import type { DocsPage } from '@/types/interfaces/docs'
 import {
   DASHBOARD_SANDBOX_DOMAIN,
@@ -103,7 +108,7 @@ export const DOCS_PAGE_SANDBOX: DocsPage = {
             mark: DOCS_SCENE_MARKS.COPY_SECRET,
           },
         ),
-        docsExample('apiKeys.create'),
+        docsExample(DOCS_SAMPLE_API_KEYS_CREATE),
         docsText('For a test key, the body of that request is:'),
         docsCode(DOCS_JSON, DOCS_SANDBOX_KEY_BODY),
         docsList(
@@ -142,7 +147,7 @@ export const DOCS_PAGE_SANDBOX: DocsPage = {
         docsText(
           'A test email has `mode` set to `test`. Everything before the hand-over is real: the input is checked, a template is filled in, an idempotency key works and a scheduled email waits for its time.',
         ),
-        docsExample('emails.send'),
+        docsExample(DOCS_SAMPLE_EMAILS_SEND),
         docsText('Sent with this body, the same request ends as a bounce and reaches nobody:'),
         docsCode(DOCS_JSON, DOCS_SANDBOX_EMAIL_BODY),
         docsList(
@@ -186,7 +191,7 @@ export const DOCS_PAGE_SANDBOX: DocsPage = {
             mark: DOCS_SCENE_MARKS.TEST_EMAIL,
           },
         ),
-        docsExample('emails.list'),
+        docsExample(DOCS_SAMPLE_EMAILS_LIST),
       ],
     },
     {

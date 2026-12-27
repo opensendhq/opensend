@@ -1,7 +1,3 @@
-import { Tabs as TabsPrimitive } from 'radix-ui'
-import * as React from 'react'
-import { TabIndicator } from '#ui/components/tab-indicator'
-import { Hint } from '#ui/components/hint'
 import {
   SEGMENTED_TABS_ICON_CLASSES,
   SEGMENTED_TABS_ICON_ONLY_CLASSES,
@@ -12,9 +8,13 @@ import {
   SEGMENTED_TABS_TRIGGER_CLASSES,
   TAB_INDICATOR_VARIANTS,
 } from '#ui/constants/ui'
-import { cn } from '#ui/lib/utils'
 import type { SegmentedTabsProps } from '#ui/types/types/ui'
+import { TabIndicator } from '#ui/components/tab-indicator'
 import { TabsContent } from '#ui/components/tabs'
+import { Tabs as TabsPrimitive } from 'radix-ui'
+import { Hint } from '#ui/components/hint'
+import { cn } from '#ui/lib/utils'
+import * as React from 'react'
 
 export function SegmentedTabs<T extends string>({
   items,
@@ -52,11 +52,7 @@ export function SegmentedTabs<T extends string>({
       ref={listRef}
       aria-label={ariaLabel}
       data-glass-track
-      className={cn(
-        SEGMENTED_TABS_LIST_CLASS,
-        SEGMENTED_TABS_LIST_CLASSES[size],
-        listClassName,
-      )}
+      className={cn(SEGMENTED_TABS_LIST_CLASS, SEGMENTED_TABS_LIST_CLASSES[size], listClassName)}
     >
       {items.map((item) => {
         return (
@@ -75,11 +71,7 @@ export function SegmentedTabs<T extends string>({
               )}
             >
               {item.value === selected && (
-                <TabIndicator
-                  layoutId={indicatorId}
-                  variant={TAB_INDICATOR_VARIANTS.PILL}
-                  withinTrack
-                />
+                <TabIndicator layoutId={indicatorId} variant={TAB_INDICATOR_VARIANTS.PILL} />
               )}
 
               <span aria-hidden className="relative z-10 flex shrink-0">

@@ -8,9 +8,11 @@ import {
   DASHBOARD_DOCS_DELIVERY_EVENT,
   DASHBOARD_DOCS_EVENT_DETAILS,
   DASHBOARD_DOCS_INDENT,
+  DASHBOARD_DOCS_FACTS_HEAD,
   DASHBOARD_DOCS_INDEX_HEAD,
+  DASHBOARD_DOCS_OBJECT_START,
+  DASHBOARD_DOCS_RESOURCES_HEAD,
   DASHBOARD_DOCS_KIND_DETAILS,
-  DASHBOARD_DOCS_METHODS_HEAD,
   DASHBOARD_DOCS_STARTERS_HEAD,
   DASHBOARD_DOCS_NO_EVENT,
   DASHBOARD_DOCS_NO_EXAMPLE,
@@ -277,6 +279,10 @@ export const docsResourceId = (namespace: string): string => docsKebab(namespace
 export const docsReferenceOf = (source: DashboardDocsSource): DashboardDocsReference => {
   const inside = (namespace: string): DashboardMethod[] =>
     source.methods.filter((method) => method.namespace === namespace)
+  const scopes = scopesOf(source)
+  const kinds = kindsOf()
+  const errors = errorsOf()
+  const events = eventsOf(source.posts)
   const index: DashboardDocsIndex = {
     resources: DASHBOARD_DOCS_RESOURCE_ORDER.map((namespace) => ({
       id: docsResourceId(namespace),
@@ -284,15 +290,30 @@ export const docsReferenceOf = (source: DashboardDocsSource): DashboardDocsRefer
       ...DASHBOARD_DOCS_RESOURCES[namespace],
       methods: inside(namespace).map((method) => summaryOf(source, method)),
     })),
-    scopes: scopesOf(source),
-    kinds: kindsOf(),
-    errors: errorsOf(),
-    events: eventsOf(source.posts),
+    scopes,
+    kinds,
+    errors,
+    events,
     delivery: deliveryOf(source),
     sdk: sdkFacts(),
     languages: sdkLanguageFacts(),
     laravel: laravelFacts(),
     cli: docsCliFacts(),
+    counts: {
+      scopes: scopes.length,
+      kinds: kinds.length,
+      errors: errors.length,
+      events: events.length,
+    },
+    setups: {
+      python: source.snippets.pythonSetup,
+      ruby: source.snippets.rubySetup,
+      go: source.snippets.goSetup,
+      php: source.snippets.phpSetup,
+      java: source.snippets.javaSetup,
+      dotnet: source.snippets.dotnetSetup,
+      rust: source.snippets.rustSetup,
+    },
     snippets: source.snippets,
   }
   return {
@@ -307,11 +328,19 @@ export const docsReferenceOf = (source: DashboardDocsSource): DashboardDocsRefer
   }
 }
 
-export const docsIndexFile = (reference: DashboardDocsReference): string =>
-  `${DASHBOARD_DOCS_INDEX_HEAD.join('\n')}${pretty(reference.index)}\n`
+export const docsIndexFile = ({ index }: DashboardDocsReference): string => {
+  const { scopes, kinds, errors, events, delivery, snippets } = index
+  const rest = pretty({ scopes, kinds, errors, events, delivery, snippets })
+  return `${DASHBOARD_DOCS_INDEX_HEAD.join('\n')}${rest.slice(DASHBOARD_DOCS_OBJECT_START.length)}\n`
+}
 
-export const docsMethodsFile = (reference: DashboardDocsReference): string =>
-  `${DASHBOARD_DOCS_METHODS_HEAD.join('\n')}${pretty(reference.methods)}\n`
+export const docsResourcesFile = ({ index }: DashboardDocsReference): string =>
+  `${DASHBOARD_DOCS_RESOURCES_HEAD.join('\n')}${pretty(index.resources)}\n`
+
+export const docsFactsFile = ({ index }: DashboardDocsReference): string => {
+  const { sdk, languages, laravel, cli, counts, setups } = index
+  return `${DASHBOARD_DOCS_FACTS_HEAD.join('\n')}${pretty({ sdk, languages, laravel, cli, counts, setups })}\n`
+}
 
 export const docsStartersFile = (reference: DashboardDocsReference): string =>
   `${DASHBOARD_DOCS_STARTERS_HEAD.join('\n')}${pretty(reference.starters)}\n`

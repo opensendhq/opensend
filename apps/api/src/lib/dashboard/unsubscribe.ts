@@ -44,7 +44,8 @@ import {
 } from '#api/constants/dashboard-people'
 import { DASHBOARD_COLLECTIONS, DASHBOARD_CONTACT_STATUSES } from '#api/constants/dashboard-sets'
 import { valuesOf } from '#api/constants/sets'
-import { systemSignal } from '#api/lib/dashboard/automation-engine'
+import { begun } from '#api/lib/dashboard/ask-once'
+import { listenersIn, systemSignals } from '#api/lib/dashboard/automation-engine'
 import {
   changeContact,
   contactSignal,
@@ -54,7 +55,6 @@ import {
 import { pictureAddressOf, pictureKeyOf } from '#api/lib/dashboard/pictures'
 import { sameText } from '#api/lib/dashboard/seal'
 import { htmlSafe } from '#api/lib/dashboard/slots'
-import { tellerFrom } from '#api/lib/dashboard/teller'
 import { topicChoiceOf } from '#api/lib/dashboard/people-views'
 import { topicsOf } from '#api/lib/dashboard/topics'
 import type {
@@ -67,6 +67,7 @@ import type {
   DashboardUnsubscribeShown,
   DashboardUnsubscribeTarget,
 } from '#api/types/interfaces/dashboard-people'
+import type { DashboardTeller } from '#api/types/interfaces/dashboard-teller'
 import type { DashboardUnsubscribeReason } from '#api/types/types/dashboard-people'
 
 export const unsubscribeTarget = async (
@@ -108,7 +109,7 @@ const shownOf = async (
   ports: DashboardPorts,
   workspaceId: string,
 ): Promise<DashboardUnsubscribeShown> => {
-  const workspace = await store.get(DASHBOARD_COLLECTIONS.WORKSPACES, workspaceId, workspaceId)
+  const workspace = await store.recent(DASHBOARD_COLLECTIONS.WORKSPACES, workspaceId, workspaceId)
   const page = workspace?.unsubscribePage ?? DASHBOARD_UNSUBSCRIBE_PAGE
   return {
     page: {
@@ -179,8 +180,10 @@ export const unsubscribePageFor = async (
   ports: DashboardPorts,
   target: DashboardUnsubscribeTarget,
 ): Promise<string> => {
-  const shown = await shownOf(store, ports, target.contact.workspaceId)
-  const topics = await shownTopics(store, target)
+  const [shown, topics] = await Promise.all([
+    shownOf(store, ports, target.contact.workspaceId),
+    shownTopics(store, target),
+  ])
   if (topics.length === 0) return askPage(shown)
   return dashboardPreferencesPage(
     shown.look,
@@ -196,39 +199,38 @@ export const unsubscribePageFor = async (
 }
 
 const leaveEverything = async (
-  store: DashboardStore,
-  ports: DashboardPorts,
+  teller: DashboardTeller,
   contact: DashboardContactRow,
   shown: DashboardUnsubscribeShown,
 ): Promise<string> => {
-  const left = await unsubscribeContact(store, ports.now(), contact, tellerFrom(store, ports))
+  const { store, ports, defer } = teller
+  const listeners = begun(listenersIn(store, contact.workspaceId))
+  const left = await unsubscribeContact(store, ports.now(), contact, teller)
   if (left && left.before.status !== DASHBOARD_CONTACT_STATUSES.UNSUBSCRIBED) {
-    await systemSignal(
-      store,
-      ports,
-      contactSignal(left.after, DASHBOARD_SYSTEM_EVENTS.CONTACT_UNSUBSCRIBED, null, {}, 0),
-    )
+    const name = DASHBOARD_SYSTEM_EVENTS.CONTACT_UNSUBSCRIBED
+    const signals = [contactSignal(left.after, name, null, {}, 0)]
+    await systemSignals(store, ports, signals, { listeners, defer })
   }
   return donePage(shown)
 }
 
 const subscribeAgain = async (
-  store: DashboardStore,
-  ports: DashboardPorts,
+  teller: DashboardTeller,
   contact: DashboardContactRow,
   shown: DashboardUnsubscribeShown,
 ): Promise<string> => {
+  const { store, ports, defer } = teller
   if (contact.status !== DASHBOARD_CONTACT_STATUSES.SUBSCRIBED) {
+    const listeners = begun(listenersIn(store, contact.workspaceId))
     const revision = await changeContact(
       store,
       ports.now(),
       contact,
       { status: DASHBOARD_CONTACT_STATUSES.SUBSCRIBED },
-      tellerFrom(store, ports),
+      teller,
     )
-    for (const signal of revision ? contactSignalsOf(revision.before, revision.after, 0) : []) {
-      await systemSignal(store, ports, signal)
-    }
+    const signals = revision ? contactSignalsOf(revision.before, revision.after, 0) : []
+    await systemSignals(store, ports, signals, { listeners, defer })
   }
   return subscribedPage(shown)
 }
@@ -237,8 +239,7 @@ const reasonOf = (answer: string | undefined): DashboardUnsubscribeReason | null
   valuesOf(DASHBOARD_UNSUBSCRIBE_REASONS).find((reason) => reason === answer) ?? null
 
 const reasonGiven = async (
-  store: DashboardStore,
-  ports: DashboardPorts,
+  teller: DashboardTeller,
   contact: DashboardContactRow,
   shown: DashboardUnsubscribeShown,
   answer: string | undefined,
@@ -246,13 +247,8 @@ const reasonGiven = async (
   if (contact.status === DASHBOARD_CONTACT_STATUSES.SUBSCRIBED) return subscribedPage(shown)
   const reason = reasonOf(answer)
   if (reason) {
-    await changeContact(
-      store,
-      ports.now(),
-      contact,
-      { unsubscribeReason: reason },
-      tellerFrom(store, ports),
-    )
+    const { store, ports } = teller
+    await changeContact(store, ports.now(), contact, { unsubscribeReason: reason }, teller)
   }
   return thanksPage(shown)
 }
@@ -263,20 +259,20 @@ const listed = (value: unknown): string[] =>
   )
 
 export const unsubscribeAnswered = async (
-  store: DashboardStore,
-  ports: DashboardPorts,
+  teller: DashboardTeller,
   target: DashboardUnsubscribeTarget,
   form: Record<string, unknown>,
 ): Promise<string> => {
+  const { store, ports } = teller
   const { contact, topicId } = target
   const [action] = listed(form[DASHBOARD_PREFERENCES_ACTION_FIELD])
   const shown = await shownOf(store, ports, contact.workspaceId)
   if (action === DASHBOARD_UNSUBSCRIBE_AGAIN_VALUE) {
-    return subscribeAgain(store, ports, contact, shown)
+    return subscribeAgain(teller, contact, shown)
   }
   if (action === DASHBOARD_UNSUBSCRIBE_REASON_VALUE) {
     const [answer] = listed(form[DASHBOARD_UNSUBSCRIBE_REASON_FIELD])
-    return reasonGiven(store, ports, contact, shown, answer)
+    return reasonGiven(teller, contact, shown, answer)
   }
   if (action === DASHBOARD_PREFERENCES_SAVE_VALUE) {
     const kept = new Set(listed(form[DASHBOARD_PREFERENCES_TOPIC_FIELD]))
@@ -293,7 +289,7 @@ export const unsubscribeAnswered = async (
           ]),
         ),
       },
-      tellerFrom(store, ports),
+      teller,
     )
     return dashboardUnsubscribePage(
       shown.look,
@@ -306,13 +302,13 @@ export const unsubscribeAnswered = async (
     topicId && action !== DASHBOARD_PREFERENCES_ALL_VALUE
       ? await store.get(DASHBOARD_COLLECTIONS.TOPICS, contact.workspaceId, topicId)
       : null
-  if (!topic) return leaveEverything(store, ports, contact, shown)
+  if (!topic) return leaveEverything(teller, contact, shown)
   await changeContact(
     store,
     ports.now(),
     contact,
     { topics: { [topic.id]: DASHBOARD_TOPIC_CHOICES.OPT_OUT } },
-    tellerFrom(store, ports),
+    teller,
   )
   return dashboardUnsubscribePage(
     shown.look,

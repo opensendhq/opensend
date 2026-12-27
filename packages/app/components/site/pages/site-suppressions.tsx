@@ -23,6 +23,11 @@ import {
   SITE_SUPPRESSIONS_STEPS,
   SITE_SUPPRESSIONS_WAYS,
 } from '@/constants/site-suppressions'
+import {
+  DOCS_SAMPLE_SUPPRESSIONS_CREATE,
+  DOCS_SAMPLE_SUPPRESSIONS_LIST,
+  DOCS_SAMPLE_SUPPRESSIONS_REMOVE,
+} from '@/constants/docs-samples/suppressions.generated'
 import { ListChecks, PaperPlaneTilt, ShieldCheck } from '@phosphor-icons/react'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { m } from '@repo/messages/paraglide/messages'
@@ -69,9 +74,9 @@ export function SiteSuppressions() {
           steps={SITE_SUPPRESSIONS_STEPS}
           label={m['site.suppressions.workSteps']()}
           figures={{
-            [SITE_SUPPRESSIONS_STEP_IDS.READ]: <SiteSamples method="suppressions.list" />,
-            [SITE_SUPPRESSIONS_STEP_IDS.ADD]: <SiteSamples method="suppressions.create" />,
-            [SITE_SUPPRESSIONS_STEP_IDS.REMOVE]: <SiteSamples method="suppressions.remove" />,
+            [SITE_SUPPRESSIONS_STEP_IDS.READ]: <SiteSamples sample={DOCS_SAMPLE_SUPPRESSIONS_LIST} />,
+            [SITE_SUPPRESSIONS_STEP_IDS.ADD]: <SiteSamples sample={DOCS_SAMPLE_SUPPRESSIONS_CREATE} />,
+            [SITE_SUPPRESSIONS_STEP_IDS.REMOVE]: <SiteSamples sample={DOCS_SAMPLE_SUPPRESSIONS_REMOVE} />,
           }}
         />
       </HomepageSection>

@@ -1,17 +1,16 @@
 import { deriveChartInk, parseCssColor, toHex } from '#ui/lib/chart-ink'
-import { getServerSnapshot } from '#ui/lib/chart-ink-snapshot'
-import { createContext, useContext, useMemo, useSyncExternalStore } from 'react'
-import { DARK_CLASS, PROBE_TOKEN } from '#ui/constants/hooks'
-import type { ChartInk, ChartInkSurface } from '#ui/types/types/lib'
-import type { CachedChartInk } from '#ui/types/interfaces/hooks'
 import { CHART_INK_SURFACES, FALLBACK_ACCENT } from '#ui/constants/lib'
-import { APP_MARK_COLOR } from '@repo/api/constants/app-logo'
-
-export const ChartAccentContext = createContext<string | null>(APP_MARK_COLOR)
+import type { ChartInk, ChartInkSurface } from '#ui/types/types/lib'
+import { ChartAccentContext } from '#ui/lib/chart-accent-context'
+import { useContext, useMemo, useSyncExternalStore } from 'react'
+import type { CachedChartInk } from '#ui/types/interfaces/hooks'
+import { getServerSnapshot } from '#ui/lib/chart-ink-snapshot'
+import { DARK_CLASS, PROBE_TOKEN } from '#ui/constants/hooks'
 
 const listeners = new Set<() => void>()
 
 let probe: HTMLSpanElement | null = null
+
 let observer: MutationObserver | null = null
 
 let cached: CachedChartInk | null = null
@@ -86,8 +85,5 @@ function getSnapshot(): ChartInk {
 export function useChartInk(): ChartInk {
   const shared = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
   const accent = useContext(ChartAccentContext)
-  return useMemo(
-    () => (accent ? deriveChartInk(accent, shared.surface) : shared),
-    [accent, shared],
-  )
+  return useMemo(() => (accent ? deriveChartInk(accent, shared.surface) : shared), [accent, shared])
 }

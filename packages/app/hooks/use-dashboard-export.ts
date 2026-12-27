@@ -10,20 +10,14 @@ import {
   dashboardExportFile,
   dashboardExportRows,
 } from '@/lib/dashboard-export'
+import type { DashboardExport } from '@/types/interfaces/dashboard-export'
+import type { DashboardExportAsk } from '@/types/types/dashboard-export'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
-import type {
-  DashboardExport,
-  DashboardExportPage,
-  DashboardExportWindow,
-} from '@/types/interfaces/dashboard-export'
-import { saveCsv } from '@repo/ui/lib/csv'
 import { toast } from '@repo/ui/lib/toast'
+import { saveCsv } from '@repo/ui/lib/csv'
 import { useState } from 'react'
 
-export function useDashboardExport(
-  name: string,
-  page: (window: DashboardExportWindow) => Promise<DashboardExportPage>,
-): DashboardExport {
+export function useDashboardExport(name: string, page: DashboardExportAsk): DashboardExport {
   const [busy, setBusy] = useState(false)
 
   const run = () => {

@@ -1,10 +1,3 @@
-import { DashboardHydrateFallback } from '@/components/dashboard/dashboard-hydrate-fallback'
-import { DashboardInvitationList } from '@/components/dashboard/dashboard-invitation-list'
-import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
-import { DashboardSignInFrame } from '@/components/dashboard/dashboard-sign-in-frame'
-import { DashboardSignedOut } from '@/components/dashboard/dashboard-signed-out'
-import { SiteOffline } from '@/components/site/site-offline'
-import { DASHBOARD_GATE_UNAUTHORIZED } from '@/constants/dashboard-gate'
 import {
   DASHBOARD_INVITATIONS_DECLINE_ACTION,
   DASHBOARD_INVITATIONS_DECLINE_LINE,
@@ -20,20 +13,28 @@ import {
   dashboardInvitationsHeading,
   dashboardInvitationsSignedInAs,
 } from '@/constants/dashboard-invitations'
-import { useDashboardInvitationAnswer } from '@/hooks/use-dashboard-invitation-answer'
-import { useDashboardInvitations } from '@/hooks/use-dashboard-invitations'
-import { useDashboardSignInAgain } from '@/hooks/use-dashboard-sign-in-again'
-import { dashboardSignInPath } from '@/lib/dashboard-session'
+import { DashboardHydrateFallback } from '@/components/dashboard/dashboard-hydrate-fallback'
+import { DashboardInvitationList } from '@/components/dashboard/dashboard-invitation-list'
 import type { DashboardInvitationsProps } from '@/types/interfaces/dashboard-invitations'
-import { EnvelopeSimple, SignOut } from '@phosphor-icons/react'
-import { APP_PATHS } from '@repo/api/constants/app-paths'
-import { chooseWorkspace } from '@repo/client/lib/dashboard-workspace'
-import { errorCode } from '@repo/client/lib/query-errors'
+import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
+import { useDashboardInvitationAnswer } from '@/hooks/use-dashboard-invitation-answer'
+import { DashboardSignInFrame } from '@/components/dashboard/dashboard-sign-in-frame'
+import { DashboardSignedOut } from '@/components/dashboard/dashboard-signed-out'
+import { useDashboardSignInAgain } from '@/hooks/use-dashboard-sign-in-again'
+import { useDashboardInvitations } from '@/hooks/use-dashboard-invitations'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
-import { Button } from '@repo/ui/components/button'
+import { DASHBOARD_GATE_UNAUTHORIZED } from '@/constants/dashboard-gate'
+import { chooseWorkspace } from '@repo/client/lib/dashboard-workspace'
+import { DASHBOARD_HOME_PATH } from '@/constants/dashboard-gate'
+import { EnvelopeSimple, SignOut } from '@phosphor-icons/react'
+import { dashboardSignInPath } from '@/lib/dashboard-session'
+import { SiteOffline } from '@/components/site/site-offline'
 import { EmptySlot } from '@repo/ui/components/empty-slot'
+import { errorCode } from '@repo/client/lib/query-errors'
+import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { PageLink } from '@repo/ui/components/page-link'
 import { EMPTY_SLOT_SIZES } from '@repo/ui/constants/ui'
+import { Button } from '@repo/ui/components/button'
 import { useQuery } from '@tanstack/react-query'
 
 export function DashboardInvitations({ onLater }: DashboardInvitationsProps) {
@@ -55,9 +56,7 @@ export function DashboardInvitations({ onLater }: DashboardInvitationsProps) {
   return (
     <DashboardSignInFrame
       title={none ? DASHBOARD_INVITATIONS_TITLE() : dashboardInvitationsHeading(invitations.length)}
-      description={
-        none ? DASHBOARD_INVITATIONS_EMPTY_LINE() : DASHBOARD_INVITATIONS_DESCRIPTION()
-      }
+      description={none ? DASHBOARD_INVITATIONS_EMPTY_LINE() : DASHBOARD_INVITATIONS_DESCRIPTION()}
     >
       {none ? (
         <EmptySlot
@@ -85,7 +84,7 @@ export function DashboardInvitations({ onLater }: DashboardInvitationsProps) {
           </Button>
         ) : (
           <Button asChild variant="outline">
-            <PageLink to={APP_PATHS.DASHBOARD} className="no-underline">
+            <PageLink to={DASHBOARD_HOME_PATH} className="no-underline">
               {DASHBOARD_INVITATIONS_OPEN()}
             </PageLink>
           </Button>

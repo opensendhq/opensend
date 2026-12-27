@@ -1,28 +1,19 @@
-import { DashboardWorkspaceSteps } from '@/components/dashboard/dashboard-workspace-steps'
-import { DASHBOARD_CREATE_CANCEL } from '@/constants/dashboard-lists'
 import {
   DASHBOARD_WORKSPACE_BACK,
   DASHBOARD_WORKSPACE_CONTINUE,
-  DASHBOARD_WORKSPACE_CREATE_ACTION,
   DASHBOARD_WORKSPACE_CREATE_FRAME,
-  DASHBOARD_WORKSPACE_CREATED_TITLE,
   DASHBOARD_WORKSPACE_NOT_CREATED,
   DASHBOARD_WORKSPACE_PAID_STEPS,
   DASHBOARD_WORKSPACE_PAY_ACTION,
   DASHBOARD_WORKSPACE_STEP_COPY,
   DASHBOARD_WORKSPACE_STEP_ORDER,
-  dashboardWorkspaceCreatedLine,
   dashboardWorkspaceStepLabel,
 } from '@/constants/dashboard-workspace-copy'
-import { APP_PATHS } from '@repo/api/constants/app-paths'
-import { useDashboardWorkspaceSteps } from '@/hooks/use-dashboard-workspace-steps'
-import { dashboardFailed } from '@/lib/dashboard-toasts'
-import type { DashboardWorkspaceCreateDialogProps } from '@/types/interfaces/dashboard-workspace'
-import { DASHBOARD_FREE_PLAN } from '@repo/api/constants/dashboard-defaults'
-import { DASHBOARD_MEMBER_ROLES } from '@repo/api/constants/dashboard-sets'
-import { chooseWorkspace } from '@repo/client/lib/dashboard-workspace'
-import { useDashboard } from '@repo/client/providers/dashboard-provider'
-import { Button } from '@repo/ui/components/button'
+import {
+  DASHBOARD_WORKSPACE_CREATE_ACTION,
+  DASHBOARD_WORKSPACE_CREATED_TITLE,
+  dashboardWorkspaceCreatedLine,
+} from '@/constants/dashboard-workspace-switch'
 import {
   Dialog,
   DialogClose,
@@ -31,9 +22,21 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@repo/ui/components/dialog'
-import { useResetOnOpen } from '@repo/ui/hooks/use-reset-on-open'
-import { toast } from '@repo/ui/lib/toast'
+import type { DashboardWorkspaceCreateDialogProps } from '@/types/interfaces/dashboard-workspace'
+import { DashboardWorkspaceSteps } from '@/components/dashboard/dashboard-workspace-steps'
+import { useDashboardWorkspaceSteps } from '@/hooks/use-dashboard-workspace-steps'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { DASHBOARD_FREE_PLAN } from '@repo/api/constants/dashboard-defaults'
+import { DASHBOARD_MEMBER_ROLES } from '@repo/api/constants/dashboard-sets'
+import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { chooseWorkspace } from '@repo/client/lib/dashboard-workspace'
+import { askForNewWorkspace } from '@/lib/dashboard-workspace-change'
+import { DASHBOARD_CREATE_CANCEL } from '@/constants/dashboard-lists'
+import { useResetOnOpen } from '@repo/ui/hooks/use-reset-on-open'
+import { DASHBOARD_HOME_PATH } from '@/constants/dashboard-gate'
+import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { Button } from '@repo/ui/components/button'
+import { toast } from '@repo/ui/lib/toast'
 import { useNavigate } from 'react-router'
 
 export function DashboardWorkspaceCreateDialog({
@@ -61,8 +64,8 @@ export function DashboardWorkspaceCreateDialog({
         }
         chooseWorkspace(made.id)
         onOpenChange(false)
-        void navigate(APP_PATHS.DASHBOARD)
-        void queryClient.invalidateQueries()
+        void navigate(DASHBOARD_HOME_PATH)
+        askForNewWorkspace(queryClient)
         toast.success(DASHBOARD_WORKSPACE_CREATED_TITLE(), {
           description: dashboardWorkspaceCreatedLine(made.workspace?.name ?? draft.name),
         })

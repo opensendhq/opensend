@@ -1,22 +1,21 @@
-import { DashboardSignInBody } from '@/components/dashboard/dashboard-sign-in-body'
-import { HomepageHeroCard } from '@/components/homepage/homepage-hero-card'
-import { HomepageHomeLink } from '@/components/homepage/homepage-home-link'
-import { HomepagePanel } from '@/components/homepage/homepage-panel'
 import {
   DASHBOARD_SIGN_IN_ART_PANEL_CLASS,
   DASHBOARD_SIGN_IN_ART_SIDE_CLASS,
   DASHBOARD_SIGN_IN_FORM_SIDE_CLASS,
   DASHBOARD_SIGN_IN_PAGE_CLASS,
 } from '@/constants/dashboard-sign-in'
-import { DESIGN_SYSTEM_ICON_CONTEXT } from '@/constants/design-system'
 import type { DashboardSignInFrameProps } from '@/types/interfaces/dashboard-sign-in'
-import { IconContext } from '@phosphor-icons/react'
-import { m } from '@repo/messages/paraglide/messages'
-import { Sticker } from '@repo/ui/components/sticker'
-import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
-import { DESIGN_SYSTEM_SURFACES } from '@repo/ui/constants/design-system'
-import { FEATURE_TONES, STICKER_TILTS } from '@repo/ui/constants/tones'
+import { DashboardSignInBody } from '@/components/dashboard/dashboard-sign-in-body'
+import { DESIGN_SYSTEM_ICON_CONTEXT } from '@/constants/design-system-context'
 import { useDesignSystemScope } from '@repo/ui/hooks/use-design-system-scope'
+import { HomepageHomeLink } from '@/components/homepage/homepage-home-link'
+import { DASHBOARD_SIGN_IN_ART } from '@/constants/dashboard-sign-in-late'
+import { DESIGN_SYSTEM_SURFACES } from '@repo/ui/constants/design-system'
+import { HomepagePanel } from '@/components/homepage/homepage-panel'
+import { useMediaQuery } from '@repo/ui/hooks/use-media-query'
+import { SHELL_WIDE_QUERY } from '@repo/ui/constants/shell'
+import { IconContext } from '@phosphor-icons/react'
+import { Suspense } from 'react'
 
 export function DashboardSignInFrame({
   title,
@@ -25,6 +24,7 @@ export function DashboardSignInFrame({
   children,
 }: DashboardSignInFrameProps) {
   useDesignSystemScope(DESIGN_SYSTEM_SURFACES.APP)
+  const wide = useMediaQuery(SHELL_WIDE_QUERY)
 
   return (
     <IconContext.Provider value={DESIGN_SYSTEM_ICON_CONTEXT}>
@@ -39,25 +39,7 @@ export function DashboardSignInFrame({
         </div>
         <div aria-hidden className={DASHBOARD_SIGN_IN_ART_SIDE_CLASS}>
           <HomepagePanel className={DASHBOARD_SIGN_IN_ART_PANEL_CLASS}>
-            <div className="relative mx-auto w-full max-w-[25rem]">
-              <Sticker
-                icon={BRAND_ICONS.MCP}
-                label={m['homepage.hero.stickerMcp']()}
-                tilt={STICKER_TILTS.RIGHT}
-                className="absolute -right-12 -top-9 z-10 max-xl:hidden"
-              >
-                {m['homepage.hero.stickerMcpValue']()}
-              </Sticker>
-              <HomepageHeroCard />
-              <Sticker
-                icon={BRAND_ICONS.GITHUB}
-                label={m['homepage.hero.stickerGithub']()}
-                tone={FEATURE_TONES.NEUTRAL}
-                className="absolute -bottom-8 -left-12 z-10 max-xl:hidden"
-              >
-                {m['homepage.hero.stickerSource']()}
-              </Sticker>
-            </div>
+            <Suspense fallback={null}>{wide ? <DASHBOARD_SIGN_IN_ART /> : null}</Suspense>
           </HomepagePanel>
         </div>
       </div>

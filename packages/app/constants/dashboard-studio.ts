@@ -1,21 +1,21 @@
-import type { DashboardCreateField } from '@/types/interfaces/dashboard-lists'
-import type {
-  DashboardStudioModes,
-  DashboardStudioPanels,
-} from '@/types/interfaces/dashboard-studio'
-import type { DashboardStudioMode } from '@/types/types/dashboard-studio'
-import { Code, Desktop, DeviceMobile, TextAa } from '@phosphor-icons/react'
 import {
   DASHBOARD_EMAIL_KEY,
   DASHBOARD_FIRST_NAME_KEY,
   DASHBOARD_LAST_NAME_KEY,
   DASHBOARD_UNSUBSCRIBE_KEY,
 } from '@repo/api/constants/dashboard-broadcasts'
-import { m } from '@repo/messages/paraglide/messages'
-import { EMAIL_PREVIEW_DEVICES } from '@repo/ui/constants/mail'
+import type {
+  DashboardStudioModes,
+  DashboardStudioPanels,
+} from '@/types/interfaces/dashboard-studio'
+import type { DashboardCreateField } from '@/types/interfaces/dashboard-lists'
+import { Code, Desktop, DeviceMobile, TextAa } from '@phosphor-icons/react'
+import type { DashboardStudioMode } from '@/types/types/dashboard-studio'
+import { DASHBOARD_FIELD_KINDS } from '@/constants/dashboard-lists'
 import type { EmailPreviewDevice } from '@repo/ui/types/types/mail'
 import type { SegmentedTabItem } from '@repo/ui/types/types/ui'
-import { DASHBOARD_FIELD_KINDS } from '@/constants/dashboard-lists'
+import { EMAIL_PREVIEW_DEVICES } from '@repo/ui/constants/mail'
+import { m } from '@repo/messages/paraglide/messages'
 
 export const DASHBOARD_STUDIO_MODES: DashboardStudioModes = {
   HTML: 'html',
@@ -142,7 +142,9 @@ export const DASHBOARD_STUDIO_REPLY_PLACEHOLDER = (): string =>
   m['dashboard.studio.replyPlaceholder']()
 
 export const studioReplyPlaceholder = (workspaceDefault: string | undefined): string =>
-  workspaceDefault ? m['dashboard.studio.studioReplyPlaceholder']({ workspaceDefault }) : DASHBOARD_STUDIO_REPLY_PLACEHOLDER()
+  workspaceDefault
+    ? m['dashboard.studio.studioReplyPlaceholder']({ workspaceDefault })
+    : DASHBOARD_STUDIO_REPLY_PLACEHOLDER()
 
 export const DASHBOARD_STUDIO_REPLY_PROBLEM = (): string => m['dashboard.studio.replyProblem']()
 
@@ -367,8 +369,6 @@ export const DASHBOARD_BROADCAST_CLICKS_LABEL = (): string =>
 
 export const DASHBOARD_BROADCAST_NO_TOPIC_LABEL = (): string =>
   m['dashboard.studio.broadcastNoTopicLabel']()
-
-export const DASHBOARD_BROADCAST_TOPICS_LIMIT: number = 100
 
 export const DASHBOARD_BROADCAST_SUBJECT_PLACEHOLDER = (): string =>
   m['dashboard.studio.broadcastSubjectPlaceholder']()

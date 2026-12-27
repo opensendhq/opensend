@@ -1,16 +1,4 @@
 import {
-  DASHBOARD_EMAIL_ATTACHMENTS_FIELD,
-  DASHBOARD_EMAIL_RANGE,
-  DASHBOARD_EMAIL_TIME,
-  DASHBOARD_EMAIL_TOPIC_FIELD,
-  DASHBOARD_PAIR_LINES,
-  DASHBOARD_PAIR_LIST,
-  dashboardAddresses,
-  dashboardEmpty,
-  dashboardMomentOf,
-  dashboardPairs,
-} from '@/constants/dashboard-lists'
-import {
   DASHBOARD_EMAIL_SEND_DESCRIPTION,
   DASHBOARD_EMAIL_SEND_TITLE,
   DASHBOARD_EMAIL_UNSENT_TITLE,
@@ -20,6 +8,14 @@ import {
   DASHBOARD_EMAILS_SEARCH_PLACEHOLDER,
   DASHBOARD_EMAIL_CANCEL,
 } from '@/constants/dashboard-mail-copy'
+import {
+  DASHBOARD_PAIR_LINES,
+  DASHBOARD_PAIR_LIST,
+  dashboardAddresses,
+  dashboardEmpty,
+  dashboardMomentOf,
+  dashboardPairs,
+} from '@/constants/dashboard-lists'
 import {
   DASHBOARD_DOMAIN_STATUSES,
   DASHBOARD_EMAIL_STATUSES,
@@ -33,42 +29,52 @@ import {
   DASHBOARD_STATUSES,
   dashboardPath,
 } from '@/constants/dashboard'
-import { m } from '@repo/messages/paraglide/messages'
+import {
+  DASHBOARD_EMAIL_RANGE,
+  DASHBOARD_EMAIL_TIME,
+  DASHBOARD_LIST_LIMIT,
+} from '@/constants/dashboard-list-windows'
+import {
+  DASHBOARD_EMAIL_ATTACHMENTS_FIELD,
+  DASHBOARD_EMAIL_TOPIC_FIELD,
+} from '@/constants/dashboard-email-lists'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { DashboardEmailKindFilter } from '@/components/dashboard/dashboard-email-kind-filter'
-import { dashboardFilterOf, dashboardWindowOf, emailRowOf } from '@/lib/dashboard-rows'
+import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
 import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
-import { DASHBOARD_LIST_LIMIT, DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
 import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
 import { TimeRangeFilter } from '@repo/ui/components/analytics/time-range-filter'
 import { DashboardKeyAction } from '@/components/dashboard/dashboard-key-action'
+import { dashboardFilterOf, dashboardWindowOf } from '@/lib/dashboard-filters'
+import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
+import { useDashboardEmailCancel } from '@/hooks/use-dashboard-email-cancel'
+import type { DesignSystemEmailRow } from '@/types/interfaces/design-system'
 import { DESIGN_SYSTEM_EMAIL_COLUMNS } from '@/constants/design-system-data'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { useDesignSystemCreate } from '@/hooks/use-design-system-create'
 import { DashboardPager } from '@/components/dashboard/dashboard-pager'
+import { dashboardActionsColumn } from '@/constants/dashboard-columns'
 import { dashboardFailed, emailQueued } from '@/lib/dashboard-toasts'
 import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
+import { TIME_RANGE_LABELS } from '@repo/ui/constants/time-range'
 import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
 import { useDashboardExport } from '@/hooks/use-dashboard-export'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
-import { TIME_RANGE_LABELS } from '@repo/ui/constants/analytics'
 import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
 import { SearchField } from '@repo/ui/components/search-field'
 import { emailSendFields } from '@/lib/dashboard-email-fields'
+import { DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
 import { dashboardAttachmentsOf } from '@/lib/dashboard-files'
 import { useDashboardTime } from '@/hooks/use-dashboard-time'
 import { useDashboardList } from '@/hooks/use-dashboard-list'
 import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
 import { DataTable } from '@repo/ui/components/data-table'
+import { emailRowOf } from '@/lib/dashboard-email-rows'
+import { m } from '@repo/messages/paraglide/messages'
 import { valuesOf } from '@repo/api/constants/sets'
-import { useMemo, useState } from 'react'
-import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
-import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
-import { dashboardActionsColumn } from '@/constants/dashboard-columns'
-import { useDashboardEmailCancel } from '@/hooks/use-dashboard-email-cancel'
-import type { DesignSystemEmailRow } from '@/types/interfaces/design-system'
 import { Prohibit } from '@phosphor-icons/react'
+import { useMemo, useState } from 'react'
 
 export function DashboardEmails() {
   const designSystemEmailColumns = useMemo(() => DESIGN_SYSTEM_EMAIL_COLUMNS(), [])

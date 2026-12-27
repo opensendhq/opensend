@@ -41,6 +41,7 @@ import {
   SETUP_TEST_BUSY_TRIES,
   SETUP_TEST_CALLS_FILE,
   SETUP_TEST_CERTIFICATE_KINDS,
+  SETUP_TEST_CERTIFICATE_SAID,
   SETUP_TEST_CODE_REFUSALS,
   SETUP_TEST_CODE_VARIABLE,
   SETUP_TEST_COMMAND_LINE,
@@ -50,15 +51,29 @@ import {
   SETUP_TEST_FILE_MODE_MASK,
   SETUP_TEST_ISSUERS,
   SETUP_TEST_NO_OWNER,
+  SETUP_TEST_OFFLINE_SAID,
   SETUP_TEST_OLD_AGE_MS,
   SETUP_TEST_OWN_CODE,
   SETUP_TEST_PACKAGE_COMMAND,
   SETUP_TEST_QUIET_COMMANDS,
   SETUP_TEST_SETUP_LINE,
+  SETUP_TEST_HEALTHY,
+  SETUP_TEST_LOOK_MS,
+  SETUP_TEST_PROXY_COMMAND,
+  SETUP_TEST_RUNNING_SAID,
+  SETUP_TEST_SAID_FILE,
   SETUP_TEST_SHORT_CODE,
+  SETUP_TEST_SLOW_DONE,
+  SETUP_TEST_SLOW_STARTED,
   SETUP_TEST_STDIO,
+  SETUP_TEST_STOP,
+  SETUP_TEST_STUBS_SLOW,
+  SETUP_TEST_UNWELL,
+  SETUP_TEST_UNWELL_SAID,
   SETUP_TEST_STUBS,
   SETUP_TEST_STUBS_DIR,
+  SETUP_TEST_STUBS_OFFLINE,
+  SETUP_TEST_STUBS_UNPOINTED,
   SETUP_TEST_STUB_BUSY,
   SETUP_TEST_STUB_COPY,
   SETUP_TEST_STUB_OWNED,
@@ -75,6 +90,7 @@ import {
   SETUP_TEST_STUB_RUNTIME_ENGINE,
   SETUP_TEST_STUB_UNOWNED,
   SETUP_TEST_UNIT_ESCAPES,
+  SETUP_TEST_UNPOINTED_SAID,
   SETUP_TEST_UNSAFE_CODE,
   SETUP_TEST_UNIT_START,
   SETUP_TEST_WALK_EMAIL,
@@ -140,7 +156,11 @@ const walk = (given: SetupWalkInput = {}): Promise<SetupWalk> => {
     ...Object.fromEntries(SETUP_TEST_QUIET_COMMANDS.map((name) => [name, SETUP_TEST_STUB_QUIET])),
     ...SETUP_TEST_STUBS,
     ...(given.busy ? { [SETUP_TEST_PACKAGE_COMMAND]: SETUP_TEST_STUB_BUSY } : {}),
+    ...(given.unpointed ? SETUP_TEST_STUBS_UNPOINTED : {}),
+    ...(given.offline ? SETUP_TEST_STUBS_OFFLINE : {}),
+    ...(given.slowRuntime ? SETUP_TEST_STUBS_SLOW : {}),
   }
+  if (given.noProxy) delete stubbed[SETUP_TEST_PROXY_COMMAND]
   for (const [name, body] of Object.entries(stubbed)) {
     writeFileSync(join(stubs, name), body, { mode: SERVER_SETUP_RUN_MODE })
   }
@@ -149,7 +169,9 @@ const walk = (given: SetupWalkInput = {}): Promise<SetupWalk> => {
     : given.engine === false
       ? SETUP_TEST_STUB_RUNTIME
       : SETUP_TEST_STUB_RUNTIME_ENGINE
-  writeFileSync(runtime, runtimeStub, { mode: SERVER_SETUP_RUN_MODE })
+  if (!given.offline && !given.slowRuntime) {
+    writeFileSync(runtime, runtimeStub, { mode: SERVER_SETUP_RUN_MODE })
+  }
   writeFileSync(
     join(root, paths.wrapper),
     given.owned ? SETUP_TEST_STUB_OWNED : SETUP_TEST_STUB_UNOWNED,
@@ -168,8 +190,17 @@ const walk = (given: SetupWalkInput = {}): Promise<SetupWalk> => {
           ? {}
           : { [SETUP_TEST_ENGINE_VARIABLE]: given.engine ? SERVER_ENGINE_PACKAGE : '' }),
         BUSY: join(root, SETUP_TEST_BUSY_FILE),
+        HEALTH: given.health ?? SETUP_TEST_HEALTHY,
+        SAID: join(root, SETUP_TEST_SAID_FILE),
       },
     })
+    if (given.stopped) {
+      const watch = setInterval(() => {
+        if (!existsSync(calls) || !readFileSync(calls, 'utf8').includes(SETUP_TEST_SLOW_STARTED)) return
+        clearInterval(watch)
+        process.kill(-Number(child.pid), SETUP_TEST_STOP)
+      }, SETUP_TEST_LOOK_MS)
+    }
     const said: string[] = []
     child.stdout?.on('data', (chunk) => said.push(String(chunk)))
     child.stderr?.on('data', (chunk) => said.push(String(chunk)))
@@ -388,6 +419,55 @@ describe('the install script', () => {
     expect(done.said).toContain(SETUP_TEST_SETUP_LINE)
     expect(done.said).toContain(SETUP_TEST_COMMAND_LINE)
     expect(done.said.split(SETUP_TEST_NO_OWNER)).toHaveLength(2)
+  })
+
+  test('starts the server before it waits for a certificate', async () => {
+    const done = await walk({ args: [SETUP_TEST_WALK_URL] })
+    const started = done.calls.indexOf(`systemctl restart ${SERVER_SERVICE_NAME}`)
+    const copied = done.calls.indexOf(`systemctl restart ${SERVER_SERVICE_NAME}-certificate.service`)
+    expect(started).toBeGreaterThan(-1)
+    expect(copied).toBeGreaterThan(started)
+    expect(done.said).toContain(SETUP_TEST_CERTIFICATE_SAID)
+  })
+
+  test('waits for no certificate while the name points nowhere, and says what is left to do', async () => {
+    const done = await walk({ args: [SETUP_TEST_WALK_URL], unpointed: true })
+    expect(done.code).toBe(0)
+    expect(done.said).toContain(SETUP_TEST_UNPOINTED_SAID)
+    expect(done.said).not.toContain(SETUP_TEST_CERTIFICATE_SAID)
+    expect(done.calls).toContain(`systemctl restart ${SERVER_SERVICE_NAME}`)
+    expect(done.calls).toContain(`systemctl enable --now ${SERVER_SERVICE_NAME}-certificate.timer`)
+  })
+
+  test('says why the runtime could not be fetched, and installs nothing with it', async () => {
+    const done = await walk({ args: [SETUP_TEST_WALK_URL], offline: true })
+    expect(done.code).toBe(1)
+    for (const line of SETUP_TEST_OFFLINE_SAID) expect(done.said).toContain(line)
+    expect(done.calls.some((line) => line.startsWith('bun '))).toBe(false)
+  })
+
+  test('says that it runs only when our own server answered', async () => {
+    const well = await walk({ args: [SETUP_TEST_WALK_URL] })
+    expect(well.code).toBe(0)
+    expect(well.said).toContain(SETUP_TEST_RUNNING_SAID)
+    const unwell = await Promise.all(
+      SETUP_TEST_UNWELL.map((health) => walk({ args: [SETUP_TEST_WALK_URL], health })),
+    )
+    for (const done of unwell) {
+      expect(done.code).toBe(1)
+      expect(done.said).toContain(SETUP_TEST_UNWELL_SAID)
+      expect(done.said).not.toContain(SETUP_TEST_RUNNING_SAID)
+    }
+  })
+
+  test('leaves nothing running and no file behind when a step fails or somebody stops it', async () => {
+    for (const ended of [{ noProxy: true }, { stopped: true }]) {
+      const done = await walk({ args: [SETUP_TEST_WALK_URL], slowRuntime: true, ...ended })
+      expect(done.code).not.toBe(0)
+      expect(done.calls).toContain(SETUP_TEST_SLOW_STARTED)
+      expect(done.calls).not.toContain(SETUP_TEST_SLOW_DONE)
+      expect(existsSync(join(done.root, SETUP_TEST_SAID_FILE))).toBe(false)
+    }
   })
 
   test('hands a setup code it is given to the setup command, and refuses a weak one before it installs anything', async () => {

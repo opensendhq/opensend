@@ -15,6 +15,7 @@ public sealed partial class OpenSendClient
     private const string Https = "https";
     private const string Http = "http";
     private const string JsonType = "application/json";
+    private const string Removal = "DELETE";
     private const string Id = "id";
     private const string IdempotencyField = "idempotencyKey";
     private const double MsPerSecond = 1000;
@@ -54,8 +55,9 @@ public sealed partial class OpenSendClient
 
     private static readonly UriCreationOptions AsWritten = new() { DangerousDisablePathAndQueryCanonicalization = true };
 
+    private static HttpClient connections = NewConnections();
+
     private readonly string apiKey;
-    private readonly HttpClient http;
 
     public OpenSendClient()
         : this(new OpenSendOptions())
@@ -86,17 +88,6 @@ public sealed partial class OpenSendClient
         Timeout = WaitOf(options.Timeout);
         MaxRetries = RetriesOf(options.MaxRetries);
         apiKey = key;
-        http = new HttpClient(
-            new SocketsHttpHandler
-            {
-                AllowAutoRedirect = false,
-                UseCookies = false,
-                PooledConnectionLifetime = TimeSpan.Zero,
-                ConnectTimeout = Timeout,
-            })
-        {
-            Timeout = System.Threading.Timeout.InfiniteTimeSpan,
-        };
         Attach();
     }
 
@@ -175,6 +166,10 @@ public sealed partial class OpenSendClient
             request.Content = new ByteArrayContent(Encoding.UTF8.GetBytes(body));
             request.Content.Headers.ContentType = new MediaTypeHeaderValue(JsonType);
         }
+        else if (verb == Removal)
+        {
+            request.Content = NeverSentAgain();
+        }
 
         if (!string.IsNullOrEmpty(idempotencyKey))
         {
@@ -183,9 +178,10 @@ public sealed partial class OpenSendClient
 
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         limit.CancelAfter(Timeout);
+        var shared = Volatile.Read(ref connections);
         try
         {
-            using var response = await http.SendAsync(request, HttpCompletionOption.ResponseContentRead, limit.Token).ConfigureAwait(false);
+            using var response = await shared.SendAsync(request, HttpCompletionOption.ResponseContentRead, limit.Token).ConfigureAwait(false);
             var text = await response.Content.ReadAsStringAsync(limit.Token).ConfigureAwait(false);
             var requestId = response.Headers.TryGetValues(Constants.RequestIdHeader, out var held) ? held.FirstOrDefault() : null;
 
@@ -197,6 +193,8 @@ public sealed partial class OpenSendClient
         }
         catch (OperationCanceledException error)
         {
+            Interlocked.CompareExchange(ref connections, NewConnections(), shared);
+
             throw Failed(Constants.TimeoutMessage, Constants.TimeoutCode, error);
         }
         catch (HttpRequestException error)
@@ -208,6 +206,20 @@ public sealed partial class OpenSendClient
             throw Failed(Constants.NetworkMessage, Constants.NetworkCode, error);
         }
     }
+
+    private static ByteArrayContent NeverSentAgain() => new(Array.Empty<byte>());
+
+    private static HttpClient NewConnections() => new(
+        new SocketsHttpHandler
+        {
+            AllowAutoRedirect = false,
+            UseCookies = false,
+            PooledConnectionIdleTimeout = TimeSpan.FromSeconds(30),
+            PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+        })
+    {
+        Timeout = System.Threading.Timeout.InfiniteTimeSpan,
+    };
 
     [GeneratedRegex("^[\\x21-\\x7e]+$")]
     private static partial Regex KeyPattern();

@@ -18,25 +18,21 @@ import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { useDashboardTwoFactor } from '@/hooks/use-dashboard-two-factor'
 import { SettingsRow } from '@repo/ui/components/settings/settings-row'
 import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
-import { chooseWorkspace } from '@repo/client/lib/dashboard-workspace'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { useResetOnOpen } from '@repo/ui/hooks/use-reset-on-open'
-import { dashboardAuth } from '@repo/client/lib/dashboard-auth'
-import { dashboardSignInPath } from '@/lib/dashboard-session'
+import { useDashboardLeave } from '@/hooks/use-dashboard-leave'
 import { shownMessage } from '@repo/client/lib/shown-error'
 import { Button } from '@repo/ui/components/button'
 import { Input } from '@repo/ui/components/input'
 import { Field } from '@repo/ui/components/field'
 import { Trash } from '@phosphor-icons/react'
 import { toast } from '@repo/ui/lib/toast'
-import { useNavigate } from 'react-router'
 import { useId, useState } from 'react'
 import { DASHBOARD_SECOND_STEP_PLACEHOLDER } from '@/constants/dashboard-placeholders'
 
 export function DashboardProfileDelete() {
   const api = useDashboard()
-  const queryClient = useQueryClient()
-  const navigate = useNavigate()
+  const goOut = useDashboardLeave()
   const viewer = useDashboardWorkspace().data?.viewer
   const secondStep = useDashboardTwoFactor().data?.enabled === true
   const person = viewer?.kind === DASHBOARD_ACTOR_KINDS.SESSION
@@ -59,11 +55,7 @@ export function DashboardProfileDelete() {
         toast.success(DASHBOARD_PROFILE_DELETE_DONE_TITLE(), {
           description: DASHBOARD_PROFILE_DELETE_DONE_LINE(),
         })
-        void dashboardAuth.signOut().finally(() => {
-          chooseWorkspace(null)
-          queryClient.clear()
-          void navigate(dashboardSignInPath(), { replace: true })
-        })
+        goOut()
       },
       onError: (error) => {
         const shown = shownMessage(error, () => DASHBOARD_PROFILE_DELETE_FAILED())

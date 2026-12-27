@@ -21,6 +21,7 @@ import {
   siteAskHostRest,
   siteAskQuestions,
 } from '@/constants/site-ask'
+import { DOCS_SAMPLE_ASK_SEND } from '@/constants/docs-samples/ask.generated'
 import { ArrowsClockwise, HardDrives, ShieldCheck } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
@@ -48,7 +49,7 @@ export function SiteAsk() {
           steps={SITE_ASK_STEPS}
           label={m['site.ask.turnSteps']()}
           figures={{
-            [SITE_ASK_STEP_IDS.READ]: <SiteSamples method="ask.send" />,
+            [SITE_ASK_STEP_IDS.READ]: <SiteSamples sample={DOCS_SAMPLE_ASK_SEND} />,
             [SITE_ASK_STEP_IDS.PROPOSE]: <SiteAskProposal key={SITE_ASK_STEP_IDS.PROPOSE} />,
             [SITE_ASK_STEP_IDS.CONFIRM]: (
               <SiteAskProposal key={SITE_ASK_STEP_IDS.CONFIRM} confirmed />

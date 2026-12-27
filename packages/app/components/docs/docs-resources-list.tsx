@@ -1,5 +1,5 @@
 import { DOCS_CELL_CLASS, DOCS_CELLS_CLASS } from '@/constants/docs'
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_RESOURCES } from '@/constants/docs-resources.generated'
 import { docsResourcePath } from '@/constants/docs-nav'
 import { m } from '@repo/messages/paraglide/messages'
 import { cn } from '@repo/ui/lib/utils'
@@ -8,7 +8,7 @@ import { Link } from 'react-router'
 export function DocsResourcesList() {
   return (
     <ul className={cn(DOCS_CELLS_CLASS, 'grid-cols-1 sm:grid-cols-2')}>
-      {DOCS_INDEX.resources.map((resource) => (
+      {DOCS_RESOURCES.map((resource) => (
         <li key={resource.id} className="bg-card grid min-w-0">
           <Link
             to={docsResourcePath(resource.id)}

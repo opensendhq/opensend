@@ -1,10 +1,3 @@
-import { DashboardBroadcastActions } from '@/components/dashboard/dashboard-broadcast-actions'
-import { DashboardBroadcastDesign } from '@/components/dashboard/dashboard-broadcast-design'
-import { DashboardBroadcastForm } from '@/components/dashboard/dashboard-broadcast-form'
-import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
-import { DASHBOARD_EDITOR_SKELETON_CLASS } from '@/constants/dashboard-automation-editor'
-import { dashboardGoKeys } from '@/constants/dashboard-commands'
-import { DASHBOARD_BROADCAST_LOOKS } from '@/constants/dashboard-lists'
 import {
   DASHBOARD_BROADCAST_BACK,
   DASHBOARD_BROADCAST_BACK_HINT,
@@ -14,22 +7,29 @@ import {
   DASHBOARD_STUDIO_SAVE_HOTKEY,
   broadcastGoesTo,
 } from '@/constants/dashboard-studio'
-import { useDashboardAutosave } from '@/hooks/use-dashboard-autosave'
-import { useDashboardStudioDesign } from '@/hooks/use-dashboard-studio-design'
-import { dashboardMoment } from '@/lib/dashboard-format'
-import { broadcastDraftOf, broadcastInputOf } from '@/lib/dashboard-studio'
 import type {
   DashboardBroadcastDraft,
   DashboardBroadcastStudioProps,
 } from '@/types/interfaces/dashboard-studio'
-import { DASHBOARD_NAME_MAX } from '@repo/api/constants/dashboard'
+import { DashboardBroadcastActions } from '@/components/dashboard/dashboard-broadcast-actions'
+import { DashboardBroadcastDesign } from '@/components/dashboard/dashboard-broadcast-design'
+import { DASHBOARD_EDITOR_SKELETON_CLASS } from '@/constants/dashboard-automation-editor'
+import { DashboardBroadcastForm } from '@/components/dashboard/dashboard-broadcast-form'
+import { DASHBOARD_BROADCAST_LOOKS } from '@/constants/dashboard-broadcast-lists'
 import { DASHBOARD_BROADCAST_STATUSES } from '@repo/api/constants/dashboard-sets'
+import { useDashboardStudioDesign } from '@/hooks/use-dashboard-studio-design'
+import { broadcastDraftOf, broadcastInputOf } from '@/lib/dashboard-studio'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
-import { Badge } from '@repo/ui/components/badge'
-import { Studio } from '@repo/ui/components/shell/studio'
+import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
+import { useDashboardAutosave } from '@/hooks/use-dashboard-autosave'
 import { StudioTitle } from '@repo/ui/components/shell/studio-title'
-import { Skeleton } from '@repo/ui/components/skeleton'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { DASHBOARD_NAME_MAX } from '@repo/api/constants/dashboard'
+import { dashboardGoKeys } from '@/constants/dashboard-commands'
+import { Studio } from '@repo/ui/components/shell/studio'
+import { dashboardMoment } from '@/lib/dashboard-format'
+import { Skeleton } from '@repo/ui/components/skeleton'
+import { Badge } from '@repo/ui/components/badge'
 import { useHotkeys } from 'react-hotkeys-hook'
 
 export function DashboardBroadcastStudio({ broadcast, audiences }: DashboardBroadcastStudioProps) {

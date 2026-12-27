@@ -1,23 +1,26 @@
-import { SiteSecurityRequest } from '@/components/site/pages/site-security-request'
-import { SiteWindow } from '@/components/site/site-window'
-import { DASHBOARD_SIGN_IN_PROVIDERS, DASHBOARD_SIGN_IN_RULE_CLASS } from '@/constants/dashboard-sign-in'
-import { HOMEPAGE_RESPONSE_STATUS } from '@/constants/homepage'
 import {
   SITE_SECURITY_CODE,
   SITE_SECURITY_CODE_FACTS,
   SITE_SECURITY_CODE_SPEED,
 } from '@/constants/site-security'
-import { SignIn } from '@phosphor-icons/react'
-import { API_PATHS } from '@repo/api/constants/api-paths'
-import { m } from '@repo/messages/paraglide/messages'
-import { Badge } from '@repo/ui/components/badge'
-import { Button } from '@repo/ui/components/button'
-import { ProviderMark } from '@repo/ui/components/provider-mark'
+import {
+  DASHBOARD_SIGN_IN_PROVIDERS,
+  DASHBOARD_SIGN_IN_RULE_CLASS,
+} from '@/constants/dashboard-sign-in'
+import { SiteSecurityRequest } from '@/components/site/pages/site-security-request'
 import { OtpCodeInput } from '@repo/ui/components/otp-code-input'
+import { ProviderMark } from '@repo/ui/components/provider-mark'
 import { PropertyList } from '@repo/ui/components/property-list'
-import { HTTP_METHODS } from '@repo/ui/constants/docs'
-import { TIMELINE_TONES } from '@repo/ui/constants/shell'
+import { HOMEPAGE_RESPONSE_STATUS } from '@/constants/homepage'
+import { HTTP_METHODS } from '@repo/ui/constants/http-methods'
 import { useTypedCount } from '@repo/ui/hooks/use-typed-count'
+import { SiteWindow } from '@/components/site/site-window'
+import { API_PATHS } from '@repo/api/constants/api-paths'
+import { TIMELINE_TONES } from '@repo/ui/constants/shell'
+import { m } from '@repo/messages/paraglide/messages'
+import { Button } from '@repo/ui/components/button'
+import { Badge } from '@repo/ui/components/badge'
+import { SignIn } from '@phosphor-icons/react'
 import { useInView } from 'motion/react'
 import { useRef } from 'react'
 

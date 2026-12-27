@@ -1,8 +1,3 @@
-import { DASHBOARD_SURFACE_ORIGIN } from '@/constants/web-surfaces'
-import { DashboardAutomationRunSteps } from '@/components/dashboard/dashboard-automation-run-steps'
-import { DocsSceneStudio } from '@/components/docs/docs-scene-studio'
-import { DocsWalkthroughMark } from '@/components/docs/docs-walkthrough-mark'
-import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
 import {
   DASHBOARD_EDITOR_BACK,
   DASHBOARD_EDITOR_BACK_HINT,
@@ -18,23 +13,10 @@ import {
   DASHBOARD_EDITOR_SAVE_HINT,
   DASHBOARD_EDITOR_SCROLL_PANEL_CLASS,
   DASHBOARD_EDITOR_TAB_ITEMS,
-  DASHBOARD_EDITOR_TABS,
   DASHBOARD_EDITOR_TABS_CLASS,
   DASHBOARD_EDITOR_TABS_LIST_CLASS,
   DASHBOARD_EDITOR_TEST,
 } from '@/constants/dashboard-automation-editor'
-import {
-  DASHBOARD_EDITOR_RUN_SEARCH_LABEL,
-  DASHBOARD_EDITOR_TABS_LABEL,
-} from '@/constants/dashboard-automation-editor-copy'
-import {
-  DASHBOARD_EDITOR_EDGE_TYPES,
-  DASHBOARD_EDITOR_NODE_TYPES,
-} from '@/constants/dashboard-automation-editor-nodes'
-import { DASHBOARD_AUTOMATION_STARTER_IDS } from '@/constants/dashboard-automation-starters'
-import { DASHBOARD_RUN_LOOKS } from '@/constants/dashboard-automation-text'
-import { DASHBOARD_AUTOMATION_LOOKS } from '@/constants/dashboard-live'
-import { DOCS_SCENE_RUN_ROWS } from '@/constants/docs-scene-samples'
 import {
   DOCS_SCENE_FACT_COLUMNS,
   DOCS_SCENE_FLOW_CLASS,
@@ -46,26 +28,44 @@ import {
   DOCS_WALKTHROUGH_BLOCK_MARK_CLASS,
 } from '@/constants/docs-scenes'
 import {
+  DASHBOARD_EDITOR_RUN_SEARCH_LABEL,
+  DASHBOARD_EDITOR_TABS_LABEL,
+} from '@/constants/dashboard-automation-editor-copy'
+import {
+  DASHBOARD_EDITOR_EDGE_TYPES,
+  DASHBOARD_EDITOR_NODE_TYPES,
+} from '@/constants/dashboard-automation-editor-nodes'
+import {
   SITE_AUTOMATIONS_RUN_COLUMNS,
   SITE_AUTOMATIONS_RUN_FACT_IDS,
 } from '@/constants/site-automations'
-import { editorRunFacts } from '@/lib/dashboard-automation-editor-runs'
-import { siteAutomationsFlow, siteAutomationsRun } from '@/lib/site-automations'
-import type { DocsSceneAutomationProps } from '@/types/types/docs'
-import { CloudArrowUp, Flask, Pause } from '@phosphor-icons/react'
+import { DashboardAutomationRunSteps } from '@/components/dashboard/dashboard-automation-run-steps'
+import { DASHBOARD_AUTOMATION_STARTER_IDS } from '@/constants/dashboard-automation-starter-ids'
 import { DASHBOARD_AUTOMATION_STATUSES } from '@repo/api/constants/dashboard-automations'
-import { Badge } from '@repo/ui/components/badge'
-import { Button } from '@repo/ui/components/button'
-import { DataTable } from '@repo/ui/components/data-table'
-import { FlowCanvas } from '@repo/ui/components/flow-canvas'
-import { PageTabs, TabsContent } from '@repo/ui/components/page-tabs'
-import { PropertyList } from '@repo/ui/components/property-list'
-import { SaveIndicator } from '@repo/ui/components/save-indicator'
-import { SearchField } from '@repo/ui/components/search-field'
-import { SectionHeading } from '@repo/ui/components/section-heading'
+import { DASHBOARD_AUTOMATION_LOOKS } from '@/constants/dashboard-automation-looks'
+import { siteAutomationsFlow, siteAutomationsRun } from '@/lib/site-automations'
+import { DocsWalkthroughMark } from '@/components/docs/docs-walkthrough-mark'
+import { DASHBOARD_EDITOR_TABS } from '@/constants/dashboard-automation-tabs'
+import { DASHBOARD_RUN_LOOKS } from '@/constants/dashboard-automation-text'
 import { SAVE_INDICATOR_STATES } from '@repo/ui/constants/save-indicator'
+import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
+import { editorRunFacts } from '@/lib/dashboard-automation-editor-runs'
+import { DocsSceneStudio } from '@/components/docs/docs-scene-studio'
+import { PageTabs, TabsContent } from '@repo/ui/components/page-tabs'
+import { SectionHeading } from '@repo/ui/components/section-heading'
+import { DOCS_SCENE_RUN_ROWS } from '@/constants/docs-scene-samples'
+import { DASHBOARD_SURFACE_ORIGIN } from '@/constants/web-surfaces'
+import { SaveIndicator } from '@repo/ui/components/save-indicator'
+import { CloudArrowUp, Flask, Pause } from '@phosphor-icons/react'
+import type { DocsSceneAutomationProps } from '@/types/types/docs'
+import { PropertyList } from '@repo/ui/components/property-list'
+import { SearchField } from '@repo/ui/components/search-field'
 import { SHELL_TOOLBAR_CLASS } from '@repo/ui/constants/shell'
+import { FlowCanvas } from '@repo/ui/components/flow-canvas'
 import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
+import { DataTable } from '@repo/ui/components/data-table'
+import { Button } from '@repo/ui/components/button'
+import { Badge } from '@repo/ui/components/badge'
 import { useMemo } from 'react'
 
 export function DocsSceneAutomation({ scene, mark, step }: DocsSceneAutomationProps) {

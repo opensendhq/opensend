@@ -22,7 +22,7 @@ import type {
 } from '#api/types/interfaces/dashboard'
 import type { DashboardMetricCounts } from '#api/types/types/dashboard'
 import { dashboardTime, windowInput } from '#api/lib/dashboard/schemas'
-import { dayKeyOf, everyRow, isoOf, windowOf } from '#api/lib/dashboard/page'
+import { dayKeyOf, isoOf, windowOf } from '#api/lib/dashboard/page'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { API_PATHS } from '#api/constants/api-paths'
 import { TIME_RANGES } from '#api/constants/ranges'
@@ -162,9 +162,13 @@ export const getMetrics = async (
   const today = input.range === TIME_RANGES.TODAY
   const since = today ? until : window ? dayKeyOf(window.from.getTime()) : ''
   const from = today ? dayStartOf(now.getTime()) : (window?.from.getTime() ?? null)
-  const rows = (await everyRow(context, DASHBOARD_COLLECTIONS.METRIC_DAYS)).filter(
-    (row) => row.day >= since && row.day <= until,
-  )
+  const rows = await context.store.rows(DASHBOARD_COLLECTIONS.METRIC_DAYS, {
+    workspaceId: context.actor.workspaceId,
+    ...(since === '' ? {} : { since: Date.parse(since) }),
+    until: Date.parse(until),
+    limit: Number.MAX_SAFE_INTEGER,
+    offset: 0,
+  })
   const picked = input.domain ? rows.filter((row) => row.domain === input.domain) : rows
   const days = new Map<string, DashboardMetricCounts>()
   for (const row of picked) days.set(row.day, added(days.get(row.day) ?? noCounts(), row))

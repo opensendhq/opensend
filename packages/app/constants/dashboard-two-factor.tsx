@@ -1,22 +1,22 @@
-import { DASHBOARD_SETTINGS_ROLE_DETAILS } from '@/constants/dashboard-settings'
 import type {
   DashboardSecurityMember,
   DashboardTwoFactorCodeCopy,
   DashboardTwoFactorCodeModes,
   DashboardTwoFactorSetupSteps,
 } from '@/types/interfaces/dashboard-two-factor'
-import type { DashboardTwoFactorCodeMode } from '@/types/types/dashboard-two-factor'
 import {
   DASHBOARD_BACKUP_CODE_COUNT,
   DASHBOARD_TWO_FACTOR_FRESH_MINUTES,
 } from '@repo/api/constants/dashboard-two-factor'
+import type { DashboardTwoFactorCodeMode } from '@/types/types/dashboard-two-factor'
 import { PRODUCT_NAME, PRODUCT_SLUG } from '@repo/api/constants/product-config'
+import { DASHBOARD_SETTINGS_ROLE_DETAILS } from '@/constants/dashboard-roles'
+import { DATA_CELL_KINDS, DATA_HIDE_BELOWS } from '@repo/ui/constants/ui'
+import { EntityAvatar } from '@repo/ui/components/entity-avatar'
+import type { DataColumn } from '@repo/ui/types/types/ui'
+import { MetaChip } from '@repo/ui/components/meta-chip'
 import { m } from '@repo/messages/paraglide/messages'
 import { Badge } from '@repo/ui/components/badge'
-import { EntityAvatar } from '@repo/ui/components/entity-avatar'
-import { MetaChip } from '@repo/ui/components/meta-chip'
-import { DATA_CELL_KINDS, DATA_HIDE_BELOWS } from '@repo/ui/constants/ui'
-import type { DataColumn } from '@repo/ui/types/types/ui'
 
 export const DASHBOARD_TWO_FACTOR_QUERY: string[] = ['dashboard', 'two-factor']
 
@@ -258,11 +258,6 @@ export const DASHBOARD_TWO_FACTOR_GATE_OTHERS = (): string => m['dashboard.twoFa
 
 export const DASHBOARD_TWO_FACTOR_GATE_SIGN_OUT = (): string =>
   m['dashboard.twoFactor.gateSignOut']()
-
-export const DASHBOARD_TWO_FACTOR_GATE_KEY: string = 'errors.dashboard.twoFactorRequired'
-
-export const DASHBOARD_SECURITY_TAB_LABEL = (): string =>
-  m['dashboard.twoFactor.securityTabLabel']()
 
 export const DASHBOARD_SECURITY_RULE_LABEL = (): string =>
   m['dashboard.twoFactor.securityRuleLabel']()

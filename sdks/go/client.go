@@ -16,6 +16,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -26,6 +27,8 @@ const (
 	plainScheme        = "http"
 	trailingSlashes    = "/"
 	handshakeTimeout   = 10 * time.Second
+	keptFor            = 30 * time.Second
+	keptConnections    = 10
 	lowestPort         = 1
 	highestPort        = 65535
 	hexDigits          = "0123456789ABCDEF"
@@ -208,8 +211,10 @@ func addressOf(given string) (string, error) {
 	return given, nil
 }
 
+var sharedTransport = sync.OnceValue(newTransport)
+
 func httpClientOf(given *http.Client) *http.Client {
-	client := &http.Client{Transport: newTransport()}
+	client := &http.Client{Transport: sharedTransport()}
 	if given != nil {
 		copied := *given
 		client = &copied
@@ -225,7 +230,8 @@ func newTransport() *http.Transport {
 		Proxy:               http.ProxyFromEnvironment,
 		DialContext:         new(net.Dialer).DialContext,
 		TLSHandshakeTimeout: handshakeTimeout,
-		DisableKeepAlives:   true,
+		IdleConnTimeout:     keptFor,
+		MaxIdleConnsPerHost: keptConnections,
 		Protocols:           protocols,
 	}
 }

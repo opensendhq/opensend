@@ -65,11 +65,11 @@ export const templateIdNamed = async (
   identifier: string,
 ): Promise<string> => {
   if (await store.get(DASHBOARD_COLLECTIONS.TEMPLATES, workspaceId, identifier)) return identifier
-  const aliased = await store.list(DASHBOARD_COLLECTIONS.TEMPLATES, {
+  const [aliased] = await store.rows(DASHBOARD_COLLECTIONS.TEMPLATES, {
     workspaceId,
     filters: { alias: identifier },
     limit: 1,
     offset: 0,
   })
-  return aliased.rows[0]?.id ?? identifier
+  return aliased?.id ?? identifier
 }

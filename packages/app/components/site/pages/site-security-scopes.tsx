@@ -1,4 +1,4 @@
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_FACTS } from '@/constants/docs-facts.generated'
 import {
   SITE_SECURITY_TABS_CLASS,
   SITE_SECURITY_VIEW_ITEMS,
@@ -39,12 +39,12 @@ export function SiteSecurityScopes() {
         <AnimatedNumber
           value={m['site.security.scopesCount']({
             count: scopes.length,
-            total: DOCS_INDEX.scopes.length,
+            total: DOCS_FACTS.counts.scopes,
           })}
         />{' '}
         {m['site.security.scopesAll']({
           holders: siteSecurityAll(),
-          total: DOCS_INDEX.scopes.length,
+          total: DOCS_FACTS.counts.scopes,
         })}
       </p>
     </div>

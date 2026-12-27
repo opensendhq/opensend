@@ -16,7 +16,7 @@ import {
   DOCS_URL_ENV,
 } from '@/constants/docs'
 import { docsFaceMethods, docsSdkArguments, docsSdkName } from '@/constants/docs-faces'
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_RESOURCES } from '@/constants/docs-resources.generated'
 import {
   DOCS_API_PATH,
   DOCS_CLI_PATH,
@@ -70,7 +70,7 @@ export const docsHeadOf = (slug: string | undefined): DocsPageHead | undefined =
   DOCS_NAV_PAGES.find((page) => page.slug === (slug ?? ''))
 
 export const docsResourceOf = (id: string | undefined): DashboardDocsResource | undefined =>
-  DOCS_INDEX.resources.find((resource) => resource.id === id)
+  DOCS_RESOURCES.find((resource) => resource.id === id)
 
 export const docsPageAnchors = (page: DocsPage): DocsAnchor[] =>
   page.sections.map((section) => ({ id: section.id, label: section.title }))

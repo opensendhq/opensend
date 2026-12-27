@@ -7,7 +7,6 @@ import type {
   DesignSystemFontFamily,
   DesignSystemGroup,
   DesignSystemGroupIds,
-  DesignSystemIconContext,
   DesignSystemInputSize,
   DesignSystemKbdExample,
   DesignSystemNoticeExample,
@@ -37,11 +36,6 @@ import { m } from '@repo/messages/paraglide/messages'
 import { PROGRESS_TONES, SEGMENTED_TABS_SIZES, STATUS_TONES } from '@repo/ui/constants/ui'
 import type { CommandMenuHint } from '@repo/ui/types/interfaces/shell'
 import type { PageTabItem, SegmentedTabItem } from '@repo/ui/types/types/ui'
-
-export const DESIGN_SYSTEM_ICON_CONTEXT: DesignSystemIconContext = {
-  weight: 'regular',
-  size: '1em',
-}
 
 export const DESIGN_SYSTEM_TITLE: string = 'Design system'
 

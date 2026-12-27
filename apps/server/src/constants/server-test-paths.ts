@@ -2,6 +2,7 @@ import type { ServerTestPaths } from '#server/types/interfaces/server-test-paths
 
 export const SERVER_TEST_PATHS: ServerTestPaths = {
   HOME: '/',
+  WAIT: '/bin/sleep',
   DEEP_PAGE: '/domains',
   BUILT_PAGE: '/blog',
   BUILT_PAGE_SLASH: '/blog/',

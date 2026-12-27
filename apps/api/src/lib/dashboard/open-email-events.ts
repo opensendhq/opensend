@@ -103,14 +103,14 @@ const newestTo = async (
   recipient: string,
 ): Promise<string | null> => {
   const address = recipient.toLowerCase()
-  const page = await deps.store.list(DASHBOARD_COLLECTIONS.EMAILS, {
+  const page = await deps.store.rows(DASHBOARD_COLLECTIONS.EMAILS, {
     workspaceId,
     search: address,
     since: deps.ports.now() - OPEN_EMAIL_CORRELATION_MS,
     limit: OPEN_EMAIL_CORRELATION_ROWS,
     offset: 0,
   })
-  const found = page.rows.find(
+  const found = page.find(
     (email) =>
       email.providerId?.startsWith(DASHBOARD_PLATFORM_SEND_KEY) &&
       [...email.to, ...email.cc, ...email.bcc].some((given) => given.toLowerCase() === address),

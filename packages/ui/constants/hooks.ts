@@ -31,10 +31,6 @@ export const PROBE_TOKEN: string = 'var(--accent-solid)'
 
 export const DARK_CLASS: string = 'dark'
 
-export const MOBILE_BREAKPOINT: number = 768
-
-export const MOBILE_QUERY: string = `(max-width: ${MOBILE_BREAKPOINT - 1}px)`
-
 export const DRAG_SCROLL_THRESHOLD_PX: number = 4
 
 export const DRAG_SCROLL_IGNORE: string =

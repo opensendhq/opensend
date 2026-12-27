@@ -1,6 +1,3 @@
-import { DashboardPasswordRules } from '@/components/dashboard/dashboard-password-rules'
-import { DashboardSignInFrame } from '@/components/dashboard/dashboard-sign-in-frame'
-import { DASHBOARD_SETTINGS_ROLE_DETAILS } from '@/constants/dashboard-settings'
 import {
   DASHBOARD_INVITATION_ACTION,
   DASHBOARD_INVITATION_KNOWN,
@@ -19,21 +16,27 @@ import {
   dashboardInvitationHeading,
   dashboardInvitationIntro,
 } from '@/constants/dashboard-sign-in'
+import {
+  DASHBOARD_PASSWORD_PLACEHOLDER,
+  DASHBOARD_PERSON_NAME_PLACEHOLDER,
+} from '@/constants/dashboard-placeholders'
+import { DashboardPasswordRules } from '@/components/dashboard/dashboard-password-rules'
+import { DashboardSignInFrame } from '@/components/dashboard/dashboard-sign-in-frame'
+import { DASHBOARD_SETTINGS_ROLE_DETAILS } from '@/constants/dashboard-roles'
 import { useDashboardInvitation } from '@/hooks/use-dashboard-invitation'
+import { PasswordInput } from '@repo/ui/components/password-input'
 import { dashboardSignInPath } from '@/lib/dashboard-session'
-import { Info, Warning } from '@phosphor-icons/react'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
-import { Button } from '@repo/ui/components/button'
-import { Field } from '@repo/ui/components/field'
-import { Input } from '@repo/ui/components/input'
-import { Kbd } from '@repo/ui/components/kbd'
-import { Notice } from '@repo/ui/components/notice'
-import { PasswordInput } from '@repo/ui/components/password-input'
 import { Spinner } from '@repo/ui/components/spinner'
-import { useId } from 'react'
+import { Info, Warning } from '@phosphor-icons/react'
+import { Notice } from '@repo/ui/components/notice'
+import { Button } from '@repo/ui/components/button'
+import { Input } from '@repo/ui/components/input'
+import { Field } from '@repo/ui/components/field'
+import { Kbd } from '@repo/ui/components/kbd'
 import { Link } from 'react-router'
-import { DASHBOARD_PASSWORD_PLACEHOLDER, DASHBOARD_PERSON_NAME_PLACEHOLDER } from '@/constants/dashboard-placeholders'
+import { useId } from 'react'
 
 export function DashboardInvitation() {
   const emailId = useId()
@@ -87,10 +90,7 @@ export function DashboardInvitation() {
       <DashboardSignInFrame title={heading} description={intro}>
         <Notice icon={Info}>{DASHBOARD_INVITATION_KNOWN()}</Notice>
         <Button asChild>
-          <Link
-            to={dashboardSignInPath(APP_PATHS.DASHBOARD_INVITATION)}
-            className="no-underline"
-          >
+          <Link to={dashboardSignInPath(APP_PATHS.DASHBOARD_INVITATION)} className="no-underline">
             {DASHBOARD_INVITATION_KNOWN_ACTION()}
           </Link>
         </Button>

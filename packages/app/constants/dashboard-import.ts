@@ -1,11 +1,11 @@
-import {
-  DASHBOARD_IMPORT_RESOURCES,
-  DASHBOARD_IMPORT_STATUSES,
-} from '@repo/api/constants/dashboard-sets'
 import type {
   DashboardImportResource,
   DashboardImportStatus,
 } from '@repo/api/types/types/dashboard-sets'
+import {
+  DASHBOARD_IMPORT_RESOURCES,
+  DASHBOARD_IMPORT_STATUSES,
+} from '@repo/api/constants/dashboard-sets'
 import type { DashboardSettingsBadgeDetail } from '@/types/interfaces/dashboard-settings'
 import type { DashboardApiImportCount } from '@/types/types/dashboard-api'
 import { m } from '@repo/messages/paraglide/messages'
@@ -82,8 +82,6 @@ export const DASHBOARD_IMPORT_ACTIVE: readonly DashboardImportStatus[] = [
 ]
 
 export const DASHBOARD_IMPORT_POLL_MS: number = 2_000
-
-export const DASHBOARD_IMPORT_LIST_LIMIT: number = 10
 
 export const DASHBOARD_IMPORT_KEY_HINT = (): string => m['dashboard.import.keyHint']()
 

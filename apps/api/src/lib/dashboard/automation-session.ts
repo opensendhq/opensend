@@ -43,6 +43,7 @@ import type {
   DashboardAutomationCounter,
   DashboardStepCounter,
 } from '#api/types/types/dashboard-automations'
+import type { DashboardDefer } from '#api/types/types/dashboard'
 import type { DashboardWebhookEvent } from '#api/types/types/dashboard-sets'
 
 const log = createLog(DASHBOARD_AUTOMATION_LOG_SCOPE)
@@ -50,9 +51,12 @@ const log = createLog(DASHBOARD_AUTOMATION_LOG_SCOPE)
 export const automationSession = (
   store: DashboardStore,
   ports: DashboardPorts,
+  defer?: DashboardDefer,
 ): DashboardAutomationSession => ({
   store,
   ports,
+  defer,
+  telling: Promise.resolve(),
   automations: new Map(),
   flows: new Map(),
   domains: new Map(),
@@ -108,6 +112,16 @@ export const automationOf = (
   heldRow(session.automations, parkKeyOf(workspaceId, id), () =>
     session.store.get(DASHBOARD_COLLECTIONS.AUTOMATIONS, workspaceId, id),
   )
+
+export const holdAutomation = (
+  session: DashboardAutomationSession,
+  automation: DashboardAutomationRow,
+): void => {
+  forgetAutomation(session, automation.workspaceId, automation.id)
+  void heldRow(session.automations, parkKeyOf(automation.workspaceId, automation.id), () =>
+    Promise.resolve(automation),
+  )
+}
 
 export const forgetAutomation = (
   session: DashboardAutomationSession,
@@ -215,15 +229,20 @@ export const tellHooks = async (
   type: DashboardWebhookEvent,
   eventId: string,
   data: Record<string, unknown>,
-): Promise<void> =>
-  tellWebhooks(
-    session.store,
-    session.ports,
-    await hooksOf(session, workspaceId),
-    type,
-    eventId,
-    data,
-  )
+): Promise<void> => {
+  const { store, ports, defer } = session
+  const tell = async (): Promise<void> =>
+    tellWebhooks(store, ports, await hooksOf(session, workspaceId), type, eventId, data)
+  if (!defer) return tell()
+  session.telling = session.telling.then(tell).catch((error: unknown) => {
+    log.error('hooks_not_told', {
+      workspaceId,
+      eventId,
+      error: error instanceof Error ? error.message : String(error),
+    })
+  })
+  defer(session.telling)
+}
 
 const changeOf = (
   session: DashboardAutomationSession,
@@ -291,18 +310,25 @@ const countsKept = async (
   } while (start < amounts.length)
 }
 
+const countsTried = async (
+  session: DashboardAutomationSession,
+  change: DashboardCountChange,
+): Promise<void> => {
+  try {
+    await countsKept(session, change)
+  } catch (error) {
+    log.error('counts_failed', {
+      workspaceId: change.workspaceId,
+      automationId: change.automationId,
+      error: error instanceof Error ? error.message : String(error),
+    })
+  }
+}
+
 export const flushCounts = async (session: DashboardAutomationSession): Promise<void> => {
   const changes = [...session.counts.values()]
   session.counts.clear()
-  for (const change of changes) {
-    try {
-      await countsKept(session, change)
-    } catch (error) {
-      log.error('counts_failed', {
-        workspaceId: change.workspaceId,
-        automationId: change.automationId,
-        error: error instanceof Error ? error.message : String(error),
-      })
-    }
-  }
+  const counted = Promise.all(changes.map((change) => countsTried(session, change)))
+  if (session.defer) session.defer(counted)
+  else await counted
 }

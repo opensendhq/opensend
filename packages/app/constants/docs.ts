@@ -1,4 +1,4 @@
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_FACTS } from '@/constants/docs-facts.generated'
 import type {
   DocsBlockKinds,
   DocsCodeBlock,
@@ -29,7 +29,7 @@ import {
 import type {
   DashboardDocsLanguageFacts,
   DashboardDocsLaravelFacts,
-  DashboardDocsMethod,
+  DashboardDocsSample,
 } from '@repo/api/types/interfaces/dashboard-docs'
 import { m } from '@repo/messages/paraglide/messages'
 import { CODE_SAMPLE_LANGUAGES } from '@repo/ui/constants/code-samples'
@@ -155,7 +155,7 @@ export const DOCS_TESTER_AUTHS: DocsTesterAuths = {
   KEY: 'key',
 }
 
-export const DOCS_PACKAGE: string = DOCS_INDEX.sdk.package
+export const DOCS_PACKAGE: string = DOCS_FACTS.sdk.package
 
 export const DOCS_CLIENT: string = PRODUCT_SLUG
 
@@ -163,29 +163,27 @@ export const DOCS_CLASS: string = PRODUCT_CLASS
 
 export const DOCS_ERROR_CLASS: string = `${DOCS_CLASS}Error`
 
-export const DOCS_KEY_ENV: string = DOCS_INDEX.sdk.keyEnv
+export const DOCS_KEY_ENV: string = DOCS_FACTS.sdk.keyEnv
 
-export const DOCS_URL_ENV: string = DOCS_INDEX.sdk.urlEnv
+export const DOCS_URL_ENV: string = DOCS_FACTS.sdk.urlEnv
 
 export const DOCS_API_URL: string = PRODUCT_API_URL
 
-export const DOCS_SETUP_SDK: string = DOCS_INDEX.snippets.sdkSetup
+export const DOCS_PYTHON: DashboardDocsLanguageFacts = DOCS_FACTS.languages.python
 
-export const DOCS_PYTHON: DashboardDocsLanguageFacts = DOCS_INDEX.languages.python
+export const DOCS_RUBY: DashboardDocsLanguageFacts = DOCS_FACTS.languages.ruby
 
-export const DOCS_RUBY: DashboardDocsLanguageFacts = DOCS_INDEX.languages.ruby
+export const DOCS_GO: DashboardDocsLanguageFacts = DOCS_FACTS.languages.go
 
-export const DOCS_GO: DashboardDocsLanguageFacts = DOCS_INDEX.languages.go
+export const DOCS_PHP: DashboardDocsLanguageFacts = DOCS_FACTS.languages.php
 
-export const DOCS_PHP: DashboardDocsLanguageFacts = DOCS_INDEX.languages.php
+export const DOCS_JAVA: DashboardDocsLanguageFacts = DOCS_FACTS.languages.java
 
-export const DOCS_JAVA: DashboardDocsLanguageFacts = DOCS_INDEX.languages.java
+export const DOCS_DOTNET: DashboardDocsLanguageFacts = DOCS_FACTS.languages.dotnet
 
-export const DOCS_DOTNET: DashboardDocsLanguageFacts = DOCS_INDEX.languages.dotnet
+export const DOCS_RUST: DashboardDocsLanguageFacts = DOCS_FACTS.languages.rust
 
-export const DOCS_RUST: DashboardDocsLanguageFacts = DOCS_INDEX.languages.rust
-
-export const DOCS_LARAVEL: DashboardDocsLaravelFacts = DOCS_INDEX.laravel
+export const DOCS_LARAVEL: DashboardDocsLaravelFacts = DOCS_FACTS.laravel
 
 export const DOCS_CODE_SPAN: RegExp = /`([^`]+)`/g
 
@@ -495,6 +493,8 @@ export const docsTableOf = (
   },
 })
 
+export const docsNumber = (value: number): string => value.toLocaleString('en-US')
+
 export const docsView = (view: DocsView): DocsViewBlock => ({ kind: DOCS_BLOCK_KINDS.VIEW, view })
 
 export const docsWalkthrough = (
@@ -503,42 +503,39 @@ export const docsWalkthrough = (
   ...steps: DocsWalkthroughStep[]
 ): DocsWalkthroughBlock => ({ kind: DOCS_BLOCK_KINDS.WALKTHROUGH, label, tone, steps })
 
-export const docsSamplesOf = (method: DashboardDocsMethod | undefined): CodeSample[] =>
-  method
-    ? [
-        { language: CODE_SAMPLE_LANGUAGES.CURL, code: method.example.curl },
-        ...(method.example.sdk === null
-          ? []
-          : [{ language: CODE_SAMPLE_LANGUAGES.TYPESCRIPT, code: method.example.sdk }]),
-        ...(method.example.python === null
-          ? []
-          : [{ language: CODE_SAMPLE_LANGUAGES.PYTHON, code: method.example.python }]),
-        ...(method.example.ruby === null
-          ? []
-          : [{ language: CODE_SAMPLE_LANGUAGES.RUBY, code: method.example.ruby }]),
-        ...(method.example.go === null
-          ? []
-          : [{ language: CODE_SAMPLE_LANGUAGES.GO, code: method.example.go }]),
-        ...(method.example.php === null
-          ? []
-          : [{ language: CODE_SAMPLE_LANGUAGES.PHP, code: method.example.php }]),
-        ...(method.example.java === null
-          ? []
-          : [{ language: CODE_SAMPLE_LANGUAGES.JAVA, code: method.example.java }]),
-        ...(method.example.dotnet === null
-          ? []
-          : [{ language: CODE_SAMPLE_LANGUAGES.CSHARP, code: method.example.dotnet }]),
-        ...(method.example.rust === null
-          ? []
-          : [{ language: CODE_SAMPLE_LANGUAGES.RUST, code: method.example.rust }]),
-        ...(method.example.cli === null
-          ? []
-          : [{ language: CODE_SAMPLE_LANGUAGES.CLI, code: method.example.cli }]),
-        ...(method.example.mcp === null
-          ? []
-          : [{ language: CODE_SAMPLE_LANGUAGES.MCP, code: method.example.mcp }]),
-      ]
-    : []
+export const docsSamplesOf = ({ example }: DashboardDocsSample): CodeSample[] => [
+  { language: CODE_SAMPLE_LANGUAGES.CURL, code: example.curl },
+  ...(example.sdk === null
+    ? []
+    : [{ language: CODE_SAMPLE_LANGUAGES.TYPESCRIPT, code: example.sdk }]),
+  ...(example.python === null
+    ? []
+    : [{ language: CODE_SAMPLE_LANGUAGES.PYTHON, code: example.python }]),
+  ...(example.ruby === null
+    ? []
+    : [{ language: CODE_SAMPLE_LANGUAGES.RUBY, code: example.ruby }]),
+  ...(example.go === null
+    ? []
+    : [{ language: CODE_SAMPLE_LANGUAGES.GO, code: example.go }]),
+  ...(example.php === null
+    ? []
+    : [{ language: CODE_SAMPLE_LANGUAGES.PHP, code: example.php }]),
+  ...(example.java === null
+    ? []
+    : [{ language: CODE_SAMPLE_LANGUAGES.JAVA, code: example.java }]),
+  ...(example.dotnet === null
+    ? []
+    : [{ language: CODE_SAMPLE_LANGUAGES.CSHARP, code: example.dotnet }]),
+  ...(example.rust === null
+    ? []
+    : [{ language: CODE_SAMPLE_LANGUAGES.RUST, code: example.rust }]),
+  ...(example.cli === null
+    ? []
+    : [{ language: CODE_SAMPLE_LANGUAGES.CLI, code: example.cli }]),
+  ...(example.mcp === null
+    ? []
+    : [{ language: CODE_SAMPLE_LANGUAGES.MCP, code: example.mcp }]),
+]
 
-export const docsFaceSamples = (face: DocsFace, method: DashboardDocsMethod): CodeSample[] =>
+export const docsFaceSamples = (face: DocsFace, method: DashboardDocsSample): CodeSample[] =>
   docsSamplesOf(method).filter((sample) => DOCS_FACE_LANGUAGES[face].includes(sample.language))

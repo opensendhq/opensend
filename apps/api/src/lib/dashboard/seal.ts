@@ -1,4 +1,5 @@
 import { DASHBOARD_HASH, DASHBOARD_HEX_PAD, DASHBOARD_HEX_RADIX } from '#api/constants/dashboard'
+import { DASHBOARD_COOKIE_SIGN_SPLIT } from '#api/constants/dashboard-auth'
 import {
   DASHBOARD_SEAL_CIPHER,
   DASHBOARD_SEAL_DERIVE,
@@ -87,6 +88,11 @@ export const signedWith = async (secret: string, value: string): Promise<string>
   )
   return hexOf(new Uint8Array(await crypto.subtle.sign(DASHBOARD_SEAL_SIGN.name, key, bytesOf(value))))
 }
+
+export const signedCookieValue = (value: string, signature: string): string =>
+  encodeURIComponent(
+    `${value}${DASHBOARD_COOKIE_SIGN_SPLIT}${btoa(String.fromCharCode(...unhex(signature)))}`,
+  )
 
 export const sameText = (left: string, right: string): boolean => {
   if (left.length !== right.length) return false

@@ -5,11 +5,12 @@ import {
 } from '@/constants/homepage-marks'
 import type { HomepageMarkTickerProps } from '@/types/interfaces/homepage'
 import { LanguageMark } from '@repo/ui/components/docs/language-mark'
-import { REVEAL_EASE } from '@repo/ui/constants/ui'
-import { useCycle } from '@repo/ui/hooks/use-cycle'
+import { HOMEPAGE_STACK_BRANDS } from '@/constants/homepage-brands'
 import { useStillMotion } from '@repo/ui/hooks/use-still-motion'
-import { cn } from '@repo/ui/lib/utils'
 import { AnimatePresence, motion } from 'motion/react'
+import { useCycle } from '@repo/ui/hooks/use-cycle'
+import { REVEAL_EASE } from '@repo/ui/constants/ui'
+import { cn } from '@repo/ui/lib/utils'
 
 export function HomepageMarkTicker({ marks, tileClassName }: HomepageMarkTickerProps) {
   const still = useStillMotion()
@@ -30,7 +31,7 @@ export function HomepageMarkTicker({ marks, tileClassName }: HomepageMarkTickerP
               transition={{ duration: 0.4, ease: REVEAL_EASE }}
               className={cn(HOMEPAGE_TICKER_TILE_CLASS, tileClassName)}
             >
-              <LanguageMark language={mark} className="size-3" />
+              <LanguageMark language={mark} brands={HOMEPAGE_STACK_BRANDS} className="size-3" />
             </motion.span>
           ) : null,
         )}

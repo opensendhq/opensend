@@ -1,22 +1,3 @@
-import { HomepageFactCards } from '@/components/homepage/homepage-fact-cards'
-import { HomepageFactList } from '@/components/homepage/homepage-fact-list'
-import { HomepageFacts } from '@/components/homepage/homepage-facts'
-import { HomepageQuestions } from '@/components/homepage/homepage-questions'
-import { HomepageSection } from '@/components/homepage/homepage-section'
-import { SiteAudiencesContact } from '@/components/site/pages/site-audiences-contact'
-import { SiteAudiencesLeave } from '@/components/site/pages/site-audiences-leave'
-import { SiteAudiencesList } from '@/components/site/pages/site-audiences-list'
-import { SiteBand } from '@/components/site/site-band'
-import { SiteFigure } from '@/components/site/site-figure'
-import { SiteHero } from '@/components/site/site-hero'
-import { SiteIntro } from '@/components/site/site-intro'
-import { SiteMethods } from '@/components/site/site-methods'
-import { SitePage } from '@/components/site/site-page'
-import { SiteSamples } from '@/components/site/site-samples'
-import { SiteSteps } from '@/components/site/site-steps'
-import { DASHBOARD_PEOPLE_TABS } from '@/constants/dashboard-people'
-import { docsPagePath } from '@/constants/docs-nav'
-import { SITE_STEPS_REVERSED_CLASS } from '@/constants/site'
 import {
   SITE_AUDIENCES_CARDS,
   SITE_AUDIENCES_LEAVE_FACTS,
@@ -26,9 +7,29 @@ import {
   SITE_AUDIENCES_TABS,
   SITE_AUDIENCES_WAYS,
 } from '@/constants/site-audiences'
+import { DOCS_SAMPLE_CONTACTS_CREATE } from '@/constants/docs-samples/contacts.generated'
+import { SiteAudiencesContact } from '@/components/site/pages/site-audiences-contact'
+import { SiteAudiencesLeave } from '@/components/site/pages/site-audiences-leave'
+import { SiteAudiencesList } from '@/components/site/pages/site-audiences-list'
+import { HomepageFactCards } from '@/components/homepage/homepage-fact-cards'
+import { HomepageQuestions } from '@/components/homepage/homepage-questions'
+import { HomepageFactList } from '@/components/homepage/homepage-fact-list'
+import { HomepageSection } from '@/components/homepage/homepage-section'
+import { HomepageFacts } from '@/components/homepage/homepage-facts'
+import { DASHBOARD_PEOPLE_TABS } from '@/constants/dashboard-tabs'
 import { Rows, SignOut, UserPlus } from '@phosphor-icons/react'
-import { m } from '@repo/messages/paraglide/messages'
+import { SiteSamples } from '@/components/site/site-samples'
+import { SiteMethods } from '@/components/site/site-methods'
+import { SITE_STEPS_REVERSED_CLASS } from '@/constants/site'
+import { SiteFigure } from '@/components/site/site-figure'
+import { SiteSteps } from '@/components/site/site-steps'
+import { SiteIntro } from '@/components/site/site-intro'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
+import { SitePage } from '@/components/site/site-page'
+import { SiteHero } from '@/components/site/site-hero'
+import { SiteBand } from '@/components/site/site-band'
+import { m } from '@repo/messages/paraglide/messages'
+import { docsPagePath } from '@/constants/docs-nav'
 
 export function SiteAudiences() {
   return (
@@ -60,7 +61,9 @@ export function SiteAudiences() {
             [DASHBOARD_PEOPLE_TABS.CONTACTS]: (
               <SiteAudiencesList tab={DASHBOARD_PEOPLE_TABS.CONTACTS} />
             ),
-            [DASHBOARD_PEOPLE_TABS.TOPICS]: <SiteAudiencesList tab={DASHBOARD_PEOPLE_TABS.TOPICS} />,
+            [DASHBOARD_PEOPLE_TABS.TOPICS]: (
+              <SiteAudiencesList tab={DASHBOARD_PEOPLE_TABS.TOPICS} />
+            ),
             [DASHBOARD_PEOPLE_TABS.PROPERTIES]: (
               <SiteAudiencesList tab={DASHBOARD_PEOPLE_TABS.PROPERTIES} />
             ),
@@ -80,7 +83,7 @@ export function SiteAudiences() {
             lead={m['site.audiences.addFigureLead']()}
             rest={m['site.audiences.addFigureRest']()}
           >
-            <SiteSamples method="contacts.create" />
+            <SiteSamples sample={DOCS_SAMPLE_CONTACTS_CREATE} />
           </SiteFigure>
           <HomepageFactList facts={SITE_AUDIENCES_WAYS} />
         </div>

@@ -1,6 +1,6 @@
 import { DASHBOARD_RECORD_COLUMNS, DASHBOARD_RECORDS } from '@/constants/dashboard'
 import { DASHBOARD_DOMAIN_LOOKS } from '@/constants/dashboard-live'
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_RESOURCES } from '@/constants/docs-resources.generated'
 import {
   HOMEPAGE_API_DOMAIN_ID,
   HOMEPAGE_CONSOLE_DOMAIN,
@@ -68,7 +68,7 @@ const unlimitedOffers = (): DashboardPlanOffer[] =>
   offers().filter((plan) => domainLimit(plan) === undefined)
 
 const domainTools = (): number =>
-  DOCS_INDEX.resources
+  DOCS_RESOURCES
     .find((resource) => resource.namespace === DASHBOARD_NAMESPACES.DOMAINS)
     ?.methods.filter((method) => Boolean(method.tool)).length ?? 0
 

@@ -1,13 +1,3 @@
-import { DASHBOARD_EXPORT_MAX_ROWS } from '@/constants/dashboard-export'
-import { DASHBOARD_SUPPRESSED_COLUMNS } from '@/constants/dashboard-lists'
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
-import { SITE_MS_PER_DAY, SITE_MS_PER_HOUR } from '@/constants/site'
-import { dashboardAgo } from '@/lib/dashboard-format'
-import { homepageCount } from '@/lib/homepage-pricing'
-import type { DashboardSuppressed } from '@/types/interfaces/dashboard-lists'
-import type { HomepageFact } from '@/types/interfaces/homepage'
-import type { SiteStep } from '@/types/interfaces/site'
-import type { SiteSuppressionsSteps } from '@/types/interfaces/site-suppressions'
 import {
   ArrowUUpLeft,
   EnvelopeSimple,
@@ -22,14 +12,24 @@ import {
   Warning,
   XCircle,
 } from '@phosphor-icons/react'
-import { APP_NAME } from '@repo/api/constants/app-config'
 import {
   DASHBOARD_REFUSALS,
   DASHBOARD_SUPPRESSION_REASONS,
 } from '@repo/api/constants/dashboard-sets'
-import { m } from '@repo/messages/paraglide/messages'
+import { DASHBOARD_SUPPRESSED_COLUMNS } from '@/constants/dashboard-suppressed-lists'
+import type { SiteSuppressionsSteps } from '@/types/interfaces/site-suppressions'
+import type { DashboardSuppressed } from '@/types/interfaces/dashboard-lists'
+import { DASHBOARD_EXPORT_MAX_ROWS } from '@/constants/dashboard-export'
+import { SITE_MS_PER_DAY, SITE_MS_PER_HOUR } from '@/constants/site'
+import type { HomepageFact } from '@/types/interfaces/homepage'
+import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
+import { APP_NAME } from '@repo/api/constants/app-config'
 import type { DataColumn } from '@repo/ui/types/types/ui'
+import type { SiteStep } from '@/types/interfaces/site'
+import { homepageCount } from '@/lib/homepage-pricing'
+import { m } from '@repo/messages/paraglide/messages'
+import { dashboardAgo } from '@/lib/dashboard-format'
 
 const agoOf = (ms: number): string => dashboardAgo(new Date(Date.now() - ms).toISOString())
 
@@ -152,11 +152,12 @@ export const SITE_SUPPRESSIONS_REFUSAL_BODY: string = JSON.stringify(
   {
     error: {
       type:
-        DOCS_INDEX.errors.find((error) => error.code === SITE_SUPPRESSIONS_REFUSAL_CODE)?.type ?? '',
+        DOCS_INDEX.errors.find((error) => error.code === SITE_SUPPRESSIONS_REFUSAL_CODE)?.type ??
+        '',
       code: SITE_SUPPRESSIONS_REFUSAL_CODE,
       message:
-        DOCS_INDEX.errors.find((error) => error.code === SITE_SUPPRESSIONS_REFUSAL_CODE)
-          ?.message ?? '',
+        DOCS_INDEX.errors.find((error) => error.code === SITE_SUPPRESSIONS_REFUSAL_CODE)?.message ??
+        '',
       requestId: SITE_SUPPRESSIONS_REFUSAL_REQUEST,
     },
   },
@@ -227,5 +228,8 @@ export const SITE_SUPPRESSIONS_QUESTIONS = (): FaqEntry[] => [
     a: m['site.suppressions.keptA']({ platform: APP_NAME }),
   },
   { q: m['site.suppressions.whoQ'](), a: m['site.suppressions.whoA']() },
-  { q: m['site.suppressions.exportQ'](), a: m['site.suppressions.exportA']({ rows: homepageCount(DASHBOARD_EXPORT_MAX_ROWS) }) },
+  {
+    q: m['site.suppressions.exportQ'](),
+    a: m['site.suppressions.exportA']({ rows: homepageCount(DASHBOARD_EXPORT_MAX_ROWS) }),
+  },
 ]

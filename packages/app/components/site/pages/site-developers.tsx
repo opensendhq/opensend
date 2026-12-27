@@ -29,7 +29,6 @@ import {
   SITE_DEVELOPERS_FILE,
   SITE_DEVELOPERS_HOOK_FILE,
   SITE_DEVELOPERS_LOGS_PATH,
-  SITE_DEVELOPERS_SEND_METHOD,
   SITE_DEVELOPERS_SIGNPOSTS,
   SITE_DEVELOPERS_STEP_IDS,
   SITE_DEVELOPERS_STEPS,
@@ -37,6 +36,7 @@ import {
 } from '@/constants/site-developers'
 import { SITE_OPERATIONS_STEP_FIGURE_CLASS } from '@/constants/site-operations'
 import { SITE_WEBHOOKS_LIMITS } from '@/constants/site-webhooks'
+import { DOCS_SAMPLE_EMAILS_SEND } from '@/constants/docs-samples/emails.generated'
 import {
   BookOpenText,
   Code,
@@ -91,7 +91,7 @@ export function SiteDevelopers() {
                 copyLabel={m['site.developers.copy']()}
               />
             ),
-            [HOMEPAGE_DOORS.REST]: <SiteSamples method={SITE_DEVELOPERS_SEND_METHOD} />,
+            [HOMEPAGE_DOORS.REST]: <SiteSamples sample={DOCS_SAMPLE_EMAILS_SEND} />,
             [HOMEPAGE_DOORS.TERMINAL]: (
               <SiteSnippet
                 code={DOCS_INDEX.snippets.cliCommands}

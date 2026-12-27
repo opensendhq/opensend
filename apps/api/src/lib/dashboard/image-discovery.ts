@@ -188,14 +188,14 @@ export const imagesNoticed = async (
 const sweptBodies = async (store: DashboardStore, workspaceId: string): Promise<unknown[]> => {
   const window = { workspaceId, limit: DASHBOARD_IMAGES_SWEEP_MAX, offset: 0 }
   const [templates, broadcasts, flows] = await Promise.all([
-    store.list(DASHBOARD_COLLECTIONS.TEMPLATES, window),
-    store.list(DASHBOARD_COLLECTIONS.BROADCASTS, window),
-    store.list(DASHBOARD_COLLECTIONS.AUTOMATION_FLOWS, window),
+    store.rows(DASHBOARD_COLLECTIONS.TEMPLATES, window),
+    store.rows(DASHBOARD_COLLECTIONS.BROADCASTS, window),
+    store.rows(DASHBOARD_COLLECTIONS.AUTOMATION_FLOWS, window),
   ])
   return [
-    ...templates.rows.flatMap((row) => (row.published ? [row, row.published] : [row])),
-    ...broadcasts.rows,
-    ...flows.rows,
+    ...templates.flatMap((row) => (row.published ? [row, row.published] : [row])),
+    ...broadcasts,
+    ...flows,
   ]
 }
 

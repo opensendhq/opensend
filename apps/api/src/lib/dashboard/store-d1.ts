@@ -17,7 +17,9 @@ import {
   DASHBOARD_SQL_MOVED_ON,
   DASHBOARD_SQL_UPDATED_PATH,
 } from '#api/constants/dashboard-sql'
+import { DASHBOARD_KEPT_COLLECTION } from '#api/constants/dashboard-trips'
 import { valuesOf } from '#api/constants/sets'
+import { keptRows } from '#api/lib/dashboard/kept-rows'
 import {
   changeIsHeavy,
   dashboardSearchText,
@@ -35,11 +37,13 @@ import type {
   DashboardQuery,
   DashboardRow,
   DashboardSeed,
+  DashboardSqlAsked,
   DashboardSqlChange,
   DashboardSqlClause,
   DashboardSqlCount,
   DashboardSqlCursor,
   DashboardSqlDatabase,
+  DashboardRemovedRecord,
   DashboardSqlInserted,
   DashboardSqlRecord,
   DashboardSqlResult,
@@ -59,7 +63,7 @@ const pathOf = (field: string): string => {
   return `'$.${field}'`
 }
 
-const fieldSql = (field: string): string => `CAST(json_extract(data, ${pathOf(field)}) AS TEXT) = ?`
+const fieldSql = (field: string): string => `json_extract(data, ${pathOf(field)}) = ?`
 
 const matchOf = (collection: DashboardCollection, query: DashboardQuery): DashboardSqlClause => {
   const parts = [DASHBOARD_SQL.SCOPE]
@@ -147,6 +151,11 @@ const totalOf = (result: DashboardSqlResult<unknown> | undefined): number =>
 
 const limitOf = (limit: number): number =>
   limit > DASHBOARD_SQL_LIMIT_MAX ? DASHBOARD_SQL_NO_LIMIT : limit
+
+const inChunks = <Item>(items: Item[], size: number): Item[][] =>
+  Array.from({ length: Math.ceil(items.length / size) }, (_, place) =>
+    items.slice(place * size, (place + 1) * size),
+  )
 
 const rawStore = (db: DashboardSqlDatabase): DashboardStore => {
   const growth = growthTally()
@@ -263,54 +272,71 @@ const rawStore = (db: DashboardSqlDatabase): DashboardStore => {
       .run()
   }
 
+  const asked = <Name extends DashboardCollection>(
+    collection: Name,
+    query: DashboardQuery,
+  ): DashboardSqlAsked<DashboardRows[Name]> => {
+    const match = matchOf(collection, query)
+    const cursor = cursorOf(collection, query)
+    const oldest = cursor ? cursor.oldest : Boolean(query.oldestFirst)
+    const order = oldest ? DASHBOARD_SQL.OLDEST : DASHBOARD_SQL.NEWEST
+    const where = cursor ? `${match.sql}${DASHBOARD_SQL.AND}${cursor.sql}` : match.sql
+    return {
+      match,
+      statement: db
+        .prepare(`${DASHBOARD_SQL.ROWS}${where}${order}`)
+        .bind(...match.values, ...(cursor?.values ?? []), limitOf(query.limit), query.offset),
+      rowsIn: (found) => {
+        const records = (found?.results ?? []) as DashboardSqlRecord[]
+        const rows = records.flatMap((record) => rowOf<DashboardRows[Name]>(record) ?? [])
+        return cursor?.backwards ? rows.toReversed() : rows
+      },
+    }
+  }
+
+  const one = async <Name extends DashboardCollection>(
+    collection: Name,
+    workspaceId: string,
+    id: string,
+  ): Promise<DashboardRows[Name] | null> =>
+    rowOf<DashboardRows[Name]>(
+      await db.prepare(DASHBOARD_SQL.ONE).bind(collection, workspaceId, id).first<DashboardSqlRecord>(),
+    )
+
   return {
     kind: DASHBOARD_STORE_KINDS.D1,
     growth,
     async list<Name extends DashboardCollection>(collection: Name, query: DashboardQuery) {
-      const match = matchOf(collection, query)
-      const cursor = cursorOf(collection, query)
-      const oldest = cursor ? cursor.oldest : Boolean(query.oldestFirst)
-      const order = oldest ? DASHBOARD_SQL.OLDEST : DASHBOARD_SQL.NEWEST
-      const where = cursor ? `${match.sql}${DASHBOARD_SQL.AND}${cursor.sql}` : match.sql
+      const { match, statement, rowsIn } = asked(collection, query)
       const [found, counted] = await db.batch([
-        db
-          .prepare(`${DASHBOARD_SQL.ROWS}${where}${order}`)
-          .bind(...match.values, ...(cursor?.values ?? []), limitOf(query.limit), query.offset),
+        statement,
         db.prepare(`${DASHBOARD_SQL.COUNT}${match.sql}`).bind(...match.values),
       ])
-      const records = (found?.results ?? []) as DashboardSqlRecord[]
-      const [count] = (counted?.results ?? []) as DashboardSqlCount[]
-      const rows = records.flatMap((record) => rowOf<DashboardRows[Name]>(record) ?? [])
-      return {
-        rows: cursor?.backwards ? rows.toReversed() : rows,
-        total: count?.total ?? 0,
-      } as DashboardPage<DashboardRows[Name]>
+      return { rows: rowsIn(found), total: totalOf(counted) } as DashboardPage<DashboardRows[Name]>
     },
-    async get<Name extends DashboardCollection>(collection: Name, workspaceId: string, id: string) {
-      return rowOf<DashboardRows[Name]>(
-        await db.prepare(DASHBOARD_SQL.ONE).bind(collection, workspaceId, id).first<DashboardSqlRecord>(),
-      )
+    async rows<Name extends DashboardCollection>(collection: Name, query: DashboardQuery) {
+      const { statement, rowsIn } = asked(collection, query)
+      return rowsIn(await statement.all<DashboardSqlRecord>())
     },
+    get: one,
+    recent: one,
     async getMany<Name extends DashboardCollection>(
       collection: Name,
       workspaceId: string,
       ids: string[],
     ) {
-      const rows: DashboardRows[Name][] = []
-      const wanted = [...new Set(ids)]
-      for (let start = 0; start < wanted.length; start += DASHBOARD_SQL_HELD_VALUES) {
-        const chunk = wanted.slice(start, start + DASHBOARD_SQL_HELD_VALUES)
-        const marks = chunk.map(() => DASHBOARD_SQL_MARK).join(DASHBOARD_SQL_LIST)
-        const answer = await db
-          .prepare(`${DASHBOARD_SQL.MANY}${marks})`)
-          .bind(collection, workspaceId, ...chunk)
-          .all<DashboardSqlRecord>()
-        for (const record of answer.results) {
-          const row = rowOf<DashboardRows[Name]>(record)
-          if (row) rows.push(row)
-        }
-      }
-      return rows
+      const answers = await Promise.all(
+        inChunks([...new Set(ids)], DASHBOARD_SQL_HELD_VALUES).map((chunk) => {
+          const marks = chunk.map(() => DASHBOARD_SQL_MARK).join(DASHBOARD_SQL_LIST)
+          return db
+            .prepare(`${DASHBOARD_SQL.MANY}${marks})`)
+            .bind(collection, workspaceId, ...chunk)
+            .all<DashboardSqlRecord>()
+        }),
+      )
+      return answers.flatMap(({ results }) =>
+        results.flatMap((record) => rowOf<DashboardRows[Name]>(record) ?? []),
+      )
     },
     async find<Name extends DashboardCollection>(collection: Name, field: string, value: string) {
       return rowOf<DashboardRows[Name]>(
@@ -405,21 +431,18 @@ const rawStore = (db: DashboardSqlDatabase): DashboardStore => {
     },
     async held(collection: DashboardCollection, workspaceId: string, field: string, values: string[]) {
       const path = pathOf(field)
-      const found: string[] = []
-      for (let start = 0; start < values.length; start += DASHBOARD_SQL_HELD_VALUES) {
-        const chunk = values.slice(start, start + DASHBOARD_SQL_HELD_VALUES)
-        const marks = chunk.map(() => DASHBOARD_SQL_MARK).join(DASHBOARD_SQL_LIST)
-        const answer = await db
-          .prepare(
-            `${DASHBOARD_SQL.HELD}${path}${DASHBOARD_SQL.HELD_FROM}json_extract(data, ${path}) IN (${marks})`,
-          )
-          .bind(collection, workspaceId, ...chunk)
-          .all<DashboardSqlValue>()
-        for (const record of answer.results) {
-          if (record.value !== null) found.push(record.value)
-        }
-      }
-      return found
+      const answers = await Promise.all(
+        inChunks(values, DASHBOARD_SQL_HELD_VALUES).map((chunk) => {
+          const marks = chunk.map(() => DASHBOARD_SQL_MARK).join(DASHBOARD_SQL_LIST)
+          return db
+            .prepare(
+              `${DASHBOARD_SQL.HELD}${path}${DASHBOARD_SQL.HELD_FROM}json_extract(data, ${path}) IN (${marks})`,
+            )
+            .bind(collection, workspaceId, ...chunk)
+            .all<DashboardSqlValue>()
+        }),
+      )
+      return answers.flatMap(({ results }) => results.flatMap(({ value }) => value ?? []))
     },
     async claimDue<Name extends DashboardCollection>(
       collection: Name,
@@ -472,7 +495,7 @@ const rawStore = (db: DashboardSqlDatabase): DashboardStore => {
     async adjustMany(
       collection: DashboardCollection,
       workspaceId: string,
-      changes: Record<string, DashboardAdjustment>,
+      changes: Record<string, DashboardAmendment>,
     ) {
       const entries = Object.entries(changes)
       const there: string[] = []
@@ -522,6 +545,18 @@ const rawStore = (db: DashboardSqlDatabase): DashboardStore => {
       const result = await db.prepare(DASHBOARD_SQL.REMOVE).bind(collection, workspaceId, id).run()
       return changesOf(result) > 0
     },
+    async removeMany(collection: DashboardCollection, workspaceId: string, ids: string[]) {
+      const answers = await Promise.all(
+        inChunks([...new Set(ids)], DASHBOARD_SQL_HELD_VALUES).map((chunk) => {
+          const marks = chunk.map(() => DASHBOARD_SQL_MARK).join(DASHBOARD_SQL_LIST)
+          return db
+            .prepare(`${DASHBOARD_SQL.REMOVE_MANY}${marks}${DASHBOARD_SQL.RETURNING_ID}`)
+            .bind(collection, workspaceId, ...chunk)
+            .all<DashboardRemovedRecord>()
+        }),
+      )
+      return answers.flatMap(({ results }) => results.map(({ id }) => id))
+    },
     async removeBefore(collection: DashboardCollection, before: number, limit: number) {
       if (!DASHBOARD_HOUSEKEEPING.some((rule) => rule.collection === collection)) return 0
       const result = await db.prepare(DASHBOARD_SQL.REMOVE_OLD).bind(collection, before, limit).run()
@@ -556,6 +591,7 @@ export const d1DashboardStore = (
   seed?: () => DashboardSeed,
 ): DashboardStore => {
   const raw = rawStore(db)
+  const kept = keptRows()
   let ready: Promise<void> | undefined
   const prepared = (): Promise<void> => {
     if (!seed) return Promise.resolve()
@@ -566,6 +602,41 @@ export const d1DashboardStore = (
     return ready
   }
 
+  const isKept = (collection: DashboardCollection): boolean =>
+    collection === DASHBOARD_KEPT_COLLECTION
+
+  const whileWriting = async <Answer>(
+    collection: DashboardCollection,
+    ids: string[],
+    write: () => Promise<Answer>,
+    rowAfter: (answer: Answer) => DashboardRow | null = () => null,
+  ): Promise<Answer> => {
+    if (!isKept(collection)) return write()
+    const writings = [...new Set(ids)].map((id) => ({ id, asked: kept.writing(id) }))
+    let after: DashboardRow | null = null
+    try {
+      const answer = await write()
+      after = rowAfter(answer)
+      return answer
+    } finally {
+      const text = after ? JSON.stringify(after) : null
+      for (const { id, asked } of writings) kept.wrote(id, asked, text)
+    }
+  }
+
+  const read = async <Name extends DashboardCollection>(
+    collection: Name,
+    workspaceId: string,
+    id: string,
+  ): Promise<DashboardRows[Name] | null> => {
+    await prepared()
+    if (!isKept(collection)) return raw.get(collection, workspaceId, id)
+    const asked = kept.asked()
+    const row = await raw.get(collection, workspaceId, id)
+    if (row) kept.keep(id, JSON.stringify(row), asked)
+    return row
+  }
+
   return {
     kind: raw.kind,
     growth: raw.growth,
@@ -573,9 +644,20 @@ export const d1DashboardStore = (
       await prepared()
       return raw.list(collection, query)
     },
-    get: async (collection, workspaceId, id) => {
+    get: read,
+    recent: async <Name extends DashboardCollection>(
+      collection: Name,
+      workspaceId: string,
+      id: string,
+    ) => {
+      const text = isKept(collection) && id === workspaceId ? kept.text(id) : null
+      return text === null
+        ? read(collection, workspaceId, id)
+        : (JSON.parse(text) as DashboardRows[Name])
+    },
+    rows: async (collection, query) => {
       await prepared()
-      return raw.get(collection, workspaceId, id)
+      return raw.rows(collection, query)
     },
     getMany: async (collection, workspaceId, ids) => {
       await prepared()
@@ -591,27 +673,39 @@ export const d1DashboardStore = (
     },
     put: async (collection, row) => {
       await prepared()
-      return raw.put(collection, row)
+      return whileWriting(collection, [row.id], () => raw.put(collection, row))
     },
     putMany: async (collection, rows) => {
       await prepared()
-      return raw.putMany(collection, rows)
+      return whileWriting(
+        collection,
+        rows.map((row) => row.id),
+        () => raw.putMany(collection, rows),
+      )
     },
     replace: async (collection, row, when) => {
       await prepared()
-      return raw.replace(collection, row, when)
+      return whileWriting(collection, [row.id], () => raw.replace(collection, row, when))
     },
     replaceMany: async (collection, rows) => {
       await prepared()
-      return raw.replaceMany(collection, rows)
+      return whileWriting(
+        collection,
+        rows.map((row) => row.id),
+        () => raw.replaceMany(collection, rows),
+      )
     },
     insert: async (collection, row) => {
       await prepared()
-      return raw.insert(collection, row)
+      return whileWriting(collection, [row.id], () => raw.insert(collection, row))
     },
     insertMany: async (collection, rows) => {
       await prepared()
-      return raw.insertMany(collection, rows)
+      return whileWriting(
+        collection,
+        rows.map((row) => row.id),
+        () => raw.insertMany(collection, rows),
+      )
     },
     held: async (collection, workspaceId, field, values) => {
       await prepared()
@@ -623,15 +717,24 @@ export const d1DashboardStore = (
     },
     adjust: async (collection, workspaceId, id, change, create) => {
       await prepared()
-      return raw.adjust(collection, workspaceId, id, change, create)
+      return whileWriting(collection, [id], () =>
+        raw.adjust(collection, workspaceId, id, change, create),
+      )
     },
     adjustMany: async (collection, workspaceId, changes) => {
       await prepared()
-      return raw.adjustMany(collection, workspaceId, changes)
+      return whileWriting(collection, Object.keys(changes), () =>
+        raw.adjustMany(collection, workspaceId, changes),
+      )
     },
     amend: async (collection, workspaceId, id, change) => {
       await prepared()
-      return raw.amend(collection, workspaceId, id, change)
+      return whileWriting(
+        collection,
+        [id],
+        () => raw.amend(collection, workspaceId, id, change),
+        (row) => row,
+      )
     },
     walk: async (collection, walk) => {
       await prepared()
@@ -639,7 +742,11 @@ export const d1DashboardStore = (
     },
     remove: async (collection, workspaceId, id) => {
       await prepared()
-      return raw.remove(collection, workspaceId, id)
+      return whileWriting(collection, [id], () => raw.remove(collection, workspaceId, id))
+    },
+    removeMany: async (collection, workspaceId, ids) => {
+      await prepared()
+      return whileWriting(collection, ids, () => raw.removeMany(collection, workspaceId, ids))
     },
     removeBefore: async (collection, before, limit) => {
       await prepared()
@@ -647,11 +754,15 @@ export const d1DashboardStore = (
     },
     removeWorkspace: async (workspaceId) => {
       await prepared()
-      return raw.removeWorkspace(workspaceId)
+      return whileWriting(DASHBOARD_KEPT_COLLECTION, [workspaceId], () =>
+        raw.removeWorkspace(workspaceId),
+      )
     },
     removeMatching: async (collection, field, value) => {
       await prepared()
-      return raw.removeMatching(collection, field, value)
+      const removed = await raw.removeMatching(collection, field, value)
+      if (isKept(collection)) kept.forget()
+      return removed
     },
   }
 }

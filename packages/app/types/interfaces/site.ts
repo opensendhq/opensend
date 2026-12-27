@@ -1,4 +1,5 @@
 import type { HomepageFact } from '@/types/interfaces/homepage'
+import type { DashboardDocsSample } from '@repo/api/types/interfaces/dashboard-docs'
 import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
 import type { ToneIconProps } from '@repo/ui/types/interfaces/tones'
 import type { Language } from '@repo/ui/types/types/docs'
@@ -99,8 +100,13 @@ export interface SiteEndStripProps {
   children: ReactNode
 }
 
+export interface SiteStatePlainProps {
+  lead: string
+  rest: string
+}
+
 export interface SiteSamplesProps {
-  method: string
+  sample: DashboardDocsSample
   answer?: boolean
   className?: string
 }

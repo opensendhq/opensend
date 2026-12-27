@@ -12,6 +12,7 @@ export function ShellNav({ groups, activeId, onSelect, 'aria-label': ariaLabel }
   return (
     <nav
       aria-label={ariaLabel}
+      data-tab-track
       className="flex flex-col gap-5"
       onKeyDown={(event) => stepFocus(event, SHELL_NAV_FOCUS_SELECTOR)}
     >

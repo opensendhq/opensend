@@ -1,19 +1,4 @@
 import {
-  DASHBOARD_PEOPLE_TABS,
-  DASHBOARD_PROPERTIES_BLANK,
-  DASHBOARD_PROPERTY_COLUMNS,
-  DASHBOARD_PROPERTY_FIELDS,
-  DASHBOARD_PROPERTY_HINTS,
-  propertyItemOf,
-  propertyValueOf,
-} from '@/constants/dashboard-people'
-import { DashboardContactPropertyEdit } from '@/components/dashboard/dashboard-contact-property-edit'
-import { m } from '@repo/messages/paraglide/messages'
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
-import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
-import { DashboardPeopleTabs } from '@/components/dashboard/dashboard-people-tabs'
-import {
   DASHBOARD_PROPERTIES_DESCRIPTION,
   DASHBOARD_PROPERTIES_SEARCH_LABEL,
   DASHBOARD_PROPERTIES_SEARCH_PLACEHOLDER,
@@ -22,6 +7,19 @@ import {
   DASHBOARD_PROPERTY_NEW_DESCRIPTION,
   DASHBOARD_PROPERTY_NEW_SUBMIT,
 } from '@/constants/dashboard-list-copy'
+import {
+  DASHBOARD_PROPERTIES_BLANK,
+  DASHBOARD_PROPERTY_COLUMNS,
+  DASHBOARD_PROPERTY_FIELDS,
+  DASHBOARD_PROPERTY_HINTS,
+  propertyItemOf,
+  propertyValueOf,
+} from '@/constants/dashboard-people'
+import { DashboardContactPropertyEdit } from '@/components/dashboard/dashboard-contact-property-edit'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
+import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
+import { DashboardPeopleTabs } from '@/components/dashboard/dashboard-people-tabs'
 import type { DashboardPropertyItem } from '@/types/interfaces/dashboard-people'
 import { DASHBOARD_PROPERTY_TYPES } from '@repo/api/constants/dashboard-people'
 import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
@@ -30,16 +28,18 @@ import { useDesignSystemCreate } from '@/hooks/use-design-system-create'
 import { DashboardPager } from '@/components/dashboard/dashboard-pager'
 import { dashboardActionsColumn } from '@/constants/dashboard-columns'
 import { DASHBOARD_ACTION_KEYS } from '@/constants/dashboard-actions'
+import { DASHBOARD_NO_MATCHES } from '@/constants/dashboard-lists'
+import { DASHBOARD_PEOPLE_TABS } from '@/constants/dashboard-tabs'
 import { PencilSimple, Plus, Trash } from '@phosphor-icons/react'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
 import { ActionButton } from '@repo/ui/components/action-button'
-import { DASHBOARD_NO_MATCHES } from '@/constants/dashboard-lists'
 import { SearchField } from '@repo/ui/components/search-field'
-import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
 import { DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
 import { useDashboardList } from '@/hooks/use-dashboard-list'
+import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
 import { DataTable } from '@repo/ui/components/data-table'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { m } from '@repo/messages/paraglide/messages'
 import { valuesOf } from '@repo/api/constants/sets'
 import { toast } from '@repo/ui/lib/toast'
 import { useMemo, useState } from 'react'

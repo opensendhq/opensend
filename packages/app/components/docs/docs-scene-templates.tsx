@@ -1,17 +1,18 @@
-import { DocsSceneKeyAction } from '@/components/docs/docs-scene-key-action'
-import { DocsScenePage } from '@/components/docs/docs-scene-page'
-import { DocsSceneWindow } from '@/components/docs/docs-scene-window'
-import { DASHBOARD_SCREENS } from '@/constants/dashboard'
 import {
   DASHBOARD_TEMPLATES_DESCRIPTION,
   DASHBOARD_TEMPLATES_SEARCH_LABEL,
   DASHBOARD_TEMPLATES_SEARCH_PLACEHOLDER,
 } from '@/constants/dashboard-list-copy'
-import { DESIGN_SYSTEM_THUMB_CARD_SAMPLES, dashboardEmpty } from '@/constants/dashboard-lists'
+import { DESIGN_SYSTEM_THUMB_CARD_SAMPLES } from '@/constants/dashboard-template-lists'
+import { DocsSceneKeyAction } from '@/components/docs/docs-scene-key-action'
 import { DOCS_SCENE_TEMPLATE_COLUMNS } from '@/constants/docs-scene-samples'
-import { DOCS_SCENE_MARKS } from '@/constants/docs-scenes'
+import { DocsSceneWindow } from '@/components/docs/docs-scene-window'
+import { DocsScenePage } from '@/components/docs/docs-scene-page'
 import type { DocsSceneTemplatesProps } from '@/types/types/docs'
+import { dashboardEmpty } from '@/constants/dashboard-lists'
 import { DataTable } from '@repo/ui/components/data-table'
+import { DOCS_SCENE_MARKS } from '@/constants/docs-scenes'
+import { DASHBOARD_SCREENS } from '@/constants/dashboard'
 import { useMemo } from 'react'
 
 export function DocsSceneTemplates({ scene, mark, step }: DocsSceneTemplatesProps) {

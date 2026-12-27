@@ -2,6 +2,7 @@ import { DOCS_FACES, DOCS_SURFACES } from '@/constants/docs'
 import { DOCS_VIEWS } from '@/constants/docs-views'
 import { docsFaceMethodPath, docsFaceMethods, docsSdkName } from '@/constants/docs-faces'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_RESOURCES } from '@/constants/docs-resources.generated'
 import { DASHBOARD_CENTS_PER_DOLLAR, DASHBOARD_LIMIT_LABELS } from '@/constants/dashboard-live'
 import { dashboardSettingsMoney } from '@/constants/dashboard-money'
 import { dashboardLimitValue } from '@/lib/dashboard-format'
@@ -58,7 +59,7 @@ const headOn = (surface: DocsSurface): string => {
 }
 
 export const docsSurfaceTable = (surface: DocsSurface): DocsTableView => {
-  const groups = DOCS_INDEX.resources.map((resource) => ({
+  const groups = DOCS_RESOURCES.map((resource) => ({
     resource,
     methods: docsFaceMethods(faceOn(surface), resource.methods),
   }))

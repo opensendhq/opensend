@@ -6,6 +6,7 @@ import type {
   DashboardSystemMail,
   DashboardTransportResult,
 } from '#api/types/interfaces/dashboard'
+import type { DashboardSendAhead } from '#api/types/interfaces/dashboard-trips'
 import type {
   DashboardPlatformClient,
   DashboardPlatformFetch,
@@ -46,7 +47,7 @@ export interface DashboardPlatform {
   client: () => Promise<DashboardPlatformClient>
   batchClient: () => Promise<DashboardPlatformClient>
   linkOf: (workspaceId: string) => Promise<DashboardPlatformLinkRow | null>
-  keyFor: (workspaceId: string) => Promise<string>
+  keyFor: (workspaceId: string, ahead?: DashboardSendAhead['link']) => Promise<string>
   hookOf: (workspaceId: string) => Promise<DashboardPlatformHook | null>
   release: (workspaceId: string) => Promise<void>
 }
@@ -67,6 +68,7 @@ export interface DashboardPlatformOptions {
 }
 
 export interface DashboardPlatformPorts {
+  link: DashboardPorts['link']
   deliver: DashboardPorts['deliver']
   scheduling: DashboardPorts['scheduling']
   suppressions: DashboardPorts['suppressions']

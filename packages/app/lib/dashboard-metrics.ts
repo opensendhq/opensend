@@ -3,22 +3,22 @@ import {
   DASHBOARD_METRICS_LOCALE,
   DASHBOARD_METRICS_TICK,
   DASHBOARD_METRICS_TODAY,
-  DASHBOARD_PERCENT,
   DASHBOARD_RATE_SCALE,
   DASHBOARD_WEEKDAY_NAMES,
   DASHBOARD_WEEKDAY_ORDER,
   DASHBOARD_WEEKDAY_TICKS,
-} from '@/constants/dashboard-live'
+} from '@/constants/dashboard-metrics-days'
 import {
   DESIGN_SYSTEM_METRICS_ALL,
   DESIGN_SYSTEM_METRICS_EVENT_LIST,
   DESIGN_SYSTEM_METRICS_EVENTS,
 } from '@/constants/design-system-metrics'
-import type { DashboardMetricsView } from '@/types/interfaces/dashboard-live'
-import type { DashboardApiMetrics } from '@/types/types/dashboard-api'
 import type { DesignSystemMetricsEvent } from '@/types/types/design-system-metrics'
-import { m } from '@repo/messages/paraglide/messages'
+import type { DashboardMetricsView } from '@/types/interfaces/dashboard-live'
 import type { StackRow, TimePoint } from '@repo/ui/types/types/analytics'
+import type { DashboardApiMetrics } from '@/types/types/dashboard-api'
+import { DASHBOARD_PERCENT } from '@/constants/dashboard-live'
+import { m } from '@repo/messages/paraglide/messages'
 
 const share = (part: number, whole: number): number => (whole > 0 ? part / whole : 0)
 

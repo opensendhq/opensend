@@ -1,16 +1,16 @@
 import { DASHBOARD_AUTOMATION_STARTER_OPTIONS } from '@/constants/dashboard-automation-starters'
+import { DASHBOARD_AUTOMATION_STATUSES } from '@repo/api/constants/dashboard-automations'
 import { DASHBOARD_FIELD_KINDS, DASHBOARD_FILTER_ALL } from '@/constants/dashboard-lists'
-import { dashboardAutomationLook } from '@/constants/dashboard-live'
 import type { DashboardAutomationItem } from '@/types/interfaces/dashboard-automations'
+import { dashboardAutomationLook } from '@/constants/dashboard-automation-looks'
 import type { DashboardCreateField } from '@/types/interfaces/dashboard-lists'
 import type { DesignSystemOption } from '@/types/interfaces/design-system'
-import { Warning } from '@phosphor-icons/react'
-import { DASHBOARD_AUTOMATION_STATUSES } from '@repo/api/constants/dashboard-automations'
+import { DATA_CELL_KINDS, DATA_HIDE_BELOWS } from '@repo/ui/constants/ui'
+import type { DataColumn } from '@repo/ui/types/types/ui'
 import { m } from '@repo/messages/paraglide/messages'
 import { Badge } from '@repo/ui/components/badge'
 import { Hint } from '@repo/ui/components/hint'
-import { DATA_CELL_KINDS, DATA_HIDE_BELOWS } from '@repo/ui/constants/ui'
-import type { DataColumn } from '@repo/ui/types/types/ui'
+import { Warning } from '@phosphor-icons/react'
 
 export const DASHBOARD_AUTOMATIONS_FILTERS = (): DesignSystemOption[] => [
   {

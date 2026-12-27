@@ -42,7 +42,7 @@ import type {
 import type { DashboardRefusal } from '#api/types/types/dashboard-sets'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { notFound, refused } from '#api/lib/dashboard/errors'
-import { everyRow, isoOf } from '#api/lib/dashboard/page'
+import { countOf, isoOf } from '#api/lib/dashboard/page'
 import { servicesOf } from '#api/lib/dashboard/services'
 import { valuesOf } from '#api/constants/sets'
 import { API_PATHS } from '#api/constants/api-paths'
@@ -50,19 +50,19 @@ import { z } from 'zod'
 
 export const workspaceRowOf = async (context: DashboardContext): Promise<DashboardWorkspaceRow> => {
   const { workspaceId } = context.actor
-  const row = await context.store.get(DASHBOARD_COLLECTIONS.WORKSPACES, workspaceId, workspaceId)
+  const row = await context.store.recent(DASHBOARD_COLLECTIONS.WORKSPACES, workspaceId, workspaceId)
   if (!row) throw notFound(DASHBOARD_OBJECTS.WORKSPACE, workspaceId)
   return periodOf(context.store, context.ports.now(), row)
 }
 
 const countedUsage = async (context: DashboardContext): Promise<Record<string, number>> => {
   const [domains, members] = await Promise.all([
-    everyRow(context, DASHBOARD_COLLECTIONS.DOMAINS),
-    everyRow(context, DASHBOARD_COLLECTIONS.MEMBERS),
+    countOf(context, DASHBOARD_COLLECTIONS.DOMAINS),
+    countOf(context, DASHBOARD_COLLECTIONS.MEMBERS),
   ])
   return {
-    [DASHBOARD_LIMIT_IDS.DOMAINS]: domains.length,
-    [DASHBOARD_LIMIT_IDS.MEMBERS]: members.length,
+    [DASHBOARD_LIMIT_IDS.DOMAINS]: domains,
+    [DASHBOARD_LIMIT_IDS.MEMBERS]: members,
   }
 }
 

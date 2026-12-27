@@ -1,6 +1,4 @@
-import { DesignSystemExample } from '@/components/design-system/design-system-example'
 import {
-  DESIGN_SYSTEM_CHART_ACCENT,
   DESIGN_SYSTEM_RANKED_ROWS,
   DESIGN_SYSTEM_SENDS_SERIES,
   DESIGN_SYSTEM_STACK_ROWS,
@@ -8,19 +6,22 @@ import {
   DESIGN_SYSTEM_TALLY_ANSWERS,
   DESIGN_SYSTEM_TALLY_YEARS,
 } from '@/constants/design-system-data'
+import { DesignSystemExample } from '@/components/design-system/design-system-example'
+import { StackedColumns } from '@repo/ui/components/analytics/stacked-columns'
+import { DESIGN_SYSTEM_CHART_ACCENT } from '@/constants/design-system-context'
 import { ActivityArea } from '@repo/ui/components/analytics/activity-area'
 import { RankedBars } from '@repo/ui/components/analytics/ranked-bars'
-import { StackedColumns } from '@repo/ui/components/analytics/stacked-columns'
+import { ChartAccentContext } from '@repo/ui/lib/chart-accent-context'
 import { StatTile } from '@repo/ui/components/analytics/stat-tile'
-import { Panel } from '@repo/ui/components/overview/panel'
 import { PixelTally } from '@repo/ui/components/pixel-tally'
-import { ChartAccentContext } from '@repo/ui/hooks/use-chart-ink'
+import { Panel } from '@repo/ui/components/overview/panel'
 
 export function DesignSystemCharts() {
   return (
     <ChartAccentContext value={DESIGN_SYSTEM_CHART_ACCENT}>
       <DesignSystemExample
-        title="Stat tiles" uses={['analytics/stat-tile']}
+        title="Stat tiles"
+        uses={['analytics/stat-tile']}
         className="bg-background"
         bodyClassName="grid items-stretch gap-4 p-4 sm:grid-cols-2 xl:grid-cols-4"
       >
@@ -30,7 +31,13 @@ export function DesignSystemCharts() {
         <StatTile label="Bounced" value="0.8%" loading />
       </DesignSystemExample>
       <DesignSystemExample
-        title="Charts" uses={['analytics/activity-area', 'analytics/stacked-columns', 'analytics/ranked-bars', 'overview/panel']}
+        title="Charts"
+        uses={[
+          'analytics/activity-area',
+          'analytics/stacked-columns',
+          'analytics/ranked-bars',
+          'overview/panel',
+        ]}
         className="bg-background"
         bodyClassName="grid items-stretch gap-4 p-4 lg:grid-cols-2"
       >

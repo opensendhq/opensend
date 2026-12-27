@@ -1,7 +1,5 @@
-import type {
-  DashboardAutomationStarter,
-  DashboardAutomationStarterIds,
-} from '@/types/interfaces/dashboard-automations'
+import { DASHBOARD_AUTOMATION_STARTER_IDS } from '@/constants/dashboard-automation-starter-ids'
+import type { DashboardAutomationStarter } from '@/types/interfaces/dashboard-automations'
 import type { DesignSystemOption } from '@/types/interfaces/design-system'
 import {
   DASHBOARD_AUTOMATION_STEP_KINDS,
@@ -15,20 +13,6 @@ import {
 } from '@repo/api/constants/dashboard-automations'
 import { DASHBOARD_CONTACT_STATUSES } from '@repo/api/constants/dashboard-sets'
 import { m } from '@repo/messages/paraglide/messages'
-
-export const DASHBOARD_AUTOMATION_STARTER_IDS: DashboardAutomationStarterIds = {
-  BLANK: 'blank',
-  WELCOME: 'welcome',
-  RECEIPT: 'receipt',
-  WIN_BACK: 'win_back',
-  WEEKLY_DIGEST: 'weekly_digest',
-  DATE_REMINDER: 'date_reminder',
-  BOUNCE_CLEANUP: 'bounce_cleanup',
-  FAILED_PAYMENT: 'failed_payment',
-  ABANDONED_CHECKOUT: 'abandoned_checkout',
-  RENEWAL_REMINDER: 'renewal_reminder',
-  CANCELLATION: 'cancellation',
-}
 
 export const DASHBOARD_AUTOMATION_STARTER_TIME: string = '09:00'
 

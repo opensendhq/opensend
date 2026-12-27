@@ -1,5 +1,4 @@
 import {
-  DASHBOARD_SETTINGS_SEE_LIMITS,
   DASHBOARD_SETTINGS_USAGE_SENDER_COLUMNS,
   dashboardSettingsCount,
 } from '@/constants/dashboard-settings'
@@ -8,30 +7,31 @@ import {
   DASHBOARD_LOADING_TITLE,
   DASHBOARD_PLAN_SUFFIX,
 } from '@/constants/dashboard-live'
-import { DashboardLimitNotice } from '@/components/dashboard/dashboard-limit-notice'
-import { DashboardUsageGroups } from '@/components/dashboard/dashboard-usage-groups'
 import { DASHBOARD_SETTINGS_TAB_IDS, dashboardSettingsPath } from '@/constants/dashboard'
+import { DASHBOARD_SETTINGS_SEE_LIMITS } from '@/constants/dashboard-settings-labels'
+import { DashboardUsageGroups } from '@/components/dashboard/dashboard-usage-groups'
+import { DashboardLimitNotice } from '@/components/dashboard/dashboard-limit-notice'
 import { dashboardPeriodOf, dashboardUsageViewOf } from '@/lib/dashboard-usage'
-import { DESIGN_SYSTEM_CHART_ACCENT } from '@/constants/design-system-data'
-import { ArrowRight, CalendarBlank } from '@phosphor-icons/react'
+import { DESIGN_SYSTEM_CHART_ACCENT } from '@/constants/design-system-context'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
-import { useDashboardServer } from '@/hooks/use-dashboard-server'
-import { m } from '@repo/messages/paraglide/messages'
-import { AnimatedNumber } from '@repo/ui/components/animated-number'
+import { ChartAccentContext } from '@repo/ui/lib/chart-accent-context'
 import { SectionHeading } from '@repo/ui/components/section-heading'
+import { AnimatedNumber } from '@repo/ui/components/animated-number'
 import { StatTile } from '@repo/ui/components/analytics/stat-tile'
-import { ChartAccentContext } from '@repo/ui/hooks/use-chart-ink'
+import { useDashboardServer } from '@/hooks/use-dashboard-server'
+import { ArrowRight, CalendarBlank } from '@phosphor-icons/react'
 import { Columns } from '@repo/ui/components/analytics/columns'
 import { skipToken, useQuery } from '@tanstack/react-query'
 import { Panel } from '@repo/ui/components/overview/panel'
 import { DataTable } from '@repo/ui/components/data-table'
 import { IconTile } from '@repo/ui/components/icon-tile'
 import { TIME_RANGES } from '@repo/api/constants/ranges'
+import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
 import { Badge } from '@repo/ui/components/badge'
-import { useMemo } from 'react'
 import { Link } from 'react-router'
+import { useMemo } from 'react'
 
 export function DashboardSettingsUsage() {
   const settingsUsageSenderColumns = useMemo(() => DASHBOARD_SETTINGS_USAGE_SENDER_COLUMNS(), [])
@@ -102,9 +102,7 @@ export function DashboardSettingsUsage() {
               />
             ))}
           </div>
-          {view?.notice ? (
-            <DashboardLimitNotice>{view.notice}</DashboardLimitNotice>
-          ) : null}
+          {view?.notice ? <DashboardLimitNotice>{view.notice}</DashboardLimitNotice> : null}
         </div>
         {view ? <DashboardUsageGroups groups={view.groups} /> : null}
         <Panel
@@ -138,7 +136,7 @@ export function DashboardSettingsUsage() {
             onRetry={() => void metrics.refetch()}
             empty={{ title: m['dashboard.settingsUsage.nothingWasSentThis']() }}
           />
-          <p className="text-muted-foreground mt-3 text-support leading-5">
+          <p className="text-muted-foreground text-support mt-3 leading-5">
             {m['dashboard.settingsUsage.countsAreInUtc']()}
           </p>
         </div>

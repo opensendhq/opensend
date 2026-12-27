@@ -1,18 +1,18 @@
-import type { DateFieldProps } from '#ui/types/interfaces/ui'
+import { loadCalendar, preloadCalendar, parseDay } from '#ui/lib/date-time-fields'
 import { Popover, PopoverContent, PopoverTrigger } from '#ui/components/popover'
 import { useCalendarPreferences } from '#ui/hooks/use-calendar-preferences'
+import { Suspense, useCallback, useMemo, useState } from 'react'
+import type { DateFieldProps } from '#ui/types/interfaces/ui'
+import { m } from '@repo/messages/paraglide/messages'
 import { CalendarBlank } from '@phosphor-icons/react'
 import { POPOVER_ALIGNS } from '#ui/constants/ui'
-import { Suspense, useCallback, useMemo, useState } from 'react'
+import type { Matcher } from 'react-day-picker'
 import { Button } from '#ui/components/button'
 import { lazyChunk } from '#ui/lib/lazy-chunk'
-import type { Matcher } from 'react-day-picker'
-import { m } from '@repo/messages/paraglide/messages'
-import { format } from 'date-fns'
 import { cn } from '#ui/lib/utils'
-import { loadCalendar, preloadCalendar, parseDay } from '#ui/lib/date-time-fields'
+import { format } from 'date-fns'
 
-const Calendar = lazyChunk(async () => ({ default: (await loadCalendar()).Calendar }))
+const Calendar = lazyChunk(loadCalendar)
 
 export const DateField = ({
   value,
@@ -70,7 +70,7 @@ export const DateField = ({
           onFocus={preloadCalendar}
           className={cn(
             'w-full justify-start gap-2 font-normal',
-            compact && 'gap-1.5 px-1.5 text-caption',
+            compact && 'text-caption gap-1.5 px-1.5',
             className,
           )}
         >

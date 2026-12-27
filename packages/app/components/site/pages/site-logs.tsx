@@ -27,6 +27,7 @@ import {
   SITE_OPERATIONS_SHORT_METHODS_CLASS,
   SITE_OPERATIONS_STEP_FIGURE_SHORT_CLASS,
 } from '@/constants/site-operations'
+import { DOCS_SAMPLE_LOGS_GET } from '@/constants/docs-samples/logs.generated'
 import { Funnel, LockKey, MagnifyingGlass } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
@@ -101,7 +102,7 @@ export function SiteLogs() {
         rest={m['site.logs.keptRest']()}
         facts={SITE_LOGS_KEPT_FACTS}
       >
-        <SiteSamples method="logs.get" className="text-foreground" />
+        <SiteSamples sample={DOCS_SAMPLE_LOGS_GET} className="text-foreground" />
       </SiteBand>
       <SiteMethods resources={['logs']} className={SITE_OPERATIONS_SHORT_METHODS_CLASS} />
       <HomepageQuestions

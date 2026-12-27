@@ -115,22 +115,25 @@ const worldOf = async (kind: string) => {
 
 const crossing = (
   store: DashboardStore,
-  after: keyof DashboardStore,
+  after: keyof DashboardStore | (keyof DashboardStore)[],
   watched: DashboardCollection,
   change: () => Promise<unknown>,
 ): DashboardStore => {
   let done = false
-  const real = store[after] as (...given: unknown[]) => Promise<unknown>
-  return {
-    ...store,
-    [after]: async (...given: unknown[]) => {
+  const crossed = (name: keyof DashboardStore) => {
+    const real = store[name] as (...given: unknown[]) => Promise<unknown>
+    return async (...given: unknown[]) => {
       const answer = await real(...given)
       if (!done && given[0] === watched) {
         done = true
         await change()
       }
       return answer
-    },
+    }
+  }
+  return {
+    ...store,
+    ...Object.fromEntries([after].flat().map((name) => [name, crossed(name)])),
   }
 }
 
@@ -177,11 +180,45 @@ const MADE: Record<string, Record<string, unknown>> = {
 }
 
 describe.each(Object.keys(STORES))('a change that crosses another one, on the %s store', (kind) => {
+  test('an email that went out is answered as sent, even when what is counted about it cannot be written', async () => {
+    const { store, mailed, call, row, workspaceId } = await worldOf(kind)
+    const failing: DashboardStore = {
+      ...store,
+      adjust: async (collection, ...given) => {
+        if (collection === 'metric_days') throw new Error('the database is away')
+        return store.adjust(collection, ...given)
+      },
+    }
+    const letter = { from: SENDER, to: 'grace@example.com', subject: 'Hello', text: 'Hi' }
+    const usual = await call('emails.send', letter)
+    const answer = await call('emails.send', letter, failing)
+    expect(mailed).toHaveLength(2)
+    expect({ status: answer.status, to: answer.to, steps: answer.events.length }).toEqual({ status: usual.status, to: usual.to, steps: usual.events.length })
+    expect((await row('emails', answer.id)).providerId).toBe('p_2_0')
+    expect((await store.list('metric_days', { workspaceId, limit: 5, offset: 0 })).rows.map((day) => day.sent)).toEqual([1])
+  })
+
+  test('a key whose time is over is not in the list and is gone from the workspace', async () => {
+    const { store, clock, call, row, workspaceId } = await worldOf(kind)
+    const key = (id: string, expiresAt: number | null) =>
+      store.put('api_keys', {
+        id, workspaceId, createdAt: clock.now, updatedAt: clock.now, name: id, access: 'full', mode: 'live', hash: `hash_${id}`, preview: id, lastUsedAt: null, domainId: null, domain: null, expiresAt,
+      })
+    await key('key_over', clock.now - 1)
+    await key('key_running', clock.now + HOUR)
+    await key('key_lasting', null)
+    const listed = await call('apiKeys.list', {})
+    expect(listed.data.map((entry: { id: string }) => entry.id).toSorted()).toEqual(['key_lasting', 'key_running'])
+    expect(listed.total).toBe(2)
+    expect(await row('api_keys', 'key_over')).toBeNull()
+  })
+
   test.each(EDITS)('%s, then %s %s: what is deleted meanwhile stays deleted', async (make, collection, change, inputOf, before) => {
     const { store, call, workspaceId, row } = await worldOf(kind)
     const { id } = await call(make, MADE[make]!)
     for (const step of before) await call(step, { id })
-    const racing = crossing(store, 'get', collection, () => store.remove(collection, workspaceId, id))
+    const gone = () => store.remove(collection, workspaceId, id)
+    const racing = crossing(store, ['get', 'getMany'], collection, gone)
     expect(await codeOf(call(change, inputOf(id), racing))).toBe('not_found')
     expect(await row(collection, id)).toBeNull()
   })
@@ -472,5 +509,41 @@ describe.each(Object.keys(STORES))('a change that crosses another one, on the %s
     expect(await confirmTwoFactor({ ...deps, store: racing }, person.id, code)).toBe('two_factor_setup_gone')
     const kept: any = (await store.findMany('two_factors', 'id', person.id))[0]
     expect(kept.confirmedAt).toBeNull()
+  })
+
+  test('of two retries that cross after the first try died, one sends and the other is told to wait', async () => {
+    const { store, clock, mailed, call } = await worldOf(kind)
+    const letter = { from: SENDER, to: 'grace@example.com', subject: 'Hello', text: 'Hi', idempotencyKey: 'order-1042' }
+    const cutOff: DashboardStore = {
+      ...store,
+      put: async (collection, row) => (collection === 'idempotency' ? row : store.put(collection, row)),
+    }
+    await call('emails.send', letter, cutOff)
+    expect(await codeOf(call('emails.send', letter))).toBe('idempotency_busy')
+    clock.now += 61_000
+    const answers: string[] = []
+    const crossed = crossing(store, 'get', 'idempotency', async () => {
+      answers.push(await codeOf(call('emails.send', letter)))
+    })
+    answers.push(await codeOf(call('emails.send', letter, crossed)))
+    expect(answers).toEqual(['done', 'idempotency_busy'])
+    expect(mailed).toHaveLength(2)
+    expect(await codeOf(call('emails.send', letter))).toBe('done')
+    expect(mailed).toHaveLength(2)
+  })
+
+  test('a key used again after its day is kept while its email is on the way', async () => {
+    const { store, clock, mailed, during, call, workspaceId } = await worldOf(kind)
+    const letter = { from: SENDER, to: 'grace@example.com', subject: 'Hello', text: 'Hi', idempotencyKey: 'daily-digest' }
+    await call('emails.send', letter)
+    clock.now += 25 * HOUR
+    const kept: number[] = []
+    during.act = async () => {
+      await store.removeBefore('idempotency', clock.now - 24 * HOUR, 100)
+      kept.push((await store.rows('idempotency', { workspaceId, limit: 5, offset: 0 })).length)
+    }
+    await call('emails.send', letter)
+    expect(mailed).toHaveLength(2)
+    expect(kept).toEqual([1])
   })
 })

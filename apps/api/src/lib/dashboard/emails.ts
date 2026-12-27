@@ -6,7 +6,6 @@ import {
   DASHBOARD_EMAIL_STATUSES,
   DASHBOARD_ERROR_CODES,
   DASHBOARD_HTTP_METHODS,
-  DASHBOARD_ID_PREFIXES,
   DASHBOARD_MODES,
   DASHBOARD_NAMESPACES,
   DASHBOARD_OBJECTS,
@@ -50,16 +49,29 @@ import { byId, dashboardTime, listOf, pageInput, windowInput } from '#api/lib/da
 import { DASHBOARD_EMAIL_SENT_DETAIL, DASHBOARD_LIMIT_IDS } from '#api/constants/dashboard'
 import { DASHBOARD_REFUSAL_DETAILS } from '#api/constants/dashboard-refusals'
 import type { DashboardHandOver } from '#api/types/interfaces/dashboard-images'
-import type { DashboardTopicLookups } from '#api/types/types/dashboard-email-topics'
+import type {
+  DashboardBatchDrafted,
+  DashboardBatchGroup,
+  DashboardDrafted,
+  DashboardDraftLookups,
+  DashboardSendAhead,
+} from '#api/types/interfaces/dashboard-trips'
 import type { DashboardMode, DashboardWebhookEvent } from '#api/types/types/dashboard-sets'
+import { afterwards } from '#api/lib/dashboard/afterwards'
+import { begun } from '#api/lib/dashboard/ask-once'
+import { draftLookups } from '#api/lib/dashboard/draft-lookups'
 import { emailEventOf, recipientsOf } from '#api/lib/dashboard/email-shape'
 import { draftOf, scheduledMoment } from '#api/lib/dashboard/email-draft'
-import { emitWebhookEvent } from '#api/lib/dashboard/webhook-delivery'
 import { isoOf, isoOrNull, pageOf } from '#api/lib/dashboard/page'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { noteDropped, noteMoved, othersNoted } from '#api/lib/dashboard/automation-cap'
 import { emailHeld, heldEmailDropped, heldEmailMoved } from '#api/lib/dashboard/email-holds'
-import { handOver, handOverMany } from '#api/lib/dashboard/hand-over'
+import {
+  handOver,
+  handOverMany,
+  linkAsked,
+  withHostedImages,
+} from '#api/lib/dashboard/hand-over'
 import { idempotent } from '#api/lib/dashboard/idempotency'
 import { sentRowsKept } from '#api/lib/dashboard/sent-rows'
 import {
@@ -75,13 +87,13 @@ import {
   sandboxOutcomeOf,
   sandboxSettling,
 } from '#api/lib/dashboard/sandbox'
+import { told, tellerOf } from '#api/lib/dashboard/teller'
 import { withTextRoom } from '#api/lib/dashboard/text-room'
 import { workspaceRowOf } from '#api/lib/dashboard/workspace'
 import { addMetric } from '#api/lib/dashboard/metrics'
 import { API_PATHS } from '#api/constants/api-paths'
 import { z } from 'zod'
 
-export { sendingDomainOf } from '#api/lib/dashboard/email-draft'
 
 export const emailEventView = z.object({
   type: z
@@ -265,20 +277,20 @@ const emailRowOf = async (context: DashboardContext, id: string): Promise<Dashbo
   return row
 }
 
-const told = (
+const emailTold = (
   context: DashboardContext,
   type: DashboardWebhookEvent,
-  row: DashboardEmailRow,
-  detail: string,
+  rows: DashboardEmailRow[],
+  detailOf: (row: DashboardEmailRow) => string,
 ): Promise<void> =>
-  emitWebhookEvent(
-    context.store,
-    context.ports,
-    row.workspaceId,
-    type,
-    context.ports.id(DASHBOARD_ID_PREFIXES.EVENT),
-    emailEventOf(row, detail),
+  told(
+    tellerOf(context),
+    context.actor.workspaceId,
+    rows.map((row) => ({ type, data: emailEventOf(row, detailOf(row)) })),
   )
+
+const linkAhead = ({ ports, actor }: DashboardContext): DashboardSendAhead['link'] =>
+  actor.mode === DASHBOARD_MODES.TEST ? undefined : linkAsked(ports, actor.workspaceId)
 
 const acceptedRow = (
   email: DashboardEmailRow,
@@ -319,16 +331,20 @@ const takenFor = async (
 const heldOrHandedOver = async (
   context: DashboardContext,
   draft: DashboardEmailDraft,
+  ahead: DashboardSendAhead,
 ): Promise<DashboardHandOver> => {
   const { letter, domain } = draft
   if (draft.held) {
     await emailHeld(context, draft)
     return { letter, handed: undefined }
   }
-  const answer = await handOver(context.store, context.ports, letter, {
-    opens: domain.openTracking,
-    clicks: domain.clickTracking,
-  })
+  const answer = await handOver(
+    context.store,
+    context.ports,
+    letter,
+    { opens: domain.openTracking, clicks: domain.clickTracking },
+    ahead,
+  )
   const { handed } = answer
   if (handed && !handed.accepted) {
     throw handed.unreachable
@@ -338,49 +354,73 @@ const heldOrHandedOver = async (
   return answer
 }
 
+const emailSettled = async (
+  context: DashboardContext,
+  { domain, held }: DashboardEmailDraft,
+  stored: DashboardEmailRow,
+  taking: DashboardEmailTaking | null,
+): Promise<void> => {
+  const { store, ports, defer } = context
+  const { scheduledAt } = stored
+  const sent = recipientsOf(stored)
+  await Promise.all([
+    held ||
+      afterwards(defer, 'email_noted', () =>
+        othersNoted(store, stored.workspaceId, [stored], ports.now()),
+      ),
+    taking && afterwards(defer, 'email_settled', () => settleEmails(store, ports, taking, sent)),
+    scheduledAt === null
+      ? stored.mode === DASHBOARD_MODES.TEST ||
+        afterwards(defer, 'email_counted', () => addMetric(context, domain.name, { sent }))
+      : emailTold(context, DASHBOARD_WEBHOOK_EVENTS.EMAIL_SCHEDULED, [stored], () =>
+          isoOf(scheduledAt),
+        ),
+  ])
+}
+
 const handedOver = async (
   context: DashboardContext,
   draft: DashboardEmailDraft,
+  link: DashboardSendAhead['link'],
 ): Promise<DashboardEmailRow> => {
   const { store, ports } = context
-  const { letter, domain } = draft
+  const { letter } = draft
   const test = letter.email.mode === DASHBOARD_MODES.TEST
+  const ahead: DashboardSendAhead = draft.held
+    ? {}
+    : { link, letters: begun(withHostedImages(store, ports, [letter])) }
   const taking = await takenFor(context, test ? 0 : recipientsOf(letter.email))
   const { letter: sent, handed } = await whileTaken(store, ports, taking, () =>
-    heldOrHandedOver(context, draft),
+    heldOrHandedOver(context, draft, ahead),
   )
   const stored = await store.put(
     DASHBOARD_COLLECTIONS.EMAILS,
     acceptedRow(sent.email, handed, ports.now()),
   )
-  if (!draft.held) await othersNoted(store, stored.workspaceId, [stored], ports.now())
-  if (taking) await settleEmails(store, ports, taking, recipientsOf(stored))
-  if (stored.scheduledAt !== null) {
-    await told(context, DASHBOARD_WEBHOOK_EVENTS.EMAIL_SCHEDULED, stored, isoOf(stored.scheduledAt))
-  } else if (!test) {
-    await addMetric(context, domain.name, { sent: recipientsOf(stored) })
-  }
+  await emailSettled(context, draft, stored, taking)
   if (test) await sandboxSettling(context, [stored])
   return stored
-}
-
-const unsentTold = async (context: DashboardContext, rows: DashboardEmailRow[]): Promise<void> => {
-  for (const row of rows) {
-    await told(
-      context,
-      DASHBOARD_WEBHOOK_EVENTS.EMAIL_FAILED,
-      row,
-      row.events.at(-1)?.detail ?? '',
-    )
-  }
 }
 
 const unsentKept = async (context: DashboardContext, rows: DashboardEmailRow[]): Promise<void> => {
   if (rows.length === 0) return
   await context.store.putMany(DASHBOARD_COLLECTIONS.EMAILS, rows)
-  const telling = unsentTold(context, rows)
-  if (!context.defer) return telling
-  context.defer(telling)
+  await emailTold(
+    context,
+    DASHBOARD_WEBHOOK_EVENTS.EMAIL_FAILED,
+    rows,
+    (row) => row.events.at(-1)?.detail ?? '',
+  )
+}
+
+const emailDrafted = async (
+  context: DashboardContext,
+  input: z.output<typeof emailSendInput>,
+): Promise<DashboardDrafted> => {
+  const lookups = draftLookups(context, [input])
+  const workspace = await workspaceRowOf(context)
+  const now = context.ports.now()
+  return { workspace, draft: await draftOf(context, input, now, workspace.replyTo ?? '', lookups) }
 }
 
 export const sendEmail = async (
@@ -388,17 +428,12 @@ export const sendEmail = async (
   input: z.output<typeof emailSendInput>,
   tracking?: DashboardSendTracking,
 ) => {
+  const link = linkAhead(context)
+  const drafting = begun(emailDrafted(context, input))
   const guard = await idempotent<DashboardEmailReceipt>(context, DASHBOARD_CALLS.SEND, input)
   if (guard.replayed) return emailViewOf(await emailRowOf(context, guard.replayed.id))
   try {
-    const workspace = await workspaceRowOf(context)
-    const draft = await draftOf(
-      context,
-      input,
-      context.ports.now(),
-      workspace.replyTo ?? '',
-      new Map(),
-    )
+    const { workspace, draft } = await drafting
     const { email } = draft.letter
     const unsent = draft.unsent !== null
     if (!unsent && email.mode === DASHBOARD_MODES.TEST) {
@@ -406,13 +441,15 @@ export const sendEmail = async (
     }
     const stored = await withTextRoom(context, charactersOf(email), async () => {
       if (!unsent) {
-        return handedOver(context, {
+        const { domain, letter } = draft
+        const going = {
           ...draft,
           domain: tracking
-            ? { ...draft.domain, openTracking: tracking.opens, clickTracking: tracking.clicks }
-            : draft.domain,
-          letter: { ...draft.letter, ...(guard.dedupe ? { dedupe: guard.dedupe } : {}) },
-        })
+            ? { ...domain, openTracking: tracking.opens, clickTracking: tracking.clicks }
+            : domain,
+          letter: { ...letter, ...(guard.dedupe ? { dedupe: guard.dedupe } : {}) },
+        }
+        return handedOver(context, going, link)
       }
       await unsentKept(context, [email])
       return email
@@ -430,14 +467,14 @@ const draftsOf = async (
   input: z.output<typeof emailBatchInput>,
   now: number,
   replyTo: string,
+  lookups: DashboardDraftLookups,
 ): Promise<DashboardBatchDrafts> => {
   const drafts: DashboardBatchDraft[] = []
   const refusals: DashboardBatchItem[] = []
-  const topics: DashboardTopicLookups = new Map()
   let room = DASHBOARD_BATCH_CHARS_MAX
   for (const [index, letter] of input.emails.entries()) {
     try {
-      const draft = await draftOf(context, letter, now, replyTo, topics)
+      const draft = await draftOf(context, letter, now, replyTo, lookups)
       const size = charactersOf(draft.letter.email)
       if (size > room) throw invalidBecause(DASHBOARD_BATCH_TOO_LARGE)
       room -= size
@@ -481,68 +518,108 @@ const unsentItem = ({ index, draft }: DashboardBatchDraft): DashboardBatchItem =
   error: { code: DASHBOARD_REFUSALS.TOPIC_OPTED_OUT, message: draft.unsent ?? '' },
 })
 
+const batchGroupsOf = (
+  { store, ports }: DashboardContext,
+  drafts: DashboardBatchDraft[],
+  dedupe: string | null,
+): DashboardBatchGroup[] =>
+  [...Map.groupBy(drafts, ({ draft }) => draft.domain.name).values()].flatMap((members) => {
+    const [first] = members
+    if (!first) return []
+    const letters = members.map(({ index, draft }) => ({
+      ...draft.letter,
+      ...(dedupe ? { dedupe: `${dedupe}${index}` } : {}),
+    }))
+    return [
+      {
+        domain: first.draft.domain,
+        members,
+        letters,
+        hosted: begun(withHostedImages(store, ports, letters)),
+      },
+    ]
+  })
+
+const groupSent = async (
+  context: DashboardContext,
+  { domain, members, letters, hosted }: DashboardBatchGroup,
+  link: DashboardSendAhead['link'],
+  counted: (count: number) => void,
+): Promise<DashboardBatchItem[]> => {
+  const { store, ports, defer, actor } = context
+  const { batch, results } = await handOverMany(
+    store,
+    ports,
+    letters,
+    { opens: domain.openTracking, clicks: domain.clickTracking },
+    { link, letters: hosted },
+  )
+  const now = ports.now()
+  const items: DashboardBatchItem[] = []
+  const accepted: DashboardEmailRow[] = []
+  members.forEach(({ index, draft }, position) => {
+    const result = results?.[position]
+    if (result && !result.accepted) {
+      items.push(refusedItem(index, result))
+      return
+    }
+    const row = acceptedRow(batch[position]?.email ?? draft.letter.email, result, now)
+    accepted.push(row)
+    items.push({ index, id: row.id, status: row.status, mode: row.mode, error: null })
+  })
+  const real = accepted.filter((row) => row.mode !== DASHBOARD_MODES.TEST)
+  const count = real.reduce((sum, row) => sum + recipientsOf(row), 0)
+  counted(count)
+  const { added, lost } = await sentRowsKept(store, accepted)
+  if (lost.length > 0 && added.length === 0) throw new Error(DASHBOARD_SENT_UNKEPT)
+  await Promise.all([
+    afterwards(defer, 'batch_noted', () => othersNoted(store, actor.workspaceId, accepted, now)),
+    count > 0 &&
+      afterwards(defer, 'batch_counted', () => addMetric(context, domain.name, { sent: count })),
+    real.length < accepted.length && sandboxSettling(context, accepted),
+  ])
+  return items
+}
+
 const batchSent = async (
   context: DashboardContext,
   drafts: DashboardBatchDraft[],
   dedupe: string | null,
-  counted: (count: number) => void,
-): Promise<DashboardBatchItem[]> => {
-  const groups = new Map<string, DashboardBatchDraft[]>()
-  for (const entry of drafts) {
-    groups.set(entry.draft.domain.name, [...(groups.get(entry.draft.domain.name) ?? []), entry])
-  }
-  const items: DashboardBatchItem[] = []
-  for (const members of groups.values()) {
-    const [first] = members
-    if (!first) continue
-    const { domain } = first.draft
-    const { batch, results } = await handOverMany(
-      context.store,
-      context.ports,
-      members.map(({ index, draft }) => ({
-        ...draft.letter,
-        ...(dedupe ? { dedupe: `${dedupe}${index}` } : {}),
-      })),
-      { opens: domain.openTracking, clicks: domain.clickTracking },
-    )
-    const now = context.ports.now()
-    const accepted: DashboardEmailRow[] = []
-    members.forEach(({ index, draft }, position) => {
-      const result = results?.[position]
-      if (result && !result.accepted) {
-        items.push(refusedItem(index, result))
-        return
-      }
-      const row = acceptedRow(batch[position]?.email ?? draft.letter.email, result, now)
-      accepted.push(row)
-      items.push({ index, id: row.id, status: row.status, mode: row.mode, error: null })
-    })
-    const real = accepted.filter((row) => row.mode !== DASHBOARD_MODES.TEST)
-    const count = real.reduce((sum, row) => sum + recipientsOf(row), 0)
-    counted(count)
-    const { added, lost } = await sentRowsKept(context.store, accepted)
-    if (lost.length > 0 && added.length === 0) throw new Error(DASHBOARD_SENT_UNKEPT)
-    await othersNoted(context.store, context.actor.workspaceId, accepted, now)
-    if (count > 0) await addMetric(context, domain.name, { sent: count })
-    if (real.length < accepted.length) await sandboxSettling(context, accepted)
-  }
-  return items
-}
-
-const batchCounted = async (
-  context: DashboardContext,
-  drafts: DashboardBatchDraft[],
-  dedupe: string | null,
   live: number,
+  link: DashboardSendAhead['link'],
 ): Promise<DashboardBatchItem[]> => {
+  const { store, ports, defer } = context
+  const groups = batchGroupsOf(context, drafts, dedupe)
   const taking = await takenFor(context, live)
+  const items: DashboardBatchItem[] = []
   let sent = 0
   try {
-    return await batchSent(context, drafts, dedupe, (count) => {
-      sent += count
-    })
+    for (const group of groups) {
+      const done = await groupSent(context, group, link, (count) => {
+        sent += count
+      })
+      items.push(...done)
+    }
+    return items
   } finally {
-    if (taking) await settleEmails(context.store, context.ports, taking, sent)
+    if (taking) {
+      await afterwards(sent < taking.count ? undefined : defer, 'batch_settled', () =>
+        settleEmails(store, ports, taking, sent),
+      )
+    }
+  }
+}
+
+const batchDrafted = async (
+  context: DashboardContext,
+  input: z.output<typeof emailBatchInput>,
+): Promise<DashboardBatchDrafted> => {
+  const lookups = draftLookups(context, input.emails)
+  const workspace = await workspaceRowOf(context)
+  const now = context.ports.now()
+  return {
+    workspace,
+    ...(await draftsOf(context, input, now, workspace.replyTo ?? '', lookups)),
   }
 }
 
@@ -550,16 +627,12 @@ export const sendBatch = async (
   context: DashboardContext,
   input: z.output<typeof emailBatchInput>,
 ): Promise<DashboardBatchAnswer> => {
+  const link = linkAhead(context)
+  const drafting = begun(batchDrafted(context, input))
   const guard = await idempotent<DashboardBatchAnswer>(context, DASHBOARD_CALLS.BATCH, input)
   if (guard.replayed) return guard.replayed
   try {
-    const workspace = await workspaceRowOf(context)
-    const { drafts, refusals } = await draftsOf(
-      context,
-      input,
-      context.ports.now(),
-      workspace.replyTo ?? '',
-    )
+    const { workspace, drafts, refusals } = await drafting
     const going = drafts.filter((entry) => entry.draft.unsent === null)
     const unsent = drafts.filter((entry) => entry.draft.unsent !== null)
     const asked = (mode: DashboardMode): number =>
@@ -569,7 +642,8 @@ export const sendBatch = async (
     refuseWhenSandboxSpent(workspace, asked(DASHBOARD_MODES.TEST))
     const characters = drafts.reduce((sum, { draft }) => sum + charactersOf(draft.letter.email), 0)
     const accepted = await withTextRoom(context, characters, async () => {
-      const sent = await batchCounted(context, going, guard.dedupe, asked(DASHBOARD_MODES.LIVE))
+      const live = asked(DASHBOARD_MODES.LIVE)
+      const sent = await batchSent(context, going, guard.dedupe, live, link)
       await unsentKept(
         context,
         unsent.map((entry) => entry.draft.letter.email),
@@ -598,12 +672,12 @@ const scheduledRowOf = async (
   context: DashboardContext,
   id: string,
 ): Promise<DashboardEmailRow> => {
-  const row = await emailRowOf(context, id)
   const { domainId, workspaceId } = context.actor
-  if (domainId) {
-    const own = await context.store.get(DASHBOARD_COLLECTIONS.DOMAINS, workspaceId, domainId)
-    if (own?.name !== row.domain) throw refused(DASHBOARD_REFUSALS.KEY_DOMAIN)
-  }
+  const [row, own] = await Promise.all([
+    emailRowOf(context, id),
+    domainId ? context.store.get(DASHBOARD_COLLECTIONS.DOMAINS, workspaceId, domainId) : null,
+  ])
+  if (domainId && own?.name !== row.domain) throw refused(DASHBOARD_REFUSALS.KEY_DOMAIN)
   if (row.status !== DASHBOARD_EMAIL_STATUSES.SCHEDULED) {
     throw refused(DASHBOARD_REFUSALS.EMAIL_NOT_SCHEDULED)
   }
@@ -642,17 +716,27 @@ export const cancelEmail = async (context: DashboardContext, input: z.output<typ
     },
   )
   if (!stored) throw refused(DASHBOARD_REFUSALS.EMAIL_NOT_SCHEDULED)
-  await heldEmailDropped(context.store, context.ports, row)
-  await noteDropped(context.store, stored, now)
-  await dropSandboxRun(context.store, row)
-  await uncountEmail(context.store, context.ports, row, recipientsOf(row))
-  await told(
+  await Promise.all([
+    heldEmailDropped(context.store, context.ports, row),
+    noteDropped(context.store, stored, now),
+    dropSandboxRun(context.store, row),
+    uncountEmail(context.store, context.ports, row, recipientsOf(row)),
+  ])
+  await emailTold(
     context,
     DASHBOARD_WEBHOOK_EVENTS.EMAIL_CANCELED,
-    stored,
-    DASHBOARD_EMAIL_CANCELED_DETAIL,
+    [stored],
+    () => DASHBOARD_EMAIL_CANCELED_DETAIL,
   )
   return emailViewOf(stored)
+}
+
+const playedLater = async (
+  { store, ports }: DashboardContext,
+  email: DashboardEmailRow,
+): Promise<void> => {
+  if (await heldEmailMoved(store, ports, email)) return
+  await moveSandboxRun(store, ports, email)
 }
 
 export const moveEmail = async (
@@ -684,11 +768,11 @@ export const moveEmail = async (
     },
   )
   if (!stored) throw refused(DASHBOARD_REFUSALS.EMAIL_NOT_SCHEDULED)
-  if (!(await heldEmailMoved(context.store, context.ports, stored))) {
-    await moveSandboxRun(context.store, context.ports, stored)
-  }
-  await noteMoved(context.store, stored, now)
-  await told(context, DASHBOARD_WEBHOOK_EVENTS.EMAIL_SCHEDULED, stored, isoOf(at))
+  await Promise.all([
+    playedLater(context, stored),
+    noteMoved(context.store, stored, now),
+  ])
+  await emailTold(context, DASHBOARD_WEBHOOK_EVENTS.EMAIL_SCHEDULED, [stored], () => isoOf(at))
   return emailViewOf(stored)
 }
 

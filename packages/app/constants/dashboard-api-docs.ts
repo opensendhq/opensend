@@ -1,18 +1,18 @@
 import { DASHBOARD_SCREENS } from '@/constants/dashboard'
 import { DESIGN_SYSTEM_API_LANGUAGES } from '@/constants/design-system-api'
 import { DOCS_PAGE_AUTOMATIONS } from '@/constants/docs-pages-automations'
-import {
-  DOCS_PAGE_BROADCASTS,
-  DOCS_PAGE_DOMAINS,
-  DOCS_PAGE_RECEIVING,
-  DOCS_PAGE_SENDING,
-  DOCS_PAGE_SUPPRESSIONS,
-  DOCS_PAGE_TEMPLATES,
-  DOCS_PAGE_WEBHOOKS,
-} from '@/constants/docs-pages-guides'
+import { DOCS_PAGE_BROADCASTS } from '@/constants/docs-pages-broadcasts'
+import { DOCS_PAGE_DOMAINS } from '@/constants/docs-pages-domains'
+import { DOCS_PAGE_RECEIVING } from '@/constants/docs-pages-receiving'
+import { DOCS_PAGE_SENDING } from '@/constants/docs-pages-sending'
+import { DOCS_PAGE_SUPPRESSIONS } from '@/constants/docs-pages-suppressions'
+import { DOCS_PAGE_TEMPLATES } from '@/constants/docs-pages-templates'
+import { DOCS_PAGE_WEBHOOKS } from '@/constants/docs-pages-webhooks'
 import { DOCS_PAGE_CLI } from '@/constants/docs-pages-cli'
-import { DOCS_PAGE_API, DOCS_PAGE_MCP, DOCS_PAGE_SDK } from '@/constants/docs-pages-reference'
-import { DOCS_PAGE_AUTHENTICATION } from '@/constants/docs-pages-start'
+import { DOCS_PAGE_API } from '@/constants/docs-pages-api'
+import { DOCS_PAGE_MCP } from '@/constants/docs-pages-mcp'
+import { DOCS_PAGE_SDK } from '@/constants/docs-pages-sdk'
+import { DOCS_PAGE_AUTHENTICATION } from '@/constants/docs-pages-authentication'
 import type { DocsPage } from '@/types/interfaces/docs'
 import type { DesignSystemApiLanguage } from '@/types/types/design-system-api'
 

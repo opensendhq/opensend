@@ -259,7 +259,7 @@ if (origin) {
         const link = safe(`${origin}${blogPostPath(post)}`)
         return [
           '    <item>',
-          `      <title>${safe(post.title())}</title>`,
+          `      <title>${safe(post.title)}</title>`,
           `      <link>${link}</link>`,
           `      <guid isPermaLink="true">${link}</guid>`,
           `      <pubDate>${new Date(`${post.published}${BLOG_DAY_START}`).toUTCString()}</pubDate>`,
@@ -267,7 +267,7 @@ if (origin) {
           ...[...blogTopicsFor(post), ...blogTagsFor(post)].map(
             (group) => `      <category>${safe(group.label())}</category>`,
           ),
-          `      <description>${safe(post.description())}</description>`,
+          `      <description>${safe(post.description)}</description>`,
           '    </item>',
         ]
       }),

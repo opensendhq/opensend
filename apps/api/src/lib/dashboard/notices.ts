@@ -19,7 +19,6 @@ import {
   DASHBOARD_NOTICE_LEASE_MS,
   DASHBOARD_NOTICE_LETTERS,
   DASHBOARD_NOTICE_MARK_JOIN,
-  DASHBOARD_NOTICE_NEAR_SHARE,
   DASHBOARD_NOTICE_NUMBER_LOCALE,
   DASHBOARD_NOTICE_PERIODS,
   DASHBOARD_NOTICE_RENEWAL_AHEAD_MS,
@@ -43,6 +42,7 @@ import {
   dashboardNoticeTeam,
   dashboardNoticeTeamOf,
 } from '#api/constants/dashboard-notices'
+import { DASHBOARD_NOTICE_NEAR_SHARE } from '#api/constants/dashboard-notice-marks'
 import {
   DASHBOARD_PLANS,
   dashboardPlanAbove,
@@ -106,18 +106,16 @@ export const noticeRoomier = (
   return dashboardNoticeNextPlan(next.name, limit === undefined ? null : noticeCount(limit), what)
 }
 
-export const noticeTeamOf = async (
+export const noticeTeamOf = (
   store: DashboardStore,
   workspaceId: string,
 ): Promise<DashboardMemberRow[]> =>
-  (
-    await store.list(DASHBOARD_COLLECTIONS.MEMBERS, {
-      workspaceId,
-      filters: { status: DASHBOARD_MEMBER_STATUSES.ACTIVE },
-      limit: Number.MAX_SAFE_INTEGER,
-      offset: 0,
-    })
-  ).rows
+  store.rows(DASHBOARD_COLLECTIONS.MEMBERS, {
+    workspaceId,
+    filters: { status: DASHBOARD_MEMBER_STATUSES.ACTIVE },
+    limit: Number.MAX_SAFE_INTEGER,
+    offset: 0,
+  })
 
 export const noticeManagers = (team: DashboardMemberRow[]): DashboardMemberRow[] =>
   team.filter(
@@ -149,12 +147,12 @@ const switchedOffBy = async (
 ): Promise<string[]> => {
   const switched = DASHBOARD_NOTICE_SWITCHED[kind]
   if (!switched) return []
-  const members = await store.list(DASHBOARD_COLLECTIONS.MEMBERS, {
+  const members = await store.rows(DASHBOARD_COLLECTIONS.MEMBERS, {
     workspaceId,
     limit: Number.MAX_SAFE_INTEGER,
     offset: 0,
   })
-  return members.rows
+  return members
     .filter((member) => member.notices?.[switched] === false)
     .map((member) => addressOf(member.email))
 }
@@ -400,7 +398,7 @@ export const withdrawalNoticed = async (
   by: string | null,
 ): Promise<void> => {
   try {
-    const workspace = await store.get(
+    const workspace = await store.recent(
       DASHBOARD_COLLECTIONS.WORKSPACES,
       invitation.workspaceId,
       invitation.workspaceId,

@@ -1,7 +1,8 @@
 import { SiteSecurityMark } from '@/components/site/pages/site-security-mark'
 import { SiteSecurityScopeName } from '@/components/site/pages/site-security-scope-name'
+import { DOCS_FACTS } from '@/constants/docs-facts.generated'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
-import { siteContactPath } from '@/constants/site-contact-form'
+import { siteContactPath } from '@/constants/site-contact-path'
 import { SITE_OPERATIONS_LIST_FORMAT } from '@/constants/site-operations'
 import type { HomepageFact } from '@/types/interfaces/homepage'
 import type { SiteSecurityHolder, SiteSecurityRule, SiteSecurityViews } from '@/types/interfaces/site-security'
@@ -97,7 +98,7 @@ export const SITE_SECURITY_CAP_MINUTES: number =
   DASHBOARD_CODE_WINDOW_MS / SITE_SECURITY_MS_PER_MINUTE
 
 export const SITE_SECURITY_FRESH_MINUTES: number =
-  DOCS_INDEX.sdk.toleranceSeconds / SITE_SECURITY_SECONDS_PER_MINUTE
+  DOCS_FACTS.sdk.toleranceSeconds / SITE_SECURITY_SECONDS_PER_MINUTE
 
 export const SITE_SECURITY_SIGNATURE: string = `${DASHBOARD_WEBHOOK_SIGN.name}-${DASHBOARD_HASH}`
 
@@ -243,7 +244,7 @@ export const SITE_SECURITY_FACTS: HomepageFact[] = [
     title: () =>
       m['site.security.factRolesTitle']({
         roles: Object.keys(DASHBOARD_MEMBER_ROLES).length,
-        scopes: DOCS_INDEX.scopes.length,
+        scopes: DOCS_FACTS.counts.scopes,
       }),
     line: () => m['site.security.factRolesLine'](),
   },
@@ -257,7 +258,7 @@ export const SITE_SECURITY_ROLES: HomepageFact[] = [
     line: () =>
       m['site.security.ownerLine']({
         count: siteSecurityHeld(DASHBOARD_MEMBER_ROLES.OWNER),
-        total: DOCS_INDEX.scopes.length,
+        total: DOCS_FACTS.counts.scopes,
       }),
   },
   {
@@ -267,7 +268,7 @@ export const SITE_SECURITY_ROLES: HomepageFact[] = [
     line: () =>
       m['site.security.adminLine']({
         count: siteSecurityHeld(DASHBOARD_MEMBER_ROLES.ADMIN),
-        total: DOCS_INDEX.scopes.length,
+        total: DOCS_FACTS.counts.scopes,
       }),
   },
   {
@@ -277,7 +278,7 @@ export const SITE_SECURITY_ROLES: HomepageFact[] = [
     line: () =>
       m['site.security.memberLine']({
         count: siteSecurityHeld(DASHBOARD_MEMBER_ROLES.MEMBER),
-        total: DOCS_INDEX.scopes.length,
+        total: DOCS_FACTS.counts.scopes,
       }),
   },
   {
@@ -287,7 +288,7 @@ export const SITE_SECURITY_ROLES: HomepageFact[] = [
     line: () =>
       m['site.security.viewerLine']({
         count: siteSecurityHeld(DASHBOARD_MEMBER_ROLES.VIEWER),
-        total: DOCS_INDEX.scopes.length,
+        total: DOCS_FACTS.counts.scopes,
       }),
   },
 ]
@@ -329,7 +330,7 @@ export const SITE_SECURITY_HOOK_FACTS: HomepageFact[] = [
     id: 'signed',
     icon: Signature,
     title: () => m['site.security.hooksSignedTitle']({ algorithm: SITE_SECURITY_SIGNATURE }),
-    line: () => m['site.security.hooksSignedLine']({ header: DOCS_INDEX.sdk.signatureHeader }),
+    line: () => m['site.security.hooksSignedLine']({ header: DOCS_FACTS.sdk.signatureHeader }),
   },
   {
     id: 'public',

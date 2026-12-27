@@ -1,4 +1,5 @@
 import { SITE_RENDER_INLINE_BYTES } from '@repo/app/constants/site-render'
+import { loadSitePage } from '@repo/app/lib/site-page-warm'
 import { scriptsLast } from '@repo/app/lib/site-render'
 import { renderToReadableStream } from 'react-dom/server.browser'
 import type { EntryContext } from 'react-router'
@@ -10,6 +11,7 @@ export default async function handleRequest(
   responseHeaders: Headers,
   routerContext: EntryContext,
 ) {
+  await loadSitePage(new URL(request.url).pathname)
   const body = await renderToReadableStream(
     <ServerRouter context={routerContext} url={request.url} />,
     { progressiveChunkSize: SITE_RENDER_INLINE_BYTES },

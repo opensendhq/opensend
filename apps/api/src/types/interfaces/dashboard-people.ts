@@ -88,6 +88,16 @@ export interface DashboardMembersQuery {
   offset: number
 }
 
+export interface DashboardContactRoom {
+  left: boolean
+  limit: number | undefined
+}
+
+export interface DashboardContactPlacing {
+  row: DashboardContactRow | null
+  full: boolean
+}
+
 export interface DashboardMembersPage extends DashboardPage<DashboardContactRow> {
   read: number
   places?: number[]

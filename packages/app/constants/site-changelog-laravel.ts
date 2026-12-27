@@ -5,7 +5,7 @@ import {
 } from '@/constants/site-changelog-sets'
 import type { SiteChangelogRelease } from '@/types/interfaces/site-changelog'
 import type { DashboardDocsLaravelFacts } from '@repo/api/types/interfaces/dashboard-docs'
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_FACTS } from '@/constants/docs-facts.generated'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { PRODUCT_NAME, PRODUCT_PHP_NAMESPACE } from '@repo/api/constants/product-config'
 import { SDK_PHP_CLIENT } from '@repo/api/constants/sdk-php'
@@ -14,7 +14,7 @@ import { fillPath } from '@repo/api/constants/paths'
 
 const docs = (topic: string): string => fillPath(APP_PATHS.DOCS_TOPIC, { topic })
 
-const laravel: DashboardDocsLaravelFacts = DOCS_INDEX.laravel
+const laravel: DashboardDocsLaravelFacts = DOCS_FACTS.laravel
 
 export const SITE_CHANGELOG_LARAVEL: SiteChangelogRelease[] = [
   {

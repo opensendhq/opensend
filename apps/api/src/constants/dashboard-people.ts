@@ -1,3 +1,4 @@
+import { DASHBOARD_LIMIT_IDS, DASHBOARD_USAGE_FIELD } from '#api/constants/dashboard'
 import type {
   DashboardPropertyTypes,
   DashboardTopicChoices,
@@ -8,6 +9,8 @@ import type {
   DashboardPropertyType,
   DashboardUnsubscribeReason,
 } from '#api/types/types/dashboard-people'
+
+export const DASHBOARD_CONTACTS_FIELD: string = `${DASHBOARD_USAGE_FIELD}.${DASHBOARD_LIMIT_IDS.CONTACTS}`
 
 export const DASHBOARD_TOPIC_CHOICES: DashboardTopicChoices = {
   OPT_IN: 'opt_in',

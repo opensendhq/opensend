@@ -1,12 +1,3 @@
-import { DashboardLogReason } from '@/components/dashboard/dashboard-log-reason'
-import { DashboardLogTitle } from '@/components/dashboard/dashboard-log-title'
-import { DashboardMissing } from '@/components/dashboard/dashboard-missing'
-import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
-import {
-  DASHBOARD_JSON_INDENT,
-  DASHBOARD_LIST_LIMIT,
-  DASHBOARD_PAGE_STACK_CLASS,
-} from '@/constants/dashboard-live'
 import {
   DASHBOARD_LOG_DESCRIPTION,
   DASHBOARD_LOG_EYEBROW,
@@ -14,15 +5,21 @@ import {
   DASHBOARD_LOG_TARGETS,
   dashboardLogTargetHref,
 } from '@/constants/dashboard-logs'
-import { logDetailsOf } from '@/lib/dashboard-rows'
-import { ArrowUpRight } from '@phosphor-icons/react'
+import { DASHBOARD_JSON_INDENT, DASHBOARD_PAGE_STACK_CLASS } from '@/constants/dashboard-live'
+import { DashboardLogReason } from '@/components/dashboard/dashboard-log-reason'
+import { DashboardLogTitle } from '@/components/dashboard/dashboard-log-title'
+import { DashboardMissing } from '@/components/dashboard/dashboard-missing'
+import { DASHBOARD_LIST_LIMIT } from '@/constants/dashboard-list-windows'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
-import { m } from '@repo/messages/paraglide/messages'
-import { Button } from '@repo/ui/components/button'
-import { CodeFigure } from '@repo/ui/components/code-figure'
-import { PropertyList } from '@repo/ui/components/property-list'
+import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
 import { SectionHeading } from '@repo/ui/components/section-heading'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
+import { PropertyList } from '@repo/ui/components/property-list'
+import { CodeFigure } from '@repo/ui/components/code-figure'
+import { logDetailsOf } from '@/lib/dashboard-log-rows'
+import { m } from '@repo/messages/paraglide/messages'
+import { ArrowUpRight } from '@phosphor-icons/react'
+import { Button } from '@repo/ui/components/button'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 
@@ -52,9 +49,7 @@ export function DashboardLog() {
     <ShellPage
       eyebrow={DASHBOARD_LOG_EYEBROW()}
       description={DASHBOARD_LOG_DESCRIPTION()}
-      title={
-        <DashboardLogTitle log={data} />
-      }
+      title={<DashboardLogTitle log={data} />}
       actions={
         touched && target ? (
           <Button asChild size="sm" variant="outline">
@@ -72,7 +67,10 @@ export function DashboardLog() {
           <PropertyList items={data ? logDetailsOf(data, keyName) : []} />
         </div>
         <div>
-          <SectionHeading title={m['dashboard.log.json']()} description={m['dashboard.log.theLogAsThe']()} />
+          <SectionHeading
+            title={m['dashboard.log.json']()}
+            description={m['dashboard.log.theLogAsThe']()}
+          />
           <CodeFigure
             code={data ? JSON.stringify(data, null, DASHBOARD_JSON_INDENT) : ''}
             plain

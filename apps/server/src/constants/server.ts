@@ -14,6 +14,7 @@ import { PRODUCT_SERVER_VERSION } from '@repo/api/constants/server-package'
 import type { DashboardEnv } from '@repo/api/types/interfaces/dashboard'
 import type {
   ServerCommands,
+  ServerEncodings,
   ServerEngineEnvNames,
   ServerEnvNames,
   ServerLogLevels,
@@ -245,13 +246,16 @@ export const SERVER_PRIVATE_DIR_MODE: number = 0o700
 export const SERVER_PRIVATE_FILE_MODE: number = 0o600
 
 export const SERVER_PRAGMAS: string[] = [
+  'PRAGMA busy_timeout = 5000',
   'PRAGMA journal_mode = WAL',
   'PRAGMA synchronous = NORMAL',
   'PRAGMA foreign_keys = ON',
-  'PRAGMA busy_timeout = 5000',
+  'PRAGMA cache_size = -65536',
 ]
 
 export const SERVER_SCHEDULE_MS: number = 60_000
+
+export const SERVER_IDLE_SECONDS: number = 255
 
 export const SERVER_STOP_GRACE_MS: number = 10_000
 
@@ -269,11 +273,51 @@ export const SERVER_API_DISCOVERY: string[] = [
 
 export const SERVER_SITE_METHODS: string[] = ['GET', 'HEAD']
 
+export const SERVER_ENCODINGS: ServerEncodings = {
+  BROTLI: 'br',
+  GZIP: 'gzip',
+}
+
+export const SERVER_ENCODINGS_HEADER: string = 'accept-encoding'
+
+export const SERVER_ENCODING_HEADER: string = 'content-encoding'
+
+export const SERVER_TYPE_HEADER: string = 'content-type'
+
+export const SERVER_LENGTH_HEADER: string = 'content-length'
+
+export const SERVER_FILE_HEADER: string = 'content-disposition'
+
+export const SERVER_VARIES_HEADER: string = 'vary'
+
+export const SERVER_VARIES: string = 'Accept-Encoding'
+
+export const SERVER_TAG_HEADER: string = 'etag'
+
+export const SERVER_HELD_TAGS_HEADER: string = 'if-none-match'
+
+export const SERVER_WEAK_TAG: RegExp = /^W\//
+
+export const SERVER_REFUSED_ENCODING: RegExp = /;\s*q=0(?:\.0{0,3})?$/
+
+export const SERVER_PACKED_SUFFIX: string = '.br'
+
+export const SERVER_PACKED_FILE: RegExp = /\.(?:css|html|js|json|svg|txt|webmanifest|xml)$/
+
+export const SERVER_PACKED_ANSWER: RegExp = /^application\/json\b/i
+
+export const SERVER_PACKED_MIN_BYTES: number = 1024
+
 export const SERVER_CACHE_ASSETS: string = 'public, max-age=31536000, immutable'
 
 export const SERVER_CACHE_PAGE: string = 'no-cache'
 
-export const SERVER_SHARED_HEADERS: Record<string, string> = { 'Access-Control-Allow-Origin': '*' }
+export const SERVER_CACHE_SHARED: string = 'public, max-age=86400, stale-while-revalidate=604800'
+
+export const SERVER_SHARED_HEADERS: Record<string, string> = {
+  'Access-Control-Allow-Origin': '*',
+  'Cache-Control': SERVER_CACHE_SHARED,
+}
 
 export const SERVER_SITE_HEADERS: Record<string, string> = {
   [DASHBOARD_NO_SNIFF_HEADER]: DASHBOARD_NO_SNIFF,

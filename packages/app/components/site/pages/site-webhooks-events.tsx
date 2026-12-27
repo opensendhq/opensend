@@ -1,5 +1,6 @@
 import { DocsText } from '@/components/docs/docs-text'
 import { SiteSnippet } from '@/components/site/site-snippet'
+import { DOCS_FACTS } from '@/constants/docs-facts.generated'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { SITE_STEPS_CLASS } from '@/constants/site'
 import { SITE_WEBHOOKS_EVENT_MS } from '@/constants/site-webhooks'
@@ -15,7 +16,7 @@ export function SiteWebhooksEvents() {
   const stage = useRef<HTMLDivElement>(null)
   const alive = useAliveValue(stage)
   const [chosen, setChosen] = useState<string | null>(null)
-  const turn = useCycle(DOCS_INDEX.events.length, SITE_WEBHOOKS_EVENT_MS, alive && !chosen)
+  const turn = useCycle(DOCS_FACTS.counts.events, SITE_WEBHOOKS_EVENT_MS, alive && !chosen)
   const open =
     DOCS_INDEX.events.find((event) => event.type === chosen) ??
     DOCS_INDEX.events[turn] ??

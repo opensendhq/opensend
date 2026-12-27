@@ -7,7 +7,7 @@ export const DESIGN_SYSTEM_USES_PATTERN: RegExp = /uses=\{\[([^\]]*)\]\}/g
 export const DESIGN_SYSTEM_QUOTED_PATTERN: RegExp = /'([^']+)'/g
 
 export const DESIGN_SYSTEM_EXPORT_DECLARATION_PATTERN: RegExp =
-  /^export (?:async )?(?:function|const) ([A-Za-z0-9_]+)/gm
+  /^export (?:async )?(?:function|const|class) ([A-Za-z0-9_]+)/gm
 
 export const DESIGN_SYSTEM_EXPORT_LIST_PATTERN: RegExp = /^export \{([^}]*)\}/gm
 

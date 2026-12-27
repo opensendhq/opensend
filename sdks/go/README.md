@@ -142,10 +142,13 @@ the other way round. The address must be `https`, or plain `http` on this comput
   gives back the JSON the API sent.
 - `emails.send`, `emails.batch` and `events.send` take an `IdempotencyKey`: a repeat with the
   same key answers with the first result and sends nothing twice.
-- Each call is one request, and it is sent again only when you turn retries on (see Retries): it opens a connection for each call
-  and follows no redirect. An `*http.Client` of your own keeps its transport, with its redirects
-  turned off. `client.Emails.Send` is `POST /v1/emails`. The docs show every method over REST, in
-  every SDK, as a command and as an MCP tool.
+- Each call is one request, and it is sent again only when you turn retries on (see Retries).
+  `client.Emails.Send` is `POST /v1/emails`. The docs show every method over REST, in every SDK,
+  as a command and as an MCP tool.
+- The clients of a program share connections, which stay open for 30 seconds after a call, so
+  only the first call waits for a new one. When a connection drops, Go may ask for a read again,
+  and a call that changes something is never sent twice. No redirect is followed. An
+  `*http.Client` of your own keeps its transport, with its redirects turned off.
 - A client is safe to share between goroutines: make one and use it everywhere.
 
 ## Errors

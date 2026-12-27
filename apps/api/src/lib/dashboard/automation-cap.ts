@@ -13,7 +13,7 @@ import {
   dashboardCapReached,
   dashboardCapWait,
 } from '#api/constants/dashboard-automations'
-import { DASHBOARD_LOG_SCOPE } from '#api/constants/dashboard'
+import { DASHBOARD_LOG_SCOPE, DASHBOARD_ROW_WRITE_TRIES } from '#api/constants/dashboard'
 import { DASHBOARD_SCHEDULE_MAX_MS } from '#api/constants/dashboard-emails'
 import {
   DASHBOARD_COLLECTIONS,
@@ -22,16 +22,22 @@ import {
 } from '#api/constants/dashboard-sets'
 import { durationMs } from '#api/lib/dashboard/automation-time'
 import { isoOf } from '#api/lib/dashboard/page'
+import { movedOnAt } from '#api/lib/dashboard/row-text'
 import { createLog } from '#api/lib/log'
 import type {
   DashboardAutomationSend,
+  DashboardAutomationSendsRow,
   DashboardCapNote,
   DashboardCapPrior,
   DashboardFrequencyCap,
   DashboardStepFrame,
   DashboardStepResult,
 } from '#api/types/interfaces/dashboard-automations'
-import type { DashboardEmailRow, DashboardStore } from '#api/types/interfaces/dashboard'
+import type {
+  DashboardAmendment,
+  DashboardEmailRow,
+  DashboardStore,
+} from '#api/types/interfaces/dashboard'
 import type { DashboardCapScope } from '#api/types/types/dashboard-automations'
 
 const log = createLog(DASHBOARD_LOG_SCOPE)
@@ -104,29 +110,34 @@ const sendsChanged = async (
   change: (sent: DashboardAutomationSend[], address: string) => DashboardAutomationSend[] | null,
   now: number,
 ): Promise<void> => {
-  const ids = [...new Set(addresses.map(addressOf))].filter(Boolean)
-  if (ids.length === 0) return
-  const held = new Map(
-    (await store.getMany(DASHBOARD_COLLECTIONS.AUTOMATION_SENDS, workspaceId, ids)).map((row) => [
-      row.id,
-      row,
-    ]),
-  )
-  const rows = ids.flatMap((id) => {
-    const row = held.get(id)
-    const next = change(row?.sent ?? [], id)
-    if (next === null) return []
-    return [
-      {
-        id,
-        workspaceId,
-        createdAt: row?.createdAt ?? now,
-        updatedAt: now,
-        sent: keptSends(next, now),
-      },
-    ]
-  })
-  if (rows.length > 0) await store.putMany(DASHBOARD_COLLECTIONS.AUTOMATION_SENDS, rows)
+  const collection = DASHBOARD_COLLECTIONS.AUTOMATION_SENDS
+  let left = [...new Set(addresses.map(addressOf))].filter(Boolean)
+  for (let tries = DASHBOARD_ROW_WRITE_TRIES; tries > 0 && left.length > 0; tries -= 1) {
+    const rows = await store.getMany(collection, workspaceId, left)
+    const held = new Map(rows.map((row) => [row.id, row]))
+    const fresh: DashboardAutomationSendsRow[] = []
+    const changes: Record<string, DashboardAmendment> = {}
+    for (const id of left) {
+      const row = held.get(id)
+      const next = change(row?.sent ?? [], id)
+      if (next === null) continue
+      const sent = keptSends(next, now)
+      if (!row) fresh.push({ id, workspaceId, createdAt: now, updatedAt: now, sent })
+      else {
+        const still = tries > 1 ? { when: { updatedAt: row.updatedAt } } : {}
+        changes[id] = { at: movedOnAt(now, row.updatedAt), set: { sent }, ...still }
+      }
+    }
+    const kept = new Set(
+      (
+        await Promise.all([
+          fresh.length > 0 ? store.insertMany(collection, fresh) : [],
+          store.adjustMany(collection, workspaceId, changes),
+        ])
+      ).flat(),
+    )
+    left = [...fresh.map(({ id }) => id), ...Object.keys(changes)].filter((id) => !kept.has(id))
+  }
 }
 
 const isBefore = (send: DashboardAutomationSend): boolean =>
@@ -144,7 +155,7 @@ const notesAdded = async (
     const address = addressOf(note.address)
     if (address) grouped.set(address, [...(grouped.get(address) ?? []), note.send])
   }
-  let added = 0
+  const added = new Map<string, number>()
   await sendsChanged(
     store,
     workspaceId,
@@ -157,8 +168,8 @@ const notesAdded = async (
         known.add(send.emailId)
         return true
       })
+      added.set(address, fresh.length)
       if (fresh.length === 0) return null
-      added += fresh.length
       const kept =
         replacedFrom === null
           ? sent
@@ -167,7 +178,7 @@ const notesAdded = async (
     },
     now,
   )
-  return added
+  return [...added.values()].reduce((sum, count) => sum + count, 0)
 }
 
 export const sendsNoted = async (
@@ -195,13 +206,13 @@ export const sendRecorded = (
 ): Promise<void> => sendsNoted(store, workspaceId, [email], automationId, now)
 
 const countsEverything = async (store: DashboardStore, workspaceId: string): Promise<boolean> => {
-  const { total } = await store.list(DASHBOARD_COLLECTIONS.AUTOMATIONS, {
+  const capped = await store.rows(DASHBOARD_COLLECTIONS.AUTOMATIONS, {
     workspaceId,
     filters: { [DASHBOARD_CAP_SCOPE_FIELD]: DASHBOARD_CAP_SCOPES.ALL },
     limit: 1,
     offset: 0,
   })
-  return total > 0
+  return capped.length > 0
 }
 
 const notesOfEmail = (row: DashboardEmailRow, at: number): DashboardCapNote[] =>
@@ -314,21 +325,21 @@ const priorNotesOf = async (
   const notes: DashboardCapNote[] = []
   let reached = now
   for (let offset = 0; offset < DASHBOARD_CAP_PRIOR_MAX; offset += DASHBOARD_CAP_PRIOR_PAGE) {
-    const page = await store.list(DASHBOARD_COLLECTIONS.EMAILS, {
+    const page = await store.rows(DASHBOARD_COLLECTIONS.EMAILS, {
       workspaceId,
       since: from - DASHBOARD_SCHEDULE_MAX_MS,
       until: now,
       limit: DASHBOARD_CAP_PRIOR_PAGE,
       offset,
     })
-    const held = await heldIdsOf(store, workspaceId, page.rows)
-    for (const row of page.rows) {
+    const held = await heldIdsOf(store, workspaceId, page)
+    for (const row of page) {
       if (notes.length >= DASHBOARD_CAP_PRIOR_MAX) return { notes, from: Math.max(from, reached) }
       reached = row.createdAt
       const at = row.scheduledAt ?? row.createdAt
       if (at > from && priorCounted(row, held)) notes.push(...notesOfEmail(row, at))
     }
-    if (page.rows.length < DASHBOARD_CAP_PRIOR_PAGE) return { notes, from }
+    if (page.length < DASHBOARD_CAP_PRIOR_PAGE) return { notes, from }
   }
   return { notes, from: Math.max(from, reached) }
 }

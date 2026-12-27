@@ -1,9 +1,9 @@
 import { DOCS_INSIDE } from '@/constants/docs'
 import { docsFaceMethods } from '@/constants/docs-faces'
+import { DOCS_METHODS } from '@/constants/docs-methods.generated'
 import { DOCS_PAGES } from '@/constants/docs-pages'
 import { docsFaceOf, docsFaceResourceOf } from '@/lib/docs'
 import { docsMethodMarkdown, docsPageMarkdown, docsResourceMarkdown } from '@/lib/docs-markdown'
-import { docsFaceMethodOf, docsMethodsOf } from '@/lib/docs-methods'
 import type { DocsPage } from '@/types/interfaces/docs'
 
 export const docsPageOf = (slug: string | undefined): DocsPage | undefined =>
@@ -16,17 +16,11 @@ export const docsMarkdownAt = (pathname: string, origin: string): string | null 
     return page ? docsPageMarkdown(page, origin) : null
   }
   const face = docsFaceOf(pathname)
+  const methods = docsFaceMethods(face, DOCS_METHODS[resourceId] ?? [])
   if (call === undefined) {
     const resource = docsFaceResourceOf(face, resourceId)
-    return resource
-      ? docsResourceMarkdown(
-          resource,
-          docsFaceMethods(face, docsMethodsOf(resource.id)),
-          origin,
-          face,
-        )
-      : null
+    return resource ? docsResourceMarkdown(resource, methods, origin, face) : null
   }
-  const method = docsFaceMethodOf(face, resourceId, call)
+  const method = methods.find((entry) => entry.call === call)
   return method ? docsMethodMarkdown(method, resourceId, origin, face) : null
 }

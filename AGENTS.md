@@ -559,8 +559,8 @@ it covers commands, environment and architecture.
    `apps/dashboard` or `apps/web`. It writes the route files, and in `apps/web` the list of public
    pages the build renders (`prerender-routes.json`). After adding a blog
    post, a docs page or a share card, or marking a version published in a changelog,
-   `bun run prerender:paths` there does the second alone, with the two small files pages read in place
-   of the changelogs and the cards. A blog post needs
+   `bun run prerender:paths` there does the second alone, with the small files pages read in place
+   of the changelogs, the cards and the posts. A blog post needs
    its cover first: with `bun run dev` running, `bun run blog:covers` there draws the picture of
    every post from `/blog/cover-sheet` (`docs/dashboard.md`, The blog)
 4. After editing `packages/messages/messages/en.json`, compile it:
@@ -765,6 +765,19 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   schedule).
 - Keep work out of module scope in Worker code: a cold isolate evaluates every module it imports
   before it answers.
+- A request waits for the database as few times in a row as it can, since each wait is a trip to where
+  the database lives. What does not depend on each other is asked at once (`Promise.all`, `begun`), many
+  rows are one call (`getMany`, `insertMany`) and never a loop of reads, and what the caller does not
+  wait for runs after the answer (`afterwards`). What the caller's next call builds on is done before
+  it, and a limit that a kept row (`recent`) refuses is asked of the database once more. A new filter or
+  order over a large collection comes with its index. `test/dashboard-round-trips.test.ts` counts the
+  waits (`docs/dashboard.md`, Storage, Round trips).
+- A page of the dashboard asks for its data before its code is there. What a new page or tab reads as
+  it opens goes into `DASHBOARD_OPENINGS` (`packages/app/constants/dashboard-openings.ts`), and a part a
+  person opens later, such as a dialog with an editor, is made with `lazyPart`.
+  `test/dashboard-openings.test.ts` and `test/web-separation.test.ts` refuse the rest
+  (`docs/dashboard.md`, The web app). The owner asked on 2026-12-23 for everything that has to do with
+  data to be as fast as it can be, and these two rules are how it stays so.
 - The look is black, white and grey, in one typeface, with one flat colour for each feature (its
   tone), and it is the same on the site, the docs, the sign-in page, the dashboard and the
   catalog. A tone fills a tag's icon tile, a pixel pattern, the line of an open step and a band,
@@ -942,7 +955,7 @@ and the catalog page that draws it. Look there before the folder listing (`docs/
 Radix-backed primitives — `avatar` `button` `checkbox`
 `choice-chips` `collapsible` `dialog` `dropdown-menu` `hint` `label`
 `navigation-menu` `page-tabs` `popover` `progress` `radio-group` `scroll-area`
-`segmented-tabs` `segmented-toggle` `select` `separator` `sheet` `sidebar` `slider` `switch`
+`segmented-tabs` `segmented-toggle` `select` `separator` `sheet` `slider` `switch`
 `tabs` `toggle` `toggle-group` `tooltip`.
 
 Project composites, the ones most often reinvented — `data-table`
@@ -1483,8 +1496,9 @@ package is never written again in `packages/app`: `house/shared-files-live-once`
 Eight files are exempt and import only packages or relative files: `app/routes.ts`,
 `react-router.config.ts` and `vite.config.ts` in `apps/web` and in `apps/admin`, and
 `app/route-groups.ts` and `constants/app-routes.ts` in `packages/app`. `apps/dashboard` has the
-same three files, and nothing checks them. React Router loads the route table through its own
-vite-node, and Vite loads its own config the same way: no plugins, no alias support. Anything they
+same three files, and nothing checks them. `packages/app/vite.config.ts`, the build steps both apps
+share, is loaded the same way and imports packages only. React Router loads the route table through its
+own vite-node, and Vite loads its own config the same way: no plugins, no alias support. Anything they
 import has to be relative or a package import, all the way down, and the lint
 rule cannot see that far: it flags an `@/` import in the files themselves
 and nothing else. The route files import only the
@@ -1594,7 +1608,7 @@ Every name says what the thing is, in the casing its kind uses:
 | --- | --- | --- |
 | Source file | kebab-case | `file-drop-zone.tsx`, `dashboard-domain-copy.ts` |
 | Component | PascalCase, named after its file | `file-drop-zone.tsx` exports `FileDropZone` |
-| Hook | `use` + PascalCase, in `hooks/use-<name>.ts` of its tree, named after it | `useIsMobile` in `use-is-mobile.ts` |
+| Hook | `use` + PascalCase, in `hooks/use-<name>.ts` of its tree, named after it | `useCurrentPage` in `use-current-page.ts` |
 | Function, variable, zod schema | camelCase | `convertJsonToHtml`, `methodListInput` |
 | Type, interface | PascalCase, no `I`/`T` prefix | `DashboardMethodSpec`, not `IDashboardMethodSpec` |
 | Prop type | the component's name + `Props` | `FileDropZoneProps` for `FileDropZone` |

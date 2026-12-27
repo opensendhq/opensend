@@ -61,7 +61,14 @@ export const OTHER_VARIANT: AreaVariant = AREA_VARIANTS.GRADIENT
 
 export const IN_GAMUT: number = 1e-4
 
-export const TAB_TRACK_SELECTOR: string = '[role="tablist"],[data-glass-track]'
+export const TAB_TRACK_SELECTOR: string = '[role="tablist"],[data-glass-track],[data-tab-track]'
+
+export const TAB_SLIDE_MS: number = 320
+
+export const TAB_SLIDE_SHARES: number[] = [
+  1, 0.913, 0.742, 0.566, 0.414, 0.294, 0.205, 0.14, 0.094, 0.063, 0.041, 0.027, 0.018, 0.011, 0.007,
+  0.004, 0,
+]
 
 export const GLASS_TRACK_KINDS: GlassTrackKinds = {
   HOVER: 'hover',
@@ -205,8 +212,6 @@ export const HEX_SIX_DIGITS: RegExp = /^[\da-f]{6}$/
 export const CSS_COLOR_ARGUMENT_SEPARATOR: RegExp = /[\s,]+/
 
 export const MAC_USER_AGENT: RegExp = /macintosh|mac os x/i
-
-export const COOKIE_PAIR_SPLIT: RegExp = /=(.*)/s
 
 export const SAVE_FILE_REVOKE_DELAY_MS: number = 40_000
 

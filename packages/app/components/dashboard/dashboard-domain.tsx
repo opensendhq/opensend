@@ -1,10 +1,4 @@
 import {
-  DASHBOARD_DOMAIN_LOOKS,
-  DASHBOARD_LOADING_TITLE,
-  DASHBOARD_PAGE_STACK_CLASS,
-} from '@/constants/dashboard-live'
-import { DASHBOARD_RECORD_COLUMNS, DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
-import {
   DASHBOARD_DOMAIN_CHECK_AGAIN,
   DASHBOARD_DOMAIN_DESCRIPTION,
   DASHBOARD_DOMAIN_EYEBROW,
@@ -22,42 +16,49 @@ import {
   DASHBOARD_DOMAIN_TRACKING_OFF,
   DASHBOARD_DOMAIN_TRACKING_TITLE,
 } from '@/constants/dashboard-domain-copy'
+import {
+  DASHBOARD_DOMAIN_LOOKS,
+  DASHBOARD_LOADING_TITLE,
+  DASHBOARD_PAGE_STACK_CLASS,
+} from '@/constants/dashboard-live'
+import { DASHBOARD_DOMAIN_TABS, dashboardDomainTabItems } from '@/constants/dashboard-domain-tabs'
+import { DASHBOARD_RECORD_COLUMNS, DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
+import { DashboardDomainPublished } from '@/components/dashboard/dashboard-domain-published'
+import { DashboardDomainPublish } from '@/components/dashboard/dashboard-domain-publish'
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { DashboardDomainDns } from '@/components/dashboard/dashboard-domain-dns'
-import { DashboardDomainPublish } from '@/components/dashboard/dashboard-domain-publish'
-import { DashboardDomainPublished } from '@/components/dashboard/dashboard-domain-published'
-import type { DashboardApiDomainPublish } from '@/types/types/dashboard-dns'
-import { m } from '@repo/messages/paraglide/messages'
+import { useDashboardDomainActions } from '@/hooks/use-dashboard-domain-actions'
 import { SettingsSection } from '@repo/ui/components/settings/settings-section'
 import { DASHBOARD_DOMAIN_STATUSES } from '@repo/api/constants/dashboard-sets'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { DashboardApiDomainPublish } from '@/types/types/dashboard-dns'
 import { DashboardMissing } from '@/components/dashboard/dashboard-missing'
-import { ArrowsClockwise, Info, Trash } from '@phosphor-icons/react'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { domainEventOf, recordRowOf } from '@/lib/dashboard-domain-rows'
 import { SettingsRow } from '@repo/ui/components/settings/settings-row'
+import { useDashboardUntracked } from '@/hooks/use-dashboard-untracked'
+import { MenuActionItem } from '@repo/ui/components/menu-action-item'
 import { SectionHeading } from '@repo/ui/components/section-heading'
-import { domainEventOf, recordRowOf } from '@/lib/dashboard-rows'
+import { ArrowsClockwise, Info, Trash } from '@phosphor-icons/react'
+import { DROPDOWN_MENU_ITEM_VARIANTS } from '@repo/ui/constants/ui'
+import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
+import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
 import { DataTable } from '@repo/ui/components/data-table'
+import { PageTabs } from '@repo/ui/components/page-tabs'
+import { MoreMenu } from '@repo/ui/components/more-menu'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { Timeline } from '@repo/ui/components/timeline'
-import { useDashboardUntracked } from '@/hooks/use-dashboard-untracked'
+import { m } from '@repo/messages/paraglide/messages'
 import { useNavigate, useParams } from 'react-router'
 import { Switch } from '@repo/ui/components/switch'
 import { Notice } from '@repo/ui/components/notice'
 import { Button } from '@repo/ui/components/button'
+import { valuesOf } from '@repo/api/constants/sets'
 import { Badge } from '@repo/ui/components/badge'
 import { domainPace } from '@/lib/dashboard-live'
-import { useDashboardDomainActions } from '@/hooks/use-dashboard-domain-actions'
-import { MenuActionItem } from '@repo/ui/components/menu-action-item'
-import { MoreMenu } from '@repo/ui/components/more-menu'
-import { DROPDOWN_MENU_ITEM_VARIANTS } from '@repo/ui/constants/ui'
+import { wantedValue } from '@/lib/wanted-value'
 import { useMemo, useState } from 'react'
-import { DASHBOARD_DOMAIN_TABS, dashboardDomainTabItems } from '@/constants/dashboard-domain-tabs'
-import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
-import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
-import { PageTabs } from '@repo/ui/components/page-tabs'
-import { valuesOf } from '@repo/api/constants/sets'
 
 export function DashboardDomain() {
   const recordColumns = useMemo(() => DASHBOARD_RECORD_COLUMNS(), [])
@@ -89,7 +90,10 @@ export function DashboardDomain() {
   })
   const update = useMutation(
     api.domains.update.mutationOptions({
-      onSuccess: () => void refresh(),
+      onSuccess: (next) => {
+        queryClient.setQueryData(api.domains.get.queryKey({ id }), next)
+        void refresh()
+      },
       onError: dashboardFailed(m['dashboard.domain.notSaved']()),
     }),
   )
@@ -185,7 +189,9 @@ export function DashboardDomain() {
             <SettingsSection
               title={DASHBOARD_DOMAIN_TRACKING_TITLE()}
               description={
-                untracked ? DASHBOARD_DOMAIN_TRACKING_OFF() : DASHBOARD_DOMAIN_TRACKING_DESCRIPTION()
+                untracked
+                  ? DASHBOARD_DOMAIN_TRACKING_OFF()
+                  : DASHBOARD_DOMAIN_TRACKING_DESCRIPTION()
               }
               className="mb-0"
             >
@@ -195,7 +201,7 @@ export function DashboardDomain() {
                 action={
                   <Switch
                     data-demo="open-tracking"
-                    checked={data?.openTracking ?? false}
+                    checked={wantedValue(update, 'openTracking', data?.openTracking ?? false)}
                     disabled={!data || update.isPending || untracked}
                     onCheckedChange={(openTracking) => update.mutate({ id, openTracking })}
                     aria-label={DASHBOARD_DOMAIN_OPEN_TRACKING()}
@@ -208,7 +214,7 @@ export function DashboardDomain() {
                 action={
                   <Switch
                     data-demo="click-tracking"
-                    checked={data?.clickTracking ?? false}
+                    checked={wantedValue(update, 'clickTracking', data?.clickTracking ?? false)}
                     disabled={!data || update.isPending || untracked}
                     onCheckedChange={(clickTracking) => update.mutate({ id, clickTracking })}
                     aria-label={DASHBOARD_DOMAIN_CLICK_TRACKING()}

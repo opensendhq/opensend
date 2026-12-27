@@ -1,8 +1,8 @@
-import { DASHBOARD_API_BUTTON } from '@/constants/dashboard-api'
-import { DASHBOARD_DOCS_KEY } from '@/constants/dashboard-commands'
 import type { DashboardApiButtonProps } from '@/types/interfaces/design-system-api'
-import { BookOpenText } from '@phosphor-icons/react'
+import { DASHBOARD_API_BUTTON } from '@/constants/dashboard-api-sections'
+import { DASHBOARD_DOCS_KEY } from '@/constants/dashboard-commands'
 import { ActionButton } from '@repo/ui/components/action-button'
+import { BookOpenText } from '@phosphor-icons/react'
 import { Hint } from '@repo/ui/components/hint'
 
 export function DashboardApiButton({ onClick }: DashboardApiButtonProps) {

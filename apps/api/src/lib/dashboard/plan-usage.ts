@@ -83,8 +83,27 @@ export const workspaceNow = async (
   now: number,
   workspaceId: string,
 ): Promise<DashboardWorkspaceRow | null> => {
+  const row = await store.recent(DASHBOARD_COLLECTIONS.WORKSPACES, workspaceId, workspaceId)
+  return row ? periodOf(store, now, row) : null
+}
+
+export const workspaceStored = async (
+  store: DashboardStore,
+  now: number,
+  workspaceId: string,
+): Promise<DashboardWorkspaceRow | null> => {
   const row = await store.get(DASHBOARD_COLLECTIONS.WORKSPACES, workspaceId, workspaceId)
   return row ? periodOf(store, now, row) : null
+}
+
+export const workspaceWithRoom = async (
+  store: DashboardStore,
+  now: number,
+  workspaceId: string,
+  fits: (row: DashboardWorkspaceRow) => boolean,
+): Promise<DashboardWorkspaceRow | null> => {
+  const seen = await workspaceNow(store, now, workspaceId)
+  return seen && !fits(seen) ? workspaceStored(store, now, workspaceId) : seen
 }
 
 export const emailRoomOf = (row: DashboardWorkspaceRow, limitId: DashboardLimitId): number => {
@@ -111,22 +130,22 @@ export const countEmails = async (
   })
 }
 
-export const takeEmails = async (
+const stopOf = (row: DashboardWorkspaceRow, limitId: DashboardLimitId): number | undefined =>
+  stopsAtLimit(row) ? planLimitsOf(row)[limitId] : undefined
+
+const takenFrom = async (
   store: DashboardStore,
-  ports: DashboardPorts,
-  workspaceId: string,
+  now: number,
+  workspace: DashboardWorkspaceRow,
   limitId: DashboardLimitId,
   count: number,
 ): Promise<DashboardEmailTaking | null> => {
-  const now = ports.now()
-  const workspace = await workspaceNow(store, now, workspaceId)
-  if (!workspace) return null
   const field = usageFieldOf(limitId)
-  const limit = planLimitsOf(workspace)[limitId]
-  const row = await store.amend(DASHBOARD_COLLECTIONS.WORKSPACES, workspaceId, workspaceId, {
+  const stop = stopOf(workspace, limitId)
+  const row = await store.amend(DASHBOARD_COLLECTIONS.WORKSPACES, workspace.id, workspace.id, {
     at: now,
     add: { [field]: count },
-    ...(stopsAtLimit(workspace) && limit !== undefined ? { within: { [field]: limit } } : {}),
+    ...(stop === undefined ? {} : { within: { [field]: stop } }),
   })
   if (!row) return null
   return {
@@ -135,6 +154,22 @@ export const takeEmails = async (
     count,
     after: row.usage[limitId] ?? count,
   }
+}
+
+export const takeEmails = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  workspaceId: string,
+  limitId: DashboardLimitId,
+  count: number,
+): Promise<DashboardEmailTaking | null> => {
+  const now = ports.now()
+  const seen = await workspaceNow(store, now, workspaceId)
+  const taking = seen && (await takenFrom(store, now, seen, limitId, count))
+  if (!seen || taking) return taking
+  const stored = await workspaceStored(store, now, workspaceId)
+  const raised = stored !== null && stopOf(stored, limitId) !== stopOf(seen, limitId)
+  return raised ? takenFrom(store, now, stored, limitId, count) : null
 }
 
 const givenBack = (

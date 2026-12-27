@@ -2,15 +2,15 @@ import {
   DASHBOARD_DESIGN_RENDER_DELAY_MS,
   DASHBOARD_DESIGN_RENDER_IDLE,
 } from '@/constants/dashboard-design-render'
-import { designRefusal } from '@/lib/dashboard-design-code'
 import type {
   DashboardDesignRender,
   DashboardDesignRenderShown,
 } from '@/types/interfaces/dashboard-design'
 import type { DashboardDesign } from '@repo/api/types/interfaces/dashboard-design'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { designRefusal } from '@/lib/dashboard-design-code'
 import { useMutation } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 export function useDashboardDesignRender(
   design: DashboardDesign | null,
@@ -22,10 +22,13 @@ export function useDashboardDesignRender(
   const [failed, setFailed] = useState(false)
   const [reason, setReason] = useState<string | null>(null)
   const values = JSON.stringify(variables ?? {})
+  const typing = useRef(false)
 
   useEffect(() => {
     if (!design) return
     let live = true
+    const pause = typing.current ? DASHBOARD_DESIGN_RENDER_DELAY_MS : 0
+    typing.current = true
     const timer = setTimeout(() => {
       mutateAsync({ design, marks: true, variables: JSON.parse(values) as Record<string, string> })
         .then((made) => {
@@ -39,7 +42,7 @@ export function useDashboardDesignRender(
           setFailed(true)
           setReason(designRefusal(error))
         })
-    }, DASHBOARD_DESIGN_RENDER_DELAY_MS)
+    }, pause)
     return () => {
       live = false
       clearTimeout(timer)

@@ -4,7 +4,6 @@ import {
   BRAND_ICON_SCALES,
   BRAND_ICON_WEIGHTS,
   BRAND_VIEW_BOX,
-  BRANDS,
 } from '#ui/constants/docs'
 import type { BrandShape } from '#ui/types/interfaces/docs'
 import { IconBase } from '@phosphor-icons/react'
@@ -37,5 +36,5 @@ export const shapeIcon = (
   )
 }
 
-export const brandIcon = (name: string): Icon =>
-  shapeIcon(BRANDS[name] ?? BRAND_BLANK, BRAND_ICON_SCALES[name])
+export const brandIcon = (brands: Record<string, BrandShape>, name: string): Icon =>
+  shapeIcon(brands[name] ?? BRAND_BLANK, BRAND_ICON_SCALES[name])

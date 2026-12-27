@@ -8,7 +8,7 @@ import type { Icon } from '@phosphor-icons/react'
 import type { DashboardInboundFileState } from '@repo/api/types/types/dashboard-inbound'
 import type { BadgeProps } from '@repo/ui/types/interfaces/ui'
 import type { DataColumn } from '@repo/ui/types/types/ui'
-import type { ComponentType } from 'react'
+import type { ReactNode } from 'react'
 
 export interface DashboardPanels {
   ASK: 'ask'
@@ -65,7 +65,10 @@ export interface DashboardSettingsTabEntry {
   id: DashboardSettingsTab
   label: string
   icon: Icon
-  Component: ComponentType
+}
+
+export interface DashboardLatePageProps {
+  children: ReactNode
 }
 
 export interface DashboardSidebarProps {

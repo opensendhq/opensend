@@ -13,9 +13,12 @@ import {
   docsText,
 } from '@/constants/docs'
 import { DOCS_CONNECTIONS_SECTIONS } from '@/constants/docs-connections'
-import { docsExample, docsMethodNamed } from '@/constants/docs-examples'
+import { docsExample } from '@/constants/docs-examples'
 import { DOCS_HEADS } from '@/constants/docs-heads'
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_FACTS } from '@/constants/docs-facts.generated'
+import { DOCS_SAMPLE_EMAILS_SEND } from '@/constants/docs-samples/emails.generated'
+import { DOCS_SAMPLE_EVENTS_SEND } from '@/constants/docs-samples/events.generated'
+import type { DashboardDocsSample } from '@repo/api/types/interfaces/dashboard-docs'
 import type { DocsPage } from '@/types/interfaces/docs'
 import {
   DASHBOARD_AUTHORIZATION_HEADER,
@@ -34,25 +37,23 @@ import {
 
 const SECONDS_PER_MINUTE: number = 60
 
-const requestLineOf = (name: string): string => {
-  const method = docsMethodNamed(name)
-  return `${method?.verb ?? ''} ${DOCS_API_URL}${method?.path ?? ''}`
-}
+const requestLineOf = ({ verb, path }: DashboardDocsSample): string =>
+  `${verb} ${DOCS_API_URL}${path}`
 
-const requestBodyOf = (name: string): string =>
-  DOCS_CURL_BODY.exec(docsMethodNamed(name)?.example.curl ?? '')?.[1] ?? ''
+const requestBodyOf = ({ example }: DashboardDocsSample): string =>
+  DOCS_CURL_BODY.exec(example.curl)?.[1] ?? ''
 
-export const DOCS_CONNECTIONS_TOLERANCE_SECONDS: number = DOCS_INDEX.sdk.toleranceSeconds
+export const DOCS_CONNECTIONS_TOLERANCE_SECONDS: number = DOCS_FACTS.sdk.toleranceSeconds
 
 export const DOCS_CONNECTIONS_TOLERANCE_MINUTES: number =
   DOCS_CONNECTIONS_TOLERANCE_SECONDS / SECONDS_PER_MINUTE
 
-export const DOCS_CONNECTIONS_SEND_REQUEST: string = `${requestLineOf('emails.send')}
+export const DOCS_CONNECTIONS_SEND_REQUEST: string = `${requestLineOf(DOCS_SAMPLE_EMAILS_SEND)}
 ${DASHBOARD_AUTHORIZATION_HEADER}: Bearer ${PRODUCT_KEY_PREFIX}...
 content-type: application/json
 ${DASHBOARD_IDEMPOTENCY_HEADER}: order-1042-receipt
 
-${requestBodyOf('emails.send')}`
+${requestBodyOf(DOCS_SAMPLE_EMAILS_SEND)}`
 
 export const DOCS_CONNECTIONS_CHECK_JS: string = `const { createHmac, timingSafeEqual } = require('crypto')
 
@@ -236,7 +237,7 @@ export const DOCS_PAGE_CONNECTIONS: DocsPage = {
         docsText(
           'To start an <automations>automation</automations> from a workflow, send an event with an HTTP request step. Every active automation whose trigger names the event starts a run for the person it is about. Sending an event needs a key with `full` access, because a `sending` key may only send email.',
         ),
-        docsExample('events.send'),
+        docsExample(DOCS_SAMPLE_EVENTS_SEND),
         docsList(
           `Give an \`${DASHBOARD_IDEMPOTENCY_HEADER}\` made from the record that started the workflow, so that a step the tool runs twice starts nothing twice.`,
           '`data` fills the `{{name}}` slots of the emails of the automation, and its conditions can test it.',

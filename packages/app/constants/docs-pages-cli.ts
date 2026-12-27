@@ -14,9 +14,10 @@ import {
   docsWalkthrough,
 } from '@/constants/docs'
 import { DOCS_VIEWS } from '@/constants/docs-views'
-import { docsMethodNamed } from '@/constants/docs-examples'
 import { DOCS_HEADS } from '@/constants/docs-heads'
+import { DOCS_FACTS } from '@/constants/docs-facts.generated'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_RESOURCES } from '@/constants/docs-resources.generated'
 import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
 import { DOCS_CLI_BIN, DOCS_CLI_RELEASE_FILE } from '@/constants/docs-snippets'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
@@ -25,15 +26,21 @@ import { API_PATHS } from '@repo/api/constants/api-paths'
 import { PRODUCT_MCP_REGISTRY_NAME, PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { siteNpmRelease } from '@/constants/site-changelog-npm'
 import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
+import { DOCS_SAMPLE_DOMAINS_REMOVE } from '@/constants/docs-samples/domains.generated'
+import {
+  DOCS_SAMPLE_EMAILS_GET,
+  DOCS_SAMPLE_EMAILS_SEND,
+} from '@/constants/docs-samples/emails.generated'
+import { DOCS_SAMPLE_RUNS_GET } from '@/constants/docs-samples/runs.generated'
 import type { DocsBlock } from '@/types/types/docs'
 
-export const DOCS_CLI_CONFIG_PATH: string = `~/${DOCS_INDEX.cli.configFolder}/${DOCS_INDEX.cli.bin}/${DOCS_INDEX.cli.configName}`
+export const DOCS_CLI_CONFIG_PATH: string = `~/${DOCS_FACTS.cli.configFolder}/${DOCS_FACTS.cli.bin}/${DOCS_FACTS.cli.configName}`
 
 export const DOCS_CLI_FIRST: string = [
   `${DOCS_CLI_BIN} login`,
   `${DOCS_CLI_BIN} whoami`,
   `${DOCS_CLI_BIN} domains list`,
-  docsMethodNamed('emails.send')?.example.cli ?? '',
+  DOCS_SAMPLE_EMAILS_SEND.example.cli ?? '',
 ].join('\n')
 
 export const DOCS_CLI_COMPLETION: string = [
@@ -82,38 +89,29 @@ export const DOCS_CLI_CI: string = [
 ].join('\n')
 
 const commandCount = (): number =>
-  DOCS_INDEX.resources.flatMap((resource) => resource.methods).filter((method) => method.command)
+  DOCS_RESOURCES.flatMap((resource) => resource.methods).filter((method) => method.command)
     .length
 
 const plainHow = (how: string): string => (how.endsWith(':') ? how.slice(0, -1) : how)
 
 const cursorSetup = (): string =>
-  DOCS_INDEX.cli.clients.find((client) => client.id === 'cursor')?.config ?? ''
+  DOCS_FACTS.cli.clients.find((client) => client.id === 'cursor')?.config ?? ''
 
 const cliInstall = (): DocsBlock[] => {
   const release = siteNpmRelease(SITE_CHANGELOG_TRACKS.CLI)
   return release
     ? [
-        docsCode(DOCS_BASH, `npm install --global ${DOCS_INDEX.cli.package}`),
+        docsCode(DOCS_BASH, `npm install --global ${DOCS_FACTS.cli.package}`),
         docsText(
-          `Or run it once without installing it: \`npx ${DOCS_INDEX.cli.package}@${release.version} --help\`. It runs on Node.js ${DOCS_INDEX.sdk.node} or newer.`,
+          `Or run it once without installing it: \`npx ${DOCS_FACTS.cli.package}@${release.version} --help\`. It runs on Node.js ${DOCS_FACTS.sdk.node} or newer.`,
         ),
       ]
     : [
         docsNote(
-          `The command line is not on npm yet. It will install as \`${DOCS_INDEX.cli.package}\` and run on Node.js ${DOCS_INDEX.sdk.node} or newer, and <changelogCli>its changelog</changelogCli> says when it is out.`,
+          `The command line is not on npm yet. It will install as \`${DOCS_FACTS.cli.package}\` and run on Node.js ${DOCS_FACTS.sdk.node} or newer, and <changelogCli>its changelog</changelogCli> says when it is out.`,
         ),
       ]
 }
-
-export const docsCliNotOut = (): DocsBlock[] =>
-  siteNpmRelease(SITE_CHANGELOG_TRACKS.CLI)
-    ? []
-    : [
-        docsNote(
-          'The command line is not on npm yet. <changelogCli>Its changelog</changelogCli> says when it is out.',
-        ),
-      ]
 
 export const DOCS_PAGE_CLI: DocsPage = {
   ...DOCS_HEADS.CLI,
@@ -154,19 +152,19 @@ export const DOCS_PAGE_CLI: DocsPage = {
     {
       id: 'usage',
       title: 'Every command and flag',
-      blocks: [docsCode(DOCS_TEXT, DOCS_INDEX.cli.usage)],
+      blocks: [docsCode(DOCS_TEXT, DOCS_FACTS.cli.usage)],
     },
     {
       id: 'agents',
       title: 'Agents',
       blocks: [
         docsText(
-          `\`${DOCS_INDEX.cli.mcpServe}\` serves the same tools to an agent over standard input and output, with the key of your active profile, so the settings of the agent hold no key. \`${DOCS_CLI_BIN} mcp config <client>\` prints the setup of a client, and with \`--profile <name>\` the setup names that profile, so the agent keeps it whichever profile is active. The command line is listed in the MCP Registry as \`${PRODUCT_MCP_REGISTRY_NAME}\`, so a client that reads the Registry finds it by that name.`,
+          `\`${DOCS_FACTS.cli.mcpServe}\` serves the same tools to an agent over standard input and output, with the key of your active profile, so the settings of the agent hold no key. \`${DOCS_CLI_BIN} mcp config <client>\` prints the setup of a client, and with \`--profile <name>\` the setup names that profile, so the agent keeps it whichever profile is active. The command line is listed in the MCP Registry as \`${PRODUCT_MCP_REGISTRY_NAME}\`, so a client that reads the Registry finds it by that name.`,
         ),
         docsTable(
           'The clients it knows',
           ['Client', 'Command', 'Where the setup goes'],
-          DOCS_INDEX.cli.clients.map((client) => [
+          DOCS_FACTS.cli.clients.map((client) => [
             client.name,
             `\`${DOCS_CLI_BIN} mcp config ${client.typed}\``,
             plainHow(client.how),
@@ -174,7 +172,7 @@ export const DOCS_PAGE_CLI: DocsPage = {
         ),
         docsCode(DOCS_JSON, cursorSetup(), '~/.cursor/mcp.json'),
         docsNote(
-          `The setup names the \`${DOCS_CLI_BIN}\` command when it is installed, and \`npx -y ${DOCS_INDEX.cli.package}\` when you ran it with npx or bunx. From anywhere else it names the program and the script by their full paths, which change when either is upgraded. Claude Desktop does not look in the folders your shell does, so once the command line is installed, its setup names Node.js and the command line by their full paths: print it again after you upgrade either.`,
+          `The setup names the \`${DOCS_CLI_BIN}\` command when it is installed, and \`npx -y ${DOCS_FACTS.cli.package}\` when you ran it with npx or bunx. From anywhere else it names the program and the script by their full paths, which change when either is upgraded. Claude Desktop does not look in the folders your shell does, so once the command line is installed, its setup names Node.js and the command line by their full paths: print it again after you upgrade either.`,
         ),
       ],
     },
@@ -199,7 +197,7 @@ export const DOCS_PAGE_CLI_PROFILES: DocsPage = {
       title: 'Sign in',
       blocks: [
         docsText(
-          `\`${DOCS_CLI_BIN} login\` opens the dashboard in your browser. You choose the workspace and whether the command line may do everything or only send, then allow it. A key is made for it, named after this computer, and saved as the profile \`${DOCS_INDEX.cli.defaultProfile}\`. The key is on the API keys page like any other, and revoking it signs the command line out. It is signed out too when you leave the workspace, when your role there can no longer make keys, or when you delete your account.`,
+          `\`${DOCS_CLI_BIN} login\` opens the dashboard in your browser. You choose the workspace and whether the command line may do everything or only send, then allow it. A key is made for it, named after this computer, and saved as the profile \`${DOCS_FACTS.cli.defaultProfile}\`. The key is on the API keys page like any other, and revoking it signs the command line out. It is signed out too when you leave the workspace, when your role there can no longer make keys, or when you delete your account.`,
         ),
         docsCode(DOCS_BASH, DOCS_CLI_BROWSER_LOGIN),
         docsWalkthrough(
@@ -275,7 +273,7 @@ export const DOCS_PAGE_CLI_PROFILES: DocsPage = {
       title: 'Where it is kept',
       blocks: [
         docsText(
-          `Profiles are saved in \`${DOCS_CLI_CONFIG_PATH}\`, or under \`$${DOCS_INDEX.cli.configHomeEnv}\` when that is set. The file is replaced whole on each change, and only you can read it.`,
+          `Profiles are saved in \`${DOCS_CLI_CONFIG_PATH}\`, or under \`$${DOCS_FACTS.cli.configHomeEnv}\` when that is set. The file is replaced whole on each change, and only you can read it.`,
         ),
       ],
     },
@@ -320,7 +318,7 @@ export const DOCS_PAGE_CLI_COMMANDS: DocsPage = {
       title: 'Ids',
       blocks: [
         docsText('Ids come first, in the order of the path. A run is named by its automation, then by itself:'),
-        docsCode(DOCS_BASH, docsMethodNamed('runs.get')?.example.cli ?? ''),
+        docsCode(DOCS_BASH, DOCS_SAMPLE_RUNS_GET.example.cli ?? ''),
         docsText('A flag can give an id as well, and the words then fill the ids no flag gave.'),
       ],
     },
@@ -394,7 +392,7 @@ export const DOCS_PAGE_CLI_SCRIPTING: DocsPage = {
         docsText(
           'In a terminal, a list is a table and one item is a list of its fields. Anywhere else, such as a pipe, a file or a CI job, a command prints the answer of the API as JSON, as it came. `--json` asks for JSON in a terminal too.',
         ),
-        docsCode(DOCS_BASH, `${docsMethodNamed('emails.get')?.example.cli ?? ''} | jq -r .status`),
+        docsCode(DOCS_BASH, `${DOCS_SAMPLE_EMAILS_GET.example.cli ?? ''} | jq -r .status`),
         docsText(
           'Notes meant for a person, such as one that says there are more pages, go to the error stream, so they never mix with the JSON.',
         ),
@@ -427,7 +425,7 @@ export const DOCS_PAGE_CLI_SCRIPTING: DocsPage = {
         docsText(
           'A command that deletes something asks first when it runs in a terminal: every command the reference marks as removing, and `api` with `DELETE`. Anywhere else it refuses unless it has `--yes`, and `--no-input` makes it refuse instead of asking, even in a terminal. Ctrl+C at the question stops it with code 130.',
         ),
-        docsCode(DOCS_BASH, docsMethodNamed('domains.remove')?.example.cli ?? ''),
+        docsCode(DOCS_BASH, DOCS_SAMPLE_DOMAINS_REMOVE.example.cli ?? ''),
       ],
     },
     {
@@ -440,7 +438,7 @@ export const DOCS_PAGE_CLI_SCRIPTING: DocsPage = {
         docsTable(
           'What each exit code means',
           ['Exit', 'Code', 'Meaning'],
-          DOCS_INDEX.cli.exits.map((exit) => [
+          DOCS_FACTS.cli.exits.map((exit) => [
             `\`${exit.code}\``,
             exit.error === null ? '' : `\`${exit.error}\``,
             exit.meaning,

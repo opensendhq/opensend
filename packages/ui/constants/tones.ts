@@ -242,8 +242,6 @@ export const STEP_LIST_NUMBER_WIDTH: number = 2
 
 export const STEP_LIST_NUMBER_PAD: string = '0'
 
-export const STEP_LIST_MS_PER_SECOND: number = 1000
-
 export const STEP_LIST_SIZES: StepListSizes = {
   DEFAULT: 'default',
   COMPACT: 'compact',

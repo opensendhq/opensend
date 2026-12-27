@@ -27,18 +27,15 @@ import {
   blogAuthorPath,
   blogAuthorPhoto,
   blogAuthors,
-  blogCopy,
   blogCoverLargePath,
   blogCoverPath,
   blogPostPath,
-  blogPosts,
-  blogPostsIn,
-  blogPostsTagged,
   blogTagPath,
   blogTags,
   blogTopicPath,
   blogTopics,
 } from '@/lib/blog'
+import { blogCopy, blogHeadsSource } from '@/lib/blog-text'
 import { homepageSiteLinks } from '@/lib/homepage-site'
 import { siteChangelogProblems } from '@/lib/site-changelog'
 import { siteReleasesSource, siteSharePathsSource } from '@/lib/site-generated'
@@ -105,8 +102,14 @@ const problemsOf = (post: BlogPost): Array<string | null> => {
 }
 
 const groups: Array<[group: BlogGroup, count: number]> = [
-  ...blogTopics().map((topic): [BlogGroup, number] => [topic, blogPostsIn(topic).length]),
-  ...blogTags().map((tag): [BlogGroup, number] => [tag, blogPostsTagged(tag).length]),
+  ...blogTopics().map((topic): [BlogGroup, number] => [
+    topic,
+    BLOG_POSTS.filter((post) => post.topics.includes(topic.id)).length,
+  ]),
+  ...blogTags().map((tag): [BlogGroup, number] => [
+    tag,
+    BLOG_POSTS.filter((post) => post.tags.includes(tag.id)).length,
+  ]),
 ]
 
 const groupProblemsOf = (group: BlogGroup, count: number): Array<string | null> => {
@@ -194,7 +197,7 @@ const paths = [
     ...sitePaths,
     ...DOCS_NAV_LINKS.map((link) => link.to),
     APP_PATHS.BLOG,
-    ...blogPosts().map(blogPostPath),
+    ...BLOG_POSTS.map(blogPostPath),
     ...blogTopics().map(blogTopicPath),
     ...blogTags().map(blogTagPath),
     ...blogAuthors().map(blogAuthorPath),
@@ -207,6 +210,7 @@ const paths = [
 
 const written: Array<[file: string, next: string]> = [
   [SYSTEM_PATHS.PRERENDER_ROUTES_FILE, `${JSON.stringify(paths, null, 2)}\n`],
+  [SYSTEM_PATHS.BLOG_HEADS_FILE, blogHeadsSource()],
   [SYSTEM_PATHS.SITE_RELEASES_FILE, siteReleasesSource()],
   [SYSTEM_PATHS.SITE_SHARE_PATHS_FILE, siteSharePathsSource()],
 ]

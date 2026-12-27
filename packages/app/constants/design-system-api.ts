@@ -1,17 +1,9 @@
-import { DASHBOARD_SCREENS } from '@/constants/dashboard'
 import type {
   DesignSystemApiLanguageEntry,
   DesignSystemApiLanguages,
   DesignSystemApiResource,
   DesignSystemApiSetup,
 } from '@/types/interfaces/design-system-api'
-import type { DesignSystemApiLanguage } from '@/types/types/design-system-api'
-import type { SiteChangelogTrack } from '@/types/types/site-changelog'
-import type { DashboardDocsLanguageFacts } from '@repo/api/types/interfaces/dashboard-docs'
-import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
-import type { Language } from '@repo/ui/types/types/docs'
-import { Robot, TerminalWindow } from '@phosphor-icons/react'
-import { mcpAddressOf } from '@repo/api/constants/mcp-address'
 import {
   PRODUCT_CLASS,
   PRODUCT_ENV_PREFIX,
@@ -19,12 +11,21 @@ import {
   PRODUCT_PACKAGE,
   PRODUCT_SLUG,
 } from '@repo/api/constants/product-config'
-import { m } from '@repo/messages/paraglide/messages'
-import { CODE_LANGUAGES, HTTP_METHODS } from '@repo/ui/constants/docs'
-import { BACKEND_URL } from '@repo/ui/constants/urls'
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
-import { siteNpmRelease } from '@/constants/site-changelog-npm'
+import type { DashboardDocsLanguageFacts } from '@repo/api/types/interfaces/dashboard-docs'
+import type { DesignSystemApiLanguage } from '@/types/types/design-system-api'
 import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
+import type { SiteChangelogTrack } from '@/types/types/site-changelog'
+import { LANGUAGE_ICONS } from '@repo/ui/constants/language-icons'
+import { siteNpmRelease } from '@/constants/site-changelog-npm'
+import { HTTP_METHODS } from '@repo/ui/constants/http-methods'
+import { mcpAddressOf } from '@repo/api/constants/mcp-address'
+import { DOCS_FACTS } from '@/constants/docs-facts.generated'
+import { Robot, TerminalWindow } from '@phosphor-icons/react'
+import type { Language } from '@repo/ui/types/types/docs'
+import { DASHBOARD_SCREENS } from '@/constants/dashboard'
+import { CODE_LANGUAGES } from '@repo/ui/constants/docs'
+import { m } from '@repo/messages/paraglide/messages'
+import { BACKEND_URL } from '@repo/ui/constants/urls'
 
 export const DESIGN_SYSTEM_API_SLUG: string = PRODUCT_SLUG
 
@@ -111,55 +112,55 @@ export const DESIGN_SYSTEM_API_LANGUAGE_LIST = (): DesignSystemApiLanguageEntry[
   {
     value: DESIGN_SYSTEM_API_LANGUAGES.CURL,
     label: m['dashboard.designSystemApi.languageList.curl.label'](),
-    icon: BRAND_ICONS.CURL,
+    icon: LANGUAGE_ICONS.CURL,
     highlight: CODE_LANGUAGES.BASH,
   },
   {
     value: DESIGN_SYSTEM_API_LANGUAGES.NODE,
     label: m['dashboard.designSystemApi.languageList.node.label'](),
-    icon: BRAND_ICONS.NODE,
+    icon: LANGUAGE_ICONS.NODE,
     highlight: CODE_LANGUAGES.TS,
   },
   {
     value: DESIGN_SYSTEM_API_LANGUAGES.PYTHON,
     label: m['dashboard.designSystemApi.languageList.python.label'](),
-    icon: BRAND_ICONS.PYTHON,
+    icon: LANGUAGE_ICONS.PYTHON,
     highlight: CODE_LANGUAGES.PYTHON,
   },
   {
     value: DESIGN_SYSTEM_API_LANGUAGES.RUBY,
     label: m['dashboard.designSystemApi.languageList.ruby.label'](),
-    icon: BRAND_ICONS.RUBY,
+    icon: LANGUAGE_ICONS.RUBY,
     highlight: CODE_LANGUAGES.RUBY,
   },
   {
     value: DESIGN_SYSTEM_API_LANGUAGES.GO,
     label: m['dashboard.designSystemApi.languageList.go.label'](),
-    icon: BRAND_ICONS.GO,
+    icon: LANGUAGE_ICONS.GO,
     highlight: CODE_LANGUAGES.GO,
   },
   {
     value: DESIGN_SYSTEM_API_LANGUAGES.PHP,
     label: m['dashboard.designSystemApi.languageList.php.label'](),
-    icon: BRAND_ICONS.PHP,
+    icon: LANGUAGE_ICONS.PHP,
     highlight: CODE_LANGUAGES.PHP,
   },
   {
     value: DESIGN_SYSTEM_API_LANGUAGES.JAVA,
     label: m['dashboard.designSystemApi.languageList.java.label'](),
-    icon: BRAND_ICONS.JAVA,
+    icon: LANGUAGE_ICONS.JAVA,
     highlight: CODE_LANGUAGES.JAVA,
   },
   {
     value: DESIGN_SYSTEM_API_LANGUAGES.DOTNET,
     label: m['dashboard.designSystemApi.languageList.dotnet.label'](),
-    icon: BRAND_ICONS.DOTNET,
+    icon: LANGUAGE_ICONS.DOTNET,
     highlight: CODE_LANGUAGES.CSHARP,
   },
   {
     value: DESIGN_SYSTEM_API_LANGUAGES.RUST,
     label: m['dashboard.designSystemApi.languageList.rust.label'](),
-    icon: BRAND_ICONS.RUST,
+    icon: LANGUAGE_ICONS.RUST,
     highlight: CODE_LANGUAGES.RUST,
   },
 ]
@@ -202,7 +203,7 @@ export const DESIGN_SYSTEM_API_SETUPS = (): Record<
   [DESIGN_SYSTEM_API_LANGUAGES.CLI]: {
     title: m['dashboard.designSystemApi.setups.cli.title'](),
     note: siteNpmRelease(SITE_CHANGELOG_TRACKS.CLI)
-      ? m['dashboard.designSystemApi.setups.cli.note']({ package: DOCS_INDEX.cli.package })
+      ? m['dashboard.designSystemApi.setups.cli.note']({ package: DOCS_FACTS.cli.package })
       : m['dashboard.designSystemApi.setups.cli.note2'](),
     caption: m['dashboard.designSystemApi.setups.cli.caption'](),
     highlight: CODE_LANGUAGES.BASH,
@@ -219,10 +220,10 @@ export const DESIGN_SYSTEM_API_SETUPS = (): Record<
     title: m['dashboard.designSystemApi.setups.node.title'](),
     note: siteNpmRelease(SITE_CHANGELOG_TRACKS.SDK)
       ? m['dashboard.designSystemApi.setups.node.note']({
-          node: DOCS_INDEX.sdk.node,
-          package: DOCS_INDEX.sdk.package,
+          node: DOCS_FACTS.sdk.node,
+          package: DOCS_FACTS.sdk.package,
         })
-      : m['dashboard.designSystemApi.setups.node.note2']({ node: DOCS_INDEX.sdk.node }),
+      : m['dashboard.designSystemApi.setups.node.note2']({ node: DOCS_FACTS.sdk.node }),
     caption: m['dashboard.designSystemApi.setups.node.caption'](),
     highlight: CODE_LANGUAGES.BASH,
     code: `export ${DESIGN_SYSTEM_API_KEY_ENV}="${DESIGN_SYSTEM_API_KEY}"\nexport ${DESIGN_SYSTEM_API_URL_ENV}="${BACKEND_URL}"`,
@@ -230,58 +231,58 @@ export const DESIGN_SYSTEM_API_SETUPS = (): Record<
   [DESIGN_SYSTEM_API_LANGUAGES.PYTHON]: printedSetup(
     m['dashboard.designSystemApi.languageList.python.label'](),
     SITE_CHANGELOG_TRACKS.PYTHON,
-    DOCS_INDEX.languages.python,
-    `pip install ${DOCS_INDEX.languages.python.package}`,
+    DOCS_FACTS.languages.python,
+    `pip install ${DOCS_FACTS.languages.python.package}`,
     CODE_LANGUAGES.PYTHON,
-    DOCS_INDEX.snippets.pythonSetup,
+    DOCS_FACTS.setups.python,
   ),
   [DESIGN_SYSTEM_API_LANGUAGES.RUBY]: printedSetup(
     m['dashboard.designSystemApi.languageList.ruby.label'](),
     SITE_CHANGELOG_TRACKS.RUBY,
-    DOCS_INDEX.languages.ruby,
-    `gem install ${DOCS_INDEX.languages.ruby.package}`,
+    DOCS_FACTS.languages.ruby,
+    `gem install ${DOCS_FACTS.languages.ruby.package}`,
     CODE_LANGUAGES.RUBY,
-    DOCS_INDEX.snippets.rubySetup,
+    DOCS_FACTS.setups.ruby,
   ),
   [DESIGN_SYSTEM_API_LANGUAGES.GO]: printedSetup(
     m['dashboard.designSystemApi.languageList.go.label'](),
     SITE_CHANGELOG_TRACKS.GO,
-    DOCS_INDEX.languages.go,
-    `go get ${DOCS_INDEX.languages.go.package}`,
+    DOCS_FACTS.languages.go,
+    `go get ${DOCS_FACTS.languages.go.package}`,
     CODE_LANGUAGES.GO,
-    DOCS_INDEX.snippets.goSetup,
+    DOCS_FACTS.setups.go,
   ),
   [DESIGN_SYSTEM_API_LANGUAGES.PHP]: printedSetup(
     m['dashboard.designSystemApi.languageList.php.label'](),
     SITE_CHANGELOG_TRACKS.PHP,
-    DOCS_INDEX.languages.php,
-    `composer require ${DOCS_INDEX.languages.php.package}`,
+    DOCS_FACTS.languages.php,
+    `composer require ${DOCS_FACTS.languages.php.package}`,
     CODE_LANGUAGES.PHP,
-    DOCS_INDEX.snippets.phpSetup,
+    DOCS_FACTS.setups.php,
   ),
   [DESIGN_SYSTEM_API_LANGUAGES.JAVA]: printedSetup(
     m['dashboard.designSystemApi.languageList.java.label'](),
     SITE_CHANGELOG_TRACKS.JAVA,
-    DOCS_INDEX.languages.java,
-    `${DOCS_INDEX.languages.java.package}:${DOCS_INDEX.languages.java.version}`,
+    DOCS_FACTS.languages.java,
+    `${DOCS_FACTS.languages.java.package}:${DOCS_FACTS.languages.java.version}`,
     CODE_LANGUAGES.JAVA,
-    DOCS_INDEX.snippets.javaSetup,
+    DOCS_FACTS.setups.java,
   ),
   [DESIGN_SYSTEM_API_LANGUAGES.DOTNET]: printedSetup(
     m['dashboard.designSystemApi.languageList.dotnet.label'](),
     SITE_CHANGELOG_TRACKS.DOTNET,
-    DOCS_INDEX.languages.dotnet,
-    `dotnet add package ${DOCS_INDEX.languages.dotnet.package}`,
+    DOCS_FACTS.languages.dotnet,
+    `dotnet add package ${DOCS_FACTS.languages.dotnet.package}`,
     CODE_LANGUAGES.CSHARP,
-    DOCS_INDEX.snippets.dotnetSetup,
+    DOCS_FACTS.setups.dotnet,
   ),
   [DESIGN_SYSTEM_API_LANGUAGES.RUST]: printedSetup(
     m['dashboard.designSystemApi.languageList.rust.label'](),
     SITE_CHANGELOG_TRACKS.RUST,
-    DOCS_INDEX.languages.rust,
-    `cargo add ${DOCS_INDEX.languages.rust.package}`,
+    DOCS_FACTS.languages.rust,
+    `cargo add ${DOCS_FACTS.languages.rust.package}`,
     CODE_LANGUAGES.RUST,
-    DOCS_INDEX.snippets.rustSetup,
+    DOCS_FACTS.setups.rust,
   ),
 })
 

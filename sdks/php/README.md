@@ -118,6 +118,10 @@ the other way round. The address must be `https`, or plain `http` on this comput
 - Each call is one request, and it is sent again only when you turn retries on (see Retries): `$opensend->emails->send` is
   `POST /v1/emails`. The docs show every method over REST, in every SDK, as a
   command and as an MCP tool.
+- The calls of a script or a queue worker share connections, which stay open for 30 seconds after
+  a call, so only the first call waits for a new one. From PHP 8.5 on, web requests share them
+  too. When a connection drops, cURL may ask for a read again, and a call that changes something
+  is never sent twice. After a `pcntl_fork`, the parent and the child each open a new one.
 - The key is kept outside the object, so `var_dump`, `print_r`, `var_export` and a cast to an
   array never show it, and a client cannot be serialized.
 

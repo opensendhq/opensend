@@ -1,12 +1,17 @@
-import { DashboardFrame } from '@/components/dashboard/dashboard-frame'
 import { DashboardProvider } from '@repo/client/providers/dashboard-provider'
-import { ImageCropDialog } from '@repo/ui/components/image-crop-dialog'
+import { DashboardPrefetch } from '@/components/dashboard/dashboard-prefetch'
+import { DashboardFrame } from '@/components/dashboard/dashboard-frame'
+import { ImageCropHost } from '@repo/ui/components/image-crop-host'
+import { useDashboardOpening } from '@/hooks/use-dashboard-opening'
 
 export function DashboardLayout() {
+  useDashboardOpening()
+
   return (
     <DashboardProvider>
       <DashboardFrame />
-      <ImageCropDialog />
+      <DashboardPrefetch />
+      <ImageCropHost />
     </DashboardProvider>
   )
 }

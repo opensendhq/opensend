@@ -1,7 +1,3 @@
-import { DashboardSignInFrame } from '@/components/dashboard/dashboard-sign-in-frame'
-import { DashboardTwoFactorCodes } from '@/components/dashboard/dashboard-two-factor-codes'
-import { DashboardTwoFactorSetupFields } from '@/components/dashboard/dashboard-two-factor-setup-fields'
-import { DASHBOARD_SIGN_IN_ENTER_KEY } from '@/constants/dashboard-sign-in'
 import {
   DASHBOARD_TWO_FACTOR_GATE_DESCRIPTION,
   DASHBOARD_TWO_FACTOR_GATE_OPEN,
@@ -17,26 +13,31 @@ import {
   DASHBOARD_TWO_FACTOR_TURN_ON,
   dashboardTwoFactorGateTitle,
 } from '@/constants/dashboard-two-factor'
-import { APP_PATHS } from '@repo/api/constants/app-paths'
-import { useDashboardTwoFactor } from '@/hooks/use-dashboard-two-factor'
-import { useDashboardTwoFactorSetup } from '@/hooks/use-dashboard-two-factor-setup'
-import { dashboardSignInPath } from '@/lib/dashboard-session'
+import { DashboardTwoFactorSetupFields } from '@/components/dashboard/dashboard-two-factor-setup-fields'
+import { DashboardTwoFactorCodes } from '@/components/dashboard/dashboard-two-factor-codes'
 import type { DashboardTwoFactorGateProps } from '@/types/interfaces/dashboard-two-factor'
-import { Info, SignOut, Warning } from '@phosphor-icons/react'
-import { dashboardAuth } from '@repo/client/lib/dashboard-auth'
-import { chooseWorkspace } from '@repo/client/lib/dashboard-workspace'
+import { DashboardSignInFrame } from '@/components/dashboard/dashboard-sign-in-frame'
+import { useDashboardTwoFactorSetup } from '@/hooks/use-dashboard-two-factor-setup'
+import { DASHBOARD_SIGN_IN_ENTER_KEY } from '@/constants/dashboard-sign-in'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { useDashboardTwoFactor } from '@/hooks/use-dashboard-two-factor'
+import { chooseWorkspace } from '@repo/client/lib/dashboard-workspace'
+import { askForNewWorkspace } from '@/lib/dashboard-workspace-change'
+import { DASHBOARD_HOME_PATH } from '@/constants/dashboard-gate'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Info, SignOut, Warning } from '@phosphor-icons/react'
+import { useDashboardLeave } from '@/hooks/use-dashboard-leave'
+import { Spinner } from '@repo/ui/components/spinner'
+import { Notice } from '@repo/ui/components/notice'
 import { Button } from '@repo/ui/components/button'
 import { Kbd } from '@repo/ui/components/kbd'
-import { Notice } from '@repo/ui/components/notice'
-import { Spinner } from '@repo/ui/components/spinner'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 
 export function DashboardTwoFactorGate({ onOpened }: DashboardTwoFactorGateProps) {
   const api = useDashboard()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const leave = useDashboardLeave()
   const account = useQuery(api.account.get.queryOptions({}))
   const status = useDashboardTwoFactor()
   const setup = useDashboardTwoFactorSetup()
@@ -56,16 +57,8 @@ export function DashboardTwoFactorGate({ onOpened }: DashboardTwoFactorGateProps
 
   const open = (id: string) => {
     chooseWorkspace(id)
-    void queryClient.invalidateQueries()
-    void navigate(APP_PATHS.DASHBOARD)
-  }
-
-  const signOut = () => {
-    void dashboardAuth.signOut().finally(() => {
-      chooseWorkspace(null)
-      queryClient.clear()
-      void navigate(dashboardSignInPath(), { replace: true })
-    })
+    askForNewWorkspace(queryClient)
+    void navigate(DASHBOARD_HOME_PATH)
   }
 
   return (
@@ -81,10 +74,7 @@ export function DashboardTwoFactorGate({ onOpened }: DashboardTwoFactorGateProps
     >
       {saving ? (
         <>
-          <DashboardTwoFactorCodes
-            codes={setup.backupCodes}
-            account={status.data?.email ?? ''}
-          />
+          <DashboardTwoFactorCodes codes={setup.backupCodes} account={status.data?.email ?? ''} />
           <Button type="button" onClick={enter}>
             {DASHBOARD_TWO_FACTOR_GATE_OPEN()}
           </Button>
@@ -156,7 +146,7 @@ export function DashboardTwoFactorGate({ onOpened }: DashboardTwoFactorGateProps
               ))}
             </>
           ) : null}
-          <Button type="button" variant="quiet" size="sm" className="self-start" onClick={signOut}>
+          <Button type="button" variant="quiet" size="sm" className="self-start" onClick={leave}>
             <SignOut />
             {DASHBOARD_TWO_FACTOR_GATE_SIGN_OUT()}
           </Button>

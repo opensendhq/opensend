@@ -1,20 +1,3 @@
-import { DASHBOARD_SURFACE_ORIGIN } from '@/constants/web-surfaces'
-import { DashboardPreviewPane } from '@/components/dashboard/dashboard-preview-pane'
-import { DocsSceneStudio } from '@/components/docs/docs-scene-studio'
-import { DocsWalkthroughMark } from '@/components/docs/docs-walkthrough-mark'
-import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
-import {
-  DASHBOARD_EDITOR_BAR_CLASS,
-  DASHBOARD_EDITOR_TABS_CLASS,
-  DASHBOARD_EDITOR_TABS_LIST_CLASS,
-} from '@/constants/dashboard-automation-editor'
-import {
-  DASHBOARD_BROADCAST_DESIGN_TAB_ITEMS,
-  DASHBOARD_BROADCAST_DESIGN_TABS_LABEL,
-  DASHBOARD_DESIGN_PREVIEW_CLASS,
-  DASHBOARD_DESIGN_TABS,
-} from '@/constants/dashboard-design-studio'
-import { DASHBOARD_BROADCAST_LOOKS } from '@/constants/dashboard-lists'
 import {
   DASHBOARD_BROADCAST_BACK,
   DASHBOARD_BROADCAST_BACK_HINT,
@@ -25,20 +8,37 @@ import {
   DASHBOARD_STUDIO_SAVE_HINT,
   DASHBOARD_STUDIO_TEST,
 } from '@/constants/dashboard-studio'
-import { DOCS_SCENE_BROADCAST_NAME, DOCS_SCENE_MARKS } from '@/constants/docs-scenes'
+import {
+  DASHBOARD_BROADCAST_DESIGN_TAB_ITEMS,
+  DASHBOARD_BROADCAST_DESIGN_TABS_LABEL,
+  DASHBOARD_DESIGN_PREVIEW_CLASS,
+  DASHBOARD_DESIGN_TABS,
+} from '@/constants/dashboard-design-studio'
+import {
+  DASHBOARD_EDITOR_BAR_CLASS,
+  DASHBOARD_EDITOR_TABS_CLASS,
+  DASHBOARD_EDITOR_TABS_LIST_CLASS,
+} from '@/constants/dashboard-automation-editor'
 import {
   SITE_BROADCASTS_FROM,
   SITE_BROADCASTS_HTML,
   SITE_BROADCASTS_SUBJECT,
 } from '@/constants/site-broadcasts'
-import type { DocsSceneBroadcastProps } from '@/types/types/docs'
-import { CalendarBlank, Flask, PaperPlaneTilt } from '@phosphor-icons/react'
+import { DOCS_SCENE_BROADCAST_NAME, DOCS_SCENE_MARKS } from '@/constants/docs-scenes'
+import { DashboardPreviewPane } from '@/components/dashboard/dashboard-preview-pane'
+import { DASHBOARD_BROADCAST_LOOKS } from '@/constants/dashboard-broadcast-lists'
 import { DASHBOARD_BROADCAST_STATUSES } from '@repo/api/constants/dashboard-sets'
-import { Badge } from '@repo/ui/components/badge'
-import { Button } from '@repo/ui/components/button'
-import { PageTabs, TabsContent } from '@repo/ui/components/page-tabs'
-import { SaveIndicator } from '@repo/ui/components/save-indicator'
+import { DocsWalkthroughMark } from '@/components/docs/docs-walkthrough-mark'
+import { CalendarBlank, Flask, PaperPlaneTilt } from '@phosphor-icons/react'
 import { SAVE_INDICATOR_STATES } from '@repo/ui/constants/save-indicator'
+import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
+import { DocsSceneStudio } from '@/components/docs/docs-scene-studio'
+import { PageTabs, TabsContent } from '@repo/ui/components/page-tabs'
+import { DASHBOARD_SURFACE_ORIGIN } from '@/constants/web-surfaces'
+import { SaveIndicator } from '@repo/ui/components/save-indicator'
+import type { DocsSceneBroadcastProps } from '@/types/types/docs'
+import { Button } from '@repo/ui/components/button'
+import { Badge } from '@repo/ui/components/badge'
 import { useMemo } from 'react'
 
 export function DocsSceneBroadcast({ scene, mark, step }: DocsSceneBroadcastProps) {
@@ -87,7 +87,10 @@ export function DocsSceneBroadcast({ scene, mark, step }: DocsSceneBroadcastProp
         barClassName={DASHBOARD_EDITOR_BAR_CLASS}
         listClassName={DASHBOARD_EDITOR_TABS_LIST_CLASS}
       >
-        <TabsContent value={DASHBOARD_DESIGN_TABS.PREVIEW} className={DASHBOARD_DESIGN_PREVIEW_CLASS}>
+        <TabsContent
+          value={DASHBOARD_DESIGN_TABS.PREVIEW}
+          className={DASHBOARD_DESIGN_PREVIEW_CLASS}
+        >
           <DashboardPreviewPane
             title={DASHBOARD_BROADCAST_PREVIEW_LABEL()}
             subject={SITE_BROADCASTS_SUBJECT}

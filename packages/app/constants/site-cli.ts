@@ -1,4 +1,4 @@
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_FACTS } from '@/constants/docs-facts.generated'
 import { DOCS_KEY_ENV } from '@/constants/docs'
 import { SITE_CLI_SESSIONS } from '@/constants/site-cli-sessions.generated'
 import type { HomepageFact } from '@/types/interfaces/homepage'
@@ -22,12 +22,12 @@ import type { DashboardCliPrint } from '@repo/api/types/interfaces/dashboard-cli
 import { m } from '@repo/messages/paraglide/messages'
 import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
 
-export const SITE_CLI_BIN: string = DOCS_INDEX.cli.bin
+export const SITE_CLI_BIN: string = DOCS_FACTS.cli.bin
 
-export const SITE_CLI_CONFIG: string = `~/${DOCS_INDEX.cli.configFolder}/${SITE_CLI_BIN}/${DOCS_INDEX.cli.configName}`
+export const SITE_CLI_CONFIG: string = `~/${DOCS_FACTS.cli.configFolder}/${SITE_CLI_BIN}/${DOCS_FACTS.cli.configName}`
 
 export const SITE_CLI_INSTALL: string = [
-  `npm install --global ${DOCS_INDEX.cli.package}`,
+  `npm install --global ${DOCS_FACTS.cli.package}`,
   `${SITE_CLI_BIN} login`,
 ].join('\n')
 
@@ -40,7 +40,7 @@ export const SITE_CLI_EXIT_HEAD = (): string[] => [
 ]
 
 export const SITE_CLI_EXIT_ROWS = (): string[][] =>
-  DOCS_INDEX.cli.exits.map((exit) => [
+  DOCS_FACTS.cli.exits.map((exit) => [
     String(exit.code),
     exit.error ?? m['site.cli.exitNone'](),
     exit.meaning,
@@ -77,7 +77,7 @@ export const SITE_CLI_STEPS: SiteStep[] = [
     id: SITE_CLI_STEP_IDS.INSTALL,
     icon: Package,
     title: () => m['site.cli.installTitle'](),
-    line: () => m['site.cli.installLine']({ node: DOCS_INDEX.sdk.node }),
+    line: () => m['site.cli.installLine']({ node: DOCS_FACTS.sdk.node }),
   },
   {
     id: SITE_CLI_STEP_IDS.SIGN_IN,

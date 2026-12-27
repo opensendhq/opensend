@@ -51,6 +51,7 @@ import type {
   DashboardPlatformOptions,
   DashboardPlatformUnhooked,
 } from '#api/types/interfaces/dashboard-platform'
+import type { DashboardSendAhead } from '#api/types/interfaces/dashboard-trips'
 import type { DashboardPlatformClient } from '#api/types/types/dashboard-platform'
 
 const log = createLog(DASHBOARD_PLATFORM_LOG_SCOPE)
@@ -333,7 +334,15 @@ export const dashboardPlatform = (
     }
   }
 
-  const settledLink = async (workspaceId: string): Promise<DashboardPlatformLinkRow> => {
+  const inPlace = (link: DashboardPlatformLinkRow | null): link is DashboardPlatformLinkRow =>
+    ready(link) && hooked(link) && eventsCurrent(link)
+
+  const settledLink = async (
+    workspaceId: string,
+    ahead: DashboardSendAhead['link'],
+  ): Promise<DashboardPlatformLinkRow> => {
+    const early = (await ahead) ?? null
+    if (inPlace(early)) return early
     const link = await startedLink(workspaceId)
     if (ready(link) && hooked(link)) return eventsCurrent(link) ? link : resubscribed(link)
     if (!due(link)) return link
@@ -344,8 +353,8 @@ export const dashboardPlatform = (
     client,
     batchClient,
     linkOf,
-    keyFor: async (workspaceId) => {
-      const link = await settledLink(workspaceId)
+    keyFor: async (workspaceId, ahead) => {
+      const link = await settledLink(workspaceId, ahead)
       const token = ready(link) ? await tokenOf(link) : null
       if (token) return token
       if (link.refusal === DASHBOARD_PLATFORM_UNREACHABLE) {

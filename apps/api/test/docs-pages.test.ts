@@ -19,7 +19,7 @@ import { DOCS_PAGE_LOADERS } from '@/constants/docs-page-loaders'
 import { DOCS_PAGES } from '@/constants/docs-pages'
 import { DOCS_STACKS } from '@/constants/docs-stacks.generated'
 import { SITE_RELEASES } from '@/constants/site-releases.generated'
-import { BRANDS } from '@repo/ui/constants/docs'
+import { BRANDS_ALL } from '@repo/ui/constants/brands-all'
 import { tokenize } from ${JSON.stringify(HIGHLIGHTER)}
 const loaded = await Promise.all(
   Object.entries(DOCS_PAGE_LOADERS).map(async ([slug, load]) => ({
@@ -36,10 +36,10 @@ console.log(JSON.stringify({
   links: Object.keys(DOCS_LINKS),
   released: Object.fromEntries(Object.entries(SITE_RELEASES).map(([track, [newest]]) => [track, newest.version])),
   stacks: Object.fromEntries(Object.entries(DOCS_STACKS).map(([id, stack]) => [id, stack.files])),
-  guides: DOCS_GUIDE_PAGES.map((head) => ({ slug: head.slug, mark: head.mark, drawn: head.mark in BRANDS })),
+  guides: DOCS_GUIDE_PAGES.map((head) => ({ slug: head.slug, mark: head.mark, drawn: head.mark in BRANDS_ALL })),
   groups: DOCS_GUIDE_GROUPS.map((group) => group.heads.length),
   moves: DOCS_MOVES,
-  movers: DOCS_MOVE_GUIDES.map((head) => ({ slug: head.slug, drawn: head.mark in BRANDS })),
+  movers: DOCS_MOVE_GUIDES.map((head) => ({ slug: head.slug, drawn: head.mark in BRANDS_ALL })),
   colours: {
     bash: painted('bash', 'export KEY=re_1\\nnpm install left-pad --save\\ncat a.csv | node list.mjs a.csv'),
     elixir: painted('elixir', 'def send(order), do: Req.post!(url, json: %{to: "a@b.co", kind: :receipt})'),

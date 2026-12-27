@@ -1,28 +1,33 @@
-import { DASHBOARD_BUILD_ORIGIN, DASHBOARD_SIGNED_IN_HINT_SECONDS } from '#client/constants/dashboard'
-import type { DashboardInvitationRead } from '#client/types/interfaces/dashboard-auth'
-import { API_PATHS } from '@repo/api/constants/api-paths'
-import { DASHBOARD_CONTENT_TYPE_HEADER, DASHBOARD_JSON_TYPE } from '@repo/api/constants/dashboard'
-import {
-  DASHBOARD_BOT_CHECK_HEADER,
-  DASHBOARD_INVITATION_TOKEN_PARAM,
-  DASHBOARD_SIGNED_IN_COOKIE,
-  DASHBOARD_SIGNED_IN_VALUE,
-} from '@repo/api/constants/dashboard-auth'
-import { DASHBOARD_REVIEW_PATH } from '@repo/api/constants/dashboard-review'
-import { DASHBOARD_HTTP_METHODS } from '@repo/api/constants/dashboard-sets'
 import type {
   DashboardAuthOptions,
   DashboardInvitationDetails,
   DashboardInvitationInput,
 } from '@repo/api/types/interfaces/dashboard'
-import { BACKEND_URL } from '@repo/ui/constants/urls'
+import {
+  DASHBOARD_BOT_CHECK_HEADER,
+  DASHBOARD_INVITATION_TOKEN_PARAM,
+} from '@repo/api/constants/dashboard-auth'
+import { DASHBOARD_CONTENT_TYPE_HEADER, DASHBOARD_JSON_TYPE } from '@repo/api/constants/dashboard'
+import type { DashboardInvitationRead } from '#client/types/interfaces/dashboard-auth'
+import { DASHBOARD_REVIEW_PATH } from '@repo/api/constants/dashboard-review'
+import { DASHBOARD_HTTP_METHODS } from '@repo/api/constants/dashboard-sets'
+import { DASHBOARD_BUILD_ORIGIN } from '#client/constants/dashboard'
 import { emailOTPClient } from 'better-auth/client/plugins'
+import { API_PATHS } from '@repo/api/constants/api-paths'
+import { BACKEND_URL } from '@repo/ui/constants/urls'
 import { createAuthClient } from 'better-auth/react'
+import { onSignedOut } from '#client/lib/sign-out'
 
 export const dashboardAuth = createAuthClient({
   baseURL: `${BACKEND_URL || DASHBOARD_BUILD_ORIGIN}${API_PATHS.DASHBOARD_AUTH}`,
   fetchOptions: { credentials: 'include' },
   plugins: [emailOTPClient()],
+})
+
+onSignedOut(() => {
+  const { session } = dashboardAuth.$store.atoms
+  session?.set({ ...session.get(), data: null })
+  dashboardAuth.$store.notify('$sessionSignal')
 })
 
 export const signInOptions = async (): Promise<DashboardAuthOptions> => {
@@ -46,18 +51,6 @@ export const reviewSignIn = async (email: string, password: string) => {
   })
   if (!answer.error) dashboardAuth.$store.notify('$sessionSignal')
   return answer
-}
-
-export const rememberSignedInHint = (): void => {
-  document.cookie = `${DASHBOARD_SIGNED_IN_COOKIE}=${DASHBOARD_SIGNED_IN_VALUE}; Path=/; Max-Age=${DASHBOARD_SIGNED_IN_HINT_SECONDS}; SameSite=Lax`
-}
-
-export const forgetSignedInHint = (): void => {
-  const labels = window.location.hostname.split('.')
-  const scopes = ['', ...labels.map((_, index) => `; Domain=${labels.slice(index).join('.')}`)]
-  for (const scope of scopes) {
-    document.cookie = `${DASHBOARD_SIGNED_IN_COOKIE}=; Path=/; Max-Age=0${scope}`
-  }
 }
 
 export const localSignInCode = async (email: string): Promise<string | null> => {

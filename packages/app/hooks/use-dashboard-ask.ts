@@ -21,15 +21,19 @@ import type {
   DesignSystemAskSession,
 } from '@/types/interfaces/design-system-ask'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
 import { ASK_ROLES } from '@repo/ui/constants/ask'
+import { useRetained } from '@repo/ui/hooks/use-retained'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 
-export function useDashboardAsk(): DesignSystemAskSession {
+export function useDashboardAsk(shown: boolean): DesignSystemAskSession {
   const api = useDashboard()
   const client = useQueryClient()
   const send = useMutation(api.ask.send.mutationOptions())
-  const chats = useQuery(api.ask.chats.queryOptions({}))
+  const opened = useRetained(shown || null) !== null
+  const workspaceId = useDashboardWorkspace().data?.id
+  const chats = useQuery(api.ask.chats.queryOptions({}, { enabled: opened }))
   const save = useMutation(api.ask.save.mutationOptions())
   const forget = useMutation(
     api.ask.forget.mutationOptions({
@@ -43,6 +47,21 @@ export function useDashboardAsk(): DesignSystemAskSession {
   const chat = useRef(0)
   const kept = useRef<string | null>(null)
   const dirty = useRef(false)
+  const [belongs, setBelongs] = useState(workspaceId)
+
+  if (belongs !== workspaceId) {
+    setBelongs(workspaceId)
+    setEntries([])
+    setBusy(false)
+  }
+
+  const letGo = () => {
+    chat.current += 1
+    kept.current = null
+    dirty.current = false
+  }
+
+  useEffect(() => letGo, [workspaceId])
 
   useEffect(() => {
     if (busy || !dirty.current || !askKeepable(entries)) return
@@ -70,9 +89,7 @@ export function useDashboardAsk(): DesignSystemAskSession {
     )
 
   const leave = () => {
-    chat.current += 1
-    kept.current = null
-    dirty.current = false
+    letGo()
     setBusy(false)
   }
 

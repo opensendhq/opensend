@@ -404,6 +404,11 @@ export const DASHBOARD_API_VERSION: string = '1.7.0'
 
 export const DASHBOARD_OPENAPI_VERSION: string = '3.1.0'
 
+export const DASHBOARD_OPENAPI_HEADERS: Record<string, string> = {
+  'content-type': 'application/json',
+  'cache-control': 'public, max-age=300',
+}
+
 export const DASHBOARD_BEARER_SCHEME: string = 'bearer'
 
 export const DASHBOARD_OPENAPI_IDEMPOTENCY_HEADER: string = 'Idempotency-Key'
@@ -560,9 +565,9 @@ export const DASHBOARD_CORS_HEADERS: string[] = [
   'x-bot-check',
 ]
 
-export const DASHBOARD_CORS_EXPOSED: string[] = ['x-request-id']
+export const DASHBOARD_CORS_EXPOSED: string[] = ['x-request-id', 'x-workspace']
 
-export const DASHBOARD_CORS_MAX_AGE_S: number = 600
+export const DASHBOARD_CORS_MAX_AGE_S: number = 7_200
 
 export const DASHBOARD_LOCAL_HOSTS: readonly string[] = ['localhost', '127.0.0.1']
 

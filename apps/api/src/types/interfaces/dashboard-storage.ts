@@ -25,6 +25,11 @@ export interface DashboardStorageEntry {
   size: number
 }
 
+export interface DashboardStorageClaim {
+  fits: boolean
+  fresh: boolean
+}
+
 export interface DashboardStorageCursor {
   phase: DashboardStoragePhase
   after: string | null

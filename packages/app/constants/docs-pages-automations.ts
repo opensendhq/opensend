@@ -1,7 +1,5 @@
-import {
-  DASHBOARD_AUTOMATION_STARTERS,
-  DASHBOARD_AUTOMATION_STARTER_IDS,
-} from '@/constants/dashboard-automation-starters'
+import { DASHBOARD_AUTOMATION_STARTERS } from '@/constants/dashboard-automation-starters'
+import { DASHBOARD_AUTOMATION_STARTER_IDS } from '@/constants/dashboard-automation-starter-ids'
 import {
   DOCS_JSON,
   DOCS_TS,
@@ -17,6 +15,28 @@ import { docsAnswer, docsExample } from '@/constants/docs-examples'
 import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
+import {
+  DOCS_SAMPLE_AUTOMATIONS_BACKFILL,
+  DOCS_SAMPLE_AUTOMATIONS_CREATE,
+  DOCS_SAMPLE_AUTOMATIONS_ENROLL,
+  DOCS_SAMPLE_AUTOMATIONS_PAUSE,
+  DOCS_SAMPLE_AUTOMATIONS_PUBLISH,
+  DOCS_SAMPLE_AUTOMATIONS_RESTORE,
+  DOCS_SAMPLE_AUTOMATIONS_TEST,
+  DOCS_SAMPLE_AUTOMATIONS_VERSION,
+  DOCS_SAMPLE_AUTOMATIONS_VERSIONS,
+} from '@/constants/docs-samples/automations.generated'
+import {
+  DOCS_SAMPLE_EVENTS_CREATE,
+  DOCS_SAMPLE_EVENTS_GET,
+  DOCS_SAMPLE_EVENTS_SEND,
+} from '@/constants/docs-samples/events.generated'
+import {
+  DOCS_SAMPLE_RUNS_CANCEL,
+  DOCS_SAMPLE_RUNS_GET,
+  DOCS_SAMPLE_RUNS_LIST,
+  DOCS_SAMPLE_RUNS_RETRY,
+} from '@/constants/docs-samples/runs.generated'
 import type { DashboardAutomationStarterId } from '@/types/types/dashboard-automations'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
@@ -177,11 +197,11 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
         docsText(
           'An automation starts as a draft. A step names the step that follows it with `next`, and a step that goes two ways names both with `yes` and `no`. Without `next`, the step after it in the list follows, and `null` ends the run there.',
         ),
-        docsExample('automations.create'),
+        docsExample(DOCS_SAMPLE_AUTOMATIONS_CREATE),
         docsText(
           'The answer lists `problems`: what is missing or wrong, with the step and the field each one is about. A draft can be saved with problems. It cannot be published while one of them is `blocking`. Change the copy with `automations.update`: its `steps` replace the saved ones whole, and a setting you leave out stays as it is.',
         ),
-        docsExample('automations.publish'),
+        docsExample(DOCS_SAMPLE_AUTOMATIONS_PUBLISH),
         docsList(
           'Publishing a draft also starts it. Publishing an active or a paused automation keeps its state.',
           '`automation_incomplete`: something blocks the publish. The message names the step and says what is missing.',
@@ -197,8 +217,8 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
         docsText(
           'An event says that something happened to one person. Send it from your app with an address, or the id of a contact, and any data that belongs to it.',
         ),
-        docsExample('events.send'),
-        docsAnswer('events.send'),
+        docsExample(DOCS_SAMPLE_EVENTS_SEND),
+        docsAnswer(DOCS_SAMPLE_EVENTS_SEND),
         docsList(
           'Every active automation whose trigger names the event starts a run. The answer counts them as `started`.',
           'When a contact has the address, the run is for that contact: its names fill the email and its subscription is respected. Without one, the run is for the bare address.',
@@ -296,7 +316,7 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
           ],
         ),
         docsText('Enrolling starts a run for one person in any active automation, whatever its trigger.'),
-        docsExample('automations.enroll'),
+        docsExample(DOCS_SAMPLE_AUTOMATIONS_ENROLL),
       ],
     },
     {
@@ -306,7 +326,7 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
         docsText(
           'A trigger starts runs from the moment you publish. For an automation that starts when a contact is added, changes, subscribes, unsubscribes or joins an audience, the people who already fit it can enter too: the members of its audience for `contact.joined`, every contact for `contact.created` and `contact.updated`, and the subscribed or the unsubscribed ones for the two others.',
         ),
-        docsExample('automations.backfill'),
+        docsExample(DOCS_SAMPLE_AUTOMATIONS_BACKFILL),
         docsList(
           'Each person goes through it as if the trigger had just fired for them: through the conditions of the trigger, the rule for entering again and `respectUnsubscribes`. A condition on the data of the event finds no value, since there is no event.',
           `It runs in the background, ${DASHBOARD_SWEEP_CHUNK} contacts a minute, and \`backfill\` on the automation says how many were looked at and how many entered. A run it starts has \`source: backfill\`.`,
@@ -636,7 +656,7 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
         docsText(
           'Pausing stops new people from entering. `runs` says what happens to the people already inside: `hold` keeps them where they are until you resume, `finish` lets them go on to the end, `cancel` ends their runs.',
         ),
-        docsExample('automations.pause'),
+        docsExample(DOCS_SAMPLE_AUTOMATIONS_PAUSE),
         docsText(
           'An automation also pauses itself, and holds its runs, when something it depends on stops working: a sender whose domain is no longer verified, a template that is gone, an audience or a webhook that was deleted, or no model for an AI step. It does the same once the emails of the month are used up. `pausedReason` says which (`sender`, `template`, `audience`, `webhook`, `model` or `limit`, and `manual` when you paused it), and `pausedDetail` says it in words. Fix it and call `automations.resume`, and everybody goes on from where they stopped.',
         ),
@@ -646,7 +666,7 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
         docsText(
           'A test walks the copy you are editing, now, for one address. Its emails are really sent, with "[Test]" before the subject. Waits are skipped, a wait for an event takes its `no` path, a loop goes round once, an AI step asks the model, and steps that change contacts, send events or call webhooks are skipped. Its emails count toward the emails of your plan and show in the metrics, and an AI step counts toward the asks of the day. The run stays out of the numbers of the automation. A test is refused with `automation_incomplete` while a problem blocks publishing.',
         ),
-        docsExample('automations.test'),
+        docsExample(DOCS_SAMPLE_AUTOMATIONS_TEST),
       ],
     },
     {
@@ -674,7 +694,7 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
             mark: DOCS_SCENE_MARKS.RUN_STEPS,
           },
         ),
-        docsExample('runs.list'),
+        docsExample(DOCS_SAMPLE_RUNS_LIST),
         docsTable(
           'The status of a run',
           ['Status', 'Meaning'],
@@ -708,13 +728,13 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
           ],
         ),
         docsText('One run has the data that started it and what each step did.'),
-        docsExample('runs.get'),
+        docsExample(DOCS_SAMPLE_RUNS_GET),
         docsText('Cancelling takes one person out. Emails already sent are not recalled.'),
-        docsExample('runs.cancel'),
+        docsExample(DOCS_SAMPLE_RUNS_CANCEL),
         docsText(
           'A run that failed can be tried again once what broke it is fixed: a value that was missing is on the contact now, or the provider answers again. It goes on from the step that failed, on the version it entered with, and an email it failed to send is really sent this time. A run that did not fail is refused with `run_not_failed`.',
         ),
-        docsExample('runs.retry'),
+        docsExample(DOCS_SAMPLE_RUNS_RETRY),
         docsText(
           '<refAutomations>An automation</refAutomations> answers with the same numbers added up: how many entered, how many are inside now, and for each step how many it reached, sent, and saw opened and clicked.',
         ),
@@ -727,13 +747,13 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
         docsText(
           'Each publish makes a new version, and every version is kept: a run follows the version it entered on until it ends. The list says which version runs now, and keeps what started a run in it and its rules.',
         ),
-        docsExample('automations.versions'),
+        docsExample(DOCS_SAMPLE_AUTOMATIONS_VERSIONS),
         docsText('One version has its steps as well.'),
-        docsExample('automations.version'),
+        docsExample(DOCS_SAMPLE_AUTOMATIONS_VERSION),
         docsText(
           'Restoring copies a version into the copy you edit: its steps, and its trigger and rules when the version kept them. What runs stays as it is until you publish again, which makes it the next version.',
         ),
-        docsExample('automations.restore'),
+        docsExample(DOCS_SAMPLE_AUTOMATIONS_RESTORE),
         docsText(
           'In the dashboard, Version history draws each version as its flow and compares it with the copy you edit, or with another version: the steps only one of them has, and the ones that differ.',
         ),
@@ -746,7 +766,7 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
         docsText(
           'An event needs no definition: a new name defines itself the first time it is sent. Defining it lets you fix the type of each value in its data.',
         ),
-        docsExample('events.create'),
+        docsExample(DOCS_SAMPLE_EVENTS_CREATE),
         docsList(
           'The types are `string`, `number`, `boolean` and `date`.',
           'A value that can be read as its type is converted: `"49"` becomes `49`, and a date becomes an ISO 8601 time.',
@@ -755,7 +775,7 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
         docsText(
           'Every event you send is kept forever. An event answers with the latest times it was sent and what each one set off.',
         ),
-        docsExample('events.get'),
+        docsExample(DOCS_SAMPLE_EVENTS_GET),
       ],
     },
     {

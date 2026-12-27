@@ -1,8 +1,4 @@
 import {
-  DASHBOARD_SIGN_IN_INTERNAL,
-  DASHBOARD_SIGN_IN_NEXT_PARAM,
-} from '@/constants/dashboard-sign-in'
-import {
   DASHBOARD_HANDOVER_PATHS,
   DASHBOARD_SIGN_IN_SURFACE_PATHS,
   DASHBOARD_SURFACE_ORIGIN,
@@ -10,11 +6,6 @@ import {
   SITE_SURFACE_ORIGIN,
   SURFACE_LEADING_SLASHES,
 } from '@/constants/web-surfaces'
-import { APP_PATHS } from '@repo/api/constants/app-paths'
-import {
-  DASHBOARD_SIGNED_IN_COOKIE,
-  DASHBOARD_SIGNED_IN_VALUE,
-} from '@repo/api/constants/dashboard-auth'
 import {
   ANIMATIONS_ATTRIBUTE,
   ANIMATIONS_KEY,
@@ -23,9 +14,16 @@ import {
   KEY_HINTS_KEY,
   KEY_HINTS_OFF,
 } from '@repo/ui/constants/generals'
+import {
+  DASHBOARD_SIGNED_IN_COOKIE,
+  DASHBOARD_SIGNED_IN_VALUE,
+} from '@repo/api/constants/dashboard-auth'
+import { DASHBOARD_HOME_PATH, DASHBOARD_SIGN_IN_NEXT_PARAM } from '@/constants/dashboard-gate'
+import { DASHBOARD_SIGN_IN_INTERNAL } from '@/constants/dashboard-sign-in'
 import { THEME_CHOICE_ATTRIBUTE } from '@repo/ui/constants/theme-switch'
 import { REDUCED_MOTION_QUERY } from '@repo/ui/constants/ui'
 import { SERVES_DASHBOARD } from '@repo/ui/constants/urls'
+import { APP_PATHS } from '@repo/api/constants/app-paths'
 
 export const DASHBOARD_THEME_STORE: string = 'theme'
 
@@ -62,8 +60,9 @@ export const DASHBOARD_BOOT_REDIRECT: string = [
   `if(h===L||h.indexOf(L+'/')===0)g((D?'':A)+(h.slice(L.length).replace(${SURFACE_LEADING_SLASHES.toString()},'/')||'/')+q);`,
   "else if(D){if(h!==''&&!m(P)){if(S)g(S+location.pathname+q)}",
   `else if(!m(O)&&!k)g('${APP_PATHS.DASHBOARD_SIGN_IN}?${DASHBOARD_SIGN_IN_NEXT_PARAM}='+encodeURIComponent(location.pathname+location.search));`,
-  `else if(h==='${APP_PATHS.DASHBOARD_SIGN_IN}'&&k)g(${DASHBOARD_SIGN_IN_INTERNAL.toString()}.test(n)?n:'${APP_PATHS.DASHBOARD}')}`,
-  "else if(A&&m(H))g(A+location.pathname+q);",
+  `else if(h==='${APP_PATHS.DASHBOARD_SIGN_IN}'&&k)g(${DASHBOARD_SIGN_IN_INTERNAL.toString()}.test(n)?n:'${APP_PATHS.DASHBOARD}');`,
+  `else if(h==='')history.replaceState(history.state,'','${DASHBOARD_HOME_PATH}'+q)}`,
+  'else if(A&&m(H))g(A+location.pathname+q);',
   "else if(A&&h===''&&k&&!r)g(A+'/')",
   '}catch(e){}',
 ].join('')

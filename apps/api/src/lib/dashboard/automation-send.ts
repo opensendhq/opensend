@@ -4,7 +4,7 @@ import {
   settleEmails,
   takeEmails,
   whileTaken,
-  workspaceNow,
+  workspaceWithRoom,
 } from '#api/lib/dashboard/plan-usage'
 import {
   DASHBOARD_ANSWERED_ENOUGH,
@@ -62,6 +62,7 @@ import {
   senderDomainOf,
   topicRowOf,
 } from '#api/lib/dashboard/automation-session'
+import { begun } from '#api/lib/dashboard/ask-once'
 import { capHeld, sendRecorded } from '#api/lib/dashboard/automation-cap'
 import { insideWindow, personZoneOf, windowOpensAt } from '#api/lib/dashboard/automation-time'
 import { failedTriesOf, passKeyOf, slotValuesOf } from '#api/lib/dashboard/automation-values'
@@ -71,10 +72,10 @@ import {
   unsubscribeLinkOf,
 } from '#api/lib/dashboard/broadcast-send'
 import { contactByEmail } from '#api/lib/dashboard/contact-rows'
-import { publishedTemplateOf } from '#api/lib/dashboard/email-draft'
+import { publishedTemplateOf } from '#api/lib/dashboard/template-named'
 import { emailPlain } from '#api/lib/dashboard/email-shape'
 import { topicLeaveOf } from '#api/lib/dashboard/email-topic'
-import { handOver } from '#api/lib/dashboard/hand-over'
+import { handOver, linkAsked } from '#api/lib/dashboard/hand-over'
 import { answeredEnough, echoExpected } from '#api/lib/dashboard/mail-loops'
 import { countMetric } from '#api/lib/dashboard/metrics'
 import { dashboardKeyedId } from '#api/lib/dashboard/ports'
@@ -102,6 +103,7 @@ import type {
   DashboardWorkspaceRow,
 } from '#api/types/interfaces/dashboard'
 import type { DashboardTopicRow } from '#api/types/interfaces/dashboard-people'
+import type { DashboardStepAsked } from '#api/types/interfaces/dashboard-trips'
 import type { DashboardLimitId } from '#api/types/types/dashboard'
 import type { DashboardAutomationPauseReason } from '#api/types/types/dashboard-automations'
 
@@ -249,6 +251,29 @@ const sentStep = (
 const simulatedFor = (person: string, to: string): boolean =>
   sandboxOutcomeOf(person) !== null || sandboxOutcomeOf(to) !== null
 
+const stepAsked = (frame: DashboardStepFrame): DashboardStepAsked => {
+  const { session, run, step } = frame
+  const { store, ports } = session
+  const { workspaceId } = run
+  if (step.from) begun(senderDomainOf(session, workspaceId, step.from))
+  return {
+    reader: begun(readerOf(frame)),
+    topic: begun(
+      onTopic(frame)
+        ? topicRowOf(session, workspaceId, step.topicId ?? '')
+        : Promise.resolve(null),
+    ),
+    capped: begun(capHeld(frame)),
+    template: begun(
+      step.template
+        ? publishedTemplateOf(store, workspaceId, step.template)
+        : Promise.resolve(null),
+    ),
+    fallbacks: begun(fallbacksOf(session, workspaceId)),
+    link: sandboxOutcomeOf(run.email) === null ? linkAsked(ports, workspaceId) : undefined,
+  }
+}
+
 export const sendStepEmail = async (frame: DashboardStepFrame): Promise<DashboardStepResult> => {
   const { session, automation, settings, run, step, person, now } = frame
   const { store, ports } = session
@@ -257,11 +282,13 @@ export const sendStepEmail = async (frame: DashboardStepFrame): Promise<Dashboar
     DASHBOARD_ID_PREFIXES.EMAIL,
     `${DASHBOARD_AUTOMATION_EMAIL_SALT}${dedupe}`,
   )
+  const zone = personZoneOf(settings, person, run)
+  const open = run.test || insideWindow(settings.window, now, zone)
+  const asked = open ? stepAsked(frame) : null
   if (await store.get(DASHBOARD_COLLECTIONS.EMAILS, run.workspaceId, emailId)) {
     return sentStep(step, emailId, '')
   }
-  const zone = personZoneOf(settings, person, run)
-  if (!run.test && !insideWindow(settings.window, now, zone)) {
+  if (!asked) {
     return {
       move: DASHBOARD_STEP_MOVES.WAIT,
       outcome: DASHBOARD_STEP_OUTCOMES.WAITING,
@@ -269,7 +296,7 @@ export const sendStepEmail = async (frame: DashboardStepFrame): Promise<Dashboar
       until: windowOpensAt(settings.window, now, zone),
     }
   }
-  const reader = await readerOf(frame)
+  const reader = await asked.reader
   const marketing = honorsUnsubscribes(frame) && Boolean(reader) && !step.to
   if (marketing && reader?.status === DASHBOARD_CONTACT_STATUSES.UNSUBSCRIBED) {
     return {
@@ -280,9 +307,8 @@ export const sendStepEmail = async (frame: DashboardStepFrame): Promise<Dashboar
       reason: DASHBOARD_RUN_REASONS.UNSUBSCRIBED,
     }
   }
-  const topical = onTopic(frame)
-  const topic = topical ? await topicRowOf(session, run.workspaceId, step.topicId ?? '') : null
-  const skip = topical ? topicSkipOf(topic, reader) : null
+  const topic = await asked.topic
+  const skip = onTopic(frame) ? topicSkipOf(topic, reader) : null
   if (skip !== null) {
     return {
       move: DASHBOARD_STEP_MOVES.NEXT,
@@ -291,11 +317,9 @@ export const sendStepEmail = async (frame: DashboardStepFrame): Promise<Dashboar
       to: step.next ?? null,
     }
   }
-  const capped = await capHeld(frame)
+  const capped = await asked.capped
   if (capped) return capped
-  const template = step.template
-    ? await publishedTemplateOf(store, run.workspaceId, step.template)
-    : null
+  const template = await asked.template
   if (step.template && !template) {
     return heldStep(frame, DASHBOARD_AUTOMATION_PAUSE_REASONS.TEMPLATE, DASHBOARD_PROBLEM_TEMPLATE)
   }
@@ -310,7 +334,7 @@ export const sendStepEmail = async (frame: DashboardStepFrame): Promise<Dashboar
     return heldStep(frame, DASHBOARD_AUTOMATION_PAUSE_REASONS.SENDER, DASHBOARD_PROBLEM_SENDER)
   }
   const link = await linkFor(frame, reader, topic)
-  const fallbacks = await fallbacksOf(session, run.workspaceId)
+  const fallbacks = await asked.fallbacks
   const own = slotValuesOf(person, run, link, DASHBOARD_NO_FALLBACKS)
   const base = { ...fallbacks, ...own }
   const values = {
@@ -351,10 +375,9 @@ export const sendStepEmail = async (frame: DashboardStepFrame): Promise<Dashboar
     }
   }
   const counted = marketing ? DASHBOARD_LIMIT_IDS.MARKETING : DASHBOARD_LIMIT_IDS.TRANSACTIONAL
-  const workspace = await workspaceNow(store, now, run.workspaceId)
-  if (!simulated && workspace && emailRoomOf(workspace, counted) < 1) {
-    return limitStep(frame, workspace, counted)
-  }
+  const roomIn = (row: DashboardWorkspaceRow): boolean => emailRoomOf(row, counted) >= 1
+  const workspace = await workspaceWithRoom(store, now, run.workspaceId, roomIn)
+  if (!simulated && workspace && !roomIn(workspace)) return limitStep(frame, workspace, counted)
   const rendered = renderedOf(frame, values, link, source)
   if (rendered === null) {
     return {
@@ -417,6 +440,7 @@ export const sendStepEmail = async (frame: DashboardStepFrame): Promise<Dashboar
         headers: { ...answerHeaders(frame), ...unsubscribeHeadersOf(link) },
       },
       { opens: domain.openTracking, clicks: domain.clickTracking },
+      { link: asked.link },
     ),
   )
   if (handed && !handed.accepted) {
@@ -446,11 +470,13 @@ export const sendStepEmail = async (frame: DashboardStepFrame): Promise<Dashboar
         : [...email.events, { type: status, at: now, detail: DASHBOARD_EMAIL_SENT_DETAIL }],
   })
   if (taking) {
-    await settleEmails(store, ports, taking, 1)
-    await countMetric(store, now, run.workspaceId, domain.name, { sent: 1 })
-    if (!run.test && !step.to) {
-      await sendRecorded(store, run.workspaceId, automation.id, run.email, now)
-    }
+    await Promise.all([
+      settleEmails(store, ports, taking, 1),
+      countMetric(store, now, run.workspaceId, domain.name, { sent: 1 }),
+      run.test || step.to
+        ? null
+        : sendRecorded(store, run.workspaceId, automation.id, run.email, now),
+    ])
   }
   return sentStep(step, emailId, handed ? '' : DASHBOARD_NO_PROVIDER)
 }

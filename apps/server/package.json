@@ -16,7 +16,7 @@
     "server:create-package": "mkdir package",
     "server:copy": "cp -R ./prebuild/. ./package",
     "server:bundle": "bun src/bundle.ts && chmod 755 ./package/server.js",
-    "server:assets": "cp -R ../api/src/db/dashboard-migrations ./package/migrations && cp -R ../dashboard/build/client ./package/site && cp ./deploy/install.sh ./deploy/cloud-init.sh ./deploy/install-docker.sh ./deploy/cloud-init-docker.sh ./deploy/compose.yaml ./deploy/coolify.yaml ./package/",
+    "server:assets": "cp -R ../api/src/db/dashboard-migrations ./package/migrations && cp -R ../dashboard/build/client ./package/site && cp ./deploy/install.sh ./deploy/cloud-init.sh ./deploy/install-docker.sh ./deploy/cloud-init-docker.sh ./deploy/compose.yaml ./deploy/coolify.yaml ./package/ && bun src/compress.ts",
     "server:build": "bun run server:site && bun run server:remove && bun run server:create-package && bun run server:copy && bun run server:bundle && bun run server:assets",
     "server:npm": "bun run typecheck && bun test --timeout 30000 && bun run server:build",
     "server:pack": "cd ./package && bun pm pack",

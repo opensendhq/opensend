@@ -166,6 +166,16 @@ export interface DashboardStreamRuntime {
   FixedLengthStream?: new (size: number) => DashboardFixedLengthStream
 }
 
+export interface DashboardEdgeCache {
+  match: (address: Request) => Promise<Response | undefined>
+  put: (address: Request, copy: Response) => Promise<void>
+  delete: (address: Request) => Promise<boolean>
+}
+
+export interface DashboardEdgeCaches {
+  default?: DashboardEdgeCache
+}
+
 export interface DashboardStoredFile {
   body: DashboardFileBody
   type: string

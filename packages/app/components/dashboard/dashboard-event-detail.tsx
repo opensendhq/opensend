@@ -7,7 +7,6 @@ import {
   DASHBOARD_EVENTS_RECEIPT_COLUMNS,
   DASHBOARD_EVENTS_RECEIPT_EMPTY,
 } from '@/constants/dashboard-events'
-import { m } from '@repo/messages/paraglide/messages'
 import {
   Dialog,
   DialogClose,
@@ -18,20 +17,21 @@ import {
 } from '@repo/ui/components/dialog'
 import type { DashboardEventDetailProps } from '@/types/interfaces/dashboard-events'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { eventSchemaLines, eventSchemaOf } from '@/lib/dashboard-events'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { eventSchemaLines, eventSchemaOf } from '@/lib/dashboard-events'
 import { SectionHeading } from '@repo/ui/components/section-heading'
+import { eventReceiptRowOf } from '@/lib/dashboard-event-rows'
 import { DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
 import { DataTable } from '@repo/ui/components/data-table'
-import { FieldError } from '@repo/ui/components/field'
-import { Textarea } from '@repo/ui/components/textarea'
-import { eventReceiptRowOf } from '@/lib/dashboard-rows'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { Textarea } from '@repo/ui/components/textarea'
+import { FieldError } from '@repo/ui/components/field'
 import { PaperPlaneTilt } from '@phosphor-icons/react'
+import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
 import { Label } from '@repo/ui/components/label'
-import { toast } from '@repo/ui/lib/toast'
 import { useId, useMemo, useState } from 'react'
+import { toast } from '@repo/ui/lib/toast'
 
 export function DashboardEventDetail({ event, onClose, onSend }: DashboardEventDetailProps) {
   const eventsReceiptColumns = useMemo(() => DASHBOARD_EVENTS_RECEIPT_COLUMNS(), [])

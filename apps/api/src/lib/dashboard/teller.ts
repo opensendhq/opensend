@@ -1,6 +1,6 @@
 import { DASHBOARD_LOG_SCOPE } from '#api/constants/dashboard'
 import { DASHBOARD_ID_PREFIXES } from '#api/constants/dashboard-sets'
-import { emitWebhookEvent } from '#api/lib/dashboard/webhook-delivery'
+import { enabledWebhooks, tellWebhooks } from '#api/lib/dashboard/webhook-delivery'
 import { createLog } from '#api/lib/log'
 import type {
   DashboardContext,
@@ -8,6 +8,7 @@ import type {
   DashboardStore,
 } from '#api/types/interfaces/dashboard'
 import type { DashboardTeller, DashboardToldEvent } from '#api/types/interfaces/dashboard-teller'
+import type { DashboardDefer } from '#api/types/types/dashboard'
 
 const log = createLog(DASHBOARD_LOG_SCOPE)
 
@@ -17,25 +18,22 @@ export const tellerOf = (context: DashboardContext): DashboardTeller => ({
   defer: context.defer,
 })
 
-export const tellerFrom = (store: DashboardStore, ports: DashboardPorts): DashboardTeller => ({
-  store,
-  ports,
-})
+export const tellerFrom = (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  defer?: DashboardDefer,
+): DashboardTeller => ({ store, ports, defer })
 
 const deliveredAll = async (
   teller: DashboardTeller,
   workspaceId: string,
   events: DashboardToldEvent[],
 ): Promise<void> => {
-  for (const event of events) {
-    await emitWebhookEvent(
-      teller.store,
-      teller.ports,
-      workspaceId,
-      event.type,
-      event.id ?? teller.ports.id(DASHBOARD_ID_PREFIXES.EVENT),
-      event.data,
-    )
+  const { store, ports } = teller
+  const hooks = await enabledWebhooks(store, workspaceId)
+  for (const { type, id, data } of events) {
+    const eventId = id ?? ports.id(DASHBOARD_ID_PREFIXES.EVENT)
+    await tellWebhooks(store, ports, hooks, type, eventId, data)
   }
 }
 

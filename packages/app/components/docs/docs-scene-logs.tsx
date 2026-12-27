@@ -1,12 +1,3 @@
-import { DashboardFactsCard } from '@/components/dashboard/dashboard-facts-card'
-import { DashboardLogReason } from '@/components/dashboard/dashboard-log-reason'
-import { DashboardLogTitle } from '@/components/dashboard/dashboard-log-title'
-import { DocsScenePage } from '@/components/docs/docs-scene-page'
-import { DocsSceneWindow } from '@/components/docs/docs-scene-window'
-import { DocsWalkthroughMark } from '@/components/docs/docs-walkthrough-mark'
-import { DASHBOARD_SCREENS } from '@/constants/dashboard'
-import { dashboardEmpty } from '@/constants/dashboard-lists'
-import { DASHBOARD_PAGE_STACK_CLASS } from '@/constants/dashboard-live'
 import {
   DASHBOARD_LOG_DESCRIPTION,
   DASHBOARD_LOG_EYEBROW,
@@ -14,7 +5,6 @@ import {
   DASHBOARD_LOGS_SEARCH_LABEL,
   DASHBOARD_LOGS_SEARCH_PLACEHOLDER,
 } from '@/constants/dashboard-logs'
-import { DOCS_SCENE_LOG_COLUMNS, DOCS_SCENE_LOG_ROWS } from '@/constants/docs-scene-samples'
 import {
   DOCS_SCENE_FACT_COLUMNS,
   DOCS_SCENE_MARKS,
@@ -22,11 +12,21 @@ import {
   DOCS_SCENES,
   DOCS_WALKTHROUGH_BLOCK_MARK_CLASS,
 } from '@/constants/docs-scenes'
+import { DOCS_SCENE_LOG_COLUMNS, DOCS_SCENE_LOG_ROWS } from '@/constants/docs-scene-samples'
+import { DashboardLogReason } from '@/components/dashboard/dashboard-log-reason'
+import { DashboardFactsCard } from '@/components/dashboard/dashboard-facts-card'
+import { DashboardLogTitle } from '@/components/dashboard/dashboard-log-title'
+import { DocsWalkthroughMark } from '@/components/docs/docs-walkthrough-mark'
 import { SITE_LOGS_KEY_SITE, SITE_LOGS_OPENED } from '@/constants/site-logs'
-import { logDetailsOf } from '@/lib/dashboard-rows'
+import { DASHBOARD_PAGE_STACK_CLASS } from '@/constants/dashboard-live'
+import { DocsSceneWindow } from '@/components/docs/docs-scene-window'
+import { DocsScenePage } from '@/components/docs/docs-scene-page'
+import { ShellPage } from '@repo/ui/components/shell/shell-page'
+import { dashboardEmpty } from '@/constants/dashboard-lists'
 import type { DocsSceneLogsProps } from '@/types/types/docs'
 import { DataTable } from '@repo/ui/components/data-table'
-import { ShellPage } from '@repo/ui/components/shell/shell-page'
+import { DASHBOARD_SCREENS } from '@/constants/dashboard'
+import { logDetailsOf } from '@/lib/dashboard-log-rows'
 import { useMemo } from 'react'
 
 export function DocsSceneLogs({ scene, mark, step }: DocsSceneLogsProps) {

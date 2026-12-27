@@ -1,5 +1,5 @@
 import { DOCS_HEADS } from '@/constants/docs-heads'
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_FACTS } from '@/constants/docs-facts.generated'
 import { SITE_MS_PER_HOUR } from '@/constants/site'
 import { siteCliNoted, siteLanguagesNoted } from '@/constants/site-changelog-npm'
 import { SITE_EMAIL_API_RATE_QUESTION } from '@/constants/site-email-api'
@@ -36,8 +36,6 @@ export const SITE_DEVELOPERS_FILE: string = 'send.ts'
 
 export const SITE_DEVELOPERS_HOOK_FILE: string = 'webhook.ts'
 
-export const SITE_DEVELOPERS_SEND_METHOD: string = 'emails.send'
-
 export const SITE_DEVELOPERS_LOGS_PATH: string = fillPath(APP_PATHS.FEATURE, { feature: 'logs' })
 
 export const SITE_DEVELOPERS_REPEAT_HOURS: number = DASHBOARD_IDEMPOTENCY_TTL_MS / SITE_MS_PER_HOUR
@@ -56,28 +54,28 @@ export const SITE_DEVELOPERS_FACTS: HomepageFact[] = [
     title: () => m['site.developers.sdkTitle'](),
     line: () =>
       m['site.developers.sdkLine']({
-        node: DOCS_INDEX.sdk.node,
-        python: DOCS_INDEX.languages.python.floor,
-        ruby: DOCS_INDEX.languages.ruby.floor,
-        go: DOCS_INDEX.languages.go.floor,
-        php: DOCS_INDEX.languages.php.floor,
-        java: DOCS_INDEX.languages.java.floor,
-        dotnet: DOCS_INDEX.languages.dotnet.floor,
-        rust: DOCS_INDEX.languages.rust.floor,
+        node: DOCS_FACTS.sdk.node,
+        python: DOCS_FACTS.languages.python.floor,
+        ruby: DOCS_FACTS.languages.ruby.floor,
+        go: DOCS_FACTS.languages.go.floor,
+        php: DOCS_FACTS.languages.php.floor,
+        java: DOCS_FACTS.languages.java.floor,
+        dotnet: DOCS_FACTS.languages.dotnet.floor,
+        rust: DOCS_FACTS.languages.rust.floor,
       }),
   },
   {
     id: 'errors',
     icon: WarningCircle,
     title: () =>
-      m['site.developers.errorsTitle']({ count: homepageCount(DOCS_INDEX.errors.length) }),
+      m['site.developers.errorsTitle']({ count: homepageCount(DOCS_FACTS.counts.errors) }),
     line: () => m['site.developers.errorsLine'](),
   },
   {
     id: 'events',
     icon: WebhooksLogo,
     title: () =>
-      m['site.developers.eventsTitle']({ count: homepageCount(DOCS_INDEX.events.length) }),
+      m['site.developers.eventsTitle']({ count: homepageCount(DOCS_FACTS.counts.events) }),
     line: () => m['site.developers.eventsLine'](),
   },
   {

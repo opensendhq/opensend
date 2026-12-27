@@ -1,16 +1,16 @@
+import { blogPosts, blogPostsIn, blogPostsTagged, blogTagOf, blogTopicOf } from '@/lib/blog'
+import { HomepageHeroSection } from '@/components/homepage/homepage-hero-section'
 import { HOMEPAGE_INSET_CLASS, HOMEPAGE_LEDE_CLASS } from '@/constants/homepage'
 import { SiteBlogChangelog } from '@/components/site/pages/site-blog-changelog'
 import { ClockCounterClockwise, Newspaper, Rss } from '@phosphor-icons/react'
-import { HomepageHeroSection } from '@/components/homepage/homepage-hero-section'
 import { HomepageSection } from '@/components/homepage/homepage-section'
 import { HomepageFrame } from '@/components/homepage/homepage-frame'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
-import { BlogPostList } from '@/components/blog/blog-post-list'
-import { BlogNav } from '@/components/blog/blog-nav'
-import { BlogTagNav } from '@/components/blog/blog-tag-nav'
-import { SiteNotFound } from '@/components/site/site-not-found'
 import type { BlogIndexPageProps } from '@/types/interfaces/blog'
+import { SiteNotFound } from '@/components/site/site-not-found'
+import { BlogPostList } from '@/components/blog/blog-post-list'
 import { Breadcrumbs } from '@repo/ui/components/breadcrumbs'
+import { BlogTagNav } from '@/components/blog/blog-tag-nav'
 import { EmptySlot } from '@repo/ui/components/empty-slot'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
@@ -19,17 +19,11 @@ import { SitePage } from '@/components/site/site-page'
 import { SiteBand } from '@/components/site/site-band'
 import { m } from '@repo/messages/paraglide/messages'
 import { SITE_DISPLAY_CLASS } from '@/constants/site'
+import { BlogNav } from '@/components/blog/blog-nav'
 import { SITE_FEEDS } from '@repo/ui/constants/urls'
 import { Reveal } from '@repo/ui/components/reveal'
 import { Button } from '@repo/ui/components/button'
 import { cn } from '@repo/ui/lib/utils'
-import {
-  blogPosts,
-  blogPostsIn,
-  blogPostsTagged,
-  blogTagOf,
-  blogTopicOf,
-} from '@/lib/blog'
 
 export function BlogIndexPage({ topic, tag }: BlogIndexPageProps) {
   const shownTopic = blogTopicOf(topic)
@@ -99,7 +93,7 @@ export function BlogIndexPage({ topic, tag }: BlogIndexPageProps) {
         </HomepageHeroSection>
         {posts.length > 0 ? (
           <>
-            <BlogPostList posts={posts} heading={heading} aside={<BlogNav />} />
+            <BlogPostList leads posts={posts} heading={heading} aside={<BlogNav />} />
             <HomepageSection className="lg:hidden">
               <BlogTagNav className={cn(HOMEPAGE_INSET_CLASS, 'py-8')} />
             </HomepageSection>

@@ -1,33 +1,26 @@
-import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
-import {
-  DESIGN_SYSTEM_METRICS_EVENT_LIST,
-  DESIGN_SYSTEM_METRICS_EVENTS,
-} from '@/constants/design-system-metrics'
-import { designSystemPercent } from '@/lib/design-system-metrics'
-import type {
-  DashboardMetricsTabs,
-  DashboardStatisticsSeriesEntry,
-  DashboardStatisticsTileEntry,
-} from '@/types/interfaces/dashboard-statistics'
-import type { DashboardMetricsTab } from '@/types/types/dashboard-statistics'
-import { ChartLine, Funnel, Gauge } from '@phosphor-icons/react'
 import {
   DASHBOARD_STATISTICS_KINDS,
   DASHBOARD_STATISTICS_TAG_LIST_SEPARATOR,
 } from '@repo/api/constants/dashboard-statistics'
-import { BUCKET_GRAIN_VALUES } from '@repo/api/constants/ranges'
+import type {
+  DashboardStatisticsSeriesEntry,
+  DashboardStatisticsTileEntry,
+} from '@/types/interfaces/dashboard-statistics'
+import {
+  DESIGN_SYSTEM_METRICS_EVENT_LIST,
+  DESIGN_SYSTEM_METRICS_EVENTS,
+} from '@/constants/design-system-metrics'
+import { DASHBOARD_METRICS_TABS, DASHBOARD_METRICS_TAB_PARAM } from '@/constants/dashboard-tabs'
 import type { DashboardStatisticsKind } from '@repo/api/types/types/dashboard-statistics'
-import type { BucketGrainValue } from '@repo/api/types/types/ranges'
-import { m } from '@repo/messages/paraglide/messages'
-import type { SelectCustom } from '@repo/ui/types/interfaces/select'
+import type { DashboardMetricsTab } from '@/types/types/dashboard-statistics'
 import type { DataTableSlot, PageTabItem } from '@repo/ui/types/types/ui'
-
-export const DASHBOARD_METRICS_TABS: DashboardMetricsTabs = {
-  METRICS: 'metrics',
-  STATISTICS: 'statistics',
-}
-
-export const DASHBOARD_METRICS_TAB_PARAM: string = 'tab'
+import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
+import type { SelectCustom } from '@repo/ui/types/interfaces/select'
+import type { BucketGrainValue } from '@repo/api/types/types/ranges'
+import { designSystemPercent } from '@/lib/design-system-metrics'
+import { BUCKET_GRAIN_VALUES } from '@repo/api/constants/ranges'
+import { ChartLine, Funnel, Gauge } from '@phosphor-icons/react'
+import { m } from '@repo/messages/paraglide/messages'
 
 export const dashboardMetricsPath = (tab: DashboardMetricsTab): string =>
   tab === DASHBOARD_METRICS_TABS.METRICS
@@ -185,8 +178,18 @@ export const DASHBOARD_STATISTICS_SERIES: DashboardStatisticsSeriesEntry[] = [
 export const DASHBOARD_STATISTICS_LOCALE: string = 'en'
 
 export const DASHBOARD_STATISTICS_TICKS: Record<BucketGrainValue, Intl.DateTimeFormatOptions> = {
-  [BUCKET_GRAIN_VALUES.MINUTE]: { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC' },
-  [BUCKET_GRAIN_VALUES.HOUR]: { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC' },
+  [BUCKET_GRAIN_VALUES.MINUTE]: {
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZone: 'UTC',
+  },
+  [BUCKET_GRAIN_VALUES.HOUR]: {
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZone: 'UTC',
+  },
   [BUCKET_GRAIN_VALUES.DAY]: { month: 'short', day: 'numeric', timeZone: 'UTC' },
 }
 

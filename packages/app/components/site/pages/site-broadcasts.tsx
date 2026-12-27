@@ -34,6 +34,13 @@ import {
   SITE_LETTERS_TEMPLATES_PATH,
 } from '@/constants/site-letters'
 import {
+  DOCS_SAMPLE_BROADCASTS_CREATE,
+  DOCS_SAMPLE_BROADCASTS_DUPLICATE,
+  DOCS_SAMPLE_BROADCASTS_SEND,
+  DOCS_SAMPLE_BROADCASTS_TEST,
+  DOCS_SAMPLE_BROADCASTS_UPDATE,
+} from '@/constants/docs-samples/broadcasts.generated'
+import {
   ChartBar,
   EnvelopeOpen,
   IdentificationCard,
@@ -78,11 +85,11 @@ export function SiteBroadcasts() {
           steps={SITE_BROADCASTS_STEPS}
           label={m['site.broadcasts.pathSteps']()}
           figures={{
-            [SITE_BROADCASTS_STEP_IDS.DRAFT]: <SiteSamples method="broadcasts.create" />,
-            [SITE_BROADCASTS_STEP_IDS.TEST]: <SiteSamples method="broadcasts.test" />,
-            [SITE_BROADCASTS_STEP_IDS.SEND]: <SiteSamples method="broadcasts.send" />,
-            [SITE_BROADCASTS_STEP_IDS.CHANGE]: <SiteSamples method="broadcasts.update" />,
-            [SITE_BROADCASTS_STEP_IDS.AGAIN]: <SiteSamples method="broadcasts.duplicate" />,
+            [SITE_BROADCASTS_STEP_IDS.DRAFT]: <SiteSamples sample={DOCS_SAMPLE_BROADCASTS_CREATE} />,
+            [SITE_BROADCASTS_STEP_IDS.TEST]: <SiteSamples sample={DOCS_SAMPLE_BROADCASTS_TEST} />,
+            [SITE_BROADCASTS_STEP_IDS.SEND]: <SiteSamples sample={DOCS_SAMPLE_BROADCASTS_SEND} />,
+            [SITE_BROADCASTS_STEP_IDS.CHANGE]: <SiteSamples sample={DOCS_SAMPLE_BROADCASTS_UPDATE} />,
+            [SITE_BROADCASTS_STEP_IDS.AGAIN]: <SiteSamples sample={DOCS_SAMPLE_BROADCASTS_DUPLICATE} />,
           }}
         />
       </HomepageSection>

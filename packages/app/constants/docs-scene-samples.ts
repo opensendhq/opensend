@@ -1,37 +1,4 @@
 import {
-  DASHBOARD_EMAIL_PROPERTIES,
-  DASHBOARD_LOG_COLUMNS,
-  DASHBOARD_RECEIVED_COLUMNS,
-  DASHBOARD_TEST_EMAIL_DETAIL,
-} from '@/constants/dashboard'
-import { DASHBOARD_EVENTS_COLUMNS } from '@/constants/dashboard-events'
-import { DASHBOARD_SETTINGS_MEMBER_COLUMNS } from '@/constants/dashboard-settings'
-import { SITE_AUTOMATIONS_RUN_ROWS } from '@/constants/site-automations'
-import { DASHBOARD_TWO_FACTOR_SETUP_STEPS } from '@/constants/dashboard-two-factor'
-import {
-  DASHBOARD_AUTOMATION_STARTER_IDS,
-  dashboardAutomationStarter,
-} from '@/constants/dashboard-automation-starters'
-import {
-  DASHBOARD_AUTOMATIONS_COLUMNS,
-  DASHBOARD_AUTOMATIONS_NAME_FIELD,
-  DASHBOARD_AUTOMATIONS_STARTER_FIELD,
-} from '@/constants/dashboard-automations'
-import {
-  DASHBOARD_DELIVERY_COLUMNS,
-  DASHBOARD_EMAIL_FIELDS,
-  DASHBOARD_EMAIL_FROM_FIELD,
-  DASHBOARD_EMAIL_TOPIC_FIELD,
-  DASHBOARD_TEMPLATE_COLUMNS,
-  DASHBOARD_WEBHOOK_COLUMNS,
-} from '@/constants/dashboard-lists'
-import { DASHBOARD_EMAIL_LOOKS, DASHBOARD_EMAIL_TONES } from '@/constants/dashboard-live'
-import {
-  DESIGN_SYSTEM_EMAIL_COLUMNS,
-  DESIGN_SYSTEM_EMAIL_ROWS,
-} from '@/constants/design-system-data'
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
-import {
   DOCS_SCENE_BROADCAST_NAME,
   DOCS_SCENE_DELIVERY_ROWS,
   DOCS_SCENE_DOMAIN,
@@ -57,33 +24,6 @@ import {
   DOCS_SCENE_TOPIC_ID,
   DOCS_SCENE_TOPIC_NAME,
 } from '@/constants/docs-scenes'
-import { HOMEPAGE_TEMPLATE_BASE, HOMEPAGE_TEMPLATE_TAIL } from '@/constants/homepage'
-import { SITE_API_KEYS_ROWS, SITE_API_KEYS_TOKEN } from '@/constants/site-api-keys'
-import {
-  SITE_AUDIENCES_AUDIENCE_COLUMNS,
-  SITE_AUDIENCES_CONTACT_COLUMNS,
-  SITE_AUDIENCES_TOPICS,
-  SITE_UNSUBSCRIBE_PARTS,
-} from '@/constants/site-audiences'
-import { DASHBOARD_EMAIL_TOPIC_LABEL } from '@/constants/dashboard-mail-copy'
-import { editorListsOf } from '@/lib/dashboard-automation-editor-lists'
-import { emailSendFields } from '@/lib/dashboard-email-fields'
-import { SITE_BROADCASTS_COLUMNS, SITE_BROADCASTS_ROWS } from '@/constants/site-broadcasts'
-import {
-  SITE_INBOUND_AGES,
-  SITE_INBOUND_EMAIL_FACTS,
-  SITE_INBOUND_EMAIL_PARTIES,
-  SITE_INBOUND_MAILS,
-} from '@/constants/site-inbound'
-import { siteLogsLive } from '@/constants/site-logs'
-import { SITE_SUPPRESSIONS_ROWS } from '@/constants/site-suppressions'
-import {
-  SITE_WEBHOOKS_DELIVERIES,
-  SITE_WEBHOOKS_ENDPOINT,
-  SITE_WEBHOOKS_ENDPOINTS,
-} from '@/constants/site-webhooks'
-import type { DashboardKey, DashboardLog, DashboardReceivedRow } from '@/types/interfaces/dashboard'
-import type { DashboardAutomationItem } from '@/types/interfaces/dashboard-automations'
 import type {
   DashboardAudience,
   DashboardBroadcast,
@@ -94,34 +34,6 @@ import type {
   DashboardTemplate,
   DashboardWebhook,
 } from '@/types/interfaces/dashboard-lists'
-import type {
-  DashboardEditorDraft,
-  DashboardEditorLists,
-  DashboardEditorRunRow,
-} from '@/types/interfaces/dashboard-automation-editor'
-import type {
-  DashboardApiAutomationStep,
-  DashboardApiAutomationTrigger,
-  DashboardApiTopic,
-} from '@/types/types/dashboard-api'
-import type { DashboardEventItem } from '@/types/interfaces/dashboard-events'
-import type { DashboardSettingsMember } from '@/types/interfaces/dashboard-settings'
-import type { DashboardTwoFactorSetupState } from '@/types/interfaces/dashboard-two-factor'
-import type { DesignSystemEmailRow } from '@/types/interfaces/design-system'
-import type { DocsSceneMark } from '@/types/types/docs'
-import type { SiteUnsubscribePart } from '@/types/types/site-audiences'
-import {
-  DASHBOARD_TEST_KEY_PREFIX,
-  dashboardSandboxAddress,
-} from '@repo/api/constants/dashboard-sandbox'
-import {
-  DASHBOARD_AUTOMATION_STATUSES,
-  DASHBOARD_AUTOMATION_STEP_KINDS,
-} from '@repo/api/constants/dashboard-automations'
-import {
-  DASHBOARD_TOPIC_CHOICES,
-  DASHBOARD_TOPIC_VISIBILITIES,
-} from '@repo/api/constants/dashboard-people'
 import {
   DASHBOARD_EMAIL_STATUSES,
   DASHBOARD_MEMBER_ROLES,
@@ -129,17 +41,105 @@ import {
   DASHBOARD_SANDBOX_OUTCOMES,
   DASHBOARD_SUPPRESSION_REASONS,
 } from '@repo/api/constants/dashboard-sets'
-import type { DashboardEmailStatus } from '@repo/api/types/types/dashboard-sets'
-import { PRODUCT_KEY_PREFIX } from '@repo/api/constants/product-config'
+import {
+  SITE_AUDIENCES_AUDIENCE_COLUMNS,
+  SITE_AUDIENCES_CONTACT_COLUMNS,
+  SITE_AUDIENCES_TOPICS,
+  SITE_UNSUBSCRIBE_PARTS,
+} from '@/constants/site-audiences'
+import {
+  DASHBOARD_AUTOMATIONS_COLUMNS,
+  DASHBOARD_AUTOMATIONS_NAME_FIELD,
+  DASHBOARD_AUTOMATIONS_STARTER_FIELD,
+} from '@/constants/dashboard-automations'
+import {
+  DASHBOARD_EMAIL_PROPERTIES,
+  DASHBOARD_LOG_COLUMNS,
+  DASHBOARD_RECEIVED_COLUMNS,
+  DASHBOARD_TEST_EMAIL_DETAIL,
+} from '@/constants/dashboard'
+import type {
+  DashboardEditorDraft,
+  DashboardEditorLists,
+  DashboardEditorRunRow,
+} from '@/types/interfaces/dashboard-automation-editor'
+import {
+  SITE_INBOUND_AGES,
+  SITE_INBOUND_EMAIL_FACTS,
+  SITE_INBOUND_EMAIL_PARTIES,
+  SITE_INBOUND_MAILS,
+} from '@/constants/site-inbound'
+import {
+  DASHBOARD_EMAIL_FIELDS,
+  DASHBOARD_EMAIL_FROM_FIELD,
+  DASHBOARD_EMAIL_TOPIC_FIELD,
+} from '@/constants/dashboard-email-lists'
+import type {
+  DashboardApiAutomationStep,
+  DashboardApiAutomationTrigger,
+  DashboardApiTopic,
+} from '@/types/types/dashboard-api'
 import {
   DASHBOARD_SMTP_PLAIN_HOST,
   DASHBOARD_SMTP_PLAIN_PORT,
   DASHBOARD_SMTP_PORT,
 } from '@repo/api/constants/dashboard-smtp'
-import type { DashboardSmtpHost } from '@repo/api/types/interfaces/dashboard-host'
-import { m } from '@repo/messages/paraglide/messages'
+import {
+  DASHBOARD_AUTOMATION_STATUSES,
+  DASHBOARD_AUTOMATION_STEP_KINDS,
+} from '@repo/api/constants/dashboard-automations'
+import {
+  SITE_WEBHOOKS_DELIVERIES,
+  SITE_WEBHOOKS_ENDPOINT,
+  SITE_WEBHOOKS_ENDPOINTS,
+} from '@/constants/site-webhooks'
+import {
+  DASHBOARD_TOPIC_CHOICES,
+  DASHBOARD_TOPIC_VISIBILITIES,
+} from '@repo/api/constants/dashboard-people'
+import {
+  DASHBOARD_DELIVERY_COLUMNS,
+  DASHBOARD_WEBHOOK_COLUMNS,
+} from '@/constants/dashboard-webhook-lists'
+import {
+  DASHBOARD_TEST_KEY_PREFIX,
+  dashboardSandboxAddress,
+} from '@repo/api/constants/dashboard-sandbox'
+import {
+  DESIGN_SYSTEM_EMAIL_COLUMNS,
+  DESIGN_SYSTEM_EMAIL_ROWS,
+} from '@/constants/design-system-data'
+import type { DashboardKey, DashboardLog, DashboardReceivedRow } from '@/types/interfaces/dashboard'
+import { DASHBOARD_AUTOMATION_STARTER_IDS } from '@/constants/dashboard-automation-starter-ids'
+import type { DashboardTwoFactorSetupState } from '@/types/interfaces/dashboard-two-factor'
+import { SITE_BROADCASTS_COLUMNS, SITE_BROADCASTS_ROWS } from '@/constants/site-broadcasts'
+import { DASHBOARD_EMAIL_LOOKS, DASHBOARD_EMAIL_TONES } from '@/constants/dashboard-live'
+import type { DashboardAutomationItem } from '@/types/interfaces/dashboard-automations'
+import { dashboardAutomationStarter } from '@/constants/dashboard-automation-starters'
 import type { PropertyListItem, TimelineItem } from '@repo/ui/types/interfaces/shell'
+import { HOMEPAGE_TEMPLATE_BASE, HOMEPAGE_TEMPLATE_TAIL } from '@/constants/homepage'
+import type { DashboardSettingsMember } from '@/types/interfaces/dashboard-settings'
+import { DASHBOARD_TWO_FACTOR_SETUP_STEPS } from '@/constants/dashboard-two-factor'
+import { SITE_API_KEYS_ROWS, SITE_API_KEYS_TOKEN } from '@/constants/site-api-keys'
+import type { DashboardSmtpHost } from '@repo/api/types/interfaces/dashboard-host'
+import { DASHBOARD_SETTINGS_MEMBER_COLUMNS } from '@/constants/dashboard-settings'
+import { DASHBOARD_TEMPLATE_COLUMNS } from '@/constants/dashboard-template-lists'
+import type { DashboardEmailStatus } from '@repo/api/types/types/dashboard-sets'
+import type { DashboardEventItem } from '@/types/interfaces/dashboard-events'
+import { DASHBOARD_EMAIL_TOPIC_LABEL } from '@/constants/dashboard-mail-copy'
+import type { DesignSystemEmailRow } from '@/types/interfaces/design-system'
+import { SITE_AUTOMATIONS_RUN_ROWS } from '@/constants/site-automations'
+import { editorListsOf } from '@/lib/dashboard-automation-editor-lists'
+import { PRODUCT_KEY_PREFIX } from '@repo/api/constants/product-config'
+import type { SiteUnsubscribePart } from '@/types/types/site-audiences'
+import { DASHBOARD_EVENTS_COLUMNS } from '@/constants/dashboard-events'
+import { SITE_SUPPRESSIONS_ROWS } from '@/constants/site-suppressions'
+import { emailSendFields } from '@/lib/dashboard-email-fields'
+import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import type { DataColumn } from '@repo/ui/types/types/ui'
+import type { DocsSceneMark } from '@/types/types/docs'
+import { m } from '@repo/messages/paraglide/messages'
+import { siteLogsLive } from '@/constants/site-logs'
 
 export const docsSceneNarrow = <Row>(columns: DataColumn<Row>[]): DataColumn<Row>[] =>
   columns.filter((column) => !column.hideBelow)
@@ -334,9 +334,8 @@ export const docsSceneSuppressedRows = (added: boolean): DashboardSuppressed[] =
 export const docsSceneWebhookRows = (added: boolean): DashboardWebhook[] =>
   SITE_WEBHOOKS_ENDPOINTS().filter((row) => added || row.url !== SITE_WEBHOOKS_ENDPOINT)
 
-export const DOCS_SCENE_WEBHOOK_COLUMNS = (): DataColumn<DashboardWebhook>[] => docsSceneNarrow(
-  DASHBOARD_WEBHOOK_COLUMNS(),
-)
+export const DOCS_SCENE_WEBHOOK_COLUMNS = (): DataColumn<DashboardWebhook>[] =>
+  docsSceneNarrow(DASHBOARD_WEBHOOK_COLUMNS())
 
 export const DOCS_SCENE_DELIVERY_COLUMNS = (): DataColumn<DashboardDeliveryRow>[] =>
   docsSceneNarrow(DASHBOARD_DELIVERY_COLUMNS())
@@ -430,9 +429,8 @@ export const DOCS_SCENE_EVENT_ROWS: DashboardEventItem[] = [
 export const DOCS_SCENE_RUN_ROWS = (): DashboardEditorRunRow[] =>
   SITE_AUTOMATIONS_RUN_ROWS().slice(0, DOCS_SCENE_RUN_COUNT)
 
-export const DOCS_SCENE_LOG_COLUMNS = (): DataColumn<DashboardLog>[] => docsSceneNarrow(
-  DASHBOARD_LOG_COLUMNS(),
-)
+export const DOCS_SCENE_LOG_COLUMNS = (): DataColumn<DashboardLog>[] =>
+  docsSceneNarrow(DASHBOARD_LOG_COLUMNS())
 
 export const DOCS_SCENE_LOG_ROWS = (): DashboardLog[] =>
   siteLogsLive(0).slice(0, DOCS_SCENE_LIST_ROWS)
@@ -448,14 +446,14 @@ export const DOCS_SCENE_AUDIENCE_COLUMNS = (): DataColumn<DashboardAudience>[] =
 export const DOCS_SCENE_CONTACT_COLUMNS = (): DataColumn<DashboardContact>[] =>
   docsSceneNarrow(SITE_AUDIENCES_CONTACT_COLUMNS())
 
-export const DOCS_SCENE_BROADCAST_COLUMNS = (): DataColumn<DashboardBroadcast>[] => docsSceneNarrow(
-  SITE_BROADCASTS_COLUMNS(),
-)
+export const DOCS_SCENE_BROADCAST_COLUMNS = (): DataColumn<DashboardBroadcast>[] =>
+  docsSceneNarrow(SITE_BROADCASTS_COLUMNS())
 
 export const DOCS_SCENE_BROADCAST_ROWS = (): DashboardBroadcast[] =>
   SITE_BROADCASTS_ROWS().filter((row) => row.name !== DOCS_SCENE_BROADCAST_NAME)
 
-export const DOCS_SCENE_AUTOMATION_COLUMNS = (): DataColumn<DashboardAutomationItem>[] => docsSceneNarrow(DASHBOARD_AUTOMATIONS_COLUMNS())
+export const DOCS_SCENE_AUTOMATION_COLUMNS = (): DataColumn<DashboardAutomationItem>[] =>
+  docsSceneNarrow(DASHBOARD_AUTOMATIONS_COLUMNS())
 
 export const DOCS_SCENE_AUTOMATION_ROWS: DashboardAutomationItem[] = [
   DASHBOARD_AUTOMATION_STARTER_IDS.WIN_BACK,

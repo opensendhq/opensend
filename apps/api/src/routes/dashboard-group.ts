@@ -25,6 +25,7 @@ import {
   DASHBOARD_MCP_QUIET_STATUSES,
   DASHBOARD_MCP_VERSION_HEADER,
   DASHBOARD_MCP_VERSIONS,
+  DASHBOARD_OPENAPI_HEADERS,
   DASHBOARD_ORIGIN_HEADER,
   DASHBOARD_REQUEST_ID_HEADER,
   DASHBOARD_REQUEST_ID_SHAPE,
@@ -34,6 +35,7 @@ import {
   DASHBOARD_USER_AGENT_HEADER,
   DASHBOARD_USER_AGENT_MAX,
   DASHBOARD_UUID_DASH,
+  DASHBOARD_WORKSPACE_HEADER,
 } from '#api/constants/dashboard'
 import {
   DASHBOARD_AUTH_HTTP_METHODS,
@@ -53,6 +55,7 @@ import {
 import { valuesOf } from '#api/constants/sets'
 import { OPENAI_DOMAIN_PROOF } from '#api/constants/openai-domain'
 import { SECURITY_TXT_TYPE, securityTxt } from '#api/constants/security-txt'
+import { afterwards } from '#api/lib/dashboard/afterwards'
 import { dashboardWebOrigins } from '#api/lib/dashboard/auth'
 import { DASHBOARD_TWO_FACTOR_CHECKS } from '#api/constants/dashboard-two-factor'
 import {
@@ -97,6 +100,7 @@ import {
 import type { OpenEmailReceiver } from '#api/types/types/open-email'
 import { receivePlatformEvent } from '#api/lib/dashboard/platform-events'
 import { receiveSystemMailEvent } from '#api/lib/dashboard/system-mail-log'
+import { tellerFrom } from '#api/lib/dashboard/teller'
 import {
   unsubscribeAnswered,
   unsubscribeGonePage,
@@ -109,12 +113,8 @@ import {
   dashboardRpcParseFault,
   dashboardRpcVersionFault,
 } from '#api/lib/dashboard/mcp'
-import {
-  dashboardMethods,
-  dashboardSdkMethods,
-  dashboardToolMethods,
-} from '#api/lib/dashboard/methods'
-import { dashboardOpenApi } from '#api/lib/dashboard/openapi'
+import { dashboardMethods, dashboardToolMethods } from '#api/lib/dashboard/methods'
+import { openApiText } from '#api/lib/dashboard/openapi-text'
 import { createLog } from '#api/lib/log'
 import { dashboardResendDialect } from '#api/lib/dashboard/resend-dialect'
 import { dashboardResendRoutes } from '#api/routes/dashboard/resend'
@@ -300,18 +300,18 @@ const loggedPathOf = (path: string): string =>
     ? API_PATHS.DASHBOARD_MCP
     : path.slice(API_PATHS.DASHBOARD.length).slice(0, DASHBOARD_LOG_PATH_MAX)
 
-const requestLogged = async (
+const requestLogOf = async (
   c: Context<DashboardHonoEnv>,
   actor: DashboardActor,
   store: DashboardStore,
   ports: DashboardPorts,
   started: number,
-): Promise<void> => {
+): Promise<(() => Promise<void>) | null> => {
   const method = methodOf(c.req.method)
-  if (actor.kind !== DASHBOARD_ACTOR_KINDS.KEY || !method) return
+  if (actor.kind !== DASHBOARD_ACTOR_KINDS.KEY || !method) return null
   const chatter =
     isMcpPath(c.req.path) && DASHBOARD_MCP_QUIET_STATUSES.includes(c.res.status)
-  if (chatter) return
+  if (chatter) return null
   const now = ports.now()
   const entries =
     isMcpPath(c.req.path)
@@ -325,28 +325,34 @@ const requestLogged = async (
             ),
         )
       : [await logDetailsOf(c.res, method)]
-  for (const details of textRefusalOf(store, actor) ? [] : entries) {
-    await store.put(DASHBOARD_COLLECTIONS.LOGS, {
-      id: ports.id(DASHBOARD_ID_PREFIXES.LOG),
-      workspaceId: actor.workspaceId,
-      createdAt: now,
-      updatedAt: now,
-      method,
-      path: loggedPathOf(c.req.path),
-      status: c.res.status,
-      outcome: logOutcomeOf(c.res.status),
-      durationMs: now - started,
-      keyId: actor.keyId,
-      mode: actor.mode,
-      userAgent: (c.req.header(DASHBOARD_USER_AGENT_HEADER) ?? '').slice(0, DASHBOARD_USER_AGENT_MAX),
-      requestId: c.get('requestId') ?? '',
-      ...details,
-    })
+  const logged = {
+    workspaceId: actor.workspaceId,
+    createdAt: now,
+    updatedAt: now,
+    method,
+    path: loggedPathOf(c.req.path),
+    status: c.res.status,
+    outcome: logOutcomeOf(c.res.status),
+    durationMs: now - started,
+    keyId: actor.keyId,
+    mode: actor.mode,
+    userAgent: (c.req.header(DASHBOARD_USER_AGENT_HEADER) ?? '').slice(0, DASHBOARD_USER_AGENT_MAX),
+    requestId: c.get('requestId') ?? '',
   }
-  await store.adjust(DASHBOARD_COLLECTIONS.WORKSPACES, actor.workspaceId, actor.workspaceId, {
-    at: now,
-    add: { [`${DASHBOARD_USAGE_FIELD}.${DASHBOARD_LIMIT_IDS.REQUESTS}`]: entries.length },
-  })
+  const kept = (textRefusalOf(store, actor) ? [] : entries).map((details) => ({
+    id: ports.id(DASHBOARD_ID_PREFIXES.LOG),
+    ...logged,
+    ...details,
+  }))
+  return async () => {
+    await Promise.all([
+      store.putMany(DASHBOARD_COLLECTIONS.LOGS, kept),
+      store.adjust(DASHBOARD_COLLECTIONS.WORKSPACES, actor.workspaceId, actor.workspaceId, {
+        at: now,
+        add: { [`${DASHBOARD_USAGE_FIELD}.${DASHBOARD_LIMIT_IDS.REQUESTS}`]: entries.length },
+      }),
+    ])
+  }
 }
 
 const requestScope =
@@ -359,10 +365,10 @@ const requestScope =
     const ports = slots.ports(c.env, store)
     const auth = slots.auth(c.env, store, ports)
     const request = c.req.raw
-    const identify = () => resolveDashboardActor(request, c.env, store, ports, auth)
+    const defer = deferOf(c)
+    const identify = () => resolveDashboardActor(request, c.env, store, ports, auth, defer)
     const identifiedAt = ports.now()
     const actor = await identify()
-    const defer = deferOf(c)
     const settled = async (): Promise<void> => {
       if (actor && typeof actor.textLeft !== 'number') store.growth.take(actor.workspaceId)
       await textSettled(store, ports.now())
@@ -393,9 +399,17 @@ const requestScope =
     const started = ports.now()
     const keyRefused = !actor && dashboardBearerOf(c.req.raw) !== null
     await (actor ? knownBody : keyRefused ? refusedKeyBody : strangerBody)(c, next)
-    if (actor) await requestLogged(c, actor, store, ports, started)
-    if (defer) defer(settled())
-    else await settled()
+    const logged = actor ? await requestLogOf(c, actor, store, ports, started) : null
+    if (actor?.kind === DASHBOARD_ACTOR_KINDS.SESSION) {
+      c.header(DASHBOARD_WORKSPACE_HEADER, actor.workspaceId)
+    }
+    await afterwards(defer, 'request_logged', async () => {
+      try {
+        await logged?.()
+      } finally {
+        await settled()
+      }
+    })
   }
 
 const mcpAnswer = async (
@@ -484,14 +498,7 @@ export const dashboardGroupApp = (slots: DashboardGroupSlots) =>
       return c.json(answer.body, answer.status as never)
     })
     .get(API_PATHS.DASHBOARD_OPENAPI, (c) =>
-      c.json(
-        dashboardOpenApi(
-          dashboardMethods(),
-          dashboardToolMethods(),
-          dashboardSdkMethods(),
-          portsOf(slots, c).siteUrl,
-        ),
-      ),
+      c.body(openApiText(portsOf(slots, c).siteUrl), 200, DASHBOARD_OPENAPI_HEADERS),
     )
     .get(API_PATHS.DASHBOARD_SIGN_IN_OPTIONS, async (c) =>
       c.json((await authOf(slots, c)?.options(c.req.raw)) ?? DASHBOARD_SIGN_IN_OFF),
@@ -665,11 +672,12 @@ export const dashboardGroupApp = (slots: DashboardGroupSlots) =>
       const form: Record<string, unknown> = await c.req
         .parseBody({ all: true })
         .catch((): Record<string, unknown> => ({}))
-      return c.html(await unsubscribeAnswered(store, ports, target, form))
+      const teller = tellerFrom(store, ports, deferOf(c))
+      return c.html(await unsubscribeAnswered(teller, target, form))
     })
     .get(API_PATHS.DASHBOARD_FILE, (c) => {
       const store = slots.store(c.env)
-      return fileResponse(slots.ports(c.env, store), c.req.param('key'))
+      return fileResponse(slots.ports(c.env, store), c.req.param('key'), deferOf(c))
     })
     .get(API_PATHS.DASHBOARD_DOWNLOAD, (c) => {
       const store = slots.store(c.env)

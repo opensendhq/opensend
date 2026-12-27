@@ -1011,8 +1011,10 @@ describe('the starter examples in the guides', () => {
       return { result, logged }
     } finally {
       globalThis.fetch = kept
-      process.env.OPENSEND_API_KEY = previous.key
-      process.env.OPENSEND_API_URL = previous.url
+      for (const [name, value] of Object.entries({ OPENSEND_API_KEY: previous.key, OPENSEND_API_URL: previous.url })) {
+        if (value === undefined) delete process.env[name]
+        else process.env[name] = value
+      }
     }
   }
 

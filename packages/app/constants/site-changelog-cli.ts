@@ -1,6 +1,6 @@
 import { SITE_CHANGELOG_AREAS, SITE_CHANGELOG_KINDS } from '@/constants/site-changelog-sets'
 import type { SiteChangelogRelease } from '@/types/interfaces/site-changelog'
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_FACTS } from '@/constants/docs-facts.generated'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
 import { fillPath } from '@repo/api/constants/paths'
@@ -249,7 +249,7 @@ export const SITE_CHANGELOG_CLI: SiteChangelogRelease[] = [
         kind: SITE_CHANGELOG_KINDS.NEW,
         area: SITE_CHANGELOG_AREAS.DEVELOPERS,
         lead: () => m['site.changelog.notes.cliLoginLead'](),
-        line: () => m['site.changelog.notes.cliLoginLine']({ bin: DOCS_INDEX.cli.bin }),
+        line: () => m['site.changelog.notes.cliLoginLine']({ bin: DOCS_FACTS.cli.bin }),
         to: docs('profiles'),
       },
       {
@@ -269,7 +269,7 @@ export const SITE_CHANGELOG_CLI: SiteChangelogRelease[] = [
         kind: SITE_CHANGELOG_KINDS.NEW,
         area: SITE_CHANGELOG_AREAS.DEVELOPERS,
         lead: () => m['site.changelog.notes.cliCiLead'](),
-        line: () => m['site.changelog.notes.cliCiLine']({ bin: DOCS_INDEX.cli.bin }),
+        line: () => m['site.changelog.notes.cliCiLine']({ bin: DOCS_FACTS.cli.bin }),
         to: docs('scripting'),
       },
       {
@@ -284,15 +284,15 @@ export const SITE_CHANGELOG_CLI: SiteChangelogRelease[] = [
         lead: () => m['site.changelog.notes.cliBridgeLead'](),
         line: () =>
           m['site.changelog.notes.cliBridgeLine']({
-            bin: DOCS_INDEX.cli.bin,
-            count: DOCS_INDEX.cli.clients.length,
+            bin: DOCS_FACTS.cli.bin,
+            count: DOCS_FACTS.cli.clients.length,
           }),
       },
       {
         kind: SITE_CHANGELOG_KINDS.NEW,
         area: SITE_CHANGELOG_AREAS.DEVELOPERS,
         lead: () => m['site.changelog.notes.cliCompletionLead'](),
-        line: () => m['site.changelog.notes.cliCompletionLine']({ bin: DOCS_INDEX.cli.bin }),
+        line: () => m['site.changelog.notes.cliCompletionLine']({ bin: DOCS_FACTS.cli.bin }),
       },
       {
         kind: SITE_CHANGELOG_KINDS.NEW,

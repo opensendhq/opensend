@@ -67,6 +67,20 @@ export interface ServerSettings {
   smtp: SmtpSettings | null
 }
 
+export interface ServerEncodings {
+  BROTLI: 'br'
+  GZIP: 'gzip'
+}
+
+export interface ServerSiteFile {
+  path: string
+  size: number
+  changedAt: number
+  type: string
+  tag: string
+  packed: boolean
+}
+
 export interface ServerRange {
   address: string
   bits: number

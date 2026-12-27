@@ -1,6 +1,3 @@
-import { DashboardServerLimits } from '@/components/dashboard/dashboard-server-limits'
-import { DashboardServerSending } from '@/components/dashboard/dashboard-server-sending'
-import { DashboardServerSmtp } from '@/components/dashboard/dashboard-server-smtp'
 import {
   DASHBOARD_SERVER_CLOSED_DESCRIPTION,
   DASHBOARD_SERVER_CLOSED_TITLE,
@@ -24,22 +21,26 @@ import {
   DASHBOARD_SERVER_SIGN_UPS_TITLE,
   dashboardServerLimitValue,
 } from '@/constants/dashboard-server'
-import { useDashboardServer } from '@/hooks/use-dashboard-server'
-import { dashboardFailed } from '@/lib/dashboard-toasts'
 import type { DashboardApiServer, DashboardApiServerLimits } from '@/types/types/dashboard-api'
-import { Info, Warning } from '@phosphor-icons/react'
-import { DASHBOARD_SIGN_UPS } from '@repo/api/constants/dashboard-sets'
-import { signInOptions } from '@repo/client/lib/dashboard-auth'
-import { useDashboard } from '@repo/client/providers/dashboard-provider'
-import { EmptySlot } from '@repo/ui/components/empty-slot'
-import { Notice } from '@repo/ui/components/notice'
-import { SettingsRow } from '@repo/ui/components/settings/settings-row'
+import { DashboardServerSending } from '@/components/dashboard/dashboard-server-sending'
+import { DashboardServerLimits } from '@/components/dashboard/dashboard-server-limits'
+import { DashboardServerSmtp } from '@/components/dashboard/dashboard-server-smtp'
 import { SettingsSection } from '@repo/ui/components/settings/settings-section'
-import { Switch } from '@repo/ui/components/switch'
-import { toast } from '@repo/ui/lib/toast'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { SettingsRow } from '@repo/ui/components/settings/settings-row'
+import { DASHBOARD_SIGN_UPS } from '@repo/api/constants/dashboard-sets'
+import { useDashboardServer } from '@/hooks/use-dashboard-server'
+import { signInOptions } from '@repo/client/lib/dashboard-auth'
+import { EmptySlot } from '@repo/ui/components/empty-slot'
+import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { Info, Warning } from '@phosphor-icons/react'
+import { Switch } from '@repo/ui/components/switch'
+import { Notice } from '@repo/ui/components/notice'
+import { wantedValue } from '@/lib/wanted-value'
+import { toast } from '@repo/ui/lib/toast'
 import type { FormEvent } from 'react'
+import { useState } from 'react'
 
 export function DashboardSettingsServer() {
   const api = useDashboard()
@@ -131,7 +132,10 @@ export function DashboardSettingsServer() {
             <Switch
               data-demo="server-sign-ups"
               aria-label={DASHBOARD_SERVER_SIGN_UPS_LABEL()}
-              checked={data?.signUps === DASHBOARD_SIGN_UPS.OPEN}
+              checked={
+                wantedValue(signUps, 'signUps', data?.signUps ?? DASHBOARD_SIGN_UPS.CLOSED) ===
+                DASHBOARD_SIGN_UPS.OPEN
+              }
               disabled={!owner || signUps.isPending}
               onCheckedChange={(open) =>
                 signUps.mutate({

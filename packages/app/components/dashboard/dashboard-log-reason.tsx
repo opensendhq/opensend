@@ -3,15 +3,15 @@ import {
   DASHBOARD_LOG_REASON_NOTE,
   DASHBOARD_LOG_REASON_TITLE,
 } from '@/constants/dashboard-logs'
-import { logReasonOf } from '@/lib/dashboard-rows'
 import type { DashboardLogReasonProps } from '@/types/interfaces/dashboard-logs'
 import { ArrowSquareOut, WarningCircle } from '@phosphor-icons/react'
-import { Button } from '@repo/ui/components/button'
-import { Notice } from '@repo/ui/components/notice'
-import { PropertyList } from '@repo/ui/components/property-list'
 import { SectionHeading } from '@repo/ui/components/section-heading'
-import { STATUS_TONES } from '@repo/ui/constants/ui'
+import { PropertyList } from '@repo/ui/components/property-list'
 import { DOCS_PATHS } from '@repo/api/constants/docs-paths'
+import { logReasonOf } from '@/lib/dashboard-log-rows'
+import { STATUS_TONES } from '@repo/ui/constants/ui'
+import { Notice } from '@repo/ui/components/notice'
+import { Button } from '@repo/ui/components/button'
 import { Link } from 'react-router'
 
 export function DashboardLogReason({ error, columns }: DashboardLogReasonProps) {

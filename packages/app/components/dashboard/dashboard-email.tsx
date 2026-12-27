@@ -1,6 +1,12 @@
 import {
+  DASHBOARD_EMAIL_CANCEL,
+  DASHBOARD_EMAIL_DESCRIPTION,
+  DASHBOARD_EMAIL_EYEBROW,
+  DASHBOARD_EMAIL_RESCHEDULE,
+  DASHBOARD_EMAIL_UNSENT_TITLE,
+} from '@/constants/dashboard-mail-copy'
+import {
   DASHBOARD_EMAIL_LOOKS,
-  DASHBOARD_LIST_LIMIT,
   DASHBOARD_LOADING_TITLE,
   DASHBOARD_PAGE_STACK_CLASS,
 } from '@/constants/dashboard-live'
@@ -16,44 +22,35 @@ import {
   DASHBOARD_LOG_PARAMS,
   dashboardLogsHref,
 } from '@/constants/dashboard-logs'
-import { m } from '@repo/messages/paraglide/messages'
-import { MenuActionItem } from '@repo/ui/components/menu-action-item'
-import { MoreMenu } from '@repo/ui/components/more-menu'
-import { DASHBOARD_EMAIL_OPEN_RUN } from '@/constants/dashboard-automation-text'
-import { automationRunHref } from '@/lib/dashboard-automation-text'
-import { DASHBOARD_RESCHEDULE_FIELDS, dashboardMomentOf } from '@/constants/dashboard-lists'
+import { DASHBOARD_SCREENS, DASHBOARD_TEST_EMAIL_LABEL, dashboardPath } from '@/constants/dashboard'
+import { DASHBOARD_EMAIL_STATUSES, DASHBOARD_MODES } from '@repo/api/constants/dashboard-sets'
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
+import { DashboardMessageTabs } from '@/components/dashboard/dashboard-message-tabs'
 import { DashboardEmailEvents } from '@/components/dashboard/dashboard-email-events'
 import { DashboardFactsCard } from '@/components/dashboard/dashboard-facts-card'
-import { DashboardMessageTabs } from '@/components/dashboard/dashboard-message-tabs'
-import {
-  DASHBOARD_EMAIL_CANCEL,
-  DASHBOARD_EMAIL_DESCRIPTION,
-  DASHBOARD_EMAIL_EYEBROW,
-  DASHBOARD_EMAIL_RESCHEDULE,
-  DASHBOARD_EMAIL_UNSENT_TITLE,
-} from '@/constants/dashboard-mail-copy'
-import { DASHBOARD_EMAIL_STATUSES, DASHBOARD_MODES } from '@repo/api/constants/dashboard-sets'
+import { DASHBOARD_EMAIL_OPEN_RUN } from '@/constants/dashboard-automation-text'
+import { DASHBOARD_RESCHEDULE_FIELDS } from '@/constants/dashboard-email-lists'
+import { emailDetailsOf, emailEventsOf } from '@/lib/dashboard-email-details'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useDashboardEmailCancel } from '@/hooks/use-dashboard-email-cancel'
 import { DashboardMissing } from '@/components/dashboard/dashboard-missing'
+import { DASHBOARD_LIST_LIMIT } from '@/constants/dashboard-list-windows'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
-import {
-  DASHBOARD_SCREENS,
-  DASHBOARD_TEST_EMAIL_LABEL,
-  dashboardPath,
-} from '@/constants/dashboard'
-import { emailDetailsOf, emailEventsOf } from '@/lib/dashboard-rows'
-import { ShellPage } from '@repo/ui/components/shell/shell-page'
+import { MenuActionItem } from '@repo/ui/components/menu-action-item'
 import { dashboardFailed, emailQueued } from '@/lib/dashboard-toasts'
-import { dashboardMoment } from '@/lib/dashboard-format'
+import { automationRunHref } from '@/lib/dashboard-automation-text'
+import { ShellPage } from '@repo/ui/components/shell/shell-page'
+import { dashboardMomentOf } from '@/constants/dashboard-lists'
 import { Link, useNavigate, useParams } from 'react-router'
+import { MoreMenu } from '@repo/ui/components/more-menu'
+import { dashboardMoment } from '@/lib/dashboard-format'
+import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
 import { Badge } from '@repo/ui/components/badge'
 import { emailPace } from '@/lib/dashboard-live'
 import { toast } from '@repo/ui/lib/toast'
 import { useMemo, useState } from 'react'
-import { useDashboardEmailCancel } from '@/hooks/use-dashboard-email-cancel'
 
 export function DashboardEmail() {
   const rescheduleFields = useMemo(() => DASHBOARD_RESCHEDULE_FIELDS(), [])

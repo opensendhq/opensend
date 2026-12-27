@@ -37,7 +37,7 @@ import {
   changeContact,
   contactIdOf,
   contactNamed,
-  contactRoomLeft,
+  contactRoomOf,
   contactSignal,
   contactSignalsOf,
   dropContact,
@@ -54,9 +54,15 @@ import { pageOf, removedOf } from '#api/lib/dashboard/page'
 import { tellerOf } from '#api/lib/dashboard/teller'
 import { contactViewOf } from '#api/lib/dashboard/people-views'
 import { DASHBOARD_NAME_MAX } from '#api/constants/dashboard'
+import type {
+  DashboardAutomationListener,
+  DashboardSignal,
+} from '#api/types/interfaces/dashboard-automations'
+import type { DashboardContactPropertyRow } from '#api/types/interfaces/dashboard-people'
 import type { DashboardSystemEvent } from '#api/types/types/dashboard-automations'
 import { invalidBecause, notFound, refused } from '#api/lib/dashboard/errors'
-import { systemSignal } from '#api/lib/dashboard/automation-engine'
+import { begun } from '#api/lib/dashboard/ask-once'
+import { listenersIn, systemSignals } from '#api/lib/dashboard/automation-engine'
 import { propertiesOf, propertyProblem } from '#api/lib/dashboard/properties'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { topicsKnown } from '#api/lib/dashboard/topics'
@@ -174,6 +180,21 @@ export const audienceMemberInput = z.object({
   contact: contactNamedBy,
 })
 
+const audiencesKnown = async (context: DashboardContext, ids: string[]): Promise<void> => {
+  if (ids.length === 0) return
+  const { workspaceId } = context.actor
+  const held = await context.store.getMany(DASHBOARD_COLLECTIONS.AUDIENCES, workspaceId, ids)
+  if (held.length < ids.length) throw refused(DASHBOARD_REFUSALS.AUDIENCE_MISSING)
+}
+
+const definitionsFor = (
+  context: DashboardContext,
+  properties: z.output<typeof contactUpdateInput>['properties'],
+): Promise<DashboardContactPropertyRow[]> =>
+  Object.keys(properties ?? {}).length === 0
+    ? Promise.resolve([])
+    : propertiesOf(context.store, context.actor.workspaceId)
+
 const audienceOf = async (context: DashboardContext, id: string): Promise<DashboardAudienceRow> => {
   const audience = await context.store.get(
     DASHBOARD_COLLECTIONS.AUDIENCES,
@@ -193,23 +214,30 @@ const contactOf = async (
   return row
 }
 
-const told = (
-  context: DashboardContext,
+const signalOf = (
   name: DashboardSystemEvent,
   contact: DashboardContactRow,
   audienceId: string | null,
-): Promise<void> =>
-  systemSignal(
-    context.store,
-    context.ports,
-    contactSignal(
-      contact,
-      name,
-      audienceId,
-      audienceId === null ? {} : { [DASHBOARD_AUDIENCE_DATA_KEY]: audienceId },
-      0,
-    ),
+): DashboardSignal =>
+  contactSignal(
+    contact,
+    name,
+    audienceId,
+    audienceId === null ? {} : { [DASHBOARD_AUDIENCE_DATA_KEY]: audienceId },
+    0,
   )
+
+const listenersAsked = ({
+  store,
+  actor,
+}: DashboardContext): Promise<DashboardAutomationListener[]> =>
+  begun(listenersIn(store, actor.workspaceId))
+
+const signalsSent = (
+  { store, ports, defer }: DashboardContext,
+  listeners: Promise<DashboardAutomationListener[]>,
+  signals: DashboardSignal[],
+): Promise<void> => systemSignals(store, ports, signals, { listeners, defer })
 
 export const listContacts = async (
   context: DashboardContext,
@@ -225,19 +253,24 @@ export const listContacts = async (
       contactViewOf,
     )
   }
-  await audienceOf(context, audienceId)
-  const members = await pageOf(
-    context,
-    DASHBOARD_COLLECTIONS.MEMBERSHIPS,
-    {
-      ...input,
-      after: input.after === undefined ? undefined : dashboardMembershipId(audienceId, input.after),
-      before:
-        input.before === undefined ? undefined : dashboardMembershipId(audienceId, input.before),
-    },
-    { audienceId, status: input.status },
-    (membership) => membership.contactId,
+  const audience = begun(audienceOf(context, audienceId))
+  const page = begun(
+    pageOf(
+      context,
+      DASHBOARD_COLLECTIONS.MEMBERSHIPS,
+      {
+        ...input,
+        after:
+          input.after === undefined ? undefined : dashboardMembershipId(audienceId, input.after),
+        before:
+          input.before === undefined ? undefined : dashboardMembershipId(audienceId, input.before),
+      },
+      { audienceId, status: input.status },
+      (membership) => membership.contactId,
+    ),
   )
+  await audience
+  const members = await page
   const contacts = await context.store.getMany(
     DASHBOARD_COLLECTIONS.CONTACTS,
     context.actor.workspaceId,
@@ -263,16 +296,21 @@ export const createContact = async (
   const { store, ports } = context
   const { workspaceId } = context.actor
   const audienceIds = [...new Set(input.audienceIds)]
-  for (const audienceId of audienceIds) await audienceOf(context, audienceId)
-  await topicsKnown(store, workspaceId, Object.keys(input.topics))
-  const problem = propertyProblem(await propertiesOf(store, workspaceId), input.properties)
+  const listeners = listenersAsked(context)
+  const audiences = begun(audiencesKnown(context, audienceIds))
+  const topics = begun(topicsKnown(store, workspaceId, Object.keys(input.topics)))
+  const definitions = begun(definitionsFor(context, input.properties))
+  const taken = begun(contactNamed(store, workspaceId, input.email))
+  const room = begun(contactRoomOf(store, workspaceId))
+  await audiences
+  await topics
+  const problem = propertyProblem(await definitions, input.properties)
   if (problem) throw invalidBecause(problem)
-  if (await contactNamed(store, workspaceId, input.email)) {
-    throw refused(DASHBOARD_REFUSALS.CONTACT_TAKEN)
-  }
-  if (!(await contactRoomLeft(store, workspaceId))) throw refused(DASHBOARD_REFUSALS.CONTACT_LIMIT)
+  if (await taken) throw refused(DASHBOARD_REFUSALS.CONTACT_TAKEN)
+  const { left, limit } = await room
+  if (!left) throw refused(DASHBOARD_REFUSALS.CONTACT_LIMIT)
   const now = ports.now()
-  const row = await placeContact(
+  const { row, full } = await placeContact(
     store,
     {
       id: await contactIdOf(workspaceId, input.email),
@@ -290,12 +328,14 @@ export const createContact = async (
       topics: input.topics,
     },
     tellerOf(context),
+    limit,
   )
+  if (full) throw refused(DASHBOARD_REFUSALS.CONTACT_LIMIT)
   if (!row) throw refused(DASHBOARD_REFUSALS.CONTACT_TAKEN)
-  await told(context, DASHBOARD_SYSTEM_EVENTS.CONTACT_CREATED, row, null)
-  for (const audienceId of row.audienceIds) {
-    await told(context, DASHBOARD_SYSTEM_EVENTS.CONTACT_JOINED, row, audienceId)
-  }
+  await signalsSent(context, listeners, [
+    signalOf(DASHBOARD_SYSTEM_EVENTS.CONTACT_CREATED, row, null),
+    ...row.audienceIds.map((id) => signalOf(DASHBOARD_SYSTEM_EVENTS.CONTACT_JOINED, row, id)),
+  ])
   return contactViewOf(row)
 }
 
@@ -303,15 +343,16 @@ export const updateContact = async (
   context: DashboardContext,
   input: z.output<typeof contactUpdateInput>,
 ) => {
-  const row = await contactOf(context, input.id)
-  const { workspaceId } = context.actor
-  await topicsKnown(
-    context.store,
-    workspaceId,
-    Object.entries(input.topics ?? {}).flatMap(([id, choice]) => (choice === null ? [] : [id])),
+  const chosen = Object.entries(input.topics ?? {}).flatMap(([id, choice]) =>
+    choice === null ? [] : [id],
   )
+  const listeners = listenersAsked(context)
+  const topics = begun(topicsKnown(context.store, context.actor.workspaceId, chosen))
+  const definitions = begun(definitionsFor(context, input.properties))
+  const row = await contactOf(context, input.id)
+  await topics
   if (input.properties) {
-    const problem = propertyProblem(await propertiesOf(context.store, workspaceId), input.properties)
+    const problem = propertyProblem(await definitions, input.properties)
     if (problem) throw invalidBecause(problem)
     if (!propertiesFit(row.properties ?? {}, input.properties)) {
       throw invalidBecause(DASHBOARD_PROPERTIES_MANY)
@@ -331,9 +372,7 @@ export const updateContact = async (
     tellerOf(context),
   )
   if (!revision) throw notFound(DASHBOARD_OBJECTS.CONTACT, input.id)
-  for (const signal of contactSignalsOf(revision.before, revision.after, 0)) {
-    await systemSignal(context.store, context.ports, signal)
-  }
+  await signalsSent(context, listeners, contactSignalsOf(revision.before, revision.after, 0))
   return contactViewOf(revision.after)
 }
 
@@ -346,12 +385,20 @@ export const removeContact = async (
   return removedOf(DASHBOARD_OBJECTS.CONTACT, row.id)
 }
 
+const memberOf = async (
+  context: DashboardContext,
+  input: z.output<typeof audienceMemberInput>,
+): Promise<[DashboardAudienceRow, DashboardContactRow]> => {
+  const contact = begun(contactOf(context, input.contact))
+  return [await audienceOf(context, input.id), await contact]
+}
+
 export const joinAudienceAs = async (
   context: DashboardContext,
   input: z.output<typeof audienceMemberInput>,
 ) => {
-  const audience = await audienceOf(context, input.id)
-  const contact = await contactOf(context, input.contact)
+  const listeners = listenersAsked(context)
+  const [audience, contact] = await memberOf(context, input)
   if (contact.audienceIds.includes(audience.id)) return contactViewOf(contact)
   if (contact.audienceIds.length >= DASHBOARD_CONTACT_AUDIENCES_MAX) {
     throw invalidBecause(DASHBOARD_CONTACT_AUDIENCES_MESSAGE)
@@ -364,7 +411,9 @@ export const joinAudienceAs = async (
     tellerOf(context),
   )
   if (!saved) throw notFound(DASHBOARD_OBJECTS.CONTACT, input.contact)
-  await told(context, DASHBOARD_SYSTEM_EVENTS.CONTACT_JOINED, saved, audience.id)
+  await signalsSent(context, listeners, [
+    signalOf(DASHBOARD_SYSTEM_EVENTS.CONTACT_JOINED, saved, audience.id),
+  ])
   return contactViewOf(saved)
 }
 
@@ -372,8 +421,8 @@ export const leaveAudienceAs = async (
   context: DashboardContext,
   input: z.output<typeof audienceMemberInput>,
 ) => {
-  const audience = await audienceOf(context, input.id)
-  const contact = await contactOf(context, input.contact)
+  const listeners = listenersAsked(context)
+  const [audience, contact] = await memberOf(context, input)
   if (!contact.audienceIds.includes(audience.id)) return contactViewOf(contact)
   const saved = await leaveAudience(
     context.store,
@@ -383,7 +432,9 @@ export const leaveAudienceAs = async (
     tellerOf(context),
   )
   if (!saved) throw notFound(DASHBOARD_OBJECTS.CONTACT, input.contact)
-  await told(context, DASHBOARD_SYSTEM_EVENTS.CONTACT_LEFT, saved, audience.id)
+  await signalsSent(context, listeners, [
+    signalOf(DASHBOARD_SYSTEM_EVENTS.CONTACT_LEFT, saved, audience.id),
+  ])
   return contactViewOf(saved)
 }
 

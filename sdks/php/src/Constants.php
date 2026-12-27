@@ -6,10 +6,10 @@ namespace OpenSend;
 
 final class Constants
 {
-    public const VERSION = '1.2.0';
+    public const VERSION = '1.3.0';
     public const SIGNATURE_HEADER = 'opensend-signature';
     public const NAME = 'OpenSend';
-    public const AGENT = 'opensend-php/1.2.0';
+    public const AGENT = 'opensend-php/1.3.0';
     public const DEFAULT_URL = 'https://api.opensend.sh';
     public const KEY_ENV = 'OPENSEND_API_KEY';
     public const URL_ENV = 'OPENSEND_API_URL';

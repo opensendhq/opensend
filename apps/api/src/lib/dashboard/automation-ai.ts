@@ -39,7 +39,6 @@ import type {
   DashboardStepFrame,
   DashboardStepResult,
 } from '#api/types/interfaces/dashboard-automations'
-import { generateText } from 'ai'
 
 const wordsOf = (text: string): string[] =>
   text
@@ -121,6 +120,7 @@ export const askedModel = async (frame: DashboardStepFrame): Promise<DashboardSt
   }
   session.asks -= 1
   const choices = step.choices ?? []
+  const { generateText } = await import('#api/lib/dashboard/ask-sdk')
   let said = ''
   try {
     const answer = await generateText({

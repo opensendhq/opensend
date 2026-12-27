@@ -10,7 +10,7 @@ import type {
 } from '@/types/types/blog'
 import type { HomepageIcon } from '@/types/types/homepage'
 import type { FeatureTone, StickerTilt } from '@repo/ui/types/types/tones'
-import type { ReactNode } from 'react'
+import type { ReactNode, RefObject } from 'react'
 
 export interface BlogAuthorIds {
   ARTA: 'arta'
@@ -176,15 +176,25 @@ export interface BlogCoverStickerSlot {
   tilt: StickerTilt
 }
 
-export interface BlogPost {
+export interface BlogPostFacts {
   slug: string
-  title: () => string
-  description: () => string
   published: string
   updated?: string
   author: BlogAuthorId
   topics: BlogPostTopics
   tags: BlogPostTags
+}
+
+export interface BlogPostHead extends BlogPostFacts {
+  title: string
+  description: string
+  words: number
+  sources: string[]
+}
+
+export interface BlogPost extends BlogPostFacts {
+  title: () => string
+  description: () => string
   cover: BlogCoverSpec
   tldr: () => string[]
   links: Record<string, string>
@@ -201,14 +211,21 @@ export interface BlogTagNavProps {
   className?: string
 }
 
+export interface BlogPostArticleProps {
+  head: BlogPostHead
+  article: RefObject<HTMLElement | null>
+}
+
 export interface BlogPostListProps {
-  posts: BlogPost[]
+  posts: BlogPostHead[]
   heading: string
   aside?: ReactNode
+  leads?: boolean
 }
 
 export interface BlogPostRowProps {
-  post: BlogPost
+  post: BlogPostHead
+  early?: boolean
 }
 
 export interface BlogMetaProps {
@@ -216,27 +233,27 @@ export interface BlogMetaProps {
 }
 
 export interface BlogBylineProps {
-  post: BlogPost
+  post: BlogPostHead
   className?: string
 }
 
 export interface BlogPostAuthorProps {
-  post: BlogPost
+  post: BlogPostHead
 }
 
 export interface BlogShareProps {
-  post: BlogPost
+  post: BlogPostHead
   stacked?: boolean
   className?: string
 }
 
 export interface BlogPostAsideProps {
-  post: BlogPost
+  post: BlogPostHead
   anchors: DocsAnchor[]
 }
 
 export interface BlogTagListProps {
-  post: BlogPost
+  post: BlogPostHead
 }
 
 export interface BlogAuthorPhotoProps {
@@ -263,8 +280,9 @@ export interface BlogReferencesProps {
 }
 
 export interface BlogCoverProps {
-  post: BlogPost
+  post: BlogPostHead
   lead?: boolean
+  early?: boolean
   className?: string
 }
 

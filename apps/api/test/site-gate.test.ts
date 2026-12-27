@@ -10,6 +10,7 @@ const SCRIPT = `
 import { SiteGate } from '@/components/site/site-gate'
 import { SiteMethods } from '@/components/site/site-methods'
 import { SiteSamples } from '@/components/site/site-samples'
+import { DOCS_SAMPLE_EMAILS_SEND } from '@/constants/docs-samples/emails.generated'
 import { TooltipProvider } from '@repo/ui/components/tooltip'
 import { createElement } from 'react'
 import { MemoryRouter } from 'react-router'
@@ -21,7 +22,7 @@ const built = async (view) => {
   return new Response(stream).text()
 }
 const [sample, methods, held] = await Promise.all([
-  built(createElement(SiteSamples, { method: 'emails.send' })),
+  built(createElement(SiteSamples, { sample: DOCS_SAMPLE_EMAILS_SEND })),
   built(createElement(SiteMethods, { resources: ['emails'] })),
   built(createElement(SiteGate, null, createElement('p', null, 'a heavy figure'))),
 ])

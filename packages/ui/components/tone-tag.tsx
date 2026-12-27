@@ -1,4 +1,3 @@
-import { LanguageMark } from '#ui/components/docs/language-mark'
 import {
   TONE_TAG_BRAND_CLASS,
   TONE_TAG_FACE_CLASSES,
@@ -6,12 +5,12 @@ import {
   TONE_TAG_SIZES,
   TONE_TAG_TILE_CLASSES,
 } from '#ui/constants/tones'
-import { cn } from '#ui/lib/utils'
 import type { ToneTagProps } from '#ui/types/interfaces/tones'
+import { cn } from '#ui/lib/utils'
 
 export function ToneTag({
   icon: Icon,
-  brand,
+  mark,
   plain = false,
   tone,
   size = TONE_TAG_SIZES.MD,
@@ -23,19 +22,19 @@ export function ToneTag({
     <span
       data-tone={tone}
       className={cn(
-        'relative inline-flex select-none pb-[3px] align-middle',
+        'relative inline-flex pb-[3px] align-middle select-none',
         tilted && '-rotate-3',
         className,
       )}
     >
       <span
         aria-hidden
-        className={cn('bg-tone-edge absolute inset-x-0 bottom-0 top-[3px]', TONE_TAG_SHAPE_CLASS)}
+        className={cn('bg-tone-edge absolute inset-x-0 top-[3px] bottom-0', TONE_TAG_SHAPE_CLASS)}
       />
       <span className={cn('bg-tone-edge relative flex p-[2px] pr-[3px]', TONE_TAG_SHAPE_CLASS)}>
         <span
           className={cn(
-            'bg-card text-foreground flex items-center whitespace-nowrap font-semibold leading-6 tracking-[-0.01em]',
+            'bg-card text-foreground flex items-center leading-6 font-semibold tracking-[-0.01em] whitespace-nowrap',
             TONE_TAG_SHAPE_CLASS,
             TONE_TAG_FACE_CLASSES[size],
           )}
@@ -45,10 +44,10 @@ export function ToneTag({
             className={cn(
               'bg-tone text-tone-on flex shrink-0 items-center justify-center',
               TONE_TAG_TILE_CLASSES[size],
-              (brand || plain) && TONE_TAG_BRAND_CLASS,
+              (mark || plain) && TONE_TAG_BRAND_CLASS,
             )}
           >
-            {brand ? <LanguageMark language={brand} /> : Icon ? <Icon weight="bold" /> : null}
+            {mark ?? (Icon ? <Icon weight="bold" /> : null)}
           </span>
           {children}
         </span>

@@ -6,12 +6,12 @@ import type { BlogPostListProps } from '@/types/interfaces/blog'
 import { Reveal } from '@repo/ui/components/reveal'
 import { cn } from '@repo/ui/lib/utils'
 
-export function BlogPostList({ posts, heading, aside }: BlogPostListProps) {
+export function BlogPostList({ posts, heading, aside, leads = false }: BlogPostListProps) {
   const rows = (
     <Reveal as="ul" data-cascade="deep" className={BLOG_ROWS_CLASS}>
-      {posts.map((post) => (
+      {posts.map((post, index) => (
         <li key={post.slug} className="bg-background grid">
-          <BlogPostRow post={post} />
+          <BlogPostRow post={post} early={leads && index === 0} />
         </li>
       ))}
     </Reveal>

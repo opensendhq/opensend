@@ -99,6 +99,8 @@ export const DOCKER_TEST_LAST_LINE: string = `commands: ${PRODUCT_SERVER_COMMAND
 
 export const DOCKER_TEST_SEND_LINE: string = `or ${APP_NAME} or ${OPEN_EMAIL_NAME} with an API key`
 
+export const DOCKER_TEST_UNHEALTHY: string = 'starting'
+
 export const DOCKER_TEST_FIRST_SERVER: string = '0.1.0'
 
 export const DOCKER_TEST_FIRST_SEND_LINE: string = `to send: choose ${APP_NAME} on the setup page`
@@ -108,7 +110,7 @@ export const DOCKER_TEST_STUB_DOCKER: string = [
   'echo "docker $*" >>"$CALLS"',
   'case "$*" in',
   `  "compose ps -q ${PRODUCT_SLUG}") echo ${DOCKER_TEST_CONTAINER} ;;`,
-  '  inspect*) echo healthy ;;',
+  '  inspect*) echo "${HEALTH:-healthy}" ;;',
   `  *"cat ${SERVER_PATHS.CONTAINER_SHIPPED_GROUP}") cat "\${SHIPS:-/dev/null}" ;;`,
   `  *"${PRODUCT_SERVER_COMMAND} owner")`,
   '    cat >/dev/null',

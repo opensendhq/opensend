@@ -45,6 +45,7 @@
     "./text-match": "./src/lib/text-match.ts",
     "./inbound-images": "./src/lib/inbound-images.ts",
     "./content-ids": "./src/lib/dashboard/content-ids.ts",
+    "./lanes": "./src/lib/dashboard/lanes.ts",
     "./workers/dashboard": "./src/workers/dashboard.ts",
     "./lib/dashboard/ask-documents": "./src/lib/dashboard/ask-documents.ts",
     "./lib/dashboard/sqlite-database": "./src/lib/dashboard/sqlite-database.ts",

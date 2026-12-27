@@ -1,11 +1,11 @@
 import {
-  DASHBOARD_WEBHOOK_EVENTS_FIELDS,
-  DASHBOARD_WEBHOOK_EVENT_SETS,
-} from '@/constants/dashboard-lists'
-import {
   DASHBOARD_WEBHOOK_EVENTS_DESCRIPTION,
   dashboardWebhookOwnEvents,
 } from '@/constants/dashboard-webhook-copy'
+import {
+  DASHBOARD_WEBHOOK_EVENTS_FIELDS,
+  DASHBOARD_WEBHOOK_EVENT_SETS,
+} from '@/constants/dashboard-webhook-lists'
 import type { DashboardCreateField } from '@/types/interfaces/dashboard-lists'
 
 export const webhookEventSetOf = (events: string[]): string | null => {

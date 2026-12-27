@@ -1,17 +1,3 @@
-import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
-import { useDashboardExport } from '@/hooks/use-dashboard-export'
-import {
-  DASHBOARD_EMAIL_RANGE,
-  DASHBOARD_EMAIL_TIME,
-  DASHBOARD_FILTER_ALL,
-  DASHBOARD_RECEIVED_DOMAIN_ALL,
-  dashboardEmpty,
-} from '@/constants/dashboard-lists'
-import {
-  DASHBOARD_RECEIVED_COLUMNS,
-  DASHBOARD_SCREENS,
-  dashboardPath,
-} from '@/constants/dashboard'
 import {
   DASHBOARD_RECEIVED_DESCRIPTION,
   DASHBOARD_RECEIVED_SEARCH_LABEL,
@@ -20,32 +6,43 @@ import {
   DASHBOARD_RECEIVED_REMOVE_DESCRIPTION,
   DASHBOARD_RECEIVED_REMOVE_TITLE,
 } from '@/constants/dashboard-mail-copy'
-import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
-import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
-import { DASHBOARD_LIST_LIMIT, DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
-import { m } from '@repo/messages/paraglide/messages'
-import { TimeRangeFilter } from '@repo/ui/components/analytics/time-range-filter'
-import { useDashboard } from '@repo/client/providers/dashboard-provider'
-import { DashboardPager } from '@/components/dashboard/dashboard-pager'
-import { dashboardWindowOf, receivedRowOf } from '@/lib/dashboard-rows'
+import {
+  DASHBOARD_EMAIL_RANGE,
+  DASHBOARD_EMAIL_TIME,
+  DASHBOARD_LIST_LIMIT,
+} from '@/constants/dashboard-list-windows'
+import { DASHBOARD_RECEIVED_COLUMNS, DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
 import { DashboardEmailKindFilter } from '@/components/dashboard/dashboard-email-kind-filter'
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ShellPage } from '@repo/ui/components/shell/shell-page'
-import { TIME_RANGE_LABELS } from '@repo/ui/constants/analytics'
-import { SearchField } from '@repo/ui/components/search-field'
-import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
-import { useDashboardList } from '@/hooks/use-dashboard-list'
-import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
-import { useDashboardTime } from '@/hooks/use-dashboard-time'
-import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
-import { DataTable } from '@repo/ui/components/data-table'
-import { useMemo, useState } from 'react'
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
-import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
-import { dashboardActionsColumn } from '@/constants/dashboard-columns'
+import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
+import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
 import { useDashboardReceivedRemove } from '@/hooks/use-dashboard-received-remove'
+import { DASHBOARD_FILTER_ALL, dashboardEmpty } from '@/constants/dashboard-lists'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import { TimeRangeFilter } from '@repo/ui/components/analytics/time-range-filter'
+import { DASHBOARD_RECEIVED_DOMAIN_ALL } from '@/constants/dashboard-email-lists'
+import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
+import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import type { DashboardReceivedRow } from '@/types/interfaces/dashboard'
+import { DashboardPager } from '@/components/dashboard/dashboard-pager'
+import { dashboardActionsColumn } from '@/constants/dashboard-columns'
+import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
+import { TIME_RANGE_LABELS } from '@repo/ui/constants/time-range'
+import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
+import { useDashboardExport } from '@/hooks/use-dashboard-export'
+import { ShellPage } from '@repo/ui/components/shell/shell-page'
+import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
+import { SearchField } from '@repo/ui/components/search-field'
+import { DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
+import { receivedRowOf } from '@/lib/dashboard-received-rows'
+import { useDashboardTime } from '@/hooks/use-dashboard-time'
+import { useDashboardList } from '@/hooks/use-dashboard-list'
+import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
+import { dashboardWindowOf } from '@/lib/dashboard-filters'
+import { DataTable } from '@repo/ui/components/data-table'
+import { m } from '@repo/messages/paraglide/messages'
 import { Trash } from '@phosphor-icons/react'
+import { useMemo, useState } from 'react'
 
 export function DashboardReceived() {
   const receivedColumns = useMemo(() => DASHBOARD_RECEIVED_COLUMNS(), [])

@@ -326,6 +326,8 @@ for (const kind of ['memory', 'd1']) {
     })
 
     test(`one person is kept to ${DASHBOARD_ACTIVITY_PER_USER} batches a minute`, async () => {
+      const minute = 60_000
+      setSystemTime(Math.floor(Date.now() / minute) * minute + minute / 2)
       const world = worldOf(kind)
       const ada = world.browser()
       await ada.signIn('ada@example.com')

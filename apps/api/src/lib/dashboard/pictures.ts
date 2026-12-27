@@ -15,6 +15,7 @@ import { IMAGE_CONTAINERS } from '#api/constants/images'
 import { invalidBecause, refused } from '#api/lib/dashboard/errors'
 import {
   hostedAddress,
+  hostedFilesDropped,
   hostedPrefix,
   imageHostOf,
   imageIdOf,
@@ -128,5 +129,5 @@ export const droppedPicture = async (
   kept: string | null,
 ): Promise<void> => {
   if (!key || key === kept) return
-  await ports.files?.remove([key])
+  await hostedFilesDropped(ports, [key])
 }

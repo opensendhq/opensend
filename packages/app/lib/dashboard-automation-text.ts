@@ -1,8 +1,3 @@
-import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
-import {
-  DASHBOARD_EDITOR_TABS,
-  DASHBOARD_EDITOR_TAB_PARAM,
-} from '@/constants/dashboard-automation-editor'
 import {
   DASHBOARD_DURATION_UNSET,
   DASHBOARD_INTERVAL_LABELS,
@@ -17,18 +12,23 @@ import {
   DASHBOARD_UNIT_ONE,
   DASHBOARD_WEEKDAY_LABELS,
 } from '@/constants/dashboard-automation-text'
-import type { DashboardApiAutomationTrigger } from '@/types/types/dashboard-api'
 import {
   DASHBOARD_AUTOMATION_TRIGGER_KINDS,
   DASHBOARD_SCHEDULE_INTERVALS,
   DASHBOARD_SYSTEM_EVENTS,
 } from '@repo/api/constants/dashboard-automations'
-import { valuesOf } from '@repo/api/constants/sets'
 import type {
   DashboardDurationUnit,
   DashboardSystemEvent,
 } from '@repo/api/types/types/dashboard-automations'
+import {
+  DASHBOARD_EDITOR_TABS,
+  DASHBOARD_EDITOR_TAB_PARAM,
+} from '@/constants/dashboard-automation-tabs'
+import type { DashboardApiAutomationTrigger } from '@/types/types/dashboard-api'
+import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
 import { m } from '@repo/messages/paraglide/messages'
+import { valuesOf } from '@repo/api/constants/sets'
 
 export const automationDurationText = (
   amount: number | undefined,

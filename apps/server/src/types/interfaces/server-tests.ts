@@ -74,6 +74,8 @@ export interface ServerTestMode {
 }
 
 export interface SetupWalkInput {
+  unpointed?: boolean
+  offline?: boolean
   file?: string
   args?: string[]
   busy?: boolean
@@ -81,6 +83,10 @@ export interface SetupWalkInput {
   code?: string
   engine?: boolean
   noEngine?: boolean
+  health?: string
+  slowRuntime?: boolean
+  noProxy?: boolean
+  stopped?: boolean
 }
 
 export interface SetupWalk {
@@ -101,6 +107,7 @@ export interface DockerWalkInput {
   bare?: boolean
   version?: string
   serves?: string
+  health?: string
   busy?: boolean
   file?: string
   piped?: boolean

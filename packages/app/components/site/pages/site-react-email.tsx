@@ -23,7 +23,7 @@ import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
 import { Reveal } from '@repo/ui/components/reveal'
-import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
+import { COMPANY_ICONS } from '@repo/ui/constants/company-icons'
 import { CODE_LANGUAGES } from '@repo/ui/constants/docs'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 import { cn } from '@repo/ui/lib/utils'
@@ -50,7 +50,7 @@ export function SiteReactEmail() {
       />
       <HomepageSection className="bg-border grid gap-px lg:grid-cols-2">
         <SiteIntro
-          icon={BRAND_ICONS.REACT}
+          icon={COMPANY_ICONS.REACT}
           label={m['site.reactEmail.sendLabel']()}
           lead={m['site.reactEmail.sendLead']()}
           rest={m['site.reactEmail.sendRest']()}

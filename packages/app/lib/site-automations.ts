@@ -6,8 +6,7 @@ import {
   DASHBOARD_EDITOR_TRIGGER_TITLE,
 } from '@/constants/dashboard-automation-editor'
 import { dashboardAutomationStarter } from '@/constants/dashboard-automation-starters'
-import { docsMethodNamed } from '@/constants/docs-examples'
-import { SITE_AUTOMATIONS_RUN_METHOD } from '@/constants/site-automations'
+import { DOCS_SAMPLE_RUNS_GET } from '@/constants/docs-samples/runs.generated'
 import {
   automationStepText,
   editorEdgeData,
@@ -103,8 +102,7 @@ export const siteAutomationsFlow = (id: DashboardAutomationStarterId): SiteAutom
 }
 
 export const siteAutomationsRun = (): DashboardApiRun | null => {
-  const answer = docsMethodNamed(SITE_AUTOMATIONS_RUN_METHOD)?.example.response
-  if (!answer) return null
+  const answer = DOCS_SAMPLE_RUNS_GET.example.response
   try {
     return JSON.parse(answer) as DashboardApiRun
   } catch {

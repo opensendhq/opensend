@@ -41,8 +41,10 @@ import { programKeysRemoved } from '#api/lib/dashboard/api-keys'
 import { membershipsOf } from '#api/lib/dashboard/membership'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { workspaceRowOf } from '#api/lib/dashboard/workspace'
-import { workspaceNow } from '#api/lib/dashboard/plan-usage'
+import { workspaceStored } from '#api/lib/dashboard/plan-usage'
 import { dashboardTime } from '#api/lib/dashboard/schemas'
+import { DASHBOARD_LOOKUP_LANES } from '#api/constants/dashboard-trips'
+import { inLanes } from '#api/lib/dashboard/lanes'
 import { APP_PATHS } from '#api/constants/app-paths'
 import { API_PATHS } from '#api/constants/api-paths'
 import { refused } from '#api/lib/dashboard/errors'
@@ -202,13 +204,13 @@ export const unpaidPlanOf = async (
   workspace: DashboardWorkspaceRow,
 ): Promise<DashboardPlan> => {
   const free = DASHBOARD_PLANS[DASHBOARD_PLAN_IDS.FREE]
-  const owners = await store.list(DASHBOARD_COLLECTIONS.MEMBERS, {
+  const [owner] = await store.rows(DASHBOARD_COLLECTIONS.MEMBERS, {
     workspaceId: workspace.id,
     filters: { role: DASHBOARD_MEMBER_ROLES.OWNER },
     limit: 1,
     offset: 0,
   })
-  const ownerId = owners.rows[0]?.userId
+  const ownerId = owner?.userId
   if (!ownerId) return free
   const others = (await membershipsOf(store, ownerId)).filter(
     (member) =>
@@ -226,16 +228,22 @@ const teammatesRemoved = async (
   store: DashboardStore,
   workspaceId: string,
 ): Promise<DashboardMemberRow[]> => {
-  const members = await store.list(DASHBOARD_COLLECTIONS.MEMBERS, {
+  const members = await store.rows(DASHBOARD_COLLECTIONS.MEMBERS, {
     workspaceId,
     limit: Number.MAX_SAFE_INTEGER,
     offset: 0,
   })
-  const gone = members.rows.filter((member) => member.role !== DASHBOARD_MEMBER_ROLES.OWNER)
-  for (const member of gone) {
-    await store.remove(DASHBOARD_COLLECTIONS.MEMBERS, workspaceId, member.id)
-    if (member.userId) await programKeysRemoved(store, workspaceId, member.userId)
-  }
+  const gone = members.filter((member) => member.role !== DASHBOARD_MEMBER_ROLES.OWNER)
+  await store.removeMany(
+    DASHBOARD_COLLECTIONS.MEMBERS,
+    workspaceId,
+    gone.map((member) => member.id),
+  )
+  await inLanes(
+    gone.flatMap((member) => member.userId ?? []),
+    DASHBOARD_LOOKUP_LANES,
+    (personId) => programKeysRemoved(store, workspaceId, personId),
+  )
   return gone.filter((member) => member.status === DASHBOARD_MEMBER_STATUSES.ACTIVE)
 }
 
@@ -292,7 +300,7 @@ export const changeBilling = async (
   now: number,
   change: DashboardBillingChange,
 ): Promise<DashboardBillingOutcome | null> => {
-  const workspace = await workspaceNow(store, now, change.workspaceId)
+  const workspace = await workspaceStored(store, now, change.workspaceId)
   if (!workspace) return null
   const before = workspace.plan
   if (passedOver(before, change)) return null

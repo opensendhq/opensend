@@ -17,15 +17,21 @@ copied() {
   install -o "$TLS_OWNER" -g "$TLS_OWNER" -m 0600 "${crt%.crt}.key" "$TLS_DIR/key.pem"
 }
 
+rested() {
+  sleep "$1" &
+  wait "$!"
+}
+
 if [ "${1:-}" = certificate ]; then
   NAME="${2:?Give the host name whose certificate is copied, such as mail.example.com}"
+  trap 'exit 0' TERM INT
   while :; do
     if copied "$NAME"; then
       [ "${TLS_ONCE:-}" = yes ] && exit 0
-      sleep "$TLS_EVERY"
+      rested "$TLS_EVERY"
     else
       [ "${TLS_ONCE:-}" = yes ] && exit 1
-      sleep "$TLS_WAIT"
+      rested "$TLS_WAIT"
     fi
   done
 fi

@@ -6,6 +6,7 @@ import {
   DESIGN_SYSTEM_TONES_TAGS,
 } from '@/constants/design-system-tones'
 import { PaperPlaneTilt } from '@phosphor-icons/react'
+import { LanguageMark } from '@repo/ui/components/docs/language-mark'
 import { Sticker } from '@repo/ui/components/sticker'
 import { ToneTag } from '@repo/ui/components/tone-tag'
 import { ToneTile } from '@repo/ui/components/tone-tile'
@@ -73,7 +74,7 @@ export function DesignSystemTones() {
       <DesignSystemExample
         title="Tag sizes and sticker tilts"
         uses={['tone-tag', 'sticker']}
-        note="<ToneTag size tilted brand> · <Sticker size tilt>, with or without an icon or a label"
+        note="<ToneTag size tilted mark> · <Sticker size tilt>, with or without an icon or a label"
         bodyClassName="grid items-center gap-x-10 gap-y-8 lg:grid-cols-[auto_minmax(0,1fr)]"
       >
         <div className="flex flex-wrap items-center gap-x-5 gap-y-4">
@@ -84,7 +85,7 @@ export function DesignSystemTones() {
               tone={FEATURE_TONES.BLUE}
               size={tag.size}
               tilted={tag.tilted}
-              brand={tag.brand}
+              mark={tag.brand ? <LanguageMark language={tag.brand} /> : undefined}
             >
               {tag.text}
             </ToneTag>

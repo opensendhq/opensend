@@ -23,6 +23,8 @@ const ID: &str = "id";
 const IDEMPOTENCY_FIELD: &str = "idempotencyKey";
 const MS_PER_SECOND: u64 = 1000;
 const TIMEOUT_MAX_MS: u128 = 2_147_483_647;
+const KEPT_CONNECTIONS: usize = 10;
+const KEPT_FOR: Duration = Duration::from_secs(30);
 const INVALID_TIMEOUT: &str =
     "Give the timeout as a duration above 0 and up to 2147483.647 seconds.";
 pub(crate) const INVALID_INPUT: &str = "Give the input of a call as a JSON object.";
@@ -446,7 +448,9 @@ impl ClientBuilder {
             .timeout_global(Some(timeout))
             .max_redirects(0)
             .http_status_as_error(false)
-            .max_idle_connections(0)
+            .max_idle_connections(KEPT_CONNECTIONS)
+            .max_idle_connections_per_host(KEPT_CONNECTIONS)
+            .max_idle_age(KEPT_FOR)
             .build();
         Ok(Client {
             api_key: key.to_string(),

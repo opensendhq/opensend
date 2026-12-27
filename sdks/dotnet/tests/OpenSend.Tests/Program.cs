@@ -1,6 +1,7 @@
 using OpenSend.Tests;
 
 ClientTests.Register();
+ConnectionsTests.Register();
 WebhookTests.Register();
 RetriesTests.Register();
 PagingTests.Register();

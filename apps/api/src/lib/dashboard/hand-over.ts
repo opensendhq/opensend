@@ -1,6 +1,7 @@
 import { DASHBOARD_LOG_SCOPE } from '#api/constants/dashboard'
 import { DASHBOARD_LETTER_REFUSED } from '#api/constants/dashboard-emails'
 import {
+  DASHBOARD_IMAGE_LANES,
   DASHBOARD_IMAGE_STATUSES,
   DASHBOARD_IMAGES_PER_TICK,
   DASHBOARD_IMAGES_SEEN_MAX,
@@ -12,6 +13,7 @@ import {
   htmlImagesSwapped,
 } from '#api/lib/dashboard/image-places'
 import { copyImage, hostedAddress, imageHostOf, imageIdOf } from '#api/lib/dashboard/image-rows'
+import { inLanes } from '#api/lib/dashboard/lanes'
 import { emailFits } from '#api/lib/dashboard/letter-size'
 import { publicAddressOf } from '#api/lib/dashboard/public-address'
 import { sandboxStaged } from '#api/lib/dashboard/sandbox'
@@ -29,8 +31,14 @@ import type {
   DashboardImageHost,
   DashboardImageRow,
 } from '#api/types/interfaces/dashboard-images'
+import type { DashboardSendAhead } from '#api/types/interfaces/dashboard-trips'
 
 const log = createLog(DASHBOARD_LOG_SCOPE)
+
+export const linkAsked = (
+  ports: DashboardPorts,
+  workspaceId: string,
+): DashboardSendAhead['link'] => ports.link?.(workspaceId).catch(() => null)
 
 const settledOf = async (
   store: DashboardStore,
@@ -42,8 +50,10 @@ const settledOf = async (
     .filter((row) => row.status === DASHBOARD_IMAGE_STATUSES.PENDING)
     .slice(0, DASHBOARD_IMAGES_PER_TICK)
   if (waiting.length === 0) return rows
-  const copied = new Map<string, DashboardImageRow>()
-  for (const row of waiting) copied.set(row.id, await copyImage(store, ports, host, row, false))
+  const copies = await inLanes(waiting, DASHBOARD_IMAGE_LANES, (row) =>
+    copyImage(store, ports, host, row, false),
+  )
+  const copied = new Map(copies.map((row) => [row.id, row]))
   return rows.map((row) => copied.get(row.id) ?? row)
 }
 
@@ -135,12 +145,13 @@ export const handOver = async (
   ports: DashboardPorts,
   letter: DashboardOutgoing,
   tracking: DashboardSendTracking,
+  { letters, link }: DashboardSendAhead = {},
 ): Promise<DashboardHandOver> => {
-  const [sent = letter] = await withHostedImages(store, ports, [letter])
+  const [sent = letter] = await (letters ?? withHostedImages(store, ports, [letter]))
   if (!emailFits(sent.email)) return { letter: sent, handed: DASHBOARD_LETTER_REFUSED }
   const [staged] = await sandboxStaged(store, ports, [sent])
   if (staged?.result) return { letter: staged.letter, handed: staged.result }
-  return { letter: sent, handed: await ports.deliver?.(sent, tracking) }
+  return { letter: sent, handed: await ports.deliver?.(sent, tracking, link) }
 }
 
 export const handOverMany = async (
@@ -148,8 +159,9 @@ export const handOverMany = async (
   ports: DashboardPorts,
   batch: DashboardOutgoing[],
   tracking: DashboardSendTracking,
+  { letters, link }: DashboardSendAhead = {},
 ): Promise<DashboardHandOvers> => {
-  const sent = await withHostedImages(store, ports, batch)
+  const sent = await (letters ?? withHostedImages(store, ports, batch))
   const fitting = sent.filter((letter) => emailFits(letter.email))
   const kept = new Set(fitting)
   const played = (await sandboxStaged(store, ports, fitting)).values()
@@ -162,9 +174,9 @@ export const handOverMany = async (
   )
   const real = staged.flatMap((each) => (each.result ? [] : [each.letter]))
   if (real.length === staged.length) {
-    return { batch: sent, results: await ports.deliverMany?.(sent, tracking) }
+    return { batch: sent, results: await ports.deliverMany?.(sent, tracking, link) }
   }
-  const carried = real.length > 0 ? await ports.deliverMany?.(real, tracking) : []
+  const carried = real.length > 0 ? await ports.deliverMany?.(real, tracking, link) : []
   const waiting = [...(carried ?? [])]
   return {
     batch: staged.map((each) => each.letter),

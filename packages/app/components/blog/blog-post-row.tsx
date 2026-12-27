@@ -21,13 +21,13 @@ import { m } from '@repo/messages/paraglide/messages'
 import { PageLink } from '@repo/ui/components/page-link'
 import { Link } from 'react-router'
 
-export function BlogPostRow({ post }: BlogPostRowProps) {
+export function BlogPostRow({ post, early }: BlogPostRowProps) {
   const author = blogAuthorFor(post)
   const topic = blogTopicFor(post)
 
   return (
     <div className={BLOG_ROW_CLASS}>
-      <BlogCover post={post} className={BLOG_ROW_COVER_CLASS} />
+      <BlogCover post={post} early={early} className={BLOG_ROW_COVER_CLASS} />
       <div className="min-w-0">
         <BlogMeta>
           <time dateTime={post.published} className="text-foreground">
@@ -40,11 +40,11 @@ export function BlogPostRow({ post }: BlogPostRowProps) {
         </BlogMeta>
         <h3 className="text-foreground mt-3 text-[1.375rem] font-medium leading-7 tracking-[-0.02em] text-balance">
           <Link to={blogPostPath(post)} className={BLOG_ROW_TITLE_CLASS}>
-            {post.title()}
+            {post.title}
           </Link>
         </h3>
         <p className="text-muted-foreground mt-3 max-w-[62ch] text-[15px] leading-[1.6] text-pretty">
-          {post.description()}
+          {post.description}
         </p>
         <p className="text-muted-foreground mt-5 flex items-center gap-2.5 text-[13px]">
           <BlogAuthorPhoto author={author} className="size-6" />

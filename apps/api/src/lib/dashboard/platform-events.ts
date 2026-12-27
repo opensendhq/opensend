@@ -22,7 +22,7 @@ import {
 } from '#api/constants/dashboard-sets'
 import { DASHBOARD_SYSTEM_EVENTS } from '#api/constants/dashboard-automations'
 import { DASHBOARD_INBOUND_PRIVATE_BODY } from '#api/constants/dashboard-inbound'
-import { systemSignal } from '#api/lib/dashboard/automation-engine'
+import { systemSignals } from '#api/lib/dashboard/automation-engine'
 import { domainLinkedTo, domainMoved, domainTold } from '#api/lib/dashboard/domains'
 import { suppressionViewOf } from '#api/lib/dashboard/suppressions'
 import { tellerFrom, told } from '#api/lib/dashboard/teller'
@@ -198,13 +198,13 @@ const routedEvent = async (
   const to = (data.recipient ?? data.to ?? '').trim().toLowerCase()
   const domain = to.split(DASHBOARD_ADDRESS_AT).pop() ?? ''
   if (!routedId || !domain) return DASHBOARD_PLATFORM_OUTCOMES.IGNORED
-  const owned = await deps.store.list(DASHBOARD_COLLECTIONS.DOMAINS, {
+  const owned = await deps.store.rows(DASHBOARD_COLLECTIONS.DOMAINS, {
     workspaceId,
     filters: { name: domain },
     limit: 1,
     offset: 0,
   })
-  if (owned.total === 0) return DASHBOARD_PLATFORM_OUTCOMES.IGNORED
+  if (owned.length === 0) return DASHBOARD_PLATFORM_OUTCOMES.IGNORED
   const now = deps.ports.now()
   const subject = headerOf(data.subject)
   const secret = secretLetterOf(subject)
@@ -281,20 +281,22 @@ const routedEvent = async (
   )
   if (received.from) {
     const depth = await depthOfReceived(deps.store, deps.ports, received)
-    await systemSignal(deps.store, deps.ports, {
-      workspaceId,
-      name: DASHBOARD_SYSTEM_EVENTS.EMAIL_RECEIVED,
-      email: received.from,
-      contactId: null,
-      audienceId: null,
-      data: {
-        inbound_id: received.id,
-        to: received.to,
-        subject: received.subject,
-        message_id: received.messageId,
+    await systemSignals(deps.store, deps.ports, [
+      {
+        workspaceId,
+        name: DASHBOARD_SYSTEM_EVENTS.EMAIL_RECEIVED,
+        email: received.from,
+        contactId: null,
+        audienceId: null,
+        data: {
+          inbound_id: received.id,
+          to: received.to,
+          subject: received.subject,
+          message_id: received.messageId,
+        },
+        depth,
       },
-      depth,
-    })
+    ])
   }
   return DASHBOARD_PLATFORM_OUTCOMES.ACCEPTED
 }

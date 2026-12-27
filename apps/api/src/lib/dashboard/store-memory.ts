@@ -15,6 +15,7 @@ import {
   growthTally,
   payerOf,
   rowFieldText,
+  rowValueAt,
   rowHolds,
   rowsInTurns,
   rowTextsOf,
@@ -38,7 +39,7 @@ const matches = (collection: DashboardCollection, row: DashboardRow, query: Dash
   if (query.since !== undefined && row.createdAt < query.since) return false
   if (query.until !== undefined && row.createdAt > query.until) return false
   const filters = Object.entries(query.filters ?? {})
-  if (filters.some(([field, value]) => rowFieldText(row, field) !== value)) return false
+  if (filters.some(([field, value]) => rowValueAt(row, field) !== value)) return false
   const search = query.search?.trim().toLowerCase()
   return !search || dashboardSearchText(collection, row).includes(search)
 }
@@ -104,35 +105,48 @@ export const memoryDashboardStore = (seed?: DashboardSeed): DashboardStore => {
     }
   }
 
+  const listed = async <Name extends DashboardCollection>(
+    collection: Name,
+    query: DashboardQuery,
+  ): Promise<DashboardPage<DashboardRows[Name]>> => {
+    const inOrder = query.oldestFirst
+      ? (a: DashboardRow, b: DashboardRow) => newestFirst(b, a)
+      : newestFirst
+    const found = [...table(collection).values()]
+      .filter((row) => matches(collection, row, query))
+      .sort(inOrder)
+    const edgeId = query.after ?? query.before
+    if (edgeId === undefined) {
+      const rows = found.slice(query.offset, query.offset + query.limit).map(copyOf)
+      return { rows, total: found.length } as DashboardPage<DashboardRows[Name]>
+    }
+    const edge = table(collection).get(keyOf(query.workspaceId, edgeId))
+    const backwards = query.after === undefined
+    const beyond = edge
+      ? found.filter((row) => (backwards ? inOrder(row, edge) < 0 : inOrder(edge, row) < 0))
+      : []
+    const end = backwards ? Math.max(0, beyond.length - query.offset) : beyond.length
+    const start = backwards ? Math.max(0, end - query.limit) : query.offset
+    const rows = beyond.slice(start, backwards ? end : start + query.limit).map(copyOf)
+    return { rows, total: found.length } as DashboardPage<DashboardRows[Name]>
+  }
+
+  const read = async <Name extends DashboardCollection>(
+    collection: Name,
+    workspaceId: string,
+    id: string,
+  ): Promise<DashboardRows[Name] | null> => {
+    const row = table(collection).get(keyOf(workspaceId, id))
+    return (row ? copyOf(row) : null) as DashboardRows[Name] | null
+  }
+
   return {
     kind: DASHBOARD_STORE_KINDS.MEMORY,
     growth,
-    async list<Name extends DashboardCollection>(collection: Name, query: DashboardQuery) {
-      const inOrder = query.oldestFirst
-        ? (a: DashboardRow, b: DashboardRow) => newestFirst(b, a)
-        : newestFirst
-      const found = [...table(collection).values()]
-        .filter((row) => matches(collection, row, query))
-        .sort(inOrder)
-      const edgeId = query.after ?? query.before
-      if (edgeId === undefined) {
-        const rows = found.slice(query.offset, query.offset + query.limit).map(copyOf)
-        return { rows, total: found.length } as DashboardPage<DashboardRows[Name]>
-      }
-      const edge = table(collection).get(keyOf(query.workspaceId, edgeId))
-      const backwards = query.after === undefined
-      const beyond = edge
-        ? found.filter((row) => (backwards ? inOrder(row, edge) < 0 : inOrder(edge, row) < 0))
-        : []
-      const end = backwards ? Math.max(0, beyond.length - query.offset) : beyond.length
-      const start = backwards ? Math.max(0, end - query.limit) : query.offset
-      const rows = beyond.slice(start, backwards ? end : start + query.limit).map(copyOf)
-      return { rows, total: found.length } as DashboardPage<DashboardRows[Name]>
-    },
-    async get<Name extends DashboardCollection>(collection: Name, workspaceId: string, id: string) {
-      const row = table(collection).get(keyOf(workspaceId, id))
-      return (row ? copyOf(row) : null) as DashboardRows[Name] | null
-    },
+    list: listed,
+    rows: async (collection, query) => (await listed(collection, query)).rows,
+    get: read,
+    recent: read,
     async getMany<Name extends DashboardCollection>(
       collection: Name,
       workspaceId: string,
@@ -250,12 +264,12 @@ export const memoryDashboardStore = (seed?: DashboardSeed): DashboardStore => {
     async adjustMany(
       collection: DashboardCollection,
       workspaceId: string,
-      changes: Record<string, DashboardAdjustment>,
+      changes: Record<string, DashboardAmendment>,
     ) {
       const there: string[] = []
       for (const [id, change] of Object.entries(changes)) {
         const row = table(collection).get(keyOf(workspaceId, id))
-        if (!row) continue
+        if (!row || !rowHolds(row, change)) continue
         changed(collection, row, adjustedRow(row, change), changeIsHeavy(change))
         there.push(id)
       }
@@ -296,6 +310,14 @@ export const memoryDashboardStore = (seed?: DashboardSeed): DashboardStore => {
       const row = table(collection).get(key)
       if (row) placed.delete(row)
       return table(collection).delete(key)
+    },
+    async removeMany(collection: DashboardCollection, workspaceId: string, ids: string[]) {
+      return [...new Set(ids)].filter((id) => {
+        const key = keyOf(workspaceId, id)
+        const row = table(collection).get(key)
+        if (row) placed.delete(row)
+        return table(collection).delete(key)
+      })
     },
     async removeBefore(collection: DashboardCollection, before: number, limit: number) {
       if (!DASHBOARD_HOUSEKEEPING.some((rule) => rule.collection === collection)) return 0

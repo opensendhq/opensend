@@ -1,12 +1,3 @@
-import { SiteWindow } from '@/components/site/site-window'
-import { DASHBOARD_SCREENS } from '@/constants/dashboard'
-import { dashboardEmpty } from '@/constants/dashboard-lists'
-import {
-  DASHBOARD_PEOPLE_BLANK,
-  DASHBOARD_PEOPLE_TABS,
-  DASHBOARD_PROPERTIES_BLANK,
-  DASHBOARD_TOPICS_BLANK,
-} from '@/constants/dashboard-people'
 import {
   SITE_AUDIENCES_AUDIENCE_COLUMNS,
   SITE_AUDIENCES_AUDIENCE_ROWS,
@@ -19,9 +10,18 @@ import {
   SITE_AUDIENCES_TOPIC_COLUMNS,
   SITE_AUDIENCES_TOPIC_ROWS,
 } from '@/constants/site-audiences'
+import {
+  DASHBOARD_PEOPLE_BLANK,
+  DASHBOARD_PROPERTIES_BLANK,
+  DASHBOARD_TOPICS_BLANK,
+} from '@/constants/dashboard-people'
 import type { SiteAudiencesListProps } from '@/types/interfaces/site-audiences'
-import { m } from '@repo/messages/paraglide/messages'
+import { DASHBOARD_PEOPLE_TABS } from '@/constants/dashboard-tabs'
+import { dashboardEmpty } from '@/constants/dashboard-lists'
 import { DataTable } from '@repo/ui/components/data-table'
+import { SiteWindow } from '@/components/site/site-window'
+import { DASHBOARD_SCREENS } from '@/constants/dashboard'
+import { m } from '@repo/messages/paraglide/messages'
 import { useMemo } from 'react'
 
 export function SiteAudiencesList({ tab }: SiteAudiencesListProps) {

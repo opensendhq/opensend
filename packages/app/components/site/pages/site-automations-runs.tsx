@@ -1,16 +1,16 @@
-import { SiteWindow } from '@/components/site/site-window'
-import {
-  DASHBOARD_EDITOR_RUN_EMPTY,
-  DASHBOARD_EDITOR_TAB_ITEMS,
-  DASHBOARD_EDITOR_TABS,
-} from '@/constants/dashboard-automation-editor'
 import {
   SITE_AUTOMATIONS_RUN_COLUMNS,
   SITE_AUTOMATIONS_RUN_ROWS,
   SITE_AUTOMATIONS_TABLE_CLASS,
 } from '@/constants/site-automations'
-import { m } from '@repo/messages/paraglide/messages'
+import {
+  DASHBOARD_EDITOR_RUN_EMPTY,
+  DASHBOARD_EDITOR_TAB_ITEMS,
+} from '@/constants/dashboard-automation-editor'
+import { DASHBOARD_EDITOR_TABS } from '@/constants/dashboard-automation-tabs'
 import { DataTable } from '@repo/ui/components/data-table'
+import { SiteWindow } from '@/components/site/site-window'
+import { m } from '@repo/messages/paraglide/messages'
 import { useMemo } from 'react'
 
 export function SiteAutomationsRuns() {

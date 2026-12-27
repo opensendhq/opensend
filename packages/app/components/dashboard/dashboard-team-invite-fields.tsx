@@ -6,11 +6,7 @@ import {
 import {
   DASHBOARD_SETTINGS_ASSIGNABLE_ROLES,
   DASHBOARD_SETTINGS_FIELD_LABEL_CLASS,
-  DASHBOARD_SETTINGS_ROLE_DETAILS,
 } from '@/constants/dashboard-settings'
-import type { DashboardTeamInviteFieldsProps } from '@/types/interfaces/dashboard-settings'
-import { Field } from '@repo/ui/components/field'
-import { Input } from '@repo/ui/components/input'
 import {
   Select,
   SelectContent,
@@ -18,6 +14,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@repo/ui/components/select'
+import type { DashboardTeamInviteFieldsProps } from '@/types/interfaces/dashboard-settings'
+import { DASHBOARD_SETTINGS_ROLE_DETAILS } from '@/constants/dashboard-roles'
+import { Input } from '@repo/ui/components/input'
+import { Field } from '@repo/ui/components/field'
 import { useId } from 'react'
 
 export function DashboardTeamInviteFields({

@@ -43,7 +43,11 @@ import {
 import { DASHBOARD_CODE_LETTER, DASHBOARD_CODE_SLOT } from '#api/constants/dashboard-system-mail'
 import { PRODUCT_NAME } from '#api/constants/product-config'
 import { valuesOf } from '#api/constants/sets'
-import { adminAuthSchema, adminAuthVerifications } from '#api/db/admin-auth-schema'
+import {
+  adminAuthJoined,
+  adminAuthSchema,
+  adminAuthVerifications,
+} from '#api/db/admin-auth-schema'
 import { isAdminAccount } from '#api/lib/admin/accounts'
 import {
   adminAnswerWait,
@@ -202,9 +206,8 @@ export const createAdminAuth = (env: AdminEnv, ports: AdminPorts): AdminAuth | n
   const apiOrigin = adminApiOrigin(env)
   if (!env.DB || secret.length < DASHBOARD_AUTH_SECRET_MIN || !appOrigin || !apiOrigin) return null
 
-  const database = drizzle(env.DB as unknown as Parameters<typeof drizzle>[0], {
-    schema: adminAuthSchema,
-  })
+  const binding = env.DB as unknown as Parameters<typeof drizzle>[0]
+  const database = drizzle(binding, { schema: adminAuthSchema })
   const secure = new URL(apiOrigin).protocol === DASHBOARD_HTTPS
   const devCodes = new Map<string, string>()
   const slots = new Map<string, string>()
@@ -220,7 +223,10 @@ export const createAdminAuth = (env: AdminEnv, ports: AdminPorts): AdminAuth | n
     baseURL: apiOrigin,
     basePath: ADMIN_API_PATHS.AUTH,
     secret,
-    database: drizzleAdapter(database, { provider: 'sqlite', schema: adminAuthSchema }),
+    database: drizzleAdapter(drizzle(binding, { schema: adminAuthJoined }), {
+      provider: 'sqlite',
+      schema: adminAuthSchema,
+    }),
     telemetry: { enabled: false },
     trustedOrigins: [appOrigin],
     emailAndPassword: { enabled: false },
@@ -233,6 +239,7 @@ export const createAdminAuth = (env: AdminEnv, ports: AdminPorts): AdminAuth | n
       useSecureCookies: secure,
       disableOriginCheck: false,
       defaultCookieAttributes: ADMIN_COOKIE_ATTRIBUTES,
+      database: { joins: true },
       ipAddress: { ipAddressHeaders: [DASHBOARD_CLIENT_ADDRESS_HEADER] },
     },
     rateLimit: {

@@ -1,45 +1,58 @@
-import type { DashboardSettingsBadgeDetail, DashboardSettingsConnection, DashboardSettingsInvitation, DashboardSettingsInvoice, DashboardSettingsInvoiceStatuses, DashboardSettingsMember, DashboardSettingsRoleDetail, DashboardSettingsUsageGroup, DashboardSettingsUsageSender } from '@/types/interfaces/dashboard-settings'
-import type { DashboardSettingsInvoiceStatus } from '@/types/types/dashboard-settings'
-import type { DocsConnectionsSection } from '@/types/types/docs'
-import { dashboardSettingsMoney } from '@/constants/dashboard-money'
-import { DOCS_CONNECTIONS_SECTIONS } from '@/constants/docs-connections'
-import { siteContactPath } from '@/constants/site-contact-form'
-import { SITE_SURFACE_ORIGIN } from '@/constants/web-surfaces'
-import { DOCS_PATHS } from '@repo/api/constants/docs-paths'
+import type {
+  DashboardSettingsBadgeDetail,
+  DashboardSettingsConnection,
+  DashboardSettingsInvitation,
+  DashboardSettingsInvoice,
+  DashboardSettingsInvoiceStatuses,
+  DashboardSettingsMember,
+  DashboardSettingsUsageGroup,
+  DashboardSettingsUsageSender,
+} from '@/types/interfaces/dashboard-settings'
 import {
   AddressBook,
   CalendarBlank,
   CalendarDots,
   Code,
-  Crown,
   Database,
-  Eye,
   Globe,
   HardDrives,
   Lightning,
   Megaphone,
   PaperPlaneTilt,
-  ShieldCheck,
   Table,
   TrayArrowDown,
-  User,
   UsersThree,
 } from '@phosphor-icons/react'
-import { DASHBOARD_ASSIGNABLE_ROLES, DASHBOARD_BILLING_INTERVALS, DASHBOARD_MEMBER_ROLES } from '@repo/api/constants/dashboard-sets'
+import {
+  DASHBOARD_ASSIGNABLE_ROLES,
+  DASHBOARD_BILLING_INTERVALS,
+  DASHBOARD_MEMBER_ROLES,
+} from '@repo/api/constants/dashboard-sets'
+import type {
+  DashboardAssignableRole,
+  DashboardBillingInterval,
+  DashboardMemberRole,
+} from '@repo/api/types/types/dashboard-sets'
+import type { DashboardSettingsInvoiceStatus } from '@/types/types/dashboard-settings'
 import { DASHBOARD_SUPPORT_TOPICS } from '@repo/api/constants/dashboard-support'
-import { valuesOf } from '@repo/api/constants/sets'
-import type { DashboardAssignableRole, DashboardBillingInterval, DashboardMemberRole } from '@repo/api/types/types/dashboard-sets'
-import { m } from '@repo/messages/paraglide/messages'
-import { Badge } from '@repo/ui/components/badge'
+import { DASHBOARD_SETTINGS_ROLE_DETAILS } from '@/constants/dashboard-roles'
+import type { DataColumn, SegmentedTabItem } from '@repo/ui/types/types/ui'
+import { DATA_CELL_KINDS, DATA_HIDE_BELOWS } from '@repo/ui/constants/ui'
+import { DOCS_CONNECTIONS_SECTIONS } from '@/constants/docs-connections'
+import { dashboardSettingsMoney } from '@/constants/dashboard-money'
 import { EntityAvatar } from '@repo/ui/components/entity-avatar'
+import type { DocsConnectionsSection } from '@/types/types/docs'
+import { siteContactPath } from '@/constants/site-contact-path'
+import { SITE_SURFACE_ORIGIN } from '@/constants/web-surfaces'
+import { DOCS_FACTS } from '@/constants/docs-facts.generated'
+import { DOCS_PATHS } from '@repo/api/constants/docs-paths'
 import { MetaChip } from '@repo/ui/components/meta-chip'
 import { Progress } from '@repo/ui/components/progress'
-import { DATA_CELL_KINDS, DATA_HIDE_BELOWS } from '@repo/ui/constants/ui'
-import type { DataColumn, SegmentedTabItem } from '@repo/ui/types/types/ui'
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { m } from '@repo/messages/paraglide/messages'
+import { valuesOf } from '@repo/api/constants/sets'
+import { Badge } from '@repo/ui/components/badge'
 
-export const dashboardSettingsCount = (value: number): string =>
-  value.toLocaleString('en-US')
+export const dashboardSettingsCount = (value: number): string => value.toLocaleString('en-US')
 
 export const DASHBOARD_SETTINGS_USAGE_GROUPS = (): DashboardSettingsUsageGroup[] => [
   {
@@ -131,8 +144,14 @@ export const DASHBOARD_SETTINGS_USAGE_GROUPS = (): DashboardSettingsUsageGroup[]
   },
 ]
 
-export const DASHBOARD_SETTINGS_USAGE_SENDER_COLUMNS = (): DataColumn<DashboardSettingsUsageSender>[] => [
-    { id: 'domain', header: m['dashboard.settings.usageSenderColumns.domain.header'](), kind: DATA_CELL_KINDS.PRIMARY, cell: (row) => row.domain },
+export const DASHBOARD_SETTINGS_USAGE_SENDER_COLUMNS =
+  (): DataColumn<DashboardSettingsUsageSender>[] => [
+    {
+      id: 'domain',
+      header: m['dashboard.settings.usageSenderColumns.domain.header'](),
+      kind: DATA_CELL_KINDS.PRIMARY,
+      cell: (row) => row.domain,
+    },
     {
       id: 'share',
       header: m['dashboard.settings.usageSenderColumns.share.header'](),
@@ -143,7 +162,9 @@ export const DASHBOARD_SETTINGS_USAGE_SENDER_COLUMNS = (): DataColumn<DashboardS
           <Progress
             value={row.share}
             size="sm"
-            aria-label={m['dashboard.settings.usageSenderColumns.share.cell']({ domain: row.domain })}
+            aria-label={m['dashboard.settings.usageSenderColumns.share.cell']({
+              domain: row.domain,
+            })}
             className="w-24 shrink-0"
           />
           <span className="tabular-nums">{row.share.toFixed(1)}%</span>
@@ -214,17 +235,15 @@ export const DASHBOARD_SETTINGS_NO_OFFERS = (): string => m['dashboard.settings.
 
 export const DASHBOARD_SETTINGS_USAGE_MARKETING_ID: string = 'marketing'
 
-export const DASHBOARD_SETTINGS_FIELD_LABEL_CLASS: string =
-  'text-foreground dark:text-foreground'
+export const DASHBOARD_SETTINGS_FIELD_LABEL_CLASS: string = 'text-foreground dark:text-foreground'
 
 export const DASHBOARD_SETTINGS_ACTIONS_WIDTH: string = 'w-[52px]'
 
-export const DASHBOARD_SETTINGS_INVOICE_STATUSES: DashboardSettingsInvoiceStatuses =
-  {
-    PAID: 'paid',
-    DUE: 'due',
-    REFUNDED: 'refunded',
-  }
+export const DASHBOARD_SETTINGS_INVOICE_STATUSES: DashboardSettingsInvoiceStatuses = {
+  PAID: 'paid',
+  DUE: 'due',
+  REFUNDED: 'refunded',
+}
 
 export const DASHBOARD_SETTINGS_INVOICE_STATUS_DETAILS: Record<
   DashboardSettingsInvoiceStatus,
@@ -245,64 +264,43 @@ export const DASHBOARD_SETTINGS_INVOICE_STATUS_DETAILS: Record<
 }
 
 export const DASHBOARD_SETTINGS_INVOICE_COLUMNS = (): DataColumn<DashboardSettingsInvoice>[] => [
-    { id: 'number', header: m['dashboard.settings.invoiceColumns.number.header'](), kind: DATA_CELL_KINDS.PRIMARY, cell: (row) => row.number },
-    {
-      id: 'date',
-      header: m['dashboard.settings.invoiceColumns.date.header'](),
-      kind: DATA_CELL_KINDS.DATE,
-      hideBelow: DATA_HIDE_BELOWS.SM,
-      cell: (row) => row.date,
-    },
-    {
-      id: 'description',
-      header: m['dashboard.settings.invoiceColumns.description.header'](),
-      kind: DATA_CELL_KINDS.TEXT,
-      hideBelow: DATA_HIDE_BELOWS.LG,
-      cell: (row) => row.description,
-    },
-    {
-      id: 'status',
-      header: m['dashboard.settings.invoiceColumns.status.header'](),
-      kind: DATA_CELL_KINDS.BADGE,
-      cell: (row) => (
-        <Badge variant={DASHBOARD_SETTINGS_INVOICE_STATUS_DETAILS[row.status].variant}>
-          {DASHBOARD_SETTINGS_INVOICE_STATUS_DETAILS[row.status].label()}
-        </Badge>
-      ),
-    },
-    {
-      id: 'amount',
-      header: m['dashboard.settings.invoiceColumns.amount.header'](),
-      kind: DATA_CELL_KINDS.NUMBER,
-      cell: (row) => dashboardSettingsMoney(row.amount),
-    },
-  ]
-
-export const DASHBOARD_SETTINGS_ROLE_DETAILS: Record<
-  DashboardMemberRole,
-  DashboardSettingsRoleDetail
-> = {
-  [DASHBOARD_MEMBER_ROLES.OWNER]: {
-    label: () => m['dashboard.settings.roleDetails.owner.label'](),
-    summary: () => m['dashboard.settings.roleDetails.owner.summary'](),
-    icon: Crown,
+  {
+    id: 'number',
+    header: m['dashboard.settings.invoiceColumns.number.header'](),
+    kind: DATA_CELL_KINDS.PRIMARY,
+    cell: (row) => row.number,
   },
-  [DASHBOARD_MEMBER_ROLES.ADMIN]: {
-    label: () => m['dashboard.settings.roleDetails.admin.label'](),
-    summary: () => m['dashboard.settings.roleDetails.admin.summary'](),
-    icon: ShieldCheck,
+  {
+    id: 'date',
+    header: m['dashboard.settings.invoiceColumns.date.header'](),
+    kind: DATA_CELL_KINDS.DATE,
+    hideBelow: DATA_HIDE_BELOWS.SM,
+    cell: (row) => row.date,
   },
-  [DASHBOARD_MEMBER_ROLES.MEMBER]: {
-    label: () => m['dashboard.settings.roleDetails.member.label'](),
-    summary: () => m['dashboard.settings.roleDetails.member.summary'](),
-    icon: User,
+  {
+    id: 'description',
+    header: m['dashboard.settings.invoiceColumns.description.header'](),
+    kind: DATA_CELL_KINDS.TEXT,
+    hideBelow: DATA_HIDE_BELOWS.LG,
+    cell: (row) => row.description,
   },
-  [DASHBOARD_MEMBER_ROLES.VIEWER]: {
-    label: () => m['dashboard.settings.roleDetails.viewer.label'](),
-    summary: () => m['dashboard.settings.roleDetails.viewer.summary'](),
-    icon: Eye,
+  {
+    id: 'status',
+    header: m['dashboard.settings.invoiceColumns.status.header'](),
+    kind: DATA_CELL_KINDS.BADGE,
+    cell: (row) => (
+      <Badge variant={DASHBOARD_SETTINGS_INVOICE_STATUS_DETAILS[row.status].variant}>
+        {DASHBOARD_SETTINGS_INVOICE_STATUS_DETAILS[row.status].label()}
+      </Badge>
+    ),
   },
-}
+  {
+    id: 'amount',
+    header: m['dashboard.settings.invoiceColumns.amount.header'](),
+    kind: DATA_CELL_KINDS.NUMBER,
+    cell: (row) => dashboardSettingsMoney(row.amount),
+  },
+]
 
 export const DASHBOARD_SETTINGS_ROLE_ORDER: DashboardMemberRole[] = [
   DASHBOARD_MEMBER_ROLES.OWNER,
@@ -325,51 +323,49 @@ export const DASHBOARD_SETTINGS_ENTERPRISE_HREF: string = `${SITE_SURFACE_ORIGIN
 export const DASHBOARD_SETTINGS_SEATS_UNKNOWN = (): string => m['dashboard.settings.seatsUnknown']()
 
 export const DASHBOARD_SETTINGS_MEMBER_COLUMNS = (): DataColumn<DashboardSettingsMember>[] => [
-    {
-      id: 'member',
-      header: m['dashboard.settings.memberColumns.member.header'](),
-      kind: DATA_CELL_KINDS.PRIMARY,
-      width: 'w-[30%]',
-      cell: (row) => (
-        <span className="flex min-w-0 items-center gap-2.5">
-          <EntityAvatar id={row.id} name={row.name} className="size-7" />
-          <span className="min-w-0 truncate">{row.name}</span>
-          {row.you ? <MetaChip>{m['dashboard.settings.you']()}</MetaChip> : null}
-        </span>
-      ),
-    },
-    {
-      id: 'email',
-      header: m['dashboard.settings.memberColumns.email.header'](),
-      kind: DATA_CELL_KINDS.TEXT,
-      hideBelow: DATA_HIDE_BELOWS.LG,
-      cell: (row) => row.email,
-    },
-    {
-      id: 'role',
-      header: m['dashboard.settings.memberColumns.role.header'](),
-      kind: DATA_CELL_KINDS.BADGE,
-      cell: (row) => (
-        <Badge variant="neutral">
-          {DASHBOARD_SETTINGS_ROLE_DETAILS[row.role].label()}
-        </Badge>
-      ),
-    },
-    {
-      id: 'joined',
-      header: m['dashboard.settings.memberColumns.joined.header'](),
-      kind: DATA_CELL_KINDS.DATE,
-      hideBelow: DATA_HIDE_BELOWS.SM,
-      cell: (row) => row.joined,
-    },
-    {
-      id: 'active',
-      header: m['dashboard.settings.memberColumns.active.header'](),
-      kind: DATA_CELL_KINDS.DATE,
-      hideBelow: DATA_HIDE_BELOWS.XL,
-      cell: (row) => row.active,
-    },
-  ]
+  {
+    id: 'member',
+    header: m['dashboard.settings.memberColumns.member.header'](),
+    kind: DATA_CELL_KINDS.PRIMARY,
+    width: 'w-[30%]',
+    cell: (row) => (
+      <span className="flex min-w-0 items-center gap-2.5">
+        <EntityAvatar id={row.id} name={row.name} className="size-7" />
+        <span className="min-w-0 truncate">{row.name}</span>
+        {row.you ? <MetaChip>{m['dashboard.settings.you']()}</MetaChip> : null}
+      </span>
+    ),
+  },
+  {
+    id: 'email',
+    header: m['dashboard.settings.memberColumns.email.header'](),
+    kind: DATA_CELL_KINDS.TEXT,
+    hideBelow: DATA_HIDE_BELOWS.LG,
+    cell: (row) => row.email,
+  },
+  {
+    id: 'role',
+    header: m['dashboard.settings.memberColumns.role.header'](),
+    kind: DATA_CELL_KINDS.BADGE,
+    cell: (row) => (
+      <Badge variant="neutral">{DASHBOARD_SETTINGS_ROLE_DETAILS[row.role].label()}</Badge>
+    ),
+  },
+  {
+    id: 'joined',
+    header: m['dashboard.settings.memberColumns.joined.header'](),
+    kind: DATA_CELL_KINDS.DATE,
+    hideBelow: DATA_HIDE_BELOWS.SM,
+    cell: (row) => row.joined,
+  },
+  {
+    id: 'active',
+    header: m['dashboard.settings.memberColumns.active.header'](),
+    kind: DATA_CELL_KINDS.DATE,
+    hideBelow: DATA_HIDE_BELOWS.XL,
+    cell: (row) => row.active,
+  },
+]
 
 export const DASHBOARD_SETTINGS_INVITATION_ACTIONS_WIDTH: string = 'w-[52px]'
 
@@ -405,25 +401,27 @@ export const DASHBOARD_SETTINGS_INVITE_DESCRIPTION = (): string =>
 export const DASHBOARD_SETTINGS_INVITE_LINK_DESCRIPTION = (): string =>
   m['dashboard.settings.inviteLinkDescription']()
 
-export const DASHBOARD_SETTINGS_SEE_LIMITS = (): string => m['dashboard.settings.seeLimits']()
-
 export const dashboardInvitationRenewed = (email: string): string =>
   m['dashboard.settings.invitationRenewedDescription']({ email })
 
 export const dashboardInvitationMade = (email: string, days: number): string =>
   m['dashboard.settings.invitationMade']({ email, days })
 
-export const DASHBOARD_SETTINGS_INVITATION_COLUMNS = (): DataColumn<DashboardSettingsInvitation>[] => [
-    { id: 'email', header: m['dashboard.settings.invitationColumns.email.header'](), kind: DATA_CELL_KINDS.PRIMARY, cell: (row) => row.email },
+export const DASHBOARD_SETTINGS_INVITATION_COLUMNS =
+  (): DataColumn<DashboardSettingsInvitation>[] => [
+    {
+      id: 'email',
+      header: m['dashboard.settings.invitationColumns.email.header'](),
+      kind: DATA_CELL_KINDS.PRIMARY,
+      cell: (row) => row.email,
+    },
     {
       id: 'role',
       header: m['dashboard.settings.invitationColumns.role.header'](),
       kind: DATA_CELL_KINDS.BADGE,
       hideBelow: DATA_HIDE_BELOWS.SM,
       cell: (row) => (
-        <Badge variant="neutral">
-          {DASHBOARD_SETTINGS_ROLE_DETAILS[row.role].label()}
-        </Badge>
+        <Badge variant="neutral">{DASHBOARD_SETTINGS_ROLE_DETAILS[row.role].label()}</Badge>
       ),
     },
     {
@@ -482,7 +480,7 @@ export const DASHBOARD_SETTINGS_CONNECTION_GUIDE = (): string =>
 export const dashboardSettingsConnectionGuideLabel = (name: string): string =>
   m['dashboard.settings.connectionGuideLabel']({ name })
 
-export const DASHBOARD_SETTINGS_SDK_INSTALL: string = `npm install ${DOCS_INDEX.sdk.package}`
+export const DASHBOARD_SETTINGS_SDK_INSTALL: string = `npm install ${DOCS_FACTS.sdk.package}`
 
 export const DASHBOARD_SETTINGS_SDK_INSTALL_CAPTION = (): string =>
   m['dashboard.settings.sdkInstallCaption']()
@@ -496,7 +494,7 @@ export const DASHBOARD_SETTINGS_SMTP_OFF = (): string => m['dashboard.settings.s
 
 export const dashboardSettingsCliCommands = (published: boolean): string =>
   [
-    ...(published ? [`npm install --global ${DOCS_INDEX.cli.package}`] : []),
-    `${DOCS_INDEX.cli.bin} login`,
-    `${DOCS_INDEX.cli.bin} emails send --from "Acme <hello@mail.example.com>" --to grace@example.com --subject "Welcome aboard" --text "Your account is ready."`,
+    ...(published ? [`npm install --global ${DOCS_FACTS.cli.package}`] : []),
+    `${DOCS_FACTS.cli.bin} login`,
+    `${DOCS_FACTS.cli.bin} emails send --from "Acme <hello@mail.example.com>" --to grace@example.com --subject "Welcome aboard" --text "Your account is ready."`,
   ].join('\n')

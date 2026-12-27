@@ -1,19 +1,3 @@
-import { HomepageFactCards } from '@/components/homepage/homepage-fact-cards'
-import { HomepageFacts } from '@/components/homepage/homepage-facts'
-import { HomepageQuestions } from '@/components/homepage/homepage-questions'
-import { HomepageSection } from '@/components/homepage/homepage-section'
-import { SiteMetricsBoard } from '@/components/site/pages/site-metrics-board'
-import { SiteMetricsHero } from '@/components/site/pages/site-metrics-hero'
-import { SiteMetricsRates } from '@/components/site/pages/site-metrics-rates'
-import { SiteBand } from '@/components/site/site-band'
-import { SiteFigure } from '@/components/site/site-figure'
-import { SiteHero } from '@/components/site/site-hero'
-import { SiteIntro } from '@/components/site/site-intro'
-import { SiteMethods } from '@/components/site/site-methods'
-import { SitePage } from '@/components/site/site-page'
-import { SiteSamples } from '@/components/site/site-samples'
-import { SiteSteps } from '@/components/site/site-steps'
-import { docsResourcePath } from '@/constants/docs-nav'
 import {
   SITE_METRICS_API_FACTS,
   SITE_METRICS_DEFAULT_RANGE,
@@ -33,11 +17,28 @@ import {
   SITE_OPERATIONS_SHORT_METHODS_CLASS,
   SITE_OPERATIONS_STEP_FIGURE_TALL_CLASS,
 } from '@/constants/site-operations'
+import { DOCS_SAMPLE_METRICS_GET } from '@/constants/docs-samples/metrics.generated'
+import { SiteMetricsRates } from '@/components/site/pages/site-metrics-rates'
+import { SiteMetricsBoard } from '@/components/site/pages/site-metrics-board'
+import { HomepageFactCards } from '@/components/homepage/homepage-fact-cards'
+import { HomepageQuestions } from '@/components/homepage/homepage-questions'
+import { SiteMetricsHero } from '@/components/site/pages/site-metrics-hero'
+import { HomepageSection } from '@/components/homepage/homepage-section'
 import { BracketsCurly, Funnel, Percent } from '@phosphor-icons/react'
+import { HomepageFacts } from '@/components/homepage/homepage-facts'
+import { TIME_RANGE_LABELS } from '@repo/ui/constants/time-range'
+import { SiteSamples } from '@/components/site/site-samples'
+import { SiteMethods } from '@/components/site/site-methods'
+import { SiteFigure } from '@/components/site/site-figure'
+import { SiteSteps } from '@/components/site/site-steps'
+import { SiteIntro } from '@/components/site/site-intro'
 import { TIME_RANGES } from '@repo/api/constants/ranges'
-import { m } from '@repo/messages/paraglide/messages'
-import { TIME_RANGE_LABELS } from '@repo/ui/constants/analytics'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
+import { docsResourcePath } from '@/constants/docs-nav'
+import { SitePage } from '@/components/site/site-page'
+import { SiteHero } from '@/components/site/site-hero'
+import { SiteBand } from '@/components/site/site-band'
+import { m } from '@repo/messages/paraglide/messages'
 import { cn } from '@repo/ui/lib/utils'
 
 export function SiteMetrics() {
@@ -119,7 +120,7 @@ export function SiteMetrics() {
         facts={SITE_METRICS_API_FACTS}
       >
         <SiteSamples
-          method="metrics.get"
+          sample={DOCS_SAMPLE_METRICS_GET}
           className={cn(SITE_OPERATIONS_SAMPLES_CLASS, 'text-foreground')}
         />
       </SiteBand>

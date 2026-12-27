@@ -49,6 +49,7 @@ import {
   TerminalWindow,
 } from '@phosphor-icons/react'
 import { DASHBOARD_SERVER_CLOUDFLARE_NAME } from '@/constants/dashboard-server'
+import { DOCS_SAMPLE_WORKSPACE_GET } from '@/constants/docs-samples/workspace.generated'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
@@ -57,7 +58,7 @@ import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
 import { MoreLink } from '@repo/ui/components/more-link'
 import { StripCard } from '@repo/ui/components/strip-card'
-import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
+import { COMPANY_ICONS } from '@repo/ui/constants/company-icons'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 import { cn } from '@repo/ui/lib/utils'
 import { Link } from 'react-router'
@@ -154,7 +155,7 @@ export function SiteSelfHost() {
               ticks
               tone={FEATURE_TONES.NEUTRAL}
               label={m['site.selfHost.installDockerLabel']()}
-              mark={<BRAND_ICONS.DOCKER aria-hidden />}
+              mark={<COMPANY_ICONS.DOCKER aria-hidden />}
               title={m['site.selfHost.installDockerTitle']()}
             >
               <p>{m['site.selfHost.installDockerBody']()}</p>
@@ -286,7 +287,7 @@ export function SiteSelfHost() {
           lead={m['site.selfHost.checkFigureLead']()}
           rest={m['site.selfHost.checkFigureRest']()}
         >
-          <SiteSamples method="workspace.get" />
+          <SiteSamples sample={DOCS_SAMPLE_WORKSPACE_GET} />
         </SiteFigure>
       </HomepageSection>
       <HomepageQuestions

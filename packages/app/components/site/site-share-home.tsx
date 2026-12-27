@@ -15,7 +15,7 @@ import { SiteShareGround } from '@/components/site/site-share-ground'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { BlogCoverTile } from '@/components/blog/blog-cover-tile'
 import { ProductLogo } from '@repo/ui/components/product-logo'
-import { siteFeaturesTone } from '@/constants/site-features'
+import { siteFeaturesTone } from '@/constants/site-features-tones'
 import { m } from '@repo/messages/paraglide/messages'
 import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
 

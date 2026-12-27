@@ -208,14 +208,14 @@ const eventHappened = async (
 ): Promise<boolean> => {
   if (!leaf.event) return false
   const since = leaf.withinDays ? now - leaf.withinDays * DASHBOARD_DAY_MS : run.createdAt
-  const found = await store.list(DASHBOARD_COLLECTIONS.EVENT_LOGS, {
+  const found = await store.rows(DASHBOARD_COLLECTIONS.EVENT_LOGS, {
     workspaceId: run.workspaceId,
     filters: { name: leaf.event, email: run.email },
     since,
     limit: 1,
     offset: 0,
   })
-  return found.total > 0
+  return found.length > 0
 }
 
 const inAudience = async (

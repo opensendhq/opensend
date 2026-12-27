@@ -5,7 +5,9 @@ import {
   AGENT_INSTALL_CLAUDE_URL,
 } from '@/constants/agent-installs'
 import { DOCS_BASH, DOCS_JSON } from '@/constants/docs'
+import { DOCS_FACTS } from '@/constants/docs-facts.generated'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_RESOURCES } from '@/constants/docs-resources.generated'
 import type { HomepageFact } from '@/types/interfaces/homepage'
 import type { SiteStep } from '@/types/interfaces/site'
 import type {
@@ -125,7 +127,7 @@ export const SITE_AGENT_SERVER: string = PRODUCT_SLUG
 
 export const SITE_AGENT_ADDRESS: string = AGENT_INSTALL_ADDRESS
 
-export const SITE_AGENT_KEY_ENV: string = DOCS_INDEX.sdk.keyEnv
+export const SITE_AGENT_KEY_ENV: string = DOCS_FACTS.sdk.keyEnv
 
 export const SITE_AGENT_HEADER: string = 'Authorization'
 
@@ -655,7 +657,7 @@ export const siteAgentClientOf = (id: string): SiteAgentClient | null => {
 }
 
 export const siteAgentTool = (name: string): SiteAgentTool | null => {
-  for (const resource of DOCS_INDEX.resources) {
+  for (const resource of DOCS_RESOURCES) {
     const method = resource.methods.find((entry) => entry.name === name)
     if (method?.tool) {
       return {
@@ -671,7 +673,7 @@ export const siteAgentTool = (name: string): SiteAgentTool | null => {
 }
 
 const siteAgentMethods = (client?: SiteAgentClient): DashboardDocsMethodSummary[] =>
-  DOCS_INDEX.resources
+  DOCS_RESOURCES
     .flatMap((resource) => resource.methods)
     .filter((method) => method.tool && (client?.offers?.(method.name) ?? true))
 

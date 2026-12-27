@@ -50,13 +50,13 @@ const serverOwnerAsks = async (
   )
   const userId = server?.ownerUserId
   if (!userId || askedBy === userId) return true
-  const owned = await store.list(DASHBOARD_COLLECTIONS.MEMBERS, {
+  const owned = await store.rows(DASHBOARD_COLLECTIONS.MEMBERS, {
     workspaceId: domain.workspaceId,
     filters: { userId, role: DASHBOARD_MEMBER_ROLES.OWNER },
     limit: 1,
     offset: 0,
   })
-  return owned.total > 0
+  return owned.length > 0
 }
 
 const askedMarkOf = ({ name }: DashboardDomainRow): string => `${DASHBOARD_DOMAIN_ASKED_MARK}:${name}`

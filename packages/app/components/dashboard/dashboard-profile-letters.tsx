@@ -1,4 +1,3 @@
-import { DASHBOARD_LOADING_TITLE } from '@/constants/dashboard-live'
 import {
   DASHBOARD_PROFILE_LETTERS_BILLING_HINT,
   DASHBOARD_PROFILE_LETTERS_BILLING_LABEL,
@@ -14,17 +13,19 @@ import {
   dashboardProfileLettersOff,
   dashboardProfileLettersOn,
 } from '@/constants/dashboard-profile'
-import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
-import { dashboardFailed } from '@/lib/dashboard-toasts'
-import { ChartBar, CreditCard } from '@phosphor-icons/react'
+import { SettingsSection } from '@repo/ui/components/settings/settings-section'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { DASHBOARD_ACTOR_KINDS } from '@repo/api/constants/dashboard-sets'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
-import { Button } from '@repo/ui/components/button'
 import { SettingsRow } from '@repo/ui/components/settings/settings-row'
-import { SettingsSection } from '@repo/ui/components/settings/settings-section'
+import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
+import { DASHBOARD_LOADING_TITLE } from '@/constants/dashboard-live'
+import { ChartBar, CreditCard } from '@phosphor-icons/react'
+import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { Switch } from '@repo/ui/components/switch'
+import { Button } from '@repo/ui/components/button'
+import { wantedValue } from '@/lib/wanted-value'
 import { toast } from '@repo/ui/lib/toast'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 export function DashboardProfileLetters() {
   const api = useDashboard()
@@ -76,7 +77,7 @@ export function DashboardProfileLetters() {
             <Switch
               aria-label={DASHBOARD_PROFILE_LETTERS_USAGE_LABEL()}
               data-demo="letters-usage"
-              checked={held.usage}
+              checked={wantedValue(edit, 'usage', held.usage)}
               disabled={edit.isPending}
               onCheckedChange={(usage) => edit.mutate({ usage })}
             />
@@ -95,7 +96,7 @@ export function DashboardProfileLetters() {
             <Switch
               aria-label={DASHBOARD_PROFILE_LETTERS_BILLING_LABEL()}
               data-demo="letters-billing"
-              checked={held.billing}
+              checked={wantedValue(edit, 'billing', held.billing)}
               disabled={edit.isPending}
               onCheckedChange={(billing) => edit.mutate({ billing })}
             />

@@ -1,5 +1,6 @@
 import { DOCS_CLIENT } from '@/constants/docs'
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_FACTS } from '@/constants/docs-facts.generated'
+import { DOCS_RESOURCES } from '@/constants/docs-resources.generated'
 import { docsMethodPath } from '@/constants/docs-nav'
 import { HOMEPAGE_SITE_MENUS } from '@/constants/homepage-site'
 import { SITE_SOON_ANSWER, siteCliNoted, siteLanguagesNoted } from '@/constants/site-changelog-npm'
@@ -27,13 +28,11 @@ import {
 } from '@repo/api/constants/dashboard-sets'
 import type { DashboardDocsMethodSummary } from '@repo/api/types/interfaces/dashboard-docs'
 import { m } from '@repo/messages/paraglide/messages'
-import { FEATURE_TONES } from '@repo/ui/constants/tones'
 import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
 import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
-import type { FeatureTone } from '@repo/ui/types/types/tones'
 
 const methods = (): DashboardDocsMethodSummary[] =>
-  DOCS_INDEX.resources.flatMap((resource) => resource.methods)
+  DOCS_RESOURCES.flatMap((resource) => resource.methods)
 
 const tools = (): number => methods().filter((method) => Boolean(method.tool)).length
 
@@ -53,26 +52,6 @@ export const SITE_FEATURES_CHIP_CLASS: string =
 export const SITE_FEATURES_GROUP_CLASS: string =
   'bg-border grid gap-px lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]'
 
-export const SITE_FEATURES_TONES: Record<string, FeatureTone> = {
-  'email-api': FEATURE_TONES.BLUE,
-  inbound: FEATURE_TONES.BLUE,
-  webhooks: FEATURE_TONES.BLUE,
-  metrics: FEATURE_TONES.BLUE,
-  domains: FEATURE_TONES.BLUE,
-  smtp: FEATURE_TONES.BLUE,
-  logs: FEATURE_TONES.BLUE,
-  'command-line': FEATURE_TONES.BLUE,
-  templates: FEATURE_TONES.AMBER,
-  'api-keys': FEATURE_TONES.AMBER,
-  broadcasts: FEATURE_TONES.GREEN,
-  audiences: FEATURE_TONES.GREEN,
-  suppressions: FEATURE_TONES.GREEN,
-  automations: FEATURE_TONES.VIOLET,
-  agents: FEATURE_TONES.VIOLET,
-  ask: FEATURE_TONES.VIOLET,
-  mcp: FEATURE_TONES.VIOLET,
-}
-
 export const SITE_FEATURES_GROUP_LINES: Record<string, () => string> = {
   transactional: () => m['site.features.transactionalLine'](),
   marketing: () => m['site.features.marketingLine'](),
@@ -87,9 +66,6 @@ export const SITE_FEATURES_FACE_METHODS: string[] = [
   `${DASHBOARD_NAMESPACES.LOGS}.${DASHBOARD_CALLS.LIST}`,
   `${DASHBOARD_NAMESPACES.METRICS}.${DASHBOARD_CALLS.GET}`,
 ]
-
-export const siteFeaturesTone = (id: string): FeatureTone =>
-  SITE_FEATURES_TONES[id] ?? FEATURE_TONES.NEUTRAL
 
 export const siteFeaturesMenu = (id: string): HomepageSiteMenu | undefined =>
   HOMEPAGE_SITE_MENUS.find((menu) => menu.id === id)
@@ -114,7 +90,7 @@ export const siteFeaturesFaced = (): DashboardDocsMethodSummary[] =>
   })
 
 export const siteFeaturesReference = (method: DashboardDocsMethodSummary): string => {
-  const resource = DOCS_INDEX.resources.find((entry) => entry.methods.includes(method))
+  const resource = DOCS_RESOURCES.find((entry) => entry.methods.includes(method))
   return resource ? docsMethodPath(resource.id, method.call) : ''
 }
 
@@ -160,7 +136,7 @@ export const SITE_FEATURES_FACTS: HomepageFact[] = [
     id: 'resources',
     icon: Stack,
     title: () =>
-      m['site.features.resourcesTitle']({ count: homepageCount(DOCS_INDEX.resources.length) }),
+      m['site.features.resourcesTitle']({ count: homepageCount(DOCS_RESOURCES.length) }),
     line: () => m['site.features.resourcesLine'](),
   },
   {
@@ -173,7 +149,7 @@ export const SITE_FEATURES_FACTS: HomepageFact[] = [
     id: 'events',
     icon: WebhooksLogo,
     title: () =>
-      m['site.features.eventsTitle']({ count: homepageCount(DOCS_INDEX.events.length) }),
+      m['site.features.eventsTitle']({ count: homepageCount(DOCS_FACTS.counts.events) }),
     line: () => m['site.features.eventsLine'](),
   },
 ]

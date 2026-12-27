@@ -1,21 +1,21 @@
-import { BlogAuthorLinks } from '@/components/blog/blog-author-links'
-import { BlogAuthorPhoto } from '@/components/blog/blog-author-photo'
-import { BlogPostList } from '@/components/blog/blog-post-list'
-import { HomepageFrame } from '@/components/homepage/homepage-frame'
-import { HomepageSection } from '@/components/homepage/homepage-section'
-import { SiteNotFound } from '@/components/site/site-not-found'
-import { SitePage } from '@/components/site/site-page'
-import { BLOG_TITLE_CLASS } from '@/constants/blog'
 import { HOMEPAGE_INSET_CLASS, HOMEPAGE_LEDE_CLASS } from '@/constants/homepage'
-import { blogAuthorOf, blogPostsBy } from '@/lib/blog'
-import { UserCircle } from '@phosphor-icons/react'
-import { APP_PATHS } from '@repo/api/constants/app-paths'
-import { m } from '@repo/messages/paraglide/messages'
+import { HomepageSection } from '@/components/homepage/homepage-section'
+import { BlogAuthorPhoto } from '@/components/blog/blog-author-photo'
+import { BlogAuthorLinks } from '@/components/blog/blog-author-links'
+import { HomepageFrame } from '@/components/homepage/homepage-frame'
+import { SiteNotFound } from '@/components/site/site-not-found'
+import { BlogPostList } from '@/components/blog/blog-post-list'
 import { Breadcrumbs } from '@repo/ui/components/breadcrumbs'
-import { Reveal } from '@repo/ui/components/reveal'
+import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
-import { cn } from '@repo/ui/lib/utils'
+import { SitePage } from '@/components/site/site-page'
+import { blogAuthorOf, blogPostsBy } from '@/lib/blog'
+import { m } from '@repo/messages/paraglide/messages'
+import { Reveal } from '@repo/ui/components/reveal'
+import { BLOG_TITLE_CLASS } from '@/constants/blog'
+import { UserCircle } from '@phosphor-icons/react'
 import { useParams } from 'react-router'
+import { cn } from '@repo/ui/lib/utils'
 
 export function BlogAuthorPage() {
   const { author: id } = useParams()
@@ -72,7 +72,11 @@ export function BlogAuthorPage() {
           </div>
         </HomepageSection>
         {posts.length > 0 ? (
-          <BlogPostList posts={posts} heading={m['blog.authorPosts']({ name: author.name })} />
+          <BlogPostList
+            leads
+            posts={posts}
+            heading={m['blog.authorPosts']({ name: author.name })}
+          />
         ) : null}
       </SitePage>
     </HomepageFrame>

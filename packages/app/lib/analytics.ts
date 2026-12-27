@@ -16,14 +16,10 @@ import {
   ANALYTICS_IGNORED_ID,
   ANALYTICS_QUERY_MARK,
 } from '@/constants/analytics'
-import { DASHBOARD_SIGN_IN_NEXT_PARAM } from '@/constants/dashboard-sign-in'
 import type { AnalyticsIds, AnalyticsQueue, AnalyticsWindow } from '@/types/interfaces/analytics'
+import { CLARITY_PATHS, GOOGLE_TAG_PATHS, HOTJAR_PATHS } from '@repo/api/constants/vendor-paths'
+import { DASHBOARD_SIGN_IN_NEXT_PARAM } from '@/constants/dashboard-gate'
 import { fillPath } from '@repo/api/constants/paths'
-import {
-  CLARITY_PATHS,
-  GOOGLE_TAG_PATHS,
-  HOTJAR_PATHS,
-} from '@repo/api/constants/vendor-paths'
 
 const hostOf = (): AnalyticsWindow => window as unknown as AnalyticsWindow
 
@@ -69,7 +65,10 @@ const googleStarted = (host: AnalyticsWindow, id: string): void => {
 const clarityStarted = (host: AnalyticsWindow, id: string): void => {
   if (document.getElementById(ANALYTICS_CLARITY_SCRIPT_ID)) return
   host.clarity = host.clarity ?? queueOf()
-  scriptAdded(ANALYTICS_CLARITY_SCRIPT_ID, `${ANALYTICS_CLARITY_ORIGIN}${fillPath(CLARITY_PATHS.TAG, { id })}`)
+  scriptAdded(
+    ANALYTICS_CLARITY_SCRIPT_ID,
+    `${ANALYTICS_CLARITY_ORIGIN}${fillPath(CLARITY_PATHS.TAG, { id })}`,
+  )
 }
 
 const hotjarStarted = (host: AnalyticsWindow, id: string): void => {

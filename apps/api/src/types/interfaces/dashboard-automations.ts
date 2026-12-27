@@ -35,7 +35,7 @@ import type {
   DashboardDesignDraft,
 } from '#api/types/interfaces/dashboard-design'
 import type { DashboardTopicRow } from '#api/types/interfaces/dashboard-people'
-import type { DashboardLimitId } from '#api/types/types/dashboard'
+import type { DashboardDefer, DashboardLimitId } from '#api/types/types/dashboard'
 import type { DashboardContactStatus } from '#api/types/types/dashboard-sets'
 import type { DashboardTopicChoice } from '#api/types/types/dashboard-people'
 
@@ -558,9 +558,38 @@ export interface DashboardSignal {
   logged?: boolean
 }
 
+export interface DashboardAutomationListener {
+  id: string
+  createdAt: number
+  version: number
+  exitOn: string[]
+  waits: string[]
+  starts: string | null
+  capScope: DashboardCapScope | null
+}
+
+export interface DashboardSignalAhead {
+  listeners?: Promise<DashboardAutomationListener[]>
+  recorded?: Promise<DashboardEventLogRow>
+  defer?: DashboardDefer
+}
+
+export interface DashboardEventAsked {
+  contact: DashboardContactRow | null
+  known: DashboardEventRow | null
+  listeners: Promise<DashboardAutomationListener[]>
+}
+
+export interface DashboardSignalHeard {
+  report: DashboardSignalResult
+  ready: DashboardAutomationRunRow[]
+  soon: Set<string>
+}
+
 export interface DashboardSignalEar {
   id: string
   createdAt: number
+  version: number
   exits: boolean
   waits: boolean
   starts: boolean
@@ -598,6 +627,8 @@ export interface DashboardZonedSweep {
 export interface DashboardAutomationSession {
   store: DashboardStore
   ports: DashboardPorts
+  defer?: DashboardDefer
+  telling: Promise<void>
   automations: Map<string, Promise<DashboardAutomationRow | null>>
   flows: Map<string, Promise<DashboardAutomationFlowRow | null>>
   domains: Map<string, Promise<DashboardDomainRow | null>>

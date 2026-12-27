@@ -1,8 +1,7 @@
-import { docsMethodNamed } from '@/constants/docs-examples'
 import {
   SITE_BROADCASTS_FALLBACKS,
-  SITE_BROADCASTS_REPORT_METHOD,
 } from '@/constants/site-broadcasts'
+import { DOCS_SAMPLE_BROADCASTS_GET } from '@/constants/docs-samples/broadcasts.generated'
 import { messageFilled, messageVariables } from '@/lib/dashboard-studio'
 import type { SiteBroadcastsReaderEntry } from '@/types/interfaces/site-broadcasts'
 import type { DashboardApiBroadcast } from '@/types/types/dashboard-api'
@@ -32,8 +31,7 @@ export const siteBroadcastsCopy = (html: string, reader: SiteBroadcastsReaderEnt
 }
 
 export const siteBroadcastsSent = (): DashboardApiBroadcast | null => {
-  const answer = docsMethodNamed(SITE_BROADCASTS_REPORT_METHOD)?.example.response
-  if (!answer) return null
+  const answer = DOCS_SAMPLE_BROADCASTS_GET.example.response
   try {
     return JSON.parse(answer) as DashboardApiBroadcast
   } catch {

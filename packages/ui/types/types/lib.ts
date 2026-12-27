@@ -1,12 +1,9 @@
-import type {
-  CHART_INK_SURFACES,
-  GLASS_SOURCES,
-  PAGE_SIZES,
-} from '#ui/constants/lib'
+import type { CHART_INK_SURFACES, GLASS_SOURCES, PAGE_SIZES } from '#ui/constants/lib'
+import type { ComponentType, ReactNode } from 'react'
 import type { UI_PREF_WRITE_MODES } from '#ui/constants/ui-prefs'
 import type { AreaVariant } from '#ui/types/types/dither-kit'
+import type { LateModule } from '#ui/types/interfaces/lib'
 import type { ExternalToast } from 'sonner'
-import type { ReactNode } from 'react'
 
 export type HexColor = `#${string}`
 
@@ -33,13 +30,24 @@ export type GlassSource = (typeof GLASS_SOURCES)[keyof typeof GLASS_SOURCES]
 
 export type PageSize = (typeof PAGE_SIZES)[number]
 
+export type ChunkLoad = () => Promise<unknown>
+
+export type LateLoad<Props = object> = () => Promise<LateModule<Props>>
+
+export type LatePart<Props = object> = ComponentType<Props>
+
 export type Settle = (elevated: boolean) => void
 
 export type Listener = (active: boolean) => void
 
+export type SeenWatcher = (seen: boolean, below: boolean) => void
+
 export type ToastDescription = Exclude<ReactNode, null | undefined | boolean>
 
-export type ToastDetails = Omit<ExternalToast, 'description' | 'duration' | 'icon' | 'closeButton'> & {
+export type ToastDetails = Omit<
+  ExternalToast,
+  'description' | 'duration' | 'icon' | 'closeButton'
+> & {
   description: ToastDescription
 }
 

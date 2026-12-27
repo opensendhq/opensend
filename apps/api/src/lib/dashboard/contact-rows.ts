@@ -8,14 +8,11 @@ import {
   DASHBOARD_FIRST_NAME_KEY,
   DASHBOARD_LAST_NAME_KEY,
 } from '#api/constants/dashboard-broadcasts'
-import {
-  DASHBOARD_EMAIL_AT,
-  DASHBOARD_LIMIT_IDS,
-  DASHBOARD_USAGE_FIELD,
-} from '#api/constants/dashboard'
+import { DASHBOARD_EMAIL_AT, DASHBOARD_LIMIT_IDS } from '#api/constants/dashboard'
 import {
   DASHBOARD_CONTACT_ID_LENGTH,
   DASHBOARD_CONTACT_ID_SALT,
+  DASHBOARD_CONTACTS_FIELD,
   DASHBOARD_MEMBER_CHUNK,
   dashboardMembershipId,
 } from '#api/constants/dashboard-people'
@@ -35,6 +32,8 @@ import type {
   DashboardSignal,
 } from '#api/types/interfaces/dashboard-automations'
 import type {
+  DashboardContactPlacing,
+  DashboardContactRoom,
   DashboardContactWrite,
   DashboardMembersPage,
   DashboardMembersQuery,
@@ -48,6 +47,7 @@ import type {
   DashboardPorts,
   DashboardRowRevision,
   DashboardStore,
+  DashboardWorkspaceRow,
 } from '#api/types/interfaces/dashboard'
 import type { DashboardContactStatus } from '#api/types/types/dashboard-sets'
 
@@ -70,6 +70,21 @@ export const countContacts = (
 ) =>
   store.adjust(DASHBOARD_COLLECTIONS.AUDIENCES, workspaceId, audienceId, { at: now, add: change })
 
+const countInAudiences = async (
+  store: DashboardStore,
+  now: number,
+  workspaceId: string,
+  audienceIds: string[],
+  change: Record<string, number>,
+): Promise<void> => {
+  if (audienceIds.length === 0) return
+  await store.adjustMany(
+    DASHBOARD_COLLECTIONS.AUDIENCES,
+    workspaceId,
+    Object.fromEntries(audienceIds.map((id) => [id, { at: now, add: change }])),
+  )
+}
+
 export const countPeople = async (
   store: DashboardStore,
   now: number,
@@ -80,10 +95,31 @@ export const countPeople = async (
   if (change === 0) return false
   const counted = await store.adjust(DASHBOARD_COLLECTIONS.WORKSPACES, workspaceId, workspaceId, {
     at: now,
-    add: { [`${DASHBOARD_USAGE_FIELD}.${DASHBOARD_LIMIT_IDS.CONTACTS}`]: change },
+    add: { [DASHBOARD_CONTACTS_FIELD]: change },
   })
   if (counted && ports && change > 0) await contactsCounted(store, ports, workspaceId, change)
   return counted
+}
+
+const personFits = async (
+  store: DashboardStore,
+  now: number,
+  workspaceId: string,
+  limit: number | undefined,
+  ports: DashboardPorts | null,
+): Promise<boolean> => {
+  if (limit === undefined) {
+    await countPeople(store, now, workspaceId, 1, ports)
+    return true
+  }
+  const counted = await store.amend(DASHBOARD_COLLECTIONS.WORKSPACES, workspaceId, workspaceId, {
+    at: now,
+    add: { [DASHBOARD_CONTACTS_FIELD]: 1 },
+    within: { [DASHBOARD_CONTACTS_FIELD]: limit },
+  })
+  if (!counted) return false
+  if (ports) await contactsCounted(store, ports, workspaceId, 1)
+  return true
 }
 
 export const membershipOf = (
@@ -245,23 +281,26 @@ const membershipsFollowed = async (
   if (!renamed && saved.status === row.status) return
   const held = await membershipsOf(store, row)
   if (held.length === 0) return
-  await store.replaceMany(
-    DASHBOARD_COLLECTIONS.MEMBERSHIPS,
-    held.map((membership) => ({
-      ...membership,
-      updatedAt: now,
-      firstName: saved.firstName,
-      lastName: saved.lastName,
-      status: saved.status === row.status ? membership.status : saved.status,
-    })),
-  )
-  if (saved.status === row.status) return
-  for (const membership of held) {
-    await countContacts(store, now, row.workspaceId, membership.audienceId, {
-      [contactCounter(row.status)]: -1,
-      [contactCounter(saved.status)]: 1,
-    })
-  }
+  const moved = saved.status !== row.status
+  await Promise.all([
+    store.replaceMany(
+      DASHBOARD_COLLECTIONS.MEMBERSHIPS,
+      held.map((membership) => ({
+        ...membership,
+        updatedAt: now,
+        firstName: saved.firstName,
+        lastName: saved.lastName,
+        status: moved ? saved.status : membership.status,
+      })),
+    ),
+    countInAudiences(
+      store,
+      now,
+      row.workspaceId,
+      moved ? held.map((membership) => membership.audienceId) : [],
+      { [contactCounter(row.status)]: -1, [contactCounter(saved.status)]: 1 },
+    ),
+  ])
 }
 
 const contactAfter = (
@@ -308,18 +347,23 @@ export const unsubscribeContact = (
     ? Promise.resolve(null)
     : changeContact(store, now, row, { status: DASHBOARD_CONTACT_STATUSES.UNSUBSCRIBED }, teller)
 
-const membershipDropped = async (
+const membershipRemoved = (
+  store: DashboardStore,
+  contact: DashboardContactRow,
+  audienceId: string,
+): Promise<boolean> =>
+  store.remove(
+    DASHBOARD_COLLECTIONS.MEMBERSHIPS,
+    contact.workspaceId,
+    dashboardMembershipId(audienceId, contact.id),
+  )
+
+const leaverCounted = async (
   store: DashboardStore,
   now: number,
   contact: DashboardContactRow,
   audienceId: string,
 ): Promise<void> => {
-  const removed = await store.remove(
-    DASHBOARD_COLLECTIONS.MEMBERSHIPS,
-    contact.workspaceId,
-    dashboardMembershipId(audienceId, contact.id),
-  )
-  if (!removed) return
   await countContacts(store, now, contact.workspaceId, audienceId, {
     contacts: -1,
     [contactCounter(contact.status)]: -1,
@@ -337,20 +381,25 @@ export const joinAudience = async (
     DASHBOARD_COLLECTIONS.MEMBERSHIPS,
     membershipOf(contact, audienceId, now),
   )
-  if (added) {
-    await countContacts(store, now, contact.workspaceId, audienceId, {
+  const known = contact.audienceIds.includes(audienceId)
+  const [revision] = await Promise.all([
+    known
+      ? null
+      : rewritten(store, contact, (held) => ({
+          ...held,
+          updatedAt: now,
+          audienceIds: [...new Set([...held.audienceIds, audienceId])],
+        })),
+    countInAudiences(store, now, contact.workspaceId, added ? [audienceId] : [], {
       contacts: 1,
       [contactCounter(contact.status)]: 1,
-    })
-  }
-  if (contact.audienceIds.includes(audienceId)) return contact
-  const revision = await rewritten(store, contact, (held) => ({
-    ...held,
-    updatedAt: now,
-    audienceIds: [...new Set([...held.audienceIds, audienceId])],
-  }))
+    }),
+  ])
+  if (known) return contact
   if (!revision) {
-    await membershipDropped(store, now, contact, audienceId)
+    if (await membershipRemoved(store, contact, audienceId)) {
+      await leaverCounted(store, now, contact, audienceId)
+    }
     return null
   }
   await contactTold(teller, revision.before, revision.after)
@@ -364,40 +413,82 @@ export const leaveAudience = async (
   audienceId: string,
   teller: DashboardTeller | null,
 ): Promise<DashboardContactRow | null> => {
-  await membershipDropped(store, now, contact, audienceId)
-  if (!contact.audienceIds.includes(audienceId)) return contact
-  const revision = await rewritten(store, contact, (held) => ({
-    ...held,
-    updatedAt: now,
-    audienceIds: held.audienceIds.filter((id) => id !== audienceId),
-  }))
+  const removed = await membershipRemoved(store, contact, audienceId)
+  const known = contact.audienceIds.includes(audienceId)
+  const [revision] = await Promise.all([
+    known
+      ? rewritten(store, contact, (held) => ({
+          ...held,
+          updatedAt: now,
+          audienceIds: held.audienceIds.filter((id) => id !== audienceId),
+        }))
+      : null,
+    removed ? leaverCounted(store, now, contact, audienceId) : null,
+  ])
+  if (!known) return contact
   if (!revision) return null
   await contactTold(teller, revision.before, revision.after)
   return revision.after
+}
+
+const membershipsPlaced = async (
+  store: DashboardStore,
+  row: DashboardContactRow,
+): Promise<void> => {
+  if (row.audienceIds.length === 0) return
+  const memberships = row.audienceIds.map((id) => membershipOf(row, id, row.updatedAt))
+  const added = new Set(await store.insertMany(DASHBOARD_COLLECTIONS.MEMBERSHIPS, memberships))
+  await countInAudiences(
+    store,
+    row.updatedAt,
+    row.workspaceId,
+    memberships.flatMap(({ id, audienceId }) => (added.has(id) ? [audienceId] : [])),
+    { contacts: 1, [contactCounter(row.status)]: 1 },
+  )
+}
+
+const membershipsDropped = async (
+  store: DashboardStore,
+  now: number,
+  row: DashboardContactRow,
+): Promise<void> => {
+  if (row.audienceIds.length === 0) return
+  const audienceOf = new Map(
+    row.audienceIds.map((audienceId) => [dashboardMembershipId(audienceId, row.id), audienceId]),
+  )
+  const removed = await store.removeMany(DASHBOARD_COLLECTIONS.MEMBERSHIPS, row.workspaceId, [
+    ...audienceOf.keys(),
+  ])
+  await countInAudiences(
+    store,
+    now,
+    row.workspaceId,
+    removed.flatMap((id) => audienceOf.get(id) ?? []),
+    { contacts: -1, [contactCounter(row.status)]: -1 },
+  )
 }
 
 export const placeContact = async (
   store: DashboardStore,
   row: DashboardContactRow,
   teller: DashboardTeller | null,
-): Promise<DashboardContactRow | null> => {
+  limit: number | undefined,
+): Promise<DashboardContactPlacing> => {
   const fresh = await store.insert(DASHBOARD_COLLECTIONS.CONTACTS, row)
-  if (!fresh) return null
-  await countPeople(store, row.updatedAt, row.workspaceId, 1, teller?.ports ?? null)
-  for (const audienceId of row.audienceIds) {
-    const added = await store.insert(
-      DASHBOARD_COLLECTIONS.MEMBERSHIPS,
-      membershipOf(row, audienceId, row.updatedAt),
-    )
-    if (added) {
-      await countContacts(store, row.updatedAt, row.workspaceId, audienceId, {
-        contacts: 1,
-        [contactCounter(row.status)]: 1,
-      })
-    }
+  if (!fresh) return { row: null, full: false }
+  const [fits] = await Promise.all([
+    personFits(store, row.updatedAt, row.workspaceId, limit, teller?.ports ?? null),
+    membershipsPlaced(store, row),
+  ])
+  if (!fits) {
+    await Promise.all([
+      store.remove(DASHBOARD_COLLECTIONS.CONTACTS, row.workspaceId, row.id),
+      membershipsDropped(store, row.updatedAt, row),
+    ])
+    return { row: null, full: true }
   }
   await contactTold(teller, null, row)
-  return row
+  return { row, full: false }
 }
 
 export const dropContact = async (
@@ -407,10 +498,10 @@ export const dropContact = async (
   teller: DashboardTeller | null,
 ): Promise<void> => {
   const removed = await store.remove(DASHBOARD_COLLECTIONS.CONTACTS, row.workspaceId, row.id)
-  if (removed) await countPeople(store, now, row.workspaceId, -1)
-  for (const audienceId of row.audienceIds) {
-    await membershipDropped(store, now, row, audienceId)
-  }
+  await Promise.all([
+    countPeople(store, now, row.workspaceId, removed ? -1 : 0),
+    membershipsDropped(store, now, row),
+  ])
   if (removed) await contactTold(teller, row, null)
 }
 
@@ -421,27 +512,22 @@ export const contactByEmail = async (
 ): Promise<DashboardContactRow | null> => {
   const address = email.trim().toLowerCase()
   if (!address) return null
-  const direct = await store.get(
-    DASHBOARD_COLLECTIONS.CONTACTS,
-    workspaceId,
-    await contactIdOf(workspaceId, address),
-  )
+  const id = await contactIdOf(workspaceId, address)
+  const [direct, found] = await Promise.all([
+    store.get(DASHBOARD_COLLECTIONS.CONTACTS, workspaceId, id),
+    store.findMany(DASHBOARD_COLLECTIONS.CONTACTS, DASHBOARD_CONTACT_EMAIL_FIELD, address),
+  ])
   if (direct) return direct
-  const found = await store.findMany(
-    DASHBOARD_COLLECTIONS.CONTACTS,
-    DASHBOARD_CONTACT_EMAIL_FIELD,
-    address,
-  )
   const own = found.find((row) => row.workspaceId === workspaceId)
   if (own || found.length < DASHBOARD_SQL_FIND_MAX) return own ?? null
-  const scanned = await store.list(DASHBOARD_COLLECTIONS.CONTACTS, {
+  const [scanned] = await store.rows(DASHBOARD_COLLECTIONS.CONTACTS, {
     workspaceId,
     filters: { email: address },
     limit: 1,
     offset: 0,
     oldestFirst: true,
   })
-  return scanned.rows[0] ?? null
+  return scanned ?? null
 }
 
 export const contactsByEmail = async (
@@ -463,10 +549,10 @@ export const contactsByEmail = async (
     DASHBOARD_CONTACT_EMAIL_FIELD,
     absent,
   )
-  for (const address of older) {
-    const contact = await contactByEmail(store, workspaceId, address)
-    if (contact) found.set(address, contact)
-  }
+  const known = await Promise.all(
+    older.map((address) => contactByEmail(store, workspaceId, address)),
+  )
+  for (const contact of known) if (contact) found.set(contact.email.toLowerCase(), contact)
   return found
 }
 
@@ -528,18 +614,18 @@ export const emptyAudience = async (
 ): Promise<number> => {
   let emptied = 0
   for (;;) {
-    const page = await store.list(DASHBOARD_COLLECTIONS.MEMBERSHIPS, {
+    const page = await store.rows(DASHBOARD_COLLECTIONS.MEMBERSHIPS, {
       workspaceId,
       filters: { audienceId },
       limit: DASHBOARD_MEMBER_CHUNK,
       offset: 0,
       oldestFirst: true,
     })
-    if (page.rows.length === 0) return emptied
+    if (page.length === 0) return emptied
     const contacts = await store.getMany(
       DASHBOARD_COLLECTIONS.CONTACTS,
       workspaceId,
-      page.rows.map((membership) => membership.contactId),
+      page.map((membership) => membership.contactId),
     )
     await store.adjustMany(
       DASHBOARD_COLLECTIONS.CONTACTS,
@@ -551,23 +637,37 @@ export const emptyAudience = async (
         ]),
       ),
     )
-    for (const membership of page.rows) {
-      await store.remove(DASHBOARD_COLLECTIONS.MEMBERSHIPS, workspaceId, membership.id)
-    }
-    emptied += page.rows.length
+    await store.removeMany(
+      DASHBOARD_COLLECTIONS.MEMBERSHIPS,
+      workspaceId,
+      page.map((membership) => membership.id),
+    )
+    emptied += page.length
   }
 }
 
 export const contactsHeld = async (store: DashboardStore, workspaceId: string): Promise<number> => {
-  const workspace = await store.get(DASHBOARD_COLLECTIONS.WORKSPACES, workspaceId, workspaceId)
+  const workspace = await store.recent(DASHBOARD_COLLECTIONS.WORKSPACES, workspaceId, workspaceId)
   return Math.max(0, workspace?.usage[DASHBOARD_LIMIT_IDS.CONTACTS] ?? 0)
 }
 
-export const contactRoomLeft = async (store: DashboardStore, workspaceId: string): Promise<boolean> => {
-  const workspace = await store.get(DASHBOARD_COLLECTIONS.WORKSPACES, workspaceId, workspaceId)
+const contactRoomIn = async (
+  store: DashboardStore,
+  workspace: DashboardWorkspaceRow | null,
+): Promise<DashboardContactRoom> => {
   const limit = workspace
     ? planLimitsOf(await withServerLimits(store, workspace))[DASHBOARD_LIMIT_IDS.CONTACTS]
     : undefined
   const held = Math.max(0, workspace?.usage[DASHBOARD_LIMIT_IDS.CONTACTS] ?? 0)
-  return limit === undefined || held < limit
+  return { left: limit === undefined || held < limit, limit }
+}
+
+export const contactRoomOf = async (
+  store: DashboardStore,
+  workspaceId: string,
+): Promise<DashboardContactRoom> => {
+  const collection = DASHBOARD_COLLECTIONS.WORKSPACES
+  const seen = await contactRoomIn(store, await store.recent(collection, workspaceId, workspaceId))
+  if (seen.left) return seen
+  return contactRoomIn(store, await store.get(collection, workspaceId, workspaceId))
 }

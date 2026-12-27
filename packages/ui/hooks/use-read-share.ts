@@ -1,9 +1,31 @@
+import type { ShareValue } from '#ui/types/interfaces/pixel'
+import { type RefObject, useEffect, useState } from 'react'
+import { createShareValue } from '#ui/lib/share-value'
 import { readShareOf } from '#ui/lib/read-share'
-import { type MotionValue, useScroll, useTransform } from 'motion/react'
-import type { RefObject } from 'react'
 
-export function useReadShare(target: RefObject<HTMLElement | null>): MotionValue<number> {
-  const { scrollY } = useScroll()
+export function useReadShare(target: RefObject<HTMLElement | null>): ShareValue {
+  const [share] = useState(() => createShareValue())
 
-  return useTransform(scrollY, (top) => readShareOf(target.current, top))
+  useEffect(() => {
+    let frame = 0
+    const read = () => {
+      frame = 0
+      share.set(readShareOf(target.current, window.scrollY))
+    }
+    const readSoon = () => {
+      frame ||= window.requestAnimationFrame(read)
+    }
+
+    readSoon()
+    window.addEventListener('scroll', readSoon, { passive: true })
+    window.addEventListener('resize', readSoon, { passive: true })
+
+    return () => {
+      window.cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', readSoon)
+      window.removeEventListener('resize', readSoon)
+    }
+  }, [share, target])
+
+  return share
 }

@@ -14,7 +14,7 @@ import {
   docsGuideTry,
 } from '@/constants/docs-guides'
 import { DOCS_GUIDE_JS_NEXT } from '@/constants/docs-guides-javascript'
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_FACTS } from '@/constants/docs-facts.generated'
 import { docsSdkInstall } from '@/constants/docs-installs'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { PRODUCT_KEY_PREFIX } from '@repo/api/constants/product-config'
@@ -140,7 +140,7 @@ export const DOCS_GUIDE_NETLIFY: DocsPage = docsGuide(DOCS_GUIDE_HEADS.NETLIFY, 
 })
 
 export const DOCS_GUIDE_AWS_LAMBDA: DocsPage = docsGuide(DOCS_GUIDE_HEADS.AWS_LAMBDA, 'aws-lambda', {
-  start: `This page is for a function on a Node.js runtime, ${DOCS_INDEX.sdk.node.split('.')[0]} or newer.`,
+  start: `This page is for a function on a Node.js runtime, ${DOCS_FACTS.sdk.node.split('.')[0]} or newer.`,
   install: [
     ...docsSdkInstall(),
     docsText('Lambda does not have the package, so it goes into the archive you upload.'),
@@ -179,7 +179,7 @@ export const DOCS_GUIDE_AWS_LAMBDA: DocsPage = docsGuide(DOCS_GUIDE_HEADS.AWS_LA
     ],
   },
   notes: [
-    `A new function is stopped after 3 seconds, and the client waits up to ${DOCS_INDEX.sdk.timeoutSeconds} for the API. Raise the timeout of the function above that.`,
+    `A new function is stopped after 3 seconds, and the client waits up to ${DOCS_FACTS.sdk.timeoutSeconds} for the API. Raise the timeout of the function above that.`,
     'A function URL and an HTTP API hand over header names in lowercase, which is how the package spells the one it needs.',
     'A queue or a schedule may run a function twice. An idempotency key, such as the id of the order, keeps the email to one: <sending>Sending email</sending> has the rules.',
     DOCS_GUIDE_REFUSED,
@@ -191,7 +191,7 @@ export const DOCS_GUIDE_SUPABASE: DocsPage = docsGuide(DOCS_GUIDE_HEADS.SUPABASE
   start: 'This page starts from a Supabase project with its command line set up.',
   install: [
     docsText(
-      `There is nothing to install. An Edge Function runs on Deno and imports the package by its npm name, \`npm:${DOCS_INDEX.sdk.package}\`.`,
+      `There is nothing to install. An Edge Function runs on Deno and imports the package by its npm name, \`npm:${DOCS_FACTS.sdk.package}\`.`,
     ),
   ],
   key: [

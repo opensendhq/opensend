@@ -343,29 +343,42 @@ func TestSaysWhenTheCallerGaveTheCallUp(t *testing.T) {
 	}
 }
 
-func TestSendsNothingTwice(t *testing.T) {
+type droppingServer struct {
+	url         string
+	requests    atomic.Int32
+	connections atomic.Int32
+}
+
+func newDroppingServer(t *testing.T, answered int32, perConnection int32) *droppingServer {
+	t.Helper()
+	return newServerThatDrops(t, func(request int32) bool { return request > answered }, perConnection)
+}
+
+func newServerThatDrops(t *testing.T, drops func(request int32) bool, perConnection int32) *droppingServer {
+	t.Helper()
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = listener.Close() })
-	var count atomic.Int32
+	server := &droppingServer{url: "http://" + listener.Addr().String()}
 	go func() {
 		for {
 			connection, err := listener.Accept()
 			if err != nil {
 				return
 			}
+			server.connections.Add(1)
 			go func() {
 				defer connection.Close()
 				reader := bufio.NewReader(connection)
-				for {
+				for range perConnection {
 					request, err := http.ReadRequest(reader)
 					if err != nil {
 						return
 					}
 					_, _ = io.Copy(io.Discard, request.Body)
-					if count.Add(1) > 1 {
+					if drops(server.requests.Add(1)) {
 						return
 					}
 					_, _ = io.WriteString(connection, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\r\n{}")
@@ -373,16 +386,108 @@ func TestSendsNothingTwice(t *testing.T) {
 			}()
 		}
 	}()
-	client := clientFor(t, WithBaseURL("http://"+listener.Addr().String()))
-	if _, err := client.Emails.Get(context.Background(), "em_1"); err != nil {
-		t.Fatal(err)
+	return server
+}
+
+func readOnce(client *Client) error {
+	_, err := client.Emails.Get(context.Background(), "em_1")
+	return err
+}
+
+var callsThatChange = map[string]func(*Client) error{
+	"a send": func(client *Client) error {
+		_, err := client.Emails.Send(context.Background(), &EmailsSendInput{From: new("a@example.com"), To: "b@example.com", Subject: new("Hi")})
+		return err
+	},
+	"a send with a key": func(client *Client) error {
+		_, err := client.Emails.Send(context.Background(), &EmailsSendInput{From: new("a@example.com"), To: "b@example.com", Subject: new("Hi"), IdempotencyKey: new("once")})
+		return err
+	},
+	"a removal": func(client *Client) error {
+		_, err := client.Webhooks.Remove(context.Background(), "wh_1")
+		return err
+	},
+}
+
+func TestSendsNothingTwice(t *testing.T) {
+	for name, call := range callsThatChange {
+		t.Run(name, func(t *testing.T) {
+			server := newDroppingServer(t, 1, 100)
+			client := clientFor(t, WithBaseURL(server.url))
+			if _, err := client.Workspace.Get(context.Background()); err != nil {
+				t.Fatal(err)
+			}
+			err := call(client)
+			if code := codeOf(err); code != codeNetwork && code != codeUnexpected {
+				t.Fatalf("a dropped connection gave %v", err)
+			}
+			if got := server.requests.Load(); got != 2 {
+				t.Fatalf("the server saw %d requests, not 2", got)
+			}
+			if got := server.connections.Load(); got != 1 {
+				t.Fatalf("the calls took %d connections, not 1", got)
+			}
+		})
 	}
-	_, err = client.Emails.Get(context.Background(), "em_2")
-	if code := codeOf(err); code != codeNetwork && code != codeUnexpected {
-		t.Fatalf("a dropped connection gave %v", err)
+}
+
+func TestAsksForAReadAgainWhenAKeptConnectionDrops(t *testing.T) {
+	ways := map[string][]Option{
+		"the shared connections":            nil,
+		"a client of the program's own":     {WithHTTPClient(&http.Client{Transport: &http.Transport{}})},
+		"the default client of the program": {WithHTTPClient(http.DefaultClient)},
 	}
-	if got := count.Load(); got != 2 {
-		t.Fatalf("the server saw %d requests, not 2", got)
+	for name, options := range ways {
+		t.Run(name, func(t *testing.T) {
+			server := newServerThatDrops(t, func(request int32) bool { return request == 2 }, 100)
+			client := clientFor(t, append([]Option{WithBaseURL(server.url)}, options...)...)
+			for range 2 {
+				if err := readOnce(client); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if requests, connections := server.requests.Load(), server.connections.Load(); requests != 3 || connections != 2 {
+				t.Fatalf("the server saw %d requests on %d connections, not 3 on 2", requests, connections)
+			}
+		})
+	}
+}
+
+func TestKeepsOneConnectionForEveryClient(t *testing.T) {
+	server := newDroppingServer(t, 100, 100)
+	for range 3 {
+		client := clientFor(t, WithBaseURL(server.url))
+		if err := readOnce(client); err != nil {
+			t.Fatal(err)
+		}
+		for name, call := range callsThatChange {
+			if err := call(client); err != nil {
+				t.Fatalf("%s: %v", name, err)
+			}
+		}
+	}
+	if got := server.requests.Load(); got != 12 {
+		t.Fatalf("the server saw %d requests, not 12", got)
+	}
+	if got := server.connections.Load(); got != 1 {
+		t.Fatalf("the calls took %d connections, not 1", got)
+	}
+}
+
+func TestOpensAConnectionWhenTheServerClosedTheKeptOne(t *testing.T) {
+	server := newDroppingServer(t, 100, 1)
+	client := clientFor(t, WithBaseURL(server.url))
+	for name, call := range callsThatChange {
+		if err := call(client); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if got := server.requests.Load(); got != 3 {
+		t.Fatalf("the server saw %d requests, not 3", got)
+	}
+	if got := server.connections.Load(); got != 3 {
+		t.Fatalf("the calls took %d connections, not 3", got)
 	}
 }
 

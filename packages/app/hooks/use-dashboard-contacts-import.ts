@@ -1,5 +1,6 @@
 import {
   DASHBOARD_CONTACTS_IMPORT_IDLE,
+  DASHBOARD_CONTACTS_IMPORT_NOT_TRIED,
   DASHBOARD_CONTACTS_IMPORT_PHASES,
   DASHBOARD_CONTACTS_IMPORT_WORKERS,
 } from '@/constants/dashboard-contacts-import'
@@ -11,6 +12,7 @@ import type {
 } from '@/types/interfaces/dashboard-contacts-import'
 import { DASHBOARD_REFUSAL_DETAILS } from '@repo/api/constants/dashboard-refusals'
 import { DASHBOARD_REFUSALS } from '@repo/api/constants/dashboard-sets'
+import { chosenWorkspace } from '@repo/client/lib/dashboard-workspace'
 import { errorData } from '@repo/client/lib/query-errors'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -26,6 +28,8 @@ export function useDashboardContactsImport(): DashboardContactsImporter {
 
   const run = async (job: DashboardContactsImportJob) => {
     stopped.current = false
+    const workspace = chosenWorkspace()
+    const going = (): boolean => !stopped.current && chosenWorkspace() === workspace
     const queue = [...job.plan.drafts]
     const tally: DashboardContactsImportState = {
       ...DASHBOARD_CONTACTS_IMPORT_IDLE,
@@ -35,7 +39,7 @@ export function useDashboardContactsImport(): DashboardContactsImporter {
     setState({ ...tally })
 
     const worker = async () => {
-      for (let draft = queue.shift(); draft && !stopped.current; draft = queue.shift()) {
+      for (let draft = going() && queue.shift(); draft; draft = going() && queue.shift()) {
         const refuse = (error: unknown) =>
           tally.refused.push({
             row: draft.row,
@@ -78,9 +82,11 @@ export function useDashboardContactsImport(): DashboardContactsImporter {
     }
 
     await Promise.all(Array.from({ length: DASHBOARD_CONTACTS_IMPORT_WORKERS }, worker))
+    const reason = tally.halted ?? DASHBOARD_CONTACTS_IMPORT_NOT_TRIED()
+    const untried = queue.map(({ row, email }) => ({ row, email, reason }))
     setState({
       ...tally,
-      refused: [...tally.refused],
+      refused: [...tally.refused, ...untried],
       phase: DASHBOARD_CONTACTS_IMPORT_PHASES.DONE,
     })
     void queryClient.invalidateQueries(api.contacts.pathFilter())

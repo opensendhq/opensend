@@ -22,6 +22,7 @@ import {
   docsSdkTakesId,
 } from '@/constants/docs-faces'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import { DOCS_RESOURCES } from '@/constants/docs-resources.generated'
 import { DOCS_GUIDE_GROUPS } from '@/constants/docs-guide-heads'
 import { DOCS_LINKS, docsPagePath, docsResourcePath } from '@/constants/docs-nav'
 import { DOCS_SCENE_LABELS } from '@/constants/docs-scenes'
@@ -98,7 +99,7 @@ const linkedFirst = (rows: string[][], links: string[], origin: string): string[
 
 const view = (name: DocsView, origin: string): string => {
   if (name === DOCS_VIEWS.RESOURCES) {
-    return DOCS_INDEX.resources
+    return DOCS_RESOURCES
       .map(
         (resource) =>
           `- [${resource.title}](${origin}${docsResourcePath(resource.id)}): ${resource.summary}`,

@@ -16,6 +16,7 @@ import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
 import { Badge } from '@repo/ui/components/badge'
 import { Button } from '@repo/ui/components/button'
+import { LanguageMark } from '@repo/ui/components/docs/language-mark'
 import { Reveal } from '@repo/ui/components/reveal'
 import { ToneTag } from '@repo/ui/components/tone-tag'
 import { TIMELINE_TONES } from '@repo/ui/constants/shell'
@@ -58,7 +59,7 @@ export function SiteHero({
             <Reveal when="load" className="flex flex-wrap items-center gap-3">
               <ToneTag
                 icon={tag?.icon ?? page?.link.icon ?? SquaresFour}
-                brand={brand}
+                mark={brand ? <LanguageMark language={brand} /> : undefined}
                 plain={tag?.plain}
               >
                 {label}

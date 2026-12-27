@@ -315,3 +315,24 @@ export const SERVER_TEST_BAD_RANGES: string = '172.16.0.0/40,not-an-address,10.0
 export const SERVER_TEST_UNREAD_RANGES: string[] = ['172.16.0.0/40', 'not-an-address']
 
 export const SERVER_TEST_HEX: RegExp = /^[0-9a-f]{64}$/
+
+export const SERVER_TEST_SLOW_MS: number = 16_000
+
+export const SERVER_TEST_SLOW_TIMEOUT_MS: number = 30_000
+
+export const SERVER_TEST_SETTLE_MS: number = 5
+
+export const SERVER_TEST_HALF_HEADER: string = 'GET / HTTP/1.1\r\nHost: localhost\r\nX-Half: '
+
+export const SERVER_TEST_HALF_BODY: string = [
+  `POST ${API_PATHS.DASHBOARD_EMAILS} HTTP/1.1`,
+  'Host: localhost',
+  'Content-Type: application/json',
+  'Content-Length: 1000',
+  '',
+  '{"half":',
+].join('\r\n')
+
+export const SERVER_TEST_WHOLE_REQUEST: string = 'GET / HTTP/1.1\r\nHost: localhost\r\n\r\n'
+
+export const SERVER_TEST_BODY_PARTS: string[] = ['{"half":', '1}']

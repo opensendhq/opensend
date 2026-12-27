@@ -1,17 +1,14 @@
-import { DASHBOARD_SURFACE_ORIGIN } from '@/constants/web-surfaces'
-import { DesignSystemExample } from '@/components/design-system/design-system-example'
-import {
-  DASHBOARD_SCREENS,
-  dashboardPath,
-} from '@/constants/dashboard'
 import {
   DASHBOARD_TEMPLATE_LOOKS,
   DESIGN_SYSTEM_THUMB_CARD_SAMPLES,
-} from '@/constants/dashboard-lists'
+} from '@/constants/dashboard-template-lists'
+import { DesignSystemExample } from '@/components/design-system/design-system-example'
 import { DESIGN_SYSTEM_THUMB_PICKS } from '@/constants/design-system-thumb-cards'
-import { Badge } from '@repo/ui/components/badge'
+import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
+import { DASHBOARD_SURFACE_ORIGIN } from '@/constants/web-surfaces'
 import { EmailThumb } from '@repo/ui/components/email-thumb'
 import { ThumbCard } from '@repo/ui/components/thumb-card'
+import { Badge } from '@repo/ui/components/badge'
 
 export function DesignSystemThumbCards() {
   return (

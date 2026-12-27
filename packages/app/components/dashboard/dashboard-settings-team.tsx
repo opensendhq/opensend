@@ -12,7 +12,6 @@ import {
   DASHBOARD_SETTINGS_INVITATIONS_DESCRIPTION,
   DASHBOARD_SETTINGS_INVITATIONS_LINK_DESCRIPTION,
   DASHBOARD_SETTINGS_MEMBER_COLUMNS,
-  DASHBOARD_SETTINGS_ROLE_DETAILS,
   DASHBOARD_SETTINGS_ROLE_ORDER,
   DASHBOARD_SETTINGS_SEATS_UNKNOWN,
   dashboardInvitationLinkCopied,
@@ -27,40 +26,38 @@ import {
   DASHBOARD_TEAM_SEARCH_PLACEHOLDER,
   DASHBOARD_TEAM_SEE_PLANS,
 } from '@/constants/dashboard-list-copy'
-import {
-  DASHBOARD_LIST_LIMIT,
-  DASHBOARD_LIVE_MS,
-  DASHBOARD_MEMBERS_LIMIT_ID,
-} from '@/constants/dashboard-live'
+import { DashboardSettingsTeamMemberActions } from '@/components/dashboard/dashboard-settings-team-member-actions'
 import type {
   DashboardSettingsInvitation,
   DashboardSettingsMember,
 } from '@/types/interfaces/dashboard-settings'
-import { DashboardSettingsTeamMemberActions } from '@/components/dashboard/dashboard-settings-team-member-actions'
 import { DashboardSettingsTeamInviteDialog } from '@/components/dashboard/dashboard-settings-team-invite-dialog'
 import { DASHBOARD_MEMBER_STATUSES, DASHBOARD_PLAN_IDS } from '@repo/api/constants/dashboard-sets'
+import { DASHBOARD_LIVE_MS, DASHBOARD_MEMBERS_LIMIT_ID } from '@/constants/dashboard-live'
 import { DASHBOARD_SETTINGS_TAB_IDS, dashboardSettingsPath } from '@/constants/dashboard'
+import { PaperPlaneTilt, Prohibit, UserMinus, UserPlus } from '@phosphor-icons/react'
 import type { DashboardAssignableRole } from '@repo/api/types/types/dashboard-sets'
-import { m } from '@repo/messages/paraglide/messages'
 import { SettingsSection } from '@repo/ui/components/settings/settings-section'
+import { DASHBOARD_SETTINGS_ROLE_DETAILS } from '@/constants/dashboard-roles'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
 import { ConfirmDestructive } from '@repo/ui/components/confirm-destructive'
+import { invitationRowOf, memberRowOf } from '@/lib/dashboard-member-rows'
+import { DASHBOARD_LIST_LIMIT } from '@/constants/dashboard-list-windows'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { SettingsRow } from '@repo/ui/components/settings/settings-row'
 import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
 import { SectionHeading } from '@repo/ui/components/section-heading'
-import { invitationRowOf, memberRowOf } from '@/lib/dashboard-rows'
+import { AnimatedNumber } from '@repo/ui/components/animated-number'
 import { useDashboardServer } from '@/hooks/use-dashboard-server'
 import { useDashboardSearch } from '@/hooks/use-dashboard-search'
 import { SearchField } from '@repo/ui/components/search-field'
 import { CopyButton } from '@repo/ui/components/copy-button'
-import { PaperPlaneTilt, Prohibit, UserMinus, UserPlus } from '@phosphor-icons/react'
-import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
 import { DataTable } from '@repo/ui/components/data-table'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { DATA_CELL_KINDS } from '@repo/ui/constants/ui'
+import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
-import { AnimatedNumber } from '@repo/ui/components/animated-number'
 import { Badge } from '@repo/ui/components/badge'
 import { toast } from '@repo/ui/lib/toast'
 import { Link } from 'react-router'

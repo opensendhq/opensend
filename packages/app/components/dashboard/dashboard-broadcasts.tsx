@@ -21,27 +21,21 @@ import {
   DASHBOARD_BROADCAST_AUDIENCE_FIELD,
   DASHBOARD_BROADCAST_COLUMNS,
   DASHBOARD_BROADCAST_STATUS_FILTERS,
-  DASHBOARD_FILTER_ALL,
-  dashboardEmpty,
-} from '@/constants/dashboard-lists'
-import { m } from '@repo/messages/paraglide/messages'
+} from '@/constants/dashboard-broadcast-lists'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { DashboardStarterGallery } from '@/components/dashboard/dashboard-starter-gallery'
-import {
-  audienceOptionOf,
-  broadcastRowOf,
-  broadcastSendReason,
-  dashboardFilterOf,
-} from '@/lib/dashboard-rows'
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
 import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
+import { broadcastRowOf, broadcastSendReason } from '@/lib/dashboard-broadcast-rows'
 import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
+import { DASHBOARD_FILTER_ALL, dashboardEmpty } from '@/constants/dashboard-lists'
 import { DASHBOARD_BROADCAST_STATUSES } from '@repo/api/constants/dashboard-sets'
 import { DASHBOARD_BROADCAST_GALLERY_NAME } from '@/constants/dashboard-starters'
 import { DashboardKeyAction } from '@/components/dashboard/dashboard-key-action'
 import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
 import type { DashboardBroadcast } from '@/types/interfaces/dashboard-lists'
+import { DASHBOARD_LIST_LIMIT } from '@/constants/dashboard-list-windows'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { useDesignSystemCreate } from '@/hooks/use-design-system-create'
 import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
@@ -51,19 +45,21 @@ import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
 import { Copy, PaperPlaneTilt, Trash } from '@phosphor-icons/react'
 import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
 import { useDashboardExport } from '@/hooks/use-dashboard-export'
-import { DASHBOARD_LIST_LIMIT } from '@/constants/dashboard-live'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
 import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
 import { SearchField } from '@repo/ui/components/search-field'
+import { audienceOptionOf } from '@/lib/dashboard-people-rows'
 import { broadcastFromChoice } from '@/lib/dashboard-starters'
 import { useDashboardList } from '@/hooks/use-dashboard-list'
 import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
+import { dashboardFilterOf } from '@/lib/dashboard-filters'
 import { DataTable } from '@repo/ui/components/data-table'
 import { studioExportPage } from '@/lib/dashboard-studio'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { m } from '@repo/messages/paraglide/messages'
 import { broadcastPace } from '@/lib/dashboard-live'
-import { valuesOf } from '@repo/api/constants/sets'
 import { useEffect, useMemo, useState } from 'react'
+import { valuesOf } from '@repo/api/constants/sets'
 import { toast } from '@repo/ui/lib/toast'
 import { useNavigate } from 'react-router'
 
@@ -119,6 +115,7 @@ export function DashboardBroadcasts() {
     api.broadcasts.create.mutationOptions({
       onSuccess: (broadcast) => {
         void refresh()
+        queryClient.setQueryData(api.broadcasts.get.queryKey({ id: broadcast.id }), broadcast)
         toast.success(m['dashboard.broadcasts.draftCreated'](), {
           description: m['dashboard.broadcasts.isReadyToWrite']({
             name: broadcast.name,

@@ -28,7 +28,11 @@ import {
   SERVER_PASSED_ENV,
   SERVER_VERSION,
 } from '#server/constants/server'
-import { SERVER_BUNDLE_ALIASES, SERVER_BUNDLE_WORKER_ALIAS } from '#server/constants/server-bundle'
+import {
+  SERVER_BUNDLE_ALIASES,
+  SERVER_BUNDLE_NAME,
+  SERVER_BUNDLE_WORKER_ALIAS,
+} from '#server/constants/server-bundle'
 import { SERVER_PATHS } from '#server/constants/server-paths'
 import {
   SERVER_COMMAND_NAME,
@@ -49,8 +53,10 @@ import {
   CONTAINER_TEST_KEY_FILE,
   CONTAINER_TEST_LOCKED_MODE,
   CONTAINER_TEST_LOCKED_REFUSAL,
+  CONTAINER_TEST_LOOK_MS,
   CONTAINER_TEST_NAME_REFUSAL,
   CONTAINER_TEST_ONCE,
+  CONTAINER_TEST_REST_SECONDS,
   CONTAINER_TEST_PLATFORM_PORT,
   CONTAINER_TEST_PORT_CALLS,
   CONTAINER_TEST_PROGRAM,
@@ -102,19 +108,27 @@ const folder = (): string => {
   return made
 }
 
+const settingsOf = (root: string): Record<string, string> => ({
+  PATH: `${join(root, SETUP_TEST_STUBS_DIR)}:${SERVER_TEST_PATHS.TOOL_FOLDERS}`,
+  CALLS: join(root, SETUP_TEST_CALLS_FILE),
+  SERVER_PROGRAM: CONTAINER_TEST_PROGRAM,
+  SERVER_DATA_DIR: join(root, CONTAINER_TEST_DATA_DIR),
+  PROXY_STORE: join(root, CONTAINER_TEST_STORE_DIR),
+  TLS_DIR: join(root, CONTAINER_TEST_TLS_DIR),
+})
+
 const started = (root: string, words: string[], extra: Record<string, string> = {}) =>
   Bun.spawnSync(['sh', start, ...words], {
-    env: {
-      PATH: `${join(root, SETUP_TEST_STUBS_DIR)}:${SERVER_TEST_PATHS.TOOL_FOLDERS}`,
-      CALLS: join(root, SETUP_TEST_CALLS_FILE),
-      SERVER_PROGRAM: CONTAINER_TEST_PROGRAM,
-      SERVER_DATA_DIR: join(root, CONTAINER_TEST_DATA_DIR),
-      PROXY_STORE: join(root, CONTAINER_TEST_STORE_DIR),
-      TLS_DIR: join(root, CONTAINER_TEST_TLS_DIR),
-      TLS_ONCE: CONTAINER_TEST_ONCE,
-      ...extra,
-    },
+    env: { ...settingsOf(root), TLS_ONCE: CONTAINER_TEST_ONCE, ...extra },
   })
+
+const holdCertificate = (root: string, issuer: string): void => {
+  const held = join(root, CONTAINER_TEST_STORE_DIR, issuer, CONTAINER_TEST_HOST)
+  mkdirSync(held, { recursive: true })
+  for (const kind of SETUP_TEST_CERTIFICATE_KINDS) {
+    writeFileSync(join(held, `${CONTAINER_TEST_HOST}.${kind}`), `${issuer} ${kind}`)
+  }
+}
 
 const called = (secret: string, ...words: string[]): string =>
   ['bun', `AUTH_SECRET=${secret}`, CONTAINER_TEST_PROGRAM, ...words].join(' ')
@@ -163,13 +177,7 @@ describe('the start script of the container', () => {
     expect(started(root, CONTAINER_TEST_CERTIFICATE_WORDS).exitCode).toBe(1)
 
     const [older = '', newer = ''] = SETUP_TEST_ISSUERS
-    for (const issuer of SETUP_TEST_ISSUERS) {
-      const held = join(root, CONTAINER_TEST_STORE_DIR, issuer, CONTAINER_TEST_HOST)
-      mkdirSync(held, { recursive: true })
-      for (const kind of SETUP_TEST_CERTIFICATE_KINDS) {
-        writeFileSync(join(held, `${CONTAINER_TEST_HOST}.${kind}`), `${issuer} ${kind}`)
-      }
-    }
+    for (const issuer of SETUP_TEST_ISSUERS) holdCertificate(root, issuer)
     const [crt = '', key = ''] = SETUP_TEST_CERTIFICATE_KINDS
     const past = new Date(Date.now() - SETUP_TEST_OLD_AGE_MS)
     utimesSync(
@@ -186,6 +194,20 @@ describe('the start script of the container', () => {
     const unnamed = started(root, [CONTAINER_TEST_CERTIFICATE_COMMAND])
     expect(unnamed.exitCode).not.toBe(0)
     expect(unnamed.stderr.toString()).toContain(CONTAINER_TEST_NAME_REFUSAL)
+  })
+
+  test('stops at once when it is told to, while it waits for the next certificate', async () => {
+    const root = folder()
+    const [issuer = ''] = SETUP_TEST_ISSUERS
+    holdCertificate(root, issuer)
+    const waiting = Bun.spawn(['sh', start, ...CONTAINER_TEST_CERTIFICATE_WORDS], {
+      env: { ...settingsOf(root), TLS_EVERY: CONTAINER_TEST_REST_SECONDS },
+      stderr: 'pipe',
+    })
+    const copied = join(root, CONTAINER_TEST_TLS_DIR, CONTAINER_TEST_KEY_FILE)
+    while (!existsSync(copied)) await Bun.sleep(CONTAINER_TEST_LOOK_MS)
+    waiting.kill()
+    expect(await waiting.exited).toBe(0)
   })
 
   test('listens on the port a platform gives in PORT, unless the server has its own', () => {
@@ -282,6 +304,7 @@ describe('the image and the group of containers', () => {
 
     expect(SERVER_PATHS.CONTAINER_PROGRAM).toContain(`node_modules/${PRODUCT_SERVER_PACKAGE}/`)
     expect(shipped).toContain(SERVER_PATHS.CONTAINER_SHIPPED_GROUP)
+    expect(manifest.files.filter((file: string) => file.endsWith('.js'))).toEqual([SERVER_BUNDLE_NAME])
     expect(script).toContain(`:-${SERVER_PATHS.CONTAINER_PROGRAM}}`)
     expect(script).toContain(`:-${SERVER_PATHS.CONTAINER_DATA}}`)
     expect(script).toContain(`:-${tls}}`)

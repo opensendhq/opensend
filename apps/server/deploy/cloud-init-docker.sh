@@ -220,24 +220,24 @@ say "starting"
   die "The containers did not start. Read the lines above, then run this again."
 
 HEALTHY=no
-for _ in $(seq 1 60); do
+for _ in $(seq 1 120); do
   RUNNING="$(cd "$DIR" && docker compose ps -q "$NAME" 2>/dev/null || true)"
   if [ -n "$RUNNING" ] && [ "$(docker inspect -f '{{.State.Health.Status}}' "$RUNNING" 2>/dev/null)" = healthy ]; then
     HEALTHY=yes
     break
   fi
-  sleep 2
+  sleep 1
 done
-[ "$HEALTHY" = yes ] || say "the server has not answered yet. Read what it says with: $NAME-server logs"
+[ "$HEALTHY" = yes ] || die "The server does not answer. Read why with: $NAME-server logs. Then run this again."
 
 if command -v getent >/dev/null 2>&1 && [ -z "$(getent hosts "$HOST" 2>/dev/null)" ]; then
   say "$HOST does not point anywhere yet. Give it an A record with this server's address: the certificate follows by itself once it does."
 fi
 
 say "it is running at https://$HOST"
-if ! "$COMMAND" owner >/dev/null 2>&1; then
+if ! OWNER="$("$COMMAND" owner 2>/dev/null)"; then
   say "nobody owns it yet"
-  { "$COMMAND" owner 2>/dev/null || true; } | tail -n +2 | while IFS= read -r LINE; do say "$LINE"; done
+  printf '%s\n' "$OWNER" | tail -n +2 | while IFS= read -r LINE; do say "$LINE"; done
 fi
 case "$("$COMMAND" version 2>/dev/null | tail -n 1 || true)" in
   0.1.*) say "to send: choose Nextmail on the setup page and give it an API key, then add your domain in the dashboard" ;;

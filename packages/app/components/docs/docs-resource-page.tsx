@@ -19,15 +19,17 @@ import {
   docsFaceName,
 } from '@/constants/docs-faces'
 import { docsMethodSummary, docsResourceNote } from '@/lib/docs'
-import { docsResourceMarkdown } from '@/lib/docs-markdown'
+import { docsMethodsLoading } from '@/lib/docs-methods'
 import type { DocsResourcePageProps } from '@/types/interfaces/docs'
 import { ArrowRight } from '@phosphor-icons/react'
 import { Badge } from '@repo/ui/components/badge'
 import { MethodTag } from '@repo/ui/components/method-tag'
+import { useKeptPromise } from '@repo/ui/hooks/use-kept-promise'
 import { cn } from '@repo/ui/lib/utils'
 import { Link } from 'react-router'
 
-export function DocsResourcePage({ resource, methods, face }: DocsResourcePageProps) {
+export function DocsResourcePage({ resource, face }: DocsResourcePageProps) {
+  const methods = useKeptPromise(docsMethodsLoading(resource.id))
   const listed = docsFaceMethods(face, methods)
 
   return (
@@ -35,7 +37,11 @@ export function DocsResourcePage({ resource, methods, face }: DocsResourcePagePr
       title={resource.title}
       lede={resource.summary}
       anchors={[]}
-      markdown={(origin) => docsResourceMarkdown(resource, listed, origin, face)}
+      markdown={(origin) =>
+        import('@/lib/docs-markdown').then((file) =>
+          file.docsResourceMarkdown(resource, listed, origin, face),
+        )
+      }
       header={
         <DocsFaceSwitch face={face} resource={resource.id} methods={methods} className="mt-7" />
       }

@@ -13,6 +13,7 @@ import type {
   DashboardMetricDayRow,
   DashboardStore,
 } from '#api/types/interfaces/dashboard'
+import type { DashboardCollection } from '#api/types/types/dashboard-sets'
 import { claimPlanOf, sqliteD1 } from '#api/testing/sqlite-d1'
 
 const STORES: Record<string, () => DashboardStore> = {
@@ -50,6 +51,17 @@ const day = (id: string): DashboardMetricDayRow => ({
 
 describe.each(Object.keys(STORES))('the %s store', (kind) => {
   const fresh = () => STORES[kind]!()
+
+  test('holds a filter against the text of a field, and a number is no text', async () => {
+    const store = fresh()
+    await store.put('audiences', audience('aud_1', 1000, { name: '10' }))
+    await store.put('audiences', audience('aud_2', 1001, { name: 'Ten' }))
+    const found = (filters: Record<string, string>) =>
+      store.list('audiences', { workspaceId: 'ws_a', filters, limit: 5, offset: 0 })
+    expect((await found({ name: '10' })).rows.map((row) => row.id)).toEqual(['aud_1'])
+    expect((await found({ contacts: '10' })).total).toBe(0)
+    expect((await found({ missing: '' })).total).toBe(0)
+  })
 
   test('removes every row of one workspace, in every collection, and leaves the others', async () => {
     const store = fresh()
@@ -312,6 +324,103 @@ describe.each(Object.keys(STORES))('the %s store', (kind) => {
     expect(await store.get('audiences', 'ws_a', 'a')).toBeNull()
   })
 
+  test('changes many rows in one go, and each only while its own condition holds', async () => {
+    const store = fresh()
+    await store.putMany('audiences', [
+      audience('free', 100, { contacts: 1 }),
+      audience('taken', 100, { name: 'Taken by another', contacts: 1 }),
+      audience('full', 100, { contacts: 5 }),
+      audience('low', 100, { contacts: 1 }),
+      audience('free', 100, { workspaceId: 'ws_b' }),
+    ])
+    const there = await store.adjustMany('audiences', 'ws_a', {
+      free: { at: 200, set: { name: 'Handed back' }, when: { name: 'Audience free' } },
+      taken: { at: 200, set: { name: 'Handed back' }, when: { name: 'Audience taken' } },
+      full: { at: 200, add: { contacts: 1 }, within: { contacts: 5 } },
+      low: { at: 200, add: { contacts: -4 }, floor: { contacts: 0 } },
+      gone: { at: 200, set: { name: 'Handed back' } },
+    })
+    expect(there.toSorted()).toEqual(['free', 'low'])
+    const now = async (id: string) => {
+      const row = await store.get('audiences', 'ws_a', id)
+      return row && [row.name, row.contacts, row.updatedAt]
+    }
+    expect(await now('free')).toEqual(['Handed back', 1, 200])
+    expect(await now('taken')).toEqual(['Taken by another', 1, 100])
+    expect(await now('full')).toEqual(['Audience full', 5, 100])
+    expect(await now('low')).toEqual(['Audience low', 0, 200])
+    expect(await now('gone')).toBeNull()
+    expect((await store.get('audiences', 'ws_b', 'free'))?.name).toBe('Audience free')
+  })
+
+  test('removes many rows in one go, of one workspace, and says which were there', async () => {
+    const store = fresh()
+    const ids = Array.from({ length: 230 }, (_, index) => `aud_${index}`)
+    await store.putMany(
+      'audiences',
+      ids.map((id, index) => audience(id, index)),
+    )
+    await store.put('audiences', audience('kept', 900))
+    await store.put('audiences', audience('aud_1', 900, { workspaceId: 'ws_b' }))
+    const removed = await store.removeMany('audiences', 'ws_a', [...ids, 'aud_1', 'gone'])
+    expect(removed.toSorted()).toEqual(ids.toSorted())
+    expect(await store.removeMany('audiences', 'ws_a', ids)).toEqual([])
+    expect(await store.removeMany('audiences', 'ws_a', [])).toEqual([])
+    const left = await store.list('audiences', { workspaceId: 'ws_a', limit: 10, offset: 0 })
+    expect(left.rows.map((row) => row.id)).toEqual(['kept'])
+    expect(await store.get('audiences', 'ws_b', 'aud_1')).not.toBeNull()
+  })
+
+  test('reads the rows of a page without counting, in the same order as the list', async () => {
+    const store = fresh()
+    await store.putMany(
+      'audiences',
+      Array.from({ length: 12 }, (_, index) => audience(`a${index}`, index % 4)),
+    )
+    await store.put('audiences', audience('other', 2, { workspaceId: 'ws_b' }))
+    for (const query of [
+      { limit: 5, offset: 0 },
+      { limit: 5, offset: 3 },
+      { limit: 50, offset: 0, oldestFirst: true },
+      { limit: 3, offset: 0, after: 'a6' },
+      { limit: 3, offset: 0, before: 'a6' },
+      { limit: 50, offset: 0, search: 'a1' },
+      { limit: 50, offset: 0, filters: { name: 'Audience a3' } },
+      { limit: 50, offset: 0, since: 1, until: 2 },
+    ]) {
+      const asked = { workspaceId: 'ws_a', ...query }
+      expect(await store.rows('audiences', asked)).toEqual((await store.list('audiences', asked)).rows)
+    }
+  })
+
+  test('answers a workspace it has just read or written as it stands after every kind of write', async () => {
+    const store = fresh()
+    const { workspace } = demoSeed(Date.UTC(2026, 10, 26, 12))
+    const { id } = workspace
+    const name = async () => [
+      (await store.recent('workspaces', id, id))?.name,
+      (await store.get('workspaces', id, id))?.name,
+    ]
+    expect(await name()).toEqual([undefined, undefined])
+    await store.put('workspaces', { ...workspace, name: 'Put' })
+    expect(await name()).toEqual(['Put', 'Put'])
+    const at = workspace.updatedAt + 1
+    await store.amend('workspaces', id, id, { at, set: { name: 'Amended' } })
+    expect(await name()).toEqual(['Amended', 'Amended'])
+    await store.adjust('workspaces', id, id, { at, set: { name: 'Adjusted' } })
+    expect(await name()).toEqual(['Adjusted', 'Adjusted'])
+    await store.adjustMany('workspaces', id, { [id]: { at, set: { name: 'Adjusted together' } } })
+    expect(await name()).toEqual(['Adjusted together', 'Adjusted together'])
+    const held = (await store.get('workspaces', id, id))!
+    await store.replace('workspaces', { ...held, name: 'Replaced' })
+    expect(await name()).toEqual(['Replaced', 'Replaced'])
+    const copy = (await store.recent('workspaces', id, id))!
+    copy.name = 'Changed outside'
+    expect(await name()).toEqual(['Replaced', 'Replaced'])
+    await store.removeWorkspace(id)
+    expect(await name()).toEqual([undefined, undefined])
+  })
+
   test('sets fields with their own types and makes the path it needs', async () => {
     const store = fresh()
     const seed = demoSeed(Date.UTC(2026, 10, 26, 12))
@@ -451,6 +560,52 @@ describe.each(Object.keys(STORES))('the %s store', (kind) => {
 })
 
 describe('the d1 store alone', () => {
+  test('pages and counts every list that grows along an index of its own', async () => {
+    const db = sqliteD1()
+    const asked: string[] = []
+    const store = d1DashboardStore({
+      ...db,
+      prepare: (sql) => {
+        const statement = db.prepare(sql)
+        return {
+          ...statement,
+          bind: (...values) => {
+            const steps = db.raw.query(`EXPLAIN QUERY PLAN ${sql}`).all(...(values as string[])) as { detail: string }[]
+            asked.push(steps.map((step) => step.detail).join(' | '))
+            return statement.bind(...values)
+          },
+        }
+      },
+    })
+    const lists: [DashboardCollection, Record<string, string>, string][] = [
+      ['emails', { status: 'bounced' }, 'dashboard_rows_sends_status'],
+      ['emails', { status: 'bounced', mode: 'live' }, 'dashboard_rows_sends_status'],
+      ['contacts', { status: 'unsubscribed' }, 'dashboard_rows_people_status'],
+      ['memberships', { audienceId: 'aud_1' }, 'dashboard_rows_members'],
+      ['memberships', { audienceId: 'aud_1', status: 'subscribed' }, 'dashboard_rows_members'],
+      ['webhook_deliveries', { webhookId: 'wh_1' }, 'dashboard_rows_webhook'],
+      ['automation_runs', { automationId: 'auto_1', status: 'failed' }, 'dashboard_rows_runs'],
+      ['event_logs', { name: 'order.paid', email: 'ada@example.com' }, 'dashboard_rows_heard'],
+      ['logs', { outcome: 'failed' }, 'dashboard_rows_log_outcome'],
+    ]
+    for (const [collection, filters, index] of lists) {
+      asked.length = 0
+      await store.list(collection, { workspaceId: 'ws_a', filters, limit: 10, offset: 0 })
+      expect(asked).toHaveLength(2)
+      for (const plan of asked) {
+        expect(plan).toContain(`${index} (collection=? AND workspace_id=? AND <expr>=?)`)
+        expect(plan).not.toContain('TEMP B-TREE')
+      }
+    }
+    for (const collection of ['contacts', 'memberships'] as const) {
+      asked.length = 0
+      await store.walk(collection, { workspaceId: 'ws_a', prefix: 'a', after: null, filters: { status: 'subscribed', audienceId: 'aud_1' }, limit: 5 })
+      expect(asked).toHaveLength(1)
+      expect(asked[0]).toContain('dashboard_rows_key')
+      expect(asked[0]).not.toContain('TEMP B-TREE')
+    }
+  })
+
   test('refuses a field name that is not a plain name', async () => {
     const store = d1DashboardStore(sqliteD1())
     const query = { workspaceId: 'ws_a', limit: 10, offset: 0 }

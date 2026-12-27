@@ -1,5 +1,5 @@
-import { DASHBOARD_PEOPLE_TAB_PARAM, DASHBOARD_PEOPLE_TABS } from '@/constants/dashboard-people'
 import { DashboardContactProperties } from '@/components/dashboard/dashboard-contact-properties'
+import { DASHBOARD_PEOPLE_TAB_PARAM, DASHBOARD_PEOPLE_TABS } from '@/constants/dashboard-tabs'
 import { DashboardAudienceList } from '@/components/dashboard/dashboard-audience-list'
 import { DashboardContacts } from '@/components/dashboard/dashboard-contacts'
 import { DashboardTopics } from '@/components/dashboard/dashboard-topics'

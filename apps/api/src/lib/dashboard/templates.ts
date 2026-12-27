@@ -459,13 +459,13 @@ const templateUpdated = async (
 ): Promise<DashboardTemplateRow> => {
   const alias = input.alias === undefined ? row.alias : templateAliasOf(input.alias)
   if (alias !== row.alias) {
-    const taken = await context.store.list(DASHBOARD_COLLECTIONS.TEMPLATES, {
+    const taken = await context.store.rows(DASHBOARD_COLLECTIONS.TEMPLATES, {
       workspaceId: context.actor.workspaceId,
       filters: { alias },
       limit: 1,
       offset: 0,
     })
-    if (taken.rows.some((other) => other.id !== row.id)) {
+    if (taken.some((other) => other.id !== row.id)) {
       throw refused(DASHBOARD_REFUSALS.ALIAS_TAKEN)
     }
   }
@@ -551,14 +551,14 @@ const versionRowsOf = async (
   context: DashboardContext,
   row: DashboardTemplateRow,
 ): Promise<DashboardTemplateVersionRow[]> => {
-  const stored = await context.store.list(DASHBOARD_COLLECTIONS.TEMPLATE_VERSIONS, {
+  const stored = await context.store.rows(DASHBOARD_COLLECTIONS.TEMPLATE_VERSIONS, {
     workspaceId: row.workspaceId,
     filters: { templateId: row.id },
     limit: Number.MAX_SAFE_INTEGER,
     offset: 0,
   })
   const live = templateLiveVersionOf(row)
-  const rows = stored.rows.length === 0 && live ? [live] : stored.rows
+  const rows = stored.length === 0 && live ? [live] : stored
   return rows.toSorted((one, other) => other.version - one.version)
 }
 
@@ -688,15 +688,17 @@ export const testTemplate = async (
 export const removeTemplate = async (context: DashboardContext, input: z.output<typeof byId>) => {
   const row = await templateOf(context, input.id)
   const { store } = context
-  const versions = await store.list(DASHBOARD_COLLECTIONS.TEMPLATE_VERSIONS, {
+  const versions = await store.rows(DASHBOARD_COLLECTIONS.TEMPLATE_VERSIONS, {
     workspaceId: row.workspaceId,
     filters: { templateId: row.id },
     limit: Number.MAX_SAFE_INTEGER,
     offset: 0,
   })
-  for (const version of versions.rows) {
-    await store.remove(DASHBOARD_COLLECTIONS.TEMPLATE_VERSIONS, version.workspaceId, version.id)
-  }
+  await store.removeMany(
+    DASHBOARD_COLLECTIONS.TEMPLATE_VERSIONS,
+    row.workspaceId,
+    versions.map((version) => version.id),
+  )
   await store.remove(DASHBOARD_COLLECTIONS.TEMPLATES, row.workspaceId, row.id)
   return removedOf(DASHBOARD_OBJECTS.TEMPLATE, row.id)
 }

@@ -50,6 +50,7 @@ import {
   DOCKER_TEST_STUBS,
   DOCKER_TEST_TAKEN_PORT,
   DOCKER_TEST_UNSAFE_CODE,
+  DOCKER_TEST_UNHEALTHY,
   DOCKER_TEST_UPGRADE_WORD,
   DOCKER_TEST_VERSION,
 } from '#server/constants/docker-install-tests'
@@ -68,10 +69,12 @@ import {
   SETUP_TEST_CALLS_FILE,
   SETUP_TEST_COPY_FILE,
   SETUP_TEST_FILE_MODE_MASK,
+  SETUP_TEST_RUNNING_SAID,
   SETUP_TEST_STDIO,
   SETUP_TEST_STUBS_DIR,
   SETUP_TEST_SYNTAX_FLAG,
   SETUP_TEST_TEMP_PREFIX,
+  SETUP_TEST_UNWELL_SAID,
 } from '#server/constants/setup-tests'
 import { firstBootScript } from '#server/lib/first-boot'
 import type { DockerWalkInput, SetupWalk } from '#server/types/interfaces/server-tests'
@@ -121,6 +124,7 @@ const walk = (given: DockerWalkInput = {}): Promise<SetupWalk> => {
         ...(given.code === undefined ? {} : { SETUP_CODE: given.code }),
         ...(given.version === undefined ? {} : { OPENSEND_VERSION: given.version }),
         ...(given.serves === undefined ? {} : { SERVES: given.serves }),
+        ...(given.health === undefined ? {} : { HEALTH: given.health }),
         ...(given.owned ? { OWNED: '1' } : {}),
         ...(given.taken ? { TAKEN: given.taken } : {}),
         ...(given.resolves ? { RESOLVES: '1' } : {}),
@@ -179,6 +183,15 @@ describe('the installer with Docker', () => {
     expect(done.said).toContain(DOCKER_TEST_SETUP_LINE)
     expect(done.said).toContain(DOCKER_TEST_SEND_LINE)
     expect(done.said).toContain(DOCKER_TEST_LAST_LINE)
+  })
+
+  test('ends with an error and names no address when the server never answers', async () => {
+    const done = await walk({ args: [DOCKER_TEST_GIVEN], health: DOCKER_TEST_UNHEALTHY })
+    expect(done.code).toBe(1)
+    expect(done.said).toContain(SETUP_TEST_UNWELL_SAID)
+    expect(done.said).not.toContain(SETUP_TEST_RUNNING_SAID)
+    expect(done.said).not.toContain(DOCKER_TEST_SETUP_LINE)
+    expect(existsSync(join(done.root, DOCKER_TEST_COMMAND_FILE))).toBe(true)
   })
 
   test('names only the platform when the image it runs is the first version, which has neither the engine nor the other service', async () => {

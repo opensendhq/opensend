@@ -5,7 +5,7 @@ import { ChartBar, Compass, GitBranch, Lightbulb, Scales } from '@phosphor-icons
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
-import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
+import { COMPANY_ICONS } from '@repo/ui/constants/company-icons'
 
 export const BLOG_TOPICS: Record<BlogTopicId, BlogTopic> = {
   [BLOG_TOPIC_IDS.GUIDES]: {
@@ -46,7 +46,7 @@ export const BLOG_TOPICS: Record<BlogTopicId, BlogTopic> = {
   },
   [BLOG_TOPIC_IDS.RESEND]: {
     id: BLOG_TOPIC_IDS.RESEND,
-    icon: BRAND_ICONS.RESEND,
+    icon: COMPANY_ICONS.RESEND,
     label: () => m['blog.topics.resend.label'](),
     title: () => m['blog.topics.resend.title'](),
     line: () => m['blog.topics.resend.line']({ product: PRODUCT_NAME }),

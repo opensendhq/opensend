@@ -1,22 +1,19 @@
-import { DASHBOARD_API_SECTIONS } from '@/constants/dashboard-api'
-import {
-  DASHBOARD_API_GUIDES,
-  DASHBOARD_API_LANGUAGE_PAGES,
-} from '@/constants/dashboard-api-docs'
-import { DESIGN_SYSTEM_API_LANGUAGES } from '@/constants/design-system-api'
-import { DOCS_FACES } from '@/constants/docs'
-import { docsFaceMethods, docsFaceResourcePath } from '@/constants/docs-faces'
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
-import { DOCS_METHODS } from '@/constants/docs-methods.generated'
-import { docsPagePath } from '@/constants/docs-nav'
 import type {
   DashboardApiDocsContent,
   DashboardApiDocsGuide,
   DashboardApiDocsLead,
 } from '@/types/interfaces/design-system-api'
-import type { DocsPage } from '@/types/interfaces/docs'
+import { DASHBOARD_API_GUIDES, DASHBOARD_API_LANGUAGE_PAGES } from '@/constants/dashboard-api-docs'
 import type { DesignSystemApiExamples } from '@/types/types/design-system-api'
+import { docsFaceMethods, docsFaceResourcePath } from '@/constants/docs-faces'
+import { DASHBOARD_API_SECTIONS } from '@/constants/dashboard-api-sections'
+import { DESIGN_SYSTEM_API_LANGUAGES } from '@/constants/design-system-api'
+import { DOCS_RESOURCES } from '@/constants/docs-resources.generated'
+import { DOCS_SAMPLES } from '@/constants/docs-samples.generated'
+import type { DocsPage } from '@/types/interfaces/docs'
+import { docsPagePath } from '@/constants/docs-nav'
 import type { DocsFace } from '@/types/types/docs'
+import { DOCS_FACES } from '@/constants/docs'
 
 const leadOf = (page: DocsPage): DashboardApiDocsLead => ({
   title: page.title,
@@ -31,7 +28,7 @@ const guideOf = (page: DocsPage): DashboardApiDocsGuide => ({
 
 const faceLeadOf = (screen: string, face: DocsFace, page: DocsPage): DashboardApiDocsLead => {
   const namespace = DASHBOARD_API_SECTIONS()[screen]?.namespaces[0]
-  const resource = DOCS_INDEX.resources.find((candidate) => candidate.namespace === namespace)
+  const resource = DOCS_RESOURCES.find((candidate) => candidate.namespace === namespace)
 
   return resource && docsFaceMethods(face, resource.methods).length > 0
     ? {
@@ -44,20 +41,18 @@ const faceLeadOf = (screen: string, face: DocsFace, page: DocsPage): DashboardAp
 
 export const dashboardApiExamples = (): DesignSystemApiExamples =>
   Object.fromEntries(
-    Object.values(DOCS_METHODS)
-      .flat()
-      .map((method) => [
-        method.name,
-        {
-          [DESIGN_SYSTEM_API_LANGUAGES.PYTHON]: method.example.python ?? '',
-          [DESIGN_SYSTEM_API_LANGUAGES.RUBY]: method.example.ruby ?? '',
-          [DESIGN_SYSTEM_API_LANGUAGES.GO]: method.example.go ?? '',
-          [DESIGN_SYSTEM_API_LANGUAGES.PHP]: method.example.php ?? '',
-          [DESIGN_SYSTEM_API_LANGUAGES.JAVA]: method.example.java ?? '',
-          [DESIGN_SYSTEM_API_LANGUAGES.DOTNET]: method.example.dotnet ?? '',
-          [DESIGN_SYSTEM_API_LANGUAGES.RUST]: method.example.rust ?? '',
-        },
-      ]),
+    DOCS_SAMPLES.map(({ name, example }) => [
+      name,
+      {
+        [DESIGN_SYSTEM_API_LANGUAGES.PYTHON]: example.python ?? '',
+        [DESIGN_SYSTEM_API_LANGUAGES.RUBY]: example.ruby ?? '',
+        [DESIGN_SYSTEM_API_LANGUAGES.GO]: example.go ?? '',
+        [DESIGN_SYSTEM_API_LANGUAGES.PHP]: example.php ?? '',
+        [DESIGN_SYSTEM_API_LANGUAGES.JAVA]: example.java ?? '',
+        [DESIGN_SYSTEM_API_LANGUAGES.DOTNET]: example.dotnet ?? '',
+        [DESIGN_SYSTEM_API_LANGUAGES.RUST]: example.rust ?? '',
+      },
+    ]),
   )
 
 const sdkLeadOf = (screen: string): DashboardApiDocsLead =>

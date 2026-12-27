@@ -40,6 +40,7 @@ import {
   SERVER_ENV,
   SERVER_FILES_DIR,
   SERVER_FORWARDED_HEADER,
+  SERVER_IDLE_SECONDS,
   SERVER_OWNER_BY_COMMAND,
   SERVER_OWNER_HANDED,
   SERVER_OWNER_MADE,
@@ -80,6 +81,7 @@ import {
   SERVER_TEST_FONT_FILE,
   SERVER_TEST_FONTS_DIR,
   SERVER_TEST_BAD_RANGES,
+  SERVER_TEST_BODY_PARTS,
   SERVER_TEST_CONTAINER_PEER,
   SERVER_TEST_INSIDE_HOST,
   SERVER_TEST_LAN_PEER,
@@ -109,6 +111,8 @@ import {
   SERVER_TEST_STREAM_PREFIX,
   SERVER_TEST_FORWARDED,
   SERVER_TEST_FORWARDED_READ,
+  SERVER_TEST_HALF_BODY,
+  SERVER_TEST_HALF_HEADER,
   SERVER_TEST_HEX,
   SERVER_TEST_INDEX,
   SERVER_TEST_PAGE,
@@ -141,6 +145,9 @@ import {
   SERVER_TEST_SECRET_TEXT,
   SERVER_TEST_SHELL,
   SERVER_TEST_SETTINGS,
+  SERVER_TEST_SETTLE_MS,
+  SERVER_TEST_SLOW_MS,
+  SERVER_TEST_SLOW_TIMEOUT_MS,
   SERVER_TEST_SETUP_ADDRESS,
   SERVER_TEST_SETUP_CODE,
   SERVER_TEST_TEMP_PREFIX,
@@ -149,6 +156,7 @@ import {
   SERVER_TEST_STRANGER_CODE,
   SERVER_TEST_URL,
   SERVER_TEST_WEAK_PASSWORD,
+  SERVER_TEST_WHOLE_REQUEST,
   SERVER_TEST_WORKSPACE_IN_HOOK,
 } from '#server/constants/server-tests'
 import { folderBucket } from '#server/lib/bucket'
@@ -161,6 +169,7 @@ import {
   shownOwner,
   turnOffTwoFactor,
 } from '#server/lib/owner'
+import { onceArrived } from '#server/lib/once-arrived'
 import { trustedProxiesOf } from '#server/lib/proxies'
 import { clientAddress, platformTenancyOf, startServer } from '#server/lib/server'
 import { readServerSettings } from '#server/lib/settings'
@@ -274,7 +283,7 @@ const browserOf = (server: RunningServer, origin: string = SERVER_TEST_URL): Ser
   return { call, signIn }
 }
 
-const engineStandIn = (fails: boolean = false): ServerTestEngine => {
+const engineStandIn = (fails: boolean = false, waitMs: number = 0): ServerTestEngine => {
   const startedWith: Record<string, string | undefined>[] = []
   const calls: ServerTestEngineCall[] = []
   const stops: number[] = []
@@ -290,11 +299,13 @@ const engineStandIn = (fails: boolean = false): ServerTestEngine => {
         const http = Bun.serve({
           hostname: SERVER_DEFAULT_HOST,
           port: 0,
-          fetch: (request) => {
+          idleTimeout: SERVER_IDLE_SECONDS,
+          fetch: async (request) => {
             calls.push({
               path: new URL(request.url).pathname,
               authorization: request.headers.get('authorization'),
             })
+            await Bun.sleep(waitMs)
             return new Response(SERVER_TEST_ENGINE_MARK)
           },
         })
@@ -312,6 +323,20 @@ const engineStandIn = (fails: boolean = false): ServerTestEngine => {
       },
     },
   }
+}
+
+const staysOpen = async (server: RunningServer, text: string): Promise<boolean> => {
+  const closed: number[] = []
+  const socket = await Bun.connect({
+    hostname: SERVER_DEFAULT_HOST,
+    port: server.port,
+    socket: { data: () => undefined, close: () => void closed.push(Date.now()) },
+  })
+  socket.write(text)
+  await Bun.sleep(SERVER_TEST_SLOW_MS)
+  const open = closed.length === 0
+  socket.end()
+  return open
 }
 
 const openEmailStandIn = (): ServerTestOpenEmail => {
@@ -513,6 +538,7 @@ describe('the server', () => {
     const font = await browser.call('GET', SERVER_TEST_PATHS.FONT)
     expect(font.body).toBe(SERVER_TEST_FONT)
     expect(font.headers.get('access-control-allow-origin')).toBe('*')
+    expect(font.headers.get('cache-control')).toBe('public, max-age=86400, stale-while-revalidate=604800')
     expect((await browser.call('GET', SERVER_TEST_PATHS.MISSING_ASSET)).status).toBe(404)
     expect((await browser.call('POST', SERVER_TEST_PATHS.DEEP_PAGE, {})).status).toBe(405)
     const outside = await browser.call('GET', SERVER_TEST_PATHS.OUTSIDE)
@@ -568,6 +594,41 @@ describe('the server', () => {
     })
     expect(answer.status).toBe(413)
   })
+
+  test('counts a request as arrived when the last of its body is there', async () => {
+    const arrived: string[] = []
+    onceArrived(new Request(SERVER_TEST_URL), () => arrived.push(''))
+    expect(arrived).toHaveLength(1)
+    const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>()
+    const writer = writable.getWriter()
+    const sent = new Request(SERVER_TEST_URL, { method: 'POST', body: readable })
+    const text = onceArrived(sent, () => arrived.push('')).text()
+    for (const part of SERVER_TEST_BODY_PARTS) {
+      expect(arrived).toHaveLength(1)
+      await writer.write(new TextEncoder().encode(part))
+      await Bun.sleep(SERVER_TEST_SETTLE_MS)
+    }
+    await writer.close()
+    expect(await text).toBe(SERVER_TEST_BODY_PARTS.join(''))
+    expect(arrived).toHaveLength(2)
+  })
+
+  test(
+    'drops a request that stops half-way, and waits for a slow answer and for the next request',
+    async () => {
+      const settings = settingsFor(join(folder(), 'data'), { [SERVER_ENV.ENGINE]: 'on' })
+      const server = await started(settings, engineStandIn(false, SERVER_TEST_SLOW_MS))
+      const [slow, ...open] = await Promise.all([
+        browserOf(server).call('GET', SERVER_TEST_PATHS.TRACKED),
+        staysOpen(server, SERVER_TEST_HALF_HEADER),
+        staysOpen(server, SERVER_TEST_HALF_BODY),
+        staysOpen(server, SERVER_TEST_WHOLE_REQUEST),
+      ])
+      expect(slow.body).toBe(SERVER_TEST_ENGINE_MARK)
+      expect(open).toEqual([false, false, true])
+    },
+    SERVER_TEST_SLOW_TIMEOUT_MS,
+  )
 
   test('serves a page made at build time as itself, and the empty shell for every other path', async () => {
     const root = folder()

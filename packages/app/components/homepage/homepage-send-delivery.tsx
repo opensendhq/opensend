@@ -1,4 +1,3 @@
-import { HomepageSendEmail } from '@/components/homepage/homepage-send-email'
 import {
   HOMEPAGE_DELIVERY_MARKS,
   HOMEPAGE_DELIVERY_STATES,
@@ -9,20 +8,21 @@ import {
   HOMEPAGE_RESPONSE_STATUS,
   HOMEPAGE_SEND_RECIPIENT,
 } from '@/constants/homepage'
-import { HOMEPAGE_SEND_KIND_ENTRIES, HOMEPAGE_SEND_KINDS } from '@/constants/homepage-send'
-import { homepageDeliveryState, homepageSendRun } from '@/lib/homepage-doors'
 import type { HomepageDeliveryRun, HomepageSendDeliveryProps } from '@/types/interfaces/homepage'
-import { m } from '@repo/messages/paraglide/messages'
-import { PixelLoader } from '@repo/ui/components/pixel-loader'
-import { Badge } from '@repo/ui/components/badge'
-import { MethodTag } from '@repo/ui/components/method-tag'
-import { StatusDot } from '@repo/ui/components/status-dot'
-import { HTTP_METHODS } from '@repo/ui/constants/docs'
-import { REVEAL_EASE } from '@repo/ui/constants/ui'
+import { HOMEPAGE_SEND_KIND_ENTRIES, HOMEPAGE_SEND_KINDS } from '@/constants/homepage-send'
+import { HomepageSendEmail } from '@/components/homepage/homepage-send-email'
+import { homepageDeliveryState, homepageSendRun } from '@/lib/homepage-doors'
 import { useStillMotion } from '@repo/ui/hooks/use-still-motion'
-import { cn } from '@repo/ui/lib/utils'
+import { PixelLoader } from '@repo/ui/components/pixel-loader'
+import { HTTP_METHODS } from '@repo/ui/constants/http-methods'
+import { StatusDot } from '@repo/ui/components/status-dot'
+import { MethodTag } from '@repo/ui/components/method-tag'
 import { AnimatePresence, motion } from 'motion/react'
+import { m } from '@repo/messages/paraglide/messages'
+import { REVEAL_EASE } from '@repo/ui/constants/ui'
+import { Badge } from '@repo/ui/components/badge'
 import { useEffect, useState } from 'react'
+import { cn } from '@repo/ui/lib/utils'
 
 export function HomepageSendDelivery({
   door,
@@ -40,8 +40,7 @@ export function HomepageSendDelivery({
 
   useEffect(() => {
     if (!sent || still) return
-    const first =
-      end === HOMEPAGE_DELIVERY_STATES.SCHEDULED ? end : HOMEPAGE_DELIVERY_STATES.QUEUED
+    const first = end === HOMEPAGE_DELIVERY_STATES.SCHEDULED ? end : HOMEPAGE_DELIVERY_STATES.QUEUED
     const accept = setTimeout(() => setReached({ run, state: first }), HOMEPAGE_HERO_ACCEPT_MS)
     const deliver = setTimeout(
       () => setReached({ run, state: end }),
@@ -56,9 +55,9 @@ export function HomepageSendDelivery({
   return (
     <div
       aria-hidden
-      className="bg-card rounded-surface shadow-raised flex min-h-[16.5rem] select-none flex-col overflow-hidden border"
+      className="bg-card rounded-surface shadow-raised flex min-h-[16.5rem] flex-col overflow-hidden border select-none"
     >
-      <div className="flex min-h-10 items-center gap-2.5 border-b py-1.5 pl-4 pr-3">
+      <div className="flex min-h-10 items-center gap-2.5 border-b py-1.5 pr-3 pl-4">
         <StatusDot status={HOMEPAGE_LIVE_STATUS} />
         <p className="text-muted-foreground shrink-0 text-xs">{m['homepage.send.inbox']()}</p>
         <p className="text-muted-foreground min-w-0 flex-1 truncate font-mono text-xs">
@@ -114,9 +113,7 @@ export function HomepageSendDelivery({
       </div>
       <div className="flex min-h-10 items-center gap-3 border-t px-4 py-1.5 font-mono text-xs">
         <MethodTag method={HTTP_METHODS.POST} size="bar" />
-        <span className="text-muted-foreground min-w-0 flex-1 truncate">
-          {kind.path}
-        </span>
+        <span className="text-muted-foreground min-w-0 flex-1 truncate">{kind.path}</span>
         {accepted ? (
           <motion.span
             key={run}

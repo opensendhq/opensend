@@ -1,4 +1,9 @@
 import type { GlassSource, Settle } from '#ui/types/types/lib'
+import type { ComponentType } from 'react'
+
+export interface LateModule<Props = object> {
+  default: ComponentType<Props>
+}
 
 export interface TrackBox {
   left: number

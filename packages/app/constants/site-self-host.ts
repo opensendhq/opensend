@@ -32,7 +32,7 @@ import { PRODUCT_SERVER_COMMAND } from '@repo/api/constants/product-config'
 import { DASHBOARD_SERVICE_IDS, DASHBOARD_SERVICE_STATES } from '@repo/api/constants/dashboard-sets'
 import { valuesOf } from '@repo/api/constants/sets'
 import { m } from '@repo/messages/paraglide/messages'
-import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
+import { COMPANY_ICONS } from '@repo/ui/constants/company-icons'
 import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
 
 export const SITE_SELF_HOST_STEP_IDS: SiteSelfHostStepIds = {
@@ -113,7 +113,7 @@ export const SITE_SELF_HOST_FACTS: HomepageFact[] = [
 export const SITE_SELF_HOST_SETUP_FACTS: HomepageFact[] = [
   {
     id: 'docker',
-    icon: BRAND_ICONS.DOCKER,
+    icon: COMPANY_ICONS.DOCKER,
     title: () => m['site.selfHost.setupDockerTitle'](),
     line: () => m['site.selfHost.setupDockerLine'](),
   },

@@ -2,6 +2,8 @@ import { m } from '@repo/messages/paraglide/messages'
 
 export const DASHBOARD_EXPORT_MAX_ROWS: number = 10_000
 
+export const DASHBOARD_EXPORT_PAGES_AT_ONCE: number = 6
+
 export const DASHBOARD_EXPORT_DAY_LENGTH: number = 10
 
 export const DASHBOARD_EXPORT_EXTENSION: string = 'csv'

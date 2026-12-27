@@ -1,20 +1,16 @@
 import {
-  DASHBOARD_FILTER_ALL,
-  DASHBOARD_SUPPRESSED_COLUMNS,
-  DASHBOARD_SUPPRESSED_OFF,
-  DASHBOARD_SUPPRESSION_FIELDS,
-  DASHBOARD_SUPPRESSION_FILTERS,
-  DASHBOARD_SUPPRESSION_PAGE,
-  dashboardEmpty,
-} from '@/constants/dashboard-lists'
-import {
   DASHBOARD_SUPPRESSED_DESCRIPTION,
   DASHBOARD_SUPPRESSED_SEARCH_LABEL,
   DASHBOARD_SUPPRESSED_SEARCH_PLACEHOLDER,
   DASHBOARD_SUPPRESSION_ADD_DESCRIPTION,
   DASHBOARD_SUPPRESSION_ADD_TITLE,
 } from '@/constants/dashboard-mail-copy'
-import { m } from '@repo/messages/paraglide/messages'
+import {
+  DASHBOARD_SUPPRESSED_COLUMNS,
+  DASHBOARD_SUPPRESSED_OFF,
+  DASHBOARD_SUPPRESSION_FIELDS,
+  DASHBOARD_SUPPRESSION_FILTERS,
+} from '@/constants/dashboard-suppressed-lists'
 import {
   keepPreviousData,
   useInfiniteQuery,
@@ -28,9 +24,10 @@ import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-s
 import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
 import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
 import { DASHBOARD_SUPPRESSION_REASONS } from '@repo/api/constants/dashboard-sets'
+import { DASHBOARD_FILTER_ALL, dashboardEmpty } from '@/constants/dashboard-lists'
 import { DashboardKeyAction } from '@/components/dashboard/dashboard-key-action'
+import { DASHBOARD_SUPPRESSION_PAGE } from '@/constants/dashboard-list-windows'
 import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
-import { dashboardFilterOf, suppressedRowOf } from '@/lib/dashboard-rows'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { useDesignSystemCreate } from '@/hooks/use-design-system-create'
 import { dashboardActionsColumn } from '@/constants/dashboard-columns'
@@ -43,10 +40,13 @@ import { LoadMoreRow } from '@repo/ui/components/load-more-row'
 import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
 import { SearchField } from '@repo/ui/components/search-field'
 import { DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
+import { suppressedRowOf } from '@/lib/dashboard-email-rows'
 import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
+import { dashboardFilterOf } from '@/lib/dashboard-filters'
 import { DataTable } from '@repo/ui/components/data-table'
 import { DASHBOARD_SCREENS } from '@/constants/dashboard'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { m } from '@repo/messages/paraglide/messages'
 import { valuesOf } from '@repo/api/constants/sets'
 import { Trash } from '@phosphor-icons/react'
 import { toast } from '@repo/ui/lib/toast'

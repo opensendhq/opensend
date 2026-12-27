@@ -30,10 +30,13 @@ import {
   DASHBOARD_REQUEST_ID_HEADER,
   DASHBOARD_WORKSPACE_HEADER,
 } from '@repo/api/constants/dashboard'
-import type { DashboardDocsMethod } from '@repo/api/types/interfaces/dashboard-docs'
+import type {
+  DashboardDocsMethod,
+  DashboardDocsSample,
+} from '@repo/api/types/interfaces/dashboard-docs'
 import { chosenWorkspace } from '@repo/client/lib/dashboard-workspace'
 
-export const docsTesterSample = (method: DashboardDocsMethod): DocsTesterSample => {
+export const docsTesterSample = (method: DashboardDocsSample): DocsTesterSample => {
   const address = method.example.curl.match(DOCS_CURL_URL)?.[1] ?? method.path
   const [pathname = '', search = ''] = address.split(DOCS_QUERY_MARK)
   const actual = pathname.split(DOCS_PATH_SEPARATOR)

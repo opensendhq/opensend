@@ -155,6 +155,56 @@ final class Server
     }
 }
 
+final class KeepAlive
+{
+    public readonly string $url;
+
+    private $process;
+
+    private array $pipes = [];
+
+    private string $seen;
+
+    public function __construct(int $answered, int $perConnection)
+    {
+        $this->seen = (string) tempnam(sys_get_temp_dir(), 'kept');
+        $this->process = proc_open(
+            [PHP_BINARY, __DIR__ . '/keep_alive.php', (string) $answered, (string) $perConnection, $this->seen],
+            [1 => ['pipe', 'w'], 2 => ['file', '/dev/null', 'w']],
+            $this->pipes,
+        );
+        $this->url = 'http://127.0.0.1:' . trim((string) fgets($this->pipes[1]));
+    }
+
+    public static function open(callable $body, int $answered = 1000, int $perConnection = 1000): void
+    {
+        $server = new self($answered, $perConnection);
+        try {
+            $body($server);
+        } finally {
+            proc_terminate($server->process);
+            fclose($server->pipes[1]);
+            proc_close($server->process);
+            unlink($server->seen);
+        }
+    }
+
+    public function requests(): array
+    {
+        return array_values(array_filter($this->lines(), static fn (string $line): bool => $line !== 'connection'));
+    }
+
+    public function connections(): int
+    {
+        return count($this->lines()) - count($this->requests());
+    }
+
+    private function lines(): array
+    {
+        return array_values(array_filter(explode("\n", (string) file_get_contents($this->seen))));
+    }
+}
+
 final class Suite
 {
     private static int $ran = 0;

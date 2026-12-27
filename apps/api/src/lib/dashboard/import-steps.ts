@@ -57,6 +57,7 @@ import { DASHBOARD_WEBHOOK_SVIX_SECRET } from '#api/constants/dashboard-webhooks
 import { valuesOf } from '#api/constants/sets'
 import { audiencesCreate } from '#api/lib/dashboard/audiences'
 import { automationsCreate } from '#api/lib/dashboard/automations'
+import { DASHBOARD_LOOKUP_LANES } from '#api/constants/dashboard-trips'
 import { broadcastsCreate } from '#api/lib/dashboard/broadcasts'
 import { eventsCreate } from '#api/lib/dashboard/events'
 import { resendFlowOf } from '#api/lib/dashboard/import-flow'
@@ -66,6 +67,7 @@ import type { DashboardTopicChoice } from '#api/types/types/dashboard-people'
 import {
   changeContact,
   contactByEmail,
+  contactsByEmail,
   contactIdOf,
   contactsHeld,
   countContacts,
@@ -77,6 +79,7 @@ import { domainsCreate } from '#api/lib/dashboard/domains'
 import { emailAddress } from '#api/lib/dashboard/email-input'
 import { importRefId } from '#api/lib/dashboard/import-refs'
 import { type DashboardError, dashboardErrorOf } from '#api/lib/dashboard/errors'
+import { inLanes } from '#api/lib/dashboard/lanes'
 import { runDashboardMethod } from '#api/lib/dashboard/method'
 import { planLimitsOf, withServerLimits } from '#api/lib/dashboard/plan-usage'
 import { suppressionsCreate } from '#api/lib/dashboard/suppressions'
@@ -256,13 +259,13 @@ const domainsStep: DashboardImportStep = async (run, cursor) => {
     if (known.done) continue
     count.found += 1
     const name = domain.name.trim().toLowerCase()
-    const held = await run.store.list(DASHBOARD_COLLECTIONS.DOMAINS, {
+    const held = await run.store.rows(DASHBOARD_COLLECTIONS.DOMAINS, {
       workspaceId: run.job.workspaceId,
       filters: { [DASHBOARD_IMPORT_NAME_FIELD]: name },
       limit: 1,
       offset: 0,
     })
-    const local = known.localId ?? held.rows[0]?.id ?? null
+    const local = known.localId ?? held[0]?.id ?? null
     if (local) {
       count.reused += 1
       await remember(run, resource, domain.id, local)
@@ -300,12 +303,12 @@ const suppressionsStep: DashboardImportStep = async (run, cursor) => {
 const audiencesStep: DashboardImportStep = async (run) => {
   const resource = DASHBOARD_IMPORT_RESOURCES.AUDIENCES
   const count = countOf(run, resource)
-  const existing = await run.store.list(DASHBOARD_COLLECTIONS.AUDIENCES, {
+  const existing = await run.store.rows(DASHBOARD_COLLECTIONS.AUDIENCES, {
     workspaceId: run.job.workspaceId,
     limit: Number.MAX_SAFE_INTEGER,
     offset: 0,
   })
-  const named = new Map(existing.rows.map((row) => [row.name.trim().toLowerCase(), row.id]))
+  const named = new Map(existing.map((row) => [row.name.trim().toLowerCase(), row.id]))
   for (const segment of await segmentsOf(run)) {
     const known = await knownOf(run, resource, segment.id, DASHBOARD_COLLECTIONS.AUDIENCES)
     if (known.done) continue
@@ -417,11 +420,17 @@ const peoplePlaced = async (
         : []
     }),
   )
-  for (const row of rows) {
-    if (row.status !== DASHBOARD_CONTACT_STATUSES.UNSUBSCRIBED || !here.has(row.email)) continue
-    const held = await contactByEmail(run.store, workspaceId, row.email)
-    if (held) await unsubscribeContact(run.store, now, held, null)
-  }
+  const left = rows.filter(
+    (row) => row.status === DASHBOARD_CONTACT_STATUSES.UNSUBSCRIBED && here.has(row.email),
+  )
+  const known = await contactsByEmail(
+    run.store,
+    workspaceId,
+    left.map((row) => row.email),
+  )
+  await inLanes([...known.values()], DASHBOARD_LOOKUP_LANES, (contact) =>
+    unsubscribeContact(run.store, now, contact, null),
+  )
   return taking.length < absent.length
 }
 
@@ -434,15 +443,8 @@ const membersPlaced = async (
   const emails = [...new Set(contacts.map(addressOf))].filter(
     (email) => emailAddress.safeParse(email).success,
   )
-  const ids = await Promise.all(emails.map((email) => contactIdOf(workspaceId, email)))
-  const found = await run.store.getMany(DASHBOARD_COLLECTIONS.CONTACTS, workspaceId, ids)
-  const byEmail = new Map(found.map((contact) => [contact.email, contact]))
-  for (const email of emails) {
-    if (byEmail.has(email)) continue
-    const held = await contactByEmail(run.store, workspaceId, email)
-    if (held) byEmail.set(email, held)
-  }
-  const joining = [...byEmail.values()].filter(
+  const found = await contactsByEmail(run.store, workspaceId, emails)
+  const joining = [...found.values()].filter(
     (contact) => !contact.audienceIds.includes(audienceId),
   )
   if (joining.length === 0) return
@@ -465,14 +467,11 @@ const membersPlaced = async (
       ),
     ),
   )
-  for (const contact of joining) {
-    if (there.has(contact.id)) continue
-    await run.store.remove(
-      DASHBOARD_COLLECTIONS.MEMBERSHIPS,
-      workspaceId,
-      dashboardMembershipId(audienceId, contact.id),
-    )
-  }
+  await run.store.removeMany(
+    DASHBOARD_COLLECTIONS.MEMBERSHIPS,
+    workspaceId,
+    joining.flatMap(({ id }) => (there.has(id) ? [] : [dashboardMembershipId(audienceId, id)])),
+  )
   const added = joining.filter(
     (contact) =>
       there.has(contact.id) && fresh.has(dashboardMembershipId(audienceId, contact.id)),
@@ -823,13 +822,13 @@ const webhooksStep: DashboardImportStep = async (run) => {
     const known = await knownOf(run, resource, hook.id, DASHBOARD_COLLECTIONS.WEBHOOKS)
     if (known.done) continue
     count.found += 1
-    const held = await run.store.list(DASHBOARD_COLLECTIONS.WEBHOOKS, {
+    const held = await run.store.rows(DASHBOARD_COLLECTIONS.WEBHOOKS, {
       workspaceId: run.job.workspaceId,
       filters: { [DASHBOARD_IMPORT_URL_FIELD]: hook.url },
       limit: 1,
       offset: 0,
     })
-    const local = known.localId ?? held.rows[0]?.id ?? null
+    const local = known.localId ?? held[0]?.id ?? null
     if (local) {
       count.reused += 1
       await remember(run, resource, hook.id, local)

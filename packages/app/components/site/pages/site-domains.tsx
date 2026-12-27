@@ -37,6 +37,11 @@ import {
   SITE_OPERATIONS_STEP_FIGURE_CLASS,
   siteOperationsBody,
 } from '@/constants/site-operations'
+import {
+  DOCS_SAMPLE_DOMAINS_CREATE,
+  DOCS_SAMPLE_DOMAINS_UPDATE,
+  DOCS_SAMPLE_DOMAINS_VERIFY,
+} from '@/constants/docs-samples/domains.generated'
 import { Globe, ListChecks, Pulse, Robot } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
@@ -67,7 +72,7 @@ export function SiteDomains() {
           figures={{
             [SITE_DOMAINS_STEP_IDS.ADD]: (
               <div className={SITE_OPERATIONS_STEP_FIGURE_CLASS}>
-                <SiteSamples method="domains.create" className={SITE_OPERATIONS_SAMPLES_CLASS} />
+                <SiteSamples sample={DOCS_SAMPLE_DOMAINS_CREATE} className={SITE_OPERATIONS_SAMPLES_CLASS} />
               </div>
             ),
             [SITE_DOMAINS_STEP_IDS.PUBLISH]: (
@@ -77,7 +82,7 @@ export function SiteDomains() {
             ),
             [SITE_DOMAINS_STEP_IDS.CHECK]: (
               <div className={SITE_OPERATIONS_STEP_FIGURE_CLASS}>
-                <SiteSamples method="domains.verify" className={SITE_OPERATIONS_SAMPLES_CLASS} />
+                <SiteSamples sample={DOCS_SAMPLE_DOMAINS_VERIFY} className={SITE_OPERATIONS_SAMPLES_CLASS} />
               </div>
             ),
             [SITE_DOMAINS_STEP_IDS.VERIFIED]: (
@@ -137,7 +142,7 @@ export function SiteDomains() {
               lead={m['site.domains.updateLead']()}
               rest={m['site.domains.updateRest']()}
             >
-              <SiteSamples method="domains.update" className={SITE_OPERATIONS_SAMPLES_CLASS} />
+              <SiteSamples sample={DOCS_SAMPLE_DOMAINS_UPDATE} className={SITE_OPERATIONS_SAMPLES_CLASS} />
             </SiteOperationsPart>
           </div>
         </SiteFigure>

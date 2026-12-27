@@ -41,6 +41,7 @@ import {
   startBroadcast,
   unsubscribeLinkOf,
 } from '#api/lib/dashboard/broadcast-send'
+import { begun } from '#api/lib/dashboard/ask-once'
 import { changedRow } from '#api/lib/dashboard/changed-row'
 import { contactIn } from '#api/lib/dashboard/contact-rows'
 import { propertiesOf } from '#api/lib/dashboard/properties'
@@ -86,10 +87,10 @@ import {
   emailView,
   refuseTestKeyPreview,
   sendEmail,
-  sendingDomainOf,
 } from '#api/lib/dashboard/emails'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { notFound, refused } from '#api/lib/dashboard/errors'
+import { sendingDomainOf } from '#api/lib/dashboard/sender'
 import { filledSlots, filledSubject } from '#api/lib/dashboard/slots'
 import { storedWithRoom } from '#api/lib/dashboard/text-room'
 import { API_PATHS } from '#api/constants/api-paths'
@@ -534,12 +535,15 @@ const fewestReaders = async (
     : null
   if (!topic) return audience.subscribed
   const field = `${DASHBOARD_TOPICS_FIELD}.${topic.id}`
-  const left =
-    topic.defaultSubscription === DASHBOARD_TOPIC_CHOICES.OPT_IN
-      ? await contactsWith(context, { [field]: DASHBOARD_TOPIC_CHOICES.OPT_OUT })
-      : (await contactsWith(context, {})) -
-        (await contactsWith(context, { [field]: DASHBOARD_TOPIC_CHOICES.OPT_IN }))
-  return Math.max(0, audience.subscribed - left)
+  if (topic.defaultSubscription === DASHBOARD_TOPIC_CHOICES.OPT_IN) {
+    const left = await contactsWith(context, { [field]: DASHBOARD_TOPIC_CHOICES.OPT_OUT })
+    return Math.max(0, audience.subscribed - left)
+  }
+  const [everyone, joined] = await Promise.all([
+    contactsWith(context, {}),
+    contactsWith(context, { [field]: DASHBOARD_TOPIC_CHOICES.OPT_IN }),
+  ])
+  return Math.max(0, audience.subscribed - (everyone - joined))
 }
 
 const refuseWhenTooLarge = async (
@@ -564,15 +568,16 @@ export const sendBroadcast = async (
   const now = context.ports.now()
   const at = input.scheduledAt ? Date.parse(input.scheduledAt) : now
   if (at < now) throw refused(DASHBOARD_REFUSALS.BROADCAST_PAST)
+  const sending = Boolean(context.ports.deliverMany)
+  const sender = sending ? begun(sendingDomainOf(context, row.from)) : null
   const audience = await audienceOf(context, row.audienceId)
   const names = new Map([[audience.id, audience.name]])
-  const sending = Boolean(context.ports.deliverMany)
   if (!row.subject.trim()) throw refused(DASHBOARD_REFUSALS.EMAIL_NO_SUBJECT)
   if (row.design ? row.design.body.length === 0 : !row.html && !row.text) {
     throw refused(DASHBOARD_REFUSALS.EMAIL_NO_BODY)
   }
   if (sending) {
-    await sendingDomainOf(context, row.from)
+    await sender
     if (audience.subscribed === 0) throw refused(DASHBOARD_REFUSALS.BROADCAST_EMPTY)
     await refuseWhenTooLarge(context, audience, row.topicId, at)
   }
