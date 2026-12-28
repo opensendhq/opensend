@@ -12901,6 +12901,11 @@ Checked:
     the installer with Docker 2.0 seconds once the image is there, where it was 7.3.
   - Four programs started at the same moment on one new data folder applied each migration once
     (`test/packed.test.ts` repeats that).
+- By hand on 2026-12-28, on the pushed `main` with inboxes in it (`7c0e885e`): `image:check` built the
+  0.5.0 image and started it in 43 seconds. A server made with the published 0.4.0, with an owner, two
+  contacts, an audience, a topic, a template and a full key, moved to that image on its own volume with
+  two migrations. Every list held the same ids, the key, the open session and the password still
+  worked, and `inboxes.list` answered. On `localhost` such a trial needs `SERVER_ENGINE=off`.
 
 Not proven, or not built:
 
