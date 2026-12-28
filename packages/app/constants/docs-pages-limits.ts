@@ -37,7 +37,6 @@ import {
   DASHBOARD_INBOUND_FILE_MAX_MEGABYTES,
 } from '@repo/api/constants/dashboard-inbound'
 import { DASHBOARD_IMAGE_MAX_MEGABYTES } from '@repo/api/constants/dashboard-images'
-import { DASHBOARD_AGENT_LIMIT, DASHBOARD_WRITING_LIMIT } from '@repo/api/constants/dashboard-inbox-agent'
 import {
   DASHBOARD_INBOXES_MAX,
   DASHBOARD_LABELS_MAX,
@@ -47,6 +46,10 @@ import {
   DASHBOARD_PROPERTIES_MAX,
   DASHBOARD_TOPICS_MAX,
 } from '@repo/api/constants/dashboard-people'
+import {
+  DASHBOARD_FREE_AI_PER_DAY,
+  DASHBOARD_MOST_AI_PER_DAY,
+} from '@repo/api/constants/dashboard-plans'
 import {
   DASHBOARD_KEY_REQUESTS_LIMIT,
   DASHBOARD_KEY_REQUESTS_PERIOD_SECONDS,
@@ -115,7 +118,7 @@ export const DOCS_PAGE_LIMITS: DocsPage = {
         ),
         docsList(
           'Emails and API requests are counted by calendar month, in UTC, and the counts start again on the first.',
-          'At the limit of a plan sending stops. An email, a batch or a broadcast that would pass the number of the month is refused with `email_limit`, until the count starts again or the workspace moves to a larger plan. A broadcast that is going out waits, and an automation that would send pauses itself. Both say so with `limit` in `pausedReason`, and both go on by themselves when there is room again. No plan has a daily limit.',
+          'At the limit of a plan sending stops. An email, a batch or a broadcast that would pass the number of the month is refused with `email_limit`, until the count starts again or the workspace moves to a larger plan. A broadcast that is going out waits, and an automation that would send pauses itself. Both say so with `limit` in `pausedReason`, and both go on by themselves when there is room again. No plan has a daily sending limit.',
           'No plan charges for extra emails, and none changes by itself: you choose the larger plan. `extraEmailCents` and `extra` are still in the answers, always empty, so that programs written before 22 December 2026 go on working.',
           'A larger plan starts as soon as it is paid, and what is left of the period you paid for counts toward its price. A smaller plan starts when that period ends, and until then `workspace.get` names it as `next`. A cancelled plan runs to the end of the period, which is its `endsAt`. While a payment that failed is tried again, the paid plan waits in `onHold`.',
           'Mail that arrives is never turned away. Past the number of the plan it is still stored, and nothing is charged for it.',
@@ -148,7 +151,7 @@ export const DOCS_PAGE_LIMITS: DocsPage = {
       title: 'Requests',
       blocks: [
         docsText(
-          `The API keys of one workspace may make ${DASHBOARD_KEY_REQUESTS_LIMIT} requests in any ${DASHBOARD_KEY_REQUESTS_PERIOD_SECONDS} seconds between them, whichever key sends them. Past that a request gets \`429\` with the code \`rate_limited\` and a \`${DASHBOARD_RETRY_AFTER_HEADER}\` header that says how many seconds to wait, and nothing is done, so it is safe to send it again after the wait. What the dashboard asks for a signed-in person is not counted, and a server of your own sets no such limit. Three things have a limit of their own. A workspace that asks the assistant a lot within an hour gets \`429\` with the code \`ask_busy\`, too many invitation emails in a day, from one workspace or to one address, get \`429\` with the code \`rate_limited\`, and more than ${DASHBOARD_WRITING_LIMIT.perDay} texts a day that \`drafts.write\` has written for one workspace get \`429\` with the code \`writing_limit\`. The agents of its inboxes look at ${DASHBOARD_AGENT_LIMIT.perDay} emails a day, and leave the rest to a person.`,
+          `The API keys of one workspace may make ${DASHBOARD_KEY_REQUESTS_LIMIT} requests in any ${DASHBOARD_KEY_REQUESTS_PERIOD_SECONDS} seconds between them, whichever key sends them. Past that a request gets \`429\` with the code \`rate_limited\` and a \`${DASHBOARD_RETRY_AFTER_HEADER}\` header that says how many seconds to wait, and nothing is done, so it is safe to send it again after the wait. What the dashboard asks for a signed-in person is not counted, and a server of your own sets no such limit. Three things have a limit of their own. A workspace that asks the assistant a lot within an hour gets \`429\` with the code \`ask_busy\`, too many invitation emails in a day, from one workspace or to one address, get \`429\` with the code \`rate_limited\`, and more texts in one day than the plan has for \`drafts.write\` get \`429\` with the code \`writing_limit\`: ${DASHBOARD_MOST_AI_PER_DAY} on a paid plan and ${DASHBOARD_FREE_AI_PER_DAY} on the free one. The agents of its inboxes look at as many emails a day, counted apart, and leave the rest to a person.`,
         ),
       ],
     },

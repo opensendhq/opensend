@@ -23,6 +23,7 @@ import {
   writtenIn,
 } from '#api/lib/dashboard/mail-text'
 import { isoOf } from '#api/lib/dashboard/page'
+import { aiAdmits } from '#api/lib/dashboard/plan-usage'
 import { threadRows } from '#api/lib/dashboard/thread-bodies'
 import type {
   DashboardEmailRow,
@@ -53,13 +54,13 @@ export const shownText = (text: string): string =>
 export const modelAsked = async (
   store: DashboardStore,
   ports: DashboardPorts,
-  { workspaceId, limit, tokens, system, data }: DashboardWritingQuestion,
+  { workspaceId, kind, tokens, system, data }: DashboardWritingQuestion,
 ): Promise<DashboardWritingAnswer> => {
   const { ANSWERED, FAILED, OFF, SPENT } = DASHBOARD_WRITING_OUTCOMES
   if (!ports.model) return { outcome: OFF, said: '' }
-  const calls = await countedWithin(store, ports, limit.kind, workspaceId, DASHBOARD_DAY_MS)
-  if (calls > limit.perDay) {
-    await refundedWithin(store, ports, limit.kind, workspaceId, DASHBOARD_DAY_MS)
+  const calls = await countedWithin(store, ports, kind, workspaceId, DASHBOARD_DAY_MS)
+  if (!(await aiAdmits(store, ports.now(), workspaceId, calls))) {
+    await refundedWithin(store, ports, kind, workspaceId, DASHBOARD_DAY_MS)
     return { outcome: SPENT, said: '' }
   }
   const { generateText } = await import('#api/lib/dashboard/ask-sdk')
@@ -77,7 +78,7 @@ export const modelAsked = async (
     return text.trim() ? { outcome: ANSWERED, said: text } : { outcome: FAILED, said: '' }
   } catch {
     if (!abortSignal.aborted) {
-      await refundedWithin(store, ports, limit.kind, workspaceId, DASHBOARD_DAY_MS)
+      await refundedWithin(store, ports, kind, workspaceId, DASHBOARD_DAY_MS)
     }
     return { outcome: FAILED, said: '' }
   }

@@ -1511,9 +1511,10 @@ the numbers passed in as parameters, so no price or limit is typed into a senten
   and is `flush`: it runs from rail to rail with its first column on the page's inset. Its rows are
   the two prices, `HOMEPAGE_PRICING_TABLE_LIMITS`, every limit
   the plans have (storage joined on 2026-12-12, last, written by the formatter of the Usage tab,
-  `dashboardStorageValue`: bytes below a gigabyte, then gigabytes), and three that say what the
-  owner decided on 2026-12-22: no daily limit, sending stops at the limit, and which plan to switch
-  to for more email. A limit of a million or more is written as a word ("10 million"), which breaks
+  `dashboardStorageValue`: bytes below a gigabyte, then gigabytes), two for what a model may do in a day
+  (`aiPerDay`: the emails the agents of the inboxes read and the texts it writes), and three that say
+  what the owner decided on 2026-12-22: no daily limit on sending, sending stops at the limit, and which
+  plan to switch to for more email. A limit of a million or more is written as a word ("10 million"), which breaks
   into two lines in a narrow column where the digits would run off a phone.
   The blog post that explains the product (`blog-post-what-it-is.ts`) prints the same table.
   `test/dashboard-plans.test.ts` holds every row to `DASHBOARD_PLANS`.
@@ -5847,20 +5848,27 @@ from its thread for an answer. It stores and sends nothing, so it is a read, and
 `emails:write`. It is the one method of the five groups that is no tool and no command: the agent or
 the assistant that would call it writes text by itself. It is in the SDKs.
 
-Each call to a model costs us money, so the agent may look at 200 emails a day in a workspace and
-`drafts.write` may be called 200 times (`DASHBOARD_AGENT_LIMIT`, `DASHBOARD_WRITING_LIMIT`). Past it
-the agent leaves mail to people until the next day begins (UTC) and `drafts.write` answers 429
-`writing_limit`. `inboxes.get` says so with `agent.pausedUntil`, which is `null` on other days, and the
-Agent tab says when it goes on.
+Each call to a model costs us money, so a plan says how many a day holds: `aiPerDay` in
+`DASHBOARD_PLANS`, 20 on Free and 200 on Starter, Pro and Max. The agents of a workspace may look at that
+many emails, and `drafts.write` may be called as often, counted apart. Past it the agents leave mail to
+people until the next day begins (UTC) and `drafts.write` answers 429 `writing_limit`. `inboxes.get` says
+so with `agent.pausedUntil`, which is `null` on other days, and the Agent tab says how many a day holds
+and when the agent goes on. A workspace that is locked has none (`dashboardPlanAiPerDay`), and a server of
+one's own has 200, whatever limits its owner set, since the key of the model is theirs.
 
-A stranger shall not use up that day for everybody else (`senderAdmitted`). So one address gets 50 of
-the 200, and all senders whose address is in doubt (`failed` or `unknown`) share 100. Verified mail from
-a domain of the workspace itself, as from its own contact form, is held to neither. Mail past one of these
-shares waits in the inbox for a person. Somebody with many addresses can still use up the 200.
+The number is read with the plan at each call (`aiAdmits` in `lib/dashboard/plan-usage.ts`), and a kept
+row that refuses is asked of the database once more, so a larger plan counts from its first minute.
 
-The four numbers were picked while building and are the owner's to change. By an estimate of 2026-12-28,
-a workspace that uses them up costs us about $6 a day for its agent and $8 for `drafts.write`, with the
-standard model. They are the same on every plan, the free one included.
+A stranger shall not use up that day for everybody else (`senderAdmitted`). So one address gets a quarter
+of it, and all senders whose address is in doubt (`failed` or `unknown`) share half
+(`DASHBOARD_AGENT_SENDER_SHARE`, `DASHBOARD_AGENT_UNSURE_SHARE`): 5 and 10 on Free, 50 and 100 on the
+others. Verified mail from a domain of the workspace itself, as from its own contact form, is held to
+neither. Mail past one of these shares waits in the inbox for a person. Somebody with many addresses can
+still use up the day.
+
+The owner decided on 2026-12-28 that Free gets 20 and not 200. The rest was picked while building and is
+theirs to change. By an estimate of that day, a workspace that uses up 200 costs us about $6 a day for its
+agents and $8 for `drafts.write` with the standard model, and one on Free about $1.40 together.
 
 ### Events
 
@@ -7723,7 +7731,8 @@ database and files, so call it by hand only under `bun run dev:contributor`:
 ## Billing
 
 **The plans are one object.** `DASHBOARD_PLANS` in `apps/api/src/constants/dashboard-plans.ts`
-holds, for Free, Starter, Pro and Max: the price by the month and by the year, and the limits. The
+holds, for Free, Starter, Pro and Max: the price by the month and by the year, the limits, and how
+often a day a model may work for an inbox (`aiPerDay`, Inboxes, Writing with a model). The
 file also holds the helpers every surface uses, so no page works anything out by itself:
 `dashboardPlanFor(emails)` is the smallest plan that holds a volume, or `null` past the largest,
 `dashboardPlanAbove(planId, limitId)` the next plan with more of one thing, and
@@ -7737,8 +7746,11 @@ its three shapes. The owner set the numbers on 2026-12-22:
 | Pro | $60 | 100,000 | 200,000 | no limit | no limit |
 | Max | $200 | 500,000 | no limit | no limit | no limit |
 
-- **No extra emails and no daily limit, on any plan.** A plan has one price. At its limit sending
-  stops until the month turns or the workspace is on a larger plan (What the plan allows).
+- **No extra emails and no daily limit on sending, on any plan.** A plan has one price. At its limit
+  sending stops until the month turns or the workspace is on a larger plan (What the plan allows).
+- **The one number that is counted by the day** is how often a model works for the inboxes: 20 on Free,
+  the owner's number of 2026-12-28, and 200 on the others. `billing.plans` does not name it, since it
+  is no limit of the month: the pricing page, the Limits page of the docs and the Agent tab do.
 - **Past Max comes Enterprise**, the owner's word of the same day. It is not in the object and
   nothing sells it: the pricing page has a card for it, the Billing tab a row and the letters a
   sentence, and the first two lead to the contact page with the topic Sales. Nothing puts a
@@ -7769,7 +7781,7 @@ What reads the object, so that one edit changes all of it:
 
 | Surface | Where |
 | --- | --- |
-| What a workspace is allowed and where sending stops | `lib/dashboard/plan-usage.ts` |
+| What a workspace is allowed, where sending stops and how often a day a model works for an inbox | `lib/dashboard/plan-usage.ts` |
 | `billing.plans`, `workspace.get`, and through them REST, the SDK, the CLI and MCP | `lib/dashboard/billing.ts`, `workspace.ts` |
 | The dashboard's Billing and Usage tabs and the sidebar card | read `workspace.get` and `billing.plans`, and take the next plan from `dashboardPlanAbove` |
 | The pricing page, its calculator, its table and the numbers in its answers | `lib/homepage-pricing.ts`, `components/homepage/homepage-pricing-*.tsx` |

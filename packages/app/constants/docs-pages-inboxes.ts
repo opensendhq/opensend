@@ -41,12 +41,10 @@ import {
 import { DASHBOARD_ATTACHMENTS_MAX } from '@repo/api/constants/dashboard-emails'
 import { DASHBOARD_SENDER_CHECKS } from '@repo/api/constants/dashboard-inbound'
 import {
-  DASHBOARD_AGENT_LIMIT,
-  DASHBOARD_AGENT_SENDER_LIMIT,
-  DASHBOARD_AGENT_UNSURE_LIMIT,
+  DASHBOARD_AGENT_SENDER_SHARE,
+  DASHBOARD_AGENT_UNSURE_SHARE,
   DASHBOARD_WRITING_EMAIL_CHARS,
   DASHBOARD_WRITING_EMAILS,
-  DASHBOARD_WRITING_LIMIT,
   DASHBOARD_WRITING_PROMPT_MAX,
   DASHBOARD_WRITING_THREAD_CHARS,
 } from '@repo/api/constants/dashboard-inbox-agent'
@@ -69,6 +67,10 @@ import {
   DASHBOARD_THREAD_QUERY_WORDS,
   DASHBOARD_TRASH_DAYS,
 } from '@repo/api/constants/dashboard-inboxes'
+import {
+  DASHBOARD_FREE_AI_PER_DAY,
+  DASHBOARD_MOST_AI_PER_DAY,
+} from '@repo/api/constants/dashboard-plans'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 
 const coded = (value: string): string => `\`${value}\``
@@ -514,8 +516,8 @@ export const DOCS_PAGE_INBOXES: DocsPage = {
         docsList(
           'It moves a thread only when the thread needs nobody and it wrote no draft for it. It leaves spam alone.',
           'It writes no answer to an address that takes none, such as `noreply@`, to mail a machine sent by itself, to a sender whose check `failed`, or to somebody who comes into a thread that others began. Those wait for a person.',
-          `It looks at ${DASHBOARD_AGENT_LIMIT.perDay} emails a day for a workspace, counted from midnight in UTC. What comes after that waits for a person, and \`agent.pausedUntil\` in \`inboxes.get\` says when it goes on.`,
-          `So that no stranger uses up your day, it looks at ${DASHBOARD_AGENT_SENDER_LIMIT.perDay} emails from one address, and at ${DASHBOARD_AGENT_UNSURE_LIMIT.perDay} from all senders together whose check is \`failed\` or \`unknown\`. Verified mail from a domain of your workspace, as from your own contact form, is held to neither.`,
+          `It looks at up to ${DASHBOARD_MOST_AI_PER_DAY} emails a day for a workspace, and at ${DASHBOARD_FREE_AI_PER_DAY} on the free plan, counted from midnight in UTC. What comes after that waits for a person, and \`agent.pausedUntil\` in \`inboxes.get\` says when it goes on.`,
+          `So that no stranger uses up your day, one address gets ${DASHBOARD_AGENT_SENDER_SHARE.said} of it at most, and all senders together whose check is \`failed\` or \`unknown\` get ${DASHBOARD_AGENT_UNSURE_SHARE.said}. Verified mail from a domain of your workspace, as from your own contact form, is held to neither.`,
           `The AI service that runs the model is given up to ${DASHBOARD_WRITING_EMAILS} of the newest emails of the thread, ${docsNumber(DASHBOARD_WRITING_EMAIL_CHARS)} characters of each and ${docsNumber(DASHBOARD_WRITING_THREAD_CHARS)} together, with the names of their files and not the files. When the agent may give a thread to somebody, it gets the names and addresses of your members too. <privacy>The privacy policy</privacy> names the service.`,
           'On a server of your own it needs `OPEN_ROUTER_API_KEY`: <selfHosting>Self-hosting</selfHosting> has the settings.',
         ),
@@ -589,11 +591,11 @@ export const DOCS_PAGE_INBOXES: DocsPage = {
             ],
             [
               'Emails the agents of a workspace look at',
-              `${DASHBOARD_AGENT_LIMIT.perDay} a day, ${DASHBOARD_AGENT_SENDER_LIMIT.perDay} of them from one address`,
+              `Up to ${DASHBOARD_MOST_AI_PER_DAY} a day, ${DASHBOARD_FREE_AI_PER_DAY} on the free plan, ${DASHBOARD_AGENT_SENDER_SHARE.said} of them from one address`,
             ],
             [
               'Texts a workspace has written with `drafts.write`',
-              `${DASHBOARD_WRITING_LIMIT.perDay} a day, each asked for in ${docsNumber(DASHBOARD_WRITING_PROMPT_MAX)} characters`,
+              `Up to ${DASHBOARD_MOST_AI_PER_DAY} a day, ${DASHBOARD_FREE_AI_PER_DAY} on the free plan, each asked for in ${docsNumber(DASHBOARD_WRITING_PROMPT_MAX)} characters`,
             ],
             [
               'Notes on a thread',

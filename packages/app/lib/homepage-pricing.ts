@@ -141,6 +141,14 @@ export const homepagePricingRows = (): string[][] => [
     limit.label(),
     ...offers().map((plan) => limitOf(plan, limit.id)),
   ]),
+  [
+    m['homepage.pricing.rowAgent'](),
+    ...offers().map((plan) => homepageCount(plan.aiPerDay)),
+  ],
+  [
+    m['homepage.pricing.rowWriting'](),
+    ...offers().map((plan) => homepageCount(plan.aiPerDay)),
+  ],
   [m['homepage.pricing.rowDaily'](), ...offers().map(() => m['homepage.pricing.dailyNone']())],
   [m['homepage.pricing.rowPast'](), ...offers().map(() => m['homepage.pricing.pastStops']())],
   [m['homepage.pricing.rowMore'](), ...offers().map(roomierOf)],

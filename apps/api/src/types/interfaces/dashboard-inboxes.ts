@@ -17,6 +17,7 @@ import type {
   DashboardInboxSource,
   DashboardInboxStep,
   DashboardInboxTone,
+  DashboardWritingKind,
   DashboardWritingOutcome,
 } from '#api/types/types/dashboard-inboxes'
 import type { DashboardSenderCheck } from '#api/types/types/dashboard-inbound'
@@ -57,14 +58,22 @@ export interface DashboardAgentDecision {
   folder: DashboardAgentFolder | null
 }
 
-export interface DashboardWritingLimit {
-  kind: string
-  perDay: number
+export interface DashboardWritingKinds {
+  INBOX_AGENT: 'inbox-agent'
+  INBOX_AGENT_SENDER: 'inbox-agent-sender'
+  INBOX_AGENT_UNSURE: 'inbox-agent-unsure'
+  INBOX_WRITING: 'inbox-writing'
+}
+
+export interface DashboardAgentShare {
+  kind: DashboardWritingKind
+  part: number
+  said: string
 }
 
 export interface DashboardWritingQuestion {
   workspaceId: string
-  limit: DashboardWritingLimit
+  kind: DashboardWritingKind
   tokens: number
   system: string
   data: Record<string, unknown>

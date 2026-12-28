@@ -2,7 +2,7 @@ import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_TEXT_MAX } from '#api/constants/dashboard'
 import {
   DASHBOARD_WRITING_EMAILS,
-  DASHBOARD_WRITING_LIMIT,
+  DASHBOARD_WRITING_KINDS,
   DASHBOARD_WRITING_OUTCOMES,
   DASHBOARD_WRITING_PROMPT_MAX,
   DASHBOARD_WRITING_TEXT_MAX,
@@ -99,7 +99,7 @@ export const writeDraft = async (
   const { FAILED, OFF, SPENT } = DASHBOARD_WRITING_OUTCOMES
   const { outcome, said } = await modelAsked(store, ports, {
     workspaceId: inbox.workspaceId,
-    limit: DASHBOARD_WRITING_LIMIT,
+    kind: DASHBOARD_WRITING_KINDS.INBOX_WRITING,
     tokens: DASHBOARD_WRITING_TOKENS,
     system: dashboardWritingSystem(inboxSenderOf(inbox), inbox.agent, answered !== null),
     data: {

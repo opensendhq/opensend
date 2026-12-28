@@ -6,9 +6,10 @@ import {
 } from '#api/constants/dashboard-inboxes'
 import type {
   DashboardAgentFolders,
+  DashboardAgentShare,
   DashboardInboxAgent,
   DashboardInboxAuthor,
-  DashboardWritingLimit,
+  DashboardWritingKinds,
   DashboardWritingOutcomes,
 } from '#api/types/interfaces/dashboard-inboxes'
 import type {
@@ -24,21 +25,26 @@ export const DASHBOARD_WRITING_OUTCOMES: DashboardWritingOutcomes = {
   SPENT: 'spent',
 }
 
-export const DASHBOARD_AGENT_LIMIT: DashboardWritingLimit = { kind: 'inbox-agent', perDay: 200 }
-
-export const DASHBOARD_AGENT_SENDER_LIMIT: DashboardWritingLimit = {
-  kind: 'inbox-agent-sender',
-  perDay: 50,
+export const DASHBOARD_WRITING_KINDS: DashboardWritingKinds = {
+  INBOX_AGENT: 'inbox-agent',
+  INBOX_AGENT_SENDER: 'inbox-agent-sender',
+  INBOX_AGENT_UNSURE: 'inbox-agent-unsure',
+  INBOX_WRITING: 'inbox-writing',
 }
 
-export const DASHBOARD_AGENT_UNSURE_LIMIT: DashboardWritingLimit = {
-  kind: 'inbox-agent-unsure',
-  perDay: 100,
+export const DASHBOARD_AGENT_SENDER_SHARE: DashboardAgentShare = {
+  kind: DASHBOARD_WRITING_KINDS.INBOX_AGENT_SENDER,
+  part: 4,
+  said: 'a quarter',
+}
+
+export const DASHBOARD_AGENT_UNSURE_SHARE: DashboardAgentShare = {
+  kind: DASHBOARD_WRITING_KINDS.INBOX_AGENT_UNSURE,
+  part: 2,
+  said: 'half',
 }
 
 export const DASHBOARD_AGENT_SUBJECT_JOIN: string = ':'
-
-export const DASHBOARD_WRITING_LIMIT: DashboardWritingLimit = { kind: 'inbox-writing', perDay: 200 }
 
 export const DASHBOARD_AGENT_TOKENS: number = 1_500
 

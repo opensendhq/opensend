@@ -4,6 +4,7 @@ import { DASHBOARD_TEXT_USAGE } from '#api/constants/dashboard-text'
 import {
   DASHBOARD_BYTES_PER_GIGABYTE,
   DASHBOARD_FREE_PLAN,
+  DASHBOARD_UNPAID_PLAN,
 } from '#api/constants/dashboard-defaults'
 import { DASHBOARD_BILLING_INTERVALS, DASHBOARD_PLAN_IDS } from '#api/constants/dashboard-sets'
 import { valuesOf } from '#api/constants/sets'
@@ -11,6 +12,7 @@ import type {
   DashboardPlan,
   DashboardPlanLimitsRead,
   DashboardPlanOffer,
+  DashboardPlanPrices,
 } from '#api/types/interfaces/dashboard'
 import type {
   DashboardBillingLine,
@@ -33,12 +35,14 @@ export const DASHBOARD_PLANS: Record<DashboardPlanId, DashboardPlanOffer> = {
     id: DASHBOARD_PLAN_IDS.FREE,
     priceCents: 0,
     yearlyPriceCents: 0,
+    aiPerDay: 20,
   },
   [DASHBOARD_PLAN_IDS.STARTER]: {
     id: DASHBOARD_PLAN_IDS.STARTER,
     name: 'Starter',
     priceCents: 2_000,
     yearlyPriceCents: 20_000,
+    aiPerDay: 200,
     limits: {
       [DASHBOARD_LIMIT_IDS.TRANSACTIONAL]: 20_000,
       [DASHBOARD_LIMIT_IDS.MARKETING]: 20_000,
@@ -53,6 +57,7 @@ export const DASHBOARD_PLANS: Record<DashboardPlanId, DashboardPlanOffer> = {
     name: 'Pro',
     priceCents: 6_000,
     yearlyPriceCents: 60_000,
+    aiPerDay: 200,
     limits: {
       [DASHBOARD_LIMIT_IDS.TRANSACTIONAL]: 100_000,
       [DASHBOARD_LIMIT_IDS.MARKETING]: 100_000,
@@ -67,6 +72,7 @@ export const DASHBOARD_PLANS: Record<DashboardPlanId, DashboardPlanOffer> = {
     name: 'Max',
     priceCents: 20_000,
     yearlyPriceCents: 200_000,
+    aiPerDay: 200,
     limits: {
       [DASHBOARD_LIMIT_IDS.TRANSACTIONAL]: 500_000,
       [DASHBOARD_LIMIT_IDS.MARKETING]: 500_000,
@@ -87,6 +93,10 @@ export const DASHBOARD_PLAN_ORDER: DashboardPlanId[] = [
 export const DASHBOARD_FEATURED_PLAN: DashboardPlanId = DASHBOARD_PLAN_IDS.PRO
 
 export const DASHBOARD_LARGEST_PLAN: DashboardPlanId = DASHBOARD_PLAN_IDS.MAX
+
+export const DASHBOARD_FREE_AI_PER_DAY: number = DASHBOARD_PLANS[DASHBOARD_PLAN_IDS.FREE].aiPerDay
+
+export const DASHBOARD_MOST_AI_PER_DAY: number = DASHBOARD_PLANS[DASHBOARD_LARGEST_PLAN].aiPerDay
 
 export const DASHBOARD_MONTHS_PER_YEAR: number = 12
 
@@ -213,6 +223,11 @@ export const dashboardPlanOffer = (id: string): DashboardPlanOffer | null =>
   DASHBOARD_PLAN_ORDER.map((planId) => DASHBOARD_PLANS[planId]).find((plan) => plan.id === id) ??
   null
 
+export const dashboardPlanAiPerDay = (planId: string): number =>
+  planId === DASHBOARD_UNPAID_PLAN.id
+    ? 0
+    : (dashboardPlanOffer(planId)?.aiPerDay ?? DASHBOARD_MOST_AI_PER_DAY)
+
 export const DASHBOARD_SELF_HOSTED_PLAN_ID: string = 'self_hosted'
 
 export const DASHBOARD_SELF_HOSTED_PLAN_NAME: string = 'Self-hosted'
@@ -243,20 +258,20 @@ export const dashboardSelfHostedPlan = (limits: string | undefined): DashboardPl
 })
 
 export const dashboardPlanPriceCents = (
-  plan: DashboardPlanOffer,
+  plan: DashboardPlanPrices,
   interval: DashboardBillingInterval,
 ): number =>
   interval === DASHBOARD_BILLING_INTERVALS.YEAR ? plan.yearlyPriceCents : plan.priceCents
 
 export const dashboardPlanMonthlyCents = (
-  plan: DashboardPlanOffer,
+  plan: DashboardPlanPrices,
   interval: DashboardBillingInterval,
 ): number =>
   interval === DASHBOARD_BILLING_INTERVALS.YEAR
     ? Math.round(plan.yearlyPriceCents / DASHBOARD_MONTHS_PER_YEAR)
     : plan.priceCents
 
-export const dashboardPlanMonthsFree = (plan: DashboardPlanOffer): number =>
+export const dashboardPlanMonthsFree = (plan: DashboardPlanPrices): number =>
   plan.priceCents === 0 ? 0 : DASHBOARD_MONTHS_PER_YEAR - plan.yearlyPriceCents / plan.priceCents
 
 const dashboardPlanRoom = (plan: DashboardPlanOffer, limitId: DashboardLimitId): number =>

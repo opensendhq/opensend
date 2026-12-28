@@ -14,14 +14,14 @@ import {
   DASHBOARD_AGENT_BY,
   DASHBOARD_AGENT_FOLDER_ACTIONS,
   DASHBOARD_AGENT_FOLDERS,
-  DASHBOARD_AGENT_LIMIT,
   DASHBOARD_AGENT_MEMBERS,
-  DASHBOARD_AGENT_SENDER_LIMIT,
+  DASHBOARD_AGENT_SENDER_SHARE,
   DASHBOARD_AGENT_SUBJECT_JOIN,
   DASHBOARD_AGENT_TOKENS,
   DASHBOARD_AGENT_UNANSWERED,
-  DASHBOARD_AGENT_UNSURE_LIMIT,
+  DASHBOARD_AGENT_UNSURE_SHARE,
   DASHBOARD_WRITING_EMAILS,
+  DASHBOARD_WRITING_KINDS,
   DASHBOARD_WRITING_NOTE_MAX,
   DASHBOARD_WRITING_OUTCOMES,
   DASHBOARD_WRITING_TEXT_MAX,
@@ -54,6 +54,7 @@ import { threadLabelsOf } from '#api/lib/dashboard/inbox-views'
 import { cutText, forwardedSubject, repliedSubject } from '#api/lib/dashboard/mail-text'
 import { isoOf } from '#api/lib/dashboard/page'
 import { bareAddressOf } from '#api/lib/dashboard/mail-address'
+import { aiAdmits } from '#api/lib/dashboard/plan-usage'
 import { senderDomainName } from '#api/lib/dashboard/sender'
 import { threadChanged } from '#api/lib/dashboard/thread-change'
 import { answerPeople } from '#api/lib/dashboard/thread-people'
@@ -384,9 +385,10 @@ const senderAdmitted = async (
     return true
   }
   const unsure = DASHBOARD_DOUBTFUL_CHECKS.includes(senderCheck)
-  const { kind, perDay } = unsure ? DASHBOARD_AGENT_UNSURE_LIMIT : DASHBOARD_AGENT_SENDER_LIMIT
+  const { kind, part } = unsure ? DASHBOARD_AGENT_UNSURE_SHARE : DASHBOARD_AGENT_SENDER_SHARE
   const subject = unsure ? workspaceId : [workspaceId, sender].join(DASHBOARD_AGENT_SUBJECT_JOIN)
-  return (await countedWithin(store, ports, kind, subject, DASHBOARD_DAY_MS)) <= perDay
+  const calls = await countedWithin(store, ports, kind, subject, DASHBOARD_DAY_MS)
+  return aiAdmits(store, ports.now(), workspaceId, calls, part)
 }
 
 const workDone = async (
@@ -400,7 +402,7 @@ const workDone = async (
   if (!(await senderAdmitted(teller, link))) return true
   const { outcome, said } = await modelAsked(store, ports, {
     workspaceId: link.workspaceId,
-    limit: DASHBOARD_AGENT_LIMIT,
+    kind: DASHBOARD_WRITING_KINDS.INBOX_AGENT,
     tokens: DASHBOARD_AGENT_TOKENS,
     system: dashboardAgentSystem(inbox.address, instructions, inbox.agent.tone, offered),
     data: await dataOf(teller, view, offered),

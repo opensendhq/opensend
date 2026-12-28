@@ -25,7 +25,10 @@ import {
   DASHBOARD_TWO_FACTOR_FRESH_MINUTES,
 } from '@repo/api/constants/dashboard-two-factor'
 import { DASHBOARD_ASK_FILES_MAX } from '@repo/api/constants/dashboard-ask-files'
-import { DASHBOARD_AGENT_LIMIT } from '@repo/api/constants/dashboard-inbox-agent'
+import {
+  DASHBOARD_FREE_AI_PER_DAY,
+  DASHBOARD_MOST_AI_PER_DAY,
+} from '@repo/api/constants/dashboard-plans'
 import {
   SITE_CHANGELOG_AREAS,
   SITE_CHANGELOG_CLI_PATH,
@@ -123,7 +126,8 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         lead: () => m['site.changelog.notes.platformInboxAgentLead'](),
         line: () =>
           m['site.changelog.notes.platformInboxAgentLine']({
-            count: DASHBOARD_AGENT_LIMIT.perDay,
+            count: DASHBOARD_MOST_AI_PER_DAY,
+            free: DASHBOARD_FREE_AI_PER_DAY,
           }),
         to: docs('inboxes'),
       },

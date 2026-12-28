@@ -1584,7 +1584,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "code": "writing_limit",
       "status": 429,
       "type": "rate_limit_error",
-      "message": "This workspace had as much written as one day allows. Try again tomorrow."
+      "message": "This workspace had as much written as its plan allows in a day. Try again tomorrow."
     },
     {
       "code": "writing_failed",

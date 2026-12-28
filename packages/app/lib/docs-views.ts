@@ -109,6 +109,8 @@ export const docsPlansTable = (): DocsTableView => {
           return value === undefined ? m['docs.tables.unlimited']() : dashboardLimitValue(limit, value)
         }),
       ]),
+      [m['docs.tables.agentPerDay'](), ...plans.map((plan) => String(plan.aiPerDay))],
+      [m['docs.tables.writingPerDay'](), ...plans.map((plan) => String(plan.aiPerDay))],
     ],
   }
 }

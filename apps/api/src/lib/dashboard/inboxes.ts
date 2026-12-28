@@ -1,6 +1,6 @@
 import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_DAY_MS } from '#api/constants/dashboard'
-import { DASHBOARD_AGENT_LIMIT } from '#api/constants/dashboard-inbox-agent'
+import { DASHBOARD_WRITING_KINDS } from '#api/constants/dashboard-inbox-agent'
 import {
   DASHBOARD_DRAFT_OPEN_FIELD,
   DASHBOARD_INBOX_BLOCKED_FIELD,
@@ -47,6 +47,7 @@ import { authorOf, inboxAt } from '#api/lib/dashboard/inbox-rows'
 import { inboxSummary, inboxSummaryOf, inboxView, inboxViewOf } from '#api/lib/dashboard/inbox-views'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { pageOf, removedOf } from '#api/lib/dashboard/page'
+import { aiPerDayNow } from '#api/lib/dashboard/plan-usage'
 import { listOf, pageInput, removedView } from '#api/lib/dashboard/schemas'
 import { senderDomainName } from '#api/lib/dashboard/sender'
 import { tellerOf } from '#api/lib/dashboard/teller'
@@ -134,20 +135,28 @@ const totalIn = async (
   return total
 }
 
+const agentRestsUntil = async (
+  { store, ports }: DashboardContext,
+  inbox: DashboardInboxRow,
+): Promise<number | null> => {
+  if (!agentWorks(inbox)) return null
+  const { workspaceId } = inbox
+  const most = await aiPerDayNow(store, ports.now(), workspaceId)
+  const { INBOX_AGENT } = DASHBOARD_WRITING_KINDS
+  return spentUntil(store, ports, INBOX_AGENT, workspaceId, DASHBOARD_DAY_MS, most)
+}
+
 export const inboxShown = async (
   context: DashboardContext,
   inbox: DashboardInboxRow,
 ): Promise<DashboardInboxShown> => {
   const { INBOX_THREADS, INBOX_DRAFTS } = DASHBOARD_COLLECTIONS
   const { store, ports } = context
-  const { kind, perDay } = DASHBOARD_AGENT_LIMIT
   const [unread, drafts, domain, agentPausedUntil, forwarded] = await Promise.all([
     totalIn(context, INBOX_THREADS, DASHBOARD_THREAD_WAITING_FIELD, inbox.id),
     totalIn(context, INBOX_DRAFTS, DASHBOARD_DRAFT_OPEN_FIELD, inbox.id),
     domainNamed(store, inbox.workspaceId, inbox.domain),
-    agentWorks(inbox)
-      ? spentUntil(store, ports, kind, inbox.workspaceId, DASHBOARD_DAY_MS, perDay)
-      : null,
+    agentRestsUntil(context, inbox),
     isForwardedHere(store, ports, inbox),
   ])
   return {

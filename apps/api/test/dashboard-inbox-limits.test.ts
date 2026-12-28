@@ -421,6 +421,11 @@ describe.each(Object.keys(STORES))('the agent of an inbox on the %s store', (kin
 })
 
 describe.each(Object.keys(STORES))('the day of the agent on the %s store', (kind) => {
+  const onPlan = async (store: DashboardStore, id: string) => {
+    const row = await store.get('workspaces', WORKSPACE, WORKSPACE)
+    await store.put('workspaces', { ...row!, usage: {}, plan: { ...row!.plan, id } })
+  }
+
   const spent = async (store: DashboardStore, name: string, count?: number) => {
     const rows = await store.rows('throttles', { workspaceId: DASHBOARD_GLOBAL_SCOPE, limit: 100, offset: 0 })
     const row = rows.find(({ id }) => id.startsWith(`${name}:`))
@@ -487,6 +492,62 @@ describe.each(Object.keys(STORES))('the day of the agent on the %s store', (kind
     expect(await paused()).toBe(new Date(next).toISOString())
     clock.now = next
     expect(await paused()).toBeNull()
+  })
+
+  test('is shorter on the free plan, the shares with it, and as long as the next plan at once', async () => {
+    const { arrive, minutes, call, made, asked, store } = await agentWorld(kind, [{ labels: ['Bug'] }])
+    const paused = async () => (await call('GET', inboxPath(made.id))).body.agent.pausedUntil
+    const readAfter = async (letter: Parameters<typeof arrive>[0]) => {
+      await arrive(letter)
+      await minutes()
+      return asked.length
+    }
+    await onPlan(store, 'free')
+    expect(await readAfter({ subject: 'One', from: 'loud@sender.test' })).toBe(1)
+    await spent(store, 'inbox-agent-sender', 4)
+    expect(await readAfter({ subject: 'Two', from: 'loud@sender.test' })).toBe(2)
+    expect(await readAfter({ subject: 'Three', from: 'loud@sender.test' })).toBe(2)
+    expect(await readAfter({ subject: 'Four', from: 'a@other.test', verdicts: UNSAID })).toBe(3)
+    await spent(store, 'inbox-agent-unsure', 9)
+    expect(await readAfter({ subject: 'Five', from: 'b@other.test', verdicts: UNSAID })).toBe(4)
+    expect(await readAfter({ subject: 'Six', from: 'c@other.test', verdicts: UNSAID })).toBe(4)
+    await spent(store, 'inbox-agent', 19)
+    expect(await paused()).toBeNull()
+    expect(await readAfter({ subject: 'Seven', from: 'quiet@sender.test' })).toBe(5)
+    expect(await paused()).not.toBeNull()
+    expect(await readAfter({ subject: 'Eight', from: 'calm@sender.test' })).toBe(5)
+    await onPlan(store, 'starter')
+    expect(await paused()).toBeNull()
+    expect(await readAfter({ subject: 'Nine', from: 'last@sender.test' })).toBe(6)
+  })
+
+  test('has nothing in it while a workspace is locked', async () => {
+    const { arrive, minutes, asked, store, waiting } = await agentWorld(kind, [{ labels: ['Bug'] }])
+    await onPlan(store, 'none')
+    await arrive({ subject: 'One', from: `forms@${DOMAIN}` })
+    await minutes()
+    expect(asked).toHaveLength(0)
+    expect(await waiting()).toEqual([])
+  })
+
+  test('is counted apart from the texts of drafts.write, which end at the same number', async () => {
+    const { arrive, minutes, call, asked, store } = await agentWorld(kind, [{ labels: ['Bug'] }, 'We are closed.'])
+    const written = async () => {
+      const answer = await call('POST', API_PATHS.DASHBOARD_DRAFTS_WRITE, { inbox: SUPPORT, prompt: 'Say we are closed.' })
+      return [answer.status, answer.body.error?.code]
+    }
+    await onPlan(store, 'free')
+    await arrive()
+    await minutes()
+    await spent(store, 'inbox-agent', 20)
+    expect(await written()).toEqual([200, undefined])
+    await spent(store, 'inbox-writing', 19)
+    expect(await written()).toEqual([200, undefined])
+    expect(await written()).toEqual([429, 'writing_limit'])
+    expect(await spent(store, 'inbox-writing')).toBe(20)
+    await onPlan(store, 'pro')
+    expect(await written()).toEqual([200, undefined])
+    expect(asked).toHaveLength(4)
   })
 })
 

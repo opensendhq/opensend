@@ -793,7 +793,7 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
   },
   [DASHBOARD_REFUSALS.WRITING_LIMIT]: {
     kind: DASHBOARD_ERROR_CODES.RATE_LIMITED,
-    message: 'This workspace had as much written as one day allows. Try again tomorrow.',
+    message: 'This workspace had as much written as its plan allows in a day. Try again tomorrow.',
     messageKey: 'errors.dashboard.writingLimit',
   },
   [DASHBOARD_REFUSALS.WRITING_FAILED]: {

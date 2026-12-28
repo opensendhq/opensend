@@ -603,10 +603,14 @@ export interface DashboardPlanLimitsRead {
   unread: string[]
 }
 
-export interface DashboardPlanOffer extends DashboardPlan {
-  id: DashboardPlanId
+export interface DashboardPlanPrices {
   priceCents: number
   yearlyPriceCents: number
+}
+
+export interface DashboardPlanOffer extends DashboardPlan, DashboardPlanPrices {
+  id: DashboardPlanId
+  aiPerDay: number
 }
 
 export interface DashboardInvoice {

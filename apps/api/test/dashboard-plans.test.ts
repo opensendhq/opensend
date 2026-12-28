@@ -6,10 +6,14 @@ import {
   DASHBOARD_BILLING_HEARD,
   DASHBOARD_BILLING_HOOK_PROBLEMS,
   DASHBOARD_BILLING_PORTAL_PROBLEMS,
+  DASHBOARD_FREE_AI_PER_DAY,
   DASHBOARD_LARGEST_PLAN,
+  DASHBOARD_MOST_AI_PER_DAY,
   DASHBOARD_PLAN_ORDER,
   DASHBOARD_PLANS,
+  DASHBOARD_SELF_HOSTED_PLAN_ID,
   dashboardPlanAbove,
+  dashboardPlanAiPerDay,
   dashboardPlanEmails,
   dashboardPlanFor,
   dashboardPlanMonthlyCents,
@@ -178,21 +182,27 @@ const world = (
 describe('what a plan costs', () => {
   test('the plans are the ones the owner set on 2026-12-22', () => {
     const shown = DASHBOARD_PLAN_ORDER.map((id) => {
-      const { name, priceCents, yearlyPriceCents, limits } = DASHBOARD_PLANS[id]
+      const { name, priceCents, yearlyPriceCents, limits, aiPerDay } = DASHBOARD_PLANS[id]
       const held = ['transactional', 'contacts', 'domains', 'members'].map((limit) => (limit in limits ? limits[limit] : 'no limit'))
-      return [name, priceCents, yearlyPriceCents, ...held]
+      return [name, priceCents, yearlyPriceCents, ...held, aiPerDay]
     })
     expect(shown).toEqual([
-      ['Free', 0, 0, 100, 500, 1, 1],
-      ['Starter', 2_000, 20_000, 20_000, 50_000, 'no limit', 'no limit'],
-      ['Pro', 6_000, 60_000, 100_000, 200_000, 'no limit', 'no limit'],
-      ['Max', 20_000, 200_000, 500_000, 'no limit', 'no limit', 'no limit'],
+      ['Free', 0, 0, 100, 500, 1, 1, 20],
+      ['Starter', 2_000, 20_000, 20_000, 50_000, 'no limit', 'no limit', 200],
+      ['Pro', 6_000, 60_000, 100_000, 200_000, 'no limit', 'no limit', 200],
+      ['Max', 20_000, 200_000, 500_000, 'no limit', 'no limit', 'no limit', 200],
     ])
     for (const id of DASHBOARD_PLAN_ORDER) {
       const { limits } = DASHBOARD_PLANS[id]
       expect([limits.marketing, limits.received]).toEqual([limits.transactional, limits.transactional])
     }
     expect(DASHBOARD_PLAN_ORDER.at(-1)).toBe(DASHBOARD_LARGEST_PLAN)
+  })
+
+  test('the AI calls of a day follow the plan, none for a locked workspace and the most for a server of its own', () => {
+    const named = ['none', 'free', 'starter', 'pro', 'max', 'growth', DASHBOARD_SELF_HOSTED_PLAN_ID]
+    expect(named.map(dashboardPlanAiPerDay)).toEqual([0, 20, 200, 200, 200, 200, 200])
+    expect([DASHBOARD_FREE_AI_PER_DAY, DASHBOARD_MOST_AI_PER_DAY]).toEqual([20, 200])
   })
 
   test('a year is cheaper than twelve months and the saving is read from the object', () => {
@@ -271,7 +281,12 @@ describe('the pricing page', () => {
       '1 million',
       '10 million',
     ])
-    expect(rows.find((row) => row[0] === 'Daily limit')).toEqual(['Daily limit', 'None', 'None', 'None', 'None'])
+    const daily = rows.filter(([label]) => label!.endsWith(' a day') || label!.startsWith('Daily'))
+    expect(daily).toEqual([
+      ['Emails read by inbox agents a day', '20', '200', '200', '200'],
+      ['Texts written by AI a day', '20', '200', '200', '200'],
+      ['Daily sending limit', 'None', 'None', 'None', 'None'],
+    ])
     expect(rows.at(-1)).toEqual(['For more email', 'Switch to Starter', 'Switch to Pro', 'Switch to Max', 'Contact us'])
   })
 })

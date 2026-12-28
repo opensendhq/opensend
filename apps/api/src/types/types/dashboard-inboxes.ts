@@ -12,6 +12,7 @@ import type {
   DashboardInboxSteps,
   DashboardInboxTones,
   DashboardThreadQueryKeys,
+  DashboardWritingKinds,
   DashboardWritingOutcomes,
 } from '#api/types/interfaces/dashboard-inboxes'
 
@@ -40,5 +41,7 @@ export type DashboardThreadPersonKey = keyof DashboardInboxFind
 export type DashboardThreadQueryKey = DashboardThreadQueryKeys[keyof DashboardThreadQueryKeys]
 
 export type DashboardAgentFolder = DashboardAgentFolders[keyof DashboardAgentFolders]
+
+export type DashboardWritingKind = DashboardWritingKinds[keyof DashboardWritingKinds]
 
 export type DashboardWritingOutcome = DashboardWritingOutcomes[keyof DashboardWritingOutcomes]
