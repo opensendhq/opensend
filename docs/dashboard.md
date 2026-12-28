@@ -9450,9 +9450,10 @@ package edits that version's entry, since the changelog check refuses an older e
    so it needs each language that is ready on the machine (step 3). On 2026-12-23 none of them was
    on the owner's Mac any more, and they were installed again with Homebrew: `php`, `composer`,
    `dotnet@8`, `go`, `rust`, `maven` with `openjdk`, `ruby`, `uv`, `gnupg` and `mcp-publisher`
-   (step 6). The newer `ruby` and
-   `dotnet@8` are found only when their folders under `/opt/homebrew/opt` come first on the PATH,
-   with `DOTNET_ROOT` set to the `libexec` of the second. The key that signs the Java SDK was gone
+   (step 6). The newer `python@3.15`, `ruby` and
+   `dotnet@8` are found only when the `bin` of each under `/opt/homebrew/opt` comes first on the
+   PATH, with `DOTNET_ROOT` set to the `libexec` of the last. On 2026-12-28 a check stopped at
+   Python without that, because the `python3` of macOS is 3.9. The key that signs the Java SDK was gone
    too, so the owner made a new one (step 3, Java), and until it was there the others were
    published by name. On 2026-12-13 a run with no name stopped before
    publishing anything because the Java SDK was ready and the Mac had no JDK, which is why
@@ -11287,12 +11288,12 @@ other half of the same work is to ask fewer of them (Storage, Round trips).
 - **What it does not move.** The schedule runs where Cloudflare runs it, since placement holds for
   requests alone. The static Workers (the site, the app, the admin panel) ask no database and stay
   near the visitor.
-- **What to look at after the first deploy with it.** The sign-in throttles, the contact form and
-  the visits read the visitor's address from `CF-Connecting-IP` (`clientNetworkOf`). Cloudflare
-  documents that header as the visitor's and does not say otherwise for a placed Worker, and it was
-  not tried from here, because nothing deploys from a machine. So sign in once after that deploy and
-  look at the address of the visit in the admin: it has to be your own. Were it Cloudflare's, every
-  visitor would share one throttle. Taking the line out of both configs undoes it.
+- **The visitor's address stays the visitor's.** The sign-in throttles, the contact form and
+  the visits read it from `CF-Connecting-IP` (`clientNetworkOf`). Were it Cloudflare's in a placed
+  Worker, every visitor would share one throttle. Cloudflare documents that header as the visitor's,
+  and it was looked at on 2026-12-28, after the first deploy with the placement: the visits of a page
+  opened that day held the address of the browser that opened it. Taking the line out of both configs
+  undoes the placement.
 - **If the database moves.** The region follows the database and is written by hand in both configs.
 
 Both configs also have `minify` and `upload_source_maps` since that day. The bundle of the API went
