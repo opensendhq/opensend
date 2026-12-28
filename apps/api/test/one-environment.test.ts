@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { ADMIN_ROLE_TRAILING_COMMA } from '#api/constants/admin-role'
-import { readFileSync } from 'node:fs'
+import { WORKER_SECRETS_BUN_NODE_SHIM } from '#api/constants/worker-secrets'
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -38,6 +40,29 @@ describe('one environment', () => {
         script,
         true,
       ])
+    }
+  })
+
+  test('wrangler starts on Node, whatever name Bun gives the folder of its own node', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'on-node-'))
+    try {
+      for (const name of ['bun-node-9749a871a', 'bun-node-501-9749a871a', 'bun-node-']) {
+        const shim = join(folder, name)
+        mkdirSync(shim)
+        writeFileSync(join(shim, 'node'), '#!/bin/sh\necho stand-in\n')
+        chmodSync(join(shim, 'node'), 0o755)
+        const ran = Bun.spawnSync(['bash', join(ROOT, 'scripts/on-node.sh'), 'sh', '-c', 'command -v node || true'], {
+          env: { ...process.env, PATH: `${shim}:${process.env.PATH}` },
+        })
+        expect([name, ran.exitCode, ran.stdout.toString().includes(name)]).toEqual([name, 0, false])
+        expect([name, WORKER_SECRETS_BUN_NODE_SHIM.test(shim)]).toEqual([name, true])
+      }
+    } finally {
+      rmSync(folder, { recursive: true, force: true })
+    }
+    for (const script of ['dev-dashboard-api', 'dev-admin-api', 'dev-contributor-api']) {
+      const text = readFileSync(join(ROOT, 'scripts', `${script}.sh`), 'utf8')
+      expect([script, text.includes('WRANGLER=("$ROOT/scripts/on-node.sh" ')]).toEqual([script, true])
     }
   })
 })

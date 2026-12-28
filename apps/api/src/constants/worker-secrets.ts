@@ -136,7 +136,7 @@ export const WORKER_SECRETS_LIST_COMMAND: string[] = ['secret', 'list', '--forma
 
 export const WORKER_SECRETS_DELETE_COMMAND: string[] = ['secret', 'delete']
 
-export const WORKER_SECRETS_BUN_NODE_SHIM: RegExp = /\/bun-node-[0-9a-f]*\/*$/
+export const WORKER_SECRETS_BUN_NODE_SHIM: RegExp = /\/bun-node-[^/]*\/*$/
 
 export const WORKER_SECRETS_ENVIRONMENT_VARIABLE: string = 'ENVLESS_ENVIRONMENT'
 

@@ -11268,8 +11268,12 @@ last two on a Mac, which is no proof for Linux, so wrangler keeps starting on No
 repository is on Bun 1.4.5 since 2026-12-13 (`packageManager` and the server image), and a
 Workers Builds project builds with the Bun its `BUN_VERSION` names: 1.3.14 and 1.4.5 install the
 same lockfile. A build that says Ready while the Worker answers `1101` is the first case: check
-that the deploy step printed `Uploaded` and `Deployed`. `scripts/dev-dashboard-api.sh` and the
-secrets sync drop the stand-in the same way.
+that the deploy step printed `Uploaded` and `Deployed`. The dev scripts of the three APIs start
+wrangler through the same `on-node.sh`, and the secrets sync drops the stand-in the same way
+(`WORKER_SECRETS_BUN_NODE_SHIM`). Bun 1.4 called its folder `bun-node-<hash>` and Bun 1.5 calls it
+`bun-node-<user>-<hash>`, which the old pattern let through, so on 2026-12-28 the local API ran on
+Bun and answered every request with 503 and `Wrangler can't forward requests to your Worker under
+Bun`. The pattern takes any name since that day, and `test/one-environment.test.ts` holds it.
 
 ### Where the API runs
 
@@ -11621,9 +11625,9 @@ bun run secrets:push
 A build runs the same script before every deploy, so a push to `main` syncs too. The script
 runs wrangler on Node and not on Bun: under `bun run`, Bun puts its own `node` first on the
 `PATH`, and wrangler run that way prints nothing for `secret list` while exiting cleanly, so
-the script drops that entry from the `PATH` it hands wrangler, as `scripts/dev-dashboard-api.sh`
-does. It was checked against the live Worker on 2026-12-06: a throwaway value put under an
-empty optional name was removed, and the nine set values stayed.
+the script drops that entry from the `PATH` it hands wrangler, as `scripts/on-node.sh` does.
+It was checked against the live Worker on 2026-12-06: a throwaway value put under an empty
+optional name was removed, and the nine set values stayed.
 
 `test/worker-secrets.test.ts` holds the rules, the removals included. The admin API's Worker has
 a table of its own, `ADMIN_WORKER_SECRETS` in the same file, and a push of its own,

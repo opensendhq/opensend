@@ -13,8 +13,6 @@ DATABASE=opensend
 
 cd "$API_DIR"
 
-PATH="$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/bun-node-[0-9a-f]*/*$' | paste -sd ':' -)"
-export PATH
 export WRANGLER_SEND_METRICS="${WRANGLER_SEND_METRICS:-false}"
 export CLOUDFLARE_INCLUDE_PROCESS_ENV=true
 
@@ -27,11 +25,11 @@ export SITE_URL="http://localhost:$SITE_PORT"
 export COOKIE_DOMAIN=localhost
 export AUTH_DEV_CODES=on
 
-WRANGLER="$API_DIR/node_modules/.bin/wrangler"
+WRANGLER=("$ROOT/scripts/on-node.sh" "$API_DIR/node_modules/.bin/wrangler")
 
-"$WRANGLER" d1 migrations apply "$DATABASE" --local --env "$ENVIRONMENT" -c "$CONFIG" </dev/null
+"${WRANGLER[@]}" d1 migrations apply "$DATABASE" --local --env "$ENVIRONMENT" -c "$CONFIG" </dev/null
 
-exec "$WRANGLER" dev -c "$CONFIG" --env "$ENVIRONMENT" \
+exec "${WRANGLER[@]}" dev -c "$CONFIG" --env "$ENVIRONMENT" \
   --port "$API_PORT" \
   --ip 127.0.0.1 \
   --inspector-port "$API_INSPECTOR_PORT"

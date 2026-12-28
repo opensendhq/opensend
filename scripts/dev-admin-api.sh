@@ -12,8 +12,6 @@ ENVIRONMENT=local
 
 cd "$API_DIR"
 
-PATH="$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/bun-node-[0-9a-f]*/*$' | paste -sd ':' -)"
-export PATH
 export WRANGLER_SEND_METRICS="${WRANGLER_SEND_METRICS:-false}"
 export CLOUDFLARE_INCLUDE_PROCESS_ENV=true
 
@@ -33,9 +31,9 @@ export AUTH_DEV_CODES=
 export CLOUDFLARE_ACCOUNT_ID
 export CLOUDFLARE_API_TOKEN="${CLOUDFLARE_API_TOKEN:-$CLOUDFLARE_ADMIN_TOKEN}"
 
-WRANGLER="$API_DIR/node_modules/.bin/wrangler"
+WRANGLER=("$ROOT/scripts/on-node.sh" "$API_DIR/node_modules/.bin/wrangler")
 
-exec "$WRANGLER" dev -c "$CONFIG" --env "$ENVIRONMENT" \
+exec "${WRANGLER[@]}" dev -c "$CONFIG" --env "$ENVIRONMENT" \
   --port "$ADMIN_API_PORT" \
   --ip 127.0.0.1 \
   --inspector-port "$ADMIN_API_INSPECTOR_PORT"
