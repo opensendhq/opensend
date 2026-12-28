@@ -579,7 +579,9 @@ it covers commands, environment and architecture.
    `bun run mail:previews` in `apps/api`, which rewrites the previews the catalog shows. A
    test fails while they are stale. After changing the logo, run `bun run brand:assets` in
    `apps/web`, which draws the wordmark and the dot band that mail carries, copies its two
-   typefaces and draws the site's icons
+   typefaces, draws the site's icons and writes what the page of the command line's sign-in
+   carries. `bun run cli:page` there does the last part alone, after a change to the pixels' code or
+   to the colours of the mail or the blue tone, and a test fails while it is stale
 8. After adding a public page, or changing the title or the first line of one, run
    `bun run share:pictures` in `apps/web` with `bun run dev` running. It draws the picture
    a shared link to that page shows, and the build fails while a page names one that is not

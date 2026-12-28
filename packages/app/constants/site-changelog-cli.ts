@@ -85,6 +85,13 @@ export const SITE_CHANGELOG_CLI: SiteChangelogRelease[] = [
         line: () => m['site.changelog.notes.cliAskShownLine'](),
         to: docs('cli'),
       },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.cliSignedInPageLead'](),
+        line: () => m['site.changelog.notes.cliSignedInPageLine'](),
+        to: docs('cli'),
+      },
     ],
   },
   {

@@ -6,6 +6,7 @@ import {
   CLI_PACKAGE,
   CLI_SIGNED_OUT_STATUS,
   CLI_HTTP_VERBS,
+  CLI_MCP_ACTIONS,
   CLI_MCP_CLIENT_IDS,
   CLI_SHELLS,
   CLI_USAGE_PAD,
@@ -16,7 +17,9 @@ import type {
   CliFailure,
   CliFlagLine,
 } from '#cli/types/interfaces/cli'
+import type { CliPageCopy } from '#cli/types/interfaces/cli-page'
 import type { CliCommand } from '#cli/types/types/cli'
+import { APP_NAME } from '@repo/api/constants/app-config'
 import { API_PATHS } from '@repo/api/constants/api-paths'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { valuesOf } from '@repo/api/constants/sets'
@@ -179,17 +182,40 @@ export const cliSignInRefused = (error: string): string => `The sign-in was not 
 export const cliClientName = (machine: string): string =>
   `${PRODUCT_NAME} CLI${machine ? ` on ${machine}` : ''}`
 
-export const cliCallbackPage = (signedIn: boolean): string =>
-  [
-    '<!DOCTYPE html>',
-    '<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">',
-    `<title>${signedIn ? 'Signed in' : 'Not signed in'}</title>`,
-    '<style>body{font:16px/1.5 system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0}main{max-width:28rem;padding:2rem}h1{font-size:1.25rem;margin:0 0 .5rem}p{margin:0;color:#555}</style>',
-    '</head><body><main>',
-    `<h1>${signedIn ? `Signed in to ${PRODUCT_NAME}` : 'The sign-in did not finish'}</h1>`,
-    `<p>${signedIn ? 'You can close this tab and go back to the terminal.' : 'Go back to the terminal to see why, then run login again.'}</p>`,
-    '</main></body></html>',
-  ].join('')
+export const CLI_PAGE_BY: string = 'by'
+
+export const CLI_PAGE_HOME_LABEL: string = `${PRODUCT_NAME} by ${APP_NAME}`
+
+export const CLI_PAGE_SIGNED_IN: CliPageCopy = {
+  title: 'Signed in',
+  heading: `Signed in to ${PRODUCT_NAME}`,
+  line: 'You can close this tab and go back to the terminal.',
+  next: 'Try these in the terminal',
+  steps: [
+    { label: 'See where you are signed in', command: `${CLI_BIN} ${CLI_COMMANDS.WHOAMI}` },
+    { label: 'List your domains', command: `${CLI_BIN} domains list` },
+    {
+      label: 'Give your agent the same tools',
+      command: `${CLI_BIN} ${CLI_COMMANDS.MCP} ${CLI_MCP_ACTIONS.CONFIG}`,
+    },
+    { label: 'See every command', command: `${CLI_BIN} ${CLI_COMMANDS.COMMANDS}` },
+  ],
+}
+
+export const CLI_PAGE_NOT_SIGNED_IN: CliPageCopy = {
+  title: 'Not signed in',
+  heading: 'The sign-in did not finish',
+  line: 'Go back to the terminal to see why, then run login again.',
+  next: 'Sign in again from the terminal',
+  steps: [
+    { label: 'In the browser', command: `${CLI_BIN} ${CLI_COMMANDS.LOGIN}` },
+    {
+      label: 'In a browser you open yourself',
+      command: `${CLI_BIN} ${CLI_COMMANDS.LOGIN} --no-browser`,
+    },
+    { label: 'With an API key', command: `${CLI_BIN} ${CLI_COMMANDS.LOGIN} --with-token` },
+  ],
+}
 
 export const cliKeyHint = (url: string): string =>
   `Create a key at ${url} and paste it here. It is not shown as you type.`

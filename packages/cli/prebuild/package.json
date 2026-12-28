@@ -24,7 +24,8 @@
   "files": [
     "opensend.js",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "OFL.txt"
   ],
   "engines": {
     "node": ">=20.3.0"

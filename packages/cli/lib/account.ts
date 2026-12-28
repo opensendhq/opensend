@@ -41,7 +41,7 @@ import {
   sessionOf,
   settingsOf,
 } from '#cli/lib/session'
-import { browserKey } from '#cli/lib/sign-in'
+import { browserSignIn } from '#cli/lib/sign-in'
 import { isRecord } from '#cli/lib/values'
 import type {
   CliAccount,
@@ -84,12 +84,17 @@ const pastedKey = async (io: CliIo, parsed: CliParsed, address: string): Promise
   return io.read()
 }
 
-const keyOf = async (io: CliIo, parsed: CliParsed, address: string): Promise<string> => {
-  if (has(parsed, CLI_FLAGS.WITH_TOKEN)) return pastedKey(io, parsed, address)
+const signedInWith = async <Kept>(
+  io: CliIo,
+  parsed: CliParsed,
+  address: string,
+  keep: (key: string) => Promise<Kept>,
+): Promise<Kept> => {
+  if (has(parsed, CLI_FLAGS.WITH_TOKEN)) return keep(await pastedKey(io, parsed, address))
   if ((!io.ask && !has(parsed, CLI_FLAGS.NO_BROWSER)) || has(parsed, CLI_FLAGS.NO_INPUT)) {
     throw usageError(CLI_LOGIN_NEEDS_TERMINAL)
   }
-  return browserKey(io, parsed, address, settingsOf(io, '', address).fetch)
+  return browserSignIn(io, parsed, address, settingsOf(io, '', address).fetch, keep)
 }
 
 const checkedName = (name: string): string => {
@@ -97,12 +102,13 @@ const checkedName = (name: string): string => {
   return name
 }
 
-export const login = async (io: CliIo, parsed: CliParsed): Promise<void> => {
-  const name = checkedName(lastOf(parsed, CLI_FLAGS.PROFILE) ?? CLI_DEFAULT_PROFILE)
-  const address = checkedAddress(
-    addressOf(lastOf(parsed, CLI_FLAGS.API_URL) ?? io.env[OPENSEND_URL_ENV]),
-  )
-  const apiKey = (await keyOf(io, parsed, address)).trim()
+const savedLogin = async (
+  io: CliIo,
+  name: string,
+  address: string,
+  given: string,
+): Promise<CliLoginAnswer> => {
+  const apiKey = given.trim()
   if (!apiKey) throw usageError(CLI_KEY_EMPTY)
   checkedKey(apiKey)
   const account = await accountOf(settingsOf(io, apiKey, address), cliLoginRedirected)
@@ -117,12 +123,21 @@ export const login = async (io: CliIo, parsed: CliParsed): Promise<void> => {
     held.push(profileNamed(config, name) !== undefined)
     return { active: name, profiles: { ...config.profiles, [name]: profile } }
   })
-  const answer: CliLoginAnswer = { profile: name, workspace, address, saved, replaced: held[0] === true }
+  return { profile: name, workspace, address, saved, replaced: held[0] === true }
+}
+
+export const login = async (io: CliIo, parsed: CliParsed): Promise<void> => {
+  const name = checkedName(lastOf(parsed, CLI_FLAGS.PROFILE) ?? CLI_DEFAULT_PROFILE)
+  const address = checkedAddress(
+    addressOf(lastOf(parsed, CLI_FLAGS.API_URL) ?? io.env[OPENSEND_URL_ENV]),
+  )
+  const answer = await signedInWith(io, parsed, address, (key) => savedLogin(io, name, address, key))
   if (jsonOf(io, parsed)) {
     printJson(io, answer)
     return
   }
   if (answer.replaced) io.err(cliReplaced(name))
+  const { workspace, saved } = answer
   io.out(cliSignedIn(workspace === null ? null : cleanText(workspace), name, saved))
 }
 

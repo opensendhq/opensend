@@ -110,7 +110,7 @@ export const keyedMessagesInBuild = (): Plugin => ({
   },
 })
 
-const pageScript = async (
+export const pageScript = async (
   entry: string,
   name: string,
 ): Promise<{ script: string; files: string[] }> => {

@@ -6,7 +6,6 @@ import {
   CLI_EXITS,
   CLI_FLAGS,
   CLI_FORM_TYPE,
-  CLI_HTML_TYPE,
   CLI_LOGIN_WAIT_MS,
   CLI_LOOPBACK_HOST,
   CLI_LOOPBACK_ORIGIN,
@@ -29,15 +28,18 @@ import {
   CLI_LOGIN_NOT_OFFERED,
   CLI_LOGIN_TIMED_OUT,
   CLI_LOGIN_WAITING,
-  cliCallbackPage,
+  CLI_PAGE_NOT_SIGNED_IN,
+  CLI_PAGE_SIGNED_IN,
   cliClientName,
   cliLoginRedirected,
   cliLoginUnreachable,
   cliOpening,
   cliSignInRefused,
 } from '#cli/constants/cli-copy'
+import { CLI_PAGE_WAIT_MS } from '#cli/constants/cli-page'
 import { CLI_PATHS } from '#cli/constants/cli-paths'
 import { has } from '#cli/lib/args'
+import { callbackHeaders, callbackPage } from '#cli/lib/callback-page'
 import { CliError } from '#cli/lib/failure'
 import { cleanText } from '#cli/lib/output'
 import { redirected } from '#cli/lib/session'
@@ -54,7 +56,7 @@ import { API_PATHS } from '@repo/api/constants/api-paths'
 import { DASHBOARD_OAUTH_PARAMS } from '@repo/api/constants/dashboard-oauth'
 import type { OpenSendFetch } from '@open-send/sdk/types/types/client'
 import { timingSafeEqual } from 'node:crypto'
-import { createServer } from 'node:http'
+import { createServer, type ServerResponse } from 'node:http'
 
 const base64Url = (bytes: Uint8Array): string => {
   let binary = ''
@@ -87,9 +89,25 @@ const callbackOf = (target: string, state: string): URL | null => {
   return sameState(url.searchParams.get(DASHBOARD_OAUTH_PARAMS.STATE), state) ? url : null
 }
 
+const shown = (response: ServerResponse, page: string): Promise<void> =>
+  new Promise((resolve) => {
+    if (response.destroyed) {
+      resolve()
+      return
+    }
+    const limit = setTimeout(resolve, CLI_PAGE_WAIT_MS)
+    const done = (): void => {
+      clearTimeout(limit)
+      resolve()
+    }
+    response.once('close', done)
+    response.writeHead(CLI_OK_STATUS, callbackHeaders()).end(page, done)
+  })
+
 export const callbackServer = (state: string): Promise<CliCallbackServer> =>
   new Promise((resolve, reject) => {
     const settled: Array<(callback: CliCallback) => void> = []
+    const waiting: ServerResponse[] = []
     const answer = new Promise<CliCallback>((done) => settled.push(done))
     const server = createServer((request, response) => {
       const url = callbackOf(request.url ?? '', state)
@@ -99,9 +117,7 @@ export const callbackServer = (state: string): Promise<CliCallbackServer> =>
       }
       const code = url.searchParams.get(DASHBOARD_OAUTH_PARAMS.CODE)
       const error = url.searchParams.get(DASHBOARD_OAUTH_PARAMS.ERROR)
-      response
-        .writeHead(CLI_OK_STATUS, { 'content-type': CLI_HTML_TYPE })
-        .end(cliCallbackPage(Boolean(code) && !error))
+      waiting.push(response)
       for (const done of settled) done({ code, error })
     })
     server.once('error', reject)
@@ -109,7 +125,11 @@ export const callbackServer = (state: string): Promise<CliCallbackServer> =>
       const address = server.address()
       resolve({
         port: typeof address === 'object' && address !== null ? address.port : 0,
+        state,
         answer,
+        show: async (copy) => {
+          await Promise.all(waiting.map((response) => shown(response, callbackPage(copy))))
+        },
         close: () => {
           server.closeAllConnections()
           server.close()
@@ -150,67 +170,82 @@ const answered = (server: CliCallbackServer): Promise<CliCallback> => {
   })
 }
 
-export const browserKey = async (
+const keyFrom = async (
   io: CliIo,
   parsed: CliParsed,
   address: string,
   fetcher: OpenSendFetch,
+  server: CliCallbackServer,
 ): Promise<string> => {
-  const state = randomOf(CLI_STATE_BYTES)
-  const server = await callbackServer(state)
-  try {
-    const redirect = `${CLI_LOOPBACK_ORIGIN}:${server.port}${CLI_PATHS.CALLBACK}`
-    const registration = await posted(
-      fetcher,
-      `${address}${API_PATHS.DASHBOARD_OAUTH_REGISTER}`,
-      CLI_JSON_TYPE,
-      JSON.stringify({ client_name: cliClientName(io.machine ?? ''), redirect_uris: [redirect] }),
-    )
-    if (CLI_SIGN_IN_ABSENT_STATUSES.includes(registration.status)) {
-      throw new CliError(CLI_LOGIN_NOT_OFFERED, CLI_EXITS.AUTH)
-    }
-    const registered = registration.body
-    const clientId = isRecord(registered) && typeof registered.client_id === 'string' ? registered.client_id : ''
-    if (!clientId) throw new CliError(CLI_LOGIN_NO_CLIENT, CLI_EXITS.UNREACHABLE)
-    const { verifier, challenge } = await pkceOf()
-    const query = new URLSearchParams({
-      [DASHBOARD_OAUTH_PARAMS.RESPONSE_TYPE]: CLI_OAUTH_RESPONSE,
+  const redirect = `${CLI_LOOPBACK_ORIGIN}:${server.port}${CLI_PATHS.CALLBACK}`
+  const registration = await posted(
+    fetcher,
+    `${address}${API_PATHS.DASHBOARD_OAUTH_REGISTER}`,
+    CLI_JSON_TYPE,
+    JSON.stringify({ client_name: cliClientName(io.machine ?? ''), redirect_uris: [redirect] }),
+  )
+  if (CLI_SIGN_IN_ABSENT_STATUSES.includes(registration.status)) {
+    throw new CliError(CLI_LOGIN_NOT_OFFERED, CLI_EXITS.AUTH)
+  }
+  const registered = registration.body
+  const clientId = isRecord(registered) && typeof registered.client_id === 'string' ? registered.client_id : ''
+  if (!clientId) throw new CliError(CLI_LOGIN_NO_CLIENT, CLI_EXITS.UNREACHABLE)
+  const { verifier, challenge } = await pkceOf()
+  const query = new URLSearchParams({
+    [DASHBOARD_OAUTH_PARAMS.RESPONSE_TYPE]: CLI_OAUTH_RESPONSE,
+    [DASHBOARD_OAUTH_PARAMS.CLIENT_ID]: clientId,
+    [DASHBOARD_OAUTH_PARAMS.REDIRECT_URI]: redirect,
+    [DASHBOARD_OAUTH_PARAMS.CODE_CHALLENGE]: challenge,
+    [DASHBOARD_OAUTH_PARAMS.CODE_CHALLENGE_METHOD]: CLI_PKCE_METHOD,
+    [DASHBOARD_OAUTH_PARAMS.STATE]: server.state,
+    [DASHBOARD_OAUTH_PARAMS.SCOPE]: CLI_OAUTH_SCOPE,
+  })
+  const url = `${address}${API_PATHS.DASHBOARD_OAUTH_AUTHORIZE}?${query.toString()}`
+  const opening = !has(parsed, CLI_FLAGS.NO_BROWSER) && io.openUrl !== undefined
+  io.err(cliOpening(url, opening))
+  if (opening && io.openUrl) io.openUrl(url).catch(() => false)
+  io.err(CLI_LOGIN_WAITING)
+  const callback = await answered(server)
+  if (callback.error || !callback.code) {
+    const refusal = cleanText(callback.error ?? CLI_OAUTH_RESPONSE)
+    throw new CliError(cliSignInRefused(refusal), CLI_EXITS.AUTH)
+  }
+  const exchange = await posted(
+    fetcher,
+    `${address}${API_PATHS.DASHBOARD_OAUTH_TOKEN}`,
+    CLI_FORM_TYPE,
+    new URLSearchParams({
+      [DASHBOARD_OAUTH_PARAMS.GRANT_TYPE]: CLI_OAUTH_GRANT,
+      [DASHBOARD_OAUTH_PARAMS.CODE]: callback.code,
+      [DASHBOARD_OAUTH_PARAMS.CODE_VERIFIER]: verifier,
       [DASHBOARD_OAUTH_PARAMS.CLIENT_ID]: clientId,
       [DASHBOARD_OAUTH_PARAMS.REDIRECT_URI]: redirect,
-      [DASHBOARD_OAUTH_PARAMS.CODE_CHALLENGE]: challenge,
-      [DASHBOARD_OAUTH_PARAMS.CODE_CHALLENGE_METHOD]: CLI_PKCE_METHOD,
-      [DASHBOARD_OAUTH_PARAMS.STATE]: state,
-      [DASHBOARD_OAUTH_PARAMS.SCOPE]: CLI_OAUTH_SCOPE,
-    })
-    const url = `${address}${API_PATHS.DASHBOARD_OAUTH_AUTHORIZE}?${query.toString()}`
-    const opening = !has(parsed, CLI_FLAGS.NO_BROWSER) && io.openUrl !== undefined
-    io.err(cliOpening(url, opening))
-    if (opening && io.openUrl) await io.openUrl(url)
-    io.err(CLI_LOGIN_WAITING)
-    const callback = await answered(server)
-    if (callback.error || !callback.code) {
-      const refusal = cleanText(callback.error ?? CLI_OAUTH_RESPONSE)
-      throw new CliError(cliSignInRefused(refusal), CLI_EXITS.AUTH)
-    }
-    const exchange = await posted(
-      fetcher,
-      `${address}${API_PATHS.DASHBOARD_OAUTH_TOKEN}`,
-      CLI_FORM_TYPE,
-      new URLSearchParams({
-        [DASHBOARD_OAUTH_PARAMS.GRANT_TYPE]: CLI_OAUTH_GRANT,
-        [DASHBOARD_OAUTH_PARAMS.CODE]: callback.code,
-        [DASHBOARD_OAUTH_PARAMS.CODE_VERIFIER]: verifier,
-        [DASHBOARD_OAUTH_PARAMS.CLIENT_ID]: clientId,
-        [DASHBOARD_OAUTH_PARAMS.REDIRECT_URI]: redirect,
-      }).toString(),
-    )
-    const issued = exchange.body
-    if (isRecord(issued) && typeof issued.access_token === 'string') return issued.access_token
-    const refusal =
-      isRecord(issued) && typeof issued.error_description === 'string'
-        ? issued.error_description
-        : CLI_LOGIN_NO_CLIENT
-    throw new CliError(cliSignInRefused(cleanText(refusal)), CLI_EXITS.AUTH)
+    }).toString(),
+  )
+  const issued = exchange.body
+  if (isRecord(issued) && typeof issued.access_token === 'string') return issued.access_token
+  const refusal =
+    isRecord(issued) && typeof issued.error_description === 'string'
+      ? issued.error_description
+      : CLI_LOGIN_NO_CLIENT
+  throw new CliError(cliSignInRefused(cleanText(refusal)), CLI_EXITS.AUTH)
+}
+
+export const browserSignIn = async <Kept>(
+  io: CliIo,
+  parsed: CliParsed,
+  address: string,
+  fetcher: OpenSendFetch,
+  keep: (key: string) => Promise<Kept>,
+): Promise<Kept> => {
+  const server = await callbackServer(randomOf(CLI_STATE_BYTES))
+  try {
+    const kept = await keep(await keyFrom(io, parsed, address, fetcher, server))
+    await server.show(CLI_PAGE_SIGNED_IN)
+    return kept
+  } catch (cause) {
+    await server.show(CLI_PAGE_NOT_SIGNED_IN)
+    throw cause
   } finally {
     server.close()
   }

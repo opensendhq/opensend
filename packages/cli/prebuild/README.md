@@ -122,4 +122,4 @@ Questions and problems: https://opensend.sh/contact, or support@opensend.sh.
 
 ## License
 
-MIT
+MIT. The page a sign-in ends on is set in Geist, whose license is in `OFL.txt`.

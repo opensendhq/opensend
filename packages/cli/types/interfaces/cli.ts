@@ -4,6 +4,7 @@ import type {
   CliKeySource,
   CliMcpClientId,
 } from '#cli/types/types/cli'
+import type { CliPageCopy } from '#cli/types/interfaces/cli-page'
 import type { OpenSendConfig } from '@open-send/sdk/types/interfaces/client'
 import type { OpenSendFieldKind } from '@open-send/sdk/types/types/methods'
 import type { OpenSendFetch } from '@open-send/sdk/types/types/client'
@@ -288,7 +289,9 @@ export interface CliCallback {
 
 export interface CliCallbackServer {
   port: number
+  state: string
   answer: Promise<CliCallback>
+  show: (copy: CliPageCopy) => Promise<void>
   close: () => void
 }
 

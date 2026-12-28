@@ -12,7 +12,8 @@
     "prerender:paths": "bun ../../packages/app/scripts/prerender-paths.ts",
     "blog:covers": ". ../../scripts/ports.sh && bun ../../packages/app/scripts/blog-covers.ts",
     "templates:shots": "bun ../../packages/app/scripts/template-shots.ts",
-    "brand:assets": "bun ../../packages/app/scripts/brand-assets.ts",
+    "brand:assets": "bun ../../packages/app/scripts/brand-assets.ts && bun run cli:page",
+    "cli:page": "bun ../../packages/app/scripts/cli-page.ts",
     "share:pictures": ". ../../scripts/ports.sh && bun ../../packages/app/scripts/share-pictures.ts",
     "typecheck": "../../node_modules/@typescript/native/bin/tsc --noEmit -p tsconfig.json"
   },

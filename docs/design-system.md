@@ -1109,7 +1109,9 @@ does it, and it is CSS.
   is already running, so nothing starts twice, and the script leaves the page. It is the same code
   the component runs: the plugin `pixelStartInPage` (`packages/app/vite.config.ts`) bundles it when the
   site is built and when its dev server starts, so start that server again after a change to the
-  pattern's code. A page that is opened by a link inside the site needs none of it.
+  pattern's code. A page that is opened by a link inside the site needs none of it. The page the
+  command line ends a sign-in on carries the same script (`bun run cli:page`, `docs/dashboard.md`,
+  The command line).
 - With animations off nothing waits and nothing plays: every rule is under
   `:root:not([data-animations='off'])`, the component hides nothing when `prefersStillMotion()`
   says so, and a pixel field is drawn settled.

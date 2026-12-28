@@ -8328,7 +8328,8 @@ platform's own tokens, written once for the light and once for the dark theme
 through `designInput`, the check a customer's design passes.
 
 **What it needs from the web app.** Six files in `apps/web/public/brand`, all written by
-`bun run brand:assets` in `apps/web` (`packages/app/scripts/brand-assets.ts`):
+`bun run brand:assets` in `apps/web` (`packages/app/scripts/brand-assets.ts`), which then writes
+what the page of the command line carries (The command line, The page a sign-in ends on):
 
 - `logo.png` and `logo-dark.png`: the site's wordmark, the mark with the letters of
   `ProductLogo`, drawn by a headless browser at twice its size, with dark letters for a light
@@ -8585,6 +8586,25 @@ command line is the MCP tools plus what a person at a terminal needs around them
   logins keep every profile. `profile list|use`, `logout [--profile <name>|--all]` (which says
   which profile is active after it) and `whoami` go with it. A command uses the profile `--profile` names, then `OPENSEND_API_KEY` with `OPENSEND_API_URL`, then the active profile, and reads no profiles file when the variable decides, so a broken one does not stop a CI job.
   Requests carry the user agent `opensend-cli/<version>`, so the logs tell them from the SDK.
+- **The page a sign-in ends on.** The browser comes back to an address on 127.0.0.1, so the command
+  line serves that page itself. Until 1.6.0 it was a line of plain text on white. The owner saw it on
+  2026-12-28 and asked for the look of the other pages. It is the frame of the sign-in page: the logo,
+  a title and one line on the left, and from 1024 px the blue panel with its pixels and a card of
+  commands. After a sign-in those are commands to try next, and after one that did not finish the
+  ways to sign in again. A test runs each with `--help`, so the page names none that does not exist.
+  Light and dark follow the computer. The page loads nothing: the colours, both logos, the script
+  that draws the pixels (`lib/pixel-start.ts` of `packages/ui`, the code the site runs) and the
+  typeface are in `constants/cli-page.generated.ts`, which `bun run cli:page` in `apps/web` writes
+  (`packages/app/scripts/cli-page.ts`, which `brand:assets` runs too), and `test/cli-page.test.ts`
+  fails while that file is stale. The style is `constants/cli-page.ts`, the words are in
+  `constants/cli-copy.ts` and `lib/callback-page.ts` puts them together.
+  The browser waits for its answer until the key is saved (`browserSignIn`), so the page says that
+  a person is signed in only when they are. Before, it said so as soon as the code arrived, and a
+  sign-in that failed after that left a page that was wrong. A tab that was closed meanwhile does
+  not hold the terminal up. Nothing of the address is repeated in the page, its policy allows its
+  own style and its own script by their hash and nothing else, and the code leaves the address bar
+  as the page opens. It is not a page of the app, because a server of one's own can be older than
+  the command line that signs in to it.
 - **Agents.** `mcp serve` is a bridge over standard input and output: each JSON-RPC line goes to
   the MCP server (`mcpAddressOf` of the profile's address) with the key of the profile and its answer comes back as a line, so a client
   that starts a program holds no key in its settings. A redirect is not followed: it comes back
@@ -8617,11 +8637,11 @@ command line is the MCP tools plus what a person at a terminal needs around them
   domain that is not there, which ends with 4. To show another command, add it to that list.
 - **Where it is.** The router is `lib/run.ts`, the parser `lib/args.ts`, the profiles
   `lib/config.ts` and `lib/session.ts`, `login` and the other account commands `lib/account.ts`,
-  the browser sign-in `lib/sign-in.ts`, the bridge `lib/mcp.ts`, and the questions asked in a
-  terminal `lib/prompt.ts`. The copy is in
-  `constants/cli-copy.ts` and the clients in `constants/cli-mcp.ts`. The tests are
-  `apps/api/test/cli.test.ts`, against the API in memory: a test inside the package would be held
-  to rule 5 like its code. Locally: `bun packages/cli/bin/opensend.ts`.
+  the browser sign-in `lib/sign-in.ts`, its page `lib/callback-page.ts`, the bridge `lib/mcp.ts`,
+  and the questions asked in a terminal `lib/prompt.ts`. The copy is in `constants/cli-copy.ts` and
+  the clients in `constants/cli-mcp.ts`. The tests are `apps/api/test/cli.test.ts` and
+  `apps/api/test/cli-page.test.ts`, against the API in memory: a test inside the package would be
+  held to rule 5 like its code. Locally: `bun packages/cli/bin/opensend.ts`.
 - **Checked.** `test/cli.test.ts` holds the cases reviews found between 2026-12-06 and the first
   release. The test "holds up against the cases a review found" covers `--help` that ran a built-in
   command, ids of `.` and `..`, built-ins that ignored a flag, a value flag that took the next
@@ -8648,9 +8668,10 @@ On 2026-12-13 the SDK went to 1.4.0 and the CLI to 1.2.0, both from `f30dfc102`
 npm made a
 placeholder version `0.0.0-stage` for each new package (Releasing, below). Their workspace
 manifests stay private, and what npm gets is built
-from `prebuild/`. `bun run cli:npm` in `packages/cli` typechecks, runs `test/cli.test.ts`
-and builds `package/`: the manifest and README from `prebuild/`, the root `LICENSE` and
-`opensend.js`, the whole command bundled into one file with a `#!/usr/bin/env node` line and minified in whitespace and syntax, so it carries no comment naming the repository's folders (198 kB rather than 230 kB), then `npm pack --dry-run` (four files). The manifest carries `mcpName` (`sh.opensend/opensend`), which
+from `prebuild/`. `bun run cli:npm` in `packages/cli` typechecks, runs `test/cli.test.ts` and
+`test/cli-page.test.ts` and builds `package/`: the manifest and README from `prebuild/`, the root `LICENSE`, the licence of
+the typeface its page is set in (`OFL.txt`) and
+`opensend.js`, the whole command bundled into one file with a `#!/usr/bin/env node` line and minified in whitespace and syntax, so it carries no comment naming the repository's folders (314 kB rather than 360 kB, 58 kB of it the page a sign-in ends on), then `npm pack --dry-run` (five files). The manifest carries `mcpName` (`sh.opensend/opensend`), which
 the MCP Registry reads from the published package, and `packages/cli/server.json` is the entry
 of the Registry: the hosted server, and the npm package run with `mcp serve`.
 The SDK's name on npm is `@open-send/sdk`: the npm organisation is `open-send`. (On 2026-12-05 the
@@ -11872,8 +11893,8 @@ What was prepared that day:
   is still `UNLICENSED` there. The Geist fonts the
   site and the dashboard ship came without their licence: `apps/web/public/brand/OFL.txt` is that
   licence, copied from the font's package, and the dashboard's build copies it too
-  (`SHARED_PUBLIC_FILES`). The texts are plain words written for the owner, not reviewed by a
-  lawyer.
+  (`SHARED_PUBLIC_FILES`), as the command line's package does since 1.6.0. The texts are plain
+  words written for the owner, not reviewed by a lawyer.
 
 Where the move stands:
 
