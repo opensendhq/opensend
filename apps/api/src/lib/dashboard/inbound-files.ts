@@ -248,8 +248,10 @@ export const openedLink = async (ports: DashboardPorts, link: string): Promise<s
   return ports.vault ? ports.vault.open(link) : null
 }
 
-export const inboundContentIdOf = (given: unknown): string | null =>
-  textOf(given).trim().replace(DASHBOARD_INBOUND_CONTENT_ID_EDGES, '') || null
+export const inboundContentIdOf = (given: unknown): string | null => {
+  const id = textOf(given).trim().replace(DASHBOARD_INBOUND_CONTENT_ID_EDGES, '')
+  return id && id.length <= DASHBOARD_INBOUND_NAME_MAX ? id : null
+}
 
 const namedDisposition = (inline: unknown): DashboardInboundDisposition | null => {
   if (typeof inline !== 'boolean') return null

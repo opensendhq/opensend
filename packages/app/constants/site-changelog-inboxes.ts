@@ -47,6 +47,20 @@ export const SITE_CHANGELOG_INBOX_CHANGES: SiteChangelogChange[] = [
   },
   {
     kind: SITE_CHANGELOG_KINDS.NEW,
+    area: SITE_CHANGELOG_AREAS.EMAILS,
+    lead: () => m['site.changelog.notes.inboxForwardingLead'](),
+    line: () => m['site.changelog.notes.inboxForwardingLine'](),
+    to: SITE_CHANGELOG_INBOX_DOCS,
+  },
+  {
+    kind: SITE_CHANGELOG_KINDS.NEW,
+    area: SITE_CHANGELOG_AREAS.EMAILS,
+    lead: () => m['site.changelog.notes.inboxSenderLead'](),
+    line: () => m['site.changelog.notes.inboxSenderLine'](),
+    to: SITE_CHANGELOG_INBOX_DOCS,
+  },
+  {
+    kind: SITE_CHANGELOG_KINDS.NEW,
     area: SITE_CHANGELOG_AREAS.DEVELOPERS,
     lead: () =>
       m['site.changelog.notes.inboxEventsLead']({ count: SITE_CHANGELOG_INBOX_EVENT_COUNT }),
@@ -59,6 +73,13 @@ export const SITE_CHANGELOG_INBOX_CHANGES: SiteChangelogChange[] = [
     lead: () => m['site.changelog.notes.inboxImportLead'](),
     line: () => m['site.changelog.notes.inboxImportLine'](),
     to: fillPath(APP_PATHS.DOCS_TOPIC, { topic: 'resend' }),
+  },
+  {
+    kind: SITE_CHANGELOG_KINDS.IMPROVED,
+    area: SITE_CHANGELOG_AREAS.AGENTS,
+    lead: () => m['site.changelog.notes.askShownLead'](),
+    line: () => m['site.changelog.notes.askShownLine'](),
+    to: fillPath(APP_PATHS.DOCS_TOPIC, { topic: 'mcp' }),
   },
   {
     kind: SITE_CHANGELOG_KINDS.IMPROVED,

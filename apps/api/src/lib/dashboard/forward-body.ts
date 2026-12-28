@@ -1,11 +1,10 @@
-import { DASHBOARD_CID_SCHEME } from '#api/constants/dashboard-content-ids'
 import {
   DASHBOARD_FORWARD_BANNER,
   DASHBOARD_FORWARD_FRAME,
   DASHBOARD_FORWARD_LINES,
-  DASHBOARD_FORWARD_PICTURE,
 } from '#api/constants/dashboard-inboxes'
 import { DASHBOARD_TEXT_LINES } from '#api/constants/dashboard-mail-text'
+import { harmlessHtml } from '#api/lib/dashboard/forward-html'
 import { plainBodyOf, tidyLines } from '#api/lib/dashboard/mail-text'
 import { htmlSafe } from '#api/lib/dashboard/slots'
 import type {
@@ -28,31 +27,32 @@ const bannerOf = ({ from, to, cc, subject, createdAt }: DashboardInboxEmailRow):
 const htmlOfText = (text: string): string =>
   text.split(DASHBOARD_TEXT_LINES).map(htmlSafe).join('<br>')
 
-const htmlOf = ({ html, text }: DashboardLetterBody): string =>
+const noteOf = ({ html, text }: DashboardLetterBody): string =>
   html ? html.replace(DASHBOARD_FORWARD_FRAME, '') : htmlOfText(text ?? '')
 
 const textOf = ({ html, text }: DashboardLetterBody): string =>
   text?.trim() ? text : tidyLines(plainBodyOf(null, html))
 
-export const withoutFilePictures = (html: string): string =>
-  html.replace(DASHBOARD_FORWARD_PICTURE, (tag) =>
-    tag.toLowerCase().includes(DASHBOARD_CID_SCHEME) ? '' : tag,
-  )
+const originalOf = async (original: DashboardLetterBody, withFiles: boolean): Promise<string> => {
+  const shown = original.html ? await harmlessHtml(original.html, withFiles) : null
+  return shown ?? htmlOfText(textOf(original))
+}
 
-export const forwardedBody = (
+export const forwardedBody = async (
   link: DashboardInboxEmailRow,
   note: DashboardLetterBody,
   original: DashboardLetterBody,
-): DashboardLetterBody => {
+  withFiles: boolean,
+): Promise<DashboardLetterBody> => {
   const banner = bannerOf(link)
   const text = [textOf(note), banner.join('\n'), textOf(original)].filter(Boolean).join('\n\n')
   if (!note.html && !original.html) return { html: null, text }
-  const written = htmlOf(note)
+  const written = noteOf(note)
   return {
     html: [
       ...(written ? [`<div>${written}</div><br>`] : []),
       `<div>${banner.map(htmlSafe).join('<br>')}</div><br>`,
-      `<div>${htmlOf(original)}</div>`,
+      `<div>${await originalOf(original, withFiles)}</div>`,
     ].join(''),
     text,
   }

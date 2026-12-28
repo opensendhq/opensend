@@ -15,7 +15,7 @@ const docs = (topic: string): string => fillPath(APP_PATHS.DOCS_TOPIC, { topic }
 
 export const SITE_CHANGELOG_SDK: SiteChangelogRelease[] = [
   {
-    date: '2026-12-27',
+    date: '2026-12-28',
     version: '1.8.0',
     title: () => m['site.changelog.releases.inboxesTitle'](),
     summary: () => m['site.changelog.releases.inboxesSummary'](),

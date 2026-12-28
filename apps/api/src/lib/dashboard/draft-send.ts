@@ -18,6 +18,7 @@ import {
   DASHBOARD_WEBHOOK_EVENTS,
 } from '#api/constants/dashboard-sets'
 import { afterwards } from '#api/lib/dashboard/afterwards'
+import { begun } from '#api/lib/dashboard/ask-once'
 import {
   draftGone,
   draftMissed,
@@ -33,30 +34,43 @@ import {
   refuseChanged,
   subjectFor,
 } from '#api/lib/dashboard/drafts'
-import { forbidden, refused } from '#api/lib/dashboard/errors'
+import { refused } from '#api/lib/dashboard/errors'
 import { refuseSandbox } from '#api/lib/dashboard/inbound'
+import { refuseUnlessReading } from '#api/lib/dashboard/inbox-access'
 import { draftTold } from '#api/lib/dashboard/inbox-events'
 import { filesRead } from '#api/lib/dashboard/inbox-files'
 import { authorOf, threadAt, threadIdFrom } from '#api/lib/dashboard/inbox-rows'
 import { threadEmailSummary } from '#api/lib/dashboard/inbox-views'
 import { letterHeaders } from '#api/lib/dashboard/letter-input'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
+import { isoOf } from '#api/lib/dashboard/page'
 import { retried } from '#api/lib/dashboard/retried'
+import { refuseOtherDomain } from '#api/lib/dashboard/sender'
 import { tellerOf } from '#api/lib/dashboard/teller'
 import {
   forwardParts,
   letterSent,
   onceSent,
+  reachedBy,
   threadHeadersOf,
 } from '#api/lib/dashboard/thread-letters'
+import {
+  bodyShown,
+  filesShown,
+  forwardedShown,
+  letterShown,
+  mayReadMail,
+} from '#api/lib/dashboard/tool-preview'
 import type { DashboardContext } from '#api/types/interfaces/dashboard'
 import type {
   DashboardDraftAnchor,
+  DashboardDraftReady,
   DashboardInboxDraftRow,
   DashboardInboxJoined,
   DashboardInboxLetter,
   DashboardInboxRow,
 } from '#api/types/interfaces/dashboard-inboxes'
+import type { DashboardToolPreview } from '#api/types/interfaces/dashboard-surfaces'
 import type { z } from 'zod'
 
 export const draftSendInput = byDraft.extend({
@@ -130,6 +144,12 @@ const anchorOf = async (
   return { thread, link }
 }
 
+const subjectOf = (draft: DashboardInboxDraftRow, anchor: DashboardDraftAnchor | null): string => {
+  const subject = draft.subject || (anchor ? subjectFor(draft.kind, anchor.thread) : '')
+  if (!subject) throw refused(DASHBOARD_REFUSALS.DRAFT_INCOMPLETE)
+  return subject
+}
+
 const letterOf = async (
   context: DashboardContext,
   inbox: DashboardInboxRow,
@@ -138,8 +158,7 @@ const letterOf = async (
 ): Promise<DashboardInboxLetter> => {
   const { ports } = context
   const anchor = await anchorOf(context, draft)
-  const subject = draft.subject || (anchor ? subjectFor(draft.kind, anchor.thread) : '')
-  if (!subject) throw refused(DASHBOARD_REFUSALS.DRAFT_INCOMPLETE)
+  const subject = subjectOf(draft, anchor)
   const own = await filesRead(ports, draft.files)
   if (!own) throw refused(DASHBOARD_REFUSALS.DRAFT_FILE)
   const files = own.map((read, index) => ({ read, kept: draft.files[index] ?? null }))
@@ -215,23 +234,56 @@ const draftSettled = async (
   )
 }
 
+const draftReady = async (
+  context: DashboardContext,
+  input: z.output<typeof draftSendInput>,
+): Promise<DashboardDraftReady> => {
+  const draft = await draftNamed(context, input.id)
+  const forwards = draft.kind === DASHBOARD_DRAFT_KINDS.FORWARD
+  if (forwards) refuseUnlessReading(context)
+  const reading = begun(inboxOfDraft(context, draft))
+  await refuseOtherDomain(context, async () => (await reading).domain)
+  const inbox = await reading
+  if (draft.state === DASHBOARD_DRAFT_STATES.SENT) throw refused(DASHBOARD_REFUSALS.DRAFT_SENT)
+  refuseChanged(draft, input.updatedAt)
+  const written = Boolean(draft.html?.trim() || draft.text?.trim())
+  const titled = Boolean(draft.subject || draft.emailId)
+  if (draft.to.length === 0 || !titled || !(written || forwards)) {
+    throw refused(DASHBOARD_REFUSALS.DRAFT_INCOMPLETE)
+  }
+  return { inbox, draft, forwards }
+}
+
+export const draftSendPreview = async (
+  context: DashboardContext,
+  input: z.output<typeof draftSendInput>,
+): Promise<DashboardToolPreview> => {
+  const { inbox, draft, forwards } = await draftReady(context, input)
+  const anchor = await anchorOf(context, draft)
+  const letter = reachedBy({ ...draft, subject: subjectOf(draft, anchor) })
+  const link = forwards ? anchor?.link : null
+  return {
+    pinned: { updatedAt: isoOf(draft.createdAt) },
+    shown: {
+      ...letterShown(inbox, letter),
+      ...(mayReadMail(context)
+        ? {
+            text: bodyShown(draft),
+            ...(link ? forwardedShown(link) : {}),
+            ...filesShown([...(link && draft.withFiles ? link.files : []), ...draft.files]),
+          }
+        : {}),
+    },
+  }
+}
+
 export const sendDraft = async (
   context: DashboardContext,
   input: z.output<typeof draftSendInput>,
 ) => {
   refuseSandbox(context)
-  return onceSent(context, DASHBOARD_DRAFT_SEND_KEY, input, async () => {
-    const draft = await draftNamed(context, input.id)
-    const forwards = draft.kind === DASHBOARD_DRAFT_KINDS.FORWARD
-    if (forwards && !context.actor.scopes.includes(DASHBOARD_SCOPES.EMAILS_READ)) throw forbidden()
-    if (draft.state === DASHBOARD_DRAFT_STATES.SENT) throw refused(DASHBOARD_REFUSALS.DRAFT_SENT)
-    refuseChanged(draft, input.updatedAt)
-    const written = Boolean(draft.html?.trim() || draft.text?.trim())
-    const titled = Boolean(draft.subject || draft.emailId)
-    if (draft.to.length === 0 || !titled || !(written || forwards)) {
-      throw refused(DASHBOARD_REFUSALS.DRAFT_INCOMPLETE)
-    }
-    const inbox = await inboxOfDraft(context, draft)
+  return onceSent(context, { name: DASHBOARD_DRAFT_SEND_KEY, input }, async () => {
+    const { inbox, draft, forwards } = await draftReady(context, input)
     const claimed = await draftClaimed(context, draft)
     const joined = await letterOf(context, inbox, claimed, input.headers ?? {})
       .then((letter) => letterSent(context, inbox, letter))
@@ -242,7 +294,7 @@ export const sendDraft = async (
     await afterwards(undefined, 'draft_settled', () =>
       draftSettled(context, inbox, claimed, joined),
     )
-    return joined
+    return { joined, forwards }
   })
 }
 
@@ -260,5 +312,6 @@ export const draftsSend = defineDashboardMethod({
   input: draftSendInput,
   output: threadEmailSummary,
   sample: { id: 'dft_01' },
+  asToolPreview: draftSendPreview,
   run: sendDraft,
 })

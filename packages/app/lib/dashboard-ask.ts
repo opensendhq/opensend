@@ -115,6 +115,7 @@ export const askKeptEntries = (entries: DesignSystemAskEntry[]): DashboardApiCha
             description: entry.change.description,
             effect: entry.change.effect,
             input: entry.change.input,
+            shown: entry.change.shown,
             batch: entry.change.batch,
             state:
               entry.change.state === DASHBOARD_ASK_CHANGE_STATES.BUSY

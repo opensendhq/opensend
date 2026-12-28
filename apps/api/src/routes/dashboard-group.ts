@@ -220,7 +220,7 @@ const platformEvent = async (
 ): Promise<DashboardPlatformOutcome> => {
   const payload = await c.req.text()
   const store = slots.store(c.env)
-  const ports = slots.ports(c.env, store)
+  const ports = { ...slots.ports(c.env, store), webhooksAfter: deferOf(c) }
   const outcome = await receivePlatformEvent(
     { workspaceId: c.req.param('workspaceId') ?? '', payload, headers: c.req.raw.headers },
     { store, ports, platform: slots.platform(c.env, store) },
@@ -268,7 +268,7 @@ const openEmailPost = async (
     { workspaceId: c.req.param('workspaceId') ?? '', payload, headers: c.req.raw.headers },
     {
       store,
-      ports: slots.ports(c.env, store),
+      ports: { ...slots.ports(c.env, store), webhooksAfter: deferOf(c) },
       openEmail: slots.openEmail?.(c.env, store) ?? null,
     },
   )

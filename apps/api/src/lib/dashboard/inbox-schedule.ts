@@ -18,9 +18,7 @@ import { tellerFrom } from '#api/lib/dashboard/teller'
 import { handBack, takeTurns } from '#api/lib/dashboard/turns'
 import type { DashboardPorts, DashboardStore } from '#api/types/interfaces/dashboard'
 import type { DashboardInboxEmailRow } from '#api/types/interfaces/dashboard-inboxes'
-
-const waitsForAgent = ({ step }: DashboardInboxEmailRow): boolean =>
-  step === DASHBOARD_INBOX_STEPS.AGENT
+import type { DashboardInboxStep } from '#api/types/types/dashboard-inboxes'
 
 const lineOf = ({ threadId, inboxId }: DashboardInboxEmailRow): string => threadId || inboxId
 
@@ -35,7 +33,7 @@ const emailAdvanced = async (
     return
   }
   const teller = tellerFrom(store, ports)
-  if (waitsForAgent(link)) {
+  if (link.step === DASHBOARD_INBOX_STEPS.AGENT) {
     await agentRan(teller, inbox, link)
   } else if (link.direction === DASHBOARD_INBOX_DIRECTIONS.INBOUND) {
     await arrivalTried(teller, inbox, link, DASHBOARD_INBOX_HEADERS_LATER_MS)
@@ -44,38 +42,49 @@ const emailAdvanced = async (
   }
 }
 
-export const advanceInboxes = async (
+const stepsAdvanced = async (
   store: DashboardStore,
   ports: DashboardPorts,
+  step: DashboardInboxStep,
+  lanes: number,
+  tickMs: number,
 ): Promise<number> => {
+  const { INBOX_EMAILS } = DASHBOARD_COLLECTIONS
   const now = ports.now()
   const due = await store.claimDue(
-    DASHBOARD_COLLECTIONS.INBOX_EMAILS,
+    INBOX_EMAILS,
     now,
     now + DASHBOARD_INBOX_LEASE_MS,
     DASHBOARD_INBOX_PER_TICK,
+    step,
   )
-  const advance = (link: DashboardInboxEmailRow): Promise<void> => emailAdvanced(store, ports, link)
-  const unjoined = await takeTurns(
-    due.filter((link) => !waitsForAgent(link)),
-    { lanes: DASHBOARD_INBOX_LANES, until: now + DASHBOARD_INBOX_TICK_MS, now: ports.now },
-    advance,
+  const left = await takeTurns(
+    due,
+    { lanes, until: now + tickMs, now: ports.now },
+    (link) => emailAdvanced(store, ports, link),
     lineOf,
   )
-  const unasked = await takeTurns(
-    due.filter(waitsForAgent),
-    {
-      lanes: DASHBOARD_AGENT_LANES,
-      until: ports.now() + DASHBOARD_AGENT_TICK_MS,
-      now: ports.now,
-    },
-    advance,
-    lineOf,
-  )
-  const left = [...unjoined, ...unasked]
-  await handBack(store, DASHBOARD_COLLECTIONS.INBOX_EMAILS, left, ports.now)
+  await handBack(store, INBOX_EMAILS, left, ports.now)
   return due.length - left.length
 }
+
+export const advanceInboxes = (store: DashboardStore, ports: DashboardPorts): Promise<number> =>
+  stepsAdvanced(
+    store,
+    ports,
+    DASHBOARD_INBOX_STEPS.JOIN,
+    DASHBOARD_INBOX_LANES,
+    DASHBOARD_INBOX_TICK_MS,
+  )
+
+export const askInboxAgents = (store: DashboardStore, ports: DashboardPorts): Promise<number> =>
+  stepsAdvanced(
+    store,
+    ports,
+    DASHBOARD_INBOX_STEPS.AGENT,
+    DASHBOARD_AGENT_LANES,
+    DASHBOARD_AGENT_TICK_MS,
+  )
 
 export const emptyTrash = async (store: DashboardStore, ports: DashboardPorts): Promise<number> => {
   const now = ports.now()

@@ -134,7 +134,7 @@ export const DOCS_SAMPLE_DRAFTS_SEND: DashboardDocsSample = {
     "rust": "let result = opensend.drafts().send(\"dft_01\", None)?;",
     "cli": "opensend drafts send dft_01",
     "mcp": "{\n  \"name\": \"drafts_send\",\n  \"arguments\": {\n    \"id\": \"dft_01\"\n  }\n}",
-    "response": "{\n  \"object\": \"thread_email\",\n  \"id\": \"em_10\",\n  \"threadId\": \"thr_01\",\n  \"direction\": \"outbound\",\n  \"from\": \"Acme Support <support@mail.example.com>\",\n  \"to\": [\n    \"grace@customer.example\"\n  ],\n  \"cc\": [],\n  \"bcc\": [],\n  \"replyTo\": [\n    \"support@mail.example.com\"\n  ],\n  \"subject\": \"Re: A question about my invoice\",\n  \"messageId\": null,\n  \"read\": true,\n  \"source\": \"api\",\n  \"author\": \"Backend\",\n  \"mode\": \"live\",\n  \"attachments\": [],\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
+    "response": "{\n  \"object\": \"thread_email\",\n  \"id\": \"em_10\",\n  \"threadId\": \"thr_01\",\n  \"direction\": \"outbound\",\n  \"from\": \"Acme Support <support@mail.example.com>\",\n  \"to\": [\n    \"grace@customer.example\"\n  ],\n  \"cc\": [],\n  \"bcc\": [],\n  \"replyTo\": [\n    \"support@mail.example.com\"\n  ],\n  \"senderCheck\": null,\n  \"newcomer\": false,\n  \"subject\": \"Re: A question about my invoice\",\n  \"messageId\": null,\n  \"read\": true,\n  \"source\": \"api\",\n  \"author\": \"Backend\",\n  \"mode\": \"live\",\n  \"attachments\": [],\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n}"
   }
 }
 

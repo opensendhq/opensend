@@ -211,7 +211,7 @@ describe.each(Object.keys(STORES))('a forward on the %s store', (kind) => {
   test('sends the email on under a note, with its files', async () => {
     const { call, arrive, held, mailed, attached } = await ready(kind)
     await arrive({
-      fromName: 'Grace <b>',
+      fromName: 'Grace & Co <b>',
       html: '<!DOCTYPE html><html><head><title>Hi</title></head><body class="x"><p>It has <i>not</i> come.</p></body></html>',
       attachments: attached(12),
     })
@@ -221,7 +221,7 @@ describe.each(Object.keys(STORES))('a forward on the %s store', (kind) => {
     expect(answer.body).toMatchObject({ to: ['linus@example.org'], subject: 'Fwd: Where is my order?' })
     expect(answer.body.attachments).toHaveLength(12)
     const after = await held()
-    expect(after.email.html).toContain('<div>Can you look?</div><br><div>---------- Forwarded message ----------<br>From: Grace &lt;b&gt; &lt;grace@sender.test&gt;')
+    expect(after.email.html).toContain('<div>Can you look?</div><br><div>---------- Forwarded message ----------<br>From: Grace &amp; Co b &lt;grace@sender.test&gt;')
     expect(after.email.html).toContain('<p>It has <i>not</i> come.</p>')
     expect(after.email.html).not.toMatch(/<html|<body|<title|doctype/i)
     expect(after.email.text).toStartWith('Can you look?\n\n---------- Forwarded message ----------\nFrom: Grace')
@@ -237,6 +237,49 @@ describe.each(Object.keys(STORES))('a forward on the %s store', (kind) => {
     const own = await call('POST', forwardPath(thread.id), { email: bare.body.id, to: 'bo@example.com' })
     expect(own.body.attachments).toMatchObject([{ filename: 'mine.txt', size: 4 }])
     expect(mailed()[2].message).toContain(btoa('mine'))
+  })
+
+  test('carries nothing of a stranger that could change the note or ask for something', async () => {
+    const { call, arrive, held, mailed } = await ready(kind)
+    await arrive({
+      html: '<style>div:first-child{display:none}</style><!-- hidden --><p style="position:fixed;color:red">Look</p><form action="https://evil.example"><input name="password"><button>Sign in</button></form><script>steal()</script>',
+    })
+    const { thread } = await held()
+    expect((await call('POST', forwardPath(thread.id), { to: 'linus@example.org', text: 'Is this real?' })).status).toBe(200)
+    const { html } = (await held()).email
+    expect(html).toContain('<div>Is this real?</div>')
+    expect(html).toEndWith('<div><p style="color:red">Look</p>Sign in</div>')
+    expect(JSON.stringify(mailed()[0])).not.toMatch(/display:none|evil\.example|steal\(|position|hidden/)
+  })
+
+  test('names the pictures of an email in a way that is safe to write into a letter', async () => {
+    const { call, arrive, held, mailed, attached } = await ready(kind)
+    const [first, second, third] = attached(3)
+    await arrive({
+      headers: ['References: <first@sender.test>'],
+      html: '<img src="cid:a b(c)"><img src="cid:logo@x"><img src="cid:z>\r\nX-Evil: 1">',
+      attachments: [
+        { ...first, contentId: 'a b(c)', inline: true },
+        { ...second, contentId: 'logo@x', inline: true },
+        { ...third, contentId: 'z>\r\nX-Evil: 1', inline: true },
+      ],
+    })
+    const { thread } = await held()
+    const answer = await call('POST', forwardPath(thread.id), {
+      to: 'linus@example.org',
+      attachments: [{ filename: 'mine.png', content: btoa('mine'), contentId: 'logo@x' }],
+    })
+    expect(answer.status).toBe(200)
+    const { html } = (await held()).email
+    expect(html).toContain('<img src="cid:a-b-c-"><img src="cid:logo@x">')
+    const { message } = mailed()[0]
+    expect(message.match(/^Content-ID: .*$/gm)?.map((line: string) => line.trim())).toEqual([
+      'Content-ID: <a-b-c->',
+      'Content-ID: <logo@x>',
+      'Content-ID: <z---X-Evil--1>',
+    ])
+    expect(message).not.toMatch(/^X-Evil/m)
+    expect(message.match(/Content-Disposition: attachment/g)).toHaveLength(1)
   })
 
   test('says so when a file or the text is not there any more, and asks for a key that may read', async () => {

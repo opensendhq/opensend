@@ -671,6 +671,10 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   page whose address carries a token, a code or a program's request goes on
   `ANALYTICS_HELD_PATHS` (`packages/app/constants/analytics.ts`) in the same change: nothing
   loads there until the visitor moves on (`docs/dashboard.md`, Analytics).
+- A click never tells the activity log the text of a mail. The admin sees what a person clicked, by the
+  words on it, so whatever shows how an email, a thread or a draft begins inside something one can click,
+  and the field a mail is written in, carries `data-private` (`ACTIVITY_PRIVATE`), and what is noted
+  leaves it out. The privacy policy promises it (`docs/dashboard.md`, Activity).
 - Every font, picture and file the product shows is ours, served from our own address. A font of
   the product is an npm package (`@fontsource`) that the build bundles into `/assets/`, or a copy
   under `/brand` that a letter links. A font of a design is one we host (`/fonts/`, files in

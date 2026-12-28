@@ -83,6 +83,9 @@ export const DOCS_PAGE_RECEIVING: DocsPage = {
           'A received email has the sender, the address it was sent to, the subject, the text and the HTML, whether it was judged to be spam, and its files. A very long text or HTML is cut, and `truncated` says so.',
         ),
         docsText(
+          'Anybody can write any address into the From line of an email. `senderCheck` says whether the address in `from` really sent it: `verified`, `failed`, `unknown`, or `null` when nobody checked. <inboxes>Inboxes</inboxes> says what each one means. A sender name that holds an email address is left out, so a name never looks like another address.',
+        ),
+        docsText(
           'Its text and HTML count toward the storage of your plan, as its files do. Once the storage is full, a new email is still kept with its sender, the address, the subject and the list of its files, but not its text and HTML: both are `null`, and `bodyReason` says why. Mail is never turned away, and nothing already kept is deleted.',
         ),
         docsText(
@@ -115,7 +118,7 @@ export const DOCS_PAGE_RECEIVING: DocsPage = {
           '`stored`: the file is kept and can be downloaded.',
           `\`pending\`: it is still being copied. A first try is made while the email is taken in, for files of up to ${DASHBOARD_INBOUND_FIRST_MEGABYTES} MB together, so a small file is usually stored by the time your endpoint hears of the email. The rest follows within minutes.`,
           `\`too_large\`: it is over ${DASHBOARD_INBOUND_FILE_MAX_MEGABYTES} MB, or takes the files of its message past that. It is listed with its name and size.`,
-          '`not_kept`: it could not be copied in time, the storage of the plan was full, file storage is not connected on this server, or the email arrived before files were kept.',
+          '`not_kept`: a virus was found in the email, it could not be copied in time, the storage of the plan was full, file storage is not connected on this server, or the email arrived before files were kept. When a virus is found, no file of that email is kept.',
           '`removed`: it was deleted. It stays in the list, so the email still says what arrived.',
         ),
         docsText(

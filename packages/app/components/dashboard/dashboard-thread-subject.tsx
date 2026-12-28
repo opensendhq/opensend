@@ -27,7 +27,11 @@ export function DashboardThreadSubject({ thread }: DashboardThreadPeopleProps) {
         <span className={cn('text-foreground', thread.unread && 'font-semibold')}>
           {thread.subject}
         </span>
-        {thread.snippet ? <span className="ml-2">{thread.snippet}</span> : null}
+        {thread.snippet ? (
+          <span data-private className="ml-2">
+            {thread.snippet}
+          </span>
+        ) : null}
       </span>
       {thread.filed ? (
         <Paperclip

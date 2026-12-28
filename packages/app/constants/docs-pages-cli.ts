@@ -145,7 +145,7 @@ export const DOCS_PAGE_CLI: DocsPage = {
           'It prints tables in a terminal and JSON to a pipe, and ends with an exit code a script can trust.',
           'It reads every page of a list with `--all`, and asks before it removes anything.',
           'It serves the tools to an agent, and completes commands in your shell.',
-          'It asks the assistant, and runs a change the assistant proposes only after you say yes, or with `--yes`.',
+          'It asks the assistant, prints what a change it proposes would do, and runs it only after you say yes, or with `--yes`.',
         ),
       ],
     },

@@ -9,6 +9,9 @@ const UNSAID = { spf: 'gray', dkim: 'gray', dmarc: 'gray', arc: null }
 
 const emailsPath = (id: string) => fillPath(API_PATHS.DASHBOARD_THREAD_EMAILS, { id })
 const replyPath = (id: string) => fillPath(API_PATHS.DASHBOARD_THREAD_REPLY, { id })
+const forwardPath = (id: string) => fillPath(API_PATHS.DASHBOARD_THREAD_FORWARD, { id })
+const threadPath = (id: string) => fillPath(API_PATHS.DASHBOARD_THREAD, { id })
+const sendPath = (id: string) => fillPath(API_PATHS.DASHBOARD_DRAFT_SEND, { id })
 const inboundPath = (id: string) => fillPath(API_PATHS.DASHBOARD_INBOUND_EMAIL, { id })
 
 const ready = async (kind: string) => {
@@ -76,6 +79,17 @@ describe.each(Object.keys(STORES))('who wrote an email, on the %s store', (kind)
     expect((await read(joined.id)).map((email: any) => email.senderCheck)).toEqual(['verified', 'verified'])
   })
 
+  test('keeps an answer known by its subject out of a thread that unverified mail got into', async () => {
+    const { arrive, listed } = await ready(kind)
+    const letter = { subject: 'Invoice 42', from: 'ada@example.org', fromName: 'Ada' }
+    await arrive(letter)
+    const [thread] = await listed()
+    await arrive({ ...letter, verdicts: UNSAID, headers: [`References: <${thread.id}@${DOMAIN}>`] })
+    expect((await listed()).map(({ emails }: any) => emails)).toEqual([2])
+    await arrive({ ...letter, subject: 'Re: Invoice 42' })
+    expect((await listed()).map(({ emails }: any) => emails).sort()).toEqual([1, 2])
+  })
+
   test('is marked when somebody new writes into a thread, once', async () => {
     const { arrive, listed, read, call, pass, api } = await ready(kind)
     await arrive({ from: 'ada@example.org', fromName: 'Ada' })
@@ -126,9 +140,21 @@ describe.each(Object.keys(STORES))('who wrote an email, on the %s store', (kind)
     expect(email.subject).toBe('One Bcc: x@evil.example')
     expect(email.messageId).toBe('<one@evil.example>')
     await arrive({ subject: 'Two', from: 'mallory@evil.example', fromName: 'ada@example.org' })
-    const second = (await listed()).find((one: any) => one.subject === 'Two')
-    expect(second.people).toEqual(['mallory@evil.example'])
-    expect((await store.get('inbound', WORKSPACE, email.id))?.from).toBe('mallory@evil.example')
+    for (const [index, name] of ['ada\u200B@\uFEFFexample.org', 'ada\uFF20example.org', 'Ada \uFE6B example.org'].entries()) {
+      await arrive({ subject: `Alike ${index}`, from: 'mallory@evil.example', fromName: name })
+    }
+    const threads = await listed()
+    const peopleOf = (subject: string) => threads.find((one: any) => one.subject === subject).people
+    expect(peopleOf('Two')).toEqual(['mallory@evil.example'])
+    expect(peopleOf('Alike 0')).toEqual(['mallory@evil.example'])
+    expect(peopleOf('Alike 1')).toEqual(['mallory@evil.example'])
+    expect(peopleOf('Alike 2')).toEqual(['Ada \uFE6B example.org <mallory@evil.example>'])
+    const kept = await store.get('inbound', WORKSPACE, email.id)
+    expect(kept?.from).toBe('mallory@evil.example')
+    expect(kept?.fromName).toStartWith('Ada Ada')
+    await arrive({ subject: 'Three', from: 'mallory@evil.example', fromName: '\u202Egro.elpmaxe@ada\u200B' })
+    const [turned] = await store.rows('inbound', { workspaceId: WORKSPACE, limit: 1, offset: 0 })
+    expect(turned?.fromName).toBe('gro.elpmaxe@ada')
   })
 })
 
@@ -163,7 +189,120 @@ describe.each(Object.keys(STORES))('an email with a virus on the %s store', (kin
     ])
     expect((await store.get('inbound', WORKSPACE, email.id))?.raw).toBeNull()
     const kept = await store.rows('stored_files', { workspaceId: WORKSPACE, limit: 10, offset: 0 })
-    expect(kept).toEqual([])
+    expect(kept.filter(({ key }) => key)).toEqual([])
     expect(platformFiles.calls).not.toContain(`${FILE_AT}0`)
+  })
+})
+
+describe.each(Object.keys(STORES))('who may send from an inbox, on the %s store', (kind) => {
+  const FORBIDDEN = [403, 'forbidden']
+  const ONCE = { 'idempotency-key': 'once' }
+
+  const keys = async () => {
+    const world = inboxWorld(kind)
+    const domainId = await world.linked()
+    const otherId = await world.linked('other.acme.test')
+    await world.inbox()
+    const { call, store, api } = world
+    const keyed = async (over: Record<string, unknown>) => {
+      const made = await call('POST', API_PATHS.DASHBOARD_API_KEYS, { name: 'Backend', ...over })
+      expect(made.status).toBe(200)
+      return made.body.token as string
+    }
+    await world.arrive()
+    const [thread] = (await call('GET', API_PATHS.DASHBOARD_THREADS)).body.data
+    const [email] = (await call('GET', emailsPath(thread.id))).body.data
+    const drafted = async (over: Record<string, unknown>) => {
+      const made = await call('POST', API_PATHS.DASHBOARD_DRAFTS, { email: email.id, text: 'Hello.', ...over })
+      expect(made.status).toBe(200)
+      return made.body.id as string
+    }
+    const states: string[] = []
+    const amend = store.amend.bind(store)
+    store.amend = (async (...given: Parameters<typeof store.amend>) => {
+      if (given[0] === 'inbox_drafts') states.push(String((given[3] as any).set?.state))
+      return amend(...given)
+    }) as typeof store.amend
+    return {
+      ...world,
+      thread,
+      email,
+      drafted,
+      states,
+      full: await keyed({ access: 'full' }),
+      sending: await keyed({ access: 'sending' }),
+      own: await keyed({ access: 'sending', domainId }),
+      other: await keyed({ access: 'sending', domainId: otherId }),
+      mailed: () => api.state.emails.length,
+      refusal: (answer: { status: number; body: any }) => [answer.status, answer.body.error?.code],
+    }
+  }
+
+  test('is asked before anything is looked up further or changed', async () => {
+    const { call, thread, email, drafted, states, own, other, mailed, refusal } = await keys()
+    const draft = await drafted({})
+    const refused = await call('POST', replyPath(thread.id), { text: 'Hi.' }, other)
+    expect(refusal(refused)[1]).toBe('key_domain')
+    for (const id of [email.id, 'inb_none']) {
+      const answer = await call('POST', replyPath(thread.id), { text: 'Hi.', email: id }, other)
+      expect(refusal(answer)).toEqual(refusal(refused))
+    }
+    const seen = { updatedAt: '2020-01-01T00:00:00.000Z' }
+    for (const body of [{}, seen]) {
+      expect(refusal(await call('POST', sendPath(draft), body, other))[1]).toBe('key_domain')
+    }
+    expect(states).toEqual([])
+    expect(refusal(await call('POST', sendPath(draft), seen, own))).toEqual([409, 'draft_changed'])
+    expect((await call('POST', sendPath(draft), {}, own)).status).toBe(200)
+    expect(refusal(await call('POST', sendPath(draft), {}, other))[1]).toBe('key_domain')
+    expect(refusal(await call('POST', sendPath(draft), {}, own))[1]).toBe('draft_sent')
+    expect(mailed()).toBe(1)
+  })
+
+  test('is asked again when a send is repeated with its key', async () => {
+    const { call, thread, drafted, full, sending, own, other, mailed, refusal } = await keys()
+    const answer = { text: 'We got it.' }
+    const first = await call('POST', replyPath(thread.id), answer, full, ONCE)
+    expect(first.status).toBe(200)
+    expect(refusal(await call('POST', replyPath(thread.id), answer, other, ONCE))[1]).toBe('key_domain')
+    for (const token of [own, sending, full]) {
+      expect((await call('POST', replyPath(thread.id), answer, token, ONCE)).body).toEqual(first.body)
+    }
+
+    const draft = await drafted({ kind: 'forward', to: 'bo@example.com' })
+    expect(refusal(await call('POST', sendPath(draft), {}, sending, ONCE))).toEqual(FORBIDDEN)
+    const sent = await call('POST', sendPath(draft), {}, full, ONCE)
+    expect(sent.status).toBe(200)
+    for (const token of [sending, own, other]) {
+      expect(refusal(await call('POST', sendPath(draft), {}, token, ONCE))).toEqual(FORBIDDEN)
+    }
+    expect((await call('POST', sendPath(draft), {}, full, ONCE)).body).toEqual(sent.body)
+
+    const forward = { to: 'bo@example.com' }
+    const passed = await call('POST', forwardPath(thread.id), forward, full, ONCE)
+    expect(passed.status).toBe(200)
+    expect(refusal(await call('POST', forwardPath(thread.id), forward, sending, ONCE))).toEqual(FORBIDDEN)
+    expect(mailed()).toBe(3)
+  })
+
+  test('answers a rightful repeat even when the thread is gone by then', async () => {
+    const { call, thread, full, own, other, mailed, refusal } = await keys()
+    const answer = { text: 'We got it.' }
+    const first = await call('POST', replyPath(thread.id), answer, full, ONCE)
+    await call('PATCH', threadPath(thread.id), { folder: 'trash' })
+    expect((await call('DELETE', threadPath(thread.id))).status).toBe(200)
+    expect((await call('POST', replyPath(thread.id), answer, own, ONCE)).body).toEqual(first.body)
+    expect(refusal(await call('POST', replyPath(thread.id), answer, other, ONCE))[1]).toBe('key_domain')
+    expect(mailed()).toBe(1)
+  })
+
+  test('holds for an email of the email API that is asked for again', async () => {
+    const { call, full, own, other, mailed, refusal } = await keys()
+    const letter = { from: SUPPORT, to: 'grace@example.com', subject: 'Hello', text: 'Hi.' }
+    const first = await call('POST', API_PATHS.DASHBOARD_EMAILS, letter, full, ONCE)
+    expect(first.status).toBe(200)
+    expect((await call('POST', API_PATHS.DASHBOARD_EMAILS, letter, own, ONCE)).body.id).toBe(first.body.id)
+    expect(refusal(await call('POST', API_PATHS.DASHBOARD_EMAILS, letter, other, ONCE))[1]).toBe('key_domain')
+    expect(mailed()).toBe(1)
   })
 })

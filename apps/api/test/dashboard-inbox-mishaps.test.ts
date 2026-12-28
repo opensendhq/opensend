@@ -427,6 +427,20 @@ describe.each(Object.keys(STORES))('an answer on the %s store', (kind) => {
     expect((await call('POST', replyPath(thread.id), { text: 'Three.', idempotencyKey: 'three' })).status).toBe(200)
     expect(mailed()).toHaveLength(3)
   })
+
+  test('leaves no file behind of an answer that could not join its thread', async () => {
+    const { store, arrive, held, call, mailed, rows } = await ready(kind)
+    await arrive()
+    const { thread } = await held()
+    const files = async () => (await rows('stored_files')).filter(({ key }: any) => String(key).startsWith('inboxes/'))
+    const joining = failing(store, 'insert', 'inbox_emails', 3)
+    const looking = failing(store, 'get', 'inbox_emails', 2, () => joining.failed === 3)
+    const attachments = [{ filename: 'terms.txt', content: btoa('The terms.') }]
+    expect((await call('POST', replyPath(thread.id), { text: 'Here they are.', attachments })).status).toBe(200)
+    expect([joining.failed, looking.failed]).toEqual([3, 2])
+    expect(mailed()).toHaveLength(1)
+    expect(await files()).toEqual([])
+  })
 })
 
 describe.each(Object.keys(STORES))('a draft on the %s store', (kind) => {
@@ -1028,6 +1042,18 @@ describe.each(Object.keys(STORES))('a thread that is deleted on the %s store', (
     expect(await rows('inbox_notes')).toEqual([])
   })
 
+  test('takes such a note away although the database fails meanwhile', async () => {
+    const { store, call, thread, rows } = await started()
+    const deleted = meanwhile(store, 'list', 'inbox_notes', () =>
+      call('DELETE', threadPath(thread.id)),
+    )
+    const away = failing(store, 'remove', 'inbox_notes', 2)
+    await call('POST', notesPath(thread.id), { text: 'Finance is looking into it.' })
+    expect([deleted.times, away.failed]).toEqual([1, 2])
+    expect(await rows('inbox_threads')).toEqual([])
+    expect(await rows('inbox_notes')).toEqual([])
+  })
+
   test('goes with its only email although somebody moved it at that moment', async () => {
     const { store, call, thread, email, rows } = await started()
     const moved = meanwhile(store, 'rows', 'inbox_emails', () =>
@@ -1041,7 +1067,7 @@ describe.each(Object.keys(STORES))('a thread that is deleted on the %s store', (
   test('stays with an answer that joins while its only email is deleted', async () => {
     const { store, call, arrive, pass, thread, email, emails, rows } = await started()
     pass(1_000)
-    const joined = meanwhile(store, 'rows', 'inbox_emails', () => arrive(answerTo(thread.id)))
+    const joined = meanwhile(store, 'list', 'inbox_emails', () => arrive(answerTo(thread.id)))
     expect((await call('DELETE', receivedPath(email.id))).status).toBe(200)
     expect(joined.times).toBe(1)
     expect(await rows('inbox_threads')).toMatchObject([{ id: thread.id, emails: 1 }])

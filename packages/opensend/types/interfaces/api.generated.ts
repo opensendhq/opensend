@@ -137,14 +137,6 @@ type AutomationsCreateOutputStats = {
   /** When a run last started, or `null`. */
   lastRunAt: string | null
 }
-type InboxesCreateOutputAgent = {
-  /** What the agent was told about handling the mail of this inbox, or `null`. */
-  instructions: string | null
-  /** How its drafts sound, or `null` when that is left to it. */
-  tone: 'concise_professional' | 'concise_casual' | 'expanded_professional' | 'expanded_casual' | null
-  /** What it may do. It works once it has instructions and at least one action. */
-  actions: Array<'draft_reply' | 'forward_thread' | 'add_labels' | 'assign_thread' | 'mark_as_spam' | 'archive' | 'move_to_trash'>
-}
 type AutomationsCreateOutputProblems = {
   /** What kind of problem it is: `missing`, `invalid`, `unknown_step`, `unreachable`, `loop` or `empty`. */
   code: 'missing' | 'invalid' | 'unknown_step' | 'unreachable' | 'loop' | 'empty'
@@ -213,22 +205,6 @@ type EventsSendOutput = {
   /** When it was received. */
   createdAt: string
 }
-type ThreadsGetOutputOpenDraftsAttachments = {
-  /** The id of the file. */
-  id: string
-  /** The name of the file. */
-  filename: string
-  /** Its media type, or `null` when it is not known. */
-  mimeType: string | null
-  /** Its size in bytes, or `null`. */
-  size: number | null
-  /** The id the HTML names it by as `cid:`, or `null` when it is not shown in place. */
-  contentId: string | null
-  /** A link that answers the file with no key, for an hour. `null` when it is not kept. */
-  downloadUrl: string | null
-  /** A link that shows a kept PNG, JPEG, GIF or WebP file in place. `null` otherwise. */
-  inlineUrl: string | null
-}
 type EventsListInput = {
   /** Text to search for. Only items that contain it are returned. */
   q?: string
@@ -253,6 +229,16 @@ type EmailsSendInputAttachments = {
   /** Shows the file in place inside the HTML, which names it as `cid:` and this id, as `<img src="cid:logo">` does for `logo`. Letters, digits and `. _ - + = $ @`, 128 at most, and one of its own for each file of the email. */
   contentId?: string
 }
+type InboxesCreateOutputAgent = {
+  /** What the agent was told about handling the mail of this inbox, or `null`. */
+  instructions: string | null
+  /** How its drafts sound, or `null` when that is left to it. */
+  tone: 'concise_professional' | 'concise_casual' | 'expanded_professional' | 'expanded_casual' | null
+  /** What it may do. It works once it has instructions and at least one action. */
+  actions: Array<'draft_reply' | 'forward_thread' | 'add_labels' | 'assign_thread' | 'mark_as_spam' | 'archive' | 'move_to_trash'>
+  /** When it goes on, once it has looked at all the emails it may in a day for this workspace. `null` while it can work. */
+  pausedUntil: string | null
+}
 type WorkspaceGetOutputUnsubscribePage = {
   /** The heading of the page a reader sees once they are unsubscribed. */
   title: string
@@ -266,6 +252,24 @@ type WorkspaceGetOutputUnsubscribePage = {
   askReason: boolean
   /** Whether every page behind the link shows the picture and the name of the workspace at the top. */
   showLogo: boolean
+}
+type ThreadsGetOutputOpenDraftsAttachments = {
+  /** The id of the file. */
+  id: string
+  /** The name of the file. */
+  filename: string
+  /** Its media type, or `null` when it is not known. */
+  mimeType: string | null
+  /** Its size in bytes, or `null`. */
+  size: number | null
+  /** The id the HTML names it by as `cid:`, or `null` when it is not shown in place. */
+  contentId: string | null
+  /** A link that answers the file with no key, for an hour. `null` when it is not kept. */
+  downloadUrl: string | null
+  /** A link that shows a kept PNG, JPEG, GIF or WebP file in place. `null` otherwise. */
+  inlineUrl: string | null
+  /** Why a file that arrived is not kept, in words, such as a virus. `null` otherwise. */
+  reason: string | null
 }
 type AutomationsTestOutputSteps = {
   /** The id of the step. */
@@ -3372,6 +3376,8 @@ export interface OpenSendInputs {
       name?: string
       /** The name readers see beside the address, such as `Acme Support`. */
       fromName?: string
+      /** Whether you forward its mail from a mailbox you already have, for a domain whose MX record stays with another provider. The inbox then gets an address to forward to, `receivingAddress`. Without it the domain has to receive here. */
+      forwarding?: boolean
     }
     /**
      * List inboxes. The inboxes of the workspace, newest first, with how many threads are unread in each.
@@ -3393,7 +3399,7 @@ export interface OpenSendInputs {
       id: string
     }
     /**
-     * Update inbox. Changes the name, the sender name or the agent of an inbox. The address stays: make another inbox for another address.
+     * Update inbox. Changes the name, the sender name or the agent of an inbox, turns forwarding to it on or off, and blocks or lets in senders. The address stays: make another inbox for another address.
      *
      * Calls `PATCH /v1/inboxes/{id}`.
      * @see https://opensend.sh/docs/sdk/inboxes/update
@@ -3415,6 +3421,12 @@ export interface OpenSendInputs {
           /** Everything it may do. It never sends: an answer or a forward waits as a draft. An empty list turns it off. */
           actions?: Array<'draft_reply' | 'forward_thread' | 'add_labels' | 'assign_thread' | 'mark_as_spam' | 'archive' | 'move_to_trash'>
         }
+      /** `true` gives it an address to forward your mail to, `receivingAddress`. `false` closes that address, and `true` later makes a new one. */
+      forwarding?: boolean
+      /** Senders to block: addresses, or a whole domain with its subdomains, as `@example.com`. Their new mail goes to Spam. */
+      block?: string[]
+      /** Senders to let in again, written as they are in `blocked`. */
+      unblock?: string[]
     }
     /**
      * Delete inbox. Deletes an inbox for good, with its threads, labels, notes and drafts and the files that were sent from it. The emails themselves stay among the sent and the received ones, and new mail to the address is still received.
@@ -6405,6 +6417,8 @@ export interface OpenSendOutputs {
           domain: string
           /** Whether it was judged to be spam. */
           spam: boolean
+          /** Whether the address in `from` really sent it: `verified` when its domain vouches for the email, `failed` when the email breaks the rules of that domain, `unknown` when the domain says neither. `null` when nobody checked, and for mail you sent. */
+          senderCheck: 'verified' | 'failed' | 'unknown' | null
           /** The size of the whole message in bytes. */
           size: number
           /** How many files were attached. */
@@ -6436,6 +6450,8 @@ export interface OpenSendOutputs {
       domain: string
       /** Whether it was judged to be spam. */
       spam: boolean
+      /** Whether the address in `from` really sent it: `verified` when its domain vouches for the email, `failed` when the email breaks the rules of that domain, `unknown` when the domain says neither. `null` when nobody checked, and for mail you sent. */
+      senderCheck: 'verified' | 'failed' | 'unknown' | null
       /** The size of the whole message in bytes. */
       size: number
       /** How many files were attached. */
@@ -6486,6 +6502,8 @@ export interface OpenSendOutputs {
       domain: string
       /** Whether it was judged to be spam. */
       spam: boolean
+      /** Whether the address in `from` really sent it: `verified` when its domain vouches for the email, `failed` when the email breaks the rules of that domain, `unknown` when the domain says neither. `null` when nobody checked, and for mail you sent. */
+      senderCheck: 'verified' | 'failed' | 'unknown' | null
       /** The size of the whole message in bytes. */
       size: number
       /** How many files were attached. */
@@ -6526,12 +6544,16 @@ export interface OpenSendOutputs {
       lastReceivedAt: string | null
       /** When the inbox was made. */
       createdAt: string
-      /** When its name, sender name, labels or agent last changed. */
+      /** When its settings, its labels or its agent last changed. */
       updatedAt: string
       /** The id of the domain its address is on, or `null` once that domain is gone. */
       domainId: string | null
-      /** Whether mail to it arrives here, which the MX record of its domain decides. */
+      /** Whether its mail arrives here. The MX record of its domain decides, or, with forwarding, the first email that came through. */
       receiving: boolean
+      /** The address to forward your mail to while forwarding is on, or `null`. */
+      receivingAddress: string | null
+      /** The senders whose new mail goes to Spam: addresses, and domains as `@example.com`. */
+      blocked: string[]
       /** How many drafts wait to be sent. */
       drafts: number
       /** The labels its threads can have, oldest first. */
@@ -6569,7 +6591,7 @@ export interface OpenSendOutputs {
           lastReceivedAt: string | null
           /** When the inbox was made. */
           createdAt: string
-          /** When its name, sender name, labels or agent last changed. */
+          /** When its settings, its labels or its agent last changed. */
           updatedAt: string
         }>
       /** How many items match in all, on every page together. */
@@ -6579,7 +6601,7 @@ export interface OpenSendOutputs {
     }
     /** Retrieve inbox. One inbox with its labels and its agent. */
     get: OpenSendOutputs['inboxes']['create']
-    /** Update inbox. Changes the name, the sender name or the agent of an inbox. The address stays: make another inbox for another address. */
+    /** Update inbox. Changes the name, the sender name or the agent of an inbox, turns forwarding to it on or off, and blocks or lets in senders. The address stays: make another inbox for another address. */
     update: OpenSendOutputs['inboxes']['create']
     /** Delete inbox. Deletes an inbox for good, with its threads, labels, notes and drafts and the files that were sent from it. The emails themselves stay among the sent and the received ones, and new mail to the address is still received. */
     remove: BroadcastsRemoveOutput
@@ -6748,7 +6770,7 @@ export interface OpenSendOutputs {
           /** When it was written. */
           createdAt: string
         }>
-      /** The drafts that wait in it, newest first. */
+      /** Up to ten drafts that wait in it, newest first. `drafts` counts all of them. */
       openDrafts: Array<{
           object: 'draft'
           /** The id of the draft. */
@@ -6813,6 +6835,10 @@ export interface OpenSendOutputs {
           bcc: string[]
           /** Where answers to it go, when it says so. */
           replyTo: string[]
+          /** Whether the address in `from` really sent it: `verified` when its domain vouches for the email, `failed` when the email breaks the rules of that domain, `unknown` when the domain says neither. `null` when nobody checked, and for mail you sent. */
+          senderCheck: 'verified' | 'failed' | 'unknown' | null
+          /** Whether it joined a thread its sender was not part of before. Anybody who got an email of a thread can write into it. */
+          newcomer: boolean
           /** Its subject line. */
           subject: string
           /** Its `Message-ID` header, or `null` for sent mail whose header is not known. */
@@ -6862,6 +6888,10 @@ export interface OpenSendOutputs {
       bcc: string[]
       /** Where answers to it go, when it says so. */
       replyTo: string[]
+      /** Whether the address in `from` really sent it: `verified` when its domain vouches for the email, `failed` when the email breaks the rules of that domain, `unknown` when the domain says neither. `null` when nobody checked, and for mail you sent. */
+      senderCheck: 'verified' | 'failed' | 'unknown' | null
+      /** Whether it joined a thread its sender was not part of before. Anybody who got an email of a thread can write into it. */
+      newcomer: boolean
       /** Its subject line. */
       subject: string
       /** Its `Message-ID` header, or `null` for sent mail whose header is not known. */
@@ -7309,6 +7339,10 @@ export interface OpenSendOutputs {
           effect: 'read' | 'write' | 'send' | 'destroy'
           /** The input it would be run with. */
           input: {
+              [key: string]: unknown
+            }
+          /** What the input alone does not say, for a change that sends or deletes by an id: who an email goes to, its subject and its text, or what would be deleted. Show it to the person beside `input` before they confirm. */
+          shown?: {
               [key: string]: unknown
             }
           /** Only in the answer to a question that carried files, when the assistant wants the same change for several rows of a file: every input, in order, up to 50. `input` is then the first. Confirm it by sending them back as `run.batch`. */

@@ -9,7 +9,7 @@ export function DashboardMailEditor({ ref, ...options }: DashboardMailEditorProp
   return (
     <div className="grid gap-2">
       <DashboardMailToolbar editor={editor} disabled={options.disabled} />
-      <div ref={setHost} className={MAIL_EDITOR_CLASS} data-demo="mail-text" />
+      <div ref={setHost} className={MAIL_EDITOR_CLASS} data-demo="mail-text" data-private />
     </div>
   )
 }

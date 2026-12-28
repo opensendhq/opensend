@@ -1,8 +1,4 @@
 import { API_PATHS } from '#api/constants/api-paths'
-import {
-  DASHBOARD_RESEND_ERRORS,
-  dashboardResendUnsupported,
-} from '#api/constants/dashboard-resend'
 import { DASHBOARD_RESEND_INBOX_OBJECTS } from '#api/constants/dashboard-resend-inboxes'
 import {
   DASHBOARD_COLLECTIONS,
@@ -18,7 +14,7 @@ import {
   listInboxes,
 } from '#api/lib/dashboard/inboxes'
 import { labelsCreate, labelsRemove, labelsUpdate } from '#api/lib/dashboard/labels'
-import { DashboardResendMade, resendFault, resendRoute } from '#api/lib/dashboard/resend-faults'
+import { DashboardResendMade, resendRoute } from '#api/lib/dashboard/resend-faults'
 import {
   cursorHere,
   resendCursorOf,
@@ -53,17 +49,12 @@ export const resendInboxRoutes = (): DashboardResendRoute[] => [
     inboxesCreate,
     async (request, call) => {
       const body = resendBody(request)
-      if (body.forwarding === true) {
-        throw resendFault(
-          DASHBOARD_RESEND_ERRORS.INVALID_PARAMETER,
-          dashboardResendUnsupported('forwarding'),
-        )
-      }
       const { id } = await call(
         resendFilled({
           address: body.email_address,
           name: resendGiven(body.name),
           fromName: resendGiven(body.from_name),
+          forwarding: resendGiven(body.forwarding),
         }),
       )
       return new DashboardResendMade({ object: DASHBOARD_RESEND_INBOX_OBJECTS.INBOX, id })

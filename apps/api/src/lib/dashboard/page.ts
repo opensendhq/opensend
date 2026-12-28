@@ -16,7 +16,7 @@ import type {
   DashboardListView,
   DashboardQuery,
   DashboardRemoved,
-  DashboardRowMatch,
+  DashboardRowsWanted,
   DashboardStore,
   DashboardWindowInput,
 } from '#api/types/interfaces/dashboard'
@@ -72,7 +72,7 @@ const spanOf = (
 export const rowPageOf = async <Name extends DashboardCollection>(
   store: DashboardStore,
   collection: Name,
-  match: DashboardRowMatch,
+  match: DashboardRowsWanted,
   { limit, offset, oldestFirst, after, before }: DashboardListInput,
 ): Promise<DashboardListView<DashboardRows[Name]>> => {
   if (after !== undefined && before !== undefined) {
@@ -103,6 +103,7 @@ export const pageOf = async <Name extends DashboardCollection, View>(
   input: DashboardListInput,
   filters: Record<string, string | undefined>,
   view: (row: DashboardRows[Name]) => View,
+  without?: readonly string[],
 ): Promise<DashboardListView<View>> => {
   const page = await rowPageOf(
     store,
@@ -112,6 +113,7 @@ export const pageOf = async <Name extends DashboardCollection, View>(
       filters: definedOnly(filters),
       search: input.q,
       ...spanOf(input, ports.now()),
+      without,
     },
     input,
   )

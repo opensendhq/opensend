@@ -3,7 +3,13 @@ import {
   DASHBOARD_INBOX_NAME_MAX,
 } from '@repo/api/constants/dashboard-inboxes'
 import type { DashboardInboxFieldsProps } from '@/types/interfaces/dashboard-inboxes'
-import { inboxDomainOf, inboxLocalFits, inboxStartTyped } from '@/lib/dashboard-inbox-address'
+import { DashboardInboxForwardField } from '@/components/dashboard/dashboard-inbox-forward-field'
+import {
+  inboxDomainOf,
+  inboxForwards,
+  inboxLocalFits,
+  inboxStartTyped,
+} from '@/lib/dashboard-inbox-address'
 import { DASHBOARD_INBOX_AT } from '@/constants/dashboard-inbox-copy'
 import { SearchSelect } from '@repo/ui/components/search-select'
 import { FieldError } from '@repo/ui/components/field'
@@ -19,6 +25,7 @@ export function DashboardInboxFields({ values, domains, onChange }: DashboardInb
   const addressId = `${formId}-address`
   const nameId = `${formId}-name`
   const senderId = `${formId}-sender`
+  const domain = inboxDomainOf(values, domains)
 
   return (
     <div className="grid gap-4" data-demo="create-fields">
@@ -42,9 +49,9 @@ export function DashboardInboxFields({ values, domains, onChange }: DashboardInb
             {DASHBOARD_INBOX_AT}
           </span>
           <SearchSelect
-            value={inboxDomainOf(values, domains) ?? ''}
-            onChange={(domain) => onChange({ ...values, domain })}
-            options={domains.map((name) => ({ value: name, label: name }))}
+            value={domain?.name ?? ''}
+            onChange={(name) => onChange({ ...values, domain: name })}
+            options={domains.map(({ name }) => ({ value: name, label: name }))}
             ariaLabel={m['dashboard.inboxes.domain']()}
             placeholder={m['dashboard.inboxes.domainPlaceholder']()}
             disabled={domains.length === 0}
@@ -57,6 +64,13 @@ export function DashboardInboxFields({ values, domains, onChange }: DashboardInb
           message={wrong ? m['dashboard.inboxes.addressWrong']() : undefined}
         />
       </div>
+      {domain && !domain.receives ? (
+        <DashboardInboxForwardField
+          domain={domain}
+          checked={inboxForwards(values, domain)}
+          onChange={(forwarding) => onChange({ ...values, forwarding })}
+        />
+      ) : null}
       <div className="grid gap-2">
         <Label htmlFor={nameId}>{m['dashboard.inboxes.name']()}</Label>
         <Input

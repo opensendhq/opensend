@@ -1,13 +1,13 @@
 import { DASHBOARD_LABEL_DOT_CLASS } from '@/constants/dashboard-inbox-copy'
 import { dashboardDayLabel } from '@/constants/dashboard-days'
 import { DASHBOARD_DAY_KEY_LENGTH } from '@/constants/dashboard-live'
-import type { DashboardInboxItem } from '@/types/interfaces/dashboard-inboxes'
+import type { DashboardBlockedItem, DashboardInboxItem } from '@/types/interfaces/dashboard-inboxes'
 import type { DashboardApiInboxLabel } from '@/types/types/dashboard-api'
 import { m } from '@repo/messages/paraglide/messages'
 import { DATA_CELL_KINDS, DATA_HIDE_BELOWS } from '@repo/ui/constants/ui'
 import { labelPaint } from '@repo/ui/lib/label-colors'
 import type { DataColumn, DataTableSlot } from '@repo/ui/types/types/ui'
-import { Plus, Tag } from '@phosphor-icons/react'
+import { Plus, Prohibit, Tag } from '@phosphor-icons/react'
 
 export const DASHBOARD_INBOX_COLUMNS = (): DataColumn<DashboardInboxItem>[] => [
   {
@@ -61,6 +61,30 @@ export const DASHBOARD_LABEL_COLUMNS = (): DataColumn<DashboardApiInboxLabel>[] 
     cell: (row) => dashboardDayLabel(row.createdAt.slice(0, DASHBOARD_DAY_KEY_LENGTH)),
   },
 ]
+
+export const DASHBOARD_BLOCKED_COLUMNS = (): DataColumn<DashboardBlockedItem>[] => [
+  {
+    id: 'sender',
+    header: m['dashboard.inbox.blockedColumns.sender'](),
+    kind: DATA_CELL_KINDS.PRIMARY,
+    width: 'w-full max-w-0 @md:w-1/2',
+    cell: (row) => <span className="block truncate">{row.id}</span>,
+  },
+  {
+    id: 'covers',
+    header: m['dashboard.inbox.blockedColumns.covers'](),
+    kind: DATA_CELL_KINDS.TEXT,
+    hideBelow: DATA_HIDE_BELOWS.MD,
+    cell: (row) =>
+      row.wholeDomain ? m['dashboard.inbox.blockedAll']() : m['dashboard.inbox.blockedOne'](),
+  },
+]
+
+export const DASHBOARD_BLOCKED_BLANK = (): DataTableSlot => ({
+  icon: Prohibit,
+  title: m['dashboard.inbox.blockedBlank.title'](),
+  description: m['dashboard.inbox.blockedBlank.description'](),
+})
 
 export const DASHBOARD_LABELS_BLANK = (onCreate: () => void): DataTableSlot => ({
   icon: Tag,

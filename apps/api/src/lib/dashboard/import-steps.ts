@@ -23,6 +23,8 @@ import {
   DASHBOARD_IMPORT_INBOX_HERE,
   DASHBOARD_IMPORT_INBOX_MAIL,
   DASHBOARD_IMPORT_INBOX_MAIL_NAME,
+  DASHBOARD_IMPORT_INBOX_FORWARD,
+  DASHBOARD_IMPORT_INBOX_NO_FORWARD,
   DASHBOARD_IMPORT_INBOX_NO_MODEL,
   DASHBOARD_IMPORT_KEY_NOTE,
   DASHBOARD_IMPORT_NAME_FIELD,
@@ -85,6 +87,7 @@ import { emailAddress } from '#api/lib/dashboard/email-input'
 import { importRefId } from '#api/lib/dashboard/import-refs'
 import { type DashboardError, dashboardErrorOf } from '#api/lib/dashboard/errors'
 import { domainNamed } from '#api/lib/dashboard/inbox-access'
+import { forwardPlaceFor } from '#api/lib/dashboard/inbox-forwarding'
 import { agentWorks } from '#api/lib/dashboard/inbox-join'
 import { inboxAt } from '#api/lib/dashboard/inbox-rows'
 import { inboxAdded, inboxesCreate } from '#api/lib/dashboard/inboxes'
@@ -298,16 +301,30 @@ const inboxMade = async (run: DashboardImportRun, inbox: DashboardSourceInbox): 
     skipped(run, resource, address, dashboardImportInboxDomain(domain))
     return ''
   }
-  const { labels, agent } = await run.source.inboxSettings(inbox.id)
+  const { labels, agent, forwarding } = await run.source.inboxSettings(inbox.id)
+  const forwards = forwarding && (await forwardPlaceFor(run.context, domain)) !== null
   const createdAt = run.ports.now()
   const start = { agent, early: true, labels: labels.map((label) => ({ ...label, createdAt })) }
   try {
     const made = await runDashboardMethod(
       { ...inboxesCreate, run: (context, input) => inboxAdded(context, input, start) },
       run.context,
-      { address, ...(name ? { name } : {}), ...(fromName ? { fromName } : {}) },
+      {
+        address,
+        ...(name ? { name } : {}),
+        ...(fromName ? { fromName } : {}),
+        ...(forwards ? { forwarding: true } : {}),
+      },
     )
     countOf(run, resource).created += 1
+    if (forwarding) {
+      warned(
+        run,
+        resource,
+        address,
+        forwards ? DASHBOARD_IMPORT_INBOX_FORWARD : DASHBOARD_IMPORT_INBOX_NO_FORWARD,
+      )
+    }
     if (agentWorks({ agent }) && !run.ports.model) {
       warned(run, resource, address, DASHBOARD_IMPORT_INBOX_NO_MODEL)
     }

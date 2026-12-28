@@ -90,6 +90,16 @@ export const DASHBOARD_CHAT_INPUT_MAX: number = 8_000
 
 export const DASHBOARD_CHAT_INPUT_LARGE: string = 'The input of a change is too large to keep.'
 
+export const DASHBOARD_CHAT_SHOWN_MAX: number = 30_000
+
+export const DASHBOARD_PREVIEW_LIST_CHARS: number = 1_500
+
+export const DASHBOARD_PREVIEW_TEXT_MAX: number = 2_000
+
+export const DASHBOARD_PREVIEW_CUT: string = '…'
+
+export const dashboardPreviewMore = (count: number): string => `and ${count} more`
+
 export const DASHBOARD_CHATS_KEPT: number = 50
 
 export const DASHBOARD_CHAT_UNTITLED: string = 'New chat'

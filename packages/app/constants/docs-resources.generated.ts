@@ -2177,7 +2177,7 @@ export const DOCS_RESOURCES: DashboardDocsResource[] = [
     "id": "imports",
     "namespace": "imports",
     "title": "Imports",
-    "summary": "Bring an account over from Resend: its domains, contacts, templates, webhooks and more, with a report of what came and what did not.",
+    "summary": "Bring an account over from Resend: its domains, contacts, templates, inboxes and more, with a report of what came and what did not.",
     "methods": [
       {
         "name": "imports.inspect",

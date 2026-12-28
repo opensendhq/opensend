@@ -359,6 +359,16 @@ export interface DashboardDocsLimit {
   values: Array<string | number>
 }
 
+export interface DashboardDocsInboxForwarding {
+  address: string
+  name: string
+  forwarding: boolean
+}
+
+export interface DashboardDocsInboxBlocking {
+  block: string[]
+}
+
 export interface DashboardDocsContactForm {
   from: string
   to: string

@@ -3,8 +3,16 @@ import {
   DASHBOARD_DRAFT_KINDS,
   DASHBOARD_DRAFT_OPEN_FIELD,
   DASHBOARD_DRAFT_STATES,
+  DASHBOARD_DRAFTS_MANY,
+  DASHBOARD_EMAIL_DIRECTION_FIELD,
+  DASHBOARD_FILED_FIELD,
+  DASHBOARD_INBOX_DIRECTIONS,
+  DASHBOARD_INBOX_FLAGS,
   DASHBOARD_INBOX_LEASE_MS,
+  DASHBOARD_LINK_HEAVY_FIELDS,
+  DASHBOARD_THREAD_DRAFTS_MAX,
   DASHBOARD_THREAD_ID_FIELD,
+  DASHBOARD_THREAD_ROWS_PER_STEP,
 } from '#api/constants/dashboard-inboxes'
 import {
   DASHBOARD_COLLECTIONS,
@@ -15,10 +23,15 @@ import {
 } from '#api/constants/dashboard-sets'
 import { afterwards } from '#api/lib/dashboard/afterwards'
 import { changedRow } from '#api/lib/dashboard/changed-row'
-import { notFound, refused, type DashboardError } from '#api/lib/dashboard/errors'
+import {
+  invalidBecause,
+  notFound,
+  refused,
+  type DashboardError,
+} from '#api/lib/dashboard/errors'
 import { draftTold } from '#api/lib/dashboard/inbox-events'
 import { filesFreed } from '#api/lib/dashboard/inbox-files'
-import { threadAt, threadEmails } from '#api/lib/dashboard/inbox-rows'
+import { threadAt } from '#api/lib/dashboard/inbox-rows'
 import { snippetOf } from '#api/lib/dashboard/mail-text'
 import { retried } from '#api/lib/dashboard/retried'
 import { movedOnAt } from '#api/lib/dashboard/row-text'
@@ -133,6 +146,26 @@ const replyReleased = async (
   )
 }
 
+const sentFilesSince = async (
+  store: DashboardStore,
+  { workspaceId, startedAt }: DashboardInboxDraftRow,
+  threadId: string,
+): Promise<DashboardInboxFile[] | null> => {
+  const sent = await store.rows(DASHBOARD_COLLECTIONS.INBOX_EMAILS, {
+    workspaceId,
+    filters: {
+      [DASHBOARD_THREAD_ID_FIELD]: threadId,
+      [DASHBOARD_EMAIL_DIRECTION_FIELD]: DASHBOARD_INBOX_DIRECTIONS.OUTBOUND,
+      [DASHBOARD_FILED_FIELD]: DASHBOARD_INBOX_FLAGS.YES,
+    },
+    since: startedAt - DASHBOARD_INBOX_LEASE_MS,
+    without: DASHBOARD_LINK_HEAVY_FIELDS,
+    limit: DASHBOARD_THREAD_ROWS_PER_STEP,
+    offset: 0,
+  })
+  return sent.length < DASHBOARD_THREAD_ROWS_PER_STEP ? sent.flatMap(({ files }) => files) : null
+}
+
 export const strayFilesFreed = (
   at: Pick<DashboardTeller, 'store' | 'ports'>,
   draft: DashboardInboxDraftRow,
@@ -141,13 +174,13 @@ export const strayFilesFreed = (
   afterwards(undefined, 'draft_files_freed', async () => {
     const { store, ports } = at
     const { workspaceId, inboxId, threadId } = draft
-    const [held, emails] = await Promise.all([
+    if (files.length === 0) return
+    const [held, sent] = await Promise.all([
       draftNow(at, draft),
-      threadId ? retried(ports, () => threadEmails(store, workspaceId, threadId)) : [],
+      threadId ? retried(ports, () => sentFilesSince(store, draft, threadId)) : [],
     ])
-    const named = new Set(
-      [...(held?.files ?? []), ...emails.flatMap((email) => email.files)].map(({ key }) => key),
-    )
+    if (!sent) return
+    const named = new Set([...(held?.files ?? []), ...sent].map(({ key }) => key))
     await filesFreed(
       store,
       ports,
@@ -226,6 +259,10 @@ export const draftAdded = async (
     throw housed && answered
       ? notFound(DASHBOARD_OBJECTS.THREAD_EMAIL, answered.link.id)
       : notFound(DASHBOARD_OBJECTS.INBOX, inbox.id)
+  }
+  if (thread && thread.drafts > DASHBOARD_THREAD_DRAFTS_MAX) {
+    await draftUndone(teller, inbox, made)
+    throw invalidBecause(DASHBOARD_DRAFTS_MANY)
   }
   await draftTold(
     teller,

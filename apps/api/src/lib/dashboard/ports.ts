@@ -117,6 +117,7 @@ export const dashboardPorts = (send: DashboardImageFetch = plainFetch): Dashboar
   deliverMany: null,
   mail: null,
   support: null,
+  forwardingDomain: null,
   domains: null,
   dns: null,
   release: null,
@@ -279,6 +280,7 @@ export const dashboardPortsFor = (env: DashboardEnv, store: DashboardStore): Das
   signUps: dashboardSignUpsOf(env),
   ...withKeptMail(platformPortsOf(dashboardPlatformFor(env, store), env, store), env, store),
   support: env.SUPPORT_EMAIL?.trim() || null,
+  forwardingDomain: env.FORWARDING_DOMAIN?.trim().toLowerCase() || null,
   apiUrl: env.API_URL ? env.API_URL.replace(TRAILING_SLASHES, '') : null,
   appUrl: env.APP_URL ? env.APP_URL.replace(TRAILING_SLASHES, '') : null,
   siteUrl:

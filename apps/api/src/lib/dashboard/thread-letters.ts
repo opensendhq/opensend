@@ -17,7 +17,8 @@ import {
 import { afterwards } from '#api/lib/dashboard/afterwards'
 import { emailSent } from '#api/lib/dashboard/emails'
 import { notFound, refused } from '#api/lib/dashboard/errors'
-import { forwardedBody, withoutFilePictures } from '#api/lib/dashboard/forward-body'
+import { lenientContentIds } from '#api/lib/dashboard/content-ids'
+import { forwardedBody } from '#api/lib/dashboard/forward-body'
 import { idempotent } from '#api/lib/dashboard/idempotency'
 import { inboundFileMetaOf, inboundFilesOf } from '#api/lib/dashboard/inbound-files'
 import { emailFilesOf, filesFreed, filesKept, filesNamed, filesRead } from '#api/lib/dashboard/inbox-files'
@@ -26,6 +27,13 @@ import { joiningBy, threadAt } from '#api/lib/dashboard/inbox-rows'
 import { threadEmailSummaryOf } from '#api/lib/dashboard/inbox-views'
 import type { threadEmailSummary } from '#api/lib/dashboard/inbox-views'
 import { refuseSandbox } from '#api/lib/dashboard/inbound'
+import {
+  inboxOfThread,
+  refuseUnlessReading,
+  threadNamed,
+} from '#api/lib/dashboard/inbox-access'
+import { refuseOtherDomain, senderDomainName } from '#api/lib/dashboard/sender'
+import { retried } from '#api/lib/dashboard/retried'
 import { tellerOf } from '#api/lib/dashboard/teller'
 import { inboxSenderOf, withoutRepeats } from '#api/lib/dashboard/thread-people'
 import { createLog } from '#api/lib/log'
@@ -39,7 +47,11 @@ import type {
   DashboardInboxRow,
   DashboardInboxThreadRow,
   DashboardLetterBody,
+  DashboardLetterCall,
+  DashboardLetterDone,
   DashboardLetterFile,
+  DashboardLetterReceipt,
+  DashboardLetterShown,
 } from '#api/types/interfaces/dashboard-inboxes'
 import type { z } from 'zod'
 
@@ -90,9 +102,11 @@ const newestArrived = async (
 
 export const emailInThread = async (
   context: DashboardContext,
-  thread: DashboardInboxThreadRow,
+  threadId: string,
   emailId: string | undefined,
 ): Promise<DashboardAnsweredEmail> => {
+  const thread = await threadNamed(context, threadId)
+  await refuseOtherDomain(context, async () => (await inboxOfThread(context, thread)).domain)
   const arrived =
     emailId === undefined && thread.lastArrivedAt !== null
       ? await newestArrived(context, thread)
@@ -160,20 +174,41 @@ const letterJoined = async (
   }
   await afterwards(undefined, 'inbox_letter_files', async () => {
     const known = new Set(letter.files.map(({ kept }) => kept?.id))
-    const link = await store.get(DASHBOARD_COLLECTIONS.INBOX_EMAILS, workspaceId, emailId)
+    const link = await retried(ports, () =>
+      store.get(DASHBOARD_COLLECTIONS.INBOX_EMAILS, workspaceId, emailId),
+    )
     const fresh = link ? [] : files.filter(({ id }) => !known.has(id))
     await filesFreed(store, ports, inbox, fresh)
   })
   return departureShown(inbox, email, joining, ports.now())
 }
 
+export const reachedBy = <Letter extends DashboardLetterShown>(letter: Letter): Letter => {
+  const [to = [], cc = [], bcc = []] = withoutRepeats(letter.to, letter.cc, letter.bcc)
+  if (to.length === 0) throw refused(DASHBOARD_REFUSALS.REPLY_NO_RECIPIENT)
+  return { ...letter, to, cc, bcc }
+}
+
+const withSafeIds = (letter: DashboardInboxLetter): DashboardInboxLetter => {
+  const given = letter.files.map(({ read }) => read.contentId ?? undefined)
+  const { html, ids } = lenientContentIds(letter.html ?? undefined, given)
+  return {
+    ...letter,
+    html: html ?? null,
+    files: letter.files.map(({ read, kept }, index) => {
+      const contentId = ids[index] ?? null
+      return { read: { ...read, contentId }, kept: kept ? { ...kept, contentId } : null }
+    }),
+  }
+}
+
 export const letterSent = async (
   context: DashboardContext,
   inbox: DashboardInboxRow,
-  letter: DashboardInboxLetter,
+  given: DashboardInboxLetter,
 ): Promise<DashboardInboxJoined> => {
-  const [to = [], cc = [], bcc = []] = withoutRepeats(letter.to, letter.cc, letter.bcc)
-  if (to.length === 0) throw refused(DASHBOARD_REFUSALS.REPLY_NO_RECIPIENT)
+  const letter = withSafeIds(reachedBy(given))
+  const { to, cc, bcc } = letter
   const email = await emailSent(
     context,
     {
@@ -198,18 +233,26 @@ export const letterSent = async (
 
 export const onceSent = async (
   context: DashboardContext,
-  call: string,
-  input: Record<string, unknown>,
-  work: (key: string | null) => Promise<DashboardInboxJoined>,
+  { name, input }: DashboardLetterCall,
+  work: (key: string | null) => Promise<DashboardLetterDone>,
 ): Promise<z.input<typeof threadEmailSummary>> => {
-  const guard = await idempotent<z.input<typeof threadEmailSummary>>(context, call, input)
-  if (guard.replayed) return guard.replayed
-  const { link, thread } = await work(guard.dedupe).catch(async (cause: unknown) => {
+  const guard = await idempotent<DashboardLetterReceipt<z.input<typeof threadEmailSummary>>>(
+    context,
+    name,
+    input,
+  )
+  if (guard.replayed) {
+    const { shown, forwards } = guard.replayed
+    if (forwards) refuseUnlessReading(context)
+    await refuseOtherDomain(context, () => senderDomainName(shown.from))
+    return shown
+  }
+  const { joined, forwards } = await work(guard.dedupe).catch(async (cause: unknown) => {
     await guard.drop()
     throw cause
   })
-  const shown = threadEmailSummaryOf(link, thread)
-  await guard.keep(shown)
+  const shown = threadEmailSummaryOf(joined.link, joined.thread)
+  await guard.keep({ shown, forwards })
   return shown
 }
 
@@ -256,9 +299,8 @@ export const forwardParts = async (
       })
     : link.files
   const { html, text } = original
-  const shown = withFiles || !html ? html : withoutFilePictures(html)
   return {
-    ...forwardedBody(link, note, { html: shown, text }),
+    ...(await forwardedBody(link, note, { html, text }, withFiles)),
     files: withFiles ? await originalFiles(context, files) : [],
   }
 }

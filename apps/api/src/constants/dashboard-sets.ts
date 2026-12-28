@@ -793,6 +793,7 @@ export const DASHBOARD_REFUSALS: DashboardRefusals = {
   INBOX_TAKEN: 'inbox_taken',
   INBOX_DOMAIN: 'inbox_domain',
   INBOX_LIMIT: 'inbox_limit',
+  FORWARDING_OFF: 'forwarding_off',
   LABEL_TAKEN: 'label_taken',
   LABEL_LIMIT: 'label_limit',
   LABEL_MISSING: 'label_missing',

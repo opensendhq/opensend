@@ -7396,6 +7396,7 @@ type InboundListOutputData struct {
 	Subject     string                       `json:"subject"`
 	Domain      string                       `json:"domain"`
 	Spam        bool                         `json:"spam"`
+	SenderCheck *string                      `json:"senderCheck"`
 	Size        int64                        `json:"size"`
 	Attachments int64                        `json:"attachments"`
 	Files       []InboundListOutputDataFiles `json:"files"`
@@ -7426,6 +7427,7 @@ type InboundGetOutput struct {
 	Subject     string                  `json:"subject"`
 	Domain      string                  `json:"domain"`
 	Spam        bool                    `json:"spam"`
+	SenderCheck *string                 `json:"senderCheck"`
 	Size        int64                   `json:"size"`
 	Attachments int64                   `json:"attachments"`
 	Files       []InboundGetOutputFiles `json:"files"`
@@ -7503,6 +7505,7 @@ type InboundUpdateOutput struct {
 	Subject     string                     `json:"subject"`
 	Domain      string                     `json:"domain"`
 	Spam        bool                       `json:"spam"`
+	SenderCheck *string                    `json:"senderCheck"`
 	Size        int64                      `json:"size"`
 	Attachments int64                      `json:"attachments"`
 	Files       []InboundUpdateOutputFiles `json:"files"`
@@ -7532,26 +7535,29 @@ type InboundRemoveOutput struct {
 }
 
 type InboxesCreateInput struct {
-	Address  string  `json:"address"`
-	Name     *string `json:"name,omitzero"`
-	FromName *string `json:"fromName,omitzero"`
+	Address    string  `json:"address"`
+	Name       *string `json:"name,omitzero"`
+	FromName   *string `json:"fromName,omitzero"`
+	Forwarding *bool   `json:"forwarding,omitzero"`
 }
 
 type InboxesCreateOutput struct {
-	Object         string                      `json:"object"`
-	ID             string                      `json:"id"`
-	Address        string                      `json:"address"`
-	Name           string                      `json:"name"`
-	FromName       *string                     `json:"fromName"`
-	Unread         int64                       `json:"unread"`
-	LastReceivedAt *string                     `json:"lastReceivedAt"`
-	CreatedAt      string                      `json:"createdAt"`
-	UpdatedAt      string                      `json:"updatedAt"`
-	DomainID       *string                     `json:"domainId"`
-	Receiving      bool                        `json:"receiving"`
-	Drafts         int64                       `json:"drafts"`
-	Labels         []InboxesCreateOutputLabels `json:"labels"`
-	Agent          InboxesCreateOutputAgent    `json:"agent"`
+	Object           string                      `json:"object"`
+	ID               string                      `json:"id"`
+	Address          string                      `json:"address"`
+	Name             string                      `json:"name"`
+	FromName         *string                     `json:"fromName"`
+	Unread           int64                       `json:"unread"`
+	LastReceivedAt   *string                     `json:"lastReceivedAt"`
+	CreatedAt        string                      `json:"createdAt"`
+	UpdatedAt        string                      `json:"updatedAt"`
+	DomainID         *string                     `json:"domainId"`
+	Receiving        bool                        `json:"receiving"`
+	ReceivingAddress *string                     `json:"receivingAddress"`
+	Blocked          []string                    `json:"blocked"`
+	Drafts           int64                       `json:"drafts"`
+	Labels           []InboxesCreateOutputLabels `json:"labels"`
+	Agent            InboxesCreateOutputAgent    `json:"agent"`
 }
 
 type InboxesCreateOutputLabels struct {
@@ -7566,6 +7572,7 @@ type InboxesCreateOutputAgent struct {
 	Instructions *string  `json:"instructions"`
 	Tone         *string  `json:"tone"`
 	Actions      []string `json:"actions"`
+	PausedUntil  *string  `json:"pausedUntil"`
 }
 
 type InboxesListInput struct {
@@ -7600,20 +7607,22 @@ func (page *InboxesListOutput) listPage() listPage[InboxesListOutputData] {
 }
 
 type InboxesGetOutput struct {
-	Object         string                   `json:"object"`
-	ID             string                   `json:"id"`
-	Address        string                   `json:"address"`
-	Name           string                   `json:"name"`
-	FromName       *string                  `json:"fromName"`
-	Unread         int64                    `json:"unread"`
-	LastReceivedAt *string                  `json:"lastReceivedAt"`
-	CreatedAt      string                   `json:"createdAt"`
-	UpdatedAt      string                   `json:"updatedAt"`
-	DomainID       *string                  `json:"domainId"`
-	Receiving      bool                     `json:"receiving"`
-	Drafts         int64                    `json:"drafts"`
-	Labels         []InboxesGetOutputLabels `json:"labels"`
-	Agent          InboxesGetOutputAgent    `json:"agent"`
+	Object           string                   `json:"object"`
+	ID               string                   `json:"id"`
+	Address          string                   `json:"address"`
+	Name             string                   `json:"name"`
+	FromName         *string                  `json:"fromName"`
+	Unread           int64                    `json:"unread"`
+	LastReceivedAt   *string                  `json:"lastReceivedAt"`
+	CreatedAt        string                   `json:"createdAt"`
+	UpdatedAt        string                   `json:"updatedAt"`
+	DomainID         *string                  `json:"domainId"`
+	Receiving        bool                     `json:"receiving"`
+	ReceivingAddress *string                  `json:"receivingAddress"`
+	Blocked          []string                 `json:"blocked"`
+	Drafts           int64                    `json:"drafts"`
+	Labels           []InboxesGetOutputLabels `json:"labels"`
+	Agent            InboxesGetOutputAgent    `json:"agent"`
 }
 
 type InboxesGetOutputLabels struct {
@@ -7628,12 +7637,16 @@ type InboxesGetOutputAgent struct {
 	Instructions *string  `json:"instructions"`
 	Tone         *string  `json:"tone"`
 	Actions      []string `json:"actions"`
+	PausedUntil  *string  `json:"pausedUntil"`
 }
 
 type InboxesUpdateInput struct {
-	Name     *string                  `json:"name,omitzero"`
-	FromName Nullable[string]         `json:"fromName,omitzero"`
-	Agent    *InboxesUpdateInputAgent `json:"agent,omitzero"`
+	Name       *string                  `json:"name,omitzero"`
+	FromName   Nullable[string]         `json:"fromName,omitzero"`
+	Agent      *InboxesUpdateInputAgent `json:"agent,omitzero"`
+	Forwarding *bool                    `json:"forwarding,omitzero"`
+	Block      []string                 `json:"block,omitzero"`
+	Unblock    []string                 `json:"unblock,omitzero"`
 }
 
 type InboxesUpdateInputAgent struct {
@@ -7643,20 +7656,22 @@ type InboxesUpdateInputAgent struct {
 }
 
 type InboxesUpdateOutput struct {
-	Object         string                      `json:"object"`
-	ID             string                      `json:"id"`
-	Address        string                      `json:"address"`
-	Name           string                      `json:"name"`
-	FromName       *string                     `json:"fromName"`
-	Unread         int64                       `json:"unread"`
-	LastReceivedAt *string                     `json:"lastReceivedAt"`
-	CreatedAt      string                      `json:"createdAt"`
-	UpdatedAt      string                      `json:"updatedAt"`
-	DomainID       *string                     `json:"domainId"`
-	Receiving      bool                        `json:"receiving"`
-	Drafts         int64                       `json:"drafts"`
-	Labels         []InboxesUpdateOutputLabels `json:"labels"`
-	Agent          InboxesUpdateOutputAgent    `json:"agent"`
+	Object           string                      `json:"object"`
+	ID               string                      `json:"id"`
+	Address          string                      `json:"address"`
+	Name             string                      `json:"name"`
+	FromName         *string                     `json:"fromName"`
+	Unread           int64                       `json:"unread"`
+	LastReceivedAt   *string                     `json:"lastReceivedAt"`
+	CreatedAt        string                      `json:"createdAt"`
+	UpdatedAt        string                      `json:"updatedAt"`
+	DomainID         *string                     `json:"domainId"`
+	Receiving        bool                        `json:"receiving"`
+	ReceivingAddress *string                     `json:"receivingAddress"`
+	Blocked          []string                    `json:"blocked"`
+	Drafts           int64                       `json:"drafts"`
+	Labels           []InboxesUpdateOutputLabels `json:"labels"`
+	Agent            InboxesUpdateOutputAgent    `json:"agent"`
 }
 
 type InboxesUpdateOutputLabels struct {
@@ -7671,6 +7686,7 @@ type InboxesUpdateOutputAgent struct {
 	Instructions *string  `json:"instructions"`
 	Tone         *string  `json:"tone"`
 	Actions      []string `json:"actions"`
+	PausedUntil  *string  `json:"pausedUntil"`
 }
 
 type InboxesRemoveOutput struct {
@@ -7853,6 +7869,7 @@ type ThreadsGetOutputOpenDraftsAttachments struct {
 	ContentID   *string `json:"contentId"`
 	DownloadURL *string `json:"downloadUrl"`
 	InlineURL   *string `json:"inlineUrl"`
+	Reason      *string `json:"reason"`
 }
 
 type ThreadsEmailsInput struct {
@@ -7879,6 +7896,8 @@ type ThreadsEmailsOutputData struct {
 	Cc          []string                             `json:"cc"`
 	Bcc         []string                             `json:"bcc"`
 	ReplyTo     []string                             `json:"replyTo"`
+	SenderCheck *string                              `json:"senderCheck"`
+	Newcomer    bool                                 `json:"newcomer"`
 	Subject     string                               `json:"subject"`
 	MessageID   *string                              `json:"messageId"`
 	Read        bool                                 `json:"read"`
@@ -7901,6 +7920,7 @@ type ThreadsEmailsOutputDataAttachments struct {
 	ContentID   *string `json:"contentId"`
 	DownloadURL *string `json:"downloadUrl"`
 	InlineURL   *string `json:"inlineUrl"`
+	Reason      *string `json:"reason"`
 }
 
 func (page *ThreadsEmailsOutput) listPage() listPage[ThreadsEmailsOutputData] {
@@ -7938,6 +7958,8 @@ type ThreadsReplyOutput struct {
 	Cc          []string                        `json:"cc"`
 	Bcc         []string                        `json:"bcc"`
 	ReplyTo     []string                        `json:"replyTo"`
+	SenderCheck *string                         `json:"senderCheck"`
+	Newcomer    bool                            `json:"newcomer"`
 	Subject     string                          `json:"subject"`
 	MessageID   *string                         `json:"messageId"`
 	Read        bool                            `json:"read"`
@@ -7988,6 +8010,8 @@ type ThreadsForwardOutput struct {
 	Cc          []string                          `json:"cc"`
 	Bcc         []string                          `json:"bcc"`
 	ReplyTo     []string                          `json:"replyTo"`
+	SenderCheck *string                           `json:"senderCheck"`
+	Newcomer    bool                              `json:"newcomer"`
 	Subject     string                            `json:"subject"`
 	MessageID   *string                           `json:"messageId"`
 	Read        bool                              `json:"read"`
@@ -8134,6 +8158,7 @@ type DraftsCreateOutputAttachments struct {
 	ContentID   *string `json:"contentId"`
 	DownloadURL *string `json:"downloadUrl"`
 	InlineURL   *string `json:"inlineUrl"`
+	Reason      *string `json:"reason"`
 }
 
 type DraftsListInput struct {
@@ -8216,6 +8241,7 @@ type DraftsGetOutputAttachments struct {
 	ContentID   *string `json:"contentId"`
 	DownloadURL *string `json:"downloadUrl"`
 	InlineURL   *string `json:"inlineUrl"`
+	Reason      *string `json:"reason"`
 }
 
 type DraftsUpdateInput struct {
@@ -8261,6 +8287,7 @@ type DraftsUpdateOutputAttachments struct {
 	ContentID   *string `json:"contentId"`
 	DownloadURL *string `json:"downloadUrl"`
 	InlineURL   *string `json:"inlineUrl"`
+	Reason      *string `json:"reason"`
 }
 
 type DraftsRemoveOutput struct {
@@ -8285,6 +8312,8 @@ type DraftsSendOutput struct {
 	Cc          []string                      `json:"cc"`
 	Bcc         []string                      `json:"bcc"`
 	ReplyTo     []string                      `json:"replyTo"`
+	SenderCheck *string                       `json:"senderCheck"`
+	Newcomer    bool                          `json:"newcomer"`
 	Subject     string                        `json:"subject"`
 	MessageID   *string                       `json:"messageId"`
 	Read        bool                          `json:"read"`
@@ -8798,5 +8827,6 @@ type AskSendOutputProposal struct {
 	Description string           `json:"description"`
 	Effect      string           `json:"effect"`
 	Input       map[string]any   `json:"input"`
+	Shown       map[string]any   `json:"shown,omitzero"`
 	Batch       []map[string]any `json:"batch,omitzero"`
 }

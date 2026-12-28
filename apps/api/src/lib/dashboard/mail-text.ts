@@ -4,6 +4,7 @@ import {
   DASHBOARD_THREAD_EXCERPT_MAX,
   DASHBOARD_THREAD_FORWARD_PREFIX,
   DASHBOARD_THREAD_FORWARDED,
+  DASHBOARD_THREAD_REFERENCES_CHARS,
   DASHBOARD_THREAD_REFERENCES_MAX,
   DASHBOARD_THREAD_REPLIED,
   DASHBOARD_THREAD_REPLY_MARK,
@@ -205,11 +206,21 @@ export const forwardedSubject = (subject: string): string =>
     ? subject.trim()
     : `${DASHBOARD_THREAD_FORWARD_PREFIX}${subject}`.trim()
 
+export const itemsWithin = (items: readonly string[], most: number): string[] => {
+  let room = most
+  const end = items.findIndex((item) => {
+    room -= item.length
+    return room < 0
+  })
+  return end < 0 ? [...items] : items.slice(0, end)
+}
+
 export const messageIdsIn = (header: string): string[] => {
-  const ids = [...new Set(header.match(DASHBOARD_MESSAGE_ID) ?? [])]
-  return ids.length > DASHBOARD_THREAD_REFERENCES_MAX
-    ? [...ids.slice(0, 1), ...ids.slice(1 - DASHBOARD_THREAD_REFERENCES_MAX)]
-    : ids
+  const [first, ...later] = new Set(header.match(DASHBOARD_MESSAGE_ID) ?? [])
+  if (!first) return []
+  const newest = later.slice(1 - DASHBOARD_THREAD_REFERENCES_MAX).toReversed()
+  const kept = itemsWithin(newest, DASHBOARD_THREAD_REFERENCES_CHARS - first.length)
+  return [first, ...kept.toReversed()]
 }
 
 export const threadIdIn = (references: readonly string[]): string | null => {

@@ -33,6 +33,20 @@ export const DASHBOARD_ASK_NOT_FORGOTTEN = (): string => m['dashboard.ask.notFor
 
 export const DASHBOARD_ASK_VALUE_SHORT: number = 28
 
+export const DASHBOARD_ASK_SENDER_FIELD: string = 'senderCheck'
+
+export const DASHBOARD_ASK_LAST_FIELDS: string[] = ['id', 'email', 'label', 'note', 'updatedAt']
+
+export const DASHBOARD_ASK_ACRONYMS: ReadonlyMap<string, string> = new Map([
+  ['api', 'API'],
+  ['dns', 'DNS'],
+  ['html', 'HTML'],
+  ['id', 'ID'],
+  ['ids', 'IDs'],
+  ['ip', 'IP'],
+  ['url', 'URL'],
+])
+
 export const DASHBOARD_ASK_VALUE_EMPTY = (): string => m['dashboard.ask.valueEmpty']()
 
 export const DASHBOARD_ASK_ROWS_CLASS: string = 'max-h-80'

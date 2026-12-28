@@ -9,11 +9,12 @@ import { DotsThree, TextT, Warning } from '@phosphor-icons/react'
 import { EMPTY_SLOT_SIZES, NOTICE_TEXT_CLASS, STATUS_TONES } from '@repo/ui/constants/ui'
 import { EmptySlot } from '@repo/ui/components/empty-slot'
 import { PageLink } from '@repo/ui/components/page-link'
-import { threadEmailPath } from '@/lib/dashboard-thread-email'
+import { filesListed, threadEmailPath } from '@/lib/dashboard-thread-email'
+import { DASHBOARD_SENDER_CHECKS } from '@repo/api/constants/dashboard-inbound'
+import { bareAddressOf } from '@repo/api/mail-address'
 import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
 import { Notice } from '@repo/ui/components/notice'
-import { isShownIn } from '@/lib/dashboard-letters'
 import { useMemo, useState } from 'react'
 
 export function DashboardThreadBody({ email, subject }: DashboardThreadBodyProps) {
@@ -29,10 +30,20 @@ export function DashboardThreadBody({ email, subject }: DashboardThreadBodyProps
     [html, attachments],
   )
   const shown = whole ? null : own
-  const files = attachments.filter(({ contentId }) => !isShownIn(contentId, html ?? ''))
+  const files = filesListed(attachments, html ?? '')
+  const doubted = email.senderCheck === DASHBOARD_SENDER_CHECKS.FAILED
 
   return (
     <div className="border-t">
+      {doubted ? (
+        <div className="p-4 pb-0">
+          <Notice tone={STATUS_TONES.WARN} icon={Warning}>
+            <span className={NOTICE_TEXT_CLASS}>
+              {m['dashboard.sender.failedNotice']({ address: bareAddressOf(email.from) })}
+            </span>
+          </Notice>
+        </div>
+      ) : null}
       {email.bodyReason ? (
         <div className="p-4">
           {email.bodyReason === DASHBOARD_THREAD_BODY_LEFT_OUT ? (
@@ -60,7 +71,10 @@ export function DashboardThreadBody({ email, subject }: DashboardThreadBodyProps
           inlineImages={pictures}
         />
       ) : text ? (
-        <p className="max-w-prose p-4 text-sm leading-6 [overflow-wrap:anywhere] whitespace-pre-wrap">
+        <p
+          data-private
+          className="max-w-prose p-4 text-sm leading-6 [overflow-wrap:anywhere] whitespace-pre-wrap"
+        >
           {shown ?? text}
         </p>
       ) : email.bodyReason ? null : (

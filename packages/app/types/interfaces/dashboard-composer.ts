@@ -6,6 +6,7 @@ import type {
 import type {
   DashboardApiDraft,
   DashboardApiInboxSummary,
+  DashboardApiThreadEmail,
   DashboardApiThreadFile,
 } from '@/types/types/dashboard-api'
 import type {
@@ -70,7 +71,7 @@ export interface DashboardComposerHandle {
 export interface DashboardComposerProps {
   inbox: Pick<DashboardApiInboxSummary, 'id' | 'address' | 'fromName'>
   start: DashboardComposerStart
-  forwarded?: DashboardApiThreadFile[]
+  answered?: DashboardApiThreadEmail
   onDraft?: (id: string) => void
   onSent: () => void
   onClose: () => void
@@ -80,12 +81,12 @@ export interface DashboardComposerProps {
 export interface DashboardComposerFormProps {
   inbox: DashboardComposerProps['inbox']
   start: DashboardComposerStart
-  forwarded: DashboardComposerProps['forwarded']
+  answered: DashboardComposerProps['answered']
   composer: DashboardComposerState
 }
 
 export interface DashboardComposerForwardedProps {
-  files: DashboardComposerProps['forwarded']
+  files: DashboardApiThreadFile[] | undefined
   along: boolean
   disabled: boolean
   onChange: (along: boolean) => void

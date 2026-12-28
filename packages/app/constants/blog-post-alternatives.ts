@@ -48,7 +48,7 @@ export const BLOG_POST_ALTERNATIVES: BlogPost = {
   description: () =>
     'Seven alternatives to Resend, compared on what matters when you move: open source or not, self-hosting, marketing email, receiving, and what delivers the mail.',
   published: '2026-12-05',
-  updated: '2026-12-27',
+  updated: '2026-12-28',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topics: [BLOG_TOPIC_IDS.COMPARISONS, BLOG_TOPIC_IDS.RESEND],
   tags: [BLOG_TAG_IDS.EMAIL_API, BLOG_TAG_IDS.PRICING, BLOG_TAG_IDS.SELF_HOSTING],

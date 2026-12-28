@@ -541,6 +541,9 @@ Activity, and each event on a page of its own at `/activity/:id`.
   the visit of the page), the device and network, and what the same person did in the half hour
   before and after it, up to fifteen each way (`ADMIN_ACTIVITY_AROUND_MS`,
   `ADMIN_ACTIVITY_AROUND_MAX`).
+- **Mail.** What a person clicked is named by the label it shows, and the text of an email, a thread or a
+  draft is left out of it (`data-private`, `docs/dashboard.md`, Activity). The subject and the people of
+  the row they opened are there.
 - **Secrets.** The product hides a value named like a secret before an event is written, and the
   admin hides any such field of an action's input once more when it reads one (`hiddenIn` in
   `lib/admin/activity.ts`), so an event written by an older version shows none either. The

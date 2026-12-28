@@ -210,6 +210,11 @@ export interface DashboardToolContent {
   text: string
 }
 
+export interface DashboardToolPreview {
+  pinned: Record<string, unknown>
+  shown: Record<string, unknown>
+}
+
 export interface DashboardToolResult {
   content: DashboardToolContent[]
   structuredContent?: unknown

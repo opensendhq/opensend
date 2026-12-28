@@ -19,7 +19,8 @@ import type {
 } from '@/types/types/dashboard-threads'
 import type { DashboardThreadTrail } from '@/types/interfaces/dashboard-threads'
 import type { DashboardRowAction } from '@/types/interfaces/dashboard-live'
-import type { BulkActionOption } from '@repo/ui/types/interfaces/ui'
+import type { DashboardSenderCheck } from '@repo/api/types/types/dashboard-inbound'
+import type { BadgeProps, BulkActionOption } from '@repo/ui/types/interfaces/ui'
 import type { Icon } from '@phosphor-icons/react'
 import type { ReactNode, RefObject } from 'react'
 
@@ -48,6 +49,21 @@ export interface DashboardThreadEmailProps {
   onToggle: () => void
 }
 
+export interface DashboardSenderProps {
+  person: string
+  whole?: boolean
+}
+
+export interface DashboardSenderLook {
+  badge: BadgeProps['variant']
+  hint: () => string
+}
+
+export interface DashboardSenderMarksProps {
+  check: DashboardSenderCheck | null
+  newcomer?: boolean
+}
+
 export interface DashboardThreadBodyProps {
   email: DashboardApiThreadEmail
   subject: string
@@ -63,6 +79,10 @@ export interface DashboardThreadDraftProps {
   when: string
   onOpen: () => void
   onDiscard: () => void
+}
+
+export interface DashboardThreadMoreDraftsProps {
+  thread: Pick<DashboardApiThread, 'inboxId' | 'drafts' | 'openDrafts'>
 }
 
 export interface DashboardThreadNotesProps {
@@ -131,6 +151,8 @@ export interface DashboardThreadActionsMenuProps {
   unwritable: string | undefined
   onReplyAll: (() => void) | null
   onForward: (() => void) | null
+  onBlock: (() => void) | null
+  onUnblock: (() => void) | null
   onAct: (act: DashboardThreadAct) => void
   onMenu: (menu: DashboardThreadMenu) => void
 }
@@ -143,7 +165,9 @@ export interface DashboardThreadStepsProps {
 
 export interface DashboardThreadPlaceNoticeProps {
   thread: DashboardApiThread
+  blocked: string | null
   onEdit: (edit: DashboardThreadEdit) => void
+  onUnblock: () => void
 }
 
 export interface DashboardInboxCrumbsProps {

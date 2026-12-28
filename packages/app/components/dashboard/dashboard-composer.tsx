@@ -16,7 +16,7 @@ export function DashboardComposer({ ref, ...props }: DashboardComposerProps) {
       <DashboardComposerForm
         inbox={props.inbox}
         start={props.start}
-        forwarded={props.forwarded}
+        answered={props.answered}
         composer={composer}
       />
       <DashboardDraftRemoveDialog

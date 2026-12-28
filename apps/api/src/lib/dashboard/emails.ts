@@ -54,7 +54,11 @@ import {
   pageInput,
   windowInput,
 } from '#api/lib/dashboard/schemas'
-import { DASHBOARD_EMAIL_SENT_DETAIL, DASHBOARD_LIMIT_IDS } from '#api/constants/dashboard'
+import {
+  DASHBOARD_BODY_FIELDS,
+  DASHBOARD_EMAIL_SENT_DETAIL,
+  DASHBOARD_LIMIT_IDS,
+} from '#api/constants/dashboard'
 import { DASHBOARD_REFUSAL_DETAILS } from '#api/constants/dashboard-refusals'
 import { DASHBOARD_TOOL_EMAILS } from '#api/constants/dashboard-surfaces'
 import type { DashboardHandOver } from '#api/types/interfaces/dashboard-images'
@@ -85,6 +89,7 @@ import { idempotent } from '#api/lib/dashboard/idempotency'
 import { sentJoined, sentJoinedMany } from '#api/lib/dashboard/inbox-join'
 import { joiningBy, threadIdOfEmail } from '#api/lib/dashboard/inbox-rows'
 import { retried } from '#api/lib/dashboard/retried'
+import { refuseOtherDomain } from '#api/lib/dashboard/sender'
 import { sentRowsKept } from '#api/lib/dashboard/sent-rows'
 import {
   settleEmails,
@@ -293,6 +298,12 @@ const emailRowOf = async (context: DashboardContext, id: string): Promise<Dashbo
   return row
 }
 
+const emailWithin = async (context: DashboardContext, id: string): Promise<DashboardEmailRow> => {
+  const reading = begun(emailRowOf(context, id))
+  await refuseOtherDomain(context, async () => (await reading).domain)
+  return reading
+}
+
 const emailTold = (
   context: DashboardContext,
   type: DashboardWebhookEvent,
@@ -460,7 +471,7 @@ export const emailSent = async (
     : null
   if (held) return held
   const guard = await idempotent<DashboardEmailReceipt>(context, DASHBOARD_CALLS.SEND, input)
-  if (guard.replayed) return emailRowOf(context, guard.replayed.id)
+  if (guard.replayed) return emailWithin(context, guard.replayed.id)
   try {
     const { workspace, draft } = await drafting
     const { email } = draft.letter
@@ -711,12 +722,7 @@ const scheduledRowOf = async (
   context: DashboardContext,
   id: string,
 ): Promise<DashboardEmailRow> => {
-  const { domainId, workspaceId } = context.actor
-  const [row, own] = await Promise.all([
-    emailRowOf(context, id),
-    domainId ? context.store.get(DASHBOARD_COLLECTIONS.DOMAINS, workspaceId, domainId) : null,
-  ])
-  if (domainId && own?.name !== row.domain) throw refused(DASHBOARD_REFUSALS.KEY_DOMAIN)
+  const row = await emailWithin(context, id)
   if (row.status !== DASHBOARD_EMAIL_STATUSES.SCHEDULED) {
     throw refused(DASHBOARD_REFUSALS.EMAIL_NOT_SCHEDULED)
   }
@@ -833,6 +839,7 @@ export const listEmails = (context: DashboardContext, input: z.output<typeof ema
       mode: context.actor.mode === DASHBOARD_MODES.TEST ? DASHBOARD_MODES.TEST : input.mode,
     },
     emailSummaryOf,
+    DASHBOARD_BODY_FIELDS,
   )
 
 export const emailsSend = defineDashboardMethod({

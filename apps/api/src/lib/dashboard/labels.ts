@@ -23,7 +23,9 @@ import { inboxLabelOf, inboxLabelView } from '#api/lib/dashboard/inbox-views'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { removedOf } from '#api/lib/dashboard/page'
 import { removedView } from '#api/lib/dashboard/schemas'
+import { mayReadMail } from '#api/lib/dashboard/tool-preview'
 import type { DashboardContext } from '#api/types/interfaces/dashboard'
+import type { DashboardToolPreview } from '#api/types/interfaces/dashboard-surfaces'
 import type { DashboardInboxLabel, DashboardInboxRow } from '#api/types/interfaces/dashboard-inboxes'
 import type { z } from 'zod'
 
@@ -109,6 +111,19 @@ export const updateLabel = async (
   return inboxLabelOf(shown)
 }
 
+export const removeLabelPreview = async (
+  context: DashboardContext,
+  { id, label: labelId }: z.output<typeof byLabel>,
+): Promise<DashboardToolPreview> => {
+  const { labels, address } = await inboxNamed(context, id)
+  const held = labels.find((label) => label.id === labelId)
+  if (!held) throw notFound(DASHBOARD_OBJECTS.INBOX_LABEL, labelId)
+  return {
+    pinned: {},
+    shown: mayReadMail(context) ? { name: held.name, inbox: address } : {},
+  }
+}
+
 export const removeLabel = async (
   context: DashboardContext,
   { id, label: labelId }: z.output<typeof byLabel>,
@@ -165,5 +180,6 @@ export const labelsRemove = defineDashboardMethod({
   input: byLabel,
   output: removedView,
   sample: { id: 'inb_01', label: 'lbl_01' },
+  asToolPreview: removeLabelPreview,
   run: removeLabel,
 })

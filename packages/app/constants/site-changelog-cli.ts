@@ -16,7 +16,7 @@ export const SITE_CLI_MCP_SERVER_VERSION: string = '0.4.0'
 
 export const SITE_CHANGELOG_CLI: SiteChangelogRelease[] = [
   {
-    date: '2026-12-27',
+    date: '2026-12-28',
     version: '1.6.0',
     title: () => m['site.changelog.releases.cli160Title'](),
     summary: () => m['site.changelog.releases.cli160Summary'](),
@@ -51,6 +51,20 @@ export const SITE_CHANGELOG_CLI: SiteChangelogRelease[] = [
       },
       {
         kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.cliInboxForwardingLead'](),
+        line: () => m['site.changelog.notes.cliInboxForwardingLine'](),
+        to: SITE_CHANGELOG_INBOX_DOCS,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.cliInboxBlockLead'](),
+        line: () => m['site.changelog.notes.cliInboxBlockLine'](),
+        to: SITE_CHANGELOG_INBOX_DOCS,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
         area: SITE_CHANGELOG_AREAS.DEVELOPERS,
         lead: () =>
           m['site.changelog.notes.inboxEventsLead']({ count: SITE_CHANGELOG_INBOX_EVENT_COUNT }),
@@ -63,6 +77,13 @@ export const SITE_CHANGELOG_CLI: SiteChangelogRelease[] = [
         lead: () => m['site.changelog.notes.inboxImportLead'](),
         line: () => m['site.changelog.notes.cliInboxImportLine'](),
         to: docs('resend'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.AGENTS,
+        lead: () => m['site.changelog.notes.cliAskShownLead'](),
+        line: () => m['site.changelog.notes.cliAskShownLine'](),
+        to: docs('cli'),
       },
     ],
   },

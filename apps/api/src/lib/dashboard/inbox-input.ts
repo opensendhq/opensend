@@ -1,4 +1,7 @@
 import {
+  DASHBOARD_BLOCKED_DOMAIN,
+  DASHBOARD_BLOCKED_MAX,
+  DASHBOARD_BLOCKED_SHAPE,
   DASHBOARD_INBOX_ACTIONS,
   DASHBOARD_INBOX_FROM_NAME,
   DASHBOARD_INBOX_FROM_NAME_MAX,
@@ -64,6 +67,21 @@ export const inboxAgentInput = z.object({
       'Everything it may do. It never sends: an answer or a forward waits as a draft. An empty list turns it off.',
     ),
 })
+
+export const blockedSenders = z
+  .array(
+    z
+      .string()
+      .trim()
+      .toLowerCase()
+      .max(EMAIL_ADDRESS_MAX)
+      .refine(
+        (entry) =>
+          DASHBOARD_BLOCKED_DOMAIN.test(entry) || emailAddress.safeParse(entry).success,
+        DASHBOARD_BLOCKED_SHAPE,
+      ),
+  )
+  .max(DASHBOARD_BLOCKED_MAX)
 
 export const labelName = z.string().trim().min(1).max(DASHBOARD_LABEL_NAME_MAX)
 

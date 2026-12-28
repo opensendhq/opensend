@@ -69,6 +69,8 @@ const pathOf = (field: string): string => {
 
 const fieldSql = (field: string): string => `json_extract(data, ${pathOf(field)}) = ?`
 
+const atMostSql = (field: string): string => `json_extract(data, ${pathOf(field)}) <= ?`
+
 const amongSql = (field: string): string =>
   `json_extract(data, ${pathOf(field)}) IN ${DASHBOARD_SQL.LISTED}`
 
@@ -104,6 +106,10 @@ const matchOf = (
   for (const [field, value] of Object.entries(query.filters ?? {})) {
     parts.push(fieldSql(field))
     values.push(value)
+  }
+  for (const [field, most] of Object.entries(query.atMost ?? {})) {
+    parts.push(atMostSql(field))
+    values.push(most)
   }
   const search = query.search?.trim().toLowerCase()
   if (search) {
@@ -159,6 +165,15 @@ const cursorOf = (
     backwards,
   }
 }
+
+const rowsSql = (without: readonly string[] = []): string =>
+  without.length === 0
+    ? DASHBOARD_SQL.ROWS
+    : [
+        DASHBOARD_SQL.ROWS_WITHOUT,
+        ...without.map((field) => `, ${pathOf(field)}, NULL`),
+        DASHBOARD_SQL.ROWS_WITHOUT_FROM,
+      ].join('')
 
 const countSql = (path: string): string =>
   `COALESCE(json_extract(dashboard_rows.data, ${pathOf(path)}), 0) + ?`
@@ -343,7 +358,7 @@ const rawStore = (db: DashboardSqlDatabase): DashboardStore => {
     return {
       match,
       statement: db
-        .prepare(`${DASHBOARD_SQL.ROWS}${where}${order}`)
+        .prepare(`${rowsSql(query.without)}${where}${order}`)
         .bind(...match.values, ...(cursor?.values ?? []), limitOf(query.limit), query.offset),
       rowsIn: (found) => {
         const records = (found?.results ?? []) as DashboardSqlRecord[]
@@ -530,15 +545,14 @@ const rawStore = (db: DashboardSqlDatabase): DashboardStore => {
       before: number,
       until: number,
       limit: number,
+      step?: string,
     ) {
-      const claimed = await db
-        .prepare(
-          collection === DASHBOARD_COLLECTIONS.WEBHOOK_DELIVERIES
-            ? DASHBOARD_SQL.CLAIM_RETRY
-            : DASHBOARD_SQL.CLAIM_DUE,
-        )
-        .bind(until, collection, before, limit)
-        .all<DashboardSqlRecord>()
+      const { CLAIM_DUE, CLAIM_RETRY, CLAIM_STEP } = DASHBOARD_SQL
+      const due = collection === DASHBOARD_COLLECTIONS.WEBHOOK_DELIVERIES ? CLAIM_RETRY : CLAIM_DUE
+      const claim = step
+        ? db.prepare(CLAIM_STEP).bind(until, collection, before, limit, step)
+        : db.prepare(due).bind(until, collection, before, limit)
+      const claimed = await claim.all<DashboardSqlRecord>()
       return rowsInTurns(
         noted(claimed).results.flatMap((record) => rowOf<DashboardRows[Name]>(record) ?? []),
       )
@@ -659,6 +673,19 @@ const rawStore = (db: DashboardSqlDatabase): DashboardStore => {
       const result = await db
         .prepare(`${DASHBOARD_SQL.REMOVE_WHERE}${match.sql}`)
         .bind(...match.values)
+        .run()
+      return changesOf(result)
+    },
+    async adjustWhere(
+      collection: DashboardCollection,
+      query: DashboardRowMatch,
+      change: DashboardAdjustment,
+    ) {
+      const match = matchOf(collection, query)
+      const changed = changeOf(change)
+      const result = await db
+        .prepare(`${DASHBOARD_SQL.CHANGE}${changed.sql}${DASHBOARD_SQL.WHERE}${match.sql}`)
+        .bind(change.at, ...changed.values, ...match.values)
         .run()
       return changesOf(result)
     },
@@ -808,9 +835,9 @@ export const d1DashboardStore = (
       await prepared()
       return raw.held(collection, workspaceId, field, values)
     },
-    claimDue: async (collection, before, until, limit) => {
+    claimDue: async (collection, before, until, limit, step) => {
       await prepared()
-      return raw.claimDue(collection, before, until, limit)
+      return raw.claimDue(collection, before, until, limit, step)
     },
     adjust: async (collection, workspaceId, id, change, create) => {
       await prepared()
@@ -866,6 +893,12 @@ export const d1DashboardStore = (
       const removed = await raw.removeWhere(collection, match)
       if (isKept(collection)) kept.forget()
       return removed
+    },
+    adjustWhere: async (collection, match, change) => {
+      await prepared()
+      const adjusted = await raw.adjustWhere(collection, match, change)
+      if (isKept(collection)) kept.forget()
+      return adjusted
     },
   }
 }

@@ -29,6 +29,9 @@ const runOf = (proposal: CliAskProposal): Record<string, unknown> =>
     ? { call: proposal.call, batch: proposal.batch }
     : { call: proposal.call, input: proposal.input }
 
+const detailsOf = ({ batch, input, shown }: CliAskProposal): string =>
+  jsonText(batch ?? { ...shown, ...input, ...shown })
+
 export const ask = async (io: CliIo, parsed: CliParsed): Promise<void> => {
   const question = parsed.words.slice(1).join(' ').trim()
   if (!question) throw usageError(CLI_ASK_EMPTY)
@@ -41,7 +44,7 @@ export const ask = async (io: CliIo, parsed: CliParsed): Promise<void> => {
   const { proposal } = answer
   if (!json) {
     if (answer.text) io.out(cleanText(answer.text))
-    if (proposal) io.out(cliAskProposal(proposal, proposal.batch ? '' : jsonText(proposal.input)))
+    if (proposal) io.out(cliAskProposal(proposal, detailsOf(proposal)))
   }
   if (!proposal) {
     if (json) printJson(io, answer)

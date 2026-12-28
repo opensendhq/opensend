@@ -52,6 +52,19 @@ export const sendingDomainOf = async (
   return row
 }
 
+export const refuseOtherDomain = async (
+  { store, actor }: DashboardContext,
+  nameOf: () => string | Promise<string>,
+): Promise<void> => {
+  const { workspaceId, domainId } = actor
+  if (!domainId) return
+  const [own, name] = await Promise.all([
+    store.get(DASHBOARD_COLLECTIONS.DOMAINS, workspaceId, domainId),
+    nameOf(),
+  ])
+  if (own?.name !== name) throw refused(DASHBOARD_REFUSALS.KEY_DOMAIN)
+}
+
 export const senderAwaited = async (
   store: DashboardStore,
   workspaceId: string,

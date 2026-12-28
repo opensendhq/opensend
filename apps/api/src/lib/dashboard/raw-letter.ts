@@ -34,6 +34,7 @@ import {
   DASHBOARD_RAW_WORD_START,
 } from '#api/constants/dashboard-raw'
 import { base64Of } from '#api/lib/dashboard/base64'
+import { isContentId } from '#api/lib/dashboard/content-ids'
 import { oneLine } from '#api/lib/dashboard/mail-text'
 import type { DashboardEmailFile, DashboardOutgoing } from '#api/types/interfaces/dashboard'
 import type { DashboardRawPart } from '#api/types/interfaces/dashboard-raw'
@@ -170,6 +171,9 @@ const typeOf = ({ filename, contentType }: DashboardEmailFile): string => {
 const headerOf = (name: string, value: string, more: string[]): string =>
   [`${name}: ${value}`, ...more].join(`;${DASHBOARD_RAW_LINE_END} `)
 
+const shownInPlace = ({ contentId }: DashboardEmailFile): boolean =>
+  contentId !== undefined && isContentId(contentId)
+
 const filePart = (file: DashboardEmailFile): DashboardRawPart => {
   const filename = oneLine(file.filename)
   const content = (file.content ?? '').replaceAll('=', '')
@@ -186,10 +190,10 @@ const filePart = (file: DashboardEmailFile): DashboardRawPart => {
       'Content-Transfer-Encoding: base64',
       headerOf(
         'Content-Disposition',
-        file.contentId ? 'inline' : 'attachment',
+        shownInPlace(file) ? 'inline' : 'attachment',
         valueOf('filename', filename),
       ),
-      ...(file.contentId ? [`Content-ID: <${file.contentId}>`] : []),
+      ...(shownInPlace(file) ? [`Content-ID: <${file.contentId}>`] : []),
     ],
     (whole.match(DASHBOARD_RAW_BASE64_LINES) ?? []).join(DASHBOARD_RAW_LINE_END),
   )
@@ -206,7 +210,7 @@ const bodyOf = ({ email, files }: DashboardOutgoing): DashboardRawPart => {
     written.length === 1 && only
       ? only
       : wrappedPart(DASHBOARD_RAW_ALTERNATIVE, boundary(DASHBOARD_RAW_ALTERNATIVE), written)
-  const shown = email.html ? files.filter((file) => file.contentId) : []
+  const shown = email.html ? files.filter(shownInPlace) : []
   const added = files.filter((file) => !shown.includes(file))
   const related =
     shown.length > 0

@@ -9,8 +9,9 @@ import {
 import {
   inboxAddressOf,
   inboxDomainOf,
+  inboxDomainsOf,
+  inboxForwards,
   inboxLocalFits,
-  receivingDomainsOf,
 } from '@/lib/dashboard-inbox-address'
 import {
   DASHBOARD_NOT_LOADED_DESCRIPTION,
@@ -53,8 +54,8 @@ export function DashboardInboxCreateDialog({
       { enabled: open },
     ),
   )
-  const names = receivingDomainsOf(domains.data?.data)
-  const domain = inboxDomainOf(values, names)
+  const choices = inboxDomainsOf(domains.data?.data)
+  const domain = inboxDomainOf(values, choices)
 
   const create = useMutation(
     api.inboxes.create.mutationOptions({
@@ -64,7 +65,9 @@ export function DashboardInboxCreateDialog({
         toast.success(m['dashboard.inboxes.created'](), {
           description: inbox.receiving
             ? m['dashboard.inboxes.createdLine']({ address: inbox.address })
-            : m['dashboard.inboxes.createdWaitingLine']({ domain: domain ?? inbox.address }),
+            : inbox.receivingAddress
+              ? m['dashboard.inboxes.createdForwardLine']()
+              : m['dashboard.inboxes.createdWaitingLine']({ domain: domain?.name ?? inbox.address }),
         })
         void navigate(dashboardPath(DASHBOARD_SCREENS.INBOX, inbox.id), { viewTransition: true })
       },
@@ -76,9 +79,10 @@ export function DashboardInboxCreateDialog({
   const submit = () => {
     if (!ready || domain === undefined) return
     create.mutate({
-      address: inboxAddressOf(values.local, domain),
+      address: inboxAddressOf(values.local, domain.name),
       name: values.name.trim() || undefined,
       fromName: values.fromName.trim() || undefined,
+      forwarding: inboxForwards(values, domain) || undefined,
     })
   }
 
@@ -116,7 +120,7 @@ export function DashboardInboxCreateDialog({
               retry: true,
             }}
           />
-        ) : domains.data && names.length === 0 ? (
+        ) : domains.data && choices.length === 0 ? (
           <EmptySlot
             icon={GlobeSimple}
             size={EMPTY_SLOT_SIZES.COMPACT}
@@ -129,7 +133,7 @@ export function DashboardInboxCreateDialog({
             }}
           />
         ) : (
-          <DashboardInboxFields values={values} domains={names} onChange={setValues} />
+          <DashboardInboxFields values={values} domains={choices} onChange={setValues} />
         )}
       </DialogContent>
     </Dialog>

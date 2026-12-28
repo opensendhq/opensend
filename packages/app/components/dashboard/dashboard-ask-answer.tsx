@@ -37,7 +37,7 @@ export function DashboardAskAnswer({ entry, onConfirm, onDismiss }: DashboardAsk
   const look = change ? DASHBOARD_ASK_EFFECT_LOOKS[change.effect] : null
   const done = change?.state === DASHBOARD_ASK_CHANGE_STATES.DONE
   const batch = change?.batch
-  const rows = change ? (batch ? askBatchRows(batch) : askInputRows(change.input)) : []
+  const rows = change ? (batch ? askBatchRows(batch) : askInputRows(change.input, change.shown)) : []
   const secrets = done ? askSecretsOf(change.result) : []
   const link = done && !batch ? askLinkOf(change.result) : null
   const outcome = done && batch ? askBatchOutcome(change.result) : null

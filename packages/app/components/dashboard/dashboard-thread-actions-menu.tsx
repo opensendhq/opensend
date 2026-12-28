@@ -9,7 +9,7 @@ import {
   DASHBOARD_THREAD_MENUS,
 } from '@/constants/dashboard-threads'
 import { DropdownMenuSeparator } from '@repo/ui/components/dropdown-menu'
-import { ArrowBendDoubleUpLeft, ArrowBendUpRight } from '@phosphor-icons/react'
+import { ArrowBendDoubleUpLeft, ArrowBendUpRight, Prohibit, UserCheck } from '@phosphor-icons/react'
 import { MenuActionItem } from '@repo/ui/components/menu-action-item'
 import { DROPDOWN_MENU_ITEM_VARIANTS } from '@repo/ui/constants/ui'
 import { MoreMenu } from '@repo/ui/components/more-menu'
@@ -22,6 +22,8 @@ export function DashboardThreadActionsMenu({
   unwritable,
   onReplyAll,
   onForward,
+  onBlock,
+  onUnblock,
   onAct,
   onMenu,
 }: DashboardThreadActionsMenuProps) {
@@ -70,6 +72,22 @@ export function DashboardThreadActionsMenu({
         />
       ))}
       <DropdownMenuSeparator />
+      {onUnblock ? (
+        <MenuActionItem
+          icon={UserCheck}
+          label={m['dashboard.inbox.unblockSender']()}
+          reason={unwritable}
+          onSelect={onUnblock}
+        />
+      ) : null}
+      {onBlock ? (
+        <MenuActionItem
+          icon={Prohibit}
+          label={m['dashboard.inbox.blockSender']()}
+          reason={unwritable}
+          onSelect={onBlock}
+        />
+      ) : null}
       <MenuActionItem
         icon={removal.icon}
         label={removal.label()}

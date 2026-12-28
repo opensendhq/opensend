@@ -19,7 +19,7 @@ export const DOCS_SAMPLE_INBOXES_CREATE: DashboardDocsSample = {
     "rust": "let result = opensend.inboxes().create(json!({\n    \"address\": \"sales@mail.example.com\",\n    \"name\": \"Sales\",\n    \"fromName\": \"Acme Sales\",\n}))?;",
     "cli": "opensend inboxes create \\\n  --address sales@mail.example.com \\\n  --name Sales \\\n  --from-name 'Acme Sales'",
     "mcp": "{\n  \"name\": \"inboxes_create\",\n  \"arguments\": {\n    \"address\": \"sales@mail.example.com\",\n    \"name\": \"Sales\",\n    \"fromName\": \"Acme Sales\"\n  }\n}",
-    "response": "{\n  \"object\": \"inbox\",\n  \"id\": \"inb_02\",\n  \"address\": \"sales@mail.example.com\",\n  \"name\": \"Sales\",\n  \"fromName\": \"Acme Sales\",\n  \"unread\": 0,\n  \"lastReceivedAt\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"domainId\": \"dom_01\",\n  \"receiving\": true,\n  \"drafts\": 0,\n  \"labels\": [],\n  \"agent\": {\n    \"instructions\": null,\n    \"tone\": null,\n    \"actions\": []\n  }\n}"
+    "response": "{\n  \"object\": \"inbox\",\n  \"id\": \"inb_02\",\n  \"address\": \"sales@mail.example.com\",\n  \"name\": \"Sales\",\n  \"fromName\": \"Acme Sales\",\n  \"unread\": 0,\n  \"lastReceivedAt\": null,\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"domainId\": \"dom_01\",\n  \"receiving\": true,\n  \"receivingAddress\": null,\n  \"blocked\": [],\n  \"drafts\": 0,\n  \"labels\": [],\n  \"agent\": {\n    \"instructions\": null,\n    \"tone\": null,\n    \"actions\": [],\n    \"pausedUntil\": null\n  }\n}"
   }
 }
 
@@ -65,14 +65,14 @@ export const DOCS_SAMPLE_INBOXES_GET: DashboardDocsSample = {
     "rust": "let result = opensend.inboxes().get(\"inb_01\")?;",
     "cli": "opensend inboxes get inb_01",
     "mcp": "{\n  \"name\": \"inboxes_get\",\n  \"arguments\": {\n    \"id\": \"inb_01\"\n  }\n}",
-    "response": "{\n  \"object\": \"inbox\",\n  \"id\": \"inb_01\",\n  \"address\": \"support@mail.example.com\",\n  \"name\": \"Support\",\n  \"fromName\": \"Acme Support\",\n  \"unread\": 1,\n  \"lastReceivedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"domainId\": \"dom_01\",\n  \"receiving\": true,\n  \"drafts\": 1,\n  \"labels\": [\n    {\n      \"object\": \"inbox_label\",\n      \"id\": \"lbl_01\",\n      \"name\": \"Billing\",\n      \"color\": \"#2563EB\",\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ],\n  \"agent\": {\n    \"instructions\": null,\n    \"tone\": null,\n    \"actions\": []\n  }\n}"
+    "response": "{\n  \"object\": \"inbox\",\n  \"id\": \"inb_01\",\n  \"address\": \"support@mail.example.com\",\n  \"name\": \"Support\",\n  \"fromName\": \"Acme Support\",\n  \"unread\": 1,\n  \"lastReceivedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"domainId\": \"dom_01\",\n  \"receiving\": true,\n  \"receivingAddress\": null,\n  \"blocked\": [],\n  \"drafts\": 1,\n  \"labels\": [\n    {\n      \"object\": \"inbox_label\",\n      \"id\": \"lbl_01\",\n      \"name\": \"Billing\",\n      \"color\": \"#2563EB\",\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ],\n  \"agent\": {\n    \"instructions\": null,\n    \"tone\": null,\n    \"actions\": [],\n    \"pausedUntil\": null\n  }\n}"
   }
 }
 
 export const DOCS_SAMPLE_INBOXES_UPDATE: DashboardDocsSample = {
   "name": "inboxes.update",
   "title": "Update inbox",
-  "description": "Changes the name, the sender name or the agent of an inbox. The address stays: make another inbox for another address.",
+  "description": "Changes the name, the sender name or the agent of an inbox, turns forwarding to it on or off, and blocks or lets in senders. The address stays: make another inbox for another address.",
   "verb": "PATCH",
   "path": "/v1/inboxes/{id}",
   "effect": "write",
@@ -88,7 +88,7 @@ export const DOCS_SAMPLE_INBOXES_UPDATE: DashboardDocsSample = {
     "rust": "let result = opensend.inboxes().update(\"inb_01\", json!({\n    \"fromName\": \"Acme Help\",\n}))?;",
     "cli": "opensend inboxes update inb_01 --from-name 'Acme Help'",
     "mcp": "{\n  \"name\": \"inboxes_update\",\n  \"arguments\": {\n    \"id\": \"inb_01\",\n    \"fromName\": \"Acme Help\"\n  }\n}",
-    "response": "{\n  \"object\": \"inbox\",\n  \"id\": \"inb_01\",\n  \"address\": \"support@mail.example.com\",\n  \"name\": \"Support\",\n  \"fromName\": \"Acme Help\",\n  \"unread\": 1,\n  \"lastReceivedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"domainId\": \"dom_01\",\n  \"receiving\": true,\n  \"drafts\": 1,\n  \"labels\": [\n    {\n      \"object\": \"inbox_label\",\n      \"id\": \"lbl_01\",\n      \"name\": \"Billing\",\n      \"color\": \"#2563EB\",\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ],\n  \"agent\": {\n    \"instructions\": null,\n    \"tone\": null,\n    \"actions\": []\n  }\n}"
+    "response": "{\n  \"object\": \"inbox\",\n  \"id\": \"inb_01\",\n  \"address\": \"support@mail.example.com\",\n  \"name\": \"Support\",\n  \"fromName\": \"Acme Help\",\n  \"unread\": 1,\n  \"lastReceivedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n  \"domainId\": \"dom_01\",\n  \"receiving\": true,\n  \"receivingAddress\": null,\n  \"blocked\": [],\n  \"drafts\": 1,\n  \"labels\": [\n    {\n      \"object\": \"inbox_label\",\n      \"id\": \"lbl_01\",\n      \"name\": \"Billing\",\n      \"color\": \"#2563EB\",\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  ],\n  \"agent\": {\n    \"instructions\": null,\n    \"tone\": null,\n    \"actions\": [],\n    \"pausedUntil\": null\n  }\n}"
   }
 }
 

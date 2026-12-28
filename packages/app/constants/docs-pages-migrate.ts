@@ -67,7 +67,7 @@ export const DOCS_PAGE_MIGRATE: DocsPage = {
             [
               'An address your team answers, such as `support@`',
               'An <inboxes>inbox</inboxes>',
-              'On a subdomain, with the old address forwarded to it',
+              'At the same address, with your mailbox forwarded to it, or on a subdomain',
             ],
             ['Webhooks', 'An <webhooks>endpoint</webhooks> with a secret of its own', 'Added again'],
             ['Opens, clicks and history', 'Nothing', 'It stays where it was sent from'],

@@ -35,7 +35,7 @@ export const resendInboxOf = (inbox: z.output<typeof inboxView>) => ({
   object: DASHBOARD_RESEND_INBOX_OBJECTS.INBOX,
   ...resendInboxItemOf(inbox),
   domain_id: inbox.domainId,
-  receiving_address: null,
+  receiving_address: inbox.receivingAddress,
   drafts: inbox.drafts,
 })
 

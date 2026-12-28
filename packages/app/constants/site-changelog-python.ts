@@ -18,7 +18,7 @@ const python: DashboardDocsLanguageFacts = DOCS_FACTS.languages.python
 
 export const SITE_CHANGELOG_PYTHON: SiteChangelogRelease[] = [
   {
-    date: '2026-12-27',
+    date: '2026-12-28',
     version: '1.4.0',
     title: () => m['site.changelog.releases.inboxesKeptTitle'](),
     summary: () => m['site.changelog.releases.inboxesKeptSummary'](),

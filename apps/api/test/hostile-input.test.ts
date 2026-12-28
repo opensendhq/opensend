@@ -3,6 +3,7 @@ import { DASHBOARD_ASK_DOCUMENT_CHARS_MAX, DASHBOARD_ASK_FILE_TYPES } from '#api
 import { DASHBOARD_BODY_MAX } from '#api/constants/dashboard'
 import { DASHBOARD_ATTACHMENTS_MAX } from '#api/constants/dashboard-emails'
 import { DASHBOARD_AGENT_ADDRESSES } from '#api/constants/dashboard-inbox-agent'
+import { DASHBOARD_BLOCKED_DOMAIN, DASHBOARD_FORWARD_ADDRESS } from '#api/constants/dashboard-inboxes'
 import { DASHBOARD_RESEND_TIMESTAMP } from '#api/constants/dashboard-resend-inboxes'
 import {
   DASHBOARD_DESIGN_CODE_MARKER,
@@ -22,9 +23,10 @@ import {
 } from '#api/lib/dashboard/image-places'
 import { inboundPartsOf } from '#api/lib/dashboard/inbound-parts'
 import { lenientContentIds } from '#api/lib/dashboard/content-ids'
-import { isAddressOf, untaggedAddressOf } from '#api/lib/dashboard/mail-address'
+import { blockedEntryOf, isAddressOf, untaggedAddressOf } from '#api/lib/dashboard/mail-address'
 import { headersIn, peopleIn } from '#api/lib/dashboard/mail-headers'
-import { forwardedBody, withoutFilePictures } from '#api/lib/dashboard/forward-body'
+import { forwardedBody } from '#api/lib/dashboard/forward-body'
+import { harmlessHtml } from '#api/lib/dashboard/forward-html'
 import {
   excerptOf,
   htmlBeforeQuote,
@@ -382,7 +384,7 @@ describe('an email that reaches an inbox', () => {
       '.',
     ]) {
       const body = filled(piece, MEGABYTE)
-      const parts = await quickly(() => forwardedBody(link, { html: null, text: 'See below' }, { html: body, text: body }))
+      const parts = await quickly(() => forwardedBody(link, { html: null, text: 'See below' }, { html: body, text: body }, true))
       const email = {
         id: 'em_1',
         from: 'Support <support@example.com>',
@@ -403,8 +405,20 @@ describe('an email that reaches an inbox', () => {
     }
   })
 
-  test('loses the pictures of files that stay behind in time that grows with its length', async () => {
+  test('is made harmless for a forward in time that grows with its length', async () => {
     for (const piece of [
+      '<p style="position:',
+      '<p style="margin',
+      '<p style="margin:-',
+      '<p style="a:b;">',
+      '<p style="a:b;&#58;',
+      '<style>',
+      '</style>',
+      '<!--',
+      '<b>',
+      '<form>',
+      '<svg>',
+      '<plaintext>',
       '<img ',
       '<img "',
       "<img '",
@@ -418,8 +432,9 @@ describe('an email that reaches an inbox', () => {
       'cid:',
       '>',
     ]) {
-      await quickly(() => withoutFilePictures(filled(piece, MEGABYTE)))
-      await quickly(() => withoutFilePictures(`<img ${filled(piece, MEGABYTE)}`))
+      await quickly(() => harmlessHtml(filled(piece, MEGABYTE), false))
+      await quickly(() => harmlessHtml(`<img ${filled(piece, MEGABYTE)}`, false))
+      await quickly(() => harmlessHtml(`<p style="${filled(piece.replaceAll('"', '') || ';', MEGABYTE)}">Hi</p>`, true))
     }
   })
 
@@ -454,6 +469,14 @@ describe('a call in the Resend dialect', () => {
     for (const piece of ['a', ' ', 'a ', '<', '>', 'a@', '@', '<a@', '"', 'a@b.c>', ' <a@b.cc', '\t<', '\\"', ' @ ']) {
       await quickly(() => resendPeopleOf(filled(piece, 200_000)))
       await quickly(() => plainSearchOf(filled(piece, 100_000)))
+    }
+    const blocked = Array.from({ length: 200 }, (_, at) => `@${at}.${'example.'.repeat(20)}com`)
+    for (const piece of ['a.', 'a-', '-', '@a.', 'fwd-', '0'.repeat(32), 'example.com']) {
+      const text = `@${filled(piece, MEGABYTE)}`
+      await quickly(() => DASHBOARD_BLOCKED_DOMAIN.test(text))
+      await quickly(() => DASHBOARD_BLOCKED_DOMAIN.test(`${text}!`))
+      await quickly(() => DASHBOARD_FORWARD_ADDRESS.test(text))
+      await quickly(() => blockedEntryOf(blocked, text))
     }
     for (const piece of ['1', '2026-12-10T', '2026-12-10T10:00:00.1', '-']) {
       await quickly(() => DASHBOARD_RESEND_TIMESTAMP.test(filled(piece, MEGABYTE)))

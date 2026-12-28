@@ -111,14 +111,14 @@ describe.each(Object.keys(STORES))('inboxes in the Resend dialect on the %s stor
   test('refuse a wrong address with the words and the status Resend uses', async () => {
     const { at, fault } = await ready(kind)
     const add = (body: Record<string, unknown>) => fault('POST', at(), body)
-    const [taken, wrong, plus, stranger, colon, posing, forwarded, none] = [
+    const [taken, wrong, plus, stranger, colon, posing, unsure, none] = [
       await add({ email_address: SUPPORT }),
       await add({ email_address: 'nope' }),
       await add({ email_address: `a+b@${DOMAIN}` }),
       await add({ email_address: 'support@else.test' }),
       await add({ email_address: SALES, from_name: 'Bad: name' }),
       await add({ email_address: SALES, from_name: 'ceo@bank.test' }),
-      await add({ email_address: SALES, forwarding: true }),
+      await add({ email_address: SALES, forwarding: 'yes' }),
       await add({}),
     ] as [any, any, any, any, any, any, any, any]
     expect(taken[0]).toBe(409)
@@ -129,8 +129,8 @@ describe.each(Object.keys(STORES))('inboxes in the Resend dialect on the %s stor
     expect(stranger.slice(0, 2)).toEqual([422, 'validation_error'])
     expect([colon[0], colon[1], posing[0], posing[1]]).toEqual([422, 'validation_error', 422, 'validation_error'])
     expect(colon[2]).toStartWith('from_name')
-    expect(forwarded[0]).toBe(422)
-    expect(forwarded[2]).toContain('forwarding')
+    expect(unsure.slice(0, 2)).toEqual([422, 'validation_error'])
+    expect(unsure[2]).toStartWith('forwarding')
   })
 
   test('have an agent and labels of their own', async () => {

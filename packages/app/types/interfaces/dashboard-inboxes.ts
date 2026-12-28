@@ -33,12 +33,25 @@ export interface DashboardInboxStartValues {
   domain: string
   name: string
   fromName: string
+  forwarding: boolean
+}
+
+export interface DashboardInboxDomain {
+  name: string
+  receives: boolean
+  sendsOnly: boolean
 }
 
 export interface DashboardInboxFieldsProps {
   values: DashboardInboxStartValues
-  domains: readonly string[]
+  domains: readonly DashboardInboxDomain[]
   onChange: (values: DashboardInboxStartValues) => void
+}
+
+export interface DashboardInboxForwardFieldProps {
+  domain: DashboardInboxDomain
+  checked: boolean
+  onChange: (forwarding: boolean) => void
 }
 
 export interface DashboardInboxCreateDialogProps {
@@ -58,11 +71,44 @@ export interface DashboardInboxTitleProps {
   name: string
   unread: number
   receiving: boolean
+  forwarding?: boolean
 }
 
 export interface DashboardInboxProfileProps {
   inbox: DashboardApiInbox | undefined
   routeId: string
+}
+
+export interface DashboardInboxReceivingRowProps {
+  inbox: DashboardApiInbox | undefined
+}
+
+export interface DashboardForwardAddressProps {
+  address: string
+  className?: string
+}
+
+export interface DashboardSenderChange {
+  entry: string
+  blocks: boolean
+  moves: boolean
+}
+
+export interface DashboardSenderBlocker {
+  busy: boolean
+  apply: (change: DashboardSenderChange, after: () => Promise<void> | void) => Promise<void>
+}
+
+export interface DashboardSenderDialogProps {
+  change: DashboardSenderChange | null
+  busy: boolean
+  onClose: () => void
+  onConfirm: (change: DashboardSenderChange) => void
+}
+
+export interface DashboardBlockedItem {
+  id: string
+  wholeDomain: boolean
 }
 
 export interface DashboardInboxAgentValues {

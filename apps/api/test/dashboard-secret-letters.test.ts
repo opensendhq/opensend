@@ -284,6 +284,9 @@ describe.each(['memory', 'd1'])('letters with a secret that arrive in Received (
       fromName: null,
       agent: { instructions: null, tone: null, actions: [] },
       labels: [],
+      receivingAddress: null,
+      forwardedAt: null,
+      blocked: [],
       editedAt: now,
       lastReceivedAt: null,
     })

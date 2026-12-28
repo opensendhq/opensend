@@ -1,16 +1,28 @@
 import { DASHBOARD_INBOX_AT } from '@/constants/dashboard-inbox-copy'
-import type { DashboardInboxStartValues } from '@/types/interfaces/dashboard-inboxes'
+import type {
+  DashboardInboxDomain,
+  DashboardInboxStartValues,
+} from '@/types/interfaces/dashboard-inboxes'
 import type { DashboardApiDomain } from '@/types/types/dashboard-api'
 import {
   DASHBOARD_INBOX_LOCAL,
   DASHBOARD_INBOX_LOCAL_MAX,
 } from '@repo/api/constants/dashboard-inboxes'
+import { DASHBOARD_DOMAIN_STATUSES } from '@repo/api/constants/dashboard-sets'
 import { bareAddressOf } from '@repo/api/mail-address'
 import { receivingRecordOf } from '@repo/api/receiving-record'
 
-export const receivingDomainsOf = (
+export const inboxDomainsOf = (
   domains: readonly DashboardApiDomain[] | undefined,
-): string[] => (domains ?? []).filter((domain) => receivingRecordOf(domain)).map(({ name }) => name)
+): DashboardInboxDomain[] =>
+  (domains ?? []).map((domain) => {
+    const record = receivingRecordOf(domain)
+    return {
+      name: domain.name,
+      receives: record?.status === DASHBOARD_DOMAIN_STATUSES.VERIFIED,
+      sendsOnly: record === null,
+    }
+  })
 
 export const inboxLocalOf = (typed: string): string => typed.trim().toLowerCase()
 
@@ -22,18 +34,26 @@ export const inboxLocalFits = (typed: string): boolean => {
 export const inboxStartTyped = (
   values: DashboardInboxStartValues,
   typed: string,
-  domains: readonly string[],
+  domains: readonly DashboardInboxDomain[],
 ): DashboardInboxStartValues => {
   const [local = '', domain] = bareAddressOf(typed).split(DASHBOARD_INBOX_AT)
   if (domain === undefined) return { ...values, local: typed }
-  const known = domains.find((name) => name === domain)
-  return known ? { ...values, local, domain: known } : { ...values, local: typed }
+  const known = domains.find(({ name }) => name === domain)
+  return known ? { ...values, local, domain: known.name } : { ...values, local: typed }
 }
 
 export const inboxDomainOf = (
   values: DashboardInboxStartValues,
-  domains: readonly string[],
-): string | undefined => domains.find((name) => name === values.domain) ?? domains[0]
+  domains: readonly DashboardInboxDomain[],
+): DashboardInboxDomain | undefined =>
+  domains.find(({ name }) => name === values.domain) ??
+  domains.find(({ receives }) => receives) ??
+  domains[0]
+
+export const inboxForwards = (
+  values: DashboardInboxStartValues,
+  domain: DashboardInboxDomain,
+): boolean => !domain.receives && (domain.sendsOnly || values.forwarding)
 
 export const inboxAddressOf = (local: string, domain: string): string =>
   `${inboxLocalOf(local)}${DASHBOARD_INBOX_AT}${domain}`

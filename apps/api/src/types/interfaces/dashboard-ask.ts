@@ -18,6 +18,7 @@ export interface DashboardAskProposal {
   description: string
   effect: DashboardEffect
   input: Record<string, unknown>
+  shown?: Record<string, unknown>
   batch?: Record<string, unknown>[]
 }
 
@@ -32,6 +33,7 @@ export interface DashboardChatChange {
   description: string
   effect: DashboardEffect
   input: Record<string, unknown>
+  shown?: Record<string, unknown>
   batch?: Record<string, unknown>[]
   state: DashboardChangeState
   fault?: string

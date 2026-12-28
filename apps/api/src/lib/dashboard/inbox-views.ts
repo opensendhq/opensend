@@ -56,6 +56,11 @@ export const inboxAgentView = z.object({
   actions: z
     .array(z.nativeEnum({ ...DASHBOARD_INBOX_ACTIONS }))
     .describe('What it may do. It works once it has instructions and at least one action.'),
+  pausedUntil: dashboardTime
+    .nullable()
+    .describe(
+      'When it goes on, once it has looked at all the emails it may in a day for this workspace. `null` while it can work.',
+    ),
 })
 
 export const inboxSummary = z.object({
@@ -72,7 +77,7 @@ export const inboxSummary = z.object({
     .nullable()
     .describe('When mail that is not spam last arrived, or `null` if none has.'),
   createdAt: dashboardTime.describe('When the inbox was made.'),
-  updatedAt: dashboardTime.describe('When its name, sender name, labels or agent last changed.'),
+  updatedAt: dashboardTime.describe('When its settings, its labels or its agent last changed.'),
 })
 
 export const inboxView = inboxSummary.extend({
@@ -82,7 +87,16 @@ export const inboxView = inboxSummary.extend({
     .describe('The id of the domain its address is on, or `null` once that domain is gone.'),
   receiving: z
     .boolean()
-    .describe('Whether mail to it arrives here, which the MX record of its domain decides.'),
+    .describe(
+      'Whether its mail arrives here. The MX record of its domain decides, or, with forwarding, the first email that came through.',
+    ),
+  receivingAddress: z
+    .string()
+    .nullable()
+    .describe('The address to forward your mail to while forwarding is on, or `null`.'),
+  blocked: z
+    .array(z.string())
+    .describe('The senders whose new mail goes to Spam: addresses, and domains as `@example.com`.'),
   drafts: z.number().int().nonnegative().describe('How many drafts wait to be sent.'),
   labels: z.array(inboxLabelView).describe('The labels its threads can have, oldest first.'),
   agent: inboxAgentView.describe('The agent of the inbox, which sorts new mail and drafts answers.'),
@@ -278,7 +292,7 @@ export const threadView = threadSummary.extend({
   notes: z
     .array(threadNoteView)
     .describe('What your team wrote on it for each other, oldest first. No reader ever sees it.'),
-  openDrafts: z.array(draftView).describe('The drafts that wait in it, newest first.'),
+  openDrafts: z.array(draftView).describe('Up to ten drafts that wait in it, newest first. `drafts` counts all of them.'),
 })
 
 export const inboxLabelOf = (label: DashboardInboxLabel): z.input<typeof inboxLabelView> => ({
@@ -306,14 +320,16 @@ export const inboxSummaryOf = (
 
 export const inboxViewOf = (
   row: DashboardInboxRow,
-  { unread, drafts, domainId, receiving }: DashboardInboxShown,
+  { unread, drafts, domainId, receiving, agentPausedUntil }: DashboardInboxShown,
 ): z.input<typeof inboxView> => ({
   ...inboxSummaryOf(row, unread),
   domainId,
   receiving,
+  receivingAddress: row.receivingAddress,
+  blocked: row.blocked,
   drafts,
   labels: row.labels.map(inboxLabelOf),
-  agent: { ...row.agent },
+  agent: { ...row.agent, pausedUntil: isoOrNull(agentPausedUntil) },
 })
 
 export const threadLabelsOf = (

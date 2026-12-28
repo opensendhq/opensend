@@ -96,6 +96,7 @@ export interface CliAskProposal {
   description: string
   effect: string
   input: Record<string, unknown>
+  shown?: Record<string, unknown>
   batch?: Record<string, unknown>[]
 }
 

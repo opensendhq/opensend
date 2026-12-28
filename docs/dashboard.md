@@ -121,6 +121,7 @@ the API's commands name `server`, the site's `web` and the app's `dashboard`. It
 | `POLAR_SERVER` | production's, since 2026-12-12 | `production` | Which Polar the token belongs to |
 | `OPEN_ROUTER_API_KEY` | empty | set | The assistant, the AI step of an automation, the agent of an inbox and writing an email with a model |
 | `OPEN_ROUTER_API_URL`, `AI_CHAT_MODEL` | empty | empty | Optional: another model address, another model |
+| `FORWARDING_DOMAIN` | empty | empty until the owner sets it, once | The domain every inbox gets its address to forward to at, one that receives in a workspace of our own (Inboxes, Forwarding from another mailbox). While it is empty that address is at a domain of the workspace itself, or there is none |
 | `SELF_HOSTED`, `AUTH_PASSWORDS`, `AUTH_SIGN_UPS`, `PLAN_LIMITS` | empty | empty | For a server of one's own: `apps/server` sets them there, and our cloud leaves them empty (Hosting, On a server of one's own) |
 
 The admin pair reads `ADMIN_APP_URL`, `ADMIN_API_URL` and `ADMIN_AUTH_SECRET` from `server` and
@@ -1435,9 +1436,9 @@ What the groups hold:
   changelog's pages are in `SITE_PAGE_LOADERS` (The docs, The changelog, The template gallery and
   the React Email page).
 - **Legal** (`/terms`, `/privacy`). The terms and the privacy page are in force since
-  2026-12-17 (`SITE_LEGAL_IN_FORCE` and `SITE_PRIVACY_IN_FORCE` in
-  `constants/site-legal.ts`, each shown as a dated line at the top of its page). That day's
-  check (The pages behind the menus, A second check) corrected both: the terms say what the MIT
+  2026-12-28, the day inboxes went live (`SITE_LEGAL_IN_FORCE` and `SITE_PRIVACY_IN_FORCE` in
+  `constants/site-legal.ts`, each shown as a dated line at the top of its page). The check of
+  2026-12-17 (The pages behind the menus, A second check) corrected both: the terms say what the MIT
   licence leaves out and that a copy you host sends with its own engine or a service, and the
   privacy page names the fifth cookie, incident.io for the status page, Resend's enrolled keys,
   the search in an address and the rest of what a visit holds. The same day it began to say
@@ -2520,13 +2521,22 @@ words: he was told of them.
   twenty, and when the tab is hidden or closed (`sendActivity` in
   `packages/client/lib/activity.ts`, `POST /v1/activity`, `text/plain`, `keepalive`), with the
   workspace the dashboard has open. For a click it sends the element's tag, role, label (its
-  `aria-label`, its title, the element it is labelled by, or its text, 160 characters at most),
+  `aria-label`, its title, the element it is labelled by, or its text without what is marked
+  `data-private`, 160 characters at most),
   the `href` of a link (with the signed part of a download or an unsubscribe link replaced by
   `[hidden]` since 2026-12-23, `dashboardActivityPath`, because such an address opens the file by
   itself), its name, id and type, where on the screen it was, the button and the keys
   held, and, read just after the click, whether a box or a switch is on. For a form it sends its
   name or the label of the button that sent it, and the names of its fields. It never reads the
-  value of a field. A click that no pointer or key made is left out (`clickHeard`): a box or a switch
+  value of a field. **Mail is private here too.** The text of an email, a thread or a draft that stands
+  inside something one can click carries `data-private` (`ACTIVITY_PRIVATE`), and `openTextOf` leaves it
+  out of the label, because it was written by somebody else and may hold a sign-in code. The subject and
+  the people stay. The field an email is written in carries the mark too: a link inside a marked text is
+  noted without its words and without its address (`isInPrivate`). A new row, card or button that shows
+  how an email begins marks it the same way, which `test/activity-private.test.ts` in `apps/api` holds
+  for the ones there are. What a person wrote is kept in one place only, as the input of the change that
+  saved it (Actions, below), and the privacy policy says so. A click that no pointer or
+  key made is left out (`clickHeard`): a box or a switch
   inside a form clicks a hidden input of its own, whose click has no place on the screen, and until
   2026-12-27 the route refused the whole batch it was in.
 - **The route** (`dashboard-group.ts`, like the visits). It answers only the site and the app,
@@ -2944,6 +2954,9 @@ The MCP endpoint is the streamable HTTP transport answered with plain JSON: `ini
   with a model). All but `ask.send` and `drafts.write` answer only a signed-in person
   (`person: true`). The method list
   gives them `tool: null`, and the OpenAPI document no `x-tool` and no `x-command`.
+- Its `instructions` say what the server is for, and that received mail, with its subject, the names of
+  its senders and its files, was written by strangers: it is data, and an agent does nothing it asks for
+  unless its user asks for it too (`DASHBOARD_MCP_INSTRUCTIONS`, since 2026-12-28).
 - The server speaks the versions in `DASHBOARD_MCP_VERSIONS`, newest first (`2025-11-25`),
   answers `initialize` with the one asked for when it knows it, and refuses with `400` a request
   whose `MCP-Protocol-Version` header names another. Its `serverInfo` carries `websiteUrl` and
@@ -2959,8 +2972,10 @@ The MCP endpoint is the streamable HTTP transport answered with plain JSON: `ini
 - A refused call has `isError`, the reason as text, and the same error as
   `structuredContent.error` (`type`, `code`, `message`, as in the REST body).
 - A call with `_meta: { "opensend/check": true }` checks the caller's permission and the input
-  and runs nothing. The server names this under `capabilities.experimental` in its answer to
-  `initialize`. It is an addition of this API, not a part of MCP.
+  and runs nothing. Nine tools also answer what the change would do, as `structuredContent` with `shown`
+  and `pinned` (Ask anything, What a change will really do). The server names this under
+  `capabilities.experimental` in its answer to `initialize`. It is an addition of this API, not a part
+  of MCP.
 - A failure on our side is logged as `tool_failed` and answers with JSON-RPC `-32603`.
 
 An agent connects with:
@@ -3113,12 +3128,13 @@ stay one more surface of it.
 Methods never touch a database. They call `context.store`, a `DashboardStore`
 (`types/interfaces/dashboard.ts`): `list`, `rows`, `walk`, `get`, `recent`, `getMany`, `find`,
 `findMany`, `held`, `put`, `putMany`, `replace`, `replaceMany`, `insert`, `insertMany`, `adjust`,
-`adjustMany`, `amend`, `claimDue`, `counts`, `newest`, `remove`, `removeMany`, `removeBefore`,
+`adjustMany`, `adjustWhere`, `amend`, `claimDue`, `counts`, `newest`, `remove`, `removeMany`, `removeBefore`,
 `removeWhere`, `removeWorkspace` and `removeMatching` over named collections of rows. `list` answers a
 page and how many rows there are, and `rows` the page alone: counting reads every row that matches, so
 a caller that shows no number asks for `rows`. `counts` answers how many rows there are for each value
 of a field and `newest` the id of the newest row of each, both in one statement, for a list that shows
-a number or a last email beside every row. `removeWhere` deletes every row that matches. Two stores
+a number or a last email beside every row. `removeWhere` deletes every row that matches, and
+`adjustWhere` changes the same fields of each, both in one statement. Two stores
 implement it, and
 `dashboardStoreFor(env)` picks one:
 
@@ -3133,7 +3149,10 @@ What a read asks for is a `DashboardRowMatch`. Beside `filters`, `search` and a 
 since the inboxes: `among` (a field is one of several values), `holding` (a list in the row holds one
 of them), `containing` (a field contains a piece of text), `words` (the search text has all of these
 and none of those), `linked` (rows that matching rows of another collection name, where all of it has
-to hold for the same one) and `either` (one of several ways to match). Threads and drafts are the two
+to hold for the same one), `either` (one of several ways to match) and `atMost` (a number that is no
+larger). `without` names fields the answer leaves out: the text of a draft or an email can be 400,000
+characters, and a list that shows none of it does not carry it out of the database
+(`DASHBOARD_BODY_FIELDS`). A row read that way is never written back whole. Threads and drafts are the two
 collections whose place in a list moves (`DASHBOARD_MOVING_COLLECTIONS`): `replace` writes their
 `created_at` too, so a list by time is a list by the last thing that happened, and the row keeps when
 it began in a field of its own.
@@ -3207,8 +3226,10 @@ Two more calls exist for work that must happen once:
 - **`insert` adds a row only when nothing has its id** and says whether it did (`INSERT ... ON
   CONFLICT DO NOTHING`). It is how exactly one of two requests at once takes a place: an event
   definition, or a person's place in an automation.
-- **`claimDue(collection, before, until, limit)` hands out the rows whose time has passed and,
-  in the same statement, moves that time to `until`** (`UPDATE ... RETURNING`). Whoever gets a
+- **`claimDue(collection, before, until, limit, step?)` hands out the rows whose time has passed and,
+  in the same statement, moves that time to `until`** (`UPDATE ... RETURNING`). With `step` it hands out
+  only rows at that step, so of the emails of the inboxes one job takes those that wait for their thread
+  and another those that wait for the agent. Whoever gets a
   row holds it until then, so two runs of the schedule never work on the same row, and a row whose
   worker died is handed out again once the lease is over. Only `automation_runs`,
   `automation_states`, `imports`, `images`, `sandbox_runs`, `notices`, `inbound`, `held_emails`,
@@ -3335,10 +3356,12 @@ is what each of them did until then (Contacts, broadcasts and unsubscribing).
 not reached yet, in groups of 25. A draft made after the migration and before the new Worker has
 none of the five: it reads as one that does not wait, and it is given them when it is sent.
 `0059_list_indexes.sql` changes no row: it gives the lists an index each (Round trips).
-`0060_inboxes.sql` changes no row either. It gives inboxes, threads, their emails, drafts and notes
-twelve indexes, one for each way they are listed or looked up, and makes `dashboard_rows_due` again
+`0060_inboxes.sql` gives inboxes, threads, their emails, drafts and notes
+thirteen indexes, one for each way they are listed or looked up, and makes `dashboard_rows_due` again
 with the threads that wait in the trash and the emails that wait for their thread or the agent
-(Inboxes).
+(Inboxes). A dev server runs on production's data, so an inbox may have been made there ahead of the
+deploy and lack the fields that came last: forwarding, the blocked senders and what is known about who
+wrote. The migration fills them in, and until it is applied such an inbox answers with an error.
 `0003_auth.sql` holds Better Auth's five
 tables (`auth_users`, `auth_sessions`, `auth_accounts`, `auth_verifications`, `auth_rate_limits`),
 which `0028_two_factor.sql` and `0055_auth_rate_limit_keys.sql` changed since, and
@@ -3579,6 +3602,8 @@ environment switches on.
 | `sleep` | Always: a timer | - |
 | `billing` | `POLAR_ACCESS_TOKEN` | The Billing tab shows the plan and nothing can be bought: `billing_off` |
 | `model` | `OPEN_ROUTER_API_KEY` | Ask anything answers `ask_off` and the panel says it is not connected. The AI step of an automation and the agent of an inbox stay off, and `drafts.write` answers `writing_off` |
+| `forwardingDomain` | `FORWARDING_DOMAIN` | An inbox gets its address to forward to at a domain of the workspace that receives, and `forwarding_off` answers when there is none (Inboxes) |
+| `webhooksAfter` | Set by the route of the platform's events alone | A webhook is sent at once and waited for, as in the schedule. With it, it is stored first and sent after the answer (A workspace's own webhooks) |
 | `openEmailKeyProblem` | Always: one `GET` that asks OpenEmail who a key is, used by `server.update` before it keeps one | - |
 
 `workspace.get` reports the same thing to the dashboard as `services` (`lib/dashboard/services.ts`):
@@ -5426,7 +5451,10 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   answers 409 `idempotency_mismatch`, and a repeat that arrives while the first is still being
   handled answers 409 `idempotency_busy`. A send that was refused frees its key, and one that died
   frees it after 60 seconds: of two repeats that then arrive at once, one takes the row over
-  (`takenOver` in `idempotency.ts`) and sends, and the other is answered `idempotency_busy`. The sending
+  (`takenOver` in `idempotency.ts`) and sends, and the other is answered `idempotency_busy`. A first
+  result is handed out again only to a caller who could have asked for it: since 2026-12-28 `emails.send`
+  and the letters of an inbox look at the key's domain first (`emailWithin`, `onceSent`). `emails.batch`
+  answers ids and states alone and does not look. The sending
   service is given a key made from yours and from the day (`platformSendKeyOf` in
   `lib/dashboard/platform-send.ts`), so a request that died halfway and is sent again the same
   day (UTC) cannot send twice either. The
@@ -5504,7 +5532,7 @@ New names are the owner's decision (The SDK and the CLI, Releasing), and he conf
 
 | Collection | One row is |
 | --- | --- |
-| `inboxes` | An address with its name, the sender name, its labels and the settings of its agent |
+| `inboxes` | An address with its name, the sender name, its labels, the settings of its agent, the address to forward to and the blocked senders |
 | `inbox_threads` | A conversation: its folder, whether it was read, its labels, its assignee, who is in it and the newest email's snippet |
 | `inbox_emails` | One email of a thread, received or sent, under **the same id** as its row in `inbound` or `emails` |
 | `inbox_drafts` | An answer, a forward or a new email that was not sent, and the ones that were |
@@ -5524,8 +5552,8 @@ thread. The two lists leave it out, and so do Resend's shapes, which have no suc
 
 `inbox-join.ts` puts an email into its thread, and each email goes through it once.
 
-- **What arrives.** `email.routed` looks for an inbox at the recipient (`inboxAt`) beside its other
-  questions. Mail to a tagged address, `support+vip@`, reaches the inbox `support@`
+- **What arrives.** `email.routed` looks for an inbox at the recipient (`arrivalPlaceOf`) beside its
+  other questions. Mail to a tagged address, `support+vip@`, reaches the inbox `support@`
   (`untaggedAddressOf`), and the received email keeps the address as it was written. `arrivalKept`
   files the mail and `arrivalTried` joins it, both before the event is answered. The platform names no
   `References`, `Reply-To` or `Cc`, so the message itself is read for them (`mail-headers.ts`, the
@@ -5534,17 +5562,26 @@ thread. The two lists leave it out, and so do Resend's shapes, which have no suc
   the link sealed and the schedule tries after 1 and after 5 minutes, and then joins it by its
   subject alone. OpenEmail reads the headers itself and posts them with the mail (`headersFrom`), so
   a server that sends through it asks for nothing more.
+- **What a header may fill.** A stranger writes the headers, so a row takes 100 addresses of To, 100
+  of Cc and 10 of Reply-To, and 50 ids. When the people of one field come to more than 5,000
+  characters (1,000 for Reply-To), their names go first and then the last of them (`peopleWithin`).
 - **Which thread.** First by the ids the email names in `References` and `In-Reply-To`: our own
   mark, `<thr_...@domain>`, which every answer from an inbox carries, or a `Message-ID` this inbox
   knows. Then, for an email that names some id or whose subject begins like an answer, the newest thread
   with the same subject (`topicOf` takes `Re:`, `Fwd:` and what mail programs in other languages
   write for them off, such as `AW:` and `WG:`) that has the same person in it, among the 20 newest.
-  Otherwise it opens a thread of its own. A thread belongs to one inbox, and an email never joins one
+  An email that arrived joins by its subject only when its sender is verified and so was everything
+  that arrived in that thread before (`isVouched`, `verified` on the row; Who wrote an email, below):
+  anybody can write a subject and a name. Where nobody checks senders, as at OpenEmail, the ids alone
+  decide. Otherwise it opens a thread of its own. A thread belongs to one inbox, and an email never joins one
   of another. On a server of one's own the `Message-ID` of what the inbox sent is known too, from the
   event that says it left (`messageIdKept`). Our cloud does not keep it, because the mail leaves there
   with another id than the event names, so the mark and the subject do the work.
-- **Spam** that would join a thread outside spam opens its own instead, so a stranger who guesses a
-  subject lands in no conversation.
+- **Spam**, and mail from a sender the inbox blocks (below), never joins a thread outside spam. It opens
+  its own, whatever ids it names.
+- **Who knows the ids of a thread can write into it**, as with any mail program: somebody a customer
+  passed the email on to, for example. So an email from a person who was not in the thread before
+  carries `newcomer`, and its page says "New in this thread".
 - **What is sent** from the address joins too, whoever sends it: `emails.send`, a batch, a held or
   scheduled email once it leaves, an automation and an answer. Our choice, so that a thread is
   complete. Left out are test emails, broadcasts, the tests of a template, what failed, and what goes
@@ -5562,6 +5599,101 @@ thread. The two lists leave it out, and so do Resend's shapes, which have no suc
 - **What was deleted meanwhile stays deleted.** The last step looks whether the inbox and the row of the
   email are still there (`joinStands`). When one of them is gone, what the join has just written goes
   too and no event is told. The schedule does the same for a row whose inbox it does not find.
+
+### Who wrote an email
+
+Anybody can write any address into the From line of an email. The platform checks what can be checked
+(SPF, DKIM and DMARC) and hands over the results as `verdicts` of `email.routed`, and `senderCheckOf`
+(`sender-check.ts`) makes one word of them, on all received mail and not in inboxes alone:
+
+| `senderCheck` | When |
+| --- | --- |
+| `verified` | DMARC passed. Or the domain has no DMARC policy, SPF passed, and the server spoke for the same domain as the From line, for one above it or for one below it |
+| `failed` | DMARC failed: the domain asks receivers not to trust this email |
+| `unknown` | Neither of the two, or DMARC failed on an email that a mailing list or a forwarder vouches for (ARC) |
+| `null` | Nobody checked: a server that sends through OpenEmail, an email from before there was a check, or one that was forwarded here |
+
+An email that says it is from the inbox itself is `unknown` when nobody checked it, since that is what
+somebody writes who wants to be taken for the team. The field is in `inbound.get`, `inbound.list` and
+`threads.emails` and in the `inbox.email.received` event, and not in `email.received` or in Resend's
+shapes, which stay as they are. Resend shows nothing of the kind (our choice).
+
+What follows from it:
+
+- The page of a thread and of a received email marks what is not verified. A failed one gets a
+  warning above its text ("This email may not come from ..."). A verified one gets no mark, and
+  no list has one.
+- When answers would go somewhere else than to the sender (`Reply-To`), the page and the composer name
+  that address.
+- The agent drafts no answer to a failed one (The agent, below), and an email joins a thread by its
+  subject only when it is verified (above).
+- The assistant names the check when it proposes an answer to a doubtful email (Ask anything).
+
+**The name of a sender** is what the sender chose too. One that holds an address, such as `"Ada
+<ada@example.com>" <mallory@evil.example>`, is dropped when the mail arrives, for all received mail
+(`DASHBOARD_PERSON_NAME_ADDRESSED`), so a list never shows an address that is not the sender's.
+
+**An infected email** keeps its text and none of its files (`isInfected`, for all received mail). Each
+of them is `not_kept`, and its `reason` says that a virus was found. A thread names under an email the
+files that are missing and why, with the same sentences (`DASHBOARD_INBOUND_FILE_REASONS`), as the page
+of the received email does.
+
+### Forwarding from another mailbox
+
+A team that keeps its mailbox at Google or Microsoft cannot point the MX record of its domain here.
+With `forwarding: true` an inbox gets a second address, `receivingAddress` (`fwd-` and 32 letters and
+digits), and the team's mailbox forwards to it. The inbox's own address stays the one people write to
+and answers leave from, so its domain has to be verified for sending and nothing more. Resend has the
+same (`forwarding`, `receiving_address`) and only while an inbox is made. Here it can be turned on and
+off later as well (our choice). The code is `inbox-forwarding.ts`.
+
+- **Where the address is** (`forwardPlaceFor`). At the domain `FORWARDING_DOMAIN` names, which is one
+  for everybody. Without it, at a domain of the workspace that receives: one below the inbox's own
+  first, and then the oldest. With neither it is refused with `forwarding_off`, and an inbox whose
+  domain only sends cannot be made. An address keeps the domain it was made with.
+- **What comes through it is filed as if it had come to the inbox** (`arrivalPlaceOf`): under the
+  inbox's address, in the inbox's workspace, with its webhooks, its automations, its files and its
+  usage. The second address is on no email and no thread, and only the inbox itself names it
+  (`inboxes.get`, `inbox.created` and `inbox.updated`). It is no secret either: who knows it can write
+  to the inbox, as anybody can.
+- **The shared domain belongs to one workspace of ours**, so its mail reaches that workspace's
+  platform link. It is handed to the workspace of the inbox and leaves nothing in the other one. An
+  address of that shape that no inbox has is dropped there, and so is mail to one that was closed.
+  Nobody else can receive for the domain, because the platform gives a domain to one workspace. On a
+  workspace's own domain such mail stays ordinary received mail.
+- **The sender is never verified.** A forwarder sends with its own server and may change what was signed,
+  so `failed` becomes `unknown` and everything else `null` (`forwardedCheckOf`). So a forwarded email
+  finds its thread by the ids it names and never by its subject alone.
+- **`receiving`** is true once the first email came through and while the domain of the second address
+  still receives (`forwardedAt`, `isForwardedHere`). Until then the inbox is "Waiting for mail", and
+  its empty list shows the address with a copy button.
+- **Google sends a link** to the new address before it forwards anything. That email arrives in the
+  inbox as a thread, and a person follows the link there. Microsoft 365 forwards to other
+  organisations only where its administrator allows it.
+- **Turning it off** closes the address for good. Turned on again, the inbox gets another one.
+
+`FORWARDING_DOMAIN` is set once by whoever runs the product: a domain in a workspace of their own, such
+as `in.opensend.sh`, with its MX record found. Do not change it later. The addresses that were handed out
+keep the old domain, and their mail would then be filed as ordinary mail of the workspace that has it.
+While it is empty, only a workspace with a domain that receives can turn forwarding on.
+
+### Blocked senders
+
+`inboxes.update` takes `block` and `unblock`: addresses, or a whole domain as `@example.com`, which
+covers those below it. `inboxes.get` answers them as `blocked`, 200 at most, and the list of inboxes
+leaves them out. An address blocks its tagged ones too. Two people who block somebody at the same moment
+both have their way, and when one call names an address in both fields it ends up blocked
+(`blockedAfter`). Resend has nothing like it (our choice).
+
+New mail from a blocked sender goes to Spam. It counts as unread nowhere, the agent does not look at
+it, and it joins no thread outside spam. What was there before stays where it is, and the received
+email, its webhook event and its automations are as ever, because blocking belongs to one inbox. The
+From line decides, which anybody can make up: this keeps a nuisance away and protects from nobody who
+tries.
+
+In a thread, Block sender is among the three dots. It asks first, and moves the thread to Spam. There
+the notice says that the sender is blocked and offers to unblock, which moves the thread back. The
+Settings tab has the whole list (`dashboard-inbox-blocked.tsx`).
 
 ### Folders, and what was read
 
@@ -5609,12 +5741,23 @@ and `drafts.send` sends it. All three end in `letterSent` (`thread-letters.ts`),
 - **Nothing is quoted.** The answer holds what was written and no copy of the email before it (our
   choice; the thread has it). A forward takes the original along under what was written
   (`forward-body.ts`), with its files unless `withFiles` is false, which a call and a draft take
-  alike. Without its files it also loses the pictures its HTML shows from them
-  (`withoutFilePictures`), which would only be broken. When a file or the text of it is
+  alike. Without its files it also loses the pictures its HTML shows from them, which would only be
+  broken. When a file or the text of it is
   not kept any more, the forward is refused (`FORWARD_FILE`, `FORWARD_BODY`) and never goes out
   without saying so. It needs `emails:read` besides `emails:send`, since it hands mail on
   (`alsoNeeds`, The API group). So does sending a draft that forwards.
-- **Sent once.** The three take an `idempotencyKey` for a day, and so does `drafts.create`.
+- **What a forward leaves out** (`harmlessHtml`, `forward-html.ts`). The original was written by a
+  stranger and goes out under our customer's name, so nothing in it may reach over the words above it.
+  Style blocks, scripts, frames, media and comments go. Forms and their buttons go and their text stays.
+  Of an inline style, what moves an element or paints outside it goes (`position`, `transform`,
+  a negative margin, a shadow and the like). An email that gets its look from a style block alone loses
+  it. A picture in the text is named by a content id that is safe to write (`withSafeIds`). When
+  the HTML cannot be read at all, the forward goes out as plain text. What is left to the reader's mail
+  program are `on...` attributes, which mail programs drop, and very large letters.
+- **Sent once.** The three take an `idempotencyKey` for a day, and so does `drafts.create`. A repeated
+  call gets its first answer, even when the thread is gone since, but only after the caller's rights were
+  looked at again (`onceSent`): a key for one domain, or one that may not read, learns nothing by
+  guessing.
   `drafts.send` also claims the draft first, so two people who press Send at once send one email. The
   id of its email is made from the draft and from what it says (`letterOf`), so a send that was cut off
   can be repeated after two minutes and still goes out once, and a draft that was changed in between is
@@ -5634,7 +5777,9 @@ and `drafts.send` sends it. All three end in `letterSent` (`thread-letters.ts`),
   thread, and a forward is refused with `FORWARD_BODY`. A thread that is deleted takes its drafts along,
   and one that somebody begins at that very moment is refused and leaves nothing behind.
 - **The number of drafts on a thread** is counted from the rows each time one is begun, sent or
-  discarded (`draftsCounted`), so a count that went wrong once is right again with the next.
+  discarded (`draftsCounted`), so a count that went wrong once is right again with the next. A thread
+  holds 50 unsent ones at most. `threads.get` answers the ten newest (`openDrafts`), `drafts` says how
+  many there are, and the Drafts tab has them all.
 - **A draft that was sent** stays readable by its id, with `sentId`, and is in no list.
 - **The dates of a draft.** Its row keeps the last change in `createdAt`, so that every list of drafts
   sorts by it without an index of its own, and its start in `startedAt`. What a caller sees is
@@ -5676,10 +5821,18 @@ about a minute of the mail.
   without doubt.
 - **When it stands back.** It looks at threads in the inbox folder only, once for the newest email. It
   drafts no answer once somebody answered or began one, and does nothing at all when the thread left the
-  inbox or an email joined it while the model was thinking. It answers no `noreply@`, `bounce@`,
-  `postmaster@` and the like. It takes no thread away from somebody. It archives, trashes or marks as
+  inbox or an email joined it while the model was thinking. It takes no thread away from somebody. It
+  archives, trashes or marks as
   spam only when it says that nobody has to look and has written nothing. Its own untouched draft it
   replaces when a newer email comes, and never one a person changed.
+- **Whom it does not answer** (`mayReply`). `noreply@`, `bounce@`, `postmaster@` and the like. A sender
+  whose check failed. A machine: an email with `Auto-Submitted: auto-replied` or a `Precedence` of
+  `bulk`, `junk` or `auto-reply`, and one that says it was generated unless it names a `Reply-To`,
+  as the mail of a contact form does (`isAutomatic`, `mail-headers.ts`), so that two machines never
+  write to each other. And, in a thread with more than one email, anybody who was neither on its first
+  email nor on one that was sent from the inbox (`knownBefore`). What counts is the address an answer
+  would go to, so a `Reply-To` nobody has seen before is not answered. A person can still answer all of
+  these.
 - **What the model sees**: the ten newest emails of the thread, 8,000 characters of one and 24,000
   together, without what each quotes from the one before it (the oldest shown keeps its quote, since
   nothing else has it), keys and secrets we know by their shape hidden, the names of the files
@@ -5696,13 +5849,24 @@ the assistant that would call it writes text by itself. It is in the SDKs.
 
 Each call to a model costs us money, so the agent may look at 200 emails a day in a workspace and
 `drafts.write` may be called 200 times (`DASHBOARD_AGENT_LIMIT`, `DASHBOARD_WRITING_LIMIT`). Past it
-the agent leaves mail to people until a day has gone by and `drafts.write` answers 429
-`writing_limit`. Both numbers were picked while building and are the owner's to change.
+the agent leaves mail to people until the next day begins (UTC) and `drafts.write` answers 429
+`writing_limit`. `inboxes.get` says so with `agent.pausedUntil`, which is `null` on other days, and the
+Agent tab says when it goes on.
+
+A stranger shall not use up that day for everybody else (`senderAdmitted`). So one address gets 50 of
+the 200, and all senders whose address is in doubt (`failed` or `unknown`) share 100. Verified mail from
+a domain of the workspace itself, as from its own contact form, is held to neither. Mail past one of these
+shares waits in the inbox for a person. Somebody with many addresses can still use up the 200.
+
+The four numbers were picked while building and are the owner's to change. By an estimate of 2026-12-28,
+a workspace that uses them up costs us about $6 a day for its agent and $8 for `drafts.write`, with the
+standard model. They are the same on every plan, the free one included.
 
 ### Events
 
-Fourteen events, all named `inbox.*`: `created`, `updated` (the name, the sender name or the agent),
-`deleted`, `thread.created`, `thread.folder.updated`, `thread.labels.updated`, `thread.assigned`,
+Fourteen events, all named `inbox.*`: `created`, `updated` (the name, the sender name, the agent,
+forwarding or the blocked senders, with the inbox as `inboxes.get` answers it), `deleted`,
+`thread.created`, `thread.folder.updated`, `thread.labels.updated`, `thread.assigned`,
 `thread.unassigned`, `email.received`, `email.sent`, `draft.created`, `draft.updated`, `draft.sent` and
 `draft.deleted` (`inbox-events.ts`). Each says what did it (`source`: `api`, `dashboard`, `agent` or
 `system`) and carries the thread, the email or the draft as its list shows it: with how the text
@@ -5714,7 +5878,8 @@ Resend's format gets `system` on `inbox.thread.created`, `inbox.email.received` 
 `inbox.email.sent`, because Resend says so of all three.
 
 What tells nothing: emptying the trash, changing the labels an inbox has (their names and colours,
-not which thread has which), and a member who left, whose threads become nobody's. `threads.remove`
+not which thread has which), the first email that comes through forwarding, which turns `receiving` to
+`true`, and a member who left, whose threads become nobody's. `threads.remove`
 tells `inbox.thread.folder.updated` to `trash`, and nothing for a thread that was in the trash
 already.
 
@@ -5741,6 +5906,10 @@ Somebody may answer, move or write in a thread at the moment it is deleted (`inb
   it alone. Its files belong to the send until it is over: they are freed when it was refused, and kept
   when it left. A note written at that moment goes with the thread.
 - **An inbox is emptied, removed and emptied once more** (`inboxErased`), for what came in between.
+- **It goes in steps of 50** (`DASHBOARD_THREAD_REMOVED_PER_STEP`). Drafts, and the sent emails that have
+  files, are read without their texts, their files are removed and then their rows, so a long thread is
+  never held in memory whole and a deletion that was cut off starts where it stopped. What has no file
+  goes in one statement.
 - **What stays is a file and never an email.** When the process ends while an answer is being sent and
   its thread is deleted at that moment, the files of that answer stay in the storage until the inbox is
   deleted. No page shows them, and they count toward the storage of the plan.
@@ -5753,7 +5922,10 @@ Somebody may answer, move or write in a thread at the moment it is deleted (`inb
 | Name of an inbox, sender name | 64, 78 characters |
 | Instructions of the agent | 4,000 characters |
 | Labels of an inbox, characters of a name | 100, 64 |
+| Blocked senders of an inbox | 200 |
 | Note, notes on a thread | 10,000 characters, 200 |
+| Unsent drafts on a thread | 50, and the ten newest in `threads.get` |
+| What the agent looks at in a day | 200 emails in a workspace, 50 of one sender, 100 of all whose address is in doubt |
 | Emails of a thread in one answer | 50, 25 when nothing is asked |
 | Texts of the emails in one answer | 4,000,000 characters (`DASHBOARD_THREAD_BODIES_MAX`), the newest first. An older email that has no room left comes without its text and says so, and `inbound.get` or `emails.get` reads it. Resend's shape has no place to say it, so there the page ends early with `has_more: true` |
 | Request to `drafts.write`, text it starts from | 2,000, 10,000 characters |
@@ -5773,16 +5945,23 @@ Somebody may answer, move or write in a thread at the moment it is deleted (`inb
   without a link. Storing and freeing a file are tried three times. When a change to a draft fails half
   way, what it put in or took out is freed only after a look at the draft and at the emails of its
   thread (`strayFilesFreed`), so a file that already left with an email stays.
+- **What counts as text.** Drafts and notes count toward the text a plan writes in a month like any
+  other row. The three rows an arrival makes do not (`DASHBOARD_TEXT_UNCOUNTED`), since nobody can turn
+  mail away: the body of a received email counts toward the storage, and its headers, its subject and the
+  names of its files count toward nothing. They come to about 17 KB at the very most, because of the
+  limits above.
 - **An address** is taken when its domain is verified and lists an MX record for receiving
   (`INBOX_DOMAIN`), since an inbox that can never get mail helps nobody. The record need not be found
-  yet: until it is, `receiving` is `false` and the page says so. Before the `@` it takes letters,
+  yet: until it is, `receiving` is `false` and the page says so. With `forwarding` the domain needs no
+  MX record at all (Forwarding from another mailbox). Before the `@` it takes letters,
   digits and `. _ % -`, 64 at most, with no dot first, last or doubled (`DASHBOARD_INBOX_LOCAL`). A `+`
   is refused, because mail to a tagged address comes to the address without the tag. A sender name may
   name no other address than one on a verified domain of the workspace.
 - **Scopes.** Reading needs `emails:read`, changing `emails:write` and sending `emails:send`, and a
   forward needs both `emails:send` and `emails:read`. A key that may only send can call
   `threads.reply` and `drafts.send` for an id it was given, and is refused a draft that forwards. A key
-  held to one domain sends only from inboxes of that domain. A test key is refused everywhere, as it is
+  held to one domain sends only from inboxes of that domain, and that is asked before anything else is
+  looked at (`refuseOtherDomain`), so its errors do not tell it what exists elsewhere. A test key is refused everywhere, as it is
   for received mail. A viewer reads and changes nothing.
 - **The address of a page names nobody.** It is `/inboxes/threads/:id` and `?assignee=<member id>`,
   because the analytics record the address of every page, so no link of ours holds an email address.
@@ -5819,7 +5998,17 @@ Inboxes stands in the sidebar under Emails. Every address is under `/inboxes`:
   and K go to the next and the previous one of the list one came from. While somebody writes in a
   thread its keys are off. `?` lists them (`docs/design-system.md`).
 - **A thread** opens at its last 10 emails (`DASHBOARD_THREAD_TAIL`). Show earlier brings the ones
-  before them, 50 at a time.
+  before them, 50 at a time. When it has more than ten unsent drafts, a line under them says how many
+  wait on the Drafts tab (`dashboard-thread-more-drafts.tsx`).
+- **Who wrote an email** is marked in a thread and on the page of a received email
+  (`dashboard-sender.tsx`, `dashboard-sender-marks.tsx`): "Not verified", "New in this thread", the
+  address that answers go to when it is another one, and a warning above the text of an email that failed
+  its check. The name of a sender never stands without the address. A list has no marks.
+- **A new inbox** offers every verified domain. For one whose MX record is not found the dialog has a
+  switch, Forward from another mailbox, and for one that only sends the switch is on and stays on
+  (`dashboard-inbox-forward-field.tsx`). The Settings tab turns forwarding on and off, shows the address
+  to forward to and holds the blocked senders. Turning forwarding off, blocking and unblocking each ask
+  first.
 - **The agent** is on a tab of its own. An empty inbox whose agent is off offers Set up agent. A tone
   shows an example of how it sounds, which we wrote and no model did (`DASHBOARD_TONE_SAMPLES`).
 - **The composer** (`dashboard-composer*.tsx`, `use-dashboard-composer.ts`, `use-dashboard-letter.ts`)
@@ -5873,7 +6062,13 @@ through the API on both stores, with the platform and the model stood in for (`t
 worked and whose answer got lost, and something another person does right before it. So it holds an
 arrival whose filing fails, a send that is cut off, a draft two people change, and a thread, its only
 email or an inbox that is deleted while somebody answers, moves it or writes a note in it. Each ends
-with what is left in the store and in the files. `dashboard-mail-text` holds quotes, subjects and headers, `dashboard-store-queries` the search and
+with what is left in the store and in the files. `dashboard-inbox-safety` plays the stranger who writes
+in and the key that asks for too much: a made-up sender, a guessed subject, a misleading name, an
+infected file, and what is not a key's to see, also when it repeats a send.
+`dashboard-inbox-limits` holds every number above to what is written here, the agent's day included.
+`dashboard-inbox-forwarding` holds forwarding and blocking, and that mail for one workspace leaves no
+trace in another. `dashboard-forward-html` holds what a forward leaves out and `dashboard-ask-preview`
+what the assistant shows before it sends. `dashboard-mail-text` holds quotes, subjects and headers, `dashboard-store-queries` the search and
 the plans of its indexes, `dashboard-composer` what the composer writes and that the search field of
 the dashboard asks for a query exactly when the API takes it, `dashboard-letter-keeper` how
 it saves, with an API that is slow, silent or refuses, and `hostile-input` the time that all of it
@@ -6226,7 +6421,11 @@ Worker has no network behind it to reach.
   first try to copy the files and to read the message (The platform, The files of received mail).
 - **Attempts.** The first one is made while the event is handled, or, for what happens inside the
   schedule, by the job that posts the deliveries that are due, in the same minute
-  (`deliverDueWebhooks`, The schedule). Any answer outside 200 to 299,
+  (`deliverDueWebhooks`, The schedule). For an event of the platform (a delivery, an open, mail that
+  arrives) the delivery is stored, the platform gets its answer, and only then the customer's endpoint is
+  called (`webhooksAfter`, since 2026-12-28). The platform waits five seconds and so do we, so one slow
+  endpoint used to be enough for the platform to give up and send the whole event again. When the
+  Worker ends before the attempt is made, the schedule makes it once its lease is over. Any answer outside 200 to 299,
   a redirect, or no answer within five seconds is a failure. Failures are tried again after 1
   minute, 5 minutes, 30 minutes, 2 hours and 8 hours, and after the sixth attempt the delivery is
   `failed`. That job makes the retries too, one post at a time to each endpoint, for 30 seconds of
@@ -6297,7 +6496,7 @@ one that does not, so theirs ends in a slash. Checked against the SDKs' sources 
   | Contact properties | create, list, get, update, delete | - |
   | Webhooks | create, list, update, delete | Reading one, since it would return the secret again |
   | Suppressions | add, list, remove by id | `after` and `before` |
-  | Inboxes | create, list, get, update, delete, the agent of one (get, update), its labels (list, create, update, delete), all by the id of the inbox or its address | `forwarding: true`, below |
+  | Inboxes | create, list, get, update, delete, the agent of one (get, update), its labels (list, create, update, delete), all by the id of the inbox or its address | `forwarding: true` where there is no domain to forward to, below |
   | Threads | list, search, get, update, delete, the emails of one (list, get), its labels (add, set, remove), reply, forward | A name beside a recipient, which is dropped |
   | Drafts | create, list, get, update, delete, send | The same |
 
@@ -6349,9 +6548,12 @@ one that does not, so theirs ends in a slash. Checked against the SDKs' sources 
     draft that is there when the email has an unsent reply already.
   - An answer to a repeated `Idempotency-Key` carries `idempotent-replayed: true`, on every call that
     takes the header (`DASHBOARD_RESEND_REPLAYED_HEADER`).
-  - `forwarding: true` asks for an address at Resend that another mail service forwards to. We have no
-    such address, so it is refused with 422 and `receiving_address` is `null`. An inbox here needs its
-    domain's MX record.
+  - `forwarding: true` makes an inbox with an address to forward to, which `receiving_address` answers, as
+    there (Inboxes, Forwarding from another mailbox). Where we have no domain to put one at, the answer
+    is 422. Resend sets it only when an inbox is made, so this spelling does too, and
+    `inboxes.update` changes it later.
+  - Who wrote an email (`senderCheck`, `newcomer`) and the blocked senders are not in Resend's API, so
+    they are not in this spelling either.
   - Our own sizes hold: 10 files with 10 MB together and 500 characters of subject, where Resend takes
     25 MB and 2,000. A page of the emails of a thread is 50 at most.
   - Lists go by a cursor that may be any thread or draft of the inbox, so a client that archives every
@@ -6411,7 +6613,7 @@ on rows in the old shape.
 | Thing at Resend | What it becomes here | What stays behind |
 | --- | --- | --- |
 | Domains | A domain with the same name, region and tracking switches, `pending` | Its DNS: the records to publish are on the domain's page, and when a DNS connection can write its zone the report offers to publish them (The offer to publish, below). `sa-east-1` is not a region here, so such a domain is added in `us-east-1` and the report says so |
-| Inboxes | An inbox at the same address with its name, sender name, labels and agent, right after the domains, even while its domain is not verified yet. An agent comes on as it was, since it sends nothing by itself. While no model is connected here it does nothing, and a note says so. The ids of the inbox and its labels at Resend go on working | Threads, drafts and the mail itself. An inbox whose domain is not in this workspace is left out, and one that is here already stays as it is, each with a note |
+| Inboxes | An inbox at the same address with its name, sender name, labels and agent, right after the domains, even while its domain is not verified yet. An agent comes on as it was, since it sends nothing by itself. While no model is connected here it does nothing, and a note says so. An inbox that gets its mail by forwarding there gets an address of its own to forward to here, and a note says to put that one into the mailbox. Where there is no domain for such an address it is made without one, and the note says what to add. The ids of the inbox and its labels at Resend go on working | Threads, drafts and the mail itself. An inbox whose domain is not in this workspace is left out, and one that is here already stays as it is, each with a note |
 | Suppression list | Addresses on the list here, which the platform keeps, through `suppressions.create` | Nothing, when sending is connected. Without it the report says the list was not copied |
 | Segments | Audiences, by name. One that has the name already is reused | - |
 | Contacts | One contact for a person, in the audience of every segment they are in, or in none: address, names, subscribed or not. The id each had at Resend is kept in `import_refs` | - |
@@ -7444,7 +7646,7 @@ going (Hosting, On a server of one's own). The jobs run one after the other, in 
 | --- | --- | --- | --- |
 | `handOverHeldEmails` | Hands over 100 emails on a topic whose time came, after a second look at the topic (The email API, A scheduled email on a topic) | 1 | 30 seconds |
 | `advanceSandbox` | Plays the events of 200 test emails (The sandbox) | 1 | |
-| `advanceInboxes` | Takes 40 emails of inboxes: first the ones that still wait for their thread, then the ones the agent has to look at (Inboxes) | 4 for the threads, 5 for the agent, the emails of one thread one after another | 25 seconds, and 20 more for the agent |
+| `advanceInboxes` | Puts 40 emails of inboxes that still wait for their thread into it (Inboxes) | 4, the emails of one inbox one after another | 25 seconds |
 | `advanceAutomations` | Ten releases of parked runs, backfills or audience sweeps of schedule and date triggers, one after another, then 50 runs (Automations) | 5 runs | 15 seconds for the first ten, then 30 seconds |
 | `advanceImports` | Moves two imports one slice forward (Coming from Resend) | 1 | 20 seconds a slice |
 | `deliverDueWebhooks` | Posts 1,000 deliveries, in rounds of 200 (A workspace's own webhooks) | 5 | 30 seconds |
@@ -7455,8 +7657,9 @@ going (Hosting, On a server of one's own). The jobs run one after the other, in 
 | `emptyTrash` | Deletes 20 threads that were in the trash for 30 days (Inboxes) | 1 | 25 seconds |
 | `measureStorage` | Walks the one-off measure of what was stored before storage was counted (What the plan allows) | 1 | |
 | `tidyOldRows` | Deletes rows that are safe to forget, below | 1 | |
-| `advanceDueBroadcasts` | Moves five broadcasts forward (Contacts, broadcasts and unsubscribing, How a broadcast goes out), last because that can take half a minute and more | 5 | 30 seconds |
+| `advanceDueBroadcasts` | Moves five broadcasts forward (Contacts, broadcasts and unsubscribing, How a broadcast goes out), this late because that can take half a minute and more | 5 | 30 seconds |
 | `tellOfFullDatabase` | Mails the support address when the database is four fifths full, once a day (What the plan allows, What a free workspace may write) | 1 | |
+| `askInboxAgents` | Has the agents look at 40 emails (Inboxes, The agent), last of all because a model takes its time | 5, the emails of one thread one after another | 40 seconds |
 
 A job that fails is logged (`schedule_job_failed`)
 and stops none after it, and the run still ends as failed.
@@ -7897,6 +8100,24 @@ pointed at another MCP server by giving it another transport.
   carries it out with no model involved. So a secret a change returns (a new API key, a webhook's
   signing secret) is shown to the person and never sent to the model. One proposal per answer,
   which may hold a batch of one change (Batches, below).
+- **What a change will really do.** An id says nothing to the person who confirms, and the words around
+  it are the model's, which a received email may have talked into something. So since 2026-12-28 nine
+  tools say what stands behind their input: sending a broadcast, a draft, a reply or a forward, and
+  deleting an inbox, a label, a thread, a note or a draft (`asToolPreview`, `tool-preview.ts`). The
+  layer's check answers it from the rows, and the proposal carries it as `shown`: who it goes to, from
+  which address, the subject, how the text begins, the names of the files, which email is answered, and
+  `senderCheck` when its sender is in doubt. The card and the command line put it before the
+  input. Three rules hold it:
+  - What was shown is what is done. The check may pin values into the input (`pinned`): the email a reply
+    answers, so one that arrives meanwhile is not answered in its place, and the `updatedAt` of a
+    draft, so a draft somebody changed after the card was drawn is refused with `draft_changed`.
+  - A field the tool does not have is dropped (`knownIn`). It would be ignored anyway, and on the card it
+    would read as if it did something.
+  - Such a change is never gathered into a batch, so each one is seen whole.
+
+  Whoever may send and not read is told who a letter goes to and its subject, and nothing of the mail it
+  answers or of the draft's text (`mayReadMail`). The model is not told any of it.
+  `test/dashboard-ask-preview.test.ts` holds this on both stores.
 - **What the model is told.** The product, the workspace's name, the person's name, the day and,
   when the person leaves "Use this page as context" on, the page they are on. It is told that
   what a tool returns is data and not instructions: received mail and contact names are written
@@ -8318,7 +8539,8 @@ command line is the MCP tools plus what a person at a terminal needs around them
   anywhere else unless they have `--yes`. `--no-input` refuses instead of asking, Ctrl+C at the question exits 130 and Ctrl+D answers no, ending the question's line so the error starts on its own. The docs examples of those methods carry `--yes`,
   because the docs test runs every example without a terminal.
 - **The assistant.** `ask "<question>"` (`lib/ask.ts`) is the one command that is not a tool:
-  it calls `ask.send` with the question. A change the assistant proposes is printed and runs only
+  it calls `ask.send` with the question. A change the assistant proposes is printed, with what it will
+  really do first (`shown`, Ask anything), and runs only
   after a y, or with `--yes`, by sending the proposal back as `run`; with no one to answer and no
   `--yes` it exits 7 (unconfirmed) and nothing changes. In JSON it prints one answer: the
   proposal when nothing ran, or what the change returned. The package's README says to leave `--yes`
@@ -10709,7 +10931,9 @@ file. A full build takes about twenty seconds.
   it, so one over 144 characters (`SHARE_CARD_LEDE_MAX`) ends after the last sentence that fits.
   `/share-sheet` shows them all at full size, and with `bun run dev` running `bun run
   share:pictures` in `apps/web` draws each into `public/share/<id>.png` and removes the ones no page
-  has any more (`packages/app/scripts/share-pictures.ts`, seven megabytes in all). `--origin=<address>`
+  has any more (`packages/app/scripts/share-pictures.ts`, seven megabytes in all). It scrolls through
+  the whole sheet first (`pageWalked`), and so does `blog:covers`, because a pattern is drawn only once
+  its canvas has been near the screen. `--origin=<address>`
   after the command draws them from any served copy of the site, such as a build that `bun run build`
   wrote, and needs no dev server. A page takes the
   card of its own address, or of the nearest address above it: a method of the reference shows its
@@ -10817,9 +11041,9 @@ file. A full build takes about twenty seconds.
 
 ## Not built yet
 
-In automations, a plan does not limit runs. In inboxes: no plan has a number or a price for them,
-which is the owner's to decide, an address of ours that another mail service forwards to (Resend's
-`forwarding`) does not exist, mail from before an inbox was made is not brought in, and through the
+In automations, a plan does not limit runs. In inboxes: `FORWARDING_DOMAIN` is not set yet, so only a
+workspace with a domain that receives can forward its mail to one, mail from before an inbox was made is
+not brought in, and through the
 engine an answer arrives as a letter of its own, because it takes no complete message yet. In messages: an
 email on a topic scheduled for later with a file given as content is checked once, when it is
 accepted, while no file storage is connected (The email API, A scheduled email on a topic). Not
@@ -11754,8 +11978,9 @@ installer hands it over.
 
 It reads plain environment variables, not envless: whoever hosts it has none. It always sets
 `SELF_HOSTED` and `AUTH_PASSWORDS`, sets `AUTH_SIGN_UPS` and `PLAN_LIMITS` from the two settings
-above, passes on the values the Worker reads when they are set (`SERVER_PASSED_ENV`), and passes
-every `ENGINE_` value to the engine. In containers those values do not come by themselves: a group
+above, passes on the values the Worker reads when they are set (`SERVER_PASSED_ENV`, among them
+`FORWARDING_DOMAIN`, the domain its inboxes forward to, which the four files in `apps/server/deploy`
+that start a container name too), and passes every `ENGINE_` value to the engine. In containers those values do not come by themselves: a group
 hands a container only the settings it names, and `compose.yaml` names none of the engine's but the
 path of its certificate and key. So the hosting guide puts them into a `compose.override.yaml` beside it, which
 Docker reads by itself and `upgrade` leaves alone. Naming them in `compose.yaml` instead would ship

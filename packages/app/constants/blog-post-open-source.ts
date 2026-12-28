@@ -23,7 +23,7 @@ export const BLOG_POST_OPEN_SOURCE: BlogPost = {
   description: () =>
     `An open source Resend has to do more than send. Here is the list we worked from, and where ${PRODUCT_NAME} stands on each point, call by call.`,
   published: '2026-12-05',
-  updated: '2026-12-27',
+  updated: '2026-12-28',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topics: [BLOG_TOPIC_IDS.EXPLAINERS, BLOG_TOPIC_IDS.OPEN_SOURCE, BLOG_TOPIC_IDS.RESEND],
   tags: [BLOG_TAG_IDS.EMAIL_API, BLOG_TAG_IDS.SELF_HOSTING],

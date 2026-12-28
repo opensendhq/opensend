@@ -16,6 +16,7 @@ import {
   DASHBOARD_INBOUND_SAMPLE_FILE_ID,
   DASHBOARD_INBOUND_SAMPLE_ID,
 } from '#api/constants/dashboard-inbound'
+import { DASHBOARD_BODY_FIELDS } from '#api/constants/dashboard'
 import { DASHBOARD_INBOUND_FILES_MAX } from '#api/constants/dashboard-platform'
 import {
   byId,
@@ -233,6 +234,7 @@ export const listInbound = async (
     input,
     { domain: input.domain },
     (row) => inboundSummaryOf(row, now),
+    DASHBOARD_BODY_FIELDS,
   )
 }
 

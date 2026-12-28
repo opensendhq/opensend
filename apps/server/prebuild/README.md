@@ -96,6 +96,7 @@ A password is asked for twice, or read from standard input with `--password-stdi
 | `PLATFORM_TENANCY` | `shared` | With a platform key, every workspace sends through the platform workspace the key belongs to, and a domain belongs to the workspace that added it first. The server makes a webhook for each workspace and a route for each domain there. The workspaces share one suppression list, one set of limits and one reputation. `own` gives each workspace a profile of its own inside that platform workspace, which needs a key that may also make profiles and keys |
 | `MAIL_FROM` | none | The address sign-in codes and invitations are sent from. Add its domain in the dashboard and verify it first: the server's own mail leaves through that workspace |
 | `SUPPORT_EMAIL` | none | Your own support address. A reply to the server's own mail goes there |
+| `FORWARDING_DOMAIN` | none | A domain of one of your workspaces that receives, such as `in.example.com`. An inbox that gets its mail by forwarding is given an address there, in every workspace. Without it, a workspace needs a domain of its own that receives. Set it once: an address keeps the domain it was made with |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | none | The two keys of a Cloudflare Turnstile widget made for your address. With both set, asking for a sign-in code needs a passed check |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | none | Signing in with Google |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | none | Signing in with GitHub |
@@ -201,9 +202,9 @@ opensend-server password someone@example.com
 
 `compose.yaml` is the group it writes, for Docker Compose by hand: set `SERVER_NAME` in a `.env`
 file beside it, then run `docker compose up -d`. The same file takes `SETUP_CODE`, `SMTP_PORT`,
-`OPENSEND_VERSION`, `NEXTMAIL_API_KEY`, `OPENEMAIL_API_KEY`, `MAIL_FROM`, `SUPPORT_EMAIL`, the Google, GitHub,
-OpenRouter and Turnstile values, `SERVER_SIGN_UPS`, `SERVER_PLAN_LIMITS` and
-`SERVER_PRIVATE_HOSTS`.
+`OPENSEND_VERSION`, `NEXTMAIL_API_KEY`, `OPENEMAIL_API_KEY`, `MAIL_FROM`, `SUPPORT_EMAIL`,
+`FORWARDING_DOMAIN`, the Google, GitHub, OpenRouter and Turnstile values, `SERVER_SIGN_UPS`,
+`SERVER_PLAN_LIMITS` and `SERVER_PRIVATE_HOSTS`.
 
 On Coolify, create a Docker Compose Empty service and paste `coolify.yaml`. Coolify gives it an
 address and its certificate, and the setup code is the `SERVICE_PASSWORD_SETUPCODE` value among

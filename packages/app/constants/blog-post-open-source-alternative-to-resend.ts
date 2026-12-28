@@ -55,7 +55,7 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
   description: () =>
     `${PRODUCT_NAME} is an email platform whose code you can read, run on your own server and leave. Why we built it, what it does today and what it costs next to Resend.`,
   published: '2026-12-05',
-  updated: '2026-12-27',
+  updated: '2026-12-28',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topics: [BLOG_TOPIC_IDS.OPEN_SOURCE, BLOG_TOPIC_IDS.RESEND],
   tags: [BLOG_TAG_IDS.SELF_HOSTING, BLOG_TAG_IDS.PRICING, BLOG_TAG_IDS.AI_AGENTS],

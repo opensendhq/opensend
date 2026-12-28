@@ -8,6 +8,7 @@ import {
 } from '@/constants/dashboard-threads'
 import {
   DASHBOARD_THREAD_COLUMNS,
+  dashboardThreadsAwaited,
   dashboardThreadsEmpty,
   dashboardThreadsUnasked,
 } from '@/constants/dashboard-thread-lists'
@@ -95,6 +96,8 @@ export function DashboardInboxThreads() {
   const [removing, setRemoving] = useState<readonly DashboardThreadState[]>([])
   const [labelling, setLabelling] = useState<readonly DashboardThreadState[]>([])
   const place = useDashboardListPlace(list.data)
+  const { receiving = true, receivingAddress = null } = inbox.data ?? {}
+  const awaited = !filters.narrowed && !receiving ? receivingAddress : null
 
   const keepPlace = ([first]: readonly DashboardThreadState[]): void => {
     if (first) place.keep(ids.indexOf(first.id))
@@ -249,13 +252,15 @@ export function DashboardInboxThreads() {
           empty={
             need
               ? dashboardThreadsUnasked(need)
-              : dashboardThreadsEmpty(
-                  filters.narrowed,
-                  filters.shown,
-                  inbox.data && !agentRuns(agentValuesOf(inbox.data.agent))
-                    ? dashboardInboxPath(id, DASHBOARD_INBOX_TABS.AGENT)
-                    : null,
-                )
+              : awaited
+                ? dashboardThreadsAwaited(awaited)
+                : dashboardThreadsEmpty(
+                    filters.narrowed,
+                    filters.shown,
+                    inbox.data && !agentRuns(agentValuesOf(inbox.data.agent))
+                      ? dashboardInboxPath(id, DASHBOARD_INBOX_TABS.AGENT)
+                      : null,
+                  )
           }
         />
         <DashboardPager

@@ -31,6 +31,8 @@ export const DASHBOARD_INBOX_SAMPLE: Record<string, unknown> = {
   updatedAt: DASHBOARD_INBOX_SAMPLE_TIME,
   domainId: 'dom_test',
   receiving: true,
+  receivingAddress: null,
+  blocked: [],
   drafts: 0,
   labels: [
     {

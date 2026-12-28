@@ -19,7 +19,7 @@ export const BLOG_POST_AGENTS: BlogPost = {
   description: () =>
     'What an agent needs from an email API: nearly every method as a tool, a key that limits it, a way to check a call before it runs, and a log of what it did.',
   published: '2026-12-05',
-  updated: '2026-12-27',
+  updated: '2026-12-28',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topics: [BLOG_TOPIC_IDS.GUIDES],
   tags: [

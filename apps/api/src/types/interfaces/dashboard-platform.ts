@@ -97,6 +97,7 @@ export interface DashboardPlatformArrival {
   to: string
   domain: string
   providerId: string
+  forwarded: boolean
 }
 
 export interface DashboardPlatformDelivery {

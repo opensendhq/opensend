@@ -71,6 +71,7 @@ export const RESEND_API_PATHS: ResendApiPaths = {
   AUTOMATION: '/automations/:id',
   EVENTS: '/events',
   INBOXES: '/inboxes',
+  INBOX: '/inboxes/:id',
   INBOX_LABELS: '/inboxes/:id/labels',
   INBOX_AGENT: '/inboxes/:id/agent',
 }

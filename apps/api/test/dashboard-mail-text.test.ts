@@ -108,6 +108,7 @@ describe('the headers of a received email', () => {
       replyTo: ['\u00C4d\u00E1 <reply@example.com>'],
       to: ['Support <support@acme.com>', 'Hopper, Grace <grace@navy.mil>'],
       cc: ['ada@example.com'],
+      automatic: false,
     }
     expect(await mailHeadersOf(streamOf([mail]), 4096)).toEqual(expected)
     expect(await mailHeadersOf(streamOf(mail.split('')), 4096)).toEqual(expected)
@@ -116,7 +117,13 @@ describe('the headers of a received email', () => {
 
   test('are cut at the limit, and null when the message cannot be read', async () => {
     const endless = streamOf(Array.from({ length: 50 }, () => 'X: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\r\n'))
-    expect(await mailHeadersOf(endless, 200)).toEqual({ references: [], replyTo: [], to: [], cc: [] })
+    expect(await mailHeadersOf(endless, 200)).toEqual({
+      references: [],
+      replyTo: [],
+      to: [],
+      cc: [],
+      automatic: false,
+    })
     const broken = new ReadableStream<Uint8Array>({
       pull(controller) {
         controller.error(new Error('gone'))

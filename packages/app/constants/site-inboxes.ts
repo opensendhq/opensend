@@ -156,6 +156,7 @@ export const SITE_INBOXES_QUESTIONS = (): FaqEntry[] => [
   { q: m['site.inboxes.mailboxQ'](), a: m['site.inboxes.mailboxA']() },
   { q: m['site.inboxes.domainQ'](), a: m['site.inboxes.domainA']() },
   { q: m['site.inboxes.agentQ'](), a: m['site.inboxes.agentA']() },
+  { q: m['site.inboxes.junkQ'](), a: m['site.inboxes.junkA']() },
   { q: m['site.inboxes.twoQ'](), a: m['site.inboxes.twoA']() },
   { q: m['site.inboxes.earlierQ'](), a: m['site.inboxes.earlierA']() },
   { q: m['site.inboxes.planQ'](), a: m['site.inboxes.planA']() },

@@ -214,6 +214,15 @@ const routes: FakeResendRoute[] = [
       ),
   },
   {
+    pattern: pathPattern(RESEND_API_PATHS.INBOX),
+    answer: (account, id) => {
+      const inbox = oneOf(account.inboxes, id)
+      if (!inbox) return null
+      const { labels: _labels, agent: _agent, ...shown } = inbox
+      return { object: DASHBOARD_OBJECTS.INBOX, receiving_address: null, ...shown }
+    },
+  },
+  {
     pattern: pathPattern(RESEND_API_PATHS.INBOX_LABELS),
     answer: (account, id) => {
       const inbox = oneOf(account.inboxes, id)

@@ -209,6 +209,13 @@ export const DOCS_METHODS_ASK: DashboardDocsMethod[] = [
         "description": "The input it would be run with."
       },
       {
+        "path": "proposal.shown",
+        "depth": 1,
+        "type": "Record<string, unknown>",
+        "required": false,
+        "description": "What the input alone does not say, for a change that sends or deletes by an id: who an email goes to, its subject and its text, or what would be deleted. Show it to the person beside `input` before they confirm."
+      },
+      {
         "path": "proposal.batch",
         "depth": 1,
         "type": "Record<string, unknown>[]",
@@ -483,6 +490,13 @@ export const DOCS_METHODS_ASK: DashboardDocsMethod[] = [
         "description": "The input it is run with."
       },
       {
+        "path": "entries[].change.shown",
+        "depth": 2,
+        "type": "Record<string, unknown>",
+        "required": false,
+        "description": "What the proposal showed beside its input, such as who an email goes to."
+      },
+      {
         "path": "entries[].change.batch",
         "depth": 2,
         "type": "Record<string, unknown>[]",
@@ -687,6 +701,13 @@ export const DOCS_METHODS_ASK: DashboardDocsMethod[] = [
         "type": "Record<string, unknown>",
         "required": true,
         "description": "The input it is run with."
+      },
+      {
+        "path": "entries[].change.shown",
+        "depth": 2,
+        "type": "Record<string, unknown>",
+        "required": false,
+        "description": "What the proposal showed beside its input, such as who an email goes to."
       },
       {
         "path": "entries[].change.batch",

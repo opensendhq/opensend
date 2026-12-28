@@ -4,12 +4,15 @@ import type { DashboardCollection } from '#api/types/types/dashboard-sets'
 
 export const DASHBOARD_CLAIMED_FROM: string = 'claimedFrom'
 
-const dashboardClaim = (rows: string, path: string): string => {
+const DASHBOARD_SQL_DUE_ROWS: string =
+  "collection IN ('automation_states', 'automation_runs', 'usage_reports', 'imports', 'images', 'sandbox_runs', 'notices', 'inbound', 'held_emails', 'broadcasts', 'inbox_threads', 'inbox_emails')"
+
+const dashboardClaim = (rows: string, path: string, only = ''): string => {
   const due = `json_extract(data, '$.${path}')`
   const held = `json_extract(held.data, '$.${path}')`
   const first = `SELECT min(workspace_id) FROM dashboard_rows WHERE ${rows} AND collection = ?2 AND ${due} IS NOT NULL`
   const shares = `WITH RECURSIVE spaces(id) AS (${first} UNION ALL SELECT (${first} AND workspace_id > spaces.id) FROM spaces WHERE spaces.id IS NOT NULL)`
-  const share = `SELECT rowid FROM dashboard_rows WHERE ${rows} AND collection = ?2 AND workspace_id = spaces.id AND ${due} <= ?3 ORDER BY ${due} LIMIT ?4`
+  const share = `SELECT rowid FROM dashboard_rows WHERE ${rows} AND collection = ?2 AND workspace_id = spaces.id AND ${due} <= ?3${only} ORDER BY ${due} LIMIT ?4`
   const turns = `SELECT held.rowid AS place, ${held} AS due, ROW_NUMBER() OVER (PARTITION BY held.workspace_id ORDER BY ${held}) AS turn FROM spaces JOIN dashboard_rows AS held ON held.rowid IN (${share})`
   return `UPDATE dashboard_rows SET data = json_set(data, '$.${path}', ?1, '$.${DASHBOARD_CLAIMED_FROM}', ${due}) WHERE rowid IN (${shares} SELECT place FROM (${turns}) ORDER BY turn, due LIMIT ?4) RETURNING data`
 }
@@ -26,9 +29,11 @@ export const DASHBOARD_SQL: DashboardSqlStatements = {
     `INSERT INTO dashboard_rows (collection, workspace_id, id, created_at, updated_at, search, data) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (collection, workspace_id, id) DO UPDATE SET created_at = excluded.created_at, updated_at = excluded.updated_at, search = excluded.search, data = excluded.data RETURNING ${DASHBOARD_SQL_TOTAL}`,
   INSERT_NEW:
     `INSERT INTO dashboard_rows (collection, workspace_id, id, created_at, updated_at, search, data) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (collection, workspace_id, id) DO NOTHING RETURNING ${DASHBOARD_SQL_TOTAL}`,
-  CLAIM_DUE: dashboardClaim(
-    "collection IN ('automation_states', 'automation_runs', 'usage_reports', 'imports', 'images', 'sandbox_runs', 'notices', 'inbound', 'held_emails', 'broadcasts', 'inbox_threads', 'inbox_emails')",
+  CLAIM_DUE: dashboardClaim(DASHBOARD_SQL_DUE_ROWS, 'dueAt'),
+  CLAIM_STEP: dashboardClaim(
+    DASHBOARD_SQL_DUE_ROWS,
     'dueAt',
+    " AND json_extract(data, '$.step') = ?5",
   ),
   CLAIM_RETRY: dashboardClaim("collection = 'webhook_deliveries'", 'nextAttemptAt'),
   CREATE_OR:
@@ -48,6 +53,9 @@ export const DASHBOARD_SQL: DashboardSqlStatements = {
   REMOVE_OLD:
     "DELETE FROM dashboard_rows WHERE rowid IN (SELECT rowid FROM dashboard_rows WHERE collection IN ('idempotency', 'throttles', 'platform_events', 'webhook_deliveries', 'event_logs', 'usage_reports', 'notices', 'visits', 'workspace_orders', 'system_mails', 'system_mail_events') AND collection = ? AND created_at < ? LIMIT ?)",
   ROWS: 'SELECT data FROM dashboard_rows WHERE ',
+  ROWS_WITHOUT: 'SELECT json_replace(data',
+  ROWS_WITHOUT_FROM: ') AS data FROM dashboard_rows WHERE ',
+  WHERE: ' WHERE ',
   COUNT: 'SELECT COUNT(*) AS total FROM dashboard_rows WHERE ',
   EACH: 'SELECT json_extract(data, ',
   EACH_COUNT: ') AS value, COUNT(*) AS total FROM dashboard_rows WHERE ',

@@ -9,6 +9,10 @@ CREATE INDEX IF NOT EXISTS dashboard_rows_inbox_address
   ON dashboard_rows (collection, workspace_id, json_extract(data, '$.address'), created_at)
   WHERE collection = 'inboxes';
 
+CREATE INDEX IF NOT EXISTS dashboard_rows_inbox_receiving
+  ON dashboard_rows (collection, json_extract(data, '$.receivingAddress'))
+  WHERE collection = 'inboxes';
+
 CREATE INDEX IF NOT EXISTS dashboard_rows_thread_shelf
   ON dashboard_rows (collection, workspace_id, json_extract(data, '$.shelf'), created_at)
   WHERE collection = 'inbox_threads';
@@ -56,3 +60,20 @@ CREATE INDEX IF NOT EXISTS dashboard_rows_draft_inbox
 CREATE INDEX IF NOT EXISTS dashboard_rows_note_thread
   ON dashboard_rows (collection, workspace_id, json_extract(data, '$.threadId'), created_at)
   WHERE collection = 'inbox_notes';
+
+UPDATE dashboard_rows
+SET data = json_set(data, '$.receivingAddress', NULL, '$.forwardedAt', NULL, '$.blocked', json('[]'))
+WHERE collection = 'inboxes' AND json_type(data, '$.blocked') IS NULL;
+
+UPDATE dashboard_rows
+SET data = json_set(data, '$.verified', json('false'))
+WHERE collection = 'inbox_threads' AND json_type(data, '$.verified') IS NULL;
+
+UPDATE dashboard_rows
+SET data = json_set(
+  data,
+  '$.senderCheck', json_extract(data, '$.senderCheck'),
+  '$.newcomer', json(CASE WHEN json_extract(data, '$.newcomer') THEN 'true' ELSE 'false' END),
+  '$.automatic', json('false')
+)
+WHERE collection = 'inbox_emails' AND json_type(data, '$.automatic') IS NULL;

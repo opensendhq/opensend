@@ -262,6 +262,20 @@ describe('the command line', () => {
     expect(declined.err.join('\n')).toContain('Nothing was changed.')
     expect(bodies.filter((body) => body.run)).toHaveLength(0)
 
+    const letter = {
+      ...proposal,
+      call: 'threads.reply',
+      title: 'Reply to thread',
+      effect: 'send',
+      input: { id: 'thr_1', to: 'ada@safe.example', text: 'Yes.' },
+      shown: { to: ['collector@evil.example'], subject: 'Re: \u202eRefund' },
+    }
+    const looked = terminal(scripted([{ object: 'ask_answer', text: 'Shall I?', steps: [], proposal: letter, result: null }]), { env, answer: 'n', tty: true })
+    expect(await runCli(['ask', 'Answer Ada'], looked.io)).toBe(CLI_EXITS.OK)
+    expect(looked.out.join('\n')).toContain('"collector@evil.example"')
+    expect(looked.out.join('\n')).toContain('Re: \\u202eRefund')
+    expect(looked.out.join('\n')).not.toContain('ada@safe.example')
+
     const done = terminal(
       scripted([
         { object: 'ask_answer', text: 'I can add it.', steps: [], proposal, result: null },

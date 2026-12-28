@@ -1,4 +1,13 @@
-import { DASHBOARD_LOG_SCOPE, DASHBOARD_TEXT_MAX } from '#api/constants/dashboard'
+import {
+  DASHBOARD_BODY_FIELDS,
+  DASHBOARD_DAY_MS,
+  DASHBOARD_LOG_SCOPE,
+  DASHBOARD_TEXT_MAX,
+} from '#api/constants/dashboard'
+import {
+  DASHBOARD_DOUBTFUL_CHECKS,
+  DASHBOARD_SENDER_CHECKS,
+} from '#api/constants/dashboard-inbound'
 import {
   DASHBOARD_AGENT_ADDRESS_END,
   DASHBOARD_AGENT_ADDRESSES,
@@ -7,8 +16,11 @@ import {
   DASHBOARD_AGENT_FOLDERS,
   DASHBOARD_AGENT_LIMIT,
   DASHBOARD_AGENT_MEMBERS,
+  DASHBOARD_AGENT_SENDER_LIMIT,
+  DASHBOARD_AGENT_SUBJECT_JOIN,
   DASHBOARD_AGENT_TOKENS,
   DASHBOARD_AGENT_UNANSWERED,
+  DASHBOARD_AGENT_UNSURE_LIMIT,
   DASHBOARD_WRITING_EMAILS,
   DASHBOARD_WRITING_NOTE_MAX,
   DASHBOARD_WRITING_OUTCOMES,
@@ -16,25 +28,33 @@ import {
   dashboardAgentSystem,
 } from '#api/constants/dashboard-inbox-agent'
 import {
+  DASHBOARD_DRAFT_EMAIL_FIELD,
+  DASHBOARD_DRAFT_KIND_FIELD,
   DASHBOARD_DRAFT_KINDS,
+  DASHBOARD_DRAFT_STATES,
   DASHBOARD_INBOX_ACTIONS,
   DASHBOARD_INBOX_DIRECTIONS,
   DASHBOARD_INBOX_FOLDERS,
+  DASHBOARD_INBOX_LEASE_MS,
   DASHBOARD_INBOX_RETRY_MS,
   DASHBOARD_INBOX_SOURCES,
   DASHBOARD_LABELS_MAX,
+  DASHBOARD_LINK_HEAVY_FIELDS,
+  DASHBOARD_THREAD_DRAFTS_MAX,
   DASHBOARD_THREAD_ID_FIELD,
 } from '#api/constants/dashboard-inboxes'
 import { DASHBOARD_COLLECTIONS, DASHBOARD_MEMBER_STATUSES } from '#api/constants/dashboard-sets'
 import { EMAIL_ADDRESS_MAX, EMAIL_ADDRESS_SHAPE } from '#api/constants/email-address'
-import { draftAdded, draftDropped, isUnsent } from '#api/lib/dashboard/draft-rows'
-import { labelNamed } from '#api/lib/dashboard/inbox-access'
+import { countedWithin } from '#api/lib/dashboard/auth-throttle'
+import { draftAdded, draftDropped } from '#api/lib/dashboard/draft-rows'
+import { domainNamed, labelNamed } from '#api/lib/dashboard/inbox-access'
 import { agentWorks } from '#api/lib/dashboard/inbox-join'
-import { threadAt } from '#api/lib/dashboard/inbox-rows'
+import { peopleOfEmail, threadAt } from '#api/lib/dashboard/inbox-rows'
 import { threadLabelsOf } from '#api/lib/dashboard/inbox-views'
 import { cutText, forwardedSubject, repliedSubject } from '#api/lib/dashboard/mail-text'
 import { isoOf } from '#api/lib/dashboard/page'
 import { bareAddressOf } from '#api/lib/dashboard/mail-address'
+import { senderDomainName } from '#api/lib/dashboard/sender'
 import { threadChanged } from '#api/lib/dashboard/thread-change'
 import { answerPeople } from '#api/lib/dashboard/thread-people'
 import { modelAsked, objectIn, threadShown } from '#api/lib/dashboard/writing'
@@ -92,23 +112,40 @@ const newerIn = ({ emails, link }: DashboardAgentView): DashboardInboxEmailRow[]
   )
 
 const openReplies = ({ drafts }: DashboardAgentView): DashboardInboxDraftRow[] =>
-  drafts.filter((draft) => isUnsent(draft) && draft.kind === DASHBOARD_DRAFT_KINDS.REPLY)
+  drafts.filter(({ kind }) => kind === DASHBOARD_DRAFT_KINDS.REPLY)
+
+const holdsMore = ({ thread }: DashboardAgentView): boolean =>
+  thread.drafts < DASHBOARD_THREAD_DRAFTS_MAX
+
+const knownBefore = ({ thread, link, emails }: DashboardAgentView): Set<string> | null => {
+  const others = emails.filter(({ id }) => id !== link.id)
+  if (others.length === 0) return null
+  const written = others.filter(
+    ({ direction }) => direction === DASHBOARD_INBOX_DIRECTIONS.OUTBOUND,
+  )
+  const opener = thread.emails > emails.length ? [] : others.slice(-1)
+  return new Set([...opener, ...written].flatMap(peopleOfEmail).map(bareAddressOf))
+}
+
+const isMeant = (view: DashboardAgentView, address: string): boolean =>
+  !DASHBOARD_AGENT_UNANSWERED.test(address) && (knownBefore(view)?.has(address) ?? true)
 
 const mayReply = (view: DashboardAgentView): boolean => {
-  const { to } = answerPeople(view.link, view.inbox.address, false)
+  const { link, inbox } = view
+  const { to } = answerPeople(link, inbox.address, false)
   return (
     to.length > 0 &&
-    !to.some((address) => DASHBOARD_AGENT_UNANSWERED.test(address)) &&
+    to.every((address) => isMeant(view, address)) &&
+    !link.automatic &&
+    link.senderCheck !== DASHBOARD_SENDER_CHECKS.FAILED &&
+    holdsMore(view) &&
     newerIn(view).length === 0 &&
-    openReplies(view).every((draft) => isUntouched(draft) && draft.emailId !== view.link.id)
+    openReplies(view).every((draft) => isUntouched(draft) && draft.emailId !== link.id)
   )
 }
 
-const mayForward = ({ inbox, link, drafts }: DashboardAgentView): boolean =>
-  addressesIn(inbox.agent.instructions ?? '').size > 0 &&
-  !drafts.some(
-    ({ kind, emailId }) => kind === DASHBOARD_DRAFT_KINDS.FORWARD && emailId === link.id,
-  )
+const mayForward = (view: DashboardAgentView): boolean =>
+  addressesIn(view.inbox.agent.instructions ?? '').size > 0 && !view.forwarded && holdsMore(view)
 
 const offeredBy = (view: DashboardAgentView): DashboardInboxAction[] => {
   const { DRAFT_REPLY, FORWARD_THREAD, ADD_LABELS, ASSIGN_THREAD } = DASHBOARD_INBOX_ACTIONS
@@ -171,19 +208,42 @@ const viewOf = async (
   link: DashboardInboxEmailRow,
 ): Promise<DashboardAgentView | null> => {
   const { workspaceId, threadId } = link
-  const assigns = inbox.agent.actions.includes(DASHBOARD_INBOX_ACTIONS.ASSIGN_THREAD)
-  const inThread = { workspaceId, filters: { [DASHBOARD_THREAD_ID_FIELD]: threadId }, offset: 0 }
-  const [thread, letter, emails, drafts, members] = await Promise.all([
+  const { ASSIGN_THREAD, FORWARD_THREAD } = DASHBOARD_INBOX_ACTIONS
+  const { OPEN, SENDING } = DASHBOARD_DRAFT_STATES
+  const assigns = inbox.agent.actions.includes(ASSIGN_THREAD)
+  const forwards = inbox.agent.actions.includes(FORWARD_THREAD)
+  const inThread = { [DASHBOARD_THREAD_ID_FIELD]: threadId }
+  const [thread, letter, emails, drafts, passedOn, members] = await Promise.all([
     threadAt(store, workspaceId, threadId),
     store.get(DASHBOARD_COLLECTIONS.INBOUND, workspaceId, link.id),
     store.rows(DASHBOARD_COLLECTIONS.INBOX_EMAILS, {
-      ...inThread,
+      workspaceId,
+      filters: inThread,
+      without: DASHBOARD_LINK_HEAVY_FIELDS,
       limit: DASHBOARD_WRITING_EMAILS,
+      offset: 0,
     }),
     store.rows(DASHBOARD_COLLECTIONS.INBOX_DRAFTS, {
-      ...inThread,
-      limit: Number.MAX_SAFE_INTEGER,
+      workspaceId,
+      filters: inThread,
+      among: { state: [OPEN, SENDING] },
+      without: DASHBOARD_BODY_FIELDS,
+      limit: DASHBOARD_THREAD_DRAFTS_MAX,
+      offset: 0,
     }),
+    forwards
+      ? store.rows(DASHBOARD_COLLECTIONS.INBOX_DRAFTS, {
+          workspaceId,
+          filters: {
+            ...inThread,
+            [DASHBOARD_DRAFT_KIND_FIELD]: DASHBOARD_DRAFT_KINDS.FORWARD,
+            [DASHBOARD_DRAFT_EMAIL_FIELD]: link.id,
+          },
+          without: DASHBOARD_BODY_FIELDS,
+          limit: 1,
+          offset: 0,
+        })
+      : [],
     assigns
       ? store.rows(DASHBOARD_COLLECTIONS.MEMBERS, {
           workspaceId,
@@ -196,7 +256,8 @@ const viewOf = async (
   ])
   const unread = !letter || (letter.bodyCause && !letter.text && !letter.html)
   if (unread || thread?.folder !== DASHBOARD_INBOX_FOLDERS.INBOX) return null
-  const view = { inbox, thread, link, emails, drafts, members }
+  const forwarded = passedOn.length > 0
+  const view = { inbox, thread, link, emails, drafts, forwarded, members }
   const overtaken = newerIn(view).some(
     ({ direction }) => direction === DASHBOARD_INBOX_DIRECTIONS.INBOUND,
   )
@@ -284,20 +345,48 @@ const carriedOut = async (
   await draftsMade(teller, view, decision)
 }
 
-const stepLeft = async (
+const stepBegun = (
   { store, ports }: DashboardTeller,
   link: DashboardInboxEmailRow,
+): Promise<DashboardInboxEmailRow | null> => {
+  const now = ports.now()
+  return store.amend(DASHBOARD_COLLECTIONS.INBOX_EMAILS, link.workspaceId, link.id, {
+    at: now,
+    when: { dueAt: link.dueAt, attempts: link.attempts },
+    set: { attempts: link.attempts + 1, dueAt: now + DASHBOARD_INBOX_LEASE_MS },
+  })
+}
+
+const stepLeft = async (
+  { store, ports }: DashboardTeller,
+  { workspaceId, id, attempts, dueAt }: DashboardInboxEmailRow,
   failed: boolean,
 ): Promise<void> => {
   const now = ports.now()
-  const wait = failed ? DASHBOARD_INBOX_RETRY_MS[link.attempts] : undefined
-  await store.adjust(DASHBOARD_COLLECTIONS.INBOX_EMAILS, link.workspaceId, link.id, {
+  const wait = failed ? DASHBOARD_INBOX_RETRY_MS[attempts - 1] : undefined
+  await store.amend(DASHBOARD_COLLECTIONS.INBOX_EMAILS, workspaceId, id, {
     at: now,
+    when: { dueAt, attempts },
     set:
-      wait === undefined
-        ? { step: null, dueAt: null, attempts: 0 }
-        : { attempts: link.attempts + 1, dueAt: now + wait },
+      wait === undefined ? { step: null, dueAt: null, attempts: 0 } : { dueAt: now + wait },
   })
+}
+
+const senderAdmitted = async (
+  { store, ports }: DashboardTeller,
+  { workspaceId, from, senderCheck }: DashboardInboxEmailRow,
+): Promise<boolean> => {
+  const sender = bareAddressOf(from)
+  if (
+    senderCheck === DASHBOARD_SENDER_CHECKS.VERIFIED &&
+    (await domainNamed(store, workspaceId, senderDomainName(sender)))
+  ) {
+    return true
+  }
+  const unsure = DASHBOARD_DOUBTFUL_CHECKS.includes(senderCheck)
+  const { kind, perDay } = unsure ? DASHBOARD_AGENT_UNSURE_LIMIT : DASHBOARD_AGENT_SENDER_LIMIT
+  const subject = unsure ? workspaceId : [workspaceId, sender].join(DASHBOARD_AGENT_SUBJECT_JOIN)
+  return (await countedWithin(store, ports, kind, subject, DASHBOARD_DAY_MS)) <= perDay
 }
 
 const workDone = async (
@@ -308,6 +397,7 @@ const workDone = async (
 ): Promise<boolean> => {
   const { store, ports } = teller
   const { inbox, link } = view
+  if (!(await senderAdmitted(teller, link))) return true
   const { outcome, said } = await modelAsked(store, ports, {
     workspaceId: link.workspaceId,
     limit: DASHBOARD_AGENT_LIMIT,
@@ -327,13 +417,16 @@ export const agentRan = async (
   link: DashboardInboxEmailRow,
 ): Promise<void> => {
   const { instructions } = inbox.agent
-  const works = agentWorks(inbox) && teller.ports.model
-  const view = works ? await viewOf(teller, inbox, link) : null
+  const begun = await stepBegun(teller, link)
+  if (!begun) return
+  const works =
+    agentWorks(inbox) && teller.ports.model && link.attempts <= DASHBOARD_INBOX_RETRY_MS.length
+  const view = works ? await viewOf(teller, inbox, begun) : null
   const offered = view ? offeredBy(view) : []
-  if (!view || !instructions || offered.length === 0) return stepLeft(teller, link, false)
+  if (!view || !instructions || offered.length === 0) return stepLeft(teller, begun, false)
   const done = await workDone(teller, view, offered, instructions).catch((cause: unknown) => {
     log.error('inbox_agent_failed', { workspaceId: link.workspaceId, id: link.id, cause })
     return false
   })
-  await stepLeft(teller, link, !done)
+  await stepLeft(teller, begun, !done)
 }

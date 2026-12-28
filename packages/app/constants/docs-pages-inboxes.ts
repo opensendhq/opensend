@@ -35,10 +35,15 @@ import { DASHBOARD_RECIPIENTS_MAX } from '@repo/api/constants/dashboard'
 import {
   DASHBOARD_DOCS_CONTACT_FORM,
   DASHBOARD_DOCS_INBOX_AGENT,
+  DASHBOARD_DOCS_INBOX_BLOCKING,
+  DASHBOARD_DOCS_INBOX_FORWARDING,
 } from '@repo/api/constants/dashboard-docs-inboxes'
 import { DASHBOARD_ATTACHMENTS_MAX } from '@repo/api/constants/dashboard-emails'
+import { DASHBOARD_SENDER_CHECKS } from '@repo/api/constants/dashboard-inbound'
 import {
   DASHBOARD_AGENT_LIMIT,
+  DASHBOARD_AGENT_SENDER_LIMIT,
+  DASHBOARD_AGENT_UNSURE_LIMIT,
   DASHBOARD_WRITING_EMAIL_CHARS,
   DASHBOARD_WRITING_EMAILS,
   DASHBOARD_WRITING_LIMIT,
@@ -46,6 +51,7 @@ import {
   DASHBOARD_WRITING_THREAD_CHARS,
 } from '@repo/api/constants/dashboard-inbox-agent'
 import {
+  DASHBOARD_BLOCKED_MAX,
   DASHBOARD_INBOX_ACTIONS,
   DASHBOARD_INBOX_FOLDERS,
   DASHBOARD_INBOX_INSTRUCTIONS_MAX,
@@ -55,6 +61,8 @@ import {
   DASHBOARD_LABELS_MAX,
   DASHBOARD_NOTE_MAX,
   DASHBOARD_NOTES_MAX,
+  DASHBOARD_THREAD_DRAFTS_MAX,
+  DASHBOARD_THREAD_DRAFTS_SHOWN,
   DASHBOARD_THREAD_EMAILS_MAX,
   DASHBOARD_THREAD_EXCERPT_MAX,
   DASHBOARD_THREAD_QUERY_MAX,
@@ -148,7 +156,7 @@ export const DOCS_PAGE_INBOXES: DocsPage = {
           'The domain has to be a verified one of this workspace, or the request is refused with `inbox_domain`. Its MX record is what brings the mail here. Until that record is found, the inbox is there with `receiving` set to `false`. <domains>Domains</domains> says how to publish it.',
         ),
         docsNote(
-          'An MX record brings the mail of every address on its host here. When people already get mail at `example.com`, give the inbox a subdomain, as in `support@mail.example.com`, and forward your old address to it.',
+          'An MX record brings the mail of every address on its host here. When people already get mail at `example.com`, leave that record alone. Forward one mailbox, as the next section says, or give the inbox a subdomain, as in `support@mail.example.com`.',
         ),
         docsExample(DOCS_SAMPLE_INBOXES_CREATE),
         docsAnswer(DOCS_SAMPLE_INBOXES_CREATE),
@@ -157,7 +165,7 @@ export const DOCS_PAGE_INBOXES: DocsPage = {
           'Before the @ an address takes letters, digits and `. _ % -`. Mail to `support+orders@` arrives in the inbox `support@` too.',
           'One address has one inbox, and a second is refused with `inbox_taken`. The address of an inbox stays as it is. For another address, make another inbox.',
           'An inbox starts with the next email. What came to the address before is not brought in and stays where <receiving>received email</receiving> is listed.',
-          '`receiving` says whether mail to the address arrives here, which follows the MX record of its domain.',
+          '`receiving` says whether mail to the address arrives here, which follows the MX record of its domain or, with forwarding, the first email that comes through.',
           '`fromName` is the name people see beside the address. An address written into it has to be on a verified domain of yours.',
           'When its domain is removed, the inbox stays with its threads. It gets no mail and cannot send until the domain is back.',
         ),
@@ -168,11 +176,38 @@ export const DOCS_PAGE_INBOXES: DocsPage = {
       ],
     },
     {
+      id: 'forwarding',
+      title: 'Forward a mailbox you have',
+      blocks: [
+        docsText(
+          'The mailbox of your team can stay at Google, Microsoft or wherever it is. Make the inbox with `forwarding`, and it gets an address to forward to. Your domain then needs no MX record here. It only has to be verified for sending, so that answers can leave from your own address.',
+        ),
+        docsCode(DOCS_JSON, JSON.stringify(DASHBOARD_DOCS_INBOX_FORWARDING, null, 2)),
+        docsText(
+          'Send that to `inboxes.create`. The answer has the address in `receivingAddress`. Set it as the forwarding address of your mailbox, once.',
+        ),
+        docsList(
+          'Google sends a link to the new address before it forwards anything. That email arrives in the inbox as a thread: open it and follow the link.',
+          'Microsoft 365 forwards to other organisations only where the administrator allows it, and in a new organisation it is off.',
+          '`receiving` turns to `true` with the first email that comes through.',
+          'People go on writing to the address they know, and answers leave from it. The address you forward to shows on no email and in no thread.',
+          'What you still send from the old mailbox is not in the thread here.',
+          'A forwarded email has `null` or `unknown` as its `senderCheck`, since your mailbox passes it on with a server of its own. It joins a thread by the emails it names and never by its subject alone.',
+        ),
+        docsText(
+          '`forwarding` in `inboxes.update` turns it on for an inbox you have, and off. In the dashboard it is in the settings of the inbox. Off closes the address for good, and on again makes a new one.',
+        ),
+        docsNote(
+          'The address has to be on a domain that receives. When there is none for it, you get `forwarding_off`. Then add a domain with its MX record, such as `in.example.com`. Nobody has to know about it.',
+        ),
+      ],
+    },
+    {
       id: 'threads',
       title: 'How emails become threads',
       blocks: [
         docsText(
-          'An email joins the thread it answers. A mail program writes into an answer which emails it follows, and that decides. When an answer names none that the inbox knows, it joins the newest thread with the same subject and the same person. Anything else starts a thread of its own.',
+          'An email joins the thread it answers. A mail program writes into an answer which emails it follows, and that decides. When an answer names none that the inbox knows, it joins the newest thread with the same subject and the same person, as long as `senderCheck` is `verified`. Anything else starts a thread of its own.',
         ),
         docsText(
           'What leaves from the address joins too, whoever sends it: a reply, a draft, an email your code sends with `emails.send`, or one of an <automations>automation</automations>. An email you scheduled joins when it leaves. Broadcasts do not join, and neither does a <sandbox>test email</sandbox>, unless it was written in the inbox.',
@@ -193,7 +228,7 @@ export const DOCS_PAGE_INBOXES: DocsPage = {
             ],
             [
               coded(DASHBOARD_INBOX_FOLDERS.SPAM),
-              'What was judged to be spam when it arrived, and what you report. More mail in such a thread stays there',
+              'What was judged to be spam when it arrived, mail from a sender you blocked, and what you report. More mail in such a thread stays there',
             ],
             [
               coded(DASHBOARD_INBOX_FOLDERS.TRASH),
@@ -260,9 +295,47 @@ export const DOCS_PAGE_INBOXES: DocsPage = {
         docsAnswer(DOCS_SAMPLE_THREADS_EMAILS),
         docsList(
           'An email has the same id here as under received or sent emails. <refInbound>inbound.get</refInbound> and <refEmails>emails.get</refEmails> answer it too, with the `threadId` it belongs to.',
-          '`threads.get` answers the thread itself, with the notes of your team and the drafts that wait in it.',
+          `\`threads.get\` answers the thread itself, with the notes of your team and the ${DASHBOARD_THREAD_DRAFTS_SHOWN} newest drafts that wait in it. \`drafts\` counts all of them.`,
+          'A file that was not kept has no link, and `reason` says why. When a virus is found in an email, none of its files are kept.',
           'Reading over the API leaves a thread unread. Set `read` with `threads.update` when it is dealt with. Opening a thread in the dashboard marks it as read, for your whole team.',
           'When the emails of a page are too long to answer together, the older ones come without their text, and `bodyReason` says so. Read such an email by itself, or ask for fewer at a time.',
+        ),
+      ],
+    },
+    {
+      id: 'sender',
+      title: 'Who wrote an email',
+      blocks: [
+        docsText(
+          'Anybody can write any address into the From line of an email. So each email that arrives says in `senderCheck` whether that address really sent it.',
+        ),
+        docsTable(
+          'What senderCheck says',
+          ['Value', 'What it means'],
+          [
+            [
+              coded(DASHBOARD_SENDER_CHECKS.VERIFIED),
+              'The domain of the address vouches for the email, by DMARC or by SPF',
+            ],
+            [
+              coded(DASHBOARD_SENDER_CHECKS.FAILED),
+              'The email breaks the rules of that domain. Somebody else may have written it',
+            ],
+            [
+              coded(DASHBOARD_SENDER_CHECKS.UNKNOWN),
+              'The domain says neither, or a mailing list or a forwarder changed the email on its way',
+            ],
+            ['`null`', 'Nobody checked, as for a forwarded email. An email you sent has `null` too'],
+          ],
+        ),
+        docsList(
+          '`newcomer` is `true` when the sender was not in the thread before. Whoever gets an email of a thread can write into it, so it may be a colleague of your customer, or somebody the email was passed on to.',
+          '`replyTo` can name another address than `from`, and an answer goes there. Look at it before you write something that only one person should read.',
+          'A sender name that holds an email address is left out, so that a name never looks like somebody else\'s address.',
+          'The dashboard marks an email that is not verified and one from somebody new in the thread, puts a warning above one that failed, and names the address an answer goes to when it is another one.',
+        ),
+        docsText(
+          '<receiving>Received email</receiving> has the same field, whether its address has an inbox or not.',
         ),
       ],
     },
@@ -285,6 +358,9 @@ export const DOCS_PAGE_INBOXES: DocsPage = {
         docsText(
           'A forward sends one email of the thread on to somebody else, under what you write. Its files go along unless you set `withFiles` to `false`, and an answer to it joins the thread. When one of the files is not kept here any more, the forward is refused with `forward_file` until you leave them out.',
         ),
+        docsText(
+          'The email you forward was written by somebody else and leaves in your name. So its scripts, style sheets and forms are left out, and whatever could cover your own words. A designed email can look plainer than it did.',
+        ),
         docsExample(DOCS_SAMPLE_THREADS_FORWARD),
       ],
     },
@@ -302,6 +378,7 @@ export const DOCS_PAGE_INBOXES: DocsPage = {
           'Give `email` for a draft that answers an email of a thread, with `kind` set to `forward` for one that forwards it. Give `inbox` for a new email.',
           'A draft that forwards takes `withFiles` too. In the dashboard it is the switch Send its files along.',
           'An email has one reply draft at a time. Asking for another while it waits answers the one there is, unchanged.',
+          `Up to ${DASHBOARD_THREAD_DRAFTS_MAX} drafts can wait in one thread. Send or delete one to make another.`,
           'Before it is sent, a draft needs somebody to go to. A new email and a reply also need a text, and a new email a subject. Without them it is refused with `draft_incomplete`.',
           'When somebody else may be writing too, give the `updatedAt` you read to `drafts.update` and `drafts.send`. If the draft changed since, nothing happens and the answer is `draft_changed`.',
           'A draft that was sent cannot be changed or sent again: `draft_sent`. One that was deleted is `not_found`.',
@@ -334,6 +411,23 @@ export const DOCS_PAGE_INBOXES: DocsPage = {
         ),
         docsText('A note is for your team. It is never part of an email.'),
         docsExample(DOCS_SAMPLE_NOTES_CREATE),
+      ],
+    },
+    {
+      id: 'block',
+      title: 'Block a sender',
+      blocks: [
+        docsText(
+          'New mail from a sender you block goes to spam. It counts as unread nowhere, and the agent leaves it alone. Block an address, or a whole domain with an @ before it. Send this to `inboxes.update`:',
+        ),
+        docsCode(DOCS_JSON, JSON.stringify(DASHBOARD_DOCS_INBOX_BLOCKING, null, 2)),
+        docsList(
+          '`unblock` takes the same and lets a sender in again. `inboxes.get` lists who is blocked, in `blocked`.',
+          'An address covers its tagged forms, so `offers@spam.example` blocks `offers+new@spam.example` too. A domain covers the ones below it.',
+          'What is there already stays where it is. In the dashboard, Block sender is behind the three dots of a thread and moves that thread to spam as well. The settings of the inbox have the whole list.',
+          'The email is received like any other: it is listed under Emails, its event is sent, and it counts toward your plan.',
+          'It goes by the address in `from`, which anybody can make up. So it keeps a nuisance away, and stops nobody who tries hard.',
+        ),
       ],
     },
     {
@@ -419,8 +513,9 @@ export const DOCS_PAGE_INBOXES: DocsPage = {
         ),
         docsList(
           'It moves a thread only when the thread needs nobody and it wrote no draft for it. It leaves spam alone.',
-          'It writes no answer to an address that takes none, such as `noreply@`.',
-          `It looks at ${DASHBOARD_AGENT_LIMIT.perDay} emails a day for a workspace, counted from midnight in UTC. What comes after that waits for a person.`,
+          'It writes no answer to an address that takes none, such as `noreply@`, to mail a machine sent by itself, to a sender whose check `failed`, or to somebody who comes into a thread that others began. Those wait for a person.',
+          `It looks at ${DASHBOARD_AGENT_LIMIT.perDay} emails a day for a workspace, counted from midnight in UTC. What comes after that waits for a person, and \`agent.pausedUntil\` in \`inboxes.get\` says when it goes on.`,
+          `So that no stranger uses up your day, it looks at ${DASHBOARD_AGENT_SENDER_LIMIT.perDay} emails from one address, and at ${DASHBOARD_AGENT_UNSURE_LIMIT.perDay} from all senders together whose check is \`failed\` or \`unknown\`. Verified mail from a domain of your workspace, as from your own contact form, is held to neither.`,
           `The AI service that runs the model is given up to ${DASHBOARD_WRITING_EMAILS} of the newest emails of the thread, ${docsNumber(DASHBOARD_WRITING_EMAIL_CHARS)} characters of each and ${docsNumber(DASHBOARD_WRITING_THREAD_CHARS)} together, with the names of their files and not the files. When the agent may give a thread to somebody, it gets the names and addresses of your members too. <privacy>The privacy policy</privacy> names the service.`,
           'On a server of your own it needs `OPEN_ROUTER_API_KEY`: <selfHosting>Self-hosting</selfHosting> has the settings.',
         ),
@@ -486,12 +581,16 @@ export const DOCS_PAGE_INBOXES: DocsPage = {
           [
             ['Inboxes of a workspace', docsNumber(DASHBOARD_INBOXES_MAX)],
             ['Labels of an inbox', docsNumber(DASHBOARD_LABELS_MAX)],
+            ['Blocked senders of an inbox', docsNumber(DASHBOARD_BLOCKED_MAX)],
             ['The name of an inbox or a label', `${DASHBOARD_INBOX_NAME_MAX} characters`],
             [
               'Instructions of an agent',
               `${docsNumber(DASHBOARD_INBOX_INSTRUCTIONS_MAX)} characters`,
             ],
-            ['Emails the agents of a workspace look at', `${DASHBOARD_AGENT_LIMIT.perDay} a day`],
+            [
+              'Emails the agents of a workspace look at',
+              `${DASHBOARD_AGENT_LIMIT.perDay} a day, ${DASHBOARD_AGENT_SENDER_LIMIT.perDay} of them from one address`,
+            ],
             [
               'Texts a workspace has written with `drafts.write`',
               `${DASHBOARD_WRITING_LIMIT.perDay} a day, each asked for in ${docsNumber(DASHBOARD_WRITING_PROMPT_MAX)} characters`,
@@ -500,6 +599,7 @@ export const DOCS_PAGE_INBOXES: DocsPage = {
               'Notes on a thread',
               `${DASHBOARD_NOTES_MAX}, of ${docsNumber(DASHBOARD_NOTE_MAX)} characters each`,
             ],
+            ['Drafts that wait in a thread', `${DASHBOARD_THREAD_DRAFTS_MAX}`],
             ['Emails on one page of a thread', `${DASHBOARD_THREAD_EMAILS_MAX}`],
             [
               'A search',

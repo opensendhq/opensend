@@ -47,15 +47,17 @@ import {
   rawLinkFrom,
 } from '#api/lib/dashboard/inbound-files'
 import { arrivalKept, arrivalTried } from '#api/lib/dashboard/inbox-join'
-import { inboxAt } from '#api/lib/dashboard/inbox-rows'
+import {
+  arrivalPlaceOf,
+  forwardNoted,
+} from '#api/lib/dashboard/inbox-forwarding'
 import { inboundBodyCounted, inboundBodyOf } from '#api/lib/dashboard/inbound-body'
 import { inboundInlineKept, inboundInlineOf } from '#api/lib/dashboard/inbound-inline'
 import { begun } from '#api/lib/dashboard/ask-once'
-import { untaggedAddressOf } from '#api/lib/dashboard/mail-address'
 import { depthOfReceived } from '#api/lib/dashboard/mail-loops'
-import { messageIdsIn } from '#api/lib/dashboard/mail-text'
+import { messageIdsIn, oneLine } from '#api/lib/dashboard/mail-text'
 import { maskedSubjectOf, sealedLetter, secretLetterOf } from '#api/lib/dashboard/secret-letters'
-import { isInfected, senderCheckOf } from '#api/lib/dashboard/sender-check'
+import { forwardedCheckOf, isInfected, senderCheckOf } from '#api/lib/dashboard/sender-check'
 import { emitWebhookEvent } from '#api/lib/dashboard/webhook-delivery'
 import { createLog } from '#api/lib/log'
 import type { DashboardEmailRow, DashboardInboundRow } from '#api/types/interfaces/dashboard'
@@ -225,7 +227,7 @@ const headerOf = (value: string | null | undefined): string =>
 const receivedRowOf = async (
   { store, ports }: DashboardPlatformDeps,
   payload: WebhookPayload<DashboardPlatformRoutedData>,
-  { id, workspaceId, to, domain, providerId }: DashboardPlatformArrival,
+  { id, workspaceId, to, domain, providerId, forwarded }: DashboardPlatformArrival,
 ): Promise<DashboardInboundRow> => {
   const { data } = payload
   const now = ports.now()
@@ -252,7 +254,7 @@ const receivedRowOf = async (
     createdAt: momentOf(payload, now),
     updatedAt: now,
     from: headerOf(data.from?.trim().toLowerCase()),
-    fromName: data.fromName ? headerOf(data.fromName) : null,
+    fromName: headerOf(oneLine(data.fromName ?? '')) || null,
     to,
     subject: secret ? maskedSubjectOf(secret) : subject,
     text: body.text,
@@ -270,7 +272,7 @@ const receivedRowOf = async (
     raw,
     dueAt: inboundLeaseOf(files, raw, now),
     bodyCause: body.cause,
-    senderCheck: senderCheckOf(data),
+    senderCheck: forwarded ? forwardedCheckOf(senderCheckOf(data)) : senderCheckOf(data),
     ...(secret
       ? {
           sealedLetter: await sealedLetter(ports, {
@@ -310,20 +312,24 @@ const routedEvent = async (
     DASHBOARD_ID_PREFIXES.INBOUND,
     [workspaceId, providerId, to].join(DASHBOARD_INBOUND_KEY_JOIN),
   )
-  const [owned, inbox, held] = await Promise.all([
+  const [owned, place, known] = await Promise.all([
     store.rows(DASHBOARD_COLLECTIONS.DOMAINS, {
       workspaceId,
       filters: { name: domain },
       limit: 1,
       offset: 0,
     }),
-    inboxAt(store, workspaceId, untaggedAddressOf(to)),
+    arrivalPlaceOf(store, ports, { workspaceId, to, domain }),
     store.get(DASHBOARD_COLLECTIONS.INBOUND, workspaceId, id),
   ])
-  if (owned.length === 0) return DASHBOARD_PLATFORM_OUTCOMES.IGNORED
-  const arrival = { id, workspaceId, to, domain, providerId }
+  if (owned.length === 0 || !place) return DASHBOARD_PLATFORM_OUTCOMES.IGNORED
+  const { inbox, forwarded, workspaceId: homeId } = place
+  const held =
+    homeId === workspaceId ? known : await store.get(DASHBOARD_COLLECTIONS.INBOUND, homeId, id)
+  const arrival = { ...place, id, providerId }
   const received =
     held ?? (await receivedOnce(deps, await receivedRowOf(deps, payload, arrival)))
+  if (inbox && forwarded) await forwardNoted(deps, inbox)
   const open = secretLetterOf(headerOf(data.subject)) ? undefined : data
   const settled = await inboundInlineKept(
     store,
@@ -349,7 +355,7 @@ const routedEvent = async (
   await emitWebhookEvent(
     store,
     ports,
-    workspaceId,
+    homeId,
     DASHBOARD_WEBHOOK_EVENTS.EMAIL_RECEIVED,
     payload.id,
     {
@@ -366,7 +372,7 @@ const routedEvent = async (
     const depth = await depthOfReceived(store, ports, received)
     await systemSignals(store, ports, [
       {
-        workspaceId,
+        workspaceId: homeId,
         name: DASHBOARD_SYSTEM_EVENTS.EMAIL_RECEIVED,
         email: received.from,
         contactId: null,

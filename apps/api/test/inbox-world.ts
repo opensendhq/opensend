@@ -2,7 +2,7 @@ import { expect } from 'bun:test'
 import { API_PATHS } from '#api/constants/api-paths'
 import { fillPath } from '#api/constants/paths'
 import { memoryFiles } from '#api/lib/dashboard/files'
-import { advanceInboxes, emptyTrash } from '#api/lib/dashboard/inbox-schedule'
+import { advanceInboxes, askInboxAgents, emptyTrash } from '#api/lib/dashboard/inbox-schedule'
 import { dashboardPlatform } from '#api/lib/dashboard/platform'
 import { dashboardPorts, platformPortsOf, vaultOf } from '#api/lib/dashboard/ports'
 import { signedWith } from '#api/lib/dashboard/seal'
@@ -136,6 +136,9 @@ export const inboxWorld = (kind: string, override: Partial<DashboardPorts> = {})
       fromName: null,
       agent: { instructions: null, tone: null, actions: [] },
       labels: [],
+      receivingAddress: null,
+      forwardedAt: null,
+      blocked: [],
       editedAt: clock.now,
       lastReceivedAt: null,
       ...over,
@@ -143,6 +146,7 @@ export const inboxWorld = (kind: string, override: Partial<DashboardPorts> = {})
     return store.put('inboxes', row)
   }
   let count = 0
+  const later: { context: Parameters<typeof app.fetch>[2] } = { context: undefined }
   const event = async (type: string, data: unknown, id = `evt_${(count += 1)}`) => {
     const text = JSON.stringify({ id, type, createdAt: new Date(clock.now).toISOString(), data })
     const headers = await api.signed(api.state.hooks[0]?.secret ?? 'none', text, Date.now())
@@ -152,6 +156,7 @@ export const inboxWorld = (kind: string, override: Partial<DashboardPorts> = {})
         { method: 'POST', headers, body: text },
       ),
       ENV,
+      later.context,
     )
     return (await answer.json()) as any
   }
@@ -225,6 +230,7 @@ export const inboxWorld = (kind: string, override: Partial<DashboardPorts> = {})
       pass(60_000)
       await advanceInboxes(store, ports)
       await emptyTrash(store, ports)
+      await askInboxAgents(store, ports)
     }
   }
   return {
@@ -240,6 +246,7 @@ export const inboxWorld = (kind: string, override: Partial<DashboardPorts> = {})
     call,
     linked,
     inbox,
+    later,
     event,
     arrive,
     threads,

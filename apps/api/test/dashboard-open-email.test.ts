@@ -836,6 +836,38 @@ describe.each(Object.keys(STORES))('sending through OpenEmail on the %s store', 
     expect(api.state.identities[0]!.discardIncoming).toBe(true)
   })
 
+  test('puts mail that is forwarded to it into the inbox whose address it carries', async () => {
+    const { call, hook, api, clock, domainAdded } = linked()
+    api.state.domains.push({ domain: DOMAIN, sendVerified: false, sendHold: null, sendOnly: false })
+    await domainAdded()
+    const address = `help@${DOMAIN}`
+    const made = await call('POST', API_PATHS.DASHBOARD_INBOXES, { address, forwarding: true })
+    expect(made.status).toBe(200)
+    const to = made.body.receivingAddress
+    expect(to).toMatch(/^fwd-[0-9a-f]{32}@/)
+    await hook(INBOUND, {
+      deliveryId: 'dlv_forwarded',
+      from: 'help+caf@elsewhere.test',
+      to,
+      receivedAt: Math.floor(clock.now / 1000),
+      size: 400,
+      message: {
+        from: [{ email: 'grace@example.net', name: 'Grace Hopper' }],
+        to: [{ email: address, name: null }],
+        subject: 'Forwarded to you',
+        text: 'Hello',
+        messageId: '<fwd@example.net>',
+        headers: { to: [`${address}, ${to}`] },
+        attachments: [],
+      },
+    })
+    const threads = (await call('GET', API_PATHS.DASHBOARD_THREADS)).body.data
+    expect(threads).toHaveLength(1)
+    expect(threads[0]).toMatchObject({ inboxId: made.body.id, subject: 'Forwarded to you', to: [address] })
+    const [mail] = (await call('GET', API_PATHS.DASHBOARD_INBOUND)).body.data
+    expect(mail).toMatchObject({ to: address, senderCheck: null })
+  })
+
   test('joins an answer to its thread in an inbox by the headers OpenEmail reads out of the message', async () => {
     const { call, hook, api, clock, store, domainAdded } = linked()
     api.state.domains.push({ domain: DOMAIN, sendVerified: false, sendHold: null, sendOnly: false })

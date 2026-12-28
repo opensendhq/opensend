@@ -86,6 +86,7 @@ export interface DashboardAgentView {
   link: DashboardInboxEmailRow
   emails: DashboardInboxEmailRow[]
   drafts: DashboardInboxDraftRow[]
+  forwarded: boolean
   members: DashboardMemberRow[]
 }
 
@@ -99,6 +100,8 @@ export interface DashboardWritingOutcomes {
 export interface DashboardShownEmail {
   current: boolean
   direction: DashboardInboxDirection
+  senderCheck: DashboardSenderCheck | null
+  newcomer: boolean
   from: string
   to: string[]
   cc: string[]
@@ -226,8 +229,24 @@ export interface DashboardInboxRow extends DashboardRow {
   fromName: string | null
   agent: DashboardInboxAgent
   labels: DashboardInboxLabel[]
+  receivingAddress: string | null
+  forwardedAt: number | null
+  blocked: string[]
   editedAt: number
   lastReceivedAt: number | null
+}
+
+export interface DashboardArrivalPlace {
+  inbox: DashboardInboxRow | null
+  workspaceId: string
+  to: string
+  domain: string
+  forwarded: boolean
+}
+
+export interface DashboardBlockChange {
+  block?: string[]
+  unblock?: string[]
 }
 
 export interface DashboardInboxPeople {
@@ -263,6 +282,35 @@ export interface DashboardLetterBody {
   text: string | null
 }
 
+export interface DashboardHtmlComment {
+  remove(): unknown
+}
+
+export interface DashboardHtmlElement extends DashboardHtmlComment {
+  tagName: string
+  getAttribute(name: string): string | null
+  setAttribute(name: string, value: string): unknown
+  removeAndKeepContent(): unknown
+}
+
+export interface DashboardHtmlElementReader {
+  element: (element: DashboardHtmlElement) => void
+}
+
+export interface DashboardHtmlCommentReader {
+  comments: (comment: DashboardHtmlComment) => void
+}
+
+export interface DashboardHtmlReader {
+  on(selector: string, reader: DashboardHtmlElementReader): DashboardHtmlReader
+  onDocument(reader: DashboardHtmlCommentReader): DashboardHtmlReader
+  transform(response: Response): Response
+}
+
+export interface DashboardHtmlRuntime {
+  HTMLRewriter: new () => DashboardHtmlReader
+}
+
 export interface DashboardInboxLetter extends DashboardLetterBody {
   threadId: string
   to: string[]
@@ -289,6 +337,21 @@ export interface DashboardAnsweredEmail extends DashboardInboxPlaced {
   link: DashboardInboxEmailRow
 }
 
+export interface DashboardLetterShown {
+  to: string[]
+  cc: string[]
+  bcc: string[]
+  subject: string
+}
+
+export interface DashboardAnswerParts extends DashboardAnsweredEmail, DashboardLetterShown {}
+
+export interface DashboardDraftReady {
+  inbox: DashboardInboxRow
+  draft: DashboardInboxDraftRow
+  forwards: boolean
+}
+
 export interface DashboardNamedRecord {
   type: string
   host: string
@@ -310,6 +373,21 @@ export interface DashboardEmailPeople {
 export interface DashboardAnswerPeople {
   to: string[]
   cc: string[]
+}
+
+export interface DashboardLetterReceipt<Shown> {
+  shown: Shown
+  forwards: boolean
+}
+
+export interface DashboardLetterCall {
+  name: string
+  input: Record<string, unknown>
+}
+
+export interface DashboardLetterDone {
+  joined: DashboardInboxJoined
+  forwards: boolean
 }
 
 export interface DashboardDraftReceipt {
@@ -362,6 +440,7 @@ export interface DashboardInboxThreadRow extends DashboardRow, DashboardInboxPeo
   lastArrivedAt: number | null
   lastSentAt: number | null
   drafts: number
+  verified: boolean
   dueAt: number | null
 }
 
@@ -385,6 +464,7 @@ export interface DashboardInboxEmailRow extends DashboardRow, DashboardInboxPeop
   spam: boolean
   senderCheck: DashboardSenderCheck | null
   newcomer: boolean
+  automatic: boolean
   draftId: string | null
   source: DashboardInboxSource
   author: string | null
@@ -432,6 +512,7 @@ export interface DashboardMailHeaders {
   replyTo: string[]
   to: string[]
   cc: string[]
+  automatic: boolean
 }
 
 export interface DashboardInboxJoining {
@@ -478,6 +559,7 @@ export interface DashboardInboxShown {
   drafts: number
   domainId: string | null
   receiving: boolean
+  agentPausedUntil: number | null
 }
 
 export interface DashboardThreadFileMeta {

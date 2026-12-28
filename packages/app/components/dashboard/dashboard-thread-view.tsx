@@ -17,6 +17,7 @@ import type {
 } from '@/types/types/dashboard-threads'
 import { DashboardThreadPlaceNotice } from '@/components/dashboard/dashboard-thread-place-notice'
 import { DashboardThreadRemoveDialog } from '@/components/dashboard/dashboard-thread-remove-dialog'
+import { DashboardSenderDialog } from '@/components/dashboard/dashboard-sender-dialog'
 import { DashboardDraftRemoveDialog } from '@/components/dashboard/dashboard-draft-remove-dialog'
 import { DashboardThreadEmails } from '@/components/dashboard/dashboard-thread-emails'
 import { DashboardInboxCrumbs } from '@/components/dashboard/dashboard-inbox-crumbs'
@@ -24,9 +25,11 @@ import { DashboardLabelDialog } from '@/components/dashboard/dashboard-label-dia
 import { DashboardThreadDraft } from '@/components/dashboard/dashboard-thread-draft'
 import { DashboardThreadSteps } from '@/components/dashboard/dashboard-thread-steps'
 import { DashboardThreadActionsMenu } from '@/components/dashboard/dashboard-thread-actions-menu'
+import { DashboardThreadMoreDrafts } from '@/components/dashboard/dashboard-thread-more-drafts'
 import { DashboardThreadNotes } from '@/components/dashboard/dashboard-thread-notes'
 import { DashboardThreadSide } from '@/components/dashboard/dashboard-thread-side'
 import { subjectShown, threadActsFor, threadTrailOf } from '@/lib/dashboard-threads'
+import { useDashboardSenderBlock } from '@/hooks/use-dashboard-sender-block'
 import { useDashboardThreadChange } from '@/hooks/use-dashboard-thread-change'
 import { useDashboardThreadWriter } from '@/hooks/use-dashboard-thread-writer'
 import { useDashboardThreadFold } from '@/hooks/use-dashboard-thread-fold'
@@ -41,12 +44,16 @@ import {
 import { DASHBOARD_COMPOSER } from '@/constants/dashboard-composer-late'
 import type { DashboardApiThreadEmail } from '@/types/types/dashboard-api'
 import type { DashboardRowAction } from '@/types/interfaces/dashboard-live'
+import type { DashboardSenderChange } from '@/types/interfaces/dashboard-inboxes'
 import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
 import { dashboardInboxPath } from '@/constants/dashboard-inbox-tabs'
 import { useDashboardMayWrite } from '@/hooks/use-dashboard-may-write'
 import { useDashboardMembers } from '@/hooks/use-dashboard-members'
 import { useDashboardShown } from '@/hooks/use-dashboard-shown'
 import { answersMany, startOfDraft } from '@/lib/dashboard-letters'
+import { senderToBlock } from '@/lib/dashboard-blocked-senders'
+import { DASHBOARD_INBOX_FOLDERS } from '@repo/api/constants/dashboard-inboxes'
+import { blockedEntryOf } from '@repo/api/mail-address'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
 import { DashboardWriteButton } from '@/components/dashboard/dashboard-write-button'
 import { threadEmailPath } from '@/lib/dashboard-thread-email'
@@ -75,11 +82,16 @@ export function DashboardThreadView({ thread, inbox, emails }: DashboardThreadVi
   const [removing, setRemoving] = useState(false)
   const [labelling, setLabelling] = useState(false)
   const [discarding, setDiscarding] = useState<string | null>(null)
+  const [judging, setJudging] = useState<DashboardSenderChange | null>(null)
+  const senders = useDashboardSenderBlock(thread.inboxId)
   const { writing } = writer
   const labels = inbox?.labels ?? []
   const { answered } = emails
   const written = emails.emails.find(({ id }) => id === writing?.start.emailId)
   const own = inbox?.address
+  const sender = senderToBlock(answered, inbox)
+  const blocked = sender ? blockedEntryOf(inbox?.blocked ?? [], sender) : null
+  const spam = thread.folder === DASHBOARD_INBOX_FOLDERS.SPAM
   const unwritable = mayWrite ? undefined : m['dashboard.composer.readOnly']()
   useDashboardThreadRead(thread, left)
 
@@ -100,6 +112,17 @@ export function DashboardThreadView({ thread, inbox, emails }: DashboardThreadVi
     if (next) void edit(next)
     else setRemoving(true)
   }
+
+  const judge = (change: DashboardSenderChange) =>
+    senders.apply(change, async () => {
+      setJudging(null)
+      const { INBOX, SPAM } = DASHBOARD_INBOX_FOLDERS
+      if (change.moves) await edit({ folder: change.blocks ? SPAM : INBOX })
+    })
+
+  const unblock = blocked
+    ? () => setJudging({ entry: blocked, blocks: false, moves: spam })
+    : null
 
   const actionsOf = (email: DashboardApiThreadEmail): DashboardRowAction[] => [
     {
@@ -173,6 +196,12 @@ export function DashboardThreadView({ thread, inbox, emails }: DashboardThreadVi
                   : null
               }
               onForward={answered && inbox ? () => writer.forward(answered) : null}
+              onBlock={
+                sender && !blocked
+                  ? () => setJudging({ entry: sender, blocks: true, moves: !spam })
+                  : null
+              }
+              onUnblock={unblock}
               onAct={act}
               onMenu={setMenu}
             />
@@ -193,7 +222,12 @@ export function DashboardThreadView({ thread, inbox, emails }: DashboardThreadVi
       >
         <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="grid min-w-0 gap-3">
-            <DashboardThreadPlaceNotice thread={thread} onEdit={(next) => void edit(next)} />
+            <DashboardThreadPlaceNotice
+              thread={thread}
+              blocked={blocked}
+              onEdit={(next) => void edit(next)}
+              onUnblock={() => unblock?.()}
+            />
             <DashboardThreadEmails
               thread={thread}
               emails={emails}
@@ -213,6 +247,7 @@ export function DashboardThreadView({ thread, inbox, emails }: DashboardThreadVi
                   onDiscard={() => setDiscarding(draft.id)}
                 />
               ))}
+            <DashboardThreadMoreDrafts thread={thread} />
             {writing && inbox ? (
               <section
                 aria-label={m['dashboard.thread.yourEmail']()}
@@ -224,7 +259,7 @@ export function DashboardThreadView({ thread, inbox, emails }: DashboardThreadVi
                     ref={writer.composer}
                     inbox={inbox}
                     start={writing.start}
-                    forwarded={written?.attachments}
+                    answered={written}
                     onDraft={writer.drafted}
                     onSent={writer.done}
                     onClose={writer.done}
@@ -256,6 +291,12 @@ export function DashboardThreadView({ thread, inbox, emails }: DashboardThreadVi
           }}
         />
         <DashboardDraftRemoveDialog draftId={discarding} onClose={() => setDiscarding(null)} />
+        <DashboardSenderDialog
+          change={judging}
+          busy={senders.busy}
+          onClose={() => setJudging(null)}
+          onConfirm={(change) => void judge(change)}
+        />
         <DashboardLabelDialog
           inboxId={thread.inboxId}
           labels={labels}

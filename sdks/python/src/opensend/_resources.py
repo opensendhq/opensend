@@ -1842,7 +1842,7 @@ class Webhooks(Resource):
 
 class Imports(Resource):
     """Imports: Bring an account over from Resend: its domains, contacts, templates,
-    webhooks and more, with a report of what came and what did not.
+    inboxes and more, with a report of what came and what did not.
     """
 
     def inspect(self, input: ImportsInspectInput, /) -> ImportsInspectOutput:
@@ -2523,8 +2523,9 @@ class Inboxes(Resource):
     ) -> InboxesUpdateOutput:
         """Update inbox.
 
-        Changes the name, the sender name or the agent of an inbox. The address
-        stays: make another inbox for another address.
+        Changes the name, the sender name or the agent of an inbox, turns forwarding
+        to it on or off, and blocks or lets in senders. The address stays: make
+        another inbox for another address.
 
         Calls `PATCH /v1/inboxes/{id}`.
 
@@ -3183,7 +3184,7 @@ class OpenSend(Client):
     @cached_property
     def imports(self) -> Imports:
         """Imports: Bring an account over from Resend: its domains, contacts, templates,
-        webhooks and more, with a report of what came and what did not.
+        inboxes and more, with a report of what came and what did not.
         """
         return Imports(self)
 

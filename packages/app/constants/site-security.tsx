@@ -431,6 +431,20 @@ export const SITE_SECURITY_RULES: SiteSecurityRule[] = [
     to: SITE_SECURITY_WEBHOOKS_PATH,
   },
   {
+    id: 'sender',
+    rule: () => m['site.security.ruleSender'](),
+    file: 'apps/api/src/lib/dashboard/sender-check.ts',
+    more: () => m['homepage.pages.inboxesTitle'](),
+    to: feature('inboxes'),
+  },
+  {
+    id: 'agent',
+    rule: () => m['site.security.ruleAgent'](),
+    file: 'apps/api/src/lib/dashboard/inbox-agent.ts',
+    more: () => m['homepage.pages.inboxesTitle'](),
+    to: feature('inboxes'),
+  },
+  {
     id: 'close',
     rule: () => m['site.security.ruleClose'](),
     file: 'apps/api/src/lib/dashboard/workspace-close.ts',

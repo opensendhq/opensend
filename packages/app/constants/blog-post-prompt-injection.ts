@@ -35,7 +35,7 @@ export const BLOG_POST_PROMPT_INJECTION: BlogPost = {
   description: () =>
     'Anyone who knows an address can write to the agent behind it. What the EchoLeak attack did, why a filter is not enough, and the limits that hold when it fails.',
   published: '2026-12-22',
-  updated: '2026-12-27',
+  updated: '2026-12-28',
   author: BLOG_AUTHOR_IDS.ARTA,
   topics: [BLOG_TOPIC_IDS.GUIDES, BLOG_TOPIC_IDS.EXPLAINERS],
   tags: [BLOG_TAG_IDS.AI_AGENTS, BLOG_TAG_IDS.SECURITY],

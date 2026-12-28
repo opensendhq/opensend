@@ -24,7 +24,7 @@ const java: DashboardDocsLanguageFacts = DOCS_FACTS.languages.java
 
 export const SITE_CHANGELOG_JAVA: SiteChangelogRelease[] = [
   {
-    date: '2026-12-27',
+    date: '2026-12-28',
     version: '1.3.0',
     title: () => m['site.changelog.releases.inboxesTitle'](),
     summary: () => m['site.changelog.releases.inboxesSummary'](),

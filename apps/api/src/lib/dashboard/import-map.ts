@@ -136,7 +136,9 @@ export const resendSourceInboxOf = (wire: ResendInboxWire): DashboardSourceInbox
 export const resendInboxSettingsOf = (
   labels: ResendInboxLabelWire[] | null | undefined,
   agent: ResendInboxAgentWire | null,
+  inbox: ResendInboxWire | null,
 ): DashboardSourceInboxSettings => ({
+  forwarding: Boolean(textOf(inbox?.receiving_address)),
   labels: listOf(labels).flatMap((label, index) => {
     const id = textOf(fieldOf(label, 'id'))
     const name = textOf(fieldOf(label, 'name')).trim()

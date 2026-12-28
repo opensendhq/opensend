@@ -5,11 +5,12 @@ import type {
 import type { DashboardReceivedFile, DashboardReceivedRow } from '@/types/interfaces/dashboard'
 import { DASHBOARD_RECEIVED_FILE_UNNAMED } from '@/constants/dashboard-mail-copy'
 import { dashboardAgo } from '@/lib/dashboard-format'
+import { senderNamed } from '@repo/api/mail-address'
 import { formatBytes } from '@repo/ui/lib/files'
 
 export const receivedRowOf = (email: DashboardApiInboundSummary): DashboardReceivedRow => ({
   id: email.id,
-  from: email.fromName ? `${email.fromName} <${email.from}>` : email.from,
+  from: senderNamed(email.from, email.fromName),
   to: email.to,
   subject: email.subject,
   received: dashboardAgo(email.createdAt),

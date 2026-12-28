@@ -151,6 +151,12 @@ const askProposalView = z.object({
     .nativeEnum({ ...DASHBOARD_EFFECTS })
     .describe('What it does to your data: `write`, `send` or `destroy`.'),
   input: z.record(z.string(), z.unknown()).describe('The input it would be run with.'),
+  shown: z
+    .record(z.string(), z.unknown())
+    .optional()
+    .describe(
+      'What the input alone does not say, for a change that sends or deletes by an id: who an email goes to, its subject and its text, or what would be deleted. Show it to the person beside `input` before they confirm.',
+    ),
   batch: z
     .array(z.record(z.string(), z.unknown()))
     .optional()
@@ -172,6 +178,11 @@ export const askView = z.object({
     .describe(
       'What a confirmed change returned, or `null`. For a batch, a list with what each input returned or why it was refused, and how many were done.',
     ),
+})
+
+const previewShape = z.object({
+  pinned: z.record(z.string(), z.unknown()),
+  shown: z.record(z.string(), z.unknown()),
 })
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -223,7 +234,11 @@ const looked = async (
 }
 
 const joins = (turn: DashboardAskTurn, tool: DashboardMcpTool): boolean =>
-  turn.batching && turn.proposal?.call === tool.call
+  turn.batching && turn.proposal?.call === tool.call && !turn.proposal.shown
+
+const previewOf = (
+  checked: DashboardMcpOutcome | undefined,
+): z.output<typeof previewShape> | null => previewShape.safeParse(checked?.data).data ?? null
 
 const fitsOneProposal = (inputs: DashboardAskBatchInput[]): boolean =>
   inputs.length <= DASHBOARD_ASK_BATCH_MAX &&
@@ -234,6 +249,13 @@ const waiting = (turn: DashboardAskTurn) => ({
   note: turn.batching ? dashboardAskBatchWaiting(turn.inputs.length) : DASHBOARD_ASK_WAITING_NOTE,
 })
 
+const knownIn = (tool: DashboardMcpTool, args: unknown): Record<string, unknown> => {
+  if (!isRecord(args)) return {}
+  const { properties } = tool.inputSchema
+  if (!isRecord(properties)) return args
+  return Object.fromEntries(Object.entries(args).filter(([key]) => Object.hasOwn(properties, key)))
+}
+
 const proposed = async (
   connection: DashboardMcpConnection,
   tool: DashboardMcpTool,
@@ -243,15 +265,17 @@ const proposed = async (
   const order = turn.asked
   turn.asked += 1
   if (turn.proposal && !joins(turn, tool)) return { error: DASHBOARD_ASK_ONE_CHANGE }
+  let checked: DashboardMcpOutcome | undefined
   try {
-    const checked = await connection.check?.(tool.name, args ?? {})
+    checked = await connection.check?.(tool.name, args ?? {})
     if (checked && !checked.ok) return { error: checked.text }
   } catch (cause) {
     turn.fault ??= cause
     return { error: DASHBOARD_INTERNAL_MESSAGE }
   }
   if (turn.proposal && !joins(turn, tool)) return { error: DASHBOARD_ASK_ONE_CHANGE }
-  const input = isRecord(args) ? args : {}
+  const preview = previewOf(checked)
+  const input = { ...knownIn(tool, args), ...preview?.pinned }
   const inputs = [...turn.inputs, { order, input }]
   if (turn.proposal && !fitsOneProposal(inputs)) return { error: DASHBOARD_ASK_BATCH_FULL }
   turn.inputs = inputs
@@ -261,6 +285,7 @@ const proposed = async (
     description: tool.description,
     effect: tool.effect,
     input,
+    ...(preview ? { shown: preview.shown } : {}),
   }
   return waiting(turn)
 }

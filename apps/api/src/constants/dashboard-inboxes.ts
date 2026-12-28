@@ -128,6 +128,24 @@ export const DASHBOARD_INBOXES_MAX: number = 1_000
 
 export const DASHBOARD_INBOX_ADDRESS_FIELD: string = 'address'
 
+export const DASHBOARD_INBOX_RECEIVING_FIELD: string = 'receivingAddress'
+
+export const DASHBOARD_INBOX_BLOCKED_FIELD: string = 'blocked'
+
+export const DASHBOARD_FORWARD_LOCAL: string = 'fwd-'
+
+export const DASHBOARD_FORWARD_ADDRESS: RegExp = /^fwd-[0-9a-f]{32}@/
+
+export const DASHBOARD_BLOCKED_MAX: number = 200
+
+export const DASHBOARD_BLOCKED_DOMAIN: RegExp =
+  /^@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9][a-z0-9-]{0,61}[a-z0-9]$/
+
+export const DASHBOARD_BLOCKED_SHAPE: string =
+  'Give an address, such as `sender@example.com`, or a whole domain, as `@example.com`.'
+
+export const DASHBOARD_BLOCKED_MANY: string = `An inbox takes ${DASHBOARD_BLOCKED_MAX} blocked senders at most. Block a whole domain, or take some off.`
+
 export const DASHBOARD_INBOX_ID_FIELD: string = 'inboxId'
 
 export const DASHBOARD_THREAD_ID_FIELD: string = 'threadId'
@@ -211,7 +229,11 @@ export const DASHBOARD_NOTES_MAX: number = 200
 
 export const DASHBOARD_THREAD_PEOPLE_MAX: number = 50
 
+export const DASHBOARD_THREAD_PEOPLE_CHARS: number = 5_000
+
 export const DASHBOARD_THREAD_REFERENCES_MAX: number = 50
+
+export const DASHBOARD_THREAD_REFERENCES_CHARS: number = 6_000
 
 export const DASHBOARD_THREAD_REFERENCES_LENGTH: number = 900
 
@@ -231,8 +253,6 @@ export const DASHBOARD_THREAD_BODY_LEFT_OUT: string =
   'The emails asked for are too long to answer together, so this older one comes without its text. Read it by itself with `inbound.get` or `emails.get`, or ask for fewer at a time.'
 
 export const DASHBOARD_THREAD_BODIES_MAX: number = 4_000_000
-
-export const DASHBOARD_THREAD_RELEASE_BATCH: number = 500
 
 export const DASHBOARD_LABEL_PREFIX: string = `${DASHBOARD_ID_PREFIXES.LABEL}_`
 
@@ -321,6 +341,22 @@ export const DASHBOARD_HEADER_BLOCK_MAX: number = 256 * KIB
 
 export const DASHBOARD_HEADER_ADDRESSES_MAX: number = 100
 
+export const DASHBOARD_HEADER_PEOPLE_CHARS: number = 5_000
+
+export const DASHBOARD_HEADER_ANSWERS_MAX: number = 10
+
+export const DASHBOARD_HEADER_ANSWERS_CHARS: number = 1_000
+
+export const DASHBOARD_AUTO_SUBMITTED_HEADER: string = 'auto-submitted'
+
+export const DASHBOARD_PRECEDENCE_HEADER: string = 'precedence'
+
+export const DASHBOARD_AUTO_REPLIED: RegExp = /^auto-replied\b/i
+
+export const DASHBOARD_AUTO_WRITTEN: RegExp = /^auto-(?:generated|notified)\b/i
+
+export const DASHBOARD_PRECEDENCE_BULK: RegExp = /^(?:bulk|junk|auto[-_]reply)\b/i
+
 export const DASHBOARD_INBOX_LEASE_MS: number = 2 * MINUTE_MS
 
 export const DASHBOARD_INBOX_RETRY_MS: readonly number[] = [MINUTE_MS, 5 * MINUTE_MS]
@@ -330,6 +366,10 @@ export const DASHBOARD_INBOX_HEADERS_MS: number = 1_500
 export const DASHBOARD_INBOX_HEADERS_LATER_MS: number = 10_000
 
 export const DASHBOARD_INBOX_PER_TICK: number = 40
+
+export const DASHBOARD_DRAFT_KIND_FIELD: string = 'kind'
+
+export const DASHBOARD_DRAFT_EMAIL_FIELD: string = 'emailId'
 
 export const DASHBOARD_TRASH_DAYS: number = 30
 
@@ -361,6 +401,22 @@ export const DASHBOARD_INBOX_NO_SHELF: string = ''
 
 export const DASHBOARD_THREAD_ROWS_PER_STEP: number = 200
 
+export const DASHBOARD_THREAD_REMOVED_PER_STEP: number = 50
+
+export const DASHBOARD_THREAD_NEWEST: number = 100
+
+export const DASHBOARD_THREAD_DRAFTS_MAX: number = 50
+
+export const DASHBOARD_THREAD_DRAFTS_SHOWN: number = 10
+
+export const DASHBOARD_DRAFTS_MANY: string = `A thread takes ${DASHBOARD_THREAD_DRAFTS_MAX} unsent drafts at most.`
+
+export const DASHBOARD_LINK_HEAVY_FIELDS: readonly string[] = ['excerpt', 'find', 'references']
+
+export const DASHBOARD_JOINED_FIELD: string = 'joinedAt'
+
+export const DASHBOARD_FILED_FIELD: string = 'filed'
+
 export const DASHBOARD_NOTES_MANY: string = `A thread takes ${DASHBOARD_NOTES_MAX} notes at most.`
 
 export const DASHBOARD_NOTE_NOBODY: string = 'Someone'
@@ -389,8 +445,60 @@ export const DASHBOARD_FORWARD_BANNER: string = '---------- Forwarded message --
 export const DASHBOARD_FORWARD_FRAME: RegExp =
   /<!doctype[^<>]{0,500}>|<title\b[^<>]{0,200}>[^<]{0,1000}<\/title>|<\/?(?:html|head|body|meta|base|title)\b[^<>]{0,500}>/gi
 
-export const DASHBOARD_FORWARD_PICTURE: RegExp =
-  /<img\b(?:[^<>"']|"[^"]{0,2000}"|'[^']{0,2000}'){0,400}>/gi
+export const DASHBOARD_FORWARD_DROPPED: readonly string[] = [
+  'applet',
+  'audio',
+  'base',
+  'embed',
+  'frame',
+  'frameset',
+  'iframe',
+  'input',
+  'link',
+  'math',
+  'meta',
+  'noembed',
+  'noframes',
+  'noscript',
+  'object',
+  'plaintext',
+  'script',
+  'select',
+  'style',
+  'svg',
+  'template',
+  'textarea',
+  'title',
+  'video',
+  'xmp',
+]
+
+export const DASHBOARD_FORWARD_UNWRAPPED: readonly string[] = [
+  'body',
+  'button',
+  'fieldset',
+  'form',
+  'head',
+  'html',
+]
+
+export const DASHBOARD_FORWARD_PICTURE: string = 'img'
+
+export const DASHBOARD_FORWARD_DOCTYPE: RegExp = /<!doctype[^<>]{0,500}>/gi
+
+export const DASHBOARD_FORWARD_STRAYS: RegExp =
+  /position|transform|translate|scale|rotate|offset|inset|outline|shadow|filter|margin[^;]{0,200}[-(]|[&\\]|\/\*/i
+
+export const DASHBOARD_FORWARD_RULE: RegExp = /^\s{0,20}([a-z][a-z-]{0,40})\s{0,20}:([^\\]*)$/i
+
+export const DASHBOARD_FORWARD_STRAYING: RegExp =
+  /^(?:position|transform|translate|scale|rotate|offset|inset|outline|box-shadow|filter)/i
+
+export const DASHBOARD_FORWARD_MARGIN: RegExp = /^margin/i
+
+export const DASHBOARD_FORWARD_BACKWARDS: RegExp = /[-(]/
+
+export const DASHBOARD_FORWARD_RULE_NOTE: string = '/*'
 
 export const DASHBOARD_FORWARD_LINES: Record<string, string> = {
   FROM: 'From',

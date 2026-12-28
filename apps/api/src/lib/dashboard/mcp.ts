@@ -198,8 +198,13 @@ const called = async (
   try {
     await allowedAsTool(method, context, input)
     if (isRecord(call._meta) && call._meta[DASHBOARD_MCP_CHECK_KEY] === true) {
-      checkedInput(method, context, input)
-      return { content: [{ type: 'text', text: DASHBOARD_MCP_CHECKED }], isError: false }
+      const checked = checkedInput(method, context, input)
+      const preview = await method.asToolPreview?.({ ...context, asTool: true }, checked)
+      return {
+        content: [{ type: 'text', text: DASHBOARD_MCP_CHECKED }],
+        ...(preview ? { structuredContent: preview } : {}),
+        isError: false,
+      }
     }
     const result = await runDashboardMethod(method, { ...context, asTool: true }, input)
     return {

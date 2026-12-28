@@ -41,6 +41,7 @@ import {
 } from '#api/constants/dashboard-webhooks'
 import { DASHBOARD_WEBHOOK_SECRET_PREFIX } from '#api/constants/dashboard'
 import { DASHBOARD_TEXT_PER_CHARACTER } from '#api/constants/dashboard-text'
+import { afterwards } from '#api/lib/dashboard/afterwards'
 import { resendInboxEventOf } from '#api/lib/dashboard/resend-inbox-shapes'
 import { resendDomainDataOf, resendSuppressionOf } from '#api/lib/dashboard/resend-shapes'
 import type { domainView } from '#api/lib/dashboard/schemas'
@@ -363,7 +364,12 @@ export const deliverTo = async (
     const first = await store.get(DASHBOARD_COLLECTIONS.WEBHOOK_DELIVERIES, hook.workspaceId, id)
     return first ?? started
   }
-  return ports.queuesWebhooks ? started : attemptDelivery(store, ports, hook, started)
+  if (ports.queuesWebhooks) return started
+  if (!ports.webhooksAfter) return attemptDelivery(store, ports, hook, started)
+  await afterwards(ports.webhooksAfter, 'webhook_attempted', () =>
+    attemptDelivery(store, ports, hook, started),
+  )
+  return started
 }
 
 export const enabledWebhooks = (

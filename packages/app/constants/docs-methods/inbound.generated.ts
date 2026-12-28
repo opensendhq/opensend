@@ -168,6 +168,18 @@ export const DOCS_METHODS_INBOUND: DashboardDocsMethod[] = [
         "description": "Whether it was judged to be spam."
       },
       {
+        "path": "data[].senderCheck",
+        "depth": 1,
+        "type": "string | null",
+        "required": true,
+        "description": "Whether the address in `from` really sent it: `verified` when its domain vouches for the email, `failed` when the email breaks the rules of that domain, `unknown` when the domain says neither. `null` when nobody checked, and for mail you sent.",
+        "values": [
+          "verified",
+          "failed",
+          "unknown"
+        ]
+      },
+      {
         "path": "data[].size",
         "depth": 1,
         "type": "integer",
@@ -354,6 +366,18 @@ export const DOCS_METHODS_INBOUND: DashboardDocsMethod[] = [
         "type": "boolean",
         "required": true,
         "description": "Whether it was judged to be spam."
+      },
+      {
+        "path": "senderCheck",
+        "depth": 0,
+        "type": "string | null",
+        "required": true,
+        "description": "Whether the address in `from` really sent it: `verified` when its domain vouches for the email, `failed` when the email breaks the rules of that domain, `unknown` when the domain says neither. `null` when nobody checked, and for mail you sent.",
+        "values": [
+          "verified",
+          "failed",
+          "unknown"
+        ]
       },
       {
         "path": "size",
@@ -850,6 +874,18 @@ export const DOCS_METHODS_INBOUND: DashboardDocsMethod[] = [
         "type": "boolean",
         "required": true,
         "description": "Whether it was judged to be spam."
+      },
+      {
+        "path": "senderCheck",
+        "depth": 0,
+        "type": "string | null",
+        "required": true,
+        "description": "Whether the address in `from` really sent it: `verified` when its domain vouches for the email, `failed` when the email breaks the rules of that domain, `unknown` when the domain says neither. `null` when nobody checked, and for mail you sent.",
+        "values": [
+          "verified",
+          "failed",
+          "unknown"
+        ]
       },
       {
         "path": "size",

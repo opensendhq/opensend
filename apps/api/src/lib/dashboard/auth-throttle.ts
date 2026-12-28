@@ -57,6 +57,24 @@ export const countedWithin = async (
   return row?.count ?? 0
 }
 
+export const spentUntil = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  kind: string,
+  subject: string,
+  windowMs: number,
+  most: number,
+): Promise<number | null> => {
+  const window = Math.floor(ports.now() / windowMs)
+  const who = await ports.hash(`${kind}:${subject}`)
+  const row = await store.get(
+    DASHBOARD_COLLECTIONS.THROTTLES,
+    DASHBOARD_GLOBAL_SCOPE,
+    `${kind}:${who}:${window}`,
+  )
+  return (row?.count ?? 0) >= most ? (window + 1) * windowMs : null
+}
+
 export const refundedWithin = async (
   store: DashboardStore,
   ports: DashboardPorts,

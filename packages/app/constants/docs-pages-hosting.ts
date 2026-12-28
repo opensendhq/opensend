@@ -440,6 +440,11 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
               'Where an answer to the server\'s own mail goes',
             ],
             [
+              '`FORWARDING_DOMAIN`',
+              'None',
+              'The domain every <inboxes>inbox</inboxes> of this server gets its address to forward to on. It has to be a verified domain of one workspace here, with its MX record. Without it, a workspace needs such a domain of its own to turn forwarding on. Set it once: an address keeps the domain it was made with',
+            ],
+            [
               '`TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`',
               'None',
               'The two keys of a Cloudflare Turnstile widget made for your address. With both set, asking for a sign-in code needs a passed check',

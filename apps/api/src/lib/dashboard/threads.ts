@@ -10,6 +10,7 @@ import {
   DASHBOARD_LABEL_PREFIX,
   DASHBOARD_LABELS_MAX,
   DASHBOARD_NOTES_MAX,
+  DASHBOARD_THREAD_DRAFTS_SHOWN,
   DASHBOARD_THREAD_EMAILS_MAX,
   DASHBOARD_THREAD_EMAILS_SIZE,
   DASHBOARD_THREAD_ID_FIELD,
@@ -67,11 +68,13 @@ import {
   searchOf,
   threadMatchOf,
 } from '#api/lib/dashboard/thread-search'
+import { mayReadMail, threadAbout } from '#api/lib/dashboard/tool-preview'
 import type {
   DashboardContext,
   DashboardListInput,
   DashboardListView,
 } from '#api/types/interfaces/dashboard'
+import type { DashboardToolPreview } from '#api/types/interfaces/dashboard-surfaces'
 import type {
   DashboardInboxDraftRow,
   DashboardInboxRow,
@@ -273,7 +276,7 @@ const openDraftsOf = async (
     workspaceId: actor.workspaceId,
     filters: { [DASHBOARD_THREAD_ID_FIELD]: threadId },
     among: { state: [OPEN, SENDING] },
-    limit: Number.MAX_SAFE_INTEGER,
+    limit: DASHBOARD_THREAD_DRAFTS_SHOWN,
     offset: 0,
   })
   const now = ports.now()
@@ -362,6 +365,14 @@ export const updateThread = async (
   )
   if (!changed) throw notFound(DASHBOARD_OBJECTS.THREAD, id)
   return threadShown(context, inbox, changed)
+}
+
+export const removeThreadPreview = async (
+  context: DashboardContext,
+  input: z.output<typeof byThread>,
+): Promise<DashboardToolPreview> => {
+  const thread = await threadNamed(context, input.id)
+  return { pinned: {}, shown: mayReadMail(context) ? threadAbout(thread) : {} }
 }
 
 export const removeThread = async (context: DashboardContext, input: z.output<typeof byThread>) => {
@@ -453,5 +464,6 @@ export const threadsRemove = defineDashboardMethod({
   input: byThread,
   output: removedView,
   sample: { id: 'thr_01' },
+  asToolPreview: removeThreadPreview,
   run: removeThread,
 })

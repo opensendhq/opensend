@@ -17,7 +17,6 @@ import { DASHBOARD_TOOL_FILES } from '#api/constants/dashboard-surfaces'
 import { manyOf } from '#api/lib/dashboard/draft-lookups'
 import { attachmentsInput, idempotencyKey } from '#api/lib/dashboard/email-input'
 import { refused } from '#api/lib/dashboard/errors'
-import { threadNamed } from '#api/lib/dashboard/inbox-access'
 import { filesGiven } from '#api/lib/dashboard/inbox-files'
 import { threadEmailSummary } from '#api/lib/dashboard/inbox-views'
 import { letterFields, letterPeople, letterSubject } from '#api/lib/dashboard/letter-input'
@@ -29,11 +28,21 @@ import {
   forwardParts,
   letterSent,
   onceSent,
+  reachedBy,
   threadHeadersOf,
 } from '#api/lib/dashboard/thread-letters'
 import { answerPeople } from '#api/lib/dashboard/thread-people'
 import { byThread } from '#api/lib/dashboard/threads'
+import {
+  answeredShown,
+  filesShown,
+  forwardedShown,
+  letterShown,
+  mayReadMail,
+} from '#api/lib/dashboard/tool-preview'
 import type { DashboardContext } from '#api/types/interfaces/dashboard'
+import type { DashboardAnswerParts } from '#api/types/interfaces/dashboard-inboxes'
+import type { DashboardToolPreview } from '#api/types/interfaces/dashboard-surfaces'
 import { z } from 'zod'
 
 const answeredId = dashboardId
@@ -82,22 +91,82 @@ export const threadForwardInput = byThread.extend({
 export const keyFor = (kind: string, id: string, key: string | null): string | null =>
   key ? [kind, id, key].join(DASHBOARD_LETTER_KEY_JOIN) : null
 
+const replyParts = async (
+  context: DashboardContext,
+  input: z.output<typeof threadReplyInput>,
+): Promise<DashboardAnswerParts> => {
+  if (!input.html?.trim() && !input.text?.trim()) throw refused(DASHBOARD_REFUSALS.EMAIL_NO_BODY)
+  const answered = await emailInThread(context, input.id, input.email)
+  const { inbox, thread, link } = answered
+  const people = answerPeople(link, inbox.address, input.replyAll ?? false)
+  return {
+    ...answered,
+    to: people.to,
+    cc: [...people.cc, ...manyOf(input.cc)],
+    bcc: manyOf(input.bcc),
+    subject: input.subject ?? cutText(repliedSubject(thread.subject), DASHBOARD_TEXT_MAX),
+  }
+}
+
+const passingParts = async (
+  context: DashboardContext,
+  input: z.output<typeof threadForwardInput>,
+): Promise<DashboardAnswerParts> => {
+  const answered = await emailInThread(context, input.id, input.email)
+  return {
+    ...answered,
+    to: manyOf(input.to),
+    cc: manyOf(input.cc),
+    bcc: manyOf(input.bcc),
+    subject:
+      input.subject ?? cutText(forwardedSubject(answered.thread.subject), DASHBOARD_TEXT_MAX),
+  }
+}
+
+export const replyPreview = async (
+  context: DashboardContext,
+  input: z.output<typeof threadReplyInput>,
+): Promise<DashboardToolPreview> => {
+  const parts = await replyParts(context, input)
+  return {
+    pinned: { email: parts.link.id },
+    shown: {
+      ...letterShown(parts.inbox, reachedBy(parts)),
+      ...(mayReadMail(context) ? answeredShown(parts.link) : {}),
+    },
+  }
+}
+
+export const forwardPreview = async (
+  context: DashboardContext,
+  input: z.output<typeof threadForwardInput>,
+): Promise<DashboardToolPreview> => {
+  const parts = await passingParts(context, input)
+  const { inbox, link } = parts
+  return {
+    pinned: { email: link.id },
+    shown: {
+      ...letterShown(inbox, reachedBy(parts)),
+      ...(mayReadMail(context)
+        ? { ...forwardedShown(link), ...filesShown(input.withFiles ? link.files : []) }
+        : {}),
+    },
+  }
+}
+
 export const replyThread = async (
   context: DashboardContext,
   input: z.output<typeof threadReplyInput>,
 ) =>
-  onceSent(context, DASHBOARD_REPLY_KEY, input, async (key) => {
-    if (!input.html?.trim() && !input.text?.trim()) throw refused(DASHBOARD_REFUSALS.EMAIL_NO_BODY)
-    const held = await threadNamed(context, input.id)
-    const { inbox, thread, link } = await emailInThread(context, held, input.email)
-    const people = answerPeople(link, inbox.address, input.replyAll ?? false)
+  onceSent(context, { name: DASHBOARD_REPLY_KEY, input }, async (key) => {
+    const { inbox, thread, link, to, cc, bcc, subject } = await replyParts(context, input)
     const read = await filesGiven(context.ports, input.attachments ?? [])
-    return letterSent(context, inbox, {
+    const joined = await letterSent(context, inbox, {
       threadId: thread.id,
-      to: people.to,
-      cc: [...people.cc, ...manyOf(input.cc)],
-      bcc: manyOf(input.bcc),
-      subject: input.subject ?? cutText(repliedSubject(thread.subject), DASHBOARD_TEXT_MAX),
+      to,
+      cc,
+      bcc,
+      subject,
       html: input.html ?? null,
       text: input.text ?? null,
       headers: { ...input.headers, ...threadHeadersOf(inbox, thread.id, link) },
@@ -105,25 +174,25 @@ export const replyThread = async (
       key: keyFor(DASHBOARD_REPLY_KEY, link.id, key),
       emailId: null,
     })
+    return { joined, forwards: false }
   })
 
 export const forwardThread = async (
   context: DashboardContext,
   input: z.output<typeof threadForwardInput>,
-) => {
-  return onceSent(context, DASHBOARD_FORWARD_KEY, input, async (key) => {
-    const held = await threadNamed(context, input.id)
-    const { inbox, thread, link } = await emailInThread(context, held, input.email)
+) =>
+  onceSent(context, { name: DASHBOARD_FORWARD_KEY, input }, async (key) => {
+    const { inbox, thread, link, to, cc, bcc, subject } = await passingParts(context, input)
     const note = { html: input.html ?? null, text: input.text ?? null }
     const { html, text, files } = await forwardParts(context, link, note, input.withFiles)
     const weight = files.reduce((sum, { read }) => sum + read.bytes.byteLength, 0)
     const added = await filesGiven(context.ports, input.attachments ?? [], weight)
-    return letterSent(context, inbox, {
+    const joined = await letterSent(context, inbox, {
       threadId: thread.id,
-      to: manyOf(input.to),
-      cc: manyOf(input.cc),
-      bcc: manyOf(input.bcc),
-      subject: input.subject ?? cutText(forwardedSubject(thread.subject), DASHBOARD_TEXT_MAX),
+      to,
+      cc,
+      bcc,
+      subject,
       html,
       text,
       headers: { ...input.headers, ...threadHeadersOf(inbox, thread.id, link) },
@@ -131,8 +200,8 @@ export const forwardThread = async (
       key: keyFor(DASHBOARD_FORWARD_KEY, link.id, key),
       emailId: null,
     })
+    return { joined, forwards: true }
   })
-}
 
 export const threadsReply = defineDashboardMethod({
   namespace: DASHBOARD_NAMESPACES.THREADS,
@@ -148,6 +217,7 @@ export const threadsReply = defineDashboardMethod({
   input: threadReplyInput,
   output: threadEmailSummary,
   sample: { id: 'thr_01', text: 'Thank you for writing. The refund is on its way.' },
+  asToolPreview: replyPreview,
   run: replyThread,
 })
 
@@ -166,5 +236,6 @@ export const threadsForward = defineDashboardMethod({
   input: threadForwardInput,
   output: threadEmailSummary,
   sample: { id: 'thr_01', to: 'linus@example.org', text: 'Can you look at this one?' },
+  asToolPreview: forwardPreview,
   run: forwardThread,
 })

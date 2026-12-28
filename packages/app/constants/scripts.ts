@@ -174,6 +174,9 @@ export const HEADLESS_BROWSER_BLANK: string = 'about:blank'
 
 export const HEADLESS_BROWSER_SOCKET: RegExp = /DevTools listening on (ws:\S+)/
 
+export const HEADLESS_BROWSER_WALK: string =
+  "(async () => { const drawn = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))); for (let top = 0; top < document.documentElement.scrollHeight; top += window.innerHeight) { window.scrollTo({ top, behavior: 'instant' }); await drawn() } window.scrollTo({ top: 0, behavior: 'instant' }); await drawn() })()"
+
 export const BLOG_COVERS_COMMAND: string = 'bun run blog:covers'
 
 export const BLOG_COVERS_ORIGIN_FLAG: string = '--origin='

@@ -51,6 +51,7 @@ export function DashboardInboxShell({
           name={data?.name ?? DASHBOARD_LOADING_TITLE()}
           unread={data?.unread ?? 0}
           receiving={data?.receiving ?? true}
+          forwarding={data ? data.receivingAddress !== null : false}
         />
       }
       description={named ? data.address : m['dashboard.inbox.description']()}

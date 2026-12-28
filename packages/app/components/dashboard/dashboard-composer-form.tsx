@@ -16,11 +16,16 @@ import { DashboardComposerFiles } from '@/components/dashboard/dashboard-compose
 import { DashboardComposerRow } from '@/components/dashboard/dashboard-composer-row'
 import { DashboardMailEditor } from '@/components/dashboard/dashboard-mail-editor'
 import { DASHBOARD_DRAFT_KINDS } from '@repo/api/constants/dashboard-inboxes'
-import { isOwnPicture, isShownIn } from '@/lib/dashboard-letters'
+import { filesListed, strayAnswer } from '@/lib/dashboard-thread-email'
+import { isOwnPicture } from '@/lib/dashboard-letters'
 import { DASHBOARD_TEXT_MAX } from '@repo/api/constants/dashboard'
 import { inboxSenderOf } from '@repo/api/thread-people'
 import { m } from '@repo/messages/paraglide/messages'
+import { NOTICE_TEXT_CLASS, STATUS_TONES } from '@repo/ui/constants/ui'
+import { bareAddressOf } from '@repo/api/mail-address'
 import { FieldError } from '@repo/ui/components/field'
+import { Notice } from '@repo/ui/components/notice'
+import { Warning } from '@phosphor-icons/react'
 import { Button } from '@repo/ui/components/button'
 import { Input } from '@repo/ui/components/input'
 import { htmlOfText } from '@/lib/mail-writing'
@@ -29,7 +34,7 @@ import { useEffect, useId, useState } from 'react'
 export function DashboardComposerForm({
   inbox,
   start,
-  forwarded,
+  answered,
   composer,
 }: DashboardComposerFormProps) {
   const { form, editor, kind, letter, typed, problem, locked, writing, send } = composer
@@ -41,6 +46,7 @@ export function DashboardComposerForm({
   const { FORWARD, REPLY } = DASHBOARD_DRAFT_KINDS
   const copies = [CC, BCC]
   const misses = problem?.part === DASHBOARD_LETTER_PARTS.SUBJECT
+  const stray = kind === REPLY ? strayAnswer(answered, letter) : null
 
   useEffect(() => {
     form.current?.scrollIntoView({ block: 'nearest' })
@@ -77,6 +83,18 @@ export function DashboardComposerForm({
         <div role="status" className="not-empty:pb-3">
           <DashboardComposerNotices composer={composer} />
         </div>
+        {answered && stray ? (
+          <div role="status" className="pb-3">
+            <Notice tone={STATUS_TONES.WARN} icon={Warning}>
+              <span className={NOTICE_TEXT_CLASS}>
+                {m['dashboard.composer.elsewhere']({
+                  to: stray,
+                  from: bareAddressOf(answered.from),
+                })}
+              </span>
+            </Notice>
+          </div>
+        ) : null}
         <div className="divide-y border-b">
           <DashboardComposerRow label={m['dashboard.composer.from']()}>
             <span className="truncate" data-demo="composer-from">
@@ -162,15 +180,15 @@ export function DashboardComposerForm({
       )}
       {kind === FORWARD ? (
         <DashboardComposerForwarded
-          files={forwarded}
+          files={answered?.attachments}
           along={letter.withFiles}
           disabled={locked}
           onChange={(withFiles) => composer.change({ withFiles })}
         />
       ) : null}
       <DashboardComposerFiles
-        files={(composer.draft?.attachments ?? []).filter(
-          ({ contentId }) => !isOwnPicture(contentId) && !isShownIn(contentId, letter.html),
+        files={filesListed(composer.draft?.attachments ?? [], letter.html).filter(
+          ({ contentId }) => !isOwnPicture(contentId),
         )}
         coming={composer.coming.filter(({ contentId }) => contentId === null)}
         waits={composer.hold !== null}

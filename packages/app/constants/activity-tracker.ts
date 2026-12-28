@@ -5,6 +5,10 @@ export const ACTIVITY_FLUSH_AT: number = 20
 export const ACTIVITY_CLICKABLE: string =
   'a[href], button, summary, input[type="checkbox"], input[type="radio"], input[type="submit"], input[type="button"], [role="button"], [role="tab"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"], [role="switch"], [role="checkbox"], [role="radio"], [role="link"], [role="treeitem"]'
 
+export const ACTIVITY_PRIVATE: string = '[data-private]'
+
+export const ACTIVITY_ELEMENT_NODE: number = 1
+
 export const ACTIVITY_FIELDS: string = 'input, textarea, [role="combobox"], [contenteditable="true"]'
 
 export const ACTIVITY_SPACES: RegExp = /\s+/g

@@ -559,7 +559,7 @@ export const DOCS_FACTS: DashboardDocsFacts = {
   "counts": {
     "scopes": 31,
     "kinds": 9,
-    "errors": 149,
+    "errors": 150,
     "events": 40
   },
   "setups": {

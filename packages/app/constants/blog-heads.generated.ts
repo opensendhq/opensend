@@ -128,7 +128,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
     "title": "Prompt injection by email, and how to limit it",
     "description": "Anyone who knows an address can write to the agent behind it. What the EchoLeak attack did, why a filter is not enough, and the limits that hold when it fails.",
     "published": "2026-12-22",
-    "updated": "2026-12-27",
+    "updated": "2026-12-28",
     "author": "arta",
     "topics": [
       "guides",
@@ -194,7 +194,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
     "title": "Why we are releasing an open source alternative to Resend",
     "description": "OpenSend is an email platform whose code you can read, run on your own server and leave. Why we built it, what it does today and what it costs next to Resend.",
     "published": "2026-12-05",
-    "updated": "2026-12-27",
+    "updated": "2026-12-28",
     "author": "benjamin",
     "topics": [
       "open-source",
@@ -205,7 +205,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "pricing",
       "ai-agents"
     ],
-    "words": 1263,
+    "words": 1265,
     "sources": [
       "https://resend.com/pricing",
       "https://modelcontextprotocol.io/"
@@ -214,9 +214,9 @@ export const BLOG_HEADS: BlogPostHead[] = [
   {
     "slug": "what-is-opensend",
     "title": "What is OpenSend? The open source email platform, explained",
-    "description": "OpenSend is an open source email platform: one API that sends and receives, with broadcasts, audiences and automations, on our cloud or on your own server.",
+    "description": "OpenSend is an open source email platform: one API that sends and receives, with shared inboxes, broadcasts and automations, on our cloud or on your own server.",
     "published": "2026-12-05",
-    "updated": "2026-12-27",
+    "updated": "2026-12-28",
     "author": "benjamin",
     "topics": [
       "explainers",
@@ -226,7 +226,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "email-api",
       "self-hosting"
     ],
-    "words": 950,
+    "words": 953,
     "sources": [
       "https://github.com/opensendhq/opensend",
       "https://modelcontextprotocol.io/",
@@ -238,7 +238,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
     "title": "Resend alternatives: seven email APIs compared",
     "description": "Seven alternatives to Resend, compared on what matters when you move: open source or not, self-hosting, marketing email, receiving, and what delivers the mail.",
     "published": "2026-12-05",
-    "updated": "2026-12-27",
+    "updated": "2026-12-28",
     "author": "benjamin",
     "topics": [
       "comparisons",
@@ -271,7 +271,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
     "title": "Resend, but open source: what works today",
     "description": "An open source Resend has to do more than send. Here is the list we worked from, and where OpenSend stands on each point, call by call.",
     "published": "2026-12-05",
-    "updated": "2026-12-27",
+    "updated": "2026-12-28",
     "author": "benjamin",
     "topics": [
       "explainers",
@@ -303,7 +303,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "email-api",
       "dns"
     ],
-    "words": 905,
+    "words": 906,
     "sources": [
       "https://resend.com/docs"
     ]
@@ -376,7 +376,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
     "title": "An email API for AI agents: MCP tools and scoped keys",
     "description": "What an agent needs from an email API: nearly every method as a tool, a key that limits it, a way to check a call before it runs, and a log of what it did.",
     "published": "2026-12-05",
-    "updated": "2026-12-27",
+    "updated": "2026-12-28",
     "author": "benjamin",
     "topics": [
       "guides"

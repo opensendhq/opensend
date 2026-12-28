@@ -23,9 +23,13 @@ import { authorOf, threadAt } from '#api/lib/dashboard/inbox-rows'
 import { threadNoteOf, threadNoteView } from '#api/lib/dashboard/inbox-views'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { removedOf } from '#api/lib/dashboard/page'
+import { retried } from '#api/lib/dashboard/retried'
 import { dashboardId, removedView } from '#api/lib/dashboard/schemas'
 import { byThread } from '#api/lib/dashboard/threads'
+import { mayReadMail, shownText } from '#api/lib/dashboard/tool-preview'
 import type { DashboardContext } from '#api/types/interfaces/dashboard'
+import type { DashboardInboxNoteRow } from '#api/types/interfaces/dashboard-inboxes'
+import type { DashboardToolPreview } from '#api/types/interfaces/dashboard-surfaces'
 import { z } from 'zod'
 
 export const noteCreateInput = byThread.extend({
@@ -69,26 +73,42 @@ export const createNote = async (
     userId,
     source,
   })
-  await afterwards(defer, 'note_kept', async () => {
-    if (await threadAt(store, workspaceId, thread.id)) return
-    await store.remove(DASHBOARD_COLLECTIONS.INBOX_NOTES, workspaceId, made.id)
-  })
+  await afterwards(defer, 'note_kept', () =>
+    retried(ports, async () => {
+      if (await threadAt(store, workspaceId, thread.id)) return
+      await store.remove(DASHBOARD_COLLECTIONS.INBOX_NOTES, workspaceId, made.id)
+    }),
+  )
   return threadNoteOf(made)
+}
+
+const noteNamed = async (
+  context: DashboardContext,
+  { id, note }: z.output<typeof byNote>,
+): Promise<DashboardInboxNoteRow> => {
+  const [thread, held] = await Promise.all([
+    threadNamed(context, id),
+    context.store.get(DASHBOARD_COLLECTIONS.INBOX_NOTES, context.actor.workspaceId, note),
+  ])
+  if (held?.threadId !== thread.id) throw notFound(DASHBOARD_OBJECTS.NOTE, note)
+  return held
+}
+
+export const removeNotePreview = async (
+  context: DashboardContext,
+  input: z.output<typeof byNote>,
+): Promise<DashboardToolPreview> => {
+  const { text, author } = await noteNamed(context, input)
+  return { pinned: {}, shown: mayReadMail(context) ? { author, text: shownText(text) } : {} }
 }
 
 export const removeNote = async (
   context: DashboardContext,
-  { id, note }: z.output<typeof byNote>,
+  input: z.output<typeof byNote>,
 ) => {
-  const { store } = context
-  const { workspaceId } = context.actor
-  const [thread, held] = await Promise.all([
-    threadNamed(context, id),
-    store.get(DASHBOARD_COLLECTIONS.INBOX_NOTES, workspaceId, note),
-  ])
-  if (held?.threadId !== thread.id) throw notFound(DASHBOARD_OBJECTS.NOTE, note)
-  await store.remove(DASHBOARD_COLLECTIONS.INBOX_NOTES, workspaceId, note)
-  return removedOf(DASHBOARD_OBJECTS.NOTE, note)
+  const { id, workspaceId } = await noteNamed(context, input)
+  await context.store.remove(DASHBOARD_COLLECTIONS.INBOX_NOTES, workspaceId, id)
+  return removedOf(DASHBOARD_OBJECTS.NOTE, id)
 }
 
 export const notesCreate = defineDashboardMethod({
@@ -119,5 +139,6 @@ export const notesRemove = defineDashboardMethod({
   input: byNote,
   output: removedView,
   sample: { id: 'thr_01', note: 'note_01' },
+  asToolPreview: removeNotePreview,
   run: removeNote,
 })

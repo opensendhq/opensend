@@ -153,7 +153,7 @@ export const DASHBOARD_PERSON_NAME_MAX: number = 200
 
 export const DASHBOARD_PERSON_NAME_DROPPED: RegExp = /[\p{Cc}<>"]/gu
 
-export const DASHBOARD_PERSON_NAME_ADDRESSED: RegExp = /\S@\S/
+export const DASHBOARD_PERSON_NAME_ADDRESSED: RegExp = /\S[@\uFE6B\uFF20]\S/
 
 export const DASHBOARD_HEADER_FOLD: RegExp = /^[ \t]/
 

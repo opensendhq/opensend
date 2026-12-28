@@ -9,7 +9,7 @@ import {
   DOCS_SCENES,
   DOCS_WALKTHROUGH_BLOCK_MARK_CLASS,
 } from '@/constants/docs-scenes'
-import { SITE_INBOXES_VALUES } from '@/constants/site-inboxes-mail'
+import { SITE_INBOXES_DOMAIN, SITE_INBOXES_VALUES } from '@/constants/site-inboxes-mail'
 import type { DocsSceneInboxesProps } from '@/types/types/docs'
 import { m } from '@repo/messages/paraglide/messages'
 
@@ -44,7 +44,7 @@ export function DocsSceneInboxes({ scene, mark, step }: DocsSceneInboxesProps) {
         >
           <DashboardInboxFields
             values={SITE_INBOXES_VALUES}
-            domains={[SITE_INBOXES_VALUES.domain]}
+            domains={[SITE_INBOXES_DOMAIN]}
             onChange={() => undefined}
           />
         </DocsWalkthroughMark>

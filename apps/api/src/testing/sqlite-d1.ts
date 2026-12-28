@@ -58,10 +58,13 @@ export const sqliteD1 = (): DashboardSqliteDatabase => {
 export const claimPlanOf = (
   { raw }: DashboardSqliteDatabase,
   collection: DashboardCollection,
+  step?: string,
 ): string => {
+  const { CLAIM_DUE, CLAIM_RETRY, CLAIM_STEP } = DASHBOARD_SQL
   const retry = collection === DASHBOARD_COLLECTIONS.WEBHOOK_DELIVERIES
+  const claim = step ? CLAIM_STEP : retry ? CLAIM_RETRY : CLAIM_DUE
   const steps = raw
-    .query(`EXPLAIN QUERY PLAN ${retry ? DASHBOARD_SQL.CLAIM_RETRY : DASHBOARD_SQL.CLAIM_DUE}`)
-    .all(10, collection, 5, 10) as DashboardSqlitePlanStep[]
+    .query(`EXPLAIN QUERY PLAN ${claim}`)
+    .all(10, collection, 5, 10, ...(step ? [step] : [])) as DashboardSqlitePlanStep[]
   return steps.map(({ detail }) => detail).join('\n')
 }

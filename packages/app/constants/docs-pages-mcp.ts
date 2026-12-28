@@ -251,6 +251,9 @@ export const DOCS_PAGE_MCP: DocsPage = {
         docsText(
           'The server checks that the key may use the tool and that the input is valid, runs nothing, and answers. An input that would be refused comes back as the same error a real call gives. It cannot tell you what only running can, such as a domain that is already added.',
         ),
+        docsText(
+          'A tool that sends a broadcast, a draft, a reply or a forward, or that deletes an inbox, a label, a thread, a note or a draft, also answers in `structuredContent.shown` what the call would do, such as who gets the email. When `structuredContent.pinned` is there, put its values into the input of the real call. Then it does what was shown, whatever arrives in between.',
+        ),
         docsNote(
           `This is an addition of ${PRODUCT_NAME}, not a part of MCP. The server names it under \`capabilities.experimental\` when it answers \`initialize\`, so a client can look before it relies on it.`,
         ),
@@ -307,6 +310,9 @@ export const DOCS_PAGE_MCP: DocsPage = {
         ),
         docsText(
           'Ask it a question and it looks the answer up. It never changes anything by itself: it checks a change first, the change comes back as a proposal, and it runs only when you send it back.',
+        ),
+        docsText(
+          'An id in a proposal tells nobody much. So when it would send a broadcast, a draft, a reply or a forward, or delete an inbox, a label, a thread, a note or a draft, `proposal.shown` says what stands behind it: who gets the email, its subject, how it begins, or what would be gone. Show that to whoever confirms. In the dashboard the card has it.',
         ),
         docsText(
           `A question can carry up to ${DASHBOARD_ASK_FILES_MAX} files, under \`files\` on the last message: text files in UTF-8 (plain text, CSV, JSON, Markdown, HTML or an email saved as \`.eml\`) of up to ${DASHBOARD_ASK_TEXT_FILE_MEGABYTES} MB each, PNG, JPEG, WebP or GIF images of up to ${DASHBOARD_ASK_IMAGE_FILE_MEGABYTES} MB, and PDFs with text and Excel spreadsheets (\`.xlsx\`) of up to ${DASHBOARD_ASK_DOCUMENT_FILE_MEGABYTES} MB, ${DASHBOARD_ASK_FILES_MEGABYTES} MB together. A PDF is read as the text of its pages and a spreadsheet as each sheet in CSV, so a scanned page with no text is refused. The model is shown the first ${docsNumber(DASHBOARD_ASK_FILE_SHOWN_MAX)} characters of a text file, with what looks like a secret hidden. It is shown an image only when it takes images: otherwise the question is refused with \`ask_image_unseen\` and the model is not asked. A file is read for its question and not kept, and a kept chat holds its name and size.`,

@@ -23,7 +23,6 @@ import {
   DASHBOARD_THREAD_TOPIC_FIELD,
   DASHBOARD_THREAD_TOPIC_TRIES,
 } from '#api/constants/dashboard-inboxes'
-import { DASHBOARD_PERSON_NAME_ADDRESSED } from '#api/constants/dashboard-mail-text'
 import {
   DASHBOARD_COLLECTIONS,
   DASHBOARD_ID_PREFIXES,
@@ -45,7 +44,12 @@ import {
   threadIdFrom,
 } from '#api/lib/dashboard/inbox-rows'
 import { inLanes } from '#api/lib/dashboard/lanes'
-import { bareAddressOf, isAddressOf } from '#api/lib/dashboard/mail-address'
+import {
+  bareAddressOf,
+  blockedEntryOf,
+  isAddressOf,
+  senderNamed,
+} from '#api/lib/dashboard/mail-address'
 import { mailHeadersOf, personNameOf } from '#api/lib/dashboard/mail-headers'
 import {
   excerptOf,
@@ -92,6 +96,9 @@ const peopleOfRow = ({ from, to, cc, bcc }: DashboardInboxPeople): DashboardInbo
 export const agentWorks = ({ agent }: Pick<DashboardInboxRow, 'agent'>): boolean =>
   Boolean(agent.instructions) && agent.actions.length > 0
 
+const isVouched = (link: DashboardInboxEmailRow): boolean =>
+  !isArrival(link) || link.senderCheck === DASHBOARD_SENDER_CHECKS.VERIFIED
+
 const threadFrom = (
   inbox: DashboardInboxRow,
   link: DashboardInboxEmailRow,
@@ -127,6 +134,7 @@ const threadFrom = (
     lastArrivedAt: arrived ? link.joinedAt : null,
     lastSentAt: arrived ? null : link.joinedAt,
     drafts: 0,
+    verified: isVouched(link),
     dueAt: null,
   }
   return placedThread(row, {}, now)
@@ -161,6 +169,7 @@ const grownThread = (
         : held.lastArrivedAt,
       lastSentAt: arrived ? held.lastSentAt : Math.max(held.lastSentAt ?? 0, link.joinedAt),
       people: peopleJoined(held.people, peopleOfEmail(link), inbox.address),
+      verified: held.verified && isVouched(link),
     },
     {
       folder: news && held.folder !== SPAM ? INBOX : kept,
@@ -199,7 +208,7 @@ const threadAlike = async (
 ): Promise<DashboardInboxThreadRow | null> => {
   const topic = topicOf(inbox.id, link.subject)
   if (!topic || !(link.references.length > 0 || isReplySubject(link.subject))) return null
-  if (isArrival(link) && link.senderCheck !== DASHBOARD_SENDER_CHECKS.VERIFIED) return null
+  if (!isVouched(link)) return null
   const alike = await store.rows(DASHBOARD_COLLECTIONS.INBOX_THREADS, {
     workspaceId: inbox.workspaceId,
     filters: { [DASHBOARD_THREAD_TOPIC_FIELD]: topic },
@@ -207,11 +216,11 @@ const threadAlike = async (
     offset: 0,
   })
   const others = new Set((isArrival(link) ? [link.from] : link.to).map(bareAddressOf))
-  return (
-    alike.find(({ people }) =>
-      people.some((person) => others.has(bareAddressOf(person))),
-    ) ?? null
+  const shared = alike.filter(({ people }) =>
+    people.some((person) => others.has(bareAddressOf(person))),
   )
+  const known = shared.find(({ verified }) => verified)
+  return known ?? (isArrival(link) ? null : (shared[0] ?? null))
 }
 
 const threadFor = async (
@@ -370,10 +379,8 @@ const arrivedFile = (file: DashboardInboundFile): DashboardInboxFile => {
   return { id, filename, contentType: mimeType || null, size, contentId, key: null }
 }
 
-const senderOf = ({ from, fromName }: DashboardInboundRow): string => {
-  const name = personNameOf(fromName ?? '')
-  return name && !DASHBOARD_PERSON_NAME_ADDRESSED.test(name) ? `${name} <${from}>` : from
-}
+const senderOf = ({ from, fromName }: DashboardInboundRow): string =>
+  senderNamed(from, personNameOf(fromName ?? ''))
 
 const checkOf = (
   inbox: DashboardInboxRow,
@@ -416,9 +423,10 @@ const arrivalOf = (
     fileNames: files.map((file) => file.filename),
     filed: inboxFlagOf(files.length > 0),
     mode: DASHBOARD_MODES.LIVE,
-    spam: row.spam,
+    spam: row.spam || blockedEntryOf(inbox.blocked, row.from) !== null,
     senderCheck: checkOf(inbox, row),
     newcomer: false,
+    automatic: false,
     draftId: null,
     source: DASHBOARD_INBOX_SOURCES.SYSTEM,
     author: null,
@@ -435,10 +443,14 @@ const withHeaders = (
   inbox: DashboardInboxRow,
   headers: DashboardMailHeaders,
 ): DashboardInboxEmailRow => {
+  const { receivingAddress } = inbox
+  const others = (named: string[]): string[] =>
+    receivingAddress ? named.filter((person) => !isAddressOf(receivingAddress, person)) : named
+  const to = others(headers.to)
   const people: DashboardInboxPeople = {
     from: link.from,
-    to: headers.to.length > 0 ? headers.to : link.to,
-    cc: headers.cc,
+    to: to.length > 0 ? to : link.to,
+    cc: others(headers.cc),
     bcc: [],
   }
   return {
@@ -446,6 +458,7 @@ const withHeaders = (
     ...people,
     replyTo: headers.replyTo,
     references: headers.references,
+    automatic: headers.automatic,
     find: findOf({ ...people, to: [...new Set([...people.to, inbox.address])] }),
   }
 }
@@ -553,6 +566,7 @@ const departureOf = (
     spam: false,
     senderCheck: null,
     newcomer: false,
+    automatic: false,
     draftId: null,
     source: joining.source,
     author: joining.author,

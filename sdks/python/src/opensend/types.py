@@ -5521,6 +5521,7 @@ InboundListOutputData = TypedDict(
         "subject": str,
         "domain": str,
         "spam": bool,
+        "senderCheck": Literal["verified", "failed", "unknown"] | None,
         "size": int,
         "attachments": int,
         "files": list[InboundListOutputDataFiles],
@@ -5540,6 +5541,11 @@ InboundListOutputData = TypedDict(
 `domain`: The domain of yours that received it.
 
 `spam`: Whether it was judged to be spam.
+
+`senderCheck`: Whether the address in `from` really sent it: `verified` when its
+domain vouches for the email, `failed` when the email breaks the rules of that
+domain, `unknown` when the domain says neither. `null` when nobody checked, and for
+mail you sent.
 
 `size`: The size of the whole message in bytes.
 
@@ -5575,6 +5581,7 @@ InboundGetOutput = TypedDict(
         "subject": str,
         "domain": str,
         "spam": bool,
+        "senderCheck": Literal["verified", "failed", "unknown"] | None,
         "size": int,
         "attachments": int,
         "files": list[InboundListOutputDataFiles],
@@ -5602,6 +5609,11 @@ InboundGetOutput = TypedDict(
 `domain`: The domain of yours that received it.
 
 `spam`: Whether it was judged to be spam.
+
+`senderCheck`: Whether the address in `from` really sent it: `verified` when its
+domain vouches for the email, `failed` when the email breaks the rules of that
+domain, `unknown` when the domain says neither. `null` when nobody checked, and for
+mail you sent.
 
 `size`: The size of the whole message in bytes.
 
@@ -5715,6 +5727,7 @@ InboundUpdateOutput = TypedDict(
         "subject": str,
         "domain": str,
         "spam": bool,
+        "senderCheck": Literal["verified", "failed", "unknown"] | None,
         "size": int,
         "attachments": int,
         "files": list[InboundListOutputDataFiles],
@@ -5741,6 +5754,11 @@ InboundUpdateOutput = TypedDict(
 `domain`: The domain of yours that received it.
 
 `spam`: Whether it was judged to be spam.
+
+`senderCheck`: Whether the address in `from` really sent it: `verified` when its
+domain vouches for the email, `failed` when the email breaks the rules of that
+domain, `unknown` when the domain says neither. `null` when nobody checked, and for
+mail you sent.
 
 `size`: The size of the whole message in bytes.
 
@@ -5782,6 +5800,11 @@ class InboxesCreateInput(TypedDict, total=False):
     """What your team calls it, 64 characters at most. Without it, the address."""
     fromName: str
     """The name readers see beside the address, such as `Acme Support`."""
+    forwarding: bool
+    """Whether you forward its mail from a mailbox you already have, for a domain whose
+    MX record stays with another provider. The inbox then gets an address to forward
+    to, `receivingAddress`. Without it the domain has to receive here.
+    """
 
 
 class InboxesCreateOutputLabels(TypedDict):
@@ -5805,6 +5828,10 @@ class InboxesCreateOutputAgent(TypedDict):
     """How its drafts sound, or `null` when that is left to it."""
     actions: list[Literal["draft_reply", "forward_thread", "add_labels", "assign_thread", "mark_as_spam", "archive", "move_to_trash"]]
     """What it may do. It works once it has instructions and at least one action."""
+    pausedUntil: str | None
+    """When it goes on, once it has looked at all the emails it may in a day for this
+    workspace. `null` while it can work.
+    """
 
 
 class InboxesCreateOutput(TypedDict):
@@ -5826,11 +5853,19 @@ class InboxesCreateOutput(TypedDict):
     createdAt: str
     """When the inbox was made."""
     updatedAt: str
-    """When its name, sender name, labels or agent last changed."""
+    """When its settings, its labels or its agent last changed."""
     domainId: str | None
     """The id of the domain its address is on, or `null` once that domain is gone."""
     receiving: bool
-    """Whether mail to it arrives here, which the MX record of its domain decides."""
+    """Whether its mail arrives here. The MX record of its domain decides, or, with
+    forwarding, the first email that came through.
+    """
+    receivingAddress: str | None
+    """The address to forward your mail to while forwarding is on, or `null`."""
+    blocked: list[str]
+    """The senders whose new mail goes to Spam: addresses, and domains as
+    `@example.com`.
+    """
     drafts: int
     """How many drafts wait to be sent."""
     labels: list[InboxesCreateOutputLabels]
@@ -5860,7 +5895,7 @@ class InboxesListOutputData(TypedDict):
     createdAt: str
     """When the inbox was made."""
     updatedAt: str
-    """When its name, sender name, labels or agent last changed."""
+    """When its settings, its labels or its agent last changed."""
 
 
 class InboxesListOutput(TypedDict):
@@ -5909,6 +5944,16 @@ class InboxesUpdateInput(TypedDict, total=False):
     through OpenRouter in the hosted service. It sends nothing. What you leave out
     stays as it is.
     """
+    forwarding: bool
+    """`true` gives it an address to forward your mail to, `receivingAddress`. `false`
+    closes that address, and `true` later makes a new one.
+    """
+    block: list[str]
+    """Senders to block: addresses, or a whole domain with its subdomains, as
+    `@example.com`. Their new mail goes to Spam.
+    """
+    unblock: list[str]
+    """Senders to let in again, written as they are in `blocked`."""
 
 
 InboxesUpdateOutput = InboxesCreateOutput
@@ -6129,6 +6174,9 @@ class ThreadsGetOutputOpenDraftsAttachments(TypedDict):
     inlineUrl: str | None
     """A link that shows a kept PNG, JPEG, GIF or WebP file in place. `null` otherwise.
     """
+    reason: str | None
+    """Why a file that arrived is not kept, in words, such as a virus. `null` otherwise.
+    """
 
 
 class ThreadsGetOutputOpenDrafts(TypedDict):
@@ -6249,7 +6297,8 @@ anywhere else.
 `notes`: What your team wrote on it for each other, oldest first. No reader ever sees
 it.
 
-`openDrafts`: The drafts that wait in it, newest first.
+`openDrafts`: Up to ten drafts that wait in it, newest first. `drafts` counts all of
+them.
 """
 
 
@@ -6283,6 +6332,8 @@ ThreadsEmailsOutputData = TypedDict(
         "cc": list[str],
         "bcc": list[str],
         "replyTo": list[str],
+        "senderCheck": Literal["verified", "failed", "unknown"] | None,
+        "newcomer": bool,
         "subject": str,
         "messageId": str | None,
         "read": bool,
@@ -6313,6 +6364,14 @@ inbox.
 `bcc`: Who got a hidden copy. Always empty for mail that arrived.
 
 `replyTo`: Where answers to it go, when it says so.
+
+`senderCheck`: Whether the address in `from` really sent it: `verified` when its
+domain vouches for the email, `failed` when the email breaks the rules of that
+domain, `unknown` when the domain says neither. `null` when nobody checked, and for
+mail you sent.
+
+`newcomer`: Whether it joined a thread its sender was not part of before. Anybody who
+got an email of a thread can write into it.
 
 `subject`: Its subject line.
 
@@ -6414,6 +6473,8 @@ ThreadsReplyOutput = TypedDict(
         "cc": list[str],
         "bcc": list[str],
         "replyTo": list[str],
+        "senderCheck": Literal["verified", "failed", "unknown"] | None,
+        "newcomer": bool,
         "subject": str,
         "messageId": str | None,
         "read": bool,
@@ -6442,6 +6503,14 @@ inbox.
 `bcc`: Who got a hidden copy. Always empty for mail that arrived.
 
 `replyTo`: Where answers to it go, when it says so.
+
+`senderCheck`: Whether the address in `from` really sent it: `verified` when its
+domain vouches for the email, `failed` when the email breaks the rules of that
+domain, `unknown` when the domain says neither. `null` when nobody checked, and for
+mail you sent.
+
+`newcomer`: Whether it joined a thread its sender was not part of before. Anybody who
+got an email of a thread can write into it.
 
 `subject`: Its subject line.
 
@@ -7554,6 +7623,11 @@ class AskSendOutputProposal(TypedDict):
     """What it does to your data: `write`, `send` or `destroy`."""
     input: dict[str, Any]
     """The input it would be run with."""
+    shown: NotRequired[dict[str, Any]]
+    """What the input alone does not say, for a change that sends or deletes by an id:
+    who an email goes to, its subject and its text, or what would be deleted. Show it
+    to the person beside `input` before they confirm.
+    """
     batch: NotRequired[list[dict[str, Any]]]
     """Only in the answer to a question that carried files, when the assistant wants the
     same change for several rows of a file: every input, in order, up to 50. `input`

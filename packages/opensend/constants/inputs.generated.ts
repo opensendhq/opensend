@@ -642,6 +642,7 @@ export const OPENSEND_INPUTS: Record<string, OpenSendInputField[]> = {
     { name: 'address', kind: 'text', required: true, description: 'The address, such as `support@example.com`, on a verified domain of the workspace.' },
     { name: 'name', kind: 'text', required: false, description: 'What your team calls it, 64 characters at most. Without it, the address.' },
     { name: 'fromName', kind: 'text', required: false, description: 'The name readers see beside the address, such as `Acme Support`.' },
+    { name: 'forwarding', kind: 'flag', required: false, description: 'Whether you forward its mail from a mailbox you already have, for a domain whose MX record stays with another provider. The inbox then gets an address to forward to, `receivingAddress`. Without it the domain has to receive here.' },
   ],
   'inboxes.list': [
     { name: 'q', kind: 'text', required: false, description: 'Text to search for. Only items that contain it are returned.' },
@@ -658,6 +659,9 @@ export const OPENSEND_INPUTS: Record<string, OpenSendInputField[]> = {
     { name: 'name', kind: 'text', required: false, description: 'What your team calls it, 64 characters at most.' },
     { name: 'fromName', kind: 'text', required: false, description: 'The name readers see beside the address. `null` leaves only the address.' },
     { name: 'agent', kind: 'json', required: false, description: 'The agent that sorts new mail and drafts answers, a language model reached through OpenRouter in the hosted service. It sends nothing. What you leave out stays as it is.' },
+    { name: 'forwarding', kind: 'flag', required: false, description: '`true` gives it an address to forward your mail to, `receivingAddress`. `false` closes that address, and `true` later makes a new one.' },
+    { name: 'block', kind: 'list', required: false, description: 'Senders to block: addresses, or a whole domain with its subdomains, as `@example.com`. Their new mail goes to Spam.' },
+    { name: 'unblock', kind: 'list', required: false, description: 'Senders to let in again, written as they are in `blocked`.' },
   ],
   'inboxes.remove': [
     { name: 'id', kind: 'text', required: true, description: 'The id of the inbox, or its address.' },

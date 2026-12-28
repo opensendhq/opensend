@@ -139,7 +139,7 @@ export const DASHBOARD_DOCS_RESOURCES: Record<DashboardNamespace, DashboardDocsR
   [DASHBOARD_NAMESPACES.IMPORTS]: {
     title: 'Imports',
     summary:
-      'Bring an account over from Resend: its domains, contacts, templates, inboxes, webhooks and more, with a report of what came and what did not.',
+      'Bring an account over from Resend: its domains, contacts, templates, inboxes and more, with a report of what came and what did not.',
   },
   [DASHBOARD_NAMESPACES.SERVER]: {
     title: 'Server',
@@ -304,7 +304,7 @@ export const DASHBOARD_DOCS_EVENT_DETAILS: Record<DashboardWebhookEvent, string>
   [DASHBOARD_WEBHOOK_EVENTS.INBOX_CREATED]:
     'An inbox was made. `data.inbox` is the inbox as `inboxes.get` answers it.',
   [DASHBOARD_WEBHOOK_EVENTS.INBOX_UPDATED]:
-    'The name, the sender name or the agent of an inbox changed. `data.inbox` is the inbox as it is now.',
+    'The name, the sender name, the agent, the forwarding or the blocked senders of an inbox changed. `data.inbox` is the inbox as it is now.',
   [DASHBOARD_WEBHOOK_EVENTS.INBOX_DELETED]:
     'An inbox was deleted, and its threads with it. `data.inboxId` is the id it had.',
   [DASHBOARD_WEBHOOK_EVENTS.INBOX_THREAD_CREATED]:

@@ -1,6 +1,9 @@
 import { API_PATHS } from '#api/constants/api-paths'
+import { DASHBOARD_DAY_MS } from '#api/constants/dashboard'
+import { DASHBOARD_AGENT_LIMIT } from '#api/constants/dashboard-inbox-agent'
 import {
   DASHBOARD_DRAFT_OPEN_FIELD,
+  DASHBOARD_INBOX_BLOCKED_FIELD,
   DASHBOARD_INBOX_NAMED_DOMAIN,
   DASHBOARD_INBOX_NAMED_FOREIGN,
   DASHBOARD_INBOX_NOTHING,
@@ -21,13 +24,17 @@ import {
   DASHBOARD_SCOPES,
   DASHBOARD_WEBHOOK_EVENTS,
 } from '#api/constants/dashboard-sets'
+import { spentUntil } from '#api/lib/dashboard/auth-throttle'
+import { blockedAfter } from '#api/lib/dashboard/blocked-senders'
 import { changedRow } from '#api/lib/dashboard/changed-row'
 import { invalidBecause, notFound, refused } from '#api/lib/dashboard/errors'
 import { refuseSandbox } from '#api/lib/dashboard/inbound'
 import { domainNamed, inboxNamed } from '#api/lib/dashboard/inbox-access'
 import { receivingRecordOf } from '#api/lib/dashboard/receiving-record'
 import { inboxTold } from '#api/lib/dashboard/inbox-events'
+import { forwardAddressFor, isForwardedHere } from '#api/lib/dashboard/inbox-forwarding'
 import {
+  blockedSenders,
   byInbox,
   inboxAddress,
   inboxAgentInput,
@@ -43,7 +50,9 @@ import { pageOf, removedOf } from '#api/lib/dashboard/page'
 import { listOf, pageInput, removedView } from '#api/lib/dashboard/schemas'
 import { senderDomainName } from '#api/lib/dashboard/sender'
 import { tellerOf } from '#api/lib/dashboard/teller'
+import { inboxAbout, mayReadMail } from '#api/lib/dashboard/tool-preview'
 import type { DashboardContext } from '#api/types/interfaces/dashboard'
+import type { DashboardToolPreview } from '#api/types/interfaces/dashboard-surfaces'
 import type {
   DashboardInboxAgent,
   DashboardInboxRow,
@@ -62,6 +71,12 @@ export const inboxCreateInput = z.object({
   fromName: inboxFromName
     .optional()
     .describe('The name readers see beside the address, such as `Acme Support`.'),
+  forwarding: z
+    .boolean()
+    .optional()
+    .describe(
+      'Whether you forward its mail from a mailbox you already have, for a domain whose MX record stays with another provider. The inbox then gets an address to forward to, `receivingAddress`. Without it the domain has to receive here.',
+    ),
 })
 
 export const inboxUpdateInput = byInbox
@@ -76,11 +91,28 @@ export const inboxUpdateInput = byInbox
       .describe(
         'The agent that sorts new mail and drafts answers, a language model reached through OpenRouter in the hosted service. It sends nothing. What you leave out stays as it is.',
       ),
+    forwarding: z
+      .boolean()
+      .optional()
+      .describe(
+        '`true` gives it an address to forward your mail to, `receivingAddress`. `false` closes that address, and `true` later makes a new one.',
+      ),
+    block: blockedSenders
+      .optional()
+      .describe(
+        'Senders to block: addresses, or a whole domain with its subdomains, as `@example.com`. Their new mail goes to Spam.',
+      ),
+    unblock: blockedSenders
+      .optional()
+      .describe('Senders to let in again, written as they are in `blocked`.'),
   })
   .refine(
-    ({ name, fromName, agent }) =>
+    ({ name, fromName, agent, forwarding, block, unblock }) =>
       name !== undefined ||
       fromName !== undefined ||
+      forwarding !== undefined ||
+      block !== undefined ||
+      unblock !== undefined ||
       Object.values(agent ?? {}).some((value) => value !== undefined),
     DASHBOARD_INBOX_NOTHING,
   )
@@ -107,16 +139,24 @@ export const inboxShown = async (
   inbox: DashboardInboxRow,
 ): Promise<DashboardInboxShown> => {
   const { INBOX_THREADS, INBOX_DRAFTS } = DASHBOARD_COLLECTIONS
-  const [unread, drafts, domain] = await Promise.all([
+  const { store, ports } = context
+  const { kind, perDay } = DASHBOARD_AGENT_LIMIT
+  const [unread, drafts, domain, agentPausedUntil, forwarded] = await Promise.all([
     totalIn(context, INBOX_THREADS, DASHBOARD_THREAD_WAITING_FIELD, inbox.id),
     totalIn(context, INBOX_DRAFTS, DASHBOARD_DRAFT_OPEN_FIELD, inbox.id),
-    domainNamed(context.store, inbox.workspaceId, inbox.domain),
+    domainNamed(store, inbox.workspaceId, inbox.domain),
+    agentWorks(inbox)
+      ? spentUntil(store, ports, kind, inbox.workspaceId, DASHBOARD_DAY_MS, perDay)
+      : null,
+    isForwardedHere(store, ports, inbox),
   ])
   return {
     unread,
     drafts,
     domainId: domain?.id ?? null,
-    receiving: receivingRecordOf(domain)?.status === DASHBOARD_DOMAIN_STATUSES.VERIFIED,
+    receiving:
+      forwarded || receivingRecordOf(domain)?.status === DASHBOARD_DOMAIN_STATUSES.VERIFIED,
+    agentPausedUntil,
   }
 }
 
@@ -140,9 +180,14 @@ const refuseForeignNames = async (
   if (own.length < wanted.length) throw invalidBecause(DASHBOARD_INBOX_NAMED_FOREIGN)
 }
 
-const refuseDomain = async ({ store, actor }: DashboardContext, address: string): Promise<void> => {
+const refuseDomain = async (
+  { store, actor }: DashboardContext,
+  address: string,
+  forwarding: boolean,
+): Promise<void> => {
   const domain = await domainNamed(store, actor.workspaceId, senderDomainName(address))
-  if (domain?.status !== DASHBOARD_DOMAIN_STATUSES.VERIFIED || !receivingRecordOf(domain)) {
+  const sends = domain?.status === DASHBOARD_DOMAIN_STATUSES.VERIFIED
+  if (!sends || !(forwarding || receivingRecordOf(domain))) {
     throw refused(DASHBOARD_REFUSALS.INBOX_DOMAIN)
   }
 }
@@ -165,7 +210,9 @@ export const listInboxes = async (
     context.store.counts(DASHBOARD_COLLECTIONS.INBOX_THREADS, DASHBOARD_THREAD_WAITING_FIELD, {
       workspaceId: context.actor.workspaceId,
     }),
-    pageOf(context, DASHBOARD_COLLECTIONS.INBOXES, input, {}, (row) => row),
+    pageOf(context, DASHBOARD_COLLECTIONS.INBOXES, input, {}, (row) => row, [
+      DASHBOARD_INBOX_BLOCKED_FIELD,
+    ]),
   ])
   const unread = new Map(waiting.map(({ value, total }) => [value, total]))
   return { ...page, data: page.data.map((row) => inboxSummaryOf(row, unread.get(row.id) ?? 0)) }
@@ -184,13 +231,16 @@ export const inboxAdded = async (
   refuseSandbox(context)
   const { store, ports, actor } = context
   const { workspaceId } = actor
+  const forwarding = input.forwarding === true
+  const domain = senderDomainName(input.address)
   const [taken] = await Promise.all([
     inboxAt(store, workspaceId, input.address),
-    early ? null : refuseDomain(context, input.address),
+    early ? null : refuseDomain(context, input.address, forwarding),
     refuseWhenMany(context),
     refuseForeignNames(context, input.fromName, early),
   ])
   if (taken) throw refused(DASHBOARD_REFUSALS.INBOX_TAKEN)
+  const receivingAddress = forwarding ? await forwardAddressFor(context, domain) : null
   const now = ports.now()
   const made: DashboardInboxRow = {
     id: ports.id(DASHBOARD_ID_PREFIXES.INBOX),
@@ -198,11 +248,14 @@ export const inboxAdded = async (
     createdAt: now,
     updatedAt: now,
     address: input.address,
-    domain: senderDomainName(input.address),
+    domain,
     name: input.name ?? input.address,
     fromName: input.fromName || null,
     agent,
     labels,
+    receivingAddress,
+    forwardedAt: null,
+    blocked: [],
     editedAt: now,
     lastReceivedAt: null,
   }
@@ -239,7 +292,7 @@ const agentAfter = (
 
 export const updateInbox = async (
   context: DashboardContext,
-  { id, name, fromName, agent }: z.output<typeof inboxUpdateInput>,
+  { id, name, fromName, agent, forwarding, block, unblock }: z.output<typeof inboxUpdateInput>,
 ) => {
   const { store, ports } = context
   const [known] = await Promise.all([
@@ -250,11 +303,15 @@ export const updateInbox = async (
   if (agent && !ports.model && agentWorks({ agent: agentAfter(known.agent, agent) })) {
     throw refused(DASHBOARD_REFUSALS.WRITING_OFF)
   }
+  const opens = forwarding === true && !known.receivingAddress
+  if (opens) await refuseDomain(context, known.address, true)
+  const opened = opens ? await forwardAddressFor(context, known.domain) : null
   const changed = await changedRow(store, DASHBOARD_COLLECTIONS.INBOXES, {
     known,
     read: () => store.get(DASHBOARD_COLLECTIONS.INBOXES, workspaceId, known.id),
     change: (row) => {
       const now = ports.now()
+      const receivingAddress = forwarding === false ? null : (row.receivingAddress ?? opened)
       return {
         ...row,
         updatedAt: now,
@@ -262,6 +319,9 @@ export const updateInbox = async (
         name: name ?? row.name,
         fromName: fromName === undefined ? row.fromName : fromName || null,
         agent: agentAfter(row.agent, agent),
+        receivingAddress,
+        forwardedAt: receivingAddress === null ? null : row.forwardedAt,
+        blocked: blockedAfter(row.blocked, { block, unblock }),
       }
     },
   })
@@ -275,6 +335,14 @@ export const updateInbox = async (
     shown,
   )
   return inboxViewOf(changed.after, shown)
+}
+
+export const removeInboxPreview = async (
+  context: DashboardContext,
+  input: z.output<typeof byInbox>,
+): Promise<DashboardToolPreview> => {
+  const inbox = await inboxNamed(context, input.id)
+  return { pinned: {}, shown: mayReadMail(context) ? inboxAbout(inbox) : {} }
 }
 
 export const removeInbox = async (context: DashboardContext, input: z.output<typeof byInbox>) => {
@@ -342,7 +410,7 @@ export const inboxesUpdate = defineDashboardMethod({
   call: DASHBOARD_CALLS.UPDATE,
   title: 'Update inbox',
   description:
-    'Changes the name, the sender name or the agent of an inbox. The address stays: make another inbox for another address.',
+    'Changes the name, the sender name or the agent of an inbox, turns forwarding to it on or off, and blocks or lets in senders. The address stays: make another inbox for another address.',
   ask: 'Let the agent of the inbox inb_01 label new mail and draft answers.',
   effect: DASHBOARD_EFFECTS.WRITE,
   scope: DASHBOARD_SCOPES.EMAILS_WRITE,
@@ -366,5 +434,6 @@ export const inboxesRemove = defineDashboardMethod({
   input: byInbox,
   output: removedView,
   sample: { id: 'inb_01' },
+  asToolPreview: removeInboxPreview,
   run: removeInbox,
 })

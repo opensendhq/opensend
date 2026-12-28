@@ -1,5 +1,9 @@
 import { DASHBOARD_INBOX_ACTIONS, DASHBOARD_INBOX_TONES } from '#api/constants/dashboard-inboxes'
-import type { DashboardDocsContactForm } from '#api/types/interfaces/dashboard-docs'
+import type {
+  DashboardDocsContactForm,
+  DashboardDocsInboxBlocking,
+  DashboardDocsInboxForwarding,
+} from '#api/types/interfaces/dashboard-docs'
 import type { DashboardInboxAgent } from '#api/types/interfaces/dashboard-inboxes'
 
 export const DASHBOARD_DOCS_INBOX_AGENT: DashboardInboxAgent = {
@@ -12,6 +16,16 @@ export const DASHBOARD_DOCS_INBOX_AGENT: DashboardInboxAgent = {
     DASHBOARD_INBOX_ACTIONS.ASSIGN_THREAD,
     DASHBOARD_INBOX_ACTIONS.ARCHIVE,
   ],
+}
+
+export const DASHBOARD_DOCS_INBOX_FORWARDING: DashboardDocsInboxForwarding = {
+  address: 'support@example.com',
+  name: 'Support',
+  forwarding: true,
+}
+
+export const DASHBOARD_DOCS_INBOX_BLOCKING: DashboardDocsInboxBlocking = {
+  block: ['offers@spam.example', '@junk.example'],
 }
 
 export const DASHBOARD_DOCS_CONTACT_FORM: DashboardDocsContactForm = {

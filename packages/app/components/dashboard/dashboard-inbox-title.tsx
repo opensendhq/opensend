@@ -3,7 +3,12 @@ import { AnimatedNumber } from '@repo/ui/components/animated-number'
 import { m } from '@repo/messages/paraglide/messages'
 import { Badge } from '@repo/ui/components/badge'
 
-export function DashboardInboxTitle({ name, unread, receiving }: DashboardInboxTitleProps) {
+export function DashboardInboxTitle({
+  name,
+  unread,
+  receiving,
+  forwarding,
+}: DashboardInboxTitleProps) {
   return (
     <span className="flex flex-wrap items-center gap-3 [overflow-wrap:anywhere]">
       {name}
@@ -15,7 +20,9 @@ export function DashboardInboxTitle({ name, unread, receiving }: DashboardInboxT
         </Badge>
       ) : null}
       {receiving ? null : (
-        <Badge variant="warning">{m['dashboard.inbox.notReceiving']()}</Badge>
+        <Badge variant="warning">
+          {forwarding ? m['dashboard.inbox.waiting']() : m['dashboard.inbox.notReceiving']()}
+        </Badge>
       )}
     </span>
   )

@@ -35,6 +35,7 @@ export const DASHBOARD_INBOX_BLANK: DashboardInboxStartValues = {
   domain: '',
   name: '',
   fromName: '',
+  forwarding: false,
 }
 
 export const DASHBOARD_INBOX_AT: string = '@'

@@ -7,7 +7,7 @@ import {
   DASHBOARD_INBOX_JOINING,
   DASHBOARD_INBOX_SOURCES,
   DASHBOARD_INBOX_WIDE_FOLDERS,
-  DASHBOARD_THREAD_ID_FIELD,
+  DASHBOARD_THREAD_PEOPLE_CHARS,
   DASHBOARD_THREAD_PEOPLE_MAX,
   DASHBOARD_TRASH_MS,
 } from '#api/constants/dashboard-inboxes'
@@ -16,7 +16,7 @@ import {
   DASHBOARD_COLLECTIONS,
   DASHBOARD_ID_PREFIXES,
 } from '#api/constants/dashboard-sets'
-import { bareAddressOf, isAddressOf } from '#api/lib/dashboard/mail-address'
+import { bareAddressOf, isAddressOf, peopleWithin } from '#api/lib/dashboard/mail-address'
 import type { DashboardContext, DashboardStore } from '#api/types/interfaces/dashboard'
 import type {
   DashboardInboxAuthor,
@@ -126,7 +126,10 @@ export const peopleJoined = (
     const held = people.get(address)
     if (!held || (held === address && person !== address)) people.set(address, person)
   }
-  return [...people.values()].slice(0, DASHBOARD_THREAD_PEOPLE_MAX)
+  return peopleWithin(
+    [...people.values()].slice(0, DASHBOARD_THREAD_PEOPLE_MAX),
+    DASHBOARD_THREAD_PEOPLE_CHARS,
+  )
 }
 
 export const peopleOfEmail = ({ from, to, cc, bcc }: DashboardInboxPeople): string[] => [
@@ -142,18 +145,6 @@ export const findOf = ({ from, to, cc, bcc }: DashboardInboxPeople): DashboardIn
   cc: cc.join('\n').toLowerCase(),
   bcc: bcc.join('\n').toLowerCase(),
 })
-
-export const threadEmails = (
-  store: DashboardStore,
-  workspaceId: string,
-  threadId: string,
-): Promise<DashboardInboxEmailRow[]> =>
-  store.rows(DASHBOARD_COLLECTIONS.INBOX_EMAILS, {
-    workspaceId,
-    filters: { [DASHBOARD_THREAD_ID_FIELD]: threadId },
-    limit: Number.MAX_SAFE_INTEGER,
-    offset: 0,
-  })
 
 export const joiningBy = (context: DashboardContext): DashboardInboxJoining => {
   const { source, author } = authorOf(context)

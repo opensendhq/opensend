@@ -1,5 +1,9 @@
 import { API_PATHS } from '#api/constants/api-paths'
-import { DASHBOARD_RECIPIENTS_MAX, DASHBOARD_TEXT_MAX } from '#api/constants/dashboard'
+import {
+  DASHBOARD_BODY_FIELDS,
+  DASHBOARD_RECIPIENTS_MAX,
+  DASHBOARD_TEXT_MAX,
+} from '#api/constants/dashboard'
 import { DASHBOARD_ATTACHMENTS_MAX } from '#api/constants/dashboard-emails'
 import {
   DASHBOARD_DRAFT_EMPTY,
@@ -8,7 +12,9 @@ import {
   DASHBOARD_DRAFT_OPEN_FIELD,
   DASHBOARD_DRAFT_STATES,
   DASHBOARD_DRAFT_WHERE,
+  DASHBOARD_DRAFTS_MANY,
   DASHBOARD_INBOX_NOTHING,
+  DASHBOARD_THREAD_DRAFTS_MAX,
 } from '#api/constants/dashboard-inboxes'
 import {
   DASHBOARD_CALLS,
@@ -57,7 +63,9 @@ import { dashboardId, listOf, pageInput, removedView } from '#api/lib/dashboard/
 import { tellerOf } from '#api/lib/dashboard/teller'
 import { answeredEmail } from '#api/lib/dashboard/thread-letters'
 import { answerPeople, withoutRepeats } from '#api/lib/dashboard/thread-people'
+import { draftAbout, mayReadMail } from '#api/lib/dashboard/tool-preview'
 import type { DashboardContext, DashboardEmailFile } from '#api/types/interfaces/dashboard'
+import type { DashboardToolPreview } from '#api/types/interfaces/dashboard-surfaces'
 import type {
   DashboardAnsweredEmail,
   DashboardAnswerPeople,
@@ -232,6 +240,7 @@ export const listDrafts = async (
         ? { filters: { [DASHBOARD_DRAFT_OPEN_FIELD]: inbox.id } }
         : { among: { state: Object.values(unsent) } }),
       search: q,
+      without: DASHBOARD_BODY_FIELDS,
     },
     page,
   )
@@ -350,6 +359,9 @@ const draftStarted = async (
   if (kind === NEW && isBlank(fill) && !input.attachments?.length) {
     throw invalidBecause(DASHBOARD_DRAFT_EMPTY)
   }
+  if ((answered?.thread.drafts ?? 0) >= DASHBOARD_THREAD_DRAFTS_MAX) {
+    throw invalidBecause(DASHBOARD_DRAFTS_MANY)
+  }
   const files = await filesStored(context, inbox, input.attachments ?? [])
   return draftAdded(tellerOf(context), inbox, answered, { ...fill, files }, authorOf(context))
 }
@@ -442,6 +454,14 @@ export const createDraft = async (
   input: z.output<typeof draftCreateInput>,
 ) => draftShown(context, (await draftOpened(context, input, false)).draft)
 
+export const removeDraftPreview = async (
+  context: DashboardContext,
+  input: z.output<typeof byDraft>,
+): Promise<DashboardToolPreview> => {
+  const draft = await draftNamed(context, input.id)
+  return { pinned: {}, shown: mayReadMail(context) ? draftAbout(draft) : {} }
+}
+
 export const removeDraft = async (context: DashboardContext, input: z.output<typeof byDraft>) => {
   const draft = await draftToChange(context, input.id)
   const inbox = await inboxOfDraft(context, draft)
@@ -532,5 +552,6 @@ export const draftsRemove = defineDashboardMethod({
   input: byDraft,
   output: removedView,
   sample: { id: 'dft_01' },
+  asToolPreview: removeDraftPreview,
   run: removeDraft,
 })

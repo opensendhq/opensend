@@ -19,6 +19,7 @@ const COLLECTIONS = new Set<unknown>(valuesOf(DASHBOARD_COLLECTIONS))
 const CONFIG = JSON.parse(
   readFileSync(join(import.meta.dir, '..', 'wrangler.dashboard.jsonc'), 'utf8').replaceAll(ADMIN_ROLE_TRAILING_COMMA, '$1'),
 )
+const LAST = ['broadcasts', 'inbox_emails']
 const realFetch = globalThis.fetch
 
 afterEach(() => {
@@ -81,11 +82,12 @@ const countedDatabase = (db: DashboardSqlDatabase) => {
 }
 
 describe('the schedule of every minute', () => {
-  test('comes to the broadcasts last, so that a long one keeps nothing else waiting', async () => {
+  test('comes to the broadcasts and then to the agents last, so that a long one keeps nothing else waiting', async () => {
     const { claimed, run } = worldOf()
     await run()
     expect(claimed.length).toBeGreaterThan(5)
-    expect(claimed.at(-1)).toBe('broadcasts')
+    expect(claimed.slice(-2)).toEqual(LAST)
+    expect(claimed.indexOf('inbox_emails')).toBeLessThan(claimed.indexOf('automation_runs'))
     expect(claimed.filter((collection) => collection === 'broadcasts')).toHaveLength(1)
     expect(claimed.indexOf('held_emails')).toBeLessThan(claimed.indexOf('automation_runs'))
   })
@@ -97,7 +99,7 @@ describe('the schedule of every minute', () => {
     await store.put('throttles', { id: 'old', workspaceId: 'ws_a', createdAt: 1, updatedAt: 1, count: 1 })
     await expect(run()).rejects.toThrow('no held_emails today')
     expect(new Set(claimed)).toEqual(new Set(whole.claimed))
-    expect(claimed.at(-1)).toBe('broadcasts')
+    expect(claimed.slice(-2)).toEqual(LAST)
     expect(await store.get('throttles', 'ws_a', 'old')).toBeNull()
   })
 

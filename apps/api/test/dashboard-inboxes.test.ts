@@ -99,6 +99,7 @@ describe.each(Object.keys(STORES))('inboxes on the %s store', (kind) => {
       instructions: 'Label invoices.',
       tone: null,
       actions: ['draft_reply', 'add_labels'],
+      pausedUntil: null,
     })
     const toned = await call('PATCH', inboxPath(made.id), { agent: { tone: 'concise_casual' } })
     expect(toned.body.agent).toMatchObject({ instructions: 'Label invoices.', tone: 'concise_casual' })

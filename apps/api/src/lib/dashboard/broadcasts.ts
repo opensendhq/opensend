@@ -23,11 +23,13 @@ import {
   pageInput,
   removedView,
 } from '#api/lib/dashboard/schemas'
+import { shownText } from '#api/lib/dashboard/tool-preview'
 import type {
   DashboardAudienceRow,
   DashboardBroadcastRow,
   DashboardContext,
 } from '#api/types/interfaces/dashboard'
+import type { DashboardToolPreview } from '#api/types/interfaces/dashboard-surfaces'
 import type { DashboardDesignedBody } from '#api/types/interfaces/dashboard-design'
 import {
   DASHBOARD_BODY_MAX,
@@ -560,6 +562,24 @@ const refuseWhenTooLarge = async (
   }
 }
 
+export const sendBroadcastPreview = async (
+  context: DashboardContext,
+  input: z.output<typeof broadcastSendInput>,
+): Promise<DashboardToolPreview> => {
+  const row = await editableBroadcastOf(context, input.id)
+  const { name, subscribed } = await audienceOf(context, row.audienceId)
+  return {
+    pinned: {},
+    shown: {
+      broadcast: row.name,
+      from: row.from,
+      audience: name,
+      subscribed,
+      subject: shownText(row.subject),
+    },
+  }
+}
+
 export const sendBroadcast = async (
   context: DashboardContext,
   input: z.output<typeof broadcastSendInput>,
@@ -769,6 +789,7 @@ export const broadcastsSend = defineDashboardMethod({
   input: broadcastSendInput,
   output: broadcastView,
   sample: { id: 'bc_05' },
+  asToolPreview: sendBroadcastPreview,
   run: sendBroadcast,
 })
 

@@ -6,12 +6,30 @@ import {
   HEADLESS_BROWSER_PROFILE_FLAG,
   HEADLESS_BROWSER_PROFILE_PREFIX,
   HEADLESS_BROWSER_SOCKET,
+  HEADLESS_BROWSER_WALK,
 } from '@/constants/scripts'
-import type { HeadlessBrowser, HeadlessBrowserReply } from '@/types/interfaces/scripts'
+import type {
+  HeadlessBrowser,
+  HeadlessBrowserReply,
+  HeadlessBrowserValue,
+} from '@/types/interfaces/scripts'
 import { spawn } from 'node:child_process'
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+
+export const pageValue = async (browser: HeadlessBrowser, expression: string): Promise<unknown> => {
+  const reply = await browser.send('Runtime.evaluate', {
+    expression,
+    returnByValue: true,
+    awaitPromise: true,
+  })
+  return (reply.result as HeadlessBrowserValue | undefined)?.value
+}
+
+export const pageWalked = async (browser: HeadlessBrowser): Promise<void> => {
+  await pageValue(browser, HEADLESS_BROWSER_WALK)
+}
 
 export const openHeadlessBrowser = async (): Promise<HeadlessBrowser> => {
   const candidates = [process.env[HEADLESS_BROWSER_ENV] ?? '', ...HEADLESS_BROWSER_PATHS]

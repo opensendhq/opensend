@@ -601,7 +601,7 @@ export const DOCS_METHODS_THREADS: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "object[]",
         "required": true,
-        "description": "The drafts that wait in it, newest first."
+        "description": "Up to ten drafts that wait in it, newest first. `drafts` counts all of them."
       },
       {
         "path": "openDrafts[].object",
@@ -767,6 +767,13 @@ export const DOCS_METHODS_THREADS: DashboardDocsMethod[] = [
         "type": "string | null",
         "required": true,
         "description": "A link that shows a kept PNG, JPEG, GIF or WebP file in place. `null` otherwise."
+      },
+      {
+        "path": "openDrafts[].attachments[].reason",
+        "depth": 2,
+        "type": "string | null",
+        "required": true,
+        "description": "Why a file that arrived is not kept, in words, such as a virus. `null` otherwise."
       },
       {
         "path": "openDrafts[].withFiles",
@@ -939,6 +946,25 @@ export const DOCS_METHODS_THREADS: DashboardDocsMethod[] = [
         "description": "Where answers to it go, when it says so."
       },
       {
+        "path": "data[].senderCheck",
+        "depth": 1,
+        "type": "string | null",
+        "required": true,
+        "description": "Whether the address in `from` really sent it: `verified` when its domain vouches for the email, `failed` when the email breaks the rules of that domain, `unknown` when the domain says neither. `null` when nobody checked, and for mail you sent.",
+        "values": [
+          "verified",
+          "failed",
+          "unknown"
+        ]
+      },
+      {
+        "path": "data[].newcomer",
+        "depth": 1,
+        "type": "boolean",
+        "required": true,
+        "description": "Whether it joined a thread its sender was not part of before. Anybody who got an email of a thread can write into it."
+      },
+      {
         "path": "data[].subject",
         "depth": 1,
         "type": "string",
@@ -1045,6 +1071,13 @@ export const DOCS_METHODS_THREADS: DashboardDocsMethod[] = [
         "type": "string | null",
         "required": true,
         "description": "A link that shows a kept PNG, JPEG, GIF or WebP file in place. `null` otherwise."
+      },
+      {
+        "path": "data[].attachments[].reason",
+        "depth": 2,
+        "type": "string | null",
+        "required": true,
+        "description": "Why a file that arrived is not kept, in words, such as a virus. `null` otherwise."
       },
       {
         "path": "data[].createdAt",
@@ -1312,6 +1345,25 @@ export const DOCS_METHODS_THREADS: DashboardDocsMethod[] = [
         "type": "string[]",
         "required": true,
         "description": "Where answers to it go, when it says so."
+      },
+      {
+        "path": "senderCheck",
+        "depth": 0,
+        "type": "string | null",
+        "required": true,
+        "description": "Whether the address in `from` really sent it: `verified` when its domain vouches for the email, `failed` when the email breaks the rules of that domain, `unknown` when the domain says neither. `null` when nobody checked, and for mail you sent.",
+        "values": [
+          "verified",
+          "failed",
+          "unknown"
+        ]
+      },
+      {
+        "path": "newcomer",
+        "depth": 0,
+        "type": "boolean",
+        "required": true,
+        "description": "Whether it joined a thread its sender was not part of before. Anybody who got an email of a thread can write into it."
       },
       {
         "path": "subject",
@@ -1627,6 +1679,25 @@ export const DOCS_METHODS_THREADS: DashboardDocsMethod[] = [
         "type": "string[]",
         "required": true,
         "description": "Where answers to it go, when it says so."
+      },
+      {
+        "path": "senderCheck",
+        "depth": 0,
+        "type": "string | null",
+        "required": true,
+        "description": "Whether the address in `from` really sent it: `verified` when its domain vouches for the email, `failed` when the email breaks the rules of that domain, `unknown` when the domain says neither. `null` when nobody checked, and for mail you sent.",
+        "values": [
+          "verified",
+          "failed",
+          "unknown"
+        ]
+      },
+      {
+        "path": "newcomer",
+        "depth": 0,
+        "type": "boolean",
+        "required": true,
+        "description": "Whether it joined a thread its sender was not part of before. Anybody who got an email of a thread can write into it."
       },
       {
         "path": "subject",

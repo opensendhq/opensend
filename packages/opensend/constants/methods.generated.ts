@@ -1532,7 +1532,7 @@ export const OPENSEND_METHODS: OpenSendMethod[] = [
     verb: 'PATCH',
     path: '/v1/inboxes/:id',
     title: 'Update inbox',
-    description: 'Changes the name, the sender name or the agent of an inbox. The address stays: make another inbox for another address.',
+    description: 'Changes the name, the sender name or the agent of an inbox, turns forwarding to it on or off, and blocks or lets in senders. The address stays: make another inbox for another address.',
     effect: 'write',
     tool: 'inboxes_update',
     idOnly: false,

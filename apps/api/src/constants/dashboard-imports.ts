@@ -398,6 +398,12 @@ export const DASHBOARD_IMPORT_INBOX_MAIL: string =
 export const DASHBOARD_IMPORT_INBOX_HERE: string =
   'An inbox for this address was here already, so its names, labels and agent were left as they are.'
 
+export const DASHBOARD_IMPORT_INBOX_FORWARD: string =
+  'Its mail is forwarded to it. Here it has an address of its own to forward to, shown in its settings: put that one into your mailbox.'
+
+export const DASHBOARD_IMPORT_INBOX_NO_FORWARD: string =
+  'Its mail is forwarded to it at Resend. Here there is no address to forward to yet: add a domain that receives, then turn on forwarding in its settings.'
+
 export const DASHBOARD_IMPORT_INBOX_NO_MODEL: string =
   'No model is connected here, so its agent does nothing until one is.'
 

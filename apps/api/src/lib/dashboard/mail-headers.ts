@@ -3,8 +3,16 @@ import {
   DASHBOARD_REPLY_HEADER,
 } from '#api/constants/dashboard-automations'
 import {
+  DASHBOARD_AUTO_REPLIED,
+  DASHBOARD_AUTO_SUBMITTED_HEADER,
+  DASHBOARD_AUTO_WRITTEN,
   DASHBOARD_CC_HEADER,
   DASHBOARD_HEADER_ADDRESSES_MAX,
+  DASHBOARD_HEADER_ANSWERS_CHARS,
+  DASHBOARD_HEADER_ANSWERS_MAX,
+  DASHBOARD_HEADER_PEOPLE_CHARS,
+  DASHBOARD_PRECEDENCE_BULK,
+  DASHBOARD_PRECEDENCE_HEADER,
   DASHBOARD_REPLY_TO_HEADER,
   DASHBOARD_TO_HEADER,
 } from '#api/constants/dashboard-inboxes'
@@ -25,6 +33,7 @@ import {
   DASHBOARD_MIME_LF,
 } from '#api/constants/dashboard-mime'
 import { EMAIL_ADDRESS_MAX, EMAIL_ADDRESS_SHAPE } from '#api/constants/email-address'
+import { peopleWithin } from '#api/lib/dashboard/mail-address'
 import { cutText, messageIdsIn, oneLine } from '#api/lib/dashboard/mail-text'
 import type { DashboardMailHeaders } from '#api/types/interfaces/dashboard-inboxes'
 
@@ -154,17 +163,35 @@ const fieldsIn = (block: string): Map<string, string> => {
   return fields
 }
 
+const isAutomatic = (
+  valueOf: (name: string) => string,
+  replyTo: readonly string[],
+): boolean => {
+  const submitted = valueOf(DASHBOARD_AUTO_SUBMITTED_HEADER)
+  const written = DASHBOARD_AUTO_WRITTEN.test(submitted) && replyTo.length === 0
+  return (
+    written ||
+    DASHBOARD_AUTO_REPLIED.test(submitted) ||
+    DASHBOARD_PRECEDENCE_BULK.test(valueOf(DASHBOARD_PRECEDENCE_HEADER))
+  )
+}
+
 export const headersFrom = (
   fieldOf: (name: string) => string | undefined,
 ): DashboardMailHeaders => {
-  const valueOf = (name: string): string => fieldOf(name.toLowerCase()) ?? ''
+  const valueOf = (name: string): string => fieldOf(name.toLowerCase())?.trim() ?? ''
+  const replyTo = peopleWithin(
+    peopleIn(valueOf(DASHBOARD_REPLY_TO_HEADER)).slice(0, DASHBOARD_HEADER_ANSWERS_MAX),
+    DASHBOARD_HEADER_ANSWERS_CHARS,
+  )
   return {
     references: messageIdsIn(
       `${valueOf(DASHBOARD_REFERENCES_HEADER)} ${valueOf(DASHBOARD_REPLY_HEADER)}`,
     ),
-    replyTo: peopleIn(valueOf(DASHBOARD_REPLY_TO_HEADER)),
-    to: peopleIn(valueOf(DASHBOARD_TO_HEADER)),
-    cc: peopleIn(valueOf(DASHBOARD_CC_HEADER)),
+    replyTo,
+    to: peopleWithin(peopleIn(valueOf(DASHBOARD_TO_HEADER)), DASHBOARD_HEADER_PEOPLE_CHARS),
+    cc: peopleWithin(peopleIn(valueOf(DASHBOARD_CC_HEADER)), DASHBOARD_HEADER_PEOPLE_CHARS),
+    automatic: isAutomatic(valueOf, replyTo),
   }
 }
 

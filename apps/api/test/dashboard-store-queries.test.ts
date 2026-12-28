@@ -74,6 +74,42 @@ describe.each(Object.keys(STORES))('the queries of the %s store', (kind) => {
     ).toEqual(['a'])
   })
 
+  test('leaves out the fields it is asked to, and keeps them where they are', async () => {
+    const store = fresh()
+    const draft = { id: 'd1', workspaceId: 'ws_a', createdAt: 1, updatedAt: 1, threadId: 't1', html: '<p>Hi</p>', text: 'Hi', snippet: 'Hi' } as any
+    await store.put('inbox_drafts', draft)
+    const query = { workspaceId: 'ws_a', limit: 10, offset: 0, without: ['html', 'text', 'nowhere'] }
+    expect(await store.rows('inbox_drafts', query)).toEqual([{ ...draft, html: null, text: null }])
+    expect((await store.list('inbox_drafts', query)).rows).toEqual([{ ...draft, html: null, text: null }])
+    expect(await store.get('inbox_drafts', 'ws_a', 'd1')).toEqual(draft)
+  })
+
+  test('finds, removes and changes every row up to a number in one call', async () => {
+    const store = fresh()
+    await store.putMany('inbox_emails', [
+      mail('one', 't1', 1, { joinedAt: 10 }),
+      mail('two', 't1', 2, { joinedAt: 20 }),
+      mail('three', 't1', 3, { joinedAt: 30 }),
+      mail('other', 't2', 4, { joinedAt: 10 }),
+      mail('never', 't1', 5, { joinedAt: null }),
+    ])
+    const upTo = (joinedAt: number) => ({ workspaceId: 'ws_a', filters: { threadId: 't1' }, atMost: { joinedAt } })
+    expect(await idsOf(store, 'inbox_emails', upTo(20))).toEqual(['two', 'one'])
+    expect(await store.adjustWhere('inbox_emails', upTo(20), { at: 90, set: { subject: 'Moved' }, add: { bodySize: 5 } })).toBe(2)
+    const after = await store.rows('inbox_emails', { workspaceId: 'ws_a', limit: 10, offset: 0, oldestFirst: true })
+    expect(after.map((row: any) => [row.id, row.subject, row.updatedAt, row.bodySize])).toEqual([
+      ['one', 'Moved', 90, 5],
+      ['two', 'Moved', 90, 5],
+      ['three', 'Hello', 3, undefined],
+      ['other', 'Hello', 4, undefined],
+      ['never', 'Hello', 5, undefined],
+    ])
+    expect(await store.adjustWhere('inbox_emails', upTo(20), { at: 5, set: { subject: 'Again' } })).toBe(2)
+    expect((await store.get('inbox_emails', 'ws_a', 'one'))?.updatedAt).toBe(91)
+    expect(await store.removeWhere('inbox_emails', upTo(20))).toBe(2)
+    expect(await idsOf(store, 'inbox_emails', {})).toEqual(['never', 'other', 'three'])
+  })
+
   test('needs every word, leaves out the unwanted ones, and takes a part of a field', async () => {
     const store = fresh()
     await store.putMany('inbox_emails', [
@@ -205,6 +241,18 @@ describe.each(Object.keys(STORES))('the queries of the %s store', (kind) => {
     expect(await store.claimDue('inbox_threads', 200, 900, 5)).toEqual([])
     expect((await store.claimDue('inbox_emails', 200, 900, 5)).map((row) => row.id)).toEqual(['waits'])
   })
+
+  test('hands out the emails of one step, however many wait for another', async () => {
+    const store = fresh()
+    const busy = Array.from({ length: 20 }, (_, at) => mail(`asks${at}`, '', 1, { dueAt: 10 + at, step: 'agent' }))
+    await store.putMany('inbox_emails', [...busy, mail('joins', '', 1, { dueAt: 100, step: 'join' })])
+    const taken = await store.claimDue('inbox_emails', 200, 900, 5, 'join')
+    expect(taken.map((row) => [row.id, row.dueAt, row.step])).toEqual([['joins', 900, 'join']])
+    expect(await store.claimDue('inbox_emails', 200, 900, 5, 'join')).toEqual([])
+    const asked = await store.claimDue('inbox_emails', 200, 900, 5, 'agent')
+    expect(asked.map((row) => row.id)).toEqual(['asks0', 'asks1', 'asks2', 'asks3', 'asks4'])
+    expect(await store.claimDue('inbox_emails', 200, 900, 50)).toHaveLength(15)
+  })
 })
 
 describe('the plans of the d1 store', () => {
@@ -253,6 +301,31 @@ describe('the plans of the d1 store', () => {
     }
   })
 
+  test('work on one thread and claims of one step never read the emails of others', async () => {
+    const { db, store, asked } = explained()
+    const claim = claimPlanOf(db, 'inbox_emails', 'agent')
+    expect(claim).toContain('dashboard_rows_due')
+    expect(claim).not.toContain('SCAN dashboard_rows')
+    const filed = { threadId: 'thr_1', direction: 'outbound', filed: 'yes' }
+    const inThread = { workspaceId: 'ws_a', atMost: { joinedAt: 5 } }
+    const works = [
+      () => store.rows('inbox_emails', { ...inThread, filters: filed, without: ['excerpt'], limit: 50, offset: 0 }),
+      () => store.rows('inbox_emails', { workspaceId: 'ws_a', filters: filed, since: 5, limit: 50, offset: 0 }),
+      () => store.removeWhere('inbox_emails', { ...inThread, filters: { threadId: 'thr_1' } }),
+    ]
+    for (const work of works) {
+      asked.length = 0
+      await work()
+      expect(asked).toHaveLength(1)
+      expect(asked[0]).toContain('dashboard_rows_thread_emails (collection=? AND workspace_id=? AND <expr>=?')
+      expect(asked[0]).not.toContain('TEMP B-TREE')
+    }
+    asked.length = 0
+    const forward = { threadId: 'thr_1', kind: 'forward', emailId: 'in_1' }
+    await store.rows('inbox_drafts', { workspaceId: 'ws_a', filters: forward, limit: 1, offset: 0 })
+    expect(asked[0]).toContain('dashboard_rows_draft_thread')
+  })
+
   test('a search reads the threads of one inbox in order and the emails of each by an index', async () => {
     const { store, asked } = explained()
     await store.rows('inbox_threads', {
@@ -279,10 +352,12 @@ describe('the plans of the d1 store', () => {
     await store.counts('inbox_drafts', 'openIn', { workspaceId: 'ws_a', among: { openIn: ['inb_1', 'inb_2'] } })
     await store.newest('inbox_emails', 'threadId', { workspaceId: 'ws_a', filters: { inboxId: 'inb_1' }, among: { messageId: ['<a@b>', '<c@d>'] } })
     await store.rows('inboxes', { workspaceId: 'ws_a', filters: { address: 'support@acme.com' }, limit: 1, offset: 0 })
+    await store.find('inboxes', 'receivingAddress', 'fwd-1@in.acme.com')
     expect(asked[0]).toContain('dashboard_rows_thread_waiting (collection=? AND workspace_id=? AND <expr>=?)')
     expect(asked[1]).toContain('dashboard_rows_draft_open (collection=? AND workspace_id=? AND <expr>=?)')
     expect(asked[2]).toContain('dashboard_rows_email_message (collection=? AND workspace_id=? AND <expr>=?)')
     expect(asked[3]).toContain('dashboard_rows_inbox_address (collection=? AND workspace_id=? AND <expr>=?)')
+    expect(asked[4]).toContain('dashboard_rows_inbox_receiving (collection=? AND <expr>=?)')
     for (const collection of ['inbox_threads', 'inbox_emails'] as const) {
       expect(claimPlanOf(db, collection)).toContain('dashboard_rows_due')
       expect(claimPlanOf(db, collection)).not.toContain('SCAN dashboard_rows')

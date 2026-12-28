@@ -10,6 +10,7 @@ import { useDashboardWriting } from '@/hooks/use-dashboard-writing'
 import { DASHBOARD_INBOX_TABS } from '@/constants/dashboard-tabs'
 import { useDashboardInbox } from '@/hooks/use-dashboard-inbox'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { dashboardMoment } from '@/lib/dashboard-format'
 import { m } from '@repo/messages/paraglide/messages'
 import { STATUS_TONES } from '@repo/ui/constants/ui'
 import { Button } from '@repo/ui/components/button'
@@ -42,6 +43,7 @@ export function DashboardInboxAgent() {
       onError: dashboardFailed(m['dashboard.inbox.agentNotSaved']()),
     }),
   )
+  const pausedUntil = inbox.data?.agent.pausedUntil
   const ready = inbox.data !== undefined && !agentSame(values, saved) && !save.isPending
 
   return (
@@ -52,6 +54,11 @@ export function DashboardInboxAgent() {
       {connected === false ? (
         <Notice tone={STATUS_TONES.WARN} icon={Warning} className="mb-6">
           {m['errors.dashboard.writingOff']()}
+        </Notice>
+      ) : null}
+      {pausedUntil ? (
+        <Notice tone={STATUS_TONES.WARN} icon={Warning} className="mb-6">
+          {m['dashboard.inbox.agentPaused']({ when: dashboardMoment(pausedUntil) })}
         </Notice>
       ) : null}
       <form

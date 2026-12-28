@@ -708,13 +708,19 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
   [DASHBOARD_REFUSALS.INBOX_DOMAIN]: {
     kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
     message:
-      'An inbox needs an address on a verified domain of this workspace. Add the domain and publish its records first.',
+      'An inbox needs an address on a verified domain of this workspace. Add the domain and publish its records, or turn on forwarding for a domain that only sends.',
     messageKey: 'errors.dashboard.inboxDomain',
   },
   [DASHBOARD_REFUSALS.INBOX_LIMIT]: {
     kind: DASHBOARD_ERROR_CODES.LIMIT_REACHED,
     message: 'A workspace takes 1,000 inboxes at most. Delete one first.',
     messageKey: 'errors.dashboard.inboxLimit',
+  },
+  [DASHBOARD_REFUSALS.FORWARDING_OFF]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message:
+      'There is no address to forward to yet. Add a domain that receives mail here, such as `in.example.com`, publish its records and try again.',
+    messageKey: 'errors.dashboard.forwardingOff',
   },
   [DASHBOARD_REFUSALS.LABEL_TAKEN]: {
     kind: DASHBOARD_ERROR_CODES.CONFLICT,

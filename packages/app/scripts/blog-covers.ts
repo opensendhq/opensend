@@ -17,13 +17,9 @@ import {
 } from '@/constants/scripts'
 import { SYSTEM_PATHS } from '@/constants/system-paths'
 import { blogCoverLargePath, blogCoverPath, blogPosts } from '@/lib/blog'
-import { openHeadlessBrowser } from '@/lib/headless-browser'
+import { openHeadlessBrowser, pageValue, pageWalked } from '@/lib/headless-browser'
 import type { BlogPost } from '@/types/interfaces/blog'
-import type {
-  BlogCoverBox,
-  HeadlessBrowser,
-  HeadlessBrowserValue,
-} from '@/types/interfaces/scripts'
+import type { BlogCoverBox, HeadlessBrowser } from '@/types/interfaces/scripts'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -48,11 +44,6 @@ const posts = blogPosts()
 const sheet = `${origin}${APP_PATHS.BLOG_COVER_SHEET}`
 const publicFile = (path: string): string => join(appDir, SYSTEM_PATHS.PUBLIC_DIR, path)
 
-const read = async (browser: HeadlessBrowser, expression: string): Promise<unknown> => {
-  const reply = await browser.send('Runtime.evaluate', { expression, returnByValue: true })
-  return (reply.result as HeadlessBrowserValue | undefined)?.value
-}
-
 const boxesAt = async (browser: HeadlessBrowser, scale: number): Promise<BlogCoverBox[]> => {
   await browser.send('Emulation.setDeviceMetricsOverride', {
     ...BLOG_COVERS_VIEW,
@@ -63,13 +54,14 @@ const boxesAt = async (browser: HeadlessBrowser, scale: number): Promise<BlogCov
   const begun = Date.now()
 
   while (Date.now() - begun < BLOG_COVERS_WAIT_MS) {
-    const shown = await read(browser, BLOG_COVERS_READY).catch(() => 0)
+    const shown = await pageValue(browser, BLOG_COVERS_READY).catch(() => 0)
     if (shown === posts.length) break
     await Bun.sleep(BLOG_COVERS_POLL_MS)
   }
 
+  await pageWalked(browser)
   await Bun.sleep(BLOG_COVERS_SETTLE_MS)
-  const boxes: BlogCoverBox[] = JSON.parse(String(await read(browser, BLOG_COVERS_BOXES)))
+  const boxes: BlogCoverBox[] = JSON.parse(String(await pageValue(browser, BLOG_COVERS_BOXES)))
 
   if (boxes.length !== posts.length) {
     throw new Error(

@@ -22,7 +22,11 @@ import { useDashboardReceivedImages } from '@/hooks/use-dashboard-received-image
 import { DROPDOWN_MENU_ITEM_VARIANTS, STATUS_TONES } from '@repo/ui/constants/ui'
 import { DashboardFactsCard } from '@/components/dashboard/dashboard-facts-card'
 import { SettingsSection } from '@repo/ui/components/settings/settings-section'
+import { DASHBOARD_SENDER_CHECKS } from '@repo/api/constants/dashboard-inbound'
+import { senderNamed } from '@repo/api/mail-address'
 import { DashboardMissing } from '@/components/dashboard/dashboard-missing'
+import { DashboardSenderMarks } from '@/components/dashboard/dashboard-sender-marks'
+import { DashboardSender } from '@/components/dashboard/dashboard-sender'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
 import { SettingsRow } from '@repo/ui/components/settings/settings-row'
@@ -105,6 +109,7 @@ export function DashboardReceivedEmail() {
           {data?.spam ? (
             <Badge variant="warning">{m['dashboard.receivedEmail.spam']()}</Badge>
           ) : null}
+          <DashboardSenderMarks check={data?.senderCheck ?? null} />
         </span>
       }
     >
@@ -117,7 +122,9 @@ export function DashboardReceivedEmail() {
                     {
                       id: 'from',
                       label: m['dashboard.receivedEmail.from'](),
-                      value: data.fromName ? `${data.fromName} <${data.from}>` : data.from,
+                      value: (
+                        <DashboardSender whole person={senderNamed(data.from, data.fromName)} />
+                      ),
                     },
                     { id: 'to', label: m['dashboard.receivedEmail.to'](), value: data.to },
                     {
@@ -142,6 +149,11 @@ export function DashboardReceivedEmail() {
             }
           />
         </div>
+        {data?.senderCheck === DASHBOARD_SENDER_CHECKS.FAILED ? (
+          <Notice tone={STATUS_TONES.WARN} icon={Warning}>
+            {m['dashboard.sender.failedNotice']({ address: data.from })}
+          </Notice>
+        ) : null}
         <DashboardReceivedFiles emailId={id} files={data?.files} loading={email.isPending} />
         {data?.bodyReason ? (
           <Notice tone={STATUS_TONES.WARN} icon={Warning}>

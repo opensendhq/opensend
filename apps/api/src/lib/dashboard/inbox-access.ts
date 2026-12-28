@@ -8,8 +8,9 @@ import {
   DASHBOARD_MEMBER_STATUSES,
   DASHBOARD_OBJECTS,
   DASHBOARD_REFUSALS,
+  DASHBOARD_SCOPES,
 } from '#api/constants/dashboard-sets'
-import { notFound, refused } from '#api/lib/dashboard/errors'
+import { forbidden, notFound, refused } from '#api/lib/dashboard/errors'
 import { importedIdOf } from '#api/lib/dashboard/import-refs'
 import { refuseSandbox } from '#api/lib/dashboard/inbound'
 import { inboxAt, threadAt } from '#api/lib/dashboard/inbox-rows'
@@ -59,6 +60,10 @@ export const threadNamed = async (
   const row = await threadAt(context.store, context.actor.workspaceId, id)
   if (!row) throw notFound(DASHBOARD_OBJECTS.THREAD, id)
   return row
+}
+
+export const refuseUnlessReading = ({ actor }: DashboardContext): void => {
+  if (!actor.scopes.includes(DASHBOARD_SCOPES.EMAILS_READ)) throw forbidden()
 }
 
 export const inboxOfThread = async (

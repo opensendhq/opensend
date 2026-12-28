@@ -1,5 +1,6 @@
 import type {
   DashboardInboxAgentValues,
+  DashboardInboxDomain,
   DashboardInboxItem,
   DashboardInboxStartValues,
 } from '@/types/interfaces/dashboard-inboxes'
@@ -21,6 +22,7 @@ import {
   SITE_INBOUND_EMAIL_SUBJECT,
   SITE_INBOUND_EMAIL_TO,
 } from '@/constants/site-inbound-mail'
+import { DASHBOARD_SENDER_CHECKS } from '@repo/api/constants/dashboard-inbound'
 import {
   DASHBOARD_DRAFT_KINDS,
   DASHBOARD_INBOX_ACTIONS,
@@ -50,6 +52,13 @@ export const SITE_INBOXES_VALUES: DashboardInboxStartValues = {
   domain: SITE_INBOUND_EMAIL_DOMAIN,
   name: SITE_INBOXES_NAME,
   fromName: SITE_INBOXES_SENDER,
+  forwarding: false,
+}
+
+export const SITE_INBOXES_DOMAIN: DashboardInboxDomain = {
+  name: SITE_INBOUND_EMAIL_DOMAIN,
+  receives: true,
+  sendsOnly: false,
 }
 
 export const SITE_INBOXES_ROWS = (): DashboardInboxItem[] => [
@@ -233,6 +242,8 @@ export const SITE_INBOXES_ARRIVED: Omit<
   cc: [],
   bcc: [],
   replyTo: [],
+  senderCheck: DASHBOARD_SENDER_CHECKS.VERIFIED,
+  newcomer: false,
   messageId: null,
   read: true,
   source: DASHBOARD_INBOX_SOURCES.SYSTEM,
@@ -262,6 +273,7 @@ export const SITE_INBOXES_EMAILS: DashboardApiThreadEmail[] = [
         contentId: null,
         downloadUrl: SITE_INBOUND_EMAIL_FILE,
         inlineUrl: null,
+        reason: null,
       },
     ],
   },
@@ -270,6 +282,7 @@ export const SITE_INBOXES_EMAILS: DashboardApiThreadEmail[] = [
     id: 'em_01',
     threadId: SITE_INBOXES_THREAD_ID,
     direction: DASHBOARD_INBOX_DIRECTIONS.OUTBOUND,
+    senderCheck: null,
     source: DASHBOARD_INBOX_SOURCES.DASHBOARD,
     author: SITE_INBOXES_ADA.name,
     status: DASHBOARD_EMAIL_STATUSES.DELIVERED,

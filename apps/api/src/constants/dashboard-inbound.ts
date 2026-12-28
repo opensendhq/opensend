@@ -16,6 +16,7 @@ import type {
 import type {
   DashboardInboundBodyCause,
   DashboardInboundFileCause,
+  DashboardSenderCheck,
 } from '#api/types/types/dashboard-inbound'
 
 export const DASHBOARD_INBOUND_FILE_STATES: DashboardInboundFileStates = {
@@ -51,6 +52,11 @@ export const DASHBOARD_SENDER_CHECKS: DashboardSenderChecks = {
   FAILED: 'failed',
   UNKNOWN: 'unknown',
 }
+
+export const DASHBOARD_DOUBTFUL_CHECKS: readonly (DashboardSenderCheck | null)[] = [
+  DASHBOARD_SENDER_CHECKS.FAILED,
+  DASHBOARD_SENDER_CHECKS.UNKNOWN,
+]
 
 export const DASHBOARD_INBOUND_BODY_CAUSES: DashboardInboundBodyCauses = {
   STORAGE_FULL: 'storage_full',

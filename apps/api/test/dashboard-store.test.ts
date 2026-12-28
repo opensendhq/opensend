@@ -931,6 +931,33 @@ describe('the d1 store alone', () => {
     expect(claimed.map((row) => row.id).toSorted()).toEqual(['bc_begun', 'bc_read', 'bc_underway'])
   })
 
+  test('fills in what an inbox made before its migration lacks, and changes no other row', async () => {
+    const db = sqliteD1()
+    const store = d1DashboardStore(db)
+    const insert = db.raw.query('INSERT INTO dashboard_rows (collection, workspace_id, id, created_at, updated_at, search, data) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    const row = (collection: string, id: string, extra: Record<string, unknown>) =>
+      insert.run(collection, 'ws_a', id, 7, 7, '', JSON.stringify({ id, workspaceId: 'ws_a', createdAt: 7, updatedAt: 7, ...extra }))
+    row('inboxes', 'inb_early', { address: 'support@acme.test' })
+    row('inboxes', 'inb_now', { address: 'help@acme.test', receivingAddress: 'fwd-1@acme.test', forwardedAt: 9, blocked: ['@junk.test'] })
+    row('inbox_threads', 'thr_early', { inboxId: 'inb_early' })
+    row('inbox_threads', 'thr_now', { inboxId: 'inb_now', verified: true })
+    row('inbox_emails', 'in_early', { inboxId: 'inb_early' })
+    row('inbox_emails', 'in_between', { inboxId: 'inb_early', senderCheck: 'failed', newcomer: true })
+    row('inbox_emails', 'in_now', { inboxId: 'inb_now', senderCheck: 'verified', newcomer: false, automatic: true })
+    row('contacts', 'con_1', { email: 'ada@example.com' })
+    const backfill = readFileSync(join(import.meta.dir, '..', 'src', 'db', 'dashboard-migrations', '0060_inboxes.sql'), 'utf8')
+    db.raw.exec(backfill)
+    db.raw.exec(backfill)
+    expect(await store.get('inboxes', 'ws_a', 'inb_early')).toMatchObject({ address: 'support@acme.test', receivingAddress: null, forwardedAt: null, blocked: [] })
+    expect(await store.get('inboxes', 'ws_a', 'inb_now')).toMatchObject({ receivingAddress: 'fwd-1@acme.test', forwardedAt: 9, blocked: ['@junk.test'] })
+    expect(await store.get('inbox_threads', 'ws_a', 'thr_early')).toMatchObject({ inboxId: 'inb_early', verified: false })
+    expect(await store.get('inbox_threads', 'ws_a', 'thr_now')).toMatchObject({ verified: true })
+    expect(await store.get('inbox_emails', 'ws_a', 'in_early')).toMatchObject({ senderCheck: null, newcomer: false, automatic: false })
+    expect(await store.get('inbox_emails', 'ws_a', 'in_between')).toMatchObject({ senderCheck: 'failed', newcomer: true, automatic: false })
+    expect(await store.get('inbox_emails', 'ws_a', 'in_now')).toMatchObject({ senderCheck: 'verified', newcomer: false, automatic: true })
+    expect(Object.keys((await store.get('contacts', 'ws_a', 'con_1'))!)).toHaveLength(5)
+  })
+
   test('uses the hash index to find an API key', async () => {
     const db = sqliteD1()
     const plan = db.raw

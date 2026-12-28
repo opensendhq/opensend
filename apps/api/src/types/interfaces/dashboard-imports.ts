@@ -202,6 +202,7 @@ export interface DashboardSourceInbox {
 export interface DashboardSourceInboxSettings {
   labels: Omit<DashboardInboxLabel, 'createdAt'>[]
   agent: DashboardInboxAgent
+  forwarding: boolean
 }
 
 export interface DashboardSourceEvent {
@@ -462,6 +463,7 @@ export interface ResendEventWire extends ResendNamedWire {
 export interface ResendInboxWire extends ResendNamedWire {
   email_address?: string | null
   from_name?: string | null
+  receiving_address?: string | null
 }
 
 export interface ResendInboxLabelWire extends ResendNamedWire {

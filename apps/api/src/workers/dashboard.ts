@@ -14,7 +14,11 @@ import { sweepMarkedWorkspace } from '#api/lib/dashboard/image-discovery'
 import { copyDueImages } from '#api/lib/dashboard/image-rows'
 import { advanceImports } from '#api/lib/dashboard/import-run'
 import { copyDueInboundFiles } from '#api/lib/dashboard/inbound-files'
-import { advanceInboxes, emptyTrash } from '#api/lib/dashboard/inbox-schedule'
+import {
+  advanceInboxes,
+  askInboxAgents,
+  emptyTrash,
+} from '#api/lib/dashboard/inbox-schedule'
 import { sendDueNotices } from '#api/lib/dashboard/notices'
 import {
   dashboardOpenEmailFor,
@@ -82,6 +86,7 @@ export const handleDashboardSchedule = async (
     tidyOldRows: () => tidyOldRows(store, ports.now()),
     advanceDueBroadcasts,
     tellOfFullDatabase,
+    askInboxAgents,
   }
   const failures: unknown[] = []
   for (const [name, job] of Object.entries(jobs)) {

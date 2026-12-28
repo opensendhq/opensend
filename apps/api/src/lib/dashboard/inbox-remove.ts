@@ -1,12 +1,19 @@
+import { DASHBOARD_BODY_FIELDS } from '#api/constants/dashboard'
 import {
   DASHBOARD_DRAFT_STATES,
+  DASHBOARD_EMAIL_DIRECTION_FIELD,
+  DASHBOARD_FILED_FIELD,
   DASHBOARD_INBOX_DIRECTIONS,
   DASHBOARD_INBOX_FLAGS,
   DASHBOARD_INBOX_FOLDERS,
   DASHBOARD_INBOX_ID_FIELD,
   DASHBOARD_INBOX_LEASE_MS,
   DASHBOARD_INBOX_NO_SHELF,
+  DASHBOARD_JOINED_FIELD,
+  DASHBOARD_LINK_HEAVY_FIELDS,
   DASHBOARD_THREAD_ID_FIELD,
+  DASHBOARD_THREAD_NEWEST,
+  DASHBOARD_THREAD_REMOVED_PER_STEP,
   DASHBOARD_THREAD_SHELF_FIELD,
 } from '#api/constants/dashboard-inboxes'
 import { DASHBOARD_COLLECTIONS } from '#api/constants/dashboard-sets'
@@ -19,10 +26,10 @@ import {
   peopleOfEmail,
   placedThread,
   threadAt,
-  threadEmails,
 } from '#api/lib/dashboard/inbox-rows'
 import { retried } from '#api/lib/dashboard/retried'
 import type {
+  DashboardPage,
   DashboardPorts,
   DashboardRowName,
   DashboardStore,
@@ -35,6 +42,7 @@ import type {
   DashboardInboxThreadRow,
 } from '#api/types/interfaces/dashboard-inboxes'
 import type { DashboardFieldValue } from '#api/types/types/dashboard'
+import type { DashboardInboxDirection } from '#api/types/types/dashboard-inboxes'
 
 const inboxOf = ({ workspaceId, inboxId: id }: DashboardInboxThreadRow): DashboardRowName => ({
   id,
@@ -75,17 +83,63 @@ const threadDraftsGone = async (
   ports: DashboardPorts,
   thread: DashboardInboxThreadRow,
 ): Promise<void> => {
-  const { workspaceId, id } = thread
-  const match = { workspaceId, filters: { [DASHBOARD_THREAD_ID_FIELD]: id } }
-  const drafts = await store.rows(DASHBOARD_COLLECTIONS.INBOX_DRAFTS, {
-    ...match,
-    limit: Number.MAX_SAFE_INTEGER,
-    offset: 0,
-  })
+  const { INBOX_DRAFTS } = DASHBOARD_COLLECTIONS
+  const { workspaceId } = thread
   const inbox = inboxOf(thread)
-  const sent = await Promise.all(drafts.map((draft) => draftErased(store, ports, inbox, draft)))
-  await filesFreed(store, ports, inbox, await sentFilesUnnamed(store, workspaceId, sent))
-  await store.removeWhere(DASHBOARD_COLLECTIONS.INBOX_DRAFTS, match)
+  for (;;) {
+    const drafts = await store.rows(INBOX_DRAFTS, {
+      workspaceId,
+      filters: { [DASHBOARD_THREAD_ID_FIELD]: thread.id },
+      without: DASHBOARD_BODY_FIELDS,
+      limit: DASHBOARD_THREAD_REMOVED_PER_STEP,
+      offset: 0,
+    })
+    if (drafts.length === 0) return
+    const sent = await Promise.all(drafts.map((draft) => draftErased(store, ports, inbox, draft)))
+    await filesFreed(store, ports, inbox, await sentFilesUnnamed(store, workspaceId, sent))
+    await store.removeMany(
+      INBOX_DRAFTS,
+      workspaceId,
+      drafts.map(({ id }) => id),
+    )
+  }
+}
+
+const threadEmailsGone = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  thread: DashboardInboxThreadRow,
+): Promise<void> => {
+  const { INBOX_EMAILS } = DASHBOARD_COLLECTIONS
+  const { workspaceId } = thread
+  const inThread = { [DASHBOARD_THREAD_ID_FIELD]: thread.id }
+  const joined = { workspaceId, atMost: { [DASHBOARD_JOINED_FIELD]: thread.joinedUpTo } }
+  for (;;) {
+    const filed = await store.rows(INBOX_EMAILS, {
+      ...joined,
+      filters: {
+        ...inThread,
+        [DASHBOARD_EMAIL_DIRECTION_FIELD]: DASHBOARD_INBOX_DIRECTIONS.OUTBOUND,
+        [DASHBOARD_FILED_FIELD]: DASHBOARD_INBOX_FLAGS.YES,
+      },
+      without: DASHBOARD_LINK_HEAVY_FIELDS,
+      limit: DASHBOARD_THREAD_REMOVED_PER_STEP,
+      offset: 0,
+    })
+    if (filed.length === 0) break
+    await filesFreed(
+      store,
+      ports,
+      inboxOf(thread),
+      filed.flatMap(({ files }) => files),
+    )
+    await store.removeMany(
+      INBOX_EMAILS,
+      workspaceId,
+      filed.map(({ id }) => id),
+    )
+  }
+  await store.removeWhere(INBOX_EMAILS, { ...joined, filters: inThread })
 }
 
 export const threadErased = async (
@@ -108,27 +162,14 @@ export const threadErased = async (
     },
   })
   if (!held) return false
-  const links = (await threadEmails(store, workspaceId, id)).filter(
-    ({ joinedAt }) => joinedAt <= held.joinedUpTo,
-  )
   await Promise.all([
-    filesFreed(
-      store,
-      ports,
-      inboxOf(held),
-      links.flatMap((link) => link.files),
-    ),
     threadDraftsGone(store, ports, held),
     store.removeWhere(DASHBOARD_COLLECTIONS.INBOX_NOTES, {
       workspaceId,
       filters: { [DASHBOARD_THREAD_ID_FIELD]: id },
     }),
   ])
-  await store.removeMany(
-    DASHBOARD_COLLECTIONS.INBOX_EMAILS,
-    workspaceId,
-    links.map((link) => link.id),
-  )
+  await threadEmailsGone(store, ports, held)
   const removed = await store.removeWhere(DASHBOARD_COLLECTIONS.INBOX_THREADS, {
     workspaceId,
     filters: { [DASHBOARD_THREAD_SHELF_FIELD]: DASHBOARD_INBOX_NO_SHELF, id },
@@ -181,18 +222,54 @@ export const inboxErased = async (
   return removed
 }
 
-const lessened = (
+const emailsLeft = (
+  store: DashboardStore,
+  { workspaceId, id }: DashboardInboxThreadRow,
+  limit: number,
+  direction?: DashboardInboxDirection,
+): Promise<DashboardPage<DashboardInboxEmailRow>> =>
+  store.list(DASHBOARD_COLLECTIONS.INBOX_EMAILS, {
+    workspaceId,
+    filters: {
+      [DASHBOARD_THREAD_ID_FIELD]: id,
+      ...(direction ? { [DASHBOARD_EMAIL_DIRECTION_FIELD]: direction } : {}),
+    },
+    without: DASHBOARD_LINK_HEAVY_FIELDS,
+    limit,
+    offset: 0,
+  })
+
+const lastJoinedAt = async (
+  store: DashboardStore,
   thread: DashboardInboxThreadRow,
-  left: DashboardInboxEmailRow[],
+  { rows, total }: DashboardPage<DashboardInboxEmailRow>,
+  direction: DashboardInboxDirection,
+): Promise<number | null> => {
+  const known = rows.find((email) => email.direction === direction)
+  if (known || total <= rows.length) return known?.joinedAt ?? null
+  const older = await emailsLeft(store, thread, 1, direction)
+  return older.rows[0]?.joinedAt ?? null
+}
+
+const lessened = async (
+  store: DashboardStore,
+  thread: DashboardInboxThreadRow,
   own: string,
   now: number,
-): DashboardInboxThreadRow => {
-  const [latest] = left
-  if (!latest) return thread
+): Promise<DashboardInboxThreadRow> => {
   const { INBOX, SENT } = DASHBOARD_INBOX_FOLDERS
   const { INBOUND, OUTBOUND } = DASHBOARD_INBOX_DIRECTIONS
-  const lastArrivedAt = left.find(({ direction }) => direction === INBOUND)?.joinedAt ?? null
-  const lastSentAt = left.find(({ direction }) => direction === OUTBOUND)?.joinedAt ?? null
+  const left = await emailsLeft(store, thread, DASHBOARD_THREAD_NEWEST)
+  const { rows, total } = left
+  const [latest] = rows
+  if (!latest) return thread
+  const whole = total <= rows.length
+  const [lastArrivedAt, lastSentAt] = await Promise.all([
+    lastJoinedAt(store, thread, left, INBOUND),
+    lastJoinedAt(store, thread, left, OUTBOUND),
+  ])
+  const read =
+    rows.every((email) => emailRead(thread, email)) && (whole || thread.unreadUpTo === 0)
   return placedThread(
     {
       ...thread,
@@ -202,19 +279,19 @@ const lessened = (
       to: latest.to,
       cc: latest.cc,
       bcc: latest.bcc,
-      emails: left.length,
+      emails: total,
       filed: latest.filed,
       snippet: latest.snippet,
       lastEmailId: latest.id,
       lastArrivedAt,
       lastSentAt,
-      people: peopleJoined([], left.toReversed().flatMap(peopleOfEmail), own),
+      people: whole
+        ? peopleJoined([], rows.toReversed().flatMap(peopleOfEmail), own)
+        : thread.people,
     },
     {
       folder: thread.folder === INBOX && lastArrivedAt === null ? SENT : thread.folder,
-      read: left.every((email) => emailRead(thread, email))
-        ? DASHBOARD_INBOX_FLAGS.YES
-        : DASHBOARD_INBOX_FLAGS.NO,
+      read: read ? DASHBOARD_INBOX_FLAGS.YES : DASHBOARD_INBOX_FLAGS.NO,
     },
     now,
   )
@@ -232,18 +309,12 @@ export const threadLessened = async (
   ])
   if (!inbox || !thread) return
   const { joinedUpTo } = thread
-  const left = await threadEmails(store, workspaceId, thread.id)
-  if (left.length === 0 && (await threadErased(store, ports, thread, { joinedUpTo }))) return
+  const { total } = await emailsLeft(store, thread, 1)
+  if (total === 0 && (await threadErased(store, ports, thread, { joinedUpTo }))) return
   await changedRow(store, DASHBOARD_COLLECTIONS.INBOX_THREADS, {
     read: () => threadAt(store, workspaceId, thread.id),
     held: ({ shelf }) => ({ shelf }),
-    change: async (held) =>
-      lessened(
-        held,
-        await threadEmails(store, workspaceId, held.id),
-        inbox.address,
-        ports.now(),
-      ),
+    change: (held) => lessened(store, held, inbox.address, ports.now()),
   })
 }
 

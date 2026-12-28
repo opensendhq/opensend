@@ -30,5 +30,10 @@ export const senderCheckOf = ({
   return aligned ? VERIFIED : UNKNOWN
 }
 
+export const forwardedCheckOf = (
+  check: DashboardSenderCheck | null,
+): DashboardSenderCheck | null =>
+  check === DASHBOARD_SENDER_CHECKS.FAILED ? DASHBOARD_SENDER_CHECKS.UNKNOWN : null
+
 export const isInfected = ({ verdicts }: Pick<DashboardPlatformRoutedData, 'verdicts'>): boolean =>
   verdicts?.virus === DASHBOARD_PLATFORM_VERDICTS.FAIL

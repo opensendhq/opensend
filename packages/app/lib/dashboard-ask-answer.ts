@@ -1,9 +1,12 @@
 import {
   DASHBOARD_ASK_BATCH_NOT_DONE,
   DASHBOARD_ASK_KEY_HUMP,
+  DASHBOARD_ASK_ACRONYMS,
+  DASHBOARD_ASK_LAST_FIELDS,
   DASHBOARD_ASK_LINK_FIELD,
   DASHBOARD_ASK_LINK_START,
   DASHBOARD_ASK_SECRET_FIELDS,
+  DASHBOARD_ASK_SENDER_FIELD,
   DASHBOARD_ASK_VALUE_EMPTY,
   DASHBOARD_ASK_VALUE_SHORT,
   dashboardAskBatchRow,
@@ -13,6 +16,8 @@ import type {
   DashboardAskBatchItem,
   DashboardAskSecret,
 } from '@/types/interfaces/design-system-ask'
+import { DASHBOARD_SENDER_LOOKS } from '@/constants/dashboard-sender'
+import { DASHBOARD_SENDER_CHECKS } from '@repo/api/constants/dashboard-inbound'
 import { DASHBOARD_OBJECTS, DASHBOARD_REFUSALS } from '@repo/api/constants/dashboard-sets'
 import { DASHBOARD_REFUSAL_DETAILS } from '@repo/api/constants/dashboard-refusals'
 import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
@@ -23,7 +28,8 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
 const labelOf = (key: string): string => {
-  const spaced = key.replace(DASHBOARD_ASK_KEY_HUMP, '$1 $2').toLowerCase()
+  const words = key.replace(DASHBOARD_ASK_KEY_HUMP, '$1 $2').toLowerCase().split(' ')
+  const spaced = words.map((word) => DASHBOARD_ASK_ACRONYMS.get(word) ?? word).join(' ')
   return `${spaced.charAt(0).toUpperCase()}${spaced.slice(1)}`
 }
 
@@ -39,11 +45,30 @@ const valueOf = (value: unknown): string => {
 const givenOf = (input: Record<string, unknown>): [string, unknown][] =>
   Object.entries(input).filter(([, value]) => value !== undefined)
 
-export const askInputRows = (input: Record<string, unknown>): PropertyListItem[] =>
-  givenOf(input).map(([key, value]) => ({
+const inReadingOrder = (
+  input: Record<string, unknown>,
+  shown: Record<string, unknown> | undefined,
+): [string, unknown][] => {
+  if (!shown) return givenOf(input)
+  const rows = givenOf({ ...shown, ...input, ...shown })
+  const isLast = ([key]: [string, unknown]): boolean =>
+    DASHBOARD_ASK_LAST_FIELDS.includes(key) && !Object.hasOwn(shown, key)
+  return [...rows.filter((row) => !isLast(row)), ...rows.filter(isLast)]
+}
+
+const senderDoubtOf = (value: unknown): string | null => {
+  const check = valuesOf(DASHBOARD_SENDER_CHECKS).find((known) => known === value)
+  return (check && DASHBOARD_SENDER_LOOKS[check]?.hint()) ?? null
+}
+
+export const askInputRows = (
+  input: Record<string, unknown>,
+  shown?: Record<string, unknown>,
+): PropertyListItem[] =>
+  inReadingOrder(input, shown).map(([key, value]) => ({
     id: key,
     label: labelOf(key),
-    value: valueOf(value),
+    value: (key === DASHBOARD_ASK_SENDER_FIELD && senderDoubtOf(value)) || valueOf(value),
     whole: true,
   }))
 

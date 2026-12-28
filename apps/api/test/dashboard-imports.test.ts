@@ -301,6 +301,41 @@ describe.each(Object.keys(STORES))('an import from Resend on the %s store', (kin
     expect((await all('domains')).find((row) => row.name === 'acme.dev').status).toBe('pending')
   })
 
+  test('brings an inbox that is forwarded over with an address of its own to forward to', async () => {
+    const { call, finish, all, source } = worldWith()
+    const [support, hello] = source.state.account.inboxes
+    support!.receiving_address = 'b3e2b2b6@inbound.resend.example'
+    const started = await call('POST', API_PATHS.DASHBOARD_IMPORTS, {
+      apiKey: FAKE_RESEND_FULL_KEY,
+      resources: ['inboxes', 'domains'],
+    })
+    const done = await finish(started.body.id)
+    expect(reportOf(done, 'inboxes')).toMatchObject({ found: 2, created: 2, skipped: 0 })
+    const notes = reportOf(done, 'inboxes').notes.filter((note: any) => note.name === support!.email_address)
+    expect(notes.map((note: any) => note.reason)).toContainEqual(expect.stringContaining('an address of its own'))
+    const inboxes = await all('inboxes')
+    const moved = inboxes.find((row) => row.address === 'support@mail.example.com')
+    expect(moved.receivingAddress).toMatch(/^fwd-[0-9a-f]{32}@mail\.example\.com$/)
+    expect(inboxes.find((row) => row.address === hello!.email_address!.toLowerCase()).receivingAddress).toBeNull()
+  })
+
+  test('says so when an inbox was forwarded and nothing receives here yet', async () => {
+    const { call, finish, all, source, store } = worldWith()
+    source.state.account.inboxes[0]!.receiving_address = 'b3e2b2b6@inbound.resend.example'
+    for (const row of await all('domains')) {
+      await store.put('domains', { ...row, records: row.records.filter((record: any) => record.type !== 'MX') })
+    }
+    const started = await call('POST', API_PATHS.DASHBOARD_IMPORTS, {
+      apiKey: FAKE_RESEND_FULL_KEY,
+      resources: ['inboxes', 'domains'],
+    })
+    const done = await finish(started.body.id)
+    expect(reportOf(done, 'inboxes')).toMatchObject({ found: 2, created: 2, skipped: 0 })
+    const reasons = reportOf(done, 'inboxes').notes.map((note: any) => note.reason)
+    expect(reasons).toContainEqual(expect.stringContaining('no address to forward to yet'))
+    expect((await all('inboxes')).map((row) => row.receivingAddress)).toEqual([null, null])
+  })
+
   test('leaves an inbox whose domain is not here, and one that was here already as it is', async () => {
     const { call, finish, all, source } = worldWith()
     const mine = await call('POST', API_PATHS.DASHBOARD_INBOXES, {

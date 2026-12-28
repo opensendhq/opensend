@@ -56,6 +56,11 @@ const matches = (
   if (query.until !== undefined && row.createdAt > query.until) return false
   const filters = Object.entries(query.filters ?? {})
   if (filters.some(([field, value]) => rowValueAt(row, field) !== value)) return false
+  const past = Object.entries(query.atMost ?? {}).some(([field, most]) => {
+    const value = rowValueAt(row, field)
+    return typeof value !== 'number' || value > most
+  })
+  if (past) return false
   const listed =
     listsFit(query.among, (field, values) => values.includes(rowFieldText(row, field))) &&
     listsFit(query.holding, (field, values) => holdsOne(row, field, values)) &&
@@ -81,6 +86,12 @@ const matches = (
 }
 
 const copyOf = <Row>(row: Row): Row => structuredClone(row)
+
+const copyWithout = (row: DashboardRow, without: readonly string[] = []): DashboardRow =>
+  copyOf({
+    ...row,
+    ...Object.fromEntries(without.flatMap((field) => (field in row ? [[field, null]] : []))),
+  })
 
 const bytesOf = (collection: DashboardCollection, row: DashboardRow): number => {
   const { search, data } = rowTextsOf(collection, row)
@@ -155,7 +166,9 @@ export const memoryDashboardStore = (seed?: DashboardSeed): DashboardStore => {
       .sort(inOrder)
     const edgeId = query.after ?? query.before
     if (edgeId === undefined) {
-      const rows = found.slice(query.offset, query.offset + query.limit).map(copyOf)
+      const rows = found
+        .slice(query.offset, query.offset + query.limit)
+        .map((row) => copyWithout(row, query.without))
       return { rows, total: found.length } as DashboardPage<DashboardRows[Name]>
     }
     const edge = table(collection).get(keyOf(query.workspaceId, edgeId))
@@ -165,7 +178,9 @@ export const memoryDashboardStore = (seed?: DashboardSeed): DashboardStore => {
       : []
     const end = backwards ? Math.max(0, beyond.length - query.offset) : beyond.length
     const start = backwards ? Math.max(0, end - query.limit) : query.offset
-    const rows = beyond.slice(start, backwards ? end : start + query.limit).map(copyOf)
+    const rows = beyond
+      .slice(start, backwards ? end : start + query.limit)
+      .map((row) => copyWithout(row, query.without))
     return { rows, total: found.length } as DashboardPage<DashboardRows[Name]>
   }
 
@@ -282,6 +297,7 @@ export const memoryDashboardStore = (seed?: DashboardSeed): DashboardStore => {
       before: number,
       until: number,
       limit: number,
+      step?: string,
     ) {
       const path = DASHBOARD_DUE_PATHS[collection]
       if (!path) return []
@@ -289,7 +305,8 @@ export const memoryDashboardStore = (seed?: DashboardSeed): DashboardStore => {
       const due = [...table(collection).values()]
         .flatMap((row) => {
           const at = dueOf(row, path)
-          return at !== null && at <= before ? [{ row, at }] : []
+          const isWanted = !step || Reflect.get(row, 'step') === step
+          return at !== null && at <= before && isWanted ? [{ row, at }] : []
         })
         .sort((a, b) => a.at - b.at)
         .map((entry) => {
@@ -418,6 +435,17 @@ export const memoryDashboardStore = (seed?: DashboardSeed): DashboardStore => {
         placed.delete(row)
         table(collection).delete(key)
       }
+      return matching.length
+    },
+    async adjustWhere(
+      collection: DashboardCollection,
+      match: DashboardRowMatch,
+      change: DashboardAdjustment,
+    ) {
+      const matching = [...table(collection).values()].filter((row) =>
+        matches(collection, row, match, rowsOf),
+      )
+      for (const row of matching) keep(collection, adjustedRow(row, change))
       return matching.length
     },
   }

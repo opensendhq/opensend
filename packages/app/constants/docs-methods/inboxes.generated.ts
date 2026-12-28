@@ -40,6 +40,13 @@ export const DOCS_METHODS_INBOXES: DashboardDocsMethod[] = [
         "required": false,
         "description": "The name readers see beside the address, such as `Acme Support`.",
         "note": "Up to 78 characters."
+      },
+      {
+        "path": "forwarding",
+        "depth": 0,
+        "type": "boolean",
+        "required": false,
+        "description": "Whether you forward its mail from a mailbox you already have, for a domain whose MX record stays with another provider. The inbox then gets an address to forward to, `receivingAddress`. Without it the domain has to receive here."
       }
     ],
     "output": [
@@ -104,7 +111,7 @@ export const DOCS_METHODS_INBOXES: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "string",
         "required": true,
-        "description": "When its name, sender name, labels or agent last changed."
+        "description": "When its settings, its labels or its agent last changed."
       },
       {
         "path": "domainId",
@@ -118,7 +125,21 @@ export const DOCS_METHODS_INBOXES: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "boolean",
         "required": true,
-        "description": "Whether mail to it arrives here, which the MX record of its domain decides."
+        "description": "Whether its mail arrives here. The MX record of its domain decides, or, with forwarding, the first email that came through."
+      },
+      {
+        "path": "receivingAddress",
+        "depth": 0,
+        "type": "string | null",
+        "required": true,
+        "description": "The address to forward your mail to while forwarding is on, or `null`."
+      },
+      {
+        "path": "blocked",
+        "depth": 0,
+        "type": "string[]",
+        "required": true,
+        "description": "The senders whose new mail goes to Spam: addresses, and domains as `@example.com`."
       },
       {
         "path": "drafts",
@@ -211,6 +232,13 @@ export const DOCS_METHODS_INBOXES: DashboardDocsMethod[] = [
           "archive",
           "move_to_trash"
         ]
+      },
+      {
+        "path": "agent.pausedUntil",
+        "depth": 1,
+        "type": "string | null",
+        "required": true,
+        "description": "When it goes on, once it has looked at all the emails it may in a day for this workspace. `null` while it can work."
       }
     ]
   },
@@ -341,7 +369,7 @@ export const DOCS_METHODS_INBOXES: DashboardDocsMethod[] = [
         "depth": 1,
         "type": "string",
         "required": true,
-        "description": "When its name, sender name, labels or agent last changed."
+        "description": "When its settings, its labels or its agent last changed."
       },
       {
         "path": "total",
@@ -441,7 +469,7 @@ export const DOCS_METHODS_INBOXES: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "string",
         "required": true,
-        "description": "When its name, sender name, labels or agent last changed."
+        "description": "When its settings, its labels or its agent last changed."
       },
       {
         "path": "domainId",
@@ -455,7 +483,21 @@ export const DOCS_METHODS_INBOXES: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "boolean",
         "required": true,
-        "description": "Whether mail to it arrives here, which the MX record of its domain decides."
+        "description": "Whether its mail arrives here. The MX record of its domain decides, or, with forwarding, the first email that came through."
+      },
+      {
+        "path": "receivingAddress",
+        "depth": 0,
+        "type": "string | null",
+        "required": true,
+        "description": "The address to forward your mail to while forwarding is on, or `null`."
+      },
+      {
+        "path": "blocked",
+        "depth": 0,
+        "type": "string[]",
+        "required": true,
+        "description": "The senders whose new mail goes to Spam: addresses, and domains as `@example.com`."
       },
       {
         "path": "drafts",
@@ -548,6 +590,13 @@ export const DOCS_METHODS_INBOXES: DashboardDocsMethod[] = [
           "archive",
           "move_to_trash"
         ]
+      },
+      {
+        "path": "agent.pausedUntil",
+        "depth": 1,
+        "type": "string | null",
+        "required": true,
+        "description": "When it goes on, once it has looked at all the emails it may in a day for this workspace. `null` while it can work."
       }
     ]
   },
@@ -627,6 +676,29 @@ export const DOCS_METHODS_INBOXES: DashboardDocsMethod[] = [
           "archive",
           "move_to_trash"
         ]
+      },
+      {
+        "path": "forwarding",
+        "depth": 0,
+        "type": "boolean",
+        "required": false,
+        "description": "`true` gives it an address to forward your mail to, `receivingAddress`. `false` closes that address, and `true` later makes a new one."
+      },
+      {
+        "path": "block",
+        "depth": 0,
+        "type": "string[]",
+        "required": false,
+        "description": "Senders to block: addresses, or a whole domain with its subdomains, as `@example.com`. Their new mail goes to Spam.",
+        "note": "Up to 200 items."
+      },
+      {
+        "path": "unblock",
+        "depth": 0,
+        "type": "string[]",
+        "required": false,
+        "description": "Senders to let in again, written as they are in `blocked`.",
+        "note": "Up to 200 items."
       }
     ],
     "output": [
@@ -691,7 +763,7 @@ export const DOCS_METHODS_INBOXES: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "string",
         "required": true,
-        "description": "When its name, sender name, labels or agent last changed."
+        "description": "When its settings, its labels or its agent last changed."
       },
       {
         "path": "domainId",
@@ -705,7 +777,21 @@ export const DOCS_METHODS_INBOXES: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "boolean",
         "required": true,
-        "description": "Whether mail to it arrives here, which the MX record of its domain decides."
+        "description": "Whether its mail arrives here. The MX record of its domain decides, or, with forwarding, the first email that came through."
+      },
+      {
+        "path": "receivingAddress",
+        "depth": 0,
+        "type": "string | null",
+        "required": true,
+        "description": "The address to forward your mail to while forwarding is on, or `null`."
+      },
+      {
+        "path": "blocked",
+        "depth": 0,
+        "type": "string[]",
+        "required": true,
+        "description": "The senders whose new mail goes to Spam: addresses, and domains as `@example.com`."
       },
       {
         "path": "drafts",
@@ -798,6 +884,13 @@ export const DOCS_METHODS_INBOXES: DashboardDocsMethod[] = [
           "archive",
           "move_to_trash"
         ]
+      },
+      {
+        "path": "agent.pausedUntil",
+        "depth": 1,
+        "type": "string | null",
+        "required": true,
+        "description": "When it goes on, once it has looked at all the emails it may in a day for this workspace. `null` while it can work."
       }
     ]
   },

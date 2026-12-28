@@ -48,7 +48,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 export function useDashboardComposer({
   inbox,
   start,
-  forwarded = [],
+  answered,
   onDraft,
   onSent,
   onClose,
@@ -76,6 +76,7 @@ export function useDashboardComposer({
   const { BLANK, DROPPED, KEPT, SENDING, STAYS } = DASHBOARD_COMPOSER_EXITS
   const { FORWARD } = DASHBOARD_DRAFT_KINDS
   const held = view.draft?.attachments
+  const forwarded = answered?.attachments ?? []
 
   const change = (next: Partial<DashboardLetter>): void => {
     setProblem(null)

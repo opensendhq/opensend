@@ -25,7 +25,7 @@ const rust: DashboardDocsLanguageFacts = DOCS_FACTS.languages.rust
 
 export const SITE_CHANGELOG_RUST: SiteChangelogRelease[] = [
   {
-    date: '2026-12-27',
+    date: '2026-12-28',
     version: '1.3.0',
     title: () => m['site.changelog.releases.inboxesKeptTitle'](),
     summary: () => m['site.changelog.releases.inboxesKeptSummary'](),

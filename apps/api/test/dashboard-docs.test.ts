@@ -292,6 +292,10 @@ describe('the docs reference', () => {
   test('the assistant reaches every tool through the MCP layer and is shown the documented answer', async () => {
     const tools = withKey.filter((documentedMethod) => documentedMethod.example.mcp !== null)
     expect(tools).toHaveLength(dashboardToolMethods().length)
+    const previewed = new Set(
+      dashboardToolMethods().flatMap((method) => (method.asToolPreview ? [method.name] : [])),
+    )
+    expect(previewed.size).toBeGreaterThan(0)
     for (const method of tools) {
       const call = JSON.parse(method.example.mcp!)
       const script = [
@@ -326,7 +330,8 @@ describe('the docs reference', () => {
         })
         continue
       }
-      expect({ name: method.name, steps: first.body.steps, proposal: first.body.proposal }).toEqual({
+      const { shown, input, ...proposal } = first.body.proposal
+      expect({ name: method.name, steps: first.body.steps, proposal }).toEqual({
         name: method.name,
         steps: [],
         proposal: {
@@ -334,9 +339,12 @@ describe('the docs reference', () => {
           title: method.title,
           description: toolWordingOf(method.name) ?? method.description,
           effect: method.effect,
-          input: call.arguments,
         },
       })
+      const previews = previewed.has(method.name)
+      expect({ name: method.name, shown: shown !== undefined }).toEqual({ name: method.name, shown: previews })
+      if (previews) expect(input).toMatchObject(call.arguments)
+      else expect(input).toEqual(call.arguments)
       const confirmed = await docsWorldFor(method.name, script)
       const done = await ask(confirmed, { messages: [], run: { call: first.body.proposal.call, input: first.body.proposal.input } })
       expect({ name: method.name, status: done.status, result: done.body.result }).toEqual({

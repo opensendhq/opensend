@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test'
-import { MockLanguageModelV3 } from 'ai/test'
 import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_READ_SCOPES, DASHBOARD_ROLE_SCOPES } from '#api/constants/dashboard'
 import { DASHBOARD_HOST_NONE } from '#api/constants/dashboard-host'
@@ -26,6 +25,7 @@ import { memoryDashboardStore } from '#api/lib/dashboard/store-memory'
 import { dashboardGroupApp } from '#api/routes/dashboard-group'
 import { pdfFileOf } from '#api/testing/pdf-file'
 import { zipFileOf } from '#api/testing/zip-file'
+import { scripted, type Turn } from '#api-test/scripted-model'
 import type { DashboardEnv, DashboardPorts } from '#api/types/interfaces/dashboard'
 
 const ORIGIN = 'http://localhost'
@@ -42,42 +42,6 @@ const OWNER: any = {
   role: 'owner',
   scopes: DASHBOARD_ROLE_SCOPES.owner,
   domainId: null,
-}
-
-type Turn = { text?: string; calls?: Array<{ name: string; args: unknown }>; fail?: boolean }
-
-type Generated = Awaited<ReturnType<MockLanguageModelV3['doGenerate']>>
-
-const scripted = (turns: Turn[], modelId?: string) => {
-  const seen: any[] = []
-  const model = new MockLanguageModelV3({
-    modelId,
-    doGenerate: async (options): Promise<Generated> => {
-      const turn = turns[Math.min(seen.length, turns.length - 1)]!
-      seen.push(options)
-      if (turn.fail) throw new Error('the provider is down')
-      const content: Generated['content'] = []
-      if (turn.text) content.push({ type: 'text', text: turn.text })
-      for (const [index, call] of (turn.calls ?? []).entries()) {
-        content.push({
-          type: 'tool-call',
-          toolCallId: `call_${seen.length}_${index}`,
-          toolName: call.name,
-          input: JSON.stringify(call.args),
-        })
-      }
-      return {
-        content,
-        finishReason: { unified: turn.calls?.length ? 'tool-calls' : 'stop', raw: undefined },
-        usage: {
-          inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
-          outputTokens: { total: 1, text: 1, reasoning: 0 },
-        },
-        warnings: [],
-      }
-    },
-  })
-  return { model, seen }
 }
 
 const asking = (turns: Turn[] | null, extra: Partial<DashboardPorts> = {}, modelId?: string) => {

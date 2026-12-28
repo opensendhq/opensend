@@ -15,6 +15,7 @@ import {
   ACTIVITY_HREF_ATTRIBUTE,
   ACTIVITY_KEY_SUFFIX,
   ACTIVITY_NAME_ATTRIBUTE,
+  ACTIVITY_PRIVATE,
   ACTIVITY_ROLE_ATTRIBUTE,
   ACTIVITY_SPACE,
   ACTIVITY_SPACES,
@@ -22,6 +23,7 @@ import {
   ACTIVITY_TRUE,
   ACTIVITY_TYPE_ATTRIBUTE,
 } from '@/constants/activity-tracker'
+import { isInPrivate, openTextOf } from '@/lib/activity-label'
 import { tabIdOf, viewIdOf } from '@/lib/page-ids'
 import type { ActivitySnapshot } from '@/types/interfaces/activity-tracker'
 import {
@@ -83,12 +85,19 @@ const queued = (event: DashboardActivityEventInput): void => {
   else timer ??= window.setTimeout(flush, ACTIVITY_FLUSH_MS)
 }
 
+const shownTextOf = (element: Element): string | null => {
+  if (element.querySelector(ACTIVITY_PRIVATE)) return openTextOf(element)
+  return element instanceof HTMLElement ? element.innerText : element.textContent
+}
+
 const labelOf = (element: Element): string | undefined => {
+  if (isInPrivate(element)) return undefined
   const named =
     element.getAttribute(ACTIVITY_ARIA_LABEL) ?? element.getAttribute(ACTIVITY_TITLE_ATTRIBUTE)
   if (named) return textOf(named, DASHBOARD_ACTIVITY_LABEL_MAX)
   const [by = ''] = (element.getAttribute(ACTIVITY_ARIA_LABELLED_BY) ?? '').split(ACTIVITY_SPACE)
-  const labelled = by ? document.getElementById(by)?.textContent : null
+  const label = by ? document.getElementById(by) : null
+  const labelled = label && shownTextOf(label)
   if (labelled) return textOf(labelled, DASHBOARD_ACTIVITY_LABEL_MAX)
   if (element instanceof HTMLInputElement) {
     const shown = ACTIVITY_BUTTON_TYPES.includes(element.type)
@@ -96,10 +105,7 @@ const labelOf = (element: Element): string | undefined => {
       : (element.labels?.[0]?.textContent ?? element.name)
     return textOf(shown, DASHBOARD_ACTIVITY_LABEL_MAX)
   }
-  return textOf(
-    element instanceof HTMLElement ? element.innerText : element.textContent,
-    DASHBOARD_ACTIVITY_LABEL_MAX,
-  )
+  return textOf(shownTextOf(element), DASHBOARD_ACTIVITY_LABEL_MAX)
 }
 
 const checkedOf = (element: Element): boolean | undefined => {
@@ -128,7 +134,9 @@ const targetOf = (element: Element, event: MouseEvent): DashboardActivityTargetI
     tag: element.tagName.toLowerCase().slice(0, DASHBOARD_ACTIVITY_ID_MAX),
     role: attributeOf(element, ACTIVITY_ROLE_ATTRIBUTE, DASHBOARD_ACTIVITY_ID_MAX),
     label: labelOf(element),
-    href: attributeOf(element, ACTIVITY_HREF_ATTRIBUTE, DASHBOARD_VISIT_SEARCH_MAX),
+    href: isInPrivate(element)
+      ? undefined
+      : attributeOf(element, ACTIVITY_HREF_ATTRIBUTE, DASHBOARD_VISIT_SEARCH_MAX),
     name: attributeOf(element, ACTIVITY_NAME_ATTRIBUTE, DASHBOARD_ACTIVITY_ID_MAX),
     elementId: textOf(element.id, DASHBOARD_ACTIVITY_ID_MAX),
     type: attributeOf(element, ACTIVITY_TYPE_ATTRIBUTE, DASHBOARD_ACTIVITY_ID_MAX),

@@ -106,7 +106,7 @@ const countOf = (value: number): string => new Intl.NumberFormat(getLocale()).fo
 
 export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
   {
-    date: '2026-12-27',
+    date: '2026-12-28',
     title: () => m['site.changelog.releases.p1227Title'](),
     summary: () => m['site.changelog.releases.p1227Summary'](),
     changes: [
@@ -125,6 +125,27 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
           m['site.changelog.notes.platformInboxAgentLine']({
             count: DASHBOARD_AGENT_LIMIT.perDay,
           }),
+        to: docs('inboxes'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.platformForwardingLead'](),
+        line: () => m['site.changelog.notes.platformForwardingLine'](),
+        to: docs('inboxes'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.platformSenderLead'](),
+        line: () => m['site.changelog.notes.platformSenderLine'](),
+        to: docs('inboxes'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.platformBlockLead'](),
+        line: () => m['site.changelog.notes.platformBlockLine'](),
         to: docs('inboxes'),
       },
       {
@@ -149,6 +170,20 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         lead: () => m['site.changelog.notes.answersJoinLead'](),
         line: () => m['site.changelog.notes.answersJoinLine'](),
         to: docs('receiving'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.platformInfectedLead'](),
+        line: () => m['site.changelog.notes.platformInfectedLine'](),
+        to: docs('receiving'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.AGENTS,
+        lead: () => m['site.changelog.notes.platformAskShownLead'](),
+        line: () => m['site.changelog.notes.platformAskShownLine'](),
+        to: docs('mcp'),
       },
       {
         kind: SITE_CHANGELOG_KINDS.IMPROVED,

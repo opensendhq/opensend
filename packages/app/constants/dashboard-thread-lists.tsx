@@ -1,4 +1,5 @@
 import { DashboardAssignee } from '@/components/dashboard/dashboard-assignee'
+import { DashboardForwardAddress } from '@/components/dashboard/dashboard-forward-address'
 import { DashboardThreadPeople } from '@/components/dashboard/dashboard-thread-people'
 import { DashboardThreadSubject } from '@/components/dashboard/dashboard-thread-subject'
 import {
@@ -15,7 +16,7 @@ import { m } from '@repo/messages/paraglide/messages'
 import { Badge } from '@repo/ui/components/badge'
 import { DATA_CELL_KINDS, DATA_HIDE_BELOWS } from '@repo/ui/constants/ui'
 import type { DataColumn, DataTableSlot } from '@repo/ui/types/types/ui'
-import { NotePencil, Robot } from '@phosphor-icons/react'
+import { NotePencil, Robot, Tray } from '@phosphor-icons/react'
 import { DASHBOARD_INBOX_FOLDERS } from '@repo/api/constants/dashboard-inboxes'
 
 export const DASHBOARD_THREAD_COLUMNS = (): DataColumn<DashboardThreadItem>[] => [
@@ -69,6 +70,13 @@ export const dashboardThreadsEmpty = (
   }
 }
 
+export const dashboardThreadsAwaited = (address: string): DataTableSlot => ({
+  icon: Tray,
+  title: m['dashboard.threads.waitingBlank.title'](),
+  description: m['dashboard.threads.waitingBlank.line'](),
+  content: <DashboardForwardAddress address={address} className="w-[min(26rem,calc(100vw-7rem))]" />,
+})
+
 export const dashboardThreadsUnasked = (need: DashboardThreadNeed): DataTableSlot => ({
   ...DASHBOARD_NO_MATCHES(),
   title: DASHBOARD_THREAD_NEED_COPY[need].title(),
@@ -99,7 +107,11 @@ export const DASHBOARD_DRAFT_COLUMNS = (): DataColumn<DashboardDraftItem>[] => [
     cell: (row) => (
       <>
         <span className="text-foreground">{row.subject}</span>
-        {row.snippet ? <span className="ml-2">{row.snippet}</span> : null}
+        {row.snippet ? (
+          <span data-private className="ml-2">
+            {row.snippet}
+          </span>
+        ) : null}
       </>
     ),
   },

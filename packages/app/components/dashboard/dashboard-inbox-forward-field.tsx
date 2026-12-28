@@ -1,0 +1,25 @@
+import type { DashboardInboxForwardFieldProps } from '@/types/interfaces/dashboard-inboxes'
+import { m } from '@repo/messages/paraglide/messages'
+import { SwitchField } from '@repo/ui/components/switch-field'
+
+export function DashboardInboxForwardField({
+  domain,
+  checked,
+  onChange,
+}: DashboardInboxForwardFieldProps) {
+  const hint = domain.sendsOnly
+    ? m['dashboard.inboxes.forwardOnlyLine']({ domain: domain.name })
+    : checked
+      ? m['dashboard.inboxes.forwardOnLine']()
+      : m['dashboard.inboxes.forwardLine']({ domain: domain.name })
+
+  return (
+    <SwitchField
+      label={m['dashboard.inboxes.forward']()}
+      hint={hint}
+      checked={checked}
+      disabled={domain.sendsOnly}
+      onCheckedChange={onChange}
+    />
+  )
+}

@@ -5,6 +5,7 @@ import {
   DASHBOARD_CHAT_FAULT_MAX,
   DASHBOARD_CHAT_INPUT_LARGE,
   DASHBOARD_CHAT_INPUT_MAX,
+  DASHBOARD_CHAT_SHOWN_MAX,
   DASHBOARD_CHAT_STEPS_MAX,
   DASHBOARD_CHAT_TITLE_MAX,
   DASHBOARD_CHAT_UNTITLED,
@@ -63,6 +64,14 @@ const chatChange = z.object({
       DASHBOARD_CHAT_INPUT_LARGE,
     )
     .describe('The input it is run with.'),
+  shown: z
+    .record(z.string(), z.unknown())
+    .refine(
+      (shown) => JSON.stringify(shown).length <= DASHBOARD_CHAT_SHOWN_MAX,
+      DASHBOARD_CHAT_INPUT_LARGE,
+    )
+    .optional()
+    .describe('What the proposal showed beside its input, such as who an email goes to.'),
   batch: z
     .array(z.record(z.string(), z.unknown()))
     .max(DASHBOARD_ASK_BATCH_MAX)

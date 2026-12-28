@@ -37,6 +37,7 @@ export interface DashboardAskChange {
   description: string
   effect: DashboardEffect
   input: Record<string, unknown>
+  shown?: Record<string, unknown>
   batch?: Record<string, unknown>[]
   state: DashboardAskChangeState
   fault?: string

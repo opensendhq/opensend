@@ -82,7 +82,11 @@ import type {
 import type { TimeRange } from '#api/types/types/ranges'
 import type { ExecutionContext } from 'hono'
 import type { z, ZodTypeAny } from 'zod'
-import type { DashboardToolHints, DashboardToolWording } from '#api/types/interfaces/dashboard-surfaces'
+import type {
+  DashboardToolHints,
+  DashboardToolPreview,
+  DashboardToolWording,
+} from '#api/types/interfaces/dashboard-surfaces'
 import type { DashboardTwoFactorPerson } from '#api/types/interfaces/dashboard-two-factor'
 import type { DashboardTwoFactorCheck } from '#api/types/types/dashboard-two-factor'
 import type { DashboardTopicalBody } from '#api/types/interfaces/dashboard-email-topics'
@@ -731,6 +735,11 @@ export interface DashboardRowMatch {
   search?: string
   since?: number
   until?: number
+  atMost?: Record<string, number>
+}
+
+export interface DashboardRowsWanted extends DashboardRowMatch {
+  without?: readonly string[]
 }
 
 export interface DashboardRowCount {
@@ -743,7 +752,7 @@ export interface DashboardRowNewest {
   id: string
 }
 
-export interface DashboardQuery extends DashboardRowMatch {
+export interface DashboardQuery extends DashboardRowsWanted {
   limit: number
   offset: number
   oldestFirst?: boolean
@@ -876,6 +885,7 @@ export interface DashboardStore {
     before: number,
     until: number,
     limit: number,
+    step?: string,
   ): Promise<DashboardRows[Name][]>
   adjust<Name extends DashboardCollection>(
     collection: Name,
@@ -905,6 +915,11 @@ export interface DashboardStore {
   removeWorkspace(workspaceId: string): Promise<number>
   removeMatching(collection: DashboardCollection, field: string, value: string): Promise<number>
   removeWhere(collection: DashboardCollection, match: DashboardRowMatch): Promise<number>
+  adjustWhere(
+    collection: DashboardCollection,
+    match: DashboardRowMatch,
+    change: DashboardAdjustment,
+  ): Promise<number>
 }
 
 export interface DashboardTransportResult {
@@ -991,6 +1006,7 @@ export interface DashboardPorts {
   statistics: DashboardStatisticsPort | null
   mail: ((mail: DashboardSystemMail) => Promise<DashboardTransportResult>) | null
   support: string | null
+  forwardingDomain: string | null
   deliverMany:
     | ((
         batch: DashboardOutgoing[],
@@ -1011,6 +1027,7 @@ export interface DashboardPorts {
   sign: (value: string) => Promise<string>
   post: (url: string, body: string, headers: Record<string, string>) => Promise<DashboardPostResult>
   queuesWebhooks: boolean
+  webhooksAfter?: DashboardDefer
   read: (url: string, headers: Record<string, string>) => Promise<DashboardReadResult>
   download: (url: string) => Promise<DashboardDownload>
   downloadFile: DashboardFileFetch
@@ -1213,6 +1230,10 @@ export interface DashboardMethodSpec<Input extends ZodTypeAny, Output extends Zo
   hints?: Partial<DashboardToolHints>
   asTool?: Partial<DashboardToolWording>
   asToolCheck?: (context: DashboardContext, input: z.output<Input>) => Promise<void>
+  asToolPreview?: (
+    context: DashboardContext,
+    input: z.output<Input>,
+  ) => Promise<DashboardToolPreview>
   http: DashboardMethodHttp
   input: Input
   output: Output
@@ -1290,6 +1311,7 @@ export interface DashboardSqlStatements {
   UPSERT: string
   INSERT_NEW: string
   CLAIM_DUE: string
+  CLAIM_STEP: string
   CLAIM_RETRY: string
   CREATE_OR: string
   CHANGE: string
@@ -1304,6 +1326,9 @@ export interface DashboardSqlStatements {
   REMOVE_MATCHING: string
   REMOVE_OLD: string
   ROWS: string
+  ROWS_WITHOUT: string
+  ROWS_WITHOUT_FROM: string
+  WHERE: string
   COUNT: string
   EACH: string
   EACH_COUNT: string
@@ -1521,6 +1546,7 @@ export interface DashboardEnv {
   OPENEMAIL_API_URL?: string
   MAIL_FROM?: string
   SUPPORT_EMAIL?: string
+  FORWARDING_DOMAIN?: string
   SMTP_HOST?: string
   TURNSTILE_SITE_KEY?: string
   TURNSTILE_SECRET_KEY?: string

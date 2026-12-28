@@ -16,12 +16,8 @@ import {
   SHARE_PICTURES_READY,
 } from '@/constants/scripts'
 import { SYSTEM_PATHS } from '@/constants/system-paths'
-import { openHeadlessBrowser } from '@/lib/headless-browser'
-import type {
-  BlogCoverBox,
-  HeadlessBrowser,
-  HeadlessBrowserValue,
-} from '@/types/interfaces/scripts'
+import { openHeadlessBrowser, pageValue, pageWalked } from '@/lib/headless-browser'
+import type { BlogCoverBox, HeadlessBrowser } from '@/types/interfaces/scripts'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { fillPath } from '@repo/api/constants/paths'
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -46,11 +42,6 @@ if (!origin) {
 const sheet = `${origin}${APP_PATHS.SHARE_SHEET}`
 const publicFile = (path: string): string => join(appDir, SYSTEM_PATHS.PUBLIC_DIR, path)
 
-const read = async (browser: HeadlessBrowser, expression: string): Promise<unknown> => {
-  const reply = await browser.send('Runtime.evaluate', { expression, returnByValue: true })
-  return (reply.result as HeadlessBrowserValue | undefined)?.value
-}
-
 const boxesOf = async (browser: HeadlessBrowser): Promise<BlogCoverBox[]> => {
   await browser.send('Emulation.setDeviceMetricsOverride', {
     ...BLOG_COVERS_VIEW,
@@ -62,7 +53,7 @@ const boxesOf = async (browser: HeadlessBrowser): Promise<BlogCoverBox[]> => {
   let shown = 0
 
   while (Date.now() - begun < BLOG_COVERS_WAIT_MS) {
-    shown = Number(await read(browser, SHARE_PICTURES_READY).catch(() => 0))
+    shown = Number(await pageValue(browser, SHARE_PICTURES_READY).catch(() => 0))
     if (shown > 0) break
     await Bun.sleep(BLOG_COVERS_POLL_MS)
   }
@@ -71,8 +62,9 @@ const boxesOf = async (browser: HeadlessBrowser): Promise<BlogCoverBox[]> => {
     throw new Error(`${sheet} shows no pictures. Is the site running there? Start it with bun run dev.`)
   }
 
+  await pageWalked(browser)
   await Bun.sleep(BLOG_COVERS_SETTLE_MS)
-  return JSON.parse(String(await read(browser, SHARE_PICTURES_BOXES)))
+  return JSON.parse(String(await pageValue(browser, SHARE_PICTURES_BOXES)))
 }
 
 const drawAll = async (): Promise<string[]> => {

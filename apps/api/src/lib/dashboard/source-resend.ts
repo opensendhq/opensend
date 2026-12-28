@@ -406,7 +406,8 @@ export const resendSource = (
         fillPath(RESEND_API_PATHS.INBOX_LABELS, { id }),
       )
       const agent = await read<ResendInboxAgentWire>(fillPath(RESEND_API_PATHS.INBOX_AGENT, { id }))
-      return resendInboxSettingsOf(labels?.data, agent)
+      const inbox = await read<ResendInboxWire>(fillPath(RESEND_API_PATHS.INBOX, { id }))
+      return resendInboxSettingsOf(labels?.data, agent, inbox)
     },
   }
 }

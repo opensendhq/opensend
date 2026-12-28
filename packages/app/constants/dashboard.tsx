@@ -1,4 +1,5 @@
 import { DashboardRecordValue } from '@/components/dashboard/dashboard-record-value'
+import { DashboardSender } from '@/components/dashboard/dashboard-sender'
 import type { DesignSystemOption } from '@/types/interfaces/design-system'
 import type { DesignSystemDashboardScreen, DashboardDomainItem, DashboardKey, DashboardLog, DashboardPanels, DashboardReceivedRow, DashboardRecord, DashboardScreens, DashboardSettingsTabs } from '@/types/interfaces/dashboard'
 import type { DashboardAppPath, DashboardScreen, DashboardSettingsTab } from '@/types/types/dashboard'
@@ -437,7 +438,8 @@ export const DASHBOARD_RECEIVED_COLUMNS = (): DataColumn<DashboardReceivedRow>[]
     id: 'from',
     header: m['dashboard.main.receivedColumns.from.header'](),
     kind: DATA_CELL_KINDS.PRIMARY,
-    cell: (row) => row.from,
+    width: 'w-full max-w-0 @md:w-[36%]',
+    cell: (row) => <DashboardSender person={row.from} />,
   },
   {
     id: 'to',
