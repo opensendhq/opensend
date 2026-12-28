@@ -89,8 +89,7 @@ replaces the plain text of the template.
 
 `headers`: Extra headers for the message, by name. Up to 20, and not the ones the
 platform writes itself. `In-Reply-To` and `References` join the email to the one it
-answers. The platform our cloud sends through does not take those two yet, so there
-the email goes out without them.
+answers.
 
 `tags`: Labels of your own for the email, by name, such as `{ "campaign": "welcome"
 }`. Up to 10, and each name and value is 1 to 256 letters, digits, `_` or `-`. They
@@ -276,8 +275,7 @@ replaces the plain text of the template.
 
 `headers`: Extra headers for the message, by name. Up to 20, and not the ones the
 platform writes itself. `In-Reply-To` and `References` join the email to the one it
-answers. The platform our cloud sends through does not take those two yet, so there
-the email goes out without them.
+answers.
 
 `tags`: Labels of your own for the email, by name, such as `{ "campaign": "welcome"
 }`. Up to 10, and each name and value is 1 to 256 letters, digits, `_` or `-`. They
@@ -376,8 +374,87 @@ EmailsCancelOutput = EmailsSendOutput
 """What emails.cancel answers with."""
 
 
-EmailsGetOutput = EmailsSendOutput
-"""What emails.get answers with."""
+EmailsGetOutput = TypedDict(
+    "EmailsGetOutput",
+    {
+        "object": Literal["email"],
+        "id": str,
+        "from": str,
+        "to": list[str],
+        "subject": str,
+        "status": Literal["queued", "sent", "delivered", "delayed", "bounced", "opened", "clicked", "complained", "failed", "scheduled", "canceled"],
+        "mode": Literal["live", "test"],
+        "domain": str,
+        "cc": list[str],
+        "bcc": list[str],
+        "replyTo": str | None,
+        "topicId": str | None,
+        "scheduledAt": str | None,
+        "createdAt": str,
+        "html": str | None,
+        "text": str | None,
+        "headers": dict[str, str],
+        "tags": dict[str, str],
+        "attachments": list[EmailsSendOutputAttachments],
+        "templateId": str | None,
+        "automation": EmailsSendOutputAutomation | None,
+        "events": list[EmailsSendOutputEvents],
+        "threadId": str | None,
+    },
+)
+"""What emails.get answers with.
+
+`id`: The id of the email.
+
+`from`: The sender.
+
+`to`: Who the email is for.
+
+`subject`: The subject line.
+
+`status`: Where the email is: `scheduled`, `queued`, `sent`, `delivered`, `delayed`,
+`bounced`, `complained`, `failed` or `canceled`, and `opened` or `clicked` once the
+recipient acts.
+
+`mode`: `live` for a real email. `test` for an email of the sandbox: it was sent with
+a test key or to test addresses, nothing left the service and what happened to it is
+simulated.
+
+`domain`: The domain it was sent from.
+
+`cc`: Who got a copy.
+
+`bcc`: Who got a copy without the others seeing.
+
+`replyTo`: The address replies go to, or `null`.
+
+`topicId`: The id of the topic it was sent on, or `null`. On a topic, `to`, `cc` and
+`bcc` hold the addresses that get it, or everyone you named when the email is
+`failed` because nobody in `to` does.
+
+`scheduledAt`: When it is due to be sent, or `null` for an email sent at once.
+
+`createdAt`: When the API accepted the email.
+
+`html`: The message as HTML, or `null`.
+
+`text`: The message as plain text, or `null`.
+
+`headers`: The extra headers you sent, by name.
+
+`tags`: The tags you sent, by name.
+
+`attachments`: The files that were attached. Their content is not kept.
+
+`templateId`: The id of the template it was built from, or `null`.
+
+`automation`: The automation run that sent it, or `null` for an email you sent
+yourself.
+
+`events`: What has happened to the email, oldest first.
+
+`threadId`: The id of the thread the email is in, or `null` when no inbox has it.
+"""
 
 
 EmailsListInput = TypedDict(
@@ -1301,7 +1378,7 @@ class BroadcastsListOutput(TypedDict):
 class BroadcastsRemoveOutput(TypedDict):
     """What broadcasts.remove answers with."""
 
-    object: Literal["list", "email", "broadcast", "audience", "template", "template_version", "automation_version", "template_starter", "automation", "metrics", "domain", "api_key", "webhook", "log", "workspace", "member", "method", "account", "inbound_email", "webhook_delivery", "contact", "plan", "checkout", "invoice", "ask_answer", "suppression", "chat", "automation_run", "event", "event_receipt", "import", "import_inventory", "topic", "contact_property", "image", "server", "statistics", "attachment", "dns_connection", "dns_connection_start", "domain_dns", "domain_publish"]
+    object: Literal["list", "email", "broadcast", "audience", "template", "template_version", "automation_version", "template_starter", "automation", "metrics", "domain", "api_key", "webhook", "log", "workspace", "member", "method", "account", "inbound_email", "webhook_delivery", "contact", "plan", "checkout", "invoice", "ask_answer", "suppression", "chat", "automation_run", "event", "event_receipt", "import", "import_inventory", "topic", "contact_property", "image", "server", "statistics", "attachment", "dns_connection", "dns_connection_start", "domain_dns", "domain_publish", "inbox", "inbox_label", "thread", "thread_email", "note", "draft", "draft_text"]
     """What kind of thing was removed."""
     id: str
     """The id of what was removed."""
@@ -4036,8 +4113,8 @@ class DomainsCreateOutput(TypedDict):
     name: str
     """The domain name, such as `mail.example.com`."""
     status: Literal["pending", "verified", "failed"]
-    """Where verification stands: `pending` until every record is found, `verified`
-    after that, `failed` when a record is wrong.
+    """Where verification stands: `pending` until the records for sending are found,
+    `verified` once the domain can send, `failed` when the platform refused it.
     """
     region: Literal["us-east-1", "eu-west-1", "ap-northeast-1"]
     """The region kept on the domain. It does not change how mail is sent."""
@@ -4312,8 +4389,8 @@ class DomainsPublishOutputDomain(TypedDict):
     name: str
     """The domain name, such as `mail.example.com`."""
     status: Literal["pending", "verified", "failed"]
-    """Where verification stands: `pending` until every record is found, `verified`
-    after that, `failed` when a record is wrong.
+    """Where verification stands: `pending` until the records for sending are found,
+    `verified` once the domain can send, `failed` when the platform refused it.
     """
     region: Literal["us-east-1", "eu-west-1", "ap-northeast-1"]
     """The region kept on the domain. It does not change how mail is sent."""
@@ -4506,7 +4583,7 @@ class WebhooksCreateInput(TypedDict, total=False):
 
     url: Required[str]
     """A public `https://` address of yours that takes a POST."""
-    events: list[Literal["email.sent", "email.delivered", "email.delayed", "email.bounced", "email.opened", "email.clicked", "email.complained", "email.failed", "email.received", "email.scheduled", "email.canceled", "automation.entered", "automation.finished", "automation.step", "contact.created", "contact.updated", "contact.deleted", "contact.topics.updated", "topic.created", "topic.updated", "topic.deleted", "domain.created", "domain.updated", "domain.deleted", "suppression.added", "suppression.removed"]]
+    events: list[Literal["email.sent", "email.delivered", "email.delayed", "email.bounced", "email.opened", "email.clicked", "email.complained", "email.failed", "email.received", "email.scheduled", "email.canceled", "automation.entered", "automation.finished", "automation.step", "contact.created", "contact.updated", "contact.deleted", "contact.topics.updated", "topic.created", "topic.updated", "topic.deleted", "domain.created", "domain.updated", "domain.deleted", "suppression.added", "suppression.removed", "inbox.created", "inbox.updated", "inbox.deleted", "inbox.thread.created", "inbox.thread.folder.updated", "inbox.thread.labels.updated", "inbox.thread.assigned", "inbox.thread.unassigned", "inbox.email.received", "inbox.email.sent", "inbox.draft.created", "inbox.draft.updated", "inbox.draft.deleted", "inbox.draft.sent"]]
     """The events to be told about. Without it the webhook gets every event."""
     format: Literal["native", "resend"]
     """How an event is written and signed. `resend` sends the `svix-id`,
@@ -4527,7 +4604,7 @@ class WebhooksCreateOutput(TypedDict):
     """The id of the webhook."""
     url: str
     """The address events are posted to."""
-    events: list[Literal["email.sent", "email.delivered", "email.delayed", "email.bounced", "email.opened", "email.clicked", "email.complained", "email.failed", "email.received", "email.scheduled", "email.canceled", "automation.entered", "automation.finished", "automation.step", "contact.created", "contact.updated", "contact.deleted", "contact.topics.updated", "topic.created", "topic.updated", "topic.deleted", "domain.created", "domain.updated", "domain.deleted", "suppression.added", "suppression.removed"]]
+    events: list[Literal["email.sent", "email.delivered", "email.delayed", "email.bounced", "email.opened", "email.clicked", "email.complained", "email.failed", "email.received", "email.scheduled", "email.canceled", "automation.entered", "automation.finished", "automation.step", "contact.created", "contact.updated", "contact.deleted", "contact.topics.updated", "topic.created", "topic.updated", "topic.deleted", "domain.created", "domain.updated", "domain.deleted", "suppression.added", "suppression.removed", "inbox.created", "inbox.updated", "inbox.deleted", "inbox.thread.created", "inbox.thread.folder.updated", "inbox.thread.labels.updated", "inbox.thread.assigned", "inbox.thread.unassigned", "inbox.email.received", "inbox.email.sent", "inbox.draft.created", "inbox.draft.updated", "inbox.draft.deleted", "inbox.draft.sent"]]
     """The events it is told about."""
     status: Literal["enabled", "disabled"]
     """`enabled` while events are posted to it, `disabled` when it is switched off."""
@@ -4577,7 +4654,7 @@ class WebhooksListOutputData(TypedDict):
     """The id of the webhook."""
     url: str
     """The address events are posted to."""
-    events: list[Literal["email.sent", "email.delivered", "email.delayed", "email.bounced", "email.opened", "email.clicked", "email.complained", "email.failed", "email.received", "email.scheduled", "email.canceled", "automation.entered", "automation.finished", "automation.step", "contact.created", "contact.updated", "contact.deleted", "contact.topics.updated", "topic.created", "topic.updated", "topic.deleted", "domain.created", "domain.updated", "domain.deleted", "suppression.added", "suppression.removed"]]
+    events: list[Literal["email.sent", "email.delivered", "email.delayed", "email.bounced", "email.opened", "email.clicked", "email.complained", "email.failed", "email.received", "email.scheduled", "email.canceled", "automation.entered", "automation.finished", "automation.step", "contact.created", "contact.updated", "contact.deleted", "contact.topics.updated", "topic.created", "topic.updated", "topic.deleted", "domain.created", "domain.updated", "domain.deleted", "suppression.added", "suppression.removed", "inbox.created", "inbox.updated", "inbox.deleted", "inbox.thread.created", "inbox.thread.folder.updated", "inbox.thread.labels.updated", "inbox.thread.assigned", "inbox.thread.unassigned", "inbox.email.received", "inbox.email.sent", "inbox.draft.created", "inbox.draft.updated", "inbox.draft.deleted", "inbox.draft.sent"]]
     """The events it is told about."""
     status: Literal["enabled", "disabled"]
     """`enabled` while events are posted to it, `disabled` when it is switched off."""
@@ -4612,7 +4689,7 @@ class WebhooksUpdateInput(TypedDict, total=False):
 
     url: str
     """A new address."""
-    events: list[Literal["email.sent", "email.delivered", "email.delayed", "email.bounced", "email.opened", "email.clicked", "email.complained", "email.failed", "email.received", "email.scheduled", "email.canceled", "automation.entered", "automation.finished", "automation.step", "contact.created", "contact.updated", "contact.deleted", "contact.topics.updated", "topic.created", "topic.updated", "topic.deleted", "domain.created", "domain.updated", "domain.deleted", "suppression.added", "suppression.removed"]]
+    events: list[Literal["email.sent", "email.delivered", "email.delayed", "email.bounced", "email.opened", "email.clicked", "email.complained", "email.failed", "email.received", "email.scheduled", "email.canceled", "automation.entered", "automation.finished", "automation.step", "contact.created", "contact.updated", "contact.deleted", "contact.topics.updated", "topic.created", "topic.updated", "topic.deleted", "domain.created", "domain.updated", "domain.deleted", "suppression.added", "suppression.removed", "inbox.created", "inbox.updated", "inbox.deleted", "inbox.thread.created", "inbox.thread.folder.updated", "inbox.thread.labels.updated", "inbox.thread.assigned", "inbox.thread.unassigned", "inbox.email.received", "inbox.email.sent", "inbox.draft.created", "inbox.draft.updated", "inbox.draft.deleted", "inbox.draft.sent"]]
     """The events to be told about from now on."""
     status: Literal["enabled", "disabled"]
     """`enabled` to post events, `disabled` to stop."""
@@ -4636,7 +4713,7 @@ class WebhooksTestOutput(TypedDict):
     """The id of the delivery."""
     webhookId: str
     """The id of the webhook it was for."""
-    type: Literal["email.sent", "email.delivered", "email.delayed", "email.bounced", "email.opened", "email.clicked", "email.complained", "email.failed", "email.received", "email.scheduled", "email.canceled", "automation.entered", "automation.finished", "automation.step", "contact.created", "contact.updated", "contact.deleted", "contact.topics.updated", "topic.created", "topic.updated", "topic.deleted", "domain.created", "domain.updated", "domain.deleted", "suppression.added", "suppression.removed"]
+    type: Literal["email.sent", "email.delivered", "email.delayed", "email.bounced", "email.opened", "email.clicked", "email.complained", "email.failed", "email.received", "email.scheduled", "email.canceled", "automation.entered", "automation.finished", "automation.step", "contact.created", "contact.updated", "contact.deleted", "contact.topics.updated", "topic.created", "topic.updated", "topic.deleted", "domain.created", "domain.updated", "domain.deleted", "suppression.added", "suppression.removed", "inbox.created", "inbox.updated", "inbox.deleted", "inbox.thread.created", "inbox.thread.folder.updated", "inbox.thread.labels.updated", "inbox.thread.assigned", "inbox.thread.unassigned", "inbox.email.received", "inbox.email.sent", "inbox.draft.created", "inbox.draft.updated", "inbox.draft.deleted", "inbox.draft.sent"]
     """The event that was posted."""
     state: Literal["pending", "delivered", "failed"]
     """`pending` while it is still being tried, `delivered` once your address answered
@@ -4693,7 +4770,7 @@ class ImportsInspectInput(TypedDict):
 
 
 class ImportsInspectOutputResources(TypedDict):
-    resource: Literal["domains", "suppressions", "audiences", "contacts", "templates", "broadcasts", "webhooks", "api_keys", "topics", "contact_properties", "automations", "events"]
+    resource: Literal["domains", "suppressions", "audiences", "contacts", "templates", "broadcasts", "webhooks", "api_keys", "topics", "contact_properties", "automations", "events", "inboxes"]
     """What was counted."""
     count: int
     """How many the first page holds, up to 100."""
@@ -4726,10 +4803,10 @@ class ImportsCreateInput(TypedDict, total=False):
     """A key of the other account with full access. At Resend it starts with `re_`. It
     is used to read, never to send or to change anything there.
     """
-    resources: list[Literal["domains", "suppressions", "audiences", "contacts", "templates", "broadcasts", "webhooks", "api_keys", "topics", "contact_properties", "automations", "events"]]
-    """What to bring over: any of `domains`, `suppressions`, `audiences`, `contacts`,
-    `contact_properties`, `topics`, `templates`, `broadcasts`, `webhooks`, `events`,
-    `automations` and `api_keys`. Without it, all of them.
+    resources: list[Literal["domains", "suppressions", "audiences", "contacts", "templates", "broadcasts", "webhooks", "api_keys", "topics", "contact_properties", "automations", "events", "inboxes"]]
+    """What to bring over: any of `domains`, `inboxes`, `suppressions`, `audiences`,
+    `contacts`, `contact_properties`, `topics`, `templates`, `broadcasts`,
+    `webhooks`, `events`, `automations` and `api_keys`. Without it, all of them.
     """
 
 
@@ -4745,8 +4822,8 @@ class ImportsCreateOutputReportNotes(TypedDict):
 
 
 class ImportsCreateOutputReport(TypedDict):
-    resource: Literal["domains", "suppressions", "audiences", "contacts", "templates", "broadcasts", "webhooks", "api_keys", "topics", "contact_properties", "automations", "events"]
-    """What was read: `domains`, `suppressions`, `audiences`, `contacts`,
+    resource: Literal["domains", "suppressions", "audiences", "contacts", "templates", "broadcasts", "webhooks", "api_keys", "topics", "contact_properties", "automations", "events", "inboxes"]
+    """What was read: `domains`, `inboxes`, `suppressions`, `audiences`, `contacts`,
     `contact_properties`, `topics`, `templates`, `broadcasts`, `webhooks`, `events`,
     `automations` or `api_keys`.
     """
@@ -4776,9 +4853,9 @@ class ImportsCreateOutput(TypedDict):
     """Where it stands: `queued` before it starts, `running` while it reads, then
     `completed`, `failed` or `canceled`.
     """
-    resources: list[Literal["domains", "suppressions", "audiences", "contacts", "templates", "broadcasts", "webhooks", "api_keys", "topics", "contact_properties", "automations", "events"]]
+    resources: list[Literal["domains", "suppressions", "audiences", "contacts", "templates", "broadcasts", "webhooks", "api_keys", "topics", "contact_properties", "automations", "events", "inboxes"]]
     """What was asked for, in the order it is done."""
-    step: Literal["domains", "suppressions", "audiences", "contacts", "templates", "broadcasts", "webhooks", "api_keys", "topics", "contact_properties", "automations", "events"] | None
+    step: Literal["domains", "suppressions", "audiences", "contacts", "templates", "broadcasts", "webhooks", "api_keys", "topics", "contact_properties", "automations", "events", "inboxes"] | None
     """What is being read right now, or `null`."""
     report: list[ImportsCreateOutputReport]
     """One entry for each thing that was asked for, with what came over and what did
@@ -5507,6 +5584,7 @@ InboundGetOutput = TypedDict(
         "truncated": bool,
         "bodyReason": str | None,
         "messageId": str,
+        "threadId": str | None,
     },
 )
 """What inbound.get answers with.
@@ -5547,6 +5625,8 @@ as a sign-in code: its subject is masked, and only the person it was sent to can
 it, signed in to the dashboard. `null` when the message was kept.
 
 `messageId`: The `Message-ID` header of the message.
+
+`threadId`: The id of the thread the email is in, or `null` when no inbox has it.
 """
 
 
@@ -5624,12 +5704,1099 @@ class InboundUpdateInput(TypedDict):
     """
 
 
-InboundUpdateOutput = InboundGetOutput
-"""What inbound.update answers with."""
+InboundUpdateOutput = TypedDict(
+    "InboundUpdateOutput",
+    {
+        "object": Literal["inbound_email"],
+        "id": str,
+        "from": str,
+        "fromName": str | None,
+        "to": str,
+        "subject": str,
+        "domain": str,
+        "spam": bool,
+        "size": int,
+        "attachments": int,
+        "files": list[InboundListOutputDataFiles],
+        "createdAt": str,
+        "text": str | None,
+        "html": str | None,
+        "truncated": bool,
+        "bodyReason": str | None,
+        "messageId": str,
+    },
+)
+"""What inbound.update answers with.
+
+`id`: The id of the received email.
+
+`from`: The address it came from.
+
+`fromName`: The name of the sender, or `null` when the message gave none.
+
+`to`: The address it was sent to, on one of your domains.
+
+`subject`: The subject line.
+
+`domain`: The domain of yours that received it.
+
+`spam`: Whether it was judged to be spam.
+
+`size`: The size of the whole message in bytes.
+
+`attachments`: How many files were attached.
+
+`files`: The attached files. `inbound.attachments` answers a link to download each
+one.
+
+`createdAt`: When it arrived.
+
+`text`: The message as plain text, or `null`.
+
+`html`: The message as HTML, or `null`.
+
+`truncated`: Whether the message was too long to keep whole.
+
+`bodyReason`: Why `text` and `html` are both `null`, in words. Either the storage of
+the plan was full when it arrived, and the sender, the recipient, the subject and the
+files are kept as always. Or it is an email from OpenSend with a secret in it, such
+as a sign-in code: its subject is masked, and only the person it was sent to can read
+it, signed in to the dashboard. `null` when the message was kept.
+
+`messageId`: The `Message-ID` header of the message.
+"""
 
 
 InboundRemoveOutput = BroadcastsRemoveOutput
 """What inbound.remove answers with."""
+
+
+class InboxesCreateInput(TypedDict, total=False):
+    """What inboxes.create takes."""
+
+    address: Required[str]
+    """The address, such as `support@example.com`, on a verified domain of the
+    workspace.
+    """
+    name: str
+    """What your team calls it, 64 characters at most. Without it, the address."""
+    fromName: str
+    """The name readers see beside the address, such as `Acme Support`."""
+
+
+class InboxesCreateOutputLabels(TypedDict):
+    object: Literal["inbox_label"]
+    id: str
+    """The id of the label."""
+    name: str
+    """The name of the label."""
+    color: str
+    """Its colour, as a hex colour such as `#2563EB`."""
+    createdAt: str
+    """When the label was made."""
+
+
+class InboxesCreateOutputAgent(TypedDict):
+    """The agent of the inbox, which sorts new mail and drafts answers."""
+
+    instructions: str | None
+    """What the agent was told about handling the mail of this inbox, or `null`."""
+    tone: Literal["concise_professional", "concise_casual", "expanded_professional", "expanded_casual"] | None
+    """How its drafts sound, or `null` when that is left to it."""
+    actions: list[Literal["draft_reply", "forward_thread", "add_labels", "assign_thread", "mark_as_spam", "archive", "move_to_trash"]]
+    """What it may do. It works once it has instructions and at least one action."""
+
+
+class InboxesCreateOutput(TypedDict):
+    """What inboxes.create answers with."""
+
+    object: Literal["inbox"]
+    id: str
+    """The id of the inbox."""
+    address: str
+    """The address it receives at and answers from."""
+    name: str
+    """What your team calls it. The address, until you name it."""
+    fromName: str | None
+    """The name readers see beside the address on mail from it, or `null`."""
+    unread: int
+    """How many threads of its Inbox folder are unread."""
+    lastReceivedAt: str | None
+    """When mail that is not spam last arrived, or `null` if none has."""
+    createdAt: str
+    """When the inbox was made."""
+    updatedAt: str
+    """When its name, sender name, labels or agent last changed."""
+    domainId: str | None
+    """The id of the domain its address is on, or `null` once that domain is gone."""
+    receiving: bool
+    """Whether mail to it arrives here, which the MX record of its domain decides."""
+    drafts: int
+    """How many drafts wait to be sent."""
+    labels: list[InboxesCreateOutputLabels]
+    """The labels its threads can have, oldest first."""
+    agent: InboxesCreateOutputAgent
+    """The agent of the inbox, which sorts new mail and drafts answers."""
+
+
+InboxesListInput = EventsListInput
+"""What inboxes.list takes."""
+
+
+class InboxesListOutputData(TypedDict):
+    object: Literal["inbox"]
+    id: str
+    """The id of the inbox."""
+    address: str
+    """The address it receives at and answers from."""
+    name: str
+    """What your team calls it. The address, until you name it."""
+    fromName: str | None
+    """The name readers see beside the address on mail from it, or `null`."""
+    unread: int
+    """How many threads of its Inbox folder are unread."""
+    lastReceivedAt: str | None
+    """When mail that is not spam last arrived, or `null` if none has."""
+    createdAt: str
+    """When the inbox was made."""
+    updatedAt: str
+    """When its name, sender name, labels or agent last changed."""
+
+
+class InboxesListOutput(TypedDict):
+    """What inboxes.list answers with."""
+
+    object: Literal["list"]
+    data: list[InboxesListOutputData]
+    """The items on this page."""
+    total: int
+    """How many items match in all, on every page together."""
+    hasMore: bool
+    """Whether more items follow this page."""
+
+
+InboxesGetOutput = InboxesCreateOutput
+"""What inboxes.get answers with."""
+
+
+class InboxesUpdateInputAgent(TypedDict, total=False):
+    """The agent that sorts new mail and drafts answers, a language model reached
+    through OpenRouter in the hosted service. It sends nothing. What you leave out
+    stays as it is.
+    """
+
+    instructions: str | None
+    """What to do with new mail, in your own words, 4,000 characters at most. `null`
+    turns the agent off.
+    """
+    tone: Literal["concise_professional", "concise_casual", "expanded_professional", "expanded_casual"] | None
+    """How its drafts sound. `null` leaves that to it."""
+    actions: list[Literal["draft_reply", "forward_thread", "add_labels", "assign_thread", "mark_as_spam", "archive", "move_to_trash"]]
+    """Everything it may do. It never sends: an answer or a forward waits as a draft. An
+    empty list turns it off.
+    """
+
+
+class InboxesUpdateInput(TypedDict, total=False):
+    """What inboxes.update takes after the id."""
+
+    name: str
+    """What your team calls it, 64 characters at most."""
+    fromName: str | None
+    """The name readers see beside the address. `null` leaves only the address."""
+    agent: InboxesUpdateInputAgent
+    """The agent that sorts new mail and drafts answers, a language model reached
+    through OpenRouter in the hosted service. It sends nothing. What you leave out
+    stays as it is.
+    """
+
+
+InboxesUpdateOutput = InboxesCreateOutput
+"""What inboxes.update answers with."""
+
+
+InboxesRemoveOutput = BroadcastsRemoveOutput
+"""What inboxes.remove answers with."""
+
+
+class LabelsCreateInput(TypedDict):
+    """What labels.create takes after the id."""
+
+    name: str
+    """The name of the label, 64 characters at most. No two labels share one."""
+    color: NotRequired[str]
+    """Its colour, as a hex colour such as `#2563EB`. Without it one is picked."""
+
+
+LabelsCreateOutput = InboxesCreateOutputLabels
+"""What labels.create answers with."""
+
+
+class LabelsUpdateInput(TypedDict, total=False):
+    """What labels.update takes after the id."""
+
+    label: Required[str]
+    """The id of the label."""
+    name: str
+    """The new name."""
+    color: str
+    """The new colour, as a hex colour such as `#2563EB`."""
+
+
+LabelsUpdateOutput = InboxesCreateOutputLabels
+"""What labels.update answers with."""
+
+
+class LabelsRemoveInput(TypedDict):
+    """What labels.remove takes after the id."""
+
+    label: str
+    """The id of the label."""
+
+
+LabelsRemoveOutput = BroadcastsRemoveOutput
+"""What labels.remove answers with."""
+
+
+class ThreadsListInput(TypedDict, total=False):
+    """What threads.list takes."""
+
+    q: str
+    """Words to look for in the emails of a thread. `"two words"` is a phrase and
+    `-word` leaves out. Also `from:`, `to:`, `cc:`, `bcc:`, `label:`, `in:inbox`,
+    `is:unread`, `has:attachment`, `after:2026-12-01` and `before:2026-12-31`.
+    """
+    limit: int
+    """How many items to return, from 1 to 100. Without it you get 25."""
+    offset: int
+    """How many items to skip. Use it with `limit` to read the next page."""
+    after: str
+    """The id of the last item you have. The answer starts with the item that follows
+    it, which reads a long list without skipping or repeating when it changes
+    meanwhile.
+    """
+    before: str
+    """The id of the first item you have. The answer ends with the item just before it.
+    Give this or `after`, not both.
+    """
+    inbox: str
+    """Only threads of this inbox, by its id or its address."""
+    folder: Literal["inbox", "archive", "sent", "spam", "trash"]
+    """Only this folder. `sent` has every thread you wrote in. Without it you get
+    `inbox`, or `inbox`, `archive` and `sent` once you search or filter by label or
+    assignee.
+    """
+    label: str
+    """Only threads with this label, by its id or its name."""
+    status: Literal["read", "unread"]
+    """Only threads that are `read`, or that are `unread`."""
+    assignee: str
+    """Only threads this member takes care of, by their id or address. `none` for those
+    nobody does.
+    """
+
+
+class ThreadsListOutputDataLabels(TypedDict):
+    id: str
+    """The id of the label."""
+    name: str
+    """The name of the label."""
+    color: str
+    """Its colour, as a hex colour such as `#2563EB`."""
+
+
+class ThreadsListOutputDataAssignee(TypedDict):
+    id: str
+    """The id of the member."""
+    name: str
+    """Their name."""
+    email: str
+    """Their address."""
+
+
+ThreadsListOutputData = TypedDict(
+    "ThreadsListOutputData",
+    {
+        "object": Literal["thread"],
+        "id": str,
+        "inboxId": str,
+        "subject": str,
+        "folder": Literal["inbox", "archive", "sent", "spam", "trash"],
+        "read": bool,
+        "labels": list[ThreadsListOutputDataLabels],
+        "assignee": ThreadsListOutputDataAssignee | None,
+        "from": str,
+        "to": list[str],
+        "cc": list[str],
+        "bcc": list[str],
+        "people": list[str],
+        "snippet": str,
+        "emails": int,
+        "drafts": int,
+        "hasAttachments": bool,
+        "deletesAt": str | None,
+        "createdAt": str,
+        "activeAt": str,
+        "matchedEmailId": str | None,
+    },
+)
+"""`id`: The id of the thread.
+
+`inboxId`: The id of the inbox it is in.
+
+`subject`: The subject of its first email.
+
+`folder`: Where it is: `inbox`, `archive`, `sent`, `spam` or `trash`.
+
+`read`: Whether every email in it was read.
+
+`labels`: The labels it has.
+
+`assignee`: The member who takes care of it, or `null`.
+
+`from`: Who sent its newest email, with their name when they gave one.
+
+`to`: Who its newest email was sent to.
+
+`cc`: Who got a copy of its newest email.
+
+`bcc`: Who got a hidden copy of its newest email, if you sent it.
+
+`people`: Everyone who wrote or was written to in it, apart from the inbox itself.
+
+`snippet`: How its newest email begins.
+
+`emails`: How many emails it holds.
+
+`drafts`: How many drafts wait in it.
+
+`hasAttachments`: Whether its newest email has files.
+
+`deletesAt`: When it is deleted for good, 30 days after it went to the trash. `null`
+anywhere else.
+
+`createdAt`: When its first email was sent or arrived.
+
+`activeAt`: When its newest email was sent or arrived.
+
+`matchedEmailId`: The id of the newest email in it that your search matches. `null`
+when you did not search its emails.
+"""
+
+
+class ThreadsListOutput(TypedDict):
+    """What threads.list answers with."""
+
+    object: Literal["list"]
+    data: list[ThreadsListOutputData]
+    """The items on this page."""
+    total: int
+    """How many items match in all, on every page together."""
+    hasMore: bool
+    """Whether more items follow this page."""
+
+
+class ThreadsGetOutputNotes(TypedDict):
+    object: Literal["note"]
+    id: str
+    """The id of the note."""
+    threadId: str
+    """The id of the thread it is on."""
+    text: str
+    """What it says."""
+    author: str
+    """Who wrote it: a member, or the API key that did."""
+    createdAt: str
+    """When it was written."""
+
+
+class ThreadsGetOutputOpenDraftsAttachments(TypedDict):
+    id: str
+    """The id of the file."""
+    filename: str
+    """The name of the file."""
+    mimeType: str | None
+    """Its media type, or `null` when it is not known."""
+    size: int | None
+    """Its size in bytes, or `null`."""
+    contentId: str | None
+    """The id the HTML names it by as `cid:`, or `null` when it is not shown in place.
+    """
+    downloadUrl: str | None
+    """A link that answers the file with no key, for an hour. `null` when it is not
+    kept.
+    """
+    inlineUrl: str | None
+    """A link that shows a kept PNG, JPEG, GIF or WebP file in place. `null` otherwise.
+    """
+
+
+class ThreadsGetOutputOpenDrafts(TypedDict):
+    object: Literal["draft"]
+    id: str
+    """The id of the draft."""
+    inboxId: str
+    """The id of the inbox it is sent from."""
+    threadId: str | None
+    """The id of the thread it answers or forwards, or `null` when it starts a new one.
+    """
+    emailId: str | None
+    """The id of the email it answers or forwards, or `null`."""
+    kind: Literal["new", "reply", "forward"]
+    """`new` for an email of its own, `reply` or `forward` for one in a thread."""
+    to: list[str]
+    """Who it goes to. Empty until you say."""
+    cc: list[str]
+    """Who gets a copy."""
+    bcc: list[str]
+    """Who gets a hidden copy."""
+    subject: str
+    """Its subject line. Empty until you write one."""
+    snippet: str
+    """How it begins."""
+    source: Literal["api", "dashboard", "agent", "system"]
+    """What wrote it: a person in the `dashboard`, a program over the `api`, or the
+    `agent`.
+    """
+    author: str | None
+    """Who wrote it, or `null` for the agent."""
+    sentId: str | None
+    """The id of the email it became, or `null` while it is not sent."""
+    attachments: list[ThreadsGetOutputOpenDraftsAttachments]
+    """The files it carries, each with a link when it is kept."""
+    withFiles: bool | None
+    """Whether the files of the email it forwards go along. `null` for anything but a
+    forward.
+    """
+    createdAt: str
+    """When it was started."""
+    updatedAt: str
+    """When it last changed."""
+    text: str | None
+    """Its text, or `null`."""
+    html: str | None
+    """Its HTML, or `null`."""
+
+
+ThreadsGetOutput = TypedDict(
+    "ThreadsGetOutput",
+    {
+        "object": Literal["thread"],
+        "id": str,
+        "inboxId": str,
+        "subject": str,
+        "folder": Literal["inbox", "archive", "sent", "spam", "trash"],
+        "read": bool,
+        "labels": list[ThreadsListOutputDataLabels],
+        "assignee": ThreadsListOutputDataAssignee | None,
+        "from": str,
+        "to": list[str],
+        "cc": list[str],
+        "bcc": list[str],
+        "people": list[str],
+        "snippet": str,
+        "emails": int,
+        "drafts": int,
+        "hasAttachments": bool,
+        "deletesAt": str | None,
+        "createdAt": str,
+        "activeAt": str,
+        "notes": list[ThreadsGetOutputNotes],
+        "openDrafts": list[ThreadsGetOutputOpenDrafts],
+    },
+)
+"""What threads.get answers with.
+
+`id`: The id of the thread.
+
+`inboxId`: The id of the inbox it is in.
+
+`subject`: The subject of its first email.
+
+`folder`: Where it is: `inbox`, `archive`, `sent`, `spam` or `trash`.
+
+`read`: Whether every email in it was read.
+
+`labels`: The labels it has.
+
+`assignee`: The member who takes care of it, or `null`.
+
+`from`: Who sent its newest email, with their name when they gave one.
+
+`to`: Who its newest email was sent to.
+
+`cc`: Who got a copy of its newest email.
+
+`bcc`: Who got a hidden copy of its newest email, if you sent it.
+
+`people`: Everyone who wrote or was written to in it, apart from the inbox itself.
+
+`snippet`: How its newest email begins.
+
+`emails`: How many emails it holds.
+
+`drafts`: How many drafts wait in it.
+
+`hasAttachments`: Whether its newest email has files.
+
+`deletesAt`: When it is deleted for good, 30 days after it went to the trash. `null`
+anywhere else.
+
+`createdAt`: When its first email was sent or arrived.
+
+`activeAt`: When its newest email was sent or arrived.
+
+`notes`: What your team wrote on it for each other, oldest first. No reader ever sees
+it.
+
+`openDrafts`: The drafts that wait in it, newest first.
+"""
+
+
+class ThreadsEmailsInput(TypedDict, total=False):
+    """What threads.emails takes after the id."""
+
+    limit: int
+    """How many emails to return, from 1 to 50. Without it you get 25."""
+    offset: int
+    """How many items to skip. Use it with `limit` to read the next page."""
+    after: str
+    """The id of the last item you have. The answer starts with the item that follows
+    it, which reads a long list without skipping or repeating when it changes
+    meanwhile.
+    """
+    before: str
+    """The id of the first item you have. The answer ends with the item just before it.
+    Give this or `after`, not both.
+    """
+
+
+ThreadsEmailsOutputData = TypedDict(
+    "ThreadsEmailsOutputData",
+    {
+        "object": Literal["thread_email"],
+        "id": str,
+        "threadId": str,
+        "direction": Literal["inbound", "outbound"],
+        "from": str,
+        "to": list[str],
+        "cc": list[str],
+        "bcc": list[str],
+        "replyTo": list[str],
+        "subject": str,
+        "messageId": str | None,
+        "read": bool,
+        "source": Literal["api", "dashboard", "agent", "system"],
+        "author": str | None,
+        "mode": Literal["live", "test"],
+        "attachments": list[ThreadsGetOutputOpenDraftsAttachments],
+        "createdAt": str,
+        "text": str | None,
+        "html": str | None,
+        "bodyReason": str | None,
+        "status": Literal["queued", "sent", "delivered", "delayed", "bounced", "opened", "clicked", "complained", "failed", "scheduled", "canceled"] | None,
+    },
+)
+"""`id`: The id of the email, which `inbound.get` or `emails.get` also answers to.
+
+`threadId`: The id of the thread it is in.
+
+`direction`: `inbound` for mail that arrived, `outbound` for mail sent from the
+inbox.
+
+`from`: Who sent it, with their name when they gave one.
+
+`to`: Who it was sent to.
+
+`cc`: Who got a copy.
+
+`bcc`: Who got a hidden copy. Always empty for mail that arrived.
+
+`replyTo`: Where answers to it go, when it says so.
+
+`subject`: Its subject line.
+
+`messageId`: Its `Message-ID` header, or `null` for sent mail whose header is not
+known.
+
+`read`: Whether it was read. Mail you send is.
+
+`source`: What put it here: `system` for mail that arrived, `dashboard` or `api` for
+mail a person or a program sent.
+
+`author`: Who sent it from the inbox: a member, or an API key. `null` for mail that
+arrived.
+
+`mode`: `live`, or `test` for one that went only to test addresses and so reached
+nobody.
+
+`attachments`: Its files, each with a link when it is kept.
+
+`createdAt`: When it was sent or arrived.
+
+`text`: Its text, or `null`.
+
+`html`: Its HTML, or `null`.
+
+`bodyReason`: Why there is neither text nor HTML here, in words, or `null`.
+
+`status`: How far an email you sent has got, such as `delivered`. `null` for mail
+that arrived.
+"""
+
+
+class ThreadsEmailsOutput(TypedDict):
+    """What threads.emails answers with."""
+
+    object: Literal["list"]
+    data: list[ThreadsEmailsOutputData]
+    """The items on this page."""
+    total: int
+    """How many items match in all, on every page together."""
+    hasMore: bool
+    """Whether more items follow this page."""
+
+
+class ThreadsReplyInput(TypedDict, total=False):
+    """What threads.reply takes after the id."""
+
+    email: str
+    """The id of the email of the thread it is about. Without it, the newest one you
+    received, or the newest one while you received none.
+    """
+    replyAll: bool
+    """Answers everyone on the email, not only who wrote it."""
+    cc: str | list[str]
+    """Who gets a copy: one address, or a list."""
+    bcc: str | list[str]
+    """Who gets a copy without the others seeing: one address, or a list."""
+    html: str
+    """What you write, as HTML."""
+    text: str
+    """What you write, as plain text. With `html`, or alone."""
+    headers: dict[str, str]
+    """Extra headers for the message, by name. Up to 20, and not the ones that keep it
+    in its thread.
+    """
+    subject: str
+    """The subject line. Without it, the one of the thread after `Re:`."""
+    attachments: list[EmailsSendInputAttachments]
+    """Files to attach. Up to 10, and 10 MB together."""
+    idempotencyKey: str
+    """A key of your own. A repeat with the same key within a day answers with the first
+    result and sends nothing.
+    """
+
+
+class ThreadsReplyOutputAttachments(TypedDict):
+    id: str
+    """The id of the file."""
+    filename: str
+    """The name of the file."""
+    mimeType: str | None
+    """Its media type, or `null` when it is not known."""
+    size: int | None
+    """Its size in bytes, or `null`."""
+    contentId: str | None
+    """The id the HTML names it by as `cid:`, or `null` when it is not shown in place.
+    """
+
+
+ThreadsReplyOutput = TypedDict(
+    "ThreadsReplyOutput",
+    {
+        "object": Literal["thread_email"],
+        "id": str,
+        "threadId": str,
+        "direction": Literal["inbound", "outbound"],
+        "from": str,
+        "to": list[str],
+        "cc": list[str],
+        "bcc": list[str],
+        "replyTo": list[str],
+        "subject": str,
+        "messageId": str | None,
+        "read": bool,
+        "source": Literal["api", "dashboard", "agent", "system"],
+        "author": str | None,
+        "mode": Literal["live", "test"],
+        "attachments": list[ThreadsReplyOutputAttachments],
+        "createdAt": str,
+    },
+)
+"""What threads.reply answers with.
+
+`id`: The id of the email, which `inbound.get` or `emails.get` also answers to.
+
+`threadId`: The id of the thread it is in.
+
+`direction`: `inbound` for mail that arrived, `outbound` for mail sent from the
+inbox.
+
+`from`: Who sent it, with their name when they gave one.
+
+`to`: Who it was sent to.
+
+`cc`: Who got a copy.
+
+`bcc`: Who got a hidden copy. Always empty for mail that arrived.
+
+`replyTo`: Where answers to it go, when it says so.
+
+`subject`: Its subject line.
+
+`messageId`: Its `Message-ID` header, or `null` for sent mail whose header is not
+known.
+
+`read`: Whether it was read. Mail you send is.
+
+`source`: What put it here: `system` for mail that arrived, `dashboard` or `api` for
+mail a person or a program sent.
+
+`author`: Who sent it from the inbox: a member, or an API key. `null` for mail that
+arrived.
+
+`mode`: `live`, or `test` for one that went only to test addresses and so reached
+nobody.
+
+`attachments`: Its files.
+
+`createdAt`: When it was sent or arrived.
+"""
+
+
+class ThreadsForwardInput(TypedDict, total=False):
+    """What threads.forward takes after the id."""
+
+    email: str
+    """The id of the email of the thread it is about. Without it, the newest one you
+    received, or the newest one while you received none.
+    """
+    to: Required[str | list[str]]
+    """Who it goes to: one address, or a list."""
+    cc: str | list[str]
+    """Who gets a copy: one address, or a list."""
+    bcc: str | list[str]
+    """Who gets a copy without the others seeing: one address, or a list."""
+    html: str
+    """What you write, as HTML."""
+    text: str
+    """What you write, as plain text. With `html`, or alone."""
+    headers: dict[str, str]
+    """Extra headers for the message, by name. Up to 20, and not the ones that keep it
+    in its thread.
+    """
+    subject: str
+    """The subject line. Without it, the one of the thread after `Fwd:`."""
+    withFiles: bool
+    """Whether the files of the email go along. They do unless you say `false`."""
+    attachments: list[EmailsSendInputAttachments]
+    """Files to attach. Up to 10, and 10 MB together."""
+    idempotencyKey: str
+    """A key of your own. A repeat with the same key within a day answers with the first
+    result and sends nothing.
+    """
+
+
+ThreadsForwardOutput = ThreadsReplyOutput
+"""What threads.forward answers with."""
+
+
+class ThreadsUpdateInput(TypedDict, total=False):
+    """What threads.update takes after the id."""
+
+    folder: Literal["inbox", "archive", "spam", "trash"]
+    """Where to move it. What is in the trash is deleted after 30 days."""
+    read: bool
+    """Marks every email in it as read, or as unread."""
+    labels: list[str]
+    """The labels it should have in place of those it has, by id or name."""
+    addLabels: list[str]
+    """Labels to add, by id or name."""
+    removeLabels: list[str]
+    """Labels to take off, by id or name."""
+    assignee: str | None
+    """The member who takes care of it, by their id or address. `null` for nobody."""
+
+
+ThreadsUpdateOutput = TypedDict(
+    "ThreadsUpdateOutput",
+    {
+        "object": Literal["thread"],
+        "id": str,
+        "inboxId": str,
+        "subject": str,
+        "folder": Literal["inbox", "archive", "sent", "spam", "trash"],
+        "read": bool,
+        "labels": list[ThreadsListOutputDataLabels],
+        "assignee": ThreadsListOutputDataAssignee | None,
+        "from": str,
+        "to": list[str],
+        "cc": list[str],
+        "bcc": list[str],
+        "people": list[str],
+        "snippet": str,
+        "emails": int,
+        "drafts": int,
+        "hasAttachments": bool,
+        "deletesAt": str | None,
+        "createdAt": str,
+        "activeAt": str,
+    },
+)
+"""What threads.update answers with.
+
+`id`: The id of the thread.
+
+`inboxId`: The id of the inbox it is in.
+
+`subject`: The subject of its first email.
+
+`folder`: Where it is: `inbox`, `archive`, `sent`, `spam` or `trash`.
+
+`read`: Whether every email in it was read.
+
+`labels`: The labels it has.
+
+`assignee`: The member who takes care of it, or `null`.
+
+`from`: Who sent its newest email, with their name when they gave one.
+
+`to`: Who its newest email was sent to.
+
+`cc`: Who got a copy of its newest email.
+
+`bcc`: Who got a hidden copy of its newest email, if you sent it.
+
+`people`: Everyone who wrote or was written to in it, apart from the inbox itself.
+
+`snippet`: How its newest email begins.
+
+`emails`: How many emails it holds.
+
+`drafts`: How many drafts wait in it.
+
+`hasAttachments`: Whether its newest email has files.
+
+`deletesAt`: When it is deleted for good, 30 days after it went to the trash. `null`
+anywhere else.
+
+`createdAt`: When its first email was sent or arrived.
+
+`activeAt`: When its newest email was sent or arrived.
+"""
+
+
+ThreadsRemoveOutput = BroadcastsRemoveOutput
+"""What threads.remove answers with."""
+
+
+class NotesCreateInput(TypedDict):
+    """What notes.create takes after the id."""
+
+    text: str
+    """What to note, 10,000 characters at most."""
+
+
+NotesCreateOutput = ThreadsGetOutputNotes
+"""What notes.create answers with."""
+
+
+class NotesRemoveInput(TypedDict):
+    """What notes.remove takes after the id."""
+
+    note: str
+    """The id of the note."""
+
+
+NotesRemoveOutput = BroadcastsRemoveOutput
+"""What notes.remove answers with."""
+
+
+class DraftsCreateInput(TypedDict, total=False):
+    """What drafts.create takes."""
+
+    inbox: str
+    """The inbox it is sent from, by id or address. Needed for a new email, and known
+    from `email` otherwise.
+    """
+    email: str
+    """The id of the email of a thread that it answers or forwards."""
+    kind: Literal["new", "reply", "forward"]
+    """`reply` or `forward` when you give `email`, and `new` when you do not."""
+    replyAll: bool
+    """Makes a reply go to everyone on the email, not only to who wrote it."""
+    to: str | list[str]
+    """Who it goes to. A reply without it goes to who wrote the email."""
+    cc: str | list[str]
+    """Who gets a copy."""
+    bcc: str | list[str]
+    """Who gets a copy without the others seeing."""
+    subject: str
+    """The subject line. A reply or a forward without it keeps the one of the thread."""
+    html: str
+    """The text as HTML."""
+    text: str
+    """The text as plain text."""
+    attachments: list[EmailsSendInputAttachments]
+    """Files to keep with it. Up to 10, and 10 MB together."""
+    withFiles: bool
+    """For a forward: whether the files of the email go along. They do unless you say
+    `false`.
+    """
+    idempotencyKey: str
+    """A key of your own. A repeat with the same key within a day answers with the first
+    result.
+    """
+
+
+DraftsCreateOutput = ThreadsGetOutputOpenDrafts
+"""What drafts.create answers with."""
+
+
+class DraftsListInput(TypedDict, total=False):
+    """What drafts.list takes."""
+
+    q: str
+    """Text to search for. Only items that contain it are returned."""
+    limit: int
+    """How many items to return, from 1 to 100. Without it you get 25."""
+    offset: int
+    """How many items to skip. Use it with `limit` to read the next page."""
+    after: str
+    """The id of the last item you have. The answer starts with the item that follows
+    it, which reads a long list without skipping or repeating when it changes
+    meanwhile.
+    """
+    before: str
+    """The id of the first item you have. The answer ends with the item just before it.
+    Give this or `after`, not both.
+    """
+    inbox: str
+    """Only drafts of this inbox, by its id or its address."""
+
+
+class DraftsListOutputData(TypedDict):
+    object: Literal["draft"]
+    id: str
+    """The id of the draft."""
+    inboxId: str
+    """The id of the inbox it is sent from."""
+    threadId: str | None
+    """The id of the thread it answers or forwards, or `null` when it starts a new one.
+    """
+    emailId: str | None
+    """The id of the email it answers or forwards, or `null`."""
+    kind: Literal["new", "reply", "forward"]
+    """`new` for an email of its own, `reply` or `forward` for one in a thread."""
+    to: list[str]
+    """Who it goes to. Empty until you say."""
+    cc: list[str]
+    """Who gets a copy."""
+    bcc: list[str]
+    """Who gets a hidden copy."""
+    subject: str
+    """Its subject line. Empty until you write one."""
+    snippet: str
+    """How it begins."""
+    source: Literal["api", "dashboard", "agent", "system"]
+    """What wrote it: a person in the `dashboard`, a program over the `api`, or the
+    `agent`.
+    """
+    author: str | None
+    """Who wrote it, or `null` for the agent."""
+    sentId: str | None
+    """The id of the email it became, or `null` while it is not sent."""
+    attachments: list[ThreadsReplyOutputAttachments]
+    """The files it carries."""
+    withFiles: bool | None
+    """Whether the files of the email it forwards go along. `null` for anything but a
+    forward.
+    """
+    createdAt: str
+    """When it was started."""
+    updatedAt: str
+    """When it last changed."""
+
+
+class DraftsListOutput(TypedDict):
+    """What drafts.list answers with."""
+
+    object: Literal["list"]
+    data: list[DraftsListOutputData]
+    """The items on this page."""
+    total: int
+    """How many items match in all, on every page together."""
+    hasMore: bool
+    """Whether more items follow this page."""
+
+
+DraftsGetOutput = ThreadsGetOutputOpenDrafts
+"""What drafts.get answers with."""
+
+
+class DraftsUpdateInputAttachments1(TypedDict):
+    id: str
+    """The id of a file it has."""
+
+
+class DraftsUpdateInput(TypedDict, total=False):
+    """What drafts.update takes after the id."""
+
+    to: str | list[str]
+    """Who it goes to, in place of who it went to."""
+    cc: str | list[str]
+    """Who gets a copy."""
+    bcc: str | list[str]
+    """Who gets a copy without the others seeing."""
+    subject: str
+    """The subject line."""
+    html: str | None
+    """The text as HTML. `html` and `text` replace each other: give both to keep both.
+    """
+    text: str | None
+    """The text as plain text."""
+    attachments: list[DraftsUpdateInputAttachments1 | EmailsSendInputAttachments]
+    """All the files it should have: `{ "id": "file_01" }` keeps one it has, and a new
+    one is given like any attachment.
+    """
+    withFiles: bool
+    """For a forward: whether the files of the email go along. They do unless you say
+    `false`.
+    """
+    updatedAt: str
+    """The `updatedAt` of the draft as you read it. When somebody changed the draft
+    since, nothing happens and you get `draft_changed`.
+    """
+
+
+DraftsUpdateOutput = ThreadsGetOutputOpenDrafts
+"""What drafts.update answers with."""
+
+
+DraftsRemoveOutput = BroadcastsRemoveOutput
+"""What drafts.remove answers with."""
+
+
+class DraftsSendInput(TypedDict, total=False):
+    """What drafts.send takes after the id."""
+
+    headers: dict[str, str]
+    """Extra headers for the message, by name. Up to 20, and not the ones that keep it
+    in its thread.
+    """
+    updatedAt: str
+    """The `updatedAt` of the draft as you read it. When somebody changed the draft
+    since, nothing happens and you get `draft_changed`.
+    """
+    idempotencyKey: str
+    """A key of your own. A repeat with the same key within a day answers with the first
+    result.
+    """
+
+
+DraftsSendOutput = ThreadsReplyOutput
+"""What drafts.send answers with."""
 
 
 LogsListInput = TypedDict(
@@ -5643,7 +6810,7 @@ LogsListInput = TypedDict(
         "range": Literal["today", "week", "month", "year", "all", "custom"],
         "from": str,
         "to": str,
-        "method": Literal["GET", "POST", "PATCH", "DELETE"],
+        "method": Literal["GET", "POST", "PUT", "PATCH", "DELETE"],
         "outcome": Literal["success", "client_error", "server_error"],
         "keyId": str,
         "resourceId": str,
@@ -5708,7 +6875,7 @@ class LogsListOutputData(TypedDict):
     object: Literal["log"]
     id: str
     """The id of the log entry."""
-    method: Literal["GET", "POST", "PATCH", "DELETE"]
+    method: Literal["GET", "POST", "PUT", "PATCH", "DELETE"]
     """The HTTP verb of the request."""
     path: str
     """The path that was asked for."""
@@ -6223,14 +7390,14 @@ class AccountGetOutput(TypedDict):
 class MethodsListInput(TypedDict, total=False):
     """What methods.list takes."""
 
-    namespace: Literal["emails", "broadcasts", "audiences", "templates", "automations", "metrics", "domains", "apiKeys", "webhooks", "logs", "workspace", "members", "methods", "account", "inbound", "contacts", "billing", "ask", "suppressions", "runs", "events", "imports", "topics", "contactProperties", "images", "server"]
+    namespace: Literal["emails", "broadcasts", "audiences", "templates", "automations", "metrics", "domains", "apiKeys", "webhooks", "logs", "workspace", "members", "methods", "account", "inbound", "contacts", "billing", "ask", "suppressions", "runs", "events", "imports", "topics", "contactProperties", "images", "server", "inboxes", "labels", "threads", "drafts", "notes"]
     """Only the methods of this group."""
 
 
 class MethodsListOutputDataHttp(TypedDict):
     """How to call it over HTTP."""
 
-    method: Literal["GET", "POST", "PATCH", "DELETE"]
+    method: Literal["GET", "POST", "PUT", "PATCH", "DELETE"]
     """The HTTP verb."""
     path: str
     """The path, with each value to fill in written in braces, such as `{id}` or
@@ -6242,9 +7409,9 @@ class MethodsListOutputData(TypedDict):
     object: Literal["method"]
     name: str
     """The name of the method, such as `emails.send`."""
-    namespace: Literal["emails", "broadcasts", "audiences", "templates", "automations", "metrics", "domains", "apiKeys", "webhooks", "logs", "workspace", "members", "methods", "account", "inbound", "contacts", "billing", "ask", "suppressions", "runs", "events", "imports", "topics", "contactProperties", "images", "server"]
+    namespace: Literal["emails", "broadcasts", "audiences", "templates", "automations", "metrics", "domains", "apiKeys", "webhooks", "logs", "workspace", "members", "methods", "account", "inbound", "contacts", "billing", "ask", "suppressions", "runs", "events", "imports", "topics", "contactProperties", "images", "server", "inboxes", "labels", "threads", "drafts", "notes"]
     """The group the method belongs to."""
-    call: Literal["send", "create", "get", "list", "update", "remove", "verify", "publish", "pause", "resume", "invite", "test", "deliveries", "redeliver", "plans", "checkout", "portal", "close", "invoices", "batch", "cancel", "retry", "chats", "chat", "save", "forget", "duplicate", "enroll", "versions", "version", "starters", "starter", "restore", "backfill", "inspect", "render", "edit", "join", "leave", "add", "upload", "attachments", "attachment", "connections", "connect", "disconnect", "claim", "dns", "decline"]
+    call: Literal["send", "create", "get", "list", "update", "remove", "verify", "publish", "pause", "resume", "invite", "test", "deliveries", "redeliver", "plans", "checkout", "portal", "close", "invoices", "batch", "cancel", "retry", "chats", "chat", "save", "forget", "duplicate", "enroll", "versions", "version", "starters", "starter", "restore", "backfill", "inspect", "render", "edit", "join", "leave", "add", "upload", "attachments", "attachment", "connections", "connect", "disconnect", "claim", "dns", "decline", "emails", "reply", "forward", "write"]
     """What the method does within its group."""
     kind: Literal["query", "mutation"]
     """`query` for a method that only reads and is called with GET, `mutation` for every
@@ -6264,6 +7431,8 @@ class MethodsListOutputData(TypedDict):
     """The permission the caller needs. A method that answers a signed-in person only
     says so in its description, and no key can call it.
     """
+    alsoNeeds: Literal["emails:send", "emails:read", "emails:write", "broadcasts:read", "broadcasts:write", "audiences:read", "audiences:write", "templates:read", "templates:write", "automations:read", "automations:write", "metrics:read", "domains:read", "domains:write", "api_keys:read", "api_keys:write", "webhooks:read", "webhooks:write", "logs:read", "workspace:read", "workspace:write", "methods:read", "account:read", "suppressions:read", "suppressions:write", "events:read", "events:write", "imports:read", "imports:write", "images:read", "images:write"] | None
+    """A second permission the caller needs, or `null`."""
     http: MethodsListOutputDataHttp
     """How to call it over HTTP."""
     tool: str | None
@@ -6284,6 +7453,31 @@ class MethodsListOutput(TypedDict):
     """How many items match in all, on every page together."""
     hasMore: bool
     """Whether more items follow this page."""
+
+
+class DraftsWriteInput(TypedDict, total=False):
+    """What drafts.write takes."""
+
+    inbox: str
+    """The inbox a new email is sent from, by its id or its address."""
+    email: str
+    """The id of the email of a thread that it answers, in place of `inbox`."""
+    prompt: Required[str]
+    """What the email should say, in your own words, 2,000 characters at most."""
+    text: str
+    """What you have so far, to change or go on with. 10,000 characters at most."""
+
+
+class DraftsWriteOutput(TypedDict):
+    """What drafts.write answers with."""
+
+    object: Literal["draft_text"]
+    subject: str | None
+    """A subject line for a new email. `null` for an answer, which keeps the one of its
+    thread.
+    """
+    text: str
+    """The text of the email, as plain text."""
 
 
 class AskSendInputMessagesFiles(TypedDict):

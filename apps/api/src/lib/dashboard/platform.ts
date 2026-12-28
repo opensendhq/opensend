@@ -43,6 +43,7 @@ import type {
   DashboardPlatformLinkRow,
   DashboardPorts,
   DashboardStore,
+  DashboardTransportResult,
 } from '#api/types/interfaces/dashboard'
 import type {
   DashboardPlatform,
@@ -71,6 +72,16 @@ export const platformFailureOf = (error: unknown): DashboardPlatformFailure => {
 
 export const platformUnreachable = (failure: DashboardPlatformFailure): boolean =>
   failure.code === DASHBOARD_PLATFORM_UNREACHABLE
+
+export const platformRefusal = (error: unknown): DashboardTransportResult => {
+  const failure = platformFailureOf(error)
+  return {
+    accepted: false,
+    detail: failure.message,
+    providerId: null,
+    unreachable: platformUnreachable(failure),
+  }
+}
 
 export const platformKeyRefused = async (
   key: string,

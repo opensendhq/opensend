@@ -88,6 +88,7 @@ describe('the 1.x promise', () => {
     delete fieldIn(methodIn(after, 'broadcasts.create'), 'replyTo').limits.extraValues
     const get = methodIn(after, 'emails.get')
     get.scope = 'emails:write'
+    get.alsoNeeds = 'contacts:read'
     get.idOnly = false
     get.fields.push({ name: 'expand', kind: 'list', required: false, limits: {} })
     get.answers = [...get.answers.filter((answer) => answer !== 'events[].detail'), 'events[].note']
@@ -120,6 +121,7 @@ describe('the 1.x promise', () => {
       'emails.send limits html to the pattern ^< now',
       'emails.send needs the new field attachments[].cid',
       'emails.get needs the scope emails:write, not emails:read',
+      'emails.get needs the scope contacts:read too',
       'emails.get takes more than the id now, which breaks a call (id, options)',
       'emails.get no longer answers events[].detail',
       'emails.list limits limit to minimum 2, not 1',

@@ -5,8 +5,8 @@
 # OpenSend
 
 The Rust SDK of OpenSend, the open source email platform: send and receive email, and manage
-broadcasts, contacts, templates, automations and webhooks from Rust 1.88 or newer. Its calls
-block until the API answers, so it needs no async runtime.
+inboxes, broadcasts, contacts, templates, automations and webhooks from Rust 1.88 or newer.
+Its calls block until the API answers, so it needs no async runtime.
 
 It runs on a server, where your API key stays out of reach of the people who open your pages.
 
@@ -139,9 +139,10 @@ the other way round. The address must be `https`, or plain `http` on this comput
   field that is not there reads as null.
 - A method whose address holds an id takes the id first: `opensend.emails().get("em_...")`, or
   `opensend.runs().get("run_...", json!({"automationId": "auto_..."}))` when it needs more.
-- `emails().send_idempotent`, `emails().batch_idempotent` and `events().send_idempotent` take
-  an idempotency key after the input: a repeat with the same key answers with the first result
-  and sends nothing twice.
+- `emails().send_idempotent`, `emails().batch_idempotent`, `events().send_idempotent`,
+  `threads().reply_idempotent`, `threads().forward_idempotent`, `drafts().create_idempotent` and
+  `drafts().send_idempotent` take an idempotency key after the input: a repeat with the same key
+  answers with the first result and does nothing twice.
 - A call blocks its thread until the API answers. In async code, run it where blocking is
   allowed, such as `tokio::task::spawn_blocking`.
 - Each call is one request, and it is sent again only when you turn retries on (see Retries):

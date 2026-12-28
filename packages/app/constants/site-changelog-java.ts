@@ -3,6 +3,7 @@ import {
   SITE_CHANGELOG_KINDS,
   SITE_CHANGELOG_SECONDS_PER_MINUTE,
 } from '@/constants/site-changelog-sets'
+import { SITE_CHANGELOG_INBOX_CHANGES } from '@/constants/site-changelog-inboxes'
 import type { SiteChangelogRelease } from '@/types/interfaces/site-changelog'
 import type { DashboardDocsLanguageFacts } from '@repo/api/types/interfaces/dashboard-docs'
 import { DOCS_FACTS } from '@/constants/docs-facts.generated'
@@ -22,6 +23,13 @@ const docs = (topic: string): string => fillPath(APP_PATHS.DOCS_TOPIC, { topic }
 const java: DashboardDocsLanguageFacts = DOCS_FACTS.languages.java
 
 export const SITE_CHANGELOG_JAVA: SiteChangelogRelease[] = [
+  {
+    date: '2026-12-27',
+    version: '1.3.0',
+    title: () => m['site.changelog.releases.inboxesTitle'](),
+    summary: () => m['site.changelog.releases.inboxesSummary'](),
+    changes: [...SITE_CHANGELOG_INBOX_CHANGES],
+  },
   {
     date: '2026-12-22',
     version: '1.2.0',

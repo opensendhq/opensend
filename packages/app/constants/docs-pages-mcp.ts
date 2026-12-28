@@ -198,6 +198,7 @@ export const DOCS_PAGE_MCP: DocsPage = {
             ['Add updates.example.com and tell me which DNS records to publish.', '`domains_create`'],
             ['Send a test email from hello@mail.example.com to me.', '`emails_send`'],
             ['Which emails bounced this week?', '`emails_list`'],
+            ['Which threads in support@example.com are unread?', '`threads_list`'],
             ['Draft a broadcast called December product update for the Newsletter audience.', '`broadcasts_create`'],
             ['Show the failed requests from today.', '`logs_list`'],
           ],
@@ -228,7 +229,7 @@ export const DOCS_PAGE_MCP: DocsPage = {
           'A tool is named after its method: `emails.send` is `emails_send`, and `apiKeys.create` is `api_keys_create`. Its input is the input of the method, and its description says what it does. A large shape is written out once: a field that takes the same one elsewhere, such as the `design` of `templates_update`, names the tool that shows it. Each tool also says whether it only reads or changes something, so a client can ask you before a change, and whether it reaches outside the workspace, as sending does.',
         ),
         docsText(
-          '`tools/list` gives the tools the key may use and no others: a `sending` key sees the tools that send email, with `methods_list` and `account_get`, and a full key sees them all. A call the key may not make still gets an answer, an error with the code `forbidden`.',
+          '`tools/list` gives the tools the key may use and no others: a `sending` key sees the tools that send email, with `methods_list` and `account_get`, and a full key sees them all. `threads_forward` hands on mail that a `sending` key may not read, so that key does not see it. A call the key may not make still gets an answer, an error with the code `forbidden`.',
         ),
         docsText(
           `Each tool carries the name of its method under \`_meta\`, as \`${DASHBOARD_MCP_METHOD_KEY}\`, and its request, as \`${DASHBOARD_MCP_HTTP_KEY}\`, such as \`${DASHBOARD_HTTP_METHODS.POST} ${API_PATHS.DASHBOARD_EMAILS}\`, so a program can tie a tool to the same method in this reference. When the server knows the address of its site, \`${DASHBOARD_MCP_DOCS_KEY}\` holds the address of the tool's page in these docs.`,
@@ -293,7 +294,7 @@ export const DOCS_PAGE_MCP: DocsPage = {
           'No tool overrides an opt-out. A tool cannot switch off `respectUnsubscribes`, add a step that subscribes people again, make an automation that emails people because they unsubscribed, or put everyone who unsubscribed through one. Such a call is refused with `validation_error` and the reason, and what you saved yourself stays as it is. You can still do these in the dashboard, over REST and with the SDKs.',
         ),
         docsText(
-          'A few groups of methods are not tools. Making a workspace and closing one are not, so a mistake of a model can neither pile them up nor wipe one. Changing the settings of a server of your own is not one either: a key belongs to one workspace, and those settings govern them all. The two-factor rule of a workspace is not one, so neither a leaked key nor an agent can switch it off or learn who has no second step. Your own name, picture, sign-in address and the emails you get belong to a person, and so does deleting your account: a key is not one. Finishing a DNS connection is not one either: only the person who allowed it at the DNS provider, signed in, can. And the assistant and its kept chats are not tools, since the assistant is not one of its own tools.',
+          'A few groups of methods are not tools. Making a workspace and closing one are not, so a mistake of a model can neither pile them up nor wipe one. Changing the settings of a server of your own is not one either: a key belongs to one workspace, and those settings govern them all. The two-factor rule of a workspace is not one, so neither a leaked key nor an agent can switch it off or learn who has no second step. Your own name, picture, sign-in address and the emails you get belong to a person, and so does deleting your account: a key is not one. Finishing a DNS connection is not one either: only the person who allowed it at the DNS provider, signed in, can. And the assistant and its kept chats are not tools, since the assistant is not one of its own tools. `drafts.write`, which has a model write an email, is none either: the agent that would call it writes by itself.',
         ),
       ],
     },

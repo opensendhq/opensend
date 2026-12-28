@@ -16,6 +16,31 @@ export const DASHBOARD_API_SECTIONS = (): Record<string, DashboardApiSection> =>
     title: m['dashboard.api.sections.suppressed.title'](),
     namespaces: [DASHBOARD_NAMESPACES.SUPPRESSIONS],
   },
+  [DASHBOARD_SCREENS.INBOXES]: {
+    title: m['dashboard.api.sections.inboxes.title'](),
+    namespaces: [DASHBOARD_NAMESPACES.INBOXES],
+  },
+  [DASHBOARD_SCREENS.INBOX]: {
+    title: m['dashboard.api.sections.inbox.title'](),
+    namespaces: [
+      DASHBOARD_NAMESPACES.THREADS,
+      DASHBOARD_NAMESPACES.DRAFTS,
+      DASHBOARD_NAMESPACES.LABELS,
+      DASHBOARD_NAMESPACES.INBOXES,
+    ],
+  },
+  [DASHBOARD_SCREENS.THREAD]: {
+    title: m['dashboard.api.sections.thread.title'](),
+    namespaces: [
+      DASHBOARD_NAMESPACES.THREADS,
+      DASHBOARD_NAMESPACES.NOTES,
+      DASHBOARD_NAMESPACES.DRAFTS,
+    ],
+  },
+  [DASHBOARD_SCREENS.DRAFT]: {
+    title: m['dashboard.api.sections.draft.title'](),
+    namespaces: [DASHBOARD_NAMESPACES.DRAFTS],
+  },
   [DASHBOARD_SCREENS.BROADCASTS]: {
     title: m['dashboard.api.sections.broadcasts.title'](),
     namespaces: [DASHBOARD_NAMESPACES.BROADCASTS],

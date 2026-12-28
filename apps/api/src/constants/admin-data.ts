@@ -105,7 +105,7 @@ export const ADMIN_SQL: AdminSqlStatements = {
     "SELECT m.id, m.created_at AS createdAt, m.data FROM dashboard_rows m WHERE m.collection = 'members' AND m.workspace_id = ? ORDER BY m.created_at ASC, m.rowid ASC LIMIT ?",
   WORKSPACE_DOMAINS: `SELECT d.id, d.created_at AS createdAt, ${textAt('d', '$.name')} AS name, ${textAt('d', '$.status')} AS status, ${textAt('d', '$.region')} AS region FROM dashboard_rows d WHERE d.collection = 'domains' AND d.workspace_id = ? ORDER BY d.created_at DESC, d.rowid DESC LIMIT ?`,
   WORKSPACE_COUNTS:
-    "SELECT c.collection AS id, COUNT(*) AS count FROM dashboard_rows c WHERE c.collection IN ('api_keys', 'webhooks', 'templates', 'audiences', 'broadcasts', 'automations') AND c.workspace_id = ? GROUP BY c.collection",
+    "SELECT c.collection AS id, COUNT(*) AS count FROM dashboard_rows c WHERE c.collection IN ('api_keys', 'webhooks', 'templates', 'audiences', 'broadcasts', 'automations', 'inboxes') AND c.workspace_id = ? GROUP BY c.collection",
   WORKSPACE_SENDING:
     "SELECT json_extract(s.data, '$.day') AS day, SUM(json_extract(s.data, '$.sent')) AS sent, SUM(json_extract(s.data, '$.delivered')) AS delivered, SUM(json_extract(s.data, '$.opened')) AS opened, SUM(json_extract(s.data, '$.clicked')) AS clicked, SUM(json_extract(s.data, '$.bounced')) AS bounced, SUM(json_extract(s.data, '$.complained')) AS complained FROM dashboard_rows s WHERE s.collection = 'metric_days' AND s.workspace_id = ? AND s.created_at >= ? AND s.created_at <= ? GROUP BY 1 ORDER BY 1 ASC",
   WORKSPACE_SENT_EVER:

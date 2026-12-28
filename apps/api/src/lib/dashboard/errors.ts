@@ -97,6 +97,9 @@ export const refusedAt = (cause: DashboardError, label: string, index: number): 
 export const invalidBecause = (message: string): DashboardError =>
   plain(DASHBOARD_ERROR_CODES.VALIDATION_ERROR, message)
 
+export const missingBecause = (message: string): DashboardError =>
+  plain(DASHBOARD_ERROR_CODES.NOT_FOUND, message)
+
 export const isInvalidInput = (cause: unknown): cause is DashboardError =>
   cause instanceof DashboardError && cause.kind === DASHBOARD_ERROR_CODES.VALIDATION_ERROR
 

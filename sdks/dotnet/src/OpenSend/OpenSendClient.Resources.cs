@@ -42,6 +42,16 @@ public sealed partial class OpenSendClient
 
     public Inbound Inbound { get; private set; } = null!;
 
+    public Inboxes Inboxes { get; private set; } = null!;
+
+    public Labels Labels { get; private set; } = null!;
+
+    public Threads Threads { get; private set; } = null!;
+
+    public Notes Notes { get; private set; } = null!;
+
+    public Drafts Drafts { get; private set; } = null!;
+
     public Logs Logs { get; private set; } = null!;
 
     public Workspace Workspace { get; private set; } = null!;
@@ -77,6 +87,11 @@ public sealed partial class OpenSendClient
         Topics = new Topics(this);
         Suppressions = new Suppressions(this);
         Inbound = new Inbound(this);
+        Inboxes = new Inboxes(this);
+        Labels = new Labels(this);
+        Threads = new Threads(this);
+        Notes = new Notes(this);
+        Drafts = new Drafts(this);
         Logs = new Logs(this);
         Workspace = new Workspace(this);
         Members = new Members(this);

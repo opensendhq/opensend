@@ -19,7 +19,8 @@ export function BulkBarOverflowAction({ action, bar }: BulkBarOverflowActionProp
       <DropdownMenuSub>
         <DropdownMenuSubTrigger disabled={bar.isBusy || action.disabled}>
           <action.icon />
-          <span className="truncate">{action.label}</span>
+          <span className="min-w-0 flex-1 truncate">{action.label}</span>
+          {action.keys ? <DropdownMenuShortcut keys={action.keys} /> : null}
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent className={BULK_BAR_MENU_SURFACE}>
           <BulkBarOptions action={action} runAction={bar.runAction} />

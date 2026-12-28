@@ -123,6 +123,16 @@ export type DocsSceneUnsubscribeProps = DocsWalkthroughPictureProps
 
 export type DocsSceneAutomationStepProps = DocsWalkthroughPictureProps
 
+export type DocsSceneInboxesPageProps = DocsSceneFocus
+
+export type DocsSceneInboxesProps = DocsWalkthroughPictureProps
+
+export type DocsSceneInboxProps = DocsWalkthroughPictureProps
+
+export type DocsSceneInboxAgentProps = DocsWalkthroughPictureProps
+
+export type DocsSceneThreadProps = DocsWalkthroughPictureProps
+
 export type DocsSceneView = ComponentType<DocsWalkthroughPictureProps>
 
 export type DocsScenePicture = LazyExoticComponent<DocsSceneView>

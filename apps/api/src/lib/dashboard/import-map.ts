@@ -10,15 +10,28 @@ import {
   dashboardImportVariableNote,
 } from '#api/constants/dashboard-imports'
 import { DASHBOARD_SLOT } from '#api/constants/dashboard-emails'
+import {
+  DASHBOARD_INBOX_ACTIONS,
+  DASHBOARD_INBOX_INSTRUCTIONS_MAX,
+  DASHBOARD_INBOX_TONES,
+  DASHBOARD_LABEL_COLOR,
+  DASHBOARD_LABEL_COLORS,
+} from '#api/constants/dashboard-inboxes'
 import { DASHBOARD_RESEND_SLOT_NAMES } from '#api/constants/dashboard-resend'
+import { valuesOf } from '#api/constants/sets'
 import type {
   DashboardSourceAutomation,
   DashboardSourceBroadcast,
   DashboardSourceEvent,
+  DashboardSourceInbox,
+  DashboardSourceInboxSettings,
   DashboardSourceTemplate,
   ResendAutomationWire,
   ResendBroadcastWire,
   ResendEventWire,
+  ResendInboxAgentWire,
+  ResendInboxLabelWire,
+  ResendInboxWire,
   ResendStepConfigWire,
   ResendTemplateWire,
 } from '#api/types/interfaces/dashboard-imports'
@@ -112,6 +125,36 @@ export const resendTemplateOf = (wire: ResendTemplateWire): DashboardSourceTempl
     warnings: [...new Set(warnings)],
   }
 }
+
+export const resendSourceInboxOf = (wire: ResendInboxWire): DashboardSourceInbox => ({
+  id: textOf(wire.id),
+  address: textOf(wire.email_address).trim().toLowerCase(),
+  name: textOf(wire.name).trim(),
+  fromName: textOf(wire.from_name).trim(),
+})
+
+export const resendInboxSettingsOf = (
+  labels: ResendInboxLabelWire[] | null | undefined,
+  agent: ResendInboxAgentWire | null,
+): DashboardSourceInboxSettings => ({
+  labels: listOf(labels).flatMap((label, index) => {
+    const id = textOf(fieldOf(label, 'id'))
+    const name = textOf(fieldOf(label, 'name')).trim()
+    const color = textOf(fieldOf(label, 'color'))
+    const picked = DASHBOARD_LABEL_COLORS[index % DASHBOARD_LABEL_COLORS.length] ?? ''
+    return id && name
+      ? [{ id, name, color: DASHBOARD_LABEL_COLOR.test(color) ? color.toUpperCase() : picked }]
+      : []
+  }),
+  agent: {
+    instructions:
+      textOf(agent?.instructions).trim().slice(0, DASHBOARD_INBOX_INSTRUCTIONS_MAX) || null,
+    tone: valuesOf(DASHBOARD_INBOX_TONES).find((tone) => tone === agent?.tone) ?? null,
+    actions: valuesOf(DASHBOARD_INBOX_ACTIONS).filter((action) =>
+      listOf(agent?.actions).includes(action),
+    ),
+  },
+})
 
 export const resendBroadcastOf = (wire: ResendBroadcastWire): DashboardSourceBroadcast => {
   const warnings: string[] = []

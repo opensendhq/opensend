@@ -1,5 +1,15 @@
 import { DASHBOARD_RECEIVED_FILE_COLUMNS } from '@/constants/dashboard-received-files'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
+import {
+  SITE_INBOUND_EMAIL_DOMAIN,
+  SITE_INBOUND_EMAIL_FILE,
+  SITE_INBOUND_EMAIL_FILE_BYTES,
+  SITE_INBOUND_EMAIL_FILE_TYPE,
+  SITE_INBOUND_EMAIL_ID,
+  SITE_INBOUND_EMAIL_RECEIVED,
+  SITE_INBOUND_EMAIL_SENDER,
+  SITE_INBOUND_EMAIL_TO,
+} from '@/constants/site-inbound-mail'
 import type { DashboardReceivedFile } from '@/types/interfaces/dashboard'
 import type { HomepageFact } from '@/types/interfaces/homepage'
 import type { SiteStep } from '@/types/interfaces/site'
@@ -99,36 +109,6 @@ export const SITE_INBOUND_MAILS: SiteInboundMail[] = [
     subject: 'Invoice for October',
   },
 ]
-
-export const SITE_INBOUND_AGES = (): string[] => [
-  m['homepage.send.now'](),
-  m['homepage.console.sentMinutes']({ count: 2 }),
-  m['homepage.console.sentMinutes']({ count: 14 }),
-  m['homepage.console.sentHour'](),
-  m['homepage.console.sentHours']({ count: 3 }),
-  m['homepage.console.sentYesterday'](),
-]
-
-export const SITE_INBOUND_EMAIL_ID: string = 'in_01'
-
-export const SITE_INBOUND_EMAIL_SENDER: string = 'Grace Hopper <grace@customer.example>'
-
-export const SITE_INBOUND_EMAIL_TO: string = 'support@mail.example.com'
-
-export const SITE_INBOUND_EMAIL_SUBJECT: string = 'A question about my invoice'
-
-export const SITE_INBOUND_EMAIL_DOMAIN: string = 'mail.example.com'
-
-export const SITE_INBOUND_EMAIL_RECEIVED: string = '27 Nov 2026, 09:30'
-
-export const SITE_INBOUND_EMAIL_FILE: string = 'invoice-october.pdf'
-
-export const SITE_INBOUND_EMAIL_FILE_BYTES: number = 41_213
-
-export const SITE_INBOUND_EMAIL_FILE_TYPE: string = 'application/pdf'
-
-export const SITE_INBOUND_EMAIL_HTML: string =
-  '<p>Hello, could you send the invoice for November again?</p><p>Thanks, Grace</p>'
 
 export const SITE_INBOUND_EMAIL_PARTIES = (): PropertyListItem[] => [
   { id: 'from', label: m['site.inbound.fieldFrom'](), value: SITE_INBOUND_EMAIL_SENDER },
@@ -281,4 +261,5 @@ export const SITE_INBOUND_QUESTIONS = (): FaqEntry[] => [
   },
   { q: m['site.inbound.planQ'](), a: m['site.inbound.planA']() },
   { q: m['site.inbound.agentQ'](), a: m['site.inbound.agentA']() },
+  { q: m['site.inbound.answerQ'](), a: m['site.inbound.answerA']() },
 ]

@@ -15,6 +15,7 @@ export const BLOG_LINKS: Record<string, string> = {
   smtp: feature('smtp'),
   templates: feature('templates'),
   inbound: feature('inbound'),
+  inboxes: feature('inboxes'),
   webhooks: feature('webhooks'),
   broadcasts: feature('broadcasts'),
   audiences: feature('audiences'),

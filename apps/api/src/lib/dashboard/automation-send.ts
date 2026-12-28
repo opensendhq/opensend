@@ -62,6 +62,11 @@ import {
   senderDomainOf,
   topicRowOf,
 } from '#api/lib/dashboard/automation-session'
+import {
+  DASHBOARD_INBOX_JOINING,
+  DASHBOARD_INBOX_SOURCES,
+} from '#api/constants/dashboard-inboxes'
+import { afterwards } from '#api/lib/dashboard/afterwards'
 import { begun } from '#api/lib/dashboard/ask-once'
 import { capHeld, sendRecorded } from '#api/lib/dashboard/automation-cap'
 import { insideWindow, personZoneOf, windowOpensAt } from '#api/lib/dashboard/automation-time'
@@ -76,11 +81,12 @@ import { publishedTemplateOf } from '#api/lib/dashboard/template-named'
 import { emailPlain } from '#api/lib/dashboard/email-shape'
 import { topicLeaveOf } from '#api/lib/dashboard/email-topic'
 import { handOver, linkAsked } from '#api/lib/dashboard/hand-over'
+import { sentJoined } from '#api/lib/dashboard/inbox-join'
 import { answeredEnough, echoExpected } from '#api/lib/dashboard/mail-loops'
 import { countMetric } from '#api/lib/dashboard/metrics'
 import { dashboardKeyedId } from '#api/lib/dashboard/ports'
 import { sandboxOutcomeOf } from '#api/lib/dashboard/sandbox'
-import { bareAddressOf, holdsOneAddress } from '#api/lib/dashboard/sender'
+import { bareAddressOf, holdsOneAddress } from '#api/lib/dashboard/mail-address'
 import { letterThatFits } from '#api/lib/dashboard/letter-size'
 import {
   filledSlots,
@@ -88,6 +94,7 @@ import {
   slotsIn,
   slotsWithoutValue,
 } from '#api/lib/dashboard/slots'
+import { tellerFrom } from '#api/lib/dashboard/teller'
 import { templateBodyOf } from '#api/lib/dashboard/template-body'
 import type {
   DashboardAutomationRunRow,
@@ -460,7 +467,7 @@ export const sendStepEmail = async (frame: DashboardStepFrame): Promise<Dashboar
         }
   }
   const status = handed?.status ?? DASHBOARD_EMAIL_STATUSES.QUEUED
-  await store.put(DASHBOARD_COLLECTIONS.EMAILS, {
+  const kept = await store.put(DASHBOARD_COLLECTIONS.EMAILS, {
     ...sent.email,
     status,
     providerId: handed?.providerId ?? null,
@@ -473,6 +480,12 @@ export const sendStepEmail = async (frame: DashboardStepFrame): Promise<Dashboar
     await Promise.all([
       settleEmails(store, ports, taking, 1),
       countMetric(store, now, run.workspaceId, domain.name, { sent: 1 }),
+      afterwards(undefined, 'step_joined', () =>
+        sentJoined(tellerFrom(store, ports), kept, {
+          ...DASHBOARD_INBOX_JOINING,
+          source: DASHBOARD_INBOX_SOURCES.SYSTEM,
+        }),
+      ),
       run.test || step.to
         ? null
         : sendRecorded(store, run.workspaceId, automation.id, run.email, now),

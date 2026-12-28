@@ -27,6 +27,7 @@ import type {
   DashboardPage,
   DashboardQuery,
   DashboardRow,
+  DashboardRowMatch,
   DashboardSeed,
   DashboardStore,
   DashboardWalk,
@@ -34,14 +35,49 @@ import type {
 import type { DashboardFieldValue, DashboardRows } from '#api/types/types/dashboard'
 import type { DashboardCollection } from '#api/types/types/dashboard-sets'
 
-const matches = (collection: DashboardCollection, row: DashboardRow, query: DashboardQuery): boolean => {
+const listsFit = (
+  lists: Record<string, readonly string[]> | undefined,
+  fits: (field: string, values: readonly string[]) => boolean,
+): boolean => Object.entries(lists ?? {}).every(([field, values]) => fits(field, values))
+
+const holdsOne = (row: DashboardRow, field: string, values: readonly string[]): boolean => {
+  const held = rowValueAt(row, field)
+  return Array.isArray(held) && held.some((value) => values.includes(String(value)))
+}
+
+const matches = (
+  collection: DashboardCollection,
+  row: DashboardRow,
+  query: DashboardRowMatch,
+  rowsOf: (collection: DashboardCollection) => Iterable<DashboardRow>,
+): boolean => {
   if (row.workspaceId !== query.workspaceId) return false
   if (query.since !== undefined && row.createdAt < query.since) return false
   if (query.until !== undefined && row.createdAt > query.until) return false
   const filters = Object.entries(query.filters ?? {})
   if (filters.some(([field, value]) => rowValueAt(row, field) !== value)) return false
+  const listed =
+    listsFit(query.among, (field, values) => values.includes(rowFieldText(row, field))) &&
+    listsFit(query.holding, (field, values) => holdsOne(row, field, values)) &&
+    listsFit(query.containing, (field, values) =>
+      values.some((value) => rowFieldText(row, field).includes(value)),
+    )
+  if (!listed) return false
+  const { linked, words, either } = query
   const search = query.search?.trim().toLowerCase()
-  return !search || dashboardSearchText(collection, row).includes(search)
+  if (search || words) {
+    const text = dashboardSearchText(collection, row)
+    if (search && !text.includes(search)) return false
+    if (words?.all.some((word) => !text.includes(word))) return false
+    if (words?.none.some((word) => text.includes(word))) return false
+  }
+  if (either && !either.some((way) => matches(collection, row, way, rowsOf))) return false
+  if (!linked) return true
+  return [...rowsOf(linked.collection)].some(
+    (other) =>
+      rowFieldText(other, linked.field) === row.id &&
+      matches(linked.collection, other, linked.match, rowsOf),
+  )
 }
 
 const copyOf = <Row>(row: Row): Row => structuredClone(row)
@@ -62,6 +98,8 @@ export const memoryDashboardStore = (seed?: DashboardSeed): DashboardStore => {
   )
   const table = (collection: DashboardCollection): Map<string, DashboardRow> =>
     tables.get(collection) ?? new Map()
+  const rowsOf = (collection: DashboardCollection): Iterable<DashboardRow> =>
+    table(collection).values()
   const keyOf = (workspaceId: string, id: string): string => `${workspaceId}\n${id}`
   const placed = new Map<DashboardRow, number>()
   const growth = growthTally()
@@ -113,7 +151,7 @@ export const memoryDashboardStore = (seed?: DashboardSeed): DashboardStore => {
       ? (a: DashboardRow, b: DashboardRow) => newestFirst(b, a)
       : newestFirst
     const found = [...table(collection).values()]
-      .filter((row) => matches(collection, row, query))
+      .filter((row) => matches(collection, row, query, rowsOf))
       .sort(inOrder)
     const edgeId = query.after ?? query.before
     if (edgeId === undefined) {
@@ -145,6 +183,26 @@ export const memoryDashboardStore = (seed?: DashboardSeed): DashboardStore => {
     growth,
     list: listed,
     rows: async (collection, query) => (await listed(collection, query)).rows,
+    async counts(collection: DashboardCollection, field: string, match: DashboardRowMatch) {
+      const totals = new Map<string, number>()
+      for (const row of table(collection).values()) {
+        const value = rowValueAt(row, field)
+        if (typeof value !== 'string' || !matches(collection, row, match, rowsOf)) continue
+        totals.set(value, (totals.get(value) ?? 0) + 1)
+      }
+      return [...totals].map(([value, total]) => ({ value, total }))
+    },
+    async newest(collection: DashboardCollection, field: string, match: DashboardRowMatch) {
+      const latest = new Map<string, string>()
+      const found = [...table(collection).values()]
+        .filter((row) => matches(collection, row, match, rowsOf))
+        .sort(newestFirst)
+      for (const row of found) {
+        const value = rowValueAt(row, field)
+        if (typeof value === 'string' && !latest.has(value)) latest.set(value, row.id)
+      }
+      return [...latest].map(([value, id]) => ({ value, id }))
+    },
     get: read,
     recent: read,
     async getMany<Name extends DashboardCollection>(
@@ -294,12 +352,12 @@ export const memoryDashboardStore = (seed?: DashboardSeed): DashboardStore => {
           (row) =>
             row.id > past &&
             row.id.startsWith(walk.prefix) &&
-            matches(collection, row, {
-              workspaceId: walk.workspaceId,
-              filters: walk.filters,
-              limit: walk.limit,
-              offset: 0,
-            }),
+            matches(
+              collection,
+              row,
+              { workspaceId: walk.workspaceId, filters: walk.filters },
+              rowsOf,
+            ),
         )
         .sort((a, b) => (a.id < b.id ? -1 : 1))
         .slice(0, walk.limit)
@@ -345,6 +403,16 @@ export const memoryDashboardStore = (seed?: DashboardSeed): DashboardStore => {
     async removeMatching(collection: DashboardCollection, field: string, value: string) {
       const matching = [...table(collection).entries()].filter(
         ([, row]) => rowFieldText(row, field) === value,
+      )
+      for (const [key, row] of matching) {
+        placed.delete(row)
+        table(collection).delete(key)
+      }
+      return matching.length
+    },
+    async removeWhere(collection: DashboardCollection, match: DashboardRowMatch) {
+      const matching = [...table(collection).entries()].filter(([, row]) =>
+        matches(collection, row, match, rowsOf),
       )
       for (const [key, row] of matching) {
         placed.delete(row)

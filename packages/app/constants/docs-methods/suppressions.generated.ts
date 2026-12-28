@@ -10,6 +10,7 @@ export const DOCS_METHODS_SUPPRESSIONS: DashboardDocsMethod[] = [
     ...DOCS_SAMPLE_SUPPRESSIONS_CREATE,
     "call": "create",
     "scope": "suppressions:write",
+    "alsoNeeds": null,
     "tool": "suppressions_create",
     "command": "opensend suppressions create",
     "sdk": true,
@@ -86,6 +87,7 @@ export const DOCS_METHODS_SUPPRESSIONS: DashboardDocsMethod[] = [
     ...DOCS_SAMPLE_SUPPRESSIONS_LIST,
     "call": "list",
     "scope": "suppressions:read",
+    "alsoNeeds": null,
     "tool": "suppressions_list",
     "command": "opensend suppressions list",
     "sdk": true,
@@ -224,6 +226,7 @@ export const DOCS_METHODS_SUPPRESSIONS: DashboardDocsMethod[] = [
     ...DOCS_SAMPLE_SUPPRESSIONS_REMOVE,
     "call": "remove",
     "scope": "suppressions:write",
+    "alsoNeeds": null,
     "tool": "suppressions_remove",
     "command": "opensend suppressions remove",
     "sdk": true,
@@ -288,7 +291,14 @@ export const DOCS_METHODS_SUPPRESSIONS: DashboardDocsMethod[] = [
           "dns_connection",
           "dns_connection_start",
           "domain_dns",
-          "domain_publish"
+          "domain_publish",
+          "inbox",
+          "inbox_label",
+          "thread",
+          "thread_email",
+          "note",
+          "draft",
+          "draft_text"
         ]
       },
       {

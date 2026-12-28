@@ -5,8 +5,11 @@ import {
   FAKE_PLATFORM_BATCH,
   FAKE_PLATFORM_BEYOND_CALLER,
   FAKE_PLATFORM_CONTENT_SCOPE,
+  FAKE_PLATFORM_FOLDS,
+  FAKE_PLATFORM_HEAD_END,
   FAKE_PLATFORM_HEADER_PREFIXES,
   FAKE_PLATFORM_HEADERS_TAKEN,
+  FAKE_PLATFORM_LINE_END,
   FAKE_PLATFORM_MISSING_SCOPE,
   FAKE_PLATFORM_OK,
   FAKE_PLATFORM_ONE,
@@ -15,6 +18,7 @@ import {
   FAKE_PLATFORM_PAGE,
   FAKE_PLATFORM_PENDING,
   FAKE_PLATFORM_QUEUED,
+  FAKE_PLATFORM_RAW,
   FAKE_PLATFORM_RECIPIENT_FIELDS,
   FAKE_PLATFORM_SCHEDULED,
   FAKE_PLATFORM_SCOPES,
@@ -51,6 +55,21 @@ const refusal = ({ status, code, message }: FakePlatformRefusal): Response =>
 
 const missing = (): Response =>
   refusal({ status: 404, code: 'not_found', message: 'There is no such thing here.' })
+
+const rawCallOf = (call: FakePlatformCall): FakePlatformCall => {
+  const message = atob(String(call.body.raw ?? ''))
+  const head = message.slice(0, message.indexOf(FAKE_PLATFORM_HEAD_END))
+  const headers = Object.fromEntries(
+    head
+      .replace(FAKE_PLATFORM_FOLDS, ' ')
+      .split(FAKE_PLATFORM_LINE_END)
+      .map((line) => [line.slice(0, line.indexOf(':')), line.slice(line.indexOf(':') + 1).trim()]),
+  )
+  return {
+    ...call,
+    body: { ...call.body, from: headers.From, subject: headers.Subject, headers, message },
+  }
+}
 
 const beyondCaller = (scope: string): Response =>
   refusal({
@@ -137,6 +156,16 @@ const detailOf = (domain: FakePlatformDomain) => ({
       found: null,
       problem: null,
     },
+    {
+      type: 'MX',
+      name: domain.domain,
+      value: 'inbound.platform.test',
+      priority: 10,
+      purpose: 'receiving',
+      status: domain.canSend ? 'found' : 'missing',
+      found: null,
+      problem: null,
+    },
   ],
   dmarc: null,
   autodiscoveryRecords: [],
@@ -175,6 +204,7 @@ export const fakePlatform = (
     down: false,
     refuseSend: null,
     joinsThreads: false,
+    rawMissing: false,
     keyed: {},
     refuseProfiles: null,
     uncheckedDomains: false,
@@ -571,9 +601,11 @@ export const fakePlatform = (
       state.moved[id ?? ''] = String(call.body.scheduledAt ?? '')
       return answer({ object: 'email', id, status: 'scheduled', scheduledAt: call.body.scheduledAt })
     }
-    if (route === 'POST emails all') {
+    const raw = route === 'POST emails one' && id === FAKE_PLATFORM_RAW
+    if (raw && state.rawMissing) return missing()
+    if (route === 'POST emails all' || raw) {
       if (state.refuseSend) return refusal(state.refuseSend)
-      const reserved = reservedHeaderOf(call.body)
+      const reserved = raw ? null : reservedHeaderOf(call.body)
       if (reserved) return refusal(reserved)
       const [reader] = Array.isArray(call.body.to) ? call.body.to.map(String) : []
       if (reader && state.refuseRecipients.includes(reader)) {
@@ -590,7 +622,7 @@ export const fakePlatform = (
         })
       }
       if (earlier) return answer({ ...JSON.parse(earlier.answer), replayed: true })
-      state.emails.push(call)
+      state.emails.push(raw ? rawCallOf(call) : call)
       const made = {
         object: 'email',
         id: next('pe'),

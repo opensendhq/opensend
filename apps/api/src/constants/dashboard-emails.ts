@@ -58,6 +58,8 @@ export const DASHBOARD_EMAIL_TAGS_MANY: string = 'An email takes at most 10 tags
 
 export const DASHBOARD_EMAIL_TAG_RESERVED: string = 'That tag name is used by the service.'
 
+export const DASHBOARD_BASE64_CHUNK: number = 32_768
+
 export const DASHBOARD_ATTACHMENTS_MAX: number = 10
 
 export const DASHBOARD_ATTACHMENTS_MAX_BYTES: number = 10_485_760

@@ -66,7 +66,7 @@ import {
   dashboardProblemUnreachable,
 } from '#api/constants/dashboard-automations'
 import { minuteOfDay } from '#api/lib/dashboard/automation-time'
-import { holdsOneAddress } from '#api/lib/dashboard/sender'
+import { holdsOneAddress } from '#api/lib/dashboard/mail-address'
 import { slotsIn } from '#api/lib/dashboard/slots'
 import type {
   DashboardAutomationDefinition,

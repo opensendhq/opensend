@@ -2,6 +2,8 @@ import { describe, expect, test } from 'bun:test'
 import { DASHBOARD_ASK_DOCUMENT_CHARS_MAX, DASHBOARD_ASK_FILE_TYPES } from '#api/constants/dashboard-ask-files'
 import { DASHBOARD_BODY_MAX } from '#api/constants/dashboard'
 import { DASHBOARD_ATTACHMENTS_MAX } from '#api/constants/dashboard-emails'
+import { DASHBOARD_AGENT_ADDRESSES } from '#api/constants/dashboard-inbox-agent'
+import { DASHBOARD_RESEND_TIMESTAMP } from '#api/constants/dashboard-resend-inboxes'
 import {
   DASHBOARD_DESIGN_CODE_MARKER,
   DASHBOARD_DESIGN_PRELOADS,
@@ -20,8 +22,26 @@ import {
 } from '#api/lib/dashboard/image-places'
 import { inboundPartsOf } from '#api/lib/dashboard/inbound-parts'
 import { lenientContentIds } from '#api/lib/dashboard/content-ids'
+import { isAddressOf, untaggedAddressOf } from '#api/lib/dashboard/mail-address'
+import { headersIn, peopleIn } from '#api/lib/dashboard/mail-headers'
+import { forwardedBody, withoutFilePictures } from '#api/lib/dashboard/forward-body'
+import {
+  excerptOf,
+  htmlBeforeQuote,
+  snippetOf,
+  textBeforeQuote,
+  textOfHtml,
+  topicOf,
+  writtenIn,
+} from '#api/lib/dashboard/mail-text'
+import { rawLetterOf } from '#api/lib/dashboard/raw-letter'
+import { resendPeopleOf } from '#api/lib/dashboard/resend-inbox-access'
 import { filledSlots } from '#api/lib/dashboard/slots'
+import { plainSearchOf, searchOf } from '#api/lib/dashboard/thread-search'
+import { objectIn } from '#api/lib/dashboard/writing'
 import { zipFileOf } from '#api/testing/zip-file'
+import type { DashboardOutgoing } from '#api/types/interfaces/dashboard'
+import type { DashboardInboxEmailRow } from '#api/types/interfaces/dashboard-inboxes'
 import type { DashboardDesign } from '#api/types/interfaces/dashboard-design'
 import { join } from 'node:path'
 
@@ -277,5 +297,166 @@ describe('a cell of a table that is saved as a file', () => {
     const run = Bun.spawnSync(['bun', '-e', code], { cwd: BLOCKS })
     expect(run.stderr.toString()).toBe('')
     expect(JSON.parse(run.stdout.toString())).toEqual(cells.map(([, written]) => written))
+  })
+})
+
+describe('an email that reaches an inbox', () => {
+  test('is turned into text in time that grows with its length', async () => {
+    for (const piece of [
+      '<',
+      '<a ',
+      '<style>',
+      '</style',
+      '<style></style ',
+      '<!--',
+      '<!',
+      '&#1',
+      '&amp',
+      '<blockquote',
+      '<td>',
+    ]) {
+      const html = filled(piece, MEGABYTE)
+      await quickly(() => textOfHtml(html))
+      await quickly(() => snippetOf(null, html))
+      await quickly(() => htmlBeforeQuote(html))
+    }
+    for (const piece of ['\n', ' \n', '>\n', ' > > ', 'a:\n', '\u200B ', ' ']) {
+      const text = filled(piece, MEGABYTE)
+      await quickly(() => snippetOf(text, null))
+      await quickly(() => excerptOf(text, null))
+      await quickly(() => textBeforeQuote(text))
+      await quickly(() => textBeforeQuote(`Hi\n> a\n${text}`))
+    }
+  })
+
+  test('has its headers and its subject read once', async () => {
+    for (const piece of [
+      '(',
+      '"',
+      '\\"',
+      '<',
+      ',',
+      'a@example.com,',
+      ':',
+      '=?',
+      '=?utf-8?q?',
+      '=?utf-8?q?a?= ',
+      '?= ',
+    ]) {
+      const header = filled(piece, MEGABYTE)
+      await quickly(() => peopleIn(header))
+      await quickly(() => headersIn(`To: ${header}\r\nReferences: ${header}`))
+    }
+    for (const piece of ['+', '@', 'a+', '+@', '<', '<a+', ' ']) {
+      const address = `${filled(piece, MEGABYTE)}@example.com`
+      await quickly(() => untaggedAddressOf(address))
+      await quickly(() => isAddressOf('support@example.com', `Ada <${address}>`))
+    }
+    await quickly(() => headersIn(filled('a\r\n b', MEGABYTE)))
+    await quickly(() => headersIn(`References: ${filled('<a', MEGABYTE)}`))
+    for (const piece of ['re', 're: ', 're[1', ' ', 'r e']) {
+      await quickly(() => topicOf('inb_1', filled(piece, MEGABYTE)))
+    }
+  })
+
+  test('is forwarded, and built as a message, in time that grows with its length', async () => {
+    const link = {
+      from: 'Ada <ada@example.com>',
+      to: ['support@example.com'],
+      cc: [],
+      subject: 'Hello',
+      createdAt: 0,
+    } as unknown as DashboardInboxEmailRow
+    for (const piece of [
+      '<title>',
+      '<title',
+      '<title>a</title',
+      '<!doctype',
+      '<html ',
+      '</body',
+      '=',
+      ' ',
+      '\t ',
+      '\n',
+      'é',
+      '.',
+    ]) {
+      const body = filled(piece, MEGABYTE)
+      const parts = await quickly(() => forwardedBody(link, { html: null, text: 'See below' }, { html: body, text: body }))
+      const email = {
+        id: 'em_1',
+        from: 'Support <support@example.com>',
+        to: ['ada@example.com'],
+        cc: [],
+        bcc: [],
+        replyTo: null,
+        subject: filled(piece, 500),
+        headers: { 'X-Note': filled(piece, 1_000) },
+        scheduledAt: null,
+        createdAt: 0,
+        ...parts,
+      }
+      const files = [{ filename: filled(piece, 255), content: 'aGk=', contentType: filled(piece, 255) }]
+      const letter = { email, files, headers: {} } as unknown as DashboardOutgoing
+      const built = await quickly(() => rawLetterOf(letter))
+      expect(built === null).toBe(piece === 'é')
+    }
+  })
+
+  test('loses the pictures of files that stay behind in time that grows with its length', async () => {
+    for (const piece of [
+      '<img ',
+      '<img "',
+      "<img '",
+      `<img '"`,
+      `<img "'"'`,
+      '<img src="cid:a" ',
+      '<img src="cid:a">',
+      '<img src="cid:a" alt=">',
+      '""',
+      `'"`,
+      'cid:',
+      '>',
+    ]) {
+      await quickly(() => withoutFilePictures(filled(piece, MEGABYTE)))
+      await quickly(() => withoutFilePictures(`<img ${filled(piece, MEGABYTE)}`))
+    }
+  })
+
+  test('is searched for the words and the secrets of a thread once', async () => {
+    for (const piece of ['"', '-"', 'from:', '-', 'a:"', 'ab', 'token: ', 'token :', "'a", ' ', '\t=']) {
+      await quickly(() => {
+        try {
+          return searchOf(filled(piece, 100_000))
+        } catch {
+          return null
+        }
+      })
+      const text = filled(piece, 100_000)
+      await quickly(() => textWithoutSecrets(text, DASHBOARD_ASK_FILE_TYPES.PLAIN))
+      await quickly(() => objectIn(text))
+      await quickly(() => objectIn(filled(`{${piece}`, 100_000)))
+    }
+  })
+
+  test('is told apart from what it quotes once, and an instruction is searched for addresses once', async () => {
+    for (const piece of ['> ', '>', '\n> a', 'On a, b wrote:\n', '<blockquote>', '-----Original Message-----\n', ' \n', 'a@', 'a@b.', '@', 'a.a@b']) {
+      const text = filled(piece, 200_000)
+      await quickly(() => writtenIn(text, null))
+      await quickly(() => writtenIn(null, text))
+      await quickly(() => [...text.matchAll(DASHBOARD_AGENT_ADDRESSES)].length)
+    }
+  })
+})
+
+describe('a call in the Resend dialect', () => {
+  test('has its recipients, its words and its times read once', async () => {
+    for (const piece of ['a', ' ', 'a ', '<', '>', 'a@', '@', '<a@', '"', 'a@b.c>', ' <a@b.cc', '\t<', '\\"', ' @ ']) {
+      await quickly(() => resendPeopleOf(filled(piece, 200_000)))
+      await quickly(() => plainSearchOf(filled(piece, 100_000)))
+    }
+    for (const piece of ['1', '2026-12-10T', '2026-12-10T10:00:00.1', '-']) {
+      await quickly(() => DASHBOARD_RESEND_TIMESTAMP.test(filled(piece, MEGABYTE)))
+    }
   })
 })

@@ -536,6 +536,112 @@ module OpenSend
       end
     end
 
+    class Inboxes < Resource
+      def create(params = nil, **fields)
+        transmit("inboxes.create", "POST", "/v1/inboxes", nil, params, fields)
+      end
+
+      def list(params = nil, **fields)
+        transmit("inboxes.list", "GET", "/v1/inboxes", nil, params, fields)
+      end
+
+      def get(id = nil)
+        transmit("inboxes.get", "GET", "/v1/inboxes/:id", id, nil, nil)
+      end
+
+      def update(id = nil, params = nil, **fields)
+        transmit("inboxes.update", "PATCH", "/v1/inboxes/:id", id, params, fields)
+      end
+
+      def remove(id = nil)
+        transmit("inboxes.remove", "DELETE", "/v1/inboxes/:id", id, nil, nil)
+      end
+    end
+
+    class Labels < Resource
+      def create(id = nil, params = nil, **fields)
+        transmit("labels.create", "POST", "/v1/inboxes/:id/labels", id, params, fields)
+      end
+
+      def update(id = nil, params = nil, **fields)
+        transmit("labels.update", "PATCH", "/v1/inboxes/:id/labels/:label", id, params, fields)
+      end
+
+      def remove(id = nil, params = nil, **fields)
+        transmit("labels.remove", "DELETE", "/v1/inboxes/:id/labels/:label", id, params, fields)
+      end
+    end
+
+    class Threads < Resource
+      def list(params = nil, **fields)
+        transmit("threads.list", "GET", "/v1/threads", nil, params, fields)
+      end
+
+      def get(id = nil)
+        transmit("threads.get", "GET", "/v1/threads/:id", id, nil, nil)
+      end
+
+      def emails(id = nil, params = nil, **fields)
+        transmit("threads.emails", "GET", "/v1/threads/:id/emails", id, params, fields)
+      end
+
+      def reply(id = nil, params = nil, idempotency_key: nil, **fields)
+        transmit("threads.reply", "POST", "/v1/threads/:id/reply", id, params, fields, idempotency_key)
+      end
+
+      def forward(id = nil, params = nil, idempotency_key: nil, **fields)
+        transmit("threads.forward", "POST", "/v1/threads/:id/forward", id, params, fields, idempotency_key)
+      end
+
+      def update(id = nil, params = nil, **fields)
+        transmit("threads.update", "PATCH", "/v1/threads/:id", id, params, fields)
+      end
+
+      def remove(id = nil)
+        transmit("threads.remove", "DELETE", "/v1/threads/:id", id, nil, nil)
+      end
+    end
+
+    class Notes < Resource
+      def create(id = nil, params = nil, **fields)
+        transmit("notes.create", "POST", "/v1/threads/:id/notes", id, params, fields)
+      end
+
+      def remove(id = nil, params = nil, **fields)
+        transmit("notes.remove", "DELETE", "/v1/threads/:id/notes/:note", id, params, fields)
+      end
+    end
+
+    class Drafts < Resource
+      def create(params = nil, idempotency_key: nil, **fields)
+        transmit("drafts.create", "POST", "/v1/drafts", nil, params, fields, idempotency_key)
+      end
+
+      def list(params = nil, **fields)
+        transmit("drafts.list", "GET", "/v1/drafts", nil, params, fields)
+      end
+
+      def get(id = nil)
+        transmit("drafts.get", "GET", "/v1/drafts/:id", id, nil, nil)
+      end
+
+      def update(id = nil, params = nil, **fields)
+        transmit("drafts.update", "PATCH", "/v1/drafts/:id", id, params, fields)
+      end
+
+      def remove(id = nil)
+        transmit("drafts.remove", "DELETE", "/v1/drafts/:id", id, nil, nil)
+      end
+
+      def send(id = nil, params = nil, idempotency_key: nil, **fields)
+        transmit("drafts.send", "POST", "/v1/drafts/:id/send", id, params, fields, idempotency_key)
+      end
+
+      def write(params = nil, **fields)
+        transmit("drafts.write", "POST", "/v1/drafts/write", nil, params, fields)
+      end
+    end
+
     class Logs < Resource
       def list(params = nil, **fields)
         transmit("logs.list", "GET", "/v1/logs", nil, params, fields)
@@ -678,6 +784,26 @@ module OpenSend
 
     def inbound
       @inbound ||= Resources::Inbound.new(self)
+    end
+
+    def inboxes
+      @inboxes ||= Resources::Inboxes.new(self)
+    end
+
+    def labels
+      @labels ||= Resources::Labels.new(self)
+    end
+
+    def threads
+      @threads ||= Resources::Threads.new(self)
+    end
+
+    def notes
+      @notes ||= Resources::Notes.new(self)
+    end
+
+    def drafts
+      @drafts ||= Resources::Drafts.new(self)
     end
 
     def logs

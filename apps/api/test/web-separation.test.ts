@@ -75,12 +75,13 @@ const OPENED_LATER_IN_THE_APP: RegExp[] = [
   /^packages\/app\/components\/dashboard\/dashboard-(ask|welcome|plan-gate|two-factor-gate)\.tsx$/,
   /^packages\/app\/components\/dashboard\/dashboard-workspace-(arriving|create-dialog)\.tsx$/,
   /^packages\/app\/components\/dashboard\/dashboard-automation-design-dialog\.tsx$/,
+  /^packages\/app\/components\/dashboard\/dashboard-(composer|mail-(editor|tool|toolbar|link))\b/,
   /^packages\/app\/components\/homepage\/homepage-hero-card\.tsx$/,
   /^packages\/app\/constants\/docs-(index|resources)\.generated\.ts$/,
   /^packages\/app\/constants\/site-templates\.generated\.ts$/,
   /^packages\/ui\/constants\/brands-(all|rest)\.ts$/,
   /^packages\/ui\/components\/image-crop-dialog\.tsx$/,
-  /\/node_modules\/(zod|date-fns)\//,
+  /\/node_modules\/(zod|date-fns|@tiptap|prosemirror-[a-z]+)\//,
 ]
 
 const HEAVY_IN_THE_FRAME: RegExp[] = [

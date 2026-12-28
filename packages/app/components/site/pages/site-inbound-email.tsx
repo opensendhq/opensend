@@ -3,11 +3,10 @@ import { SiteWindow } from '@/components/site/site-window'
 import {
   SITE_INBOUND_EMAIL_FACTS,
   SITE_INBOUND_EMAIL_FILES,
-  SITE_INBOUND_EMAIL_HTML,
   SITE_INBOUND_EMAIL_PARTIES,
-  SITE_INBOUND_EMAIL_SUBJECT,
   SITE_INBOUND_FILE_COLUMNS,
 } from '@/constants/site-inbound'
+import { SITE_INBOUND_EMAIL_HTML, SITE_INBOUND_EMAIL_SUBJECT } from '@/constants/site-inbound-mail'
 import { EnvelopeSimpleOpen } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
 import { EmailBodyFrame } from '@repo/ui/components/email-body-frame'

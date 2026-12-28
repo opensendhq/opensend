@@ -37,6 +37,12 @@ import {
   DASHBOARD_INBOUND_FILE_MAX_MEGABYTES,
 } from '@repo/api/constants/dashboard-inbound'
 import { DASHBOARD_IMAGE_MAX_MEGABYTES } from '@repo/api/constants/dashboard-images'
+import { DASHBOARD_AGENT_LIMIT, DASHBOARD_WRITING_LIMIT } from '@repo/api/constants/dashboard-inbox-agent'
+import {
+  DASHBOARD_INBOXES_MAX,
+  DASHBOARD_LABELS_MAX,
+  DASHBOARD_TRASH_DAYS,
+} from '@repo/api/constants/dashboard-inboxes'
 import {
   DASHBOARD_PROPERTIES_MAX,
   DASHBOARD_TOPICS_MAX,
@@ -87,10 +93,12 @@ export const DOCS_PAGE_LIMITS: DocsPage = {
             ['Files of one received email', `${DASHBOARD_INBOUND_FILE_MAX_MEGABYTES} MB together`],
             ['Topics of a workspace', `${DASHBOARD_TOPICS_MAX}`],
             ['Contact properties of a workspace', `${DASHBOARD_PROPERTIES_MAX}`],
+            ['Inboxes of a workspace', docsNumber(DASHBOARD_INBOXES_MAX)],
+            ['Labels of an inbox', `${DASHBOARD_LABELS_MAX}`],
           ],
         ),
         docsText(
-          'A request past one of these is refused with `422`, and the message names the field. Past the topics or the contact properties of a workspace it is refused with `403` and `topic_limit` or `property_limit`. A received email is kept whatever its files weigh, and a file past the limit is listed as `too_large` and not stored.',
+          'A request past one of these is refused with `422`, and the message names the field. Past the topics, the contact properties or the inboxes of a workspace, or the labels of an inbox, it is refused with `403` and `topic_limit`, `property_limit`, `inbox_limit` or `label_limit`. <inboxes>Inboxes</inboxes> has the smaller limits of an inbox. A received email is kept whatever its files weigh, and a file past the limit is listed as `too_large` and not stored.',
         ),
       ],
     },
@@ -112,7 +120,7 @@ export const DOCS_PAGE_LIMITS: DocsPage = {
           'A larger plan starts as soon as it is paid, and what is left of the period you paid for counts toward its price. A smaller plan starts when that period ends, and until then `workspace.get` names it as `next`. A cancelled plan runs to the end of the period, which is its `endsAt`. While a payment that failed is tried again, the paid plan waits in `onHold`.',
           'Mail that arrives is never turned away. Past the number of the plan it is still stored, and nothing is charged for it.',
           `A workspace on the free plan may write ${DASHBOARD_TEXT_MEGABYTES} MB a month: its emails, templates, contacts, events and logs, and what those start. Past that a request that writes is refused with \`403\` and \`limit_reached\`, automations wait and webhooks are not posted, until the first of the month or a paid plan. Reading, deleting and changing a contact go on. A paid plan has no such limit, and a server of your own has none.`,
-          'The images you upload and the copies of images, the picture of the workspace, and the text, the HTML and the files of received mail, count toward the storage of the plan. Once it is full no new copy is made: an image is left out of the email until there is room, a received file is listed as not kept, a received email is kept without its text and HTML and says why in `bodyReason`, and an upload is refused with `storage_full`. Nothing already stored is deleted, and deleting an image, a received file or a received email frees its room.',
+          'The images you upload and the copies of images, the picture of the workspace, the text, the HTML and the files of received mail, and the files of drafts and of emails written in an <inboxes>inbox</inboxes>, count toward the storage of the plan. Once it is full no new copy is made: an image is left out of the email until there is room, a received file is listed as not kept, a received email is kept without its text and HTML and says why in `bodyReason`, a reply goes out and its thread only names the files, and an upload or a draft with a file is refused with `storage_full`. Nothing already stored is deleted, and deleting an image, a received file, a received email, a draft or a thread frees its room.',
           'The owner and the admins of a workspace get an email when four fifths of the emails of a month are used, and again at the limit, for what programs send and for marketing apart. They hear about contacts the same way, and about the last domain or seat when it is taken, on a plan that includes more than one.',
           'The owner and the billing address get an email when the plan starts, changes, renews or ends, when a payment fails or arrives, when a cancellation is set or undone, and seven days before a plan paid by the year renews, with what a year costs.',
           'Each person can turn off, for each workspace, the emails that ask nothing of them: about a limit that is close, and the updates about the plan. The switches are on the profile page, under Letters, and `members.inspect` and `members.edit` read and change them for the person signed in. The emails that need someone, such as a payment that failed or a limit that was reached, always come.',
@@ -140,7 +148,7 @@ export const DOCS_PAGE_LIMITS: DocsPage = {
       title: 'Requests',
       blocks: [
         docsText(
-          `The API keys of one workspace may make ${DASHBOARD_KEY_REQUESTS_LIMIT} requests in any ${DASHBOARD_KEY_REQUESTS_PERIOD_SECONDS} seconds between them, whichever key sends them. Past that a request gets \`429\` with the code \`rate_limited\` and a \`${DASHBOARD_RETRY_AFTER_HEADER}\` header that says how many seconds to wait, and nothing is done, so it is safe to send it again after the wait. What the dashboard asks for a signed-in person is not counted, and a server of your own sets no such limit. Two things have a limit of their own. A workspace that asks the assistant a lot within an hour gets \`429\` with the code \`ask_busy\`, and too many invitation emails in a day, from one workspace or to one address, get \`429\` with the code \`rate_limited\`.`,
+          `The API keys of one workspace may make ${DASHBOARD_KEY_REQUESTS_LIMIT} requests in any ${DASHBOARD_KEY_REQUESTS_PERIOD_SECONDS} seconds between them, whichever key sends them. Past that a request gets \`429\` with the code \`rate_limited\` and a \`${DASHBOARD_RETRY_AFTER_HEADER}\` header that says how many seconds to wait, and nothing is done, so it is safe to send it again after the wait. What the dashboard asks for a signed-in person is not counted, and a server of your own sets no such limit. Three things have a limit of their own. A workspace that asks the assistant a lot within an hour gets \`429\` with the code \`ask_busy\`, too many invitation emails in a day, from one workspace or to one address, get \`429\` with the code \`rate_limited\`, and more than ${DASHBOARD_WRITING_LIMIT.perDay} texts a day that \`drafts.write\` has written for one workspace get \`429\` with the code \`writing_limit\`. The agents of its inboxes look at ${DASHBOARD_AGENT_LIMIT.perDay} emails a day, and leave the rest to a person.`,
         ),
       ],
     },
@@ -165,6 +173,7 @@ export const DOCS_PAGE_LIMITS: DocsPage = {
         docsList(
           'Every email you sent or received, with each event that happened to it. A received email can be deleted. One that arrived while the storage of the plan was full is kept without its text and HTML.',
           'Every file of a received email that was stored, until you delete it or its email.',
+          'Every thread of an inbox with its notes, its drafts and the files that were sent from it, until you delete it or the inbox. Its emails are kept apart from it, under Emails.',
           'Every request a key made, in the <refLogs>logs</refLogs>.',
           'Every delivery to a webhook, with what your endpoint answered.',
           'Every event your app sent, and every run of an automation with what each step did.',
@@ -172,8 +181,9 @@ export const DOCS_PAGE_LIMITS: DocsPage = {
         docsText('A few things are short-lived on purpose.'),
         docsList(
           'An idempotency key is kept for 24 hours.',
-          'The content of an attachment you send is not kept once the email is sent.',
-          `A link to download a file of a received email, or to show its picture in place, works for ${DASHBOARD_INBOUND_DOWNLOAD_MINUTES} minutes.`,
+          'The content of an attachment you send is not kept once the email is sent. A file of an email written in an inbox is, until you delete its thread or the inbox.',
+          `A link to download a file of a received email, a thread or a draft, or to show its picture in place, works for at least ${DASHBOARD_INBOUND_DOWNLOAD_MINUTES} minutes and then ends.`,
+          `A thread in the trash of an inbox is deleted after ${DASHBOARD_TRASH_DAYS} days. Its emails are not.`,
           `A template keeps its last ${DASHBOARD_TEMPLATE_VERSIONS_MAX} versions, and the assistant keeps the ${DASHBOARD_CHATS_KEPT} latest chats of each person.`,
           'The key of a program that signed in with your two-factor code ends after one hour.',
         ),

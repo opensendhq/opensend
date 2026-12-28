@@ -5,10 +5,10 @@ import java.util.Map;
 import java.util.Set;
 
 final class Constants {
-    static final String VERSION = "1.2.0";
+    static final String VERSION = "1.3.0";
     static final String SIGNATURE_HEADER = "opensend-signature";
     static final String NAME = "OpenSend";
-    static final String AGENT = "opensend-java/1.2.0";
+    static final String AGENT = "opensend-java/1.3.0";
     static final String DEFAULT_URL = "https://api.opensend.sh";
     static final String KEY_ENV = "OPENSEND_API_KEY";
     static final String URL_ENV = "OPENSEND_API_URL";
@@ -65,6 +65,10 @@ final class Constants {
         Map.entry("topics.list", List.of("limit", "offset", "after", "before")),
         Map.entry("suppressions.list", List.of("limit", "cursor")),
         Map.entry("inbound.list", List.of("limit", "offset", "after", "before")),
+        Map.entry("inboxes.list", List.of("limit", "offset", "after", "before")),
+        Map.entry("threads.list", List.of("limit", "offset", "after", "before")),
+        Map.entry("threads.emails", List.of("limit", "offset", "after", "before")),
+        Map.entry("drafts.list", List.of("limit", "offset", "after", "before")),
         Map.entry("logs.list", List.of("limit", "offset", "after", "before")),
         Map.entry("members.list", List.of("limit", "offset", "after", "before"))
     );

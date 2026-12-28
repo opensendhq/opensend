@@ -1,0 +1,22 @@
+import type { DashboardInboxTitleProps } from '@/types/interfaces/dashboard-inboxes'
+import { AnimatedNumber } from '@repo/ui/components/animated-number'
+import { m } from '@repo/messages/paraglide/messages'
+import { Badge } from '@repo/ui/components/badge'
+
+export function DashboardInboxTitle({ name, unread, receiving }: DashboardInboxTitleProps) {
+  return (
+    <span className="flex flex-wrap items-center gap-3 [overflow-wrap:anywhere]">
+      {name}
+      {unread > 0 ? (
+        <Badge variant="info" data-demo="inbox-unread">
+          <AnimatedNumber
+            value={m['dashboard.inbox.unread']({ count: unread.toLocaleString() })}
+          />
+        </Badge>
+      ) : null}
+      {receiving ? null : (
+        <Badge variant="warning">{m['dashboard.inbox.notReceiving']()}</Badge>
+      )}
+    </span>
+  )
+}

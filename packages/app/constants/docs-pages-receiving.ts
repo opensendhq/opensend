@@ -168,7 +168,7 @@ export const DOCS_PAGE_RECEIVING: DocsPage = {
       title: 'Be told when mail arrives',
       blocks: [
         docsText(
-          'Add a <webhooks>webhook</webhooks> for the event `email.received`. Its `data.id` is the id of the received email, so one request reads the rest, and `data.attachments` names each file with its id, type and size. To answer in the same thread, send with `emails.send` and give the `messageId` of the received email in `headers`, as `In-Reply-To` and as `References`. An <automations>automation</automations> that starts on `email.received` does that by itself. On our cloud those two headers are left out for now, so an answer is delivered there as an email of its own.',
+          'Add a <webhooks>webhook</webhooks> for the event `email.received`. Its `data.id` is the id of the received email, so one request reads the rest, and `data.attachments` names each file with its id, type and size. To answer in the same thread, send with `emails.send` and give the `messageId` of the received email in `headers`, as `In-Reply-To` and as `References`. An <automations>automation</automations> that starts on `email.received` does that by itself, and so does an answer from one of your <inboxes>inboxes</inboxes>, which groups the emails of an address into threads for you and your team.',
         ),
         docsCode(
           DOCS_JSON,

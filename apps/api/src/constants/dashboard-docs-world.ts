@@ -301,6 +301,35 @@ export const DASHBOARD_DOCS_STEPS: DashboardDocsStep[] = [
     },
   },
   { call: 'images.add', input: { url: DASHBOARD_IMAGE_SAMPLE_URL } },
+  {
+    call: 'inboxes.create',
+    input: { address: 'support@mail.example.com', name: 'Support', fromName: 'Acme Support' },
+  },
+  { call: 'labels.create', input: { id: 'inb_01', name: 'Billing', color: '#2563EB' } },
+]
+
+export const DASHBOARD_DOCS_INBOX_STEPS: DashboardDocsStep[] = [
+  { call: 'threads.update', input: { id: 'thr_01', assignee: 'ada@example.com' } },
+  { call: 'notes.create', input: { id: 'thr_01', text: 'Finance has the invoice.' } },
+  {
+    call: 'drafts.create',
+    input: { email: 'in_01', text: 'Hello Grace, here is the invoice for November again.' },
+  },
+]
+
+export const DASHBOARD_DOCS_INBOX_EVENT_STEPS: DashboardDocsStep[] = [
+  { call: 'inboxes.create', input: { address: 'sales@mail.example.com', name: 'Sales' } },
+  { call: 'inboxes.update', input: { id: 'sales@mail.example.com', fromName: 'Acme Sales' } },
+  { call: 'inboxes.remove', input: { id: 'sales@mail.example.com' } },
+  { call: 'drafts.update', input: { id: 'dft_01', text: 'Hello Grace, here it is again.' } },
+  { call: 'drafts.send', input: { id: 'dft_01' } },
+  { call: 'drafts.create', input: { email: 'in_01', kind: 'forward', to: 'linus@example.org' } },
+  { call: 'drafts.remove', input: { id: 'dft_02' } },
+  {
+    call: 'threads.update',
+    input: { id: 'thr_01', folder: 'archive', addLabels: ['Billing'], assignee: 'mem_grace' },
+  },
+  { call: 'threads.update', input: { id: 'thr_01', assignee: null } },
 ]
 
 export const DASHBOARD_DOCS_SUPPRESSIONS: Omit<FakePlatformSuppression, 'workspace'>[] = [
@@ -375,6 +404,16 @@ export const DASHBOARD_DOCS_ASK_TURNS: DashboardDocsAskTurn[] = [
     args: {},
   },
 ]
+
+export const DASHBOARD_DOCS_TURNS: Record<string, DashboardDocsAskTurn[]> = {
+  'drafts.write': [
+    {
+      text: '{"text":"Hello Grace,\\n\\nYour refund is on its way. It takes three days to reach your account."}',
+      tool: null,
+      args: {},
+    },
+  ],
+}
 
 export const DASHBOARD_DOCS_FAILED: string = 'The example world could not be prepared'
 

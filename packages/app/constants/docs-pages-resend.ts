@@ -46,7 +46,7 @@ export const DOCS_PAGE_RESEND: DocsPage = {
           ],
         ),
         docsText(
-          'Emails, batches, received emails with their attachments, domains, API keys, templates, broadcasts, segments (and `/audiences`, their older name), contacts with their segments and topics, topics, contact properties, webhooks and suppressions are answered. A call that is not answers `404` with `not_found` and says so, and a field that is not supported is refused by name. Two things are taken in part: of several `reply_to` addresses on a template or a broadcast the first is kept, and a fallback inside a slot of a broadcast is left out.',
+          'Emails, batches, received emails with their attachments, domains, API keys, templates, broadcasts, segments (and `/audiences`, their older name), contacts with their segments and topics, topics, contact properties, webhooks, suppressions, and inboxes with their agent, labels, threads and drafts are answered. A call that is not answers `404` with `not_found` and says so, and a field that is not supported is refused by name. Two things are taken in part: of several `reply_to` addresses on a template or a broadcast the first is kept, and a fallback inside a slot of a broadcast is left out.',
         ),
       ],
     },
@@ -128,6 +128,10 @@ export const DOCS_PAGE_RESEND: DocsPage = {
           ['At Resend', 'Here'],
           [
             ['Domains', 'The same domains, waiting for their DNS records'],
+            [
+              'Inboxes',
+              'The same addresses with their names, their labels and the settings of their agent. The threads, the drafts and the emails stay at Resend',
+            ],
             ['Suppression list', 'The same addresses on the list here'],
             ['Segments', 'Audiences with the same names'],
             ['Contacts', 'The same people, once each, subscribed or not, in the audience of each segment'],
@@ -137,7 +141,7 @@ export const DOCS_PAGE_RESEND: DocsPage = {
             ['Broadcasts', 'The drafts. Sent ones stay at Resend'],
             [
               'Webhooks',
-              'The same endpoints with the signing secret they already check, and their email, contact, topic, domain and suppression events',
+              'The same endpoints with the signing secret they already check, and their email, contact, topic, domain, suppression and inbox events',
             ],
             ['API keys', 'Their names, so you know which to enroll'],
             [
@@ -155,7 +159,9 @@ export const DOCS_PAGE_RESEND: DocsPage = {
           'It reads politely. Resend limits a whole team to ten requests a second, so an import takes a few a second and waits when asked to.',
           'The key is sealed while the import runs and wiped when it ends.',
           'Run it again whenever you like. Nothing is made twice and what is new is added. A contact that is already here joins the audiences of its segments again, is unsubscribed when Resend has it unsubscribed, and takes the property values it has there, over what you changed here since. Its topic choices come over too, but a topic somebody left here stays left.',
-          'The id something had at Resend keeps working in the calls above: a template, a segment, a domain, a contact, a topic, a contact property, a broadcast, a webhook.',
+          'The id something had at Resend keeps working in the calls above: a template, a segment, a domain, a contact, a topic, a contact property, a broadcast, a webhook, an inbox, a label.',
+          'An inbox comes over with its domain, and mail reaches it once the MX record of the domain points here. Bring the domain with it: an inbox whose domain is not in this workspace is left out, and the report says so. An inbox that is here already is left as it is.',
+          'The agent of an inbox comes over with its instructions, its tone and what it may do, and is on here when it was on there. It sends nothing by itself, here as there.',
           'What a contact holds and what they chose for a topic take one request for each contact: a few a second while the Import page is open, and about forty a minute once you leave it. So those two parts of a large account take hours. Leave them out with `resources` to finish sooner, and run the import again later for them.',
           'An import that runs longer than a day stops and wipes its key. Run it again: what came over stays. Contacts past the limit of your plan are left out, and the report says so. `imports.cancel` stops one.',
         ),
@@ -197,7 +203,7 @@ export const DOCS_PAGE_RESEND: DocsPage = {
           'It is only told about mail sent from here, so it never hears of one email twice. <webhooks>Webhooks</webhooks> describes the format of this API, which a new endpoint gets unless you ask for `resend`.',
         ),
         docsText(
-          "The contact, topic, domain and suppression events keep their names and come in Resend's shape. The `inbox.*` events are not sent here: an import leaves them out of an endpoint and names them in its report.",
+          "The contact, topic, domain, suppression and inbox events keep their names and come in Resend's shape. An inbox event says what did it as Resend does: `source` is `system` for a thread that began and for an email that arrived or left, whoever wrote it.",
         ),
       ],
     },
@@ -210,7 +216,7 @@ export const DOCS_PAGE_RESEND: DocsPage = {
         ),
         docsSteps(
           'Open the domain here and publish its records beside the ones you have. Your programs still call Resend, so mail goes on leaving from there meanwhile.',
-          'Verify the domain. It shows `pending` until it is checked, and turns `verified` when the records are found.',
+          'Verify the domain. It shows `pending` until it is checked, and turns `verified` when the records for sending are found.',
           'Switch the address your programs use. From then on mail from that domain leaves from here.',
           'Take the old records out when you are sure.',
         ),
@@ -229,6 +235,9 @@ export const DOCS_PAGE_RESEND: DocsPage = {
           'More than one `reply_to` on an email, `send` or `scheduled_at` on a new broadcast, `preview_text` on a broadcast, and `custom_return_path`, `tracking_subdomain`, `tls` or `capabilities` on a domain are refused, and the answer says which.',
           'The attachments of a received email carry `content_id` and `content_disposition` when its HTML shows one of its files by `cid:`, read from the message itself. Otherwise both are `null`.',
           '`topic_id` works on an email, in a batch and on a broadcast. An email nobody on its topic gets is kept as `failed` and answers with its id, as at Resend, in a batch too. With `x-batch-validation: permissive` a batch lists such an email in `errors` with its `index` and why, as it lists a refused one, and leaves it out of `data`. <sending>Sending email</sending> says who is left out.',
+          'An inbox needs a verified domain of yours with its MX record. There is no address of ours to forward mail to, so `forwarding` is refused and `receiving_address` is `null`.',
+          'A name beside a recipient of a draft, a reply or a forward is dropped, and the address is kept. An email from an inbox takes 10 files of 10 MB together and a subject of 500 characters, as any email here does. A file of a draft is refused when it has a `content_id`.',
+          'A page of the emails of a thread holds 50, and may end earlier when they are very long. `has_more` says whether there is another.',
           'A webhook is never read again with its secret. Make a new one to get a new secret.',
           'Opens, clicks and the history of mail sent before the move stay at Resend, and so do the events you sent and the runs of your automations.',
         ),

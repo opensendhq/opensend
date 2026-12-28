@@ -1,11 +1,13 @@
 import { DOCS_SCENE_MARKS } from '@/constants/docs-scenes'
 import type { DocsSceneMark } from '@/types/types/docs'
 import {
+  ArrowBendUpLeft,
   ArrowUUpLeft,
   BellRinging,
   BellSlash,
   CalendarBlank,
   ChatText,
+  ChatsCircle,
   CheckCircle,
   CheckSquare,
   ClockCounterClockwise,
@@ -29,6 +31,7 @@ import {
   ListMagnifyingGlass,
   MagnifyingGlass,
   Megaphone,
+  NotePencil,
   PaperPlaneTilt,
   Paperclip,
   Pause,
@@ -36,6 +39,7 @@ import {
   Prohibit,
   QrCode,
   Question,
+  Robot,
   SealCheck,
   ShieldCheck,
   SlidersHorizontal,
@@ -135,4 +139,12 @@ export const DOCS_SCENE_MARK_ICONS: Record<DocsSceneMark, Icon> = {
   [DOCS_SCENE_MARKS.EMAIL_TOPIC]: PaperPlaneTilt,
   [DOCS_SCENE_MARKS.EMAIL_FACTS]: EnvelopeSimpleOpen,
   [DOCS_SCENE_MARKS.STEP_TOPIC]: TreeStructure,
+  [DOCS_SCENE_MARKS.NEW_INBOX]: Tray,
+  [DOCS_SCENE_MARKS.THREAD_LIST]: ChatsCircle,
+  [DOCS_SCENE_MARKS.THREAD_SIDE]: UsersThree,
+  [DOCS_SCENE_MARKS.THREAD_REPLY]: ArrowBendUpLeft,
+  [DOCS_SCENE_MARKS.AGENT_INSTRUCTIONS]: Robot,
+  [DOCS_SCENE_MARKS.AGENT_ACTIONS]: ListChecks,
+  [DOCS_SCENE_MARKS.SAVE_AGENT]: CheckCircle,
+  [DOCS_SCENE_MARKS.THREAD_DRAFT]: NotePencil,
 }

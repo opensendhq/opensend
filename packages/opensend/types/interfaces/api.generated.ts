@@ -22,6 +22,18 @@ type ImportsCreateOutputReportNotes = {
   /** The id of a domain here whose records a DNS connection can publish: pass it to `domains.publish`. `null` for every other note. */
   domainId: string | null
 }
+type ThreadsReplyOutputAttachments = {
+  /** The id of the file. */
+  id: string
+  /** The name of the file. */
+  filename: string
+  /** Its media type, or `null` when it is not known. */
+  mimeType: string | null
+  /** Its size in bytes, or `null`. */
+  size: number | null
+  /** The id the HTML names it by as `cid:`, or `null` when it is not shown in place. */
+  contentId: string | null
+}
 type AudiencesCreateOutput = {
   object: 'audience'
   /** The id of the audience. */
@@ -125,6 +137,14 @@ type AutomationsCreateOutputStats = {
   /** When a run last started, or `null`. */
   lastRunAt: string | null
 }
+type InboxesCreateOutputAgent = {
+  /** What the agent was told about handling the mail of this inbox, or `null`. */
+  instructions: string | null
+  /** How its drafts sound, or `null` when that is left to it. */
+  tone: 'concise_professional' | 'concise_casual' | 'expanded_professional' | 'expanded_casual' | null
+  /** What it may do. It works once it has instructions and at least one action. */
+  actions: Array<'draft_reply' | 'forward_thread' | 'add_labels' | 'assign_thread' | 'mark_as_spam' | 'archive' | 'move_to_trash'>
+}
 type AutomationsCreateOutputProblems = {
   /** What kind of problem it is: `missing`, `invalid`, `unknown_step`, `unreachable`, `loop` or `empty`. */
   code: 'missing' | 'invalid' | 'unknown_step' | 'unreachable' | 'loop' | 'empty'
@@ -193,6 +213,22 @@ type EventsSendOutput = {
   /** When it was received. */
   createdAt: string
 }
+type ThreadsGetOutputOpenDraftsAttachments = {
+  /** The id of the file. */
+  id: string
+  /** The name of the file. */
+  filename: string
+  /** Its media type, or `null` when it is not known. */
+  mimeType: string | null
+  /** Its size in bytes, or `null`. */
+  size: number | null
+  /** The id the HTML names it by as `cid:`, or `null` when it is not shown in place. */
+  contentId: string | null
+  /** A link that answers the file with no key, for an hour. `null` when it is not kept. */
+  downloadUrl: string | null
+  /** A link that shows a kept PNG, JPEG, GIF or WebP file in place. `null` otherwise. */
+  inlineUrl: string | null
+}
 type EventsListInput = {
   /** Text to search for. Only items that contain it are returned. */
   q?: string
@@ -204,6 +240,18 @@ type EventsListInput = {
   after?: string
   /** The id of the first item you have. The answer ends with the item just before it. Give this or `after`, not both. */
   before?: string
+}
+type EmailsSendInputAttachments = {
+  /** The name of the file as the recipient sees it. */
+  filename: string
+  /** The file, encoded as Base64. Give this or `path`, not both. */
+  content?: string
+  /** An `https://` address to fetch the file from. Give this or `content`, not both. */
+  path?: string
+  /** The media type of the file, such as `application/pdf`. Without it the type is taken from the name. */
+  contentType?: string
+  /** Shows the file in place inside the HTML, which names it as `cid:` and this id, as `<img src="cid:logo">` does for `logo`. Letters, digits and `. _ - + = $ @`, 128 at most, and one of its own for each file of the email. */
+  contentId?: string
 }
 type WorkspaceGetOutputUnsubscribePage = {
   /** The heading of the page a reader sees once they are unsubscribed. */
@@ -277,14 +325,6 @@ type AutomationsCreateOutputStepStats = {
   /** How many runs took its `no` path. */
   no: number
 }
-type BroadcastsRemoveOutput = {
-  /** What kind of thing was removed. */
-  object: 'list' | 'email' | 'broadcast' | 'audience' | 'template' | 'template_version' | 'automation_version' | 'template_starter' | 'automation' | 'metrics' | 'domain' | 'api_key' | 'webhook' | 'log' | 'workspace' | 'member' | 'method' | 'account' | 'inbound_email' | 'webhook_delivery' | 'contact' | 'plan' | 'checkout' | 'invoice' | 'ask_answer' | 'suppression' | 'chat' | 'automation_run' | 'event' | 'event_receipt' | 'import' | 'import_inventory' | 'topic' | 'contact_property' | 'image' | 'server' | 'statistics' | 'attachment' | 'dns_connection' | 'dns_connection_start' | 'domain_dns' | 'domain_publish'
-  /** The id of what was removed. */
-  id: string
-  /** Always `true`: it is gone for good. */
-  deleted: true
-}
 type ApiKeysEnrollOutput = {
   object: 'api_key'
   /** The id of the key. */
@@ -305,6 +345,14 @@ type ApiKeysEnrollOutput = {
   lastUsedAt: string | null
   /** When the key was made. */
   createdAt: string
+}
+type BroadcastsRemoveOutput = {
+  /** What kind of thing was removed. */
+  object: 'list' | 'email' | 'broadcast' | 'audience' | 'template' | 'template_version' | 'automation_version' | 'template_starter' | 'automation' | 'metrics' | 'domain' | 'api_key' | 'webhook' | 'log' | 'workspace' | 'member' | 'method' | 'account' | 'inbound_email' | 'webhook_delivery' | 'contact' | 'plan' | 'checkout' | 'invoice' | 'ask_answer' | 'suppression' | 'chat' | 'automation_run' | 'event' | 'event_receipt' | 'import' | 'import_inventory' | 'topic' | 'contact_property' | 'image' | 'server' | 'statistics' | 'attachment' | 'dns_connection' | 'dns_connection_start' | 'domain_dns' | 'domain_publish' | 'inbox' | 'inbox_label' | 'thread' | 'thread_email' | 'note' | 'draft' | 'draft_text'
+  /** The id of what was removed. */
+  id: string
+  /** Always `true`: it is gone for good. */
+  deleted: true
 }
 type MembersInviteOutput = {
   object: 'member'
@@ -380,52 +428,12 @@ type InboundListOutputDataFiles = {
   /** How the message meant the file: `inline` to be shown inside its HTML, `attachment` to be downloaded. Read like `contentId`, and `null` when the message said nothing. */
   disposition: 'inline' | 'attachment' | null
 }
-type WebhooksTestOutput = {
-  object: 'webhook_delivery'
-  /** The id of the delivery. */
-  id: string
-  /** The id of the webhook it was for. */
-  webhookId: string
-  /** The event that was posted. */
-  type: 'email.sent' | 'email.delivered' | 'email.delayed' | 'email.bounced' | 'email.opened' | 'email.clicked' | 'email.complained' | 'email.failed' | 'email.received' | 'email.scheduled' | 'email.canceled' | 'automation.entered' | 'automation.finished' | 'automation.step' | 'contact.created' | 'contact.updated' | 'contact.deleted' | 'contact.topics.updated' | 'topic.created' | 'topic.updated' | 'topic.deleted' | 'domain.created' | 'domain.updated' | 'domain.deleted' | 'suppression.added' | 'suppression.removed'
-  /** `pending` while it is still being tried, `delivered` once your address answered 2xx, `failed` after the last try. */
-  state: 'pending' | 'delivered' | 'failed'
-  /** The HTTP status of the last answer, or 0 when there was none. */
-  status: number
-  /** How many times it has been tried. */
-  attempts: number
-  /** What went wrong on the last try. Empty when nothing did. */
-  error: string
-  /** When it is tried again, or `null`. */
-  nextAttemptAt: string | null
-  /** When the event happened. */
-  createdAt: string
-}
-type WebhooksListOutputData = {
-  object: 'webhook'
-  /** The id of the webhook. */
-  id: string
-  /** The address events are posted to. */
-  url: string
-  /** The events it is told about. */
-  events: Array<'email.sent' | 'email.delivered' | 'email.delayed' | 'email.bounced' | 'email.opened' | 'email.clicked' | 'email.complained' | 'email.failed' | 'email.received' | 'email.scheduled' | 'email.canceled' | 'automation.entered' | 'automation.finished' | 'automation.step' | 'contact.created' | 'contact.updated' | 'contact.deleted' | 'contact.topics.updated' | 'topic.created' | 'topic.updated' | 'topic.deleted' | 'domain.created' | 'domain.updated' | 'domain.deleted' | 'suppression.added' | 'suppression.removed'>
-  /** `enabled` while events are posted to it, `disabled` when it is switched off. */
-  status: 'enabled' | 'disabled'
-  /** How an event is written and signed: `native` is this API, `resend` is the headers, signature and body an endpoint built for Resend expects. */
-  format: 'native' | 'resend'
-  /** When an event was last posted to it, or `null`. */
-  lastDeliveryAt: string | null
-  /** The HTTP status your address answered with last time, 0 when it did not answer, or `null` before the first post. */
-  lastStatus: number | null
-  /** When the webhook was added. */
-  createdAt: string
-}
 type LogsListOutputData = {
   object: 'log'
   /** The id of the log entry. */
   id: string
   /** The HTTP verb of the request. */
-  method: 'GET' | 'POST' | 'PATCH' | 'DELETE'
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   /** The path that was asked for. */
   path: string
   /** The HTTP status of the answer. */
@@ -493,6 +501,46 @@ type AudiencesJoinOutput = {
   createdAt: string
   /** When the contact last changed. */
   updatedAt: string
+}
+type WebhooksTestOutput = {
+  object: 'webhook_delivery'
+  /** The id of the delivery. */
+  id: string
+  /** The id of the webhook it was for. */
+  webhookId: string
+  /** The event that was posted. */
+  type: 'email.sent' | 'email.delivered' | 'email.delayed' | 'email.bounced' | 'email.opened' | 'email.clicked' | 'email.complained' | 'email.failed' | 'email.received' | 'email.scheduled' | 'email.canceled' | 'automation.entered' | 'automation.finished' | 'automation.step' | 'contact.created' | 'contact.updated' | 'contact.deleted' | 'contact.topics.updated' | 'topic.created' | 'topic.updated' | 'topic.deleted' | 'domain.created' | 'domain.updated' | 'domain.deleted' | 'suppression.added' | 'suppression.removed' | 'inbox.created' | 'inbox.updated' | 'inbox.deleted' | 'inbox.thread.created' | 'inbox.thread.folder.updated' | 'inbox.thread.labels.updated' | 'inbox.thread.assigned' | 'inbox.thread.unassigned' | 'inbox.email.received' | 'inbox.email.sent' | 'inbox.draft.created' | 'inbox.draft.updated' | 'inbox.draft.deleted' | 'inbox.draft.sent'
+  /** `pending` while it is still being tried, `delivered` once your address answered 2xx, `failed` after the last try. */
+  state: 'pending' | 'delivered' | 'failed'
+  /** The HTTP status of the last answer, or 0 when there was none. */
+  status: number
+  /** How many times it has been tried. */
+  attempts: number
+  /** What went wrong on the last try. Empty when nothing did. */
+  error: string
+  /** When it is tried again, or `null`. */
+  nextAttemptAt: string | null
+  /** When the event happened. */
+  createdAt: string
+}
+type WebhooksListOutputData = {
+  object: 'webhook'
+  /** The id of the webhook. */
+  id: string
+  /** The address events are posted to. */
+  url: string
+  /** The events it is told about. */
+  events: Array<'email.sent' | 'email.delivered' | 'email.delayed' | 'email.bounced' | 'email.opened' | 'email.clicked' | 'email.complained' | 'email.failed' | 'email.received' | 'email.scheduled' | 'email.canceled' | 'automation.entered' | 'automation.finished' | 'automation.step' | 'contact.created' | 'contact.updated' | 'contact.deleted' | 'contact.topics.updated' | 'topic.created' | 'topic.updated' | 'topic.deleted' | 'domain.created' | 'domain.updated' | 'domain.deleted' | 'suppression.added' | 'suppression.removed' | 'inbox.created' | 'inbox.updated' | 'inbox.deleted' | 'inbox.thread.created' | 'inbox.thread.folder.updated' | 'inbox.thread.labels.updated' | 'inbox.thread.assigned' | 'inbox.thread.unassigned' | 'inbox.email.received' | 'inbox.email.sent' | 'inbox.draft.created' | 'inbox.draft.updated' | 'inbox.draft.deleted' | 'inbox.draft.sent'>
+  /** `enabled` while events are posted to it, `disabled` when it is switched off. */
+  status: 'enabled' | 'disabled'
+  /** How an event is written and signed: `native` is this API, `resend` is the headers, signature and body an endpoint built for Resend expects. */
+  format: 'native' | 'resend'
+  /** When an event was last posted to it, or `null`. */
+  lastDeliveryAt: string | null
+  /** The HTTP status your address answered with last time, 0 when it did not answer, or `null` before the first post. */
+  lastStatus: number | null
+  /** When the webhook was added. */
+  createdAt: string
 }
 type InboundAttachmentsOutputData = {
   object: 'attachment'
@@ -767,7 +815,7 @@ export interface OpenSendInputs {
       html?: string
       /** The message as plain text. Send it with `html`, or alone. With a template it replaces the plain text of the template. */
       text?: string
-      /** Extra headers for the message, by name. Up to 20, and not the ones the platform writes itself. `In-Reply-To` and `References` join the email to the one it answers. The platform our cloud sends through does not take those two yet, so there the email goes out without them. */
+      /** Extra headers for the message, by name. Up to 20, and not the ones the platform writes itself. `In-Reply-To` and `References` join the email to the one it answers. */
       headers?: {
           [key: string]: string
         }
@@ -787,18 +835,7 @@ export interface OpenSendInputs {
       /** The id of a topic to send the email on. Each address in `to`, `cc` and `bcc` is then checked by itself: a contact who is unsubscribed or does not get the topic is left out, and an address that is no contact follows the default of the topic. When nobody in `to` is left, the email is not sent and is kept as `failed`. With `scheduledAt` the check is made again when that time comes. */
       topicId?: string
       /** Files to attach. Up to 10, and 10 MB together. A file with a `contentId` is shown in place where the HTML names it. */
-      attachments?: Array<{
-          /** The name of the file as the recipient sees it. */
-          filename: string
-          /** The file, encoded as Base64. Give this or `path`, not both. */
-          content?: string
-          /** An `https://` address to fetch the file from. Give this or `content`, not both. */
-          path?: string
-          /** The media type of the file, such as `application/pdf`. Without it the type is taken from the name. */
-          contentType?: string
-          /** Shows the file in place inside the HTML, which names it as `cid:` and this id, as `<img src="cid:logo">` does for `logo`. Letters, digits and `. _ - + = $ @`, 128 at most, and one of its own for each file of the email. */
-          contentId?: string
-        }>
+      attachments?: EmailsSendInputAttachments[]
       /** When to send it, as an ISO 8601 time with an offset, such as `2026-12-01T09:00:00Z`. Up to 30 days ahead. Without it the email is sent now. With `topicId` it goes out up to a minute after that time, to the addresses that still get the topic then. */
       scheduledAt?: string
       /** A key of your own, 1 to 256 letters, digits, `_`, `.`, `:` or `-`. A repeat of this request with the same key within a day answers with the first result and sends nothing, and the same key with other fields is refused with `idempotency_mismatch`. The `Idempotency-Key` header does the same. */
@@ -830,7 +867,7 @@ export interface OpenSendInputs {
           html?: string
           /** The message as plain text. Send it with `html`, or alone. With a template it replaces the plain text of the template. */
           text?: string
-          /** Extra headers for the message, by name. Up to 20, and not the ones the platform writes itself. `In-Reply-To` and `References` join the email to the one it answers. The platform our cloud sends through does not take those two yet, so there the email goes out without them. */
+          /** Extra headers for the message, by name. Up to 20, and not the ones the platform writes itself. `In-Reply-To` and `References` join the email to the one it answers. */
           headers?: {
               [key: string]: string
             }
@@ -2667,7 +2704,7 @@ export interface OpenSendInputs {
       /** A public `https://` address of yours that takes a POST. */
       url: string
       /** The events to be told about. Without it the webhook gets every event. */
-      events?: Array<'email.sent' | 'email.delivered' | 'email.delayed' | 'email.bounced' | 'email.opened' | 'email.clicked' | 'email.complained' | 'email.failed' | 'email.received' | 'email.scheduled' | 'email.canceled' | 'automation.entered' | 'automation.finished' | 'automation.step' | 'contact.created' | 'contact.updated' | 'contact.deleted' | 'contact.topics.updated' | 'topic.created' | 'topic.updated' | 'topic.deleted' | 'domain.created' | 'domain.updated' | 'domain.deleted' | 'suppression.added' | 'suppression.removed'>
+      events?: Array<'email.sent' | 'email.delivered' | 'email.delayed' | 'email.bounced' | 'email.opened' | 'email.clicked' | 'email.complained' | 'email.failed' | 'email.received' | 'email.scheduled' | 'email.canceled' | 'automation.entered' | 'automation.finished' | 'automation.step' | 'contact.created' | 'contact.updated' | 'contact.deleted' | 'contact.topics.updated' | 'topic.created' | 'topic.updated' | 'topic.deleted' | 'domain.created' | 'domain.updated' | 'domain.deleted' | 'suppression.added' | 'suppression.removed' | 'inbox.created' | 'inbox.updated' | 'inbox.deleted' | 'inbox.thread.created' | 'inbox.thread.folder.updated' | 'inbox.thread.labels.updated' | 'inbox.thread.assigned' | 'inbox.thread.unassigned' | 'inbox.email.received' | 'inbox.email.sent' | 'inbox.draft.created' | 'inbox.draft.updated' | 'inbox.draft.deleted' | 'inbox.draft.sent'>
       /** How an event is written and signed. `resend` sends the `svix-id`, `svix-timestamp` and `svix-signature` headers and the body an endpoint built for Resend already reads. Without it, `native`. */
       format?: 'native' | 'resend'
       /** The signing secret the endpoint already checks with, as Resend gave it: `whsec_` and Base64. Only for the `resend` format. Without it a new secret is made. */
@@ -2707,7 +2744,7 @@ export interface OpenSendInputs {
       /** A new address. */
       url?: string
       /** The events to be told about from now on. */
-      events?: Array<'email.sent' | 'email.delivered' | 'email.delayed' | 'email.bounced' | 'email.opened' | 'email.clicked' | 'email.complained' | 'email.failed' | 'email.received' | 'email.scheduled' | 'email.canceled' | 'automation.entered' | 'automation.finished' | 'automation.step' | 'contact.created' | 'contact.updated' | 'contact.deleted' | 'contact.topics.updated' | 'topic.created' | 'topic.updated' | 'topic.deleted' | 'domain.created' | 'domain.updated' | 'domain.deleted' | 'suppression.added' | 'suppression.removed'>
+      events?: Array<'email.sent' | 'email.delivered' | 'email.delayed' | 'email.bounced' | 'email.opened' | 'email.clicked' | 'email.complained' | 'email.failed' | 'email.received' | 'email.scheduled' | 'email.canceled' | 'automation.entered' | 'automation.finished' | 'automation.step' | 'contact.created' | 'contact.updated' | 'contact.deleted' | 'contact.topics.updated' | 'topic.created' | 'topic.updated' | 'topic.deleted' | 'domain.created' | 'domain.updated' | 'domain.deleted' | 'suppression.added' | 'suppression.removed' | 'inbox.created' | 'inbox.updated' | 'inbox.deleted' | 'inbox.thread.created' | 'inbox.thread.folder.updated' | 'inbox.thread.labels.updated' | 'inbox.thread.assigned' | 'inbox.thread.unassigned' | 'inbox.email.received' | 'inbox.email.sent' | 'inbox.draft.created' | 'inbox.draft.updated' | 'inbox.draft.deleted' | 'inbox.draft.sent'>
       /** `enabled` to post events, `disabled` to stop. */
       status?: 'enabled' | 'disabled'
       /** `native` or `resend`: how events are written and signed from now on. */
@@ -2785,7 +2822,7 @@ export interface OpenSendInputs {
       apiKey: string
     }
     /**
-     * Start import. Brings a Resend account over: its domains, suppression list, segments as audiences, contacts with their properties and topics, templates, draft broadcasts, webhooks, event definitions and automations, and the names of its API keys, listed in the report for you to enroll. It runs in the background, one import at a time in a workspace, and leaves out the contacts the plan has no room for. It can be run again without making anything twice: a contact already here joins the audiences of its segments, is unsubscribed when Resend has it unsubscribed, and takes the property values and topic choices it has there, but a topic somebody left here stays left. Nothing arrives in a state that sends: an automation comes as a draft to check and publish, and one that cannot work the same way here is named and left out. The key is kept sealed only while the import runs, and an import still running a day after it started stops as `failed`.
+     * Start import. Brings a Resend account over: its domains, inboxes with their labels and agents, suppression list, segments as audiences, contacts with their properties and topics, templates, draft broadcasts, webhooks, event definitions and automations, and the names of its API keys, listed in the report for you to enroll. It runs in the background, one import at a time in a workspace, and leaves out the contacts the plan has no room for. It can be run again without making anything twice: a contact already here joins the audiences of its segments, is unsubscribed when Resend has it unsubscribed, and takes the property values and topic choices it has there, but a topic somebody left here stays left. Nothing arrives in a state that sends: an automation comes as a draft to check and publish, and one that cannot work the same way here is named and left out. The key is kept sealed only while the import runs, and an import still running a day after it started stops as `failed`.
      *
      * Calls `POST /v1/imports`.
      * @see https://opensend.sh/docs/sdk/imports/create
@@ -2796,8 +2833,8 @@ export interface OpenSendInputs {
       source?: 'resend'
       /** A key of the other account with full access. At Resend it starts with `re_`. It is used to read, never to send or to change anything there. */
       apiKey: string
-      /** What to bring over: any of `domains`, `suppressions`, `audiences`, `contacts`, `contact_properties`, `topics`, `templates`, `broadcasts`, `webhooks`, `events`, `automations` and `api_keys`. Without it, all of them. */
-      resources?: Array<'domains' | 'suppressions' | 'audiences' | 'contacts' | 'templates' | 'broadcasts' | 'webhooks' | 'api_keys' | 'topics' | 'contact_properties' | 'automations' | 'events'>
+      /** What to bring over: any of `domains`, `inboxes`, `suppressions`, `audiences`, `contacts`, `contact_properties`, `topics`, `templates`, `broadcasts`, `webhooks`, `events`, `automations` and `api_keys`. Without it, all of them. */
+      resources?: Array<'domains' | 'suppressions' | 'audiences' | 'contacts' | 'templates' | 'broadcasts' | 'webhooks' | 'api_keys' | 'topics' | 'contact_properties' | 'automations' | 'events' | 'inboxes'>
     }
     /**
      * Retrieve import. One import with where it stands and its report so far.
@@ -3320,6 +3357,463 @@ export interface OpenSendInputs {
       id: string
     }
   }
+  inboxes: {
+    /**
+     * Create inbox. Gives one address of yours a shared inbox. From then on its mail is kept as threads, with labels, notes, drafts and a member who takes care of each. Mail that came before stays where it is.
+     *
+     * Calls `POST /v1/inboxes`.
+     * @see https://opensend.sh/docs/sdk/inboxes/create
+     * @see https://opensend.sh/docs/api/inboxes/create
+     */
+    create: {
+      /** The address, such as `support@example.com`, on a verified domain of the workspace. */
+      address: string
+      /** What your team calls it, 64 characters at most. Without it, the address. */
+      name?: string
+      /** The name readers see beside the address, such as `Acme Support`. */
+      fromName?: string
+    }
+    /**
+     * List inboxes. The inboxes of the workspace, newest first, with how many threads are unread in each.
+     *
+     * Calls `GET /v1/inboxes`.
+     * @see https://opensend.sh/docs/sdk/inboxes/list
+     * @see https://opensend.sh/docs/api/inboxes/list
+     */
+    list: EventsListInput
+    /**
+     * Retrieve inbox. One inbox with its labels and its agent.
+     *
+     * Calls `GET /v1/inboxes/{id}`.
+     * @see https://opensend.sh/docs/sdk/inboxes/get
+     * @see https://opensend.sh/docs/api/inboxes/get
+     */
+    get: {
+      /** The id of the inbox, or its address. */
+      id: string
+    }
+    /**
+     * Update inbox. Changes the name, the sender name or the agent of an inbox. The address stays: make another inbox for another address.
+     *
+     * Calls `PATCH /v1/inboxes/{id}`.
+     * @see https://opensend.sh/docs/sdk/inboxes/update
+     * @see https://opensend.sh/docs/api/inboxes/update
+     */
+    update: {
+      /** The id of the inbox, or its address. */
+      id: string
+      /** What your team calls it, 64 characters at most. */
+      name?: string
+      /** The name readers see beside the address. `null` leaves only the address. */
+      fromName?: string | null
+      /** The agent that sorts new mail and drafts answers, a language model reached through OpenRouter in the hosted service. It sends nothing. What you leave out stays as it is. */
+      agent?: {
+          /** What to do with new mail, in your own words, 4,000 characters at most. `null` turns the agent off. */
+          instructions?: string | null
+          /** How its drafts sound. `null` leaves that to it. */
+          tone?: 'concise_professional' | 'concise_casual' | 'expanded_professional' | 'expanded_casual' | null
+          /** Everything it may do. It never sends: an answer or a forward waits as a draft. An empty list turns it off. */
+          actions?: Array<'draft_reply' | 'forward_thread' | 'add_labels' | 'assign_thread' | 'mark_as_spam' | 'archive' | 'move_to_trash'>
+        }
+    }
+    /**
+     * Delete inbox. Deletes an inbox for good, with its threads, labels, notes and drafts and the files that were sent from it. The emails themselves stay among the sent and the received ones, and new mail to the address is still received.
+     *
+     * Calls `DELETE /v1/inboxes/{id}`.
+     * @see https://opensend.sh/docs/sdk/inboxes/remove
+     * @see https://opensend.sh/docs/api/inboxes/remove
+     */
+    remove: {
+      /** The id of the inbox, or its address. */
+      id: string
+    }
+  }
+  labels: {
+    /**
+     * Create label. Makes a label for the threads of one inbox, such as Billing. An inbox takes 100 labels at most, and `inboxes.get` lists them.
+     *
+     * Calls `POST /v1/inboxes/{id}/labels`.
+     * @see https://opensend.sh/docs/sdk/labels/create
+     * @see https://opensend.sh/docs/api/labels/create
+     */
+    create: {
+      /** The id of the inbox, or its address. */
+      id: string
+      /** The name of the label, 64 characters at most. No two labels share one. */
+      name: string
+      /** Its colour, as a hex colour such as `#2563EB`. Without it one is picked. */
+      color?: string
+    }
+    /**
+     * Update label. Changes the name or the colour of a label, on every thread that has it.
+     *
+     * Calls `PATCH /v1/inboxes/{id}/labels/{label}`.
+     * @see https://opensend.sh/docs/sdk/labels/update
+     * @see https://opensend.sh/docs/api/labels/update
+     */
+    update: {
+      /** The id of the inbox, or its address. */
+      id: string
+      /** The id of the label. */
+      label: string
+      /** The new name. */
+      name?: string
+      /** The new colour, as a hex colour such as `#2563EB`. */
+      color?: string
+    }
+    /**
+     * Delete label. Deletes a label and takes it off every thread. The threads stay.
+     *
+     * Calls `DELETE /v1/inboxes/{id}/labels/{label}`.
+     * @see https://opensend.sh/docs/sdk/labels/remove
+     * @see https://opensend.sh/docs/api/labels/remove
+     */
+    remove: {
+      /** The id of the inbox, or its address. */
+      id: string
+      /** The id of the label. */
+      label: string
+    }
+  }
+  threads: {
+    /**
+     * List threads. The threads of your inboxes, the one that was active last first. Search their emails with `q`, or narrow them by inbox, folder, label, assignee and whether they were read.
+     *
+     * Calls `GET /v1/threads`.
+     * @see https://opensend.sh/docs/sdk/threads/list
+     * @see https://opensend.sh/docs/api/threads/list
+     */
+    list: {
+      /** Words to look for in the emails of a thread. `"two words"` is a phrase and `-word` leaves out. Also `from:`, `to:`, `cc:`, `bcc:`, `label:`, `in:inbox`, `is:unread`, `has:attachment`, `after:2026-12-01` and `before:2026-12-31`. */
+      q?: string
+      /** How many items to return, from 1 to 100. Without it you get 25. */
+      limit?: number
+      /** How many items to skip. Use it with `limit` to read the next page. */
+      offset?: number
+      /** The id of the last item you have. The answer starts with the item that follows it, which reads a long list without skipping or repeating when it changes meanwhile. */
+      after?: string
+      /** The id of the first item you have. The answer ends with the item just before it. Give this or `after`, not both. */
+      before?: string
+      /** Only threads of this inbox, by its id or its address. */
+      inbox?: string
+      /** Only this folder. `sent` has every thread you wrote in. Without it you get `inbox`, or `inbox`, `archive` and `sent` once you search or filter by label or assignee. */
+      folder?: 'inbox' | 'archive' | 'sent' | 'spam' | 'trash'
+      /** Only threads with this label, by its id or its name. */
+      label?: string
+      /** Only threads that are `read`, or that are `unread`. */
+      status?: 'read' | 'unread'
+      /** Only threads this member takes care of, by their id or address. `none` for those nobody does. */
+      assignee?: string
+    }
+    /**
+     * Retrieve thread. One thread with the notes of your team and the drafts that wait in it. `threads.emails` answers its emails.
+     *
+     * Calls `GET /v1/threads/{id}`.
+     * @see https://opensend.sh/docs/sdk/threads/get
+     * @see https://opensend.sh/docs/api/threads/get
+     */
+    get: {
+      /** The id of the thread. */
+      id: string
+    }
+    /**
+     * List the emails of a thread. What was received and sent in one thread, oldest first, each with its text, its HTML and links to its files. When they are very long, the older ones of the page come without their text and say so. Reading them this way marks nothing as read.
+     *
+     * Calls `GET /v1/threads/{id}/emails`.
+     * @see https://opensend.sh/docs/sdk/threads/emails
+     * @see https://opensend.sh/docs/api/threads/emails
+     */
+    emails: {
+      /** How many emails to return, from 1 to 50. Without it you get 25. */
+      limit?: number
+      /** How many items to skip. Use it with `limit` to read the next page. */
+      offset?: number
+      /** The id of the last item you have. The answer starts with the item that follows it, which reads a long list without skipping or repeating when it changes meanwhile. */
+      after?: string
+      /** The id of the first item you have. The answer ends with the item just before it. Give this or `after`, not both. */
+      before?: string
+      /** The id of the thread. */
+      id: string
+    }
+    /**
+     * Reply in a thread. Answers an email from the address of its inbox and keeps the answer in the thread. It goes to who wrote it, or to the address they asked for answers at. To let somebody read it first, make a draft instead.
+     *
+     * Calls `POST /v1/threads/{id}/reply`.
+     * @see https://opensend.sh/docs/sdk/threads/reply
+     * @see https://opensend.sh/docs/api/threads/reply
+     */
+    reply: {
+      /** The id of the thread. */
+      id: string
+      /** The id of the email of the thread it is about. Without it, the newest one you received, or the newest one while you received none. */
+      email?: string
+      /** Answers everyone on the email, not only who wrote it. */
+      replyAll?: boolean
+      /** Who gets a copy: one address, or a list. */
+      cc?: string | string[]
+      /** Who gets a copy without the others seeing: one address, or a list. */
+      bcc?: string | string[]
+      /** What you write, as HTML. */
+      html?: string
+      /** What you write, as plain text. With `html`, or alone. */
+      text?: string
+      /** Extra headers for the message, by name. Up to 20, and not the ones that keep it in its thread. */
+      headers?: {
+          [key: string]: string
+        }
+      /** The subject line. Without it, the one of the thread after `Re:`. */
+      subject?: string
+      /** Files to attach. Up to 10, and 10 MB together. */
+      attachments?: EmailsSendInputAttachments[]
+      /** A key of your own. A repeat with the same key within a day answers with the first result and sends nothing. */
+      idempotencyKey?: string
+    }
+    /**
+     * Forward an email of a thread. Sends an email of a thread on to somebody else from the address of its inbox, under what you write, with its files. The forward stays in the thread, and so does an answer to it. It passes on what the email says, so it needs `emails:read` too.
+     *
+     * Calls `POST /v1/threads/{id}/forward`.
+     * @see https://opensend.sh/docs/sdk/threads/forward
+     * @see https://opensend.sh/docs/api/threads/forward
+     */
+    forward: {
+      /** The id of the thread. */
+      id: string
+      /** The id of the email of the thread it is about. Without it, the newest one you received, or the newest one while you received none. */
+      email?: string
+      /** Who it goes to: one address, or a list. */
+      to: string | string[]
+      /** Who gets a copy: one address, or a list. */
+      cc?: string | string[]
+      /** Who gets a copy without the others seeing: one address, or a list. */
+      bcc?: string | string[]
+      /** What you write, as HTML. */
+      html?: string
+      /** What you write, as plain text. With `html`, or alone. */
+      text?: string
+      /** Extra headers for the message, by name. Up to 20, and not the ones that keep it in its thread. */
+      headers?: {
+          [key: string]: string
+        }
+      /** The subject line. Without it, the one of the thread after `Fwd:`. */
+      subject?: string
+      /** Whether the files of the email go along. They do unless you say `false`. */
+      withFiles?: boolean
+      /** Files to attach. Up to 10, and 10 MB together. */
+      attachments?: EmailsSendInputAttachments[]
+      /** A key of your own. A repeat with the same key within a day answers with the first result and sends nothing. */
+      idempotencyKey?: string
+    }
+    /**
+     * Update thread. Moves a thread to another folder, marks it as read or unread, changes its labels or gives it to a member. What you leave out stays as it is.
+     *
+     * Calls `PATCH /v1/threads/{id}`.
+     * @see https://opensend.sh/docs/sdk/threads/update
+     * @see https://opensend.sh/docs/api/threads/update
+     */
+    update: {
+      /** The id of the thread. */
+      id: string
+      /** Where to move it. What is in the trash is deleted after 30 days. */
+      folder?: 'inbox' | 'archive' | 'spam' | 'trash'
+      /** Marks every email in it as read, or as unread. */
+      read?: boolean
+      /** The labels it should have in place of those it has, by id or name. */
+      labels?: string[]
+      /** Labels to add, by id or name. */
+      addLabels?: string[]
+      /** Labels to take off, by id or name. */
+      removeLabels?: string[]
+      /** The member who takes care of it, by their id or address. `null` for nobody. */
+      assignee?: string | null
+    }
+    /**
+     * Delete thread. Deletes a thread at once and for good, with its notes, its drafts and the files that were sent from it. To be able to bring it back for 30 days, move it to the trash with `threads.update` instead. Its emails stay among the sent and the received ones.
+     *
+     * Calls `DELETE /v1/threads/{id}`.
+     * @see https://opensend.sh/docs/sdk/threads/remove
+     * @see https://opensend.sh/docs/api/threads/remove
+     */
+    remove: {
+      /** The id of the thread. */
+      id: string
+    }
+  }
+  notes: {
+    /**
+     * Add note. Writes a note on a thread for your team. The people you write with never see it, and it is never sent.
+     *
+     * Calls `POST /v1/threads/{id}/notes`.
+     * @see https://opensend.sh/docs/sdk/notes/create
+     * @see https://opensend.sh/docs/api/notes/create
+     */
+    create: {
+      /** The id of the thread. */
+      id: string
+      /** What to note, 10,000 characters at most. */
+      text: string
+    }
+    /**
+     * Delete note. Deletes a note from a thread.
+     *
+     * Calls `DELETE /v1/threads/{id}/notes/{note}`.
+     * @see https://opensend.sh/docs/sdk/notes/remove
+     * @see https://opensend.sh/docs/api/notes/remove
+     */
+    remove: {
+      /** The id of the thread. */
+      id: string
+      /** The id of the note. */
+      note: string
+    }
+  }
+  drafts: {
+    /**
+     * Create draft. Writes an email for your team to look at before it is sent: a new one from an inbox, or an answer or a forward of an email in a thread. An email has one unsent reply at a time, so when somebody started it you get theirs back, unchanged.
+     *
+     * Calls `POST /v1/drafts`.
+     * @see https://opensend.sh/docs/sdk/drafts/create
+     * @see https://opensend.sh/docs/api/drafts/create
+     */
+    create: {
+      /** The inbox it is sent from, by id or address. Needed for a new email, and known from `email` otherwise. */
+      inbox?: string
+      /** The id of the email of a thread that it answers or forwards. */
+      email?: string
+      /** `reply` or `forward` when you give `email`, and `new` when you do not. */
+      kind?: 'new' | 'reply' | 'forward'
+      /** Makes a reply go to everyone on the email, not only to who wrote it. */
+      replyAll?: boolean
+      /** Who it goes to. A reply without it goes to who wrote the email. */
+      to?: string | string[]
+      /** Who gets a copy. */
+      cc?: string | string[]
+      /** Who gets a copy without the others seeing. */
+      bcc?: string | string[]
+      /** The subject line. A reply or a forward without it keeps the one of the thread. */
+      subject?: string
+      /** The text as HTML. */
+      html?: string
+      /** The text as plain text. */
+      text?: string
+      /** Files to keep with it. Up to 10, and 10 MB together. */
+      attachments?: EmailsSendInputAttachments[]
+      /** For a forward: whether the files of the email go along. They do unless you say `false`. */
+      withFiles?: boolean
+      /** A key of your own. A repeat with the same key within a day answers with the first result. */
+      idempotencyKey?: string
+    }
+    /**
+     * List drafts. The drafts that were not sent yet, the one that changed last first.
+     *
+     * Calls `GET /v1/drafts`.
+     * @see https://opensend.sh/docs/sdk/drafts/list
+     * @see https://opensend.sh/docs/api/drafts/list
+     */
+    list: {
+      /** Text to search for. Only items that contain it are returned. */
+      q?: string
+      /** How many items to return, from 1 to 100. Without it you get 25. */
+      limit?: number
+      /** How many items to skip. Use it with `limit` to read the next page. */
+      offset?: number
+      /** The id of the last item you have. The answer starts with the item that follows it, which reads a long list without skipping or repeating when it changes meanwhile. */
+      after?: string
+      /** The id of the first item you have. The answer ends with the item just before it. Give this or `after`, not both. */
+      before?: string
+      /** Only drafts of this inbox, by its id or its address. */
+      inbox?: string
+    }
+    /**
+     * Retrieve draft. One draft with its text and its files. One that was sent is still there, and `sentId` names the email it became.
+     *
+     * Calls `GET /v1/drafts/{id}`.
+     * @see https://opensend.sh/docs/sdk/drafts/get
+     * @see https://opensend.sh/docs/api/drafts/get
+     */
+    get: {
+      /** The id of the draft. */
+      id: string
+    }
+    /**
+     * Update draft. Changes a draft that was not sent yet. What you leave out stays as it is.
+     *
+     * Calls `PATCH /v1/drafts/{id}`.
+     * @see https://opensend.sh/docs/sdk/drafts/update
+     * @see https://opensend.sh/docs/api/drafts/update
+     */
+    update: {
+      /** The id of the draft. */
+      id: string
+      /** Who it goes to, in place of who it went to. */
+      to?: string | string[]
+      /** Who gets a copy. */
+      cc?: string | string[]
+      /** Who gets a copy without the others seeing. */
+      bcc?: string | string[]
+      /** The subject line. */
+      subject?: string
+      /** The text as HTML. `html` and `text` replace each other: give both to keep both. */
+      html?: string | null
+      /** The text as plain text. */
+      text?: string | null
+      /** All the files it should have: `{ "id": "file_01" }` keeps one it has, and a new one is given like any attachment. */
+      attachments?: Array<{
+          /** The id of a file it has. */
+          id: string
+        } | EmailsSendInputAttachments>
+      /** For a forward: whether the files of the email go along. They do unless you say `false`. */
+      withFiles?: boolean
+      /** The `updatedAt` of the draft as you read it. When somebody changed the draft since, nothing happens and you get `draft_changed`. */
+      updatedAt?: string
+    }
+    /**
+     * Delete draft. Deletes a draft that was not sent yet, with its files.
+     *
+     * Calls `DELETE /v1/drafts/{id}`.
+     * @see https://opensend.sh/docs/sdk/drafts/remove
+     * @see https://opensend.sh/docs/api/drafts/remove
+     */
+    remove: {
+      /** The id of the draft. */
+      id: string
+    }
+    /**
+     * Send draft. Sends a draft from the address of its inbox. It needs an address to go to and a text, and a new email needs a subject. A reply or a forward without one gets the subject of its thread. A forward takes the email it is about along, with its files unless `withFiles` is `false`, and needs `emails:read` too.
+     *
+     * Calls `POST /v1/drafts/{id}/send`.
+     * @see https://opensend.sh/docs/sdk/drafts/send
+     * @see https://opensend.sh/docs/api/drafts/send
+     */
+    send: {
+      /** The id of the draft. */
+      id: string
+      /** Extra headers for the message, by name. Up to 20, and not the ones that keep it in its thread. */
+      headers?: {
+          [key: string]: string
+        }
+      /** The `updatedAt` of the draft as you read it. When somebody changed the draft since, nothing happens and you get `draft_changed`. */
+      updatedAt?: string
+      /** A key of your own. A repeat with the same key within a day answers with the first result. */
+      idempotencyKey?: string
+    }
+    /**
+     * Write draft text. Has a model write the text of an email from what you ask for, in the tone of the inbox. For an answer it reads the thread first. Nothing is saved and nothing is sent: put the text into a draft yourself.
+     *
+     * Calls `POST /v1/drafts/write`.
+     * @see https://opensend.sh/docs/sdk/drafts/write
+     * @see https://opensend.sh/docs/api/drafts/write
+     */
+    write: {
+      /** The inbox a new email is sent from, by its id or its address. */
+      inbox?: string
+      /** The id of the email of a thread that it answers, in place of `inbox`. */
+      email?: string
+      /** What the email should say, in your own words, 2,000 characters at most. */
+      prompt: string
+      /** What you have so far, to change or go on with. 10,000 characters at most. */
+      text?: string
+    }
+  }
   logs: {
     /**
      * List logs. Every request an API key has made, newest first, by method, outcome and time.
@@ -3346,7 +3840,7 @@ export interface OpenSendInputs {
       /** The last day of a `custom` period, as a date such as `2026-11-30`. */
       to?: string
       /** Only requests with this HTTP verb. */
-      method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
+      method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
       /** Only requests that ended this way: `success`, `client_error` or `server_error`. */
       outcome?: 'success' | 'client_error' | 'server_error'
       /** Only requests made with this API key. */
@@ -3503,7 +3997,7 @@ export interface OpenSendInputs {
      */
     list: {
       /** Only the methods of this group. */
-      namespace?: 'emails' | 'broadcasts' | 'audiences' | 'templates' | 'automations' | 'metrics' | 'domains' | 'apiKeys' | 'webhooks' | 'logs' | 'workspace' | 'members' | 'methods' | 'account' | 'inbound' | 'contacts' | 'billing' | 'ask' | 'suppressions' | 'runs' | 'events' | 'imports' | 'topics' | 'contactProperties' | 'images' | 'server'
+      namespace?: 'emails' | 'broadcasts' | 'audiences' | 'templates' | 'automations' | 'metrics' | 'domains' | 'apiKeys' | 'webhooks' | 'logs' | 'workspace' | 'members' | 'methods' | 'account' | 'inbound' | 'contacts' | 'billing' | 'ask' | 'suppressions' | 'runs' | 'events' | 'imports' | 'topics' | 'contactProperties' | 'images' | 'server' | 'inboxes' | 'labels' | 'threads' | 'drafts' | 'notes'
     }
   }
   ask: {
@@ -3640,7 +4134,64 @@ export interface OpenSendOutputs {
     /** Cancel email. Cancels an email that is still scheduled, so it is never sent. */
     cancel: OpenSendOutputs['emails']['send']
     /** Retrieve email. One email with its body and every event that has happened to it. */
-    get: OpenSendOutputs['emails']['send']
+    get: {
+      object: 'email'
+      /** The id of the email. */
+      id: string
+      /** The sender. */
+      from: string
+      /** Who the email is for. */
+      to: string[]
+      /** The subject line. */
+      subject: string
+      /** Where the email is: `scheduled`, `queued`, `sent`, `delivered`, `delayed`, `bounced`, `complained`, `failed` or `canceled`, and `opened` or `clicked` once the recipient acts. */
+      status: 'queued' | 'sent' | 'delivered' | 'delayed' | 'bounced' | 'opened' | 'clicked' | 'complained' | 'failed' | 'scheduled' | 'canceled'
+      /** `live` for a real email. `test` for an email of the sandbox: it was sent with a test key or to test addresses, nothing left the service and what happened to it is simulated. */
+      mode: 'live' | 'test'
+      /** The domain it was sent from. */
+      domain: string
+      /** Who got a copy. */
+      cc: string[]
+      /** Who got a copy without the others seeing. */
+      bcc: string[]
+      /** The address replies go to, or `null`. */
+      replyTo: string | null
+      /** The id of the topic it was sent on, or `null`. On a topic, `to`, `cc` and `bcc` hold the addresses that get it, or everyone you named when the email is `failed` because nobody in `to` does. */
+      topicId: string | null
+      /** When it is due to be sent, or `null` for an email sent at once. */
+      scheduledAt: string | null
+      /** When the API accepted the email. */
+      createdAt: string
+      /** The message as HTML, or `null`. */
+      html: string | null
+      /** The message as plain text, or `null`. */
+      text: string | null
+      /** The extra headers you sent, by name. */
+      headers: {
+          [key: string]: string
+        }
+      /** The tags you sent, by name. */
+      tags: {
+          [key: string]: string
+        }
+      /** The files that were attached. Their content is not kept. */
+      attachments: EmailsSendOutputAttachments[]
+      /** The id of the template it was built from, or `null`. */
+      templateId: string | null
+      /** The automation run that sent it, or `null` for an email you sent yourself. */
+      automation: {
+          /** The id of the automation. */
+          id: string
+          /** The id of the run. */
+          runId: string
+          /** The id of the step that sent it. */
+          stepId: string
+        } | null
+      /** What has happened to the email, oldest first. */
+      events: EmailsSendOutputEvents[]
+      /** The id of the thread the email is in, or `null` when no inbox has it. */
+      threadId: string | null
+    }
     /** List emails. The emails the workspace has sent, newest first, by status, time and search. */
     list: {
       object: 'list'
@@ -5209,7 +5760,7 @@ export interface OpenSendOutputs {
       id: string
       /** The domain name, such as `mail.example.com`. */
       name: string
-      /** Where verification stands: `pending` until every record is found, `verified` after that, `failed` when a record is wrong. */
+      /** Where verification stands: `pending` until the records for sending are found, `verified` once the domain can send, `failed` when the platform refused it. */
       status: 'pending' | 'verified' | 'failed'
       /** The region kept on the domain. It does not change how mail is sent. */
       region: 'us-east-1' | 'eu-west-1' | 'ap-northeast-1'
@@ -5308,7 +5859,7 @@ export interface OpenSendOutputs {
           id: string
           /** The domain name, such as `mail.example.com`. */
           name: string
-          /** Where verification stands: `pending` until every record is found, `verified` after that, `failed` when a record is wrong. */
+          /** Where verification stands: `pending` until the records for sending are found, `verified` once the domain can send, `failed` when the platform refused it. */
           status: 'pending' | 'verified' | 'failed'
           /** The region kept on the domain. It does not change how mail is sent. */
           region: 'us-east-1' | 'eu-west-1' | 'ap-northeast-1'
@@ -5444,7 +5995,7 @@ export interface OpenSendOutputs {
           id: string
           /** The domain name, such as `mail.example.com`. */
           name: string
-          /** Where verification stands: `pending` until every record is found, `verified` after that, `failed` when a record is wrong. */
+          /** Where verification stands: `pending` until the records for sending are found, `verified` once the domain can send, `failed` when the platform refused it. */
           status: 'pending' | 'verified' | 'failed'
           /** The region kept on the domain. It does not change how mail is sent. */
           region: 'us-east-1' | 'eu-west-1' | 'ap-northeast-1'
@@ -5521,7 +6072,7 @@ export interface OpenSendOutputs {
       /** The address events are posted to. */
       url: string
       /** The events it is told about. */
-      events: Array<'email.sent' | 'email.delivered' | 'email.delayed' | 'email.bounced' | 'email.opened' | 'email.clicked' | 'email.complained' | 'email.failed' | 'email.received' | 'email.scheduled' | 'email.canceled' | 'automation.entered' | 'automation.finished' | 'automation.step' | 'contact.created' | 'contact.updated' | 'contact.deleted' | 'contact.topics.updated' | 'topic.created' | 'topic.updated' | 'topic.deleted' | 'domain.created' | 'domain.updated' | 'domain.deleted' | 'suppression.added' | 'suppression.removed'>
+      events: Array<'email.sent' | 'email.delivered' | 'email.delayed' | 'email.bounced' | 'email.opened' | 'email.clicked' | 'email.complained' | 'email.failed' | 'email.received' | 'email.scheduled' | 'email.canceled' | 'automation.entered' | 'automation.finished' | 'automation.step' | 'contact.created' | 'contact.updated' | 'contact.deleted' | 'contact.topics.updated' | 'topic.created' | 'topic.updated' | 'topic.deleted' | 'domain.created' | 'domain.updated' | 'domain.deleted' | 'suppression.added' | 'suppression.removed' | 'inbox.created' | 'inbox.updated' | 'inbox.deleted' | 'inbox.thread.created' | 'inbox.thread.folder.updated' | 'inbox.thread.labels.updated' | 'inbox.thread.assigned' | 'inbox.thread.unassigned' | 'inbox.email.received' | 'inbox.email.sent' | 'inbox.draft.created' | 'inbox.draft.updated' | 'inbox.draft.deleted' | 'inbox.draft.sent'>
       /** `enabled` while events are posted to it, `disabled` when it is switched off. */
       status: 'enabled' | 'disabled'
       /** How an event is written and signed: `native` is this API, `resend` is the headers, signature and body an endpoint built for Resend expects. */
@@ -5573,7 +6124,7 @@ export interface OpenSendOutputs {
       /** Everything the key can read there, with how much of it there is. */
       resources: Array<{
           /** What was counted. */
-          resource: 'domains' | 'suppressions' | 'audiences' | 'contacts' | 'templates' | 'broadcasts' | 'webhooks' | 'api_keys' | 'topics' | 'contact_properties' | 'automations' | 'events'
+          resource: 'domains' | 'suppressions' | 'audiences' | 'contacts' | 'templates' | 'broadcasts' | 'webhooks' | 'api_keys' | 'topics' | 'contact_properties' | 'automations' | 'events' | 'inboxes'
           /** How many the first page holds, up to 100. */
           count: number
           /** Whether there are more than that. */
@@ -5584,7 +6135,7 @@ export interface OpenSendOutputs {
           note: string
         }>
     }
-    /** Start import. Brings a Resend account over: its domains, suppression list, segments as audiences, contacts with their properties and topics, templates, draft broadcasts, webhooks, event definitions and automations, and the names of its API keys, listed in the report for you to enroll. It runs in the background, one import at a time in a workspace, and leaves out the contacts the plan has no room for. It can be run again without making anything twice: a contact already here joins the audiences of its segments, is unsubscribed when Resend has it unsubscribed, and takes the property values and topic choices it has there, but a topic somebody left here stays left. Nothing arrives in a state that sends: an automation comes as a draft to check and publish, and one that cannot work the same way here is named and left out. The key is kept sealed only while the import runs, and an import still running a day after it started stops as `failed`. */
+    /** Start import. Brings a Resend account over: its domains, inboxes with their labels and agents, suppression list, segments as audiences, contacts with their properties and topics, templates, draft broadcasts, webhooks, event definitions and automations, and the names of its API keys, listed in the report for you to enroll. It runs in the background, one import at a time in a workspace, and leaves out the contacts the plan has no room for. It can be run again without making anything twice: a contact already here joins the audiences of its segments, is unsubscribed when Resend has it unsubscribed, and takes the property values and topic choices it has there, but a topic somebody left here stays left. Nothing arrives in a state that sends: an automation comes as a draft to check and publish, and one that cannot work the same way here is named and left out. The key is kept sealed only while the import runs, and an import still running a day after it started stops as `failed`. */
     create: {
       object: 'import'
       /** The id of the import. */
@@ -5594,13 +6145,13 @@ export interface OpenSendOutputs {
       /** Where it stands: `queued` before it starts, `running` while it reads, then `completed`, `failed` or `canceled`. */
       status: 'queued' | 'running' | 'completed' | 'failed' | 'canceled'
       /** What was asked for, in the order it is done. */
-      resources: Array<'domains' | 'suppressions' | 'audiences' | 'contacts' | 'templates' | 'broadcasts' | 'webhooks' | 'api_keys' | 'topics' | 'contact_properties' | 'automations' | 'events'>
+      resources: Array<'domains' | 'suppressions' | 'audiences' | 'contacts' | 'templates' | 'broadcasts' | 'webhooks' | 'api_keys' | 'topics' | 'contact_properties' | 'automations' | 'events' | 'inboxes'>
       /** What is being read right now, or `null`. */
-      step: 'domains' | 'suppressions' | 'audiences' | 'contacts' | 'templates' | 'broadcasts' | 'webhooks' | 'api_keys' | 'topics' | 'contact_properties' | 'automations' | 'events' | null
+      step: 'domains' | 'suppressions' | 'audiences' | 'contacts' | 'templates' | 'broadcasts' | 'webhooks' | 'api_keys' | 'topics' | 'contact_properties' | 'automations' | 'events' | 'inboxes' | null
       /** One entry for each thing that was asked for, with what came over and what did not. */
       report: Array<{
-          /** What was read: `domains`, `suppressions`, `audiences`, `contacts`, `contact_properties`, `topics`, `templates`, `broadcasts`, `webhooks`, `events`, `automations` or `api_keys`. */
-          resource: 'domains' | 'suppressions' | 'audiences' | 'contacts' | 'templates' | 'broadcasts' | 'webhooks' | 'api_keys' | 'topics' | 'contact_properties' | 'automations' | 'events'
+          /** What was read: `domains`, `inboxes`, `suppressions`, `audiences`, `contacts`, `contact_properties`, `topics`, `templates`, `broadcasts`, `webhooks`, `events`, `automations` or `api_keys`. */
+          resource: 'domains' | 'suppressions' | 'audiences' | 'contacts' | 'templates' | 'broadcasts' | 'webhooks' | 'api_keys' | 'topics' | 'contact_properties' | 'automations' | 'events' | 'inboxes'
           /** How many the other account has, as far as the import has read. */
           found: number
           /** How many were made here. */
@@ -5634,13 +6185,13 @@ export interface OpenSendOutputs {
           /** Where it stands: `queued` before it starts, `running` while it reads, then `completed`, `failed` or `canceled`. */
           status: 'queued' | 'running' | 'completed' | 'failed' | 'canceled'
           /** What was asked for, in the order it is done. */
-          resources: Array<'domains' | 'suppressions' | 'audiences' | 'contacts' | 'templates' | 'broadcasts' | 'webhooks' | 'api_keys' | 'topics' | 'contact_properties' | 'automations' | 'events'>
+          resources: Array<'domains' | 'suppressions' | 'audiences' | 'contacts' | 'templates' | 'broadcasts' | 'webhooks' | 'api_keys' | 'topics' | 'contact_properties' | 'automations' | 'events' | 'inboxes'>
           /** What is being read right now, or `null`. */
-          step: 'domains' | 'suppressions' | 'audiences' | 'contacts' | 'templates' | 'broadcasts' | 'webhooks' | 'api_keys' | 'topics' | 'contact_properties' | 'automations' | 'events' | null
+          step: 'domains' | 'suppressions' | 'audiences' | 'contacts' | 'templates' | 'broadcasts' | 'webhooks' | 'api_keys' | 'topics' | 'contact_properties' | 'automations' | 'events' | 'inboxes' | null
           /** One entry for each thing that was asked for, with what came over and what did not. */
           report: Array<{
-              /** What was read: `domains`, `suppressions`, `audiences`, `contacts`, `contact_properties`, `topics`, `templates`, `broadcasts`, `webhooks`, `events`, `automations` or `api_keys`. */
-              resource: 'domains' | 'suppressions' | 'audiences' | 'contacts' | 'templates' | 'broadcasts' | 'webhooks' | 'api_keys' | 'topics' | 'contact_properties' | 'automations' | 'events'
+              /** What was read: `domains`, `inboxes`, `suppressions`, `audiences`, `contacts`, `contact_properties`, `topics`, `templates`, `broadcasts`, `webhooks`, `events`, `automations` or `api_keys`. */
+              resource: 'domains' | 'suppressions' | 'audiences' | 'contacts' | 'templates' | 'broadcasts' | 'webhooks' | 'api_keys' | 'topics' | 'contact_properties' | 'automations' | 'events' | 'inboxes'
               /** How many the other account has, as far as the import has read. */
               found: number
               /** How many were made here. */
@@ -5903,6 +6454,8 @@ export interface OpenSendOutputs {
       bodyReason: string | null
       /** The `Message-ID` header of the message. */
       messageId: string
+      /** The id of the thread the email is in, or `null` when no inbox has it. */
+      threadId: string | null
     }
     /** List attachments. The files attached to one received email: the name, the type, the size and the state of each, and the links to each one that is stored. A link needs no key and works for 60 minutes, so it can be handed on. A test key may not read them. */
     attachments: {
@@ -5917,9 +6470,599 @@ export interface OpenSendOutputs {
     /** Retrieve attachment. One file of a received email, with a link that downloads it while it is stored. The link needs no key and works for 60 minutes. A test key may not read it. */
     attachment: InboundAttachmentsOutputData
     /** Delete attachments. Deletes files of one received email and frees the storage they took. The email stays, and each file stays in its list with the state `removed`. A file named twice, or deleted before, changes nothing. A test key may not. */
-    update: OpenSendOutputs['inbound']['get']
+    update: {
+      object: 'inbound_email'
+      /** The id of the received email. */
+      id: string
+      /** The address it came from. */
+      from: string
+      /** The name of the sender, or `null` when the message gave none. */
+      fromName: string | null
+      /** The address it was sent to, on one of your domains. */
+      to: string
+      /** The subject line. */
+      subject: string
+      /** The domain of yours that received it. */
+      domain: string
+      /** Whether it was judged to be spam. */
+      spam: boolean
+      /** The size of the whole message in bytes. */
+      size: number
+      /** How many files were attached. */
+      attachments: number
+      /** The attached files. `inbound.attachments` answers a link to download each one. */
+      files: InboundListOutputDataFiles[]
+      /** When it arrived. */
+      createdAt: string
+      /** The message as plain text, or `null`. */
+      text: string | null
+      /** The message as HTML, or `null`. */
+      html: string | null
+      /** Whether the message was too long to keep whole. */
+      truncated: boolean
+      /** Why `text` and `html` are both `null`, in words. Either the storage of the plan was full when it arrived, and the sender, the recipient, the subject and the files are kept as always. Or it is an email from OpenSend with a secret in it, such as a sign-in code: its subject is masked, and only the person it was sent to can read it, signed in to the dashboard. `null` when the message was kept. */
+      bodyReason: string | null
+      /** The `Message-ID` header of the message. */
+      messageId: string
+    }
     /** Delete received email. Deletes one received email with every file of it that is stored, and frees the storage they took. Nothing deletes received mail by itself. It still counts toward the received emails of its month. A test key may not. */
     remove: BroadcastsRemoveOutput
+  }
+  inboxes: {
+    /** Create inbox. Gives one address of yours a shared inbox. From then on its mail is kept as threads, with labels, notes, drafts and a member who takes care of each. Mail that came before stays where it is. */
+    create: {
+      object: 'inbox'
+      /** The id of the inbox. */
+      id: string
+      /** The address it receives at and answers from. */
+      address: string
+      /** What your team calls it. The address, until you name it. */
+      name: string
+      /** The name readers see beside the address on mail from it, or `null`. */
+      fromName: string | null
+      /** How many threads of its Inbox folder are unread. */
+      unread: number
+      /** When mail that is not spam last arrived, or `null` if none has. */
+      lastReceivedAt: string | null
+      /** When the inbox was made. */
+      createdAt: string
+      /** When its name, sender name, labels or agent last changed. */
+      updatedAt: string
+      /** The id of the domain its address is on, or `null` once that domain is gone. */
+      domainId: string | null
+      /** Whether mail to it arrives here, which the MX record of its domain decides. */
+      receiving: boolean
+      /** How many drafts wait to be sent. */
+      drafts: number
+      /** The labels its threads can have, oldest first. */
+      labels: Array<{
+          object: 'inbox_label'
+          /** The id of the label. */
+          id: string
+          /** The name of the label. */
+          name: string
+          /** Its colour, as a hex colour such as `#2563EB`. */
+          color: string
+          /** When the label was made. */
+          createdAt: string
+        }>
+      /** The agent of the inbox, which sorts new mail and drafts answers. */
+      agent: InboxesCreateOutputAgent
+    }
+    /** List inboxes. The inboxes of the workspace, newest first, with how many threads are unread in each. */
+    list: {
+      object: 'list'
+      /** The items on this page. */
+      data: Array<{
+          object: 'inbox'
+          /** The id of the inbox. */
+          id: string
+          /** The address it receives at and answers from. */
+          address: string
+          /** What your team calls it. The address, until you name it. */
+          name: string
+          /** The name readers see beside the address on mail from it, or `null`. */
+          fromName: string | null
+          /** How many threads of its Inbox folder are unread. */
+          unread: number
+          /** When mail that is not spam last arrived, or `null` if none has. */
+          lastReceivedAt: string | null
+          /** When the inbox was made. */
+          createdAt: string
+          /** When its name, sender name, labels or agent last changed. */
+          updatedAt: string
+        }>
+      /** How many items match in all, on every page together. */
+      total: number
+      /** Whether more items follow this page. */
+      hasMore: boolean
+    }
+    /** Retrieve inbox. One inbox with its labels and its agent. */
+    get: OpenSendOutputs['inboxes']['create']
+    /** Update inbox. Changes the name, the sender name or the agent of an inbox. The address stays: make another inbox for another address. */
+    update: OpenSendOutputs['inboxes']['create']
+    /** Delete inbox. Deletes an inbox for good, with its threads, labels, notes and drafts and the files that were sent from it. The emails themselves stay among the sent and the received ones, and new mail to the address is still received. */
+    remove: BroadcastsRemoveOutput
+  }
+  labels: {
+    /** Create label. Makes a label for the threads of one inbox, such as Billing. An inbox takes 100 labels at most, and `inboxes.get` lists them. */
+    create: {
+      object: 'inbox_label'
+      /** The id of the label. */
+      id: string
+      /** The name of the label. */
+      name: string
+      /** Its colour, as a hex colour such as `#2563EB`. */
+      color: string
+      /** When the label was made. */
+      createdAt: string
+    }
+    /** Update label. Changes the name or the colour of a label, on every thread that has it. */
+    update: {
+      object: 'inbox_label'
+      /** The id of the label. */
+      id: string
+      /** The name of the label. */
+      name: string
+      /** Its colour, as a hex colour such as `#2563EB`. */
+      color: string
+      /** When the label was made. */
+      createdAt: string
+    }
+    /** Delete label. Deletes a label and takes it off every thread. The threads stay. */
+    remove: BroadcastsRemoveOutput
+  }
+  threads: {
+    /** List threads. The threads of your inboxes, the one that was active last first. Search their emails with `q`, or narrow them by inbox, folder, label, assignee and whether they were read. */
+    list: {
+      object: 'list'
+      /** The items on this page. */
+      data: Array<{
+          object: 'thread'
+          /** The id of the thread. */
+          id: string
+          /** The id of the inbox it is in. */
+          inboxId: string
+          /** The subject of its first email. */
+          subject: string
+          /** Where it is: `inbox`, `archive`, `sent`, `spam` or `trash`. */
+          folder: 'inbox' | 'archive' | 'sent' | 'spam' | 'trash'
+          /** Whether every email in it was read. */
+          read: boolean
+          /** The labels it has. */
+          labels: Array<{
+              /** The id of the label. */
+              id: string
+              /** The name of the label. */
+              name: string
+              /** Its colour, as a hex colour such as `#2563EB`. */
+              color: string
+            }>
+          /** The member who takes care of it, or `null`. */
+          assignee: {
+              /** The id of the member. */
+              id: string
+              /** Their name. */
+              name: string
+              /** Their address. */
+              email: string
+            } | null
+          /** Who sent its newest email, with their name when they gave one. */
+          from: string
+          /** Who its newest email was sent to. */
+          to: string[]
+          /** Who got a copy of its newest email. */
+          cc: string[]
+          /** Who got a hidden copy of its newest email, if you sent it. */
+          bcc: string[]
+          /** Everyone who wrote or was written to in it, apart from the inbox itself. */
+          people: string[]
+          /** How its newest email begins. */
+          snippet: string
+          /** How many emails it holds. */
+          emails: number
+          /** How many drafts wait in it. */
+          drafts: number
+          /** Whether its newest email has files. */
+          hasAttachments: boolean
+          /** When it is deleted for good, 30 days after it went to the trash. `null` anywhere else. */
+          deletesAt: string | null
+          /** When its first email was sent or arrived. */
+          createdAt: string
+          /** When its newest email was sent or arrived. */
+          activeAt: string
+          /** The id of the newest email in it that your search matches. `null` when you did not search its emails. */
+          matchedEmailId: string | null
+        }>
+      /** How many items match in all, on every page together. */
+      total: number
+      /** Whether more items follow this page. */
+      hasMore: boolean
+    }
+    /** Retrieve thread. One thread with the notes of your team and the drafts that wait in it. `threads.emails` answers its emails. */
+    get: {
+      object: 'thread'
+      /** The id of the thread. */
+      id: string
+      /** The id of the inbox it is in. */
+      inboxId: string
+      /** The subject of its first email. */
+      subject: string
+      /** Where it is: `inbox`, `archive`, `sent`, `spam` or `trash`. */
+      folder: 'inbox' | 'archive' | 'sent' | 'spam' | 'trash'
+      /** Whether every email in it was read. */
+      read: boolean
+      /** The labels it has. */
+      labels: Array<{
+          /** The id of the label. */
+          id: string
+          /** The name of the label. */
+          name: string
+          /** Its colour, as a hex colour such as `#2563EB`. */
+          color: string
+        }>
+      /** The member who takes care of it, or `null`. */
+      assignee: {
+          /** The id of the member. */
+          id: string
+          /** Their name. */
+          name: string
+          /** Their address. */
+          email: string
+        } | null
+      /** Who sent its newest email, with their name when they gave one. */
+      from: string
+      /** Who its newest email was sent to. */
+      to: string[]
+      /** Who got a copy of its newest email. */
+      cc: string[]
+      /** Who got a hidden copy of its newest email, if you sent it. */
+      bcc: string[]
+      /** Everyone who wrote or was written to in it, apart from the inbox itself. */
+      people: string[]
+      /** How its newest email begins. */
+      snippet: string
+      /** How many emails it holds. */
+      emails: number
+      /** How many drafts wait in it. */
+      drafts: number
+      /** Whether its newest email has files. */
+      hasAttachments: boolean
+      /** When it is deleted for good, 30 days after it went to the trash. `null` anywhere else. */
+      deletesAt: string | null
+      /** When its first email was sent or arrived. */
+      createdAt: string
+      /** When its newest email was sent or arrived. */
+      activeAt: string
+      /** What your team wrote on it for each other, oldest first. No reader ever sees it. */
+      notes: Array<{
+          object: 'note'
+          /** The id of the note. */
+          id: string
+          /** The id of the thread it is on. */
+          threadId: string
+          /** What it says. */
+          text: string
+          /** Who wrote it: a member, or the API key that did. */
+          author: string
+          /** When it was written. */
+          createdAt: string
+        }>
+      /** The drafts that wait in it, newest first. */
+      openDrafts: Array<{
+          object: 'draft'
+          /** The id of the draft. */
+          id: string
+          /** The id of the inbox it is sent from. */
+          inboxId: string
+          /** The id of the thread it answers or forwards, or `null` when it starts a new one. */
+          threadId: string | null
+          /** The id of the email it answers or forwards, or `null`. */
+          emailId: string | null
+          /** `new` for an email of its own, `reply` or `forward` for one in a thread. */
+          kind: 'new' | 'reply' | 'forward'
+          /** Who it goes to. Empty until you say. */
+          to: string[]
+          /** Who gets a copy. */
+          cc: string[]
+          /** Who gets a hidden copy. */
+          bcc: string[]
+          /** Its subject line. Empty until you write one. */
+          subject: string
+          /** How it begins. */
+          snippet: string
+          /** What wrote it: a person in the `dashboard`, a program over the `api`, or the `agent`. */
+          source: 'api' | 'dashboard' | 'agent' | 'system'
+          /** Who wrote it, or `null` for the agent. */
+          author: string | null
+          /** The id of the email it became, or `null` while it is not sent. */
+          sentId: string | null
+          /** The files it carries, each with a link when it is kept. */
+          attachments: ThreadsGetOutputOpenDraftsAttachments[]
+          /** Whether the files of the email it forwards go along. `null` for anything but a forward. */
+          withFiles: boolean | null
+          /** When it was started. */
+          createdAt: string
+          /** When it last changed. */
+          updatedAt: string
+          /** Its text, or `null`. */
+          text: string | null
+          /** Its HTML, or `null`. */
+          html: string | null
+        }>
+    }
+    /** List the emails of a thread. What was received and sent in one thread, oldest first, each with its text, its HTML and links to its files. When they are very long, the older ones of the page come without their text and say so. Reading them this way marks nothing as read. */
+    emails: {
+      object: 'list'
+      /** The items on this page. */
+      data: Array<{
+          object: 'thread_email'
+          /** The id of the email, which `inbound.get` or `emails.get` also answers to. */
+          id: string
+          /** The id of the thread it is in. */
+          threadId: string
+          /** `inbound` for mail that arrived, `outbound` for mail sent from the inbox. */
+          direction: 'inbound' | 'outbound'
+          /** Who sent it, with their name when they gave one. */
+          from: string
+          /** Who it was sent to. */
+          to: string[]
+          /** Who got a copy. */
+          cc: string[]
+          /** Who got a hidden copy. Always empty for mail that arrived. */
+          bcc: string[]
+          /** Where answers to it go, when it says so. */
+          replyTo: string[]
+          /** Its subject line. */
+          subject: string
+          /** Its `Message-ID` header, or `null` for sent mail whose header is not known. */
+          messageId: string | null
+          /** Whether it was read. Mail you send is. */
+          read: boolean
+          /** What put it here: `system` for mail that arrived, `dashboard` or `api` for mail a person or a program sent. */
+          source: 'api' | 'dashboard' | 'agent' | 'system'
+          /** Who sent it from the inbox: a member, or an API key. `null` for mail that arrived. */
+          author: string | null
+          /** `live`, or `test` for one that went only to test addresses and so reached nobody. */
+          mode: 'live' | 'test'
+          /** Its files, each with a link when it is kept. */
+          attachments: ThreadsGetOutputOpenDraftsAttachments[]
+          /** When it was sent or arrived. */
+          createdAt: string
+          /** Its text, or `null`. */
+          text: string | null
+          /** Its HTML, or `null`. */
+          html: string | null
+          /** Why there is neither text nor HTML here, in words, or `null`. */
+          bodyReason: string | null
+          /** How far an email you sent has got, such as `delivered`. `null` for mail that arrived. */
+          status: 'queued' | 'sent' | 'delivered' | 'delayed' | 'bounced' | 'opened' | 'clicked' | 'complained' | 'failed' | 'scheduled' | 'canceled' | null
+        }>
+      /** How many items match in all, on every page together. */
+      total: number
+      /** Whether more items follow this page. */
+      hasMore: boolean
+    }
+    /** Reply in a thread. Answers an email from the address of its inbox and keeps the answer in the thread. It goes to who wrote it, or to the address they asked for answers at. To let somebody read it first, make a draft instead. */
+    reply: {
+      object: 'thread_email'
+      /** The id of the email, which `inbound.get` or `emails.get` also answers to. */
+      id: string
+      /** The id of the thread it is in. */
+      threadId: string
+      /** `inbound` for mail that arrived, `outbound` for mail sent from the inbox. */
+      direction: 'inbound' | 'outbound'
+      /** Who sent it, with their name when they gave one. */
+      from: string
+      /** Who it was sent to. */
+      to: string[]
+      /** Who got a copy. */
+      cc: string[]
+      /** Who got a hidden copy. Always empty for mail that arrived. */
+      bcc: string[]
+      /** Where answers to it go, when it says so. */
+      replyTo: string[]
+      /** Its subject line. */
+      subject: string
+      /** Its `Message-ID` header, or `null` for sent mail whose header is not known. */
+      messageId: string | null
+      /** Whether it was read. Mail you send is. */
+      read: boolean
+      /** What put it here: `system` for mail that arrived, `dashboard` or `api` for mail a person or a program sent. */
+      source: 'api' | 'dashboard' | 'agent' | 'system'
+      /** Who sent it from the inbox: a member, or an API key. `null` for mail that arrived. */
+      author: string | null
+      /** `live`, or `test` for one that went only to test addresses and so reached nobody. */
+      mode: 'live' | 'test'
+      /** Its files. */
+      attachments: ThreadsReplyOutputAttachments[]
+      /** When it was sent or arrived. */
+      createdAt: string
+    }
+    /** Forward an email of a thread. Sends an email of a thread on to somebody else from the address of its inbox, under what you write, with its files. The forward stays in the thread, and so does an answer to it. It passes on what the email says, so it needs `emails:read` too. */
+    forward: OpenSendOutputs['threads']['reply']
+    /** Update thread. Moves a thread to another folder, marks it as read or unread, changes its labels or gives it to a member. What you leave out stays as it is. */
+    update: {
+      object: 'thread'
+      /** The id of the thread. */
+      id: string
+      /** The id of the inbox it is in. */
+      inboxId: string
+      /** The subject of its first email. */
+      subject: string
+      /** Where it is: `inbox`, `archive`, `sent`, `spam` or `trash`. */
+      folder: 'inbox' | 'archive' | 'sent' | 'spam' | 'trash'
+      /** Whether every email in it was read. */
+      read: boolean
+      /** The labels it has. */
+      labels: Array<{
+          /** The id of the label. */
+          id: string
+          /** The name of the label. */
+          name: string
+          /** Its colour, as a hex colour such as `#2563EB`. */
+          color: string
+        }>
+      /** The member who takes care of it, or `null`. */
+      assignee: {
+          /** The id of the member. */
+          id: string
+          /** Their name. */
+          name: string
+          /** Their address. */
+          email: string
+        } | null
+      /** Who sent its newest email, with their name when they gave one. */
+      from: string
+      /** Who its newest email was sent to. */
+      to: string[]
+      /** Who got a copy of its newest email. */
+      cc: string[]
+      /** Who got a hidden copy of its newest email, if you sent it. */
+      bcc: string[]
+      /** Everyone who wrote or was written to in it, apart from the inbox itself. */
+      people: string[]
+      /** How its newest email begins. */
+      snippet: string
+      /** How many emails it holds. */
+      emails: number
+      /** How many drafts wait in it. */
+      drafts: number
+      /** Whether its newest email has files. */
+      hasAttachments: boolean
+      /** When it is deleted for good, 30 days after it went to the trash. `null` anywhere else. */
+      deletesAt: string | null
+      /** When its first email was sent or arrived. */
+      createdAt: string
+      /** When its newest email was sent or arrived. */
+      activeAt: string
+    }
+    /** Delete thread. Deletes a thread at once and for good, with its notes, its drafts and the files that were sent from it. To be able to bring it back for 30 days, move it to the trash with `threads.update` instead. Its emails stay among the sent and the received ones. */
+    remove: BroadcastsRemoveOutput
+  }
+  notes: {
+    /** Add note. Writes a note on a thread for your team. The people you write with never see it, and it is never sent. */
+    create: {
+      object: 'note'
+      /** The id of the note. */
+      id: string
+      /** The id of the thread it is on. */
+      threadId: string
+      /** What it says. */
+      text: string
+      /** Who wrote it: a member, or the API key that did. */
+      author: string
+      /** When it was written. */
+      createdAt: string
+    }
+    /** Delete note. Deletes a note from a thread. */
+    remove: BroadcastsRemoveOutput
+  }
+  drafts: {
+    /** Create draft. Writes an email for your team to look at before it is sent: a new one from an inbox, or an answer or a forward of an email in a thread. An email has one unsent reply at a time, so when somebody started it you get theirs back, unchanged. */
+    create: {
+      object: 'draft'
+      /** The id of the draft. */
+      id: string
+      /** The id of the inbox it is sent from. */
+      inboxId: string
+      /** The id of the thread it answers or forwards, or `null` when it starts a new one. */
+      threadId: string | null
+      /** The id of the email it answers or forwards, or `null`. */
+      emailId: string | null
+      /** `new` for an email of its own, `reply` or `forward` for one in a thread. */
+      kind: 'new' | 'reply' | 'forward'
+      /** Who it goes to. Empty until you say. */
+      to: string[]
+      /** Who gets a copy. */
+      cc: string[]
+      /** Who gets a hidden copy. */
+      bcc: string[]
+      /** Its subject line. Empty until you write one. */
+      subject: string
+      /** How it begins. */
+      snippet: string
+      /** What wrote it: a person in the `dashboard`, a program over the `api`, or the `agent`. */
+      source: 'api' | 'dashboard' | 'agent' | 'system'
+      /** Who wrote it, or `null` for the agent. */
+      author: string | null
+      /** The id of the email it became, or `null` while it is not sent. */
+      sentId: string | null
+      /** The files it carries, each with a link when it is kept. */
+      attachments: ThreadsGetOutputOpenDraftsAttachments[]
+      /** Whether the files of the email it forwards go along. `null` for anything but a forward. */
+      withFiles: boolean | null
+      /** When it was started. */
+      createdAt: string
+      /** When it last changed. */
+      updatedAt: string
+      /** Its text, or `null`. */
+      text: string | null
+      /** Its HTML, or `null`. */
+      html: string | null
+    }
+    /** List drafts. The drafts that were not sent yet, the one that changed last first. */
+    list: {
+      object: 'list'
+      /** The items on this page. */
+      data: Array<{
+          object: 'draft'
+          /** The id of the draft. */
+          id: string
+          /** The id of the inbox it is sent from. */
+          inboxId: string
+          /** The id of the thread it answers or forwards, or `null` when it starts a new one. */
+          threadId: string | null
+          /** The id of the email it answers or forwards, or `null`. */
+          emailId: string | null
+          /** `new` for an email of its own, `reply` or `forward` for one in a thread. */
+          kind: 'new' | 'reply' | 'forward'
+          /** Who it goes to. Empty until you say. */
+          to: string[]
+          /** Who gets a copy. */
+          cc: string[]
+          /** Who gets a hidden copy. */
+          bcc: string[]
+          /** Its subject line. Empty until you write one. */
+          subject: string
+          /** How it begins. */
+          snippet: string
+          /** What wrote it: a person in the `dashboard`, a program over the `api`, or the `agent`. */
+          source: 'api' | 'dashboard' | 'agent' | 'system'
+          /** Who wrote it, or `null` for the agent. */
+          author: string | null
+          /** The id of the email it became, or `null` while it is not sent. */
+          sentId: string | null
+          /** The files it carries. */
+          attachments: ThreadsReplyOutputAttachments[]
+          /** Whether the files of the email it forwards go along. `null` for anything but a forward. */
+          withFiles: boolean | null
+          /** When it was started. */
+          createdAt: string
+          /** When it last changed. */
+          updatedAt: string
+        }>
+      /** How many items match in all, on every page together. */
+      total: number
+      /** Whether more items follow this page. */
+      hasMore: boolean
+    }
+    /** Retrieve draft. One draft with its text and its files. One that was sent is still there, and `sentId` names the email it became. */
+    get: OpenSendOutputs['drafts']['create']
+    /** Update draft. Changes a draft that was not sent yet. What you leave out stays as it is. */
+    update: OpenSendOutputs['drafts']['create']
+    /** Delete draft. Deletes a draft that was not sent yet, with its files. */
+    remove: BroadcastsRemoveOutput
+    /** Send draft. Sends a draft from the address of its inbox. It needs an address to go to and a text, and a new email needs a subject. A reply or a forward without one gets the subject of its thread. A forward takes the email it is about along, with its files unless `withFiles` is `false`, and needs `emails:read` too. */
+    send: OpenSendOutputs['threads']['reply']
+    /** Write draft text. Has a model write the text of an email from what you ask for, in the tone of the inbox. For an answer it reads the thread first. Nothing is saved and nothing is sent: put the text into a draft yourself. */
+    write: {
+      object: 'draft_text'
+      /** A subject line for a new email. `null` for an answer, which keeps the one of its thread. */
+      subject: string | null
+      /** The text of the email, as plain text. */
+      text: string
+    }
   }
   logs: {
     /** List logs. Every request an API key has made, newest first, by method, outcome and time. */
@@ -6102,9 +7245,9 @@ export interface OpenSendOutputs {
           /** The name of the method, such as `emails.send`. */
           name: string
           /** The group the method belongs to. */
-          namespace: 'emails' | 'broadcasts' | 'audiences' | 'templates' | 'automations' | 'metrics' | 'domains' | 'apiKeys' | 'webhooks' | 'logs' | 'workspace' | 'members' | 'methods' | 'account' | 'inbound' | 'contacts' | 'billing' | 'ask' | 'suppressions' | 'runs' | 'events' | 'imports' | 'topics' | 'contactProperties' | 'images' | 'server'
+          namespace: 'emails' | 'broadcasts' | 'audiences' | 'templates' | 'automations' | 'metrics' | 'domains' | 'apiKeys' | 'webhooks' | 'logs' | 'workspace' | 'members' | 'methods' | 'account' | 'inbound' | 'contacts' | 'billing' | 'ask' | 'suppressions' | 'runs' | 'events' | 'imports' | 'topics' | 'contactProperties' | 'images' | 'server' | 'inboxes' | 'labels' | 'threads' | 'drafts' | 'notes'
           /** What the method does within its group. */
-          call: 'send' | 'create' | 'get' | 'list' | 'update' | 'remove' | 'verify' | 'publish' | 'pause' | 'resume' | 'invite' | 'test' | 'deliveries' | 'redeliver' | 'plans' | 'checkout' | 'portal' | 'close' | 'invoices' | 'batch' | 'cancel' | 'retry' | 'chats' | 'chat' | 'save' | 'forget' | 'duplicate' | 'enroll' | 'versions' | 'version' | 'starters' | 'starter' | 'restore' | 'backfill' | 'inspect' | 'render' | 'edit' | 'join' | 'leave' | 'add' | 'upload' | 'attachments' | 'attachment' | 'connections' | 'connect' | 'disconnect' | 'claim' | 'dns' | 'decline'
+          call: 'send' | 'create' | 'get' | 'list' | 'update' | 'remove' | 'verify' | 'publish' | 'pause' | 'resume' | 'invite' | 'test' | 'deliveries' | 'redeliver' | 'plans' | 'checkout' | 'portal' | 'close' | 'invoices' | 'batch' | 'cancel' | 'retry' | 'chats' | 'chat' | 'save' | 'forget' | 'duplicate' | 'enroll' | 'versions' | 'version' | 'starters' | 'starter' | 'restore' | 'backfill' | 'inspect' | 'render' | 'edit' | 'join' | 'leave' | 'add' | 'upload' | 'attachments' | 'attachment' | 'connections' | 'connect' | 'disconnect' | 'claim' | 'dns' | 'decline' | 'emails' | 'reply' | 'forward' | 'write'
           /** `query` for a method that only reads and is called with GET, `mutation` for every other method. */
           kind: 'query' | 'mutation'
           /** The method in a few words. */
@@ -6117,10 +7260,12 @@ export interface OpenSendOutputs {
           effect: 'read' | 'write' | 'send' | 'destroy'
           /** The permission the caller needs. A method that answers a signed-in person only says so in its description, and no key can call it. */
           scope: 'emails:send' | 'emails:read' | 'emails:write' | 'broadcasts:read' | 'broadcasts:write' | 'audiences:read' | 'audiences:write' | 'templates:read' | 'templates:write' | 'automations:read' | 'automations:write' | 'metrics:read' | 'domains:read' | 'domains:write' | 'api_keys:read' | 'api_keys:write' | 'webhooks:read' | 'webhooks:write' | 'logs:read' | 'workspace:read' | 'workspace:write' | 'methods:read' | 'account:read' | 'suppressions:read' | 'suppressions:write' | 'events:read' | 'events:write' | 'imports:read' | 'imports:write' | 'images:read' | 'images:write'
+          /** A second permission the caller needs, or `null`. */
+          alsoNeeds: 'emails:send' | 'emails:read' | 'emails:write' | 'broadcasts:read' | 'broadcasts:write' | 'audiences:read' | 'audiences:write' | 'templates:read' | 'templates:write' | 'automations:read' | 'automations:write' | 'metrics:read' | 'domains:read' | 'domains:write' | 'api_keys:read' | 'api_keys:write' | 'webhooks:read' | 'webhooks:write' | 'logs:read' | 'workspace:read' | 'workspace:write' | 'methods:read' | 'account:read' | 'suppressions:read' | 'suppressions:write' | 'events:read' | 'events:write' | 'imports:read' | 'imports:write' | 'images:read' | 'images:write' | null
           /** How to call it over HTTP. */
           http: {
               /** The HTTP verb. */
-              method: 'GET' | 'POST' | 'PATCH' | 'DELETE'
+              method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
               /** The path, with each value to fill in written in braces, such as `{id}` or `{automationId}`. */
               path: string
             }

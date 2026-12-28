@@ -99,7 +99,7 @@ A password is asked for twice, or read from standard input with `--password-stdi
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | none | The two keys of a Cloudflare Turnstile widget made for your address. With both set, asking for a sign-in code needs a passed check |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | none | Signing in with Google |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | none | Signing in with GitHub |
-| `OPEN_ROUTER_API_KEY`, `AI_CHAT_MODEL` | none | The assistant and the AI step of automations, through OpenRouter, and the model they use |
+| `OPEN_ROUTER_API_KEY`, `AI_CHAT_MODEL` | none | The assistant, the AI step of automations, the agent of an inbox and writing with AI, through OpenRouter, and the model they use |
 | `SERVER_SMTP_PORT`, `SERVER_SMTP_HOST` | none, `0.0.0.0` | A port that takes mail over SMTP with TLS from the first byte, such as 465, and where it listens. Setting the port turns SMTP on |
 | `SERVER_SMTP_CERT`, `SERVER_SMTP_KEY` | none | The certificate and its key for that port, as PEM files. The server does not start while it cannot read them, and it takes a renewed one within the hour |
 | `SERVER_SMTP_PLAIN_PORT`, `SERVER_SMTP_PLAIN_HOST` | none, `127.0.0.1` | A port without TLS, for a program on the same machine or a proxy in front that ends TLS. It takes a sign-in only from the machine and from `SERVER_TRUSTED_PROXIES` |

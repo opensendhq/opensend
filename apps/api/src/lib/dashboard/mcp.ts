@@ -39,7 +39,7 @@ import {
   dashboardFaultOf,
   invalidBecause,
 } from '#api/lib/dashboard/errors'
-import { checkedInput, runDashboardMethod } from '#api/lib/dashboard/method'
+import { checkedInput, permits, runDashboardMethod } from '#api/lib/dashboard/method'
 import { toolFieldsOf, toolSchemaOf, withheldFrom } from '#api/lib/dashboard/tool-schema'
 import { createLog } from '#api/lib/log'
 import type { DashboardContext, DashboardMethod } from '#api/types/interfaces/dashboard'
@@ -146,7 +146,7 @@ const offeredTo = (
   methods: readonly DashboardMethod[],
   context: DashboardContext,
 ): readonly DashboardMethod[] =>
-  methods.filter((method) => context.actor.scopes.includes(method.scope))
+  methods.filter((method) => permits(context.actor.scopes, method))
 
 const started = (params: unknown, siteUrl: string | null): unknown => {
   const asked = isRecord(params) ? (params as DashboardMcpStart).protocolVersion : undefined
@@ -173,7 +173,7 @@ const allowedAsTool = async (
   context: DashboardContext,
   raw: unknown,
 ): Promise<void> => {
-  if (!context.actor.scopes.includes(method.scope)) return
+  if (!permits(context.actor.scopes, method)) return
   const input = method.input.safeParse(raw)
   if (!input.success) return
   const withheld = withheldFrom(method, input.data)

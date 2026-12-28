@@ -168,7 +168,7 @@ export const DASHBOARD_BILLING_LINES: DashboardBillingLine[] = [
 ]
 
 export const DASHBOARD_BILLING_INCLUDED: string =
-  'Every feature is included: the dashboard, the API, templates, broadcasts, audiences and automations.'
+  'Every feature is included: the dashboard, the API, inboxes, templates, broadcasts, audiences and automations.'
 
 export const DASHBOARD_BILLING_STOPS: string =
   'Sending stops at the limit until the next month or a larger plan, and nothing is charged on top.'

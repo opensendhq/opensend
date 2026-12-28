@@ -2,6 +2,7 @@ import { DesignSystemExample } from '@/components/design-system/design-system-ex
 import {
   DESIGN_SYSTEM_INPUT_SIZES,
   DESIGN_SYSTEM_SAMPLE_KEY,
+  DESIGN_SYSTEM_SAMPLE_PEOPLE,
   DESIGN_SYSTEM_SAMPLE_RECORD,
   DESIGN_SYSTEM_SAMPLE_TOTP_SECRET,
   DESIGN_SYSTEM_SAMPLE_TOTP_URI,
@@ -19,13 +20,17 @@ import { PasswordInput } from '@repo/ui/components/password-input'
 import { QrCode } from '@repo/ui/components/qr-code'
 import { SearchField } from '@repo/ui/components/search-field'
 import { Textarea } from '@repo/ui/components/textarea'
+import { TokenInput } from '@repo/ui/components/token-input'
 import { UnitInput } from '@repo/ui/components/unit-input'
+import { recipientsIn } from '@/lib/dashboard-recipients'
 import { useState } from 'react'
 
 export function DesignSystemInputs() {
   const [query, setQuery] = useState('')
   const [code, setCode] = useState('')
   const [width, setWidth] = useState<string | undefined>(undefined)
+  const [people, setPeople] = useState(DESIGN_SYSTEM_SAMPLE_PEOPLE)
+  const [typed, setTyped] = useState('')
 
   return (
     <>
@@ -106,6 +111,27 @@ export function DesignSystemInputs() {
             icon={ArrowsHorizontal}
             placeholder="600"
             aria-label="Width"
+          />
+        </div>
+      </DesignSystemExample>
+      <DesignSystemExample
+        title="Several values in one field"
+        uses={['token-input']}
+        note="<TokenInput values text onChange read> · comma, Enter or Tab adds · Backspace removes the last"
+        bodyClassName="block"
+      >
+        <div className="max-w-lg rounded-lg border px-3 py-1.5">
+          <TokenInput
+            values={people}
+            text={typed}
+            onChange={(values, text) => {
+              setPeople(values)
+              setTyped(text)
+            }}
+            read={recipientsIn}
+            label="Recipients"
+            placeholder="ada@example.com"
+            removeLabel={(value) => `Remove ${value}`}
           />
         </div>
       </DesignSystemExample>

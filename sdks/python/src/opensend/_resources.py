@@ -111,6 +111,18 @@ if TYPE_CHECKING:
         DomainsUpdateInput,
         DomainsUpdateOutput,
         DomainsVerifyOutput,
+        DraftsCreateInput,
+        DraftsCreateOutput,
+        DraftsGetOutput,
+        DraftsListInput,
+        DraftsListOutput,
+        DraftsRemoveOutput,
+        DraftsSendInput,
+        DraftsSendOutput,
+        DraftsUpdateInput,
+        DraftsUpdateOutput,
+        DraftsWriteInput,
+        DraftsWriteOutput,
         EmailsBatchInput,
         EmailsBatchOutput,
         EmailsCancelOutput,
@@ -156,6 +168,20 @@ if TYPE_CHECKING:
         InboundRemoveOutput,
         InboundUpdateInput,
         InboundUpdateOutput,
+        InboxesCreateInput,
+        InboxesCreateOutput,
+        InboxesGetOutput,
+        InboxesListInput,
+        InboxesListOutput,
+        InboxesRemoveOutput,
+        InboxesUpdateInput,
+        InboxesUpdateOutput,
+        LabelsCreateInput,
+        LabelsCreateOutput,
+        LabelsRemoveInput,
+        LabelsRemoveOutput,
+        LabelsUpdateInput,
+        LabelsUpdateOutput,
         LogsGetOutput,
         LogsListInput,
         LogsListOutput,
@@ -172,6 +198,10 @@ if TYPE_CHECKING:
         MetricsGetOutput,
         MetricsInspectInput,
         MetricsInspectOutput,
+        NotesCreateInput,
+        NotesCreateOutput,
+        NotesRemoveInput,
+        NotesRemoveOutput,
         RunsCancelInput,
         RunsCancelOutput,
         RunsGetInput,
@@ -214,6 +244,18 @@ if TYPE_CHECKING:
         TemplatesVersionOutput,
         TemplatesVersionsInput,
         TemplatesVersionsOutput,
+        ThreadsEmailsInput,
+        ThreadsEmailsOutput,
+        ThreadsForwardInput,
+        ThreadsForwardOutput,
+        ThreadsGetOutput,
+        ThreadsListInput,
+        ThreadsListOutput,
+        ThreadsRemoveOutput,
+        ThreadsReplyInput,
+        ThreadsReplyOutput,
+        ThreadsUpdateInput,
+        ThreadsUpdateOutput,
         TopicsCreateInput,
         TopicsCreateOutput,
         TopicsGetOutput,
@@ -1819,19 +1861,20 @@ class Imports(Resource):
     def create(self, input: ImportsCreateInput, /) -> ImportsCreateOutput:
         """Start import.
 
-        Brings a Resend account over: its domains, suppression list, segments as
-        audiences, contacts with their properties and topics, templates, draft
-        broadcasts, webhooks, event definitions and automations, and the names of its
-        API keys, listed in the report for you to enroll. It runs in the background,
-        one import at a time in a workspace, and leaves out the contacts the plan has
-        no room for. It can be run again without making anything twice: a contact
-        already here joins the audiences of its segments, is unsubscribed when Resend
-        has it unsubscribed, and takes the property values and topic choices it has
-        there, but a topic somebody left here stays left. Nothing arrives in a state
-        that sends: an automation comes as a draft to check and publish, and one that
-        cannot work the same way here is named and left out. The key is kept sealed
-        only while the import runs, and an import still running a day after it
-        started stops as `failed`.
+        Brings a Resend account over: its domains, inboxes with their labels and
+        agents, suppression list, segments as audiences, contacts with their
+        properties and topics, templates, draft broadcasts, webhooks, event
+        definitions and automations, and the names of its API keys, listed in the
+        report for you to enroll. It runs in the background, one import at a time in
+        a workspace, and leaves out the contacts the plan has no room for. It can be
+        run again without making anything twice: a contact already here joins the
+        audiences of its segments, is unsubscribed when Resend has it unsubscribed,
+        and takes the property values and topic choices it has there, but a topic
+        somebody left here stays left. Nothing arrives in a state that sends: an
+        automation comes as a draft to check and publish, and one that cannot work
+        the same way here is named and left out. The key is kept sealed only while
+        the import runs, and an import still running a day after it started stops as
+        `failed`.
 
         Calls `POST /v1/imports`.
 
@@ -2430,6 +2473,424 @@ class Inbound(Resource):
         return self._call("inbound.remove", "DELETE", "/v1/inbound/:id", id, None)
 
 
+class Inboxes(Resource):
+    """Inboxes: Addresses your team and your agents answer from together. The mail of
+    each is kept as threads, with labels, notes, drafts and a member who takes care
+    of it.
+    """
+
+    def create(self, input: InboxesCreateInput, /) -> InboxesCreateOutput:
+        """Create inbox.
+
+        Gives one address of yours a shared inbox. From then on its mail is kept as
+        threads, with labels, notes, drafts and a member who takes care of each. Mail
+        that came before stays where it is.
+
+        Calls `POST /v1/inboxes`.
+
+        See https://opensend.sh/docs/sdk/inboxes/create
+        """
+        return self._call("inboxes.create", "POST", "/v1/inboxes", None, input)
+
+    def list(self, input: InboxesListInput | None = None, /) -> InboxesListOutput:
+        """List inboxes.
+
+        The inboxes of the workspace, newest first, with how many threads are unread
+        in each.
+
+        Calls `GET /v1/inboxes`.
+
+        See https://opensend.sh/docs/sdk/inboxes/list
+        """
+        return self._call("inboxes.list", "GET", "/v1/inboxes", None, input)
+
+    def get(self, id: str, /) -> InboxesGetOutput:
+        """Retrieve inbox.
+
+        One inbox with its labels and its agent.
+
+        Calls `GET /v1/inboxes/{id}`.
+
+        See https://opensend.sh/docs/sdk/inboxes/get
+        """
+        return self._call("inboxes.get", "GET", "/v1/inboxes/:id", id, None)
+
+    def update(
+        self,
+        id: str,
+        input: InboxesUpdateInput | None = None,
+        /,
+    ) -> InboxesUpdateOutput:
+        """Update inbox.
+
+        Changes the name, the sender name or the agent of an inbox. The address
+        stays: make another inbox for another address.
+
+        Calls `PATCH /v1/inboxes/{id}`.
+
+        See https://opensend.sh/docs/sdk/inboxes/update
+        """
+        return self._call("inboxes.update", "PATCH", "/v1/inboxes/:id", id, input)
+
+    def remove(self, id: str, /) -> InboxesRemoveOutput:
+        """Delete inbox.
+
+        Deletes an inbox for good, with its threads, labels, notes and drafts and the
+        files that were sent from it. The emails themselves stay among the sent and
+        the received ones, and new mail to the address is still received.
+
+        Calls `DELETE /v1/inboxes/{id}`.
+
+        See https://opensend.sh/docs/sdk/inboxes/remove
+        """
+        return self._call("inboxes.remove", "DELETE", "/v1/inboxes/:id", id, None)
+
+
+class Labels(Resource):
+    """Labels: What the threads of an inbox are sorted by. Each inbox has labels of its
+    own.
+    """
+
+    def create(self, id: str, input: LabelsCreateInput, /) -> LabelsCreateOutput:
+        """Create label.
+
+        Makes a label for the threads of one inbox, such as Billing. An inbox takes
+        100 labels at most, and `inboxes.get` lists them.
+
+        Calls `POST /v1/inboxes/{id}/labels`.
+
+        See https://opensend.sh/docs/sdk/labels/create
+        """
+        return self._call("labels.create", "POST", "/v1/inboxes/:id/labels", id, input)
+
+    def update(self, id: str, input: LabelsUpdateInput, /) -> LabelsUpdateOutput:
+        """Update label.
+
+        Changes the name or the colour of a label, on every thread that has it.
+
+        Calls `PATCH /v1/inboxes/{id}/labels/{label}`.
+
+        See https://opensend.sh/docs/sdk/labels/update
+        """
+        return self._call(
+            "labels.update",
+            "PATCH",
+            "/v1/inboxes/:id/labels/:label",
+            id,
+            input,
+        )
+
+    def remove(self, id: str, input: LabelsRemoveInput, /) -> LabelsRemoveOutput:
+        """Delete label.
+
+        Deletes a label and takes it off every thread. The threads stay.
+
+        Calls `DELETE /v1/inboxes/{id}/labels/{label}`.
+
+        See https://opensend.sh/docs/sdk/labels/remove
+        """
+        return self._call(
+            "labels.remove",
+            "DELETE",
+            "/v1/inboxes/:id/labels/:label",
+            id,
+            input,
+        )
+
+
+class Threads(Resource):
+    """Threads: The conversations of your inboxes, with the mail that arrived and the
+    mail you sent. Search and sort them, answer one or forward it.
+    """
+
+    def list(self, input: ThreadsListInput | None = None, /) -> ThreadsListOutput:
+        """List threads.
+
+        The threads of your inboxes, the one that was active last first. Search their
+        emails with `q`, or narrow them by inbox, folder, label, assignee and whether
+        they were read.
+
+        Calls `GET /v1/threads`.
+
+        See https://opensend.sh/docs/sdk/threads/list
+        """
+        return self._call("threads.list", "GET", "/v1/threads", None, input)
+
+    def get(self, id: str, /) -> ThreadsGetOutput:
+        """Retrieve thread.
+
+        One thread with the notes of your team and the drafts that wait in it.
+        `threads.emails` answers its emails.
+
+        Calls `GET /v1/threads/{id}`.
+
+        See https://opensend.sh/docs/sdk/threads/get
+        """
+        return self._call("threads.get", "GET", "/v1/threads/:id", id, None)
+
+    def emails(
+        self,
+        id: str,
+        input: ThreadsEmailsInput | None = None,
+        /,
+    ) -> ThreadsEmailsOutput:
+        """List the emails of a thread.
+
+        What was received and sent in one thread, oldest first, each with its text,
+        its HTML and links to its files. When they are very long, the older ones of
+        the page come without their text and say so. Reading them this way marks
+        nothing as read.
+
+        Calls `GET /v1/threads/{id}/emails`.
+
+        See https://opensend.sh/docs/sdk/threads/emails
+        """
+        return self._call("threads.emails", "GET", "/v1/threads/:id/emails", id, input)
+
+    def reply(
+        self,
+        id: str,
+        input: ThreadsReplyInput | None = None,
+        /,
+        *,
+        idempotency_key: str | None = None,
+    ) -> ThreadsReplyOutput:
+        """Reply in a thread.
+
+        Answers an email from the address of its inbox and keeps the answer in the
+        thread. It goes to who wrote it, or to the address they asked for answers at.
+        To let somebody read it first, make a draft instead.
+
+        Calls `POST /v1/threads/{id}/reply`.
+
+        See https://opensend.sh/docs/sdk/threads/reply
+        """
+        return self._call(
+            "threads.reply",
+            "POST",
+            "/v1/threads/:id/reply",
+            id,
+            input,
+            idempotency_key,
+        )
+
+    def forward(
+        self,
+        id: str,
+        input: ThreadsForwardInput,
+        /,
+        *,
+        idempotency_key: str | None = None,
+    ) -> ThreadsForwardOutput:
+        """Forward an email of a thread.
+
+        Sends an email of a thread on to somebody else from the address of its inbox,
+        under what you write, with its files. The forward stays in the thread, and so
+        does an answer to it. It passes on what the email says, so it needs
+        `emails:read` too.
+
+        Calls `POST /v1/threads/{id}/forward`.
+
+        See https://opensend.sh/docs/sdk/threads/forward
+        """
+        return self._call(
+            "threads.forward",
+            "POST",
+            "/v1/threads/:id/forward",
+            id,
+            input,
+            idempotency_key,
+        )
+
+    def update(
+        self,
+        id: str,
+        input: ThreadsUpdateInput | None = None,
+        /,
+    ) -> ThreadsUpdateOutput:
+        """Update thread.
+
+        Moves a thread to another folder, marks it as read or unread, changes its
+        labels or gives it to a member. What you leave out stays as it is.
+
+        Calls `PATCH /v1/threads/{id}`.
+
+        See https://opensend.sh/docs/sdk/threads/update
+        """
+        return self._call("threads.update", "PATCH", "/v1/threads/:id", id, input)
+
+    def remove(self, id: str, /) -> ThreadsRemoveOutput:
+        """Delete thread.
+
+        Deletes a thread at once and for good, with its notes, its drafts and the
+        files that were sent from it. To be able to bring it back for 30 days, move
+        it to the trash with `threads.update` instead. Its emails stay among the sent
+        and the received ones.
+
+        Calls `DELETE /v1/threads/{id}`.
+
+        See https://opensend.sh/docs/sdk/threads/remove
+        """
+        return self._call("threads.remove", "DELETE", "/v1/threads/:id", id, None)
+
+
+class Notes(Resource):
+    """Notes: What your team writes on a thread for each other. It is never sent."""
+
+    def create(self, id: str, input: NotesCreateInput, /) -> NotesCreateOutput:
+        """Add note.
+
+        Writes a note on a thread for your team. The people you write with never see
+        it, and it is never sent.
+
+        Calls `POST /v1/threads/{id}/notes`.
+
+        See https://opensend.sh/docs/sdk/notes/create
+        """
+        return self._call("notes.create", "POST", "/v1/threads/:id/notes", id, input)
+
+    def remove(self, id: str, input: NotesRemoveInput, /) -> NotesRemoveOutput:
+        """Delete note.
+
+        Deletes a note from a thread.
+
+        Calls `DELETE /v1/threads/{id}/notes/{note}`.
+
+        See https://opensend.sh/docs/sdk/notes/remove
+        """
+        return self._call(
+            "notes.remove",
+            "DELETE",
+            "/v1/threads/:id/notes/:note",
+            id,
+            input,
+        )
+
+
+class Drafts(Resource):
+    """Drafts: Emails that wait for somebody to read them before they are sent, written
+    by your team, a program or the agent of an inbox.
+    """
+
+    def create(
+        self,
+        input: DraftsCreateInput | None = None,
+        /,
+        *,
+        idempotency_key: str | None = None,
+    ) -> DraftsCreateOutput:
+        """Create draft.
+
+        Writes an email for your team to look at before it is sent: a new one from an
+        inbox, or an answer or a forward of an email in a thread. An email has one
+        unsent reply at a time, so when somebody started it you get theirs back,
+        unchanged.
+
+        Calls `POST /v1/drafts`.
+
+        See https://opensend.sh/docs/sdk/drafts/create
+        """
+        return self._call(
+            "drafts.create",
+            "POST",
+            "/v1/drafts",
+            None,
+            input,
+            idempotency_key,
+        )
+
+    def list(self, input: DraftsListInput | None = None, /) -> DraftsListOutput:
+        """List drafts.
+
+        The drafts that were not sent yet, the one that changed last first.
+
+        Calls `GET /v1/drafts`.
+
+        See https://opensend.sh/docs/sdk/drafts/list
+        """
+        return self._call("drafts.list", "GET", "/v1/drafts", None, input)
+
+    def get(self, id: str, /) -> DraftsGetOutput:
+        """Retrieve draft.
+
+        One draft with its text and its files. One that was sent is still there, and
+        `sentId` names the email it became.
+
+        Calls `GET /v1/drafts/{id}`.
+
+        See https://opensend.sh/docs/sdk/drafts/get
+        """
+        return self._call("drafts.get", "GET", "/v1/drafts/:id", id, None)
+
+    def update(
+        self,
+        id: str,
+        input: DraftsUpdateInput | None = None,
+        /,
+    ) -> DraftsUpdateOutput:
+        """Update draft.
+
+        Changes a draft that was not sent yet. What you leave out stays as it is.
+
+        Calls `PATCH /v1/drafts/{id}`.
+
+        See https://opensend.sh/docs/sdk/drafts/update
+        """
+        return self._call("drafts.update", "PATCH", "/v1/drafts/:id", id, input)
+
+    def remove(self, id: str, /) -> DraftsRemoveOutput:
+        """Delete draft.
+
+        Deletes a draft that was not sent yet, with its files.
+
+        Calls `DELETE /v1/drafts/{id}`.
+
+        See https://opensend.sh/docs/sdk/drafts/remove
+        """
+        return self._call("drafts.remove", "DELETE", "/v1/drafts/:id", id, None)
+
+    def send(
+        self,
+        id: str,
+        input: DraftsSendInput | None = None,
+        /,
+        *,
+        idempotency_key: str | None = None,
+    ) -> DraftsSendOutput:
+        """Send draft.
+
+        Sends a draft from the address of its inbox. It needs an address to go to and
+        a text, and a new email needs a subject. A reply or a forward without one
+        gets the subject of its thread. A forward takes the email it is about along,
+        with its files unless `withFiles` is `false`, and needs `emails:read` too.
+
+        Calls `POST /v1/drafts/{id}/send`.
+
+        See https://opensend.sh/docs/sdk/drafts/send
+        """
+        return self._call(
+            "drafts.send",
+            "POST",
+            "/v1/drafts/:id/send",
+            id,
+            input,
+            idempotency_key,
+        )
+
+    def write(self, input: DraftsWriteInput, /) -> DraftsWriteOutput:
+        """Write draft text.
+
+        Has a model write the text of an email from what you ask for, in the tone of
+        the inbox. For an answer it reads the thread first. Nothing is saved and
+        nothing is sent: put the text into a draft yourself.
+
+        Calls `POST /v1/drafts/write`.
+
+        See https://opensend.sh/docs/sdk/drafts/write
+        """
+        return self._call("drafts.write", "POST", "/v1/drafts/write", None, input)
+
+
 class Logs(Resource):
     """Logs: The requests your API keys made, each with its answer."""
 
@@ -2776,6 +3237,40 @@ class OpenSend(Client):
         and a list of its files.
         """
         return Inbound(self)
+
+    @cached_property
+    def inboxes(self) -> Inboxes:
+        """Inboxes: Addresses your team and your agents answer from together. The mail
+        of each is kept as threads, with labels, notes, drafts and a member who takes
+        care of it.
+        """
+        return Inboxes(self)
+
+    @cached_property
+    def labels(self) -> Labels:
+        """Labels: What the threads of an inbox are sorted by. Each inbox has labels of
+        its own.
+        """
+        return Labels(self)
+
+    @cached_property
+    def threads(self) -> Threads:
+        """Threads: The conversations of your inboxes, with the mail that arrived and
+        the mail you sent. Search and sort them, answer one or forward it.
+        """
+        return Threads(self)
+
+    @cached_property
+    def notes(self) -> Notes:
+        """Notes: What your team writes on a thread for each other. It is never sent."""
+        return Notes(self)
+
+    @cached_property
+    def drafts(self) -> Drafts:
+        """Drafts: Emails that wait for somebody to read them before they are sent,
+        written by your team, a program or the agent of an inbox.
+        """
+        return Drafts(self)
 
     @cached_property
     def logs(self) -> Logs:

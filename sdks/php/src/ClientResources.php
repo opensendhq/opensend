@@ -46,6 +46,16 @@ trait ClientResources
 
     public readonly Resources\Inbound $inbound;
 
+    public readonly Resources\Inboxes $inboxes;
+
+    public readonly Resources\Labels $labels;
+
+    public readonly Resources\Threads $threads;
+
+    public readonly Resources\Notes $notes;
+
+    public readonly Resources\Drafts $drafts;
+
     public readonly Resources\Logs $logs;
 
     public readonly Resources\Workspace $workspace;
@@ -81,6 +91,11 @@ trait ClientResources
         $this->topics = new Resources\Topics($send);
         $this->suppressions = new Resources\Suppressions($send);
         $this->inbound = new Resources\Inbound($send);
+        $this->inboxes = new Resources\Inboxes($send);
+        $this->labels = new Resources\Labels($send);
+        $this->threads = new Resources\Threads($send);
+        $this->notes = new Resources\Notes($send);
+        $this->drafts = new Resources\Drafts($send);
         $this->logs = new Resources\Logs($send);
         $this->workspace = new Resources\Workspace($send);
         $this->members = new Resources\Members($send);

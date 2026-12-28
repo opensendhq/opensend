@@ -1,4 +1,8 @@
 import { SITE_CHANGELOG_AREAS, SITE_CHANGELOG_KINDS } from '@/constants/site-changelog-sets'
+import {
+  SITE_CHANGELOG_INBOX_DOCS,
+  SITE_CHANGELOG_INBOX_EVENT_COUNT,
+} from '@/constants/site-changelog-inboxes'
 import type { SiteChangelogRelease } from '@/types/interfaces/site-changelog'
 import { DOCS_FACTS } from '@/constants/docs-facts.generated'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
@@ -11,6 +15,57 @@ const docs = (topic: string): string => fillPath(APP_PATHS.DOCS_TOPIC, { topic }
 export const SITE_CLI_MCP_SERVER_VERSION: string = '0.4.0'
 
 export const SITE_CHANGELOG_CLI: SiteChangelogRelease[] = [
+  {
+    date: '2026-12-27',
+    version: '1.6.0',
+    title: () => m['site.changelog.releases.cli160Title'](),
+    summary: () => m['site.changelog.releases.cli160Summary'](),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.cliInboxThreadsLead'](),
+        line: () => m['site.changelog.notes.cliInboxThreadsLine'](),
+        to: SITE_CHANGELOG_INBOX_DOCS,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.cliInboxAnswersLead'](),
+        line: () => m['site.changelog.notes.cliInboxAnswersLine'](),
+        to: SITE_CHANGELOG_INBOX_DOCS,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.inboxDraftsLead'](),
+        line: () => m['site.changelog.notes.cliInboxDraftsLine'](),
+        to: SITE_CHANGELOG_INBOX_DOCS,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.AGENTS,
+        lead: () => m['site.changelog.notes.cliInboxAgentLead'](),
+        line: () => m['site.changelog.notes.cliInboxAgentLine'](),
+        to: SITE_CHANGELOG_INBOX_DOCS,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () =>
+          m['site.changelog.notes.inboxEventsLead']({ count: SITE_CHANGELOG_INBOX_EVENT_COUNT }),
+        line: () => m['site.changelog.notes.inboxEventsLine'](),
+        to: docs('webhooks'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.inboxImportLead'](),
+        line: () => m['site.changelog.notes.cliInboxImportLine'](),
+        to: docs('resend'),
+      },
+    ],
+  },
   {
     date: '2026-12-22',
     version: '1.5.0',

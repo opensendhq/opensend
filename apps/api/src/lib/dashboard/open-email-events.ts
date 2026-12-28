@@ -28,6 +28,7 @@ import {
   OPEN_EMAIL_SUBMITTED_STATUSES,
   OPEN_EMAIL_SUPPRESSED_ID_SUFFIX,
 } from '#api/constants/open-email'
+import { headersFrom } from '#api/lib/dashboard/mail-headers'
 import { openEmailText } from '#api/lib/dashboard/open-email-client'
 import { openEmailArrival, openEmailBatch } from '#api/lib/dashboard/open-email-shapes'
 import { platformEventHandled } from '#api/lib/dashboard/platform-events'
@@ -285,6 +286,7 @@ export const receiveOpenEmailMail = async (
       recipient: arrival.data.to,
       size: arrival.data.size,
       spam: message.auth?.junk === true,
+      headers: headersFrom((name) => message.headers[name]?.[0]),
       content: {
         text: message.text,
         html: message.html,

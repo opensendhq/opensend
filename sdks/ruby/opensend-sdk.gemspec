@@ -6,8 +6,8 @@ Gem::Specification.new do |spec|
   spec.name = "opensend-sdk"
   spec.version = OpenSend::VERSION
   spec.authors = ["OpenSend"]
-  spec.summary = "The Ruby SDK of OpenSend: send and receive email, and manage broadcasts, contacts, " \
-                 "templates, automations and webhooks."
+  spec.summary = "The Ruby SDK of OpenSend: send and receive email, and manage inboxes, broadcasts, " \
+                 "contacts, templates, automations and webhooks."
   spec.description = "One call for every method an API key may call, written from the API's own list of " \
                      "methods, with no dependency outside the standard library."
   spec.homepage = "https://opensend.sh"

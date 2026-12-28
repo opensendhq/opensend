@@ -2,7 +2,7 @@ import type {
   DashboardDomainStatus,
   DashboardEmailStatus,
 } from '@repo/api/types/types/dashboard-sets'
-import type { DashboardApiBroadcast } from '@/types/types/dashboard-api'
+import type { DashboardApiBroadcast, DashboardApiThreadEmail } from '@/types/types/dashboard-api'
 import {
   DASHBOARD_BROADCAST_MOVING,
   DASHBOARD_EMAIL_MOVING,
@@ -16,6 +16,13 @@ export const emailPace = (status: DashboardEmailStatus | undefined): number =>
   status && DASHBOARD_EMAIL_MOVING.includes(status)
     ? DASHBOARD_LIVE_MS.FAST
     : DASHBOARD_LIVE_MS.SLOW
+
+export const threadPace = (
+  emails: readonly Pick<DashboardApiThreadEmail, 'status'>[] | undefined,
+): number =>
+  emails?.some(({ status }) => status !== null && DASHBOARD_EMAIL_MOVING.includes(status))
+    ? DASHBOARD_LIVE_MS.FAST
+    : DASHBOARD_LIVE_MS.STEADY
 
 export const receivedPace = (states: readonly DashboardInboundFileState[]): number | false =>
   states.includes(DASHBOARD_INBOUND_FILE_STATES.PENDING) ? DASHBOARD_LIVE_MS.FAST : false

@@ -14,7 +14,12 @@ import {
   DASHBOARD_DOMAIN_STATUSES,
   DASHBOARD_TEMPLATE_STATUSES,
 } from '@repo/api/constants/dashboard-sets'
-import { DASHBOARD_METRICS_TABS, DASHBOARD_PEOPLE_TABS } from '@/constants/dashboard-tabs'
+import {
+  DASHBOARD_INBOX_TABS,
+  DASHBOARD_METRICS_TABS,
+  DASHBOARD_PEOPLE_TABS,
+} from '@/constants/dashboard-tabs'
+import { DASHBOARD_THREAD_EMAILS_MAX } from '@repo/api/constants/dashboard-inboxes'
 import { DASHBOARD_PROPERTIES_MAX } from '@repo/api/constants/dashboard-people'
 import type { DashboardOpening } from '@/types/interfaces/dashboard-openings'
 import type { DashboardOpeningAsks } from '@/types/types/dashboard-openings'
@@ -74,6 +79,47 @@ export const DASHBOARD_OPENINGS: DashboardOpening[] = [
         ),
       ),
     ],
+  },
+  {
+    path: APP_PATHS.DASHBOARD_INBOXES,
+    asks: ({ api, read }) => [read(api.inboxes.list.queryOptions(DASHBOARD_FIRST_ROWS))],
+  },
+  {
+    path: APP_PATHS.DASHBOARD_INBOX,
+    asks: ({ api, read }, id) => [
+      read(api.inboxes.get.queryOptions({ id })),
+      read(api.threads.list.queryOptions({ inbox: id, ...DASHBOARD_FIRST_ROWS })),
+      read(api.members.list.queryOptions({ limit: DASHBOARD_LIST_LIMIT })),
+    ],
+    tabs: {
+      [DASHBOARD_INBOX_TABS.DRAFTS]: ({ api, read }, id) => [
+        read(api.inboxes.get.queryOptions({ id })),
+        read(api.drafts.list.queryOptions({ inbox: id, ...DASHBOARD_FIRST_ROWS })),
+      ],
+      [DASHBOARD_INBOX_TABS.AGENT]: ({ api, read }, id) => [
+        read(api.inboxes.get.queryOptions({ id })),
+      ],
+      [DASHBOARD_INBOX_TABS.LABELS]: ({ api, read }, id) => [
+        read(api.inboxes.get.queryOptions({ id })),
+      ],
+      [DASHBOARD_INBOX_TABS.SETTINGS]: ({ api, read }, id) => [
+        read(api.inboxes.get.queryOptions({ id })),
+      ],
+    },
+  },
+  {
+    path: APP_PATHS.DASHBOARD_THREAD,
+    asks: ({ api, read }, id) => [
+      read(api.threads.get.queryOptions({ id })),
+      read(
+        api.threads.emails.queryOptions({ id, limit: DASHBOARD_THREAD_EMAILS_MAX, offset: 0 }),
+      ),
+      read(api.members.list.queryOptions({ limit: DASHBOARD_LIST_LIMIT })),
+    ],
+  },
+  {
+    path: APP_PATHS.DASHBOARD_DRAFT,
+    asks: ({ api, read }, id) => [read(api.drafts.get.queryOptions({ id }))],
   },
   {
     path: APP_PATHS.DASHBOARD_AUDIENCES,

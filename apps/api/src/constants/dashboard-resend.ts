@@ -88,6 +88,16 @@ export const DASHBOARD_RESEND_REFUSAL_ERRORS: Partial<
   [DASHBOARD_REFUSALS.EMAIL_NO_SENDER]: DASHBOARD_RESEND_ERRORS.MISSING_REQUIRED_FIELD,
   [DASHBOARD_REFUSALS.EMAIL_NO_SUBJECT]: DASHBOARD_RESEND_ERRORS.MISSING_REQUIRED_FIELD,
   [DASHBOARD_REFUSALS.EMAIL_NO_BODY]: DASHBOARD_RESEND_ERRORS.MISSING_REQUIRED_FIELD,
+  [DASHBOARD_REFUSALS.LABEL_MISSING]: DASHBOARD_RESEND_ERRORS.NOT_FOUND,
+  [DASHBOARD_REFUSALS.FILE_UNREADABLE]: DASHBOARD_RESEND_ERRORS.INVALID_ATTACHMENT,
+  [DASHBOARD_REFUSALS.DRAFT_FILE]: DASHBOARD_RESEND_ERRORS.INVALID_ATTACHMENT,
+  [DASHBOARD_REFUSALS.FORWARD_FILE]: DASHBOARD_RESEND_ERRORS.INVALID_ATTACHMENT,
+}
+
+export const DASHBOARD_RESEND_REFUSAL_STATUS: Partial<Record<DashboardRefusal, number>> = {
+  [DASHBOARD_REFUSALS.LABEL_TAKEN]: DASHBOARD_RESEND_FAULT_STATUS,
+  [DASHBOARD_REFUSALS.LABEL_LIMIT]: DASHBOARD_RESEND_FAULT_STATUS,
+  [DASHBOARD_REFUSALS.FORWARD_BODY]: DASHBOARD_RESEND_FAULT_STATUS,
 }
 
 export const DASHBOARD_RESEND_LAST_EVENTS: Record<DashboardEmailStatus, string> = {
@@ -105,6 +115,8 @@ export const DASHBOARD_RESEND_LAST_EVENTS: Record<DashboardEmailStatus, string> 
 }
 
 export const DASHBOARD_RESEND_BATCH_HEADER: string = 'x-batch-validation'
+
+export const DASHBOARD_RESEND_REPLAYED_HEADER: string = 'idempotent-replayed'
 
 export const DASHBOARD_RESEND_PAGE_SIZE: number = 20
 
@@ -148,10 +160,21 @@ export const DASHBOARD_RESEND_FIELD_NAMES: Record<string, string> = {
   contentType: 'content_type',
   idempotencyKey: 'Idempotency-Key',
   topicId: 'topic_id',
+  fromName: 'from_name',
+  addLabels: 'labels',
+  removeLabels: 'labels',
+  replyAll: 'reply_all',
 }
 
 export const DASHBOARD_RESEND_FIELD_WORD: RegExp =
-  /\b(replyTo|scheduledAt|contentType|idempotencyKey|topicId)\b/g
+  /\b(replyTo|scheduledAt|contentType|idempotencyKey|topicId|fromName|addLabels|removeLabels|replyAll)\b/g
+
+export const DASHBOARD_RESEND_FIELD_STARTS: Record<string, string> = {
+  'agent.': '',
+  address: 'email_address',
+}
+
+export const DASHBOARD_RESEND_FIELD_START: RegExp = /^(?:agent\.|address(?=[ :.]))/
 
 export const DASHBOARD_RESEND_JSON_MESSAGE: string = 'The request body is not valid JSON.'
 

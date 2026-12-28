@@ -25,6 +25,7 @@ import {
   DASHBOARD_TWO_FACTOR_FRESH_MINUTES,
 } from '@repo/api/constants/dashboard-two-factor'
 import { DASHBOARD_ASK_FILES_MAX } from '@repo/api/constants/dashboard-ask-files'
+import { DASHBOARD_AGENT_LIMIT } from '@repo/api/constants/dashboard-inbox-agent'
 import {
   SITE_CHANGELOG_AREAS,
   SITE_CHANGELOG_CLI_PATH,
@@ -44,6 +45,7 @@ import {
   SITE_SERVER_CONTENT_ID_VERSION,
 } from '@/constants/site-changelog-server'
 import { SITE_SKILL_INSTALL } from '@/constants/site-agent-files'
+import { SITE_CHANGELOG_INBOX_EVENT_COUNT } from '@/constants/site-changelog-inboxes'
 import {
   SITE_SERVER_OPEN_EMAIL_VERSION,
   SITE_SERVER_PUBLIC_ONLY_VERSION,
@@ -108,6 +110,46 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
     title: () => m['site.changelog.releases.p1227Title'](),
     summary: () => m['site.changelog.releases.p1227Summary'](),
     changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.platformInboxesLead'](),
+        line: () => m['site.changelog.notes.platformInboxesLine'](),
+        to: feature('inboxes'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.AGENTS,
+        lead: () => m['site.changelog.notes.platformInboxAgentLead'](),
+        line: () =>
+          m['site.changelog.notes.platformInboxAgentLine']({
+            count: DASHBOARD_AGENT_LIMIT.perDay,
+          }),
+        to: docs('inboxes'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () =>
+          m['site.changelog.notes.inboxEventsLead']({ count: SITE_CHANGELOG_INBOX_EVENT_COUNT }),
+        line: () => m['site.changelog.notes.platformInboxEventsLine'](),
+        to: docs('webhooks'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.platformInboxResendLead'](),
+        line: () =>
+          m['site.changelog.notes.platformInboxResendLine']({ path: API_PATHS.DASHBOARD_RESEND }),
+        to: docs('resend'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.answersJoinLead'](),
+        line: () => m['site.changelog.notes.answersJoinLine'](),
+        to: docs('receiving'),
+      },
       {
         kind: SITE_CHANGELOG_KINDS.IMPROVED,
         area: SITE_CHANGELOG_AREAS.OPERATIONS,

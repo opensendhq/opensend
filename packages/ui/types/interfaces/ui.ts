@@ -104,6 +104,7 @@ export interface BulkActionOption {
   swatch?: string
   checked?: boolean
   disabled?: boolean
+  heading?: string
   onSelect: () => void | Promise<void>
 }
 
@@ -127,6 +128,15 @@ export interface BulkAction {
   disabled?: boolean
   hidden?: boolean
   keepSelection?: boolean
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  onCloseAutoFocus?: (event: Event) => void
+}
+
+export interface BulkBarParts {
+  visible: BulkAction[]
+  inline: BulkAction[]
+  overflow: BulkAction[]
 }
 
 export interface SelectionBulkBarProps {
@@ -253,6 +263,7 @@ export interface MenuActionItemProps {
   icon: Icon
   label: string
   reason?: string | null
+  keys?: string | string[]
   variant?: DropdownMenuItemVariant
   className?: string
   onSelect: () => void

@@ -19,7 +19,10 @@ export const dashboardFailed =
     toast.error(title, { description: dashboardFailureText(error) })
   }
 
-export const emailQueued = (email: DashboardApiEmail, description: string): void => {
+export const emailQueued = (
+  email: Pick<DashboardApiEmail, 'status'>,
+  description: string,
+): void => {
   if (email.status === DASHBOARD_EMAIL_STATUSES.FAILED) {
     toast.error(DASHBOARD_EMAIL_UNSENT_TITLE(), {
       description: DASHBOARD_EMAIL_UNSENT_DESCRIPTION(),

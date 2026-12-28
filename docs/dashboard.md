@@ -119,7 +119,7 @@ the API's commands name `server`, the site's `web` and the app's `dashboard`. It
 | `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET` | production's | set | Billing |
 | `POLAR_STARTER_PRODUCT_ID`, `POLAR_STARTER_YEARLY_PRODUCT_ID`, `POLAR_PRO_PRODUCT_ID`, `POLAR_PRO_YEARLY_PRODUCT_ID`, `POLAR_BUSINESS_PRODUCT_ID`, `POLAR_BUSINESS_YEARLY_PRODUCT_ID` | empty | set | The product in Polar behind each paid plan, by the month and by the year. A plan with no product cannot be bought, so none can on `localhost` (Billing, Keeping Polar in step) |
 | `POLAR_SERVER` | production's, since 2026-12-12 | `production` | Which Polar the token belongs to |
-| `OPEN_ROUTER_API_KEY` | empty | set | The assistant |
+| `OPEN_ROUTER_API_KEY` | empty | set | The assistant, the AI step of an automation, the agent of an inbox and writing an email with a model |
 | `OPEN_ROUTER_API_URL`, `AI_CHAT_MODEL` | empty | empty | Optional: another model address, another model |
 | `SELF_HOSTED`, `AUTH_PASSWORDS`, `AUTH_SIGN_UPS`, `PLAN_LIMITS` | empty | empty | For a server of one's own: `apps/server` sets them there, and our cloud leaves them empty (Hosting, On a server of one's own) |
 
@@ -183,8 +183,8 @@ two entries and the not-found page. Every other file under either app's `app/` i
 lines that re-exports the shared module in `packages/app/app`, written by `bun run routes`.
 
 The screens are in `packages/app/components/dashboard/`. A row of a list opens the page for one
-item wherever there is one: an email, a received email, a broadcast, an audience, a template, an
-automation, a domain and a log entry. Those pages share `DashboardMissing` for an item that cannot
+item wherever there is one: an email, a received email, an inbox, a thread, a draft, a broadcast, an
+audience, a template, an automation, a domain and a log entry. Those pages share `DashboardMissing` for an item that cannot
 be loaded, `DashboardMessageTabs` for a message (preview, plain text and the JSON the API returns)
 and `DASHBOARD_PAGE_STACK_CLASS` for their layout. A screen reads and writes like this:
 
@@ -261,7 +261,8 @@ const create = useMutation(
 - A screen whose data changes without the person doing anything asks again on a timer, with
   `refetchInterval` set to one of `DASHBOARD_LIVE_MS` (`constants/dashboard-live.ts`): `FAST`
   5 seconds, `STEADY` 15, `SLOW` 60. Emails, received mail, logs and webhook deliveries use
-  `STEADY`. An email's own page, a broadcast and the broadcast list go `FAST` while something is
+  `STEADY`, and so do inboxes, their threads and drafts. The emails of an open thread go `FAST` while
+  one of them is on its way (`threadPace`). An email's own page, a broadcast and the broadcast list go `FAST` while something is
   on its way and `SLOW` otherwise (`lib/dashboard-live.ts`), and `SLOW` for a broadcast that waits
   at the limit too. Domains go `STEADY` while one is pending. Suppressions, audiences, contacts, API keys, webhooks, members, metrics, usage and the
   workspace use `SLOW`, and so do automations. Events and the runs of one automation use `STEADY`.
@@ -269,7 +270,8 @@ const create = useMutation(
   a program can change a template, a payment changes the plan and a person changes the account
   from another tab. The account is read by the sidebar, so it is asked again on every page. A
   template open in the editor is not polled, so nothing replaces a draft while it is being
-  edited. The timer stops while the tab is hidden, and every query older than
+  edited. The draft of an email in an inbox is polled, since a teammate may send or discard it, and
+  what was typed stays (Inboxes, The screens). The timer stops while the tab is hidden, and every query older than
   thirty seconds is asked again when the tab gets the focus back. A form keeps what was typed
   through a poll, because it only starts over when the row's id, status or saved time changes.
 - A switch shows what was asked for at once. `wantedValue(mutation, field, held)`
@@ -431,8 +433,8 @@ data at the same moment, before React is there.
   request is answered when its slowest call is. So `dashboardLinks`
   (`packages/client/lib/dashboard-links.ts`) makes three kinds: what the frame waits for
   (`DASHBOARD_FRAME_READS`) travels by itself, what waits for another service or counts a lot
-  (`DASHBOARD_LONE_CALLS`: invoices, DNS, metrics, an image upload) travels alone, one call a
-  request, and everything else shares. A call that waits for somebody else's server goes on that
+  (`DASHBOARD_LONE_CALLS`: invoices, DNS, metrics, an image upload, a text the model writes) travels
+  alone, one call a request, and everything else shares. A call that waits for somebody else's server goes on that
   list. A page makes two to four requests.
 - **No question before the question.** A browser asks an API on another host for permission first
   (a preflight) when a request carries a header of its own, which costs one more round trip. So a
@@ -458,7 +460,8 @@ first load of `/emails` from 892 KB in 229 requests to 379 KB in 74.
 - **What is late:** the assistant (its history of chats is asked for when it is opened), the welcome,
   the plan and two-factor gates, the dialogs that make a workspace and the offline page
   (`dashboard-late.ts`), every tab of Settings (`dashboard-settings-screens.ts`), the block editor of
-  an email inside an automation (`dashboard-automation-late.ts`), the calendar of a custom range, the
+  an email inside an automation (`dashboard-automation-late.ts`), the composer of an inbox with its
+  text editor (`dashboard-composer-late.ts`, 137 KB compressed), the calendar of a custom range, the
   crop dialog of a picture, and the picture beside the sign-in form (`dashboard-sign-in-late.ts`),
   which a phone never loads. The crop dialog is fetched when a page shows a `PictureField`
   (`preloadImageCropDialog`, `packages/ui/lib/image-crop-late.ts`). When its file cannot be had, a
@@ -466,7 +469,9 @@ first load of `/emails` from 892 KB in 229 requests to 379 KB in 74.
   (`partQuietly`), because the form around it may hold what somebody typed.
 - **`useWarmChunks(loads)`** fetches late parts in idle time a second after the page opened, on a
   connection that is not slow, so that the assistant opens in about 10 ms and a tab of Settings in
-  1 to 20. The sign-in page fetches the files of the page a person asked for while they type their
+  1 to 20. A page with a button that writes an email fetches the composer that way when the person may
+  write (`DASHBOARD_COMPOSER_WARM_LOADS`, `dashboard-write-button.tsx`), so Reply opens at once. The
+  sign-in page fetches the files of the page a person asked for while they type their
   code.
 - **Small files.** Bundlers keep a whole file for one value of it, so a table, a label or a set that
   the frame needs lives in a file of its own (`dashboard-tabs.ts`, `dashboard-roles.ts`,
@@ -522,15 +527,16 @@ files of the same names under `types/interfaces` and `types/types`.
 
 | Section | Component | Tone | Shape |
 | --- | --- | --- | --- |
-| Hero | `HomepageHero` | blue | A pixel field as wide as the window (`docs/design-system.md`, Tones and pixels) behind the tag "Open source Resend alternative" (`HomepageSourceTag`), a link to the repository with GitHub's mark in its tile, Resend's mark in the colour of the words before the name (the owner placed both on 2026-12-22) and the star count, the headline "Email for developers, agents and marketing teams", a description of the product in two paragraphs of one line each (`homepage.hero.lede` and `homepage.hero.ledeHost`: what it is, then how far it goes and where it runs; the owner asked for two on 2026-12-22, and one of about 85 characters stays on its line from 820 pixels up) and one row: Get started as a split button (`HomepageGetStarted`), whose second half opens a hard-edged menu, "Set it up from your agent": the sentence to paste, a Copy row, four coding agents as links to their pages and "7 more agents". That half shows three agent marks beside its arrow, and they turn through every agent that has a mark (`HomepageMarkTicker`, `HOMEPAGE_START_MARKS`), so that the button says what the menu holds: the owner asked for that when he saw a bare arrow. Beside it Self-host (`HomepageInstall`), one button in the outline look, whose own marks are those of Docker, Hetzner, DigitalOcean and Coolify. No line divides either button, the owner's word of 2026-12-22: both halves of Get started light up together under the pointer, and the arrow or the caret that moves says which one a click will reach. Self-host opens a panel under itself with every way to run the server (The Self-host button, below). The owner asked for it on 2026-12-22, and it took the place of the words "or self-host on" with a row of host marks that led to the self-hosting page. The hero has no "Star on GitHub" button: the star count is in the tag, where he asked for it. The two paragraphs are general on purpose: on 2026-12-22 he asked for a description of the product there, and not an explanation of its details. Then the console in a window that rises from the foot of the section, with `FigureTabs` over it (Emails, Templates, Automations, Metrics, Domains; he asked for the second and the third on 2026-12-22) and two stickers on its top edge: the MCP server with the number of its tools (`HOMEPAGE_AI_TOOLS`), the larger one since the owner said on 2026-12-22 that MCP is the main one there, and the SDK with the number of its languages (`DESIGN_SYSTEM_API_SDK_LANGUAGES`). Both numbers are counted from the lists, and no sticker repeats the star count of the tag |
+| Hero | `HomepageHero` | blue | A pixel field as wide as the window (`docs/design-system.md`, Tones and pixels) behind the tag "Open source Resend alternative" (`HomepageSourceTag`), a link to the repository with GitHub's mark in its tile, Resend's mark in the colour of the words before the name (the owner placed both on 2026-12-22) and the star count, the headline "Email for developers, agents and marketing teams", a description of the product in two paragraphs of one line each (`homepage.hero.lede` and `homepage.hero.ledeHost`: what it is, then how far it goes and where it runs; the owner asked for two on 2026-12-22, and one of about 85 characters stays on its line from 820 pixels up) and one row: Get started as a split button (`HomepageGetStarted`), whose second half opens a hard-edged menu, "Set it up from your agent": the sentence to paste, a Copy row, four coding agents as links to their pages and "7 more agents". That half shows three agent marks beside its arrow, and they turn through every agent that has a mark (`HomepageMarkTicker`, `HOMEPAGE_START_MARKS`), so that the button says what the menu holds: the owner asked for that when he saw a bare arrow. Beside it Self-host (`HomepageInstall`), one button in the outline look, whose own marks are those of Docker, Hetzner, DigitalOcean and Coolify. No line divides either button, the owner's word of 2026-12-22: both halves of Get started light up together under the pointer, and the arrow or the caret that moves says which one a click will reach. Self-host opens a panel under itself with every way to run the server (The Self-host button, below). The owner asked for it on 2026-12-22, and it took the place of the words "or self-host on" with a row of host marks that led to the self-hosting page. The hero has no "Star on GitHub" button: the star count is in the tag, where he asked for it. The two paragraphs are general on purpose: on 2026-12-22 he asked for a description of the product there, and not an explanation of its details. Then the console in a window that rises from the foot of the section, with `FigureTabs` over it (Emails, Inboxes, Templates, Automations, Metrics, Domains; he asked for Templates and Automations on 2026-12-22, and Inboxes came with the section below on 2026-12-28) and two stickers on its top edge: the MCP server with the number of its tools (`HOMEPAGE_AI_TOOLS`), the larger one since the owner said on 2026-12-22 that MCP is the main one there, and the SDK with the number of its languages (`DESIGN_SYSTEM_API_SDK_LANGUAGES`). Both numbers are counted from the lists, and no sticker repeats the star count of the tag |
 | Stack | `HomepageWorksOn` | | One strip. On the left "Open source stack. Your server or ours.", a link to the self-hosting page. On the right the parts it is made of and the places it runs, each a mark in a tile (`HomepageStackMark`), moving slowly in a loop (`HOMEPAGE_STACK_PARTS` in `constants/homepage-stack.ts`: Bun, Hono, React Router, SQLite, Better Auth, Cloudflare Workers, the platform, then the hosts of `HOMEPAGE_INSTALL_HOSTS`: Hetzner, DigitalOcean and Fly.io). The list is drawn twice and moved by `animate-marquee-x` (`packages/ui/styles/globals.css`); the second copy is hidden from screen readers, the strip stops under the pointer, and it stands still for a reader who asked for less motion. It replaced, on 2026-12-06, the two rows that named the platform, "Your server" and the one-click hosts |
 | Send | `HomepageSend` | blue | `StepList` of the four ways to call (`HOMEPAGE_DOOR_STEPS`: SDK, API, CLI, MCP) beside a `FigureStage` with tabs for the kind of email (`HOMEPAGE_SEND_KIND_ENTRIES`: transactional, marketing, template, scheduled), the call being typed and the email landing, then four facts in a strip (`HomepageFacts`) |
+| Inboxes | `HomepageInboxes` | blue | The owner asked for it on 2026-12-28 ("we also need to put" inboxes "on the landing page and references everywhere"). The tag, one sentence and links to the inboxes page and to the guide. Then two stages side by side, seven parts to five: the threads of a shared inbox arriving (`SiteInboxesLive`) and an email with the draft the agent wrote under it (`SiteInboxesDraft`), the figures of `/features/inboxes`, drawn by the dashboard's own parts. Then four fact cards (`HomepageFactCards`): kept together, assigned, notes, for programs. The first figure's words name only what a narrow list shows too, since the labels and the assignee need more room than the stage has at 1440 pixels. The sample mail the figures and the console share is in `constants/site-inbound-mail.ts`, apart from `site-inbound.ts`, because that file reads the index of the docs and the homepage would load it |
 | Templates | `HomepageTemplates` | amber | A stage with six ready-made templates, each drawn by the API in another of its looks (`HomepageTemplateGallery`, `SITE_STARTERS`), beside four facts as a list with icon tiles (`HomepageFactList`) |
 | AI | `HomepageAi` | violet | "AI first.": the tag, one sentence and a link to the assistant's page beside four facts as a list (`HOMEPAGE_AI_FACTS`). Then one wide stage (`HomepageAiBuild`): the assistant's own panel pieces (`AskMessage`, `AskActionCard`, `AskComposer` with the page-context chip) running a request for a welcome email, two reads with their real tool names and the proposal "Create the template Welcome", beside the design it proposes (`HomepageAiCanvas`), whose five blocks turn from dotted bars into the email one after another. Confirm works, and marks the design Created. Then four strip cards on where the AI is (`HOMEPAGE_AI_PLACES`), with the number of tools counted from the generated method index |
 | MCP | `HomepageAgents` | violet | A `ToneBand` with the heading, "Connect your agent", the address of the MCP server with a copy button, the eleven clients as links and the MCP file. Then one wide stage (`HomepageMcpRun`): an agent's window where a request is typed and a tool is called, joined to the console's window, which shows what the call did. Then four `StripCard`s (`HomepageFactCards`) |
 | Developers | `HomepageDevelopers` | neutral | Two stages side by side: a webhook delivery being retried until the endpoint answers (`SiteWebhooksAttempts`, the figure of the webhooks page) and the sandbox, a table of emails to test addresses that each end the way their name says (`HomepageSandbox`). Then four facts in a strip |
 | Console | `HomepageShowcase` | the open tab's | `FigureTabs` over one wide stage: Editor, Automations, Broadcasts, Metrics and Assistant (`HOMEPAGE_PRODUCT_ENTRIES`). The section takes the tone of the open tab |
-| Features | `HomepageFeatures` | neutral | Every feature, fifteen of them, in a grid of three, each a cell with its icon in a tile of its family's colour, its name and one sentence, linked to its page (`HOMEPAGE_FEATURE_IDS`, read from the site map, coloured by `siteFeaturesTone`): the email API, migrating from Resend, templates, webhooks, inbound mail, test mode, broadcasts, audiences, automations, domains, suppressions, SMTP, API keys, metrics and logs. Test mode is the sandbox, whose page is titled Sandbox, so `HOMEPAGE_FEATURE_TITLES` names its cell. A page marked `soon` in the site map shows the Soon badge, and none is marked. Pointing at a cell lifts the tile on a hard shadow, wiggles the icon once and shows a pixel corner in the same colour (`docs/design-system.md`, Tones and pixels) |
+| Features | `HomepageFeatures` | neutral | Every feature, fifteen of them, in a grid of three, each a cell with its icon in a tile of its family's colour, its name and one sentence, linked to its page (`HOMEPAGE_FEATURE_IDS`, read from the site map, coloured by `siteFeaturesTone`): the email API, migrating from Resend, templates, webhooks, shared inboxes, test mode, broadcasts, audiences, automations, domains, suppressions, SMTP, API keys, metrics and logs. Test mode is the sandbox, whose page is titled Sandbox, so `HOMEPAGE_FEATURE_TITLES` names its cell. Shared inboxes took the cell of inbound mail on 2026-12-27, whose page they link to, so that there are still fifteen. A page marked `soon` in the site map shows the Soon badge, and none is marked. Pointing at a cell lifts the tile on a hard shadow, wiggles the icon once and shows a pixel corner in the same colour (`docs/design-system.md`, Tones and pixels) |
 | Price | `HomepagePrice` | neutral | A heading whose percentage is worked out ("Up to 80% less than Resend." with the plans of 2026-12-22), then one cell for each of the four plans, full: what it costs against Resend, and three bars, here, Resend and Mailgun, drawn to the largest of the three (`HomepagePriceBar`). Under them the basis of the numbers, the first plan at which Resend costs less for the emails alone, the day they were read and a link to each provider's own pricing page (The price comparison, below) |
 | Open source | `HomepageOpenSource` | neutral | "Yours to change.", a button to the repository and a link to the About page, three numbered cells (`HOMEPAGE_SHAPE_STEPS`: add a method, remove one, keep it small) and four facts in a strip (`HOMEPAGE_TRUST_FACTS`: nothing held back, privacy first, secrets sealed, same code). Each sentence is one the About page or this file also makes |
 | Hosting | `HomepageSelfHost` | neutral | The dark band. "Two ways to run it." with "Use our cloud" and "Host it yourself", beside one card, "Who hosts it", with the two ways as numbered rows that are links (`HOMEPAGE_HOSTING_WAYS`: we host it, which says that our cloud sends through the platform, and you host it, which names the ways a server of one's own can send). Until 2026-12-23 there were three rows, two of them for a server of one's own (Two versions and no third, below). Below them two cards of the same kind (`HomepageHostingCard`), which both say in their title that they are about hosting it: "What you own when you host it" (`HOMEPAGE_OWNED_PARTS`: Bun, SQLite, a folder, Better Auth and the platform, each with what it is for) and "How you start when you host it" (`HOMEPAGE_START_STEPS`: run it, make the owner account, connect sending, send the first email), whose footer links to the self-hosting page. The two cards replaced, on 2026-12-06, the typed terminal and the line about one-command installs; `/self-host` leads with that one line since 2026-12-13. Below `lg` every card stacks |
@@ -1098,6 +1104,13 @@ What the groups hold:
   clients it signs in, every group of commands with their number, and the questions. It is honest
   about what is missing: Resend's has a `doctor` and listens for webhooks on one's own machine,
   ours does neither, and the page claims neither.
+  **Inboxes** (`/features/inboxes`, `SiteInboxes`, since 2026-12-27): the list of threads as it is in
+  the dashboard, one thread with its labels, its assignee, a note and an answer, a draft the agent
+  wrote, the calls that do the same from a program with answers that were really given, and the
+  questions. The pictures are the dashboard's own components over sample mail
+  (`site-inboxes-mail.ts`). It says that the agent only drafts, that labels and notes stay in the
+  team and that an inbox costs nothing more. The last is true while no plan has a number for inboxes:
+  change it with the plans.
 - **Emails that are ready.** Since 2026-12-22 four pages show finished templates of the gallery, as
   small pictures with a name, a line on when to use each and a link to it: `/transactional` (nine a
   product sends), `/marketing` (nine for the reasons a team writes, which Resend lists in words),
@@ -2513,7 +2526,9 @@ words: he was told of them.
   itself), its name, id and type, where on the screen it was, the button and the keys
   held, and, read just after the click, whether a box or a switch is on. For a form it sends its
   name or the label of the button that sent it, and the names of its fields. It never reads the
-  value of a field.
+  value of a field. A click that no pointer or key made is left out (`clickHeard`): a box or a switch
+  inside a form clicks a hidden input of its own, whose click has no place on the screen, and until
+  2026-12-27 the route refused the whole batch it was in.
 - **The route** (`dashboard-group.ts`, like the visits). It answers only the site and the app,
   403 `origin_refused` to anything else, and checks the batch with `activityInput`
   (`lib/dashboard/activity.ts`): 64 KB, 1 to 50 events, only `query`, `click` and `submit` from a
@@ -2759,8 +2774,9 @@ removes a workspace for good. The rules, in the order they are checked:
   (`removeWorkspace` on the store). If the platform cannot be reached nothing is removed.
 
 Its members lose it on their next request, and its picture and the files of its image library
-(`removeImagesOf`), held emails (`removeHeldFilesOf`) and received mail (`removeInboundFilesOf`,
-The platform, The files of received mail) are removed from storage. The owner
+(`removeImagesOf`), held emails (`removeHeldFilesOf`), received mail (`removeInboundFilesOf`,
+The platform, The files of received mail) and inboxes (`removeInboxFilesOf`) are removed from
+storage. The owner
 is not left without a workspace when it was their only one: the next request makes their home
 workspace again, empty, unnamed and on the starter plan, so the dashboard asks for its name. It
 has the same id as before, so a new platform link is given a key of its own (the link's creation
@@ -2796,7 +2812,11 @@ export const domainsCreate = defineDashboardMethod({
 
 `runDashboardMethod` is the only way a method runs, whatever asked for it. It refuses a caller
 with no identity, refuses one without the scope, parses the input, runs the function and checks the
-output against its schema. A method that is not a read is noted for Activity (`noteAction`). After
+output against its schema. A method needs one scope, `scope`, and may name a second one, `alsoNeeds`,
+when it does two things at once: `threads.forward` sends and hands on mail that was received, so it
+needs `emails:send` and `emails:read`. `permits` (`lib/dashboard/method.ts`) asks for both on every
+surface, the list of tools an agent is shown included, and `methods.list`, the OpenAPI document
+(`x-scope-also`) and the reference name the second one. A method that is not a read is noted for Activity (`noteAction`). After
 a method that saves a template, a broadcast or an automation it also notes the image addresses of
 what was saved (The email API, Image hosting). From the list in
 `lib/dashboard/methods.ts` the group builds:
@@ -2805,7 +2825,7 @@ what was saved (The email API, Image hosting). From the list in
 | --- | --- | --- |
 | REST | `POST /v1/domains` and the rest | `routes/dashboard/rest.ts` |
 | tRPC | `domains.create`, for the web app | `trpc/dashboard/index.ts` |
-| OpenAPI 3.1 | `GET /v1/openapi.json`, no credential needed. Each operation carries `x-scope`, `x-effect`, `externalDocs` (its page under `/docs/api`, when the API knows the site's address, `ports.siteUrl`), `x-sdk` for the SDK's methods, `x-tool` and `x-command` for tools, and an optional `Idempotency-Key` header where the input takes `idempotencyKey`; the document has `externalDocs` to `/docs/api` on the same condition | `lib/dashboard/openapi.ts` |
+| OpenAPI 3.1 | `GET /v1/openapi.json`, no credential needed. Each operation carries `x-scope`, `x-scope-also` when it needs a second one, `x-effect`, `externalDocs` (its page under `/docs/api`, when the API knows the site's address, `ports.siteUrl`), `x-sdk` for the SDK's methods, `x-tool` and `x-command` for tools, and an optional `Idempotency-Key` header where the input takes `idempotencyKey`; the document has `externalDocs` to `/docs/api` on the same condition | `lib/dashboard/openapi.ts` |
 | MCP | `POST` to the MCP server's address (The address of the MCP server), one tool per method (`domains_create`) | `lib/dashboard/mcp.ts` |
 | MCP for ChatGPT | `POST` to the address beside it, with the tools ChatGPT's directory allows (ChatGPT's directory) | `lib/dashboard/chatgpt-tools.ts`, and the file above |
 | An MCP client | The connection the assistant uses | `lib/dashboard/mcp-client.ts` |
@@ -2888,7 +2908,9 @@ The MCP endpoint is the streamable HTTP transport answered with plain JSON: `ini
 - The tool list has a size to stay under. Claude's directory takes 250 KB for a listing's text and
   its server's tools together, 100 KB for one tool, and schemas that do not nest very deep. Ours was
   303 KB on 2026-12-22 and was sent back for it: the design of an email was written out in nine
-  tools and the tests of an automation six times. It is about 209 KB since that day.
+  tools and the tests of an automation six times. It was about 209 KB after that, and is 224 KB since
+  the 23 tools of the inboxes came on 2026-12-27. A test stops it at 225 KB. To make room for them the
+  tools say what a page of a list takes in fewer words, and carry no length of an id.
   `lib/dashboard/tool-schema.ts` builds the schema of a tool from the one of its method. A field
   named under `asTool.brief`, by its path (`steps.design`), keeps its description and its type and
   gives the place that writes its shape out, such as the `design` of `templates_create`, and a
@@ -2916,9 +2938,11 @@ The MCP endpoint is the streamable HTTP transport answered with plain JSON: `ini
   the REST API, the SDKs and the command line keep all of it, for mail such as receipts. The
   assistant is a client of the tools, so it is held to the same.
   `test/dashboard-tool-optout.test.ts` holds this.
-- Seventeen methods are not tools: creating, closing and securing a workspace, a member's own
-  notices, the settings of a server of one's own, the account and the five methods of the
-  assistant. All but `ask.send` answer only a signed-in person (`person: true`). The method list
+- Twenty-one methods are not tools: creating, closing and securing a workspace, taking a domain over
+  from another one, a member's own notices, the settings of a server of one's own, the account, the
+  five methods of the assistant and `drafts.write`, which has a model write a text (Inboxes, Writing
+  with a model). All but `ask.send` and `drafts.write` answer only a signed-in person
+  (`person: true`). The method list
   gives them `tool: null`, and the OpenAPI document no `x-tool` and no `x-command`.
 - The server speaks the versions in `DASHBOARD_MCP_VERSIONS`, newest first (`2025-11-25`),
   answers `initialize` with the one asked for when it knows it, and refuses with `400` a request
@@ -3028,7 +3052,7 @@ small package that names one MCP server and carries at least one skill. The rule
     sells credits, plans or a way to them. So it has no tool for API keys, billing, moving from another
     service (which takes that service's key) or the settings of a server of one's own, none that makes
     a webhook (its secret is shown once), none that changes who is in a workspace, and not the list of
-    methods or the upload of a file as text. 114 of the 136 tools are left. A new method is a tool
+    methods or the upload of a file as text. 137 of the 159 tools are left. A new method is a tool
     there too, unless its name or its namespace joins those lists.
   - **Its hints.** OpenAI wants `destructiveHint: false` on a tool that only adds something, and
     `openWorldHint` on one that can reach strangers. `CHATGPT_ADDING_METHODS` and
@@ -3089,10 +3113,13 @@ stay one more surface of it.
 Methods never touch a database. They call `context.store`, a `DashboardStore`
 (`types/interfaces/dashboard.ts`): `list`, `rows`, `walk`, `get`, `recent`, `getMany`, `find`,
 `findMany`, `held`, `put`, `putMany`, `replace`, `replaceMany`, `insert`, `insertMany`, `adjust`,
-`adjustMany`, `amend`, `claimDue`, `remove`, `removeMany`, `removeBefore`,
-`removeWorkspace` and `removeMatching` over named collections of rows. `list` answers a page and how
-many rows there are, and `rows` the page alone: counting reads every row that matches, so a caller
-that shows no number asks for `rows`. Two stores implement it, and
+`adjustMany`, `amend`, `claimDue`, `counts`, `newest`, `remove`, `removeMany`, `removeBefore`,
+`removeWhere`, `removeWorkspace` and `removeMatching` over named collections of rows. `list` answers a
+page and how many rows there are, and `rows` the page alone: counting reads every row that matches, so
+a caller that shows no number asks for `rows`. `counts` answers how many rows there are for each value
+of a field and `newest` the id of the newest row of each, both in one statement, for a list that shows
+a number or a last email beside every row. `removeWhere` deletes every row that matches. Two stores
+implement it, and
 `dashboardStoreFor(env)` picks one:
 
 - `memoryDashboardStore` when the Worker has no `DB` binding. It starts over whenever the Worker
@@ -3101,6 +3128,15 @@ that shows no number asks for `rows`. Two stores implement it, and
   the workspace, the id, two timestamps, a lowercase search text and the row as JSON. A filter is
   a `json_extract` on the row, a search is `instr` on the search text, and a list is ordered by
   the time a row was created and then by arrival.
+
+What a read asks for is a `DashboardRowMatch`. Beside `filters`, `search` and a span of time it has,
+since the inboxes: `among` (a field is one of several values), `holding` (a list in the row holds one
+of them), `containing` (a field contains a piece of text), `words` (the search text has all of these
+and none of those), `linked` (rows that matching rows of another collection name, where all of it has
+to hold for the same one) and `either` (one of several ways to match). Threads and drafts are the two
+collections whose place in a list moves (`DASHBOARD_MOVING_COLLECTIONS`): `replace` writes their
+`created_at` too, so a list by time is a list by the last thing that happened, and the row keeps when
+it began in a field of its own.
 
 Both pass the same tests (`test/dashboard-store.test.ts`), and the whole HTTP suite
 (`test/dashboard-group.test.ts`) runs once on each.
@@ -3140,7 +3176,8 @@ These rules keep a store honest:
   stores for `amend`, `adjust` and `adjustMany` (`movedOnAt`, `DASHBOARD_SQL_MOVED_ON`), whatever time
   the caller names. So after several changes in one moment a row can be a few milliseconds ahead of
   the clock. Contacts, emails, received mail, templates, broadcasts, automations, topics, events,
-  contact properties, webhooks and the settings of a server of one's own are changed this way. So an
+  contact properties, webhooks, inboxes, their threads and drafts and the settings of a server of
+  one's own are changed this way. So an
   unsubscribe that lands while a program saves the same contact stays, a broadcast that is cancelled
   while somebody edits it stays cancelled, and an endpoint switched off meanwhile stays off.
   `test/dashboard-crossings.test.ts` and `test/dashboard-late-changes.test.ts` make such moments
@@ -3174,8 +3211,8 @@ Two more calls exist for work that must happen once:
   in the same statement, moves that time to `until`** (`UPDATE ... RETURNING`). Whoever gets a
   row holds it until then, so two runs of the schedule never work on the same row, and a row whose
   worker died is handed out again once the lease is over. Only `automation_runs`,
-  `automation_states`, `imports`, `images`, `sandbox_runs`, `notices`,
-  `inbound`, `held_emails`, `broadcasts` and `webhook_deliveries` can be claimed, the last by its
+  `automation_states`, `imports`, `images`, `sandbox_runs`, `notices`, `inbound`, `held_emails`,
+  `broadcasts`, `inbox_emails`, `inbox_threads` and `webhook_deliveries` can be claimed, the last by its
   `nextAttemptAt` and every other by its `dueAt` (`DASHBOARD_DUE_PATHS`).
   **The workspaces take turns.** The oldest row of each workspace comes first, then the second of
   each, and so on until `limit`. Until 2026-12-23 the oldest rows came first whoever they belonged
@@ -3240,6 +3277,16 @@ emails, a contact and an event, and fails when one waits more often. The rules b
   What a caller reads back right away, what must not be lost, and what the caller's next call builds
   on is done before the answer: an event is heard before it (Automations, below), and emails of a
   batch that were refused are given back to the month before it.
+- **A change is finished when its caller leaves.** Cloudflare stops the work of a request when whoever
+  asked goes away, as when somebody closes the tab right after Send. So since 2026-12-27 the Worker
+  hands every request that may change something to `waitUntil` as well (`handleDashboardRequest` in
+  `src/workers/dashboard.ts`), which gives it up to 30 more seconds, and what was begun is written to
+  the end. A read is let go. `test/dashboard-worker.test.ts` holds it.
+- **A write that must not be lost is tried three times** (`retried`, `lib/dashboard/retried.ts`, with
+  pauses of 50 and 250 ms), such as the row of an email in its thread. It stands around reads and
+  writes of the store and of the file store, never around a send. What it repeats has to give the same
+  result when only the answer got lost, so it inserts under an id that is known before, or writes with a
+  condition. The events of a change are told in the same way (`told`, A workspace's own webhooks).
 - **The workspace is kept for a second.** Nearly every step of a request reads the row of the
   workspace: its plan, its month, its settings. `store.recent` answers it from memory when this
   Worker read it less than a second ago (`DASHBOARD_KEPT_ROW_MS`, `lib/dashboard/kept-rows.ts`), and
@@ -3288,6 +3335,10 @@ is what each of them did until then (Contacts, broadcasts and unsubscribing).
 not reached yet, in groups of 25. A draft made after the migration and before the new Worker has
 none of the five: it reads as one that does not wait, and it is given them when it is sent.
 `0059_list_indexes.sql` changes no row: it gives the lists an index each (Round trips).
+`0060_inboxes.sql` changes no row either. It gives inboxes, threads, their emails, drafts and notes
+twelve indexes, one for each way they are listed or looked up, and makes `dashboard_rows_due` again
+with the threads that wait in the trash and the emails that wait for their thread or the agent
+(Inboxes).
 `0003_auth.sql` holds Better Auth's five
 tables (`auth_users`, `auth_sessions`, `auth_accounts`, `auth_verifications`, `auth_rate_limits`),
 which `0028_two_factor.sql` and `0055_auth_rate_limit_keys.sql` changed since, and
@@ -3345,7 +3396,8 @@ only production would refuse fails a test.
 
 When a collection gets large, index the field its queries filter on through `json_extract`, as
 `dashboard_rows_hash` does for the API key lookup. `test/dashboard-store.test.ts` asserts the
-query plans, so run it after adding one.
+query plans, and `test/dashboard-store-queries.test.ts` those of the inboxes, so run both after adding
+one.
 
 ## What the plan allows
 
@@ -3432,15 +3484,17 @@ workspace at once.
     unsubscribe is always kept. An automation's runs wait and are looked at every hour, no webhook
     is posted and no activity is written.
   - Received mail is not counted, since it is never turned away and has the storage of the plan as its
-    bound.
+    bound. Nor are the rows that put it into a thread (`inbox_threads`, `inbox_emails`). The drafts and
+    notes of an inbox are what somebody wrote, and count.
   - Every answer of D1 says how large the database is. From four fifths of 10 GB on
     (`DASHBOARD_DATABASE_CROWDED`), workspaces on the free plan can read and delete and write nothing
     new, visits are not recorded, and the support address gets the letter `database-crowded` once a
     day (`tellOfFullDatabase` in `lib/dashboard/database-watch.ts`). Paid plans go on.
   - `test/dashboard-text-room.test.ts` holds it, on both stores.
 - **Storage** is counted since 2026-12-12: the copies of images, the images uploaded, the
-  stored files of received mail and the text and HTML each received email keeps (The platform,
-  The text and HTML count toward storage), in bytes, in `usage.storage` of the workspace
+  stored files of received mail, the text and HTML each received email keeps (The platform,
+  The text and HTML count toward storage) and, since 2026-12-27, the files of drafts and answers of
+  an inbox (Inboxes), in bytes, in `usage.storage` of the workspace
   (`lib/dashboard/storage.ts`). Every stored object has one row in the ledger `stored_files` (its
   id is the image's, the file's or the received email's own id, with its key, empty for the text
   of an email, and its size): `storageKept` adds the row with
@@ -3517,14 +3571,14 @@ environment switches on.
 | `read` | Always: a `GET` with a ten second limit and no redirects, used only to ask Resend about a key or an account (Coming from Resend) | - |
 | `download` | Always: fetches one image for a copy, under the rules of Image hosting (The email API), and the picture a sign-in with Google or GitHub hands over | - |
 | `downloadFile` | Always: fetches one file of a received email from the platform's link, as a stream, under the rules of Receiving (The platform) | - |
-| `files` | An R2 bucket bound as `FILES`, or memory when the Worker has no bindings at all | No image is copied, emails link every image where it is, `images.add` answers `images_off` and the `images` service is `off`. The files of received mail are listed as `not_kept` |
+| `files` | An R2 bucket bound as `FILES`, or memory when the Worker has no bindings at all | No image is copied, emails link every image where it is, `images.add` answers `images_off` and the `images` service is `off`. The files of received mail are listed as `not_kept`, an answer from an inbox goes out and its thread names its files without a link, and a draft with a file is refused with `storage_full` |
 | `sign` | `AUTH_SECRET` | Unsubscribe links cannot be made or checked, and no link to download a received file or to show its picture is handed out |
 | `vault` | `AUTH_SECRET` | An import cannot keep the other account's key sealed, so `imports.create` answers `import_off`, and a webhook's signing secret and the platform's link to a file that waits are kept in clear |
 | `botCheck` | `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` | Asking for a sign-in code needs no check, and the sign-in page draws no widget |
 | `locator` | `IP2GEO_API_URL` and `IP2GEO_SECRET_KEY` | A visit is placed from what Cloudflare says about the request, or not at all |
 | `sleep` | Always: a timer | - |
 | `billing` | `POLAR_ACCESS_TOKEN` | The Billing tab shows the plan and nothing can be bought: `billing_off` |
-| `model` | `OPEN_ROUTER_API_KEY` | Ask anything answers `ask_off` and the panel says it is not connected |
+| `model` | `OPEN_ROUTER_API_KEY` | Ask anything answers `ask_off` and the panel says it is not connected. The AI step of an automation and the agent of an inbox stay off, and `drafts.write` answers `writing_off` |
 | `openEmailKeyProblem` | Always: one `GET` that asks OpenEmail who a key is, used by `server.update` before it keeps one | - |
 
 `workspace.get` reports the same thing to the dashboard as `services` (`lib/dashboard/services.ts`):
@@ -3943,7 +3997,8 @@ whatever that flag says, and it refuses the flag from a key without `threads:rea
 workspace keys do not hold. Asking for it would make the platform refuse the webhook with 403,
 and the stand-in refuses it the same way. An `email.routed` event whose recipient is on a domain of
 the workspace becomes a row in the `inbound` collection (sender, recipient, subject, text, HTML
-and its files) and adds one to the workspace's received count. Mail for a domain the workspace
+and its files) and adds one to the workspace's received count. When the address is one of an inbox, the
+same email joins a thread there (Inboxes, How an email finds its thread). Mail for a domain the workspace
 does not have is ignored. Text and HTML are cut at 262,144 characters each. The sender, its name,
 the subject and the `Message-ID` are a stranger's text as well, so since 2026-12-23 each is cut at
 1,000 characters (`DASHBOARD_INBOUND_HEADER_MAX`): a subject of 2 MB is more than one row of D1 can
@@ -3968,9 +4023,10 @@ a new address and the link for a forgotten password). The row keeps the subject
 with the secret masked and no text, HTML, files or raw message (`bodyCause: private`, which
 `inbound.get` answers in words as `bodyReason`). A sealed copy is opened for one reader only: a
 person who is signed in with the very address the letter was sent to, and never for a key, a tool
-or the assistant. So somebody whose sign-in address receives its mail here reads their code only
-while they are signed in with it, and an address whose mail arrives nowhere else cannot be proved
-as a new sign-in address. An invitation that is mailed carries no secret and is stored like any
+or the assistant. It is opened on the email's own page and in the thread of an inbox
+(`letterOpened`), and everybody else sees the reason there. So somebody whose sign-in address
+receives its mail here reads their code only while they are signed in with it, and an address whose
+mail arrives nowhere else cannot be proved as a new sign-in address. An invitation that is mailed carries no secret and is stored like any
 other mail.
 
 **The text and HTML count toward storage.** Since 2026-12-12 the bytes of the text and the HTML
@@ -4074,6 +4130,9 @@ were kept. That day the owner asked for the files themselves, "robustly everywhe
 - **The link.** `downloadUrl` is `GET /v1/downloads/:token` on the API's own host
   (`API_PATHS.DASHBOARD_DOWNLOAD`). The token is the workspace, the email, the file and the
   moment it ends, signed with `ports.sign` (the purpose `inbound-file:`), and it lasts one hour.
+  The files of an answer or a draft in an inbox have such links too, with the id of that email or draft
+  in the token (`heldFile`), and they last up to 15 minutes longer (Inboxes, Limits, files, scopes and
+  keys).
   It needs no key, because a program, the command line, an MCP client and the assistant have to
   be able to hand it on. It is not a method (rule 12) and `routes/dashboard-group.ts` mounts it
   before `requestScope`, so it writes no log and counts no request. The API's host holds the
@@ -4498,7 +4557,8 @@ message after about three days. OpenEmail carries a small file in the message it
 and links a larger one. A linked file is copied as the platform's are. A carried one is stored
 at once (`lib/dashboard/inbound-inline.ts`) under the same storage rules, and one that could
 not be stored is `not_kept`. Content ids and dispositions come with the message, so the message
-itself is never read for them.
+itself is never read for them. The headers come with it too, the first 64 KB of them, and an inbox
+puts an answer into its thread by them (`headersFrom` in `lib/dashboard/mail-headers.ts`, Inboxes).
 
 **Suppressions.** OpenEmail has two lists. The do-not-send list is the account's own: an
 address list named "Do not send" (account scope, outbound, block), the one its own command line
@@ -4562,13 +4622,28 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   what was sent and not from what was stored. An email that could not be written down is logged as
   `sent_email_lost`.
 - **Headers that join an answer to its thread.** `In-Reply-To` and `References` may be set by the
-  caller, and an answer of an automation to received mail carries both. The platform keeps the two
-  for itself today and refuses a letter with them (422 `reserved_header`), so until 2026-12-23 no
-  such answer left our cloud. Now the letter is offered as it is, and when that is the refusal, it is
-  handed over again without the two (`sentAlone` and `sentTogether` in `platform-send.ts`). It then
-  arrives as a letter of its own. The day the platform takes them, answers join their thread with no
-  change here. The engine is asked in the same way, and OpenEmail takes the two as fields of its own
-  (OpenEmail, below).
+  caller, and an answer from an inbox or of an automation to received mail carries both. The platform
+  keeps the two for itself in a letter it builds (422 `reserved_header`), so until 2026-12-23 no such
+  answer left our cloud and until 2026-12-27 it left without them, as a letter of its own. It takes
+  them in a message that comes complete. So a letter with either of the two is written out here
+  (`rawLetterOf` in `lib/dashboard/raw-letter.ts`: the headers folded and encoded, the text and the
+  HTML, pictures in place beside the HTML, files after both) and goes with `emails.sendRaw`, under the
+  key of the send with `-raw` after it. Every other header the letter has goes along, so the answer of
+  an automation carries its `Auto-Submitted` there too. It carries no `Date` and no `Message-ID`: the
+  platform adds both as the message leaves.
+  - **What cannot go that way** goes as fields, with the two headers first and without them when they
+    are refused: a letter past 10 MB as it is written out (`DASHBOARD_RAW_MAX_BYTES`, which about 7 MB
+    of files reach), one with a file given by `path`, one to an address with letters outside ASCII, one
+    that sets a header of the message itself, and any the platform refuses as a whole message, unless
+    it could not be reached or the key was used before. A letter that cannot be written for a reason we
+    did not think of goes the same way, and the log says `raw_letter_unwritten`. An email is never lost
+    for its place in a thread.
+  - **Where there is no such call**, as at the engine today, the first 404 or 405 is remembered while
+    the process runs, and every letter goes as fields from then on.
+  - **In a batch** such letters go one by one, four at a time, and the rest together (`sentApart`).
+  - OpenEmail takes the two as fields of its own (OpenEmail, below).
+  - `test/dashboard-platform.test.ts` holds it, and `test/dashboard-inbox-letters.test.ts` reads the
+    written message back.
 - **A topic on an email.** `emails.send` takes `topicId`, and so does every email of
   `emails.batch`, since the two share `emailLetterInput`. The owner asked for it on 2026-12-11,
   with the behaviour Resend documents. A topic that does not exist is refused
@@ -4619,7 +4694,8 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   and a file given by `path` is not measured. The content goes to the platform and is not kept:
   the row holds the name, the type, the size (`null` for a `path`) and, since 2026-12-16, the
   content id. An email on a topic sent for later keeps it until its time (A scheduled email on a
-  topic, below).
+  topic, below). An email written in an inbox is the exception: its thread keeps its files (Inboxes,
+  Limits, files, scopes and keys).
 - **Pictures in place.** Since 2026-12-16 a file takes `contentId`, and the HTML shows it in
   place as `cid:` and that id. The id is 1 to 128 letters, digits and `. _ - + = $ @`
   (`DASHBOARD_CONTENT_ID` in `constants/dashboard-content-ids.ts`) with no angle brackets, and
@@ -4628,7 +4704,7 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   beside the HTML, as an inline part with that `Content-ID`, and a held email keeps the id until
   its time. OpenEmail shows no file in place, so a server sending through it refuses such an
   email (`no_inline`, OpenEmail). The row keeps no file, so the preview of a sent email does not
-  draw such a picture.
+  draw such a picture. The thread of an inbox does, since it keeps the files.
 - **Templates.** `template: { id, variables }` takes a published template by id or alias. Every
   `{{name}}` in its subject, HTML and plain text needs a value (`template_variable_missing` names
   the ones that lack one), and a value is escaped where it goes into HTML. `lib/dashboard/slots.ts`
@@ -5406,6 +5482,403 @@ once the topic is gone, and Send again sends the copy on the same topic. Both se
 not sent" in place of "Email queued" when the answer is an email kept as `failed`
 (`emailQueued` in `lib/dashboard-toasts.ts`).
 
+## Inboxes
+
+An inbox gives one address of a verified domain to a team: `support@` with its mail as threads, in
+folders, with labels, notes, drafts, a member who takes care of each thread and an agent that drafts
+answers. The owner asked for it on 2026-12-27 ("we want to build inboxes like resend", on every
+surface, documented, and "rsend comptiable"). Resend launched its own on 2026-10-22, and theirs is
+what this follows: one address is one inbox, a layer over the mail that is received and sent anyway,
+and their 29 endpoints and 14 events work here under their names (Coming from Resend). Where Resend
+says nothing, the choice was made while building and is not his words: it is marked below with "our
+choice". An inbox costs nothing and no plan has a number of them: the owner confirmed on 2026-12-28
+that it stays so. `DASHBOARD_INBOXES_MAX` is a technical ceiling and not a limit of a plan.
+
+The methods are `inboxes.*`, `labels.*`, `threads.*`, `notes.*` and `drafts.*`, 24 in all. 23 of them
+are tools; `drafts.write` is not (Writing with a model, below). The rows and limits are in
+`types/interfaces/dashboard-inboxes.ts` and `constants/dashboard-inboxes.ts`.
+
+Those five namespaces are new, and so are four call names: `emails`, `reply`, `forward` and `write`.
+New names are the owner's decision (The SDK and the CLI, Releasing), and he confirmed all nine on
+2026-12-28. Once the SDK's 1.8.0 is on npm they change only with a major version.
+
+| Collection | One row is |
+| --- | --- |
+| `inboxes` | An address with its name, the sender name, its labels and the settings of its agent |
+| `inbox_threads` | A conversation: its folder, whether it was read, its labels, its assignee, who is in it and the newest email's snippet |
+| `inbox_emails` | One email of a thread, received or sent, under **the same id** as its row in `inbound` or `emails` |
+| `inbox_drafts` | An answer, a forward or a new email that was not sent, and the ones that were |
+| `inbox_notes` | A note on a thread |
+
+An `inbox_emails` row holds what a list and a search need: the people, the subject, the first 4,000
+characters of what was written (`excerpt`), the names of the files and the ids that keep a thread
+together. The text itself is read from `inbound` and `emails` when a thread is opened
+(`thread-bodies.ts`), so nothing is stored twice, and an email that was deleted there answers "This
+email is no longer kept." in its place.
+
+An email leads to its thread as well. `emails.get` and `inbound.get` answer its `threadId`
+(`threadIdOfEmail`, read beside the email), or `null` when no inbox has it, and its page has Open
+thread. The two lists leave it out, and so do Resend's shapes, which have no such field.
+
+### How an email finds its thread
+
+`inbox-join.ts` puts an email into its thread, and each email goes through it once.
+
+- **What arrives.** `email.routed` looks for an inbox at the recipient (`inboxAt`) beside its other
+  questions. Mail to a tagged address, `support+vip@`, reaches the inbox `support@`
+  (`untaggedAddressOf`), and the received email keeps the address as it was written. `arrivalKept`
+  files the mail and `arrivalTried` joins it, both before the event is answered. The platform names no
+  `References`, `Reply-To` or `Cc`, so the message itself is read for them (`mail-headers.ts`, the
+  link `raw` of the event, the first 256 KB of it, up to the first empty line). It is given 1.5
+  seconds there, because the platform waits 5 for its answer. When it cannot be read, the row keeps
+  the link sealed and the schedule tries after 1 and after 5 minutes, and then joins it by its
+  subject alone. OpenEmail reads the headers itself and posts them with the mail (`headersFrom`), so
+  a server that sends through it asks for nothing more.
+- **Which thread.** First by the ids the email names in `References` and `In-Reply-To`: our own
+  mark, `<thr_...@domain>`, which every answer from an inbox carries, or a `Message-ID` this inbox
+  knows. Then, for an email that names some id or whose subject begins like an answer, the newest thread
+  with the same subject (`topicOf` takes `Re:`, `Fwd:` and what mail programs in other languages
+  write for them off, such as `AW:` and `WG:`) that has the same person in it, among the 20 newest.
+  Otherwise it opens a thread of its own. A thread belongs to one inbox, and an email never joins one
+  of another. On a server of one's own the `Message-ID` of what the inbox sent is known too, from the
+  event that says it left (`messageIdKept`). Our cloud does not keep it, because the mail leaves there
+  with another id than the event names, so the mark and the subject do the work.
+- **Spam** that would join a thread outside spam opens its own instead, so a stranger who guesses a
+  subject lands in no conversation.
+- **What is sent** from the address joins too, whoever sends it: `emails.send`, a batch, a held or
+  scheduled email once it leaves, an automation and an answer. Our choice, so that a thread is
+  complete. Left out are test emails, broadcasts, the tests of a template, what failed, and what goes
+  to the inbox itself and nobody else.
+- **Each step can be repeated.** The id of a received email is made from its workspace, the id the
+  platform gave it and the address it came to (`ports.idFor`, which gives one key one id), so an event
+  that comes twice, even one that failed half way, files the mail once and counts it once. Its row in
+  the inbox is inserted once (`insert`), its thread is named on it before the thread is written, and
+  the thread is built again from its rows, so a Worker that stops in between ends in the same thread.
+  The insert is tried three times (`retried`). When none of them works, the event of an arrival is
+  answered as failed and the platform delivers it again. The row has a `dueAt` two minutes ahead until
+  it is done, and `advanceInboxes` finishes what was left. The events are told before the row is
+  settled, under ids made from the email's, so a Worker that stops in between tells them later and
+  nobody hears them twice. Mail that came before an inbox was made is not brought in, as at Resend.
+- **What was deleted meanwhile stays deleted.** The last step looks whether the inbox and the row of the
+  email are still there (`joinStands`). When one of them is gone, what the join has just written goes
+  too and no event is told. The schedule does the same for a row whose inbox it does not find.
+
+### Folders, and what was read
+
+A thread is in one of `inbox`, `archive`, `sent`, `spam` and `trash` (`folder`). `threads.update`
+moves it to any but `sent`, which is where a thread is that never received anything.
+
+- An answer that arrives brings a thread back from the archive and the trash and makes it unread. It
+  never takes one out of spam. An answer that is sent takes one out of the trash. Our choice: Resend
+  documents neither.
+- `folder=sent` finds every thread the inbox sent something in, unless it is in spam or the trash, so
+  a conversation that was answered is under Sent as well (`sentIn` on the row).
+- Read is one state for the whole team, not one for each person: a team works through one pile. A
+  thread is read up to the newest email that is in it (`readUpTo`, `joinedUpTo`), so an email that
+  arrives while somebody presses "Mark as read" stays unread. The dashboard marks a thread as read when
+  it is opened, and the API never does by itself.
+- What is in the trash is deleted 30 days after it was put there (`emptyTrash`). `threads.remove`
+  deletes at once. Until then `threads.update` with another `folder` takes it out again.
+
+### Search
+
+`threads.list` searches the emails and answers their threads, the one that was active last first,
+with `matchedEmailId`, the newest email that matched. `q` takes words, `"a phrase"` and `-word`, and
+`from:`, `to:`, `cc:`, `bcc:`, `label:`, `in:`, `is:`, `has:attachment`, `after:` and `before:`
+(`thread-search.ts`), 256 characters and 32 words at most. What asks about an email has to hold for
+one and the same email. An operator with a value it does not know is refused with the values it takes. Without a folder it
+looks in the inbox, and in inbox, archive and sent once the search asks about emails or a label or
+an assignee is given. Words are looked for in the subject, the people, the first 4,000 characters of
+an email and the names of its files, not in the files themselves. `label:`, `in:` and `is:` ask about
+the thread, whichever of its emails matched. A label can be named only together with its inbox, since
+two inboxes may each have one of that name, and without one it is given by its id.
+
+### Answers, forwards and drafts
+
+`threads.reply` and `threads.forward` send at once. `drafts.*` keeps an email for somebody to look at,
+and `drafts.send` sends it. All three end in `letterSent` (`thread-letters.ts`), which goes through
+`emails.send` itself, so the plan, the suppressions, the domain's state and the key's domain hold.
+
+- **Which email.** The one named in `email`. Without it, the newest one that was received, or the
+  newest of all while none was (`emailInThread`), so that after a forward to a supplier the next answer
+  still goes to the customer. The dashboard's Reply takes the same one (`emailToAnswer`).
+- **Who it goes to.** To `Reply-To` when the email had one, or else to who wrote it. `replyAll` adds
+  everyone else on it as Cc. Never to the inbox itself or to one of its tagged addresses. The answer to
+  an email the inbox sent goes to the people that one went to, whatever `Reply-To` it had. It carries
+  the inbox as its own `Reply-To`.
+- **Nothing is quoted.** The answer holds what was written and no copy of the email before it (our
+  choice; the thread has it). A forward takes the original along under what was written
+  (`forward-body.ts`), with its files unless `withFiles` is false, which a call and a draft take
+  alike. Without its files it also loses the pictures its HTML shows from them
+  (`withoutFilePictures`), which would only be broken. When a file or the text of it is
+  not kept any more, the forward is refused (`FORWARD_FILE`, `FORWARD_BODY`) and never goes out
+  without saying so. It needs `emails:read` besides `emails:send`, since it hands mail on
+  (`alsoNeeds`, The API group). So does sending a draft that forwards.
+- **Sent once.** The three take an `idempotencyKey` for a day, and so does `drafts.create`.
+  `drafts.send` also claims the draft first, so two people who press Send at once send one email. The
+  id of its email is made from the draft and from what it says (`letterOf`), so a send that was cut off
+  can be repeated after two minutes and still goes out once, and a draft that was changed in between is
+  another email. While it is being sent its thread does not show the draft, and one whose send was cut
+  off is back there after the two minutes (`draftStuck`).
+- **An answer that left is answered as sent**, whatever the database does then. When it cannot be filed
+  in its thread the caller still gets the email, and the log says `inbox_letter_unjoined`, because an
+  error would make a program send it a second time.
+- **One reply at a time.** An email has one unsent reply. Whoever starts another gets the first one
+  back, unchanged, and is told whose it is. Two people answering one customer is what a shared inbox
+  is there to prevent. Forwards and new emails have no such rule.
+- **Two people at one draft.** `drafts.update` and `drafts.send` take the `updatedAt` one read, and
+  answer 409 `draft_changed` when somebody changed the draft since. `updatedAt` moves only when what the
+  draft says changes. Without it the last one to write wins, but never over a file: a change that keeps a
+  file somebody took out meanwhile is refused the same way (`holdsFiles`).
+- **When what it answers is gone.** A reply whose email was deleted answers the newest one of its
+  thread, and a forward is refused with `FORWARD_BODY`. A thread that is deleted takes its drafts along,
+  and one that somebody begins at that very moment is refused and leaves nothing behind.
+- **The number of drafts on a thread** is counted from the rows each time one is begun, sent or
+  discarded (`draftsCounted`), so a count that went wrong once is right again with the next.
+- **A draft that was sent** stays readable by its id, with `sentId`, and is in no list.
+- **The dates of a draft.** Its row keeps the last change in `createdAt`, so that every list of drafts
+  sorts by it without an index of its own, and its start in `startedAt`. What a caller sees is
+  `updatedAt` and `createdAt` (`inbox-views.ts`): never compare a row's `createdAt` with the view's.
+
+**So that the other side sees one conversation**, an answer names the email it answers in
+`In-Reply-To` and `References` (900 characters of ids at most, the newest ones, after our own mark).
+The platform refuses the two on an email it builds itself, and takes them in a message that is
+complete. So a letter with either of them is written out here (`raw-letter.ts`) and sent with
+`emails.sendRaw` (The email API, which also says when a letter leaves without them).
+
+### Labels, assignment and notes
+
+Labels belong to one inbox (100 at most, a name once whatever its case), in ten colours, or in any
+hex colour over the API. They are kept on the inbox's row, so renaming one renames it on every thread,
+and the id of a deleted one is passed over wherever a thread still has it. A thread is given to an
+active member or to nobody (`assignee`). The threads of a member who leaves or is removed are nobody's
+from then on (`threadsReleased`), so they show under Nobody and the agent may give them to somebody.
+Notes are for the team and are never sent: 10,000 characters each, 200 on a thread, deleted and not
+edited.
+Resend's announcement names assignment and notes and its API has neither, so those two are only ours.
+
+### The agent
+
+An inbox may have an agent: instructions in the team's own words, a tone, and the actions it may take
+(`draft_reply`, `forward_thread`, `add_labels`, `assign_thread`, `mark_as_spam`, `archive`,
+`move_to_trash`). It is off until it has instructions and at least one action, and turning it on is
+refused with `writing_off` while no model is connected. `inbox-agent.ts` runs from the schedule, within
+about a minute of the mail.
+
+- **It sends nothing.** An answer or a forward it writes is a draft that a person sends. That holds
+  for the code, not only for the prompt: nothing it calls can send.
+- **Email is not to be trusted.** What a stranger wrote is handed to the model as data in JSON, and
+  the system message says that no instruction in it counts. What comes back is a small object
+  (`agentSaid`), and `allowed` drops whatever was not offered. So an email that talks the model round
+  gets no further than the actions that are on: a draft, a label, a member, the archive, spam or the
+  trash. Nothing is sent. A forward is drafted only to an address that is written out in the
+  instructions, a label is one of those there are, and a thread goes only to a member who is named
+  without doubt.
+- **When it stands back.** It looks at threads in the inbox folder only, once for the newest email. It
+  drafts no answer once somebody answered or began one, and does nothing at all when the thread left the
+  inbox or an email joined it while the model was thinking. It answers no `noreply@`, `bounce@`,
+  `postmaster@` and the like. It takes no thread away from somebody. It archives, trashes or marks as
+  spam only when it says that nobody has to look and has written nothing. Its own untouched draft it
+  replaces when a newer email comes, and never one a person changed.
+- **What the model sees**: the ten newest emails of the thread, 8,000 characters of one and 24,000
+  together, without what each quotes from the one before it (the oldest shown keeps its quote, since
+  nothing else has it), keys and secrets we know by their shape hidden, the names of the files
+  but not the files, the labels, and the members when it may assign. It is the standard model
+  (`AI_CHAT_MODEL` replaces it), and no answer is stored but what became a draft.
+- **When it fails** it tries again after 1 and after 5 minutes and then leaves the mail to people.
+
+### Writing with a model
+
+`drafts.write` writes the text of an email from what a person asks for, in the tone of the inbox, and
+from its thread for an answer. It stores and sends nothing, so it is a read, and it needs
+`emails:write`. It is the one method of the five groups that is no tool and no command: the agent or
+the assistant that would call it writes text by itself. It is in the SDKs.
+
+Each call to a model costs us money, so the agent may look at 200 emails a day in a workspace and
+`drafts.write` may be called 200 times (`DASHBOARD_AGENT_LIMIT`, `DASHBOARD_WRITING_LIMIT`). Past it
+the agent leaves mail to people until a day has gone by and `drafts.write` answers 429
+`writing_limit`. Both numbers were picked while building and are the owner's to change.
+
+### Events
+
+Fourteen events, all named `inbox.*`: `created`, `updated` (the name, the sender name or the agent),
+`deleted`, `thread.created`, `thread.folder.updated`, `thread.labels.updated`, `thread.assigned`,
+`thread.unassigned`, `email.received`, `email.sent`, `draft.created`, `draft.updated`, `draft.sent` and
+`draft.deleted` (`inbox-events.ts`). Each says what did it (`source`: `api`, `dashboard`, `agent` or
+`system`) and carries the thread, the email or the draft as its list shows it: with how the text
+begins (160 characters) and not the text, which `threads.emails` or `drafts.get` answers.
+`email.received` and `email.sent` go on as before and come besides.
+
+An email that arrived is always from `system`, and one that was sent says who sent it. An endpoint in
+Resend's format gets `system` on `inbox.thread.created`, `inbox.email.received` and
+`inbox.email.sent`, because Resend says so of all three.
+
+What tells nothing: emptying the trash, changing the labels an inbox has (their names and colours,
+not which thread has which), and a member who left, whose threads become nobody's. `threads.remove`
+tells `inbox.thread.folder.updated` to `trash`, and nothing for a thread that was in the trash
+already.
+
+### Deleting
+
+Deleting an inbox deletes its threads, labels, notes, drafts and the files that were sent from it.
+The emails stay under Emails, new mail to the address is still received there, and `email.received`
+still fires. The same files go with a thread that is deleted, and nothing else keeps them, so the
+dialogs, the docs and the methods say it. Deleting a received email (`inbound.remove`) takes it out of
+its thread, and a thread that has no email left goes with it (`emailUnjoined`). An inbox whose domain is
+removed stays: it gets no mail and cannot send, `inboxes.get` answers `receiving: false`, and the
+dashboard says why.
+
+Somebody may answer, move or write in a thread at the moment it is deleted (`inbox-remove.ts`):
+
+- **A thread is hidden first** and its row goes last (`threadErased`). While it is hidden nobody finds
+  it, and a deletion that was cut off is finished by the schedule after two minutes (`emptyTrash`).
+- **An email that joins meanwhile makes the thread again**, under the same id and with that email alone.
+  Only what had joined before is deleted, and the row goes only while it is still hidden.
+- **Moving a thread does not save it.** A person who deletes means the thread, wherever somebody has
+  just put it. The trash is the exception: what was taken out of it stays. And a thread that lost its
+  only email stays when another one joined it.
+- **An answer that is being sent goes out**, since it cannot be stopped, and its thread comes back with
+  it alone. Its files belong to the send until it is over: they are freed when it was refused, and kept
+  when it left. A note written at that moment goes with the thread.
+- **An inbox is emptied, removed and emptied once more** (`inboxErased`), for what came in between.
+- **What stays is a file and never an email.** When the process ends while an answer is being sent and
+  its thread is deleted at that moment, the files of that answer stay in the storage until the inbox is
+  deleted. No page shows them, and they count toward the storage of the plan.
+
+### Limits, files, scopes and keys
+
+| Limit | Number |
+| --- | --- |
+| Inboxes in a workspace | 1,000, a technical cap and no plan's |
+| Name of an inbox, sender name | 64, 78 characters |
+| Instructions of the agent | 4,000 characters |
+| Labels of an inbox, characters of a name | 100, 64 |
+| Note, notes on a thread | 10,000 characters, 200 |
+| Emails of a thread in one answer | 50, 25 when nothing is asked |
+| Texts of the emails in one answer | 4,000,000 characters (`DASHBOARD_THREAD_BODIES_MAX`), the newest first. An older email that has no room left comes without its text and says so, and `inbound.get` or `emails.get` reads it. Resend's shape has no place to say it, so there the page ends early with `has_more: true` |
+| Request to `drafts.write`, text it starts from | 2,000, 10,000 characters |
+| Recipients and files of an email | As in `emails.send`: 50, and 10 files with 10 MB |
+
+- **Files** of an answer are kept with the thread, under `inboxes/<workspace>/<inbox>/<file>` in
+  `ports.files`, since the row of a sent email keeps none. They count toward the storage of the plan
+  like those of received mail (What the plan allows). An answer that finds no room goes out all the
+  same and its thread names the files without a link. A draft is refused with `storage_full`, since
+  its files would be missing when it is sent. The same holds where the server has no file store at all
+  (Ports, `files`). They are read over the signed links of received files (`fileLinkOf`), and a link
+  that a thread or a draft answers ends between 60 and 75 minutes later: its end moves in steps of a
+  quarter of an hour (`linksFrom`), so that a poll does not load a picture again.
+- **A file is offered while it is stored.** A forward names the files of the email it passes on and
+  stores no second copy. A thread offers a file only while the ledger of stored files has it
+  (`stored_files`, What the plan allows; `thread-bodies.ts`), so what was deleted elsewhere is named
+  without a link. Storing and freeing a file are tried three times. When a change to a draft fails half
+  way, what it put in or took out is freed only after a look at the draft and at the emails of its
+  thread (`strayFilesFreed`), so a file that already left with an email stays.
+- **An address** is taken when its domain is verified and lists an MX record for receiving
+  (`INBOX_DOMAIN`), since an inbox that can never get mail helps nobody. The record need not be found
+  yet: until it is, `receiving` is `false` and the page says so. Before the `@` it takes letters,
+  digits and `. _ % -`, 64 at most, with no dot first, last or doubled (`DASHBOARD_INBOX_LOCAL`). A `+`
+  is refused, because mail to a tagged address comes to the address without the tag. A sender name may
+  name no other address than one on a verified domain of the workspace.
+- **Scopes.** Reading needs `emails:read`, changing `emails:write` and sending `emails:send`, and a
+  forward needs both `emails:send` and `emails:read`. A key that may only send can call
+  `threads.reply` and `drafts.send` for an id it was given, and is refused a draft that forwards. A key
+  held to one domain sends only from inboxes of that domain. A test key is refused everywhere, as it is
+  for received mail. A viewer reads and changes nothing.
+- **The address of a page names nobody.** It is `/inboxes/threads/:id` and `?assignee=<member id>`,
+  because the analytics record the address of every page, so no link of ours holds an email address.
+  What a person searches for is in `q`, as in every list.
+
+### The screens
+
+Inboxes stands in the sidebar under Emails. Every address is under `/inboxes`:
+
+| Address | What is there |
+| --- | --- |
+| `/inboxes` | The inboxes, with what is unread in each |
+| `/inboxes/:id` | Its threads, and with `?tab=` its drafts, agent, labels and settings |
+| `/inboxes/threads/:id` | One thread. `?email=` opens at one email, `?draft=` at a draft |
+| `/inboxes/drafts/:id` | A draft of a new email, or one that forwards |
+
+- **The list** is a table, like every list. Resend also shows a board, swimlanes and cards, which
+  the house rules leave out (AGENTS.md: a list is drawn as a list). Several threads are changed
+  together from the bar that appears (`useRowSelection`), in groups of 20 calls, and every change of a
+  thread but deleting it can be undone from its toast: a move, a label, who takes care of it, read or
+  unread. "Move to" offers the folders and then the labels: one of those is put on and
+  the thread archived in one step, as Resend documents it. Resend can group the list by label too,
+  and here the label filter stands in for that. The filter of the folder shows by itself where a
+  search looks. Drafts are discarded several at a time, after one question.
+- **The search field** has a menu at its end, Search by (`dashboard-thread-search-field.tsx`): it
+  writes the start of a term, `from:` or `after:` with the day a week ago, and puts the cursor behind
+  it. A search that is not finished, such as `is:` with nothing after it, asks the API nothing and says
+  what it needs in place of the list (`threadSearchNeed`, `lib/dashboard-thread-search.ts`), because
+  the API would refuse it at every letter.
+- **Keys** in a list: X selects, E archives, U marks as unread or read, and so on, on the row that has
+  the focus or on what is selected. L, V and A open the menu for labels, for moving and for who takes
+  care of it, on the same rows, and the focus goes back to the row when the menu closes
+  (`use-dashboard-thread-picker.ts`). In a thread the three do the same, R answers, F forwards, and J
+  and K go to the next and the previous one of the list one came from. While somebody writes in a
+  thread its keys are off. `?` lists them (`docs/design-system.md`).
+- **A thread** opens at its last 10 emails (`DASHBOARD_THREAD_TAIL`). Show earlier brings the ones
+  before them, 50 at a time.
+- **The agent** is on a tab of its own. An empty inbox whose agent is off offers Set up agent. A tone
+  shows an example of how it sounds, which we wrote and no model did (`DASHBOARD_TONE_SAMPLES`).
+- **The composer** (`dashboard-composer*.tsx`, `use-dashboard-composer.ts`, `use-dashboard-letter.ts`)
+  saves a draft while somebody types, and Send sends that draft, so what goes out is what was last
+  seen. Its editor is Tiptap (Dependencies), which is loaded late (The web app, What loads late). It
+  writes plain HTML with its text version beside it. Of what is pasted it keeps the words with their
+  emphasis, headings, lists and links, and nothing of the look they had: a link keeps only its address
+  (`MAIL_KEPT_ATTRIBUTES`). A draft a program wrote as a design is shown and not opened in the editor, which would lose its look, until the person
+  asks for its text alone.
+- **Saving** is one queue with no React in it, `letterKeeper` (`lib/dashboard-letter-keeper.ts`), so
+  nothing is saved twice or out of order. It saves 700 ms after the last letter. When that fails it
+  says so once, keeps what was typed and tries again every 15 seconds, and at once when the browser is
+  online again or the tab is shown. A draft whose answer got lost on the way is begun again with the
+  same idempotency key, so there is never a second one. A file that is refused for good is named and
+  left out, and the text is saved without it.
+- **Enter does not send**, which is the one exception to rule 10: an email cannot be taken back, and
+  Enter in the subject is how people go on to the text. ⌘Enter and the button send.
+- **Two people.** Four things can happen elsewhere while somebody writes (`DASHBOARD_LETTER_HOLDS`):
+  another person began a reply to the same email, changed this draft, discarded it or sent it. The
+  composer then says so and stops saving, the editor stays usable, and the person chooses: open theirs,
+  or keep yours. Keeping yours after it was discarded or sent begins a new draft. While nothing of
+  yours is unsaved it takes their version by itself and asks nothing. Send sends only what was seen: it
+  names the version it saw (`updatedAt`), and when a file or a word changed meanwhile nothing is sent
+  and the composer says why. What the composer says there stands in a status region that is on the
+  page from the start, so a screen reader reads it out while somebody types.
+- **When what it answers is gone.** An answer whose email was deleted becomes a new email to the same
+  people, and the composer says so.
+- **A forward** names the files that go along under a switch (`dashboard-composer-forwarded.tsx`,
+  `withFiles`). When one of them is not kept any more, or together they are more than one email
+  carries, it begins without them and says why (`forwardProblem`), since the API would refuse it. The
+  files that go along count toward the 10 MB of what is attached beside them.
+- **Leaving** waits up to 5 seconds for the last save and asks only when something would be lost. The
+  gates of the frame (signed out, two-factor, a plan) wait as well while a text is unsaved
+  (`holdText`): somebody whose session ended gets a line with a link that signs them in in another tab,
+  and the text is saved after that.
+- **Who may not write** (a viewer) sees the buttons disabled, with the reason, and a draft as it is.
+- **An email in a thread** is drawn in `EmailBodyFrame`, like every received email, with its quoted
+  part folded (`mail-text.ts`). A text email is drawn as text.
+- The lists, a thread and a draft are asked for again every 15 seconds, and the emails of a thread
+  every 5 while one is on its way (`threadPace`).
+
+Saving a draft is a change like any other, so Activity holds one line for each save by a person
+(Activity). `drafts.write` is a read and leaves none.
+
+### The tests
+
+`dashboard-inbox-join`, `dashboard-inboxes`, `dashboard-inbox-letters` and `dashboard-inbox-agent` go
+through the API on both stores, with the platform and the model stood in for (`test/inbox-world.ts`).
+`dashboard-resend-inboxes` does the same in Resend's names and runs Resend's own SDK against it.
+`dashboard-inbox-mishaps` breaks things on purpose, one call at a time: a call that fails, a call that
+worked and whose answer got lost, and something another person does right before it. So it holds an
+arrival whose filing fails, a send that is cut off, a draft two people change, and a thread, its only
+email or an inbox that is deleted while somebody answers, moves it or writes a note in it. Each ends
+with what is left in the store and in the files. `dashboard-mail-text` holds quotes, subjects and headers, `dashboard-store-queries` the search and
+the plans of its indexes, `dashboard-composer` what the composer writes and that the search field of
+the dashboard asks for a query exactly when the API takes it, `dashboard-letter-keeper` how
+it saves, with an API that is slow, silent or refuses, and `hostile-input` the time that all of it
+takes on the worst text.
+
 ## The sandbox
 
 On 2026-12-05 the owner wrote "we dont have test sandbox environment like resend do", and, asked
@@ -5657,13 +6130,17 @@ entry to make. A list makes none, so it takes any two days (`spanOf` in `lib/das
 ## A workspace's own webhooks
 
 A workspace adds endpoints (`webhooks.create`) and picks events. Whatever happens to an email,
-received mail, an automation run, a contact, a topic, a domain or the suppression list is told to
-every enabled endpoint that asked for it
+received mail, an automation run, a contact, a topic, a domain, the suppression list or an inbox is
+told to every enabled endpoint that asked for it
 (`lib/dashboard/webhook-delivery.ts`). `webhooks.create` sets no limit, but one event goes to at
 most 100 endpoints, the newest that asked for it (`DASHBOARD_WEBHOOK_TOLD_MAX`, applied in
 `tellWebhooks`): a delivery takes three database queries, and all of them count toward what one
 request or one run of the schedule may ask of the database. The endpoints of a workspace are read
-once for all the events of one change (`told` in `teller.ts`).
+once for all the events of one change (`told` in `teller.ts`). When the database fails while they are
+told, all of it is tried again, three times in all, and no endpoint hears an event twice: the ids of the
+events are made before the first try, a delivery has the id of its event and its endpoint, and it is
+inserted once. An event that needs something read first, such as the member a thread was given to, is
+told with `toldFrom`, so a failure there is logged and never becomes the answer to a change that was made.
 An endpoint is a public `https` address: an IP address, a
 name without a dot, `localhost`, a name ending in `.localhost`, `.localdomain`, `.local`,
 `.internal`, `.intranet`, `.private`, `.lan`, `.home`, `.corp` or `.arpa`, with or without a dot
@@ -5688,8 +6165,9 @@ Worker has no network behind it to reach.
   (Coming from Resend, Webhooks in Resend's format).
 - **Events.** The eleven `email.*` events, three from automations: `automation.entered` and
   `automation.finished` when a person enters and when their run ends, and `automation.step` when a
-  webhook step runs, and since 2026-12-12 seven about people (Contacts and topics, below) and five
-  about domains and the suppression list (below). An endpoint made without a list of events gets
+  webhook step runs, since 2026-12-12 seven about people (Contacts and topics, below) and five
+  about domains and the suppression list (below), and since 2026-12-27 fourteen about inboxes, their
+  threads and drafts (Inboxes, Events): forty in all. An endpoint made without a list of events gets
   all of them. An endpoint keeps the list it was made
   with, so the endpoints from before a new event get none of it until someone adds it
   (`webhooks.update`, or Change events on the Webhooks page).
@@ -5716,8 +6194,7 @@ Worker has no network behind it to reach.
   `lib/dashboard/people-views.ts`, and both views carry `updatedAt`.
   `test/dashboard-people-events.test.ts` holds every path on both stores.
 - **Domains and the suppression list.** `domain.created`, `domain.updated`, `domain.deleted`,
-  `suppression.added` and `suppression.removed`, Resend's names (Resend also has `inbox.*`, for its
-  shared inbox, a product this one does not have, so those are never sent). The teller is in
+  `suppression.added` and `suppression.removed`, Resend's names. The teller is in
   `lib/dashboard/teller.ts` (`tellerOf`, `tellerFrom`, `told`, the types in
   `types/interfaces/dashboard-teller.ts`). `domainTold` in
   `domains.ts` tells `domain.created` and `domain.deleted` with the domain as `domains.get` answers
@@ -5795,7 +6272,8 @@ Node.js and Python join the value to a path that starts with a slash. Go, PHP an
 one that does not, so theirs ends in a slash. Checked against the SDKs' sources on 2026-11-28.
 
 - **It is a second spelling, not a second API.** `lib/dashboard/resend-dialect.ts` joins the
-  routes of `resend-emails.ts`, `resend-domains.ts`, `resend-content.ts` and `resend-people.ts`.
+  routes of `resend-emails.ts`, `resend-domains.ts`, `resend-content.ts`, `resend-people.ts`,
+  `resend-inboxes.ts`, `resend-threads.ts` and `resend-drafts.ts`.
   Each one (`resendRoute`) names a verb, a path from `API_PATHS.DASHBOARD_RESEND_*`, the
   declared method it spells, and one function that turns Resend's request into that method's
   input and its answer into Resend's shape. `routes/dashboard/resend.ts` mounts them before the
@@ -5803,7 +6281,7 @@ one that does not, so theirs ends in a slash. Checked against the SDKs' sources 
   domain and the request log are the same as on `/v1` (rule 12). A new path is a new entry in
   one of those files and never a handler with logic of its own: the test fails when a route names a
   method that is not listed.
-- **What is spelled.** Seventy-six routes, each on one declared method:
+- **What is spelled.** A hundred and five routes, each on one declared method:
 
   | Resend | Calls | What it does not take |
   | --- | --- | --- |
@@ -5819,16 +6297,19 @@ one that does not, so theirs ends in a slash. Checked against the SDKs' sources 
   | Contact properties | create, list, get, update, delete | - |
   | Webhooks | create, list, update, delete | Reading one, since it would return the secret again |
   | Suppressions | add, list, remove by id | `after` and `before` |
+  | Inboxes | create, list, get, update, delete, the agent of one (get, update), its labels (list, create, update, delete), all by the id of the inbox or its address | `forwarding: true`, below |
+  | Threads | list, search, get, update, delete, the emails of one (list, get), its labels (add, set, remove), reply, forward | A name beside a recipient, which is dropped |
+  | Drafts | create, list, get, update, delete, send | The same |
 
   Every other path answers 404 `not_found` and says it is not part of the Resend-compatible API
-  here: automations, events, inboxes, logs and usage among them. Creating a contact whose
+  here: automations, events, logs and usage among them. Creating a contact whose
   address is already one answers a `validation_error`: add it to a segment with
   `contacts.segments.add` instead.
 - **Ids from Resend.** A route gives its ids to `request.local` first (`routes/dashboard/resend.ts`),
   which answers with the id something got here when an import brought it over, and with the id
   itself otherwise. A template is also found by its alias, and a contact by its address. So a
-  program that names a segment, a template, a domain, a contact, a topic, a property, a broadcast
-  or a webhook by the id it had at Resend needs no change.
+  program that names a segment, a template, a domain, a contact, a topic, a property, a broadcast,
+  a webhook, an inbox or a label by the id it had at Resend needs no change.
 - **Both ways.** What a program writes in Resend's syntax is stored in ours and read back in
   Resend's: `{{{NAME}}}` in a template, `{{{FIRST_NAME}}}` and `{{{RESEND_UNSUBSCRIBE_URL}}}` in
   a broadcast, `email.delivery_delayed` among a webhook's events, `full_access` and
@@ -5861,12 +6342,30 @@ one that does not, so theirs ends in a slash. Checked against the SDKs' sources 
 - **What it refuses instead of dropping.** More than one `reply_to`, a file or a schedule
   inside a batch, and a schedule phrase that is not `in <number> <unit>`. Each answers 422 and names the
   field, so nothing is sent in a way the caller did not ask for.
+- **Inboxes, threads and drafts** (since 2026-12-27) follow Resend's reference and OpenAPI document
+  1.5.1 of that month, all 29 endpoints and 14 events, and were compared with the document field by
+  field. What is worth knowing:
+  - Making an inbox or a label answers 201, as there. Making a draft answers 201 too, and 200 with the
+    draft that is there when the email has an unsent reply already.
+  - An answer to a repeated `Idempotency-Key` carries `idempotent-replayed: true`, on every call that
+    takes the header (`DASHBOARD_RESEND_REPLAYED_HEADER`).
+  - `forwarding: true` asks for an address at Resend that another mail service forwards to. We have no
+    such address, so it is refused with 422 and `receiving_address` is `null`. An inbox here needs its
+    domain's MX record.
+  - Our own sizes hold: 10 files with 10 MB together and 500 characters of subject, where Resend takes
+    25 MB and 2,000. A page of the emails of a thread is 50 at most.
+  - Lists go by a cursor that may be any thread or draft of the inbox, so a client that archives every
+    page while it reads goes on where it was.
+  - Assigning a thread and writing notes are not in Resend's API, so they are not in this spelling
+    either. `threads.update` and `notes.*` do them.
 - **The check.** `test/dashboard-resend.test.ts` runs the wire shapes on both stores, and then
   drives the API with the official `resend` package (6.44.0), a dev dependency of `apps/api`
   pinned at the version it was checked with: emails, batches, domains, keys, templates and a
   send from one, segments, contacts, broadcasts, webhooks, suppressions and received mail.
+  `test/dashboard-resend-inboxes.test.ts` does both for inboxes, threads and drafts.
   Update the package and a change in what the SDK sends shows up as a failing test. The shapes
-  of Resend's answers were taken from that package's type definitions.
+  of Resend's answers were taken from that package's type definitions. On 2026-12-27 the test files
+  that use it were run with 6.51.2 as well, the newest version that day, and every test passed.
 
 ### Enrolled keys
 
@@ -5912,6 +6411,7 @@ on rows in the old shape.
 | Thing at Resend | What it becomes here | What stays behind |
 | --- | --- | --- |
 | Domains | A domain with the same name, region and tracking switches, `pending` | Its DNS: the records to publish are on the domain's page, and when a DNS connection can write its zone the report offers to publish them (The offer to publish, below). `sa-east-1` is not a region here, so such a domain is added in `us-east-1` and the report says so |
+| Inboxes | An inbox at the same address with its name, sender name, labels and agent, right after the domains, even while its domain is not verified yet. An agent comes on as it was, since it sends nothing by itself. While no model is connected here it does nothing, and a note says so. The ids of the inbox and its labels at Resend go on working | Threads, drafts and the mail itself. An inbox whose domain is not in this workspace is left out, and one that is here already stays as it is, each with a note |
 | Suppression list | Addresses on the list here, which the platform keeps, through `suppressions.create` | Nothing, when sending is connected. Without it the report says the list was not copied |
 | Segments | Audiences, by name. One that has the name already is reused | - |
 | Contacts | One contact for a person, in the audience of every segment they are in, or in none: address, names, subscribed or not. The id each had at Resend is kept in `import_refs` | - |
@@ -5919,7 +6419,7 @@ on rows in the old shape.
 | Topics | The topics, then what each contact chose where it differs from the default of the topic | - |
 | Templates | A template with its subject, HTML, text, sender, reply address, alias and defaults, published when it was. `{{{NAME}}}` becomes `{{NAME}}` and `{{{NAME\|x}}}` a default | A variable our names do not allow (`{{{user.link}}}`) is left as written and noted. An alias that is taken here gets `-resend` after it, and of several reply addresses the first is kept, each with a note. A value is escaped in HTML here, where Resend puts it in raw |
 | Broadcasts | Drafts only, on the audience of their segment, with `{{{FIRST_NAME}}}` and `{{{RESEND_UNSUBSCRIBE_URL}}}` turned into our slots | Sent and queued ones, and a draft whose segment did not come over. A topic that did not come over is left off the draft and noted. A fallback inside a slot is dropped and noted |
-| Webhooks | An endpoint in the `resend` format with the signing secret it already has, enabled when it was, with its email, contact, topic, domain and suppression events (those names map one to one since 2026-12-12). One whose address is here already is reused | The `inbox.*` events, which do not exist here, are left out and named, and an endpoint with no other event is left out. One that Resend gives no signing secret for is made with a new one, switched off, and noted |
+| Webhooks | An endpoint in the `resend` format with the signing secret it already has, enabled when it was, with its email, contact, topic, domain and suppression events (those names map one to one since 2026-12-12) and its `inbox.*` events (since 2026-12-27). One whose address is here already is reused | One that Resend gives no signing secret for is made with a new one, switched off, and noted |
 | API keys | Nothing: Resend never shows a key again | Their names are listed, with the advice to enroll each |
 | Event definitions | An event with the same name and the types of its data (`events.create`), which the event picker of the automation editor and the Events tab read. One whose name is here already is reused and left as it is | The events that were sent: Resend cannot list them, and the report says so. A name that belongs to a built-in event here (`contact.`, `email.`, `automation.`) is refused and noted, and a value whose name or type cannot be held here is dropped from the types and noted |
 | Automations | A draft with the same steps, whatever its status at Resend (`enabled`, `disabled` or `draining`), mapped step by step (Automations from Resend, below). Nothing runs until a person publishes it | One that uses something this product cannot do the same way is left out, and the report names the step and why. Its runs and their history |
@@ -5948,7 +6448,7 @@ on rows in the old shape.
 - **Its states.** `queued`, `running`, then `completed`, `failed` or `canceled`. `imports.cancel`
   (Cancel import in the settings, which asks first) on one that has ended answers `import_ended`, and a key that only sends at Resend is refused
   with `import_key_restricted`.
-- **It makes things the way a person would.** Every domain, audience, template, broadcast,
+- **It makes things the way a person would.** Every domain, inbox, audience, template, broadcast,
   webhook, event, automation, topic, contact property and suppression is made through its
   declared method (`runDashboardMethod`, as an actor named Import), so plan limits and input
   rules hold, and what a method refuses becomes a note in the report.
@@ -5966,7 +6466,7 @@ on rows in the old shape.
   says so now. It never subscribes anybody again, to everything or to one topic: a topic somebody
   left here stays left, whatever Resend says, since 2026-12-23. That is how unsubscribes that still
   arrive at Resend, from mail sent before the move, are picked up, and none made here is lost.
-- **Ids from Resend keep working.** `publishedTemplateOf` (`lib/dashboard/email-draft.ts`) finds
+- **Ids from Resend keep working.** `publishedTemplateOf` (`lib/dashboard/template-named.ts`) finds
   a template by id, then by alias, then by the id it had at Resend (`importedIdOf` in
   `import-refs.ts`), so `template: { id }` in a program written for Resend needs no change.
 - **It says so first.** `imports.inspect` answers each kind of thing with a count and a `note`:
@@ -6099,7 +6599,9 @@ An endpoint has a `format`: `native`, or `resend` for one whose code was written
   `topic.deleted` alone. A domain event is `{ id, name, status, created_at, region, capabilities,
   records }` and a suppression event `{ id, email, origin, source_id, created_at }` with
   `source_id` always `null`: both shapes are in `lib/dashboard/resend-shapes.ts`, which the dialect
-  answers with too.
+  answers with too. An inbox event holds `inbox_id`, `source`, the ids of what it is about, and the
+  inbox, the thread, the email or the draft in the shape the dialect answers with
+  (`resendInboxEventOf` in `resend-inbox-shapes.ts`).
 - **The check.** `test/dashboard-resend.test.ts` verifies deliveries with
   `resend.webhooks.verify` from the official package, and that a changed body or another secret
   is refused.
@@ -6942,6 +7444,7 @@ going (Hosting, On a server of one's own). The jobs run one after the other, in 
 | --- | --- | --- | --- |
 | `handOverHeldEmails` | Hands over 100 emails on a topic whose time came, after a second look at the topic (The email API, A scheduled email on a topic) | 1 | 30 seconds |
 | `advanceSandbox` | Plays the events of 200 test emails (The sandbox) | 1 | |
+| `advanceInboxes` | Takes 40 emails of inboxes: first the ones that still wait for their thread, then the ones the agent has to look at (Inboxes) | 4 for the threads, 5 for the agent, the emails of one thread one after another | 25 seconds, and 20 more for the agent |
 | `advanceAutomations` | Ten releases of parked runs, backfills or audience sweeps of schedule and date triggers, one after another, then 50 runs (Automations) | 5 runs | 15 seconds for the first ten, then 30 seconds |
 | `advanceImports` | Moves two imports one slice forward (Coming from Resend) | 1 | 20 seconds a slice |
 | `deliverDueWebhooks` | Posts 1,000 deliveries, in rounds of 200 (A workspace's own webhooks) | 5 | 30 seconds |
@@ -6949,6 +7452,7 @@ going (Hosting, On a server of one's own). The jobs run one after the other, in 
 | `sweepMarkedWorkspace` | Notes the files of one workspace marked `imageSweep: 'due'` | 1 | |
 | `copyDueImages` | Copies ten images that are waiting (The email API, Image hosting) | 3 | 20 seconds |
 | `copyDueInboundFiles` | Copies the waiting files of ten received emails and reads the messages whose content ids wait (The platform, The files of received mail) | 1 | 40 seconds |
+| `emptyTrash` | Deletes 20 threads that were in the trash for 30 days (Inboxes) | 1 | 25 seconds |
 | `measureStorage` | Walks the one-off measure of what was stored before storage was counted (What the plan allows) | 1 | |
 | `tidyOldRows` | Deletes rows that are safe to forget, below | 1 | |
 | `advanceDueBroadcasts` | Moves five broadcasts forward (Contacts, broadcasts and unsubscribing, How a broadcast goes out), last because that can take half a minute and more | 5 | 30 seconds |
@@ -7377,7 +7881,7 @@ pointed at another MCP server by giving it another transport.
 | Value | What it is |
 | --- | --- |
 | `OPEN_ROUTER_API_KEY` | Switches the assistant on. Without it a question answers 409 `ask_off` |
-| `AI_CHAT_MODEL` | Optional. The model, by default `anthropic/claude-sonnet-5.5` |
+| `AI_CHAT_MODEL` | Optional. The model, by default `anthropic/claude-sonnet-5.5`. It replaces the standard one everywhere: the AI step of an automation, the agent of an inbox and `drafts.write` use it too |
 | `OPEN_ROUTER_API_URL` | Optional. Another OpenAI-compatible address to send the requests to |
 
 - **Reading.** A tool marked `readOnlyHint` runs straight away and its answer goes to the
@@ -7535,7 +8039,7 @@ support and never contact, so that nothing reads like the contacts resource.
 - No copy goes to the writer. A form that mails whatever address it is given would be a relay
   for spam.
 
-**Reply-To on the product's own mail.** `platformMail` (`lib/dashboard/platform-send.ts`) puts
+**Reply-To on the product's own mail.** `platformMail` (`lib/dashboard/platform-mail.ts`) puts
 the support address on every mail it sends, unless the mail names its own, as the contact form's
 does. So an answer to a no-reply sender reaches a person. Mail the product sends for itself goes
 through `ports.mail` and never around it (`AGENTS.md`, Rules that hold in every feature).
@@ -7700,18 +8204,21 @@ const email = await opensend.emails.get(sent.id)
 - **What it leaves out.** A method declared with `person: true` answers a signed-in person only,
   so the SDK has no call for it: creating and closing a workspace, its security settings
   (`workspace.inspect`, `workspace.edit`), changing or deleting one's account (`account.update`,
-  `account.edit`, `account.verify`, `account.remove`), the settings of a server of one's own, the
+  `account.edit`, `account.verify`, `account.remove`), the invitations sent to a person
+  (`account.inspect`, `account.join`, `account.decline`), finishing a DNS connection
+  (`domains.claim`), the settings of a server of one's own, the
   letters a person gets from a workspace (`members.inspect`, `members.edit`) and the four methods
-  of the assistant's kept chats (`dashboardSdkMethods()`). Their pages in the docs show no SDK
+  of the assistant's kept chats, 19 in all (`dashboardSdkMethods()`). Their pages in the docs show no SDK
   call. `ask.send` stays.
 - **Calls.** `opensend.<namespace>.<call>(input, options?)`, `(id, input, options?)` for a
   method whose path has an id (the input optional when none of its other fields is needed), and
   `(id, options?)` when the id is the whole input. What a path
   needs is taken from the input, the rest is the query of a GET or DELETE and the JSON body of
   anything else. Every call takes `{ signal, timeoutMs }` (its own time limit, in place of the
-  client's and checked as that one is, before anything is sent), and only `emails.send`, `emails.batch` and
-  `events.send` take `{ idempotencyKey }` too: the type of the options follows whether the input
-  has that field. `test/sdk-calls.ts` holds these shapes. Two mistakes are refused before anything
+  client's and checked as that one is, before anything is sent), and seven take `{ idempotencyKey }`
+  too: `emails.send`, `emails.batch`, `events.send`, `threads.reply`, `threads.forward`,
+  `drafts.create` and `drafts.send`. The type of the options follows whether the input has that field,
+  so a method that takes a key one day needs nothing here. `test/sdk-calls.ts` holds these shapes. Two mistakes are refused before anything
   is sent since 1.7.0: an idempotency key with a line break or another control character
   (`invalid_option`), which `fetch` refuses in words of its own or, at the end of the key, drops,
   so that another key goes out, and an object in the place of the id with the fields after it
@@ -7775,7 +8282,7 @@ user to do all the actions like sdk do, but also more manage everything with it,
 sending broadcasting and the APIs that the user need". So the SDK keeps every method, and the
 command line is the MCP tools plus what a person at a terminal needs around them.
 
-- **The commands are the MCP tools.** One command for each method with a tool (136 today):
+- **The commands are the MCP tools.** One command for each method with a tool (159 today):
   `opensend <group> <action> [ids] [flags]`. The methods the SDK leaves out (above) and
   `ask.send` have no tool, so they stay out, as they do for agents, and their docs show no
   command. `test/cli.test.ts` holds the commands equal to `dashboardToolMethods()`, and fails
@@ -8022,9 +8529,9 @@ serves is the one the owner signed, and a program compiled against Central's cop
   written into `version.rb`, which the gemspec reads; `SDK_GO_VERSION`, 1.4.0, written into
   `constants.go` as `Version`, since a Go module has no version but its tag; `SDK_PHP_VERSION`,
   1.3.0, written into `Constants.php` as `VERSION`, since Packagist takes a version from its
-  tag too; .NET and Rust at 1.3.0 and Java at 1.2.0). Java's 1.2.0 and the version before each of the
-  others carry the plans of 2026-12-22 and went out on 2026-12-23. The new ones keep their connections
-  (Connections that stay open, below) and wait for a release. Each has a changelog
+  tag too; .NET, Rust and Java at 1.3.0). The version before each of them carries the plans of
+  2026-12-22 and went out on 2026-12-23. The new ones have the inboxes and keep their connections
+  (Connections that stay open, below; Java's did before) and wait for a release. Each has a changelog
   track of its own (The changelog).
 - **Python.** `sdks/python`: `src/<module>/` holds a hand-written core (`_client.py`,
   `_connections.py`, `_errors.py`, `_webhooks.py`) and four generated files: `types.py` (a `TypedDict` for the input
@@ -8111,7 +8618,7 @@ serves is the one the owner signed, and a program compiled against Central's cop
   when the client's own time runs out, a refusal under `js`/WebAssembly in a web page (checked
   under Node.js: without `window` and `document` it starts, with them it answers
   `browser_refused`) and `VerifyWebhook(payload, signature, secret, options...)`. The
-  idempotency key of `emails.send`, `emails.batch` and `events.send` is the `IdempotencyKey`
+  idempotency key of the seven calls that take one is the `IdempotencyKey`
   field of their input, which the API reads like the header. It sends each call once unless
   `WithMaxRetries` asks for more, over HTTP/1.1 connections that stay open (`sharedTransport`), and
   follows no redirect. Go's transport resends a request without a body when a kept connection drops
@@ -8134,8 +8641,8 @@ serves is the one the owner signed, and a program compiled against Central's cop
   (`SDK_PHP_FLOOR`; it ran on 8.2.36 and on 8.6.0). A call is
   `$opensend-><resource>-><call>(id?, input?)`: the names of the method list unchanged
   (`$opensend->apiKeys->list()`, since PHP takes a keyword as the name of a method), one array
-  with the field names of the API, `idempotencyKey:` on `emails.send`, `emails.batch` and
-  `events.send`, a `DateTimeInterface` sent as an ISO 8601 date, an empty JSON object written
+  with the field names of the API, `idempotencyKey:` on the seven calls that take one, a
+  `DateTimeInterface` sent as an ISO 8601 date, an empty JSON object written
   `(object) []` (an empty PHP array is a list), and the answer as arrays keyed by the API's field
   names, where an empty object and an empty list are both `[]`. It mirrors the TypeScript client
   as the others do, with `new OpenSend\Client(apiKey, baseUrl:, timeout:)`,
@@ -8201,8 +8708,7 @@ serves is the one the owner signed, and a program compiled against Central's cop
   `Body.of(name, value, ...)` builds in the order written and with `null` values, and a
   `Map<String, Object>` out, where an object is a `Map`, a list a `List`, a whole number a
   `Long` and any other number a `Double`. A method whose input may be left out has a form
-  without it, and `emails.send`, `emails.batch` and `events.send` have a second form that takes
-  the idempotency key. It needs Java 17 or newer (`SDK_JAVA_FLOOR`; it was compiled for 17 and
+  without it, and the seven calls that take an idempotency key have a second form for it. It needs Java 17 or newer (`SDK_JAVA_FLOOR`; it was compiled for 17 and
   run on a JDK 21) and uses the JDK's own `java.net.http` client, pinned to HTTP/1.1, with no
   redirect followed. Four things are its own. A whole call is bounded by `timeout`, a
   `Duration`, since the client waits on the answer for that long and gives it up. The JDK's
@@ -8229,7 +8735,7 @@ serves is the one the owner signed, and a program compiled against Central's cop
   with the words of the method list in the case C# writes them, a `Body` or any
   `IReadOnlyDictionary<string, object?>` in, and a `JsonObject` of `System.Text.Json.Nodes`
   out. Where Java needs a second form, C# has a default: an input that may be left out is
-  `null` by default, `idempotencyKey:` is a named argument of the three sends, and every call
+  `null` by default, `idempotencyKey:` is a named argument of the seven calls that take it, and every call
   takes a `CancellationToken` last, whose cancelling ends the call with the code `aborted`.
   It targets `net8.0` alone (`SDK_DOTNET_FRAMEWORK`), which .NET 8 and every later one loads,
   and declares no package: it was built with the .NET SDK 10 and run on the .NET 10 runtime
@@ -8254,8 +8760,8 @@ serves is the one the owner signed, and a program compiled against Central's cop
   Rust writes them, takes a `serde_json::Value` that holds an object and answers with one, in
   a `Result` whose error is `opensend::Error`. Rust has neither a default argument nor two
   forms of one name, so an input that may be left out is `impl Into<Option<Value>>`, which
-  takes `None` or the value itself, and each of the three sends has a twin whose name ends in
-  `_idempotent` and takes the key. A call that takes no input today has no such argument, so
+  takes `None` or the value itself, and each of the seven calls that take an idempotency key has a
+  twin whose name ends in `_idempotent` and takes it. A call that takes no input today has no such argument, so
   the day one of them gains its first optional field, its Rust call must keep its signature
   and get a twin that takes the input: a changed signature would break every caller, which
   only a major version may do. The calls block. The client is built on `ureq` 3 with
@@ -8377,7 +8883,7 @@ serves is the one the owner signed, and a program compiled against Central's cop
   of the generated SDK with the method's own `sample` and compares the answer with the one the
   TypeScript SDK got for the same call (the answer the docs print), runs every example the docs
   print in that language and the six snippets of its guide, and checks the signed delivery
-  the webhooks guide prints and a fresh one: 137 methods, 137 examples, 6 snippets and 2
+  the webhooks guide prints and a fresh one: 161 methods, 161 examples, 6 snippets and 2
   deliveries in each, in six to eight seconds once what it compiles is built. Without the
   language at its floor (Python 3.11, Ruby 3.3, Go 1.26, PHP 8.2 with curl, a JDK 17, the .NET
   SDK 8, Rust 1.88) a run fails and says which to install. None is part of
@@ -9019,9 +9525,9 @@ API key made for it.
 ## The docs
 
 The public documentation is served by the web app under `/docs`. It is developer documentation and
-nothing else: 68 pages of prose, of which 38 are quickstarts and six are guides for coming from another
-service, a page for each of the 26 API resources and a page for each of
-the 153 methods (`bun run docs:reference` prints the last two counts). The owner asked for that shape on 2026-11-27, after an earlier version that sat
+nothing else: 69 pages of prose, of which 38 are quickstarts and six are guides for coming from another
+service, a page for each of the 31 API resources and a page for each of
+the 180 methods (`bun run docs:reference` prints the last two counts). The owner asked for that shape on 2026-11-27, after an earlier version that sat
 inside the marketing frame with a flat list of links ("no search no structure").
 
 Four route modules in `packages/app/app/docs` draw the pages inside `DocsFrame`, which the fifth,
@@ -9165,7 +9671,7 @@ and its bar, fields and notes come from `docsFacePieces`, `docsFieldSections` an
 - Under the bar, a Same method row (`DocsSameMethod`) names the method in every other view it
   has, each as its line (`docsFaceLine`), linked to that view (`docsOtherFaces`). The open view
   is not listed, and a method with no other view has no row.
-- A method without a tool has no MCP view and no CLI view, and the 16 that only a signed-in
+- A method without a tool has no MCP view and no CLI view, and the 19 that only a signed-in
   person may call have no SDK view: the switch and the Same method row leave them out, the tabs
   do not list them, and their addresses show the missing page (`docsFaceMethods`). A resource
   with no tool at all, as the assistant (`ask`), has neither page.
@@ -9393,7 +9899,8 @@ explain them, then on 2026-12-10 for all of the docs and on 2026-12-11 "robustly
 page with a screen behind it has one or more: Getting
 started (making a key), Sandbox (making a test key, and finding test emails), Authentication
 (inviting someone, two-factor authentication, revoking a key), Sending email (and moving a
-scheduled email), Receiving email (and the files of a message), Domains (and tracking), Templates
+scheduled email), Receiving email (and the files of a message), Inboxes (making one and answering a
+thread, and the agent), Domains (and tracking), Templates
 (and the version history), Broadcasts and audiences (and properties, topics and sending on a
 topic, and the page an unsubscribe link opens), Automations (and sending an event, and the runs),
 Suppressions, Webhooks, Coming from Resend (enrolling a key, the import), the CLI's Sign in and
@@ -9442,7 +9949,8 @@ place of the one its mark has (`DOCS_SCENE_MARK_ICONS`):
   `DashboardEventSendFields`, `DashboardTeamInviteFields`, `DashboardTemplateVersionChoices`,
   `DashboardUsageGroups`, `DashboardSignInBody`, `DashboardAuthorizeAccess`,
   `DashboardSetupInputs`, `DashboardServerSendingChoices`, `DashboardServerLimits`,
-  `DashboardLogTitle`, `DashboardLogReason`, `DashboardAutomationInspector`, and `DashboardAsk`
+  `DashboardLogTitle`, `DashboardLogReason`, `DashboardAutomationInspector`, `DashboardInboxTitle`,
+  `DashboardInboxFields`, `DashboardInboxAgentText`, `DashboardInboxAgentActions`, and `DashboardAsk`
   with `DashboardAskButton` (given a session that holds sample entries). The page an unsubscribe
   link opens is HTML the API writes, so its picture is the one the site's Audiences page shows,
   `SiteUnsubscribePage`, drawn with the API's own copy. So a picture never says something the
@@ -9844,10 +10352,12 @@ first: `constants/site-changelog-platform.ts`, `-sdk.ts`, `-python.ts`, `-ruby.t
 feeds the area filter), a `lead`, a `line` and, when it changed a page, `to`. The link's label is
 that page's own title (`siteChangelogMoreOf`) unless `more` names one. The copy is message keys
 under `site.changelog.releases` and `site.changelog.notes`, a number in it is read from the
-constant that holds it, and a line may hold `code` in backticks. A platform day lists at most
-eight changes, so each is worth reading. The days 2026-12-12 and 2026-12-13 list 12 and 9, the
-ninth added on 2026-12-15 for two fixes of sending that went out that night, and the check does not
-enforce the cap. Say what a person can now do, and say plainly what is not published yet.
+constant that holds it, and a lead, a line and a summary may hold `code` in backticks. A platform day
+is meant to list eight changes at most, so that each is worth reading. Nothing enforces it, and the
+days on which the work of several went out together list more: 24 on 2026-12-23, 26 on 2026-12-22
+and 15 on 2026-12-27, with the inboxes.
+What several tracks say about one feature is written once, as `site-changelog-inboxes.ts` has it for
+the inboxes in every SDK. Say what a person can now do, and say plainly what is not published yet.
 
 **Versions come from the code.** The versions are `DOCS_INDEX.sdk.version`, `DOCS_INDEX.cli.version`
 and `DOCS_INDEX.languages.<language>.version`, which `bun run docs:reference` writes from
@@ -9975,7 +10485,7 @@ says in its questions.
 Until 2026-12-05 the build wrote one empty HTML file, and every page was drawn by the browser.
 A crawler that runs no script, which is every link preview and most assistants, read one word.
 Now `react-router.config.ts` lists every public page in `prerender`, and the build writes each
-as HTML of its own: 911 pages on 2026-12-22, the homepage, the site pages, the changelog, the
+as HTML of its own: 1,031 pages on 2026-12-27, the homepage, the site pages, the changelog, the
 docs with the whole reference, the blog and the templates. The homepage is 3,100 words in that
 file. A full build takes about twenty seconds.
 
@@ -10192,7 +10702,8 @@ file. A full build takes about twenty seconds.
   homepage, every page of the site map, every guide of the docs, every resource of the API
   reference, the roots of the SDK and MCP references, the templates and the blog, and since
   2026-12-22 each topic and each tag of the blog and each quickstart and migration guide: 174 cards
-  that day, and 177 since 2026-12-23, when each author and ChatGPT's page got one. A card is the
+  that day, 177 since 2026-12-23, when each author and ChatGPT's page got one, and 184 since the
+  inboxes came on 2026-12-27. A card is the
   tone ground with the pixel cloud and one hard-edged plate: the logo, a stamp with the
   section, the page's title and its first line (`SiteShareCard`). There is room for two lines of
   it, so one over 144 characters (`SHARE_CARD_LEDE_MAX`) ends after the last sentence that fits.
@@ -10297,7 +10808,7 @@ file. A full build takes about twenty seconds.
   that is why a product window on the site is a `SiteWindow`, which is `role="img"` with a
   label. It also writes `llms.txt`, an index of the twins by group with one line each, which is the
   description in the head of the page, and `llms-full.txt`, the guides and the REST reference in
-  one file. Measured on 2026-12-22: 911 twins, an index of 90 KB and a full file of 2.2 MB.
+  one file. Measured on 2026-12-27: 1,031 twins, an index of 98 KB and a full file of 2.4 MB.
   A page that was rendered and gives no Markdown fails the build. Every public page names its twin
   in its head (`markdownAlternate`, added by `withShareMeta`). To keep a new page's twin good:
   put text in headings, paragraphs, lists and tables, keep an answer in the page when it is
@@ -10306,7 +10817,10 @@ file. A full build takes about twenty seconds.
 
 ## Not built yet
 
-In automations, a plan does not limit runs. In messages: an
+In automations, a plan does not limit runs. In inboxes: no plan has a number or a price for them,
+which is the owner's to decide, an address of ours that another mail service forwards to (Resend's
+`forwarding`) does not exist, mail from before an inbox was made is not brought in, and through the
+engine an answer arrives as a letter of its own, because it takes no complete message yet. In messages: an
 email on a topic scheduled for later with a file given as content is checked once, when it is
 accepted, while no file storage is connected (The email API, A scheduled email on a topic). Not
 built for the block editor:
@@ -10376,9 +10890,10 @@ Sending through Resend is not on this list, because it is not going to be built 
 2026-11-28): a moved domain sends from here once its records are published.
 An image of an email is kept in the format it came in, apart from what
 the editor fits before an upload (an SVG becomes a PNG, and a picture it made smaller a PNG or a
-JPEG): only the pictures of people and of workspaces are made WebP. Three methods have no place in the dashboard, because they are for
-programs and the assistant: `emails.batch`, and `templates.edit` and `broadcasts.edit`, since the
-block editor saves whole designs.
+JPEG): only the pictures of people and of workspaces are made WebP. Five methods have no place in the
+dashboard, because they are for programs and the assistant: `emails.batch`, `templates.edit` and
+`broadcasts.edit`, since the block editor saves whole designs, and `threads.reply` and
+`threads.forward`, since the composer saves a draft and sends that.
 Every other method is behind a button or a screen.
 
 Since 2026-12-12 anyone can clone the product from the public repository (Hosting, Open source),
@@ -10738,7 +11253,7 @@ folder for a file or one file's text for another's, and the test failed about th
 four with nothing wrong in the app.
 
 The app and its portable build (`build:portable`, what a server of one's own ships) have the
-same 32 routes. On a server of one's own the app names our cloud only where it links to the
+same 36 routes. On a server of one's own the app names our cloud only where it links to the
 public site (the docs, the catalog, the template gallery), for the status page, and in example
 answers of the docs panel.
 
@@ -10976,7 +11491,7 @@ exists since then:
 | The values | The envless product `opensend` (Where the values come from): `server` for the API and the admin API, `web` for the site and the admin panel, `dashboard` for the app since 2026-12-12, and `sdk` for the npm token of a release |
 | The Cloudflare token | In envless as `CLOUDFLARE_ADMIN_TOKEN` (`server`, `prod`). It is not named `CLOUDFLARE_API_TOKEN` on purpose: the deploy script runs under the same values, and a build must keep the token Workers Builds gives it. From a machine: `scripts/envless.sh server prod sh -c 'CLOUDFLARE_API_TOKEN="$CLOUDFLARE_ADMIN_TOKEN" <the wrangler command>'` |
 | The database | D1 `opensend`, every migration applied (The real database) |
-| File storage | R2 bucket `opensend-files`, bound as `FILES` at the top level of `wrangler.dashboard.jsonc`. It needs no public access and no domain of its own: the Worker serves the copies itself under `<API_URL>/v1/files/`. Since 2026-12-11 it also holds the files of received mail, under `inbound/`, which only a signed link under `/v1/downloads/` (or `/v1/inline/` for a picture) answers |
+| File storage | R2 bucket `opensend-files`, bound as `FILES` at the top level of `wrangler.dashboard.jsonc`. It needs no public access and no domain of its own: the Worker serves the copies itself under `<API_URL>/v1/files/`. Since 2026-12-11 it also holds the files of received mail, under `inbound/`, and since 2026-12-27 those of answers and drafts written in an inbox, under `inboxes/`, which only a signed link under `/v1/downloads/` (or `/v1/inline/` for a picture) answers |
 | `opensend-api` | Live since 2026-12-06 at 07:51 UTC: Workers Builds builds it from `main` (item 1 below), with `api.opensend.sh` attached, and `mcp.opensend.sh` since 2026-12-22, and its secrets from the `prod` values of envless |
 | `opensend-web` | Live since 2026-12-06. The owner made it that morning by importing the repository, and its first build put the site in it. `opensend.sh` and `www.opensend.sh` are attached to it |
 | `opensend-dashboard` | Live since 2026-12-12: the app, with `app.opensend.sh` attached (Two apps) |
@@ -11514,7 +12029,7 @@ it leaves with the platform key of the product itself. On a server of one's own 
 `MAIL_FROM` was verified by a workspace in the dashboard, and the engine, like the platform,
 only lets the workspace that holds a domain send from it. So there `platformMail` sends with
 the key of the workspace that has that domain verified (`senderKeyOf` in
-`lib/dashboard/platform-send.ts`), and with the server's own key when no workspace has it.
+`lib/dashboard/platform-mail.ts`), and with the server's own key when no workspace has it.
 Until 2026-11-30 it always used the server's own key, and a code could not be emailed through
 the engine at all (`mail_failed`).
 
@@ -12369,6 +12884,13 @@ Every dependency moved to its newest version on 2026-12-12 and 2026-12-13, at th
 request ("upgrade everything ... apply their requirements and changes"), in waves. What the next
 upgrade has to know:
 
+- Tiptap (`@tiptap/core`, `@tiptap/pm`, `@tiptap/starter-kit` and `@tiptap/extensions`, 3.35.3, MIT)
+  is in `packages/app` since 2026-12-27, for the text of an email somebody writes in an inbox. It is
+  the open-source part, which calls no service of theirs, and it loads when the composer opens. The
+  block editor of templates builds whole designs and is no place to type an answer, and a bare
+  `contenteditable` writes different HTML in every browser. React reaches it through a hook of our own
+  (`use-mail-editor.ts`) and not through `@tiptap/react`, so the four packages move together and
+  nothing else comes with them.
 - `ua-parser-js` stays on 1.x (1.0.42), the last line under the MIT licence: from 2.0 it is
   AGPL-3.0, which the product's own licence cannot take in.
 - `react-hotkeys-hook` stays on 5.1.0. From 5.2 to 5.4.0, the newest, a shortcut on a shifted
@@ -12675,7 +13197,7 @@ say why in the commit.
 | `dashboard-openings.test.ts` | A page of the dashboard that asks something as it opens which is not in its list of first reads, a list that asks what the page never reads, and early requests from a page that is loaded over and over |
 | `dashboard-fetch.test.ts` | A read that a browser would have to ask permission for first, a failed answer that is asked for twice, and a tab that is moved by a change of workspace in another one |
 | `web-separation.test.ts` | A page that brings what belongs to another one (Hosting, Two apps) |
-| `dashboard-store.test.ts` | A query that reads a whole table where an index was meant to answer it |
+| `dashboard-store.test.ts`, `dashboard-store-queries.test.ts` | A query that reads a whole table where an index was meant to answer it |
 | `dashboard-trips.test.ts`, `dashboard-crossings.test.ts` | A kept row that hides a newer one, and two changes of the same row that lose one of them |
 | `dashboard-lists-whole.test.ts`, `late-files.test.ts` | An export or an import out of order or one that goes on after a failure, and a late file that takes the page with it |
 

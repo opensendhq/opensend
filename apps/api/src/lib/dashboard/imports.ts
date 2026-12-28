@@ -54,7 +54,7 @@ const importNoteView = z.object({
 
 const importCountView = z.object({
   resource: importResource.describe(
-    'What was read: `domains`, `suppressions`, `audiences`, `contacts`, `contact_properties`, `topics`, `templates`, `broadcasts`, `webhooks`, `events`, `automations` or `api_keys`.',
+    'What was read: `domains`, `inboxes`, `suppressions`, `audiences`, `contacts`, `contact_properties`, `topics`, `templates`, `broadcasts`, `webhooks`, `events`, `automations` or `api_keys`.',
   ),
   found: z.number().int().describe('How many the other account has, as far as the import has read.'),
   created: z.number().int().describe('How many were made here.'),
@@ -138,7 +138,7 @@ export const importCreateInput = importInspectInput.extend({
     .min(1)
     .optional()
     .describe(
-      'What to bring over: any of `domains`, `suppressions`, `audiences`, `contacts`, `contact_properties`, `topics`, `templates`, `broadcasts`, `webhooks`, `events`, `automations` and `api_keys`. Without it, all of them.',
+      'What to bring over: any of `domains`, `inboxes`, `suppressions`, `audiences`, `contacts`, `contact_properties`, `topics`, `templates`, `broadcasts`, `webhooks`, `events`, `automations` and `api_keys`. Without it, all of them.',
     ),
 })
 
@@ -290,7 +290,7 @@ export const importsCreate = defineDashboardMethod({
   call: DASHBOARD_CALLS.CREATE,
   title: 'Start import',
   description:
-    'Brings a Resend account over: its domains, suppression list, segments as audiences, contacts with their properties and topics, templates, draft broadcasts, webhooks, event definitions and automations, and the names of its API keys, listed in the report for you to enroll. It runs in the background, one import at a time in a workspace, and leaves out the contacts the plan has no room for. It can be run again without making anything twice: a contact already here joins the audiences of its segments, is unsubscribed when Resend has it unsubscribed, and takes the property values and topic choices it has there, but a topic somebody left here stays left. Nothing arrives in a state that sends: an automation comes as a draft to check and publish, and one that cannot work the same way here is named and left out. The key is kept sealed only while the import runs, and an import still running a day after it started stops as `failed`.',
+    'Brings a Resend account over: its domains, inboxes with their labels and agents, suppression list, segments as audiences, contacts with their properties and topics, templates, draft broadcasts, webhooks, event definitions and automations, and the names of its API keys, listed in the report for you to enroll. It runs in the background, one import at a time in a workspace, and leaves out the contacts the plan has no room for. It can be run again without making anything twice: a contact already here joins the audiences of its segments, is unsubscribed when Resend has it unsubscribed, and takes the property values and topic choices it has there, but a topic somebody left here stays left. Nothing arrives in a state that sends: an automation comes as a draft to check and publish, and one that cannot work the same way here is named and left out. The key is kept sealed only while the import runs, and an import still running a day after it started stops as `failed`.',
   ask: 'Bring our Resend account over.',
   effect: DASHBOARD_EFFECTS.WRITE,
   hints: { openWorld: true },

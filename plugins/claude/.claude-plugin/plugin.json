@@ -1,7 +1,7 @@
 {
   "name": "opensend",
   "displayName": "OpenSend",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Send email and run an OpenSend workspace from Claude. Its tools send real email, publish templates and automations, delete data, and change API keys and members.",
   "author": {
     "name": "OpenSend",
@@ -10,7 +10,7 @@
   "homepage": "https://opensend.sh",
   "repository": "https://github.com/opensendhq/opensend",
   "license": "MIT",
-  "keywords": ["email", "transactional-email", "broadcasts", "contacts", "mcp"],
+  "keywords": ["email", "transactional-email", "shared-inbox", "broadcasts", "contacts", "mcp"],
   "icon": "./logo.png",
   "documentationUrl": "https://opensend.sh/docs/mcp",
   "supportUrl": "https://opensend.sh/support",

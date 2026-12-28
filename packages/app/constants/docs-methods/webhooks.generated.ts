@@ -14,6 +14,7 @@ export const DOCS_METHODS_WEBHOOKS: DashboardDocsMethod[] = [
     ...DOCS_SAMPLE_WEBHOOKS_CREATE,
     "call": "create",
     "scope": "webhooks:write",
+    "alsoNeeds": null,
     "tool": "webhooks_create",
     "command": "opensend webhooks create",
     "sdk": true,
@@ -60,9 +61,23 @@ export const DOCS_METHODS_WEBHOOKS: DashboardDocsMethod[] = [
           "domain.updated",
           "domain.deleted",
           "suppression.added",
-          "suppression.removed"
+          "suppression.removed",
+          "inbox.created",
+          "inbox.updated",
+          "inbox.deleted",
+          "inbox.thread.created",
+          "inbox.thread.folder.updated",
+          "inbox.thread.labels.updated",
+          "inbox.thread.assigned",
+          "inbox.thread.unassigned",
+          "inbox.email.received",
+          "inbox.email.sent",
+          "inbox.draft.created",
+          "inbox.draft.updated",
+          "inbox.draft.deleted",
+          "inbox.draft.sent"
         ],
-        "note": "Default: `[\"email.sent\",\"email.delivered\",\"email.delayed\",\"email.bounced\",\"email.opened\",\"email.clicked\",\"email.complained\",\"email.failed\",\"email.received\",\"email.scheduled\",\"email.canceled\",\"automation.entered\",\"automation.finished\",\"automation.step\",\"contact.created\",\"contact.updated\",\"contact.deleted\",\"contact.topics.updated\",\"topic.created\",\"topic.updated\",\"topic.deleted\",\"domain.created\",\"domain.updated\",\"domain.deleted\",\"suppression.added\",\"suppression.removed\"]`."
+        "note": "Default: `[\"email.sent\",\"email.delivered\",\"email.delayed\",\"email.bounced\",\"email.opened\",\"email.clicked\",\"email.complained\",\"email.failed\",\"email.received\",\"email.scheduled\",\"email.canceled\",\"automation.entered\",\"automation.finished\",\"automation.step\",\"contact.created\",\"contact.updated\",\"contact.deleted\",\"contact.topics.updated\",\"topic.created\",\"topic.updated\",\"topic.deleted\",\"domain.created\",\"domain.updated\",\"domain.deleted\",\"suppression.added\",\"suppression.removed\",\"inbox.created\",\"inbox.updated\",\"inbox.deleted\",\"inbox.thread.created\",\"inbox.thread.folder.updated\",\"inbox.thread.labels.updated\",\"inbox.thread.assigned\",\"inbox.thread.unassigned\",\"inbox.email.received\",\"inbox.email.sent\",\"inbox.draft.created\",\"inbox.draft.updated\",\"inbox.draft.deleted\",\"inbox.draft.sent\"]`."
       },
       {
         "path": "format",
@@ -137,7 +152,21 @@ export const DOCS_METHODS_WEBHOOKS: DashboardDocsMethod[] = [
           "domain.updated",
           "domain.deleted",
           "suppression.added",
-          "suppression.removed"
+          "suppression.removed",
+          "inbox.created",
+          "inbox.updated",
+          "inbox.deleted",
+          "inbox.thread.created",
+          "inbox.thread.folder.updated",
+          "inbox.thread.labels.updated",
+          "inbox.thread.assigned",
+          "inbox.thread.unassigned",
+          "inbox.email.received",
+          "inbox.email.sent",
+          "inbox.draft.created",
+          "inbox.draft.updated",
+          "inbox.draft.deleted",
+          "inbox.draft.sent"
         ]
       },
       {
@@ -196,6 +225,7 @@ export const DOCS_METHODS_WEBHOOKS: DashboardDocsMethod[] = [
     ...DOCS_SAMPLE_WEBHOOKS_LIST,
     "call": "list",
     "scope": "webhooks:read",
+    "alsoNeeds": null,
     "tool": "webhooks_list",
     "command": "opensend webhooks list",
     "sdk": true,
@@ -321,7 +351,21 @@ export const DOCS_METHODS_WEBHOOKS: DashboardDocsMethod[] = [
           "domain.updated",
           "domain.deleted",
           "suppression.added",
-          "suppression.removed"
+          "suppression.removed",
+          "inbox.created",
+          "inbox.updated",
+          "inbox.deleted",
+          "inbox.thread.created",
+          "inbox.thread.folder.updated",
+          "inbox.thread.labels.updated",
+          "inbox.thread.assigned",
+          "inbox.thread.unassigned",
+          "inbox.email.received",
+          "inbox.email.sent",
+          "inbox.draft.created",
+          "inbox.draft.updated",
+          "inbox.draft.deleted",
+          "inbox.draft.sent"
         ]
       },
       {
@@ -387,6 +431,7 @@ export const DOCS_METHODS_WEBHOOKS: DashboardDocsMethod[] = [
     ...DOCS_SAMPLE_WEBHOOKS_UPDATE,
     "call": "update",
     "scope": "webhooks:write",
+    "alsoNeeds": null,
     "tool": "webhooks_update",
     "command": "opensend webhooks update",
     "sdk": true,
@@ -441,7 +486,21 @@ export const DOCS_METHODS_WEBHOOKS: DashboardDocsMethod[] = [
           "domain.updated",
           "domain.deleted",
           "suppression.added",
-          "suppression.removed"
+          "suppression.removed",
+          "inbox.created",
+          "inbox.updated",
+          "inbox.deleted",
+          "inbox.thread.created",
+          "inbox.thread.folder.updated",
+          "inbox.thread.labels.updated",
+          "inbox.thread.assigned",
+          "inbox.thread.unassigned",
+          "inbox.email.received",
+          "inbox.email.sent",
+          "inbox.draft.created",
+          "inbox.draft.updated",
+          "inbox.draft.deleted",
+          "inbox.draft.sent"
         ]
       },
       {
@@ -521,7 +580,21 @@ export const DOCS_METHODS_WEBHOOKS: DashboardDocsMethod[] = [
           "domain.updated",
           "domain.deleted",
           "suppression.added",
-          "suppression.removed"
+          "suppression.removed",
+          "inbox.created",
+          "inbox.updated",
+          "inbox.deleted",
+          "inbox.thread.created",
+          "inbox.thread.folder.updated",
+          "inbox.thread.labels.updated",
+          "inbox.thread.assigned",
+          "inbox.thread.unassigned",
+          "inbox.email.received",
+          "inbox.email.sent",
+          "inbox.draft.created",
+          "inbox.draft.updated",
+          "inbox.draft.deleted",
+          "inbox.draft.sent"
         ]
       },
       {
@@ -573,6 +646,7 @@ export const DOCS_METHODS_WEBHOOKS: DashboardDocsMethod[] = [
     ...DOCS_SAMPLE_WEBHOOKS_REMOVE,
     "call": "remove",
     "scope": "webhooks:write",
+    "alsoNeeds": null,
     "tool": "webhooks_remove",
     "command": "opensend webhooks remove",
     "sdk": true,
@@ -637,7 +711,14 @@ export const DOCS_METHODS_WEBHOOKS: DashboardDocsMethod[] = [
           "dns_connection",
           "dns_connection_start",
           "domain_dns",
-          "domain_publish"
+          "domain_publish",
+          "inbox",
+          "inbox_label",
+          "thread",
+          "thread_email",
+          "note",
+          "draft",
+          "draft_text"
         ]
       },
       {
@@ -660,6 +741,7 @@ export const DOCS_METHODS_WEBHOOKS: DashboardDocsMethod[] = [
     ...DOCS_SAMPLE_WEBHOOKS_TEST,
     "call": "test",
     "scope": "webhooks:write",
+    "alsoNeeds": null,
     "tool": "webhooks_test",
     "command": "opensend webhooks test",
     "sdk": true,
@@ -729,7 +811,21 @@ export const DOCS_METHODS_WEBHOOKS: DashboardDocsMethod[] = [
           "domain.updated",
           "domain.deleted",
           "suppression.added",
-          "suppression.removed"
+          "suppression.removed",
+          "inbox.created",
+          "inbox.updated",
+          "inbox.deleted",
+          "inbox.thread.created",
+          "inbox.thread.folder.updated",
+          "inbox.thread.labels.updated",
+          "inbox.thread.assigned",
+          "inbox.thread.unassigned",
+          "inbox.email.received",
+          "inbox.email.sent",
+          "inbox.draft.created",
+          "inbox.draft.updated",
+          "inbox.draft.deleted",
+          "inbox.draft.sent"
         ]
       },
       {
@@ -785,6 +881,7 @@ export const DOCS_METHODS_WEBHOOKS: DashboardDocsMethod[] = [
     ...DOCS_SAMPLE_WEBHOOKS_DELIVERIES,
     "call": "deliveries",
     "scope": "webhooks:read",
+    "alsoNeeds": null,
     "tool": "webhooks_deliveries",
     "command": "opensend webhooks deliveries",
     "sdk": true,
@@ -907,7 +1004,21 @@ export const DOCS_METHODS_WEBHOOKS: DashboardDocsMethod[] = [
           "domain.updated",
           "domain.deleted",
           "suppression.added",
-          "suppression.removed"
+          "suppression.removed",
+          "inbox.created",
+          "inbox.updated",
+          "inbox.deleted",
+          "inbox.thread.created",
+          "inbox.thread.folder.updated",
+          "inbox.thread.labels.updated",
+          "inbox.thread.assigned",
+          "inbox.thread.unassigned",
+          "inbox.email.received",
+          "inbox.email.sent",
+          "inbox.draft.created",
+          "inbox.draft.updated",
+          "inbox.draft.deleted",
+          "inbox.draft.sent"
         ]
       },
       {
@@ -977,6 +1088,7 @@ export const DOCS_METHODS_WEBHOOKS: DashboardDocsMethod[] = [
     ...DOCS_SAMPLE_WEBHOOKS_REDELIVER,
     "call": "redeliver",
     "scope": "webhooks:write",
+    "alsoNeeds": null,
     "tool": "webhooks_redeliver",
     "command": "opensend webhooks redeliver",
     "sdk": true,
@@ -1054,7 +1166,21 @@ export const DOCS_METHODS_WEBHOOKS: DashboardDocsMethod[] = [
           "domain.updated",
           "domain.deleted",
           "suppression.added",
-          "suppression.removed"
+          "suppression.removed",
+          "inbox.created",
+          "inbox.updated",
+          "inbox.deleted",
+          "inbox.thread.created",
+          "inbox.thread.folder.updated",
+          "inbox.thread.labels.updated",
+          "inbox.thread.assigned",
+          "inbox.thread.unassigned",
+          "inbox.email.received",
+          "inbox.email.sent",
+          "inbox.draft.created",
+          "inbox.draft.updated",
+          "inbox.draft.deleted",
+          "inbox.draft.sent"
         ]
       },
       {

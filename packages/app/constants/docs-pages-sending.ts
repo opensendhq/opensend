@@ -97,8 +97,9 @@ export const DOCS_PAGE_SENDING: DocsPage = {
         docsList(
           `\`to\`, \`cc\` and \`bcc\` each take one address or a list. One email goes to at most ${DASHBOARD_RECIPIENTS_MAX} addresses, counting all three together.`,
           '`replyTo` is where a reply goes when it should not go to the sender. Without it the email gets the reply address of its template, then the default of the workspace, which you set in the settings of the workspace or with `workspace.update`.',
-          `\`headers\` adds up to ${DASHBOARD_EMAIL_HEADERS_MAX} headers of your own. The ones the platform writes itself are refused.`,
+          `\`headers\` adds up to ${DASHBOARD_EMAIL_HEADERS_MAX} headers of your own. The ones the platform writes itself are refused. \`In-Reply-To\` and \`References\` put an answer in the conversation it belongs to, as <receiving>Receiving email</receiving> shows. With more than about 7 MB of files, or a file given by \`path\`, the email leaves without these two.`,
           `\`tags\` are up to ${DASHBOARD_EMAIL_TAGS_MAX} labels of your own, such as \`{ "category": "receipt" }\`. They come back on the email and in every webhook about it. A name and a value are each 1 to 256 letters, digits, \`_\` or \`-\`.`,
+          'An email from the address of one of your <inboxes>inboxes</inboxes> is listed there too, in the thread it answers or as a new one.',
           'An email sent with a test key, or only to test addresses, goes to the <sandbox>sandbox</sandbox>: it reaches nobody, and what happens to it is simulated.',
         ),
         docsText(
@@ -119,7 +120,7 @@ export const DOCS_PAGE_SENDING: DocsPage = {
           'To show a picture inside the HTML, give its file a `contentId` and name it there as `cid:` and that id, as `<img src="cid:logo">` does above. The file then travels inside the message, where mail apps show it in place. A content id is letters, digits and `. _ - + = $ @`, 128 at most, and two files of one email cannot share one.',
         ),
         docsText(
-          'The email the API keeps lists the name, type, size and content id of each file. The content of a file is not kept after sending.',
+          'The email the API keeps lists the name, type, size and content id of each file. The content of a file is not kept after sending. An email written in an <inboxes>inbox</inboxes> is the exception and keeps its files.',
         ),
       ],
     },

@@ -31,16 +31,19 @@ import {
   DASHBOARD_REFUSALS,
   DASHBOARD_WEBHOOK_EVENTS,
 } from '#api/constants/dashboard-sets'
+import { afterwards } from '#api/lib/dashboard/afterwards'
 import { heldNoted } from '#api/lib/dashboard/automation-cap'
 import { emailEventOf, recipientsOf } from '#api/lib/dashboard/email-shape'
 import { topicApplied } from '#api/lib/dashboard/email-topic'
 import { dashboardErrorOf } from '#api/lib/dashboard/errors'
 import { handOver } from '#api/lib/dashboard/hand-over'
+import { sentJoined } from '#api/lib/dashboard/inbox-join'
 import { countMetric } from '#api/lib/dashboard/metrics'
 import { uncountEmail } from '#api/lib/dashboard/plan-usage'
 import { movedOnAt } from '#api/lib/dashboard/row-text'
 import { sandboxDrawn, settleSandboxEmails } from '#api/lib/dashboard/sandbox'
 import { senderAwaited, senderVerified } from '#api/lib/dashboard/sender'
+import { tellerFrom } from '#api/lib/dashboard/teller'
 import { handBack, takeTurns } from '#api/lib/dashboard/turns'
 import { emitWebhookEvent } from '#api/lib/dashboard/webhook-delivery'
 import { createLog } from '#api/lib/log'
@@ -430,6 +433,7 @@ const heldSent = async (
     await holdRemoved(store, ports, hold)
     return null
   }
+  await afterwards(undefined, 'held_joined', () => sentJoined(tellerFrom(store, ports), email))
   return heldSettled(store, ports, email, hold, now)
 }
 

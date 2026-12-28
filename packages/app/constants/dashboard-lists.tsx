@@ -5,6 +5,7 @@ import {
   Layout,
   ListMagnifyingGlass,
   Megaphone,
+  Tray,
   TreeStructure,
   UsersThree,
   WebhooksLogo,
@@ -30,6 +31,11 @@ export const DASHBOARD_BLANKS: Partial<Record<DashboardScreen, DashboardBlank>> 
     icon: EnvelopeSimple,
     title: () => m['dashboard.lists.blanks.emails.title'](),
     description: () => m['dashboard.lists.blanks.emails.description'](),
+  },
+  [DASHBOARD_SCREENS.INBOXES]: {
+    icon: Tray,
+    title: () => m['dashboard.lists.blanks.inboxes.title'](),
+    description: () => m['dashboard.lists.blanks.inboxes.description'](),
   },
   [DASHBOARD_SCREENS.BROADCASTS]: {
     icon: Megaphone,

@@ -25,6 +25,8 @@ import {
   DASHBOARD_HEX_COLOR,
   DASHBOARD_MESSAGE_MAX,
 } from '#api/constants/dashboard-defaults'
+import { DASHBOARD_SENDER_CHECKS } from '#api/constants/dashboard-inbound'
+import { DASHBOARD_PAGE_TEXT } from '#api/constants/dashboard-surfaces'
 import { TIME_RANGES } from '#api/constants/ranges'
 import { z, type ZodTypeAny } from 'zod'
 
@@ -36,35 +38,47 @@ export const dashboardTime = z.string()
 
 export const byId = z.object({ id: dashboardId.describe('The id of the item.') })
 
+export const emailThreadId = z
+  .string()
+  .nullable()
+  .describe('The id of the thread the email is in, or `null` when no inbox has it.')
+
+export const senderCheckField = z
+  .nativeEnum({ ...DASHBOARD_SENDER_CHECKS })
+  .nullable()
+  .describe(
+    'Whether the address in `from` really sent it: `verified` when its domain vouches for the email, `failed` when the email breaks the rules of that domain, `unknown` when the domain says neither. `null` when nobody checked, and for mail you sent.',
+  )
+
 export const pageInput = z.object({
   q: z
     .string()
     .trim()
     .max(DASHBOARD_SEARCH_MAX)
     .optional()
-    .describe('Text to search for. Only items that contain it are returned.'),
+    .describe(DASHBOARD_PAGE_TEXT.Q),
   limit: z.coerce
     .number<number>()
     .int()
     .min(1)
     .max(DASHBOARD_PAGE_SIZE_MAX)
     .default(DASHBOARD_PAGE_SIZE)
-    .describe('How many items to return, from 1 to 100. Without it you get 25.'),
+    .describe(DASHBOARD_PAGE_TEXT.LIMIT),
   offset: z.coerce
     .number<number>()
     .int()
     .min(0)
     .default(0)
-    .describe('How many items to skip. Use it with `limit` to read the next page.'),
+    .describe(DASHBOARD_PAGE_TEXT.OFFSET),
   after: dashboardId
     .optional()
     .describe(
-      'The id of the last item you have. The answer starts with the item that follows it, which reads a long list without skipping or repeating when it changes meanwhile.',
+      DASHBOARD_PAGE_TEXT.AFTER,
     ),
   before: dashboardId
     .optional()
     .describe(
-      'The id of the first item you have. The answer ends with the item just before it. Give this or `after`, not both.',
+      DASHBOARD_PAGE_TEXT.BEFORE,
     ),
 })
 
@@ -73,18 +87,18 @@ export const windowInput = z.object({
     .nativeEnum({ ...TIME_RANGES })
     .optional()
     .describe(
-      'The period to look at, up to now: `today` is this hour and the 23 before it, and `week`, `month` and `year` are the last 7, 30 and 365 days in UTC, counting today. `custom` runs from `from` to `to`, and `all` or no value has no limit in time.',
+      DASHBOARD_PAGE_TEXT.RANGE,
     ),
   from: z
     .string()
     .trim()
     .optional()
-    .describe('The first day of a `custom` period, as a date such as `2026-11-01`.'),
+    .describe(DASHBOARD_PAGE_TEXT.FROM),
   to: z
     .string()
     .trim()
     .optional()
-    .describe('The last day of a `custom` period, as a date such as `2026-11-30`.'),
+    .describe(DASHBOARD_PAGE_TEXT.TO),
 })
 
 export const listOf = <Item extends ZodTypeAny>(item: Item) =>
@@ -142,7 +156,7 @@ export const domainView = z.object({
   status: z
     .nativeEnum({ ...DASHBOARD_DOMAIN_STATUSES })
     .describe(
-      'Where verification stands: `pending` until every record is found, `verified` after that, `failed` when a record is wrong.',
+      'Where verification stands: `pending` until the records for sending are found, `verified` once the domain can send, `failed` when the platform refused it.',
     ),
   region: z
     .nativeEnum({ ...DASHBOARD_REGIONS })

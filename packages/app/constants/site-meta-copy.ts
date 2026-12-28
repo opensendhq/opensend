@@ -107,6 +107,10 @@ export const SITE_META_COPY: Record<string, SiteMetaCopy> = {
     title: () => m['site.meta.inboundTitle'](),
     description: () => m['site.meta.inbound']({ product: PRODUCT_NAME }),
   },
+  [feature('inboxes')]: {
+    title: () => m['site.meta.inboxesTitle'](),
+    description: () => m['site.meta.inboxes']({ product: PRODUCT_NAME }),
+  },
   [feature('cli')]: {
     title: () => m['site.meta.commandLineTitle'](),
     description: () => m['site.meta.commandLine']({ product: PRODUCT_NAME }),

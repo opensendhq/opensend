@@ -24,7 +24,7 @@ import type { OpenSendFieldKind } from '@open-send/sdk/types/types/methods'
 
 export const CLI_BIN: string = PRODUCT_SLUG
 
-export const CLI_VERSION: string = '1.5.0'
+export const CLI_VERSION: string = '1.6.0'
 
 export const CLI_AGENT: string = `${PRODUCT_SLUG}-cli/${CLI_VERSION}`
 

@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "opensend",
   "version": "1.0.0",
-  "description": "Send email and run your OpenSend workspace: emails, broadcasts, contacts, templates, automations, domains and delivery numbers.",
+  "description": "Send email and run your OpenSend workspace: emails, shared inboxes, broadcasts, contacts, templates, automations, domains and delivery numbers.",
   "author": {
     "name": "OpenSend",
     "email": "support@opensend.sh",
@@ -11,18 +11,19 @@
   "homepage": "https://opensend.sh/docs/mcp",
   "repository": "https://github.com/opensendhq/opensend",
   "license": "MIT",
-  "keywords": ["email", "transactional email", "broadcasts", "contacts", "deliverability"],
+  "keywords": ["email", "transactional email", "shared inbox", "broadcasts", "contacts", "deliverability"],
   "extensions": {
     "com.openai": {
       "interface": {
         "displayName": "OpenSend",
         "shortDescription": "Send and track email",
-        "longDescription": "OpenSend is an email platform for sending, receiving and tracking email from your own domain. This plugin works in the OpenSend workspace you choose when you sign in.\n\nWhat it reads: your emails and what happened to each one, broadcasts, audiences and contacts, templates, automations and their runs, domains and their DNS records, delivery numbers, received mail and its files, the suppression list, webhooks, the request log, and the names and addresses of the people in your workspace.\n\nWhat it does: it sends real email to real people. That can be one email, a batch of up to 100, a test, or a broadcast to a whole audience, now or at a set time. It writes and publishes templates and automations, and a published automation goes on sending by itself. It adds, changes and deletes contacts, audiences, topics and domains, writes the DNS records of a domain at a DNS provider you connected, and deletes received mail. An email that was sent cannot be taken back, and most of what is deleted does not come back. Tools that change something are marked, so ChatGPT can ask you first.\n\nWhat it does not do: it makes and shows no API keys, takes no keys of other services, adds nobody to your workspace, buys nothing and changes no plan. No tool overrides an opt-out: a broadcast skips everyone who unsubscribed, and a tool cannot switch that off for an automation or subscribe people again in bulk.\n\nYou sign in with your OpenSend account and choose the workspace and what ChatGPT may do: everything, or send email only. You can end the access at any time on the API keys page in OpenSend. An OpenSend account is required, and sending needs a domain you have verified.",
+        "longDescription": "OpenSend is an email platform for sending, receiving and tracking email from your own domain. This plugin works in the OpenSend workspace you choose when you sign in.\n\nWhat it reads: your emails and what happened to each one, shared inboxes with their threads, notes and drafts, broadcasts, audiences and contacts, templates, automations and their runs, domains and their DNS records, delivery numbers, received mail and its files, the suppression list, webhooks, the request log, and the names and addresses of the people in your workspace.\n\nWhat it does: it sends real email to real people. That can be one email, a batch of up to 100, a test, an answer, a forward or a draft from a shared inbox, or a broadcast to a whole audience, now or at a set time. It sorts the threads of a shared inbox and writes notes and drafts there, and it can turn on the agent of an inbox: a language model that reads new mail, labels, assigns and moves threads as you allow, and writes drafts, but sends nothing. It writes and publishes templates and automations, and a published automation goes on sending by itself. It adds, changes and deletes contacts, audiences, topics and domains, writes the DNS records of a domain at a DNS provider you connected, and deletes received mail and shared inboxes. An email that was sent cannot be taken back, and most of what is deleted does not come back. Tools that change something are marked, so ChatGPT can ask you first.\n\nWhat it does not do: it makes and shows no API keys, takes no keys of other services, adds nobody to your workspace, buys nothing and changes no plan. No tool overrides an opt-out: a broadcast skips everyone who unsubscribed, and a tool cannot switch that off for an automation or subscribe people again in bulk.\n\nYou sign in with your OpenSend account and choose the workspace and what ChatGPT may do: everything, or send email only. You can end the access at any time on the API keys page in OpenSend. An OpenSend account is required, and sending needs a domain you have verified.",
         "developerName": "OpenSend",
         "category": "Communication",
         "capabilities": [
           "Send one email, a batch or a broadcast",
           "See what happened to an email, and why",
+          "Sort and answer the mail of a shared inbox",
           "Manage contacts and audiences",
           "Write and publish templates",
           "Build automations and follow their runs",
@@ -95,7 +96,7 @@
         "commerce_description": "The plugin sells nothing and takes no payments. It works in the workspace of an existing OpenSend account."
       },
       "publication": {
-        "release_notes": "First release. Send and track email, write broadcasts, templates and automations, and manage contacts, audiences and domains in an OpenSend workspace."
+        "release_notes": "First release. Send and track email, sort and answer the mail of shared inboxes, write broadcasts, templates and automations, and manage contacts, audiences and domains in an OpenSend workspace."
       }
     }
   }

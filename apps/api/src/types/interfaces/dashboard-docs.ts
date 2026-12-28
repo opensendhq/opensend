@@ -39,6 +39,7 @@ export interface DashboardDocsMethodSummary {
   verb: string
   path: string
   scope: string
+  alsoNeeds: string | null
   effect: string
   tool: string | null
   command: string | null
@@ -114,6 +115,7 @@ export interface DashboardDocsSdkFacts {
   timeoutSeconds: number
   toleranceSeconds: number
   signatureHeader: string
+  keyed: string[]
   codes: DashboardDocsSdkCode[]
 }
 
@@ -355,4 +357,12 @@ export interface DashboardDocsRendered {
 export interface DashboardDocsLimit {
   text: string
   values: Array<string | number>
+}
+
+export interface DashboardDocsContactForm {
+  from: string
+  to: string
+  replyTo: string
+  subject: string
+  text: string
 }

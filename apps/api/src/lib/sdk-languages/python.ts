@@ -489,7 +489,7 @@ const constantsFile = (model: SdkModel): string =>
 const initFile = (): string =>
   [
     ...pythonDocstring(
-      `${PRODUCT_NAME} for Python.\n\nSend and receive email, and manage broadcasts, contacts, templates, automations and webhooks, with one typed call for every method an API key may call.`,
+      `${PRODUCT_NAME} for Python.\n\nSend and receive email, and manage inboxes, broadcasts, contacts, templates, automations and webhooks, with one typed call for every method an API key may call.`,
       '',
     ),
     '',

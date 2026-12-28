@@ -30,6 +30,13 @@ import type {
 } from '#api/types/interfaces/dashboard'
 import type { DashboardChatRow } from '#api/types/interfaces/dashboard-ask'
 import type { DashboardImageRow } from '#api/types/interfaces/dashboard-images'
+import type {
+  DashboardInboxDraftRow,
+  DashboardInboxEmailRow,
+  DashboardInboxNoteRow,
+  DashboardInboxRow,
+  DashboardInboxThreadRow,
+} from '#api/types/interfaces/dashboard-inboxes'
 import type { DashboardOauthGrantRow } from '#api/types/interfaces/dashboard-oauth'
 import type { DashboardNoticeRow } from '#api/types/interfaces/dashboard-notices'
 import type { DashboardTwoFactorRow } from '#api/types/interfaces/dashboard-two-factor'
@@ -124,6 +131,11 @@ export type DashboardRows = {
   held_emails: DashboardHeldEmailRow
   system_mails: DashboardSystemMailRow
   system_mail_events: DashboardSystemMailEventRow
+  inboxes: DashboardInboxRow
+  inbox_threads: DashboardInboxThreadRow
+  inbox_emails: DashboardInboxEmailRow
+  inbox_drafts: DashboardInboxDraftRow
+  inbox_notes: DashboardInboxNoteRow
 }
 
 export type DashboardHonoEnv = {

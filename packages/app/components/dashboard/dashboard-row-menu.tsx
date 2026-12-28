@@ -11,6 +11,7 @@ export function DashboardRowMenu({ label, actions }: DashboardRowMenuProps) {
           key={action.id}
           icon={action.icon}
           label={action.label}
+          keys={action.keys}
           reason={action.reason}
           variant={action.destructive ? DROPDOWN_MENU_ITEM_VARIANTS.DESTRUCTIVE : undefined}
           onSelect={action.onSelect}

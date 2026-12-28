@@ -87,7 +87,7 @@ export const DOCS_PAGE_WEBHOOKS: DocsPage = {
       title: 'Add an endpoint',
       blocks: [
         docsText(
-          'Give a public `https://` address that takes a POST, and the events you want. Without `events` the endpoint gets every event. `format` is `native`, which this page describes, or `resend`, the headers, the signature and the body an endpoint built for Resend reads: <resend>Coming from Resend</resend> has more. An IP address, `localhost` and private names are refused with `webhook_url`.',
+          'Give a public `https://` address that takes a POST, and the events you want. Without `events` the endpoint gets every event there is on the day you make it. `format` is `native`, which this page describes, or `resend`, the headers, the signature and the body an endpoint built for Resend reads: <resend>Coming from Resend</resend> has more. An IP address, `localhost` and private names are refused with `webhook_url`.',
         ),
         docsText(
           `One event goes to at most ${DASHBOARD_WEBHOOK_TOLD_MAX} endpoints: the newest that asked for it.`,
@@ -111,7 +111,7 @@ export const DOCS_PAGE_WEBHOOKS: DocsPage = {
           `\`${DASHBOARD_WEBHOOK_DELIVERY_HEADER}\`: the id of this delivery. It is the same on every retry, so use it to ignore a repeat.`,
         ),
         docsText(
-          'The body has the id of the event, its `type`, when it happened, and `data`. For an email event `data` holds the id of the email, its sender, recipients, subject and tags, a `detail`, when it was made, its `templateId` and `broadcastId`, and its `mode`. `email.received` holds the received email instead. For a contact, a topic or a domain event it is the contact, the topic or the domain as `contacts.get`, `topics.get` and `domains.get` answer it, and for a suppression event the entry as `suppressions.list` answers it.',
+          'The body has the id of the event, its `type`, when it happened, and `data`. For an email event `data` holds the id of the email, its sender, recipients, subject and tags, a `detail`, when it was made, its `templateId` and `broadcastId`, and its `mode`. `email.received` holds the received email instead. For a contact, a topic or a domain event it is the contact, the topic or the domain as `contacts.get`, `topics.get` and `domains.get` answer it, and for a suppression event the entry as `suppressions.list` answers it. What an inbox event holds is described below, under Inboxes.',
         ),
         docsCode(DOCS_JSON, JSON.stringify(JSON.parse(DOCS_INDEX.delivery.body), null, 2)),
       ],
@@ -206,7 +206,22 @@ export const DOCS_PAGE_WEBHOOKS: DocsPage = {
           '`suppression.added`: an address is put on the suppression list, by you or after a bounce or a complaint. The platform keeps the list and says so a moment later.',
           '`suppression.removed`: you take an address off the list, with `suppressions.remove` or in the dashboard. An address that complained cannot be taken off.',
           "In the `resend` format a domain is `{ id, name, status, created_at, region, capabilities, records }`, each record `{ record, name, type, ttl, status, value, priority }`, and an entry of the list `{ id, email, origin, source_id, created_at }`, where `origin` is `bounce`, `complaint` or `manual` and `source_id` is always `null`.",
-          "Resend also has `inbox.*` events, for its shared inbox. There is no shared inbox here, so they are not sent.",
+        ),
+      ],
+    },
+    {
+      id: 'inboxes',
+      title: 'Inboxes',
+      blocks: [
+        docsText(
+          'More events follow your inboxes: the inbox itself, its threads, its emails and its drafts. <inboxes>Inboxes</inboxes> lists each with when it is sent, and shows the data of one.',
+        ),
+        docsList(
+          '`data` names what the event is about by its ids, as `inboxId`, `threadId`, `emailId` and `draftId`, with the inbox, the thread, the email or the draft beside them as its list shows it. The text of an email is not in it: read that with `threads.emails` or `drafts.get`.',
+          '`data.source` says who caused it: `dashboard`, `api`, `agent` or `system`. So a program can leave out what it did itself.',
+          'An email that arrives in an inbox tells both `email.received` and `inbox.email.received`. One that leaves from it tells `inbox.email.sent` beside the events of any email you send. Ask for the one your code needs.',
+          "In the `resend` format they come in Resend's own shape, with `inbox_id`, `thread_id`, `email_id` and `draft_id`.",
+          'An endpoint you made before these events existed keeps its list. Add them with `webhooks.update`, or with Change events in the dashboard.',
         ),
       ],
     },

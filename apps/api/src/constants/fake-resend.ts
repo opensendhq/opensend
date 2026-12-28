@@ -177,7 +177,13 @@ export const FAKE_RESEND_ACCOUNT: FakeResendAccount = {
       id: '4dd369bc-aa82-4ff3-97de-000000000001',
       endpoint: 'https://hooks.example.com/resend',
       status: 'enabled',
-      events: ['email.sent', 'email.bounced', 'contact.created', 'inbox.email.received'],
+      events: [
+        'email.sent',
+        'email.bounced',
+        'contact.created',
+        'inbox.email.received',
+        'inbox.painted',
+      ],
       signing_secret: FAKE_RESEND_HOOK_SECRET,
     },
     {
@@ -462,6 +468,37 @@ export const FAKE_RESEND_ACCOUNT: FakeResendAccount = {
       schema: { plan: 'string' },
       created_at: '2026-11-11 13:00:00.000000+00',
       updated_at: '2026-11-11 13:00:00.000000+00',
+    },
+  ],
+  inboxes: [
+    {
+      id: 'b3e2b2b6-3f0e-4c8e-9ad3-2f43a1e2c7f1',
+      name: 'Customer Support',
+      email_address: 'support@mail.example.com',
+      from_name: 'Acme Support',
+      labels: [
+        { id: '7c9e6679-7425-40de-944b-e07fc1f90ae7', name: 'Billing', color: '#2563eb' },
+        { id: '7c9e6679-7425-40de-944b-e07fc1f90ae8', name: 'Bug', color: '#DC2626' },
+      ],
+      agent: {
+        id: 'b3e2b2b6-3f0e-4c8e-9ad3-2f43a1e2c7f1',
+        instructions: 'Label every question about an invoice Billing and draft a short answer.',
+        tone: 'concise_casual',
+        actions: ['add_labels', 'draft_reply'],
+      },
+    },
+    {
+      id: 'b3e2b2b6-3f0e-4c8e-9ad3-2f43a1e2c7f2',
+      name: null,
+      email_address: 'Hello@acme.dev',
+      from_name: null,
+      labels: [],
+      agent: {
+        id: 'b3e2b2b6-3f0e-4c8e-9ad3-2f43a1e2c7f2',
+        instructions: null,
+        tone: null,
+        actions: [],
+      },
     },
   ],
 }

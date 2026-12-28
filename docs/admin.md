@@ -263,12 +263,14 @@ ever part of a statement, and a filter that names a field picks it from a fixed 
 | `dashboard_rows`, `domains` and `inbound` | a domain whole: its name, state, region, tracking, the platform's ids, DNS records and events; of received mail the sender and its name, the address it went to, the subject, whether it is spam, its size, whether it was cut short, how many files it carried and its domain |
 
 What no answer holds: a session token, a provider's tokens, a password hash, an API key or its
-hash, a webhook's secret, the content of a file of any mail (the product keeps one only while an email with a topic waits for its time to be sent, and then deletes it), the text,
-HTML and files of received mail and their links, a contact, a template, a chat, as rows of their
-own. Two pages hold such things all the same. The page of one sent email holds that email, and the
-page of one event of activity (`GET /activity/:id`) holds the values a person gave when they did
-something: a contact they added, a template they saved, an email they sent, with its body, each text
-cut at 2,000 characters and every value named like a secret hidden (`docs/dashboard.md`, Activity).
+hash, a webhook's secret, the content of a file of any mail (of what was sent the product keeps one only while an email with a topic waits for its time, and the files of drafts and answers written in an inbox), the text,
+HTML and files of received mail and their links, an inbox with its threads, notes and drafts, a
+contact, a template, a chat, as rows of their own. Two pages hold such things all the same. The page of
+one sent email holds that email, which for a forward from an inbox is the received email it sent on, and
+the page of one event of activity (`GET /activity/:id`) holds the values a person gave when they did
+something: a contact they added, a template they saved, a draft or a note they wrote in an inbox, an
+email they sent, with its body, each text cut at 2,000 characters and every value named like a secret
+hidden (`docs/dashboard.md`, Activity).
 Outside those two no answer holds a mail's body, headers, tags or the addresses it was copied or
 blind-copied to. `test/admin-data.test.ts` plants each of those in the database and reads
 every route for them, and `test/admin-edits.test.ts` does the same for the list of emails. The

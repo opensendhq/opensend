@@ -1,7 +1,4 @@
-import {
-  DASHBOARD_AUTH_ON,
-  DASHBOARD_DOMAIN_NAME_FIELD,
-} from '#api/constants/dashboard'
+import { DASHBOARD_LOG_SCOPE } from '#api/constants/dashboard'
 import {
   DASHBOARD_PLATFORM_ALONE_KEY,
   DASHBOARD_PLATFORM_BROADCAST_STREAM,
@@ -19,37 +16,39 @@ import {
   DASHBOARD_SEND_KEY_JOIN,
 } from '#api/constants/dashboard-emails'
 import {
-  DASHBOARD_COLLECTIONS,
-  DASHBOARD_DOMAIN_STATUSES,
-  DASHBOARD_EMAIL_STATUSES,
-} from '#api/constants/dashboard-sets'
-import { platformFailureOf, platformUnreachable } from '#api/lib/dashboard/platform'
-import { senderDomainName } from '#api/lib/dashboard/sender'
+  DASHBOARD_RAW_KEY,
+  DASHBOARD_RAW_LANES,
+  DASHBOARD_RAW_MISSING_STATUSES,
+} from '#api/constants/dashboard-raw'
+import { DASHBOARD_EMAIL_STATUSES } from '#api/constants/dashboard-sets'
+import { inLanes } from '#api/lib/dashboard/lanes'
+import {
+  platformFailureOf,
+  platformRefusal,
+  platformUnreachable,
+} from '#api/lib/dashboard/platform'
+import { joinsThread, rawLetterOf } from '#api/lib/dashboard/raw-letter'
+import { createLog } from '#api/lib/log'
 import type {
   DashboardEmailFile,
   DashboardEmailRow,
-  DashboardEnv,
   DashboardOutgoing,
   DashboardSchedulingPort,
   DashboardSendTracking,
-  DashboardStore,
-  DashboardSystemMail,
   DashboardTransportResult,
 } from '#api/types/interfaces/dashboard'
-import type { DashboardPlatform } from '#api/types/interfaces/dashboard-platform'
+import type {
+  DashboardPlatform,
+  DashboardPlatformSender,
+} from '#api/types/interfaces/dashboard-platform'
 import type { DashboardSendAhead } from '#api/types/interfaces/dashboard-trips'
-import type { DashboardPlatformClient } from '#api/types/types/dashboard-platform'
+import type {
+  DashboardPlatformClient,
+  DashboardRawSend,
+} from '#api/types/types/dashboard-platform'
 import type { AttachmentInput, EmailSend } from '@repo/sdk'
 
-const refusedResult = (error: unknown): DashboardTransportResult => {
-  const failure = platformFailureOf(error)
-  return {
-    accepted: false,
-    detail: failure.message,
-    providerId: null,
-    unreachable: platformUnreachable(failure),
-  }
-}
+const log = createLog(DASHBOARD_LOG_SCOPE)
 
 const fileWire = (file: DashboardEmailFile): AttachmentInput =>
   file.path
@@ -66,36 +65,42 @@ const fileWire = (file: DashboardEmailFile): AttachmentInput =>
         ...(file.contentId ? { contentId: file.contentId } : {}),
       }
 
-const wireOf = (
-  { email, headers, files, bulk }: DashboardOutgoing,
+const sharedWireOf = (
+  { email, bulk }: DashboardOutgoing,
   tracking: DashboardSendTracking,
-): EmailSend => {
+): Omit<DashboardRawSend, 'raw'> => ({
+  to: email.to,
+  ...(email.cc.length > 0 ? { cc: email.cc } : {}),
+  ...(email.bcc.length > 0 ? { bcc: email.bcc } : {}),
+  ...(email.scheduledAt ? { scheduledAt: new Date(email.scheduledAt).toISOString() } : {}),
+  stream:
+    email.broadcastId || bulk ? DASHBOARD_PLATFORM_BROADCAST_STREAM : DASHBOARD_PLATFORM_STREAM,
+  tracking,
+  tags: {
+    ...email.tags,
+    [DASHBOARD_PLATFORM_TAG_EMAIL]: email.id,
+    [DASHBOARD_PLATFORM_TAG_WORKSPACE]: email.workspaceId,
+  },
+})
+
+const wireOf = (letter: DashboardOutgoing, tracking: DashboardSendTracking): EmailSend => {
+  const { email, headers, files } = letter
   const every = { ...email.headers, ...headers }
   return {
+    ...sharedWireOf(letter, tracking),
     from: email.from,
     to: email.to,
-    ...(email.cc.length > 0 ? { cc: email.cc } : {}),
-    ...(email.bcc.length > 0 ? { bcc: email.bcc } : {}),
     ...(email.replyTo ? { replyTo: email.replyTo } : {}),
     subject: email.subject,
     ...(email.html ? { html: email.html } : {}),
     ...(email.text ? { text: email.text } : {}),
     ...(Object.keys(every).length > 0 ? { headers: every } : {}),
     ...(files.length > 0 ? { attachments: files.map(fileWire) } : {}),
-    ...(email.scheduledAt ? { scheduledAt: new Date(email.scheduledAt).toISOString() } : {}),
-    stream:
-      email.broadcastId || bulk ? DASHBOARD_PLATFORM_BROADCAST_STREAM : DASHBOARD_PLATFORM_STREAM,
-    tracking,
-    tags: {
-      ...email.tags,
-      [DASHBOARD_PLATFORM_TAG_EMAIL]: email.id,
-      [DASHBOARD_PLATFORM_TAG_WORKSPACE]: email.workspaceId,
-    },
   }
 }
 
-const keyedForGood = ({ email }: DashboardOutgoing): boolean =>
-  Boolean(email.broadcastId || email.automation)
+const keyedForGood = ({ email, once }: DashboardOutgoing): boolean =>
+  Boolean(once || email.broadcastId || email.automation)
 
 export const platformSendKeyOf = (letter: DashboardOutgoing): string => {
   const { email, dedupe } = letter
@@ -117,11 +122,12 @@ const acceptedResult = (id: string | null, status: string): DashboardTransportRe
 const takenEarlier = (letter: DashboardOutgoing, error: unknown): boolean =>
   keyedForGood(letter) && platformFailureOf(error).code === DASHBOARD_PLATFORM_KEY_REUSED
 
-const joinsThread = (name: string): boolean =>
-  DASHBOARD_EMAIL_THREAD_HEADERS.includes(name.toLowerCase())
-
 const headersAlone = (headers: Record<string, string>): Record<string, string> =>
-  Object.fromEntries(Object.entries(headers).filter(([name]) => !joinsThread(name)))
+  Object.fromEntries(
+    Object.entries(headers).filter(
+      ([name]) => !DASHBOARD_EMAIL_THREAD_HEADERS.includes(name.toLowerCase()),
+    ),
+  )
 
 const letterAlone = (letter: DashboardOutgoing): DashboardOutgoing => ({
   ...letter,
@@ -129,37 +135,91 @@ const letterAlone = (letter: DashboardOutgoing): DashboardOutgoing => ({
   email: { ...letter.email, headers: headersAlone(letter.email.headers) },
 })
 
-const threadRefused = ({ email, headers }: DashboardOutgoing, code: string): boolean =>
-  code === DASHBOARD_PLATFORM_HEADER_RESERVED &&
-  Object.keys({ ...email.headers, ...headers }).some(joinsThread)
+const threadRefused = (letter: DashboardOutgoing, code: string): boolean =>
+  code === DASHBOARD_PLATFORM_HEADER_RESERVED && joinsThread(letter)
 
-const sentAlone = async (
-  api: DashboardPlatformClient,
-  apiKey: string,
-  letter: DashboardOutgoing,
-  tracking: DashboardSendTracking,
-): Promise<DashboardTransportResult> => {
+const rawless = new WeakSet<DashboardPlatform>()
+
+const rawMissing = (error: unknown): boolean =>
+  typeof error === 'object' &&
+  error !== null &&
+  'status' in error &&
+  typeof error.status === 'number' &&
+  DASHBOARD_RAW_MISSING_STATUSES.includes(error.status)
+
+const rawOf = (letter: DashboardOutgoing): string | null => {
   try {
-    const sent = await api.emails.send(wireOf(letter, tracking), {
-      apiKey,
-      idempotencyKey: `${DASHBOARD_PLATFORM_SEND_KEY}${platformSendKeyOf(letter)}`,
+    return rawLetterOf(letter)
+  } catch (cause) {
+    log.error('raw_letter_unwritten', {
+      workspaceId: letter.email.workspaceId,
+      emailId: letter.email.id,
+      error: cause instanceof Error ? cause.message : String(cause),
     })
+    return null
+  }
+}
+
+const sentRaw = async (
+  { platform, api, apiKey, tracking }: DashboardPlatformSender,
+  letter: DashboardOutgoing,
+  key: string,
+): Promise<DashboardTransportResult | null> => {
+  if (rawless.has(platform) || !joinsThread(letter)) return null
+  const raw = rawOf(letter)
+  if (!raw) return null
+  try {
+    const sent = await api.emails.sendRaw(
+      { ...sharedWireOf(letter, tracking), raw },
+      { apiKey, idempotencyKey: `${key}${DASHBOARD_RAW_KEY}` },
+    )
+    return acceptedResult(sent.id, sent.status)
+  } catch (error) {
+    if (takenEarlier(letter, error)) return acceptedResult(null, DASHBOARD_EMAIL_STATUSES.QUEUED)
+    if (rawMissing(error)) {
+      rawless.add(platform)
+      return null
+    }
+    const failure = platformFailureOf(error)
+    return platformUnreachable(failure) || failure.code === DASHBOARD_PLATFORM_KEY_REUSED
+      ? platformRefusal(error)
+      : null
+  }
+}
+
+const sentPlain = async (
+  sender: DashboardPlatformSender,
+  letter: DashboardOutgoing,
+  key: string,
+): Promise<DashboardTransportResult> => {
+  const { api, apiKey, tracking } = sender
+  try {
+    const sent = await api.emails.send(wireOf(letter, tracking), { apiKey, idempotencyKey: key })
     return acceptedResult(sent.id, sent.status)
   } catch (error) {
     if (takenEarlier(letter, error)) return acceptedResult(null, DASHBOARD_EMAIL_STATUSES.QUEUED)
     return threadRefused(letter, platformFailureOf(error).code)
-      ? sentAlone(api, apiKey, letterAlone(letter), tracking)
-      : refusedResult(error)
+      ? sentPlain(sender, letterAlone(letter), key)
+      : platformRefusal(error)
   }
 }
 
+const sendKeyOf = (letter: DashboardOutgoing): string =>
+  `${DASHBOARD_PLATFORM_SEND_KEY}${platformSendKeyOf(letter)}`
+
+const sentAlone = async (
+  sender: DashboardPlatformSender,
+  letter: DashboardOutgoing,
+  key: string,
+): Promise<DashboardTransportResult> =>
+  (await sentRaw(sender, letter, key)) ?? sentPlain(sender, letter, key)
+
 const sentTogether = async (
-  api: DashboardPlatformClient,
-  apiKey: string,
+  sender: DashboardPlatformSender,
   batch: DashboardOutgoing[],
-  tracking: DashboardSendTracking,
   idempotencyKey: string,
 ): Promise<DashboardTransportResult[]> => {
+  const { api, apiKey, tracking } = sender
   try {
     const { items } = await api.emails.sendBatch(
       batch.map((letter) => wireOf(letter, tracking)),
@@ -173,10 +233,8 @@ const sentTogether = async (
     const alone =
       refusedThreads.length > 0
         ? await sentTogether(
-            api,
-            apiKey,
+            sender,
             refusedThreads.map(letterAlone),
-            tracking,
             `${idempotencyKey}${DASHBOARD_PLATFORM_ALONE_KEY}`,
           )
         : []
@@ -192,26 +250,44 @@ const sentTogether = async (
       )
     })
   } catch (error) {
-    const failure = refusedResult(error)
+    const failure = platformRefusal(error)
     return batch.map(() => failure)
   }
 }
 
 const sentInTurn = async (
-  api: DashboardPlatformClient,
-  apiKey: string,
+  sender: DashboardPlatformSender,
   letters: DashboardOutgoing[],
-  tracking: DashboardSendTracking,
 ): Promise<DashboardTransportResult[]> => {
   const results: DashboardTransportResult[] = []
   let later: DashboardTransportResult | null = null
   for (const letter of letters) {
     const result: DashboardTransportResult =
-      later ?? (await sentAlone(api, apiKey, letter, tracking))
+      later ?? (await sentAlone(sender, letter, sendKeyOf(letter)))
     results.push(result)
     if (result.unreachable) later = { ...result, deferred: true }
   }
   return results
+}
+
+const sentApart = async (
+  sender: DashboardPlatformSender,
+  batch: DashboardOutgoing[],
+  key: string,
+): Promise<DashboardTransportResult[]> => {
+  const threaded = batch.filter(joinsThread)
+  const rest = batch.filter((letter) => !threaded.includes(letter))
+  const [joined, others] = await Promise.all([
+    inLanes(threaded, DASHBOARD_RAW_LANES, (letter) =>
+      sentAlone(sender, letter, [key, batch.indexOf(letter)].join(DASHBOARD_SEND_KEY_JOIN)),
+    ),
+    rest.length > 0 ? sentTogether(sender, rest, key) : [],
+  ])
+  return batch.map(
+    (letter) =>
+      joined[threaded.indexOf(letter)] ??
+      others[rest.indexOf(letter)] ?? { accepted: false, detail: '', providerId: null },
+  )
 }
 
 export const platformDeliver =
@@ -222,7 +298,8 @@ export const platformDeliver =
     link?: DashboardSendAhead['link'],
   ): Promise<DashboardTransportResult> => {
     const apiKey = await platform.keyFor(letter.email.workspaceId, link)
-    return sentAlone(await platform.client(), apiKey, letter, tracking)
+    const api = await platform.client()
+    return sentAlone({ platform, api, apiKey, tracking }, letter, sendKeyOf(letter))
   }
 
 export const platformScheduling = (platform: DashboardPlatform): DashboardSchedulingPort => {
@@ -237,7 +314,7 @@ export const platformScheduling = (platform: DashboardPlatform): DashboardSchedu
       await ask(api, email.providerId, apiKey)
       return { accepted: true, detail: '', providerId: email.providerId }
     } catch (error) {
-      return refusedResult(error)
+      return platformRefusal(error)
     }
   }
 
@@ -258,61 +335,9 @@ export const platformDeliverMany =
     const [first] = batch
     if (!first) return []
     const apiKey = await platform.keyFor(first.email.workspaceId, link)
-    const api = await platform.batchClient()
-    if (first.email.broadcastId) return sentInTurn(api, apiKey, batch, tracking)
-    return sentTogether(
-      api,
-      apiKey,
-      batch,
-      tracking,
-      `${DASHBOARD_PLATFORM_SEND_KEY}${platformSendKeyOf(first)}`,
-    )
-  }
-
-const senderKeyOf = async (
-  platform: DashboardPlatform,
-  env: DashboardEnv,
-  store: DashboardStore | undefined,
-): Promise<string | undefined> => {
-  if (!store || env.SELF_HOSTED !== DASHBOARD_AUTH_ON) return undefined
-  const name = senderDomainName(env.MAIL_FROM ?? '')
-  if (!name) return undefined
-  const held = await store.findMany(
-    DASHBOARD_COLLECTIONS.DOMAINS,
-    DASHBOARD_DOMAIN_NAME_FIELD,
-    name,
-  )
-  const verified = held.find((domain) => domain.status === DASHBOARD_DOMAIN_STATUSES.VERIFIED)
-  return verified ? platform.keyFor(verified.workspaceId) : undefined
-}
-
-const replyToOf = (mail: DashboardSystemMail, env: DashboardEnv): Pick<EmailSend, 'replyTo'> => {
-  const address = mail.replyTo ?? env.SUPPORT_EMAIL?.trim()
-  return address ? { replyTo: address } : {}
-}
-
-export const platformMail =
-  (platform: DashboardPlatform, env: DashboardEnv, store?: DashboardStore) =>
-  async (mail: DashboardSystemMail): Promise<DashboardTransportResult> => {
-    const api = await platform.client()
-    try {
-      const apiKey = await senderKeyOf(platform, env, store)
-      const sent = await api.emails.send(
-        {
-          from: env.MAIL_FROM ?? '',
-          to: mail.to,
-          ...replyToOf(mail, env),
-          subject: mail.subject,
-          text: mail.text,
-          ...(mail.html ? { html: mail.html } : {}),
-          ...(mail.tags ? { tags: mail.tags } : {}),
-          ...(mail.tracking ? { tracking: mail.tracking } : {}),
-          stream: DASHBOARD_PLATFORM_STREAM,
-        },
-        apiKey ? { apiKey } : {},
-      )
-      return { accepted: true, detail: '', providerId: sent.id }
-    } catch (error) {
-      return refusedResult(error)
-    }
+    const sender = { platform, api: await platform.batchClient(), apiKey, tracking }
+    if (first.email.broadcastId) return sentInTurn(sender, batch)
+    return rawless.has(platform) || !batch.some(joinsThread)
+      ? sentTogether(sender, batch, sendKeyOf(first))
+      : sentApart(sender, batch, sendKeyOf(first))
   }

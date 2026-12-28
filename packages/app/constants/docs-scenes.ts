@@ -81,6 +81,12 @@ export const DOCS_SCENES: DocsScenes = {
   EMAIL_SEND_TOPIC: 'email-send-topic',
   EMAIL_TOPIC: 'email-topic',
   AUTOMATION_EMAIL_STEP: 'automation-email-step',
+  INBOXES: 'inboxes',
+  INBOX_ADD: 'inbox-add',
+  INBOX: 'inbox',
+  THREAD: 'thread',
+  INBOX_AGENT: 'inbox-agent',
+  THREAD_DRAFT: 'thread-draft',
 }
 
 export const DOCS_SCENE_MARKS: DocsSceneMarks = {
@@ -166,6 +172,14 @@ export const DOCS_SCENE_MARKS: DocsSceneMarks = {
   EMAIL_TOPIC: 'email-topic',
   EMAIL_FACTS: 'email-facts',
   STEP_TOPIC: 'step-topic',
+  NEW_INBOX: 'new-inbox',
+  THREAD_LIST: 'thread-list',
+  THREAD_SIDE: 'thread-side',
+  THREAD_REPLY: 'reply',
+  AGENT_INSTRUCTIONS: 'agent-instructions',
+  AGENT_ACTIONS: 'agent-actions',
+  SAVE_AGENT: 'save-agent',
+  THREAD_DRAFT: 'thread-draft',
 }
 
 export const DOCS_SCENE_LABELS: Record<DocsScene, () => string> = {
@@ -243,6 +257,12 @@ export const DOCS_SCENE_LABELS: Record<DocsScene, () => string> = {
   [DOCS_SCENES.EMAIL_SEND_TOPIC]: () => m['docs.scenes.emailSendTopic'](),
   [DOCS_SCENES.EMAIL_TOPIC]: () => m['docs.scenes.emailTopic'](),
   [DOCS_SCENES.AUTOMATION_EMAIL_STEP]: () => m['docs.scenes.automationEmailStep'](),
+  [DOCS_SCENES.INBOXES]: () => m['docs.scenes.inboxes'](),
+  [DOCS_SCENES.INBOX_ADD]: () => m['docs.scenes.inboxAdd'](),
+  [DOCS_SCENES.INBOX]: () => m['docs.scenes.inbox'](),
+  [DOCS_SCENES.THREAD]: () => m['docs.scenes.thread'](),
+  [DOCS_SCENES.INBOX_AGENT]: () => m['docs.scenes.inboxAgent'](),
+  [DOCS_SCENES.THREAD_DRAFT]: () => m['docs.scenes.threadDraft'](),
 }
 
 export const DOCS_SCENE_DOMAIN: string = 'mail.example.com'

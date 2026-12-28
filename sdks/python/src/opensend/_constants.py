@@ -63,6 +63,10 @@ LISTS = {
     "topics.list": ("limit", "offset", "after", "before"),
     "suppressions.list": ("limit", "cursor"),
     "inbound.list": ("limit", "offset", "after", "before"),
+    "inboxes.list": ("limit", "offset", "after", "before"),
+    "threads.list": ("limit", "offset", "after", "before"),
+    "threads.emails": ("limit", "offset", "after", "before"),
+    "drafts.list": ("limit", "offset", "after", "before"),
     "logs.list": ("limit", "offset", "after", "before"),
     "members.list": ("limit", "offset", "after", "before"),
 }

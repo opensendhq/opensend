@@ -15,6 +15,7 @@ import { DASHBOARD_OPENINGS } from '@/constants/dashboard-openings'
 import { dashboardOpeningPlanOf } from '@/lib/dashboard-opening-plan'
 import { askDashboardOpening } from '@/lib/dashboard-opening'
 import { dashboardQueryClient } from '@/lib/dashboard-query-client'
+import { ofTheDashboard } from '@/lib/web-surface'
 import { dashboardReads } from '@repo/client/lib/dashboard-reads'
 import { DashboardProvider } from '@repo/client/providers/dashboard-provider'
 import { TooltipProvider } from '@repo/ui/components/tooltip'
@@ -158,7 +159,8 @@ Date.now = () => clock() + 11_000
 overAndOver.push(await asksOfLoad('later'))
 Date.now = clock
 
-process.stdout.write(JSON.stringify({ screens, loads, overAndOver }))
+const handedOver = DASHBOARD_PAGE_ROUTES.flatMap(([path]) => (ofTheDashboard(path.replace(/^\\/$/, '')) ? [] : [path]))
+process.stdout.write(JSON.stringify({ screens, loads, overAndOver, handedOver }))
 process.exit(0)
 `
 
@@ -186,6 +188,8 @@ const NEEDS_THE_BROWSER: Record<string, string[]> = {
 
 const WAITS_FOR_AN_ANSWER: Record<string, string[]> = {
   '/domains/some_id': ['server.inspect'],
+  '/inboxes/drafts/some_id': ['inboxes.get'],
+  '/inboxes/threads/some_id': ['inboxes.get'],
   '/settings': ['metrics.get'],
   '/settings?tab=billing': ['metrics.get'],
 }
@@ -198,6 +202,7 @@ const ASKED_BY_LATE_CODE: Record<string, string[]> = {
 let screens: Screen[]
 let loads: Record<string, Load>
 let overAndOver: boolean[]
+let handedOver: string[]
 
 const loadOf = (at: string): Load => {
   const load = loads[at]
@@ -226,13 +231,17 @@ beforeAll(async () => {
     new Response(run.stderr).text(),
   ])
   if ((await run.exited) !== 0) throw new Error(problems)
-  ;({ screens, loads, overAndOver } = JSON.parse(printed))
+  ;({ screens, loads, overAndOver, handedOver } = JSON.parse(printed))
 }, TIMEOUT_MS)
 
 describe('what a page of the dashboard asks before it is drawn', () => {
   test('every page of the dashboard is in the list', () => {
     expect(screens.length).toBeGreaterThan(30)
     expect(screens.filter(({ declared }) => !declared).map(({ path }) => path)).toEqual([])
+  })
+
+  test('every page is at an address the app keeps, and none is handed to the site', () => {
+    expect(handedOver).toEqual([])
   })
 
   test('holds every read the page asks for as it opens', () => {

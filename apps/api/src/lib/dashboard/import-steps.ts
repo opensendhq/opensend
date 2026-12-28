@@ -20,6 +20,10 @@ import {
   dashboardImportValueNote,
   DASHBOARD_IMPORT_EMAIL_FIELD,
   DASHBOARD_IMPORT_HOOK_NO_SECRET,
+  DASHBOARD_IMPORT_INBOX_HERE,
+  DASHBOARD_IMPORT_INBOX_MAIL,
+  DASHBOARD_IMPORT_INBOX_MAIL_NAME,
+  DASHBOARD_IMPORT_INBOX_NO_MODEL,
   DASHBOARD_IMPORT_KEY_NOTE,
   DASHBOARD_IMPORT_NAME_FIELD,
   DASHBOARD_IMPORT_NO_EVENTS,
@@ -39,6 +43,7 @@ import {
   RESEND_WEBHOOK_EVENTS,
   dashboardImportAliasNote,
   dashboardImportEventsNote,
+  dashboardImportInboxDomain,
   dashboardImportRegionNote,
   dashboardImportSchemaNote,
 } from '#api/constants/dashboard-imports'
@@ -79,9 +84,14 @@ import { domainsCreate } from '#api/lib/dashboard/domains'
 import { emailAddress } from '#api/lib/dashboard/email-input'
 import { importRefId } from '#api/lib/dashboard/import-refs'
 import { type DashboardError, dashboardErrorOf } from '#api/lib/dashboard/errors'
+import { domainNamed } from '#api/lib/dashboard/inbox-access'
+import { agentWorks } from '#api/lib/dashboard/inbox-join'
+import { inboxAt } from '#api/lib/dashboard/inbox-rows'
+import { inboxAdded, inboxesCreate } from '#api/lib/dashboard/inboxes'
 import { inLanes } from '#api/lib/dashboard/lanes'
 import { runDashboardMethod } from '#api/lib/dashboard/method'
 import { planLimitsOf, withServerLimits } from '#api/lib/dashboard/plan-usage'
+import { senderDomainName } from '#api/lib/dashboard/sender'
 import { suppressionsCreate } from '#api/lib/dashboard/suppressions'
 import { templatesCreate, templatesPublish } from '#api/lib/dashboard/templates'
 import { webhooksCreate, webhooksUpdate } from '#api/lib/dashboard/webhooks'
@@ -97,6 +107,7 @@ import type {
   DashboardSourceContact,
   DashboardSourceDomain,
   DashboardSourceEvent,
+  DashboardSourceInbox,
   DashboardSourceSegment,
   DashboardSourceTemplate,
   DashboardSourceWebhook,
@@ -277,6 +288,59 @@ const domainsStep: DashboardImportStep = async (run, cursor) => {
     await publishOffered(run, name, made)
   }
   return null
+}
+
+const inboxMade = async (run: DashboardImportRun, inbox: DashboardSourceInbox): Promise<string> => {
+  const resource = DASHBOARD_IMPORT_RESOURCES.INBOXES
+  const { address, name, fromName } = inbox
+  const domain = senderDomainName(address)
+  if (!(await domainNamed(run.store, run.job.workspaceId, domain))) {
+    skipped(run, resource, address, dashboardImportInboxDomain(domain))
+    return ''
+  }
+  const { labels, agent } = await run.source.inboxSettings(inbox.id)
+  const createdAt = run.ports.now()
+  const start = { agent, early: true, labels: labels.map((label) => ({ ...label, createdAt })) }
+  try {
+    const made = await runDashboardMethod(
+      { ...inboxesCreate, run: (context, input) => inboxAdded(context, input, start) },
+      run.context,
+      { address, ...(name ? { name } : {}), ...(fromName ? { fromName } : {}) },
+    )
+    countOf(run, resource).created += 1
+    if (agentWorks({ agent }) && !run.ports.model) {
+      warned(run, resource, address, DASHBOARD_IMPORT_INBOX_NO_MODEL)
+    }
+    return made.id
+  } catch (cause) {
+    skipped(run, resource, address, refusalOf(cause).message)
+    return ''
+  }
+}
+
+const inboxesStep: DashboardImportStep = async (run, cursor) => {
+  const resource = DASHBOARD_IMPORT_RESOURCES.INBOXES
+  const count = countOf(run, resource)
+  const page = await run.source.inboxes(cursor.after)
+  for (const inbox of page.items) {
+    if (importSpent(run)) return cursor
+    const known = await knownOf(run, resource, inbox.id, DASHBOARD_COLLECTIONS.INBOXES)
+    if (known.done) continue
+    count.found += 1
+    warnedOnce(run, resource, DASHBOARD_IMPORT_INBOX_MAIL_NAME, DASHBOARD_IMPORT_INBOX_MAIL)
+    const held = known.localId
+      ? null
+      : await inboxAt(run.store, run.job.workspaceId, inbox.address)
+    if (held) warned(run, resource, inbox.address, DASHBOARD_IMPORT_INBOX_HERE)
+    const local = known.localId ?? held?.id
+    if (local) {
+      count.reused += 1
+      await remember(run, resource, inbox.id, local)
+      continue
+    }
+    await remember(run, resource, inbox.id, await inboxMade(run, inbox))
+  }
+  return page.next ? { after: page.next, part: cursor.part } : null
 }
 
 const suppressionsStep: DashboardImportStep = async (run, cursor) => {
@@ -993,6 +1057,7 @@ const automationsStep: DashboardImportStep = async (run, cursor) => {
 
 export const importSteps: Partial<Record<DashboardImportResource, DashboardImportStep>> = {
   [DASHBOARD_IMPORT_RESOURCES.DOMAINS]: domainsStep,
+  [DASHBOARD_IMPORT_RESOURCES.INBOXES]: inboxesStep,
   [DASHBOARD_IMPORT_RESOURCES.SUPPRESSIONS]: suppressionsStep,
   [DASHBOARD_IMPORT_RESOURCES.AUDIENCES]: audiencesStep,
   [DASHBOARD_IMPORT_RESOURCES.CONTACTS]: contactsStep,

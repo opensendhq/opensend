@@ -4,6 +4,7 @@ import type { FeatureTone } from '@repo/ui/types/types/tones'
 export const SITE_FEATURES_TONES: Record<string, FeatureTone> = {
   'email-api': FEATURE_TONES.BLUE,
   inbound: FEATURE_TONES.BLUE,
+  inboxes: FEATURE_TONES.BLUE,
   webhooks: FEATURE_TONES.BLUE,
   metrics: FEATURE_TONES.BLUE,
   domains: FEATURE_TONES.BLUE,

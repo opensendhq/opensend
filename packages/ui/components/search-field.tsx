@@ -2,7 +2,7 @@ import { MagnifyingGlass, X } from '@phosphor-icons/react'
 import * as React from 'react'
 
 import { MENU_ITEM_ROLE_SELECTOR, MENU_ROLE_SELECTOR } from '#ui/constants/search'
-import { SEARCH_FOCUS_KEY, SEARCH_SHELL_CLASS } from '#ui/constants/ui'
+import { SEARCH_BUTTON_CLASS, SEARCH_FOCUS_KEY, SEARCH_SHELL_CLASS } from '#ui/constants/ui'
 import { useFocusShortcut } from '#ui/hooks/use-focus-shortcut'
 import type { SearchFieldProps } from '#ui/types/interfaces/ui'
 import { isComposingKey } from '#ui/lib/search-list'
@@ -81,7 +81,7 @@ export const SearchField = React.forwardRef<HTMLInputElement, SearchFieldProps>(
               onChange('')
               inputRef.current?.focus()
             }}
-            className="text-muted-foreground hover:bg-muted hover:text-foreground -mr-1 flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full transition-hover"
+            className={cn(SEARCH_BUTTON_CLASS, '-mr-1')}
           >
             <X className="size-3" />
           </button>

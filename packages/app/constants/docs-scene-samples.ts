@@ -64,11 +64,11 @@ import type {
   DashboardEditorRunRow,
 } from '@/types/interfaces/dashboard-automation-editor'
 import {
-  SITE_INBOUND_AGES,
   SITE_INBOUND_EMAIL_FACTS,
   SITE_INBOUND_EMAIL_PARTIES,
   SITE_INBOUND_MAILS,
 } from '@/constants/site-inbound'
+import { SITE_INBOUND_AGES } from '@/constants/site-inbound-mail'
 import {
   DASHBOARD_EMAIL_FIELDS,
   DASHBOARD_EMAIL_FROM_FIELD,

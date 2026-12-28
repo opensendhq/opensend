@@ -70,6 +70,9 @@ export const RESEND_API_PATHS: ResendApiPaths = {
   AUTOMATIONS: '/automations',
   AUTOMATION: '/automations/:id',
   EVENTS: '/events',
+  INBOXES: '/inboxes',
+  INBOX_LABELS: '/inboxes/:id/labels',
+  INBOX_AGENT: '/inboxes/:id/agent',
 }
 
 export const GOOGLE_TAG_PATHS: GoogleTagPaths = {

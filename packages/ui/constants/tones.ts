@@ -130,10 +130,10 @@ export const FIGURE_TAB_LINE_RAIL_CLASS: string =
 export const FIGURE_TABS_ROOMY: number = 4
 
 export const FIGURE_TAB_CELL_CROWDED_ACTIVE_CLASS: string =
-  'flex-none gap-2 px-3 sm:flex-none sm:gap-3 sm:px-5 lg:flex-1 lg:px-4 xl:px-5'
+  'flex-none gap-2 px-3 sm:flex-none sm:gap-3 sm:px-5 lg:min-w-max lg:flex-1 lg:px-4 xl:px-5'
 
 export const FIGURE_TAB_CELL_CROWDED_IDLE_CLASS: string =
-  'flex-1 justify-center px-0 sm:px-0 lg:justify-start lg:px-4 xl:px-5'
+  'flex-1 justify-center px-0 sm:px-0 lg:min-w-max lg:justify-start lg:px-4 xl:px-5'
 
 export const FIGURE_LINK_ITEM_CLASS: string = 'flex min-w-0 sm:flex-1'
 

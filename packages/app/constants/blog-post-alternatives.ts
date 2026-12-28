@@ -6,7 +6,7 @@ import { BLOG_SLUGS } from '@/constants/blog-slugs'
 import { BLOG_TAG_IDS } from '@/constants/blog-tag-ids'
 import { BLOG_TOPIC_IDS } from '@/constants/blog-topic-ids'
 import { docsList, docsNote, docsTable, docsText } from '@/constants/docs'
-import { BLOG_SOURCES_READ_ON } from '@/constants/blog'
+import { BLOG_RESEND_INBOXES_READ_ON, BLOG_SOURCES_READ_ON } from '@/constants/blog'
 import { SITE_SERVER_ENGINE_VERSION } from '@/constants/site-server-versions'
 import {
   HOMEPAGE_COMPARE_MAILGUN,
@@ -48,7 +48,7 @@ export const BLOG_POST_ALTERNATIVES: BlogPost = {
   description: () =>
     'Seven alternatives to Resend, compared on what matters when you move: open source or not, self-hosting, marketing email, receiving, and what delivers the mail.',
   published: '2026-12-05',
-  updated: '2026-12-23',
+  updated: '2026-12-27',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topics: [BLOG_TOPIC_IDS.COMPARISONS, BLOG_TOPIC_IDS.RESEND],
   tags: [BLOG_TAG_IDS.EMAIL_API, BLOG_TAG_IDS.PRICING, BLOG_TAG_IDS.SELF_HOSTING],
@@ -65,7 +65,7 @@ export const BLOG_POST_ALTERNATIVES: BlogPost = {
     `Amazon SES, Postmark, Mailgun and SendGrid are hosted services. useSend, Plunk and ${PRODUCT_NAME} publish their code and can run on your own server.`,
     `Of the open source three, useSend and Plunk send through your own Amazon SES account. ${PRODUCT_NAME} sends through ${APP_NAME} on our cloud, and in the way you choose on a server of your own.`,
     `${PRODUCT_NAME} is the one that answers Resend's own API calls, so an app keeps its code.`,
-    `We make one of the seven. Every fact about the others was read from their own pages on ${blogDate(BLOG_SOURCES_READ_ON)}, and the prices of Resend and Mailgun on ${blogDate(HOMEPAGE_COMPARE_READ_ON)}.`,
+    `We make one of the seven. Every fact about the others was read from their own pages on ${blogDate(BLOG_SOURCES_READ_ON)}, the prices of Resend and Mailgun on ${blogDate(HOMEPAGE_COMPARE_READ_ON)}, and what Resend says about its inboxes on ${blogDate(BLOG_RESEND_INBOXES_READ_ON)}.`,
   ],
   sections: () => [
     {
@@ -135,7 +135,11 @@ export const BLOG_POST_ALTERNATIVES: BlogPost = {
           'Marketing email and receiving, by service',
           ['Service', 'Marketing email', 'Receives email'],
           [
-            ['Resend, for reference', 'Yes, billed by the number of contacts', 'Yes'],
+            [
+              'Resend, for reference',
+              'Yes, billed by the number of contacts',
+              'Yes, by webhook and in inboxes',
+            ],
             ['Amazon SES', 'Yes, in the same product', 'Yes, as Mail Manager'],
             ['Postmark', 'Yes, as broadcast Message Streams', 'Yes, on its Pro and Platform plans'],
             ['Mailgun', 'Mailing lists', 'Yes, as Inbound Routing'],
@@ -145,7 +149,7 @@ export const BLOG_POST_ALTERNATIVES: BlogPost = {
             [
               PRODUCT_NAME,
               '<broadcasts>Broadcasts</broadcasts>, <audiences>audiences</audiences> and <automations>automations</automations>, in every plan',
-              'Yes, as <inbound>events and webhooks</inbound>',
+              'Yes, as <inbound>events and webhooks</inbound> and in <inboxes>inboxes a team shares</inboxes>',
             ],
           ],
         ),
@@ -222,6 +226,11 @@ export const BLOG_POST_ALTERNATIVES: BlogPost = {
   ],
   references: [
     { title: 'Resend pricing', url: HOMEPAGE_COMPARE_RESEND.source, publisher: 'Resend' },
+    {
+      title: 'Resend Inboxes',
+      url: 'https://resend.com/docs/dashboard/inboxes/introduction',
+      publisher: 'Resend',
+    },
     { title: 'Amazon SES', url: 'https://aws.amazon.com/ses/', publisher: 'Amazon Web Services' },
     {
       title: 'Amazon SES pricing',

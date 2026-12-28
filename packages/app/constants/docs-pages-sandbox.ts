@@ -114,7 +114,7 @@ export const DOCS_PAGE_SANDBOX: DocsPage = {
         docsList(
           'Every email a test key sends is simulated. It reaches nobody and is never handed to the sending service.',
           'The sender can be any address. A test key needs no verified domain, so you can try the API before your DNS records are in.',
-          'A test key only sends. It reads the emails of the sandbox and no others, never the mail you received, and `key_test_access` refuses one with `full` access.',
+          'A test key only sends. It reads the emails of the sandbox and no others, never the mail you received or an inbox, and `key_test_access` refuses one with `full` access.',
           'When a test key sends a test of a template or a broadcast, it may go to test addresses only. Any other address is refused with `forbidden`, so a preview never shows a real contact.',
         ),
       ],

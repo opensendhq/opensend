@@ -15,6 +15,7 @@ import {
   DASHBOARD_WEBHOOK_DOMAIN_EVENTS,
   DASHBOARD_WEBHOOK_ERROR_MAX,
   DASHBOARD_WEBHOOK_EVENT_HEADER,
+  DASHBOARD_WEBHOOK_INBOX_EVENTS,
   DASHBOARD_WEBHOOK_LANES,
   DASHBOARD_WEBHOOK_LEASE_MS,
   DASHBOARD_WEBHOOK_LOG_SCOPE,
@@ -40,6 +41,7 @@ import {
 } from '#api/constants/dashboard-webhooks'
 import { DASHBOARD_WEBHOOK_SECRET_PREFIX } from '#api/constants/dashboard'
 import { DASHBOARD_TEXT_PER_CHARACTER } from '#api/constants/dashboard-text'
+import { resendInboxEventOf } from '#api/lib/dashboard/resend-inbox-shapes'
 import { resendDomainDataOf, resendSuppressionOf } from '#api/lib/dashboard/resend-shapes'
 import type { domainView } from '#api/lib/dashboard/schemas'
 import type { suppressionView } from '#api/lib/dashboard/suppressions'
@@ -226,6 +228,7 @@ const resendDataOf = (
   if (DASHBOARD_WEBHOOK_SUPPRESSION_EVENTS.includes(type)) {
     return resendSuppressionOf(data as z.output<typeof suppressionView>)
   }
+  if (DASHBOARD_WEBHOOK_INBOX_EVENTS.includes(type)) return resendInboxEventOf(type, data)
   if (type === DASHBOARD_WEBHOOK_EVENTS.EMAIL_RECEIVED) {
     return {
       email_id: textOf(data.id),

@@ -57,6 +57,7 @@ import type {
   DashboardInboundDisposition,
   DashboardInboundFileCause,
   DashboardInboundFileState,
+  DashboardSenderCheck,
 } from '#api/types/types/dashboard-inbound'
 import type { DashboardInboundRaw } from '#api/types/interfaces/dashboard-inbound'
 import type { DashboardVaultPort } from '#api/types/interfaces/dashboard-imports'
@@ -86,6 +87,11 @@ import type { DashboardTwoFactorPerson } from '#api/types/interfaces/dashboard-t
 import type { DashboardTwoFactorCheck } from '#api/types/types/dashboard-two-factor'
 import type { DashboardTopicalBody } from '#api/types/interfaces/dashboard-email-topics'
 import type { DashboardSendAhead } from '#api/types/interfaces/dashboard-trips'
+
+export interface DashboardRowName {
+  id: string
+  workspaceId: string
+}
 
 export interface DashboardRow {
   id: string
@@ -342,6 +348,7 @@ export interface DashboardOutgoing {
   dedupe?: string
   bulk?: boolean
   drawn?: boolean
+  once?: boolean
 }
 
 export interface DashboardAudienceRow extends DashboardRow {
@@ -462,6 +469,7 @@ export interface DashboardInboundRow extends DashboardRow {
   dueAt?: number | null
   bodyCause?: DashboardInboundBodyCause | null
   sealedLetter?: string | null
+  senderCheck?: DashboardSenderCheck | null
 }
 
 export interface DashboardApiKeyRow extends DashboardRow {
@@ -700,12 +708,42 @@ export interface DashboardStoreKinds {
   D1: 'd1'
 }
 
-export interface DashboardQuery {
+export interface DashboardWords {
+  all: string[]
+  none: string[]
+}
+
+export interface DashboardLinkedRows {
+  collection: DashboardCollection
+  field: string
+  match: DashboardRowMatch
+}
+
+export interface DashboardRowMatch {
   workspaceId: string
   filters?: Record<string, string>
+  among?: Record<string, readonly string[]>
+  holding?: Record<string, readonly string[]>
+  containing?: Record<string, readonly string[]>
+  words?: DashboardWords
+  linked?: DashboardLinkedRows
+  either?: readonly DashboardRowMatch[]
   search?: string
   since?: number
   until?: number
+}
+
+export interface DashboardRowCount {
+  value: string
+  total: number
+}
+
+export interface DashboardRowNewest {
+  value: string
+  id: string
+}
+
+export interface DashboardQuery extends DashboardRowMatch {
   limit: number
   offset: number
   oldestFirst?: boolean
@@ -767,6 +805,16 @@ export interface DashboardStore {
     collection: Name,
     query: DashboardQuery,
   ): Promise<DashboardRows[Name][]>
+  counts(
+    collection: DashboardCollection,
+    field: string,
+    match: DashboardRowMatch,
+  ): Promise<DashboardRowCount[]>
+  newest(
+    collection: DashboardCollection,
+    field: string,
+    match: DashboardRowMatch,
+  ): Promise<DashboardRowNewest[]>
   get<Name extends DashboardCollection>(
     collection: Name,
     workspaceId: string,
@@ -856,6 +904,7 @@ export interface DashboardStore {
   removeBefore(collection: DashboardCollection, before: number, limit: number): Promise<number>
   removeWorkspace(workspaceId: string): Promise<number>
   removeMatching(collection: DashboardCollection, field: string, value: string): Promise<number>
+  removeWhere(collection: DashboardCollection, match: DashboardRowMatch): Promise<number>
 }
 
 export interface DashboardTransportResult {
@@ -865,6 +914,12 @@ export interface DashboardTransportResult {
   status?: DashboardEmailStatus
   unreachable?: boolean
   deferred?: boolean
+}
+
+export interface DashboardSendOptions {
+  tracking?: DashboardSendTracking
+  joins?: boolean
+  emailId?: string | null
 }
 
 export interface DashboardSendTracking {
@@ -919,6 +974,7 @@ export interface DashboardPorts {
   signUps: DashboardSignUp
   now: () => number
   id: (prefix: DashboardIdPrefix) => string
+  idFor: (prefix: DashboardIdPrefix, key: string) => Promise<string>
   secret: (prefix: string) => string
   hash: (value: string) => Promise<string>
   lookup: (name: string, type: DashboardDomainRecordType) => Promise<string[]>
@@ -1136,6 +1192,7 @@ export interface DashboardContext {
   request?: Request
   via?: DashboardActivityWay
   asTool?: boolean
+  replayed?: () => void
 }
 
 export interface DashboardMethodHttp {
@@ -1151,6 +1208,7 @@ export interface DashboardMethodSpec<Input extends ZodTypeAny, Output extends Zo
   ask: string
   effect: DashboardEffect
   scope: DashboardScope
+  alsoNeeds?: DashboardScope
   person?: boolean
   hints?: Partial<DashboardToolHints>
   asTool?: Partial<DashboardToolWording>
@@ -1237,14 +1295,21 @@ export interface DashboardSqlStatements {
   CHANGE: string
   SEARCH_AGAIN: string
   REPLACE: string
+  REPLACE_MOVED: string
   ONE: string
   REMOVE: string
   REMOVE_MANY: string
   REMOVE_WORKSPACE: string
+  REMOVE_WHERE: string
   REMOVE_MATCHING: string
   REMOVE_OLD: string
   ROWS: string
   COUNT: string
+  EACH: string
+  EACH_COUNT: string
+  EACH_COUNTED: string
+  EACH_NEWEST: string
+  EACH_LATEST: string
   FIND: string
   FIND_MANY: string
   KEY: string
@@ -1254,7 +1319,14 @@ export interface DashboardSqlStatements {
   SINCE: string
   UNTIL: string
   SEARCH: string
+  EVERY_WORD: string
+  NO_WORD: string
+  LISTED: string
+  LINKED: string
+  LINKED_TO: string
   AND: string
+  OR: string
+  NEVER: string
   FIRST: string
   BELOW: string
   ABOVE: string

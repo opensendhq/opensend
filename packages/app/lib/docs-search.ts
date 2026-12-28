@@ -10,6 +10,7 @@ import { DOCS_PAGE_ERRORS } from '@/constants/docs-pages-errors'
 import { DOCS_PAGE_AUTHENTICATION } from '@/constants/docs-pages-authentication'
 import { docsHashOf } from '@/lib/docs-blocks'
 import { docsPlain } from '@/lib/docs-plain'
+import { docsScopesOf } from '@/lib/docs-scopes'
 import { docsHeadEntry, docsSearchHaystacks } from '@/lib/docs-search-pages'
 import { docsTallyText } from '@/lib/docs-tally'
 import type { DocsPage, DocsSearchEntry, DocsSearchSection } from '@/types/interfaces/docs'
@@ -76,7 +77,7 @@ const referenceEntries = (): DocsSearchEntry[] =>
         method.name,
         method.command ?? '',
         method.tool ?? '',
-        method.scope,
+        ...docsScopesOf(method),
         method.input.map((field) => field.path).join(' '),
       ],
       body: docsPlain(method.description),

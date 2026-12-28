@@ -32,9 +32,11 @@ import { removedView } from '#api/lib/dashboard/schemas'
 import { serverRowOf } from '#api/lib/dashboard/server'
 import { systemBrandOf, systemLetterBody } from '#api/lib/dashboard/system-mail'
 import { forgetSystemMail } from '#api/lib/dashboard/system-mail-log'
+import { threadsReleased } from '#api/lib/dashboard/thread-release'
 import { wipeWorkspace, workspacePaid } from '#api/lib/dashboard/workspace-close'
 import type {
   DashboardContext,
+  DashboardPorts,
   DashboardStore,
   DashboardWorkspaceRow,
 } from '#api/types/interfaces/dashboard'
@@ -86,15 +88,20 @@ const ownedAlone = async (
   return closing
 }
 
-const placesLeft = async (store: DashboardStore, userId: string): Promise<void> => {
+const placesLeft = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  userId: string,
+): Promise<void> => {
   const places = await store.findMany(
     DASHBOARD_COLLECTIONS.MEMBERS,
     DASHBOARD_MEMBER_USER_FIELD,
     userId,
   )
-  await inLanes(places, DASHBOARD_LOOKUP_LANES, (member) =>
-    store.remove(DASHBOARD_COLLECTIONS.MEMBERS, member.workspaceId, member.id),
-  )
+  await inLanes(places, DASHBOARD_LOOKUP_LANES, async ({ workspaceId, id }) => {
+    await store.remove(DASHBOARD_COLLECTIONS.MEMBERS, workspaceId, id)
+    await threadsReleased(store, ports, workspaceId, [id])
+  })
 }
 
 export const removeAccount = async (
@@ -114,7 +121,7 @@ export const removeAccount = async (
   const closing = await ownedAlone(context, userId)
   for (const workspace of closing) await wipeWorkspace(asOwnerOf(context, workspace.id), workspace)
   await Promise.all([
-    placesLeft(store, userId),
+    placesLeft(store, ports, userId),
     ...DASHBOARD_ACCOUNT_PERSONAL.map((collection) =>
       store.removeMatching(collection, DASHBOARD_MEMBER_USER_FIELD, userId),
     ),

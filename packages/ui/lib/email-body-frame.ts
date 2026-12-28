@@ -218,8 +218,14 @@ export const lockedEmailDocument = (
   return ''
 }
 
-export const fittedFrameHeight = (frame: HTMLIFrameElement): number => {
+export const fittedFrameHeight = (
+  frame: HTMLIFrameElement,
+  least: number = EMAIL_FRAME_MIN_HEIGHT,
+): number => {
   const content = frame.contentDocument ? elementsOf(frame.contentDocument, 'html')[0] : undefined
-  const height = content ? content.scrollHeight : EMAIL_FRAME_MIN_HEIGHT
-  return Math.min(Math.max(height, EMAIL_FRAME_MIN_HEIGHT), EMAIL_FRAME_MAX_HEIGHT)
+  if (!content) return Math.max(least, EMAIL_FRAME_MIN_HEIGHT)
+  const whole = content.scrollHeight
+  const height =
+    whole > frame.clientHeight ? whole : Math.ceil(content.getBoundingClientRect().height)
+  return Math.min(Math.max(height, least), EMAIL_FRAME_MAX_HEIGHT)
 }

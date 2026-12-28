@@ -9,6 +9,7 @@ import {
   DOCS_GO_CODE,
   DOCS_JAVA,
   DOCS_JAVA_CODE,
+  DOCS_KEYED_CALLS,
   DOCS_KEY_ENV,
   DOCS_PHP,
   DOCS_PHP_CODE,
@@ -171,7 +172,7 @@ export const DOCS_GUIDE_PYTHON: DocsPage = {
         ),
         docsCode(DOCS_PY, DOCS_INDEX.snippets.pythonCalls),
         docsText(
-          `\`emails.send\`, \`emails.batch\` and \`events.send\` also take \`idempotency_key=\`, sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header. The client follows no redirect, and sends a call again only when \`max_retries\` asks for it.`,
+          `${DOCS_KEYED_CALLS} also take \`idempotency_key=\`, sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header. The client follows no redirect, and sends a call again only when \`max_retries\` asks for it.`,
         ),
       ],
     },
@@ -291,7 +292,7 @@ export const DOCS_GUIDE_RUBY: DocsPage = {
         ),
         docsCode(DOCS_RB, DOCS_INDEX.snippets.rubyCalls),
         docsText(
-          `\`emails.send\`, \`emails.batch\` and \`events.send\` also take \`idempotency_key:\`, sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header, and a \`Time\` is sent as an ISO 8601 date. The client follows no redirect, and sends a call again only when \`max_retries:\` asks for it.`,
+          `${DOCS_KEYED_CALLS} also take \`idempotency_key:\`, sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header, and a \`Time\` is sent as an ISO 8601 date. The client follows no redirect, and sends a call again only when \`max_retries:\` asks for it.`,
         ),
         docsText(
           `A call or a resource named like a method every Ruby object has ends in an underscore, so printing a resource never calls the API: ${DOCS_RUBY_RENAMED_CALLS}. \`send\` keeps its name.`,
@@ -396,7 +397,7 @@ export const DOCS_GUIDE_GO: DocsPage = {
         ),
         docsCode(DOCS_GO_CODE, DOCS_INDEX.snippets.goCalls),
         docsText(
-          '`emails.send`, `emails.batch` and `events.send` take an `IdempotencyKey` in their input, which the API treats as the header of that name. The client keeps its connections open between calls and follows no redirect, sends a call again only when `WithMaxRetries` asks for it, and is safe to share between goroutines.',
+          `${DOCS_KEYED_CALLS} take an \`IdempotencyKey\` in their input, which the API treats as the header of that name. The client keeps its connections open between calls and follows no redirect, sends a call again only when \`WithMaxRetries\` asks for it, and is safe to share between goroutines.`,
         ),
       ],
     },
@@ -496,7 +497,7 @@ export const DOCS_GUIDE_PHP: DocsPage = {
         ),
         docsCode(DOCS_PHP_CODE, DOCS_INDEX.snippets.phpCalls),
         docsText(
-          `\`emails.send\`, \`emails.batch\` and \`events.send\` also take \`idempotencyKey:\`, sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header, and a \`DateTimeInterface\` is sent as an ISO 8601 date. The client follows no redirect and sends a call again only when \`maxRetries:\` asks for it.`,
+          `${DOCS_KEYED_CALLS} also take \`idempotencyKey:\`, sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header, and a \`DateTimeInterface\` is sent as an ISO 8601 date. The client follows no redirect and sends a call again only when \`maxRetries:\` asks for it.`,
         ),
       ],
     },
@@ -597,7 +598,7 @@ export const DOCS_GUIDE_JAVA: DocsPage = {
           'It returns what the API answered as a `Map<String, Object>` with the same names: an object is a `Map`, a list a `List`, a whole number a `Long` and any other number a `Double`.',
         ),
         docsText(
-          `\`emails.send\`, \`emails.batch\` and \`events.send\` also take an idempotency key as their second argument, sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header. An \`Instant\`, an \`OffsetDateTime\`, a \`ZonedDateTime\` and a \`Date\` are sent as an ISO 8601 date, and a \`byte[]\` as Base64. The client follows no redirect and sends a call again only when \`maxRetries\` asks for it.`,
+          `${DOCS_KEYED_CALLS} also take an idempotency key as their last argument, sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header. An \`Instant\`, an \`OffsetDateTime\`, a \`ZonedDateTime\` and a \`Date\` are sent as an ISO 8601 date, and a \`byte[]\` as Base64. The client follows no redirect and sends a call again only when \`maxRetries\` asks for it.`,
         ),
       ],
     },
@@ -695,7 +696,7 @@ export const DOCS_GUIDE_DOTNET: DocsPage = {
         ),
         docsCode(DOCS_DOTNET_CODE, DOCS_INDEX.snippets.dotnetCalls),
         docsText(
-          `\`emails.send\`, \`emails.batch\` and \`events.send\` also take \`idempotencyKey:\`, sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header. A \`DateTimeOffset\` and a \`DateTime\` are sent as an ISO 8601 date, and a \`byte[]\` as Base64. The client keeps its connections open between calls, follows no redirect and sends a call that changes something again only when \`MaxRetries\` asks for it.`,
+          `${DOCS_KEYED_CALLS} also take \`idempotencyKey:\`, sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header. A \`DateTimeOffset\` and a \`DateTime\` are sent as an ISO 8601 date, and a \`byte[]\` as Base64. The client keeps its connections open between calls, follows no redirect and sends a call that changes something again only when \`MaxRetries\` asks for it.`,
         ),
       ],
     },
@@ -806,7 +807,7 @@ export const DOCS_GUIDE_RUST: DocsPage = {
         ),
         docsCode(DOCS_RUST_CODE, DOCS_INDEX.snippets.rustCalls),
         docsText(
-          `\`emails.send\`, \`emails.batch\` and \`events.send\` have a second form whose name ends in \`${SDK_RUST_IDEMPOTENT}\`. It takes an idempotency key after the input and sends it as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header. The client keeps its connections open between calls, follows no redirect and sends a call again only when \`max_retries\` asks for it. Make one client and clone it: its clones share the connections.`,
+          `${DOCS_KEYED_CALLS} have a second form whose name ends in \`${SDK_RUST_IDEMPOTENT}\`. It takes an idempotency key after the input and sends it as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header. The client keeps its connections open between calls, follows no redirect and sends a call again only when \`max_retries\` asks for it. Make one client and clone it: its clones share the connections.`,
         ),
         docsText(
           'A value prints as JSON, so a string prints with its quotes, and `email["id"].as_str()` gives its text.',

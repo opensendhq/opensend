@@ -5,6 +5,7 @@ import {
   DOCS_DOTNET,
   DOCS_GO,
   DOCS_JAVA,
+  DOCS_KEYED_CALLS,
   DOCS_KEY_ENV,
   DOCS_LARAVEL,
   DOCS_PHP,
@@ -123,7 +124,7 @@ export const DOCS_PAGE_SDK: DocsPage = {
           [
             [
               '`idempotencyKey`',
-              `Sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header, so a retry sends nothing twice. \`emails.send\`, \`emails.batch\` and \`events.send\` take it.`,
+              `Sent as the \`${DASHBOARD_IDEMPOTENCY_HEADER}\` header, so a retry sends nothing twice. ${DOCS_KEYED_CALLS} take it.`,
             ],
             ['`signal`', 'An `AbortSignal` that gives the call up early.'],
             [

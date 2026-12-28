@@ -95,7 +95,7 @@ export const DOCS_PAGE_ERRORS: DocsPage = {
       blocks: [
         docsList(
           'A `503` means a service behind the API did not answer, or is not connected. When the message says it is safe to try again, nothing was sent or charged.',
-          'A `429` and `idempotency_busy` pass by themselves. Wait a little and repeat.',
+          'A `429` and `idempotency_busy` pass by themselves. Wait a little and repeat. The one exception is `writing_limit`, which lasts until the day ends in UTC.',
           'A `422`, `403`, `404` or any other `409` will fail the same way again. Change the request first.',
           'When a send fails without an answer at all, repeat it with the same idempotency key. <sending>Sending email</sending> explains how.',
         ),

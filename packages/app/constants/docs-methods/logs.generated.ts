@@ -9,6 +9,7 @@ export const DOCS_METHODS_LOGS: DashboardDocsMethod[] = [
     ...DOCS_SAMPLE_LOGS_LIST,
     "call": "list",
     "scope": "logs:read",
+    "alsoNeeds": null,
     "tool": "logs_list",
     "command": "opensend logs list",
     "sdk": true,
@@ -92,6 +93,7 @@ export const DOCS_METHODS_LOGS: DashboardDocsMethod[] = [
         "values": [
           "GET",
           "POST",
+          "PUT",
           "PATCH",
           "DELETE"
         ]
@@ -168,6 +170,7 @@ export const DOCS_METHODS_LOGS: DashboardDocsMethod[] = [
         "values": [
           "GET",
           "POST",
+          "PUT",
           "PATCH",
           "DELETE"
         ]
@@ -320,6 +323,7 @@ export const DOCS_METHODS_LOGS: DashboardDocsMethod[] = [
     ...DOCS_SAMPLE_LOGS_GET,
     "call": "get",
     "scope": "logs:read",
+    "alsoNeeds": null,
     "tool": "logs_get",
     "command": "opensend logs get",
     "sdk": true,
@@ -359,6 +363,7 @@ export const DOCS_METHODS_LOGS: DashboardDocsMethod[] = [
         "values": [
           "GET",
           "POST",
+          "PUT",
           "PATCH",
           "DELETE"
         ]

@@ -47,6 +47,11 @@ export interface DashboardCollections {
   HELD_EMAILS: 'held_emails'
   SYSTEM_MAILS: 'system_mails'
   SYSTEM_MAIL_EVENTS: 'system_mail_events'
+  INBOXES: 'inboxes'
+  INBOX_THREADS: 'inbox_threads'
+  INBOX_EMAILS: 'inbox_emails'
+  INBOX_DRAFTS: 'inbox_drafts'
+  INBOX_NOTES: 'inbox_notes'
 }
 
 export interface DashboardModes {
@@ -257,6 +262,7 @@ export interface DashboardImportResources {
   CONTACT_PROPERTIES: 'contact_properties'
   AUTOMATIONS: 'automations'
   EVENTS: 'events'
+  INBOXES: 'inboxes'
 }
 
 export interface DashboardWebhookFormats {
@@ -296,6 +302,20 @@ export interface DashboardWebhookEvents {
   DOMAIN_DELETED: 'domain.deleted'
   SUPPRESSION_ADDED: 'suppression.added'
   SUPPRESSION_REMOVED: 'suppression.removed'
+  INBOX_CREATED: 'inbox.created'
+  INBOX_UPDATED: 'inbox.updated'
+  INBOX_DELETED: 'inbox.deleted'
+  INBOX_THREAD_CREATED: 'inbox.thread.created'
+  INBOX_THREAD_FOLDER_UPDATED: 'inbox.thread.folder.updated'
+  INBOX_THREAD_LABELS_UPDATED: 'inbox.thread.labels.updated'
+  INBOX_THREAD_ASSIGNED: 'inbox.thread.assigned'
+  INBOX_THREAD_UNASSIGNED: 'inbox.thread.unassigned'
+  INBOX_EMAIL_RECEIVED: 'inbox.email.received'
+  INBOX_EMAIL_SENT: 'inbox.email.sent'
+  INBOX_DRAFT_CREATED: 'inbox.draft.created'
+  INBOX_DRAFT_UPDATED: 'inbox.draft.updated'
+  INBOX_DRAFT_DELETED: 'inbox.draft.deleted'
+  INBOX_DRAFT_SENT: 'inbox.draft.sent'
 }
 
 export interface DashboardMemberRoles {
@@ -371,6 +391,7 @@ export interface DashboardActorKinds {
 export interface DashboardHttpMethods {
   GET: 'GET'
   POST: 'POST'
+  PUT: 'PUT'
   PATCH: 'PATCH'
   DELETE: 'DELETE'
 }
@@ -430,6 +451,13 @@ export interface DashboardObjects {
   DNS_CONNECTION_START: 'dns_connection_start'
   DOMAIN_DNS: 'domain_dns'
   DOMAIN_PUBLISH: 'domain_publish'
+  INBOX: 'inbox'
+  INBOX_LABEL: 'inbox_label'
+  THREAD: 'thread'
+  THREAD_EMAIL: 'thread_email'
+  NOTE: 'note'
+  DRAFT: 'draft'
+  DRAFT_TEXT: 'draft_text'
 }
 
 export interface DashboardIdPrefixes {
@@ -458,6 +486,12 @@ export interface DashboardIdPrefixes {
   VISIT: 'vis'
   ACTIVITY: 'act'
   SYSTEM_MAIL: 'sml'
+  INBOX: 'inb'
+  THREAD: 'thr'
+  LABEL: 'lbl'
+  DRAFT: 'dft'
+  NOTE: 'note'
+  FILE: 'file'
 }
 
 export interface DashboardNamespaces {
@@ -487,6 +521,11 @@ export interface DashboardNamespaces {
   CONTACT_PROPERTIES: 'contactProperties'
   IMAGES: 'images'
   SERVER: 'server'
+  INBOXES: 'inboxes'
+  LABELS: 'labels'
+  THREADS: 'threads'
+  DRAFTS: 'drafts'
+  NOTES: 'notes'
 }
 
 export interface DashboardCalls {
@@ -539,6 +578,10 @@ export interface DashboardCalls {
   CLAIM: 'claim'
   DNS: 'dns'
   DECLINE: 'decline'
+  EMAILS: 'emails'
+  REPLY: 'reply'
+  FORWARD: 'forward'
+  WRITE: 'write'
 }
 
 export interface DashboardLogOutcomes {
@@ -688,6 +731,24 @@ export interface DashboardRefusals {
   DNS_ZONE_CHOICE: 'dns_zone_choice'
   DNS_REFUSED: 'dns_refused'
   DNS_CONNECT_UNAVAILABLE: 'dns_connect_unavailable'
+  INBOX_TAKEN: 'inbox_taken'
+  INBOX_DOMAIN: 'inbox_domain'
+  INBOX_LIMIT: 'inbox_limit'
+  LABEL_TAKEN: 'label_taken'
+  LABEL_LIMIT: 'label_limit'
+  LABEL_MISSING: 'label_missing'
+  ASSIGNEE_MISSING: 'assignee_missing'
+  REPLY_NO_RECIPIENT: 'reply_no_recipient'
+  FORWARD_FILE: 'forward_file'
+  FORWARD_BODY: 'forward_body'
+  DRAFT_SENT: 'draft_sent'
+  DRAFT_CHANGED: 'draft_changed'
+  DRAFT_INCOMPLETE: 'draft_incomplete'
+  DRAFT_FILE: 'draft_file'
+  FILE_UNREADABLE: 'file_unreadable'
+  WRITING_OFF: 'writing_off'
+  WRITING_LIMIT: 'writing_limit'
+  WRITING_FAILED: 'writing_failed'
 }
 
 export interface DashboardRpcCodes {

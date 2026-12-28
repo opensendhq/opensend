@@ -13,6 +13,7 @@ export const DOCS_METHODS_INBOUND: DashboardDocsMethod[] = [
     ...DOCS_SAMPLE_INBOUND_LIST,
     "call": "list",
     "scope": "emails:read",
+    "alsoNeeds": null,
     "tool": "inbound_list",
     "command": "opensend inbound list",
     "sdk": true,
@@ -281,6 +282,7 @@ export const DOCS_METHODS_INBOUND: DashboardDocsMethod[] = [
     ...DOCS_SAMPLE_INBOUND_GET,
     "call": "get",
     "scope": "emails:read",
+    "alsoNeeds": null,
     "tool": "inbound_get",
     "command": "opensend inbound get",
     "sdk": true,
@@ -482,6 +484,13 @@ export const DOCS_METHODS_INBOUND: DashboardDocsMethod[] = [
         "type": "string",
         "required": true,
         "description": "The `Message-ID` header of the message."
+      },
+      {
+        "path": "threadId",
+        "depth": 0,
+        "type": "string | null",
+        "required": true,
+        "description": "The id of the thread the email is in, or `null` when no inbox has it."
       }
     ]
   },
@@ -489,6 +498,7 @@ export const DOCS_METHODS_INBOUND: DashboardDocsMethod[] = [
     ...DOCS_SAMPLE_INBOUND_ATTACHMENTS,
     "call": "attachments",
     "scope": "emails:read",
+    "alsoNeeds": null,
     "tool": "inbound_attachments",
     "command": "opensend inbound attachments",
     "sdk": true,
@@ -634,6 +644,7 @@ export const DOCS_METHODS_INBOUND: DashboardDocsMethod[] = [
     ...DOCS_SAMPLE_INBOUND_ATTACHMENT,
     "call": "attachment",
     "scope": "emails:read",
+    "alsoNeeds": null,
     "tool": "inbound_attachment",
     "command": "opensend inbound attachment",
     "sdk": true,
@@ -759,6 +770,7 @@ export const DOCS_METHODS_INBOUND: DashboardDocsMethod[] = [
     ...DOCS_SAMPLE_INBOUND_UPDATE,
     "call": "update",
     "scope": "emails:write",
+    "alsoNeeds": null,
     "tool": "inbound_update",
     "command": "opensend inbound update",
     "sdk": true,
@@ -975,6 +987,7 @@ export const DOCS_METHODS_INBOUND: DashboardDocsMethod[] = [
     ...DOCS_SAMPLE_INBOUND_REMOVE,
     "call": "remove",
     "scope": "emails:write",
+    "alsoNeeds": null,
     "tool": "inbound_remove",
     "command": "opensend inbound remove",
     "sdk": true,
@@ -1039,7 +1052,14 @@ export const DOCS_METHODS_INBOUND: DashboardDocsMethod[] = [
           "dns_connection",
           "dns_connection_start",
           "domain_dns",
-          "domain_publish"
+          "domain_publish",
+          "inbox",
+          "inbox_label",
+          "thread",
+          "thread_email",
+          "note",
+          "draft",
+          "draft_text"
         ]
       },
       {

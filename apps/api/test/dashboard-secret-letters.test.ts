@@ -269,6 +269,54 @@ describe.each(['memory', 'd1'])('letters with a secret that arrive in Received (
     expect(JSON.stringify(told)).not.toContain(code)
   })
 
+  test('a code that lands in an inbox is masked in its thread, and shown to its own reader alone', async () => {
+    const { store, browser, signIn, codeFor, received } = worldOf(kind)
+    const { owner, home } = await received()
+    const now = Date.now()
+    await store.put('inboxes', {
+      id: 'inb_owner',
+      workspaceId: home,
+      createdAt: now,
+      updatedAt: now,
+      address: OWNER,
+      domain: 'acme.example',
+      name: OWNER,
+      fromName: null,
+      agent: { instructions: null, tone: null, actions: [] },
+      labels: [],
+      editedAt: now,
+      lastReceivedAt: null,
+    })
+    expect((await owner('POST', API_PATHS.DASHBOARD_MEMBERS, { email: 'intern@elsewhere.example', role: 'member' })).status).toBe(200)
+    const intern = await signIn('intern@elsewhere.example')
+    await joinedInvitations(async (method, path, body) => intern(method, path, body))
+    const key = (await owner('POST', API_PATHS.DASHBOARD_API_KEYS, { name: 'a program', access: 'full' })).body.token
+
+    await browser()('POST', API_PATHS.DASHBOARD_AUTH_SEND_CODE, { email: OWNER, type: 'sign-in' })
+    const code = codeFor(OWNER)
+    expect(code).toMatch(/^\d{6}$/)
+    const threads = await owner('GET', API_PATHS.DASHBOARD_THREADS)
+    expect(threads.body.data).toHaveLength(1)
+    expect(JSON.stringify(threads.body)).not.toContain(code)
+
+    const path = fillPath(API_PATHS.DASHBOARD_THREAD_EMAILS, { id: threads.body.data[0].id })
+    const mine = await owner('GET', path)
+    expect(mine.body.data[0].text).toContain(code)
+    expect(mine.body.data[0]).toMatchObject({ html: null, bodyReason: null })
+    for (const read of [
+      () => intern('GET', path, undefined, { 'x-workspace': home }),
+      () => browser()('GET', path, undefined, { authorization: `Bearer ${key}` }),
+    ]) {
+      const other = await read()
+      expect(other.status).toBe(200)
+      expect(other.body.data[0]).toMatchObject({ text: null, html: null, bodyReason: PRIVATE })
+      expect(JSON.stringify(other.body)).not.toContain(code)
+    }
+    const links = await store.rows('inbox_emails', { workspaceId: home, limit: 10, offset: 0 })
+    expect(links).toHaveLength(1)
+    expect(JSON.stringify(links)).not.toContain(code)
+  })
+
   test('a link for a new password and an address code are kept private too, and other letters are not', async () => {
     const { store, received, arrive, letterFor } = worldOf(kind)
     const { owner, home } = await received()

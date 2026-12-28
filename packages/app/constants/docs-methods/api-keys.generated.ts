@@ -11,6 +11,7 @@ export const DOCS_METHODS_API_KEYS: DashboardDocsMethod[] = [
     ...DOCS_SAMPLE_API_KEYS_CREATE,
     "call": "create",
     "scope": "api_keys:write",
+    "alsoNeeds": null,
     "tool": "api_keys_create",
     "command": "opensend api-keys create",
     "sdk": true,
@@ -148,6 +149,7 @@ export const DOCS_METHODS_API_KEYS: DashboardDocsMethod[] = [
     ...DOCS_SAMPLE_API_KEYS_ENROLL,
     "call": "enroll",
     "scope": "api_keys:write",
+    "alsoNeeds": null,
     "tool": "api_keys_enroll",
     "command": "opensend api-keys enroll",
     "sdk": true,
@@ -274,6 +276,7 @@ export const DOCS_METHODS_API_KEYS: DashboardDocsMethod[] = [
     ...DOCS_SAMPLE_API_KEYS_LIST,
     "call": "list",
     "scope": "api_keys:read",
+    "alsoNeeds": null,
     "tool": "api_keys_list",
     "command": "opensend api-keys list",
     "sdk": true,
@@ -455,6 +458,7 @@ export const DOCS_METHODS_API_KEYS: DashboardDocsMethod[] = [
     ...DOCS_SAMPLE_API_KEYS_REMOVE,
     "call": "remove",
     "scope": "api_keys:write",
+    "alsoNeeds": null,
     "tool": "api_keys_remove",
     "command": "opensend api-keys remove",
     "sdk": true,
@@ -519,7 +523,14 @@ export const DOCS_METHODS_API_KEYS: DashboardDocsMethod[] = [
           "dns_connection",
           "dns_connection_start",
           "domain_dns",
-          "domain_publish"
+          "domain_publish",
+          "inbox",
+          "inbox_label",
+          "thread",
+          "thread_email",
+          "note",
+          "draft",
+          "draft_text"
         ]
       },
       {

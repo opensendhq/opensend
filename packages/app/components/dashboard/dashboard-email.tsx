@@ -27,6 +27,7 @@ import { DASHBOARD_EMAIL_STATUSES, DASHBOARD_MODES } from '@repo/api/constants/d
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
 import { DashboardMessageTabs } from '@/components/dashboard/dashboard-message-tabs'
+import { DashboardOpenThread } from '@/components/dashboard/dashboard-open-thread'
 import { DashboardEmailEvents } from '@/components/dashboard/dashboard-email-events'
 import { DashboardFactsCard } from '@/components/dashboard/dashboard-facts-card'
 import { DASHBOARD_EMAIL_OPEN_RUN } from '@/constants/dashboard-automation-text'
@@ -148,6 +149,7 @@ export function DashboardEmail() {
               />
             </MoreMenu>
           ) : null}
+          <DashboardOpenThread threadId={data?.threadId} emailId={id} />
           {data?.automation ? (
             <Button asChild size="sm" variant="outline">
               <Link

@@ -3,6 +3,7 @@ import {
   SITE_CHANGELOG_KINDS,
   SITE_CHANGELOG_SECONDS_PER_MINUTE,
 } from '@/constants/site-changelog-sets'
+import { SITE_CHANGELOG_INBOX_CHANGES } from '@/constants/site-changelog-inboxes'
 import type { SiteChangelogRelease } from '@/types/interfaces/site-changelog'
 import { DOCS_FACTS } from '@/constants/docs-facts.generated'
 import { DASHBOARD_PICTURE_EDGE_MAX } from '@repo/api/constants/dashboard-images'
@@ -13,6 +14,13 @@ import { fillPath } from '@repo/api/constants/paths'
 const docs = (topic: string): string => fillPath(APP_PATHS.DOCS_TOPIC, { topic })
 
 export const SITE_CHANGELOG_SDK: SiteChangelogRelease[] = [
+  {
+    date: '2026-12-27',
+    version: '1.8.0',
+    title: () => m['site.changelog.releases.inboxesTitle'](),
+    summary: () => m['site.changelog.releases.inboxesSummary'](),
+    changes: [...SITE_CHANGELOG_INBOX_CHANGES],
+  },
   {
     date: '2026-12-22',
     version: '1.7.0',

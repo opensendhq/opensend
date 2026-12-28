@@ -12,9 +12,12 @@ import {
 import { DASHBOARD_PLATFORM_WEBHOOK_EVENTS } from '#api/constants/dashboard-webhooks'
 import { noteDropped } from '#api/lib/dashboard/automation-cap'
 import { emailActivity } from '#api/lib/dashboard/automation-engine'
+import { afterwards } from '#api/lib/dashboard/afterwards'
 import { changedRow } from '#api/lib/dashboard/changed-row'
 import { emailEventOf, recipientsOf } from '#api/lib/dashboard/email-shape'
+import { sentJoined } from '#api/lib/dashboard/inbox-join'
 import { countMetric } from '#api/lib/dashboard/metrics'
+import { tellerFrom } from '#api/lib/dashboard/teller'
 import { emitWebhookEvent } from '#api/lib/dashboard/webhook-delivery'
 import type {
   DashboardEmailMove,
@@ -73,6 +76,11 @@ export const emailMoved = async (
     move.status === DASHBOARD_EMAIL_STATUSES.SENT
   ) {
     await countMetric(store, now, workspaceId, row.domain, { sent: recipientsOf(row) })
+  }
+  if (counted && row.status === DASHBOARD_EMAIL_STATUSES.SCHEDULED) {
+    await afterwards(undefined, 'scheduled_joined', () =>
+      sentJoined(tellerFrom(store, ports), stored),
+    )
   }
   const metric = DASHBOARD_PLATFORM_EVENT_METRICS[move.type]
   if (counted && metric) {

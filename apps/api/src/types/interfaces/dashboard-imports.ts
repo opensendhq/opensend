@@ -11,6 +11,10 @@ import type {
   DashboardCondition,
 } from '#api/types/interfaces/dashboard-automations'
 import type {
+  DashboardInboxAgent,
+  DashboardInboxLabel,
+} from '#api/types/interfaces/dashboard-inboxes'
+import type {
   DashboardConditionMatch,
   DashboardDurationUnit,
 } from '#api/types/types/dashboard-automations'
@@ -188,6 +192,18 @@ export interface DashboardSourceKey {
   lastUsedAt: string | null
 }
 
+export interface DashboardSourceInbox {
+  id: string
+  address: string
+  name: string
+  fromName: string
+}
+
+export interface DashboardSourceInboxSettings {
+  labels: Omit<DashboardInboxLabel, 'createdAt'>[]
+  agent: DashboardInboxAgent
+}
+
 export interface DashboardSourceEvent {
   id: string
   name: string
@@ -280,6 +296,8 @@ export interface DashboardImportSource {
   events: (after: string | null) => Promise<DashboardSourcePage<DashboardSourceEvent>>
   automations: (after: string | null) => Promise<DashboardSourcePage<DashboardSourceRef>>
   automation: (id: string) => Promise<DashboardSourceAutomation | null>
+  inboxes: (after: string | null) => Promise<DashboardSourcePage<DashboardSourceInbox>>
+  inboxSettings: (id: string) => Promise<DashboardSourceInboxSettings>
 }
 
 export interface DashboardImportRun {
@@ -439,6 +457,21 @@ export interface ResendEventWire extends ResendNamedWire {
   schema?: Record<string, unknown> | null
   created_at?: string | null
   updated_at?: string | null
+}
+
+export interface ResendInboxWire extends ResendNamedWire {
+  email_address?: string | null
+  from_name?: string | null
+}
+
+export interface ResendInboxLabelWire extends ResendNamedWire {
+  color?: string | null
+}
+
+export interface ResendInboxAgentWire extends ResendIdWire {
+  instructions?: string | null
+  tone?: string | null
+  actions?: string[] | null
 }
 
 export interface ResendStepTypes {

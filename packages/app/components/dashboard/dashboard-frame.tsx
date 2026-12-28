@@ -45,6 +45,7 @@ import { DashboardApiButton } from '@/components/dashboard/dashboard-api-button'
 import { DashboardLatePage } from '@/components/dashboard/dashboard-late-page'
 import { DASHBOARD_UNPAID_PLAN } from '@repo/api/constants/dashboard-defaults'
 import { useDashboardSettingsTabs } from '@/hooks/use-dashboard-settings-tabs'
+import { useDashboardHeldText } from '@/hooks/use-dashboard-held-text'
 import { dashboardWorkspaceGroups } from '@/constants/dashboard-settings-tabs'
 import { useDesignSystemScope } from '@repo/ui/hooks/use-design-system-scope'
 import { THEME_SWITCH_WIPE_DELAY_MS } from '@repo/ui/constants/theme-switch'
@@ -109,6 +110,7 @@ export function DashboardFrame() {
   const session = useDashboardAsk(asking)
   const workspace = useDashboardWorkspace()
   const arriving = useDashboardArrivingWorkspace()
+  const writing = useDashboardHeldText()
   const settingsTabs = useDashboardSettingsTabs()
   const main = useRef<HTMLElement>(null)
   const askButton = useRef<HTMLButtonElement>(null)
@@ -185,12 +187,14 @@ export function DashboardFrame() {
     onDocs: () => setPanel(DASHBOARD_PANELS.DOCS),
   })
   const unreachable = !workspace.data && workspace.errorUpdatedAt > 0
+  const gates = !writing || !workspace.data
 
   if (workspace.isPending && !unreachable) return <DashboardHydrateFallback />
-  if (workspace.isError && errorCode(workspace.error) === DASHBOARD_GATE_UNAUTHORIZED) {
+  if (gates && workspace.isError && errorCode(workspace.error) === DASHBOARD_GATE_UNAUTHORIZED) {
     return <DashboardSignedOut to={dashboardSignInPath(`${pathname}${search}`)} />
   }
   if (
+    gates &&
     workspace.isError &&
     errorData(workspace.error)?.messageKey === DASHBOARD_TWO_FACTOR_GATE_KEY
   ) {
@@ -214,14 +218,14 @@ export function DashboardFrame() {
       </Suspense>
     )
   }
-  if (arriving.waiting && workspace.data) {
+  if (gates && arriving.waiting && workspace.data) {
     return (
       <DashboardLatePage>
         <DASHBOARD_WORKSPACE_ARRIVING current={workspace.data.name} onLeave={arriving.dismiss} />
       </DashboardLatePage>
     )
   }
-  if (workspace.data?.plan.id === DASHBOARD_UNPAID_PLAN.id) {
+  if (gates && workspace.data?.plan.id === DASHBOARD_UNPAID_PLAN.id) {
     return (
       <DashboardLatePage>
         <DASHBOARD_PLAN_GATE workspace={workspace.data} />
@@ -229,6 +233,7 @@ export function DashboardFrame() {
     )
   }
   if (
+    gates &&
     workspace.data?.named === false &&
     workspace.data.viewer.kind === DASHBOARD_ACTOR_KINDS.SESSION &&
     workspace.data.viewer.role === DASHBOARD_MEMBER_ROLES.OWNER

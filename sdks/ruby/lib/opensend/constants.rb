@@ -60,6 +60,10 @@ module OpenSend
     "topics.list" => ["limit", "offset", "after", "before"].freeze,
     "suppressions.list" => ["limit", "cursor"].freeze,
     "inbound.list" => ["limit", "offset", "after", "before"].freeze,
+    "inboxes.list" => ["limit", "offset", "after", "before"].freeze,
+    "threads.list" => ["limit", "offset", "after", "before"].freeze,
+    "threads.emails" => ["limit", "offset", "after", "before"].freeze,
+    "drafts.list" => ["limit", "offset", "after", "before"].freeze,
     "logs.list" => ["limit", "offset", "after", "before"].freeze,
     "members.list" => ["limit", "offset", "after", "before"].freeze,
   }.freeze

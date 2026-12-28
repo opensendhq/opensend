@@ -102,6 +102,21 @@ const DOCS_PICTURE_IMPORT: DocsScenePicture = drawnLater(
   'DocsSceneImport',
 )
 
+const DOCS_PICTURE_INBOX: DocsScenePicture = drawnLater(
+  () => import('@/components/docs/docs-scene-inbox'),
+  'DocsSceneInbox',
+)
+
+const DOCS_PICTURE_INBOX_AGENT: DocsScenePicture = drawnLater(
+  () => import('@/components/docs/docs-scene-inbox-agent'),
+  'DocsSceneInboxAgent',
+)
+
+const DOCS_PICTURE_INBOXES: DocsScenePicture = drawnLater(
+  () => import('@/components/docs/docs-scene-inboxes'),
+  'DocsSceneInboxes',
+)
+
 const DOCS_PICTURE_LOGS: DocsScenePicture = drawnLater(
   () => import('@/components/docs/docs-scene-logs'),
   'DocsSceneLogs',
@@ -150,6 +165,11 @@ const DOCS_PICTURE_TEMPLATE: DocsScenePicture = drawnLater(
 const DOCS_PICTURE_TEMPLATES: DocsScenePicture = drawnLater(
   () => import('@/components/docs/docs-scene-templates'),
   'DocsSceneTemplates',
+)
+
+const DOCS_PICTURE_THREAD: DocsScenePicture = drawnLater(
+  () => import('@/components/docs/docs-scene-thread'),
+  'DocsSceneThread',
 )
 
 const DOCS_PICTURE_TWO_FACTOR: DocsScenePicture = drawnLater(
@@ -247,4 +267,10 @@ export const DOCS_SCENE_PICTURES: DocsScenePictures = {
   [DOCS_SCENES.EMAIL_SEND_TOPIC]: DOCS_PICTURE_EMAILS,
   [DOCS_SCENES.EMAIL_TOPIC]: DOCS_PICTURE_EMAIL,
   [DOCS_SCENES.AUTOMATION_EMAIL_STEP]: DOCS_PICTURE_AUTOMATION_STEP,
+  [DOCS_SCENES.INBOXES]: DOCS_PICTURE_INBOXES,
+  [DOCS_SCENES.INBOX_ADD]: DOCS_PICTURE_INBOXES,
+  [DOCS_SCENES.INBOX]: DOCS_PICTURE_INBOX,
+  [DOCS_SCENES.THREAD]: DOCS_PICTURE_THREAD,
+  [DOCS_SCENES.INBOX_AGENT]: DOCS_PICTURE_INBOX_AGENT,
+  [DOCS_SCENES.THREAD_DRAFT]: DOCS_PICTURE_THREAD,
 }

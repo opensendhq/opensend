@@ -5,8 +5,8 @@
 # @open-send/sdk
 
 The TypeScript SDK of OpenSend, the open source email platform: send and receive email, and
-manage broadcasts, contacts, templates, automations and webhooks from Node.js, Bun, Deno and
-edge runtimes. It has no dependencies.
+manage inboxes, broadcasts, contacts, templates, automations and webhooks from Node.js, Bun, Deno
+and edge runtimes. It has no dependencies.
 
 It runs on a server. In a web page it refuses to start, because anyone who opens the page could
 read your API key: call your own server from the page, and the SDK from there.
@@ -115,8 +115,9 @@ variables.
   `opensend.runs.get('run_...', { automationId: 'auto_...' })` when it needs more.
 - Every call takes `{ signal, timeoutMs }` as its last argument: an `AbortSignal` can give it
   up, and `timeoutMs` sets how long this one call may take, in place of the client's.
-  `emails.send`, `emails.batch` and `events.send` also take `{ idempotencyKey }`: a repeat
-  with the same key answers with the first result and sends nothing twice.
+  `emails.send`, `emails.batch`, `events.send`, `threads.reply`, `threads.forward`,
+  `drafts.create` and `drafts.send` also take `{ idempotencyKey }`: a repeat with the same key
+  answers with the first result and does nothing twice.
 
 ## Errors
 

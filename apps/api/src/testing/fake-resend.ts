@@ -200,6 +200,30 @@ const routes: FakeResendRoute[] = [
     pattern: pathPattern(RESEND_API_PATHS.EVENTS),
     answer: (account, _id, query) => listed(account.events, query),
   },
+  {
+    pattern: pathPattern(RESEND_API_PATHS.INBOXES),
+    answer: (account, _id, query) =>
+      listed(
+        account.inboxes.map(({ id, name, email_address, from_name }) => ({
+          id,
+          name,
+          email_address,
+          from_name,
+        })),
+        query,
+      ),
+  },
+  {
+    pattern: pathPattern(RESEND_API_PATHS.INBOX_LABELS),
+    answer: (account, id) => {
+      const inbox = oneOf(account.inboxes, id)
+      return inbox ? { object: DASHBOARD_OBJECTS.LIST, data: inbox.labels } : null
+    },
+  },
+  {
+    pattern: pathPattern(RESEND_API_PATHS.INBOX_AGENT),
+    answer: (account, id) => oneOf(account.inboxes, id)?.agent ?? null,
+  },
 ]
 
 const found = (state: FakeResendState, url: URL): FakeResendAnswer => {

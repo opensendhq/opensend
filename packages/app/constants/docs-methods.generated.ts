@@ -1,5 +1,10 @@
 import { DOCS_METHODS_EMAILS } from '@/constants/docs-methods/emails.generated'
 import { DOCS_METHODS_INBOUND } from '@/constants/docs-methods/inbound.generated'
+import { DOCS_METHODS_INBOXES } from '@/constants/docs-methods/inboxes.generated'
+import { DOCS_METHODS_LABELS } from '@/constants/docs-methods/labels.generated'
+import { DOCS_METHODS_THREADS } from '@/constants/docs-methods/threads.generated'
+import { DOCS_METHODS_NOTES } from '@/constants/docs-methods/notes.generated'
+import { DOCS_METHODS_DRAFTS } from '@/constants/docs-methods/drafts.generated'
 import { DOCS_METHODS_DOMAINS } from '@/constants/docs-methods/domains.generated'
 import { DOCS_METHODS_TEMPLATES } from '@/constants/docs-methods/templates.generated'
 import { DOCS_METHODS_IMAGES } from '@/constants/docs-methods/images.generated'
@@ -29,6 +34,11 @@ import type { DashboardDocsMethod } from '@repo/api/types/interfaces/dashboard-d
 export const DOCS_METHODS: Record<string, DashboardDocsMethod[]> = {
   'emails': DOCS_METHODS_EMAILS,
   'inbound': DOCS_METHODS_INBOUND,
+  'inboxes': DOCS_METHODS_INBOXES,
+  'labels': DOCS_METHODS_LABELS,
+  'threads': DOCS_METHODS_THREADS,
+  'notes': DOCS_METHODS_NOTES,
+  'drafts': DOCS_METHODS_DRAFTS,
   'domains': DOCS_METHODS_DOMAINS,
   'templates': DOCS_METHODS_TEMPLATES,
   'images': DOCS_METHODS_IMAGES,

@@ -169,6 +169,7 @@ export const ADMIN_COUNT_LABELS: AdminLabels = {
   [DASHBOARD_COLLECTIONS.AUDIENCES]: () => m['admin.workspace.countAudiences'](),
   [DASHBOARD_COLLECTIONS.BROADCASTS]: () => m['admin.workspace.countBroadcasts'](),
   [DASHBOARD_COLLECTIONS.AUTOMATIONS]: () => m['admin.workspace.countAutomations'](),
+  [DASHBOARD_COLLECTIONS.INBOXES]: () => m['admin.workspace.countInboxes'](),
 }
 
 export const ADMIN_PLAN_LABELS: AdminLabels = {

@@ -16,6 +16,8 @@ import type {
   DashboardListView,
   DashboardQuery,
   DashboardRemoved,
+  DashboardRowMatch,
+  DashboardStore,
   DashboardWindowInput,
 } from '#api/types/interfaces/dashboard'
 import type { TimeWindowValue } from '#api/types/interfaces/ranges'
@@ -67,36 +69,53 @@ const spanOf = (
   return { since: first, until: Math.max(first, Math.min(last + DASHBOARD_DAY_MS, now)) }
 }
 
+export const rowPageOf = async <Name extends DashboardCollection>(
+  store: DashboardStore,
+  collection: Name,
+  match: DashboardRowMatch,
+  { limit, offset, oldestFirst, after, before }: DashboardListInput,
+): Promise<DashboardListView<DashboardRows[Name]>> => {
+  if (after !== undefined && before !== undefined) {
+    throw invalidBecause(DASHBOARD_CURSOR_ONE_MESSAGE)
+  }
+  const cursor = after !== undefined || before !== undefined
+  const page = await store.list(collection, {
+    ...match,
+    limit: cursor ? limit + 1 : limit,
+    offset,
+    oldestFirst,
+    after,
+    before,
+  })
+  const more = cursor && page.rows.length > limit
+  const kept = more && after === undefined ? page.rows.slice(1) : page.rows
+  return {
+    object: DASHBOARD_OBJECTS.LIST,
+    data: kept.slice(0, limit),
+    total: page.total,
+    hasMore: cursor ? more : offset + page.rows.length < page.total,
+  }
+}
+
 export const pageOf = async <Name extends DashboardCollection, View>(
-  context: DashboardContext,
+  { store, ports, actor }: DashboardContext,
   collection: Name,
   input: DashboardListInput,
   filters: Record<string, string | undefined>,
   view: (row: DashboardRows[Name]) => View,
 ): Promise<DashboardListView<View>> => {
-  if (input.after !== undefined && input.before !== undefined) {
-    throw invalidBecause(DASHBOARD_CURSOR_ONE_MESSAGE)
-  }
-  const cursor = input.after !== undefined || input.before !== undefined
-  const page = await context.store.list(collection, {
-    workspaceId: context.actor.workspaceId,
-    filters: definedOnly(filters),
-    search: input.q,
-    ...spanOf(input, context.ports.now()),
-    limit: cursor ? input.limit + 1 : input.limit,
-    offset: input.offset,
-    oldestFirst: input.oldestFirst,
-    after: input.after,
-    before: input.before,
-  })
-  const more = cursor && page.rows.length > input.limit
-  const kept = more && input.after === undefined ? page.rows.slice(1) : page.rows
-  return {
-    object: DASHBOARD_OBJECTS.LIST,
-    data: kept.slice(0, input.limit).map(view),
-    total: page.total,
-    hasMore: cursor ? more : input.offset + page.rows.length < page.total,
-  }
+  const page = await rowPageOf(
+    store,
+    collection,
+    {
+      workspaceId: actor.workspaceId,
+      filters: definedOnly(filters),
+      search: input.q,
+      ...spanOf(input, ports.now()),
+    },
+    input,
+  )
+  return { ...page, data: page.data.map(view) }
 }
 
 export const heldPageOf = <Name extends DashboardCollection, View>(

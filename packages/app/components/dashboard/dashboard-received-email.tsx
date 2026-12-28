@@ -16,6 +16,7 @@ import { DASHBOARD_LOADING_TITLE, DASHBOARD_PAGE_STACK_CLASS } from '@/constants
 import { DashboardReceivedFiles } from '@/components/dashboard/dashboard-received-files'
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { DashboardMessageTabs } from '@/components/dashboard/dashboard-message-tabs'
+import { DashboardOpenThread } from '@/components/dashboard/dashboard-open-thread'
 import { useDashboardReceivedRemove } from '@/hooks/use-dashboard-received-remove'
 import { useDashboardReceivedImages } from '@/hooks/use-dashboard-received-images'
 import { DROPDOWN_MENU_ITEM_VARIANTS, STATUS_TONES } from '@repo/ui/constants/ui'
@@ -84,14 +85,17 @@ export function DashboardReceivedEmail() {
       eyebrow={DASHBOARD_RECEIVED_EMAIL_EYEBROW()}
       description={DASHBOARD_RECEIVED_EMAIL_DESCRIPTION()}
       actions={
-        <MoreMenu header iconOnly busy={remove.busy}>
-          <MenuActionItem
-            icon={Trash}
-            label={DASHBOARD_RECEIVED_REMOVE_ACTION()}
-            variant={DROPDOWN_MENU_ITEM_VARIANTS.DESTRUCTIVE}
-            onSelect={() => setRemoving(true)}
-          />
-        </MoreMenu>
+        <>
+          <DashboardOpenThread threadId={data?.threadId} emailId={id} />
+          <MoreMenu header iconOnly busy={remove.busy}>
+            <MenuActionItem
+              icon={Trash}
+              label={DASHBOARD_RECEIVED_REMOVE_ACTION()}
+              variant={DROPDOWN_MENU_ITEM_VARIANTS.DESTRUCTIVE}
+              onSelect={() => setRemoving(true)}
+            />
+          </MoreMenu>
+        </>
       }
       title={
         <span className="flex flex-wrap items-center gap-3">

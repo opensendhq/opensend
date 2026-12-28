@@ -18,6 +18,10 @@ export interface DashboardPanels {
 export interface DashboardScreens {
   EMAILS: 'emails'
   EMAIL: 'email'
+  INBOXES: 'inboxes'
+  INBOX: 'inbox'
+  THREAD: 'thread'
+  DRAFT: 'draft'
   BROADCASTS: 'broadcasts'
   AUDIENCES: 'audiences'
   TEMPLATES: 'templates'

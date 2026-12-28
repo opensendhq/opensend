@@ -35,6 +35,7 @@ export const BLOG_POST_PROMPT_INJECTION: BlogPost = {
   description: () =>
     'Anyone who knows an address can write to the agent behind it. What the EchoLeak attack did, why a filter is not enough, and the limits that hold when it fails.',
   published: '2026-12-22',
+  updated: '2026-12-27',
   author: BLOG_AUTHOR_IDS.ARTA,
   topics: [BLOG_TOPIC_IDS.GUIDES, BLOG_TOPIC_IDS.EXPLAINERS],
   tags: [BLOG_TAG_IDS.AI_AGENTS, BLOG_TAG_IDS.SECURITY],
@@ -139,6 +140,9 @@ export const BLOG_POST_PROMPT_INJECTION: BlogPost = {
         ),
         docsText(
           'The assistant in our own console follows the same rules. A change it wants to make comes back as a card, and nothing happens until you confirm it. It is told that received mail and the names of contacts are written by strangers. We do not count on that sentence, which is why the card is there. <postAgents>Our post on agents</postAgents> has the details.',
+        ),
+        docsText(
+          'The agent of an <inboxes>inbox</inboxes> reads mail from strangers all day, so it can do less. It has the actions you turned on and no tools, it forwards only to an address you wrote out for it, and what it writes is a draft that somebody has to send.',
         ),
       ],
     },

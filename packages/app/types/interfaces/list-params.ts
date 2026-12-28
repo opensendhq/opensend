@@ -22,6 +22,9 @@ export interface DashboardListParams {
   RECIPIENT: string
   TAG: string
   TAB: string
+  FOLDER: string
+  LABEL: string
+  ASSIGNEE: string
 }
 
 export interface DashboardParamsState {

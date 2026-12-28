@@ -225,6 +225,7 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
     expect(added.body.records).toEqual([
       { id: 'mx-0', type: 'MX', host: 'send', value: 'feedback.platform.test', priority: 10, ttl: 'Auto', status: 'pending' },
       { id: 'txt-1', type: 'TXT', host: '@', value: 'v=spf1 include:platform.test ~all', priority: null, ttl: 'Auto', status: 'pending' },
+      { id: 'mx-3', type: 'MX', host: '@', value: 'inbound.platform.test', priority: 10, ttl: 'Auto', status: 'pending' },
     ])
     expect(api.state.routes[0]).toMatchObject({ pattern: '*', action: 'webhook', webhookId: api.state.hooks[0]!.id })
 
@@ -359,8 +360,147 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
     expect([...new Set(api.state.calls.map((made) => made.origin))]).toEqual([APP_API_ORIGIN])
   })
 
+  test('an email that answers another goes out as a raw message, which keeps its thread headers', async () => {
+    const { call, api, made } = linked()
+    const headers = { 'In-Reply-To': '<a@b.test>', references: '<a@b.test> <c@d.test>', 'X-Order': '42' }
+    const sent = await call('POST', API_PATHS.DASHBOARD_EMAILS, {
+      ...letter,
+      cc: 'cara@example.com',
+      bcc: 'bea@example.com',
+      replyTo: 'desk@acme.test',
+      subject: 'Re: Größe',
+      html: '<p>Grüße</p>',
+      attachments: [{ filename: 'a.txt', content: 'aGVsbG8=' }],
+      headers,
+    })
+    expect([sent.status, sent.body.status]).toEqual([200, 'queued'])
+    expect(made('POST /emails/raw').map((one) => one.idempotencyKey?.endsWith('-raw'))).toEqual([true])
+    const [mail] = api.state.emails
+    expect(mail!.body).toMatchObject({
+      to: ['ada@example.com'],
+      cc: ['cara@example.com'],
+      bcc: ['bea@example.com'],
+      stream: 'transactional',
+    })
+    expect(mail!.body.headers).toMatchObject({
+      From: 'Acme <hello@mail.example.com>',
+      To: 'ada@example.com',
+      Cc: 'cara@example.com',
+      'Reply-To': 'desk@acme.test',
+      ...headers,
+    })
+    const message = String(mail!.body.message)
+    expect(message).not.toContain('bea@example.com')
+    expect(message).toContain('Gr=C3=BC=C3=9Fe')
+    expect(message).toContain('aGVsbG8=')
+    expect(Object.keys(mail!.body.headers as object)).not.toContain('Message-ID')
+    expect(Object.keys(mail!.body.headers as object)).not.toContain('Date')
+  })
+
+  test('an answer keeps the headers that say how it was written, and a moved one no old date', async () => {
+    const { call, api, made, clock } = linked()
+    const headers = {
+      'In-Reply-To': '<a@b.test>',
+      'Auto-Submitted': 'auto-replied',
+      Precedence: 'bulk',
+      Importance: 'high',
+      Priority: 'urgent',
+      'Feedback-ID': 'one:acme',
+    }
+    const at = (days: number) => new Date(clock.now + days * 86_400_000).toISOString()
+    const sent = await call('POST', API_PATHS.DASHBOARD_EMAILS, { ...letter, headers, scheduledAt: at(20) })
+    expect([sent.status, sent.body.status]).toEqual([200, 'scheduled'])
+    expect(made('POST /emails/raw')).toHaveLength(1)
+    expect(api.state.emails[0]!.body.headers).toMatchObject(headers)
+    const moved = await call('PATCH', fillPath(API_PATHS.DASHBOARD_EMAIL, { id: sent.body.id }), { scheduledAt: at(1) })
+    expect(moved.status).toBe(200)
+    expect(api.state.emails.map((mail) => String(mail.body.message).match(/^date:/im))).toEqual([null])
+  })
+
+  test('an answer that cannot be written in plain letters still goes out, alone and in a batch', async () => {
+    const { call, api, made } = linked()
+    const headers = { 'In-Reply-To': '<a@b.test>' }
+    const named = { attachments: [{ filename: 'Zo\u00eb \ud83d.txt', content: 'aGVsbG8=' }] }
+    for (const over of [{ from: 'почта@mail.example.com' }, { from: 'Zoë <héllo@mail.example.com>' }]) {
+      const sent = await call('POST', API_PATHS.DASHBOARD_EMAILS, { ...letter, headers, ...over })
+      expect([over, sent.status, sent.body.status]).toEqual([over, 200, 'queued'])
+    }
+    expect(made('POST /emails/raw')).toEqual([])
+    expect(api.state.emails.map((mail) => mail.body.headers)).toEqual([undefined, undefined])
+    const broken = await call('POST', API_PATHS.DASHBOARD_EMAILS, { ...letter, headers, ...named })
+    expect(broken.status).toBe(200)
+    expect(made('POST /emails/raw')).toHaveLength(1)
+    expect(String(api.state.emails.at(-1)!.body.message)).toContain("filename*=UTF-8''Zo%C3%AB%20%EF%BF%BD.txt")
+    api.state.emails.length = 0
+    const batch = await call('POST', API_PATHS.DASHBOARD_EMAIL_BATCH, {
+      emails: [
+        { ...letter, to: 'one@example.com', headers },
+        { ...letter, to: 'two@example.com', headers, from: 'почта@mail.example.com' },
+        { ...letter, to: 'three@example.com' },
+      ],
+    })
+    expect(batch.body.data.map((item: any) => item.status)).toEqual(['queued', 'queued', 'queued'])
+    expect(api.state.emails.map((mail) => (mail.body.to as string[])[0]).toSorted()).toEqual([
+      'one@example.com',
+      'three@example.com',
+      'two@example.com',
+    ])
+  })
+
+  test('an answer that cannot go out raw goes out as any other email', async () => {
+    const { call, api, made } = linked()
+    const headers = { 'In-Reply-To': '<a@b.test>' }
+    const sent = await call('POST', API_PATHS.DASHBOARD_EMAILS, {
+      ...letter,
+      headers,
+      attachments: [{ filename: 'a.pdf', path: 'https://files.acme.test/a.pdf' }],
+    })
+    expect(sent.status).toBe(200)
+    expect(made('POST /emails/raw')).toEqual([])
+    expect(api.state.emails.map((mail) => mail.body.headers)).toEqual([undefined])
+    const refused = await call('POST', API_PATHS.DASHBOARD_EMAILS, { ...letter, headers: { ...headers, Sender: 'boss@acme.test' } })
+    expect([refused.status, refused.body.error.code]).toEqual([422, 'send_refused'])
+    expect(made('POST /emails/raw')).toEqual([])
+  })
+
+  test('answers in a batch go out raw, and the others together', async () => {
+    const { call, api, made, store } = linked()
+    const thread = { 'In-Reply-To': '<a@b.test>' }
+    api.state.refuseRecipients = ['left@example.com']
+    const sent = await call('POST', API_PATHS.DASHBOARD_EMAIL_BATCH, {
+      emails: [
+        { ...letter, to: 'one@example.com', headers: thread },
+        { ...letter, to: 'two@example.com' },
+        { ...letter, to: 'left@example.com', headers: thread },
+        { ...letter, to: 'three@example.com' },
+        { ...letter, to: 'four@example.com', headers: thread },
+      ],
+    })
+    expect(sent.body.data.map((item: any) => item.error?.code ?? item.status)).toEqual([
+      'queued',
+      'queued',
+      'send_refused',
+      'queued',
+      'queued',
+    ])
+    expect(made('POST /emails/batch')).toHaveLength(1)
+    const raws = made('POST /emails/raw')
+    expect(raws).toHaveLength(3)
+    expect(new Set(raws.map((one) => one.idempotencyKey)).size).toBe(3)
+    const joined = api.state.emails.filter((mail) => mail.body.raw)
+    expect(joined.map((mail) => (mail.body.to as string[])[0]).toSorted()).toEqual([
+      'four@example.com',
+      'one@example.com',
+    ])
+    expect(await store.get('emails', WORKSPACE, sent.body.data[4].id)).toMatchObject({
+      to: ['four@example.com'],
+      status: 'queued',
+    })
+  })
+
   test('an email that answers another goes out alone where the platform takes no thread headers, and joined where it does', async () => {
     const { call, api, made } = linked()
+    api.state.rawMissing = true
     const headers = { 'In-Reply-To': '<a@b.test>', references: '<a@b.test>', 'X-Order': '42' }
     const alone = await call('POST', API_PATHS.DASHBOARD_EMAILS, { ...letter, headers })
     expect([alone.status, alone.body.status]).toEqual([200, 'queued'])
@@ -375,11 +515,15 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
     const refused = await call('POST', API_PATHS.DASHBOARD_EMAILS, { ...letter, headers: { Sender: 'boss@acme.test' } })
     expect([refused.status, refused.body.error.code]).toEqual([422, 'send_refused'])
     expect(made('POST /emails')).toHaveLength(tries + 1)
+    expect(made('POST /emails/raw')).toHaveLength(1)
   })
 
   test('a batch with answers in it hands every letter over once, and keeps the order', async () => {
     const { call, api, made, store } = linked()
     const thread = { 'In-Reply-To': '<a@b.test>', References: '<a@b.test>' }
+    api.state.rawMissing = true
+    await call('POST', API_PATHS.DASHBOARD_EMAILS, { ...letter, headers: thread })
+    api.state.emails.length = 0
     api.state.refuseRecipients = ['gone@example.com', 'left@example.com']
     const sent = await call('POST', API_PATHS.DASHBOARD_EMAIL_BATCH, {
       emails: [

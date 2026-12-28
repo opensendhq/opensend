@@ -63,7 +63,7 @@ const address = emailAddress
 
 const addresses = emailAddresses
 
-const headersInput = z
+export const headersInput = z
   .record(
     z.string().regex(DASHBOARD_EMAIL_HEADER_NAME),
     z.string().regex(DASHBOARD_EMAIL_HEADER_VALUE),
@@ -88,7 +88,7 @@ const tagsInput = z
     DASHBOARD_EMAIL_TAG_RESERVED,
   )
 
-const attachmentInput = z
+export const attachmentInput = z
   .object({
     filename: z
       .string()
@@ -149,7 +149,7 @@ const templateInput = z.object({
     ),
 })
 
-const idempotencyKey = z.string().regex(DASHBOARD_IDEMPOTENCY_KEY).optional()
+export const idempotencyKey = z.string().regex(DASHBOARD_IDEMPOTENCY_KEY).optional()
 
 const sendAt = z.string().datetime({ offset: true })
 
@@ -197,7 +197,7 @@ export const emailLetterInput = z.object({
   headers: headersInput
     .optional()
     .describe(
-      'Extra headers for the message, by name. Up to 20, and not the ones the platform writes itself. `In-Reply-To` and `References` join the email to the one it answers. The platform our cloud sends through does not take those two yet, so there the email goes out without them.',
+      'Extra headers for the message, by name. Up to 20, and not the ones the platform writes itself. `In-Reply-To` and `References` join the email to the one it answers.',
     ),
   tags: tagsInput
     .optional()
@@ -229,11 +229,13 @@ const contentIdsOwn = (
   }
 }
 
+export const attachmentsInput = z
+  .array(attachmentInput)
+  .max(DASHBOARD_ATTACHMENTS_MAX)
+  .superRefine(contentIdsOwn)
+
 export const emailSendInput = emailLetterInput.extend({
-  attachments: z
-    .array(attachmentInput)
-    .max(DASHBOARD_ATTACHMENTS_MAX)
-    .superRefine(contentIdsOwn)
+  attachments: attachmentsInput
     .optional()
     .describe(
       'Files to attach. Up to 10, and 10 MB together. A file with a `contentId` is shown in place where the HTML names it.',

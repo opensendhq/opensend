@@ -212,6 +212,15 @@ const seedRecords = (
     ttl: 'Auto',
     status: dmarc,
   },
+  {
+    id: 'receiving',
+    type: DASHBOARD_DOMAIN_RECORD_TYPES.MX,
+    host: '@',
+    value: 'inbound.mail.example.net',
+    priority: 10,
+    ttl: 'Auto',
+    status: rest,
+  },
 ]
 
 export const DASHBOARD_SEED_DOMAINS: DashboardSeedEntry<DashboardDomainRow>[] = [

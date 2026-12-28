@@ -22,6 +22,7 @@ import { removeDomain } from '#api/lib/dashboard/domains'
 import { removeImagesOf } from '#api/lib/dashboard/image-rows'
 import { removeInboundFilesOf } from '#api/lib/dashboard/inbound-files'
 import { removeHeldFilesOf } from '#api/lib/dashboard/email-holds'
+import { removeInboxFilesOf } from '#api/lib/dashboard/inbox-files'
 import { droppedPicture } from '#api/lib/dashboard/pictures'
 import { removedView } from '#api/lib/dashboard/schemas'
 import { API_PATHS } from '#api/constants/api-paths'
@@ -56,6 +57,7 @@ export const wipeWorkspace = async (
     removeImagesOf(context.store, context.ports, workspace.id),
     removeInboundFilesOf(context.ports, workspace.id),
     removeHeldFilesOf(context.ports, workspace.id),
+    removeInboxFilesOf(context.ports, workspace.id),
     droppedPicture(context.ports, workspace.image ?? null, null),
   ])
   await counted?.()

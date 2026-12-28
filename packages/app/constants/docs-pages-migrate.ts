@@ -64,6 +64,11 @@ export const DOCS_PAGE_MIGRATE: DocsPage = {
               'Paste the HTML in the editor, or `templates.create`',
             ],
             ['Drip campaigns', '<automations>Automations</automations>', 'Built again'],
+            [
+              'An address your team answers, such as `support@`',
+              'An <inboxes>inbox</inboxes>',
+              'On a subdomain, with the old address forwarded to it',
+            ],
             ['Webhooks', 'An <webhooks>endpoint</webhooks> with a secret of its own', 'Added again'],
             ['Opens, clicks and history', 'Nothing', 'It stays where it was sent from'],
           ],

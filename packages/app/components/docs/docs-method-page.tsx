@@ -97,6 +97,7 @@ export function DocsMethodPage({ method, face, resource }: DocsMethodPageProps) 
           <div className={cn(DOCS_META_ROW_CLASS, 'mt-4')}>
             <span>{m['docs.method.scope']()}</span>
             <ScopeChip scope={method.scope} />
+            {method.alsoNeeds ? <ScopeChip scope={method.alsoNeeds} /> : null}
             {(face === DOCS_FACES.MCP || face === DOCS_FACES.CLI) && effect ? (
               <Badge variant={DOCS_EFFECT_BADGES[method.effect]}>{effect()}</Badge>
             ) : null}

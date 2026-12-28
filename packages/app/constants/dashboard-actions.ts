@@ -18,6 +18,11 @@ export const DASHBOARD_ACTIONS: DashboardAction[] = [
     icon: PaperPlaneTilt,
   },
   {
+    screen: DASHBOARD_SCREENS.INBOXES,
+    label: () => m['dashboard.actions.actions.inboxes.label'](),
+    icon: Plus,
+  },
+  {
     screen: DASHBOARD_SCREENS.BROADCASTS,
     label: () => m['dashboard.actions.actions.broadcasts.label'](),
     icon: Plus,

@@ -17,11 +17,16 @@ export function BulkBarInlineAction({ action, bar }: BulkBarInlineActionProps) {
   }
 
   return (
-    <DropdownMenu>
+    <DropdownMenu open={action.open} onOpenChange={action.onOpenChange}>
       <DropdownMenuTrigger asChild>
         <BulkBarGlyphButton action={action} isBusy={bar.isBusy} busyId={bar.busyId} />
       </DropdownMenuTrigger>
-      <DropdownMenuContent side="top" align="center" className={BULK_BAR_MENU_SURFACE}>
+      <DropdownMenuContent
+        side="top"
+        align="center"
+        className={BULK_BAR_MENU_SURFACE}
+        onCloseAutoFocus={action.onCloseAutoFocus}
+      >
         <BulkBarOptions action={action} runAction={bar.runAction} />
       </DropdownMenuContent>
     </DropdownMenu>

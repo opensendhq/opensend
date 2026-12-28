@@ -7,7 +7,7 @@ import {
   DASHBOARD_SECRET_LETTERS,
 } from '#api/constants/dashboard-system-mail'
 import { DASHBOARD_SYSTEM_SECRET_MASK } from '#api/constants/dashboard-system-mail-log'
-import { bareAddressOf } from '#api/lib/dashboard/sender'
+import { bareAddressOf } from '#api/lib/dashboard/mail-address'
 import type {
   DashboardContext,
   DashboardInboundRow,

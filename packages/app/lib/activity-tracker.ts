@@ -140,6 +140,7 @@ const targetOf = (element: Element, event: MouseEvent): DashboardActivityTargetI
 }
 
 const clickHeard = (event: MouseEvent): void => {
+  if (!(event instanceof MouseEvent)) return
   const element = event.target instanceof Element ? event.target.closest(ACTIVITY_CLICKABLE) : null
   if (!element || !signedIn()) return
   const at = here()

@@ -43,6 +43,7 @@ import type {
 
 export const DASHBOARD_IMPORT_ORDER: readonly DashboardImportResource[] = [
   DASHBOARD_IMPORT_RESOURCES.DOMAINS,
+  DASHBOARD_IMPORT_RESOURCES.INBOXES,
   DASHBOARD_IMPORT_RESOURCES.SUPPRESSIONS,
   DASHBOARD_IMPORT_RESOURCES.AUDIENCES,
   DASHBOARD_IMPORT_RESOURCES.CONTACTS,
@@ -310,6 +311,7 @@ export const DASHBOARD_IMPORT_SOURCES: Record<DashboardImportResource, string> =
   [DASHBOARD_IMPORT_RESOURCES.CONTACT_PROPERTIES]: RESEND_API_PATHS.CONTACT_PROPERTIES,
   [DASHBOARD_IMPORT_RESOURCES.AUTOMATIONS]: RESEND_API_PATHS.AUTOMATIONS,
   [DASHBOARD_IMPORT_RESOURCES.EVENTS]: RESEND_API_PATHS.EVENTS,
+  [DASHBOARD_IMPORT_RESOURCES.INBOXES]: RESEND_API_PATHS.INBOXES,
 }
 
 export const DASHBOARD_IMPORT_ACTIVE: readonly DashboardImportStatus[] = [
@@ -365,6 +367,8 @@ export const DASHBOARD_IMPORT_REF_SEPARATOR: string = '.'
 export const DASHBOARD_IMPORT_HOW: Partial<Record<DashboardImportResource, string>> = {
   [DASHBOARD_IMPORT_RESOURCES.DOMAINS]:
     'They arrive waiting for their DNS records, which are different here.',
+  [DASHBOARD_IMPORT_RESOURCES.INBOXES]:
+    'Each arrives with its address, its names, its labels and its agent, as it was set. Its threads, drafts and mail stay at Resend.',
   [DASHBOARD_IMPORT_RESOURCES.AUDIENCES]: 'Each segment becomes an audience with the same name.',
   [DASHBOARD_IMPORT_RESOURCES.CONTACTS]:
     'Each person comes over once, with their address, their names and whether they are subscribed, and joins the audience of every segment they are in.',
@@ -385,6 +389,20 @@ export const DASHBOARD_IMPORT_HOW: Partial<Record<DashboardImportResource, strin
   [DASHBOARD_IMPORT_RESOURCES.AUTOMATIONS]:
     'They arrive as drafts with the same steps, whatever their status at Resend, so nothing runs until you publish each one. One with a step that cannot work the same way here is left out and named.',
 }
+
+export const DASHBOARD_IMPORT_INBOX_MAIL_NAME: string = 'Mail'
+
+export const DASHBOARD_IMPORT_INBOX_MAIL: string =
+  'The threads, drafts and mail of an inbox stay at Resend. Here each one starts empty and fills with what arrives once its domain receives here.'
+
+export const DASHBOARD_IMPORT_INBOX_HERE: string =
+  'An inbox for this address was here already, so its names, labels and agent were left as they are.'
+
+export const DASHBOARD_IMPORT_INBOX_NO_MODEL: string =
+  'No model is connected here, so its agent does nothing until one is.'
+
+export const dashboardImportInboxDomain = (domain: string): string =>
+  `Its domain ${domain} is not in this workspace. Bring the domains over, then run the import again.`
 
 export const DASHBOARD_IMPORT_NO_PROVIDER_YET: string =
   'No sending provider is connected here, so the suppression list cannot be copied yet. Run the import again once one is.'
@@ -446,6 +464,20 @@ export const RESEND_WEBHOOK_EVENTS: Record<string, DashboardWebhookEvent> = {
   'domain.deleted': DASHBOARD_WEBHOOK_EVENTS.DOMAIN_DELETED,
   'suppression.added': DASHBOARD_WEBHOOK_EVENTS.SUPPRESSION_ADDED,
   'suppression.removed': DASHBOARD_WEBHOOK_EVENTS.SUPPRESSION_REMOVED,
+  'inbox.created': DASHBOARD_WEBHOOK_EVENTS.INBOX_CREATED,
+  'inbox.updated': DASHBOARD_WEBHOOK_EVENTS.INBOX_UPDATED,
+  'inbox.deleted': DASHBOARD_WEBHOOK_EVENTS.INBOX_DELETED,
+  'inbox.thread.created': DASHBOARD_WEBHOOK_EVENTS.INBOX_THREAD_CREATED,
+  'inbox.thread.folder.updated': DASHBOARD_WEBHOOK_EVENTS.INBOX_THREAD_FOLDER_UPDATED,
+  'inbox.thread.labels.updated': DASHBOARD_WEBHOOK_EVENTS.INBOX_THREAD_LABELS_UPDATED,
+  'inbox.thread.assigned': DASHBOARD_WEBHOOK_EVENTS.INBOX_THREAD_ASSIGNED,
+  'inbox.thread.unassigned': DASHBOARD_WEBHOOK_EVENTS.INBOX_THREAD_UNASSIGNED,
+  'inbox.email.received': DASHBOARD_WEBHOOK_EVENTS.INBOX_EMAIL_RECEIVED,
+  'inbox.email.sent': DASHBOARD_WEBHOOK_EVENTS.INBOX_EMAIL_SENT,
+  'inbox.draft.created': DASHBOARD_WEBHOOK_EVENTS.INBOX_DRAFT_CREATED,
+  'inbox.draft.updated': DASHBOARD_WEBHOOK_EVENTS.INBOX_DRAFT_UPDATED,
+  'inbox.draft.sent': DASHBOARD_WEBHOOK_EVENTS.INBOX_DRAFT_SENT,
+  'inbox.draft.deleted': DASHBOARD_WEBHOOK_EVENTS.INBOX_DRAFT_DELETED,
 }
 
 export const RESEND_VARIABLE: RegExp =

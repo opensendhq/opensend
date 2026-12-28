@@ -155,6 +155,7 @@ export const DOCS_PAGE_START: DocsPage = {
           '<migrate>Migrate</migrate>: what comes along from another service, and the scripts that bring it.',
           '<sending>Sending email</sending>: attachments, templates, scheduling and batches.',
           '<receiving>Receiving email</receiving>: mail that arrives on your domains.',
+          '<inboxes>Inboxes</inboxes>: an address your team and your agents answer together.',
           '<webhooks>Webhooks</webhooks>: events, signatures and retries.',
           '<connections>Connect other tools</connections>: n8n, Make, Zapier, sign-in emails and a data warehouse.',
           '<api>The API reference</api>: every method, parameter and answer.',

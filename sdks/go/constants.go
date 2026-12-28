@@ -81,6 +81,10 @@ var listFields = map[string][]string{
 	"Topics.List":            {"limit", "offset", "after", "before"},
 	"Suppressions.List":      {"limit", "cursor"},
 	"Inbound.List":           {"limit", "offset", "after", "before"},
+	"Inboxes.List":           {"limit", "offset", "after", "before"},
+	"Threads.List":           {"limit", "offset", "after", "before"},
+	"Threads.Emails":         {"limit", "offset", "after", "before"},
+	"Drafts.List":            {"limit", "offset", "after", "before"},
 	"Logs.List":              {"limit", "offset", "after", "before"},
 	"Members.List":           {"limit", "offset", "after", "before"},
 }

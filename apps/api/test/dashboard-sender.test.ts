@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { holdsOneAddress, senderDomainName } from '#api/lib/dashboard/sender'
+import { holdsOneAddress } from '#api/lib/dashboard/mail-address'
+import { senderDomainName } from '#api/lib/dashboard/sender'
 
 const ONE: string[] = [
   'n@mail.example.com',

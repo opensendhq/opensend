@@ -4,6 +4,7 @@ import type {
   EmailPreviewDevice,
 } from '#ui/types/types/mail'
 import type { Icon } from '@phosphor-icons/react'
+import type { ReactEventHandler, RefCallback } from 'react'
 
 export interface FileIconNames {
   FIGMA_LOGO: 'FigmaLogo'
@@ -22,8 +23,16 @@ export interface EmailBodyFrameProps {
   html: string
   title: string
   scheme?: EmailFrameScheme
+  minHeight?: number
   className?: string
   inlineImages?: EmailFrameImages
+}
+
+export interface EmailFrameHeight {
+  ref: RefCallback<HTMLIFrameElement>
+  height: number
+  drawn: boolean
+  onLoad: ReactEventHandler<HTMLIFrameElement>
 }
 
 export interface EmailPreviewDevices {

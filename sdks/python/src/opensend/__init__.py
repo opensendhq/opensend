@@ -1,7 +1,7 @@
 """OpenSend for Python.
 
-Send and receive email, and manage broadcasts, contacts, templates, automations and
-webhooks, with one typed call for every method an API key may call.
+Send and receive email, and manage inboxes, broadcasts, contacts, templates,
+automations and webhooks, with one typed call for every method an API key may call.
 """
 
 from ._constants import SIGNATURE_HEADER, VERSION

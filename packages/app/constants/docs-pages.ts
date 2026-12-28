@@ -46,6 +46,7 @@ import {
 } from '@/constants/docs-guides-platforms'
 import { DOCS_PAGE_BROADCASTS } from '@/constants/docs-pages-broadcasts'
 import { DOCS_PAGE_DOMAINS } from '@/constants/docs-pages-domains'
+import { DOCS_PAGE_INBOXES } from '@/constants/docs-pages-inboxes'
 import { DOCS_PAGE_RECEIVING } from '@/constants/docs-pages-receiving'
 import { DOCS_PAGE_SENDING } from '@/constants/docs-pages-sending'
 import { DOCS_PAGE_SUPPRESSIONS } from '@/constants/docs-pages-suppressions'
@@ -123,6 +124,7 @@ export const DOCS_PAGES: DocsPage[] = [
   DOCS_GUIDE_BETTER_AUTH,
   DOCS_PAGE_SENDING,
   DOCS_PAGE_RECEIVING,
+  DOCS_PAGE_INBOXES,
   DOCS_PAGE_DOMAINS,
   DOCS_PAGE_TEMPLATES,
   DOCS_PAGE_BROADCASTS,

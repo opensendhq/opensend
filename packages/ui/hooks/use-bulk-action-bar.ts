@@ -3,7 +3,7 @@ import { BULK_ACTION_KINDS, BULK_BAR_PRESENCE_MS } from '#ui/constants/ui'
 import type { BulkAction, UseBulkActionBarOptions } from '#ui/types/interfaces/ui'
 import { useRetained } from '#ui/hooks/use-retained'
 import { usePresence } from '#ui/hooks/use-presence'
-import { confirmCopyFor, settle } from '#ui/lib/bulk-action-bar'
+import { barParts, confirmCopyFor, sameConfirm, settle } from '#ui/lib/bulk-action-bar'
 
 export function useBulkActionBar({
   count,
@@ -18,19 +18,17 @@ export function useBulkActionBar({
   const [confirmingId, setConfirmingId] = useState<string | null>(null)
   const [lastCount, setLastCount] = useState(count)
   const presence = usePresence(count > 0, BULK_BAR_PRESENCE_MS)
-  const shownConfirmId = useRetained(confirmingId)
 
   if (count > 0 && count !== lastCount) setLastCount(count)
 
-  const visible = actions.filter((action) => !action.hidden)
-  const inline = visible.slice(0, inlineCount)
-  const overflow = visible.slice(inlineCount)
-
+  const { visible, inline, overflow } = barParts(actions, inlineCount)
   const busyId = pendingId
   const isBusy = Boolean(busyId)
   const confirming = visible.find((action) => action.id === confirmingId) ?? null
-  const shownConfirming = actions.find((action) => action.id === shownConfirmId) ?? null
-  const shownCopy = shownConfirming ? confirmCopyFor(shownConfirming, countLabel(lastCount)) : null
+  const shownCopy = useRetained(
+    confirming ? confirmCopyFor(confirming, countLabel(lastCount)) : null,
+    sameConfirm,
+  )
 
   const everythingPicked = total !== undefined && lastCount >= total
 

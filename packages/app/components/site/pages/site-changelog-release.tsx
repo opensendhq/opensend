@@ -28,6 +28,7 @@ import {
 import type { SiteChangelogReleaseProps } from '@/types/interfaces/site-changelog'
 import { SiteChangelogGroup } from '@/components/site/pages/site-changelog-group'
 import { HomepageSection } from '@/components/homepage/homepage-section'
+import { DocsText } from '@/components/docs/docs-text'
 import { SITE_CHANGELOG_KINDS } from '@/constants/site-changelog-sets'
 import { COPY_REVEAL_GROUP_CLASS } from '@repo/ui/constants/ui'
 import { AnimatedNumber } from '@repo/ui/components/animated-number'
@@ -107,7 +108,9 @@ export function SiteChangelogRelease({ detail, release, latest }: SiteChangelogR
       <div className={SITE_CHANGELOG_BODY_CELL_CLASS}>
         <h3 className={SITE_CHANGELOG_TITLE_CLASS}>{release.title()}</h3>
         {release.summary ? (
-          <p className={SITE_CHANGELOG_SUMMARY_CLASS}>{release.summary()}</p>
+          <p className={SITE_CHANGELOG_SUMMARY_CLASS}>
+            <DocsText text={release.summary()} />
+          </p>
         ) : null}
         <div className={SITE_CHANGELOG_GROUPS_CLASS}>
           {groups.map((group) => (

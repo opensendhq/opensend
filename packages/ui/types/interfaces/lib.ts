@@ -71,6 +71,12 @@ export interface NudgeModifiers {
   altKey: boolean
 }
 
+export interface RowPicks {
+  selected: string[]
+  anchor: string | null
+  span: string[]
+}
+
 export interface KeptStatuses {
   FULFILLED: 'fulfilled'
   REJECTED: 'rejected'

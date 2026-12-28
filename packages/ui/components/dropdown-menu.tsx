@@ -29,6 +29,7 @@ import type { DropdownMenuProps } from '#ui/types/types/ui'
 import { GLASS_TRACK_KINDS } from '#ui/constants/lib'
 import { startedInsideNestedLayer } from '#ui/components/menu-layers'
 import { runMenuShortcut, shortcutOf } from '#ui/lib/menu-shortcuts'
+import { nothingHasFocus } from '#ui/lib/nothing-has-focus'
 import { LayerChainContext } from '#ui/lib/layer-chain-context'
 import { useLayerOpen } from '#ui/hooks/use-layer-open'
 import { CheckboxMark } from '#ui/components/checkbox-mark'
@@ -121,6 +122,7 @@ const DropdownMenuContent = React.forwardRef<
       collisionPadding = MENU_COLLISION_PADDING,
       onInteractOutside,
       onKeyDown,
+      onCloseAutoFocus,
       ...props
     },
     ref,
@@ -142,6 +144,10 @@ const DropdownMenuContent = React.forwardRef<
             onInteractOutside?.(event)
             if (event.defaultPrevented) return
             if (startedInsideNestedLayer(event.detail.originalEvent)) event.preventDefault()
+          }}
+          onCloseAutoFocus={(event) => {
+            onCloseAutoFocus?.(event)
+            if (!nothingHasFocus()) event.preventDefault()
           }}
           className={cn(
             MENU_CONTENT_RADIUS,

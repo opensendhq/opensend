@@ -5,8 +5,8 @@
 # opensend-sdk
 
 The Ruby SDK of OpenSend, the open source email platform: send and receive email, and manage
-broadcasts, contacts, templates, automations and webhooks from Ruby 3.3 or newer. It has no
-dependencies outside the standard library.
+inboxes, broadcasts, contacts, templates, automations and webhooks from Ruby 3.3 or newer.
+It has no dependencies outside the standard library.
 
 It runs on a server. In a web page, as under ruby.wasm, it refuses to start, because anyone who
 opens the page could read your API key: call your own server from the page, and the SDK from
@@ -111,8 +111,9 @@ the other way round. The address must be `https`, or plain `http` on this comput
   `Time` is sent as an ISO 8601 date.
 - A method whose address holds an id takes the id first: `opensend.emails.get("em_...")`, or
   `opensend.runs.get("run_...", automationId: "auto_...")` when it needs more.
-- `emails.send`, `emails.batch` and `events.send` also take `idempotency_key:`: a repeat with
-  the same key answers with the first result and sends nothing twice.
+- `emails.send`, `emails.batch`, `events.send`, `threads.reply`, `threads.forward`,
+  `drafts.create` and `drafts.send` also take `idempotency_key:`: a repeat with the same key
+  answers with the first result and does nothing twice.
 - Two calls and one group are named like a method every Ruby object already has, so they take
   an underscore and printing a group never calls the API: `metrics.inspect_`,
   `imports.inspect_` and `opensend.methods_.list`. `send` keeps its name, as it does on a

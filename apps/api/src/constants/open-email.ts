@@ -142,8 +142,6 @@ export const OPEN_EMAIL_FILE_TIMEOUT_MS: number = 20_000
 
 export const OPEN_EMAIL_FILES_MAX_BYTES: number = 10_485_760
 
-export const OPEN_EMAIL_BASE64_CHUNK: number = 32_768
-
 export const OPEN_EMAIL_ROOM_RESERVE_SHARE: number = 0.2
 
 export const OPEN_EMAIL_DO_NOT_SEND: string = 'Do not send'

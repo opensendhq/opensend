@@ -19,12 +19,8 @@ import {
   DOCS_SCENE_PAGE_CLASS,
   DOCS_WALKTHROUGH_BLOCK_MARK_CLASS,
 } from '@/constants/docs-scenes'
-import {
-  SITE_INBOUND_EMAIL_FILES,
-  SITE_INBOUND_EMAIL_HTML,
-  SITE_INBOUND_EMAIL_SUBJECT,
-  SITE_INBOUND_FILE_COLUMNS,
-} from '@/constants/site-inbound'
+import { SITE_INBOUND_EMAIL_FILES, SITE_INBOUND_FILE_COLUMNS } from '@/constants/site-inbound'
+import { SITE_INBOUND_EMAIL_HTML, SITE_INBOUND_EMAIL_SUBJECT } from '@/constants/site-inbound-mail'
 import type { DocsSceneReceivedEmailProps } from '@/types/types/docs'
 import { Trash } from '@phosphor-icons/react'
 import { Button } from '@repo/ui/components/button'

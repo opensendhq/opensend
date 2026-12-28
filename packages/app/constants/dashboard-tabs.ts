@@ -1,3 +1,4 @@
+import type { DashboardInboxTabs } from '@/types/interfaces/dashboard-inboxes'
 import type { DashboardMetricsTabs } from '@/types/interfaces/dashboard-statistics'
 import type { DashboardPeopleTabs } from '@/types/interfaces/dashboard-people'
 
@@ -16,3 +17,13 @@ export const DASHBOARD_METRICS_TABS: DashboardMetricsTabs = {
 }
 
 export const DASHBOARD_METRICS_TAB_PARAM: string = 'tab'
+
+export const DASHBOARD_INBOX_TABS: DashboardInboxTabs = {
+  THREADS: 'threads',
+  DRAFTS: 'drafts',
+  AGENT: 'agent',
+  LABELS: 'labels',
+  SETTINGS: 'settings',
+}
+
+export const DASHBOARD_INBOX_TAB_PARAM: string = 'tab'

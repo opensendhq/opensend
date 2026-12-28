@@ -5,8 +5,8 @@
 # sh.opensend:opensend
 
 The Java SDK of OpenSend, the open source email platform: send and receive email, and manage
-broadcasts, contacts, templates, automations and webhooks from Java 17 or newer. It has no
-dependency: it uses the HTTP client of the JDK.
+inboxes, broadcasts, contacts, templates, automations and webhooks from Java 17 or newer.
+It has no dependency: it uses the HTTP client of the JDK.
 
 It runs on a server, where your API key stays out of reach of the people who open your pages.
 
@@ -16,11 +16,11 @@ It runs on a server, where your API key stays out of reach of the people who ope
 <dependency>
     <groupId>sh.opensend</groupId>
     <artifactId>opensend</artifactId>
-    <version>1.2.0</version>
+    <version>1.3.0</version>
 </dependency>
 ```
 
-With Gradle it is `implementation("sh.opensend:opensend:1.2.0")`.
+With Gradle it is `implementation("sh.opensend:opensend:1.3.0")`.
 
 ## Send an email
 
@@ -121,9 +121,9 @@ the other way round. The address must be `https`, or plain `http` on this comput
   `Double` for any other number.
 - A method whose address holds an id takes the id first: `opensend.emails().get("em_...")`, or
   `opensend.runs().get("run_...", Body.of("automationId", "auto_..."))` when it needs more.
-- `emails().send`, `emails().batch` and `events().send` also take an idempotency key as their
-  second argument: a repeat with the same key answers with the first result and sends nothing
-  twice.
+- `emails().send`, `emails().batch`, `events().send`, `threads().reply`, `threads().forward`,
+  `drafts().create` and `drafts().send` also take an idempotency key as their last argument: a
+  repeat with the same key answers with the first result and does nothing twice.
 - Each call is one request, and the client never does a thing twice: it sends a call that
   changes something again only with retries on and an idempotency key (see Retries).
   `opensend.emails().send` is `POST /v1/emails`. The docs show every method over REST, in

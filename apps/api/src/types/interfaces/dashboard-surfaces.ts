@@ -152,6 +152,17 @@ export interface DashboardToolRewrite {
   to: string
 }
 
+export interface DashboardPageText {
+  Q: string
+  LIMIT: string
+  OFFSET: string
+  AFTER: string
+  BEFORE: string
+  RANGE: string
+  FROM: string
+  TO: string
+}
+
 export interface DashboardToolWording {
   description: string
   hidden: string[]
@@ -313,6 +324,7 @@ export interface DashboardSurfaceMethod {
   path: string
   tool: string | null
   scope: string
+  alsoNeeds?: string
   idOnly: boolean
   idFirst: boolean
   fields: DashboardSurfaceField[]

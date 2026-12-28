@@ -9,6 +9,8 @@ import {
   DESIGN_SYSTEM_METRICS_EVENTS,
 } from '@/constants/design-system-metrics'
 import { HOMEPAGE_HERO_ROWS } from '@/constants/homepage'
+import { SITE_INBOUND_EMAIL_TO } from '@/constants/site-inbound-mail'
+import { SITE_INBOXES_NAME } from '@/constants/site-inboxes-mail'
 import type {
   HomepageConsoleViews,
   HomepageEmailRow,
@@ -17,7 +19,7 @@ import type {
 import type { DashboardScreen } from '@/types/types/dashboard'
 import type { DesignSystemMetricsEvent } from '@/types/types/design-system-metrics'
 import type { HomepageConsoleView } from '@/types/types/homepage'
-import { ChartLine, EnvelopeSimple, Globe, Layout, TreeStructure } from '@phosphor-icons/react'
+import { ChartLine, EnvelopeSimple, Globe, Layout, Tray, TreeStructure } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
 import { Badge } from '@repo/ui/components/badge'
 import { TIMELINE_TONES } from '@repo/ui/constants/shell'
@@ -28,6 +30,7 @@ import type { DataColumn, SegmentedTabItem } from '@repo/ui/types/types/ui'
 export const HOMEPAGE_CONSOLE_VIEWS: HomepageConsoleViews = {
   METRICS: 'metrics',
   EMAILS: 'emails',
+  INBOXES: 'inboxes',
   TEMPLATES: 'templates',
   AUTOMATIONS: 'automations',
   DOMAINS: 'domains',
@@ -38,6 +41,7 @@ export const HOMEPAGE_CONSOLE_DEFAULT_VIEW: HomepageConsoleView = HOMEPAGE_CONSO
 export const HOMEPAGE_CONSOLE_SCREENS: Record<HomepageConsoleView, DashboardScreen> = {
   [HOMEPAGE_CONSOLE_VIEWS.METRICS]: DASHBOARD_SCREENS.METRICS,
   [HOMEPAGE_CONSOLE_VIEWS.EMAILS]: DASHBOARD_SCREENS.EMAILS,
+  [HOMEPAGE_CONSOLE_VIEWS.INBOXES]: DASHBOARD_SCREENS.INBOXES,
   [HOMEPAGE_CONSOLE_VIEWS.TEMPLATES]: DASHBOARD_SCREENS.TEMPLATES,
   [HOMEPAGE_CONSOLE_VIEWS.AUTOMATIONS]: DASHBOARD_SCREENS.AUTOMATIONS,
   [HOMEPAGE_CONSOLE_VIEWS.DOMAINS]: DASHBOARD_SCREENS.DOMAINS,
@@ -48,6 +52,11 @@ export const HOMEPAGE_CONSOLE_TABS = (): SegmentedTabItem<HomepageConsoleView>[]
     value: HOMEPAGE_CONSOLE_VIEWS.EMAILS,
     label: DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.EMAILS]?.(),
     icon: EnvelopeSimple,
+  },
+  {
+    value: HOMEPAGE_CONSOLE_VIEWS.INBOXES,
+    label: DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.INBOXES]?.(),
+    icon: Tray,
   },
   {
     value: HOMEPAGE_CONSOLE_VIEWS.TEMPLATES,
@@ -73,9 +82,15 @@ export const HOMEPAGE_CONSOLE_TABS = (): SegmentedTabItem<HomepageConsoleView>[]
 
 export const HOMEPAGE_CONSOLE_DOMAIN: string = 'mail.example.com'
 
+export const HOMEPAGE_CONSOLE_TITLES: Partial<Record<HomepageConsoleView, string>> = {
+  [HOMEPAGE_CONSOLE_VIEWS.INBOXES]: SITE_INBOXES_NAME,
+  [HOMEPAGE_CONSOLE_VIEWS.DOMAINS]: HOMEPAGE_CONSOLE_DOMAIN,
+}
+
 export const HOMEPAGE_CONSOLE_DESCRIPTIONS: Record<HomepageConsoleView, () => string> = {
   [HOMEPAGE_CONSOLE_VIEWS.METRICS]: () => m['homepage.console.metricsDescription'](),
   [HOMEPAGE_CONSOLE_VIEWS.EMAILS]: () => m['homepage.console.emailsDescription'](),
+  [HOMEPAGE_CONSOLE_VIEWS.INBOXES]: () => SITE_INBOUND_EMAIL_TO,
   [HOMEPAGE_CONSOLE_VIEWS.TEMPLATES]: DASHBOARD_TEMPLATES_DESCRIPTION,
   [HOMEPAGE_CONSOLE_VIEWS.AUTOMATIONS]: DASHBOARD_AUTOMATIONS_DESCRIPTION,
   [HOMEPAGE_CONSOLE_VIEWS.DOMAINS]: () => m['homepage.console.domainsDescription'](),

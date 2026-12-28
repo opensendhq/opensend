@@ -18,9 +18,9 @@ export const BLOG_POST_WHAT_IT_IS: BlogPost = {
   slug: BLOG_SLUGS.WHAT_IT_IS,
   title: () => `What is ${PRODUCT_NAME}? The open source email platform, explained`,
   description: () =>
-    `${PRODUCT_NAME} is an open source email platform: one API that sends and receives, with broadcasts, audiences and automations, on our cloud or on your own server.`,
+    `${PRODUCT_NAME} is an open source email platform: one API that sends and receives, with shared inboxes, broadcasts and automations, on our cloud or on your own server.`,
   published: '2026-12-05',
-  updated: '2026-12-22',
+  updated: '2026-12-27',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topics: [BLOG_TOPIC_IDS.EXPLAINERS, BLOG_TOPIC_IDS.OPEN_SOURCE],
   tags: [BLOG_TAG_IDS.EMAIL_API, BLOG_TAG_IDS.SELF_HOSTING],
@@ -33,7 +33,7 @@ export const BLOG_POST_WHAT_IT_IS: BlogPost = {
   },
   links: BLOG_LINKS,
   tldr: () => [
-    `${PRODUCT_NAME} is an email platform for products: one API sends and receives, and broadcasts, audiences and automations are built around it.`,
+    `${PRODUCT_NAME} is an email platform for products: one API sends and receives, and shared inboxes, broadcasts, audiences and automations are built around it.`,
     'Its code is published, and the same code runs on our cloud or on a server of your own.',
     'A method is declared once, and that one declaration is its REST endpoint and, for nearly every method, its SDK method, its command and its MCP tool.',
     `It is built on ${APP_NAME}, which signs, delivers and receives the mail.`,
@@ -59,7 +59,7 @@ export const BLOG_POST_WHAT_IT_IS: BlogPost = {
         docsText('Five groups of things, and each has a page that shows it working.'),
         docsList(
           '<b>Sending.</b> <emailApi>An email API</emailApi> for one email or a batch, now or at a time you set, with <templates>templates</templates> and attachments. <smtp>SMTP</smtp> is there for programs that only speak that, on a server you host.',
-          '<b>Receiving.</b> <inbound>Mail sent to your domain</inbound> arrives as an event you can read and a <webhooks>webhook</webhooks> you can act on.',
+          '<b>Receiving.</b> <inbound>Mail sent to your domain</inbound> arrives as an event you can read and a <webhooks>webhook</webhooks> you can act on. An <inboxes>inbox</inboxes> gives an address such as `support@` to your whole team, with its mail in threads.',
           '<b>Marketing.</b> <broadcasts>Broadcasts</broadcasts> to <audiences>audiences</audiences>, with a way to unsubscribe on every copy, and <automations>automations</automations> that send when something happens.',
           '<b>Operations.</b> <domains>Domains</domains>, <apiKeys>API keys</apiKeys>, <metrics>metrics</metrics>, <logs>logs</logs> and the list of <suppressions>addresses that must not be written to</suppressions>.',
           '<b>Testing.</b> <sandboxDocs>A sandbox</sandboxDocs>: a test key simulates everything it sends, so a test reaches nobody.',
@@ -132,7 +132,7 @@ export const BLOG_POST_WHAT_IT_IS: BlogPost = {
       title: 'What it is not',
       blocks: [
         docsList(
-          'It is not a mail app. People do not read their own inbox in it: a product sends and receives through it.',
+          'It is not a mail app. Nobody keeps their own mailbox in it: a product sends and receives through it, and a team answers an address they share, such as support, in <inboxes>an inbox</inboxes>.',
           `It is not a switchboard for sending providers. Our cloud sends through ${APP_NAME} and through nobody else, and a server of your own picks one of the few ways its dashboard lists.`,
           'It is not finished. Our cloud takes no SMTP yet, and what is not built is marked Soon. <hosting>The self-hosting guide</hosting> says what a server of your own has.',
         ),

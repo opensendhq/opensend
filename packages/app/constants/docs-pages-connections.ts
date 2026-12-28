@@ -216,6 +216,7 @@ export const DOCS_PAGE_CONNECTIONS: DocsPage = {
             ['`email.delivered`', 'Note the delivery on the order or the ticket it belongs to.'],
             ['`email.opened`, `email.clicked`', 'Score a lead. They are sent only for a domain with tracking on.'],
             ['`email.received`', 'Post mail that arrived on one of your domains to a chat, or open a ticket with it.'],
+            ['`inbox.thread.created`, `inbox.email.received`', 'Open a ticket for each new thread of an <inboxes>inbox</inboxes>, and add the emails that follow to it.'],
             ['`contact.updated`, `contact.topics.updated`', 'Copy an unsubscribe, or a new choice of topics, back to your CRM.'],
             ['`automation.step`', 'Go on from the webhook step of an automation, with the data of its run.'],
           ],

@@ -89,7 +89,8 @@ bun scripts/comments/index.ts --check <files>
   writes, the sections of the homepage, the pricing page, the pages behind the menus (their kit, their registry and
   the rules a page follows) and where their copy lives, the Worker group, declaring a
   method once for REST, tRPC, OpenAPI and MCP, the store and its D1 database, sign-in, visits, the
-  activity a person leaves, the platform link, sending and receiving, OpenEmail as the other service a server of one's own sends through, webhooks, contacts with their audiences, topics and properties,
+  activity a person leaves, the platform link, sending and receiving, OpenEmail as the other service a server of one's own sends through, inboxes with their threads, labels, notes, drafts and the
+  agent, webhooks, contacts with their audiences, topics and properties,
   broadcasts, automations and events, billing,
   the assistant, the SDK and the CLI, signing in a program, releasing the SDK and the CLI and
   the compatibility gate that holds them, the changelog, hosting, the move to the public repository
@@ -254,7 +255,8 @@ environment. The values all come from envless (see Environment), so a dev start 
 A service the API talks to is switched on by giving its value in envless: `NEXTMAIL_API_KEY` with
 `MAIL_FROM` for sending, receiving, domains and emailed sign-in codes, `SUPPORT_EMAIL` for the
 address an answer to that mail goes to and the site's contact form writes to,
-`POLAR_ACCESS_TOKEN` for billing, `OPEN_ROUTER_API_KEY` for the assistant, the Google and GitHub
+`POLAR_ACCESS_TOKEN` for billing, `OPEN_ROUTER_API_KEY` for the assistant and everything else a
+model does (the AI step of an automation, the agent of an inbox, `drafts.write`), the Google and GitHub
 client ids and secrets for those sign-ins, and `TURNSTILE_SITE_KEY` with `TURNSTILE_SECRET_KEY`
 for the bot check in front of the sign-in code and of the contact form. While a value is empty the product says that service is not
 connected, and nothing is faked. The full list is the Ports table in `docs/dashboard.md`.
@@ -501,7 +503,8 @@ settings hold them (`docs/dashboard.md`, Hosting).
   list, `SITE_SENDING_WAYS`, which the menu, the footer and the self-host page are drawn from:
   a new way is added there and nowhere else, and it carries Soon until a published version of
   the server has it (`docs/dashboard.md`, The pages behind the menus)
-- **Billing**: Polar. **Assistant**: OpenRouter through the AI SDK
+- **Billing**: Polar. **Assistant**, the AI step of an automation, the agent of an inbox and
+  `drafts.write`: OpenRouter through the AI SDK
 - **Package Manager**: Bun (v1.3+)
 - **Build Tool**: Turbo
 - **Linting**: Oxlint with the `house/` plugin in `lint/house-rules.mjs` (the commit gate), Prettier
@@ -774,7 +777,7 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   waits (`docs/dashboard.md`, Storage, Round trips).
 - A page of the dashboard asks for its data before its code is there. What a new page or tab reads as
   it opens goes into `DASHBOARD_OPENINGS` (`packages/app/constants/dashboard-openings.ts`), and a part a
-  person opens later, such as a dialog with an editor, is made with `lazyPart`.
+  person opens later, such as a dialog with an editor, is made with `lazyChunk`.
   `test/dashboard-openings.test.ts` and `test/web-separation.test.ts` refuse the rest
   (`docs/dashboard.md`, The web app). The owner asked on 2026-12-23 for everything that has to do with
   data to be as fast as it can be, and these two rules are how it stays so.
@@ -1668,6 +1671,9 @@ an accessibility rule, not a nicety: a keyboard user should never have to tab to
 - `Textarea` keeps Enter for new lines and submits its form on `mod+Enter` by itself.
 - A disabled submit (empty required field, pending mutation) must also stop the Enter path, so
   guard the handler with the same condition that disables the button.
+- The one exception is writing an email in an inbox: Enter in the subject moves on to the text, and
+  only `mod+Enter` or the button sends, because an email that was sent cannot be taken back
+  (`docs/dashboard.md`, Inboxes).
 
 ## 11. Every path is a constant
 
@@ -1748,11 +1754,13 @@ OAuth endpoints that sign a program in (a person allows it on the consent page),
 events the platform and the payment provider post to us (other systems call them), the unsubscribe
 page (a recipient opens it), the copies of images under `/v1/files/` (a recipient's mail app opens
 them), the downloads of received files under `/v1/downloads/` and their pictures under
-`/v1/inline/` (whoever was handed the signed link that `inbound.attachments` answers opens it, with
-no key, until it runs out after an hour), the
+`/v1/inline/` (whoever was handed the signed link that `inbound.attachments`, a thread or a draft
+answers opens it, with no key, until it runs out after an hour or a little more), the
 contact form of the public site at `/v1/support` (a visitor with no account and no key
 writes it, and it mails the team), the visit a browser sends at `/v1/visits` for each page it opens, the activity a signed-in person's browser sends at `/v1/activity` (what they clicked, sent and filtered), and the assistant's own chat methods, which are on REST and tRPC but
-are not tools, because the assistant is not one of its own tools. Two methods are closed to
+are not tools, because the assistant is not one of its own tools. `drafts.write`, which has a model
+write the text of an email, is on REST and in every SDK and is no tool either, because the agent that
+would call it writes a text by itself. Two methods are closed to
 programs on purpose. `workspace.close` answers only its signed-in owner and is not a tool, so a
 leaked key or a model's mistake cannot wipe a workspace. `server.update`, on a server of one's
 own, answers only the signed-in owner of that server and is not a tool either: a key belongs to
@@ -1769,7 +1777,8 @@ which a person sees, accepts or turns down the invitations sent to them, since a
 workspace and is invited to none, for `account.edit` and `account.verify`, which move the person to
 another sign-in address, for `account.remove`, which deletes them, and for `members.inspect` and
 `members.edit`, which read and change the emails about the plan a person gets from a workspace,
-since a key gets none. `server.inspect`, which says how a server of one's own sends, answers
+since a key gets none. `domains.claim` finishes a DNS connection with the code the provider sent the
+person's browser back with, which no program has. `server.inspect`, which says how a server of one's own sends, answers
 keys since 2026-12-15, with the minor version of every SDK that day (`docs/dashboard.md`, On a
 server of one's own): only the owner of the server, signed in, is told how many domains it
 holds. Anything else that

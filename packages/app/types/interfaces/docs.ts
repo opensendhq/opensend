@@ -115,6 +115,12 @@ export interface DocsScenes {
   EMAIL_SEND_TOPIC: 'email-send-topic'
   EMAIL_TOPIC: 'email-topic'
   AUTOMATION_EMAIL_STEP: 'automation-email-step'
+  INBOXES: 'inboxes'
+  INBOX_ADD: 'inbox-add'
+  INBOX: 'inbox'
+  THREAD: 'thread'
+  INBOX_AGENT: 'inbox-agent'
+  THREAD_DRAFT: 'thread-draft'
 }
 
 export interface DocsSceneMarks {
@@ -200,6 +206,14 @@ export interface DocsSceneMarks {
   EMAIL_TOPIC: 'email-topic'
   EMAIL_FACTS: 'email-facts'
   STEP_TOPIC: 'step-topic'
+  NEW_INBOX: 'new-inbox'
+  THREAD_LIST: 'thread-list'
+  THREAD_SIDE: 'thread-side'
+  THREAD_REPLY: 'reply'
+  AGENT_INSTRUCTIONS: 'agent-instructions'
+  AGENT_ACTIONS: 'agent-actions'
+  SAVE_AGENT: 'save-agent'
+  THREAD_DRAFT: 'thread-draft'
 }
 
 export interface DocsWalkthroughStep {
@@ -367,7 +381,7 @@ export interface DocsScenePageProps {
   toolbar?: ReactNode
   tabs?: ReactNode
   eyebrow?: string
-  title?: string
+  title?: ReactNode
   children: ReactNode
 }
 
@@ -531,6 +545,7 @@ export interface DocsHeads {
   SANDBOX: DocsPageHead
   SENDING: DocsPageHead
   RECEIVING: DocsPageHead
+  INBOXES: DocsPageHead
   DOMAINS: DocsPageHead
   TEMPLATES: DocsPageHead
   BROADCASTS: DocsPageHead

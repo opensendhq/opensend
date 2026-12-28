@@ -228,7 +228,7 @@ export const DOCS_PAGE_MAILGUN: DocsPage = {
         docsList(
           'What a filter such as `match_recipient` chose, your endpoint now chooses from the address the mail was sent to.',
           'Mail is kept until you delete it. At Mailgun a stored message is kept for some days.',
-          'Forwarding to another mailbox has no counterpart: send it on with `emails.send`.',
+          'No rule forwards mail to another mailbox by itself. Send it on with `emails.send`, or with `threads.forward`, which takes the files along, when the address is one of your <inboxes>inboxes</inboxes>.',
           `${DOCS_MOVE_MX} Mailgun has two, \`mxa.mailgun.org\` and \`mxb.mailgun.org\`.`,
         ),
       ],

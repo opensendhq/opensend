@@ -1,8 +1,8 @@
 # OpenSend for Claude
 
 This plugin connects Claude to your OpenSend workspace. Ask Claude to send an email, add a domain,
-draft a broadcast, look up a contact or find out why a message bounced, and it does the work with
-the tools of the OpenSend API.
+draft a broadcast, answer the mail of a shared inbox, look up a contact or find out why a message
+bounced, and it does the work with the tools of the OpenSend API.
 
 ## What it runs
 
@@ -24,6 +24,7 @@ You need an OpenSend account. The free plan is enough to start.
 
 - Add updates.example.com and tell me which DNS records to publish.
 - Which emails bounced this week?
+- Which threads in support@example.com are unread? Draft an answer to the oldest one.
 - Draft a broadcast called December product update for the Newsletter audience.
 - Show the failed requests from today.
 
@@ -31,13 +32,18 @@ You need an OpenSend account. The free plan is enough to start.
 
 Some tools only read. The others act on your workspace, for real:
 
-- **Send.** They send real email to real people: one email, a batch of up to 100, a test, a broadcast
-  to a whole audience, now or at a set time, and automations that go on sending by themselves once
-  they are published. They can also send a webhook event again.
+- **Send.** They send real email to real people: one email, a batch of up to 100, a test, an answer, a
+  forward or a draft from a shared inbox, a broadcast to a whole audience, now or at a set time, and
+  automations that go on sending by themselves once they are published. They can also send a webhook
+  event again.
 - **Publish.** They publish templates and automations, and they can write a domain's DNS records at a
   DNS provider you connected.
+- **Turn on an agent.** They can turn on the agent of a shared inbox: a language model, reached through
+  OpenRouter, that reads new mail there, labels, assigns and moves threads as you allow, and writes
+  drafts. It sends nothing.
 - **Delete.** They delete domains, contacts, audiences, topics, properties, templates, broadcasts,
-  automations, webhooks, images and received mail. Most of it cannot be undone.
+  automations, webhooks, images, received mail, and shared inboxes with their threads, labels, notes and
+  drafts. Most of it cannot be undone.
 - **Change access.** They make and revoke API keys, invite and remove members, change a member's role,
   and add webhooks that send events to an address you name.
 - **Import.** They copy a Resend account into the workspace, with a key you give.

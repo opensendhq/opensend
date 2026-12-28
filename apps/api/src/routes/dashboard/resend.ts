@@ -7,6 +7,7 @@ import {
 import {
   DASHBOARD_RESEND_ERRORS,
   DASHBOARD_RESEND_JSON_MESSAGE,
+  DASHBOARD_RESEND_REPLAYED_HEADER,
   dashboardResendMissing,
 } from '#api/constants/dashboard-resend'
 import { DASHBOARD_ERROR_CODES, DASHBOARD_IMPORT_RESOURCES } from '#api/constants/dashboard-sets'
@@ -15,6 +16,7 @@ import { importedIdOf } from '#api/lib/dashboard/import-refs'
 import { runDashboardMethod } from '#api/lib/dashboard/method'
 import {
   DashboardResendError,
+  DashboardResendMade,
   resendFault,
   resendFaultOf,
 } from '#api/lib/dashboard/resend-faults'
@@ -46,10 +48,12 @@ export const dashboardResendRoutes = (
     app.on(route.verb, path, async (c) => {
       const context = c.get('context')
       if (!context) throw unauthorized()
+      const replayed = (): void => c.header(DASHBOARD_RESEND_REPLAYED_HEADER, String(true))
       const answer = await route.answer(
         {
           body: await bodyOf(c),
           query: c.req.query(),
+          queries: c.req.queries(),
           params: c.req.param(),
           headers: c.req.raw.headers,
           now: context.ports.now(),
@@ -59,9 +63,16 @@ export const dashboardResendRoutes = (
               ? templateIdNamed(context.store, context.actor.workspaceId, id)
               : id),
         },
-        (input) => runDashboardMethod(route.method, context, input),
+        (input, run) =>
+          runDashboardMethod(
+            run ? { ...route.method, run } : route.method,
+            { ...context, replayed },
+            input,
+          ),
       )
-      return c.json(answer as object)
+      return answer instanceof DashboardResendMade
+        ? c.json(answer.body, 201)
+        : c.json(answer as object)
     })
   }
   app.all('*', (c) => {

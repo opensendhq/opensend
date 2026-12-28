@@ -4,11 +4,11 @@
 
     <groupId>sh.opensend</groupId>
     <artifactId>opensend</artifactId>
-    <version>1.2.0</version>
+    <version>1.3.0</version>
     <packaging>jar</packaging>
 
     <name>OpenSend</name>
-    <description>The Java SDK of OpenSend: send and receive email, and manage broadcasts, contacts, templates, automations and webhooks.</description>
+    <description>The Java SDK of OpenSend: send and receive email, and manage inboxes, broadcasts, contacts, templates, automations and webhooks.</description>
     <url>https://opensend.sh/docs/sdk</url>
     <inceptionYear>2026</inceptionYear>
 

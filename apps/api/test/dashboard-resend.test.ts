@@ -145,10 +145,10 @@ describe.each(Object.keys(STORES))('the Resend dialect on the %s store', (kind) 
     expect(wrong.body.message).not.toContain('replyTo')
     const bodiless = await resend('POST', API_PATHS.DASHBOARD_RESEND_EMAILS, letter({ html: undefined }))
     expect(bodiless.body).toMatchObject({ statusCode: 422, name: 'missing_required_field' })
-    const elsewhere = await resend('GET', `${API_PATHS.DASHBOARD_RESEND}/inboxes`)
+    const elsewhere = await resend('GET', `${API_PATHS.DASHBOARD_RESEND}/logs`)
     expect(elsewhere.status).toBe(404)
     expect(elsewhere.body.name).toBe('not_found')
-    expect(elsewhere.body.message).toBe('GET /inboxes is not part of the Resend-compatible API here.')
+    expect(elsewhere.body.message).toBe('GET /logs is not part of the Resend-compatible API here.')
     const garbled = await appWith().app.fetch(
       new Request(`${ORIGIN}${API_PATHS.DASHBOARD_RESEND_EMAILS}`, {
         method: 'POST',
@@ -1052,9 +1052,9 @@ describe('the official Resend SDK, pointed at this API', () => {
       expect((await resend.webhooks.update(hook.data!.id, { status: 'disabled' })).data).toEqual({ object: 'webhook', id: hook.data!.id })
       expect((await resend.webhooks.list()).data!.data.find((entry) => entry.id === hook.data!.id)!.status).toBe('disabled')
       expect((await resend.webhooks.remove(hook.data!.id)).data).toMatchObject({ object: 'webhook', deleted: true })
-      const strange = await resend.webhooks.create({ endpoint: 'https://hooks.example.com/sdk', events: ['inbox.created'] })
+      const strange = await resend.webhooks.create({ endpoint: 'https://hooks.example.com/sdk', events: ['inbox.painted' as 'inbox.created'] })
       expect(strange.error).toMatchObject({ statusCode: 422, name: 'invalid_parameter' })
-      expect(strange.error!.message).toContain('inbox.created')
+      expect(strange.error!.message).toContain('inbox.painted')
       expect((await resend.webhooks.get(hook.data!.id)).error).toMatchObject({ statusCode: 404, name: 'not_found' })
 
       const none = await resend.suppressions.list()
@@ -1070,9 +1070,9 @@ describe('the official Resend SDK, pointed at this API', () => {
 
   test('answers a call this API has no method for with an error the SDK can read', async () => {
     await sdkWith(async (resend) => {
-      const inboxes = await resend.inboxes.list()
-      expect(inboxes.data).toBeNull()
-      expect(inboxes.error).toMatchObject({ statusCode: 404, name: 'not_found' })
+      const logs = await resend.logs.list()
+      expect(logs.data).toBeNull()
+      expect(logs.error).toMatchObject({ statusCode: 404, name: 'not_found' })
     })
   })
 })

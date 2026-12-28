@@ -26,6 +26,11 @@ type Client struct {
 	Topics            *Topics
 	Suppressions      *Suppressions
 	Inbound           *Inbound
+	Inboxes           *Inboxes
+	Labels            *Labels
+	Threads           *Threads
+	Notes             *Notes
+	Drafts            *Drafts
 	Logs              *Logs
 	Workspace         *Workspace
 	Members           *Members
@@ -56,6 +61,11 @@ func newClient(config *settings) *Client {
 	client.Topics = &Topics{client: client}
 	client.Suppressions = &Suppressions{client: client}
 	client.Inbound = &Inbound{client: client}
+	client.Inboxes = &Inboxes{client: client}
+	client.Labels = &Labels{client: client}
+	client.Threads = &Threads{client: client}
+	client.Notes = &Notes{client: client}
+	client.Drafts = &Drafts{client: client}
 	client.Logs = &Logs{client: client}
 	client.Workspace = &Workspace{client: client}
 	client.Members = &Members{client: client}
@@ -598,6 +608,112 @@ func (r *Inbound) Update(ctx context.Context, id string, input *InboundUpdateInp
 
 func (r *Inbound) Remove(ctx context.Context, id string) (*InboundRemoveOutput, error) {
 	return call[InboundRemoveOutput](ctx, r.client, "Inbound.Remove", "DELETE", "/v1/inbound/:id", &id, nil)
+}
+
+type Inboxes struct{ client *Client }
+
+func (r *Inboxes) Create(ctx context.Context, input *InboxesCreateInput) (*InboxesCreateOutput, error) {
+	return call[InboxesCreateOutput](ctx, r.client, "Inboxes.Create", "POST", "/v1/inboxes", nil, input)
+}
+
+func (r *Inboxes) List(ctx context.Context, input *InboxesListInput) (*InboxesListOutput, error) {
+	return call[InboxesListOutput](ctx, r.client, "Inboxes.List", "GET", "/v1/inboxes", nil, input)
+}
+
+func (r *Inboxes) Get(ctx context.Context, id string) (*InboxesGetOutput, error) {
+	return call[InboxesGetOutput](ctx, r.client, "Inboxes.Get", "GET", "/v1/inboxes/:id", &id, nil)
+}
+
+func (r *Inboxes) Update(ctx context.Context, id string, input *InboxesUpdateInput) (*InboxesUpdateOutput, error) {
+	return call[InboxesUpdateOutput](ctx, r.client, "Inboxes.Update", "PATCH", "/v1/inboxes/:id", &id, input)
+}
+
+func (r *Inboxes) Remove(ctx context.Context, id string) (*InboxesRemoveOutput, error) {
+	return call[InboxesRemoveOutput](ctx, r.client, "Inboxes.Remove", "DELETE", "/v1/inboxes/:id", &id, nil)
+}
+
+type Labels struct{ client *Client }
+
+func (r *Labels) Create(ctx context.Context, id string, input *LabelsCreateInput) (*LabelsCreateOutput, error) {
+	return call[LabelsCreateOutput](ctx, r.client, "Labels.Create", "POST", "/v1/inboxes/:id/labels", &id, input)
+}
+
+func (r *Labels) Update(ctx context.Context, id string, input *LabelsUpdateInput) (*LabelsUpdateOutput, error) {
+	return call[LabelsUpdateOutput](ctx, r.client, "Labels.Update", "PATCH", "/v1/inboxes/:id/labels/:label", &id, input)
+}
+
+func (r *Labels) Remove(ctx context.Context, id string, input *LabelsRemoveInput) (*LabelsRemoveOutput, error) {
+	return call[LabelsRemoveOutput](ctx, r.client, "Labels.Remove", "DELETE", "/v1/inboxes/:id/labels/:label", &id, input)
+}
+
+type Threads struct{ client *Client }
+
+func (r *Threads) List(ctx context.Context, input *ThreadsListInput) (*ThreadsListOutput, error) {
+	return call[ThreadsListOutput](ctx, r.client, "Threads.List", "GET", "/v1/threads", nil, input)
+}
+
+func (r *Threads) Get(ctx context.Context, id string) (*ThreadsGetOutput, error) {
+	return call[ThreadsGetOutput](ctx, r.client, "Threads.Get", "GET", "/v1/threads/:id", &id, nil)
+}
+
+func (r *Threads) Emails(ctx context.Context, id string, input *ThreadsEmailsInput) (*ThreadsEmailsOutput, error) {
+	return call[ThreadsEmailsOutput](ctx, r.client, "Threads.Emails", "GET", "/v1/threads/:id/emails", &id, input)
+}
+
+func (r *Threads) Reply(ctx context.Context, id string, input *ThreadsReplyInput) (*ThreadsReplyOutput, error) {
+	return call[ThreadsReplyOutput](ctx, r.client, "Threads.Reply", "POST", "/v1/threads/:id/reply", &id, input)
+}
+
+func (r *Threads) Forward(ctx context.Context, id string, input *ThreadsForwardInput) (*ThreadsForwardOutput, error) {
+	return call[ThreadsForwardOutput](ctx, r.client, "Threads.Forward", "POST", "/v1/threads/:id/forward", &id, input)
+}
+
+func (r *Threads) Update(ctx context.Context, id string, input *ThreadsUpdateInput) (*ThreadsUpdateOutput, error) {
+	return call[ThreadsUpdateOutput](ctx, r.client, "Threads.Update", "PATCH", "/v1/threads/:id", &id, input)
+}
+
+func (r *Threads) Remove(ctx context.Context, id string) (*ThreadsRemoveOutput, error) {
+	return call[ThreadsRemoveOutput](ctx, r.client, "Threads.Remove", "DELETE", "/v1/threads/:id", &id, nil)
+}
+
+type Notes struct{ client *Client }
+
+func (r *Notes) Create(ctx context.Context, id string, input *NotesCreateInput) (*NotesCreateOutput, error) {
+	return call[NotesCreateOutput](ctx, r.client, "Notes.Create", "POST", "/v1/threads/:id/notes", &id, input)
+}
+
+func (r *Notes) Remove(ctx context.Context, id string, input *NotesRemoveInput) (*NotesRemoveOutput, error) {
+	return call[NotesRemoveOutput](ctx, r.client, "Notes.Remove", "DELETE", "/v1/threads/:id/notes/:note", &id, input)
+}
+
+type Drafts struct{ client *Client }
+
+func (r *Drafts) Create(ctx context.Context, input *DraftsCreateInput) (*DraftsCreateOutput, error) {
+	return call[DraftsCreateOutput](ctx, r.client, "Drafts.Create", "POST", "/v1/drafts", nil, input)
+}
+
+func (r *Drafts) List(ctx context.Context, input *DraftsListInput) (*DraftsListOutput, error) {
+	return call[DraftsListOutput](ctx, r.client, "Drafts.List", "GET", "/v1/drafts", nil, input)
+}
+
+func (r *Drafts) Get(ctx context.Context, id string) (*DraftsGetOutput, error) {
+	return call[DraftsGetOutput](ctx, r.client, "Drafts.Get", "GET", "/v1/drafts/:id", &id, nil)
+}
+
+func (r *Drafts) Update(ctx context.Context, id string, input *DraftsUpdateInput) (*DraftsUpdateOutput, error) {
+	return call[DraftsUpdateOutput](ctx, r.client, "Drafts.Update", "PATCH", "/v1/drafts/:id", &id, input)
+}
+
+func (r *Drafts) Remove(ctx context.Context, id string) (*DraftsRemoveOutput, error) {
+	return call[DraftsRemoveOutput](ctx, r.client, "Drafts.Remove", "DELETE", "/v1/drafts/:id", &id, nil)
+}
+
+func (r *Drafts) Send(ctx context.Context, id string, input *DraftsSendInput) (*DraftsSendOutput, error) {
+	return call[DraftsSendOutput](ctx, r.client, "Drafts.Send", "POST", "/v1/drafts/:id/send", &id, input)
+}
+
+func (r *Drafts) Write(ctx context.Context, input *DraftsWriteInput) (*DraftsWriteOutput, error) {
+	return call[DraftsWriteOutput](ctx, r.client, "Drafts.Write", "POST", "/v1/drafts/write", nil, input)
 }
 
 type Logs struct{ client *Client }

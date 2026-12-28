@@ -50,6 +50,8 @@ import {
   DASHBOARD_DOCS_IMPORT_DONE_CALLS,
   DASHBOARD_DOCS_IMPORT_STARTED_CALLS,
   DASHBOARD_DOCS_IMPORT_TICKS,
+  DASHBOARD_DOCS_INBOX_EVENT_STEPS,
+  DASHBOARD_DOCS_INBOX_STEPS,
   DASHBOARD_DOCS_INVITATION,
   DASHBOARD_DOCS_INVITED_CALLS,
   DASHBOARD_DOCS_INVOICES,
@@ -73,6 +75,7 @@ import {
   DASHBOARD_DOCS_SERVER_LIMITS,
   DASHBOARD_DOCS_STEPS,
   DASHBOARD_DOCS_SUPPRESSIONS,
+  DASHBOARD_DOCS_TURNS,
   DASHBOARD_DOCS_TWO_FACTOR_CODE,
   DASHBOARD_DOCS_WEBHOOK_ID,
 } from '#api/constants/dashboard-docs-world'
@@ -296,6 +299,7 @@ export const docsWorld = async (
   const prompts: unknown[] = []
   const model = scripted(turns, prompts)
   let secrets = 0
+  const keyed = new Map<string, string>()
   const routed = fakeInboundFiles()
   routed.hold(DASHBOARD_DOCS_ROUTED_FILE_URL, fakeInboundBytes(DASHBOARD_DOCS_ROUTED_FILE_SIZE))
   const base: DashboardPorts = {
@@ -305,6 +309,11 @@ export const docsWorld = async (
       const next = (counts.get(prefix) ?? 0) + 1
       counts.set(prefix, next)
       return `${prefix}_${String(next).padStart(DASHBOARD_DOCS_ID_PAD, '0')}`
+    },
+    idFor: (prefix, key) => {
+      const id = keyed.get(key) ?? base.id(prefix)
+      keyed.set(key, id)
+      return Promise.resolve(id)
     },
     secret: (prefix) => {
       secrets += 1
@@ -394,6 +403,7 @@ export const docsWorld = async (
   platform.state.dnsConnections.push({ ...structuredClone(DASHBOARD_DOCS_DNS_CONNECTION), workspace })
   platform.state.dnsClaims.push({ code: DASHBOARD_DOCS_DNS_CLAIM_CODE, workspace })
   await event(DASHBOARD_DOCS_ROUTED_EVENT, DASHBOARD_DOCS_ROUTED)
+  for (const step of DASHBOARD_DOCS_INBOX_STEPS) await called(person, step.call, step.input)
   if (!key || !workspace) throw new Error(DASHBOARD_DOCS_FAILED)
   posts.length = 0
   sent.length = 0
@@ -523,7 +533,7 @@ const importStarted = async (world: DashboardDocsWorld, done: boolean): Promise<
 
 export const docsWorldFor = async (
   name: string,
-  turns: DashboardDocsAskTurn[] = DASHBOARD_DOCS_ASK_TURNS,
+  turns: DashboardDocsAskTurn[] = DASHBOARD_DOCS_TURNS[name] ?? DASHBOARD_DOCS_ASK_TURNS,
 ): Promise<DashboardDocsWorld> => {
   const world = await docsWorld(turns)
   if (DASHBOARD_DOCS_FREE_PLAN_CALLS.includes(name)) await onFreePlan(world.store)
@@ -621,6 +631,7 @@ export const docsEventRun = async (): Promise<DashboardDocsEventRun> => {
   const entry = idOf(await called(client, 'suppressions.create', DASHBOARD_DOCS_EVENT_SUPPRESSION))
   await world.event(DASHBOARD_PLATFORM_EVENTS.SUPPRESSION_ADDED, DASHBOARD_DOCS_EVENT_SUPPRESSED)
   await called(client, 'suppressions.remove', { id: entry })
+  for (const step of DASHBOARD_DOCS_INBOX_EVENT_STEPS) await called(client, step.call, step.input)
   const hook = await world.store.get(
     DASHBOARD_COLLECTIONS.WEBHOOKS,
     DASHBOARD_DEMO_WORKSPACE_ID,

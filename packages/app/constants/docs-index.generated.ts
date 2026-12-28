@@ -8,7 +8,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
   "scopes": [
     {
       "id": "emails:send",
-      "description": "Send an email or a batch, move or cancel a scheduled email, and send a test of a template or a broadcast.",
+      "description": "Send an email or a batch, answer in a thread, send a draft, move or cancel a scheduled email, and send a test of a template or a broadcast. Forwarding an email needs the scope to read emails as well.",
       "access": [
         "full",
         "sending"
@@ -24,12 +24,15 @@ export const DOCS_INDEX: DashboardDocsIndex = {
         "emails.update",
         "emails.cancel",
         "broadcasts.test",
-        "templates.test"
+        "templates.test",
+        "threads.reply",
+        "threads.forward",
+        "drafts.send"
       ]
     },
     {
       "id": "emails:read",
-      "description": "Read sent emails, and received emails with their files.",
+      "description": "Read sent emails, received emails with their files, and inboxes with their threads and drafts.",
       "access": [
         "full"
       ],
@@ -45,12 +48,19 @@ export const DOCS_INDEX: DashboardDocsIndex = {
         "inbound.list",
         "inbound.get",
         "inbound.attachments",
-        "inbound.attachment"
+        "inbound.attachment",
+        "inboxes.list",
+        "inboxes.get",
+        "threads.list",
+        "threads.get",
+        "threads.emails",
+        "drafts.list",
+        "drafts.get"
       ]
     },
     {
       "id": "emails:write",
-      "description": "Delete received emails and their files.",
+      "description": "Delete received emails and their files, make and change inboxes, sort threads, and write labels, notes and drafts.",
       "access": [
         "full"
       ],
@@ -61,7 +71,21 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       ],
       "methods": [
         "inbound.update",
-        "inbound.remove"
+        "inbound.remove",
+        "inboxes.create",
+        "inboxes.update",
+        "inboxes.remove",
+        "labels.create",
+        "labels.update",
+        "labels.remove",
+        "threads.update",
+        "threads.remove",
+        "notes.create",
+        "notes.remove",
+        "drafts.create",
+        "drafts.update",
+        "drafts.remove",
+        "drafts.write"
       ]
     },
     {
@@ -1308,7 +1332,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "code": "storage_full",
       "status": 403,
       "type": "permission_error",
-      "message": "The storage of this workspace is full, so the file was not kept. Delete images or received files, or move to a larger plan."
+      "message": "The storage of this workspace is full, so the file was not kept. Delete images, received files, or threads and drafts that hold files, or move to a larger plan."
     },
     {
       "code": "support_off",
@@ -1453,63 +1477,171 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "status": 409,
       "type": "conflict_error",
       "message": "Connecting a DNS provider is not available on this server. Add the records at your DNS provider yourself."
+    },
+    {
+      "code": "inbox_taken",
+      "status": 409,
+      "type": "conflict_error",
+      "message": "This workspace already has an inbox for that address."
+    },
+    {
+      "code": "inbox_domain",
+      "status": 422,
+      "type": "validation_error",
+      "message": "An inbox needs an address on a verified domain of this workspace. Add the domain and publish its records first."
+    },
+    {
+      "code": "inbox_limit",
+      "status": 403,
+      "type": "permission_error",
+      "message": "A workspace takes 1,000 inboxes at most. Delete one first."
+    },
+    {
+      "code": "label_taken",
+      "status": 409,
+      "type": "conflict_error",
+      "message": "This inbox already has a label with that name."
+    },
+    {
+      "code": "label_limit",
+      "status": 403,
+      "type": "permission_error",
+      "message": "An inbox takes 100 labels at most. Delete one first."
+    },
+    {
+      "code": "label_missing",
+      "status": 422,
+      "type": "validation_error",
+      "message": "This inbox has no such label. Make it first, or choose one it has."
+    },
+    {
+      "code": "assignee_missing",
+      "status": 422,
+      "type": "validation_error",
+      "message": "That is not a member of this workspace, or they have not joined yet."
+    },
+    {
+      "code": "reply_no_recipient",
+      "status": 422,
+      "type": "validation_error",
+      "message": "There is nobody to send this to: the email names no other address that takes an answer."
+    },
+    {
+      "code": "forward_file",
+      "status": 409,
+      "type": "conflict_error",
+      "message": "A file of this email is not kept any more, so nothing was sent. Forward the email without its files."
+    },
+    {
+      "code": "forward_body",
+      "status": 409,
+      "type": "conflict_error",
+      "message": "The text of this email is not kept, so there is nothing to forward."
+    },
+    {
+      "code": "draft_sent",
+      "status": 409,
+      "type": "conflict_error",
+      "message": "This draft was sent or deleted in the meantime, or it is being sent right now."
+    },
+    {
+      "code": "draft_changed",
+      "status": 409,
+      "type": "conflict_error",
+      "message": "Somebody changed this draft since you read it, so nothing happened. Read it again first."
+    },
+    {
+      "code": "draft_incomplete",
+      "status": 422,
+      "type": "validation_error",
+      "message": "Before it is sent, a draft needs somebody to go to. A new email and a reply also need a text, and a new email a subject."
+    },
+    {
+      "code": "draft_file",
+      "status": 409,
+      "type": "conflict_error",
+      "message": "A file of this draft is not there any more. Take it off, or attach it again."
+    },
+    {
+      "code": "file_unreadable",
+      "status": 422,
+      "type": "validation_error",
+      "message": "An attached file could not be read. Check its content or its address, or leave it out."
+    },
+    {
+      "code": "writing_off",
+      "status": 409,
+      "type": "conflict_error",
+      "message": "No model is connected yet, so the inbox agent and writing with AI are off."
+    },
+    {
+      "code": "writing_limit",
+      "status": 429,
+      "type": "rate_limit_error",
+      "message": "This workspace had as much written as one day allows. Try again tomorrow."
+    },
+    {
+      "code": "writing_failed",
+      "status": 503,
+      "type": "api_error",
+      "message": "The model did not answer, so nothing was written. It is safe to try again."
     }
   ],
   "events": [
     {
       "type": "email.sent",
       "description": "The email left for the receiving mail server.",
-      "payload": "{\n  \"id\": \"evt_09\",\n  \"type\": \"email.sent\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_11\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
+      "payload": "{\n  \"id\": \"evt_12\",\n  \"type\": \"email.sent\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_11\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
     },
     {
       "type": "email.delivered",
       "description": "The receiving mail server took the email. `detail` is what it answered.",
-      "payload": "{\n  \"id\": \"evt_10\",\n  \"type\": \"email.delivered\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_12\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"250 2.0.0 OK\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
+      "payload": "{\n  \"id\": \"evt_13\",\n  \"type\": \"email.delivered\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_12\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"250 2.0.0 OK\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
     },
     {
       "type": "email.delayed",
       "description": "The receiving mail server asked to try again later. `detail` is what it answered.",
-      "payload": "{\n  \"id\": \"evt_11\",\n  \"type\": \"email.delayed\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_13\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"451 4.7.1 Try again later.\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
+      "payload": "{\n  \"id\": \"evt_14\",\n  \"type\": \"email.delayed\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_13\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"451 4.7.1 Try again later.\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
     },
     {
       "type": "email.bounced",
       "description": "The receiving mail server refused the email for good. `detail` is its reason.",
-      "payload": "{\n  \"id\": \"evt_12\",\n  \"type\": \"email.bounced\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_14\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"550 5.1.1 The email account does not exist.\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
+      "payload": "{\n  \"id\": \"evt_15\",\n  \"type\": \"email.bounced\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_14\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"550 5.1.1 The email account does not exist.\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
     },
     {
       "type": "email.opened",
       "description": "The recipient opened the email. Sent when open tracking is on for the domain.",
-      "payload": "{\n  \"id\": \"evt_13\",\n  \"type\": \"email.opened\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_15\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
+      "payload": "{\n  \"id\": \"evt_16\",\n  \"type\": \"email.opened\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_15\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
     },
     {
       "type": "email.clicked",
       "description": "The recipient followed a link. `detail` is the link. Sent when click tracking is on for the domain.",
-      "payload": "{\n  \"id\": \"evt_14\",\n  \"type\": \"email.clicked\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_16\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"https://example.com/receipts/november\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
+      "payload": "{\n  \"id\": \"evt_17\",\n  \"type\": \"email.clicked\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_16\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"https://example.com/receipts/november\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
     },
     {
       "type": "email.complained",
       "description": "The recipient marked the email as spam.",
-      "payload": "{\n  \"id\": \"evt_15\",\n  \"type\": \"email.complained\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_17\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
+      "payload": "{\n  \"id\": \"evt_18\",\n  \"type\": \"email.complained\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_17\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
     },
     {
       "type": "email.failed",
       "description": "The email could not be sent at all. `detail` says why.",
-      "payload": "{\n  \"id\": \"evt_16\",\n  \"type\": \"email.failed\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_18\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"The message was refused before it left.\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
+      "payload": "{\n  \"id\": \"evt_19\",\n  \"type\": \"email.failed\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_18\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"The message was refused before it left.\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
     },
     {
       "type": "email.received",
       "description": "An email arrived on one of your domains. `data.id` is the id of the received email, and `data.attachments` lists its files by id, name, type and size, with the content id and the disposition of each when its HTML shows one in place.",
-      "payload": "{\n  \"id\": \"evt_17\",\n  \"type\": \"email.received\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"id\": \"in_02\",\n    \"from\": \"grace@customer.example\",\n    \"to\": \"support@mail.example.com\",\n    \"subject\": \"A question about my invoice\",\n    \"attachments\": [\n      {\n        \"id\": \"att_02_0\",\n        \"filename\": \"invoice-october.pdf\",\n        \"mimeType\": \"application/pdf\",\n        \"size\": 41213,\n        \"contentId\": null,\n        \"disposition\": null\n      }\n    ]\n  }\n}"
+      "payload": "{\n  \"id\": \"evt_20\",\n  \"type\": \"email.received\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"id\": \"in_02\",\n    \"from\": \"grace@customer.example\",\n    \"to\": \"support@mail.example.com\",\n    \"subject\": \"A question about my invoice\",\n    \"attachments\": [\n      {\n        \"id\": \"att_02_0\",\n        \"filename\": \"invoice-october.pdf\",\n        \"mimeType\": \"application/pdf\",\n        \"size\": 41213,\n        \"contentId\": null,\n        \"disposition\": null\n      }\n    ]\n  }\n}"
     },
     {
       "type": "email.scheduled",
       "description": "An email was scheduled, or moved to a new time. `detail` is the time it is due.",
-      "payload": "{\n  \"id\": \"evt_07\",\n  \"type\": \"email.scheduled\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_10\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"2026-12-04T09:00:00.000Z\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
+      "payload": "{\n  \"id\": \"evt_10\",\n  \"type\": \"email.scheduled\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_10\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"2026-12-04T09:00:00.000Z\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
     },
     {
       "type": "email.canceled",
       "description": "A scheduled email was canceled before it was sent.",
-      "payload": "{\n  \"id\": \"evt_08\",\n  \"type\": \"email.canceled\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_10\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"Cancelled before it was sent.\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
+      "payload": "{\n  \"id\": \"evt_11\",\n  \"type\": \"email.canceled\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_10\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"Cancelled before it was sent.\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
     },
     {
       "type": "automation.entered",
@@ -1529,73 +1661,143 @@ export const DOCS_INDEX: DashboardDocsIndex = {
     {
       "type": "contact.created",
       "description": "A contact was added to the workspace. `data` is the contact as `contacts.get` answers it.",
-      "payload": "{\n  \"id\": \"evt_20\",\n  \"type\": \"contact.created\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"contact\",\n    \"id\": \"con_f47d6bda8c9353176c150f10\",\n    \"email\": \"katherine@example.com\",\n    \"firstName\": \"Katherine\",\n    \"lastName\": \"\",\n    \"status\": \"subscribed\",\n    \"unsubscribedAt\": null,\n    \"unsubscribeReason\": null,\n    \"properties\": {},\n    \"audienceIds\": [\n      \"aud_01\"\n    ],\n    \"topics\": {},\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n  }\n}"
+      "payload": "{\n  \"id\": \"evt_23\",\n  \"type\": \"contact.created\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"contact\",\n    \"id\": \"con_f47d6bda8c9353176c150f10\",\n    \"email\": \"katherine@example.com\",\n    \"firstName\": \"Katherine\",\n    \"lastName\": \"\",\n    \"status\": \"subscribed\",\n    \"unsubscribedAt\": null,\n    \"unsubscribeReason\": null,\n    \"properties\": {},\n    \"audienceIds\": [\n      \"aud_01\"\n    ],\n    \"topics\": {},\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n  }\n}"
     },
     {
       "type": "contact.updated",
       "description": "A contact changed: its names, its status, its properties or the audiences it is in. `data` is the contact as it is now.",
-      "payload": "{\n  \"id\": \"evt_21\",\n  \"type\": \"contact.updated\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"contact\",\n    \"id\": \"con_f47d6bda8c9353176c150f10\",\n    \"email\": \"katherine@example.com\",\n    \"firstName\": \"Katherine\",\n    \"lastName\": \"Johnson\",\n    \"status\": \"subscribed\",\n    \"unsubscribedAt\": null,\n    \"unsubscribeReason\": null,\n    \"properties\": {},\n    \"audienceIds\": [\n      \"aud_01\"\n    ],\n    \"topics\": {},\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"updatedAt\": \"2026-11-27T09:30:00.001Z\"\n  }\n}"
+      "payload": "{\n  \"id\": \"evt_24\",\n  \"type\": \"contact.updated\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"contact\",\n    \"id\": \"con_f47d6bda8c9353176c150f10\",\n    \"email\": \"katherine@example.com\",\n    \"firstName\": \"Katherine\",\n    \"lastName\": \"Johnson\",\n    \"status\": \"subscribed\",\n    \"unsubscribedAt\": null,\n    \"unsubscribeReason\": null,\n    \"properties\": {},\n    \"audienceIds\": [\n      \"aud_01\"\n    ],\n    \"topics\": {},\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"updatedAt\": \"2026-11-27T09:30:00.001Z\"\n  }\n}"
     },
     {
       "type": "contact.deleted",
       "description": "A contact was deleted. `data` is the contact as it last was.",
-      "payload": "{\n  \"id\": \"evt_23\",\n  \"type\": \"contact.deleted\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"contact\",\n    \"id\": \"con_f47d6bda8c9353176c150f10\",\n    \"email\": \"katherine@example.com\",\n    \"firstName\": \"Katherine\",\n    \"lastName\": \"Johnson\",\n    \"status\": \"subscribed\",\n    \"unsubscribedAt\": null,\n    \"unsubscribeReason\": null,\n    \"properties\": {},\n    \"audienceIds\": [\n      \"aud_01\"\n    ],\n    \"topics\": {\n      \"top_02\": \"opt_out\"\n    },\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"updatedAt\": \"2026-11-27T09:30:00.002Z\"\n  }\n}"
+      "payload": "{\n  \"id\": \"evt_26\",\n  \"type\": \"contact.deleted\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"contact\",\n    \"id\": \"con_f47d6bda8c9353176c150f10\",\n    \"email\": \"katherine@example.com\",\n    \"firstName\": \"Katherine\",\n    \"lastName\": \"Johnson\",\n    \"status\": \"subscribed\",\n    \"unsubscribedAt\": null,\n    \"unsubscribeReason\": null,\n    \"properties\": {},\n    \"audienceIds\": [\n      \"aud_01\"\n    ],\n    \"topics\": {\n      \"top_02\": \"opt_out\"\n    },\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"updatedAt\": \"2026-11-27T09:30:00.002Z\"\n  }\n}"
     },
     {
       "type": "contact.topics.updated",
       "description": "What a contact chose for one or more topics changed. `data.topics` holds only those topics, each with its new `subscription`.",
-      "payload": "{\n  \"id\": \"evt_22\",\n  \"type\": \"contact.topics.updated\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"id\": \"con_f47d6bda8c9353176c150f10\",\n    \"email\": \"katherine@example.com\",\n    \"topics\": [\n      {\n        \"id\": \"top_02\",\n        \"subscription\": \"opt_out\"\n      }\n    ]\n  }\n}"
+      "payload": "{\n  \"id\": \"evt_25\",\n  \"type\": \"contact.topics.updated\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"id\": \"con_f47d6bda8c9353176c150f10\",\n    \"email\": \"katherine@example.com\",\n    \"topics\": [\n      {\n        \"id\": \"top_02\",\n        \"subscription\": \"opt_out\"\n      }\n    ]\n  }\n}"
     },
     {
       "type": "topic.created",
       "description": "A topic was made. `data` is the topic.",
-      "payload": "{\n  \"id\": \"evt_18\",\n  \"type\": \"topic.created\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"topic\",\n    \"id\": \"top_02\",\n    \"name\": \"Product news\",\n    \"description\": \"What is new, once a month.\",\n    \"defaultSubscription\": \"opt_in\",\n    \"visibility\": \"public\",\n    \"subscription\": null,\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n  }\n}"
+      "payload": "{\n  \"id\": \"evt_21\",\n  \"type\": \"topic.created\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"topic\",\n    \"id\": \"top_02\",\n    \"name\": \"Product news\",\n    \"description\": \"What is new, once a month.\",\n    \"defaultSubscription\": \"opt_in\",\n    \"visibility\": \"public\",\n    \"subscription\": null,\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n  }\n}"
     },
     {
       "type": "topic.updated",
       "description": "A topic was renamed or changed. `data` is the topic as it is now.",
-      "payload": "{\n  \"id\": \"evt_19\",\n  \"type\": \"topic.updated\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"topic\",\n    \"id\": \"top_02\",\n    \"name\": \"Product news\",\n    \"description\": \"What is new, twice a month.\",\n    \"defaultSubscription\": \"opt_in\",\n    \"visibility\": \"public\",\n    \"subscription\": null,\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"updatedAt\": \"2026-11-27T09:30:00.001Z\"\n  }\n}"
+      "payload": "{\n  \"id\": \"evt_22\",\n  \"type\": \"topic.updated\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"topic\",\n    \"id\": \"top_02\",\n    \"name\": \"Product news\",\n    \"description\": \"What is new, twice a month.\",\n    \"defaultSubscription\": \"opt_in\",\n    \"visibility\": \"public\",\n    \"subscription\": null,\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"updatedAt\": \"2026-11-27T09:30:00.001Z\"\n  }\n}"
     },
     {
       "type": "topic.deleted",
       "description": "A topic was deleted. `data` is the topic as it last was.",
-      "payload": "{\n  \"id\": \"evt_24\",\n  \"type\": \"topic.deleted\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"topic\",\n    \"id\": \"top_02\",\n    \"name\": \"Product news\",\n    \"description\": \"What is new, twice a month.\",\n    \"defaultSubscription\": \"opt_in\",\n    \"visibility\": \"public\",\n    \"subscription\": null,\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"updatedAt\": \"2026-11-27T09:30:00.001Z\"\n  }\n}"
+      "payload": "{\n  \"id\": \"evt_27\",\n  \"type\": \"topic.deleted\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"topic\",\n    \"id\": \"top_02\",\n    \"name\": \"Product news\",\n    \"description\": \"What is new, twice a month.\",\n    \"defaultSubscription\": \"opt_in\",\n    \"visibility\": \"public\",\n    \"subscription\": null,\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"updatedAt\": \"2026-11-27T09:30:00.001Z\"\n  }\n}"
     },
     {
       "type": "domain.created",
       "description": "A domain was added. `data` is the domain as `domains.get` answers it, with the records to publish.",
-      "payload": "{\n  \"id\": \"evt_25\",\n  \"type\": \"domain.created\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"domain\",\n    \"id\": \"dom_04\",\n    \"name\": \"updates.example.com\",\n    \"status\": \"pending\",\n    \"region\": \"us-east-1\",\n    \"openTracking\": true,\n    \"clickTracking\": false,\n    \"records\": [\n      {\n        \"id\": \"mx-0\",\n        \"type\": \"MX\",\n        \"host\": \"send\",\n        \"value\": \"feedback.platform.test\",\n        \"priority\": 10,\n        \"ttl\": \"Auto\",\n        \"status\": \"pending\"\n      },\n      {\n        \"id\": \"txt-1\",\n        \"type\": \"TXT\",\n        \"host\": \"@\",\n        \"value\": \"v=spf1 include:platform.test ~all\",\n        \"priority\": null,\n        \"ttl\": \"Auto\",\n        \"status\": \"pending\"\n      }\n    ],\n    \"events\": [\n      {\n        \"id\": \"evt_1795771800000\",\n        \"title\": \"Domain added\",\n        \"at\": \"2026-11-27T09:30:00.000Z\",\n        \"status\": \"pending\",\n        \"detail\": \"\"\n      }\n    ],\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n  }\n}"
+      "payload": "{\n  \"id\": \"evt_28\",\n  \"type\": \"domain.created\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"domain\",\n    \"id\": \"dom_04\",\n    \"name\": \"updates.example.com\",\n    \"status\": \"pending\",\n    \"region\": \"us-east-1\",\n    \"openTracking\": true,\n    \"clickTracking\": false,\n    \"records\": [\n      {\n        \"id\": \"mx-0\",\n        \"type\": \"MX\",\n        \"host\": \"send\",\n        \"value\": \"feedback.platform.test\",\n        \"priority\": 10,\n        \"ttl\": \"Auto\",\n        \"status\": \"pending\"\n      },\n      {\n        \"id\": \"txt-1\",\n        \"type\": \"TXT\",\n        \"host\": \"@\",\n        \"value\": \"v=spf1 include:platform.test ~all\",\n        \"priority\": null,\n        \"ttl\": \"Auto\",\n        \"status\": \"pending\"\n      },\n      {\n        \"id\": \"mx-3\",\n        \"type\": \"MX\",\n        \"host\": \"@\",\n        \"value\": \"inbound.platform.test\",\n        \"priority\": 10,\n        \"ttl\": \"Auto\",\n        \"status\": \"pending\"\n      }\n    ],\n    \"events\": [\n      {\n        \"id\": \"evt_1795771800000\",\n        \"title\": \"Domain added\",\n        \"at\": \"2026-11-27T09:30:00.000Z\",\n        \"status\": \"pending\",\n        \"detail\": \"\"\n      }\n    ],\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n  }\n}"
     },
     {
       "type": "domain.updated",
       "description": "The status, the records or the tracking of a domain changed. `data` is the domain as it is now.",
-      "payload": "{\n  \"id\": \"evt_26\",\n  \"type\": \"domain.updated\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"domain\",\n    \"id\": \"dom_04\",\n    \"name\": \"updates.example.com\",\n    \"status\": \"pending\",\n    \"region\": \"us-east-1\",\n    \"openTracking\": true,\n    \"clickTracking\": true,\n    \"records\": [\n      {\n        \"id\": \"mx-0\",\n        \"type\": \"MX\",\n        \"host\": \"send\",\n        \"value\": \"feedback.platform.test\",\n        \"priority\": 10,\n        \"ttl\": \"Auto\",\n        \"status\": \"pending\"\n      },\n      {\n        \"id\": \"txt-1\",\n        \"type\": \"TXT\",\n        \"host\": \"@\",\n        \"value\": \"v=spf1 include:platform.test ~all\",\n        \"priority\": null,\n        \"ttl\": \"Auto\",\n        \"status\": \"pending\"\n      }\n    ],\n    \"events\": [\n      {\n        \"id\": \"evt_1795771800000\",\n        \"title\": \"Domain added\",\n        \"at\": \"2026-11-27T09:30:00.000Z\",\n        \"status\": \"pending\",\n        \"detail\": \"\"\n      }\n    ],\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n  }\n}"
+      "payload": "{\n  \"id\": \"evt_29\",\n  \"type\": \"domain.updated\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"domain\",\n    \"id\": \"dom_04\",\n    \"name\": \"updates.example.com\",\n    \"status\": \"pending\",\n    \"region\": \"us-east-1\",\n    \"openTracking\": true,\n    \"clickTracking\": true,\n    \"records\": [\n      {\n        \"id\": \"mx-0\",\n        \"type\": \"MX\",\n        \"host\": \"send\",\n        \"value\": \"feedback.platform.test\",\n        \"priority\": 10,\n        \"ttl\": \"Auto\",\n        \"status\": \"pending\"\n      },\n      {\n        \"id\": \"txt-1\",\n        \"type\": \"TXT\",\n        \"host\": \"@\",\n        \"value\": \"v=spf1 include:platform.test ~all\",\n        \"priority\": null,\n        \"ttl\": \"Auto\",\n        \"status\": \"pending\"\n      },\n      {\n        \"id\": \"mx-3\",\n        \"type\": \"MX\",\n        \"host\": \"@\",\n        \"value\": \"inbound.platform.test\",\n        \"priority\": 10,\n        \"ttl\": \"Auto\",\n        \"status\": \"pending\"\n      }\n    ],\n    \"events\": [\n      {\n        \"id\": \"evt_1795771800000\",\n        \"title\": \"Domain added\",\n        \"at\": \"2026-11-27T09:30:00.000Z\",\n        \"status\": \"pending\",\n        \"detail\": \"\"\n      }\n    ],\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n  }\n}"
     },
     {
       "type": "domain.deleted",
       "description": "A domain was removed. `data` is the domain as it last was.",
-      "payload": "{\n  \"id\": \"evt_27\",\n  \"type\": \"domain.deleted\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"domain\",\n    \"id\": \"dom_04\",\n    \"name\": \"updates.example.com\",\n    \"status\": \"pending\",\n    \"region\": \"us-east-1\",\n    \"openTracking\": true,\n    \"clickTracking\": true,\n    \"records\": [\n      {\n        \"id\": \"mx-0\",\n        \"type\": \"MX\",\n        \"host\": \"send\",\n        \"value\": \"feedback.platform.test\",\n        \"priority\": 10,\n        \"ttl\": \"Auto\",\n        \"status\": \"pending\"\n      },\n      {\n        \"id\": \"txt-1\",\n        \"type\": \"TXT\",\n        \"host\": \"@\",\n        \"value\": \"v=spf1 include:platform.test ~all\",\n        \"priority\": null,\n        \"ttl\": \"Auto\",\n        \"status\": \"pending\"\n      }\n    ],\n    \"events\": [\n      {\n        \"id\": \"evt_1795771800000\",\n        \"title\": \"Domain added\",\n        \"at\": \"2026-11-27T09:30:00.000Z\",\n        \"status\": \"pending\",\n        \"detail\": \"\"\n      }\n    ],\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n  }\n}"
+      "payload": "{\n  \"id\": \"evt_30\",\n  \"type\": \"domain.deleted\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"domain\",\n    \"id\": \"dom_04\",\n    \"name\": \"updates.example.com\",\n    \"status\": \"pending\",\n    \"region\": \"us-east-1\",\n    \"openTracking\": true,\n    \"clickTracking\": true,\n    \"records\": [\n      {\n        \"id\": \"mx-0\",\n        \"type\": \"MX\",\n        \"host\": \"send\",\n        \"value\": \"feedback.platform.test\",\n        \"priority\": 10,\n        \"ttl\": \"Auto\",\n        \"status\": \"pending\"\n      },\n      {\n        \"id\": \"txt-1\",\n        \"type\": \"TXT\",\n        \"host\": \"@\",\n        \"value\": \"v=spf1 include:platform.test ~all\",\n        \"priority\": null,\n        \"ttl\": \"Auto\",\n        \"status\": \"pending\"\n      },\n      {\n        \"id\": \"mx-3\",\n        \"type\": \"MX\",\n        \"host\": \"@\",\n        \"value\": \"inbound.platform.test\",\n        \"priority\": 10,\n        \"ttl\": \"Auto\",\n        \"status\": \"pending\"\n      }\n    ],\n    \"events\": [\n      {\n        \"id\": \"evt_1795771800000\",\n        \"title\": \"Domain added\",\n        \"at\": \"2026-11-27T09:30:00.000Z\",\n        \"status\": \"pending\",\n        \"detail\": \"\"\n      }\n    ],\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n  }\n}"
     },
     {
       "type": "suppression.added",
       "description": "An address was put on the suppression list, by hand or after a bounce or a complaint. `data` is the entry as `suppressions.list` answers it.",
-      "payload": "{\n  \"id\": \"evt_29\",\n  \"type\": \"suppression.added\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"suppression\",\n    \"id\": \"sup_18\",\n    \"email\": \"grace@example.com\",\n    \"reason\": \"manual\",\n    \"detail\": null,\n    \"removable\": true,\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n  }\n}"
+      "payload": "{\n  \"id\": \"evt_32\",\n  \"type\": \"suppression.added\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"suppression\",\n    \"id\": \"sup_18\",\n    \"email\": \"grace@example.com\",\n    \"reason\": \"manual\",\n    \"detail\": null,\n    \"removable\": true,\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n  }\n}"
     },
     {
       "type": "suppression.removed",
       "description": "An address was taken off the suppression list. `data` is the entry as it was.",
-      "payload": "{\n  \"id\": \"evt_30\",\n  \"type\": \"suppression.removed\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"suppression\",\n    \"id\": \"sup_18\",\n    \"email\": \"grace@example.com\",\n    \"reason\": \"manual\",\n    \"detail\": null,\n    \"removable\": true,\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n  }\n}"
+      "payload": "{\n  \"id\": \"evt_33\",\n  \"type\": \"suppression.removed\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"object\": \"suppression\",\n    \"id\": \"sup_18\",\n    \"email\": \"grace@example.com\",\n    \"reason\": \"manual\",\n    \"detail\": null,\n    \"removable\": true,\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n  }\n}"
+    },
+    {
+      "type": "inbox.created",
+      "description": "An inbox was made. `data.inbox` is the inbox as `inboxes.get` answers it.",
+      "payload": "{\n  \"id\": \"evt_34\",\n  \"type\": \"inbox.created\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"source\": \"api\",\n    \"inboxId\": \"inb_02\",\n    \"inbox\": {\n      \"object\": \"inbox\",\n      \"id\": \"inb_02\",\n      \"address\": \"sales@mail.example.com\",\n      \"name\": \"Sales\",\n      \"fromName\": null,\n      \"unread\": 0,\n      \"lastReceivedAt\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n      \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n      \"domainId\": \"dom_01\",\n      \"receiving\": true,\n      \"drafts\": 0,\n      \"labels\": [],\n      \"agent\": {\n        \"instructions\": null,\n        \"tone\": null,\n        \"actions\": []\n      }\n    }\n  }\n}"
+    },
+    {
+      "type": "inbox.updated",
+      "description": "The name, the sender name or the agent of an inbox changed. `data.inbox` is the inbox as it is now.",
+      "payload": "{\n  \"id\": \"evt_35\",\n  \"type\": \"inbox.updated\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"source\": \"api\",\n    \"inboxId\": \"inb_02\",\n    \"inbox\": {\n      \"object\": \"inbox\",\n      \"id\": \"inb_02\",\n      \"address\": \"sales@mail.example.com\",\n      \"name\": \"Sales\",\n      \"fromName\": \"Acme Sales\",\n      \"unread\": 0,\n      \"lastReceivedAt\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n      \"updatedAt\": \"2026-11-27T09:30:00.000Z\",\n      \"domainId\": \"dom_01\",\n      \"receiving\": true,\n      \"drafts\": 0,\n      \"labels\": [],\n      \"agent\": {\n        \"instructions\": null,\n        \"tone\": null,\n        \"actions\": []\n      }\n    }\n  }\n}"
+    },
+    {
+      "type": "inbox.deleted",
+      "description": "An inbox was deleted, and its threads with it. `data.inboxId` is the id it had.",
+      "payload": "{\n  \"id\": \"evt_36\",\n  \"type\": \"inbox.deleted\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"source\": \"api\",\n    \"inboxId\": \"inb_02\"\n  }\n}"
+    },
+    {
+      "type": "inbox.thread.created",
+      "description": "A conversation began in an inbox, with an email that arrived or one you sent. `data.thread` is the thread and `data.email` its first email, without the text.",
+      "payload": "{\n  \"id\": \"evt_in_02_inbox_thread_created\",\n  \"type\": \"inbox.thread.created\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"source\": \"system\",\n    \"inboxId\": \"inb_01\",\n    \"threadId\": \"thr_02\",\n    \"thread\": {\n      \"object\": \"thread\",\n      \"id\": \"thr_02\",\n      \"inboxId\": \"inb_01\",\n      \"subject\": \"A question about my invoice\",\n      \"folder\": \"inbox\",\n      \"read\": false,\n      \"labels\": [],\n      \"assignee\": null,\n      \"from\": \"Grace Hopper <grace@customer.example>\",\n      \"to\": [\n        \"support@mail.example.com\"\n      ],\n      \"cc\": [],\n      \"bcc\": [],\n      \"people\": [\n        \"Grace Hopper <grace@customer.example>\"\n      ],\n      \"snippet\": \"Hello, could you send the invoice for November again? Thanks, Grace\",\n      \"emails\": 1,\n      \"drafts\": 0,\n      \"hasAttachments\": true,\n      \"deletesAt\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n      \"activeAt\": \"2026-11-27T09:30:00.000Z\"\n    },\n    \"emailId\": \"in_02\",\n    \"email\": {\n      \"object\": \"thread_email\",\n      \"id\": \"in_02\",\n      \"threadId\": \"thr_02\",\n      \"direction\": \"inbound\",\n      \"from\": \"Grace Hopper <grace@customer.example>\",\n      \"to\": [\n        \"support@mail.example.com\"\n      ],\n      \"cc\": [],\n      \"bcc\": [],\n      \"replyTo\": [],\n      \"subject\": \"A question about my invoice\",\n      \"messageId\": \"<b7f1c2d4@mail.customer.example>\",\n      \"read\": false,\n      \"source\": \"system\",\n      \"author\": null,\n      \"mode\": \"live\",\n      \"attachments\": [\n        {\n          \"id\": \"att_02_0\",\n          \"filename\": \"invoice-october.pdf\",\n          \"mimeType\": \"application/pdf\",\n          \"size\": 41213,\n          \"contentId\": null\n        }\n      ],\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  }\n}"
+    },
+    {
+      "type": "inbox.thread.folder.updated",
+      "description": "A thread moved to another folder: `data.from` is where it was and `data.to` where it is now.",
+      "payload": "{\n  \"id\": \"evt_41\",\n  \"type\": \"inbox.thread.folder.updated\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"from\": \"inbox\",\n    \"to\": \"archive\",\n    \"source\": \"api\",\n    \"inboxId\": \"inb_01\",\n    \"threadId\": \"thr_01\",\n    \"thread\": {\n      \"object\": \"thread\",\n      \"id\": \"thr_01\",\n      \"inboxId\": \"inb_01\",\n      \"subject\": \"A question about my invoice\",\n      \"folder\": \"archive\",\n      \"read\": false,\n      \"labels\": [\n        {\n          \"id\": \"lbl_01\",\n          \"name\": \"Billing\",\n          \"color\": \"#2563EB\"\n        }\n      ],\n      \"assignee\": {\n        \"id\": \"mem_grace\",\n        \"name\": \"Grace Hopper\",\n        \"email\": \"grace@example.com\"\n      },\n      \"from\": \"Acme Support <support@mail.example.com>\",\n      \"to\": [\n        \"grace@customer.example\"\n      ],\n      \"cc\": [],\n      \"bcc\": [],\n      \"people\": [\n        \"Grace Hopper <grace@customer.example>\"\n      ],\n      \"snippet\": \"Hello Grace, here it is again.\",\n      \"emails\": 2,\n      \"drafts\": 0,\n      \"hasAttachments\": false,\n      \"deletesAt\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n      \"activeAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  }\n}"
+    },
+    {
+      "type": "inbox.thread.labels.updated",
+      "description": "The labels of a thread changed: `data.added` and `data.removed` say how.",
+      "payload": "{\n  \"id\": \"evt_42\",\n  \"type\": \"inbox.thread.labels.updated\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"added\": [\n      {\n        \"id\": \"lbl_01\",\n        \"name\": \"Billing\",\n        \"color\": \"#2563EB\"\n      }\n    ],\n    \"removed\": [],\n    \"source\": \"api\",\n    \"inboxId\": \"inb_01\",\n    \"threadId\": \"thr_01\",\n    \"thread\": {\n      \"object\": \"thread\",\n      \"id\": \"thr_01\",\n      \"inboxId\": \"inb_01\",\n      \"subject\": \"A question about my invoice\",\n      \"folder\": \"archive\",\n      \"read\": false,\n      \"labels\": [\n        {\n          \"id\": \"lbl_01\",\n          \"name\": \"Billing\",\n          \"color\": \"#2563EB\"\n        }\n      ],\n      \"assignee\": {\n        \"id\": \"mem_grace\",\n        \"name\": \"Grace Hopper\",\n        \"email\": \"grace@example.com\"\n      },\n      \"from\": \"Acme Support <support@mail.example.com>\",\n      \"to\": [\n        \"grace@customer.example\"\n      ],\n      \"cc\": [],\n      \"bcc\": [],\n      \"people\": [\n        \"Grace Hopper <grace@customer.example>\"\n      ],\n      \"snippet\": \"Hello Grace, here it is again.\",\n      \"emails\": 2,\n      \"drafts\": 0,\n      \"hasAttachments\": false,\n      \"deletesAt\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n      \"activeAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  }\n}"
+    },
+    {
+      "type": "inbox.thread.assigned",
+      "description": "A member was asked to take care of a thread. `data.assigneeEmail` is who, `data.assignedByEmail` who decided it, and `data.previousAssigneeEmail` who had it before.",
+      "payload": "{\n  \"id\": \"evt_43\",\n  \"type\": \"inbox.thread.assigned\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"assigneeEmail\": \"grace@example.com\",\n    \"assignedByEmail\": null,\n    \"previousAssigneeEmail\": \"ada@example.com\",\n    \"source\": \"api\",\n    \"inboxId\": \"inb_01\",\n    \"threadId\": \"thr_01\",\n    \"thread\": {\n      \"object\": \"thread\",\n      \"id\": \"thr_01\",\n      \"inboxId\": \"inb_01\",\n      \"subject\": \"A question about my invoice\",\n      \"folder\": \"archive\",\n      \"read\": false,\n      \"labels\": [\n        {\n          \"id\": \"lbl_01\",\n          \"name\": \"Billing\",\n          \"color\": \"#2563EB\"\n        }\n      ],\n      \"assignee\": {\n        \"id\": \"mem_grace\",\n        \"name\": \"Grace Hopper\",\n        \"email\": \"grace@example.com\"\n      },\n      \"from\": \"Acme Support <support@mail.example.com>\",\n      \"to\": [\n        \"grace@customer.example\"\n      ],\n      \"cc\": [],\n      \"bcc\": [],\n      \"people\": [\n        \"Grace Hopper <grace@customer.example>\"\n      ],\n      \"snippet\": \"Hello Grace, here it is again.\",\n      \"emails\": 2,\n      \"drafts\": 0,\n      \"hasAttachments\": false,\n      \"deletesAt\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n      \"activeAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  }\n}"
+    },
+    {
+      "type": "inbox.thread.unassigned",
+      "description": "Nobody takes care of a thread any more. `data.previousAssigneeEmail` is who did.",
+      "payload": "{\n  \"id\": \"evt_44\",\n  \"type\": \"inbox.thread.unassigned\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"previousAssigneeEmail\": \"grace@example.com\",\n    \"source\": \"api\",\n    \"inboxId\": \"inb_01\",\n    \"threadId\": \"thr_01\",\n    \"thread\": {\n      \"object\": \"thread\",\n      \"id\": \"thr_01\",\n      \"inboxId\": \"inb_01\",\n      \"subject\": \"A question about my invoice\",\n      \"folder\": \"archive\",\n      \"read\": false,\n      \"labels\": [\n        {\n          \"id\": \"lbl_01\",\n          \"name\": \"Billing\",\n          \"color\": \"#2563EB\"\n        }\n      ],\n      \"assignee\": null,\n      \"from\": \"Acme Support <support@mail.example.com>\",\n      \"to\": [\n        \"grace@customer.example\"\n      ],\n      \"cc\": [],\n      \"bcc\": [],\n      \"people\": [\n        \"Grace Hopper <grace@customer.example>\"\n      ],\n      \"snippet\": \"Hello Grace, here it is again.\",\n      \"emails\": 2,\n      \"drafts\": 0,\n      \"hasAttachments\": false,\n      \"deletesAt\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n      \"activeAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  }\n}"
+    },
+    {
+      "type": "inbox.email.received",
+      "description": "An email arrived in an inbox. `data.email` is the email without its text, which `threads.emails` answers. `email.received` is sent for it too.",
+      "payload": "{\n  \"id\": \"evt_in_02_inbox_email_received\",\n  \"type\": \"inbox.email.received\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"source\": \"system\",\n    \"inboxId\": \"inb_01\",\n    \"threadId\": \"thr_02\",\n    \"thread\": {\n      \"object\": \"thread\",\n      \"id\": \"thr_02\",\n      \"inboxId\": \"inb_01\",\n      \"subject\": \"A question about my invoice\",\n      \"folder\": \"inbox\",\n      \"read\": false,\n      \"labels\": [],\n      \"assignee\": null,\n      \"from\": \"Grace Hopper <grace@customer.example>\",\n      \"to\": [\n        \"support@mail.example.com\"\n      ],\n      \"cc\": [],\n      \"bcc\": [],\n      \"people\": [\n        \"Grace Hopper <grace@customer.example>\"\n      ],\n      \"snippet\": \"Hello, could you send the invoice for November again? Thanks, Grace\",\n      \"emails\": 1,\n      \"drafts\": 0,\n      \"hasAttachments\": true,\n      \"deletesAt\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n      \"activeAt\": \"2026-11-27T09:30:00.000Z\"\n    },\n    \"emailId\": \"in_02\",\n    \"email\": {\n      \"object\": \"thread_email\",\n      \"id\": \"in_02\",\n      \"threadId\": \"thr_02\",\n      \"direction\": \"inbound\",\n      \"from\": \"Grace Hopper <grace@customer.example>\",\n      \"to\": [\n        \"support@mail.example.com\"\n      ],\n      \"cc\": [],\n      \"bcc\": [],\n      \"replyTo\": [],\n      \"subject\": \"A question about my invoice\",\n      \"messageId\": \"<b7f1c2d4@mail.customer.example>\",\n      \"read\": false,\n      \"source\": \"system\",\n      \"author\": null,\n      \"mode\": \"live\",\n      \"attachments\": [\n        {\n          \"id\": \"att_02_0\",\n          \"filename\": \"invoice-october.pdf\",\n          \"mimeType\": \"application/pdf\",\n          \"size\": 41213,\n          \"contentId\": null\n        }\n      ],\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  }\n}"
+    },
+    {
+      "type": "inbox.email.sent",
+      "description": "An email left from the address of an inbox, whoever sent it. `data.email` is the email without its text.",
+      "payload": "{\n  \"id\": \"evt_em_19_inbox_email_sent\",\n  \"type\": \"inbox.email.sent\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"source\": \"api\",\n    \"inboxId\": \"inb_01\",\n    \"threadId\": \"thr_01\",\n    \"thread\": {\n      \"object\": \"thread\",\n      \"id\": \"thr_01\",\n      \"inboxId\": \"inb_01\",\n      \"subject\": \"A question about my invoice\",\n      \"folder\": \"inbox\",\n      \"read\": false,\n      \"labels\": [],\n      \"assignee\": {\n        \"id\": \"usr_demo\",\n        \"name\": \"Ada Lovelace\",\n        \"email\": \"ada@example.com\"\n      },\n      \"from\": \"Acme Support <support@mail.example.com>\",\n      \"to\": [\n        \"grace@customer.example\"\n      ],\n      \"cc\": [],\n      \"bcc\": [],\n      \"people\": [\n        \"Grace Hopper <grace@customer.example>\"\n      ],\n      \"snippet\": \"Hello Grace, here it is again.\",\n      \"emails\": 2,\n      \"drafts\": 1,\n      \"hasAttachments\": false,\n      \"deletesAt\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n      \"activeAt\": \"2026-11-27T09:30:00.000Z\"\n    },\n    \"emailId\": \"em_19\",\n    \"email\": {\n      \"object\": \"thread_email\",\n      \"id\": \"em_19\",\n      \"threadId\": \"thr_01\",\n      \"direction\": \"outbound\",\n      \"from\": \"Acme Support <support@mail.example.com>\",\n      \"to\": [\n        \"grace@customer.example\"\n      ],\n      \"cc\": [],\n      \"bcc\": [],\n      \"replyTo\": [\n        \"support@mail.example.com\"\n      ],\n      \"subject\": \"Re: A question about my invoice\",\n      \"messageId\": null,\n      \"read\": true,\n      \"source\": \"api\",\n      \"author\": \"Backend\",\n      \"mode\": \"live\",\n      \"attachments\": [],\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  }\n}"
+    },
+    {
+      "type": "inbox.draft.created",
+      "description": "A draft was written. `data.source` says by whom: a person in the `dashboard`, a program over the `api`, or the `agent` of the inbox. `data.draft` is the draft without its text.",
+      "payload": "{\n  \"id\": \"evt_39\",\n  \"type\": \"inbox.draft.created\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"source\": \"api\",\n    \"inboxId\": \"inb_01\",\n    \"threadId\": \"thr_01\",\n    \"thread\": {\n      \"object\": \"thread\",\n      \"id\": \"thr_01\",\n      \"inboxId\": \"inb_01\",\n      \"subject\": \"A question about my invoice\",\n      \"folder\": \"inbox\",\n      \"read\": false,\n      \"labels\": [],\n      \"assignee\": {\n        \"id\": \"usr_demo\",\n        \"name\": \"Ada Lovelace\",\n        \"email\": \"ada@example.com\"\n      },\n      \"from\": \"Acme Support <support@mail.example.com>\",\n      \"to\": [\n        \"grace@customer.example\"\n      ],\n      \"cc\": [],\n      \"bcc\": [],\n      \"people\": [\n        \"Grace Hopper <grace@customer.example>\"\n      ],\n      \"snippet\": \"Hello Grace, here it is again.\",\n      \"emails\": 2,\n      \"drafts\": 1,\n      \"hasAttachments\": false,\n      \"deletesAt\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n      \"activeAt\": \"2026-11-27T09:30:00.000Z\"\n    },\n    \"draftId\": \"dft_02\",\n    \"draft\": {\n      \"object\": \"draft\",\n      \"id\": \"dft_02\",\n      \"inboxId\": \"inb_01\",\n      \"threadId\": \"thr_01\",\n      \"emailId\": \"in_01\",\n      \"kind\": \"forward\",\n      \"to\": [\n        \"linus@example.org\"\n      ],\n      \"cc\": [],\n      \"bcc\": [],\n      \"subject\": \"Fwd: A question about my invoice\",\n      \"snippet\": \"\",\n      \"source\": \"api\",\n      \"author\": \"Backend\",\n      \"sentId\": null,\n      \"attachments\": [],\n      \"withFiles\": true,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n      \"updatedAt\": \"2026-11-27T09:30:00.000Z\"\n    }\n  }\n}"
+    },
+    {
+      "type": "inbox.draft.updated",
+      "description": "A draft changed. `data.draft` is the draft as it is now, without its text.",
+      "payload": "{\n  \"id\": \"evt_37\",\n  \"type\": \"inbox.draft.updated\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"source\": \"api\",\n    \"inboxId\": \"inb_01\",\n    \"threadId\": \"thr_01\",\n    \"thread\": {\n      \"object\": \"thread\",\n      \"id\": \"thr_01\",\n      \"inboxId\": \"inb_01\",\n      \"subject\": \"A question about my invoice\",\n      \"folder\": \"inbox\",\n      \"read\": false,\n      \"labels\": [],\n      \"assignee\": {\n        \"id\": \"usr_demo\",\n        \"name\": \"Ada Lovelace\",\n        \"email\": \"ada@example.com\"\n      },\n      \"from\": \"Grace Hopper <grace@customer.example>\",\n      \"to\": [\n        \"support@mail.example.com\"\n      ],\n      \"cc\": [],\n      \"bcc\": [],\n      \"people\": [\n        \"Grace Hopper <grace@customer.example>\"\n      ],\n      \"snippet\": \"Hello, could you send the invoice for November again? Thanks, Grace\",\n      \"emails\": 1,\n      \"drafts\": 1,\n      \"hasAttachments\": true,\n      \"deletesAt\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n      \"activeAt\": \"2026-11-27T09:30:00.000Z\"\n    },\n    \"draftId\": \"dft_01\",\n    \"draft\": {\n      \"object\": \"draft\",\n      \"id\": \"dft_01\",\n      \"inboxId\": \"inb_01\",\n      \"threadId\": \"thr_01\",\n      \"emailId\": \"in_01\",\n      \"kind\": \"reply\",\n      \"to\": [\n        \"grace@customer.example\"\n      ],\n      \"cc\": [],\n      \"bcc\": [],\n      \"subject\": \"Re: A question about my invoice\",\n      \"snippet\": \"Hello Grace, here it is again.\",\n      \"source\": \"dashboard\",\n      \"author\": \"Ada Lovelace\",\n      \"sentId\": null,\n      \"attachments\": [],\n      \"withFiles\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n      \"updatedAt\": \"2026-11-27T09:30:00.001Z\"\n    }\n  }\n}"
+    },
+    {
+      "type": "inbox.draft.deleted",
+      "description": "A draft was deleted before it was sent. `data.draftId` is the id it had.",
+      "payload": "{\n  \"id\": \"evt_40\",\n  \"type\": \"inbox.draft.deleted\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"source\": \"api\",\n    \"inboxId\": \"inb_01\",\n    \"threadId\": \"thr_01\",\n    \"thread\": {\n      \"object\": \"thread\",\n      \"id\": \"thr_01\",\n      \"inboxId\": \"inb_01\",\n      \"subject\": \"A question about my invoice\",\n      \"folder\": \"inbox\",\n      \"read\": false,\n      \"labels\": [],\n      \"assignee\": {\n        \"id\": \"usr_demo\",\n        \"name\": \"Ada Lovelace\",\n        \"email\": \"ada@example.com\"\n      },\n      \"from\": \"Acme Support <support@mail.example.com>\",\n      \"to\": [\n        \"grace@customer.example\"\n      ],\n      \"cc\": [],\n      \"bcc\": [],\n      \"people\": [\n        \"Grace Hopper <grace@customer.example>\"\n      ],\n      \"snippet\": \"Hello Grace, here it is again.\",\n      \"emails\": 2,\n      \"drafts\": 0,\n      \"hasAttachments\": false,\n      \"deletesAt\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n      \"activeAt\": \"2026-11-27T09:30:00.000Z\"\n    },\n    \"draftId\": \"dft_02\"\n  }\n}"
+    },
+    {
+      "type": "inbox.draft.sent",
+      "description": "A draft was sent. `data.emailId` is the id of the email it became, and `inbox.email.sent` is sent for that email too.",
+      "payload": "{\n  \"id\": \"evt_38\",\n  \"type\": \"inbox.draft.sent\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"source\": \"api\",\n    \"inboxId\": \"inb_01\",\n    \"threadId\": \"thr_01\",\n    \"thread\": {\n      \"object\": \"thread\",\n      \"id\": \"thr_01\",\n      \"inboxId\": \"inb_01\",\n      \"subject\": \"A question about my invoice\",\n      \"folder\": \"inbox\",\n      \"read\": false,\n      \"labels\": [],\n      \"assignee\": {\n        \"id\": \"usr_demo\",\n        \"name\": \"Ada Lovelace\",\n        \"email\": \"ada@example.com\"\n      },\n      \"from\": \"Acme Support <support@mail.example.com>\",\n      \"to\": [\n        \"grace@customer.example\"\n      ],\n      \"cc\": [],\n      \"bcc\": [],\n      \"people\": [\n        \"Grace Hopper <grace@customer.example>\"\n      ],\n      \"snippet\": \"Hello Grace, here it is again.\",\n      \"emails\": 2,\n      \"drafts\": 0,\n      \"hasAttachments\": false,\n      \"deletesAt\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n      \"activeAt\": \"2026-11-27T09:30:00.000Z\"\n    },\n    \"emailId\": \"em_19\",\n    \"email\": {\n      \"object\": \"thread_email\",\n      \"id\": \"em_19\",\n      \"threadId\": \"thr_01\",\n      \"direction\": \"outbound\",\n      \"from\": \"Acme Support <support@mail.example.com>\",\n      \"to\": [\n        \"grace@customer.example\"\n      ],\n      \"cc\": [],\n      \"bcc\": [],\n      \"replyTo\": [\n        \"support@mail.example.com\"\n      ],\n      \"subject\": \"Re: A question about my invoice\",\n      \"messageId\": null,\n      \"read\": true,\n      \"source\": \"api\",\n      \"author\": \"Backend\",\n      \"mode\": \"live\",\n      \"attachments\": [],\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\"\n    },\n    \"draftId\": \"dft_01\",\n    \"draft\": {\n      \"object\": \"draft\",\n      \"id\": \"dft_01\",\n      \"inboxId\": \"inb_01\",\n      \"threadId\": \"thr_01\",\n      \"emailId\": \"in_01\",\n      \"kind\": \"reply\",\n      \"to\": [\n        \"grace@customer.example\"\n      ],\n      \"cc\": [],\n      \"bcc\": [],\n      \"subject\": \"Re: A question about my invoice\",\n      \"snippet\": \"Hello Grace, here it is again.\",\n      \"source\": \"dashboard\",\n      \"author\": \"Ada Lovelace\",\n      \"sentId\": \"em_19\",\n      \"attachments\": [],\n      \"withFiles\": null,\n      \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n      \"updatedAt\": \"2026-11-27T09:30:00.001Z\"\n    }\n  }\n}"
     }
   ],
   "delivery": {
     "headers": {
       "content-type": "application/json",
       "user-agent": "OpenSend-Webhooks/1",
-      "opensend-signature": "t=1795771800,v1=5bc6d3d5e8ae4a41c0cbcf38da9261b8e84b68a6278acda36a92286cad0bf9a6",
+      "opensend-signature": "t=1795771800,v1=8b213ada94d40e29bac6f288b89ef116a72a7285237b89026ec603220982ef46",
       "opensend-event": "email.delivered",
-      "opensend-delivery": "evt_10:wh_01"
+      "opensend-delivery": "evt_13:wh_01"
     },
-    "body": "{\"id\":\"evt_10\",\"type\":\"email.delivered\",\"createdAt\":\"2026-11-27T09:30:00.000Z\",\"data\":{\"emailId\":\"em_12\",\"from\":\"Acme <hello@mail.example.com>\",\"to\":[\"ada@example.com\"],\"subject\":\"Your receipt for November\",\"tags\":{\"category\":\"receipt\"},\"detail\":\"250 2.0.0 OK\",\"createdAt\":\"2026-11-27T09:30:00.000Z\",\"templateId\":null,\"broadcastId\":null,\"mode\":\"live\"}}",
+    "body": "{\"id\":\"evt_13\",\"type\":\"email.delivered\",\"createdAt\":\"2026-11-27T09:30:00.000Z\",\"data\":{\"emailId\":\"em_12\",\"from\":\"Acme <hello@mail.example.com>\",\"to\":[\"ada@example.com\"],\"subject\":\"Your receipt for November\",\"tags\":{\"category\":\"receipt\"},\"detail\":\"250 2.0.0 OK\",\"createdAt\":\"2026-11-27T09:30:00.000Z\",\"templateId\":null,\"broadcastId\":null,\"mode\":\"live\"}}",
     "secret": "whsec_8ff347392e2ac0eacc623a9b6a99b44c"
   },
   "snippets": {

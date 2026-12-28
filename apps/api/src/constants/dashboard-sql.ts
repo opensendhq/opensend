@@ -27,7 +27,7 @@ export const DASHBOARD_SQL: DashboardSqlStatements = {
   INSERT_NEW:
     `INSERT INTO dashboard_rows (collection, workspace_id, id, created_at, updated_at, search, data) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (collection, workspace_id, id) DO NOTHING RETURNING ${DASHBOARD_SQL_TOTAL}`,
   CLAIM_DUE: dashboardClaim(
-    "collection IN ('automation_states', 'automation_runs', 'usage_reports', 'imports', 'images', 'sandbox_runs', 'notices', 'inbound', 'held_emails', 'broadcasts')",
+    "collection IN ('automation_states', 'automation_runs', 'usage_reports', 'imports', 'images', 'sandbox_runs', 'notices', 'inbound', 'held_emails', 'broadcasts', 'inbox_threads', 'inbox_emails')",
     'dueAt',
   ),
   CLAIM_RETRY: dashboardClaim("collection = 'webhook_deliveries'", 'nextAttemptAt'),
@@ -37,15 +37,23 @@ export const DASHBOARD_SQL: DashboardSqlStatements = {
   SEARCH_AGAIN: 'UPDATE dashboard_rows SET search = ?',
   REPLACE:
     'UPDATE dashboard_rows SET updated_at = ?, search = ?, data = ? WHERE collection = ? AND workspace_id = ? AND id = ?',
+  REPLACE_MOVED:
+    'UPDATE dashboard_rows SET created_at = ?, updated_at = ?, search = ?, data = ? WHERE collection = ? AND workspace_id = ? AND id = ?',
   ONE: 'SELECT data FROM dashboard_rows WHERE collection = ? AND workspace_id = ? AND id = ?',
   REMOVE: 'DELETE FROM dashboard_rows WHERE collection = ? AND workspace_id = ? AND id = ?',
   REMOVE_MANY: 'DELETE FROM dashboard_rows WHERE collection = ? AND workspace_id = ? AND id IN (',
   REMOVE_WORKSPACE: 'DELETE FROM dashboard_rows WHERE workspace_id = ?',
+  REMOVE_WHERE: 'DELETE FROM dashboard_rows WHERE ',
   REMOVE_MATCHING: 'DELETE FROM dashboard_rows WHERE collection = ? AND ',
   REMOVE_OLD:
     "DELETE FROM dashboard_rows WHERE rowid IN (SELECT rowid FROM dashboard_rows WHERE collection IN ('idempotency', 'throttles', 'platform_events', 'webhook_deliveries', 'event_logs', 'usage_reports', 'notices', 'visits', 'workspace_orders', 'system_mails', 'system_mail_events') AND collection = ? AND created_at < ? LIMIT ?)",
   ROWS: 'SELECT data FROM dashboard_rows WHERE ',
   COUNT: 'SELECT COUNT(*) AS total FROM dashboard_rows WHERE ',
+  EACH: 'SELECT json_extract(data, ',
+  EACH_COUNT: ') AS value, COUNT(*) AS total FROM dashboard_rows WHERE ',
+  EACH_COUNTED: ' GROUP BY 1',
+  EACH_NEWEST: ') AS value, MAX(created_at) AS latest, id FROM dashboard_rows WHERE ',
+  EACH_LATEST: ' GROUP BY +value ORDER BY latest DESC',
   FIND: 'SELECT data FROM dashboard_rows WHERE collection = ? AND ',
   FIND_MANY: ' ORDER BY created_at ASC, rowid ASC LIMIT ?',
   KEY: ' WHERE collection = ? AND workspace_id = ? AND id = ?',
@@ -55,7 +63,15 @@ export const DASHBOARD_SQL: DashboardSqlStatements = {
   SINCE: 'created_at >= ?',
   UNTIL: 'created_at <= ?',
   SEARCH: 'instr(search, ?) > 0',
+  EVERY_WORD:
+    'NOT EXISTS (SELECT 1 FROM json_each(?) AS word WHERE instr(search, word.value) = 0)',
+  NO_WORD: 'NOT EXISTS (SELECT 1 FROM json_each(?) AS word WHERE instr(search, word.value) > 0)',
+  LISTED: '(SELECT value FROM json_each(?))',
+  LINKED: 'EXISTS (SELECT 1 FROM dashboard_rows AS linked WHERE ',
+  LINKED_TO: ' = +dashboard_rows.id)',
   AND: ' AND ',
+  OR: ' OR ',
+  NEVER: '0 = 1',
   FIRST: ' LIMIT 1',
   BELOW:
     '(created_at, rowid) < (SELECT created_at, rowid FROM dashboard_rows WHERE collection = ? AND workspace_id = ? AND id = ?)',
@@ -114,8 +130,15 @@ export const DASHBOARD_DUE_PATHS: Partial<Record<DashboardCollection, string>> =
   [DASHBOARD_COLLECTIONS.INBOUND]: 'dueAt',
   [DASHBOARD_COLLECTIONS.HELD_EMAILS]: 'dueAt',
   [DASHBOARD_COLLECTIONS.BROADCASTS]: 'dueAt',
+  [DASHBOARD_COLLECTIONS.INBOX_THREADS]: 'dueAt',
+  [DASHBOARD_COLLECTIONS.INBOX_EMAILS]: 'dueAt',
   [DASHBOARD_COLLECTIONS.WEBHOOK_DELIVERIES]: 'nextAttemptAt',
 }
+
+export const DASHBOARD_MOVING_COLLECTIONS: readonly DashboardCollection[] = [
+  DASHBOARD_COLLECTIONS.INBOX_THREADS,
+  DASHBOARD_COLLECTIONS.INBOX_DRAFTS,
+]
 
 export const DASHBOARD_SQL_READ: RegExp = /^\s*select/i
 

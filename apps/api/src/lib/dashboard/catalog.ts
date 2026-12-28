@@ -38,6 +38,10 @@ export const methodCardView = z.object({
     .nativeEnum({ ...DASHBOARD_EFFECTS })
     .describe('What it does to your data: `read`, `write`, `send` or `destroy`.'),
   scope: z.nativeEnum({ ...DASHBOARD_SCOPES }).describe('The permission the caller needs. A method that answers a signed-in person only says so in its description, and no key can call it.'),
+  alsoNeeds: z
+    .nativeEnum({ ...DASHBOARD_SCOPES })
+    .nullable()
+    .describe('A second permission the caller needs, or `null`.'),
   http: z
     .object({
       method: z.nativeEnum({ ...DASHBOARD_HTTP_METHODS }).describe('The HTTP verb.'),
@@ -94,6 +98,7 @@ export const methodCardOf = (
   ask: method.ask,
   effect: method.effect,
   scope: method.scope,
+  alsoNeeds: method.alsoNeeds ?? null,
   http: { method: method.http.method, path: openApiPath(method.http.path) },
   tool: tools.includes(method) ? dashboardToolName(method) : null,
   sample: { ...(method.sample as Record<string, unknown>) },

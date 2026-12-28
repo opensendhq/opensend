@@ -1,3 +1,4 @@
+import { FloatingBarSlot } from '#ui/components/floating-bar-slot'
 import { Sheet, SheetContent, SheetTitle } from '#ui/components/sheet'
 import {
   SHELL_COLLAPSE_HOTKEY,
@@ -50,6 +51,7 @@ export function AppShell({
   const [collapsed, setCollapsed] = useState(defaultCollapsed)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [studio, setStudio] = useState(false)
+  const [bars, setBars] = useState<HTMLElement | null>(null)
   const wide = useMediaQuery(SHELL_WIDE_QUERY)
   const { present, shown, shownWide, turn } = useShellPanel({
     panel,
@@ -133,7 +135,10 @@ export function AppShell({
                 <ShellContext value={expanded}>{sidebar}</ShellContext>
               </SheetContent>
             </Sheet>
-            <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
+            <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+              <FloatingBarSlot value={bars}>{children}</FloatingBarSlot>
+              <div ref={setBars} className="contents" />
+            </div>
           </div>
           {docked ? (
             <div

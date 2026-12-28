@@ -5,8 +5,8 @@
 # opensend-sdk
 
 The Python SDK of OpenSend, the open source email platform: send and receive email, and manage
-broadcasts, contacts, templates, automations and webhooks from Python 3.11 or newer. It has no
-dependencies outside the standard library.
+inboxes, broadcasts, contacts, templates, automations and webhooks from Python 3.11 or newer.
+It has no dependencies outside the standard library.
 
 It runs on a server. In a web page, as under Pyodide, it refuses to start, because anyone who
 opens the page could read your API key: call your own server from the page, and the SDK from
@@ -111,8 +111,9 @@ the other way round. The address must be `https`, or plain `http` on this comput
   the fields and shows the description of each.
 - A method whose address holds an id takes the id first: `opensend.emails.get("em_...")`, or
   `opensend.runs.get("run_...", {"automationId": "auto_..."})` when it needs more.
-- `emails.send`, `emails.batch` and `events.send` also take `idempotency_key=`: a repeat with
-  the same key answers with the first result and sends nothing twice.
+- `emails.send`, `emails.batch`, `events.send`, `threads.reply`, `threads.forward`,
+  `drafts.create` and `drafts.send` also take `idempotency_key=`: a repeat with the same key
+  answers with the first result and does nothing twice.
 - Each call is one request, and it is sent again only when you turn retries on (see Retries): `opensend.emails.send()` is
   `POST /v1/emails`. Your editor shows the request of every call and links its page in the
   docs, where the same method is also shown over REST, in the other SDKs, as a command and as

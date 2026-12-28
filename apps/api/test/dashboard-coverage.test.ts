@@ -6,8 +6,14 @@ import { fileURLToPath } from 'node:url'
 import { dashboardMethods, dashboardToolMethods } from '#api/lib/dashboard/methods'
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), '../../../packages/app')
-const CALL = /\bapi\.(\w+)\.(\w+)\.(?:queryOptions|mutationOptions|infiniteQueryOptions)\b/g
-const FOR_PROGRAMS = ['broadcasts.edit', 'emails.batch', 'templates.edit']
+const CALL = /\b(?:api\.(\w+)\.(\w+)\.(?:queryOptions|mutationOptions|infiniteQueryOptions)|client\.(\w+)\.(\w+)\.(?:query|mutate))\b/g
+const FOR_PROGRAMS = [
+  'broadcasts.edit',
+  'emails.batch',
+  'templates.edit',
+  'threads.forward',
+  'threads.reply',
+]
 const FOR_PEOPLE = [
   'account.decline',
   'account.edit',
@@ -24,6 +30,7 @@ const FOR_PEOPLE = [
   'workspace.edit',
   'server.update',
   'domains.claim',
+  'drafts.write',
   'ask.send',
   'ask.chats',
   'ask.chat',
@@ -33,8 +40,8 @@ const FOR_PEOPLE = [
 
 const screens = new Map<string, string[]>()
 for await (const file of new Glob('{components,hooks,lib,app}/**/*.{ts,tsx}').scan(WEB)) {
-  for (const [, namespace, call] of readFileSync(resolve(WEB, file), 'utf8').matchAll(CALL)) {
-    const name = `${namespace}.${call}`
+  for (const [, ...parts] of readFileSync(resolve(WEB, file), 'utf8').matchAll(CALL)) {
+    const name = parts.filter(Boolean).join('.')
     screens.set(name, [...(screens.get(name) ?? []), file])
   }
 }

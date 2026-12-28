@@ -9,6 +9,8 @@ export const DASHBOARD_PERSON_NAME_PLACEHOLDER = (): string =>
 
 export const DASHBOARD_EMAIL_PLACEHOLDER = (): string => m['dashboard.placeholders.email']()
 
+export const DASHBOARD_LINK_PLACEHOLDER = (): string => m['dashboard.placeholders.link']()
+
 export const DASHBOARD_BILLING_EMAIL_PLACEHOLDER = (): string =>
   m['dashboard.placeholders.billingEmail']()
 

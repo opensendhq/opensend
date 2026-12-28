@@ -37,8 +37,6 @@ import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
 import { dashboardDay, dashboardMoment } from '@/lib/dashboard-format'
 import { m } from '@repo/messages/paraglide/messages'
 
-export const DASHBOARD_PEOPLE_MISSING_CODE: string = 'NOT_FOUND'
-
 export const dashboardPeoplePath = (tab: DashboardPeopleTab): string =>
   tab === DASHBOARD_PEOPLE_TABS.AUDIENCES
     ? dashboardPath(DASHBOARD_SCREENS.AUDIENCES)

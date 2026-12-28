@@ -37,6 +37,7 @@ import {
   SquaresFour,
   Stack,
   Tag,
+  Tray,
   Wrench,
 } from '@phosphor-icons/react'
 import { API_PATHS } from '@repo/api/constants/api-paths'
@@ -250,6 +251,7 @@ export const HOMEPAGE_CHART_RANGE: TimeRange = TIME_RANGES.CUSTOM
 
 export const HOMEPAGE_SECTION_IDS: HomepageSectionIds = {
   SEND: 'send',
+  INBOXES: 'inboxes',
   CONSOLE: 'console',
   AI: 'ai',
   AGENTS: 'agents',
@@ -267,6 +269,11 @@ export const HOMEPAGE_SECTION_MARKS: Record<HomepageSectionId, HomepageSectionMa
     tone: FEATURE_TONES.BLUE,
     icon: PaperPlaneTilt,
     name: () => m['homepage.send.name'](),
+  },
+  [HOMEPAGE_SECTION_IDS.INBOXES]: {
+    tone: FEATURE_TONES.BLUE,
+    icon: Tray,
+    name: () => m['homepage.pages.inboxesTitle'](),
   },
   [HOMEPAGE_SECTION_IDS.CONSOLE]: {
     tone: FEATURE_TONES.NEUTRAL,

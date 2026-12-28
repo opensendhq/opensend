@@ -8,6 +8,7 @@ import { DOCS_BASH, DOCS_JSON } from '@/constants/docs'
 import { DOCS_FACTS } from '@/constants/docs-facts.generated'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { DOCS_RESOURCES } from '@/constants/docs-resources.generated'
+import { docsScopesOf } from '@/lib/docs-scopes'
 import type { HomepageFact } from '@/types/interfaces/homepage'
 import type { SiteStep } from '@/types/interfaces/site'
 import type {
@@ -687,7 +688,7 @@ export const siteAgentSendingTools = (client?: SiteAgentClient): string[] => {
       .map((scope) => scope.id),
   )
   return siteAgentMethods(client).flatMap((method) =>
-    method.tool && held.has(method.scope) ? [method.tool] : [],
+    method.tool && docsScopesOf(method).every((scope) => held.has(scope)) ? [method.tool] : [],
   )
 }
 

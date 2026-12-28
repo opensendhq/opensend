@@ -55,7 +55,7 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
   description: () =>
     `${PRODUCT_NAME} is an email platform whose code you can read, run on your own server and leave. Why we built it, what it does today and what it costs next to Resend.`,
   published: '2026-12-05',
-  updated: '2026-12-22',
+  updated: '2026-12-27',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topics: [BLOG_TOPIC_IDS.OPEN_SOURCE, BLOG_TOPIC_IDS.RESEND],
   tags: [BLOG_TAG_IDS.SELF_HOSTING, BLOG_TAG_IDS.PRICING, BLOG_TAG_IDS.AI_AGENTS],
@@ -68,7 +68,7 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
   },
   links: BLOG_LINKS,
   tldr: () => [
-    `${PRODUCT_NAME} is an open source email platform: one API that sends and receives, with broadcasts, audiences, automations and a dashboard around it.`,
+    `${PRODUCT_NAME} is an open source email platform: one API that sends and receives, with shared inboxes, broadcasts, audiences, automations and a dashboard around it.`,
     `It answers Resend's own API calls, so an app written against the Resend SDK changes one setting and keeps its code.`,
     'Marketing email is part of every plan, and the contacts a plan holds are not billed on top.',
     'The same code runs on a server of your own. Its image is out since 13 December, and one line installs it.',
@@ -108,7 +108,7 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
             ],
             [
               'Receiving',
-              '<inbound>Mail sent to your domain</inbound>, as an event you can read and a <webhooks>webhook</webhooks> you can act on',
+              '<inbound>Mail sent to your domain</inbound>, as an event you can read, a <webhooks>webhook</webhooks> you can act on and <inboxes>an inbox</inboxes> your team answers from',
             ],
             [
               'Marketing',
@@ -179,7 +179,7 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
       title: 'Built to be driven by an agent',
       blocks: [
         docsText(
-          'Nearly every method is a <agents>tool over MCP</agents>, under the same rules as the API: the scope of the key, the limits of the plan and whose data it is. The few left out, such as closing a workspace, need a person signed in.',
+          'Nearly every method is a <agents>tool over MCP</agents>, under the same rules as the API: the scope of the key, the limits of the plan and whose data it is. Most of the few left out, such as closing a workspace, need a person signed in.',
         ),
         docsText(
           'The assistant in the dashboard uses the same tools. It reads on its own, and a change comes back as one proposal that runs only after you confirm it.',

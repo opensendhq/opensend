@@ -1,6 +1,6 @@
 ---
 name: work-with-email
-description: Send email, write broadcasts and automations, manage contacts and find out why a message did not arrive, with an OpenSend workspace. Use it when someone wants to send or check email, or to change who gets it, in OpenSend.
+description: Send email, sort and answer the mail of a shared inbox, write broadcasts and automations, manage contacts and find out why a message did not arrive, with an OpenSend workspace. Use it when someone wants to send or check email, or to change who gets it, in OpenSend.
 ---
 
 # Email with OpenSend
@@ -11,6 +11,13 @@ description: Send email, write broadcasts and automations, manage contacts and f
 2. Show the person the sender, the recipients, the subject and the text.
 3. Call `emails_send` once they agree. An email that was sent cannot be taken back.
 4. `emails_get` with the id from the answer says what happened to it.
+
+## Answer the mail of a shared inbox
+
+1. `inboxes_list` names the inboxes and how many threads are unread in each. `threads_list` shows the threads of one, and searches them.
+2. `threads_emails` answers what was written in a thread. Tell the person what it says and what the answer would be.
+3. `drafts_create` keeps the answer as a draft that anybody in the team can read, change and send. `threads_reply` sends it at once, so call that only after a clear yes.
+4. `threads_update` archives a thread, changes its labels or gives it to a member. `notes_create` leaves a note that only the team sees.
 
 ## Write to an audience
 

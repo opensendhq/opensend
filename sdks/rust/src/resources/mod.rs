@@ -17,6 +17,11 @@ mod contact_properties;
 mod topics;
 mod suppressions;
 mod inbound;
+mod inboxes;
+mod labels;
+mod threads;
+mod notes;
+mod drafts;
 mod logs;
 mod workspace;
 mod members;
@@ -44,6 +49,11 @@ pub use contact_properties::ContactProperties;
 pub use topics::Topics;
 pub use suppressions::Suppressions;
 pub use inbound::Inbound;
+pub use inboxes::Inboxes;
+pub use labels::Labels;
+pub use threads::Threads;
+pub use notes::Notes;
+pub use drafts::Drafts;
 pub use logs::Logs;
 pub use workspace::Workspace;
 pub use members::Members;
@@ -129,6 +139,26 @@ impl Client {
 
     pub fn inbound(&self) -> Inbound<'_> {
         Inbound::new(self)
+    }
+
+    pub fn inboxes(&self) -> Inboxes<'_> {
+        Inboxes::new(self)
+    }
+
+    pub fn labels(&self) -> Labels<'_> {
+        Labels::new(self)
+    }
+
+    pub fn threads(&self) -> Threads<'_> {
+        Threads::new(self)
+    }
+
+    pub fn notes(&self) -> Notes<'_> {
+        Notes::new(self)
+    }
+
+    pub fn drafts(&self) -> Drafts<'_> {
+        Drafts::new(self)
     }
 
     pub fn logs(&self) -> Logs<'_> {

@@ -675,14 +675,18 @@ export const testTemplate = async (
   const values = { ...body.defaults, ...input.variables }
   const subject = filledSubject(body.subject, values)
   if (!subject) throw refused(DASHBOARD_REFUSALS.EMAIL_NO_SUBJECT)
-  return sendEmail(context, {
-    from,
-    to: input.to,
-    ...(body.replyTo ? { replyTo: body.replyTo } : {}),
-    subject: `${DASHBOARD_TEST_SUBJECT}${subject}`,
-    ...(body.html ? { html: filledSlots(body.html, values, true) } : {}),
-    ...(body.text ? { text: filledSlots(body.text, values, false) } : {}),
-  })
+  return sendEmail(
+    context,
+    {
+      from,
+      to: input.to,
+      ...(body.replyTo ? { replyTo: body.replyTo } : {}),
+      subject: `${DASHBOARD_TEST_SUBJECT}${subject}`,
+      ...(body.html ? { html: filledSlots(body.html, values, true) } : {}),
+      ...(body.text ? { text: filledSlots(body.text, values, false) } : {}),
+    },
+    { joins: false },
+  )
 }
 
 export const removeTemplate = async (context: DashboardContext, input: z.output<typeof byId>) => {
@@ -806,6 +810,12 @@ export const templatesEdit = defineDashboardMethod({
   effect: DASHBOARD_EFFECTS.WRITE,
   scope: DASHBOARD_SCOPES.TEMPLATES_WRITE,
   http: { method: DASHBOARD_HTTP_METHODS.POST, path: API_PATHS.DASHBOARD_TEMPLATE_EDIT },
+  asTool: {
+    brief: {
+      'operations.block': 'It is shaped like a block in the `design.body` of `templates_create`.',
+      'operations.fonts': 'They are shaped like the `fonts` in the `design` of `templates_create`.',
+    },
+  },
   input: templateEditInput,
   output: templateView,
   sample: {

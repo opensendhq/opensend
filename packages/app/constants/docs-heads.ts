@@ -49,6 +49,16 @@ export const DOCS_HEADS: DocsHeads = {
     title: 'Receiving email',
     lede: 'Mail sent to an address on one of your domains is kept, and your code can be told the moment it arrives.',
   },
+  INBOXES: {
+    slug: 'inboxes',
+    title: 'Inboxes',
+    lede: 'An inbox turns an address on your domain into threads that your team and your code answer together.',
+    meta: {
+      title: 'Shared inboxes for teams and agents',
+      description:
+        'Turn an address on your domain into a shared inbox: threads, drafts, labels, notes and an agent that sorts and drafts, in the dashboard and over the API.',
+    },
+  },
   DOMAINS: {
     slug: 'domains',
     title: 'Domains',

@@ -239,7 +239,7 @@ dashboard has no table: it shows no tone.
 | `ToneTile` | `tone-tile.tsx` | An icon on the solid tone, used on the site and in the docs. With `lively` it answers the cell around it (`TONE_TILE_GROUP_CLASS` on that cell): the tile lifts on a hard shadow in the tone's edge colour and its icon wiggles once |
 | `FigureStage` | `figure-stage.tsx` | The frame of a figure: the soft tone, a dithered edge, corner clusters and a plate in the page ground that holds one or two real components |
 | `StepList` | `step-list.tsx` | Numbered steps of which one is open. The open one shows its sentence, and while `playing` a line fills along its foot for `duration` milliseconds. The screen owns which step is open and changes its figure. Every step has an icon, like every tab. A long title goes on to a second line and is never cut. `size` `compact` is the smaller one a walkthrough in the docs uses. Below 1024 pixels, where it stands over its figure, it never gets shorter than it has been (`useTallest`), so the figure stays where it is while the sentences change |
-| `FigureTabs` | `figure-tabs.tsx` | A row of large tabs with icon tiles over a figure. It takes the items of `SegmentedToggle`. On a phone only the chosen tab shows its name, and in a row of more than four tabs (`FIGURE_TABS_ROOMY`) that holds up to 1024 pixels. `rail` puts the tabs under each other, each a row with its tile and its whole name and the tone's line at its start, beside the part they change, and in two columns on a phone, for a choice that one row does not hold, as the ways to self-host in the homepage's panel are. A disabled tab is a quiet cell that cannot be chosen, for what is marked Soon |
+| `FigureTabs` | `figure-tabs.tsx` | A row of large tabs with icon tiles over a figure. It takes the items of `SegmentedToggle`. On a phone only the chosen tab shows its name, and in a row of more than four tabs (`FIGURE_TABS_ROOMY`) that holds up to 1024 pixels. From there on such a row shares its width evenly, and a tab whose name needs more takes more, so that no name is cut. `rail` puts the tabs under each other, each a row with its tile and its whole name and the tone's line at its start, beside the part they change, and in two columns on a phone, for a choice that one row does not hold, as the ways to self-host in the homepage's panel are. A disabled tab is a quiet cell that cannot be chosen, for what is marked Soon |
 | `FigureLinks` | `figure-links.tsx` | The same hairline cells, tiles and sliding line, made of links, for tabs that are pages of their own (the changelog's tracks). Each item may carry a `meta` line, a version or a day, and `keepLabels` shows every name on a phone. `wrapped` lays the cells out in rows of four, two on a phone, for a strip with more names than one row holds whole, as the changelog's eight tracks are, and fills a row that is not full with empty cells. There the `meta` stands under the name up to 1024 pixels, so that neither is cut. The cell, tile and line classes are constants in `constants/tones.ts` that both read |
 | `StripCard` | `strip-card.tsx` | A card with a label strip and a mark in a cell at its end, an optional well on dots for a small figure, a title, text and a row of ticks. Its label and its title wrap, and a long address in the title breaks inside the card |
 | `ToneBand` | `tone-band.tsx` | A band across the page in the band colour of its tone, with a faint grid. On a window wider than the rails its colour runs on to both edges and crumbles into squares there. Text inside inherits the band's ink. A card inside sets `text-foreground` for itself |
@@ -664,6 +664,23 @@ shows no tone: all of it is grey.
   with no HTML shows its plain text. A message the frame cannot make safe is not drawn, and an
   `EmptySlot` says so in its place (`docs/dashboard.md`, The platform, Receiving). The version history of a template uses it. The template and
   the broadcast studios show `EmailPreviewBoard` instead (The email editor).
+- `EmailBodyFrame` is as high as the message in it, and since 2026-12-27 it measures again when its
+  width changes, so a message that wraps on a narrow window is not cut off. `minHeight` is the least
+  it takes: 0 in a thread, where a short answer is a short card. `scheme` says which colours the
+  message is asked for. In a thread it is the theme of the page (`useEmailScheme`), and a message that
+  paints colours of its own without saying it has dark ones stays as it was written, on white.
+- **Rows that are ticked.** `useRowSelection` (`hooks/use-row-selection.ts`) holds which rows of a
+  `DataTable` are ticked: one by one, a range with Shift, or all of the page. A row that leaves the
+  list leaves the choice, and Esc clears it. `SelectionBulkBar` is the bar that says how many there are
+  and what can be done with them. It stands at the foot of the page column (`FloatingBarSlot`, which
+  `AppShell` gives), so it covers neither the assistant nor the docs panel. The threads of an inbox use
+  both (`docs/dashboard.md`, Inboxes, The screens), and so do its drafts. Give a list ticks only when
+  its rows are often changed together: one row has its three dots. The bar shows three actions and
+  keeps the rest behind its own three dots, each with its key. An action of the kind `menu` opens a
+  list of `options`, and an option with a `heading` starts a new group under those words. To open such
+  a menu from a key, hold its `open` and `onOpenChange`: while it is open it stands in the bar itself,
+  even when it is one of those behind the dots, and `onCloseAutoFocus` says where the focus goes back
+  to. What asks first keeps its words while the dialog fades out.
 - Beside them, at the root of `components`: `Breadcrumbs`, `CommandMenu`, `PropertyList`,
   `Timeline`, `IconTile` and `UsageMeter`. A crumb with an `icon` is drawn as a small `ToneTag`,
   which says what kind of page this is: the blog has its category there, and the dashboard, which
@@ -775,6 +792,12 @@ shows no tone: all of it is grey.
   `SearchField`, `input` or `textarea` without one, or with an empty one, unless it spreads its
   props (the components themselves), is read-only, or is of a kind a browser draws no
   placeholder in (date, time, checkbox and the like).
+- A field that takes several values is `TokenInput` (`components/token-input.tsx`, since 2026-12-27):
+  each value is a chip with a cross, in one box with the text that is being typed. A comma, a
+  semicolon, a space, Enter or Tab makes a chip once the text is a value, a pasted list makes one of
+  each, and Backspace in the empty field takes the last one off. What counts as a value is the caller's to say (`read`), so what it
+  cannot read stays as text and is shown as wrong, and nothing is dropped in silence. The recipients of
+  an email use it.
 - A switch that goes to another page is `SegmentedLinks`, which is the same pill made of links:
   the views of an API method in the docs (REST, SDK, MCP tool) are one, with `COMPACT` because it
   sits in a row after the words "View as". On the public site the big version of that is
@@ -855,6 +878,20 @@ Everything works without a pointer, and a page says which keys it has.
   the sidebar, and `ShellMain` announces the title of the page after a navigation.
 - Up and Down, Home and End move between the items of the sidebar and between the rows of a
   `DataTable`. Enter opens a row. `/` focuses the search of a list.
+- An item of a menu that has a key shows it at its end (`keys` on `MenuActionItem`), in the menu of a
+  row and in the one of a page alike.
+- **Mail has keys of its own**, those people know from other mail apps (`useDashboardThreadKeys`, and
+  the `keys` in `constants/dashboard-thread-copy.ts`). In the list of an inbox the down arrow goes to
+  the first row, X ticks the row, E archives it or brings it back, U marks it as read or unread, `!`
+  says it is spam or not, and Backspace moves it to the trash. L, V and A open the menus for labels,
+  folders and who takes care of it. They act on the ticked rows, or on the
+  row with the focus when none is ticked. When a row leaves the list, the focus goes to the one that
+  took its place (`useDashboardListPlace`), so E, E, E goes through a pile. In a thread the same keys
+  act on the thread, R answers, F forwards, and J and K go to the next and the previous thread of the
+  list one came from. None works while somebody types, under an open dialog or menu, or as the second
+  key of G, and those of a thread rest while an email is being written in it.
+- In the text of an email `mod+k` makes a link, as in every editor, and does not open the command
+  menu. `mod+Enter` sends. Enter alone never does (`docs/dashboard.md`, Inboxes, The screens).
 - A dialog with a form focuses its first field, Enter submits it and Esc closes it.
 - A create dialog on the dashboard is open while the address carries `?new=1`
   (`useDesignSystemCreate`), so the command menu can open it from any page.
@@ -1131,7 +1168,7 @@ the root of the app, one route per screen, and every screen reads and writes thr
 one of them (`packages/app/components/dashboard/`, with its constants in the
 `constants/dashboard*.ts` files). The screens are listed in `constants/dashboard-screens.ts`.
 
-The sidebar has two groups, Messaging (emails, broadcasts, audiences, templates, automations,
+The sidebar has two groups, Messaging (emails, inboxes, broadcasts, audiences, templates, automations,
 metrics) and Developers (domains, API keys, webhooks, logs). Settings open from the workspace
 menu.
 
@@ -1203,8 +1240,11 @@ choice: New broadcast gives the audience, and Create waits for a required one.
 The other screens: one email, one received email, one log, one domain and one audience as pages,
 and three studios (`Studio`, above): one automation, drawn as a flow that can be edited, one
 template and one broadcast that is still a draft. Opening or creating one of those goes into its
-studio, and the way back leads to its list. Received and Suppressed open from the kind filter of
-Emails, Events is a tab of Automations, and Contacts, Topics and Properties are tabs of Audiences.
+studio, and the way back leads to its list. An inbox is a page with tabs (threads, drafts, agent,
+labels and settings), and a thread and a draft are pages under it: a thread shows its emails one under
+the other, the newest and the unread ones open, with the labels, the member and the notes beside them, and the answer is
+written at the foot of it (`docs/dashboard.md`, Inboxes, The screens). Received and Suppressed open
+from the kind filter of Emails, Events is a tab of Automations, and Contacts, Topics and Properties are tabs of Audiences.
 Then metrics (a domain filter, an event filter and the shared time filter, with every figure, line and
 table following them), with a second view under `PageTabs`, Platform statistics (`?tab=statistics`:
 what the sending platform measured, as tiles, one chart and three `RankedBars`, with a sender, a
@@ -1542,6 +1582,10 @@ tokens and the `ds:` variant, so a menu or a dialog needs no classes of its own 
 destructive look. `actionDemo` puts a `data-demo` on that button, so a walkthrough of the docs can
 ring it (`docs/dashboard.md`, The docs, Walkthroughs).
 
+A menu gives the focus back to the button that opened it, unless what was chosen has taken it by
+then (`nothingHasFocus`, `lib/nothing-has-focus.ts`). So Reply in the menu of an email leaves the
+cursor in the answer, whether the composer was there at once or had to load first.
+
 Whatever can be deleted, cancelled or revoked is reached the same way on every screen, which the
 owner asked for on 2026-12-16 after he looked for the three dots to delete a domain and found
 none. A list has three dots on each row (`DashboardRowMenu`, a column from
@@ -1553,7 +1597,7 @@ email has nothing to cancel, and a page may keep a Danger zone at its foot as we
 the page share one hook for the action, its toasts and what it refreshes
 (`use-dashboard-domain-actions.ts`, `use-dashboard-email-cancel.ts`,
 `use-dashboard-received-remove.ts`, `use-dashboard-run-cancel.ts`,
-`use-dashboard-audience-remove.ts`), so the two never drift apart. Cancelling an import, forgetting
+`use-dashboard-audience-remove.ts`, `use-dashboard-thread-remove.ts`), so the two never drift apart. Cancelling an import, forgetting
 a chat of the assistant and revoking an invitation ask first too.
 
 Three things on the public site open over a page and do not use that soft surface: the menus of

@@ -139,6 +139,32 @@ import {
   inboundRemove,
   inboundUpdate,
 } from '#api/lib/dashboard/inbound'
+import {
+  inboxesCreate,
+  inboxesGet,
+  inboxesList,
+  inboxesRemove,
+  inboxesUpdate,
+} from '#api/lib/dashboard/inboxes'
+import { labelsCreate, labelsRemove, labelsUpdate } from '#api/lib/dashboard/labels'
+import { notesCreate, notesRemove } from '#api/lib/dashboard/notes'
+import { draftsSend } from '#api/lib/dashboard/draft-send'
+import { draftsWrite } from '#api/lib/dashboard/draft-write'
+import {
+  draftsCreate,
+  draftsGet,
+  draftsList,
+  draftsRemove,
+  draftsUpdate,
+} from '#api/lib/dashboard/drafts'
+import { threadsForward, threadsReply } from '#api/lib/dashboard/thread-send'
+import {
+  threadsEmails,
+  threadsGet,
+  threadsList,
+  threadsRemove,
+  threadsUpdate,
+} from '#api/lib/dashboard/threads'
 import { logsGet, logsList } from '#api/lib/dashboard/logs'
 import { listedMethod } from '#api/lib/dashboard/method'
 import { dashboardLocalTransport, dashboardMcpConnection } from '#api/lib/dashboard/mcp-client'
@@ -309,6 +335,29 @@ const coreMethods: readonly DashboardMethod[] = [
   listedMethod(inboundAttachment),
   listedMethod(inboundUpdate),
   listedMethod(inboundRemove),
+  listedMethod(inboxesCreate),
+  listedMethod(inboxesList),
+  listedMethod(inboxesGet),
+  listedMethod(inboxesUpdate),
+  listedMethod(inboxesRemove),
+  listedMethod(labelsCreate),
+  listedMethod(labelsUpdate),
+  listedMethod(labelsRemove),
+  listedMethod(threadsList),
+  listedMethod(threadsGet),
+  listedMethod(threadsEmails),
+  listedMethod(threadsReply),
+  listedMethod(threadsForward),
+  listedMethod(threadsUpdate),
+  listedMethod(threadsRemove),
+  listedMethod(notesCreate),
+  listedMethod(notesRemove),
+  listedMethod(draftsCreate),
+  listedMethod(draftsList),
+  listedMethod(draftsGet),
+  listedMethod(draftsUpdate),
+  listedMethod(draftsRemove),
+  listedMethod(draftsSend),
   listedMethod(logsList),
   listedMethod(logsGet),
   listedMethod(workspaceGet),
@@ -336,6 +385,7 @@ const toolMethods: readonly DashboardMethod[] = [...coreMethods, listedMethod(me
 
 const everyMethod: readonly DashboardMethod[] = [
   ...toolMethods,
+  listedMethod(draftsWrite),
   listedMethod(workspaceCreate),
   listedMethod(workspaceClose),
   listedMethod(workspaceInspect),

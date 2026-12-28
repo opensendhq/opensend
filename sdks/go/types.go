@@ -238,6 +238,7 @@ type EmailsGetOutput struct {
 	TemplateID  *string                      `json:"templateId"`
 	Automation  *EmailsGetOutputAutomation   `json:"automation"`
 	Events      []EmailsGetOutputEvents      `json:"events"`
+	ThreadID    *string                      `json:"threadId"`
 }
 
 type EmailsGetOutputAttachments struct {
@@ -7434,6 +7435,7 @@ type InboundGetOutput struct {
 	Truncated   bool                    `json:"truncated"`
 	BodyReason  *string                 `json:"bodyReason"`
 	MessageID   string                  `json:"messageId"`
+	ThreadID    *string                 `json:"threadId"`
 }
 
 type InboundGetOutputFiles struct {
@@ -7527,6 +7529,778 @@ type InboundRemoveOutput struct {
 	Object  string `json:"object"`
 	ID      string `json:"id"`
 	Deleted bool   `json:"deleted"`
+}
+
+type InboxesCreateInput struct {
+	Address  string  `json:"address"`
+	Name     *string `json:"name,omitzero"`
+	FromName *string `json:"fromName,omitzero"`
+}
+
+type InboxesCreateOutput struct {
+	Object         string                      `json:"object"`
+	ID             string                      `json:"id"`
+	Address        string                      `json:"address"`
+	Name           string                      `json:"name"`
+	FromName       *string                     `json:"fromName"`
+	Unread         int64                       `json:"unread"`
+	LastReceivedAt *string                     `json:"lastReceivedAt"`
+	CreatedAt      string                      `json:"createdAt"`
+	UpdatedAt      string                      `json:"updatedAt"`
+	DomainID       *string                     `json:"domainId"`
+	Receiving      bool                        `json:"receiving"`
+	Drafts         int64                       `json:"drafts"`
+	Labels         []InboxesCreateOutputLabels `json:"labels"`
+	Agent          InboxesCreateOutputAgent    `json:"agent"`
+}
+
+type InboxesCreateOutputLabels struct {
+	Object    string `json:"object"`
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Color     string `json:"color"`
+	CreatedAt string `json:"createdAt"`
+}
+
+type InboxesCreateOutputAgent struct {
+	Instructions *string  `json:"instructions"`
+	Tone         *string  `json:"tone"`
+	Actions      []string `json:"actions"`
+}
+
+type InboxesListInput struct {
+	Q      *string `json:"q,omitzero"`
+	Limit  *int64  `json:"limit,omitzero"`
+	Offset *int64  `json:"offset,omitzero"`
+	After  *string `json:"after,omitzero"`
+	Before *string `json:"before,omitzero"`
+}
+
+type InboxesListOutput struct {
+	Object  string                  `json:"object"`
+	Data    []InboxesListOutputData `json:"data"`
+	Total   int64                   `json:"total"`
+	HasMore bool                    `json:"hasMore"`
+}
+
+type InboxesListOutputData struct {
+	Object         string  `json:"object"`
+	ID             string  `json:"id"`
+	Address        string  `json:"address"`
+	Name           string  `json:"name"`
+	FromName       *string `json:"fromName"`
+	Unread         int64   `json:"unread"`
+	LastReceivedAt *string `json:"lastReceivedAt"`
+	CreatedAt      string  `json:"createdAt"`
+	UpdatedAt      string  `json:"updatedAt"`
+}
+
+func (page *InboxesListOutput) listPage() listPage[InboxesListOutputData] {
+	return listPage[InboxesListOutputData]{name: "Inboxes.List", items: page.Data, more: page.HasMore}
+}
+
+type InboxesGetOutput struct {
+	Object         string                   `json:"object"`
+	ID             string                   `json:"id"`
+	Address        string                   `json:"address"`
+	Name           string                   `json:"name"`
+	FromName       *string                  `json:"fromName"`
+	Unread         int64                    `json:"unread"`
+	LastReceivedAt *string                  `json:"lastReceivedAt"`
+	CreatedAt      string                   `json:"createdAt"`
+	UpdatedAt      string                   `json:"updatedAt"`
+	DomainID       *string                  `json:"domainId"`
+	Receiving      bool                     `json:"receiving"`
+	Drafts         int64                    `json:"drafts"`
+	Labels         []InboxesGetOutputLabels `json:"labels"`
+	Agent          InboxesGetOutputAgent    `json:"agent"`
+}
+
+type InboxesGetOutputLabels struct {
+	Object    string `json:"object"`
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Color     string `json:"color"`
+	CreatedAt string `json:"createdAt"`
+}
+
+type InboxesGetOutputAgent struct {
+	Instructions *string  `json:"instructions"`
+	Tone         *string  `json:"tone"`
+	Actions      []string `json:"actions"`
+}
+
+type InboxesUpdateInput struct {
+	Name     *string                  `json:"name,omitzero"`
+	FromName Nullable[string]         `json:"fromName,omitzero"`
+	Agent    *InboxesUpdateInputAgent `json:"agent,omitzero"`
+}
+
+type InboxesUpdateInputAgent struct {
+	Instructions Nullable[string] `json:"instructions,omitzero"`
+	Tone         Nullable[string] `json:"tone,omitzero"`
+	Actions      []string         `json:"actions,omitzero"`
+}
+
+type InboxesUpdateOutput struct {
+	Object         string                      `json:"object"`
+	ID             string                      `json:"id"`
+	Address        string                      `json:"address"`
+	Name           string                      `json:"name"`
+	FromName       *string                     `json:"fromName"`
+	Unread         int64                       `json:"unread"`
+	LastReceivedAt *string                     `json:"lastReceivedAt"`
+	CreatedAt      string                      `json:"createdAt"`
+	UpdatedAt      string                      `json:"updatedAt"`
+	DomainID       *string                     `json:"domainId"`
+	Receiving      bool                        `json:"receiving"`
+	Drafts         int64                       `json:"drafts"`
+	Labels         []InboxesUpdateOutputLabels `json:"labels"`
+	Agent          InboxesUpdateOutputAgent    `json:"agent"`
+}
+
+type InboxesUpdateOutputLabels struct {
+	Object    string `json:"object"`
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Color     string `json:"color"`
+	CreatedAt string `json:"createdAt"`
+}
+
+type InboxesUpdateOutputAgent struct {
+	Instructions *string  `json:"instructions"`
+	Tone         *string  `json:"tone"`
+	Actions      []string `json:"actions"`
+}
+
+type InboxesRemoveOutput struct {
+	Object  string `json:"object"`
+	ID      string `json:"id"`
+	Deleted bool   `json:"deleted"`
+}
+
+type LabelsCreateInput struct {
+	Name  string  `json:"name"`
+	Color *string `json:"color,omitzero"`
+}
+
+type LabelsCreateOutput struct {
+	Object    string `json:"object"`
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Color     string `json:"color"`
+	CreatedAt string `json:"createdAt"`
+}
+
+type LabelsUpdateInput struct {
+	Label string  `json:"label"`
+	Name  *string `json:"name,omitzero"`
+	Color *string `json:"color,omitzero"`
+}
+
+type LabelsUpdateOutput struct {
+	Object    string `json:"object"`
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Color     string `json:"color"`
+	CreatedAt string `json:"createdAt"`
+}
+
+type LabelsRemoveInput struct {
+	Label string `json:"label"`
+}
+
+type LabelsRemoveOutput struct {
+	Object  string `json:"object"`
+	ID      string `json:"id"`
+	Deleted bool   `json:"deleted"`
+}
+
+type ThreadsListInput struct {
+	Q        *string `json:"q,omitzero"`
+	Limit    *int64  `json:"limit,omitzero"`
+	Offset   *int64  `json:"offset,omitzero"`
+	After    *string `json:"after,omitzero"`
+	Before   *string `json:"before,omitzero"`
+	Inbox    *string `json:"inbox,omitzero"`
+	Folder   *string `json:"folder,omitzero"`
+	Label    *string `json:"label,omitzero"`
+	Status   *string `json:"status,omitzero"`
+	Assignee *string `json:"assignee,omitzero"`
+}
+
+type ThreadsListOutput struct {
+	Object  string                  `json:"object"`
+	Data    []ThreadsListOutputData `json:"data"`
+	Total   int64                   `json:"total"`
+	HasMore bool                    `json:"hasMore"`
+}
+
+type ThreadsListOutputData struct {
+	Object         string                         `json:"object"`
+	ID             string                         `json:"id"`
+	InboxID        string                         `json:"inboxId"`
+	Subject        string                         `json:"subject"`
+	Folder         string                         `json:"folder"`
+	Read           bool                           `json:"read"`
+	Labels         []ThreadsListOutputDataLabels  `json:"labels"`
+	Assignee       *ThreadsListOutputDataAssignee `json:"assignee"`
+	From           string                         `json:"from"`
+	To             []string                       `json:"to"`
+	Cc             []string                       `json:"cc"`
+	Bcc            []string                       `json:"bcc"`
+	People         []string                       `json:"people"`
+	Snippet        string                         `json:"snippet"`
+	Emails         int64                          `json:"emails"`
+	Drafts         int64                          `json:"drafts"`
+	HasAttachments bool                           `json:"hasAttachments"`
+	DeletesAt      *string                        `json:"deletesAt"`
+	CreatedAt      string                         `json:"createdAt"`
+	ActiveAt       string                         `json:"activeAt"`
+	MatchedEmailID *string                        `json:"matchedEmailId"`
+}
+
+type ThreadsListOutputDataLabels struct {
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Color string `json:"color"`
+}
+
+type ThreadsListOutputDataAssignee struct {
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Email string `json:"email"`
+}
+
+func (page *ThreadsListOutput) listPage() listPage[ThreadsListOutputData] {
+	return listPage[ThreadsListOutputData]{name: "Threads.List", items: page.Data, more: page.HasMore}
+}
+
+type ThreadsGetOutput struct {
+	Object         string                       `json:"object"`
+	ID             string                       `json:"id"`
+	InboxID        string                       `json:"inboxId"`
+	Subject        string                       `json:"subject"`
+	Folder         string                       `json:"folder"`
+	Read           bool                         `json:"read"`
+	Labels         []ThreadsGetOutputLabels     `json:"labels"`
+	Assignee       *ThreadsGetOutputAssignee    `json:"assignee"`
+	From           string                       `json:"from"`
+	To             []string                     `json:"to"`
+	Cc             []string                     `json:"cc"`
+	Bcc            []string                     `json:"bcc"`
+	People         []string                     `json:"people"`
+	Snippet        string                       `json:"snippet"`
+	Emails         int64                        `json:"emails"`
+	Drafts         int64                        `json:"drafts"`
+	HasAttachments bool                         `json:"hasAttachments"`
+	DeletesAt      *string                      `json:"deletesAt"`
+	CreatedAt      string                       `json:"createdAt"`
+	ActiveAt       string                       `json:"activeAt"`
+	Notes          []ThreadsGetOutputNotes      `json:"notes"`
+	OpenDrafts     []ThreadsGetOutputOpenDrafts `json:"openDrafts"`
+}
+
+type ThreadsGetOutputLabels struct {
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Color string `json:"color"`
+}
+
+type ThreadsGetOutputAssignee struct {
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Email string `json:"email"`
+}
+
+type ThreadsGetOutputNotes struct {
+	Object    string `json:"object"`
+	ID        string `json:"id"`
+	ThreadID  string `json:"threadId"`
+	Text      string `json:"text"`
+	Author    string `json:"author"`
+	CreatedAt string `json:"createdAt"`
+}
+
+type ThreadsGetOutputOpenDrafts struct {
+	Object      string                                  `json:"object"`
+	ID          string                                  `json:"id"`
+	InboxID     string                                  `json:"inboxId"`
+	ThreadID    *string                                 `json:"threadId"`
+	EmailID     *string                                 `json:"emailId"`
+	Kind        string                                  `json:"kind"`
+	To          []string                                `json:"to"`
+	Cc          []string                                `json:"cc"`
+	Bcc         []string                                `json:"bcc"`
+	Subject     string                                  `json:"subject"`
+	Snippet     string                                  `json:"snippet"`
+	Source      string                                  `json:"source"`
+	Author      *string                                 `json:"author"`
+	SentID      *string                                 `json:"sentId"`
+	Attachments []ThreadsGetOutputOpenDraftsAttachments `json:"attachments"`
+	WithFiles   *bool                                   `json:"withFiles"`
+	CreatedAt   string                                  `json:"createdAt"`
+	UpdatedAt   string                                  `json:"updatedAt"`
+	Text        *string                                 `json:"text"`
+	HTML        *string                                 `json:"html"`
+}
+
+type ThreadsGetOutputOpenDraftsAttachments struct {
+	ID          string  `json:"id"`
+	Filename    string  `json:"filename"`
+	MimeType    *string `json:"mimeType"`
+	Size        *int64  `json:"size"`
+	ContentID   *string `json:"contentId"`
+	DownloadURL *string `json:"downloadUrl"`
+	InlineURL   *string `json:"inlineUrl"`
+}
+
+type ThreadsEmailsInput struct {
+	Limit  *int64  `json:"limit,omitzero"`
+	Offset *int64  `json:"offset,omitzero"`
+	After  *string `json:"after,omitzero"`
+	Before *string `json:"before,omitzero"`
+}
+
+type ThreadsEmailsOutput struct {
+	Object  string                    `json:"object"`
+	Data    []ThreadsEmailsOutputData `json:"data"`
+	Total   int64                     `json:"total"`
+	HasMore bool                      `json:"hasMore"`
+}
+
+type ThreadsEmailsOutputData struct {
+	Object      string                               `json:"object"`
+	ID          string                               `json:"id"`
+	ThreadID    string                               `json:"threadId"`
+	Direction   string                               `json:"direction"`
+	From        string                               `json:"from"`
+	To          []string                             `json:"to"`
+	Cc          []string                             `json:"cc"`
+	Bcc         []string                             `json:"bcc"`
+	ReplyTo     []string                             `json:"replyTo"`
+	Subject     string                               `json:"subject"`
+	MessageID   *string                              `json:"messageId"`
+	Read        bool                                 `json:"read"`
+	Source      string                               `json:"source"`
+	Author      *string                              `json:"author"`
+	Mode        string                               `json:"mode"`
+	Attachments []ThreadsEmailsOutputDataAttachments `json:"attachments"`
+	CreatedAt   string                               `json:"createdAt"`
+	Text        *string                              `json:"text"`
+	HTML        *string                              `json:"html"`
+	BodyReason  *string                              `json:"bodyReason"`
+	Status      *string                              `json:"status"`
+}
+
+type ThreadsEmailsOutputDataAttachments struct {
+	ID          string  `json:"id"`
+	Filename    string  `json:"filename"`
+	MimeType    *string `json:"mimeType"`
+	Size        *int64  `json:"size"`
+	ContentID   *string `json:"contentId"`
+	DownloadURL *string `json:"downloadUrl"`
+	InlineURL   *string `json:"inlineUrl"`
+}
+
+func (page *ThreadsEmailsOutput) listPage() listPage[ThreadsEmailsOutputData] {
+	return listPage[ThreadsEmailsOutputData]{name: "Threads.Emails", items: page.Data, more: page.HasMore}
+}
+
+type ThreadsReplyInput struct {
+	Email          *string                        `json:"email,omitzero"`
+	ReplyAll       *bool                          `json:"replyAll,omitzero"`
+	Cc             any                            `json:"cc,omitzero"`
+	Bcc            any                            `json:"bcc,omitzero"`
+	HTML           *string                        `json:"html,omitzero"`
+	Text           *string                        `json:"text,omitzero"`
+	Headers        map[string]string              `json:"headers,omitzero"`
+	Subject        *string                        `json:"subject,omitzero"`
+	Attachments    []ThreadsReplyInputAttachments `json:"attachments,omitzero"`
+	IdempotencyKey *string                        `json:"idempotencyKey,omitzero"`
+}
+
+type ThreadsReplyInputAttachments struct {
+	Filename    string  `json:"filename"`
+	Content     *string `json:"content,omitzero"`
+	Path        *string `json:"path,omitzero"`
+	ContentType *string `json:"contentType,omitzero"`
+	ContentID   *string `json:"contentId,omitzero"`
+}
+
+type ThreadsReplyOutput struct {
+	Object      string                          `json:"object"`
+	ID          string                          `json:"id"`
+	ThreadID    string                          `json:"threadId"`
+	Direction   string                          `json:"direction"`
+	From        string                          `json:"from"`
+	To          []string                        `json:"to"`
+	Cc          []string                        `json:"cc"`
+	Bcc         []string                        `json:"bcc"`
+	ReplyTo     []string                        `json:"replyTo"`
+	Subject     string                          `json:"subject"`
+	MessageID   *string                         `json:"messageId"`
+	Read        bool                            `json:"read"`
+	Source      string                          `json:"source"`
+	Author      *string                         `json:"author"`
+	Mode        string                          `json:"mode"`
+	Attachments []ThreadsReplyOutputAttachments `json:"attachments"`
+	CreatedAt   string                          `json:"createdAt"`
+}
+
+type ThreadsReplyOutputAttachments struct {
+	ID        string  `json:"id"`
+	Filename  string  `json:"filename"`
+	MimeType  *string `json:"mimeType"`
+	Size      *int64  `json:"size"`
+	ContentID *string `json:"contentId"`
+}
+
+type ThreadsForwardInput struct {
+	Email          *string                          `json:"email,omitzero"`
+	To             any                              `json:"to"`
+	Cc             any                              `json:"cc,omitzero"`
+	Bcc            any                              `json:"bcc,omitzero"`
+	HTML           *string                          `json:"html,omitzero"`
+	Text           *string                          `json:"text,omitzero"`
+	Headers        map[string]string                `json:"headers,omitzero"`
+	Subject        *string                          `json:"subject,omitzero"`
+	WithFiles      *bool                            `json:"withFiles,omitzero"`
+	Attachments    []ThreadsForwardInputAttachments `json:"attachments,omitzero"`
+	IdempotencyKey *string                          `json:"idempotencyKey,omitzero"`
+}
+
+type ThreadsForwardInputAttachments struct {
+	Filename    string  `json:"filename"`
+	Content     *string `json:"content,omitzero"`
+	Path        *string `json:"path,omitzero"`
+	ContentType *string `json:"contentType,omitzero"`
+	ContentID   *string `json:"contentId,omitzero"`
+}
+
+type ThreadsForwardOutput struct {
+	Object      string                            `json:"object"`
+	ID          string                            `json:"id"`
+	ThreadID    string                            `json:"threadId"`
+	Direction   string                            `json:"direction"`
+	From        string                            `json:"from"`
+	To          []string                          `json:"to"`
+	Cc          []string                          `json:"cc"`
+	Bcc         []string                          `json:"bcc"`
+	ReplyTo     []string                          `json:"replyTo"`
+	Subject     string                            `json:"subject"`
+	MessageID   *string                           `json:"messageId"`
+	Read        bool                              `json:"read"`
+	Source      string                            `json:"source"`
+	Author      *string                           `json:"author"`
+	Mode        string                            `json:"mode"`
+	Attachments []ThreadsForwardOutputAttachments `json:"attachments"`
+	CreatedAt   string                            `json:"createdAt"`
+}
+
+type ThreadsForwardOutputAttachments struct {
+	ID        string  `json:"id"`
+	Filename  string  `json:"filename"`
+	MimeType  *string `json:"mimeType"`
+	Size      *int64  `json:"size"`
+	ContentID *string `json:"contentId"`
+}
+
+type ThreadsUpdateInput struct {
+	Folder       *string          `json:"folder,omitzero"`
+	Read         *bool            `json:"read,omitzero"`
+	Labels       []string         `json:"labels,omitzero"`
+	AddLabels    []string         `json:"addLabels,omitzero"`
+	RemoveLabels []string         `json:"removeLabels,omitzero"`
+	Assignee     Nullable[string] `json:"assignee,omitzero"`
+}
+
+type ThreadsUpdateOutput struct {
+	Object         string                       `json:"object"`
+	ID             string                       `json:"id"`
+	InboxID        string                       `json:"inboxId"`
+	Subject        string                       `json:"subject"`
+	Folder         string                       `json:"folder"`
+	Read           bool                         `json:"read"`
+	Labels         []ThreadsUpdateOutputLabels  `json:"labels"`
+	Assignee       *ThreadsUpdateOutputAssignee `json:"assignee"`
+	From           string                       `json:"from"`
+	To             []string                     `json:"to"`
+	Cc             []string                     `json:"cc"`
+	Bcc            []string                     `json:"bcc"`
+	People         []string                     `json:"people"`
+	Snippet        string                       `json:"snippet"`
+	Emails         int64                        `json:"emails"`
+	Drafts         int64                        `json:"drafts"`
+	HasAttachments bool                         `json:"hasAttachments"`
+	DeletesAt      *string                      `json:"deletesAt"`
+	CreatedAt      string                       `json:"createdAt"`
+	ActiveAt       string                       `json:"activeAt"`
+}
+
+type ThreadsUpdateOutputLabels struct {
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Color string `json:"color"`
+}
+
+type ThreadsUpdateOutputAssignee struct {
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Email string `json:"email"`
+}
+
+type ThreadsRemoveOutput struct {
+	Object  string `json:"object"`
+	ID      string `json:"id"`
+	Deleted bool   `json:"deleted"`
+}
+
+type NotesCreateInput struct {
+	Text string `json:"text"`
+}
+
+type NotesCreateOutput struct {
+	Object    string `json:"object"`
+	ID        string `json:"id"`
+	ThreadID  string `json:"threadId"`
+	Text      string `json:"text"`
+	Author    string `json:"author"`
+	CreatedAt string `json:"createdAt"`
+}
+
+type NotesRemoveInput struct {
+	Note string `json:"note"`
+}
+
+type NotesRemoveOutput struct {
+	Object  string `json:"object"`
+	ID      string `json:"id"`
+	Deleted bool   `json:"deleted"`
+}
+
+type DraftsCreateInput struct {
+	Inbox          *string                        `json:"inbox,omitzero"`
+	Email          *string                        `json:"email,omitzero"`
+	Kind           *string                        `json:"kind,omitzero"`
+	ReplyAll       *bool                          `json:"replyAll,omitzero"`
+	To             any                            `json:"to,omitzero"`
+	Cc             any                            `json:"cc,omitzero"`
+	Bcc            any                            `json:"bcc,omitzero"`
+	Subject        *string                        `json:"subject,omitzero"`
+	HTML           *string                        `json:"html,omitzero"`
+	Text           *string                        `json:"text,omitzero"`
+	Attachments    []DraftsCreateInputAttachments `json:"attachments,omitzero"`
+	WithFiles      *bool                          `json:"withFiles,omitzero"`
+	IdempotencyKey *string                        `json:"idempotencyKey,omitzero"`
+}
+
+type DraftsCreateInputAttachments struct {
+	Filename    string  `json:"filename"`
+	Content     *string `json:"content,omitzero"`
+	Path        *string `json:"path,omitzero"`
+	ContentType *string `json:"contentType,omitzero"`
+	ContentID   *string `json:"contentId,omitzero"`
+}
+
+type DraftsCreateOutput struct {
+	Object      string                          `json:"object"`
+	ID          string                          `json:"id"`
+	InboxID     string                          `json:"inboxId"`
+	ThreadID    *string                         `json:"threadId"`
+	EmailID     *string                         `json:"emailId"`
+	Kind        string                          `json:"kind"`
+	To          []string                        `json:"to"`
+	Cc          []string                        `json:"cc"`
+	Bcc         []string                        `json:"bcc"`
+	Subject     string                          `json:"subject"`
+	Snippet     string                          `json:"snippet"`
+	Source      string                          `json:"source"`
+	Author      *string                         `json:"author"`
+	SentID      *string                         `json:"sentId"`
+	Attachments []DraftsCreateOutputAttachments `json:"attachments"`
+	WithFiles   *bool                           `json:"withFiles"`
+	CreatedAt   string                          `json:"createdAt"`
+	UpdatedAt   string                          `json:"updatedAt"`
+	Text        *string                         `json:"text"`
+	HTML        *string                         `json:"html"`
+}
+
+type DraftsCreateOutputAttachments struct {
+	ID          string  `json:"id"`
+	Filename    string  `json:"filename"`
+	MimeType    *string `json:"mimeType"`
+	Size        *int64  `json:"size"`
+	ContentID   *string `json:"contentId"`
+	DownloadURL *string `json:"downloadUrl"`
+	InlineURL   *string `json:"inlineUrl"`
+}
+
+type DraftsListInput struct {
+	Q      *string `json:"q,omitzero"`
+	Limit  *int64  `json:"limit,omitzero"`
+	Offset *int64  `json:"offset,omitzero"`
+	After  *string `json:"after,omitzero"`
+	Before *string `json:"before,omitzero"`
+	Inbox  *string `json:"inbox,omitzero"`
+}
+
+type DraftsListOutput struct {
+	Object  string                 `json:"object"`
+	Data    []DraftsListOutputData `json:"data"`
+	Total   int64                  `json:"total"`
+	HasMore bool                   `json:"hasMore"`
+}
+
+type DraftsListOutputData struct {
+	Object      string                            `json:"object"`
+	ID          string                            `json:"id"`
+	InboxID     string                            `json:"inboxId"`
+	ThreadID    *string                           `json:"threadId"`
+	EmailID     *string                           `json:"emailId"`
+	Kind        string                            `json:"kind"`
+	To          []string                          `json:"to"`
+	Cc          []string                          `json:"cc"`
+	Bcc         []string                          `json:"bcc"`
+	Subject     string                            `json:"subject"`
+	Snippet     string                            `json:"snippet"`
+	Source      string                            `json:"source"`
+	Author      *string                           `json:"author"`
+	SentID      *string                           `json:"sentId"`
+	Attachments []DraftsListOutputDataAttachments `json:"attachments"`
+	WithFiles   *bool                             `json:"withFiles"`
+	CreatedAt   string                            `json:"createdAt"`
+	UpdatedAt   string                            `json:"updatedAt"`
+}
+
+type DraftsListOutputDataAttachments struct {
+	ID        string  `json:"id"`
+	Filename  string  `json:"filename"`
+	MimeType  *string `json:"mimeType"`
+	Size      *int64  `json:"size"`
+	ContentID *string `json:"contentId"`
+}
+
+func (page *DraftsListOutput) listPage() listPage[DraftsListOutputData] {
+	return listPage[DraftsListOutputData]{name: "Drafts.List", items: page.Data, more: page.HasMore}
+}
+
+type DraftsGetOutput struct {
+	Object      string                       `json:"object"`
+	ID          string                       `json:"id"`
+	InboxID     string                       `json:"inboxId"`
+	ThreadID    *string                      `json:"threadId"`
+	EmailID     *string                      `json:"emailId"`
+	Kind        string                       `json:"kind"`
+	To          []string                     `json:"to"`
+	Cc          []string                     `json:"cc"`
+	Bcc         []string                     `json:"bcc"`
+	Subject     string                       `json:"subject"`
+	Snippet     string                       `json:"snippet"`
+	Source      string                       `json:"source"`
+	Author      *string                      `json:"author"`
+	SentID      *string                      `json:"sentId"`
+	Attachments []DraftsGetOutputAttachments `json:"attachments"`
+	WithFiles   *bool                        `json:"withFiles"`
+	CreatedAt   string                       `json:"createdAt"`
+	UpdatedAt   string                       `json:"updatedAt"`
+	Text        *string                      `json:"text"`
+	HTML        *string                      `json:"html"`
+}
+
+type DraftsGetOutputAttachments struct {
+	ID          string  `json:"id"`
+	Filename    string  `json:"filename"`
+	MimeType    *string `json:"mimeType"`
+	Size        *int64  `json:"size"`
+	ContentID   *string `json:"contentId"`
+	DownloadURL *string `json:"downloadUrl"`
+	InlineURL   *string `json:"inlineUrl"`
+}
+
+type DraftsUpdateInput struct {
+	To          any              `json:"to,omitzero"`
+	Cc          any              `json:"cc,omitzero"`
+	Bcc         any              `json:"bcc,omitzero"`
+	Subject     *string          `json:"subject,omitzero"`
+	HTML        Nullable[string] `json:"html,omitzero"`
+	Text        Nullable[string] `json:"text,omitzero"`
+	Attachments []any            `json:"attachments,omitzero"`
+	WithFiles   *bool            `json:"withFiles,omitzero"`
+	UpdatedAt   *string          `json:"updatedAt,omitzero"`
+}
+
+type DraftsUpdateOutput struct {
+	Object      string                          `json:"object"`
+	ID          string                          `json:"id"`
+	InboxID     string                          `json:"inboxId"`
+	ThreadID    *string                         `json:"threadId"`
+	EmailID     *string                         `json:"emailId"`
+	Kind        string                          `json:"kind"`
+	To          []string                        `json:"to"`
+	Cc          []string                        `json:"cc"`
+	Bcc         []string                        `json:"bcc"`
+	Subject     string                          `json:"subject"`
+	Snippet     string                          `json:"snippet"`
+	Source      string                          `json:"source"`
+	Author      *string                         `json:"author"`
+	SentID      *string                         `json:"sentId"`
+	Attachments []DraftsUpdateOutputAttachments `json:"attachments"`
+	WithFiles   *bool                           `json:"withFiles"`
+	CreatedAt   string                          `json:"createdAt"`
+	UpdatedAt   string                          `json:"updatedAt"`
+	Text        *string                         `json:"text"`
+	HTML        *string                         `json:"html"`
+}
+
+type DraftsUpdateOutputAttachments struct {
+	ID          string  `json:"id"`
+	Filename    string  `json:"filename"`
+	MimeType    *string `json:"mimeType"`
+	Size        *int64  `json:"size"`
+	ContentID   *string `json:"contentId"`
+	DownloadURL *string `json:"downloadUrl"`
+	InlineURL   *string `json:"inlineUrl"`
+}
+
+type DraftsRemoveOutput struct {
+	Object  string `json:"object"`
+	ID      string `json:"id"`
+	Deleted bool   `json:"deleted"`
+}
+
+type DraftsSendInput struct {
+	Headers        map[string]string `json:"headers,omitzero"`
+	UpdatedAt      *string           `json:"updatedAt,omitzero"`
+	IdempotencyKey *string           `json:"idempotencyKey,omitzero"`
+}
+
+type DraftsSendOutput struct {
+	Object      string                        `json:"object"`
+	ID          string                        `json:"id"`
+	ThreadID    string                        `json:"threadId"`
+	Direction   string                        `json:"direction"`
+	From        string                        `json:"from"`
+	To          []string                      `json:"to"`
+	Cc          []string                      `json:"cc"`
+	Bcc         []string                      `json:"bcc"`
+	ReplyTo     []string                      `json:"replyTo"`
+	Subject     string                        `json:"subject"`
+	MessageID   *string                       `json:"messageId"`
+	Read        bool                          `json:"read"`
+	Source      string                        `json:"source"`
+	Author      *string                       `json:"author"`
+	Mode        string                        `json:"mode"`
+	Attachments []DraftsSendOutputAttachments `json:"attachments"`
+	CreatedAt   string                        `json:"createdAt"`
+}
+
+type DraftsSendOutputAttachments struct {
+	ID        string  `json:"id"`
+	Filename  string  `json:"filename"`
+	MimeType  *string `json:"mimeType"`
+	Size      *int64  `json:"size"`
+	ContentID *string `json:"contentId"`
 }
 
 type LogsListInput struct {
@@ -7956,6 +8730,7 @@ type MethodsListOutputData struct {
 	Ask         string                    `json:"ask"`
 	Effect      string                    `json:"effect"`
 	Scope       string                    `json:"scope"`
+	AlsoNeeds   *string                   `json:"alsoNeeds"`
 	HTTP        MethodsListOutputDataHTTP `json:"http"`
 	Tool        *string                   `json:"tool"`
 	Sample      map[string]any            `json:"sample"`
@@ -7964,6 +8739,19 @@ type MethodsListOutputData struct {
 type MethodsListOutputDataHTTP struct {
 	Method string `json:"method"`
 	Path   string `json:"path"`
+}
+
+type DraftsWriteInput struct {
+	Inbox  *string `json:"inbox,omitzero"`
+	Email  *string `json:"email,omitzero"`
+	Prompt string  `json:"prompt"`
+	Text   *string `json:"text,omitzero"`
+}
+
+type DraftsWriteOutput struct {
+	Object  string  `json:"object"`
+	Subject *string `json:"subject"`
+	Text    string  `json:"text"`
 }
 
 type AskSendInput struct {

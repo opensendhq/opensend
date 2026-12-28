@@ -8,6 +8,7 @@ export const DOCS_METHODS_METHODS: DashboardDocsMethod[] = [
     ...DOCS_SAMPLE_METHODS_LIST,
     "call": "list",
     "scope": "methods:read",
+    "alsoNeeds": null,
     "tool": "methods_list",
     "command": "opensend methods list",
     "sdk": true,
@@ -46,7 +47,12 @@ export const DOCS_METHODS_METHODS: DashboardDocsMethod[] = [
           "topics",
           "contactProperties",
           "images",
-          "server"
+          "server",
+          "inboxes",
+          "labels",
+          "threads",
+          "drafts",
+          "notes"
         ]
       }
     ],
@@ -111,7 +117,12 @@ export const DOCS_METHODS_METHODS: DashboardDocsMethod[] = [
           "topics",
           "contactProperties",
           "images",
-          "server"
+          "server",
+          "inboxes",
+          "labels",
+          "threads",
+          "drafts",
+          "notes"
         ]
       },
       {
@@ -169,7 +180,11 @@ export const DOCS_METHODS_METHODS: DashboardDocsMethod[] = [
           "disconnect",
           "claim",
           "dns",
-          "decline"
+          "decline",
+          "emails",
+          "reply",
+          "forward",
+          "write"
         ]
       },
       {
@@ -258,6 +273,46 @@ export const DOCS_METHODS_METHODS: DashboardDocsMethod[] = [
         ]
       },
       {
+        "path": "data[].alsoNeeds",
+        "depth": 1,
+        "type": "string | null",
+        "required": true,
+        "description": "A second permission the caller needs, or `null`.",
+        "values": [
+          "emails:send",
+          "emails:read",
+          "emails:write",
+          "broadcasts:read",
+          "broadcasts:write",
+          "audiences:read",
+          "audiences:write",
+          "templates:read",
+          "templates:write",
+          "automations:read",
+          "automations:write",
+          "metrics:read",
+          "domains:read",
+          "domains:write",
+          "api_keys:read",
+          "api_keys:write",
+          "webhooks:read",
+          "webhooks:write",
+          "logs:read",
+          "workspace:read",
+          "workspace:write",
+          "methods:read",
+          "account:read",
+          "suppressions:read",
+          "suppressions:write",
+          "events:read",
+          "events:write",
+          "imports:read",
+          "imports:write",
+          "images:read",
+          "images:write"
+        ]
+      },
+      {
         "path": "data[].http",
         "depth": 1,
         "type": "object",
@@ -273,6 +328,7 @@ export const DOCS_METHODS_METHODS: DashboardDocsMethod[] = [
         "values": [
           "GET",
           "POST",
+          "PUT",
           "PATCH",
           "DELETE"
         ]

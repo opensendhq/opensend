@@ -68,7 +68,7 @@ import { dotnetLanguage } from '#api/lib/sdk-languages/dotnet'
 import { goLanguage } from '#api/lib/sdk-languages/go'
 import { javaLanguage } from '#api/lib/sdk-languages/java'
 import { sdkLanguageFacts } from '#api/lib/sdk-languages/languages'
-import { sdkMethodOf } from '#api/lib/sdk-languages/model'
+import { sdkMethodOf, sdkModel } from '#api/lib/sdk-languages/model'
 import { phpLanguage } from '#api/lib/sdk-languages/php'
 import { pythonLanguage } from '#api/lib/sdk-languages/python'
 import { rubyLanguage } from '#api/lib/sdk-languages/ruby'
@@ -137,6 +137,7 @@ const summaryOf = (source: DashboardDocsSource, method: DashboardMethod): Dashbo
   verb: method.http.method,
   path: openApiPath(method.http.path),
   scope: method.scope,
+  alsoNeeds: method.alsoNeeds ?? null,
   effect: method.effect,
   tool: source.tools.includes(method) ? dashboardToolName(method) : null,
   command: source.tools.includes(method) ? docsCommandOf(method) : null,
@@ -229,6 +230,9 @@ const sdkFacts = (): DashboardDocsSdkFacts => ({
   timeoutSeconds: OPENSEND_TIMEOUT_MS / OPENSEND_MS_PER_SECOND,
   toleranceSeconds: OPENSEND_SIGNATURE_TOLERANCE_S,
   signatureHeader: OPENSEND_SIGNATURE_HEADER,
+  keyed: sdkModel()
+    .methods.filter((method) => method.idempotent)
+    .map((method) => method.name),
   codes: valuesOf(OPENSEND_ERROR_CODES).map((code) => ({
     code,
     message: DASHBOARD_DOCS_SDK_CODES[code],

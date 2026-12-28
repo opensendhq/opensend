@@ -7,7 +7,6 @@ import {
 } from '#api/constants/dashboard-sets'
 import {
   OPEN_EMAIL_AUTO_GENERATED,
-  OPEN_EMAIL_BASE64_CHUNK,
   OPEN_EMAIL_CODES,
   OPEN_EMAIL_CONTENT_TYPE_SHAPE,
   OPEN_EMAIL_CONTENT_TYPE_TAIL,
@@ -35,6 +34,7 @@ import {
 } from '#api/constants/open-email'
 import { fillPath } from '#api/constants/paths'
 import { OPEN_EMAIL_API_PATHS } from '#api/constants/vendor-paths'
+import { base64Of } from '#api/lib/dashboard/base64'
 import { openEmailFailureOf, openEmailReasonOf } from '#api/lib/dashboard/open-email-client'
 import { openEmailHooksKept } from '#api/lib/dashboard/open-email-domains'
 import { platformSendKeyOf } from '#api/lib/dashboard/platform-send'
@@ -99,14 +99,6 @@ export const openEmailAddressOf = (given: string): OpenEmailAddress => {
 
 const plain = (address: string): OpenEmailAddress => ({ email: address })
 
-const encoded = (bytes: Uint8Array): string => {
-  let binary = ''
-  for (let at = 0; at < bytes.length; at += OPEN_EMAIL_BASE64_CHUNK) {
-    binary += String.fromCharCode(...bytes.subarray(at, at + OPEN_EMAIL_BASE64_CHUNK))
-  }
-  return btoa(binary)
-}
-
 const fetched = async (
   download: DashboardFileFetch,
   url: string,
@@ -157,7 +149,7 @@ const filesRead = async (
     const bytes = await fetched(download, file.path, room)
     if (typeof bytes === 'string') return { files: [], problem: openEmailReasonOf(bytes) }
     room -= bytes.byteLength
-    read.push({ ...named, content: encoded(bytes) })
+    read.push({ ...named, content: base64Of(bytes) })
   }
   return { files: read, problem: null }
 }

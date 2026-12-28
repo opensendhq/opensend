@@ -100,8 +100,8 @@ const BULK_BAR_FRAME: string =
   'pointer-events-none z-30 flex justify-center px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]'
 
 export const BULK_BAR_POSITION: Record<BulkBarAnchor, string> = {
-  [BULK_BAR_ANCHORS.PANEL]: `absolute inset-x-0 bottom-0 ${BULK_BAR_FRAME} max-sm:pr-[4.5rem]`,
-  [BULK_BAR_ANCHORS.VIEWPORT]: `fixed inset-x-0 bottom-0 ${BULK_BAR_FRAME} max-sm:pr-[4.5rem]`,
+  [BULK_BAR_ANCHORS.PANEL]: `absolute inset-x-0 bottom-0 ${BULK_BAR_FRAME}`,
+  [BULK_BAR_ANCHORS.VIEWPORT]: `fixed inset-x-0 bottom-0 ${BULK_BAR_FRAME}`,
 }
 
 export const BULK_BAR_SHELL: string =
@@ -468,6 +468,8 @@ export const AVATAR_PHOTO_CLASS: string =
   'absolute inset-0 size-full rounded-[inherit] object-cover transition-opacity duration-150'
 
 export const AVATAR_PHOTO_HIDDEN_CLASS: string = 'opacity-0'
+
+export const NOTICE_TEXT_CLASS: string = 'min-w-48 flex-1'
 
 export const FILE_TILE_CLASS: string =
   'bg-muted/60 flex max-w-[240px] items-center gap-2 rounded-xl border py-1 pl-1 pr-1.5'
@@ -887,6 +889,9 @@ export const CONTROL_TRIGGER_ICON_ONLY_CLASSES: Record<ControlTriggerSize, strin
 export const CONTROL_TRIGGER_ICON_CLASS: string = 'text-muted-foreground size-3.5 shrink-0'
 
 export const SEARCH_SHELL_CLASS: string = `${CONTROL_BOX_CLASS} text-muted-foreground flex h-9 min-w-0 items-center gap-2 px-3 transition-hover`
+
+export const SEARCH_BUTTON_CLASS: string =
+  'text-muted-foreground hover:bg-muted hover:text-foreground flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full transition-hover'
 
 export const SEARCH_TOOLBAR_CLASS: string = 'min-w-[220px] flex-1 sm:mr-auto sm:max-w-sm'
 

@@ -6,6 +6,7 @@ import { HomepageDivider } from '@/components/homepage/homepage-divider'
 import { HomepageFeatures } from '@/components/homepage/homepage-features'
 import { HomepageFrame } from '@/components/homepage/homepage-frame'
 import { HomepageHero } from '@/components/homepage/homepage-hero'
+import { HomepageInboxes } from '@/components/homepage/homepage-inboxes'
 import { HomepageOpenSource } from '@/components/homepage/homepage-open-source'
 import { HomepagePrice } from '@/components/homepage/homepage-price'
 import { HomepageQuestionGroups } from '@/components/homepage/homepage-question-groups'
@@ -22,6 +23,7 @@ export function HomepagePage() {
       <HomepageWorksOn />
       <HomepageDivider />
       <HomepageSend />
+      <HomepageInboxes />
       <HomepageTemplates />
       <HomepageDivider />
       <HomepageAi />

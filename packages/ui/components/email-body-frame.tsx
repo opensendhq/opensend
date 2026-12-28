@@ -7,18 +7,19 @@ import {
 import { EmptySlot } from '#ui/components/empty-slot'
 import { EMPTY_SLOT_SIZES } from '#ui/constants/ui'
 import { useHydrated } from '#ui/hooks/use-hydrated'
-import { fittedFrameHeight, lockedEmailDocument } from '#ui/lib/email-body-frame'
+import { lockedEmailDocument } from '#ui/lib/email-body-frame'
+import { useEmailFrameHeight } from '#ui/hooks/use-email-frame-height'
 import type { EmailBodyFrameProps } from '#ui/types/interfaces/mail'
 import { cn } from '#ui/lib/utils'
 import { ShieldWarning } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
-import type { SyntheticEvent } from 'react'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 
 export function EmailBodyFrame({
   html,
   title,
   scheme,
+  minHeight = EMAIL_FRAME_MIN_HEIGHT,
   className,
   inlineImages,
 }: EmailBodyFrameProps) {
@@ -27,13 +28,7 @@ export function EmailBodyFrame({
     () => (hydrated ? lockedEmailDocument(html, scheme, inlineImages) : ''),
     [html, scheme, hydrated, inlineImages],
   )
-  const [height, setHeight] = useState(EMAIL_FRAME_MIN_HEIGHT)
-  const [drawn, setDrawn] = useState(false)
-
-  const fit = (event: SyntheticEvent<HTMLIFrameElement>) => {
-    setHeight(fittedFrameHeight(event.currentTarget))
-    setDrawn(true)
-  }
+  const { ref, height, drawn, onLoad } = useEmailFrameHeight(minHeight)
 
   if (hydrated && !page) {
     return (
@@ -49,11 +44,12 @@ export function EmailBodyFrame({
 
   return (
     <iframe
+      ref={ref}
       title={title}
       srcDoc={page}
       sandbox={EMAIL_FRAME_SANDBOX}
       referrerPolicy="no-referrer"
-      onLoad={fit}
+      onLoad={onLoad}
       style={{ height }}
       className={cn(EMAIL_FRAME_CLASS, scheme && !drawn && EMAIL_FRAME_PENDING_CLASS, className)}
     />

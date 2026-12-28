@@ -26,6 +26,7 @@ import type { Icon } from '@phosphor-icons/react'
 export interface HomepageConsoleViews {
   METRICS: 'metrics'
   EMAILS: 'emails'
+  INBOXES: 'inboxes'
   TEMPLATES: 'templates'
   AUTOMATIONS: 'automations'
   DOMAINS: 'domains'
@@ -258,6 +259,7 @@ export interface HomepageConsolePreviewProps {
 
 export interface HomepageSectionIds {
   SEND: 'send'
+  INBOXES: 'inboxes'
   CONSOLE: 'console'
   AI: 'ai'
   AGENTS: 'agents'

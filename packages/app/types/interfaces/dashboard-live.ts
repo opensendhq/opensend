@@ -64,6 +64,7 @@ export interface DashboardRowAction {
   id: string
   label: string
   icon: Icon
+  keys?: string
   destructive?: boolean
   reason?: string
   onSelect: () => void

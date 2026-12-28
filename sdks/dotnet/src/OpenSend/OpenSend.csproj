@@ -10,7 +10,7 @@
     <Company>OpenSend</Company>
     <Product>OpenSend</Product>
     <Copyright>Copyright (c) 2026 OpenSend</Copyright>
-    <Description>The .NET SDK of OpenSend: send and receive email, and manage broadcasts, contacts, templates, automations and webhooks.</Description>
+    <Description>The .NET SDK of OpenSend: send and receive email, and manage inboxes, broadcasts, contacts, templates, automations and webhooks.</Description>
     <PackageTags>opensend;email;email-api;send-email;transactional-email;broadcasts;webhooks;sdk</PackageTags>
     <PackageProjectUrl>https://opensend.sh/docs/sdk</PackageProjectUrl>
     <RepositoryUrl>https://github.com/opensendhq/opensend</RepositoryUrl>

@@ -15,6 +15,18 @@ export const HOMEPAGE_SANDBOX_FIGURE: HomepageFigure = lazyPart(() =>
   })),
 )
 
+export const HOMEPAGE_INBOX_THREADS_FIGURE: HomepageFigure = lazyPart(() =>
+  import('@/components/site/pages/site-inboxes-live').then((module) => ({
+    default: module.SiteInboxesLive,
+  })),
+)
+
+export const HOMEPAGE_INBOX_DRAFT_FIGURE: HomepageFigure = lazyPart(() =>
+  import('@/components/site/pages/site-inboxes-draft').then((module) => ({
+    default: module.SiteInboxesDraft,
+  })),
+)
+
 export const HOMEPAGE_TEMPLATES_FIGURE: HomepageFigure = lazyPart(() =>
   import('@/components/homepage/homepage-template-gallery').then((module) => ({
     default: module.HomepageTemplateGallery,

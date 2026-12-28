@@ -70,9 +70,12 @@ export const DOCS_PAGE_AUTHENTICATION: DocsPage = {
       title: 'Scopes',
       blocks: [
         docsText(
-          'Every method needs one scope, named on its page in the reference. A request without it gets `403` with the code `forbidden`. The table lists each scope, whether a `sending` key has it, and which roles do.',
+          'Every method names the scope it needs on its page in the reference. A request without it gets `403` with the code `forbidden`. The table lists each scope, whether a `sending` key has it, and which roles do.',
         ),
         docsView(DOCS_VIEWS.SCOPES),
+        docsText(
+          'Forwarding an email of an <inboxes>inbox</inboxes> needs two, `emails:send` and `emails:read`, because it hands on mail that a `sending` key may not read. That holds for `threads.forward`, and for `drafts.send` with a draft that forwards.',
+        ),
       ],
     },
     {
@@ -84,7 +87,7 @@ export const DOCS_PAGE_AUTHENTICATION: DocsPage = {
         ),
         docsList(
           '`owner` and `admin`: everything.',
-          '`member`: reads everything, and writes emails, broadcasts, audiences, templates, images, automations and events.',
+          '`member`: reads everything, and writes emails, inboxes, broadcasts, audiences, templates, images, automations and events.',
           '`viewer`: reads everything and changes nothing.',
         ),
         docsNote(

@@ -1,8 +1,4 @@
-import {
-  DASHBOARD_ANGLED_ADDRESS,
-  DASHBOARD_SENDER,
-  DASHBOARD_SENDER_AWAITED_MS,
-} from '#api/constants/dashboard'
+import { DASHBOARD_SENDER, DASHBOARD_SENDER_AWAITED_MS } from '#api/constants/dashboard'
 import {
   DASHBOARD_COLLECTIONS,
   DASHBOARD_DOMAIN_STATUSES,
@@ -64,8 +60,3 @@ export const senderAwaited = async (
 ): Promise<boolean> =>
   waitedMs < DASHBOARD_SENDER_AWAITED_MS &&
   (await domainNamed(store, workspaceId, from)) !== null
-
-export const bareAddressOf = (text: string): string =>
-  (DASHBOARD_ANGLED_ADDRESS.exec(text)?.[1] ?? text).trim().toLowerCase()
-
-export const holdsOneAddress = (text: string): boolean => DASHBOARD_SENDER.test(text.trim())

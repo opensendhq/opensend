@@ -39,6 +39,7 @@ import { limitCrossed } from '#api/lib/dashboard/limit-notices'
 import { displayNameOf, invitationOpen, roleMakesKeys } from '#api/lib/dashboard/membership'
 import { withdrawalNoticed } from '#api/lib/dashboard/notices'
 import { systemBrandOf, systemLetterBody } from '#api/lib/dashboard/system-mail'
+import { threadsReleased } from '#api/lib/dashboard/thread-release'
 import { byId, listOf, memberView, pageInput, removedView } from '#api/lib/dashboard/schemas'
 import type {
   DashboardContext,
@@ -255,7 +256,7 @@ const otherSeatsRemoved = async (
   store: DashboardStore,
   { workspaceId, email }: DashboardMemberRow,
   userId: string,
-): Promise<void> => {
+): Promise<string[]> => {
   const seatsWith = (filters: Record<string, string>) =>
     store.rows(DASHBOARD_COLLECTIONS.MEMBERS, {
       workspaceId,
@@ -267,14 +268,12 @@ const otherSeatsRemoved = async (
     seatsWith({ [DASHBOARD_MEMBER_EMAIL_FIELD]: email }),
     seatsWith({ [DASHBOARD_MEMBER_USER_FIELD]: userId }),
   ])
-  await store.removeMany(
-    DASHBOARD_COLLECTIONS.MEMBERS,
-    workspaceId,
-    seats
-      .flat()
-      .filter((other) => other.role !== DASHBOARD_MEMBER_ROLES.OWNER)
-      .map((other) => other.id),
-  )
+  const others = seats
+    .flat()
+    .filter((other) => other.role !== DASHBOARD_MEMBER_ROLES.OWNER)
+    .map((other) => other.id)
+  await store.removeMany(DASHBOARD_COLLECTIONS.MEMBERS, workspaceId, others)
+  return others
 }
 
 export const removeMember = async (context: DashboardContext, input: DashboardIdInput) => {
@@ -288,8 +287,10 @@ export const removeMember = async (context: DashboardContext, input: DashboardId
   const withdrawn = invitationOpen(row, context.ports.now())
   const removed = await context.store.remove(DASHBOARD_COLLECTIONS.MEMBERS, row.workspaceId, row.id)
   if (row.userId) {
-    await otherSeatsRemoved(context.store, row, row.userId)
-    await programKeysRemoved(context.store, row.workspaceId, row.userId)
+    const { store, ports } = context
+    const others = await otherSeatsRemoved(store, row, row.userId)
+    await programKeysRemoved(store, row.workspaceId, row.userId)
+    await threadsReleased(store, ports, row.workspaceId, [row.id, ...others])
   }
   if (removed && withdrawn) {
     const { actor } = context

@@ -50,6 +50,8 @@ import {
   resendAutomationOf,
   resendBroadcastOf,
   resendEventOf,
+  resendInboxSettingsOf,
+  resendSourceInboxOf,
   resendTemplateOf,
 } from '#api/lib/dashboard/import-map'
 import type { DashboardPorts } from '#api/types/interfaces/dashboard'
@@ -66,6 +68,9 @@ import type {
   ResendDomainWire,
   ResendEventWire,
   ResendIdWire,
+  ResendInboxAgentWire,
+  ResendInboxLabelWire,
+  ResendInboxWire,
   ResendListWire,
   ResendNamedWire,
   ResendPropertyWire,
@@ -386,6 +391,22 @@ export const resendSource = (
     automation: async (id) => {
       const wire = await read<ResendAutomationWire>(fillPath(RESEND_API_PATHS.AUTOMATION, { id }))
       return wire ? resendAutomationOf(wire) : null
+    },
+    inboxes: async (after) => {
+      const got = await page<ResendInboxWire>(RESEND_API_PATHS.INBOXES, after)
+      return {
+        items: got.items
+          .map(resendSourceInboxOf)
+          .filter((inbox) => inbox.id && inbox.address),
+        next: got.next,
+      }
+    },
+    inboxSettings: async (id) => {
+      const labels = await read<ResendListWire<ResendInboxLabelWire>>(
+        fillPath(RESEND_API_PATHS.INBOX_LABELS, { id }),
+      )
+      const agent = await read<ResendInboxAgentWire>(fillPath(RESEND_API_PATHS.INBOX_AGENT, { id }))
+      return resendInboxSettingsOf(labels?.data, agent)
     },
   }
 }

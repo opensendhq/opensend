@@ -12,7 +12,7 @@ import {
 } from '#api/constants/dashboard-automations'
 import { DASHBOARD_COLLECTIONS } from '#api/constants/dashboard-sets'
 import { countedWithin } from '#api/lib/dashboard/auth-throttle'
-import { bareAddressOf } from '#api/lib/dashboard/sender'
+import { bareAddressOf } from '#api/lib/dashboard/mail-address'
 import type { DashboardPorts, DashboardStore } from '#api/types/interfaces/dashboard'
 import type { DashboardMailPath } from '#api/types/interfaces/dashboard-automations'
 

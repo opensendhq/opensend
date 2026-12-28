@@ -1,3 +1,4 @@
+import type { DashboardMethod } from '#api/types/interfaces/dashboard'
 import type {
   DashboardResendErrors,
   DashboardResendNouns,
@@ -8,7 +9,10 @@ export type DashboardResendErrorName = DashboardResendErrors[keyof DashboardRese
 
 export type DashboardResendNoun = DashboardResendNouns[keyof DashboardResendNouns]
 
-export type DashboardResendCall = (input: unknown) => Promise<unknown>
+export type DashboardResendCall = (
+  input: unknown,
+  run?: DashboardMethod['run'],
+) => Promise<unknown>
 
 export type DashboardResendAnswer = (
   request: DashboardResendRequest,

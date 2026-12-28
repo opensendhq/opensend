@@ -26,7 +26,7 @@ import { useDashboardAudienceRemove } from '@/hooks/use-dashboard-audience-remov
 import { DASHBOARD_FILTER_ALL, dashboardEmpty } from '@/constants/dashboard-lists'
 import { DASHBOARD_CONTACT_STATUSES } from '@repo/api/constants/dashboard-sets'
 import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
-import { DASHBOARD_PEOPLE_MISSING_CODE } from '@/constants/dashboard-people'
+import { DASHBOARD_MISSING_CODE } from '@/constants/dashboard-gate'
 import { DashboardMissing } from '@/components/dashboard/dashboard-missing'
 import type { DashboardContact } from '@/types/interfaces/dashboard-lists'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
@@ -144,7 +144,7 @@ export function DashboardAudience() {
     const known = await queryClient
       .query(api.contacts.get.queryOptions({ id: email }, { staleTime: 0, retry: false }))
       .catch((error: unknown) => {
-        if (errorCode(error) === DASHBOARD_PEOPLE_MISSING_CODE) return null
+        if (errorCode(error) === DASHBOARD_MISSING_CODE) return null
         throw error
       })
     if (known) return join.mutateAsync({ id, contact: known.id })

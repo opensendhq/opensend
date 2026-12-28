@@ -31,6 +31,29 @@ export const DASHBOARD_SCREEN_LIST: DashboardScreenEntry[] = [
     nav: DASHBOARD_SCREENS.EMAILS,
   },
   {
+    id: DASHBOARD_SCREENS.INBOXES,
+    title: () => m['dashboard.screens.screenList.inboxes.title'](),
+    nav: DASHBOARD_SCREENS.INBOXES,
+  },
+  {
+    id: DASHBOARD_SCREENS.INBOX,
+    title: () => m['dashboard.screens.screenList.inbox.title'](),
+    parent: DASHBOARD_SCREENS.INBOXES,
+    nav: DASHBOARD_SCREENS.INBOXES,
+  },
+  {
+    id: DASHBOARD_SCREENS.THREAD,
+    title: () => m['dashboard.screens.screenList.thread.title'](),
+    parent: DASHBOARD_SCREENS.INBOXES,
+    nav: DASHBOARD_SCREENS.INBOXES,
+  },
+  {
+    id: DASHBOARD_SCREENS.DRAFT,
+    title: () => m['dashboard.screens.screenList.draft.title'](),
+    parent: DASHBOARD_SCREENS.INBOXES,
+    nav: DASHBOARD_SCREENS.INBOXES,
+  },
+  {
     id: DASHBOARD_SCREENS.BROADCASTS,
     title: () => m['dashboard.screens.screenList.broadcasts.title'](),
     nav: DASHBOARD_SCREENS.BROADCASTS,

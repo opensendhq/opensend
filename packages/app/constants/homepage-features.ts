@@ -7,7 +7,7 @@ export const HOMEPAGE_FEATURE_IDS: string[] = [
   'migrate',
   'templates',
   'webhooks',
-  'inbound',
+  'inboxes',
   'sandbox',
   'broadcasts',
   'audiences',

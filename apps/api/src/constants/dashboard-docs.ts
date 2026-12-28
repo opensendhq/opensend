@@ -26,6 +26,29 @@ export const DASHBOARD_DOCS_RESOURCES: Record<DashboardNamespace, DashboardDocsR
     title: 'Received emails',
     summary: 'Mail that arrived on your domains, with its text, its HTML and a list of its files.',
   },
+  [DASHBOARD_NAMESPACES.INBOXES]: {
+    title: 'Inboxes',
+    summary:
+      'Addresses your team and your agents answer from together. The mail of each is kept as threads, with labels, notes, drafts and a member who takes care of it.',
+  },
+  [DASHBOARD_NAMESPACES.LABELS]: {
+    title: 'Labels',
+    summary: 'What the threads of an inbox are sorted by. Each inbox has labels of its own.',
+  },
+  [DASHBOARD_NAMESPACES.THREADS]: {
+    title: 'Threads',
+    summary:
+      'The conversations of your inboxes, with the mail that arrived and the mail you sent. Search and sort them, answer one or forward it.',
+  },
+  [DASHBOARD_NAMESPACES.NOTES]: {
+    title: 'Notes',
+    summary: 'What your team writes on a thread for each other. It is never sent.',
+  },
+  [DASHBOARD_NAMESPACES.DRAFTS]: {
+    title: 'Drafts',
+    summary:
+      'Emails that wait for somebody to read them before they are sent, written by your team, a program or the agent of an inbox.',
+  },
   [DASHBOARD_NAMESPACES.DOMAINS]: {
     title: 'Domains',
     summary:
@@ -116,7 +139,7 @@ export const DASHBOARD_DOCS_RESOURCES: Record<DashboardNamespace, DashboardDocsR
   [DASHBOARD_NAMESPACES.IMPORTS]: {
     title: 'Imports',
     summary:
-      'Bring an account over from Resend: its domains, contacts, templates, webhooks and more, with a report of what came and what did not.',
+      'Bring an account over from Resend: its domains, contacts, templates, inboxes, webhooks and more, with a report of what came and what did not.',
   },
   [DASHBOARD_NAMESPACES.SERVER]: {
     title: 'Server',
@@ -142,6 +165,11 @@ export const DASHBOARD_DOCS_RESOURCES: Record<DashboardNamespace, DashboardDocsR
 export const DASHBOARD_DOCS_RESOURCE_ORDER: DashboardNamespace[] = [
   DASHBOARD_NAMESPACES.EMAILS,
   DASHBOARD_NAMESPACES.INBOUND,
+  DASHBOARD_NAMESPACES.INBOXES,
+  DASHBOARD_NAMESPACES.LABELS,
+  DASHBOARD_NAMESPACES.THREADS,
+  DASHBOARD_NAMESPACES.NOTES,
+  DASHBOARD_NAMESPACES.DRAFTS,
   DASHBOARD_NAMESPACES.DOMAINS,
   DASHBOARD_NAMESPACES.TEMPLATES,
   DASHBOARD_NAMESPACES.IMAGES,
@@ -170,9 +198,11 @@ export const DASHBOARD_DOCS_RESOURCE_ORDER: DashboardNamespace[] = [
 
 export const DASHBOARD_DOCS_SCOPE_DETAILS: Record<DashboardScope, string> = {
   [DASHBOARD_SCOPES.EMAILS_SEND]:
-    'Send an email or a batch, move or cancel a scheduled email, and send a test of a template or a broadcast.',
-  [DASHBOARD_SCOPES.EMAILS_READ]: 'Read sent emails, and received emails with their files.',
-  [DASHBOARD_SCOPES.EMAILS_WRITE]: 'Delete received emails and their files.',
+    'Send an email or a batch, answer in a thread, send a draft, move or cancel a scheduled email, and send a test of a template or a broadcast. Forwarding an email needs the scope to read emails as well.',
+  [DASHBOARD_SCOPES.EMAILS_READ]:
+    'Read sent emails, received emails with their files, and inboxes with their threads and drafts.',
+  [DASHBOARD_SCOPES.EMAILS_WRITE]:
+    'Delete received emails and their files, make and change inboxes, sort threads, and write labels, notes and drafts.',
   [DASHBOARD_SCOPES.BROADCASTS_READ]: 'Read broadcasts.',
   [DASHBOARD_SCOPES.BROADCASTS_WRITE]: 'Write, send and delete broadcasts.',
   [DASHBOARD_SCOPES.AUDIENCES_READ]: 'Read audiences and their contacts.',
@@ -271,6 +301,34 @@ export const DASHBOARD_DOCS_EVENT_DETAILS: Record<DashboardWebhookEvent, string>
     'An address was put on the suppression list, by hand or after a bounce or a complaint. `data` is the entry as `suppressions.list` answers it.',
   [DASHBOARD_WEBHOOK_EVENTS.SUPPRESSION_REMOVED]:
     'An address was taken off the suppression list. `data` is the entry as it was.',
+  [DASHBOARD_WEBHOOK_EVENTS.INBOX_CREATED]:
+    'An inbox was made. `data.inbox` is the inbox as `inboxes.get` answers it.',
+  [DASHBOARD_WEBHOOK_EVENTS.INBOX_UPDATED]:
+    'The name, the sender name or the agent of an inbox changed. `data.inbox` is the inbox as it is now.',
+  [DASHBOARD_WEBHOOK_EVENTS.INBOX_DELETED]:
+    'An inbox was deleted, and its threads with it. `data.inboxId` is the id it had.',
+  [DASHBOARD_WEBHOOK_EVENTS.INBOX_THREAD_CREATED]:
+    'A conversation began in an inbox, with an email that arrived or one you sent. `data.thread` is the thread and `data.email` its first email, without the text.',
+  [DASHBOARD_WEBHOOK_EVENTS.INBOX_THREAD_FOLDER_UPDATED]:
+    'A thread moved to another folder: `data.from` is where it was and `data.to` where it is now.',
+  [DASHBOARD_WEBHOOK_EVENTS.INBOX_THREAD_LABELS_UPDATED]:
+    'The labels of a thread changed: `data.added` and `data.removed` say how.',
+  [DASHBOARD_WEBHOOK_EVENTS.INBOX_THREAD_ASSIGNED]:
+    'A member was asked to take care of a thread. `data.assigneeEmail` is who, `data.assignedByEmail` who decided it, and `data.previousAssigneeEmail` who had it before.',
+  [DASHBOARD_WEBHOOK_EVENTS.INBOX_THREAD_UNASSIGNED]:
+    'Nobody takes care of a thread any more. `data.previousAssigneeEmail` is who did.',
+  [DASHBOARD_WEBHOOK_EVENTS.INBOX_EMAIL_RECEIVED]:
+    'An email arrived in an inbox. `data.email` is the email without its text, which `threads.emails` answers. `email.received` is sent for it too.',
+  [DASHBOARD_WEBHOOK_EVENTS.INBOX_EMAIL_SENT]:
+    'An email left from the address of an inbox, whoever sent it. `data.email` is the email without its text.',
+  [DASHBOARD_WEBHOOK_EVENTS.INBOX_DRAFT_CREATED]:
+    'A draft was written. `data.source` says by whom: a person in the `dashboard`, a program over the `api`, or the `agent` of the inbox. `data.draft` is the draft without its text.',
+  [DASHBOARD_WEBHOOK_EVENTS.INBOX_DRAFT_UPDATED]:
+    'A draft changed. `data.draft` is the draft as it is now, without its text.',
+  [DASHBOARD_WEBHOOK_EVENTS.INBOX_DRAFT_DELETED]:
+    'A draft was deleted before it was sent. `data.draftId` is the id it had.',
+  [DASHBOARD_WEBHOOK_EVENTS.INBOX_DRAFT_SENT]:
+    'A draft was sent. `data.emailId` is the id of the email it became, and `inbox.email.sent` is sent for that email too.',
 }
 
 export const DASHBOARD_DOCS_SDK_CODES: Record<

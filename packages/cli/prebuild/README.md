@@ -4,7 +4,7 @@
 
 # @open-send/cli
 
-Every tool of the OpenSend API as a command: send email, manage domains, contacts,
+Every tool of the OpenSend API as a command: send email, manage inboxes, domains, contacts,
 broadcasts, templates, automations and webhooks, and read logs and metrics, from a terminal, a
 script or an agent. The command is `opensend`, and it needs Node.js 20.3 or newer.
 

@@ -4,7 +4,10 @@ import {
   DASHBOARD_PLATFORM_OUTCOMES,
 } from '#api/constants/dashboard-sets'
 import { PRODUCT_SLUG } from '#api/constants/product-config'
-import type { DashboardPlatformEvents } from '#api/types/interfaces/dashboard-platform'
+import type {
+  DashboardPlatformEvents,
+  DashboardPlatformVerdictValues,
+} from '#api/types/interfaces/dashboard-platform'
 import type { DashboardMetricCounts } from '#api/types/types/dashboard'
 import type {
   DashboardDomainStatus,
@@ -211,6 +214,11 @@ export const DASHBOARD_INBOUND_HEADER_MAX: number = 1_000
 export const DASHBOARD_INBOUND_FILES_MAX: number = 50
 
 export const DASHBOARD_ADDRESS_AT: string = '@'
+
+export const DASHBOARD_PLATFORM_VERDICTS: DashboardPlatformVerdictValues = {
+  PASS: 'pass',
+  FAIL: 'fail',
+}
 
 export const DASHBOARD_PLATFORM_OUTCOME_STATUS: Record<
   DashboardPlatformOutcome,

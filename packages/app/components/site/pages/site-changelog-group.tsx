@@ -32,7 +32,9 @@ export function SiteChangelogGroup({ group }: SiteChangelogGroupProps) {
 
           return (
             <li key={change.lead()} className="min-w-0">
-              <p className={SITE_CHANGELOG_LEAD_CLASS}>{change.lead()}</p>
+              <p className={SITE_CHANGELOG_LEAD_CLASS}>
+                <DocsText text={change.lead()} />
+              </p>
               <p className={SITE_CHANGELOG_LINE_CLASS}>
                 <DocsText text={change.line()} />
               </p>

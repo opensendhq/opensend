@@ -50,6 +50,7 @@ import {
   Signpost,
   Sparkle,
   TerminalWindow,
+  Tray,
   TrayArrowDown,
   UsersThree,
   WebhooksLogo,
@@ -291,6 +292,14 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
             menuLine: () => m['homepage.menu.inboundLine'](),
             icon: TrayArrowDown,
             to: feature('inbound'),
+          },
+          {
+            id: 'inboxes',
+            title: () => m['homepage.pages.inboxesTitle'](),
+            lede: () => m['homepage.pages.inboxesLede'](),
+            menuLine: () => m['homepage.menu.inboxesLine'](),
+            icon: Tray,
+            to: feature('inboxes'),
           },
           {
             id: 'webhooks',

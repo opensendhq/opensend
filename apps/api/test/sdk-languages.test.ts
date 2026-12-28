@@ -194,6 +194,20 @@ describe('the SDKs in other languages', () => {
     }
   })
 
+  test('every README names the calls that take an idempotency key, all of them and no other', () => {
+    const keyed = sdkModel().methods.filter((method) => method.idempotent).map((method) => method.name.toLowerCase())
+    const roots = [
+      SDK_PYTHON_ROOT, SDK_RUBY_ROOT, SDK_GO_ROOT, SDK_PHP_ROOT, SDK_JAVA_ROOT, SDK_DOTNET_ROOT, SDK_RUST_ROOT,
+      `packages/${PRODUCT_SLUG}/prebuild`,
+    ]
+    for (const root of roots) {
+      const items = read(`${root}/README.md`).replace(/\n +/g, ' ').split('\n')
+      const item = items.find((line) => line.includes('repeat with the same key')) ?? ''
+      const calls = [...item.matchAll(/`(\w+)(?:\(\))?(?:\.|->)([a-z]+?)(?:_idempotent|Async)?`/gi)]
+      expect({ root, calls: calls.map(([, group, call]) => `${group}.${call}`.toLowerCase()) }).toEqual({ root, calls: keyed })
+    }
+  })
+
   test('a method takes its id first exactly when its input needs a text id', () => {
     for (const method of sdkModel().methods) {
       expect({ name: method.name, idFirst: method.idFirst }).toEqual({

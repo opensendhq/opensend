@@ -27,6 +27,7 @@ import { DOCS_GUIDE_GROUPS } from '@/constants/docs-guide-heads'
 import { DOCS_LINKS, docsPagePath, docsResourcePath } from '@/constants/docs-nav'
 import { DOCS_SCENE_LABELS } from '@/constants/docs-scenes'
 import { docsFieldSections, docsMethodSummary, docsReturnsNote } from '@/lib/docs'
+import { docsScopesOf } from '@/lib/docs-scopes'
 import { docsViewTable } from '@/lib/docs-views'
 import type {
   DocsPage,
@@ -278,7 +279,9 @@ export const docsMethodMarkdown = (
     `\`${docsFaceLine(face, method)}\``,
     sameMethod(method, resource, origin, face),
     linked(method.description, origin),
-    `${m['docs.method.scope']()}: \`${method.scope}\``,
+    `${m['docs.method.scope']()}: ${docsScopesOf(method)
+      .map((scope) => `\`${scope}\``)
+      .join(', ')}`,
     signedInNote(method, face),
     ...docsFieldSections(face, method).flatMap((section) => [
       `## ${section.title()}`,

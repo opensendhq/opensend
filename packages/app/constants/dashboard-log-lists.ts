@@ -35,5 +35,6 @@ export const DASHBOARD_LOG_METHOD_FILTERS = (): DesignSystemOption[] => [
   { value: 'GET', label: m['dashboard.lists.logMethodFilters.get.label'](), description: '' },
   { value: 'POST', label: m['dashboard.lists.logMethodFilters.post.label'](), description: '' },
   { value: 'PATCH', label: m['dashboard.lists.logMethodFilters.patch.label'](), description: '' },
+  { value: 'PUT', label: m['dashboard.lists.logMethodFilters.put.label'](), description: '' },
   { value: 'DELETE', label: m['dashboard.lists.logMethodFilters.delete.label'](), description: '' },
 ]

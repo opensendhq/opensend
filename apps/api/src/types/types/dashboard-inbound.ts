@@ -7,6 +7,7 @@ import type {
   DashboardInboundFileCauses,
   DashboardInboundFileStates,
   DashboardInboundRawOutcomes,
+  DashboardSenderChecks,
 } from '#api/types/interfaces/dashboard-inbound'
 
 export type DashboardInboundFileState = DashboardInboundFileStates[keyof DashboardInboundFileStates]
@@ -20,6 +21,8 @@ export type DashboardInboundDisposition =
 
 export type DashboardInboundRawOutcome =
   DashboardInboundRawOutcomes[keyof DashboardInboundRawOutcomes]
+
+export type DashboardSenderCheck = DashboardSenderChecks[keyof DashboardSenderChecks]
 
 export type DashboardInboundFault = DashboardInboundFaults[keyof DashboardInboundFaults]
 

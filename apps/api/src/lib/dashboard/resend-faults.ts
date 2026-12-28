@@ -3,10 +3,18 @@ import {
   DASHBOARD_RESEND_ERRORS,
   DASHBOARD_RESEND_FAULT_STATUS,
   DASHBOARD_RESEND_FIELD_NAMES,
+  DASHBOARD_RESEND_FIELD_START,
+  DASHBOARD_RESEND_FIELD_STARTS,
   DASHBOARD_RESEND_FIELD_WORD,
   DASHBOARD_RESEND_KIND_ERRORS,
   DASHBOARD_RESEND_REFUSAL_ERRORS,
+  DASHBOARD_RESEND_REFUSAL_STATUS,
 } from '#api/constants/dashboard-resend'
+import {
+  DASHBOARD_RESEND_GONE,
+  DASHBOARD_RESEND_GONE_LABEL,
+  DASHBOARD_RESEND_GONE_SHAPE,
+} from '#api/constants/dashboard-resend-inboxes'
 import { DASHBOARD_ERROR_CODES, DASHBOARD_REFUSALS } from '#api/constants/dashboard-sets'
 import { valuesOf } from '#api/constants/sets'
 import { dashboardErrorOf, keyRefusalOf } from '#api/lib/dashboard/errors'
@@ -31,14 +39,31 @@ export class DashboardResendError extends Error {
   }
 }
 
+export class DashboardResendMade {
+  readonly body: object
+
+  constructor(body: object) {
+    this.body = body
+  }
+}
+
 export const resendFault = (fault: DashboardResendErrorName, message: string): DashboardResendError =>
   new DashboardResendError(fault, message)
 
 export const resendWords = (message: string): string =>
-  message.replace(
-    DASHBOARD_RESEND_FIELD_WORD,
-    (name: string) => DASHBOARD_RESEND_FIELD_NAMES[name] ?? name,
-  )
+  message
+    .replace(
+      DASHBOARD_RESEND_GONE_SHAPE,
+      (whole: string, what: string) => DASHBOARD_RESEND_GONE[what] ?? whole,
+    )
+    .replace(
+      DASHBOARD_RESEND_FIELD_START,
+      (name: string) => DASHBOARD_RESEND_FIELD_STARTS[name] ?? name,
+    )
+    .replace(
+      DASHBOARD_RESEND_FIELD_WORD,
+      (name: string) => DASHBOARD_RESEND_FIELD_NAMES[name] ?? name,
+    )
 
 export const resendFaultOf = (cause: unknown, credentialed: boolean): DashboardResendFault => {
   if (cause instanceof DashboardResendError) {
@@ -56,10 +81,14 @@ export const resendFaultOf = (cause: unknown, credentialed: boolean): DashboardR
     (error.kind === DASHBOARD_ERROR_CODES.UNAUTHORIZED && !credentialed
       ? DASHBOARD_RESEND_ERRORS.MISSING_API_KEY
       : DASHBOARD_RESEND_KIND_ERRORS[error.kind])
+  const status = refusal ? DASHBOARD_RESEND_REFUSAL_STATUS[refusal] : undefined
   return {
-    statusCode: DASHBOARD_RESEND_ERROR_STATUS[name] ?? error.status,
+    statusCode: status ?? DASHBOARD_RESEND_ERROR_STATUS[name] ?? error.status,
     name,
-    message: resendWords(error.message),
+    message:
+      refusal === DASHBOARD_REFUSALS.LABEL_MISSING
+        ? DASHBOARD_RESEND_GONE_LABEL
+        : resendWords(error.message),
   }
 }
 
@@ -69,12 +98,18 @@ export const resendRoute = <Input extends ZodTypeAny, Output extends ZodTypeAny>
   method: DashboardMethod<Input, Output>,
   answer: (
     request: DashboardResendRequest,
-    call: (input: unknown) => Promise<z.output<Output>>,
+    call: (
+      input: unknown,
+      run?: DashboardMethod<Input, Output>['run'],
+    ) => Promise<z.output<Output>>,
   ) => Promise<unknown>,
 ): DashboardResendRoute => ({
   verb,
   path,
   method: listedMethod(method),
   answer: (request, call) =>
-    answer(request, (input) => call(input) as Promise<z.output<Output>>),
+    answer(
+      request,
+      (input, run) => call(input, run as DashboardMethod['run']) as Promise<z.output<Output>>,
+    ),
 })

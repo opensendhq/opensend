@@ -230,6 +230,7 @@ const methodOf = (
     path: method.http.path,
     tool: tools.includes(method) ? dashboardToolName(method) : null,
     scope: method.scope,
+    ...(method.alsoNeeds ? { alsoNeeds: method.alsoNeeds } : {}),
     idOnly: sdkIdOnly(method),
     idFirst: takesIdFirst(input),
     fields: nestedOf(input).map(fieldOf),
@@ -461,6 +462,9 @@ const methodBreaks = (
       ...(now.scope === method.scope
         ? []
         : [`${method.name} needs the scope ${now.scope}, not ${method.scope}`]),
+      ...(now.alsoNeeds === undefined || now.alsoNeeds === method.alsoNeeds
+        ? []
+        : [`${method.name} needs the scope ${now.alsoNeeds} too`]),
       ...callBreaks(method, now),
       ...fieldBreaks(method.name, method.fields, now.fields),
       ...missing(method.answers, now.answers).map(

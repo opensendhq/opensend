@@ -394,6 +394,6 @@ describe.each(Object.keys(STORES))('webhook events for contacts and topics on th
 describe('coming from Resend', () => {
   test('keeps the contact and topic events of an endpoint, one to one', () => {
     for (const name of PEOPLE) expect(RESEND_WEBHOOK_EVENTS[name]).toBe(name as never)
-    expect(RESEND_WEBHOOK_EVENTS['inbox.created']).toBeUndefined()
+    expect(RESEND_WEBHOOK_EVENTS['inbox.painted']).toBeUndefined()
   })
 })

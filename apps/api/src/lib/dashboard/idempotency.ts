@@ -1,3 +1,4 @@
+import { DASHBOARD_LOG_SCOPE } from '#api/constants/dashboard'
 import {
   DASHBOARD_IDEMPOTENCY_BUSY_MS,
   DASHBOARD_IDEMPOTENCY_FIELD,
@@ -10,12 +11,16 @@ import {
   DASHBOARD_REFUSALS,
 } from '#api/constants/dashboard-sets'
 import { refused } from '#api/lib/dashboard/errors'
+import { retried } from '#api/lib/dashboard/retried'
+import { createLog } from '#api/lib/log'
 import type {
   DashboardContext,
   DashboardIdempotencyRow,
   DashboardIdempotent,
   DashboardStore,
 } from '#api/types/interfaces/dashboard'
+
+const log = createLog(DASHBOARD_LOG_SCOPE)
 
 const namespaceOf = (context: DashboardContext): string[] =>
   context.actor.mode === DASHBOARD_MODES.TEST ? [DASHBOARD_MODES.TEST] : []
@@ -79,6 +84,7 @@ export const idempotent = async <Answer>(
     if (held && !isOver(held, now)) {
       if (held.fingerprint !== fingerprint) throw refused(DASHBOARD_REFUSALS.IDEMPOTENCY_MISMATCH)
       if (held.answer === null) throw refused(DASHBOARD_REFUSALS.IDEMPOTENCY_BUSY)
+      context.replayed?.()
       return { ...once<Answer>(), replayed: JSON.parse(held.answer) as Answer, dedupe: id }
     }
     const mine = held ? await takenOver(store, held, first) : await store.insert(collection, first)
@@ -89,10 +95,9 @@ export const idempotent = async <Answer>(
     replayed: null,
     dedupe: id,
     keep: async (answer) => {
-      await store.put(collection, {
-        ...first,
-        updatedAt: ports.now(),
-        answer: JSON.stringify(answer),
+      const kept = { ...first, updatedAt: ports.now(), answer: JSON.stringify(answer) }
+      await retried(ports, () => store.put(collection, kept)).catch((cause: unknown) => {
+        log.error('idempotency_answer_unkept', { workspaceId, call, cause })
       })
     },
     drop: async () => {

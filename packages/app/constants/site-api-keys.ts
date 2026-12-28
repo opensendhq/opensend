@@ -4,6 +4,7 @@ import { DOCS_KEY_ENV } from '@/constants/docs'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { DOCS_RESOURCES } from '@/constants/docs-resources.generated'
 import { SITE_OPERATIONS_LIST_FORMAT } from '@/constants/site-operations'
+import { docsScopesOf } from '@/lib/docs-scopes'
 import type { DashboardKey } from '@/types/interfaces/dashboard'
 import type { HomepageFact } from '@/types/interfaces/homepage'
 import type { SiteStep } from '@/types/interfaces/site'
@@ -97,7 +98,7 @@ export const siteApiKeysScopeRows = (access: DashboardKeyAccessLevel): string[][
 export const siteApiKeysTools = (access: DashboardKeyAccessLevel): string[] => {
   const held = new Set(siteApiKeysScopes(access).map((scope) => scope.id))
   return tools()
-    .filter((method) => held.has(method.scope))
+    .filter((method) => docsScopesOf(method).every((scope) => held.has(scope)))
     .map((method) => method.tool ?? '')
 }
 

@@ -1,6 +1,6 @@
 import { TRAILING_SLASHES } from '#api/constants/generals'
 import { dashboardPlatform } from '#api/lib/dashboard/platform'
-import { platformMail } from '#api/lib/dashboard/platform-send'
+import { platformMail } from '#api/lib/dashboard/platform-mail'
 import { memoryDashboardStore } from '#api/lib/dashboard/store-memory'
 import type { AdminEnv, AdminPorts } from '#api/types/interfaces/admin'
 import type { DashboardEnv } from '#api/types/interfaces/dashboard'

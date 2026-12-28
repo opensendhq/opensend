@@ -122,7 +122,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           `The newest version is ${siteServerOut()}, on npm as \`${DOCS_HOSTING_PACKAGE}\`, which the installer without Docker installs. The image, which the installer with Docker installs, is at ${PRODUCT_IMAGE_VERSION}. The server sends with its own engine, through ${APP_NAME} or through ${OPEN_EMAIL_NAME}, as its owner chooses. The installers have run on test servers of our own, with Ubuntu 24.04 and Debian 12. <changelogServer>The changelog of the server</changelogServer> lists every version.`,
         ),
         docsText(
-          `One program, \`${DOCS_HOSTING_COMMAND}\`, serves the dashboard and this API from one address. These docs stay on our site, and a link to them from your dashboard opens them there. It keeps everything in one folder: a SQLite database, the files of your emails and what the engine stores. It also runs the schedule that sends broadcasts and moves automations along, once a minute.`,
+          `One program, \`${DOCS_HOSTING_COMMAND}\`, serves the dashboard and this API from one address. These docs stay on our site, and a link to them from your dashboard opens them there. It keeps everything in one folder: a SQLite database, the files of your emails and what the engine stores. It also runs the schedule that sends broadcasts, moves automations along and files new mail into its threads, once a minute.`,
         ),
         docsTable(
           'The ways to send from your own server',
@@ -457,9 +457,13 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
             [
               '`OPEN_ROUTER_API_KEY`',
               'None',
-              'A key of OpenRouter, for the assistant and the AI step of automations. Both are off without it',
+              'A key of OpenRouter, for the assistant, the AI step of automations, the agent of an <inboxes>inbox</inboxes> and writing with AI. They are off without it',
             ],
-            ['`AI_CHAT_MODEL`', 'None', 'Another model for the assistant, by its name at OpenRouter'],
+            [
+              '`AI_CHAT_MODEL`',
+              'None',
+              'Another model for all of these, by its name at OpenRouter',
+            ],
             ['`SERVER_SIGN_UPS`', '`closed`', 'What a new server starts with: `open` or `closed`'],
             [
               '`SERVER_PLAN_LIMITS`',
@@ -852,6 +856,10 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
               'Comes in on port 25, for each domain whose `MX` record names your server, and is under Received. <receiving>Receiving email</receiving> explains the rest',
             ],
             [
+              'Answers',
+              'An answer goes out and stays in its thread in your <inboxes>inbox</inboxes>. The engine cannot name the email it answers yet, so the mail app of the reader may show it as an email of its own',
+            ],
+            [
               'Suppressions',
               'The engine keeps the list and sends nothing to an address on it. An address that bounced for good stays on it. One that complained can be taken off',
             ],
@@ -982,7 +990,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
             ],
             [
               'Mail that arrives',
-              `A domain your server adds only sends through ${OPEN_EMAIL_NAME}: its mail keeps arriving where its MX record points, and no MX record is listed. A domain you already receive mail for at ${OPEN_EMAIL_NAME} keeps receiving there, and mail for an address with no mailbox of its own comes to your server, under Received. To receive that way for a domain your server added, turn receiving on for it at ${OPEN_EMAIL_NAME}, publish the MX record the domain page lists then, and check the domain`,
+              `A domain your server adds only sends through ${OPEN_EMAIL_NAME}: its mail keeps arriving where its MX record points, and no MX record is listed. A domain you already receive mail for at ${OPEN_EMAIL_NAME} keeps receiving there, and mail for an address with no mailbox of its own comes to your server, under Received. To receive that way for a domain your server added, turn receiving on for it at ${OPEN_EMAIL_NAME}, publish the MX record the domain page lists then, and check the domain. An <inboxes>inbox</inboxes> on that domain can be made from then on`,
             ],
             ['Scheduled emails', 'Your server keeps them and hands each one over at its time'],
             [

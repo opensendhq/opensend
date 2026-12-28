@@ -1,5 +1,6 @@
 import {
   DASHBOARD_LOG_SCOPE,
+  DASHBOARD_SAFE_METHODS,
   DASHBOARD_WORKER_HEADER,
   DASHBOARD_WORKER_NAME,
 } from '#api/constants/dashboard'
@@ -13,6 +14,7 @@ import { sweepMarkedWorkspace } from '#api/lib/dashboard/image-discovery'
 import { copyDueImages } from '#api/lib/dashboard/image-rows'
 import { advanceImports } from '#api/lib/dashboard/import-run'
 import { copyDueInboundFiles } from '#api/lib/dashboard/inbound-files'
+import { advanceInboxes, emptyTrash } from '#api/lib/dashboard/inbox-schedule'
 import { sendDueNotices } from '#api/lib/dashboard/notices'
 import {
   dashboardOpenEmailFor,
@@ -49,7 +51,13 @@ export const handleDashboardRequest = async (
   request: Request,
   env: DashboardEnv,
   context: ExecutionContext,
-): Promise<Response> => stamped(await dashboardApp.fetch(request, env, context))
+): Promise<Response> => {
+  const answering = Promise.resolve(dashboardApp.fetch(request, env, context))
+  if (!DASHBOARD_SAFE_METHODS.includes(request.method)) {
+    context.waitUntil(answering.catch(() => undefined))
+  }
+  return stamped(await answering)
+}
 
 export const handleDashboardSchedule = async (
   _controller: unknown,
@@ -61,6 +69,7 @@ export const handleDashboardSchedule = async (
   const jobs = {
     handOverHeldEmails,
     advanceSandbox,
+    advanceInboxes,
     advanceAutomations,
     advanceImports,
     deliverDueWebhooks: () => deliverDueWebhooks(store, ports),
@@ -68,6 +77,7 @@ export const handleDashboardSchedule = async (
     sweepMarkedWorkspace,
     copyDueImages,
     copyDueInboundFiles,
+    emptyTrash,
     measureStorage,
     tidyOldRows: () => tidyOldRows(store, ports.now()),
     advanceDueBroadcasts,

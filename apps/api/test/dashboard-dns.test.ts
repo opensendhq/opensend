@@ -225,7 +225,7 @@ describe.each(Object.keys(STORES))('DNS connections on the %s store', (kind) => 
         accounts: ['Example Inc'],
         status: 'active',
         domains: ['hello.example.com'],
-        records: 2,
+        records: 3,
         error: null,
         createdAt: '2025-12-06T05:46:40.000Z',
       },
@@ -238,7 +238,7 @@ describe.each(Object.keys(STORES))('DNS connections on the %s store', (kind) => 
       object: 'dns_connection',
       id: connection.id,
       deleted: true,
-      removed: 2,
+      removed: 3,
       restored: 0,
       left: [],
     })
@@ -319,6 +319,7 @@ describe.each(Object.keys(STORES))('DNS connections on the %s store', (kind) => 
     expect(published.body.written).toEqual([
       { name: 'send.hello.example.com', type: 'MX', purpose: 'bounces', merged: false },
       { name: 'hello.example.com', type: 'TXT', purpose: 'spf', merged: true },
+      { name: 'hello.example.com', type: 'MX', purpose: 'receiving', merged: false },
     ])
     expect(published.body.domain.status).toBe('verified')
     expect(published.body.domain.events.map((event: any) => event.title)).toEqual([
@@ -327,13 +328,13 @@ describe.each(Object.keys(STORES))('DNS connections on the %s store', (kind) => 
       'Every record verified',
     ])
     expect(published.body.domain.events[1].detail).toBe(
-      '2 records written through the DNS connection that holds example.com.',
+      '3 records written through the DNS connection that holds example.com.',
     )
 
     const after = await dns(id)
     expect(after.body).toMatchObject({ state: 'ready', publishedAt: '2025-12-06T05:46:40.000Z' })
     const twice = await publish(id)
-    expect(twice.body).toMatchObject({ outcome: 'published', written: [], kept: 2 })
+    expect(twice.body).toMatchObject({ outcome: 'published', written: [], kept: 3 })
   })
 
   test('never replaces a record in the way without the choice, and replaces it with it', async () => {
@@ -375,7 +376,7 @@ describe.each(Object.keys(STORES))('DNS connections on the %s store', (kind) => 
     expect(foreign.previous).toBe('mx.other.test')
 
     const removed = await call('DELETE', fillPath(API_PATHS.DASHBOARD_DOMAIN_CONNECTION, { id: connection.id }))
-    expect(removed.body).toMatchObject({ removed: 1, restored: 1 })
+    expect(removed.body).toMatchObject({ removed: 2, restored: 1 })
     expect(connection.zones[0]!.records).toEqual([
       expect.objectContaining({ name: 'send.hello.example.com', content: 'mx.other.test', ours: null }),
     ])
@@ -396,7 +397,9 @@ describe.each(Object.keys(STORES))('DNS connections on the %s store', (kind) => 
 
     const published = await publish(id, { replace: true })
     expect(published.body.outcome).toBe('published')
-    expect(published.body.written).toEqual([])
+    expect(published.body.written).toEqual([
+      { name: 'hello.example.com', type: 'MX', purpose: 'receiving', merged: false },
+    ])
     expect(published.body.conflicts).toEqual([
       {
         name: 'send.hello.example.com',
@@ -423,7 +426,7 @@ describe.each(Object.keys(STORES))('DNS connections on the %s store', (kind) => 
     ])
     expect(published.body.domain.status).toBe('pending')
     expect(published.body.domain.events.at(-1).detail).toBe(
-      '0 records written through the DNS connection that holds example.com. 2 need a change at the DNS provider.',
+      '1 record written through the DNS connection that holds example.com. 2 need a change at the DNS provider.',
     )
     expect((await dns(id)).body.state).toBe('conflict')
   })
@@ -448,9 +451,9 @@ describe.each(Object.keys(STORES))('DNS connections on the %s store', (kind) => 
     expect(chosen.body).toMatchObject({ outcome: 'published', connectionId: second.id })
     expect(zoned()).toHaveLength(1)
     expect(zoned()[0]!.body).toEqual({ connectionId: second.id, zoneId: second.zones[0]!.id })
-    expect(second.zones[0]!.records).toHaveLength(2)
+    expect(second.zones[0]!.records).toHaveLength(3)
     const again = await publish(id)
-    expect(again.body).toMatchObject({ outcome: 'published', connectionId: second.id, kept: 2 })
+    expect(again.body).toMatchObject({ outcome: 'published', connectionId: second.id, kept: 3 })
 
     const held = await publish(id, { connectionId: first.id })
     expect(held.status).toBe(404)

@@ -836,6 +836,58 @@ describe.each(Object.keys(STORES))('sending through OpenEmail on the %s store', 
     expect(api.state.identities[0]!.discardIncoming).toBe(true)
   })
 
+  test('joins an answer to its thread in an inbox by the headers OpenEmail reads out of the message', async () => {
+    const { call, hook, api, clock, store, domainAdded } = linked()
+    api.state.domains.push({ domain: DOMAIN, sendVerified: false, sendHold: null, sendOnly: false })
+    await domainAdded()
+    const support = `support@${DOMAIN}`
+    const made = await call('POST', API_PATHS.DASHBOARD_INBOXES, { address: support })
+    expect(made.status).toBe(200)
+    let arrived = 0
+    const arrive = (subject: string, text: string, headers: Record<string, unknown>, more: Record<string, unknown> = {}) => {
+      arrived += 1
+      clock.now += 1_000
+      return hook(INBOUND, {
+        deliveryId: `dlv_thread_${arrived}`,
+        from: 'grace@example.net',
+        to: support,
+        receivedAt: Math.floor(clock.now / 1000),
+        size: 400,
+        message: { from: [{ email: 'grace@example.net', name: 'Grace Hopper' }], subject, text, messageId: `<g${arrived}@example.net>`, headers, attachments: [], ...more },
+      })
+    }
+    const threads = async () => (await call('GET', API_PATHS.DASHBOARD_THREADS)).body.data
+    const emailsOf = async (id: string) => (await call('GET', fillPath(API_PATHS.DASHBOARD_THREAD_EMAILS, { id }))).body.data
+
+    await arrive('Where is my order?', 'It never came.', {
+      'reply-to': ['=?UTF-8?Q?Orders=2C_Grace?= <orders@example.net>'],
+      cc: ['Bo <bo@example.net>, "Lee, Kim" <kim@example.net>'],
+      to: [`Support <${support}>`],
+    })
+    const [first] = await threads()
+    const [question] = await emailsOf(first.id)
+    expect(question).toMatchObject({ replyTo: ['Orders, Grace <orders@example.net>'], cc: ['Bo <bo@example.net>', 'Lee, Kim <kim@example.net>'], to: [`Support <${support}>`] })
+
+    const answered = await call('POST', fillPath(API_PATHS.DASHBOARD_THREAD_REPLY, { id: first.id }), { text: 'It is on its way.' })
+    expect(answered.status).toBe(200)
+    const sent = api.sent().at(-1)!.body
+    expect(sent.to).toEqual([{ email: 'orders@example.net' }])
+    expect(sent.inReplyTo).toBe('<g1@example.net>')
+    expect(sent.references).toEqual([`<${first.id}@${DOMAIN}>`, '<g1@example.net>'])
+    expect(sent.headers ?? {}).not.toHaveProperty('References')
+
+    await arrive('Thanks, and one more thing', 'Can it come on Friday?', { references: [(sent.references as string[]).join(' ')], 'in-reply-to': ['<unknown@example.net>'] })
+    expect(await threads()).toHaveLength(1)
+    await arrive('Something else', 'A new question.', {})
+    expect(await threads()).toHaveLength(2)
+    expect((await emailsOf(first.id)).map((email: any) => email.subject)).toEqual(['Where is my order?', 'Re: Where is my order?', 'Thanks, and one more thing'])
+
+    await arrive('No headers were read', 'Still kept.', {}, { headers: 'broken' })
+    expect(await threads()).toHaveLength(3)
+    const links = await store.rows('inbox_emails', { workspaceId: WORKSPACE, limit: 10, offset: 0 })
+    expect(links.every((link: any) => link.threadId && link.dueAt === null)).toBe(true)
+  })
+
   test('holds a scheduled email here until its time, since OpenEmail keeps no schedule for it', async () => {
     const { call, api, store, ports, clock, domainAdded } = linked()
     await domainAdded()

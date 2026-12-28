@@ -46,7 +46,7 @@ export const DOCS_PAGE_DOMAINS: DocsPage = {
           {
             id: 'verify',
             title: 'Verify it',
-            text: 'Once the records are published, press Check again. DNS can take a while to spread. When every record is found, the domain is Verified and can send.',
+            text: 'Once the records are published, press Check again. DNS can take a while to spread. When the records for sending are found, the domain is Verified and can send.',
             scene: DOCS_SCENES.DOMAIN_VERIFIED,
             mark: DOCS_SCENE_MARKS.CHECK_DOMAIN,
           },
@@ -75,19 +75,36 @@ export const DOCS_PAGE_DOMAINS: DocsPage = {
         docsSteps(
           'Add each record at your DNS provider, with the type, host and value from the answer.',
           'Ask for the records to be checked. DNS can take a while to spread, so a first check may still find nothing.',
-          'When every record is found, the domain is `verified` and can send.',
+          'When the records for sending are found, the domain is `verified` and can send.',
         ),
         docsExample(DOCS_SAMPLE_DOMAINS_VERIFY),
         docsList(
-          '`pending`: not every record has been found yet.',
-          '`verified`: every record is in place.',
-          '`failed`: the platform checked the domain and refused it. The newest entry of `events` says why. A record has a `status` of its own: `verified` once it is found, `pending` until then.',
+          '`pending`: the records for sending have not been found yet.',
+          '`verified`: the domain can send. That says nothing about mail to it, which has a record of its own.',
+          '`failed`: the platform checked the domain and refused it. The newest entry of `events` says why.',
+        ),
+        docsText(
+          'Each record has a `status` too: `verified` once it is found, `pending` until then.',
         ),
         docsText(
           'The domain is also checked again by itself when the platform reports a change, and `events` keeps the history.',
         ),
         docsText(
-          'To delete a domain, call `domains.remove`, or choose Delete domain behind the three dots at the top of its page or of its row in Domains. Sending from it stops at once, and the emails it sent stay in the list.',
+          'To delete a domain, call `domains.remove`, or choose Delete domain behind the three dots at the top of its page or of its row in Domains. Sending from it stops at once, and the emails it sent stay in the list. An inbox on it stays too, with its threads. It gets no mail and cannot send until the domain is back.',
+        ),
+      ],
+    },
+    {
+      id: 'receive',
+      title: 'Receive mail on it',
+      blocks: [
+        docsText(
+          'The record of the type `MX` with the host `@` brings the mail of the domain here. Once it is found, mail to every address on the domain is kept as <receiving>received email</receiving>, and an address on it can be an <inboxes>inbox</inboxes> for your team.',
+        ),
+        docsList(
+          'A domain that only sends does not need that record. Leave it out, and mail to the domain goes on arriving where it does today.',
+          'The record takes the mail of every address on its host. When people already read mail at `example.com`, add a subdomain such as `mail.example.com` here and keep the MX records of `example.com` as they are.',
+          'On a server of your own that sends through OpenEmail, a domain you add only sends, so it lists no such record. <selfHostingOpenEmail>Self-hosting</selfHostingOpenEmail> says more.',
         ),
       ],
     },

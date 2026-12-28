@@ -3,6 +3,7 @@ import { DESIGN_SYSTEM_API_LANGUAGES } from '@/constants/design-system-api'
 import { DOCS_PAGE_AUTOMATIONS } from '@/constants/docs-pages-automations'
 import { DOCS_PAGE_BROADCASTS } from '@/constants/docs-pages-broadcasts'
 import { DOCS_PAGE_DOMAINS } from '@/constants/docs-pages-domains'
+import { DOCS_PAGE_INBOXES } from '@/constants/docs-pages-inboxes'
 import { DOCS_PAGE_RECEIVING } from '@/constants/docs-pages-receiving'
 import { DOCS_PAGE_SENDING } from '@/constants/docs-pages-sending'
 import { DOCS_PAGE_SUPPRESSIONS } from '@/constants/docs-pages-suppressions'
@@ -19,6 +20,10 @@ import type { DesignSystemApiLanguage } from '@/types/types/design-system-api'
 export const DASHBOARD_API_GUIDES: Partial<Record<string, DocsPage>> = {
   [DASHBOARD_SCREENS.EMAILS]: DOCS_PAGE_SENDING,
   [DASHBOARD_SCREENS.RECEIVED]: DOCS_PAGE_RECEIVING,
+  [DASHBOARD_SCREENS.INBOXES]: DOCS_PAGE_INBOXES,
+  [DASHBOARD_SCREENS.INBOX]: DOCS_PAGE_INBOXES,
+  [DASHBOARD_SCREENS.THREAD]: DOCS_PAGE_INBOXES,
+  [DASHBOARD_SCREENS.DRAFT]: DOCS_PAGE_INBOXES,
   [DASHBOARD_SCREENS.SUPPRESSED]: DOCS_PAGE_SUPPRESSIONS,
   [DASHBOARD_SCREENS.BROADCASTS]: DOCS_PAGE_BROADCASTS,
   [DASHBOARD_SCREENS.BROADCAST]: DOCS_PAGE_BROADCASTS,

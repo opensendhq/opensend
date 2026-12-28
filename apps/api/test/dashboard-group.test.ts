@@ -5,6 +5,7 @@ import { fillPath, openApiPath } from '#api/constants/paths'
 import { SECURITY_TXT_EXPIRES, SECURITY_TXT_RENEW_DAYS } from '#api/constants/security-txt'
 import { dashboardToolName } from '#api/lib/dashboard/catalog'
 import { dashboardToolOf } from '#api/lib/dashboard/mcp'
+import { permits } from '#api/lib/dashboard/method'
 import { dashboardMethods, dashboardToolMethods } from '#api/lib/dashboard/methods'
 import { countMetric } from '#api/lib/dashboard/metrics'
 import { dashboardPorts, vaultOf } from '#api/lib/dashboard/ports'
@@ -137,7 +138,7 @@ describe.each(Object.keys(STORES))('the dashboard group on the %s store', (kind)
     expect(pending.body.status).toBe('pending')
     const answering = appWith(async (name, type) =>
       type === 'MX'
-        ? ['10 feedback.mail.example.net.']
+        ? [name.startsWith('send.') ? '10 feedback.mail.example.net.' : '10 inbound.mail.example.net.']
         : name.startsWith('send.')
           ? ['v=spf1 include:mail.example.net ~all']
           : name.startsWith('_dmarc.')
@@ -1087,9 +1088,13 @@ describe.each(Object.keys(STORES))('the dashboard group on the %s store', (kind)
       operation.parameters.some((parameter: any) => parameter.name === 'Idempotency-Key'),
     )
     expect(keyed.map((operation) => operation.operationId).sort()).toEqual([
+      'drafts.create',
+      'drafts.send',
       'emails.batch',
       'emails.send',
       'events.send',
+      'threads.forward',
+      'threads.reply',
     ])
     expect(byName.get('emails.send').parameters).toContainEqual({
       name: 'Idempotency-Key',
@@ -1228,12 +1233,19 @@ describe.each(Object.keys(STORES))('the dashboard group on the %s store', (kind)
     const narrowNames: string[] = offered.body.result.tools.map((tool: any) => tool.name)
     expect(narrowNames.sort()).toEqual(
       dashboardToolMethods()
-        .filter((method) => DASHBOARD_ACCESS_SCOPES.sending.includes(method.scope))
+        .filter((method) => permits(DASHBOARD_ACCESS_SCOPES.sending, method))
         .map((method) => dashboardToolName(method))
         .sort(),
     )
-    expect(narrowNames).toContain('emails_send')
+    expect(narrowNames).toEqual(expect.arrayContaining(['emails_send', 'threads_reply']))
     expect(narrowNames).not.toContain('domains_list')
+    expect(narrowNames).not.toContain('threads_forward')
+    const listed = await call(DEMO, 'GET', `${API_PATHS.DASHBOARD_METHODS}?namespace=threads`)
+    const needs = Object.fromEntries(
+      listed.body.data.map(({ name, scope, alsoNeeds }: any) => [name, [scope, alsoNeeds]]),
+    )
+    expect(needs['threads.forward']).toEqual(['emails:send', 'emails:read'])
+    expect(needs['threads.reply']).toEqual(['emails:send', null])
     const mayNot = await call(
       CLOSED,
       'POST',
@@ -1369,6 +1381,22 @@ describe.each(Object.keys(STORES))('the dashboard group on the %s store', (kind)
       suppressions_remove: [1, 0],
       inbound_update: [1, 0],
       inbound_remove: [1, 0],
+      inboxes_create: [0, 0],
+      inboxes_update: [1, 0],
+      inboxes_remove: [1, 0],
+      labels_create: [0, 0],
+      labels_update: [1, 0],
+      labels_remove: [1, 0],
+      threads_reply: [0, 1],
+      threads_forward: [0, 1],
+      threads_update: [1, 0],
+      threads_remove: [1, 0],
+      notes_create: [0, 0],
+      notes_remove: [1, 0],
+      drafts_create: [0, 0],
+      drafts_update: [1, 0],
+      drafts_remove: [1, 0],
+      drafts_send: [0, 1],
       workspace_update: [1, 0],
       members_invite: [0, 1],
       members_update: [1, 0],

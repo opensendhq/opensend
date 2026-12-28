@@ -2,7 +2,7 @@ import { DashboardRecordValue } from '@/components/dashboard/dashboard-record-va
 import type { DesignSystemOption } from '@/types/interfaces/design-system'
 import type { DesignSystemDashboardScreen, DashboardDomainItem, DashboardKey, DashboardLog, DashboardPanels, DashboardReceivedRow, DashboardRecord, DashboardScreens, DashboardSettingsTabs } from '@/types/interfaces/dashboard'
 import type { DashboardAppPath, DashboardScreen, DashboardSettingsTab } from '@/types/types/dashboard'
-import { BookOpenText, ChartLine, EnvelopeSimple, Globe, Key, Layout, Lightning, ListMagnifyingGlass, Megaphone, Plus, Pulse, SignOut, Swatches, TreeStructure, UserCircle, UsersThree, WebhooksLogo } from '@phosphor-icons/react'
+import { BookOpenText, ChartLine, EnvelopeSimple, Globe, Key, Layout, Lightning, ListMagnifyingGlass, Megaphone, Plus, Pulse, SignOut, Swatches, Tray, TreeStructure, UserCircle, UsersThree, WebhooksLogo } from '@phosphor-icons/react'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
 import { STATUS_PAGE_HREF } from '@repo/ui/constants/urls'
@@ -22,6 +22,10 @@ import type { DataColumn } from '@repo/ui/types/types/ui'
 export const DASHBOARD_SCREENS: DashboardScreens = {
   EMAILS: 'emails',
   EMAIL: 'email',
+  INBOXES: 'inboxes',
+  INBOX: 'inbox',
+  THREAD: 'thread',
+  DRAFT: 'draft',
   BROADCASTS: 'broadcasts',
   AUDIENCES: 'audiences',
   TEMPLATES: 'templates',
@@ -51,6 +55,10 @@ export const DASHBOARD_DEFAULT_SCREEN: DashboardScreen =
 export const DASHBOARD_SCREEN_PATHS: Record<DashboardScreen, DashboardAppPath> = {
   [DASHBOARD_SCREENS.EMAILS]: APP_PATHS.DASHBOARD_EMAILS,
   [DASHBOARD_SCREENS.EMAIL]: APP_PATHS.DASHBOARD_EMAIL,
+  [DASHBOARD_SCREENS.INBOXES]: APP_PATHS.DASHBOARD_INBOXES,
+  [DASHBOARD_SCREENS.INBOX]: APP_PATHS.DASHBOARD_INBOX,
+  [DASHBOARD_SCREENS.THREAD]: APP_PATHS.DASHBOARD_THREAD,
+  [DASHBOARD_SCREENS.DRAFT]: APP_PATHS.DASHBOARD_DRAFT,
   [DASHBOARD_SCREENS.BROADCASTS]: APP_PATHS.DASHBOARD_BROADCASTS,
   [DASHBOARD_SCREENS.AUDIENCES]: APP_PATHS.DASHBOARD_AUDIENCES,
   [DASHBOARD_SCREENS.TEMPLATES]: APP_PATHS.DASHBOARD_TEMPLATES,
@@ -105,6 +113,12 @@ export const DASHBOARD_NAV = (): ShellNavGroupData[] => [
         label: m['dashboard.main.nav.messaging.items.emails.label'](),
         icon: EnvelopeSimple,
         href: dashboardPath(DASHBOARD_SCREENS.EMAILS),
+      },
+      {
+        id: DASHBOARD_SCREENS.INBOXES,
+        label: m['dashboard.main.nav.messaging.items.inboxes.label'](),
+        icon: Tray,
+        href: dashboardPath(DASHBOARD_SCREENS.INBOXES),
       },
       {
         id: DASHBOARD_SCREENS.BROADCASTS,

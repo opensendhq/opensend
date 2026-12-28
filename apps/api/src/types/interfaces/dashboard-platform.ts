@@ -2,10 +2,12 @@ import type {
   DashboardDomainPort,
   DashboardPlatformLinkRow,
   DashboardPorts,
+  DashboardSendTracking,
   DashboardStore,
   DashboardSystemMail,
   DashboardTransportResult,
 } from '#api/types/interfaces/dashboard'
+import type { DashboardMailHeaders } from '#api/types/interfaces/dashboard-inboxes'
 import type { DashboardSendAhead } from '#api/types/interfaces/dashboard-trips'
 import type {
   DashboardPlatformClient,
@@ -41,6 +43,13 @@ export interface DashboardPlatformSuppressionData {
   reason?: string
   detail?: string | null
   addedAt?: string
+}
+
+export interface DashboardPlatformSender {
+  platform: DashboardPlatform
+  api: DashboardPlatformClient
+  apiKey: string
+  tracking: DashboardSendTracking
 }
 
 export interface DashboardPlatform {
@@ -82,6 +91,14 @@ export interface DashboardPlatformPorts {
   heldSchedule: DashboardPorts['heldSchedule']
 }
 
+export interface DashboardPlatformArrival {
+  id: string
+  workspaceId: string
+  to: string
+  domain: string
+  providerId: string
+}
+
 export interface DashboardPlatformDelivery {
   workspaceId: string
   payload: string
@@ -101,6 +118,7 @@ export interface DashboardPlatformEmailData {
   error?: string
   reason?: string
   smtpResponse?: string | null
+  messageId?: string | null
   url?: string
   tags?: Record<string, string>
 }
@@ -126,17 +144,33 @@ export interface DashboardPlatformRoutedRaw {
   expiresAt?: string
 }
 
+export interface DashboardPlatformVerdictValues {
+  PASS: 'pass'
+  FAIL: 'fail'
+}
+
+export interface DashboardPlatformVerdicts {
+  spf?: string | null
+  dkim?: string | null
+  dmarc?: string | null
+  spam?: string | null
+  virus?: string | null
+  arc?: string | null
+}
+
 export interface DashboardPlatformRoutedData {
   routedMessageId?: string
   messageId?: string
   from?: string
   fromName?: string | null
+  envelopeFrom?: string | null
   subject?: string
   to?: string
   recipient?: string
   receivedAt?: string
   size?: number
   spam?: boolean
+  verdicts?: DashboardPlatformVerdicts | null
   content?: {
     text?: string | null
     html?: string | null
@@ -144,6 +178,7 @@ export interface DashboardPlatformRoutedData {
     attachments?: DashboardPlatformRoutedFile[]
   }
   raw?: DashboardPlatformRoutedRaw
+  headers?: DashboardMailHeaders
 }
 
 export interface DashboardPlatformFailure {

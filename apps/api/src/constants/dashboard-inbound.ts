@@ -11,6 +11,7 @@ import type {
   DashboardInboundFileCauses,
   DashboardInboundFileStates,
   DashboardInboundRawOutcomes,
+  DashboardSenderChecks,
 } from '#api/types/interfaces/dashboard-inbound'
 import type {
   DashboardInboundBodyCause,
@@ -31,6 +32,7 @@ export const DASHBOARD_INBOUND_FILE_CAUSES: DashboardInboundFileCauses = {
   OFF: 'off',
   ADDRESS: 'address',
   BEFORE: 'before',
+  INFECTED: 'infected',
 }
 
 export const DASHBOARD_INBOUND_FILE_REASONS: Record<DashboardInboundFileCause, string> = {
@@ -40,6 +42,14 @@ export const DASHBOARD_INBOUND_FILE_REASONS: Record<DashboardInboundFileCause, s
   [DASHBOARD_INBOUND_FILE_CAUSES.OFF]: 'File storage is not connected on this installation.',
   [DASHBOARD_INBOUND_FILE_CAUSES.ADDRESS]: 'Its link was not a public https address.',
   [DASHBOARD_INBOUND_FILE_CAUSES.BEFORE]: 'It arrived before files were kept.',
+  [DASHBOARD_INBOUND_FILE_CAUSES.INFECTED]:
+    'A virus was found in this email, so none of its files were kept.',
+}
+
+export const DASHBOARD_SENDER_CHECKS: DashboardSenderChecks = {
+  VERIFIED: 'verified',
+  FAILED: 'failed',
+  UNKNOWN: 'unknown',
 }
 
 export const DASHBOARD_INBOUND_BODY_CAUSES: DashboardInboundBodyCauses = {

@@ -188,6 +188,7 @@ export interface FakePlatformState {
   down: boolean
   refuseSend: FakePlatformRefusal | null
   joinsThreads: boolean
+  rawMissing: boolean
   keyed: Record<string, FakePlatformKeyed>
   refuseProfiles: FakePlatformRefusal | null
   uncheckedDomains: boolean

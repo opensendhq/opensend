@@ -22,6 +22,9 @@ export const DASHBOARD_LIST_PARAMS: DashboardListParams = {
   RECIPIENT: 'recipient',
   TAG: 'tag',
   TAB: 'tab',
+  FOLDER: 'folder',
+  LABEL: 'label',
+  ASSIGNEE: 'assignee',
 }
 
 export const DASHBOARD_TIME_NAMES: ListTimeNames = {

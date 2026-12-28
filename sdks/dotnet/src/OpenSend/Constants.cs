@@ -63,6 +63,10 @@ internal static class Constants
         ["topics.list"] = new[] { "limit", "offset", "after", "before" },
         ["suppressions.list"] = new[] { "limit", "cursor" },
         ["inbound.list"] = new[] { "limit", "offset", "after", "before" },
+        ["inboxes.list"] = new[] { "limit", "offset", "after", "before" },
+        ["threads.list"] = new[] { "limit", "offset", "after", "before" },
+        ["threads.emails"] = new[] { "limit", "offset", "after", "before" },
+        ["drafts.list"] = new[] { "limit", "offset", "after", "before" },
         ["logs.list"] = new[] { "limit", "offset", "after", "before" },
         ["members.list"] = new[] { "limit", "offset", "after", "before" },
     };

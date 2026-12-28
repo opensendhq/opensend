@@ -1,6 +1,6 @@
 {
     "name": "opensend/sdk",
-    "description": "The PHP SDK of OpenSend: send and receive email, and manage broadcasts, contacts, templates, automations and webhooks.",
+    "description": "The PHP SDK of OpenSend: send and receive email, and manage inboxes, broadcasts, contacts, templates, automations and webhooks.",
     "type": "library",
     "license": "MIT",
     "keywords": [

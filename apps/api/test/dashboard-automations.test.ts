@@ -1266,16 +1266,17 @@ describe.each(Object.keys(STORES))('what automations do to people on the %s stor
     await asks(1)
     expect((await runs(reply))[0]).toMatchObject({ status: 'completed', email: 'grace@sender.test', source: 'email.received' })
     const answer = sent().at(-1)
-    expect(answer).toMatchObject({ to: ['grace@sender.test'], subject: 'We got your message', html: '<p>About: Invoice?</p>' })
-    expect(answer.headers).toEqual({ 'Auto-Submitted': 'auto-replied' })
-
-    api.state.joinsThreads = true
-    await asks(2)
-    expect(sent().at(-1).headers).toEqual({
+    expect(answer).toMatchObject({ to: ['grace@sender.test'], subject: 'We got your message' })
+    expect(answer.message).toContain('<p>About: Invoice?</p>')
+    expect(answer.headers).toMatchObject({
       'Auto-Submitted': 'auto-replied',
-      'In-Reply-To': '<m2@sender.test>',
-      References: '<m2@sender.test>',
+      'In-Reply-To': '<m1@sender.test>',
+      References: '<m1@sender.test>',
     })
+
+    api.state.rawMissing = true
+    await asks(2)
+    expect(sent().at(-1)).toMatchObject({ html: '<p>About: Invoice?</p>', headers: { 'Auto-Submitted': 'auto-replied' } })
   })
 
   const arrivals = (told: (payload: unknown) => Promise<unknown>) => {

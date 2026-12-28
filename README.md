@@ -2,7 +2,7 @@
   <a href='https://opensend.sh'><img src='.github/logo.svg' alt='OpenSend' width='68'></a>
 </p>
 
-<p align='center'>OpenSend is an open source email platform: an API, an SDK, a command line and an MCP server for sending and receiving email, with a dashboard for templates, broadcasts, audiences and automations.</p>
+<p align='center'>OpenSend is an open source email platform: an API, an SDK, a command line and an MCP server for sending and receiving email, with a dashboard for inboxes, templates, broadcasts, audiences and automations.</p>
 
 <p align='center'>
   <a href='https://opensend.sh'><b>Website</b></a> •
@@ -12,7 +12,7 @@
 </p>
 
 <p align='center'>
-  <a href='https://opensend.sh'><img src='apps/web/public/share/home.png' alt='Email for developers, agents and marketing teams: email API, inbound, templates, broadcasts, audiences and automations' width='100%'></a>
+  <a href='https://opensend.sh'><img src='apps/web/public/share/home.png' alt='Email for developers, agents and marketing teams: email API, inboxes, templates, broadcasts, audiences and automations' width='100%'></a>
 </p>
 
 ## About
@@ -23,6 +23,7 @@ OpenSend sends and receives email for your app, your agents and your marketing t
 
 - **Sending**: one request sends an email, with attachments, a template, a time to send at and a key that makes a retry safe.
 - **Receiving**: mail sent to your domains is kept, and your code is told the moment it arrives.
+- **Inboxes**: an address such as `support@` that your team shares, with its mail in threads, labels, notes, drafts and an agent that sorts and writes answers for somebody to send.
 - **Templates**: design an email in the dashboard or write its HTML, give it variables, and send the version you published.
 - **Broadcasts**: one email for a whole audience, where each person gets their own copy, with their name and their own unsubscribe link.
 - **Audiences and contacts**: the people you write to, with topics and properties of your own.
@@ -145,10 +146,11 @@ A server with 1 vCPU, 1 GB of memory and 20 GB of disk is enough to start. With 
 | [Getting started](https://opensend.sh/docs) | [Sending email](https://opensend.sh/docs/sending) | [API reference](https://opensend.sh/docs/api) |
 | [Quickstarts](https://opensend.sh/docs/quickstarts) | [Receiving email](https://opensend.sh/docs/receiving) | [SDK](https://opensend.sh/docs/sdk) |
 | [Authentication](https://opensend.sh/docs/authentication) | [Templates](https://opensend.sh/docs/templates) | [Command line](https://opensend.sh/docs/cli) |
-| [Domains](https://opensend.sh/docs/domains) | [Broadcasts and audiences](https://opensend.sh/docs/broadcasts) | [MCP](https://opensend.sh/docs/mcp) |
-| [Sandbox](https://opensend.sh/docs/sandbox) | [Automations](https://opensend.sh/docs/automations) | [Webhooks](https://opensend.sh/docs/webhooks) |
-| [Errors](https://opensend.sh/docs/errors) | [Suppressions](https://opensend.sh/docs/suppressions) | [Migrate](https://opensend.sh/docs/migrate) |
-| [Limits](https://opensend.sh/docs/limits) | [Self-hosting](https://opensend.sh/docs/self-hosting) | [Connect other tools](https://opensend.sh/docs/connections) |
+| [Domains](https://opensend.sh/docs/domains) | [Inboxes](https://opensend.sh/docs/inboxes) | [MCP](https://opensend.sh/docs/mcp) |
+| [Sandbox](https://opensend.sh/docs/sandbox) | [Broadcasts and audiences](https://opensend.sh/docs/broadcasts) | [Webhooks](https://opensend.sh/docs/webhooks) |
+| [Errors](https://opensend.sh/docs/errors) | [Automations](https://opensend.sh/docs/automations) | [Migrate](https://opensend.sh/docs/migrate) |
+| [Limits](https://opensend.sh/docs/limits) | [Suppressions](https://opensend.sh/docs/suppressions) | [Connect other tools](https://opensend.sh/docs/connections) |
+| [Self-hosting](https://opensend.sh/docs/self-hosting) | [Coming from Resend](https://opensend.sh/docs/resend) | [Changelog](https://opensend.sh/changelog) |
 
 Every page of the site and the docs has a Markdown twin at its own address plus `.md`, and [llms.txt](https://opensend.sh/llms.txt) lists them for agents.
 

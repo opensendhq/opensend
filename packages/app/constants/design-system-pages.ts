@@ -196,7 +196,7 @@ export const DESIGN_SYSTEM_PAGES: DesignSystemPageEntry[] = [
     id: DESIGN_SYSTEM_PAGE_IDS.SELECTION,
     group: DESIGN_SYSTEM_GROUP_IDS.FORMS,
     title: 'Selection',
-    description: 'Checkboxes, radios, switches, sliders and toggles.',
+    description: 'Checkboxes, radios, switches, toggles and rows you can select.',
     icon: CheckSquare,
     blocks: [
       {
@@ -204,6 +204,14 @@ export const DESIGN_SYSTEM_PAGES: DesignSystemPageEntry[] = [
         Component: lazy(() =>
           import('@/components/design-system/pages/selection/design-system-selection').then((module) => ({
             default: module.DesignSystemSelection,
+          })),
+        ),
+      },
+      {
+        id: 'design-system-row-selection',
+        Component: lazy(() =>
+          import('@/components/design-system/pages/selection/design-system-row-selection').then((module) => ({
+            default: module.DesignSystemRowSelection,
           })),
         ),
       },

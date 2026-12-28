@@ -5,6 +5,7 @@ import {
   DASHBOARD_JSON_SCHEMA_PLAIN_KEYS,
   DASHBOARD_TOOL_BRIEF_SEPARATOR,
 } from '#api/constants/dashboard-json-schema'
+import { DASHBOARD_TOOL_ID_FIELDS, DASHBOARD_TOOL_SHORT_TEXT } from '#api/constants/dashboard-surfaces'
 import { methodSchemaOf } from '#api/lib/dashboard/catalog'
 import type { DashboardMethod } from '#api/types/interfaces/dashboard'
 import type {
@@ -87,6 +88,22 @@ const without = (
 ): DashboardJsonSchema | null =>
   Array.isArray(field.enum) ? { ...field, enum: field.enum.filter((entry) => entry !== value) } : null
 
+const leanField = (name: string, field: DashboardJsonSchema): DashboardJsonSchema => {
+  const { minLength: _shortest, maxLength: _longest, ...plain } = field
+  const description = DASHBOARD_TOOL_SHORT_TEXT[field.description ?? '']
+  return {
+    ...(DASHBOARD_TOOL_ID_FIELDS.test(name) ? plain : field),
+    ...(description ? { description } : {}),
+  }
+}
+
+const lean = (schema: DashboardJsonSchema): DashboardJsonSchema => ({
+  ...schema,
+  properties: Object.fromEntries(
+    Object.entries(schema.properties ?? {}).map(([name, field]) => [name, leanField(name, field)]),
+  ),
+})
+
 const holds = (input: unknown, path: string[], value: string | boolean): boolean => {
   if (Array.isArray(input)) return input.some((entry) => holds(entry, path, value))
   const [field, ...rest] = path
@@ -129,5 +146,5 @@ export const toolSchemaOf = (method: DashboardMethod): DashboardJsonSchema => {
     (schema, [path, shape]) => changedAt(schema, pathOf(path), (field) => briefOf(field, shape)),
     reworded,
   )
-  return flattened(brief) as DashboardJsonSchema
+  return flattened(lean(brief)) as DashboardJsonSchema
 }

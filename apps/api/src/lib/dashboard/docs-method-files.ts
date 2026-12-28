@@ -49,8 +49,19 @@ const samplesText = (methods: DashboardDocsMethod[]): string =>
   ].join('\n')
 
 const methodText = (method: DashboardDocsMethod): string => {
-  const { call, scope, tool, command, sdk, signedIn, namespace, input, output } = method
-  const rest = pretty({ call, scope, tool, command, sdk, signedIn, namespace, input, output })
+  const { call, scope, alsoNeeds, tool, command, sdk, signedIn, namespace, input, output } = method
+  const rest = pretty({
+    call,
+    scope,
+    alsoNeeds,
+    tool,
+    command,
+    sdk,
+    signedIn,
+    namespace,
+    input,
+    output,
+  })
   return `{\n${DASHBOARD_DOCS_STEP}...${sampleNameOf(method.name)},\n${rest.slice(DASHBOARD_DOCS_OBJECT_START.length)}`
 }
 

@@ -12,6 +12,7 @@ import { m } from '@repo/messages/paraglide/messages'
 
 export const DASHBOARD_IMPORT_LABELS: Record<DashboardImportResource, () => string> = {
   [DASHBOARD_IMPORT_RESOURCES.DOMAINS]: () => m['dashboard.import.labels.domains'](),
+  [DASHBOARD_IMPORT_RESOURCES.INBOXES]: () => m['dashboard.import.labels.inboxes'](),
   [DASHBOARD_IMPORT_RESOURCES.SUPPRESSIONS]: () => m['dashboard.import.labels.suppressions'](),
   [DASHBOARD_IMPORT_RESOURCES.AUDIENCES]: () => m['dashboard.import.labels.audiences'](),
   [DASHBOARD_IMPORT_RESOURCES.CONTACTS]: () => m['dashboard.import.labels.contacts'](),

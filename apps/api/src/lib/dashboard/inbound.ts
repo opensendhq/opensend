@@ -21,9 +21,11 @@ import {
   byId,
   dashboardId,
   dashboardTime,
+  emailThreadId,
   listOf,
   pageInput,
   removedView,
+  senderCheckField,
   windowInput,
 } from '#api/lib/dashboard/schemas'
 import type {
@@ -42,6 +44,8 @@ import {
   inboundFilesOf,
   inboundFilesRemoved,
 } from '#api/lib/dashboard/inbound-files'
+import { emailUnjoined } from '#api/lib/dashboard/inbox-remove'
+import { threadIdOfEmail } from '#api/lib/dashboard/inbox-rows'
 import { isoOf, pageOf, removedOf } from '#api/lib/dashboard/page'
 import { forbidden, notFound } from '#api/lib/dashboard/errors'
 import { letterOpened } from '#api/lib/dashboard/secret-letters'
@@ -111,6 +115,7 @@ export const inboundSummary = z.object({
   subject: z.string().describe('The subject line.'),
   domain: z.string().describe('The domain of yours that received it.'),
   spam: z.boolean().describe('Whether it was judged to be spam.'),
+  senderCheck: senderCheckField,
   size: z.number().int().nonnegative().describe('The size of the whole message in bytes.'),
   attachments: z.number().int().nonnegative().describe('How many files were attached.'),
   files: z
@@ -130,6 +135,10 @@ export const inboundView = inboundSummary.extend({
       `Why \`text\` and \`html\` are both \`null\`, in words. Either the storage of the plan was full when it arrived, and the sender, the recipient, the subject and the files are kept as always. Or it is an email from ${PRODUCT_NAME} with a secret in it, such as a sign-in code: its subject is masked, and only the person it was sent to can read it, signed in to the dashboard. \`null\` when the message was kept.`,
     ),
   messageId: z.string().describe('The `Message-ID` header of the message.'),
+})
+
+export const inboundDetailView = inboundView.extend({
+  threadId: emailThreadId,
 })
 
 export const inboundAttachmentInput = byId.extend({
@@ -176,6 +185,7 @@ const inboundSummaryOf = (
   subject: row.subject,
   domain: row.domain,
   spam: row.spam,
+  senderCheck: row.senderCheck ?? null,
   size: row.size,
   attachments: row.attachments.length,
   files: inboundFilesOf(row).map((file) => inboundFileViewOf(file, now)),
@@ -207,7 +217,7 @@ const inboundAttachmentViewOf = async (
   }
 }
 
-const refuseSandbox = (context: DashboardContext): void => {
+export const refuseSandbox = (context: DashboardContext): void => {
   if (context.actor.mode === DASHBOARD_MODES.TEST) throw forbidden()
 }
 
@@ -243,11 +253,13 @@ const fileOf = (row: DashboardInboundRow, id: string): DashboardInboundFile => {
   return file
 }
 
-export const getInbound = async (context: DashboardContext, input: z.output<typeof byId>) =>
-  inboundViewOf(
-    await letterOpened(context, await inboundRowOf(context, input.id)),
-    context.ports.now(),
-  )
+export const getInbound = async (context: DashboardContext, input: z.output<typeof byId>) => {
+  const [row, threadId] = await Promise.all([
+    inboundRowOf(context, input.id),
+    threadIdOfEmail(context, input.id),
+  ])
+  return { ...inboundViewOf(await letterOpened(context, row), context.ports.now()), threadId }
+}
 
 export const listAttachments = async (context: DashboardContext, input: z.output<typeof byId>) => {
   const row = await inboundRowOf(context, input.id)
@@ -282,8 +294,10 @@ export const updateInbound = async (
 }
 
 export const removeInbound = async (context: DashboardContext, input: z.output<typeof byId>) => {
+  const { store, ports } = context
   const row = await inboundRowOf(context, input.id)
-  await inboundEmailRemoved(context.store, context.ports, row)
+  await emailUnjoined(store, ports, row.workspaceId, row.id)
+  await inboundEmailRemoved(store, ports, row)
   return removedOf(DASHBOARD_OBJECTS.INBOUND_EMAIL, row.id)
 }
 
@@ -314,7 +328,7 @@ export const inboundGet = defineDashboardMethod({
   scope: DASHBOARD_SCOPES.EMAILS_READ,
   http: { method: DASHBOARD_HTTP_METHODS.GET, path: API_PATHS.DASHBOARD_INBOUND_EMAIL },
   input: byId,
-  output: inboundView,
+  output: inboundDetailView,
   sample: { id: DASHBOARD_INBOUND_SAMPLE_ID },
   run: getInbound,
 })

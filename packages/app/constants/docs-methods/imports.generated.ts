@@ -12,6 +12,7 @@ export const DOCS_METHODS_IMPORTS: DashboardDocsMethod[] = [
     ...DOCS_SAMPLE_IMPORTS_INSPECT,
     "call": "inspect",
     "scope": "imports:write",
+    "alsoNeeds": null,
     "tool": "imports_inspect",
     "command": "opensend imports inspect",
     "sdk": true,
@@ -79,7 +80,8 @@ export const DOCS_METHODS_IMPORTS: DashboardDocsMethod[] = [
           "topics",
           "contact_properties",
           "automations",
-          "events"
+          "events",
+          "inboxes"
         ]
       },
       {
@@ -116,6 +118,7 @@ export const DOCS_METHODS_IMPORTS: DashboardDocsMethod[] = [
     ...DOCS_SAMPLE_IMPORTS_CREATE,
     "call": "create",
     "scope": "imports:write",
+    "alsoNeeds": null,
     "tool": "imports_create",
     "command": "opensend imports create",
     "sdk": true,
@@ -144,7 +147,7 @@ export const DOCS_METHODS_IMPORTS: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "string[]",
         "required": false,
-        "description": "What to bring over: any of `domains`, `suppressions`, `audiences`, `contacts`, `contact_properties`, `topics`, `templates`, `broadcasts`, `webhooks`, `events`, `automations` and `api_keys`. Without it, all of them.",
+        "description": "What to bring over: any of `domains`, `inboxes`, `suppressions`, `audiences`, `contacts`, `contact_properties`, `topics`, `templates`, `broadcasts`, `webhooks`, `events`, `automations` and `api_keys`. Without it, all of them.",
         "values": [
           "domains",
           "suppressions",
@@ -157,7 +160,8 @@ export const DOCS_METHODS_IMPORTS: DashboardDocsMethod[] = [
           "topics",
           "contact_properties",
           "automations",
-          "events"
+          "events",
+          "inboxes"
         ]
       }
     ],
@@ -218,7 +222,8 @@ export const DOCS_METHODS_IMPORTS: DashboardDocsMethod[] = [
           "topics",
           "contact_properties",
           "automations",
-          "events"
+          "events",
+          "inboxes"
         ]
       },
       {
@@ -239,7 +244,8 @@ export const DOCS_METHODS_IMPORTS: DashboardDocsMethod[] = [
           "topics",
           "contact_properties",
           "automations",
-          "events"
+          "events",
+          "inboxes"
         ]
       },
       {
@@ -254,7 +260,7 @@ export const DOCS_METHODS_IMPORTS: DashboardDocsMethod[] = [
         "depth": 1,
         "type": "string",
         "required": true,
-        "description": "What was read: `domains`, `suppressions`, `audiences`, `contacts`, `contact_properties`, `topics`, `templates`, `broadcasts`, `webhooks`, `events`, `automations` or `api_keys`.",
+        "description": "What was read: `domains`, `inboxes`, `suppressions`, `audiences`, `contacts`, `contact_properties`, `topics`, `templates`, `broadcasts`, `webhooks`, `events`, `automations` or `api_keys`.",
         "values": [
           "domains",
           "suppressions",
@@ -267,7 +273,8 @@ export const DOCS_METHODS_IMPORTS: DashboardDocsMethod[] = [
           "topics",
           "contact_properties",
           "automations",
-          "events"
+          "events",
+          "inboxes"
         ]
       },
       {
@@ -353,6 +360,7 @@ export const DOCS_METHODS_IMPORTS: DashboardDocsMethod[] = [
     ...DOCS_SAMPLE_IMPORTS_GET,
     "call": "get",
     "scope": "imports:read",
+    "alsoNeeds": null,
     "tool": "imports_get",
     "command": "opensend imports get",
     "sdk": true,
@@ -425,7 +433,8 @@ export const DOCS_METHODS_IMPORTS: DashboardDocsMethod[] = [
           "topics",
           "contact_properties",
           "automations",
-          "events"
+          "events",
+          "inboxes"
         ]
       },
       {
@@ -446,7 +455,8 @@ export const DOCS_METHODS_IMPORTS: DashboardDocsMethod[] = [
           "topics",
           "contact_properties",
           "automations",
-          "events"
+          "events",
+          "inboxes"
         ]
       },
       {
@@ -461,7 +471,7 @@ export const DOCS_METHODS_IMPORTS: DashboardDocsMethod[] = [
         "depth": 1,
         "type": "string",
         "required": true,
-        "description": "What was read: `domains`, `suppressions`, `audiences`, `contacts`, `contact_properties`, `topics`, `templates`, `broadcasts`, `webhooks`, `events`, `automations` or `api_keys`.",
+        "description": "What was read: `domains`, `inboxes`, `suppressions`, `audiences`, `contacts`, `contact_properties`, `topics`, `templates`, `broadcasts`, `webhooks`, `events`, `automations` or `api_keys`.",
         "values": [
           "domains",
           "suppressions",
@@ -474,7 +484,8 @@ export const DOCS_METHODS_IMPORTS: DashboardDocsMethod[] = [
           "topics",
           "contact_properties",
           "automations",
-          "events"
+          "events",
+          "inboxes"
         ]
       },
       {
@@ -560,6 +571,7 @@ export const DOCS_METHODS_IMPORTS: DashboardDocsMethod[] = [
     ...DOCS_SAMPLE_IMPORTS_LIST,
     "call": "list",
     "scope": "imports:read",
+    "alsoNeeds": null,
     "tool": "imports_list",
     "command": "opensend imports list",
     "sdk": true,
@@ -691,7 +703,8 @@ export const DOCS_METHODS_IMPORTS: DashboardDocsMethod[] = [
           "topics",
           "contact_properties",
           "automations",
-          "events"
+          "events",
+          "inboxes"
         ]
       },
       {
@@ -712,7 +725,8 @@ export const DOCS_METHODS_IMPORTS: DashboardDocsMethod[] = [
           "topics",
           "contact_properties",
           "automations",
-          "events"
+          "events",
+          "inboxes"
         ]
       },
       {
@@ -727,7 +741,7 @@ export const DOCS_METHODS_IMPORTS: DashboardDocsMethod[] = [
         "depth": 2,
         "type": "string",
         "required": true,
-        "description": "What was read: `domains`, `suppressions`, `audiences`, `contacts`, `contact_properties`, `topics`, `templates`, `broadcasts`, `webhooks`, `events`, `automations` or `api_keys`.",
+        "description": "What was read: `domains`, `inboxes`, `suppressions`, `audiences`, `contacts`, `contact_properties`, `topics`, `templates`, `broadcasts`, `webhooks`, `events`, `automations` or `api_keys`.",
         "values": [
           "domains",
           "suppressions",
@@ -740,7 +754,8 @@ export const DOCS_METHODS_IMPORTS: DashboardDocsMethod[] = [
           "topics",
           "contact_properties",
           "automations",
-          "events"
+          "events",
+          "inboxes"
         ]
       },
       {
@@ -840,6 +855,7 @@ export const DOCS_METHODS_IMPORTS: DashboardDocsMethod[] = [
     ...DOCS_SAMPLE_IMPORTS_CANCEL,
     "call": "cancel",
     "scope": "imports:write",
+    "alsoNeeds": null,
     "tool": "imports_cancel",
     "command": "opensend imports cancel",
     "sdk": true,
@@ -912,7 +928,8 @@ export const DOCS_METHODS_IMPORTS: DashboardDocsMethod[] = [
           "topics",
           "contact_properties",
           "automations",
-          "events"
+          "events",
+          "inboxes"
         ]
       },
       {
@@ -933,7 +950,8 @@ export const DOCS_METHODS_IMPORTS: DashboardDocsMethod[] = [
           "topics",
           "contact_properties",
           "automations",
-          "events"
+          "events",
+          "inboxes"
         ]
       },
       {
@@ -948,7 +966,7 @@ export const DOCS_METHODS_IMPORTS: DashboardDocsMethod[] = [
         "depth": 1,
         "type": "string",
         "required": true,
-        "description": "What was read: `domains`, `suppressions`, `audiences`, `contacts`, `contact_properties`, `topics`, `templates`, `broadcasts`, `webhooks`, `events`, `automations` or `api_keys`.",
+        "description": "What was read: `domains`, `inboxes`, `suppressions`, `audiences`, `contacts`, `contact_properties`, `topics`, `templates`, `broadcasts`, `webhooks`, `events`, `automations` or `api_keys`.",
         "values": [
           "domains",
           "suppressions",
@@ -961,7 +979,8 @@ export const DOCS_METHODS_IMPORTS: DashboardDocsMethod[] = [
           "topics",
           "contact_properties",
           "automations",
-          "events"
+          "events",
+          "inboxes"
         ]
       },
       {

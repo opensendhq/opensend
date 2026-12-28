@@ -1,4 +1,9 @@
+import {
+  SITE_CHANGELOG_INBOX_DOCS,
+  SITE_CHANGELOG_INBOX_EVENT_COUNT,
+} from '@/constants/site-changelog-inboxes'
 import { SITE_CHANGELOG_AREAS, SITE_CHANGELOG_KINDS } from '@/constants/site-changelog-sets'
+import { SITE_SELF_HOST_ENV } from '@/constants/site-self-host-env'
 import {
   SITE_SERVER_FIRST_VERSION,
   SITE_SERVER_OPEN_EMAIL_VERSION,
@@ -50,6 +55,46 @@ export const SITE_CHANGELOG_SERVER: SiteChangelogRelease[] = [
     title: () => m['site.changelog.releases.server050Title'](),
     summary: () => m['site.changelog.releases.server050Summary'](),
     changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.platformInboxesLead'](),
+        line: () => m['site.changelog.notes.platformInboxesLine'](),
+        to: SITE_CHANGELOG_INBOX_DOCS,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.AGENTS,
+        lead: () => m['site.changelog.notes.platformInboxAgentLead'](),
+        line: () =>
+          m['site.changelog.notes.serverInboxAgentLine']({
+            key: SITE_SELF_HOST_ENV.OPEN_ROUTER_API_KEY,
+          }),
+        to: SITE_CHANGELOG_INBOX_DOCS,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () =>
+          m['site.changelog.notes.inboxEventsLead']({ count: SITE_CHANGELOG_INBOX_EVENT_COUNT }),
+        line: () => m['site.changelog.notes.platformInboxEventsLine'](),
+        to: docs('webhooks'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.platformInboxResendLead'](),
+        line: () =>
+          m['site.changelog.notes.platformInboxResendLine']({ path: API_PATHS.DASHBOARD_RESEND }),
+        to: docs('resend'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.answersJoinLead'](),
+        line: () => m['site.changelog.notes.serverAnswersJoinLine']({ platform: APP_NAME }),
+        to: docs('receiving'),
+      },
       {
         kind: SITE_CHANGELOG_KINDS.IMPROVED,
         area: SITE_CHANGELOG_AREAS.HOSTING,

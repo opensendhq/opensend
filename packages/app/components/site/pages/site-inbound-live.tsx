@@ -1,11 +1,8 @@
 import { SiteWindow } from '@/components/site/site-window'
 import { DASHBOARD_RECEIVED_COLUMNS } from '@/constants/dashboard'
 import { HOMEPAGE_LIVE_STATUS } from '@/constants/homepage'
-import {
-  SITE_INBOUND_AGES,
-  SITE_INBOUND_MAILS,
-  SITE_INBOUND_ROW_MS,
-} from '@/constants/site-inbound'
+import { SITE_INBOUND_MAILS, SITE_INBOUND_ROW_MS } from '@/constants/site-inbound'
+import { SITE_INBOUND_AGES } from '@/constants/site-inbound-mail'
 import { TrayArrowDown } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
 import { DataTable } from '@repo/ui/components/data-table'

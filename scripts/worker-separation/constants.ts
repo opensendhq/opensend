@@ -180,7 +180,7 @@ export const SEPARATION_SHARED_WITH_ADMIN: SeparationSharedFile[] = [
     reason: 'the client of the mail platform, which sends the admin sign-in code',
   },
   {
-    file: 'apps/api/src/lib/dashboard/platform-send.ts',
+    file: 'apps/api/src/lib/dashboard/platform-mail.ts',
     reason: 'platformMail, the one way the mail of the product leaves, with the support address to reply to',
   },
   {
@@ -2243,7 +2243,7 @@ export const SEPARATION_PINNED: SeparationPinned = {
     'apps/api/src/lib/dashboard/design-rules.ts',
     'apps/api/src/lib/dashboard/slots.ts',
     'apps/api/src/lib/dashboard/platform.ts',
-    'apps/api/src/lib/dashboard/platform-send.ts',
+    'apps/api/src/lib/dashboard/platform-mail.ts',
     'apps/api/src/lib/dashboard/sender.ts',
     'apps/api/src/lib/client-network.ts',
     'apps/api/src/lib/dashboard/errors.ts',

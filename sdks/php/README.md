@@ -5,8 +5,8 @@
 # opensend/sdk
 
 The PHP SDK of OpenSend, the open source email platform: send and receive email, and manage
-broadcasts, contacts, templates, automations and webhooks from PHP 8.2 or newer. It installs no
-other package: it needs only the `curl` and `json` extensions, which PHP ships.
+inboxes, broadcasts, contacts, templates, automations and webhooks from PHP 8.2 or newer.
+It installs no other package: it needs only the `curl` and `json` extensions, which PHP ships.
 
 It runs on a server, where your API key stays out of reach of the people who open your pages.
 
@@ -113,8 +113,9 @@ the other way round. The address must be `https`, or plain `http` on this comput
   as an ISO 8601 date, and an empty JSON object is written `(object) []`.
 - A method whose address holds an id takes the id first: `$opensend->emails->get('em_...')`, or
   `$opensend->runs->get('run_...', ['automationId' => 'auto_...'])` when it needs more.
-- `emails->send`, `emails->batch` and `events->send` also take `idempotencyKey:`: a repeat with
-  the same key answers with the first result and sends nothing twice.
+- `emails->send`, `emails->batch`, `events->send`, `threads->reply`, `threads->forward`,
+  `drafts->create` and `drafts->send` also take `idempotencyKey:`: a repeat with the same key
+  answers with the first result and does nothing twice.
 - Each call is one request, and it is sent again only when you turn retries on (see Retries): `$opensend->emails->send` is
   `POST /v1/emails`. The docs show every method over REST, in every SDK, as a
   command and as an MCP tool.

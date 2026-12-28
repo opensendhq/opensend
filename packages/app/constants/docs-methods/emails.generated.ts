@@ -13,6 +13,7 @@ export const DOCS_METHODS_EMAILS: DashboardDocsMethod[] = [
     ...DOCS_SAMPLE_EMAILS_SEND,
     "call": "send",
     "scope": "emails:send",
+    "alsoNeeds": null,
     "tool": "emails_send",
     "command": "opensend emails send",
     "sdk": true,
@@ -84,7 +85,7 @@ export const DOCS_METHODS_EMAILS: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "Record<string, string>",
         "required": false,
-        "description": "Extra headers for the message, by name. Up to 20, and not the ones the platform writes itself. `In-Reply-To` and `References` join the email to the one it answers. The platform our cloud sends through does not take those two yet, so there the email goes out without them."
+        "description": "Extra headers for the message, by name. Up to 20, and not the ones the platform writes itself. `In-Reply-To` and `References` join the email to the one it answers."
       },
       {
         "path": "tags",
@@ -445,6 +446,7 @@ export const DOCS_METHODS_EMAILS: DashboardDocsMethod[] = [
     ...DOCS_SAMPLE_EMAILS_BATCH,
     "call": "batch",
     "scope": "emails:send",
+    "alsoNeeds": null,
     "tool": "emails_batch",
     "command": "opensend emails batch",
     "sdk": true,
@@ -523,7 +525,7 @@ export const DOCS_METHODS_EMAILS: DashboardDocsMethod[] = [
         "depth": 1,
         "type": "Record<string, string>",
         "required": false,
-        "description": "Extra headers for the message, by name. Up to 20, and not the ones the platform writes itself. `In-Reply-To` and `References` join the email to the one it answers. The platform our cloud sends through does not take those two yet, so there the email goes out without them."
+        "description": "Extra headers for the message, by name. Up to 20, and not the ones the platform writes itself. `In-Reply-To` and `References` join the email to the one it answers."
       },
       {
         "path": "emails[].tags",
@@ -682,6 +684,7 @@ export const DOCS_METHODS_EMAILS: DashboardDocsMethod[] = [
     ...DOCS_SAMPLE_EMAILS_UPDATE,
     "call": "update",
     "scope": "emails:send",
+    "alsoNeeds": null,
     "tool": "emails_update",
     "command": "opensend emails update",
     "sdk": true,
@@ -965,6 +968,7 @@ export const DOCS_METHODS_EMAILS: DashboardDocsMethod[] = [
     ...DOCS_SAMPLE_EMAILS_CANCEL,
     "call": "cancel",
     "scope": "emails:send",
+    "alsoNeeds": null,
     "tool": "emails_cancel",
     "command": "opensend emails cancel",
     "sdk": true,
@@ -1241,6 +1245,7 @@ export const DOCS_METHODS_EMAILS: DashboardDocsMethod[] = [
     ...DOCS_SAMPLE_EMAILS_GET,
     "call": "get",
     "scope": "emails:read",
+    "alsoNeeds": null,
     "tool": "emails_get",
     "command": "opensend emails get",
     "sdk": true,
@@ -1510,6 +1515,13 @@ export const DOCS_METHODS_EMAILS: DashboardDocsMethod[] = [
         "type": "string",
         "required": true,
         "description": "More about it, such as the reason for a bounce. Often empty."
+      },
+      {
+        "path": "threadId",
+        "depth": 0,
+        "type": "string | null",
+        "required": true,
+        "description": "The id of the thread the email is in, or `null` when no inbox has it."
       }
     ]
   },
@@ -1517,6 +1529,7 @@ export const DOCS_METHODS_EMAILS: DashboardDocsMethod[] = [
     ...DOCS_SAMPLE_EMAILS_LIST,
     "call": "list",
     "scope": "emails:read",
+    "alsoNeeds": null,
     "tool": "emails_list",
     "command": "opensend emails list",
     "sdk": true,

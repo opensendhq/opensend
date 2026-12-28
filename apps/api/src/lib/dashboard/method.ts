@@ -19,6 +19,7 @@ import type {
   DashboardMethod,
   DashboardMethodSpec,
 } from '#api/types/interfaces/dashboard'
+import type { DashboardScope } from '#api/types/types/dashboard-sets'
 import type { z, ZodTypeAny } from 'zod'
 
 export const defineDashboardMethod = <Input extends ZodTypeAny, Output extends ZodTypeAny>(
@@ -32,12 +33,17 @@ export const defineDashboardMethod = <Input extends ZodTypeAny, Output extends Z
       : DASHBOARD_METHOD_KINDS.MUTATION,
 })
 
+export const permits = (
+  scopes: readonly DashboardScope[],
+  { scope, alsoNeeds }: Pick<DashboardMethod, 'scope' | 'alsoNeeds'>,
+): boolean => scopes.includes(scope) && (alsoNeeds === undefined || scopes.includes(alsoNeeds))
+
 export const checkedInput = <Input extends ZodTypeAny, Output extends ZodTypeAny>(
   method: DashboardMethod<Input, Output>,
   context: DashboardContext,
   raw: unknown,
 ): z.output<Input> => {
-  if (!context.actor.scopes.includes(method.scope)) {
+  if (!permits(context.actor.scopes, listedMethod(method))) {
     throw context.actor.locked ? refusedWith(context.actor.locked) : forbidden()
   }
   const input = method.input.safeParse(raw ?? {})

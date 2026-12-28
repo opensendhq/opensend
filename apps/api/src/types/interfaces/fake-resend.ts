@@ -6,6 +6,9 @@ import type {
   ResendContactWire,
   ResendDomainWire,
   ResendEventWire,
+  ResendInboxAgentWire,
+  ResendInboxLabelWire,
+  ResendInboxWire,
   ResendNamedWire,
   ResendPropertyWire,
   ResendSuppressionWire,
@@ -27,6 +30,11 @@ export interface FakeResendContact extends ResendContactWire {
   topics?: Record<string, string>
 }
 
+export interface FakeResendInbox extends ResendInboxWire {
+  labels: ResendInboxLabelWire[]
+  agent: ResendInboxAgentWire
+}
+
 export interface FakeResendAccount {
   apiKeys: ResendApiKeyWire[]
   domains: ResendDomainWire[]
@@ -40,6 +48,7 @@ export interface FakeResendAccount {
   contactProperties: ResendPropertyWire[]
   automations: ResendAutomationWire[]
   events: ResendEventWire[]
+  inboxes: FakeResendInbox[]
 }
 
 export interface FakeResendState {

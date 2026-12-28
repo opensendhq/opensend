@@ -2,6 +2,7 @@ import { DASHBOARD_SEARCH_FIELDS, DASHBOARD_STORE_KINDS } from '#api/constants/d
 import { DASHBOARD_HOUSEKEEPING } from '#api/constants/dashboard-emails'
 import { DASHBOARD_COLLECTIONS } from '#api/constants/dashboard-sets'
 import {
+  DASHBOARD_MOVING_COLLECTIONS,
   DASHBOARD_SQL,
   DASHBOARD_SQL_BATCH,
   DASHBOARD_SQL_FIELD,
@@ -36,6 +37,9 @@ import type {
   DashboardPage,
   DashboardQuery,
   DashboardRow,
+  DashboardRowCount,
+  DashboardRowMatch,
+  DashboardRowNewest,
   DashboardSeed,
   DashboardSqlAsked,
   DashboardSqlChange,
@@ -65,7 +69,28 @@ const pathOf = (field: string): string => {
 
 const fieldSql = (field: string): string => `json_extract(data, ${pathOf(field)}) = ?`
 
-const matchOf = (collection: DashboardCollection, query: DashboardQuery): DashboardSqlClause => {
+const amongSql = (field: string): string =>
+  `json_extract(data, ${pathOf(field)}) IN ${DASHBOARD_SQL.LISTED}`
+
+const holdingSql = (field: string): string =>
+  `EXISTS (SELECT 1 FROM json_each(data, ${pathOf(field)}) AS part WHERE part.value IN ${DASHBOARD_SQL.LISTED})`
+
+const containingSql = (field: string): string =>
+  `EXISTS (SELECT 1 FROM json_each(?) AS part WHERE instr(json_extract(data, ${pathOf(field)}), part.value) > 0)`
+
+const listedClauses = (
+  lists: Record<string, readonly string[]> | undefined,
+  sql: (field: string) => string,
+): DashboardSqlClause[] =>
+  Object.entries(lists ?? {}).map(([field, values]) => ({
+    sql: sql(field),
+    values: [JSON.stringify(values)],
+  }))
+
+const matchOf = (
+  collection: DashboardCollection,
+  query: DashboardRowMatch,
+): DashboardSqlClause => {
   const parts = [DASHBOARD_SQL.SCOPE]
   const values: unknown[] = [collection, query.workspaceId]
   if (query.since !== undefined) {
@@ -84,6 +109,37 @@ const matchOf = (collection: DashboardCollection, query: DashboardQuery): Dashbo
   if (search) {
     parts.push(DASHBOARD_SQL.SEARCH)
     values.push(search)
+  }
+  const { words, linked, either } = query
+  if (words && words.all.length > 0) {
+    parts.push(DASHBOARD_SQL.EVERY_WORD)
+    values.push(JSON.stringify(words.all))
+  }
+  if (words && words.none.length > 0) {
+    parts.push(DASHBOARD_SQL.NO_WORD)
+    values.push(JSON.stringify(words.none))
+  }
+  const listed = [
+    ...listedClauses(query.among, amongSql),
+    ...listedClauses(query.holding, holdingSql),
+    ...listedClauses(query.containing, containingSql),
+  ]
+  for (const clause of listed) {
+    parts.push(clause.sql)
+    values.push(...clause.values)
+  }
+  if (linked) {
+    const inner = matchOf(linked.collection, linked.match)
+    parts.push(
+      `${DASHBOARD_SQL.LINKED}${inner.sql}${DASHBOARD_SQL.AND}json_extract(data, ${pathOf(linked.field)})${DASHBOARD_SQL.LINKED_TO}`,
+    )
+    values.push(...inner.values)
+  }
+  if (either) {
+    const ways = either.map((way) => matchOf(collection, way))
+    const sql = ways.map((way) => `(${way.sql})`).join(DASHBOARD_SQL.OR)
+    parts.push(`(${sql || DASHBOARD_SQL.NEVER})`)
+    values.push(...ways.flatMap((way) => way.values))
   }
   return { sql: parts.join(DASHBOARD_SQL.AND), values }
 }
@@ -211,14 +267,17 @@ const rawStore = (db: DashboardSqlDatabase): DashboardStore => {
   ): DashboardSqlChange => {
     const holds = holdsOf({ at: row.updatedAt, when })
     const texts = rowTextsOf(collection, row)
+    const moves = DASHBOARD_MOVING_COLLECTIONS.includes(collection)
+    const sql = moves ? DASHBOARD_SQL.REPLACE_MOVED : DASHBOARD_SQL.REPLACE
     return {
       workspaceId: row.workspaceId,
       id: row.id,
       payer: payerOf(collection, row),
       heavy: textsAreHeavy(texts),
       statement: db
-        .prepare(`${DASHBOARD_SQL.REPLACE}${holds.sql}${DASHBOARD_SQL.RETURNING_TOTAL}`)
+        .prepare(`${sql}${holds.sql}${DASHBOARD_SQL.RETURNING_TOTAL}`)
         .bind(
+          ...(moves ? [row.createdAt] : []),
           row.updatedAt,
           texts.search,
           texts.data,
@@ -317,6 +376,28 @@ const rawStore = (db: DashboardSqlDatabase): DashboardStore => {
     async rows<Name extends DashboardCollection>(collection: Name, query: DashboardQuery) {
       const { statement, rowsIn } = asked(collection, query)
       return rowsIn(await statement.all<DashboardSqlRecord>())
+    },
+    async counts(collection: DashboardCollection, field: string, query: DashboardRowMatch) {
+      const match = matchOf(collection, query)
+      const { results } = await db
+        .prepare(
+          `${DASHBOARD_SQL.EACH}${pathOf(field)}${DASHBOARD_SQL.EACH_COUNT}${match.sql}${DASHBOARD_SQL.EACH_COUNTED}`,
+        )
+        .bind(...match.values)
+        .all<DashboardRowCount>()
+      return results.flatMap(({ value, total }) =>
+        typeof value === 'string' ? [{ value, total }] : [],
+      )
+    },
+    async newest(collection: DashboardCollection, field: string, query: DashboardRowMatch) {
+      const match = matchOf(collection, query)
+      const { results } = await db
+        .prepare(
+          `${DASHBOARD_SQL.EACH}${pathOf(field)}${DASHBOARD_SQL.EACH_NEWEST}${match.sql}${DASHBOARD_SQL.EACH_LATEST}`,
+        )
+        .bind(...match.values)
+        .all<DashboardRowNewest>()
+      return results.flatMap(({ value, id }) => (typeof value === 'string' ? [{ value, id }] : []))
     },
     get: one,
     recent: one,
@@ -573,6 +654,14 @@ const rawStore = (db: DashboardSqlDatabase): DashboardStore => {
         .run()
       return changesOf(result)
     },
+    async removeWhere(collection: DashboardCollection, query: DashboardRowMatch) {
+      const match = matchOf(collection, query)
+      const result = await db
+        .prepare(`${DASHBOARD_SQL.REMOVE_WHERE}${match.sql}`)
+        .bind(...match.values)
+        .run()
+      return changesOf(result)
+    },
   }
 }
 
@@ -658,6 +747,14 @@ export const d1DashboardStore = (
     rows: async (collection, query) => {
       await prepared()
       return raw.rows(collection, query)
+    },
+    counts: async (collection, field, match) => {
+      await prepared()
+      return raw.counts(collection, field, match)
+    },
+    newest: async (collection, field, match) => {
+      await prepared()
+      return raw.newest(collection, field, match)
     },
     getMany: async (collection, workspaceId, ids) => {
       await prepared()
@@ -761,6 +858,12 @@ export const d1DashboardStore = (
     removeMatching: async (collection, field, value) => {
       await prepared()
       const removed = await raw.removeMatching(collection, field, value)
+      if (isKept(collection)) kept.forget()
+      return removed
+    },
+    removeWhere: async (collection, match) => {
+      await prepared()
+      const removed = await raw.removeWhere(collection, match)
       if (isKept(collection)) kept.forget()
       return removed
     },

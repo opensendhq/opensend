@@ -1,7 +1,7 @@
 import {
   HOMEPAGE_CONSOLE_DESCRIPTIONS,
-  HOMEPAGE_CONSOLE_DOMAIN,
   HOMEPAGE_CONSOLE_SCREENS,
+  HOMEPAGE_CONSOLE_TITLES,
   HOMEPAGE_CONSOLE_VIEWS,
   HOMEPAGE_DOMAIN_HISTORY,
   HOMEPAGE_EMAIL_COLUMNS,
@@ -17,7 +17,10 @@ import {
 import { HomepageConsoleMetrics } from '@/components/homepage/homepage-console-metrics'
 import { DASHBOARD_SCREENS, DESIGN_SYSTEM_SHELL_DEMO_NAV } from '@/constants/dashboard'
 import { DASHBOARD_TEMPLATE_COLUMNS } from '@/constants/dashboard-template-lists'
+import { DASHBOARD_THREAD_COLUMNS, dashboardThreadsEmpty } from '@/constants/dashboard-thread-lists'
+import { siteInboxesThreads } from '@/lib/site-inboxes'
 import type { HomepageConsolePreviewProps } from '@/types/interfaces/homepage'
+import { DASHBOARD_INBOX_FOLDERS } from '@repo/api/constants/dashboard-inboxes'
 import { ShellSidebar } from '@repo/ui/components/shell/shell-sidebar'
 import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
@@ -37,10 +40,7 @@ import { useMemo } from 'react'
 export function HomepageConsolePreview({ view, frameless = false }: HomepageConsolePreviewProps) {
   const designSystemShellDemoNav = useMemo(() => DESIGN_SYSTEM_SHELL_DEMO_NAV(), [])
   const screen = HOMEPAGE_CONSOLE_SCREENS[view]
-  const title =
-    view === HOMEPAGE_CONSOLE_VIEWS.DOMAINS
-      ? HOMEPAGE_CONSOLE_DOMAIN
-      : DASHBOARD_PAGE_TITLES[screen]?.()
+  const title = HOMEPAGE_CONSOLE_TITLES[view] ?? DASHBOARD_PAGE_TITLES[screen]?.()
 
   return (
     <div
@@ -83,6 +83,14 @@ export function HomepageConsolePreview({ view, frameless = false }: HomepageCons
                   columns={HOMEPAGE_EMAIL_COLUMNS()}
                   itemKey={(row) => row.id}
                   empty={{ title: m['homepage.console.emailsEmpty']() }}
+                />
+              ) : null}
+              {view === HOMEPAGE_CONSOLE_VIEWS.INBOXES ? (
+                <DataTable
+                  items={siteInboxesThreads()}
+                  columns={DASHBOARD_THREAD_COLUMNS()}
+                  itemKey={(row) => row.id}
+                  empty={dashboardThreadsEmpty(false, DASHBOARD_INBOX_FOLDERS.INBOX)}
                 />
               ) : null}
               {view === HOMEPAGE_CONSOLE_VIEWS.TEMPLATES ? (

@@ -671,7 +671,7 @@ export const testBroadcast = async (
       ...(html ? { html: filledSlots(html, values, true) } : {}),
       ...(text ? { text: filledSlots(text, values, false) } : {}),
     },
-    { opens: row.openTracking, clicks: row.clickTracking },
+    { tracking: { opens: row.openTracking, clicks: row.clickTracking }, joins: false },
   )
 }
 

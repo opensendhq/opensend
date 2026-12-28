@@ -99,6 +99,8 @@ describe.each(Object.keys(STORES))('an import from Resend on the %s store', (kin
     expect(byResource.automations.note).toContain('drafts')
     expect(byResource.events).toMatchObject({ count: 5, more: false, importable: true })
     expect(byResource.events.note).toContain('stay at Resend')
+    expect(byResource.inboxes).toMatchObject({ count: 2, more: false, importable: true })
+    expect(byResource.inboxes.note).toContain('mail stay at Resend')
     expect(seen.body.resources.every((entry: any) => entry.importable)).toBe(true)
     expect(source.calls.every((entry) => entry.token === FAKE_RESEND_FULL_KEY)).toBe(true)
     expect((await store.list('imports', { workspaceId: WS, limit: 10, offset: 0 })).total).toBe(0)
@@ -122,6 +124,7 @@ describe.each(Object.keys(STORES))('an import from Resend on the %s store', (kin
     expect(started.body).toMatchObject({ object: 'import', source: 'resend', status: 'queued', step: null })
     expect(started.body.resources).toEqual([
       'domains',
+      'inboxes',
       'suppressions',
       'audiences',
       'contacts',
@@ -243,18 +246,85 @@ describe.each(Object.keys(STORES))('an import from Resend on the %s store', (kin
     expect(hook).toMatchObject({
       status: 'enabled',
       format: 'resend',
-      events: ['email.sent', 'email.bounced', 'contact.created'],
+      events: ['email.sent', 'email.bounced', 'contact.created', 'inbox.email.received'],
     })
     const people = (await all('webhooks')).find((row) => row.url === 'https://hooks.example.com/contacts')
     expect(people).toMatchObject({ format: 'resend', events: ['contact.created', 'contact.deleted'] })
     expect(hook.secret).not.toBe(FAKE_RESEND_HOOK_SECRET)
     expect(await webhookSecretOf(ports, hook)).toBe(FAKE_RESEND_HOOK_SECRET)
     const hookNotes = reportOf(done, 'webhooks').notes.map((note: any) => note.reason).join(' ')
-    expect(hookNotes).toContain('inbox.email.received')
+    expect(hookNotes).toContain('inbox.painted')
+    expect(hookNotes).not.toContain('inbox.email.received')
     expect(hookNotes).not.toContain('contact.created')
 
     expect(reportOf(done, 'api_keys')).toMatchObject({ found: 2, created: 0, skipped: 2 })
     expect(reportOf(done, 'api_keys').notes.map((note: any) => note.name)).toEqual(['Production', 'Staging'])
+  })
+
+  test('brings inboxes over with their labels and agent, before their domain is verified', async () => {
+    const { call, finish, all } = worldWith({ model: null })
+    const started = await call('POST', API_PATHS.DASHBOARD_IMPORTS, {
+      apiKey: FAKE_RESEND_FULL_KEY,
+      resources: ['inboxes', 'domains'],
+    })
+    expect(started.body.resources).toEqual(['domains', 'inboxes'])
+    const done = await finish(started.body.id)
+    expect(done.status).toBe('completed')
+    expect(reportOf(done, 'inboxes')).toMatchObject({ found: 2, created: 2, reused: 0, skipped: 0 })
+    const notes = reportOf(done, 'inboxes').notes.map((note: any) => [note.name, note.reason])
+    expect(notes).toEqual([
+      ['Mail', expect.stringContaining('stay at Resend')],
+      ['support@mail.example.com', expect.stringContaining('No model is connected')],
+    ])
+    const inboxes = await all('inboxes')
+    expect(inboxes.find((row) => row.address === 'support@mail.example.com')).toMatchObject({
+      domain: 'mail.example.com',
+      name: 'Customer Support',
+      fromName: 'Acme Support',
+      labels: [
+        { id: '7c9e6679-7425-40de-944b-e07fc1f90ae7', name: 'Billing', color: '#2563EB' },
+        { id: '7c9e6679-7425-40de-944b-e07fc1f90ae8', name: 'Bug', color: '#DC2626' },
+      ],
+      agent: {
+        instructions: 'Label every question about an invoice Billing and draft a short answer.',
+        tone: 'concise_casual',
+        actions: ['draft_reply', 'add_labels'],
+      },
+      lastReceivedAt: null,
+    })
+    expect(inboxes.find((row) => row.address === 'hello@acme.dev')).toMatchObject({
+      name: 'hello@acme.dev',
+      fromName: null,
+      labels: [],
+      agent: { instructions: null, tone: null, actions: [] },
+    })
+    expect((await all('domains')).find((row) => row.name === 'acme.dev').status).toBe('pending')
+  })
+
+  test('leaves an inbox whose domain is not here, and one that was here already as it is', async () => {
+    const { call, finish, all, source } = worldWith()
+    const mine = await call('POST', API_PATHS.DASHBOARD_INBOXES, {
+      address: 'support@mail.example.com',
+      name: 'Ours',
+    })
+    const started = await call('POST', API_PATHS.DASHBOARD_IMPORTS, {
+      apiKey: FAKE_RESEND_FULL_KEY,
+      resources: ['inboxes'],
+    })
+    const done = await finish(started.body.id)
+    const report = reportOf(done, 'inboxes')
+    expect(report).toMatchObject({ found: 2, skipped: 1 })
+    expect(report.notes.find((note: any) => note.name === 'hello@acme.dev').reason).toContain(
+      'acme.dev is not in this workspace',
+    )
+    expect(source.calls.filter((entry) => entry.path.includes('e2c7f2/'))).toEqual([])
+    expect(mine.status).toBe(200)
+    expect(report).toMatchObject({ created: 0, reused: 1 })
+    expect(report.notes.find((note: any) => note.name === 'support@mail.example.com').reason).toContain(
+      'here already',
+    )
+    expect(await all('inboxes')).toHaveLength(1)
+    expect((await all('inboxes'))[0]).toMatchObject({ name: 'Ours', labels: [] })
   })
 
   test('sends from a template by the id it had at Resend', async () => {
@@ -567,6 +637,31 @@ describe.each(Object.keys(STORES))('an import from Resend on the %s store', (kin
     expect(draft.body).toMatchObject({ name: 'Winter update', subject: 'News for {{{FIRST_NAME}}}' })
     const domain = await call('GET', fillPath(API_PATHS.DASHBOARD_RESEND_DOMAIN, { id: '4dd369bc-aa82-4ff3-97de-514ae3000ee0' }))
     expect(domain.body).toMatchObject({ object: 'domain', name: 'acme.dev' })
+    const support = 'b3e2b2b6-3f0e-4c8e-9ad3-2f43a1e2c7f1'
+    const billing = '7c9e6679-7425-40de-944b-e07fc1f90ae7'
+    const held = (await all('inboxes')).find((row) => row.address === 'support@mail.example.com')
+    const inbox = await call('GET', fillPath(API_PATHS.DASHBOARD_RESEND_INBOX, { inbox: support }))
+    expect(inbox.body).toMatchObject({
+      object: 'inbox',
+      id: held.id,
+      name: 'Customer Support',
+      email_address: 'support@mail.example.com',
+      from_name: 'Acme Support',
+    })
+    const agent = await call('GET', fillPath(API_PATHS.DASHBOARD_RESEND_INBOX_AGENT, { inbox: support }))
+    expect(agent.body).toMatchObject({ tone: 'concise_casual', actions: ['draft_reply', 'add_labels'] })
+    const renamed = await call(
+      'PATCH',
+      fillPath(API_PATHS.DASHBOARD_RESEND_INBOX_LABEL, { inbox: support, label: billing }),
+      { name: 'Invoices' },
+    )
+    expect(renamed.status).toBe(200)
+    const labels = await call('GET', fillPath(API_PATHS.DASHBOARD_RESEND_INBOX_LABELS, { inbox: support }))
+    expect(labels.body.data.map((label: any) => [label.id, label.name])).toContainEqual([billing, 'Invoices'])
+    const native = await call('GET', fillPath(API_PATHS.DASHBOARD_INBOX, { id: support }))
+    expect(native.body.id).toBe(held.id)
+    const nobody = await call('GET', fillPath(API_PATHS.DASHBOARD_RESEND_INBOX, { inbox: 'b3e2b2b6-0000' }))
+    expect([nobody.status, nobody.body.message]).toEqual([404, 'Inbox not found.'])
   })
 
   test('can be run again: nothing is made twice, and a later unsubscribe is picked up', async () => {
@@ -582,7 +677,10 @@ describe.each(Object.keys(STORES))('an import from Resend on the %s store', (kin
       webhooks: (await all('webhooks')).length,
       events: (await all('events')).length,
       automations: (await all('automations')).length,
+      inboxes: (await all('inboxes')).length,
     }
+    const support = source.state.account.inboxes[0]!
+    support.name = 'Renamed there'
     source.state.account.contacts.find((contact) => contact.email === 'grace@example.com')!.unsubscribed = true
     source.state.account.contacts.push({
       id: '9a3d1c6e-2f4b-4c8a-8d2e-7f1a5b6c9d03',
@@ -596,6 +694,8 @@ describe.each(Object.keys(STORES))('an import from Resend on the %s store', (kin
     const done = await finish(second.body.id)
     expect(done.status).toBe('completed')
     expect(reportOf(done, 'domains')).toMatchObject({ found: 3, created: 0, reused: 3 })
+    expect(reportOf(done, 'inboxes')).toMatchObject({ found: 2, created: 0, reused: 2, skipped: 0 })
+    expect((await all('inboxes')).map((row) => row.name)).toContain('Customer Support')
     expect(reportOf(done, 'audiences')).toMatchObject({ created: 0, reused: 2 })
     expect(reportOf(done, 'templates')).toMatchObject({ created: 0, reused: 2 })
     expect(reportOf(done, 'broadcasts')).toMatchObject({ created: 0, reused: 1, skipped: 1 })
@@ -614,6 +714,7 @@ describe.each(Object.keys(STORES))('an import from Resend on the %s store', (kin
       webhooks: (await all('webhooks')).length,
       events: (await all('events')).length,
       automations: (await all('automations')).length,
+      inboxes: (await all('inboxes')).length,
     }).toEqual({ ...before, contacts: before.contacts + 1 })
     const graces = (await all('contacts')).filter((row) => row.email === 'grace@example.com')
     expect(graces).toHaveLength(1)
@@ -766,7 +867,7 @@ describe.each(Object.keys(STORES))('an import from Resend on the %s store', (kin
     expect(sending.body.error.code).toBe('import_key_restricted')
     const unknown = await world.call('POST', API_PATHS.DASHBOARD_IMPORTS, {
       apiKey: FAKE_RESEND_FULL_KEY,
-      resources: ['inboxes'],
+      resources: ['paintings'],
     })
     expect(unknown.status).toBe(422)
     expect(unknown.body.error.message).toContain('resources')

@@ -5,15 +5,12 @@ import {
   DASHBOARD_IDEMPOTENCY_KEY,
 } from '#api/constants/dashboard-emails'
 import {
-  DASHBOARD_RESEND_ATTACHMENTS_MESSAGE,
   DASHBOARD_RESEND_BATCH_ARRAY_MESSAGE,
   DASHBOARD_RESEND_BATCH_FIELD_MESSAGE,
   DASHBOARD_RESEND_BATCH_HEADER,
   DASHBOARD_RESEND_BATCH_ITEM,
   DASHBOARD_RESEND_BATCH_MANY_MESSAGE,
   DASHBOARD_RESEND_BATCH_MODES,
-  DASHBOARD_RESEND_BUFFER_TYPE,
-  DASHBOARD_RESEND_BYTES_CHUNK,
   DASHBOARD_RESEND_ERRORS,
   DASHBOARD_RESEND_KEY_LONG_MESSAGE,
   DASHBOARD_RESEND_KEY_MAX,
@@ -24,7 +21,6 @@ import {
   DASHBOARD_RESEND_REPLY_MESSAGE,
   DASHBOARD_RESEND_SCHEDULE_MESSAGE,
   DASHBOARD_RESEND_SCHEDULE_MISSING_MESSAGE,
-  DASHBOARD_RESEND_SPACE,
   DASHBOARD_RESEND_TAGS_MESSAGE,
   DASHBOARD_RESEND_TIME_UNITS,
 } from '#api/constants/dashboard-resend'
@@ -34,7 +30,6 @@ import {
   DASHBOARD_IMPORT_RESOURCES,
   DASHBOARD_OBJECTS,
 } from '#api/constants/dashboard-sets'
-import { givenContentIdOf, lenientContentIds } from '#api/lib/dashboard/content-ids'
 import { emailLetterInput } from '#api/lib/dashboard/email-input'
 import {
   emailsBatch,
@@ -54,15 +49,13 @@ import {
   resendRoute,
   resendWords,
 } from '#api/lib/dashboard/resend-faults'
+import { resendFilesOf } from '#api/lib/dashboard/resend-files'
 import { resendFilled, resendGiven, resendRecord } from '#api/lib/dashboard/resend-shared'
 import { inputProblemText } from '#api/lib/input-problems'
 import type {
-  DashboardResendAttachment,
-  DashboardResendFiles,
   DashboardResendBatch,
   DashboardResendBatchEntry,
   DashboardResendBatchError,
-  DashboardResendBuffer,
   DashboardResendEmail,
   DashboardResendEmailItem,
   DashboardResendEmailRef,
@@ -75,61 +68,6 @@ import type {
   DashboardResendTemplate,
 } from '#api/types/interfaces/dashboard-resend'
 import type { z } from 'zod'
-
-const bytesText = (bytes: readonly number[]): string => {
-  let text = ''
-  for (let start = 0; start < bytes.length; start += DASHBOARD_RESEND_BYTES_CHUNK) {
-    text += String.fromCharCode(...bytes.slice(start, start + DASHBOARD_RESEND_BYTES_CHUNK))
-  }
-  return text
-}
-
-const base64Of = (content: unknown): unknown => {
-  if (typeof content === 'string') return content.replace(DASHBOARD_RESEND_SPACE, '')
-  if (Array.isArray(content)) return btoa(bytesText(content as number[]))
-  const buffer: DashboardResendBuffer | null = resendRecord(content)
-  if (buffer?.type === DASHBOARD_RESEND_BUFFER_TYPE && Array.isArray(buffer.data)) {
-    return btoa(bytesText(buffer.data as number[]))
-  }
-  return content ?? undefined
-}
-
-const filesOf = (raw: unknown, html: unknown): DashboardResendFiles => {
-  const given = resendGiven(raw)
-  if (given === undefined) return { html }
-  if (!Array.isArray(given)) {
-    throw resendFault(
-      DASHBOARD_RESEND_ERRORS.INVALID_ATTACHMENT,
-      DASHBOARD_RESEND_ATTACHMENTS_MESSAGE,
-    )
-  }
-  const files = given.map((entry: unknown) => {
-    const file: DashboardResendAttachment | null = resendRecord(entry)
-    if (!file) {
-      throw resendFault(
-        DASHBOARD_RESEND_ERRORS.INVALID_ATTACHMENT,
-        DASHBOARD_RESEND_ATTACHMENTS_MESSAGE,
-      )
-    }
-    return file
-  })
-  const named = lenientContentIds(
-    typeof html === 'string' ? html : undefined,
-    files.map((file) => givenContentIdOf(file.content_id ?? file.contentId)),
-  )
-  return {
-    html: named.html ?? html,
-    attachments: files.map((file, index) =>
-      resendFilled({
-        filename: file.filename,
-        content: base64Of(file.content),
-        path: file.path ?? undefined,
-        contentType: file.content_type ?? file.contentType ?? undefined,
-        contentId: named.ids[index],
-      }),
-    ),
-  }
-}
 
 const tagsOf = (raw: unknown): Record<string, string> | undefined => {
   const given = resendGiven(raw)
@@ -229,7 +167,7 @@ const sendInputOf = async (request: DashboardResendRequest): Promise<Record<stri
   const letter = letterOf(wire, await topicOf(request, wire))
   return resendFilled({
     ...letter,
-    ...filesOf(wire.attachments, letter.html),
+    ...resendFilesOf(wire.attachments, letter.html),
     scheduledAt: resendMoment(wire.scheduled_at ?? wire.scheduledAt, request.now),
     idempotencyKey: await resendIdempotency(request.headers),
   })

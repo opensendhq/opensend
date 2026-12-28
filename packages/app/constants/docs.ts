@@ -495,6 +495,13 @@ export const docsTableOf = (
 
 export const docsNumber = (value: number): string => value.toLocaleString('en-US')
 
+export const docsCodeNames = (names: readonly string[]): string => {
+  const coded = names.map((name) => `\`${name}\``)
+  return [coded.slice(0, -1).join(', '), ...coded.slice(-1)].filter(Boolean).join(' and ')
+}
+
+export const DOCS_KEYED_CALLS: string = docsCodeNames(DOCS_FACTS.sdk.keyed)
+
 export const docsView = (view: DocsView): DocsViewBlock => ({ kind: DOCS_BLOCK_KINDS.VIEW, view })
 
 export const docsWalkthrough = (

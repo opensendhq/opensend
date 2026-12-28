@@ -5,8 +5,8 @@
 # OpenSend
 
 The .NET SDK of OpenSend, the open source email platform: send and receive email, and manage
-broadcasts, contacts, templates, automations and webhooks from .NET 8 or newer. It has no
-dependency.
+inboxes, broadcasts, contacts, templates, automations and webhooks from .NET 8 or newer.
+It has no dependency.
 
 It runs on a server, where your API key stays out of reach of the people who open your pages.
 
@@ -116,8 +116,10 @@ the other way round. The address must be `https`, or plain `http` on this comput
 - A method whose address holds an id takes the id first: `opensend.Emails.GetAsync("em_...")`,
   or `opensend.Runs.GetAsync("run_...", new Body { ["automationId"] = "auto_..." })` when it
   needs more.
-- `Emails.SendAsync`, `Emails.BatchAsync` and `Events.SendAsync` also take `idempotencyKey:`: a
-  repeat with the same key answers with the first result and sends nothing twice.
+- `Emails.SendAsync`, `Emails.BatchAsync`, `Events.SendAsync`, `Threads.ReplyAsync`,
+  `Threads.ForwardAsync`, `Drafts.CreateAsync` and `Drafts.SendAsync` also take
+  `idempotencyKey:`: a repeat with the same key answers with the first result and does nothing
+  twice.
 - Every call takes a `CancellationToken` last.
 - Each call is one request, and it is sent again only when you turn retries on (see Retries):
   `opensend.Emails.SendAsync` is `POST /v1/emails`. The docs show every method over REST, in

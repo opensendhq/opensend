@@ -156,6 +156,7 @@ const operationOf = (
     },
     ...(reach.siteUrl ? { externalDocs: { url: docsOf(method, reach.siteUrl) } } : {}),
     'x-scope': method.scope,
+    ...(method.alsoNeeds ? { 'x-scope-also': method.alsoNeeds } : {}),
     'x-effect': method.effect,
     ...(reach.sdk ? { 'x-sdk': dashboardSdkCallOf(method) } : {}),
     ...(reach.tool

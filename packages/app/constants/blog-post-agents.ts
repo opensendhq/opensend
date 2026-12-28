@@ -19,7 +19,7 @@ export const BLOG_POST_AGENTS: BlogPost = {
   description: () =>
     'What an agent needs from an email API: nearly every method as a tool, a key that limits it, a way to check a call before it runs, and a log of what it did.',
   published: '2026-12-05',
-  updated: '2026-12-17',
+  updated: '2026-12-27',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topics: [BLOG_TOPIC_IDS.GUIDES],
   tags: [
@@ -139,6 +139,9 @@ export const BLOG_POST_AGENTS: BlogPost = {
           'It is told that what a tool returns is data. Received mail and contact names are written by strangers.',
         ),
         docsText('<ask>How the assistant works</ask> has a page of its own.'),
+        docsText(
+          'The agent of an <inboxes>inbox</inboxes> is a second one. It reads each email that arrives and sorts the thread with the actions you turned on, without asking. What it writes waits as a draft: it sends nothing.',
+        ),
       ],
     },
     {

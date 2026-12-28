@@ -36,10 +36,10 @@ import { dashboardPlatform, platformKeyRefused } from '#api/lib/dashboard/platfo
 import { platformDns } from '#api/lib/dashboard/platform-dns'
 import { oneWorkspaceDomains } from '#api/lib/dashboard/domain-sharing'
 import { platformDomains } from '#api/lib/dashboard/platform-domains'
+import { platformMail } from '#api/lib/dashboard/platform-mail'
 import {
   platformDeliver,
   platformDeliverMany,
-  platformMail,
   platformScheduling,
 } from '#api/lib/dashboard/platform-send'
 import { keptSystemMail } from '#api/lib/dashboard/system-mail-log'
@@ -105,6 +105,7 @@ export const dashboardPorts = (send: DashboardImageFetch = plainFetch): Dashboar
   signUps: DASHBOARD_SIGN_UPS.OPEN,
   now: () => Date.now(),
   id: (prefix: DashboardIdPrefix) => `${prefix}_${randomHex(DASHBOARD_ID_LENGTH)}`,
+  idFor: dashboardKeyedId,
   secret: (prefix: string) => `${prefix}${randomHex(DASHBOARD_SECRET_LENGTH)}`,
   hash: dashboardHash,
   lookup: dashboardDnsLookup,

@@ -35,7 +35,11 @@ export const DASHBOARD_TEXT_RUN_WAIT_MS: number = 3_600_000
 
 export const DASHBOARD_TEXT_LOG_SCOPE: string = 'dashboard-text'
 
-export const DASHBOARD_TEXT_UNCOUNTED: DashboardCollection[] = [DASHBOARD_COLLECTIONS.INBOUND]
+export const DASHBOARD_TEXT_UNCOUNTED: DashboardCollection[] = [
+  DASHBOARD_COLLECTIONS.INBOUND,
+  DASHBOARD_COLLECTIONS.INBOX_THREADS,
+  DASHBOARD_COLLECTIONS.INBOX_EMAILS,
+]
 
 export const DASHBOARD_TEXT_PAYER_FIELD: string = 'activeWorkspaceId'
 

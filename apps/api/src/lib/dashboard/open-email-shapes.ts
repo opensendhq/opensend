@@ -172,6 +172,7 @@ export const openEmailArrival = z.object({
     text: textOrNull,
     html: textOrNull,
     messageId: textOrNull,
+    headers: z.record(z.string(), z.array(z.string()).catch([])).catch({}),
     textTruncated: z.boolean().optional().catch(undefined),
     htmlTruncated: z.boolean().optional().catch(undefined),
     bodiesOmitted: z.string().optional().catch(undefined),

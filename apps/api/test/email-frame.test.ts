@@ -65,6 +65,7 @@ const PROBE = `
         body: root.querySelector('body').innerHTML,
         styles: [...root.querySelectorAll('style')].map((style) => style.textContent),
         height: fittedFrameHeight(frame),
+        least: fittedFrameHeight(frame, 0),
       })
       frame.remove()
     }
@@ -185,6 +186,23 @@ describe.skipIf(engines.length === 0)('the frame an email is drawn in', () => {
       expect(performance.now() - started).toBeLessThan(3000)
       expect(problemsOf(seen)).toEqual([])
       expect(seen.text).toBe('Hello')
+    }
+  })
+
+  test('the frame is as high as its email, between the least it is given and the most it may take', async () => {
+    for (const { view } of engines) {
+      const short = await drawn(view, '<p style="margin:0">Hello</p>')
+      expect(short.height).toBe(160)
+      expect(short.least).toBeGreaterThan(10)
+      expect(short.least).toBeLessThan(100)
+
+      const tall = await drawn(view, '<div style="height:400px">Hello</div>')
+      expect(tall.height).toBeGreaterThanOrEqual(400)
+      expect(tall.height).toBeLessThan(480)
+      expect(tall.least).toBe(tall.height)
+
+      const endless = await drawn(view, '<div style="height:5000px">Hello</div>')
+      expect([endless.height, endless.least]).toEqual([960, 960])
     }
   })
 

@@ -1,8 +1,13 @@
+import {
+  DASHBOARD_THREAD_EXCERPT_MAX,
+  DASHBOARD_TRASH_DAYS,
+} from '@repo/api/constants/dashboard-inboxes'
 import { DASHBOARD_INBOUND_BODY_MAX } from '@repo/api/constants/dashboard-platform'
 import { DASHBOARD_HOUSEKEEPING } from '@repo/api/constants/dashboard-emails'
 import { DASHBOARD_COLLECTIONS } from '@repo/api/constants/dashboard-sets'
 import { DASHBOARD_SESSION_SECONDS } from '@repo/api/constants/dashboard'
 import { DASHBOARD_TWO_FACTOR_PENDING_MINUTES } from '@repo/api/constants/dashboard-two-factor'
+import { DASHBOARD_WRITING_EMAILS } from '@repo/api/constants/dashboard-inbox-agent'
 import { DASHBOARD_CHATS_KEPT } from '@repo/api/constants/dashboard-ask'
 import { DASHBOARD_ASK_BATCH_MAX } from '@repo/api/constants/dashboard-ask-files'
 import { DASHBOARD_CAP_SENDS_KEPT } from '@repo/api/constants/dashboard-automations'
@@ -12,6 +17,7 @@ import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { docsList, docsTable, docsText } from '@/constants/docs'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { getLocale } from '@repo/messages/paraglide/runtime'
 import { m } from '@repo/messages/paraglide/messages'
 import { formatBytes } from '@repo/ui/lib/files'
 
@@ -46,6 +52,8 @@ export const SITE_PRIVACY_KEPT_LABELS: Record<string, () => string> = {
   [DASHBOARD_COLLECTIONS.SYSTEM_MAIL_EVENTS]: () => m['site.privacy.keptSystemMailEvents'](),
 }
 
+const countOf = (value: number): string => new Intl.NumberFormat(getLocale()).format(value)
+
 const keptFor = (ageMs: number): string => {
   const days = ageMs / SITE_MS_PER_DAY
 
@@ -54,12 +62,14 @@ const keptFor = (ageMs: number): string => {
     : m['site.privacy.keptHours']({ count: ageMs / SITE_MS_PER_HOUR })
 }
 
-const keptRows = (): string[][] =>
-  DASHBOARD_HOUSEKEEPING.flatMap((rule) => {
+const keptRows = (): string[][] => [
+  ...DASHBOARD_HOUSEKEEPING.flatMap((rule) => {
     const label = SITE_PRIVACY_KEPT_LABELS[rule.collection]
 
     return label ? [[label(), keptFor(rule.ageMs)]] : []
-  })
+  }),
+  [m['site.privacy.keptTrash'](), keptFor(DASHBOARD_TRASH_DAYS * SITE_MS_PER_DAY)],
+]
 
 export const sitePrivacySections = (): SiteLegalSection[] => [
   {
@@ -240,6 +250,10 @@ export const sitePrivacySections = (): SiteLegalSection[] => [
         m['site.privacy.workspaceSent'](),
         m['site.privacy.workspaceTest']({ platform: APP_NAME }),
         m['site.privacy.workspaceReceived']({ size: formatBytes(DASHBOARD_INBOUND_BODY_MAX) }),
+        m['site.privacy.workspaceInboxes']({
+          count: countOf(DASHBOARD_THREAD_EXCERPT_MAX),
+          days: DASHBOARD_TRASH_DAYS,
+        }),
         m['site.privacy.workspaceContacts'](),
         m['site.privacy.workspaceEvents'](),
         m['site.privacy.workspaceCap']({ count: DASHBOARD_CAP_SENDS_KEPT }),
@@ -287,7 +301,7 @@ export const sitePrivacySections = (): SiteLegalSection[] => [
         m['site.privacy.othersDnsProvider']({ platform: APP_NAME }),
         m['site.privacy.othersMailbox'](),
         m['site.privacy.othersPolar'](),
-        m['site.privacy.othersModel'](),
+        m['site.privacy.othersModel']({ emails: DASHBOARD_WRITING_EMAILS }),
         m['site.privacy.othersAnalytics'](),
         m['site.privacy.othersSignIn'](),
         m['site.privacy.othersBotCheck'](),

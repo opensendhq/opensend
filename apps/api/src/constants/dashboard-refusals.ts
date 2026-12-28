@@ -563,7 +563,7 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
   [DASHBOARD_REFUSALS.STORAGE_FULL]: {
     kind: DASHBOARD_ERROR_CODES.LIMIT_REACHED,
     message:
-      'The storage of this workspace is full, so the file was not kept. Delete images or received files, or move to a larger plan.',
+      'The storage of this workspace is full, so the file was not kept. Delete images, received files, or threads and drafts that hold files, or move to a larger plan.',
     messageKey: 'errors.dashboard.storageFull',
   },
   [DASHBOARD_REFUSALS.SUPPORT_OFF]: {
@@ -699,6 +699,101 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
     message:
       'Connecting a DNS provider is not available on this server. Add the records at your DNS provider yourself.',
     messageKey: 'errors.dashboard.dnsConnectUnavailable',
+  },
+  [DASHBOARD_REFUSALS.INBOX_TAKEN]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'This workspace already has an inbox for that address.',
+    messageKey: 'errors.dashboard.inboxTaken',
+  },
+  [DASHBOARD_REFUSALS.INBOX_DOMAIN]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message:
+      'An inbox needs an address on a verified domain of this workspace. Add the domain and publish its records first.',
+    messageKey: 'errors.dashboard.inboxDomain',
+  },
+  [DASHBOARD_REFUSALS.INBOX_LIMIT]: {
+    kind: DASHBOARD_ERROR_CODES.LIMIT_REACHED,
+    message: 'A workspace takes 1,000 inboxes at most. Delete one first.',
+    messageKey: 'errors.dashboard.inboxLimit',
+  },
+  [DASHBOARD_REFUSALS.LABEL_TAKEN]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'This inbox already has a label with that name.',
+    messageKey: 'errors.dashboard.labelTaken',
+  },
+  [DASHBOARD_REFUSALS.LABEL_LIMIT]: {
+    kind: DASHBOARD_ERROR_CODES.LIMIT_REACHED,
+    message: 'An inbox takes 100 labels at most. Delete one first.',
+    messageKey: 'errors.dashboard.labelLimit',
+  },
+  [DASHBOARD_REFUSALS.LABEL_MISSING]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: 'This inbox has no such label. Make it first, or choose one it has.',
+    messageKey: 'errors.dashboard.labelMissing',
+  },
+  [DASHBOARD_REFUSALS.ASSIGNEE_MISSING]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: 'That is not a member of this workspace, or they have not joined yet.',
+    messageKey: 'errors.dashboard.assigneeMissing',
+  },
+  [DASHBOARD_REFUSALS.REPLY_NO_RECIPIENT]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message:
+      'There is nobody to send this to: the email names no other address that takes an answer.',
+    messageKey: 'errors.dashboard.replyNoRecipient',
+  },
+  [DASHBOARD_REFUSALS.FORWARD_FILE]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message:
+      'A file of this email is not kept any more, so nothing was sent. Forward the email without its files.',
+    messageKey: 'errors.dashboard.forwardFile',
+  },
+  [DASHBOARD_REFUSALS.FORWARD_BODY]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'The text of this email is not kept, so there is nothing to forward.',
+    messageKey: 'errors.dashboard.forwardBody',
+  },
+  [DASHBOARD_REFUSALS.DRAFT_SENT]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'This draft was sent or deleted in the meantime, or it is being sent right now.',
+    messageKey: 'errors.dashboard.draftSent',
+  },
+  [DASHBOARD_REFUSALS.DRAFT_CHANGED]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message:
+      'Somebody changed this draft since you read it, so nothing happened. Read it again first.',
+    messageKey: 'errors.dashboard.draftChanged',
+  },
+  [DASHBOARD_REFUSALS.DRAFT_INCOMPLETE]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message:
+      'Before it is sent, a draft needs somebody to go to. A new email and a reply also need a text, and a new email a subject.',
+    messageKey: 'errors.dashboard.draftIncomplete',
+  },
+  [DASHBOARD_REFUSALS.DRAFT_FILE]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'A file of this draft is not there any more. Take it off, or attach it again.',
+    messageKey: 'errors.dashboard.draftFile',
+  },
+  [DASHBOARD_REFUSALS.FILE_UNREADABLE]: {
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: 'An attached file could not be read. Check its content or its address, or leave it out.',
+    messageKey: 'errors.dashboard.fileUnreadable',
+  },
+  [DASHBOARD_REFUSALS.WRITING_OFF]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'No model is connected yet, so the inbox agent and writing with AI are off.',
+    messageKey: 'errors.dashboard.writingOff',
+  },
+  [DASHBOARD_REFUSALS.WRITING_LIMIT]: {
+    kind: DASHBOARD_ERROR_CODES.RATE_LIMITED,
+    message: 'This workspace had as much written as one day allows. Try again tomorrow.',
+    messageKey: 'errors.dashboard.writingLimit',
+  },
+  [DASHBOARD_REFUSALS.WRITING_FAILED]: {
+    kind: DASHBOARD_ERROR_CODES.UNAVAILABLE,
+    message: 'The model did not answer, so nothing was written. It is safe to try again.',
+    messageKey: 'errors.dashboard.writingFailed',
   },
 }
 

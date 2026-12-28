@@ -41,6 +41,11 @@ const SECRETS = [
   'WEBHOOK_SECRET',
   'TEMPLATE_BODY_HTML',
   'EMAIL_BODY_HTML',
+  'AGENT_INSTRUCTIONS',
+  'THREAD_SNIPPET',
+  'THREAD_EXCERPT',
+  'NOTE_TEXT',
+  'DRAFT_TEXT',
   'reader@customer.test',
 ]
 
@@ -325,6 +330,22 @@ const seeded = async (): Promise<{ world: World; ada: Browser }> => {
   row(world, 'templates', 'ws_acme', 'tmpl_1', NOW - 4 * DAY, { name: 'Welcome', html: 'TEMPLATE_BODY_HTML' })
   row(world, 'emails', 'ws_acme', 'em_1', NOW - HOUR, { to: ['reader@customer.test'], html: 'EMAIL_BODY_HTML' })
   row(world, 'contacts', 'ws_acme', 'con_1', NOW - HOUR, { email: 'reader@customer.test' })
+  row(world, 'inboxes', 'ws_acme', 'inb_1', NOW - DAY, {
+    address: 'support@acme.test',
+    agent: { instructions: 'AGENT_INSTRUCTIONS', tone: null, actions: ['draft_reply'] },
+  })
+  row(world, 'inbox_threads', 'ws_acme', 'thr_1', NOW - HOUR, {
+    inboxId: 'inb_1',
+    from: 'reader@customer.test',
+    snippet: 'THREAD_SNIPPET',
+  })
+  row(world, 'inbox_emails', 'ws_acme', 'em_1', NOW - HOUR, { threadId: 'thr_1', excerpt: 'THREAD_EXCERPT' })
+  row(world, 'inbox_notes', 'ws_acme', 'note_1', NOW - HOUR, { threadId: 'thr_1', text: 'NOTE_TEXT' })
+  row(world, 'inbox_drafts', 'ws_acme', 'drft_1', NOW - HOUR, {
+    threadId: 'thr_1',
+    to: ['reader@customer.test'],
+    text: 'DRAFT_TEXT',
+  })
   metric(world, 'ws_acme', dayOf(NOW), 'acme.test', { sent: 100, delivered: 96, opened: 40, clicked: 5, bounced: 3, complained: 1 })
   metric(world, 'ws_acme', dayOf(NOW), 'mail.acme.test', { sent: 20, delivered: 20 })
   metric(world, 'ws_acme', dayOf(NOW - 2 * DAY), 'acme.test', { sent: 50, delivered: 49, bounced: 1 })

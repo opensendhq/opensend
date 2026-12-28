@@ -42,7 +42,7 @@ export const BLOG_POST_MIGRATION: BlogPost = {
     'Nothing has to happen at once. A program moves when you change the address it calls, and a domain when its records are verified.',
     'The code stays: the official Resend SDKs take another address.',
     'Keys are enrolled, not copied, because Resend shows a key once.',
-    'One request imports domains, suppressions, contacts, segments, topics, templates, webhooks and event definitions, with broadcasts and automations as drafts.',
+    'One request imports domains, suppressions, contacts, segments, topics, templates, inboxes, webhooks and event definitions, with broadcasts and automations as drafts.',
     'Opens, clicks and the history of mail sent before the move stay at Resend.',
   ],
   sections: () => [

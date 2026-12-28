@@ -5,8 +5,8 @@
 # opensend-go
 
 The Go SDK of OpenSend, the open source email platform: send and receive email, and manage
-broadcasts, contacts, templates, automations and webhooks from Go 1.26 or newer. It has no
-dependencies outside the standard library.
+inboxes, broadcasts, contacts, templates, automations and webhooks from Go 1.26 or newer.
+It has no dependencies outside the standard library.
 
 It runs on a server. Built for a web page, as a WebAssembly program under `js`, it refuses to
 start, because anyone who opens the page could read your API key: call your own server from
@@ -140,8 +140,9 @@ the other way round. The address must be `https`, or plain `http` on this comput
 - A field that takes several kinds of value, such as a recipient that is one address or a list,
   is `any`, and a free-form object is `map[string]any`. Encoding an answer with `encoding/json`
   gives back the JSON the API sent.
-- `emails.send`, `emails.batch` and `events.send` take an `IdempotencyKey`: a repeat with the
-  same key answers with the first result and sends nothing twice.
+- `emails.send`, `emails.batch`, `events.send`, `threads.reply`, `threads.forward`,
+  `drafts.create` and `drafts.send` take an `IdempotencyKey`: a repeat with the same key answers
+  with the first result and does nothing twice.
 - Each call is one request, and it is sent again only when you turn retries on (see Retries).
   `client.Emails.Send` is `POST /v1/emails`. The docs show every method over REST, in every SDK,
   as a command and as an MCP tool.

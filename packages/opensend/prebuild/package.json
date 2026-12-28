@@ -1,7 +1,7 @@
 {
   "name": "@open-send/sdk",
-  "version": "1.7.0",
-  "description": "The TypeScript SDK of OpenSend: send and receive email, and manage broadcasts, contacts, templates, automations and webhooks from Node.js, Bun, Deno and edge runtimes.",
+  "version": "1.8.0",
+  "description": "The TypeScript SDK of OpenSend: send and receive email, and manage inboxes, broadcasts, contacts, templates, automations and webhooks from Node.js, Bun, Deno and edge runtimes.",
   "license": "MIT",
   "author": "OpenSend",
   "homepage": "https://opensend.sh/docs/sdk",

@@ -6,6 +6,8 @@ export const BLOG_NEAR_POSTS: number = 4
 
 export const BLOG_SOURCES_READ_ON: string = '2026-12-17'
 
+export const BLOG_RESEND_INBOXES_READ_ON: string = '2026-12-27'
+
 export const BLOG_DAY_START: string = 'T00:00:00Z'
 
 export const BLOG_DATE_FORMAT: Intl.DateTimeFormatOptions = {

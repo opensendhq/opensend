@@ -1,5 +1,5 @@
 import type { MenuActionItemProps } from '#ui/types/interfaces/ui'
-import { DropdownMenuItem } from '#ui/components/dropdown-menu'
+import { DropdownMenuItem, DropdownMenuShortcut } from '#ui/components/dropdown-menu'
 import { MENU_ITEM_UNAVAILABLE } from '#ui/constants/ui'
 import { Hint } from '#ui/components/hint'
 import { cn } from '#ui/lib/utils'
@@ -8,6 +8,7 @@ export function MenuActionItem({
   icon: Icon,
   label,
   reason,
+  keys,
   variant,
   className,
   onSelect,
@@ -30,6 +31,7 @@ export function MenuActionItem({
       >
         <Icon aria-hidden />
         <span className="min-w-0 flex-1 truncate">{label}</span>
+        {keys ? <DropdownMenuShortcut aria-hidden keys={keys} /> : null}
       </DropdownMenuItem>
     </Hint>
   )

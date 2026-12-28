@@ -214,7 +214,7 @@ export const docsMoveWebhooks = (
 })
 
 export const DOCS_MOVE_RECEIVED: string =
-  'Mail to any address on a domain is kept here as a received email, and your endpoint gets `email.received` with its id and the list of its files. `inbound.get` answers the text and the HTML, and `inbound.attachments` a link to each file.'
+  'Mail to any address on a domain is kept here as a received email, and your endpoint gets `email.received` with its id and the list of its files. `inbound.get` answers the text and the HTML, and `inbound.attachments` a link to each file. For an address your team answers, such as `support@`, make an <inboxes>inbox</inboxes>: it groups the emails into threads.'
 
 export const DOCS_MOVE_MX: string =
   'The `MX` record of a host says who takes its mail, so receiving moves in one step. Change it when your code reads the new event.'
@@ -228,7 +228,7 @@ export const docsMoveDomain = (source: string, ...blocks: DocsBlock[]): DocsSect
     ),
     docsSteps(
       'Add the domain under <dashboardDomains>Domains</dashboardDomains> and publish the records it shows, beside the ones you have.',
-      'Verify it. It turns `verified` when every record is found.',
+      'Verify it. It turns `verified` when the records for sending are found.',
       'Change your code. From then on mail from that domain leaves from here.',
       `Take the records of ${source} out once nothing is sent from there any more.`,
     ),

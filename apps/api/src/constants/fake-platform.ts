@@ -101,4 +101,12 @@ export const FAKE_PLATFORM_ALL: string = 'all'
 
 export const FAKE_PLATFORM_BATCH: string = 'batch'
 
+export const FAKE_PLATFORM_RAW: string = 'raw'
+
+export const FAKE_PLATFORM_HEAD_END: string = '\r\n\r\n'
+
+export const FAKE_PLATFORM_LINE_END: string = '\r\n'
+
+export const FAKE_PLATFORM_FOLDS: RegExp = /\r\n[ \t]+/g
+
 export const FAKE_PLATFORM_PAGE: number = 20

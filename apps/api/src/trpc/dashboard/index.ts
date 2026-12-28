@@ -131,6 +131,32 @@ import {
   inboundRemove,
   inboundUpdate,
 } from '#api/lib/dashboard/inbound'
+import {
+  inboxesCreate,
+  inboxesGet,
+  inboxesList,
+  inboxesRemove,
+  inboxesUpdate,
+} from '#api/lib/dashboard/inboxes'
+import { labelsCreate, labelsRemove, labelsUpdate } from '#api/lib/dashboard/labels'
+import { notesCreate, notesRemove } from '#api/lib/dashboard/notes'
+import { draftsSend } from '#api/lib/dashboard/draft-send'
+import { draftsWrite } from '#api/lib/dashboard/draft-write'
+import {
+  draftsCreate,
+  draftsGet,
+  draftsList,
+  draftsRemove,
+  draftsUpdate,
+} from '#api/lib/dashboard/drafts'
+import { threadsForward, threadsReply } from '#api/lib/dashboard/thread-send'
+import {
+  threadsEmails,
+  threadsGet,
+  threadsList,
+  threadsRemove,
+  threadsUpdate,
+} from '#api/lib/dashboard/threads'
 import { logsGet, logsList } from '#api/lib/dashboard/logs'
 import {
   membersInvite,
@@ -354,6 +380,40 @@ export const dashboardRouter = dashboardTrpcRouter({
     attachment: dashboardQuery(inboundAttachment),
     update: dashboardMutation(inboundUpdate),
     remove: dashboardMutation(inboundRemove),
+  }),
+  inboxes: dashboardTrpcRouter({
+    create: dashboardMutation(inboxesCreate),
+    list: dashboardQuery(inboxesList),
+    get: dashboardQuery(inboxesGet),
+    update: dashboardMutation(inboxesUpdate),
+    remove: dashboardMutation(inboxesRemove),
+  }),
+  labels: dashboardTrpcRouter({
+    create: dashboardMutation(labelsCreate),
+    update: dashboardMutation(labelsUpdate),
+    remove: dashboardMutation(labelsRemove),
+  }),
+  threads: dashboardTrpcRouter({
+    list: dashboardQuery(threadsList),
+    get: dashboardQuery(threadsGet),
+    emails: dashboardQuery(threadsEmails),
+    reply: dashboardMutation(threadsReply),
+    forward: dashboardMutation(threadsForward),
+    update: dashboardMutation(threadsUpdate),
+    remove: dashboardMutation(threadsRemove),
+  }),
+  notes: dashboardTrpcRouter({
+    create: dashboardMutation(notesCreate),
+    remove: dashboardMutation(notesRemove),
+  }),
+  drafts: dashboardTrpcRouter({
+    create: dashboardMutation(draftsCreate),
+    list: dashboardQuery(draftsList),
+    get: dashboardQuery(draftsGet),
+    update: dashboardMutation(draftsUpdate),
+    remove: dashboardMutation(draftsRemove),
+    send: dashboardMutation(draftsSend),
+    write: dashboardMutation(draftsWrite),
   }),
   logs: dashboardTrpcRouter({
     list: dashboardQuery(logsList),

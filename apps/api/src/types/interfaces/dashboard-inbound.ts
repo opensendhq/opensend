@@ -24,6 +24,13 @@ export interface DashboardInboundFileCauses {
   OFF: 'off'
   ADDRESS: 'address'
   BEFORE: 'before'
+  INFECTED: 'infected'
+}
+
+export interface DashboardSenderChecks {
+  VERIFIED: 'verified'
+  FAILED: 'failed'
+  UNKNOWN: 'unknown'
 }
 
 export interface DashboardInboundBodyCauses {
@@ -165,8 +172,18 @@ export interface DashboardInboundDownloadLink {
   expiresAt: number
 }
 
+export interface DashboardLinkedFile {
+  id: string
+  type: string
+}
+
+export interface DashboardServedFile {
+  filename: string
+  key: string
+}
+
 export interface DashboardInboundServed {
-  file: DashboardInboundFile
+  filename: string
   body: DashboardFileBody
   type: string
 }

@@ -246,6 +246,19 @@ export const DASHBOARD_SEARCH_FIELDS: Record<DashboardCollection, readonly strin
   [DASHBOARD_COLLECTIONS.HELD_EMAILS]: [],
   [DASHBOARD_COLLECTIONS.SYSTEM_MAILS]: ['to', 'subject', 'letter'],
   [DASHBOARD_COLLECTIONS.SYSTEM_MAIL_EVENTS]: [],
+  [DASHBOARD_COLLECTIONS.INBOXES]: ['address', 'name'],
+  [DASHBOARD_COLLECTIONS.INBOX_THREADS]: ['subject', 'people'],
+  [DASHBOARD_COLLECTIONS.INBOX_EMAILS]: [
+    'subject',
+    'from',
+    'to',
+    'cc',
+    'bcc',
+    'fileNames',
+    'excerpt',
+  ],
+  [DASHBOARD_COLLECTIONS.INBOX_DRAFTS]: ['to', 'subject'],
+  [DASHBOARD_COLLECTIONS.INBOX_NOTES]: [],
 }
 
 export const DASHBOARD_ERROR_STATUS: Record<DashboardErrorCode, number> = {
@@ -299,6 +312,8 @@ export const DASHBOARD_ROUTE_MISSING_MESSAGE: string = 'No such endpoint.'
 export const DASHBOARD_CURSOR_ONE_MESSAGE: string = 'Give `after` or `before`, not both.'
 
 export const DASHBOARD_ROW_WRITE_TRIES: number = 5
+
+export const DASHBOARD_WRITE_PAUSES_MS: readonly number[] = [50, 250]
 
 export const DASHBOARD_RANGE_DAYS_MAX: number = 3_660
 
@@ -400,7 +415,7 @@ export const DASHBOARD_PLAN_TOLD_FIELD: string = 'plan.toldAt'
 
 export const DASHBOARD_PAUSED_REASON_FIELD: string = 'pausedReason'
 
-export const DASHBOARD_API_VERSION: string = '1.7.0'
+export const DASHBOARD_API_VERSION: string = '1.8.0'
 
 export const DASHBOARD_OPENAPI_VERSION: string = '3.1.0'
 
@@ -469,6 +484,7 @@ export const DASHBOARD_REPLACE_HINTS: DashboardToolHints = {
 }
 
 export const DASHBOARD_REPLACING_VERBS: DashboardHttpMethod[] = [
+  DASHBOARD_HTTP_METHODS.PUT,
   DASHBOARD_HTTP_METHODS.PATCH,
   DASHBOARD_HTTP_METHODS.DELETE,
 ]

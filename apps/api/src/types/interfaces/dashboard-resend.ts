@@ -1,5 +1,7 @@
 import type { DashboardMethod } from '#api/types/interfaces/dashboard'
+import type { DashboardThreadSearch } from '#api/types/interfaces/dashboard-inboxes'
 import type { DashboardObjects } from '#api/types/interfaces/dashboard-sets'
+import type { DashboardInboxFlag, DashboardInboxFolder } from '#api/types/types/dashboard-inboxes'
 import type {
   DashboardResendAnswer,
   DashboardResendErrorName,
@@ -55,6 +57,7 @@ export interface DashboardResendFault {
 export interface DashboardResendRequest {
   body: unknown
   query: Record<string, string | undefined>
+  queries: Record<string, string[] | undefined>
   params: Record<string, string>
   headers: Headers
   now: number
@@ -120,6 +123,37 @@ export interface DashboardResendEmail {
 
 export interface DashboardResendSent {
   id: string
+}
+
+export interface DashboardResendInboxObjects {
+  INBOX: 'inbox'
+  AGENT: 'inbox_agent'
+  LABEL: 'inbox_label'
+  THREAD: 'inbox_thread'
+  DRAFT: 'inbox_draft'
+}
+
+export interface DashboardResendDraftTypes {
+  STANDALONE: 'standalone'
+  REPLY: 'reply'
+}
+
+export interface DashboardResendCursor {
+  limit: number
+  after?: string
+  before?: string
+}
+
+export interface DashboardResendDraftPlace {
+  thread: string
+  email: string
+}
+
+export interface DashboardResendWanted {
+  folders: DashboardInboxFolder[]
+  labels: string[]
+  read: DashboardInboxFlag | null
+  search: DashboardThreadSearch
 }
 
 export interface DashboardResendEmailRef {

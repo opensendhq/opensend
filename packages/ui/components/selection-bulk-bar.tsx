@@ -22,7 +22,7 @@ export function SelectionBulkBar({ selection, actions, countLabel }: SelectionBu
 
   return (
     <>
-      {selection.count > 0 && <div aria-hidden className="h-14 shrink-0" />}
+      {selection.count > 0 && !slot && <div aria-hidden className="h-14 shrink-0" />}
       {slot ? createPortal(bar, slot) : bar}
     </>
   )

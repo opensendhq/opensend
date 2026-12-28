@@ -83,6 +83,13 @@ export const SHARE_CARD_APPENDED_PATHS: string[] = [
   fillPath(APP_PATHS.BLOG_AUTHOR, { author: BLOG_AUTHOR_IDS.BENJAMIN }),
   fillPath(APP_PATHS.BLOG_AUTHOR, { author: BLOG_AUTHOR_IDS.ARTA }),
   fillPath(APP_PATHS.AGENT_CLIENT, { client: 'chatgpt' }),
+  fillPath(APP_PATHS.FEATURE, { feature: 'inboxes' }),
+  fillPath(APP_PATHS.DOCS_TOPIC, { topic: DOCS_HEADS.INBOXES.slug }),
+  fillPath(APP_PATHS.DOCS_API_RESOURCE, { resource: 'inboxes' }),
+  fillPath(APP_PATHS.DOCS_API_RESOURCE, { resource: 'threads' }),
+  fillPath(APP_PATHS.DOCS_API_RESOURCE, { resource: 'drafts' }),
+  fillPath(APP_PATHS.DOCS_API_RESOURCE, { resource: 'labels' }),
+  fillPath(APP_PATHS.DOCS_API_RESOURCE, { resource: 'notes' }),
 ]
 
 export const SHARE_CARD_GUIDE_PATHS: string[] = [
@@ -122,7 +129,7 @@ export const SHARE_SHEET_CLASS: string =
 
 export const SITE_SHARE_PLATFORM_IDS: string[] = [
   'email-api',
-  'inbound',
+  'inboxes',
   'templates',
   'broadcasts',
   'audiences',
