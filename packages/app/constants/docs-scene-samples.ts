@@ -88,6 +88,7 @@ import {
   DASHBOARD_AUTOMATION_STATUSES,
   DASHBOARD_AUTOMATION_STEP_KINDS,
 } from '@repo/api/constants/dashboard-automations'
+import { DASHBOARD_MOST_AI_STEPS_PER_DAY } from '@repo/api/constants/dashboard-plans'
 import {
   SITE_WEBHOOKS_DELIVERIES,
   SITE_WEBHOOKS_ENDPOINT,
@@ -296,7 +297,7 @@ export const docsSceneDigestDraft = (): DashboardEditorDraft | null => {
 }
 
 export const docsSceneDigestLists = (steps: DashboardApiAutomationStep[]): DashboardEditorLists =>
-  editorListsOf([], [], [], [], DOCS_SCENE_TOPICS, steps)
+  editorListsOf([], [], [], [], DOCS_SCENE_TOPICS, steps, DASHBOARD_MOST_AI_STEPS_PER_DAY)
 
 export const DOCS_SCENE_RECEIVED_COLUMNS = (): DataColumn<DashboardReceivedRow>[] =>
   docsSceneNarrow(DASHBOARD_RECEIVED_COLUMNS())

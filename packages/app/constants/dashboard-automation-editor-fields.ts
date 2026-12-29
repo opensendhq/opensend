@@ -15,7 +15,6 @@ import type { DesignSystemOption } from '@/types/interfaces/design-system'
 import { DASHBOARD_NAME_MAX, DASHBOARD_TEXT_MAX } from '@repo/api/constants/dashboard'
 import { editorAiAllowance } from '@/constants/dashboard-automation-editor-copy'
 import {
-  DASHBOARD_AI_CALLS_PER_DAY,
   DASHBOARD_AI_PROMPT_MAX,
   DASHBOARD_AUTOMATION_AMOUNT_MAX,
   DASHBOARD_AUTOMATION_DAYS_MAX,
@@ -159,10 +158,9 @@ const noteField = (label: string): DashboardEditorField => ({
   label,
 })
 
-export const DASHBOARD_EDITOR_STEP_FIELDS = (): Record<
-  DashboardAutomationStepKind,
-  DashboardEditorField[]
-> => ({
+export const DASHBOARD_EDITOR_STEP_FIELDS = (
+  aiSteps: number,
+): Record<DashboardAutomationStepKind, DashboardEditorField[]> => ({
   [DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EMAIL]: [
     {
       id: 'from',
@@ -383,7 +381,7 @@ export const DASHBOARD_EDITOR_STEP_FIELDS = (): Record<
       placeholder: m['dashboard.automationEditorFields.editorStepFields.askAi.3.placeholder'](),
       options: DASHBOARD_EDITOR_MODEL_OPTIONS(),
     },
-    noteField(editorAiAllowance(DASHBOARD_AI_CALLS_PER_DAY)),
+    noteField(editorAiAllowance(aiSteps)),
   ],
   [DASHBOARD_AUTOMATION_STEP_KINDS.LOOP]: [
     {

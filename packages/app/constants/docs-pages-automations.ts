@@ -48,7 +48,6 @@ import {
 } from '@repo/api/constants/dashboard-docs-automations'
 import {
   DASHBOARD_AI_ANSWER_MAX,
-  DASHBOARD_AI_CALLS_PER_DAY,
   DASHBOARD_AI_PROMPT_MAX,
   DASHBOARD_AUTOMATION_BRANCHES_MAX,
   DASHBOARD_AUTOMATION_CHOICES_MAX,
@@ -77,6 +76,10 @@ import {
   DASHBOARD_RUN_STATUSES,
   DASHBOARD_SYSTEM_EVENTS,
 } from '@repo/api/constants/dashboard-automations'
+import {
+  DASHBOARD_FREE_AI_STEPS_PER_DAY,
+  DASHBOARD_MOST_AI_STEPS_PER_DAY,
+} from '@repo/api/constants/dashboard-plans'
 import { valuesOf } from '@repo/api/constants/sets'
 
 const BYTES_PER_KILOBYTE: number = 1_000
@@ -496,7 +499,7 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
           `With \`choices\` (two to ${DASHBOARD_AUTOMATION_CHOICES_MAX}), the answer is saved as the choice is written in the step. An answer that names none of them, or more than one, saves an empty value, which a branch sends down \`no\`.`,
           'A slot of the prompt with no value fails that run with `missing_variable`, before the model is asked.',
           'The model is asked by the schedule, usually within a minute, and never while an API request waits for its answer. A test run asks it at once.',
-          `A workspace asks the model ${DASHBOARD_AI_CALLS_PER_DAY} times a day at most. A run over that waits for the next day.`,
+          `A workspace asks the model up to ${DASHBOARD_MOST_AI_STEPS_PER_DAY} times a day, and up to ${DASHBOARD_FREE_AI_STEPS_PER_DAY} on the free plan, counted from midnight in UTC. A run over that waits for the next day, or goes on as soon as the workspace moves to a larger plan.`,
           'A model that cannot be reached is asked again after 5, 15 and 60 minutes, and then the run fails.',
           'The step needs the model the assistant uses. While none is connected, publishing is refused, and a published automation pauses itself with `model` until you resume it.',
           '`model` picks the model: `standard`, the one the assistant uses, or `fast`, a smaller one that answers sooner, for short answers and choices. Without it, `standard`. On a server of your own with its own model address, both use that model.',

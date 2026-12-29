@@ -36,6 +36,7 @@ export const DASHBOARD_PLANS: Record<DashboardPlanId, DashboardPlanOffer> = {
     priceCents: 0,
     yearlyPriceCents: 0,
     aiPerDay: 20,
+    aiStepsPerDay: 20,
   },
   [DASHBOARD_PLAN_IDS.STARTER]: {
     id: DASHBOARD_PLAN_IDS.STARTER,
@@ -43,6 +44,7 @@ export const DASHBOARD_PLANS: Record<DashboardPlanId, DashboardPlanOffer> = {
     priceCents: 2_000,
     yearlyPriceCents: 20_000,
     aiPerDay: 200,
+    aiStepsPerDay: 500,
     limits: {
       [DASHBOARD_LIMIT_IDS.TRANSACTIONAL]: 20_000,
       [DASHBOARD_LIMIT_IDS.MARKETING]: 20_000,
@@ -58,6 +60,7 @@ export const DASHBOARD_PLANS: Record<DashboardPlanId, DashboardPlanOffer> = {
     priceCents: 6_000,
     yearlyPriceCents: 60_000,
     aiPerDay: 200,
+    aiStepsPerDay: 500,
     limits: {
       [DASHBOARD_LIMIT_IDS.TRANSACTIONAL]: 100_000,
       [DASHBOARD_LIMIT_IDS.MARKETING]: 100_000,
@@ -73,6 +76,7 @@ export const DASHBOARD_PLANS: Record<DashboardPlanId, DashboardPlanOffer> = {
     priceCents: 20_000,
     yearlyPriceCents: 200_000,
     aiPerDay: 200,
+    aiStepsPerDay: 500,
     limits: {
       [DASHBOARD_LIMIT_IDS.TRANSACTIONAL]: 500_000,
       [DASHBOARD_LIMIT_IDS.MARKETING]: 500_000,
@@ -97,6 +101,12 @@ export const DASHBOARD_LARGEST_PLAN: DashboardPlanId = DASHBOARD_PLAN_IDS.MAX
 export const DASHBOARD_FREE_AI_PER_DAY: number = DASHBOARD_PLANS[DASHBOARD_PLAN_IDS.FREE].aiPerDay
 
 export const DASHBOARD_MOST_AI_PER_DAY: number = DASHBOARD_PLANS[DASHBOARD_LARGEST_PLAN].aiPerDay
+
+export const DASHBOARD_FREE_AI_STEPS_PER_DAY: number =
+  DASHBOARD_PLANS[DASHBOARD_PLAN_IDS.FREE].aiStepsPerDay
+
+export const DASHBOARD_MOST_AI_STEPS_PER_DAY: number =
+  DASHBOARD_PLANS[DASHBOARD_LARGEST_PLAN].aiStepsPerDay
 
 export const DASHBOARD_MONTHS_PER_YEAR: number = 12
 
@@ -223,10 +233,19 @@ export const dashboardPlanOffer = (id: string): DashboardPlanOffer | null =>
   DASHBOARD_PLAN_ORDER.map((planId) => DASHBOARD_PLANS[planId]).find((plan) => plan.id === id) ??
   null
 
-export const dashboardPlanAiPerDay = (planId: string): number =>
+const dashboardPlanDaily = (
+  planId: string,
+  daily: (plan: DashboardPlanOffer) => number,
+): number =>
   planId === DASHBOARD_UNPAID_PLAN.id
     ? 0
-    : (dashboardPlanOffer(planId)?.aiPerDay ?? DASHBOARD_MOST_AI_PER_DAY)
+    : daily(dashboardPlanOffer(planId) ?? DASHBOARD_PLANS[DASHBOARD_LARGEST_PLAN])
+
+export const dashboardPlanAiPerDay = (planId: string): number =>
+  dashboardPlanDaily(planId, (plan) => plan.aiPerDay)
+
+export const dashboardPlanAiStepsPerDay = (planId: string): number =>
+  dashboardPlanDaily(planId, (plan) => plan.aiStepsPerDay)
 
 export const DASHBOARD_SELF_HOSTED_PLAN_ID: string = 'self_hosted'
 

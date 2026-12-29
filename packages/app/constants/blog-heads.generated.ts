@@ -226,7 +226,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "email-api",
       "self-hosting"
     ],
-    "words": 975,
+    "words": 985,
     "sources": [
       "https://github.com/opensendhq/opensend",
       "https://modelcontextprotocol.io/",

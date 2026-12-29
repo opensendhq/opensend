@@ -49,6 +49,10 @@ import {
   DASHBOARD_WEEKDAYS,
 } from '#api/constants/dashboard-automations'
 import {
+  DASHBOARD_FREE_AI_STEPS_PER_DAY,
+  DASHBOARD_MOST_AI_STEPS_PER_DAY,
+} from '#api/constants/dashboard-plans'
+import {
   DASHBOARD_BODY_MAX,
   DASHBOARD_NAME_MAX,
   DASHBOARD_TEXT_MAX,
@@ -433,7 +437,7 @@ export const stepSchema = z.object({
     .max(DASHBOARD_AI_PROMPT_MAX)
     .optional()
     .describe(
-      'For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, tests included, and after that the step waits until midnight UTC, or fails in a test.',
+      `For \`ask_ai\`: what to ask the model. \`{{name}}\` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most ${DASHBOARD_MOST_AI_STEPS_PER_DAY} times a day, ${DASHBOARD_FREE_AI_STEPS_PER_DAY} on the free plan, tests included, and after that the step waits until midnight UTC, or fails in a test.`,
     ),
   save: z
     .string()

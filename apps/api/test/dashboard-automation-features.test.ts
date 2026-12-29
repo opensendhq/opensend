@@ -4,16 +4,17 @@ import { join } from 'node:path'
 import { MockLanguageModelV3 } from 'ai/test'
 import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_GLOBAL_SCOPE } from '#api/constants/dashboard'
-import {
-  DASHBOARD_AI_CALLS_PER_DAY,
-  DASHBOARD_AI_THROTTLE_KIND,
-} from '#api/constants/dashboard-automations'
+import { DASHBOARD_AI_THROTTLE_KIND } from '#api/constants/dashboard-automations'
 import {
   DASHBOARD_DOCS_AI_STEPS,
   DASHBOARD_DOCS_CAP_SETTINGS,
   DASHBOARD_DOCS_LOOP_STEPS,
   DASHBOARD_DOCS_SHARES_STEPS,
 } from '#api/constants/dashboard-docs-automations'
+import {
+  DASHBOARD_FREE_AI_STEPS_PER_DAY,
+  DASHBOARD_MOST_AI_STEPS_PER_DAY,
+} from '#api/constants/dashboard-plans'
 import { DASHBOARD_COLLECTIONS } from '#api/constants/dashboard-sets'
 import { DASHBOARD_SANDBOX_DOMAIN } from '#api/constants/dashboard-sandbox'
 import { fillPath } from '#api/constants/paths'
@@ -27,6 +28,7 @@ import { signedWith } from '#api/lib/dashboard/seal'
 import { demoSeed } from '#api/lib/dashboard/seed'
 import { d1DashboardStore } from '#api/lib/dashboard/store-d1'
 import { memoryDashboardStore } from '#api/lib/dashboard/store-memory'
+import { settleBillingChange } from '#api/lib/dashboard/workspace-orders'
 import { dashboardGroupApp } from '#api/routes/dashboard-group'
 import { fakePlatform } from '#api/testing/fake-platform'
 import { sqliteD1 } from '#api/testing/sqlite-d1'
@@ -36,6 +38,7 @@ import type {
   DashboardSeed,
   DashboardStore,
 } from '#api/types/interfaces/dashboard'
+import type { DashboardPlanId } from '#api/types/types/dashboard-sets'
 
 const ORIGIN = 'http://localhost'
 const OWNER = 'nm_live_owner'
@@ -656,8 +659,11 @@ describe.each(Object.keys(STORES))('the features of automations on the %s store'
     expect(script!.asked).toHaveLength(0)
   })
 
-  test('an AI step waits for the next day once the workspace has asked the model the most a day allows', async () => {
-    const { built, event, tick, runs, store, clock, later, sent, script } = world([{ text: 'Hi' }])
+  const busy = async (planId: string, asked: number, answers: Script = [{ text: 'Hi' }]) => {
+    const made = world(answers)
+    const { store, clock, built } = made
+    const at = { at: clock.now, set: { 'plan.id': planId, 'usage.transactional': 0, 'usage.marketing': 0 } }
+    expect(await store.amend('workspaces', WORKSPACE, WORKSPACE, at)).not.toBeNull()
     const id = await built({
       name: 'Busy',
       trigger: on('go'),
@@ -670,17 +676,89 @@ describe.each(Object.keys(STORES))('the features of automations on the %s store'
       workspaceId: DASHBOARD_GLOBAL_SCOPE,
       createdAt: clock.now,
       updatedAt: clock.now,
-      count: DASHBOARD_AI_CALLS_PER_DAY,
+      count: asked,
     })
+    const midnight = (window + 1) * DAY
+    const settles = (plan: DashboardPlanId) =>
+      settleBillingChange(store, made.ports, {
+        workspaceId: WORKSPACE,
+        planId: plan,
+        interval: 'month',
+        active: true,
+        renewsAt: clock.now + 30 * DAY,
+      })
+    return { ...made, id, midnight, settles }
+  }
+
+  test('an AI step waits for the next day once the workspace has asked the model the most a day allows', async () => {
+    const { id, midnight, event, tick, runs, run, clock, later, sent, script } = await busy('pro', DASHBOARD_MOST_AI_STEPS_PER_DAY)
     await event('go', 'ada@example.com')
     await tick()
     const [waiting] = await runs(id)
     expect(waiting.status).toBe('waiting')
-    expect(waiting.wakeAt).toBe(new Date((window + 1) * DAY).toISOString())
+    expect(waiting.wakeAt).toBe(new Date(midnight).toISOString())
+    expect((await run(id, waiting.id)).steps.at(-1).detail).toBe(
+      `This workspace is past the 500 AI steps a day its plan allows. It goes on ${new Date(midnight).toISOString()}.`,
+    )
     expect(script!.asked).toHaveLength(0)
-    await later((window + 1) * DAY - clock.now + MINUTE)
+    await later(midnight - clock.now + MINUTE)
     expect(script!.asked).toHaveLength(1)
     expect(sent().map((mail) => mail.subject)).toEqual(['Hi'])
+  })
+
+  test('the free plan has fewer AI steps a day, and the last of them still runs', async () => {
+    expect([DASHBOARD_FREE_AI_STEPS_PER_DAY, DASHBOARD_MOST_AI_STEPS_PER_DAY]).toEqual([20, 500])
+    const { id, midnight, event, tick, runs, run, call, sent, script } = await busy('free', DASHBOARD_FREE_AI_STEPS_PER_DAY - 1)
+    await event('go', 'ada@example.com')
+    await tick()
+    expect(sent().map((mail) => mail.to)).toEqual([['ada@example.com']])
+    await event('go', 'grace@example.com')
+    await tick()
+    const waiting = (await runs(id)).find((each) => each.email === 'grace@example.com')
+    expect([waiting.status, waiting.wakeAt]).toEqual(['waiting', new Date(midnight).toISOString()])
+    const said = `This workspace is past the 20 AI steps a day its plan allows. It goes on ${new Date(midnight).toISOString()}, or at once on a larger plan.`
+    expect((await run(id, waiting.id)).steps.at(-1).detail).toBe(said)
+    const tested = await call('POST', fillPath(API_PATHS.DASHBOARD_AUTOMATION_TEST, { id }), { email: 'me@example.com' })
+    expect([tested.body.status, tested.body.steps.at(-1).detail]).toEqual(['failed', said])
+    expect(script!.asked).toHaveLength(1)
+  })
+
+  test('a run that waits for the next day goes on at once on a larger plan, and nothing else is woken', async () => {
+    const { id, midnight, settles, built, event, tick, later, runs, run, sent, script } = await busy('free', DASHBOARD_FREE_AI_STEPS_PER_DAY)
+    const patient = await built({
+      name: 'Patient',
+      trigger: on('go'),
+      steps: [{ id: 'pause', kind: 'delay', amount: 3, unit: 'days' }, mail('later', 'Later', null)],
+    })
+    await event('go', 'ada@example.com')
+    await tick()
+    const [waiting] = await runs(id)
+    const [resting] = await runs(patient)
+    expect(waiting.wakeAt).toBe(new Date(midnight).toISOString())
+    await later(HOUR)
+    expect(script!.asked).toHaveLength(0)
+    expect(await settles('starter')).toBe(true)
+    await later(MINUTE)
+    expect(script!.asked).toHaveLength(1)
+    expect(sent().map((mail) => mail.subject)).toEqual(['Hi'])
+    expect((await run(id, waiting.id)).status).toBe('completed')
+    expect((await runs(patient))[0]).toEqual(resting)
+  })
+
+  test('a model that is down after such a wait is asked again later, and the run ends once', async () => {
+    const { id, midnight, clock, event, tick, later, runs, sent, script } = await busy('free', DASHBOARD_FREE_AI_STEPS_PER_DAY, [
+      { fail: true },
+      { text: 'Hi' },
+    ])
+    await event('go', 'ada@example.com')
+    await tick()
+    await later(midnight - clock.now + MINUTE)
+    expect(script!.asked).toHaveLength(1)
+    expect(sent()).toHaveLength(0)
+    await later(6 * MINUTE)
+    expect(script!.asked).toHaveLength(2)
+    expect(sent().map((mail) => mail.subject)).toEqual(['Hi'])
+    expect((await runs(id)).map((each) => each.status)).toEqual(['completed'])
   })
 
   test('a test run asks the model at once', async () => {

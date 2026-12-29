@@ -48,7 +48,9 @@ import {
 } from '@repo/api/constants/dashboard-people'
 import {
   DASHBOARD_FREE_AI_PER_DAY,
+  DASHBOARD_FREE_AI_STEPS_PER_DAY,
   DASHBOARD_MOST_AI_PER_DAY,
+  DASHBOARD_MOST_AI_STEPS_PER_DAY,
 } from '@repo/api/constants/dashboard-plans'
 import {
   DASHBOARD_KEY_REQUESTS_LIMIT,
@@ -151,7 +153,7 @@ export const DOCS_PAGE_LIMITS: DocsPage = {
       title: 'Requests',
       blocks: [
         docsText(
-          `The API keys of one workspace may make ${DASHBOARD_KEY_REQUESTS_LIMIT} requests in any ${DASHBOARD_KEY_REQUESTS_PERIOD_SECONDS} seconds between them, whichever key sends them. Past that a request gets \`429\` with the code \`rate_limited\` and a \`${DASHBOARD_RETRY_AFTER_HEADER}\` header that says how many seconds to wait, and nothing is done, so it is safe to send it again after the wait. What the dashboard asks for a signed-in person is not counted, and a server of your own sets no such limit. Three things have a limit of their own. A workspace that asks the assistant a lot within an hour gets \`429\` with the code \`ask_busy\`, too many invitation emails in a day, from one workspace or to one address, get \`429\` with the code \`rate_limited\`, and more texts in one day than the plan has for \`drafts.write\` get \`429\` with the code \`writing_limit\`: ${DASHBOARD_MOST_AI_PER_DAY} on a paid plan and ${DASHBOARD_FREE_AI_PER_DAY} on the free one. The agents of its inboxes look at as many emails a day, counted apart, and leave the rest to a person.`,
+          `The API keys of one workspace may make ${DASHBOARD_KEY_REQUESTS_LIMIT} requests in any ${DASHBOARD_KEY_REQUESTS_PERIOD_SECONDS} seconds between them, whichever key sends them. Past that a request gets \`429\` with the code \`rate_limited\` and a \`${DASHBOARD_RETRY_AFTER_HEADER}\` header that says how many seconds to wait, and nothing is done, so it is safe to send it again after the wait. What the dashboard asks for a signed-in person is not counted, and a server of your own sets no such limit. Three things have a limit of their own. A workspace that asks the assistant a lot within an hour gets \`429\` with the code \`ask_busy\`, too many invitation emails in a day, from one workspace or to one address, get \`429\` with the code \`rate_limited\`, and more texts in one day than the plan has for \`drafts.write\` get \`429\` with the code \`writing_limit\`: ${DASHBOARD_MOST_AI_PER_DAY} on a paid plan and ${DASHBOARD_FREE_AI_PER_DAY} on the free one. The agents of its inboxes look at as many emails a day, counted apart, and leave the rest to a person. The AI steps of its automations are counted apart too, ${DASHBOARD_MOST_AI_STEPS_PER_DAY} a day on a paid plan and ${DASHBOARD_FREE_AI_STEPS_PER_DAY} on the free one, and a run over that waits for the next day.`,
         ),
       ],
     },

@@ -1798,7 +1798,7 @@ export interface OpenSendInputs {
           back?: string
           /** For `loop`: how many times a run goes back, from 1 to 100. After that it goes on to `next`, and the count starts again the next time the run reaches the loop. */
           times?: number
-          /** For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, tests included, and after that the step waits until midnight UTC, or fails in a test. */
+          /** For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, 20 on the free plan, tests included, and after that the step waits until midnight UTC, or fails in a test. */
           prompt?: string
           /** For `ask_ai`: the name the answer is saved under in the data of the run, such as `opening_line`. Later steps use it as `{{opening_line}}`, and a condition reads it as data. */
           save?: string
@@ -2058,7 +2058,7 @@ export interface OpenSendInputs {
           back?: string
           /** For `loop`: how many times a run goes back, from 1 to 100. After that it goes on to `next`, and the count starts again the next time the run reaches the loop. */
           times?: number
-          /** For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, tests included, and after that the step waits until midnight UTC, or fails in a test. */
+          /** For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, 20 on the free plan, tests included, and after that the step waits until midnight UTC, or fails in a test. */
           prompt?: string
           /** For `ask_ai`: the name the answer is saved under in the data of the run, such as `opening_line`. Later steps use it as `{{opening_line}}`, and a condition reads it as data. */
           save?: string
@@ -4967,7 +4967,7 @@ export interface OpenSendOutputs {
           back?: string
           /** For `loop`: how many times a run goes back, from 1 to 100. After that it goes on to `next`, and the count starts again the next time the run reaches the loop. */
           times?: number
-          /** For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, tests included, and after that the step waits until midnight UTC, or fails in a test. */
+          /** For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, 20 on the free plan, tests included, and after that the step waits until midnight UTC, or fails in a test. */
           prompt?: string
           /** For `ask_ai`: the name the answer is saved under in the data of the run, such as `opening_line`. Later steps use it as `{{opening_line}}`, and a condition reads it as data. */
           save?: string
@@ -5502,7 +5502,7 @@ export interface OpenSendOutputs {
           back?: string
           /** For `loop`: how many times a run goes back, from 1 to 100. After that it goes on to `next`, and the count starts again the next time the run reaches the loop. */
           times?: number
-          /** For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, tests included, and after that the step waits until midnight UTC, or fails in a test. */
+          /** For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, 20 on the free plan, tests included, and after that the step waits until midnight UTC, or fails in a test. */
           prompt?: string
           /** For `ask_ai`: the name the answer is saved under in the data of the run, such as `opening_line`. Later steps use it as `{{opening_line}}`, and a condition reads it as data. */
           save?: string

@@ -403,8 +403,6 @@ export const DASHBOARD_AI_CHOICE_MAX: number = 64
 
 export const DASHBOARD_AI_ANSWER_SHOWN: number = 80
 
-export const DASHBOARD_AI_CALLS_PER_DAY: number = 500
-
 export const DASHBOARD_AI_CALLS_PER_TICK: number = 10
 
 export const DASHBOARD_AI_TIMEOUT_MS: number = 30_000
@@ -807,8 +805,8 @@ export const DASHBOARD_AI_UNREACHED: string = 'The model could not be reached.'
 
 export const DASHBOARD_AI_DEFERRED: string = 'Waiting for its turn to ask the model.'
 
-export const dashboardAiDaySpent = (calls: number, until: string): string =>
-  `This workspace asked the model ${calls} times today, the most a day allows. It goes on ${until}.`
+export const dashboardAiDaySpent = (steps: number, until: string, roomier: boolean): string =>
+  `This workspace is past the ${steps} AI steps a day its plan allows. It goes on ${until}${roomier ? ', or at once on a larger plan' : ''}.`
 
 export const dashboardAiSaved = (name: string): string => `Saved the answer as ${name}.`
 

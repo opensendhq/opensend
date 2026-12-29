@@ -1,9 +1,13 @@
 import { DASHBOARD_PAUSED_REASON_FIELD } from '#api/constants/dashboard'
-import { DASHBOARD_AUTOMATION_PAUSE_REASONS } from '#api/constants/dashboard-automations'
+import {
+  DASHBOARD_AUTOMATION_PAUSE_REASONS,
+  DASHBOARD_RUN_WAIT_FIELD,
+} from '#api/constants/dashboard-automations'
 import {
   DASHBOARD_BROADCAST_PAUSE_REASONS,
   DASHBOARD_COLLECTIONS,
 } from '#api/constants/dashboard-sets'
+import { aiWaitKeyOf } from '#api/lib/dashboard/automation-values'
 import type { DashboardStore } from '#api/types/interfaces/dashboard'
 
 export const limitWaitsWoken = async (
@@ -24,6 +28,11 @@ export const limitWaitsWoken = async (
       limit: Number.MAX_SAFE_INTEGER,
       offset: 0,
     }),
+    store.adjustWhere(
+      DASHBOARD_COLLECTIONS.AUTOMATION_RUNS,
+      { workspaceId, filters: { [DASHBOARD_RUN_WAIT_FIELD]: aiWaitKeyOf(workspaceId) } },
+      { at: now, set: { [DASHBOARD_RUN_WAIT_FIELD]: null, dueAt: now } },
+    ),
   ])
   for (const { id, dueAt } of broadcasts) {
     await store.amend(DASHBOARD_COLLECTIONS.BROADCASTS, workspaceId, id, {

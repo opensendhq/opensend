@@ -10,7 +10,6 @@ import {
 import { DASHBOARD_NOTICE_RENEWAL_AHEAD_DAYS } from '@repo/api/constants/dashboard-notice-marks'
 import { IMAGE_INPUT_MAX_BYTES, MIB } from '@repo/api/constants/images'
 import {
-  DASHBOARD_AI_CALLS_PER_DAY,
   DASHBOARD_ANSWERS_PER_DAY,
   DASHBOARD_ANSWERS_PER_WINDOW,
   DASHBOARD_AUTOMATION_BRANCHES_MAX,
@@ -27,7 +26,9 @@ import {
 import { DASHBOARD_ASK_FILES_MAX } from '@repo/api/constants/dashboard-ask-files'
 import {
   DASHBOARD_FREE_AI_PER_DAY,
+  DASHBOARD_FREE_AI_STEPS_PER_DAY,
   DASHBOARD_MOST_AI_PER_DAY,
+  DASHBOARD_MOST_AI_STEPS_PER_DAY,
 } from '@repo/api/constants/dashboard-plans'
 import {
   SITE_CHANGELOG_AREAS,
@@ -108,6 +109,28 @@ const agent = (client: string): string => fillPath(APP_PATHS.AGENT_CLIENT, { cli
 const countOf = (value: number): string => new Intl.NumberFormat(getLocale()).format(value)
 
 export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
+  {
+    date: '2026-12-29',
+    title: () => m['site.changelog.releases.p1229Title'](),
+    summary: () =>
+      m['site.changelog.releases.p1229Summary']({
+        count: DASHBOARD_MOST_AI_STEPS_PER_DAY,
+        free: DASHBOARD_FREE_AI_STEPS_PER_DAY,
+      }),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.AUTOMATIONS,
+        lead: () => m['site.changelog.notes.aiStepsPlanLead'](),
+        line: () =>
+          m['site.changelog.notes.aiStepsPlanLine']({
+            count: DASHBOARD_MOST_AI_STEPS_PER_DAY,
+            free: DASHBOARD_FREE_AI_STEPS_PER_DAY,
+          }),
+        to: docs('automations'),
+      },
+    ],
+  },
   {
     date: '2026-12-28',
     title: () => m['site.changelog.releases.p1227Title'](),
@@ -931,7 +954,7 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         lead: () => m['site.changelog.notes.flowStepsLead'](),
         line: () =>
           m['site.changelog.notes.flowStepsLine']({
-            calls: countOf(DASHBOARD_AI_CALLS_PER_DAY),
+            calls: countOf(DASHBOARD_MOST_AI_STEPS_PER_DAY),
             times: DASHBOARD_AUTOMATION_LOOP_MAX,
             shares: DASHBOARD_AUTOMATION_SHARES_MAX,
           }),

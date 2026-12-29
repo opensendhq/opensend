@@ -1484,7 +1484,7 @@ export const DOCS_METHODS_AUTOMATIONS: DashboardDocsMethod[] = [
         "depth": 1,
         "type": "string",
         "required": false,
-        "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, tests included, and after that the step waits until midnight UTC, or fails in a test.",
+        "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, 20 on the free plan, tests included, and after that the step waits until midnight UTC, or fails in a test.",
         "note": "Up to 4,000 characters."
       },
       {
@@ -3474,7 +3474,7 @@ export const DOCS_METHODS_AUTOMATIONS: DashboardDocsMethod[] = [
         "depth": 1,
         "type": "string",
         "required": false,
-        "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, tests included, and after that the step waits until midnight UTC, or fails in a test.",
+        "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, 20 on the free plan, tests included, and after that the step waits until midnight UTC, or fails in a test.",
         "note": "Up to 4,000 characters."
       },
       {
@@ -5244,7 +5244,7 @@ export const DOCS_METHODS_AUTOMATIONS: DashboardDocsMethod[] = [
         "depth": 1,
         "type": "string",
         "required": false,
-        "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, tests included, and after that the step waits until midnight UTC, or fails in a test.",
+        "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, 20 on the free plan, tests included, and after that the step waits until midnight UTC, or fails in a test.",
         "note": "Up to 4,000 characters."
       },
       {
@@ -7234,7 +7234,7 @@ export const DOCS_METHODS_AUTOMATIONS: DashboardDocsMethod[] = [
         "depth": 1,
         "type": "string",
         "required": false,
-        "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, tests included, and after that the step waits until midnight UTC, or fails in a test.",
+        "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, 20 on the free plan, tests included, and after that the step waits until midnight UTC, or fails in a test.",
         "note": "Up to 4,000 characters."
       },
       {
@@ -9300,7 +9300,7 @@ export const DOCS_METHODS_AUTOMATIONS: DashboardDocsMethod[] = [
         "depth": 1,
         "type": "string",
         "required": false,
-        "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, tests included, and after that the step waits until midnight UTC, or fails in a test.",
+        "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, 20 on the free plan, tests included, and after that the step waits until midnight UTC, or fails in a test.",
         "note": "Up to 4,000 characters."
       },
       {
@@ -11378,7 +11378,7 @@ export const DOCS_METHODS_AUTOMATIONS: DashboardDocsMethod[] = [
         "depth": 1,
         "type": "string",
         "required": false,
-        "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, tests included, and after that the step waits until midnight UTC, or fails in a test.",
+        "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, 20 on the free plan, tests included, and after that the step waits until midnight UTC, or fails in a test.",
         "note": "Up to 4,000 characters."
       },
       {
@@ -13444,7 +13444,7 @@ export const DOCS_METHODS_AUTOMATIONS: DashboardDocsMethod[] = [
         "depth": 1,
         "type": "string",
         "required": false,
-        "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, tests included, and after that the step waits until midnight UTC, or fails in a test.",
+        "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, 20 on the free plan, tests included, and after that the step waits until midnight UTC, or fails in a test.",
         "note": "Up to 4,000 characters."
       },
       {
@@ -16034,7 +16034,7 @@ export const DOCS_METHODS_AUTOMATIONS: DashboardDocsMethod[] = [
         "depth": 1,
         "type": "string",
         "required": false,
-        "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, tests included, and after that the step waits until midnight UTC, or fails in a test.",
+        "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, 20 on the free plan, tests included, and after that the step waits until midnight UTC, or fails in a test.",
         "note": "Up to 4,000 characters."
       },
       {
@@ -18100,7 +18100,7 @@ export const DOCS_METHODS_AUTOMATIONS: DashboardDocsMethod[] = [
         "depth": 1,
         "type": "string",
         "required": false,
-        "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, tests included, and after that the step waits until midnight UTC, or fails in a test.",
+        "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, 20 on the free plan, tests included, and after that the step waits until midnight UTC, or fails in a test.",
         "note": "Up to 4,000 characters."
       },
       {
@@ -21514,7 +21514,7 @@ export const DOCS_METHODS_AUTOMATIONS: DashboardDocsMethod[] = [
         "depth": 1,
         "type": "string",
         "required": false,
-        "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, tests included, and after that the step waits until midnight UTC, or fails in a test.",
+        "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, 20 on the free plan, tests included, and after that the step waits until midnight UTC, or fails in a test.",
         "note": "Up to 4,000 characters."
       },
       {
@@ -23379,7 +23379,7 @@ export const DOCS_METHODS_AUTOMATIONS: DashboardDocsMethod[] = [
         "depth": 1,
         "type": "string",
         "required": false,
-        "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, tests included, and after that the step waits until midnight UTC, or fails in a test.",
+        "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, 20 on the free plan, tests included, and after that the step waits until midnight UTC, or fails in a test.",
         "note": "Up to 4,000 characters."
       },
       {
@@ -25445,7 +25445,7 @@ export const DOCS_METHODS_AUTOMATIONS: DashboardDocsMethod[] = [
         "depth": 1,
         "type": "string",
         "required": false,
-        "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, tests included, and after that the step waits until midnight UTC, or fails in a test.",
+        "description": "For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the run, as in an email. The model sees this text and nothing else. A workspace asks the model at most 500 times a day, 20 on the free plan, tests included, and after that the step waits until midnight UTC, or fails in a test.",
         "note": "Up to 4,000 characters."
       },
       {

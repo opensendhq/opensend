@@ -202,6 +202,7 @@ export interface DashboardEditorLists {
   names: DashboardEditorNames
   options: DashboardEditorOptions
   templates: DashboardEditorTemplate[]
+  aiSteps: number
 }
 
 export interface DashboardEditorMark {

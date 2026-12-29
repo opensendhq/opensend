@@ -1,4 +1,5 @@
 import {
+  DASHBOARD_AUTOMATION_STEP_KINDS,
   DASHBOARD_CONDITION_EMAIL_STATUSES,
   DASHBOARD_CONDITION_FILLED_MAX,
   DASHBOARD_CONDITION_KINDS,
@@ -52,6 +53,9 @@ export const personKeyOf = (workspaceId: string, email: string): string =>
 
 export const waitKeyOf = (workspaceId: string, email: string, event: string): string =>
   [workspaceId, email, event].join(DASHBOARD_KEY_SEPARATOR)
+
+export const aiWaitKeyOf = (workspaceId: string): string =>
+  [workspaceId, DASHBOARD_AUTOMATION_STEP_KINDS.ASK_AI].join(DASHBOARD_KEY_SEPARATOR)
 
 export const parkKeyOf = (workspaceId: string, automationId: string): string =>
   [workspaceId, automationId].join(DASHBOARD_KEY_SEPARATOR)

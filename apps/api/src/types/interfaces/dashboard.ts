@@ -611,6 +611,7 @@ export interface DashboardPlanPrices {
 export interface DashboardPlanOffer extends DashboardPlan, DashboardPlanPrices {
   id: DashboardPlanId
   aiPerDay: number
+  aiStepsPerDay: number
 }
 
 export interface DashboardInvoice {

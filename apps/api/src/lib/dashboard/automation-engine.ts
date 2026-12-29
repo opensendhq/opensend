@@ -783,6 +783,7 @@ export const advanceRun = async (
         updatedAt: now,
         attempts: entered.attempts + 1,
         dueAt: now + wait,
+        waitKey: null,
       })
     }
     if (result.move === DASHBOARD_STEP_MOVES.HOLD) {

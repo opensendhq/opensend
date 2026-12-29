@@ -111,6 +111,7 @@ export const docsPlansTable = (): DocsTableView => {
       ]),
       [m['docs.tables.agentPerDay'](), ...plans.map((plan) => String(plan.aiPerDay))],
       [m['docs.tables.writingPerDay'](), ...plans.map((plan) => String(plan.aiPerDay))],
+      [m['docs.tables.aiStepsPerDay'](), ...plans.map((plan) => String(plan.aiStepsPerDay))],
     ],
   }
 }

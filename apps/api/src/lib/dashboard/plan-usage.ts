@@ -10,6 +10,7 @@ import {
   DASHBOARD_MONTHLY_USAGE,
   DASHBOARD_SELF_HOSTED_PLAN_ID,
   dashboardPlanAiPerDay,
+  dashboardPlanAiStepsPerDay,
   dashboardPlanOffer,
 } from '#api/constants/dashboard-plans'
 import { DASHBOARD_UNPAID_PLAN } from '#api/constants/dashboard-defaults'
@@ -127,6 +128,21 @@ export const aiAdmits = async (
     calls <= Math.ceil(dashboardPlanAiPerDay(plan.id) / part)
   const row = await workspaceWithRoom(store, now, workspaceId, fits)
   return row !== null && fits(row)
+}
+
+export const aiStepsAllowed = async (
+  store: DashboardStore,
+  now: number,
+  workspaceId: string,
+  steps: number,
+): Promise<number> => {
+  const row = await workspaceWithRoom(
+    store,
+    now,
+    workspaceId,
+    ({ plan }) => steps <= dashboardPlanAiStepsPerDay(plan.id),
+  )
+  return row ? dashboardPlanAiStepsPerDay(row.plan.id) : 0
 }
 
 export const emailRoomOf = (row: DashboardWorkspaceRow, limitId: DashboardLimitId): number => {

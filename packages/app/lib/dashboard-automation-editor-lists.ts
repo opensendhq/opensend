@@ -30,6 +30,7 @@ export const editorListsOf = (
   events: DashboardApiEvent[],
   topics: DashboardApiTopic[],
   steps: DashboardApiAutomationStep[],
+  aiSteps: number,
 ): DashboardEditorLists => {
   const system = valuesOf(DASHBOARD_SYSTEM_EVENTS)
   const builtIn = new Set<string>(system)
@@ -108,5 +109,6 @@ export const editorListsOf = (
       name: template.name,
       variables: template.variables,
     })),
+    aiSteps,
   }
 }

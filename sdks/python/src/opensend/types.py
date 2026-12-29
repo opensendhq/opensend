@@ -2474,8 +2474,8 @@ goes on to `next`, and the count starts again the next time the run reaches the 
 
 `prompt`: For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the
 run, as in an email. The model sees this text and nothing else. A workspace asks the
-model at most 500 times a day, tests included, and after that the step waits until
-midnight UTC, or fails in a test.
+model at most 500 times a day, 20 on the free plan, tests included, and after that
+the step waits until midnight UTC, or fails in a test.
 
 `save`: For `ask_ai`: the name the answer is saved under in the data of the run, such
 as `opening_line`. Later steps use it as `{{opening_line}}`, and a condition reads it
@@ -2892,8 +2892,8 @@ goes on to `next`, and the count starts again the next time the run reaches the 
 
 `prompt`: For `ask_ai`: what to ask the model. `{{name}}` slots are filled from the
 run, as in an email. The model sees this text and nothing else. A workspace asks the
-model at most 500 times a day, tests included, and after that the step waits until
-midnight UTC, or fails in a test.
+model at most 500 times a day, 20 on the free plan, tests included, and after that
+the step waits until midnight UTC, or fails in a test.
 
 `save`: For `ask_ai`: the name the answer is saved under in the data of the run, such
 as `opening_line`. Later steps use it as `{{opening_line}}`, and a condition reads it

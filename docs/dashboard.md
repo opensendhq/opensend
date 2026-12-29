@@ -1511,8 +1511,9 @@ the numbers passed in as parameters, so no price or limit is typed into a senten
   and is `flush`: it runs from rail to rail with its first column on the page's inset. Its rows are
   the two prices, `HOMEPAGE_PRICING_TABLE_LIMITS`, every limit
   the plans have (storage joined on 2026-12-12, last, written by the formatter of the Usage tab,
-  `dashboardStorageValue`: bytes below a gigabyte, then gigabytes), two for what a model may do in a day
-  (`aiPerDay`: the emails the agents of the inboxes read and the texts it writes), and three that say
+  `dashboardStorageValue`: bytes below a gigabyte, then gigabytes), three for what a model may do in a day
+  (`aiPerDay`: the emails the agents of the inboxes read and the texts it writes, and `aiStepsPerDay`:
+  the AI steps of automations), and three that say
   what the owner decided on 2026-12-22: no daily limit on sending, sending stops at the limit, and which
   plan to switch to for more email. A limit of a million or more is written as a word ("10 million"), which breaks
   into two lines in a narrow column where the digits would run off a phone.
@@ -5854,7 +5855,8 @@ many emails, and `drafts.write` may be called as often, counted apart. Past it t
 people until the next day begins (UTC) and `drafts.write` answers 429 `writing_limit`. `inboxes.get` says
 so with `agent.pausedUntil`, which is `null` on other days, and the Agent tab says how many a day holds
 and when the agent goes on. A workspace that is locked has none (`dashboardPlanAiPerDay`), and a server of
-one's own has 200, whatever limits its owner set, since the key of the model is theirs.
+one's own has 200, whatever limits its owner set, since the key of the model is theirs. The AI steps of
+automations are a third count, with a number of its own (Automations, Ask a model).
 
 The number is read with the plan at each call (`aiAdmits` in `lib/dashboard/plan-usage.ts`), and a kept
 row that refuses is asked of the database once more, so a larger plan counts from its first minute.
@@ -7447,9 +7449,18 @@ answer first, then the one choice it names, the longest when one holds another) 
 choice is written, or saved empty when none or two match. A missing slot fails the run with
 `missing_variable` before the model is asked. The model is never asked while a request waits:
 `session.asks` is 0 there and the step waits until now, so the next tick asks; a tick asks 10 at
-most, and a test run asks at once. `DASHBOARD_AI_CALLS_PER_DAY` (500) is a ceiling per workspace
-and UTC day, counted with `countedWithin` in `throttles` (the owner chose a safety ceiling and no
-price, 2026-12-11): a run over it waits for the next day, and a test run over it fails. A model
+most, and a test run asks at once. A plan says how many steps a workspace may ask in a UTC day:
+`aiStepsPerDay` in `DASHBOARD_PLANS`, 20 on Free and 500 on Starter, Pro and Max, counted with
+`countedWithin` in `throttles`. A workspace that is locked has none and a server of one's own has 500
+(`dashboardPlanAiStepsPerDay`). Until 2026-12-29 it was 500 for everybody, a safety ceiling the owner
+chose on 2026-12-11. It follows the plan since then, as the agent of an inbox does since the day before
+(Inboxes, Writing with a model). The number is read with the plan at each step (`aiStepsAllowed` in
+`lib/dashboard/plan-usage.ts`), and a kept row that refuses is asked of the database once more. A run
+over it waits for the next day, and a test run over it fails. The waiting run carries `waitKey`
+(`aiWaitKeyOf`: the workspace and the kind of the step), and a change of plan makes every run with that
+key due at once (`limitWaitsWoken`). It is not looked at each hour, as an automation at its limit is,
+because a tick takes 50 runs and asks a model 10 times for everybody. The hint of the step in the editor
+says the number of the workspace's own plan (`aiSteps` in the editor's lists). A model
 that throws is retried after 5, 15 and 60 minutes, then the run fails with "The model could not
 be reached." (`result.spent`). With no model connected, publishing lists the step's problem and a
 published automation pauses itself with the new reason `model`. Saving the answer is followed by
@@ -7731,8 +7742,9 @@ database and files, so call it by hand only under `bun run dev:contributor`:
 ## Billing
 
 **The plans are one object.** `DASHBOARD_PLANS` in `apps/api/src/constants/dashboard-plans.ts`
-holds, for Free, Starter, Pro and Max: the price by the month and by the year, the limits, and how
-often a day a model may work for an inbox (`aiPerDay`, Inboxes, Writing with a model). The
+holds, for Free, Starter, Pro and Max: the price by the month and by the year, the limits, how
+often a day a model may work for an inbox (`aiPerDay`, Inboxes, Writing with a model) and how many AI
+steps its automations may take in a day (`aiStepsPerDay`, Automations, Ask a model). The
 file also holds the helpers every surface uses, so no page works anything out by itself:
 `dashboardPlanFor(emails)` is the smallest plan that holds a volume, or `null` past the largest,
 `dashboardPlanAbove(planId, limitId)` the next plan with more of one thing, and

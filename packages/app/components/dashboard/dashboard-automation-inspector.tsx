@@ -58,7 +58,7 @@ export function DashboardAutomationInspector({
   const fields = step
     ? [
         { ...DASHBOARD_EDITOR_NAME_FIELD(), placeholder: DASHBOARD_STEP_KIND_LABELS[step.kind]?.() },
-        ...DASHBOARD_EDITOR_STEP_FIELDS()[step.kind],
+        ...DASHBOARD_EDITOR_STEP_FIELDS(lists.aiSteps)[step.kind],
       ]
     : [DASHBOARD_EDITOR_TRIGGER_KIND_FIELD(), ...DASHBOARD_EDITOR_TRIGGER_FIELDS()[draft.trigger.kind]]
   const facts = step ? editorStepFacts(step, stats) : []

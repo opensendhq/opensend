@@ -2,7 +2,6 @@ import {
   DASHBOARD_AI_MODELS,
   DASHBOARD_AI_ANSWER_MAX,
   DASHBOARD_AI_ANSWER_SHOWN,
-  DASHBOARD_AI_CALLS_PER_DAY,
   DASHBOARD_AI_DEFERRED,
   DASHBOARD_AI_FILLED_MAX,
   DASHBOARD_AI_FOLD,
@@ -28,12 +27,14 @@ import {
 } from '#api/constants/dashboard-automations'
 import { DASHBOARD_DAY_MS } from '#api/constants/dashboard'
 import { DASHBOARD_ASK_TEMPERATURE } from '#api/constants/dashboard-ask'
+import { DASHBOARD_MOST_AI_STEPS_PER_DAY } from '#api/constants/dashboard-plans'
 import { PRODUCT_NAME } from '#api/constants/product-config'
 import { countedWithin, refundedWithin } from '#api/lib/dashboard/auth-throttle'
 import { heldStep } from '#api/lib/dashboard/automation-send'
 import { fallbacksOf } from '#api/lib/dashboard/automation-session'
-import { slotValuesOf } from '#api/lib/dashboard/automation-values'
+import { aiWaitKeyOf, slotValuesOf } from '#api/lib/dashboard/automation-values'
 import { isoOf } from '#api/lib/dashboard/page'
+import { aiStepsAllowed } from '#api/lib/dashboard/plan-usage'
 import { filledSlots, slotsIn, slotsWithoutValue } from '#api/lib/dashboard/slots'
 import type {
   DashboardStepFrame,
@@ -106,16 +107,19 @@ export const askedModel = async (frame: DashboardStepFrame): Promise<DashboardSt
     run.workspaceId,
     DASHBOARD_DAY_MS,
   )
-  if (calls > DASHBOARD_AI_CALLS_PER_DAY) {
+  const most = await aiStepsAllowed(store, now, run.workspaceId, calls)
+  if (calls > most) {
     await refundedWithin(store, ports, DASHBOARD_AI_THROTTLE_KIND, run.workspaceId, DASHBOARD_DAY_MS)
     const until = nextDayOf(now)
-    const detail = dashboardAiDaySpent(DASHBOARD_AI_CALLS_PER_DAY, isoOf(until))
+    const roomier = most < DASHBOARD_MOST_AI_STEPS_PER_DAY
+    const detail = dashboardAiDaySpent(most, isoOf(until), roomier)
     if (run.test) return failedWith(detail, false)
     return {
       move: DASHBOARD_STEP_MOVES.WAIT,
       outcome: DASHBOARD_STEP_OUTCOMES.WAITING,
       detail,
       until,
+      waitKey: aiWaitKeyOf(run.workspaceId),
     }
   }
   session.asks -= 1
