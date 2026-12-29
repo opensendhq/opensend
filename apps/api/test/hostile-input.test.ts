@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, spyOn, test } from 'bun:test'
 import { DASHBOARD_ASK_DOCUMENT_CHARS_MAX, DASHBOARD_ASK_FILE_TYPES } from '#api/constants/dashboard-ask-files'
 import { DASHBOARD_BODY_MAX } from '#api/constants/dashboard'
 import { DASHBOARD_ATTACHMENTS_MAX } from '#api/constants/dashboard-emails'
@@ -41,6 +41,7 @@ import { resendPeopleOf } from '#api/lib/dashboard/resend-inbox-access'
 import { filledSlots } from '#api/lib/dashboard/slots'
 import { plainSearchOf, searchOf } from '#api/lib/dashboard/thread-search'
 import { objectIn } from '#api/lib/dashboard/writing'
+import { createLog } from '#api/lib/log'
 import { zipFileOf } from '#api/testing/zip-file'
 import type { DashboardOutgoing } from '#api/types/interfaces/dashboard'
 import type { DashboardInboxEmailRow } from '#api/types/interfaces/dashboard-inboxes'
@@ -480,6 +481,23 @@ describe('a call in the Resend dialect', () => {
     }
     for (const piece of ['1', '2026-12-10T', '2026-12-10T10:00:00.1', '-']) {
       await quickly(() => DASHBOARD_RESEND_TIMESTAMP.test(filled(piece, MEGABYTE)))
+    }
+  })
+})
+
+describe('an error that carries what a stranger wrote', () => {
+  test('is written to the log in time that grows with its length', async () => {
+    const said = spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      for (const piece of ['a', ' ', 'a@', '@', 'a@b ', '<', '\n    at ', '("', ' a@']) {
+        const cause = new Error(filled(piece, MEGABYTE))
+        await quickly(() => createLog('test').error('failed', { cause }))
+        const [, , shown] = said.mock.calls.at(-1) as [string, string, any]
+        expect(shown.cause.message.length).toBeLessThanOrEqual(300)
+        expect(shown.cause.message).not.toContain('@')
+      }
+    } finally {
+      said.mockRestore()
     }
   })
 })

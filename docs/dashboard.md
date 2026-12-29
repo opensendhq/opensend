@@ -7680,7 +7680,7 @@ going (Hosting, On a server of one's own). The jobs run one after the other, in 
 | `tellOfFullDatabase` | Mails the support address when the database is four fifths full, once a day (What the plan allows, What a free workspace may write) | 1 | |
 | `askInboxAgents` | Has the agents look at 40 emails (Inboxes, The agent), last of all because a model takes its time | 5, the emails of one thread one after another | 40 seconds |
 
-A job that fails is logged (`schedule_job_failed`)
+A job that fails is logged with its reason (`schedule_job_failed`, What the Workers record)
 and stops none after it, and the run still ends as failed.
 
 **What a job holds in memory.** A Worker has 128 MB for everything it does at once. A workspace may
@@ -11698,6 +11698,12 @@ or the next push undoes it.
   code or a token, as the callback of a sign-in provider does.
 - On the site and the app only an address that is not a file reaches `worker.ts`, so only those
   requests are logged and traced. A page, a picture or a script is served without it. The admin
+- An error the code logs (`createLog` in `apps/api/src/lib/log.ts`) is written as its name, its message,
+  five lines of where it was thrown and what caused it. Until 2026-12-29 the Worker wrote `{}` for it, so a
+  failed job gave no reason. Nothing else of an error is kept, because one of the AI library carries the whole
+  question, and with it a customer's mail. A message is cut at 300 characters, an email address in it becomes
+  `(address)`, and an error that quotes the text it could not read says its name alone
+  (`LOG_QUOTING_ERRORS`). `test/log.test.ts` holds it.
   panel's Worker runs before its files (`run_worker_first`), so every request to it is logged.
 
 ### Caching
