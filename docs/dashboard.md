@@ -1643,7 +1643,7 @@ Where the page could say more than the product does, this is what holds:
   source), and the star count shows its real number. A clone is for changing the code, and
   `/contribute` gives a contributor's commands. A server of one's own comes from the one line on
   `/self-host`, which installs the image. The image is public since 2026-12-13.
-  `@open-send/server` is on npm since 2026-12-13, at 0.4.0 since 2026-12-23, so the hosting docs
+  `@open-send/server` is on npm since 2026-12-13, at 0.5.0 since 2026-12-29, so the hosting docs
   give the
   installer without Docker and `cloud-init.sh` too.
 - **The licence answers follow `LICENSE`.** The product is under MIT, and the website, its
@@ -5530,7 +5530,7 @@ are tools; `drafts.write` is not (Writing with a model, below). The rows and lim
 
 Those five namespaces are new, and so are four call names: `emails`, `reply`, `forward` and `write`.
 New names are the owner's decision (The SDK and the CLI, Releasing), and he confirmed all nine on
-2026-12-28. Once the SDK's 1.8.0 is on npm they change only with a major version.
+2026-12-28. The SDK's 1.8.0 is on npm since 2026-12-29, so they change only with a major version.
 
 | Collection | One row is |
 | --- | --- |
@@ -8682,7 +8682,9 @@ is on npm since
 2026-12-07: `@open-send/cli` 1.0.0, built from `5e76ca7bc` (`cli-v1.0.0`), then 1.1.0 from
 `db89aa70f` (`cli-v1.1.0`) on 2026-12-12, and the MCP Registry lists it as `sh.opensend/opensend`.
 On 2026-12-13 the SDK went to 1.4.0 and the CLI to 1.2.0, both from `f30dfc102`
-(`sdk-v1.4.0`, `cli-v1.2.0`), and the Registry lists the CLI's 1.2.0 since that evening.
+(`sdk-v1.4.0`, `cli-v1.2.0`). With the inboxes the SDK went to 1.8.0 and the CLI to 1.6.0 on
+2026-12-29, both from `86746ff0`, at the owner's word, and so did the SDKs in the seven other languages.
+Every version between has its day in the changelog. The Registry lists the CLI's 1.6.0 since that day.
 npm made a
 placeholder version `0.0.0-stage` for each new package (Releasing, below). Their workspace
 manifests stay private, and what npm gets is built
@@ -8802,9 +8804,9 @@ serves is the one the owner signed, and a program compiled against Central's cop
   written into `version.rb`, which the gemspec reads; `SDK_GO_VERSION`, 1.4.0, written into
   `constants.go` as `Version`, since a Go module has no version but its tag; `SDK_PHP_VERSION`,
   1.3.0, written into `Constants.php` as `VERSION`, since Packagist takes a version from its
-  tag too; .NET, Rust and Java at 1.3.0). The version before each of them carries the plans of
-  2026-12-22 and went out on 2026-12-23. The new ones have the inboxes and keep their connections
-  (Connections that stay open, below; Java's did before) and wait for a release. Each has a changelog
+  tag too; .NET, Rust and Java at 1.3.0). These went out on 2026-12-29 with the inboxes, and they
+  keep their connections (Connections that stay open, below; Java's did before). The version before
+  each of them carries the plans of 2026-12-22 and went out on 2026-12-23. Each has a changelog
   track of its own (The changelog).
 - **Python.** `sdks/python`: `src/<module>/` holds a hand-written core (`_client.py`,
   `_connections.py`, `_errors.py`, `_webhooks.py`) and four generated files: `types.py` (a `TypedDict` for the input
@@ -12371,10 +12373,13 @@ exact package had been installed fresh on Ubuntu 24.04 (A Linux server, below). 
 followed that morning, from `0d22bc5c`, which differs from the package's commit in documentation and
 tests alone (Publishing the image, below).
 0.5.0 was cut on 2026-12-27 with the work on speed (How fast it answers, above, and A Linux server,
-below) and is not published yet. It brings the lighter dashboard, the shorter waits of the API, the
+below), and the inboxes came to it before it went out. It brings the lighter dashboard, the shorter waits
+of the API, the
 answers that leave compressed, the installers that wait for less, a server in containers that stops at
-once, and the address for ChatGPT (`/mcp/chatgpt`). The engine stays at 0.2.0. `coolify.yaml`, `fly.toml`
-and `PRODUCT_IMAGE_VERSION` stay at 0.4.0 until its image is out.
+once, and the address for ChatGPT (`/mcp/chatgpt`). The engine stays at 0.2.0. The package went to npm on
+2026-12-29, from `86746ff0`, at the owner's word. `coolify.yaml`, `fly.toml`
+and `PRODUCT_IMAGE_VERSION` stay at 0.4.0 until its image is out, which waits for the owner's login
+(Publishing the image, below).
 The package's README, which npm shows, says the server sends with its own engine, or through
 the platform or OpenEmail, and that the installer adds the engine beside the package.
 

@@ -1,23 +1,23 @@
 {
   "python": {
-    "version": "1.3.0",
-    "digest": "ff234f50e38365760b7f706cf827cae26ecdc95b141205922534cd25e281b10f",
-    "files": 12
+    "version": "1.4.0",
+    "digest": "91b0085911cc6d90ac875d73ee6ab2c6457bee440e11976c8cb2ed4f5407543a",
+    "files": 13
   },
   "ruby": {
-    "version": "1.2.0",
-    "digest": "353e52993de9d4164a160b2c47a16d6e94a06525db55c82a5f1b6a7bbf9c2f3f",
-    "files": 12
+    "version": "1.3.0",
+    "digest": "8bafdcb7c7aab2e833d5b9a29064d3360968efa3d5b219f4fa01dd8cabd6ecf7",
+    "files": 13
   },
   "go": {
-    "version": "1.3.0",
-    "digest": "23c2b09edb4b4288bfd44a342f5a25bba8108e886aea285cd1af6aad5ed60c8f",
+    "version": "1.4.0",
+    "digest": "f1a7eb2a8e9520b6564a0bdf53a826d6928e9e2ab642512fe1d8b933df7b96d5",
     "files": 13
   },
   "php": {
-    "version": "1.2.0",
-    "digest": "5a27fc3669aad663f44e21105cfd2659b16511d3988460ca2faba2465c2b4c6f",
-    "files": 35
+    "version": "1.3.0",
+    "digest": "7f4dbd08d3304954e5a1159cdfe4cc4c7609e038c9dff7e9a174e13984a9cce8",
+    "files": 41
   },
   "laravel": {
     "version": "1.3.0",
@@ -25,18 +25,18 @@
     "files": 10
   },
   "java": {
-    "version": "1.2.0",
-    "digest": "fb179551f3ca42d95e092d125b884de07f038baf0d834ad9b71d6816034dcf37",
-    "files": 39
+    "version": "1.3.0",
+    "digest": "79f42fa370cbd266cf32305dd6ff6608b9de6d1d804abecb77f3caf322e11f9f",
+    "files": 44
   },
   "dotnet": {
-    "version": "1.2.0",
-    "digest": "7ab2384723b5eeb771b8079236761f341dd29ee283035265aa143ac799c8d2df",
-    "files": 39
+    "version": "1.3.0",
+    "digest": "d2d9baf2bc54dbedb3aadac6d9b7c5ab56c555be4b7da5e05807e32f2121ee4e",
+    "files": 44
   },
   "rust": {
-    "version": "1.2.0",
-    "digest": "a84de2a4e5a7fb82b328215dc7521ea546af1f935d85f7a4faf44de8f3741206",
-    "files": 37
+    "version": "1.3.0",
+    "digest": "32aefcc812f9b1ab5680a3c8bf68ac555ebeaca026e2d87fd8d20b7c6e9c3040",
+    "files": 42
   }
 }

@@ -26,6 +26,7 @@ export const SITE_CHANGELOG_JAVA: SiteChangelogRelease[] = [
   {
     date: '2026-12-28',
     version: '1.3.0',
+    published: '2026-12-29',
     title: () => m['site.changelog.releases.inboxesTitle'](),
     summary: () => m['site.changelog.releases.inboxesSummary'](),
     changes: [...SITE_CHANGELOG_INBOX_CHANGES],

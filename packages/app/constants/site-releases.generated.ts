@@ -4,6 +4,10 @@ import type { SiteChangelogTrack } from '@/types/types/site-changelog'
 export const SITE_RELEASES: Partial<Record<SiteChangelogTrack, SiteReleaseFact[]>> = {
   "sdk": [
     {
+      "version": "1.8.0",
+      "published": "2026-12-29"
+    },
+    {
       "version": "1.7.0",
       "published": "2026-12-23"
     },
@@ -38,6 +42,10 @@ export const SITE_RELEASES: Partial<Record<SiteChangelogTrack, SiteReleaseFact[]
   ],
   "python": [
     {
+      "version": "1.4.0",
+      "published": "2026-12-29"
+    },
+    {
       "version": "1.3.0",
       "published": "2026-12-23"
     },
@@ -56,6 +64,10 @@ export const SITE_RELEASES: Partial<Record<SiteChangelogTrack, SiteReleaseFact[]
   ],
   "ruby": [
     {
+      "version": "1.3.0",
+      "published": "2026-12-29"
+    },
+    {
       "version": "1.2.0",
       "published": "2026-12-23"
     },
@@ -69,6 +81,10 @@ export const SITE_RELEASES: Partial<Record<SiteChangelogTrack, SiteReleaseFact[]
     }
   ],
   "go": [
+    {
+      "version": "1.4.0",
+      "published": "2026-12-29"
+    },
     {
       "version": "1.3.0",
       "published": "2026-12-23"
@@ -87,6 +103,10 @@ export const SITE_RELEASES: Partial<Record<SiteChangelogTrack, SiteReleaseFact[]
     }
   ],
   "php": [
+    {
+      "version": "1.3.0",
+      "published": "2026-12-29"
+    },
     {
       "version": "1.2.0",
       "published": "2026-12-23"
@@ -120,6 +140,10 @@ export const SITE_RELEASES: Partial<Record<SiteChangelogTrack, SiteReleaseFact[]
   ],
   "java": [
     {
+      "version": "1.3.0",
+      "published": "2026-12-29"
+    },
+    {
       "version": "1.2.0",
       "published": "2026-12-23"
     },
@@ -133,6 +157,10 @@ export const SITE_RELEASES: Partial<Record<SiteChangelogTrack, SiteReleaseFact[]
     }
   ],
   "dotnet": [
+    {
+      "version": "1.3.0",
+      "published": "2026-12-29"
+    },
     {
       "version": "1.2.0",
       "published": "2026-12-23"
@@ -148,6 +176,10 @@ export const SITE_RELEASES: Partial<Record<SiteChangelogTrack, SiteReleaseFact[]
   ],
   "rust": [
     {
+      "version": "1.3.0",
+      "published": "2026-12-29"
+    },
+    {
       "version": "1.2.0",
       "published": "2026-12-23"
     },
@@ -161,6 +193,10 @@ export const SITE_RELEASES: Partial<Record<SiteChangelogTrack, SiteReleaseFact[]
     }
   ],
   "cli": [
+    {
+      "version": "1.6.0",
+      "published": "2026-12-29"
+    },
     {
       "version": "1.5.0",
       "published": "2026-12-23"

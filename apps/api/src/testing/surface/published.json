@@ -1,6 +1,6 @@
 {
-  "sdk": "1.7.0",
-  "cli": "1.5.0",
+  "sdk": "1.8.0",
+  "cli": "1.6.0",
   "methods": [
     {
       "name": "emails.send",
@@ -710,7 +710,8 @@
         "events",
         "events[].type",
         "events[].at",
-        "events[].detail"
+        "events[].detail",
+        "threadId"
       ]
     },
     {
@@ -15176,7 +15177,21 @@
               "domain.updated",
               "domain.deleted",
               "suppression.added",
-              "suppression.removed"
+              "suppression.removed",
+              "inbox.created",
+              "inbox.updated",
+              "inbox.deleted",
+              "inbox.thread.created",
+              "inbox.thread.folder.updated",
+              "inbox.thread.labels.updated",
+              "inbox.thread.assigned",
+              "inbox.thread.unassigned",
+              "inbox.email.received",
+              "inbox.email.sent",
+              "inbox.draft.created",
+              "inbox.draft.updated",
+              "inbox.draft.deleted",
+              "inbox.draft.sent"
             ]
           }
         },
@@ -15361,7 +15376,21 @@
               "domain.updated",
               "domain.deleted",
               "suppression.added",
-              "suppression.removed"
+              "suppression.removed",
+              "inbox.created",
+              "inbox.updated",
+              "inbox.deleted",
+              "inbox.thread.created",
+              "inbox.thread.folder.updated",
+              "inbox.thread.labels.updated",
+              "inbox.thread.assigned",
+              "inbox.thread.unassigned",
+              "inbox.email.received",
+              "inbox.email.sent",
+              "inbox.draft.created",
+              "inbox.draft.updated",
+              "inbox.draft.deleted",
+              "inbox.draft.sent"
             ]
           }
         },
@@ -15670,7 +15699,8 @@
               "topics",
               "contact_properties",
               "automations",
-              "events"
+              "events",
+              "inboxes"
             ]
           }
         }
@@ -17278,6 +17308,7 @@
         "data[].subject",
         "data[].domain",
         "data[].spam",
+        "data[].senderCheck",
         "data[].size",
         "data[].attachments",
         "data[].files",
@@ -17322,6 +17353,7 @@
         "subject",
         "domain",
         "spam",
+        "senderCheck",
         "size",
         "attachments",
         "files",
@@ -17338,7 +17370,8 @@
         "html",
         "truncated",
         "bodyReason",
-        "messageId"
+        "messageId",
+        "threadId"
       ]
     },
     {
@@ -17468,6 +17501,7 @@
         "subject",
         "domain",
         "spam",
+        "senderCheck",
         "size",
         "attachments",
         "files",
@@ -17510,6 +17544,2187 @@
         "object",
         "id",
         "deleted"
+      ]
+    },
+    {
+      "name": "inboxes.create",
+      "verb": "POST",
+      "path": "/v1/inboxes",
+      "tool": "inboxes_create",
+      "scope": "emails:write",
+      "idOnly": false,
+      "idFirst": false,
+      "fields": [
+        {
+          "name": "address",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "format": "email"
+          }
+        },
+        {
+          "name": "name",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "fromName",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 78,
+            "pattern": "^[^:<>\\p{Cc}]*$"
+          }
+        },
+        {
+          "name": "forwarding",
+          "kind": "flag",
+          "required": false,
+          "limits": {}
+        }
+      ],
+      "answers": [
+        "object",
+        "id",
+        "address",
+        "name",
+        "fromName",
+        "unread",
+        "lastReceivedAt",
+        "createdAt",
+        "updatedAt",
+        "domainId",
+        "receiving",
+        "receivingAddress",
+        "blocked",
+        "drafts",
+        "labels",
+        "labels[].object",
+        "labels[].id",
+        "labels[].name",
+        "labels[].color",
+        "labels[].createdAt",
+        "agent",
+        "agent.instructions",
+        "agent.tone",
+        "agent.actions",
+        "agent.pausedUntil"
+      ]
+    },
+    {
+      "name": "inboxes.list",
+      "verb": "GET",
+      "path": "/v1/inboxes",
+      "tool": "inboxes_list",
+      "scope": "emails:read",
+      "idOnly": false,
+      "idFirst": false,
+      "fields": [
+        {
+          "name": "q",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 40
+          }
+        },
+        {
+          "name": "limit",
+          "kind": "number",
+          "required": false,
+          "limits": {
+            "minimum": 1,
+            "maximum": 100,
+            "integer": true
+          }
+        },
+        {
+          "name": "offset",
+          "kind": "number",
+          "required": false,
+          "limits": {
+            "minimum": 0,
+            "integer": true
+          }
+        },
+        {
+          "name": "after",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "before",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        }
+      ],
+      "answers": [
+        "object",
+        "data",
+        "data[].object",
+        "data[].id",
+        "data[].address",
+        "data[].name",
+        "data[].fromName",
+        "data[].unread",
+        "data[].lastReceivedAt",
+        "data[].createdAt",
+        "data[].updatedAt",
+        "total",
+        "hasMore"
+      ]
+    },
+    {
+      "name": "inboxes.get",
+      "verb": "GET",
+      "path": "/v1/inboxes/:id",
+      "tool": "inboxes_get",
+      "scope": "emails:read",
+      "idOnly": true,
+      "idFirst": true,
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 254
+          }
+        }
+      ],
+      "answers": [
+        "object",
+        "id",
+        "address",
+        "name",
+        "fromName",
+        "unread",
+        "lastReceivedAt",
+        "createdAt",
+        "updatedAt",
+        "domainId",
+        "receiving",
+        "receivingAddress",
+        "blocked",
+        "drafts",
+        "labels",
+        "labels[].object",
+        "labels[].id",
+        "labels[].name",
+        "labels[].color",
+        "labels[].createdAt",
+        "agent",
+        "agent.instructions",
+        "agent.tone",
+        "agent.actions",
+        "agent.pausedUntil"
+      ]
+    },
+    {
+      "name": "inboxes.update",
+      "verb": "PATCH",
+      "path": "/v1/inboxes/:id",
+      "tool": "inboxes_update",
+      "scope": "emails:write",
+      "idOnly": false,
+      "idFirst": true,
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 254
+          }
+        },
+        {
+          "name": "name",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "fromName",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 78,
+            "pattern": "^[^:<>\\p{Cc}]*$"
+          }
+        },
+        {
+          "name": "agent",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "agent.instructions",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        },
+        {
+          "name": "agent.tone",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "values": [
+              "concise_professional",
+              "concise_casual",
+              "expanded_professional",
+              "expanded_casual"
+            ]
+          }
+        },
+        {
+          "name": "agent.actions",
+          "kind": "list",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "agent.actions[]",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "values": [
+              "draft_reply",
+              "forward_thread",
+              "add_labels",
+              "assign_thread",
+              "mark_as_spam",
+              "archive",
+              "move_to_trash"
+            ]
+          }
+        },
+        {
+          "name": "forwarding",
+          "kind": "flag",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "block",
+          "kind": "list",
+          "required": false,
+          "limits": {
+            "maxItems": 200
+          }
+        },
+        {
+          "name": "block[]",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 254
+          }
+        },
+        {
+          "name": "unblock",
+          "kind": "list",
+          "required": false,
+          "limits": {
+            "maxItems": 200
+          }
+        },
+        {
+          "name": "unblock[]",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 254
+          }
+        }
+      ],
+      "answers": [
+        "object",
+        "id",
+        "address",
+        "name",
+        "fromName",
+        "unread",
+        "lastReceivedAt",
+        "createdAt",
+        "updatedAt",
+        "domainId",
+        "receiving",
+        "receivingAddress",
+        "blocked",
+        "drafts",
+        "labels",
+        "labels[].object",
+        "labels[].id",
+        "labels[].name",
+        "labels[].color",
+        "labels[].createdAt",
+        "agent",
+        "agent.instructions",
+        "agent.tone",
+        "agent.actions",
+        "agent.pausedUntil"
+      ]
+    },
+    {
+      "name": "inboxes.remove",
+      "verb": "DELETE",
+      "path": "/v1/inboxes/:id",
+      "tool": "inboxes_remove",
+      "scope": "emails:write",
+      "idOnly": true,
+      "idFirst": true,
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 254
+          }
+        }
+      ],
+      "answers": [
+        "object",
+        "id",
+        "deleted"
+      ]
+    },
+    {
+      "name": "labels.create",
+      "verb": "POST",
+      "path": "/v1/inboxes/:id/labels",
+      "tool": "labels_create",
+      "scope": "emails:write",
+      "idOnly": false,
+      "idFirst": true,
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 254
+          }
+        },
+        {
+          "name": "name",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "color",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "pattern": "^#[0-9A-Fa-f]{6}$"
+          }
+        }
+      ],
+      "answers": [
+        "object",
+        "id",
+        "name",
+        "color",
+        "createdAt"
+      ]
+    },
+    {
+      "name": "labels.update",
+      "verb": "PATCH",
+      "path": "/v1/inboxes/:id/labels/:label",
+      "tool": "labels_update",
+      "scope": "emails:write",
+      "idOnly": false,
+      "idFirst": true,
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 254
+          }
+        },
+        {
+          "name": "label",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "name",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "color",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "pattern": "^#[0-9A-Fa-f]{6}$"
+          }
+        }
+      ],
+      "answers": [
+        "object",
+        "id",
+        "name",
+        "color",
+        "createdAt"
+      ]
+    },
+    {
+      "name": "labels.remove",
+      "verb": "DELETE",
+      "path": "/v1/inboxes/:id/labels/:label",
+      "tool": "labels_remove",
+      "scope": "emails:write",
+      "idOnly": false,
+      "idFirst": true,
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 254
+          }
+        },
+        {
+          "name": "label",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        }
+      ],
+      "answers": [
+        "object",
+        "id",
+        "deleted"
+      ]
+    },
+    {
+      "name": "threads.list",
+      "verb": "GET",
+      "path": "/v1/threads",
+      "tool": "threads_list",
+      "scope": "emails:read",
+      "idOnly": false,
+      "idFirst": false,
+      "fields": [
+        {
+          "name": "q",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 256
+          }
+        },
+        {
+          "name": "limit",
+          "kind": "number",
+          "required": false,
+          "limits": {
+            "minimum": 1,
+            "maximum": 100,
+            "integer": true
+          }
+        },
+        {
+          "name": "offset",
+          "kind": "number",
+          "required": false,
+          "limits": {
+            "minimum": 0,
+            "integer": true
+          }
+        },
+        {
+          "name": "after",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "before",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "inbox",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 254
+          }
+        },
+        {
+          "name": "folder",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "values": [
+              "inbox",
+              "archive",
+              "sent",
+              "spam",
+              "trash"
+            ]
+          }
+        },
+        {
+          "name": "label",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "status",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "values": [
+              "read",
+              "unread"
+            ]
+          }
+        },
+        {
+          "name": "assignee",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 254
+          }
+        }
+      ],
+      "answers": [
+        "object",
+        "data",
+        "data[].object",
+        "data[].id",
+        "data[].inboxId",
+        "data[].subject",
+        "data[].folder",
+        "data[].read",
+        "data[].labels",
+        "data[].labels[].id",
+        "data[].labels[].name",
+        "data[].labels[].color",
+        "data[].assignee",
+        "data[].assignee.id",
+        "data[].assignee.name",
+        "data[].assignee.email",
+        "data[].from",
+        "data[].to",
+        "data[].cc",
+        "data[].bcc",
+        "data[].people",
+        "data[].snippet",
+        "data[].emails",
+        "data[].drafts",
+        "data[].hasAttachments",
+        "data[].deletesAt",
+        "data[].createdAt",
+        "data[].activeAt",
+        "data[].matchedEmailId",
+        "total",
+        "hasMore"
+      ]
+    },
+    {
+      "name": "threads.get",
+      "verb": "GET",
+      "path": "/v1/threads/:id",
+      "tool": "threads_get",
+      "scope": "emails:read",
+      "idOnly": true,
+      "idFirst": true,
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        }
+      ],
+      "answers": [
+        "object",
+        "id",
+        "inboxId",
+        "subject",
+        "folder",
+        "read",
+        "labels",
+        "labels[].id",
+        "labels[].name",
+        "labels[].color",
+        "assignee",
+        "assignee.id",
+        "assignee.name",
+        "assignee.email",
+        "from",
+        "to",
+        "cc",
+        "bcc",
+        "people",
+        "snippet",
+        "emails",
+        "drafts",
+        "hasAttachments",
+        "deletesAt",
+        "createdAt",
+        "activeAt",
+        "notes",
+        "notes[].object",
+        "notes[].id",
+        "notes[].threadId",
+        "notes[].text",
+        "notes[].author",
+        "notes[].createdAt",
+        "openDrafts",
+        "openDrafts[].object",
+        "openDrafts[].id",
+        "openDrafts[].inboxId",
+        "openDrafts[].threadId",
+        "openDrafts[].emailId",
+        "openDrafts[].kind",
+        "openDrafts[].to",
+        "openDrafts[].cc",
+        "openDrafts[].bcc",
+        "openDrafts[].subject",
+        "openDrafts[].snippet",
+        "openDrafts[].source",
+        "openDrafts[].author",
+        "openDrafts[].sentId",
+        "openDrafts[].attachments",
+        "openDrafts[].attachments[].id",
+        "openDrafts[].attachments[].filename",
+        "openDrafts[].attachments[].mimeType",
+        "openDrafts[].attachments[].size",
+        "openDrafts[].attachments[].contentId",
+        "openDrafts[].attachments[].downloadUrl",
+        "openDrafts[].attachments[].inlineUrl",
+        "openDrafts[].attachments[].reason",
+        "openDrafts[].withFiles",
+        "openDrafts[].createdAt",
+        "openDrafts[].updatedAt",
+        "openDrafts[].text",
+        "openDrafts[].html"
+      ]
+    },
+    {
+      "name": "threads.emails",
+      "verb": "GET",
+      "path": "/v1/threads/:id/emails",
+      "tool": "threads_emails",
+      "scope": "emails:read",
+      "idOnly": false,
+      "idFirst": true,
+      "fields": [
+        {
+          "name": "limit",
+          "kind": "number",
+          "required": false,
+          "limits": {
+            "minimum": 1,
+            "maximum": 50,
+            "integer": true
+          }
+        },
+        {
+          "name": "offset",
+          "kind": "number",
+          "required": false,
+          "limits": {
+            "minimum": 0,
+            "integer": true
+          }
+        },
+        {
+          "name": "after",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "before",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        }
+      ],
+      "answers": [
+        "object",
+        "data",
+        "data[].object",
+        "data[].id",
+        "data[].threadId",
+        "data[].direction",
+        "data[].from",
+        "data[].to",
+        "data[].cc",
+        "data[].bcc",
+        "data[].replyTo",
+        "data[].senderCheck",
+        "data[].newcomer",
+        "data[].subject",
+        "data[].messageId",
+        "data[].read",
+        "data[].source",
+        "data[].author",
+        "data[].mode",
+        "data[].attachments",
+        "data[].attachments[].id",
+        "data[].attachments[].filename",
+        "data[].attachments[].mimeType",
+        "data[].attachments[].size",
+        "data[].attachments[].contentId",
+        "data[].attachments[].downloadUrl",
+        "data[].attachments[].inlineUrl",
+        "data[].attachments[].reason",
+        "data[].createdAt",
+        "data[].text",
+        "data[].html",
+        "data[].bodyReason",
+        "data[].status",
+        "total",
+        "hasMore"
+      ]
+    },
+    {
+      "name": "threads.reply",
+      "verb": "POST",
+      "path": "/v1/threads/:id/reply",
+      "tool": "threads_reply",
+      "scope": "emails:send",
+      "idOnly": false,
+      "idFirst": true,
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "email",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "replyAll",
+          "kind": "flag",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "cc",
+          "kind": "list",
+          "required": false,
+          "limits": {
+            "minItems": 1,
+            "maxItems": 50,
+            "format": "email"
+          }
+        },
+        {
+          "name": "cc[]",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "format": "email"
+          }
+        },
+        {
+          "name": "bcc",
+          "kind": "list",
+          "required": false,
+          "limits": {
+            "minItems": 1,
+            "maxItems": 50,
+            "format": "email"
+          }
+        },
+        {
+          "name": "bcc[]",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "format": "email"
+          }
+        },
+        {
+          "name": "html",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 200000
+          }
+        },
+        {
+          "name": "text",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 200000
+          }
+        },
+        {
+          "name": "headers",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "headers{key}",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "pattern": "^[A-Za-z0-9-]{1,64}$"
+          }
+        },
+        {
+          "name": "headers{value}",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "pattern": "^[^\\r\\n]{1,998}$"
+          }
+        },
+        {
+          "name": "subject",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 500,
+            "pattern": "^[^\\r\\n]*$"
+          }
+        },
+        {
+          "name": "attachments",
+          "kind": "json",
+          "required": false,
+          "limits": {
+            "maxItems": 10
+          }
+        },
+        {
+          "name": "attachments[]",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "attachments[].filename",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 255,
+            "pattern": "^[^/\\\\\\r\\n]+$"
+          }
+        },
+        {
+          "name": "attachments[].content",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 14000000,
+            "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+          }
+        },
+        {
+          "name": "attachments[].path",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 2000,
+            "pattern": "^https:\\/\\/",
+            "format": "uri"
+          }
+        },
+        {
+          "name": "attachments[].contentType",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        {
+          "name": "attachments[].contentId",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9._+=$@-]+$"
+          }
+        },
+        {
+          "name": "idempotencyKey",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,256}$"
+          }
+        }
+      ],
+      "answers": [
+        "object",
+        "id",
+        "threadId",
+        "direction",
+        "from",
+        "to",
+        "cc",
+        "bcc",
+        "replyTo",
+        "senderCheck",
+        "newcomer",
+        "subject",
+        "messageId",
+        "read",
+        "source",
+        "author",
+        "mode",
+        "attachments",
+        "attachments[].id",
+        "attachments[].filename",
+        "attachments[].mimeType",
+        "attachments[].size",
+        "attachments[].contentId",
+        "createdAt"
+      ]
+    },
+    {
+      "name": "threads.forward",
+      "verb": "POST",
+      "path": "/v1/threads/:id/forward",
+      "tool": "threads_forward",
+      "scope": "emails:send",
+      "alsoNeeds": "emails:read",
+      "idOnly": false,
+      "idFirst": true,
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "email",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "to",
+          "kind": "list",
+          "required": true,
+          "limits": {
+            "minItems": 1,
+            "maxItems": 50,
+            "format": "email"
+          }
+        },
+        {
+          "name": "to[]",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "format": "email"
+          }
+        },
+        {
+          "name": "cc",
+          "kind": "list",
+          "required": false,
+          "limits": {
+            "minItems": 1,
+            "maxItems": 50,
+            "format": "email"
+          }
+        },
+        {
+          "name": "cc[]",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "format": "email"
+          }
+        },
+        {
+          "name": "bcc",
+          "kind": "list",
+          "required": false,
+          "limits": {
+            "minItems": 1,
+            "maxItems": 50,
+            "format": "email"
+          }
+        },
+        {
+          "name": "bcc[]",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "format": "email"
+          }
+        },
+        {
+          "name": "html",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 200000
+          }
+        },
+        {
+          "name": "text",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 200000
+          }
+        },
+        {
+          "name": "headers",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "headers{key}",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "pattern": "^[A-Za-z0-9-]{1,64}$"
+          }
+        },
+        {
+          "name": "headers{value}",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "pattern": "^[^\\r\\n]{1,998}$"
+          }
+        },
+        {
+          "name": "subject",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 500,
+            "pattern": "^[^\\r\\n]*$"
+          }
+        },
+        {
+          "name": "withFiles",
+          "kind": "flag",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "attachments",
+          "kind": "json",
+          "required": false,
+          "limits": {
+            "maxItems": 10
+          }
+        },
+        {
+          "name": "attachments[]",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "attachments[].filename",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 255,
+            "pattern": "^[^/\\\\\\r\\n]+$"
+          }
+        },
+        {
+          "name": "attachments[].content",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 14000000,
+            "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+          }
+        },
+        {
+          "name": "attachments[].path",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 2000,
+            "pattern": "^https:\\/\\/",
+            "format": "uri"
+          }
+        },
+        {
+          "name": "attachments[].contentType",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        {
+          "name": "attachments[].contentId",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9._+=$@-]+$"
+          }
+        },
+        {
+          "name": "idempotencyKey",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,256}$"
+          }
+        }
+      ],
+      "answers": [
+        "object",
+        "id",
+        "threadId",
+        "direction",
+        "from",
+        "to",
+        "cc",
+        "bcc",
+        "replyTo",
+        "senderCheck",
+        "newcomer",
+        "subject",
+        "messageId",
+        "read",
+        "source",
+        "author",
+        "mode",
+        "attachments",
+        "attachments[].id",
+        "attachments[].filename",
+        "attachments[].mimeType",
+        "attachments[].size",
+        "attachments[].contentId",
+        "createdAt"
+      ]
+    },
+    {
+      "name": "threads.update",
+      "verb": "PATCH",
+      "path": "/v1/threads/:id",
+      "tool": "threads_update",
+      "scope": "emails:write",
+      "idOnly": false,
+      "idFirst": true,
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "folder",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "values": [
+              "inbox",
+              "archive",
+              "spam",
+              "trash"
+            ]
+          }
+        },
+        {
+          "name": "read",
+          "kind": "flag",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "labels",
+          "kind": "list",
+          "required": false,
+          "limits": {
+            "maxItems": 100
+          }
+        },
+        {
+          "name": "labels[]",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "addLabels",
+          "kind": "list",
+          "required": false,
+          "limits": {
+            "maxItems": 100
+          }
+        },
+        {
+          "name": "addLabels[]",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "removeLabels",
+          "kind": "list",
+          "required": false,
+          "limits": {
+            "maxItems": 100
+          }
+        },
+        {
+          "name": "removeLabels[]",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "assignee",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 254
+          }
+        }
+      ],
+      "answers": [
+        "object",
+        "id",
+        "inboxId",
+        "subject",
+        "folder",
+        "read",
+        "labels",
+        "labels[].id",
+        "labels[].name",
+        "labels[].color",
+        "assignee",
+        "assignee.id",
+        "assignee.name",
+        "assignee.email",
+        "from",
+        "to",
+        "cc",
+        "bcc",
+        "people",
+        "snippet",
+        "emails",
+        "drafts",
+        "hasAttachments",
+        "deletesAt",
+        "createdAt",
+        "activeAt"
+      ]
+    },
+    {
+      "name": "threads.remove",
+      "verb": "DELETE",
+      "path": "/v1/threads/:id",
+      "tool": "threads_remove",
+      "scope": "emails:write",
+      "idOnly": true,
+      "idFirst": true,
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        }
+      ],
+      "answers": [
+        "object",
+        "id",
+        "deleted"
+      ]
+    },
+    {
+      "name": "notes.create",
+      "verb": "POST",
+      "path": "/v1/threads/:id/notes",
+      "tool": "notes_create",
+      "scope": "emails:write",
+      "idOnly": false,
+      "idFirst": true,
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "text",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 10000
+          }
+        }
+      ],
+      "answers": [
+        "object",
+        "id",
+        "threadId",
+        "text",
+        "author",
+        "createdAt"
+      ]
+    },
+    {
+      "name": "notes.remove",
+      "verb": "DELETE",
+      "path": "/v1/threads/:id/notes/:note",
+      "tool": "notes_remove",
+      "scope": "emails:write",
+      "idOnly": false,
+      "idFirst": true,
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "note",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        }
+      ],
+      "answers": [
+        "object",
+        "id",
+        "deleted"
+      ]
+    },
+    {
+      "name": "drafts.create",
+      "verb": "POST",
+      "path": "/v1/drafts",
+      "tool": "drafts_create",
+      "scope": "emails:write",
+      "idOnly": false,
+      "idFirst": false,
+      "fields": [
+        {
+          "name": "inbox",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 254
+          }
+        },
+        {
+          "name": "email",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "kind",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "values": [
+              "new",
+              "reply",
+              "forward"
+            ]
+          }
+        },
+        {
+          "name": "replyAll",
+          "kind": "flag",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "to",
+          "kind": "list",
+          "required": false,
+          "limits": {
+            "maxItems": 50,
+            "format": "email"
+          }
+        },
+        {
+          "name": "to[]",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "format": "email"
+          }
+        },
+        {
+          "name": "cc",
+          "kind": "list",
+          "required": false,
+          "limits": {
+            "maxItems": 50,
+            "format": "email"
+          }
+        },
+        {
+          "name": "cc[]",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "format": "email"
+          }
+        },
+        {
+          "name": "bcc",
+          "kind": "list",
+          "required": false,
+          "limits": {
+            "maxItems": 50,
+            "format": "email"
+          }
+        },
+        {
+          "name": "bcc[]",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "format": "email"
+          }
+        },
+        {
+          "name": "subject",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 500,
+            "pattern": "^[^\\r\\n]*$"
+          }
+        },
+        {
+          "name": "html",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 200000
+          }
+        },
+        {
+          "name": "text",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 200000
+          }
+        },
+        {
+          "name": "attachments",
+          "kind": "json",
+          "required": false,
+          "limits": {
+            "maxItems": 10
+          }
+        },
+        {
+          "name": "attachments[]",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "attachments[].filename",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 255,
+            "pattern": "^[^/\\\\\\r\\n]+$"
+          }
+        },
+        {
+          "name": "attachments[].content",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 14000000,
+            "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+          }
+        },
+        {
+          "name": "attachments[].path",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 2000,
+            "pattern": "^https:\\/\\/",
+            "format": "uri"
+          }
+        },
+        {
+          "name": "attachments[].contentType",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        {
+          "name": "attachments[].contentId",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9._+=$@-]+$"
+          }
+        },
+        {
+          "name": "withFiles",
+          "kind": "flag",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "idempotencyKey",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,256}$"
+          }
+        }
+      ],
+      "answers": [
+        "object",
+        "id",
+        "inboxId",
+        "threadId",
+        "emailId",
+        "kind",
+        "to",
+        "cc",
+        "bcc",
+        "subject",
+        "snippet",
+        "source",
+        "author",
+        "sentId",
+        "attachments",
+        "attachments[].id",
+        "attachments[].filename",
+        "attachments[].mimeType",
+        "attachments[].size",
+        "attachments[].contentId",
+        "attachments[].downloadUrl",
+        "attachments[].inlineUrl",
+        "attachments[].reason",
+        "withFiles",
+        "createdAt",
+        "updatedAt",
+        "text",
+        "html"
+      ]
+    },
+    {
+      "name": "drafts.list",
+      "verb": "GET",
+      "path": "/v1/drafts",
+      "tool": "drafts_list",
+      "scope": "emails:read",
+      "idOnly": false,
+      "idFirst": false,
+      "fields": [
+        {
+          "name": "q",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 40
+          }
+        },
+        {
+          "name": "limit",
+          "kind": "number",
+          "required": false,
+          "limits": {
+            "minimum": 1,
+            "maximum": 100,
+            "integer": true
+          }
+        },
+        {
+          "name": "offset",
+          "kind": "number",
+          "required": false,
+          "limits": {
+            "minimum": 0,
+            "integer": true
+          }
+        },
+        {
+          "name": "after",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "before",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "inbox",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 254
+          }
+        }
+      ],
+      "answers": [
+        "object",
+        "data",
+        "data[].object",
+        "data[].id",
+        "data[].inboxId",
+        "data[].threadId",
+        "data[].emailId",
+        "data[].kind",
+        "data[].to",
+        "data[].cc",
+        "data[].bcc",
+        "data[].subject",
+        "data[].snippet",
+        "data[].source",
+        "data[].author",
+        "data[].sentId",
+        "data[].attachments",
+        "data[].attachments[].id",
+        "data[].attachments[].filename",
+        "data[].attachments[].mimeType",
+        "data[].attachments[].size",
+        "data[].attachments[].contentId",
+        "data[].withFiles",
+        "data[].createdAt",
+        "data[].updatedAt",
+        "total",
+        "hasMore"
+      ]
+    },
+    {
+      "name": "drafts.get",
+      "verb": "GET",
+      "path": "/v1/drafts/:id",
+      "tool": "drafts_get",
+      "scope": "emails:read",
+      "idOnly": true,
+      "idFirst": true,
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        }
+      ],
+      "answers": [
+        "object",
+        "id",
+        "inboxId",
+        "threadId",
+        "emailId",
+        "kind",
+        "to",
+        "cc",
+        "bcc",
+        "subject",
+        "snippet",
+        "source",
+        "author",
+        "sentId",
+        "attachments",
+        "attachments[].id",
+        "attachments[].filename",
+        "attachments[].mimeType",
+        "attachments[].size",
+        "attachments[].contentId",
+        "attachments[].downloadUrl",
+        "attachments[].inlineUrl",
+        "attachments[].reason",
+        "withFiles",
+        "createdAt",
+        "updatedAt",
+        "text",
+        "html"
+      ]
+    },
+    {
+      "name": "drafts.update",
+      "verb": "PATCH",
+      "path": "/v1/drafts/:id",
+      "tool": "drafts_update",
+      "scope": "emails:write",
+      "idOnly": false,
+      "idFirst": true,
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "to",
+          "kind": "list",
+          "required": false,
+          "limits": {
+            "maxItems": 50,
+            "format": "email"
+          }
+        },
+        {
+          "name": "to[]",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "format": "email"
+          }
+        },
+        {
+          "name": "cc",
+          "kind": "list",
+          "required": false,
+          "limits": {
+            "maxItems": 50,
+            "format": "email"
+          }
+        },
+        {
+          "name": "cc[]",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "format": "email"
+          }
+        },
+        {
+          "name": "bcc",
+          "kind": "list",
+          "required": false,
+          "limits": {
+            "maxItems": 50,
+            "format": "email"
+          }
+        },
+        {
+          "name": "bcc[]",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "format": "email"
+          }
+        },
+        {
+          "name": "subject",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 500,
+            "pattern": "^[^\\r\\n]*$"
+          }
+        },
+        {
+          "name": "html",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 200000
+          }
+        },
+        {
+          "name": "text",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 200000
+          }
+        },
+        {
+          "name": "attachments",
+          "kind": "json",
+          "required": false,
+          "limits": {
+            "maxItems": 10
+          }
+        },
+        {
+          "name": "attachments[]",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "attachments[].id",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "attachments[].filename",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 255,
+            "pattern": "^[^/\\\\\\r\\n]+$"
+          }
+        },
+        {
+          "name": "attachments[].content",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 14000000,
+            "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+          }
+        },
+        {
+          "name": "attachments[].path",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 2000,
+            "pattern": "^https:\\/\\/",
+            "format": "uri"
+          }
+        },
+        {
+          "name": "attachments[].contentType",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        {
+          "name": "attachments[].contentId",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9._+=$@-]+$"
+          }
+        },
+        {
+          "name": "withFiles",
+          "kind": "flag",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "updatedAt",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "format": "date-time"
+          }
+        }
+      ],
+      "answers": [
+        "object",
+        "id",
+        "inboxId",
+        "threadId",
+        "emailId",
+        "kind",
+        "to",
+        "cc",
+        "bcc",
+        "subject",
+        "snippet",
+        "source",
+        "author",
+        "sentId",
+        "attachments",
+        "attachments[].id",
+        "attachments[].filename",
+        "attachments[].mimeType",
+        "attachments[].size",
+        "attachments[].contentId",
+        "attachments[].downloadUrl",
+        "attachments[].inlineUrl",
+        "attachments[].reason",
+        "withFiles",
+        "createdAt",
+        "updatedAt",
+        "text",
+        "html"
+      ]
+    },
+    {
+      "name": "drafts.remove",
+      "verb": "DELETE",
+      "path": "/v1/drafts/:id",
+      "tool": "drafts_remove",
+      "scope": "emails:write",
+      "idOnly": true,
+      "idFirst": true,
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        }
+      ],
+      "answers": [
+        "object",
+        "id",
+        "deleted"
+      ]
+    },
+    {
+      "name": "drafts.send",
+      "verb": "POST",
+      "path": "/v1/drafts/:id/send",
+      "tool": "drafts_send",
+      "scope": "emails:send",
+      "idOnly": false,
+      "idFirst": true,
+      "fields": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "headers",
+          "kind": "json",
+          "required": false,
+          "limits": {}
+        },
+        {
+          "name": "headers{key}",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "pattern": "^[A-Za-z0-9-]{1,64}$"
+          }
+        },
+        {
+          "name": "headers{value}",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "pattern": "^[^\\r\\n]{1,998}$"
+          }
+        },
+        {
+          "name": "updatedAt",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "format": "date-time"
+          }
+        },
+        {
+          "name": "idempotencyKey",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,256}$"
+          }
+        }
+      ],
+      "answers": [
+        "object",
+        "id",
+        "threadId",
+        "direction",
+        "from",
+        "to",
+        "cc",
+        "bcc",
+        "replyTo",
+        "senderCheck",
+        "newcomer",
+        "subject",
+        "messageId",
+        "read",
+        "source",
+        "author",
+        "mode",
+        "attachments",
+        "attachments[].id",
+        "attachments[].filename",
+        "attachments[].mimeType",
+        "attachments[].size",
+        "attachments[].contentId",
+        "createdAt"
       ]
     },
     {
@@ -17601,6 +19816,7 @@
             "values": [
               "GET",
               "POST",
+              "PUT",
               "PATCH",
               "DELETE"
             ]
@@ -18267,7 +20483,12 @@
               "topics",
               "contactProperties",
               "images",
-              "server"
+              "server",
+              "inboxes",
+              "labels",
+              "threads",
+              "drafts",
+              "notes"
             ]
           }
         }
@@ -18285,6 +20506,7 @@
         "data[].ask",
         "data[].effect",
         "data[].scope",
+        "data[].alsoNeeds",
         "data[].http",
         "data[].http.method",
         "data[].http.path",
@@ -18292,6 +20514,57 @@
         "data[].sample",
         "total",
         "hasMore"
+      ]
+    },
+    {
+      "name": "drafts.write",
+      "verb": "POST",
+      "path": "/v1/drafts/write",
+      "tool": null,
+      "scope": "emails:write",
+      "idOnly": false,
+      "idFirst": false,
+      "fields": [
+        {
+          "name": "inbox",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 254
+          }
+        },
+        {
+          "name": "email",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        {
+          "name": "prompt",
+          "kind": "text",
+          "required": true,
+          "limits": {
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        {
+          "name": "text",
+          "kind": "text",
+          "required": false,
+          "limits": {
+            "maxLength": 10000
+          }
+        }
+      ],
+      "answers": [
+        "object",
+        "subject",
+        "text"
       ]
     },
     {
@@ -18448,6 +20721,7 @@
         "proposal.description",
         "proposal.effect",
         "proposal.input",
+        "proposal.shown",
         "proposal.batch",
         "result"
       ]
@@ -18579,6 +20853,29 @@
       "opensend inbound attachment",
       "opensend inbound update",
       "opensend inbound remove",
+      "opensend inboxes create",
+      "opensend inboxes list",
+      "opensend inboxes get",
+      "opensend inboxes update",
+      "opensend inboxes remove",
+      "opensend labels create",
+      "opensend labels update",
+      "opensend labels remove",
+      "opensend threads list",
+      "opensend threads get",
+      "opensend threads emails",
+      "opensend threads reply",
+      "opensend threads forward",
+      "opensend threads update",
+      "opensend threads remove",
+      "opensend notes create",
+      "opensend notes remove",
+      "opensend drafts create",
+      "opensend drafts list",
+      "opensend drafts get",
+      "opensend drafts update",
+      "opensend drafts remove",
+      "opensend drafts send",
       "opensend logs list",
       "opensend logs get",
       "opensend workspace get",
@@ -19458,6 +21755,101 @@
       "code": "dns_connect_unavailable",
       "type": "conflict_error",
       "status": 409
+    },
+    {
+      "code": "inbox_taken",
+      "type": "conflict_error",
+      "status": 409
+    },
+    {
+      "code": "inbox_domain",
+      "type": "validation_error",
+      "status": 422
+    },
+    {
+      "code": "inbox_limit",
+      "type": "permission_error",
+      "status": 403
+    },
+    {
+      "code": "forwarding_off",
+      "type": "validation_error",
+      "status": 422
+    },
+    {
+      "code": "label_taken",
+      "type": "conflict_error",
+      "status": 409
+    },
+    {
+      "code": "label_limit",
+      "type": "permission_error",
+      "status": 403
+    },
+    {
+      "code": "label_missing",
+      "type": "validation_error",
+      "status": 422
+    },
+    {
+      "code": "assignee_missing",
+      "type": "validation_error",
+      "status": 422
+    },
+    {
+      "code": "reply_no_recipient",
+      "type": "validation_error",
+      "status": 422
+    },
+    {
+      "code": "forward_file",
+      "type": "conflict_error",
+      "status": 409
+    },
+    {
+      "code": "forward_body",
+      "type": "conflict_error",
+      "status": 409
+    },
+    {
+      "code": "draft_sent",
+      "type": "conflict_error",
+      "status": 409
+    },
+    {
+      "code": "draft_changed",
+      "type": "conflict_error",
+      "status": 409
+    },
+    {
+      "code": "draft_incomplete",
+      "type": "validation_error",
+      "status": 422
+    },
+    {
+      "code": "draft_file",
+      "type": "conflict_error",
+      "status": 409
+    },
+    {
+      "code": "file_unreadable",
+      "type": "validation_error",
+      "status": 422
+    },
+    {
+      "code": "writing_off",
+      "type": "conflict_error",
+      "status": 409
+    },
+    {
+      "code": "writing_limit",
+      "type": "rate_limit_error",
+      "status": 429
+    },
+    {
+      "code": "writing_failed",
+      "type": "api_error",
+      "status": 503
     }
   ]
 }

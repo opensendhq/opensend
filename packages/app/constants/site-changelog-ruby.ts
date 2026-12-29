@@ -20,6 +20,7 @@ export const SITE_CHANGELOG_RUBY: SiteChangelogRelease[] = [
   {
     date: '2026-12-28',
     version: '1.3.0',
+    published: '2026-12-29',
     title: () => m['site.changelog.releases.inboxesKeptTitle'](),
     summary: () => m['site.changelog.releases.inboxesKeptSummary'](),
     changes: [
