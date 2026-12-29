@@ -7804,17 +7804,22 @@ What reads the object, so that one edit changes all of it:
 
 Payments go through Polar, behind the `billing` port (`lib/dashboard/billing-polar.ts`).
 
-**Polar has not approved the account yet.** Billing runs on an organisation the owner opened on
+**Polar has not approved the account.** Billing runs on an organisation the owner opened on
 2026-12-29. Polar had denied the first one on 2026-12-06 under its policy on telecommunications and
 messaging services, reading the plans' email allowances and charges for extra emails as reselling
 delivery, and had turned the appeal down. The prices are flat since 2026-12-22 and nothing is charged by
-use. The new one has its products, its webhook and its settings (What Polar holds, below), and its status
-is `created`. What is left is the owner's to do: their identity, and "Submit for review" under Finance,
-Account in Polar, which locks the checklist, so whatever the review reads has to be there before. The
-description they were given for it names the first review and what changed since. Until Polar approves,
-nobody can buy a paid plan: the checkout page opens and says that it is in test mode. Once it does, a plan
-can be bought with no change and no deploy here, and `bun run billing:sync` says "Polar takes payments for
-this organization".
+use. The new one has its products, its webhook and its settings (What Polar holds, below). The owner
+submitted it the day it was opened, and Polar denied it too, because the plans include sending and
+receiving email at all. What is left is the owner's to do in Polar, under Finance, Account: the one appeal
+a review allows, which is answered automatically within minutes, and after a second no "Ask for human
+review", which a person answers in one to two business days. The published policy names no email software.
+It accepts software, refuses telecommunication and eSIM services, and lists marketing and outreach tools
+for a closer review.
+
+Until Polar approves, nobody can buy a paid plan. `billing.checkout` still answers with the address of a
+checkout page, because Polar makes one for a denied organisation as well, and the page takes no payment.
+Once it approves, a plan can be bought with no change and no deploy here, and `bun run billing:sync` says
+"Polar takes payments for this organization".
 
 | Value | What it is |
 | --- | --- |
