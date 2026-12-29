@@ -18,6 +18,7 @@ const SIGNED_OUT: DashboardEnv = { COOKIE_DOMAIN: 'localhost' }
 const DEMO: DashboardEnv = { DASHBOARD_DEMO: 'on', COOKIE_DOMAIN: 'localhost', APP_URL: APP }
 const REDIRECT = 'http://localhost:33418/callback'
 const CALLBACK = 'http://localhost:50000/callback'
+const MCP_BEFORE = '/v1/mcp'
 
 const encoded = (bytes: Uint8Array) =>
   btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
@@ -130,7 +131,7 @@ describe('signing in from a browser', () => {
     const signIn = await at(`${PRODUCT_MCP_URL}${API_PATHS.OAUTH_SERVER_METADATA}`)
     expect(await signIn.json()).toMatchObject({ issuer: PRODUCT_API_URL, token_endpoint: `${PRODUCT_API_URL}${API_PATHS.DASHBOARD_OAUTH_TOKEN}` })
 
-    for (const path of [API_PATHS.DASHBOARD_HEALTH, API_PATHS.DASHBOARD_EMAILS, API_PATHS.DASHBOARD_MCP, API_PATHS.DASHBOARD_MCP_BEFORE, API_PATHS.DASHBOARD_OPENAPI]) {
+    for (const path of [API_PATHS.DASHBOARD_HEALTH, API_PATHS.DASHBOARD_EMAILS, API_PATHS.DASHBOARD_MCP, MCP_BEFORE, API_PATHS.DASHBOARD_OPENAPI]) {
       expect({ path, status: (await at(`${PRODUCT_MCP_URL}${path}`)).status }).toEqual({ path, status: 404 })
     }
     const icon = await at(`${PRODUCT_MCP_URL}/favicon.ico`)
@@ -193,12 +194,17 @@ describe('signing in from a browser', () => {
     expect((await at(`${PRODUCT_API_URL}${API_PATHS.OPENAI_DOMAIN_PROOF}`)).status).toBe(404)
   })
 
-  test('still answers MCP at the address before it, with a sign-in of its own', async () => {
-    const { call } = server()
-    const refused = await call(API_PATHS.DASHBOARD_MCP_BEFORE, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' })
-    expect(refused.status).toBe(401)
-    expect(refused.headers.get('www-authenticate')).toBe(`Bearer resource_metadata="${ORIGIN}${API_PATHS.OAUTH_RESOURCE_METADATA_MCP_BEFORE}"`)
-    expect(await (await call(API_PATHS.OAUTH_RESOURCE_METADATA_MCP_BEFORE)).json()).toMatchObject({ resource: `${ORIGIN}${API_PATHS.DASHBOARD_MCP_BEFORE}` })
+  test('answers no MCP at the address before it, with a key or without one', async () => {
+    for (const apiUrl of [ORIGIN, PRODUCT_API_URL]) {
+      const { call, connect } = server(SECRET, apiUrl)
+      const list = { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' }
+      const keyed = { ...list, headers: { ...list.headers, authorization: `Bearer ${await connect()}` } }
+      for (const init of [list, keyed, {}]) {
+        expect({ apiUrl, status: (await call(`${apiUrl}${MCP_BEFORE}`, init)).status }).toEqual({ apiUrl, status: 404 })
+      }
+      const metadata = `${apiUrl}${API_PATHS.OAUTH_RESOURCE_METADATA}${MCP_BEFORE}`
+      expect({ apiUrl, status: (await call(metadata)).status }).toEqual({ apiUrl, status: 404 })
+    }
   })
 
   test('registers a client without storing it, and refuses an unsafe address', async () => {

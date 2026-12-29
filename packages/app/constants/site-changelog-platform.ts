@@ -49,6 +49,7 @@ import {
   SITE_SERVER_CONTENT_ID_VERSION,
 } from '@/constants/site-changelog-server'
 import { SITE_SKILL_INSTALL } from '@/constants/site-agent-files'
+import { SITE_PAST_PATHS } from '@/constants/site-past-paths'
 import { SITE_CHANGELOG_INBOX_EVENT_COUNT } from '@/constants/site-changelog-inboxes'
 import {
   SITE_SERVER_INBOXES_VERSION,
@@ -119,6 +120,17 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         free: DASHBOARD_FREE_AI_STEPS_PER_DAY,
       }),
     changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.BREAKING,
+        area: SITE_CHANGELOG_AREAS.AGENTS,
+        lead: () => m['site.changelog.notes.mcpBeforeGoneLead'](),
+        line: () =>
+          m['site.changelog.notes.mcpBeforeGoneLine']({
+            before: `${PRODUCT_API_URL}${SITE_PAST_PATHS.MCP}`,
+            address: PRODUCT_MCP_URL,
+          }),
+        to: docs('mcp'),
+      },
       {
         kind: SITE_CHANGELOG_KINDS.NEW,
         area: SITE_CHANGELOG_AREAS.DEVELOPERS,
@@ -520,7 +532,7 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         lead: () => m['site.changelog.notes.mcpAddressLead']({ address: PRODUCT_MCP_URL }),
         line: () =>
           m['site.changelog.notes.mcpAddressLine']({
-            before: `${PRODUCT_API_URL}${API_PATHS.DASHBOARD_MCP_BEFORE}`,
+            before: `${PRODUCT_API_URL}${SITE_PAST_PATHS.MCP}`,
           }),
         to: docs('mcp'),
       },

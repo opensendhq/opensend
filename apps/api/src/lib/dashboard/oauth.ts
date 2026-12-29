@@ -290,8 +290,7 @@ export const oauthIssuerOf = (ports: DashboardPorts, address: string): string =>
 
 const oauthResourceOf = (issuer: string, path: string): string => {
   if (path === API_PATHS.DASHBOARD_MCP) return mcpAddressOf(issuer)
-  if (path === API_PATHS.DASHBOARD_MCP_CHATGPT) return chatgptAddressOf(issuer)
-  return path === API_PATHS.DASHBOARD_MCP_BEFORE ? `${issuer}${path}` : issuer
+  return path === API_PATHS.DASHBOARD_MCP_CHATGPT ? chatgptAddressOf(issuer) : issuer
 }
 
 export const oauthChallenge = (issuer: string, path: string): string =>

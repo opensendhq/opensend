@@ -446,7 +446,6 @@ export const dashboardGroupApp = (slots: DashboardGroupSlots) =>
     .use(API_PATHS.OAUTH_SERVER_METADATA, oauthCors)
     .use(API_PATHS.OAUTH_RESOURCE_METADATA, oauthCors)
     .use(API_PATHS.OAUTH_RESOURCE_METADATA_MCP, oauthCors)
-    .use(API_PATHS.OAUTH_RESOURCE_METADATA_MCP_BEFORE, oauthCors)
     .use(API_PATHS.OAUTH_RESOURCE_METADATA_MCP_CHATGPT, oauthCors)
     .use(API_PATHS.DASHBOARD_OAUTH_REGISTER, oauthCors)
     .use(API_PATHS.DASHBOARD_OAUTH_TOKEN, oauthCors)
@@ -471,9 +470,6 @@ export const dashboardGroupApp = (slots: DashboardGroupSlots) =>
     )
     .get(API_PATHS.OAUTH_RESOURCE_METADATA_MCP, (c) =>
       c.json(oauthResourceMetadata(issuerOf(slots, c), API_PATHS.DASHBOARD_MCP)),
-    )
-    .get(API_PATHS.OAUTH_RESOURCE_METADATA_MCP_BEFORE, (c) =>
-      c.json(oauthResourceMetadata(issuerOf(slots, c), API_PATHS.DASHBOARD_MCP_BEFORE)),
     )
     .get(API_PATHS.OAUTH_RESOURCE_METADATA_MCP_CHATGPT, (c) =>
       c.json(oauthResourceMetadata(issuerOf(slots, c), API_PATHS.DASHBOARD_MCP_CHATGPT)),
@@ -694,8 +690,6 @@ export const dashboardGroupApp = (slots: DashboardGroupSlots) =>
     .use(API_PATHS.DASHBOARD_MCP_CHATGPT, requestScope(slots))
     .post(API_PATHS.DASHBOARD_MCP_CHATGPT, (c) => mcpAnswer(c, chatgptToolMethods()))
     .all(API_PATHS.DASHBOARD_MCP_CHATGPT, mcpPostOnly)
-    .post(API_PATHS.DASHBOARD_MCP_BEFORE, (c) => mcpAnswer(c, dashboardToolMethods()))
-    .all(API_PATHS.DASHBOARD_MCP_BEFORE, mcpPostOnly)
     .get(API_PATHS.DASHBOARD_OAUTH_REQUEST, async (c) => {
       const view = await oauthRequestView(
         portsOf(slots, c),

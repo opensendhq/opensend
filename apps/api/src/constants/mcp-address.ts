@@ -1,11 +1,7 @@
 import { API_PATHS } from '#api/constants/api-paths'
 import { PRODUCT_API_URL, PRODUCT_MCP_URL } from '#api/constants/product-config'
 
-export const MCP_PATHS: string[] = [
-  API_PATHS.DASHBOARD_MCP,
-  API_PATHS.DASHBOARD_MCP_CHATGPT,
-  API_PATHS.DASHBOARD_MCP_BEFORE,
-]
+export const MCP_PATHS: string[] = [API_PATHS.DASHBOARD_MCP, API_PATHS.DASHBOARD_MCP_CHATGPT]
 
 export const MCP_HOST_ROUTES: Record<string, string> = {
   [API_PATHS.ROOT]: API_PATHS.DASHBOARD_MCP,

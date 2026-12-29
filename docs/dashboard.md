@@ -3010,11 +3010,16 @@ it"). Until then it was `/v1/mcp` on the API.
   OpenAI's proof of the domain answer, `/favicon.ico` leads to
   the site's icon, for a program that shows one beside the address, and everything else is 404, so
   no method of the API is reachable there. On the API's host `/mcp` is 404.
-- **The address before it.** `/v1/mcp` (`API_PATHS.DASHBOARD_MCP_BEFORE`) answers until the command
-  line that calls the new address is on npm, since 1.4.0 and older call it from `mcp serve`, and is
-  then removed, at the owner's word of the same day ("rmeove the old waay of consuming it"). A
-  client that signed in there signs in once more at the new address, because a sign-in names the
-  address it is for.
+- **The address before it is gone.** `/v1/mcp` and the document of its sign-in answer 404 since
+  2026-12-29, at the owner's word of 2026-12-22 ("rmeove the old waay of consuming it"). It stayed
+  until the command line that calls the new address was on npm (1.5.0, on 2026-12-23), and in the
+  seven days before it was removed nothing with a key had called it but our own check. The command
+  line 1.4.0 and older call it from `mcp serve`, which then passes on "No such endpoint.", and the
+  changelog tells their users to update. A client that signed in there signs in once more at the new
+  address, because a sign-in names the address it is for. The changelogs print the old one from
+  `SITE_PAST_PATHS`
+  (`packages/app/constants/site-past-paths.ts`). A server of one's own still answers it up to 0.5.0,
+  so the changelog of the version after that one has to say that it is gone there too.
 - **A server and a command line of different ages.** From 1.5.0 the command line calls `/mcp`,
   which a server of one's own answers from 0.4.0. Against an older one `mcp serve` says that there
   is no MCP server there and that the server needs an update.
@@ -7810,8 +7815,8 @@ messaging services, reading the plans' email allowances and charges for extra em
 delivery, and had turned the appeal down. The prices are flat since 2026-12-22 and nothing is charged by
 use. The new one has its products, its webhook and its settings (What Polar holds, below). The owner
 submitted it the day it was opened, and Polar denied it too, because the plans include sending and
-receiving email at all. What is left is the owner's to do in Polar, under Finance, Account: the one appeal
-a review allows, which is answered automatically within minutes, and after a second no "Ask for human
+receiving email at all. The one appeal a review allows was turned down the same day, by a machine and
+within a minute. What is left is the owner's to do in Polar, under Finance, Account: "Ask for human
 review", which a person answers in one to two business days. The published policy names no email software.
 It accepts software, refuses telecommunication and eSIM services, and lists marketing and outreach tools
 for a closer review.

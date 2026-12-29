@@ -3,6 +3,7 @@ import {
   SITE_CHANGELOG_INBOX_EVENT_COUNT,
 } from '@/constants/site-changelog-inboxes'
 import { SITE_CHANGELOG_AREAS, SITE_CHANGELOG_KINDS } from '@/constants/site-changelog-sets'
+import { SITE_PAST_PATHS } from '@/constants/site-past-paths'
 import { SITE_SELF_HOST_ENV } from '@/constants/site-self-host-env'
 import {
   SITE_SERVER_FIRST_VERSION,
@@ -250,7 +251,7 @@ export const SITE_CHANGELOG_SERVER: SiteChangelogRelease[] = [
         line: () =>
           m['site.changelog.notes.serverMcpPathLine']({
             path: API_PATHS.DASHBOARD_MCP,
-            before: API_PATHS.DASHBOARD_MCP_BEFORE,
+            before: SITE_PAST_PATHS.MCP,
           }),
         to: docs('mcp'),
       },
