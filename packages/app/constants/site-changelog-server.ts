@@ -52,6 +52,7 @@ export const SITE_CHANGELOG_SERVER: SiteChangelogRelease[] = [
   {
     date: '2026-12-28',
     version: '0.5.0',
+    published: '2026-12-29',
     title: () => m['site.changelog.releases.server050Title'](),
     summary: () => m['site.changelog.releases.server050Summary'](),
     changes: [
