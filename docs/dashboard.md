@@ -7804,16 +7804,17 @@ What reads the object, so that one edit changes all of it:
 
 Payments go through Polar, behind the `billing` port (`lib/dashboard/billing-polar.ts`).
 
-**Polar has not approved the account yet.** On 2026-12-06 Polar reviewed the organisation and
-denied it under its policy on telecommunications and messaging services, reading the plans'
-email allowances and charges for extra emails as reselling delivery. The owner appealed the same
-day: the product sends email only, no SMS and no telephony, and he offered flat prices if Polar
-asks for them. The automatic review turned the appeal down within a minute. What is left is the
-owner's to do: "Ask for human review" under Finance, Account in Polar, which a person answers. The
-prices are flat since 2026-12-22, so what was offered is now how the plans work. Read that day, the
-organisation still says `denied`, checkout is off, and nobody has ever subscribed. Until Polar
-decides, nobody can buy a paid plan. Once it does, a plan can be bought with no change and no deploy
-here, and `bun run billing:sync` says "Polar takes payments for this organization".
+**Polar has not approved the account yet.** Billing runs on an organisation the owner opened on
+2026-12-29. Polar had denied the first one on 2026-12-06 under its policy on telecommunications and
+messaging services, reading the plans' email allowances and charges for extra emails as reselling
+delivery, and had turned the appeal down. The prices are flat since 2026-12-22 and nothing is charged by
+use. The new one has its products, its webhook and its settings (What Polar holds, below), and its status
+is `created`. What is left is the owner's to do: their identity, and "Submit for review" under Finance,
+Account in Polar, which locks the checklist, so whatever the review reads has to be there before. The
+description they were given for it names the first review and what changed since. Until Polar approves,
+nobody can buy a paid plan: the checkout page opens and says that it is in test mode. Once it does, a plan
+can be bought with no change and no deploy here, and `bun run billing:sync` says "Polar takes payments for
+this organization".
 
 | Value | What it is |
 | --- | --- |
@@ -7836,8 +7837,8 @@ here, and `bun run billing:sync` says "Polar takes payments for this organizatio
   Polar's page a customer moves between public products, and the new
   plan arrives here as an event like any other.
 - **When a move between plans holds and is charged is one setting in Polar**, Proration under
-  Changes. It is `auto` since 2026-12-22 ("Prorate upgrades, schedule downgrades"), set when the
-  owner asked for the work with Polar to be finished: a larger plan, or a move from the month to
+  Changes. It is `auto` ("Prorate upgrades, schedule downgrades"), chosen on 2026-12-22 when the
+  owner asked for the work with Polar to be finished, and a new organisation starts with `prorate`: a larger plan, or a move from the month to
   the year, starts and is charged when it is taken, with what is left of the paid period counted
   toward it. A smaller plan, or a move from the year to the month, waits for the end of the paid
   period. The pricing page and the terms say so. The setting is written with version 2027-01 of
@@ -7918,22 +7919,27 @@ stays on the price they signed up at (`https://polar.sh/docs/features/products`,
 
 **What Polar holds.** Its production organisation, OpenSend, has six products: Starter, Pro and
 Max, each by the month and by the year, public, at the prices of the object and with nothing
-charged by use. The script made the four of Pro and Max on 2026-12-06. On 2026-12-22, at the
-owner's word, it made the two of Starter, gave the four their new price and gave all six their
-description. The ids are in envless
-`prod`, with
-the secret of a webhook made on 2026-12-06 that sends all nine `subscription.*` events to
-`https://api.opensend.sh/webhooks/polar`, its address since 2026-12-13 (Where services post to
-us). They reach the Worker with the next deploy, or at once with `bun run secrets:push`. The meter
-"Extra emails", from the time the plans charged for them, is archived since 2026-12-22. It had
-counted nothing, and no product or customer used it. The page for metered usage is off on the
-billing page since that day. Polar writes to a customer by itself as well, with receipts among its
+charged by use. The script made them on 2026-12-29. The ids are in envless `prod`, with the secret of a
+webhook that sends the eleven `subscription.*` events to `https://api.opensend.sh/webhooks/polar`, its
+address since 2026-12-13 (Where services post to us). They reach the Worker with the next deploy, or at
+once with `bun run secrets:push`. The page for metered usage is off on the
+billing page, since no plan has any, and the picture of the organisation is our own icon
+(`/brand/icon-512.png`). Polar writes to a customer by itself as well, with receipts among its
 letters, and those are all on. So for some events a customer hears from us and from Polar.
+
+A secret that was shown somewhere is replaced without touching the webhook:
+`PATCH /v1/webhooks/endpoints/{id}/secret` answers a new one, once. It goes into envless, both environments, and
+to the Worker (`bun run secrets:push`), and until it is there Polar's messages are refused with 401 and
+sent again. Polar switches a webhook off after ten refusals in a row, so the two follow each other at once.
 
 A new price goes to Polar together with the deploy that carries it, because in between a customer
 reads one price and pays the other. On 2026-12-22 Polar had it first, which harmed nobody only
-because nobody could buy. Not tried yet: a real checkout, a delivered webhook and a change of plan
-on the billing page. Polar forbids test purchases in production, so a rehearsal needs an
+because nobody could buy. On 2026-12-29 a message Polar signed itself was taken by the API for the first
+time (`product.updated`, answered 200), and the checkout pages of three plans opened at the right price.
+A checkout page that knows the customer's address has Stripe Link send that person a code by SMS, so
+opening one by a script is not free of effect. Not tried yet: a payment and a change of plan
+on the billing page. Polar forbids test purchases in production, but before it approves an organisation its
+checkout takes an order that a discount brings to nothing. Any other rehearsal needs an
 organisation in its sandbox, with a token of its own and `POLAR_SERVER` set to `sandbox`. The
 `local` environment holds the token and the webhook secret of `prod` and
 none of the product ids, so on `localhost` a plan is shown and cannot be bought (`plan_unsold`).
@@ -13242,7 +13248,8 @@ upgrade has to know:
   `scripts/billing-sync.ts` all send it.
 - **The webhook endpoint has a version of its own.** Polar sends each event in the shape of the
   `api_version` set on the endpoint, not the client's. The one endpoint,
-  `https://api.opensend.sh/webhooks/polar`, is on 2026-10 (checked on 2026-12-17), and it moves
+  `https://api.opensend.sh/webhooks/polar`, is on 2026-10 (set on 2026-12-29, since one made in Polar's
+  dashboard started on 2026-04), and it moves
   with `POLAR_API_VERSION`: `PATCH /v1/webhooks/endpoints/{id}` with `api_version`, which keeps
   its secret and applies to events made after it.
 - `react-router` and `@react-router/dev` are at 8.5.4 and `vite` at 8.4.2 since 2026-12-13,
