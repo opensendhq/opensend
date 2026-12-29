@@ -10,6 +10,7 @@ import {
 } from '@/constants/docs'
 import { docsAnswer, docsExample } from '@/constants/docs-examples'
 import { DOCS_HEADS } from '@/constants/docs-heads'
+import { SITE_SERVER_INBOXES_VERSION } from '@/constants/site-server-versions'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import {
   DOCS_SAMPLE_DRAFTS_CREATE,
@@ -83,7 +84,7 @@ export const DOCS_INBOX_SDK_VERSION: string = '1.8.0'
 
 export const DOCS_INBOX_CLI_VERSION: string = '1.6.0'
 
-export const DOCS_INBOX_SERVER_VERSION: string = '0.5.0'
+export const DOCS_INBOX_SERVER_VERSION: string = SITE_SERVER_INBOXES_VERSION
 
 export const DOCS_INBOX_EVENT_ROWS: string[][] = DOCS_INDEX.events
   .filter(({ type }) => type.startsWith(DOCS_INBOX_EVENT_START))

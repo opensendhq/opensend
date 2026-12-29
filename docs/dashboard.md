@@ -12377,8 +12377,7 @@ below), and the inboxes came to it before it went out. It brings the lighter das
 of the API, the
 answers that leave compressed, the installers that wait for less, a server in containers that stops at
 once, and the address for ChatGPT (`/mcp/chatgpt`). The engine stays at 0.2.0. The package went to npm on
-2026-12-29, from `86746ff0`, at the owner's word. `coolify.yaml`, `fly.toml`
-and `PRODUCT_IMAGE_VERSION` stay at 0.4.0 until its image is out, which waits for the owner's login
+2026-12-29, from `86746ff0`, at the owner's word, and its image followed that day, from `ba7149f9`
 (Publishing the image, below).
 The package's README, which npm shows, says the server sends with its own engine, or through
 the platform or OpenEmail, and that the installer adds the engine beside the package.
@@ -12709,9 +12708,10 @@ The login is the owner's: `gh auth refresh -h github.com -s write:packages`, onc
 `gh auth token | docker login ghcr.io -u <his GitHub name> --password-stdin`. That keeps his GitHub
 token readable in `~/.docker/config.json`, so `docker logout ghcr.io` belongs at the end. Between the
 two an agent runs `bun run image:publish` and raises `PRODUCT_IMAGE_VERSION`, `coolify.yaml` and
-`fly.toml`. 0.4.0 went out that way in 77 seconds. Pulled again with no login, the two platforms held
-the same 3,562 files of ours, byte for byte, with Bun's own program as the one difference, and a
-filled 0.3.0 moved to it on its own volume with its owner, sessions, contacts and keys. The `amd64`
+`fly.toml`. 0.4.0 went out that way in 77 seconds, and 0.5.0 on 2026-12-29 in 61. Each was then pulled
+again with no login. The two platforms held the same files of ours, byte for byte (3,956 in 0.5.0), with
+Bun's own program as the one difference, and a filled server of the version before moved to it on its own
+volume with its owner, sessions, contacts and keys. The `amd64`
 image cannot be tried on such a Mac: Bun crashes in QEMU's emulation (`CPU lacks AVX support`, a
 segmentation fault), with 0.2.0 and 0.3.0 as well, which run on real x86 servers (Checked, below).
 

@@ -5,3 +5,5 @@ export const SITE_SERVER_OPEN_EMAIL_VERSION: string = '0.2.0'
 export const SITE_SERVER_ENGINE_VERSION: string = '0.2.0'
 
 export const SITE_SERVER_PUBLIC_ONLY_VERSION: string = '0.4.0'
+
+export const SITE_SERVER_INBOXES_VERSION: string = '0.5.0'

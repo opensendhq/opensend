@@ -51,6 +51,7 @@ import {
 import { SITE_SKILL_INSTALL } from '@/constants/site-agent-files'
 import { SITE_CHANGELOG_INBOX_EVENT_COUNT } from '@/constants/site-changelog-inboxes'
 import {
+  SITE_SERVER_INBOXES_VERSION,
   SITE_SERVER_OPEN_EMAIL_VERSION,
   SITE_SERVER_PUBLIC_ONLY_VERSION,
 } from '@/constants/site-server-versions'
@@ -124,6 +125,14 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         lead: () => m['site.changelog.notes.inboxesEverywhereLead'](),
         line: () => m['site.changelog.notes.inboxesEverywhereLine'](),
         to: docs('sdk'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () =>
+          m['site.changelog.notes.serverSecondOutLead']({ version: SITE_SERVER_INBOXES_VERSION }),
+        line: () => m['site.changelog.notes.serverFifthOutLine'](),
+        to: SITE_CHANGELOG_SERVER_PATH,
       },
       {
         kind: SITE_CHANGELOG_KINDS.IMPROVED,
