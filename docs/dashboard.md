@@ -121,7 +121,7 @@ the API's commands name `server`, the site's `web` and the app's `dashboard`. It
 | `POLAR_SERVER` | production's, since 2026-12-12 | `production` | Which Polar the token belongs to |
 | `OPEN_ROUTER_API_KEY` | empty | set | The assistant, the AI step of an automation, the agent of an inbox and writing an email with a model |
 | `OPEN_ROUTER_API_URL`, `AI_CHAT_MODEL` | empty | empty | Optional: another model address, another model |
-| `FORWARDING_DOMAIN` | empty | empty until the owner sets it, once | The domain every inbox gets its address to forward to at, one that receives in a workspace of our own (Inboxes, Forwarding from another mailbox). While it is empty that address is at a domain of the workspace itself, or there is none |
+| `FORWARDING_DOMAIN` | production's | `in.opensend.sh`, set once on 2026-12-29 | The domain every inbox gets its address to forward to at, one that receives in a workspace of our own (Inboxes, Forwarding from another mailbox). While it is empty that address is at a domain of the workspace itself, or there is none |
 | `SELF_HOSTED`, `AUTH_PASSWORDS`, `AUTH_SIGN_UPS`, `PLAN_LIMITS` | empty | empty | For a server of one's own: `apps/server` sets them there, and our cloud leaves them empty (Hosting, On a server of one's own) |
 
 The admin pair reads `ADMIN_APP_URL`, `ADMIN_API_URL` and `ADMIN_AUTH_SECRET` from `server` and
@@ -5674,8 +5674,8 @@ off later as well (our choice). The code is `inbox-forwarding.ts`.
   organisations only where its administrator allows it.
 - **Turning it off** closes the address for good. Turned on again, the inbox gets another one.
 
-`FORWARDING_DOMAIN` is set once by whoever runs the product: a domain in a workspace of their own, such
-as `in.opensend.sh`, with its MX record found. Do not change it later. The addresses that were handed out
+`FORWARDING_DOMAIN` is set once by whoever runs the product: a domain in a workspace of their own, with
+its MX record found. Ours is `in.opensend.sh`, in the owner's workspace since 2026-12-29. Do not change it later. The addresses that were handed out
 keep the old domain, and their mail would then be filed as ordinary mail of the workspace that has it.
 While it is empty, only a workspace with a domain that receives can turn forwarding on.
 
@@ -11087,8 +11087,7 @@ file. A full build takes about twenty seconds.
 
 ## Not built yet
 
-In automations, a plan does not limit runs. In inboxes: `FORWARDING_DOMAIN` is not set yet, so only a
-workspace with a domain that receives can forward its mail to one, mail from before an inbox was made is
+In automations, a plan does not limit runs. In inboxes: mail from before an inbox was made is
 not brought in, and through the
 engine an answer arrives as a letter of its own, because it takes no complete message yet. In messages: an
 email on a topic scheduled for later with a file given as content is checked once, when it is
@@ -11698,13 +11697,13 @@ or the next push undoes it.
   code or a token, as the callback of a sign-in provider does.
 - On the site and the app only an address that is not a file reaches `worker.ts`, so only those
   requests are logged and traced. A page, a picture or a script is served without it. The admin
+  panel's Worker runs before its files (`run_worker_first`), so every request to it is logged.
 - An error the code logs (`createLog` in `apps/api/src/lib/log.ts`) is written as its name, its message,
   five lines of where it was thrown and what caused it. Until 2026-12-29 the Worker wrote `{}` for it, so a
   failed job gave no reason. Nothing else of an error is kept, because one of the AI library carries the whole
   question, and with it a customer's mail. A message is cut at 300 characters, an email address in it becomes
   `(address)`, and an error that quotes the text it could not read says its name alone
   (`LOG_QUOTING_ERRORS`). `test/log.test.ts` holds it.
-  panel's Worker runs before its files (`run_worker_first`), so every request to it is logged.
 
 ### Caching
 
