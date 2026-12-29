@@ -113,7 +113,7 @@ the API's commands name `server`, the site's `web` and the app's `dashboard`. It
 | `NEXTMAIL_API_URL`, `PLATFORM_TENANCY` | empty | empty | Optional: another platform address, and `shared` for one key for every workspace |
 | `NEXTMAIL_WEBHOOK_SECRET` | set | set | The signing secret of the platform's webhook at `/webhooks/nextmail`, which hears what became of the product's own mail (The product's own mail). Empty refuses every event |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | empty | set | The two sign-in providers |
-| `REVIEW_EMAIL`, `REVIEW_PASSWORD` | empty | the owner sets them before a listing is reviewed | The one account of our cloud that signs in with a password (The review account, below) |
+| `REVIEW_EMAIL`, `REVIEW_PASSWORD` | empty | set since 2026-12-29, for the review of ChatGPT's directory | The one account of our cloud that signs in with a password (The review account, below) |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | empty | set | Cloudflare Turnstile in front of the sign-in code. The check is on only while both have a value (Signing in, below) |
 | `IP2GEO_API_URL`, `IP2GEO_SECRET_KEY` | empty | set | ip2geo, which places the network address of a visit (Visits, below). While either is empty the place comes from Cloudflare |
 | `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET` | production's | set | Billing |
@@ -2085,9 +2085,17 @@ address and a long password, checked on the server, while everyone else signs in
   asks for its code if somebody turns it on (an operator can turn it off). If somebody moves it to
   another address, the next sign-in makes a new, empty account.
 - **The login goes into the form of the review and nowhere else**: not into this repository, the
-  plugin or a chat. Its address is best one that nobody would guess. Both values stay set after an
-  approval, because every new version is reviewed again. A new password is a new value in envless and
-  `bun run secrets:push`, and "Sign out everywhere else" in the account ends the sessions of the old.
+  plugin or a chat. Its address is best one that nobody would guess. A new account is named after its
+  address until it is given a name, so a script that makes it prints neither. Both values stay set
+  after an approval, because every new version is reviewed again. A new password is a new value in
+  envless and `bun run secrets:push`, and "Sign out everywhere else" in the account ends the sessions
+  of the old.
+- **It has been on since 2026-12-29**, made by an agent at the owner's word. Its address is one of
+  `in.opensend.sh`, where the product hands out random addresses only, so nobody can ask for that one,
+  and what the product mails to it arrives in the workspace that holds that domain. The workspace of
+  the account has a domain of its own, `review.opensend.sh`, and an audience whose contacts are test
+  addresses, so that a broadcast sent to it reaches nobody. It gets no DNS connection: whoever signs
+  in there could then write the records of `opensend.sh`.
 
 `test/dashboard-review-account.test.ts` holds this.
 
@@ -3096,21 +3104,25 @@ small package that names one MCP server and carries at least one skill. The rule
   cd apps/api && bun run chatgpt:plugin ~/Desktop
   ```
 
-- **Submitting**, by the owner at `platform.openai.com/plugins`, in a project without EU data residency
-  and under a developer identity OpenAI has verified:
-  1. Upload the ZIP. Under MCPs, Connect, sign in as the reviewer will and choose Everything: the page
-     starts on sending only (Signing in a program), and OpenAI lists the tools of that sign-in.
-  2. Put the token it shows into `OPENAI_DOMAIN_PROOF` (`constants/openai-domain.ts`) and push. The MCP
-     host then answers it at `/.well-known/openai-apps-challenge`, as plain text, and 404 until then.
-     The token is public.
-  3. Set up the review account (The review account, above), because the reviewer signs in with a
-     password alone, with no code and no link. `openssl rand -base64 24` makes a password that is long
-     enough. `REVIEW_EMAIL` and `REVIEW_PASSWORD` go into envless, in `prod` of the `server` project, and
-     stay empty in `local`. `bun run secrets:push` or a push hands them to the Worker. Then sign in with
-     them once in a private window, which makes the account, and put the login into the form.
-  4. The workspace of the reviewer needs what the cases ask for: a verified domain, an audience named
-     Newsletter, and one email sent to `bounced@opensend.test`.
-  5. Run the eight cases in ChatGPT, record them, enter the address of the video and submit.
+- **Submitting**, under the owner's sign-in at `platform.openai.com/plugins`, in a project without EU
+  data residency and under a developer identity OpenAI has verified (Settings, Organization, General).
+  The steps are the portal's of 2026-12-29:
+  1. Upload new or existing plugin, choose the identity and upload the ZIP. The name of the identity is
+     what the directory shows as the developer.
+  2. Under MCPs, Connect shows a token before anything else. Put it into `OPENAI_DOMAIN_PROOF`
+     (`constants/openai-domain.ts`) and push. The MCP host then answers it at
+     `/.well-known/openai-apps-challenge`, as plain text, and 404 until then. The token is public. Verify
+     the domain in the portal once it answers.
+  3. Sign in there as the reviewer will and choose Everything: the page starts on sending only (Signing
+     in a program), and OpenAI lists the tools of that sign-in, 137 of them or 9.
+  4. The login of the review account (The review account, above) goes into Review information, Review
+     details, by hand: a ZIP that holds one is refused. The account and its workspace are there since
+     2026-12-29, with what the cases ask for: a verified domain, an audience named Newsletter and one
+     email sent to `bounced@opensend.test`. A reviewer needs no code and no link. Ten sign-ins in fifteen
+     minutes from one network are the limit, the right ones included, which a script reaches sooner than
+     a person.
+  5. Run the eight cases in ChatGPT, record them, enter the address of the video and submit. The address
+     may be in the ZIP too, as `review.demo_recording_url`.
 - **After the approval** nothing is public until Publish plugin is pressed. OpenAI asks to write to
   `press@openai.com` before a press release or a public announcement. The portal then shows the
   listing's address (`https://chatgpt.com/plugins/plugin_asdk_app_<id>` in OpenAI's examples), which
@@ -9705,9 +9717,8 @@ package edits that version's entry, since the changelog check refuses an older e
    - Run `mcp-publisher logout` and delete the key.
 
    Before that day the proof was a TXT record on the apex (`v=MCPv1; k=ed25519; p=<public key>`).
-   Its key was the owner's to keep and was not kept, and each new key took a new record, which only
-   he can paste, because the token of the product's Cloudflare values cannot change DNS. The
-   Registry trusts that record for as long as it is there, so he takes it out.
+   Its key was the owner's to keep and was not kept, and the Registry trusts such a record for as
+   long as it is there, so it was taken out on 2026-12-29, at the owner's word.
 7. Once npm serves a version, give its tag a GitHub release on the public repository, with its
    changelog entry as the notes: `gh release create sdk-v1.3.0 -R opensendhq/opensend
    --verify-tag --notes-file <notes>`, the newest SDK release marked latest. The notes are the
