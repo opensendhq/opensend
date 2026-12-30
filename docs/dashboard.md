@@ -1436,8 +1436,11 @@ What the groups hold:
   changelog's pages are in `SITE_PAGE_LOADERS` (The docs, The changelog, The template gallery and
   the React Email page).
 - **Legal** (`/terms`, `/privacy`). The terms and the privacy page are in force since
-  2026-12-28, the day inboxes went live (`SITE_LEGAL_IN_FORCE` and `SITE_PRIVACY_IN_FORCE` in
-  `constants/site-legal.ts`, each shown as a dated line at the top of its page). The check of
+  2026-12-30 (`SITE_LEGAL_IN_FORCE` and `SITE_PRIVACY_IN_FORCE` in
+  `constants/site-legal.ts`, each shown as a dated line at the top of its page). That day both
+  stopped calling {product} a business with that legal name, because the product is published by an
+  individual (the owner's word of 2026-12-30), so no page may call {product} a company or a legal
+  name. The check of
   2026-12-17 (The pages behind the menus, A second check) corrected both: the terms say what the MIT
   licence leaves out and that a copy you host sends with its own engine or a service, and the
   privacy page names the fifth cookie, incident.io for the status page, Resend's enrolled keys,
@@ -1446,8 +1449,8 @@ What the groups hold:
   opens and clicks. Move the dates to the day the change ships. The terms moved
   to 2026-12-13 for one sentence: the code they put under the MIT licence is published on
   GitHub since the night before, where they still said it was not. Written from what
-  the code does, and from the owner's three answers of 2026-12-06: the business is {product} (the
-  name from the config), the service is offered in every country with no country's law and no
+  the code does, and from the owner's answers of 2026-12-06: the service is offered in every
+  country with no country's law and no
   court chosen, and he accepts no responsibility, so the software, the service and the site come
   as they are, with no warranty and no liability as far as the law allows. The privacy page names
   every service that receives data and, since 2026-12-23, the programs a person allows
@@ -3108,7 +3111,9 @@ small package that names one MCP server and carries at least one skill. The rule
   data residency and under a developer identity OpenAI has verified (Settings, Organization, General).
   The steps are the portal's of 2026-12-29:
   1. Upload new or existing plugin, choose the identity and upload the ZIP. The name of the identity is
-     what the directory shows as the developer.
+     what the directory shows as the developer, whatever the ZIP says. It is the owner's own, as an
+     individual (2026-12-30), and OpenAI asks that the public pages of the listing name the same
+     publisher.
   2. Under MCPs, Connect shows a token before anything else. Put it into `OPENAI_DOMAIN_PROOF`
      (`constants/openai-domain.ts`) and push. The MCP host then answers it at
      `/.well-known/openai-apps-challenge`, as plain text, and 404 until then. The token is public. Verify
