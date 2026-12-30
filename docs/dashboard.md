@@ -3114,10 +3114,11 @@ small package that names one MCP server and carries at least one skill. The rule
      what the directory shows as the developer, whatever the ZIP says. It is the owner's own, as an
      individual (2026-12-30), and OpenAI asks that the public pages of the listing name the same
      publisher.
-  2. Under MCPs, Connect shows a token before anything else. Put it into `OPENAI_DOMAIN_PROOF`
-     (`constants/openai-domain.ts`) and push. The MCP host then answers it at
-     `/.well-known/openai-apps-challenge`, as plain text, and 404 until then. The token is public. Verify
-     the domain in the portal once it answers.
+  2. Under MCP, Connect opens the server's settings, with the sign-in and, below it, a token for the
+     domain. The token is in `OPENAI_DOMAIN_PROOF` (`constants/openai-domain.ts`) since 2026-12-30, and
+     the MCP host answers it at `/.well-known/openai-apps-challenge`, as plain text, or 404 while the
+     constant is empty. The token is public, and it stays in place in case the portal checks again.
+     Verify the domain in the portal once the address answers.
   3. Sign in there as the reviewer will and choose Everything: the page starts on sending only (Signing
      in a program), and OpenAI lists the tools of that sign-in, 137 of them or 9.
   4. The login of the review account (The review account, above) goes into Review information, Review
