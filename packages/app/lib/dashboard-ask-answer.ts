@@ -13,13 +13,14 @@ import {
   dashboardAskBatchSummary,
 } from '@/constants/dashboard-ask'
 import type {
+  DashboardAskBatchFault,
   DashboardAskBatchItem,
   DashboardAskSecret,
 } from '@/types/interfaces/design-system-ask'
 import { DASHBOARD_SENDER_LOOKS } from '@/constants/dashboard-sender'
 import { DASHBOARD_SENDER_CHECKS } from '@repo/api/constants/dashboard-inbound'
 import { DASHBOARD_OBJECTS, DASHBOARD_REFUSALS } from '@repo/api/constants/dashboard-sets'
-import { DASHBOARD_REFUSAL_DETAILS } from '@repo/api/constants/dashboard-refusals'
+import { dashboardRefusalTold } from '@repo/api/constants/dashboard-refusals'
 import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
 import { keyedText } from '@repo/client/lib/query-errors'
 import { valuesOf } from '@repo/api/constants/sets'
@@ -97,7 +98,7 @@ const batchItemsOf = (
             result: isRecord(item.result) ? item.result : null,
             error:
               isRecord(item.error) && typeof item.error.code === 'string'
-                ? { code: item.error.code }
+                ? { code: item.error.code, message: String(item.error.message ?? '') }
                 : null,
           },
         ]
@@ -105,10 +106,12 @@ const batchItemsOf = (
   )
 }
 
-const faultOf = (code: string): string => {
-  const refusal = valuesOf(DASHBOARD_REFUSALS).find((known) => known === code)
+const faultOf = (fault: DashboardAskBatchFault | null): string => {
+  const refusal = valuesOf(DASHBOARD_REFUSALS).find((known) => known === fault?.code)
   const shown = refusal
-    ? keyedText(DASHBOARD_REFUSAL_DETAILS[refusal].messageKey, { reason: '' })?.trim()
+    ? keyedText(dashboardRefusalTold(refusal, fault?.message ?? '').messageKey, {
+        reason: '',
+      })?.trim()
     : undefined
   return shown || DASHBOARD_ASK_BATCH_NOT_DONE()
 }
@@ -121,9 +124,7 @@ export const askBatchOutcome = (
   const refused = items.filter((item) => item.error !== null)
   return [
     dashboardAskBatchSummary(items.length - refused.length, items.length),
-    ...refused.map(
-      (item) => `${dashboardAskBatchRow(item.index + 1)}: ${faultOf(item.error?.code ?? '')}`,
-    ),
+    ...refused.map((item) => `${dashboardAskBatchRow(item.index + 1)}: ${faultOf(item.error)}`),
   ]
 }
 

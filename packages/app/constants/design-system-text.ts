@@ -57,7 +57,7 @@ export const DESIGN_SYSTEM_TEXT_LOG_LINES: string[] = Array.from({ length: 28 },
 })
 
 export const DESIGN_SYSTEM_TEXT_STEADY: string[] = [
-  'Free fits.',
-  'Pro fits. $60 a month.',
-  'Max fits, and it covers 500,000 emails of each kind for $200 a month, with unlimited contacts and domains.',
+  'Saved.',
+  'Saved a minute ago.',
+  'Saved a minute ago, with the sender, the subject and the last change to the text, so you can close this page.',
 ]

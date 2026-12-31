@@ -345,6 +345,10 @@ export const DASHBOARD_BILLING_BOUGHT_PARAM: string = 'bought'
 
 export const DASHBOARD_BILLING_CENTS_OFF: number = 2
 
+export const DASHBOARD_PLAN_MOVE_CLAIM: string = 'plan_move'
+
+export const DASHBOARD_PLAN_MOVE_LEASE_MS: number = 120_000
+
 export const DASHBOARD_BILLING_INVOICE_LIMIT: number = 50
 
 export const DASHBOARD_BILLING_MAX_BYTES: number = 1_048_576

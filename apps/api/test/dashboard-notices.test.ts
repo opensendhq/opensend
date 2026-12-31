@@ -190,8 +190,39 @@ for (const kind of ['memory', 'd1']) {
       await world.change('ws_a', { cancelsAt: null })
       const kept = await world.told()
       expect(kept.map((mail) => mail.subject)).toEqual(['The Pro plan of Acme continues'])
-      expect(kept[0]!.text).toContain('It renews on 9 January 2027, as before.')
+      expect(kept[0]!.text).toContain('It renews on 9 January 2027.')
       expect((await world.store.get('workspaces', 'ws_a', 'ws_a'))?.plan.cancelsAt).toBeUndefined()
+    })
+
+    test('a cancellation that gives way to a smaller plan says when that one starts', async () => {
+      const world = worldOf(kind)
+      await world.workspace('ws_a', 'Acme', ADA, 'ada@example.com')
+      const renewsAt = START + 30 * DAY
+      await world.change('ws_a', { renewsAt })
+      await world.change('ws_a', { renewsAt, cancelsAt: renewsAt })
+      await world.told()
+      await world.change('ws_a', { renewsAt, cancelsAt: null, next: { planId: 'starter', interval: 'month', startsAt: renewsAt } })
+      const [kept] = await world.told()
+      expect(kept!.subject).toBe('The Pro plan of Acme continues')
+      expect(kept!.text).toContain('It changes to Starter on 9 January 2027.')
+    })
+
+    test('a change that starts before it is paid says that the payment follows, and a new period says nothing of limits', async () => {
+      const world = worldOf(kind)
+      await world.workspace('ws_a', 'Acme', ADA, 'ada@example.com')
+      await world.change('ws_a', { renewsAt: START })
+      await world.told()
+      await world.change('ws_a', { planId: 'starter', renewsAt: START })
+      const [smaller] = await world.told()
+      expect(smaller!.subject).toBe('Acme is now on the Starter plan')
+      expect(smaller!.text).toContain('The payment for its first period is taken in the next few hours. The limits of the new plan hold from now on.')
+      expect(smaller!.text).not.toContain('paid until')
+      const renewsAt = START + 365 * DAY
+      await world.change('ws_a', { planId: 'starter', interval: 'year', renewsAt })
+      const [yearly] = await world.told()
+      expect(yearly!.text).toContain('Acme is now on the Starter plan, paid by the year.')
+      expect(yearly!.text).toContain('It is paid until 10 December 2027.')
+      expect(yearly!.text).not.toContain('limits of the new plan')
     })
 
     test('a payment that fails says the plan is on hold and keeps the team, and the payment that arrives says so', async () => {
@@ -456,8 +487,8 @@ for (const kind of ['memory', 'd1']) {
       await world.change('ws_a', { interval: 'year', owes: false })
       const paid = await world.told()
       expect(paid.map((mail) => [mail.to, mail.subject])).toEqual([
-        ['ada@example.com', 'The extra emails of Acme are paid'],
-        ['billing@example.com', 'The extra emails of Acme are paid'],
+        ['ada@example.com', 'The extra emails of Acme are settled'],
+        ['billing@example.com', 'The extra emails of Acme are settled'],
       ])
       expect(paid[0]!.text).toContain('Sending goes on past the limit of the plan again.')
       expect((await world.store.get('workspaces', 'ws_a', 'ws_a'))?.plan.owes).toBeUndefined()

@@ -10,7 +10,7 @@ import type {
   DashboardContactsImportJob,
   DashboardContactsImportState,
 } from '@/types/interfaces/dashboard-contacts-import'
-import { DASHBOARD_REFUSAL_DETAILS } from '@repo/api/constants/dashboard-refusals'
+import { isDashboardRefusal } from '@repo/api/constants/dashboard-refusals'
 import { DASHBOARD_REFUSALS } from '@repo/api/constants/dashboard-sets'
 import { chosenWorkspace } from '@repo/client/lib/dashboard-workspace'
 import { errorData } from '@repo/client/lib/query-errors'
@@ -57,7 +57,7 @@ export function useDashboardContactsImport(): DashboardContactsImporter {
           tally.added += 1
         } catch (error) {
           const key = errorData(error)?.messageKey
-          if (key === DASHBOARD_REFUSAL_DETAILS[DASHBOARD_REFUSALS.CONTACT_TAKEN].messageKey) {
+          if (isDashboardRefusal(DASHBOARD_REFUSALS.CONTACT_TAKEN, key)) {
             if (job.audienceId) {
               try {
                 await join.mutateAsync({ id: job.audienceId, contact: draft.email })
@@ -70,7 +70,7 @@ export function useDashboardContactsImport(): DashboardContactsImporter {
             }
           } else {
             refuse(error)
-            if (key === DASHBOARD_REFUSAL_DETAILS[DASHBOARD_REFUSALS.CONTACT_LIMIT].messageKey) {
+            if (isDashboardRefusal(DASHBOARD_REFUSALS.CONTACT_LIMIT, key)) {
               tally.halted = dashboardFailureText(error)
               stopped.current = true
             }

@@ -65,6 +65,23 @@ describe('billing on the dashboard group', () => {
     expect([unsold.status, unsold.body.error.code]).toEqual([422, 'plan_unsold'])
   })
 
+  test('a plan the workspace has or moves to already is refused, and any other choice leads to the billing tab', async () => {
+    const world = await stripeWorld()
+    await world.buys('pro')
+    const answered = async (planId: DashboardPlanId, interval?: DashboardBillingInterval) => {
+      const { status, body } = await world.checkout(planId, interval)
+      return status === 200 ? body.url : [status, body.error.code]
+    }
+    const none = [409, 'plan_current']
+    expect(await answered('pro')).toEqual(none)
+    expect(await answered('pro', 'year')).toBe(`${TAB}&plan=pro&interval=year`)
+    await world.moves('starter')
+    expect(await answered('starter')).toEqual(none)
+    expect(await answered('pro')).toBe(`${TAB}&plan=pro&interval=month`)
+    await world.moves('free')
+    expect(await answered('pro')).toBe(`${TAB}&plan=pro&interval=month`)
+  })
+
   test('a workspace has one customer, however often somebody looks at the checkout, and one open checkout', async () => {
     const { checkout, stripe } = await stripeWorld()
     const first = await checkout('pro')

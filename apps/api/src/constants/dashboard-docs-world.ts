@@ -9,6 +9,7 @@ import {
   DASHBOARD_EXTRA_COST_USAGE,
   DASHBOARD_EXTRA_USAGE,
   DASHBOARD_PLANS,
+  dashboardExtraCents,
 } from '#api/constants/dashboard-plans'
 import {
   DASHBOARD_BILLING_INTERVALS,
@@ -238,10 +239,15 @@ export const DASHBOARD_DOCS_PAID_USAGE: Record<string, number> = {
   [DASHBOARD_EXTRA_COST_USAGE]: DASHBOARD_DOCS_PAID_EXTRA * (DASHBOARD_PLANS.pro.extraEmailCents ?? 0),
 }
 
+export const DASHBOARD_DOCS_PAID_LEFT_CENTS: number = 721
+
 export const DASHBOARD_DOCS_PLAN_MOVE: DashboardPlanMove = {
   starts: DASHBOARD_PLAN_STARTS.NOW,
   startsAt: DASHBOARD_DOCS_NOW,
-  dueCents: 1_682,
+  dueCents:
+    DASHBOARD_PLANS.max.priceCents -
+    DASHBOARD_DOCS_PAID_LEFT_CENTS +
+    dashboardExtraCents(DASHBOARD_PLANS.pro.extraEmailCents, DASHBOARD_DOCS_PAID_EXTRA),
   creditCents: 0,
   currency: 'usd',
 }

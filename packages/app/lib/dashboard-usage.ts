@@ -18,7 +18,7 @@ import {
 } from '@/constants/dashboard-settings'
 import { dashboardDay, dashboardLimitValue, dashboardLongDay } from '@/lib/dashboard-format'
 import { limitGoesOn } from '@/lib/dashboard-limit-item'
-import { dashboardManages, dashboardPlanAwaits } from '@/lib/dashboard-plan-state'
+import { dashboardManages } from '@/lib/dashboard-plan-state'
 import { dashboardCentsText, dashboardRateText } from '@/lib/dashboard-prices'
 import { designSystemPercent } from '@/lib/design-system-metrics'
 import type { DashboardPeriod, DashboardUsageView } from '@/types/interfaces/dashboard-live'
@@ -135,12 +135,15 @@ const stoppedLimitOf = (
 }
 
 const soonerOf = (workspace: DashboardApiWorkspace, limitId: DashboardLimitId): string => {
-  if (workspace.plan.id === DASHBOARD_SELF_HOSTED_PLAN_ID) return m['dashboard.usage.whenTheOwnerOf']()
-  if (dashboardPlanAwaits(workspace)) return m['dashboard.usage.onceTheInvoice']()
-  const above = dashboardPlanAbove(workspace.plan.id, limitId)
-  return above
-    ? m['dashboard.usage.onThePlan']({ name: above.name })
-    : m['dashboard.usage.onAnEnterprisePlan']()
+  const { id, onHold, owes, interval } = workspace.plan
+  if (id === DASHBOARD_SELF_HOSTED_PLAN_ID) return m['dashboard.usage.whenTheOwnerOf']()
+  if (onHold || (owes && interval !== null)) return m['dashboard.usage.onceTheInvoice']()
+  const above = dashboardPlanAbove(id, limitId)
+  if (!above) return m['dashboard.usage.onAnEnterprisePlan']()
+  const { name } = above
+  return owes
+    ? m['dashboard.usage.onThePlanAfterThe']({ name })
+    : m['dashboard.usage.onThePlan']({ name })
 }
 
 export const dashboardBroadcastWaitLine = (workspace: DashboardApiWorkspace): string =>
@@ -297,10 +300,12 @@ export const dashboardUsageViewOf = (
         id: 'busiest',
         label: m['dashboard.usage.busiestDay'](),
         value: dashboardSettingsCount(busiest?.sent ?? 0),
-        detail:
-          busiest && busiest.sent > 0
+        detail: metrics
+          ? busiest && busiest.sent > 0
             ? namedDay(busiest.day)
-            : m['dashboard.usage.nothingWasSentYet'](),
+            : m['dashboard.usage.nothingWasSentYet']()
+          : undefined,
+        loading: !metrics,
       },
       {
         id: 'left',

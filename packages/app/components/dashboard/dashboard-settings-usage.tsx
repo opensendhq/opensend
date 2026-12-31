@@ -1,10 +1,13 @@
 import {
   DASHBOARD_SETTINGS_USAGE_SENDER_COLUMNS,
+  DASHBOARD_SETTINGS_USAGE_SKELETON_CLASS,
   dashboardSettingsCount,
 } from '@/constants/dashboard-settings'
 import {
   DASHBOARD_LIVE_MS,
   DASHBOARD_LOADING_TITLE,
+  DASHBOARD_NOT_LOADED_DESCRIPTION,
+  DASHBOARD_NOT_LOADED_TITLE,
   DASHBOARD_PLAN_SUFFIX,
 } from '@/constants/dashboard-live'
 import { DASHBOARD_SETTINGS_TAB_IDS, dashboardSettingsPath } from '@/constants/dashboard'
@@ -26,7 +29,12 @@ import { skipToken, useQuery } from '@tanstack/react-query'
 import { Panel } from '@repo/ui/components/overview/panel'
 import { DataTable } from '@repo/ui/components/data-table'
 import { IconTile } from '@repo/ui/components/icon-tile'
+import { EMPTY_SLOT_SIZES, TONE_VALUES } from '@repo/ui/constants/ui'
+import { shownMessage } from '@repo/client/lib/shown-error'
+import { EmptySlot } from '@repo/ui/components/empty-slot'
 import { TIME_RANGES } from '@repo/api/constants/ranges'
+import { Skeleton } from '@repo/ui/components/skeleton'
+import { retryAction } from '@repo/ui/lib/empty-slot'
 import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
 import { Badge } from '@repo/ui/components/badge'
@@ -52,6 +60,8 @@ export function DashboardSettingsUsage() {
   const view =
     workspace.data && span ? dashboardUsageViewOf(workspace.data, metrics.data, span) : null
   const loading = !view
+  const failed = metrics.isError && !metrics.data
+  const figures = (view?.figures ?? []).filter((figure) => !(failed && figure.loading))
 
   return (
     <ChartAccentContext value={DESIGN_SYSTEM_CHART_ACCENT}>
@@ -93,12 +103,13 @@ export function DashboardSettingsUsage() {
             </div>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {(view?.figures ?? []).map((figure) => (
+            {figures.map((figure) => (
               <StatTile
                 key={figure.id}
                 label={figure.label}
                 value={figure.value}
                 detail={figure.detail}
+                loading={figure.loading}
               />
             ))}
           </div>
@@ -113,14 +124,28 @@ export function DashboardSettingsUsage() {
               : DASHBOARD_LOADING_TITLE()
           }
         >
-          <p className="text-muted-foreground mb-4 text-sm">
-            <AnimatedNumber
-              value={dashboardSettingsCount(view?.sent ?? 0)}
-              className="text-foreground text-[15px] font-medium"
-            />{' '}
-            {m['dashboard.settingsUsage.emailsSoFar']()}
-          </p>
-          <Columns data={view?.columns ?? []} label={m['dashboard.settingsUsage.sent']()} />
+          {failed ? (
+            <EmptySlot
+              size={EMPTY_SLOT_SIZES.COMPACT}
+              tone={TONE_VALUES.ERROR}
+              title={DASHBOARD_NOT_LOADED_TITLE()}
+              description={shownMessage(metrics.error, () => DASHBOARD_NOT_LOADED_DESCRIPTION())}
+              action={retryAction(() => void metrics.refetch())}
+            />
+          ) : view && metrics.data ? (
+            <>
+              <p className="text-muted-foreground mb-4 text-sm">
+                <AnimatedNumber
+                  value={dashboardSettingsCount(view.sent)}
+                  className="text-foreground text-[15px] font-medium"
+                />{' '}
+                {m['dashboard.settingsUsage.emailsSoFar']()}
+              </p>
+              <Columns data={view.columns} label={m['dashboard.settingsUsage.sent']()} />
+            </>
+          ) : (
+            <Skeleton className={DASHBOARD_SETTINGS_USAGE_SKELETON_CLASS} />
+          )}
         </Panel>
         <div>
           <SectionHeading

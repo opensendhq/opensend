@@ -664,7 +664,8 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   `bun run billing:sync` in `apps/api` says what Stripe still holds (`docs/dashboard.md`, Billing).
   Past the number of a paid plan sending goes on, and each email more is charged at the price the plan
   names for 1,000 (`extraEmailCents`), the owner's decision of 2026-12-30. Only the free plan stops at
-  its limit. A person switches a plan, never the product.
+  its limit, and a plan paid by the year while an invoice for its extra emails is open. A person switches
+  a plan, never the product.
   One plan is not in that table: `self_hosted`, which a workspace gets on a server of one's own.
   It has the limits that server's owner set and none where he set none, and it is never sold
   (the owner's decision of 2026-11-29). Its limits are read from the server's settings each time
@@ -1795,7 +1796,7 @@ another sign-in address, for `account.remove`, which deletes them, and for `memb
 `members.edit`, which read and change the emails about the plan a person gets from a workspace,
 since a key gets none. `billing.inspect` and `billing.edit`, which say what a move to another plan
 costs and make it, answer a signed-in person too: the card of the workspace is charged, and neither a
-leaked key nor a model may spend. `domains.claim` finishes a DNS connection with the code the provider sent the
+leaked key nor a model may spend, nor an admin whom a key made. `domains.claim` finishes a DNS connection with the code the provider sent the
 person's browser back with, which no program has. `server.inspect`, which says how a server of one's own sends, answers
 keys since 2026-12-15, with the minor version of every SDK that day (`docs/dashboard.md`, On a
 server of one's own): only the owner of the server, signed in, is told how many domains it

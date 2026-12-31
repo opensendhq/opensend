@@ -146,6 +146,8 @@ export const DASHBOARD_SETTINGS_USAGE_GROUPS = (): DashboardSettingsUsageGroup[]
   },
 ]
 
+export const DASHBOARD_SETTINGS_USAGE_SKELETON_CLASS: string = 'h-48 w-full rounded-xl'
+
 export const DASHBOARD_SETTINGS_USAGE_SENDER_COLUMNS =
   (): DataColumn<DashboardSettingsUsageSender>[] => [
     {

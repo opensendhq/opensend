@@ -70,7 +70,12 @@ export const wipeWorkspace = async (
     droppedPicture(context.ports, workspace.image ?? null, null),
   ])
   await counted?.()
-  await context.store.removeWorkspace(workspace.id)
+  const { id } = workspace
+  const last = await context.store.get(DASHBOARD_COLLECTIONS.WORKSPACES, id, id)
+  if (last && last.customerId !== workspace.customerId) {
+    if (!(await customerForgotten(context, last))) throw refused(DASHBOARD_REFUSALS.WORKSPACE_PAID)
+  }
+  await context.store.removeWorkspace(id)
   await removeInboundFilesOf(context.ports, workspace.id).catch(() => 0)
 }
 

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, mock, setSystemTime, spyOn, test } from 'bun:test'
 import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_FREE_PLAN } from '#api/constants/dashboard-defaults'
-import { DASHBOARD_PLANS } from '#api/constants/dashboard-plans'
+import { DASHBOARD_PLAN_MOVE_CLAIM, DASHBOARD_PLANS } from '#api/constants/dashboard-plans'
 import { DASHBOARD_PAYMENT_ON_ITS_WAY } from '#api/constants/dashboard-refusals'
 import { STRIPE_USAGE_TYPES } from '#api/constants/stripe'
 import { sendDueNotices } from '#api/lib/dashboard/notices'
@@ -537,14 +537,19 @@ describe.each(Object.keys(STORES))('a paid year, on the %s store', (kind) => {
   })
 })
 
-describe.each(Object.keys(STORES))('two changes at once, on the %s store', (kind) => {
+describe.each(Object.keys(STORES))('two changes at once, one of them made at the payment service, on the %s store', (kind) => {
+  const elsewhere = async (world: Awaited<ReturnType<typeof worldOf>>, planId: string, interval?: string) => {
+    await world.store.remove('idempotency', WORKSPACE, DASHBOARD_PLAN_MOVE_CLAIM)
+    return world.change(planId, interval)
+  }
+
   test('a cancellation that read the plan before a larger one started ends the larger one, when it is over', async () => {
     const world = await worldOf(kind, 'starter')
     await world.jump(world.planEnds() - 3 * DAY)
     const gate = heldBack((call) => call.startsWith('POST /v1/subscriptions/') && call.includes('cancel_at='))
     const cancelling = world.change('free')
     await gate.arrived
-    expect((await world.change('max', 'year')).body.starts).toBe('now')
+    expect((await elsewhere(world, 'max', 'year')).body.starts).toBe('now')
     const ends = world.planEnds()
     gate.open()
     expect((await cancelling).status).toBe(200)
@@ -559,7 +564,7 @@ describe.each(Object.keys(STORES))('two changes at once, on the %s store', (kind
     const gate = heldBack((call) => call.startsWith('POST /v1/subscriptions/') && call.includes('items[0]'))
     const moving = world.change('max')
     await gate.arrived
-    expect((await world.change('free')).body.starts).toBe('renewal')
+    expect((await elsewhere(world, 'free')).body.starts).toBe('renewal')
     expect(world.subscription.cancel_at).not.toBeNull()
     gate.open()
     expect((await moving).body.starts).toBe('now')
@@ -574,7 +579,7 @@ describe.each(Object.keys(STORES))('two changes at once, on the %s store', (kind
     const gate = heldBack((call) => call.startsWith('POST /v1/subscription_schedules '))
     const smaller = world.change('starter')
     await gate.arrived
-    expect((await world.change('max', 'year')).body.starts).toBe('now')
+    expect((await elsewhere(world, 'max', 'year')).body.starts).toBe('now')
     gate.open()
     expect(world.code(await smaller)).toEqual([503, 'plan_unsure'])
     await world.deliver()

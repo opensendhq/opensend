@@ -86,7 +86,7 @@ export const DOCS_PAGE_AUTHENTICATION: DocsPage = {
           'A person signed in to the dashboard calls the same methods with the scopes of their role.',
         ),
         docsList(
-          '`owner` and `admin`: everything.',
+          '`owner` and `admin`: everything. An admin whose role came from an API key cannot change the plan until a person has set the role to member and back to admin.',
           '`member`: reads everything, and writes emails, inboxes, broadcasts, audiences, templates, images, automations and events.',
           '`viewer`: reads everything and changes nothing.',
         ),

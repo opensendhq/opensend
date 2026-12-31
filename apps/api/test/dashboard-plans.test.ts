@@ -29,6 +29,8 @@ import {
   DASHBOARD_HOLD_LOCK,
   DASHBOARD_LIMIT_ON_HOLD,
   DASHBOARD_LIMIT_ON_SERVER,
+  DASHBOARD_LIMIT_OWING,
+  DASHBOARD_OWING_LOCK,
   DASHBOARD_PLAN_LOCK,
   DASHBOARD_REFUSAL_DETAILS,
 } from '#api/constants/dashboard-refusals'
@@ -456,9 +458,10 @@ describe('what a full limit says', () => {
     ['a plan that is paid names a larger one', { id: 'starter', interval: 'month' }, emails, domains],
     ['the free plan names a larger one', { id: 'free' }, emails, domains],
     ['a plan on hold names the open invoice', { id: 'free', held: 'pro' }, DASHBOARD_EMAILS_ON_HOLD, DASHBOARD_LIMIT_ON_HOLD],
-    ['unpaid extra emails stop the sending only', { id: 'pro', interval: 'year', owes: true }, DASHBOARD_EMAILS_ON_HOLD, domains],
-    ['extra emails left over from an ended plan change nothing', { id: 'free', owes: true }, emails, domains],
+    ['unpaid extra emails stop the sending, and a larger plan waits for them', { id: 'pro', interval: 'year', owes: true }, DASHBOARD_EMAILS_ON_HOLD, DASHBOARD_LIMIT_OWING],
+    ['extra emails left over from an ended plan are paid before another one', { id: 'free', owes: true }, DASHBOARD_LIMIT_OWING, DASHBOARD_LIMIT_OWING],
     ['a workspace with no plan needs one', { id: 'none' }, DASHBOARD_PLAN_LOCK, DASHBOARD_PLAN_LOCK],
+    ['a locked workspace that owes for extra emails pays them first', { id: 'none', owes: true }, DASHBOARD_OWING_LOCK, DASHBOARD_OWING_LOCK],
     ['a locked workspace whose plan is on hold needs the payment', { id: 'none', held: 'pro' }, DASHBOARD_HOLD_LOCK, DASHBOARD_HOLD_LOCK],
     ['a server of one\'s own has an owner who sets the limits', { id: DASHBOARD_SELF_HOSTED_PLAN_ID }, DASHBOARD_EMAILS_ON_SERVER, DASHBOARD_LIMIT_ON_SERVER],
   ]
@@ -814,7 +817,7 @@ describe.each(Object.keys(STORES))('what is left of a limit, on the %s store', (
     const behind: DashboardStore = { ...store, recent: async () => old as never }
     const asked = async () => [
       await aiAdmits(behind, clock.now, WORKSPACE, DASHBOARD_MOST_AI_PER_DAY),
-      await aiStepsAllowed(behind, clock.now, WORKSPACE, DASHBOARD_MOST_AI_STEPS_PER_DAY),
+      (await aiStepsAllowed(behind, clock.now, WORKSPACE, DASHBOARD_MOST_AI_STEPS_PER_DAY)).most,
       (await takeEmails(behind, ports, WORKSPACE, 'transactional', 1))?.after ?? null,
     ]
     expect(await asked()).toEqual([false, DASHBOARD_FREE_AI_STEPS_PER_DAY, null])
@@ -836,7 +839,7 @@ describe.each(Object.keys(STORES))('what is left of a limit, on the %s store', (
     }
     expect(await aiPerDayNow(store, clock.now, WORKSPACE)).toBe(0)
     expect(await aiAdmits(store, clock.now, WORKSPACE, 0)).toBe(false)
-    expect(await aiStepsAllowed(store, clock.now, WORKSPACE, 0)).toBe(0)
+    expect(await aiStepsAllowed(store, clock.now, WORKSPACE, 0)).toEqual({ most: 0, roomier: false })
     expect(await store.get('workspaces', WORKSPACE, WORKSPACE)).toBeNull()
   })
 

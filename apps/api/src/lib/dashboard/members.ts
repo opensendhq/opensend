@@ -46,6 +46,7 @@ import type {
   DashboardMemberRow,
   DashboardStore,
 } from '#api/types/interfaces/dashboard'
+import type { DashboardMemberRole } from '#api/types/types/dashboard-sets'
 import { isoOf, isoOrNull, pageOf, removedOf } from '#api/lib/dashboard/page'
 import { serverOwns, serverRowOf } from '#api/lib/dashboard/server'
 import { invitationUrlOf } from '#api/lib/dashboard/invitation'
@@ -157,6 +158,16 @@ const refuseShortAccess = ({ actor }: DashboardContext): void => {
   if (actor.expiresAt) throw refused(DASHBOARD_REFUSALS.ACCESS_TOO_SHORT)
 }
 
+const madeByProgram = (
+  { actor }: DashboardContext,
+  role: DashboardMemberRole,
+  before?: DashboardMemberRow,
+): boolean => {
+  if (role !== DASHBOARD_MEMBER_ROLES.ADMIN) return false
+  if (actor.kind !== DASHBOARD_ACTOR_KINDS.KEY && !actor.byProgram) return false
+  return before?.role === role ? before.byProgram === true : true
+}
+
 export const inviteMember = async (
   context: DashboardContext,
   input: DashboardMemberInviteInput,
@@ -198,6 +209,7 @@ export const inviteMember = async (
     lastActiveAt: null,
     twoFactor: false,
     notices: DASHBOARD_MEMBER_NOTICES_ON,
+    byProgram: madeByProgram(context, input.role),
   })
   await mailInvitation(context, email)
   await limitCrossed(context.store, context.ports, {
@@ -240,7 +252,9 @@ export const updateMember = async (
   const saved = await context.store.amend(DASHBOARD_COLLECTIONS.MEMBERS, row.workspaceId, row.id, {
     at: now,
     set: {
-      ...(input.role ? { role: input.role } : {}),
+      ...(input.role
+        ? { role: input.role, byProgram: madeByProgram(context, input.role, row) }
+        : {}),
       ...(again ? { invitedAt: now } : {}),
     },
   })

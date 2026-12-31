@@ -2320,6 +2320,14 @@ A person can be in several workspaces. `lib/dashboard/membership.ts` holds the r
 - Each member row also holds which letters about the plan its person gets from that workspace
   (`notices`), which they change themselves on the profile page (Billing, Emails about a plan
   and its limits).
+- **An admin a program made** (since 2026-12-31). A key with `workspace:write` can invite an admin and
+  make a member one, as it could when the SDK went out, and an admin can charge the card of the
+  workspace. So that a key does not lead to the card, the member row says when no person gave the role
+  (`byProgram`), and such an admin can do everything but ask what a change of plan costs and make one:
+  both answer 403 with words of their own (`DASHBOARD_ROLE_BY_PROGRAM`). An admin whom such an admin
+  makes is no better off. It ends when the owner, or an admin whom a person made, sets the role to
+  member and back to admin (`madeByProgram` in `lib/dashboard/members.ts`). Rows from before have no
+  such mark.
 - The dashboard says which workspace it has open with the `x-workspace` header. Each tab keeps its
   own (`packages/client/lib/dashboard-workspace.ts`): it starts in the workspace of the tab that was
   looked at last (`workspaceLookedAt`), so a link opened in a new tab stays in the same one, and a change
@@ -2722,7 +2730,8 @@ for a person.
   offers See plans in place of Invite. While a paid plan is on hold it says that in place of it, with
   a button to the Billing tab. The paid plans have no limit on seats since 2026-12-22.
   Where a plan has one (a server of one's own whose owner set it, or a plan agreed by hand), Invite
-  is off while every seat is taken. The pricing page says "No team members" for the free plan and
+  is off while every seat is taken. Its buttons are there for the owner and the admins, who may use
+  them (`dashboardManages`). The pricing page says "1 team member" for the free plan and
   "Unlimited team members" for the others.
 - A workspace row holds `named` and `image` (migration `0032_workspace_identity.sql` gives every
   older row `named: true` and no picture). `workspace.get` answers both. `named` is `false` only
@@ -3542,10 +3551,14 @@ workspace at once.
   Emails about a plan and its limits), and past Max they name Enterprise.
 - **A full limit says what helps** (since 2026-12-31). The code of a refusal is the same everywhere, and
   its message differs (`limitRefused` in `lib/dashboard/plan-usage.ts`, the texts in
-  `DASHBOARD_REFUSAL_VARIANTS`). It names a larger plan only where one can be bought. While an invoice is
-  open no other plan can be chosen, so the message says that there is room again once it is paid, and so
-  do the notices and the letters. On a server of one's own it says that the owner of the server set the
-  limit.
+  `DASHBOARD_REFUSAL_VARIANTS`). It names a larger plan only where one can be bought. While the plan is on
+  hold the message says that there is room again once the invoice is paid. While only extra emails are
+  unpaid, paying brings the sending back and nothing else, so for a domain, a person or a contact it says
+  that a larger plan can be chosen after that. The notices and the letters say the same. On a server of
+  one's own it says that the owner of the server set the limit. Code that has to know a refusal by its
+  message asks `isDashboardRefusal`, which knows every text of it, as the import of contacts in the
+  browser does to stop at the first one. ChatGPT gets none of the sentences about a larger plan
+  (`CHATGPT_REWRITES`).
 - **An email that reaches nobody is not counted** (since 2026-12-31). When every address of an email is
   on the suppression list, the platform takes the email and answers `failed`. It is kept with that
   status, and it is in neither the month, nor the extra emails, nor the day's "sent" (`countedOf`). An
@@ -3559,9 +3572,19 @@ workspace at once.
     scheduled for after its end and the plan cancelled, and nobody paid for them. An email that is moved
     to such a time is counted then.
 
-  Cancelling it gives the count back, and so does the platform when it fails at its time. Its row says
-  when it was counted and how many of its addresses were extra ones (`counted`), so one that is called
-  off in a later month is still taken off the invoice.
+  Cancelling it gives the count back, and so does the platform when it fails at its time
+  (`uncountEmail`). What it was as an extra email comes off too (`extraReturned`), and Stripe is told a
+  negative number. Its row says when it was counted, against which number, and how many of its addresses
+  were extra ones then (`counted`). How much comes off depends on that:
+  - In the same month and under the same number, as many as the month has fewer without it.
+  - In the same month after a change of plan, what the month then has too much: the extra emails it was
+    charged for, less those that are still past the number of the plan it has now, and at least what the
+    row says.
+  - In an earlier month, what the row says.
+
+  Stripe adds up what it was told for a period and never bills less than nothing. So what is called off
+  comes off the extra emails of the period in which it happens. Where that has fewer, or the plan is
+  over, the rest is not paid back by itself, and the terms say whom to write to about a wrong charge.
 - **Mail that arrives** is never turned away, on any plan. Past the limit it is still stored and
   only shown as over: nothing stops, nothing is charged and no letter is sent about it.
 - **API requests** are counted and shown, and nothing is refused past the number.
@@ -7848,7 +7871,8 @@ The owner set the numbers on 2026-12-22 and asked for the price of extra emails 
 | Pro | $60 | 100,000 | $0.60 | 200,000 | no limit | no limit |
 | Max | $200 | 500,000 | $0.40 | no limit | no limit | no limit |
 
-- **Only Free stops at its limit.** A paid plan goes on, and each email past the number is charged,
+- **Only Free stops at its limit**, and a plan paid by the year while an invoice for its extra emails is
+  open (Extra emails, below). A paid plan goes on, and each email past the number is charged,
   one by one (`extraEmailCents`, in cents for every 1,000). `null` in its place means that sending
   stops there, and the code still takes a paid plan like that: it stops, and is sold without extra
   emails. $0.60 and $0.40 are what Pro and Max charged until 2026-12-22, and each is the price of the
@@ -7975,6 +7999,7 @@ leaves, and whoever waited for it would wait for good.
 - **Nobody pays for two plans.** For a workspace that pays already, `billing.checkout` answers with
   the address of its own Billing tab with the plan and the period chosen, where a person confirms the
   move (below), and for one whose plan is on hold with the billing page, where the payment is settled.
+  The plan it has, or moves to already, is refused with `plan_current` (`alreadyOn`).
   No checkout is made while Stripe holds a subscription for the customer, and a customer has one open
   page at most: a new one closes those from before, of two made in the same moment the newest stays
   and both answers lead to it (`onlyPageOf`), and once a plan is paid the pages still open are closed.
@@ -8013,7 +8038,17 @@ leaves, and whoever waited for it would wait for good.
   answer that got lost is `plan_unsure`: the plan may still change, and asking again charges once. A
   button pressed twice in the same minute is one request to Stripe (the idempotency key of `movedNow`).
 - **Only a signed-in owner or admin moves a plan.** Both methods charge or read a stored card, so a key
-  gets 403 and no tool has them (`person: true`): neither a leaked key nor a model can spend.
+  gets 403 and no tool has them (`person: true`): neither a leaked key nor a model can spend. An admin a
+  key made cannot either (People, workspaces and roles). What a key with `workspace:write` does get is the
+  address of Stripe's billing page (`billing.portal`). Whoever opens it can cancel the plan for the end
+  of its period, change the card and read the invoices, and cannot buy a larger plan there
+  (`subscription_update` is off in `constants/stripe-sync.ts`).
+- **One change at a time** (`oneMoveAtOnce` in `lib/dashboard/plan-move-claim.ts`, since 2026-12-31).
+  Each change is priced on the plan as it is, so two different ones in the same moment could both be
+  charged. Whoever comes first holds the row `plan_move` of the workspace in the collection
+  `idempotency` until Stripe has answered, or for two minutes when nothing gives it back. The same change
+  asked for again goes along and is charged once. Any other is refused with `amount_changed` and words of
+  its own (`DASHBOARD_PLAN_MOVING`), and the dialog then shows the new amount.
 - **What is ahead for a plan is told.** `workspace.get` answers on `plan`: `endsAt`, when a cancelled
   plan ends, `next`, the plan it moves to with its period and its day, `onHold`, the paid plan that
   waits for a payment, and `owes`, whether extra emails are unpaid, also when the plan is over. The
@@ -8105,8 +8140,14 @@ leaves, and whoever waited for it would wait for good.
   deleted there, which leaves the invoices and payments with Stripe. It stays when there is something
   left to pay (an open invoice for extra emails, a last one still to come, or one made by hand) and
   when somebody sold it a subscription by hand. None of them keeps anybody from leaving, and the log
-  names them (`billing_customer_kept`), so that they can be collected, forgiven or ended there. When
-  Stripe cannot be reached nothing is removed, and the answer is 503.
+  names them (`billing_customer_kept`), so that they can be collected, forgiven or ended there. So
+  whoever leaves extra emails unpaid can close the workspace and start again with another one, and only a
+  ceiling on extra emails would keep that small (above). When
+  Stripe cannot be reached nothing is removed, and the answer is 503. A checkout page that somebody opens
+  while the workspace is being removed goes with it: `startCheckout` looks for the workspace again once
+  the page is made, `wipeWorkspace` looks for a new customer right before it removes the row, and
+  whichever comes last ends the page and the customer. The General tab says at the button that a paid
+  plan has to be cancelled first.
 
 **Extra emails** (`lib/dashboard/extra-emails.ts`). They are counted where every email is, in
 `settleEmails` (What the plan allows): after the sending, and only what went out.
@@ -8134,10 +8175,11 @@ leaves, and whoever waited for it would wait for good.
   invoice at all. So the extra emails of the last five to ten minutes before a renewal, or before a
   move that starts at once, come with the next invoice, at the price of the plan of that day. When the
   day a plan ends or a smaller one starts is known, the row keeps it (`until`) and the report is told
-  as of a second before it, so the last emails are on the last invoice at the price they were sent for.
+  as of a minute before it, so the last emails are on the last invoice at the price they were sent for.
   A plan cancelled or made smaller in its last minutes gives that day to the reports that are waiting
   already (`planEndTold`). Stripe counts by whole minutes: the invoice of a renewal has what was told
-  before the minute in which the period ends, and the next one has the rest.
+  before the minute in which the period ends, and the next one has the rest. After the end of a plan
+  there is no next one, which is why the report names the minute before.
   The preview of a move counts what Stripe knows of, and says so in the dialog.
 - They are counted with Stripe's Billing Meters. Stripe recommends Metronome, which is now part of
   it, for new prices by use, and goes on supporting meters for those who have them
@@ -8226,12 +8268,14 @@ teach those places the price they pay, before the first price changes under some
 A new price is made right before the push that carries it, because in between a customer reads one
 price and pays the other.
 
-**What only the dashboard of Stripe sets.** No program can, so the owner goes through these once:
+**What only the dashboard of Stripe sets.** The key of the account can set none of it, so the owner goes
+through these once:
 
 | Setting | Where | What it has to be |
 | --- | --- | --- |
 | Stripe as the seller | Settings, Managed Payments (`dashboard.stripe.com/settings/managed-payments`) | On. The owner went through its set-up on 2026-12-31 (Tax, above) |
 | What a buyer reads about us | Settings, Business, Public details (`dashboard.stripe.com/settings/public`) | The product's name as the business name, and the support address as the support email. Stripe writes to that address when a customer complains, and with Managed Payments it pays back by itself after 48 hours without an answer. Both were empty on 2026-12-31. The checkout page shows the domain while there is no name |
+| The logo | Settings, Business, Branding (`dashboard.stripe.com/settings/branding`) | The square icon of the site (`/brand/icon-512.png`) as the icon. There was none on 2026-12-31, so no page of Stripe that a customer sees shows it |
 | What follows the last try of a failed payment | Settings, Billing, Subscriptions and emails (`dashboard.stripe.com/settings/billing/automatic`) | "Mark the subscription as unpaid", and the invoice stays past due. The plan is then ended here, with a last invoice for the extra emails that were on none yet. "Cancel the subscription" would end a year that is paid for because an invoice for extra emails was refused, on the first day with a card that Stripe tries once, and Stripe would drop the emails that are on no invoice yet. With any other choice a plan nobody pays for stays on hold for good |
 | How long a payment is tried | Billing, Revenue recovery, Retries | One week at least, since a plan is not ended here before that, and three at most, so that it is settled before the next invoice of a plan paid by the month |
 | Requests to pay a customer back | The settings of Managed Payments (`dashboard.stripe.com/settings/managed-payments`) | "Email me for approval". "Refund without emailing me", as it comes, pays back whatever Stripe finds eligible, and the plan goes on |
@@ -8241,6 +8285,10 @@ price and pays the other.
 | The hour an invoice stays a draft | `dashboard.stripe.com/settings/billing/invoice` | One hour, as it comes. A report waits ten minutes |
 | Receipts | Settings, Business, Customer emails (`dashboard.stripe.com/settings/emails`) | "Successful payments" and "Refunds" on. The receipt carries the invoice as a PDF and goes to the billing email, which is what the Billing tab promises. Stripe sends none before Public details has "Legal business name", "Customer support address", "Customer support email" and "Privacy policy URL". With Managed Payments they come from Stripe, whatever is chosen here |
 | Other mail to customers | On the first page, Email notifications and customer management | "Send emails about expiring cards" on, since nothing of ours warns of one. Off: failed payments, upcoming renewals and finalized invoices. Our own letters cover those, a renewal ahead only for a plan paid by the year, and a customer would hear twice. With Managed Payments Stripe writes before the anniversary of a plan paid by the year whatever is chosen |
+
+Stripe's command line can fill in the public details and the logo too (`stripe tools
+update_direct_account` and `update_brand_settings`), but only for somebody who signed in to it
+(`stripe login`). It turned our key away on 2026-12-31.
 
 **What Stripe asks of the site.** Stripe reads the website of an account and asks for what it misses
 there (`https://docs.stripe.com/get-started/checklist/website`, read on 2026-12-31). So these stay
@@ -8336,9 +8384,12 @@ It also showed what Stripe's documentation leaves open:
   cancelled plan is collected by itself.
 - Stripe counts by whole minutes (Which invoice an email lands on, above).
 - The preview of a larger plan was wrong for somebody who had cancelled: it left the new plan out of the
-  amount, and the move would have charged it. It is asked for without the cancellation since then.
+  amount, and the move would have charged it. It is asked for without the cancellation since then. Played
+  again with that change, the amount and the invoice agreed, for somebody who had cancelled and for
+  somebody who had not, and a move to the year took a cancellation back with it.
 - `cancel_at_period_end` cuts a plan paid by the year to the month, and the credit it leaves stays when
-  the year is put back. Both are put right since then (What is put right after an event, above).
+  the year is put back. Both are put right since then (What is put right after an event, above): the live
+  Worker put such a year back within three seconds.
 - A key that was made for an AI agent ends no plan (the table of values, above).
 
 **What is tested, and against what.** The tests run Stripe's library against `fakeStripe`
@@ -8352,12 +8403,12 @@ payment takes a day from one that was refused.
 | Test | What it holds |
 | --- | --- |
 | `dashboard-billing-stripe.test.ts` | The port: checkout in each way to deal with tax, the billing page, invoices, signatures, and every state of a subscription |
-| `dashboard-billing-moves.test.ts` | Previews and moves: larger, smaller, by the year, called off, cancelled, a discount that stays, a refused card, a lost answer, a move that fails half way, a button pressed twice, a plan on hold that is left, a key refused |
-| `dashboard-billing-safety.test.ts` | One plan and no second one, what is left unpaid, the last bill of a plan that is over, what somebody sold by hand, another workspace made by its payment, what a workspace falls to when its plan ends, a new card, a new billing email, closing a workspace, events that change nothing, and the price of extra emails beside the plan |
+| `dashboard-billing-moves.test.ts` | Previews and moves: larger, smaller, by the year, called off, cancelled, a discount that stays, a refused card, a lost answer, a move that fails half way, a button pressed twice, two people who choose different plans, a plan on hold that is left, a key refused |
+| `dashboard-billing-safety.test.ts` | One plan and no second one, what is left unpaid, the last bill of a plan that is over, what somebody sold by hand, another workspace made by its payment, what a workspace falls to when its plan ends, a new card, a new billing email, closing a workspace while somebody opens a checkout page too, events that change nothing, and the price of extra emails beside the plan |
 | `dashboard-billing-late.test.ts` | A payment that takes a day, one that Stripe tries once, an invoice that was written off, a month with extra emails that nobody paid for, a paid year that was cut, two changes in the same moment, one price for extra emails beside a plan, and the price of a larger plan for somebody who had cancelled |
-| `dashboard-extra-emails.test.ts` | Extra emails from the sending to the invoice, on both stores: many at once, refused ones, ones that reach nobody, ones given back later, scheduled ones and those set for after what is paid for, a broadcast the database cannot keep, a month that turns, a service that is down, a report that comes late or is not taken, and those nobody pays for |
+| `dashboard-extra-emails.test.ts` | Extra emails from the sending to the invoice, on both stores: many at once, refused ones, ones that reach nobody, ones given back later, on a larger or a smaller plan too, scheduled ones and those set for after what is paid for, a broadcast the database cannot keep, a month that turns, a service that is down, a report that comes late or is not taken, and those nobody pays for |
 | `dashboard-billing-readings.test.ts` | How each answer of Stripe is read, one row for each: what a subscription and its open bills say of a plan, when a plan ends and another starts, what a move asks for, what is still owed of a bill, what a bill is called, what a refusal means, and what each change does to a workspace |
-| `dashboard-billing-lives.test.ts` | Two hundred and fifty made-up lives of a plan, each from a fixed seed: bought, moved, cancelled, cut, refused, written off and given up on, with cards that are tried once or take a day, Stripe down for a while and its events late, twice and in any order. After each step the workspace has to say what Stripe holds, and at the end every extra email has to be on one bill or on an invoice the log named. `LIVES=5000` plays more of them and `LIVES_FROM=251` starts with another seed. 96,000 were played on 2026-12-31 |
+| `dashboard-billing-lives.test.ts` | Two hundred and fifty made-up lives of a plan, each from a fixed seed: bought, moved, cancelled, cut, refused, written off and given up on, with cards that are tried once or take a day, Stripe down for a while and its events late, twice and in any order. Scheduled emails are called off too, and each has to give back what a count without it says. After each step the workspace has to say what Stripe holds, and at the end every extra email has to be on one bill or on an invoice the log named. `LIVES=5000` plays more of them and `LIVES_FROM=251` starts with another seed. 96,000 were played on 2026-12-31, and 20,000 more once emails were called off in them |
 | `dashboard-billing.test.ts` | The methods with a port of their own, and what an event does to a workspace |
 | `billing-sync.test.ts` | What the script finds, makes and leaves alone, and the way of the webhook's signing secret into envless |
 | `billing-rehearsal.test.ts` | The parts of the rehearsal, on the stand-in |
@@ -8402,8 +8453,9 @@ payment takes a day from one that was refused.
 - **An outage of ours holds invoices back.** Stripe finishes a draft an hour after our webhook answered
   `invoice.created`, and when no answer comes it holds every invoice for up to 72 hours. They go out
   after that, or an hour after the answer.
-- **A plan that somebody ends at Stripe by hand leaves its scheduled emails as they are.** They go out
-  at their time and count on the plan of that day, and where that one is full they are counted nowhere.
+- **A plan that ends at once, by hand at Stripe or because a payment was disputed, leaves its scheduled
+  emails as they are.** They go out at their time and count on the plan of that day, and where that one is
+  full they are counted nowhere.
 - **With Managed Payments a customer pays in the currency of their country**, at a rate that costs them
   2 to 4% more, and this cannot be switched off there. In the other two ways every price is in dollars.
 

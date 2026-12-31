@@ -25,9 +25,11 @@ import {
 import { Notice } from '@repo/ui/components/notice'
 import { PropertyList } from '@repo/ui/components/property-list'
 import { Spinner } from '@repo/ui/components/spinner'
+import { useResetOnOpen } from '@repo/ui/hooks/use-reset-on-open'
 import { useRetained } from '@repo/ui/hooks/use-retained'
 import { toast } from '@repo/ui/lib/toast'
 import { skipToken, useMutation, useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 
 export function DashboardPlanSwitch({
   workspace,
@@ -38,6 +40,8 @@ export function DashboardPlanSwitch({
   const api = useDashboard()
   const portal = useDashboardPortal()
   const shown = useRetained(choice)
+  const [openedAt, setOpenedAt] = useState(0)
+  useResetOnOpen(choice !== null, () => setOpenedAt(Date.now()))
   const change = useQuery(
     api.billing.inspect.queryOptions(shown ?? skipToken, {
       enabled: choice !== null,
@@ -47,13 +51,14 @@ export function DashboardPlanSwitch({
     }),
   )
   const refusal = errorData(change.error)?.messageKey
-  const view =
-    shown && change.data && !refusal ? planSwitchViewOf(workspace, shown, change.data) : null
+  const answer = change.dataUpdatedAt >= openedAt && !refusal ? change.data : undefined
+  const view = shown && answer ? planSwitchViewOf(workspace, shown, answer) : null
+  const failed = change.isError && change.errorUpdatedAt >= openedAt && !view
   const edit = useMutation(
     api.billing.edit.mutationOptions({
-      onSuccess: (answer) => {
+      onSuccess: (made) => {
         if (shown) {
-          const { title, description } = planSwitchViewOf(workspace, shown, answer).done
+          const { title, description } = planSwitchViewOf(workspace, shown, made).done
           toast.success(title, { description })
         }
         onDone()
@@ -77,8 +82,8 @@ export function DashboardPlanSwitch({
         <DialogContent
           frameTitle={m['dashboard.planSwitch.frame']()}
           onFormSubmit={() => {
-            if (view && change.data && !edit.isPending) {
-              edit.mutate({ ...shown, dueCents: change.data.dueCents })
+            if (answer && !edit.isPending) {
+              edit.mutate({ ...shown, dueCents: answer.dueCents })
             }
           }}
           frameActions={
@@ -108,7 +113,7 @@ export function DashboardPlanSwitch({
             <DialogDescription asChild>
               <div className="flex flex-col gap-2">
                 {view?.lines.map((line) => <p key={line}>{line}</p>)}
-                {change.isPending ? (
+                {!view && !failed ? (
                   <p className="flex items-center gap-2">
                     <Spinner className="size-3.5" />
                     {m['dashboard.planSwitch.working']()}
@@ -118,7 +123,7 @@ export function DashboardPlanSwitch({
             </DialogDescription>
           </DialogHeader>
           {view && view.amounts.length > 0 ? <PropertyList items={view.amounts} columns={2} /> : null}
-          {change.isError && !view ? (
+          {failed ? (
             <Notice tone="bad" icon={Warning}>
               <span className="min-w-0 flex-1 basis-60">{dashboardFailureText(change.error)}</span>
               {overdue ? (

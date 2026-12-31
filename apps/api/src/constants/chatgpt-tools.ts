@@ -100,6 +100,15 @@ export const CHATGPT_REWRITES: DashboardToolRewrite[] = [
   { from: ', and a larger plan has more room now.', to: '.' },
   { from: ' A paid plan has no such limit.', to: '' },
   { from: ' Its owner chooses a paid plan for it, or closes it.', to: '' },
+  {
+    from: ' Its owner can choose one once the open invoice for its extra emails is paid, or closes it.',
+    to: '',
+  },
+  { from: ' A larger plan has room for more people.', to: '' },
+  {
+    from: ' A larger plan can be chosen once the open invoice for its extra emails is paid.',
+    to: '',
+  },
 ]
 
 export const CHATGPT_TOOL_BYTES_MAX: number = 16_000

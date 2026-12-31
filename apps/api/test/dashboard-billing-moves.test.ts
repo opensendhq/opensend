@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { API_PATHS } from '#api/constants/api-paths'
-import { DASHBOARD_BILLING_CENTS_OFF, DASHBOARD_PLANS } from '#api/constants/dashboard-plans'
+import {
+  DASHBOARD_BILLING_CENTS_OFF,
+  DASHBOARD_PLAN_MOVE_CLAIM,
+  DASHBOARD_PLAN_MOVE_LEASE_MS,
+  DASHBOARD_PLANS,
+} from '#api/constants/dashboard-plans'
+import { DASHBOARD_PLAN_MOVING } from '#api/constants/dashboard-refusals'
 import { sendDueNotices } from '#api/lib/dashboard/notices'
 import type { FakeStripeInvoice } from '#api/types/interfaces/fake-stripe'
 import type {
@@ -8,7 +14,7 @@ import type {
   DashboardPlanId,
   DashboardPlanStart,
 } from '#api/types/types/dashboard-sets'
-import { networkBack, STORES, stripeWorld } from '#api-test/stripe-world'
+import { networkBack, STORES, stripeWorld, WORKSPACE } from '#api-test/stripe-world'
 
 const DAY = 86_400_000
 const HOUR = 3_600_000
@@ -262,6 +268,45 @@ describe.each(Object.keys(STORES))('moving from one plan to another, on the %s s
     expect(answers.map(({ status }) => status)).toEqual([200, 200])
     expect(world.invoices()).toHaveLength(1)
     expect((await world.plan()).id).toBe('max')
+  })
+
+  test('two people who choose another plan each at the same moment make one move, and the second looks again', async () => {
+    const world = await worldOf(kind, 'starter')
+    const shown = Object.fromEntries(
+      await Promise.all(['pro', 'max'].map(async (planId) => [planId, (await world.preview(planId)).body.dueCents])),
+    )
+    const change = (planId: string) =>
+      world.call('POST', API_PATHS.DASHBOARD_BILLING_CHANGE, { planId, dueCents: shown[planId] })
+    const answers = await Promise.all([change('pro'), change('max')])
+    await world.deliver()
+    expect(answers.map(({ status }) => status).toSorted()).toEqual([200, 409])
+    const [won, lost] = answers.toSorted((one, other) => one.status - other.status)
+    expect(world.code(lost!)).toEqual([409, 'amount_changed'])
+    expect(lost!.body.error.message).toBe(DASHBOARD_PLAN_MOVING.message)
+    expect((await world.plan()).id).toBe(won!.body.planId)
+    expect(world.invoices().map(({ total }) => total)).toEqual([won!.body.dueCents])
+    const other = won!.body.planId === 'pro' ? 'max' : 'starter'
+    expect((await world.moves(other)).status).toBe(200)
+  })
+
+  test('a change that never came to an end is in the way of nobody after two minutes', async () => {
+    const world = await worldOf(kind, 'starter')
+    const at = Date.now()
+    await world.store.insert('idempotency', {
+      id: DASHBOARD_PLAN_MOVE_CLAIM, workspaceId: WORKSPACE, createdAt: at, updatedAt: at, count: 1, fingerprint: 'pro:month', answer: null,
+    })
+    expect(world.code(await world.moves('max'))).toEqual([409, 'amount_changed'])
+    await world.later(DASHBOARD_PLAN_MOVE_LEASE_MS)
+    expect((await world.moves('max')).status).toBe(200)
+    expect((await world.plan()).id).toBe('max')
+  })
+
+  test('a move that was refused leaves the way free for another one at once', async () => {
+    const world = await worldOf(kind, 'starter')
+    world.stripe.declines = true
+    expect(world.code(await world.moves('max'))).toEqual([409, 'payment_refused'])
+    world.stripe.declines = false
+    expect((await world.moves('pro')).status).toBe(200)
   })
 
   test('a service that is down says that it is not certain, and a preview that nothing was charged', async () => {

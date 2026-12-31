@@ -1,5 +1,6 @@
 import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_PLANS, dashboardPlanPriceCents } from '#api/constants/dashboard-plans'
+import { DASHBOARD_ROLE_BY_PROGRAM } from '#api/constants/dashboard-refusals'
 import {
   DASHBOARD_ACTOR_KINDS,
   DASHBOARD_BILLING_INTERVALS,
@@ -14,9 +15,10 @@ import {
   DASHBOARD_SCOPES,
 } from '#api/constants/dashboard-sets'
 import { billingInterval, planId } from '#api/lib/dashboard/billing'
-import { forbidden, refused } from '#api/lib/dashboard/errors'
+import { forbidden, refused, refusedWith } from '#api/lib/dashboard/errors'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { isoOf } from '#api/lib/dashboard/page'
+import { oneMoveAtOnce } from '#api/lib/dashboard/plan-move-claim'
 import { dashboardTime } from '#api/lib/dashboard/schemas'
 import { workspaceRowOf } from '#api/lib/dashboard/workspace'
 import type {
@@ -43,7 +45,7 @@ export const planEditInput = planChangeInput.extend({
     .min(0)
     .optional()
     .describe(
-      'The `dueCents` of the answer that showed what the change costs. When it costs more by then, nothing is charged and nothing changes, and the answer is `amount_changed`. A cent or two do not count, since what is left of a period is counted by the second. Left out, the change is made at what it costs.',
+      'The `dueCents` of the answer that showed what the change costs. When it costs more by then, nothing is charged and nothing changes, and the answer is `amount_changed`. Somebody else who changes the plan in the same moment gets that answer too. A cent or two do not count, since what is left of a period is counted by the second. Left out, the change is made at what it costs.',
     ),
 })
 
@@ -88,6 +90,7 @@ const moveOf = async (
   { planId: wanted, interval }: z.output<typeof planChangeInput>,
 ): Promise<DashboardPlanMoving> => {
   if (!personAsks(context)) throw forbidden()
+  if (context.actor.byProgram) throw refusedWith(DASHBOARD_ROLE_BY_PROGRAM)
   const { billing } = context.ports
   if (!billing) throw refused(DASHBOARD_REFUSALS.BILLING_OFF)
   if (wanted !== DASHBOARD_PLAN_IDS.FREE && !billing.sold(wanted)) {
@@ -128,7 +131,10 @@ export const editPlan = async (
   input: z.output<typeof planEditInput>,
 ) => {
   const { billing, request } = await moveOf(context, input)
-  return viewOf(request, await billing.move(request, input.dueCents ?? null))
+  const move = await oneMoveAtOnce(context, request, () =>
+    billing.move(request, input.dueCents ?? null),
+  )
+  return viewOf(request, move)
 }
 
 export const billingInspect = defineDashboardMethod({

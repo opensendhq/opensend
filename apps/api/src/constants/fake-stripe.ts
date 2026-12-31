@@ -12,6 +12,8 @@ export const FAKE_STRIPE_ID_PAD: number = 4
 
 export const FAKE_STRIPE_DRAFT_SECONDS: number = 3_600
 
+export const FAKE_STRIPE_MINUTE_SECONDS: number = 60
+
 export const FAKE_STRIPE_PROCESS_SECONDS: number = 26 * 3_600
 
 export const FAKE_STRIPE_LAST_END: string = 'max_period_end'

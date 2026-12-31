@@ -65,6 +65,8 @@ describe('the dialog that changes a plan', () => {
         title: 'Switch to Max',
         lines: [
           'Max starts as soon as the payment goes through, with a new month from today. What is left of Pro is taken off the price.',
+          'The count of the month goes on when the plan changes. Past 500,000 emails of a kind, each one after that is extra.',
+          'Any extra emails that are not billed yet are on this invoice too. Those of the last few minutes come with the next.',
         ],
         amounts: ['Due today: $160.00', 'Price before tax: $200.00 a month', 'Past the limits: $0.40 for every 1,000 emails'],
         buttons: ['Cancel', 'Pay $160.00 and switch'],
@@ -72,7 +74,10 @@ describe('the dialog that changes a plan', () => {
       },
       {
         title: 'Pay for Pro by the year',
-        lines: ['The year starts as soon as the payment goes through. What is left of this month is taken off the price.'],
+        lines: [
+          'The year starts as soon as the payment goes through. What is left of this month is taken off the price.',
+          'Any extra emails that are not billed yet are on this invoice too. Those of the last few minutes come with the next.',
+        ],
         amounts: ['Due today: $560.00', 'Price before tax: $600.00 a year', 'Past the limits: $0.60 for every 1,000 emails'],
         buttons: ['Cancel', 'Pay $560.00 and switch'],
         toast: 'Switching to yearly payment. It shows here in a few seconds.',
@@ -96,7 +101,11 @@ describe('the dialog that changes a plan', () => {
       },
       {
         title: 'Switch to Max',
-        lines: ['Max starts as soon as the payment goes through, with a new month from today. What is left of Pro is taken off the price.'],
+        lines: [
+          'Max starts as soon as the payment goes through, with a new month from today. What is left of Pro is taken off the price.',
+          'The count of the month goes on when the plan changes. Past 500,000 emails of a kind, each one after that is extra.',
+          'Any extra emails that are not billed yet are on this invoice too. Those of the last few minutes come with the next.',
+        ],
         amounts: [
           'Due today: $0.00',
           'Left over: $400.00, taken off the next invoices',
@@ -118,16 +127,19 @@ describe('the dialog that changes a plan', () => {
     const planned = await paying('max')
     await planned.moves('starter')
     const moveOff = await asked(planned, 'max')
+    const leaving = await asked(planned, 'free')
+    const larger = await asked(planned, 'max', 'year')
     const yearly = await paying('pro', 'year')
     await yearly.moves('pro', 'month')
     const periodOff = await asked(yearly, 'pro', 'year')
-    const [cancel, keep, other, max, year] = dialogs([cancelling, undone, instead, moveOff, periodOff])
+    const instead2 = await asked(yearly, 'max', 'year')
+    const [cancel, keep, other, max, year, ...rest] = dialogs([cancelling, undone, instead, moveOff, periodOff, leaving, larger, instead2])
     expect(cancel).toEqual({
       title: 'Cancel the Pro plan',
       lines: [
         'Pro runs until 9 December 2026, and nothing changes before then.',
         'After that the workspace has the limits of the free plan, and its teammates and open invitations are removed. If its owner has another free workspace, this one is locked until a plan is paid again.',
-        'Extra emails sent until then are on the last invoice.',
+        'Extra emails sent until then are still charged.',
       ],
       amounts: [],
       buttons: ['Keep Pro', 'Cancel plan'],
@@ -143,6 +155,11 @@ describe('the dialog that changes a plan', () => {
     expect(other!.lines.at(-1)).toBe('The cancellation is undone as well.')
     expect(max!.lines).toEqual(['The move to Starter is called off. Max renews on 9 December 2026, as before.'])
     expect(year!.lines).toEqual(['You go on paying by the year. Pro renews on 9 November 2027, as before.'])
+    expect(rest.map(({ lines }) => lines.at(-1))).toEqual([
+      'The move to Starter is called off as well.',
+      'The move to Starter is called off as well.',
+      'The change to paying by the month is called off as well.',
+    ])
   })
 
   test('says that a plan on hold ends at once', async () => {
@@ -153,7 +170,24 @@ describe('the dialog that changes a plan', () => {
     const [view] = dialogs([await asked(world, 'free')])
     expect(view!.title).toBe('Cancel the Pro plan')
     expect(view!.lines[0]).toBe('A payment did not go through, so the plan is on hold. Cancelling ends it now and calls that payment off, except for extra emails you already sent.')
-    expect(view!.toast).toBe('Plan cancelled. Pro has ended, and nothing more is charged for it.')
+    expect(view!.toast).toBe(
+      'Plan cancelled. Pro has ended, and nothing more is charged for it, except for extra emails you already sent.',
+    )
+  })
+
+  test('promises no undo of a cancellation that an open invoice stands in the way of', async () => {
+    const world = await paying('pro', 'year')
+    const [workspace, choice, change] = await asked(world, 'free')
+    const { plan } = workspace as Awaited<ReturnType<World['workspace']>>
+    const owing = { ...(workspace as object), plan: { ...plan, owes: true } }
+    const [free, waits] = dialogs([
+      [workspace, choice, change],
+      [owing, choice, change],
+    ])
+    expect(free!.toast).toBe('Plan cancelled. Pro runs until 9 November 2027. You can undo this until then.')
+    expect(waits!.toast).toBe(
+      'Plan cancelled. Pro runs until 9 November 2027. You can undo this until then, once the open invoice is paid.',
+    )
   })
 })
 
@@ -225,9 +259,12 @@ describe('what the billing tab shows', () => {
     const held = { ...free, plan: { ...free.plan, onHold: { id: 'pro', name: 'Pro' } } }
     const owing = { ...paid, plan: { ...paid.plan, owes: true } }
     const left = { ...free, plan: { ...free.plan, owes: true } }
-    expect(shown([held, owing, left].map((workspace) => ({ workspace }))).map(({ buttons }) => buttons)).toEqual([
+    const given = [held, owing, left].map((workspace) => ({ workspace }))
+    given.push({ workspace: left, invoices: undefined } as (typeof given)[number])
+    expect(shown(given).map(({ buttons }) => buttons)).toEqual([
       ['changes', 'managed'],
       ['changes', 'managed'],
+      ['managed'],
       ['managed'],
     ])
   })
@@ -247,7 +284,7 @@ describe('what the billing tab shows', () => {
     ).toEqual([
       { buttons: [], line: 'Loading', card: undefined },
       { buttons: ['changes', 'managed'], line: THE_COST, card: KEPT },
-      { buttons: ['changes', 'managed'], line: THE_COST, card: KEPT },
+      { buttons: ['changes', 'managed', 'retry'], line: 'The plans could not be loaded.', card: KEPT },
       { buttons: [], line: 'Loading', card: undefined },
       { buttons: ['retry'], line: 'The plans could not be loaded.', card: undefined },
       { buttons: [], line: 'Changing plans opens once payments are connected.', card: NO_CARD },
@@ -341,7 +378,7 @@ describe('what the screens say about extra emails', () => {
     expect(noticeOf(plans)).toEqual([
       `${stopped} on the Starter plan.`,
       `${stopped} once the open invoice is paid.`,
-      `${stopped} on the Starter plan.`,
+      `${stopped} on the Starter plan, which can be chosen once the open invoice is paid.`,
       `${stopped} once the open invoice is paid.`,
     ])
     expect(appWords<string | null>(USAGE, 'dashboardPastLine', plans.map((each) => [each]))).toEqual([

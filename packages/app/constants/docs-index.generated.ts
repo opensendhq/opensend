@@ -800,7 +800,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "code": "member_limit",
       "status": 403,
       "type": "permission_error",
-      "message": "Every seat on this plan is taken. Remove someone, or move to a larger plan."
+      "message": "Every seat on this plan is taken. A larger plan has room for more people."
     },
     {
       "code": "automation_not_active",

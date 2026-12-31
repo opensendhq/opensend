@@ -939,7 +939,7 @@ export const DASHBOARD_EMAIL_NOT_ONE_ADDRESS: string =
   'The recipient or the reply address of this email did not come out as one email address.'
 
 export const DASHBOARD_PROBLEM_LIMIT: string =
-  'The plan has no emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid.'
+  'This workspace has no emails left this month. It goes on by itself once the month has turned, or as soon as there is room again.'
 
 export const DASHBOARD_PROBLEM_AUDIENCE: string = 'There is no audience with that id.'
 

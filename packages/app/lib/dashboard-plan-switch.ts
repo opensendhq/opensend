@@ -37,6 +37,19 @@ export const dashboardPlanLeaves = ({ planId }: DashboardPlanChoice): boolean =>
 
 const heldNameOf = ({ plan }: DashboardApiWorkspace): string => plan.onHold?.name ?? plan.name
 
+const undoneLines = ({ plan }: DashboardApiWorkspace): string[] => {
+  const { endsAt, id, next } = plan
+  if (endsAt) return [m['dashboard.planSwitch.undoesCancel']()]
+  if (!next) return []
+  return next.id === id
+    ? [
+        m['dashboard.planSwitch.undoesPeriod']({
+          period: DASHBOARD_SETTINGS_INTERVAL_WORDS[next.interval](),
+        }),
+      ]
+    : [m['dashboard.planSwitch.undoesMove']({ next: next.name })]
+}
+
 export const planPeriodAction = (interval: DashboardBillingInterval): string =>
   interval === DASHBOARD_BILLING_INTERVALS.YEAR
     ? m['dashboard.settingsBilling.payByYear']()
@@ -77,23 +90,25 @@ const leftView = (
   const name = heldNameOf(workspace)
   const day = dashboardLongDay(change.startsAt)
   const atOnce = change.starts === DASHBOARD_PLAN_STARTS.NOW
-  const charges = workspace.plan.extraEmailCents !== null
+  const { extraEmailCents, owes } = workspace.plan
+  const leftLine = owes
+    ? m['dashboard.planSwitch.leftLineOwing']({ name, day })
+    : m['dashboard.planSwitch.leftLine']({ name, day })
   return {
     lines: atOnce
       ? [m['dashboard.planSwitch.leavesNow'](), m['dashboard.planSwitch.leavesAfter']()]
       : [
           m['dashboard.planSwitch.leavesLater']({ name, day }),
           m['dashboard.planSwitch.leavesAfter'](),
-          ...(charges ? [m['dashboard.planSwitch.leavesExtra']()] : []),
+          ...(extraEmailCents === null ? [] : [m['dashboard.planSwitch.leavesExtra']()]),
+          ...undoneLines(workspace),
         ],
     amounts: [],
     action: m['dashboard.planSwitch.leaveAction'](),
     dismiss: m['dashboard.planSwitch.keepAction']({ name }),
     done: {
       title: m['dashboard.planSwitch.leftTitle'](),
-      description: atOnce
-        ? m['dashboard.planSwitch.endedLine']({ name })
-        : m['dashboard.planSwitch.leftLine']({ name, day }),
+      description: atOnce ? m['dashboard.planSwitch.endedLine']({ name }) : leftLine,
     },
   }
 }
@@ -144,8 +159,18 @@ const priceItemsOf = (
   },
 ]
 
-const undoneLines = ({ plan }: DashboardApiWorkspace): string[] =>
-  plan.endsAt ? [m['dashboard.planSwitch.undoesCancel']()] : []
+const countLines = (
+  { plan }: DashboardApiWorkspace,
+  { planId }: DashboardPlanChoice,
+  { extraEmailCents }: DashboardApiPlanChange,
+): string[] =>
+  planId === plan.id || extraEmailCents === null
+    ? []
+    : [
+        m['dashboard.planSwitch.countGoesOn']({
+          limit: dashboardSettingsCount(dashboardPlanEmails(DASHBOARD_PLANS[planId])),
+        }),
+      ]
 
 const startsNowLine = (
   { plan }: DashboardApiWorkspace,
@@ -163,13 +188,14 @@ const nowView = (
   change: DashboardApiPlanChange,
 ): DashboardPlanSwitchView => {
   const { name } = DASHBOARD_PLANS[choice.planId]
-  const { plan, extra } = workspace
+  const { plan } = workspace
   const due = dashboardCentsText(change.dueCents)
   const left = dashboardCentsText(change.creditCents)
   return {
     lines: [
       startsNowLine(workspace, choice),
-      ...(extra.emails > 0 ? [m['dashboard.planSwitch.extraSoFar']()] : []),
+      ...countLines(workspace, choice, change),
+      ...(plan.extraEmailCents === null ? [] : [m['dashboard.planSwitch.extraSoFar']()]),
       ...undoneLines(workspace),
     ],
     amounts: [
@@ -206,21 +232,13 @@ const laterView = (
   choice: DashboardPlanChoice,
   change: DashboardApiPlanChange,
 ): DashboardPlanSwitchView => {
-  const target = DASHBOARD_PLANS[choice.planId]
-  const same = choice.planId === workspace.plan.id
   const day = dashboardLongDay(change.startsAt)
   return {
     lines: [
-      same
+      choice.planId === workspace.plan.id
         ? m['dashboard.planSwitch.monthsStartLater']({ day })
         : m['dashboard.planSwitch.startsLater']({ current: workspace.plan.name, day }),
-      ...(same || change.extraEmailCents === null
-        ? []
-        : [
-            m['dashboard.planSwitch.countGoesOn']({
-              limit: dashboardSettingsCount(dashboardPlanEmails(target)),
-            }),
-          ]),
+      ...countLines(workspace, choice, change),
       ...undoneLines(workspace),
     ],
     amounts: [

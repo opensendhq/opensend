@@ -27,7 +27,6 @@ import {
 } from '#api/constants/dashboard-automations'
 import { DASHBOARD_DAY_MS } from '#api/constants/dashboard'
 import { DASHBOARD_ASK_TEMPERATURE } from '#api/constants/dashboard-ask'
-import { DASHBOARD_MOST_AI_STEPS_PER_DAY } from '#api/constants/dashboard-plans'
 import { PRODUCT_NAME } from '#api/constants/product-config'
 import { countedWithin, refundedWithin } from '#api/lib/dashboard/auth-throttle'
 import { heldStep } from '#api/lib/dashboard/automation-send'
@@ -107,11 +106,10 @@ export const askedModel = async (frame: DashboardStepFrame): Promise<DashboardSt
     run.workspaceId,
     DASHBOARD_DAY_MS,
   )
-  const most = await aiStepsAllowed(store, now, run.workspaceId, calls)
+  const { most, roomier } = await aiStepsAllowed(store, now, run.workspaceId, calls)
   if (calls > most) {
     await refundedWithin(store, ports, DASHBOARD_AI_THROTTLE_KIND, run.workspaceId, DASHBOARD_DAY_MS)
     const until = nextDayOf(now)
-    const roomier = most < DASHBOARD_MOST_AI_STEPS_PER_DAY
     const detail = dashboardAiDaySpent(most, isoOf(until), roomier)
     if (run.test) return failedWith(detail, false)
     return {

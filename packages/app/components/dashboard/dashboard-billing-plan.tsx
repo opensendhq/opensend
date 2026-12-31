@@ -39,7 +39,7 @@ export function DashboardBillingPlan({
   const past = workspace ? dashboardPastLine(workspace) : null
   const interval = plan?.interval ?? DASHBOARD_BILLING_INTERVALS.MONTH
   const moves = plan?.endsAt ?? plan?.next
-  const kept = plan && view.changes && moves ? dashboardPlanOffer(plan.id) : null
+  const kept = plan && view.changes && moves && !plan.owes ? dashboardPlanOffer(plan.id) : null
 
   return (
     <section

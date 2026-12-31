@@ -134,6 +134,7 @@ export interface DashboardEmailExtras {
 export interface DashboardEmailCount {
   at: number
   extra: number
+  limit?: number | null
 }
 
 export interface DashboardEmailRow extends DashboardRow, DashboardEmailExtras {
@@ -707,6 +708,11 @@ export interface DashboardUsageTold {
   count: number
 }
 
+export interface DashboardAiRoom {
+  most: number
+  roomier: boolean
+}
+
 export interface DashboardCustomerLeaving {
   customerId: string
   reports: DashboardUsageTold[]
@@ -768,6 +774,7 @@ export interface DashboardMemberRow extends DashboardRow {
   lastActiveAt: number | null
   twoFactor: boolean
   notices?: DashboardMemberNotices
+  byProgram?: boolean
 }
 
 export interface DashboardLimitIds {
@@ -1272,6 +1279,7 @@ export interface DashboardActor {
   expiresAt?: number | null
   personId?: string | null
   textLeft?: number | null
+  byProgram?: boolean
 }
 
 export interface DashboardContext {

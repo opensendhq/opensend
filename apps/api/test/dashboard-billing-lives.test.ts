@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, expect, mock, setSystemTime, spyOn, test } from 'bun:test'
 import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_FREE_PLAN } from '#api/constants/dashboard-defaults'
+import { dashboardPlanOffer } from '#api/constants/dashboard-plans'
 import { reportExtraEmails } from '#api/lib/dashboard/extra-emails'
+import { countedBy, settleEmails, takeEmails, uncountEmail } from '#api/lib/dashboard/plan-usage'
 import { fakeStripePeriod } from '#api/testing/fake-stripe-ledger'
 import type {
   FakeStripeEvent,
@@ -9,6 +11,7 @@ import type {
   FakeStripeLine,
   FakeStripeSubscription,
 } from '#api/types/interfaces/fake-stripe'
+import type { DashboardEmailRow } from '#api/types/interfaces/dashboard'
 import type { DashboardBillingInterval, DashboardPlanId } from '#api/types/types/dashboard-sets'
 import { networkBack, stripeWorld, WORKSPACE } from '#api-test/stripe-world'
 
@@ -20,7 +23,15 @@ const FIRST = Number(process.env.LIVES_FROM ?? 1)
 const LIVES = Number(process.env.LIVES ?? 250)
 const PAID: DashboardPlanId[] = ['starter', 'pro', 'max']
 const PERIODS: DashboardBillingInterval[] = ['month', 'year']
-const OFTEN = new Set(['buys', 'moves', 'sends', 'waits', 'comes to the next invoice'])
+const OFTEN = new Set([
+  'buys',
+  'moves',
+  'sends',
+  'waits',
+  'comes to the next invoice',
+  'schedules an email',
+  'calls an email off',
+])
 const left = new Set<string>()
 
 beforeEach(() => {
@@ -50,6 +61,18 @@ const isExtra = ({ amount, metered }: FakeStripeLine) => amount > 0 && metered !
 const isPlan = ({ amount, metered }: FakeStripeLine) => amount > 0 && metered === undefined
 const ownerOf = ({ parent }: FakeStripeInvoice) => parent?.subscription_details.subscription
 
+type Counted = { count: number; limit: number; pays: boolean; place: number }
+type Month = { renewsAt: number; counts: Counted[]; limits: number[]; loose: boolean }
+
+const extrasOf = (month: Counted[]): number => {
+  let used = 0
+  return month.reduce((sum, { count, limit, pays }) => {
+    const before = Math.max(0, used - limit)
+    used += count
+    return sum + (pays ? Math.max(0, used - limit) - before : 0)
+  }, 0)
+}
+
 const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => {
   const random = randomOf(seed)
   const pick = <Choice>(choices: readonly Choice[]): Choice =>
@@ -72,6 +95,9 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
   let restore: (() => void) | null = null
   let wasDown = false
   let cards = 0
+  const monthOf = (at: number): Month => ({ renewsAt: at, counts: [], limits: [], loose: false })
+  let month = monthOf(renewsAt)
+  let scheduled: { email: DashboardEmailRow; month: number; mine: Counted }[] = []
 
   const say = (line: string) => void story.push(`${new Date().toISOString()} ${line}`)
   const wrong = (line: string) => void faults.push(`${new Date().toISOString()} ${line}`)
@@ -182,20 +208,70 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
     if (subscription.status === 'unpaid') reached.add('extra emails given up on')
   }
 
-  const sent = async () => {
+  const told = async () => (await reports()).reduce((sum, report) => sum + report.count, 0)
+  const planSeen = async () => {
     await world.workspace()
-    const { plan, usage } = await world.row()
+    const row = await world.row()
+    const { plan } = row
+    if (month.renewsAt !== plan.renewsAt) month = monthOf(plan.renewsAt)
+    const limit = dashboardPlanOffer(plan.held ?? plan.id)?.limits.transactional ?? plan.limits.transactional!
+    if (month.limits.at(-1) !== limit) month.limits.push(limit)
+    return row
+  }
+  const sent = async (later: boolean = false) => {
+    const { plan, usage } = await planSeen()
     const limit = plan.limits.transactional!
     const used = usage.transactional ?? 0
     const count = pick([100, limit / 2, limit, 30_000, Math.max(100, limit + 4_000 - used)])
-    const told = async () => (await reports()).reduce((sum, report) => sum + report.count, 0)
     const before = await told()
     const goesOn = plan.id !== 'free' && !plan.owes
     const extra = goesOn ? Math.max(0, used + count - limit) - Math.max(0, used - limit) : 0
-    const taken = await world.sends(count)
-    say(`${count} emails past ${used} of ${limit} are ${taken ? 'taken' : 'refused'}`)
-    if (taken !== (goesOn || used + count <= limit)) wrong(`${count} past ${used} of ${limit}: ${taken}`)
+    const taking = await takeEmails(store, world.ports(), WORKSPACE, 'transactional', count)
+    if (taking) await settleEmails(store, world.ports(), taking, count)
+    const how = later ? 'scheduled emails' : 'emails'
+    say(`${count} ${how} past ${used} of ${limit} are ${taking ? 'taken' : 'refused'}`)
+    if ((taking !== null) !== (goesOn || used + count <= limit)) wrong(`${count} past ${used} of ${limit}`)
     if ((await told()) - before !== extra) wrong(`${(await told()) - before} are extra, not ${extra}`)
+    if (!taking) return
+    const mine = { count, limit, pays: goesOn, place: month.limits.length - 1 }
+    month.counts.push(mine)
+    if (!later) return
+    const at = Date.now()
+    const email = { workspaceId: WORKSPACE, createdAt: at, mode: 'live', counted: countedBy(taking, at) }
+    scheduled.push({ email: email as DashboardEmailRow, month: plan.renewsAt, mine })
+  }
+  const calledOff = async () => {
+    const chosen = pick(scheduled)
+    if (!chosen) return
+    scheduled = scheduled.filter((other) => other !== chosen)
+    const { plan, usage } = await planSeen()
+    const { email, mine } = chosen
+    const before = await told()
+    await uncountEmail(store, world.ports(), email, mine.count)
+    const after = (await world.row()).usage
+    const back = before - (await told())
+    const pays = plan.id !== 'free' || plan.held !== undefined
+    say(`${mine.count} scheduled emails are called off, and ${back} extra ones are given back`)
+    if ((after.extra ?? 0) < 0 || (after.extraCost ?? 0) < 0) wrong(`the month has ${after.extra} extra emails`)
+    if (chosen.month !== plan.renewsAt) {
+      const due = pays ? Math.min(mine.count, email.counted!.extra) : 0
+      reached.add('an email of an earlier month that is called off')
+      if (back !== due) wrong(`${back} of an earlier month are given back, not ${due}`)
+      return
+    }
+    const others = month.counts.filter((other) => other !== mine)
+    const spared = extrasOf(month.counts) - extrasOf(others)
+    const due = pays ? Math.min(mine.count, spared) : 0
+    const [its, next, third] = month.limits.slice(mine.place)
+    const upTo = (place: number) => extrasOf(month.counts.filter((other) => other.place <= place))
+    const isPlain = upTo(mine.place - 1) === 0 && (next! > its! || upTo(mine.place) === 0)
+    const isExact = !month.loose && (next === undefined || (third === undefined && isPlain))
+    reached.add(next === undefined ? 'an email that is called off' : 'an email that is called off on another plan')
+    if (pays && (usage.extra ?? 0) - (after.extra ?? 0) !== back) wrong(`${back} are given back, and the month says otherwise`)
+    if (back !== due && isExact) wrong(`${back} are given back, not ${due}`)
+    if (back < 0 || back > mine.count) wrong(`${back} of ${mine.count} are given back`)
+    month.loose ||= back !== due
+    month.counts = others
   }
 
   const steps: Record<string, () => Promise<unknown>> = {
@@ -219,7 +295,9 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
       say(`${planId} by the ${interval} is answered with ${status} ${body.error?.code ?? ''}`)
       if (status >= 500 && !restore) wrong(`moving to ${planId} by the ${interval} was answered with ${status}`)
     },
-    sends: sent,
+    sends: () => sent(),
+    'schedules an email': () => sent(true),
+    'calls an email off': calledOff,
     waits: () => until(Date.now() + pick([3 * MINUTE, 40 * MINUTE, 5 * HOUR, 2 * DAY, 20 * DAY])),
     'comes to the next invoice': async () => {
       const next = stripe.nextAt()
@@ -275,6 +353,7 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
     await steps[step]!()
     await delivered()
     await inStep(step)
+    await planSeen()
   }
 
   say('pays everything and leaves')
@@ -295,13 +374,15 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
   const { plan } = await world.row()
   if (live().length > 0 || plan.id !== 'free' || plan.owes) wrong(`the plan is still ${JSON.stringify(plan)}`)
 
-  for (const { id, count } of (await reports()).filter((report) => report.count > 0)) {
+  for (const { id, count } of (await reports()).filter((report) => report.count !== 0)) {
     const [use, twice] = stripe.uses.filter(({ identifier }) => identifier === id)
     if (use?.value !== count || twice) wrong(`${count} extra emails were told as ${use?.value}`)
+    if (count < 0) continue
+    const ofIts = ({ metered }: FakeStripeLine) => metered && metered.from <= use!.at && use!.at < metered.to
+    if (stripe.invoices.some(({ lines }) => lines.data.some((line) => ofIts(line) && line.quantity === 0))) continue
     const billed = stripe.invoices.filter(
       ({ id: invoiceId, lines, status }) =>
-        (status === 'paid' || status === 'uncollectible' || left.has(invoiceId)) &&
-        lines.data.some(({ metered }) => metered && metered.from <= use!.at && use!.at < metered.to),
+        (status === 'paid' || status === 'uncollectible' || left.has(invoiceId)) && lines.data.some(ofIts),
     )
     if (billed.length > 1 || (billed.length === 0 && !wasDown)) {
       wrong(`${count} extra emails of ${new Date(use!.at * 1_000).toISOString()} are on ${billed.length} invoices`)
@@ -327,6 +408,9 @@ test('a plan and its extra emails add up, whatever happens to a workspace and in
     'a move that is planned',
     'a payment that takes a day',
     'a plan on hold',
+    'an email of an earlier month that is called off',
+    'an email that is called off',
+    'an email that is called off on another plan',
     'extra emails given up on',
     'extra emails owed',
     'extra emails owed after the end',

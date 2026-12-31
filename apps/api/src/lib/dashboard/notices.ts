@@ -27,6 +27,9 @@ import {
   DASHBOARD_NOTICE_PERIODS,
   DASHBOARD_NOTICE_RENEWAL_AHEAD_MS,
   DASHBOARD_NOTICE_RENEWS,
+  DASHBOARD_NOTICE_LARGER_WAITS,
+  DASHBOARD_NOTICE_NEW_LIMITS,
+  DASHBOARD_NOTICE_PAYMENT_SOON,
   DASHBOARD_NOTICE_RENEWS_VALUE,
   DASHBOARD_NOTICE_SENDING_WAITS,
   DASHBOARD_NOTICE_SETTLED_ENDED,
@@ -44,6 +47,8 @@ import {
   dashboardNoticeLettersOf,
   dashboardNoticeMoney,
   dashboardNoticeMoves,
+  dashboardNoticePaidUntil,
+  dashboardNoticePays,
   dashboardNoticeNearCosts,
   dashboardNoticeNearStops,
   dashboardNoticeNextPlan,
@@ -120,6 +125,7 @@ export const noticeRoomier = (
   }
   const next = dashboardPlanAbove(plan.id, limitId)
   if (!next) return dashboardNoticeLargestPlan(plan.name)
+  if (row.owes) return DASHBOARD_NOTICE_LARGER_WAITS
   const limit = next.limits[limitId]
   return dashboardNoticeNextPlan(next.name, limit === undefined ? null : noticeCount(limit), what)
 }
@@ -204,11 +210,29 @@ export const noticed = async (
   return queued
 }
 
+const turnOf = ({ id, next }: DashboardPlanRow): string => {
+  if (!next) return DASHBOARD_NOTICE_RENEWS
+  return next.planId === id
+    ? dashboardNoticePays(next.interval)
+    : dashboardNoticeMoves(DASHBOARD_PLANS[next.planId].name)
+}
+
+const changedOf = ({ workspace, plan }: DashboardBillingOutcome, now: number): string => {
+  const { id, paidUntil } = plan
+  const isPaid = typeof paidUntil === 'number' && paidUntil > now
+  const paid = isPaid ? dashboardNoticePaidUntil(dateOf(paidUntil)) : DASHBOARD_NOTICE_PAYMENT_SOON
+  return workspace.plan.id === id ? paid : `${paid} ${DASHBOARD_NOTICE_NEW_LIMITS}`
+}
+
 const stateOf = (
   kind: DashboardNoticeKind,
-  { plan, falls }: DashboardBillingOutcome,
+  outcome: DashboardBillingOutcome,
+  now: number,
 ): string => {
+  const { plan, falls } = outcome
   const locked = falls === DASHBOARD_UNPAID_PLAN.id
+  if (kind === DASHBOARD_NOTICE_KINDS.PLAN_KEPT) return turnOf(plan)
+  if (kind === DASHBOARD_NOTICE_KINDS.PLAN_CHANGED) return changedOf(outcome, now)
   if (kind === DASHBOARD_NOTICE_KINDS.EXTRA_UNPAID) {
     return plan.interval ? DASHBOARD_NOTICE_OWES_PAID : DASHBOARD_NOTICE_OWES_ENDED
   }
@@ -258,7 +282,7 @@ const billingNotices = async (
       [DASHBOARD_NOTICE_SLOTS.PERIOD]:
         DASHBOARD_NOTICE_PERIODS[plan.interval ?? DASHBOARD_BILLING_INTERVALS.MONTH],
       [DASHBOARD_NOTICE_SLOTS.DATE]: until === null ? '' : dateOf(until),
-      [DASHBOARD_NOTICE_SLOTS.STATE]: stateOf(kind, outcome),
+      [DASHBOARD_NOTICE_SLOTS.STATE]: stateOf(kind, outcome, ports.now()),
       [DASHBOARD_NOTICE_SLOTS.TEAM]: dashboardNoticeTeam(outcome.removed.length),
       [DASHBOARD_NOTICE_SLOTS.LINK]: opened
         ? `${ports.appUrl}${APP_PATHS.DASHBOARD}?${DASHBOARD_WORKSPACE_PARAM}=${workspace.id}`
@@ -363,9 +387,7 @@ const renewalTold = async (
     values: {
       [DASHBOARD_NOTICE_SLOTS.WORKSPACE]: workspace.name,
       [DASHBOARD_NOTICE_SLOTS.PLAN]: offer.name,
-      [DASHBOARD_NOTICE_SLOTS.STATE]: next
-        ? dashboardNoticeMoves(paid.name)
-        : DASHBOARD_NOTICE_RENEWS,
+      [DASHBOARD_NOTICE_SLOTS.STATE]: turnOf(workspace.plan),
       [DASHBOARD_NOTICE_SLOTS.DATE]: dateOf(renewsAt),
       [DASHBOARD_NOTICE_SLOTS.AMOUNT]: dashboardNoticeCosts(
         paid.name,

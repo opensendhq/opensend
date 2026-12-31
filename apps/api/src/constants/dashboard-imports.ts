@@ -519,7 +519,7 @@ export const DASHBOARD_IMPORT_NO_PROVIDER_NAME: string = 'Suppression list'
 export const DASHBOARD_IMPORT_NO_ROOM_NAME: string = 'Plan limit'
 
 export const DASHBOARD_IMPORT_NO_ROOM: string =
-  'The plan of this workspace has no room for more contacts, so the rest were left out. Run the import again after changing the plan.'
+  'This workspace has no room for more contacts, so the rest were left out. Run the import again once there is more room.'
 
 export const DASHBOARD_IMPORT_BAD_ADDRESS: string = 'Not an email address, so it was left out.'
 

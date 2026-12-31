@@ -5,7 +5,7 @@ import {
   DASHBOARD_ASK_TEXT_FILE_MEGABYTES,
 } from '#api/constants/dashboard-ask-files'
 import { DASHBOARD_ERROR_CODES, DASHBOARD_REFUSALS } from '#api/constants/dashboard-sets'
-import type { DashboardRefusalDetail } from '#api/types/interfaces/dashboard'
+import type { DashboardPlanRow, DashboardRefusalDetail } from '#api/types/interfaces/dashboard'
 import type { DashboardRefusal } from '#api/types/types/dashboard-sets'
 
 export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusalDetail> = {
@@ -104,7 +104,7 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
   },
   [DASHBOARD_REFUSALS.MEMBER_LIMIT]: {
     kind: DASHBOARD_ERROR_CODES.LIMIT_REACHED,
-    message: 'Every seat on this plan is taken. Remove someone, or move to a larger plan.',
+    message: 'Every seat on this plan is taken. A larger plan has room for more people.',
     messageKey: 'errors.dashboard.memberLimit',
   },
   [DASHBOARD_REFUSALS.AUTOMATION_NOT_ACTIVE]: {
@@ -835,6 +835,13 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
   },
 }
 
+export const DASHBOARD_ROLE_BY_PROGRAM: DashboardRefusalDetail = {
+  kind: DASHBOARD_ERROR_CODES.FORBIDDEN,
+  message:
+    'An API key gave you the admin role, so you cannot change the plan yet. Ask the owner of the workspace to set your role to member and back to admin in the dashboard first.',
+  messageKey: 'errors.dashboard.roleByProgram',
+}
+
 export const DASHBOARD_PLAN_LOCK: DashboardRefusalDetail = {
   kind: DASHBOARD_ERROR_CODES.LIMIT_REACHED,
   message:
@@ -847,6 +854,21 @@ export const DASHBOARD_HOLD_LOCK: DashboardRefusalDetail = {
   message:
     'A payment for this workspace did not go through, so its plan is on hold and nothing can be done in it. It opens again once the open invoice is paid.',
   messageKey: 'errors.dashboard.workspaceOnHold',
+}
+
+export const DASHBOARD_OWING_LOCK: DashboardRefusalDetail = {
+  kind: DASHBOARD_ERROR_CODES.LIMIT_REACHED,
+  message:
+    'This workspace has no plan, so nothing can be done in it. Its owner can choose one once the open invoice for its extra emails is paid, or closes it.',
+  messageKey: 'errors.dashboard.workspaceOwing',
+}
+
+export const dashboardPlanLockOf = ({
+  held,
+  owes,
+}: Pick<DashboardPlanRow, 'held' | 'owes'>): DashboardRefusalDetail => {
+  if (held) return DASHBOARD_HOLD_LOCK
+  return owes ? DASHBOARD_OWING_LOCK : DASHBOARD_PLAN_LOCK
 }
 
 export const DASHBOARD_EMAILS_ON_HOLD: DashboardRefusalDetail = {
@@ -870,6 +892,13 @@ export const DASHBOARD_LIMIT_ON_HOLD: DashboardRefusalDetail = {
   messageKey: 'errors.dashboard.limitOnHold',
 }
 
+export const DASHBOARD_LIMIT_OWING: DashboardRefusalDetail = {
+  kind: DASHBOARD_ERROR_CODES.LIMIT_REACHED,
+  message:
+    'This workspace is at a limit of its plan. A larger plan can be chosen once the open invoice for its extra emails is paid.',
+  messageKey: 'errors.dashboard.limitOwing',
+}
+
 export const DASHBOARD_LIMIT_ON_SERVER: DashboardRefusalDetail = {
   kind: DASHBOARD_ERROR_CODES.LIMIT_REACHED,
   message:
@@ -884,9 +913,18 @@ export const DASHBOARD_PAYMENT_ON_ITS_WAY: DashboardRefusalDetail = {
   messageKey: 'errors.dashboard.planPaymentOnItsWay',
 }
 
+export const DASHBOARD_PLAN_MOVING: DashboardRefusalDetail = {
+  kind: DASHBOARD_ERROR_CODES.CONFLICT,
+  message:
+    'Somebody is changing the plan of this workspace at this moment, so nothing was charged and nothing changed. Look at the new amount and confirm it.',
+  messageKey: 'errors.dashboard.planMoving',
+}
+
 const DASHBOARD_LIMIT_VARIANTS: readonly DashboardRefusalDetail[] = [
   DASHBOARD_PLAN_LOCK,
   DASHBOARD_HOLD_LOCK,
+  DASHBOARD_OWING_LOCK,
+  DASHBOARD_LIMIT_OWING,
   DASHBOARD_LIMIT_ON_HOLD,
   DASHBOARD_LIMIT_ON_SERVER,
 ]
@@ -897,6 +935,8 @@ export const DASHBOARD_REFUSAL_VARIANTS: Partial<
   [DASHBOARD_REFUSALS.EMAIL_LIMIT]: [
     DASHBOARD_PLAN_LOCK,
     DASHBOARD_HOLD_LOCK,
+    DASHBOARD_OWING_LOCK,
+    DASHBOARD_LIMIT_OWING,
     DASHBOARD_EMAILS_ON_HOLD,
     DASHBOARD_EMAILS_ON_SERVER,
   ],
@@ -905,4 +945,20 @@ export const DASHBOARD_REFUSAL_VARIANTS: Partial<
   [DASHBOARD_REFUSALS.CONTACT_LIMIT]: DASHBOARD_LIMIT_VARIANTS,
   [DASHBOARD_REFUSALS.STORAGE_FULL]: DASHBOARD_LIMIT_VARIANTS,
   [DASHBOARD_REFUSALS.PLAN_OVERDUE]: [DASHBOARD_PAYMENT_ON_ITS_WAY],
+  [DASHBOARD_REFUSALS.AMOUNT_CHANGED]: [DASHBOARD_PLAN_MOVING],
 }
+
+export const dashboardRefusalTold = (
+  refusal: DashboardRefusal,
+  message: string,
+): DashboardRefusalDetail =>
+  DASHBOARD_REFUSAL_VARIANTS[refusal]?.find((variant) => message.startsWith(variant.message)) ??
+  DASHBOARD_REFUSAL_DETAILS[refusal]
+
+export const isDashboardRefusal = (
+  refusal: DashboardRefusal,
+  messageKey: string | null | undefined,
+): boolean =>
+  [DASHBOARD_REFUSAL_DETAILS[refusal], ...(DASHBOARD_REFUSAL_VARIANTS[refusal] ?? [])].some(
+    (detail) => detail.messageKey === messageKey,
+  )

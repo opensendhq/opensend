@@ -136,7 +136,7 @@ const worldOf = async (kind: string) => {
   const keyNames = async () =>
     (await store.list('api_keys', { workspaceId: home, limit: 100, offset: 0 })).rows.map(({ name }) => name)
 
-  return { store, app, owner, home, keyMade, adminIn, keyNames }
+  return { store, app, owner, home, keyMade, adminIn, keyNames, newCaller: () => caller() }
 }
 
 describe.each(Object.keys(STORES))('a request held open while its sender loses access, on the %s store', (kind) => {
@@ -218,6 +218,60 @@ describe.each(Object.keys(STORES))('a request held open while its sender loses a
     expect(await keyNames()).toEqual(['Slow line'])
     const { holder } = await keyMade()
     expect((await holder.call('POST', API_PATHS.DASHBOARD_CONTACTS, { email: 'slow@example.org' }, slow)).status).toBe(200)
+  })
+})
+
+describe.each(Object.keys(STORES))('an admin an API key made, on the %s store', (kind) => {
+  const CHANGE = `${API_PATHS.DASHBOARD_BILLING_CHANGE}?planId=max`
+  const REFUSED = [403, 'forbidden']
+  const ALLOWED = [409, 'billing_off']
+
+  const worldWithKey = async () => {
+    const world = await worldOf(kind)
+    const { holder } = await world.keyMade()
+    const joins = async (email: string, invitedBy: { call: typeof holder.call }, role: string) => {
+      const invited = await invitedBy.call('POST', API_PATHS.DASHBOARD_MEMBERS, { email, role })
+      expect(invited.status).toBe(200)
+      const person = caller(world)
+      await person.signIn(email)
+      expect(await joinedInvitations(person.call)).toEqual([200])
+      return { ...person, path: fillPath(API_PATHS.DASHBOARD_MEMBER, { id: invited.body.id }) }
+    }
+    return { ...world, holder, joins }
+  }
+  const caller = (world: Awaited<ReturnType<typeof worldOf>>) => world.newCaller()
+  const asksFor = async (person: { call: (method: string, path: string, body?: unknown) => Promise<any> }) => {
+    const looked = await person.call('GET', CHANGE)
+    const spent = await person.call('POST', API_PATHS.DASHBOARD_BILLING_CHANGE, { planId: 'max' })
+    expect(spent.body.error.code).toBe(looked.body.error.code)
+    return [looked.status, looked.body.error.code]
+  }
+
+  test('manages the workspace and may not spend, until a person gives them the role', async () => {
+    const { holder, joins, owner } = await worldWithKey()
+    const made = await joins('thief@example.com', holder, 'admin')
+    expect((await made.call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body.viewer.role).toBe('admin')
+    expect(await asksFor(made)).toEqual(REFUSED)
+    const { body } = await made.call('GET', CHANGE)
+    expect(body.error.message).toContain('An API key gave you the admin role')
+    expect((await made.call('PATCH', made.path, { role: 'admin' })).status).toBe(200)
+    expect(await asksFor(made)).toEqual(REFUSED)
+    const friend = await joins('friend@example.com', made, 'admin')
+    expect(await asksFor(friend)).toEqual(REFUSED)
+    expect((await holder.call('PATCH', made.path, { role: 'member' })).status).toBe(200)
+    expect((await holder.call('PATCH', made.path, { role: 'admin' })).status).toBe(200)
+    expect(await asksFor(made)).toEqual(REFUSED)
+    expect((await owner.call('PATCH', made.path, { role: 'admin' })).status).toBe(200)
+    expect(await asksFor(made)).toEqual(ALLOWED)
+  })
+
+  test('stays an admin like any other when a person chose them first', async () => {
+    const { adminIn, holder, joins } = await worldWithKey()
+    const { admin } = await adminIn()
+    expect(await asksFor(admin)).toEqual(ALLOWED)
+    const chosen = await joins('ada@example.com', admin, 'admin')
+    expect((await holder.call('PATCH', chosen.path, { role: 'admin' })).status).toBe(200)
+    expect(await asksFor(chosen)).toEqual(ALLOWED)
   })
 })
 

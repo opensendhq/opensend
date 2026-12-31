@@ -5,4 +5,4 @@ export const dashboardManages = ({ viewer }: DashboardApiWorkspace): boolean =>
   viewer.role === DASHBOARD_MEMBER_ROLES.OWNER || viewer.role === DASHBOARD_MEMBER_ROLES.ADMIN
 
 export const dashboardPlanAwaits = ({ plan }: DashboardApiWorkspace): boolean =>
-  Boolean(plan.onHold) || (plan.owes && plan.interval !== null)
+  Boolean(plan.onHold) || plan.owes

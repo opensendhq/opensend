@@ -54,6 +54,7 @@ import { useDashboardSearch } from '@/hooks/use-dashboard-search'
 import { SearchField } from '@repo/ui/components/search-field'
 import { CopyButton } from '@repo/ui/components/copy-button'
 import { DataTable } from '@repo/ui/components/data-table'
+import { dashboardManages } from '@/lib/dashboard-plan-state'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { DATA_CELL_KINDS } from '@repo/ui/constants/ui'
 import { m } from '@repo/messages/paraglide/messages'
@@ -85,6 +86,7 @@ export function DashboardSettingsTeam() {
       queryClient.invalidateQueries(api.workspace.pathFilter()),
     ])
 
+  const manages = workspace.data ? dashboardManages(workspace.data) : false
   const viewer = workspace.data?.viewer.email ?? ''
   const people = list.data?.data ?? []
   const members = people
@@ -249,7 +251,7 @@ export function DashboardSettingsTeam() {
             )
           }
           action={
-            alone ? (
+            !manages ? undefined : alone ? (
               <Button asChild variant="outline">
                 <Link
                   to={dashboardSettingsPath(DASHBOARD_SETTINGS_TAB_IDS.BILLING)}
@@ -289,13 +291,14 @@ export function DashboardSettingsTeam() {
               headerLabel: m['dashboard.settingsTeam.actions'](),
               kind: DATA_CELL_KINDS.ACTIONS,
               width: DASHBOARD_SETTINGS_ACTIONS_WIDTH,
-              cell: (row) => (
-                <DashboardSettingsTeamMemberActions
-                  member={row}
-                  onRole={changeRole}
-                  onRemove={askToRemove}
-                />
-              ),
+              cell: (row) =>
+                manages ? (
+                  <DashboardSettingsTeamMemberActions
+                    member={row}
+                    onRole={changeRole}
+                    onRemove={askToRemove}
+                  />
+                ) : null,
             },
           ]}
           itemKey={(row) => row.id}
@@ -341,24 +344,26 @@ export function DashboardSettingsTeam() {
                       onCopied={(ok) => copied(row, ok)}
                     />
                   ) : null}
-                  <DashboardRowMenu
-                    label={m['dashboard.settingsTeam.actionsForInvitation']({ email: row.email })}
-                    actions={[
-                      {
-                        id: 'resend',
-                        label: m['dashboard.settingsTeam.resend'](),
-                        icon: PaperPlaneTilt,
-                        onSelect: () => resend(row),
-                      },
-                      {
-                        id: 'revoke',
-                        label: m['dashboard.settingsTeam.revoke'](),
-                        icon: Prohibit,
-                        destructive: true,
-                        onSelect: () => setRevoking(row),
-                      },
-                    ]}
-                  />
+                  {manages ? (
+                    <DashboardRowMenu
+                      label={m['dashboard.settingsTeam.actionsForInvitation']({ email: row.email })}
+                      actions={[
+                        {
+                          id: 'resend',
+                          label: m['dashboard.settingsTeam.resend'](),
+                          icon: PaperPlaneTilt,
+                          onSelect: () => resend(row),
+                        },
+                        {
+                          id: 'revoke',
+                          label: m['dashboard.settingsTeam.revoke'](),
+                          icon: Prohibit,
+                          destructive: true,
+                          onSelect: () => setRevoking(row),
+                        },
+                      ]}
+                    />
+                  ) : null}
                 </>
               ),
             },
@@ -370,7 +375,7 @@ export function DashboardSettingsTeam() {
           empty={{
             title: m['dashboard.settingsTeam.noPendingInvitations'](),
             description: m['dashboard.settingsTeam.invitedPeopleWaitHere'](),
-            ...(alone || full
+            ...(!manages || alone || full
               ? {}
               : {
                   action: {

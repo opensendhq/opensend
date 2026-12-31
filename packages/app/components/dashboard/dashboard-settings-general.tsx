@@ -21,6 +21,7 @@ import { SettingsRow } from '@repo/ui/components/settings/settings-row'
 import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
 import { chooseWorkspace } from '@repo/client/lib/dashboard-workspace'
 import { askForNewWorkspace } from '@/lib/dashboard-workspace-change'
+import { dashboardPlanPays } from '@/lib/dashboard-plan-switch'
 import { DASHBOARD_LOADING_TITLE } from '@/constants/dashboard-live'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { DASHBOARD_NAME_MAX } from '@repo/api/constants/dashboard'
@@ -99,6 +100,7 @@ export function DashboardSettingsGeneral() {
   const viewer = workspace.data?.viewer
   const owner =
     viewer?.kind === DASHBOARD_ACTOR_KINDS.SESSION && viewer.role === DASHBOARD_MEMBER_ROLES.OWNER
+  const paid = workspace.data ? dashboardPlanPays(workspace.data) : false
 
   return (
     <>
@@ -158,14 +160,18 @@ export function DashboardSettingsGeneral() {
       <SettingsSection title={m['dashboard.settingsGeneral.dangerZone']()} className="mb-0">
         <SettingsRow
           label={m['dashboard.settingsGeneral.closeThisWorkspace']()}
-          hint={m['dashboard.settingsGeneral.removesEveryDomainKey']()}
+          hint={
+            owner && paid
+              ? m['errors.dashboard.workspacePaid']()
+              : m['dashboard.settingsGeneral.removesEveryDomainKey']()
+          }
           action={
             <Button
               type="button"
               size="sm"
               variant="destructiveOutline"
               data-demo="close-workspace"
-              disabled={!owner || close.isPending}
+              disabled={!owner || paid || close.isPending}
               onClick={() => setClosing(true)}
             >
               <Trash />

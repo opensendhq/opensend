@@ -253,6 +253,9 @@ export const dashboardNoticePlanWaits = (plan: string): string =>
 export const DASHBOARD_NOTICE_SENDING_WAITS: string =
   ' Once the open invoice for extra emails is paid, sending goes on past the limit.'
 
+export const DASHBOARD_NOTICE_LARGER_WAITS: string =
+  ' A larger plan can be chosen once the open invoice for extra emails is paid.'
+
 export const dashboardNoticeLargestPlan = (plan: string): string =>
   ` ${plan} is the largest plan. If you need more, reply to this email and we agree on an Enterprise plan.`
 
@@ -301,6 +304,17 @@ export const DASHBOARD_NOTICE_RENEWS_VALUE: string = 'renews'
 export const DASHBOARD_NOTICE_RENEWS: string = 'renews'
 
 export const dashboardNoticeMoves = (plan: string): string => `changes to ${plan}`
+
+export const dashboardNoticePays = (interval: DashboardBillingInterval): string =>
+  `changes to payment ${DASHBOARD_NOTICE_PERIODS[interval]}`
+
+export const dashboardNoticePaidUntil = (date: string): string => `It is paid until ${date}.`
+
+export const DASHBOARD_NOTICE_PAYMENT_SOON: string =
+  'The payment for its first period is taken in the next few hours.'
+
+export const DASHBOARD_NOTICE_NEW_LIMITS: string =
+  'The limits of the new plan hold from now on.'
 
 const NOTICE_INTERVALS: Record<DashboardBillingInterval, string> = {
   [DASHBOARD_BILLING_INTERVALS.MONTH]: 'A month',
@@ -366,13 +380,10 @@ export const DASHBOARD_NOTICE_LETTERS: Record<DashboardNoticeKind, DashboardSyst
   [DASHBOARD_NOTICE_KINDS.PLAN_CHANGED]: {
     id: 'plan-changed',
     subject: '{{workspace}} is now on the {{plan}} plan',
-    preview: 'Paid {{period}}, until {{date}}.',
+    preview: 'Paid {{period}}.',
     eyebrow: BILLING,
     title: 'Your plan changed',
-    lines: [
-      '{{workspace}} is now on the {{plan}} plan, paid {{period}}.',
-      'It is paid until {{date}}. The limits of the new plan hold from now on.',
-    ],
+    lines: ['{{workspace}} is now on the {{plan}} plan, paid {{period}}.', '{{state}}'],
     action: OPEN_BILLING,
     notes: ['If you did not make this change, reply to this email.', TURN_OFF],
   },
@@ -411,7 +422,7 @@ export const DASHBOARD_NOTICE_LETTERS: Record<DashboardNoticeKind, DashboardSyst
     title: 'Your plan continues',
     lines: [
       'The cancellation of the {{plan}} plan of {{workspace}} was undone.',
-      'It renews on {{date}}, as before.',
+      'It {{state}} on {{date}}.',
     ],
     action: OPEN_BILLING,
     notes: ['If you did not do this, reply to this email.'],
@@ -592,12 +603,12 @@ export const DASHBOARD_NOTICE_LETTERS: Record<DashboardNoticeKind, DashboardSyst
   },
   [DASHBOARD_NOTICE_KINDS.EXTRA_PAID]: {
     id: 'extra-paid',
-    subject: 'The extra emails of {{workspace}} are paid',
+    subject: 'The extra emails of {{workspace}} are settled',
     preview: '{{state}}',
     eyebrow: BILLING,
-    title: 'Payment received',
+    title: 'Invoice settled',
     lines: [
-      'The payment for the extra emails of {{workspace}} arrived.',
+      'The invoice for the extra emails of {{workspace}} is settled.',
       '{{state}}',
     ],
     action: OPEN_BILLING,
@@ -669,7 +680,12 @@ export const DASHBOARD_NOTICE_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
   },
   {
     letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_CHANGED],
-    values: { ...SAMPLE_PLAN, plan: 'Max', period: 'by the year', date: '10 December 2027' },
+    values: {
+      ...SAMPLE_PLAN,
+      plan: 'Max',
+      period: 'by the year',
+      state: `${dashboardNoticePaidUntil('10 December 2027')} ${DASHBOARD_NOTICE_NEW_LIMITS}`,
+    },
     label: 'Plan changed',
   },
   {
@@ -684,7 +700,7 @@ export const DASHBOARD_NOTICE_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
   },
   {
     letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_KEPT],
-    values: SAMPLE_PLAN,
+    values: { ...SAMPLE_PLAN, state: DASHBOARD_NOTICE_RENEWS },
     label: 'Cancellation undone',
   },
   {
@@ -806,6 +822,6 @@ export const DASHBOARD_NOTICE_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
   {
     letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.EXTRA_PAID],
     values: { ...SAMPLE_PLAN, state: DASHBOARD_NOTICE_SETTLED_PAID },
-    label: 'Extra emails paid',
+    label: 'Extra emails settled',
   },
 ]

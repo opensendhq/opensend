@@ -4,7 +4,8 @@ import { Badge } from '@repo/ui/components/badge'
 
 export function DashboardPlanBadge({ plan }: DashboardPlanBadgeProps) {
   if (plan.onHold) {
-    return <Badge variant="danger">{m['dashboard.settingsBilling.onHold']()}</Badge>
+    const { name } = plan.onHold
+    return <Badge variant="danger">{m['dashboard.settingsBilling.onHold']({ name })}</Badge>
   }
   if (plan.owes) {
     return <Badge variant="danger">{m['dashboard.settingsBilling.paymentDue']()}</Badge>

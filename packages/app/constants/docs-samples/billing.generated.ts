@@ -111,7 +111,7 @@ export const DOCS_SAMPLE_BILLING_INSPECT: DashboardDocsSample = {
     "rust": null,
     "cli": null,
     "mcp": null,
-    "response": "{\n  \"object\": \"plan_change\",\n  \"planId\": \"max\",\n  \"interval\": \"month\",\n  \"starts\": \"now\",\n  \"startsAt\": \"2026-11-27T09:30:00.000Z\",\n  \"dueCents\": 1682,\n  \"creditCents\": 0,\n  \"priceCents\": 20000,\n  \"extraEmailCents\": 40,\n  \"currency\": \"usd\"\n}"
+    "response": "{\n  \"object\": \"plan_change\",\n  \"planId\": \"max\",\n  \"interval\": \"month\",\n  \"starts\": \"now\",\n  \"startsAt\": \"2026-11-27T09:30:00.000Z\",\n  \"dueCents\": 19531,\n  \"creditCents\": 0,\n  \"priceCents\": 20000,\n  \"extraEmailCents\": 40,\n  \"currency\": \"usd\"\n}"
   }
 }
 
@@ -134,6 +134,6 @@ export const DOCS_SAMPLE_BILLING_EDIT: DashboardDocsSample = {
     "rust": null,
     "cli": null,
     "mcp": null,
-    "response": "{\n  \"object\": \"plan_change\",\n  \"planId\": \"max\",\n  \"interval\": \"month\",\n  \"starts\": \"now\",\n  \"startsAt\": \"2026-11-27T09:30:00.000Z\",\n  \"dueCents\": 1682,\n  \"creditCents\": 0,\n  \"priceCents\": 20000,\n  \"extraEmailCents\": 40,\n  \"currency\": \"usd\"\n}"
+    "response": "{\n  \"object\": \"plan_change\",\n  \"planId\": \"max\",\n  \"interval\": \"month\",\n  \"starts\": \"now\",\n  \"startsAt\": \"2026-11-27T09:30:00.000Z\",\n  \"dueCents\": 19531,\n  \"creditCents\": 0,\n  \"priceCents\": 20000,\n  \"extraEmailCents\": 40,\n  \"currency\": \"usd\"\n}"
   }
 }

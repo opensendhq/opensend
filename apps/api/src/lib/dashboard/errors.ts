@@ -8,10 +8,7 @@ import {
   DASHBOARD_ROUTE_MISSING_MESSAGE,
   DASHBOARD_UNAUTHORIZED_MESSAGE,
 } from '#api/constants/dashboard'
-import {
-  DASHBOARD_REFUSAL_DETAILS,
-  DASHBOARD_REFUSAL_VARIANTS,
-} from '#api/constants/dashboard-refusals'
+import { DASHBOARD_REFUSAL_DETAILS, dashboardRefusalTold } from '#api/constants/dashboard-refusals'
 import { DASHBOARD_ERROR_CODES, DASHBOARD_REFUSALS } from '#api/constants/dashboard-sets'
 import { valuesOf } from '#api/constants/sets'
 import { inputProblemText } from '#api/lib/input-problems'
@@ -125,14 +122,10 @@ export const dashboardFaultOf = (error: DashboardError): DashboardToolFault => (
   message: error.message,
 })
 
-const detailTold = (refusal: DashboardRefusal, message: string): DashboardRefusalDetail =>
-  DASHBOARD_REFUSAL_VARIANTS[refusal]?.find((variant) => message.startsWith(variant.message)) ??
-  DASHBOARD_REFUSAL_DETAILS[refusal]
-
 export const dashboardErrorFrom = (fault: DashboardToolFault | null): DashboardError => {
   const refusal = valuesOf(DASHBOARD_REFUSALS).find((code) => code === fault?.code)
   if (fault && refusal) {
-    const detail = detailTold(refusal, fault.message)
+    const detail = dashboardRefusalTold(refusal, fault.message)
     const reason = fault.message.startsWith(detail.message)
       ? fault.message.slice(detail.message.length).trim()
       : ''

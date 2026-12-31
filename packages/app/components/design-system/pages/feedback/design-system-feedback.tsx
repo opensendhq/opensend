@@ -98,7 +98,7 @@ export function DesignSystemFeedback() {
           />
           <Button variant="outline" size="sm" onClick={() => setSwitched(!switched)}>
             <ArrowsClockwise />
-            Switch the plan
+            Change the numbers
           </Button>
         </div>
       </DesignSystemExample>

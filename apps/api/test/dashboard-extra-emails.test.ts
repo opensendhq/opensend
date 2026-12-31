@@ -97,8 +97,9 @@ const paying = async (
   planId: DashboardPlanId = 'pro',
   interval: DashboardBillingInterval = 'month',
   through?: (store: DashboardStore) => DashboardStore,
+  at: number = NOW,
 ) => {
-  setSystemTime(NOW)
+  setSystemTime(at)
   const world = await stripeWorld(kind, '', through)
   const subscription = await world.buys(planId, interval)
   const reports = async () =>
@@ -305,6 +306,97 @@ describe.each(Object.keys(STORES))('emails past the limit of a paid plan, on the
     expect([world.told(), ...(await counted())]).toEqual([3, 0, 0])
   })
 
+  test('that were scheduled on a smaller plan come off the bill when they are cancelled on a larger one', async () => {
+    const world = await paying(kind, 'starter')
+    await world.jump(Date.UTC(2026, 10, 20))
+    await world.used({ transactional: starter.limits.transactional! })
+    const at = world.ends() + 5 * DAY
+    const ids = await Promise.all(['a', 'b', 'c'].map((name) => world.schedules(readersOf(50, name), at)))
+    await world.later(20 * MINUTE)
+    expect([world.told(), (await world.workspace()).extra.emails]).toEqual([150, 150])
+    expect((await world.moves('max')).status).toBe(200)
+    expect(await Promise.all(ids.slice(0, 2).map(world.cancels))).toEqual([200, 200])
+    await world.later(20 * MINUTE)
+    const { extra } = await world.workspace()
+    expect([world.told(), extra.emails, (await world.row()).usage.transactional]).toEqual([50, 50, starter.limits.transactional! + 50])
+  })
+
+  test('of a smaller plan stay on the bill when an email that cost nothing on the larger one is cancelled', async () => {
+    const world = await paying(kind, 'starter')
+    await world.used({ transactional: starter.limits.transactional! })
+    expect(await world.sends(2_000)).toBe(true)
+    await world.later(20 * MINUTE)
+    const extras = async () => {
+      const { emails, cents } = (await world.workspace()).extra
+      return [world.told(), emails, cents]
+    }
+    const before = await extras()
+    expect(before.slice(0, 2)).toEqual([2_000, 2_000])
+    expect((await world.moves('pro')).status).toBe(200)
+    const at = (await world.row()).plan.paidUntil! - 2 * HOUR
+    const ids = await Promise.all(['a', 'b', 'c'].map((name) => world.schedules(readersOf(50, name), at)))
+    expect(await Promise.all(ids.map(world.cancels))).toEqual([200, 200, 200])
+    await world.later(20 * MINUTE)
+    expect(await extras()).toEqual(before)
+    await world.used({ transactional: FULL - 20 })
+    const id = await world.schedules(readersOf(50, 'd'), at)
+    expect((await world.workspace()).extra.emails).toBe(2_030)
+    expect(await world.cancels(id)).toBe(200)
+    await world.later(20 * MINUTE)
+    expect(await extras()).toEqual(before)
+  })
+
+  test('are not given back for emails that a larger plan had room for, so later ones are not free', async () => {
+    const world = await paying(kind, 'max')
+    await world.moves('starter')
+    await world.jump(world.ends() - DAY / 2)
+    const full = starter.limits.transactional!
+    await world.used({ transactional: full })
+    const ids = await Promise.all(['a', 'b'].map((name) => world.schedules(readersOf(50, name), world.ends() + 5 * DAY)))
+    expect((await world.workspace()).extra.emails).toBe(0)
+    await world.jump(world.ends())
+    await world.later(HOUR)
+    expect((await world.plan()).id).toBe('starter')
+    expect((await world.send(readersOf(10, 'c'))).status).toBe(200)
+    expect((await world.workspace()).extra.emails).toBe(10)
+    expect(await Promise.all(ids.map(world.cancels))).toEqual([200, 200])
+    await world.later(20 * MINUTE)
+    expect((await world.workspace()).extra.emails).toBe(10)
+    expect(world.told()).toBe(10)
+    expect((await world.send(readersOf(10, 'd'))).status).toBe(200)
+    await world.later(20 * MINUTE)
+    expect(world.told()).toBe(20)
+  })
+
+  test('of a broadcast stay on the bill when a scheduled email is cancelled', async () => {
+    const world = await paying(kind)
+    await world.jump(Date.UTC(2026, 10, 20))
+    const id = await world.schedules(readersOf(10, 'a'), world.ends() + 5 * DAY)
+    await world.store.adjust('workspaces', WORKSPACE, WORKSPACE, {
+      at: Date.now(),
+      set: { 'usage.transactional': 10, 'usage.marketing': pro.limits.marketing! + 40, 'usage.extra': 40, 'usage.extraCost': 40 * 60 },
+    })
+    expect(await world.cancels(id)).toBe(200)
+    const { usage } = await world.row()
+    expect([usage.transactional, usage.extra, usage.extraCost]).toEqual([0, 40, 2_400])
+    expect(await world.reports()).toEqual([])
+  })
+
+  test('are given back once by cancels that arrive together, and never more of them than there were', async () => {
+    const world = await paying(kind, 'pro', 'month', slowed)
+    await world.jump(Date.UTC(2026, 10, 20))
+    await world.used({ transactional: FULL - 25 })
+    const at = world.ends() + 5 * DAY
+    const ids: string[] = []
+    for (const name of ['a', 'b', 'c', 'd']) ids.push(await world.schedules(readersOf(20, name), at))
+    expect((await world.workspace()).extra.emails).toBe(55)
+    expect(await Promise.all(ids.map(world.cancels))).toEqual([200, 200, 200, 200])
+    expect((await world.workspace()).extra).toEqual({ emails: 0, cents: 0 })
+    expect((await world.row()).usage.transactional).toBe(FULL - 25)
+    await world.later(20 * MINUTE)
+    expect(world.told()).toBe(0)
+  })
+
   test('scheduled for the last day that is paid for count at once too, and those before it when they go out', async () => {
     const world = await paying(kind)
     await world.jump(Date.UTC(2026, 10, 20))
@@ -497,7 +589,7 @@ describe.each(Object.keys(STORES))('emails past the limit of a paid plan, on the
     await world.used({ transactional: FULL })
     await world.sends(20_000)
     await world.later(20 * MINUTE)
-    setSystemTime(Date.now() + 5_000)
+    setSystemTime(Date.now() + MINUTE)
     const shown = (await world.preview('max')).body
     const moved = await world.moves('max', 'month', shown.dueCents)
     expect(moved.body.dueCents).toBe(shown.dueCents)
@@ -541,7 +633,7 @@ describe.each(Object.keys(STORES))('emails past the limit of a paid plan, on the
     const shown = (await world.preview('max')).body
     await world.sends(50_000)
     await world.later(20 * MINUTE)
-    setSystemTime(Date.now() + 5_000)
+    setSystemTime(Date.now() + MINUTE)
     expect(world.told()).toBe(50_000)
     const answer = await world.moves('max', 'month', shown.dueCents)
     expect([answer.status, answer.body.error.code]).toEqual([409, 'amount_changed'])
@@ -836,6 +928,24 @@ describe.each(Object.keys(STORES))('telling the payment service about them, on t
     expect(world.told()).toBeGreaterThan(0)
   })
 
+  test.each<[string, DashboardPlanId, number]>([
+    ['a plan that is over', 'free', 6_000],
+    ['a smaller plan', 'starter', 2_000 + 6_000],
+  ])('the last minutes before %s are on its last invoice, whatever second it was bought in', async (_name, next, last) => {
+    const world = await paying(kind, 'pro', 'month', undefined, NOW + 37_000)
+    await world.moves(next)
+    const ends = world.ends()
+    expect(ends % MINUTE).not.toBe(0)
+    await world.jump(ends - 3 * MINUTE)
+    await world.used({ transactional: FULL })
+    await world.sends(100_000)
+    await world.jump(ends)
+    await world.jump(ends + 20 * MINUTE)
+    await world.jump(ends + HOUR)
+    await world.jump(ends + 2 * HOUR)
+    expect(world.amounts()).toEqual([pro.priceCents, last])
+  })
+
   test('nothing is taken in hand while no payment service is connected', async () => {
     const world = await paying(kind)
     await world.used({ transactional: FULL })
@@ -874,7 +984,7 @@ describe.each(Object.keys(STORES))('telling the payment service about them, on t
     const leaving = (customerId: string) => customerLeaving(store, world.ports(), WORKSPACE, customerId)
     const { reports, lately } = await leaving('cus_1')
     expect(reports.toSorted((one, other) => one.id.localeCompare(other.id))).toEqual([
-      { id: 'use_ended', customerId: 'cus_1', at: until - 1_000, count: 10 },
+      { id: 'use_ended', customerId: 'cus_1', at: until - MINUTE, count: 10 },
       { id: 'use_waits', customerId: 'cus_1', at: Date.now(), count: 10 },
     ])
     expect(lately).toBe(true)

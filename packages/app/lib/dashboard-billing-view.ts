@@ -12,9 +12,11 @@ const changesLineOf = (
 ): string => {
   if (connected === false) return m['dashboard.settingsBilling.changingPlansOpensOnce']()
   if (!manages) return m['dashboard.settingsBilling.ownerOrAdmin']()
+  if (connected === null && failed) return m['dashboard.settingsBilling.plansNotLoaded']()
   if (pays) return m['dashboard.settingsBilling.youSeeTheCost']()
-  if (connected) return m['dashboard.settingsBilling.plansChangeOnThe']()
-  return failed ? m['dashboard.settingsBilling.plansNotLoaded']() : DASHBOARD_LOADING_TITLE()
+  return connected
+    ? m['dashboard.settingsBilling.plansChangeOnThe']()
+    : DASHBOARD_LOADING_TITLE()
 }
 
 export const dashboardBillingViewOf = ({
@@ -27,10 +29,11 @@ export const dashboardBillingViewOf = ({
   const connected = plans?.connected ?? null
   const manages = workspace ? dashboardManages(workspace) : false
   const pays = workspace ? dashboardPlanPays(workspace) : false
-  const managed = pays || (invoices?.data.length ?? 0) > 0
+  const owes = workspace?.plan.owes === true
+  const managed = pays || owes || (invoices?.data.length ?? 0) > 0
   const works = manages && connected !== false
   const arriving = bought && manages && !pays
-  const waits = Boolean(workspace?.plan.onHold) || workspace?.plan.owes === true
+  const waits = Boolean(workspace?.plan.onHold) || owes
   const sold = plans?.data.some((plan) => plan.sold || plan.soldYearly) ?? false
   const paperwork = connected !== false && managed
   const known = connected !== null && invoices !== undefined
@@ -41,7 +44,7 @@ export const dashboardBillingViewOf = ({
     changes: works && pays,
     managed: works && managed,
     offers: works && sold && !arriving && !waits,
-    retry: failed && connected === null && manages && !pays,
+    retry: failed && connected === null && manages,
     line: workspace
       ? changesLineOf(connected, failed, manages, pays)
       : DASHBOARD_LOADING_TITLE(),

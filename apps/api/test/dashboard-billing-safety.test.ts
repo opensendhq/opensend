@@ -116,10 +116,10 @@ const worldOf = async (kind: string) => {
       },
     }
   }
-  const closes = async () => {
+  const closes = async (extra: Partial<DashboardPorts> = {}) => {
     const { rows } = await store.list('domains', { workspaceId: WORKSPACE, limit: 100, offset: 0 })
     for (const { id } of rows) await store.remove('domains', WORKSPACE, id)
-    return closeWorkspace(await owned(), { confirm: (await world.row()).name.trim() })
+    return closeWorkspace(await owned(extra), { confirm: (await world.row()).name.trim() })
   }
   const bills = () => stripe.invoices.map(({ status, total, amount_due }) => [status, total, amount_due])
   const charged = () => stripe.charges.map(({ amount }) => amount)
@@ -352,6 +352,37 @@ describe.each(Object.keys(STORES))('closing a workspace that knows the payment s
     expect(await world.store.get('workspaces', WORKSPACE, WORKSPACE)).toBeNull()
   })
 
+  test('closes a page that a second tab opened while the workspace was being removed', async () => {
+    const world = await worldOf(kind)
+    await world.page('starter')
+    let url = ''
+    const release = async () => {
+      url = await world.page('pro')
+    }
+    expect(await world.closes({ release })).toMatchObject({ deleted: true })
+    expect(url).not.toBe('')
+    expect(() => world.stripe.pays(url)).toThrow()
+    expect(world.stripe.customers.map(({ deleted }) => deleted)).toEqual([true, true])
+  })
+
+  test('makes no page for a workspace that is gone by the time the page is there', async () => {
+    const world = await worldOf(kind)
+    const inner = globalThis.fetch
+    globalThis.fetch = Object.assign(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const request = new Request(input, init)
+        const answer = await inner(request)
+        const made = `${request.method} ${new URL(request.url).pathname}` === 'POST /v1/checkout/sessions'
+        if (made) await world.store.removeWorkspace(WORKSPACE)
+        return answer
+      },
+      { preconnect: () => undefined },
+    )
+    expect(code(await world.checkout('pro'))).toEqual([404, 'not_found'])
+    expect(world.open()).toEqual([])
+    expect(world.stripe.customers.map(({ deleted }) => deleted)).toEqual([true])
+  })
+
   test('is refused in the seconds between a payment and its event', async () => {
     const world = await worldOf(kind)
     const subscription = world.stripe.pays(await world.page('pro'))
@@ -565,7 +596,7 @@ describe.each(Object.keys(STORES))('the last bill of a plan that was cancelled, 
     expect(world.bills().at(-1)).toEqual(['paid', 5_000, 5_000])
     expect(await world.plan()).toMatchObject({ id: 'free', owes: false })
     const paid = await world.letters()
-    expect(new Set(paid.map(([subject]) => subject))).toEqual(new Set([`The extra emails of ${name} are paid`]))
+    expect(new Set(paid.map(([subject]) => subject))).toEqual(new Set([`The extra emails of ${name} are settled`]))
     expect(paid[0]![1]).toContain('Nothing is left to pay, and a plan can be bought again.')
     expect((await world.checkout('pro')).status).toBe(200)
   })

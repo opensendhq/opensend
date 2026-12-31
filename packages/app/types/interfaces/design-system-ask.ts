@@ -60,6 +60,7 @@ export interface DashboardAskBatchItem {
 
 export interface DashboardAskBatchFault {
   code: string
+  message: string
 }
 
 export interface DashboardAskFilesChecked {

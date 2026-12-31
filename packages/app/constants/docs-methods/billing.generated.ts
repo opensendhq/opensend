@@ -460,7 +460,7 @@ export const DOCS_METHODS_BILLING: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "integer",
         "required": false,
-        "description": "The `dueCents` of the answer that showed what the change costs. When it costs more by then, nothing is charged and nothing changes, and the answer is `amount_changed`. A cent or two do not count, since what is left of a period is counted by the second. Left out, the change is made at what it costs."
+        "description": "The `dueCents` of the answer that showed what the change costs. When it costs more by then, nothing is charged and nothing changes, and the answer is `amount_changed`. Somebody else who changes the plan in the same moment gets that answer too. A cent or two do not count, since what is left of a period is counted by the second. Left out, the change is made at what it costs."
       }
     ],
     "output": [

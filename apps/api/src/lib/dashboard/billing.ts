@@ -54,7 +54,7 @@ import { dashboardTime } from '#api/lib/dashboard/schemas'
 import { DASHBOARD_LOOKUP_LANES } from '#api/constants/dashboard-trips'
 import { inLanes } from '#api/lib/dashboard/lanes'
 import { API_PATHS } from '#api/constants/api-paths'
-import { DashboardError, refused } from '#api/lib/dashboard/errors'
+import { DashboardError, notFound, refused } from '#api/lib/dashboard/errors'
 import { isoOf } from '#api/lib/dashboard/page'
 import { z } from 'zod'
 
@@ -146,6 +146,14 @@ const paidPlanOf = (id: string | null | undefined): DashboardPlanOffer | null =>
   return offer && offer.id !== DASHBOARD_PLAN_IDS.FREE ? offer : null
 }
 
+const alreadyOn = (
+  { plan }: DashboardWorkspaceRow,
+  { planId, interval }: z.output<typeof checkoutInput>,
+): boolean => {
+  const { planId: heads, interval: paidBy } = plan.next ?? { planId: plan.id, interval: plan.interval }
+  return !plan.cancelsAt && heads === planId && paidBy === interval
+}
+
 const customerOf = async (
   { actor, store, ports }: DashboardContext,
   billing: DashboardBillingPort,
@@ -198,7 +206,10 @@ export const startCheckout = async (
   if (!billing.sold(input.planId)) throw refused(DASHBOARD_REFUSALS.PLAN_UNSOLD)
   const workspace = await workspaceRowOf(context)
   const object = DASHBOARD_OBJECTS.CHECKOUT
-  if (paidPlanOf(workspace.plan.id)) return { object, url: switchUrlOf(context, input) }
+  if (paidPlanOf(workspace.plan.id)) {
+    if (alreadyOn(workspace, input)) throw refused(DASHBOARD_REFUSALS.PLAN_CURRENT)
+    return { object, url: switchUrlOf(context, input) }
+  }
   const billingTab = billingTabOf(context)
   if (workspace.customerId && paidPlanOf(workspace.plan.held)) {
     return { object, url: await billing.portal(workspace.customerId, billingTab) }
@@ -213,7 +224,12 @@ export const startCheckout = async (
     returnUrl,
     backUrl: billingTab,
   })
-  return { object, url: url ?? returnUrl }
+  const { id } = workspace
+  if (await context.store.get(DASHBOARD_COLLECTIONS.WORKSPACES, id, id)) {
+    return { object, url: url ?? returnUrl }
+  }
+  await billing.forget({ customerId, reports: [], lately: false })
+  throw notFound(DASHBOARD_OBJECTS.WORKSPACE, id)
 }
 
 const customerGone = (cause: unknown): boolean =>

@@ -1,5 +1,5 @@
 import { DASHBOARD_BILLING_INTERVALS } from '#api/constants/dashboard-sets'
-import { FAKE_STRIPE_DISCOUNT } from '#api/constants/fake-stripe'
+import { FAKE_STRIPE_DISCOUNT, FAKE_STRIPE_MINUTE_SECONDS } from '#api/constants/fake-stripe'
 import { STRIPE_USAGE_TYPES } from '#api/constants/stripe'
 import { formNode, formNodes, formText } from '#api/testing/fake-stripe-form'
 import type {
@@ -43,6 +43,8 @@ export const fakeStripePeriod = (
 export const isMetered = (price: FakeStripePrice): boolean =>
   price.recurring.usage_type === STRIPE_USAGE_TYPES.METERED
 
+const minuteOf = (at: number): number => at - (at % FAKE_STRIPE_MINUTE_SECONDS)
+
 const amountOf = (price: FakeStripePrice, quantity: number): number =>
   Math.round(Number(price.unit_amount_decimal) * quantity)
 
@@ -60,8 +62,8 @@ export const fakeStripeLedger = (state: FakeStripeState, next: (prefix: string) 
         (use) =>
           use.customer === customer &&
           use.event_name === meter?.event_name &&
-          use.at >= from &&
-          use.at < to,
+          use.at >= minuteOf(from) &&
+          use.at < minuteOf(to),
       )
       .reduce((sum, { value }) => sum + value, 0)
   }

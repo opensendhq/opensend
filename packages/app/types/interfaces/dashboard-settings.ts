@@ -41,7 +41,8 @@ export interface DashboardSettingsUsageFigure {
   id: string
   label: string
   value: string
-  detail: string
+  detail?: string
+  loading?: boolean
 }
 
 export interface DashboardSettingsUsageSender {

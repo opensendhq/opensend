@@ -538,14 +538,14 @@ export const DESIGN_SYSTEM_PROGRESS: DesignSystemProgressExample[] = [
 ]
 
 export const DESIGN_SYSTEM_FIGURES: DesignSystemFigure[] = [
-  { id: 'emails', before: '20,000', after: '500,000' },
-  { id: 'price', before: '$20', after: '$200' },
+  { id: 'emails', before: '18,240', after: '426,310' },
+  { id: 'cost', before: '$12.40', after: '$148.75' },
   { id: 'delivered', before: '98.4%', after: '99.7%' },
   { id: 'storage', before: '512 MB', after: '1.5 GB' },
 ]
 
 export const DESIGN_SYSTEM_FIGURE_LINE: DesignSystemFigure = {
   id: 'line',
-  before: 'Stops at 20,000 emails a month.',
-  after: 'Covers 500,000 emails a month.',
+  before: '18,240 emails this month.',
+  after: '426,310 emails this month.',
 }
