@@ -8447,6 +8447,7 @@ type WorkspaceGetOutputPlan struct {
 	EndsAt          *string                       `json:"endsAt"`
 	Next            *WorkspaceGetOutputPlanNext   `json:"next"`
 	OnHold          *WorkspaceGetOutputPlanOnHold `json:"onHold"`
+	Owes            bool                          `json:"owes"`
 	ExtraEmailCents *float64                      `json:"extraEmailCents"`
 	StopsAtLimit    bool                          `json:"stopsAtLimit"`
 }
@@ -8549,6 +8550,7 @@ type WorkspaceUpdateOutputPlan struct {
 	EndsAt          *string                          `json:"endsAt"`
 	Next            *WorkspaceUpdateOutputPlanNext   `json:"next"`
 	OnHold          *WorkspaceUpdateOutputPlanOnHold `json:"onHold"`
+	Owes            bool                             `json:"owes"`
 	ExtraEmailCents *float64                         `json:"extraEmailCents"`
 	StopsAtLimit    bool                             `json:"stopsAtLimit"`
 }

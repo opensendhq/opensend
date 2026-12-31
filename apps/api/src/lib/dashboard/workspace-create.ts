@@ -159,7 +159,7 @@ export const createWorkspace = async (
   if (!input.planId) throw refused(DASHBOARD_REFUSALS.WORKSPACE_LIMIT)
   const billing = ports.billing
   if (!billing) throw refused(DASHBOARD_REFUSALS.BILLING_OFF)
-  if (!billing.sold(input.planId, input.interval)) throw refused(DASHBOARD_REFUSALS.PLAN_UNSOLD)
+  if (!billing.sold(input.planId)) throw refused(DASHBOARD_REFUSALS.PLAN_UNSOLD)
   if (input.image !== undefined && !imageHostOf(ports)) throw refused(DASHBOARD_REFUSALS.IMAGES_OFF)
   const waiting = await orderOf(store, actor.userId)
   const opened = waiting
@@ -172,14 +172,11 @@ export const createWorkspace = async (
   const id = held?.id ?? ports.id(DASHBOARD_ID_PREFIXES.WORKSPACE)
   const memberId = held?.memberId ?? ports.id(DASHBOARD_ID_PREFIXES.MEMBER)
   const now = ports.now()
-  const checkout = await billing.checkout({
+  const customerId = await billing.customer({
     workspaceId: id,
-    planId: input.planId,
-    interval: input.interval,
     email: actor.email,
     name: input.name,
-    returnUrl: `${ports.appUrl ?? ''}${APP_PATHS.DASHBOARD}?${DASHBOARD_WORKSPACE_PARAM}=${id}&${DASHBOARD_WORKSPACE_PAID_PARAM}=1`,
-    order: { userId: user.id, memberId, name: input.name },
+    known: held?.customerId,
   })
   await store.put(DASHBOARD_COLLECTIONS.WORKSPACE_ORDERS, {
     id,
@@ -195,8 +192,20 @@ export const createWorkspace = async (
     image: input.image ?? null,
     planId: input.planId,
     interval: input.interval,
+    customerId,
   })
-  return { id, workspace: null, checkout }
+  const home = `${ports.appUrl ?? ''}${APP_PATHS.DASHBOARD}`
+  const returnUrl = `${home}?${DASHBOARD_WORKSPACE_PARAM}=${id}&${DASHBOARD_WORKSPACE_PAID_PARAM}=1`
+  const checkout = await billing.checkout({
+    workspaceId: id,
+    customerId,
+    planId: input.planId,
+    interval: input.interval,
+    returnUrl,
+    backUrl: home,
+    order: { userId: user.id, memberId, name: input.name },
+  })
+  return { id, workspace: null, checkout: checkout ?? returnUrl }
 }
 
 export const workspaceCreate = defineDashboardMethod({

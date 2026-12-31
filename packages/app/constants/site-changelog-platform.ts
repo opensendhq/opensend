@@ -112,6 +112,40 @@ const countOf = (value: number): string => new Intl.NumberFormat(getLocale()).fo
 
 export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
   {
+    date: '2026-12-31',
+    title: () => m['site.changelog.releases.p1231Title'](),
+    summary: () => m['site.changelog.releases.p1231Summary'](),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.extraEmailsLead'](),
+        line: () => m['site.changelog.notes.extraEmailsLine'](),
+        to: docs('limits'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.planSwitchLead'](),
+        line: () => m['site.changelog.notes.planSwitchLine'](),
+        to: APP_PATHS.PRICING,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.extraEmailsOwedLead'](),
+        line: () => m['site.changelog.notes.extraEmailsOwedLine'](),
+        to: docs('limits'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.stripePaymentsLead'](),
+        line: () => m['site.changelog.notes.stripePaymentsLine'](),
+      },
+    ],
+  },
+  {
     date: '2026-12-29',
     title: () => m['site.changelog.releases.p1229Title'](),
     summary: () =>

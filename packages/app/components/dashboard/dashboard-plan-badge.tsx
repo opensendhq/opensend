@@ -6,6 +6,9 @@ export function DashboardPlanBadge({ plan }: DashboardPlanBadgeProps) {
   if (plan.onHold) {
     return <Badge variant="danger">{m['dashboard.settingsBilling.onHold']()}</Badge>
   }
+  if (plan.owes) {
+    return <Badge variant="danger">{m['dashboard.settingsBilling.paymentDue']()}</Badge>
+  }
   if (plan.endsAt) {
     return <Badge variant="warning">{m['dashboard.settingsBilling.ending']()}</Badge>
   }

@@ -2,6 +2,7 @@ import { ADMIN_TEST_PATHS } from '@/constants/admin-test-paths'
 import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bun:test'
 import {
   ADMIN_TEST_API,
+  ADMIN_TEST_BILLING,
   ADMIN_TEST_BLANK_SLOT,
   ADMIN_TEST_CHANGE,
   ADMIN_TEST_DOMAIN_EVENT,
@@ -13,6 +14,9 @@ import {
   ADMIN_TEST_DAY_VALUES,
   ADMIN_TEST_EARLIER_DAY,
   ADMIN_TEST_EMAIL_ROW,
+  ADMIN_TEST_INVOICE,
+  ADMIN_TEST_INVOICE_REASONS,
+  ADMIN_TEST_INVOICE_STATES,
   ADMIN_TEST_MAILBOX,
   ADMIN_TEST_MIDNIGHT,
   ADMIN_TEST_ENV,
@@ -22,15 +26,20 @@ import {
   ADMIN_TEST_PLAN_NEXT,
   ADMIN_TEST_RECEIVED,
   ADMIN_TEST_RECORD,
+  ADMIN_TEST_SUBSCRIPTION,
   ADMIN_TEST_SUMMARY,
+  ADMIN_TEST_USAGE_STATES,
   ADMIN_TEST_VISIT_FIGURES,
   ADMIN_TEST_VISIT_ROW,
   ADMIN_TEST_VISIT_ROWS,
   ADMIN_TEST_VISIT_SERIES,
 } from '@/constants/admin-tests'
-import { ADMIN_UNKNOWN } from '@repo/api/constants/admin-contract'
+import { ADMIN_UNKNOWN, ADMIN_USAGE_STATES } from '@repo/api/constants/admin-contract'
+import { valuesOf } from '@repo/api/constants/sets'
 import type {
+  AdminBillingSubscription,
   AdminUserRow,
+  AdminWorkspaceBillingBody,
   AdminWorkspaceRow,
 } from '@repo/api/types/interfaces/admin-contract'
 import { m } from '@repo/messages/paraglide/messages'
@@ -65,7 +74,7 @@ const workspaceRow = (changes: Partial<AdminWorkspaceRow> = {}): AdminWorkspaceR
   id: 'ws_1',
   name: 'Analytical Engines',
   slug: 'engines',
-  plan: { id: 'pro', name: 'Pro', interval: 'month', renewsAt: null, paidUntil: null, cancelsAt: null, next: null, held: false },
+  plan: { id: 'pro', name: 'Pro', interval: 'month', renewsAt: null, paidUntil: null, cancelsAt: null, next: null, held: false, owes: false },
   owner: { userId: 'u_1', name: 'Ada', email: 'ada@example.test' },
   members: 3,
   domains: 1,
@@ -256,6 +265,18 @@ describe('how the panel writes a row', () => {
     expect(rows.adminPlanBadge(null)).toBe('neutral')
   })
 
+  test('the emails of a paid plan go on past the number, unless an invoice for extra emails is open', () => {
+    const { plan } = workspaceRow()
+    const free = { ...plan, id: 'free', name: 'Free' }
+    const legacy = { ...plan, id: 'legacy', name: 'Legacy plan' }
+    expect(rows.adminUsageGoesOn(plan, 'transactional')).toBe(true)
+    expect(rows.adminUsageGoesOn(plan, 'marketing')).toBe(true)
+    expect(rows.adminUsageGoesOn(plan, 'contacts')).toBe(false)
+    expect(rows.adminUsageGoesOn({ ...plan, owes: true }, 'transactional')).toBe(false)
+    expect(rows.adminUsageGoesOn(free, 'transactional')).toBe(false)
+    expect(rows.adminUsageGoesOn(legacy, 'transactional')).toBe(false)
+  })
+
   test('a workspace with no name or no owner says so', () => {
     expect(rows.adminWorkspaceItem(workspaceRow())).toMatchObject({
       name: 'Analytical Engines',
@@ -434,12 +455,50 @@ describe('what the page of one thing lists about it', () => {
         .adminBillingPlanFacts({ ...body, plan: { ...body.plan, ...plan } }, undefined)
         .find((item) => item.id === 'state')?.value
     expect(stateOf({})).toBe('Paying')
+    expect(stateOf({ owes: true })).toBe('Paying, extra emails unpaid')
+    expect(stateOf({ owes: true, held: true })).toBe('Waiting for a payment')
+    expect(stateOf({ owes: true, interval: null })).toBe('Not paying, extra emails unpaid')
     expect(stateOf({ next: ADMIN_TEST_PLAN_NEXT })).toStartWith('Paying, moves to Starter on ')
     expect(
       stateOf({ cancelsAt: ADMIN_TEST_MIDNIGHT, next: ADMIN_TEST_PLAN_NEXT }),
     ).toStartWith('Cancelled, ends ')
+    const extraOf = (billing: AdminWorkspaceBillingBody | undefined) =>
+      facts.adminBillingPlanFacts(body, billing).find((item) => item.id === 'extraMonth')?.value
+    expect(extraOf(ADMIN_TEST_BILLING)).toBe('4,200 for $2.52')
+    expect(extraOf(undefined)).toBe(m['admin.list.none']())
     expect(ending?.some((item) => item.id === 'cancels')).toBe(true)
     expect(ending?.some((item) => item.id === 'renews')).toBe(false)
+  })
+})
+
+describe('the billing of a workspace', () => {
+  test('an invoice says in words what it is for and where it stands', () => {
+    const row = rows.adminOrderItem(ADMIN_TEST_INVOICE)
+    expect(row).toMatchObject({ product: 'Pro', number: 'A-1', reason: 'Renewal', state: 'Paid' })
+    expect(row.amount).toContain('36.20')
+    for (const [status, shown] of Object.entries(ADMIN_TEST_INVOICE_STATES)) {
+      expect(rows.adminOrderItem({ ...ADMIN_TEST_INVOICE, status }).state).toBe(shown)
+    }
+    for (const [reason, shown] of Object.entries(ADMIN_TEST_INVOICE_REASONS)) {
+      expect(rows.adminOrderItem({ ...ADMIN_TEST_INVOICE, reason }).reason).toBe(shown)
+    }
+  })
+
+  test('a subscription says when it ends, or that it renews', () => {
+    const endsOf = (changes: Partial<AdminBillingSubscription>) =>
+      rows.adminSubscriptionItem({ ...ADMIN_TEST_SUBSCRIPTION, ...changes }).ends
+    expect(endsOf({})).toBe('Renews')
+    expect(endsOf({ endsAt: ADMIN_TEST_MIDNIGHT })).toStartWith('Ends ')
+    expect(
+      endsOf({ endsAt: ADMIN_TEST_MIDNIGHT, endedAt: ADMIN_TEST_MIDNIGHT }),
+    ).toStartWith('Ended ')
+  })
+
+  test('a report of extra emails says whether it arrived', () => {
+    for (const state of valuesOf(ADMIN_USAGE_STATES)) {
+      const row = rows.adminUsageItem({ id: 'use_1', at: ADMIN_TEST_MIDNIGHT, emails: 12_500, state })
+      expect([row.emails, row.state]).toEqual(['12,500', ADMIN_TEST_USAGE_STATES[state]])
+    }
   })
 })
 

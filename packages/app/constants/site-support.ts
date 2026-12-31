@@ -26,6 +26,7 @@ import {
 } from '@repo/api/constants/dashboard'
 import { DASHBOARD_ERROR_CODES, DASHBOARD_REFUSALS } from '@repo/api/constants/dashboard-sets'
 import { fillPath } from '@repo/api/constants/paths'
+import { PRODUCT_SUPPORT_EMAIL } from '@repo/api/constants/product-config'
 import type { DashboardDocsMethodSummary } from '@repo/api/types/interfaces/dashboard-docs'
 import { m } from '@repo/messages/paraglide/messages'
 import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
@@ -124,7 +125,10 @@ export const SITE_SUPPORT_REPORT: HomepageFact[] = [
 ]
 
 export const siteSupportQuestions = (): FaqEntry[] => [
-  { q: m['site.support.phoneQ'](), a: m['site.support.phoneA']() },
+  {
+    q: m['site.support.phoneQ'](),
+    a: m['site.support.phoneA']({ email: PRODUCT_SUPPORT_EMAIL }),
+  },
   { q: m['site.support.timeQ'](), a: m['site.support.timeA']() },
   { q: m['site.support.securityQ'](), a: m['site.support.securityA']() },
   { q: m['site.support.billQ'](), a: m['site.support.billA']() },

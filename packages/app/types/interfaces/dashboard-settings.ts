@@ -26,6 +26,7 @@ export interface DashboardSettingsUsageMeterSpec {
 export interface DashboardSettingsUsageMeter extends DashboardSettingsUsageMeterSpec {
   used: number
   limit: number | null
+  goesOn: boolean
   format?: (value: number) => string
 }
 
@@ -59,7 +60,6 @@ export interface DashboardSettingsUsageRowProps {
 export interface DashboardSettingsInvoiceStatuses {
   PAID: 'paid'
   DUE: 'due'
-  REFUNDED: 'refunded'
 }
 
 export interface DashboardSettingsInvoice {

@@ -327,6 +327,7 @@ export interface DashboardDocsStarters {
 export interface DashboardDocsReference {
   index: DashboardDocsIndex
   methods: Record<string, DashboardDocsMethod[]>
+  hosted: DashboardDocsMethod[]
   starters: DashboardDocsStarters
 }
 

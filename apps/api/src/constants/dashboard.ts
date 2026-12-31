@@ -241,6 +241,7 @@ export const DASHBOARD_SEARCH_FIELDS: Record<DashboardCollection, readonly strin
   [DASHBOARD_COLLECTIONS.TWO_FACTORS]: [],
   [DASHBOARD_COLLECTIONS.WORKSPACE_ORDERS]: [],
   [DASHBOARD_COLLECTIONS.NOTICES]: [],
+  [DASHBOARD_COLLECTIONS.USAGE_REPORTS]: [],
   [DASHBOARD_COLLECTIONS.VISITS]: [],
   [DASHBOARD_COLLECTIONS.ACTIVITY]: [],
   [DASHBOARD_COLLECTIONS.STORED_FILES]: [],
@@ -411,13 +412,20 @@ export const DASHBOARD_TEMPLATE_LAYOUT_ORDER: readonly DashboardTemplateLayout[]
 
 export const DASHBOARD_USAGE_FIELD: string = 'usage'
 
+export const dashboardUsageField = (usageId: string): string =>
+  `${DASHBOARD_USAGE_FIELD}.${usageId}`
+
 export const DASHBOARD_PLAN_RENEWS_FIELD: string = 'plan.renewsAt'
 
 export const DASHBOARD_PLAN_TOLD_FIELD: string = 'plan.toldAt'
 
+export const DASHBOARD_PLAN_OWES_FIELD: string = 'plan.owes'
+
+export const DASHBOARD_CUSTOMER_FIELD: string = 'customerId'
+
 export const DASHBOARD_PAUSED_REASON_FIELD: string = 'pausedReason'
 
-export const DASHBOARD_API_VERSION: string = '1.8.0'
+export const DASHBOARD_API_VERSION: string = '1.9.0'
 
 export const DASHBOARD_OPENAPI_VERSION: string = '3.1.0'
 

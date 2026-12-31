@@ -39,7 +39,7 @@ import { dashboardErrorOf } from '#api/lib/dashboard/errors'
 import { handOver } from '#api/lib/dashboard/hand-over'
 import { sentJoined } from '#api/lib/dashboard/inbox-join'
 import { countMetric } from '#api/lib/dashboard/metrics'
-import { uncountEmail } from '#api/lib/dashboard/plan-usage'
+import { lateCounted, uncountEmail } from '#api/lib/dashboard/plan-usage'
 import { movedOnAt } from '#api/lib/dashboard/row-text'
 import { sandboxDrawn, settleSandboxEmails } from '#api/lib/dashboard/sandbox'
 import { senderAwaited, senderVerified } from '#api/lib/dashboard/sender'
@@ -277,6 +277,7 @@ const heldSettled = async (
 ): Promise<DashboardHeldHandOver> => {
   await holdRemoved(store, ports, hold)
   await uncountEmail(store, ports, email, hold.counted - recipientsOf(email))
+  if (email.countsLater) await lateCounted(store, ports, email, recipientsOf(email))
   if (email.mode === DASHBOARD_MODES.TEST) {
     await settleSandboxEmails(store, ports, [email])
   } else {

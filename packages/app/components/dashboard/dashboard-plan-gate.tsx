@@ -3,7 +3,6 @@ import {
   DASHBOARD_PLAN_GATE_CLOSE_DESCRIPTION,
   DASHBOARD_PLAN_GATE_CLOSED_LINE,
   DASHBOARD_PLAN_GATE_CLOSED_TITLE,
-  DASHBOARD_PLAN_GATE_DESCRIPTION,
   DASHBOARD_PLAN_GATE_MEMBER,
   DASHBOARD_PLAN_GATE_NOT_CLOSED,
   DASHBOARD_PLAN_GATE_NOT_OPENED,
@@ -22,6 +21,8 @@ import type {
   DashboardBillingInterval,
   DashboardPlanId,
 } from '@repo/api/types/types/dashboard-sets'
+import { DashboardPlanGateHold } from '@/components/dashboard/dashboard-plan-gate-hold'
+import { DashboardPlanGateOwes } from '@/components/dashboard/dashboard-plan-gate-owes'
 import { DashboardWorkspacePlan } from '@/components/dashboard/dashboard-workspace-plan'
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { DashboardSignInFrame } from '@/components/dashboard/dashboard-sign-in-frame'
@@ -32,6 +33,7 @@ import { DASHBOARD_SIGN_IN_ENTER_KEY } from '@/constants/dashboard-sign-in'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { chooseWorkspace } from '@repo/client/lib/dashboard-workspace'
 import { askForNewWorkspace } from '@/lib/dashboard-workspace-change'
+import { planGateWordsOf } from '@/lib/dashboard-plan-gate'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { Button } from '@repo/ui/components/button'
 import { Kbd } from '@repo/ui/components/kbd'
@@ -52,6 +54,14 @@ export function DashboardPlanGate({ workspace }: DashboardPlanGateProps) {
     workspace.viewer.kind === DASHBOARD_ACTOR_KINDS.SESSION &&
     workspace.viewer.role === DASHBOARD_MEMBER_ROLES.OWNER
   const others = (account?.workspaces ?? []).filter((entry) => entry.id !== workspace.id)
+  const held = owner ? workspace.plan.onHold : null
+  const owes = owner && !held && workspace.plan.owes
+  const { title, description } = owner
+    ? planGateWordsOf(workspace)
+    : {
+        title: dashboardPlanGateTitle(workspace.name),
+        description: DASHBOARD_PLAN_GATE_MEMBER(),
+      }
 
   const checkout = useMutation(
     api.billing.checkout.mutationOptions({
@@ -87,11 +97,10 @@ export function DashboardPlanGate({ workspace }: DashboardPlanGateProps) {
   )
 
   return (
-    <DashboardSignInFrame
-      title={dashboardPlanGateTitle(workspace.name)}
-      description={owner ? DASHBOARD_PLAN_GATE_DESCRIPTION() : DASHBOARD_PLAN_GATE_MEMBER()}
-    >
-      {owner ? (
+    <DashboardSignInFrame title={title} description={description}>
+      {held ? <DashboardPlanGateHold workspace={workspace} /> : null}
+      {owes ? <DashboardPlanGateOwes /> : null}
+      {owner && !held && !owes ? (
         <form
           noValidate
           className="flex flex-col gap-4"
@@ -135,7 +144,7 @@ export function DashboardPlanGate({ workspace }: DashboardPlanGateProps) {
             {entry.name}
           </Button>
         ))}
-        {owner ? (
+        {owner && !held ? (
           <Button type="button" variant="ghost" onClick={() => setClosing(true)}>
             {DASHBOARD_PLAN_GATE_CLOSE()}
           </Button>

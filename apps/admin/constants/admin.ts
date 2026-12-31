@@ -68,6 +68,7 @@ export const ADMIN_KEYED_MESSAGES: AdminKeyedMessages = {
   'errors.admin.conflict': m['errors.admin.conflict'],
   'errors.admin.taken': m['errors.admin.taken'],
   'errors.admin.ownerTwoFactor': m['errors.admin.ownerTwoFactor'],
+  'errors.admin.billingUnreachable': m['errors.admin.billingUnreachable'],
 }
 
 export const ADMIN_CONTENT_POLICY_FIXED: string[] = [

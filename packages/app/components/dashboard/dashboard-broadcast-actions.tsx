@@ -30,7 +30,6 @@ import {
   DASHBOARD_STUDIO_TEST_TITLE,
   broadcastDeleteTitle,
   broadcastScheduledDetail,
-  broadcastSendDescription,
   broadcastSendTitle,
   broadcastSentDetail,
   studioTestSentDetail,
@@ -65,6 +64,7 @@ import { DropdownMenuSeparator } from '@repo/ui/components/dropdown-menu'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
 import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
+import { broadcastSendLine } from '@/lib/dashboard-broadcast-cost'
 import { MenuActionItem } from '@repo/ui/components/menu-action-item'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { DROPDOWN_MENU_ITEM_VARIANTS } from '@repo/ui/constants/ui'
@@ -288,7 +288,11 @@ export function DashboardBroadcastActions({
         open={sending}
         onOpenChange={setSending}
         title={broadcastSendTitle(broadcast.recipients)}
-        description={broadcastSendDescription(broadcast.audienceName)}
+        description={broadcastSendLine(
+          workspace.data,
+          broadcast.audienceName,
+          broadcast.recipients,
+        )}
         fields={DASHBOARD_BROADCAST_CONFIRM_FIELDS}
         submitLabel={DASHBOARD_BROADCAST_SEND()}
         onCreate={async () => {

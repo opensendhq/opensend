@@ -1,14 +1,10 @@
 import {
   DASHBOARD_CENTS_PER_DOLLAR,
   DASHBOARD_DAY_KEY_LENGTH,
-  DASHBOARD_LIMIT_LABELS,
   DASHBOARD_PERCENT,
-  DASHBOARD_PLAN_SUMMARY_IDS,
   DASHBOARD_RESET_LOCALE,
   DASHBOARD_STORAGE_LIMIT_ID,
-  DASHBOARD_UNLIMITED_WORD,
 } from '@/constants/dashboard-live'
-import { dashboardSettingsMoney } from '@/constants/dashboard-money'
 import {
   DASHBOARD_SETTINGS_INTERVAL_WORDS,
   DASHBOARD_SETTINGS_INVOICE_STATUSES,
@@ -21,6 +17,8 @@ import {
   dashboardSettingsCount,
 } from '@/constants/dashboard-settings'
 import { dashboardDay, dashboardLimitValue, dashboardLongDay } from '@/lib/dashboard-format'
+import { limitGoesOn } from '@/lib/dashboard-limit-item'
+import { dashboardCentsText, dashboardRateText } from '@/lib/dashboard-prices'
 import { designSystemPercent } from '@/lib/design-system-metrics'
 import type { DashboardPeriod, DashboardUsageView } from '@/types/interfaces/dashboard-live'
 import type {
@@ -31,20 +29,20 @@ import type {
 import type {
   DashboardApiInvoice,
   DashboardApiMetrics,
-  DashboardApiPlan,
   DashboardApiWorkspace,
 } from '@/types/types/dashboard-api'
 import {
   DASHBOARD_SELF_HOSTED_PLAN_ID,
   DASHBOARD_SENDING_LIMITS,
+  dashboardExtraCents,
   dashboardPlanAbove,
-  dashboardPlanMonthsFree,
-  dashboardPlanPriceCents,
+  dashboardPlanMonthlyCents,
+  dashboardPlanOffer,
 } from '@repo/api/constants/dashboard-plans'
 import { DASHBOARD_LIMIT_IDS } from '@repo/api/constants/dashboard'
 import { DASHBOARD_BILLING_INTERVALS } from '@repo/api/constants/dashboard-sets'
+import type { DashboardPlanOffer } from '@repo/api/types/interfaces/dashboard'
 import type { DashboardLimitId } from '@repo/api/types/types/dashboard'
-import type { DashboardBillingInterval } from '@repo/api/types/types/dashboard-sets'
 import { m } from '@repo/messages/paraglide/messages'
 import { DAY_MS } from '@repo/ui/constants/lib'
 import { USAGE_WARN_SHARE } from '@repo/ui/constants/shell'
@@ -78,8 +76,24 @@ export const dashboardPeriodOf = (renewsAt: string, now: number): DashboardPerio
   }
 }
 
-export const dashboardStopsLine = (workspace: DashboardApiWorkspace): string | null =>
-  workspace.plan.stopsAtLimit ? DASHBOARD_SETTINGS_STOPS_LINE() : null
+const extraLineOf = ({ plan, extra }: DashboardApiWorkspace): string | null =>
+  plan.extraEmailCents !== null && extra.emails > 0
+    ? m['dashboard.usage.extraSoFar']({
+        count: dashboardSettingsCount(extra.emails),
+        amount: dashboardCentsText(extra.cents),
+        rate: dashboardRateText(plan.extraEmailCents),
+      })
+    : null
+
+export const dashboardPastLine = (workspace: DashboardApiWorkspace): string | null => {
+  const { owes, interval, stopsAtLimit, extraEmailCents } = workspace.plan
+  if (owes && interval) return null
+  if (extraEmailCents === null) return stopsAtLimit ? DASHBOARD_SETTINGS_STOPS_LINE() : null
+  return (
+    extraLineOf(workspace) ??
+    m['dashboard.usage.goesOnPast']({ rate: dashboardRateText(extraEmailCents) })
+  )
+}
 
 export const dashboardPaidLine = ({ plan }: DashboardApiWorkspace): string | null => {
   if (plan.endsAt) return m['dashboard.usage.cancelled']({ longDay: dashboardLongDay(plan.endsAt) })
@@ -102,20 +116,6 @@ export const dashboardAheadLine = ({ plan }: DashboardApiWorkspace): string | nu
     : null
 }
 
-export const planSoldBy = (plan: DashboardApiPlan, interval: DashboardBillingInterval): boolean =>
-  interval === DASHBOARD_BILLING_INTERVALS.YEAR ? plan.soldYearly : plan.sold
-
-export const planPriceOf = (plan: DashboardApiPlan, interval: DashboardBillingInterval): string => {
-  const price = dashboardSettingsMoney(
-    dashboardPlanPriceCents(plan, interval) / DASHBOARD_CENTS_PER_DOLLAR,
-  )
-  const free = dashboardPlanMonthsFree(plan)
-  if (interval !== DASHBOARD_BILLING_INTERVALS.YEAR) return m['dashboard.usage.aMonth']({ price })
-  return free > 0 && Number.isInteger(free)
-    ? m['dashboard.usage.aYearMonthsFree']({ price, free })
-    : m['dashboard.usage.aYear']({ price })
-}
-
 const shareOf = (meter: DashboardSettingsUsageMeter): number =>
   meter.limit ? meter.used / meter.limit : 0
 
@@ -129,6 +129,7 @@ const stoppedLimitOf = (
 
 const soonerOf = (workspace: DashboardApiWorkspace, limitId: DashboardLimitId): string => {
   if (workspace.plan.id === DASHBOARD_SELF_HOSTED_PLAN_ID) return m['dashboard.usage.whenTheOwnerOf']()
+  if (workspace.plan.owes && workspace.plan.interval) return m['dashboard.usage.onceTheInvoice']()
   const above = dashboardPlanAbove(workspace.plan.id, limitId)
   return above
     ? m['dashboard.usage.onThePlan']({ name: above.name })
@@ -140,6 +141,73 @@ export const dashboardBroadcastWaitLine = (workspace: DashboardApiWorkspace): st
     renewal: dashboardLongDay(workspace.plan.renewsAt),
     sooner: soonerOf(workspace, DASHBOARD_LIMIT_IDS.MARKETING),
   })
+
+const extraCentsOn = (offer: DashboardPlanOffer, { usage }: DashboardApiWorkspace): number =>
+  usage.reduce((sum, { id, used }) => {
+    const kind = DASHBOARD_SENDING_LIMITS.find((limitId) => limitId === id)
+    const limit = kind ? offer.limits[kind] : undefined
+    return limit === undefined
+      ? sum
+      : sum + dashboardExtraCents(offer.extraEmailCents, Math.max(0, used - limit))
+  }, 0)
+
+const cheaperPlanOf = (workspace: DashboardApiWorkspace): DashboardPlanOffer | null => {
+  const { plan, extra } = workspace
+  const now = dashboardPlanOffer(plan.id)
+  const above = dashboardPlanAbove(plan.id, DASHBOARD_LIMIT_IDS.TRANSACTIONAL)
+  if (!now || !above) return null
+  const interval = plan.interval ?? DASHBOARD_BILLING_INTERVALS.MONTH
+  const costs = dashboardPlanMonthlyCents(now, interval) + extra.cents
+  const would = dashboardPlanMonthlyCents(above, interval) + extraCentsOn(above, workspace)
+  return would < costs ? above : null
+}
+
+const extraNoticeOf = (workspace: DashboardApiWorkspace): string | null => {
+  const lead = extraLineOf(workspace)
+  const cheaper = lead ? cheaperPlanOf(workspace) : null
+  return lead && cheaper ? m['dashboard.usage.cheaperOn']({ lead, name: cheaper.name }) : lead
+}
+
+const chargedRateOf = (
+  { goesOn }: DashboardSettingsUsageMeter,
+  { plan }: DashboardApiWorkspace,
+): string | null =>
+  goesOn && plan.extraEmailCents !== null ? dashboardRateText(plan.extraEmailCents) : null
+
+const usedUpNoticeOf = (
+  meter: DashboardSettingsUsageMeter,
+  { renewal }: DashboardPeriod,
+  workspace: DashboardApiWorkspace,
+): string => {
+  const { plural } = meter
+  const stopped = stoppedLimitOf(meter, workspace)
+  if (stopped) {
+    return m['dashboard.usage.youHaveUsedAll']({
+      plural,
+      renewal,
+      sooner: soonerOf(workspace, stopped),
+    })
+  }
+  const rate = chargedRateOf(meter, workspace)
+  return rate
+    ? m['dashboard.usage.allUsedGoesOn']({ plural, rate, renewal })
+    : m['dashboard.usage.youHaveUsedAll2']({ plural, renewal })
+}
+
+const paceNoticeOf = (
+  lead: string,
+  limit: number,
+  used: number,
+  period: DashboardPeriod,
+): string => {
+  const endsOn = Math.ceil(limit / (used / period.day))
+  if (endsOn > period.days) return lead
+  const early = period.days + 1 - endsOn
+  const when = namedDay(dayKey(dayAt(period.start) + (endsOn - 1) * DAY_MS))
+  return early === 1
+    ? m['dashboard.usage.atThisPaceThey']({ lead, when, early })
+    : m['dashboard.usage.atThisPaceThey2']({ lead, when, early })
+}
 
 const noticeOf = (
   meters: DashboardSettingsUsageMeter[],
@@ -153,24 +221,16 @@ const noticeOf = (
         Number(stoppedLimitOf(b, workspace) !== null) -
           Number(stoppedLimitOf(a, workspace) !== null) || shareOf(b) - shareOf(a),
     )
+  const stopped = closest ? stoppedLimitOf(closest, workspace) : null
+  const extra = stopped ? null : extraNoticeOf(workspace)
+  if (extra) return extra
   if (!closest?.limit) return null
-  if (closest.used >= closest.limit) {
-    const stopped = stoppedLimitOf(closest, workspace)
-    return stopped
-      ? m['dashboard.usage.youHaveUsedAll']({
-          plural: closest.plural,
-          renewal: period.renewal,
-          sooner: soonerOf(workspace, stopped),
-        })
-      : m['dashboard.usage.youHaveUsedAll2']({ plural: closest.plural, renewal: period.renewal })
-  }
+  if (closest.used >= closest.limit) return usedUpNoticeOf(closest, period, workspace)
   const share = Math.round(shareOf(closest) * DASHBOARD_PERCENT)
   const lead = m['dashboard.usage.youHaveUsedOf']({ share, plural: closest.plural })
-  const endsOn = Math.ceil(closest.limit / (closest.used / period.day))
-  if (endsOn > period.days) return lead
-  const early = period.days + 1 - endsOn
-  const when = namedDay(dayKey(dayAt(period.start) + (endsOn - 1) * DAY_MS))
-  return (early === 1 ? m['dashboard.usage.atThisPaceThey']({ lead, when, early }) : m['dashboard.usage.atThisPaceThey2']({ lead, when, early }))
+  const paced = paceNoticeOf(lead, closest.limit, closest.used, period)
+  const rate = chargedRateOf(closest, workspace)
+  return rate ? m['dashboard.usage.goesOnAfter']({ lead: paced, rate }) : paced
 }
 
 export const dashboardUsageViewOf = (
@@ -192,6 +252,7 @@ export const dashboardUsageViewOf = (
             ...spec,
             used,
             limit: limit?.limit ?? null,
+            goesOn: limitGoesOn(spec.id, workspace),
             format:
               spec.id === DASHBOARD_STORAGE_LIMIT_ID
                 ? (value: number) => dashboardLimitValue(spec.id, value)
@@ -296,10 +357,3 @@ export const invoiceRowOf = (invoice: DashboardApiInvoice): DashboardSettingsInv
     ? DASHBOARD_SETTINGS_INVOICE_STATUSES.PAID
     : DASHBOARD_SETTINGS_INVOICE_STATUSES.DUE,
 })
-
-export const planSummaryOf = (plan: DashboardApiPlan): string =>
-  DASHBOARD_PLAN_SUMMARY_IDS.map((id) => {
-    const limit = plan.limits[id]
-    const label = DASHBOARD_LIMIT_LABELS[id]?.()?.toLowerCase() ?? id
-    return `${limit === undefined ? DASHBOARD_UNLIMITED_WORD() : dashboardLimitValue(id, limit)} ${label}`
-  }).join(', ')

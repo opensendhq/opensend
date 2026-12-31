@@ -76,7 +76,8 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
   },
   [DASHBOARD_REFUSALS.WORKSPACE_PAID]: {
     kind: DASHBOARD_ERROR_CODES.CONFLICT,
-    message: 'This workspace is on a paid plan. Cancel the plan on the billing page, then close it.',
+    message:
+      'This workspace is on a paid plan. Cancel the plan on the billing page, and close the workspace once the paid period has ended.',
     messageKey: 'errors.dashboard.workspacePaid',
   },
   [DASHBOARD_REFUSALS.WORKSPACE_LIMIT]: {
@@ -98,7 +99,7 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
   [DASHBOARD_REFUSALS.EMAIL_LIMIT]: {
     kind: DASHBOARD_ERROR_CODES.LIMIT_REACHED,
     message:
-      'This is more email than the plan of this workspace has left this month. The count starts again on the first of the month, and a larger plan has more room now.',
+      'This is more email than the plan of this workspace has left this month. The count starts again on the first of the month, and a larger plan has more room now. If an invoice for extra emails is open, sending goes on once it is paid.',
     messageKey: 'errors.dashboard.emailLimit',
   },
   [DASHBOARD_REFUSALS.MEMBER_LIMIT]: {
@@ -216,8 +217,39 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
   },
   [DASHBOARD_REFUSALS.BILLING_UNREACHABLE]: {
     kind: DASHBOARD_ERROR_CODES.UNAVAILABLE,
-    message: 'The payment service did not answer. Nothing was charged, so it is safe to try again.',
+    message:
+      'The payment service did not answer. Nothing was changed or charged, so it is safe to try again.',
     messageKey: 'errors.dashboard.billingUnreachable',
+  },
+  [DASHBOARD_REFUSALS.PLAN_CURRENT]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'The workspace is on that plan already, so there is nothing to change.',
+    messageKey: 'errors.dashboard.planCurrent',
+  },
+  [DASHBOARD_REFUSALS.PLAN_OVERDUE]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'A payment of this workspace is still open. Pay it on the billing page first, then change the plan.',
+    messageKey: 'errors.dashboard.planOverdue',
+  },
+  [DASHBOARD_REFUSALS.PAYMENT_REFUSED]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'The payment did not go through, so nothing changed. Check the card on the billing page and try again.',
+    messageKey: 'errors.dashboard.paymentRefused',
+  },
+  [DASHBOARD_REFUSALS.AMOUNT_CHANGED]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'This costs more by now than the amount you were shown, so nothing was charged and nothing changed. Look at the new amount and confirm it.',
+    messageKey: 'errors.dashboard.amountChanged',
+  },
+  [DASHBOARD_REFUSALS.NOT_SUBSCRIBED]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'This workspace pays for no plan yet. Choose one first.',
+    messageKey: 'errors.dashboard.notSubscribed',
+  },
+  [DASHBOARD_REFUSALS.PLAN_UNSURE]: {
+    kind: DASHBOARD_ERROR_CODES.UNAVAILABLE,
+    message: 'The payment service did not answer, so it is not certain that the plan changed. Look at the billing page in a minute before you try again.',
+    messageKey: 'errors.dashboard.planUnsure',
   },
   [DASHBOARD_REFUSALS.ASK_OFF]: {
     kind: DASHBOARD_ERROR_CODES.CONFLICT,
@@ -603,7 +635,7 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
   [DASHBOARD_REFUSALS.ACCOUNT_PAID]: {
     kind: DASHBOARD_ERROR_CODES.CONFLICT,
     message:
-      'You own a workspace on a paid plan. Cancel the plan on its billing page before you delete the account.',
+      'You own a workspace on a paid plan. Cancel the plan on its billing page, and delete the account once the paid period has ended.',
     messageKey: 'errors.dashboard.accountPaid',
   },
   [DASHBOARD_REFUSALS.ACCOUNT_SERVER]: {

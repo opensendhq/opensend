@@ -51,7 +51,6 @@
       "dependencies": {
         "@hono/trpc-server": "0.4.2",
         "@openrouter/ai-sdk-provider": "3.1.0",
-        "@polar-sh/sdk": "1.7.0",
         "@react-email/body": "0.3.0",
         "@react-email/button": "0.2.1",
         "@react-email/code-block": "0.2.1",
@@ -80,6 +79,7 @@
         "marked": "7.0.4",
         "react": "19.3.1",
         "react-dom": "19.3.1",
+        "stripe": "23.4.0",
         "superjson": "2.2.7",
         "ua-parser-js": "1.0.42",
         "unpdf": "3.1.0",
@@ -650,8 +650,6 @@
     "@oxc-project/types": ["@oxc-project/types@0.161.0", "", {}, "sha512-9vJdwWhmlmA/bqykS4fdREI7aDvCjoYucXAB8ARsIZWFLx/1NeNXhTPgQab6ZuDp99exJXBlY1mY/oJf7rXYqg=="],
 
     "@phosphor-icons/react": ["@phosphor-icons/react@2.1.10", "", { "peerDependencies": { "react": "19.1.0", "react-dom": "19.1.0" } }, "sha512-vt8Tvq8GLjheAZZYa+YG/pW7HDbov8El/MANW8pOAz4eGxrwhnbfrQZq0Cp4q8zBEu8NIhHdnr+r8thnfRSNYA=="],
-
-    "@polar-sh/sdk": ["@polar-sh/sdk@1.7.0", "", { "peerDependencies": { "@aws-sdk/client-sts": "^3.1185.0", "@opentelemetry/api": "^1.9.1", "@opentelemetry/otlp-transformer": "^0.223.0", "@opentelemetry/resources": "^2.12.0", "@opentelemetry/sdk-metrics": "^2.12.0", "@opentelemetry/sdk-trace": "^2.12.0", "@vercel/oidc": "^5.0.1 || ^6.0.0", "google-auth-library": "^11.3.4", "ioredis": "^5.11.0" }, "optionalPeers": ["@aws-sdk/client-sts", "@opentelemetry/api", "@opentelemetry/otlp-transformer", "@opentelemetry/resources", "@opentelemetry/sdk-metrics", "@opentelemetry/sdk-trace", "@vercel/oidc", "google-auth-library", "ioredis"] }, "sha512-K/sBaPRIBMBppbGFXghkl5a2K6HBx7m6O26q3Fh9qqX/4+9BBnNH6DsE6DJIzVUwsXJNlsRpKKj9OYzeJQSP7g=="],
 
     "@poppinss/colors": ["@poppinss/colors@4.1.5", "", { "dependencies": { "kleur": "4.1.5" } }, "sha512-FvdDqtcRCtz6hThExcFOgW0cWX+xwSMWcRuQe5ZEb2m7cVQOAVZOIMt+/v9RxGiD9/OY16qJBXK4CVKWAPalBw=="],
 
@@ -1562,6 +1560,8 @@
     "string-width": ["string-width@8.3.0", "", { "dependencies": { "get-east-asian-width": "^1.5.0", "strip-ansi": "^7.1.2" } }, "sha512-ZbmZM0JCihQN91dWnxoipT2KOEyHqEyfRXUyjuRhW8b/xnqPDoq4gWEVApTVa9db2wN8mmoikgFBbjh71+cGeQ=="],
 
     "strip-ansi": ["strip-ansi@7.2.0", "", { "dependencies": { "ansi-regex": "^6.2.2" } }, "sha512-yDPMNjp4WyfYBkHnjIRLfca1i6KMyGCtsVgoKe/z1+6vukgaENdgGBZt+ZmKPc4gavvEZ5OgHfHdrazhgNyG7w=="],
+
+    "stripe": ["stripe@23.4.0", "", { "peerDependencies": { "@types/node": ">=20" }, "optionalPeers": ["@types/node"] }, "sha512-9TCSxe0M1pQheiq1CwF0at7AOLZn3FWQma5KOk3k239jNZRMbknTsMeNPQO2xCxXEzDAoYn9LNznScfroZq91A=="],
 
     "superjson": ["superjson@2.2.7", "", { "dependencies": { "copy-anything": "^4" } }, "sha512-QK/H+tosbovdRvIuGqcWn8g3IxPZY7B8ZPowCAmWsV8bPvCk+bGMlZt90C4AxZjnzMO2WBRDacr1+0i1AOy/5g=="],
 

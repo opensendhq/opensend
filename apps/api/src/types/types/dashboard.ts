@@ -23,6 +23,7 @@ import type {
   DashboardSandboxRunRow,
   DashboardServerRow,
   DashboardThrottleRow,
+  DashboardUsageReportRow,
   DashboardWebhookDeliveryRow,
   DashboardWebhookRow,
   DashboardWorkspaceOrderRow,
@@ -124,6 +125,7 @@ export type DashboardRows = {
   two_factors: DashboardTwoFactorRow
   workspace_orders: DashboardWorkspaceOrderRow
   notices: DashboardNoticeRow
+  usage_reports: DashboardUsageReportRow
   visits: DashboardVisitRow
   activity: DashboardActivityRow
   stored_files: DashboardStoredFileRow

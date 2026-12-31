@@ -106,7 +106,7 @@ bun scripts/comments/index.ts --check <files>
 - `docs/admin.md` - the admin: its two Workers, Cloudflare Access in front of them, its sign-in
   and who is an admin, its routes, what its API reads of the product and the rules a read
   follows, what it changes and the rules a change follows, the emails every workspace sent
-  (Sends), visits, a person's activity, a workspace's billing read from Polar, the panel and its
+  (Sends), visits, a person's activity, a workspace's billing read from Stripe, the panel and its
   pages, how a page is added, running it
   locally, its values,
   the split and smoke checks, and what the owner connects once
@@ -244,8 +244,9 @@ like in the prod, lets remove anything else for our running". So a sign-up, a se
 click and a change made on `localhost` are real, for real people. Three things keep it from doing
 more than production would: a dev start applies no migration (the deploy is the only thing that
 does), the dev scripts force `AUTH_DEV_CODES` off so no local page hands out a sign-in code, and
-the local values of envless carry production's `AUTH_SECRET`, `ADMIN_AUTH_SECRET` and
-`POLAR_SERVER`, so what is sealed or billed locally is what production can read. Only the
+the local values of envless carry production's `AUTH_SECRET` and `ADMIN_AUTH_SECRET`, so what is
+sealed locally is what production can read. A key of a Stripe sandbox is never the `local` value of
+`STRIPE_SECRET_KEY`: a test payment would put a real workspace on a paid plan. Only the
 addresses (`API_URL`, `APP_URL`, `COOKIE_DOMAIN` and the like) are local. Sign in with your own
 address: the code comes by mail. `test/one-environment.test.ts` holds the bindings and the dev
 scripts to this. A server of one's own (`apps/server`) keeps its own SQLite file: it is not our
@@ -255,7 +256,7 @@ environment. The values all come from envless (see Environment), so a dev start 
 A service the API talks to is switched on by giving its value in envless: `NEXTMAIL_API_KEY` with
 `MAIL_FROM` for sending, receiving, domains and emailed sign-in codes, `SUPPORT_EMAIL` for the
 address an answer to that mail goes to and the site's contact form writes to,
-`POLAR_ACCESS_TOKEN` for billing, `OPEN_ROUTER_API_KEY` for the assistant and everything else a
+`STRIPE_SECRET_KEY` with `STRIPE_WEBHOOK_SECRET` for billing, `OPEN_ROUTER_API_KEY` for the assistant and everything else a
 model does (the AI step of an automation, the agent of an inbox, `drafts.write`), the Google and GitHub
 client ids and secrets for those sign-ins, and `TURNSTILE_SITE_KEY` with `TURNSTILE_SECRET_KEY`
 for the bot check in front of the sign-in code and of the contact form. While a value is empty the product says that service is not
@@ -503,7 +504,9 @@ settings hold them (`docs/dashboard.md`, Hosting).
   list, `SITE_SENDING_WAYS`, which the menu, the footer and the self-host page are drawn from:
   a new way is added there and nowhere else, and it carries Soon until a published version of
   the server has it (`docs/dashboard.md`, The pages behind the menus)
-- **Billing**: Polar. **Assistant**, the AI step of an automation, the agent of an inbox and
+- **Billing**: Stripe, the owner's decision of 2026-12-30, for the plans by the month and by the year
+  and for each extra email past a plan's number (`docs/dashboard.md`, Billing). **Assistant**, the AI
+  step of an automation, the agent of an inbox and
   `drafts.write`: OpenRouter through the AI SDK
 - **Package Manager**: Bun (v1.3+)
 - **Build Tool**: Turbo
@@ -569,8 +572,9 @@ it covers commands, environment and architecture.
 4. After editing `packages/messages/messages/en.json`, compile it:
    `FORCE_COMPILE_MESSAGES=1 bun packages/messages/scripts/compile.ts`
 5. After changing a price in `DASHBOARD_PLANS`, run `bun run billing:sync` in
-   `apps/api`. It compares Polar's products with the object and changes nothing unless
-   it is given `--apply`
+   `apps/api`. It compares what Stripe holds with the object and changes nothing unless
+   it is given `--apply`, a price only with `--prices` too, and makes the webhook, whose secret turns
+   payments on, only with `--webhook` too
 6. After changing a template starter or one of its looks, run `bun run site:templates` in
    `apps/api`, then `bun run templates:shots` and `bun run prerender:paths` in `apps/web`.
    They rewrite what the public template pages show (`docs/dashboard.md`, The template gallery).
@@ -629,10 +633,10 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   or in a link parameter named like one, where the copy masks it. The owner asked for it on
   2026-12-13 (`docs/dashboard.md`, The product's own mail; `docs/admin.md`, Platform mail).
 - A service posts to us at `/webhooks/<service>` on the API, verified with a secret of its own:
-  `/webhooks/polar`, `/webhooks/nextmail`, `/webhooks/openemail` for a server of one's own, and
+  `/webhooks/stripe`, `/webhooks/nextmail`, `/webhooks/openemail` for a server of one's own, and
   every service that comes. The owner made it the rule
   on 2026-12-13 ("i would like to behave them like this in future where we add for each service"),
-  and the addresses Polar and the platform had before still answer (`docs/dashboard.md`, Where
+  and the address the platform had before still answers (`docs/dashboard.md`, Where
   services post to us).
 - The product's own mail has one look, the platform's, and it is built once. A letter is data (a
   title, lines, a code or an action, notes) in `constants/dashboard-system-mail.ts`, or in
@@ -652,9 +656,10 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   table, a page, a calculator or a sentence that needs one reads it from there, through the
   helpers in that file, and a workspace's limits are read from it by plan id on every request.
   Adding a plan or changing a number is the owner's decision, never a proposal. After a change,
-  `bun run billing:sync` in `apps/api` says what Polar still holds (`docs/dashboard.md`, Billing).
-  A plan has one price: since the owner's decision of 2026-12-22 nothing is charged past it,
-  sending stops at its limit, and a person switches to the next plan.
+  `bun run billing:sync` in `apps/api` says what Stripe still holds (`docs/dashboard.md`, Billing).
+  Past the number of a paid plan sending goes on, and each email more is charged at the price the plan
+  names for 1,000 (`extraEmailCents`), the owner's decision of 2026-12-30. Only the free plan stops at
+  its limit. A person switches a plan, never the product.
   One plan is not in that table: `self_hosted`, which a workspace gets on a server of one's own.
   It has the limits that server's owner set and none where he set none, and it is never sold
   (the owner's decision of 2026-11-29). Its limits are read from the server's settings each time
@@ -845,7 +850,7 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
 - Every read polls. A screen asks again on a timer, shows its loader only before its first
   answer, and a poll replaces the data in place: the page of the table that is open, with its
   search and filters, and a form keeps what was typed. A poll that fails keeps what is shown. In
-  the admin a read asks again every 15 seconds, or 60 if it counts every row or asks Polar
+  the admin a read asks again every 15 seconds, or 60 if it counts every row or asks Stripe
   (`adminQueryClient`, `docs/admin.md`, Adding a page). In the dashboard each screen polls at its
   pace in `DASHBOARD_LIVE_MS`, templates, billing and the account included, and only a template
   open in the editor is left alone, so a poll never replaces a draft (`docs/dashboard.md`). The owner made it a rule on 2026-12-12 ("gets does polling ... this is a
@@ -1783,7 +1788,9 @@ which a person sees, accepts or turns down the invitations sent to them, since a
 workspace and is invited to none, for `account.edit` and `account.verify`, which move the person to
 another sign-in address, for `account.remove`, which deletes them, and for `members.inspect` and
 `members.edit`, which read and change the emails about the plan a person gets from a workspace,
-since a key gets none. `domains.claim` finishes a DNS connection with the code the provider sent the
+since a key gets none. `billing.inspect` and `billing.edit`, which say what a move to another plan
+costs and make it, answer a signed-in person too: the card of the workspace is charged, and neither a
+leaked key nor a model may spend. `domains.claim` finishes a DNS connection with the code the provider sent the
 person's browser back with, which no program has. `server.inspect`, which says how a server of one's own sends, answers
 keys since 2026-12-15, with the minor version of every SDK that day (`docs/dashboard.md`, On a
 server of one's own): only the owner of the server, signed in, is told how many domains it

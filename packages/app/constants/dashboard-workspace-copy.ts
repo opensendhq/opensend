@@ -122,7 +122,25 @@ export const dashboardPlanGateTitle = (name: string): string =>
 export const DASHBOARD_PLAN_GATE_DESCRIPTION = (): string =>
   m['dashboard.workspaceCopy.planGateDescription']()
 
+export const dashboardPlanGateHoldTitle = (name: string): string =>
+  m['dashboard.workspaceCopy.planGateHoldTitle']({ name })
+
+export const dashboardPlanGateHoldDescription = (plan: string): string =>
+  m['dashboard.workspaceCopy.planGateHoldDescription']({ plan })
+
+export const DASHBOARD_PLAN_GATE_HOLD_ACTION = (): string =>
+  m['dashboard.workspaceCopy.planGateHoldAction']()
+
 export const DASHBOARD_PLAN_GATE_WAIT = (): string => m['dashboard.workspaceCopy.planGateWait']()
+
+export const dashboardPlanGateOwesTitle = (name: string): string =>
+  m['dashboard.workspaceCopy.planGateOwesTitle']({ name })
+
+export const DASHBOARD_PLAN_GATE_OWES_DESCRIPTION = (): string =>
+  m['dashboard.workspaceCopy.planGateOwesDescription']()
+
+export const DASHBOARD_PLAN_GATE_OWES_WAIT = (): string =>
+  m['dashboard.workspaceCopy.planGateOwesWait']()
 
 export const DASHBOARD_PLAN_GATE_MEMBER = (): string =>
   m['dashboard.workspaceCopy.planGateMember']()

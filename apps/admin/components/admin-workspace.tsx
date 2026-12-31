@@ -72,6 +72,9 @@ export function AdminWorkspace() {
             {data.plan.held ? (
               <Badge variant="danger">{m['admin.workspace.held']()}</Badge>
             ) : null}
+            {data.plan.owes ? (
+              <Badge variant="warning">{m['admin.workspace.owes']()}</Badge>
+            ) : null}
             {data.plan.cancelsAt ? (
               <Badge variant="warning">{m['admin.workspace.ending']()}</Badge>
             ) : null}

@@ -454,7 +454,9 @@ export const DOCS_INDEX: DashboardDocsIndex = {
         "members.remove",
         "workspace.close",
         "workspace.edit",
-        "server.update"
+        "server.update",
+        "billing.inspect",
+        "billing.edit"
       ]
     },
     {
@@ -774,7 +776,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "code": "workspace_paid",
       "status": 409,
       "type": "conflict_error",
-      "message": "This workspace is on a paid plan. Cancel the plan on the billing page, then close it."
+      "message": "This workspace is on a paid plan. Cancel the plan on the billing page, and close the workspace once the paid period has ended."
     },
     {
       "code": "workspace_limit",
@@ -906,7 +908,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "code": "email_limit",
       "status": 403,
       "type": "permission_error",
-      "message": "This is more email than the plan of this workspace has left this month. The count starts again on the first of the month, and a larger plan has more room now."
+      "message": "This is more email than the plan of this workspace has left this month. The count starts again on the first of the month, and a larger plan has more room now. If an invoice for extra emails is open, sending goes on once it is paid."
     },
     {
       "code": "broadcast_empty",
@@ -933,10 +935,46 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "message": "That plan cannot be bought here."
     },
     {
+      "code": "plan_current",
+      "status": 409,
+      "type": "conflict_error",
+      "message": "The workspace is on that plan already, so there is nothing to change."
+    },
+    {
+      "code": "plan_overdue",
+      "status": 409,
+      "type": "conflict_error",
+      "message": "A payment of this workspace is still open. Pay it on the billing page first, then change the plan."
+    },
+    {
+      "code": "payment_refused",
+      "status": 409,
+      "type": "conflict_error",
+      "message": "The payment did not go through, so nothing changed. Check the card on the billing page and try again."
+    },
+    {
+      "code": "amount_changed",
+      "status": 409,
+      "type": "conflict_error",
+      "message": "This costs more by now than the amount you were shown, so nothing was charged and nothing changed. Look at the new amount and confirm it."
+    },
+    {
+      "code": "not_subscribed",
+      "status": 409,
+      "type": "conflict_error",
+      "message": "This workspace pays for no plan yet. Choose one first."
+    },
+    {
+      "code": "plan_unsure",
+      "status": 503,
+      "type": "api_error",
+      "message": "The payment service did not answer, so it is not certain that the plan changed. Look at the billing page in a minute before you try again."
+    },
+    {
       "code": "billing_unreachable",
       "status": 503,
       "type": "api_error",
-      "message": "The payment service did not answer. Nothing was charged, so it is safe to try again."
+      "message": "The payment service did not answer. Nothing was changed or charged, so it is safe to try again."
     },
     {
       "code": "ask_off",
@@ -1374,7 +1412,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "code": "account_paid",
       "status": 409,
       "type": "conflict_error",
-      "message": "You own a workspace on a paid plan. Cancel the plan on its billing page before you delete the account."
+      "message": "You own a workspace on a paid plan. Cancel the plan on its billing page, and delete the account once the paid period has ended."
     },
     {
       "code": "account_server",

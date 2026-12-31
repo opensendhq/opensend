@@ -24,6 +24,7 @@ import type {
   DashboardBillingInterval,
   DashboardBotCheckOutcome,
   DashboardPlanId,
+  DashboardPlanStart,
   DashboardPlatformLinkState,
   DashboardRefusal,
   DashboardRegion,
@@ -142,6 +143,7 @@ export interface DashboardEmailRow extends DashboardRow, DashboardEmailExtras {
   broadcastId: string | null
   providerId: string | null
   events: DashboardEmailEventRow[]
+  countsLater?: boolean
 }
 
 export interface DashboardEmailFile {
@@ -579,6 +581,7 @@ export interface DashboardPlanRow {
   cancelsAt?: number | null
   next?: DashboardPlanNext | null
   held?: string | null
+  owes?: boolean
   subscriptionId?: string
   toldAt?: number
 }
@@ -610,6 +613,7 @@ export interface DashboardPlanPrices {
 
 export interface DashboardPlanOffer extends DashboardPlan, DashboardPlanPrices {
   id: DashboardPlanId
+  extraEmailCents: number | null
   aiPerDay: number
   aiStepsPerDay: number
 }
@@ -633,13 +637,15 @@ export interface DashboardBillingOrder {
 export interface DashboardBillingChange {
   workspaceId: string
   subscriptionId?: string
+  customerId?: string
   toldAt?: number
-  planId: DashboardPlanId | null
+  planId: DashboardPlanId
   interval: DashboardBillingInterval
   active: boolean
   ended?: boolean
   overdue?: boolean
-  cancels?: boolean
+  owes?: boolean
+  cancelsAt?: number | null
   next?: DashboardPlanNext | null
   renewsAt: number | null
   order?: DashboardBillingOrder
@@ -648,23 +654,70 @@ export interface DashboardBillingChange {
 export interface DashboardBillingReading {
   verified: boolean
   change: DashboardBillingChange | null
+  tend?: () => Promise<void>
+}
+
+export interface DashboardCustomerRequest {
+  workspaceId: string
+  email: string
+  name: string
+  known?: string
 }
 
 export interface DashboardCheckoutRequest {
   workspaceId: string
+  customerId: string
   planId: DashboardPlanId
   interval: DashboardBillingInterval
-  email: string
-  name: string
   returnUrl: string
+  backUrl: string
   order?: DashboardBillingOrder
 }
 
+export interface DashboardPlanMoveRequest {
+  customerId: string
+  subscriptionId: string
+  planId: DashboardPlanId
+  interval: DashboardBillingInterval
+}
+
+export interface DashboardPlanMove {
+  starts: DashboardPlanStart
+  startsAt: number
+  dueCents: number
+  creditCents: number
+  currency: string
+}
+
+export interface DashboardPlanMoving {
+  billing: DashboardBillingPort
+  request: DashboardPlanMoveRequest
+}
+
+export interface DashboardUsageTold {
+  id: string
+  customerId: string
+  at: number
+  count: number
+}
+
+export interface DashboardCustomerLeaving {
+  customerId: string
+  reports: DashboardUsageTold[]
+  lately: boolean
+}
+
 export interface DashboardBillingPort {
-  sold: (planId: DashboardPlanId, interval?: DashboardBillingInterval) => boolean
-  checkout: (request: DashboardCheckoutRequest) => Promise<string>
-  portal: (workspaceId: string, returnUrl: string) => Promise<string>
-  invoices: (workspaceId: string) => Promise<DashboardInvoice[]>
+  sold: (planId: DashboardPlanId) => boolean
+  customer: (request: DashboardCustomerRequest) => Promise<string>
+  mailTo: (customerId: string, email: string) => Promise<void>
+  checkout: (request: DashboardCheckoutRequest) => Promise<string | null>
+  portal: (customerId: string, returnUrl: string) => Promise<string>
+  invoices: (customerId: string) => Promise<DashboardInvoice[]>
+  preview: (request: DashboardPlanMoveRequest) => Promise<DashboardPlanMove>
+  move: (request: DashboardPlanMoveRequest, shownCents: number | null) => Promise<DashboardPlanMove>
+  report: (usage: DashboardUsageTold) => Promise<void>
+  forget: (leaving: DashboardCustomerLeaving) => Promise<boolean>
   read: (raw: string, headers: Headers) => Promise<DashboardBillingReading>
 }
 
@@ -681,6 +734,16 @@ export interface DashboardWorkspaceRow extends DashboardRow {
   hostImages: boolean
   imageSweep?: string
   requireTwoFactor: boolean
+  customerId?: string
+}
+
+export interface DashboardUsageReportRow extends DashboardRow {
+  customerId: string
+  count: number
+  until: number | null
+  dueAt: number | null
+  tries: number
+  lost?: boolean
 }
 
 export interface DashboardMemberNotices {
@@ -1083,6 +1146,7 @@ export interface DashboardWorkspaceOrderRow extends DashboardRow {
   image: string | null
   planId: DashboardPlanId
   interval: DashboardBillingInterval
+  customerId?: string
 }
 
 export interface DashboardOpenedWorkspace {
@@ -1534,16 +1598,10 @@ export interface DashboardEnv {
   OPEN_ROUTER_API_KEY?: string
   OPEN_ROUTER_API_URL?: string
   AI_CHAT_MODEL?: string
-  POLAR_ACCESS_TOKEN?: string
-  POLAR_SERVER?: string
-  POLAR_WEBHOOK_SECRET?: string
+  STRIPE_SECRET_KEY?: string
+  STRIPE_WEBHOOK_SECRET?: string
+  STRIPE_TAX?: string
   NEXTMAIL_WEBHOOK_SECRET?: string
-  POLAR_STARTER_PRODUCT_ID?: string
-  POLAR_STARTER_YEARLY_PRODUCT_ID?: string
-  POLAR_PRO_PRODUCT_ID?: string
-  POLAR_BUSINESS_PRODUCT_ID?: string
-  POLAR_PRO_YEARLY_PRODUCT_ID?: string
-  POLAR_BUSINESS_YEARLY_PRODUCT_ID?: string
   NEXTMAIL_API_KEY?: string
   NEXTMAIL_API_URL?: string
   PLATFORM_TENANCY?: string

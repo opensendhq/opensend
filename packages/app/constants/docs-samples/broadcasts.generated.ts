@@ -72,7 +72,7 @@ export const DOCS_SAMPLE_BROADCASTS_EDIT: DashboardDocsSample = {
 export const DOCS_SAMPLE_BROADCASTS_SEND: DashboardDocsSample = {
   "name": "broadcasts.send",
   "title": "Send broadcast",
-  "description": "Sends a broadcast now, or at `scheduledAt`, to everyone subscribed to its audience. It is refused without a subject or a message, with a sender not on a verified domain, when nobody is subscribed, or when the emails the plan has left this month do not cover the audience. Sending a scheduled one again replaces its time, and deleting a broadcast is the only way to stop it.",
+  "description": "Sends a broadcast now, or at `scheduledAt`, to everyone subscribed to its audience. It is refused without a subject or a message, with a sender not on a verified domain, when nobody is subscribed, or when the plan stops at its limit and has too few emails left this month. A paid plan charges for the ones past it. Sending a scheduled one again replaces its time, and deleting a broadcast is the only way to stop it.",
   "verb": "POST",
   "path": "/v1/broadcasts/{id}/send",
   "effect": "send",

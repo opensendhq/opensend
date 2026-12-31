@@ -1439,6 +1439,7 @@ export const DOCS_METHODS_DOMAINS: DashboardDocsMethod[] = [
           "webhook_delivery",
           "contact",
           "plan",
+          "plan_change",
           "checkout",
           "invoice",
           "ask_answer",

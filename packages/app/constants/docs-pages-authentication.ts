@@ -91,7 +91,7 @@ export const DOCS_PAGE_AUTHENTICATION: DocsPage = {
           '`viewer`: reads everything and changes nothing.',
         ),
         docsNote(
-          'A few methods answer a signed-in person only, and refuse every key: making another workspace and closing one, changing your own name, picture and sign-in address, deleting your account, changing the settings of a server of your own, the two-factor rule of a workspace, which emails about the plan you get, finishing a DNS connection, and the kept chats of the assistant. Their pages in the reference say so.',
+          'A few methods answer a signed-in person only, and refuse every key: making another workspace and closing one, changing the plan of a workspace that pays, changing your own name, picture and sign-in address, deleting your account, changing the settings of a server of your own, the two-factor rule of a workspace, which emails about the plan you get, finishing a DNS connection, and the kept chats of the assistant. Their pages in the reference say so.',
         ),
         docsTextOf(
           () => `People join by invitation, and teammates come with a paid plan. The free plan is for you alone: its Team tab shows ${DASHBOARD_TEAM_SEE_PLANS()} where ${DASHBOARD_TEAM_INVITE()} would be. Choose a step to see its screen.`,
@@ -122,7 +122,7 @@ export const DOCS_PAGE_AUTHENTICATION: DocsPage = {
           'A person who is taken out loses access with their next request, and the programs they signed in are signed out. So are the programs of a person whose new role cannot make keys. An API key they made by hand acts for the workspace and keeps working, so revoke it yourself.',
         ),
         docsText(
-          'An invitation needs a free seat on the plan. With none, and the free plan never has one, `members.invite` answers `403` with the code `member_limit`. The owner and the admins are emailed when an invitation takes the last seat. When a paid plan is over for good, cancelled or left unpaid, the teammates of the workspace and its open invitations are removed, and its owner stays. A renewal that failed and is still being retried removes nobody.',
+          'An invitation needs a free seat on the plan. With none, and the free plan never has one, `members.invite` answers `403` with the code `member_limit`. When a paid plan is over for good, cancelled or left unpaid, the teammates of the workspace and its open invitations are removed, and its owner stays. A renewal that failed and is still being retried removes nobody.',
         ),
       ],
     },

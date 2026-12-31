@@ -393,6 +393,10 @@ export const DASHBOARD_DOCS_METHODS_NAME: string = 'DOCS_METHODS'
 
 export const DASHBOARD_DOCS_SAMPLE_NAME: string = 'DOCS_SAMPLE'
 
+export const DASHBOARD_DOCS_HOSTED_SAMPLE_NAME: string = 'DOCS_HOSTED_SAMPLE'
+
+export const DASHBOARD_DOCS_HOSTED_SAMPLES: string = 'hosted'
+
 export const DASHBOARD_DOCS_METHOD_TYPE_LINE: string =
   "import type { DashboardDocsMethod } from '@repo/api/types/interfaces/dashboard-docs'"
 

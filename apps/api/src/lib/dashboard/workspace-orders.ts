@@ -1,6 +1,6 @@
 import { DASHBOARD_LOG_SCOPE, DASHBOARD_ORDER_USER_FIELD } from '#api/constants/dashboard'
 import { DASHBOARD_PLANS } from '#api/constants/dashboard-plans'
-import { DASHBOARD_COLLECTIONS } from '#api/constants/dashboard-sets'
+import { DASHBOARD_COLLECTIONS, DASHBOARD_MEMBER_ROLES } from '#api/constants/dashboard-sets'
 import { changeBilling } from '#api/lib/dashboard/billing'
 import { limitWaitsWoken } from '#api/lib/dashboard/limit-waits'
 import { billingNoticed } from '#api/lib/dashboard/notices'
@@ -54,13 +54,17 @@ const lateOrderOf = async (
   change: DashboardBillingChange,
 ): Promise<DashboardWorkspaceOrderRow | null> => {
   const asked = change.order
-  if (!asked || !change.planId) return null
-  const known = await store.get(
-    DASHBOARD_COLLECTIONS.WORKSPACES,
-    change.workspaceId,
-    change.workspaceId,
-  )
-  if (known) return null
+  if (!asked) return null
+  const [known, owners] = await Promise.all([
+    store.get(DASHBOARD_COLLECTIONS.WORKSPACES, change.workspaceId, change.workspaceId),
+    store.rows(DASHBOARD_COLLECTIONS.MEMBERS, {
+      workspaceId: change.workspaceId,
+      filters: { role: DASHBOARD_MEMBER_ROLES.OWNER },
+      limit: 1,
+      offset: 0,
+    }),
+  ])
+  if (known && owners.length > 0) return null
   const [member] = await membershipsOf(store, asked.userId)
   if (!member) {
     log.warn('billing_order_orphaned', { workspaceId: change.workspaceId })
@@ -89,7 +93,7 @@ export const openOrderedWorkspace = async (
   ports: DashboardPorts,
   change: DashboardBillingChange,
 ): Promise<boolean> => {
-  if (!change.active || !change.planId) return false
+  if (!change.active) return false
   const stored = await store.get(
     DASHBOARD_COLLECTIONS.WORKSPACE_ORDERS,
     change.workspaceId,
@@ -130,6 +134,15 @@ export const openOrderedWorkspace = async (
   return true
 }
 
+const strayPaymentTold = async (
+  store: DashboardStore,
+  { workspaceId, subscriptionId, active }: DashboardBillingChange,
+): Promise<void> => {
+  if (!active) return
+  if (await store.get(DASHBOARD_COLLECTIONS.WORKSPACES, workspaceId, workspaceId)) return
+  log.error('billing_workspace_gone', { workspaceId, subscriptionId })
+}
+
 export const settleBillingChange = async (
   store: DashboardStore,
   ports: DashboardPorts,
@@ -137,9 +150,15 @@ export const settleBillingChange = async (
 ): Promise<boolean> => {
   const opened = await openOrderedWorkspace(store, ports, change)
   const outcome = await changeBilling(store, ports.now(), change)
-  if (!outcome) return opened
+  if (!outcome) {
+    await strayPaymentTold(store, change)
+    return opened
+  }
   await billingNoticed(store, ports, outcome, opened)
-  if (outcome.plan.id !== outcome.workspace.plan.id) {
+  const { plan: before } = outcome.workspace
+  const roomier =
+    outcome.plan.id !== before.id || Boolean(outcome.plan.owes) !== Boolean(before.owes)
+  if (roomier) {
     await limitWaitsWoken(store, ports.now(), change.workspaceId)
   }
   return true

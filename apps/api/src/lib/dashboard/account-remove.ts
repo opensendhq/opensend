@@ -33,7 +33,12 @@ import { serverRowOf } from '#api/lib/dashboard/server'
 import { systemBrandOf, systemLetterBody } from '#api/lib/dashboard/system-mail'
 import { forgetSystemMail } from '#api/lib/dashboard/system-mail-log'
 import { threadsReleased } from '#api/lib/dashboard/thread-release'
-import { wipeWorkspace, workspacePaid } from '#api/lib/dashboard/workspace-close'
+import {
+  customerForgotten,
+  wipeWorkspace,
+  workspacePaid,
+} from '#api/lib/dashboard/workspace-close'
+import { orderOf } from '#api/lib/dashboard/workspace-orders'
 import type {
   DashboardContext,
   DashboardPorts,
@@ -118,7 +123,12 @@ export const removeAccount = async (
   if (ports.selfHosted && (await serverRowOf(store, ports)).ownerUserId === userId) {
     throw refused(DASHBOARD_REFUSALS.ACCOUNT_SERVER)
   }
-  const closing = await ownedAlone(context, userId)
+  const [closing, order] = await Promise.all([ownedAlone(context, userId), orderOf(store, userId)])
+  for (const closed of [...closing, ...(order ? [order] : [])]) {
+    if (!(await customerForgotten(context, closed))) {
+      throw refused(DASHBOARD_REFUSALS.ACCOUNT_PAID)
+    }
+  }
   for (const workspace of closing) await wipeWorkspace(asOwnerOf(context, workspace.id), workspace)
   await Promise.all([
     placesLeft(store, ports, userId),

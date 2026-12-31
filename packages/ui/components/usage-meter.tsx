@@ -6,12 +6,20 @@ import { cn } from '#ui/lib/utils'
 import type { UsageMeterProps } from '#ui/types/interfaces/shell'
 import { getLocale } from '@repo/messages/paraglide/runtime'
 
-export function UsageMeter({ label, used, limit, caption, format, className }: UsageMeterProps) {
+export function UsageMeter({
+  label,
+  used,
+  limit,
+  goesOn = false,
+  caption,
+  format,
+  className,
+}: UsageMeterProps) {
   const locale = getLocale()
   const show = format ?? ((value: number) => value.toLocaleString(locale))
   const share = limit ? used / limit : 0
   const tone =
-    share >= 1
+    share >= 1 && !goesOn
       ? PROGRESS_TONES.ERROR
       : share >= USAGE_WARN_SHARE
         ? PROGRESS_TONES.WARN

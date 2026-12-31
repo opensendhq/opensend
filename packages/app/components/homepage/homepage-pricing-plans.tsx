@@ -22,9 +22,11 @@ import { Button } from '@repo/ui/components/button'
 import { Link } from 'react-router'
 
 export function HomepagePricingPlans({ interval, emails }: HomepagePricingPlansProps) {
-  const fitting = dashboardPlanFor(emails)
+  const fitting = dashboardPlanFor(emails, interval)
   const estimates = DASHBOARD_PLAN_ORDER.flatMap((id) =>
-    HOMEPAGE_PRICING_VOLUMES.map((volume) => homepagePlanEstimate(DASHBOARD_PLANS[id], volume)),
+    HOMEPAGE_PRICING_VOLUMES.map((volume) =>
+      homepagePlanEstimate(DASHBOARD_PLANS[id], interval, volume),
+    ),
   )
 
   return (
@@ -40,7 +42,7 @@ export function HomepagePricingPlans({ interval, emails }: HomepagePricingPlansP
               name={plan.name}
               price={homepageMoney(dashboardPlanPriceCents(plan, interval))}
               caption={homepagePlanCaption(plan, interval)}
-              estimate={homepagePlanEstimate(plan, emails)}
+              estimate={homepagePlanEstimate(plan, interval, emails)}
               estimates={estimates}
               lines={homepagePlanCardLines(plan)}
               tag={m['homepage.pricing.fit']()}

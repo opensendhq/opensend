@@ -26,6 +26,7 @@ import {
   ADMIN_SYSTEM_MAIL_EVENT_STATUSES,
   ADMIN_SYSTEM_MAIL_STATUS_LOOKS,
   ADMIN_SYSTEM_MAIL_VIA_LABELS,
+  ADMIN_USAGE_STATE_LOOKS,
 } from '@/constants/admin-labels'
 import { ADMIN_NO_KINDS } from '@/constants/admin-data'
 import {
@@ -61,6 +62,7 @@ import type {
   AdminSystemMailEventItem,
   AdminSystemMailItem,
   AdminSystemMailLinkItem,
+  AdminUsageItem,
   AdminUserItem,
   AdminVisitAccountItem,
   AdminVisitItem,
@@ -69,11 +71,12 @@ import type {
 import { ADMIN_NO_SOURCE, ADMIN_UNKNOWN } from '@repo/api/constants/admin-contract'
 import { DASHBOARD_MODES } from '@repo/api/constants/dashboard-sets'
 import { DASHBOARD_UNPAID_PLAN } from '@repo/api/constants/dashboard-defaults'
-import { dashboardPlanOffer } from '@repo/api/constants/dashboard-plans'
+import { DASHBOARD_SENDING_LIMITS, dashboardPlanOffer } from '@repo/api/constants/dashboard-plans'
 import type {
   AdminActivityRow,
   AdminBillingOrder,
   AdminBillingSubscription,
+  AdminBillingUsage,
   AdminChange,
   AdminChangeField,
   AdminDomainEvent,
@@ -95,6 +98,7 @@ import type {
   AdminVisitRow,
   AdminWorkspaceDomain,
   AdminWorkspaceMember,
+  AdminWorkspacePlan,
   AdminWorkspaceRow,
 } from '@repo/api/types/interfaces/admin-contract'
 import { m } from '@repo/messages/paraglide/messages'
@@ -111,6 +115,11 @@ export const adminPlanBadge = (id: string | null): BadgeProps['variant'] => {
   if ((dashboardPlanOffer(id ?? '')?.priceCents ?? 0) > 0) return 'success'
   return id === DASHBOARD_UNPAID_PLAN.id ? 'warning' : 'neutral'
 }
+
+export const adminUsageGoesOn = (plan: AdminWorkspacePlan, limitId: string): boolean =>
+  !plan.owes &&
+  (dashboardPlanOffer(plan.id)?.extraEmailCents ?? null) !== null &&
+  DASHBOARD_SENDING_LIMITS.some((id) => id === limitId)
 
 export const adminUserItem = (row: AdminUserRow): AdminUserItem => ({
   id: row.id,
@@ -432,10 +441,9 @@ export const adminOrderItem = (row: AdminBillingOrder): AdminOrderItem => {
 
 const subscriptionEnds = (row: AdminBillingSubscription): string => {
   if (row.endedAt) return m['admin.billing.endedOn']({ day: adminDay(row.endedAt) })
-  if (row.cancelAtPeriodEnd || row.endsAt) {
-    return m['admin.billing.endsOn']({ day: adminDay(row.endsAt ?? row.periodEnd) })
-  }
-  return m['admin.billing.renews']()
+  return row.endsAt
+    ? m['admin.billing.endsOn']({ day: adminDay(row.endsAt) })
+    : m['admin.billing.renews']()
 }
 
 export const adminSubscriptionItem = (row: AdminBillingSubscription): AdminSubscriptionItem => {
@@ -450,6 +458,17 @@ export const adminSubscriptionItem = (row: AdminBillingSubscription): AdminSubsc
     started: adminDay(row.startedAt),
     periodEnd: adminDay(row.periodEnd),
     ends: subscriptionEnds(row),
+    state: look.label(),
+    stateBadge: look.badge,
+  }
+}
+
+export const adminUsageItem = (row: AdminBillingUsage): AdminUsageItem => {
+  const look = ADMIN_USAGE_STATE_LOOKS[row.state]
+  return {
+    id: row.id,
+    at: adminMoment(row.at),
+    emails: adminCount(row.emails),
     state: look.label(),
     stateBadge: look.badge,
   }

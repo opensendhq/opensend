@@ -4,7 +4,7 @@ import {
   DASHBOARD_WORKSPACE_PLAN_LABEL,
   DASHBOARD_WORKSPACE_PLAN_UNSOLD,
 } from '@/constants/dashboard-workspace-copy'
-import { planPriceOf, planSoldBy, planSummaryOf } from '@/lib/dashboard-usage'
+import { planPriceOf, planSoldBy, planSummaryOf } from '@/lib/dashboard-prices'
 import type { DashboardWorkspacePlanProps } from '@/types/interfaces/dashboard-workspace'
 import { Info, Warning } from '@phosphor-icons/react'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'

@@ -24,6 +24,7 @@ import {
   DASHBOARD_DOCS_BACKFILL_STEPS,
   DASHBOARD_DOCS_BACKFILL_TRIGGER,
   DASHBOARD_DOCS_CHECKOUT_URL,
+  DASHBOARD_DOCS_CUSTOMER_ID,
   DASHBOARD_DOCS_DESIGNED,
   DASHBOARD_DOCS_DESIGNED_BROADCAST,
   DASHBOARD_DOCS_DESIGNED_CALLS,
@@ -45,6 +46,7 @@ import {
   DASHBOARD_DOCS_FREE_PLAN_CALLS,
   DASHBOARD_DOCS_HASH_MULTIPLIER,
   DASHBOARD_DOCS_HOOK_STATUS,
+  DASHBOARD_DOCS_HOSTED_LIMITS,
   DASHBOARD_DOCS_ID_PAD,
   DASHBOARD_DOCS_ID_SHAPE,
   DASHBOARD_DOCS_IMPORT_DONE_CALLS,
@@ -55,6 +57,10 @@ import {
   DASHBOARD_DOCS_INVITATION,
   DASHBOARD_DOCS_INVITED_CALLS,
   DASHBOARD_DOCS_INVOICES,
+  DASHBOARD_DOCS_PAID_PLAN,
+  DASHBOARD_DOCS_PAID_USAGE,
+  DASHBOARD_DOCS_PAYING_CALLS,
+  DASHBOARD_DOCS_PLAN_MOVE,
   DASHBOARD_DOCS_KEY_STEP,
   DASHBOARD_DOCS_LETTER,
   DASHBOARD_DOCS_NAME_SEPARATOR,
@@ -101,7 +107,7 @@ import {
   DASHBOARD_SIGN_UPS,
 } from '#api/constants/dashboard-sets'
 import { fillPath } from '#api/constants/paths'
-import { polarBilling } from '#api/lib/dashboard/billing-polar'
+import { stripeBilling } from '#api/lib/dashboard/billing-stripe'
 import { broadcastsUpdate } from '#api/lib/dashboard/broadcasts'
 import { domainsVerify } from '#api/lib/dashboard/domains'
 import { memoryFiles } from '#api/lib/dashboard/files'
@@ -109,6 +115,7 @@ import { advanceImports } from '#api/lib/dashboard/import-run'
 import { importsCreate } from '#api/lib/dashboard/imports'
 import { DASHBOARD_PLATFORM_EVENTS } from '#api/constants/dashboard-platform'
 import { runDashboardMethod } from '#api/lib/dashboard/method'
+import { dashboardSelfHostedPlan } from '#api/constants/dashboard-plans'
 import { dashboardPlatform } from '#api/lib/dashboard/platform'
 import { dashboardPorts, platformPortsOf, vaultOf } from '#api/lib/dashboard/ports'
 import { signedWith } from '#api/lib/dashboard/seal'
@@ -127,6 +134,7 @@ import type {
   DashboardPorts,
   DashboardSeed,
   DashboardStore,
+  DashboardWorkspaceRow,
 } from '#api/types/interfaces/dashboard'
 import type {
   DashboardDocsClient,
@@ -335,7 +343,7 @@ export const docsWorld = async (
     fetcher: platform.fetcher,
     maxRetries: 0,
   })
-  const billing = polarBilling(DASHBOARD_DOCS_ENV)
+  const billing = stripeBilling(DASHBOARD_DOCS_ENV)
   const ports: DashboardPorts = {
     ...base,
     ...platformPortsOf(link, DASHBOARD_DOCS_ENV),
@@ -344,9 +352,13 @@ export const docsWorld = async (
     sign: (value) => signedWith(DASHBOARD_DOCS_ENV.AUTH_SECRET ?? '', value),
     billing: billing && {
       ...billing,
+      customer: () => Promise.resolve(DASHBOARD_DOCS_CUSTOMER_ID),
+      mailTo: () => Promise.resolve(),
       checkout: (request) => Promise.resolve(`${DASHBOARD_DOCS_CHECKOUT_URL}${request.planId}`),
       portal: () => Promise.resolve(DASHBOARD_DOCS_PORTAL_URL),
       invoices: () => Promise.resolve(DASHBOARD_DOCS_INVOICES),
+      preview: () => Promise.resolve(DASHBOARD_DOCS_PLAN_MOVE),
+      move: () => Promise.resolve(DASHBOARD_DOCS_PLAN_MOVE),
     },
     model: () => Promise.resolve(model),
   }
@@ -422,18 +434,31 @@ const aloneIn = async (store: DashboardStore): Promise<void> => {
   }
 }
 
-const onFreePlan = async (store: DashboardStore): Promise<void> => {
+const workspaceChanged = async (
+  store: DashboardStore,
+  changed: (workspace: DashboardWorkspaceRow) => Partial<DashboardWorkspaceRow>,
+): Promise<void> => {
   const workspace = await store.get(
     DASHBOARD_COLLECTIONS.WORKSPACES,
     DASHBOARD_DEMO_WORKSPACE_ID,
     DASHBOARD_DEMO_WORKSPACE_ID,
   )
   if (!workspace) return
-  await store.put(DASHBOARD_COLLECTIONS.WORKSPACES, {
-    ...workspace,
-    plan: { ...workspace.plan, id: DASHBOARD_FREE_PLAN.id },
-  })
+  await store.put(DASHBOARD_COLLECTIONS.WORKSPACES, { ...workspace, ...changed(workspace) })
 }
+
+const onFreePlan = (store: DashboardStore): Promise<void> =>
+  workspaceChanged(store, ({ plan }) => ({ plan: { ...plan, id: DASHBOARD_FREE_PLAN.id } }))
+
+const paysForPro = (store: DashboardStore): Promise<void> =>
+  workspaceChanged(store, ({ plan, usage }) => ({
+    customerId: DASHBOARD_DOCS_CUSTOMER_ID,
+    plan: { ...plan, ...DASHBOARD_DOCS_PAID_PLAN },
+    usage: { ...usage, ...DASHBOARD_DOCS_PAID_USAGE },
+  }))
+
+const onHostedPlan = (store: DashboardStore): Promise<void> =>
+  workspaceChanged(store, ({ plan }) => ({ plan: { ...plan, ...dashboardSelfHostedPlan('') } }))
 
 const invitedElsewhere = async (store: DashboardStore): Promise<void> => {
   const workspace = await store.get(
@@ -469,7 +494,10 @@ const invitedElsewhere = async (store: DashboardStore): Promise<void> => {
   })
 }
 
-const onOwnServer = async (world: DashboardDocsWorld): Promise<void> => {
+const onOwnServer = async (
+  world: DashboardDocsWorld,
+  limits: Record<string, number> = DASHBOARD_DOCS_SERVER_LIMITS,
+): Promise<void> => {
   world.ports.selfHosted = true
   world.ports.passwords = true
   await world.store.put(DASHBOARD_COLLECTIONS.SERVER, {
@@ -479,7 +507,7 @@ const onOwnServer = async (world: DashboardDocsWorld): Promise<void> => {
     updatedAt: DASHBOARD_DOCS_NOW,
     ownerUserId: DASHBOARD_DEMO_USER_ID,
     signUps: DASHBOARD_SIGN_UPS.OPEN,
-    limits: DASHBOARD_DOCS_SERVER_LIMITS,
+    limits,
     sending: null,
     platformKey: null,
   })
@@ -537,6 +565,7 @@ export const docsWorldFor = async (
 ): Promise<DashboardDocsWorld> => {
   const world = await docsWorld(turns)
   if (DASHBOARD_DOCS_FREE_PLAN_CALLS.includes(name)) await onFreePlan(world.store)
+  if (DASHBOARD_DOCS_PAYING_CALLS.includes(name)) await paysForPro(world.store)
   if (DASHBOARD_DOCS_ALONE_CALLS.includes(name)) await aloneIn(world.store)
   if (DASHBOARD_DOCS_CODE_MAILED_CALLS.includes(name)) {
     await runDashboardMethod(accountEdit, ownerOf(world), accountEdit.sample)
@@ -559,8 +588,10 @@ export const docsWorldFor = async (
 const preparedFor = (method: DashboardMethod): Promise<DashboardDocsWorld> =>
   docsWorldFor(method.name)
 
-const ranWithKey = async (method: DashboardMethod): Promise<DashboardDocsRun> => {
-  const world = await preparedFor(method)
+const ranWithKey = async (
+  method: DashboardMethod,
+  world: DashboardDocsWorld,
+): Promise<DashboardDocsRun> => {
   const client = clientOf(world.key, world.through(false))
   let status: number = DASHBOARD_DOCS_HOOK_STATUS
   let body: unknown = null
@@ -577,11 +608,19 @@ const ranWithKey = async (method: DashboardMethod): Promise<DashboardDocsRun> =>
 }
 
 export const docsRunOf = async (method: DashboardMethod): Promise<DashboardDocsRun> => {
-  const tried = await ranWithKey(method)
+  const tried = await ranWithKey(method, await preparedFor(method))
   if (tried.status !== DASHBOARD_ERROR_STATUS[DASHBOARD_ERROR_CODES.FORBIDDEN]) return tried
   const world = await preparedFor(method)
   const body: unknown = await runDashboardMethod(method, ownerOf(world), method.sample)
   return { sent: tried.sent, status: DASHBOARD_DOCS_HOOK_STATUS, body, signedIn: true }
+}
+
+export const docsHostedRunOf = async (method: DashboardMethod): Promise<DashboardDocsRun> => {
+  const world = await docsWorld()
+  await onOwnServer(world, DASHBOARD_DOCS_HOSTED_LIMITS)
+  await onHostedPlan(world.store)
+  world.ports.billing = null
+  return ranWithKey(method, world)
 }
 
 export const docsEventRun = async (): Promise<DashboardDocsEventRun> => {

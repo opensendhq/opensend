@@ -219,7 +219,7 @@ export function DashboardSidebar({ activeId, onSearch }: DashboardSidebarProps) 
                 plan={`${workspace.plan.name} ${DASHBOARD_PLAN_SUFFIX}`}
                 items={workspace.limits
                   .filter((limit) => DASHBOARD_SENDING_LIMITS.some((id) => id === limit.id))
-                  .map(limitItemOf)}
+                  .map((limit) => limitItemOf(limit, workspace))}
                 href={dashboardSettingsPath(
                   ownServer
                     ? DASHBOARD_SETTINGS_TAB_IDS.SERVER

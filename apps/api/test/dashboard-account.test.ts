@@ -21,8 +21,10 @@ import { totpCodeAt, totpStepAt } from '#api/lib/dashboard/totp'
 import { dashboardGroupApp } from '#api/routes/dashboard-group'
 import { joinedInvitations } from '#api/testing/invitations'
 import { sqliteD1 } from '#api/testing/sqlite-d1'
+import { billingStub } from '#api-test/billing-stub'
 import type {
   DashboardApiKeyRow,
+  DashboardBillingPort,
   DashboardContext,
   DashboardEnv,
   DashboardPorts,
@@ -666,6 +668,43 @@ for (const kind of ['memory', 'd1']) {
       const refused = await ada.leave({ confirm: 'ada@example.com' })
       expect([refused.status, refused.body.error.code]).toEqual([409, 'account_paid'])
       expect(await world.store.get(DASHBOARD_COLLECTIONS.WORKSPACES, workspace, workspace)).not.toBeNull()
+    })
+
+    const customersOf = async (forget: DashboardBillingPort['forget']) => {
+      const world = worldOf(kind, { billing: billingStub({ forget }) })
+      const ada = world.browser()
+      const userId = await ada.signIn('ada@example.com')
+      const id = await ada.open()
+      await world.store.adjust(DASHBOARD_COLLECTIONS.WORKSPACES, id, id, { at: Date.now(), set: { customerId: 'cus_own' } })
+      const second = await ada.call('POST', API_PATHS.DASHBOARD_WORKSPACE, { name: 'Second', planId: 'pro' })
+      expect(second.body.checkout).toBe('https://pay.example.com')
+      return { ...world, ada, id, order: second.body.id as string, userId }
+    }
+
+    test('forgets the customers of the payment service first, the one of an order included', async () => {
+      const asked: string[] = []
+      const { ada, id, order, store } = await customersOf(async ({ customerId }) => {
+        asked.push(customerId)
+        expect(await store.get(DASHBOARD_COLLECTIONS.WORKSPACES, id, id)).not.toBeNull()
+        return true
+      })
+      expect((await ada.leave({ confirm: 'ada@example.com' })).status).toBe(200)
+      expect(asked).toEqual(['cus_own', `cus_${order}`])
+      expect(await store.get(DASHBOARD_COLLECTIONS.WORKSPACES, id, id)).toBeNull()
+      expect(await store.get(DASHBOARD_COLLECTIONS.WORKSPACE_ORDERS, order, order)).toBeNull()
+    })
+
+    test('is refused while one of them was paid a moment ago, and nothing is removed', async () => {
+      for (const paid of ['workspace', 'order']) {
+        const { ada, id, store, userId } = await customersOf(async ({ customerId }) =>
+          paid === 'workspace' ? customerId !== 'cus_own' : customerId === 'cus_own',
+        )
+        const refused = await ada.leave({ confirm: 'ada@example.com' })
+        expect([refused.status, refused.body.error.code]).toEqual([409, 'account_paid'])
+        expect(await store.get(DASHBOARD_COLLECTIONS.WORKSPACES, id, id)).not.toBeNull()
+        expect(await store.findMany(DASHBOARD_COLLECTIONS.WORKSPACE_ORDERS, 'userId', userId)).toHaveLength(1)
+        expect((await ada.call('GET', API_PATHS.DASHBOARD_ACCOUNT)).status).toBe(200)
+      }
     })
 
     test('asks for a two-factor code while two-factor authentication is on', async () => {

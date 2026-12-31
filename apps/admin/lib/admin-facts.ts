@@ -635,6 +635,11 @@ export const adminActivityDeviceFacts = (event: AdminActivityBody): PropertyList
 
 const planStateOf = (workspace: AdminWorkspaceBody): string => {
   if (workspace.plan.held) return m['admin.billing.stateHeld']()
+  if (workspace.plan.owes) {
+    return workspace.plan.interval
+      ? m['admin.billing.stateOwes']()
+      : m['admin.billing.stateOwesAfter']()
+  }
   if (workspace.plan.cancelsAt) {
     return m['admin.billing.stateEnding']({ day: adminDay(workspace.plan.cancelsAt) })
   }
@@ -678,6 +683,27 @@ export const adminBillingPlanFacts = (
   },
   { id: 'paidUntil', label: m['admin.billing.paidUntil'](), value: adminDay(workspace.plan.paidUntil) },
   { id: 'month', label: m['admin.billing.month'](), value: adminDay(workspace.plan.renewsAt) },
+  {
+    id: 'extra',
+    label: m['admin.billing.extra'](),
+    value:
+      billing?.extraEmailCents === null || billing?.extraEmailCents === undefined
+        ? m['admin.billing.extraNone']()
+        : m['admin.billing.extraValue']({
+            amount: adminMoney(billing.extraEmailCents, ADMIN_PLAN_CURRENCY),
+          }),
+  },
+  {
+    id: 'extraMonth',
+    label: m['admin.billing.extraMonth'](),
+    value: billing?.extra.emails
+      ? m['admin.billing.extraMonthValue']({
+          count: adminCount(billing.extra.emails),
+          amount: adminMoney(billing.extra.cents, ADMIN_PLAN_CURRENCY),
+        })
+      : m['admin.list.none'](),
+    counted: true,
+  },
   {
     id: 'billingEmail',
     label: m['admin.workspace.billingEmail'](),

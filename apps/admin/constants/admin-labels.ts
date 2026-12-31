@@ -5,6 +5,7 @@ import {
   ADMIN_SIGN_IN_METHODS,
   ADMIN_SYSTEM_MAIL_STATUSES,
   ADMIN_TWO_FACTOR_FIELD,
+  ADMIN_USAGE_STATES,
   ADMIN_USER_FIELDS,
   ADMIN_WORKSPACE_FIELDS,
 } from '@repo/api/constants/admin-contract'
@@ -51,7 +52,7 @@ import {
   DASHBOARD_TWO_FACTOR_RESET_LETTER,
   DASHBOARD_DATABASE_LETTER,
 } from '@repo/api/constants/dashboard-system-mail'
-import type { AdminSystemMailStatus } from '@repo/api/types/types/admin-contract'
+import type { AdminSystemMailStatus, AdminUsageState } from '@repo/api/types/types/admin-contract'
 import { m } from '@repo/messages/paraglide/messages'
 
 export const ADMIN_METHOD_LABELS: AdminLabels = {
@@ -223,6 +224,8 @@ export const ADMIN_LETTER_LABELS: AdminLabels = {
   [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_KEPT].id]: () => m['admin.letters.planKept'](),
   [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PAYMENT_FAILED].id]: () => m['admin.letters.paymentFailed'](),
   [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PAYMENT_RECOVERED].id]: () => m['admin.letters.paymentRecovered'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.EXTRA_UNPAID].id]: () => m['admin.letters.extraUnpaid'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.EXTRA_PAID].id]: () => m['admin.letters.extraPaid'](),
   [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_ENDED].id]: () => m['admin.letters.planEnded'](),
   [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.ACCESS_ENDED].id]: () => m['admin.letters.accessEnded'](),
   [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.USAGE_NEAR].id]: () => m['admin.letters.usageNear'](),
@@ -392,8 +395,11 @@ export const ADMIN_ACTIVITY_OUTCOME_LOOKS: Record<string, AdminLook> = {
 }
 
 export const ADMIN_ORDER_STATUS_LOOKS: Record<string, AdminLook> = {
+  draft: { label: () => m['admin.billing.orderDraft'](), badge: 'neutral' },
+  open: { label: () => m['admin.billing.orderOpen'](), badge: 'warning' },
   paid: { label: () => m['admin.billing.orderPaid'](), badge: 'success' },
-  pending: { label: () => m['admin.billing.orderPending'](), badge: 'warning' },
+  uncollectible: { label: () => m['admin.billing.orderUncollectible'](), badge: 'danger' },
+  void: { label: () => m['admin.billing.orderVoid'](), badge: 'neutral' },
   refunded: { label: () => m['admin.billing.orderRefunded'](), badge: 'neutral' },
   partially_refunded: { label: () => m['admin.billing.orderPartlyRefunded'](), badge: 'info' },
 }
@@ -412,10 +418,16 @@ export const ADMIN_SUBSCRIPTION_STATUS_LOOKS: Record<string, AdminLook> = {
 }
 
 export const ADMIN_BILLING_REASON_LABELS: AdminLabels = {
-  purchase: () => m['admin.billing.reasonPurchase'](),
+  manual: () => m['admin.billing.reasonManual'](),
   subscription_create: () => m['admin.billing.reasonCreate'](),
   subscription_cycle: () => m['admin.billing.reasonCycle'](),
   subscription_update: () => m['admin.billing.reasonUpdate'](),
+}
+
+export const ADMIN_USAGE_STATE_LOOKS: Record<AdminUsageState, AdminLook> = {
+  [ADMIN_USAGE_STATES.REPORTED]: { label: () => m['admin.billing.reported'](), badge: 'success' },
+  [ADMIN_USAGE_STATES.WAITING]: { label: () => m['admin.billing.waiting'](), badge: 'warning' },
+  [ADMIN_USAGE_STATES.LOST]: { label: () => m['admin.billing.lost'](), badge: 'danger' },
 }
 
 export const ADMIN_INTERVAL_LABELS: AdminLabels = {

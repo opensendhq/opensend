@@ -205,25 +205,6 @@ describe('an address made to lead away', () => {
   })
 })
 
-describe('the token a payment comes back with', () => {
-  test('is out of the address before anything reads it, and the rest of the address stays', () => {
-    const script = scriptFor({ VITE_PUBLIC_SURFACE: 'dashboard', VITE_PUBLIC_SITE_URL: SITE }, 'DASHBOARD_PREPAINT')
-    expect(openedAt(script, '/settings?tab=billing&customer_session_token=polar_cst_1#plan', SIGNED_IN)).toEqual({
-      address: '/settings?tab=billing#plan',
-      left: null,
-    })
-    expect(openedAt(script, '/?workspace=ws_1&paid=1&customer_session_token=polar_cst_1&customer_session_token=2', SIGNED_IN)).toEqual({
-      address: '/emails?workspace=ws_1&paid=1',
-      left: null,
-    })
-    expect(openedAt(script, '/settings?customer_session_token=polar_cst_1')).toEqual({
-      address: '/settings',
-      left: '/auth?next=%2Fsettings',
-    })
-    expect(openedAt(script, '/emails?x=%20a&y=1', SIGNED_IN)).toEqual({ address: '/emails?x=%20a&y=1', left: null })
-  })
-})
-
 describe('where a link followed inside a running app leads', () => {
   test('the app\'s root is the dashboard itself, and every other address has the page that hands a visitor over', () => {
     const routes: { index: boolean; path: string | null; file: string }[] = JSON.parse(

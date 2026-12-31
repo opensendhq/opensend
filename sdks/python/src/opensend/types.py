@@ -971,7 +971,7 @@ the contacts who get that topic.
 
 `pausedReason`: Why it is not going on right now, or `null`. `limit` means the plan
 has no marketing emails left this month. It goes on by itself once the month has
-turned or the plan is larger.
+turned, the plan is larger or an open invoice for extra emails is paid.
 
 `scheduledAt`: When it starts sending, or `null` when no time is set.
 
@@ -1378,7 +1378,7 @@ class BroadcastsListOutput(TypedDict):
 class BroadcastsRemoveOutput(TypedDict):
     """What broadcasts.remove answers with."""
 
-    object: Literal["list", "email", "broadcast", "audience", "template", "template_version", "automation_version", "template_starter", "automation", "metrics", "domain", "api_key", "webhook", "log", "workspace", "member", "method", "account", "inbound_email", "webhook_delivery", "contact", "plan", "checkout", "invoice", "ask_answer", "suppression", "chat", "automation_run", "event", "event_receipt", "import", "import_inventory", "topic", "contact_property", "image", "server", "statistics", "attachment", "dns_connection", "dns_connection_start", "domain_dns", "domain_publish", "inbox", "inbox_label", "thread", "thread_email", "note", "draft", "draft_text"]
+    object: Literal["list", "email", "broadcast", "audience", "template", "template_version", "automation_version", "template_starter", "automation", "metrics", "domain", "api_key", "webhook", "log", "workspace", "member", "method", "account", "inbound_email", "webhook_delivery", "contact", "plan", "plan_change", "checkout", "invoice", "ask_answer", "suppression", "chat", "automation_run", "event", "event_receipt", "import", "import_inventory", "topic", "contact_property", "image", "server", "statistics", "attachment", "dns_connection", "dns_connection_start", "domain_dns", "domain_publish", "inbox", "inbox_label", "thread", "thread_email", "note", "draft", "draft_text"]
     """What kind of thing was removed."""
     id: str
     """The id of what was removed."""
@@ -3007,8 +3007,8 @@ class AutomationsCreateOutput(TypedDict):
     """Why it is paused: `manual` when a person paused it, what stopped working
     (`sender`, `template`, `audience`, `webhook`, or `model` when no model is
     connected for an AI step), or `limit` when the plan has no emails left this
-    month, which ends by itself once the month has turned or the plan is larger.
-    `null` while it is not paused.
+    month, which ends by itself once the month has turned, the plan is larger or an
+    open invoice for extra emails is paid. `null` while it is not paused.
     """
     pausedDetail: str
     """More about why it is paused. Empty when a person paused it."""
@@ -3311,8 +3311,8 @@ class AutomationsListOutputData(TypedDict):
     """Why it is paused: `manual` when a person paused it, what stopped working
     (`sender`, `template`, `audience`, `webhook`, or `model` when no model is
     connected for an AI step), or `limit` when the plan has no emails left this
-    month, which ends by itself once the month has turned or the plan is larger.
-    `null` while it is not paused.
+    month, which ends by itself once the month has turned, the plan is larger or an
+    open invoice for extra emails is paid. `null` while it is not paused.
     """
     pausedDetail: str
     """More about why it is paused. Empty when a person paused it."""
@@ -5037,8 +5037,9 @@ class BillingPlansOutputData(TypedDict):
     yearlyPriceCents: int
     """What a year costs when it is paid by the year, in cents of a US dollar."""
     extraEmailCents: float | None
-    """Always `null`, and kept so that programs written before 2026-12-22 still work:
-    sending stops at the limit of a plan, and nothing is charged past it.
+    """What every 1,000 emails past the limit cost, in cents of a US dollar, counted
+    email by email. `null` when sending stops at the limit and nothing is charged
+    past it.
     """
     limits: dict[str, float]
     """What the plan allows, by limit id: emails and requests in a month, the rest at
@@ -7035,14 +7036,18 @@ class WorkspaceGetOutputPlan(TypedDict):
     subscription is paused. It comes back once that is settled. `null` when nothing
     is on hold.
     """
+    owes: bool
+    """Whether an invoice for emails past the limit is unpaid. Until it is paid, sending
+    stops at the limit and no plan can be bought.
+    """
     extraEmailCents: float | None
-    """Always `null`, and kept so that programs written before 2026-12-22 still work: no
-    plan charges for emails past its limit.
+    """What every 1,000 emails past the limit cost now, in cents of a US dollar, counted
+    email by email. `null` when sending stops at the limit and nothing is charged
+    past it.
     """
     stopsAtLimit: bool
-    """Whether sending stops when the emails of the month are used up, until the count
-    starts again or the workspace moves to a larger plan. It does on every plan sold
-    here.
+    """Whether sending stops when the emails of the month are used up. When it does not,
+    `extraEmailCents` says what the emails past the limit cost.
     """
 
 
@@ -7067,14 +7072,14 @@ class WorkspaceGetOutputUsage(TypedDict):
 
 
 class WorkspaceGetOutputExtra(TypedDict):
-    """Kept so that programs written before 2026-12-22 still work. Both numbers are
-    zero.
+    """What this month has used beyond the plan. Zero on a plan that stops at its
+    limits.
     """
 
     emails: int
-    """Always `0`: no email is sent past the limits of a plan."""
+    """How many emails went past the limits of the plan this month."""
     cents: int
-    """Always `0`: nothing is charged beyond the price of the plan."""
+    """What they cost so far, in cents of a US dollar."""
 
 
 class WorkspaceGetOutputViewer(TypedDict):
@@ -7154,8 +7159,8 @@ class WorkspaceGetOutput(TypedDict):
     usage: list[WorkspaceGetOutputUsage]
     """Everything that is counted, whether the plan limits it or not."""
     extra: WorkspaceGetOutputExtra
-    """Kept so that programs written before 2026-12-22 still work. Both numbers are
-    zero.
+    """What this month has used beyond the plan. Zero on a plan that stops at its
+    limits.
     """
     viewer: WorkspaceGetOutputViewer
     """Who is asking."""

@@ -501,6 +501,7 @@ describe.each(Object.keys(STORES))('the %s store', (kind) => {
       'system_mail_events',
       'system_mails',
       'throttles',
+      'usage_reports',
       'visits',
       'workspace_orders',
     ])

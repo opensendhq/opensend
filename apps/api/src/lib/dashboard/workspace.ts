@@ -17,8 +17,15 @@ import {
   DASHBOARD_PICTURE_CONTENT_MAX,
   DASHBOARD_PICTURE_RULE,
 } from '#api/constants/dashboard-images'
-import { DASHBOARD_PLANS, dashboardPlanOffer } from '#api/constants/dashboard-plans'
+import {
+  DASHBOARD_EXTRA_COST_USAGE,
+  DASHBOARD_EXTRA_USAGE,
+  DASHBOARD_PLANS,
+  dashboardExtraCostCents,
+  dashboardPlanOffer,
+} from '#api/constants/dashboard-plans'
 import { DASHBOARD_SANDBOX_USAGE } from '#api/constants/dashboard-sandbox'
+import { extraRateOf } from '#api/lib/dashboard/extra-emails'
 import {
   periodOf,
   planLimitsOf,
@@ -110,7 +117,8 @@ export const workspaceViewOf = async (
       interval: row.plan.interval ?? null,
       paidUntil: row.plan.paidUntil ? isoOf(row.plan.paidUntil) : null,
       ...planAheadOf(row.plan),
-      extraEmailCents: null,
+      owes: row.plan.owes === true,
+      extraEmailCents: extraRateOf(row),
       stopsAtLimit: stopsAtLimit(row),
     },
     limits: [
@@ -128,7 +136,10 @@ export const workspaceViewOf = async (
       })),
       { id: DASHBOARD_SANDBOX_USAGE, used: tests },
     ],
-    extra: { emails: 0, cents: 0 },
+    extra: {
+      emails: Math.max(0, row.usage[DASHBOARD_EXTRA_USAGE] ?? 0),
+      cents: dashboardExtraCostCents(row.usage[DASHBOARD_EXTRA_COST_USAGE] ?? 0),
+    },
     viewer: {
       name: context.actor.name,
       email: context.actor.email,
@@ -178,6 +189,14 @@ export const updateWorkspace = async (
       ? await keptPictureFile(context.ports, row.id, input.image)
       : null
   const image = kept ? kept.key : input.image === null ? null : held
+  if (row.customerId && input.billingEmail && input.billingEmail !== row.billingEmail) {
+    await context.ports.billing
+      ?.mailTo(row.customerId, input.billingEmail)
+      .catch(async (cause: unknown) => {
+        await droppedPicture(context.ports, kept?.key ?? null, held)
+        throw cause
+      })
+  }
   await context.store.adjust(DASHBOARD_COLLECTIONS.WORKSPACES, row.id, row.id, {
     at: now,
     set: {

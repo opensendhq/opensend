@@ -1264,6 +1264,7 @@ export const DOCS_METHODS_DRAFTS: DashboardDocsMethod[] = [
           "webhook_delivery",
           "contact",
           "plan",
+          "plan_change",
           "checkout",
           "invoice",
           "ask_answer",

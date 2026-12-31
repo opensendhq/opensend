@@ -6,11 +6,14 @@ import { ADMIN_WORLD } from '#api/constants/admin-world'
 import { DASHBOARD_PLANS } from '#api/constants/dashboard-plans'
 import { fillPath } from '#api/constants/paths'
 import { forgetAdminAccessKeys } from '#api/lib/admin/access-keys'
-import { adminPolarOf } from '#api/lib/admin/billing'
+import { adminStripeOf } from '#api/lib/admin/billing'
+import { stripeBilling } from '#api/lib/dashboard/billing-stripe'
 import { accessTeam, adminWorld } from '#api/testing/admin-world'
+import { fakeStripe } from '#api/testing/fake-stripe'
 import { sqliteD1 } from '#api/testing/sqlite-d1'
-import type { AdminBillingPort } from '#api/types/interfaces/admin'
 import type { AdminCallAnswer, AdminWorldOptions } from '#api/types/interfaces/admin-world'
+import type { DashboardPlanId } from '#api/types/types/dashboard-sets'
+import { filled } from '#api-test/stripe-world'
 
 const access = await accessTeam()
 const realFetch = globalThis.fetch
@@ -84,8 +87,15 @@ const event = (world: World, id: string, userId: string, at: number, data: Recor
     ...data,
   })
 
-const workspace = (world: World, id: string, name: string, plan: Record<string, unknown>): void =>
+const workspace = (
+  world: World,
+  id: string,
+  name: string,
+  plan: Record<string, unknown>,
+  more: Record<string, unknown> = {},
+): void =>
   row(world, 'workspaces', id, id, NOW - 20 * DAY, {
+    ...more,
     name,
     slug: name.toLowerCase(),
     plan: { name: 'Stored', limits: {}, renewsAt: NOW + 10 * DAY, ...plan },
@@ -103,13 +113,17 @@ const idsOf = (answer: AdminCallAnswer): string[] => answer.body.data.map((entry
 
 const USER_ACTIVITY = (id: string): string => fillPath(ADMIN_API_PATHS.USER_ACTIVITY, { id })
 const ACTIVITY = (id: string): string => fillPath(ADMIN_API_PATHS.ACTIVITY, { id })
+const WORKSPACE = (id: string): string => fillPath(ADMIN_API_PATHS.WORKSPACE, { id })
 const BILLING = (id: string): string => fillPath(ADMIN_API_PATHS.WORKSPACE_BILLING, { id })
 
-const seeded = async (options: AdminWorldOptions = {}): Promise<{ world: World; ada: Browser }> => {
+const seeded = async (
+  options: AdminWorldOptions = {},
+  more: Record<string, unknown> = {},
+): Promise<{ world: World; ada: Browser }> => {
   const world = await worldAt(options)
   person(world, 'u_lin', 'lin@example.com', 'Lin Park')
   person(world, 'u_omar', 'omar@example.com', 'Omar Haddad')
-  workspace(world, 'ws_acme', 'Acme', { id: 'pro', interval: 'month', paidUntil: NOW + 20 * DAY })
+  workspace(world, 'ws_acme', 'Acme', { id: 'pro', interval: 'month', paidUntil: NOW + 20 * DAY }, more)
   event(world, 'act_page', 'u_lin', NOW - 3 * HOUR, {
     kind: 'page',
     name: '/dashboard/domains',
@@ -203,133 +217,272 @@ describe('the activity of one person', () => {
   })
 })
 
-const polarAnswers = {
-  orders: {
-    items: [
-      {
-        id: 'ord_2',
-        created_at: '2026-12-01T10:00:00Z',
-        invoice_number: 'INV-2',
-        product: { name: 'Pro' },
-        billing_reason: 'subscription_cycle',
-        status: 'paid',
-        paid: true,
-        currency: 'usd',
-        total_amount: 2000,
-        tax_amount: 0,
-        refunded_amount: 0,
-      },
-      {
-        id: 'ord_1',
-        created_at: '2026-11-01T10:00:00Z',
-        invoice_number: 'INV-1',
-        product: { name: 'Pro' },
-        billing_reason: 'subscription_create',
-        status: 'partially_refunded',
-        paid: true,
-        currency: 'usd',
-        total_amount: 2000,
-        tax_amount: 0,
-        refunded_amount: 500,
-      },
-      { id: 'ord_0', created_at: '2026-10-01T10:00:00Z', status: 'pending', paid: false, currency: 'eur', total_amount: 900 },
-    ],
-    pagination: { total_count: 3, max_page: 1 },
-  },
-  subscriptions: {
-    items: [
-      { id: 'sub_old', product: { name: 'Pro' }, status: 'canceled', amount: 2000, currency: 'usd', recurring_interval: 'month', started_at: '2026-01-01T00:00:00Z', ended_at: '2026-03-01T00:00:00Z' },
-      { id: 'sub_now', product: { name: 'Pro' }, status: 'active', amount: 2000, currency: 'usd', recurring_interval: 'month', started_at: '2026-11-01T10:00:00Z', current_period_end: '2027-01-01T10:00:00Z', cancel_at_period_end: false },
-    ],
-    pagination: { total_count: 2, max_page: 1 },
-  },
-  customer: { id: 'cus_1', email: 'billing@acme.test', name: 'Acme', billing_address: { country: 'DE' }, created_at: '2026-11-01T09:00:00Z' },
+const STARTED = NOW - 42 * DAY
+
+const paying = async () => {
+  const stripe = fakeStripe()
+  const published = globalThis.fetch
+  globalThis.fetch = Object.assign(
+    (input: RequestInfo | URL, init?: RequestInit) =>
+      new Request(input).url.startsWith('https://api.stripe.com/') ? stripe.fetcher(input, init) : published(input, init),
+    { preconnect: () => undefined },
+  )
+  await filled(stripe)
+  const port = stripeBilling({ STRIPE_SECRET_KEY: stripe.key, STRIPE_WEBHOOK_SECRET: stripe.hookSecret })!
+  const known = { workspaceId: 'ws_acme', email: 'billing@acme.test', name: 'Acme' }
+  setSystemTime(STARTED)
+  const customerId = await port.customer(known)
+  const buys = async (planId: DashboardPlanId) => {
+    const url = await port.checkout({ ...known, customerId, planId, interval: 'month', returnUrl: 'https://a.test', backUrl: 'https://a.test' })
+    return stripe.pays(url!)
+  }
+  const at = (time: number): void => {
+    setSystemTime(time)
+    stripe.turns()
+  }
+  const old = await buys('starter')
+  at(STARTED + DAY)
+  stripe.gives(old.id, 'canceled')
+  const now = await buys('pro')
+  at(STARTED + 2 * DAY)
+  await port.report({ id: 'use_1', customerId, at: Date.now(), count: 12_345 })
+  at(STARTED + 33 * DAY)
+  const [charge] = stripe.charges
+  stripe.refunds(charge!.id, 500)
+  setSystemTime(NOW)
+  const billing = adminStripeOf({ STRIPE_SECRET_KEY: stripe.key })!
+  return { stripe, billing, customerId, old, now }
 }
 
-const fakePolar = (asked: string[] = []): AdminBillingPort => ({
-  orders: async (id) => (asked.push(`orders:${id}`), polarAnswers.orders),
-  subscriptions: async (id) => (asked.push(`subscriptions:${id}`), polarAnswers.subscriptions),
-  customer: async (id) => (asked.push(`customer:${id}`), polarAnswers.customer),
-})
-
-
 describe('the billing of a workspace', () => {
-  test('without Polar shows the plan and its price, and says Polar is not connected', async () => {
+  test('without Stripe shows the plan, its price and what extra emails cost, and says Stripe is not connected', async () => {
     const { ada } = await seeded()
     const answer = await get(ada, BILLING('ws_acme'))
     expect(answer.status).toBe(200)
-    expect(answer.body).toMatchObject({
+    expect(answer.body).toEqual({
       connected: false,
       reachable: true,
       priceCents: DASHBOARD_PLANS.pro.priceCents,
+      extraEmailCents: DASHBOARD_PLANS.pro.extraEmailCents,
+      extra: { emails: 0, cents: 0 },
       customer: null,
+      subscriptions: [],
       orders: [],
+      ordersMore: false,
+      totals: [],
+      usage: [],
     })
     expect((await get(ada, BILLING('ws_nothing'))).status).toBe(404)
   })
 
-  test('with Polar lists the customer, the subscriptions, the payments and what was paid in each currency', async () => {
-    const asked: string[] = []
-    const { ada } = await seeded({ billing: fakePolar(asked) })
-    const answer = await get(ada, BILLING('ws_acme'))
-    expect(answer.status).toBe(200)
-    expect(asked.toSorted()).toEqual(['customer:ws_acme', 'orders:ws_acme', 'subscriptions:ws_acme'])
-    expect(answer.body.customer).toEqual({
-      id: 'cus_1',
-      email: 'billing@acme.test',
-      name: 'Acme',
-      country: 'DE',
-      createdAt: '2026-11-01T09:00:00.000Z',
-    })
-    expect(answer.body.subscriptions.map((entry: { id: string }) => entry.id)).toEqual(['sub_now', 'sub_old'])
-    expect(answer.body.orders.map((entry: { id: string; reason: string | null }) => [entry.id, entry.reason])).toEqual([
-      ['ord_2', 'subscription_cycle'],
-      ['ord_1', 'subscription_create'],
-      ['ord_0', null],
-    ])
-    expect(answer.body.totals).toEqual([{ currency: 'usd', paidCents: 4000, refundedCents: 500, orders: 2 }])
-    expect([answer.body.ordersShown, answer.body.ordersTotal]).toEqual([3, 3])
+  test('shows the price of a year for a plan paid by the year, and none for a plan that is not sold', async () => {
+    const { world, ada } = await seeded()
+    workspace(world, 'ws_year', 'Yearly', { id: 'pro', interval: 'year' })
+    workspace(world, 'ws_hand', 'By hand', { id: 'growth', interval: null })
+    const { yearlyPriceCents, extraEmailCents } = DASHBOARD_PLANS.pro
+    expect((await get(ada, BILLING('ws_year'))).body).toMatchObject({ priceCents: yearlyPriceCents, extraEmailCents })
+    expect((await get(ada, BILLING('ws_hand'))).body).toMatchObject({ priceCents: null, extraEmailCents: null })
   })
 
-  test('when Polar does not answer, the plan is still shown and the failure is logged', async () => {
-    const failing: AdminBillingPort = {
-      orders: async () => {
-        throw new Error('Polar answered 500.')
-      },
-      subscriptions: async () => polarAnswers.subscriptions,
-      customer: async () => polarAnswers.customer,
-    }
-    const { ada } = await seeded({ billing: failing })
+  test('counts the extra emails of the month and what they cost so far, and none once that month is over', async () => {
+    const { world, ada } = await seeded()
+    const past = (id: string, renewsAt: number): void =>
+      row(world, 'workspaces', id, id, NOW - 20 * DAY, {
+        name: id,
+        slug: id,
+        plan: { id: 'pro', name: 'Pro', limits: {}, interval: 'year', renewsAt },
+        usage: { transactional: 104_200, extra: 4_200, extraCost: 4_200 * 60 },
+      })
+    past('ws_running', NOW + DAY)
+    past('ws_turned', NOW)
+    expect((await get(ada, BILLING('ws_running'))).body.extra).toEqual({ emails: 4_200, cents: 252 })
+    expect((await get(ada, BILLING('ws_turned'))).body.extra).toEqual({ emails: 0, cents: 0 })
+  })
+
+  test('with Stripe lists the customer, the subscriptions, the invoices with what was given back, and what was paid', async () => {
+    const { billing, customerId, old, now } = await paying()
+    const { ada } = await seeded({ billing }, { customerId })
+    const { status, body } = await get(ada, BILLING('ws_acme'))
+    expect(status).toBe(200)
+    expect(body.customer).toEqual({
+      id: customerId,
+      email: 'billing@acme.test',
+      name: 'Acme',
+      country: null,
+      createdAt: new Date(STARTED).toISOString(),
+    })
+    const { starter, pro } = DASHBOARD_PLANS
+    expect(body.subscriptions.map(({ id, product, status, amountCents, interval, endsAt }: any) => [id, product, status, amountCents, interval, endsAt])).toEqual([
+      [now.id, 'Pro', 'active', pro.priceCents, 'month', null],
+      [old.id, 'Starter', 'canceled', starter.priceCents, 'month', null],
+    ])
+    const extra = Math.round(12_345 * 0.06)
+    expect(body.orders.map(({ product, reason, status, paid, totalCents, refundedCents }: any) => [product, reason, status, paid, totalCents, refundedCents])).toEqual([
+      ['Pro, Extra emails', 'subscription_cycle', 'paid', true, pro.priceCents + extra, 0],
+      ['Pro', 'subscription_create', 'paid', true, pro.priceCents, 0],
+      ['Starter', 'subscription_create', 'partially_refunded', true, starter.priceCents, 500],
+    ])
+    expect(body.totals).toEqual([
+      { currency: 'usd', paidCents: 2 * pro.priceCents + extra + starter.priceCents, refundedCents: 500, orders: 3 },
+    ])
+    expect([body.connected, body.reachable, body.ordersMore]).toEqual([true, true, false])
+  })
+
+  test('says when a plan was cancelled and ends, and when an invoice was given back whole', async () => {
+    const { stripe, billing, customerId, now } = await paying()
+    stripe.cancels(now.id)
+    stripe.refunds(stripe.charges[0]!.id, DASHBOARD_PLANS.starter.priceCents - 500)
+    const { ada } = await seeded({ billing }, { customerId })
+    const { body } = await get(ada, BILLING('ws_acme'))
+    expect(body.subscriptions[0]).toMatchObject({ status: 'active', endsAt: body.subscriptions[0].periodEnd, endedAt: null })
+    expect(body.orders.at(-1)).toMatchObject({ status: 'refunded', refundedCents: DASHBOARD_PLANS.starter.priceCents })
+  })
+
+  test('a workspace that never started a payment has no customer, and Stripe is not asked', async () => {
+    const { stripe, billing } = await paying()
+    const { ada } = await seeded({ billing })
+    stripe.calls.length = 0
+    expect((await get(ada, BILLING('ws_acme'))).body).toMatchObject({ connected: true, reachable: true, customer: null, orders: [] })
+    expect(stripe.calls).toEqual([])
+  })
+
+  test('lists what was reported of the extra emails, what waits and what was lost, newest first', async () => {
+    const { world, ada } = await seeded()
+    const report = (id: string, at: number, data: Record<string, unknown>) =>
+      row(world, 'usage_reports', 'ws_acme', id, at, { customerId: 'cus_1', at, tries: 1, ...data })
+    report('use_1', NOW - 3 * HOUR, { count: 700, dueAt: null })
+    report('use_2', NOW - 40 * DAY, { count: 300, dueAt: null, lost: true })
+    report('use_3', NOW - HOUR, { count: 20, dueAt: NOW + HOUR })
+    row(world, 'usage_reports', 'ws_other', 'use_4', NOW, { count: 5, dueAt: null })
+    expect((await get(ada, BILLING('ws_acme'))).body.usage).toEqual([
+      { id: 'use_3', at: new Date(NOW - HOUR).toISOString(), emails: 20, state: 'waiting' },
+      { id: 'use_1', at: new Date(NOW - 3 * HOUR).toISOString(), emails: 700, state: 'reported' },
+      { id: 'use_2', at: new Date(NOW - 40 * DAY).toISOString(), emails: 300, state: 'lost' },
+    ])
+  })
+
+  test('when Stripe does not answer, the plan is still shown and the failure is logged without the key', async () => {
+    const { stripe, billing, customerId } = await paying()
+    const { ada } = await seeded({ billing }, { customerId })
+    stripe.down = true
     const answer = await get(ada, BILLING('ws_acme'))
     expect(answer.body).toMatchObject({ connected: true, reachable: false, priceCents: DASHBOARD_PLANS.pro.priceCents, orders: [] })
     expect(logged.some((entry) => entry[1] === 'billing_unreachable')).toBe(true)
+    expect(JSON.stringify(logged)).not.toContain(stripe.key)
   })
 
-  test('the reader asks Polar with the token, by the workspace as the external customer', async () => {
-    const calls: Request[] = []
-    globalThis.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const request = new Request(input, init)
-      calls.push(request)
-      if (new URL(request.url).pathname.includes('/customers/external/')) return new Response(null, { status: 404 })
-      return Response.json({ items: [], pagination: { total_count: 0, max_page: 1 } })
-    }) as unknown as typeof fetch
-    expect(adminPolarOf({})).toBeNull()
-    const polar = adminPolarOf({ POLAR_ACCESS_TOKEN: 'polar_token', POLAR_SERVER: 'sandbox' })
-    if (!polar) throw new Error('no reader')
-    expect(await polar.customer('ws_acme')).toBeNull()
-    await polar.orders('ws_acme')
-    const [customer, orders] = calls
-    expect(customer?.url).toBe('https://sandbox-api.polar.sh/v1/customers/external/ws_acme')
-    expect(orders?.headers.get('authorization')).toBe('Bearer polar_token')
-    const url = new URL(orders?.url ?? '')
-    expect([url.origin, url.pathname, url.searchParams.get('external_customer_id'), url.searchParams.get('sorting')]).toEqual([
-      'https://sandbox-api.polar.sh',
-      '/v1/orders/',
-      'ws_acme',
-      '-created_at',
+  test('a customer that was deleted at Stripe is shown as none, and what it paid stays', async () => {
+    const { stripe, billing, customerId } = await paying()
+    const { ada } = await seeded({ billing }, { customerId })
+    const before = (await get(ada, BILLING('ws_acme'))).body
+    stripe.customers.find(({ id }) => id === customerId)!.deleted = true
+    const { customer, orders, totals, reachable } = (await get(ada, BILLING('ws_acme'))).body
+    expect([customer, reachable]).toEqual([null, true])
+    expect({ orders, totals }).toEqual({ orders: before.orders, totals: before.totals })
+    stripe.calls.length = 0
+    await billing.mailTo(customerId, 'money@acme.test')
+    expect(stripe.calls.map(({ method }) => method)).toEqual(['GET'])
+  })
+
+  test('an address Stripe has already is not written again', async () => {
+    const { stripe, billing, customerId } = await paying()
+    stripe.calls.length = 0
+    await billing.mailTo(customerId, 'billing@acme.test')
+    expect(stripe.calls.map(({ method }) => method)).toEqual(['GET'])
+  })
+
+  test('what is not paid is in the list and in no total, and so is what costs nothing', async () => {
+    const { stripe, billing, customerId } = await paying()
+    const { ada } = await seeded({ billing }, { customerId })
+    const { orders, totals } = (await get(ada, BILLING('ws_acme'))).body
+    stripe.bills(customerId, 4_000, 'open')
+    stripe.bills(customerId, 0, 'paid')
+    const answer = (await get(ada, BILLING('ws_acme'))).body
+    expect(answer.orders).toHaveLength(orders.length + 2)
+    expect(answer.orders.filter(({ paid }: any) => !paid).map(({ status, totalCents }: any) => [status, totalCents])).toEqual([
+      ['open', 4_000],
     ])
-    await adminPolarOf({ POLAR_ACCESS_TOKEN: 'polar_token' })?.subscriptions('ws_acme')
-    expect(new URL(calls[2]?.url ?? '').host).toBe('api.polar.sh')
+    expect(answer.totals).toEqual(totals)
+  })
+
+  test('a subscription whose price is none of ours is listed without the name of a plan', async () => {
+    const { billing, customerId, now } = await paying()
+    const { ada } = await seeded({ billing }, { customerId })
+    for (const { price } of now.items.data) price.metadata = {}
+    expect((await get(ada, BILLING('ws_acme'))).body.subscriptions[0]).toMatchObject({
+      id: now.id,
+      product: null,
+      status: 'active',
+      amountCents: DASHBOARD_PLANS.pro.priceCents,
+      interval: 'month',
+    })
+  })
+
+  test('what was taken off an invoice before it was paid counts nowhere', async () => {
+    const { stripe, billing, customerId } = await paying()
+    const { ada } = await seeded({ billing }, { customerId })
+    const { totals, orders } = (await get(ada, BILLING('ws_acme'))).body
+    const invoice = stripe.invoices.find(({ id }) => id === orders[0].id)!
+    invoice.pre_payment_credit_notes_amount = 700
+    const answer = (await get(ada, BILLING('ws_acme'))).body
+    expect(answer.orders[0].totalCents).toBe(orders[0].totalCents - 700)
+    expect(answer.totals[0].paidCents).toBe(totals[0].paidCents - 700)
+  })
+
+  test('a new billing address reaches Stripe first, and is not saved without it', async () => {
+    const { stripe, billing, customerId } = await paying()
+    const { ada } = await seeded({ billing }, { customerId })
+    const settings = fillPath(ADMIN_API_PATHS.WORKSPACE_SETTINGS, { id: 'ws_acme' })
+    const { name, billingEmail, replyTo, requireTwoFactor } = (await get(ada, WORKSPACE('ws_acme'))).body
+    const before = { name, billingEmail, replyTo, requireTwoFactor }
+    const after = { ...before, billingEmail: 'money@acme.test' }
+    const customer = stripe.customers.find(({ id }) => id === customerId)!
+    stripe.down = true
+    const refused = await ada.call('POST', settings, { before, after })
+    expect([refused.status, refused.body.error.code, refused.body.error.field]).toEqual([
+      503,
+      'admin_billing_unreachable',
+      'billingEmail',
+    ])
+    expect((await get(ada, WORKSPACE('ws_acme'))).body.billingEmail).toBe(billingEmail)
+    expect(logged.some((entry) => entry[1] === 'billing_unreachable')).toBe(true)
+    stripe.down = false
+    stripe.calls.length = 0
+    expect((await ada.call('POST', settings, { before, after })).body.billingEmail).toBe('money@acme.test')
+    expect(customer.email).toBe('money@acme.test')
+    expect(stripe.calls.filter(({ method }) => method === 'POST').map(({ path }) => path)).toEqual([
+      `/v1/customers/${customerId}`,
+    ])
+    stripe.calls.length = 0
+    const renamed = await ada.call('POST', settings, { before: after, after: { ...after, name: 'Acme Labs' } })
+    expect([renamed.status, stripe.calls.length]).toEqual([200, 0])
+  })
+
+  test('the billing address of a workspace that never paid is saved, and Stripe is not asked', async () => {
+    const { stripe, billing } = await paying()
+    const { ada } = await seeded({ billing })
+    const { name, billingEmail, replyTo, requireTwoFactor } = (await get(ada, WORKSPACE('ws_acme'))).body
+    const before = { name, billingEmail, replyTo, requireTwoFactor }
+    stripe.calls.length = 0
+    const saved = await ada.call('POST', fillPath(ADMIN_API_PATHS.WORKSPACE_SETTINGS, { id: 'ws_acme' }), {
+      before,
+      after: { ...before, billingEmail: 'money@acme.test' },
+    })
+    expect([saved.status, saved.body.billingEmail, stripe.calls.length]).toEqual([200, 'money@acme.test', 0])
+  })
+
+  test('the reader is there with a key alone and only ever reads', async () => {
+    expect(adminStripeOf({})).toBeNull()
+    expect(adminStripeOf({ STRIPE_SECRET_KEY: ' ' })).toBeNull()
+    const { stripe, billing, customerId } = await paying()
+    stripe.calls.length = 0
+    await billing.read(customerId)
+    expect(stripe.calls.map(({ method, path }) => `${method} ${path}`).toSorted()).toEqual([
+      'GET /v1/charges',
+      `GET /v1/customers/${customerId}`,
+      'GET /v1/invoices',
+      'GET /v1/subscriptions',
+    ])
   })
 })
 

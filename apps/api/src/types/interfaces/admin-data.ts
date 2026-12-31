@@ -71,6 +71,7 @@ export interface AdminSqlStatements {
   ACTIVITY_ONE: string
   ACTIVITY_BEFORE: string
   ACTIVITY_AFTER: string
+  USAGE_REPORTS: string
   VISIT_KNOWN: string
   VISIT_NETWORK_TOTALS: string
   VISIT_ACCOUNTS: string
@@ -397,16 +398,15 @@ export interface AdminSenderRecord {
   complained: number | null
 }
 
-export interface AdminPolarParams {
-  EXTERNAL_CUSTOMER_ID: string
-  PAGE: string
-  LIMIT: string
-  SORTING: string
+export interface AdminUsageReportRecord {
+  id: string
+  createdAt: number
+  data: string
 }
 
-export interface AdminPolarHosts {
-  PRODUCTION: string
-  SANDBOX: string
+export interface AdminBillingAsk {
+  timeout: number
+  maxNetworkRetries: number
 }
 
 export interface AdminActivityRecord {

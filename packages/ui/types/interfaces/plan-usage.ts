@@ -5,6 +5,7 @@ export interface PlanUsageItem {
   label: string
   used: number
   limit: number
+  goesOn?: boolean
   format?: (value: number) => string
 }
 

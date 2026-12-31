@@ -548,10 +548,11 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
             ['`contacts`', 'Contacts held', 'No more can be added'],
             ['`domains`', 'Domains added', 'No more can be added'],
             ['`members`', 'People, waiting invitations included', 'No more can be invited'],
+            ['`storage`', 'Bytes of images and files, and of the mail that arrived', 'Uploads are refused, and the files and texts of new mail are not kept'],
           ],
         ),
         docsText(
-          'Received emails and API requests are counted too, and nothing stops at a number for them.',
+          'Storage has no field under Settings, Server: `SERVER_PLAN_LIMITS` sets it, before the first start. Received emails and API requests are counted too, and nothing stops at a number for them.',
         ),
       ],
     },

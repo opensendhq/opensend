@@ -3,7 +3,6 @@ import { DASHBOARD_ROLE_SCOPES } from '#api/constants/dashboard'
 import { dashboardNoticeMoney } from '#api/constants/dashboard-notices'
 import { DASHBOARD_PLANS } from '#api/constants/dashboard-plans'
 import { DASHBOARD_SQL } from '#api/constants/dashboard-sql'
-import { polarBilling } from '#api/lib/dashboard/billing-polar'
 import { contactsCreate, contactsRemove } from '#api/lib/dashboard/contacts'
 import { domainsCreate, domainsRemove } from '#api/lib/dashboard/domains'
 import { tidyOldRows } from '#api/lib/dashboard/housekeeping'
@@ -19,11 +18,9 @@ import { d1DashboardStore } from '#api/lib/dashboard/store-d1'
 import { memoryDashboardStore } from '#api/lib/dashboard/store-memory'
 import { workspaceCreate } from '#api/lib/dashboard/workspace-create'
 import { settleBillingChange } from '#api/lib/dashboard/workspace-orders'
-import { polarSignature } from '#api/testing/polar-signature'
 import { sqliteD1 } from '#api/testing/sqlite-d1'
 import type {
   DashboardBillingChange,
-  DashboardBillingPort,
   DashboardCheckoutRequest,
   DashboardContext,
   DashboardMemberRow,
@@ -35,6 +32,7 @@ import type {
 import type { DashboardMemberRole } from '#api/types/types/dashboard-sets'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { billingStub } from '#api-test/billing-stub'
 
 const APP = 'https://app.opensend.test'
 const START = Date.UTC(2026, 11, 10, 12)
@@ -42,7 +40,6 @@ const INVITING = /^You were invited to /
 const DAY = 86_400_000
 const BILLING_LINK = `${APP}/settings?tab=billing&workspace=`
 const USAGE_LINK = `${APP}/settings?tab=usage&workspace=`
-const SECRET = `whsec_${Buffer.from('a secret of 32 bytes for tests..').toString('base64')}`
 
 const ADA: DashboardSessionUser = { id: 'usr_ada', name: 'Ada Lovelace', email: 'ada@example.com', image: null }
 const GRACE: DashboardSessionUser = { id: 'usr_grace', name: 'Grace Hopper', email: 'grace@example.com', image: null }
@@ -63,16 +60,12 @@ const worldOf = (kind: string) => {
   const clock = { now: START }
   const sent: DashboardSystemMail[] = []
   const checkouts: DashboardCheckoutRequest[] = []
-  const billing: DashboardBillingPort = {
-    sold: () => true,
+  const billing = billingStub({
     checkout: async (request) => {
       checkouts.push(request)
       return 'https://pay.example.com'
     },
-    portal: async () => 'https://pay.example.com/portal',
-    invoices: async () => [],
-    read: async () => ({ verified: false, change: null }),
-  }
+  })
   const ports: DashboardPorts = {
     ...dashboardPorts(),
     now: () => clock.now,
@@ -388,7 +381,7 @@ for (const kind of ['memory', 'd1']) {
 
       const renews = START + 365 * DAY
       await world.change('ws_b', { interval: 'year', renewsAt: renews })
-      await world.change('ws_b', { interval: 'year', renewsAt: renews, cancels: true })
+      await world.change('ws_b', { interval: 'year', renewsAt: renews, cancelsAt: renews })
       await world.told()
       world.clock.now = renews - 7 * DAY
       expect(await world.told()).toEqual([])
@@ -584,48 +577,6 @@ for (const kind of ['memory', 'd1']) {
     })
   })
 }
-
-describe('the payment service', () => {
-  const env = {
-    POLAR_ACCESS_TOKEN: 'polar_oat_test',
-    POLAR_WEBHOOK_SECRET: SECRET,
-    POLAR_PRO_PRODUCT_ID: 'prod_pro',
-  }
-  const read = async (metadata: Record<string, unknown> | undefined) => {
-    const raw = JSON.stringify({
-      type: 'subscription.active',
-      data: {
-        status: 'active',
-        product_id: 'prod_pro',
-        current_period_end: '2027-01-10T00:00:00Z',
-        customer: { external_id: 'ws_new' },
-        ...(metadata ? { metadata } : {}),
-      },
-    })
-    const seconds = String(Math.floor(Date.now() / 1000))
-    const headers = new Headers({
-      'webhook-id': 'msg_1',
-      'webhook-timestamp': seconds,
-      'webhook-signature': polarSignature(SECRET, 'msg_1', seconds, raw),
-    })
-    return polarBilling(env)!.read(raw, headers)
-  }
-
-  test('reads back the order a checkout carried, and nothing when the subscription has none', async () => {
-    const carried = await read({
-      workspaceId: 'ws_new',
-      planId: 'pro',
-      interval: 'month',
-      orderUserId: 'usr_ada',
-      orderMemberId: 'mem_new',
-      orderName: 'Side Project',
-    })
-    expect(carried.change?.order).toEqual({ userId: 'usr_ada', memberId: 'mem_new', name: 'Side Project' })
-    expect((await read({ workspaceId: 'ws_new', planId: 'pro', interval: 'month' })).change?.order).toBeUndefined()
-    expect((await read(undefined)).change?.order).toBeUndefined()
-    expect((await read({ orderUserId: 'usr_ada', orderName: 'Side Project' })).change?.order).toBeUndefined()
-  })
-})
 
 describe('migration 0045', () => {
   test('turns both switches on for every member that has none, keeps a switch already set, and lets the tidying of orders use the index by age', () => {

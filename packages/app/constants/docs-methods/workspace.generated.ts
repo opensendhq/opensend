@@ -177,18 +177,25 @@ export const DOCS_METHODS_WORKSPACE: DashboardDocsMethod[] = [
         "description": "The name of that plan."
       },
       {
+        "path": "plan.owes",
+        "depth": 1,
+        "type": "boolean",
+        "required": true,
+        "description": "Whether an invoice for emails past the limit is unpaid. Until it is paid, sending stops at the limit and no plan can be bought."
+      },
+      {
         "path": "plan.extraEmailCents",
         "depth": 1,
         "type": "number | null",
         "required": true,
-        "description": "Always `null`, and kept so that programs written before 2026-12-22 still work: no plan charges for emails past its limit."
+        "description": "What every 1,000 emails past the limit cost now, in cents of a US dollar, counted email by email. `null` when sending stops at the limit and nothing is charged past it."
       },
       {
         "path": "plan.stopsAtLimit",
         "depth": 1,
         "type": "boolean",
         "required": true,
-        "description": "Whether sending stops when the emails of the month are used up, until the count starts again or the workspace moves to a larger plan. It does on every plan sold here."
+        "description": "Whether sending stops when the emails of the month are used up. When it does not, `extraEmailCents` says what the emails past the limit cost."
       },
       {
         "path": "limits",
@@ -244,21 +251,21 @@ export const DOCS_METHODS_WORKSPACE: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "object",
         "required": true,
-        "description": "Kept so that programs written before 2026-12-22 still work. Both numbers are zero."
+        "description": "What this month has used beyond the plan. Zero on a plan that stops at its limits."
       },
       {
         "path": "extra.emails",
         "depth": 1,
         "type": "integer",
         "required": true,
-        "description": "Always `0`: no email is sent past the limits of a plan."
+        "description": "How many emails went past the limits of the plan this month."
       },
       {
         "path": "extra.cents",
         "depth": 1,
         "type": "integer",
         "required": true,
-        "description": "Always `0`: nothing is charged beyond the price of the plan."
+        "description": "What they cost so far, in cents of a US dollar."
       },
       {
         "path": "viewer",
@@ -701,18 +708,25 @@ export const DOCS_METHODS_WORKSPACE: DashboardDocsMethod[] = [
         "description": "The name of that plan."
       },
       {
+        "path": "plan.owes",
+        "depth": 1,
+        "type": "boolean",
+        "required": true,
+        "description": "Whether an invoice for emails past the limit is unpaid. Until it is paid, sending stops at the limit and no plan can be bought."
+      },
+      {
         "path": "plan.extraEmailCents",
         "depth": 1,
         "type": "number | null",
         "required": true,
-        "description": "Always `null`, and kept so that programs written before 2026-12-22 still work: no plan charges for emails past its limit."
+        "description": "What every 1,000 emails past the limit cost now, in cents of a US dollar, counted email by email. `null` when sending stops at the limit and nothing is charged past it."
       },
       {
         "path": "plan.stopsAtLimit",
         "depth": 1,
         "type": "boolean",
         "required": true,
-        "description": "Whether sending stops when the emails of the month are used up, until the count starts again or the workspace moves to a larger plan. It does on every plan sold here."
+        "description": "Whether sending stops when the emails of the month are used up. When it does not, `extraEmailCents` says what the emails past the limit cost."
       },
       {
         "path": "limits",
@@ -768,21 +782,21 @@ export const DOCS_METHODS_WORKSPACE: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "object",
         "required": true,
-        "description": "Kept so that programs written before 2026-12-22 still work. Both numbers are zero."
+        "description": "What this month has used beyond the plan. Zero on a plan that stops at its limits."
       },
       {
         "path": "extra.emails",
         "depth": 1,
         "type": "integer",
         "required": true,
-        "description": "Always `0`: no email is sent past the limits of a plan."
+        "description": "How many emails went past the limits of the plan this month."
       },
       {
         "path": "extra.cents",
         "depth": 1,
         "type": "integer",
         "required": true,
-        "description": "Always `0`: nothing is charged beyond the price of the plan."
+        "description": "What they cost so far, in cents of a US dollar."
       },
       {
         "path": "viewer",
@@ -1140,6 +1154,7 @@ export const DOCS_METHODS_WORKSPACE: DashboardDocsMethod[] = [
           "webhook_delivery",
           "contact",
           "plan",
+          "plan_change",
           "checkout",
           "invoice",
           "ask_answer",

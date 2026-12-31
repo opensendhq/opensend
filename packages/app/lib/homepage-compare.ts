@@ -19,7 +19,8 @@ import type {
   HomepageRivalOption,
 } from '@/types/interfaces/homepage-compare'
 import { DASHBOARD_LIMIT_IDS } from '@repo/api/constants/dashboard'
-import { dashboardPlanFor } from '@repo/api/constants/dashboard-plans'
+import { dashboardPlanCostCents, dashboardPlanFor } from '@repo/api/constants/dashboard-plans'
+import { DASHBOARD_BILLING_INTERVALS } from '@repo/api/constants/dashboard-sets'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import type { DashboardPlanOffer } from '@repo/api/types/interfaces/dashboard'
 import { m } from '@repo/messages/paraglide/messages'
@@ -52,12 +53,16 @@ const contactsReached = (plan: DashboardPlanOffer, emails: number): number =>
     plan.limits[DASHBOARD_LIMIT_IDS.CONTACTS] ?? Number.POSITIVE_INFINITY,
   )
 
-export const homepageComparedOn = (
+const costOf = (plan: DashboardPlanOffer, emails: number, marketing: number = 0): number =>
+  dashboardPlanCostCents(plan, DASHBOARD_BILLING_INTERVALS.MONTH, emails, marketing)
+
+const comparedOf = (
   rival: HomepageRival,
   plan: DashboardPlanOffer,
   emails: number,
+  oursCents: number,
 ): HomepageCompared => {
-  const oursCents = plan.priceCents
+  const oursBillCents = costOf(plan, emails, emails)
   const theirsCents = homepageRivalEmailCents(rival, emails)
   const contacts = contactsReached(plan, emails)
   const marketingCents = homepageRivalContactsCents(rival, contacts)
@@ -66,22 +71,30 @@ export const homepageComparedOn = (
     rival,
     emails,
     oursCents,
+    oursBillCents,
     theirsCents,
     saving: savingOf(oursCents, theirsCents),
     contacts,
     marketingCents,
     billCents,
-    billSaving: billCents === null ? null : savingOf(oursCents, billCents),
+    billSaving: billCents === null ? null : savingOf(oursBillCents, billCents),
   }
 }
+
+export const homepageComparedOn = (
+  rival: HomepageRival,
+  plan: DashboardPlanOffer,
+  emails: number,
+): HomepageCompared => comparedOf(rival, plan, emails, costOf(plan, emails))
 
 export const homepageComparedAt = (
   rival: HomepageRival,
   sizes: readonly number[],
 ): HomepageCompared[] =>
   sizes.flatMap((emails) => {
-    const plan = dashboardPlanFor(emails)
-    return plan ? [homepageComparedOn(rival, plan, emails)] : []
+    const alone = dashboardPlanFor(emails)
+    const both = dashboardPlanFor(emails, DASHBOARD_BILLING_INTERVALS.MONTH, emails)
+    return alone && both ? [comparedOf(rival, both, emails, costOf(alone, emails))] : []
   })
 
 const wholeBill = (compared: HomepageCompared): boolean =>
@@ -97,7 +110,7 @@ const verdictOf = (ours: number, theirs: number, saving: number): string => {
 
 export const homepageCompareVerdict = (compared: HomepageCompared): string =>
   wholeBill(compared)
-    ? verdictOf(compared.oursCents, compared.billCents ?? 0, compared.billSaving ?? 0)
+    ? verdictOf(compared.oursBillCents, compared.billCents ?? 0, compared.billSaving ?? 0)
     : verdictOf(compared.oursCents, compared.theirsCents, compared.saving)
 
 export const homepageCompareDate = (): string =>
@@ -105,7 +118,10 @@ export const homepageCompareDate = (): string =>
     new Date(HOMEPAGE_COMPARE_READ_ON),
   )
 
-const oursCentsFor = (emails: number): number | null => dashboardPlanFor(emails)?.priceCents ?? null
+const oursCentsFor = (emails: number): number | null => {
+  const plan = dashboardPlanFor(emails)
+  return plan ? costOf(plan, emails) : null
+}
 
 const rivalCell = (rival: HomepageRival, emails: number, contacts: number | null): HomepageRivalCell => {
   const emailCents = homepageRivalEmailCents(rival, emails)

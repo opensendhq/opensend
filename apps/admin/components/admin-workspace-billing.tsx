@@ -4,6 +4,7 @@ import { ADMIN_SLOW_POLL_MS } from '@/constants/admin'
 import {
   ADMIN_ORDER_COLUMNS,
   ADMIN_SUBSCRIPTION_COLUMNS,
+  ADMIN_USAGE_COLUMNS,
 } from '@/constants/admin-columns'
 import {
   ADMIN_COUNTS_COLUMNS,
@@ -20,10 +21,11 @@ import {
 } from '@/lib/admin-facts'
 import { adminCount } from '@/lib/admin-format'
 import { adminReachText } from '@/lib/admin-out-of-reach'
-import { adminOrderItem, adminSubscriptionItem } from '@/lib/admin-rows'
+import { adminOrderItem, adminSubscriptionItem, adminUsageItem } from '@/lib/admin-rows'
 import type { AdminWorkspacePartProps } from '@/types/interfaces/admin-data'
 import {
   ArrowClockwise,
+  ChartBar,
   CreditCard,
   PlugsConnected,
   Receipt,
@@ -48,7 +50,7 @@ export function AdminWorkspaceBilling({ workspace, loading }: AdminWorkspacePart
   if (loading || !workspace) return <Skeleton className="rounded-surface h-64 w-full" />
 
   const data = billing.data
-  const polar = data?.connected && data.reachable ? data : null
+  const billed = data?.connected && data.reachable ? data : null
 
   return (
     <div className={ADMIN_STACK_CLASS}>
@@ -88,15 +90,15 @@ export function AdminWorkspaceBilling({ workspace, loading }: AdminWorkspacePart
           }}
         />
       ) : null}
-      {polar ? (
+      {billed ? (
         <>
           <div>
             <SectionHeading
               title={m['admin.billing.customerTitle']()}
               description={m['admin.billing.customerDescription']()}
             />
-            {polar.customer ? (
-              <AdminFacts items={adminBillingCustomerFacts(polar.customer)} />
+            {billed.customer ? (
+              <AdminFacts items={adminBillingCustomerFacts(billed.customer)} />
             ) : (
               <EmptySlot
                 framed
@@ -106,17 +108,20 @@ export function AdminWorkspaceBilling({ workspace, loading }: AdminWorkspacePart
               />
             )}
           </div>
-          {polar.totals.length ? (
+          {billed.totals.length ? (
             <div>
               <SectionHeading
                 title={m['admin.billing.totalsTitle']()}
                 description={
-                  polar.ordersShown < polar.ordersTotal
-                    ? m['admin.billing.totalsPartly']({ count: adminCount(polar.ordersShown) })
+                  billed.ordersMore
+                    ? m['admin.billing.totalsPartly']({ count: adminCount(billed.orders.length) })
                     : m['admin.billing.totalsDescription']()
                 }
               />
-              <AdminFacts items={adminBillingTotalFacts(polar.totals)} columns={ADMIN_COUNTS_COLUMNS} />
+              <AdminFacts
+                items={adminBillingTotalFacts(billed.totals)}
+                columns={ADMIN_COUNTS_COLUMNS}
+              />
             </div>
           ) : null}
           <div>
@@ -125,7 +130,7 @@ export function AdminWorkspaceBilling({ workspace, loading }: AdminWorkspacePart
               description={m['admin.billing.subscriptionsDescription']()}
             />
             <DataTable
-              items={polar.subscriptions.map(adminSubscriptionItem)}
+              items={billed.subscriptions.map(adminSubscriptionItem)}
               columns={ADMIN_SUBSCRIPTION_COLUMNS()}
               itemKey={(row) => row.id}
               rowLabel={(row) => row.product}
@@ -140,16 +145,13 @@ export function AdminWorkspaceBilling({ workspace, loading }: AdminWorkspacePart
             <SectionHeading
               title={m['admin.billing.ordersTitle']()}
               description={
-                polar.ordersShown < polar.ordersTotal
-                  ? m['admin.billing.ordersPartly']({
-                      shown: adminCount(polar.ordersShown),
-                      total: adminCount(polar.ordersTotal),
-                    })
+                billed.ordersMore
+                  ? m['admin.billing.ordersPartly']({ shown: adminCount(billed.orders.length) })
                   : m['admin.billing.ordersDescription']()
               }
             />
             <DataTable
-              items={polar.orders.map(adminOrderItem)}
+              items={billed.orders.map(adminOrderItem)}
               columns={ADMIN_ORDER_COLUMNS()}
               itemKey={(row) => row.id}
               rowLabel={(row) => row.product}
@@ -161,6 +163,25 @@ export function AdminWorkspaceBilling({ workspace, loading }: AdminWorkspacePart
             />
           </div>
         </>
+      ) : null}
+      {data ? (
+        <div>
+          <SectionHeading
+            title={m['admin.billing.usageTitle']()}
+            description={m['admin.billing.usageDescription']()}
+          />
+          <DataTable
+            items={data.usage.map(adminUsageItem)}
+            columns={ADMIN_USAGE_COLUMNS()}
+            itemKey={(row) => row.id}
+            rowLabel={(row) => row.at}
+            empty={{
+              icon: ChartBar,
+              title: m['admin.billing.noUsageTitle'](),
+              description: m['admin.billing.noUsageDescription'](),
+            }}
+          />
+        </div>
       ) : null}
     </div>
   )

@@ -1,11 +1,26 @@
+import { DASHBOARD_LIMIT_IDS } from '#api/constants/dashboard'
 import {
   DASHBOARD_AUTOMATION_STEP_KINDS,
   DASHBOARD_AUTOMATION_TRIGGER_KINDS,
   DASHBOARD_SYSTEM_EVENTS,
 } from '#api/constants/dashboard-automations'
 import { DASHBOARD_IMAGE_SAMPLE_URL } from '#api/constants/dashboard-images'
+import {
+  DASHBOARD_EXTRA_COST_USAGE,
+  DASHBOARD_EXTRA_USAGE,
+  DASHBOARD_PLANS,
+} from '#api/constants/dashboard-plans'
+import {
+  DASHBOARD_BILLING_INTERVALS,
+  DASHBOARD_PLAN_IDS,
+  DASHBOARD_PLAN_STARTS,
+} from '#api/constants/dashboard-sets'
 import { PRODUCT_API_URL, PRODUCT_SITE_URL } from '#api/constants/product-config'
-import type { DashboardEnv, DashboardInvoice } from '#api/types/interfaces/dashboard'
+import type {
+  DashboardEnv,
+  DashboardInvoice,
+  DashboardPlanMove,
+} from '#api/types/interfaces/dashboard'
 import type {
   DashboardDocsSnippets,
   DashboardDocsStep,
@@ -13,6 +28,7 @@ import type {
 import type {
   DashboardDocsAskTurn,
   DashboardDocsInvitation,
+  DashboardDocsPaidPlan,
   DashboardDocsPerson,
   DashboardDocsPlatformEvent,
 } from '#api/types/interfaces/dashboard-docs-world'
@@ -48,10 +64,8 @@ export const DASHBOARD_DOCS_ENV: DashboardEnv = {
   API_URL: DASHBOARD_DOCS_API_URL,
   APP_URL: DASHBOARD_DOCS_APP_URL,
   AUTH_SECRET: 'a secret that only the example world seals with',
-  POLAR_ACCESS_TOKEN: 'polar_oat_docs',
-  POLAR_WEBHOOK_SECRET: 'polar_whs_docs',
-  POLAR_PRO_PRODUCT_ID: 'prod_pro',
-  POLAR_BUSINESS_PRODUCT_ID: 'prod_max',
+  STRIPE_SECRET_KEY: 'sk_docs',
+  STRIPE_WEBHOOK_SECRET: 'whsec_docs',
 }
 
 export const DASHBOARD_DOCS_ID_SHAPE: RegExp = /^([a-z]+)_(\d+)$/
@@ -101,6 +115,13 @@ export const DASHBOARD_DOCS_OWN_SERVER_CALLS: readonly string[] = [
 export const DASHBOARD_DOCS_SERVER_LIMITS: Record<string, number> = {
   transactional: 25_000,
   contacts: 10_000,
+}
+
+export const DASHBOARD_DOCS_HOSTED_CALLS: readonly string[] = ['workspace.get']
+
+export const DASHBOARD_DOCS_HOSTED_LIMITS: Record<string, number> = {
+  transactional: 50_000,
+  contacts: 20_000,
 }
 
 export const DASHBOARD_DOCS_DNS_LINKED_CALLS: readonly string[] = ['domains.dns']
@@ -178,15 +199,52 @@ export const DASHBOARD_DOCS_PORTAL_URL: string = 'https://pay.example.com/portal
 
 export const DASHBOARD_DOCS_INVOICES: DashboardInvoice[] = [
   {
-    id: 'ord_01',
+    id: 'in_01',
     number: 'INV-0011',
     createdAt: Date.UTC(2026, 10, 1),
-    amountCents: 2000,
+    amountCents: DASHBOARD_PLANS.pro.priceCents,
     currency: 'usd',
     paid: true,
-    product: 'Pro',
+    product: DASHBOARD_PLANS.pro.name,
   },
 ]
+
+export const DASHBOARD_DOCS_CUSTOMER_ID: string = 'cus_01'
+
+export const DASHBOARD_DOCS_PAYING_CALLS: readonly string[] = [
+  'billing.portal',
+  'billing.invoices',
+  'billing.inspect',
+  'billing.edit',
+  'workspace.get',
+  'workspace.update',
+]
+
+export const DASHBOARD_DOCS_PAID_PLAN: DashboardDocsPaidPlan = {
+  id: DASHBOARD_PLAN_IDS.PRO,
+  name: DASHBOARD_PLANS.pro.name,
+  limits: DASHBOARD_PLANS.pro.limits,
+  interval: DASHBOARD_BILLING_INTERVALS.MONTH,
+  subscriptionId: 'sub_01',
+  paidUntil: Date.UTC(2026, 11, 1),
+}
+
+export const DASHBOARD_DOCS_PAID_EXTRA: number = 4_200
+
+export const DASHBOARD_DOCS_PAID_USAGE: Record<string, number> = {
+  [DASHBOARD_LIMIT_IDS.TRANSACTIONAL]:
+    (DASHBOARD_PLANS.pro.limits.transactional ?? 0) + DASHBOARD_DOCS_PAID_EXTRA,
+  [DASHBOARD_EXTRA_USAGE]: DASHBOARD_DOCS_PAID_EXTRA,
+  [DASHBOARD_EXTRA_COST_USAGE]: DASHBOARD_DOCS_PAID_EXTRA * (DASHBOARD_PLANS.pro.extraEmailCents ?? 0),
+}
+
+export const DASHBOARD_DOCS_PLAN_MOVE: DashboardPlanMove = {
+  starts: DASHBOARD_PLAN_STARTS.NOW,
+  startsAt: DASHBOARD_DOCS_NOW,
+  dueCents: 1_682,
+  creditCents: 0,
+  currency: 'usd',
+}
 
 export const DASHBOARD_DOCS_LETTER: Record<string, unknown> = {
   from: 'Acme <hello@mail.example.com>',

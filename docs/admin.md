@@ -169,7 +169,7 @@ sessions.
 | GET | `/activity/:id` | one event of activity whole, with what the same person did around it |
 | GET | `/workspaces` | a page of workspaces, newest first |
 | GET | `/workspaces/:id` | one workspace: plan, usage, members, domains, thirty days of sending, its settings and their changes |
-| GET | `/workspaces/:id/billing` | its plan and price, and from Polar its customer, subscriptions, payments and totals |
+| GET | `/workspaces/:id/billing` | its plan and price, its reports of extra emails, and from Stripe its customer, subscriptions, invoices and totals |
 | POST | `/workspaces/:id/settings` | changes its settings, and answers it as `GET /workspaces/:id` does |
 | POST | `/users/:id/profile` | changes a person's name or sign-in address, and answers as `GET /users/:id` does |
 | POST | `/users/:id/two-factor/off` | turns a person's two-factor authentication off, given the address they sign in with, and answers as `GET /users/:id` does |
@@ -259,7 +259,7 @@ ever part of a statement, and a filter that names a field picks it from a fixed 
 | `auth_sessions` | id, the three dates, the network address and the browser's name |
 | `dashboard_rows` | `workspaces`, `members`, `visits` and `activity` whole, with any field of an event's details named like a secret hidden once more; the name, state and region of `domains`; of `emails`, in a list, the sender, the first three addresses it was sent to with how many there were in all, the subject, the state, the mode, the domain, its workspace, whether a broadcast or an automation sent it and when it was set to go, and on the page of one email the email whole: its HTML and text, every address it went to (copies and blind copies included), the reply-to address, its headers and tags, the name, type and size of each file, the platform's id and every event the platform reported; `metric_days`; how many rows six other collections hold |
 | `admin_changes` | every change made in the panel (What it changes) |
-| Polar, not a table | a workspace's customer, subscriptions and orders, read with the product's Polar token by the workspace as the external customer (Billing) |
+| Stripe, not a table | a workspace's customer, subscriptions, invoices and charges, read with the product's Stripe key by the customer on its row (Billing) |
 | `dashboard_rows`, `domains` and `inbound` | a domain whole: its name, state, region, tracking, the platform's ids, DNS records and events; of received mail the sender and its name, the address it went to, the subject, whether it is spam, its size, whether it was cut short, how many files it carried and its domain |
 
 What no answer holds: a session token, a provider's tokens, a password hash, an API key or its
@@ -337,7 +337,7 @@ and what they share in
 
 | Route | What it may change | What it leaves alone |
 | --- | --- | --- |
-| `POST /workspaces/:id/settings` | the name (which also marks it named), the billing email, the reply-to address, whether the workspace requires two-factor authentication | the plan, image hosting, the picture, the unsubscribe page, the slug, the usage |
+| `POST /workspaces/:id/settings` | the name (which also marks it named), the billing email (told to Stripe first, Billing), the reply-to address, whether the workspace requires two-factor authentication | the plan, image hosting, the picture, the unsubscribe page, the slug, the usage |
 | `POST /users/:id/profile` | the name, in the account and in every member row of the person, and the sign-in address, in the account and in every member row. A new address also ends every session of the product and drops the Google and GitHub links | the picture, passwords, two-factor authentication, the admin flag |
 | `POST /users/:id/two-factor/off` | two-factor authentication, off: the flag, the sealed key and backup codes (`two_factors`), the flag on every member row, every session of the product and the Google and GitHub links | turning it on, which only the person can do |
 
@@ -556,31 +556,42 @@ Activity, and each event on a page of its own at `/activity/:id`.
 ## Billing
 
 The page of a workspace has the tab Billing, between Sending and Settings, which shows its plan
-and, from Polar, what it has paid. The owner asked for it on 2026-12-12 ("the plan, and the
+and, from Stripe, what it has paid. The owner asked for it on 2026-12-12 ("the plan, and the
 billing it has done, and all the other details"). Until then the admin showed no money.
 
 - **The plan**, from the workspace row and `DASHBOARD_PLANS`: the plan, its price for the month or
-  the year it is billed by, its state (paying, paying with the smaller plan it moves to and the
-  day, cancelled with the day it ends, locked until paid,
-  or not paying), paid until, the end of its usage month, and the billing
-  address. A plan agreed by hand (Enterprise) shows the name and the limits of its own row, and the
-  panel cannot set one.
-- **From Polar** (`adminPolarOf` and `adminWorkspaceBilling` in `lib/admin/billing.ts`), read on
+  the year it is billed by, what every 1,000 extra emails cost on it, the month's extra emails so far
+  and what they cost, its state (paying, paying with the plan it moves to and the day, cancelled with
+  the day it ends, paying with extra emails unpaid, waiting for a payment, not paying, or not paying
+  with extra emails unpaid), paid until, the end of its usage month, and the billing email. A plan
+  agreed by hand (Enterprise) shows the name and the limits of its own row, and the panel cannot set
+  one.
+- **The reports of extra emails**, the newest 100 rows of `usage_reports`
+  (`ADMIN_USAGE_REPORTS_MAX`): when, how many, and whether Stripe has it, it waits, or it was given
+  up (`ADMIN_USAGE_STATES`). They are read from our own table, so they show while Stripe is away.
+- **From Stripe** (`adminStripeOf` and `adminWorkspaceBilling` in `lib/admin/billing.ts`), read on
   each visit of the tab and again every minute while it is open (`ADMIN_SLOW_POLL_MS`), with the
-  workspace's id as the external customer: the customer (its id,
+  customer kept on the workspace's row (`customerId`): the customer (its id,
   email, name, country and since when), the subscriptions (product, amount and interval, state,
-  start, end of the period, and when it ends or ended), the newest 100 orders (product, amount,
-  state, what it was for, refunded, invoice number, date) and, from those orders, what was paid
-  and refunded in each currency. The calls are `GET /v1/customers/external/{id}`, `GET
-  /v1/orders/` and `GET /v1/subscriptions/`, by `external_customer_id` (`POLAR_API_PATHS`), on
-  `api.polar.sh`, or `sandbox-api.polar.sh` when `POLAR_SERVER` is `sandbox`, with 8 seconds each.
-  The admin only reads: it never opens a checkout, a portal or a refund.
-- **Without Polar** (no `POLAR_ACCESS_TOKEN` on the admin Worker) the tab says Polar is not
-  connected. When Polar does not answer, it says so with a retry, writes `billing_unreachable` to
+  start, end of the period, and when it ends or ended), the newest 100 invoices (product, amount with
+  its tax, state, what it was for, refunded, number, date) and, from those that were paid, what was paid
+  and refunded in each currency. What was refunded is on the charges, so those are read too. Four
+  calls at once with the product's own library, 8 seconds each and no second try
+  (`ADMIN_BILLING_ASK`). A workspace that never opened a checkout has no customer, and nothing is
+  asked. The tab only reads: it never opens a checkout, a billing page or a refund. What the admin shares
+  with the product is one file, `lib/dashboard/stripe-read.ts`, which makes the client and reads
+  Stripe's answers and stands in `SEPARATION_SHARED_WITH_ADMIN` (Checks). The code that opens a
+  checkout, moves a plan or reports an email is not in the admin Worker.
+- **A new billing email** is the one thing the admin changes at Stripe (`adminBillingMailed`). The
+  customer there gets it before the row does, so that the next receipt goes to the address the page
+  shows. While Stripe cannot be asked nothing is saved, and the answer is 503
+  `admin_billing_unreachable`, under the field.
+- **Without Stripe** (no `STRIPE_SECRET_KEY` on the admin Worker) the tab says Stripe is not
+  connected. When Stripe does not answer, it says so with a retry, writes `billing_unreachable` to
   the log, and the plan still shows.
 
-`test/admin-activity.test.ts` covers the three states, the shapes Polar answers with and the calls
-the reader makes.
+`test/admin-activity.test.ts` covers the three states, the shapes Stripe answers with, the calls
+the reader makes, the month's extra emails and a new billing email.
 
 ## The panel
 
@@ -647,7 +658,7 @@ The two lists and the two pages of one thing are the pattern. A new page copies 
    blank while the next one loads. Every read of the panel asks again on its own, every
    `ADMIN_POLL_MS` (15 seconds), set once in `adminQueryClient`. The figures of the overview and
    of `/visits`, which count across every row of a time, and a workspace's billing ask every
-   `ADMIN_SLOW_POLL_MS` (60), to spare D1 and Polar. The loader shows only before the first answer: a
+   `ADMIN_SLOW_POLL_MS` (60), to spare D1 and Stripe. The loader shows only before the first answer: a
    poll replaces the rows of the page and the filters shown, in place, and stops while the tab is
    hidden. A poll that fails keeps what is shown, because a page draws its failure only while it
    has nothing (`isError && !data`; `DataTable` does the same). So that what is shown is never
@@ -717,14 +728,14 @@ The four are not in `envless/server.env.example` or `envless/web.env.example`, s
 contributor runs no admin: they are added to envless by hand.
 
 The admin API Worker also takes the product's mail values (`NEXTMAIL_API_KEY`, `NEXTMAIL_API_URL`,
-`MAIL_FROM`, `SUPPORT_EMAIL`) and `APP_URL` for the look of the letter, and since 2026-12-12 the
-product's `POLAR_ACCESS_TOKEN` and `POLAR_SERVER`, to read a workspace's billing (Billing). That
-token can also write in Polar; the admin's code only reads with it. A token of its own with only
-the read scopes of customers, orders and subscriptions would be narrower, and needs a name of its
-own in envless. `ADMIN_WORKER_SECRETS` in
+`MAIL_FROM`, `SUPPORT_EMAIL`) and `APP_URL` for the look of the letter, and the
+product's `STRIPE_SECRET_KEY`, to read a workspace's billing and to give its customer a new billing
+email (Billing). That key can also charge and refund, which the admin's code never does. A restricted
+key that may read customers, subscriptions, invoices and charges and write customers would be
+narrower, and needs a name of its own in envless. `ADMIN_WORKER_SECRETS` in
 `apps/api/src/constants/worker-secrets.ts` says which names it holds; the admin names never go to
 the product Worker, and the product's other secrets never go to the admin one. The deploy
-of the admin API (`deploy:admin`) pushes all of them, the two Polar ones included, before it ships.
+of the admin API (`deploy:admin`) pushes all of them, Stripe's key included, before it ships.
 `bun run secrets:push:admin` in `apps/api` syncs them, and refuses an admin address that is not
 https. The panel's Worker holds no secret.
 
@@ -849,8 +860,8 @@ The settings, for a rebuild from nothing:
   the page of a domain its newest 100.
 - Days are UTC days on every page. The time filter carries no note: the daily chart of visits and
   a workspace's Sending tab say UTC.
-- Money is shown on the page of a workspace only, read from Polar on each visit of its Billing
-  tab, the newest 100 orders at most; the totals then say they cover those. The overview counts
+- Money is shown on the page of a workspace only, read from Stripe on each visit of its Billing
+  tab, the newest 100 invoices at most; the totals then say they cover those. The overview counts
   workspaces on a paid plan and adds no money up.
 - A person's activity is counted, not kept as a total: the tab counts that person's events at
   each read, along their own index.

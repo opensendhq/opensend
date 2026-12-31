@@ -53,6 +53,7 @@ export function PlanUsage({
               label={item.label}
               used={item.used}
               limit={item.limit}
+              goesOn={item.goesOn}
               format={item.format}
               className="gap-1"
             />

@@ -8,10 +8,17 @@ import type {
   AdminSignInMethods,
   AdminSystemMailHappenings,
   AdminSystemMailStatuses,
+  AdminUsageStates,
   AdminUserFields,
   AdminVisitKinds,
   AdminWorkspaceFields,
 } from '#api/types/interfaces/admin-contract'
+
+export const ADMIN_USAGE_STATES: AdminUsageStates = {
+  REPORTED: 'reported',
+  WAITING: 'waiting',
+  LOST: 'lost',
+}
 
 export const ADMIN_ACCESS: AdminAccess = {
   MARK_HEADER: 'X-Admin-Access',
@@ -40,6 +47,7 @@ export const ADMIN_ERROR_CODES: AdminErrorCodes = {
   ADMIN_CONFLICT: 'admin_conflict',
   ADMIN_TAKEN: 'admin_taken',
   ADMIN_OWNER_TWO_FACTOR: 'admin_owner_two_factor',
+  ADMIN_BILLING_UNREACHABLE: 'admin_billing_unreachable',
 }
 
 export const ADMIN_QUERY: AdminQueryNames = {

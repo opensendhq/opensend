@@ -17,6 +17,7 @@ import { workspaceStored } from '#api/lib/dashboard/plan-usage'
 import { DASHBOARD_NAME_MAX } from '#api/constants/dashboard'
 import { DASHBOARD_UNPAID_PLAN } from '#api/constants/dashboard-defaults'
 import { closedCountsKept } from '#api/lib/dashboard/closed-counts'
+import { customerLeaving } from '#api/lib/dashboard/extra-emails'
 import { everyRow, removedOf } from '#api/lib/dashboard/page'
 import { removeDomain } from '#api/lib/dashboard/domains'
 import { removeImagesOf } from '#api/lib/dashboard/image-rows'
@@ -43,6 +44,14 @@ export const workspacePaid = (
 ): boolean =>
   Boolean(plan.held) ||
   (plan.id !== context.ports.firstPlan.id && plan.id !== DASHBOARD_UNPAID_PLAN.id)
+
+export const customerForgotten = async (
+  { store, ports }: DashboardContext,
+  { id, customerId }: Pick<DashboardWorkspaceRow, 'id' | 'customerId'>,
+): Promise<boolean> =>
+  !customerId ||
+  !ports.billing ||
+  ports.billing.forget(await customerLeaving(store, ports, id, customerId))
 
 export const wipeWorkspace = async (
   context: DashboardContext,
@@ -77,7 +86,9 @@ export const closeWorkspace = async (
   const workspace = await workspaceStored(store, ports.now(), actor.workspaceId)
   if (!workspace) throw notFound(DASHBOARD_OBJECTS.WORKSPACE, actor.workspaceId)
   if (input.confirm !== workspace.name.trim()) throw refused(DASHBOARD_REFUSALS.WORKSPACE_NAME)
-  if (workspacePaid(context, workspace)) throw refused(DASHBOARD_REFUSALS.WORKSPACE_PAID)
+  const ended =
+    !workspacePaid(context, workspace) && (await customerForgotten(context, workspace))
+  if (!ended) throw refused(DASHBOARD_REFUSALS.WORKSPACE_PAID)
   await wipeWorkspace(context, workspace, () =>
     closedCountsKept(store, ports, userId, workspace.id),
   )

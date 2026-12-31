@@ -24,7 +24,7 @@ import {
 } from '#api/constants/dashboard-sources'
 import { DASHBOARD_WEBHOOK_TIMEOUT_MS } from '#api/constants/dashboard-webhooks'
 import { askModel } from '#api/lib/dashboard/ask-model'
-import { polarBilling } from '#api/lib/dashboard/billing-polar'
+import { stripeBilling } from '#api/lib/dashboard/billing-stripe'
 import { dashboardDnsLookup } from '#api/lib/dashboard/dns'
 import { fileDownload } from '#api/lib/dashboard/file-download'
 import { dashboardFilesFor } from '#api/lib/dashboard/files'
@@ -288,7 +288,7 @@ export const dashboardPortsFor = (env: DashboardEnv, store: DashboardStore): Das
       TRAILING_SLASHES,
       '',
     ) || null,
-  billing: polarBilling(env),
+  billing: stripeBilling(env),
   model: askModel(env),
   files: dashboardFilesFor(env),
   sign: (value) => signedWith(env.AUTH_SECRET ?? '', value),

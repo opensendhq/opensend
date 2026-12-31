@@ -4,6 +4,7 @@ import type {
   AdminErrorCode,
   AdminSignInMethod,
   AdminSystemMailStatus,
+  AdminUsageState,
 } from '#api/types/types/admin-contract'
 import type {
   DashboardVisitEdge,
@@ -37,6 +38,7 @@ export interface AdminErrorCodes {
   ADMIN_CONFLICT: 'admin_conflict'
   ADMIN_TAKEN: 'admin_taken'
   ADMIN_OWNER_TWO_FACTOR: 'admin_owner_two_factor'
+  ADMIN_BILLING_UNREACHABLE: 'admin_billing_unreachable'
 }
 
 export interface AdminErrorDetails {
@@ -353,6 +355,7 @@ export interface AdminWorkspacePlan {
   cancelsAt: string | null
   next: AdminPlanNext | null
   held: boolean
+  owes: boolean
 }
 
 export interface AdminWorkspaceOwner {
@@ -569,7 +572,6 @@ export interface AdminBillingOrder {
   paid: boolean
   currency: string
   totalCents: number
-  taxCents: number
   refundedCents: number
 }
 
@@ -583,7 +585,6 @@ export interface AdminBillingSubscription {
   startedAt: string | null
   periodStart: string | null
   periodEnd: string | null
-  cancelAtPeriodEnd: boolean
   canceledAt: string | null
   endsAt: string | null
   endedAt: string | null
@@ -605,16 +606,36 @@ export interface AdminBillingTotal {
   orders: number
 }
 
+export interface AdminUsageStates {
+  REPORTED: 'reported'
+  WAITING: 'waiting'
+  LOST: 'lost'
+}
+
+export interface AdminBillingUsage {
+  id: string
+  at: string
+  emails: number
+  state: AdminUsageState
+}
+
+export interface AdminExtraEmails {
+  emails: number
+  cents: number
+}
+
 export interface AdminWorkspaceBillingBody {
   connected: boolean
   reachable: boolean
   priceCents: number | null
+  extraEmailCents: number | null
+  extra: AdminExtraEmails
   customer: AdminBillingCustomer | null
   subscriptions: AdminBillingSubscription[]
   orders: AdminBillingOrder[]
-  ordersTotal: number
-  ordersShown: number
+  ordersMore: boolean
   totals: AdminBillingTotal[]
+  usage: AdminBillingUsage[]
 }
 
 export interface AdminActivityRow {

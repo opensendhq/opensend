@@ -686,7 +686,8 @@ shows no tone: all of it is grey.
   which says what kind of page this is: the blog has its category there, and the dashboard, which
   shows no tone, uses none. An `IconTile` takes an `icon`, or a `brand` for a
   company's mark in its own colours. A `UsageMeter` with `limit: null` counts something that has no
-  limit: the number stands alone and no bar is drawn.
+  limit: the number stands alone and no bar is drawn. Its bar is red at the limit, and with `goesOn`
+  it stays amber there, because nothing stops: so are the emails of a paid plan past its number.
 - `PropertyList` is a list of facts in columns, each cut to one line. An item with `whole` is
   written out in full on as many lines as it takes: what a person is about to confirm is never cut,
   as on the assistant's card. With `variant={PROPERTY_LIST_VARIANTS.ROWS}` it

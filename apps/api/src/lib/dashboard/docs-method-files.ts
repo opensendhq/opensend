@@ -1,5 +1,7 @@
 import {
   DASHBOARD_DOCS_GENERATED,
+  DASHBOARD_DOCS_HOSTED_SAMPLE_NAME,
+  DASHBOARD_DOCS_HOSTED_SAMPLES,
   DASHBOARD_DOCS_INDENT,
   DASHBOARD_DOCS_LOADERS_FILE,
   DASHBOARD_DOCS_METHOD_TYPE_LINE,
@@ -38,12 +40,15 @@ const fileOf = (folder: string, resource: string): string =>
 const importsOf = (names: string[], from: string): string =>
   `import {\n${names.map((name) => `${DASHBOARD_DOCS_STEP}${name},\n`).join('')}} from ${from}`
 
-const samplesText = (methods: DashboardDocsMethod[]): string =>
+const samplesText = (
+  methods: DashboardDocsMethod[],
+  start: string = DASHBOARD_DOCS_SAMPLE_NAME,
+): string =>
   [
     DASHBOARD_DOCS_SAMPLE_TYPE_LINE,
     ...methods.map(
       ({ name, title, description, verb, path, effect, example }) =>
-        `\nexport const ${sampleNameOf(name)}: DashboardDocsSample = ${pretty({ name, title, description, verb, path, effect, example })}`,
+        `\nexport const ${constantOf(start, name)}: DashboardDocsSample = ${pretty({ name, title, description, verb, path, effect, example })}`,
     ),
     '',
   ].join('\n')
@@ -129,7 +134,10 @@ const loadersText = (resources: string[]): string =>
     '',
   ].join('\n')
 
-export const docsMethodFiles = ({ methods }: DashboardDocsReference): Record<string, string> => {
+export const docsMethodFiles = ({
+  methods,
+  hosted,
+}: DashboardDocsReference): Record<string, string> => {
   const resources = Object.keys(methods)
   return {
     [DASHBOARD_DOCS_METHODS_FILE]: everyMethodText(resources),
@@ -140,6 +148,10 @@ export const docsMethodFiles = ({ methods }: DashboardDocsReference): Record<str
         [fileOf(DASHBOARD_DOCS_SAMPLES_FOLDER, resource), samplesText(listed)],
         [fileOf(DASHBOARD_DOCS_METHODS_FOLDER, resource), methodsText(resource, listed)],
       ]),
+    ),
+    [fileOf(DASHBOARD_DOCS_SAMPLES_FOLDER, DASHBOARD_DOCS_HOSTED_SAMPLES)]: samplesText(
+      hosted,
+      DASHBOARD_DOCS_HOSTED_SAMPLE_NAME,
     ),
   }
 }

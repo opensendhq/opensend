@@ -1,5 +1,6 @@
 import type {
   DashboardMethod,
+  DashboardPlan,
   DashboardPorts,
   DashboardStore,
 } from '#api/types/interfaces/dashboard'
@@ -10,6 +11,7 @@ import type {
   DashboardDocsStarters,
 } from '#api/types/interfaces/dashboard-docs'
 import type { FakePlatform } from '#api/types/interfaces/fake-platform'
+import type { DashboardBillingInterval } from '#api/types/types/dashboard-sets'
 import type { OpenSendFetch } from '@open-send/sdk/types/types/client'
 
 export interface DashboardDocsPost {
@@ -41,6 +43,12 @@ export interface DashboardDocsWorld {
   event: (type: string, data: Record<string, unknown>) => Promise<void>
 }
 
+export interface DashboardDocsPaidPlan extends DashboardPlan {
+  interval: DashboardBillingInterval
+  subscriptionId: string
+  paidUntil: number
+}
+
 export interface DashboardDocsPerson {
   name: string
   email: string
@@ -58,6 +66,7 @@ export interface DashboardDocsSource {
   methods: readonly DashboardMethod[]
   tools: readonly DashboardMethod[]
   runs: Map<string, DashboardDocsRun>
+  hosted: Map<string, DashboardDocsRun>
   posts: DashboardDocsPost[]
   secret: string
   snippets: DashboardDocsSnippets

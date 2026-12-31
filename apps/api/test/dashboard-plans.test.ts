@@ -3,9 +3,7 @@ import { join } from 'node:path'
 import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_BYTES_PER_GIGABYTE } from '#api/constants/dashboard-defaults'
 import {
-  DASHBOARD_BILLING_HEARD,
-  DASHBOARD_BILLING_HOOK_PROBLEMS,
-  DASHBOARD_BILLING_PORTAL_PROBLEMS,
+  DASHBOARD_EXTRA_EMAILS_UNIT,
   DASHBOARD_FREE_AI_PER_DAY,
   DASHBOARD_FREE_AI_STEPS_PER_DAY,
   DASHBOARD_LARGEST_PLAN,
@@ -17,6 +15,7 @@ import {
   dashboardPlanAbove,
   dashboardPlanAiPerDay,
   dashboardPlanAiStepsPerDay,
+  dashboardPlanCostCents,
   dashboardPlanEmails,
   dashboardPlanFor,
   dashboardPlanMonthlyCents,
@@ -24,12 +23,20 @@ import {
   dashboardPlanSends,
 } from '#api/constants/dashboard-plans'
 import { fillPath } from '#api/constants/paths'
-import { POLAR_API_VERSION } from '#api/constants/polar'
 import { advanceAutomations } from '#api/lib/dashboard/automation-engine'
 import { advanceDueBroadcasts } from '#api/lib/dashboard/broadcast-send'
 import { dashboardPlatform } from '#api/lib/dashboard/platform'
 import { applyBillingChange } from '#api/lib/dashboard/billing'
-import { billingDifferences, billingHookProblems, billingPortalProblems, billingProductsWanted } from '#api/lib/dashboard/billing-sync'
+import {
+  aiAdmits,
+  aiPerDayNow,
+  aiStepsAllowed,
+  countEmails,
+  emailRoomOf,
+  periodOf,
+  takeEmails,
+  uncountEmail,
+} from '#api/lib/dashboard/plan-usage'
 import { dashboardPorts, platformPortsOf } from '#api/lib/dashboard/ports'
 import { signedWith } from '#api/lib/dashboard/seal'
 import { settleBillingChange } from '#api/lib/dashboard/workspace-orders'
@@ -40,12 +47,17 @@ import { dashboardGroupApp } from '#api/routes/dashboard-group'
 import { fakePlatform } from '#api/testing/fake-platform'
 import { sqliteD1 } from '#api/testing/sqlite-d1'
 import type {
-  DashboardBillingPort,
+  DashboardEmailRow,
   DashboardEnv,
+  DashboardPlanOffer,
   DashboardPorts,
   DashboardSeed,
   DashboardStore,
+  DashboardWorkspaceRow,
 } from '#api/types/interfaces/dashboard'
+import type { DashboardBillingInterval } from '#api/types/types/dashboard-sets'
+import { appWords } from '#api-test/app-words'
+import { billingStub } from '#api-test/billing-stub'
 
 const ORIGIN = 'http://localhost'
 const OWNER = 'nm_live_owner'
@@ -125,14 +137,7 @@ const world = (
   })
   const api = fakePlatform(OWNER, Date.now)
   const clock = { now: NOW }
-  const billing: DashboardBillingPort = {
-    sold: () => true,
-    checkout: async () => 'https://pay.test/checkout',
-    portal: async () => 'https://pay.test/portal',
-    invoices: async () => [],
-    read: async () => ({ verified: false, change: null }),
-  }
-  const base: DashboardPorts = { ...dashboardPorts(), now: () => clock.now, billing: connected ? billing : null }
+  const base: DashboardPorts = { ...dashboardPorts(), now: () => clock.now, billing: connected ? billingStub() : null }
   const platform = dashboardPlatform(ENV, store, base, { fetcher: api.fetcher, maxRetries: 0 })
   const ports: DashboardPorts = {
     ...base,
@@ -169,7 +174,7 @@ const world = (
   const settles = (planId: keyof typeof DASHBOARD_PLANS | null, extra: Record<string, unknown> = {}) =>
     settleBillingChange(store, ports, {
       workspaceId: WORKSPACE,
-      planId,
+      planId: planId ?? 'pro',
       interval: 'month',
       active: planId !== null,
       ended: false,
@@ -183,7 +188,7 @@ const world = (
 }
 
 describe('what a plan costs', () => {
-  test('the plans are the ones the owner set on 2026-12-22', () => {
+  test('the plans are the ones the owner set on 2026-12-22, and an extra email costs what one in the plan does', () => {
     const shown = DASHBOARD_PLAN_ORDER.map((id) => {
       const { name, priceCents, yearlyPriceCents, limits, aiPerDay, aiStepsPerDay } = DASHBOARD_PLANS[id]
       const held = ['transactional', 'contacts', 'domains', 'members'].map((limit) => (limit in limits ? limits[limit] : 'no limit'))
@@ -195,6 +200,10 @@ describe('what a plan costs', () => {
       ['Pro', 6_000, 60_000, 100_000, 200_000, 'no limit', 'no limit', 200, 500],
       ['Max', 20_000, 200_000, 500_000, 'no limit', 'no limit', 'no limit', 200, 500],
     ])
+    expect(DASHBOARD_PLAN_ORDER.map((id) => DASHBOARD_PLANS[id].extraEmailCents)).toEqual([null, 100, 60, 40])
+    for (const plan of [STARTER, PRO, MAX]) {
+      expect(plan.extraEmailCents).toBe((plan.priceCents / plan.limits.transactional!) * DASHBOARD_EXTRA_EMAILS_UNIT)
+    }
     for (const id of DASHBOARD_PLAN_ORDER) {
       const { limits } = DASHBOARD_PLANS[id]
       expect([limits.marketing, limits.received]).toEqual([limits.transactional, limits.transactional])
@@ -220,16 +229,36 @@ describe('what a plan costs', () => {
     }
   })
 
-  test('the plan that fits is the smallest one that holds the volume, and past the largest there is none', () => {
+  test('the plan that fits is the one that costs least for the volume, with its extra emails', () => {
     expect(dashboardPlanFor(dashboardPlanEmails(FREE))?.id).toBe('free')
     expect(dashboardPlanFor(dashboardPlanEmails(FREE) + 1)?.id).toBe('starter')
     expect(dashboardPlanFor(dashboardPlanEmails(STARTER))?.id).toBe('starter')
-    expect(dashboardPlanFor(dashboardPlanEmails(STARTER) + 1)?.id).toBe('pro')
-    expect(dashboardPlanFor(dashboardPlanEmails(PRO) + 1)?.id).toBe('max')
-    expect(dashboardPlanFor(dashboardPlanEmails(MAX))?.id).toBe('max')
-    expect(dashboardPlanFor(dashboardPlanEmails(MAX) + 1)).toBeNull()
-    expect(dashboardPlanSends(PRO, dashboardPlanEmails(PRO))).toBe(true)
-    expect(dashboardPlanSends(PRO, dashboardPlanEmails(PRO) + 1)).toBe(false)
+    const steps: [DashboardPlanOffer, DashboardPlanOffer][] = [[STARTER, PRO], [PRO, MAX]]
+    const intervals: DashboardBillingInterval[] = ['month', 'year']
+    for (const [plan, above] of steps) {
+      expect(dashboardPlanFor(dashboardPlanEmails(plan) + 1)?.id).toBe(plan.id)
+      for (const interval of intervals) {
+        const apart = dashboardPlanMonthlyCents(above, interval) - dashboardPlanMonthlyCents(plan, interval)
+        const even = dashboardPlanEmails(plan) + Math.round((apart / plan.extraEmailCents!) * 1_000)
+        expect(dashboardPlanFor(even - 1_000, interval)?.id).toBe(plan.id)
+        expect(dashboardPlanFor(even + 1_000, interval)?.id).toBe(above.id)
+      }
+    }
+    expect(dashboardPlanFor(100 * dashboardPlanEmails(MAX))?.id).toBe('max')
+    expect(dashboardPlanSends(FREE, dashboardPlanEmails(FREE))).toBe(true)
+    expect(dashboardPlanSends(FREE, dashboardPlanEmails(FREE) + 1)).toBe(false)
+    expect(dashboardPlanSends(STARTER, dashboardPlanEmails(STARTER) + 1)).toBe(true)
+  })
+
+  test('what a volume costs is the plan and each extra email at its rate', () => {
+    expect(dashboardPlanCostCents(PRO, 'month', dashboardPlanEmails(PRO))).toBe(6_000)
+    expect(dashboardPlanCostCents(PRO, 'month', dashboardPlanEmails(PRO) + 1_000)).toBe(6_060)
+    expect(dashboardPlanCostCents(PRO, 'year', dashboardPlanEmails(PRO) + 50_000)).toBe(5_000 + 3_000)
+    expect(dashboardPlanCostCents(MAX, 'month', dashboardPlanEmails(MAX) + 250_000)).toBe(20_000 + 10_000)
+    expect(dashboardPlanCostCents(PRO, 'month', 150_000, 250_000)).toBe(6_000 + 3_000 + 9_000)
+    expect(dashboardPlanFor(50_000)?.id).toBe('starter')
+    expect(dashboardPlanFor(50_000, 'month', 50_000)?.id).toBe('pro')
+    expect(dashboardPlanSends(FREE, 100, 101)).toBe(false)
   })
 
   test('the plan above is the next one with more of what ran out', () => {
@@ -293,101 +322,68 @@ describe('the pricing page', () => {
       ['AI steps in automations a day', '20', '500', '500', '500'],
       ['Daily sending limit', 'None', 'None', 'None', 'None'],
     ])
-    expect(rows.at(-1)).toEqual(['For more email', 'Switch to Starter', 'Switch to Pro', 'Switch to Max', 'Contact us'])
-  })
-})
-
-describe('what the payment service should hold', () => {
-  test('one product for each paid plan and period, priced from the object', () => {
-    const wanted = billingProductsWanted()
-    expect(wanted.map((product) => [product.planId, product.interval, product.env])).toEqual([
-      ['starter', 'month', 'POLAR_STARTER_PRODUCT_ID'],
-      ['starter', 'year', 'POLAR_STARTER_YEARLY_PRODUCT_ID'],
-      ['pro', 'month', 'POLAR_PRO_PRODUCT_ID'],
-      ['pro', 'year', 'POLAR_PRO_YEARLY_PRODUCT_ID'],
-      ['max', 'month', 'POLAR_BUSINESS_PRODUCT_ID'],
-      ['max', 'year', 'POLAR_BUSINESS_YEARLY_PRODUCT_ID'],
-    ])
-    expect(wanted.map((product) => product.priceCents)).toEqual(
-      [STARTER, PRO, MAX].flatMap((plan) => [plan.priceCents, plan.yearlyPriceCents]),
-    )
-    expect(wanted[1]!.name).toBe(`${wanted[0]!.name}, yearly`)
-  })
-
-  test('each product says what its plan includes, in the numbers of the object', () => {
-    const [starter, , pro, proYearly, max] = billingProductsWanted().map((product) => product.description)
-    const linesOf = (text: string | undefined) => text?.split('\n').filter((line) => line.startsWith('- '))
-    expect(linesOf(starter)).toEqual([
-      '- Emails from your app: 20,000 a month',
-      '- Emails to your audiences: 20,000 a month',
-      '- Emails received: 20,000 a month',
-      '- Contacts: 50,000',
-      '- Domains: unlimited',
-      '- Team members: unlimited',
-      '- API requests: 1,000,000 a month',
-      '- Storage: 10 GB',
-    ])
-    expect(linesOf(max)).toContain('- Contacts: unlimited')
-    expect(linesOf(max)).toContain('- Storage: 100 GB')
-    expect(linesOf(proYearly)).toEqual(linesOf(pro))
-    expect(pro).toContain('One price a month. Sending stops at the limit')
-    expect(proYearly).toContain('One price a year, the price of ten months. Sending stops at the limit')
-    for (const plan of [STARTER, PRO, MAX]) expect(plan.yearlyPriceCents).toBe(plan.priceCents * 10)
-  })
-
-  test('a product is in step only with the period and the price of the plan, no charge for what is used, and a place on the billing page', () => {
-    const [monthly] = billingProductsWanted()
-    const { description, priceCents } = monthly!
-    const held = { interval: 'month', priceCents, metered: false, visibility: 'public', description }
-    expect(billingDifferences(monthly!, held)).toEqual([])
-    expect(
-      billingDifferences(monthly!, {
-        interval: 'year',
-        priceCents: 1500,
-        metered: true,
-        visibility: 'private',
-        description: 'An older text',
-      }).map((difference) => difference.what),
-    ).toEqual(['billing period', 'price in cents', 'charge for what is used', 'visibility', 'description'])
-    expect(billingDifferences(monthly!, { ...held, description: null })).toEqual([
-      { what: 'description', has: 'none', wants: description },
-    ])
-    expect(billingDifferences(monthly!, { ...held, priceCents: null })).toEqual([
-      { what: 'price in cents', has: 'none', wants: String(monthly!.priceCents) },
+    expect(rows.at(-1)).toEqual([
+      'Past the email limit',
+      'Sending stops',
+      '$1.00 per extra 1,000 emails',
+      '$0.60 per extra 1,000 emails',
+      '$0.40 per extra 1,000 emails',
     ])
   })
 
-  test('the webhook has to be on, at our address, in the version we read and with every event we read', () => {
-    const address = 'https://api.opensend.test/webhooks/polar'
-    const hook = {
-      url: address,
-      enabled: true,
-      version: POLAR_API_VERSION,
-      events: ['subscription.created', ...DASHBOARD_BILLING_HEARD],
-      refused: false,
+  test('the calculator says what each plan costs with its extra emails, and names the cheapest one', () => {
+    const PRICING = 'lib/homepage-pricing.ts'
+    const estimates = appWords<string>(PRICING, 'homepagePlanEstimate', [
+      [FREE, 'month', 1_000],
+      [STARTER, 'month', 20_000],
+      [STARTER, 'month', 35_000],
+      [PRO, 'month', 200_000],
+      [PRO, 'year', 200_000],
+      [MAX, 'month', 1_000_000],
+    ])
+    expect(estimates).toEqual([
+      'Stops at 100 emails a month.',
+      'Covers 20,000 emails a month.',
+      '35,000 emails cost about $35 a month: 15,000 are extra.',
+      '200,000 emails cost about $120 a month: 100,000 are extra.',
+      '200,000 emails cost about $110 a month: 100,000 are extra.',
+      '1,000,000 emails cost about $400 a month: 500,000 are extra.',
+    ])
+    const fits = appWords<string>(PRICING, 'homepageFitLine', [
+      ['month', 100],
+      ['month', 50_000],
+      ['month', 75_000],
+      ['month', 300_000],
+      ['year', 300_000],
+      ['month', 1_000_000],
+    ])
+    expect(fits).toEqual([
+      'Free fits. $0 a month.',
+      'Starter fits. $50 a month.',
+      'Pro fits. $60 a month.',
+      'Pro fits. $180 a month.',
+      'Max fits. $166.67 a month.',
+      'Max fits. $400 a month.',
+    ])
+  })
+
+  test('a comparison counts extra emails on both sides, for email alone and with as much marketing', () => {
+    const rival = {
+      id: 'other',
+      freeEmails: 0,
+      freeContacts: 0,
+      contactsIncluded: false,
+      options: [{ plan: 'One', cents: 3_500, emails: 100_000, extraCents: 90 }],
+      contacts: [{ cents: 25_000, contacts: 50_000 }],
     }
-    expect(billingHookProblems([{ ...hook, url: 'https://elsewhere.test' }, hook], address)).toEqual([])
-    expect(billingHookProblems([], address)).toEqual([DASHBOARD_BILLING_HOOK_PROBLEMS.MISSING])
-    expect(billingHookProblems([{ ...hook, url: 'https://elsewhere.test' }], address)).toEqual([DASHBOARD_BILLING_HOOK_PROBLEMS.MISSING])
-    expect(billingHookProblems([{ ...hook, enabled: false, version: '2026-04', events: ['subscription.updated'], refused: true }], address)).toEqual([
-      DASHBOARD_BILLING_HOOK_PROBLEMS.OFF,
-      DASHBOARD_BILLING_HOOK_PROBLEMS.VERSION,
-      DASHBOARD_BILLING_HOOK_PROBLEMS.EVENTS,
-      DASHBOARD_BILLING_HOOK_PROBLEMS.REFUSED,
+    const [rows] = appWords<any[]>('lib/homepage-compare.ts', 'homepageComparedAt', [[rival, [50_000, 200_000]]])
+    expect(rows!.map(({ emails, oursCents, theirsCents }) => [emails, oursCents, theirsCents])).toEqual([
+      [50_000, 5_000, 3_500],
+      [200_000, 12_000, 12_500],
     ])
-  })
-
-  test('the billing page has to let a customer change plan, for one plan at a time, a larger one at once and a smaller one at the renewal', () => {
-    const held = { changes: true, several: false, proration: 'auto', usage: false }
-    expect(billingPortalProblems(held)).toEqual([])
-    for (const proration of ['prorate', 'invoice', 'next_period', 'reset']) {
-      expect(billingPortalProblems({ ...held, proration })).toEqual([DASHBOARD_BILLING_PORTAL_PROBLEMS.PRORATION])
-    }
-    expect(billingPortalProblems({ changes: false, several: true, proration: 'next_period', usage: true })).toEqual([
-      DASHBOARD_BILLING_PORTAL_PROBLEMS.CLOSED,
-      DASHBOARD_BILLING_PORTAL_PROBLEMS.SEVERAL,
-      DASHBOARD_BILLING_PORTAL_PROBLEMS.PRORATION,
-      DASHBOARD_BILLING_PORTAL_PROBLEMS.USAGE,
+    expect(rows!.map(({ contacts, oursBillCents, billCents }) => [contacts, oursBillCents, billCents])).toEqual([
+      [12_500, 6_000, 28_500],
+      [50_000, 18_000, 37_500],
     ])
   })
 })
@@ -565,7 +561,7 @@ describe.each(Object.keys(STORES))('at the limit of a plan, on the %s store', (k
     expect(await used('transactional')).toBe(2)
   })
 
-  test('and at once when the workspace moves to a larger plan, or a payment that failed arrives', async () => {
+  test('and at once when the workspace moves to a larger plan, or a payment that failed arrives, for the plan or for extra emails', async () => {
     const larger = await welcoming('starter', { transactional: STARTER.limits.transactional! })
     await larger.signs('first@example.com')
     expect((await larger.state()).status).toBe('paused')
@@ -582,6 +578,16 @@ describe.each(Object.keys(STORES))('at the limit of a plan, on the %s store', (k
     await late.minutes(2)
     expect((await late.state()).status).toBe('active')
     expect(late.mailed()).toEqual(['first@example.com'])
+
+    const owing = await welcoming('starter', { transactional: STARTER.limits.transactional! })
+    const paidFor = { customerId: 'cus_1', subscriptionId: 'sub_1' }
+    await owing.settles('starter', { ...paidFor, owes: true })
+    await owing.signs('first@example.com')
+    expect((await owing.state()).status).toBe('paused')
+    await owing.settles('starter', paidFor)
+    await owing.minutes(2)
+    expect((await owing.state()).status).toBe('active')
+    expect(owing.mailed()).toEqual(['first@example.com'])
   })
 
   test('somebody who waited there, or whose email was tried again, counts as one who got to the step', async () => {
@@ -738,7 +744,7 @@ describe.each(Object.keys(STORES))('at the limit of a plan, on the %s store', (k
     }
   })
 
-  test.each([STARTER, PRO, MAX])('$name stops too: nothing is sent past its number and nothing is charged for', async (plan) => {
+  test.each([STARTER, PRO, MAX])('$name stops where nobody can be billed for more: nothing is sent past its number and nothing is charged', async (plan) => {
     const { send, workspace, limit, api } = world(plan.id, { transactional: plan.limits.transactional! - 1 })
     expect((await send('a@example.com')).status).toBe(200)
     const refusal = await send('b@example.com')
@@ -759,6 +765,58 @@ describe.each(Object.keys(STORES))('at the limit of a plan, on the %s store', (k
   test('it stops where no payment service is connected as well', async () => {
     const { send } = world('max', { transactional: MAX.limits.transactional! }, false)
     expect((await send('a@example.com')).status).toBe(403)
+  })
+})
+
+describe.each(Object.keys(STORES))('what is left of a limit, on the %s store', (kind) => {
+  beforeEach(() => {
+    makeStore = STORES[kind]!
+  })
+
+  test('is asked of the database once more when an older copy of the workspace says there is nothing', async () => {
+    const { store, ports, clock, moves } = world('free', { transactional: FREE.limits.transactional! })
+    const old = (await store.get('workspaces', WORKSPACE, WORKSPACE))!
+    const behind: DashboardStore = { ...store, recent: async () => old as never }
+    const asked = async () => [
+      await aiAdmits(behind, clock.now, WORKSPACE, DASHBOARD_MOST_AI_PER_DAY),
+      await aiStepsAllowed(behind, clock.now, WORKSPACE, DASHBOARD_MOST_AI_STEPS_PER_DAY),
+      (await takeEmails(behind, ports, WORKSPACE, 'transactional', 1))?.after ?? null,
+    ]
+    expect(await asked()).toEqual([false, DASHBOARD_FREE_AI_STEPS_PER_DAY, null])
+    await moves('pro')
+    expect(await asked()).toEqual([true, DASHBOARD_MOST_AI_STEPS_PER_DAY, FREE.limits.transactional! + 1])
+  })
+
+  test('is nothing for a workspace that is gone, also while an older copy of it is around, and nothing is written for it', async () => {
+    const { store, ports, clock } = world('pro')
+    const old = (await store.get('workspaces', WORKSPACE, WORKSPACE))!
+    await store.removeWorkspace(WORKSPACE)
+    const email = { workspaceId: WORKSPACE, createdAt: NOW, mode: 'live' } as DashboardEmailRow
+    for (const recent of [store.recent, async () => old as never]) {
+      const line: DashboardStore = { ...store, recent }
+      expect(await takeEmails(line, ports, WORKSPACE, 'transactional', 1)).toBeNull()
+      await countEmails(line, ports, WORKSPACE, 'transactional', 1)
+      await uncountEmail(line, ports, email, 1)
+      expect(await aiAdmits(line, clock.now, WORKSPACE, DASHBOARD_MOST_AI_PER_DAY + 1)).toBe(false)
+    }
+    expect(await aiPerDayNow(store, clock.now, WORKSPACE)).toBe(0)
+    expect(await aiAdmits(store, clock.now, WORKSPACE, 0)).toBe(false)
+    expect(await aiStepsAllowed(store, clock.now, WORKSPACE, 0)).toBe(0)
+    expect(await store.get('workspaces', WORKSPACE, WORKSPACE)).toBeNull()
+  })
+
+  test('has no end where sending goes on, or where the owner of a server set no limit', async () => {
+    const { store } = world('pro')
+    const row = (await store.get('workspaces', WORKSPACE, WORKSPACE))!
+    const roomOf = (plan: object, transactional: number, customerId: string | null = null): number =>
+      emailRoomOf({ ...row, customerId, usage: { transactional }, plan: { ...row.plan, ...plan } } as DashboardWorkspaceRow, 'transactional')
+    const most = PRO.limits.transactional!
+    expect(roomOf({ id: 'pro' }, most - 3)).toBe(3)
+    expect(roomOf({ id: 'pro' }, most + 3)).toBe(0)
+    expect(roomOf({ id: 'pro', subscriptionId: 'sub_1' }, most + 3, 'cus_1')).toBe(Number.POSITIVE_INFINITY)
+    expect(roomOf({ id: 'pro', subscriptionId: 'sub_1', owes: true }, most + 3, 'cus_1')).toBe(0)
+    expect(roomOf({ id: DASHBOARD_SELF_HOSTED_PLAN_ID, limits: {} }, 9_999)).toBe(Number.POSITIVE_INFINITY)
+    expect(roomOf({ id: DASHBOARD_SELF_HOSTED_PLAN_ID, limits: { transactional: 10 } }, 4)).toBe(6)
   })
 })
 
@@ -824,6 +882,23 @@ describe.each(Object.keys(STORES))('the count of a month while much happens at o
     expect((await call('POST', fillPath(API_PATHS.DASHBOARD_EMAIL_CANCEL, { id: later.body.id }))).status).toBe(200)
     expect(await used('transactional')).toBe(1)
     expect((await workspace()).limits.find((each: any) => each.id === 'transactional').used).toBe(1)
+  })
+
+  test('an email cancelled in the very moment the month turns leaves the new month and the bill alone', async () => {
+    const { store, ports, clock } = world('pro', { transactional: PRO.limits.transactional! + 5, extra: 5 })
+    await store.adjust('workspaces', WORKSPACE, WORKSPACE, {
+      at: NOW,
+      set: { customerId: 'cus_1', 'plan.subscriptionId': 'sub_1' },
+    })
+    const row = (await store.get('workspaces', WORKSPACE, WORKSPACE))!
+    clock.now = row.plan.renewsAt - 1
+    const turning = interrupted(store, 'workspaces', () => periodOf(store, row.plan.renewsAt, row))
+    const email = { workspaceId: WORKSPACE, createdAt: NOW, mode: 'live' } as DashboardEmailRow
+    await uncountEmail(turning, ports, email, 1)
+    const { usage, plan } = (await store.get('workspaces', WORKSPACE, WORKSPACE))!
+    expect(plan.renewsAt).toBeGreaterThan(row.plan.renewsAt)
+    expect([usage.transactional, usage.extra]).toEqual([0, 0])
+    expect((await store.list('usage_reports', { workspaceId: WORKSPACE, limit: 10, offset: 0 })).rows).toEqual([])
   })
 
   test('an email cancelled twice at once is given back once', async () => {

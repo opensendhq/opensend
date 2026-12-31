@@ -147,15 +147,22 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
       title: 'What it costs next to Resend',
       blocks: [
         docsText(
-          `Our prices come from the plans on the <pricing>pricing page</pricing>. Resend's were read from its own pricing page on ${blogDate(HOMEPAGE_COMPARE_READ_ON)}, and the table takes its cheapest option at each size.`,
+          `Our prices come from the plans on the <pricing>pricing page</pricing>. Resend's were read from its own pricing page on ${blogDate(HOMEPAGE_COMPARE_READ_ON)}, and the table takes the cheapest option at each size on both sides, extra emails included.`,
         ),
         docsTable(
           'A month of email, by size',
-          ['Emails a month', PRODUCT_NAME, 'Resend, email alone', 'Resend, whole bill'],
+          [
+            'Emails a month',
+            `${PRODUCT_NAME}, email alone`,
+            'Resend, email alone',
+            `${PRODUCT_NAME}, whole bill`,
+            'Resend, whole bill',
+          ],
           compared().map((row) => [
             homepageCount(row.emails),
             homepageMoney(row.oursCents),
             homepageMoney(row.theirsCents),
+            homepageMoney(row.oursBillCents),
             wholeBill(row),
           ]),
         ),
@@ -167,7 +174,7 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
             ]
           : []),
         docsText(
-          `The difference is in what the price covers. Resend bills marketing separately, by the number of contacts. Here broadcasts, audiences and automations are part of every plan, and the contacts a plan holds are included. The last column adds what Resend charges for the contacts it names, which is the list you reach with as many marketing emails again, at ${HOMEPAGE_COMPARE_SENDS} a month to each.`,
+          `The difference is in what the price covers. Resend bills marketing separately, by the number of contacts. Here broadcasts, audiences and automations are part of every plan, and the contacts a plan holds are included. The whole bill counts as many marketing emails again. Here they are on the same plan. Resend charges for the contacts the last column names, which is the list those emails reach at ${HOMEPAGE_COMPARE_SENDS} a month to each.`,
         ),
         docsNote(
           'Compare on your own numbers before you move. Prices change, theirs and ours, and each pricing page says what is current.',

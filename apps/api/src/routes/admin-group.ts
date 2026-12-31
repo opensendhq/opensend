@@ -393,8 +393,8 @@ export const adminGroupApp = (slots: AdminGroupSlots) =>
     )
     .get(
       ADMIN_API_PATHS.WORKSPACE_BILLING,
-      reading(slots, ({ db, id, ports }) =>
-        adminWorkspaceBilling(db, ports?.billing ?? null, adminIdOf(id)),
+      reading(slots, ({ db, id, ports, now }) =>
+        adminWorkspaceBilling(db, ports?.billing ?? null, adminIdOf(id), now),
       ),
     )
     .get(

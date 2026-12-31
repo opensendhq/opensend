@@ -24,6 +24,7 @@ import {
   adminEditSideOf,
   adminEditText,
 } from '#api/lib/admin/edits'
+import { adminBillingMailed } from '#api/lib/admin/billing'
 import { AdminRefusal } from '#api/lib/admin/refusal'
 import { adminWorkspace } from '#api/lib/admin/workspaces'
 import type {
@@ -102,6 +103,7 @@ export const adminWorkspaceSettingsChange: AdminChangeRun = async ({
   text,
   now,
   admin,
+  ports,
 }) => {
   const edit = adminWorkspaceEditOf(text)
   const body = await adminWorkspace(db, id, now)
@@ -116,6 +118,10 @@ export const adminWorkspaceSettingsChange: AdminChangeRun = async ({
       ADMIN_ERROR_CODES.ADMIN_OWNER_TWO_FACTOR,
       ADMIN_WORKSPACE_FIELDS.REQUIRE_TWO_FACTOR,
     )
+  }
+  const { billingEmail } = edit.after
+  if (ports?.billing && billingEmail && fields.includes(ADMIN_WORKSPACE_FIELDS.BILLING_EMAIL)) {
+    await adminBillingMailed(db, ports.billing, id, billingEmail)
   }
   const statements = statementsOf(fields, edit)
   const guard = statements.guards.join(ADMIN_SQL.AND)

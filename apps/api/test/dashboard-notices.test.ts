@@ -21,7 +21,6 @@ import { settleBillingChange } from '#api/lib/dashboard/workspace-orders'
 import { sqliteD1 } from '#api/testing/sqlite-d1'
 import type {
   DashboardBillingChange,
-  DashboardBillingPort,
   DashboardMemberRow,
   DashboardPlan,
   DashboardPorts,
@@ -32,6 +31,8 @@ import type { DashboardLimitId } from '#api/types/types/dashboard'
 import type { DashboardPlanId } from '#api/types/types/dashboard-sets'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { billingStub } from '#api-test/billing-stub'
+import { whileItStops } from '#api-test/plan-that-stops'
 
 const APP = 'https://app.opensend.test'
 const START = Date.UTC(2026, 11, 10, 12)
@@ -49,18 +50,11 @@ const worldOf = (kind: string) => {
   const clock = { now: START }
   const state = { accepts: true }
   const sent: DashboardSystemMail[] = []
-  const billing: DashboardBillingPort = {
-    sold: () => true,
-    checkout: async () => 'https://pay.example.com',
-    portal: async () => 'https://pay.example.com/portal',
-    invoices: async () => [],
-    read: async () => ({ verified: false, change: null }),
-  }
   const ports: DashboardPorts = {
     ...dashboardPorts(),
     now: () => clock.now,
     appUrl: APP,
-    billing,
+    billing: billingStub(),
     mail: async (mail) => {
       if (state.accepts) sent.push(mail)
       return { accepted: state.accepts, detail: '' }
@@ -100,6 +94,8 @@ const worldOf = (kind: string) => {
       active: true,
       ended: false,
       renewsAt: clock.now + 30 * DAY,
+      subscriptionId: `sub_${workspaceId}`,
+      customerId: `cus_${workspaceId}`,
       ...over,
     })
 
@@ -178,19 +174,20 @@ for (const kind of ['memory', 'd1']) {
       await world.change('ws_a')
       await world.told()
 
-      await world.change('ws_a', { cancels: true })
+      const cancelsAt = START + 30 * DAY
+      await world.change('ws_a', { cancelsAt })
       const cancelled = await world.told()
       expect(cancelled.map((mail) => mail.subject)).toEqual(['The Pro plan of Acme ends on 9 January 2027'])
       expect(cancelled[0]!.text).toContain('On that day the workspace goes back to the free plan.')
       expect(cancelled[0]!.text).toContain('Teammates and open invitations are removed then too')
       expect((await world.store.get('workspaces', 'ws_a', 'ws_a'))?.plan).toMatchObject({ id: 'pro', cancelsAt: START + 30 * DAY })
 
-      await world.change('ws_a', { cancels: true })
+      await world.change('ws_a', { cancelsAt })
       await world.change('ws_a')
       expect(await world.told()).toEqual([])
       expect((await world.store.get('workspaces', 'ws_a', 'ws_a'))?.plan.cancelsAt).toBe(START + 30 * DAY)
 
-      await world.change('ws_a', { cancels: false })
+      await world.change('ws_a', { cancelsAt: null })
       const kept = await world.told()
       expect(kept.map((mail) => mail.subject)).toEqual(['The Pro plan of Acme continues'])
       expect(kept[0]!.text).toContain('It renews on 9 January 2027, as before.')
@@ -279,11 +276,11 @@ for (const kind of ['memory', 'd1']) {
       await world.change('ws_b')
       await world.told()
 
-      await world.change('ws_b', { cancels: true })
+      await world.change('ws_b', { cancelsAt: START + 30 * DAY })
       expect((await world.told())[0]!.text).toContain(
         'On that day the workspace is locked until a plan is paid again, or you close it.',
       )
-      await world.change('ws_b', { cancels: false })
+      await world.change('ws_b', { cancelsAt: null })
       await world.told()
 
       await world.change('ws_b', { active: false, overdue: true })
@@ -377,7 +374,33 @@ for (const kind of ['memory', 'd1']) {
       expect(again[0]!.text).toContain('1 February 2027')
     })
 
-    test('on a paid plan sending stops too, the letters name the next plan, and received mail sends none', async () => {
+    test('on a paid plan with no price for extra emails sending stops too, the letters name the next plan, and received mail sends none', async () => {
+      await whileItStops('starter', async () => {
+        const world = worldOf(kind)
+        await world.workspace('ws_a', 'Acme', ADA, 'ada@example.com')
+        await world.change('ws_a', { planId: 'starter' })
+        await world.told()
+        const counted = (limitId: DashboardLimitId, count: number) => sentFrom(world, limitId, count)
+
+        await counted('transactional', 16_120)
+        const near = await world.told()
+        expect(near.map((mail) => mail.subject)).toEqual(['Acme has used 16,120 of 20,000 emails from your app this month'])
+        expect(near[0]!.text).toContain('At 20,000, sending them stops until the count starts again on 1 January 2027. The Pro plan includes 100,000 emails from your app.')
+
+        expect(await counted('transactional', 4_000)).toBe(false)
+        expect(await world.told()).toEqual([])
+        await counted('transactional', 3_880)
+        const reached = await world.told()
+        expect(reached.map((mail) => mail.subject)).toEqual(['Acme has used all 20,000 emails from your app of this month'])
+        expect(reached[0]!.text).toContain('Sending them has stopped, and starts again on 1 January 2027. The Pro plan includes 100,000 emails from your app.')
+        expect(reached[0]!.text).not.toContain('$')
+
+        await countEmails(world.store, world.ports, 'ws_a', 'received', 20_000)
+        expect(await world.told()).toEqual([])
+      })
+    })
+
+    test('on a plan that goes on past its limit the letters say so and what it costs, once each', async () => {
       const world = worldOf(kind)
       await world.workspace('ws_a', 'Acme', ADA, 'ada@example.com')
       await world.change('ws_a')
@@ -387,23 +410,57 @@ for (const kind of ['memory', 'd1']) {
       await counted('transactional', 80_120)
       const near = await world.told()
       expect(near.map((mail) => mail.subject)).toEqual(['Acme has used 80,120 of 100,000 emails from your app this month'])
-      expect(near[0]!.text).toContain('At 100,000, sending them stops until the count starts again on 1 January 2027. The Max plan includes 500,000 emails from your app.')
+      expect(near[0]!.text).toContain('Past 100,000 nothing stops: every 1,000 more cost $0.60. The count starts again on 1 January 2027. The Max plan includes 500,000 emails from your app.')
 
-      expect(await counted('transactional', 20_000)).toBe(false)
-      expect(await world.told()).toEqual([])
-      await counted('transactional', 19_880)
+      expect(await counted('transactional', 20_000)).toBe(true)
       const reached = await world.told()
       expect(reached.map((mail) => mail.subject)).toEqual(['Acme has used all 100,000 emails from your app of this month'])
-      expect(reached[0]!.text).toContain('Sending them has stopped, and starts again on 1 January 2027. The Max plan includes 500,000 emails from your app.')
-      expect(reached[0]!.text).not.toContain('$')
-
+      expect(reached[0]!.text).toContain('Nothing stops. From here on every 1,000 more cost $0.60, until the count starts again on 1 January 2027. The Max plan includes 500,000 emails from your app.')
+      expect(reached[0]!.text).not.toContain('Sending them has stopped')
+      await counted('transactional', 50_000)
       await countEmails(world.store, world.ports, 'ws_a', 'received', 100_000)
       expect(await world.told()).toEqual([])
 
       await world.change('ws_a', { planId: 'max' })
       await world.told()
-      await counted('transactional', 400_000)
-      expect((await world.told())[0]!.text).toContain('Max is the largest plan. If you need more, reply to this email and we agree on an Enterprise plan.')
+      await counted('transactional', 300_000)
+      const largest = (await world.told())[0]!.text
+      expect(largest).toContain('Past 500,000 nothing stops: every 1,000 more cost $0.40.')
+      expect(largest).toContain('Max is the largest plan. If you need more, reply to this email and we agree on an Enterprise plan.')
+    })
+
+    test('extra emails that could not be charged are told once, and so is their payment, and the plan stays', async () => {
+      const world = worldOf(kind)
+      await world.workspace('ws_a', 'Acme', ADA, 'billing@example.com')
+      await world.teammate('ws_a', GRACE, { role: 'admin' })
+      await world.change('ws_a', { interval: 'year' })
+      await world.told()
+
+      await world.change('ws_a', { interval: 'year', owes: true })
+      const unpaid = await world.told()
+      expect(unpaid.map((mail) => [mail.to, mail.subject])).toEqual([
+        ['ada@example.com', 'The extra emails of Acme are not paid'],
+        ['billing@example.com', 'The extra emails of Acme are not paid'],
+      ])
+      expect(unpaid[0]!.text).toContain(
+        'The plan itself is paid and goes on. Until the extra emails are paid too, sending stops at its limit. This payment is not tried again by itself.',
+      )
+      expect((await world.store.get('workspaces', 'ws_a', 'ws_a'))?.plan).toMatchObject({ id: 'pro', owes: true })
+      expect((await world.store.list('members', { workspaceId: 'ws_a', limit: 10, offset: 0 })).total).toBe(2)
+
+      await world.change('ws_a', { interval: 'year', owes: true })
+      expect(await world.told()).toEqual([])
+      await sentFrom(world, 'transactional', 100_000)
+      expect((await world.told())[0]!.text).toContain('Sending them has stopped')
+
+      await world.change('ws_a', { interval: 'year', owes: false })
+      const paid = await world.told()
+      expect(paid.map((mail) => [mail.to, mail.subject])).toEqual([
+        ['ada@example.com', 'The extra emails of Acme are paid'],
+        ['billing@example.com', 'The extra emails of Acme are paid'],
+      ])
+      expect(paid[0]!.text).toContain('Sending goes on past the limit of the plan again.')
+      expect((await world.store.get('workspaces', 'ws_a', 'ws_a'))?.plan.owes).toBeUndefined()
     })
 
     test('a workspace that moves to a larger plan is told again at the limits of that plan, in the same month', async () => {

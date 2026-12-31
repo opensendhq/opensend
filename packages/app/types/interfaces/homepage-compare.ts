@@ -43,6 +43,7 @@ export interface HomepageCompared {
   rival: HomepageRival
   emails: number
   oursCents: number
+  oursBillCents: number
   theirsCents: number
   saving: number
   contacts: number

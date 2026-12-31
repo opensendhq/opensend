@@ -17,7 +17,7 @@ import { join } from 'node:path'
 
 const ADMIN_ONLY = ['ADMIN_APP_URL', 'ADMIN_API_URL', 'ADMIN_AUTH_SECRET']
 const MAIL = ['NEXTMAIL_API_KEY', 'NEXTMAIL_API_URL', 'MAIL_FROM', 'SUPPORT_EMAIL', 'APP_URL']
-const BILLING = ['POLAR_ACCESS_TOKEN', 'POLAR_SERVER']
+const BILLING = ['STRIPE_SECRET_KEY']
 
 const HOSTED = {
   ADMIN_APP_URL: 'https://adm.example.com',
@@ -43,7 +43,7 @@ const everything = (): Record<string, string> =>
   )
 
 describe('the values the admin Worker is sent', () => {
-  test('the three admin values are required, the mail and Polar read values optional, and everything else never', () => {
+  test('the three admin values are required, the mail values and the key of Stripe optional, and everything else never', () => {
     expect(namesWith(ADMIN_WORKER_SECRETS, WORKER_SECRET_FATES.REQUIRED)).toEqual(ADMIN_ONLY)
     expect(namesWith(ADMIN_WORKER_SECRETS, WORKER_SECRET_FATES.OPTIONAL)).toEqual([...MAIL, ...BILLING])
     const never = namesWith(ADMIN_WORKER_SECRETS, WORKER_SECRET_FATES.NEVER)
@@ -74,11 +74,11 @@ describe('the values the admin Worker is sent', () => {
     expect(plan.empty).toEqual(['NEXTMAIL_API_URL', 'MAIL_FROM', 'SUPPORT_EMAIL', 'APP_URL', ...BILLING])
   })
 
-  test('with every name set, it gets its own ten and nothing else of the product', () => {
+  test('with every name set, it gets its own nine and nothing else of the product', () => {
     const plan = workerSecretPlan(everything(), ADMIN_WORKER_SECRETS)
 
     expect(Object.keys(plan.values)).toEqual([...ADMIN_ONLY, ...MAIL, ...BILLING])
-    for (const name of ['AUTH_SECRET', 'AUTH_DEV_CODES', 'POLAR_WEBHOOK_SECRET', 'GOOGLE_CLIENT_SECRET']) {
+    for (const name of ['AUTH_SECRET', 'AUTH_DEV_CODES', 'STRIPE_WEBHOOK_SECRET', 'GOOGLE_CLIENT_SECRET']) {
       expect(plan.values[name]).toBeUndefined()
     }
   })
@@ -95,11 +95,11 @@ describe('the values the admin Worker is sent', () => {
   test('removes what never belongs on it and what was emptied, and keeps its required values', () => {
     const sync = workerSecretSync(
       { ...HOSTED, ADMIN_API_URL: '', MAIL_FROM: '', AUTH_SECRET: 'a-secret', AUTH_DEV_CODES: 'on' },
-      ['ADMIN_API_URL', 'ADMIN_AUTH_SECRET', 'MAIL_FROM', 'AUTH_SECRET', 'AUTH_DEV_CODES', 'POLAR_ACCESS_TOKEN', 'ADMIN_EMAILS'],
+      ['ADMIN_API_URL', 'ADMIN_AUTH_SECRET', 'MAIL_FROM', 'AUTH_SECRET', 'AUTH_DEV_CODES', 'STRIPE_SECRET_KEY', 'ADMIN_EMAILS'],
       ADMIN_WORKER_SECRETS,
     )
 
-    expect(sync.remove).toEqual(['MAIL_FROM', 'AUTH_SECRET', 'AUTH_DEV_CODES', 'POLAR_ACCESS_TOKEN'])
+    expect(sync.remove).toEqual(['MAIL_FROM', 'AUTH_SECRET', 'AUTH_DEV_CODES', 'STRIPE_SECRET_KEY'])
     expect(sync.unlisted).toEqual(['ADMIN_EMAILS'])
   })
 })

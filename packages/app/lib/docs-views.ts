@@ -1,4 +1,4 @@
-import { DOCS_FACES, DOCS_SURFACES } from '@/constants/docs'
+import { DOCS_FACES, DOCS_SURFACES, docsNumber } from '@/constants/docs'
 import { DOCS_VIEWS } from '@/constants/docs-views'
 import { docsFaceMethodPath, docsFaceMethods, docsSdkName } from '@/constants/docs-faces'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
@@ -8,7 +8,11 @@ import { dashboardSettingsMoney } from '@/constants/dashboard-money'
 import { dashboardLimitValue } from '@/lib/dashboard-format'
 import type { DocsTableView } from '@/types/interfaces/docs'
 import type { DocsFace, DocsSurface, DocsView } from '@/types/types/docs'
-import { DASHBOARD_PLAN_ORDER, DASHBOARD_PLANS } from '@repo/api/constants/dashboard-plans'
+import {
+  DASHBOARD_EXTRA_EMAILS_UNIT,
+  DASHBOARD_PLAN_ORDER,
+  DASHBOARD_PLANS,
+} from '@repo/api/constants/dashboard-plans'
 import { DASHBOARD_KEY_ACCESS } from '@repo/api/constants/dashboard-sets'
 import type {
   DashboardDocsError,
@@ -109,6 +113,17 @@ export const docsPlansTable = (): DocsTableView => {
           return value === undefined ? m['docs.tables.unlimited']() : dashboardLimitValue(limit, value)
         }),
       ]),
+      [
+        m['docs.tables.pastLimit'](),
+        ...plans.map((plan) =>
+          plan.extraEmailCents === null
+            ? m['docs.tables.stops']()
+            : m['docs.tables.extraRate']({
+                price: dashboardSettingsMoney(plan.extraEmailCents / DASHBOARD_CENTS_PER_DOLLAR),
+                unit: docsNumber(DASHBOARD_EXTRA_EMAILS_UNIT),
+              }),
+        ),
+      ],
       [m['docs.tables.agentPerDay'](), ...plans.map((plan) => String(plan.aiPerDay))],
       [m['docs.tables.writingPerDay'](), ...plans.map((plan) => String(plan.aiPerDay))],
       [m['docs.tables.aiStepsPerDay'](), ...plans.map((plan) => String(plan.aiStepsPerDay))],

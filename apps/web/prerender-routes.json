@@ -114,6 +114,8 @@
   "/docs/api/automations/versions",
   "/docs/api/billing",
   "/docs/api/billing/checkout",
+  "/docs/api/billing/edit",
+  "/docs/api/billing/inspect",
   "/docs/api/billing/invoices",
   "/docs/api/billing/plans",
   "/docs/api/billing/portal",

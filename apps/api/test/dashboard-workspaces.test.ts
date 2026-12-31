@@ -17,8 +17,8 @@ import { dashboardGroupApp } from '#api/routes/dashboard-group'
 import { joinedInvitations } from '#api/testing/invitations'
 import { sqliteD1 } from '#api/testing/sqlite-d1'
 import type {
-  DashboardBillingPort,
   DashboardCheckoutRequest,
+  DashboardCustomerRequest,
   DashboardEnv,
   DashboardPorts,
   DashboardSystemMail,
@@ -28,6 +28,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DASHBOARD_STORAGE_FIELD } from '#api/constants/dashboard-storage'
 import { storageRoomOf } from '#api/lib/dashboard/storage'
+import { billingStub } from '#api-test/billing-stub'
 
 const APP = 'http://localhost:1111'
 const API = 'http://localhost:2222'
@@ -68,16 +69,17 @@ const worldOf = (kind: string, extra: DashboardEnv = {}) => {
   const sent: DashboardSystemMail[] = []
   const files = memoryFiles()
   const checkouts: DashboardCheckoutRequest[] = []
-  const billing: DashboardBillingPort = {
-    sold: (planId) => planId !== 'free',
+  const customers: DashboardCustomerRequest[] = []
+  const billing = billingStub({
+    customer: async (request) => {
+      customers.push(request)
+      return request.known ?? `cus_${request.workspaceId}`
+    },
     checkout: async (request) => {
       checkouts.push(request)
       return `https://pay.example.com/${request.workspaceId}`
     },
-    portal: async () => 'https://pay.example.com/portal',
-    invoices: async () => [],
-    read: async () => ({ verified: false, change: null }),
-  }
+  })
   const ports: DashboardPorts = {
     ...dashboardPorts(),
     sign: (value) => signedWith(SECRET, value),
@@ -151,7 +153,7 @@ const worldOf = (kind: string, extra: DashboardEnv = {}) => {
     }
     return { call, signIn }
   }
-  const told = (workspaceId: string, planId: DashboardPlanId | null, active: boolean, ended: boolean) =>
+  const told = (workspaceId: string, planId: DashboardPlanId, active: boolean, ended: boolean) =>
     settleBillingChange(store, ports, {
       workspaceId,
       planId,
@@ -161,9 +163,9 @@ const worldOf = (kind: string, extra: DashboardEnv = {}) => {
       renewsAt: active ? Date.now() + 30 * 86_400_000 : null,
     })
   const paid = (workspaceId: string, planId: DashboardPlanId | null) =>
-    told(workspaceId, planId, planId !== null, planId === null)
+    told(workspaceId, planId ?? 'pro', planId !== null, planId === null)
   const overdue = (workspaceId: string, planId: DashboardPlanId) => told(workspaceId, planId, false, false)
-  return { browser, store, files, ports, env, checkouts, paid, overdue }
+  return { browser, store, files, ports, env, checkouts, customers, paid, overdue }
 }
 
 for (const kind of ['memory', 'd1']) {
@@ -393,14 +395,15 @@ for (const kind of ['memory', 'd1']) {
       const id: string = ordered.body.id
       expect(id).not.toBe(home.id)
       expect(ordered.body).toEqual({ id, workspace: null, checkout: `https://pay.example.com/${id}` })
+      expect(world.customers).toEqual([{ workspaceId: id, email: 'ada@example.com', name: 'Second' }])
       expect(world.checkouts).toEqual([
         {
           workspaceId: id,
+          customerId: `cus_${id}`,
           planId: 'pro',
           interval: 'year',
-          email: 'ada@example.com',
-          name: 'Second',
           returnUrl: `${APP}/?workspace=${id}&paid=1`,
+          backUrl: `${APP}/`,
           order: { userId: expect.any(String), memberId: expect.stringMatching(/^mem_/), name: 'Second' },
         },
       ])

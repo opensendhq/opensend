@@ -16,11 +16,15 @@ import type {
   AdminEmailRow,
   AdminMailboxRow,
   AdminReceivedRow,
+  AdminBillingOrder,
+  AdminBillingSubscription,
   AdminOverviewBody,
   AdminPlanNext,
   AdminVisitRow,
   AdminVisitsSummary,
+  AdminWorkspaceBillingBody,
 } from '@repo/api/types/interfaces/admin-contract'
+import type { AdminUsageState } from '@repo/api/types/types/admin-contract'
 import type { DataTableSlot } from '@repo/ui/types/types/ui'
 
 export const ADMIN_TEST_ENV: string = 'VITE_PUBLIC_ADMIN_BACKEND_URL'
@@ -139,6 +143,72 @@ export const ADMIN_TEST_MIDNIGHT: string = `${ADMIN_TEST_DAY}T00:00:00.000Z`
 export const ADMIN_TEST_PLAN_NEXT: AdminPlanNext = {
   name: 'Starter',
   startsAt: ADMIN_TEST_MIDNIGHT,
+}
+
+export const ADMIN_TEST_BILLING: AdminWorkspaceBillingBody = {
+  connected: true,
+  reachable: true,
+  priceCents: 6_000,
+  extraEmailCents: 60,
+  extra: { emails: 4_200, cents: 252 },
+  customer: null,
+  subscriptions: [],
+  orders: [],
+  ordersMore: false,
+  totals: [],
+  usage: [],
+}
+
+export const ADMIN_TEST_INVOICE: AdminBillingOrder = {
+  id: 'in_1',
+  at: ADMIN_TEST_MIDNIGHT,
+  number: 'A-1',
+  product: 'Pro',
+  reason: 'subscription_cycle',
+  status: 'paid',
+  paid: true,
+  currency: 'usd',
+  totalCents: 3_620,
+  refundedCents: 0,
+}
+
+export const ADMIN_TEST_INVOICE_STATES: Record<string, string> = {
+  draft: 'Draft',
+  open: 'Open',
+  paid: 'Paid',
+  uncollectible: 'Written off',
+  void: 'Void',
+  refunded: 'Refunded',
+  partially_refunded: 'Partly refunded',
+}
+
+export const ADMIN_TEST_INVOICE_REASONS: Record<string, string> = {
+  manual: 'Made by hand',
+  subscription_create: 'First payment',
+  subscription_cycle: 'Renewal',
+  subscription_update: 'Plan change',
+}
+
+export const ADMIN_TEST_SUBSCRIPTION: AdminBillingSubscription = {
+  id: 'sub_1',
+  product: 'Pro',
+  status: 'active',
+  amountCents: 2_000,
+  currency: 'usd',
+  interval: 'month',
+  startedAt: ADMIN_TEST_MIDNIGHT,
+  periodStart: ADMIN_TEST_MIDNIGHT,
+  periodEnd: ADMIN_TEST_MIDNIGHT,
+  canceledAt: null,
+  endsAt: null,
+  endedAt: null,
+  cancelReason: null,
+}
+
+export const ADMIN_TEST_USAGE_STATES: Record<AdminUsageState, string> = {
+  reported: 'Reported',
+  waiting: 'Waiting',
+  lost: 'Not reported',
 }
 
 export const ADMIN_TEST_EARLIER_DAY: string = '2026-12-01'

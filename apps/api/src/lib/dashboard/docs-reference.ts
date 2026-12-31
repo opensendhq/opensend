@@ -328,6 +328,9 @@ export const docsReferenceOf = (source: DashboardDocsSource): DashboardDocsRefer
         inside(namespace).map((method) => detailOf(source, method)),
       ]),
     ),
+    hosted: source.methods
+      .filter(({ name }) => source.hosted.has(name))
+      .map((method) => detailOf({ ...source, runs: source.hosted }, method)),
     starters: source.starters,
   }
 }

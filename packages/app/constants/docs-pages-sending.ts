@@ -103,7 +103,7 @@ export const DOCS_PAGE_SENDING: DocsPage = {
           'An email sent with a test key, or only to test addresses, goes to the <sandbox>sandbox</sandbox>: it reaches nobody, and what happens to it is simulated.',
         ),
         docsText(
-          'A sender that is not on a verified domain is refused with `email_domain_missing`, and a send past what the plan has left this month with `email_limit`. <errors>Errors</errors> lists every code.',
+          'A sender that is not on a verified domain is refused with `email_domain_missing`, and a send past the number of the month with `email_limit` where sending stops there: on the free plan, and while an invoice for extra emails is not paid. Otherwise a paid plan sends on, and what each extra email costs is under <limits>Limits</limits>. <errors>Errors</errors> lists every code.',
         ),
         docsText('<refEmails>The Emails reference</refEmails> lists every field.'),
       ],
@@ -201,7 +201,7 @@ export const DOCS_PAGE_SENDING: DocsPage = {
           'When nobody in `to` is left, nothing is sent and nothing is refused. The answer is `200` with the email as you sent it, its `status` is `failed` and its event says why. It does not count towards your plan, and a webhook gets `email.failed`.',
           'In a batch such an email refuses nothing either, whatever `validation` says. Its entry carries the id and the status `failed` of the email, with the code `topic_opted_out` in `error`, and it is counted under `failed`.',
           'With `scheduledAt` the check is made twice: when the API accepts the email, and again when its time comes. Whoever no longer gets the topic then is left out, and the event that queues the email says who. An address left out when the email was accepted stays out.',
-          'When nobody in `to` is left at that time, the email ends `failed`, its count on your plan goes back, and a webhook gets `email.failed`. When the domain it was to come from is not verified at that time, the email waits for it, still `scheduled`, for up to a day. After that, or at once when the domain is no longer in your workspace, it ends `failed` the same way.',
+          'When nobody in `to` is left at that time, the email ends `failed`, does not count towards your plan, and a webhook gets `email.failed`. When the domain it was to come from is not verified at that time, the email waits for it, still `scheduled`, for up to a day. After that, or at once when the domain is no longer in your workspace, it ends `failed` the same way.',
           'The topic cannot be deleted while the email waits: deleting it answers `topic_in_use` until the email is sent or cancelled.',
           'A `topicId` no topic has is refused with `topic_missing`.',
         ),

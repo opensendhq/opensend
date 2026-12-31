@@ -209,6 +209,11 @@ export const SEPARATION_SHARED_WITH_ADMIN: SeparationSharedFile[] = [
     reason:
       'the search text, the changes and the order of rows, which the store in memory works out',
   },
+  {
+    file: 'apps/api/src/lib/dashboard/stripe-read.ts',
+    reason:
+      'makes the client of Stripe and reads its answers for the billing of a workspace: it holds no data, reads no store and changes nothing at Stripe',
+  },
 ]
 
 export const SEPARATION_FLOORS: SeparationFloor[] = [
@@ -2250,6 +2255,7 @@ export const SEPARATION_PINNED: SeparationPinned = {
     'apps/api/src/lib/dashboard/seal.ts',
     'apps/api/src/lib/dashboard/store-memory.ts',
     'apps/api/src/lib/dashboard/row-text.ts',
+    'apps/api/src/lib/dashboard/stripe-read.ts',
   ],
   gitList: ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
   bundleArgs: [

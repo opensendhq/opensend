@@ -27,8 +27,12 @@ import {
 } from '@phosphor-icons/react'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { DASHBOARD_LIMIT_IDS } from '@repo/api/constants/dashboard'
-import { DASHBOARD_PLANS, dashboardPlanFor } from '@repo/api/constants/dashboard-plans'
-import { DASHBOARD_PLAN_IDS } from '@repo/api/constants/dashboard-sets'
+import {
+  DASHBOARD_PLANS,
+  dashboardPlanCostCents,
+  dashboardPlanFor,
+} from '@repo/api/constants/dashboard-plans'
+import { DASHBOARD_BILLING_INTERVALS, DASHBOARD_PLAN_IDS } from '@repo/api/constants/dashboard-sets'
 import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import { m } from '@repo/messages/paraglide/messages'
 import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
@@ -550,7 +554,9 @@ export const siteHostingChoiceCostRows = (): string[][] =>
       homepageCount(emails),
       plan
         ? m['site.hostingChoice.costCloudPrice']({
-            price: homepageMoney(plan.priceCents),
+            price: homepageMoney(
+              dashboardPlanCostCents(plan, DASHBOARD_BILLING_INTERVALS.MONTH, emails),
+            ),
             plan: plan.name,
           })
         : m['site.hostingChoice.costCloudEnterprise'](),

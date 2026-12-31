@@ -1770,7 +1770,7 @@ export const DOCS_METHODS_AUTOMATIONS: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "string | null",
         "required": true,
-        "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month, which ends by itself once the month has turned or the plan is larger. `null` while it is not paused.",
+        "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month, which ends by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `null` while it is not paused.",
         "values": [
           "manual",
           "sender",
@@ -5530,7 +5530,7 @@ export const DOCS_METHODS_AUTOMATIONS: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "string | null",
         "required": true,
-        "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month, which ends by itself once the month has turned or the plan is larger. `null` while it is not paused.",
+        "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month, which ends by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `null` while it is not paused.",
         "values": [
           "manual",
           "sender",
@@ -7596,7 +7596,7 @@ export const DOCS_METHODS_AUTOMATIONS: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "string | null",
         "required": true,
-        "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month, which ends by itself once the month has turned or the plan is larger. `null` while it is not paused.",
+        "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month, which ends by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `null` while it is not paused.",
         "values": [
           "manual",
           "sender",
@@ -9674,7 +9674,7 @@ export const DOCS_METHODS_AUTOMATIONS: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "string | null",
         "required": true,
-        "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month, which ends by itself once the month has turned or the plan is larger. `null` while it is not paused.",
+        "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month, which ends by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `null` while it is not paused.",
         "values": [
           "manual",
           "sender",
@@ -11740,7 +11740,7 @@ export const DOCS_METHODS_AUTOMATIONS: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "string | null",
         "required": true,
-        "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month, which ends by itself once the month has turned or the plan is larger. `null` while it is not paused.",
+        "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month, which ends by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `null` while it is not paused.",
         "values": [
           "manual",
           "sender",
@@ -14330,7 +14330,7 @@ export const DOCS_METHODS_AUTOMATIONS: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "string | null",
         "required": true,
-        "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month, which ends by itself once the month has turned or the plan is larger. `null` while it is not paused.",
+        "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month, which ends by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `null` while it is not paused.",
         "values": [
           "manual",
           "sender",
@@ -16396,7 +16396,7 @@ export const DOCS_METHODS_AUTOMATIONS: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "string | null",
         "required": true,
-        "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month, which ends by itself once the month has turned or the plan is larger. `null` while it is not paused.",
+        "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month, which ends by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `null` while it is not paused.",
         "values": [
           "manual",
           "sender",
@@ -18519,7 +18519,7 @@ export const DOCS_METHODS_AUTOMATIONS: DashboardDocsMethod[] = [
         "depth": 1,
         "type": "string | null",
         "required": true,
-        "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month, which ends by itself once the month has turned or the plan is larger. `null` while it is not paused.",
+        "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month, which ends by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `null` while it is not paused.",
         "values": [
           "manual",
           "sender",
@@ -19209,6 +19209,7 @@ export const DOCS_METHODS_AUTOMATIONS: DashboardDocsMethod[] = [
           "webhook_delivery",
           "contact",
           "plan",
+          "plan_change",
           "checkout",
           "invoice",
           "ask_answer",
@@ -21675,7 +21676,7 @@ export const DOCS_METHODS_AUTOMATIONS: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "string | null",
         "required": true,
-        "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month, which ends by itself once the month has turned or the plan is larger. `null` while it is not paused.",
+        "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month, which ends by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `null` while it is not paused.",
         "values": [
           "manual",
           "sender",
@@ -23741,7 +23742,7 @@ export const DOCS_METHODS_AUTOMATIONS: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "string | null",
         "required": true,
-        "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month, which ends by itself once the month has turned or the plan is larger. `null` while it is not paused.",
+        "description": "Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month, which ends by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `null` while it is not paused.",
         "values": [
           "manual",
           "sender",

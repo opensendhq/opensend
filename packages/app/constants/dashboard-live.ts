@@ -22,6 +22,8 @@ import { m } from '@repo/messages/paraglide/messages'
 
 export const DASHBOARD_SEARCH_DELAY_MS: number = 250
 
+export const DASHBOARD_BILLING_WATCH_MS: number = 60_000
+
 export const DASHBOARD_LIVE_MS: DashboardLivePaces = {
   FAST: 5_000,
   STEADY: 15_000,

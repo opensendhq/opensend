@@ -29,6 +29,8 @@ export interface DashboardNoticeKinds {
   SEATS_REACHED: 'seats_reached'
   INVITATION_WITHDRAWN: 'invitation_withdrawn'
   RENEWAL_AHEAD: 'renewal_ahead'
+  EXTRA_UNPAID: 'extra_unpaid'
+  EXTRA_PAID: 'extra_paid'
 }
 
 export interface DashboardMemberNoticeSwitches {
@@ -68,6 +70,8 @@ export interface DashboardBillingEvents {
   FAILED: 'failed'
   RECOVERED: 'recovered'
   ENDED: 'ended'
+  OWED: 'owed'
+  SETTLED: 'settled'
 }
 
 export interface DashboardNoticeSlots {
@@ -124,5 +128,6 @@ export interface DashboardUsageCrossing {
   before: number
   after: number
   stops: boolean
+  rate: number | null
   plan: string
 }

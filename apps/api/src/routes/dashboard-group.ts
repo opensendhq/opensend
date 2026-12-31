@@ -252,6 +252,7 @@ const billingEvent = async (
   const reading = await ports.billing.read(raw, c.req.raw.headers)
   if (!reading.verified) return c.json({ outcome: DASHBOARD_PLATFORM_OUTCOMES.UNVERIFIED }, 401)
   const applied = reading.change ? await settleBillingChange(store, ports, reading.change) : false
+  await reading.tend?.()
   return c.json({
     outcome: applied ? DASHBOARD_PLATFORM_OUTCOMES.ACCEPTED : DASHBOARD_PLATFORM_OUTCOMES.IGNORED,
   })
@@ -641,8 +642,7 @@ export const dashboardGroupApp = (slots: DashboardGroupSlots) =>
       const outcome = await openEmailPost(slots, c, receiveOpenEmailMail)
       return c.json({ outcome }, DASHBOARD_PLATFORM_OUTCOME_STATUS[outcome])
     })
-    .post(API_PATHS.DASHBOARD_BILLING_EVENTS, billingBody, (c) => billingEvent(slots, c))
-    .post(API_PATHS.DASHBOARD_HOOK_POLAR, billingBody, (c) => billingEvent(slots, c))
+    .post(API_PATHS.DASHBOARD_HOOK_STRIPE, billingBody, (c) => billingEvent(slots, c))
     .post(API_PATHS.DASHBOARD_HOOK_NEXTMAIL, platformBody, async (c) => {
       const outcome = await systemMailEvent(slots, c)
       return c.json({ outcome }, DASHBOARD_PLATFORM_OUTCOME_STATUS[outcome])

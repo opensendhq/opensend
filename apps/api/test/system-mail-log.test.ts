@@ -271,9 +271,7 @@ describe.each(Object.entries(STORES))('the record of the platform’s own mail, 
 
   test('answers the payment provider and the events of a linked workspace at /webhooks/<service> too', async () => {
     const world = worldOf(store)
-    const polar = await world.post(API_PATHS.DASHBOARD_HOOK_POLAR, {})
-    expect(polar).toEqual(await world.post(API_PATHS.DASHBOARD_BILLING_EVENTS, {}))
-    expect(polar.status).toBe(401)
+    expect((await world.post(API_PATHS.DASHBOARD_HOOK_STRIPE, {})).status).toBe(401)
     const workspace = { workspaceId: 'ws_demo' }
     const linked = await world.post(fillPath(API_PATHS.DASHBOARD_HOOK_NEXTMAIL_WORKSPACE, workspace), {})
     expect(linked).toEqual(await world.post(fillPath(API_PATHS.DASHBOARD_PLATFORM_EVENTS, workspace), {}))

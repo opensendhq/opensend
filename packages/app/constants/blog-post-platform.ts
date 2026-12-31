@@ -27,7 +27,7 @@ export const BLOG_POST_PLATFORM: BlogPost = {
   description: () =>
     `${APP_NAME} is the email infrastructure ${PRODUCT_NAME} sends and receives through. What it does, how the two fit together and who pays whom.`,
   published: '2026-12-05',
-  updated: '2026-12-17',
+  updated: '2026-12-31',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topics: [BLOG_TOPIC_IDS.EXPLAINERS],
   tags: [BLOG_TAG_IDS.DELIVERABILITY, BLOG_TAG_IDS.SELF_HOSTING],
@@ -135,7 +135,7 @@ export const BLOG_POST_PLATFORM: BlogPost = {
       title: 'Who pays whom',
       blocks: [
         docsList(
-          `<b>On our cloud</b> you pay for a plan of ${PRODUCT_NAME}, and that is all. The <pricing>pricing page</pricing> has the plans.`,
+          `<b>On our cloud</b> you pay for a plan of ${PRODUCT_NAME}, and for the emails past its number. The <pricing>pricing page</pricing> has the price of both.`,
           `<b>On a server of your own</b> nothing goes to us. You pay your host for the server, and ${APP_NAME} only for the mail you send through it.`,
         ),
         docsText(

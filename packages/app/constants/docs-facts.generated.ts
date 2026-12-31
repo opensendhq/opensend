@@ -3,7 +3,7 @@ import type { DashboardDocsFacts } from '@repo/api/types/interfaces/dashboard-do
 export const DOCS_FACTS: DashboardDocsFacts = {
   "sdk": {
     "package": "@open-send/sdk",
-    "version": "1.8.0",
+    "version": "1.9.0",
     "node": "20.3.0",
     "keyEnv": "OPENSEND_API_KEY",
     "urlEnv": "OPENSEND_API_URL",
@@ -62,7 +62,7 @@ export const DOCS_FACTS: DashboardDocsFacts = {
     "python": {
       "package": "opensend-sdk",
       "module": "opensend",
-      "version": "1.4.0",
+      "version": "1.5.0",
       "floor": "3.11",
       "keyEnv": "OPENSEND_API_KEY",
       "urlEnv": "OPENSEND_API_URL",
@@ -152,7 +152,7 @@ export const DOCS_FACTS: DashboardDocsFacts = {
     "go": {
       "package": "github.com/opensendhq/opensend-go",
       "module": "opensend",
-      "version": "1.4.0",
+      "version": "1.5.0",
       "floor": "1.26",
       "keyEnv": "OPENSEND_API_KEY",
       "urlEnv": "OPENSEND_API_URL",
@@ -393,7 +393,7 @@ export const DOCS_FACTS: DashboardDocsFacts = {
   "cli": {
     "bin": "opensend",
     "package": "@open-send/cli",
-    "version": "1.6.0",
+    "version": "1.7.0",
     "usage": "The OpenSend command line: every tool of the API as a command.\n\nUsage: opensend <command> [flags]\n\nSign in:\n  login                     Sign in from the browser, and save the key as a profile\n  logout                    Remove a profile\n  whoami                    Show the workspace the key belongs to\n  profile list|use          List the profiles, or choose the one to use\n\nThe API:\n  <group> <action>          Call one method, for example opensend emails send\n  commands                  List every command\n  api <verb> <path>         Send a request of your own\n  ask \"<question>\"          Ask the assistant, and confirm a change it proposes\n\nAgents and the shell:\n  mcp serve|tools|config    Serve the tools to an agent, list them, or print a setup\n  completion bash|zsh|fish  Print the completion script of a shell\n\nGroups:\n  account, api-keys, audiences, automations, billing, broadcasts,\n  contact-properties, contacts, domains, drafts, emails, events, images,\n  imports, inbound, inboxes, labels, logs, members, methods, metrics, notes,\n  runs, server, suppressions, templates, threads, topics, webhooks, workspace\n\nFlags:\n  --json                    Print JSON. It is the default when the output is not a terminal\n  --input <json>            The whole input as JSON, as @file, or - for standard input\n  --profile <name>          Use this profile instead of the active one\n  --yes, -y                 Do not ask before removing something\n  --dry-run                 Print the request instead of sending it\n  --all                     Read every page of a list\n  --max <number>            Stop --all after this many items\n  --no-input                Never ask a question\n  --help, -h                Show help, as JSON with --json\n  --version                 Print the version\n\nRun opensend <group> to see its actions.\nOPENSEND_API_KEY, with OPENSEND_API_URL, wins over the active profile.",
     "configHomeEnv": "XDG_CONFIG_HOME",
     "configFolder": ".config",
@@ -559,7 +559,7 @@ export const DOCS_FACTS: DashboardDocsFacts = {
   "counts": {
     "scopes": 31,
     "kinds": 9,
-    "errors": 150,
+    "errors": 156,
     "events": 40
   },
   "setups": {

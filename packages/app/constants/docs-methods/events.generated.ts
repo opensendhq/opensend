@@ -618,6 +618,7 @@ export const DOCS_METHODS_EVENTS: DashboardDocsMethod[] = [
           "webhook_delivery",
           "contact",
           "plan",
+          "plan_change",
           "checkout",
           "invoice",
           "ask_answer",

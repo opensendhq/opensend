@@ -7,6 +7,7 @@ import {
 } from '@/constants/admin-data'
 import { ADMIN_COUNT_LABELS, ADMIN_USAGE_LABELS } from '@/constants/admin-labels'
 import { adminCount, adminLabel } from '@/lib/admin-format'
+import { adminUsageGoesOn } from '@/lib/admin-rows'
 import type { AdminWorkspacePartProps } from '@/types/interfaces/admin-data'
 import { m } from '@repo/messages/paraglide/messages'
 import { PropertyList } from '@repo/ui/components/property-list'
@@ -35,6 +36,7 @@ export function AdminWorkspaceUsage({ workspace, loading }: AdminWorkspacePartPr
                 label={adminLabel(ADMIN_USAGE_LABELS, entry.id)}
                 used={entry.used}
                 limit={entry.limit ?? 0}
+                goesOn={adminUsageGoesOn(workspace.plan, entry.id)}
               />
             ))}
           </div>

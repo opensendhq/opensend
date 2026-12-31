@@ -970,6 +970,7 @@ describe('the list of workspaces', () => {
         interval: 'year',
         renewsAt: new Date(NOW + 20 * DAY).toISOString(),
         paidUntil: null,
+        owes: false,
         cancelsAt: null,
         next: null,
         held: false,

@@ -78,6 +78,8 @@ const PERSON_ONLY = [
   'account.decline',
   'members.inspect',
   'members.edit',
+  'billing.inspect',
+  'billing.edit',
   'workspace.close',
   'workspace.inspect',
   'workspace.edit',

@@ -120,7 +120,7 @@ export const broadcastView = z.object({
     .nativeEnum({ ...DASHBOARD_BROADCAST_PAUSE_REASONS })
     .nullable()
     .describe(
-      'Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned or the plan is larger.',
+      'Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid.',
     ),
   scheduledAt: dashboardTime
     .nullable()
@@ -781,7 +781,7 @@ export const broadcastsSend = defineDashboardMethod({
   call: DASHBOARD_CALLS.SEND,
   title: 'Send broadcast',
   description:
-    'Sends a broadcast now, or at `scheduledAt`, to everyone subscribed to its audience. It is refused without a subject or a message, with a sender not on a verified domain, when nobody is subscribed, or when the emails the plan has left this month do not cover the audience. Sending a scheduled one again replaces its time, and deleting a broadcast is the only way to stop it.',
+    'Sends a broadcast now, or at `scheduledAt`, to everyone subscribed to its audience. It is refused without a subject or a message, with a sender not on a verified domain, when nobody is subscribed, or when the plan stops at its limit and has too few emails left this month. A paid plan charges for the ones past it. Sending a scheduled one again replaces its time, and deleting a broadcast is the only way to stop it.',
   ask: 'Send bc_05 tomorrow at nine.',
   effect: DASHBOARD_EFFECTS.SEND,
   scope: DASHBOARD_SCOPES.BROADCASTS_WRITE,

@@ -39,6 +39,7 @@ import type {
   DashboardObjects,
   DashboardBillingIntervals,
   DashboardPlanIds,
+  DashboardPlanStarts,
   DashboardPlatformLinkStates,
   DashboardPlatformOutcomes,
   DashboardSystemMailCounts,
@@ -68,6 +69,8 @@ export type DashboardContactStatus = DashboardContactStatuses[keyof DashboardCon
 export type DashboardPlanId = DashboardPlanIds[keyof DashboardPlanIds]
 
 export type DashboardBillingInterval = DashboardBillingIntervals[keyof DashboardBillingIntervals]
+
+export type DashboardPlanStart = DashboardPlanStarts[keyof DashboardPlanStarts]
 
 export type DashboardAskRole = DashboardAskRoles[keyof DashboardAskRoles]
 

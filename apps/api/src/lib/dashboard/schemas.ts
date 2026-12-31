@@ -325,16 +325,21 @@ export const workspaceView = z.object({
         .describe(
           'The paid plan that is on hold, because a payment did not go through or the subscription is paused. It comes back once that is settled. `null` when nothing is on hold.',
         ),
+      owes: z
+        .boolean()
+        .describe(
+          'Whether an invoice for emails past the limit is unpaid. Until it is paid, sending stops at the limit and no plan can be bought.',
+        ),
       extraEmailCents: z
         .number()
         .nullable()
         .describe(
-          'Always `null`, and kept so that programs written before 2026-12-22 still work: no plan charges for emails past its limit.',
+          'What every 1,000 emails past the limit cost now, in cents of a US dollar, counted email by email. `null` when sending stops at the limit and nothing is charged past it.',
         ),
       stopsAtLimit: z
         .boolean()
         .describe(
-          'Whether sending stops when the emails of the month are used up, until the count starts again or the workspace moves to a larger plan. It does on every plan sold here.',
+          'Whether sending stops when the emails of the month are used up. When it does not, `extraEmailCents` says what the emails past the limit cost.',
         ),
     })
     .describe('The plan the workspace is on.'),
@@ -352,10 +357,10 @@ export const workspaceView = z.object({
       emails: z
         .number()
         .int()
-        .describe('Always `0`: no email is sent past the limits of a plan.'),
-      cents: z.number().int().describe('Always `0`: nothing is charged beyond the price of the plan.'),
+        .describe('How many emails went past the limits of the plan this month.'),
+      cents: z.number().int().describe('What they cost so far, in cents of a US dollar.'),
     })
-    .describe('Kept so that programs written before 2026-12-22 still work. Both numbers are zero.'),
+    .describe('What this month has used beyond the plan. Zero on a plan that stops at its limits.'),
   viewer: z
     .object({
       name: z.string().describe('The name of the person, or of the API key.'),

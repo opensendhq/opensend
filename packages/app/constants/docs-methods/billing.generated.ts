@@ -3,6 +3,8 @@ import {
   DOCS_SAMPLE_BILLING_CHECKOUT,
   DOCS_SAMPLE_BILLING_PORTAL,
   DOCS_SAMPLE_BILLING_INVOICES,
+  DOCS_SAMPLE_BILLING_INSPECT,
+  DOCS_SAMPLE_BILLING_EDIT,
 } from '@/constants/docs-samples/billing.generated'
 import type { DashboardDocsMethod } from '@repo/api/types/interfaces/dashboard-docs'
 
@@ -79,7 +81,7 @@ export const DOCS_METHODS_BILLING: DashboardDocsMethod[] = [
         "depth": 1,
         "type": "number | null",
         "required": true,
-        "description": "Always `null`, and kept so that programs written before 2026-12-22 still work: sending stops at the limit of a plan, and nothing is charged past it."
+        "description": "What every 1,000 emails past the limit cost, in cents of a US dollar, counted email by email. `null` when sending stops at the limit and nothing is charged past it."
       },
       {
         "path": "data[].limits",
@@ -291,6 +293,261 @@ export const DOCS_METHODS_BILLING: DashboardDocsMethod[] = [
         "type": "string",
         "required": true,
         "description": "What the invoice is for."
+      }
+    ]
+  },
+  {
+    ...DOCS_SAMPLE_BILLING_INSPECT,
+    "call": "inspect",
+    "scope": "workspace:write",
+    "alsoNeeds": null,
+    "tool": null,
+    "command": null,
+    "sdk": false,
+    "signedIn": true,
+    "namespace": "billing",
+    "input": [
+      {
+        "path": "planId",
+        "depth": 0,
+        "type": "string",
+        "required": true,
+        "description": "The plan to move to: `starter`, `pro` or `max`, or `free` to cancel the plan.",
+        "values": [
+          "free",
+          "starter",
+          "pro",
+          "max"
+        ]
+      },
+      {
+        "path": "interval",
+        "depth": 0,
+        "type": "string",
+        "required": false,
+        "description": "Pay by the `month` or by the `year`. By the month when left out.",
+        "values": [
+          "month",
+          "year"
+        ]
+      }
+    ],
+    "output": [
+      {
+        "path": "object",
+        "depth": 0,
+        "type": "\"plan_change\"",
+        "required": true,
+        "description": "Always `plan_change`."
+      },
+      {
+        "path": "planId",
+        "depth": 0,
+        "type": "string",
+        "required": true,
+        "description": "The plan the workspace moves to.",
+        "values": [
+          "free",
+          "starter",
+          "pro",
+          "max"
+        ]
+      },
+      {
+        "path": "interval",
+        "depth": 0,
+        "type": "string",
+        "required": true,
+        "description": "How that plan is paid: by the `month` or by the `year`.",
+        "values": [
+          "month",
+          "year"
+        ]
+      },
+      {
+        "path": "starts",
+        "depth": 0,
+        "type": "string",
+        "required": true,
+        "description": "When the change starts: `now`, at the `renewal` of the plan it has, or `kept` when the plan stays as it is and a cancellation or a move that was planned is called off.",
+        "values": [
+          "now",
+          "renewal",
+          "kept"
+        ]
+      },
+      {
+        "path": "startsAt",
+        "depth": 0,
+        "type": "string",
+        "required": true,
+        "description": "The moment it starts."
+      },
+      {
+        "path": "dueCents",
+        "depth": 0,
+        "type": "integer",
+        "required": true,
+        "description": "What is charged at once, in cents, before any tax the preview could not know: the new plan and the extra emails sent up to a few minutes ago, less what is left of the period that is paid for. Extra emails of the last minutes come with the next invoice, at the price of the new plan. Send it back with the change, so that nobody pays more than they were shown."
+      },
+      {
+        "path": "creditCents",
+        "depth": 0,
+        "type": "integer",
+        "required": true,
+        "description": "What is left over, in cents. It is taken off the next invoices."
+      },
+      {
+        "path": "priceCents",
+        "depth": 0,
+        "type": "integer",
+        "required": true,
+        "description": "What the plan costs for one such period from then on, in cents."
+      },
+      {
+        "path": "extraEmailCents",
+        "depth": 0,
+        "type": "number | null",
+        "required": true,
+        "description": "What every 1,000 emails past the limit of that plan cost, in cents, or `null` when sending stops there."
+      },
+      {
+        "path": "currency",
+        "depth": 0,
+        "type": "string",
+        "required": true,
+        "description": "The currency of the amounts."
+      }
+    ]
+  },
+  {
+    ...DOCS_SAMPLE_BILLING_EDIT,
+    "call": "edit",
+    "scope": "workspace:write",
+    "alsoNeeds": null,
+    "tool": null,
+    "command": null,
+    "sdk": false,
+    "signedIn": true,
+    "namespace": "billing",
+    "input": [
+      {
+        "path": "planId",
+        "depth": 0,
+        "type": "string",
+        "required": true,
+        "description": "The plan to move to: `starter`, `pro` or `max`, or `free` to cancel the plan.",
+        "values": [
+          "free",
+          "starter",
+          "pro",
+          "max"
+        ]
+      },
+      {
+        "path": "interval",
+        "depth": 0,
+        "type": "string",
+        "required": false,
+        "description": "Pay by the `month` or by the `year`. By the month when left out.",
+        "values": [
+          "month",
+          "year"
+        ]
+      },
+      {
+        "path": "dueCents",
+        "depth": 0,
+        "type": "integer",
+        "required": false,
+        "description": "The `dueCents` of the answer that showed what the change costs. When it costs more by then, nothing is charged and nothing changes, and the answer is `amount_changed`. A cent or two do not count, since what is left of a period is counted by the second. Left out, the change is made at what it costs."
+      }
+    ],
+    "output": [
+      {
+        "path": "object",
+        "depth": 0,
+        "type": "\"plan_change\"",
+        "required": true,
+        "description": "Always `plan_change`."
+      },
+      {
+        "path": "planId",
+        "depth": 0,
+        "type": "string",
+        "required": true,
+        "description": "The plan the workspace moves to.",
+        "values": [
+          "free",
+          "starter",
+          "pro",
+          "max"
+        ]
+      },
+      {
+        "path": "interval",
+        "depth": 0,
+        "type": "string",
+        "required": true,
+        "description": "How that plan is paid: by the `month` or by the `year`.",
+        "values": [
+          "month",
+          "year"
+        ]
+      },
+      {
+        "path": "starts",
+        "depth": 0,
+        "type": "string",
+        "required": true,
+        "description": "When the change starts: `now`, at the `renewal` of the plan it has, or `kept` when the plan stays as it is and a cancellation or a move that was planned is called off.",
+        "values": [
+          "now",
+          "renewal",
+          "kept"
+        ]
+      },
+      {
+        "path": "startsAt",
+        "depth": 0,
+        "type": "string",
+        "required": true,
+        "description": "The moment it starts."
+      },
+      {
+        "path": "dueCents",
+        "depth": 0,
+        "type": "integer",
+        "required": true,
+        "description": "What is charged at once, in cents, before any tax the preview could not know: the new plan and the extra emails sent up to a few minutes ago, less what is left of the period that is paid for. Extra emails of the last minutes come with the next invoice, at the price of the new plan. Send it back with the change, so that nobody pays more than they were shown."
+      },
+      {
+        "path": "creditCents",
+        "depth": 0,
+        "type": "integer",
+        "required": true,
+        "description": "What is left over, in cents. It is taken off the next invoices."
+      },
+      {
+        "path": "priceCents",
+        "depth": 0,
+        "type": "integer",
+        "required": true,
+        "description": "What the plan costs for one such period from then on, in cents."
+      },
+      {
+        "path": "extraEmailCents",
+        "depth": 0,
+        "type": "number | null",
+        "required": true,
+        "description": "What every 1,000 emails past the limit of that plan cost, in cents, or `null` when sending stops there."
+      },
+      {
+        "path": "currency",
+        "depth": 0,
+        "type": "string",
+        "required": true,
+        "description": "The currency of the amounts."
       }
     ]
   },

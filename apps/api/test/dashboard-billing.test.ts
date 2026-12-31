@@ -1,406 +1,330 @@
-import { describe, expect, test } from 'bun:test'
-import { webhooks } from '@polar-sh/sdk/2026-10'
-import type { models } from '@polar-sh/sdk/2026-10'
+import { afterEach, describe, expect, test } from 'bun:test'
 import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_PLAN_ORDER, DASHBOARD_PLANS } from '#api/constants/dashboard-plans'
 import { applyBillingChange } from '#api/lib/dashboard/billing'
-import { polarBilling } from '#api/lib/dashboard/billing-polar'
-import { dashboardPorts } from '#api/lib/dashboard/ports'
-import { demoSeed } from '#api/lib/dashboard/seed'
-import { d1DashboardStore } from '#api/lib/dashboard/store-d1'
-import { memoryDashboardStore } from '#api/lib/dashboard/store-memory'
-import { dashboardGroupApp } from '#api/routes/dashboard-group'
-import { polarSignature, polarSignatureBefore } from '#api/testing/polar-signature'
-import { sqliteD1 } from '#api/testing/sqlite-d1'
-import type { DashboardPlanId } from '#api/types/types/dashboard-sets'
-import type {
-  DashboardBillingChange,
-  DashboardBillingPort,
-  DashboardCheckoutRequest,
-  DashboardEnv,
-  DashboardPorts,
-  DashboardStore,
-} from '#api/types/interfaces/dashboard'
+import { formNode, formNodes } from '#api/testing/fake-stripe-form'
+import type { DashboardBillingChange } from '#api/types/interfaces/dashboard'
+import type { DashboardBillingInterval, DashboardPlanId } from '#api/types/types/dashboard-sets'
+import { whileItStops } from '#api-test/plan-that-stops'
+import { networkBack, STORES, stripeWorld, TAB, WORKSPACE } from '#api-test/stripe-world'
 
-const ORIGIN = 'http://localhost'
-const WORKSPACE = 'ws_demo'
-const SECRET = `whsec_${Buffer.from('a secret of 32 bytes for tests..').toString('base64')}`
-const OTHER_SECRET = `whsec_${Buffer.from('another one of 32 bytes, for it.').toString('base64')}`
-const ENV: DashboardEnv = {
-  DASHBOARD_DEMO: 'on',
-  COOKIE_DOMAIN: 'localhost',
-  POLAR_ACCESS_TOKEN: 'polar_oat_test',
-  POLAR_WEBHOOK_SECRET: SECRET,
-  POLAR_STARTER_PRODUCT_ID: 'prod_starter',
-  POLAR_PRO_PRODUCT_ID: 'prod_pro',
-  POLAR_BUSINESS_PRODUCT_ID: 'prod_max',
-  POLAR_PRO_YEARLY_PRODUCT_ID: 'prod_pro_year',
-}
+const HOUR = 3_600_000
+const DAY = 86_400_000
+const { starter, pro, max } = DASHBOARD_PLANS
+const INTERVALS: DashboardBillingInterval[] = ['month', 'year']
 
-const billed = (store: DashboardStore = memoryDashboardStore(demoSeed(Date.now()))) => {
-  const real = polarBilling(ENV)!
-  const asked: DashboardCheckoutRequest[] = []
-  const billing: DashboardBillingPort = {
-    ...real,
-    checkout: async (request) => {
-      asked.push(request)
-      return `https://pay.test/checkout/${request.planId}`
-    },
-    portal: async (workspaceId, returnUrl) => `https://pay.test/portal/${workspaceId}?back=${returnUrl}`,
-    invoices: async () => [
-      { id: 'ord_1', number: 'INV-0001', createdAt: Date.UTC(2026, 10, 1), amountCents: 2000, currency: 'usd', paid: true, product: 'Pro' },
-    ],
-  }
-  const ports: DashboardPorts = { ...dashboardPorts(), billing, appUrl: 'https://app.opensend.test' }
-  const app = dashboardGroupApp({ store: () => store, ports: () => ports, auth: () => null, platform: () => null })
-  const call = async (method: string, path: string, body?: unknown) => {
-    const answer = await app.fetch(
-      new Request(`${ORIGIN}${path}`, {
-        method,
-        headers: body === undefined ? {} : { 'content-type': 'application/json' },
-        body: body === undefined ? undefined : JSON.stringify(body),
-      }),
-      ENV,
-    )
-    return { status: answer.status, body: (await answer.json()) as any }
-  }
-  const event = async (
-    payload: unknown,
-    secret: string = SECRET,
-    at: number = Date.now(),
-    signature: typeof polarSignature = polarSignature,
-  ) => {
-    const raw = JSON.stringify(payload)
-    const seconds = String(Math.floor(at / 1000))
-    const answer = await app.fetch(
-      new Request(`${ORIGIN}${API_PATHS.DASHBOARD_BILLING_EVENTS}`, {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          'webhook-id': 'msg_1',
-          'webhook-timestamp': seconds,
-          'webhook-signature': signature(secret, 'msg_1', seconds, raw),
-        },
-        body: raw,
-      }),
-      ENV,
-    )
-    return { status: answer.status, body: (await answer.json()) as any }
-  }
-  return { call, event, asked }
-}
+afterEach(networkBack)
 
-const subscription = (type: string, data: Record<string, unknown>) => ({
-  type,
-  data: {
-    status: 'active',
-    product_id: 'prod_pro',
-    current_period_end: '2026-12-26T00:00:00Z',
-    customer: { external_id: WORKSPACE },
-    ...data,
-  },
-})
+const periodEnd = (subscription: { items: { data: { current_period_end: number; price: { recurring: { usage_type: string } } }[] } }) =>
+  subscription.items.data.find(({ price }) => price.recurring.usage_type === 'licensed')!.current_period_end * 1000
 
 describe('billing on the dashboard group', () => {
-  test('says which plans are sold and starts a checkout for the workspace', async () => {
-    const { call, asked } = billed()
+  test('says which plans are sold, by the month and by the year, and what the emails past a limit cost', async () => {
+    const { call } = await stripeWorld()
     const plans = await call('GET', API_PATHS.DASHBOARD_BILLING_PLANS)
     expect(plans.body.connected).toBe(true)
     expect(plans.body.interval).toBe(null)
     expect(plans.body.data.map((plan: any) => [plan.id, plan.sold, plan.soldYearly])).toEqual([
       ['free', false, false],
-      ['starter', true, false],
+      ['starter', true, true],
       ['pro', true, true],
-      ['max', true, false],
+      ['max', true, true],
     ])
     expect(plans.body.data.map((plan: any) => [plan.priceCents, plan.yearlyPriceCents, plan.extraEmailCents])).toEqual(
-      DASHBOARD_PLAN_ORDER.map((id) => [DASHBOARD_PLANS[id].priceCents, DASHBOARD_PLANS[id].yearlyPriceCents, null]),
+      DASHBOARD_PLAN_ORDER.map((id) => [DASHBOARD_PLANS[id].priceCents, DASHBOARD_PLANS[id].yearlyPriceCents, DASHBOARD_PLANS[id].extraEmailCents]),
     )
-    const checkout = await call('POST', API_PATHS.DASHBOARD_BILLING_CHECKOUT, { planId: 'pro' })
-    expect(checkout.body).toEqual({ object: 'checkout', url: 'https://pay.test/checkout/pro' })
-    expect(asked[0]).toMatchObject({
-      workspaceId: WORKSPACE,
-      planId: 'pro',
-      interval: 'month',
-      returnUrl: 'https://app.opensend.test/settings',
-    })
-    await call('POST', API_PATHS.DASHBOARD_BILLING_CHECKOUT, { planId: 'pro', interval: 'year' })
-    expect(asked[1]).toMatchObject({ planId: 'pro', interval: 'year' })
-    const unsold = await call('POST', API_PATHS.DASHBOARD_BILLING_CHECKOUT, { planId: 'max', interval: 'year' })
-    expect({ status: unsold.status, code: unsold.body.error.code }).toEqual({ status: 422, code: 'plan_unsold' })
-    const free = await call('POST', API_PATHS.DASHBOARD_BILLING_CHECKOUT, { planId: 'free' })
-    expect(free.status).toBe(422)
-    expect(free.body.error.code).toBe('plan_unsold')
   })
 
-  test('a workspace that pays already changes plan on its billing page, so it never pays for two', async () => {
-    const { call, event, asked } = billed()
-    const checkout = async (planId: string) =>
-      (await call('POST', API_PATHS.DASHBOARD_BILLING_CHECKOUT, { planId })).body.url
-    const portal = `https://pay.test/portal/${WORKSPACE}?back=https://app.opensend.test/settings`
-    await event(subscription('subscription.active', { product_id: 'prod_starter' }))
-    expect((await call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body.plan).toMatchObject({ id: 'starter', name: 'Starter' })
-    expect(await checkout('max')).toBe(portal)
-    await event(subscription('subscription.updated', { product_id: 'prod_starter', status: 'past_due' }))
-    expect((await call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body.plan.id).toBe('free')
-    expect(await checkout('max')).toBe(portal)
-    expect(asked).toEqual([])
-    await event(subscription('subscription.revoked', { product_id: 'prod_starter', status: 'canceled' }))
-    expect(await checkout('max')).toBe('https://pay.test/checkout/max')
-    expect(asked).toHaveLength(1)
-  })
-
-  test('opens the portal and lists what was charged', async () => {
-    const { call } = billed()
-    const portal = await call('POST', API_PATHS.DASHBOARD_BILLING_PORTAL)
-    expect(portal.body.url).toContain(`https://pay.test/portal/${WORKSPACE}`)
-    const invoices = await call('GET', API_PATHS.DASHBOARD_BILLING_INVOICES)
-    expect(invoices.body.data).toEqual([
-      { object: 'invoice', id: 'ord_1', number: 'INV-0001', createdAt: '2026-11-01T00:00:00.000Z', amountCents: 2000, currency: 'usd', paid: true, product: 'Pro' },
+  test('starts a checkout for the workspace, with the extra emails beside the plan', async () => {
+    const { checkout, row, stripe } = await stripeWorld()
+    const answer = await checkout('pro')
+    expect(answer.body.object).toBe('checkout')
+    const { asked } = stripe.sessionOf(answer.body.url) as any
+    const [customer] = stripe.customers
+    expect((await row()).customerId).toBe(customer!.id)
+    expect(customer!.metadata).toEqual({ workspaceId: WORKSPACE })
+    const keyOf = (id: unknown) => stripe.prices.find((price) => price.id === id)?.lookup_key
+    expect(formNodes(asked.line_items).map(({ price, quantity }) => [keyOf(price), quantity])).toEqual([
+      ['plan_pro_month', '1'],
+      ['extra_emails_pro', undefined],
     ])
+    expect(asked).toMatchObject({
+      mode: 'subscription',
+      customer: customer!.id,
+      client_reference_id: WORKSPACE,
+      success_url: TAB,
+      cancel_url: TAB,
+      adaptive_pricing: { enabled: 'false' },
+      subscription_data: {
+        billing_mode: { type: 'flexible' },
+        metadata: { workspaceId: WORKSPACE, planId: 'pro', interval: 'month' },
+      },
+    })
+    expect(asked.custom_text).toBeUndefined()
+    const unsold = await checkout('free')
+    expect([unsold.status, unsold.body.error.code]).toEqual([422, 'plan_unsold'])
   })
 
+  test('a workspace has one customer, however often somebody looks at the checkout, and one open checkout', async () => {
+    const { checkout, stripe } = await stripeWorld()
+    const first = await checkout('pro')
+    const second = await checkout('max')
+    await Promise.all([checkout('pro'), checkout('starter')])
+    expect(stripe.customers).toHaveLength(1)
+    expect(stripe.sessions.filter(({ status }) => status === 'open').length).toBeLessThanOrEqual(2)
+    expect(() => stripe.sessionOf(first.body.url)).toThrow()
+    expect(() => stripe.sessionOf(second.body.url)).toThrow()
+  })
+
+  test('two people who start the first checkout in the same moment share the customer that was kept', async () => {
+    const { checkout, row, stripe } = await stripeWorld()
+    const [one, other] = await Promise.all([checkout('pro'), checkout('max')])
+    const kept = (await row()).customerId
+    const customers = [one, other].flatMap(({ body }) => stripe.sessions.filter(({ url }) => url === body.url).map(({ customer }) => customer))
+    expect(new Set(customers).size).toBeLessThanOrEqual(1)
+    if (customers[0]) expect(customers[0]).toBe(kept!)
+  })
+
+  test('a year is one price at the checkout, says what follows monthly, and gets the extra emails once it is paid', async () => {
+    const { buys, checkout, plan, stripe } = await stripeWorld()
+    const { asked } = stripe.sessionOf((await checkout('pro', 'year')).body.url) as any
+    expect(formNodes(asked.line_items)).toHaveLength(1)
+    const message = formNode(formNode(asked.custom_text).submit).message as string
+    expect(message).toContain('$0.60')
+    const subscription = await buys('pro', 'year')
+    expect(subscription.items.data.map(({ price }) => price.lookup_key)).toEqual(['plan_pro_year', 'extra_emails_pro'])
+    expect(await plan()).toMatchObject({ id: 'pro', interval: 'year', extraEmailCents: pro.extraEmailCents, stopsAtLimit: false })
+    const [yearly, monthly] = subscription.items.data
+    expect(yearly!.current_period_end - yearly!.current_period_start).toBeGreaterThan(364 * 86_400)
+    expect(monthly!.current_period_end - monthly!.current_period_start).toBeLessThan(32 * 86_400)
+  })
+
+  test('a plan with no price for extra emails is sold without them, and stops at its limit', async () => {
+    await whileItStops('starter', async () => {
+      for (const interval of INTERVALS) {
+        const { buys, checkout, plan, stripe } = await stripeWorld()
+        const { asked } = stripe.sessionOf((await checkout('starter', interval)).body.url) as any
+        expect(asked.custom_text).toBeUndefined()
+        expect(asked.line_items).toHaveLength(1)
+        expect(stripe.prices.map(({ lookup_key }) => lookup_key)).not.toContain('extra_emails_starter')
+        const subscription = await buys('starter', interval)
+        expect(subscription.items.data.map(({ price }) => price.lookup_key)).toEqual([`plan_starter_${interval}`])
+        expect(await plan()).toMatchObject({ id: 'starter', extraEmailCents: null, stopsAtLimit: true })
+      }
+    })
+  })
+
+  test('takes the tax the way the settings say', async () => {
+    const automatic = await stripeWorld('memory', 'automatic')
+    const taxed = automatic.stripe.sessionOf((await automatic.checkout('pro', 'year')).body.url) as any
+    expect(taxed.asked).toMatchObject({
+      automatic_tax: { enabled: 'true' },
+      tax_id_collection: { enabled: 'true' },
+      customer_update: { address: 'auto', name: 'auto' },
+      billing_address_collection: 'required',
+    })
+    const managed = await stripeWorld('memory', 'managed')
+    for (const interval of INTERVALS) {
+      const sold = await managed.checkout('pro', interval)
+      expect(sold.status).toBe(200)
+      expect((managed.stripe.sessionOf(sold.body.url) as any).asked.managed_payments).toEqual({ enabled: 'true' })
+    }
+    const unheard = await stripeWorld('memory', 'something')
+    expect((unheard.stripe.sessionOf((await unheard.checkout('pro')).body.url) as any).asked.automatic_tax).toBeUndefined()
+  })
+
+  test('a workspace that pays already is sent to its own page to confirm the move, so it never pays for two', async () => {
+    const { buys, checkout, stripe } = await stripeWorld()
+    await buys('starter')
+    const sessions = stripe.sessions.length
+    expect((await checkout('max', 'year')).body.url).toBe(`${TAB}&plan=max&interval=year`)
+    const unsold = await checkout('free')
+    expect([unsold.status, unsold.body.error.code]).toEqual([422, 'plan_unsold'])
+    expect(stripe.sessions).toHaveLength(sessions)
+  })
+
+  test('nor does one whose payment is so fresh that its event has not arrived yet', async () => {
+    const { checkout, deliver, plan, stripe } = await stripeWorld()
+    stripe.pays((await checkout('pro')).body.url)
+    expect((await plan()).id).toBe('growth')
+    expect((await checkout('max')).body.url).toBe(TAB)
+    expect(stripe.sessions.filter(({ status }) => status === 'open')).toEqual([])
+    await deliver()
+    expect((await plan()).id).toBe('pro')
+  })
+
+  test('a plan the payment service has no price for yet is not sold, until it has one', async () => {
+    const { checkout, stripe } = await stripeWorld()
+    const held = stripe.prices.find(({ lookup_key }) => lookup_key === 'plan_pro_year')!
+    held.active = false
+    const unsold = await checkout('pro', 'year')
+    expect([unsold.status, unsold.body.error.code]).toEqual([422, 'plan_unsold'])
+    held.active = true
+    expect((await checkout('pro', 'year')).status).toBe(200)
+  })
+
+  test('opens the billing page and lists what was charged, once there is a customer', async () => {
+    const { buys, call, jump, stripe } = await stripeWorld()
+    const early = await call('POST', API_PATHS.DASHBOARD_BILLING_PORTAL)
+    expect([early.status, early.body.error.code]).toEqual([409, 'not_subscribed'])
+    expect((await call('GET', API_PATHS.DASHBOARD_BILLING_INVOICES)).body.data).toEqual([])
+    const subscription = await buys('pro')
+    const portal = await call('POST', API_PATHS.DASHBOARD_BILLING_PORTAL)
+    expect(portal.body.url).toContain(subscription.customer)
+    const opened = stripe.calls.findLast(({ path }) => path === '/v1/billing_portal/sessions')!
+    expect(opened.form).toEqual({ customer: subscription.customer, return_url: TAB, configuration: stripe.portals[0]!.id })
+    stripe.uses.push({ identifier: 'one', event_name: 'extra_emails', customer: subscription.customer, value: 2_500, at: Math.floor(Date.now() / 1000) + 60 })
+    await jump(periodEnd(subscription) + HOUR)
+    const invoices = await call('GET', API_PATHS.DASHBOARD_BILLING_INVOICES)
+    expect(invoices.body.data.map(({ object, amountCents, currency, paid, product }: any) => [object, amountCents, currency, paid, product])).toEqual([
+      ['invoice', pro.priceCents + 150, 'usd', true, 'Pro, Extra emails'],
+      ['invoice', pro.priceCents, 'usd', true, 'Pro'],
+    ])
+    expect(invoices.body.data.every(({ number }: any) => number.length > 0)).toBe(true)
+  })
+
+  test('sells nothing and says so while a value of the payment service is missing', async () => {
+    const world = await stripeWorld()
+    for (const missing of [{ STRIPE_SECRET_KEY: ' ' }, { STRIPE_WEBHOOK_SECRET: ' ' }]) {
+      const held = { ...world.env }
+      Object.assign(world.env, missing)
+      const plans = (await world.call('GET', API_PATHS.DASHBOARD_BILLING_PLANS)).body
+      expect([plans.connected, plans.data.some((plan: any) => plan.sold || plan.soldYearly)]).toEqual([false, false])
+      for (const answer of [
+        await world.checkout('pro'),
+        await world.call('POST', API_PATHS.DASHBOARD_BILLING_PORTAL),
+        await world.preview('max'),
+        await world.moves('max'),
+      ]) {
+        expect(answer.body.error.code).toBe('billing_off')
+      }
+      expect((await world.call('GET', API_PATHS.DASHBOARD_BILLING_INVOICES)).body.data).toEqual([])
+      expect((await world.post({ id: 'evt_1', type: 'invoice.paid', data: { object: {} } })).status).toBe(401)
+      Object.assign(world.env, held)
+    }
+    expect(world.stripe.calls).toEqual([])
+  })
+})
+
+describe.each(Object.keys(STORES))('a subscription and its events, on the %s store', (kind) => {
   test('moves the workspace to the paid plan when the payment service says so, and back when it ends', async () => {
-    const { call, event } = billed()
-    const paid = await event(subscription('subscription.active', {}))
-    expect(paid).toEqual({ status: 200, body: { outcome: 'accepted' } })
+    const { buys, call, deliver, jump, plan, stripe } = await stripeWorld(kind)
+    const subscription = await buys('pro')
+    const paidUntil = new Date(periodEnd(subscription)).toISOString()
     const after = await call('GET', API_PATHS.DASHBOARD_WORKSPACE)
-    expect(after.body.plan).toMatchObject({ id: 'pro', name: 'Pro', interval: 'month', paidUntil: '2026-12-26T00:00:00.000Z' })
+    expect(after.body.plan).toMatchObject({ id: 'pro', name: 'Pro', interval: 'month', paidUntil, owes: false, onHold: null })
     expect(new Date(after.body.plan.renewsAt).getUTCDate()).toBe(1)
-    expect(after.body.limits.find((limit: any) => limit.id === 'contacts').limit).toBe(DASHBOARD_PLANS.pro.limits.contacts)
+    expect(after.body.limits.find((limit: any) => limit.id === 'contacts').limit).toBe(pro.limits.contacts)
     expect(after.body.limits.find((limit: any) => limit.id === 'domains')).toBeUndefined()
-    expect((await call('GET', API_PATHS.DASHBOARD_BILLING_PLANS)).body.interval).toBe('month')
-    expect((await call('GET', API_PATHS.DASHBOARD_BILLING_PLANS)).body.data.find((plan: any) => plan.current).id).toBe('pro')
+    const plans = (await call('GET', API_PATHS.DASHBOARD_BILLING_PLANS)).body
+    expect([plans.interval, plans.data.find((entry: any) => entry.current).id]).toEqual(['month', 'pro'])
 
-    await event(subscription('subscription.canceled', {}))
-    expect((await call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body.plan.id).toBe('pro')
-
-    await event(subscription('subscription.revoked', { status: 'canceled' }))
+    stripe.cancels(subscription.id)
+    await deliver()
+    expect(await plan()).toMatchObject({ id: 'pro', endsAt: paidUntil })
+    stripe.keeps(subscription.id)
+    await deliver()
+    expect(await plan()).toMatchObject({ id: 'pro', endsAt: null })
+    stripe.cancels(subscription.id)
+    await deliver()
+    await jump(periodEnd(subscription))
     const ended = await call('GET', API_PATHS.DASHBOARD_WORKSPACE)
     expect(ended.body.plan).toMatchObject({ id: 'free', interval: null, paidUntil: null })
     expect(ended.body.limits.find((limit: any) => limit.id === 'domains').limit).toBe(DASHBOARD_PLANS.free.limits.domains)
   })
 
-  test('a subscription whose first payment is still on its way changes nothing, in either order', async () => {
-    const { call, event } = billed()
-    const early = await event(subscription('subscription.created', { status: 'incomplete' }))
-    expect(early).toEqual({ status: 200, body: { outcome: 'ignored' } })
-    await event(subscription('subscription.active', {}))
-    expect((await call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body.plan.id).toBe('pro')
-    for (const status of ['incomplete', 'incomplete_expired']) {
-      const late = await event(subscription('subscription.updated', { status }))
-      expect(late.body.outcome).toBe('ignored')
+  test('the events of a purchase leave the same plan in every order, and again', async () => {
+    for (const order of [(events: object[]) => events, (events: object[]) => events.toReversed()]) {
+      const { checkout, deliver, plan, post, row, stripe } = await stripeWorld(kind)
+      stripe.pays((await checkout('max')).body.url)
+      await deliver(order)
+      expect((await plan()).id).toBe('max')
+      const kept = (await row()).plan
+      for (const event of stripe.events) expect((await post(event)).status).toBe(200)
+      expect(await row().then(({ plan: held }) => ({ ...held, toldAt: 0 }))).toEqual({ ...kept, toldAt: 0 })
     }
-    expect((await call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body.plan.id).toBe('pro')
-    expect((await call('GET', API_PATHS.DASHBOARD_MEMBERS)).body.data.length).toBeGreaterThan(1)
   })
 
-  test('a failed renewal takes the plan and keeps the team, and the end of the subscription removes the teammates', async () => {
-    const { call, event } = billed()
-    await event(subscription('subscription.active', {}))
-    const team = (await call('GET', API_PATHS.DASHBOARD_MEMBERS)).body.data
-    expect(team.length).toBeGreaterThan(1)
-    for (const status of ['past_due', 'paused', 'trial_ended']) {
-      await event(subscription('subscription.updated', { status }))
-      expect((await call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body.plan.id).toBe('free')
-      expect((await call('GET', API_PATHS.DASHBOARD_MEMBERS)).body.data).toHaveLength(team.length)
-      await event(subscription('subscription.active', {}))
-      expect((await call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body.plan.id).toBe('pro')
-    }
-    await event(subscription('subscription.canceled', {}))
-    expect((await call('GET', API_PATHS.DASHBOARD_MEMBERS)).body.data).toHaveLength(team.length)
-
-    await event(subscription('subscription.updated', { status: 'canceled' }))
-    expect((await call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body.plan.id).toBe('free')
-    const left = (await call('GET', API_PATHS.DASHBOARD_MEMBERS)).body.data
-    expect(left.map((member: any) => member.role)).toEqual(['owner'])
+  test('the plan is paid until the day a renewal is paid, not until the day it is due', async () => {
+    const { buys, deliver, jump, plan, stripe } = await stripeWorld(kind)
+    const subscription = await buys('pro')
+    const first = periodEnd(subscription)
+    await jump(first)
+    expect(stripe.invoices.at(-1)!.status).toBe('draft')
+    expect((await plan()).paidUntil).toBe(new Date(first).toISOString())
+    await jump(first + HOUR)
+    expect(stripe.invoices.at(-1)!.status).toBe('paid')
+    await deliver()
+    expect((await plan()).paidUntil).toBe(new Date(periodEnd(subscription)).toISOString())
+    expect(periodEnd(subscription)).toBeGreaterThan(first)
   })
 
-  test('the revoked event and the unpaid status end a subscription too', async () => {
-    for (const ending of [
-      subscription('subscription.revoked', { status: 'past_due' }),
-      subscription('subscription.updated', { status: 'unpaid' }),
-    ]) {
-      const { call, event } = billed()
-      await event(subscription('subscription.active', {}))
-      await event(ending)
-      expect((await call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body.plan.id).toBe('free')
+  test('a failed renewal holds the plan and keeps the team, and paying it brings the plan back', async () => {
+    const { buys, call, checkout, deliver, jump, plan, stripe } = await stripeWorld(kind)
+    const subscription = await buys('pro')
+    const team = async () => (await call('GET', API_PATHS.DASHBOARD_MEMBERS)).body.data.length
+    const before = await team()
+    expect(before).toBeGreaterThan(1)
+    stripe.declines = true
+    await jump(periodEnd(subscription))
+    expect((await plan()).id).toBe('pro')
+    await jump(Date.now() + HOUR)
+    expect(subscription.status).toBe('past_due')
+    expect(await plan()).toMatchObject({ id: 'free', onHold: { id: 'pro', name: 'Pro' }, interval: null })
+    expect(await team()).toBe(before)
+    expect((await checkout('max')).body.url).toContain(subscription.customer)
+    stripe.settles(subscription.latest_invoice!)
+    await deliver()
+    expect(await plan()).toMatchObject({ id: 'pro', onHold: null })
+    expect(await team()).toBe(before)
+  })
+
+  test('when the last try has failed the plan is over, whichever way the payment service is set to end it', async () => {
+    for (const status of ['unpaid', 'canceled']) {
+      const { buys, call, deliver, jump, plan, stripe } = await stripeWorld(kind)
+      const subscription = await buys('pro')
+      stripe.declines = true
+      await jump(periodEnd(subscription) + HOUR)
+      stripe.gives(subscription.id, status)
+      await deliver()
+      expect(await plan()).toMatchObject({ id: 'free', onHold: null })
+      expect(subscription.status).toBe('canceled')
       expect((await call('GET', API_PATHS.DASHBOARD_MEMBERS)).body.data.map((member: any) => member.role)).toEqual(['owner'])
     }
   })
 
-  test('a subscription to the yearly product puts the workspace on the same plan, paid by the year', async () => {
-    const { call, event } = billed()
-    await event(subscription('subscription.active', { product_id: 'prod_pro_year', current_period_end: '2027-11-27T00:00:00Z' }))
-    const after = await call('GET', API_PATHS.DASHBOARD_WORKSPACE)
-    expect(after.body.plan).toMatchObject({ id: 'pro', interval: 'year', paidUntil: '2027-11-27T00:00:00.000Z' })
-    expect(new Date(after.body.plan.renewsAt).getTime()).toBeLessThan(Date.now() + 32 * 86_400_000)
-  })
-
-  test('a smaller plan chosen for the renewal is shown until it starts, and gone when it is called off', async () => {
-    const { call, event } = billed()
-    const plan = async () => (await call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body.plan
-    const max = { product_id: 'prod_max', current_period_end: '2026-12-26T00:00:00Z' }
-    const pending = (product_id: string | null) => ({
-      pending_update: { id: 'pen_1', applies_at: '2026-12-26T00:00:00Z', product_id, seats: null, units: null },
-    })
-    await event(subscription('subscription.active', { ...max, pending_update: null }))
-    expect(await plan()).toMatchObject({ id: 'max', next: null, endsAt: null, onHold: null })
-
-    await event(subscription('subscription.updated', { ...max, ...pending('prod_starter') }))
-    expect(await plan()).toMatchObject({
-      id: 'max',
-      next: { id: 'starter', name: 'Starter', interval: 'month', startsAt: '2026-12-26T00:00:00.000Z' },
-    })
-    await event(subscription('subscription.updated', { ...max, ...pending('prod_pro_year') }))
-    expect((await plan()).next).toMatchObject({ id: 'pro', name: 'Pro', interval: 'year' })
-
-    for (const nothing of [{ pending_update: null }, {}, pending(null), pending('prod_other'), pending('prod_max')]) {
-      await event(subscription('subscription.updated', { ...max, ...pending('prod_starter') }))
-      expect((await plan()).next).toMatchObject({ id: 'starter' })
-      await event(subscription('subscription.updated', { ...max, ...nothing }))
-      expect(await plan()).toMatchObject({ id: 'max', next: null })
-    }
-
-    await event(subscription('subscription.updated', { ...max, ...pending('prod_starter') }))
-    await event(
-      subscription('subscription.updated', {
-        product_id: 'prod_starter',
-        current_period_end: '2027-01-26T00:00:00Z',
-        pending_update: null,
-      }),
-    )
-    expect(await plan()).toMatchObject({ id: 'starter', next: null, paidUntil: '2027-01-26T00:00:00.000Z' })
-  })
-
-  test('a cancelled plan says when it ends, and no longer that it moves to another', async () => {
-    const { call, event } = billed()
-    const plan = async () => (await call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body.plan
-    const pending_update = { id: 'pen_1', applies_at: '2026-12-26T00:00:00Z', product_id: 'prod_starter' }
-    await event(subscription('subscription.active', { pending_update }))
-    await event(subscription('subscription.canceled', { cancel_at_period_end: true, pending_update }))
-    expect(await plan()).toMatchObject({ id: 'pro', endsAt: '2026-12-26T00:00:00.000Z', next: null })
-    await event(subscription('subscription.uncanceled', { cancel_at_period_end: false }))
-    expect(await plan()).toMatchObject({ id: 'pro', endsAt: null, next: null })
-  })
-
-  test('a plan whose payment failed says which plan waits, until it is paid or over', async () => {
-    const { call, event } = billed()
-    const plan = async () => (await call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body.plan
-    await event(subscription('subscription.active', {}))
-    await event(subscription('subscription.past_due', { status: 'past_due' }))
-    expect(await plan()).toMatchObject({ id: 'free', onHold: { id: 'pro', name: 'Pro' }, interval: null })
-    await event(subscription('subscription.active', {}))
-    expect(await plan()).toMatchObject({ id: 'pro', onHold: null })
-    await event(subscription('subscription.past_due', { status: 'past_due' }))
-    await event(subscription('subscription.revoked', { status: 'canceled' }))
+  test('a plan on hold can be cancelled at once, and cannot be moved to another before it is paid', async () => {
+    const { buys, jump, moves, plan, preview, stripe } = await stripeWorld(kind)
+    const subscription = await buys('pro')
+    stripe.declines = true
+    await jump(periodEnd(subscription) + HOUR)
+    const larger = await preview('max')
+    expect([larger.status, larger.body.error.code]).toEqual([409, 'plan_overdue'])
+    expect((await preview('free')).body).toMatchObject({ starts: 'now', dueCents: 0 })
+    expect((await moves('free')).status).toBe(200)
     expect(await plan()).toMatchObject({ id: 'free', onHold: null })
+    expect(subscription.status).toBe('canceled')
   })
-
-  test('takes what the payment provider signs, as its own library does, with a new secret and an old one', async () => {
-    const data: Pick<
-      models.Subscription,
-      'id' | 'status' | 'product_id' | 'current_period_end' | 'cancel_at_period_end' | 'metadata' | 'pending_update'
-    > = {
-      id: 'sub_1',
-      status: 'active',
-      product_id: 'prod_pro',
-      current_period_end: '2027-01-26T00:00:00Z',
-      cancel_at_period_end: false,
-      metadata: { workspaceId: WORKSPACE },
-      pending_update: null,
-    }
-    const payload = { type: 'subscription.active', timestamp: new Date().toISOString(), api_version: '2026-10', data }
-    const raw = JSON.stringify(payload)
-    const seconds = String(Math.floor(Date.now() / 1000))
-    for (const signature of [polarSignature, polarSignatureBefore]) {
-      const headers = {
-        'webhook-id': 'msg_1',
-        'webhook-timestamp': seconds,
-        'webhook-signature': signature(SECRET, 'msg_1', seconds, raw),
-      }
-      expect((await webhooks.validateEvent(raw, headers, SECRET)).type).toBe('subscription.active')
-      await expect(webhooks.validateEvent(raw, headers, OTHER_SECRET)).rejects.toThrow()
-      const { call, event } = billed()
-      const answer = await event(payload, SECRET, Date.now(), signature)
-      expect([answer.status, answer.body.outcome]).toEqual([200, 'accepted'])
-      expect((await call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body.plan).toMatchObject({ id: 'pro', paidUntil: '2027-01-26T00:00:00.000Z' })
-    }
-  })
-
-  test('refuses an event that is not signed, is too old or is signed with another secret', async () => {
-    const { call, event } = billed()
-    expect((await event(subscription('subscription.active', {}), OTHER_SECRET)).status).toBe(401)
-    expect((await event(subscription('subscription.active', {}), OTHER_SECRET, Date.now(), polarSignatureBefore)).status).toBe(401)
-    expect((await event(subscription('subscription.active', {}), SECRET, Date.now() - 3_600_000)).status).toBe(401)
-    expect((await call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body.plan.id).not.toBe('pro')
-  })
-
-  test('ignores an event about a product it does not sell or a workspace it does not know', async () => {
-    const { event } = billed()
-    expect((await event(subscription('subscription.active', { product_id: 'prod_other' }))).body.outcome).toBe('ignored')
-    expect((await event(subscription('subscription.active', { customer: { external_id: 'ws_nobody' } }))).body.outcome).toBe('ignored')
-    expect((await event({ type: 'order.paid', data: {} })).body.outcome).toBe('ignored')
-  })
-})
-
-const STORES: Record<string, () => DashboardStore> = {
-  memory: () => memoryDashboardStore(demoSeed(Date.now())),
-  d1: () => d1DashboardStore(sqliteD1(), () => demoSeed(Date.now())),
-}
-
-describe.each(Object.keys(STORES))('events that come late or out of order, on the %s store', (kind) => {
-  const told = (minutes: number): string => new Date(Date.UTC(2026, 11, 20, 12, minutes)).toISOString()
-
-  const world = () => {
-    const made = billed(STORES[kind]!())
-    const say = async (minutes: number, type: string, data: Record<string, unknown>) =>
-      (await made.event({ ...subscription(type, data), timestamp: told(minutes) })).body.outcome
-    const plan = async () => (await made.call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body.plan
-    const team = async () => (await made.call('GET', API_PATHS.DASHBOARD_MEMBERS)).body.data.length
-    return { ...made, say, plan, team }
-  }
 
   test('the end of an old subscription does not end the one that was paid after it', async () => {
-    const { say, plan, team } = world()
-    await say(0, 'subscription.active', { id: 'sub_old', product_id: 'prod_starter' })
-    await say(10, 'subscription.active', { id: 'sub_new', product_id: 'prod_max' })
-    const before = await team()
-    expect(before).toBeGreaterThan(1)
-    expect(await say(20, 'subscription.revoked', { id: 'sub_old', product_id: 'prod_starter', status: 'canceled' })).toBe('ignored')
-    expect(await say(21, 'subscription.updated', { id: 'sub_old', product_id: 'prod_starter', status: 'past_due' })).toBe('ignored')
-    expect((await plan()).id).toBe('max')
-    expect(await team()).toBe(before)
-    expect(await say(30, 'subscription.revoked', { id: 'sub_new', product_id: 'prod_max', status: 'canceled' })).toBe('accepted')
-    expect((await plan()).id).toBe('free')
-    expect(await team()).toBe(1)
-  })
-
-  test('an event that was sent before the last one changes nothing, and the same one again is fine', async () => {
-    const { say, plan } = world()
-    expect(await say(5, 'subscription.updated', { id: 'sub_1', product_id: 'prod_max' })).toBe('accepted')
-    expect(await say(4, 'subscription.updated', { id: 'sub_1', product_id: 'prod_starter' })).toBe('ignored')
-    expect(await say(3, 'subscription.updated', { id: 'sub_1', product_id: 'prod_max', status: 'past_due' })).toBe('ignored')
-    expect((await plan()).id).toBe('max')
-    expect(await say(5, 'subscription.active', { id: 'sub_1', product_id: 'prod_max' })).toBe('accepted')
-    expect((await plan()).id).toBe('max')
-    expect(await say(6, 'subscription.updated', { id: 'sub_1', product_id: 'prod_starter' })).toBe('accepted')
+    const { buys, checkout, deliver, plan, stripe } = await stripeWorld(kind)
+    const old = await buys('starter')
+    stripe.gives(old.id, 'canceled')
+    stripe.told()
+    const { workspaceId } = old.metadata
+    const again = { ...structuredClone(old), id: 'sub_new', status: 'active', metadata: { workspaceId: workspaceId! } }
+    stripe.subscriptions.push(again)
+    await checkout('max')
+    const event = (id: string) => ({ id: `evt_${id}`, type: 'customer.subscription.updated', data: { object: { id, object: 'subscription' } } })
+    stripe.events.push(event('sub_new') as never)
+    await deliver()
+    expect((await plan()).id).toBe('starter')
+    stripe.events.push(event(old.id) as never)
+    expect(await deliver()).toEqual(['ignored'])
     expect((await plan()).id).toBe('starter')
   })
 
-  test('two events at once leave the plan of the later one, whichever is worked on first', async () => {
-    for (const order of [[7, 8], [8, 7]]) {
-      const { say, plan } = world()
-      await Promise.all(
-        order.map((minutes) =>
-          say(minutes, 'subscription.updated', { id: 'sub_1', product_id: minutes === 8 ? 'prod_max' : 'prod_starter' }),
-        ),
-      )
-      expect((await plan()).id).toBe('max')
-    }
-  })
-
-  test('an older event that was read first and written last does not win', async () => {
+  test('an older reading that was started first and written last does not win', async () => {
     const store = STORES[kind]!()
     const change = (planId: DashboardPlanId, toldAt: number): DashboardBillingChange => ({
       workspaceId: WORKSPACE,
@@ -432,24 +356,95 @@ describe.each(Object.keys(STORES))('events that come late or out of order, on th
     expect((await store.get('workspaces', WORKSPACE, WORKSPACE))!.plan).toMatchObject({ id: 'max', toldAt: now - 1 })
   })
 
-  test('a product this Worker was not told about changes nothing, not even for someone who pays', async () => {
-    const { say, plan, team } = world()
-    await say(0, 'subscription.active', { id: 'sub_1', product_id: 'prod_pro' })
-    const before = await team()
-    expect(await say(1, 'subscription.updated', { id: 'sub_1', product_id: 'prod_unheard_of' })).toBe('ignored')
-    expect(await say(2, 'subscription.active', { id: 'sub_1', product_id: 'prod_unheard_of' })).toBe('ignored')
+  test('refuses an event that is not signed, is too old, is from the future or is signed with another secret', async () => {
+    const { buys, plan, post, stripe } = await stripeWorld(kind)
+    const subscription = await buys('pro')
+    stripe.gives(subscription.id, 'canceled')
+    const [event] = stripe.told()
+    expect((await post(event!, 'whsec_another_one_that_is_long_enough')).status).toBe(401)
+    expect((await post(event!, undefined, Date.now() - HOUR)).status).toBe(401)
+    expect((await post(event!, undefined, Date.now() + HOUR)).status).toBe(401)
     expect((await plan()).id).toBe('pro')
-    expect(await team()).toBe(before)
+    expect((await post(event!)).body.outcome).toBe('accepted')
+    expect((await plan()).id).toBe('free')
   })
 
-  test('the workspace the checkout was opened for gets the plan, whoever the customer is', async () => {
-    const { say, plan } = world()
-    const outcome = await say(0, 'subscription.active', {
-      id: 'sub_1',
-      metadata: { workspaceId: WORKSPACE },
-      customer: { external_id: 'ws_of_somebody_else' },
-    })
-    expect(outcome).toBe('accepted')
+  test('an event that cannot be looked up is refused, so that it is sent again, and is taken the next time', async () => {
+    const { checkout, plan, post, stripe } = await stripeWorld(kind)
+    stripe.pays((await checkout('pro')).body.url)
+    const [event] = stripe.told()
+    stripe.down = true
+    expect((await post(event!)).status).toBe(503)
+    expect((await plan()).id).toBe('growth')
+    stripe.down = false
+    expect((await post(event!)).status).toBe(200)
     expect((await plan()).id).toBe('pro')
+  })
+
+  test('ignores what is not ours: another subscription of the account, an unknown workspace, an event about nothing', async () => {
+    const { buys, deliver, plan, post, stripe } = await stripeWorld(kind)
+    const ours = await buys('pro')
+    const other = { ...structuredClone(ours), id: 'sub_other', metadata: {} }
+    const lost = { ...structuredClone(ours), id: 'sub_lost', metadata: { workspaceId: 'ws_nobody' } }
+    stripe.subscriptions.push(other, lost)
+    for (const id of ['sub_other', 'sub_lost']) {
+      const told = { id: 'evt_1', type: 'customer.subscription.updated', data: { object: { id, object: 'subscription' } } }
+      expect((await post(told)).body.outcome).toBe('ignored')
+    }
+    expect((await post({ id: 'evt_2', type: 'charge.refunded', data: { object: { id: 'ch_1', object: 'charge' } } })).body.outcome).toBe('ignored')
+    expect((await post({})).body.outcome).toBe('ignored')
+    await deliver()
+    expect((await plan()).id).toBe('pro')
+  })
+
+  test('a price of an older time still says which plan it is, and one nobody marked changes nothing', async () => {
+    const { buys, deliver, plan, stripe } = await stripeWorld(kind)
+    const subscription = await buys('pro')
+    const item = subscription.items.data[0]!
+    item.price = { ...item.price, id: 'price_old', lookup_key: null, unit_amount: 5_000, unit_amount_decimal: '5000', metadata: { planId: 'max' } }
+    stripe.gives(subscription.id, 'active')
+    await deliver()
+    expect((await plan()).id).toBe('max')
+    item.price = { ...item.price, metadata: {} }
+    stripe.gives(subscription.id, 'active')
+    expect(await deliver()).toEqual(['ignored'])
+    expect((await plan()).id).toBe('max')
+  })
+
+  test('a plan that was moved by hand at the payment service gets the extra emails that belong to it', async () => {
+    const { buys, deliver, plan, stripe } = await stripeWorld(kind)
+    const subscription = await buys('pro')
+    const priceOf = (key: string) => stripe.prices.find(({ lookup_key }) => lookup_key === key)!
+    subscription.items.data[0]!.price = priceOf('plan_max_month')
+    stripe.gives(subscription.id, 'active')
+    await deliver()
+    expect(await plan()).toMatchObject({ id: 'max', extraEmailCents: max.extraEmailCents })
+    expect(subscription.items.data.map(({ price }) => price.lookup_key)).toEqual(['plan_max_month', 'extra_emails_max'])
+    subscription.items.data[0]!.price = priceOf('plan_starter_month')
+    stripe.gives(subscription.id, 'active')
+    await deliver()
+    expect(await plan()).toMatchObject({ id: 'starter', extraEmailCents: starter.extraEmailCents })
+    expect(subscription.items.data.map(({ price }) => price.lookup_key)).toEqual(['plan_starter_month', 'extra_emails_starter'])
+    await whileItStops('starter', async () => {
+      stripe.gives(subscription.id, 'active')
+      await deliver()
+      expect(await plan()).toMatchObject({ id: 'starter', extraEmailCents: null })
+      expect(subscription.items.data.map(({ price }) => price.lookup_key)).toEqual(['plan_starter_month'])
+    })
+  })
+
+  test('a year goes by: the extra emails are billed each month, and the plan once', async () => {
+    const { buys, jump, onward, plan, stripe } = await stripeWorld(kind)
+    const subscription = await buys('pro', 'year')
+    const until = (await plan()).paidUntil
+    const ends = periodEnd(subscription)
+    await jump(Date.now() + DAY)
+    while (stripe.nextAt()! < ends) {
+      await onward()
+      expect(await plan()).toMatchObject({ id: 'pro', interval: 'year', paidUntil: until, owes: false })
+    }
+    await jump(ends + HOUR)
+    expect(Date.parse((await plan()).paidUntil)).toBe(periodEnd(subscription))
+    expect(stripe.charges.map(({ amount }) => amount)).toEqual([pro.yearlyPriceCents, pro.yearlyPriceCents])
   })
 })

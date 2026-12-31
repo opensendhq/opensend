@@ -312,6 +312,7 @@ export interface UsageMeterProps {
   label: string
   used: number
   limit: number | null
+  goesOn?: boolean
   caption?: ReactNode
   format?: (value: number) => string
   className?: string

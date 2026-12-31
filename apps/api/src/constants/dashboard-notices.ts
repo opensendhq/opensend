@@ -4,7 +4,11 @@ import {
   DASHBOARD_NOTICE_NEAR_SHARE,
   DASHBOARD_NOTICE_RENEWAL_AHEAD_DAYS,
 } from '#api/constants/dashboard-notice-marks'
-import { DASHBOARD_PLANS, DASHBOARD_SELF_HOSTED_PLAN_NAME } from '#api/constants/dashboard-plans'
+import {
+  DASHBOARD_EXTRA_EMAILS_UNIT,
+  DASHBOARD_PLANS,
+  DASHBOARD_SELF_HOSTED_PLAN_NAME,
+} from '#api/constants/dashboard-plans'
 import { DASHBOARD_BILLING_INTERVALS, DASHBOARD_PLAN_IDS } from '#api/constants/dashboard-sets'
 import { PRODUCT_NAME } from '#api/constants/product-config'
 import type { DashboardMemberNotices, DashboardPlanOffer } from '#api/types/interfaces/dashboard'
@@ -49,6 +53,8 @@ export const DASHBOARD_NOTICE_KINDS: DashboardNoticeKinds = {
   SEATS_REACHED: 'seats_reached',
   INVITATION_WITHDRAWN: 'invitation_withdrawn',
   RENEWAL_AHEAD: 'renewal_ahead',
+  EXTRA_UNPAID: 'extra_unpaid',
+  EXTRA_PAID: 'extra_paid',
 }
 
 export const DASHBOARD_MEMBER_NOTICE_SWITCHES: DashboardMemberNoticeSwitches = {
@@ -63,6 +69,7 @@ export const DASHBOARD_NOTICE_SWITCHED: Partial<Record<DashboardNoticeKind, Dash
   [DASHBOARD_NOTICE_KINDS.PLAN_CHANGED]: DASHBOARD_MEMBER_NOTICE_SWITCHES.BILLING,
   [DASHBOARD_NOTICE_KINDS.PLAN_RENEWED]: DASHBOARD_MEMBER_NOTICE_SWITCHES.BILLING,
   [DASHBOARD_NOTICE_KINDS.PAYMENT_RECOVERED]: DASHBOARD_MEMBER_NOTICE_SWITCHES.BILLING,
+  [DASHBOARD_NOTICE_KINDS.EXTRA_PAID]: DASHBOARD_MEMBER_NOTICE_SWITCHES.BILLING,
   [DASHBOARD_NOTICE_KINDS.RENEWAL_AHEAD]: DASHBOARD_MEMBER_NOTICE_SWITCHES.BILLING,
   [DASHBOARD_NOTICE_KINDS.USAGE_NEAR]: DASHBOARD_MEMBER_NOTICE_SWITCHES.USAGE,
   [DASHBOARD_NOTICE_KINDS.CONTACTS_NEAR]: DASHBOARD_MEMBER_NOTICE_SWITCHES.USAGE,
@@ -81,6 +88,8 @@ export const DASHBOARD_BILLING_EVENTS: DashboardBillingEvents = {
   FAILED: 'failed',
   RECOVERED: 'recovered',
   ENDED: 'ended',
+  OWED: 'owed',
+  SETTLED: 'settled',
 }
 
 export const DASHBOARD_BILLING_NOTICES: Record<DashboardBillingEvent, DashboardNoticeKind> = {
@@ -92,6 +101,8 @@ export const DASHBOARD_BILLING_NOTICES: Record<DashboardBillingEvent, DashboardN
   [DASHBOARD_BILLING_EVENTS.FAILED]: DASHBOARD_NOTICE_KINDS.PAYMENT_FAILED,
   [DASHBOARD_BILLING_EVENTS.RECOVERED]: DASHBOARD_NOTICE_KINDS.PAYMENT_RECOVERED,
   [DASHBOARD_BILLING_EVENTS.ENDED]: DASHBOARD_NOTICE_KINDS.PLAN_ENDED,
+  [DASHBOARD_BILLING_EVENTS.OWED]: DASHBOARD_NOTICE_KINDS.EXTRA_UNPAID,
+  [DASHBOARD_BILLING_EVENTS.SETTLED]: DASHBOARD_NOTICE_KINDS.EXTRA_PAID,
 }
 
 export const DASHBOARD_NOTICE_SLOTS: DashboardNoticeSlots = {
@@ -188,6 +199,21 @@ export const DASHBOARD_NOTICE_ENDED_FREE: string =
 export const DASHBOARD_NOTICE_ENDED_LOCKED: string =
   'The workspace is locked until a plan is paid again, or you close it. You already have your free workspace, and one person has one.'
 
+export const DASHBOARD_NOTICE_ENDED_OWES: string =
+  'The payment for its last extra emails could not be taken. They stay due, and another plan can be bought once they are paid.'
+
+export const DASHBOARD_NOTICE_OWES_PAID: string =
+  'The plan itself is paid and goes on. Until the extra emails are paid too, sending stops at its limit. This payment is not tried again by itself.'
+
+export const DASHBOARD_NOTICE_OWES_ENDED: string =
+  'They were sent before the plan ended, so they are still due. Another plan can be bought once they are paid.'
+
+export const DASHBOARD_NOTICE_SETTLED_PAID: string =
+  'Sending goes on past the limit of the plan again.'
+
+export const DASHBOARD_NOTICE_SETTLED_ENDED: string =
+  'Nothing is left to pay, and a plan can be bought again.'
+
 export const dashboardNoticeTeam = (count: number): string => {
   if (count === 0) return 'Open invitations, if there were any, were withdrawn.'
   if (count === 1) {
@@ -201,6 +227,15 @@ export const dashboardNoticeNearStops = (limit: string, date: string): string =>
 
 export const dashboardNoticeReachedStops = (date: string): string =>
   `Sending them has stopped, and starts again on ${date}.`
+
+const extraPrice = (price: string): string =>
+  `every ${DASHBOARD_EXTRA_EMAILS_UNIT.toLocaleString(DASHBOARD_NOTICE_NUMBER_LOCALE)} more cost ${price}`
+
+export const dashboardNoticeNearCosts = (limit: string, price: string, date: string): string =>
+  `Past ${limit} nothing stops: ${extraPrice(price)}. The count starts again on ${date}.`
+
+export const dashboardNoticeReachedCosts = (price: string, date: string): string =>
+  `Nothing stops. From here on ${extraPrice(price)}, until the count starts again on ${date}.`
 
 export const dashboardNoticeNextPlan = (
   plan: string,
@@ -529,6 +564,32 @@ export const DASHBOARD_NOTICE_LETTERS: Record<DashboardNoticeKind, DashboardSyst
       TURN_OFF,
     ],
   },
+  [DASHBOARD_NOTICE_KINDS.EXTRA_UNPAID]: {
+    id: 'extra-unpaid',
+    subject: 'The extra emails of {{workspace}} are not paid',
+    preview: 'The payment could not be taken.',
+    eyebrow: BILLING,
+    title: 'Extra emails are not paid',
+    lines: [
+      'The payment for the extra emails of {{workspace}} could not be taken.',
+      '{{state}}',
+    ],
+    action: OPEN_BILLING,
+    notes: ['Open the billing page to pay the invoice or to change the card.'],
+  },
+  [DASHBOARD_NOTICE_KINDS.EXTRA_PAID]: {
+    id: 'extra-paid',
+    subject: 'The extra emails of {{workspace}} are paid',
+    preview: '{{state}}',
+    eyebrow: BILLING,
+    title: 'Payment received',
+    lines: [
+      'The payment for the extra emails of {{workspace}} arrived.',
+      '{{state}}',
+    ],
+    action: OPEN_BILLING,
+    notes: ['Every invoice is on the billing page.', TURN_OFF],
+  },
 }
 
 const SAMPLE_BILLING: string = `https://example.com${APP_PATHS.DASHBOARD_SETTINGS}?tab=billing`
@@ -566,6 +627,10 @@ const SAMPLE_FREE_CONTACTS: string = sampleCount(SAMPLE_FREE.limits[DASHBOARD_LI
 const SAMPLE_STARTER_CONTACTS: string = sampleCount(
   SAMPLE_STARTER.limits[DASHBOARD_LIMIT_IDS.CONTACTS],
 )
+
+const SAMPLE_MAX: DashboardPlanOffer = DASHBOARD_PLANS[DASHBOARD_PLAN_IDS.MAX]
+
+const SAMPLE_MAX_EMAILS: string = sampleCount(SAMPLE_MAX.limits[DASHBOARD_LIMIT_IDS.TRANSACTIONAL])
 
 const SAMPLE_PRO_CONTACTS: string = sampleCount(SAMPLE_PRO.limits[DASHBOARD_LIMIT_IDS.CONTACTS])
 
@@ -632,11 +697,11 @@ export const DASHBOARD_NOTICE_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
     letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.USAGE_NEAR],
     values: {
       workspace: 'Acme',
-      plan: SAMPLE_STARTER.name,
+      plan: SAMPLE_PRO.name,
       what: SAMPLE_WHAT,
-      used: sampleShare(SAMPLE_STARTER.limits[DASHBOARD_LIMIT_IDS.TRANSACTIONAL]),
-      limit: SAMPLE_STARTER_EMAILS,
-      next: `${dashboardNoticeNearStops(SAMPLE_STARTER_EMAILS, SAMPLE_RESET)}${dashboardNoticeNextPlan(SAMPLE_PRO.name, SAMPLE_PRO_EMAILS, SAMPLE_WHAT)}`,
+      used: sampleShare(SAMPLE_PRO.limits[DASHBOARD_LIMIT_IDS.TRANSACTIONAL]),
+      limit: SAMPLE_PRO_EMAILS,
+      next: `${dashboardNoticeNearCosts(SAMPLE_PRO_EMAILS, dashboardNoticeMoney(SAMPLE_PRO.extraEmailCents ?? 0), SAMPLE_RESET)}${dashboardNoticeNextPlan(SAMPLE_MAX.name, SAMPLE_MAX_EMAILS, SAMPLE_WHAT)}`,
       link: SAMPLE_USAGE,
     },
     label: 'Close to a limit',
@@ -716,5 +781,15 @@ export const DASHBOARD_NOTICE_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
       ),
     },
     label: 'Renewal in a week',
+  },
+  {
+    letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.EXTRA_UNPAID],
+    values: { ...SAMPLE_PLAN, state: DASHBOARD_NOTICE_OWES_PAID },
+    label: 'Extra emails unpaid',
+  },
+  {
+    letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.EXTRA_PAID],
+    values: { ...SAMPLE_PLAN, state: DASHBOARD_NOTICE_SETTLED_PAID },
+    label: 'Extra emails paid',
   },
 ]

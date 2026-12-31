@@ -1,5 +1,5 @@
 import type { SiteLegalSection } from '@/types/interfaces/site-legal'
-import { PRODUCT_NAME } from '@repo/api/constants/product-config'
+import { PRODUCT_NAME, PRODUCT_SUPPORT_EMAIL } from '@repo/api/constants/product-config'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
@@ -58,12 +58,14 @@ export const siteTermsSections = (): SiteLegalSection[] => [
     blocks: [
       docsText(m['site.terms.plansWhere']()),
       docsList(
-        m['site.terms.plansPolar']({ product: PRODUCT_NAME }),
+        m['site.terms.plansPayment']({ product: PRODUCT_NAME }),
         m['site.terms.plansChange'](),
         m['site.terms.plansSwitch'](),
         m['site.terms.plansCancel'](),
+        m['site.terms.plansRefund']({ email: PRODUCT_SUPPORT_EMAIL }),
         m['site.terms.plansEnd'](),
         m['site.terms.plansCount'](),
+        m['site.terms.plansExtra'](),
       ),
     ],
     links: [{ id: 'pricing', label: m['site.terms.plansLink'](), to: APP_PATHS.PRICING }],

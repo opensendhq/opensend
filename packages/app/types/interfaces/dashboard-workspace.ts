@@ -76,6 +76,15 @@ export interface DashboardPlanGateProps {
   workspace: DashboardApiWorkspace
 }
 
+export interface DashboardPlanGateWords {
+  title: string
+  description: string
+}
+
+export interface DashboardPlanGateHoldProps {
+  workspace: DashboardApiWorkspace
+}
+
 export interface DashboardArrivingWorkspace {
   waiting: boolean
   dismiss: () => void

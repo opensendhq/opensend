@@ -667,6 +667,7 @@ export const DOCS_METHODS_IMAGES: DashboardDocsMethod[] = [
           "webhook_delivery",
           "contact",
           "plan",
+          "plan_change",
           "checkout",
           "invoice",
           "ask_answer",

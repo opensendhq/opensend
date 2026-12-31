@@ -19,6 +19,7 @@ import {
   askInboxAgents,
   emptyTrash,
 } from '#api/lib/dashboard/inbox-schedule'
+import { reportExtraEmails } from '#api/lib/dashboard/extra-emails'
 import { sendDueNotices } from '#api/lib/dashboard/notices'
 import {
   dashboardOpenEmailFor,
@@ -78,6 +79,7 @@ export const handleDashboardSchedule = async (
     advanceImports,
     deliverDueWebhooks: () => deliverDueWebhooks(store, ports),
     sendDueNotices,
+    reportExtraEmails,
     sweepMarkedWorkspace,
     copyDueImages,
     copyDueInboundFiles,

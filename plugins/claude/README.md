@@ -47,8 +47,9 @@ Some tools only read. The others act on your workspace, for real:
 - **Change access.** They make and revoke API keys, invite and remove members, change a member's role,
   and add webhooks that send events to an address you name.
 - **Import.** They copy a Resend account into the workspace, with a key you give.
-- **Pay.** They never pay. Two tools answer with the address of a page where you pay or change your
-  plan yourself.
+- **Pay.** They buy nothing and change no plan. Two tools answer with the address of a page where you
+  pay or change your plan yourself. On a paid plan an email past its number costs extra, whoever sends
+  it, and is on the next invoice.
 
 No tool overrides an opt-out. Broadcasts skip everyone who unsubscribed, and a tool cannot switch
 that off for an automation or subscribe people again in bulk.

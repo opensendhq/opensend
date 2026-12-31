@@ -49,7 +49,7 @@ import {
   TerminalWindow,
 } from '@phosphor-icons/react'
 import { DASHBOARD_SERVER_CLOUDFLARE_NAME } from '@/constants/dashboard-server'
-import { DOCS_SAMPLE_WORKSPACE_GET } from '@/constants/docs-samples/workspace.generated'
+import { DOCS_HOSTED_SAMPLE_WORKSPACE_GET } from '@/constants/docs-samples/hosted.generated'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
@@ -287,7 +287,7 @@ export function SiteSelfHost() {
           lead={m['site.selfHost.checkFigureLead']()}
           rest={m['site.selfHost.checkFigureRest']()}
         >
-          <SiteSamples sample={DOCS_SAMPLE_WORKSPACE_GET} />
+          <SiteSamples sample={DOCS_HOSTED_SAMPLE_WORKSPACE_GET} />
         </SiteFigure>
       </HomepageSection>
       <HomepageQuestions

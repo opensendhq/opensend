@@ -29,6 +29,7 @@
     "mail:previews": "bun scripts/build-system-mail.ts",
     "chatgpt:plugin": "bun scripts/build-chatgpt-plugin.ts",
     "billing:sync": "../../scripts/envless.sh server ${ENVLESS_ENV:-prod} bun scripts/billing-sync.ts",
+    "billing:rehearse": "../../scripts/envless.sh server local bun scripts/billing-rehearsal.ts",
     "secrets:push": "../../scripts/envless.sh server prod sh -c 'CLOUDFLARE_API_TOKEN=\"${CLOUDFLARE_API_TOKEN:-$CLOUDFLARE_ADMIN_TOKEN}\" bun scripts/push-secrets.ts --push'",
     "db:migrate:prod": "../../scripts/on-node.sh node_modules/.bin/wrangler d1 migrations apply opensend --remote -c wrangler.dashboard.jsonc",
     "deploy": "bun ../../scripts/workers-ci/index.ts && bun ../../scripts/worker-separation/index.ts && bun run db:migrate:prod && ../../scripts/envless.sh server prod sh -c 'bun scripts/push-secrets.ts --push && ../../scripts/on-node.sh node_modules/.bin/wrangler deploy -c wrangler.dashboard.jsonc'",
@@ -64,7 +65,6 @@
   "dependencies": {
     "@hono/trpc-server": "0.4.2",
     "@openrouter/ai-sdk-provider": "3.1.0",
-    "@polar-sh/sdk": "1.7.0",
     "@react-email/body": "0.3.0",
     "@react-email/button": "0.2.1",
     "@react-email/code-block": "0.2.1",
@@ -93,6 +93,7 @@
     "marked": "7.0.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "stripe": "23.4.0",
     "superjson": "2.2.7",
     "ua-parser-js": "1.0.42",
     "unpdf": "3.1.0",

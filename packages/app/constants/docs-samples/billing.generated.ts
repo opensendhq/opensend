@@ -3,7 +3,7 @@ import type { DashboardDocsSample } from '@repo/api/types/interfaces/dashboard-d
 export const DOCS_SAMPLE_BILLING_PLANS: DashboardDocsSample = {
   "name": "billing.plans",
   "title": "List plans",
-  "description": "The plans, what each allows, what it costs by the month and by the year, and which one the workspace is on. A plan has one price: at its limit sending stops, and a larger plan allows more.",
+  "description": "The plans, what each allows, what it costs by the month and by the year, and which one the workspace is on. `extraEmailCents` says whether sending stops at the limit or what 1,000 emails more cost.",
   "verb": "GET",
   "path": "/v1/billing/plans",
   "effect": "read",
@@ -19,14 +19,14 @@ export const DOCS_SAMPLE_BILLING_PLANS: DashboardDocsSample = {
     "rust": "let result = opensend.billing().plans()?;",
     "cli": "opensend billing plans",
     "mcp": "{\n  \"name\": \"billing_plans\",\n  \"arguments\": {}\n}",
-    "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"plan\",\n      \"id\": \"free\",\n      \"name\": \"Free\",\n      \"priceCents\": 0,\n      \"yearlyPriceCents\": 0,\n      \"extraEmailCents\": null,\n      \"limits\": {\n        \"transactional\": 100,\n        \"marketing\": 100,\n        \"received\": 100,\n        \"contacts\": 500,\n        \"domains\": 1,\n        \"members\": 1,\n        \"requests\": 100000,\n        \"storage\": 1073741824\n      },\n      \"current\": false,\n      \"sold\": false,\n      \"soldYearly\": false\n    },\n    {\n      \"object\": \"plan\",\n      \"id\": \"starter\",\n      \"name\": \"Starter\",\n      \"priceCents\": 2000,\n      \"yearlyPriceCents\": 20000,\n      \"extraEmailCents\": null,\n      \"limits\": {\n        \"transactional\": 20000,\n        \"marketing\": 20000,\n        \"received\": 20000,\n        \"contacts\": 50000,\n        \"requests\": 1000000,\n        \"storage\": 10737418240\n      },\n      \"current\": false,\n      \"sold\": false,\n      \"soldYearly\": false\n    },\n    {\n      \"object\": \"plan\",\n      \"id\": \"pro\",\n      \"name\": \"Pro\",\n      \"priceCents\": 6000,\n      \"yearlyPriceCents\": 60000,\n      \"extraEmailCents\": null,\n      \"limits\": {\n        \"transactional\": 100000,\n        \"marketing\": 100000,\n        \"received\": 100000,\n        \"contacts\": 200000,\n        \"requests\": 1000000,\n        \"storage\": 10737418240\n      },\n      \"current\": false,\n      \"sold\": true,\n      \"soldYearly\": false\n    },\n    {\n      \"object\": \"plan\",\n      \"id\": \"max\",\n      \"name\": \"Max\",\n      \"priceCents\": 20000,\n      \"yearlyPriceCents\": 200000,\n      \"extraEmailCents\": null,\n      \"limits\": {\n        \"transactional\": 500000,\n        \"marketing\": 500000,\n        \"received\": 500000,\n        \"requests\": 10000000,\n        \"storage\": 107374182400\n      },\n      \"current\": false,\n      \"sold\": true,\n      \"soldYearly\": false\n    }\n  ],\n  \"connected\": true,\n  \"interval\": null\n}"
+    "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"plan\",\n      \"id\": \"free\",\n      \"name\": \"Free\",\n      \"priceCents\": 0,\n      \"yearlyPriceCents\": 0,\n      \"extraEmailCents\": null,\n      \"limits\": {\n        \"transactional\": 100,\n        \"marketing\": 100,\n        \"received\": 100,\n        \"contacts\": 500,\n        \"domains\": 1,\n        \"members\": 1,\n        \"requests\": 100000,\n        \"storage\": 1073741824\n      },\n      \"current\": false,\n      \"sold\": false,\n      \"soldYearly\": false\n    },\n    {\n      \"object\": \"plan\",\n      \"id\": \"starter\",\n      \"name\": \"Starter\",\n      \"priceCents\": 2000,\n      \"yearlyPriceCents\": 20000,\n      \"extraEmailCents\": 100,\n      \"limits\": {\n        \"transactional\": 20000,\n        \"marketing\": 20000,\n        \"received\": 20000,\n        \"contacts\": 50000,\n        \"requests\": 1000000,\n        \"storage\": 10737418240\n      },\n      \"current\": false,\n      \"sold\": true,\n      \"soldYearly\": true\n    },\n    {\n      \"object\": \"plan\",\n      \"id\": \"pro\",\n      \"name\": \"Pro\",\n      \"priceCents\": 6000,\n      \"yearlyPriceCents\": 60000,\n      \"extraEmailCents\": 60,\n      \"limits\": {\n        \"transactional\": 100000,\n        \"marketing\": 100000,\n        \"received\": 100000,\n        \"contacts\": 200000,\n        \"requests\": 1000000,\n        \"storage\": 10737418240\n      },\n      \"current\": false,\n      \"sold\": true,\n      \"soldYearly\": true\n    },\n    {\n      \"object\": \"plan\",\n      \"id\": \"max\",\n      \"name\": \"Max\",\n      \"priceCents\": 20000,\n      \"yearlyPriceCents\": 200000,\n      \"extraEmailCents\": 40,\n      \"limits\": {\n        \"transactional\": 500000,\n        \"marketing\": 500000,\n        \"received\": 500000,\n        \"requests\": 10000000,\n        \"storage\": 107374182400\n      },\n      \"current\": false,\n      \"sold\": true,\n      \"soldYearly\": true\n    }\n  ],\n  \"connected\": true,\n  \"interval\": null\n}"
   }
 }
 
 export const DOCS_SAMPLE_BILLING_CHECKOUT: DashboardDocsSample = {
   "name": "billing.checkout",
   "title": "Start checkout",
-  "description": "Answers with the address of a checkout page for a plan, paid by the month or by the year. The plan changes once it is paid. A workspace that already pays for a plan gets the address of its billing page instead, where it moves to another plan or period, so that it never pays for two.",
+  "description": "Answers with the address of a checkout page for a plan. The plan changes once it is paid. A workspace that pays already gets the address of its billing page instead, where a person confirms the move, so it never pays for two.",
   "verb": "POST",
   "path": "/v1/billing/checkout",
   "effect": "write",
@@ -49,7 +49,7 @@ export const DOCS_SAMPLE_BILLING_CHECKOUT: DashboardDocsSample = {
 export const DOCS_SAMPLE_BILLING_PORTAL: DashboardDocsSample = {
   "name": "billing.portal",
   "title": "Open billing portal",
-  "description": "Answers with the address of the page where the card, the plan and past invoices are managed.",
+  "description": "Answers with the address of the page to change the card and the name, address and tax ID on the invoices, read them and cancel the plan. The workspace must have opened a checkout before.",
   "verb": "POST",
   "path": "/v1/billing/portal",
   "effect": "write",
@@ -88,6 +88,52 @@ export const DOCS_SAMPLE_BILLING_INVOICES: DashboardDocsSample = {
     "rust": "let result = opensend.billing().invoices()?;",
     "cli": "opensend billing invoices",
     "mcp": "{\n  \"name\": \"billing_invoices\",\n  \"arguments\": {}\n}",
-    "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"invoice\",\n      \"id\": \"ord_01\",\n      \"number\": \"INV-0011\",\n      \"createdAt\": \"2026-11-01T00:00:00.000Z\",\n      \"amountCents\": 2000,\n      \"currency\": \"usd\",\n      \"paid\": true,\n      \"product\": \"Pro\"\n    }\n  ]\n}"
+    "response": "{\n  \"object\": \"list\",\n  \"data\": [\n    {\n      \"object\": \"invoice\",\n      \"id\": \"in_01\",\n      \"number\": \"INV-0011\",\n      \"createdAt\": \"2026-11-01T00:00:00.000Z\",\n      \"amountCents\": 6000,\n      \"currency\": \"usd\",\n      \"paid\": true,\n      \"product\": \"Pro\"\n    }\n  ]\n}"
+  }
+}
+
+export const DOCS_SAMPLE_BILLING_INSPECT: DashboardDocsSample = {
+  "name": "billing.inspect",
+  "title": "Preview plan change",
+  "description": "What it costs to move the workspace to another plan or period, and when that starts. Nothing changes. A larger plan, and a year in place of months, starts at once. A smaller plan, and months in place of a year, start when the paid period ends. It answers a signed-in person only.",
+  "verb": "GET",
+  "path": "/v1/billing/change",
+  "effect": "read",
+  "example": {
+    "curl": "curl \"$OPENSEND_API_URL/v1/billing/change?planId=max\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\"",
+    "sdk": null,
+    "python": null,
+    "ruby": null,
+    "go": null,
+    "php": null,
+    "java": null,
+    "dotnet": null,
+    "rust": null,
+    "cli": null,
+    "mcp": null,
+    "response": "{\n  \"object\": \"plan_change\",\n  \"planId\": \"max\",\n  \"interval\": \"month\",\n  \"starts\": \"now\",\n  \"startsAt\": \"2026-11-27T09:30:00.000Z\",\n  \"dueCents\": 1682,\n  \"creditCents\": 0,\n  \"priceCents\": 20000,\n  \"extraEmailCents\": 40,\n  \"currency\": \"usd\"\n}"
+  }
+}
+
+export const DOCS_SAMPLE_BILLING_EDIT: DashboardDocsSample = {
+  "name": "billing.edit",
+  "title": "Change plan",
+  "description": "Moves a workspace that pays for a plan to another plan or period, or cancels the plan with `free`. What is due at once is charged to its card, so it answers a signed-in person only: neither a leaked key nor an assistant can spend. The plan of the workspace changes when the payment provider confirms it, a few seconds later.",
+  "verb": "POST",
+  "path": "/v1/billing/change",
+  "effect": "write",
+  "example": {
+    "curl": "curl -X POST \"$OPENSEND_API_URL/v1/billing/change\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"planId\": \"max\"\n}'",
+    "sdk": null,
+    "python": null,
+    "ruby": null,
+    "go": null,
+    "php": null,
+    "java": null,
+    "dotnet": null,
+    "rust": null,
+    "cli": null,
+    "mcp": null,
+    "response": "{\n  \"object\": \"plan_change\",\n  \"planId\": \"max\",\n  \"interval\": \"month\",\n  \"starts\": \"now\",\n  \"startsAt\": \"2026-11-27T09:30:00.000Z\",\n  \"dueCents\": 1682,\n  \"creditCents\": 0,\n  \"priceCents\": 20000,\n  \"extraEmailCents\": 40,\n  \"currency\": \"usd\"\n}"
   }
 }

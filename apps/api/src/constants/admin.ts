@@ -190,6 +190,12 @@ export const ADMIN_ERROR_DETAILS: Record<AdminErrorCode, AdminErrorDetail> = {
       'The owner of this workspace has not turned on two-factor authentication, so the workspace cannot require it yet.',
     messageKey: 'errors.admin.ownerTwoFactor',
   },
+  [ADMIN_ERROR_CODES.ADMIN_BILLING_UNREACHABLE]: {
+    status: 503,
+    type: ERROR_TYPES.API_ERROR,
+    message: 'Stripe did not take the new billing email, so nothing was saved. Try again in a minute.',
+    messageKey: 'errors.admin.billingUnreachable',
+  },
 }
 
 export const ADMIN_COOKIE_PREFIX: string = `${PRODUCT_SLUG}-admin`

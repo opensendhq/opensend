@@ -39,13 +39,6 @@ export const DASHBOARD_NO_REDIRECT_PARAM: string = 'noredirect'
 
 export const DASHBOARD_SITE_HREF: string = `${APP_PATHS.HOME}?${DASHBOARD_NO_REDIRECT_PARAM}=1`
 
-export const DASHBOARD_PAYMENT_TOKEN_PARAM: string = 'customer_session_token'
-
-export const DASHBOARD_BOOT_TOKEN_DROPPED: string = [
-  `try{var T='${DASHBOARD_PAYMENT_TOKEN_PARAM}',u=new URL(location.href);`,
-  "if(u.searchParams.has(T)){u.searchParams.delete(T);history.replaceState(history.state,'',u)}}catch(e){}",
-].join('')
-
 export const DASHBOARD_BOOT_REDIRECT: string = [
   "try{var h=location.pathname.replace(/\\/+$/,''),",
   `k=/(^|;\\s*)${DASHBOARD_SIGNED_IN_COOKIE}=${DASHBOARD_SIGNED_IN_VALUE}(;|$)/.test(document.cookie),`,
@@ -68,7 +61,6 @@ export const DASHBOARD_BOOT_REDIRECT: string = [
 ].join('')
 
 export const DASHBOARD_PREPAINT: string = [
-  DASHBOARD_BOOT_TOKEN_DROPPED,
   DASHBOARD_BOOT_REDIRECT,
   `try{var t=localStorage.getItem('${DASHBOARD_THEME_STORE}'),`,
   "s=matchMedia('(prefers-color-scheme:dark)').matches,",

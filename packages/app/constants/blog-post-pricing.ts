@@ -62,7 +62,7 @@ export const BLOG_POST_PRICING: BlogPost = {
   description: () =>
     `What Resend costs at each size, how its email and marketing prices add up, and what the same month costs on ${PRODUCT_NAME}.`,
   published: '2026-12-05',
-  updated: '2026-12-22',
+  updated: '2026-12-31',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topics: [BLOG_TOPIC_IDS.COMPARISONS, BLOG_TOPIC_IDS.RESEND],
   tags: [BLOG_TAG_IDS.PRICING],
@@ -129,16 +129,23 @@ export const BLOG_POST_PRICING: BlogPost = {
       title: 'What a month costs, by size',
       blocks: [
         docsText(
-          `Here is the cheapest Resend option at each size, next to ${PRODUCT_NAME}. Our price covers as many marketing emails again, so the third column adds what Resend charges for those, at ${HOMEPAGE_COMPARE_SENDS} emails a month to each contact.`,
+          `Here is the cheapest option at each size, at Resend and at ${PRODUCT_NAME}, with extra emails where they make a smaller plan the cheaper one. The first two prices are for email alone. The last two add as many marketing emails again: Resend bills those by the contact, taken here at ${HOMEPAGE_COMPARE_SENDS} emails a month to each, and with us the same plan counts them.`,
         ),
         docsTable(
           'A month of email, by size',
-          ['Emails a month', 'Resend, email alone', 'Resend, with contacts', PRODUCT_NAME],
+          [
+            'Emails a month',
+            'Resend, email alone',
+            `${PRODUCT_NAME}, email alone`,
+            'Resend, with marketing',
+            `${PRODUCT_NAME}, with marketing`,
+          ],
           compared().map((row) => [
             homepageCount(row.emails),
             homepageMoney(row.theirsCents),
-            wholeBill(row),
             homepageMoney(row.oursCents),
+            wholeBill(row),
+            homepageMoney(row.oursBillCents),
           ]),
         ),
         docsList(...verdicts()),
@@ -149,8 +156,8 @@ export const BLOG_POST_PRICING: BlogPost = {
       title: 'How to read these numbers',
       blocks: [
         docsList(
-          'Each row takes the cheapest Resend option at that size, which is sometimes a smaller plan with extra emails on top. Ours sells no extra emails, so each row is the smallest plan that holds them.',
-          `The table ends at ${homepageLargestEmails()} emails a month, which is what our largest plan holds. Past that we agree on a price with you.`,
+          'Each row takes the cheapest option at that size on both sides, which is sometimes a smaller plan with extra emails on top.',
+          `The table ends at ${homepageLargestEmails()} emails a month, which is what our largest plan holds. It goes on past that at its price for extra emails, and for much more we agree on a price with you.`,
           'The prices are by the month, before tax. Resend sells its plans by the month only. Ours are also sold by the year.',
           'Nothing here covers add-ons such as a dedicated IP address.',
           'With a short list, the marketing bill at Resend is smaller or nothing.',

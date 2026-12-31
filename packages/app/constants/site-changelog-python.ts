@@ -3,6 +3,7 @@ import {
   SITE_CHANGELOG_KINDS,
   SITE_CHANGELOG_SECONDS_PER_MINUTE,
 } from '@/constants/site-changelog-sets'
+import { SITE_CHANGELOG_EXTRA_EMAILS_CHANGES } from '@/constants/site-changelog-extra-emails'
 import { SITE_CHANGELOG_INBOX_CHANGES } from '@/constants/site-changelog-inboxes'
 import type { SiteChangelogRelease } from '@/types/interfaces/site-changelog'
 import type { DashboardDocsLanguageFacts } from '@repo/api/types/interfaces/dashboard-docs'
@@ -17,6 +18,13 @@ const docs = (topic: string): string => fillPath(APP_PATHS.DOCS_TOPIC, { topic }
 const python: DashboardDocsLanguageFacts = DOCS_FACTS.languages.python
 
 export const SITE_CHANGELOG_PYTHON: SiteChangelogRelease[] = [
+  {
+    date: '2026-12-31',
+    version: '1.5.0',
+    title: () => m['site.changelog.releases.extraEmailsTitle'](),
+    summary: () => m['site.changelog.releases.extraEmailsSummary'](),
+    changes: SITE_CHANGELOG_EXTRA_EMAILS_CHANGES,
+  },
   {
     date: '2026-12-28',
     version: '1.4.0',

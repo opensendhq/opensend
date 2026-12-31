@@ -1,37 +1,54 @@
-import {
-  ADMIN_POLAR_ACCEPT_HEADER,
-  ADMIN_POLAR_AUTHORIZATION_HEADER,
-  ADMIN_POLAR_BEARER,
-  ADMIN_POLAR_FIRST_PAGE,
-  ADMIN_POLAR_HOSTS,
-  ADMIN_POLAR_JSON,
-  ADMIN_POLAR_LIST_MAX,
-  ADMIN_POLAR_MISSING_STATUS,
-  ADMIN_POLAR_ORDER_SORTING,
-  ADMIN_POLAR_PAID_STATUSES,
-  ADMIN_POLAR_PARAMS,
-  ADMIN_POLAR_SANDBOX_SERVER,
-  ADMIN_POLAR_TIMEOUT_MS,
-} from '#api/constants/admin-billing'
-import { POLAR_API_VERSION, POLAR_VERSION_HEADER } from '#api/constants/polar'
-import { ADMIN_UNKNOWN } from '#api/constants/admin-contract'
 import { ADMIN_LOG_SCOPE } from '#api/constants/admin'
+import {
+  ADMIN_BILLING_ASK,
+  ADMIN_BILLING_EXPAND,
+  ADMIN_USAGE_REPORTS_MAX,
+} from '#api/constants/admin-billing'
+import {
+  ADMIN_ERROR_CODES,
+  ADMIN_UNKNOWN,
+  ADMIN_USAGE_STATES,
+  ADMIN_WORKSPACE_FIELDS,
+} from '#api/constants/admin-contract'
 import { ADMIN_DATA_LOG_EVENTS, ADMIN_SQL } from '#api/constants/admin-data'
-import { dashboardPlanOffer } from '#api/constants/dashboard-plans'
+import {
+  DASHBOARD_EXTRA_COST_USAGE,
+  DASHBOARD_EXTRA_USAGE,
+  DASHBOARD_PLANS,
+  dashboardExtraCostCents,
+  dashboardPlanOffer,
+  dashboardPlanPriceCents,
+} from '#api/constants/dashboard-plans'
 import { DASHBOARD_BILLING_INTERVALS } from '#api/constants/dashboard-sets'
-import { fillPath } from '#api/constants/paths'
-import { POLAR_API_PATHS } from '#api/constants/vendor-paths'
+import {
+  STRIPE_INVOICE_STATUSES,
+  STRIPE_LIST_MAX,
+  STRIPE_PARTLY_REFUNDED,
+  STRIPE_REFUNDED,
+} from '#api/constants/stripe'
 import {
   adminField,
   adminIso,
   adminJson,
   adminNumber,
+  adminNumberOrNull,
   adminRow,
+  adminRows,
   adminText,
-  adminTextOrNull,
   adminWhere,
 } from '#api/lib/admin/reads'
-import { adminMissing } from '#api/lib/admin/refusal'
+import { AdminRefusal, adminMissing } from '#api/lib/admin/refusal'
+import { adminUsedOf } from '#api/lib/admin/workspaces'
+import {
+  customerHeld,
+  stripeCancelsAt,
+  stripeClientOf,
+  stripeIdOf,
+  stripeInvoiceLabel,
+  stripeInvoiceTotal,
+  stripeItemsOf,
+  stripeTime,
+} from '#api/lib/dashboard/stripe-read'
 import { createLog } from '#api/lib/log'
 import type { AdminBillingPort, AdminEnv } from '#api/types/interfaces/admin'
 import type {
@@ -39,199 +56,236 @@ import type {
   AdminBillingOrder,
   AdminBillingSubscription,
   AdminBillingTotal,
+  AdminBillingUsage,
   AdminWorkspaceBillingBody,
 } from '#api/types/interfaces/admin-contract'
-import type { AdminWorkspaceRecord } from '#api/types/interfaces/admin-data'
+import type {
+  AdminUsageReportRecord,
+  AdminWorkspaceRecord,
+} from '#api/types/interfaces/admin-data'
 import type { DashboardSqlDatabase } from '#api/types/interfaces/dashboard'
+import type { AdminUsageState } from '#api/types/types/admin-contract'
+import type {
+  StripeCharge,
+  StripeCustomer,
+  StripeInvoice,
+  StripeSubscription,
+} from '#api/types/types/stripe'
 
 const log = createLog(ADMIN_LOG_SCOPE)
 
-export const adminPolarOf = (env: AdminEnv): AdminBillingPort | null => {
-  const token = (env.POLAR_ACCESS_TOKEN ?? '').trim()
-  if (!token) return null
-  const base =
-    (env.POLAR_SERVER ?? '').trim() === ADMIN_POLAR_SANDBOX_SERVER
-      ? ADMIN_POLAR_HOSTS.SANDBOX
-      : ADMIN_POLAR_HOSTS.PRODUCTION
-
-  const read = async (path: string, query: URLSearchParams | null): Promise<unknown> => {
-    const answer = await fetch(`${base}${path}${query ? `?${query}` : ''}`, {
-      headers: {
-        [ADMIN_POLAR_AUTHORIZATION_HEADER]: `${ADMIN_POLAR_BEARER}${token}`,
-        [ADMIN_POLAR_ACCEPT_HEADER]: ADMIN_POLAR_JSON,
-        [POLAR_VERSION_HEADER]: POLAR_API_VERSION,
-      },
-      signal: AbortSignal.timeout(ADMIN_POLAR_TIMEOUT_MS),
-    })
-    if (answer.status === ADMIN_POLAR_MISSING_STATUS) return null
-    if (!answer.ok) throw new Error(`Polar answered ${answer.status}.`)
-    return answer.json()
-  }
-
-  const listed = (workspaceId: string, sorting: string | null): URLSearchParams => {
-    const query = new URLSearchParams({
-      [ADMIN_POLAR_PARAMS.EXTERNAL_CUSTOMER_ID]: workspaceId,
-      [ADMIN_POLAR_PARAMS.PAGE]: ADMIN_POLAR_FIRST_PAGE,
-      [ADMIN_POLAR_PARAMS.LIMIT]: String(ADMIN_POLAR_LIST_MAX),
-    })
-    if (sorting) query.set(ADMIN_POLAR_PARAMS.SORTING, sorting)
-    return query
-  }
-
+export const adminStripeOf = (env: AdminEnv): AdminBillingPort | null => {
+  const secretKey = (env.STRIPE_SECRET_KEY ?? '').trim()
+  if (!secretKey) return null
   return {
-    orders: (workspaceId) =>
-      read(POLAR_API_PATHS.ORDERS, listed(workspaceId, ADMIN_POLAR_ORDER_SORTING)),
-    subscriptions: (workspaceId) => read(POLAR_API_PATHS.SUBSCRIPTIONS, listed(workspaceId, null)),
-    customer: (workspaceId) =>
-      read(fillPath(POLAR_API_PATHS.CUSTOMER_EXTERNAL, { id: workspaceId }), null),
+    read: async (customer) => {
+      const client = await stripeClientOf(secretKey)
+      const listed = { customer, limit: STRIPE_LIST_MAX }
+      const [held, subscriptions, invoices, charges] = await Promise.all([
+        client.customers.retrieve(customer, {}, ADMIN_BILLING_ASK),
+        client.subscriptions.list({ ...listed, status: 'all' }, ADMIN_BILLING_ASK),
+        client.invoices.list({ ...listed, expand: ADMIN_BILLING_EXPAND }, ADMIN_BILLING_ASK),
+        client.charges.list(listed, ADMIN_BILLING_ASK),
+      ])
+      return {
+        customer: held.deleted ? null : held,
+        subscriptions: subscriptions.data,
+        invoices: invoices.data,
+        charges: charges.data,
+        more: invoices.has_more,
+      }
+    },
+    mailTo: async (customer, email) => {
+      const client = await stripeClientOf(secretKey)
+      const held = await customerHeld(client, customer)
+      if (!held || held.email === email) return
+      await client.customers.update(customer, { email }, ADMIN_BILLING_ASK)
+    },
   }
 }
 
-const itemsOf = (answer: unknown): unknown[] => {
-  const items = adminField(answer, 'items')
-  return Array.isArray(items) ? items : []
+const timeOf = (seconds: number | null | undefined): string | null =>
+  seconds ? adminIso(stripeTime(seconds)) : null
+
+const refundsOf = (charges: StripeCharge[]): Map<string, number> => {
+  const refunds = new Map<string, number>()
+  for (const { payment_intent, amount_refunded } of charges) {
+    const id = stripeIdOf(payment_intent)
+    if (id) refunds.set(id, (refunds.get(id) ?? 0) + amount_refunded)
+  }
+  return refunds
 }
 
-const timeOf = (value: unknown): string | null => {
-  const text = adminText(value)
-  const at = Date.parse(text)
-  return text && Number.isFinite(at) ? adminIso(at) : null
+const statusOf = (invoice: StripeInvoice, refundedCents: number): string => {
+  if (refundedCents === 0) return invoice.status ?? ADMIN_UNKNOWN
+  return refundedCents < stripeInvoiceTotal(invoice) ? STRIPE_PARTLY_REFUNDED : STRIPE_REFUNDED
 }
 
-const centsOf = (value: unknown): number => Math.round(adminNumber(value))
-
-const currencyOf = (node: unknown): string =>
-  (adminText(adminField(node, 'currency')) || ADMIN_UNKNOWN).toLowerCase()
-
-const orderOf = (node: unknown): AdminBillingOrder[] => {
-  const id = adminTextOrNull(adminField(node, 'id'))
-  if (!id) return []
-  return [
-    {
-      id,
-      at: timeOf(adminField(node, 'created_at')) ?? adminIso(0),
-      number: adminTextOrNull(adminField(node, 'invoice_number')),
-      product: adminTextOrNull(adminField(adminField(node, 'product'), 'name')),
-      reason: adminTextOrNull(adminField(node, 'billing_reason')),
-      status: adminText(adminField(node, 'status')) || ADMIN_UNKNOWN,
-      paid: adminField(node, 'paid') === true,
-      currency: currencyOf(node),
-      totalCents: centsOf(adminField(node, 'total_amount')),
-      taxCents: centsOf(adminField(node, 'tax_amount')),
-      refundedCents: centsOf(adminField(node, 'refunded_amount')),
-    },
-  ]
-}
-
-const subscriptionOf = (node: unknown): AdminBillingSubscription[] => {
-  const id = adminTextOrNull(adminField(node, 'id'))
-  if (!id) return []
-  return [
-    {
-      id,
-      product: adminTextOrNull(adminField(adminField(node, 'product'), 'name')),
-      status: adminText(adminField(node, 'status')) || ADMIN_UNKNOWN,
-      amountCents: centsOf(adminField(node, 'amount')),
-      currency: currencyOf(node),
-      interval: adminTextOrNull(adminField(node, 'recurring_interval')),
-      startedAt: timeOf(adminField(node, 'started_at')),
-      periodStart: timeOf(adminField(node, 'current_period_start')),
-      periodEnd: timeOf(adminField(node, 'current_period_end')),
-      cancelAtPeriodEnd: adminField(node, 'cancel_at_period_end') === true,
-      canceledAt: timeOf(adminField(node, 'canceled_at')),
-      endsAt: timeOf(adminField(node, 'ends_at')),
-      endedAt: timeOf(adminField(node, 'ended_at')),
-      cancelReason: adminTextOrNull(adminField(node, 'customer_cancellation_reason')),
-    },
-  ]
-}
-
-const customerOf = (node: unknown): AdminBillingCustomer | null => {
-  const id = adminTextOrNull(adminField(node, 'id'))
-  if (!id) return null
+const orderOf = (invoice: StripeInvoice, refunds: Map<string, number>): AdminBillingOrder => {
+  const refundedCents = (invoice.payments?.data ?? []).reduce(
+    (sum, { payment }) => sum + (refunds.get(stripeIdOf(payment.payment_intent)) ?? 0),
+    0,
+  )
   return {
-    id,
-    email: adminTextOrNull(adminField(node, 'email')),
-    name: adminTextOrNull(adminField(node, 'name')),
-    country: adminTextOrNull(adminField(adminField(node, 'billing_address'), 'country')),
-    createdAt: timeOf(adminField(node, 'created_at')),
+    id: invoice.id,
+    at: adminIso(stripeTime(invoice.created)),
+    number: invoice.number,
+    product: stripeInvoiceLabel(invoice) || null,
+    reason: invoice.billing_reason,
+    status: statusOf(invoice, refundedCents),
+    paid: invoice.status === STRIPE_INVOICE_STATUSES.PAID,
+    currency: invoice.currency,
+    totalCents: stripeInvoiceTotal(invoice),
+    refundedCents,
   }
 }
+
+const subscriptionOf = (subscription: StripeSubscription): AdminBillingSubscription => {
+  const items = stripeItemsOf(subscription)
+  const plan = items?.plan ?? subscription.items.data[0]
+  const cancelsAt = plan ? stripeCancelsAt(subscription, plan) : null
+  const { cancellation_details: details } = subscription
+  return {
+    id: subscription.id,
+    product: items ? DASHBOARD_PLANS[items.choice.planId].name : null,
+    status: subscription.status,
+    amountCents: plan?.price.unit_amount ?? 0,
+    currency: subscription.currency,
+    interval: plan?.price.recurring?.interval ?? null,
+    startedAt: timeOf(subscription.start_date),
+    periodStart: timeOf(plan?.current_period_start),
+    periodEnd: timeOf(plan?.current_period_end),
+    canceledAt: timeOf(subscription.canceled_at),
+    endsAt: cancelsAt === null ? null : adminIso(cancelsAt),
+    endedAt: timeOf(subscription.ended_at),
+    cancelReason: details?.feedback ?? details?.reason ?? null,
+  }
+}
+
+const customerOf = (customer: StripeCustomer): AdminBillingCustomer => ({
+  id: customer.id,
+  email: customer.email,
+  name: customer.name ?? null,
+  country: customer.address?.country ?? null,
+  createdAt: timeOf(customer.created),
+})
 
 const totalsOf = (orders: AdminBillingOrder[]): AdminBillingTotal[] => {
   const totals = new Map<string, AdminBillingTotal>()
-  for (const order of orders) {
-    if (!order.paid && !ADMIN_POLAR_PAID_STATUSES.includes(order.status)) continue
-    const held = totals.get(order.currency) ?? {
-      currency: order.currency,
-      paidCents: 0,
-      refundedCents: 0,
-      orders: 0,
-    }
-    totals.set(order.currency, {
+  for (const { paid, currency, totalCents, refundedCents } of orders) {
+    if (!paid || totalCents <= 0) continue
+    const held = totals.get(currency) ?? { currency, paidCents: 0, refundedCents: 0, orders: 0 }
+    totals.set(currency, {
       ...held,
-      paidCents: held.paidCents + order.totalCents,
-      refundedCents: held.refundedCents + order.refundedCents,
+      paidCents: held.paidCents + totalCents,
+      refundedCents: held.refundedCents + refundedCents,
       orders: held.orders + 1,
     })
   }
   return [...totals.values()]
 }
 
-const byStart = (left: AdminBillingSubscription, right: AdminBillingSubscription): number =>
-  (right.startedAt ?? '').localeCompare(left.startedAt ?? '')
+const usageStateOf = (data: unknown): AdminUsageState => {
+  if (adminField(data, 'lost') === true) return ADMIN_USAGE_STATES.LOST
+  return adminNumberOrNull(adminField(data, 'dueAt')) === null
+    ? ADMIN_USAGE_STATES.REPORTED
+    : ADMIN_USAGE_STATES.WAITING
+}
+
+const usageOf = (record: AdminUsageReportRecord): AdminBillingUsage => {
+  const data = adminJson(record.data)
+  return {
+    id: record.id,
+    at: adminIso(record.createdAt),
+    emails: adminNumber(adminField(data, 'count')),
+    state: usageStateOf(data),
+  }
+}
+
+const workspaceRecordOf = (
+  db: DashboardSqlDatabase,
+  id: string,
+): Promise<AdminWorkspaceRecord | null> => {
+  const one = adminWhere([{ sql: ADMIN_SQL.WORKSPACE_ID, values: [id, id] }])
+  return adminRow<AdminWorkspaceRecord>(db, `${ADMIN_SQL.WORKSPACES}${one.sql}`, one.values)
+}
+
+const unreachable = (id: string, error: unknown): void =>
+  log.warn(ADMIN_DATA_LOG_EVENTS.BILLING_UNREACHABLE, {
+    id,
+    error: error instanceof Error ? error.message : String(error),
+  })
+
+export const adminBillingMailed = async (
+  db: DashboardSqlDatabase,
+  billing: AdminBillingPort,
+  id: string,
+  email: string,
+): Promise<void> => {
+  const record = await workspaceRecordOf(db, id)
+  const customerId = record ? adminText(adminField(adminJson(record.data), 'customerId')) : ''
+  if (!customerId) return
+  try {
+    await billing.mailTo(customerId, email)
+  } catch (error) {
+    unreachable(id, error)
+    throw new AdminRefusal(
+      ADMIN_ERROR_CODES.ADMIN_BILLING_UNREACHABLE,
+      ADMIN_WORKSPACE_FIELDS.BILLING_EMAIL,
+    )
+  }
+}
 
 export const adminWorkspaceBilling = async (
   db: DashboardSqlDatabase,
   billing: AdminBillingPort | null,
   id: string,
+  now: number,
 ): Promise<AdminWorkspaceBillingBody> => {
-  const one = adminWhere([{ sql: ADMIN_SQL.WORKSPACE_ID, values: [id, id] }])
-  const record = await adminRow<AdminWorkspaceRecord>(
-    db,
-    `${ADMIN_SQL.WORKSPACES}${one.sql}`,
-    one.values,
-  )
+  const [record, reports] = await Promise.all([
+    workspaceRecordOf(db, id),
+    adminRows<AdminUsageReportRecord>(db, ADMIN_SQL.USAGE_REPORTS, [id, ADMIN_USAGE_REPORTS_MAX]),
+  ])
   if (!record) throw adminMissing()
-  const plan = adminField(adminJson(record.data), 'plan')
+  const data = adminJson(record.data)
+  const plan = adminField(data, 'plan')
   const offer = dashboardPlanOffer(adminText(adminField(plan, 'id')))
-  const yearly = adminField(plan, 'interval') === DASHBOARD_BILLING_INTERVALS.YEAR
+  const interval =
+    adminField(plan, 'interval') === DASHBOARD_BILLING_INTERVALS.YEAR
+      ? DASHBOARD_BILLING_INTERVALS.YEAR
+      : DASHBOARD_BILLING_INTERVALS.MONTH
   const known: AdminWorkspaceBillingBody = {
     connected: Boolean(billing),
     reachable: true,
-    priceCents: offer ? (yearly ? offer.yearlyPriceCents : offer.priceCents) : null,
+    priceCents: offer ? dashboardPlanPriceCents(offer, interval) : null,
+    extraEmailCents: offer?.extraEmailCents ?? null,
+    extra: {
+      emails: adminUsedOf(data, DASHBOARD_EXTRA_USAGE, now),
+      cents: dashboardExtraCostCents(adminUsedOf(data, DASHBOARD_EXTRA_COST_USAGE, now)),
+    },
     customer: null,
     subscriptions: [],
     orders: [],
-    ordersTotal: 0,
-    ordersShown: 0,
+    ordersMore: false,
     totals: [],
+    usage: reports.map(usageOf),
   }
-  if (!billing) return known
+  const customerId = adminText(adminField(data, 'customerId'))
+  if (!billing || !customerId) return known
   try {
-    const [orders, subscriptions, customer] = await Promise.all([
-      billing.orders(id),
-      billing.subscriptions(id),
-      billing.customer(id),
-    ])
-    const orderList = itemsOf(orders).flatMap(orderOf)
+    const { customer, subscriptions, invoices, charges, more } = await billing.read(customerId)
+    const refunds = refundsOf(charges)
+    const orders = invoices.map((invoice) => orderOf(invoice, refunds))
     return {
       ...known,
-      customer: customerOf(customer),
-      subscriptions: itemsOf(subscriptions).flatMap(subscriptionOf).toSorted(byStart),
-      orders: orderList,
-      ordersTotal: Math.max(
-        adminNumber(adminField(adminField(orders, 'pagination'), 'total_count')),
-        orderList.length,
-      ),
-      ordersShown: orderList.length,
-      totals: totalsOf(orderList),
+      customer: customer && customerOf(customer),
+      subscriptions: subscriptions.map(subscriptionOf),
+      orders,
+      ordersMore: more,
+      totals: totalsOf(orders),
     }
   } catch (error) {
-    log.warn(ADMIN_DATA_LOG_EVENTS.BILLING_UNREACHABLE, {
-      id,
-      error: error instanceof Error ? error.message : String(error),
-    })
+    unreachable(id, error)
     return { ...known, reachable: false }
   }
 }

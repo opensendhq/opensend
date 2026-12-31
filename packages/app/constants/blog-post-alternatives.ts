@@ -193,7 +193,7 @@ export const BLOG_POST_ALTERNATIVES: BlogPost = {
       title: 'What three of them cost at two sizes',
       blocks: [
         docsText(
-          'Our pricing page compares against Resend, send.io, SendGrid, Mailgun and Postmark, so their prices are in our own code. Here are Resend and Mailgun for email alone, at the cheapest option each offers at that size.',
+          'Our pricing page compares against Resend, send.io, SendGrid, Mailgun and Postmark, so their prices are in our own code. Here are Resend and Mailgun next to us for email alone, at the cheapest option each has at that size, extra emails included.',
         ),
         docsTable(
           'A month of email, by size',

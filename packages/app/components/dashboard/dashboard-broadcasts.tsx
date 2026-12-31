@@ -5,7 +5,6 @@ import {
   DASHBOARD_BROADCAST_DUPLICATE_FAILED_TITLE,
   DASHBOARD_BROADCAST_SEND,
   DASHBOARD_STUDIO_DUPLICATE,
-  broadcastSendDescription,
   broadcastSendTitle,
 } from '@/constants/dashboard-studio'
 import {
@@ -51,6 +50,8 @@ import { SearchField } from '@repo/ui/components/search-field'
 import { audienceOptionOf } from '@/lib/dashboard-people-rows'
 import { broadcastFromChoice } from '@/lib/dashboard-starters'
 import { useDashboardList } from '@/hooks/use-dashboard-list'
+import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
+import { broadcastSendLine } from '@/lib/dashboard-broadcast-cost'
 import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
 import { dashboardFilterOf } from '@/lib/dashboard-filters'
 import { DataTable } from '@repo/ui/components/data-table'
@@ -68,6 +69,7 @@ export function DashboardBroadcasts() {
   const api = useDashboard()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const workspace = useDashboardWorkspace()
   const [made, setMade] = useState<string | null>(null)
   const { creating, setCreating } = useDesignSystemCreate()
   const rows = useDashboardList()
@@ -286,7 +288,11 @@ export function DashboardBroadcasts() {
           if (!open) setSending(null)
         }}
         title={broadcastSendTitle(sending?.recipients ?? 0)}
-        description={broadcastSendDescription(sending?.audience ?? '')}
+        description={broadcastSendLine(
+          workspace.data,
+          sending?.audience ?? '',
+          sending?.recipients ?? 0,
+        )}
         fields={DASHBOARD_BROADCAST_CONFIRM_FIELDS}
         submitLabel={DASHBOARD_BROADCAST_SEND()}
         onCreate={async () => {

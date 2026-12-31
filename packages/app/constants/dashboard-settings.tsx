@@ -27,12 +27,14 @@ import {
   DASHBOARD_ASSIGNABLE_ROLES,
   DASHBOARD_BILLING_INTERVALS,
   DASHBOARD_MEMBER_ROLES,
+  DASHBOARD_PLAN_IDS,
 } from '@repo/api/constants/dashboard-sets'
 import type {
   DashboardAssignableRole,
   DashboardBillingInterval,
   DashboardMemberRole,
 } from '@repo/api/types/types/dashboard-sets'
+import type { DashboardPlanChoice } from '@/types/interfaces/dashboard-billing'
 import type { DashboardSettingsInvoiceStatus } from '@/types/types/dashboard-settings'
 import { DASHBOARD_SUPPORT_TOPICS } from '@repo/api/constants/dashboard-support'
 import { DASHBOARD_SETTINGS_ROLE_DETAILS } from '@/constants/dashboard-roles'
@@ -233,6 +235,13 @@ export const DASHBOARD_SETTINGS_STOPS_LINE = (): string => m['dashboard.settings
 
 export const DASHBOARD_SETTINGS_NO_OFFERS = (): string => m['dashboard.settings.noOffers']()
 
+export const DASHBOARD_PLAN_OVERDUE_KEY: string = 'errors.dashboard.planOverdue'
+
+export const DASHBOARD_PLAN_LEAVING: DashboardPlanChoice = {
+  planId: DASHBOARD_PLAN_IDS.FREE,
+  interval: DASHBOARD_BILLING_INTERVALS.MONTH,
+}
+
 export const DASHBOARD_SETTINGS_USAGE_MARKETING_ID: string = 'marketing'
 
 export const DASHBOARD_SETTINGS_FIELD_LABEL_CLASS: string = 'text-foreground dark:text-foreground'
@@ -242,7 +251,6 @@ export const DASHBOARD_SETTINGS_ACTIONS_WIDTH: string = 'w-[52px]'
 export const DASHBOARD_SETTINGS_INVOICE_STATUSES: DashboardSettingsInvoiceStatuses = {
   PAID: 'paid',
   DUE: 'due',
-  REFUNDED: 'refunded',
 }
 
 export const DASHBOARD_SETTINGS_INVOICE_STATUS_DETAILS: Record<
@@ -256,10 +264,6 @@ export const DASHBOARD_SETTINGS_INVOICE_STATUS_DETAILS: Record<
   [DASHBOARD_SETTINGS_INVOICE_STATUSES.DUE]: {
     label: () => m['dashboard.settings.invoiceStatusDetails.due.label'](),
     variant: 'warning',
-  },
-  [DASHBOARD_SETTINGS_INVOICE_STATUSES.REFUNDED]: {
-    label: () => m['dashboard.settings.invoiceStatusDetails.refunded.label'](),
-    variant: 'neutral',
   },
 }
 

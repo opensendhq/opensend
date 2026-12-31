@@ -1,5 +1,6 @@
 import { DASHBOARD_DOCS_STARTER_PICKS } from '#api/constants/dashboard-docs'
 import {
+  DASHBOARD_DOCS_HOSTED_CALLS,
   DASHBOARD_DOCS_SNIPPET_FILES,
   DASHBOARD_DOCS_SNIPPET_FOLDER,
 } from '#api/constants/dashboard-docs-world'
@@ -9,7 +10,7 @@ import { DASHBOARD_STARTER_STYLE_ORDER } from '#api/constants/dashboard-starter-
 import { docsReferenceOf } from '#api/lib/dashboard/docs-reference'
 import { dashboardMethods, dashboardToolMethods } from '#api/lib/dashboard/methods'
 import { starterDrawn, starterSpecs } from '#api/lib/dashboard/starters'
-import { docsEventRun, docsRunOf } from '#api/testing/docs-world'
+import { docsEventRun, docsHostedRunOf, docsRunOf } from '#api/testing/docs-world'
 import type {
   DashboardDocsReference,
   DashboardDocsRun,
@@ -147,12 +148,19 @@ const startersDrawn = async (): Promise<DashboardDocsStarters> => {
 export const builtDocsReference = async (): Promise<DashboardDocsReference> => {
   const methods = dashboardMethods()
   const runs = new Map<string, DashboardDocsRun>()
-  for (const method of methods) runs.set(method.name, await docsRunOf(method))
+  const hosted = new Map<string, DashboardDocsRun>()
+  for (const method of methods) {
+    runs.set(method.name, await docsRunOf(method))
+    if (DASHBOARD_DOCS_HOSTED_CALLS.includes(method.name)) {
+      hosted.set(method.name, await docsHostedRunOf(method))
+    }
+  }
   const { posts, secret } = await docsEventRun()
   return docsReferenceOf({
     methods,
     tools: dashboardToolMethods(),
     runs,
+    hosted,
     posts,
     secret,
     snippets: snippetsRead(),

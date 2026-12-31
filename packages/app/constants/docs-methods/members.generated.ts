@@ -509,6 +509,7 @@ export const DOCS_METHODS_MEMBERS: DashboardDocsMethod[] = [
           "webhook_delivery",
           "contact",
           "plan",
+          "plan_change",
           "checkout",
           "invoice",
           "ask_answer",
@@ -592,7 +593,7 @@ export const DOCS_METHODS_MEMBERS: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "boolean",
         "required": true,
-        "description": "Whether you get the emails about the plan that ask nothing of you: it started, changed or renewed, a payment arrived after one failed, or a plan paid by the year renews in seven days. Only the owner and the billing address are sent them."
+        "description": "Whether you get the emails about the plan that ask nothing of you: it started, changed or renewed, a payment arrived after one failed, or a plan paid by the year renews in seven days. Only the owner and the billing email address are sent them."
       }
     ]
   },
@@ -649,7 +650,7 @@ export const DOCS_METHODS_MEMBERS: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "boolean",
         "required": true,
-        "description": "Whether you get the emails about the plan that ask nothing of you: it started, changed or renewed, a payment arrived after one failed, or a plan paid by the year renews in seven days. Only the owner and the billing address are sent them."
+        "description": "Whether you get the emails about the plan that ask nothing of you: it started, changed or renewed, a payment arrived after one failed, or a plan paid by the year renews in seven days. Only the owner and the billing email address are sent them."
       }
     ]
   },

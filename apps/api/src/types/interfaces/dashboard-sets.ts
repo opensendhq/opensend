@@ -45,6 +45,7 @@ export interface DashboardCollections {
   STORED_FILES: 'stored_files'
   STORAGE_MEASURES: 'storage_measures'
   HELD_EMAILS: 'held_emails'
+  USAGE_REPORTS: 'usage_reports'
   SYSTEM_MAILS: 'system_mails'
   SYSTEM_MAIL_EVENTS: 'system_mail_events'
   INBOXES: 'inboxes'
@@ -144,6 +145,12 @@ export interface DashboardPlanIds {
 export interface DashboardBillingIntervals {
   MONTH: 'month'
   YEAR: 'year'
+}
+
+export interface DashboardPlanStarts {
+  NOW: 'now'
+  RENEWAL: 'renewal'
+  KEPT: 'kept'
 }
 
 export interface DashboardAskRoles {
@@ -431,6 +438,7 @@ export interface DashboardObjects {
   WEBHOOK_DELIVERY: 'webhook_delivery'
   CONTACT: 'contact'
   PLAN: 'plan'
+  PLAN_CHANGE: 'plan_change'
   CHECKOUT: 'checkout'
   INVOICE: 'invoice'
   ASK_ANSWER: 'ask_answer'
@@ -492,6 +500,7 @@ export interface DashboardIdPrefixes {
   DRAFT: 'dft'
   NOTE: 'note'
   FILE: 'file'
+  USAGE_REPORT: 'use'
 }
 
 export interface DashboardNamespaces {
@@ -640,6 +649,12 @@ export interface DashboardRefusals {
   UNSUBSCRIBE_INVALID: 'unsubscribe_invalid'
   BILLING_OFF: 'billing_off'
   PLAN_UNSOLD: 'plan_unsold'
+  PLAN_CURRENT: 'plan_current'
+  PLAN_OVERDUE: 'plan_overdue'
+  PAYMENT_REFUSED: 'payment_refused'
+  AMOUNT_CHANGED: 'amount_changed'
+  NOT_SUBSCRIBED: 'not_subscribed'
+  PLAN_UNSURE: 'plan_unsure'
   BILLING_UNREACHABLE: 'billing_unreachable'
   ASK_OFF: 'ask_off'
   ASK_UNREACHABLE: 'ask_unreachable'

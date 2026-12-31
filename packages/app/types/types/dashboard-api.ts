@@ -77,7 +77,7 @@ export type DashboardApiInvoice = DashboardOutputs['billing']['invoices']['data'
 
 export type DashboardApiPlan = DashboardOutputs['billing']['plans']['data'][number]
 
-export type DashboardApiCheckout = DashboardOutputs['billing']['checkout']
+export type DashboardApiPlanChange = DashboardOutputs['billing']['inspect']
 
 export type DashboardApiDelivery = DashboardOutputs['webhooks']['deliveries']['data'][number]
 

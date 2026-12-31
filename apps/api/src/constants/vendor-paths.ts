@@ -10,7 +10,6 @@ import type {
   IndexNowPaths,
   Ip2GeoPaths,
   OpenEmailApiPaths,
-  PolarApiPaths,
   ResendApiPaths,
   SocialSharePaths,
   TurnstilePaths,
@@ -38,12 +37,6 @@ export const TURNSTILE_PATHS: TurnstilePaths = {
 
 export const IP2GEO_PATHS: Ip2GeoPaths = {
   CONVERT: '/convert',
-}
-
-export const POLAR_API_PATHS: PolarApiPaths = {
-  ORDERS: '/v1/orders/',
-  SUBSCRIPTIONS: '/v1/subscriptions/',
-  CUSTOMER_EXTERNAL: '/v1/customers/external/:id',
 }
 
 export const CLOUDFLARE_ACCESS_PATHS: CloudflareAccessPaths = {

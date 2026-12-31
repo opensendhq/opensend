@@ -14,6 +14,7 @@ import {
 } from '#api/constants/dashboard-sets'
 import type {
   DashboardBillingChange,
+  DashboardBillingPort,
   DashboardContext,
   DashboardMemberRow,
   DashboardPlan,
@@ -26,28 +27,33 @@ import type {
 import type { DashboardBillingOutcome } from '#api/types/interfaces/dashboard-notices'
 import type { DashboardBillingEvent } from '#api/types/types/dashboard-notices'
 import {
+  DASHBOARD_CUSTOMER_FIELD,
+  DASHBOARD_PLAN_OWES_FIELD,
   DASHBOARD_PLAN_RENEWS_FIELD,
   DASHBOARD_PLAN_TOLD_FIELD,
 } from '#api/constants/dashboard'
 import { DASHBOARD_UNPAID_PLAN } from '#api/constants/dashboard-defaults'
-import { DASHBOARD_BILLING_EVENTS } from '#api/constants/dashboard-notices'
+import { DASHBOARD_BILLING_EVENTS, DASHBOARD_NOTICE_TABS } from '#api/constants/dashboard-notices'
 import {
+  DASHBOARD_BILLING_INTERVAL_PARAM,
+  DASHBOARD_BILLING_PLAN_PARAM,
   DASHBOARD_BILLING_RENEWAL_SLACK_MS,
   DASHBOARD_PLAN_ORDER,
   DASHBOARD_PLANS,
   dashboardPlanOffer,
 } from '#api/constants/dashboard-plans'
 import { programKeysRemoved } from '#api/lib/dashboard/api-keys'
+import { planEndOf, planEndTold } from '#api/lib/dashboard/extra-emails'
 import { membershipsOf } from '#api/lib/dashboard/membership'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
+import { noticeLink } from '#api/lib/dashboard/notices'
 import { workspaceRowOf } from '#api/lib/dashboard/workspace'
 import { workspaceStored } from '#api/lib/dashboard/plan-usage'
 import { dashboardTime } from '#api/lib/dashboard/schemas'
 import { DASHBOARD_LOOKUP_LANES } from '#api/constants/dashboard-trips'
 import { inLanes } from '#api/lib/dashboard/lanes'
-import { APP_PATHS } from '#api/constants/app-paths'
 import { API_PATHS } from '#api/constants/api-paths'
-import { refused } from '#api/lib/dashboard/errors'
+import { DashboardError, refused } from '#api/lib/dashboard/errors'
 import { isoOf } from '#api/lib/dashboard/page'
 import { z } from 'zod'
 
@@ -74,7 +80,7 @@ export const planView = z.object({
     .nonnegative()
     .nullable()
     .describe(
-      'Always `null`, and kept so that programs written before 2026-12-22 still work: sending stops at the limit of a plan, and nothing is charged past it.',
+      'What every 1,000 emails past the limit cost, in cents of a US dollar, counted email by email. `null` when sending stops at the limit and nothing is charged past it.',
     ),
   limits: z.record(z.string(), z.number()).describe('What the plan allows, by limit id: emails and requests in a month, the rest at any one time, with `storage` in bytes. An id the plan leaves out has no limit.'),
   current: z.boolean().describe('Whether the workspace is on this plan now.'),
@@ -125,16 +131,42 @@ export const checkoutInput = z.object({
 
 const noInput = z.object({})
 
-const returnUrlOf = (context: DashboardContext): string =>
-  `${context.ports.appUrl ?? ''}${APP_PATHS.DASHBOARD_SETTINGS}`
+const billingTabOf = ({ ports, actor }: DashboardContext): string =>
+  noticeLink(ports, actor.workspaceId, DASHBOARD_NOTICE_TABS.BILLING)
+
+const switchUrlOf = (
+  context: DashboardContext,
+  { planId, interval }: z.output<typeof checkoutInput>,
+): string =>
+  `${billingTabOf(context)}&${DASHBOARD_BILLING_PLAN_PARAM}=${planId}&${DASHBOARD_BILLING_INTERVAL_PARAM}=${interval}`
 
 const paidPlanOf = (id: string | null | undefined): DashboardPlanOffer | null => {
   const offer = id ? dashboardPlanOffer(id) : null
   return offer && offer.id !== DASHBOARD_PLAN_IDS.FREE ? offer : null
 }
 
-const subscribedNow = (workspace: DashboardWorkspaceRow): boolean =>
-  paidPlanOf(workspace.plan.id) !== null || paidPlanOf(workspace.plan.held) !== null
+const customerOf = async (
+  { actor, store, ports }: DashboardContext,
+  billing: DashboardBillingPort,
+  workspace: DashboardWorkspaceRow,
+): Promise<string> => {
+  const { id, name, billingEmail, customerId: known } = workspace
+  const customerId = await billing.customer({
+    workspaceId: id,
+    email: billingEmail || actor.email,
+    name,
+    known,
+  })
+  if (customerId === known) return known
+  const kept = await store.amend(DASHBOARD_COLLECTIONS.WORKSPACES, id, id, {
+    at: ports.now(),
+    when: { [DASHBOARD_CUSTOMER_FIELD]: known ?? null },
+    set: { [DASHBOARD_CUSTOMER_FIELD]: customerId },
+  })
+  if (kept) return customerId
+  const stored = await store.get(DASHBOARD_COLLECTIONS.WORKSPACES, id, id)
+  return stored?.customerId ?? customerId
+}
 
 export const listPlans = async (context: DashboardContext) => {
   const workspace = await workspaceRowOf(context)
@@ -143,14 +175,16 @@ export const listPlans = async (context: DashboardContext) => {
     object: DASHBOARD_OBJECTS.LIST,
     connected: Boolean(billing),
     interval: workspace.plan.interval ?? null,
-    data: DASHBOARD_PLAN_ORDER.map((id) => ({
-      object: DASHBOARD_OBJECTS.PLAN,
-      ...DASHBOARD_PLANS[id],
-      extraEmailCents: null,
-      current: workspace.plan.id === id,
-      sold: billing?.sold(id, DASHBOARD_BILLING_INTERVALS.MONTH) ?? false,
-      soldYearly: billing?.sold(id, DASHBOARD_BILLING_INTERVALS.YEAR) ?? false,
-    })),
+    data: DASHBOARD_PLAN_ORDER.map((id) => {
+      const sold = billing?.sold(id) ?? false
+      return {
+        object: DASHBOARD_OBJECTS.PLAN,
+        ...DASHBOARD_PLANS[id],
+        current: workspace.plan.id === id,
+        sold,
+        soldYearly: sold,
+      }
+    }),
   }
 }
 
@@ -160,35 +194,64 @@ export const startCheckout = async (
 ) => {
   const billing = context.ports.billing
   if (!billing) throw refused(DASHBOARD_REFUSALS.BILLING_OFF)
-  if (!billing.sold(input.planId, input.interval)) throw refused(DASHBOARD_REFUSALS.PLAN_UNSOLD)
+  if (!billing.sold(input.planId)) throw refused(DASHBOARD_REFUSALS.PLAN_UNSOLD)
   const workspace = await workspaceRowOf(context)
-  const returnUrl = returnUrlOf(context)
-  return {
-    object: DASHBOARD_OBJECTS.CHECKOUT,
-    url: subscribedNow(workspace)
-      ? await billing.portal(workspace.id, returnUrl)
-      : await billing.checkout({
-          workspaceId: workspace.id,
-          planId: input.planId,
-          interval: input.interval,
-          email: workspace.billingEmail || context.actor.email,
-          name: workspace.name,
-          returnUrl,
-        }),
+  const object = DASHBOARD_OBJECTS.CHECKOUT
+  if (paidPlanOf(workspace.plan.id)) return { object, url: switchUrlOf(context, input) }
+  const billingTab = billingTabOf(context)
+  if (workspace.customerId && paidPlanOf(workspace.plan.held)) {
+    return { object, url: await billing.portal(workspace.customerId, billingTab) }
   }
+  const customerId = await customerOf(context, billing, workspace)
+  const url = await billing.checkout({
+    workspaceId: workspace.id,
+    customerId,
+    planId: input.planId,
+    interval: input.interval,
+    returnUrl: billingTab,
+    backUrl: billingTab,
+  })
+  return { object, url: url ?? billingTab }
+}
+
+const customerGone = (cause: unknown): boolean =>
+  cause instanceof DashboardError && cause.code === DASHBOARD_REFUSALS.NOT_SUBSCRIBED
+
+const debtForgotten = async (
+  { ports, store }: DashboardContext,
+  { id, customerId, plan }: DashboardWorkspaceRow,
+): Promise<void> => {
+  if (!plan.owes || paidPlanOf(plan.id)) return
+  await store.amend(DASHBOARD_COLLECTIONS.WORKSPACES, id, id, {
+    at: ports.now(),
+    when: {
+      [DASHBOARD_CUSTOMER_FIELD]: customerId ?? null,
+      [DASHBOARD_PLAN_TOLD_FIELD]: plan.toldAt ?? null,
+    },
+    set: { [DASHBOARD_PLAN_OWES_FIELD]: false },
+  })
 }
 
 export const openPortal = async (context: DashboardContext) => {
   const billing = context.ports.billing
   if (!billing) throw refused(DASHBOARD_REFUSALS.BILLING_OFF)
-  return {
-    object: DASHBOARD_OBJECTS.CHECKOUT,
-    url: await billing.portal(context.actor.workspaceId, returnUrlOf(context)),
+  const workspace = await workspaceRowOf(context)
+  if (!workspace.customerId) throw refused(DASHBOARD_REFUSALS.NOT_SUBSCRIBED)
+  try {
+    return {
+      object: DASHBOARD_OBJECTS.CHECKOUT,
+      url: await billing.portal(workspace.customerId, billingTabOf(context)),
+    }
+  } catch (cause) {
+    if (customerGone(cause)) await debtForgotten(context, workspace)
+    throw cause
   }
 }
 
 export const listInvoices = async (context: DashboardContext) => {
-  const invoices = (await context.ports.billing?.invoices(context.actor.workspaceId)) ?? []
+  const { billing } = context.ports
+  const customerId = billing ? (await workspaceRowOf(context)).customerId : null
+  const invoices = billing && customerId ? await billing.invoices(customerId) : []
   return {
     object: DASHBOARD_OBJECTS.LIST,
     data: invoices.map((invoice) => ({
@@ -248,9 +311,8 @@ const teammatesRemoved = async (
 }
 
 const cancelsAtOf = (before: DashboardPlanRow, change: DashboardBillingChange): number | null => {
-  if (!change.active || !change.planId) return null
-  if (change.cancels === undefined) return before.cancelsAt ?? null
-  return change.cancels ? (change.renewsAt ?? before.paidUntil ?? null) : null
+  if (!change.active) return null
+  return change.cancelsAt === undefined ? (before.cancelsAt ?? null) : change.cancelsAt
 }
 
 const nextPlanOf = (
@@ -262,13 +324,21 @@ const nextPlanOf = (
   return planId === change.planId && interval === change.interval ? null : change.next
 }
 
+const owedEventOf = (
+  before: DashboardPlanRow,
+  change: DashboardBillingChange,
+): DashboardBillingEvent | null => {
+  if (Boolean(change.owes) === Boolean(before.owes)) return null
+  return change.owes ? DASHBOARD_BILLING_EVENTS.OWED : DASHBOARD_BILLING_EVENTS.SETTLED
+}
+
 const billingEventOf = (
   before: DashboardPlanRow,
   change: DashboardBillingChange,
   cancelsAt: number | null,
 ): DashboardBillingEvent | null => {
   const was = paidPlanOf(before.id)
-  if (change.active && change.planId) {
+  if (change.active) {
     if (!was) {
       return before.held ? DASHBOARD_BILLING_EVENTS.RECOVERED : DASHBOARD_BILLING_EVENTS.STARTED
     }
@@ -282,11 +352,16 @@ const billingEventOf = (
       change.renewsAt !== null &&
       typeof before.paidUntil === 'number' &&
       change.renewsAt > before.paidUntil + DASHBOARD_BILLING_RENEWAL_SLACK_MS
-    return renewed ? DASHBOARD_BILLING_EVENTS.RENEWED : null
+    return renewed ? DASHBOARD_BILLING_EVENTS.RENEWED : owedEventOf(before, change)
   }
-  if (change.ended) return was || before.held ? DASHBOARD_BILLING_EVENTS.ENDED : null
+  if (change.ended) {
+    return was || before.held ? DASHBOARD_BILLING_EVENTS.ENDED : owedEventOf(before, change)
+  }
   return was && change.overdue ? DASHBOARD_BILLING_EVENTS.FAILED : null
 }
+
+const heldPlanOf = (before: DashboardPlanRow, change: DashboardBillingChange): string | null =>
+  paidPlanOf(before.id) || before.held ? change.planId : null
 
 const passedOver = (before: DashboardPlanRow, change: DashboardBillingChange): boolean => {
   const { subscriptionId, toldAt } = before
@@ -305,14 +380,15 @@ export const changeBilling = async (
   const before = workspace.plan
   if (passedOver(before, change)) return null
   const was = paidPlanOf(before.id)
-  const paying = change.active && change.planId ? DASHBOARD_PLANS[change.planId] : null
+  const paying = change.active ? DASHBOARD_PLANS[change.planId] : null
   const offer = paying ?? (await unpaidPlanOf(store, workspace))
   const cancelsAt = cancelsAtOf(before, change)
   const next = nextPlanOf(change, cancelsAt)
-  const held = paying || change.ended ? null : (was?.id ?? before.held ?? null)
+  const held = paying || change.ended ? null : heldPlanOf(before, change)
   const event = billingEventOf(before, change, cancelsAt)
   const subscriptionId =
     paying || held ? (change.subscriptionId ?? before.subscriptionId) : undefined
+  const customerId = paying || !workspace.customerId ? change.customerId : undefined
   const toldAt = change.toldAt ?? before.toldAt
   const plan: DashboardPlanRow = {
     id: offer.id,
@@ -322,6 +398,7 @@ export const changeBilling = async (
     ...(paying ? { interval: change.interval, paidUntil: change.renewsAt } : {}),
     ...(paying && cancelsAt !== null ? { cancelsAt } : {}),
     ...(paying && next ? { next } : {}),
+    ...(change.owes && (paying || change.ended) ? { owes: true } : {}),
     ...(held ? { held } : {}),
     ...(subscriptionId ? { subscriptionId } : {}),
     ...(toldAt === undefined ? {} : { toldAt }),
@@ -332,17 +409,21 @@ export const changeBilling = async (
       [DASHBOARD_PLAN_RENEWS_FIELD]: before.renewsAt,
       [DASHBOARD_PLAN_TOLD_FIELD]: before.toldAt ?? null,
     },
-    set: { plan },
+    set: { plan, ...(customerId ? { [DASHBOARD_CUSTOMER_FIELD]: customerId } : {}) },
   })
   if (!saved) return changeBilling(store, now, change)
-  const removed = change.ended && !paying ? await teammatesRemoved(store, workspace.id) : []
+  const endsAt = change.ended ? (before.paidUntil ?? null) : planEndOf(plan)
+  const [removed] = await Promise.all([
+    change.ended && !paying ? teammatesRemoved(store, workspace.id) : [],
+    planEndTold(store, now, workspace.id, endsAt),
+  ])
   const falls =
     event === DASHBOARD_BILLING_EVENTS.CANCELLED ? (await unpaidPlanOf(store, workspace)).id : plan.id
   return {
     workspace,
     plan,
     event,
-    about: (paying ?? was ?? paidPlanOf(before.held))?.name ?? before.name,
+    about: (paying ?? paidPlanOf(held) ?? was ?? paidPlanOf(before.held))?.name ?? before.name,
     falls,
     removed,
   }
@@ -359,7 +440,7 @@ export const billingPlans = defineDashboardMethod({
   call: DASHBOARD_CALLS.PLANS,
   title: 'List plans',
   description:
-    'The plans, what each allows, what it costs by the month and by the year, and which one the workspace is on. A plan has one price: at its limit sending stops, and a larger plan allows more.',
+    'The plans, what each allows, what it costs by the month and by the year, and which one the workspace is on. `extraEmailCents` says whether sending stops at the limit or what 1,000 emails more cost.',
   ask: 'Which plan is this workspace on, and what does the next one allow?',
   effect: DASHBOARD_EFFECTS.READ,
   scope: DASHBOARD_SCOPES.WORKSPACE_READ,
@@ -375,7 +456,7 @@ export const billingCheckout = defineDashboardMethod({
   call: DASHBOARD_CALLS.CHECKOUT,
   title: 'Start checkout',
   description:
-    'Answers with the address of a checkout page for a plan, paid by the month or by the year. The plan changes once it is paid. A workspace that already pays for a plan gets the address of its billing page instead, where it moves to another plan or period, so that it never pays for two.',
+    'Answers with the address of a checkout page for a plan. The plan changes once it is paid. A workspace that pays already gets the address of its billing page instead, where a person confirms the move, so it never pays for two.',
   ask: 'Give me the checkout link for the Pro plan.',
   effect: DASHBOARD_EFFECTS.WRITE,
   hints: { openWorld: true },
@@ -392,7 +473,7 @@ export const billingPortal = defineDashboardMethod({
   call: DASHBOARD_CALLS.PORTAL,
   title: 'Open billing portal',
   description:
-    'Answers with the address of the page where the card, the plan and past invoices are managed.',
+    'Answers with the address of the page to change the card and the name, address and tax ID on the invoices, read them and cancel the plan. The workspace must have opened a checkout before.',
   ask: 'Where do I change the card?',
   effect: DASHBOARD_EFFECTS.WRITE,
   hints: { openWorld: true },

@@ -7,7 +7,7 @@ import type { SiteSignpost } from '@/types/interfaces/site-signposts'
 import { Bug, ChartBar, CreditCard, Lifebuoy, ShieldCheck, Sparkle } from '@phosphor-icons/react'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { DASHBOARD_SUPPORT_TOPICS } from '@repo/api/constants/dashboard-support'
-import { PRODUCT_NAME } from '@repo/api/constants/product-config'
+import { PRODUCT_NAME, PRODUCT_SUPPORT_EMAIL } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
 import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
 
@@ -69,7 +69,10 @@ export const SITE_CONTACT_ROUTES: SiteSignpost[] = [
 ]
 
 export const siteContactQuestions = (): FaqEntry[] => [
-  { q: m['site.contact.formQ'](), a: m['site.contact.formA']({ product: PRODUCT_NAME }) },
+  {
+    q: m['site.contact.formQ'](),
+    a: m['site.contact.formA']({ product: PRODUCT_NAME, email: PRODUCT_SUPPORT_EMAIL }),
+  },
   {
     q: m['site.contact.volumeQ'](),
     a: m['site.contact.volumeA']({ count: homepageLargestEmails() }),

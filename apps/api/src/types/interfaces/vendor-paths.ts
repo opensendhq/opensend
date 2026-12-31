@@ -52,12 +52,6 @@ export interface ResendApiPaths {
   INBOX_AGENT: '/inboxes/:id/agent'
 }
 
-export interface PolarApiPaths {
-  ORDERS: '/v1/orders/'
-  SUBSCRIPTIONS: '/v1/subscriptions/'
-  CUSTOMER_EXTERNAL: '/v1/customers/external/:id'
-}
-
 export interface GoogleTagPaths {
   SCRIPT: '/gtag/js'
 }

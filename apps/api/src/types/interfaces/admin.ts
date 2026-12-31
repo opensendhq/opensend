@@ -6,6 +6,12 @@ import type { DashboardSqlDatabase } from '#api/types/interfaces/dashboard'
 import type { AdminDefer, AdminMail } from '#api/types/types/admin'
 import type { AdminErrorCode } from '#api/types/types/admin-contract'
 import type { ErrorType } from '#api/types/types/rest'
+import type {
+  StripeCharge,
+  StripeCustomer,
+  StripeInvoice,
+  StripeSubscription,
+} from '#api/types/types/stripe'
 import type { ExecutionContext } from 'hono'
 
 export interface AdminEnv {
@@ -19,8 +25,7 @@ export interface AdminEnv {
   SUPPORT_EMAIL?: string
   APP_URL?: string
   AUTH_DEV_CODES?: string
-  POLAR_ACCESS_TOKEN?: string
-  POLAR_SERVER?: string
+  STRIPE_SECRET_KEY?: string
 }
 
 export interface AdminWorker {
@@ -34,10 +39,17 @@ export interface AdminPorts {
   billing?: AdminBillingPort | null
 }
 
+export interface AdminBillingRead {
+  customer: StripeCustomer | null
+  subscriptions: StripeSubscription[]
+  invoices: StripeInvoice[]
+  charges: StripeCharge[]
+  more: boolean
+}
+
 export interface AdminBillingPort {
-  orders: (workspaceId: string) => Promise<unknown>
-  subscriptions: (workspaceId: string) => Promise<unknown>
-  customer: (workspaceId: string) => Promise<unknown>
+  read: (customerId: string) => Promise<AdminBillingRead>
+  mailTo: (customerId: string, email: string) => Promise<void>
 }
 
 export interface AdminAuthAnswer {

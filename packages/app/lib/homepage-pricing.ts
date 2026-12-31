@@ -18,11 +18,13 @@ import { dashboardStorageValue } from '@/lib/dashboard-format'
 import { DASHBOARD_LIMIT_IDS } from '@repo/api/constants/dashboard'
 import { DASHBOARD_NOTICE_NEAR_SHARE } from '@repo/api/constants/dashboard-notice-marks'
 import {
+  DASHBOARD_EXTRA_EMAILS_UNIT,
   DASHBOARD_FEATURED_PLAN,
   DASHBOARD_LARGEST_PLAN,
   DASHBOARD_PLAN_ORDER,
   DASHBOARD_PLANS,
-  dashboardPlanAbove,
+  dashboardExtraEmails,
+  dashboardPlanCostCents,
   dashboardPlanEmails,
   dashboardPlanFor,
   dashboardPlanMonthlyCents,
@@ -31,6 +33,7 @@ import {
   dashboardPlanSends,
 } from '@repo/api/constants/dashboard-plans'
 import { DASHBOARD_BILLING_INTERVALS, DASHBOARD_PLAN_IDS } from '@repo/api/constants/dashboard-sets'
+import { PRODUCT_SUPPORT_EMAIL } from '@repo/api/constants/product-config'
 import type { DashboardPlanOffer } from '@repo/api/types/interfaces/dashboard'
 import type { DashboardBillingInterval } from '@repo/api/types/types/dashboard-sets'
 import { m } from '@repo/messages/paraglide/messages'
@@ -45,6 +48,13 @@ export const homepageMoney = (cents: number): string =>
     getLocale(),
     cents % HOMEPAGE_CENTS_PER_UNIT === 0 ? HOMEPAGE_PRICE_FORMAT : HOMEPAGE_MONEY_FORMAT,
   ).format(cents / HOMEPAGE_CENTS_PER_UNIT)
+
+const rateOf = (plan: DashboardPlanOffer): string =>
+  new Intl.NumberFormat(getLocale(), HOMEPAGE_MONEY_FORMAT).format(
+    (plan.extraEmailCents ?? 0) / HOMEPAGE_CENTS_PER_UNIT,
+  )
+
+const unitText = (): string => homepageCount(DASHBOARD_EXTRA_EMAILS_UNIT)
 
 const limitOf = (plan: DashboardPlanOffer, id: string): string => {
   const limit = plan.limits[id]
@@ -69,6 +79,12 @@ export const homepagePlanLines = (plan: DashboardPlanOffer): string[] => [
     : m['homepage.pricing.members']({ count: limitOf(plan, DASHBOARD_LIMIT_IDS.MEMBERS) }),
 ]
 
+const extraLineOf = (plan: DashboardPlanOffer): string =>
+  m['homepage.pricing.extraLine']({ price: rateOf(plan), unit: unitText() })
+
+const planPastLine = (plan: DashboardPlanOffer): string =>
+  plan.extraEmailCents === null ? m['homepage.pricing.stopsLine']() : extraLineOf(plan)
+
 export const homepagePlanCaption = (
   plan: DashboardPlanOffer,
   interval: DashboardBillingInterval,
@@ -81,22 +97,36 @@ export const homepagePlanCaption = (
       })
 }
 
-export const homepagePlanEstimate = (plan: DashboardPlanOffer, emails: number): string =>
-  dashboardPlanSends(plan, emails)
-    ? m['homepage.pricing.estimateCovers']({ count: homepageCount(emails) })
-    : m['homepage.pricing.estimateStops']({
-        limit: limitOf(plan, DASHBOARD_LIMIT_IDS.TRANSACTIONAL),
+export const homepagePlanEstimate = (
+  plan: DashboardPlanOffer,
+  interval: DashboardBillingInterval,
+  emails: number,
+): string => {
+  if (!dashboardPlanSends(plan, emails)) {
+    return m['homepage.pricing.estimateStops']({
+      limit: limitOf(plan, DASHBOARD_LIMIT_IDS.TRANSACTIONAL),
+    })
+  }
+  const count = homepageCount(emails)
+  const extra = dashboardExtraEmails(plan, emails)
+  return extra === 0
+    ? m['homepage.pricing.estimateCovers']({ count })
+    : m['homepage.pricing.estimateExtra']({
+        count,
+        price: homepageMoney(dashboardPlanCostCents(plan, interval, emails)),
+        extra: homepageCount(extra),
       })
+}
 
 export const homepageLargestEmails = (): string =>
   homepageCount(dashboardPlanEmails(DASHBOARD_PLANS[DASHBOARD_LARGEST_PLAN]))
 
 export const homepageFitLine = (interval: DashboardBillingInterval, emails: number): string => {
-  const plan = dashboardPlanFor(emails)
+  const plan = dashboardPlanFor(emails, interval)
   return plan
     ? m['homepage.pricing.fitLine']({
         plan: plan.name,
-        price: homepageMoney(dashboardPlanMonthlyCents(plan, interval)),
+        price: homepageMoney(dashboardPlanCostCents(plan, interval, emails)),
       })
     : m['homepage.pricing.fitEnterprise']()
 }
@@ -111,13 +141,6 @@ export const homepageYearlyLabel = (): string => {
 }
 
 const offers = (): DashboardPlanOffer[] => DASHBOARD_PLAN_ORDER.map((id) => DASHBOARD_PLANS[id])
-
-const roomierOf = (plan: DashboardPlanOffer): string => {
-  const next = dashboardPlanAbove(plan.id, DASHBOARD_LIMIT_IDS.TRANSACTIONAL)
-  return next
-    ? m['homepage.pricing.moreSwitch']({ plan: next.name })
-    : m['homepage.pricing.enterpriseAction']()
-}
 
 export const homepagePricingHead = (): string[] => [
   m['homepage.pricing.tableHead'](),
@@ -154,14 +177,18 @@ export const homepagePricingRows = (): string[][] => [
     ...offers().map((plan) => homepageCount(plan.aiStepsPerDay)),
   ],
   [m['homepage.pricing.rowDaily'](), ...offers().map(() => m['homepage.pricing.dailyNone']())],
-  [m['homepage.pricing.rowPast'](), ...offers().map(() => m['homepage.pricing.pastStops']())],
-  [m['homepage.pricing.rowMore'](), ...offers().map(roomierOf)],
+  [
+    m['homepage.pricing.rowPast'](),
+    ...offers().map((plan) =>
+      plan.extraEmailCents === null ? m['homepage.pricing.pastStops']() : extraLineOf(plan),
+    ),
+  ],
 ]
 
 export const homepagePlanCardLines = (plan: DashboardPlanOffer): string[] => [
   ...homepagePlanLines(plan),
   m['homepage.pricing.noDailyLimit'](),
-  m['homepage.pricing.stopsLine'](),
+  planPastLine(plan),
 ]
 
 export const homepageEnterpriseLines = (): string[] => [
@@ -190,12 +217,26 @@ export const homepagePlanQuestions = (): HomepagePlanQuestions => {
     past: {
       q: m['homepage.pricing.pastQ'](),
       a: m['homepage.pricing.pastA']({
+        free: free.name,
+        limit: limitOf(free, DASHBOARD_LIMIT_IDS.TRANSACTIONAL),
+        starter: starter.name,
+        pro: pro.name,
+        max: max.name,
+        unit: unitText(),
+        starterRate: rateOf(starter),
+        proRate: rateOf(pro),
+        maxRate: rateOf(max),
         share: Math.round(DASHBOARD_NOTICE_NEAR_SHARE * HOMEPAGE_PERCENT),
       }),
     },
     more: {
       q: m['homepage.pricing.moreQ']({ plan: max.name }),
-      a: m['homepage.pricing.moreA']({ count: homepageLargestEmails() }),
+      a: m['homepage.pricing.moreA']({
+        plan: max.name,
+        count: homepageLargestEmails(),
+        rate: rateOf(max),
+        unit: unitText(),
+      }),
     },
     yearly: {
       q: m['homepage.pricing.yearlyQ'](),
@@ -220,6 +261,10 @@ export const homepagePricingQuestions = (): FaqEntry[] => {
   return [
     plans.past,
     { q: m['homepage.pricing.switchQ'](), a: m['homepage.pricing.switchA']() },
+    {
+      q: m['homepage.pricing.cancelQ'](),
+      a: m['homepage.pricing.cancelA']({ email: PRODUCT_SUPPORT_EMAIL }),
+    },
     plans.more,
     { q: m['homepage.pricing.marketingQ'](), a: m['homepage.pricing.marketingA']() },
     { q: m['homepage.pricing.receivedQ'](), a: m['homepage.pricing.receivedA']() },

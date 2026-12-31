@@ -11,6 +11,7 @@ import {
   DASHBOARD_NOTICE_DAY_MS,
   DASHBOARD_NOTICE_ENDED_FREE,
   DASHBOARD_NOTICE_ENDED_LOCKED,
+  DASHBOARD_NOTICE_ENDED_OWES,
   DASHBOARD_NOTICE_HOLD_FREE,
   DASHBOARD_NOTICE_HOLD_LOCKED,
   DASHBOARD_NOTICE_ID_LENGTH,
@@ -20,10 +21,14 @@ import {
   DASHBOARD_NOTICE_LETTERS,
   DASHBOARD_NOTICE_MARK_JOIN,
   DASHBOARD_NOTICE_NUMBER_LOCALE,
+  DASHBOARD_NOTICE_OWES_ENDED,
+  DASHBOARD_NOTICE_OWES_PAID,
   DASHBOARD_NOTICE_PERIODS,
   DASHBOARD_NOTICE_RENEWAL_AHEAD_MS,
   DASHBOARD_NOTICE_RENEWS,
   DASHBOARD_NOTICE_RENEWS_VALUE,
+  DASHBOARD_NOTICE_SETTLED_ENDED,
+  DASHBOARD_NOTICE_SETTLED_PAID,
   DASHBOARD_NOTICE_SLOTS,
   DASHBOARD_NOTICE_SWITCHED,
   DASHBOARD_NOTICE_TAB_PARAM,
@@ -36,8 +41,10 @@ import {
   dashboardNoticeLargestPlan,
   dashboardNoticeMoney,
   dashboardNoticeMoves,
+  dashboardNoticeNearCosts,
   dashboardNoticeNearStops,
   dashboardNoticeNextPlan,
+  dashboardNoticeReachedCosts,
   dashboardNoticeReachedStops,
   dashboardNoticeTeam,
   dashboardNoticeTeamOf,
@@ -184,14 +191,25 @@ export const noticed = async (
   return queued
 }
 
-const stateOf = (kind: DashboardNoticeKind, locked: boolean): string => {
+const stateOf = (
+  kind: DashboardNoticeKind,
+  { plan, falls }: DashboardBillingOutcome,
+): string => {
+  const locked = falls === DASHBOARD_UNPAID_PLAN.id
+  if (kind === DASHBOARD_NOTICE_KINDS.EXTRA_UNPAID) {
+    return plan.interval ? DASHBOARD_NOTICE_OWES_PAID : DASHBOARD_NOTICE_OWES_ENDED
+  }
+  if (kind === DASHBOARD_NOTICE_KINDS.EXTRA_PAID) {
+    return plan.interval ? DASHBOARD_NOTICE_SETTLED_PAID : DASHBOARD_NOTICE_SETTLED_ENDED
+  }
   if (kind === DASHBOARD_NOTICE_KINDS.PLAN_CANCELLED) {
     return locked ? DASHBOARD_NOTICE_CANCEL_LOCKED : DASHBOARD_NOTICE_CANCEL_FREE
   }
   if (kind === DASHBOARD_NOTICE_KINDS.PAYMENT_FAILED) {
     return locked ? DASHBOARD_NOTICE_HOLD_LOCKED : DASHBOARD_NOTICE_HOLD_FREE
   }
-  return locked ? DASHBOARD_NOTICE_ENDED_LOCKED : DASHBOARD_NOTICE_ENDED_FREE
+  const ended = locked ? DASHBOARD_NOTICE_ENDED_LOCKED : DASHBOARD_NOTICE_ENDED_FREE
+  return plan.owes ? `${ended} ${DASHBOARD_NOTICE_ENDED_OWES}` : ended
 }
 
 const markOf = (plan: DashboardPlanRow, day: number): string =>
@@ -227,7 +245,7 @@ const billingNotices = async (
       [DASHBOARD_NOTICE_SLOTS.PERIOD]:
         DASHBOARD_NOTICE_PERIODS[plan.interval ?? DASHBOARD_BILLING_INTERVALS.MONTH],
       [DASHBOARD_NOTICE_SLOTS.DATE]: until === null ? '' : dateOf(until),
-      [DASHBOARD_NOTICE_SLOTS.STATE]: stateOf(kind, outcome.falls === DASHBOARD_UNPAID_PLAN.id),
+      [DASHBOARD_NOTICE_SLOTS.STATE]: stateOf(kind, outcome),
       [DASHBOARD_NOTICE_SLOTS.TEAM]: dashboardNoticeTeam(outcome.removed.length),
       [DASHBOARD_NOTICE_SLOTS.LINK]: opened
         ? `${ports.appUrl}${APP_PATHS.DASHBOARD}?${DASHBOARD_WORKSPACE_PARAM}=${workspace.id}`
@@ -346,21 +364,34 @@ const renewalTold = async (
   })
 }
 
+const usageNextOf = (
+  { workspace, rate, limit }: DashboardUsageCrossing,
+  reached: boolean,
+): string => {
+  const date = dateOf(workspace.plan.renewsAt)
+  const most = noticeCount(limit ?? 0)
+  if (rate === null) {
+    return reached ? dashboardNoticeReachedStops(date) : dashboardNoticeNearStops(most, date)
+  }
+  const price = dashboardNoticeMoney(rate)
+  return reached
+    ? dashboardNoticeReachedCosts(price, date)
+    : dashboardNoticeNearCosts(most, price, date)
+}
+
 const usageNotices = async (
   store: DashboardStore,
   ports: DashboardPorts,
   crossing: DashboardUsageCrossing,
 ): Promise<void> => {
-  const { workspace, limitId, limit, before, after, stops } = crossing
+  const { workspace, limitId, limit, before, after, stops, rate } = crossing
   const what = DASHBOARD_NOTICE_WHAT[limitId]
-  if (!what || !stops || limit === undefined || limit <= 0 || !ports.mail || !ports.appUrl) return
+  if (!what || (!stops && rate === null) || !limit || limit <= 0) return
+  if (!ports.mail || !ports.appUrl) return
   const near = Math.ceil(limit * DASHBOARD_NOTICE_NEAR_SHARE)
   const reached = before < limit && after >= limit
   if (!reached && !(before < near && after >= near)) return
-  const date = dateOf(workspace.plan.renewsAt)
-  const next = reached
-    ? dashboardNoticeReachedStops(date)
-    : dashboardNoticeNearStops(noticeCount(limit), date)
+  const next = usageNextOf(crossing, reached)
   const told = noticeManagers(await noticeTeamOf(store, workspace.id))
   await noticed(store, ports, {
     workspaceId: workspace.id,

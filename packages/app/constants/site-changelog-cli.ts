@@ -1,4 +1,5 @@
 import { SITE_CHANGELOG_AREAS, SITE_CHANGELOG_KINDS } from '@/constants/site-changelog-sets'
+import { SITE_CHANGELOG_EXTRA_EMAILS_DOCS } from '@/constants/site-changelog-extra-emails'
 import {
   SITE_CHANGELOG_INBOX_DOCS,
   SITE_CHANGELOG_INBOX_EVENT_COUNT,
@@ -15,6 +16,28 @@ const docs = (topic: string): string => fillPath(APP_PATHS.DOCS_TOPIC, { topic }
 export const SITE_CLI_MCP_SERVER_VERSION: string = '0.4.0'
 
 export const SITE_CHANGELOG_CLI: SiteChangelogRelease[] = [
+  {
+    date: '2026-12-31',
+    version: '1.7.0',
+    title: () => m['site.changelog.releases.extraEmailsTitle'](),
+    summary: () => m['site.changelog.releases.extraEmailsSummary'](),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.extraEmailsFieldLead'](),
+        line: () => m['site.changelog.notes.cliExtraEmailsLine'](),
+        to: SITE_CHANGELOG_EXTRA_EMAILS_DOCS,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.planConfirmedLead'](),
+        line: () => m['site.changelog.notes.cliPlanConfirmedLine'](),
+        to: SITE_CHANGELOG_EXTRA_EMAILS_DOCS,
+      },
+    ],
+  },
   {
     date: '2026-12-28',
     version: '1.6.0',

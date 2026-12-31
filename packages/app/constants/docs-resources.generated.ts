@@ -2496,6 +2496,34 @@ export const DOCS_RESOURCES: DashboardDocsResource[] = [
         "command": "opensend billing invoices",
         "sdk": true,
         "signedIn": false
+      },
+      {
+        "name": "billing.inspect",
+        "call": "inspect",
+        "title": "Preview plan change",
+        "verb": "GET",
+        "path": "/v1/billing/change",
+        "scope": "workspace:write",
+        "alsoNeeds": null,
+        "effect": "read",
+        "tool": null,
+        "command": null,
+        "sdk": false,
+        "signedIn": true
+      },
+      {
+        "name": "billing.edit",
+        "call": "edit",
+        "title": "Change plan",
+        "verb": "POST",
+        "path": "/v1/billing/change",
+        "scope": "workspace:write",
+        "alsoNeeds": null,
+        "effect": "write",
+        "tool": null,
+        "command": null,
+        "sdk": false,
+        "signedIn": true
       }
     ]
   },

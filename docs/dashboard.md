@@ -116,9 +116,8 @@ the API's commands name `server`, the site's `web` and the app's `dashboard`. It
 | `REVIEW_EMAIL`, `REVIEW_PASSWORD` | empty | set since 2026-12-29, for the review of ChatGPT's directory | The one account of our cloud that signs in with a password (The review account, below) |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | empty | set | Cloudflare Turnstile in front of the sign-in code. The check is on only while both have a value (Signing in, below) |
 | `IP2GEO_API_URL`, `IP2GEO_SECRET_KEY` | empty | set | ip2geo, which places the network address of a visit (Visits, below). While either is empty the place comes from Cloudflare |
-| `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET` | production's | set | Billing |
-| `POLAR_STARTER_PRODUCT_ID`, `POLAR_STARTER_YEARLY_PRODUCT_ID`, `POLAR_PRO_PRODUCT_ID`, `POLAR_PRO_YEARLY_PRODUCT_ID`, `POLAR_BUSINESS_PRODUCT_ID`, `POLAR_BUSINESS_YEARLY_PRODUCT_ID` | empty | set | The product in Polar behind each paid plan, by the month and by the year. A plan with no product cannot be bought, so none can on `localhost` (Billing, Keeping Polar in step) |
-| `POLAR_SERVER` | production's, since 2026-12-12 | `production` | Which Polar the token belongs to |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | empty, and never a sandbox's: local runs on production's data | the first is set since 2026-12-31, and `bun run billing:sync --apply --webhook` sets the second, last | Billing. Payments are on only while both have a value (Billing, below) |
+| `STRIPE_TAX` | empty | empty | Optional: `automatic` for Stripe Tax, `managed` for Managed Payments (Billing, Tax) |
 | `OPEN_ROUTER_API_KEY` | empty | set | The assistant, the AI step of an automation, the agent of an inbox and writing an email with a model |
 | `OPEN_ROUTER_API_URL`, `AI_CHAT_MODEL` | empty | empty | Optional: another model address, another model |
 | `FORWARDING_DOMAIN` | production's | `in.opensend.sh`, set once on 2026-12-29 | The domain every inbox gets its address to forward to at, one that receives in a workspace of our own (Inboxes, Forwarding from another mailbox). While it is empty that address is at a domain of the workspace itself, or there is none |
@@ -269,7 +268,9 @@ const create = useMutation(
   workspace use `SLOW`, and so do automations. Events and the runs of one automation use `STEADY`.
   The template list, the billing tab (plans and invoices) and the account use `SLOW` too, since
   a program can change a template, a payment changes the plan and a person changes the account
-  from another tab. The account is read by the sidebar, so it is asked again on every page. A
+  from another tab. For a minute after a plan was changed there (`DASHBOARD_BILLING_WATCH_MS`) the
+  billing tab asks for the workspace and its invoices `FAST`, since the payment provider's event is
+  what moves the plan. The account is read by the sidebar, so it is asked again on every page. A
   template open in the editor is not polled, so nothing replaces a draft while it is being
   edited. The draft of an email in an inbox is polled, since a teammate may send or discard it, and
   what was typed stays (Inboxes, The screens). The timer stops while the tab is hidden, and every query older than
@@ -561,8 +562,8 @@ because the numbers do not carry it: Amazon SES is cheaper than every plan here,
 Resend the gap depends on the size and on what is counted. What is printed is worked out, each
 time a page is drawn, from two tables:
 
-- `DASHBOARD_PLANS`, for what a volume costs here: the price of the smallest plan that holds it
-  (`dashboardPlanFor`), and no figure for a volume past the largest.
+- `DASHBOARD_PLANS`, for what a volume costs here: the plan that costs least for it, extra emails
+  included (`dashboardPlanFor`, `dashboardPlanCostCents`).
 - `constants/homepage-compare.ts`, for what it costs elsewhere: each provider's plans as its own
   pricing page listed them on `HOMEPAGE_COMPARE_READ_ON`, with the address of that page. Resend's
   table is whole: its plans for emails, its rate for extra emails and its marketing plans by
@@ -581,9 +582,10 @@ time a page is drawn, from two tables:
 
 `homepageComparedOn(rival, plan, emails)` (`lib/homepage-compare.ts`) gives both prices and the
 saving for a plan and a volume, and `homepageComparedAt(rival, sizes)` does it for a list of
-volumes, each on the plan that holds it, leaving out what is past the largest plan. Against Resend
+volumes, each on the plan that costs least for it. Against Resend
 the headline figure is the whole bill: its plan for the emails plus its marketing plan for the
-contacts, since one plan here covers both kinds of email. The contacts are the ones the volume
+contacts, against ours with as many marketing emails again (`oursBillCents`), since one plan here
+covers both kinds of email and past its number both are charged. The contacts are the ones the volume
 reaches with four marketing emails a month to each (`HOMEPAGE_COMPARE_SENDS`), and never more than
 the plan holds. Until 2026-12-22 they were every contact the plan allows. That stopped being fair
 to Resend with the plans of that day, whose contacts go far past what their emails reach: Starter
@@ -1313,9 +1315,10 @@ What the groups hold:
   one to the other, the sources and eight questions, one of them whether our cloud can send
   through another provider, which is answered with no. What keeps it true:
   - Every number of ours is read, none is typed. The cloud's price at each volume comes from
-    `DASHBOARD_PLANS` through `dashboardPlanFor` (`siteHostingChoiceCostRows`, which says
-    Enterprise and no price for a volume past the largest plan), the free plan's emails from the
-    plan, and the size of a server from `SITE_SERVER_SIZES`.
+    `DASHBOARD_PLANS` through `dashboardPlanFor` and `dashboardPlanCostCents`
+    (`siteHostingChoiceCostRows`), extra emails included, so a volume past the largest plan has its
+    price too. The free plan's emails come from the plan, and the size of a server from
+    `SITE_SERVER_SIZES`.
   - What it says of mailbox providers, hosts and sending services is theirs. Each such
     sentence has its page in `SITE_HOSTING_CHOICE_SOURCES`, which the Sources table prints with
     the day the pages were read (`SITE_HOSTING_CHOICE_CHECKED`, 2026-12-17). Their numbers are
@@ -1436,8 +1439,9 @@ What the groups hold:
   changelog's pages are in `SITE_PAGE_LOADERS` (The docs, The changelog, The template gallery and
   the React Email page).
 - **Legal** (`/terms`, `/privacy`). The terms and the privacy page are in force since
-  2026-12-30 (`SITE_LEGAL_IN_FORCE` and `SITE_PRIVACY_IN_FORCE` in
-  `constants/site-legal.ts`, each shown as a dated line at the top of its page). That day both
+  2026-12-31 (`SITE_LEGAL_IN_FORCE` and `SITE_PRIVACY_IN_FORCE` in
+  `constants/site-legal.ts`, each shown as a dated line at the top of its page). Since that day they
+  say what Stripe charges and is told, and when money is paid back (Billing). On 2026-12-30 both
   stopped calling {product} a business with that legal name, because the product is published by an
   individual (the owner's word of 2026-12-30), so no page may call {product} a company or a legal
   name. The check of
@@ -1499,10 +1503,11 @@ the numbers passed in as parameters, so no price or limit is typed into a senten
 - The calculator in the same band as the plans: a slider over `HOMEPAGE_PRICING_VOLUMES` (arrow
   keys, Home and End move it), a line that names the plan that fits and what it costs, and the
   cards: the four plans in a row, and under them two wide ones, Enterprise and Self-hosted. Each
-  plan's card says whether it covers the chosen volume or where it stops. The card
-  `dashboardPlanFor` picks carries a small "Best fit" tag (`ToneTag`) and the black button. Past
-  the largest plan that is Enterprise, whose button leads to the contact page with the topic Sales
-  (`HOMEPAGE_ENTERPRISE_PATH`), as the link beside the line does at any volume.
+  plan's card says what the chosen volume costs on it, extra emails included, and the free one
+  where it stops. The last line of a card is what every 1,000 emails more cost, or that sending
+  stops. The card `dashboardPlanFor` picks, the one that costs least for the volume, carries a small
+  "Best fit" tag (`ToneTag`) and the black button. Enterprise's button leads to the contact page
+  with the topic Sales (`HOMEPAGE_ENTERPRISE_PATH`), as the link beside the line does at any volume.
 - Nothing on the page moves while the slider is dragged, which the owner asked for on
   2026-12-05. Every text that changes with the volume sits in a `SteadyText`
   (`docs/design-system.md`, Motion): the number, the line under the slider and each card's
@@ -1516,9 +1521,9 @@ the numbers passed in as parameters, so no price or limit is typed into a senten
   the plans have (storage joined on 2026-12-12, last, written by the formatter of the Usage tab,
   `dashboardStorageValue`: bytes below a gigabyte, then gigabytes), three for what a model may do in a day
   (`aiPerDay`: the emails the agents of the inboxes read and the texts it writes, and `aiStepsPerDay`:
-  the AI steps of automations), and three that say
-  what the owner decided on 2026-12-22: no daily limit on sending, sending stops at the limit, and which
-  plan to switch to for more email. A limit of a million or more is written as a word ("10 million"), which breaks
+  the AI steps of automations), and two about sending: no daily limit, and what happens past the
+  email limit, which is where Free stops and what 1,000 more cost on the others. A limit of a million
+  or more is written as a word ("10 million"), which breaks
   into two lines in a narrow column where the digits would run off a phone.
   The blog post that explains the product (`blog-post-what-it-is.ts`) prints the same table.
   `test/dashboard-plans.test.ts` holds every row to `DASHBOARD_PLANS`.
@@ -1529,10 +1534,10 @@ the numbers passed in as parameters, so no price or limit is typed into a senten
   volumes, not the slider's, with a link to each pricing page (The homepage, The price comparison).
 - The questions, whose numbers are filled from the object, and the closing band of the homepage.
 
-It promises what the code does: sending stops at the limit of every plan, nothing is charged past
-the price, no plan changes by itself, mail that
+It promises what the code does: the free plan stops at its limit and a paid plan goes on at the price
+its card names, no plan changes by itself, mail that
 arrives is never turned away, counts turn with the calendar month. The cloud it prices is live,
-and a paid plan cannot be bought until Polar approves the account (Billing, below).
+and a paid plan can be bought once Stripe is connected (Billing, below).
 
 The menus hold only what there is something behind. The Docs menu had no language marks while one
 SDK page held every SDK. It has them since each language, framework and platform has a guide that was
@@ -1616,8 +1621,8 @@ Where the page could say more than the product does, this is what holds:
 - **Our cloud is live, and its source is public.** Since 2026-12-06 the site and the API
   run on `opensend.sh` and `api.opensend.sh`, and since 2026-12-12 the app runs on
   `app.opensend.sh`, where anyone can sign in with an emailed code, Google or GitHub, behind
-  Turnstile (Hosting, below). A paid plan cannot be bought until Polar
-  has approved the account (Billing, below). Since 2026-12-12 the public repository holds the same
+  Turnstile (Hosting, below). A paid plan can be bought once Stripe is
+  connected (Billing, below). Since 2026-12-12 the public repository holds the same
   `main` that ships, so "what we run is what you clone" holds (Hosting, Open source).
   The numbers on the plans are whatever `DASHBOARD_PLANS` holds, and those are the owner's to set.
   Since 2026-12-05 the Hosting band says it twice more, at the owner's request ("that they can
@@ -2366,7 +2371,8 @@ page since 2026-12-23.
   worth nothing and one that was used is spent. `account.verify` takes the address and the code, moves
   the sign-in there (`changeEmail` in `lib/dashboard/auth.ts`), writes the address into every
   member row of the person, and tells the old address (`DASHBOARD_EMAIL_CHANGED_LETTER`). Signing
-  in with the old address afterwards makes a new, empty account.
+  in with the old address afterwards makes a new, empty account. The billing email of a workspace
+  stays what it was, also where it is the old address: it is changed under Settings, Billing.
   Two things are stricter since 2026-12-23, by the owner's decision: without two-factor
   authentication `account.edit` works within 15 minutes of signing in and answers `sign_in_stale`
   after that (`DASHBOARD_FRESH_SIGN_IN_MS`, the same as for turning two-factor on), so whoever finds
@@ -2392,7 +2398,8 @@ page since 2026-12-23.
   two-factor code while it is on (`two_factor_code` when it is missing or wrong). It is refused
   while the person owns a workspace another active member works in
   (`account_shared`) or one on a paid plan (`account_paid`), and on a server of one's own for the
-  owner of the server (`account_server`). Otherwise it closes every workspace the person
+  owner of the server (`account_server`). Otherwise it deletes the customer of each at Stripe
+  (Billing), closes every workspace the person
   owns alone, with the same steps as `workspace.close` (`wipeWorkspace`), removes their
   member rows everywhere else, their visits, activity, chats, orders for workspaces and OAuth grants
   (`DASHBOARD_ACCOUNT_PERSONAL`, one statement each with `removeMatching`), the product's own mail
@@ -2627,14 +2634,15 @@ for a person.
   answer is 403 `workspace_limit`, and with it the billing port has to sell that plan
   (`billing_off`, `plan_unsold` otherwise). Then nothing is made. The method writes an order, a
   row of the collection `workspace_orders` with the id the workspace will have, the name, the
-  picture as it was sent, the plan, and who asked, opens a checkout for that id, and answers
+  picture as it was sent, the plan, who asked and the customer at the payment provider, opens a
+  checkout for that id, and answers
   `workspace: null` with the checkout's address in `checkout`. A workspace a person was only
   invited to does not count. A server of one's own sells nothing and sets no number: every
   workspace there is on its one plan.
-- The workspace is made by the payment. `POST /webhooks/polar` calls `settleBillingChange`
-  (`lib/dashboard/workspace-orders.ts`): when the event says a subscription is active and an
-  order has the customer's id, the workspace and its owner are written from the order, with the
-  picture, on the plan that was paid, and the order is removed. Then the event is applied as
+- The workspace is made by the payment. `POST /webhooks/stripe` calls `settleBillingChange`
+  (`lib/dashboard/workspace-orders.ts`): when the event says a subscription is active and there is an
+  order with the id of the workspace that subscription names, the workspace and its owner are written
+  from the order, with the picture, on the plan that was paid, and the order is removed. Then the event is applied as
   for any workspace (Billing). The order is looked for first and the member row has the id the
   order chose, so the same event twice, or a second attempt after a failed one, ends in the same
   rows. An event that is not a payment makes nothing.
@@ -2650,10 +2658,9 @@ for a person.
   `0045_member_notices.sql` puts it in the index by age). The person can order again at any time,
   and gets a new id then.
 - **A payment that comes after its order went still makes the workspace.** The checkout of an
-  order carries what is needed in its metadata (`orderUserId`, `orderMemberId`, `orderName`,
-  `DASHBOARD_BILLING_ORDER_KEYS`), and the payment provider copies a checkout's metadata to the
-  subscription it makes, so every event about it carries them too (`orderOfMetadata` in
-  `billing-polar.ts` reads them into `order` on the change). When no order and no workspace has
+  order gives the subscription what is needed as metadata (`orderUserId`, `orderMemberId`,
+  `orderName`, `DASHBOARD_BILLING_ORDER_KEYS`), so it is there whenever that subscription is read
+  (`orderOfMetadata` in `stripe-subscription.ts` puts it into `order` on the change). When no order and no workspace has
   the id, `openOrderedWorkspace` makes the workspace from them, on the plan that was paid, owned
   by that person with the name and address of their other member rows, and without the picture,
   which only the order held. A person who has no member row left (an account that was deleted)
@@ -2679,9 +2686,9 @@ for a person.
   open invitations with them: a first workspace falls to free and is the owner's alone again,
   and a second one is locked on `none` as well. Someone removed this way gets a workspace of
   their own at their next request, as anyone with no workspace does.
-- Over means over. The reader (`lib/dashboard/billing-polar.ts`) marks a change `ended` for the
-  event `subscription.revoked` and for the statuses `canceled` and `unpaid`, and only an ended
-  change removes anybody. A renewal that failed and is being tried again (`past_due`), a pause
+- Over means over. The reader (`stripeChangeOf` in `lib/dashboard/stripe-subscription.ts`) marks a
+  change `ended` for a subscription that is `canceled`, or `unpaid` because of the plan itself, and
+  only an ended change removes anybody. A renewal that failed and is being tried again (`past_due`), a pause
   and a trial that ran out take the plan away as before and keep the team, so a card that
   expired does not cost a customer their teammates: on a first workspace they go on working
   within the free limits, on a second one they are locked out with everyone else, and either
@@ -2700,7 +2707,9 @@ for a person.
   to the first screen and keeps the query string (`app/dashboard/index.tsx`).
 - While a workspace is on `none`, `DashboardFrame` draws `dashboard-plan-gate.tsx` in place of
   the dashboard: a plan choice for its owner that goes through `billing.checkout`, a line for
-  anyone else, the person's other workspaces, and Close this workspace. It asks for the
+  anyone else, the person's other workspaces, and Close this workspace. While the plan is only on
+  hold (`plan.onHold`), the choice gives way to the billing page, where the payment is settled, and
+  to Cancel plan (`dashboard-plan-gate-hold.tsx`), and the workspace cannot be closed. It asks for the
   workspace every four seconds and gives way by itself when the payment has arrived. The
   workspace menu captions such a workspace "Needs a plan".
 - The Team tab says "The free plan is for you alone. Teammates come with a paid plan." and
@@ -2783,13 +2792,15 @@ removes a workspace for good. The rules, in the order they are checked:
   (rule 12 in `AGENTS.md`).
 - `confirm` has to be the workspace's name exactly (`workspace_name` otherwise). The dashboard
   asks the person to type it.
-- A workspace on a paid plan is refused (`workspace_paid`) until the plan is cancelled on the
-  billing page, so nobody keeps paying for a workspace that is gone. "Paid" means any plan but
+- A workspace on a paid plan is refused (`workspace_paid`) until the plan was cancelled and the period
+  that was paid has ended, so nobody keeps paying for a workspace that is gone. "Paid" means any plan but
   the one a new workspace gets (`ports.firstPlan`: Free on our cloud, `self_hosted` on a
   server of one's own) and `none`, the plan of a workspace whose paid plan has ended (More
   workspaces). It also means a plan on hold: while a failed payment is tried again the workspace
   has the limits of Free, but the subscription is alive and could still be charged
-  (`workspacePaid`). Deleting an account asks the same question of each workspace it would take.
+  (`workspacePaid`). A workspace that ever opened a checkout is asked about at Stripe as well, and its
+  customer there is deleted (Billing). Deleting an account asks the same of each workspace it would
+  take, and of a workspace the person ordered and has not paid for.
 - Then its domains are removed the way `domains.remove` removes them (on the platform too), the
   platform link is released (`release` in `lib/dashboard/platform.ts` deletes the workspace's
   profile on the platform, and a profile already gone counts as deleted, or under the shared
@@ -2801,7 +2812,7 @@ Its members lose it on their next request, and its picture and the files of its 
 The platform, The files of received mail) and inboxes (`removeInboxFilesOf`) are removed from
 storage. The owner
 is not left without a workspace when it was their only one: the next request makes their home
-workspace again, empty, unnamed and on the starter plan, so the dashboard asks for its name. It
+workspace again, empty, unnamed and on the first plan, so the dashboard asks for its name. It
 has the same id as before, so a new platform link is given a key of its own (the link's creation
 time is part of the key the platform uses to recognise a repeated request).
 
@@ -2961,7 +2972,8 @@ The MCP endpoint is the streamable HTTP transport answered with plain JSON: `ini
   the REST API, the SDKs and the command line keep all of it, for mail such as receipts. The
   assistant is a client of the tools, so it is held to the same.
   `test/dashboard-tool-optout.test.ts` holds this.
-- Twenty-one methods are not tools: creating, closing and securing a workspace, taking a domain over
+- Twenty-three methods are not tools: creating, closing and securing a workspace, moving it to another
+  plan, taking a domain over
   from another one, a member's own notices, the settings of a server of one's own, the account, the
   five methods of the assistant and `drafts.write`, which has a model write a text (Inboxes, Writing
   with a model). All but `ask.send` and `drafts.write` answer only a signed-in person
@@ -3053,7 +3065,9 @@ plan: the server as an MCP connector, and the plugin.
   with 401 and the address of its metadata. The docs page of MCP has things to ask, at least three,
   and what to do when something is wrong, and the privacy policy, the terms and the contact page are
   public. A tool's description says what the tool does and never tells a model how to behave. No
-  tool moves money: `billing.checkout` and `billing.portal` answer with a page where a person pays.
+  tool takes a payment or changes a plan: `billing.checkout` and `billing.portal` answer with a page
+  where a person does. An email a tool sends past the number of a paid plan is an extra one like any
+  other, on the next invoice, and the plugin's README says so.
   No tool overrides an opt-out (above). The listing's description, which the directory reads as the
   README, says in plain words what the tools can send, publish, delete, pay and change access to:
   the listing was sent back on 2026-12-22 for not saying it, and the plugin's README says it too.
@@ -3269,7 +3283,7 @@ Two more calls exist for work that must happen once:
   empty `unverifiedSince`), and reads at most `limit` rows of each, however many
   one of them has waiting. `test/dashboard-fair-turns.test.ts` holds both.
   `dashboard_rows_due` also names `usage_reports`, the reports of extra
-  emails, which nothing writes since the plans stopped charging for them on 2026-12-22.
+  emails that wait to be told to the payment provider (Billing, Extra emails).
   `inbound` joined on 2026-12-11 with `0037_inbound_files.sql`: a received
   email whose files still wait to be copied carries a `dueAt` (The platform, Receiving).
   `held_emails` joined on 2026-12-12 with `0046_held_emails.sql`: an email on a topic that
@@ -3387,6 +3401,9 @@ with the threads that wait in the trash and the emails that wait for their threa
 (Inboxes). A dev server runs on production's data, so an inbox may have been made there ahead of the
 deploy and lack the fields that came last: forwarding, the blocked senders and what is known about who
 wrote. The migration fills them in, and until it is applied such an inbox answers with an error.
+`0061_payment_ids.sql` takes the id of a customer Stripe did not make off workspaces and orders, with
+the id of its subscription, and removes the reports of extra emails that belong to one. Such an id is
+from before 2026-12-30, and Stripe would refuse every checkout of that workspace (Billing).
 `0003_auth.sql` holds Better Auth's five
 tables (`auth_users`, `auth_sessions`, `auth_accounts`, `auth_verifications`, `auth_rate_limits`),
 which `0028_two_factor.sql` and `0055_auth_rate_limit_keys.sql` changed since, and
@@ -3455,7 +3472,8 @@ changed in the object changes for every workspace on that plan at once, with not
 A workspace whose plan id the object does not know (the demo's `growth`, or a plan agreed by hand)
 keeps the limits stored on its own row, and is neither stopped nor charged. `none`, whose limits
 are all zero, and `self_hosted` (below) are not in the object either, and both stop at the limit
-(`stopsAtLimit`).
+(`stopsAtLimit`). So does every plan of the object that has no price for extra emails, or whose
+workspace has not paid the last ones (`extraRateOf`).
 
 `workspace.get` returns every limit with what is used and whether sending stops at the limit. The
 sidebar card, the Usage tab and the Billing tab all read that. It also returns `usage`:
@@ -3463,9 +3481,10 @@ everything that is counted, limited or not. The Usage tab takes its totals from 
 workspace may have no limit on what it counts: domains and members on every paid plan, contacts on
 Max, anything on a server of one's own. Such a count has its row on the Usage tab all the same,
 with No limit in place of a bar (`UsageMeter` with `limit: null`), and the Billing tab lists it as
-Unlimited. Two fields are left from the time the paid plans charged for emails past their number,
-which ended on 2026-12-22, and stay because published SDKs declare them: `plan.extraEmailCents` is
-always `null` and `extra` always zero emails and zero cents. Taking them out is a major version.
+Unlimited. What goes past the number is in three fields: `plan.extraEmailCents` is what every 1,000
+emails more cost, or `null` where sending stops, `extra` holds the month's extra emails and what they
+cost so far, and `plan.owes` says that an invoice for some is unpaid: on a plan paid by the year, or
+after a plan has ended (Billing, Extra emails).
 
 A workspace on the `self_hosted` plan is the one exception to "read from the plans object": its
 limits are the server's, read from the server's settings each time the workspace is loaded
@@ -3487,31 +3506,36 @@ workspace at once.
   again when it does not. So of contacts that arrive at the same moment, as those of an import do, no
   more get in than the plan has room for. Until 2026-12-23 an import could end up to eleven past the
   number.
-- **Sending stops at the limit, on every plan.** The owner decided it on 2026-12-22: "no extra per
-  emails it switches to the better plan". An email, a batch or a broadcast
-  that would pass the month's number is refused with `email_limit`: an email and a batch when
-  `takeEmails` finds no room for them, a broadcast when its people are more than `emailRoomOf`
-  answers. The transactional emails and the marketing emails have a number each, so one kind can
-  stop while the other goes on. A larger plan opens sending at once, and the month keeps its count.
-- **An email is counted before it leaves.** `takeEmails` adds it to the month in one statement that
-  holds only while the number stays within the limit, so of two requests that ask for the last
-  emails one gets them. `settleEmails` gives back what did not go out (a refusal, a service that
-  cannot be reached), and only to the month it was taken from. The letters about a limit are decided
-  there too, from what was really sent.
+- **Sending goes on past the number on a paid plan, at a price, and stops on Free.** The owner asked
+  for the price of extra emails back on 2026-12-30, after eight days in which every plan stopped.
+  Each email past the number is counted as an extra one and charged (Billing, Extra emails). Where
+  sending stops, an email, a batch or a broadcast that would pass the month's number is refused with
+  `email_limit`: an email and a batch when `takeEmails` finds no room for them, a broadcast when its
+  people are more than `emailRoomOf` answers. That is Free, a workspace with no plan, one that owes
+  for extra emails, and a server of one's own whose owner set a number. The transactional emails and
+  the marketing emails have a number each, so one kind can stop or cost extra while the other does
+  not. A larger plan opens sending at once, and the month keeps its count.
+- **An email is counted before it leaves.** `takeEmails` adds it to the month in one statement, which
+  where sending stops holds only while the number stays within the limit, so of two requests that ask
+  for the last emails one gets them. `settleEmails` gives back what did not go out (a refusal, a
+  service that cannot be reached), and only to the month it was taken from. What was sent past the
+  number becomes extra there, one by one, and the letters about a limit are decided there too, from
+  what was really sent.
 - **What was already under way waits, and goes on by itself.** A broadcast that finds less room
   than its audience sends what fits and waits, with `pausedReason: limit` and its status still
   `sending`. An automation that has to send pauses itself with the same reason, and its runs are
   parked, not failed. Both look again when the month turns, and at least once an hour
   (`limitLookAt`), because the owner of a server of one's own can raise a limit at any time. A plan
-  that changes wakes them at once (`limitWaitsWoken` in `lib/dashboard/limit-waits.ts`). Until
-  2026-12-22 an automation stayed paused until somebody resumed it.
-- **A person switches the plan, never the product.** The owner's words can also be read as a switch
-  that happens by itself. It was built the other way, and the owner was told: a larger charge that nobody asked
-  for is what flat prices take away. So the warnings name the next plan with more of what ran out
-  (`dashboardPlanAbove`), in the dashboard and by mail (Billing, Emails about a plan and its
-  limits), and past Max they name Enterprise.
-- **An email scheduled for later** is counted when it is accepted. Cancelling it gives the count
-  back.
+  that changes, or extra emails that are paid, wake them at once (`limitWaitsWoken` in
+  `lib/dashboard/limit-waits.ts`). Until 2026-12-22 an automation stayed paused until somebody
+  resumed it.
+- **A person switches the plan, never the product.** The notices say what an extra email costs and
+  name the next plan with more of it (`dashboardPlanAbove`), in the dashboard and by mail (Billing,
+  Emails about a plan and its limits), and past Max they name Enterprise.
+- **An email scheduled for later** is counted when it goes out, on a plan with a price for extra emails
+  (`countsLater` on its row, `lateCounted`). So nobody is charged for one that was cancelled or never
+  left. Where sending stops at the number it is counted when it is accepted, so that it is not refused
+  when its time comes, and cancelling it gives the count back.
 - **Mail that arrives** is never turned away, on any plan. Past the limit it is still stored and
   only shown as over: nothing stops, nothing is charged and no letter is sent about it.
 - **API requests** are counted and shown, and nothing is refused past the number.
@@ -3625,7 +3649,7 @@ environment switches on.
 | `botCheck` | `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` | Asking for a sign-in code needs no check, and the sign-in page draws no widget |
 | `locator` | `IP2GEO_API_URL` and `IP2GEO_SECRET_KEY` | A visit is placed from what Cloudflare says about the request, or not at all |
 | `sleep` | Always: a timer | - |
-| `billing` | `POLAR_ACCESS_TOKEN` | The Billing tab shows the plan and nothing can be bought: `billing_off` |
+| `billing` | `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` | The Billing tab shows the plan and nothing can be bought: `billing_off`. No extra email is reported |
 | `model` | `OPEN_ROUTER_API_KEY` | Ask anything answers `ask_off` and the panel says it is not connected. The AI step of an automation and the agent of an inbox stay off, and `drafts.write` answers `writing_off` |
 | `forwardingDomain` | `FORWARDING_DOMAIN` | An inbox gets its address to forward to at a domain of the workspace that receives, and `forwarding_off` answers when there is none (Inboxes) |
 | `webhooksAfter` | Set by the route of the platform's events alone | A webhook is sent at once and waited for, as in the schedule. With it, it is stored first and sent after the answer (A workspace's own webhooks) |
@@ -3643,13 +3667,13 @@ an outage on their side shows only once a call has failed to link.
 
 **Where services post to us.** Every outside service posts to `/webhooks/<service>` on the API
 (`API_PATHS.DASHBOARD_HOOK_...`), the owner's rule of 2026-12-13 for the ones there are and every
-one to come: `/webhooks/polar` for billing, `/webhooks/nextmail` for the product's own mail (The
+one to come: `/webhooks/stripe` for billing, `/webhooks/nextmail` for the product's own mail (The
 product's own mail), and `/webhooks/nextmail/:workspaceId` for the events of a linked workspace
 (The link). OpenEmail has two there, both for a workspace
 and both signed with one secret: `/webhooks/openemail/:workspaceId` for what became of an email
 and `/webhooks/openemail/:workspaceId/mail` for mail that came in (OpenEmail). Each is verified with a secret of its own before anything in it is read. The
-addresses the first and the last had before, `/v1/billing/events` and
-`/v1/platform/events/:workspaceId`, answer the same, so a webhook registered earlier keeps
+address a linked workspace had before, `/v1/platform/events/:workspaceId`, answers the same, so a
+webhook registered earlier keeps
 working. A server of one's own hands `/webhooks/` to the API as it does `/v1` (`isApi` in
 `apps/server/src/lib/server.ts`). A new service gets its own path there, its own secret and a
 handler beside these, never a new place to post to.
@@ -5382,10 +5406,11 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   The shared panes are `dashboard-message-pane.tsx`, `dashboard-preview-pane.tsx` and
   `dashboard-studio-split.tsx`.
 - **Scheduling.** `scheduledAt` is a time up to 30 days ahead. The platform holds the email, the
-  row is `scheduled`, and it counts towards the plan at once and towards the day's "sent" only
-  when the platform says it went out. `emails.update` moves it, `emails.cancel` cancels it (in
+  row is `scheduled`, and it counts towards the day's "sent" when the platform says it went out.
+  Whether the plan counts it then too, or at once, depends on the plan (What the plan allows).
+  `emails.update` moves it, `emails.cancel` cancels it (in
   the dashboard, Cancel on the email's page or behind the three dots of its row in Emails)
-  (`canceled`, and the plan count goes back). Both answer 409 `email_not_scheduled` for anything
+  (`canceled`, and what the plan had counted goes back). Both answer 409 `email_not_scheduled` for anything
   that is not scheduled any more. Endpoints are told with `email.scheduled` and `email.canceled`.
   An email on a topic is the exception: it is held here (below). So is every scheduled email
   where the sending service keeps no schedule (`ports.heldSchedule`, which is OpenEmail).
@@ -5399,8 +5424,9 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   due at its time, with its `topicId`, the HTML and the text as they were before the topic filled
   `{{unsubscribe_url}}`, the files, the idempotency key the platform is given when it is sent
   (the one made from the request's key, or else the id of the email) and how many recipients
-  were counted. Nothing reaches the platform or the sandbox yet. The plan counts the email at
-  once, as it counts any scheduled email, and a test email draws on the test allowance at once.
+  it had then. Nothing reaches the platform or the sandbox yet. The plan counts the email when it
+  counts any scheduled one (What the plan allows), and a test email draws on the test allowance at
+  once.
   - The schedule claims the holds that are due (`handOverHeldEmails`, 100 a run, with a lease of
     five minutes), so an email goes out up to a minute after its time. `heldEmailHandedOver`
     hands over one, and is the one function that does. It runs the rules of `topicalEmail` again
@@ -5422,9 +5448,10 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
     the workspace, which reads no body and no other email (Contacts, broadcasts and
     unsubscribing, Topics). The hold goes when the email is sent, fails or is cancelled, and the
     topic can be deleted then.
-  - What was counted goes back when the email ends `failed` or `canceled`, and the part of it
-    for the people left out at its time goes back when it is sent. `uncountEmail` in
-    `plan-usage.ts` takes back part of a count, while the month it was counted in lasts.
+  - What was counted when it was accepted goes back when the email ends `failed` or `canceled`, and
+    the part of it for the people left out at its time goes back when it is sent. `uncountEmail` in
+    `plan-usage.ts` takes back part of a count, while the month it was counted in lasts. An email that
+    counts only when it goes out is counted then, for who is left.
   - A platform that cannot be reached, or a workspace that is still being linked to it, is
     tried again on the next run with the same request and the same idempotency key, so the
     email is never sent twice. While it is tried the email is `queued`. A day after its time it
@@ -5438,7 +5465,7 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
     for a day (`senderAwaited`, `DASHBOARD_SENDER_AWAITED_MS`). It goes out once the domain is back.
     After that day, or at once when the domain was removed from the workspace, it turns `failed` with
     "Not sent, because the domain it was to come from is no longer verified in this workspace." and
-    its count goes back. A scheduled broadcast is held to the same (Contacts, broadcasts and
+    what was counted goes back. A scheduled broadcast is held to the same (Contacts, broadcasts and
     unsubscribing, How a broadcast goes out).
   - The second look writes twice, the hold and then the email. When the database fails between the
     two, the email is still `scheduled` and the next run looks again, so it is not lost. The hold
@@ -5517,7 +5544,7 @@ counted before it is asked (`design-markdown.ts`).
 larger is refused unread (`request-size.ts`): 32 MB with a key or a session
 (`DASHBOARD_REQUEST_MAX_MEGABYTES`), which is what an email with its attachments takes, and 1 MB on
 every address that asks for no sign-in, such as the contact form and the sign-in itself. What the
-platform and OpenEmail post is read up to 8 MB, and what Polar posts up to 1 MB. Until 2026-12-23
+platform and OpenEmail post is read up to 8 MB, and what Stripe posts up to 1 MB. Until 2026-12-23
 the whole body was read before anybody was asked who sent it, so a few requests of 100 MB from a
 stranger took a server of one's own over 3 GB of memory. `test/dashboard-request-size.test.ts` walks
 every route with a body, so a new one that is held to nothing fails it.
@@ -7693,6 +7720,7 @@ going (Hosting, On a server of one's own). The jobs run one after the other, in 
 | `advanceImports` | Moves two imports one slice forward (Coming from Resend) | 1 | 20 seconds a slice |
 | `deliverDueWebhooks` | Posts 1,000 deliveries, in rounds of 200 (A workspace's own webhooks) | 5 | 30 seconds |
 | `sendDueNotices` | Sends 50 letters about a plan or a limit (Billing, Emails about a plan and its limits) | 1 | 20 seconds |
+| `reportExtraEmails` | Tells the payment provider about 200 reports of extra emails (Billing, Extra emails) | 6, the reports of one customer one after another | 15 seconds |
 | `sweepMarkedWorkspace` | Notes the files of one workspace marked `imageSweep: 'due'` | 1 | |
 | `copyDueImages` | Copies ten images that are waiting (The email API, Image hosting) | 3 | 20 seconds |
 | `copyDueInboundFiles` | Copies the waiting files of ten received emails and reads the messages whose content ids wait (The platform, The files of received mail) | 1 | 40 seconds |
@@ -7740,11 +7768,12 @@ that minute and refuses a change that brings it past a quarter of the setting.
 What is safe to forget (`lib/dashboard/housekeeping.ts`):
 idempotency keys and throttle counters after a day, platform event ids after a week,
 letters about a plan or a limit after forty days
-(`DASHBOARD_NOTICE_KEEP_MS`), visits after a year (`DASHBOARD_VISIT_KEEP_MS`), the product's own
+(`DASHBOARD_NOTICE_KEEP_MS`), reports of extra emails after ninety
+(`DASHBOARD_USAGE_REPORT_KEEP_MS`), visits after a year (`DASHBOARD_VISIT_KEEP_MS`), the product's own
 mail and what came back about it after a year too (`DASHBOARD_SYSTEM_MAIL_KEEP_MS`), and orders for
 another workspace that were never paid seven days after they were last asked for (More
 workspaces, and a workspace's name and picture). The store only ever deletes by age from those
-eight collections, whatever it is asked: both stores refuse any
+nine collections, whatever it is asked: both stores refuse any
 collection that `DASHBOARD_HOUSEKEEPING` does not name. The privacy page lists every one of them
 with its time (`SITE_PRIVACY_KEPT_LABELS` in `packages/app/constants/site-privacy.ts`), and
 `test/privacy-kept.test.ts` fails while one has no line there. A person's activity is not among them: it
@@ -7752,11 +7781,11 @@ stays until the account is deleted (Activity). **Logs are kept forever.** On 202
 good, so webhook deliveries (thirty days until then) and received events (ninety) left the list,
 and nothing deletes sent or received mail by itself, request logs or automation runs either (a
 person or a program can delete a received email, The platform, The files of received mail). The index
-`dashboard_rows_age` and the `REMOVE_OLD` statement name eleven collections, the eight of the rules,
-the two logs of migration 0012 and `usage_reports`, which nothing writes any more
+`dashboard_rows_age` and the `REMOVE_OLD` statement name eleven collections, the nine of the rules
+and the two logs of migration 0012
 (migration `0054_system_mails.sql` rewrote the index last): the statement
 has to repeat the index's own condition for SQLite to use it, and the guard in `removeBefore` is
-what keeps the other three out. The customer docs say so on the
+what keeps the two logs out. The customer docs say so on the
 Limits page (How long things are kept), and the privacy page lists what is still deleted. Nothing else waits on the schedule.
 `wrangler dev` does not fire it by itself. Under `bun run dev` it would run on production's
 database and files, so call it by hand only under `bun run dev:contributor`:
@@ -7765,35 +7794,52 @@ database and files, so call it by hand only under `bun run dev:contributor`:
 ## Billing
 
 **The plans are one object.** `DASHBOARD_PLANS` in `apps/api/src/constants/dashboard-plans.ts`
-holds, for Free, Starter, Pro and Max: the price by the month and by the year, the limits, how
-often a day a model may work for an inbox (`aiPerDay`, Inboxes, Writing with a model) and how many AI
-steps its automations may take in a day (`aiStepsPerDay`, Automations, Ask a model). The
-file also holds the helpers every surface uses, so no page works anything out by itself:
-`dashboardPlanFor(emails)` is the smallest plan that holds a volume, or `null` past the largest,
-`dashboardPlanAbove(planId, limitId)` the next plan with more of one thing, and
-`dashboardPlanPriceCents`, `dashboardPlanMonthlyCents` and `dashboardPlanMonthsFree` say a price in
-its three shapes. The owner set the numbers on 2026-12-22:
+holds, for Free, Starter, Pro and Max: the price by the month and by the year, the price of extra
+emails, the limits, how often a day a model may work for an inbox (`aiPerDay`, Inboxes, Writing with
+a model) and how many AI steps its automations may take in a day (`aiStepsPerDay`, Automations, Ask a
+model). The file also holds the helpers every surface uses, so no page works anything out by itself:
 
-| Plan | Price a month | Emails of each kind a month | Contacts | Domains | People |
-| --- | --- | --- | --- | --- | --- |
-| Free | $0 | 100 | 500 | 1 | 1 |
-| Starter | $20 | 20,000 | 50,000 | no limit | no limit |
-| Pro | $60 | 100,000 | 200,000 | no limit | no limit |
-| Max | $200 | 500,000 | no limit | no limit | no limit |
+- `dashboardPlanCostCents(plan, interval, emails, marketing)` is what a month costs, extra emails
+  included, and `dashboardPlanFor` the plan that costs least for a volume. That is not always the
+  smallest plan that holds it: 35,000 emails cost $35 on Starter and $60 on Pro.
+- `dashboardPlanSends` says whether a plan sends that many at all, and `dashboardPlanAbove(planId,
+  limitId)` is the next plan with more of one thing.
+- `dashboardPlanPriceCents`, `dashboardPlanMonthlyCents` and `dashboardPlanMonthsFree` say a price in
+  its three shapes.
 
-- **No extra emails and no daily limit on sending, on any plan.** A plan has one price. At its limit
-  sending stops until the month turns or the workspace is on a larger plan (What the plan allows).
-- **The one number that is counted by the day** is how often a model works for the inboxes: 20 on Free,
-  the owner's number of 2026-12-28, and 200 on the others. `billing.plans` does not name it, since it
-  is no limit of the month: the pricing page, the Limits page of the docs and the Agent tab do.
-- **Past Max comes Enterprise**, the owner's word of the same day. It is not in the object and
-  nothing sells it: the pricing page has a card for it, the Billing tab a row and the letters a
-  sentence, and the first two lead to the contact page with the topic Sales. Nothing puts a
-  workspace on such a plan yet. The code keeps the name and the limits on the row of a workspace
-  whose plan id the object does not know (the demo's `growth`), but no screen and no method sets
-  one, and the events of the payment provider know nothing of it. The owner decided the same day
-  that this is how it stays for now: Enterprise says "Contact us", and nothing is built that makes
-  such a plan.
+The owner set the numbers on 2026-12-22 and asked for the price of extra emails on 2026-12-30:
+
+| Plan | Price a month | Emails of each kind a month | Every 1,000 more | Contacts | Domains | People |
+| --- | --- | --- | --- | --- | --- | --- |
+| Free | $0 | 100 | sending stops | 500 | 1 | 1 |
+| Starter | $20 | 20,000 | $1.00 | 50,000 | no limit | no limit |
+| Pro | $60 | 100,000 | $0.60 | 200,000 | no limit | no limit |
+| Max | $200 | 500,000 | $0.40 | no limit | no limit | no limit |
+
+- **Only Free stops at its limit.** A paid plan goes on, and each email past the number is charged,
+  one by one (`extraEmailCents`, in cents for every 1,000). `null` in its place means that sending
+  stops there, and the code still takes a paid plan like that: it stops, and is sold without extra
+  emails. $0.60 and $0.40 are what Pro and Max charged until 2026-12-22, and each is the price of the
+  plan divided by its emails. Starter had no such price. Its $1.00 was worked out in the same way on
+  2026-12-30 and is not the owner's own number.
+- **Nobody switches a paid plan's extra emails on, and there is no ceiling on them.** They are part of
+  the plan. Both were built that way without the owner's word, and the terms, the pricing page, the
+  checkout page and the letters say what is charged. A ceiling a workspace sets for itself does not
+  exist yet.
+- **Received mail costs nothing past the number**, unlike before 2026-12-22. It is stored and shown
+  as over.
+- **Two numbers are counted by the day**: how often a model works for the inboxes, 20 on Free (the
+  owner's number of 2026-12-28) and 200 on the others, and how many AI steps the automations take, 20
+  and 500. `billing.plans` names neither, since they are no limits of the month. The pricing page and
+  the Limits page of the docs name both, and the Agent tab the first.
+- **Enterprise is a price agreed by hand**, the owner's word of 2026-12-22, for who stays far above
+  Max or needs other limits. It is not in the object and nothing sells it: the pricing page has a card
+  for it, the Billing tab a row and the letters a sentence, and the first two lead to the contact page
+  with the topic Sales. Nothing puts a workspace on such a plan yet. The code keeps the name and the
+  limits on the row of a workspace whose plan id the object does not know (the demo's `growth`), but no
+  screen and no method sets one, and the events of the payment provider know nothing of it. The owner
+  decided the same day that this is how it stays for now: Enterprise says "Contact us", and nothing is
+  built that makes such a plan.
 - **What the owner did not say was filled in**, and each is one number in the object. A year costs
   ten months, the owner's rule of 2026-12-06. The three kinds of email are counted apart, as they
   were set that day, so 20,000 emails are 20,000 from an app, 20,000 to audiences and 20,000
@@ -7804,179 +7850,420 @@ A limit missing from
 a plan means no limit, and every page shows it as "Unlimited". The limits are read by plan id, so
 a change holds for every workspace at once, those already past a new limit included: they keep
 what they have and cannot add more. A list of contacts can be larger than what a month's marketing
-emails reach (50,000 contacts and 20,000 emails on Starter), so a broadcast to all of it is refused
-until the workspace is on a larger plan.
+emails reach (50,000 contacts and 20,000 emails on Starter). A broadcast to all of it goes out, and
+the dialog that sends it says how many of its emails are extra and what they cost
+(`lib/dashboard-broadcast-cost.ts`).
 
 The prices before: $20 and $90 with 5,000, 75,000 and 200,000 emails of each kind from 2026-11-27,
 and $10 and $30 with 100, 10,000 and 50,000 from 2026-12-06 to 2026-12-22, when Free held two
 domains, Pro 50 domains and 5 people, and Pro and Max charged $0.60 and $0.40 for each 1,000 emails
-past the limit.
+past the limit. From that day to 2026-12-30 every plan stopped at its limit.
 
 What reads the object, so that one edit changes all of it:
 
 | Surface | Where |
 | --- | --- |
-| What a workspace is allowed, where sending stops and how often a day a model works for an inbox | `lib/dashboard/plan-usage.ts` |
+| What a workspace is allowed, where sending stops, what an extra email costs and how often a day a model works for an inbox | `lib/dashboard/plan-usage.ts`, `lib/dashboard/extra-emails.ts` |
 | `billing.plans`, `workspace.get`, and through them REST, the SDK, the CLI and MCP | `lib/dashboard/billing.ts`, `workspace.ts` |
 | The dashboard's Billing and Usage tabs and the sidebar card | read `workspace.get` and `billing.plans`, and take the next plan from `dashboardPlanAbove` |
 | The pricing page, its calculator, its table and the numbers in its answers | `lib/homepage-pricing.ts`, `components/homepage/homepage-pricing-*.tsx` |
 | The homepage's Price section, the site's structured data, the domains page and the page on choosing between the cloud and a server | `lib/homepage-price.ts`, `lib/site-data.ts`, `constants/site-domains.ts`, `constants/site-hosting-choice.ts` |
-| Which plan a letter about a limit names | `noticeRoomier` in `lib/dashboard/notices.ts` |
+| Which plan a letter about a limit names, and what it says an extra email costs | `noticeRoomier` and `usageNextOf` in `lib/dashboard/notices.ts` |
 | The plans table on `/docs/limits` | `docsPlansTable` in `lib/docs-views.ts` |
-| The products in Polar | `bun run billing:sync` |
+| The products, the prices and the meter at Stripe | `bun run billing:sync` |
 
-Payments go through Polar, behind the `billing` port (`lib/dashboard/billing-polar.ts`).
+**Payments go through Stripe**, the owner's decision of 2026-12-30, behind the `billing` port
+(`stripeBilling` in `lib/dashboard/billing-stripe.ts`). It is Stripe's own library, which fixes the
+version of the API it speaks. Nobody had bought a plan before that day, so nothing was carried over
+from what was there.
 
-**Polar has not approved the account.** Billing runs on an organisation the owner opened on
-2026-12-29. Polar had denied the first one on 2026-12-06 under its policy on telecommunications and
-messaging services, reading the plans' email allowances and charges for extra emails as reselling
-delivery, and had turned the appeal down. The prices are flat since 2026-12-22 and nothing is charged by
-use. The new one has its products, its webhook and its settings (What Polar holds, below). The owner
-submitted it the day it was opened, and Polar denied it too, because the plans include sending and
-receiving email at all. The one appeal a review allows was turned down the same day, by a machine and
-within a minute. What is left is the owner's to do in Polar, under Finance, Account: "Ask for human
-review", which a person answers in one to two business days. The published policy names no email software.
-It accepts software, refuses telecommunication and eSIM services, and lists marketing and outreach tools
-for a closer review.
+**No plan can be bought yet.** Payments are on once the Worker has both `STRIPE_SECRET_KEY` and
+`STRIPE_WEBHOOK_SECRET`, and the second is held back. The account is open and takes payments since
+2026-12-31. On that day the code ran against Stripe for the first time (What ran against Stripe
+itself, below), and the products, the prices, the meter and the billing page were made in the live
+account. What is left, in this order:
 
-Until Polar approves, nobody can buy a paid plan. `billing.checkout` still answers with the address of a
-checkout page, because Polar makes one for a denied organisation as well, and the page takes no payment.
-Once it approves, a plan can be bought with no change and no deploy here, and `bun run billing:sync` says
-"Polar takes payments for this organization".
+1. The owner makes a sandbox in the account, whose secret key goes into envless as
+   `STRIPE_REHEARSAL_KEY`, project `server`, environment `local`.
+2. `bun run billing:rehearse` in `apps/api` plays the life of a plan in that sandbox (The rehearsal,
+   below), with extra emails on its invoices, which have not run there yet, and what Stripe does
+   differently is put right.
+3. The owner says how tax is dealt with (Tax, below), which has to be settled before the first sale,
+   and goes through what no program can set there (What only the dashboard of Stripe sets, below). No
+   program can make a key either: the owner makes the one that stays and sets it as
+   `STRIPE_SECRET_KEY`, project `server`, environment `prod`, in place of the one the account was set
+   up with, which is then ended there.
+4. `bun run billing:sync --apply --webhook` in `apps/api` makes the webhook and puts its signing
+   secret into envless as `STRIPE_WEBHOOK_SECRET`.
+5. `bun run secrets:push` hands both to the Worker, and plans can be bought.
 
 | Value | What it is |
 | --- | --- |
-| `POLAR_ACCESS_TOKEN` | Switches payments on. Without it the Billing tab only shows the plan |
-| `POLAR_SERVER` | `sandbox` for Polar's test environment. Anything else is production |
-| `POLAR_STARTER_PRODUCT_ID`, `POLAR_PRO_PRODUCT_ID`, `POLAR_BUSINESS_PRODUCT_ID` | The Polar products behind Starter, Pro and Max, paid by the month. A plan without a product cannot be bought (`plan_unsold`) |
-| `POLAR_STARTER_YEARLY_PRODUCT_ID`, `POLAR_PRO_YEARLY_PRODUCT_ID`, `POLAR_BUSINESS_YEARLY_PRODUCT_ID` | The same three plans paid by the year. In Polar a yearly price is a product of its own |
-| `POLAR_WEBHOOK_SECRET` | The secret of the Polar webhook that points at `POST /webhooks/polar` |
-| `APP_URL` | Where Polar sends the person back to: the settings page |
+| `STRIPE_SECRET_KEY` | The secret key of the account. A sandbox's is for a copy that is not our cloud. Payments are on only while this and the next both have a value. Without them the Billing tab only shows the plan. The live one is made under API keys, "Create secret key", for an integration of one's own and with "Full access (except sensitive permissions)": that covers everything asked for here, and a key that leaks cannot send money out of the account |
+| `STRIPE_WEBHOOK_SECRET` | The signing secret of the webhook that points at `POST /webhooks/stripe`. Stripe tells it once, in the answer to the request that makes the webhook, so `billing:sync --apply --webhook` hands it to envless there and then and shows it nowhere. For a webhook that is older than that, or made by hand, the script says that the value is missing, and it is read in Stripe's dashboard (Webhooks, the endpoint, "Click to reveal") |
+| `STRIPE_TAX` | How tax is dealt with (Tax, below): empty for none, `automatic` for Stripe Tax, `managed` for Managed Payments. Anything else is logged (`billing_tax_unknown`) and read as empty |
+| `APP_URL` | Where Stripe sends the person back to: the Billing tab |
 
-- `billing.plans` lists the plans with both prices, marks the
+No price is a value of ours. The code finds each by its lookup key (`plan_pro_year`,
+`extra_emails_pro`), keeps the list it read for ten minutes (`stripeCatalogOf`) and asks once more
+before it says that a plan is not sold (`plan_unsold`). Only a list that has arrived is kept. One that
+is still being read belongs to its request: a Worker lets go of it when the browser behind that request
+leaves, and whoever waited for it would wait for good.
+
+- `billing.plans` lists the plans with both prices and the price of extra emails, marks the
   current one and says which can be bought by the month and by the year.
-- `billing.checkout` answers with the address of a Polar checkout page for a plan and a period
-  (`interval`, by the month when left out), and `billing.portal` with the address of Polar's
-  customer page (card, plan, invoices). The workspace id is the customer's external id on Polar,
-  so nothing else has to be stored to find it again.
-- **Nobody pays for two plans.** For a workspace that pays already, or whose payment is being tried
-  again (`subscribedNow`), `billing.checkout` answers with the address of the customer page, and
-  the plan is changed there. The Billing tab says "Switch to" in place of "Choose" for it. On
-  Polar's page a customer moves between public products, and the new
-  plan arrives here as an event like any other.
-- **When a move between plans holds and is charged is one setting in Polar**, Proration under
-  Changes. It is `auto` ("Prorate upgrades, schedule downgrades"), chosen on 2026-12-22 when the
-  owner asked for the work with Polar to be finished, and a new organisation starts with `prorate`: a larger plan, or a move from the month to
-  the year, starts and is charged when it is taken, with what is left of the paid period counted
-  toward it. A smaller plan, or a move from the year to the month, waits for the end of the paid
-  period. The pricing page and the terms say so. The setting is written with version 2027-01 of
-  Polar's API, the first that knows `auto`. Ours, 2026-10, reads it as it is
-  (`https://polar.sh/docs/guides/proration-for-subscription-changes`, read on 2026-12-22).
-- **What is ahead for a plan is told.** Polar puts a move that waits on the subscription as
-  `pending_update`. The reader hands it on as `next`, and the plan of the workspace row keeps it
-  while the plan is paid and not cancelled (`nextPlanOf`). `workspace.get` answers three fields on
-  `plan`: `endsAt`, when a cancelled plan ends, `next`, the plan it moves to with its period and its
-  day, and `onHold`, the paid plan that waits for a payment. The Billing tab says each in a sentence
-  and in its badge (Active, Ending, On hold), and opens the billing page for a plan on hold too,
-  since that is where the payment is settled.
+- `billing.checkout` answers with the address of a Stripe checkout page for a plan and a period
+  (`interval`, by the month when left out), and `billing.portal` with the address of Stripe's billing
+  page, where the card, the invoices and what stands at the head of them (the name, the postal
+  address and the tax id) are and the plan can be cancelled. Each
+  workspace is a customer of its own at Stripe, made at its first checkout and kept on its row
+  (`customerId`), so a person may pay for several with one address. A checkout asks Stripe first
+  whether it still has that customer and makes another one if it was deleted there.
+- **The billing email is set here, and what else stands on an invoice is set on Stripe's page.** The
+  customer at Stripe is made with the name and the billing email of the workspace. A new billing
+  email, saved in the dashboard, over the API or in the admin, is given to that customer first
+  (`mailTo`), and while Stripe cannot be asked it is not saved (503 `billing_unreachable`), so a
+  receipt never goes to an address the screen no longer shows. A checkout brings it in step too. The
+  billing page at Stripe does not let a customer change it. The name, the postal address and the tax
+  id are the customer's to change there, since an invoice needs the name of a company and not the one
+  of a workspace: renaming the workspace leaves them alone. The row Invoice details of the Billing tab
+  leads to it, once something was paid.
+- **Nobody pays for two plans.** For a workspace that pays already, `billing.checkout` answers with
+  the address of its own Billing tab with the plan and the period chosen, where a person confirms the
+  move (below), and for one whose plan is on hold with the billing page, where the payment is settled.
+  No checkout is made while Stripe holds a subscription for the customer, and a customer has one open
+  page at most: a new one closes those from before, of two made in the same moment the newest stays
+  and both answers lead to it (`onlyPageOf`), and once a plan is paid the pages still open are closed.
+  Should two be paid all the same, the older subscription is kept and the younger one ended at once.
+  What it charged goes to the customer's balance at Stripe an hour later, when Stripe finishes its last
+  invoice, and pays the next ones. The log says so (`billing_paid_twice`), so that it can be refunded
+  by hand instead.
+- **A checkout takes cards and Link** (`STRIPE_PAYMENT_METHODS`), because a plan starts at once and a
+  bank debit says only days later whether it was paid. With Managed Payments Stripe chooses.
+- **A plan is changed in the dashboard.** `billing.inspect` (`GET /v1/billing/change`) says what a move
+  costs today and when it starts, and `billing.edit` (`POST`, the same address) makes it
+  (`lib/dashboard/billing-switch.ts`, `stripe-moves.ts`). A larger plan, or a year in place of months,
+  starts at once with a period of its own from that day: it is charged whole, less what is left of the
+  old one. It does not join the period that is running, or the whole number of a month on Max could be
+  had for the price of its last hour. A smaller plan, or months in place of a year, starts at the
+  renewal and costs nothing until then (a subscription schedule at Stripe). Choosing the plan one has
+  calls off a planned move or a cancellation, and `free` cancels at the end of what is paid.
+  `billing.edit` takes the `dueCents` of the preview, prices the move again right before it makes it and
+  refuses one that costs more by then (`amount_changed`, 409), so nobody pays more than they were shown.
+  Two cents are let through (`DASHBOARD_BILLING_CENTS_OFF`), since what is left of the old plan is worth
+  less by the minute, and the dialog asks for the price again every minute. While a payment is open the only move is to cancel (`plan_overdue`): at once when the plan
+  itself is unpaid, and at the end of what is paid when only extra emails are. A card that is refused
+  changes nothing (`payment_refused`).
+- **What a move leaves over stays on the account at Stripe** (from a year of Starter to a month of Pro,
+  say) and pays the next invoices. Nothing pays it out, and it ends when the workspace closes, which
+  the terms say and the log notes (`billing_credit_dropped`).
+- **A discount given by hand at Stripe stays.** A move that starts at once leaves it where it is, and a
+  planned one takes it along (`discountsKept`). A discount on the plan's own line ends with that plan.
+- **A move that fails half way is put back** (`afterFailure`). A move can take several calls to Stripe.
+  When one of them fails, the subscription is read again: a move that was made after all counts as
+  made, and otherwise the cancellation or the planned move that stood there before is put back. An
+  answer that got lost is `plan_unsure`: the plan may still change, and asking again charges once. A
+  button pressed twice in the same minute is one request to Stripe (the idempotency key of `movedNow`).
+- **Only a signed-in owner or admin moves a plan.** Both methods charge or read a stored card, so a key
+  gets 403 and no tool has them (`person: true`): neither a leaked key nor a model can spend.
+- **What is ahead for a plan is told.** `workspace.get` answers on `plan`: `endsAt`, when a cancelled
+  plan ends, `next`, the plan it moves to with its period and its day, `onHold`, the paid plan that
+  waits for a payment, and `owes`, whether extra emails are unpaid, also when the plan is over. The
+  Billing tab says each in a sentence and in its badge.
 - `billing.invoices` lists what was charged, the 50 newest (`DASHBOARD_BILLING_INVOICE_LIMIT`),
-  and nothing while payments are off.
+  and nothing while payments are off. Drafts, voided invoices and those over nothing are left out.
+  The amount is the total without what a credit note took off it before it was paid
+  (`stripeInvoiceTotal`), and the admin counts the same one.
 - Without payments, `billing.checkout` and `billing.portal` answer 409 `billing_off`. When a call
-  to Polar fails, the method answers 503 `billing_unreachable`.
-- **How Polar signs.** `signedBy` checks the Standard Webhooks signature (`webhook-id`,
-  `webhook-timestamp`, `webhook-signature`, at most five minutes old). For a secret made since
-  2026-09-08, as ours was, the key is what follows `whsec_`, read as Base64. For an older one it is
-  the whole secret as text. Both are tried, as Polar's own library does. Until 2026-12-22 only the
-  second was, so every message would have been refused and a payment would have started no plan. No
-  message had come by then. The tests sign by themselves (`testing/polar-signature.ts`), and Polar's
-  `validateEvent` has to take what they sign.
-- A plan never changes because someone asked for it. It changes when Polar says a subscription
-  is active: `POST /webhooks/polar` checks the signature, reads the
-  subscription's product, status and customer, and sets the workspace's plan and how it is paid
-  (`interval`, `paidUntil`). `subscription.revoked`, or a status that is not `active` or
-  `trialing`, takes the paid plan away: the workspace is back on Free, or on `none` when its
-  owner already has a free workspace (More workspaces). A cancelled subscription keeps its plan
-  until Polar revokes it at the end of the paid period. Two statuses are not read as a change at
-  all, `incomplete` and `incomplete_expired`: a subscription whose first payment has not gone
-  through gave nothing and so takes nothing away, and Polar does not promise the order its
-  events arrive in, so such an event can come after the one that says the plan is paid. A
-  subscription that is over (`subscription.revoked`, or the status `canceled` or `unpaid`) also
-  removes the workspace's teammates, which a failed renewal alone does not. An event that says
-  a subscription is active for an id that has an order and no workspace makes that workspace
-  first. The month of the counts is not touched by any of this: a plan paid by the year still
-  counts by the calendar month.
-- **Which event counts.** Polar does not promise the order of its events, and a workspace can have
-  had more than one subscription, so `changeBilling` weighs an event first. One that is older than
-  the last one heard is passed over (its `timestamp`, kept as `toldAt` on the plan), and so is one
-  that ends or fails a subscription other than the one the plan is on (`subscriptionId`). The plan
-  is written only while the row is as it was read, and worked out again otherwise. The workspace is
-  the one the subscription's metadata names, which comes from our checkout, and the customer's
-  external id only where there is none. An event about a product that is none of the six changes
-  nothing, is logged (`billing_product_unknown`) and still answered 200, because Polar switches a
-  webhook off after ten failures in a row.
-- **One person, several paid workspaces.** Polar keeps one customer for an email address, and a
-  customer is one workspace here. So before a checkout for a second workspace of the same address,
-  `customerReady` makes it a customer of the type `team`, with the workspace's id and the person as
-  its owner, whose billing page and receipts work like the first one's. One gap is left: somebody
-  who types another address on the checkout page, one that is a customer already, gets the plan on
-  the right workspace, and its billing page does not open.
+  to Stripe fails, the method answers 503 `billing_unreachable`.
+- **How Stripe signs.** `stripeSigned` checks the header `stripe-signature`: a time at most five
+  minutes off and the HMAC of `time.body` under the endpoint's secret. Anything else gets 401. The
+  tests check that Stripe's own library takes what the stand-in signs.
+- **A plan never changes because someone asked for it.** It changes when Stripe says so. An event at
+  `POST /webhooks/stripe` only names a subscription and its customer. The reader then asks Stripe for
+  that subscription and the customer's open invoices as they are now (`stripeHeldOf`,
+  `stripeChangeOf`), and sets the plan and how it is paid from the answer (`interval`, `paidUntil`). So
+  events that come late, twice or in another order end in the same place. A subscription whose first
+  invoice is not paid yet changes nothing (`stripeStarting`). One that is over takes the paid plan away:
+  the workspace is back on Free, or on
+  `none` when its owner already has a free workspace (More workspaces), and its teammates are removed,
+  which a failed renewal alone does not do. An event about a subscription that is paid, for an id that
+  has an order and no workspace, makes that workspace first. The month of the counts is not touched by
+  any of this: a plan paid by the year still counts by the calendar month.
+- **Which event counts.** `changeBilling` passes over an answer older than the last one it wrote
+  (`toldAt`), and one that ends or fails a subscription other than the one the plan is on
+  (`subscriptionId`). The plan is written only while the row is as it was read, and worked out again
+  otherwise. The workspace is the one the subscription's metadata names, which comes from our
+  checkout, and a subscription that names none is somebody else's and is answered 200. One whose plan
+  the object does not know is logged (`billing_plan_unknown`).
+- **What is put right after an event** (`subscriptionTended` in `stripe-upkeep.ts`), from what Stripe
+  holds at that moment:
+  - The price of extra emails is put beside the plan, since a checkout cannot sell a plan by the year
+    with something billed by the month, and is kept the one of the plan.
+  - A planned move that has happened is let go, so that the next one can be made. So is one whose plan
+    was cancelled on Stripe's page meanwhile, and the cancellation stays.
+  - A plan nobody paid for is ended once Stripe has given up on its payment (`unpaid`), with a last
+    invoice for the extra emails that were on none yet.
+  - When a subscription is over, its open invoices for the plan are voided, since nobody used what they
+    bill. One that bills extra emails too keeps those, and a credit note takes the plan off it
+    (`debtsLeft`). What the customer's balance had paid of that plan goes back to the balance. Should
+    Stripe turn the credit note down, the invoice stays as it is and the log says so
+    (`billing_plan_not_taken_off`).
+  - The last invoice of a plan that is over is collected (`collectedAfterAll`). Stripe stops collecting
+    a subscription's drafts and open invoices when it ends, and the extra emails of the last period are
+    on such a draft. One that bills the plan too (somebody cancelled at Stripe in the hour after a
+    renewal) is left to the team (`billing_draft_left`).
+  - Of two subscriptions of one workspace the younger is ended (above).
+- **What somebody makes by hand at Stripe is theirs**, an invoice or a whole subscription, such as an
+  Enterprise plan sold there to the same customer. Ours are the subscriptions that carry a
+  `workspaceId`, which Stripe copies onto each of their invoices (`isOurs`). The others are never
+  voided, charged to a new card or counted as owed, and stand in the way of no plan. All they do here
+  is keep the customer when the workspace closes, since Stripe ends every subscription of a customer
+  that is deleted.
+- **A new card is used at once** (`cardFollowed`). Stripe's page makes a new card the customer's, while
+  a subscription goes on with the one it was bought with. So when an event says that the card changed
+  (`customer.updated`), the subscription and a planned move take the new one, and what is open after a
+  failed try is charged to it there and then, the last invoice of a plan that is over included. When
+  that is refused too, the log says so (`billing_invoice_still_open`) and Stripe's own tries go on.
+  With Managed Payments the cards are Stripe's affair, and none of this is done.
+- **Closing a workspace and deleting an account end it at Stripe too** (`forget`, `customerForgotten`),
+  before anything is removed here. The open checkout pages are closed. While Stripe still has a
+  subscription the answer is `workspace_paid` (`account_paid`), whatever our own row says, so nobody
+  goes on paying for a workspace that is gone. The reports of extra emails that still wait are told
+  (`customerLeaving`), since the row that would send them goes with the workspace. Then the customer is
+  deleted there, which leaves the invoices and payments with Stripe. It stays when there is something
+  left to pay (an open invoice for extra emails, a last one still to come, or one made by hand) and
+  when somebody sold it a subscription by hand. None of them keeps anybody from leaving, and the log
+  names them (`billing_customer_kept`), so that they can be collected, forgiven or ended there. When
+  Stripe cannot be reached nothing is removed, and the answer is 503.
 
-**Keeping Polar in step.** `bun run billing:sync` in `apps/api` (through envless, `prod` unless
-`ENVLESS_ENV` says otherwise) compares Polar with the object and changes nothing. For each of the
-six products it says whether the period and the price match, whether anything on it is still
-charged by use, whether customers can see it, and whether its description says what the plan
-holds (`billingDifferences`). The description is written from the object
-(`DASHBOARD_BILLING_LINES`), and a customer reads it on the checkout page. Then it reads what it
-only reports, since it is changed in Polar:
+**Extra emails** (`lib/dashboard/extra-emails.ts`). They are counted where every email is, in
+`settleEmails` (What the plan allows): after the sending, and only what went out.
 
-- The webhook (`billingHookProblems`): there is one at the address of our API, it is on, it writes
-  the version of the API we read, it sends the four events the code tells apart
-  (`DASHBOARD_BILLING_HEARD`), and its last message was taken. `subscription.updated` comes along
-  with every other event of a subscription, a renewal included.
-- Four settings of the organisation (`billingPortalProblems`): a customer can change plan on the
-  billing page, holds one subscription at a time, is moved to a larger plan at once and to a smaller
-  one at the renewal, and sees no page for metered usage, since no plan has any.
-- Whether Polar takes payments for the organisation.
+- `usage.extra` and `usage.extraCost` on the workspace row are the month's extra emails and what they
+  cost, at the rate of the moment each was sent. `workspace.get` answers them as `extra`, in emails and
+  cents. The Usage tab and the Billing tab show both, the sidebar card shows the two meters going past
+  their number, and the admin shows both for any workspace.
+- Stripe is told in reports, a row of `usage_reports` for every five minutes in which a workspace sent
+  extra emails. The minute job `reportExtraEmails` sends each to the meter `extra_emails` once its
+  window is over, five to ten minutes after the sending. The row's id is the event's identifier, which
+  Stripe counts once: it refuses a second event under it, and that refusal means the first arrived
+  (`isToldAlready`). So a report that is sent again after a lost answer costs nobody twice. No
+  idempotency key of ours goes with it, since Stripe answers a failure it saved under one again for a
+  day. A report Stripe does not take is tried again after a minute, then after twice that, up to half
+  an hour. After about two days of that it is tried every six hours, and it is given up after 34 days
+  (`extra_emails_lost` in the log, `lost` on the row). One that arrived too late for its invoice is in
+  the log too (`extra_emails_told_late`): more than a day after the sending, or an hour after the end of
+  the plan it belongs to.
+- **The month of the count is not the month of the invoice.** The count turns with the calendar month.
+  Stripe bills what was reported since the last invoice: with the plan when it is paid by the month,
+  and every month on an invoice of its own when the plan is paid by the year.
+- **Which invoice an email lands on.** A report carries the time at which it is told, not that of the
+  sending, because Stripe adds nothing to a period it has billed: what comes late would be on no
+  invoice at all. So the extra emails of the last five to ten minutes before a renewal, or before a
+  move that starts at once, come with the next invoice, at the price of the plan of that day. When the
+  day a plan ends or a smaller one starts is known, the row keeps it (`until`) and the report is told
+  as of a second before it, so the last emails are on the last invoice at the price they were sent for.
+  A plan cancelled or made smaller in its last minutes gives that day to the reports that are waiting
+  already (`planEndTold`).
+  The preview of a move counts what Stripe knows of, and says so in the dialog.
+- They are counted with Stripe's Billing Meters. Stripe recommends Metronome, which is now part of
+  it, for new prices by use, and goes on supporting meters for those who have them
+  (`https://docs.stripe.com/billing/subscriptions/usage-based/compare-metronome`, read on 2026-12-31).
+  Meters were chosen because one count for each customer is all these prices need, and Metronome is a
+  second system with a dashboard and an API of its own.
+- **Extra emails nobody pays for do not cost the plan.** On a plan paid by the year their invoice
+  stands alone. When its payment fails, the plan stays, the workspace `owes`, sending stops at the
+  plan's number until it is paid, and the owner gets the letter `extra_unpaid`. Stripe is told not to
+  try that invoice again by itself and not to let it end the subscription (`auto_advance: false`,
+  `owed` in its metadata), and it is paid on the billing page. On a plan paid by the month the extra
+  emails are on the same invoice as the plan, so the plan waits with them.
+- **They stay owed after the plan is over.** The last ones come on an invoice an hour after its end, and
+  when that is refused the workspace `owes` too, on Free or on `none`, and its owner gets the letter. No
+  new plan is sold before it is paid (`plan_overdue` from `billing.checkout`). A workspace that is back
+  on Free finds the billing page on its Billing tab, as long as it has invoices, and a locked one finds a
+  button for it in place of the plans (`dashboard-plan-gate-owes.tsx`). When somebody deleted that
+  customer at Stripe by hand there is nothing left to pay with: opening the billing page then answers
+  409 `not_subscribed`, takes `owes` off the row (`debtForgotten`), and the plans are back.
 
-With `--apply` it makes any product whose setting is empty and prints the id to put in envless for
-each product it makes, and gives products that exist the description of the object. With
-`--apply --prices` it also gives them the prices of the object, and takes a charge by use off them.
-Whoever is already subscribed
-stays on the price they signed up at (`https://polar.sh/docs/features/products`, read on
-2026-12-22), and keeps the limits of the plan, which are read here.
+**Tax.** With `STRIPE_TAX` empty no tax is worked out or taken, and with `automatic` Stripe Tax adds
+it at checkout and takes a customer's tax id. In both the owner is the seller, who registers, files
+and pays it. With `managed` Stripe sells in the owner's place and does all of that, for 3.5% on top of
+its fees (`https://stripe.com/managed-payments/pricing`, read on 2026-12-30). It has to be asked for
+before the first sale, has rules of its own on who may use it, and does not take everything a checkout
+page here has, which `paramsOfTax` leaves out. Whether it sells a plan with extra emails is written
+nowhere in public: ask Stripe before choosing it. Every price is before tax, as the pricing page and
+the terms say.
 
-**What Polar holds.** Its production organisation, OpenSend, has six products: Starter, Pro and
-Max, each by the month and by the year, public, at the prices of the object and with nothing
-charged by use. The script made them on 2026-12-29. The ids are in envless `prod`, with the secret of a
-webhook that sends the eleven `subscription.*` events to `https://api.opensend.sh/webhooks/polar`, its
-address since 2026-12-13 (Where services post to us). They reach the Worker with the next deploy, or at
-once with `bun run secrets:push`. The page for metered usage is off on the
-billing page, since no plan has any, and the picture of the organisation is our own icon
-(`/brand/icon-512.png`). Polar writes to a customer by itself as well, with receipts among its
-letters, and those are all on. So for some events a customer hears from us and from Polar.
+**Keeping Stripe in step.** `bun run billing:sync` in `apps/api` (through envless, `prod` unless
+`ENVLESS_ENV` says otherwise) compares Stripe with the object, says each difference and changes
+nothing (`billingSynced`). It covers:
 
-A secret that was shown somewhere is replaced without touching the webhook:
-`PATCH /v1/webhooks/endpoints/{id}/secret` answers a new one, once. It goes into envless, both environments, and
-to the Worker (`bun run secrets:push`), and until it is there Polar's messages are refused with 401 and
-sent again. Polar switches a webhook off after ten refusals in a row, so the two follow each other at once.
+- The four products (Starter, Pro, Max and extra emails), whose descriptions are written from the
+  object (`DASHBOARD_BILLING_LINES`) and read by customers on the checkout page.
+- The nine prices: each plan by the month and by the year, and the extra emails of each. They are
+  found by their lookup keys, so no id is copied anywhere.
+- The meter that adds up extra emails.
+- The billing page (`STRIPE_PORTAL`): a customer changes the card and the name, the address and the
+  tax id on the invoices there, reads the invoices and cancels at the end of the paid period. The
+  email is not changed there but here (above), and neither is the plan, because Stripe's page refuses
+  that for a plan with a metered price or a planned move.
+- The webhook at `API_URL`, with the events the reader knows (`STRIPE_EVENTS`), whether some of its
+  events have not arrived, and whether envless holds its signing secret.
+- Whether the account takes payments, and whether Stripe Tax is set up when `STRIPE_TAX` asks for it.
 
-A new price goes to Polar together with the deploy that carries it, because in between a customer
-reads one price and pays the other. On 2026-12-22 Polar had it first, which harmed nobody only
-because nobody could buy. On 2026-12-29 a message Polar signed itself was taken by the API for the first
-time (`product.updated`, answered 200), and the checkout pages of three plans opened at the right price.
-A checkout page that knows the customer's address has Stripe Link send that person a code by SMS, so
-opening one by a script is not free of effect. Not tried yet: a payment and a change of plan
-on the billing page. Polar forbids test purchases in production, but before it approves an organisation its
-checkout takes an order that a discount brings to nothing. Any other rehearsal needs an
-organisation in its sandbox, with a token of its own and `POLAR_SERVER` set to `sandbox`. The
-`local` environment holds the token and the webhook secret of `prod` and
-none of the product ids, so on `localhost` a plan is shown and cannot be bought (`plan_unsold`).
-`test/dashboard-billing.test.ts` covers the methods with a stand-in
-port, a workspace that pays already, the event with correctly and wrongly signed bodies, the
-statuses that change nothing and the
-ones that end a subscription, and `test/dashboard-plans.test.ts` covers the numbers of the plans,
-which plan fits and which is above, what Polar should hold, the limits, the month, the
-stop and the move to a larger plan, on both stores.
+`--apply` makes what is missing and changes the rest, but for two things. The webhook is made only with
+`--webhook` too, since its signing secret turns payments on with the next deploy, and a price is never
+changed by it. Stripe never changes a price either,
+so `--apply --prices` makes a new one, which takes over the lookup key. Whoever is subscribed already
+keeps paying the old one until they change plan, and has the limits of the plan, which are read here.
+Our own words know only today's price: the Billing tab, the cost of the extra emails so far and the
+letter before a yearly renewal would tell such a customer the new one. So move them to it at Stripe, or
+teach those places the price they pay, before the first price changes under somebody.
+A new price is made right before the push that carries it, because in between a customer reads one
+price and pays the other.
+
+**What only the dashboard of Stripe sets.** No program can, so the owner goes through these once, in the
+sandbox and in the live account alike:
+
+| Setting | Where | What it has to be |
+| --- | --- | --- |
+| What follows the last try of a failed payment | Settings, Billing, Subscriptions and emails (`dashboard.stripe.com/settings/billing/automatic`) | "Mark the subscription as unpaid". The plan is then ended here, with a last invoice for the extra emails that were on none yet. "Cancel the subscription" ends it as well, but Stripe then drops those emails. With any other choice a plan nobody pays for stays on hold for good |
+| How long a payment is tried | Billing, Revenue recovery, Retries | Three weeks at most, so that it is settled before the next invoice of a plan paid by the month |
+| Disputed payments | On the first page, Manage disputed payments | "Cancel the subscription immediately without prorating". Otherwise a customer who took the money back through the bank goes on being charged |
+| Which invoices decide the state of a subscription | `dashboard.stripe.com/settings/billing/subscriptions` | "Most recent invoice", as it comes. With "All invoices" unpaid extra emails would put a whole plan in arrears |
+| One subscription for each customer | `dashboard.stripe.com/settings/checkout`, Subscriptions | On, as a second lock behind ours |
+| The hour an invoice stays a draft | `dashboard.stripe.com/settings/billing/invoice` | One hour, as it comes. A report waits ten minutes |
+| Receipts | Settings, Business, Customer emails (`dashboard.stripe.com/settings/emails`) | "Successful payments" and "Refunds" on. The receipt carries the invoice as a PDF and goes to the billing email, which is what the Billing tab promises. Stripe sends none in a sandbox, and none before Public details has "Legal business name", "Customer support address", "Customer support email" and "Privacy policy URL". With Managed Payments they come from Stripe, whatever is chosen here |
+| Other mail to customers | On the first page, Email notifications and customer management | "Send emails about expiring cards" on, since nothing of ours warns of one. Off: failed payments, upcoming renewals and finalized invoices. Our own letters cover those, a renewal ahead only for a plan paid by the year, and a customer would hear twice |
+
+**What Stripe asks of the site.** Stripe reads the website of an account and asks for what it misses
+there (`https://docs.stripe.com/get-started/checklist/website`, read on 2026-12-31). So these stay
+when a page changes:
+
+| It looks for | Where the site says it |
+| --- | --- |
+| What is sold and what it costs, the currency in words | The pricing page and the terms ("Prices are in US dollars, before tax") |
+| A way to reach the team that is more than a form | The support address: in an answer of the contact page and of the support page, on the pricing page, in the terms, and under the form once the API has said it |
+| How a plan is cancelled and when money is paid back | The pricing page (`homepage.pricing.cancelA`) and the terms (`plansCancel`, `plansRefund`) |
+| Privacy, and that a card is safe | The privacy page, and "Your card is entered on Stripe's page" on the pricing page and in the terms |
+
+The rule on refunds was written on 2026-12-31 without the owner's word, and it is theirs to change: the
+rest of a period is not paid back, a mistaken charge is, and so is what the law of somebody's country
+gives them. Nothing here pays money back by itself. Somebody does that at Stripe, and the plan goes on
+until it is cancelled as well.
+
+A webhook secret that was shown somewhere is replaced in Stripe's dashboard, on the endpoint ("Roll
+secret"). It goes into envless and to the Worker (`bun run secrets:push`), and messages signed with
+the old one are refused with 401 and sent again until it is there. For the time Stripe lets both live
+it signs with both, and either is taken.
+
+**On `localhost`.** Local development runs on production's data, so a sandbox key must never be the
+`local` value of `STRIPE_SECRET_KEY`: a test payment would put a real workspace on a paid plan. While
+the `local` values are empty a plan is shown there and cannot be bought.
+
+**The rehearsal.** `bun run billing:rehearse` in `apps/api` plays the life of a plan in a Stripe
+sandbox, with the code that runs in production and Stripe's test clocks, and says what Stripe does
+differently from what is expected here. It reads the sandbox's secret key from `STRIPE_REHEARSAL_KEY`,
+a `local` value of envless that nothing else reads, and refuses any key that is not a sandbox's. It
+touches no workspace and needs no webhook. A part can be played alone by its name
+(`bun run billing:rehearse "a larger plan"`), and a name it does not know is answered with the list. It
+has sixteen parts (`stripeRehearsalActs` in `testing/stripe-rehearsal.ts`):
+
+- A larger plan, a smaller plan, a plan by the year with its extra emails, and from the month to the
+  year and back.
+- A renewal nobody pays, a refused card, a plan left unpaid, a plan left with a bill for extra emails
+  and a last bill that is refused.
+- A cancelled plan, a cancelled year that is kept after all, and one choice after another.
+- A report that is sent twice, and one that is late.
+- A plan bought twice, and a discount that has to stay.
+
+It also opens every checkout page, in each way to deal with tax, and reads the events Stripe made
+meanwhile. `billing-rehearsal.test.ts` plays the same parts on the stand-in, so what differs in the
+sandbox is a mistake of the stand-in, and of the code that relied on it. Run it before payments are
+switched on, after raising the version of Stripe's library, and after a change to how a plan is
+bought, moved or read. Three things it cannot play: tax on a planned move, which needs Stripe Tax set
+up, a cancellation on Stripe's page while a move is planned, and disputes, which Stripe leaves out of
+its test clocks.
+
+**What ran against Stripe itself.** On 2026-12-31 every part was played in a sandbox that Stripe's
+command line makes without an account (`https://docs.stripe.com/cli/sandbox`), as far as one goes there:
+until somebody claims it, it has no meters and no test clocks. So the renewals were waited for, and no
+extra email was billed. As expected were buying a plan, a larger one and a year in place of months,
+their price in the preview and on the invoice, a smaller one that starts at the renewal, a cancellation,
+one choice after another, a refused card, a refused renewal and the card that settles it, a plan left
+unpaid, a discount, two plans for one customer, every checkout page without tax and with Managed
+Payments, and ten of the fourteen kinds of events. Two things were not, and were put right here and in
+the stand-in:
+
+- Stripe takes no date for a move that starts a new period (`proration_date` beside
+  `billing_cycle_anchor: now`), which its documentation does not say. Every larger plan would have been
+  refused. The preview was tied to the move by that date, and is now by the amount (`amount_changed`).
+- The last invoice of a plan that is over stays a draft for an hour, like that of a renewal.
+
+**What is tested, and against what.** The tests run Stripe's library against `fakeStripe`
+(`testing/fake-stripe*.ts`), which keeps customers, subscriptions, schedules, meters and invoices as
+Stripe's documentation says they behave, with a clock the tests turn. Every request the tests make was
+checked on 2026-12-31 against the description of its API that Stripe publishes. What the documentation
+leaves open is a guess until the rehearsal has run with meters: whether a report sent a moment before a
+move is on its invoice, in which state a subscription is once the invoice of its extra emails was
+parked, and whether the last invoice of a cancelled plan is collected by itself or has to be switched
+on.
+
+| Test | What it holds |
+| --- | --- |
+| `dashboard-billing-stripe.test.ts` | The port: checkout in each way to deal with tax, the billing page, invoices, signatures, and every state of a subscription |
+| `dashboard-billing-moves.test.ts` | Previews and moves: larger, smaller, by the year, called off, cancelled, a discount that stays, a refused card, a lost answer, a move that fails half way, a button pressed twice, a plan on hold that is left, a key refused |
+| `dashboard-billing-safety.test.ts` | One plan and no second one, what is left unpaid, the last bill of a plan that is over, what somebody sold by hand, another workspace made by its payment, what a workspace falls to when its plan ends, a new card, a new billing email, closing a workspace, events that change nothing, and the price of extra emails beside the plan |
+| `dashboard-extra-emails.test.ts` | Extra emails from the sending to the invoice, on both stores: many at once, refused ones, ones given back later, scheduled ones, a month that turns, a service that is down, a report that comes late or is not taken, and those nobody pays for |
+| `dashboard-billing-readings.test.ts` | How each answer of Stripe is read, one row for each: what a subscription and its open bills say of a plan, when a plan ends and another starts, what a move asks for, what is still owed of a bill, what a bill is called, what a refusal means, and what each change does to a workspace |
+| `dashboard-billing-lives.test.ts` | Two hundred made-up lives of a plan, each from a fixed seed: bought, moved, cancelled, refused and given up on, with Stripe down for a while and its events late, twice and in any order. After each step the workspace has to say what Stripe holds, and at the end every extra email has to be on one bill. `LIVES=5000` plays more of them |
+| `dashboard-billing.test.ts` | The methods with a port of their own, and what an event does to a workspace |
+| `billing-sync.test.ts` | What the script finds, makes and leaves alone, and the way of the webhook's signing secret into envless |
+| `billing-rehearsal.test.ts` | The parts of the rehearsal, on the stand-in |
+| `dashboard-billing-screens.test.ts` | The words of the dialog, the plans and the notices for each case |
+| `dashboard-billing-workerd.test.ts` | The library inside workerd, where the API runs |
+| `dashboard-payment-ids-migration.test.ts` | The migration that takes off the ids of customers Stripe did not make |
+| `admin-activity.test.ts` | What the admin reads of Stripe, a customer somebody deleted there included, and the billing email it changes there |
+| `dashboard-plans.test.ts` | The numbers of the plans, which one costs least, the limits, the month, where sending stops and what lets it go on, and what is left of a limit when the copy of the workspace at hand is an older one |
+
+**What the log says.** What needs a person is logged under a name of its own:
+
+| Event | What happened | What to do |
+| --- | --- | --- |
+| `billing_paid_twice` | Two plans were paid for one workspace, and the younger was ended | Refund its invoice in Stripe's dashboard, or leave the money on the customer's balance |
+| `billing_workspace_gone` | A plan is paid for a workspace that does not exist. With `billing_order_orphaned` before it, whoever ordered that workspace has deleted their account | Cancel the subscription there and refund it |
+| `billing_customer_kept` | Somebody left with something to pay, or with a subscription that was sold by hand: the line names the invoices and the subscriptions | Collect each invoice or mark it as uncollectible, and end the subscription if it is over. A draft that came to nothing needs nothing |
+| `billing_credit_dropped` | A workspace closed with money left over on its account at Stripe | Nothing, or refund it if they ask |
+| `billing_draft_left` | A plan was cancelled at Stripe in the hour after a renewal, and the draft bills the month nobody will use | Finalize the draft and void it, since Stripe deletes no draft of a subscription. One that bills extra emails too gets a credit note for the plan in place of that. Left alone it is never charged |
+| `billing_plan_not_taken_off` | Stripe turned down the credit note for a month nobody used, so the open invoice still has it | Write the credit note by hand |
+| `billing_invoice_still_open` | A new card was refused as well | Nothing: the customer sees the invoice as open, and Stripe goes on trying |
+| `billing_invoice_stuck` | Stripe cannot finish an invoice, mostly because the customer's address is not enough to work out the tax | Put the address right on the customer and finish the invoice |
+| `billing_move_lost` | A change of plan failed half way and could not be put back | Compare the subscription with what the event names |
+| `billing_plan_unknown` | A subscription of ours has a price the object does not know | Look at the product it is on |
+| `billing_extra_price_missing` | Stripe has no price for the extra emails of a plan | `bun run billing:sync` |
+| `extra_emails_lost` | A report was given up after 34 days, or turned down while a workspace was closing, so those emails are on no bill | Nothing, or an invoice by hand |
+| `extra_emails_told_late` | A report arrived after the invoice it belonged on. While the plan goes on they are on the next one, and after its end on none | Nothing, or an invoice by hand |
+| `billing_notice_failed`, `usage_notice_failed`, `renewal_notice_failed` | A letter about a plan or a limit could not be queued. The plan and the count are right all the same | Look at the error in the line |
+| `billing_refused` | Stripe turned a call down or did not answer it. The line has the code, the field and the id of the request | One alone is nothing. The same one over and over is a wrong key or a wrong setting: look the request up under Developers, Logs at Stripe |
+
+**What it does not do**, so that nobody looks for it:
+
+- **An event that never arrives is not made up for by itself.** Stripe sends one again for three days.
+  After a longer failure `bun run billing:sync` says that events have not arrived, and they are sent
+  again from Stripe's dashboard (Webhooks, the endpoint). The next event about the same subscription
+  puts everything right too, since each one is only a reason to look.
+- **A card whose bank asks for a confirmation at every payment cannot buy a larger plan** in the
+  dashboard: the charge is refused and the plan stays (`payment_refused`). The first checkout is on
+  Stripe's page, where the bank can ask. A person with such a card cancels and buys the larger plan at
+  the end of the period.
+- **An outage of ours holds invoices back.** Stripe finishes a draft an hour after our webhook answered
+  `invoice.created`, and when no answer comes it holds every invoice for up to 72 hours. They go out
+  after that, or an hour after the answer.
+- **An email scheduled on a paid plan still goes out after that plan ended.** It counts on the plan of
+  its day, and where that one is full it is counted nowhere.
+- **With Managed Payments a customer pays in the currency of their country**, at a rate that costs them
+  2 to 4% more, and this cannot be switched off there. In the other two ways every price is in dollars.
 
 ### Emails about a plan and its limits
 
@@ -7991,7 +8278,7 @@ turned off, the marks and the seven days were not his words.
 
 | Letter (`DASHBOARD_NOTICE_KINDS`) | Sent when | To | Turned off by |
 | --- | --- | --- | --- |
-| `plan_started` | A workspace on no paid plan gets one | The owner and the billing address | Plan updates |
+| `plan_started` | A workspace on no paid plan gets one | The owner and the billing email | Plan updates |
 | `workspace_ready` | A payment made a workspace that was ordered (More workspaces) | The same | Never |
 | `plan_changed` | The paid plan or its period (month, year) changes | The same | Plan updates |
 | `plan_renewed` | The day a plan is paid until moves on by more than a day | The same | Plan updates |
@@ -8000,7 +8287,9 @@ turned off, the marks and the seven days were not his words.
 | `plan_kept` | That cancellation is undone | The same | Never |
 | `payment_failed` | A renewal could not be taken (`past_due`) | The same | Never |
 | `payment_recovered` | A plan that was on hold is paid again | The same | Plan updates |
-| `plan_ended` | A subscription is over | The same | Never |
+| `extra_unpaid` | An invoice for extra emails alone could not be charged: that of a month on a plan paid by the year, and then sending stops at the plan's number, or the last one of a plan that is over (Billing, Extra emails) | The same | Never |
+| `extra_paid` | It is paid, and sending goes on past the number again or a plan can be bought | The same | Plan updates |
+| `plan_ended` | A subscription is over. When its last extra emails were refused in the same moment, this letter says so and no second one goes | The same | Never |
 | `access_ended` | A subscription is over | Each teammate who was removed, not people only invited | Never |
 | `usage_near` | A month's emails of one kind pass four fifths of the plan | The owner and the admins | Close to a limit |
 | `usage_reached` | They reach the whole number | The owner and the admins | Never |
@@ -8010,31 +8299,35 @@ turned off, the marks and the seven days were not his words.
 | `seats_reached` | An invitation takes the last seat the plan includes | The owner and the admins | Never |
 | `invitation_withdrawn` | An invitation still open is withdrawn | The invited address | Never |
 
-- **The letters** are `DASHBOARD_NOTICE_LETTERS` in `constants/dashboard-notices.ts`, eighteen
+- **The letters** are `DASHBOARD_NOTICE_LETTERS` in `constants/dashboard-notices.ts`, twenty
   `DashboardSystemLetter`s with slots, drawn by `systemLetterBody` like the sign-in code and the
   invitation (The product's own mail). Each has a sample, so `bun run mail:previews` writes its
   preview and the Brand page of the catalog shows it in both themes. What differs from case to
   case is a sentence in a slot, and those sentences are constants of the same file: what happens
-  to the workspace (back to free, or locked), how many teammates went, when sending opens again
-  after a limit, and which plan includes more.
+  to the workspace (back to free, or locked), how many teammates went, what follows a limit (when
+  sending opens again, or what every 1,000 emails more cost), and which plan includes more.
 - **What happened to a plan** is worked out where the plan is changed. `changeBilling`
   (`lib/dashboard/billing.ts`, what `applyBillingChange` answers `true` or `false` from) compares
-  the plan before with the event and answers a `DashboardBillingOutcome` with one of eight events
+  the plan before with the event and answers a `DashboardBillingOutcome` with one of ten events
   (`DASHBOARD_BILLING_EVENTS`): started, changed, renewed, cancelled, kept, failed, recovered,
-  ended. The same event twice changes nothing the second time, so it sends nothing. For the three
+  owed, settled, ended. Owed and settled are told after the end of a plan too. The same event twice
+  changes nothing the second time, so it sends nothing. For the three
   it could not otherwise see, the plan of a workspace row now also holds `cancelsAt` (the day a
   cancelled plan ends) and `held` (the paid plan that is on hold while a payment is retried).
-  Since 2026-12-22 it holds `next` too, the plan it moves to at the renewal, and the API shows all
-  three (Billing). A move that is only planned sends no letter. The reader in
-  `lib/dashboard/billing-polar.ts` gives a change its marks: `cancels` (the event
-  `subscription.canceled` or `uncanceled`, or the field `cancel_at_period_end` when the payload has
-  it), `overdue` (the status `past_due`) and `next` (the field `pending_update`).
+  Since 2026-12-22 it holds `next` too, the plan it moves to at the renewal, and since 2026-12-30
+  `owes`, and the API shows all of them (Billing). A move that is only planned sends no letter. The
+  reader (`stripeChangeOf` in `lib/dashboard/stripe-subscription.ts`) gives a change its marks from
+  the subscription as it is at Stripe: `cancelsAt`, `overdue` (the plan itself is not paid), `owes`
+  (only extra emails are not) and `next` (the phase of its schedule that comes next). A plan counts
+  as renewed once the renewal is paid, not when its new period begins.
 - **Close to a limit** is noticed where emails are counted. `settleEmails` hands what was really
   sent to `usageNoticed`, which queues `usage_near` the moment a kind of email passes four fifths of
   the plan's number for the month (`DASHBOARD_NOTICE_NEAR_SHARE`) and `usage_reached` when it
   reaches all of it. Two kinds are told about, the emails an app sends and the ones sent to
   audiences (`DASHBOARD_NOTICE_WHAT`). Received mail is not, since nothing happens
-  to it past the number. Where plans are sold, the letter names the next plan with more of that
+  to it past the number. The letter says what follows the number: sending stops until a day, or
+  goes on and every 1,000 emails more cost what the plan says (`usageNextOf`). Where plans are sold,
+  it names the next plan with more of that
   kind and its number, and on the largest it says to reply for an Enterprise plan (`noticeRoomier`).
   A failure to queue never fails the count.
 - **Contacts, domains and seats** are noticed where they are added (`lib/dashboard/limit-notices.ts`).
@@ -8059,7 +8352,7 @@ turned off, the marks and the seven days were not his words.
   that day (`DASHBOARD_NOTICE_RENEWAL_AHEAD_MS`), dated the day it comes due so that the 40 days
   of tidying count from then, under an id made from the workspace and the date. When it comes
   due, `sendDueNotices` looks at the plan again: still paid by the year, the same date, not
-  cancelled, still ahead. Then it queues `renewal_ahead` for the owner and the billing address,
+  cancelled, still ahead. Then it queues `renewal_ahead` for the owner and the billing email,
   with the price of a year from `DASHBOARD_PLANS` and a link to Billing, and the letters go with
   the next run of the job. When a smaller plan waits for that day (`next`), the letter says that the
   plan changes to it and what that plan costs. A plan paid by the month gets none. A date that moves
@@ -8077,12 +8370,12 @@ turned off, the marks and the seven days were not his words.
 - **Turning them off.** A person turns off, for one workspace, the letters that ask nothing of
   them, on the profile page under Letters: `usage` (Close to a limit) silences `usage_near` and
   `contacts_near`, and `billing` (Plan updates) silences `plan_started`, `plan_changed`,
-  `plan_renewed`, `payment_recovered` and `renewal_ahead`. `DASHBOARD_NOTICE_SWITCHED` maps each
+  `plan_renewed`, `payment_recovered`, `extra_paid` and `renewal_ahead`. `DASHBOARD_NOTICE_SWITCHED` maps each
   letter to its switch, and a letter it does not name is always sent: those that ask for
   something or say that access changed. The switches are `notices` on the person's member row
   (`DashboardMemberNotices`), both on for a new row, and migration `0045_member_notices.sql`
   turned them on for every row that was there before. `noticed` drops each address whose member
-  row in that workspace has the switch off, so the billing address goes quiet too when it is the
+  row in that workspace has the switch off, so the billing email goes quiet too when it is the
   address of someone who turned the letters off, while an address that belongs to nobody in the
   workspace (a bookkeeper's) still gets them. `members.inspect` and `members.edit` (`GET` and
   `PATCH /v1/members/me/notices`, `lib/dashboard/member-notices.ts`) read and change them. They
@@ -8335,7 +8628,9 @@ two lines that say so and lead to the support address or, without one, to the is
 repository). `?topic=<topic>` in the address picks a topic and brings the form into view
 (`siteContactPath`): the Report button of the security page and one card of the contact page ask
 for `security`, another card for `sales`. The address under the form is the one `GET` reports,
-never one written in the code, so a server of one's own shows its own.
+never one written in the code, so a server of one's own shows its own. An answer on each of the two
+pages names `PRODUCT_SUPPORT_EMAIL` as well, so that the address is in the built page
+(Billing, What Stripe asks of the site).
 
 **Before a message can arrive.** `NEXTMAIL_API_KEY`, `MAIL_FROM` and `SUPPORT_EMAIL` have to
 hold a value, and the support address needs a mailbox. Production holds all three, and
@@ -8486,9 +8781,10 @@ const email = await opensend.emails.get(sent.id)
   (`workspace.inspect`, `workspace.edit`), changing or deleting one's account (`account.update`,
   `account.edit`, `account.verify`, `account.remove`), the invitations sent to a person
   (`account.inspect`, `account.join`, `account.decline`), finishing a DNS connection
-  (`domains.claim`), the settings of a server of one's own, the
+  (`domains.claim`), the settings of a server of one's own, moving to another plan
+  (`billing.inspect`, `billing.edit`), the
   letters a person gets from a workspace (`members.inspect`, `members.edit`) and the four methods
-  of the assistant's kept chats, 19 in all (`dashboardSdkMethods()`). Their pages in the docs show no SDK
+  of the assistant's kept chats, 21 in all (`dashboardSdkMethods()`). Their pages in the docs show no SDK
   call. `ask.send` stays.
 - **Calls.** `opensend.<namespace>.<call>(input, options?)`, `(id, input, options?)` for a
   method whose path has an id (the input optional when none of its other fields is needed), and
@@ -8713,6 +9009,8 @@ On 2026-12-13 the SDK went to 1.4.0 and the CLI to 1.2.0, both from `f30dfc102`
 (`sdk-v1.4.0`, `cli-v1.2.0`). With the inboxes the SDK went to 1.8.0 and the CLI to 1.6.0 on
 2026-12-29, both from `86746ff0`, at the owner's word, and so did the SDKs in the seven other languages.
 Every version between has its day in the changelog. The Registry lists the CLI's 1.6.0 since that day.
+The SDK's 1.9.0 and the CLI's 1.7.0 carry the extra emails and the billing on Stripe of 2026-12-31. They
+are in the code and wait for a release.
 npm made a
 placeholder version `0.0.0-stage` for each new package (Releasing, below). Their workspace
 manifests stay private, and what npm gets is built
@@ -8828,13 +9126,15 @@ serves is the one the owner signed, and a program compiled against Central's cop
   crate is the slug (`PRODUCT_CRATE`, `opensend`), with its version in `Cargo.toml`, which a
   test holds equal to `SDK_RUST_VERSION`. Each has a
   version of its own, like the CLI
-  (`SDK_PYTHON_VERSION`, 1.4.0, held equal to `pyproject.toml`; `SDK_RUBY_VERSION`, 1.3.0,
-  written into `version.rb`, which the gemspec reads; `SDK_GO_VERSION`, 1.4.0, written into
+  (`SDK_PYTHON_VERSION`, 1.5.0, held equal to `pyproject.toml`; `SDK_RUBY_VERSION`, 1.3.0,
+  written into `version.rb`, which the gemspec reads; `SDK_GO_VERSION`, 1.5.0, written into
   `constants.go` as `Version`, since a Go module has no version but its tag; `SDK_PHP_VERSION`,
   1.3.0, written into `Constants.php` as `VERSION`, since Packagist takes a version from its
-  tag too; .NET, Rust and Java at 1.3.0). These went out on 2026-12-29 with the inboxes, and they
+  tag too; .NET, Rust and Java at 1.3.0). Python and Go are at 1.5.0 since 2026-12-31, because the
+  descriptions their types carry changed with the extra emails, and wait for a release. What the
+  registries serve went out on 2026-12-29 with the inboxes, Python and Go at 1.4.0, and they
   keep their connections (Connections that stay open, below; Java's did before). The version before
-  each of them carries the plans of 2026-12-22 and went out on 2026-12-23. Each has a changelog
+  each of those carries the plans of 2026-12-22 and went out on 2026-12-23. Each has a changelog
   track of its own (The changelog).
 - **Python.** `sdks/python`: `src/<module>/` holds a hand-written core (`_client.py`,
   `_connections.py`, `_errors.py`, `_webhooks.py`) and four generated files: `types.py` (a `TypedDict` for the input
@@ -9830,7 +10130,7 @@ API key made for it.
 The public documentation is served by the web app under `/docs`. It is developer documentation and
 nothing else: 69 pages of prose, of which 38 are quickstarts and six are guides for coming from another
 service, a page for each of the 31 API resources and a page for each of
-the 180 methods (`bun run docs:reference` prints the last two counts). The owner asked for that shape on 2026-11-27, after an earlier version that sat
+the 182 methods (`bun run docs:reference` prints the last two counts). The owner asked for that shape on 2026-11-27, after an earlier version that sat
 inside the marketing frame with a flat list of links ("no search no structure").
 
 Four route modules in `packages/app/app/docs` draw the pages inside `DocsFrame`, which the fifth,
@@ -9974,7 +10274,7 @@ and its bar, fields and notes come from `docsFacePieces`, `docsFieldSections` an
 - Under the bar, a Same method row (`DocsSameMethod`) names the method in every other view it
   has, each as its line (`docsFaceLine`), linked to that view (`docsOtherFaces`). The open view
   is not listed, and a method with no other view has no row.
-- A method without a tool has no MCP view and no CLI view, and the 19 that only a signed-in
+- A method without a tool has no MCP view and no CLI view, and the 21 that only a signed-in
   person may call have no SDK view: the switch and the Same method row leave them out, the tabs
   do not list them, and their addresses show the missing page (`docsFaceMethods`). A resource
   with no tool at all, as the assistant (`ask`), has neither page.
@@ -10045,7 +10345,9 @@ Where each part comes from:
   world (`src/testing/docs-world.ts`): the demo seed, a fixed clock, ids that count up, the
   stand-in platform, and stand-ins for payments and the model. The answer printed is the answer
   that came back. A sample that is refused stops the build, so a sample always names a row that
-  exists.
+  exists. The methods about a plan run in a workspace that pays for Pro and is past its number
+  (`DASHBOARD_DOCS_PAYING_CALLS`), and `workspace.get` runs a second time on a server of one's own
+  (`DASHBOARD_DOCS_HOSTED_CALLS`), for the page on hosting it, in `docs-samples/hosted.generated.ts`.
 - **Webhook payloads** are what the real code posted when the world sent, scheduled, canceled and
   received mail and the stand-in platform reported each status.
 - **Snippets in the guides** are files in `apps/api/test/docs`. The TypeScript ones are compiled
@@ -11284,20 +11586,20 @@ What `bun run deploy` does in `apps/api`, in order, each step stopping the rest 
 2026-12-12 no push deployed the API: Cloudflare refused every upload at step 5 with
 `Uncaught TypeError: ZodMiniLiteral is not a constructor`, while every test passed and
 `wrangler dev` started on the owner's Mac. The cause is in the bundle esbuild writes, in every
-version up to 0.28.2. The Polar SDK is imported only when billing runs, so esbuild wraps the
-modules it reaches in lazy initialisers, and with the lockfile Polar shares zod 4.6.7 with the
-AI SDK. The AI SDK imports `zod/v4/mini`, a side-effect-free file that only re-exports, and
-esbuild drops the call that would initialise what it re-exports, so the AI SDK builds a schema
-at its top level before zod's mini schemas exist. Polar reaches the same files through
+version up to 0.28.2. The payment library of that time was imported only when billing ran, so
+esbuild wrapped the modules it reached in lazy initialisers, and with the lockfile it shared zod
+4.6.7 with the AI SDK. The AI SDK imports `zod/v4/mini`, a side-effect-free file that only re-exports,
+and esbuild drops the call that would initialise what it re-exports, so the AI SDK built a schema
+at its top level before zod's mini schemas existed. The payment library reached the same files through
 `zod/v4-mini`, whose initialiser esbuild keeps. `"alias": { "zod/v4/mini": "zod/v4-mini" }`
 sends the AI SDK through that path too. A Mac whose `node_modules` is older than the lockfile
-gave Polar zod 4.1.1 instead, which is why it never failed there: run `bun install` to match the
+gave that library zod 4.1.1 instead, which is why it never failed there: run `bun install` to match the
 build. Checked on 2026-12-12 on a fresh clone with `bun install --frozen-lockfile`: without the
 alias the Worker fails to start under `wrangler dev`, with it it starts and answers 1.3.0. Bun's
 bundler drops the same initialiser, so the server of one's own bundles with the same alias since
 that day (On a server of one's own, The package), and a test in `apps/server` holds the two equal.
-Since 2026-12-13 the Polar SDK (1.6) brings no zod of its own, so it no longer leads to those
-files. Since 2026-12-23 the AI SDK is loaded on demand itself, by the first question or AI step, so
+That library is gone, and Stripe's, which took its place on 2026-12-30, brings no zod. Since
+2026-12-23 the AI SDK is loaded on demand itself, by the first question or AI step, so
 a cold start no longer reads it. The alias stays: what is loaded on demand changes with an upgrade,
 and the start check below only says so after the fact.
 
@@ -11639,11 +11941,8 @@ for everyone, with no banner.
   page a signed-out person passes through on the way (`analyticsHeld`). They wait until the
   visitor moves on
   to another page, so no tool ever sees those addresses. A new page of that kind goes on the list
-  (AGENTS.md). One token cannot be held that way, because it lands on a page of the dashboard:
-  Polar adds `customer_session_token` to the address it sends a person back to after paying, and it
-  opens their billing portal. Since 2026-12-23 the first line of the script in the page head
-  (`DASHBOARD_BOOT_TOKEN_DROPPED`) takes it out of the address before anything else runs, the visit
-  beacon included. Nothing of ours reads it.
+  (AGENTS.md). Coming back from a payment needs no place on it: Stripe sends a person to the very
+  address it was given and adds nothing to it.
 - **What the choice costs.** Since 2025-10-31 Clarity needs a consent signal for visitors from
   the EEA, the UK and Switzerland. None is sent, because none was given, so Clarity sets no
   cookie for them, gives each page view an ID of its own, and their sessions do not join up.
@@ -11845,13 +12144,14 @@ Every step is done:
    is owned by the account, and the API answers it `Invalid token`, as Cloudflare's reference
    says it will.
 4. **Done: the other services have the addresses.** The callbacks of Google and GitHub are under
-   `https://api.opensend.sh`, Polar's webhook points at `https://api.opensend.sh/webhooks/polar`,
-   and the Turnstile widget is made for `opensend.sh`. Since 2026-12-13 production sends through
+   `https://api.opensend.sh`, and the Turnstile widget is made for `opensend.sh`. Since 2026-12-13
+   production sends through
    a workspace of the platform named OpenSend, whose webhook posts to
    `https://api.opensend.sh/webhooks/nextmail`, and its test delivery succeeded.
-5. **Done on 2026-12-06: the services.** Every `prod` value of `server` is set: the platform key
+5. **Done on 2026-12-06, but for payments: the services.** Every `prod` value of `server` is set
+   except those of Stripe (Billing says what is left): the platform key
    with `MAIL_FROM` (emailed sign-in codes and the product's own mail), Google and GitHub, the
-   two Turnstile keys, the Polar values (Billing: Polar has not approved the account yet) and
+   two Turnstile keys and
    `OPEN_ROUTER_API_KEY`. A value changed later reaches the Worker with the next deploy or with
    `bun run secrets:push` in `apps/api`.
 6. **Done on 2026-12-12: the public repository.** The site's GitHub links and star count read
@@ -11864,7 +12164,7 @@ signed-in marker is set for `COOKIE_DOMAIN`, so that the site and the app can re
 set (Signing in, The home address and a signed-in visitor).
 
 The Worker imports tRPC, Hono, zod, Better Auth and the infrastructure SDK, and loads the AI SDK
-(`ai`, through `lib/dashboard/ask-sdk.ts`), the OpenRouter provider and the Polar SDK only when
+(`ai`, through `lib/dashboard/ask-sdk.ts`), the OpenRouter provider and Stripe's library only when
 they are used.
 
 Everyone else runs the product on a server of their own, which is the next part.
@@ -11885,7 +12185,7 @@ What was prepared that day:
   the files on disk, and again that evening at `330ea1912`: every tracked file of the tree, and
   the 58 commits of `main` without the `*.generated.*` files, whose very long lines make it crawl
   for many minutes. Those files' every version was searched instead for the shapes our real
-  secrets take (platform and product keys, `whsec_`, OpenRouter, GitHub, Polar, Google, AWS, npm,
+  secrets take (platform and product keys, `whsec_`, OpenRouter, GitHub, payments, Google, AWS, npm,
   Turnstile, Cloudflare and private keys), and holds only two `whsec_` values, both made by the
   docs' world in memory (`docs-world.ts`). Every finding is a test value (the tests' shared
   secret `a-secret-that-is-long-enough-for-tests-...` and the sample idempotency key
@@ -12240,8 +12540,10 @@ longer writes `SERVER_SIGN_UPS` into the file for that reason.
 server's settings, and no limit on what is not named. A changed limit holds for every workspace
 at once, the ones that exist already included (What the plan allows). The Server tab offers the
 five limits that stop something (`DASHBOARD_SERVER_LIMIT_IDS`): `transactional`, `marketing`,
-`contacts`, `domains` and `members`. `received`, `requests` and `storage` can still be given a
-number in `SERVER_PLAN_LIMITS`, where they are only shown.
+`contacts`, `domains` and `members`. `storage`, in bytes, stops something too and has no field there:
+`SERVER_PLAN_LIMITS` sets it, and past it uploads are refused (`storage_full`) and the files and texts
+of mail that arrives are not kept. `received` and `requests` can be given a number in the same place,
+where they are only shown.
 
 **Sending.** There are three ways, and the owner of the server chooses between them in the
 dashboard, on the setup page or on the Server tab (`DashboardServerSending`): the platform with
@@ -13244,46 +13546,21 @@ upgrade has to know:
   upgrade. On 2026-12-13 it was run inside workerd with a local D1 database and every
   migration, not only under Bun: a sign-in by code, a wrong and a repeated code, five at once,
   both limits and a sign-out.
-- `hono` is at 5.0.2, `jose` at 6.3.1 and `@polar-sh/sdk` at 1.6.0 since 2026-12-13, from
-  4.13.23, 5.10.0 and 0.49.0, and the Polar SDK at 1.7.0 since 2026-12-17, which changed nothing
-  the product calls. What moved with them, for the next upgrade. Hono 5 has no
+- `hono` is at 5.0.2 and `jose` at 6.3.1 since 2026-12-13, from 4.13.23 and 5.10.0. What moved
+  with them, for the next upgrade. Hono 5 has no
   `c.req.routePath`: the admin's log lines read the pattern of the route with `routePath(c)`
   from `hono/route`. Its `c.req.query()` says that a name may be missing, and
   `DashboardResendRequest.query` says the same. It is ESM only. Jose 6 has no `KeyLike`: a key
-  is a `CryptoKey`. The Polar SDK is a new one. Its client is `createPolar` from a dated
-  entry, `@polar-sh/sdk/2026-10`, and it sends that date as the `Polar-Version` header
-  (`POLAR_API_VERSION` in `constants/polar.ts`). The admin's own reads of Polar send the same
-  header since that day: before, they sent none and followed whichever version was current.
-  Every field is written as the API writes it (`external_customer_id`, `return_url`,
-  `invoice_number`), a list answers with `items`, a time is text, and `timeout` is in seconds.
-  The SDK also has a queue that sends usage events in the background, which a Worker cannot
-  wait for, so the client is made with `eventQueue: null` and `events.ingest` sends at once.
-  It brings no zod of its own any more, and the API Worker's bundle got about an eighth
-  smaller (4.96 MB to 4.35 MB minified by Bun's bundler, which is close to the build's).
-  `test/dashboard-billing-polar.test.ts` runs the real SDK against a fake network, which no
-  test did before: the checkout, the portal, the invoices, the usage reports, the dated
-  header and what a failure becomes. `test/dashboard-billing-workerd.test.ts` runs the same
-  calls inside workerd, bundled, since the SDK is loaded on demand and the start check never
-  reaches it.
-  `scripts/billing-sync.ts` moved with it and was typechecked, not run: it needs the Polar
-  token.
-- **Polar removes a dated version of its API.** It keeps three at a time, one in development,
-  the current one and a deprecated one, and moves them in the first week of January, April,
-  July and October: the deprecated one is removed and answers 404 from then on, which the
-  product shows as billing that cannot be reached. 2026-10 is the current one on 2026-12-13,
-  becomes the deprecated one at the next move and is removed at the one after, around the
-  first week of April 2027. Before that, move the entry of the SDK and `POLAR_API_VERSION`
-  to the version that is current by then (2027-01 is in the SDK and still in development),
-  read what it changes, and run the test above, which holds the two to each other. A request
-  that names no version gets the current one, which becomes 2027-01 on 2027-01-11, so nothing
-  that calls Polar may leave the header out: the SDK, the admin's reads and
-  `scripts/billing-sync.ts` all send it.
-- **The webhook endpoint has a version of its own.** Polar sends each event in the shape of the
-  `api_version` set on the endpoint, not the client's. The one endpoint,
-  `https://api.opensend.sh/webhooks/polar`, is on 2026-10 (set on 2026-12-29, since one made in Polar's
-  dashboard started on 2026-04), and it moves
-  with `POLAR_API_VERSION`: `PATCH /v1/webhooks/endpoints/{id}` with `api_version`, which keeps
-  its secret and applies to events made after it.
+  is a `CryptoKey`.
+- `stripe` is at 23.4.0 since 2026-12-30 and has no dependency of its own. It fixes the version of
+  Stripe's API that every request asks for (`Stripe.API_VERSION`, `2026-12-16.endive`), so an upgrade
+  of the library moves the API with it: read the changes of the versions in between first.
+  `billing:sync` makes the webhook with the same version. Only the id of a subscription is read from
+  an event, so a webhook that stays on an older one keeps working. The client is made with
+  `createFetchHttpClient`, since a Worker has no `http` module, and with `telemetry: false`. Times are
+  in seconds, and an amount below a cent, as the price of one extra email, is a `Stripe.Decimal`. The
+  library is loaded on demand, so the start check never reaches it, and
+  `test/dashboard-billing-workerd.test.ts` runs its calls inside workerd, bundled.
 - `react-router` and `@react-router/dev` are at 8.5.4 and `vite` at 8.4.2 since 2026-12-13,
   from 7.18.7 and 6.3.5, and no page changed for it. Vite 8 reads the `paths` of a tsconfig by
   itself (`resolve.tsconfigPaths` in the three `vite.config.ts`), so `vite-tsconfig-paths` is

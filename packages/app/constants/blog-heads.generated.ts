@@ -205,7 +205,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "pricing",
       "ai-agents"
     ],
-    "words": 1265,
+    "words": 1288,
     "sources": [
       "https://resend.com/pricing",
       "https://modelcontextprotocol.io/"
@@ -226,7 +226,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "email-api",
       "self-hosting"
     ],
-    "words": 985,
+    "words": 980,
     "sources": [
       "https://github.com/opensendhq/opensend",
       "https://modelcontextprotocol.io/",
@@ -249,7 +249,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "pricing",
       "self-hosting"
     ],
-    "words": 1027,
+    "words": 1033,
     "sources": [
       "https://resend.com/pricing",
       "https://resend.com/docs/dashboard/inboxes/introduction",
@@ -313,7 +313,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
     "title": "Resend pricing, explained with real numbers",
     "description": "What Resend costs at each size, how its email and marketing prices add up, and what the same month costs on OpenSend.",
     "published": "2026-12-05",
-    "updated": "2026-12-22",
+    "updated": "2026-12-31",
     "author": "benjamin",
     "topics": [
       "comparisons",
@@ -322,7 +322,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
     "tags": [
       "pricing"
     ],
-    "words": 631,
+    "words": 669,
     "sources": [
       "https://resend.com/pricing"
     ]
@@ -332,7 +332,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
     "title": "What is Nextmail? The email platform under OpenSend",
     "description": "Nextmail is the email infrastructure OpenSend sends and receives through. What it does, how the two fit together and who pays whom.",
     "published": "2026-12-05",
-    "updated": "2026-12-17",
+    "updated": "2026-12-31",
     "author": "benjamin",
     "topics": [
       "explainers"
@@ -341,7 +341,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "deliverability",
       "self-hosting"
     ],
-    "words": 724,
+    "words": 729,
     "sources": [
       "https://nextmail.sh/features",
       "https://nextmail.sh/pricing"

@@ -17,6 +17,7 @@ import { changedRow } from '#api/lib/dashboard/changed-row'
 import { emailEventOf, recipientsOf } from '#api/lib/dashboard/email-shape'
 import { sentJoined } from '#api/lib/dashboard/inbox-join'
 import { countMetric } from '#api/lib/dashboard/metrics'
+import { lateCounted } from '#api/lib/dashboard/plan-usage'
 import { tellerFrom } from '#api/lib/dashboard/teller'
 import { emitWebhookEvent } from '#api/lib/dashboard/webhook-delivery'
 import type {
@@ -81,6 +82,11 @@ export const emailMoved = async (
     await afterwards(undefined, 'scheduled_joined', () =>
       sentJoined(tellerFrom(store, ports), stored),
     )
+    if (row.countsLater && !scheduledFailed(row, stored)) {
+      await afterwards(undefined, 'scheduled_counted', () =>
+        lateCounted(store, ports, row, recipientsOf(row)),
+      )
+    }
   }
   const metric = DASHBOARD_PLATFORM_EVENT_METRICS[move.type]
   if (counted && metric) {

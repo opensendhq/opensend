@@ -89,6 +89,7 @@ import { idempotent } from '#api/lib/dashboard/idempotency'
 import { sentJoined, sentJoinedMany } from '#api/lib/dashboard/inbox-join'
 import { joiningBy, threadIdOfEmail } from '#api/lib/dashboard/inbox-rows'
 import { retried } from '#api/lib/dashboard/retried'
+import { extraRateOf } from '#api/lib/dashboard/extra-emails'
 import { refuseOtherDomain } from '#api/lib/dashboard/sender'
 import { sentRowsKept } from '#api/lib/dashboard/sent-rows'
 import {
@@ -416,6 +417,7 @@ const handedOver = async (
   draft: DashboardEmailDraft,
   link: DashboardSendAhead['link'],
   joins: boolean,
+  countsLater: boolean,
 ): Promise<DashboardEmailRow> => {
   const { store, ports } = context
   const { letter } = draft
@@ -423,11 +425,14 @@ const handedOver = async (
   const ahead: DashboardSendAhead = draft.held
     ? {}
     : { link, letters: begun(withHostedImages(store, ports, [letter])) }
-  const taking = await takenFor(context, test ? 0 : recipientsOf(letter.email))
+  const taking = await takenFor(context, test || countsLater ? 0 : recipientsOf(letter.email))
   const { letter: sent, handed } = await whileTaken(store, ports, taking, () =>
     heldOrHandedOver(context, draft, ahead),
   )
-  const accepted = acceptedRow(sent.email, handed, ports.now())
+  const accepted = {
+    ...acceptedRow(sent.email, handed, ports.now()),
+    ...(countsLater ? { countsLater } : {}),
+  }
   const stored = await retried(ports, () => store.put(DASHBOARD_COLLECTIONS.EMAILS, accepted))
   await emailSettled(context, draft, stored, taking, joins)
   if (test) await sandboxSettling(context, [stored])
@@ -476,9 +481,9 @@ export const emailSent = async (
     const { workspace, draft } = await drafting
     const { email } = draft.letter
     const unsent = draft.unsent !== null
-    if (!unsent && email.mode === DASHBOARD_MODES.TEST) {
-      refuseWhenSandboxSpent(workspace, recipientsOf(email))
-    }
+    const test = email.mode === DASHBOARD_MODES.TEST
+    if (!unsent && test) refuseWhenSandboxSpent(workspace, recipientsOf(email))
+    const countsLater = !test && email.scheduledAt !== null && extraRateOf(workspace) !== null
     const stored = await withTextRoom(context, charactersOf(email), async () => {
       if (!unsent) {
         const { domain } = draft
@@ -490,7 +495,7 @@ export const emailSent = async (
             : domain,
           letter: { ...letter, ...(guard.dedupe ? { dedupe: guard.dedupe } : {}) },
         }
-        return handedOver(context, going, link, joins)
+        return handedOver(context, going, link, joins, countsLater)
       }
       await unsentKept(context, [email])
       return email
@@ -847,7 +852,7 @@ export const emailsSend = defineDashboardMethod({
   call: DASHBOARD_CALLS.SEND,
   title: 'Send email',
   description:
-    'Sends one email to up to fifty addresses, from an address on a verified domain of the workspace. Each address counts as one email of the month, and an email that would pass the limit of the plan is refused with `email_limit`. It takes cc, bcc, a reply address, headers, tags, attachments, a published template with its variables and a time to send at. With a topic it only goes to the addresses that get that topic, and it is kept as `failed` and not sent when nobody it is for does. With a topic and a time to send at, the topic is checked again when that time comes, and the email goes out up to a minute after it. With an idempotency key (the field, or the Idempotency-Key header) a repeat within a day answers with the first email. Sent with a test key, or to test addresses only, the email belongs to the sandbox: its `mode` is `test`, it reaches nobody and what happens to it is simulated. With a live key, an email to test addresses and real ones together is refused with `sandbox_mixed`.',
+    'Sends one email to up to fifty addresses, from an address on a verified domain of the workspace. Each address counts as one email of the month. Past the limit a paid plan charges for each, and any other refuses with `email_limit`. It takes cc, bcc, a reply address, headers, tags, attachments, a published template with its variables and a time to send at. With a topic it goes only to the addresses that get that topic, and is kept as `failed` when none does. With a time to send at as well, the topic is checked again then, and the email goes out up to a minute later. With an idempotency key (the field, or the Idempotency-Key header) a repeat within a day answers with the first email. Sent with a test key, or to test addresses only, the email belongs to the sandbox: its `mode` is `test`, it reaches nobody and what happens to it is simulated. With a live key, test addresses and real ones in one email are refused with `sandbox_mixed`.',
   ask: 'Email ada@example.com her receipt for November.',
   effect: DASHBOARD_EFFECTS.SEND,
   scope: DASHBOARD_SCOPES.EMAILS_SEND,
@@ -868,7 +873,7 @@ export const emailsBatch = defineDashboardMethod({
   call: DASHBOARD_CALLS.BATCH,
   title: 'Send emails in a batch',
   description:
-    'Sends up to a hundred emails in one request. Every email is checked first and one that is refused refuses the whole batch, unless `validation` is `permissive`: then the rest are sent and the refused one is listed with its reason. Either way, a malformed field in any email refuses the whole batch, and so does a batch that would pass the limit of the plan, with `email_limit`. After that each email is accepted or refused by itself, and the answer says which. An email on a topic that nobody it is for gets refuses nothing: it is kept as `failed`, and its entry says so with the code `topic_opted_out`.',
+    'Sends up to a hundred emails in one request. Every email is checked first and one that is refused refuses the whole batch, unless `validation` is `permissive`: then the rest are sent and the refused one is listed with its reason. Either way, a malformed field in any email refuses the whole batch, and so does a plan that stops at its limit and has no room for all of it, with `email_limit`. After that each email is accepted or refused by itself, and the answer says which. An email on a topic that none of its addresses gets refuses nothing: it is kept as `failed`, with the code `topic_opted_out` in its entry.',
   ask: 'Send these three receipts in one go.',
   effect: DASHBOARD_EFFECTS.SEND,
   scope: DASHBOARD_SCOPES.EMAILS_SEND,

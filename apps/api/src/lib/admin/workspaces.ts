@@ -76,6 +76,7 @@ const planOf = (node: unknown): AdminWorkspacePlan => {
     cancelsAt: adminIsoOrNull(adminField(node, 'cancelsAt')),
     next: planNextOf(adminField(node, 'next')),
     held: Boolean(adminField(node, 'held')),
+    owes: adminField(node, 'owes') === true,
   }
 }
 
@@ -84,7 +85,7 @@ const monthIsOver = (data: unknown, now: number): boolean => {
   return !(typeof renewsAt === 'number' && now < renewsAt)
 }
 
-const usedOf = (data: unknown, id: string, now: number): number =>
+export const adminUsedOf = (data: unknown, id: string, now: number): number =>
   DASHBOARD_MONTHLY_USAGE.includes(id) && monthIsOver(data, now)
     ? 0
     : Math.max(0, adminNumber(adminField(adminField(data, 'usage'), id)))
@@ -102,7 +103,7 @@ const rowOf = (
   owner,
   members: adminNumber(record.members),
   domains: adminNumber(record.domains),
-  sent: ADMIN_SENT_USAGE_IDS.reduce((sum, id) => sum + usedOf(data, id, now), 0),
+  sent: ADMIN_SENT_USAGE_IDS.reduce((sum, id) => sum + adminUsedOf(data, id, now), 0),
   createdAt: adminIso(adminNumber(record.createdAt)),
 })
 
@@ -232,7 +233,7 @@ const usageOf = (data: unknown, row: AdminWorkspaceRow, now: number): AdminWorks
     const limit = adminField(limits, id)
     return {
       id,
-      used: counted[id] ?? usedOf(data, id, now),
+      used: counted[id] ?? adminUsedOf(data, id, now),
       limit: typeof limit === 'number' && Number.isFinite(limit) ? limit : null,
     }
   })

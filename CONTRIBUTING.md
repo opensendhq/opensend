@@ -75,7 +75,7 @@ bun run envless var set NEXTMAIL_API_KEY --workspace <slug> --product opensend -
 | `REVIEW_EMAIL` and `REVIEW_PASSWORD` | One account that signs in with a password, for whoever reviews a listing of the product |
 | `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` | The bot check before a sign-in code and the contact form |
 | `SUPPORT_EMAIL` | The address an answer to the product's own mail goes to |
-| The `POLAR_` values | Billing, through Polar |
+| `STRIPE_SECRET_KEY` with `STRIPE_WEBHOOK_SECRET`, and `STRIPE_TAX` for the tax | Billing, through Stripe. Use the keys of a sandbox of your own |
 | `NEXTMAIL_WEBHOOK_SECRET` | Hearing from Nextmail what became of the product's own mail |
 | `IP2GEO_API_URL` and `IP2GEO_SECRET_KEY` | The place of a visit, looked up by its address |
 
