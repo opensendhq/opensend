@@ -117,7 +117,7 @@ the API's commands name `server`, the site's `web` and the app's `dashboard`. It
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | empty | set | Cloudflare Turnstile in front of the sign-in code. The check is on only while both have a value (Signing in, below) |
 | `IP2GEO_API_URL`, `IP2GEO_SECRET_KEY` | empty | set | ip2geo, which places the network address of a visit (Visits, below). While either is empty the place comes from Cloudflare |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | empty, and never a sandbox's: local runs on production's data | the first is set since 2026-12-31, and `bun run billing:sync --apply --webhook` sets the second, last | Billing. Payments are on only while both have a value (Billing, below) |
-| `STRIPE_TAX` | empty | empty | Optional: `automatic` for Stripe Tax, `managed` for Managed Payments (Billing, Tax) |
+| `STRIPE_TAX` | empty | `managed`, since 2026-12-31 | Optional: `automatic` for Stripe Tax, `managed` for Managed Payments (Billing, Tax) |
 | `OPEN_ROUTER_API_KEY` | empty | set | The assistant, the AI step of an automation, the agent of an inbox and writing an email with a model |
 | `OPEN_ROUTER_API_URL`, `AI_CHAT_MODEL` | empty | empty | Optional: another model address, another model |
 | `FORWARDING_DOMAIN` | production's | `in.opensend.sh`, set once on 2026-12-29 | The domain every inbox gets its address to forward to at, one that receives in a workspace of our own (Inboxes, Forwarding from another mailbox). While it is empty that address is at a domain of the workspace itself, or there is none |
@@ -7887,15 +7887,18 @@ account. What is left, in this order:
    `STRIPE_REHEARSAL_KEY`, project `server`, environment `local`.
 2. `bun run billing:rehearse` in `apps/api` plays the life of a plan in that sandbox (The rehearsal,
    below), with extra emails on its invoices, which have not run there yet, and what Stripe does
-   differently is put right.
-3. The owner says how tax is dealt with (Tax, below), which has to be settled before the first sale,
-   and goes through what no program can set there (What only the dashboard of Stripe sets, below). No
+   differently is put right. A plan that Stripe itself sells (Tax, below) is made only by somebody who
+   pays its checkout page. The rehearsal has no such part yet: the owner pays one page with a test card.
+3. The owner turns on Managed Payments (Tax, below), which has to be done before the first sale, and
+   goes through what no program can set there (What only the dashboard of Stripe sets, below). No
    program can make a key either: the owner makes the one that stays and sets it as
    `STRIPE_SECRET_KEY`, project `server`, environment `prod`, in place of the one the account was set
    up with, which is then ended there.
-4. `bun run billing:sync --apply --webhook` in `apps/api` makes the webhook and puts its signing
+4. The terms, the privacy policy and the pricing page say that Stripe is the seller, with the links to
+   its own terms for customers, which its agreement asks for. Until then they say what holds without it.
+5. `bun run billing:sync --apply --webhook` in `apps/api` makes the webhook and puts its signing
    secret into envless as `STRIPE_WEBHOOK_SECRET`.
-5. `bun run secrets:push` hands both to the Worker, and plans can be bought.
+6. `bun run secrets:push` hands both to the Worker, and plans can be bought.
 
 | Value | What it is |
 | --- | --- |
@@ -8088,12 +8091,30 @@ leaves, and whoever waited for it would wait for good.
 
 **Tax.** With `STRIPE_TAX` empty no tax is worked out or taken, and with `automatic` Stripe Tax adds
 it at checkout and takes a customer's tax id. In both the owner is the seller, who registers, files
-and pays it. With `managed` Stripe sells in the owner's place and does all of that, for 3.5% on top of
-its fees (`https://stripe.com/managed-payments/pricing`, read on 2026-12-30). It has to be asked for
-before the first sale, has rules of its own on who may use it, and does not take everything a checkout
-page here has, which `paramsOfTax` leaves out. Whether it sells a plan with extra emails is written
-nowhere in public: ask Stripe before choosing it. Every price is before tax, as the pricing page and
-the terms say.
+and pays it. Stripe Tax adds nothing where the account has no registration, and costs 0.5% of a sale
+where it has one (`https://stripe.com/tax/pricing`, read on 2026-12-31). With `managed` Stripe sells in
+the owner's place, under the name Link, and registers, files and pays the tax in more than 80 countries,
+Germany included, for 3.5% on top of its fees (`https://stripe.com/managed-payments/pricing`, read on
+2026-12-30). In any other country that stays with the owner, and so does the tax on what the owner
+earns. Every price is before tax, as the pricing page and the terms say.
+
+Asked on 2026-12-31 which of the three it is to be, the owner did not know which is easiest for one
+person. That is `managed`, so it is set in `prod`, where it does nothing before payments are on. The
+owner confirms it by turning it on at Stripe. What comes with it, from Stripe's pages and its agreement
+as read that day (`https://docs.stripe.com/payments/managed-payments`):
+
+- It is turned on at `dashboard.stripe.com/settings/managed-payments`. Stripe decides who may use it and
+  can end it at any time. Businesses in Germany and software as a service are on its lists. If Stripe
+  refuses, `automatic` takes its place.
+- It sells a plan with extra emails, which is written nowhere: the live account made such a checkout
+  page that day, which was closed again unopened.
+- A plan it sold can be changed, with a schedule too, but no invoice can be made for it outside the
+  billing period. Whether that stops a larger plan or the last bill of a plan that ended is open until
+  such a plan was bought in a sandbox.
+- Stripe sends the receipts, answers questions about a payment and deals with disputes. It can pay a
+  customer back within 60 days, whatever our terms say. It does so by itself unless the owner chooses
+  in those settings to be asked, and then waits 48 hours for an answer.
+- Its checkout page does not take everything ours has, which `paramsOfTax` leaves out.
 
 **Keeping Stripe in step.** `bun run billing:sync` in `apps/api` (through envless, `prod` unless
 `ENVLESS_ENV` says otherwise) compares Stripe with the object, says each difference and changes
@@ -8128,6 +8149,7 @@ sandbox and in the live account alike:
 
 | Setting | Where | What it has to be |
 | --- | --- | --- |
+| Stripe as the seller | Settings, Managed Payments (`dashboard.stripe.com/settings/managed-payments`) | On, before the first sale (Tax, above) |
 | What follows the last try of a failed payment | Settings, Billing, Subscriptions and emails (`dashboard.stripe.com/settings/billing/automatic`) | "Mark the subscription as unpaid". The plan is then ended here, with a last invoice for the extra emails that were on none yet. "Cancel the subscription" ends it as well, but Stripe then drops those emails. With any other choice a plan nobody pays for stays on hold for good |
 | How long a payment is tried | Billing, Revenue recovery, Retries | Three weeks at most, so that it is settled before the next invoice of a plan paid by the month |
 | Disputed payments | On the first page, Manage disputed payments | "Cancel the subscription immediately without prorating". Otherwise a customer who took the money back through the bank goes on being charged |
@@ -8200,6 +8222,12 @@ the stand-in:
   `billing_cycle_anchor: now`), which its documentation does not say. Every larger plan would have been
   refused. The preview was tied to the move by that date, and is now by the amount (`amount_changed`).
 - The last invoice of a plan that is over stays a draft for an hour, like that of a renewal.
+
+The same day the live account made a checkout page for every plan by the month and by the year, without
+tax and with Stripe Tax, and for Pro both ways with Managed Payments. It priced each yearly plan with its
+extra emails by the month, in previews that make nothing, and gave a link to the billing page. No page
+was opened or paid, all of them were closed again, and the account holds no customer, subscription or
+invoice.
 
 **What is tested, and against what.** The tests run Stripe's library against `fakeStripe`
 (`testing/fake-stripe*.ts`), which keeps customers, subscriptions, schedules, meters and invoices as
