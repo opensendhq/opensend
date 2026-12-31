@@ -228,7 +228,8 @@ This is a Bun workspace monorepo:
   site, with values from the contributor's own envless workspace, which `bun run env:setup` fills
   from `envless/*.env.example`. Its data stays local, but its services are whatever that
   workspace connects: on the owner's machine, with no `.envless-workspace`, it reads his `local`
-  values, real mail key included (`CONTRIBUTING.md`, `docs/dashboard.md`, Run it).
+  values, the real mail key and Stripe's live key included (`CONTRIBUTING.md`, `docs/dashboard.md`,
+  Run it).
 - The Cloudflare account also holds other products' databases: never name any database but
   `opensend` in a wrangler command.
 - `bun run env:check` proves envless can be read from here.
@@ -245,7 +246,10 @@ click and a change made on `localhost` are real, for real people. Three things k
 more than production would: a dev start applies no migration (the deploy is the only thing that
 does), the dev scripts force `AUTH_DEV_CODES` off so no local page hands out a sign-in code, and
 the local values of envless carry production's `AUTH_SECRET` and `ADMIN_AUTH_SECRET`, so what is
-sealed locally is what production can read. A key of a Stripe sandbox is never the `local` value of
+sealed locally is what production can read. They carry production's Stripe values as well, since the
+owner wants no sandbox ("no sandbox is needed, its fine, we only have prod one env both of dev and
+prod use that", 2026-12-31): a plan bought on `localhost` is paid with real money, and an agent never
+asks for a sandbox. A key of a Stripe sandbox is never the `local` value of
 `STRIPE_SECRET_KEY`: a test payment would put a real workspace on a paid plan. Only the
 addresses (`API_URL`, `APP_URL`, `COOKIE_DOMAIN` and the like) are local. Sign in with your own
 address: the code comes by mail. `test/one-environment.test.ts` holds the bindings and the dev

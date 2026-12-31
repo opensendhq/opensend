@@ -116,8 +116,8 @@ the API's commands name `server`, the site's `web` and the app's `dashboard`. It
 | `REVIEW_EMAIL`, `REVIEW_PASSWORD` | empty | set since 2026-12-29, for the review of ChatGPT's directory | The one account of our cloud that signs in with a password (The review account, below) |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | empty | set | Cloudflare Turnstile in front of the sign-in code. The check is on only while both have a value (Signing in, below) |
 | `IP2GEO_API_URL`, `IP2GEO_SECRET_KEY` | empty | set | ip2geo, which places the network address of a visit (Visits, below). While either is empty the place comes from Cloudflare |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | empty, and never a sandbox's: local runs on production's data | the first is set since 2026-12-31, and `bun run billing:sync --apply --webhook` sets the second, last | Billing. Payments are on only while both have a value (Billing, below) |
-| `STRIPE_TAX` | empty | `managed`, since 2026-12-31 | Optional: `automatic` for Stripe Tax, `managed` for Managed Payments (Billing, Tax) |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | production's, and never a sandbox's: local runs on production's data | set since 2026-12-31 | Billing. Payments are on only while both have a value (Billing, below) |
+| `STRIPE_TAX` | production's | `managed`, since 2026-12-31 | Optional: `automatic` for Stripe Tax, `managed` for Managed Payments (Billing, Tax) |
 | `OPEN_ROUTER_API_KEY` | empty | set | The assistant, the AI step of an automation, the agent of an inbox and writing an email with a model |
 | `OPEN_ROUTER_API_URL`, `AI_CHAT_MODEL` | empty | empty | Optional: another model address, another model |
 | `FORWARDING_DOMAIN` | production's | `in.opensend.sh`, set once on 2026-12-29 | The domain every inbox gets its address to forward to at, one that receives in a workspace of our own (Inboxes, Forwarding from another mailbox). While it is empty that address is at a domain of the workspace itself, or there is none |
@@ -7877,25 +7877,26 @@ What reads the object, so that one edit changes all of it:
 version of the API it speaks. Nobody had bought a plan before that day, so nothing was carried over
 from what was there.
 
-**No plan can be bought yet.** Payments are on once the Worker has both `STRIPE_SECRET_KEY` and
-`STRIPE_WEBHOOK_SECRET`, and the second is held back. The account is open and takes payments since
-2026-12-31. On that day the code ran against Stripe for the first time (What ran against Stripe
-itself, below), and the products, the prices, the meter and the billing page were made in the live
-account. What is left, in this order:
+**Plans can be bought since 2026-12-31.** Payments are on while the Worker has both
+`STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`. That day the code ran against Stripe for the first
+time (What ran against Stripe itself, below), and the products, the prices, the meter, the billing page
+and the webhook were made in the live account.
 
-1. The owner makes a sandbox in the account, whose secret key goes into envless as
-   `STRIPE_REHEARSAL_KEY`, project `server`, environment `local`.
-2. `bun run billing:rehearse` in `apps/api` plays the life of a plan in that sandbox (The rehearsal,
-   below), with extra emails on its invoices, which have not run there yet, and what Stripe does
-   differently is put right. In two of its parts Stripe sells the plan (Tax, below), as it will every
-   real one: the owner pays the checkout page of each with a test card.
-3. The owner goes through what no program can set at Stripe (What only the dashboard of Stripe sets,
-   below). No program can make a key either: the owner makes the one that stays and sets it as
-   `STRIPE_SECRET_KEY`, project `server`, environment `prod`, in place of the one the account was set
-   up with, which is then ended there.
-4. `bun run billing:sync --apply --webhook` in `apps/api` makes the webhook and puts its signing
-   secret into envless as `STRIPE_WEBHOOK_SECRET`.
-5. `bun run secrets:push` hands both to the Worker, and plans can be bought.
+There is no sandbox. The owner decided that day that local development and production share the live
+account ("no sandbox is needed, its fine, we only have prod one env both of dev and prod use that").
+So these are seen for the first time on a plan somebody pays for, and the log says what went wrong
+(What the log says, below):
+
+- Extra emails on an invoice, and the extra emails that are put beside a plan paid by the year.
+- A larger plan, a planned move and a cancellation of a plan that Stripe sells (Tax, below).
+
+Two things are left, both the owner's:
+
+- What no program can set at Stripe (What only the dashboard of Stripe sets, below).
+- The key that stays. No program can make one. The owner makes it and sets it as `STRIPE_SECRET_KEY`,
+  project `server`, in `prod` and in `local`, in place of the one the account was set up with.
+  `bun run secrets:push` and `bun run secrets:push:admin` in `apps/api` hand it to the Workers, and
+  the old one is then ended at Stripe.
 
 | Value | What it is |
 | --- | --- |
@@ -8096,7 +8097,7 @@ Germany included, for 3.5% on top of its fees (`https://stripe.com/managed-payme
 earns. Every price is before tax, as the pricing page and the terms say.
 
 Asked on 2026-12-31 which of the three it is to be, the owner did not know which is easiest for one
-person. That is `managed`, so it is set in `prod`, where it does nothing before payments are on. The
+person. That is `managed`, so it is set. The
 owner went through its set-up at Stripe the same day, and the live account then made a checkout page for
 every plan with Stripe as the seller. What comes with it, from Stripe's pages and its agreement as read
 that day (`https://docs.stripe.com/payments/managed-payments`):
@@ -8109,9 +8110,11 @@ that day (`https://docs.stripe.com/payments/managed-payments`):
 - What we agree with a customer has to say who sells and to link Stripe's terms for buyers. That is in
   the terms (`plansPayment`, `plansSeller`, `plansRefund` and two links), on the pricing page
   (`homepage.pricing.payA`) and in the privacy policy (`othersStripe`).
-- A plan it sold can be changed, with a schedule too, but no invoice can be made for it outside the
-  billing period. Whether that stops a larger plan or the last bill of a plan that ended is open until
-  such a plan was bought in a sandbox.
+- A plan it sold can be changed, with a schedule too, but no one-off invoice can be made for it. Ours
+  needs none: a larger plan starts a new period, whose invoice Stripe makes by itself, and what we ask
+  for it with (`payment_behavior`) is allowed for such a plan
+  (`https://docs.stripe.com/payments/managed-payments/changelog`). Whether a plan that is ended at once
+  still gets a last invoice (`invoice_now`) is not written there.
 - Stripe sends the receipts, answers questions about a payment and deals with disputes. A customer can
   cancel a plan at `link.com` as well, which reaches us like a cancellation on its billing page.
 - Stripe can pay a customer back within 60 days, whatever our terms say, though not for time that was not
@@ -8147,8 +8150,7 @@ teach those places the price they pay, before the first price changes under some
 A new price is made right before the push that carries it, because in between a customer reads one
 price and pays the other.
 
-**What only the dashboard of Stripe sets.** No program can, so the owner goes through these once, in the
-sandbox and in the live account alike:
+**What only the dashboard of Stripe sets.** No program can, so the owner goes through these once:
 
 | Setting | Where | What it has to be |
 | --- | --- | --- |
@@ -8159,7 +8161,7 @@ sandbox and in the live account alike:
 | Which invoices decide the state of a subscription | `dashboard.stripe.com/settings/billing/subscriptions` | "Most recent invoice", as it comes. With "All invoices" unpaid extra emails would put a whole plan in arrears |
 | One subscription for each customer | `dashboard.stripe.com/settings/checkout`, Subscriptions | On, as a second lock behind ours |
 | The hour an invoice stays a draft | `dashboard.stripe.com/settings/billing/invoice` | One hour, as it comes. A report waits ten minutes |
-| Receipts | Settings, Business, Customer emails (`dashboard.stripe.com/settings/emails`) | "Successful payments" and "Refunds" on. The receipt carries the invoice as a PDF and goes to the billing email, which is what the Billing tab promises. Stripe sends none in a sandbox, and none before Public details has "Legal business name", "Customer support address", "Customer support email" and "Privacy policy URL". With Managed Payments they come from Stripe, whatever is chosen here |
+| Receipts | Settings, Business, Customer emails (`dashboard.stripe.com/settings/emails`) | "Successful payments" and "Refunds" on. The receipt carries the invoice as a PDF and goes to the billing email, which is what the Billing tab promises. Stripe sends none before Public details has "Legal business name", "Customer support address", "Customer support email" and "Privacy policy URL". With Managed Payments they come from Stripe, whatever is chosen here |
 | Other mail to customers | On the first page, Email notifications and customer management | "Send emails about expiring cards" on, since nothing of ours warns of one. Off: failed payments, upcoming renewals and finalized invoices. Our own letters cover those, a renewal ahead only for a plan paid by the year, and a customer would hear twice. With Managed Payments Stripe writes before the anniversary of a plan paid by the year whatever is chosen |
 
 **What Stripe asks of the site.** Stripe reads the website of an account and asks for what it misses
@@ -8183,14 +8185,16 @@ secret"). It goes into envless and to the Worker (`bun run secrets:push`), and m
 the old one are refused with 401 and sent again until it is there. For the time Stripe lets both live
 it signs with both, and either is taken.
 
-**On `localhost`.** Local development runs on production's data, so a sandbox key must never be the
-`local` value of `STRIPE_SECRET_KEY`: a test payment would put a real workspace on a paid plan. While
-the `local` values are empty a plan is shown there and cannot be bought.
+**On `localhost`.** Local development runs on production's data and, since 2026-12-31, on its Stripe
+account: the `local` values are the ones of `prod`. A plan bought there is paid with real money. Stripe
+tells the API at its public address, which writes to the database both share. A sandbox key must never
+be the `local` value of `STRIPE_SECRET_KEY`: a test payment would put a real workspace on a paid plan.
 
 **The rehearsal.** `bun run billing:rehearse` in `apps/api` plays the life of a plan in a Stripe
 sandbox, with the code that runs in production and Stripe's test clocks, and says what Stripe does
-differently from what is expected here. It reads the sandbox's secret key from `STRIPE_REHEARSAL_KEY`,
-a `local` value of envless that nothing else reads, and refuses any key that is not a sandbox's. It
+differently from what is expected here. It is for whoever has a sandbox: the owner wants none, so the
+key it reads (`STRIPE_REHEARSAL_KEY`, a `local` value of envless that nothing else reads) is empty, and
+nothing waits for it. It refuses any key that is not a sandbox's. It
 touches no workspace and needs no webhook. A part can be played alone by its name
 (`bun run billing:rehearse "a larger plan"`), and a name it does not know is answered with the list. It
 has eighteen parts (`stripeRehearsalActs` in `testing/stripe-rehearsal.ts`):
@@ -8208,8 +8212,8 @@ has eighteen parts (`stripeRehearsalActs` in `testing/stripe-rehearsal.ts`):
 
 It also opens every checkout page, in each way to deal with tax, and reads the events Stripe made
 meanwhile. `billing-rehearsal.test.ts` plays the same parts on the stand-in, so what differs in the
-sandbox is a mistake of the stand-in, and of the code that relied on it. Run it before payments are
-switched on, after raising the version of Stripe's library, and after a change to how a plan is
+sandbox is a mistake of the stand-in, and of the code that relied on it. It is worth a run after
+raising the version of Stripe's library, and after a change to how a plan is
 bought, moved or read. Three things it cannot play: tax on a planned move, which needs Stripe Tax set
 up, a cancellation on Stripe's page while a move is planned, and disputes, which Stripe leaves out of
 its test clocks.
@@ -8232,14 +8236,19 @@ the stand-in:
 The same day the live account made a checkout page for every plan by the month and by the year, without
 tax, with Stripe Tax and with Managed Payments. It priced each yearly plan with its
 extra emails by the month, in previews that make nothing, and gave a link to the billing page. No page
-was opened or paid, all of them were closed again, and the account holds no customer, subscription or
-invoice.
+was opened or paid, all of them were closed again, and the account held no customer, subscription or
+invoice after it.
+
+When payments were switched on, later that day, a customer was made and renamed in the live account.
+The event of that, signed, was accepted by the API two seconds later. The code that runs in production
+then made a checkout page for Starter with the live values. The page was closed unopened and the
+customer deleted.
 
 **What is tested, and against what.** The tests run Stripe's library against `fakeStripe`
 (`testing/fake-stripe*.ts`), which keeps customers, subscriptions, schedules, meters and invoices as
 Stripe's documentation says they behave, with a clock the tests turn. Every request the tests make was
 checked on 2026-12-31 against the description of its API that Stripe publishes. What the documentation
-leaves open is a guess until the rehearsal has run with meters: whether a report sent a moment before a
+leaves open is a guess until a paid plan has shown it: whether a report sent a moment before a
 move is on its invoice, in which state a subscription is once the invoice of its extra emails was
 parked, and whether the last invoice of a cancelled plan is collected by itself or has to be switched
 on.
