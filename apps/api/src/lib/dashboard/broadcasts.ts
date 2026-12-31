@@ -1,5 +1,5 @@
 import { DASHBOARD_LIMIT_IDS } from '#api/constants/dashboard'
-import { emailRoomOf } from '#api/lib/dashboard/plan-usage'
+import { emailRoomOf, limitRefused } from '#api/lib/dashboard/plan-usage'
 import { workspaceRowOf } from '#api/lib/dashboard/workspace'
 import {
   DASHBOARD_BROADCAST_PAUSE_REASONS,
@@ -558,7 +558,7 @@ const refuseWhenTooLarge = async (
   const counted = at < workspace.plan.renewsAt ? workspace : { ...workspace, usage: {} }
   const room = emailRoomOf(counted, DASHBOARD_LIMIT_IDS.MARKETING)
   if (room < 1 || (await fewestReaders(context, audience, topicId)) > room) {
-    throw refused(DASHBOARD_REFUSALS.EMAIL_LIMIT)
+    throw limitRefused(workspace, DASHBOARD_REFUSALS.EMAIL_LIMIT)
   }
 }
 

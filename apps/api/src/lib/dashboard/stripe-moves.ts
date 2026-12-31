@@ -1,12 +1,17 @@
 import { DASHBOARD_LOG_SCOPE } from '#api/constants/dashboard'
 import { DASHBOARD_BILLING_CENTS_OFF } from '#api/constants/dashboard-plans'
+import { DASHBOARD_PAYMENT_ON_ITS_WAY } from '#api/constants/dashboard-refusals'
 import {
   DASHBOARD_PLAN_IDS,
   DASHBOARD_PLAN_STARTS,
   DASHBOARD_REFUSALS,
 } from '#api/constants/dashboard-sets'
-import { STRIPE_CURRENCY, STRIPE_SUBSCRIPTION_STATUSES } from '#api/constants/stripe'
-import { refused } from '#api/lib/dashboard/errors'
+import {
+  STRIPE_CANCEL_TAKEN,
+  STRIPE_CURRENCY,
+  STRIPE_SUBSCRIPTION_STATUSES,
+} from '#api/constants/stripe'
+import { refused, refusedAs } from '#api/lib/dashboard/errors'
 import {
   isDeclined,
   isTurnedDown,
@@ -30,6 +35,7 @@ import {
   stripeHeldOf,
   stripeNextOf,
   stripeOwes,
+  stripePaying,
   stripePlanUnpaid,
   stripeScheduleOf,
 } from '#api/lib/dashboard/stripe-subscription'
@@ -86,6 +92,10 @@ const moveOf = async (
   if (!unpaid && alreadyChosen(to, items.choice, later, cancels)) {
     throw refused(DASHBOARD_REFUSALS.PLAN_CURRENT)
   }
+  const starts = unpaid ? DASHBOARD_PLAN_STARTS.NOW : planStartOf(items.choice, to)
+  if (!unpaid && starts === DASHBOARD_PLAN_STARTS.NOW && stripePaying(held)) {
+    throw refusedAs(DASHBOARD_REFUSALS.PLAN_OVERDUE, DASHBOARD_PAYMENT_ON_ITS_WAY)
+  }
   return {
     subscription: held.subscription,
     items,
@@ -93,7 +103,7 @@ const moveOf = async (
     later,
     cancels,
     unpaid,
-    starts: unpaid ? DASHBOARD_PLAN_STARTS.NOW : planStartOf(items.choice, to),
+    starts,
   }
 }
 
@@ -122,7 +132,12 @@ const movePriced = async (
   const { items, billing_cycle_anchor, proration_behavior } = moveNowParams(move, prices)
   const invoice = await client.invoices.createPreview({
     subscription: move.subscription.id,
-    subscription_details: { items, billing_cycle_anchor, proration_behavior },
+    subscription_details: {
+      items,
+      billing_cycle_anchor,
+      proration_behavior,
+      ...(move.cancels ? STRIPE_CANCEL_TAKEN : {}),
+    },
   })
   return answerOf(move, invoice)
 }
@@ -155,7 +170,7 @@ const stepsOf = (
   }
   const steps: StripeStep[] = schedule ? [() => scheduleReleased(client, schedule)] : []
   if (!prices) {
-    steps.push(() => cancelPlanned(client, subscription, items.plan.current_period_end))
+    steps.push(() => cancelPlanned(client, subscription))
     return steps
   }
   if (starts === DASHBOARD_PLAN_STARTS.NOW) {
@@ -199,7 +214,9 @@ const putBack = async (
   if (cancels) {
     if (stripeCancelsAt(subscription, items.plan) !== null) return
     if (schedule) await scheduleReleased(client, schedule)
-    await cancelPlanned(client, subscription, before.cancel_at ?? had.plan.current_period_end)
+    await cancelPlanned(client, subscription, {
+      cancel_at: before.cancel_at ?? had.plan.current_period_end,
+    })
     return
   }
   if (!later || stripeNextOf(subscription)) return

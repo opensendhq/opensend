@@ -1200,7 +1200,7 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
     expect(await mail()).toMatchObject([{ status: 'bounced', providerId: taken.id }])
   })
 
-  test('a send step that is walked again after its email was kept sends nothing and counts nothing twice', async () => {
+  test('a send step that is walked again after its email was kept sends nothing and counts nothing twice, and one to a blocked address counts nothing', async () => {
     const { call, api, store, ports, clock } = linked()
     const { id } = (
       await call('POST', API_PATHS.DASHBOARD_AUTOMATIONS, {
@@ -1212,6 +1212,11 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
     await call('POST', fillPath(API_PATHS.DASHBOARD_AUTOMATION_PUBLISH, { id }))
     const used = async () => (await store.get('workspaces', WORKSPACE, WORKSPACE))!.usage.transactional
     const before = await used()
+    api.state.blockedRecipients = ['gone@example.com']
+    await call('POST', API_PATHS.DASHBOARD_EVENT_SEND, { name: 'user.arrived', email: 'gone@example.com' })
+    const { rows: unsent } = await store.list('emails', { workspaceId: WORKSPACE, filters: { status: 'failed' }, limit: 5, offset: 0 })
+    expect(unsent).toMatchObject([{ to: ['gone@example.com'] }])
+    expect(await used()).toBe(before)
     await call('POST', API_PATHS.DASHBOARD_EVENT_SEND, { name: 'user.arrived', email: 'ada@example.com' })
     const [run] = (await store.list('automation_runs', { workspaceId: WORKSPACE, filters: { automationId: id }, limit: 5, offset: 0 })).rows
     expect(run!.log.at(-1)?.outcome).toBe('sent')

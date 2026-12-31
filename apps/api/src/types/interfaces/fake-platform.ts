@@ -194,6 +194,7 @@ export interface FakePlatformState {
   uncheckedDomains: boolean
   refuseHooks: FakePlatformRefusal | null
   refuseRecipients: string[]
+  blockedRecipients: string[]
   refuseCancel: FakePlatformRefusal | null
   refuseAnalytics: FakePlatformRefusal | null
   outcomes: Record<string, string>

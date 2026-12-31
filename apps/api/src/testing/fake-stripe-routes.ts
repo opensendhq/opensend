@@ -16,6 +16,7 @@ import {
   STRIPE_INVOICE_STATUSES,
   STRIPE_METER_CUSTOMER,
   STRIPE_METER_VALUE,
+  STRIPE_PAYMENT_GOES,
   STRIPE_SUBSCRIPTION_STATUSES,
   STRIPE_USAGE_TYPES,
 } from '#api/constants/stripe'
@@ -32,6 +33,7 @@ import type {
   FakeStripeInvoice,
   FakeStripeLife,
   FakeStripeList,
+  FakeStripePaid,
   FakeStripePrice,
   FakeStripeState,
   FakeStripeSubscription,
@@ -371,6 +373,42 @@ export const fakeStripeRoutes = (
     return { id: next('cn'), object: 'credit_note', invoice: invoice.id }
   }
 
+  const paymentsOf = (ask: FakeStripeAsk): object => {
+    const { id, status, payments } = invoiceIn(formText(ask.form.invoice))
+    const isOpen = status === STRIPE_INVOICE_STATUSES.OPEN
+    const made: FakeStripePaid = { type: 'payment_intent', payment_intent: `pi_of_${id}` }
+    const intentOf = (intent: string): object => ({
+      id: intent,
+      object: 'payment_intent',
+      status: life.inProcess(id) ? STRIPE_PAYMENT_GOES : isOpen ? 'requires_payment_method' : 'succeeded',
+    })
+    const shown = (isOpen ? [{ payment: made }] : payments.data).map(({ payment }) => ({
+      id: `inpay_of_${payment.payment_intent}`,
+      object: 'invoice_payment',
+      invoice: id,
+      payment: ask.expand.includes('data.payment.payment_intent')
+        ? { ...payment, payment_intent: intentOf(payment.payment_intent) }
+        : payment,
+    }))
+    return listed(shown, ask)
+  }
+
+  const pendingOf = (ask: FakeStripeAsk): object => {
+    if (formText(ask.form.pending) !== 'true') throw refused('The stand-in has pending items only.')
+    const customer = customerEver(formText(ask.form.customer))
+    const held = state.pending.filter((item) => item.customer === customer)
+    return listed(
+      held.map(({ line: _line, ...shown }) => shown),
+      ask,
+    )
+  }
+
+  const pendingGone = ({ id }: FakeStripeAsk): object => {
+    const gone = found(state.pending.find((item) => item.id === id))
+    state.pending = state.pending.filter((item) => item !== gone)
+    return { id, object: gone.object, deleted: true }
+  }
+
   const pricesOf = (ask: FakeStripeAsk): object => {
     const keys = formTexts(ask.form.lookup_keys)
     if (keys.length > 10) throw refused('At most 10 lookup keys can be given.')
@@ -490,7 +528,7 @@ export const fakeStripeRoutes = (
       paths.SUBSCRIPTION,
       ({ id, form }) => {
         const subscription = subscriptionIn(id)
-        life.cancelled(subscription, form)
+        life.endedAtOnce(subscription, form)
         return subscriptionShown(subscription)
       },
     ],
@@ -499,7 +537,11 @@ export const fakeStripeRoutes = (
     [
       'DELETE',
       paths.ITEM,
-      ({ id }) => ({ id: life.itemGone(id).id, object: 'subscription_item', deleted: true }),
+      ({ id, form }) => ({
+        id: life.itemGone(id, form).id,
+        object: 'subscription_item',
+        deleted: true,
+      }),
     ],
     ['POST', paths.SCHEDULES, ({ form }) => life.scheduleMade(form)],
     [
@@ -535,5 +577,8 @@ export const fakeStripeRoutes = (
     ],
     ['POST', paths.INVOICE_VOID, invoiceVoided],
     ['POST', paths.CREDIT_NOTES, creditMade],
+    ['GET', paths.INVOICE_PAYMENTS, paymentsOf],
+    ['GET', paths.INVOICE_ITEMS, pendingOf],
+    ['DELETE', paths.INVOICE_ITEM, pendingGone],
   ]
 }

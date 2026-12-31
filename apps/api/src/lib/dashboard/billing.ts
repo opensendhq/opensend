@@ -35,6 +35,7 @@ import {
 import { DASHBOARD_UNPAID_PLAN } from '#api/constants/dashboard-defaults'
 import { DASHBOARD_BILLING_EVENTS, DASHBOARD_NOTICE_TABS } from '#api/constants/dashboard-notices'
 import {
+  DASHBOARD_BILLING_BOUGHT_PARAM,
   DASHBOARD_BILLING_INTERVAL_PARAM,
   DASHBOARD_BILLING_PLAN_PARAM,
   DASHBOARD_BILLING_RENEWAL_SLACK_MS,
@@ -203,15 +204,16 @@ export const startCheckout = async (
     return { object, url: await billing.portal(workspace.customerId, billingTab) }
   }
   const customerId = await customerOf(context, billing, workspace)
+  const returnUrl = `${billingTab}&${DASHBOARD_BILLING_BOUGHT_PARAM}=1`
   const url = await billing.checkout({
     workspaceId: workspace.id,
     customerId,
     planId: input.planId,
     interval: input.interval,
-    returnUrl: billingTab,
+    returnUrl,
     backUrl: billingTab,
   })
-  return { object, url: url ?? billingTab }
+  return { object, url: url ?? returnUrl }
 }
 
 const customerGone = (cause: unknown): boolean =>

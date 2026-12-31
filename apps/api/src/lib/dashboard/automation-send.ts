@@ -78,7 +78,7 @@ import {
 } from '#api/lib/dashboard/broadcast-send'
 import { contactByEmail } from '#api/lib/dashboard/contact-rows'
 import { publishedTemplateOf } from '#api/lib/dashboard/template-named'
-import { emailPlain } from '#api/lib/dashboard/email-shape'
+import { countedOf, emailPlain } from '#api/lib/dashboard/email-shape'
 import { topicLeaveOf } from '#api/lib/dashboard/email-topic'
 import { handOver, linkAsked } from '#api/lib/dashboard/hand-over'
 import { sentJoined } from '#api/lib/dashboard/inbox-join'
@@ -478,8 +478,8 @@ export const sendStepEmail = async (frame: DashboardStepFrame): Promise<Dashboar
   })
   if (taking) {
     await Promise.all([
-      settleEmails(store, ports, taking, 1),
-      countMetric(store, now, run.workspaceId, domain.name, { sent: 1 }),
+      settleEmails(store, ports, taking, countedOf(kept)),
+      countMetric(store, now, run.workspaceId, domain.name, { sent: countedOf(kept) }),
       afterwards(undefined, 'step_joined', () =>
         sentJoined(tellerFrom(store, ports), kept, {
           ...DASHBOARD_INBOX_JOINING,

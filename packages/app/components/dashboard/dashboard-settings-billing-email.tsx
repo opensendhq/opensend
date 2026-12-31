@@ -1,4 +1,5 @@
 import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
+import { dashboardManages } from '@/lib/dashboard-plan-state'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { EnvelopeSimple } from '@phosphor-icons/react'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
@@ -48,6 +49,17 @@ export function DashboardSettingsBillingEmail() {
       return
     }
     update.mutate({ billingEmail: next })
+  }
+
+  if (workspace.data && !dashboardManages(workspace.data)) {
+    return (
+      <SettingsRow
+        label={m['dashboard.settingsBillingEmail.billingEmail']()}
+        icon={EnvelopeSimple}
+        value={saved}
+        hint={m['dashboard.settingsBillingEmail.invoicesReceiptsAndFailed']()}
+      />
+    )
   }
 
   return (

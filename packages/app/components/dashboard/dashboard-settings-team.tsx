@@ -95,6 +95,7 @@ export function DashboardSettingsTeam() {
     .map(invitationRowOf)
   const seats = workspace.data?.limits.find((limit) => limit.id === DASHBOARD_MEMBERS_LIMIT_ID)
   const alone = workspace.data?.plan.id === DASHBOARD_PLAN_IDS.FREE
+  const held = workspace.data?.plan.onHold ?? null
   const full = seats !== undefined && seats.used >= seats.limit
 
   const needle = (search ?? '').toLowerCase()
@@ -232,7 +233,9 @@ export function DashboardSettingsTeam() {
         <SectionHeading
           title={DASHBOARD_TEAM_MEMBERS_TITLE()}
           description={
-            alone ? (
+            held ? (
+              m['dashboard.settingsTeam.planOnHold']({ name: held.name })
+            ) : alone ? (
               DASHBOARD_TEAM_FREE_LINE()
             ) : seats ? (
               <AnimatedNumber
@@ -252,7 +255,7 @@ export function DashboardSettingsTeam() {
                   to={dashboardSettingsPath(DASHBOARD_SETTINGS_TAB_IDS.BILLING)}
                   className="no-underline"
                 >
-                  {DASHBOARD_TEAM_SEE_PLANS()}
+                  {held ? m['dashboard.settingsUsage.managePlan']() : DASHBOARD_TEAM_SEE_PLANS()}
                 </Link>
               </Button>
             ) : (

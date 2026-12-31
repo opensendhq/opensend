@@ -21,7 +21,7 @@ import {
 } from '#api/constants/dashboard-auth'
 import { DASHBOARD_UNPAID_PLAN } from '#api/constants/dashboard-defaults'
 import { DASHBOARD_KEY_REQUESTS_BUSY } from '#api/constants/dashboard-key-requests'
-import { DASHBOARD_PLAN_LOCK } from '#api/constants/dashboard-refusals'
+import { DASHBOARD_HOLD_LOCK, DASHBOARD_PLAN_LOCK } from '#api/constants/dashboard-refusals'
 import { DASHBOARD_TEST_KEY_SCOPES } from '#api/constants/dashboard-sandbox'
 import {
   DASHBOARD_LOCKED_SCOPES,
@@ -211,6 +211,7 @@ const sessionActor = async (
   const workspace = await workspaceAfter(store, member.workspaceId, ahead)
   const locked = !twoFactor && workspace?.requireTwoFactor === true
   const unpaid = !locked && workspace?.plan.id === DASHBOARD_UNPAID_PLAN.id
+  const unpaidLock = workspace?.plan.held ? DASHBOARD_HOLD_LOCK : DASHBOARD_PLAN_LOCK
   const allowed = DASHBOARD_ROLE_SCOPES[member.role]
   return {
     kind: DASHBOARD_ACTOR_KINDS.SESSION,
@@ -233,7 +234,7 @@ const sessionActor = async (
     locked: locked
       ? DASHBOARD_TWO_FACTOR_LOCK
       : unpaid
-        ? DASHBOARD_PLAN_LOCK
+        ? unpaidLock
         : null,
     textLeft: textLeftOf(workspace, now),
   }

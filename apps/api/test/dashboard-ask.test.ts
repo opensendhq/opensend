@@ -13,8 +13,11 @@ import {
   dashboardFaultOf,
   notFound,
   refused,
+  refusedAs,
   refusedBecause,
 } from '#api/lib/dashboard/errors'
+import { DASHBOARD_REFUSAL_VARIANTS } from '#api/constants/dashboard-refusals'
+import { valuesOf } from '#api/constants/sets'
 import { getChat, listChats } from '#api/lib/dashboard/chats'
 import { noteDashboardHost } from '#api/lib/dashboard/host'
 import { dashboardLocalTransport, dashboardMcpConnection } from '#api/lib/dashboard/mcp-client'
@@ -376,8 +379,9 @@ describe('ask on the dashboard group', () => {
   })
 
   test('rebuilds every refusal that comes back through the layer as the error it was', () => {
-    for (const code of Object.values(DASHBOARD_REFUSALS)) {
-      for (const original of [refused(code), refusedBecause(code, 'Because of this.')]) {
+    for (const code of valuesOf(DASHBOARD_REFUSALS)) {
+      const variants = (DASHBOARD_REFUSAL_VARIANTS[code] ?? []).map((detail) => refusedAs(code, detail))
+      for (const original of [refused(code), refusedBecause(code, 'Because of this.'), ...variants]) {
         const rebuilt = dashboardErrorFrom(dashboardFaultOf(original))
         expect({
           code: rebuilt.code,

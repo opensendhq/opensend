@@ -4,6 +4,7 @@ import {
   DASHBOARD_PICTURE_EDGE_MAX,
   DASHBOARD_PICTURE_MAX_BYTES,
 } from '#api/constants/dashboard-images'
+import { DASHBOARD_HOLD_LOCK } from '#api/constants/dashboard-refusals'
 import { FAKE_IMAGE_PNG } from '#api/constants/fake-images'
 import { fillPath } from '#api/constants/paths'
 import { createDashboardAuth } from '#api/lib/dashboard/auth'
@@ -505,7 +506,9 @@ for (const kind of ['memory', 'd1']) {
       const inside = { 'x-workspace': id }
       await world.paid(id, 'pro')
       await world.overdue(id, 'pro')
-      expect((await ada.call('GET', API_PATHS.DASHBOARD_WORKSPACE, undefined, inside)).body.plan.id).toBe('none')
+      expect((await ada.call('GET', API_PATHS.DASHBOARD_WORKSPACE, undefined, inside)).body.plan).toMatchObject({ id: 'none', onHold: { id: 'pro' } })
+      const locked = await ada.call('GET', API_PATHS.DASHBOARD_DOMAINS, undefined, inside)
+      expect([locked.status, locked.body.error.code, locked.body.error.message]).toEqual([403, 'limit_reached', DASHBOARD_HOLD_LOCK.message])
       const kept = await ada.call('DELETE', closeOf('Second'), undefined, inside)
       expect([kept.status, kept.body.error.code]).toEqual([409, 'workspace_paid'])
       await world.paid(id, null)

@@ -35,6 +35,8 @@ export type StripeUpdateParams = Stripe.SubscriptionUpdateParams
 
 export type StripeUpdateItem = Stripe.SubscriptionUpdateParams.Item
 
+export type StripeCancelParams = Pick<Stripe.SubscriptionUpdateParams, 'cancel_at'>
+
 export type StripePhaseParams = Stripe.SubscriptionScheduleUpdateParams.Phase
 
 export type StripePhaseItem = Stripe.SubscriptionScheduleUpdateParams.Phase.Item

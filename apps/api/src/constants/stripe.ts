@@ -6,7 +6,7 @@ import type {
   StripeTaxModes,
   StripeUsageTypes,
 } from '#api/types/interfaces/stripe'
-import type { StripePaymentMethod } from '#api/types/types/stripe'
+import type { StripeCancelParams, StripePaymentMethod } from '#api/types/types/stripe'
 
 export const STRIPE_TIMEOUT_MS: number = 15_000
 
@@ -166,9 +166,19 @@ export const STRIPE_PAYMENT_METHODS: StripePaymentMethod[] = ['card', 'link']
 
 export const STRIPE_YOUNG_S: number = 4 * 86_400
 
+export const STRIPE_GIVEN_UP_S: number = 7 * 86_400
+
+export const STRIPE_CANCEL_TAKEN: StripeCancelParams = { cancel_at: '' }
+
+export const STRIPE_CANCEL_PLANNED: StripeCancelParams = { cancel_at: 'max_period_end' }
+
 export const STRIPE_LATEST_INVOICE: string = 'latest_invoice'
 
 export const STRIPE_SUBSCRIPTION_EXPAND: string[] = ['schedule', STRIPE_LATEST_INVOICE]
+
+export const STRIPE_PAYMENTS_EXPAND: string[] = ['data.payment.payment_intent']
+
+export const STRIPE_PAYMENT_GOES: string = 'processing'
 
 export const stripePlanProduct = (planId: string): string =>
   [STRIPE_PLAN_PREFIX, planId].join(STRIPE_KEY_JOIN)

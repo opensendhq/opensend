@@ -8,6 +8,7 @@ import {
 } from '#api/constants/dashboard'
 import { dashboardInvitationSigned } from '#api/constants/dashboard-auth'
 import { dashboardPlanLimitsOf } from '#api/constants/dashboard-plans'
+import { DASHBOARD_LIMIT_ON_SERVER } from '#api/constants/dashboard-refusals'
 import { fillPath } from '#api/constants/paths'
 import { PRODUCT_SITE_URL } from '#api/constants/product-config'
 import { dashboardAuthFor } from '#api/lib/dashboard/auth'
@@ -517,6 +518,7 @@ describe('the settings of a server of one\'s own', () => {
     const second = await eve.call('POST', API_PATHS.DASHBOARD_CONTACTS, { email: 'two@example.com' })
     expect(second.status).toBe(403)
     expect(second.body.error.code).toBe('contact_limit')
+    for (const { body } of [full, second]) expect(body.error.message).toBe(DASHBOARD_LIMIT_ON_SERVER.message)
 
     await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { limits: { members: null, contacts: null } })
     expect(await limitsOf(eve)).toEqual({})

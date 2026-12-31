@@ -1,15 +1,24 @@
 import { DASHBOARD_LOG_SCOPE } from '#api/constants/dashboard'
 import { DASHBOARD_PLANS } from '#api/constants/dashboard-plans'
+import { DASHBOARD_BILLING_INTERVALS } from '#api/constants/dashboard-sets'
 import {
+  STRIPE_CANCEL_PLANNED,
   STRIPE_EXTRA_STEP,
   STRIPE_IDEMPOTENCY_JOIN,
   STRIPE_INVOICE_STATUSES,
+  STRIPE_LIST_MAX,
   STRIPE_METADATA,
+  STRIPE_SUBSCRIPTION_EXPAND,
   STRIPE_SUBSCRIPTION_STATUSES,
   STRIPE_YES,
   stripeExtraKey,
 } from '#api/constants/stripe'
-import { isReplayed, stripeCatalogOf } from '#api/lib/dashboard/stripe-client'
+import {
+  isReplayed,
+  isTurnedDown,
+  stripeCatalogOf,
+  stripeFactsOf,
+} from '#api/lib/dashboard/stripe-client'
 import {
   collectedAfterAll,
   debtsLeft,
@@ -25,6 +34,7 @@ import {
 import { scheduleReleased } from '#api/lib/dashboard/stripe-steps'
 import {
   billedBy,
+  billsMore,
   billsPlan,
   invoicesHeld,
   stripeActive,
@@ -32,12 +42,72 @@ import {
   stripeExtrasUnpaid,
   stripeLaterPhase,
   stripeScheduleOf,
+  stripeSeconds,
 } from '#api/lib/dashboard/stripe-subscription'
 import { createLog } from '#api/lib/log'
 import type { StripeHeld, StripeItems, StripeKept } from '#api/types/interfaces/stripe'
-import type { StripeClient, StripeSubscription } from '#api/types/types/stripe'
+import type { StripeClient, StripeInvoice, StripeSubscription } from '#api/types/types/stripe'
 
 const log = createLog(DASHBOARD_LOG_SCOPE)
+
+const isYearly = (subscription: StripeSubscription): boolean =>
+  stripeItemsOf(subscription)?.choice.interval === DASHBOARD_BILLING_INTERVALS.YEAR
+
+const yearNotKept = ({ id }: StripeSubscription, cause: unknown): void => {
+  if (!isTurnedDown(cause)) throw cause
+  log.error('billing_year_cut', { subscriptionId: id, ...stripeFactsOf(cause) })
+}
+
+const cutCreditsGone = async (
+  client: StripeClient,
+  subscription: StripeSubscription,
+): Promise<void> => {
+  if (!isYearly(subscription)) return
+  const now = stripeSeconds(Date.now())
+  try {
+    const { data } = await client.invoiceItems.list({
+      customer: stripeIdOf(subscription.customer),
+      pending: true,
+      limit: STRIPE_LIST_MAX,
+    })
+    const credits = data.filter(
+      ({ amount, proration, period, parent }) =>
+        proration &&
+        amount < 0 &&
+        period.start > now &&
+        stripeIdOf(parent?.subscription_details?.subscription) === subscription.id,
+    )
+    await Promise.all(credits.map(({ id }) => client.invoiceItems.del(id)))
+  } catch (cause) {
+    yearNotKept(subscription, cause)
+  }
+}
+
+const cancelledWithTheYear = (
+  client: StripeClient,
+  { id }: StripeSubscription,
+): Promise<StripeSubscription> =>
+  client.subscriptions.update(id, {
+    ...STRIPE_CANCEL_PLANNED,
+    proration_behavior: 'none',
+    expand: STRIPE_SUBSCRIPTION_EXPAND,
+  })
+
+export const paidYearKept = async (
+  client: StripeClient,
+  held: StripeHeld,
+): Promise<StripeHeld> => {
+  const { subscription } = held
+  const isOver = subscription.status === STRIPE_SUBSCRIPTION_STATUSES.CANCELED
+  if (!isYearly(subscription) || !subscription.cancel_at_period_end || isOver) return held
+  if (stripeScheduleOf(subscription)) return held
+  try {
+    return { ...held, subscription: await cancelledWithTheYear(client, subscription) }
+  } catch (cause) {
+    yearNotKept(subscription, cause)
+    return held
+  }
+}
 
 const doublesEnded = async (
   client: StripeClient,
@@ -57,13 +127,41 @@ const doublesEnded = async (
 
 const unpaidExtrasParked = async (client: StripeClient, held: StripeHeld): Promise<void> => {
   const unmarked = stripeExtrasUnpaid(held).filter(
-    (invoice) => invoice.metadata?.[STRIPE_METADATA.OWED] !== STRIPE_YES,
+    ({ status, metadata }) =>
+      status === STRIPE_INVOICE_STATUSES.OPEN &&
+      metadata?.[STRIPE_METADATA.OWED] !== STRIPE_YES,
   )
   await Promise.all(
     unmarked.map(({ id }) =>
       client.invoices.update(id, {
         auto_advance: false,
         metadata: { [STRIPE_METADATA.OWED]: STRIPE_YES },
+      }),
+    ),
+  )
+}
+
+const draftsOf = async (
+  client: StripeClient,
+  { id, customer }: StripeSubscription,
+): Promise<StripeInvoice[]> =>
+  (await invoicesHeld(client, stripeIdOf(customer), STRIPE_INVOICE_STATUSES.DRAFT)).filter(
+    (invoice) => billedBy(invoice) === id,
+  )
+
+const draftsCollected = async (
+  client: StripeClient,
+  subscription: StripeSubscription,
+): Promise<void> => {
+  if (subscription.status !== STRIPE_SUBSCRIPTION_STATUSES.UNPAID) return
+  await collectedAfterAll(client, await draftsOf(client, subscription))
+}
+
+const surplusGone = async (client: StripeClient, { surplus }: StripeItems): Promise<void> => {
+  await Promise.all(
+    surplus.map(({ id }) =>
+      client.subscriptionItems.del(id, { proration_behavior: 'none' }).catch((cause) => {
+        if (!isMissing(cause)) throw cause
       }),
     ),
   )
@@ -119,11 +217,10 @@ const leftSettled = async (
   { subscription, open }: StripeHeld,
 ): Promise<void> => {
   if (!stripeItemsOf(subscription)) return
-  const customer = stripeIdOf(subscription.customer)
-  const drafts = await invoicesHeld(client, customer, STRIPE_INVOICE_STATUSES.DRAFT)
-  const own = drafts.filter((invoice) => billedBy(invoice) === subscription.id)
-  for (const { id } of own.filter(billsPlan)) {
-    log.warn('billing_draft_left', { customerId: customer, invoiceId: id })
+  const customerId = stripeIdOf(subscription.customer)
+  const own = await draftsOf(client, subscription)
+  for (const { id } of own.filter((invoice) => billsPlan(invoice) && billsMore(invoice))) {
+    log.warn('billing_draft_left', { customerId, invoiceId: id })
   }
   const last = own.filter((invoice) => !billsPlan(invoice))
   await collectedAfterAll(client, [...last, ...(await debtsLeft(client, open))])
@@ -139,6 +236,7 @@ export const subscriptionTended = async (
   const { subscription } = held
   const items = stripeItemsOf(subscription)
   if (!items || subscription.status === STRIPE_SUBSCRIPTION_STATUSES.CANCELED) return
+  await cutCreditsGone(client, subscription)
   await doublesEnded(client, kept)
   if (stripeEnded(held)) {
     await client.subscriptions.cancel(subscription.id, { invoice_now: true })
@@ -147,11 +245,11 @@ export const subscriptionTended = async (
   if (!stripeActive(held)) return
   if (isYoung(subscription)) await openPagesClosed(client, stripeIdOf(subscription.customer))
   await unpaidExtrasParked(client, held)
+  await draftsCollected(client, subscription)
+  await surplusGone(client, items)
+  await extraItemInStep(client, secretKey, subscription, items)
   const schedule = stripeScheduleOf(subscription)
-  if (!schedule) {
-    await extraItemInStep(client, secretKey, subscription, items)
-    return
-  }
+  if (!schedule) return
   const cancels = stripeCancelsAt(subscription, items.plan) !== null
   const settled = schedule.phases.length > 1 && !stripeLaterPhase(schedule)
   if (cancels || settled) await scheduleReleased(client, schedule, true)

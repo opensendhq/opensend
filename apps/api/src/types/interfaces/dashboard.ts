@@ -131,6 +131,11 @@ export interface DashboardEmailExtras {
   automation: DashboardEmailOrigin | null
 }
 
+export interface DashboardEmailCount {
+  at: number
+  extra: number
+}
+
 export interface DashboardEmailRow extends DashboardRow, DashboardEmailExtras {
   from: string
   to: string[]
@@ -144,6 +149,7 @@ export interface DashboardEmailRow extends DashboardRow, DashboardEmailExtras {
   providerId: string | null
   events: DashboardEmailEventRow[]
   countsLater?: boolean
+  counted?: DashboardEmailCount
 }
 
 export interface DashboardEmailFile {

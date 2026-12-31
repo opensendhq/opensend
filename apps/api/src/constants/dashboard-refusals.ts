@@ -99,7 +99,7 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
   [DASHBOARD_REFUSALS.EMAIL_LIMIT]: {
     kind: DASHBOARD_ERROR_CODES.LIMIT_REACHED,
     message:
-      'This is more email than the plan of this workspace has left this month. The count starts again on the first of the month, and a larger plan has more room now. If an invoice for extra emails is open, sending goes on once it is paid.',
+      'This is more email than the plan of this workspace has left this month. The count starts again on the first of the month, and a larger plan has more room now.',
     messageKey: 'errors.dashboard.emailLimit',
   },
   [DASHBOARD_REFUSALS.MEMBER_LIMIT]: {
@@ -840,4 +840,69 @@ export const DASHBOARD_PLAN_LOCK: DashboardRefusalDetail = {
   message:
     'This workspace has no plan, so nothing can be done in it. Its owner chooses a paid plan for it, or closes it.',
   messageKey: 'errors.dashboard.workspaceUnpaid',
+}
+
+export const DASHBOARD_HOLD_LOCK: DashboardRefusalDetail = {
+  kind: DASHBOARD_ERROR_CODES.LIMIT_REACHED,
+  message:
+    'A payment for this workspace did not go through, so its plan is on hold and nothing can be done in it. It opens again once the open invoice is paid.',
+  messageKey: 'errors.dashboard.workspaceOnHold',
+}
+
+export const DASHBOARD_EMAILS_ON_HOLD: DashboardRefusalDetail = {
+  kind: DASHBOARD_ERROR_CODES.LIMIT_REACHED,
+  message:
+    'This is more email than this workspace may send while an invoice is open. Sending goes on once it is paid.',
+  messageKey: 'errors.dashboard.emailLimitOnHold',
+}
+
+export const DASHBOARD_EMAILS_ON_SERVER: DashboardRefusalDetail = {
+  kind: DASHBOARD_ERROR_CODES.LIMIT_REACHED,
+  message:
+    'This is more email than this server lets the workspace send in a month. The count starts again on the first of the month, and the owner of the server can raise the limit before that.',
+  messageKey: 'errors.dashboard.emailLimitOnServer',
+}
+
+export const DASHBOARD_LIMIT_ON_HOLD: DashboardRefusalDetail = {
+  kind: DASHBOARD_ERROR_CODES.LIMIT_REACHED,
+  message:
+    'The plan of this workspace is on hold because a payment did not go through, so the limits of the free plan hold. There is room again once the open invoice is paid.',
+  messageKey: 'errors.dashboard.limitOnHold',
+}
+
+export const DASHBOARD_LIMIT_ON_SERVER: DashboardRefusalDetail = {
+  kind: DASHBOARD_ERROR_CODES.LIMIT_REACHED,
+  message:
+    'This workspace is at a limit that the owner of this server set. Remove something to make room, or ask them to raise it.',
+  messageKey: 'errors.dashboard.limitOnServer',
+}
+
+export const DASHBOARD_PAYMENT_ON_ITS_WAY: DashboardRefusalDetail = {
+  kind: DASHBOARD_ERROR_CODES.CONFLICT,
+  message:
+    'The last payment of this workspace is still on its way, which can take a day or more. The plan can be changed once it went through.',
+  messageKey: 'errors.dashboard.planPaymentOnItsWay',
+}
+
+const DASHBOARD_LIMIT_VARIANTS: readonly DashboardRefusalDetail[] = [
+  DASHBOARD_PLAN_LOCK,
+  DASHBOARD_HOLD_LOCK,
+  DASHBOARD_LIMIT_ON_HOLD,
+  DASHBOARD_LIMIT_ON_SERVER,
+]
+
+export const DASHBOARD_REFUSAL_VARIANTS: Partial<
+  Record<DashboardRefusal, readonly DashboardRefusalDetail[]>
+> = {
+  [DASHBOARD_REFUSALS.EMAIL_LIMIT]: [
+    DASHBOARD_PLAN_LOCK,
+    DASHBOARD_HOLD_LOCK,
+    DASHBOARD_EMAILS_ON_HOLD,
+    DASHBOARD_EMAILS_ON_SERVER,
+  ],
+  [DASHBOARD_REFUSALS.DOMAIN_LIMIT]: DASHBOARD_LIMIT_VARIANTS,
+  [DASHBOARD_REFUSALS.MEMBER_LIMIT]: DASHBOARD_LIMIT_VARIANTS,
+  [DASHBOARD_REFUSALS.CONTACT_LIMIT]: DASHBOARD_LIMIT_VARIANTS,
+  [DASHBOARD_REFUSALS.STORAGE_FULL]: DASHBOARD_LIMIT_VARIANTS,
+  [DASHBOARD_REFUSALS.PLAN_OVERDUE]: [DASHBOARD_PAYMENT_ON_ITS_WAY],
 }

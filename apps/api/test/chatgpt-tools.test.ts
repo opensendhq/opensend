@@ -10,7 +10,7 @@ import {
   CHATGPT_WITHHELD_METHODS,
   CHATGPT_WITHHELD_NAMESPACES,
 } from '#api/constants/chatgpt-tools'
-import { DASHBOARD_PLAN_LOCK, DASHBOARD_REFUSAL_DETAILS } from '#api/constants/dashboard-refusals'
+import { DASHBOARD_REFUSAL_DETAILS, DASHBOARD_REFUSAL_VARIANTS } from '#api/constants/dashboard-refusals'
 import { DASHBOARD_REFUSALS } from '#api/constants/dashboard-sets'
 import { DASHBOARD_TEXT_SPENT } from '#api/constants/dashboard-text'
 import { dashboardToolName } from '#api/lib/dashboard/catalog'
@@ -126,8 +126,8 @@ describe('the tools ChatGPT gets', () => {
     const signedInOnly: Set<string> = new Set([DASHBOARD_REFUSALS.WORKSPACE_PAID, DASHBOARD_REFUSALS.WORKSPACE_LIMIT, DASHBOARD_REFUSALS.ACCOUNT_PAID])
     const messages = [
       ...Object.entries(DASHBOARD_REFUSAL_DETAILS).flatMap(([code, { message }]) => (signedInOnly.has(code) ? [] : [message])),
+      ...Object.values(DASHBOARD_REFUSAL_VARIANTS).flatMap((variants) => variants.map(({ message }) => message)),
       DASHBOARD_TEXT_SPENT.message,
-      DASHBOARD_PLAN_LOCK.message,
     ]
     const tidied = messages.map((message) => CHATGPT_REWRITES.reduce((text, { from, to }) => text.replace(from, to), message))
     expect(tidied.filter((message) => /larger plan|paid plan|plan to buy|upgrade/i.test(message))).toEqual([])

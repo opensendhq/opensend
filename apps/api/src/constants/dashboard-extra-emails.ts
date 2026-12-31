@@ -26,4 +26,6 @@ export const DASHBOARD_EXTRA_GIVEN_UP_MS: number = 34 * 86_400_000
 
 export const DASHBOARD_EXTRA_BEFORE_END_MS: number = 1_000
 
+export const DASHBOARD_EXTRA_LAST_DAY_MS: number = 86_400_000
+
 export const DASHBOARD_EXTRA_ID_JOIN: string = '_'

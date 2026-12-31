@@ -39,6 +39,7 @@ import {
 import { manyOf } from '#api/lib/dashboard/draft-lookups'
 import { attachmentInput, attachmentsInput, idempotencyKey } from '#api/lib/dashboard/email-input'
 import { invalidBecause, notFound, refused } from '#api/lib/dashboard/errors'
+import { limitRefusedNow } from '#api/lib/dashboard/plan-usage'
 import { idempotent } from '#api/lib/dashboard/idempotency'
 import { refuseSandbox } from '#api/lib/dashboard/inbound'
 import { inboxNamed } from '#api/lib/dashboard/inbox-access'
@@ -251,13 +252,14 @@ export const getDraft = async (context: DashboardContext, input: z.output<typeof
   draftShown(context, await draftNamed(context, input.id))
 
 const filesStored = async (
-  { store, ports }: DashboardContext,
+  context: DashboardContext,
   inbox: DashboardInboxRow,
   files: readonly DashboardEmailFile[],
   held = 0,
 ): Promise<DashboardInboxFile[]> => {
+  const { store, ports } = context
   const kept = await filesKept(store, ports, inbox, await filesGiven(ports, files, held))
-  if (!kept) throw refused(DASHBOARD_REFUSALS.STORAGE_FULL)
+  if (!kept) throw await limitRefusedNow(context, DASHBOARD_REFUSALS.STORAGE_FULL)
   return kept
 }
 

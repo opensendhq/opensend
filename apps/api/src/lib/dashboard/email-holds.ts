@@ -33,7 +33,7 @@ import {
 } from '#api/constants/dashboard-sets'
 import { afterwards } from '#api/lib/dashboard/afterwards'
 import { heldNoted } from '#api/lib/dashboard/automation-cap'
-import { emailEventOf, recipientsOf } from '#api/lib/dashboard/email-shape'
+import { countedOf, emailEventOf, recipientsOf } from '#api/lib/dashboard/email-shape'
 import { topicApplied } from '#api/lib/dashboard/email-topic'
 import { dashboardErrorOf } from '#api/lib/dashboard/errors'
 import { handOver } from '#api/lib/dashboard/hand-over'
@@ -275,13 +275,14 @@ const heldSettled = async (
   hold: DashboardHeldEmailRow,
   now: number,
 ): Promise<DashboardHeldHandOver> => {
+  const sent = countedOf(email)
   await holdRemoved(store, ports, hold)
-  await uncountEmail(store, ports, email, hold.counted - recipientsOf(email))
-  if (email.countsLater) await lateCounted(store, ports, email, recipientsOf(email))
+  await uncountEmail(store, ports, email, hold.counted - sent)
+  if (email.countsLater && sent > 0) await lateCounted(store, ports, email, sent)
   if (email.mode === DASHBOARD_MODES.TEST) {
     await settleSandboxEmails(store, ports, [email])
   } else {
-    await countMetric(store, now, email.workspaceId, email.domain, { sent: recipientsOf(email) })
+    await countMetric(store, now, email.workspaceId, email.domain, { sent })
     await heldNoted(store, email, Math.min(email.updatedAt, now), now)
   }
   return { email, sent: true }

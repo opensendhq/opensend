@@ -33,6 +33,7 @@ import {
   DASHBOARD_SCOPES,
 } from '#api/constants/dashboard-sets'
 import { invalidBecause, notFound, refused } from '#api/lib/dashboard/errors'
+import { limitRefusedNow } from '#api/lib/dashboard/plan-usage'
 import { fileCopyKept, fileCopyOf } from '#api/lib/dashboard/file-copies'
 import {
   copyImage,
@@ -237,9 +238,11 @@ export const uploadImage = async (
   const known = await store.get(DASHBOARD_COLLECTIONS.IMAGES, workspaceId, id)
   if (known) return imageViewOf(ports, known)
   const room = await storageRoomOf(store, ports.now(), workspaceId)
-  if (file.bytes.byteLength > room) throw refused(DASHBOARD_REFUSALS.STORAGE_FULL)
+  if (file.bytes.byteLength > room) {
+    throw await limitRefusedNow(context, DASHBOARD_REFUSALS.STORAGE_FULL)
+  }
   const kept = await storedWithin(store, ports, host, workspaceId, id, file.type, file.bytes)
-  if (!kept) throw refused(DASHBOARD_REFUSALS.STORAGE_FULL)
+  if (!kept) throw await limitRefusedNow(context, DASHBOARD_REFUSALS.STORAGE_FULL)
   const fresh = uploadedImage(workspaceId, id, input.name, kept, ports.now())
   const made = await store.insert(DASHBOARD_COLLECTIONS.IMAGES, fresh)
   const row = made ? fresh : await store.get(DASHBOARD_COLLECTIONS.IMAGES, workspaceId, id)

@@ -33,6 +33,7 @@ import { networkBack, STORES, stripeWorld, WORKSPACE } from '#api-test/stripe-wo
 
 const MINUTE = 60_000
 const HOUR = 3_600_000
+const DAY = 24 * HOUR
 const NOW = Date.UTC(2026, 10, 9, 10, 1)
 const { starter, pro, max } = DASHBOARD_PLANS
 
@@ -616,6 +617,7 @@ describe.each(Object.keys(STORES))('the last bill of a plan that was cancelled, 
     await world.jump(endOf(subscription))
     await world.later(HOUR)
     await world.letters()
+    await world.later(14 * DAY)
     world.stripe.gives(subscription.id, 'unpaid')
     await world.deliver()
     expect(subscription.status).toBe('canceled')
@@ -687,7 +689,10 @@ describe.each(Object.keys(STORES))('what was not paid, on the %s store', (kind) 
       await world.later(HOUR)
       expect(await world.plan()).toMatchObject({ id: 'free', onHold: { id: 'pro' }, owes: false })
       if (way === 'left') await world.moves('free')
-      else world.stripe.gives(subscription.id, 'unpaid')
+      else {
+        await world.later(14 * DAY)
+        world.stripe.gives(subscription.id, 'unpaid')
+      }
       await world.deliver()
       expect(subscription.status).toBe('canceled')
       expect(await world.plan()).toMatchObject({ id: 'free', onHold: null, owes: false })
@@ -807,18 +812,22 @@ describe.each(Object.keys(STORES))('what was not paid, on the %s store', (kind) 
     expect(owed.map(({ amount_due }) => amount_due)).toEqual([5_000])
   })
 
-  test('a renewal stays unpaid whatever the subscription is called meanwhile', async () => {
+  test('a month stays unpaid when the one after it is paid', async () => {
     const world = await worldOf(kind)
     const subscription = await world.buys('pro')
     world.stripe.declines = true
     await world.jump(endOf(subscription))
     await world.later(HOUR)
+    const [, missed] = world.stripe.invoices
     const held = { id: 'free', onHold: { id: 'pro' } }
     expect(await world.plan()).toMatchObject(held)
-    world.stripe.gives(subscription.id, 'active')
-    await world.deliver()
+    world.stripe.declines = false
+    await world.jump(endOf(subscription))
+    await world.later(HOUR)
+    expect(world.stripe.invoices.map(({ status }) => status)).toEqual(['paid', 'open', 'paid'])
+    expect(subscription.status).toBe('active')
     expect(await world.plan()).toMatchObject(held)
-    world.stripe.settles(world.stripe.invoices.at(-1)!.id)
+    world.stripe.settles(missed!.id)
     await world.deliver()
     expect(await world.plan()).toMatchObject({ id: 'pro', onHold: null })
   })

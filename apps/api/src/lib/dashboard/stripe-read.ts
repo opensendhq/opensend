@@ -75,14 +75,24 @@ export const stripeChoiceOf = (
 const itemsOfUse = (subscription: StripeSubscription, use: string): StripeSubscriptionItem[] =>
   subscription.items.data.filter(({ price }) => price.recurring?.usage_type === use)
 
+const extrasOf = (subscription: StripeSubscription): StripeSubscriptionItem[] =>
+  itemsOfUse(subscription, STRIPE_USAGE_TYPES.METERED).filter(
+    ({ price }) => stripeIdOf(price.product) === STRIPE_EXTRA_NAME,
+  )
+
 export const stripeItemsOf = (subscription: StripeSubscription): StripeItems | null => {
-  const [extra] = itemsOfUse(subscription, STRIPE_USAGE_TYPES.METERED)
+  const extras = extrasOf(subscription)
   for (const plan of itemsOfUse(subscription, STRIPE_USAGE_TYPES.LICENSED)) {
     const choice = stripeChoiceOf(
       plan.price.metadata[STRIPE_METADATA.PLAN_ID],
       plan.price.recurring?.interval,
     )
-    if (choice) return { plan, choice, extra: extra ?? null }
+    if (!choice) continue
+    const fitting = extras.find(
+      ({ price }) => price.metadata[STRIPE_METADATA.PLAN_ID] === choice.planId,
+    )
+    const extra = fitting ?? extras[0] ?? null
+    return { plan, choice, extra, surplus: extras.filter((item) => item !== extra) }
   }
   return null
 }

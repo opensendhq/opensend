@@ -242,6 +242,22 @@ export interface FakeStripeInvoice {
   payments: FakeStripePayments
 }
 
+export interface FakeStripeSpan {
+  start: number
+  end: number
+}
+
+export interface FakeStripePending {
+  id: string
+  object: string
+  customer: string
+  amount: number
+  proration: boolean
+  period: FakeStripeSpan
+  parent: FakeStripeInvoiceParent
+  line: FakeStripeLine
+}
+
 export interface FakeStripeCharge {
   id: string
   object: string
@@ -290,12 +306,15 @@ export interface FakeStripeState {
   subscriptions: FakeStripeSubscription[]
   schedules: FakeStripeSchedule[]
   invoices: FakeStripeInvoice[]
+  pending: FakeStripePending[]
   charges: FakeStripeCharge[]
   uses: FakeStripeUse[]
   events: FakeStripeEvent[]
   undelivered: boolean
   frozen: number | null
   declines: boolean
+  givesUp: boolean
+  processes: boolean
   delays: boolean
   down: boolean
   drops: string[]
@@ -323,17 +342,21 @@ export interface FakeStripeLife {
   begun: (form: FakeStripeForm, data: FakeStripeForm, items: FakeStripeForm[]) => FakeStripeSubscription
   paidNow: (invoice: FakeStripeInvoice, card: string) => void
   voided: (invoice: FakeStripeInvoice) => void
+  writtenOff: (invoice: FakeStripeInvoice) => void
+  inProcess: (invoiceId: string) => boolean
+  slowly: (invoice: FakeStripeInvoice) => void
   byHand: (customer: string, amount: number, status: string) => FakeStripeInvoice
   previewed: (form: FakeStripeForm) => FakeStripeInvoice
   changed: (subscription: FakeStripeSubscription, form: FakeStripeForm) => void
   ended: (subscription: FakeStripeSubscription) => void
+  endedAtOnce: (subscription: FakeStripeSubscription, form: FakeStripeForm) => void
   cancelled: (subscription: FakeStripeSubscription, form: FakeStripeForm) => void
   credited: (invoice: FakeStripeInvoice, form: FakeStripeForm) => void
   carded: (customer: FakeStripeCustomer, card: string) => void
   mailed: (customer: FakeStripeCustomer, address: string) => void
   itemAdded: (form: FakeStripeForm) => FakeStripeItem
   itemChanged: (id: string, form: FakeStripeForm) => FakeStripeItem
-  itemGone: (id: string) => FakeStripeItem
+  itemGone: (id: string, form: FakeStripeForm) => FakeStripeItem
   scheduleMade: (form: FakeStripeForm) => FakeStripeSchedule
   scheduleChanged: (schedule: FakeStripeSchedule, form: FakeStripeForm) => void
   scheduleReleased: (schedule: FakeStripeSchedule, keepsCancel: boolean) => void
@@ -349,9 +372,14 @@ export interface FakeStripe extends FakeStripeState {
   sessionOf: (url: string) => FakeStripeThing
   pays: (url: string) => FakeStripeSubscription
   cancels: (subscriptionId: string) => void
+  cuts: (subscriptionId: string) => void
   keeps: (subscriptionId: string) => void
   settles: (invoiceId: string) => void
   voids: (invoiceId: string) => void
+  writesOff: (invoiceId: string) => void
+  inProcess: (invoiceId: string) => boolean
+  tries: (invoiceId: string) => void
+  tell: (type: string, object: object, before?: object) => void
   bills: (customerId: string, amount: number, status?: string) => FakeStripeInvoice
   cards: (customerId: string, card: string) => void
   gives: (subscriptionId: string, status: string) => void

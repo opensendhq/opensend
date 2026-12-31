@@ -1,4 +1,8 @@
-import type { DashboardApiPlan, DashboardApiWorkspace } from '@/types/types/dashboard-api'
+import type {
+  DashboardApiInvoice,
+  DashboardApiPlan,
+  DashboardApiWorkspace,
+} from '@/types/types/dashboard-api'
 import type {
   DashboardBillingInterval,
   DashboardPlanId,
@@ -39,11 +43,40 @@ export interface DashboardPlanSwitchProps {
   onDone: () => void
 }
 
+export interface DashboardBillingPlans {
+  connected: boolean
+  data: DashboardApiPlan[]
+}
+
+export interface DashboardBillingInvoices {
+  data: DashboardApiInvoice[]
+}
+
+export interface DashboardBillingFacts {
+  workspace: DashboardApiWorkspace | undefined
+  plans: DashboardBillingPlans | undefined
+  invoices: DashboardBillingInvoices | undefined
+  failed: boolean
+  bought: boolean
+}
+
+export interface DashboardBillingView {
+  connected: boolean | null
+  pays: boolean
+  arriving: boolean
+  changes: boolean
+  managed: boolean
+  offers: boolean
+  retry: boolean
+  line: string
+  card: string | undefined
+}
+
 export interface DashboardBillingPlanProps {
   workspace: DashboardApiWorkspace | undefined
-  connected: boolean
-  managed: boolean
+  view: DashboardBillingView
   onChoose: (choice: DashboardPlanChoice) => void
+  onRetry: () => void
 }
 
 export interface DashboardBillingOffersProps {

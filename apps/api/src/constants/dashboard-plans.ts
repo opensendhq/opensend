@@ -13,6 +13,7 @@ import type {
   DashboardPlanLimitsRead,
   DashboardPlanOffer,
   DashboardPlanPrices,
+  DashboardPlanRow,
 } from '#api/types/interfaces/dashboard'
 import type {
   DashboardBillingLine,
@@ -205,6 +206,13 @@ export const dashboardPlanOffer = (id: string): DashboardPlanOffer | null =>
   DASHBOARD_PLAN_ORDER.map((planId) => DASHBOARD_PLANS[planId]).find((plan) => plan.id === id) ??
   null
 
+export const dashboardPlanWaits = ({
+  held,
+  owes,
+  interval,
+}: Pick<DashboardPlanRow, 'held' | 'owes' | 'interval'>): boolean =>
+  Boolean(held) || (owes === true && Boolean(interval))
+
 const dashboardPlanDaily = (
   planId: string,
   daily: (plan: DashboardPlanOffer) => number,
@@ -332,6 +340,8 @@ export const dashboardPlanAbove = (
 export const DASHBOARD_BILLING_PLAN_PARAM: string = 'plan'
 
 export const DASHBOARD_BILLING_INTERVAL_PARAM: string = 'interval'
+
+export const DASHBOARD_BILLING_BOUGHT_PARAM: string = 'bought'
 
 export const DASHBOARD_BILLING_CENTS_OFF: number = 2
 

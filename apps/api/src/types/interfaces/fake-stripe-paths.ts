@@ -38,4 +38,7 @@ export interface FakeStripePaths {
   INVOICE_PAY: '/v1/invoices/:id/pay'
   INVOICE_VOID: '/v1/invoices/:id/void'
   CREDIT_NOTES: '/v1/credit_notes'
+  INVOICE_PAYMENTS: '/v1/invoice_payments'
+  INVOICE_ITEMS: '/v1/invoiceitems'
+  INVOICE_ITEM: '/v1/invoiceitems/:id'
 }

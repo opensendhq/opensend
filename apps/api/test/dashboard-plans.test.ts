@@ -23,6 +23,15 @@ import {
   dashboardPlanSends,
 } from '#api/constants/dashboard-plans'
 import { fillPath } from '#api/constants/paths'
+import {
+  DASHBOARD_EMAILS_ON_HOLD,
+  DASHBOARD_EMAILS_ON_SERVER,
+  DASHBOARD_HOLD_LOCK,
+  DASHBOARD_LIMIT_ON_HOLD,
+  DASHBOARD_LIMIT_ON_SERVER,
+  DASHBOARD_PLAN_LOCK,
+  DASHBOARD_REFUSAL_DETAILS,
+} from '#api/constants/dashboard-refusals'
 import { advanceAutomations } from '#api/lib/dashboard/automation-engine'
 import { advanceDueBroadcasts } from '#api/lib/dashboard/broadcast-send'
 import { dashboardPlatform } from '#api/lib/dashboard/platform'
@@ -33,6 +42,7 @@ import {
   aiStepsAllowed,
   countEmails,
   emailRoomOf,
+  limitRefused,
   periodOf,
   takeEmails,
   uncountEmail,
@@ -50,7 +60,9 @@ import type {
   DashboardEmailRow,
   DashboardEnv,
   DashboardPlanOffer,
+  DashboardPlanRow,
   DashboardPorts,
+  DashboardRefusalDetail,
   DashboardSeed,
   DashboardStore,
   DashboardWorkspaceRow,
@@ -438,6 +450,28 @@ describe.each(Object.keys(STORES))('what a plan allows, on the %s store', (kind)
   })
 })
 
+describe('what a full limit says', () => {
+  const { email_limit: emails, domain_limit: domains } = DASHBOARD_REFUSAL_DETAILS
+  const cases: [string, Partial<DashboardPlanRow>, DashboardRefusalDetail, DashboardRefusalDetail][] = [
+    ['a plan that is paid names a larger one', { id: 'starter', interval: 'month' }, emails, domains],
+    ['the free plan names a larger one', { id: 'free' }, emails, domains],
+    ['a plan on hold names the open invoice', { id: 'free', held: 'pro' }, DASHBOARD_EMAILS_ON_HOLD, DASHBOARD_LIMIT_ON_HOLD],
+    ['unpaid extra emails stop the sending only', { id: 'pro', interval: 'year', owes: true }, DASHBOARD_EMAILS_ON_HOLD, domains],
+    ['extra emails left over from an ended plan change nothing', { id: 'free', owes: true }, emails, domains],
+    ['a workspace with no plan needs one', { id: 'none' }, DASHBOARD_PLAN_LOCK, DASHBOARD_PLAN_LOCK],
+    ['a locked workspace whose plan is on hold needs the payment', { id: 'none', held: 'pro' }, DASHBOARD_HOLD_LOCK, DASHBOARD_HOLD_LOCK],
+    ['a server of one\'s own has an owner who sets the limits', { id: DASHBOARD_SELF_HOSTED_PLAN_ID }, DASHBOARD_EMAILS_ON_SERVER, DASHBOARD_LIMIT_ON_SERVER],
+  ]
+
+  test.each(cases)('%s', (_name, plan, ofEmails, ofDomains) => {
+    const row = { plan: { name: '', renewsAt: 0, limits: {}, ...plan } } as DashboardWorkspaceRow
+    for (const [refusal, detail] of [['email_limit', ofEmails], ['domain_limit', ofDomains]] as const) {
+      const error = limitRefused(row, refusal)
+      expect([error.code, error.kind, error.message, error.messageKey]).toEqual([refusal, 'limit_reached', detail.message, detail.messageKey])
+    }
+  })
+})
+
 describe.each(Object.keys(STORES))('at the limit of a plan, on the %s store', (kind) => {
   beforeEach(() => {
     makeStore = STORES[kind]!
@@ -448,6 +482,7 @@ describe.each(Object.keys(STORES))('at the limit of a plan, on the %s store', (k
     const { send, call, limit, clock, api } = world('free', { transactional: FREE.limits.transactional! - left })
     const refusal = await send(['a@example.com', 'b@example.com', 'c@example.com'])
     expect({ status: refusal.status, code: refusal.body.error.code }).toEqual({ status: 403, code: 'email_limit' })
+    expect(refusal.body.error.message).toBe(DASHBOARD_REFUSAL_DETAILS.email_limit.message)
     const batch = await call('POST', API_PATHS.DASHBOARD_EMAIL_BATCH, {
       emails: [
         { from: SENDER, to: 'a@example.com', subject: 'One', text: 'One' },

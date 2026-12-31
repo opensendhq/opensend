@@ -120,6 +120,7 @@ export const DASHBOARD_NOTICE_SLOTS: DashboardNoticeSlots = {
   LINK: 'link',
   AMOUNT: 'amount',
   BY: 'by',
+  LETTERS: 'letters',
 }
 
 export const DASHBOARD_NOTICE_TABS: DashboardNoticeTabs = {
@@ -229,7 +230,7 @@ export const dashboardNoticeReachedStops = (date: string): string =>
   `Sending them has stopped, and starts again on ${date}.`
 
 const extraPrice = (price: string): string =>
-  `every ${DASHBOARD_EXTRA_EMAILS_UNIT.toLocaleString(DASHBOARD_NOTICE_NUMBER_LOCALE)} more cost ${price}`
+  `every ${DASHBOARD_EXTRA_EMAILS_UNIT.toLocaleString(DASHBOARD_NOTICE_NUMBER_LOCALE)} more cost ${price} before tax`
 
 export const dashboardNoticeNearCosts = (limit: string, price: string, date: string): string =>
   `Past ${limit} nothing stops: ${extraPrice(price)}. The count starts again on ${date}.`
@@ -245,6 +246,12 @@ export const dashboardNoticeNextPlan = (
   limit === null
     ? ` The ${plan} plan has no limit on ${what}.`
     : ` The ${plan} plan includes ${limit} ${what}.`
+
+export const dashboardNoticePlanWaits = (plan: string): string =>
+  ` The ${plan} plan is on hold and comes back once its open invoice is paid.`
+
+export const DASHBOARD_NOTICE_SENDING_WAITS: string =
+  ' Once the open invoice for extra emails is paid, sending goes on past the limit.'
 
 export const dashboardNoticeLargestPlan = (plan: string): string =>
   ` ${plan} is the largest plan. If you need more, reply to this email and we agree on an Enterprise plan.`
@@ -304,14 +311,20 @@ export const dashboardNoticeCosts = (
   plan: string,
   interval: DashboardBillingInterval,
   amount: string,
-): string => `${NOTICE_INTERVALS[interval]} of ${plan} costs ${amount}`
+): string => `${NOTICE_INTERVALS[interval]} of ${plan} costs ${amount} before tax`
 
 export const dashboardNoticeMoney = (cents: number): string =>
   `${DASHBOARD_NOTICE_CURRENCY}${(cents / DASHBOARD_NOTICE_CENTS).toFixed(DASHBOARD_NOTICE_MONEY_DIGITS)}`
 
 const BILLING: string = 'Billing'
 
-const TURN_OFF: string = 'These emails can be turned off on the profile page, under Letters.'
+export const DASHBOARD_NOTICE_LETTERS_MEMBER: string =
+  'These emails can be turned off on the profile page, under Letters.'
+
+export const dashboardNoticeLettersOf = (workspace: string): string =>
+  `This address is the billing email of ${workspace}. Its owner or an admin can change that on the Billing tab.`
+
+const TURN_OFF: string = '{{letters}}'
 
 const OPEN_BILLING: DashboardSystemLetterAction = { label: 'Open billing', href: '{{link}}' }
 
@@ -412,7 +425,7 @@ export const DASHBOARD_NOTICE_LETTERS: Record<DashboardNoticeKind, DashboardSyst
     lines: [
       'The payment for the {{plan}} plan of {{workspace}} could not be taken, so the plan is on hold.',
       '{{state}}',
-      'The payment is tried again by itself. To pay now or to change the card, open the billing page.',
+      'Open the billing page to pay it or to change the card. With most cards the payment is also tried again by itself.',
     ],
     action: OPEN_BILLING,
     notes: [
@@ -575,7 +588,7 @@ export const DASHBOARD_NOTICE_LETTERS: Record<DashboardNoticeKind, DashboardSyst
       '{{state}}',
     ],
     action: OPEN_BILLING,
-    notes: ['Open the billing page to pay the invoice or to change the card.'],
+    notes: ['Open the billing page to pay the invoice.'],
   },
   [DASHBOARD_NOTICE_KINDS.EXTRA_PAID]: {
     id: 'extra-paid',
@@ -640,6 +653,7 @@ const SAMPLE_PLAN: Record<string, string> = {
   period: 'by the month',
   date: '10 January 2027',
   link: SAMPLE_BILLING,
+  letters: DASHBOARD_NOTICE_LETTERS_MEMBER,
 }
 
 export const DASHBOARD_NOTICE_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
@@ -703,6 +717,7 @@ export const DASHBOARD_NOTICE_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
       limit: SAMPLE_PRO_EMAILS,
       next: `${dashboardNoticeNearCosts(SAMPLE_PRO_EMAILS, dashboardNoticeMoney(SAMPLE_PRO.extraEmailCents ?? 0), SAMPLE_RESET)}${dashboardNoticeNextPlan(SAMPLE_MAX.name, SAMPLE_MAX_EMAILS, SAMPLE_WHAT)}`,
       link: SAMPLE_USAGE,
+      letters: DASHBOARD_NOTICE_LETTERS_MEMBER,
     },
     label: 'Close to a limit',
   },
@@ -727,6 +742,7 @@ export const DASHBOARD_NOTICE_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
       limit: SAMPLE_STARTER_CONTACTS,
       next: `${dashboardNoticeContactsNear(SAMPLE_STARTER_CONTACTS)}${dashboardNoticeNextPlan(SAMPLE_PRO.name, SAMPLE_PRO_CONTACTS, 'contacts')}`,
       link: SAMPLE_USAGE,
+      letters: DASHBOARD_NOTICE_LETTERS_MEMBER,
     },
     label: 'Close to the contact limit',
   },

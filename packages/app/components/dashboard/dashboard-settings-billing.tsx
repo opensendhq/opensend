@@ -8,10 +8,11 @@ import {
   DASHBOARD_SOON,
 } from '@/constants/dashboard-live'
 import { DASHBOARD_SETTINGS_INVOICE_COLUMNS } from '@/constants/dashboard-settings'
+import { useDashboardBoughtPlan } from '@/hooks/use-dashboard-bought-plan'
 import { useDashboardPlanChoice } from '@/hooks/use-dashboard-plan-choice'
 import { useDashboardPortal } from '@/hooks/use-dashboard-portal'
 import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
-import { dashboardPlanPays } from '@/lib/dashboard-plan-switch'
+import { dashboardBillingViewOf } from '@/lib/dashboard-billing-view'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { invoiceRowOf } from '@/lib/dashboard-usage'
 import type { DashboardPlanChoice } from '@/types/interfaces/dashboard-billing'
@@ -32,8 +33,10 @@ export function DashboardSettingsBilling() {
   const api = useDashboard()
   const queryClient = useQueryClient()
   const portal = useDashboardPortal()
+  const bought = useDashboardBoughtPlan()
   const [watchedUntil, setWatchedUntil] = useState(0)
-  const paced = (rest: number) => () => (Date.now() < watchedUntil ? DASHBOARD_LIVE_MS.FAST : rest)
+  const paced = (rest: number) => () =>
+    bought || Date.now() < watchedUntil ? DASHBOARD_LIVE_MS.FAST : rest
   const workspace = useDashboardWorkspace(paced(DASHBOARD_LIVE_MS.STEADY)).data
   const plans = useQuery(
     api.billing.plans.queryOptions({}, { refetchInterval: DASHBOARD_LIVE_MS.SLOW }),
@@ -50,12 +53,15 @@ export function DashboardSettingsBilling() {
   const { choice, interval, onInterval, onChoose, onClose, onDone } = useDashboardPlanChoice(
     workspace?.plan.interval,
   )
-  const connected = plans.data?.connected ?? false
-  const offered = plans.data?.data ?? []
-  const pays = workspace ? dashboardPlanPays(workspace) : false
-  const managed = pays || (invoices.data?.data.length ?? 0) > 0
-  const sold = offered.some((plan) => plan.sold || plan.soldYearly)
-  const choose = (next: DashboardPlanChoice) => (pays ? onChoose(next) : checkout.mutate(next))
+  const view = dashboardBillingViewOf({
+    workspace,
+    plans: plans.data,
+    invoices: invoices.data,
+    failed: plans.isError,
+    bought,
+  })
+  const choose = (next: DashboardPlanChoice) =>
+    view.pays ? onChoose(next) : checkout.mutate(next)
   const settle = () => {
     onDone()
     setWatchedUntil(Date.now() + DASHBOARD_BILLING_WATCH_MS)
@@ -67,14 +73,14 @@ export function DashboardSettingsBilling() {
     <div className="flex flex-col gap-8">
       <DashboardBillingPlan
         workspace={workspace}
-        connected={connected}
-        managed={managed}
+        view={view}
         onChoose={onChoose}
+        onRetry={() => void plans.refetch()}
       />
-      {workspace && sold && !workspace.plan.onHold ? (
+      {workspace && view.offers ? (
         <DashboardBillingOffers
           workspace={workspace}
-          plans={offered}
+          plans={plans.data?.data ?? []}
           interval={interval}
           busy={checkout.isPending}
           onInterval={onInterval}
@@ -89,14 +95,14 @@ export function DashboardSettingsBilling() {
         <SettingsRow
           label={m['dashboard.settingsBilling.paymentMethod']()}
           icon={CreditCard}
-          value={
-            connected && managed
-              ? m['dashboard.settingsBilling.paymentKept']()
-              : m['dashboard.settingsBilling.noCardOnFile']()
+          value={view.card}
+          badge={
+            view.connected === false ? (
+              <Badge variant="neutral">{DASHBOARD_SOON()}</Badge>
+            ) : undefined
           }
-          badge={connected ? undefined : <Badge variant="neutral">{DASHBOARD_SOON()}</Badge>}
           action={
-            connected && managed ? (
+            view.managed ? (
               <Button
                 type="button"
                 size="sm"
@@ -109,7 +115,7 @@ export function DashboardSettingsBilling() {
             ) : undefined
           }
         />
-        {connected && managed ? (
+        {view.managed ? (
           <SettingsRow
             label={m['dashboard.settingsBilling.invoiceDetails']()}
             icon={Receipt}
@@ -147,7 +153,7 @@ export function DashboardSettingsBilling() {
       {workspace ? (
         <DashboardPlanSwitch
           workspace={workspace}
-          choice={pays && connected ? choice : null}
+          choice={view.changes ? choice : null}
           onClose={onClose}
           onDone={settle}
         />

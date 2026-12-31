@@ -210,6 +210,7 @@ export const fakePlatform = (
     uncheckedDomains: false,
     refuseHooks: null,
     refuseRecipients: [],
+    blockedRecipients: [],
     refuseCancel: null,
     refuseAnalytics: null,
     outcomes: {},
@@ -219,6 +220,12 @@ export const fakePlatform = (
   }
   let count = 0
   const next = (prefix: string): string => `${prefix}_${++count}`
+
+  const goesNowhere = ({ to, cc, bcc }: Record<string, unknown>): boolean =>
+    [to, cc, bcc]
+      .flat()
+      .filter(Boolean)
+      .every((address) => state.blockedRecipients.includes(String(address)))
 
   const analyticsOf = (workspace: string, query: URLSearchParams) => {
     const since = Date.parse(query.get('since') ?? '')
@@ -542,8 +549,9 @@ export const fakePlatform = (
             error: { type: 'invalid_request_error', code: 'recipient_not_allowed', message: 'Suppressed.' },
           }
         }
-        state.emails.push({ ...call, body: letter })
-        return { index, status: 'ok', email: { object: 'email', id: next('pe'), status: 'queued' } }
+        const status = goesNowhere(letter) ? 'failed' : 'queued'
+        if (status !== 'failed') state.emails.push({ ...call, body: letter })
+        return { index, status: 'ok', email: { object: 'email', id: next('pe'), status } }
       })
       const sent = data.filter((item) => item.status === 'ok').length
       return answer({ data, sent, failed: data.length - sent })
@@ -622,11 +630,12 @@ export const fakePlatform = (
         })
       }
       if (earlier) return answer({ ...JSON.parse(earlier.answer), replayed: true })
-      state.emails.push(raw ? rawCallOf(call) : call)
+      const blocked = !call.body.scheduledAt && goesNowhere(call.body)
+      if (!blocked) state.emails.push(raw ? rawCallOf(call) : call)
       const made = {
         object: 'email',
         id: next('pe'),
-        status: call.body.scheduledAt ? 'scheduled' : 'queued',
+        status: blocked ? 'failed' : call.body.scheduledAt ? 'scheduled' : 'queued',
         mode: 'live',
         from: call.body.from,
         subject: call.body.subject ?? null,

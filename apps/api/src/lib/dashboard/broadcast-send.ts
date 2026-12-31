@@ -58,6 +58,7 @@ import { handOverMany } from '#api/lib/dashboard/hand-over'
 import { countMetric } from '#api/lib/dashboard/metrics'
 import { sandboxOutcomeOf } from '#api/lib/dashboard/sandbox'
 import { senderAwaited, senderDomainName, senderVerified } from '#api/lib/dashboard/sender'
+import { countedOf, neverLeft } from '#api/lib/dashboard/email-shape'
 import { sentRowsKept } from '#api/lib/dashboard/sent-rows'
 import { isInvalidInput } from '#api/lib/dashboard/errors'
 import { charactersOf, letterThatFits } from '#api/lib/dashboard/letter-size'
@@ -488,29 +489,29 @@ const groupHandedOver = async (
         : []
     })
     const { added, lost: unkept } = await sentRowsKept(store, accepted)
-    const gone = new Set(unkept.map((email) => email.id))
+    const gone = new Map(unkept.map((email) => [email.id, email]))
+    const blocked = added.filter(neverLeft).length
     const waiting = letters.flatMap(({ contactId }, index) =>
       results[index]?.deferred ? [contactId] : [],
     )
     const unreached = letters.flatMap(({ contactId }, index) =>
       results[index]?.unreachable && !results[index].deferred ? [contactId] : [],
     )
-    const unstored = letters.flatMap(({ contactId, outgoing }) =>
-      gone.has(outgoing.email.id) ? [contactId] : [],
-    )
-    const asked = new Set(
-      letters.flatMap(({ contactId, outgoing }) =>
-        broadcast.aside?.[contactId] === undefined ? [] : [outgoing.email.id],
-      ),
+    const unstored = new Map(
+      letters.flatMap(({ contactId, outgoing }): [string, DashboardEmailRow][] => {
+        const email = gone.get(outgoing.email.id)
+        return email ? [[contactId, email]] : []
+      }),
     )
     return {
       waiting,
-      lost: [...unreached, ...unstored],
-      reached: group.stored + accepted.length - unkept.length,
-      failed: letters.length - accepted.length - waiting.length - unreached.length,
+      lost: [...unreached, ...unstored.keys()],
+      reached: group.stored + accepted.length - unkept.length - blocked,
+      failed: letters.length - accepted.length - waiting.length - unreached.length + blocked,
       unfit,
       kept: added.length,
-      rows: [...added, ...unkept.filter((email) => !asked.has(email.id))],
+      rows: added,
+      unkept: unstored,
     }
   } catch (cause) {
     log.error('broadcast_group_failed', { broadcastId: broadcast.id, cause })
@@ -526,7 +527,9 @@ const outcomesCounted = async (
   rows: DashboardEmailRow[],
   now: number,
 ): Promise<void> => {
-  const real = rows.filter((row) => row.mode !== DASHBOARD_MODES.TEST).length
+  const real = rows
+    .filter((row) => row.mode !== DASHBOARD_MODES.TEST)
+    .reduce((sum, row) => sum + countedOf(row), 0)
   await Promise.all([
     taking ? settleEmails(store, ports, taking, real) : null,
     rows.length > 0 ? othersNoted(store, broadcast.workspaceId, rows, now) : null,
@@ -631,18 +634,21 @@ const advanceBroadcast = async (
   const outcomes = await Promise.all(
     groups.map((group) => groupHandedOver(store, ports, held, group)),
   )
+  const tried = groups.flatMap((group) => group.people)
+  const aside = asideAfter(held, turn, tried, outcomes, now)
+  const givenUp = outcomes
+    .flatMap((outcome) => [...(outcome.unkept ?? [])])
+    .flatMap(([id, email]) => (aside[id] === undefined ? [email] : []))
   await outcomesCounted(
     store,
     ports,
     held,
     taking,
-    outcomes.flatMap((outcome) => outcome.rows),
+    [...outcomes.flatMap((outcome) => outcome.rows), ...givenUp],
     now,
   )
   const waiting = outcomes.map((outcome) => outcome.waiting).filter((people) => people.length > 0)
   const lost = outcomes.flatMap((outcome) => outcome.lost)
-  const tried = groups.flatMap((group) => group.people)
-  const aside = asideAfter(held, turn, tried, outcomes, now)
   const answered = outcomes.some((outcome) => outcome.kept > 0 || outcome.failed > 0)
   const rests = waiting.length > 0 || (lost.length > 0 && !answered)
   const over = waiting.length === 0 && rest.length === 0 && !turn.more

@@ -73,7 +73,7 @@ import type { DashboardMode, DashboardWebhookEvent } from '#api/types/types/dash
 import { afterwards } from '#api/lib/dashboard/afterwards'
 import { begun } from '#api/lib/dashboard/ask-once'
 import { draftLookups } from '#api/lib/dashboard/draft-lookups'
-import { emailEventOf, recipientsOf } from '#api/lib/dashboard/email-shape'
+import { countedOf, emailEventOf, neverLeft, recipientsOf } from '#api/lib/dashboard/email-shape'
 import { draftOf, scheduledMoment } from '#api/lib/dashboard/email-draft'
 import { isoOf, isoOrNull, pageOf } from '#api/lib/dashboard/page'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
@@ -89,10 +89,12 @@ import { idempotent } from '#api/lib/dashboard/idempotency'
 import { sentJoined, sentJoinedMany } from '#api/lib/dashboard/inbox-join'
 import { joiningBy, threadIdOfEmail } from '#api/lib/dashboard/inbox-rows'
 import { retried } from '#api/lib/dashboard/retried'
-import { extraRateOf } from '#api/lib/dashboard/extra-emails'
+import { countsWhenItLeaves } from '#api/lib/dashboard/extra-emails'
 import { refuseOtherDomain } from '#api/lib/dashboard/sender'
 import { sentRowsKept } from '#api/lib/dashboard/sent-rows'
 import {
+  countedBy,
+  limitRefusedNow,
   settleEmails,
   takeEmails,
   uncountEmail,
@@ -326,7 +328,7 @@ const acceptedRow = (
   now: number,
 ): DashboardEmailRow => {
   const status =
-    email.scheduledAt === null
+    email.scheduledAt === null || handed?.status === DASHBOARD_EMAIL_STATUSES.FAILED
       ? (handed?.status ?? DASHBOARD_EMAIL_STATUSES.QUEUED)
       : DASHBOARD_EMAIL_STATUSES.SCHEDULED
   return {
@@ -352,7 +354,7 @@ const takenFor = async (
     DASHBOARD_LIMIT_IDS.TRANSACTIONAL,
     count,
   )
-  if (!taking) throw refused(DASHBOARD_REFUSALS.EMAIL_LIMIT)
+  if (!taking) throw await limitRefusedNow(context, DASHBOARD_REFUSALS.EMAIL_LIMIT)
   return taking
 }
 
@@ -391,7 +393,7 @@ const emailSettled = async (
 ): Promise<void> => {
   const { store, ports, defer } = context
   const { scheduledAt } = stored
-  const sent = recipientsOf(stored)
+  const sent = countedOf(stored)
   await Promise.all([
     joins &&
       scheduledAt === null &&
@@ -405,8 +407,10 @@ const emailSettled = async (
     taking && afterwards(defer, 'email_settled', () => settleEmails(store, ports, taking, sent)),
     scheduledAt === null
       ? stored.mode === DASHBOARD_MODES.TEST ||
+        sent === 0 ||
         afterwards(defer, 'email_counted', () => addMetric(context, domain.name, { sent }))
-      : emailTold(context, DASHBOARD_WEBHOOK_EVENTS.EMAIL_SCHEDULED, [stored], () =>
+      : neverLeft(stored) ||
+        emailTold(context, DASHBOARD_WEBHOOK_EVENTS.EMAIL_SCHEDULED, [stored], () =>
           isoOf(scheduledAt),
         ),
   ])
@@ -432,6 +436,9 @@ const handedOver = async (
   const accepted = {
     ...acceptedRow(sent.email, handed, ports.now()),
     ...(countsLater ? { countsLater } : {}),
+    ...(taking && sent.email.scheduledAt !== null
+      ? { counted: countedBy(taking, ports.now()) }
+      : {}),
   }
   const stored = await retried(ports, () => store.put(DASHBOARD_COLLECTIONS.EMAILS, accepted))
   await emailSettled(context, draft, stored, taking, joins)
@@ -483,7 +490,7 @@ export const emailSent = async (
     const unsent = draft.unsent !== null
     const test = email.mode === DASHBOARD_MODES.TEST
     if (!unsent && test) refuseWhenSandboxSpent(workspace, recipientsOf(email))
-    const countsLater = !test && email.scheduledAt !== null && extraRateOf(workspace) !== null
+    const countsLater = !test && countsWhenItLeaves(workspace, email.scheduledAt)
     const stored = await withTextRoom(context, charactersOf(email), async () => {
       if (!unsent) {
         const { domain } = draft
@@ -620,7 +627,7 @@ const groupSent = async (
     items.push({ index, id: row.id, status: row.status, mode: row.mode, error: null })
   })
   const real = accepted.filter((row) => row.mode !== DASHBOARD_MODES.TEST)
-  const count = real.reduce((sum, row) => sum + recipientsOf(row), 0)
+  const count = real.reduce((sum, row) => sum + countedOf(row), 0)
   counted(count)
   const { added, lost } = await sentRowsKept(store, accepted)
   if (lost.length > 0 && added.length === 0) throw new Error(DASHBOARD_SENT_UNKEPT)
@@ -770,7 +777,7 @@ export const cancelEmail = async (context: DashboardContext, input: z.output<typ
     heldEmailDropped(context.store, context.ports, row),
     noteDropped(context.store, stored, now),
     dropSandboxRun(context.store, row),
-    uncountEmail(context.store, context.ports, row, recipientsOf(row)),
+    uncountEmail(context.store, context.ports, stored, recipientsOf(stored)),
   ])
   await emailTold(
     context,
@@ -789,38 +796,51 @@ const playedLater = async (
   await moveSandboxRun(store, ports, email)
 }
 
+const takenToMove = async (
+  context: DashboardContext,
+  row: DashboardEmailRow,
+  at: number,
+): Promise<DashboardEmailTaking | null> => {
+  if (!row.countsLater || countsWhenItLeaves(await workspaceRowOf(context), at)) return null
+  return takenFor(context, recipientsOf(row))
+}
+
+const movedTo = async (
+  { store, ports }: DashboardContext,
+  row: DashboardEmailRow,
+  at: number,
+  taking: DashboardEmailTaking | null,
+): Promise<DashboardEmailRow> => {
+  const now = ports.now()
+  const { SCHEDULED } = DASHBOARD_EMAIL_STATUSES
+  agreed(await ports.scheduling?.move(row, at))
+  const stored = await store.amend(DASHBOARD_COLLECTIONS.EMAILS, row.workspaceId, row.id, {
+    at: now,
+    when: { status: SCHEDULED, ...(taking ? { scheduledAt: row.scheduledAt } : {}) },
+    set: {
+      scheduledAt: at,
+      ...(taking ? { countsLater: false, counted: countedBy(taking, now) } : {}),
+      events: [...row.events, { type: SCHEDULED, at: now, detail: DASHBOARD_EMAIL_MOVED_DETAIL }],
+    },
+  })
+  if (!stored) throw refused(DASHBOARD_REFUSALS.EMAIL_NOT_SCHEDULED)
+  return stored
+}
+
 export const moveEmail = async (
   context: DashboardContext,
   input: z.output<typeof emailUpdateInput>,
 ) => {
+  const { store, ports } = context
   const row = await scheduledRowOf(context, input.id)
-  const now = context.ports.now()
+  const now = ports.now()
   const at = scheduledMoment(input.scheduledAt, now)
-  agreed(await context.ports.scheduling?.move(row, at))
-  const stored = await context.store.amend(
-    DASHBOARD_COLLECTIONS.EMAILS,
-    row.workspaceId,
-    row.id,
-    {
-      at: now,
-      when: { status: DASHBOARD_EMAIL_STATUSES.SCHEDULED },
-      set: {
-        scheduledAt: at,
-        events: [
-          ...row.events,
-          {
-            type: DASHBOARD_EMAIL_STATUSES.SCHEDULED,
-            at: now,
-            detail: DASHBOARD_EMAIL_MOVED_DETAIL,
-          },
-        ],
-      },
-    },
-  )
-  if (!stored) throw refused(DASHBOARD_REFUSALS.EMAIL_NOT_SCHEDULED)
+  const taking = await takenToMove(context, row, at)
+  const stored = await whileTaken(store, ports, taking, () => movedTo(context, row, at, taking))
   await Promise.all([
     playedLater(context, stored),
-    noteMoved(context.store, stored, now),
+    noteMoved(store, stored, now),
+    taking && settleEmails(store, ports, taking, taking.count),
   ])
   await emailTold(context, DASHBOARD_WEBHOOK_EVENTS.EMAIL_SCHEDULED, [stored], () => isoOf(at))
   return emailViewOf(stored)

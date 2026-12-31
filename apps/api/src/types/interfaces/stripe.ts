@@ -147,12 +147,14 @@ export interface StripeHeld {
   subscription: StripeSubscription
   open: StripeInvoice[]
   older: StripeInvoice[]
+  paying: string[]
 }
 
 export interface StripeItems {
   plan: StripeSubscriptionItem
   choice: StripePlanChoice
   extra: StripeSubscriptionItem | null
+  surplus: StripeSubscriptionItem[]
 }
 
 export interface StripePlanned {

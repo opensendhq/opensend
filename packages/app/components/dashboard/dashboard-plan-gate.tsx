@@ -3,20 +3,14 @@ import {
   DASHBOARD_PLAN_GATE_CLOSE_DESCRIPTION,
   DASHBOARD_PLAN_GATE_CLOSED_LINE,
   DASHBOARD_PLAN_GATE_CLOSED_TITLE,
-  DASHBOARD_PLAN_GATE_MEMBER,
   DASHBOARD_PLAN_GATE_NOT_CLOSED,
   DASHBOARD_PLAN_GATE_NOT_OPENED,
   DASHBOARD_PLAN_GATE_OTHERS,
   DASHBOARD_PLAN_GATE_WAIT,
   DASHBOARD_WORKSPACE_PAY_ACTION,
   dashboardPlanGateCloseTitle,
-  dashboardPlanGateTitle,
 } from '@/constants/dashboard-workspace-copy'
-import {
-  DASHBOARD_ACTOR_KINDS,
-  DASHBOARD_BILLING_INTERVALS,
-  DASHBOARD_MEMBER_ROLES,
-} from '@repo/api/constants/dashboard-sets'
+import { DASHBOARD_BILLING_INTERVALS } from '@repo/api/constants/dashboard-sets'
 import type {
   DashboardBillingInterval,
   DashboardPlanId,
@@ -33,7 +27,8 @@ import { DASHBOARD_SIGN_IN_ENTER_KEY } from '@/constants/dashboard-sign-in'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { chooseWorkspace } from '@repo/client/lib/dashboard-workspace'
 import { askForNewWorkspace } from '@/lib/dashboard-workspace-change'
-import { planGateWordsOf } from '@/lib/dashboard-plan-gate'
+import { planGateOwner, planGateWordsOf } from '@/lib/dashboard-plan-gate'
+import { dashboardManages } from '@/lib/dashboard-plan-state'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { Button } from '@repo/ui/components/button'
 import { Kbd } from '@repo/ui/components/kbd'
@@ -50,18 +45,11 @@ export function DashboardPlanGate({ workspace }: DashboardPlanGateProps) {
   const [closing, setClosing] = useState(false)
   const account = useQuery(api.account.get.queryOptions({})).data
   useQuery(api.workspace.get.queryOptions({}, { refetchInterval: DASHBOARD_PLAN_GATE_POLL_MS }))
-  const owner =
-    workspace.viewer.kind === DASHBOARD_ACTOR_KINDS.SESSION &&
-    workspace.viewer.role === DASHBOARD_MEMBER_ROLES.OWNER
+  const owner = planGateOwner(workspace)
   const others = (account?.workspaces ?? []).filter((entry) => entry.id !== workspace.id)
-  const held = owner ? workspace.plan.onHold : null
+  const held = workspace.plan.onHold
   const owes = owner && !held && workspace.plan.owes
-  const { title, description } = owner
-    ? planGateWordsOf(workspace)
-    : {
-        title: dashboardPlanGateTitle(workspace.name),
-        description: DASHBOARD_PLAN_GATE_MEMBER(),
-      }
+  const { title, description } = planGateWordsOf(workspace)
 
   const checkout = useMutation(
     api.billing.checkout.mutationOptions({
@@ -98,7 +86,7 @@ export function DashboardPlanGate({ workspace }: DashboardPlanGateProps) {
 
   return (
     <DashboardSignInFrame title={title} description={description}>
-      {held ? <DashboardPlanGateHold workspace={workspace} /> : null}
+      {held && dashboardManages(workspace) ? <DashboardPlanGateHold workspace={workspace} /> : null}
       {owes ? <DashboardPlanGateOwes /> : null}
       {owner && !held && !owes ? (
         <form

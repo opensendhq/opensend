@@ -186,7 +186,7 @@ export const usageTold = async (
       payload: { [STRIPE_METER_CUSTOMER]: customerId, [STRIPE_METER_VALUE]: String(count) },
     })
   } catch (cause) {
-    if (!isToldAlready(cause)) throw cause
+    if (!isToldAlready(cause, id)) throw cause
   }
 }
 

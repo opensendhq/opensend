@@ -61,6 +61,7 @@ import type {
 import type { DashboardContactPropertyRow } from '#api/types/interfaces/dashboard-people'
 import type { DashboardSystemEvent } from '#api/types/types/dashboard-automations'
 import { invalidBecause, notFound, refused } from '#api/lib/dashboard/errors'
+import { limitRefusedNow } from '#api/lib/dashboard/plan-usage'
 import { begun } from '#api/lib/dashboard/ask-once'
 import { listenersIn, systemSignals } from '#api/lib/dashboard/automation-engine'
 import { propertiesOf, propertyProblem } from '#api/lib/dashboard/properties'
@@ -308,7 +309,7 @@ export const createContact = async (
   if (problem) throw invalidBecause(problem)
   if (await taken) throw refused(DASHBOARD_REFUSALS.CONTACT_TAKEN)
   const { left, limit } = await room
-  if (!left) throw refused(DASHBOARD_REFUSALS.CONTACT_LIMIT)
+  if (!left) throw await limitRefusedNow(context, DASHBOARD_REFUSALS.CONTACT_LIMIT)
   const now = ports.now()
   const { row, full } = await placeContact(
     store,
@@ -330,7 +331,7 @@ export const createContact = async (
     tellerOf(context),
     limit,
   )
-  if (full) throw refused(DASHBOARD_REFUSALS.CONTACT_LIMIT)
+  if (full) throw await limitRefusedNow(context, DASHBOARD_REFUSALS.CONTACT_LIMIT)
   if (!row) throw refused(DASHBOARD_REFUSALS.CONTACT_TAKEN)
   await signalsSent(context, listeners, [
     signalOf(DASHBOARD_SYSTEM_EVENTS.CONTACT_CREATED, row, null),

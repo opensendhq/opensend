@@ -908,7 +908,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "code": "email_limit",
       "status": 403,
       "type": "permission_error",
-      "message": "This is more email than the plan of this workspace has left this month. The count starts again on the first of the month, and a larger plan has more room now. If an invoice for extra emails is open, sending goes on once it is paid."
+      "message": "This is more email than the plan of this workspace has left this month. The count starts again on the first of the month, and a larger plan has more room now."
     },
     {
       "code": "broadcast_empty",

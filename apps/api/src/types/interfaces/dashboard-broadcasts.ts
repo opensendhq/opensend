@@ -49,6 +49,7 @@ export interface DashboardBroadcastOutcome {
   unfit: number
   kept: number
   rows: DashboardEmailRow[]
+  unkept?: Map<string, DashboardEmailRow>
 }
 
 export interface DashboardBroadcastRound {

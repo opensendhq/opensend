@@ -113,9 +113,6 @@ export const DASHBOARD_WORKSPACE_PLAN_LABEL = (): string =>
 export const DASHBOARD_WORKSPACE_PLAN_UNSOLD = (): string =>
   m['dashboard.workspaceCopy.workspacePlanUnsold']()
 
-export const DASHBOARD_WORKSPACE_PLAN_FAILED = (): string =>
-  m['dashboard.workspaceCopy.workspacePlanFailed']()
-
 export const dashboardPlanGateTitle = (name: string): string =>
   m['dashboard.workspaceCopy.planGateTitle']({ name })
 
@@ -127,6 +124,9 @@ export const dashboardPlanGateHoldTitle = (name: string): string =>
 
 export const dashboardPlanGateHoldDescription = (plan: string): string =>
   m['dashboard.workspaceCopy.planGateHoldDescription']({ plan })
+
+export const DASHBOARD_PLAN_GATE_HOLD_MEMBER = (): string =>
+  m['dashboard.workspaceCopy.planGateHoldMember']()
 
 export const DASHBOARD_PLAN_GATE_HOLD_ACTION = (): string =>
   m['dashboard.workspaceCopy.planGateHoldAction']()

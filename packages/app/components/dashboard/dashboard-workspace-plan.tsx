@@ -1,6 +1,5 @@
 import { DASHBOARD_SETTINGS_INTERVAL_ITEMS, DASHBOARD_SETTINGS_INTERVAL_LABEL, DASHBOARD_SETTINGS_NO_OFFERS } from '@/constants/dashboard-settings'
 import {
-  DASHBOARD_WORKSPACE_PLAN_FAILED,
   DASHBOARD_WORKSPACE_PLAN_LABEL,
   DASHBOARD_WORKSPACE_PLAN_UNSOLD,
 } from '@/constants/dashboard-workspace-copy'
@@ -8,7 +7,9 @@ import { planPriceOf, planSoldBy, planSummaryOf } from '@/lib/dashboard-prices'
 import type { DashboardWorkspacePlanProps } from '@/types/interfaces/dashboard-workspace'
 import { Info, Warning } from '@phosphor-icons/react'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { m } from '@repo/messages/paraglide/messages'
 import { Badge } from '@repo/ui/components/badge'
+import { Button } from '@repo/ui/components/button'
 import { Notice } from '@repo/ui/components/notice'
 import { RadioGroup, RadioGroupItem } from '@repo/ui/components/radio-group'
 import { SegmentedToggle } from '@repo/ui/components/segmented-toggle'
@@ -35,7 +36,18 @@ export function DashboardWorkspacePlan({
   if (plans.isError) {
     return (
       <Notice tone="bad" icon={Warning}>
-        {DASHBOARD_WORKSPACE_PLAN_FAILED()}
+        <span className="min-w-0 flex-1 basis-40">
+          {m['dashboard.settingsBilling.plansNotLoaded']()}
+        </span>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={plans.isFetching}
+          onClick={() => void plans.refetch()}
+        >
+          {m['dashboard.planSwitch.tryAgain']()}
+        </Button>
       </Notice>
     )
   }
@@ -79,6 +91,11 @@ export function DashboardWorkspacePlan({
             </label>
           ))}
         </RadioGroup>
+      )}
+      {offers.length === 0 ? null : (
+        <p className="text-muted-foreground text-xs">
+          {m['dashboard.settingsBilling.beforeTax']()}
+        </p>
       )}
     </div>
   )

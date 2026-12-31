@@ -13,6 +13,7 @@ import {
   STRIPE_REPLAYED_HEADER,
   STRIPE_TAX_MODES,
   STRIPE_TOLD_ALREADY,
+  STRIPE_WRONG_STATUS,
   stripeExtraKey,
   stripePlanKey,
 } from '#api/constants/stripe'
@@ -59,8 +60,13 @@ export const isTurnedDown = (cause: unknown): boolean => {
   return typeof status === 'number' && status < STRIPE_FAILED_FROM && status !== STRIPE_BUSY_STATUS
 }
 
-export const isToldAlready = (cause: unknown): boolean =>
-  STRIPE_TOLD_ALREADY.test(String(stripeFactOf(cause, 'message') ?? ''))
+export const isToldAlready = (cause: unknown, id: string): boolean => {
+  const message = String(stripeFactOf(cause, 'message') ?? '')
+  return (
+    stripeFactOf(cause, 'statusCode') === STRIPE_WRONG_STATUS &&
+    (message.includes(id) || STRIPE_TOLD_ALREADY.test(message))
+  )
+}
 
 const refusalOf = (cause: unknown, unanswered: DashboardRefusal): DashboardRefusal => {
   if (isDeclined(cause)) return DASHBOARD_REFUSALS.PAYMENT_REFUSED

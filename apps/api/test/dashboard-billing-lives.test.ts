@@ -2,10 +2,12 @@ import { afterEach, beforeEach, expect, mock, setSystemTime, spyOn, test } from 
 import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_FREE_PLAN } from '#api/constants/dashboard-defaults'
 import { reportExtraEmails } from '#api/lib/dashboard/extra-emails'
+import { fakeStripePeriod } from '#api/testing/fake-stripe-ledger'
 import type {
   FakeStripeEvent,
   FakeStripeInvoice,
   FakeStripeLine,
+  FakeStripeSubscription,
 } from '#api/types/interfaces/fake-stripe'
 import type { DashboardBillingInterval, DashboardPlanId } from '#api/types/types/dashboard-sets'
 import { networkBack, stripeWorld, WORKSPACE } from '#api-test/stripe-world'
@@ -19,10 +21,14 @@ const LIVES = Number(process.env.LIVES ?? 250)
 const PAID: DashboardPlanId[] = ['starter', 'pro', 'max']
 const PERIODS: DashboardBillingInterval[] = ['month', 'year']
 const OFTEN = new Set(['buys', 'moves', 'sends', 'waits', 'comes to the next invoice'])
+const left = new Set<string>()
 
 beforeEach(() => {
   spyOn(console, 'error').mockImplementation(() => undefined)
-  spyOn(console, 'warn').mockImplementation(() => undefined)
+  spyOn(console, 'warn').mockImplementation((...told: unknown[]) => {
+    const { invoiceId } = Object(told.at(-1)) as { invoiceId?: string }
+    if (invoiceId && told.includes('billing_draft_left')) left.add(invoiceId)
+  })
 })
 
 afterEach(() => {
@@ -53,6 +59,7 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
   const story: string[] = []
   const faults: string[] = []
 
+  left.clear()
   setSystemTime(NOW + Math.floor(random() * 25) * DAY)
   const world = await stripeWorld(seed % 20 === 0 ? 'd1' : 'memory', pick(['', 'automatic', 'managed']))
   const { store, stripe } = world
@@ -69,8 +76,25 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
   const say = (line: string) => void story.push(`${new Date().toISOString()} ${line}`)
   const wrong = (line: string) => void faults.push(`${new Date().toISOString()} ${line}`)
   const live = () => stripe.subscriptions.filter(({ status }) => status !== 'canceled')
-  const refused = () =>
-    stripe.invoices.filter((invoice) => invoice.status === 'open' && invoice.attempted && invoice.parent)
+  const isLate = ({ status }: FakeStripeSubscription) => status === 'past_due' || status === 'unpaid'
+  const isRefused = (invoice: FakeStripeInvoice): boolean => {
+    const owner = stripe.subscriptions.find(({ id }) => id === ownerOf(invoice))
+    if (!owner || !invoice.attempted) return false
+    if (invoice.status === 'open') return !stripe.inProcess(invoice.id)
+    const newest = stripe.invoices.findLast(
+      (other) => ownerOf(other) === owner.id && !['draft', 'void'].includes(other.status),
+    )
+    return invoice.status === 'uncollectible' && isLate(owner) && newest === invoice
+  }
+  const refused = () => stripe.invoices.filter(isRefused)
+  const wasNeverPaid = (invoice: FakeStripeInvoice): boolean =>
+    stripe.invoices.some(
+      (other) =>
+        ownerOf(other) === ownerOf(invoice) &&
+        other.created < invoice.created &&
+        (other.status !== 'paid' || other.pre_payment_credit_notes_amount > 0) &&
+        other.lines.data.some(isPlan),
+    )
   const reports = async () =>
     (await store.list('usage_reports', { workspaceId: WORKSPACE, limit: 5_000, offset: 0 })).rows
 
@@ -89,9 +113,11 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
     for (let round = 0; round < 30 && waiting.length > 0; round += 1) {
       const events = late ? shuffled(waiting) : waiting
       waiting = late ? events.splice(0, Math.floor(events.length / 3)) : []
+      const failed = new Set<FakeStripeEvent>()
       for (const event of late && chance(0.2) ? [...events, ...events] : events) {
-        if ((await world.post(event)).status !== 200) waiting.push(event)
+        if ((await world.post(event)).status !== 200) failed.add(event)
       }
+      waiting.push(...failed)
       collected()
       if (late || restore) return
     }
@@ -124,6 +150,11 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
     if (plan.cancelsAt) reached.add('a cancellation')
     reached.add(`${plan.id} by the ${plan.interval}`)
     if (second) wrong(`two plans are paid for ${said}`)
+    const isPaying = stripe.invoices.some(
+      (invoice) => ownerOf(invoice) === subscription?.id && stripe.inProcess(invoice.id),
+    )
+    if (isPaying) reached.add('a payment that takes a day')
+    if (isPaying && isLate(subscription!)) return
     const unpaid = refused().filter(
       (invoice) => ownerOf(invoice) === subscription?.id && invoice.lines.data.some(isPlan),
     )
@@ -140,6 +171,15 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
     const wanted = [`plan_${plan.id}_${plan.interval}`, `extra_emails_${plan.id}`]
     if (keys!.toSorted().join() !== wanted.toSorted().join()) wrong(`Stripe has ${keys}, and ${said}`)
     if (plan.held || Boolean(plan.owes) !== owes) wrong(`extra emails are ${owes ? 'owed' : 'paid'}, and ${said}`)
+    const bought = subscription.items.data.find(({ price }) => price.recurring.usage_type === 'licensed')
+    const paidFor = fakeStripePeriod(
+      subscription.billing_cycle_anchor,
+      bought!.price.recurring.interval,
+      bought!.current_period_start,
+    ).end_date
+    if (subscription.cancel_at && subscription.cancel_at !== paidFor) wrong(`the plan is cut short, and ${said}`)
+    if (stripe.pending.length > 0) wrong(`something is taken off the next invoice, and ${said}`)
+    if (subscription.status === 'unpaid') reached.add('extra emails given up on')
   }
 
   const sent = async () => {
@@ -188,6 +228,8 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
       if (chance(0.5)) await sent()
     },
     'has a card that is refused': async () => void (stripe.declines = true),
+    'has a card that is tried once': async () => void (stripe.givesUp = !stripe.givesUp),
+    'has a card that takes a day': async () => void (stripe.processes = !stripe.processes),
     'takes a new card': async () => {
       const { customerId } = await world.row()
       stripe.declines = false
@@ -203,9 +245,16 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
       const [subscription] = live()
       if (subscription?.status === 'past_due') stripe.gives(subscription.id, 'unpaid')
     },
+    'has an invoice written off': async () => {
+      const invoice = refused().find(({ status, id }) => status === 'open' && !stripe.inProcess(id))
+      if (invoice) stripe.writesOff(invoice.id)
+    },
     'cancels at Stripe': async () => {
       const [subscription] = live()
-      if (subscription && !subscription.cancel_at) stripe.cancels(subscription.id)
+      if (!subscription || subscription.cancel_at) return
+      const month = Math.min(...subscription.items.data.map((item) => item.current_period_end))
+      if (chance(0.5) || month * 1_000 - Date.now() < DAY) stripe.cancels(subscription.id)
+      else stripe.cuts(subscription.id)
     },
     'stays after all': async () => {
       const [subscription] = live()
@@ -221,6 +270,7 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
   for (let count = 8 + Math.floor(random() * 24); count > 0; count -= 1) {
     const step = pick(odds)
     setSystemTime(Date.now() + 1_000 + Math.floor(random() * 20_000))
+    stripe.turns()
     say(step)
     await steps[step]!()
     await delivered()
@@ -228,6 +278,7 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
   }
 
   say('pays everything and leaves')
+  Object.assign(stripe, { givesUp: false, processes: false })
   await answersAgain()
   await steps['takes a new card']!()
   for (const { id } of refused()) stripe.settles(id)
@@ -248,16 +299,18 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
     const [use, twice] = stripe.uses.filter(({ identifier }) => identifier === id)
     if (use?.value !== count || twice) wrong(`${count} extra emails were told as ${use?.value}`)
     const billed = stripe.invoices.filter(
-      ({ lines, status }) =>
-        status === 'paid' &&
+      ({ id: invoiceId, lines, status }) =>
+        (status === 'paid' || status === 'uncollectible' || left.has(invoiceId)) &&
         lines.data.some(({ metered }) => metered && metered.from <= use!.at && use!.at < metered.to),
     )
     if (billed.length > 1 || (billed.length === 0 && !wasDown)) {
       wrong(`${count} extra emails of ${new Date(use!.at * 1_000).toISOString()} are on ${billed.length} invoices`)
     }
   }
-  for (const { id, lines, status } of stripe.invoices) {
+  for (const invoice of stripe.invoices) {
+    const { id, lines, status } = invoice
     if (status === 'open') wrong(`${id} is still open`)
+    if (left.has(id) && !wasNeverPaid(invoice)) wrong(`${id} was left after a month that was paid`)
     if (status === 'void' && lines.data.some(isExtra)) wrong(`${id} billed extra emails and was voided`)
   }
   networkBack()
@@ -272,7 +325,9 @@ test('a plan and its extra emails add up, whatever happens to a workspace and in
   expect([...reached].toSorted()).toEqual([
     'a cancellation',
     'a move that is planned',
+    'a payment that takes a day',
     'a plan on hold',
+    'extra emails given up on',
     'extra emails owed',
     'extra emails owed after the end',
     'free by the undefined',

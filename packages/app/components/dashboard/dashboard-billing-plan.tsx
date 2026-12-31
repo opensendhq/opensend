@@ -3,7 +3,6 @@ import { DASHBOARD_SETTINGS_TAB_IDS, dashboardSettingsPath } from '@/constants/d
 import { DASHBOARD_LOADING_TITLE } from '@/constants/dashboard-live'
 import { useDashboardPortal } from '@/hooks/use-dashboard-portal'
 import { dashboardLongDay } from '@/lib/dashboard-format'
-import { dashboardPlanPays } from '@/lib/dashboard-plan-switch'
 import {
   dashboardAheadLine,
   dashboardPaidLine,
@@ -21,25 +20,26 @@ import { IconTile } from '@repo/ui/components/icon-tile'
 import { MenuActionItem } from '@repo/ui/components/menu-action-item'
 import { MoreMenu } from '@repo/ui/components/more-menu'
 import { Notice } from '@repo/ui/components/notice'
+import { Spinner } from '@repo/ui/components/spinner'
 import { DROPDOWN_MENU_ITEM_VARIANTS } from '@repo/ui/constants/ui'
 import { Link } from 'react-router'
 
 export function DashboardBillingPlan({
   workspace,
-  connected,
-  managed,
+  view,
   onChoose,
+  onRetry,
 }: DashboardBillingPlanProps) {
   const portal = useDashboardPortal()
   const plan = workspace?.plan
-  const pays = workspace ? dashboardPlanPays(workspace) : false
   const features = workspace ? dashboardPlanFeaturesOf(workspace) : []
   const lines = workspace
     ? [dashboardPaidLine(workspace), dashboardAheadLine(workspace)].flatMap((line) => line ?? [])
     : []
   const past = workspace ? dashboardPastLine(workspace) : null
   const interval = plan?.interval ?? DASHBOARD_BILLING_INTERVALS.MONTH
-  const kept = plan && pays && (plan.endsAt || plan.next) ? dashboardPlanOffer(plan.id) : null
+  const moves = plan?.endsAt ?? plan?.next
+  const kept = plan && view.changes && moves ? dashboardPlanOffer(plan.id) : null
 
   return (
     <section
@@ -77,6 +77,16 @@ export function DashboardBillingPlan({
           ) : null}
         </div>
       </div>
+      {view.arriving ? (
+        <div className="px-5 pb-5">
+          <Notice>
+            <Spinner className="size-3.5" />
+            <span className="min-w-0 flex-1 basis-60">
+              {m['dashboard.settingsBilling.paymentArriving']()}
+            </span>
+          </Notice>
+        </div>
+      ) : null}
       {plan?.owes ? (
         <div className="px-5 pb-5">
           <Notice tone="bad" icon={Warning}>
@@ -85,15 +95,17 @@ export function DashboardBillingPlan({
                 ? m['dashboard.settingsBilling.extraUnpaid']({ name: plan.name })
                 : m['dashboard.settingsBilling.extraUnpaidAfter']()}
             </span>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={portal.isPending}
-              onClick={() => portal.mutate({})}
-            >
-              {m['dashboard.settingsBilling.payTheInvoice']()}
-            </Button>
+            {view.managed ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={portal.isPending}
+                onClick={() => portal.mutate({})}
+              >
+                {m['dashboard.settingsBilling.payTheInvoice']()}
+              </Button>
+            ) : null}
           </Notice>
         </div>
       ) : null}
@@ -108,14 +120,13 @@ export function DashboardBillingPlan({
         </ul>
       ) : null}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t px-5 py-3.5">
-        <p className="text-muted-foreground text-sm">
-          {!connected
-            ? m['dashboard.settingsBilling.changingPlansOpensOnce']()
-            : pays
-              ? m['dashboard.settingsBilling.youSeeTheCost']()
-              : m['dashboard.settingsBilling.plansChangeOnThe']()}
-        </p>
+        <p className="text-muted-foreground text-sm">{view.line}</p>
         <div className="flex flex-wrap items-center gap-2">
+          {view.retry ? (
+            <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+              {m['dashboard.planSwitch.tryAgain']()}
+            </Button>
+          ) : null}
           <Button asChild variant="ghost" size="sm">
             <Link
               to={dashboardSettingsPath(DASHBOARD_SETTINGS_TAB_IDS.USAGE)}
@@ -136,19 +147,19 @@ export function DashboardBillingPlan({
               {m['dashboard.planSwitch.keepAction']({ name: kept.name })}
             </Button>
           ) : null}
-          {managed ? (
+          {view.managed ? (
             <Button
               type="button"
               size="sm"
               data-demo="manage-billing"
-              disabled={!connected || portal.isPending}
+              disabled={portal.isPending}
               onClick={() => portal.mutate({})}
             >
               <CreditCard />
               {m['dashboard.settingsBilling.manageBilling']()}
             </Button>
           ) : null}
-          {connected && pays && !plan?.endsAt ? (
+          {view.changes && !plan?.endsAt ? (
             <MoreMenu iconOnly label={m['dashboard.settingsBilling.planActions']()}>
               <MenuActionItem
                 icon={XCircle}

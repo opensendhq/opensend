@@ -7,11 +7,14 @@ import {
   DASHBOARD_EXTRA_WINDOW_MS,
 } from '#api/constants/dashboard-extra-emails'
 import { DASHBOARD_PLANS, dashboardExtraCents } from '#api/constants/dashboard-plans'
+import { DASHBOARD_EMAILS_ON_HOLD, DASHBOARD_LIMIT_ON_HOLD } from '#api/constants/dashboard-refusals'
 import { fillPath } from '#api/constants/paths'
 import { advanceDueBroadcasts } from '#api/lib/dashboard/broadcast-send'
+import { handOverHeldEmails } from '#api/lib/dashboard/email-holds'
 import { emailMoved } from '#api/lib/dashboard/email-move'
 import { customerLeaving, reportExtraEmails } from '#api/lib/dashboard/extra-emails'
 import { settleEmails, takeEmails } from '#api/lib/dashboard/plan-usage'
+import { isToldAlready } from '#api/lib/dashboard/stripe-client'
 import type { DashboardStore, DashboardUsageReportRow } from '#api/types/interfaces/dashboard'
 import type {
   DashboardBillingInterval,
@@ -50,6 +53,26 @@ const reportOf = (id: string, extra: Partial<DashboardUsageReportRow> = {}): Das
   tries: 0,
   ...extra,
 })
+
+const iso = (at: number): string => new Date(at).toISOString()
+
+const readersOf = (count: number, name: string): string[] =>
+  Array.from({ length: count }, (_, index) => `${name}${index}@example.com`)
+
+const keepingNoEmails =
+  (state: { down: boolean }) =>
+  (store: DashboardStore): DashboardStore =>
+    new Proxy(store, {
+      get: (target, name) => {
+        const held = Reflect.get(target, name)
+        if (typeof held !== 'function') return held
+        return (...given: unknown[]) => {
+          const writes = name === 'insert' || name === 'insertMany'
+          if (state.down && writes && given[0] === 'emails') return Promise.reject(new Error('storage is busy'))
+          return held.apply(target, given)
+        }
+      },
+    })
 
 const slowed = (store: DashboardStore): DashboardStore => {
   const waits = [0, 3, 1, 2, 0, 1]
@@ -90,17 +113,42 @@ const paying = async (
   const metersBack = () => {
     globalThis.fetch = world.stripe.fetcher
   }
-  const goesOut = async (id: string, status: DashboardEmailStatus = 'sent') => {
+  const happens = async (id: string, type: string, status: DashboardEmailStatus) => {
     const email = (await world.store.get('emails', WORKSPACE, id))!
-    const type = status === 'failed' ? 'email.failed' : 'email.sent'
     await emailMoved(world.store, world.ports(), email, {
-      id: `evt_${id}_${status}`, type, status, at: Date.now(), detail: '', recipients: 1,
+      id: `evt_${id}_${type}`, type, status, at: Date.now(), detail: '', recipients: 1,
     })
   }
-  return { ...world, amounts, ends, goesOut, later, metersBack, metersDown, reports, subscription, told, waits }
+  const goesOut = (id: string, status: DashboardEmailStatus = 'sent') =>
+    happens(id, status === 'failed' ? 'email.failed' : 'email.sent', status)
+  const cancels = async (id: string) =>
+    (await world.call('POST', fillPath(API_PATHS.DASHBOARD_EMAIL_CANCEL, { id }))).status
+  const schedules = async (to: string | string[], at: number): Promise<string> => {
+    const { status, body } = await world.send(to, { scheduledAt: iso(at) })
+    expect([status, body.status]).toEqual([200, 'scheduled'])
+    return body.id
+  }
+  return {
+    ...world, amounts, cancels, ends, goesOut, happens, later, metersBack, metersDown, reports, schedules, subscription, told, waits,
+  }
 }
 
 type Paying = Awaited<ReturnType<typeof paying>>
+
+const broadcastsTo = async (world: Paying, names: string[], turns: () => Promise<unknown>) => {
+  const audience = (await world.call('POST', API_PATHS.DASHBOARD_AUDIENCES, { name: 'Readers' })).body
+  for (const name of names) {
+    await world.call('POST', API_PATHS.DASHBOARD_CONTACTS, { email: `${name}@example.com`, audienceIds: [audience.id] })
+  }
+  const made = await world.call('POST', API_PATHS.DASHBOARD_BROADCASTS, {
+    name: 'News', audienceId: audience.id, from: SENDER, subject: 'News', text: 'News {{unsubscribe_url}}',
+  })
+  expect(made.status).toBe(200)
+  const sent = await world.call('POST', fillPath(API_PATHS.DASHBOARD_BROADCAST_SEND, { id: made.body.id }), {})
+  expect(sent.status).toBe(200)
+  await turns()
+  return (await world.store.get('broadcasts', WORKSPACE, made.body.id))!
+}
 
 describe.each(Object.keys(STORES))('emails past the limit of a paid plan, on the %s store', (kind) => {
   test('go out, are counted one by one, and are on the invoice of the period', async () => {
@@ -167,8 +215,8 @@ describe.each(Object.keys(STORES))('emails past the limit of a paid plan, on the
   test('scheduled for later count when they go out, and never when they are cancelled or fail', async () => {
     const world = await paying(kind)
     await world.used({ transactional: FULL - 1 })
-    const three = ['a@example.com', 'b@example.com', 'c@example.com']
-    const scheduledAt = new Date(NOW + DAY).toISOString()
+    const three = readersOf(3, 'a')
+    const scheduledAt = iso(NOW + DAY)
     const [goes, called, fails] = await Promise.all([1, 2, 3].map(() => world.send(three, { scheduledAt })))
     expect([goes!.status, called!.status, fails!.status]).toEqual([200, 200, 200])
     expect((await world.row()).usage.transactional).toBe(FULL - 1)
@@ -212,24 +260,167 @@ describe.each(Object.keys(STORES))('emails past the limit of a paid plan, on the
     expect(await counted()).toEqual([FULL + 3, 4, 4])
   })
 
-  test('scheduled into another month and another period are of the month and the period they go out in', async () => {
+  test('scheduled into another month are of the month they go out in', async () => {
     const world = await paying(kind)
     await world.jump(Date.UTC(2026, 10, 25))
     await world.used({ transactional: FULL })
-    const at = Date.UTC(2026, 11, 12)
-    const [goes, called] = await Promise.all(
-      [1, 2].map(() => world.send('a@example.com', { scheduledAt: new Date(at).toISOString() })),
-    )
-    while (world.stripe.nextAt()! < at) await world.onward()
-    await world.call('POST', fillPath(API_PATHS.DASHBOARD_EMAIL_CANCEL, { id: called!.body.id }))
-    expect(world.amounts()).toEqual([pro.priceCents, pro.priceCents])
+    const at = Date.UTC(2026, 11, 5)
+    const [goes, called] = await Promise.all([1, 2].map(() => world.schedules('a@example.com', at)))
+    await world.jump(Date.UTC(2026, 11, 2))
+    expect(await world.cancels(called!)).toBe(200)
     expect((await world.workspace()).extra.emails).toBe(0)
     await world.used({ transactional: FULL + 9_999 })
     await world.jump(at)
-    await world.goesOut(goes!.body.id)
+    await world.goesOut(goes!)
     expect((await world.workspace()).extra.emails).toBe(1)
     await world.later(20 * MINUTE)
     expect(world.told()).toBe(1)
+  })
+
+  test('scheduled for after the time that is paid for count at once, and are taken back whenever they do not go out', async () => {
+    const world = await paying(kind)
+    await world.jump(Date.UTC(2026, 10, 20))
+    await world.used({ transactional: FULL })
+    const at = Date.UTC(2026, 11, 15)
+    const three = readersOf(3, 'a')
+    const [goes, soon, later, fails] = await Promise.all([1, 2, 3, 4].map(() => world.schedules(three, at)))
+    const counted = async () => {
+      const { extra } = await world.workspace()
+      return [(await world.row()).usage.transactional, extra.emails]
+    }
+    expect(await counted()).toEqual([FULL + 12, 12])
+    expect(await world.cancels(soon!)).toBe(200)
+    expect(await counted()).toEqual([FULL + 9, 9])
+    await world.jump(Date.UTC(2026, 11, 2))
+    expect(await counted()).toEqual([0, 0])
+    expect(world.told()).toBe(9)
+    expect(await world.cancels(later!)).toBe(200)
+    await world.goesOut(fails!, 'failed')
+    expect(await counted()).toEqual([0, 0])
+    await world.later(20 * MINUTE)
+    expect(world.told()).toBe(3)
+    await world.jump(at)
+    await world.goesOut(goes!)
+    await world.later(20 * MINUTE)
+    expect([world.told(), ...(await counted())]).toEqual([3, 0, 0])
+  })
+
+  test('scheduled for the last day that is paid for count at once too, and those before it when they go out', async () => {
+    const world = await paying(kind)
+    await world.jump(Date.UTC(2026, 10, 20))
+    await world.used({ transactional: FULL })
+    await world.schedules('a@example.com', world.ends() - DAY)
+    expect((await world.workspace()).extra.emails).toBe(0)
+    await world.schedules('a@example.com', world.ends() - DAY + MINUTE)
+    expect((await world.workspace()).extra.emails).toBe(1)
+  })
+
+  test('scheduled for after the end of a plan that was cancelled are on its last invoice', async () => {
+    const world = await paying(kind, 'starter')
+    await world.moves('free')
+    await world.jump(Date.UTC(2026, 10, 20))
+    await world.used({ transactional: starter.limits.transactional! })
+    const ids: string[] = []
+    for (let turn = 0; turn < 20; turn += 1) {
+      ids.push(await world.schedules(readersOf(50, `r${turn}-`), Date.UTC(2026, 11, 15)))
+    }
+    expect((await world.workspace()).extra.emails).toBe(1_000)
+    await world.jump(world.ends())
+    await world.later(HOUR)
+    expect((await world.plan()).id).toBe('free')
+    expect(world.amounts()).toEqual([starter.priceCents, dashboardExtraCents(starter.extraEmailCents, 1_000)])
+    const before = (await world.row()).usage.transactional
+    await world.jump(Date.UTC(2026, 11, 15))
+    for (const id of ids) await world.goesOut(id)
+    expect((await world.row()).usage.transactional).toBe(before)
+  })
+
+  test('moved to a time that is not paid for yet count then, and only once', async () => {
+    const world = await paying(kind)
+    await world.jump(Date.UTC(2026, 10, 20))
+    await world.used({ transactional: FULL })
+    const id = await world.schedules('a@example.com', Date.UTC(2026, 10, 25))
+    const moves = async (at: number) =>
+      (await world.call('PATCH', fillPath(API_PATHS.DASHBOARD_EMAIL, { id }), { scheduledAt: iso(at) })).status
+    const counted = async () => (await world.row()).usage.transactional! - FULL
+    expect(await moves(Date.UTC(2026, 10, 26))).toBe(200)
+    expect(await counted()).toBe(0)
+    world.mailer.state.down = true
+    expect(await moves(Date.UTC(2026, 11, 15))).toBe(503)
+    world.mailer.state.down = false
+    expect(await counted()).toBe(0)
+    expect(await moves(Date.UTC(2026, 11, 15))).toBe(200)
+    expect(await counted()).toBe(1)
+    expect(await moves(Date.UTC(2026, 11, 16))).toBe(200)
+    expect(await moves(Date.UTC(2026, 10, 27))).toBe(200)
+    await world.goesOut(id)
+    expect([await counted(), (await world.workspace()).extra.emails]).toEqual([1, 1])
+  })
+
+  test('scheduled to several addresses of which one is blocked still wait, can be cancelled, and count when they go out', async () => {
+    const world = await paying(kind)
+    await world.used({ transactional: FULL })
+    const [goes, called] = await Promise.all([1, 2].map(() => world.schedules(readersOf(50, 'a'), NOW + DAY)))
+    for (const id of [goes!, called!]) {
+      await world.happens(id, 'email.suppressed', 'failed')
+      const { status, events } = (await world.store.get('emails', WORKSPACE, id))!
+      expect([status, events.at(-1)!.type]).toEqual(['scheduled', 'failed'])
+    }
+    expect(await world.cancels(called!)).toBe(200)
+    await world.later(DAY)
+    await world.goesOut(goes!)
+    expect((await world.store.get('emails', WORKSPACE, goes!))!.status).toBe('sent')
+    expect((await world.workspace()).extra.emails).toBe(50)
+    await world.later(20 * MINUTE)
+    expect(world.told()).toBe(50)
+  })
+
+  test('that go to nobody, because every address is blocked, cost nothing', async () => {
+    const world = await paying(kind)
+    const metrics = async () => (await world.call('GET', API_PATHS.DASHBOARD_METRICS)).body.totals.sent
+    world.mailer.state.blockedRecipients = ['gone@example.com', 'left@example.com']
+    await world.used({ transactional: FULL, marketing: pro.limits.marketing! })
+    const before = await metrics()
+    const alone = await world.send(['gone@example.com', 'left@example.com'])
+    expect([alone.status, alone.body.status]).toEqual([200, 'failed'])
+    const batch = await world.call('POST', API_PATHS.DASHBOARD_EMAIL_BATCH, {
+      emails: ['ada@example.com', 'gone@example.com'].map((to) => ({ from: SENDER, to, subject: 'One', text: 'One' })),
+    })
+    expect(batch.body.data.map(({ status }: any) => status)).toEqual(['queued', 'failed'])
+    const topic = (await world.call('POST', API_PATHS.DASHBOARD_TOPICS, { name: 'Product' })).body
+    const held = await world.send('gone@example.com', { topicId: topic.id, scheduledAt: iso(NOW + HOUR) })
+    expect(held.body.status).toBe('scheduled')
+    await world.later(HOUR + MINUTE)
+    await handOverHeldEmails(world.store, world.ports())
+    expect((await world.store.get('emails', WORKSPACE, held.body.id))!.status).toBe('failed')
+    const broadcast = await broadcastsTo(world, ['ada', 'gone', 'grace'], async () => {
+      for (let turn = 0; turn < 4; turn += 1) await advanceDueBroadcasts(world.store, world.ports())
+    })
+    expect(broadcast).toMatchObject({ status: 'sent', recipients: 2, failed: 1 })
+    expect((await world.row()).usage).toMatchObject({ transactional: FULL + 1, marketing: pro.limits.marketing! + 2 })
+    expect((await world.workspace()).extra.emails).toBe(3)
+    expect(await metrics()).toBe(before + 3)
+    await world.later(20 * MINUTE)
+    expect(world.told()).toBe(3)
+  })
+
+  test.each([
+    ['for a moment', 2, { recipients: 3, failed: 0 }],
+    ['at all', 40, { recipients: 0, failed: 3 }],
+  ])('of a broadcast the database cannot keep %s count once', async (_name, hours, numbers) => {
+    const state = { down: true }
+    const world = await paying(kind, 'pro', 'month', keepingNoEmails(state))
+    await world.used({ marketing: pro.limits.marketing! })
+    const broadcast = await broadcastsTo(world, ['ada', 'grace', 'alan'], async () => {
+      for (let hour = 0; hour <= hours; hour += 1) {
+        await world.later(HOUR)
+        if (hours < 24) state.down = hour === 0
+        await advanceDueBroadcasts(world.line, world.ports())
+      }
+    })
+    expect(broadcast).toMatchObject({ status: 'sent', ...numbers })
+    expect((await world.row()).usage.marketing).toBe(pro.limits.marketing! + 3)
+    expect((await world.workspace()).extra.emails).toBe(3)
   })
 
   test('of a batch that only went out in part are the ones past the limit that were sent', async () => {
@@ -404,17 +595,9 @@ describe.each(Object.keys(STORES))('emails past the limit of a paid plan, on the
   test('of a broadcast larger than what is left go out, and are counted', async () => {
     const world = await paying(kind)
     await world.used({ marketing: pro.limits.marketing! - 1 })
-    const audience = (await world.call('POST', API_PATHS.DASHBOARD_AUDIENCES, { name: 'Readers' })).body
-    for (const name of ['ada', 'grace', 'alan']) {
-      await world.call('POST', API_PATHS.DASHBOARD_CONTACTS, { email: `${name}@example.com`, audienceIds: [audience.id] })
-    }
-    const made = await world.call('POST', API_PATHS.DASHBOARD_BROADCASTS, {
-      name: 'News', audienceId: audience.id, from: SENDER, subject: 'News', text: 'News {{unsubscribe_url}}',
+    await broadcastsTo(world, ['ada', 'grace', 'alan'], async () => {
+      for (let turn = 0; turn < 4; turn += 1) await advanceDueBroadcasts(world.store, world.ports())
     })
-    expect(made.status).toBe(200)
-    const sent = await world.call('POST', fillPath(API_PATHS.DASHBOARD_BROADCAST_SEND, { id: made.body.id }), {})
-    expect(sent.status).toBe(200)
-    for (let turn = 0; turn < 4; turn += 1) await advanceDueBroadcasts(world.store, world.ports())
     expect((await world.row()).usage.marketing).toBe(pro.limits.marketing! + 2)
     expect((await world.workspace()).extra.emails).toBe(2)
   })
@@ -702,6 +885,15 @@ describe.each(Object.keys(STORES))('telling the payment service about them, on t
   })
 })
 
+test('a report Stripe holds already is known by the words Stripe uses and by the name it was given', () => {
+  const told = (statusCode: number, message: string) => isToldAlready({ statusCode, message }, 'use_ws_1_300')
+  expect(told(400, 'An event already exists with identifier use_ws_1_300.')).toBe(true)
+  expect(told(400, 'An event already exists with identifier use_ws_2_300.')).toBe(true)
+  expect(told(400, 'use_ws_1_300 was sent before.')).toBe(true)
+  expect(told(400, 'The timestamp is out of range.')).toBe(false)
+  expect(told(503, 'An event already exists with identifier use_ws_1_300.')).toBe(false)
+})
+
 describe.each(Object.keys(STORES))('extra emails nobody pays for, on the %s store', (kind) => {
   const owing = async (interval: DashboardBillingInterval) => {
     const world = await paying(kind, 'pro', interval)
@@ -724,7 +916,8 @@ describe.each(Object.keys(STORES))('extra emails nobody pays for, on the %s stor
     expect(invoice!.metadata).toEqual({ owed: 'yes' })
     await world.used({ transactional: FULL - 1 })
     expect((await world.send('a@example.com')).status).toBe(200)
-    expect((await world.send('b@example.com')).status).toBe(403)
+    const stopped = await world.send('b@example.com')
+    expect([stopped.status, stopped.body.error.code, stopped.body.error.message]).toEqual([403, 'email_limit', DASHBOARD_EMAILS_ON_HOLD.message])
     const larger = await world.preview('max')
     expect([larger.status, larger.body.error.code]).toEqual([409, 'plan_overdue'])
 
@@ -733,6 +926,23 @@ describe.each(Object.keys(STORES))('extra emails nobody pays for, on the %s stor
     await world.deliver()
     expect(await world.plan()).toMatchObject({ id: 'pro', owes: false, extraEmailCents: 60, stopsAtLimit: false })
     expect((await world.send('b@example.com')).status).toBe(200)
+  })
+
+  test('stop new ones, and what was scheduled before still goes out and is charged', async () => {
+    const world = await paying(kind, 'pro', 'year')
+    await world.used({ transactional: FULL })
+    await world.sends(50_000)
+    const id = await world.schedules(readersOf(50, 'a'), Date.now() + 29 * DAY)
+    world.stripe.declines = true
+    while (!world.stripe.invoices.some(({ status }) => status === 'open')) await world.onward()
+    expect((await world.plan()).owes).toBe(true)
+    await world.used({ transactional: FULL })
+    const told = world.told()
+    expect((await world.send('b@example.com')).status).toBe(403)
+    await world.goesOut(id)
+    expect((await world.row()).usage.transactional).toBe(FULL + 50)
+    await world.later(20 * MINUTE)
+    expect(world.told()).toBe(told + 50)
   })
 
   test('let what waits at the number go on at once when they are paid', async () => {
@@ -769,6 +979,17 @@ describe.each(Object.keys(STORES))('extra emails nobody pays for, on the %s stor
     const invoice = world.stripe.invoices.at(-1)!
     expect(invoice.total).toBe(pro.priceCents + 3_000)
     expect(await world.plan()).toMatchObject({ id: 'free', onHold: { id: 'pro' }, owes: false })
+    await world.used({ transactional: DASHBOARD_PLANS.free.limits.transactional! })
+    const refusals = [
+      await world.send('a@example.com'),
+      await world.call('POST', API_PATHS.DASHBOARD_DOMAINS, { name: 'one-more.example.com' }),
+      await world.call('POST', API_PATHS.DASHBOARD_MEMBERS, { email: 'one-more@example.com' }),
+    ]
+    expect(refusals.map(({ status, body }) => [status, body.error.code, body.error.message])).toEqual([
+      [403, 'email_limit', DASHBOARD_EMAILS_ON_HOLD.message],
+      [403, 'domain_limit', DASHBOARD_LIMIT_ON_HOLD.message],
+      [403, 'member_limit', DASHBOARD_LIMIT_ON_HOLD.message],
+    ])
     expect(invoice.auto_advance).toBe(true)
     world.stripe.declines = false
     world.stripe.settles(invoice.id)

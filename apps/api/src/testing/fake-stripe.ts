@@ -5,6 +5,7 @@ import {
   FAKE_STRIPE_ID_PAD,
   FAKE_STRIPE_KEY,
   FAKE_STRIPE_KEY_REUSED,
+  FAKE_STRIPE_LAST_END,
   FAKE_STRIPE_MISSING,
   FAKE_STRIPE_UNKNOWN_KEY,
 } from '#api/constants/fake-stripe'
@@ -71,12 +72,15 @@ export const fakeStripe = (time: () => number = Date.now): FakeStripe => {
     subscriptions: [],
     schedules: [],
     invoices: [],
+    pending: [],
     charges: [],
     uses: [],
     events: [],
     undelivered: false,
     frozen: null,
     declines: false,
+    givesUp: false,
+    processes: false,
     delays: false,
     down: false,
     drops: [],
@@ -148,26 +152,15 @@ export const fakeStripe = (time: () => number = Date.now): FakeStripe => {
   const invoiceIn = (id: string): FakeStripeInvoice =>
     found(state.invoices.find((invoice) => invoice.id === id))
 
-  const endAsked = (id: string, cancel_at: number | null): void => {
-    const subscription = subscriptionIn(id)
-    subscription.cancel_at = cancel_at
-    subscription.canceled_at = cancel_at && life.seconds()
-    life.tell(STRIPE_EVENTS.CUSTOMER_SUBSCRIPTION_UPDATED, subscription)
-  }
-
   const helpers: Omit<FakeStripe, keyof FakeStripeState> = {
     key: secretKey,
     hookSecret: FAKE_STRIPE_HOOK_SECRET,
     fetcher: Object.assign(fetcher, { preconnect: () => undefined }),
     sessionOf: (url) => found(state.sessions.find((session) => session.url === url)),
     pays: (url) => life.opened(found(state.sessions.find((session) => session.url === url))),
-    cancels: (id) => {
-      const [plan] = subscriptionIn(id).items.data.toSorted(
-        (one, other) => other.current_period_end - one.current_period_end,
-      )
-      endAsked(id, found(plan).current_period_end)
-    },
-    keeps: (id) => endAsked(id, null),
+    cancels: (id) => life.cancelled(subscriptionIn(id), { cancel_at: FAKE_STRIPE_LAST_END }),
+    cuts: (id) => life.cancelled(subscriptionIn(id), { cancel_at_period_end: 'true' }),
+    keeps: (id) => life.cancelled(subscriptionIn(id), { cancel_at: '' }),
     settles: (id) => {
       const invoice = invoiceIn(id)
       state.charges.push({
@@ -183,6 +176,10 @@ export const fakeStripe = (time: () => number = Date.now): FakeStripe => {
       life.settled(invoice)
     },
     voids: (id) => life.voided(invoiceIn(id)),
+    writesOff: (id) => life.writtenOff(invoiceIn(id)),
+    inProcess: life.inProcess,
+    tries: (id) => life.slowly(invoiceIn(id)),
+    tell: life.tell,
     bills: (id, amount, status = STRIPE_INVOICE_STATUSES.OPEN) => life.byHand(id, amount, status),
     cards: (id, card) => life.carded(found(state.customers.find((held) => held.id === id)), card),
     gives: (id, status) => {

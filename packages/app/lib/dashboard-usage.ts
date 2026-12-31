@@ -18,6 +18,7 @@ import {
 } from '@/constants/dashboard-settings'
 import { dashboardDay, dashboardLimitValue, dashboardLongDay } from '@/lib/dashboard-format'
 import { limitGoesOn } from '@/lib/dashboard-limit-item'
+import { dashboardManages, dashboardPlanAwaits } from '@/lib/dashboard-plan-state'
 import { dashboardCentsText, dashboardRateText } from '@/lib/dashboard-prices'
 import { designSystemPercent } from '@/lib/design-system-metrics'
 import type { DashboardPeriod, DashboardUsageView } from '@/types/interfaces/dashboard-live'
@@ -105,8 +106,14 @@ export const dashboardPaidLine = ({ plan }: DashboardApiWorkspace): string | nul
     : null
 }
 
-export const dashboardAheadLine = ({ plan }: DashboardApiWorkspace): string | null => {
-  if (plan.onHold) return m['dashboard.usage.onHold']({ name: plan.onHold.name })
+export const dashboardAheadLine = (workspace: DashboardApiWorkspace): string | null => {
+  const { plan } = workspace
+  if (plan.onHold) {
+    const { name } = plan.onHold
+    return dashboardManages(workspace)
+      ? m['dashboard.usage.onHold']({ name })
+      : m['dashboard.usage.onHoldMember']({ name })
+  }
   return plan.next
     ? m['dashboard.usage.movesTo']({
         name: plan.next.name,
@@ -129,7 +136,7 @@ const stoppedLimitOf = (
 
 const soonerOf = (workspace: DashboardApiWorkspace, limitId: DashboardLimitId): string => {
   if (workspace.plan.id === DASHBOARD_SELF_HOSTED_PLAN_ID) return m['dashboard.usage.whenTheOwnerOf']()
-  if (workspace.plan.owes && workspace.plan.interval) return m['dashboard.usage.onceTheInvoice']()
+  if (dashboardPlanAwaits(workspace)) return m['dashboard.usage.onceTheInvoice']()
   const above = dashboardPlanAbove(workspace.plan.id, limitId)
   return above
     ? m['dashboard.usage.onThePlan']({ name: above.name })

@@ -46,7 +46,7 @@ const limitNotices = async (
   if (!reached && !nearing) return
   const shown = noticeCount(limit)
   const next = reached || !rule.near ? rule.next : rule.near.next(shown)
-  const more = noticeRoomier(ports, workspace.plan.id, crossing.limitId, rule.what)
+  const more = noticeRoomier(ports, workspace.plan, crossing.limitId, rule.what)
   const day = Math.floor(ports.now() / DASHBOARD_NOTICE_DAY_MS)
   await noticed(store, ports, {
     workspaceId: workspace.id,

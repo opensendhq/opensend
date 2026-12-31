@@ -89,6 +89,7 @@ export interface DashboardNoticeSlots {
   LINK: 'link'
   AMOUNT: 'amount'
   BY: 'by'
+  LETTERS: 'letters'
 }
 
 export interface DashboardNoticeTabs {

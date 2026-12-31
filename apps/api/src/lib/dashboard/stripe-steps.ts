@@ -1,6 +1,10 @@
+import { DASHBOARD_REFUSALS } from '#api/constants/dashboard-sets'
+import { refused } from '#api/lib/dashboard/errors'
 import { stripeIdOf } from '#api/lib/dashboard/stripe-read'
-import { keptCancelParams, laterPhases, moveNowParams } from '#api/lib/dashboard/stripe-switch'
+import { currentPhaseOf, laterPhases, moveNowParams } from '#api/lib/dashboard/stripe-switch'
 import {
+  STRIPE_CANCEL_PLANNED,
+  STRIPE_CANCEL_TAKEN,
   STRIPE_IDEMPOTENCY_JOIN,
   STRIPE_LATEST_INVOICE,
   STRIPE_MOVE_PRESS_S,
@@ -9,12 +13,14 @@ import {
 import { isDeclined, isReplayed } from '#api/lib/dashboard/stripe-client'
 import { stripeSeconds } from '#api/lib/dashboard/stripe-subscription'
 import type {
+  StripeItems,
   StripeMove,
   StripePlanChoice,
   StripePlanned,
   StripePlanPrices,
 } from '#api/types/interfaces/stripe'
 import type {
+  StripeCancelParams,
   StripeClient,
   StripeInvoice,
   StripeSchedule,
@@ -50,22 +56,21 @@ export const scheduleReleased = async (
 export const cancelPlanned = async (
   client: StripeClient,
   { id }: StripeSubscription,
-  at: number,
+  planned: StripeCancelParams = STRIPE_CANCEL_PLANNED,
 ): Promise<null> => {
-  await client.subscriptions.update(id, { cancel_at: at, proration_behavior: 'none' })
+  await client.subscriptions.update(id, { ...planned, proration_behavior: 'none' })
   return null
 }
 
-export const cancelTaken = async (
+export const cancelTaken = (
   client: StripeClient,
   subscription: StripeSubscription,
-): Promise<null> => {
-  await client.subscriptions.update(subscription.id, {
-    ...keptCancelParams(subscription),
-    proration_behavior: 'none',
-  })
-  return null
-}
+): Promise<null> => cancelPlanned(client, subscription, STRIPE_CANCEL_TAKEN)
+
+const holdsPlan = (schedule: StripeSchedule, { plan }: StripeItems): boolean =>
+  currentPhaseOf(schedule).some(({ items }) =>
+    items.some(({ price }) => stripeIdOf(price) === plan.price.id),
+  )
 
 export const movedLater = async (
   client: StripeClient,
@@ -77,6 +82,7 @@ export const movedLater = async (
     attached ??
     (await client.subscriptionSchedules.create({ from_subscription: subscription.id }))
   try {
+    if (!holdsPlan(schedule, items)) throw refused(DASHBOARD_REFUSALS.PLAN_UNSURE)
     await client.subscriptionSchedules.update(schedule.id, {
       end_behavior: 'release',
       proration_behavior: 'none',

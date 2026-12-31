@@ -27,6 +27,7 @@ import {
 import { DASHBOARD_SANDBOX_USAGE } from '#api/constants/dashboard-sandbox'
 import { extraRateOf } from '#api/lib/dashboard/extra-emails'
 import {
+  limitRefused,
   periodOf,
   planLimitsOf,
   planNameOf,
@@ -48,7 +49,7 @@ import type {
 } from '#api/types/interfaces/dashboard'
 import type { DashboardRefusal } from '#api/types/types/dashboard-sets'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
-import { notFound, refused } from '#api/lib/dashboard/errors'
+import { notFound } from '#api/lib/dashboard/errors'
 import { countOf, isoOf } from '#api/lib/dashboard/page'
 import { servicesOf } from '#api/lib/dashboard/services'
 import { valuesOf } from '#api/constants/sets'
@@ -165,7 +166,7 @@ export const refuseWhenFull = async (
 ) => {
   const row = await workspaceRowOf(context)
   const limit = planLimitsOf(row)[limitId]
-  if (limit !== undefined && used >= limit) throw refused(refusal)
+  if (limit !== undefined && used >= limit) throw limitRefused(row, refusal)
 }
 
 export const getWorkspace = async (context: DashboardContext) =>
@@ -181,7 +182,7 @@ export const updateWorkspace = async (
   if (typeof input.image === 'string') {
     const size = pictureOf(input.image).bytes.length
     if (!(await workspacePictureFits(context.store, now, row.id, size))) {
-      throw refused(DASHBOARD_REFUSALS.STORAGE_FULL)
+      throw limitRefused(row, DASHBOARD_REFUSALS.STORAGE_FULL)
     }
   }
   const kept =

@@ -8,6 +8,7 @@ import { networkBack, stripeWorld } from '#api-test/stripe-world'
 const NOW = Date.UTC(2026, 10, 9, 10, 1)
 const DAY = 86_400_000
 const PLAN_SWITCH = 'lib/dashboard-plan-switch.ts'
+const BILLING_VIEW = 'lib/dashboard-billing-view.ts'
 const USAGE = 'lib/dashboard-usage.ts'
 const { pro } = DASHBOARD_PLANS
 
@@ -65,14 +66,14 @@ describe('the dialog that changes a plan', () => {
         lines: [
           'Max starts as soon as the payment goes through, with a new month from today. What is left of Pro is taken off the price.',
         ],
-        amounts: ['Due today: $160.00', 'Price: $200.00 a month', 'Past the limits: $0.40 for every 1,000 emails'],
+        amounts: ['Due today: $160.00', 'Price before tax: $200.00 a month', 'Past the limits: $0.40 for every 1,000 emails'],
         buttons: ['Cancel', 'Pay $160.00 and switch'],
         toast: 'Switching to Max. It shows here in a few seconds.',
       },
       {
         title: 'Pay for Pro by the year',
         lines: ['The year starts as soon as the payment goes through. What is left of this month is taken off the price.'],
-        amounts: ['Due today: $560.00', 'Price: $600.00 a year', 'Past the limits: $0.60 for every 1,000 emails'],
+        amounts: ['Due today: $560.00', 'Price before tax: $600.00 a year', 'Past the limits: $0.60 for every 1,000 emails'],
         buttons: ['Cancel', 'Pay $560.00 and switch'],
         toast: 'Switching to yearly payment. It shows here in a few seconds.',
       },
@@ -82,14 +83,14 @@ describe('the dialog that changes a plan', () => {
           'You stay on Pro until 9 December 2026. Nothing is charged today.',
           'The count of the month goes on when the plan changes. Past 20,000 emails of a kind, each one after that is extra.',
         ],
-        amounts: ['Starts: 9 December 2026', 'Price: $20.00 a month', 'Past the limits: $1.00 for every 1,000 emails'],
+        amounts: ['Starts: 9 December 2026', 'Price before tax: $20.00 a month', 'Past the limits: $1.00 for every 1,000 emails'],
         buttons: ['Cancel', 'Switch on 9 December 2026'],
         toast: 'Change planned. It starts on 9 December 2026. You can call it off until then.',
       },
       {
         title: 'Pay for Pro by the month',
         lines: ['The year that is paid for runs until 9 November 2027, and you pay by the month from then on. Nothing is charged today.'],
-        amounts: ['Starts: 9 November 2027', 'Price: $60.00 a month', 'Past the limits: $0.60 for every 1,000 emails'],
+        amounts: ['Starts: 9 November 2027', 'Price before tax: $60.00 a month', 'Past the limits: $0.60 for every 1,000 emails'],
         buttons: ['Cancel', 'Switch on 9 November 2027'],
         toast: 'Change planned. It starts on 9 November 2027. You can call it off until then.',
       },
@@ -99,7 +100,7 @@ describe('the dialog that changes a plan', () => {
         amounts: [
           'Due today: $0.00',
           'Left over: $400.00, taken off the next invoices',
-          'Price: $200.00 a month',
+          'Price before tax: $200.00 a month',
           'Past the limits: $0.40 for every 1,000 emails',
         ],
         buttons: ['Cancel', 'Switch now'],
@@ -183,6 +184,88 @@ describe('the plans that are offered', () => {
   })
 })
 
+describe('what the billing tab shows', () => {
+  const THE_COST = 'You see what a change costs before you confirm it. Nothing switches by itself.'
+  const THE_PAGE = 'Plans change on the checkout page, once paid.'
+  const NOT_YOURS = 'Only the owner or an admin can change the plan.'
+  const KEPT = 'Kept on the billing page.'
+  const NO_CARD = 'No card on file.'
+
+  const tabOf = async () => {
+    const world = await paying('pro')
+    const paid = await world.workspace()
+    const plans = (await world.call('GET', API_PATHS.DASHBOARD_BILLING_PLANS)).body
+    const invoices = { data: [{ id: 'in_1' }] }
+    const facts = { workspace: paid, plans, invoices, failed: false, bought: false }
+    const free = { ...paid, plan: { ...paid.plan, id: 'free', name: 'Free', interval: null, paidUntil: null } }
+    const seenBy = (workspace: any, role: string) => ({ ...workspace, viewer: { ...workspace.viewer, role } })
+    const shown = (given: object[]) =>
+      appWords<Record<string, unknown>>(BILLING_VIEW, 'dashboardBillingViewOf', given.map((each) => [{ ...facts, ...each }]))
+        .map(({ arriving, changes, managed, offers, retry, line, card }) => ({
+          buttons: Object.entries({ arriving, changes, managed, offers, retry }).flatMap(([name, on]) => (on ? [name] : [])),
+          line,
+          card,
+        }))
+    return { free, paid, plans, seenBy, shown }
+  }
+
+  test('gives the buttons to the owner and the admins, and says so to everyone else', async () => {
+    const { free, paid, seenBy, shown } = await tabOf()
+    const roles = ['owner', 'admin', 'member', 'viewer']
+    const all = { buttons: ['changes', 'managed', 'offers'], line: THE_COST, card: KEPT }
+    const none = { buttons: [], line: NOT_YOURS, card: KEPT }
+    expect(shown(roles.map((role) => ({ workspace: seenBy(paid, role) })))).toEqual([all, all, none, none])
+    const buys = { buttons: ['offers'], line: THE_PAGE, card: NO_CARD }
+    const reads = { buttons: [], line: NOT_YOURS, card: NO_CARD }
+    expect(shown(roles.map((role) => ({ workspace: seenBy(free, role), invoices: { data: [] } })))).toEqual([buys, buys, reads, reads])
+  })
+
+  test('offers no other plan while an invoice is open, and still opens the page where it is paid', async () => {
+    const { free, paid, shown } = await tabOf()
+    const held = { ...free, plan: { ...free.plan, onHold: { id: 'pro', name: 'Pro' } } }
+    const owing = { ...paid, plan: { ...paid.plan, owes: true } }
+    const left = { ...free, plan: { ...free.plan, owes: true } }
+    expect(shown([held, owing, left].map((workspace) => ({ workspace }))).map(({ buttons }) => buttons)).toEqual([
+      ['changes', 'managed'],
+      ['changes', 'managed'],
+      ['managed'],
+    ])
+  })
+
+  test('tells nobody that payments are off while it does not know', async () => {
+    const { free, paid, shown } = await tabOf()
+    const unknown = { plans: undefined, invoices: undefined }
+    expect(
+      shown([
+        { workspace: undefined, ...unknown },
+        { workspace: paid, ...unknown },
+        { workspace: paid, ...unknown, failed: true },
+        { workspace: free, ...unknown },
+        { workspace: free, ...unknown, failed: true },
+        { workspace: free, plans: { connected: false, data: [] }, invoices: { data: [] } },
+      ]),
+    ).toEqual([
+      { buttons: [], line: 'Loading', card: undefined },
+      { buttons: ['changes', 'managed'], line: THE_COST, card: KEPT },
+      { buttons: ['changes', 'managed'], line: THE_COST, card: KEPT },
+      { buttons: [], line: 'Loading', card: undefined },
+      { buttons: ['retry'], line: 'The plans could not be loaded.', card: undefined },
+      { buttons: [], line: 'Changing plans opens once payments are connected.', card: NO_CARD },
+    ])
+  })
+
+  test('waits for the plan that was just paid for, and offers no second one meanwhile', async () => {
+    const { free, paid, shown } = await tabOf()
+    const nothing = { data: [] }
+    expect(
+      shown([
+        { workspace: free, invoices: nothing, bought: true },
+        { workspace: paid, bought: true },
+      ]).map(({ buttons }) => buttons),
+    ).toEqual([['arriving'], ['changes', 'managed', 'offers']])
+  })
+})
+
 describe('a meter past its number', () => {
   test('goes on for the emails of a plan that charges for them, and stops for everything else', async () => {
     const world = await paying('pro')
@@ -252,17 +335,26 @@ describe('what the screens say about extra emails', () => {
     const free = { ...row.plan, id: 'free', name: 'Free', extraEmailCents: null, stopsAtLimit: true }
     const owing = { ...row.plan, owes: true, extraEmailCents: null, stopsAtLimit: true }
     const left = { ...free, interval: null, paidUntil: null, owes: true }
-    const plans = [free, owing, left].map((plan) => ({ ...row, plan }))
+    const held = { ...free, interval: null, paidUntil: null, onHold: { id: 'pro', name: 'Pro' } }
+    const plans = [free, owing, left, held].map((plan) => ({ ...row, plan }))
     const stopped = 'You have used all the transactional emails in this plan, so sending them is stopped. They come back on 1 December 2026, or sooner'
     expect(noticeOf(plans)).toEqual([
       `${stopped} on the Starter plan.`,
       `${stopped} once the open invoice is paid.`,
       `${stopped} on the Starter plan.`,
+      `${stopped} once the open invoice is paid.`,
     ])
     expect(appWords<string | null>(USAGE, 'dashboardPastLine', plans.map((each) => [each]))).toEqual([
       'Sending stops when the emails of the month are used up.',
       null,
       'Sending stops when the emails of the month are used up.',
+      'Sending stops when the emails of the month are used up.',
+    ])
+    const member = { ...plans[3]!, viewer: { ...row.viewer, role: 'member' } }
+    const ahead = 'The last payment did not go through, so Pro is on hold until it does.'
+    expect(appWords<string | null>(USAGE, 'dashboardAheadLine', [[plans[3]!], [member]])).toEqual([
+      `${ahead} Manage billing opens the page where you pay it.`,
+      ahead,
     ])
   })
 
@@ -271,8 +363,21 @@ describe('what the screens say about extra emails', () => {
     const locked = { ...row.plan, id: 'none', name: 'None', interval: null, paidUntil: null, onHold: null, owes: false }
     const onHold = { id: 'pro', name: 'Pro' }
     const plans = [locked, { ...locked, onHold }, { ...locked, owes: true }]
+    const viewerOf = (role: string) => ({ ...row.viewer, kind: 'session', role })
+    const roles = ['admin', 'member', 'viewer'].map(viewerOf)
+    const described = appWords<{ description: string }>(
+      'lib/dashboard-plan-gate.ts',
+      'planGateWordsOf',
+      roles.map((viewer) => [{ ...row, name: 'Acme', plan: plans[1]!, viewer }]),
+    ).map(({ description }) => description)
+    const waiting = 'The workspace is locked until the open invoice is paid. It opens again by itself then.'
+    expect(described).toEqual([
+      'The Pro plan is on hold, so the workspace is locked. It opens again as soon as the open invoice is paid.',
+      waiting,
+      waiting,
+    ])
     expect(
-      appWords('lib/dashboard-plan-gate.ts', 'planGateWordsOf', plans.map((plan) => [{ ...row, name: 'Acme', plan }])),
+      appWords('lib/dashboard-plan-gate.ts', 'planGateWordsOf', plans.map((plan) => [{ ...row, name: 'Acme', plan, viewer: viewerOf('owner') }])),
     ).toEqual([
       {
         title: 'Choose a plan for Acme',

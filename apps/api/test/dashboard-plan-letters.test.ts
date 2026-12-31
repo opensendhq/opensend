@@ -361,8 +361,13 @@ for (const kind of ['memory', 'd1']) {
         'The Pro plan of Acme, paid by the year, renews by itself on 10 December 2027.',
       )
       expect(reminded[0]!.text).toContain(
-        `A year of Pro costs ${dashboardNoticeMoney(DASHBOARD_PLANS.pro.yearlyPriceCents)}, and the payment is taken that day.`,
+        `A year of Pro costs ${dashboardNoticeMoney(DASHBOARD_PLANS.pro.yearlyPriceCents)} before tax, and the payment is taken that day.`,
       )
+      expect(reminded[0]!.text).toContain('These emails can be turned off on the profile page, under Letters.')
+      expect(reminded[1]!.text).toContain(
+        'This address is the billing email of Acme. Its owner or an admin can change that on the Billing tab.',
+      )
+      expect(reminded[1]!.text).not.toContain('turned off')
       expect(reminded[0]!.text).toContain(`Open billing: ${BILLING_LINK}ws_a`)
       expect(await world.told()).toEqual([])
 
@@ -431,13 +436,50 @@ for (const kind of ['memory', 'd1']) {
         expect(reminder!.text).toContain(
           'The Max plan of Acme, paid by the year, changes to Starter by itself on 10 December 2027.',
         )
-        expect(reminder!.text).toContain(`${words} ${dashboardNoticeMoney(cents)}, and the payment is taken that day.`)
+        expect(reminder!.text).toContain(`${words} ${dashboardNoticeMoney(cents)} before tax, and the payment is taken that day.`)
 
         world.clock.now = renews
         await world.change('ws_a', { planId: 'starter', interval, renewsAt: renews + 30 * DAY })
         expect(await world.headlines()).toEqual([['ada@example.com', 'Acme is now on the Starter plan']])
         expect((await world.store.get('workspaces', 'ws_a', 'ws_a'))?.plan.next).toBeUndefined()
       }
+    })
+  })
+
+  describe(`the letters about usage while a payment is open, on the ${kind} store`, () => {
+    const used = async (world: ReturnType<typeof worldOf>, limit: number, count: number) => {
+      await world.store.adjust('workspaces', 'ws_a', 'ws_a', {
+        at: world.clock.now,
+        set: { 'usage.transactional': limit - count },
+      })
+      const taking = await takeEmails(world.store, world.ports, 'ws_a', 'transactional', count)
+      await settleEmails(world.store, world.ports, taking!, count)
+    }
+
+    test('a plan on hold names the invoice that brings it back, and no plan to buy', async () => {
+      const world = worldOf(kind)
+      await world.workspace('ws_a', 'Acme', ADA, 'ada@example.com')
+      await world.change('ws_a')
+      await world.change('ws_a', { active: false, overdue: true })
+      await world.told()
+      await used(world, DASHBOARD_PLANS.free.limits.transactional!, 1)
+      const [letter, ...others] = await world.told()
+      expect(others).toEqual([])
+      expect(letter!.text).toContain(' The Pro plan is on hold and comes back once its open invoice is paid.')
+      expect(letter!.text).not.toMatch(/plan includes \d/)
+    })
+
+    test('unpaid extra emails name the invoice after which sending goes on', async () => {
+      const world = worldOf(kind)
+      await world.workspace('ws_a', 'Acme', ADA, 'ada@example.com')
+      await world.change('ws_a', { interval: 'year', renewsAt: START + 365 * DAY, owes: true })
+      await world.told()
+      await used(world, DASHBOARD_PLANS.pro.limits.transactional!, 1)
+      const [letter, ...others] = await world.told()
+      expect(others).toEqual([])
+      expect(letter!.text).toContain('Sending them has stopped')
+      expect(letter!.text).toContain(' Once the open invoice for extra emails is paid, sending goes on past the limit.')
+      expect(letter!.text).not.toMatch(/plan includes \d/)
     })
   })
 
@@ -503,6 +545,21 @@ for (const kind of ['memory', 'd1']) {
       await world.contacts('ws_a', 399)
       await runDashboardMethod(contactsCreate, world.as('ws_a', ADA), { email: 'one@example.com' })
       expect(await world.headlines()).toEqual([['ada@example.com', 'Acme has 400 of 500 contacts']])
+    })
+
+    test('a letter that was queued before a deploy still says where they are turned off', async () => {
+      const world = worldOf(kind)
+      await world.workspace('ws_a', 'Acme', ADA, 'ada@example.com')
+      await world.change('ws_a', { interval: 'year', renewsAt: START + 365 * DAY })
+      await world.told()
+      world.clock.now = START + 358 * DAY
+      await sendDueNotices(world.store, { ...world.ports, mail: async () => ({ accepted: false, detail: '' }) })
+      const queued = (await world.queued('ws_a')).find((row) => row.to === ADA.email && row.dueAt !== null)!
+      const { letters, ...older } = queued.values
+      expect(letters).toContain('turned off on the profile page')
+      await world.store.put('notices', { ...queued, values: older, dueAt: world.clock.now })
+      const [letter] = await world.told()
+      expect(letter!.text).toContain('These emails can be turned off on the profile page, under Letters.')
     })
 
     test('an API key has no letters, so it can neither read nor change them', async () => {

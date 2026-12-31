@@ -140,8 +140,22 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
       {
         kind: SITE_CHANGELOG_KINDS.IMPROVED,
         area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.limitHelpsLead'](),
+        line: () => m['site.changelog.notes.limitHelpsLine'](),
+        to: docs('limits'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
         lead: () => m['site.changelog.notes.stripePaymentsLead'](),
         line: () => m['site.changelog.notes.stripePaymentsLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.blockedUncountedLead'](),
+        line: () => m['site.changelog.notes.blockedUncountedLine'](),
+        to: docs('limits'),
       },
     ],
   },

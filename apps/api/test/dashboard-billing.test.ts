@@ -52,7 +52,7 @@ describe('billing on the dashboard group', () => {
       mode: 'subscription',
       customer: customer!.id,
       client_reference_id: WORKSPACE,
-      success_url: TAB,
+      success_url: `${TAB}&bought=1`,
       cancel_url: TAB,
       adaptive_pricing: { enabled: 'false' },
       subscription_data: {
@@ -147,7 +147,7 @@ describe('billing on the dashboard group', () => {
     const { checkout, deliver, plan, stripe } = await stripeWorld()
     stripe.pays((await checkout('pro')).body.url)
     expect((await plan()).id).toBe('growth')
-    expect((await checkout('max')).body.url).toBe(TAB)
+    expect((await checkout('max')).body.url).toBe(`${TAB}&bought=1`)
     expect(stripe.sessions.filter(({ status }) => status === 'open')).toEqual([])
     await deliver()
     expect((await plan()).id).toBe('pro')
@@ -285,6 +285,8 @@ describe.each(Object.keys(STORES))('a subscription and its events, on the %s sto
       const subscription = await buys('pro')
       stripe.declines = true
       await jump(periodEnd(subscription) + HOUR)
+      await jump(Date.now() + 14 * DAY)
+      expect(await plan()).toMatchObject({ id: 'free', onHold: { id: 'pro' } })
       stripe.gives(subscription.id, status)
       await deliver()
       expect(await plan()).toMatchObject({ id: 'free', onHold: null })

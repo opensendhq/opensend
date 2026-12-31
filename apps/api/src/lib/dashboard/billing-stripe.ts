@@ -51,7 +51,7 @@ import {
   stripeHeldOf,
   subscriptionToldOf,
 } from '#api/lib/dashboard/stripe-subscription'
-import { subscriptionTended } from '#api/lib/dashboard/stripe-upkeep'
+import { paidYearKept, subscriptionTended } from '#api/lib/dashboard/stripe-upkeep'
 import { createLog } from '#api/lib/log'
 import type {
   DashboardBillingPort,
@@ -247,7 +247,9 @@ export const stripeBilling = (env: DashboardEnv): DashboardBillingPort | null =>
           workspaceId,
         })
       }
-      const kept = await asked((client) => keptOf(client, told))
+      const kept = await asked(async (client) =>
+        keptOf(client, await paidYearKept(client, told)),
+      )
       return {
         verified: true,
         change: stripeChangeOf(kept.held, toldAt),

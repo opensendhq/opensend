@@ -23,7 +23,6 @@ import {
   stripePlanUnpaid,
 } from '#api/lib/dashboard/stripe-subscription'
 import {
-  keptCancelParams,
   laterPhases,
   moveNowParams,
   planStartOf,
@@ -55,6 +54,7 @@ const extraItem = (planId: string) => ({
   current_period_end: END,
   price: {
     id: `price_extra_${planId}`,
+    product: 'extra_emails',
     metadata: { planId },
     recurring: { interval: 'month', usage_type: 'metered' },
   },
@@ -80,42 +80,58 @@ const PLAN = line('plan_pro', pro.priceCents)
 const NO_EXTRA = line('extra_emails', 0)
 const EXTRA = line('extra_emails', 600)
 
+const HOUR_AGO = Math.floor(Date.now() / 1_000) - 3_600
+
 const bill = (lines: object[], extra: object = {}): StripeInvoice =>
   ({
     id: 'in_1',
     status: 'open',
+    created: HOUR_AGO,
     attempted: true,
     billing_reason: 'subscription_cycle',
     lines: { data: lines },
     ...extra,
   }) as never
 
-const heldOf = (status: string, open: StripeInvoice[], older: StripeInvoice[] = []): StripeHeld => ({
-  subscription: subscriptionOf({ status }),
-  open,
-  older,
-})
+const heldOf = (
+  status: string,
+  open: StripeInvoice[],
+  older: StripeInvoice[] = [],
+  paying: string[] = [],
+): StripeHeld => ({ subscription: subscriptionOf({ status }), open, older, paying })
 
 describe('what a subscription and its open bills say of a plan', () => {
   const untried = { attempted: false }
+  const old = { created: HOUR_AGO - 8 * DAY }
   const cases: [string, StripeHeld, string[]][] = [
     ['paid for', heldOf('active', []), ['active']],
     ['in a trial somebody gave it', heldOf('trialing', []), ['active']],
     ['whose renewal is out and not tried yet', heldOf('active', [bill([PLAN, NO_EXTRA], untried)]), ['active']],
     ['whose renewal was refused', heldOf('past_due', [bill([PLAN, NO_EXTRA])]), ['unpaid']],
     ['whose renewal was refused with extra emails on it', heldOf('past_due', [bill([PLAN, EXTRA])]), ['unpaid']],
-    ['whose renewal was refused before the status followed', heldOf('active', [bill([PLAN, EXTRA])]), ['unpaid']],
-    ['that is late with no bill to show for it', heldOf('past_due', []), ['unpaid']],
+    ['whose renewal is being paid', heldOf('active', [bill([PLAN, EXTRA])], [], ['in_1']), ['active']],
+    ['that is late and is being paid', heldOf('past_due', [bill([PLAN, EXTRA])], [], ['in_1']), ['unpaid']],
+    ['that was given up on and is being paid', heldOf('unpaid', [bill([PLAN], old)], [], ['in_1']), ['unpaid']],
+    ['whose month before was never paid', heldOf('active', [bill([PLAN, EXTRA])]), ['unpaid']],
+    ['whose renewal nobody tried to take', heldOf('past_due', [bill([PLAN, EXTRA], untried)]), ['unpaid']],
+    ['that is late with no bill to show for it', heldOf('past_due', []), ['active']],
+    ['whose extra emails are being paid', heldOf('active', [bill([EXTRA])], [], ['in_1']), ['active']],
     ['whose extra emails were refused', heldOf('past_due', [bill([EXTRA])]), ['active', 'owes']],
-    ['whose extra emails were refused to the last', heldOf('unpaid', [bill([EXTRA])]), ['active', 'owes']],
+    ['whose extra emails were refused to the last', heldOf('unpaid', [bill([EXTRA], old)]), ['active', 'owes']],
+    ['whose extra emails were refused and whose next year is out', heldOf('unpaid', [bill([EXTRA], old), bill([PLAN], untried)]), ['active', 'owes']],
     ['that cost nothing and whose extra emails were refused', heldOf('active', [bill([line('plan_pro', 0), EXTRA])]), ['active', 'owes']],
     ['whose extra emails are out and not tried yet', heldOf('active', [bill([EXTRA], untried)]), ['active']],
-    ['that was given up on', heldOf('unpaid', [bill([PLAN, NO_EXTRA])]), ['ended', 'unpaid']],
-    ['that was given up on with extra emails on the bill', heldOf('unpaid', [bill([PLAN, EXTRA])]), ['ended', 'unpaid', 'owes']],
+    ['that was given up on after the first refusal', heldOf('unpaid', [bill([PLAN, EXTRA])]), ['unpaid']],
+    ['that was given up on', heldOf('unpaid', [bill([PLAN, NO_EXTRA], old)]), ['ended', 'unpaid']],
+    ['that was given up on with extra emails on the bill', heldOf('unpaid', [bill([PLAN, EXTRA], old)]), ['ended', 'unpaid', 'owes']],
+    ['whose bill was written off', heldOf('unpaid', [bill([PLAN, NO_EXTRA], { ...old, status: 'uncollectible' })]), ['ended', 'unpaid']],
+    ['that is late for long and still tried', heldOf('past_due', [bill([PLAN, NO_EXTRA], old)]), ['unpaid']],
     ['that is over', heldOf('canceled', []), ['ended']],
     ['that is over with its last bill refused', heldOf('canceled', [bill([EXTRA])]), ['ended', 'owes']],
     ['that is over with its last bill not tried yet', heldOf('canceled', [bill([EXTRA], untried)]), ['ended']],
+    ['that is over with its last bill being paid', heldOf('canceled', [bill([EXTRA])], [], ['in_1']), ['ended']],
     ['beside extra emails an older one left', heldOf('active', [], [bill([EXTRA])]), ['active', 'owes']],
+    ['beside extra emails an older one left that are being paid', heldOf('active', [], [bill([EXTRA])], ['in_1']), ['active']],
     ['beside a month of an older one that nobody used', heldOf('active', [], [bill([PLAN, NO_EXTRA])]), ['active']],
   ]
 
@@ -132,7 +148,7 @@ describe('what a subscription and its open bills say of a plan', () => {
 
 describe('what an event about a subscription changes', () => {
   const changeOf = (extra: object) =>
-    stripeChangeOf({ subscription: subscriptionOf(extra), open: [], older: [] }, 7)
+    stripeChangeOf({ subscription: subscriptionOf(extra), open: [], older: [], paying: [] }, 7)
   const waiting = { billing_reason: 'subscription_create', status: 'open', lines: { data: [PLAN] } }
   const phases = [
     { start_date: START, end_date: END },
@@ -186,13 +202,31 @@ describe('when a plan ends', () => {
   const [plan] = subscriptionOf().items.data
 
   test.each([
-    ['never, when nobody cancelled it', {}, null, { cancel_at: '' }],
-    ['on a day somebody chose', { cancel_at: START + DAY }, START + DAY, { cancel_at: '' }],
-    ['with what is paid', { cancel_at_period_end: true }, END, { cancel_at_period_end: false }],
-  ])('%s', (_name, extra, ends, taken) => {
-    const subscription = subscriptionOf(extra)
-    expect(stripeCancelsAt(subscription, plan!)).toBe(ends === null ? null : ends * 1_000)
-    expect(keptCancelParams(subscription)).toEqual(taken as never)
+    ['never, when nobody cancelled it', {}, null],
+    ['on a day somebody chose', { cancel_at: START + DAY }, START + DAY],
+    ['with what is paid', { cancel_at_period_end: true }, END],
+  ])('%s', (_name, extra, ends) => {
+    expect(stripeCancelsAt(subscriptionOf(extra), plan!)).toBe(ends === null ? null : ends * 1_000)
+  })
+})
+
+describe('what a subscription is made of', () => {
+  const partsOf = (...data: object[]) => {
+    const items = stripeItemsOf(subscriptionOf({ items: { data } }))
+    return items && [items.plan.price.id, items.extra?.price.id, items.surplus.map(({ price }) => price.id)]
+  }
+  const another = { ...extraItem('pro'), price: { ...extraItem('pro').price, id: 'price_calls', product: 'calls' } }
+
+  test.each([
+    ['the plan alone', [planItem('pro')], ['price_pro', undefined, []]],
+    ['the plan and its extra emails', [planItem('pro'), extraItem('pro')], ['price_pro', 'price_extra_pro', []]],
+    ['the price of the plan before, while there is no other', [planItem('max'), extraItem('pro')], ['price_max', 'price_extra_pro', []]],
+    ['two prices for extra emails, one of them of the plan', [planItem('max'), extraItem('pro'), extraItem('max')], ['price_max', 'price_extra_max', ['price_extra_pro']]],
+    ['two prices, none of them of the plan', [planItem('max'), extraItem('pro'), extraItem('starter')], ['price_max', 'price_extra_pro', ['price_extra_starter']]],
+    ['a count of something else, which is not ours', [planItem('pro'), another], ['price_pro', undefined, []]],
+    ['nothing we sell', [another], null],
+  ])('%s', (_name, items, parts) => {
+    expect(partsOf(...items)).toEqual(parts as never)
   })
 })
 
@@ -244,14 +278,14 @@ describe('what a move to another plan asks for', () => {
     expect(params.items).toEqual([plan, ...more])
     expect(params).toMatchObject({ billing_cycle_anchor: { type: 'now' }, metadata: { planId: 'max', interval: 'month' } })
     expect(params).not.toHaveProperty('proration_date')
-    expect(Object.keys(params).filter((name) => name.startsWith('cancel'))).toEqual([])
   })
 
-  test('that a plan which was to end goes on', () => {
-    const prices = { plan: 'price_max', extra: null }
-    const moved = (extra: object) => moveNowParams({ ...moveOf([planItem('pro')], extra), cancels: true }, prices)
-    expect(moved({ cancel_at: END })).toMatchObject({ cancel_at: '' })
-    expect(moved({ cancel_at_period_end: true })).toMatchObject({ cancel_at_period_end: false })
+  test('that the plan goes on, whether or not we know of a day it was to end', () => {
+    for (const cancels of [true, false]) {
+      const params = moveNowParams({ ...moveOf([planItem('pro')]), cancels }, { plan: 'price_max', extra: null })
+      expect(params.cancel_at).toBe('')
+      expect(params).not.toHaveProperty('cancel_at_period_end')
+    }
   })
 
   test('and later, that the plan of today stays as it is with what somebody took off it', () => {

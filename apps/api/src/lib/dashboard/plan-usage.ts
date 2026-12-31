@@ -12,20 +12,39 @@ import {
   dashboardPlanAiPerDay,
   dashboardPlanAiStepsPerDay,
   dashboardPlanOffer,
+  dashboardPlanWaits,
 } from '#api/constants/dashboard-plans'
 import { DASHBOARD_UNPAID_PLAN } from '#api/constants/dashboard-defaults'
+import {
+  DASHBOARD_EMAILS_ON_HOLD,
+  DASHBOARD_EMAILS_ON_SERVER,
+  DASHBOARD_HOLD_LOCK,
+  DASHBOARD_LIMIT_ON_HOLD,
+  DASHBOARD_LIMIT_ON_SERVER,
+  DASHBOARD_PLAN_LOCK,
+} from '#api/constants/dashboard-refusals'
 import { DASHBOARD_SANDBOX_USAGE } from '#api/constants/dashboard-sandbox'
-import { DASHBOARD_COLLECTIONS, DASHBOARD_MODES } from '#api/constants/dashboard-sets'
-import { extraCounted, extraPast, extraRateOf } from '#api/lib/dashboard/extra-emails'
+import {
+  DASHBOARD_COLLECTIONS,
+  DASHBOARD_MODES,
+  DASHBOARD_REFUSALS,
+} from '#api/constants/dashboard-sets'
+import { refused, refusedAs } from '#api/lib/dashboard/errors'
+import type { DashboardError } from '#api/lib/dashboard/errors'
+import { extraCounted, extraPast, extraRateOf, planRateOf } from '#api/lib/dashboard/extra-emails'
 import { usageNoticed } from '#api/lib/dashboard/notices'
 import type {
+  DashboardContext,
+  DashboardEmailCount,
   DashboardEmailRow,
   DashboardEmailTaking,
   DashboardPorts,
+  DashboardRefusalDetail,
   DashboardStore,
   DashboardWorkspaceRow,
 } from '#api/types/interfaces/dashboard'
 import type { DashboardLimitId } from '#api/types/types/dashboard'
+import type { DashboardRefusal } from '#api/types/types/dashboard-sets'
 
 const monthOf = (at: number): number => {
   const date = new Date(at)
@@ -108,6 +127,37 @@ export const workspaceWithRoom = async (
   return seen && !fits(seen) ? workspaceStored(store, now, workspaceId) : seen
 }
 
+const limitDetailOf = (
+  { plan }: DashboardWorkspaceRow,
+  refusal: DashboardRefusal,
+): DashboardRefusalDetail | null => {
+  const sends = refusal === DASHBOARD_REFUSALS.EMAIL_LIMIT
+  if (plan.id === DASHBOARD_UNPAID_PLAN.id) {
+    return plan.held ? DASHBOARD_HOLD_LOCK : DASHBOARD_PLAN_LOCK
+  }
+  if (plan.id === DASHBOARD_SELF_HOSTED_PLAN_ID) {
+    return sends ? DASHBOARD_EMAILS_ON_SERVER : DASHBOARD_LIMIT_ON_SERVER
+  }
+  if (sends && dashboardPlanWaits(plan)) return DASHBOARD_EMAILS_ON_HOLD
+  return plan.held ? DASHBOARD_LIMIT_ON_HOLD : null
+}
+
+export const limitRefused = (
+  row: DashboardWorkspaceRow,
+  refusal: DashboardRefusal,
+): DashboardError => {
+  const detail = limitDetailOf(row, refusal)
+  return detail ? refusedAs(refusal, detail) : refused(refusal)
+}
+
+export const limitRefusedNow = async (
+  { store, ports, actor }: DashboardContext,
+  refusal: DashboardRefusal,
+): Promise<DashboardError> => {
+  const row = await workspaceNow(store, ports.now(), actor.workspaceId)
+  return row ? limitRefused(row, refusal) : refused(refusal)
+}
+
 export const aiPerDayNow = async (
   store: DashboardStore,
   now: number,
@@ -172,15 +222,18 @@ export const countEmails = async (
 const stopOf = (row: DashboardWorkspaceRow, limitId: DashboardLimitId): number | undefined =>
   stopsAtLimit(row) ? planLimitsOf(row)[limitId] : undefined
 
+const lateStopOf: typeof stopOf = (row, limitId) =>
+  planRateOf(row) === null ? stopOf(row, limitId) : undefined
+
 const takenFrom = async (
   store: DashboardStore,
   now: number,
   workspace: DashboardWorkspaceRow,
   limitId: DashboardLimitId,
   count: number,
+  stop: number | undefined,
 ): Promise<DashboardEmailTaking | null> => {
   const field = dashboardUsageField(limitId)
-  const stop = stopOf(workspace, limitId)
   const row = await store.amend(DASHBOARD_COLLECTIONS.WORKSPACES, workspace.id, workspace.id, {
     at: now,
     add: { [field]: count },
@@ -201,14 +254,16 @@ export const takeEmails = async (
   workspaceId: string,
   limitId: DashboardLimitId,
   count: number,
+  stopFor: typeof stopOf = stopOf,
 ): Promise<DashboardEmailTaking | null> => {
   const now = ports.now()
   const seen = await workspaceNow(store, now, workspaceId)
-  const taking = seen && (await takenFrom(store, now, seen, limitId, count))
+  const stop = seen ? stopFor(seen, limitId) : undefined
+  const taking = seen && (await takenFrom(store, now, seen, limitId, count, stop))
   if (!seen || taking) return taking
   const stored = await workspaceStored(store, now, workspaceId)
-  const raised = stored !== null && stopOf(stored, limitId) !== stopOf(seen, limitId)
-  return raised ? takenFrom(store, now, stored, limitId, count) : null
+  if (!stored || stopFor(stored, limitId) === stop) return null
+  return takenFrom(store, now, stored, limitId, count, stopFor(stored, limitId))
 }
 
 const givenBack = (
@@ -227,6 +282,17 @@ const givenBack = (
 
 const extraAfter = (limit: number | undefined, before: number, after: number): number =>
   extraPast(limit, after) - extraPast(limit, before)
+
+export const countedBy = (
+  { workspace, limitId, count, after }: DashboardEmailTaking,
+  at: number,
+): DashboardEmailCount => ({
+  at,
+  extra:
+    planRateOf(workspace) === null
+      ? 0
+      : extraAfter(planLimitsOf(workspace)[limitId], after - count, after),
+})
 
 const extraSent = (
   { workspace, limitId, count, after }: DashboardEmailTaking,
@@ -285,7 +351,7 @@ export const lateCounted = async (
   count: number,
 ): Promise<void> => {
   const usageId = DASHBOARD_LIMIT_IDS.TRANSACTIONAL
-  const taking = await takeEmails(store, ports, workspaceId, usageId, count)
+  const taking = await takeEmails(store, ports, workspaceId, usageId, count, lateStopOf)
   if (taking) await settleEmails(store, ports, taking, count)
 }
 
@@ -298,9 +364,12 @@ export const uncountEmail = async (
   if (count <= 0 || email.countsLater) return
   const now = ports.now()
   const workspace = await workspaceNow(store, now, email.workspaceId)
-  const countedThisMonth =
-    workspace !== null && email.createdAt >= monthOf(workspace.plan.renewsAt - 1)
-  if (!countedThisMonth) return
+  if (!workspace) return
+  const { at, extra } = email.counted ?? { at: email.createdAt, extra: 0 }
+  if (at < monthOf(workspace.plan.renewsAt - 1)) {
+    await extraCounted(store, ports, workspace, -Math.min(count, extra))
+    return
+  }
   if (email.mode === DASHBOARD_MODES.TEST) {
     await givenBack(store, now, workspace, DASHBOARD_SANDBOX_USAGE, count)
     return

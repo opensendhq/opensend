@@ -410,12 +410,12 @@ for (const kind of ['memory', 'd1']) {
       await counted('transactional', 80_120)
       const near = await world.told()
       expect(near.map((mail) => mail.subject)).toEqual(['Acme has used 80,120 of 100,000 emails from your app this month'])
-      expect(near[0]!.text).toContain('Past 100,000 nothing stops: every 1,000 more cost $0.60. The count starts again on 1 January 2027. The Max plan includes 500,000 emails from your app.')
+      expect(near[0]!.text).toContain('Past 100,000 nothing stops: every 1,000 more cost $0.60 before tax. The count starts again on 1 January 2027. The Max plan includes 500,000 emails from your app.')
 
       expect(await counted('transactional', 20_000)).toBe(true)
       const reached = await world.told()
       expect(reached.map((mail) => mail.subject)).toEqual(['Acme has used all 100,000 emails from your app of this month'])
-      expect(reached[0]!.text).toContain('Nothing stops. From here on every 1,000 more cost $0.60, until the count starts again on 1 January 2027. The Max plan includes 500,000 emails from your app.')
+      expect(reached[0]!.text).toContain('Nothing stops. From here on every 1,000 more cost $0.60 before tax, until the count starts again on 1 January 2027. The Max plan includes 500,000 emails from your app.')
       expect(reached[0]!.text).not.toContain('Sending them has stopped')
       await counted('transactional', 50_000)
       await countEmails(world.store, world.ports, 'ws_a', 'received', 100_000)
@@ -425,7 +425,7 @@ for (const kind of ['memory', 'd1']) {
       await world.told()
       await counted('transactional', 300_000)
       const largest = (await world.told())[0]!.text
-      expect(largest).toContain('Past 500,000 nothing stops: every 1,000 more cost $0.40.')
+      expect(largest).toContain('Past 500,000 nothing stops: every 1,000 more cost $0.40 before tax.')
       expect(largest).toContain('Max is the largest plan. If you need more, reply to this email and we agree on an Enterprise plan.')
     })
 

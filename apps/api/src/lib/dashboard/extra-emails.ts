@@ -9,6 +9,7 @@ import {
   DASHBOARD_EXTRA_DRAFT_MS,
   DASHBOARD_EXTRA_GIVEN_UP_MS,
   DASHBOARD_EXTRA_ID_JOIN,
+  DASHBOARD_EXTRA_LAST_DAY_MS,
   DASHBOARD_EXTRA_LEASE_MS,
   DASHBOARD_EXTRA_REPORT_LANES,
   DASHBOARD_EXTRA_REPORTS_PER_TICK,
@@ -41,10 +42,16 @@ import type {
 
 const log = createLog(DASHBOARD_LOG_SCOPE)
 
-export const extraRateOf = ({ customerId, plan }: DashboardWorkspaceRow): number | null =>
-  customerId && plan.subscriptionId && !plan.owes
-    ? (dashboardPlanOffer(plan.id)?.extraEmailCents ?? null)
-    : null
+export const planRateOf = ({ customerId, plan }: DashboardWorkspaceRow): number | null =>
+  customerId && plan.subscriptionId ? (dashboardPlanOffer(plan.id)?.extraEmailCents ?? null) : null
+
+export const extraRateOf = (row: DashboardWorkspaceRow): number | null =>
+  row.plan.owes ? null : planRateOf(row)
+
+export const countsWhenItLeaves = (row: DashboardWorkspaceRow, at: number | null): boolean =>
+  at !== null &&
+  extraRateOf(row) !== null &&
+  at <= (row.plan.paidUntil ?? 0) - DASHBOARD_EXTRA_LAST_DAY_MS
 
 export const extraPast = (limit: number | undefined, used: number): number =>
   limit === undefined ? 0 : Math.max(0, used - limit)
@@ -97,7 +104,7 @@ export const extraCounted = async (
   count: number,
 ): Promise<void> => {
   const { id, customerId, plan } = workspace
-  const rate = extraRateOf(workspace)
+  const rate = planRateOf(workspace)
   if (count === 0 || rate === null || !customerId) return
   const extra = dashboardUsageField(DASHBOARD_EXTRA_USAGE)
   const cost = dashboardUsageField(DASHBOARD_EXTRA_COST_USAGE)

@@ -2,6 +2,8 @@ import { DASHBOARD_SETTINGS_TAB_IDS, dashboardSettingsPath } from '@/constants/d
 import type { DashboardLimitNoticeProps } from '@/types/interfaces/dashboard-settings'
 import { DASHBOARD_SETTINGS_SEE_LIMITS } from '@/constants/dashboard-settings-labels'
 import { useDashboardServer } from '@/hooks/use-dashboard-server'
+import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
+import { dashboardPlanAwaits } from '@/lib/dashboard-plan-state'
 import { m } from '@repo/messages/paraglide/messages'
 import { Notice } from '@repo/ui/components/notice'
 import { Warning } from '@phosphor-icons/react'
@@ -9,6 +11,11 @@ import { Link } from 'react-router'
 
 export function DashboardLimitNotice({ children }: DashboardLimitNoticeProps) {
   const ownServer = useDashboardServer().data?.selfHosted === true
+  const workspace = useDashboardWorkspace().data
+  const plans =
+    workspace && dashboardPlanAwaits(workspace)
+      ? m['dashboard.settingsUsage.managePlan']()
+      : m['dashboard.settingsUsage.comparePlans']()
 
   return (
     <Notice tone="warn" icon={Warning}>
@@ -19,7 +26,7 @@ export function DashboardLimitNotice({ children }: DashboardLimitNoticeProps) {
         )}
         className="font-medium underline underline-offset-2"
       >
-        {ownServer ? DASHBOARD_SETTINGS_SEE_LIMITS() : m['dashboard.settingsUsage.comparePlans']()}
+        {ownServer ? DASHBOARD_SETTINGS_SEE_LIMITS() : plans}
       </Link>
     </Notice>
   )

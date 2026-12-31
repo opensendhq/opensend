@@ -12,6 +12,10 @@ export const FAKE_STRIPE_ID_PAD: number = 4
 
 export const FAKE_STRIPE_DRAFT_SECONDS: number = 3_600
 
+export const FAKE_STRIPE_PROCESS_SECONDS: number = 26 * 3_600
+
+export const FAKE_STRIPE_LAST_END: string = 'max_period_end'
+
 export const FAKE_STRIPE_HASH: string = 'sha256'
 
 export const FAKE_STRIPE_KEY: string = 'sk_test_stand_in'

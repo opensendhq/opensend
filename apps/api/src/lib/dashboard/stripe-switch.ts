@@ -4,7 +4,7 @@ import {
   DASHBOARD_PLAN_IDS,
   DASHBOARD_PLAN_STARTS,
 } from '#api/constants/dashboard-sets'
-import { STRIPE_METADATA } from '#api/constants/stripe'
+import { STRIPE_CANCEL_TAKEN, STRIPE_METADATA } from '#api/constants/stripe'
 import { stripeIdOf } from '#api/lib/dashboard/stripe-read'
 import type {
   StripeDiscounted,
@@ -48,13 +48,8 @@ const extraItems = ({ extra }: StripeItems, wanted: string | null): StripeUpdate
   return extra.price.id === wanted ? [] : [{ id: extra.id, price: wanted }]
 }
 
-export const keptCancelParams = (
-  subscription: StripeSubscription,
-): Pick<StripeUpdateParams, 'cancel_at' | 'cancel_at_period_end'> =>
-  subscription.cancel_at_period_end ? { cancel_at_period_end: false } : { cancel_at: '' }
-
 export const moveNowParams = (
-  { subscription, items, to, cancels }: StripeMove,
+  { items, to }: StripeMove,
   prices: StripePlanPrices,
 ): StripeUpdateParams => ({
   items: [{ id: items.plan.id, price: prices.plan }, ...extraItems(items, prices.extra)],
@@ -63,10 +58,10 @@ export const moveNowParams = (
   payment_behavior: 'error_if_incomplete',
   off_session: true,
   metadata: choiceMetadata(to),
-  ...(cancels ? keptCancelParams(subscription) : {}),
+  ...STRIPE_CANCEL_TAKEN,
 })
 
-const currentPhaseOf = ({ phases, current_phase }: StripeSchedule): StripeSchedulePhase[] => {
+export const currentPhaseOf = ({ phases, current_phase }: StripeSchedule): StripeSchedulePhase[] => {
   const current = phases.find(({ start_date }) => start_date === current_phase?.start_date)
   return current ? [current] : phases.slice(0, 1)
 }
