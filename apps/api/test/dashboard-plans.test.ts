@@ -30,6 +30,7 @@ import {
   DASHBOARD_LIMIT_ON_HOLD,
   DASHBOARD_LIMIT_ON_SERVER,
   DASHBOARD_LIMIT_OWING,
+  DASHBOARD_STORAGE_ON_LARGEST,
   DASHBOARD_OWING_LOCK,
   DASHBOARD_PLAN_LOCK,
   DASHBOARD_REFUSAL_DETAILS,
@@ -453,24 +454,29 @@ describe.each(Object.keys(STORES))('what a plan allows, on the %s store', (kind)
 })
 
 describe('what a full limit says', () => {
-  const { email_limit: emails, domain_limit: domains } = DASHBOARD_REFUSAL_DETAILS
-  const cases: [string, Partial<DashboardPlanRow>, DashboardRefusalDetail, DashboardRefusalDetail][] = [
-    ['a plan that is paid names a larger one', { id: 'starter', interval: 'month' }, emails, domains],
-    ['the free plan names a larger one', { id: 'free' }, emails, domains],
-    ['a plan on hold names the open invoice', { id: 'free', held: 'pro' }, DASHBOARD_EMAILS_ON_HOLD, DASHBOARD_LIMIT_ON_HOLD],
-    ['unpaid extra emails stop the sending, and a larger plan waits for them', { id: 'pro', interval: 'year', owes: true }, DASHBOARD_EMAILS_ON_HOLD, DASHBOARD_LIMIT_OWING],
-    ['extra emails left over from an ended plan are paid before another one', { id: 'free', owes: true }, DASHBOARD_LIMIT_OWING, DASHBOARD_LIMIT_OWING],
-    ['a workspace with no plan needs one', { id: 'none' }, DASHBOARD_PLAN_LOCK, DASHBOARD_PLAN_LOCK],
-    ['a locked workspace that owes for extra emails pays them first', { id: 'none', owes: true }, DASHBOARD_OWING_LOCK, DASHBOARD_OWING_LOCK],
-    ['a locked workspace whose plan is on hold needs the payment', { id: 'none', held: 'pro' }, DASHBOARD_HOLD_LOCK, DASHBOARD_HOLD_LOCK],
-    ['a server of one\'s own has an owner who sets the limits', { id: DASHBOARD_SELF_HOSTED_PLAN_ID }, DASHBOARD_EMAILS_ON_SERVER, DASHBOARD_LIMIT_ON_SERVER],
+  const { email_limit: emails, domain_limit: domains, storage_full: storage } = DASHBOARD_REFUSAL_DETAILS
+  const [server, onHold, owing] = [DASHBOARD_LIMIT_ON_SERVER, DASHBOARD_LIMIT_ON_HOLD, DASHBOARD_LIMIT_OWING]
+  const [held, own] = [DASHBOARD_EMAILS_ON_HOLD, DASHBOARD_EMAILS_ON_SERVER]
+  const cases: [string, Partial<DashboardPlanRow>, ...DashboardRefusalDetail[]][] = [
+    ['a plan that is paid names a larger one', { id: 'starter', interval: 'month' }, emails, domains, storage],
+    ['the free plan names a larger one', { id: 'free' }, emails, domains, storage],
+    ['a full storage on the largest plan names no larger one', { id: 'max', interval: 'month' }, emails, domains, DASHBOARD_STORAGE_ON_LARGEST],
+    ['a plan on hold names the open invoice', { id: 'free', held: 'pro' }, held, onHold, onHold],
+    ['unpaid extra emails stop the sending, and a larger plan waits for them', { id: 'pro', interval: 'year', owes: true }, held, owing, owing],
+    ['nor does it while extra emails are unpaid', { id: 'max', interval: 'year', owes: true }, held, domains, DASHBOARD_STORAGE_ON_LARGEST],
+    ['extra emails left over from an ended plan are paid before another one', { id: 'free', owes: true }, owing, owing, owing],
+    ['a workspace with no plan needs one', { id: 'none' }, DASHBOARD_PLAN_LOCK, DASHBOARD_PLAN_LOCK, DASHBOARD_PLAN_LOCK],
+    ['a locked workspace that owes for extra emails pays them first', { id: 'none', owes: true }, DASHBOARD_OWING_LOCK, DASHBOARD_OWING_LOCK, DASHBOARD_OWING_LOCK],
+    ['a locked workspace whose plan is on hold needs the payment', { id: 'none', held: 'pro' }, DASHBOARD_HOLD_LOCK, DASHBOARD_HOLD_LOCK, DASHBOARD_HOLD_LOCK],
+    ['a server of one\'s own has an owner who sets the limits', { id: DASHBOARD_SELF_HOSTED_PLAN_ID }, own, server, server],
   ]
 
-  test.each(cases)('%s', (_name, plan, ofEmails, ofDomains) => {
+  test.each(cases)('%s', (_name, plan, ...details) => {
     const row = { plan: { name: '', renewsAt: 0, limits: {}, ...plan } } as DashboardWorkspaceRow
-    for (const [refusal, detail] of [['email_limit', ofEmails], ['domain_limit', ofDomains]] as const) {
+    for (const [index, refusal] of (['email_limit', 'domain_limit', 'storage_full'] as const).entries()) {
       const error = limitRefused(row, refusal)
-      expect([error.code, error.kind, error.message, error.messageKey]).toEqual([refusal, 'limit_reached', detail.message, detail.messageKey])
+      const { message, messageKey } = details[index]!
+      expect([error.code, error.kind, error.message, error.messageKey]).toEqual([refusal, 'limit_reached', message, messageKey])
     }
   })
 })

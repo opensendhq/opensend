@@ -3512,6 +3512,16 @@ workspace at once.
   the month over the first time a workspace is read or counted on after `renewsAt`: the monthly
   counts go back to zero and `renewsAt` moves to the first of the next month. Whoever comes first
   turns it, once, so an email counted in the same moment stays counted.
+- **How a month was counted** (since 2027-01-01) is on the workspace row too, in `counts`
+  (`lib/dashboard/month-counts.ts`). For this month and the two before it, it keeps how many
+  transactional and how many marketing emails were counted under which number and at which price. Each
+  change of the plan within a month begins a new stretch of it (`s1_100000_60` is the second one, with
+  100,000 emails and 60 cents for 1,000 more). The statement that adds emails to the month or takes some out
+  changes its stretch as well, and answers with the row as it is then. So the extra emails of the month
+  can be counted with those emails and without them, and the difference is what is charged or given back
+  (`extrasMoved`). Whatever is sent, refused or cancelled in the same moment, and in whatever order,
+  what a month was charged is always one count of the whole of it. A workspace that has no `counts` yet
+  gets them with its next email, and what it had sent this month until then stands before them.
 - **Domains, seats and contacts** are counted and enforced: past the limit the API
   answers 403 with `domain_limit`, `member_limit` or `contact_limit`. An open invitation holds a
   seat. The owner and the admins are emailed when the last domain or seat is taken, and when the
@@ -3554,7 +3564,8 @@ workspace at once.
   `DASHBOARD_REFUSAL_VARIANTS`). It names a larger plan only where one can be bought. While the plan is on
   hold the message says that there is room again once the invoice is paid. While only extra emails are
   unpaid, paying brings the sending back and nothing else, so for a domain, a person or a contact it says
-  that a larger plan can be chosen after that. The notices and the letters say the same. On a server of
+  that a larger plan can be chosen after that. On Max, which has no larger one, only the storage can be
+  full, and the message says what to delete. The notices and the letters say the same. On a server of
   one's own it says that the owner of the server set the limit. Code that has to know a refusal by its
   message asks `isDashboardRefusal`, which knows every text of it, as the import of contacts in the
   browser does to stop at the first one. ChatGPT gets none of the sentences about a larger plan
@@ -3573,14 +3584,13 @@ workspace at once.
     to such a time is counted then.
 
   Cancelling it gives the count back, and so does the platform when it fails at its time
-  (`uncountEmail`). What it was as an extra email comes off too (`extraReturned`), and Stripe is told a
-  negative number. Its row says when it was counted, against which number, and how many of its addresses
-  were extra ones then (`counted`). How much comes off depends on that:
-  - In the same month and under the same number, as many as the month has fewer without it.
-  - In the same month after a change of plan, what the month then has too much: the extra emails it was
-    charged for, less those that are still past the number of the plan it has now, and at least what the
-    row says.
-  - In an earlier month, what the row says.
+  (`uncountEmail`). Its row says in which month and in which stretch of it the email was counted
+  (`counted`). It is taken out there, the extra emails of that month are counted again without it, and
+  Stripe is told the difference as a negative number. So an email of a smaller plan comes off at the
+  smaller plan's price, one that a larger plan had room for takes nothing off, transactional and
+  marketing emails never stand in for each other, and two cancels never give the same extra email back
+  twice, in the same month or in a later one. Three months are enough for that: what is counted on 31
+  January goes out, or is cancelled, on 2 March at the latest.
 
   Stripe adds up what it was told for a period and never bills less than nothing. So what is called off
   comes off the extra emails of the period in which it happens. Where that has fewer, or the plan is
@@ -8145,15 +8155,17 @@ leaves, and whoever waited for it would wait for good.
   ceiling on extra emails would keep that small (above). When
   Stripe cannot be reached nothing is removed, and the answer is 503. A checkout page that somebody opens
   while the workspace is being removed goes with it: `startCheckout` looks for the workspace again once
-  the page is made, `wipeWorkspace` looks for a new customer right before it removes the row, and
-  whichever comes last ends the page and the customer. The General tab says at the button that a paid
-  plan has to be cancelled first.
+  the page is made, and `wipeWorkspace` asks Stripe once more right before it removes the row and again
+  right after it, so whichever comes last closes the page (`again`). That holds for a customer that is
+  kept for a last bill too, and a plan that was bought on the way refuses the closing after all. The
+  General tab says at the button that the plan has to be cancelled and its period over.
 
 **Extra emails** (`lib/dashboard/extra-emails.ts`). They are counted where every email is, in
-`settleEmails` (What the plan allows): after the sending, and only what went out.
+`takeEmails` and `settleEmails` (What the plan allows), and Stripe is told after the sending, and only of
+what went out.
 
 - `usage.extra` and `usage.extraCost` on the workspace row are the month's extra emails and what they
-  cost, at the rate of the moment each was sent. `workspace.get` answers them as `extra`, in emails and
+  cost, at the price of the moment each was counted. `workspace.get` answers them as `extra`, in emails and
   cents. The Usage tab and the Billing tab show both, the sidebar card shows the two meters going past
   their number, and the admin shows both for any workspace.
 - Stripe is told in reports, a row of `usage_reports` for every five minutes in which a workspace sent
@@ -8406,9 +8418,9 @@ payment takes a day from one that was refused.
 | `dashboard-billing-moves.test.ts` | Previews and moves: larger, smaller, by the year, called off, cancelled, a discount that stays, a refused card, a lost answer, a move that fails half way, a button pressed twice, two people who choose different plans, a plan on hold that is left, a key refused |
 | `dashboard-billing-safety.test.ts` | One plan and no second one, what is left unpaid, the last bill of a plan that is over, what somebody sold by hand, another workspace made by its payment, what a workspace falls to when its plan ends, a new card, a new billing email, closing a workspace while somebody opens a checkout page too, events that change nothing, and the price of extra emails beside the plan |
 | `dashboard-billing-late.test.ts` | A payment that takes a day, one that Stripe tries once, an invoice that was written off, a month with extra emails that nobody paid for, a paid year that was cut, two changes in the same moment, one price for extra emails beside a plan, and the price of a larger plan for somebody who had cancelled |
-| `dashboard-extra-emails.test.ts` | Extra emails from the sending to the invoice, on both stores: many at once, refused ones, ones that reach nobody, ones given back later, on a larger or a smaller plan too, scheduled ones and those set for after what is paid for, a broadcast the database cannot keep, a month that turns, a service that is down, a report that comes late or is not taken, and those nobody pays for |
+| `dashboard-extra-emails.test.ts` | Extra emails from the sending to the invoice, on both stores: many at once, refused ones, ones that reach nobody, ones given back later, on a larger or a smaller plan, in a later month, beside a broadcast and while others are sent, scheduled ones and those set for after what is paid for, a broadcast the database cannot keep, a month that turns, a service that is down, a report that comes late or is not taken, and those nobody pays for |
 | `dashboard-billing-readings.test.ts` | How each answer of Stripe is read, one row for each: what a subscription and its open bills say of a plan, when a plan ends and another starts, what a move asks for, what is still owed of a bill, what a bill is called, what a refusal means, and what each change does to a workspace |
-| `dashboard-billing-lives.test.ts` | Two hundred and fifty made-up lives of a plan, each from a fixed seed: bought, moved, cancelled, cut, refused, written off and given up on, with cards that are tried once or take a day, Stripe down for a while and its events late, twice and in any order. Scheduled emails are called off too, and each has to give back what a count without it says. After each step the workspace has to say what Stripe holds, and at the end every extra email has to be on one bill or on an invoice the log named. `LIVES=5000` plays more of them and `LIVES_FROM=251` starts with another seed. 96,000 were played on 2026-12-31, and 20,000 more once emails were called off in them |
+| `dashboard-billing-lives.test.ts` | Two hundred and fifty made-up lives of a plan, each from a fixed seed: bought, moved, cancelled, cut, refused, written off and given up on, with cards that are tried once or take a day, Stripe down for a while and its events late, twice and in any order. Both kinds of email are sent, some are refused, and scheduled ones are called off, in a later month and while others are being sent too. After each step the month has to have exactly the extra emails, at exactly the cost, that a count of the whole of it says, and the workspace has to say what Stripe holds, and at the end every extra email has to be on one bill or on an invoice the log named. `LIVES=5000` plays more of them and `LIVES_FROM=1` starts with another seed. 96,000 were played on 2026-12-31, and 40,000 more on 2027-01-01, when the count of a month became exact |
 | `dashboard-billing.test.ts` | The methods with a port of their own, and what an event does to a workspace |
 | `billing-sync.test.ts` | What the script finds, makes and leaves alone, and the way of the webhook's signing secret into envless |
 | `billing-rehearsal.test.ts` | The parts of the rehearsal, on the stand-in |

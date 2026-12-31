@@ -204,13 +204,14 @@ const lastUsageTold = async (
 
 export const customerForgotten = async (
   client: StripeClient,
-  { customerId, reports, lately }: DashboardCustomerLeaving,
+  { customerId, reports, lately, again }: DashboardCustomerLeaving,
 ): Promise<boolean> => {
   const held = await customerHeld(client, customerId)
   if (!held) return true
   await openPagesClosed(client, customerId)
   const subscriptions = await subscriptionsHeld(client, customerId)
   if (subscriptions.some(isPlan)) return false
+  if (again) return true
   await lastUsageTold(client, reports)
   const [open, drafts] = await Promise.all([
     invoicesHeld(client, customerId, STRIPE_INVOICE_STATUSES.OPEN),

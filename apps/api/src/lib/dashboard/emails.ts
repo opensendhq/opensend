@@ -437,7 +437,7 @@ const handedOver = async (
     ...acceptedRow(sent.email, handed, ports.now()),
     ...(countsLater ? { countsLater } : {}),
     ...(taking && sent.email.scheduledAt !== null
-      ? { counted: countedBy(taking, ports.now()) }
+      ? { counted: countedBy(taking) }
       : {}),
   }
   const stored = await retried(ports, () => store.put(DASHBOARD_COLLECTIONS.EMAILS, accepted))
@@ -819,7 +819,7 @@ const movedTo = async (
     when: { status: SCHEDULED, ...(taking ? { scheduledAt: row.scheduledAt } : {}) },
     set: {
       scheduledAt: at,
-      ...(taking ? { countsLater: false, counted: countedBy(taking, now) } : {}),
+      ...(taking ? { countsLater: false, counted: countedBy(taking) } : {}),
       events: [...row.events, { type: SCHEDULED, at: now, detail: DASHBOARD_EMAIL_MOVED_DETAIL }],
     },
   })

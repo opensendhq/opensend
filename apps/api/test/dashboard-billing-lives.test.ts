@@ -19,7 +19,7 @@ const MINUTE = 60_000
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
 const NOW = Date.UTC(2026, 10, 9, 10, 1)
-const FIRST = Number(process.env.LIVES_FROM ?? 1)
+const FIRST = Number(process.env.LIVES_FROM ?? 401)
 const LIVES = Number(process.env.LIVES ?? 250)
 const PAID: DashboardPlanId[] = ['starter', 'pro', 'max']
 const PERIODS: DashboardBillingInterval[] = ['month', 'year']
@@ -61,17 +61,30 @@ const isExtra = ({ amount, metered }: FakeStripeLine) => amount > 0 && metered !
 const isPlan = ({ amount, metered }: FakeStripeLine) => amount > 0 && metered === undefined
 const ownerOf = ({ parent }: FakeStripeInvoice) => parent?.subscription_details.subscription
 
-type Counted = { count: number; limit: number; pays: boolean; place: number }
-type Month = { renewsAt: number; counts: Counted[]; limits: number[]; loose: boolean }
-
-const extrasOf = (month: Counted[]): number => {
-  let used = 0
-  return month.reduce((sum, { count, limit, pays }) => {
-    const before = Math.max(0, used - limit)
-    used += count
-    return sum + (pays ? Math.max(0, used - limit) - before : 0)
-  }, 0)
+type Counted = { count: number; limit: number; rate: number }
+type Month = {
+  transactional: Counted[]
+  marketing: Counted[]
+  renewsAt: number
+  noted: number
+  cost: number
 }
+
+const worthOf = (month: Month): { emails: number; cost: number } => {
+  const worth = { emails: 0, cost: 0 }
+  for (const kind of ['transactional', 'marketing'] as const) {
+    let used = 0
+    for (const { count, limit, rate } of month[kind]) {
+      const before = Math.max(0, used - limit)
+      used += count
+      const extra = rate > 0 ? Math.max(0, used - limit) - before : 0
+      worth.emails += extra
+      worth.cost += extra * rate
+    }
+  }
+  return worth
+}
+const monthsOf = (at: number) => new Date(at).getUTCFullYear() * 12 + new Date(at).getUTCMonth()
 
 const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => {
   const random = randomOf(seed)
@@ -95,9 +108,9 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
   let restore: (() => void) | null = null
   let wasDown = false
   let cards = 0
-  const monthOf = (at: number): Month => ({ renewsAt: at, counts: [], limits: [], loose: false })
+  const monthOf = (at: number): Month => ({ renewsAt: at, transactional: [], marketing: [], noted: 0, cost: 0 })
   let month = monthOf(renewsAt)
-  let scheduled: { email: DashboardEmailRow; month: number; mine: Counted }[] = []
+  let scheduled: { email: DashboardEmailRow; its: Month; mine: Counted }[] = []
 
   const say = (line: string) => void story.push(`${new Date().toISOString()} ${line}`)
   const wrong = (line: string) => void faults.push(`${new Date().toISOString()} ${line}`)
@@ -212,66 +225,87 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
   const planSeen = async () => {
     await world.workspace()
     const row = await world.row()
-    const { plan } = row
-    if (month.renewsAt !== plan.renewsAt) month = monthOf(plan.renewsAt)
-    const limit = dashboardPlanOffer(plan.held ?? plan.id)?.limits.transactional ?? plan.limits.transactional!
-    if (month.limits.at(-1) !== limit) month.limits.push(limit)
+    if (month.renewsAt !== row.plan.renewsAt) month = monthOf(row.plan.renewsAt)
     return row
   }
-  const sent = async (later: boolean = false) => {
+  const paysOf = ({ plan }: Awaited<ReturnType<typeof planSeen>>) => plan.id !== 'free' || Boolean(plan.held)
+  const addsUp = async () => {
+    const { usage } = await planSeen()
+    if ((usage.extra ?? 0) !== month.noted) wrong(`the month says ${usage.extra} extra emails, not ${month.noted}`)
+    if ((usage.extraCost ?? 0) !== month.cost) wrong(`they cost ${usage.extraCost}, not ${month.cost}`)
+    for (const kind of ['transactional', 'marketing'] as const) {
+      const sum = month[kind].reduce((all, { count }) => all + count, 0)
+      if ((usage[kind] ?? 0) !== sum) wrong(`${usage[kind]} ${kind} emails are counted, not ${sum}`)
+    }
+  }
+  const calledOff = async (): Promise<number> => {
+    const chosen = pick(scheduled)
+    if (!chosen) return 0
+    scheduled = scheduled.filter((other) => other !== chosen)
+    const row = await planSeen()
+    const { email, its, mine } = chosen
+    const [before, was] = [await told(), worthOf(its)]
+    await uncountEmail(store, world.ports(), email, mine.count)
+    its.transactional = its.transactional.filter((other) => other !== mine)
+    const back = before - (await told())
+    const isKept = monthsOf(month.renewsAt) - monthsOf(its.renewsAt) < 3
+    const now = worthOf(its)
+    const due = paysOf(row) && isKept ? was.emails - now.emails : 0
+    say(`${mine.count} scheduled emails are called off, and ${back} extra ones are given back`)
+    if (back !== due) wrong(`${back} are given back, not ${due}`)
+    if (its === month && paysOf(row)) {
+      month.noted -= back
+      month.cost -= was.cost - now.cost
+    }
+    const isOther = its.transactional.at(-1)?.limit !== mine.limit
+    reached.add(its !== month ? 'an email of an earlier month that is called off' : 'an email that is called off')
+    if (its === month && isOther) reached.add('an email that is called off on another plan')
+    return back
+  }
+  const sent = async (later: boolean = false, turning: boolean = false) => {
+    if (turning) await until((await planSeen()).plan.renewsAt - 1_000)
     const { plan, usage } = await planSeen()
-    const limit = plan.limits.transactional!
-    const used = usage.transactional ?? 0
+    const kind = !later && chance(0.3) ? 'marketing' : 'transactional'
+    const limit = plan.limits[kind]!
+    const used = usage[kind] ?? 0
     const count = pick([100, limit / 2, limit, 30_000, Math.max(100, limit + 4_000 - used)])
-    const before = await told()
     const goesOn = plan.id !== 'free' && !plan.owes
-    const extra = goesOn ? Math.max(0, used + count - limit) - Math.max(0, used - limit) : 0
-    const taking = await takeEmails(store, world.ports(), WORKSPACE, 'transactional', count)
-    if (taking) await settleEmails(store, world.ports(), taking, count)
-    const how = later ? 'scheduled emails' : 'emails'
-    say(`${count} ${how} past ${used} of ${limit} are ${taking ? 'taken' : 'refused'}`)
+    const [its, before] = [month, await told()]
+    let was = worthOf(month)
+    const taking = await takeEmails(store, world.ports(), WORKSPACE, kind, count)
+    say(`${count} ${later ? 'scheduled' : kind} emails past ${used} of ${limit} are ${taking ? 'taken' : 'refused'}`)
     if ((taking !== null) !== (goesOn || used + count <= limit)) wrong(`${count} past ${used} of ${limit}`)
-    if ((await told()) - before !== extra) wrong(`${(await told()) - before} are extra, not ${extra}`)
     if (!taking) return
-    const mine = { count, limit, pays: goesOn, place: month.limits.length - 1 }
-    month.counts.push(mine)
+    const mine = { count, limit, rate: goesOn ? dashboardPlanOffer(plan.id)!.extraEmailCents! : 0 }
+    its[kind].push(mine)
+    if (turning) {
+      setSystemTime(plan.renewsAt + 1_000)
+      await planSeen()
+      reached.add('emails that are sent while the month turns')
+    }
+    let back = 0
+    if (!later && !turning && chance(0.3) && scheduled.length > 0) {
+      const { noted, cost } = its
+      back = await calledOff()
+      was = { emails: was.emails - (noted - its.noted), cost: was.cost - (cost - its.cost) }
+      reached.add('an email that is called off while others are sent')
+    }
+    if (!later && chance(0.3)) mine.count = pick([0, count / 2])
+    await settleEmails(store, world.ports(), taking, mine.count)
+    if (mine.count < count) reached.add('emails that are refused')
+    const extra = (await told()) - before + back
+    const now = worthOf(its)
+    const due = goesOn ? now.emails - was.emails : 0
+    if (its === month && goesOn) {
+      its.noted += extra
+      its.cost += now.cost - was.cost
+    }
+    if (extra !== due) wrong(`${extra} are extra, not ${due}${its === month ? '' : ', of the month that is over'}`)
+    if (extra > 0) reached.add(`${kind} emails past the number`)
     if (!later) return
     const at = Date.now()
-    const email = { workspaceId: WORKSPACE, createdAt: at, mode: 'live', counted: countedBy(taking, at) }
-    scheduled.push({ email: email as DashboardEmailRow, month: plan.renewsAt, mine })
-  }
-  const calledOff = async () => {
-    const chosen = pick(scheduled)
-    if (!chosen) return
-    scheduled = scheduled.filter((other) => other !== chosen)
-    const { plan, usage } = await planSeen()
-    const { email, mine } = chosen
-    const before = await told()
-    await uncountEmail(store, world.ports(), email, mine.count)
-    const after = (await world.row()).usage
-    const back = before - (await told())
-    const pays = plan.id !== 'free' || plan.held !== undefined
-    say(`${mine.count} scheduled emails are called off, and ${back} extra ones are given back`)
-    if ((after.extra ?? 0) < 0 || (after.extraCost ?? 0) < 0) wrong(`the month has ${after.extra} extra emails`)
-    if (chosen.month !== plan.renewsAt) {
-      const due = pays ? Math.min(mine.count, email.counted!.extra) : 0
-      reached.add('an email of an earlier month that is called off')
-      if (back !== due) wrong(`${back} of an earlier month are given back, not ${due}`)
-      return
-    }
-    const others = month.counts.filter((other) => other !== mine)
-    const spared = extrasOf(month.counts) - extrasOf(others)
-    const due = pays ? Math.min(mine.count, spared) : 0
-    const [its, next, third] = month.limits.slice(mine.place)
-    const upTo = (place: number) => extrasOf(month.counts.filter((other) => other.place <= place))
-    const isPlain = upTo(mine.place - 1) === 0 && (next! > its! || upTo(mine.place) === 0)
-    const isExact = !month.loose && (next === undefined || (third === undefined && isPlain))
-    reached.add(next === undefined ? 'an email that is called off' : 'an email that is called off on another plan')
-    if (pays && (usage.extra ?? 0) - (after.extra ?? 0) !== back) wrong(`${back} are given back, and the month says otherwise`)
-    if (back !== due && isExact) wrong(`${back} are given back, not ${due}`)
-    if (back < 0 || back > mine.count) wrong(`${back} of ${mine.count} are given back`)
-    month.loose ||= back !== due
-    month.counts = others
+    const email = { workspaceId: WORKSPACE, createdAt: at, mode: 'live', counted: countedBy(taking) }
+    scheduled.push({ email: email as DashboardEmailRow, its, mine })
   }
 
   const steps: Record<string, () => Promise<unknown>> = {
@@ -296,6 +330,7 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
       if (status >= 500 && !restore) wrong(`moving to ${planId} by the ${interval} was answered with ${status}`)
     },
     sends: () => sent(),
+    'sends while the month turns': () => sent(false, true),
     'schedules an email': () => sent(true),
     'calls an email off': calledOff,
     waits: () => until(Date.now() + pick([3 * MINUTE, 40 * MINUTE, 5 * HOUR, 2 * DAY, 20 * DAY])),
@@ -353,7 +388,7 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
     await steps[step]!()
     await delivered()
     await inStep(step)
-    await planSeen()
+    await addsUp()
   }
 
   say('pays everything and leaves')
@@ -411,16 +446,21 @@ test('a plan and its extra emails add up, whatever happens to a workspace and in
     'an email of an earlier month that is called off',
     'an email that is called off',
     'an email that is called off on another plan',
+    'an email that is called off while others are sent',
+    'emails that are refused',
+    'emails that are sent while the month turns',
     'extra emails given up on',
     'extra emails owed',
     'extra emails owed after the end',
     'free by the undefined',
+    'marketing emails past the number',
     'max by the month',
     'max by the year',
     'pro by the month',
     'pro by the year',
     'starter by the month',
     'starter by the year',
+    'transactional emails past the number',
     'two plans for a moment',
   ])
 }, 120_000)

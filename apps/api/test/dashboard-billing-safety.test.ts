@@ -365,6 +365,47 @@ describe.each(Object.keys(STORES))('closing a workspace that knows the payment s
     expect(world.stripe.customers.map(({ deleted }) => deleted)).toEqual([true, true])
   })
 
+  test('closes a page of a customer that is kept, whenever it was opened on the way', async () => {
+    const world = await worldOf(kind)
+    await world.page('starter')
+    const [customer] = world.stripe.customers
+    world.stripe.bills(customer!.id, 9_900)
+    const urls: string[] = []
+    const inner = globalThis.fetch
+    let looks = 0
+    globalThis.fetch = Object.assign(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const request = new Request(input, init)
+        const answer = await inner(request)
+        const isLook = `${request.method} ${new URL(request.url).pathname}` === 'GET /v1/subscriptions'
+        if (isLook) looks += 1
+        if (isLook && looks === 2) {
+          globalThis.fetch = inner
+          urls.push(await world.page('max'))
+        }
+        return answer
+      },
+      { preconnect: () => undefined },
+    )
+    const release = async () => void urls.push(await world.page('pro'))
+    expect(await world.closes({ release })).toMatchObject({ deleted: true })
+    expect(urls).toHaveLength(2)
+    for (const url of urls) expect(() => world.stripe.pays(url)).toThrow()
+    expect(world.open()).toEqual([])
+    expect(customer!.deleted).toBeFalsy()
+    expect(warningsOf('billing_customer_kept')).toHaveLength(1)
+  })
+
+  test('is refused when a plan was bought for a kept customer on the way, and the plan stays with it', async () => {
+    const world = await worldOf(kind)
+    await world.page('starter')
+    world.stripe.bills(world.stripe.customers[0]!.id, 9_900)
+    const release = async () => void world.stripe.pays(await world.page('pro'))
+    await expect(world.closes({ release })).rejects.toMatchObject({ code: 'workspace_paid' })
+    await world.deliver()
+    expect((await world.plan()).id).toBe('pro')
+  })
+
   test('makes no page for a workspace that is gone by the time the page is there', async () => {
     const world = await worldOf(kind)
     const inner = globalThis.fetch

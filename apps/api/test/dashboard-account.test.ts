@@ -684,12 +684,13 @@ for (const kind of ['memory', 'd1']) {
     test('forgets the customers of the payment service first, the one of an order included', async () => {
       const asked: string[] = []
       const { ada, id, order, store } = await customersOf(async ({ customerId }) => {
+        const isThere = (await store.get(DASHBOARD_COLLECTIONS.WORKSPACES, id, id)) !== null
+        expect(isThere || asked.includes(customerId)).toBe(true)
         asked.push(customerId)
-        expect(await store.get(DASHBOARD_COLLECTIONS.WORKSPACES, id, id)).not.toBeNull()
         return true
       })
       expect((await ada.leave({ confirm: 'ada@example.com' })).status).toBe(200)
-      expect(asked).toEqual(['cus_own', `cus_${order}`])
+      expect([...new Set(asked)]).toEqual(['cus_own', `cus_${order}`])
       expect(await store.get(DASHBOARD_COLLECTIONS.WORKSPACES, id, id)).toBeNull()
       expect(await store.get(DASHBOARD_COLLECTIONS.WORKSPACE_ORDERS, order, order)).toBeNull()
     })

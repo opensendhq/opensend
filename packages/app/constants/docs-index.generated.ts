@@ -776,7 +776,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "code": "workspace_paid",
       "status": 409,
       "type": "conflict_error",
-      "message": "This workspace is on a paid plan. Cancel the plan on the billing page, and close the workspace once the paid period has ended."
+      "message": "This workspace is on a paid plan. It can be closed once the plan is cancelled and the paid period has ended."
     },
     {
       "code": "workspace_limit",
@@ -938,7 +938,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "code": "plan_current",
       "status": 409,
       "type": "conflict_error",
-      "message": "The workspace is on that plan already, so there is nothing to change."
+      "message": "The workspace is on that plan already, or moves to it, so there is nothing to change."
     },
     {
       "code": "plan_overdue",
@@ -1412,7 +1412,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "code": "account_paid",
       "status": 409,
       "type": "conflict_error",
-      "message": "You own a workspace on a paid plan. Cancel the plan on its billing page, and delete the account once the paid period has ended."
+      "message": "You own a workspace on a paid plan. The account can be deleted once that plan is cancelled and the paid period has ended."
     },
     {
       "code": "account_server",

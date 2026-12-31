@@ -77,6 +77,11 @@ export type DashboardStoreKind = DashboardStoreKinds[keyof DashboardStoreKinds]
 
 export type DashboardLimitId = DashboardLimitIds[keyof DashboardLimitIds]
 
+export type DashboardMonthCounts = Record<
+  string,
+  Partial<Record<DashboardLimitId, Record<string, number>>>
+>
+
 export type DashboardFieldValue = string | number | null
 
 export type DashboardLiveActor = () => Promise<DashboardActor | null>

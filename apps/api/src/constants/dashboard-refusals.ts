@@ -77,7 +77,7 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
   [DASHBOARD_REFUSALS.WORKSPACE_PAID]: {
     kind: DASHBOARD_ERROR_CODES.CONFLICT,
     message:
-      'This workspace is on a paid plan. Cancel the plan on the billing page, and close the workspace once the paid period has ended.',
+      'This workspace is on a paid plan. It can be closed once the plan is cancelled and the paid period has ended.',
     messageKey: 'errors.dashboard.workspacePaid',
   },
   [DASHBOARD_REFUSALS.WORKSPACE_LIMIT]: {
@@ -223,7 +223,7 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
   },
   [DASHBOARD_REFUSALS.PLAN_CURRENT]: {
     kind: DASHBOARD_ERROR_CODES.CONFLICT,
-    message: 'The workspace is on that plan already, so there is nothing to change.',
+    message: 'The workspace is on that plan already, or moves to it, so there is nothing to change.',
     messageKey: 'errors.dashboard.planCurrent',
   },
   [DASHBOARD_REFUSALS.PLAN_OVERDUE]: {
@@ -635,7 +635,7 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
   [DASHBOARD_REFUSALS.ACCOUNT_PAID]: {
     kind: DASHBOARD_ERROR_CODES.CONFLICT,
     message:
-      'You own a workspace on a paid plan. Cancel the plan on its billing page, and delete the account once the paid period has ended.',
+      'You own a workspace on a paid plan. The account can be deleted once that plan is cancelled and the paid period has ended.',
     messageKey: 'errors.dashboard.accountPaid',
   },
   [DASHBOARD_REFUSALS.ACCOUNT_SERVER]: {
@@ -899,6 +899,13 @@ export const DASHBOARD_LIMIT_OWING: DashboardRefusalDetail = {
   messageKey: 'errors.dashboard.limitOwing',
 }
 
+export const DASHBOARD_STORAGE_ON_LARGEST: DashboardRefusalDetail = {
+  kind: DASHBOARD_ERROR_CODES.LIMIT_REACHED,
+  message:
+    'The storage of this workspace is full, so the file was not kept. Delete images, received files, or threads and drafts that hold files first.',
+  messageKey: 'errors.dashboard.storageFullLargest',
+}
+
 export const DASHBOARD_LIMIT_ON_SERVER: DashboardRefusalDetail = {
   kind: DASHBOARD_ERROR_CODES.LIMIT_REACHED,
   message:
@@ -943,7 +950,7 @@ export const DASHBOARD_REFUSAL_VARIANTS: Partial<
   [DASHBOARD_REFUSALS.DOMAIN_LIMIT]: DASHBOARD_LIMIT_VARIANTS,
   [DASHBOARD_REFUSALS.MEMBER_LIMIT]: DASHBOARD_LIMIT_VARIANTS,
   [DASHBOARD_REFUSALS.CONTACT_LIMIT]: DASHBOARD_LIMIT_VARIANTS,
-  [DASHBOARD_REFUSALS.STORAGE_FULL]: DASHBOARD_LIMIT_VARIANTS,
+  [DASHBOARD_REFUSALS.STORAGE_FULL]: [...DASHBOARD_LIMIT_VARIANTS, DASHBOARD_STORAGE_ON_LARGEST],
   [DASHBOARD_REFUSALS.PLAN_OVERDUE]: [DASHBOARD_PAYMENT_ON_ITS_WAY],
   [DASHBOARD_REFUSALS.AMOUNT_CHANGED]: [DASHBOARD_PLAN_MOVING],
 }

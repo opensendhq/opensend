@@ -32,6 +32,7 @@ import { createLog } from '#api/lib/log'
 import type {
   DashboardBillingPort,
   DashboardCustomerLeaving,
+  DashboardExtras,
   DashboardPlanRow,
   DashboardPorts,
   DashboardStore,
@@ -108,54 +109,25 @@ export const extraReported = async (
   await reportKept(store, ports, workspace, customerId, count)
 }
 
-const extraNoted = (
-  store: DashboardStore,
-  ports: DashboardPorts,
-  { id, plan }: DashboardWorkspaceRow,
-  count: number,
-  cost: number,
-  least?: number,
-): Promise<DashboardWorkspaceRow | null> => {
-  const extraField = dashboardUsageField(DASHBOARD_EXTRA_USAGE)
-  const costField = dashboardUsageField(DASHBOARD_EXTRA_COST_USAGE)
-  return store.amend(DASHBOARD_COLLECTIONS.WORKSPACES, id, id, {
-    at: ports.now(),
-    when: { [DASHBOARD_PLAN_RENEWS_FIELD]: plan.renewsAt },
-    add: { [extraField]: count, [costField]: cost },
-    ...(least === undefined ? {} : { floor: { [extraField]: least, [costField]: least } }),
-  })
-}
-
 export const extraCounted = async (
   store: DashboardStore,
   ports: DashboardPorts,
   workspace: DashboardWorkspaceRow,
-  count: number,
+  { emails, cost }: DashboardExtras,
 ): Promise<void> => {
-  const rate = planRateOf(workspace)
-  if (count === 0 || rate === null) return
+  if ((emails === 0 && cost === 0) || planRateOf(workspace) === null) return
+  const { id, plan } = workspace
   await Promise.all([
-    extraReported(store, ports, workspace, count),
-    extraNoted(store, ports, workspace, count, count * rate, 0),
+    extraReported(store, ports, workspace, emails),
+    store.amend(DASHBOARD_COLLECTIONS.WORKSPACES, id, id, {
+      at: ports.now(),
+      when: { [DASHBOARD_PLAN_RENEWS_FIELD]: plan.renewsAt },
+      add: {
+        [dashboardUsageField(DASHBOARD_EXTRA_USAGE)]: emails,
+        [dashboardUsageField(DASHBOARD_EXTRA_COST_USAGE)]: cost,
+      },
+    }),
   ])
-}
-
-export const extraReturned = async (
-  store: DashboardStore,
-  ports: DashboardPorts,
-  workspace: DashboardWorkspaceRow,
-  count: number,
-  rate: number | null,
-): Promise<void> => {
-  const { usage } = workspace
-  const charged = usage[DASHBOARD_EXTRA_USAGE] ?? 0
-  if (count <= 0 || charged <= 0 || planRateOf(workspace) === null) return
-  const each = rate ?? (usage[DASHBOARD_EXTRA_COST_USAGE] ?? 0) / charged
-  const costOf = (emails: number): number => Math.round(emails * each)
-  const noted = await extraNoted(store, ports, workspace, -count, -costOf(count))
-  const tooMany = Math.min(count, Math.max(0, -(noted?.usage[DASHBOARD_EXTRA_USAGE] ?? 0)))
-  if (tooMany > 0) await extraNoted(store, ports, workspace, tooMany, costOf(tooMany))
-  await extraReported(store, ports, workspace, tooMany - count)
 }
 
 const retryAfter = (tries: number): number =>

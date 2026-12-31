@@ -124,13 +124,23 @@ const paying = async (
     happens(id, status === 'failed' ? 'email.failed' : 'email.sent', status)
   const cancels = async (id: string) =>
     (await world.call('POST', fillPath(API_PATHS.DASHBOARD_EMAIL_CANCEL, { id }))).status
+  const broadcasts = async (count: number) => {
+    const taking = await takeEmails(world.store, world.ports(), WORKSPACE, 'marketing', count)
+    await settleEmails(world.store, world.ports(), taking!, count)
+  }
+  const charged = async () => {
+    await later(20 * MINUTE)
+    const { extra } = await world.workspace()
+    return [told(), extra.emails, extra.cents]
+  }
   const schedules = async (to: string | string[], at: number): Promise<string> => {
     const { status, body } = await world.send(to, { scheduledAt: iso(at) })
     expect([status, body.status]).toEqual([200, 'scheduled'])
     return body.id
   }
   return {
-    ...world, amounts, cancels, ends, goesOut, happens, later, metersBack, metersDown, reports, schedules, subscription, told, waits,
+    ...world, amounts, broadcasts, cancels, charged, ends, goesOut, happens, later, metersBack, metersDown, reports, schedules,
+    subscription, told, waits,
   }
 }
 
@@ -380,6 +390,98 @@ describe.each(Object.keys(STORES))('emails past the limit of a paid plan, on the
     const { usage } = await world.row()
     expect([usage.transactional, usage.extra, usage.extraCost]).toEqual([0, 40, 2_400])
     expect(await world.reports()).toEqual([])
+  })
+
+  test('of a broadcast stay on the bill when scheduled emails that cost nothing are cancelled on a larger plan', async () => {
+    const world = await paying(kind)
+    await world.jump(Date.UTC(2026, 10, 20))
+    await world.used({ transactional: 0, marketing: pro.limits.marketing! })
+    const ids = await Promise.all(
+      ['a', 'b', 'c', 'd'].map((name) => world.schedules(readersOf(50, name), world.ends() + 5 * DAY)),
+    )
+    await world.broadcasts(10_000)
+    expect(await world.charged()).toEqual([10_000, 10_000, 600])
+    expect((await world.moves('max')).status).toBe(200)
+    expect(await Promise.all(ids.map(world.cancels))).toEqual([200, 200, 200, 200])
+    expect(await world.charged()).toEqual([10_000, 10_000, 600])
+    expect((await world.row()).usage).toMatchObject({ transactional: 0, marketing: pro.limits.marketing! + 10_000 })
+  })
+
+  test('sent on a smaller plan come off the bill when an email that a larger one had room for is cancelled', async () => {
+    const world = await paying(kind, 'max')
+    await world.moves('starter')
+    await world.jump(Date.UTC(2026, 11, 2))
+    await world.broadcasts(starter.limits.marketing! * 5)
+    await world.sends(starter.limits.transactional! - 50)
+    const id = await world.schedules(readersOf(50, 'a'), world.ends() + 5 * DAY)
+    await world.jump(world.ends())
+    await world.later(HOUR)
+    expect((await world.plan()).id).toBe('starter')
+    await world.sends(50)
+    expect((await world.charged()).slice(0, 2)).toEqual([50, 50])
+    expect(await world.cancels(id)).toBe(200)
+    expect(await world.charged()).toEqual([0, 0, 0])
+  })
+
+  test('are given back once when one email is cancelled in its month and the other in a later one', async () => {
+    const world = await paying(kind, 'starter')
+    await world.jump(Date.UTC(2026, 10, 20))
+    await world.used({ transactional: starter.limits.transactional! - 50 })
+    const at = world.ends() + 5 * DAY
+    const first = await world.schedules(readersOf(50, 'a'), at)
+    const second = await world.schedules(readersOf(50, 'b'), at)
+    expect((await world.charged()).slice(0, 2)).toEqual([50, 50])
+    expect(await world.cancels(first)).toBe(200)
+    expect((await world.charged()).slice(0, 2)).toEqual([0, 0])
+    await world.jump(Date.UTC(2026, 11, 2))
+    expect(await world.cancels(second)).toBe(200)
+    expect((await world.charged()).slice(0, 2)).toEqual([0, 0])
+    await world.used({ transactional: starter.limits.transactional! })
+    await world.sends(50)
+    expect((await world.charged()).slice(0, 2)).toEqual([50, 50])
+  })
+
+  test('come off the bill of a month that is over as they would have in it, however late the cancel can be', async () => {
+    const world = await paying(kind, 'starter', 'month', undefined, Date.UTC(2027, 0, 20, 10))
+    await world.jump(Date.UTC(2027, 0, 31, 10))
+    await world.used({ transactional: starter.limits.transactional! - 20 })
+    const at = Date.UTC(2027, 2, 2, 9)
+    const first = await world.schedules(readersOf(50, 'a'), at)
+    const second = await world.schedules(readersOf(50, 'b'), at)
+    expect((await world.charged()).slice(0, 2)).toEqual([80, 80])
+    await world.jump(Date.UTC(2027, 1, 10))
+    await world.used({ transactional: starter.limits.transactional! })
+    await world.sends(7)
+    await world.jump(Date.UTC(2027, 2, 1, 12))
+    const before = world.told()
+    expect(await world.cancels(first)).toBe(200)
+    expect(await world.charged()).toEqual([before - 50, 0, 0])
+    expect(await world.cancels(second)).toBe(200)
+    expect(await world.charged()).toEqual([before - 80, 0, 0])
+  })
+
+  test('are given back when an email is cancelled between the count of others and their sending', async () => {
+    const world = await paying(kind)
+    await world.jump(Date.UTC(2026, 10, 20))
+    await world.used({ transactional: FULL - 100 })
+    const id = await world.schedules(readersOf(50, 'a'), world.ends() + 5 * DAY)
+    const taking = await takeEmails(world.store, world.ports(), WORKSPACE, 'transactional', 100)
+    expect(await world.cancels(id)).toBe(200)
+    await settleEmails(world.store, world.ports(), taking!, 100)
+    expect((await world.row()).usage.transactional).toBe(FULL)
+    expect(await world.charged()).toEqual([0, 0, 0])
+  })
+
+  test('are of the month they were counted in when that month ends before they are settled', async () => {
+    const world = await paying(kind)
+    await world.jump(Date.UTC(2026, 11, 1) - MINUTE)
+    await world.used({ transactional: FULL - 40 })
+    const taking = await takeEmails(world.store, world.ports(), WORKSPACE, 'transactional', 100)
+    setSystemTime(Date.UTC(2026, 11, 1) + MINUTE)
+    expect((await world.workspace()).extra.emails).toBe(0)
+    await settleEmails(world.store, world.ports(), taking!, 70)
+    expect((await world.row()).usage).toMatchObject({ transactional: 0, extra: 0, extraCost: 0 })
+    expect(await world.charged()).toEqual([30, 0, 0])
   })
 
   test('are given back once by cancels that arrive together, and never more of them than there were', async () => {

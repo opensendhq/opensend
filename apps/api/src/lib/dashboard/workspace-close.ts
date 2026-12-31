@@ -48,10 +48,15 @@ export const workspacePaid = (
 export const customerForgotten = async (
   { store, ports }: DashboardContext,
   { id, customerId }: Pick<DashboardWorkspaceRow, 'id' | 'customerId'>,
+  again: boolean = false,
 ): Promise<boolean> =>
   !customerId ||
   !ports.billing ||
-  ports.billing.forget(await customerLeaving(store, ports, id, customerId))
+  ports.billing.forget(
+    again
+      ? { customerId, reports: [], lately: false, again }
+      : await customerLeaving(store, ports, id, customerId),
+  )
 
 export const wipeWorkspace = async (
   context: DashboardContext,
@@ -71,11 +76,13 @@ export const wipeWorkspace = async (
   ])
   await counted?.()
   const { id } = workspace
-  const last = await context.store.get(DASHBOARD_COLLECTIONS.WORKSPACES, id, id)
-  if (last && last.customerId !== workspace.customerId) {
-    if (!(await customerForgotten(context, last))) throw refused(DASHBOARD_REFUSALS.WORKSPACE_PAID)
+  const last = (await context.store.get(DASHBOARD_COLLECTIONS.WORKSPACES, id, id)) ?? workspace
+  const again = last.customerId === workspace.customerId
+  if (!(await customerForgotten(context, last, again))) {
+    throw refused(DASHBOARD_REFUSALS.WORKSPACE_PAID)
   }
   await context.store.removeWorkspace(id)
+  await customerForgotten(context, last, true).catch(() => false)
   await removeInboundFilesOf(context.ports, workspace.id).catch(() => 0)
 }
 

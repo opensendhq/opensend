@@ -73,6 +73,7 @@ import type {
   DashboardFieldValue,
   DashboardLimitId,
   DashboardLiveActor,
+  DashboardMonthCounts,
   DashboardRows,
   DashboardStoreKind,
 } from '#api/types/types/dashboard'
@@ -133,8 +134,24 @@ export interface DashboardEmailExtras {
 
 export interface DashboardEmailCount {
   at: number
-  extra: number
-  limit?: number | null
+  stretch?: string
+}
+
+export interface DashboardCountPlace extends DashboardEmailCount {
+  limitId: DashboardLimitId
+}
+
+export interface DashboardStretch {
+  id: string
+  place: number
+  limit: number
+  rate: number
+  count: number
+}
+
+export interface DashboardExtras {
+  emails: number
+  cost: number
 }
 
 export interface DashboardEmailRow extends DashboardRow, DashboardEmailExtras {
@@ -717,6 +734,7 @@ export interface DashboardCustomerLeaving {
   customerId: string
   reports: DashboardUsageTold[]
   lately: boolean
+  again?: boolean
 }
 
 export interface DashboardBillingPort {
@@ -740,6 +758,7 @@ export interface DashboardWorkspaceRow extends DashboardRow {
   named: boolean
   plan: DashboardPlanRow
   usage: Record<string, number>
+  counts?: DashboardMonthCounts
   unsubscribePage: DashboardUnsubscribePageRow
   billingEmail: string
   replyTo: string
@@ -1523,9 +1542,15 @@ export interface DashboardRowRevision<Row> {
 
 export interface DashboardEmailTaking {
   workspace: DashboardWorkspaceRow
-  limitId: DashboardLimitId
+  place: DashboardCountPlace
   count: number
   after: number
+  extra: DashboardExtras
+}
+
+export interface DashboardEmailsBack {
+  workspace: DashboardWorkspaceRow
+  extra: DashboardExtras
 }
 
 export interface DashboardWalk {
