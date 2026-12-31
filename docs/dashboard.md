@@ -8155,6 +8155,7 @@ price and pays the other.
 | Setting | Where | What it has to be |
 | --- | --- | --- |
 | Stripe as the seller | Settings, Managed Payments (`dashboard.stripe.com/settings/managed-payments`) | On. The owner went through its set-up on 2026-12-31 (Tax, above) |
+| What a buyer reads about us | Settings, Business, Public details (`dashboard.stripe.com/settings/public`) | The product's name as the business name, and the support address as the support email. Stripe writes to that address when a customer complains, and with Managed Payments it pays back by itself after 48 hours without an answer. Both were empty on 2026-12-31. The checkout page shows the domain while there is no name |
 | What follows the last try of a failed payment | Settings, Billing, Subscriptions and emails (`dashboard.stripe.com/settings/billing/automatic`) | "Mark the subscription as unpaid". The plan is then ended here, with a last invoice for the extra emails that were on none yet. "Cancel the subscription" ends it as well, but Stripe then drops those emails. With any other choice a plan nobody pays for stays on hold for good |
 | How long a payment is tried | Billing, Revenue recovery, Retries | Three weeks at most, so that it is settled before the next invoice of a plan paid by the month |
 | Disputed payments | On the first page, Manage disputed payments | "Cancel the subscription immediately without prorating". Otherwise a customer who took the money back through the bank goes on being charged |
