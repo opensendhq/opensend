@@ -16,6 +16,7 @@ export interface FakeStripePaths {
   CUSTOMER: '/v1/customers/:id'
   CHARGES: '/v1/charges'
   SESSIONS: '/v1/checkout/sessions'
+  SESSION: '/v1/checkout/sessions/:id'
   SESSION_EXPIRE: '/v1/checkout/sessions/:id/expire'
   PORTAL_SESSIONS: '/v1/billing_portal/sessions'
   PORTALS: '/v1/billing_portal/configurations'

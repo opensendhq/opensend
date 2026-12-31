@@ -43,6 +43,7 @@ import {
   subscriptionToldOf,
 } from '#api/lib/dashboard/stripe-subscription'
 import { stripeSoldPlans } from '#api/lib/dashboard/stripe-wanted'
+import { isManaged } from '#api/lib/dashboard/stripe-steps'
 import { rehearsedCheckout } from '#api/testing/stripe-stage'
 import type { DashboardBillingChange } from '#api/types/interfaces/dashboard'
 import type {
@@ -50,6 +51,7 @@ import type {
   StripeRehearsal,
   StripeRehearsalAct,
   StripeRehearsalFinding,
+  StripeStage,
   StripeToldEvent,
 } from '#api/types/interfaces/stripe'
 import type { DashboardPlanId } from '#api/types/types/dashboard-sets'
@@ -72,6 +74,12 @@ const extraOf = (planId: DashboardPlanId, emails: number): number =>
   dashboardExtraCents(DASHBOARD_PLANS[planId].extraEmailCents, emails)
 
 const renewalOf = ({ renewsAt }: DashboardBillingChange): number => stripeSeconds(renewsAt ?? 0)
+
+const extraMonthOf = async ({ held, startsAt }: StripeStage): Promise<number> =>
+  stripeItemsOf(await held())?.extra?.current_period_end ?? startsAt
+
+const cardOf = async ({ held }: StripeStage): Promise<string> =>
+  stripeIdOf((await held()).default_payment_method)
 
 const largerPlan: StripeRehearsalPlay = async (stage) => {
   const { costs, extras, holds, newest, startsAt, tells, uses } = stage
@@ -131,13 +139,11 @@ const smallerPlan: StripeRehearsalPlay = async (stage) => {
     [planned.planId, planned.next],
   )
   const card = await stage.card(STRIPE_REHEARSAL_OTHER_CARD)
-  const cardOf = async (): Promise<string> =>
-    stripeIdOf((await stage.held()).default_payment_method)
-  holds('a new card is the card of the plan at once', card, await cardOf())
+  holds('a new card is the card of the plan at once', card, await cardOf(stage))
   await stage.to(startsAt + 10 * STRIPE_REHEARSAL_DAY_S)
   await uses(3_000)
   await stage.to(ends + STRIPE_REHEARSAL_DRAFT_S)
-  holds('and after the renewal', card, await cardOf())
+  holds('and after the renewal', card, await cardOf(stage))
   const renewal = await newest()
   const before = extraOf(DASHBOARD_PLAN_IDS.PRO, 3_000)
   holds('the invoice of the renewal is one', STRIPE_RENEWAL_REASON, renewal.billing_reason)
@@ -162,10 +168,8 @@ const smallerPlan: StripeRehearsalPlay = async (stage) => {
 
 const yearPlan: StripeRehearsalPlay = async (stage) => {
   const { holds, newest, startsAt, tells, uses } = stage
-  const monthOf = async (): Promise<number> =>
-    stripeItemsOf(await stage.held())?.extra?.current_period_end ?? startsAt
   const bought = await tells()
-  const first = await monthOf()
+  const first = await extraMonthOf(stage)
   holds('the extra emails are put beside a plan paid by the year', true, first > startsAt)
   await stage.to(startsAt + 3 * STRIPE_REHEARSAL_DAY_S)
   await uses(2_000)
@@ -179,7 +183,7 @@ const yearPlan: StripeRehearsalPlay = async (stage) => {
   )
   holds('the plan is still paid for the year', bought.renewsAt, (await tells()).renewsAt)
   await stage.card(STRIPE_REHEARSAL_BAD_CARD)
-  const second = await monthOf()
+  const second = await extraMonthOf(stage)
   await stage.to(first + STRIPE_REHEARSAL_DAY_S)
   await uses(2_000)
   await stage.to(second + STRIPE_REHEARSAL_DRAFT_S)
@@ -498,6 +502,97 @@ const lateReport: StripeRehearsalPlay = async (stage) => {
   )
 }
 
+const soldPlan: StripeRehearsalPlay = async (stage) => {
+  const { costs, extras, holds, newest, startsAt, tells, uses } = stage
+  const larger = byMonth(DASHBOARD_PLAN_IDS.MAX)
+  const bought = await tells()
+  holds(
+    'Stripe is the seller, and the plan is read as paid',
+    [true, DASHBOARD_PLAN_IDS.PRO, true, false],
+    [isManaged(await stage.held()), bought.planId, bought.active, bought.owes],
+  )
+  await stage.to(startsAt + 5 * STRIPE_REHEARSAL_DAY_S)
+  await uses(10_000)
+  await stage.to(startsAt + 5 * STRIPE_REHEARSAL_DAY_S + STRIPE_REHEARSAL_MINUTE_S)
+  const seen = await stage.previews(larger)
+  const made = await stage.moves(larger, seen.dueCents)
+  costs('a larger plan costs what the preview said', seen.dueCents, made.dueCents)
+  const before = extraOf(DASHBOARD_PLAN_IDS.PRO, 10_000)
+  holds('its invoice has the extra emails so far', before, extras(await newest()))
+  const moved = await tells()
+  holds('the larger plan is read', larger.planId, moved.planId)
+  await stage.to(startsAt + 6 * STRIPE_REHEARSAL_DAY_S)
+  await uses(5_000)
+  const smaller = await stage.moves(byMonth(DASHBOARD_PLAN_IDS.STARTER))
+  holds(
+    'a smaller plan is planned for the renewal',
+    [DASHBOARD_PLAN_STARTS.RENEWAL, DASHBOARD_PLAN_IDS.STARTER],
+    [smaller.starts, (await tells()).next?.planId],
+  )
+  await stage.moves(byMonth(DASHBOARD_PLAN_IDS.FREE))
+  const cancelled = await tells()
+  holds(
+    'a cancellation takes its place',
+    [null, moved.renewsAt],
+    [cancelled.next, cancelled.cancelsAt],
+  )
+  await stage.to(renewalOf(moved) + STRIPE_REHEARSAL_DRAFT_S)
+  const over = await tells()
+  holds('the plan ends on that day', [true, false, false], [over.ended, over.active, over.owes])
+  await stage.to(renewalOf(moved) + 2 * STRIPE_REHEARSAL_DRAFT_S)
+  const last = await newest()
+  holds(
+    'its last invoice has the extra emails, and is paid',
+    [extraOf(larger.planId, 5_000), STRIPE_INVOICE_STATUSES.PAID],
+    [extras(last), last.status],
+  )
+}
+
+const soldYear: StripeRehearsalPlay = async (stage) => {
+  const { extras, holds, newest, startsAt, tells, uses } = stage
+  const larger = byMonth(DASHBOARD_PLAN_IDS.PRO)
+  const smaller = byMonth(DASHBOARD_PLAN_IDS.STARTER)
+  const bought = await tells()
+  const first = await extraMonthOf(stage)
+  const card = await cardOf(stage)
+  holds(
+    'Stripe is the seller, and the extra emails are put beside the year',
+    [true, DASHBOARD_PLAN_IDS.STARTER, true],
+    [isManaged(await stage.held()), bought.planId, first > startsAt],
+  )
+  await stage.to(startsAt + 3 * STRIPE_REHEARSAL_DAY_S)
+  await uses(2_000)
+  await stage.to(first + STRIPE_REHEARSAL_DRAFT_S)
+  const alone = await newest()
+  holds(
+    'a month later they are on an invoice of their own, which is paid',
+    [extraOf(DASHBOARD_PLAN_IDS.STARTER, 2_000), STRIPE_INVOICE_STATUSES.PAID],
+    [extras(alone), alone.status],
+  )
+  const made = await stage.moves(larger)
+  holds(
+    'a larger plan by the month starts at once and is paid from the rest of the year',
+    [DASHBOARD_PLAN_STARTS.NOW, 0],
+    [made.starts, made.dueCents],
+  )
+  const moved = await tells()
+  holds(
+    'it is read, with a month in place of the year',
+    [larger.planId, true],
+    [moved.planId, renewalOf(moved) < renewalOf(bought)],
+  )
+  await stage.moves(smaller)
+  holds('a smaller plan is planned', smaller.planId, (await tells()).next?.planId)
+  await stage.to(renewalOf(moved) + STRIPE_REHEARSAL_DRAFT_S)
+  const turned = await tells()
+  holds(
+    'and starts at the renewal',
+    [smaller.planId, null, true],
+    [turned.planId, turned.next, turned.active],
+  )
+  holds('with the card the year was paid with', card, await cardOf(stage))
+}
+
 export const stripeRehearsalActs = (): StripeRehearsalAct[] => [
   { name: 'a larger plan', choice: byMonth(DASHBOARD_PLAN_IDS.PRO), play: largerPlan },
   { name: 'a smaller plan', choice: byMonth(DASHBOARD_PLAN_IDS.PRO), play: smallerPlan },
@@ -519,6 +614,18 @@ export const stripeRehearsalActs = (): StripeRehearsalAct[] => [
     choice: byMonth(DASHBOARD_PLAN_IDS.PRO),
     fresh: true,
     play: boughtTwice,
+  },
+  {
+    name: 'a plan that Stripe sells',
+    choice: byMonth(DASHBOARD_PLAN_IDS.PRO),
+    sold: true,
+    play: soldPlan,
+  },
+  {
+    name: 'a year that Stripe sells',
+    choice: byYear(DASHBOARD_PLAN_IDS.STARTER),
+    sold: true,
+    play: soldYear,
   },
 ]
 

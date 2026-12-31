@@ -454,6 +454,7 @@ export const fakeStripeRoutes = (
         ),
     ],
     ['POST', paths.SESSIONS, sessionMade],
+    ['GET', paths.SESSION, ({ id }) => sessionShown(thingIn(state.sessions, id))],
     ['POST', paths.SESSION_EXPIRE, sessionExpired],
     ['POST', paths.PORTAL_SESSIONS, portalOpened],
     ['GET', paths.PORTALS, (ask) => listed(state.portals, ask)],

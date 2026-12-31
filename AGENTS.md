@@ -505,7 +505,8 @@ settings hold them (`docs/dashboard.md`, Hosting).
   a new way is added there and nowhere else, and it carries Soon until a published version of
   the server has it (`docs/dashboard.md`, The pages behind the menus)
 - **Billing**: Stripe, the owner's decision of 2026-12-30, for the plans by the month and by the year
-  and for each extra email past a plan's number (`docs/dashboard.md`, Billing). **Assistant**, the AI
+  and for each extra email past a plan's number. Stripe is also the seller and deals with the sales tax
+  (Managed Payments), which the owner set up on 2026-12-31 (`docs/dashboard.md`, Billing). **Assistant**, the AI
   step of an automation, the agent of an inbox and
   `drafts.write`: OpenRouter through the AI SDK
 - **Package Manager**: Bun (v1.3+)

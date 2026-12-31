@@ -18,6 +18,12 @@ export const STRIPE_REHEARSAL_POLL_MAX_MS: number = 20_000
 
 export const STRIPE_REHEARSAL_WAIT_MS: number = 240_000
 
+export const STRIPE_REHEARSAL_PAY_MS: number = 1_800_000
+
+export const STRIPE_REHEARSAL_PAY_CARD: string = '4242 4242 4242 4242'
+
+export const STRIPE_REHEARSAL_PAGE_OPEN: string = 'open'
+
 export const STRIPE_REHEARSAL_MINUTE_S: number = 60
 
 export const STRIPE_REHEARSAL_DAY_S: number = 86_400

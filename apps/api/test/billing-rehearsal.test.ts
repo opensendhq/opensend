@@ -13,7 +13,8 @@ const rehearsal = async () => {
   globalThis.fetch = stripe.fetcher
   await filled(stripe)
   const client = await stripeClientOf(stripe.key)
-  return { stripe, asked: { client, secretKey: stripe.key, meterId: stripe.meters[0]!.id, pollMs: 0, settleMs: 0 } }
+  const asks = (_act: string, url: string): void => void stripe.pays(url)
+  return { stripe, asked: { client, secretKey: stripe.key, meterId: stripe.meters[0]!.id, pollMs: 0, settleMs: 0, asks } }
 }
 
 describe('the rehearsal, on the stand-in', () => {

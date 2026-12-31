@@ -220,6 +220,7 @@ export interface StripeRehearsal {
   meterId: string
   pollMs: number
   settleMs: number
+  asks: (act: string, url: string) => void
 }
 
 export interface StripeRehearsalUse {
@@ -231,6 +232,7 @@ export interface StripeRehearsalAct {
   name: string
   choice: StripePlanChoice
   fresh?: boolean
+  sold?: boolean
   play: StripeRehearsalPlay
 }
 

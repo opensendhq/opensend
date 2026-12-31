@@ -324,6 +324,7 @@ export const fakeStripeLife = (
       formNodes(form.line_items),
     )
     session.status = 'complete'
+    session.subscription = subscription.id
     tell(STRIPE_EVENTS.CHECKOUT_SESSION_COMPLETED, {
       id: session.id,
       object: session.object,
@@ -499,9 +500,10 @@ export const fakeStripeLife = (
     { default_settings: usual }: FakeStripeSchedule,
     phase: FakeStripePhase,
   ): void => {
+    subscription.discounts = phase.discounts.map(discountIdOf)
+    if (subscription.managed_payments) return
     subscription.default_payment_method =
       phase.default_payment_method ?? usual.default_payment_method
-    subscription.discounts = phase.discounts.map(discountIdOf)
     subscription.automatic_tax = phase.automatic_tax ??
       usual.automatic_tax ?? { enabled: false }
   }

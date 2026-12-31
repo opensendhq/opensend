@@ -7887,18 +7887,15 @@ account. What is left, in this order:
    `STRIPE_REHEARSAL_KEY`, project `server`, environment `local`.
 2. `bun run billing:rehearse` in `apps/api` plays the life of a plan in that sandbox (The rehearsal,
    below), with extra emails on its invoices, which have not run there yet, and what Stripe does
-   differently is put right. A plan that Stripe itself sells (Tax, below) is made only by somebody who
-   pays its checkout page. The rehearsal has no such part yet: the owner pays one page with a test card.
-3. The owner turns on Managed Payments (Tax, below), which has to be done before the first sale, and
-   goes through what no program can set there (What only the dashboard of Stripe sets, below). No
-   program can make a key either: the owner makes the one that stays and sets it as
+   differently is put right. In two of its parts Stripe sells the plan (Tax, below), as it will every
+   real one: the owner pays the checkout page of each with a test card.
+3. The owner goes through what no program can set at Stripe (What only the dashboard of Stripe sets,
+   below). No program can make a key either: the owner makes the one that stays and sets it as
    `STRIPE_SECRET_KEY`, project `server`, environment `prod`, in place of the one the account was set
    up with, which is then ended there.
-4. The terms, the privacy policy and the pricing page say that Stripe is the seller, with the links to
-   its own terms for customers, which its agreement asks for. Until then they say what holds without it.
-5. `bun run billing:sync --apply --webhook` in `apps/api` makes the webhook and puts its signing
+4. `bun run billing:sync --apply --webhook` in `apps/api` makes the webhook and puts its signing
    secret into envless as `STRIPE_WEBHOOK_SECRET`.
-6. `bun run secrets:push` hands both to the Worker, and plans can be bought.
+5. `bun run secrets:push` hands both to the Worker, and plans can be bought.
 
 | Value | What it is |
 | --- | --- |
@@ -8100,20 +8097,26 @@ earns. Every price is before tax, as the pricing page and the terms say.
 
 Asked on 2026-12-31 which of the three it is to be, the owner did not know which is easiest for one
 person. That is `managed`, so it is set in `prod`, where it does nothing before payments are on. The
-owner confirms it by turning it on at Stripe. What comes with it, from Stripe's pages and its agreement
-as read that day (`https://docs.stripe.com/payments/managed-payments`):
+owner went through its set-up at Stripe the same day, and the live account then made a checkout page for
+every plan with Stripe as the seller. What comes with it, from Stripe's pages and its agreement as read
+that day (`https://docs.stripe.com/payments/managed-payments`):
 
-- It is turned on at `dashboard.stripe.com/settings/managed-payments`. Stripe decides who may use it and
-  can end it at any time. Businesses in Germany and software as a service are on its lists. If Stripe
-  refuses, `automatic` takes its place.
-- It sells a plan with extra emails, which is written nowhere: the live account made such a checkout
-  page that day, which was closed again unopened.
+- Stripe decides who may use it and can end it at any time
+  (`dashboard.stripe.com/settings/managed-payments`). Businesses in Germany and software as a service are
+  on its lists. If it ends, `automatic` takes its place for whoever buys from then on.
+- It sells a plan with extra emails: its terms for buyers name fees for what goes past a plan
+  (`https://link.com/terms#purchase-terms`).
+- What we agree with a customer has to say who sells and to link Stripe's terms for buyers. That is in
+  the terms (`plansPayment`, `plansSeller`, `plansRefund` and two links), on the pricing page
+  (`homepage.pricing.payA`) and in the privacy policy (`othersStripe`).
 - A plan it sold can be changed, with a schedule too, but no invoice can be made for it outside the
   billing period. Whether that stops a larger plan or the last bill of a plan that ended is open until
   such a plan was bought in a sandbox.
-- Stripe sends the receipts, answers questions about a payment and deals with disputes. It can pay a
-  customer back within 60 days, whatever our terms say. It does so by itself unless the owner chooses
-  in those settings to be asked, and then waits 48 hours for an answer.
+- Stripe sends the receipts, answers questions about a payment and deals with disputes. A customer can
+  cancel a plan at `link.com` as well, which reaches us like a cancellation on its billing page.
+- Stripe can pay a customer back within 60 days, whatever our terms say, though not for time that was not
+  used or a change of mind, unless a law asks for it. It does so by itself unless the owner chooses in
+  those settings to be asked, and then waits 48 hours for an answer.
 - Its checkout page does not take everything ours has, which `paramsOfTax` leaves out.
 
 **Keeping Stripe in step.** `bun run billing:sync` in `apps/api` (through envless, `prod` unless
@@ -8149,7 +8152,7 @@ sandbox and in the live account alike:
 
 | Setting | Where | What it has to be |
 | --- | --- | --- |
-| Stripe as the seller | Settings, Managed Payments (`dashboard.stripe.com/settings/managed-payments`) | On, before the first sale (Tax, above) |
+| Stripe as the seller | Settings, Managed Payments (`dashboard.stripe.com/settings/managed-payments`) | On. The owner went through its set-up on 2026-12-31 (Tax, above) |
 | What follows the last try of a failed payment | Settings, Billing, Subscriptions and emails (`dashboard.stripe.com/settings/billing/automatic`) | "Mark the subscription as unpaid". The plan is then ended here, with a last invoice for the extra emails that were on none yet. "Cancel the subscription" ends it as well, but Stripe then drops those emails. With any other choice a plan nobody pays for stays on hold for good |
 | How long a payment is tried | Billing, Revenue recovery, Retries | Three weeks at most, so that it is settled before the next invoice of a plan paid by the month |
 | Disputed payments | On the first page, Manage disputed payments | "Cancel the subscription immediately without prorating". Otherwise a customer who took the money back through the bank goes on being charged |
@@ -8157,7 +8160,7 @@ sandbox and in the live account alike:
 | One subscription for each customer | `dashboard.stripe.com/settings/checkout`, Subscriptions | On, as a second lock behind ours |
 | The hour an invoice stays a draft | `dashboard.stripe.com/settings/billing/invoice` | One hour, as it comes. A report waits ten minutes |
 | Receipts | Settings, Business, Customer emails (`dashboard.stripe.com/settings/emails`) | "Successful payments" and "Refunds" on. The receipt carries the invoice as a PDF and goes to the billing email, which is what the Billing tab promises. Stripe sends none in a sandbox, and none before Public details has "Legal business name", "Customer support address", "Customer support email" and "Privacy policy URL". With Managed Payments they come from Stripe, whatever is chosen here |
-| Other mail to customers | On the first page, Email notifications and customer management | "Send emails about expiring cards" on, since nothing of ours warns of one. Off: failed payments, upcoming renewals and finalized invoices. Our own letters cover those, a renewal ahead only for a plan paid by the year, and a customer would hear twice |
+| Other mail to customers | On the first page, Email notifications and customer management | "Send emails about expiring cards" on, since nothing of ours warns of one. Off: failed payments, upcoming renewals and finalized invoices. Our own letters cover those, a renewal ahead only for a plan paid by the year, and a customer would hear twice. With Managed Payments Stripe writes before the anniversary of a plan paid by the year whatever is chosen |
 
 **What Stripe asks of the site.** Stripe reads the website of an account and asks for what it misses
 there (`https://docs.stripe.com/get-started/checklist/website`, read on 2026-12-31). So these stay
@@ -8190,7 +8193,7 @@ differently from what is expected here. It reads the sandbox's secret key from `
 a `local` value of envless that nothing else reads, and refuses any key that is not a sandbox's. It
 touches no workspace and needs no webhook. A part can be played alone by its name
 (`bun run billing:rehearse "a larger plan"`), and a name it does not know is answered with the list. It
-has sixteen parts (`stripeRehearsalActs` in `testing/stripe-rehearsal.ts`):
+has eighteen parts (`stripeRehearsalActs` in `testing/stripe-rehearsal.ts`):
 
 - A larger plan, a smaller plan, a plan by the year with its extra emails, and from the month to the
   year and back.
@@ -8199,6 +8202,9 @@ has sixteen parts (`stripeRehearsalActs` in `testing/stripe-rehearsal.ts`):
 - A cancelled plan, a cancelled year that is kept after all, and one choice after another.
 - A report that is sent twice, and one that is late.
 - A plan bought twice, and a discount that has to stay.
+- A plan and a year that Stripe sells (Tax, above). Such a plan is made only by a checkout page that
+  somebody pays, so the script says the address of the page and waits half an hour for a test card. These
+  two are played only when they are asked for by name.
 
 It also opens every checkout page, in each way to deal with tax, and reads the events Stripe made
 meanwhile. `billing-rehearsal.test.ts` plays the same parts on the stand-in, so what differs in the
@@ -8224,7 +8230,7 @@ the stand-in:
 - The last invoice of a plan that is over stays a draft for an hour, like that of a renewal.
 
 The same day the live account made a checkout page for every plan by the month and by the year, without
-tax and with Stripe Tax, and for Pro both ways with Managed Payments. It priced each yearly plan with its
+tax, with Stripe Tax and with Managed Payments. It priced each yearly plan with its
 extra emails by the month, in previews that make nothing, and gave a link to the billing page. No page
 was opened or paid, all of them were closed again, and the account holds no customer, subscription or
 invoice.
@@ -8245,7 +8251,7 @@ on.
 | `dashboard-billing-safety.test.ts` | One plan and no second one, what is left unpaid, the last bill of a plan that is over, what somebody sold by hand, another workspace made by its payment, what a workspace falls to when its plan ends, a new card, a new billing email, closing a workspace, events that change nothing, and the price of extra emails beside the plan |
 | `dashboard-extra-emails.test.ts` | Extra emails from the sending to the invoice, on both stores: many at once, refused ones, ones given back later, scheduled ones, a month that turns, a service that is down, a report that comes late or is not taken, and those nobody pays for |
 | `dashboard-billing-readings.test.ts` | How each answer of Stripe is read, one row for each: what a subscription and its open bills say of a plan, when a plan ends and another starts, what a move asks for, what is still owed of a bill, what a bill is called, what a refusal means, and what each change does to a workspace |
-| `dashboard-billing-lives.test.ts` | Two hundred made-up lives of a plan, each from a fixed seed: bought, moved, cancelled, refused and given up on, with Stripe down for a while and its events late, twice and in any order. After each step the workspace has to say what Stripe holds, and at the end every extra email has to be on one bill. `LIVES=5000` plays more of them |
+| `dashboard-billing-lives.test.ts` | Two hundred and fifty made-up lives of a plan, each from a fixed seed: bought, moved, cancelled, refused and given up on, with Stripe down for a while and its events late, twice and in any order. After each step the workspace has to say what Stripe holds, and at the end every extra email has to be on one bill. `LIVES=5000` plays more of them |
 | `dashboard-billing.test.ts` | The methods with a port of their own, and what an event does to a workspace |
 | `billing-sync.test.ts` | What the script finds, makes and leaves alone, and the way of the webhook's signing secret into envless |
 | `billing-rehearsal.test.ts` | The parts of the rehearsal, on the stand-in |

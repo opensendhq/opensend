@@ -33,6 +33,8 @@ export const SITE_PRIVACY_GOOGLE_PRIVACY_URL: string = 'https://policies.google.
 export const SITE_PRIVACY_GITHUB_PRIVACY_URL: string =
   'https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement'
 
+export const SITE_PRIVACY_LINK_PRIVACY_URL: string = 'https://link.com/privacy'
+
 export const SITE_PRIVACY_GOOGLE_ACCESS_URL: string = 'https://myaccount.google.com/connections'
 
 export const SITE_PRIVACY_GITHUB_ACCESS_URL: string = 'https://github.com/settings/applications'
@@ -314,6 +316,13 @@ export const sitePrivacySections = (): SiteLegalSection[] => [
         m['site.privacy.othersWebhooks'](),
         m['site.privacy.othersPrograms'](),
       ),
+    ],
+    links: [
+      {
+        id: 'link-privacy',
+        label: m['site.privacy.othersStripeLink'](),
+        href: SITE_PRIVACY_LINK_PRIVACY_URL,
+      },
     ],
   },
   {

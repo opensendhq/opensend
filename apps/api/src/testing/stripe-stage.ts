@@ -15,6 +15,8 @@ import {
   STRIPE_REHEARSAL_CARD,
   STRIPE_REHEARSAL_CENTS_OFF,
   STRIPE_REHEARSAL_MINUTE_S,
+  STRIPE_REHEARSAL_PAGE_OPEN,
+  STRIPE_REHEARSAL_PAY_MS,
   STRIPE_REHEARSAL_POLL_GROWTH,
   STRIPE_REHEARSAL_POLL_MAX_MS,
   STRIPE_REHEARSAL_SECRET,
@@ -25,7 +27,7 @@ import { checkoutParams, stripeBilling } from '#api/lib/dashboard/billing-stripe
 import { signedWith } from '#api/lib/dashboard/seal'
 import { stripePricesOf } from '#api/lib/dashboard/stripe-client'
 import { movePreviewed } from '#api/lib/dashboard/stripe-moves'
-import { stripeTime } from '#api/lib/dashboard/stripe-read'
+import { stripeIdOf, stripeTime } from '#api/lib/dashboard/stripe-read'
 import { stripeSeconds } from '#api/lib/dashboard/stripe-subscription'
 import type { DashboardBillingReading } from '#api/types/interfaces/dashboard'
 import type {
@@ -47,8 +49,9 @@ const until = async <Answer>(
   pollMs: number,
   ask: () => Promise<Answer>,
   isThere: (answer: Answer) => boolean,
+  waitMs: number = STRIPE_REHEARSAL_WAIT_MS,
 ): Promise<Answer> => {
-  const last = Date.now() + STRIPE_REHEARSAL_WAIT_MS
+  const last = Date.now() + waitMs
   for (let pause = pollMs; ; pause *= STRIPE_REHEARSAL_POLL_GROWTH) {
     await Bun.sleep(Math.min(pause, STRIPE_REHEARSAL_POLL_MAX_MS))
     const answer = await ask()
@@ -85,12 +88,12 @@ export const rehearsedCheckout = async (
 
 const stageSet = async (
   rehearsal: StripeRehearsal,
-  { name, choice }: StripeRehearsalAct,
+  { name, choice, sold }: StripeRehearsalAct,
   clockId: string,
   startsAt: number,
   findings: StripeRehearsalFinding[],
 ): Promise<StripeStage> => {
-  const { client, secretKey, meterId, pollMs, settleMs } = rehearsal
+  const { client, secretKey, meterId, pollMs, settleMs, asks } = rehearsal
   const billing = stripeBilling({
     STRIPE_SECRET_KEY: secretKey,
     STRIPE_WEBHOOK_SECRET: STRIPE_REHEARSAL_SECRET,
@@ -122,7 +125,21 @@ const stageSet = async (
     const raw = JSON.stringify(told)
     return billing.read(raw, await signedHeaders(raw))
   }
-  const subscriptionId = await buys()
+  const paysPage = async (): Promise<string> => {
+    const { id, url } = await client.checkout.sessions.create(
+      await rehearsedCheckout(rehearsal, customer.id, choice, STRIPE_TAX_MODES.MANAGED),
+    )
+    asks(name, url ?? '')
+    const { subscription } = await until(
+      'paying the page',
+      pollMs,
+      () => client.checkout.sessions.retrieve(id),
+      ({ status }) => status !== STRIPE_REHEARSAL_PAGE_OPEN,
+      STRIPE_REHEARSAL_PAY_MS,
+    )
+    return stripeIdOf(subscription)
+  }
+  const subscriptionId = sold ? await paysPage() : await buys()
   const event: StripeToldEvent = {
     data: {
       object: { object: STRIPE_SUBSCRIPTION_OBJECT, id: subscriptionId, customer: customer.id },

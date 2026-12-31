@@ -5,6 +5,11 @@ import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
 import { docsList, docsText } from '@/constants/docs'
 
+export const SITE_TERMS_BUYERS_URL: string = 'https://link.com/terms#sold-through-link-terms'
+
+export const SITE_TERMS_REFUNDS_URL: string =
+  'https://support.link.com/questions/sold-through-link-refunds'
+
 export const siteTermsSections = (): SiteLegalSection[] => [
   {
     id: 'who',
@@ -59,6 +64,8 @@ export const siteTermsSections = (): SiteLegalSection[] => [
       docsText(m['site.terms.plansWhere']()),
       docsList(
         m['site.terms.plansPayment']({ product: PRODUCT_NAME }),
+        m['site.terms.plansPrices'](),
+        m['site.terms.plansSeller'](),
         m['site.terms.plansChange'](),
         m['site.terms.plansSwitch'](),
         m['site.terms.plansCancel'](),
@@ -68,7 +75,11 @@ export const siteTermsSections = (): SiteLegalSection[] => [
         m['site.terms.plansExtra'](),
       ),
     ],
-    links: [{ id: 'pricing', label: m['site.terms.plansLink'](), to: APP_PATHS.PRICING }],
+    links: [
+      { id: 'pricing', label: m['site.terms.plansLink'](), to: APP_PATHS.PRICING },
+      { id: 'buyers', label: m['site.terms.plansSellerLink'](), href: SITE_TERMS_BUYERS_URL },
+      { id: 'refunds', label: m['site.terms.plansRefundLink'](), href: SITE_TERMS_REFUNDS_URL },
+    ],
   },
   {
     id: 'content',

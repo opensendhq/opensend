@@ -3,6 +3,7 @@ import {
   STRIPE_REHEARSAL_KEY_NAME,
   STRIPE_REHEARSAL_LANES,
   STRIPE_REHEARSAL_PAGES,
+  STRIPE_REHEARSAL_PAY_CARD,
   STRIPE_REHEARSAL_POLL_MS,
   STRIPE_REHEARSAL_SETTLE_MS,
   STRIPE_REHEARSAL_TOLD,
@@ -74,11 +75,18 @@ const rehearsal: StripeRehearsal = {
   meterId,
   pollMs: STRIPE_REHEARSAL_POLL_MS,
   settleMs: STRIPE_REHEARSAL_SETTLE_MS,
+  asks: (act, url) =>
+    say(`${act}: somebody has to pay this page with the card ${STRIPE_REHEARSAL_PAY_CARD}: ${url}`),
 }
 
 if (isAsked(STRIPE_REHEARSAL_PAGES)) told(await stripePagesOpened(rehearsal))
 
-const waiting = stripeRehearsalActs().filter(({ name }) => isAsked(name))
+const waiting = stripeRehearsalActs().filter(
+  ({ name, sold }) => isAsked(name) && (!sold || asked.includes(name)),
+)
+for (const { name, sold } of stripeRehearsalActs()) {
+  if (sold && !asked.includes(name)) say(`${name}: not played, ask for it by its name`)
+}
 const lane = async (): Promise<void> => {
   for (let act = waiting.shift(); act; act = waiting.shift()) {
     say(`${act.name}: begins`)
