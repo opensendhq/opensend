@@ -28,7 +28,7 @@ if (!secretKey.includes(STRIPE_SANDBOX_MARK)) {
   say(
     secretKey
       ? `${STRIPE_REHEARSAL_KEY_NAME} is not the key of a sandbox, so nothing was done.`
-      : `${STRIPE_REHEARSAL_KEY_NAME} is empty. Make a sandbox in the dashboard of Stripe, copy its secret key and set it with: envless var set ${STRIPE_REHEARSAL_KEY_NAME} --workspace ${process.env.ENVLESS_WORKSPACE} --product ${process.env.ENVLESS_PRODUCT} --project server --env local`,
+      : `${STRIPE_REHEARSAL_KEY_NAME} is empty. Give the secret key of a Stripe sandbox for this one run: ${STRIPE_REHEARSAL_KEY_NAME}=<key> bun run billing:rehearse`,
   )
   process.exit(1)
 }

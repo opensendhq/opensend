@@ -9083,13 +9083,12 @@ So these are seen for the first time on a plan somebody pays for, and the log sa
 that Stripe sells (Tax, below). The rest was played on the live account with plans that cost nothing
 (What ran against Stripe itself, below).
 
-Two things are left, both the owner's:
-
-- What no program can set at Stripe (What only the dashboard of Stripe sets, below).
-- The key that stays. No program can make one. The owner makes it and sets it as `STRIPE_SECRET_KEY`,
-  project `server`, in `prod` and in `local`, in place of the one the account was set up with.
-  `bun run secrets:push` and `bun run secrets:push:admin` in `apps/api` hand it to the Workers, and
-  the old one is then ended at Stripe.
+Nothing is left to set up since 2027-01-01. That day the owner put the key that stays in place of the
+one the account was set up with, and went through what no program can set at Stripe (What only the
+dashboard of Stripe sets, below). No program can make a key either. A new one is set as
+`STRIPE_SECRET_KEY`, project `server`, in `prod` and in `local`. `bun run secrets:push` and
+`bun run secrets:push:admin` in `apps/api` hand it to the Workers, and the old one is then ended at
+Stripe.
 
 | Value | What it is |
 | --- | --- |
@@ -9411,13 +9410,14 @@ A new price is made right before the push that carries it, because in between a 
 price and pays the other.
 
 **What only the dashboard of Stripe sets.** The key of the account can set none of it, so the owner goes
-through these once:
+through these once, and did on 2027-01-01. Only the first three show in what the key can read, so the
+others are as the owner said:
 
 | Setting | Where | What it has to be |
 | --- | --- | --- |
 | Stripe as the seller | Settings, Managed Payments (`dashboard.stripe.com/settings/managed-payments`) | On. The owner went through its set-up on 2026-12-31 (Tax, above) |
-| What a buyer reads about us | Settings, Business, Public details (`dashboard.stripe.com/settings/public`) | The product's name as the business name, and the support address as the support email. Stripe writes to that address when a customer complains, and with Managed Payments it pays back by itself after 48 hours without an answer. Both were empty on 2026-12-31. The checkout page shows the domain while there is no name |
-| The logo | Settings, Business, Branding (`dashboard.stripe.com/settings/branding`) | The square icon of the site (`/brand/icon-512.png`) as the icon. There was none on 2026-12-31, so no page of Stripe that a customer sees shows it |
+| What a buyer reads about us | Settings, Business, Public details (`dashboard.stripe.com/settings/public`) | The product's name as the business name, and the support address as the support email. Stripe writes to that address when a customer complains, and with Managed Payments it pays back by itself after 48 hours without an answer. Both are filled in, and every checkout page shows the name. It shows the domain while there is none |
+| The logo | Settings, Business, Branding (`dashboard.stripe.com/settings/branding`) | The square icon of the site (`/brand/icon-512.png`) as the icon. Set, and every checkout page shows it |
 | What follows the last try of a failed payment | Settings, Billing, Subscriptions and emails (`dashboard.stripe.com/settings/billing/automatic`) | "Mark the subscription as unpaid", and the invoice stays past due. The plan is then ended here, with a last invoice for the extra emails that were on none yet. "Cancel the subscription" would end a year that is paid for because an invoice for extra emails was refused, on the first day with a card that Stripe tries once, and Stripe would drop the emails that are on no invoice yet. With any other choice a plan nobody pays for stays on hold for good |
 | How long a payment is tried | Billing, Revenue recovery, Retries | One week at least, since a plan is not ended here before that, and three at most, so that it is settled before the next invoice of a plan paid by the month |
 | Requests to pay a customer back | The settings of Managed Payments (`dashboard.stripe.com/settings/managed-payments`) | "Email me for approval". "Refund without emailing me", as it comes, pays back whatever Stripe finds eligible, and the plan goes on |
@@ -9460,9 +9460,9 @@ be the `local` value of `STRIPE_SECRET_KEY`: a test payment would put a real wor
 
 **The rehearsal.** `bun run billing:rehearse` in `apps/api` plays the life of a plan in a Stripe
 sandbox, with the code that runs in production and Stripe's test clocks, and says what Stripe does
-differently from what is expected here. It is for whoever has a sandbox: the owner wants none, so the
-key it reads (`STRIPE_REHEARSAL_KEY`, a `local` value of envless that nothing else reads) is empty, and
-nothing waits for it. It refuses any key that is not a sandbox's. It
+differently from what is expected here. It is for whoever has a sandbox: the owner wants none, so
+nothing waits for it and its key is no value of envless. It is given for one run
+(`STRIPE_REHEARSAL_KEY=<key> bun run billing:rehearse`), and any key that is not a sandbox's is refused. It
 touches no workspace and needs no webhook. A part can be played alone by its name
 (`bun run billing:rehearse "a larger plan"`), and a name it does not know is answered with the list. It
 has eighteen parts (`stripeRehearsalActs` in `testing/stripe-rehearsal.ts`):
@@ -9533,6 +9533,13 @@ It also showed what Stripe's documentation leaves open:
   the year is put back. Both are put right since then (What is put right after an event, above): the live
   Worker put such a year back within three seconds.
 - A key that was made for an AI agent ends no plan (the table of values, above).
+
+On 2027-01-01, with the key that stays, every checkout page was made once more, with the name, the logo
+and Stripe as the seller on it, and closed again unopened. Nothing the product asks of Stripe was refused
+to that key. The live Worker ended the younger of two plans of one customer five seconds after it was
+told of them. A plan that was ended at once (`invoice_now`) had its extra emails on a last invoice, a
+draft like every other. Then the test plans, their customers and their discount were deleted, and the
+account held no customer, no plan and no open invoice.
 
 **What is tested, and against what.** The tests run Stripe's library against `fakeStripe`
 (`testing/fake-stripe*.ts`), which keeps customers, subscriptions, schedules, meters and invoices as
