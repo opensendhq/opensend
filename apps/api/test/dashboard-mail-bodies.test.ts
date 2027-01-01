@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { DASHBOARD_BODY_FIELDS } from '#api/constants/dashboard'
-import { DASHBOARD_BODY_LOST } from '#api/constants/dashboard-bodies'
+import { DASHBOARD_BODY_APART_FROM, DASHBOARD_BODY_LOST } from '#api/constants/dashboard-bodies'
 import { adminEmail } from '#api/lib/admin/sends'
 import { memoryFiles } from '#api/lib/dashboard/files'
 import { bodiesPrefixOf, removeBodiesOf } from '#api/lib/dashboard/mail-body'
@@ -231,10 +231,28 @@ describe('the texts of emails in the database', () => {
   })
 
   test('our cloud keeps them apart, and a server of one’s own keeps them in its file', async () => {
-    const bucket: any = { put: async () => undefined }
-    const mine = dashboardStoreFor({ DB: sqliteD1(), FILES: bucket, SELF_HOSTED: 'on' } as any)
-    const ours = dashboardStoreFor({ DB: sqliteD1(), FILES: bucket } as any)
-    expect(mine.list.toString()).not.toBe(ours.list.toString())
+    const long = { html: HTML.repeat(8), text: TEXT }
+    expect(long.html.length).toBeGreaterThan(DASHBOARD_BODY_APART_FROM)
+    const keptBy = async (extra: object) => {
+      const held = new Map<string, Uint8Array<ArrayBuffer>>()
+      const FILES: any = {
+        put: async (key: string, body: Uint8Array<ArrayBuffer>) => void held.set(key, body),
+        get: async (key: string) => {
+          const body = held.get(key)
+          return body ? { body: new Response(body).body, size: body.byteLength } : null
+        },
+      }
+      const DB = sqliteD1()
+      const store = dashboardStoreFor({ DB, FILES, ...extra } as any)
+      await store.put('emails', email('one', long))
+      await store.put('emails', email('short', { html: null, text: 'Hi' }))
+      expect(await store.get('emails', 'ws_one', 'one')).toMatchObject(long)
+      const row = await d1DashboardStore(DB).get('emails', 'ws_one', 'one')
+      return { files: [...held.keys()], html: row?.html ?? null, bodyKey: row?.bodyKey ?? null }
+    }
+    const ours = await keptBy({})
+    expect(ours).toEqual({ files: [ours.bodyKey!], html: null, bodyKey: expect.any(String) })
+    expect(await keptBy({ SELF_HOSTED: 'on' })).toEqual({ files: [], html: long.html, bodyKey: null })
   })
 
   test('the admin reads the text of a sent email from the file store, and says so when it cannot', async () => {

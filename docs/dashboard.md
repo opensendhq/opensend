@@ -3378,11 +3378,12 @@ sent email (`emails`) and of a received one (`inbound`) holds everything but the
   nothing of the files. Every read of the store gives the two back. A read that does not need them
   says so with `without: DASHBOARD_BODY_FIELDS` (`list`, `rows`, `getMany`), and then no file is asked
   for: do that in every new list.
-- **What moves** is an email of `DASHBOARD_BODY_APART_FROM` characters or more. It is infinite at first,
-  so this version only reads such rows and writes none: the version after it turns the writing on, and
-  one can go back to this one without an email that looks empty. A shorter email, a row from before
-  and every row of a server of one's own, whose database has no such limit, stay whole. A row from
-  before moves when something next writes it.
+- **What moves** is an email of 2,048 characters or more, HTML and text together
+  (`DASHBOARD_BODY_APART_FROM`). A shorter email, a row from before 2027-01-01 and every row of a server
+  of one's own, whose database has no such limit, stay whole. A row from before moves when something
+  next writes it. The reading shipped one version before the writing, so a rollback of the API goes
+  back no further than that version (`feat(api): read the texts of emails from the file store`): an
+  older one would show such an email empty.
 - **No email is lost to the file store.** The file is written first and the row after it. A file that
   cannot be written, or not within ten seconds, leaves the text in the row (`body_kept_inline` in the
   log). A read is tried three times, and then it is an error: a text that is not there (`body_lost`)

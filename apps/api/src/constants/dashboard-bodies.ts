@@ -7,7 +7,7 @@ export const DASHBOARD_BODY_KEY_JOIN: string = '/'
 
 export const DASHBOARD_BODY_TYPE: string = 'application/json'
 
-export const DASHBOARD_BODY_APART_FROM: number = Number.POSITIVE_INFINITY
+export const DASHBOARD_BODY_APART_FROM: number = 2_048
 
 export const DASHBOARD_BODY_LANES: number = 6
 
